@@ -62,11 +62,13 @@ DONE
   param_graph_build.py did not list --cond-nmi, both added after the headers were written.
   Fixed.
 
-## Spec-conformance gap closed this checkpoint
-- Task 1 asks which codegen files AND FUNCTIONS read each parameter; nodes carried files
-  only. Nodes now carry codegen_functions ("path:line function") and `reads <param>` prints
-  them grouped by file. 410 params have >=1 reading function (median 4, max 405). StaggerU
-  resolves to exactly 4 functions vs "2 files" before.
+## Spec-conformance gaps closed (task 1 asks for these PER PARAMETER)
+- codegen files AND FUNCTIONS: nodes carried files only. Now codegen_functions
+  ("path:line function") plus a `reads <param>` query. 410 params have >=1 reading function
+  (median 4, max 405); StaggerU resolves to exactly 4 functions vs "2 files" before.
+- derived-from / derives and rejection rules (where + why): both were only recoverable by
+  joining the edge list. Now on the node: derived_from (264 nodes), derives (188),
+  rejection_rules as {at, reason} (164). `show <param>` is now the whole task-1 entry.
 
 ## Headline predictions the graph now makes (notes 5.3b, 6.2a)
 - Forcing StaggerU=0 changes 85,866 gfx1200 solutions (99.9%) and 13,486 gfx1201 (99.3%),
@@ -120,10 +122,10 @@ None.
 Summary:
 - Phase DONE. All spec deliverables and done-criteria met; history rewrite done and
   re-verified (e29dc90 ancestor, token scan 0, old base unreachable).
-- This checkpoint closed a spec-conformance gap: task 1 asks for the codegen files AND
-  FUNCTIONS reading each parameter, and nodes carried files only. Now both, plus a
-  `reads <param>` query; StaggerU narrows from "2 files" to exactly 4 functions.
-- Graph: 456 nodes / 4023 edges, byte-reproducible (verified again after the change);
-  all ten query commands exercised.
+- Closed the last task-1 conformance gap: derived-from/derives and rejection rules are
+  per-parameter attributes in the spec but were only recoverable from the edge list. Now on
+  the node, so `show StaggerU` is a complete inventory entry in one view.
+- Graph: 456 nodes / 4023 edges, 3.9 MB, byte-reproducible (re-verified); all eleven query
+  commands exercised.
 - Remaining work needs a GPU or a built device library (uniformSummationOrder A/B on
   gfx1201; WorkQueueStealing on the gfx950 Hybrid set) - no benchmarking in this session.
