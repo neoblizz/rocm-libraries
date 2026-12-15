@@ -4,6 +4,23 @@ Scope: research work on TensileLite / hipBLASLt tuning. Read polymorphic-tensile
 Also respect upstream guidance in projects/hipblaslt/AGENTS.md and
 projects/hipblaslt/tensilelite/AGENTS.md when touching those projects.
 
+## Read the existing agent instructions first
+
+Before building, testing, benchmarking, or changing hipBLASLt/TensileLite code, read the existing
+agent guidance (inventory and summaries: polymorphic-tensile/notes/existing-agentic-flows.md):
+
+1. AGENTS.md (repo root): where guidance and skills live.
+2. projects/hipblaslt/AGENTS.md (+ AGENTS_reference.md): build (invoke build, --logic-filter), tests, PR conventions.
+3. projects/hipblaslt/tensilelite/AGENTS.md (+ AGENTS_reference.md): tuning pipeline, modules, test commands.
+4. projects/hipblaslt/harness/HARNESS.md, ab.md, PROFILING.md: verification order (CPU asm A/B before GPU),
+   perf measurement rules, shared-machine and confidentiality rules.
+5. shared/stinkytofu/harness/compare.md and clone.md (read with git show origin/develop:<path>): asm comparison, sparse-clone caveats.
+6. projects/hipblaslt/TESTING.md and tensilelite/TESTING.md: what CI does and does not measure.
+7. projects/hipblaslt/skills/hipblaslt-pr-quality/SKILL.md before proposing any upstream change.
+
+Reference those files rather than copying them. Where they conflict with this file, the component
+docs win for component matters; project-specific rules here win for polymorphic-tensile workflow.
+
 ## Where things live
 
 - Repo root: ~/polymorphic-tensile (WSL on the workstation). Sparse checkout of fork
