@@ -101,10 +101,11 @@ None.
 Summary:
 - Phase DONE. Every spec deliverable and done-criterion met; history rewrite done and
   re-verified (e29dc90 is an ancestor, token scan 0, old base dad589e unreachable).
-- Notes 9.6 closed this checkpoint: alias inlining took composed derivation rules to 38 of
-  71 resolved fields exact (13 multi-site) over 26,235 shipped solutions.
-- The remaining ceiling is measured, not guessed: 106 of 264 derived fields are never
-  serialized into a logic YAML, and most surviving rules need DataType objects the YAML
-  flattens to ints or arch capability tables. That is the shipped data, not the extraction.
+- This checkpoint: found and fixed that param-graph.json was not byte-reproducible (the
+  builder iterated sets; content was always identical, only order moved). Now identical
+  across PYTHONHASHSEED; other four generators checked and already deterministic; the
+  documented code-only fallback exercised for the first time and works.
+- Graph: 456 nodes / 4023 edges, all evidence-carrying; 38 of 71 resolved derived fields
+  reproduce the shipped value exactly over 26,235 solutions.
 - All remaining work needs a GPU or a built device library (uniformSummationOrder A/B on
   gfx1201; WorkQueueStealing on the gfx950 Hybrid set) - no benchmarking in this session.
