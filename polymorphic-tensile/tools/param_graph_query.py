@@ -18,6 +18,8 @@ Query the TensileLite tuning-parameter graph.
   shipped <param>           Per-arch value distribution for one parameter.
   formula <param>           How the generator computes a derived field: the symbolic
                             right-hand side of each assignment site, with its guard.
+  reads <param>             Every kernel-generation function that reads the parameter,
+                            grouped by file -- the "which codegen functions" view.
   impact <param>=<value>    "If I force <param> to <value>, what does it cost?" Per arch:
                             how many shipped solutions currently disagree and so would
                             change, plus the parameters that must be re-examined with it,
@@ -89,9 +91,15 @@ def cmd_show(graph, args):
         print("NOTE       : " + textwrap.fill(node["note"], 76,
                                                subsequent_indent=" " * 13).lstrip())
     refs = node.get("codegen_refs") or []
-    print(f"codegen    : {len(refs)} file(s)")
-    for r in refs[:12]:
-        print(f"             {r}")
+    fns = node.get("codegen_functions") or []
+    total_fns = node.get("n_codegen_functions", len(fns))
+    print(f"codegen    : {len(refs)} file(s), {total_fns} function(s)")
+    limit = args.max_functions if getattr(args, "max_functions", None) else 12
+    for f in fns[:limit]:
+        print(f"             {f}")
+    if total_fns > min(len(fns), limit):
+        print(f"             ... {total_fns - min(len(fns), limit)} more "
+              f"(--max-functions N to show more)")
     if node.get("shipped"):
         print("\nshipped logic:")
         for arch, s in sorted(node["shipped"].items()):
@@ -100,6 +108,27 @@ def cmd_show(graph, args):
                   f"H={s['entropy_bits']:6.3f} explicit={s['explicit_frac']}  {top}")
     cmd_touches(graph, argparse.Namespace(param=args.param, kind=None, top=200,
                                           quiet=True))
+
+
+def cmd_reads(graph, args):
+    """Every generator function that reads a parameter."""
+    node = require(graph, args.param)
+    fns = node.get("codegen_functions") or []
+    total = node.get("n_codegen_functions", len(fns))
+    if not fns:
+        print(f"{args.param}: no kernel-generation function reads it")
+        return
+    print(f"# functions reading {args.param} ({total}"
+          + (f", showing {len(fns)}" if total > len(fns) else "") + ")")
+    by_file = defaultdict(list)
+    for entry in fns:
+        loc, _, fn = entry.partition(" ")
+        path, _, line = loc.rpartition(":")
+        by_file[path].append((int(line), fn))
+    for path in sorted(by_file):
+        print(f"\n{path}")
+        for line, fn in sorted(by_file[path]):
+            print(f"  :{line:<6} {fn}")
 
 
 def cmd_touches(graph, args):
@@ -367,7 +396,9 @@ def main():
     ap.add_argument("--graph", type=Path, default=DEFAULT_GRAPH)
     sub = ap.add_subparsers(dest="cmd", required=True)
 
-    p = sub.add_parser("show"); p.add_argument("param"); p.set_defaults(fn=cmd_show)
+    p = sub.add_parser("show"); p.add_argument("param")
+    p.add_argument("--max-functions", type=int, default=12)
+    p.set_defaults(fn=cmd_show)
     p = sub.add_parser("touches"); p.add_argument("param")
     p.add_argument("--kind"); p.add_argument("--top", type=int, default=25)
     p.set_defaults(fn=cmd_touches)
@@ -379,6 +410,7 @@ def main():
     p.add_argument("--top", type=int, default=30); p.set_defaults(fn=cmd_pairs)
     p = sub.add_parser("shipped"); p.add_argument("param"); p.set_defaults(fn=cmd_shipped)
     p = sub.add_parser("formula"); p.add_argument("param"); p.set_defaults(fn=cmd_formula)
+    p = sub.add_parser("reads"); p.add_argument("param"); p.set_defaults(fn=cmd_reads)
     p = sub.add_parser("impact"); p.add_argument("assignment", metavar="param=value")
     p.set_defaults(fn=cmd_impact)
     p = sub.add_parser("stats"); p.set_defaults(fn=cmd_stats)

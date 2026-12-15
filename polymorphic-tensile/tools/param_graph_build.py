@@ -657,8 +657,20 @@ def collect_derived_names(paths):
 
 
 def extract_codegen_refs(roots, known):
-    """{param: [files]} and {(a,b): [functions]} for params read in the same function."""
+    """Where each parameter is read, at file and function granularity.
+
+    Returns ``(refs, sites, cooc)``:
+      refs  {param: {file}}                  -- which modules read it
+      sites {param: {"path:line func"}}      -- which functions read it, navigable
+      cooc  {(a, b): {"path:func"}}          -- functions reading both
+
+    The spec asks for the codegen *files and functions* that read a parameter. The
+    function granularity is what makes a codegen reference actionable: knowing
+    DepthU is read in KernelWriter.py narrows nothing, since that module reads
+    almost everything.
+    """
     refs = defaultdict(set)
+    sites = defaultdict(set)
     cooc = defaultdict(set)
     for root in roots:
         files = [root] if root.is_file() else sorted(root.rglob("*.py"))
@@ -676,11 +688,12 @@ def extract_codegen_refs(roots, known):
                 names = sorted(_refs(node) & known)
                 for n in names:
                     refs[n].add(rel)
+                    sites[n].add(f"{rel}:{node.lineno} {node.name}")
                 key = f"{rel}:{node.name}"
                 for i, a in enumerate(names):
                     for b in names[i + 1:]:
                         cooc[(a, b)].add(key)
-    return refs, cooc
+    return refs, sites, cooc
 
 
 # ------------------------------------------------------------------- empirical
@@ -730,9 +743,10 @@ def main():
     codegen_roots = [tl / "KernelWriter.py", tl / "KernelWriterAssembly.py",
                      tl / "Components", tl / "SolutionStructs"]
     codegen_roots = [p for p in codegen_roots if p.exists()]
-    codegen_refs, codegen_cooc = extract_codegen_refs(codegen_roots, known)
-    print(f"codegen refs for {len(codegen_refs)} params, {len(codegen_cooc)} pairs",
-          file=sys.stderr)
+    codegen_refs, codegen_sites, codegen_cooc = extract_codegen_refs(codegen_roots, known)
+    print(f"codegen refs for {len(codegen_refs)} params "
+          f"({sum(len(v) for v in codegen_sites.values())} function sites), "
+          f"{len(codegen_cooc)} pairs", file=sys.stderr)
 
     stats = {}
     if args.stats.is_dir():
@@ -794,6 +808,10 @@ def main():
             "values": info.get("values"),
             "defined_at": info.get("defined_at"),
             "codegen_refs": sorted(codegen_refs.get(name, [])),
+            # Capped: a handful of parameters are read in hundreds of functions and
+            # the tail adds size without adding navigability.
+            "codegen_functions": sorted(codegen_sites.get(name, []))[:60],
+            "n_codegen_functions": len(codegen_sites.get(name, [])),
             "shipped": shipped,
         }
         if name in NODE_NOTES:

@@ -27,7 +27,7 @@ Paths are relative to the repo root. TensileLite source paths are abbreviated be
 | `polymorphic-tensile/tools/logic_param_stats.py` | Parses the shipped logic YAMLs; per-arch value distributions and pairwise NMI. |
 | `polymorphic-tensile/tools/logic_param_cond.py` | Class-conditional analysis: joint distributions, pooled-vs-conditional NMI, default-share. |
 | `polymorphic-tensile/tools/param_graph_build.py` | Builds `param-graph.json` from the generator source + the stats + the conditional NMI. |
-| `polymorphic-tensile/tools/param_graph_query.py` | Queries the graph (`touches`, `blast`, `show`, `shipped`, `pairs`, `subsystem`). |
+| `polymorphic-tensile/tools/param_graph_query.py` | Queries the graph (`show`, `touches`, `blast`, `reads`, `impact`, `formula`, `shipped`, `pairs`, `subsystem`, `stats`). |
 | `polymorphic-tensile/notes/param-stats-summary.md` | Generated per-arch summary of the shipped distributions. |
 | `polymorphic-tensile/notes/param-cond-nmi.md` | Generated pooled-vs-conditional NMI tables for all six archs. |
 | `polymorphic-tensile/notes/param-streamk-policy.md` | Generated resolved Stream-K execution policy per arch. |
@@ -51,6 +51,8 @@ python3 polymorphic-tensile/tools/param_graph_query.py blast StaggerU --depth 2
 python3 polymorphic-tensile/tools/param_graph_query.py pairs --kind empirical
 # "if I force this parameter to this value, how many shipped solutions change?"
 python3 polymorphic-tensile/tools/param_graph_query.py impact StaggerU=0
+# every generator function that reads a parameter
+python3 polymorphic-tensile/tools/param_graph_query.py reads StaggerU
 # 5. ad-hoc conditional questions
 python3 polymorphic-tensile/tools/logic_param_cond.py default-share $ARCHS
 python3 polymorphic-tensile/tools/logic_param_cond.py joint --arch gfx1201 \
@@ -97,6 +99,15 @@ exercised: it yields 3603 edges, dropping only the empirical layer.
 Coverage of the spec's ">= 80% of the validParameters-style table": **206 of 207 tunable nodes
 have a definition site** (99.5%); 182 have a default; 161 have at least one kernel-generation
 reference; 199 appear in the shipped logic of at least one arch.
+
+Codegen references are recorded at **function** granularity, not just file: 410 parameters
+carry at least one reading function (median 4, max 405). File granularity alone is close to
+useless for the modules that matter — "DepthU is read in `KernelWriter.py`" narrows nothing,
+since that module reads nearly every parameter. `param_graph_query.py reads <param>` prints
+them grouped by file; `StaggerU` resolves to exactly four functions
+(`_disableRuntimeStaggerU` and `assignDerivedParameters` / `depthUIteration` in `Solution.py`,
+`removeGROffsetsVariableSgprsFromPool` in `KernelWriterAssembly.py`), which is a tractable
+reading list rather than two large modules.
 
 ### 2.2 The shipped logic comes in two formats — and the current one stores only deviations
 
