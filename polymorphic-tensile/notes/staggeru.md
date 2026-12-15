@@ -373,8 +373,8 @@ parsing them (the corpus is several GB) and handles the three layouts that are i
 and the GridBased/Origami equivalents), i.e. the shapes somebody tuned for. The same quantity is
 computed independently by `staggeru_effective.py` (§4.5) from a separately written parser, and the
 two agree exactly on every arch — a useful cross-check, since a mis-parse here would silently
-distort the blast radius. "entries → SU!=0" is how
-many of those rows land on a solution with a nonzero StaggerU: the **blast radius of the
+distort the blast radius (two such mis-parses were in fact caught this way; see Appendix B).
+"entries → SU!=0" is how many of those rows land on a solution with a nonzero StaggerU: the **blast radius of the
 conversion**, weighted by what the library is actually asked to do. "SCSU false" counts solutions
 with `SupportCustomStaggerU: false` — the ones the host-side clamp and the env overrides cannot
 reach (§3).
@@ -382,35 +382,35 @@ reach (§3).
 | arch | files | solutions | SU!=0 | SU!=0 % | size entries | entries→SU!=0 | entries % | SCSU false |
 |---|--:|--:|--:|--:|--:|--:|--:|--:|
 | gfx1103 | 46 | 1 223 | 1 223 | 100.0% | 35 104 | 35 104 | 100.0% | 0 |
-| gfx1150 | 60 | 1 615 | 1 268 | 78.5% | 97 962 | 91 474 | 93.4% | 324 |
-| gfx1151 | 71 | 3 460 | 2 828 | 81.7% | 102 883 | 92 300 | 89.7% | 339 |
+| gfx1150 | 60 | 1 615 | 1 268 | 78.5% | 97 180 | 90 692 | 93.3% | 324 |
+| gfx1151 | 71 | 3 460 | 2 828 | 81.7% | 98 265 | 88 068 | 89.6% | 339 |
 | gfx1152 | 46 | 1 223 | 1 223 | 100.0% | 35 104 | 35 104 | 100.0% | 0 |
 | gfx1153 | 47 | 1 271 | 1 271 | 100.0% | 35 164 | 35 164 | 100.0% | 0 |
-| gfx1170 | 154 | 30 122 | 29 928 | 99.4% | 440 910 | 375 506 | 85.2% | 0 |
-| gfx1171 | 154 | 38 153 | 38 147 | 100.0% | 552 170 | 478 840 | 86.7% | 0 |
-| **gfx1200** | 165 | 85 950 | 85 866 | **99.9%** | 1 027 891 | 1 027 518 | **100.0%** | 0 |
-| **gfx1201** | 162 | 13 928 | 13 486 | **96.8%** | 271 783 | 271 391 | **99.9%** | 0 |
-| gfx1250 | 360 | 46 596 | 132 | 0.3% | 13 788 | 337 | 2.4% | 36 706 |
-| gfx1250-strict | 283 | 2 931 | 2 602 | 88.8% | 2 012 | 254 | 12.6% | 17 |
-| navi31 (gfx1100) | 46 | 2 077 | 2 057 | 99.0% | 70 472 | 70 464 | 100.0% | 0 |
+| gfx1170 | 154 | 30 122 | 29 928 | 99.4% | 440 910 | 440 904 | 100.0% | 0 |
+| gfx1171 | 154 | 38 153 | 38 147 | 100.0% | 552 170 | 552 164 | 100.0% | 0 |
+| **gfx1200** | 165 | 85 950 | 85 866 | **99.9%** | 879 871 | 879 504 | **100.0%** | 0 |
+| **gfx1201** | 162 | 13 928 | 13 486 | **96.8%** | 250 457 | 250 071 | **99.8%** | 0 |
+| gfx1250 | 360 | 46 596 | 132 | 0.3% | 13 336 | 237 | 1.8% | 36 706 |
+| gfx1250-strict | 283 | 2 931 | 2 602 | 88.8% | 1 546 | 140 | 9.1% | 17 |
+| navi31 (gfx1100) | 46 | 2 077 | 2 057 | 99.0% | 70 472 | 70 472 | 100.0% | 0 |
 | navi32 | 60 | 1 566 | 1 489 | 95.1% | 33 892 | 33 676 | 99.4% | 0 |
 | navi33 | 46 | 1 223 | 1 223 | 100.0% | 35 104 | 35 104 | 100.0% | 0 |
-| *gfx950* | 763 | 85 489 | 9 770 | 11.4% | 22 969 | 7 616 | 33.2% | 14 486 |
-| *aquavanjaram (gfx942)* | 859 | 378 676 | 190 477 | 50.3% | 38 579 851 | 31 339 246 | 81.2% | 39 314 |
+| *gfx950* | 763 | 85 489 | 9 770 | 11.4% | 22 945 | 7 606 | 33.1% | 14 486 |
+| *aquavanjaram (gfx942)* | 859 | 378 676 | 190 477 | 50.3% | 38 544 371 | 31 339 194 | 81.3% | 39 314 |
 | *aldebaran (gfx90a)* | 108 | 24 625 | 18 557 | 75.4% | 2 903 625 | 2 301 194 | 79.3% | 4 |
-| *arcturus (gfx908)* | 55 | 58 | 37 | 63.8% | 59 | 32 | 54.2% | 0 |
+| *arcturus (gfx908)* | 55 | 58 | 37 | 63.8% | 59 | 38 | 64.4% | 0 |
 
 Three things to take from this: **[M]**
 
 1. **The RDNA libraries are essentially fully staggered.** gfx1200 is 99.9% of solutions and
-   effectively 100% of size entries; gfx1201 is 96.8% / 99.9%. This is a much deeper conversion than
-   #17802's (gfx950 was already only 11.4% staggered before it started) — there is no "small
-   staggered subset" to carve out. Any claim that "most of the library is unaffected" is false for
+   100.0% of size entries; gfx1201 is 96.8% / 99.8%; gfx1170 and gfx1171 are both 100.0% of
+   entries. This is a much deeper conversion than #17802's (gfx950 was already only 11.4%
+   staggered before it started) — there is no "small staggered subset" to carve out. Any claim that "most of the library is unaffected" is false for
    RDNA at the solution level; the only way to shrink the work is the *effective*-stagger argument
    in §6.2 Class 0, which is K-dependent and not visible in this table.
-2. **gfx1250 is the target state**: 0.3% of solutions staggered, and 36 706 solutions carry
-   `SupportCustomStaggerU: false`, i.e. the runtime does not even write the field. Origami also
-   returns `{0,0,0}` for gfx1250 unconditionally (`origami.cpp:657-658`). Whatever was done for
+2. **gfx1250 is the target state**: 0.3% of solutions and 1.8% of size entries staggered, and
+   36 706 solutions carry `SupportCustomStaggerU: false`, i.e. the runtime does not even write the
+   field. Origami also returns `{0,0,0}` for gfx1250 unconditionally (`origami.cpp:657-658`). Whatever was done for
    gfx1250 is the closest existing precedent to the end state we want for gfx1200/gfx1201, and is
    worth a separate read.
 3. **Every shipped gfx1200/gfx1201 solution has `SupportCustomStaggerU: true`** (0 false). So on
@@ -510,6 +510,14 @@ entries whose solution lacks DepthU or the stride shift are counted "unknown", n
 clamp arithmetic was hand-checked against a worked example (K=4096, DepthU=64, shift=2, GSU=1 →
 loop counter 64 → 32 clamps to 16) and the inert boundary sits exactly at
 `loopCounter = 2 << shift`. **[M]**
+
+**What the percentage is, and what it is not.** The inert test is exact for a given *(K, solution)*
+pair — that pair either staggers or it does not, decidable with no measurement. The percentages
+below are over the **rows of the shipped size tables**, so they say "this fraction of the shapes the
+library was tuned for is unaffected". They are *not* a claim about an arbitrary user workload: the
+`Equality` tables are exact matches, but `GridBased` rows are grid points that a runtime problem is
+mapped onto, so a user's K need not be one of the tabulated values. For a specific workload, run the
+same one-liner on that workload's shapes rather than quoting this table. **[V]**
 
 | arch | size entries on a SU!=0 solution | **inert (Class 0)** | inert % | active | unknown |
 |---|--:|--:|--:|--:|--:|
@@ -684,8 +692,9 @@ and sort. The classifier is cheap and purely analytical:
 
 **Class 0 — "stagger is already inert" (expected: no measurable change).** Any of:
 - the effective stagger after the device-side clamp is 0 or 1, i.e.
-  `OrigLoopCounter = ceil(K / DepthU) < StaggerU << _staggerStrideShift`
-  (`KernelWriterAssembly.py:8508-8521`) — a *per shipped size entry* test, since it depends on K;
+  `floor(floor(K / DepthU) / GSU) < 2 << _staggerStrideShift`
+  (`KernelWriterAssembly.py:8508-8521`; derivation and exact loop-counter definition in §4.5) —
+  a *per shipped size entry* test, since it depends on K;
 - `staggerUCode == False` for that kernel (§1.5) — stagger is not even emitted;
 - Stream-K partial tiles (`Components/StreamK.py:1348-1356`);
 - origami's own cut-offs would return `{0,0,0}` anyway (`batch != 1`, `numMT_K > 64`, `split_factor > 1`).
@@ -708,7 +717,7 @@ to saturate a channel. Concretely, flag a solution/size pair when
 This class gets the benchmarks.
 
 **Class 3 — "mapping-sensitive".** `StaggerUMapping == 1` (wg1) vs `0` (wg0) materially changes
-which matrix gets spread (§5.2 step 3). gfx1201 ships a near 60/40 split of mapping 0 vs 1 (§4), so
+which matrix gets spread (§5.2 step 3). gfx1201 ships a 61/39 split of mapping 0 vs 1 (§4.2), so
 the two halves should be treated as separate strata.
 
 ### 6.3 (b) Compensating parameters, via the parameter graph
@@ -939,6 +948,10 @@ gfx1201 shipping the same `KernelNameMin` with `StaggerU` 0 and 32 (§3.1). If a
 diff is wanted, it has already been run — see **Appendix A**: the two kernels are byte-identical
 (same md5, same generated kernel-name hash), and the `StaggerU: 0` kernel still contains all 53
 stagger sites.
+
+The other CPU-only result the bench session can lean on without spending GPU time is §4.5: every
+shipped size entry is already labelled with the stagger the kernel really applies, so the benchmark
+set can be drawn by effective stagger (E2) and the Class-0 entries used as null controls (E3).
 
 ---
 
