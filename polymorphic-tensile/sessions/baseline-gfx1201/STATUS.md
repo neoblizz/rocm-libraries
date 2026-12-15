@@ -78,18 +78,32 @@ restricting TensileLite's own logic generation.
   gfx1201-only logic generation (the actual --logic-filter payoff) has not started yet as of this
   update.
 
+- **Build failed at 67%** (after rocRoller finished) with `No files found in .../library`, from
+  TensileLite's library-logic `--check-all` validator. Root cause: `--logic-filter gfx1201/*` is
+  wrong — logic YAML is two directory levels under `asm_full/<arch>/<category>/*.yaml`
+  (categories: Equality/GridBased/Origami/Range for gfx1201), so a one-level filter matches nothing
+  for the validator's glob (confirmed with a one-off `python3 -c "Path('library').glob(...)"`,
+  162 vs 0 matches). Fixed to `gfx1201/*/*` (full derivation and the "why this nearly silently
+  built an empty device library instead of erroring" story in
+  notes/baseline-gfx1201.md's "`--logic-filter` needs a two-level glob" section — worth a second
+  read before any other gfx1201-filtered build in this project). Reconfigured and resumed the
+  build; it reused the already-built rocRoller/stinkytofu/origami objects and jumped straight to
+  62% within seconds. Running again as of this update.
+
 ## Blockers
 None yet. Build is the long pole; rocRoller (a large dependency, also used by gfx942/gfx950, not
-just gfx1201) is a significant fraction of the build time even with `--logic-filter gfx1201/*`
-restricting TensileLite's own logic generation.
+just gfx1201) is a significant fraction of the build time even with a correct
+`--logic-filter gfx1201/*/*` restricting TensileLite's own logic generation.
 
 ## Last-updated
-2026-12-15T11:45:00-00:00
+2026-12-15T12:05:00-00:00
 
-Summary: Setup/research complete; source build of hipBLASLt+clients for gfx1201 (logic-filtered,
-BLAS/LAPACK dev-package workaround applied) still running in background (~67%, rocRoller, slow on
-this shared machine) into ~/pt-build/gfx1201. run_baseline.sh, determinism.sh/determinism_harness.cpp
-(compile-verified against system headers), and shapes.sh are written and committed (PyTorch-linear
-TN-layout mapping derived and documented) but not yet executed against the real build. Next: once
-hipblaslt-bench/libhipblaslt.so exist, run a quick bench smoke test, then run_baseline.sh and
-determinism.sh once each through gpu-lock.sh, then fill in notes/baseline-gfx1201.md TODOs.
+Summary: Setup/research complete; source build of hipBLASLt+clients for gfx1201 hit a real bug in
+our first `--logic-filter` value (one level too shallow, see Done section) that would have silently
+produced a near-empty device library; fixed to `gfx1201/*/*`, documented, and the build is running
+again (reusing already-built rocRoller etc., ~62%+ now). run_baseline.sh,
+determinism.sh/determinism_harness.cpp (compile-verified against system headers), and shapes.sh are
+written and committed (PyTorch-linear TN-layout mapping derived and documented) but not yet executed
+against the real build. Next: once hipblaslt-bench/libhipblaslt.so exist, run a quick bench smoke
+test, then run_baseline.sh and determinism.sh once each through gpu-lock.sh, then fill in
+notes/baseline-gfx1201.md TODOs.

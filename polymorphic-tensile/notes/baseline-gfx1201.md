@@ -56,7 +56,7 @@ cmake -B ~/pt-build/gfx1201/release -S . \
   -DCMAKE_PREFIX_PATH="~/pt-build/gfx1201/deps/install" \
   -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DMSGPACK_USE_BOOST=OFF \
   -DTENSILELITE_BUILD_PARALLEL_LEVEL=8 -DHIPBLASLT_ENABLE_YAML=OFF \
-  -DTENSILELITE_LOGIC_FILTER=gfx1201/* -DTENSILELITE_ENABLE_ASM_COMMENTS=OFF \
+  -DTENSILELITE_LOGIC_FILTER=gfx1201/*/* -DTENSILELITE_ENABLE_ASM_COMMENTS=OFF \
   -DHIPBLASLT_ENABLE_BLIS=ON -DHIPBLASLT_ENABLE_A2A_SDMA_CLIENTS=OFF \
   "-DCMAKE_PREFIX_PATH=/opt/rocm;/opt/rocm/hcc;/opt/rocm/hip" \
   -DCMAKE_MODULE_PATH=/opt/rocm/hip/cmake -DCPACK_SET_DESTDIR=OFF \
@@ -71,6 +71,39 @@ cmake -B ~/pt-build/gfx1201/release -S . \
 # build (CPU-only, no GPU lock needed: cross-compiled device code objects)
 cmake --build ~/pt-build/gfx1201/release --parallel 8
 ```
+
+**`--logic-filter` needs a two-level glob, `gfx1201/*/*`, not `gfx1201/*`.** Logic YAML lives two
+levels under `library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full/<arch>/<category>/*.yaml`
+(categories for gfx1201: `Equality`, `GridBased`, `Origami`, `Range`); `AGENTS.md:135`'s own example
+(`gfx942/Equality/*`) already has this two-level shape, it's just easy to miss that the category
+level is mandatory, not optional, when you want *every* category for an arch. The filter string is
+consumed two ways and only one of them fails loudly on a mismatch:
+- The actual kernel-generation step (`python -m tensilelite create-library --logic-filter=...`)
+  took `gfx1201/*` silently; the CMake configure log still said "Architectures to process: gfx1201"
+  with no files-found count printed at configure time, so this filter looked fine until the build
+  step.
+- A separate build-time validation step (`tensilelite logic --check-all`,
+  `tensilelite/cmake/hipblaslt_codegen.cmake:281-284`) builds its own glob as
+  `"**/" + LOGIC_FILTER + ".yaml"` and calls `Path(logicPath).glob(...)` on it
+  (`tensilelite/tensilelite/logic/run.py:216-221`) — with `LOGIC_FILTER=gfx1201/*` this is
+  `**/gfx1201/*.yaml`, which matches nothing (`gfx1201/` only contains category *directories*, no
+  `.yaml` files directly), so it printed `No files found in .../library` and failed the whole
+  build with exit code 1, well after the (apparently fine) configure step. **Verified** with a
+  one-off `python3 -c "Path('library').glob('**/gfx1201/*/*.yaml')"` (162 matches for gfx1201, vs 0
+  for the one-level pattern) before reconfiguring.
+- A tempting fix, `gfx1201/**`, is actually worse: Python's `pathlib` requires `**` to be an entire
+  path component, so `"**/gfx1201/**.yaml"` (what the check-all step would build) raises
+  `ValueError: Invalid pattern: '**' can only be an entire path component` instead of running at
+  all. Since every gfx1201 logic file is exactly one category level deep (verified: `**/gfx1201/**/*.yaml`
+  and `**/gfx1201/*/*.yaml` glob to the identical 162-file set), `gfx1201/*/*` is the filter to use
+  for "all of gfx1201", and is valid for both consumers.
+- **Caveat for a future case study**: this means `-f 'gfx1201/*'`-style single-level filters from
+  any existing doc/script should be treated as suspect until re-verified against the actual
+  directory depth for the arch in question — it can silently build an (almost) empty device
+  library instead of erroring, if the architecture happens to have no stray top-level `.yaml`
+  files directly under its directory to produce a false positive. gfx1201 does not (this was
+  caught only because `--clients` is on, which turns on the check-all validator); a host-only build
+  might not have caught this at all.
 
 `-f/--logic-filter gfx1201/*` scopes the TensileLite logic-YAML generation to the gfx1201 library
 dir only (`projects/hipblaslt/library/.../Logic/asm_full/gfx1201/`), which is the "documented way
