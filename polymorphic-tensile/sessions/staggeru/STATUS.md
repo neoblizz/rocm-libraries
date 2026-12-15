@@ -4,7 +4,7 @@
 DONE
 
 ## Done
-- All six spec questions answered in polymorphic-tensile/notes/staggeru.md (1070 lines) with
+- All six spec questions answered in polymorphic-tensile/notes/staggeru.md (1082 lines) with
   path:line citations, every claim tagged [V] verified / [M] measured / [H] hypothesis.
 - Q1 semantics: full StaggerU path — parameters and derivation, host calculateAutoStaggerU +
   internalArg0 bit packing, device declareStaggerParms / calculateStagger / removeStaggerAB, and
