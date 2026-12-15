@@ -1,0 +1,2 @@
+scope,file,M,N,batch,K,action,new_solution_index,evidence,why
+ALL,*,*,*,*,*,"set StaggerU=0, StaggerUMapping=0, StaggerUStride=0, _staggerStrideShift=0",,E3+E2,"Blanket conversion. E3: stagger costs 12.6-12.8% at numMT_K>=128 and is flat within +-1% at numMT_K<=64, so it is never a measured benefit on gfx1201. E2: aggregate geomean +0.42% +- 0.41% (inside 2 sigma of zero) over 111 Class 2/3 shapes, with reproducible wins and regressions balanced 24 vs 22 and no predictor of which is which. Task 4(a): the conversion changes zero bytes of device code."
