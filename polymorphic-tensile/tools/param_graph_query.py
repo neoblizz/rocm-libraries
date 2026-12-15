@@ -16,6 +16,8 @@ Query the TensileLite tuning-parameter graph.
   subsystem [name]          List parameters by subsystem, or one subsystem's table.
   pairs [--kind K] [--top N]  Strongest edges of a kind across the whole graph.
   shipped <param>           Per-arch value distribution for one parameter.
+  formula <param>           How the generator computes a derived field: the symbolic
+                            right-hand side of each assignment site, with its guard.
   stats                     Graph size, coverage and edge-kind counts.
 
 Examples:
@@ -236,10 +238,44 @@ def cmd_shipped(graph, args):
             print(f"  {v:>22s} {c:8d}  {c / max(total, 1):6.1%}")
 
 
+def cmd_formula(graph, args):
+    node = require(graph, args.param)
+    sites = node.get("derivation_sites")
+    if not sites:
+        print(f"{args.param}: no recorded assignment site "
+              f"(it is {'a tunable input' if node['kind'] == 'tunable' else 'set elsewhere'})")
+        return
+    total = node.get("n_derivation_sites", len(sites))
+    print(f"# how {args.param} is computed  ({total} assignment site(s)"
+          + (f", showing {len(sites)}" if total > len(sites) else "") + ")")
+    pf = node.get("pure_formula")
+    if pf:
+        print(f"\nprimary arithmetic form: {pf['expr']}")
+        if pf["guard"]:
+            print(f"  when: {pf['guard']}")
+        print(f"  at: {pf['at']}")
+        if pf["exclusive"]:
+            print("  this is the field's only assignment site")
+    print()
+    for s in sites:
+        op = s.get("op", "=")
+        tag = ("arithmetic" if s["pure"] else
+               "mutation  " if op != "=" else "opaque    ")
+        print(f"  [{tag}] {s['at']}")
+        print(f"      {op} {s['expr']}")
+        if s["guard"]:
+            print(f"      when {s['guard'][:150]}")
+
+
 def cmd_stats(graph, args):
     print(json.dumps(graph["counts"], indent=1))
     print("thresholds:", json.dumps(graph["thresholds"]))
     print("shipped stats archs:", ", ".join(graph["sources"]["shipped_stats"]))
+    nodes = graph["nodes"].values()
+    print(f"nodes with a recorded derivation site: "
+          f"{sum(1 for n in nodes if n.get('derivation_sites'))}")
+    print(f"  of which an arithmetic formula:      "
+          f"{sum(1 for n in nodes if n.get('pure_formula'))}")
     tun = [n for n in graph["nodes"].values() if n["kind"] == "tunable"]
     print(f"tunable parameters: {len(tun)}")
     print(f"  with a definition site: {sum(1 for n in tun if n.get('defined_at'))}")
@@ -265,6 +301,7 @@ def main():
     p = sub.add_parser("pairs"); p.add_argument("--kind")
     p.add_argument("--top", type=int, default=30); p.set_defaults(fn=cmd_pairs)
     p = sub.add_parser("shipped"); p.add_argument("param"); p.set_defaults(fn=cmd_shipped)
+    p = sub.add_parser("formula"); p.add_argument("param"); p.set_defaults(fn=cmd_formula)
     p = sub.add_parser("stats"); p.set_defaults(fn=cmd_stats)
 
     args = ap.parse_args()

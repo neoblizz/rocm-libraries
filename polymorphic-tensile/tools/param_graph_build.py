@@ -339,6 +339,47 @@ def _reject_message(call):
     return " ".join(p.strip() for p in parts if p).strip()
 
 
+# Node types an expression may contain and still be mechanically re-evaluable
+# from a solution dict. Anything else (a call into a helper, an attribute, a
+# comprehension) is recorded symbolically but not marked pure.
+_PURE_NODES = (
+    ast.Expression, ast.BinOp, ast.UnaryOp, ast.Constant, ast.Subscript,
+    ast.Name, ast.Load, ast.Index, ast.Tuple, ast.List,
+    ast.Add, ast.Sub, ast.Mult, ast.Div, ast.FloorDiv, ast.Mod, ast.Pow,
+    ast.USub, ast.UAdd, ast.Compare, ast.Eq, ast.NotEq, ast.Lt, ast.LtE,
+    ast.Gt, ast.GtE, ast.IfExp, ast.BoolOp, ast.And, ast.Or, ast.Not,
+)
+_PURE_CALLS = {"min", "max", "abs", "int", "len", "round"}
+
+
+def _is_pure(value, known):
+    """True when `value` is arithmetic over solution fields and literals only.
+
+    A pure expression can be re-evaluated from a solution dict, which is what
+    makes the graph executable rather than only navigable. Bare local Names are
+    rejected: without the enclosing function's bindings they are not resolvable.
+    """
+    for sub in ast.walk(value):
+        if isinstance(sub, ast.Call):
+            if not (isinstance(sub.func, ast.Name) and sub.func.id in _PURE_CALLS):
+                return False
+            continue
+        if isinstance(sub, ast.Subscript):
+            base = sub.value
+            if isinstance(base, ast.Name) and base.id in _ParamRefs.BASES:
+                continue
+            if isinstance(base, ast.Subscript):
+                continue  # state["MIWaveGroup"][0]
+            return False
+        if isinstance(sub, ast.Name):
+            if sub.id in _ParamRefs.BASES or sub.id in _PURE_CALLS:
+                continue
+            return False
+        if not isinstance(sub, _PURE_NODES):
+            return False
+    return True
+
+
 def extract_constraints_and_derivations(path, known):
     """Walk one generator module for reject() guards and state[...] derivations."""
     rel = os.path.relpath(path, REPO)
@@ -464,11 +505,37 @@ def extract_constraints_and_derivations(path, known):
             srcs -= dsts
             if not srcs:
                 continue
+            # An augmented assignment mutates the field rather than defining it.
+            # Recording only its right-hand side would read as a definition --
+            # `LoopIters //= MatrixInstK` (Solution.py:8804) would show as
+            # "LoopIters = MatrixInstK", which is simply false. Keep the operator.
+            op = "="
+            if isinstance(node, ast.AugAssign):
+                op = {
+                    ast.Add: "+=", ast.Sub: "-=", ast.Mult: "*=", ast.Div: "/=",
+                    ast.FloorDiv: "//=", ast.Mod: "%=", ast.Pow: "**=",
+                    ast.BitOr: "|=", ast.BitAnd: "&=", ast.BitXor: "^=",
+                    ast.LShift: "<<=", ast.RShift: ">>=",
+                }.get(type(node.op), "op=")
+            try:
+                expr = ast.unparse(node.value)
+            except Exception:  # pragma: no cover - very old Python
+                expr = None
+            guards = enclosing_tests(node)[:1]
+            try:
+                guard = ast.unparse(guards[0]) if guards else None
+            except Exception:  # pragma: no cover
+                guard = None
+            pure = isinstance(node, ast.Assign) and _is_pure(node.value, known)
             for dst in dsts:
                 derivations.append({
                     "dst": dst,
                     "srcs": sorted(srcs),
                     "at": f"{rel}:{node.lineno}",
+                    "expr": expr,
+                    "op": op,
+                    "guard": guard,
+                    "pure": pure,
                 })
     return constraints, derivations
 
@@ -581,6 +648,16 @@ def main():
             stats[d["arch"]] = d
     print(f"shipped stats for {len(stats)} archs", file=sys.stderr)
 
+    # Assignment sites per derived field, carrying the symbolic right-hand side.
+    sites = defaultdict(list)
+    for d in derivations:
+        if not d.get("expr") or d.get("via"):
+            continue
+        sites[d["dst"]].append({
+            "at": d["at"], "expr": d["expr"], "op": d.get("op", "="),
+            "guard": d["guard"], "pure": d["pure"], "srcs": d["srcs"],
+        })
+
     # ---- nodes
     nodes = {}
     for name in sorted(known):
@@ -617,6 +694,24 @@ def main():
         }
         if name in NODE_NOTES:
             nodes[name]["note"] = NODE_NOTES[name]
+        mine = sites.get(name, [])
+        if mine:
+            # Cap: a few fields are assigned in dozens of places and the long
+            # tail is all narrow special cases.
+            nodes[name]["derivation_sites"] = mine[:24]
+            nodes[name]["n_derivation_sites"] = len(mine)
+            # The first arithmetic site, preferring an unguarded one. A guarded
+            # site is still evaluable -- the guard says when it applies -- so it
+            # is kept, with the guard alongside rather than dropped.
+            pure_sites = [x for x in mine if x["pure"] and x.get("op", "=") == "="]
+            chosen = next((x for x in pure_sites if not x["guard"]),
+                          pure_sites[0] if pure_sites else None)
+            if chosen:
+                nodes[name]["pure_formula"] = {
+                    "expr": chosen["expr"], "guard": chosen["guard"],
+                    "at": chosen["at"],
+                    "exclusive": len(pure_sites) == len(mine) == 1,
+                }
 
     # ---- edges
     edges = []
@@ -651,6 +746,10 @@ def main():
             ev = {"at": d["at"]}
             if d.get("via"):
                 ev["via"] = d["via"]
+            if d.get("expr"):
+                ev["expr"] = d["expr"][:200]
+                if d.get("pure"):
+                    ev["pure"] = True
             add(s, d["dst"], "derivation", ev, True)
 
     for (a, b), funcs in codegen_cooc.items():

@@ -31,6 +31,8 @@ Paths are relative to the repo root. TensileLite source paths are abbreviated be
 | `polymorphic-tensile/notes/param-stats-summary.md` | Generated per-arch summary of the shipped distributions. |
 | `polymorphic-tensile/notes/param-cond-nmi.md` | Generated pooled-vs-conditional NMI tables for all six archs. |
 | `polymorphic-tensile/notes/param-streamk-policy.md` | Generated resolved Stream-K execution policy per arch. |
+| `polymorphic-tensile/tools/param_graph_formulas.py` | Checks the graph's derivation formulas against the shipped logic. |
+| `polymorphic-tensile/notes/param-formulas.md` | Generated formula-verification report. |
 
 ```bash
 ARCHS="--arch gfx1200 --arch gfx1201 --arch gfx1151 --arch gfx1250 --arch aquavanjaram --arch gfx950"
@@ -52,6 +54,10 @@ python3 polymorphic-tensile/tools/logic_param_cond.py default-share $ARCHS
 python3 polymorphic-tensile/tools/logic_param_cond.py joint --arch gfx1201 \
     --keys StaggerU,StaggerUStride,StaggerUMapping,WorkGroupMapping
 python3 polymorphic-tensile/tools/logic_param_cond.py policy $ARCHS
+python3 polymorphic-tensile/tools/param_graph_query.py formula MacroTile0
+# 6. check the extracted formulas against real shipped solutions (~3.5 min)
+python3 polymorphic-tensile/tools/param_graph_formulas.py \
+    --md polymorphic-tensile/notes/param-formulas.md
 ```
 
 Run over the six archs the spec names: 2380 logic YAMLs, 614 099 solutions, a few minutes on 10 cores.
@@ -188,6 +194,58 @@ should happen, since the stride floor is `DepthU * bpeAB` (`Solution.py:5538`) a
 constant within a class. A derivation that the code states plainly is invisible in the pooled
 statistic and obvious in the conditional one. That is the strongest available evidence that
 the conditional figure is the one to trust.
+
+### 2.6 Executable derivations
+
+**Fact (code + shipped).** A derivation edge that only points at a `path:line` tells you
+*that* one field depends on another. The graph now also records *how*: for every assignment
+to a derived field, `param_graph_build.py` keeps the symbolic right-hand side
+(`ast.unparse` of the expression), its guard, and the assignment operator. 264 nodes carry at
+least one such site; **209 carry an arithmetic form that can be re-evaluated from a solution
+dict**, which makes that part of the graph executable rather than only navigable.
+
+`param_graph_query.py formula <field>` prints them:
+
+```
+$ param_graph_query.py formula MacroTile0
+primary arithmetic form: state['SubGroup0'] * state['ThreadTile0']
+  at: .../SolutionStructs/Solution.py:1575
+  this is the field's only assignment site
+```
+
+Augmented assignments are recorded with their operator. This matters: `LoopIters` is set at
+`Solution.py:8802` and then *divided* at `:8804` and `:8807`, and storing only the
+right-hand sides would render `LoopIters //= MatrixInstK` as "LoopIters = MatrixInstK",
+which is simply false. The query marks those sites `mutation`.
+
+**The formulas are checked against the shipped logic, not merely extracted.**
+`tools/param_graph_formulas.py` re-evaluates each one against real solutions parsed with a
+full YAML parser and compares with the value the generator actually wrote. Over **26 235
+solutions** sampled across the six archs, 180 formulas were exercised and **57 reproduce the
+shipped value on every solution** — 35 of those being structural identities over other
+fields, the other 22 literals. Verified identities include:
+
+| field | formula | solutions agreeing |
+|---|---|---:|
+| `MacroTile0` | `SubGroup0 * ThreadTile0` | 26 186 |
+| `MacroTile1` | `SubGroup1 * ThreadTile1` | 26 186 |
+| `NumGlobalWriteVectorsPerThread` | `NumElementsPerThread // GlobalWriteVectorWidth` | 26 186 |
+| `NumThreads` | `SubGroup0 * SubGroup1 * LocalSplitU * NumWaveSplitK` | 20 641 |
+| `MIWaveTileA` / `MIWaveTileB` | `MIWaveTile[0]` / `MIWaveTile[1]` | 25 952 |
+| `NumWaves` | `NumThreads // WavefrontSize` | 2 615 |
+| `LdsOffsetMXSA` | `LdsOffsetA + LdsNumElementsAlignedA` | 2 928 |
+
+The 123 formulas that agree only partially are reported too, with a counter-example each.
+A partial result is not a wrong formula — it means the one site the graph recorded is not the
+whole rule, because the field has several guarded sites or is later overwritten. `Valid`,
+`_GlobalAccumulation`, `LdsInitCVgprs` and the `NonTemporal*` family are the clearest cases
+and sit at 0% precisely because their recorded site is a narrow special case. Listing them is
+what stops the graph being read as computing fields it cannot. Full table:
+`notes/param-formulas.md`.
+
+Two honest limits: a *constant* formula agreeing only says the sampled corpus never took a
+branch that sets the field otherwise; and the sample excludes logic files above 12 MB, since
+a real YAML parse of the largest shipped files costs minutes for no extra coverage.
 
 ---
 
@@ -1028,10 +1086,11 @@ logic directory for **gfx1201** and **gfx1151** (alongside `Equality/`, `GridBas
    goal is therefore extrapolation from gfx1200/gfx1201/gfx1250, and §3's distinct-value map
    crossed with §7.1's Origami-gap column is the honest statement of how much of the space we
    would have to predict blind.
-6. **Derived-node semantics.** 249 derived fields are nodes, but the graph does not record
-   *how* each is computed beyond a `path:line`. A symbolic form for the arithmetic ones
-   (`MacroTile0 = WorkGroup[0] * ThreadTile[0]`) would make the graph executable rather than
-   only navigable.
+6. ~~**Derived-node semantics.**~~ **Done** — §2.6. 209 nodes carry a re-evaluable
+   arithmetic form, and 57 formulas are verified against 26 235 shipped solutions. What
+   remains open is the harder half: composing the *guarded* sites into a single conditional
+   rule per field, so the 123 partially-agreeing formulas become complete ones. That needs
+   ordering the sites along the generator's control flow, not just collecting them.
 7. **Problem classes are a coarse conditioning variable.** gfx1151 has only 5, so its
    conditional NMI is estimated from few groups and its `family-structure` verdicts are less
    reliable than gfx942's (140 classes). Conditioning additionally on macro-tile would be
@@ -1044,6 +1103,7 @@ logic directory for **gfx1201** and **gfx1151** (alongside `Equality/`, `GridBas
 - Shipped distributions, generated: `polymorphic-tensile/notes/param-stats-summary.md`.
 - Pooled vs conditional NMI, generated: `polymorphic-tensile/notes/param-cond-nmi.md`.
 - Resolved Stream-K policy, generated: `polymorphic-tensile/notes/param-streamk-policy.md`.
+- Formula verification, generated: `polymorphic-tensile/notes/param-formulas.md`.
 - Raw per-arch CSV/JSON (not committed): `~/pt-data/param-graph/`.
 - Repo agent guidance inventory: `polymorphic-tensile/notes/existing-agentic-flows.md`.
 - Verification order for any change: `projects/hipblaslt/harness/HARNESS.md`, `ab.md`,
