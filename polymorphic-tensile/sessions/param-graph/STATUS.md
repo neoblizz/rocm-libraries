@@ -79,12 +79,10 @@ None.
 2026-12-15
 
 Summary:
-- Graph v1 delivered and since strengthened: 456 nodes / 4023 edges, every edge carrying
-  path:line or statistical evidence, empirical edges now class-conditioned.
-- Case study 1 settled: gfx1200/gfx1201 never swept StaggerU (92.6% of gfx1201 is the exact
-  default triple 32/256/8) while sweeping DepthU, LdsPad*, GRVW, WorkGroup hard. A determinism
-  path (uniformSummationOrder) already exists, so the A/B needs no generator change.
-- Case study 2 sharpened: gfx950 already ships StreamK/Hybrid for 85% of solutions with
-  WorkQueueStealing off everywhere, so gfx950 -- not gfx942, which ships no dynamic assignment
-  at all -- is where work stealing can be evaluated by flipping one flag.
-- No GPU work this session (research only); no performance claim is ours.
+- history rewrite: DONE. Rebased onto f17e2c42f2b, force-pushed with --force-with-lease;
+  origin/pt/param-graph = 46cde104127. Content byte-identical (diff vs backup empty);
+  e29dc90 is an ancestor; token scan 0; old base dad589e no longer reachable.
+- Phase DONE: all spec deliverables met, plus conditional NMI, resolved Stream-K policy and
+  executable derivations (57 formulas verified against 26,235 shipped solutions).
+- Open items left need a GPU or built library (uniformSummationOrder A/B on gfx1201;
+  WorkQueueStealing on the gfx950 Hybrid set) - no benchmarking in this session.
