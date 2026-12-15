@@ -19,6 +19,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/shapes.sh"
+source "$SCRIPT_DIR/gpu_busy_check.sh"
 
 BENCH_BIN="${BENCH_BIN:-$HOME/pt-build/gfx1201/release/clients/hipblaslt-bench}"
 OUT_DIR="${OUT_DIR:-$HOME/pt-data/baseline-gfx1201}"
@@ -51,6 +52,10 @@ read -ra LAYOUT_LIST <<< "$LAYOUTS"
 
 if [ "$DRY_RUN" -eq 0 ] && [ ! -x "$BENCH_BIN" ]; then
   echo "hipblaslt-bench not found/executable at $BENCH_BIN (build first, or pass -b)" >&2
+  exit 1
+fi
+if [ "$DRY_RUN" -eq 0 ] && ! gpu_busy_check; then
+  echo "Refusing to start: GPU appears to be in use by another bench/test process. Stop." >&2
   exit 1
 fi
 

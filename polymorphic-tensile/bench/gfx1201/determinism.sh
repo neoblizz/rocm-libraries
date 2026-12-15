@@ -15,6 +15,7 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$SCRIPT_DIR/gpu_busy_check.sh"
 BUILD_DIR="${BUILD_DIR:-$HOME/pt-build/gfx1201/release}"
 ROCM_PATH="${ROCM_PATH:-/opt/rocm}"
 OUT_DIR="${OUT_DIR:-$HOME/pt-data/baseline-gfx1201}"
@@ -39,6 +40,11 @@ HIPBLASLT_INCLUDE="$SCRIPT_DIR/../../../projects/hipblaslt/library/include"
 HARNESS_SRC="$SCRIPT_DIR/determinism_harness.cpp"
 HARNESS_BIN="$OUT_DIR/determinism_harness"
 mkdir -p "$OUT_DIR"
+
+if ! gpu_busy_check; then
+  echo "Refusing to start: GPU appears to be in use by another bench/test process. Stop." >&2
+  exit 1
+fi
 
 LIBHIPBLASLT=$(find "$BUILD_DIR" -maxdepth 4 -name 'libhipblaslt.so*' 2>/dev/null | head -1)
 if [ -z "$LIBHIPBLASLT" ]; then
