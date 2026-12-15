@@ -65,6 +65,18 @@ study 1 (StaggerU removal) or extends this baseline:
 - Patch `run_baseline.sh` to capture `--print_kernel_info`'s solution-name/kernel-name lines inline
   into the CSV (currently requires a separate raw-log parse step, done once by hand this session).
 
+## Finalization check (new convention, added upstream after this session's history rewrite)
+`polymorphic-tensile/orchestration/finalize-history.sh` landed on `origin/polymorphic-tensile`
+(commit `bd40d205993`, not yet in this branch's history since it's a sibling-branch addition) with
+a new `specs/_common.md` rule: run it and record the result before Phase: DONE. Not present yet in
+this worktree, so ran it via `git show origin/polymorphic-tensile:.../finalize-history.sh | bash -s
+baseline-gfx1201` instead of merging it in. Output:
+```
+pt/baseline-gfx1201 tip=fc11023f5af contains_old_base=no host_hits_in_history=0
+```
+Confirms the history-rewrite rebase from the earlier checkpoint is complete and clean: no
+pre-rewrite base commit remains reachable, and no host-name hits anywhere in this branch's history.
+
 ## Blockers
 None. All done criteria met.
 
@@ -78,7 +90,7 @@ rather than re-applied: `git fetch origin` shows local HEAD == `origin/pt/baseli
 Nothing to commit.
 
 ## Last-updated
-2026-12-15T13:45:00-00:00
+2026-12-15T13:55:00-00:00
 
 Summary: Built hipBLASLt from source for gfx1201 (fixing 3 real environment/build bugs along the
 way, all documented); hipblaslt-bench runs and is verified correct. Ran a 504-case baseline sweep
