@@ -31,6 +31,7 @@ Paths are relative to the repo root. TensileLite source paths are abbreviated be
 | `polymorphic-tensile/notes/param-stats-summary.md` | Generated per-arch summary of the shipped distributions. |
 | `polymorphic-tensile/notes/param-cond-nmi.md` | Generated pooled-vs-conditional NMI tables for all six archs. |
 | `polymorphic-tensile/notes/param-streamk-policy.md` | Generated resolved Stream-K execution policy per arch. |
+| `polymorphic-tensile/notes/param-default-share-all-archs.md` | Generated default-share table over all seventeen shipped archs. |
 | `polymorphic-tensile/tools/param_graph_formulas.py` | Checks the graph's derivation formulas against the shipped logic. |
 | `polymorphic-tensile/notes/param-formulas.md` | Generated formula-verification report. |
 
@@ -780,10 +781,15 @@ discriminates "never forked" from "forked and the default won"
 libraries are *not* lightly tuned — `DepthU`, both global-read vector widths, the LDS pad and
 block-pad family, `WorkGroup` and `MatrixInstruction` are off the default in 99.5–100% of
 solutions, so those axes were swept hard. The stagger and workgroup-mapping group is the
-specific exception, at 96–99.9% default. And the contrast with the CDNA/gfx1250 libraries is
-categorical: `StaggerU` is off-default in 98.5–99.8% of *their* solutions (gfx1250 99.8%,
-gfx942 99.3%, gfx950 98.5%), with `StaggerUStride` and `WorkGroupMapping` also largely moved
-(82–99.8%, the loosest being `StaggerUStride` on gfx942 at 85.8%).
+specific exception, at 96–99.9% default. And the contrast with the gfx942 / gfx950 / gfx1250
+libraries is categorical: `StaggerU` is off-default in 98.5–99.8% of *their* solutions
+(gfx1250 99.8%, gfx942 99.3%, gfx950 98.5%), with `StaggerUStride` and `WorkGroupMapping`
+also largely moved (82–99.8%, the loosest being `StaggerUStride` on gfx942 at 85.8%).
+
+§5.3c widens this to all seventeen shipped architectures, which both strengthens the
+conclusion and corrects the grouping used in this paragraph: `StaggerU` and
+`WorkGroupMapping` turn out to have *different* histories, so treating them as one
+"exception group" is wrong even though both sit at default here.
 
 **Fact (shipped), the one qualification.** gfx1151 sits between the two regimes (70.2% /
 86.8% / 64.6%), so "RDNA" is not uniform — the discrete RDNA4 parts gfx1200/gfx1201 are the
@@ -794,6 +800,55 @@ compared `StaggerU=32` against `StaggerU=0`.** The shipped value is an inherited
 a measured winner. That makes the expected cost of forcing it to zero low, and — more
 usefully — it makes the measurement needed to find out small, because only `StaggerUMapping`
 co-varies with it and the rest of the solution is already tuned around a constant stagger.
+
+### 5.3c The same test across all seventeen shipped architectures
+
+§5.3a used the six architectures the spec names. Those six are a *minimum*, and the tree
+ships eleven more (navi31/32/33, gfx1103, gfx1150, gfx1152, gfx1153, gfx1170, gfx1171, plus
+aldebaran = gfx90a and arcturus = gfx908). Running the same default-share test over all of
+them is the strongest available check on the §5.3a inference, because it can falsify it:
+if gfx1200/gfx1201 were simply an under-tuned pair, their neighbours would look different.
+
+**Fact (shipped),** share of solutions sitting exactly on the generator default:
+
+| parameter | arcturus | aldebaran | gfx942 | gfx950 | navi31 | navi32 | navi33 | gfx1103 | gfx1150 | gfx1151 | gfx1152 | gfx1153 | gfx1170 | gfx1171 | gfx1200 | gfx1201 | gfx1250 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `StaggerU` (32) | 39.7 | 13.7 | **0.7** | **1.5** | 97.9 | 93.6 | 98.0 | 98.0 | 75.4 | 70.2 | 98.0 | 98.1 | 99.3 | **100.0** | 99.9 | 99.2 | **0.2** |
+| `WorkGroupMapping` (8) | 98.3 | 99.3 | **13.7** | **2.6** | 91.5 | 93.0 | 97.4 | 97.4 | 58.0 | 64.6 | 97.4 | 97.5 | 99.0 | 99.9 | 99.6 | 95.9 | **0.2** |
+| `DepthU` (-1) | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 |
+
+**The §5.3a inference survives, and is stronger than stated.** `StaggerU` sits at the
+generator default in 70–100% of solutions on *every one of the twelve RDNA libraries* —
+gfx1171 at exactly 100.0% — while `DepthU` is off-default in 100% of solutions everywhere.
+"Nothing ever compared StaggerU=32 against 0" is therefore not a property of two
+under-tuned libraries; it is how RDNA has been tuned for four generations.
+
+**But the grouping in §5.3a was wrong, and the wider data shows why.** `StaggerU` and
+`WorkGroupMapping` do not share a history:
+
+- **`StaggerU` sweeping is a CDNA-lineage practice from the beginning.** arcturus (gfx908)
+  is already down to 39.7% default and aldebaran (gfx90a) to 13.7%, long before gfx942.
+  RDNA never adopted it.
+- **`WorkGroupMapping` sweeping is recent.** Old CDNA leaves it at default as thoroughly as
+  RDNA does (arcturus 98.3%, aldebaran 99.3%); only gfx942 (13.7%), gfx950 (2.6%) and
+  gfx1250 (0.2%) moved it.
+
+So the axis is not "RDNA versus CDNA" as §5.3a implied. For `StaggerU` it is lineage —
+CDNA always swept it, RDNA never did. For `WorkGroupMapping` it is vintage — only the three
+newest libraries sweep it, regardless of family. **gfx1250 is the single RDNA-family library
+that adopted the CDNA practice on both**, which is worth knowing for the gfx1260 goal: the
+relevant precedent for a new RDNA part's tuning campaign is gfx1250, not gfx1200/gfx1201.
+
+Reproduce with:
+
+```bash
+python3 polymorphic-tensile/tools/logic_param_cond.py default-share \
+    --arch arcturus --arch aldebaran --arch aquavanjaram --arch gfx950 \
+    --arch navi31 --arch navi32 --arch navi33 --arch gfx1103 --arch gfx1150 \
+    --arch gfx1151 --arch gfx1152 --arch gfx1153 --arch gfx1170 --arch gfx1171 \
+    --arch gfx1200 --arch gfx1201 --arch gfx1250 \
+    --keys StaggerU,WorkGroupMapping,DepthU
+```
 
 ### 5.3b Impact of forcing StaggerU=0, in solutions
 
@@ -1150,6 +1205,10 @@ logic directory for **gfx1201** and **gfx1151** (alongside `Equality/`, `GridBas
   thing — `0` means the kernel has no GSU code at all (`ValidParameters.py:447`).
 - **`InternalSupportParams` diversity tracks arch maturity**: 4-5 distinct combinations on
   gfx1200/gfx1201/gfx1151, 21 on gfx942, 24 on gfx1250, 32 on gfx950.
+- **Tuning practice splits by lineage and vintage, not by ISA family** (§5.3c, all
+  seventeen shipped archs). `StaggerU` is swept on every CDNA library back to gfx908 and on
+  no RDNA library except gfx1250; `WorkGroupMapping` is swept only on gfx942, gfx950 and
+  gfx1250, with old CDNA leaving it at default as thoroughly as RDNA does.
 - **gfx1250 is a different kernel family.** It is the only arch using `TDMInst`,
   `PrefetchGL2`, `LDSSegmentInterleave`, and the gfx1250-only `TemporalHint*` / `NonVolatile*`
   modifiers, and the only one where `validParametersForArch` widens the valid set
@@ -1189,9 +1248,13 @@ logic directory for **gfx1201** and **gfx1151** (alongside `Equality/`, `GridBas
    first measurement worth spending GPU time on, and it is cheap.
 5. **gfx1260.** No file under `projects/hipblaslt` or `shared/` mentions gfx1260, and
    `tensilelite/AGENTS_reference.md`'s supported-target list does not include it. The product
-   goal is therefore extrapolation from gfx1200/gfx1201/gfx1250, and §3's distinct-value map
-   crossed with §7.1's Origami-gap column is the honest statement of how much of the space we
-   would have to predict blind.
+   goal is therefore extrapolation, and §3's distinct-value map crossed with §7.1's
+   Origami-gap column is the honest statement of how much of the space we would have to
+   predict blind. §5.3c sharpens *which* library to extrapolate from: across all seventeen
+   shipped architectures, gfx1250 is the only RDNA-family library whose campaign swept
+   `StaggerU` and `WorkGroupMapping` the way the modern CDNA campaigns do. Taking
+   gfx1200/gfx1201 as the RDNA precedent would inherit four generations of not sweeping
+   either.
 6. ~~**Derived-node semantics.**~~ **Done, and the ceiling is now characterised** — §2.6.
    Every assignment site of a derived field is recorded with its guard and operator, with
    single-assignment locals inlined so the rule is self-contained; `param_graph_formulas.py`
@@ -1216,6 +1279,7 @@ logic directory for **gfx1201** and **gfx1151** (alongside `Equality/`, `GridBas
 - Shipped distributions, generated: `polymorphic-tensile/notes/param-stats-summary.md`.
 - Pooled vs conditional NMI, generated: `polymorphic-tensile/notes/param-cond-nmi.md`.
 - Resolved Stream-K policy, generated: `polymorphic-tensile/notes/param-streamk-policy.md`.
+- Default-share, all 17 archs: `polymorphic-tensile/notes/param-default-share-all-archs.md`.
 - Formula verification, generated: `polymorphic-tensile/notes/param-formulas.md`.
 - Raw per-arch CSV/JSON (not committed): `~/pt-data/param-graph/`.
 - Repo agent guidance inventory: `polymorphic-tensile/notes/existing-agentic-flows.md`.
