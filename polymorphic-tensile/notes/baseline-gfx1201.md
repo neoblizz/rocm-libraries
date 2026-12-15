@@ -138,4 +138,22 @@ solution index/name and its StaggerU/GSU parameter values (read from the logic Y
 
 ## Caveats
 
+- The spec's "if the system ROCm already ships a hipblaslt-bench for gfx1201 you may use it for an
+  initial sanity baseline" does not apply here: the system has `hipblaslt`/`hipblaslt-dev` 1.2.1
+  installed via apt, but that only ships the runtime (`libhipblaslt.so`, headers) — no
+  `hipblaslt-bench` or other client binary (`dpkg -L hipblaslt-dev` has no `bench` entry; no
+  `hipblaslt-bench` found anywhere under `/opt/rocm`). The runtime headers/lib were still useful: we
+  syntax-checked `determinism_harness.cpp` against them before the from-source build finished
+  (`hipcc -DROCM_USE_FLOAT16 ...`, see git history), which is where the `ROCM_USE_FLOAT16` and
+  `hipcc`-vs-`amdclang++` points below came from.
+- `hipblasLtHalf` is a `uint16_t`-wrapping struct by default, not the compiler's native `_Float16`
+  — hipBLASLt's own `CMakeLists.txt` (`target_compile_definitions(hipblaslt PUBLIC
+  $<BUILD_INTERFACE:ROCM_USE_FLOAT16> ...)`, around line 571) turns on the native-type path for
+  every hipBLASLt translation unit. Anything outside the main build that includes
+  `hipblaslt-types.h` directly (like `determinism_harness.cpp`) must pass `-DROCM_USE_FLOAT16`
+  itself to get plain `float`<->`hipblasLtHalf` casts; `determinism.sh` does this.
+- Compile `determinism_harness.cpp` with `hipcc`, not `amdclang++` directly — the latter needs
+  `__HIP_PLATFORM_AMD__` and several other defines `hipcc` sets up for you (confirmed: a direct
+  `amdclang++ ... determinism_harness.cpp` run hit `#error "Must define exactly one of
+  __HIP_PLATFORM_AMD__ or __HIP_PLATFORM_NVIDIA__"` from `hip_runtime.h`).
 - (fill in as discovered)
