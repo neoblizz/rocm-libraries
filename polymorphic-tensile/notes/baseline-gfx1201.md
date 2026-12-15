@@ -157,13 +157,38 @@ workstation (`uptime`, `ps`). No `ccache` is installed; not worth fighting for w
 build is from-scratch regardless; subsequent ones reuse the existing out-of-tree build dir and
 CMake/ninja's own incremental tracking).
 
-Build time: TODO (fill in once first build completes).
+Build time: the clean configure+build (after the `--logic-filter` and WSL-`PATH` fixes above were
+both already applied, so no wasted work) took about 35-40 minutes wall-clock on this shared,
+8-job-capped box: ~24 min for TensileLite's gfx1201 kernel generation (13,123 kernels; see "Side
+effect" above — that includes one unlucky full regeneration from a mid-build reconfigure) plus
+~10-15 min for the rest (rocRoller, origami, the hipBLASLt host library, clients, and the
+`hipblaslt-test` gtest binary). A rebuild that doesn't touch `GPU_TARGETS`/`TENSILELITE_LOGIC_FILTER`/
+`PATH` should be much faster (CMake/ninja incremental tracking; kernel generation is the only step
+with its own separate content-addressed cache, hit or miss per-kernel).
 
 ## hipblaslt-bench
 
-TODO once the build finishes: exact binary path (`~/pt-build/gfx1201/release/clients/...` — client
-binary names to confirm), `HIPBLASLT_TENSILE_LIBPATH` needed at runtime, and a smoke-test command
-and output.
+Binary: `~/pt-build/gfx1201/release/clients/hipblaslt-bench` (built as part of `--clients`, no
+separate step needed; linked against `~/pt-build/gfx1201/release/library/libhipblaslt.so`, which the
+binary finds via rpath — no `HIPBLASLT_TENSILE_LIBPATH` needed when running from the build tree,
+since the device library (`~/pt-build/gfx1201/release/Tensile/library/`) is also resolved relative
+to the loaded `libhipblaslt.so`, per `CONTRIBUTING.md`).
+
+Smoke test:
+
+```
+$ ./clients/hipblaslt-bench --precision f32_r -v
+hipBLASLt version: 100501
+hipBLASLt git version: 0fa366b43fb
+Device ID 0 : AMD Radeon RX 9070 XT gfx1201 (PCI Chip ID: (not available))
+with 17.0 GB memory, max. SCLK 2520 MHz, max. MCLK 1259 MHz, compute capability 12.0
+Is supported 1 / Total solutions: 1
+[0]:transA,transB,...,hipblaslt-Gflops,hipblaslt-GB/s,us,CPU-Gflops,CPU-us,norm_error,atol,rtol
+    N,N,0,1,128,128,128,...,20.46,0.893197,205,0.482104,8700,2.28563e-07,1e-06,1e-06
+```
+
+CPU-vs-GPU verification (`-v`) passes (`norm_error` ~2.3e-7, well under the f32 limit of 1e-5):
+the build is functionally correct for gfx1201, not just compiling.
 
 ## Layout mapping: TN == PyTorch `nn.Linear`
 
@@ -199,17 +224,115 @@ plausible-magnitude outputs, is the closest thing to an empirical check we have 
 
 ## run_baseline.sh
 
-TODO: see `polymorphic-tensile/bench/gfx1201/run_baseline.sh`, following
-`projects/hipblaslt/harness/PROFILING.md` (exclusive GPU, warmup, repeat count, noise SD, required
-result fields) and `ab.md`'s framing even though this is not an A/B (it is a first baseline).
+Executed once (2026-12-15, commit `933bc913e903` pre-rewrite / `43a0ffe6c4f0` post-rewrite, same
+tree), through `gpu-lock.sh`, default settings: 14 shapes (`shapes.sh`) x 6 M values
+(1/16/128/512/2048/8192) x 2 dtypes (f16_r, bf16_r) x 1 layout (TN) x 3 repeats = **504 bench
+invocations**, `--iters 10 --cold_iters 3`, took about 10 minutes wall-clock (matches the
+pre-run timing probe of ~1.1s/invocation x 504). Followed `PROFILING.md`'s required-fields list as
+far as this WSL box allows: `baseline_commit` (recorded in `run_meta.txt`), `gpu`, `runtime
+version`, `repeat_count` (3), `benchmark_set` (the 14-shape x 6-M x 2-dtype grid) are all recorded;
+`clocks` is explicitly marked "not pinned" (no `rocm-smi` under WSL — see Environment caveats) and
+`noise_sd`/`pattern_check_result` don't apply since this is a first baseline, not an A/B (`ab.md`'s
+framing is for comparing two commits; there is no "before" here). `-v`/CPU-reference validation was
+not run for the timed sweep (per `PROFILING.md`'s "keep validation off for timed runs"); the
+hipblaslt-bench smoke test above already established correctness for this build.
+
+Results: `~/pt-data/baseline-gfx1201/solutions.csv` (full, 45-column bench CSV, kept out of git per
+the >5MB-ish/large-generated-data rule even though this one is only ~108KB — it's full of
+all-constant columns for this sweep) plus two compact committed copies:
+- `polymorphic-tensile/bench/gfx1201/baseline_results_gfx1201.csv` — trimmed to
+  shape/M/K/N/dtype/layout/rep/Gflops/GB-s/us (504 rows, 32KB).
+- `polymorphic-tensile/bench/gfx1201/solution_summary_gfx1201.csv` — one row per (shape, dtype, M):
+  solution index, kernel family (`Cijk` = TensileLite assembly kernel, `wvSplitK` = the separate
+  hand-written skinny-GEMM path), and the `StaggerU`/`GlobalSplitU` tokens parsed out of the kernel
+  name (168 rows, 8KB).
+
+Representative f16 median TFLOPS (3-repeat median; full data in the CSVs above):
+
+| shape | M=1 | M=16 | M=128 | M=512 | M=2048 | M=8192 |
+|---|---|---|---|---|---|---|
+| llama3-8b-q (4096x4096) | 0.76 | 6.5 | 35.2 | 61.6 | 122.4 | 139.5 |
+| llama3-8b-gateup (4096x14336) | 0.50 | 8.9 | 52.3 | 105.6 | 140.4 | 138.2 |
+| llama3-8b-down (14336x4096) | 0.58 | 8.0 | 49.5 | 100.2 | 138.4 | 140.9 |
+| llama3-70b-q (8192x8192) | 0.56 | 8.4 | 44.6 | 120.6 | 127.6 | 131.2 |
+| llama3-70b-gateup (8192x28672) | 0.55 | 8.7 | 60.4 | 100.1 | 121.1 | 119.1 |
+| square-4096 | 0.91 | 7.3 | 44.4 | 68.0 | 118.6 | 125.1 |
+| square-8192 | 0.57 | 8.3 | 58.1 | 110.5 | 126.6 | 130.8 |
+
+Shapes trend as expected (low TFLOPS at M=1, approaching peak by M=2048-8192 as the GEMM becomes
+compute-bound). **Caveat: measurement noise is substantial for several (shape, M) cells** — up to
+~40% min-max spread across the 3 repeats for the mid-range M values on some shapes (notably
+`llama3-8b-q`/`square-4096`/`square-8192`/`llama3-70b-q` at M=128 or M=512). This is expected and
+disclosed rather than hidden: `rocm-smi` cannot pin clocks under WSL (see Environment caveats), and
+the box had other `pt-*` sessions doing CPU-bound work concurrently throughout this run (the GPU
+itself was held exclusively via `gpu-lock.sh`, but kernel-launch overhead on a shared host can still
+vary). Treat single-run numbers from this baseline as a rough reference, not a tight bound; a later
+A/B for the actual StaggerU-removal change should re-measure both sides in the same time window
+per `PROFILING.md`, not diff against this baseline run.
+
+**Finding directly relevant to the StaggerU case study** (from `solution_summary_gfx1201.csv`,
+parsed from the bench's `--print_kernel_info` output — which prints as plain `--Solution name:` /
+`--kernel name:` lines after the CSV data row, *not* as extra CSV columns the way the client source
+suggested; `run_baseline.sh` would need a small patch to capture them inline if reused for a real
+A/B):
+- **Every selected kernel at every M>=16, across all 14 shapes and both dtypes (140 of 168
+  solution-summary rows), is a TensileLite assembly kernel (`Cijk_...`) with `StaggerU=32`.** No
+  M>=16 case in this sweep picked a `StaggerU=0` (or any other non-32) kernel.
+- **Every M=1 case (28 of 168 rows) instead picks a separate, hand-written `wvSplitK_vllm_*`
+  kernel** (e.g. `wvSplitK_vllm_f16_tn_n1_y1u4_gfx1201`) — a skinny-GEMM/GEMV-style path that has no
+  StaggerU (or any TensileLite tuning parameter) in its name at all; it is presumably a different
+  code path entirely from the TensileLite-generated, Logic-YAML-selected kernels.
+- **Hypothesis (not yet tested)**: if StaggerU=32 is indeed the library-wide default for gfx1201's
+  shipped tuning at every M>=16, "remove StaggerU" may be closer to "retune a uniform parameter
+  change across the whole space" than "retune a handful of special cases" — consistent with the
+  spec's framing of gfx1201 as "smaller than MI300X" but not necessarily small in absolute retuning
+  effort. The M=1 traffic class (decode-time, batch=1, a very common LLM-serving case) looks
+  structurally unaffected by StaggerU removal, since it never reaches a StaggerU-bearing kernel.
+  Verify by reading the actual Logic YAML (not just kernel names) for a sample of M=1 cases.
 
 ## determinism.sh
 
-TODO: see `polymorphic-tensile/bench/gfx1201/determinism.sh`. Two checks: (a) same GEMM run N times
-bitwise-identical output; (b) a given row of A computed identically regardless of the M/batch size
-it is embedded in (batch-invariance — the "zero logP difference" requirement). Record selected
-solution index/name and its StaggerU/GSU parameter values (read from the logic YAML or from
-`HIPBLASLT_LOG_MASK` / `HIPBLASLT_LOG_LEVEL` kernel-selection logging) for every case.
+Executed once for the reference shape K=4096, N=4096 (f16, TN layout) across all 6 M values, 3
+repeats each, through `gpu-lock.sh`. Full results: `~/pt-data/baseline-gfx1201/determinism_report.md`
+and `determinism_solutions.csv`.
+
+**(a) Same-GEMM-repeat bitwise identity: PASS for every M.** All 3 repeats produced bit-identical
+full-output hashes at M in {1, 16, 128, 512, 2048, 8192}. For this shape/dtype/layout, a fixed
+problem run multiple times is deterministic end-to-end (library kernel selection + kernel execution
+both repeatable), matching the harness's own repeated-launch check inside `hipblaslt-bench`
+(`--post_bench_verify_iters`, not used here but consistent with this result).
+
+**(b) Batch-invariance (row 0 identical across M): FAIL for every M != 1** (row 0's input is
+constructed independent of M — see `determinism_harness.cpp` — so a "zero logP difference" result
+would require all 6 row0 hashes to match):
+
+| M | row0 hash | solution index | kernel family | StaggerU |
+|---|---|---|---|---|
+| 1 | `2a09f9ff...` | 10793 | wvSplitK | n/a |
+| 16 | `4ee56b57...` | 10451 | Cijk | 32 |
+| 128 | `ce67fd19...` | 10613 | Cijk | 32 |
+| 512 | `4ee56b57...` | 10615 | Cijk | 32 |
+| 2048 | `86cbbdf7...` | 10421 | Cijk | 32 |
+| 8192 | `86cbbdf7...` | 10421 | Cijk | 32 |
+
+**This is the expected failure the project exists to fix, and the data already points at the
+mechanism, not just the symptom.** Every M in this table that shares the same row0 hash also shares
+the same solution index (M=512 happens to pick the same kernel as M=16; M=2048 and M=8192 pick the
+same kernel as each other), and every M with a *different* row0 hash picked a *different* kernel
+(different tile shape `MT...`, different `WG...` work-group config) — even though every one of
+those Cijk kernels uses the identical `StaggerU=32`. So at minimum, **kernel/tile selection
+differing across M is sufficient on its own to break batch-invariance**, independent of whatever
+StaggerU itself contributes. This does **not** show that StaggerU is innocent — a different tile
+with StaggerU=0 could still disagree with another tile at StaggerU=0 for an unrelated reason (e.g.
+split-K reduction order), and StaggerU specifically randomizes/offsets the reduction-loop start
+position based on a workgroup-derived value that likely differs between tile shapes anyway — but it
+does mean **a clean StaggerU-only A/B needs to hold the kernel/tile fixed across the M values being
+compared** (e.g. via `--algo_method index`/`--solution_index`, forcing the same solution for two or
+more M values) rather than comparing the library's default per-M heuristic pick, or the StaggerU
+effect will be confounded with the kernel-selection effect end to end. Recommended next step for
+whoever picks up case study 1: rerun this exact check with `--solution_index <fixed>` pinned to one
+of the M=2048/M=8192-shared solutions (10421) across several M values, and separately with a
+StaggerU=0 variant of that same solution once one exists, to isolate the two effects.
 
 ## Caveats
 
@@ -231,4 +354,38 @@ solution index/name and its StaggerU/GSU parameter values (read from the logic Y
   `__HIP_PLATFORM_AMD__` and several other defines `hipcc` sets up for you (confirmed: a direct
   `amdclang++ ... determinism_harness.cpp` run hit `#error "Must define exactly one of
   __HIP_PLATFORM_AMD__ or __HIP_PLATFORM_NVIDIA__"` from `hip_runtime.h`).
-- (fill in as discovered)
+- `determinism_harness.cpp` is fp16-only (see its header comment); bf16 would need manual
+  `hip_bfloat16` conversion instead of a plain cast and was left out to keep this session's scope
+  bounded. `run_baseline.sh` does cover bf16 (via `hipblaslt-bench --precision bf16_r`), just not
+  the determinism/batch-invariance harness.
+- `--print_kernel_info` prints `--Solution index:`/`--Solution UID:`/`--Solution name:`/
+  `--kernel name:` as plain stdout lines right after the CSV data row, not as extra CSV columns —
+  `run_baseline.sh`'s CSV capture only grabs the CSV header+data line, so the per-case solution
+  info has to be parsed out of the raw log separately (that's how
+  `solution_summary_gfx1201.csv` above was built; see git history for the one-off parser). A reuse
+  of this script for a real A/B should fold that parsing into the script itself.
+- Determinism harness only covers fp16, K=N=4096, TN layout — a good first probe, not a full
+  characterization. Extending it to more shapes/dtypes, and to the "pin one solution across M"
+  experiment recommended above, is future work, not done in this session.
+
+## Summary (for whoever reads only this section)
+
+- hipBLASLt + clients built from source for gfx1201 only, in
+  `~/pt-build/gfx1201/release` (reusable/incremental); `hipblaslt-bench` works and is
+  CPU-reference-verified correct.
+- Getting there required three real, narrow fixes, each documented above with root cause:
+  `--logic-filter` needs the category directory level (`gfx1201/*/*`, not `gfx1201/*`), `PATH`
+  must have WSL's `/mnt/c/...` entries stripped before the first `cmake -B` (else a generated
+  recipe breaks `/bin/sh`/`dash`), and the BLAS/LAPACK `-dev` package gap needs explicit
+  `-DBLAS_LIBRARIES=`/`-DLAPACK_LIBRARIES=`.
+- A 504-case baseline sweep (14 LLM/square GEMM shapes x 6 M values x fp16/bf16, TN/PyTorch-linear
+  layout) ran once and is committed as compact CSVs; absolute perf numbers carry real noise (no
+  clock pinning possible under WSL) and should not be treated as tight baselines for a later A/B.
+- The determinism/batch-invariance check ran once for one reference shape: **same-GEMM-repeat is
+  bit-identical at every M tested; batch-invariance fails at every M != 1, and the failure tracks
+  kernel/tile selection changes across M (every StaggerU=32 in this sweep, so this alone doesn't
+  prove or disprove StaggerU's own contribution)** — the concrete next experiment (pin one solution
+  across M, then compare StaggerU on/off for that fixed solution) is spelled out above.
+- M=1 (decode/batch=1) traffic in this sweep never uses a StaggerU-bearing kernel at all (it always
+  picks the separate `wvSplitK` skinny-GEMM path), which may matter for scoping how much of the
+  gfx1201 library actually needs retuning for case study 1.
