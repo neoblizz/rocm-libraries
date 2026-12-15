@@ -89,12 +89,12 @@ None.
 2026-12-15
 
 Summary:
-- history rewrite: DONE. Rebased onto f17e2c42f2b, force-pushed with --force-with-lease;
-  the force-push produced origin/pt/param-graph = 1cf941b6328 (ordinary commits follow it).
-  Content byte-identical (diff vs backup empty);
-  e29dc90 is an ancestor; token scan 0; old base dad589e no longer reachable.
-- Phase DONE: all spec deliverables met, plus conditional NMI, resolved Stream-K policy and
-  executable derivations (37 of 64 resolved fields reproduced exactly on 26,235 solutions,
-  12 needing multi-site composition).
-- Open items left need a GPU or built library (uniformSummationOrder A/B on gfx1201;
+- Phase DONE. All spec deliverables met; history rewrite done and verified last checkpoint
+  (scrubbed base e29dc90 is an ancestor, token scan 0, old base dad589e unreachable).
+- This checkpoint closed notes 9.6: derived fields now compose their guarded assignment
+  sites into a rule, checked against 26,235 shipped solutions (37 of 64 resolved fields
+  exact, 12 needing multi-site composition).
+- Corrected my own published figure: "57 of 180 formulas verified" was inflated by not
+  evaluating guards. Honest figure is 37 of 64, rest reported unresolved.
+- Remaining work needs a GPU or built library (uniformSummationOrder A/B on gfx1201;
   WorkQueueStealing on the gfx950 Hybrid set) - no benchmarking in this session.
