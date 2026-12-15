@@ -1,4 +1,4 @@
 size_class,n,geomean_pct,median_pct,flat,win,reg,worst_pct
-under_50us_overhead_bound,46,-0.827,-0.541,12,19,15,13.735
-mid,36,1.541,0.214,9,12,15,25.035
+under_50us_overhead_bound,63,0.093,0.057,17,24,22,49.146
+mid,44,0.987,0.214,11,16,17,25.035
 over_1ms,4,-0.619,-0.652,1,2,1,1.777

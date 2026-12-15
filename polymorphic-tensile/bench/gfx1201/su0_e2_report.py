@@ -129,6 +129,41 @@ def main():
         print(f"  best win           : {b['delta_pct']:+.2f}%  "
               f"{b['dtype']} {b['transpose']} M{b['M']} N{b['N']} K{b['K']} MT{b['MT']}")
 
+    # --- reproducibility: is the per-shape delta a measurement or a coin flip? ---------
+    # The noise floor is measured on big shapes, and does not transfer to a set full of
+    # 15-30 us ones. Split the repeats and ask whether a shape's delta reproduces. This
+    # governs how the per-shape numbers above may be read, so it is printed, not optional.
+    split = collections.defaultdict(dict)
+    for r in rows:
+        v = fnum(r[args.metric])
+        if v is not None:
+            split[r["group"]].setdefault((r["arm"], r["repeat"]), v)
+    halves, deltas = [], []
+    for g, v in split.items():
+        if all(k in v for k in (("base", "0"), ("su0", "0"), ("base", "1"), ("su0", "1"))):
+            a = 100 * (v[("su0", "0")] / v[("base", "0")] - 1)
+            b = 100 * (v[("su0", "1")] / v[("base", "1")] - 1)
+            halves.append((a - b) / 2)
+            deltas.append((g, a, b))
+    if len(halves) > 2:
+        per_sd = statistics.pstdev(halves)
+        agg_sd = per_sd / math.sqrt(len(halves))
+        g_all = geomean([s["ratio"] for s in shapes])
+        gpct = 100 * (g_all - 1)
+        rr = sum(1 for _, a, b in deltas if a > nz and b > nz)
+        rw = sum(1 for _, a, b in deltas if a < -nz and b < -nz)
+        both = [(a, b) for _, a, b in deltas if abs(a) > nz and abs(b) > nz]
+        agree = sum(1 for a, b in both if (a > 0) == (b > 0))
+        print(f"\n## reproducibility ({len(deltas)} shapes measured in both repeats)")
+        print(f"  per-shape delta noise (sd of half-difference between repeats): {per_sd:.2f}%")
+        print(f"  -> the {nz}% floor from the big-shape noise pairs does NOT apply per shape here")
+        print(f"  -> aggregate geomean {gpct:+.2f}% +- {agg_sd:.2f}% (sd/sqrt n): "
+              f"{'inside' if abs(gpct) < 2*agg_sd else 'OUTSIDE'} 2 sigma")
+        print(f"  reproducible regressions (both repeats > +{nz}%): {rr}")
+        print(f"  reproducible wins        (both repeats < -{nz}%): {rw}")
+        print(f"  sign agreement where both repeats clear {nz}%: {agree}/{len(both)}"
+              f" ({100*agree/max(len(both),1):.0f}%, chance is 50%)")
+
     def rollup(title, keyfn):
         print(f"\n## by {title}")
         print(f"{title:<22} {'n':>4} {'geomean%':>9} {'median%':>8} "

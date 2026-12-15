@@ -374,4 +374,90 @@ alongside the documented BLAS/LAPACK overrides. Kernel generation took 873 s for
 
 ---
 
-*(Tasks 2, 3, 4(b), 5 to follow.)*
+## Task 2 / E2 — library-wide A/B: no detectable aggregate change, and no predictor of the scatter
+
+E2 is the "zero-cost A/B of the whole library": the same binary and the same shipped library, with
+`TENSILE_DISABLE_STAGGERU=1` as the only difference. Task 0(b) established that this lever is
+bit-identical to `TENSILE_FIXED_STAGGERU=0` and, crucially, **leaves kernel selection untouched** —
+confirmed again here at scale, with **identical solution indices in all 262 groups**. So E2
+measures "the incumbent solution, run without its stagger", which is an *upper bound* on the
+regression of a logic-side conversion and not an estimate of the final library.
+
+**Coverage, stated plainly.** 262 of the 550 benchset shapes were run: `hipblaslt-bench` can
+express the type codes `S`, `HHS`, `HSS`, `BBS`, `BSS`, `I8II` and `D` directly through
+`--a_type/--c_type/--compute_type`, and all seven mappings were smoke-tested to confirm they select
+the matching kernel family. The remaining 288 shapes are fp8/bf8 variants (`F8*`, `B8*`, `I8BH`)
+whose mixed input types would have to go through `--compute_input_type*`, which is a different
+dispatch path and was judged too easy to mis-specify silently. **Those strata are unmeasured**, and
+that is a real gap in this result, not a rounding error. 2 repeats per arm, ABBA-interleaved.
+
+### The aggregate
+
+After dropping runs with within-run `cv > 20%` (229 of 1048 — see below for why that filter is not
+optional) and requiring 2 surviving runs per arm, **111 shapes** have a complete pair: **[M]**
+
+| | |
+|---|---|
+| geomean `su0`/`base` | **+0.42%** |
+| uncertainty of that geomean | **± 0.41%** (per-shape noise / √n, derived below) |
+| median per-shape delta | +0.07% |
+| reproducible regressions (both repeats > +1%) | 22 |
+| reproducible wins (both repeats < −1%) | 24 |
+
+**The aggregate sits inside two sigma of zero. E2's verdict is "no detectable change", not
+"+0.42% regression".** Wins and regressions are balanced in count (24 vs 22) and the median is
+essentially zero.
+
+### Why the per-shape numbers must not be read at face value
+
+The headline table above reports a worst regression of +49% and a best win of −14%. Those numbers
+are mostly noise, and the report says so because it measures its own noise rather than inheriting
+the figure from E3. Splitting the two repeats and asking whether a shape's delta reproduces: **[M]**
+
+- **per-shape delta noise = 4.35% sd** (sd of the half-difference between repeats) — not the 0.68%
+  floor measured on the big E3 shapes. The floor does **not** transfer: 63 of these 111 shapes run
+  in under 50 µs, where host launch overhead dominates and run-to-run variation is far larger.
+- where both repeats clear ±1%, **the sign agrees only 64% of the time** (chance is 50%).
+- correlation between the repeat-0 and repeat-1 per-shape delta is **r = 0.53** — real signal, but
+  only about a quarter of the variance.
+
+The aggregate survives this because averaging 111 shapes pulls 4.35% down to ±0.41%. Individual
+shapes do not, which is why the Task 3 shortlist is built from **reproducible** regressions (same
+sign, both repeats beyond 1%) rather than from the worst single number.
+
+### A hypothesis that did not survive
+
+The reproducible regressors look, at a glance, like narrow-N shapes (`N=64`, `N=1`), which would
+have been a tidy mechanism: few workgroups means the stagger's channel spreading matters more, so
+removing it should hurt most there. **It is not true.** Correlation between log grid size (tiles)
+and the delta is **+0.013**, and bucketing by grid size or by N shows reproducible regressions and
+wins balanced in every bucket: **[M]**
+
+| N bucket | n | geomean | repro. regressions | repro. wins |
+|---|---|---|---|---|
+| N ≤ 64 | 28 | +1.51% | 8 | 9 |
+| 65–256 | 15 | +0.70% | 4 | 3 |
+| 257–1024 | 28 | −0.59% | 4 | 6 |
+| > 1024 | 40 | +0.81% | 6 | 6 |
+
+The same balance holds when bucketing by dtype, transpose, effective StaggerU and numMT_K. The
+appearance of a pattern was selection bias from reading the top of a sorted list — the benchset
+simply contains many N=64 shapes.
+
+**So E2 finds no cheap analytical predictor of which Class 2/3 entry will move which way.** That is
+a negative result, and it is useful: combined with E3 (long K is a clear, large, structured win) it
+says the right policy is **remove the stagger everywhere** rather than try to remove it selectively.
+There is nothing to be selective *with*.
+
+### How E2 fits with E3
+
+E2 and E3 agree, and the apparent tension is only in the sampling. The benchset is drawn **only
+from Class 2/3** by construction (`notes/staggeru.md` §6.4), which is exactly the `numMT_K ≤ 64`
+regime where E3 measured the stagger to be flat — every numMT_K bucket present in E2 is ≤ 64. The
+large win E3 found lives in Class 1 (`numMT_K > 64`, 30.6% of entries), which the benchset
+deliberately excludes. E2 confirms the other half of E3's curve: **where origami wants a stagger,
+having one or not is worth nothing on average.** **[M]**
+
+---
+
+*(Tasks 3, 4(b), 5 to follow.)*
