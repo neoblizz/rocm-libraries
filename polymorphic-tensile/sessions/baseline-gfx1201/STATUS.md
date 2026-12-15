@@ -63,12 +63,33 @@ None yet. Build is the long pole; rocRoller (a large dependency, also used by gf
 just gfx1201) is a significant fraction of the build time even with `--logic-filter gfx1201/*`
 restricting TensileLite's own logic generation.
 
+- Verified `determinism_harness.cpp` compiles (object-file syntax check, `hipcc -DROCM_USE_FLOAT16`,
+  against system ROCm 7.2 headers, before the from-source libhipblaslt.so existed to link against).
+  Found and fixed two issues this way: needs `hipcc` (not raw `amdclang++`) and
+  `-DROCM_USE_FLOAT16` (hipblaslt's own CMakeLists.txt sets this for its own TUs; without it
+  `hipblasLtHalf` is a `uint16_t`-wrapping struct, not the native `_Float16`, and plain
+  float<->half casts don't compile). Also found the system apt `hipblaslt-dev` package ships no
+  `hipblaslt-bench`/client binaries at all (runtime only) — the spec's "use the system
+  hipblaslt-bench for an initial sanity baseline" fallback does not apply on this box; noted in
+  notes/baseline-gfx1201.md caveats.
+- Build is slow: rocRoller (a large C++ library, shared with gfx942/gfx950, not specific to
+  gfx1201) is most of the wall-clock time so far. At the last two checks it moved from ~60% to
+  ~67% over about 20 minutes of wall-clock (shared machine, --jobs 8). TensileLite's own
+  gfx1201-only logic generation (the actual --logic-filter payoff) has not started yet as of this
+  update.
+
+## Blockers
+None yet. Build is the long pole; rocRoller (a large dependency, also used by gfx942/gfx950, not
+just gfx1201) is a significant fraction of the build time even with `--logic-filter gfx1201/*`
+restricting TensileLite's own logic generation.
+
 ## Last-updated
-2026-12-15T11:20:00-00:00
+2026-12-15T11:45:00-00:00
 
 Summary: Setup/research complete; source build of hipBLASLt+clients for gfx1201 (logic-filtered,
-BLAS/LAPACK dev-package workaround applied) still running in background (~60%, rocRoller) into
-~/pt-build/gfx1201. run_baseline.sh, determinism.sh/determinism_harness.cpp, and shapes.sh are
-written (with the PyTorch-linear TN-layout mapping derived and documented) but not yet executed.
-Next: once hipblaslt-bench/libhipblaslt.so exist, run a quick bench smoke test, then run_baseline.sh
-and determinism.sh once each through gpu-lock.sh, then fill in notes/baseline-gfx1201.md TODOs.
+BLAS/LAPACK dev-package workaround applied) still running in background (~67%, rocRoller, slow on
+this shared machine) into ~/pt-build/gfx1201. run_baseline.sh, determinism.sh/determinism_harness.cpp
+(compile-verified against system headers), and shapes.sh are written and committed (PyTorch-linear
+TN-layout mapping derived and documented) but not yet executed against the real build. Next: once
+hipblaslt-bench/libhipblaslt.so exist, run a quick bench smoke test, then run_baseline.sh and
+determinism.sh once each through gpu-lock.sh, then fill in notes/baseline-gfx1201.md TODOs.
