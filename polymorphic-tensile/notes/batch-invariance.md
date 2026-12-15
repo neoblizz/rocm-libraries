@@ -223,14 +223,50 @@ same sequence of partial sums for any `DepthU`. **[H, consistent with every meas
   (`TileProcessingStrategy=None`). **[M]** Nothing to exclude, and nothing measured — the
   exclusion in the policy is there for other architectures, where `uniformSummationOrderLaunchObstacle`
   already does the equivalent work (`ContractionSolution.cpp:7174-7300`). **[V]**
-- **`GlobalSplitU = -1` (auto) must be excluded on principle.** 33 of the 782 solutions carry
-  `GSUn1`; `calculateAutoGSU` resolves the value per launch *from the problem size*, so the
-  effective reduction order of one pinned solution can change with `M`. Uniform summation order
-  does **not** exclude them: `GlobalAccumulation = MultipleBuffer` is row-uniform within a launch,
-  so the USO gate admits them (`ContractionSolution.cpp:7310-7320`). **[V]**
-  Measured at K=N=4096: three auto-GSU solutions were invariant across all ten `M` values and
-  landed in the main class — i.e. auto-GSU resolved to 1 at every tested size for this shape.
-  **[M]** So the hazard is real by construction but did not fire on this shape; see §9.
+- **`GlobalSplitU = -1` (auto) breaks batch invariance, measured.** `calculateAutoGSU`
+  (`ContractionSolution.cpp:1732`) resolves the value per launch from
+  `numWGs = ⌈freeSizeA/MT0⌉ · ⌈freeSizeB/MT1⌉` (`getNumWorkGroups`, `:1430`), and `freeSizeB` is
+  the token dimension — so one pinned solution runs a *different K split* at different `M`.
+  Uniform summation order does **not** exclude it: `GlobalAccumulation = MultipleBuffer` is
+  row-uniform within a launch, so the gate admits it (`:7310-7320`). **[V]**
+
+  `bench/gfx1201/h3_autogsu_probe.sh` on K=4096, N=1024 (`llama3-8b-kv`), with
+  `TENSILE_AUTO_GSU_ALGO` set so the library prints the value it resolved
+  (`ContractionSolution.cpp:1806-1808`) — results in
+  `bench/gfx1201/results/h3_autogsu_k4096_n1024.csv`: **[M]**
+
+  | pinned solution | | M=1 | M=16 | M=100 | M=128 | M=512 | M=2048 | M=8192 |
+  |---|---|---|---|---|---|---|---|
+  | 10408 `MT128x128` DU 32 | resolved GSU | 4 | 4 | 4 | 4 | 1 | 1 | 1 |
+  | | row-0 hash | `727cf806` | `727cf806` | `727cf806` | `727cf806` | `ca3ff867` | `ca3ff867` | `ca3ff867` |
+  | 10420 `MT128x32` DU 64 | resolved GSU | 4 | 4 | 1 | 1 | 1 | 1 | 1 |
+  | | row-0 hash | `242dd90a` | `242dd90a` | `ca3ff867` | `ca3ff867` | `ca3ff867` | `ca3ff867` | `ca3ff867` |
+  | 10564 `MT64x128` DU 16 | resolved GSU | 2 | 2 | 2 | 2 | 1 | 1 | 1 |
+  | | row-0 hash | `5a2c6d47` | `5a2c6d47` | `5a2c6d47` | `5a2c6d47` | `ca3ff867` | `ca3ff867` | `ca3ff867` |
+
+  **Every one fails batch invariance, and the hash flips exactly where the resolved GSU flips.**
+  Turning uniform summation order on changes nothing — the `uso=1` rows are identical, GSU value
+  and hash alike — which confirms the gate admits auto-GSU and is why §8's first added clause is
+  needed. **[M]**
+
+  Three further things fall out of the same table. (a) Once GSU resolves to 1, all three
+  solutions — different macro-tile, `DepthU` 16/32/64 — produce the *same* hash `ca3ff867`,
+  which is §4's signature confirmed independently on a second shape. (b) At GSU > 1 they do
+  *not* agree with each other even at the same GSU (10408 and 10420 both resolve to 4 and still
+  differ), because the K cut points depend on `DepthU` and the tile geometry — so `DepthU` and
+  the macro-tile *re-enter* the signature as soon as K is split. (c) Fitting the measured values
+  back through `calculateAutoGSU` pins `AMDGPU::computeUnitCount` to **32** on this part (three
+  independent solutions agree); a 64-CU assumption over-predicts every entry by 2×.
+
+  This also explains why the same question came out negative at K=N=4096 (§3's `h3-autogsu-*`
+  experiments all passed): there `⌈4096/MT0⌉ ≥ 32` for every candidate macro-tile, so
+  `GSULimit1` is 1 at every `M` and auto-GSU never splits. The hazard needs a **small output
+  dimension**, which is exactly the GQA key/value projections.
+- **The shipped heuristic really does select auto-GSU solutions at some `M` and not others.** On
+  the `llama3-70b-*` shapes the default pick is solution 10514 (`GSU=-1`) at `M ∈ {3,16}` and
+  10601 at `M=17`, but a `GSU=1` solution at every larger `M`; the policy filter replaces them
+  with 10434. **[M]** So this is not a hypothetical exposure of a pinned-solution mode — it is in
+  the path the library takes today.
 - **`GlobalSplitU = 8`**: the two such solutions are valid at `M ≤ 16` but **not** at `M = 8192`,
   so they cannot be pinned across the range in any case. **[M]**
 
@@ -350,11 +386,9 @@ origami-predicted stagger cannot both be in force. **[V]**
 
 ## 9. Negatives, gaps and open questions
 
-- **The auto-GSU hazard was argued, not triggered.** Three `GSUn1` solutions stayed invariant
-  across all ten `M` values at K=N=4096, because `calculateAutoGSU` returned 1 at every size
-  tested. The exclusion rests on reading the code, not on a measured failure. A shape with a large
-  `K` and a small output (where auto-GSU actually splits) would settle it; §10 records what was and
-  was not run.
+- **The auto-GSU exclusion is now measured** (§5), but only on one shape family (small output
+  dimension, K=4096, N=1024). The resolved-GSU model that predicts where it fires was fitted to
+  three solutions on that one shape; it has not been checked against another arch or dtype.
 - **The f16 TN slice is not the whole gfx1201 library.** Over all 13 928 shipped gfx1201
   solutions (`tools/param_graph_query.py shipped <param>`, from phase 1's corpus survey): **[M]**
 
