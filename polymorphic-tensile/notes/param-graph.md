@@ -158,7 +158,10 @@ Extraction details that matter for trusting the edges:
   n = 339). Pooling across problem classes is now measured and corrected for — see §2.5 —
   but an empirical edge is still a lead to check against the code edges, never a causal claim.
 - **Constraint/derivation edges are static over-approximations.** An edge can name a parameter
-  the guard reads but that does not decide the outcome. Every edge carries `path:line`.
+  the guard reads but that does not decide the outcome. Every edge carries `path:line`. For
+  *derivation* edges there is now an empirical check available: §2.6 replays a field's rule
+  against shipped solutions, so for the 38 fields reproduced exactly the dependency is
+  confirmed rather than merely inferred from the source.
 - **`codegen` edges are weak by construction** and only kept above 6 shared functions;
   `KernelWriter.py` reads nearly everything somewhere.
 - The graph models the **compile-time** solution. A significant part of the behaviour —

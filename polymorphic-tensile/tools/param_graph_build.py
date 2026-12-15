@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
-"""Usage: param_graph_build.py [--tensilelite DIR] [--stats DIR] [--out FILE]
+"""Usage: param_graph_build.py [--tensilelite DIR] [--stats DIR] [--cond-nmi FILE] [--out FILE]
 
 Build polymorphic-tensile/graph/param-graph.json: the TensileLite tuning-parameter
 graph. Nodes are solution parameters; edges are the relations between them, each

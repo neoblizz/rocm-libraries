@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
-"""Usage: logic_param_cond.py <joint|nmi|default-share> --arch A [--arch B ...] [options]
+"""Usage: logic_param_cond.py <joint|nmi|default-share|policy> --arch A [--arch B ...] [options]
 
 Conditional analysis of the shipped library logic, on top of logic_param_stats.py.
 
