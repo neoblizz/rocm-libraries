@@ -76,13 +76,15 @@ for m in "${M_SET[@]}"; do
   echo "=== M=$m K=$K N=$N ===" | tee -a "$RAW_LOG"
   out=$("$HARNESS_BIN" "$m" "$K" "$N" --repeat "$REPEATS" --seed 1 2>>"$RAW_LOG")
   echo "$out" >> "$RAW_LOG"
-  sol_idx=$(echo "$out" | grep '^SOLUTION_INDEX' | awk '{print $2}')
-  sol_name=$(echo "$out" | grep '^SOLUTION_NAME' | cut -d' ' -f2-)
-  kern_name=$(echo "$out" | grep '^KERNEL_NAME' | cut -d' ' -f2-)
-  row0=$(echo "$out" | grep '^ROW0_HASH' | awk '{print $2}')
+  # `|| true` on each: under `set -o pipefail`, a grep with no match (exit 1) would otherwise trip
+  # `set -e` and kill the whole M-sweep over one malformed/missing harness output line.
+  sol_idx=$(echo "$out" | { grep '^SOLUTION_INDEX' || true; } | awk '{print $2}')
+  sol_name=$(echo "$out" | { grep '^SOLUTION_NAME' || true; } | cut -d' ' -f2-)
+  kern_name=$(echo "$out" | { grep '^KERNEL_NAME' || true; } | cut -d' ' -f2-)
+  row0=$(echo "$out" | { grep '^ROW0_HASH' || true; } | awk '{print $2}')
   row0_by_m[$m]="$row0"
   sol_by_m[$m]="$sol_idx|$sol_name|$kern_name"
-  all_full=$(echo "$out" | grep '^FULL_HASH_' | awk '{print $2}')
+  all_full=$(echo "$out" | { grep '^FULL_HASH_' || true; } | awk '{print $2}')
   full_hashes_by_m[$m]="$all_full"
   rep_i=0
   while read -r fh; do

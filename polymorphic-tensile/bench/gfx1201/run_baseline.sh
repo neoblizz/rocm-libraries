@@ -110,9 +110,11 @@ for layout in "${LAYOUT_LIST[@]}"; do
             --print_kernel_info \
             2>>"$RAW_LOG") || { echo "FAILED: $name $dtype $layout M=$m rep=$rep" >> "$RAW_LOG"; continue; }
           echo "$out" >> "$RAW_LOG"
-          # bench prints a "[0]:...header..." line then one data line per case.
-          hdr_line=$(echo "$out" | grep -m1 '^\[0\]:')
-          data_line=$(echo "$out" | grep -m1 '^    ')
+          # bench prints a "[0]:...header..." line then one data line per case. grep -m1 exits 1
+          # (no match) when the expected lines aren't there; `|| true` keeps that from tripping
+          # `set -e` and killing the whole sweep over one odd case.
+          hdr_line=$(echo "$out" | grep -m1 '^\[0\]:' || true)
+          data_line=$(echo "$out" | grep -m1 '^    ' || true)
           [ -z "$data_line" ] && continue
           if [ "$header_written" -eq 0 ]; then
             echo "shape,M,K,N,dtype,layout,rep,${hdr_line#\[0\]:}" > "$CSV_OUT"
