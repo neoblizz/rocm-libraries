@@ -68,8 +68,17 @@ study 1 (StaggerU removal) or extends this baseline:
 ## Blockers
 None. All done criteria met.
 
+## Re-verification checkpoint (continuation prompt)
+Re-read this STATUS.md and `ORCHESTRATOR.md`; the orchestrator file present is the same
+history-rewrite steering already acted on last checkpoint (identical commit hashes). Re-verified
+rather than re-applied: `git fetch origin` shows local HEAD == `origin/pt/baseline-gfx1201`
+(`dc659a1427c7`), `git merge-base --is-ancestor e29dc900d2...` still succeeds, and the confidential
+-name grep over `origin/polymorphic-tensile..HEAD` is still 0. No `notes/staggeru.md` has appeared
+(the spec's "implement experiment requests if present" condition). No other pending work found.
+Nothing to commit.
+
 ## Last-updated
-2026-12-15T13:35:00-00:00
+2026-12-15T13:45:00-00:00
 
 Summary: Built hipBLASLt from source for gfx1201 (fixing 3 real environment/build bugs along the
 way, all documented); hipblaslt-bench runs and is verified correct. Ran a 504-case baseline sweep
