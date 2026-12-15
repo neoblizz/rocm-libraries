@@ -39,7 +39,7 @@ while [ \$round -lt $MAX_ROUNDS ]; do
   round=\$((round+1)); sleep 20
   echo "[\$(date -Is)] round \$round (continue) start" >> "$LOGS/$NAME.runner.log"
   "\$CLAUDE" -p --continue --model '$MODEL' --dangerously-skip-permissions --output-format stream-json --verbose \
-    "Continue the task from your spec (polymorphic-tensile/sessions/$NAME/PROMPT.md). Re-read STATUS.md, do the next steps, keep STATUS.md current, commit and push. If all deliverables meet the done criteria set Phase: DONE; if truly blocked set Phase: BLOCKED with the reason." \
+    "Continue the task from your spec (polymorphic-tensile/sessions/$NAME/PROMPT.md). Re-read STATUS.md and sessions/$NAME/ORCHESTRATOR.md if present, do the next steps, keep STATUS.md current, commit and push. If all deliverables meet the done criteria set Phase: DONE; if truly blocked set Phase: BLOCKED with the reason." \
     >> "$LOGS/$NAME.jsonl" 2>> "$LOGS/$NAME.runner.log"
   echo "[\$(date -Is)] round \$round exit \$?" >> "$LOGS/$NAME.runner.log"
 done

@@ -23,7 +23,7 @@ docs win for component matters; project-specific rules here win for polymorphic-
 
 ## Where things live
 
-- Repo root: ~/polymorphic-tensile (WSL on the workstation). Sparse checkout of fork
+- Repo root: ~/polymorphic-tensile (WSL on the local workstation). Sparse checkout of fork
   origin = neoblizz/rocm-libraries; upstream = ROCm/rocm-libraries.
 - Work branch: polymorphic-tensile. Never commit to or push develop.
 - All project artifacts (notes, scripts, analysis) go under polymorphic-tensile/
@@ -45,8 +45,8 @@ docs win for component matters; project-specific rules here win for polymorphic-
 
 - Coding agents on the workstation: Claude Code (claude) and Codex (codex), both configured
   to use the AMD LLM gateway (llm-api.amd.com). They need the AMD VPN connected.
-- GPUs: the workstation has an RX 9070 XT (gfx1201, RDNA4). Other hosts reachable over ssh from
-  WSL: mi300x-node, cluster-b, cluster-c, cluster-a (check availability; some need VPN).
+- GPUs: the workstation has an RX 9070 XT (gfx1201, RDNA4). Remote GPU hosts (MI300X, MI355X, MI210 pools) are
+  listed only in the untracked ~/pt-local/compute.md (check availability; some need VPN).
 - Other agents/users share the workstation: do not kill processes or modify files outside this repo.
 
 ## Git hygiene

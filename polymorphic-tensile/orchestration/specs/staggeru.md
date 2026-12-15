@@ -42,3 +42,14 @@ actually affects numerics, and how to re-tune affected solutions analytically wi
 ## Done criteria
 All six questions answered with citations; stats for gfx1200/gfx1201 at minimum, ideally all RDNA archs; plan
 written; committed, pushed; STATUS.md Phase: DONE. No benchmarking in this session (CPU-only analysis is fine).
+
+## Addendum (orchestrator): build on prior work
+- PR ROCm/rocm-libraries#17802 (gfx950 StaggerU=0 conversion + SU0 retune merge) is required reading: summarize its
+  method (how solutions were converted, what was retuned, how they validated "no regression", tooling used, results),
+  cite files, and design the RDNA plan as an adaptation of it (what carries over, what differs for gfx1200/gfx1201).
+- Use shared/origami as the analytical selection model in your re-tuning plan where it fits.
+- Measurement plan must follow projects/hipblaslt/harness (ab.md, PROFILING.md) and the stinkytofu compare flow: first a
+  CPU assembly diff (generate kernels with StaggerU as shipped vs StaggerU=0 for the RDNA logic) to identify which
+  kernels actually change; only those go to GPU A/B. If generating a handful of kernels on CPU is feasible, do it for a
+  few representative gfx1201 solutions and report the diff (CPU-only; no GPU).
+- Also read vmijovic/streamk-rdna-findings and users/davidd-amd/tensilelite-streamk-ws-fix for related RDNA findings.

@@ -33,3 +33,9 @@ co-variation between them, plus tooling to measure how each parameter is actuall
 - >= 80% of parameters in the validParameters-style table covered, each with a definition location.
 - STATUS.md Phase: DONE with summary.
 No benchmarking in this session.
+
+## Addendum (orchestrator)
+- Study shared/origami in depth: what parameters/features it models, how it scores/selects solutions, how it is
+  calibrated, which archs it supports (RDNA? gfx1201?). In notes/param-graph.md add a section "Origami as the analytical
+  base": what our graph adds or should feed into it, and how parameters in your graph map to origami's inputs.
+- Skim the vmijovic/streamk-rdna-findings campaign archive for Origami distillation lessons on RDNA.

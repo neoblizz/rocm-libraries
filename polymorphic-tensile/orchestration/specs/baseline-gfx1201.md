@@ -36,3 +36,9 @@ and produce a reproducible baseline benchmark + determinism check that later ses
 ## Done criteria
 Built from source for gfx1201; hipblaslt-bench runs; run_baseline.sh and determinism check committed and executed at
 least once with results summarized in the note; committed, pushed; STATUS.md Phase: DONE.
+
+## Addendum (orchestrator)
+- Follow projects/hipblaslt/harness/PROFILING.md (and ab.md) for how to measure: clocks, warmup, repeats, reporting.
+  Make run_baseline.sh conform to it and say so in the note.
+- Design the bench scripts so they can later run a GPU A/B on a specific list of kernels/solutions (the set a CPU
+  assembly diff says changed), not just the default heuristic pick.
