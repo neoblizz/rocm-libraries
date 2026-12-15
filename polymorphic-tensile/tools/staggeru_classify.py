@@ -225,8 +225,14 @@ def select_staggerU(M, N, K, batch, mt_m, mt_n, mt_k, bpe_a, bpe_b,
 
 
 def problem_types(path):
-    """First DataTypeA/DataTypeB in the file: they belong to the top-level ProblemType."""
-    a = b = None
+    """(DataTypeA, DataTypeB) from the top-level ProblemType.
+
+    Older logic files carry only the unified `DataType:` and no per-operand split; fall
+    back to it, which is what it means (A and B share the type). Without this fallback the
+    pre-split archs lose most of their entries to "missing model inputs" -- on gfx1103 six
+    of the 46 files account for 76% of the active entries.
+    """
+    a = b = unified = None
     with open(path, "r", errors="replace") as fh:
         for line in fh:
             t = line.strip()
@@ -234,11 +240,13 @@ def problem_types(path):
                 a = _eff.scalar(t.split(":", 1)[1])
             elif b is None and t.startswith("DataTypeB:"):
                 b = _eff.scalar(t.split(":", 1)[1])
+            elif unified is None and t.startswith("DataType:"):
+                unified = _eff.scalar(t.split(":", 1)[1])
             if a is not None and b is not None:
                 break
             if t.startswith("Solutions:") or t.startswith("- - 1LDSBuffer"):
                 break
-    return a, b
+    return (a if a is not None else unified), (b if b is not None else unified)
 
 
 def run(args):
@@ -256,6 +264,7 @@ def run(args):
         "class2_stagger": 0,
         "class3_mapping_disagrees": 0,
         "skipped_missing_inputs": 0,
+        "not_evaluated_why": Counter(),
         "refusal_reason": Counter(),
         "origami_su": Counter(),
         "shipped_vs_origami_su": Counter(),
@@ -288,9 +297,25 @@ def run(args):
             agg["active_entries"] += 1
             mt_m, mt_n, mt_k = sol.get("MacroTile0"), sol.get("MacroTile1"), sol.get("DepthU")
             wgm = sol.get("WorkGroupMapping")
-            if not all(isinstance(x, int) and x > 0 for x in (mt_m, mt_n, mt_k)) \
-               or bpe_a is None or bpe_b is None or not isinstance(wgm, int) or wgm == 0:
+            # Why an entry can be outside the model's domain. Kept as a visible per-reason
+            # breakdown rather than one silent counter: a quiet skip bucket is how a
+            # missing-DataTypeA fallback once turned 76% of an arch's entries into a
+            # biased subset that still printed a confident percentage.
+            reason_skip = None
+            if not all(isinstance(x, int) and x > 0 for x in (mt_m, mt_n, mt_k)):
+                reason_skip = "missing_macrotile_or_depthu"
+            elif bpe_a is None or bpe_b is None:
+                reason_skip = "unknown_data_type"
+            elif not isinstance(wgm, int):
+                reason_skip = "wgm_missing"
+            elif wgm == 0:
+                # origami refuses WGM 0 as unsupported input (origami.cpp:746-748), printing
+                # an error rather than returning a considered verdict. Counting these as
+                # "no stagger wanted" would inflate Class 1 on a technicality.
+                reason_skip = "wgm_zero_model_not_applicable"
+            if reason_skip:
                 agg["skipped_missing_inputs"] += 1
+                agg["not_evaluated_why"][reason_skip] += 1
                 continue
             nta = cache_hint(sol.get("NonTemporalA"), sol.get("TemporalHintA"))
             ntb = cache_hint(sol.get("NonTemporalB"), sol.get("TemporalHintB"))
@@ -342,7 +367,8 @@ def write_md(agg, strata, out, bench_rows):
     L = [f"# Origami's verdict on the shipped StaggerU, {a['arch']}", "",
          f"Hardware inputs: {a['num_cu']} CU, {a['num_xcd']} XCD, {a['l2_mib']} MiB L2.", "",
          f"- active (Class 0 excluded) entries evaluated: {a['active_entries']}",
-         f"- skipped for missing model inputs: {a['skipped_missing_inputs']}",
+         f"- not evaluable (outside the model's domain): {a['skipped_missing_inputs']}"
+         + (f" — {dict(a['not_evaluated_why'].most_common())}" if a['skipped_missing_inputs'] else ""),
          f"- **Class 1 — origami would NOT stagger: {a['class1_no_stagger']} "
          f"({pct(a['class1_no_stagger'], a['active_entries'] - a['skipped_missing_inputs'])})**",
          f"- **Class 2 — origami WOULD stagger: {a['class2_stagger']} "
@@ -413,6 +439,12 @@ def main():
     (args.out / f"classify_{args.arch}.json").write_text(json.dumps(out, indent=1))
     write_md(agg, strata, args.out, bench_rows)
 
+    nev = agg["skipped_missing_inputs"]
+    if nev and nev > 0.005 * max(agg["active_entries"], 1):
+        print(f"WARNING: {args.arch}: {nev} of {agg['active_entries']} active entries "
+              f"({100*nev/agg['active_entries']:.1f}%) were not evaluable "
+              f"({dict(agg['not_evaluated_why'].most_common())}); the class percentages below "
+              f"are over the evaluated subset only.", file=sys.stderr)
     if not args.quiet:
         ev = agg["active_entries"] - agg["skipped_missing_inputs"]
         print(f"{args.arch}: active={agg['active_entries']} evaluated={ev} "

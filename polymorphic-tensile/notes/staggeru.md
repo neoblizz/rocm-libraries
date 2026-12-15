@@ -39,8 +39,8 @@ Five consequences that change the shape of the whole case study:
    entries run with the stagger clamped to nothing, so `StaggerU: 0` is a provable no-op for them
    (§4.5); and of the rest, origami — the analytical model already in this repo — says no stagger is
    wanted for another 30.6% (25.7%) (§4.6). Combined: **48.8% of gfx1201 and 44.6% of gfx1200**
-   entries are excluded analytically. The 550-shape gfx1201 benchmark set is generated from what is
-   left (§6.4). **[M]**
+   entries are excluded analytically, and **no RDNA arch falls below 30%** (§4.6.2). The 550-shape
+   gfx1201 benchmark set is generated from what is left (§6.4). **[M]**
 4. **The shipped RDNA stagger looks mistuned rather than load-bearing.** Where origami does want a
    stagger, it agrees with the shipped (StaggerU, mapping, shift) triple on 1.2% of gfx1201 and 0.5%
    of gfx1200 entries. The systematic part is one constant: the shipped `StaggerUStride: 256` is an
@@ -696,6 +696,50 @@ assumption but a property of this corpus: every shipped gfx1200/gfx1201 solution
 unreachable here. `NUM_XCD = 1` is read from `origami hardware.cpp:236`. Tile shape, DepthU, WGM,
 cache hints and data types all come from the solution record itself. **[V]**
 
+#### 4.6.2 All RDNA architectures
+
+The spec asks for the statistics on gfx1200/gfx1201 at minimum, "ideally all RDNA archs". §4.1–4.5
+covered all of them; this is §4.6 extended the same way. §4.6.1 is what makes it defensible: the L2
+input does not matter at all and the CU count moves Class 1 by 0.03%, so running every part at a
+single nominal **64 CU / 8 MiB / 1 XCD** is sound even though those are the local part's numbers
+rather than each part's own. Only the Class 3 column would shift materially with a different CU
+count. **[M]**
+
+| arch | entries on SU≠0 soln | Class 0 inert | | Class 1 no-stagger | | Class 2 | Class 3 share of C2 | **excluded (C0+C1)** | not evaluable |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+| gfx1103 | 35 104 | 9 894 | 28.2% | 653 | 2.6% | 24 557 | 5% | 30.0% | 0 |
+| gfx1150 | 90 688 | 34 901 | 38.5% | 5 584 | 10.0% | 50 203 | 31% | 44.6% | 0 |
+| gfx1151 | 88 068 | 32 314 | 36.7% | 2 504 | 5.2% | 45 424 | 15% | 39.5% | 7 826 |
+| gfx1152 | 35 104 | 9 894 | 28.2% | 653 | 2.6% | 24 557 | 5% | 30.0% | 0 |
+| gfx1153 | 35 164 | 9 894 | 28.1% | 708 | 2.8% | 24 562 | 5% | 30.2% | 0 |
+| gfx1170 | 440 904 | 101 586 | 23.0% | 81 213 | 23.9% | 258 105 | 18% | 41.5% | 0 |
+| gfx1171 | 552 164 | 131 298 | 23.8% | 97 550 | 23.2% | 323 316 | 18% | 41.4% | 0 |
+| **gfx1200** | 879 504 | 223 663 | 25.4% | 168 806 | 25.7% | 487 035 | 82% | **44.6%** | 0 |
+| **gfx1201** | 250 071 | 65 473 | 26.2% | 56 548 | 30.6% | 128 050 | 69% | **48.8%** | 0 |
+| navi31 (gfx1100) | 70 472 | 27 722 | 39.3% | 2 103 | 4.9% | 40 647 | 11% | 42.3% | 0 |
+| navi32 | 33 676 | 9 578 | 28.4% | 658 | 2.7% | 23 440 | 5% | 30.4% | 0 |
+| navi33 | 35 104 | 9 894 | 28.2% | 653 | 2.6% | 24 557 | 5% | 30.0% | 0 |
+
+**Finding 7 — the analytical exclusion holds on every RDNA part, between 30% and 49%.** No arch
+falls below 30%, so "a large minority of the library needs no measurement" is a property of the
+RDNA corpus, not an artifact of the two parts I happened to start with. **[M]**
+
+**Finding 8 — Class 1 splits the generations sharply, and Class 0 does not.** Class 0 (the hardware
+clamp) is 23–39% everywhere, flat across generations. Class 1 (the model declining to stagger) is
+**23–31% on gfx1170/1171/1200/1201** but only **2.6–5.2% on gfx1103/1152/1153/navi31/navi32/navi33**
+(gfx1150 at 10.0% in between). Since Class 1 is driven almost entirely by `numMT_K > 64` on every
+arch (verified in each arch's `refusal_reason`), the split says the newer parts' tuned size tables
+reach much further into long-K territory than the older ones' do. The practical consequence is that
+the analytical saving is largest exactly where the libraries are largest. **[M]**
+
+**Caveat on gfx1151.** 7 826 of its 55 754 active entries (14.0%) carry `WorkGroupMapping: 0`, which
+origami rejects as unsupported input (`origami.cpp:746-748`) — it prints an error rather than
+returning a verdict. Counting those as "no stagger wanted" would inflate Class 1 on a technicality,
+so they are reported separately as *not evaluable* and the gfx1151 percentages are over the
+evaluated subset. Every other RDNA arch evaluates completely. The tool now prints a warning
+whenever this bucket exceeds 0.5% of the entries, so a percentage over a subset cannot be quoted as
+if it covered the arch. **[V]**
+
 #### What this means for the plan
 
 The Class 1 + Class 0 entries — **48.8% of gfx1201 and 44.6% of gfx1200 shipped entries on a
@@ -774,7 +818,8 @@ is just "all CUs", so the L2 tile is the whole first launch wave. **[V]**
 
 ~~The prediction for RDNA4 is therefore dominated by step 4 — the L2/MALL capacity check — rather
 than by step 2/3's XCD geometry.~~ **Refuted.** §4.6 runs the model over all 840 439 active
-gfx1200+gfx1201 entries and the capacity check fires **zero** times: 8 MiB of L2 is never the
+gfx1200+gfx1201 entries (and §4.6.2 over every other RDNA arch) and the capacity check fires
+**zero** times: 8 MiB of L2 is never the
 binding constraint at these tile sizes. What actually decides the model's answer on RDNA4 is the
 `numMT_K > 64` cut — i.e. **how long K is**, not cache capacity. **[M]**
 
@@ -1232,6 +1277,16 @@ python3 polymorphic-tensile/tools/staggeru_classify.py --arch gfx1201 \
     --num-cu 64 --l2-mib 8 --bench-per-stratum 1 --out ~/pt-data/staggeru
 ```
 
+To reproduce §4.6.2, run the same command for each RDNA arch at the nominal hardware values:
+
+```bash
+for a in gfx1103 gfx1150 gfx1151 gfx1152 gfx1153 gfx1170 gfx1171 \
+         gfx1200 gfx1201 navi31 navi32 navi33; do
+  python3 polymorphic-tensile/tools/staggeru_classify.py --arch $a \
+      --num-cu 64 --l2-mib 8 --bench-per-stratum 1 --out ~/pt-data/staggeru | head -1
+done
+```
+
 To reproduce the §4.6.1 sensitivity sweep, run the same command over a grid:
 
 ```bash
@@ -1246,8 +1301,8 @@ runs on a machine without the part attached and so the inputs to any quoted numb
 For a different part, supply its CU count and one L2's capacity (`rocminfo` reports both:
 `Compute Unit:` and `Cache Info: L2:`), and `--num-xcd` if it is not an RDNA part.
 
-Two parser details both tools get right, and that any reimplementation has to get right, because
-each one silently distorts the result rather than failing:
+Three parser details these tools get right, and that any reimplementation has to get right,
+because each one silently distorts the result rather than failing:
 
 1. **The size tables index solutions by position, not by `SolutionIndex`.** In the older layouts the
    two coincide, but the logic-corpus files (gfx1170, gfx1171) carry sparse global ids — 176
@@ -1256,9 +1311,20 @@ each one silently distorts the result rather than failing:
 2. **A solution mapping contains two-element lists that look like size-table rows.** `SFCWGM:` is
    followed by `  - [1, 1]` lines, which match the `- [solutionIndex, efficiency]` pattern exactly.
    Counting those adds two phantom size entries per solution, all attributed to solution 1.
+3. **Older logic files carry only a unified `DataType:`**, with no `DataTypeA`/`DataTypeB` split.
+   Reading only the split keys silently drops those files — on gfx1103 that was six files out of 46
+   but **76% of the arch's entries**, and the tool still printed a confident Class 1 percentage over
+   the biased remainder.
 
-Both were present in the first version of `staggeru_stats.py` and were caught by making the two
-independently written parsers agree on the entry count; they now match exactly on every arch.
+The first two were present in the first version of `staggeru_stats.py` and were caught by making
+the two independently written parsers agree on the entry count; they now match exactly on every
+arch. The third was caught by reconciling `evaluated` against `active` per arch.
+
+All three share a shape: **partial data that still produces a plausible-looking number.** Nothing
+errors, nothing is empty, the percentage just quietly describes a subset. The defences that worked
+were cross-checking two independent implementations and reconciling counts at every stage;
+`staggeru_classify.py` now also warns on stderr whenever more than 0.5% of an arch's entries fall
+outside the model's domain, so the subset cannot be mistaken for the whole.
 
 ## Appendix C — a correction to an earlier draft of this note
 
