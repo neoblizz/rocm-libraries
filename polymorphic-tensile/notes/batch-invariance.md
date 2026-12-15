@@ -15,13 +15,13 @@ Evidence tags: **[V]** verified from source (path:line), **[M]** measured on thi
 
 1. **StaggerU does not break batch invariance.** With the solution pinned, every tested solution
    produced bit-identical output rows at every `M` from 1 to 8192 *with the shipped `StaggerU=32`
-   still live*. **[M]** The reason is structural: every shipped gfx1201 solution uses
-   `StaggerUMapping=0`, which makes the per-workgroup stagger a function of `WorkGroup0` — the
-   tile coordinate along the *output-feature* axis — and of `ceil(K/DepthU)`. Neither depends on
-   `M` (`KernelWriterAssembly.py:8532`, `:8508-8521`). **[V]** What StaggerU breaks is
-   *row-to-row uniformity within one launch*, which is a different property. This corrects the
-   premise in the session spec (and agrees with [`staggeru.md`](staggeru.md) §2, which already
-   said the failure mode is "row/column uniformity and shape stability", not run-to-run drift).
+   still live*. **[M]** The reason is structural: the stagger an output element receives is a
+   function of **its own tile coordinate** and of `ceil(K/DepthU)` — not of how many other tiles
+   are in the launch (`KernelWriterAssembly.py:8525-8561`, `:8508-8521`; worked through for all
+   five `StaggerUMapping` values in §3). **[V]** What StaggerU breaks is *uniformity between
+   elements within one launch*, which is a different property. This corrects the premise in the
+   session spec (and agrees with [`staggeru.md`](staggeru.md) §2, which already said the failure
+   mode is "row/column uniformity and shape stability", not run-to-run drift).
 
 2. **The whole of phase 1's batch-invariance failure is kernel *selection*.** The shipped library
    picks a different solution per `M`, and different solutions carry different stagger geometry,
@@ -120,26 +120,45 @@ was live and still did not vary with `M`).
 
 **H1 is verified, and in a stronger form than stated.** The spec's H1 said row *r*'s bits do not
 depend on `M` if the K-summation order for that row does not depend on `M`, "and, with stagger, by
-the workgroup id". The measurement plus the codegen says the stagger term is *also* M-independent:
+the workgroup id". The stagger term turns out to be M-independent too, for **every** mapping the
+generator can emit — not just the ones that happen to ship.
 
-- `declareStaggerParms` selects `staggerInput` by `StaggerUMapping`; mapping `0` takes
-  `sgpr("WorkGroup0")` (`KernelWriterAssembly.py:8532`). **[V]** Every solution in the gfx1201
-  f16 list carries `SUM0`. **[M]**
-- `WorkGroup0` after the WGM remap is the tile coordinate along free index 0. In the TN/PyTorch
-  mapping that axis is `N` (output features), and the tile coordinate of a given output element is
-  `n / MacroTile0` — independent of `M`. **[V, by construction]**
-- The clamp loop that shrinks the effective stagger uses `OrigLoopCounter = ceil(K/DepthU)`
-  (`KernelWriterAssembly.py:8508-8517`), a function of `K` only. **[V]**
+`declareStaggerParms` (`KernelWriterAssembly.py:8525-8561`) resolves the per-workgroup start to
+`StaggerUIter = (mask & staggerInput) ≪ strideShift`, where `mask` comes from the clamp loop and
+`staggerInput` is chosen by `StaggerUMapping`: **[V]**
 
-So on the shipped gfx1201 library, StaggerU makes an element's value depend on **its own output
+| mapping | `staggerInput` | depends on total `M`? |
+|---|---|---|
+| 0 | `WorkGroup0` — tile coordinate along free index 0 (output features here) = `⌊n/MacroTile0⌋` | no |
+| 1 | `WorkGroup1` — tile coordinate along free index 1 (tokens here) = `⌊m/MacroTile1⌋` | no |
+| 2 | `WorkGroup2` — batch index | no |
+| 3 | `wgSerial = wg0 + nwg0·wg1 (+ nwg0·nwg1·wg2)`; `nwg0 = ⌈N_out/MacroTile0⌉` | no |
+| 4 | `-1` (all bits; every workgroup takes the same offset) | no |
+
+Every one is a function of the element's **own** tile coordinates, never of the tile *count* along
+the token axis. The mask is likewise M-free: the clamp loop halves the stagger until it fits inside
+`OrigLoopCounter = ceil(K/DepthU)` (`KernelWriterAssembly.py:8508-8517`), a function of `K` and
+`DepthU` only. **[V]**
+
+(`wgSerial` in mapping 3 does multiply by `nwg0`, which is `⌈N_out/MacroTile0⌉` — the *output*
+tile count, not the token one — so it is M-free as well. Only `nwg1`, which no mapping uses, would
+have introduced an `M` term.)
+
+The shipped gfx1201 library uses two of these: **60.7% mapping 0 and 39.3% mapping 1** over all
+13 682 solutions that set it; in the f16 TN candidate list specifically, 191 of 782 are mapping 0
+and 591 are mapping 1, all with `StaggerU=32`. **[M]** Both appear in the H1 panel, and the panel's
+pass/fail pattern is exactly what the table predicts:
+
+- `9884` is **mapping 1**. Row 0 is token 0, so its tile-1 coordinate is 0, so its stagger is 0 —
+  and indeed its default and USO hashes are *identical*. **[M]**
+- `10421` and `10629` are **mapping 0**. Row 0 spans every tile-0 coordinate, so its elements get
+  different staggers — and their default and USO hashes *differ*, by a value that depends on
+  `MacroTile0`. That is also why the stagger-on arms split into 9 hashes at `M=512` in §4, and why
+  the splitting variable there is the macro-tile. **[M]**
+
+So on the shipped gfx1201 library StaggerU makes an element's value depend on **its own output
 coordinate**, not on the batch size. Removing StaggerU (the sibling `pt-su0-retune` case study) is
 therefore *not* required for batch invariance; see §7.
-
-**Caveat.** `StaggerUMapping=1` would take `WorkGroup1`, the tile coordinate along the token axis
-— still M-independent for a fixed element — and mapping `3` builds `wgSerial = wg0 + nwg0·wg1`,
-whose `nwg0` is also M-independent. No shipped gfx1201 solution uses a mapping whose input varies
-with `M`, but this is an argument about the three mappings that exist, not a proof that none could.
-**[V for the mappings, H for "no mapping can"]**
 
 ---
 
@@ -214,6 +233,20 @@ same sequence of partial sums for any `DepthU`. **[H, consistent with every meas
   **[M]** So the hazard is real by construction but did not fire on this shape; see §9.
 - **`GlobalSplitU = 8`**: the two such solutions are valid at `M ≤ 16` but **not** at `M = 8192`,
   so they cannot be pinned across the range in any case. **[M]**
+
+### What the existing USO gate actually refuses on gfx1201 f16: nothing
+
+`uniformSummationOrderSupported` is a live filter in the default selection path
+(`tensilelite/include/Tensile/SolutionLibrary.hpp:136`, whose own comment calls it "the same kind
+of filter" as the StreamK dynamic-queue exclusion). **[V]** But on this arch and dtype it rejects
+no candidate at all: the solution sets returned with the attribute off and on are **identical**,
+element for element — 784 at `M=1`, 782 at `M=512`, 780 at `M=8192`. **[M]**
+
+That follows from the gate's clauses (`ContractionSolution.cpp:7310-7334`): there is no StreamK to
+refuse, `GlobalAccumulation` is `MultipleBuffer` (2) for every shipped solution so the GSU clause
+never fires even at `GSU=8` or auto, and `StaggerU` is *clamped* host-side rather than refused.
+**So the entire effect of uniform summation order on gfx1201 f16 is the StaggerU clamp** — which
+is why §6's cost is a StaggerU cost, and why §8's two added clauses have real work to do.
 
 ### H4: the `wvSplitK` skinny path
 
