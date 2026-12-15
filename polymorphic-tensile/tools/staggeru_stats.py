@@ -143,6 +143,12 @@ def parse_logic_file(path):
     cur = None
     key_indent = None
     mapping = Counter()
+    # Logic-corpus format only: a top-level "DefaultSolution:" mapping holds the
+    # parameters every solution inherits, and each entry under "Solutions:" lists
+    # only its own overrides. StaggerU is usually in the defaults there, so a
+    # solution dict is meaningless until the two are merged.
+    defaults = {}
+    in_defaults = False
 
     def take(d, key, raw):
         if key in WANTED_SET:
@@ -161,6 +167,25 @@ def parse_logic_file(path):
     with open(path, "r", errors="replace") as fh:
         for line in fh:
             line = line.rstrip("\n")
+            if in_defaults:
+                m = RE_SOL_KV.match(line)
+                if m and len(m.group("ind")) == 2:
+                    take(defaults, m.group("k"), m.group("v"))
+                    continue
+                if "SupportCustomStaggerU" in line:
+                    sm = RE_SUPPORT_CUSTOM_SU.search(line)
+                    if sm:
+                        defaults["SupportCustomStaggerU"] = sm.group(1).lower() == "true"
+                    continue
+                indent = len(line) - len(line.lstrip())
+                if line.strip() and indent == 0:
+                    in_defaults = False
+                else:
+                    continue
+            if line.startswith("DefaultSolution:"):
+                in_defaults = True
+                close()
+                continue
             m = RE_SOL_START.match(line)
             if m:
                 close()
@@ -191,7 +216,11 @@ def parse_logic_file(path):
 
     # A solution is a mapping that names itself; everything else a sequence item
     # could open (problem-size rows, nested option lists) lacks these keys.
-    solutions = [b for b in blocks if "SolutionNameMin" in b or "SolutionUID" in b]
+    solutions = [
+        ({**defaults, **b} if defaults else b)
+        for b in blocks
+        if "SolutionNameMin" in b or "SolutionUID" in b
+    ]
     note = "" if solutions else "no solutions parsed (unexpected layout)"
     return solutions, mapping, note
 
