@@ -70,6 +70,19 @@ DONE
   joining the edge list. Now on the node: derived_from (264 nodes), derives (188),
   rejection_rules as {at, reason} (164). `show <param>` is now the whole task-1 entry.
 
+## Central claim stress-tested against all 17 shipped archs (notes 5.3c)
+- The spec's six archs are a minimum; the tree ships 11 more. Re-ran the default-share test
+  over all of them, which could have falsified "RDNA never swept StaggerU". It did not:
+  StaggerU is at the generator default in 70-100% of solutions on EVERY one of the twelve
+  RDNA libraries (gfx1171 exactly 100.0%), while DepthU is off-default in 100% everywhere.
+- It did correct the framing. 5.3a grouped StaggerU with WorkGroupMapping as one "RDNA
+  exception"; they have different histories. StaggerU sweeping is CDNA-lineage from gfx908
+  on (arcturus 39.7%, aldebaran 13.7%), never adopted by RDNA. WorkGroupMapping sweeping is
+  recent - old CDNA leaves it at default like RDNA does (98-99%), only gfx942/gfx950/gfx1250
+  moved it. Lineage for one, vintage for the other; not ISA family.
+- Consequence for gfx1260: gfx1250 is the only RDNA-family library that swept both, so it is
+  the precedent; gfx1200/gfx1201 would inherit four generations of sweeping neither.
+
 ## Headline predictions the graph now makes (notes 5.3b, 6.2a)
 - Forcing StaggerU=0 changes 85,866 gfx1200 solutions (99.9%) and 13,486 gfx1201 (99.3%),
   vs 132 on gfx1250 (0.3%) and 9,770 on gfx950 (11.4%). On RDNA4 those sit at the
@@ -122,10 +135,10 @@ None.
 Summary:
 - Phase DONE. All spec deliverables and done-criteria met; history rewrite done and
   re-verified (e29dc90 ancestor, token scan 0, old base unreachable).
-- Closed the last task-1 conformance gap: derived-from/derives and rejection rules are
-  per-parameter attributes in the spec but were only recoverable from the edge list. Now on
-  the node, so `show StaggerU` is a complete inventory entry in one view.
-- Graph: 456 nodes / 4023 edges, 3.9 MB, byte-reproducible (re-verified); all eleven query
-  commands exercised.
-- Remaining work needs a GPU or a built device library (uniformSummationOrder A/B on
-  gfx1201; WorkQueueStealing on the gfx950 Hybrid set) - no benchmarking in this session.
+- This checkpoint stress-tested the central case-study-1 claim against all 17 shipped archs
+  rather than the spec's 6. It survived and strengthened: StaggerU is at default in 70-100%
+  of solutions on every one of the 12 RDNA libraries (gfx1171 exactly 100.0%).
+- It also corrected my framing: StaggerU and WorkGroupMapping have different tuning
+  histories (lineage vs vintage), so 5.3a's "exception group" was wrong.
+- For gfx1260 the precedent is gfx1250, the only RDNA-family library that swept both.
+- Remaining work needs a GPU or a built device library - no benchmarking in this session.
