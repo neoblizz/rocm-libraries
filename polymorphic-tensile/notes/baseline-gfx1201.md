@@ -31,6 +31,37 @@ at session start) plus the 4 polymorphic-tensile scaffold commits.
   ```
   This is a system-package gap on this shared workstation, not a hipBLASLt bug.
 
+## WSL PATH must be sanitized before configuring
+
+**Strip `/mnt/c/...` (Windows-interop) entries from `PATH` before running `cmake -B ...`.** The
+build failed a second time, well past the logic-filter fix, with
+`/bin/sh: 1: Syntax error: "(" unexpected` while building `device-library/extops` (the layer
+norm/softmax/amax assembly generators). Root cause: this WSL shell's `PATH` (inherited from the
+Windows side via WSL interop) includes entries like
+`/mnt/c/Program Files (x86)/Windows Kits/10/Windows Performance Toolkit/` — spaces are
+backslash-escaped by whatever generates `PATH`, but the parentheses in `(x86)` are not. CMake
+captures `PATH` at configure time and bakes a literal `PATH=...` assignment into the generated
+`build.make` recipe for every custom command that needs the toolchain PATH (the TensileLite/extops
+generator invocations); `make` runs each recipe line through `/bin/sh` (`dash` on this box, not
+`bash`), and dash treats the unescaped `(` as a subshell open outside of quotes, so it fails to
+parse the line at all, before `cmake -E env` or the Python generator ever runs. Confirmed by
+checking `/bin/sh -> dash` and finding the exact `PATH=...(x86)...` string, unquoted around the
+parens, in `device-library/extops/CMakeFiles/extop-obj-gfx1201.dir/build.make`.
+
+**Fix**: export a `PATH` with every `/mnt/c/*` entry removed before calling `cmake -B` (reconfigure
+is required — the bad `PATH` is baked into the Makefiles, so a clean `PATH` only at build time is
+not enough):
+
+```bash
+export PATH="$(echo "$PATH" | tr ':' '\n' | grep -v '^/mnt/c' | tr '\n' ':' | sed 's/:$//')"
+cmake -B ~/pt-build/gfx1201/release -S .        # re-run with no other flag changes; reconfigures in place
+cmake --build ~/pt-build/gfx1201/release --parallel 8
+```
+
+This is a host/session quirk (WSL PATH inheritance + hipBLASLt's CMake baking `PATH` into
+generated recipes + Ubuntu's default `/bin/sh -> dash`), not a bug in this specific project, but it
+will recur for any further build/reconfigure in this WSL environment and is worth checking first.
+
 ## Build recipe (reusable, incremental)
 
 Preferred entry point per `projects/hipblaslt/AGENTS.md` is `invoke build`; its `--build-dir` flag
@@ -47,6 +78,7 @@ wiped (`--clean`) or does not yet exist.
 ```bash
 # one-time, outside the worktree
 mkdir -p ~/pt-build/gfx1201
+export PATH="$(echo "$PATH" | tr ':' '\n' | grep -v '^/mnt/c' | tr '\n' ':' | sed 's/:$//')"
 export PATH="$HOME/.local/bin:$PATH"   # pip --user invoke
 
 # configure (gfx1201 only, host+device+clients, logic filtered to gfx1201, 8 build jobs)

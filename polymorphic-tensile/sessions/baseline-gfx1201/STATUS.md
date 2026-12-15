@@ -90,13 +90,30 @@ restricting TensileLite's own logic generation.
   build; it reused the already-built rocRoller/stinkytofu/origami objects and jumped straight to
   62% within seconds. Running again as of this update.
 
+- **Build failed a third time** (after the TensileLite device-library write succeeded, 13123
+  kernels) with `/bin/sh: 1: Syntax error: "(" unexpected` building `device-library/extops`.
+  Root cause: this WSL shell's inherited `PATH` has Windows-interop entries like
+  `/mnt/c/Program Files (x86)/...` (parens not escaped), which CMake bakes verbatim into a
+  generated Makefile recipe; `/bin/sh` here is `dash`, which chokes on the bare `(`. Fixed by
+  stripping all `/mnt/c/*` entries from `PATH` and reconfiguring (full derivation in
+  notes/baseline-gfx1201.md's "WSL PATH must be sanitized before configuring" section — needed
+  again for any future reconfigure in this environment). Rebuild resumed and reused essentially
+  everything already built (rocRoller, TensileLite's gfx1201 kernels from cache) — jumped straight
+  to 70% building the main `hipblaslt` library target within ~15s.
+- Also fixed two `set -e`/`pipefail` bugs in `run_baseline.sh`/`determinism.sh`: a
+  `var=$(cmd | grep -m1 pattern)` assignment with no match exits 1 and (verified empirically) kills
+  the whole script under `set -e`, not just that iteration. Added `|| true` guards.
+
 ## Blockers
 None yet. Build is the long pole; rocRoller (a large dependency, also used by gfx942/gfx950, not
 just gfx1201) is a significant fraction of the build time even with a correct
-`--logic-filter gfx1201/*/*` restricting TensileLite's own logic generation.
+`--logic-filter gfx1201/*/*` restricting TensileLite's own logic generation. Two real (if narrow)
+bugs found and fixed so far in getting this far: the logic-filter depth, and the WSL-PATH-into-dash
+issue — both documented in notes/baseline-gfx1201.md in case gfx950/gfx942 sessions on different
+hosts hit variants of either.
 
 ## Last-updated
-2026-12-15T12:05:00-00:00
+2026-12-15T12:30:00-00:00
 
 Summary: Setup/research complete; source build of hipBLASLt+clients for gfx1201 hit a real bug in
 our first `--logic-filter` value (one level too shallow, see Done section) that would have silently
