@@ -92,6 +92,11 @@ RE_SOL_KV = re.compile(r"^(?P<ind>\s+)(?P<k>[A-Za-z_][A-Za-z_0-9]*): (?P<v>.*)$"
 RE_SUPPORT_CUSTOM_SU = re.compile(r"SupportCustomStaggerU:\s*(true|false)", re.I)
 # "- [12, 0.93]" under a size row: (solutionIndex, efficiency)
 RE_MAP_ENTRY = re.compile(r"^\s+- \[(\d+), [-\d.eE+]+\]\s*$")
+# The problem-size row such a pair hangs under: a bare list of >=4 integers. Required as a
+# gate, because RE_MAP_ENTRY also matches the two-element lists inside a solution mapping
+# (e.g. "SFCWGM:" is followed by "  - [1, 1]" lines), which would otherwise be miscounted as
+# size entries selecting solution 1.
+RE_SIZE_ROW = re.compile(r"^[\s-]*\[\s*(\d+(?:\s*,\s*\d+){3,})\s*\]\s*$")
 
 # File name: <arch>_Cijk_<A>_<B>_<types...>.yaml
 RE_FNAME = re.compile(r"^(?P<arch>gfx\w+)_Cijk_(?P<a>A\w+?)_(?P<b>B\w+?)_(?P<rest>.*)\.yaml$")
@@ -149,6 +154,7 @@ def parse_logic_file(path):
     # solution dict is meaningless until the two are merged.
     defaults = {}
     in_defaults = False
+    seen_size_row = False
 
     def take(d, key, raw):
         if key in WANTED_SET:
@@ -209,8 +215,11 @@ def parse_logic_file(path):
                 indent = len(line) - len(line.lstrip())
                 if line.strip() and indent < key_indent:
                     close()
+            if RE_SIZE_ROW.match(line):
+                seen_size_row = True
+                continue
             mm = RE_MAP_ENTRY.match(line)
-            if mm:
+            if mm and seen_size_row:
                 mapping[int(mm.group(1))] += 1
     close()
 

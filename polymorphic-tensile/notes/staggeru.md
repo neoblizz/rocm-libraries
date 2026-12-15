@@ -370,7 +370,10 @@ parsing them (the corpus is several GB) and handles the three layouts that are i
 ### 4.1 Per architecture
 
 "Size entries" is the number of rows in the shipped problem-size → solution tables (`ExactLogic`
-and the GridBased/Origami equivalents), i.e. the shapes somebody tuned for. "entries → SU!=0" is how
+and the GridBased/Origami equivalents), i.e. the shapes somebody tuned for. The same quantity is
+computed independently by `staggeru_effective.py` (§4.5) from a separately written parser, and the
+two agree exactly on every arch — a useful cross-check, since a mis-parse here would silently
+distort the blast radius. "entries → SU!=0" is how
 many of those rows land on a solution with a nonzero StaggerU: the **blast radius of the
 conversion**, weighted by what the library is actually asked to do. "SCSU false" counts solutions
 with `SupportCustomStaggerU: false` — the ones the host-side clamp and the env overrides cannot
@@ -542,15 +545,26 @@ gfx1201 staggered entries (49 232 / 250 071) and **15.3%** of gfx1200's. The dec
 near-uniform (§4.2) but the *realised* parameter is spread across the whole range — which makes the
 effective value, not the declared one, the right variable to stratify a benchmark set on (§6.4). **[M]**
 
-**Finding 3 — the inert fraction is a direct consequence of the inherited 256 B stride.** gfx950,
-which was actually tuned, mostly ships `_staggerStrideShift = 0` (81 304 of its solutions, §4.2) —
-the finest possible granularity, one click per unroll iteration — and is therefore inert for only
-4.1% of its entries. gfx1200/gfx1201 inherited `StaggerUStride: 256`, which on their tile shapes
-gives shift 2 or 3 (gfx1201 active entries: shift 2 → 70 143, shift 3 → 69 021), and a shift of 3
-means the stagger switches off entirely below `2<<3 = 16` unroll iterations. **A quarter of the
-RDNA shapes cannot use the stagger because the stride is too coarse for them.** This is independent
-corroboration of the RDNA3 campaign's "StaggerUStride=64 slightly better than 256 on GDDR6" (§5.4),
-from the shipped data rather than from measurement. **[M]**
+**Finding 3 — the inert fraction is a direct consequence of the inherited 256 B stride.** The
+inert threshold is `2 << _staggerStrideShift` unroll iterations, so the stride shift alone decides
+how short a K can still be staggered. Comparing the shift *on the entries that actually stagger*
+(the solution-level distribution in §4.2 is not the right evidence here, because on gfx950 it is
+dominated by the 75 677 solutions that already have StaggerU=0 and therefore a trivial shift of 0):
+
+| active size entries by `_staggerStrideShift` | 0 | 1 | 2 | 3 | 4 |
+|---|--:|--:|--:|--:|--:|
+| gfx1201 | 12 732 | 31 426 | 70 143 | 69 021 | 1 276 |
+| gfx950 | 4 762 | 1 478 | 998 | 58 | — |
+
+gfx950, which was actually tuned, concentrates on shift 0–1 (6 240 of 7 296 active entries, 86%) —
+near the finest granularity, so its threshold is 2–4 iterations and it is inert for only 4.1% of
+entries. gfx1200/gfx1201 inherited `StaggerUStride: 256`, which on their tile shapes lands on shift
+2–3 for 75% of active entries; shift 3 means the stagger switches off entirely below `2<<3 = 16`
+unroll iterations. **A quarter of the RDNA shapes cannot use the stagger because the stride is too
+coarse for them.** This is independent corroboration, from the shipped data rather than from
+measurement, of the RDNA3 campaign's "StaggerUStride=64 slightly better than 256 on GDDR6" (§5.4) —
+and it suggests the cheaper experiment is to *fix the stride* before concluding anything about
+removing the stagger. **[M]**
 
 The K histograms show where the line falls: gfx1201's inert entries are concentrated at K ≤ 256
 (30 673 entries with K in [64,128), 20 128 with K in [256,512)), while active entries start at
@@ -880,6 +894,12 @@ converted library's performance.
 - Set: start with the gfx1201 shapes used in the harness perf YAMLs if a gfx1201 variant exists; if
   not, take the top-N size entries straight out of the shipped `ExactLogic` tables for the
   highest-traffic logic files (I can generate that list on request from `solutions.csv`).
+- **Stratify by effective stagger, not declared.** `staggeru_effective.py` labels every size entry
+  with the stagger the kernel really applies (§4.5). Draw the set evenly across effective
+  {0/1, 2, 4, 8, 16, 32} rather than uniformly at random: a uniform sample is ~26% Class-0 entries
+  that are guaranteed to show zero delta, which wastes a quarter of the GPU time and dilutes the
+  geomean toward 100% for a reason that has nothing to do with performance. Keep a *small* number
+  of Class-0 entries in deliberately, as the null control described in E3.
 - **Caveat to respect:** this measures "the incumbent solution, run without stagger". It does **not**
   measure "the best solution once stagger is off", which is what the final library would do. It is
   an upper bound on the regression, not an estimate of the final result. Say so in the report.
@@ -936,9 +956,19 @@ Open, in rough priority order:
    `L2_capacity` value per part (it comes from the HIP device properties, not from the tree — §5.3).
    That is the next CPU-only task and it is what turns §6.4's benchmark count from an estimate into
    a derived number.
-3. **`StaggerUStride` on GDDR6.** The shipped 256 B is an HBM constant; RDNA3 measurement says 64 B.
-   If removal turns out to cost performance somewhere, re-tuning the *stride* is a cheaper fix than
-   keeping stagger, and it is also a free internal-arg change.
+3. **`StaggerUStride` on GDDR6 — now the most interesting loose end.** The shipped 256 B is an HBM
+   channel-width constant (`ValidParameters.py:765-766`); RDNA3 measurement says 64 B (§5.4); and
+   §4.5 Finding 3 shows the consequence in the shipped data — the resulting shift of 2–3 makes the
+   stagger inert for a quarter of RDNA shapes, where tuned gfx950 sits at shift 0–1 and is inert for
+   4.1%. Three independent lines pointing the same way. Since the stride is also a free internal arg
+   (§3.1), "retune the stride" is a cheaper and more reversible change than "remove the stagger",
+   and it is not currently on the project's path. Worth putting to the stakeholder: if the goal is
+   performance, the stride is the lever; if the goal is deterministic numerics, removal is still
+   required and the stride question is moot.
+
+**Not open any more** (recorded so the next session does not redo them): the handwritten-custom-kernel
+exception is empty on RDNA (§3.1); the Class-0 fraction is measured (§4.5); origami's gfx1201 MALL
+constants are consistent, contrary to an earlier draft of this note (Appendix C).
 
 ---
 
@@ -1007,7 +1037,23 @@ python3 polymorphic-tensile/tools/staggeru_stats.py --all --out ~/pt-data/stagge
 python3 polymorphic-tensile/tools/staggeru_stats.py --out ~/pt-data/staggeru
 # the "same kernel, different StaggerU" check
 python3 polymorphic-tensile/tools/staggeru_kernel_identity.py --arch gfx1201
+# effective stagger after the device clamp, per shipped size entry (section 4.5 / Class 0)
+python3 polymorphic-tensile/tools/staggeru_effective.py --out ~/pt-data/staggeru
 ```
+
+Two parser details both tools get right, and that any reimplementation has to get right, because
+each one silently distorts the result rather than failing:
+
+1. **The size tables index solutions by position, not by `SolutionIndex`.** In the older layouts the
+   two coincide, but the logic-corpus files (gfx1170, gfx1171) carry sparse global ids — 176
+   solutions with `SolutionIndex` running 0..516 — while their `ExactLogic` indices stay inside
+   `[0, len(Solutions)-1]`. Keying on the field drops ~15% of those archs' entries.
+2. **A solution mapping contains two-element lists that look like size-table rows.** `SFCWGM:` is
+   followed by `  - [1, 1]` lines, which match the `- [solutionIndex, efficiency]` pattern exactly.
+   Counting those adds two phantom size entries per solution, all attributed to solution 1.
+
+Both were present in the first version of `staggeru_stats.py` and were caught by making the two
+independently written parsers agree on the entry count; they now match exactly on every arch.
 
 ## Appendix C — a correction to an earlier draft of this note
 
