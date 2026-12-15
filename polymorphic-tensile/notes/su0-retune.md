@@ -132,4 +132,147 @@ No replanning is needed; Tasks 1-4 proceed as specced.
 
 ---
 
-*(Tasks 1-5 to follow.)*
+## Measurement method and the noise floor
+
+All timing uses `hipblaslt-bench --adaptive`, which collects samples until the mean's relative
+standard error falls under 1% (`converged`), or the robust spread plateaus (`stable`), or a ceiling
+is hit (`noisy`), and reports `mean_us`, `min_us`, `cv` and `rel_iqr`. Runs go through
+`orchestration/gpu-lock.sh` in short batches, driven by `bench/gfx1201/su0_sweep.py` (resumable:
+every completed (job, repeat) is appended immediately and skipped on re-run, so handing the lock
+back mid-sweep loses nothing). Repeats alternate direction per pass, so the arms of a group are
+interleaved ABBA and a monotonic drift in machine speed cancels.
+
+**Noise floor, measured first** (`bench/gfx1201/results/noise_floor_gfx1201.csv`): the *same*
+configuration run under two different arm labels, 5 repeats, at K ∈ {1024, 4096, 8192}. **[M]**
+
+| group | metric `mean_us` | metric `min_us` |
+|---|---|---|
+| K=1024 | −0.57% | −1.91% |
+| K=4096 | −0.68% | +0.92% |
+| K=8192 | +0.64% | −0.10% |
+
+So **`mean_us` is the tighter metric on this box (worst identical-arm |delta| 0.68%, vs 1.91% for
+`min_us`)** — the opposite of the usual advice, because `--adaptive` already averages hundreds of
+samples, which makes the mean well-estimated while the min stays an extreme-order statistic that a
+single lucky sample moves. `mean_us` is therefore the primary metric; `min_us` is reported
+alongside as a cross-check, and **a result is only called real when both metrics agree in sign and
+the effect clears ~1%.** Within-run `cv` is typically 2-4%.
+
+This is a per-group floor from 3 pairs, not a population estimate. The Class-0 null control in E3
+below is a second, independent read on the same floor and agrees with it.
+
+---
+
+## Task 1 / E3 — does the channel-camping mechanism exist on gfx1201? **No — stagger is a cost**
+
+This is the experiment `notes/staggeru.md` §9 item 2 called the one load-bearing unvalidated
+assumption: origami refuses to stagger every shape with `numMT_K > 64`, which produces 100% of the
+Class 1 verdicts (30.6% of gfx1201 entries), and §5.1's channel-camping story says those long-K
+shapes should benefit *most*. The result settles it, in the direction that makes the project easier.
+
+**Setup.** One solution pinned throughout — index 10421, `MT96x128x64`, shipped `SU32 SUM0 SUS256`
+(with DepthU 64 and bpe 2 that is `staggerStrideShift = 1`), fp16 TN, M=N=4096, batch 1. Pinning
+with `--algo_method index --solution_index 10421` is what makes this clean: it holds the kernel
+fixed while K and the stagger vary, avoiding exactly the kernel-selection confound
+`notes/baseline-gfx1201.md` flagged. `numMT_K = K/64`, so origami's boundary sits at K=4096.
+36 jobs x 7 repeats = 252 runs, ~8 minutes of GPU time in two lock batches.
+Generator `bench/gfx1201/make_e3_jobs.py`; data `bench/gfx1201/results/e3_{jobs,raw,summary}_gfx1201.csv`. **[M]**
+
+### E3a — the stagger curve against K
+
+Delta vs the `StaggerU=0` arm (positive = slower), median over 7 repeats:
+
+| K | numMT_K | origami | SU=2 | SU=8 | **SU=32 (shipped)** | SU=32, `min_us` |
+|---|---|---|---|---|---|---|
+| 1024 | 16 | stagger | −0.45% | −0.86% | −3.95% ‡ | +0.08% |
+| 2048 | 32 | stagger | +2.87% | −0.85% | +0.63% | −0.09% |
+| 4096 | **64** | stagger (boundary) | +0.60% | +0.81% | −0.70% | +0.09% |
+| 4224 | **66** | **refuses** | −2.40% | +0.28% | −1.55% ‡ | +4.06% |
+| 8128 | 127 | refuses | −1.31% | −1.11% | −1.35% | +1.95% |
+| **8192** | **128** | **refuses** | +1.26% | +3.63% | **+12.80%** | **+18.73%** |
+| **16384** | **256** | **refuses** | +0.91% | +5.38% | **+12.60%** | **+15.49%** |
+
+‡ the two metrics disagree in sign and the reference arm's `cv` was high (4.2% at K=1024, 22.3% at
+K=4224); by the "both metrics must agree" rule these are **no effect / inconclusive**, not wins.
+
+**Findings.**
+
+1. **The camping mechanism is absent on gfx1201, and the stagger is a straight cost at long K.**
+   At K=8192 and K=16384 the shipped `SU=32` is **12.6-12.8% slower** than no stagger on `mean_us`
+   and **15.5-18.7%** slower on `min_us` — same sign, both metrics, an order of magnitude above the
+   0.7% floor, with `cv` of 2.4-2.5% on the arm itself. The response is monotonic in the stagger
+   amount (SU 2 → 8 → 32 costs ~1% → ~4-5% → ~13%), which is what a real mechanism looks like and
+   not what noise looks like. **[M]**
+2. **Origami is right about long K, and for a stronger reason than it knows.** Its rule predicts
+   "no benefit above numMT_K 64"; the hardware says "a 13-19% penalty". Every K where origami
+   refuses to stagger is a K where the shipped stagger either costs nothing or costs a lot, and
+   every K where origami wants to stagger is flat. So **Class 1 (30.6% of gfx1201 entries) is not
+   merely safe to exclude from measurement — converting it to `SU=0` is a performance win.** The
+   model being conservative was the risk; it turns out to be under-selling. **[M]**
+3. **Below the boundary the stagger does nothing measurable.** At numMT_K 16/32/64 every arm is
+   inside ±1% on `min_us`. This is the regime where origami *does* want a stagger (Class 2/3), and
+   the measurement says the choice is close to free there. That reframes Task 3: the compensation
+   search is not chasing lost performance at short K, because there is none to lose.
+4. **The penalty is specific to a clean power-of-two K.** K=8128 (= 8192 − 64, i.e. 0.8% *less*
+   work) runs at 2321 µs with no stagger against 2768 µs for K=8192 — K=8192 is ~16% slower in
+   absolute terms despite doing more marginal work — and at K=8128 the stagger is flat (−1.35% /
+   +1.95%) instead of +12.8%. So there **is** a real address-alignment pathology at power-of-two K,
+   exactly where §5.1's story predicts one. The twist is the sign: **on RDNA4 the stagger amplifies
+   that pathology instead of relieving it.** Why is not settled here — see "What E3 does not
+   settle". **[M]** / mechanism **[H]**
+
+### E3b — stride-shift sweep (the §9-item-3 question)
+
+K=8192, `SU=32` fixed, sweeping `TENSILE_FIXED_STAGGERU_STRIDE_SHIFT`. One click is
+`DepthU*bpe << shift` = `128 B << shift`:
+
+| shift | click | | median `mean_us` | vs shipped |
+|---|---|---|---|---|
+| 0 | 128 B | what origami recommends (`L2_CACHE_LINE_BYTES = 128`) | 2920 | **−5.4%** |
+| 1 | 256 B | **shipped** (`StaggerUStride: 256`) | 3087 | ref |
+| 2 | 512 B | | 3310 | +7.2% |
+| 3 | 1024 B | | 3081 | −0.2% |
+| — | — | **`StaggerU=0`, no stagger at all** | **2768** | **−10.3%** |
+
+**Origami's stride recommendation is directionally right and still beside the point.** Dropping the
+shipped 256 B HBM-channel constant to origami's 128 B L2 line recovers 5.4% of the 10.3% the
+stagger costs here — confirming `notes/staggeru.md` §9 item 3's "the stride is the lever" argument
+with a measurement rather than an arithmetic identity. But **no stride beats switching the stagger
+off**: `SU=0` wins by another 5.2% over the best shift. On gfx1201 at long K, retuning the stride is
+a partial fix for a problem that removal solves outright. **[M]**
+
+### E3c — Class-0 null control: the clamp model holds
+
+The 26.2% Class-0 exclusion rests on the device-side clamp
+(`KernelWriterAssembly.py:8508-8517`, modelled in `tools/staggeru_effective.py`): while
+`loop_counter < (cur << shift)` the stagger halves. At K=64 with this solution `loop_counter = 1 < 2`,
+so the stagger is clamped to 0 whatever the argument says, and forcing `SU=32` must change nothing.
+
+| control | `mean_us` delta | `min_us` delta | verdict |
+|---|---|---|---|
+| K=64, SU=32 vs SU=0 (fully inert) | +0.60% | −0.39% | **inside the floor both ways — PASS** |
+| K=256, SU=32 vs SU=0 (clamps to 2, not 0) | −0.48% | +1.88% | small, as expected for a live-but-tiny stagger |
+
+**The clamp model is validated where it matters.** This is the cheapest check on the single
+analytical claim the plan leans on hardest, and it passes: Class-0 entries are provable no-ops, so
+the 26.2% exclusion stands. It also doubles as a second read on the noise floor (an arm pair that
+is *known* to be physically identical, landing inside ±0.6%), independently agreeing with the
+dedicated floor measurement above. **[M]**
+
+### What E3 does not settle
+
+- **Breadth.** One solution, one tile (`MT96x128x64`), one dtype (fp16), one layout (TN), one
+  M/N (4096). The +13% result is solid for that cell and is *not yet* a library-wide claim. E2
+  (Task 2, 550 shapes across dtypes, layouts and tiles) is what generalises it, and is the next task.
+- **Mechanism.** That the penalty concentrates at power-of-two K points at address aliasing, but
+  whether the stagger is colliding with GDDR6 bank/channel interleave, with the L2 set index, or
+  with something else on RDNA4 is a hypothesis, not a measurement. Settling it would need counters
+  this WSL box cannot read (no `rocm-smi`, no `/dev/kfd`, so no `rocprof` counter collection).
+- **K=4224 and K=8128** stayed inconclusive (metrics disagreed, high `cv` on the reference arm).
+  The boundary pair was meant to be the sharp numMT_K 64-vs-66 test; it is the one part of E3 that
+  did not come back clean. The K=8192/16384 points carry the long-K conclusion instead, and they are
+  far enough above the boundary that the conclusion does not depend on where exactly it sits.
+
+---
+
+*(Tasks 1 E1-remainder, 2-5 to follow.)*
