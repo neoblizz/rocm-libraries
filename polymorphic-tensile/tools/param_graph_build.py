@@ -1,0 +1,665 @@
+#!/usr/bin/env python3
+# Copyright Advanced Micro Devices, Inc., or its affiliates.
+# SPDX-License-Identifier: MIT
+"""Usage: param_graph_build.py [--tensilelite DIR] [--stats DIR] [--out FILE]
+
+Build polymorphic-tensile/graph/param-graph.json: the TensileLite tuning-parameter
+graph. Nodes are solution parameters; edges are the relations between them, each
+carrying evidence that points back at a path:line in the generator.
+
+Sources, and the edge kind each produces:
+
+  constraint  Solution.py `reject(state, ...)` sites. Every parameter named in
+              the guarding `if` test is linked to every other one, with the
+              rejection message as evidence. These are the hard validity rules.
+  derivation  Solution.py assignments `state["X"] = <expr mentioning state["Y"]>`
+              (including augmented assignment). Y -> X.
+  codegen     Two parameters read inside the same function of a kernel-generation
+              module (KernelWriter*.py, Components/*.py). Weighted by how many
+              functions they co-occur in; only pairs above --min-codegen are kept,
+              since nearly everything co-occurs somewhere in KernelWriter.
+  empirical   Normalized mutual information between the two parameters' values
+              across the shipped logic of one arch, from logic_param_stats.py.
+              Only pairs at or above --min-nmi on at least one arch.
+
+Node fields: id, subsystem, default, values, defined_at, default_at, codegen_refs,
+shipped (per-arch distribution summary). Edge fields: src, dst, kind, evidence.
+
+Run logic_param_stats.py first so --stats has per-arch JSON; without it the graph
+is built from code alone and carries no empirical edges.
+"""
+
+import argparse
+import ast
+import json
+import os
+import re
+import sys
+from collections import Counter, defaultdict
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+DEFAULT_TL = REPO / "projects/hipblaslt/tensilelite/tensilelite"
+DEFAULT_STATS = Path.home() / "pt-data" / "param-graph"
+DEFAULT_OUT = REPO / "polymorphic-tensile/graph/param-graph.json"
+
+# Subsystem assignment. First matching rule wins; order matters.
+# Each entry is (subsystem, regex over the parameter name).
+SUBSYSTEM_RULES = [
+    ("tile", r"^(MacroTile|ThreadTile|WorkGroup$|WorkGroupReduction|WavefrontSize|"
+             r"MatrixInstruction|MIWave|MIBlock|MIInput|MatrixInst|EnableMatrixInstruction|"
+             r"MaxOccupancy|CUOccupancy|LocalSplitU|WaveSplitK|Sparse)"),
+    ("depthu", r"^(DepthU|InnerUnroll|LoopUnroll|LoopIters|AssertSummationElementMultiple)"),
+    ("workgroup-mapping", r"^(WorkGroupMapping|SpaceFillingAlgo|SFCWGM|ClusterDim|"
+                          r"ClusterAIDMapping|PersistentXCCMapping|MagicDivAlg)"),
+    ("staggeru", r"^StaggerU"),
+    ("gsu", r"^(GlobalSplitU|AdaptiveGemmGSUA|MbskPrefetch)"),
+    ("streamk", r"^(StreamK|TileProcessingStrategy|WorkAssignment|WorkQueueStealing|"
+                r"DebugStreamK|DebugPersistentKernelLoopForever)"),
+    ("persistent", r"^(PrefetchAcrossPersistent|ReuseAcrossPersistent)"),
+    ("prefetch", r"^(PrefetchGlobalRead|PrefetchLocalRead|PrefetchGL2|HalfPLR|UsePLRPack|"
+                 r"SuppressNoLoadLoop|OptNoLoadLoop|TailloopInNll|PostLoopStoreInNll|"
+                 r"ExpandPointerSwap|SwInstructionPrefetch|PreloadKernArgs)"),
+    ("global-read", r"^(GlobalReadVectorWidth|GlobalReadPerMfma|NumLoadsCoalesced|"
+                    r"WaveSeparateGlobalRead|DirectToVgpr|DirectToLds|BufferLoad|"
+                    r"UseSgprForGRO|UseInstOffsetForGRO|Use64bShadowLimit|"
+                    r"SwapGlobalReadOrder|UnrollLoopSwapGlobalReadOrder|ScheduleGlobalRead|"
+                    r"MinGRIncPerMfma|ScheduleGROverBarrier)"),
+    ("lds", r"^(LdsPad|LdsBlockSizePerPad|LdsNum|LdsOffset|LdsBytes|MaxLDS|1LDSBuffer|"
+            r"TransposeLDS|LocalReadVectorWidth|LocalWritePerMfma|ScheduleLocalWrite|"
+            r"ClusterLocalRead|LDSSegment|LDSTr|DtlPlusLdsBuf|TDMPlusLdsBuf|"
+            r"ConvertAfterDS|LocalWriteUseSgpr)"),
+    ("tdm", r"^(TDM|MXLoadInst|MXScale|MXScaleVgpr)"),
+    ("store", r"^(BufferStore|Store|VectorStore|GlobalWriteVectorWidth|NumElementsPerBatchStore|"
+              r"GroupLoadStore|InterleaveAlpha|CompactLoopStore|AdaptiveGemm$|"
+              r"AdaptiveGemmNTAB|VectorWidth|SourceSwap|Activation|BiasSrc|"
+              r"WorkGroupReduction)"),
+    ("cache-hints", r"^(NonTemporal|TemporalHint|NonVolatile)"),
+    ("scheduling", r"^(ScheduleIterAlg|UseCustomMainLoopSchedule|ExtraLatencyForLR|"
+                   r"ExtraMiLatencyLeft|StorePriorityOpt|StoreSyncOpt|Priority|"
+                   r"ExpertSchedulingMode|MIArchVgpr|StinkyTofu|DebugDisableInstrMask)"),
+    ("assertions", r"^(Assert|GuaranteeNoPartial|EdgeType|NoReject)"),
+    ("isa-arch", r"^(ISA|KernelLanguage|CodeObjectVersion|CUCount|CustomKernel|"
+                 r"UseDualFMAC|UseF32X|EnableF32Xdl|UseDirect32X|F32XdlMathOp|"
+                 r"InitCIterWmma|ForceDisableShadowInit|UseSubtileImpl|FusedA2A|A2A)"),
+]
+
+
+def subsystem_of(name):
+    for sub, pattern in SUBSYSTEM_RULES:
+        if re.match(pattern, name):
+            return sub
+    return "other"
+
+
+# ---------------------------------------------------------------- definitions
+
+
+def load_valid_parameters(tl):
+    """Return {name: {"values": ..., "defined_at": "path:line"}} from ValidParameters.py.
+
+    The table is imported rather than parsed so computed value lists (makeValidWorkGroups,
+    the MFMA tables, range() expansions) are the real ones; line numbers come from a
+    regex over the source, since import loses them.
+    """
+    path = tl / "Common/ValidParameters.py"
+    try:
+        validParameters = _exec_valid_parameters(path)
+    except Exception as exc:  # pragma: no cover
+        print(f"warning: could not evaluate validParameters ({exc}); "
+              "falling back to names only", file=sys.stderr)
+        validParameters = _parse_valid_parameters_source(path)
+
+    lines = {}
+    with open(path) as fh:
+        for i, line in enumerate(fh, 1):
+            m = re.match(r'\s*"([A-Za-z0-9_]+)":\s', line)
+            if m and m.group(1) not in lines:
+                lines[m.group(1)] = i
+
+    rel = os.path.relpath(path, REPO)
+    out = {}
+    for name, values in validParameters.items():
+        if values == -1:
+            vals = "unconstrained (sentinel -1: validated elsewhere)"
+        elif isinstance(values, list) and len(values) > 64:
+            vals = {"count": len(values), "sample": [repr(v) for v in values[:16]],
+                    "truncated": True}
+        else:
+            vals = [repr(v) for v in values] if isinstance(values, list) else repr(values)
+        out[name] = {
+            "values": vals,
+            "defined_at": f"{rel}:{lines.get(name, '?')}",
+        }
+    return out
+
+
+def _exec_valid_parameters(path):
+    """Evaluate ValidParameters.py in isolation and return its validParameters dict.
+
+    Importing it for real pulls Common/Architectures.py, which imports the compiled
+    rocisa extension (Common/Architectures.py:37) purely to query the assembler.
+    Requiring a built TensileLite toolchain to read a dict of allowed values is not
+    worth it, so the module source is executed with its three module-level imports
+    stubbed. Everything the table itself computes -- makeValidWorkGroups, the MFMA /
+    WMMA tables, the range() expansions -- still runs for real, so the values are
+    the generator's own, not a transcription.
+
+    The stubs are deliberately narrow: SUPPORTED_ISA only seeds the ISA entry, and
+    ldsPadValues / ldsBlockValues are used solely by validParametersForArch, which
+    this does not call. If any of those three ever starts feeding the base table,
+    this returns a wrong ISA list rather than silently nothing, so the assertion
+    below guards the shape we rely on.
+    """
+    src = open(path).read()
+    src = re.sub(r"^from \.[A-Za-z]+ import .*$", "", src, flags=re.MULTILINE)
+    ns = {
+        "__name__": "_validparameters_isolated",
+        "SUPPORTED_ISA": [],
+        "ldsPadValues": lambda: set(),
+        "ldsBlockValues": lambda: set(),
+        "IsaVersion": lambda *a: tuple(a),
+    }
+    exec(compile(src, str(path), "exec"), ns)  # noqa: S102 - in-repo generator source
+    vp = ns["validParameters"]
+    assert isinstance(vp, dict) and "StaggerU" in vp, "unexpected validParameters shape"
+    return vp
+
+
+def _parse_valid_parameters_source(path):  # pragma: no cover - fallback only
+    tree = ast.parse(open(path).read())
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", "") == "validParameters":
+            return {k.value: -1 for k in node.value.keys if isinstance(k, ast.Constant)}
+    return {}
+
+
+def load_defaults(tl):
+    """Return {name: {"default": repr, "default_at": "path:line"}} from GlobalParameters.py.
+
+    defaultBenchmarkCommonParameters is the list the generator folds into
+    defaultSolution (GlobalParameters.py:782-785), which is also what the current
+    logic-YAML writer subtracts from each shipped solution.
+    """
+    path = tl / "Common/GlobalParameters.py"
+    rel = os.path.relpath(path, REPO)
+    out = {}
+    src = open(path).read()
+    tree = ast.parse(src)
+    for node in ast.walk(tree):
+        if not (isinstance(node, ast.Assign)
+                and any(getattr(t, "id", "") == "defaultBenchmarkCommonParameters"
+                        for t in node.targets)):
+            continue
+        for item in node.value.elts:
+            if not isinstance(item, ast.Dict):
+                continue
+            for k, v in zip(item.keys, item.values):
+                if not isinstance(k, ast.Constant):
+                    continue
+                try:
+                    val = ast.literal_eval(v)
+                except (ValueError, SyntaxError):
+                    val = None
+                out[k.value] = {
+                    "default": repr(val[0]) if isinstance(val, list) and val else None,
+                    "default_at": f"{rel}:{k.lineno}",
+                }
+    return out
+
+
+# ------------------------------------------------------- constraints and derivations
+
+
+class _ParamRefs(ast.NodeVisitor):
+    """Collect `state["X"]` / `kernel["X"]` / `solution["X"]` parameter names in a subtree."""
+
+    BASES = {"state", "kernel", "solution", "self.states", "ks"}
+
+    def __init__(self):
+        self.names = set()
+        self.locals_read = set()
+
+    def visit_Name(self, node):
+        if isinstance(node.ctx, ast.Load):
+            self.locals_read.add(node.id)
+
+    def visit_Call(self, node):
+        # `state.get("ClusterDim", [1, 1])` reads a parameter just as
+        # `state["ClusterDim"]` does, and the generator uses it wherever a key may
+        # be absent -- including the guards that force StaggerU off
+        # (Solution.py:583, 592). Missing it drops those edges entirely.
+        func = node.func
+        if isinstance(func, ast.Attribute) and func.attr in ("get", "setdefault") \
+                and isinstance(func.value, ast.Name) and func.value.id in self.BASES \
+                and node.args and isinstance(node.args[0], ast.Constant) \
+                and isinstance(node.args[0].value, str):
+            self.names.add(node.args[0].value)
+        self.generic_visit(node)
+
+    def visit_Subscript(self, node):
+        base = node.value
+        base_name = base.id if isinstance(base, ast.Name) else None
+        if base_name in self.BASES and isinstance(node.slice, ast.Constant) \
+                and isinstance(node.slice.value, str):
+            self.names.add(node.slice.value)
+        self.generic_visit(node)
+
+
+def _refs(node, aliases=None):
+    v = _ParamRefs()
+    v.visit(node)
+    names = v.names
+    if aliases:
+        for local in v.locals_read:
+            if local in aliases:
+                names |= aliases[local]
+    return names
+
+
+def build_aliases(func):
+    """{local name: parameter} for locals bound exactly once to a `state[...]` read.
+
+    Solution.py routinely lifts a parameter into a local and then writes the rule
+    against the local -- `bufferLoad = state["BufferLoad"]` at the top of a block,
+    then `if not bufferLoad: state["StaggerU"] = 0` (Solution.py:3866-3872). Without
+    resolving the alias that rule has no source parameter and the edge is lost.
+
+    An alias maps to the SET of parameters its defining expression reads, since the
+    binding is often a small predicate rather than a bare read -- `bufferLoad =
+    state["BufferLoad"] and state["KernelLanguage"] == "Assembly"` (Solution.py:3865)
+    stands for both. Only names assigned exactly once in the function are kept, so a
+    local later rebound to something else is dropped rather than mis-attributed.
+
+    This is a heuristic: it credits a rule to every parameter its guard expression
+    transitively reads, which can be broader than the one that actually decides.
+    Edges from it are still anchored to a path:line the reader can check.
+    """
+    counts = Counter()
+    bound = {}
+    for node in ast.walk(func):
+        if not isinstance(node, (ast.Assign, ast.AugAssign, ast.For, ast.NamedExpr)):
+            continue
+        targets = (node.targets if isinstance(node, ast.Assign)
+                   else [node.target] if isinstance(node, (ast.AugAssign, ast.NamedExpr, ast.For))
+                   else [])
+        for t in targets:
+            for sub in ast.walk(t):
+                if isinstance(sub, ast.Name):
+                    counts[sub.id] += 1
+        if isinstance(node, ast.Assign) and len(node.targets) == 1 \
+                and isinstance(node.targets[0], ast.Name):
+            v = _ParamRefs()
+            v.visit(node.value)
+            if v.names:
+                bound[node.targets[0].id] = frozenset(v.names)
+    return {k: v for k, v in bound.items() if counts[k] == 1}
+
+
+def _reject_message(call):
+    """The human-readable reason string of a reject(state, printRejectionReason, msg) call."""
+    parts = []
+    for arg in call.args[2:]:
+        if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
+            parts.append(arg.value)
+        elif isinstance(arg, ast.JoinedStr):
+            parts.append("".join(p.value for p in arg.values
+                                 if isinstance(p, ast.Constant) and isinstance(p.value, str)))
+        elif isinstance(arg, ast.BinOp):  # "..." % (...)
+            left = arg.left
+            if isinstance(left, ast.Constant) and isinstance(left.value, str):
+                parts.append(left.value)
+        elif isinstance(arg, ast.Call) and isinstance(arg.func, ast.Attribute) \
+                and arg.func.attr == "format":
+            tmpl = arg.func.value
+            if isinstance(tmpl, ast.Constant) and isinstance(tmpl.value, str):
+                parts.append(tmpl.value)
+    return " ".join(p.strip() for p in parts if p).strip()
+
+
+def extract_constraints_and_derivations(path, known):
+    """Walk one generator module for reject() guards and state[...] derivations."""
+    rel = os.path.relpath(path, REPO)
+    tree = ast.parse(open(path).read(), filename=str(path))
+    constraints = []
+    derivations = []
+
+    # Map each node to its enclosing If chain so a reject() can be attributed
+    # to the test that guards it.
+    parents = {}
+    for node in ast.walk(tree):
+        for child in ast.iter_child_nodes(node):
+            parents[child] = node
+
+    alias_cache = {}
+
+    def aliases_for(node):
+        """Alias map of the function this node sits in ({} at module level)."""
+        cur = node
+        while cur in parents:
+            cur = parents[cur]
+            if isinstance(cur, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                if id(cur) not in alias_cache:
+                    alias_cache[id(cur)] = build_aliases(cur)
+                return alias_cache[id(cur)]
+        return {}
+
+    def enclosing_tests(node):
+        """Tests of the If statements this node sits inside, innermost first."""
+        out = []
+        cur = node
+        while cur in parents:
+            parent = parents[cur]
+            if isinstance(parent, ast.If) and cur in parent.body:
+                out.append(parent.test)
+            cur = parent
+        return out
+
+    # Module-level helpers that mutate state, e.g. _disableRuntimeStaggerU
+    # (Solution.py:568) which zeroes StaggerU / StaggerUMapping / StaggerUStride.
+    # Without resolving these, every parameter whose value is forced through a
+    # helper rather than an inline assignment loses its incoming edges -- which is
+    # most of what turns StaggerU off.
+    helper_writes = {}
+    for node in tree.body:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            writes = set()
+            for sub in ast.walk(node):
+                if isinstance(sub, (ast.Assign, ast.AugAssign)):
+                    targets = sub.targets if isinstance(sub, ast.Assign) else [sub.target]
+                    for t in targets:
+                        writes |= _refs(t)
+            writes &= known
+            calls = {c.func.id for c in ast.walk(node)
+                     if isinstance(c, ast.Call) and isinstance(c.func, ast.Name)}
+            if writes or calls:
+                helper_writes[node.name] = [writes, node.lineno, calls]
+
+    # Close over helper-to-helper calls: _disableUnsupportedRuntimeStaggerU
+    # (Solution.py:575) writes nothing itself, it calls _disableRuntimeStaggerU.
+    # Without this the parameters that force StaggerU off through it -- ClusterDim
+    # and ReuseAcrossPersistent -- have no edge at all.
+    for _ in range(4):
+        changed = False
+        for name, (writes, _line, calls) in helper_writes.items():
+            for callee in calls:
+                if callee in helper_writes and callee != name:
+                    new = helper_writes[callee][0] - writes
+                    if new:
+                        writes |= new
+                        changed = True
+        if not changed:
+            break
+    helper_writes = {k: (v[0], v[1]) for k, v in helper_writes.items() if v[0]}
+
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and getattr(node.func, "id", "") in helper_writes:
+            writes, def_line = helper_writes[node.func.id]
+            al = aliases_for(node)
+            srcs = set()
+            for t in enclosing_tests(node)[:2]:
+                srcs |= _refs(t, al) & known
+            srcs -= writes
+            for dst in writes:
+                for _ in (0,):
+                    derivations.append({
+                        "dst": dst,
+                        "srcs": sorted(srcs),
+                        "at": f"{rel}:{node.lineno}",
+                        "via": f"{node.func.id}() defined at {rel}:{def_line}",
+                    })
+
+        if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "reject":
+            al = aliases_for(node)
+            tests = enclosing_tests(node)
+            names = set()
+            for t in tests[:2]:  # innermost two guards; outer ones are broad context
+                names |= _refs(t, al)
+            names &= known
+            if len(names) < 1:
+                continue
+            constraints.append({
+                "params": sorted(names),
+                "at": f"{rel}:{node.lineno}",
+                "reason": _reject_message(node)[:300],
+            })
+
+        if isinstance(node, (ast.Assign, ast.AugAssign)):
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            dsts = set()
+            for t in targets:
+                dsts |= _refs(t)
+            dsts &= known
+            if not dsts:
+                continue
+            al = aliases_for(node)
+            srcs = _refs(node.value, al) & known
+            # Guards above a derivation are part of how it is computed. Two levels:
+            # the generator commonly puts the deciding condition on an outer `if`
+            # and groups several forced assignments under it.
+            for t in enclosing_tests(node)[:2]:
+                srcs |= _refs(t, al) & known
+            srcs -= dsts
+            if not srcs:
+                continue
+            for dst in dsts:
+                derivations.append({
+                    "dst": dst,
+                    "srcs": sorted(srcs),
+                    "at": f"{rel}:{node.lineno}",
+                })
+    return constraints, derivations
+
+
+def collect_derived_names(paths):
+    """Names assigned as `state["X"]` in the generator but absent from validParameters.
+
+    These are the derived solution fields: MacroTile0, LoopIters, LdsNumBytes,
+    DirectToLdsA, _staggerStrideShift and so on. They appear in shipped logic YAMLs
+    alongside the tunable knobs and are what most tunable knobs actually act
+    through, so the graph needs them as nodes for a derivation chain to be
+    traceable end to end.
+    """
+    names = set()
+    for path in paths:
+        if not path.is_file():
+            continue
+        tree = ast.parse(open(path).read(), filename=str(path))
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.Assign, ast.AugAssign)):
+                targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+                for t in targets:
+                    names |= _refs(t)
+    return names
+
+
+def extract_codegen_refs(roots, known):
+    """{param: [files]} and {(a,b): [functions]} for params read in the same function."""
+    refs = defaultdict(set)
+    cooc = defaultdict(set)
+    for root in roots:
+        files = [root] if root.is_file() else sorted(root.rglob("*.py"))
+        for path in files:
+            if "Tests" in path.parts or path.name.startswith("test_"):
+                continue
+            rel = os.path.relpath(path, REPO)
+            try:
+                tree = ast.parse(open(path).read(), filename=str(path))
+            except SyntaxError:  # pragma: no cover
+                continue
+            for node in ast.walk(tree):
+                if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    continue
+                names = sorted(_refs(node) & known)
+                for n in names:
+                    refs[n].add(rel)
+                key = f"{rel}:{node.name}"
+                for i, a in enumerate(names):
+                    for b in names[i + 1:]:
+                        cooc[(a, b)].add(key)
+    return refs, cooc
+
+
+# ------------------------------------------------------------------- empirical
+
+
+
+
+# ----------------------------------------------------------------------- build
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--tensilelite", type=Path, default=DEFAULT_TL)
+    ap.add_argument("--stats", type=Path, default=DEFAULT_STATS)
+    ap.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    ap.add_argument("--min-nmi", type=float, default=0.05)
+    ap.add_argument("--min-codegen", type=int, default=6,
+                    help="minimum shared codegen functions for a codegen edge")
+    args = ap.parse_args()
+
+    tl = args.tensilelite
+    valid = load_valid_parameters(tl)
+    defaults = load_defaults(tl)
+    tunable = set(valid) | set(defaults)
+    solution_files = [tl / "SolutionStructs/Solution.py", tl / "SolutionStructs/Problem.py"]
+    derived = collect_derived_names(solution_files) - tunable
+    known = tunable | derived
+    print(f"{len(valid)} validParameters entries, {len(defaults)} defaults, "
+          f"{len(derived)} derived-only fields", file=sys.stderr)
+
+    # Constraints and derivations: the generator's own validity logic.
+    constraints, derivations = [], []
+    for path in solution_files:
+        if path.is_file():
+            c, d = extract_constraints_and_derivations(path, known)
+            constraints += c
+            derivations += d
+    print(f"{len(constraints)} reject sites, {len(derivations)} derivation sites",
+          file=sys.stderr)
+
+    codegen_roots = [tl / "KernelWriter.py", tl / "KernelWriterAssembly.py",
+                     tl / "Components", tl / "SolutionStructs"]
+    codegen_roots = [p for p in codegen_roots if p.exists()]
+    codegen_refs, codegen_cooc = extract_codegen_refs(codegen_roots, known)
+    print(f"codegen refs for {len(codegen_refs)} params, {len(codegen_cooc)} pairs",
+          file=sys.stderr)
+
+    stats = {}
+    if args.stats.is_dir():
+        for path in sorted(args.stats.glob("*_params.json")):
+            with open(path) as fh:
+                d = json.load(fh)
+            stats[d["arch"]] = d
+    print(f"shipped stats for {len(stats)} archs", file=sys.stderr)
+
+    # ---- nodes
+    nodes = {}
+    for name in sorted(known):
+        info = valid.get(name, {})
+        d = defaults.get(name, {})
+        shipped = {}
+        for arch, s in stats.items():
+            p = s["params"].get(name)
+            if not p:
+                continue
+            shipped[arch] = {
+                "n": p["n"],
+                "distinct": p["distinct"],
+                "entropy_bits": p["entropy_bits"],
+                "mode": p["mode"],
+                "mode_frac": p["mode_frac"],
+                "explicit_frac": p["explicit_frac"],
+                "top": dict(sorted(p["values"].items(), key=lambda kv: -kv[1])[:8]),
+            }
+        nodes[name] = {
+            "id": name,
+            # tunable: a knob a tuning config may set (it is in validParameters
+            # and/or defaultBenchmarkCommonParameters).
+            # derived: computed by the generator from other fields; it appears in
+            # shipped logic but a config cannot set it directly.
+            "kind": "tunable" if name in tunable else "derived",
+            "subsystem": subsystem_of(name),
+            "default": d.get("default"),
+            "default_at": d.get("default_at"),
+            "values": info.get("values"),
+            "defined_at": info.get("defined_at"),
+            "codegen_refs": sorted(codegen_refs.get(name, [])),
+            "shipped": shipped,
+        }
+
+    # ---- edges
+    edges = []
+    seen = {}
+
+    def add(src, dst, kind, evidence, directed):
+        key = (src, dst, kind) if directed else (min(src, dst), max(src, dst), kind)
+        if key in seen:
+            e = seen[key]
+            if len(e["evidence"]) < 12:
+                e["evidence"].append(evidence)
+            e["weight"] += 1
+            return
+        e = {"src": key[0], "dst": key[1], "kind": kind, "directed": directed,
+             "weight": 1, "evidence": [evidence]}
+        seen[key] = e
+        edges.append(e)
+
+    for c in constraints:
+        ps = c["params"]
+        ev = {"at": c["at"], "reason": c["reason"]}
+        if len(ps) == 1:
+            # A self-constraint: the parameter's own value is rejected here.
+            add(ps[0], ps[0], "constraint", ev, False)
+            continue
+        for i, a in enumerate(ps):
+            for b in ps[i + 1:]:
+                add(a, b, "constraint", ev, False)
+
+    for d in derivations:
+        for s in d["srcs"]:
+            ev = {"at": d["at"]}
+            if d.get("via"):
+                ev["via"] = d["via"]
+            add(s, d["dst"], "derivation", ev, True)
+
+    for (a, b), funcs in codegen_cooc.items():
+        if len(funcs) < args.min_codegen:
+            continue
+        add(a, b, "codegen", {"functions": sorted(funcs)[:6], "count": len(funcs)}, False)
+
+    for arch, s in stats.items():
+        for pair, res in s.get("pair_nmi", {}).items():
+            a, b = pair.split("|", 1)
+            if res["nmi"] < args.min_nmi:
+                continue
+            add(a, b, "empirical",
+                {"arch": arch, "nmi": res["nmi"], "n": res["n"]}, False)
+
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    kinds = Counter(e["kind"] for e in edges)
+    graph = {
+        "schema": 1,
+        "generated_by": "polymorphic-tensile/tools/param_graph_build.py",
+        "sources": {
+            "validParameters": os.path.relpath(tl / "Common/ValidParameters.py", REPO),
+            "defaults": os.path.relpath(tl / "Common/GlobalParameters.py", REPO),
+            "constraints_and_derivations": os.path.relpath(
+                tl / "SolutionStructs/Solution.py", REPO),
+            "codegen": [os.path.relpath(p, REPO) for p in codegen_roots],
+            "shipped_stats": sorted(stats),
+        },
+        "thresholds": {"min_nmi": args.min_nmi, "min_codegen": args.min_codegen},
+        "counts": {"nodes": len(nodes), "edges": len(edges), **kinds},
+        "nodes": nodes,
+        "edges": edges,
+    }
+    with open(args.out, "w") as fh:
+        json.dump(graph, fh, indent=1, sort_keys=True)
+    print(f"wrote {args.out}: {len(nodes)} nodes, {len(edges)} edges {dict(kinds)}",
+          file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main()
