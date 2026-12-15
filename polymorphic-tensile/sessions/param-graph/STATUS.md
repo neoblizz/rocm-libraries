@@ -1,36 +1,38 @@
 # param-graph session status
 
 ## Phase
-RESEARCH
+WRITEUP
 
 ## Done
-- Read repo + project guidance (AGENTS.md, CLAUDE.md, polymorphic-tensile/notes/*).
-- Parameter sources located: Common/ValidParameters.py (validParameters, 1795 lines),
-  Common/GlobalParameters.py (defaultBenchmarkCommonParameters -> defaultSolution, lines 577-785),
-  SolutionStructs/Solution.py (559 reject() sites + derivations), Components/.
-- tools/logic_param_stats.py written and validated exactly against a real YAML parse on
-  both shipped logic formats.
-- Finding: the shipped logic YAMLs come in TWO formats. The current one (mapping with
-  ProblemType/DefaultSolution/Solutions) stores only each solution's DEVIATIONS from the
-  file's DefaultSolution (LibraryIO.py:1318); it is the majority of gfx942/gfx950/gfx1250.
-  The tool refills defaults, mirroring LibraryIO.fillSolutionDefaults (LibraryIO.py:550),
-  and separately records which keys a tuning run actually moved.
+- tools/logic_param_stats.py: parses both shipped logic-YAML formats (the current one stores
+  only deviations from DefaultSolution, LibraryIO.py:1318; refilled per LibraryIO.py:550).
+  Validated key-for-key against PyYAML on one file of each format. Run over the 6 spec archs:
+  2380 files, 614,099 solutions.
+- tools/param_graph_build.py + graph/param-graph.json: 456 nodes (207 tunable, 249 derived),
+  4023 edges (618 constraint, 869 derivation, 2116 codegen, 420 empirical). 206/207 tunables
+  have a definition site (99.5%), well past the 80% done-criterion.
+- tools/param_graph_query.py: show / touches / blast / shipped / pairs / subsystem / stats.
+- notes/param-graph.md (866 lines) and notes/param-stats-summary.md.
+- Studied shared/origami in depth; "Origami as the analytical base" section corrected after
+  finding tensile_params_t carries 41 more fields than config_t alone.
+- Read upstream PR 17802 and the vmijovic/streamk-rdna-findings campaign archive.
 
 ## Next
-- Finish the 6-arch stats run; build graph/param-graph.json from validParameters +
-  defaults + reject() constraints + derivations + empirical NMI.
-- Write notes/param-graph.md incl. StaggerU / Stream-K sections and "Origami as the
-  analytical base".
+- Final read-through, commit, push, set Phase DONE.
+- (For a later session) condition the empirical NMI per data type/transpose; check whether
+  StaggerU was ever in the RDNA tuning fork list.
 
 ## Blockers
-None.
+None. No ORCHESTRATOR.md present at any checkpoint this session.
 
 ## Last-updated
 2026-12-15
 
 Summary:
-- Phase RESEARCH; parameter inventory and stats tooling in place.
-- logic_param_stats.py handles both shipped logic YAML formats, validated against PyYAML.
-- Key finding: current-format logic files record only deviations from DefaultSolution.
-- Next: param-graph.json + notes/param-graph.md (incl. StaggerU, Stream-K, origami).
+- Graph v1 delivered: 456 nodes / 4023 edges, all edges carrying path:line or statistical evidence.
+- Case study 1: gfx1200/gfx1201 sit at the StaggerU=32 default for >99% of solutions (never swept);
+  gfx950 is 89% zero and gfx1250 99.7% zero. A determinism path (uniformSummationOrder) already exists.
+- Case study 2: WorkQueueStealing is implemented but 0 in every shipped solution; only gfx950 ships
+  the Hybrid work assignment it needs, so gfx942 needs that move first.
+- Origami models ~60 fields but not LdsPad*/LdsBlockSizePerPad* (highest entropy on gfx942/gfx950) or StaggerU.
 - No GPU work this session (research only).

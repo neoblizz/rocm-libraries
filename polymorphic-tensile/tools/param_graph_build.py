@@ -515,6 +515,8 @@ def main():
     ap.add_argument("--stats", type=Path, default=DEFAULT_STATS)
     ap.add_argument("--out", type=Path, default=DEFAULT_OUT)
     ap.add_argument("--min-nmi", type=float, default=0.05)
+    ap.add_argument("--min-n", type=int, default=500,
+                    help="minimum solutions carrying both params for an empirical edge")
     ap.add_argument("--min-codegen", type=int, default=6,
                     help="minimum shared codegen functions for a codegen edge")
     args = ap.parse_args()
@@ -632,7 +634,9 @@ def main():
     for arch, s in stats.items():
         for pair, res in s.get("pair_nmi", {}).items():
             a, b = pair.split("|", 1)
-            if res["nmi"] < args.min_nmi:
+            # A pair measured over a handful of solutions reports NMI 1.0 simply
+            # because those solutions are one tuning family. The floor drops that.
+            if res["nmi"] < args.min_nmi or res["n"] < args.min_n:
                 continue
             add(a, b, "empirical",
                 {"arch": arch, "nmi": res["nmi"], "n": res["n"]}, False)
@@ -650,7 +654,23 @@ def main():
             "codegen": [os.path.relpath(p, REPO) for p in codegen_roots],
             "shipped_stats": sorted(stats),
         },
-        "thresholds": {"min_nmi": args.min_nmi, "min_codegen": args.min_codegen},
+        "thresholds": {"min_nmi": args.min_nmi, "min_codegen": args.min_codegen,
+                       "min_n": args.min_n},
+        "caveats": {
+            "empirical": (
+                "NMI is measured over all shipped solutions of an arch pooled together, "
+                "across every problem type and data type. Two parameters can show high NMI "
+                "only because each is set differently per data type or per logic file, with "
+                "no direct interaction. Treat an empirical edge as a lead to check against "
+                "the constraint/derivation/codegen evidence, never as a causal claim."
+            ),
+            "constraint_derivation": (
+                "Extracted statically from Solution.py. Guards are attributed from the two "
+                "innermost enclosing `if` tests and from single-assignment local aliases, so "
+                "an edge can name a parameter that the guard reads but that does not decide "
+                "the outcome. Every edge carries the path:line to check."
+            ),
+        },
         "counts": {"nodes": len(nodes), "edges": len(edges), **kinds},
         "nodes": nodes,
         "edges": edges,

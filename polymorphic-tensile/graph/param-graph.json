@@ -1,10 +1,14 @@
 {
+ "caveats": {
+  "constraint_derivation": "Extracted statically from Solution.py. Guards are attributed from the two innermost enclosing `if` tests and from single-assignment local aliases, so an edge can name a parameter that the guard reads but that does not decide the outcome. Every edge carries the path:line to check.",
+  "empirical": "NMI is measured over all shipped solutions of an arch pooled together, across every problem type and data type. Two parameters can show high NMI only because each is set differently per data type or per logic file, with no direct interaction. Treat an empirical edge as a lead to check against the constraint/derivation/codegen evidence, never as a causal claim."
+ },
  "counts": {
   "codegen": 2116,
   "constraint": 618,
   "derivation": 869,
-  "edges": 4041,
-  "empirical": 438,
+  "edges": 4023,
+  "empirical": 420,
   "nodes": 456
  },
  "edges": [
@@ -10636,6 +10640,32 @@
   },
   {
    "directed": true,
+   "dst": "InternalSupportParams",
+   "evidence": [
+    {
+     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:579",
+     "via": "_disableRuntimeStaggerU() defined at projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:568"
+    }
+   ],
+   "kind": "derivation",
+   "src": "PrefetchAcrossPersistent",
+   "weight": 1
+  },
+  {
+   "directed": true,
+   "dst": "InternalSupportParams",
+   "evidence": [
+    {
+     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:579",
+     "via": "_disableRuntimeStaggerU() defined at projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:568"
+    }
+   ],
+   "kind": "derivation",
+   "src": "TDMInst",
+   "weight": 1
+  },
+  {
+   "directed": true,
    "dst": "StaggerU",
    "evidence": [
     {
@@ -10717,25 +10747,12 @@
    "dst": "InternalSupportParams",
    "evidence": [
     {
-     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:579",
+     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:583",
      "via": "_disableRuntimeStaggerU() defined at projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:568"
     }
    ],
    "kind": "derivation",
-   "src": "PrefetchAcrossPersistent",
-   "weight": 1
-  },
-  {
-   "directed": true,
-   "dst": "InternalSupportParams",
-   "evidence": [
-    {
-     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:579",
-     "via": "_disableRuntimeStaggerU() defined at projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:568"
-    }
-   ],
-   "kind": "derivation",
-   "src": "TDMInst",
+   "src": "ClusterDim",
    "weight": 1
   },
   {
@@ -10782,12 +10799,12 @@
    "dst": "InternalSupportParams",
    "evidence": [
     {
-     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:583",
+     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:592",
      "via": "_disableRuntimeStaggerU() defined at projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:568"
     }
    ],
    "kind": "derivation",
-   "src": "ClusterDim",
+   "src": "ReuseAcrossPersistent",
    "weight": 1
   },
   {
@@ -10819,19 +10836,6 @@
   {
    "directed": true,
    "dst": "StaggerUStride",
-   "evidence": [
-    {
-     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:592",
-     "via": "_disableRuntimeStaggerU() defined at projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:568"
-    }
-   ],
-   "kind": "derivation",
-   "src": "ReuseAcrossPersistent",
-   "weight": 1
-  },
-  {
-   "directed": true,
-   "dst": "InternalSupportParams",
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:592",
@@ -14927,7 +14931,7 @@
   },
   {
    "directed": true,
-   "dst": "MIInputPerThreadA",
+   "dst": "MIInputPerThreadB",
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:1547"
@@ -14939,7 +14943,7 @@
   },
   {
    "directed": true,
-   "dst": "MIInputPerThreadA",
+   "dst": "MIInputPerThreadB",
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:1547"
@@ -14951,7 +14955,7 @@
   },
   {
    "directed": true,
-   "dst": "MIInputPerThreadA",
+   "dst": "MIInputPerThreadB",
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:1547"
@@ -14963,7 +14967,7 @@
   },
   {
    "directed": true,
-   "dst": "MIInputPerThreadB",
+   "dst": "MIInputPerThreadA",
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:1547"
@@ -14975,7 +14979,7 @@
   },
   {
    "directed": true,
-   "dst": "MIInputPerThreadB",
+   "dst": "MIInputPerThreadA",
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:1547"
@@ -14987,7 +14991,7 @@
   },
   {
    "directed": true,
-   "dst": "MIInputPerThreadB",
+   "dst": "MIInputPerThreadA",
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:1547"
@@ -17375,6 +17379,19 @@
   },
   {
    "directed": true,
+   "dst": "InternalSupportParams",
+   "evidence": [
+    {
+     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:8902",
+     "via": "_disableRuntimeStaggerU() defined at projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:568"
+    }
+   ],
+   "kind": "derivation",
+   "src": "PrefetchGL2",
+   "weight": 1
+  },
+  {
+   "directed": true,
    "dst": "StaggerU",
    "evidence": [
     {
@@ -17402,19 +17419,6 @@
   {
    "directed": true,
    "dst": "StaggerUStride",
-   "evidence": [
-    {
-     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:8902",
-     "via": "_disableRuntimeStaggerU() defined at projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:568"
-    }
-   ],
-   "kind": "derivation",
-   "src": "PrefetchGL2",
-   "weight": 1
-  },
-  {
-   "directed": true,
-   "dst": "InternalSupportParams",
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:8902",
@@ -18267,6 +18271,19 @@
   },
   {
    "directed": true,
+   "dst": "InternalSupportParams",
+   "evidence": [
+    {
+     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:4800",
+     "via": "_disableRuntimeStaggerU() defined at projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:568"
+    }
+   ],
+   "kind": "derivation",
+   "src": "TailloopInNll",
+   "weight": 1
+  },
+  {
+   "directed": true,
    "dst": "StaggerU",
    "evidence": [
     {
@@ -18294,19 +18311,6 @@
   {
    "directed": true,
    "dst": "StaggerUStride",
-   "evidence": [
-    {
-     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:4800",
-     "via": "_disableRuntimeStaggerU() defined at projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:568"
-    }
-   ],
-   "kind": "derivation",
-   "src": "TailloopInNll",
-   "weight": 1
-  },
-  {
-   "directed": true,
-   "dst": "InternalSupportParams",
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:4800",
@@ -67188,20 +67192,6 @@
   },
   {
    "directed": false,
-   "dst": "TileProcessingStrategy",
-   "evidence": [
-    {
-     "arch": "gfx1151",
-     "n": 339,
-     "nmi": 0.589594
-    }
-   ],
-   "kind": "empirical",
-   "src": "DepthU",
-   "weight": 1
-  },
-  {
-   "directed": false,
    "dst": "TransposeLDS",
    "evidence": [
     {
@@ -67311,20 +67301,6 @@
   },
   {
    "directed": false,
-   "dst": "TileProcessingStrategy",
-   "evidence": [
-    {
-     "arch": "gfx1151",
-     "n": 339,
-     "nmi": 0.858124
-    }
-   ],
-   "kind": "empirical",
-   "src": "GlobalReadVectorWidthA",
-   "weight": 1
-  },
-  {
-   "directed": false,
    "dst": "TransposeLDS",
    "evidence": [
     {
@@ -67431,20 +67407,6 @@
    "kind": "empirical",
    "src": "GlobalReadVectorWidthB",
    "weight": 2
-  },
-  {
-   "directed": false,
-   "dst": "TileProcessingStrategy",
-   "evidence": [
-    {
-     "arch": "gfx1151",
-     "n": 339,
-     "nmi": 0.722593
-    }
-   ],
-   "kind": "empirical",
-   "src": "GlobalReadVectorWidthB",
-   "weight": 1
   },
   {
    "directed": false,
@@ -67657,20 +67619,6 @@
   },
   {
    "directed": false,
-   "dst": "TileProcessingStrategy",
-   "evidence": [
-    {
-     "arch": "gfx1151",
-     "n": 339,
-     "nmi": 0.691744
-    }
-   ],
-   "kind": "empirical",
-   "src": "LdsBlockSizePerPadA",
-   "weight": 1
-  },
-  {
-   "directed": false,
    "dst": "TransposeLDS",
    "evidence": [
     {
@@ -67837,20 +67785,6 @@
   },
   {
    "directed": false,
-   "dst": "TileProcessingStrategy",
-   "evidence": [
-    {
-     "arch": "gfx1151",
-     "n": 339,
-     "nmi": 0.691744
-    }
-   ],
-   "kind": "empirical",
-   "src": "LdsBlockSizePerPadB",
-   "weight": 1
-  },
-  {
-   "directed": false,
    "dst": "TransposeLDS",
    "evidence": [
     {
@@ -67999,20 +67933,6 @@
   },
   {
    "directed": false,
-   "dst": "TileProcessingStrategy",
-   "evidence": [
-    {
-     "arch": "gfx1151",
-     "n": 339,
-     "nmi": 1.0
-    }
-   ],
-   "kind": "empirical",
-   "src": "LdsPadA",
-   "weight": 1
-  },
-  {
-   "directed": false,
    "dst": "TransposeLDS",
    "evidence": [
     {
@@ -68153,20 +68073,6 @@
    "kind": "empirical",
    "src": "LdsPadB",
    "weight": 3
-  },
-  {
-   "directed": false,
-   "dst": "TileProcessingStrategy",
-   "evidence": [
-    {
-     "arch": "gfx1151",
-     "n": 339,
-     "nmi": 1.0
-    }
-   ],
-   "kind": "empirical",
-   "src": "LdsPadB",
-   "weight": 1
   },
   {
    "directed": false,
@@ -68438,20 +68344,6 @@
    "kind": "empirical",
    "src": "MIWaveGroup",
    "weight": 2
-  },
-  {
-   "directed": false,
-   "dst": "TileProcessingStrategy",
-   "evidence": [
-    {
-     "arch": "gfx1151",
-     "n": 339,
-     "nmi": 0.44088
-    }
-   ],
-   "kind": "empirical",
-   "src": "MIWaveGroup",
-   "weight": 1
   },
   {
    "directed": false,
@@ -68800,20 +68692,6 @@
   },
   {
    "directed": false,
-   "dst": "TileProcessingStrategy",
-   "evidence": [
-    {
-     "arch": "gfx1151",
-     "n": 339,
-     "nmi": 0.448154
-    }
-   ],
-   "kind": "empirical",
-   "src": "MacroTile0",
-   "weight": 1
-  },
-  {
-   "directed": false,
    "dst": "TransposeLDS",
    "evidence": [
     {
@@ -69045,20 +68923,6 @@
   },
   {
    "directed": false,
-   "dst": "TileProcessingStrategy",
-   "evidence": [
-    {
-     "arch": "gfx1151",
-     "n": 339,
-     "nmi": 0.381295
-    }
-   ],
-   "kind": "empirical",
-   "src": "MacroTile1",
-   "weight": 1
-  },
-  {
-   "directed": false,
    "dst": "TransposeLDS",
    "evidence": [
     {
@@ -69177,20 +69041,6 @@
      "arch": "gfx1151",
      "n": 3454,
      "nmi": 0.127927
-    }
-   ],
-   "kind": "empirical",
-   "src": "PrefetchGlobalRead",
-   "weight": 1
-  },
-  {
-   "directed": false,
-   "dst": "TileProcessingStrategy",
-   "evidence": [
-    {
-     "arch": "gfx1151",
-     "n": 339,
-     "nmi": 0.732578
     }
    ],
    "kind": "empirical",
@@ -69496,76 +69346,6 @@
   },
   {
    "directed": false,
-   "dst": "TileProcessingStrategy",
-   "evidence": [
-    {
-     "arch": "gfx1151",
-     "n": 339,
-     "nmi": 1.0
-    }
-   ],
-   "kind": "empirical",
-   "src": "GlobalSplitU",
-   "weight": 1
-  },
-  {
-   "directed": false,
-   "dst": "TileProcessingStrategy",
-   "evidence": [
-    {
-     "arch": "gfx1151",
-     "n": 339,
-     "nmi": 1.0
-    }
-   ],
-   "kind": "empirical",
-   "src": "LocalReadVectorWidth",
-   "weight": 1
-  },
-  {
-   "directed": false,
-   "dst": "TileProcessingStrategy",
-   "evidence": [
-    {
-     "arch": "gfx1151",
-     "n": 339,
-     "nmi": 0.277549
-    }
-   ],
-   "kind": "empirical",
-   "src": "PrefetchLocalRead",
-   "weight": 1
-  },
-  {
-   "directed": false,
-   "dst": "TileProcessingStrategy",
-   "evidence": [
-    {
-     "arch": "gfx1151",
-     "n": 339,
-     "nmi": 1.0
-    }
-   ],
-   "kind": "empirical",
-   "src": "SourceSwap",
-   "weight": 1
-  },
-  {
-   "directed": false,
-   "dst": "TileProcessingStrategy",
-   "evidence": [
-    {
-     "arch": "gfx1151",
-     "n": 339,
-     "nmi": 1.0
-    }
-   ],
-   "kind": "empirical",
-   "src": "StaggerUStride",
-   "weight": 1
-  },
-  {
-   "directed": false,
    "dst": "TransposeLDS",
    "evidence": [
     {
@@ -69676,20 +69456,6 @@
    ],
    "kind": "empirical",
    "src": "StaggerUStride",
-   "weight": 1
-  },
-  {
-   "directed": false,
-   "dst": "TransposeLDS",
-   "evidence": [
-    {
-     "arch": "gfx1151",
-     "n": 339,
-     "nmi": 1.0
-    }
-   ],
-   "kind": "empirical",
-   "src": "TileProcessingStrategy",
    "weight": 1
   },
   {
@@ -69947,20 +69713,6 @@
    "kind": "empirical",
    "src": "StaggerUMapping",
    "weight": 2
-  },
-  {
-   "directed": false,
-   "dst": "WorkGroup",
-   "evidence": [
-    {
-     "arch": "gfx1151",
-     "n": 339,
-     "nmi": 0.425658
-    }
-   ],
-   "kind": "empirical",
-   "src": "TileProcessingStrategy",
-   "weight": 1
   },
   {
    "directed": false,
@@ -107371,6 +107123,7 @@
  },
  "thresholds": {
   "min_codegen": 6,
+  "min_n": 500,
   "min_nmi": 0.05
  }
 }

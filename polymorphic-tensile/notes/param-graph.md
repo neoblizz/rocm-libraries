@@ -1,0 +1,866 @@
+# The TensileLite tuning-parameter graph (v1)
+
+Session: `param-graph`. Status: first version, research only — **no benchmarking was done for
+this note and no performance claim in it is measured by us.**
+
+Goal: make the TensileLite tuning-parameter space explicit enough to reason about
+*analytically* — so that when we add or remove an optimization we can predict which shipped
+solutions it affects and what has to be re-tuned, instead of re-running a brute-force search.
+
+Everything below is one of:
+
+- **Fact (code)** — read from the generator source; cited `path:line`.
+- **Fact (shipped)** — measured by counting the shipped library-logic YAMLs with
+  `tools/logic_param_stats.py`; reproducible.
+- **Hypothesis** — our inference. Labelled as such, with what would confirm it.
+
+Paths are relative to the repo root. TensileLite source paths are abbreviated below as
+`tensilelite/` = `projects/hipblaslt/tensilelite/tensilelite/`.
+
+---
+
+## 1. Deliverables and how to reproduce
+
+| Artifact | What it is |
+|---|---|
+| `polymorphic-tensile/graph/param-graph.json` | The graph: 456 nodes, 4023 edges. |
+| `polymorphic-tensile/tools/logic_param_stats.py` | Parses the shipped logic YAMLs; per-arch value distributions and pairwise NMI. |
+| `polymorphic-tensile/tools/param_graph_build.py` | Builds `param-graph.json` from the generator source + the stats. |
+| `polymorphic-tensile/tools/param_graph_query.py` | Queries the graph (`touches`, `blast`, `show`, `shipped`, `pairs`, `subsystem`). |
+| `polymorphic-tensile/notes/param-stats-summary.md` | Generated per-arch summary of the shipped distributions. |
+
+```bash
+# 1. distributions over the shipped logic (writes ~3 MB to ~/pt-data/param-graph)
+python3 polymorphic-tensile/tools/logic_param_stats.py --jobs 10 \
+    --repo-summary polymorphic-tensile/notes/param-stats-summary.md
+# 2. build the graph
+python3 polymorphic-tensile/tools/param_graph_build.py
+# 3. ask it things
+python3 polymorphic-tensile/tools/param_graph_query.py touches StaggerU
+python3 polymorphic-tensile/tools/param_graph_query.py blast StaggerU --depth 2
+python3 polymorphic-tensile/tools/param_graph_query.py shipped StaggerU
+```
+
+Run over the six archs the spec names: 2380 logic YAMLs, 614 099 solutions, a few minutes on 10 cores.
+
+---
+
+## 2. Method
+
+### 2.1 Where parameters come from
+
+**Fact (code).** A TensileLite solution is a flat dict. Three layers define it:
+
+1. **`validParameters`** — `tensilelite/Common/ValidParameters.py:265-1434`. The name →
+   allowed-values registry, 206 entries. A value of `-1` is a sentinel meaning "validated
+   elsewhere" (`ValidParameters.py:1720`). `validParametersForArch`
+   (`ValidParameters.py:1437`) widens `LdsPad*` / `LdsBlockSizePerPad*` for gfx1250 only.
+2. **`defaultBenchmarkCommonParameters`** — `tensilelite/Common/GlobalParameters.py:577-779`,
+   a list of single-entry dicts folded into `defaultSolution` at
+   `GlobalParameters.py:782-785`. 182 parameters have a default this way.
+3. **Derived fields** — computed in `tensilelite/SolutionStructs/Solution.py`
+   (`assignDerivedParameters` / `assignProblemIndependentDerivedParameters`). 249 further
+   names are written as `state["X"]` but are in neither table: `MacroTile0`, `LoopIters`,
+   `LdsNumBytes`, `DirectToLdsA`, `_staggerStrideShift`, and so on. They appear in shipped
+   logic and are what most knobs actually act through, so the graph carries them as nodes with
+   `"kind": "derived"`.
+
+Coverage of the spec's ">= 80% of the validParameters-style table": **206 of 207 tunable nodes
+have a definition site** (99.5%); 182 have a default; 161 have at least one kernel-generation
+reference; 199 appear in the shipped logic of at least one arch.
+
+### 2.2 The shipped logic comes in two formats — and the current one stores only deviations
+
+**Fact (code), and the single most useful thing we learned about the corpus.**
+
+The logic YAMLs under
+`projects/hipblaslt/library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full/<arch>/` exist
+in two shapes:
+
+- **Legacy** — a top-level YAML *sequence*: `doc[4]` is the `ProblemType`, `doc[5]` the
+  solution list. Every solution spells out every parameter.
+- **Current** — a top-level YAML *mapping* with `ProblemType:`, `DefaultSolution:` and
+  `Solutions:` blocks. `LibraryIO._removeDefaultVals`
+  (`tensilelite/LibraryIO.py:1318-1321`) deletes from each solution every key whose value
+  equals the file's `DefaultSolution`, which is itself a snapshot of `defaultSolution`
+  (`LibraryIO.py:1301`). Reading it back refills them —
+  `LibraryIO.fillSolutionDefaults`, `LibraryIO.py:550-561`.
+
+The current format now dominates: 847/859 files on gfx942, 755/763 on gfx950, 171/360 on
+gfx1250, but only 16/165 on gfx1200 and 16/162 on gfx1201.
+
+Two consequences:
+
+1. **Any analysis that reads the current-format files without refilling defaults is wrong.**
+   Our first run counted 12 solutions for gfx950; the correct count is 85 489.
+   `logic_param_stats.py` refills, and its output is validated key-for-key against a real
+   `PyYAML` parse on one file of each format.
+2. **It hands us a free signal.** Because a key survives the write *only* if the tuner moved
+   it off the default, the set of keys present in a current-format solution is exactly "what
+   this tuning run decided to change". The tool records that separately as `explicit_frac`.
+   Legacy-format files spell out everything, so `explicit_frac` is ~1.0 there and is not
+   comparable across formats — gfx1200/gfx1201 numbers below should be read with that in mind.
+
+### 2.3 Edge kinds
+
+| kind | source | directed | what it means |
+|---|---|---|---|
+| `constraint` | `reject(state, …)` sites in `Solution.py` | no | a hard validity rule that mentions both parameters; a solution violating it is discarded |
+| `derivation` | `state["X"] = …` referencing `state["Y"]` | yes (Y → X) | X's value is computed from, or forced by, Y |
+| `codegen` | both read inside the same function of `KernelWriter*.py` / `Components/` | no | they shape the same emitted code |
+| `empirical` | normalized mutual information over an arch's shipped solutions | no | they co-vary in a library that was actually tuned |
+
+Counts: 618 constraint, 869 derivation, 2116 codegen, 420 empirical.
+
+Extraction details that matter for trusting the edges:
+
+- Guards are attributed from the **two innermost enclosing `if` tests**, plus
+  **single-assignment local aliases** (`bufferLoad = state["BufferLoad"] and …`,
+  `Solution.py:3865`), plus **`state.get("X", default)`** reads.
+- **Helper functions that mutate state are resolved, transitively.** Without this, the single
+  most important case study loses almost all its edges: `StaggerU` is rarely turned off by an
+  inline assignment, it is turned off by `_disableRuntimeStaggerU(state)`
+  (`Solution.py:568-572`), which is itself called from `_disableUnsupportedRuntimeStaggerU`
+  (`Solution.py:575-592`).
+
+### 2.4 Limitations (read before quoting an edge)
+
+- **Empirical edges are correlational and pooled.** NMI is computed over all of an arch's
+  solutions at once, across every problem type and data type. Two parameters can score high
+  only because each is set differently per data type. A floor of `n >= 500` solutions is
+  applied (without it, pairs carried by one small tuning family score NMI = 1.000 — on
+  gfx1151, `TileProcessingStrategy` paired with seven different parameters at exactly 1.000
+  over n = 339). Treat an empirical edge as a lead to check against the code edges.
+  **Open question:** conditioning NMI on (data type, transpose) would separate real
+  interaction from family structure. Not done yet.
+- **Constraint/derivation edges are static over-approximations.** An edge can name a parameter
+  the guard reads but that does not decide the outcome. Every edge carries `path:line`.
+- **`codegen` edges are weak by construction** and only kept above 6 shared functions;
+  `KernelWriter.py` reads nearly everything somewhere.
+- The graph models the **compile-time** solution. A significant part of the behaviour —
+  `StaggerU` and `WorkGroupMapping` in particular — is decided at **run time** (§5).
+
+---
+
+## 3. Parameter inventory by subsystem
+
+207 tunable parameters. "shipped: distinct values per arch" counts how many distinct values
+that parameter actually takes across the arch's shipped solutions; `1` means the library pins
+it, `-` means it never appears. Column order: gfx1200 / gfx1201 / gfx1151 / gfx1250 /
+aquavanjaram(gfx942) / gfx950.
+
+A distinct count of `1` is the single most actionable number in this table: it says the
+parameter is *not* a degree of freedom in that shipped library, so a change to it moves
+every solution or none.
+
+<!-- generated: see §1 reproduce steps -->
+
+### tile (9)
+
+| parameter | default | allowed values | defined at | shipped: distinct values per arch (1200/1201/1151/1250/942/950) |
+|---|---|---|---|---|
+| `MacroTile` | `None` | 361 values | Common/ValidParameters.py:883 | -/-/-/-/-/- |
+| `MatrixInstruction` | `[]` | unconstrained (sentinel -1: validated elsewhere) | Common/ValidParameters.py:909 | 2/2/2/6/11/13 |
+| `MaxOccupancy` | `64` | 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, | Common/ValidParameters.py:874 | 2/2/5/2/4/3 |
+| `Sparse` | `None` | 0, 1, 2 | Common/ValidParameters.py:1222 | -/-/-/-/1/1 |
+| `ThreadTile` | `[4, 4]` | 5625 values | Common/ValidParameters.py:882 | 6/6/18/2/76/3 |
+| `WaveSplitK` | `False` | False, True | Common/ValidParameters.py:1238 | 1/1/2/1/1/2 |
+| `WavefrontSize` | `-1` | -1, 32, 64 | Common/ValidParameters.py:884 | 1/1/2/1/1/1 |
+| `WorkGroup` | `[16, 16, 1]` | 1854 values | Common/ValidParameters.py:878 | 11/13/21/17/26/27 |
+| `WorkGroupReduction` | `False` | False | Common/ValidParameters.py:1220 | 1/1/1/1/1/1 |
+
+### depthu (3)
+
+| parameter | default | allowed values | defined at | shipped: distinct values per arch (1200/1201/1151/1250/942/950) |
+|---|---|---|---|---|
+| `AssertSummationElementMultiple` | `1` | 1, 2, 4, 8, 16, 32, 64, 128, 256 | Common/ValidParameters.py:664 | 7/7/6/4/9/5 |
+| `DepthU` | `-1` | 1024 values | Common/ValidParameters.py:1112 | 7/8/9/9/9/10 |
+| `InnerUnroll` | `1` | 1, 2, 4, 8, 16, 32, 64 | Common/ValidParameters.py:1181 | 5/4/3/1/1/2 |
+
+### global-read (25)
+
+| parameter | default | allowed values | defined at | shipped: distinct values per arch (1200/1201/1151/1250/942/950) |
+|---|---|---|---|---|
+| `BufferLoad` | `True` | False, True | Common/ValidParameters.py:547 | 1/1/1/1/1/1 |
+| `DirectToLds` | `0` | 0, 1, 2, 3 | Common/ValidParameters.py:576 | 1/1/1/1/2/4 |
+| `DirectToLdsMetadata` | `1` | 0, 1 | Common/ValidParameters.py:580 | 2/2/2/1/2/2 |
+| `DirectToVgprA` | `False` | False, True | Common/ValidParameters.py:554 | 2/2/1/1/2/1 |
+| `DirectToVgprB` | `False` | False, True | Common/ValidParameters.py:555 | 2/2/1/1/2/1 |
+| `DirectToVgprMXSA` | `False` | False, True | Common/ValidParameters.py:556 | 1/1/1/1/1/1 |
+| `DirectToVgprMXSB` | `False` | False, True | Common/ValidParameters.py:557 | 1/1/1/1/1/1 |
+| `DirectToVgprSparseMetadata` | `False` | False, True | Common/ValidParameters.py:558 | 1/1/1/1/1/1 |
+| `GlobalReadPerMfma` | `1.0` | 3199 values | Common/ValidParameters.py:507 | 1/1/4/1/13/1 |
+| `GlobalReadVectorWidthA` | `-1` | -2, -1, 1, 2, 3, 4, 6, 8, 16, 32 | Common/ValidParameters.py:1032 | 5/5/6/6/5/6 |
+| `GlobalReadVectorWidthB` | `-1` | -2, -1, 1, 2, 3, 4, 6, 8, 16, 32 | Common/ValidParameters.py:1033 | 5/5/6/6/5/6 |
+| `MinGRIncPerMfma` | `-1` | -1, 1, 2, 3, 4, 5, 6, 7, 8, 9 | Common/ValidParameters.py:528 | 2/2/2/1/2/4 |
+| `NumLoadsCoalescedA` | `1` | 66 values | Common/ValidParameters.py:1099 | 5/7/6/3/21/13 |
+| `NumLoadsCoalescedB` | `1` | 66 values | Common/ValidParameters.py:1100 | 5/7/4/3/20/11 |
+| `ScheduleGROverBarrier` | `-1` | -1, 0, 1 | Common/ValidParameters.py:1282 | 2/2/2/1/3/3 |
+| `ScheduleGlobalRead` | `1` | 0, 1 | Common/ValidParameters.py:492 | 1/1/1/1/1/1 |
+| `SwapGlobalReadOrder` | `0` | 0, 1 | Common/ValidParameters.py:306 | 1/1/1/1/1/2 |
+| `UnrollLoopSwapGlobalReadOrder` | `0` | 0, 1 | Common/ValidParameters.py:300 | 2/2/1/1/2/2 |
+| `Use64bShadowLimit` | `True` | True, False | Common/ValidParameters.py:641 | 1/1/1/1/1/2 |
+| `Use64bShadowLimitMX` | `False` | True, False | Common/ValidParameters.py:643 | 1/1/1/1/1/1 |
+| `UseInstOffsetForGRO` | `0` | -1, 0, 1 | Common/ValidParameters.py:635 | 1/1/1/1/2/1 |
+| `UseSgprForGRO` | `-1` | -1, 0, 1 | Common/ValidParameters.py:639 | 1/2/2/2/3/3 |
+| `WaveSeparateGlobalReadA` | `0` | 0, 1, 2 | Common/ValidParameters.py:296 | 1/1/3/1/3/3 |
+| `WaveSeparateGlobalReadB` | `0` | 0, 1, 2 | Common/ValidParameters.py:297 | 2/2/2/2/3/3 |
+| `WaveSeparateGlobalReadMetadata` | `0` | None |  | 1/1/1/1/1/1 |
+
+### lds (27)
+
+| parameter | default | allowed values | defined at | shipped: distinct values per arch (1200/1201/1151/1250/942/950) |
+|---|---|---|---|---|
+| `1LDSBuffer` | `0` | -1, 0, 1 | Common/ValidParameters.py:390 | 2/2/2/1/2/2 |
+| `ClusterLocalRead` | `1` | 0, 1 | Common/ValidParameters.py:354 | 2/2/2/2/2/2 |
+| `ConvertAfterDS` | `False` | False, True | Common/ValidParameters.py:1224 | 1/1/1/1/2/1 |
+| `DtlPlusLdsBuf` | `-1` | -1, 0, 1 | Common/ValidParameters.py:364 | 2/2/2/1/3/3 |
+| `LDSSegmentBRotate` | `0` | 0, 1 | Common/ValidParameters.py:421 | -/-/1/2/1/1 |
+| `LDSSegmentInterleave` | `0` | -1, 0, 1 | Common/ValidParameters.py:412 | 1/1/1/2/1/1 |
+| `LDSTrInst` | `False` | False, True | Common/ValidParameters.py:1233 | 1/1/1/2/2/2 |
+| `LDSTrStoreShuffle` | `0` | 0, 1, 2 | Common/ValidParameters.py:1084 | -/-/-/1/1/1 |
+| `LdsBlockSizePerPadA` | `-1` | -1, 0, 16, 32, 64, 96, 128, 192, 256, 320, 384, 448, 512, 576, 640, 70 | Common/ValidParameters.py:1126 | 8/11/13/8/59/45 |
+| `LdsBlockSizePerPadB` | `-1` | -1, 0, 16, 32, 64, 96, 128, 192, 256, 320, 384, 448, 512, 576, 640, 70 | Common/ValidParameters.py:1128 | 9/11/10/8/55/45 |
+| `LdsBlockSizePerPadMXSA` | `-1` | -1, 0, 64, 128, 256, 512, 1024, 2048 | Common/ValidParameters.py:1127 | 2/2/1/2/2/2 |
+| `LdsBlockSizePerPadMXSB` | `-1` | -1, 0, 64, 128, 256, 512, 1024, 2048 | Common/ValidParameters.py:1129 | 2/2/1/2/2/2 |
+| `LdsBlockSizePerPadMetadata` | `-1` | -1, 0, 64, 128, 256, 512, 1024, 2048 | Common/ValidParameters.py:1130 | 2/2/1/1/3/2 |
+| `LdsPadA` | `-1` | -1, 0, 1, 2, 3, 4, 8, 16, 32, 48, 64 | Common/ValidParameters.py:1117 | 7/7/5/10/8/12 |
+| `LdsPadB` | `-1` | -1, 0, 1, 2, 3, 4, 8, 16, 32, 48, 64 | Common/ValidParameters.py:1119 | 7/7/5/10/9/12 |
+| `LdsPadMXSA` | `-1` | -1, 0, 1, 2, 3, 4, 8, 16, 32, 48, 64 | Common/ValidParameters.py:1118 | 2/2/1/2/2/2 |
+| `LdsPadMXSB` | `-1` | -1, 0, 1, 2, 3, 4, 8, 16, 32, 48, 64 | Common/ValidParameters.py:1120 | 2/2/1/2/2/2 |
+| `LdsPadMetadata` | `-1` | -1, 0, 1, 2, 3, 4, 8 | Common/ValidParameters.py:1121 | 2/2/2/2/2/2 |
+| `LocalReadVectorWidth` | `-1` | -1, 1, 2, 4, 8, 16, 32 | Common/ValidParameters.py:1043 | 4/4/3/6/6/6 |
+| `LocalReadVectorWidthA` | `-1` | -1, 1, 2, 4, 8, 16, 32 | Common/ValidParameters.py:1044 | 2/4/4/6/6/7 |
+| `LocalReadVectorWidthB` | `-1` | -1, 1, 2, 4, 8, 16, 32 | Common/ValidParameters.py:1045 | 2/4/4/6/6/7 |
+| `LocalWritePerMfma` | `-1` | 3200 values | Common/ValidParameters.py:521 | 1/1/4/1/18/1 |
+| `MaxLDS` | `-1` | -1, 65536, 163840, 327680 | Common/ValidParameters.py:877 | 2/2/2/2/2/3 |
+| `ScheduleLocalWrite` | `1` | 0, 1 | Common/ValidParameters.py:495 | 1/1/1/1/1/1 |
+| `TDMPlusLdsBuf` | `0` | -1, 0, 1 | Common/ValidParameters.py:378 | 1/1/1/2/1/1 |
+| `TransposeLDS` | `-1` | -1, 1, 0, 2 | Common/ValidParameters.py:1138 | 4/4/3/4/4/4 |
+| `TransposeLDSMetadata` | `-1` | -1, 1, 0 | Common/ValidParameters.py:1139 | 2/2/2/2/2/2 |
+
+### prefetch (16)
+
+| parameter | default | allowed values | defined at | shipped: distinct values per arch (1200/1201/1151/1250/942/950) |
+|---|---|---|---|---|
+| `ExpandPointerSwap` | `True` | False, True | Common/ValidParameters.py:487 | 2/2/2/2/2/2 |
+| `HalfPLR` | `0` | 0, 1, 2, 3 | Common/ValidParameters.py:1426 | 1/1/1/4/1/1 |
+| `OptNoLoadLoop` | `1` | 0, 1, 2 | Common/ValidParameters.py:546 | 2/2/2/2/3/2 |
+| `PostLoopStoreInNll` | `True` | False, True | Common/ValidParameters.py:1276 | -/1/-/2/2/2 |
+| `PrefetchGL2` | `0` | 0, 1, 2 | Common/ValidParameters.py:337 | 1/1/1/3/1/1 |
+| `PrefetchGL2Inc64Bit` | `False` | False, True | Common/ValidParameters.py:342 | -/-/-/1/1/1 |
+| `PrefetchGL2SAddr` | `False` | False, True | Common/ValidParameters.py:350 | -/-/-/2/1/1 |
+| `PrefetchGlobalRead` | `1` | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 | Common/ValidParameters.py:319 | 3/3/3/2/3/5 |
+| `PrefetchGlobalReadA` | `None` | -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 | Common/ValidParameters.py:322 | -/-/-/-/-/- |
+| `PrefetchGlobalReadB` | `None` | -1, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 | Common/ValidParameters.py:323 | -/-/-/-/-/- |
+| `PrefetchLocalRead` | `1` | 129 values | Common/ValidParameters.py:325 | 3/3/4/2/5/3 |
+| `PreloadKernArgs` | `True` | False, True | Common/ValidParameters.py:1185 | 2/2/1/2/2/2 |
+| `SuppressNoLoadLoop` | `False` | False, True | Common/ValidParameters.py:459 | 1/1/1/2/1/1 |
+| `SwInstructionPrefetch` | `1` | -1, 0, 1, 2, False, True | Common/ValidParameters.py:483 | 1/2/2/3/1/2 |
+| `TailloopInNll` | `False` | False, True | Common/ValidParameters.py:1272 | 1/1/1/1/2/2 |
+| `UsePLRPack` | `0` | 0, 1 | Common/ValidParameters.py:1287 | 1/1/1/1/1/2 |
+
+### tdm (9)
+
+| parameter | default | allowed values | defined at | shipped: distinct values per arch (1200/1201/1151/1250/942/950) |
+|---|---|---|---|---|
+| `MXLoadInst` | `'Auto'` | Auto, TDM, BufferLoad, GlobalLoad | Common/ValidParameters.py:1407 | 2/2/2/2/2/2 |
+| `MXScaleFormat` | `'Auto'` | Auto, NoSwizzle, HostPreSwizzle, InMemorySwizzle, HostPreSwizzle128x4 | Common/ValidParameters.py:1396 | 2/2/2/2/2/4 |
+| `MXScaleVgprInterleaveExtraVgpr` | `False` | False, True | Common/ValidParameters.py:430 | -/-/-/-/-/1 |
+| `TDMFuse` | `None` | 0, 1, 2, 3 | Common/ValidParameters.py:1378 | -/-/-/4/-/- |
+| `TDMInst` | `0` | 0, 1, 2, 3 | Common/ValidParameters.py:1293 | 1/1/1/2/1/1 |
+| `TDMIterateMode` | `0` | -1, 0, 1, 2, 3 | Common/ValidParameters.py:1433 | 1/1/1/4/1/1 |
+| `TDMLoadWaveSync` | `False` | False, True | Common/ValidParameters.py:1306 | 1/1/1/1/1/1 |
+| `TDMSplit` | `False` | False, True | Common/ValidParameters.py:1301 | 1/1/1/1/1/1 |
+| `TDMStoreInst` | `False` | False, True | Common/ValidParameters.py:1313 | -/-/-/1/-/1 |
+
+### gsu (6)
+
+| parameter | default | allowed values | defined at | shipped: distinct values per arch (1200/1201/1151/1250/942/950) |
+|---|---|---|---|---|
+| `AdaptiveGemmGSUA` | `0` | 0, 1 | Common/ValidParameters.py:1256 | 1/1/1/1/1/1 |
+| `GlobalSplitU` | `1` | 1026 values | Common/ValidParameters.py:449 | 5/5/4/3/124/5 |
+| `GlobalSplitUAlgorithm` | `'MultipleBuffer'` | SingleBuffer, MultipleBuffer, MultipleBufferSingleKernel, AtomicDest | Common/ValidParameters.py:456 | 1/1/1/2/2/2 |
+| `GlobalSplitUCoalesced` | `False` | False, True | Common/ValidParameters.py:786 | 1/1/1/1/2/1 |
+| `GlobalSplitUWorkGroupMappingRoundRobin` | `False` | False, True | Common/ValidParameters.py:792 | 1/1/1/2/2/1 |
+| `MbskPrefetchMethod` | `-1` | -1, 0, 1 | Common/ValidParameters.py:1243 | 2/2/2/3/3/2 |
+
+### streamk (11)
+
+| parameter | default | allowed values | defined at | shipped: distinct values per arch (1200/1201/1151/1250/942/950) |
+|---|---|---|---|---|
+| `DebugPersistentKernelLoopForever` | `False` | False, True | Common/ValidParameters.py:1021 | 1/1/1/1/1/1 |
+| `DebugStreamK` | `0` | 0, 1, 2, 3 | Common/ValidParameters.py:1017 | 1/1/1/1/1/1 |
+| `StreamK` | `None` | 0, 3, 4, 5 | Common/ValidParameters.py:982 | 1/1/1/1/2/3 |
+| `StreamKAtomic` | `0` | 0, 1 | Common/ValidParameters.py:989 | 1/1/1/1/1/1 |
+| `StreamKFixupTreeReduction` | `0` | 0, 1 | Common/ValidParameters.py:1008 | 1/1/1/1/1/2 |
+| `StreamKForceDPOnly` | `None` | 0, 1 | Common/ValidParameters.py:985 | 1/1/-/1/2/1 |
+| `StreamKWorkStealing` | `None` | 0, 1 | Common/ValidParameters.py:998 | 1/1/-/1/1/1 |
+| `StreamKXCCMapping` | `None` | 0, 2, 3, 4, 5, 6, 7, 8 | Common/ValidParameters.py:1004 | 1/1/1/1/4/6 |
+| `TileProcessingStrategy` | `'None'` | None, DataParallel, StreamK | Common/ValidParameters.py:979 | -/-/2/2/2/3 |
+| `WorkAssignment` | `'StaticGrid'` | StaticGrid, DynamicWorkQueue, Hybrid | Common/ValidParameters.py:980 | -/-/1/1/1/2 |
+| `WorkQueueStealing` | `0` | 0, 1 | Common/ValidParameters.py:997 | -/-/1/1/1/1 |
+
+### persistent (2)
+
+| parameter | default | allowed values | defined at | shipped: distinct values per arch (1200/1201/1151/1250/942/950) |
+|---|---|---|---|---|
+| `PrefetchAcrossPersistent` | `0` | 0, 1 | Common/ValidParameters.py:435 | 1/1/1/2/1/1 |
+| `ReuseAcrossPersistent` | `0` | 0, 1, 2 | Common/ValidParameters.py:444 | 1/1/1/1/1/1 |
+
+### workgroup-mapping (9)
+
+| parameter | default | allowed values | defined at | shipped: distinct values per arch (1200/1201/1151/1250/942/950) |
+|---|---|---|---|---|
+| `ClusterAIDMapping` | `-1` | -2, -1 | Common/ValidParameters.py:1420 | -/-/1/1/1/1 |
+| `ClusterDim` | `[1, 1]` | [1, 1], [1, 2], [1, 3], [1, 4], [1, 5], [1, 6], [1, 7], [1, 8], [1, 9] | Common/ValidParameters.py:1412 | 1/1/1/13/1/1 |
+| `MagicDivAlg` | `2` | 0, 1, 2 | Common/ValidParameters.py:796 | 1/1/1/1/1/1 |
+| `PersistentXCCMapping` | `0` | 0, 2, 3, 4, 5, 6, 7, 8 | Common/ValidParameters.py:1003 | -/-/1/1/3/7 |
+| `SFCWGM` | `[[1, 1], [1, 1]]` | unconstrained (sentinel -1: validated elsewhere) | Common/ValidParameters.py:? | -/-/-/-/-/- |
+| `SpaceFillingAlgo` | `[]` | unconstrained (sentinel -1: validated elsewhere) | Common/ValidParameters.py:? | 1/1/1/1/1/1 |
+| `WorkGroupMapping` | `8` | 2049 values | Common/ValidParameters.py:821 | 2/4/9/10/55/23 |
+| `WorkGroupMappingXCC` | `1` | -1, 1, 2, 4, 8, 16, 32 | Common/ValidParameters.py:826 | 1/1/1/6/7/7 |
+| `WorkGroupMappingXCCGroup` | `-1` | 1025 values | Common/ValidParameters.py:838 | 2/2/1/1/27/3 |
+
+### staggeru (3)
+
+| parameter | default | allowed values | defined at | shipped: distinct values per arch (1200/1201/1151/1250/942/950) |
+|---|---|---|---|---|
+| `StaggerU` | `32` | 0, 2, 4, 8, 16, 32, 64 | Common/ValidParameters.py:763 | 3/3/6/6/7/5 |
+| `StaggerUMapping` | `0` | 0, 1, 2, 3, 4 | Common/ValidParameters.py:782 | 2/2/2/1/3/2 |
+| `StaggerUStride` | `256` | -1, 0, 16, 32, 64, 128, 256, 512, 1024, 2048 | Common/ValidParameters.py:774 | 6/7/6/7/9/8 |
+
+### store (19)
+
+| parameter | default | allowed values | defined at | shipped: distinct values per arch (1200/1201/1151/1250/942/950) |
+|---|---|---|---|---|
+| `ActivationAlt` | `False` | False, True | Common/ValidParameters.py:1218 | 1/1/1/1/1/1 |
+| `ActivationFuncCall` | `True` | False, True | Common/ValidParameters.py:1215 | 2/2/2/2/2/2 |
+| `ActivationFused` | `True` | True | Common/ValidParameters.py:1212 | 1/1/1/1/1/1 |
+| `AdaptiveGemm` | `0` | 0, 1 | Common/ValidParameters.py:1253 | 1/1/1/2/2/2 |
+| `AdaptiveGemmNTAB` | `0` | 0, 1 | Common/ValidParameters.py:1260 | 1/1/1/1/1/1 |
+| `BufferStore` | `True` | False, True | Common/ValidParameters.py:548 | 1/1/1/1/1/1 |
+| `CompactLoopStore` | `False` | False, True | Common/ValidParameters.py:551 | 1/1/1/2/1/1 |
+| `GroupLoadStore` | `False` | False, True | Common/ValidParameters.py:966 | 1/1/1/1/2/1 |
+| `InterleaveAlpha` | `0` | 0, 1, 2 | Common/ValidParameters.py:540 | 1/1/1/1/1/1 |
+| `NumElementsPerBatchStore` | `0` | 257 values | Common/ValidParameters.py:956 | 2/2/4/3/27/8 |
+| `SourceSwap` | `False` | False, True | Common/ValidParameters.py:926 | 2/2/2/2/2/2 |
+| `StoreCachelineAlign` | `True` | False, True | Common/ValidParameters.py:592 | -/-/-/1/-/1 |
+| `StorePriorityOpt` | `False` | False, True | Common/ValidParameters.py:952 | 1/1/2/2/2/2 |
+| `StoreRemapVectorWidth` | `0` | -1, 0, 1, 2, 4, 8 | Common/ValidParameters.py:924 | 1/1/1/1/3/3 |
+| `StoreSyncOpt` | `0` | 256 values | Common/ValidParameters.py:962 | 1/1/3/1/6/3 |
+| `StoreVectorWidth` | `-1` | -1, 1, 2, 3, 4, 6, 8 | Common/ValidParameters.py:1092 | 5/5/4/5/5/5 |
+| `VectorStore` | `-1` | -1, 0, 1 | Common/ValidParameters.py:1088 | 1/1/1/1/1/1 |
+| `VectorWidthA` | `-1` | -1, 1, 2, 3, 4, 6, 8 | Common/ValidParameters.py:1057 | 5/5/4/5/6/6 |
+| `VectorWidthB` | `-1` | -1, 1, 2, 3, 4, 6, 8 | Common/ValidParameters.py:1058 | 5/5/4/5/6/6 |
+
+### cache-hints (33)
+
+| parameter | default | allowed values | defined at | shipped: distinct values per arch (1200/1201/1151/1250/942/950) |
+|---|---|---|---|---|
+| `NonTemporal` | `-1` | -1, 0, 1, 2, 3, 4, 5, 6, 7 | Common/ValidParameters.py:1154 | 1/1/1/1/2/1 |
+| `NonTemporalA` | `0` | 0, 1, 2, 3, 4, 5, 6, 7 | Common/ValidParameters.py:1148 | 1/1/1/1/7/8 |
+| `NonTemporalB` | `0` | 0, 1, 2, 3, 4, 5, 6, 7 | Common/ValidParameters.py:1150 | 1/1/1/1/8/8 |
+| `NonTemporalC` | `0` | 0, 1, 2, 3, 4, 5, 6, 7 | Common/ValidParameters.py:1147 | 1/1/1/1/8/8 |
+| `NonTemporalD` | `0` | 0, 1, 2, 3, 4, 5, 6, 7 | Common/ValidParameters.py:1146 | 1/1/2/1/8/8 |
+| `NonTemporalE` | `0` | 0, 1, 2, 3, 4, 5, 6, 7 | Common/ValidParameters.py:1144 | 1/1/1/1/1/1 |
+| `NonTemporalGate` | `-1` | -1, 0, 1, 2, 3, 4, 5, 6, 7 | Common/ValidParameters.py:1145 | 1/1/1/1/1/1 |
+| `NonTemporalMXSA` | `0` | 0, 1, 2, 3, 4, 5, 6, 7 | Common/ValidParameters.py:1149 | 1/1/1/1/1/1 |
+| `NonTemporalMXSB` | `0` | 0, 1, 2, 3, 4, 5, 6, 7 | Common/ValidParameters.py:1151 | 1/1/1/1/1/1 |
+| `NonTemporalMetadata` | `0` | 0, 1, 2, 3, 4, 5, 6, 7 | Common/ValidParameters.py:1153 | 1/1/1/1/1/1 |
+| `NonTemporalWS` | `0` | 0, 1, 2, 3, 4, 5, 6, 7 | Common/ValidParameters.py:1152 | 1/1/1/1/1/1 |
+| `NonVolatile` | `-1` | -1, 0, 1 | Common/ValidParameters.py:1168 | 1/1/1/2/1/1 |
+| `NonVolatileA` | `0` | 0, 1 | Common/ValidParameters.py:1173 | 1/1/1/2/1/1 |
+| `NonVolatileB` | `0` | 0, 1 | Common/ValidParameters.py:1175 | 1/1/1/2/1/1 |
+| `NonVolatileC` | `0` | 0, 1 | Common/ValidParameters.py:1172 | 1/1/1/2/1/1 |
+| `NonVolatileD` | `0` | 0, 1 | Common/ValidParameters.py:1171 | 1/1/1/2/1/1 |
+| `NonVolatileE` | `0` | 0, 1 | Common/ValidParameters.py:1169 | 1/1/1/2/1/1 |
+| `NonVolatileGate` | `0` | 0, 1 | Common/ValidParameters.py:1170 | 1/1/1/1/1/1 |
+| `NonVolatileMXSA` | `0` | 0, 1 | Common/ValidParameters.py:1174 | 1/1/1/2/1/1 |
+| `NonVolatileMXSB` | `0` | 0, 1 | Common/ValidParameters.py:1176 | 1/1/1/2/1/1 |
+| `NonVolatileMetadata` | `0` | 0, 1 | Common/ValidParameters.py:1178 | 1/1/1/2/1/1 |
+| `NonVolatileWS` | `0` | 0, 1 | Common/ValidParameters.py:1177 | 1/1/1/2/1/1 |
+| `TemporalHint` | `-1` | -1, 0, 1, 2, 3, 4, 5, 6, 7 | Common/ValidParameters.py:1156 | 1/1/1/1/1/1 |
+| `TemporalHintA` | `0` | 0, 1, 2, 3, 4, 5, 6, 7 | Common/ValidParameters.py:1161 | 1/1/1/3/1/1 |
+| `TemporalHintB` | `0` | 0, 1, 2, 3, 4, 5, 6, 7 | Common/ValidParameters.py:1163 | 1/1/1/3/1/1 |
+| `TemporalHintC` | `0` | 0, 1, 2, 3, 4, 5, 6, 7 | Common/ValidParameters.py:1160 | 1/1/1/2/1/1 |
+| `TemporalHintD` | `0` | 0, 1, 2, 3, 4, 5, 6, 7 | Common/ValidParameters.py:1159 | 1/1/1/4/1/1 |
+| `TemporalHintE` | `0` | 0, 1, 2, 3, 4, 5, 6, 7 | Common/ValidParameters.py:1157 | 1/1/1/1/1/1 |
+| `TemporalHintGate` | `0` | 0, 1, 2, 3, 4, 5, 6, 7 | Common/ValidParameters.py:1158 | 1/1/1/1/1/1 |
+| `TemporalHintMXSA` | `0` | 0, 1, 2, 3, 4, 5, 6, 7 | Common/ValidParameters.py:1162 | 1/1/1/3/1/1 |
+| `TemporalHintMXSB` | `0` | 0, 1, 2, 3, 4, 5, 6, 7 | Common/ValidParameters.py:1164 | 1/1/1/3/1/1 |
+| `TemporalHintMetadata` | `0` | 0, 1, 2, 3, 4, 5, 6, 7 | Common/ValidParameters.py:1166 | 1/1/1/1/1/1 |
+| `TemporalHintWS` | `0` | 0, 1, 2, 3, 4, 5, 6, 7 | Common/ValidParameters.py:1165 | 1/1/1/1/1/1 |
+
+### scheduling (8)
+
+| parameter | default | allowed values | defined at | shipped: distinct values per arch (1200/1201/1151/1250/942/950) |
+|---|---|---|---|---|
+| `DebugDisableInstrMask` | `0` | 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19,  | Common/ValidParameters.py:1025 | -/-/-/1/-/1 |
+| `ExtraLatencyForLR` | `0` | 0, 2, 4, 6, 8, 10, 12, 14, 16, -80, -70, -60, -50, -40, -30, -20, -10 | Common/ValidParameters.py:1263 | 1/1/1/1/2/1 |
+| `ExtraMiLatencyLeft` | `-1` | -1, 0, 1, 2, 3, 4, 6, 8 | Common/ValidParameters.py:1267 | 1/1/1/1/2/2 |
+| `MIArchVgpr` | `False` | False, True | Common/ValidParameters.py:969 | 2/2/2/2/2/2 |
+| `ScheduleIterAlg` | `3` | 0, 1, 2, 3, 4 | Common/ValidParameters.py:499 | 3/3/3/3/1/2 |
+| `StinkyTofuParameters` | `None` | unconstrained (sentinel -1: validated elsewhere) | Common/ValidParameters.py:1317 | -/-/-/-/-/- |
+| `StinkyTofuRegisterAllocation` | `0` | unconstrained (sentinel -1: validated elsewhere) | Common/ValidParameters.py:1336 | -/-/-/1/1/1 |
+| `UseCustomMainLoopSchedule` | `-1` | -1, 0, 1 | Common/ValidParameters.py:? | 2/2/2/1/2/3 |
+
+### assertions (18)
+
+| parameter | default | allowed values | defined at | shipped: distinct values per arch (1200/1201/1151/1250/942/950) |
+|---|---|---|---|---|
+| `AssertAIGreaterThanEqual` | `-1` | unconstrained (sentinel -1: validated elsewhere) | Common/ValidParameters.py:741 | 1/1/1/1/1/1 |
+| `AssertAILessThanEqual` | `-1` | unconstrained (sentinel -1: validated elsewhere) | Common/ValidParameters.py:742 | 1/1/1/1/1/1 |
+| `AssertAlphaValue` | `None` | 1 | Common/ValidParameters.py:717 | -/-/-/-/-/- |
+| `AssertAnySizeLessThan` | `None` | unconstrained (sentinel -1: validated elsewhere) | Common/ValidParameters.py:737 | -/-/-/-/-/1 |
+| `AssertFree0ElementMultiple` | `1` | 1, 2, 4, 8, 16, 32, 64, 128, 256 | Common/ValidParameters.py:682 | 1/1/1/5/5/4 |
+| `AssertFree1ElementMultiple` | `1` | 1, 2, 4, 8, 16, 32, 64, 128, 256 | Common/ValidParameters.py:690 | 1/1/1/5/5/2 |
+| `AssertMXScalesPreSwizzled` | `None` | unconstrained (sentinel -1: validated elsewhere) | Common/ValidParameters.py:733 | -/-/-/-/-/1 |
+| `AssertSizeEqual` | `None` | unconstrained (sentinel -1: validated elsewhere) | Common/ValidParameters.py:695 | 5/5/-/-/-/6 |
+| `AssertSizeGreaterThan` | `None` | unconstrained (sentinel -1: validated elsewhere) | Common/ValidParameters.py:700 | -/3/5/-/-/4 |
+| `AssertSizeLessThan` | `None` | unconstrained (sentinel -1: validated elsewhere) | Common/ValidParameters.py:704 | -/2/5/-/-/7 |
+| `AssertStrideAEqual` | `None` | unconstrained (sentinel -1: validated elsewhere) | Common/ValidParameters.py:710 | 1/1/-/-/-/1 |
+| `AssertStrideAMultiple` | `None` | unconstrained (sentinel -1: validated elsewhere) | Common/ValidParameters.py:721 | -/-/-/-/-/1 |
+| `AssertStrideBEqual` | `None` | unconstrained (sentinel -1: validated elsewhere) | Common/ValidParameters.py:711 | 1/1/-/-/-/1 |
+| `AssertStrideBMultiple` | `None` | unconstrained (sentinel -1: validated elsewhere) | Common/ValidParameters.py:722 | -/-/-/-/-/1 |
+| `AssertStrideCEqual` | `None` | unconstrained (sentinel -1: validated elsewhere) | Common/ValidParameters.py:712 | 1/1/-/-/-/1 |
+| `AssertStrideDEqual` | `None` | unconstrained (sentinel -1: validated elsewhere) | Common/ValidParameters.py:713 | 1/1/-/-/-/1 |
+| `AssertTensorBytesLessThan` | `None` | unconstrained (sentinel -1: validated elsewhere) | Common/ValidParameters.py:729 | -/-/-/-/-/1 |
+| `NoReject` | `False` | False, True | Common/ValidParameters.py:1210 | 1/1/1/1/2/1 |
+
+### isa-arch (9)
+
+| parameter | default | allowed values | defined at | shipped: distinct values per arch (1200/1201/1151/1250/942/950) |
+|---|---|---|---|---|
+| `A2APeerGroups` | `0` | 0, 1, 2, 3, 4, 5, 6, 7 | Common/ValidParameters.py:597 | -/-/-/1/-/3 |
+| `A2ASubRounds` | `1` | 1, 2, 4 | Common/ValidParameters.py:594 | -/-/-/1/1/3 |
+| `CustomKernel` | `None` | unconstrained (sentinel -1: validated elsewhere) | Common/ValidParameters.py:1207 | -/-/-/-/-/- |
+| `ForceDisableShadowInit` | `False` | False, True | Common/ValidParameters.py:1226 | 1/1/2/2/2/1 |
+| `ISA` | `None` | (0, 0, 0) | Common/ValidParameters.py:1192 | -/-/-/-/-/- |
+| `InitCIterWmma` | `-1` | -1, 0, 1 | Common/ValidParameters.py:1231 | 2/2/2/2/2/2 |
+| `KernelLanguage` | `'Assembly'` | Assembly | Common/ValidParameters.py:1190 | 1/1/1/1/1/1 |
+| `UseDualFMAC` | `False` | False, True | Common/ValidParameters.py:930 | 2/2/1/1/1/1 |
+| `UseSubtileImpl` | `False` | False, True | Common/ValidParameters.py:584 | 1/1/1/1/1/2 |
+
+
+---
+
+## 4. Key hard constraints
+
+**Fact (code).** 618 constraint edges; the ones that structure the space:
+
+| Rule | Where | Effect |
+|---|---|---|
+| `BufferLoad=0` forces `StaggerU=0` | `Solution.py:3866-3872` | StaggerU exists only on the buffer-load path |
+| `StaggerUStride` is raised to at least `DepthU * bpeAB` | `Solution.py:5538-5548` | the stride is not free; `DepthU` sets its floor |
+| `StaggerU=0` forces `StaggerUMapping=0`, `StaggerUStride=0` | `Solution.py:5534-5536` | the three collapse to one node when off |
+| more than one summation index forces `StaggerU=0` | `Solution.py:4293-4297` | |
+| TDM + PrefetchAcrossPersistent + `StaggerU!=0` is rejected | `Solution.py:4482-4483` | |
+| `PrefetchGlobalRead>=2` requires `BufferLoad` | `Solution.py:3874` | |
+| `DirectToVgprA/B` require `BufferLoad` | `Solution.py:3876-3882` | |
+| `PrefetchGL2` forces StaggerU off | `Solution.py:8898-8902` | gfx1250 GL2 prefetch and stagger are exclusive |
+| cluster (`ClusterDim != [1,1]`) forces StaggerU off | `Solution.py:580-583` | stagger breaks cross-WG multicast |
+| `ReuseAcrossPersistent` forces StaggerU off | `Solution.py:585-592` | the comment records a **measured wrong-answer** bug on gfx1250, not a perf choice |
+| `1LDSBuffer=1` with PGR2 under TDM is rejected | `ValidParameters.py:365-378` | |
+| `TDMFuse` 1-3 need `TDMInst=3`, >1 wave, no `UseSubtileImpl` | `ValidParameters.py:1357-1372` | |
+
+A full, always-current list is `param_graph_query.py touches <param> --kind constraint`.
+
+---
+
+## 5. StaggerU — case study 1
+
+### 5.1 What it is
+
+**Fact (code).** `ValidParameters.py:743-782` defines the triple:
+
+- `StaggerU` ∈ {0, 2, 4, 8, 16, 32, 64}, default **32** (`GlobalParameters.py:644`) — the
+  number of distinct starting offsets in the summation (K) dimension.
+- `StaggerUStride` ∈ {-1, 0, 16 … 2048}, default **256** (`GlobalParameters.py:645`) — bytes
+  per "click"; internally raised to a multiple of `DepthU * bpeAB` (`Solution.py:5538`).
+- `StaggerUMapping` ∈ {0..4}, default **0** (`GlobalParameters.py:646`) — which workgroup
+  coordinate picks a tile's offset (0 = wg0, 1 = wg1, 2 = wg2, 3 = wgSerial, 4 = debug).
+
+The purpose, per the source comment (`ValidParameters.py:752-761`): for `TLU=0` matrices with
+a large power-of-2 K, every row of a tile starts an exact power of 2 apart, which lands them
+in the same DRAM/TLB channels. Staggering the K start spreads the traffic. The same comment
+states outright: *"StaggerU and WorkGroupMapping interact and should be tuned together."*
+
+### 5.2 The premise, checked
+
+The spec's premise is that StaggerU makes numerics run-to-run / shape dependent, and that
+removing it buys determinism. **Partially confirmed, with an important correction.**
+
+**Fact (code).** `ValidParameters.py:747-749`: *"The tile assignment C are same as with
+StaggerOffset=0; the difference is the order that the summation elements are added."* So
+StaggerU changes **floating-point summation order**, which changes the result bit-for-bit. It
+does *not* change which workgroup computes which tile.
+
+**Correction to the premise.** StaggerU is not purely a compile-time property, so "remove it
+from the RDNA libraries" is not only a logic-YAML edit:
+
+- The kernel can take its stagger from a **runtime** field. `InternalSupportParams`
+  `SupportCustomStaggerU` (`GlobalParameters.py:538`) declares that, and
+  `KernelWriterAssembly.py:1625` allocates the stagger SGPRs when
+  `kernel["StaggerU"] > 0 or kernel["InternalSupportParams"]["SupportCustomStaggerU"]`.
+  **Fact (shipped):** `SupportCustomStaggerU: true` is the modal setting on gfx1200, gfx1201,
+  gfx1151, gfx942 and gfx950; on gfx1250 the modal value is `false`.
+- The host picks the value in `ContractionSolution::calculateAutoStaggerU`
+  (`projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:1610-1720`). On the persistent
+  + Stream-K-grid path with `workGroupMapping == 0` and `workGroupMappingXCC == -1`, it does
+  **not** use the tuned value at all — it calls `origami::select_staggerU` (§7) and caches the
+  answer. Otherwise it uses `sizeMapping.staggerU` from the logic file.
+- `TENSILE_FIXED_STAGGERU*` environment overrides are applied after that
+  (`ContractionSolution.cpp:1687-1693`).
+
+**Fact (code).** A determinism mode already exists upstream.
+`problem.getParams().uniformSummationOrder()` forces all three stagger fields to 0
+(`ContractionSolution.cpp:1700-1710`), deliberately placed after the env overrides so they
+cannot reintroduce a stagger, and after the cache write so concurrent callers who did not ask
+for determinism still see the real prediction. There is a sizeable gtest suite for it
+(`projects/hipblaslt/clients/tests/src/row_uniformity_gtest.cpp`).
+
+**Hypothesis.** Because the deterministic path already exists and already forces StaggerU to
+0, the real question for case study 1 is not "can we remove StaggerU" but **"what does the
+RDNA library lose when `uniformSummationOrder` is on, and can re-tuning recover it"**. That
+reframes the work from a code change to a measurement-plus-retune problem, and it means an
+A/B can be run today with an existing flag rather than a modified generator.
+*Confirm by:* running the RDNA perf set with and without `uniformSummationOrder` on the
+gfx1201 workstation (not done — this session does no benchmarking).
+
+### 5.3 How much StaggerU is actually in the shipped libraries
+
+**Fact (shipped).** Share of solutions by `StaggerU` value:
+
+| arch | solutions | `0` | `32` | `16` | `8` | other | entropy (bits) |
+|---|---:|---:|---:|---:|---:|---|---:|
+| gfx1200 | 85 950 | 84 (0.1%) | **85 855 (99.9%)** | – | – | `4`×11 | 0.013 |
+| gfx1201 | 13 578 | 92 (0.7%) | **13 475 (99.2%)** | – | – | `4`×11 | 0.068 |
+| gfx1151 | 3 457 | 629 (18%) | **2 426 (70%)** | 66 | 294 | `2`,`4` | 1.297 |
+| gfx1250 | 46 596 | **46 464 (99.7%)** | 107 | 8 | 4 | `2`,`64` | 0.031 |
+| gfx942 | 378 676 | **188 199 (50%)** | 2 787 | 168 438 (44%) | 12 510 | `2`,`4` | 1.346 |
+| gfx950 | 85 447 | **75 677 (89%)** | 1 287 | 3 360 | 5 111 | `4` | 0.675 |
+
+This is the key empirical result for case study 1, and it is a sharp split:
+
+- **The RDNA discrete libraries have essentially not been retuned for StaggerU=0.** gfx1200
+  and gfx1201 sit at the generator default (`StaggerU=32`, `StaggerUStride=256`) for >99% of
+  solutions. That is the signature of a parameter that was never swept, not one that was
+  swept and won.
+- **gfx1250 and gfx950 already are near-zero.** gfx950 at 89% zero is consistent with upstream
+  PR ROCm/rocm-libraries#17802, which converted 3109 gfx950 Equality solutions from `SUx` to
+  `SU0` and retuned 184 sizes to hold parity. gfx1250 is zero by construction:
+  `origami::select_staggerU` returns `{0,0,0}` for gfx1250 unconditionally
+  (`shared/origami/src/origami/origami.cpp`, in `select_staggerU`).
+- **gfx942 is the genuinely mixed library** (50/44 split between 0 and 16).
+
+**Hypothesis (the central one for case study 1).** On gfx1200/gfx1201 the measured cost of
+forcing `StaggerU=0` will be *small for most shapes and concentrated in a minority*, because
+the 99.9%-at-default distribution means the tuner never established that 32 beat 0 for those
+shapes — it simply never asked. The shapes at risk are the ones the source comment names:
+`TLU=0` operands with large power-of-2 K.
+*Confirm by:* an A/B restricted to that shape class, which is a far smaller measurement
+budget than a retune. This is exactly the kind of prediction the graph is meant to produce.
+
+**Fact (shipped), supporting.** `StaggerUMapping` is *not* at its default on RDNA — gfx1200 is
+87% mapping 0 / 13% mapping 1, gfx1201 61%/39%, gfx1151 59%/41%. So the mapping *was* tuned
+even where the magnitude was not, which makes the "never swept" reading specific to `StaggerU`
+itself rather than to the whole subsystem.
+
+### 5.4 StaggerU's neighbourhood
+
+**Fact (code), from `param_graph_query.py touches StaggerU`:**
+
+Forced off by (derivation, incoming): `BufferLoad`, `KernelLanguage` (`Solution.py:3872`),
+`ClusterDim` (`:583`), `ReuseAcrossPersistent` (`:592`), `PrefetchAcrossPersistent` + `TDMInst`
+(`:579`), `PrefetchGL2` (`:8902`), `TailloopInNll` and MX-on-persistent (`:4800`),
+`ProblemType` (multi-summation, `:4297`; FusedA2A, `:3212`).
+
+Forces (derivation, outgoing): `StaggerUMapping`, `StaggerUStride` (`Solution.py:5535-5536`).
+
+Codegen: `KernelWriterAssembly.py` only (the stagger SGPRs and wrap logic,
+`KernelWriterAssembly.py:1625`, `:1711`, `:8489-8508`), gated on `self.states.staggerUCode`
+(`KernelWriter.py:619`, `:3506`, `:3563`, `:3804`).
+
+**Fact (shipped), empirical couplings of `StaggerU`** (NMI, best arch):
+
+| partner | NMI | arch | reading |
+|---|---:|---|---|
+| `WorkGroupMapping` | 0.494 | gfx1151 | **independently confirms the source comment** that the two must be tuned together |
+| `StaggerUStride` | 0.419 | gfx942 | expected: the stride floor is derived from `DepthU` |
+| `LocalReadVectorWidth` | 0.288 | gfx1151 | |
+| `GlobalSplitU` | 0.230 | gfx942 | both reshape the K traversal |
+| `GlobalReadVectorWidthA` | 0.155 | gfx1151 | |
+| `DepthU` | 0.095 | gfx1151 | |
+
+That the strongest empirical partner is the one the 2016-era source comment predicts is the
+best evidence we have that the empirical layer is measuring something real and not just family
+structure.
+
+**Blast radius.** `param_graph_query.py blast StaggerU --depth 2` gives the set of parameters
+a StaggerU change can reach over hard edges. Use it to scope a retune.
+
+---
+
+## 6. Stream-K and work stealing — case study 2
+
+### 6.1 The parameter set
+
+**Fact (code).** Stream-K is mid-migration from a single integer to a pair of selectors:
+
+- Legacy: `StreamK` ∈ {0, 3, 4, 5} (`ValidParameters.py:982`), plus `StreamKForceDPOnly`
+  (`:985`) described in the source as a "legacy regeneration alias".
+- Current: `TileProcessingStrategy` ∈ {`None`, `DataParallel`, `StreamK`} and
+  `WorkAssignment` ∈ {`StaticGrid`, `DynamicWorkQueue`, `Hybrid`}
+  (`ValidParameters.py:979-980`). The source states "Legacy input aliases are removed before
+  solution derivation" (`:981`).
+- Support knobs: `StreamKAtomic` (`:989`), `StreamKXCCMapping` / `PersistentXCCMapping`
+  (`:1003-1004`), `StreamKFixupTreeReduction` (`:1008`), `DebugStreamK` (`:1017`).
+
+**Work stealing specifically** is `WorkQueueStealing` (`ValidParameters.py:997`), with
+`StreamKWorkStealing` (`:998`) as its sibling name. The source documents it precisely:
+*"Codegen-time toggle for single-hop next-neighbor work stealing in the dynamic-queue StreamK
+fetch (SK4 / SK5-dynamic). Queue count = `archCaps['NumXCD']` (8 on gfx942/gfx950). When a
+workgroup's home queue empties, it makes one atomic attempt on its next-neighbor per-XCD
+queue. Valid only for StreamK with DynamicWorkQueue or Hybrid."*
+
+So **work stealing is not a separate feature to add — it already exists in the generator.**
+Implementation: `tensilelite/Components/StreamK.py`, `Components/WorkAssignment.py`,
+`Components/TileProcessingStrategy.py`, `Components/PersistentLoop.py`.
+
+### 6.2 What ships today
+
+**Fact (shipped).**
+
+| arch | `StreamK` values | `TileProcessingStrategy` | `WorkAssignment` | `WorkQueueStealing` |
+|---|---|---|---|---|
+| gfx1200 | `0` only (n=85 247) | absent | absent | absent |
+| gfx1201 | `0` only (n=13 360) | absent | absent | absent |
+| gfx1151 | `0` only (n=2 309) | `StreamK` 242 / `None` 97 | `StaticGrid` only | `0` only |
+| gfx1250 | `0` only (n=432) | `StreamK` 46 063 / `None` 125 | `StaticGrid` only | `0` only |
+| gfx942 | `0` 292 558 / `3` 80 604 | `None` 12 548 / `StreamK` 2 659 | `StaticGrid` only | `0` only |
+| gfx950 | `5` 63 757 / `0` 9 173 / `3` 7 569 | `StreamK` 13 677 / `None` 94 / `DataParallel` 2 | **`Hybrid` 8 959 / `StaticGrid` 4 534** | `0` only |
+
+Three things follow:
+
+1. **`WorkQueueStealing` is `0` in every shipped solution that records it** (gfx1151,
+   gfx1250, gfx942, gfx950; gfx1200 and gfx1201 do not carry the key at all). The
+   feature is implemented and never enabled in a shipped library. For case study 2 that makes
+   the task "turn on and tune an existing codegen path", not "implement work stealing".
+2. **Only gfx950 ships the dynamic/`Hybrid` work assignment** that `WorkQueueStealing`
+   requires. gfx942 ships `StaticGrid` exclusively. So on gfx942 — the case-study-2 target —
+   enabling work stealing requires first moving solutions to `DynamicWorkQueue` or `Hybrid`,
+   which is a much larger change than the stealing toggle itself.
+3. **RDNA ships essentially no Stream-K**, so the gfx942 work is not reusable for the gfx1260
+   product goal without separate RDNA Stream-K evidence.
+
+**Hypothesis.** gfx950's `Hybrid` majority is the template for gfx942: the per-XCD queue count
+is `archCaps['NumXCD']` = 8 on both, so the codegen precondition is already met on gfx942.
+*Confirm by:* diffing the gfx950 `Hybrid` solutions' other parameters against the gfx942
+`StreamK=3` ones — a pure CPU analysis, well within this project's budget.
+
+### 6.3 Prior RDNA Stream-K evidence (upstream)
+
+**Fact (upstream docs).** The branch `vmijovic/streamk-rdna-findings` carries
+`docs/campaign-archive/`, a gfx1100 campaign archive (~159 000 configurations measured). Read
+with `git fetch upstream vmijovic/streamk-rdna-findings && git show FETCH_HEAD:<path>`. The
+load-bearing lessons for us:
+
+- `origami-catalog/FINAL_CATALOG_REPORT.md`: a **58-kernel distilled catalog reaches parity
+  with the shipped 298-solution selector** — a 5× smaller catalog. Strong support for the
+  thesis that the shipped libraries are heavily over-provisioned and that analytical selection
+  can replace much of the search.
+- `BRANCH_MATRIX.md`: **tuning and catalog distillation are substitutes** — tuning buys +2.74%
+  on a broad catalog and ~nothing on a distilled one.
+- `STREAMK_CAMPAIGN.md`: 54 000 runs over 8 Stream-K grid modes; the shipped predictor is
+  vindicated **on geomean** — but the same data gives 96.95% by per-shape geomean and 102.17%
+  by wall-clock, so the conclusion is metric-dependent.
+- **Measurement discipline, and the part to internalise:** the campaign's noise floor is ~1
+  point, **differences under ~1.5 points are not real**, and the bootstrap CIs understate the
+  uncertainty because they resample shapes and cannot see run-to-run variation. Separately,
+  the benchmark iteration scheme changes the answer by 5 points (99.95% tiered vs 94.86%
+  amortised for the same artifact), because a larger library pays more one-time
+  initialisation and a tiered harness charges it to the shortest-measured arm. **A tiered
+  protocol systematically favours small catalogs** — which is exactly the direction our own
+  thesis wants to be true, so we must not use a tiered protocol to argue it.
+
+---
+
+## 7. Origami as the analytical base
+
+**Fact (code).** `shared/origami` is an analytical GEMM solution-selection library already in
+this repo and already wired into hipBLASLt. It is the natural base for our model.
+
+### 7.1 What it models
+
+A candidate is an origami `config_t` (`shared/origami/include/origami/types.hpp`) plus an
+optional backend blob `tensile_params_t` in the same header. Together they carry **about 60
+fields**, and they are much closer to TensileLite's solution than `config_t` alone suggests:
+
+- `config_t`: `mt{m,n,k}`, `mi{m,n,k}`, `occupancy`, `workgroup_mapping`,
+  `cache_hints_{a,b,d}`, `stream_k`, `reduction_strategy`, `grid_selection`, `grvw_a/b`,
+  `gwvw_d`, `vector_width_a/b`, `cluster_dim`, `subtile`, `hand_optimized_main_loop`,
+  workspace sizes.
+- `tensile_params_t` (41 further fields): `depth_u`, `global_split_u`, `global_accumulation`,
+  `local_split_u`, `direct_to_vgpr_a/b`, `direct_to_lds_a/b`, `num_loads_coalesced_a/b`,
+  `wave_num`, `wavefront_size`, `wave_group_m/n`, `prefetch_global_read`,
+  `prefetch_local_read`, `prefetch_gl2`, `buffer_load`, `buffer_store`, `one_lds_buffer`,
+  `source_swap`, `unroll_major_lds_a/b`, `lds_transpose_read_a/b`, `tdm_inst`, `tdm_fuse`,
+  `half_plr`, `multicast`, `adaptive_gemm`, `temporal_hint_a/b/d`, `workgroup_mapping_xcc`,
+  `workgroup_mapping_xcc_group`, `global_split_u_coalesced`,
+  `global_split_u_wgm_round_robin`, `swizzle_a/b`, `math_clocks_unrolled_loop`,
+  `stream_k_per_tile_extra_iters`.
+
+So Origami already reaches into the GSU, prefetch, LDS-mode, TDM and cache-hint subsystems —
+not just tile shape. Mapping it onto our subsystems:
+
+| our subsystem | tunables | represented in origami | gap |
+|---|---:|---|---|
+| tile | 9 | `mt`, `mi`, `occupancy`, `wave_num`, `wave_group_m/n`, `wavefront_size`, `local_split_u` | `ThreadTile` detail, `Sparse`, `WaveSplitK` |
+| depthu | 3 | `depth_u` | `InnerUnroll`, `AssertSummationElementMultiple` |
+| gsu | 6 | `global_split_u`, `global_accumulation`, coalesced / round-robin | `MbskPrefetchMethod`, `AdaptiveGemmGSUA` |
+| global-read | 25 | `grvw_a/b`, `direct_to_vgpr_a/b`, `direct_to_lds_a/b`, `num_loads_coalesced_a/b`, `buffer_load` | `WaveSeparateGlobalRead*`, `UseSgprForGRO`, `SwapGlobalReadOrder`, GR scheduling |
+| prefetch | 16 | `prefetch_global_read`, `prefetch_local_read`, `prefetch_gl2`, `half_plr` | `OptNoLoadLoop`, `SuppressNoLoadLoop`, `ExpandPointerSwap`, `SwInstructionPrefetch`, `TailloopInNll` |
+| lds | 27 | `one_lds_buffer`, `unroll_major_lds_a/b`, `lds_transpose_read_a/b` | **all `LdsPad*` and `LdsBlockSizePerPad*`**, `LocalReadVectorWidth*`, `LocalWritePerMfma`, `ClusterLocalRead`, `LDSSegment*` |
+| workgroup-mapping | 9 | `workgroup_mapping`, `workgroup_mapping_xcc(_group)`, `cluster_dim` | `SpaceFillingAlgo`, `SFCWGM`, `MagicDivAlg` |
+| streamk | 11 | `stream_k`, `grid_selection`, `reduction_strategy`, `stream_k_per_tile_extra_iters` | `WorkAssignment`, **`WorkQueueStealing`**, `StreamKAtomic`, `StreamKFixupTreeReduction` |
+| cache-hints | 33 | `cache_hints_{a,b,d}`, `temporal_hint_{a,b,d}` | the per-tensor `NonTemporal*` / `NonVolatile*` fan-out |
+| store | 18 | `gwvw_d`, `vector_width_a/b`, `source_swap`, `adaptive_gemm` | `StoreRemapVectorWidth`, store scheduling, activation/bias |
+| scheduling | 8 | `math_clocks_unrolled_loop` | **`ScheduleIterAlg`, `UseCustomMainLoopSchedule`, `ExtraLatencyForLR`, `ExtraMiLatencyLeft`** |
+| tdm | 9 | `tdm_inst`, `tdm_fuse`, `multicast` | `TDMSplit`, `TDMStoreInst`, `TDMIterateMode`, `MXScaleFormat`, `MXLoadInst` |
+| staggeru | 3 | **none in `config_t`** — handled by a separate entry point, `select_staggerU` | — |
+| persistent | 2 | none | `PrefetchAcrossPersistent`, `ReuseAcrossPersistent` |
+| assertions | 18 | none | the whole `Assert*` family |
+
+**The honest summary.** Origami covers the parameters that dominate a roofline — tile shape,
+depth, occupancy, GSU, prefetch depth, the coarse LDS mode, cache hints. What it does not
+represent is (a) the **LDS layout detail** (`LdsPad*`, `LdsBlockSizePerPad*` — 27 tunables,
+and among the most-varied in the shipped libraries), (b) the **instruction-scheduling**
+knobs, (c) the **`Assert*` predicates**, which are not performance knobs but *applicability*
+predicates that decide whether a solution may run at all, and (d) **`StaggerU`**, which sits
+outside `config_t` in its own entry point.
+
+**Fact (shipped), supporting (a).** Distinct values / entropy in bits per arch, columns
+gfx1200 / gfx1201 / gfx1151 / gfx1250 / gfx942 / gfx950:
+
+| parameter | 1200 | 1201 | 1151 | 1250 | 942 | 950 |
+|---|---|---|---|---|---|---|
+| `LdsBlockSizePerPadA` | 8 / 2.36 | 11 / 2.16 | 13 / 2.35 | 8 / 2.31 | **59 / 3.22** | **45 / 3.12** |
+| `LdsBlockSizePerPadB` | 9 / 2.25 | 11 / 2.02 | 10 / 2.32 | 8 / 2.07 | **55 / 3.04** | **45 / 3.09** |
+| `LdsPadA` | 7 / 2.24 | 7 / 2.02 | 5 / 1.70 | 10 / 1.89 | 8 / 2.53 | 12 / 2.16 |
+| `LdsPadB` | 7 / 2.17 | 7 / 1.79 | 5 / 1.68 | 10 / 1.80 | 9 / 2.50 | 12 / 2.12 |
+| `DepthU` (modelled, for scale) | 7 / 1.80 | 8 / 2.02 | 9 / 1.84 | 9 / 2.00 | 9 / 2.47 | 10 / 2.51 |
+| `ScheduleIterAlg` | 3 / 1.04 | 3 / 0.96 | 3 / 1.09 | 3 / 0.01 | 1 / 0.00 | 2 / 0.01 |
+
+On gfx942 and gfx950 the LDS block-pad parameters carry *more* entropy than `DepthU`, which
+Origami does model. They are the largest unmodelled source of variation in the two libraries
+Origami calls "optimized". By contrast `ScheduleIterAlg` is nearly pinned on gfx942/gfx950/
+gfx1250 and only varies on RDNA, so its absence from the model costs little where it matters.
+
+That shapes our contribution. The graph's job is not to replace Origami's model but to supply
+what a ranking model structurally cannot: **the validity rules** (§4) that say whether a
+proposed configuration is even realisable, and **a per-arch map of which unmodelled
+parameters actually vary** (§3's distinct-value column), which bounds how much a purely
+analytical ranking can be expected to achieve on that arch.
+
+### 7.2 Where it already decides things
+
+**Fact (code).** Origami is not only a ranker; hipBLASLt calls it for individual parameters:
+
+- `origami::select_staggerU` (`shared/origami/include/origami/origami.hpp:106`,
+  implemented at `shared/origami/src/origami/origami.cpp:618`) returns
+  `staggerU_t{staggerUMapping, staggerU, staggerUStrideShift}`. Its documented approach:
+  bound the stagger by K (`numMT_K`), estimate the L2 tile shape from WGM and XCD count,
+  choose the mapping direction with an A-vs-B **contention model** (row-major WGM makes
+  consecutive workgroups share A, so their temporal overlap amplifies A contention as a
+  squared term), validate the resulting L2 working set, and optionally override for MALL
+  benefit. Early exits: batch != 1, `numMT_K > 64`, split-K, and **gfx1250 unconditionally**.
+- `ContractionSolution::calculateAutoStaggerU` (`ContractionSolution.cpp:1610`) calls it on
+  the persistent + skgrid path; `calculateAutoWGM` (`:1465`) is the WGM equivalent.
+- `rank_configs` / `select_config` rank whole candidate lists; `compute_gemm_intermediates`
+  (`shared/origami/include/origami/gemm_intermediates.hpp`) exposes the model's internals,
+  and the OLC re-rank backend turns 163 of them into features.
+
+**Fact (shipped).** Origami-selected logic already ships for RDNA4: there is an `Origami/`
+logic directory for **gfx1201** and **gfx1151** (alongside `Equality/`, `GridBased/`,
+`Range/`). Per `shared/origami/README.md`, gfx1201 is "functional" but not "optimized"
+(only gfx942 and gfx950 are optimized).
+
+### 7.3 What our graph should feed into Origami
+
+**Hypothesis / proposed direction**, for the next session rather than this one:
+
+1. **A validity oracle.** Origami can propose a `config_t` that no TensileLite solution can
+   realise, because the hard constraints in §4 are not in its model. The graph's constraint
+   edges, projected onto Origami's 16 inputs, give a cheap pre-filter.
+2. **A blindness map, used to bound confidence.** For a given arch, a parameter that takes one
+   distinct value across the shipped library is one Origami can safely ignore; one that varies
+   widely and is *not* in `config_t` / `tensile_params_t` (§7.1) bounds how well any purely
+   analytical ranking can do there. §3's distinct-value column crossed with §7.1's gap column
+   is that map, and the LDS-padding family is where it is widest.
+3. **StaggerU is the tractable first target** because Origami already models it
+   (`select_staggerU`) but only applies it on the persistent + skgrid path, and returns zero
+   for gfx1250. Extending that call to the ordinary RDNA path would replace a tuned constant
+   with an analytical prediction — which is case study 1's goal arrived at from the other
+   direction.
+4. **Feed the empirical layer back as a prior.** The shipped distributions in §3 are, in
+   effect, 614 099 labelled tuning decisions. They are the natural calibration set for any
+   added term, and they already exist.
+
+---
+
+## 8. Notable per-arch differences
+
+**Fact (shipped).** Beyond StaggerU (§5.3) and Stream-K (§6.2):
+
+- **Library size varies by two orders of magnitude**: gfx1151 ships 3 460 solutions, gfx942
+  378 676. Per-arch: gfx1200 85 950, gfx1201 13 928, gfx1250 46 596, gfx950 85 489.
+- **`WorkGroupMapping` is pinned on RDNA discrete and open on gfx942/gfx950.** gfx1200 takes 2
+  distinct values (99.6% at `8`), gfx1201 4; gfx942 takes 55 and gfx950 23. gfx1250 and gfx950
+  sit mostly at `0` (predict at runtime), gfx1200/gfx1201 at the default `8`.
+- **`GlobalSplitU` encoding differs by generation.** gfx1200 is mostly `1` (no GSU);
+  gfx1201 and gfx942 are mostly `-1` (choose at runtime via `calculateAutoGSU`); gfx1250 and
+  gfx950 are overwhelmingly `0` (GSU support compiled out). `0` and `1` are not the same
+  thing — `0` means the kernel has no GSU code at all (`ValidParameters.py:447`).
+- **`InternalSupportParams` diversity tracks arch maturity**: 4-5 distinct combinations on
+  gfx1200/gfx1201/gfx1151, 21 on gfx942, 24 on gfx1250, 32 on gfx950.
+- **gfx1250 is a different kernel family.** It is the only arch using `TDMInst`,
+  `PrefetchGL2`, `LDSSegmentInterleave`, and the gfx1250-only `TemporalHint*` / `NonVolatile*`
+  modifiers, and the only one where `validParametersForArch` widens the valid set
+  (`ValidParameters.py:1448`).
+
+---
+
+## 9. Open questions
+
+1. **Condition the empirical layer.** NMI pooled over an arch confounds real interaction with
+   per-data-type family structure (§2.4). Recomputing per (data type, transpose) would
+   separate them. Highest-value next analysis step; pure CPU.
+2. **Is the gfx1200/gfx1201 `StaggerU=32` really untested?** §5.3 infers "never swept" from
+   the 99.9%-at-default distribution. The tuning configs under
+   `tensilelite/Utilities/tensile_generator/` would say directly whether `StaggerU` was in the
+   RDNA fork list. Not checked this session.
+3. **What exactly does the runtime path do on RDNA?** `calculateAutoStaggerU` only consults
+   Origami on the persistent + skgrid path with `WGM==0` and `WGMXCC==-1`
+   (`ContractionSolution.cpp:1625`). RDNA ships `WGM=8` and no Stream-K, so the shipped
+   gfx1200/gfx1201 solutions almost certainly take the `sizeMapping.staggerU` branch — i.e.
+   the logic-file value is what runs. Worth confirming with `TENSILE_DB` property-evaluation
+   printing before designing the A/B.
+4. **gfx1260.** No file under `projects/hipblaslt` or `shared/` mentions gfx1260, and
+   `tensilelite/AGENTS_reference.md`'s supported-target list does not include it. The product
+   goal is therefore extrapolation from gfx1200/gfx1201/gfx1250, and §3's distinct-value map
+   is the honest statement of how much of the space we would have to predict blind.
+5. **Derived-node semantics.** 249 derived fields are nodes, but the graph does not record
+   *how* each is computed beyond a `path:line`. A symbolic form for the arithmetic ones
+   (`MacroTile0 = WorkGroup[0] * ThreadTile[0]`) would make the graph executable rather than
+   only navigable.
+
+---
+
+## 10. Pointers
+
+- Shipped distributions, generated: `polymorphic-tensile/notes/param-stats-summary.md`.
+- Raw per-arch CSV/JSON (not committed): `~/pt-data/param-graph/`.
+- Repo agent guidance inventory: `polymorphic-tensile/notes/existing-agentic-flows.md`.
+- Verification order for any change: `projects/hipblaslt/harness/HARNESS.md`, `ab.md`,
+  `PROFILING.md` — CPU assembly A/B first, GPU only where the assembly differs.
