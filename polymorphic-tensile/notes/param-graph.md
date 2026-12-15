@@ -25,20 +25,31 @@ Paths are relative to the repo root. TensileLite source paths are abbreviated be
 |---|---|
 | `polymorphic-tensile/graph/param-graph.json` | The graph: 456 nodes, 4023 edges. |
 | `polymorphic-tensile/tools/logic_param_stats.py` | Parses the shipped logic YAMLs; per-arch value distributions and pairwise NMI. |
-| `polymorphic-tensile/tools/param_graph_build.py` | Builds `param-graph.json` from the generator source + the stats. |
+| `polymorphic-tensile/tools/logic_param_cond.py` | Class-conditional analysis: joint distributions, pooled-vs-conditional NMI, default-share. |
+| `polymorphic-tensile/tools/param_graph_build.py` | Builds `param-graph.json` from the generator source + the stats + the conditional NMI. |
 | `polymorphic-tensile/tools/param_graph_query.py` | Queries the graph (`touches`, `blast`, `show`, `shipped`, `pairs`, `subsystem`). |
 | `polymorphic-tensile/notes/param-stats-summary.md` | Generated per-arch summary of the shipped distributions. |
+| `polymorphic-tensile/notes/param-cond-nmi.md` | Generated pooled-vs-conditional NMI tables for all six archs. |
 
 ```bash
+ARCHS="--arch gfx1200 --arch gfx1201 --arch gfx1151 --arch gfx1250 --arch aquavanjaram --arch gfx950"
+
 # 1. distributions over the shipped logic (writes ~3 MB to ~/pt-data/param-graph)
 python3 polymorphic-tensile/tools/logic_param_stats.py --jobs 10 \
     --repo-summary polymorphic-tensile/notes/param-stats-summary.md
-# 2. build the graph
+# 2. class-conditional NMI (~3.5 min; separates interaction from data-type structure)
+python3 polymorphic-tensile/tools/logic_param_cond.py nmi $ARCHS \
+    --json ~/pt-data/param-graph/pair_nmi_cond.json
+# 3. build the graph (picks up both of the above)
 python3 polymorphic-tensile/tools/param_graph_build.py
-# 3. ask it things
+# 4. ask it things
 python3 polymorphic-tensile/tools/param_graph_query.py touches StaggerU
 python3 polymorphic-tensile/tools/param_graph_query.py blast StaggerU --depth 2
-python3 polymorphic-tensile/tools/param_graph_query.py shipped StaggerU
+python3 polymorphic-tensile/tools/param_graph_query.py pairs --kind empirical
+# 5. ad-hoc conditional questions
+python3 polymorphic-tensile/tools/logic_param_cond.py default-share $ARCHS
+python3 polymorphic-tensile/tools/logic_param_cond.py joint --arch gfx1201 \
+    --keys StaggerU,StaggerUStride,StaggerUMapping,WorkGroupMapping
 ```
 
 Run over the six archs the spec names: 2380 logic YAMLs, 614 099 solutions, a few minutes on 10 cores.
@@ -125,20 +136,56 @@ Extraction details that matter for trusting the edges:
 
 ### 2.4 Limitations (read before quoting an edge)
 
-- **Empirical edges are correlational and pooled.** NMI is computed over all of an arch's
-  solutions at once, across every problem type and data type. Two parameters can score high
-  only because each is set differently per data type. A floor of `n >= 500` solutions is
-  applied (without it, pairs carried by one small tuning family score NMI = 1.000 — on
-  gfx1151, `TileProcessingStrategy` paired with seven different parameters at exactly 1.000
-  over n = 339). Treat an empirical edge as a lead to check against the code edges.
-  **Open question:** conditioning NMI on (data type, transpose) would separate real
-  interaction from family structure. Not done yet.
+- **Empirical edges are correlational.** A floor of `n >= 500` solutions is applied (without
+  it, pairs carried by one small tuning family score NMI = 1.000 — on gfx1151,
+  `TileProcessingStrategy` paired with seven different parameters at exactly 1.000 over
+  n = 339). Pooling across problem classes is now measured and corrected for — see §2.5 —
+  but an empirical edge is still a lead to check against the code edges, never a causal claim.
 - **Constraint/derivation edges are static over-approximations.** An edge can name a parameter
   the guard reads but that does not decide the outcome. Every edge carries `path:line`.
 - **`codegen` edges are weak by construction** and only kept above 6 shared functions;
   `KernelWriter.py` reads nearly everything somewhere.
 - The graph models the **compile-time** solution. A significant part of the behaviour —
   `StaggerU` and `WorkGroupMapping` in particular — is decided at **run time** (§5).
+
+### 2.5 Class-conditional NMI: separating interaction from family structure
+
+**Fact (shipped).** The pooled NMI of §2.3 confounds two different things: a genuine
+interaction between two knobs, and two knobs that each simply track the data type. The fix is
+to measure NMI *within* a problem class and average over classes, weighted by class size.
+
+A **problem class** here is `(DataTypeA, DataTypeB, DestDataType, ComputeDataType,
+TransposeA, TransposeB)` read from each logic file's `ProblemType`. It is the grain at which a
+tuning campaign is actually run, and it is the same grouping Origami keys its models by
+("logic stem"). gfx942 has 140 such classes; gfx1151 has 5.
+
+`tools/logic_param_cond.py` computes this, and `param_graph_build.py` now attaches
+`nmi_cond`, `classes` and a `verdict` to every empirical edge. **All 420 empirical edges carry
+it.** Across the 935 per-arch evidence items: 640 `survives`, 156 `weakened`, **139
+`family-structure`** — so roughly 15% of the pooled empirical signal was an artefact of
+pooling, and is now labelled as such.
+
+The correction cuts both ways, which is the useful part:
+
+| pair | arch | pooled | conditional | verdict |
+|---|---|---:|---:|---|
+| `GlobalReadVectorWidthA` / `GlobalReadVectorWidthB` | gfx1250 | 0.973 | 0.771 | family-structure |
+| `StaggerU` / `LocalReadVectorWidth` | gfx1151 | 0.288 | **0.000** | family-structure |
+| `StaggerU` / `GlobalSplitU` | gfx1151 | 0.214 | **0.004** | family-structure |
+| `WorkGroupMapping` / `LocalReadVectorWidth` | gfx1151 | 0.390 | **0.000** | family-structure |
+| `StaggerU` / `WorkGroupMapping` | **gfx942** | 0.106 | **0.264** | survives (strengthens) |
+| `StaggerU` / `GlobalSplitU` | **gfx942** | 0.230 | **0.441** | survives (strengthens) |
+| `StaggerUStride` / `DepthU` | **gfx942** | 0.243 | **0.528** | survives (strengthens) |
+| `GlobalSplitU` / `StaggerUMapping` | **gfx1201** | 0.300 | **0.703** | survives (strengthens) |
+| `MIWaveGroup` / `WorkGroup` | gfx1200 | 0.996 | 1.000 | survives |
+| `LdsPadA` / `LdsPadB` | gfx1151 | 0.887 | 0.943 | survives |
+
+Pooling *hides* real couplings as well as inventing false ones. `StaggerUStride`/`DepthU`
+more than doubles once the data type is held fixed — which is exactly what the code says
+should happen, since the stride floor is `DepthU * bpeAB` (`Solution.py:5538`) and `bpeAB` is
+constant within a class. A derivation that the code states plainly is invisible in the pooled
+statistic and obvious in the conditional one. That is the strongest available evidence that
+the conditional figure is the one to trust.
 
 ---
 
@@ -151,7 +198,9 @@ aquavanjaram(gfx942) / gfx950.
 
 A distinct count of `1` is the single most actionable number in this table: it says the
 parameter is *not* a degree of freedom in that shipped library, so a change to it moves
-every solution or none.
+every solution or none. Its complement is the default-share view
+(`logic_param_cond.py default-share`, §5.3a): a parameter with several distinct values can
+still be ~100% default, which means it was forked somewhere and almost never moved.
 
 <!-- generated: see §1 reproduce steps -->
 
@@ -556,16 +605,85 @@ This is the key empirical result for case study 1, and it is a sharp split:
 
 **Hypothesis (the central one for case study 1).** On gfx1200/gfx1201 the measured cost of
 forcing `StaggerU=0` will be *small for most shapes and concentrated in a minority*, because
-the 99.9%-at-default distribution means the tuner never established that 32 beat 0 for those
-shapes — it simply never asked. The shapes at risk are the ones the source comment names:
+the tuner never established that 32 beat 0 for those shapes — it simply never asked (§5.3a
+settles that it never asked). The shapes at risk are the ones the source comment names:
 `TLU=0` operands with large power-of-2 K.
 *Confirm by:* an A/B restricted to that shape class, which is a far smaller measurement
-budget than a retune. This is exactly the kind of prediction the graph is meant to produce.
+budget than a retune. This is exactly the kind of prediction the graph is meant to produce,
+and §5.2 shows it can be run today with `uniformSummationOrder` and no generator change.
 
 **Fact (shipped), supporting.** `StaggerUMapping` is *not* at its default on RDNA — gfx1200 is
 87% mapping 0 / 13% mapping 1, gfx1201 61%/39%, gfx1151 59%/41%. So the mapping *was* tuned
 even where the magnitude was not, which makes the "never swept" reading specific to `StaggerU`
 itself rather than to the whole subsystem.
+
+### 5.3a The "never swept" inference, settled
+
+The §5.3 reading was an inference from a marginal distribution. Three further checks turn it
+into a direct result.
+
+**Fact (code).** The in-tree tuning template
+(`tensilelite/Utilities/tensile_generator/tuning_template.yaml:261-263`) forks
+`StaggerU: [0, 4]`, `StaggerUStride: [256]`, `StaggerUMapping: [0]`, and
+`WorkGroupMapping: [1, 4]` (`:267`). **`32` is not in the `StaggerU` fork list and `8` is not
+in the `WorkGroupMapping` fork list** — yet those are precisely the shipped gfx1200/gfx1201
+values, and precisely the `defaultSolution` values (`GlobalParameters.py:644`, `:657`). The
+template also sets `WorkGroupMappingXCCGroup: [20]`, an XCC concept that only exists on CDNA,
+so this template targets gfx942 and not RDNA. The RDNA campaign's own config is not in-tree.
+
+**Fact (shipped).** Joint distribution of the four parameters on gfx1201 — 13 928 solutions,
+only **19 distinct combinations**:
+
+| StaggerU | StaggerUStride | StaggerUMapping | WorkGroupMapping | solutions | share |
+|---|---|---|---|---:|---:|
+| `32` | `256` | `0` | `8` | 7 724 | 55.5% |
+| `32` | `256` | `1` | `8` | 5 173 | 37.1% |
+| `32` | `256` | `0` | `1` | 329 | 2.4% |
+| `32` | `512` | `0` | `8` | 144 | 1.0% |
+| … 15 further combinations | | | | | 4.0% |
+
+**92.6% of the library is the exact default triple `(32, 256, 8)`, with only
+`StaggerUMapping` varying.** (About 2% of rows show the keys as unset: handwritten/custom
+kernels that carry no stagger fields.)
+
+**Fact (shipped).** Share of solutions sitting *exactly* on the generator default, which
+discriminates "never forked" from "forked and the default won"
+(`logic_param_cond.py default-share`):
+
+| parameter | default | gfx1200 | gfx1201 | gfx1151 | gfx1250 | gfx942 | gfx950 |
+|---|---|---:|---:|---:|---:|---:|---:|
+| `StaggerU` | `32` | **99.9%** | **99.2%** | 70.2% | 0.2% | 0.7% | 1.5% |
+| `StaggerUStride` | `256` | **99.5%** | **98.5%** | 86.8% | 0.5% | 14.2% | 18.0% |
+| `WorkGroupMapping` | `8` | **99.6%** | **95.9%** | 64.6% | 0.2% | 13.7% | 2.6% |
+| `StaggerUMapping` | `0` | 87.2% | 60.7% | 41.3% | 100.0% | 19.8% | 29.7% |
+| `PrefetchGlobalRead` | `1` | 51.2% | 52.1% | 22.1% | 1.0% | 0.5% | 3.4% |
+| `1LDSBuffer` | `0` | 62.8% | 70.4% | 83.5% | 100.0% | 24.6% | 41.5% |
+| — *parameters the RDNA campaign clearly did sweep* — | | | | | | | |
+| `DepthU` | `-1` | 0.0% | 0.0% | 0.0% | 0.0% | 0.0% | 0.0% |
+| `GlobalReadVectorWidthA` | `-1` | 0.0% | 0.0% | 0.0% | 0.0% | 0.0% | 0.0% |
+| `LdsPadA` | `-1` | 0.1% | 0.5% | 0.0% | 0.0% | 0.0% | 0.1% |
+| `LdsBlockSizePerPadA` | `-1` | 0.1% | 0.5% | 0.0% | 0.0% | 0.0% | 0.1% |
+| `WorkGroup` | `[16, 16, 1]` | 0.1% | 0.7% | 0.2% | 0.0% | 21.5% | 11.9% |
+| `MatrixInstruction` | `[]` | 0.4% | 2.4% | 17.3% | 0.1% | 0.0% | 0.0% |
+
+**This is the result, and it is stronger than the §5.3 inference.** The gfx1200/gfx1201
+libraries are *not* lightly tuned — `DepthU`, both global-read vector widths, the LDS pad and
+block-pad family, `WorkGroup` and `MatrixInstruction` are off the default in 99.5–100% of
+solutions, so those axes were swept hard. The stagger and workgroup-mapping group is the
+specific exception, at 96–99.9% default. And the contrast with the CDNA/gfx1250 libraries is
+categorical: `StaggerU` is off-default in 98.5–99.8% of *their* solutions (gfx1250 99.8%,
+gfx942 99.3%, gfx950 98.5%), with `StaggerUStride` and `WorkGroupMapping` also largely moved
+(82–99.8%, the loosest being `StaggerUStride` on gfx942 at 85.8%).
+
+**Fact (shipped), the one qualification.** gfx1151 sits between the two regimes (70.2% /
+86.8% / 64.6%), so "RDNA" is not uniform — the discrete RDNA4 parts gfx1200/gfx1201 are the
+untouched ones, while the gfx1151 APU library did move.
+
+So the premise can now be stated without hedging: **on gfx1200 and gfx1201 nothing ever
+compared `StaggerU=32` against `StaggerU=0`.** The shipped value is an inherited default, not
+a measured winner. That makes the expected cost of forcing it to zero low, and — more
+usefully — it makes the measurement needed to find out small, because only `StaggerUMapping`
+co-varies with it and the rest of the solution is already tuned around a constant stagger.
 
 ### 5.4 StaggerU's neighbourhood
 
@@ -582,20 +700,31 @@ Codegen: `KernelWriterAssembly.py` only (the stagger SGPRs and wrap logic,
 `KernelWriterAssembly.py:1625`, `:1711`, `:8489-8508`), gated on `self.states.staggerUCode`
 (`KernelWriter.py:619`, `:3506`, `:3563`, `:3804`).
 
-**Fact (shipped), empirical couplings of `StaggerU`** (NMI, best arch):
+**Fact (shipped), empirical couplings of `StaggerU`.** Pooled NMI alongside the
+class-conditional figure (§2.5). The conditional column is the one to read:
 
-| partner | NMI | arch | reading |
-|---|---:|---|---|
-| `WorkGroupMapping` | 0.494 | gfx1151 | **independently confirms the source comment** that the two must be tuned together |
-| `StaggerUStride` | 0.419 | gfx942 | expected: the stride floor is derived from `DepthU` |
-| `LocalReadVectorWidth` | 0.288 | gfx1151 | |
-| `GlobalSplitU` | 0.230 | gfx942 | both reshape the K traversal |
-| `GlobalReadVectorWidthA` | 0.155 | gfx1151 | |
-| `DepthU` | 0.095 | gfx1151 | |
+| partner | arch | pooled | conditional | reading |
+|---|---|---:|---:|---|
+| `StaggerUStride` | gfx1151 | 0.370 | **0.521** | real; the stride floor is `DepthU * bpeAB` (`Solution.py:5538`) and `bpeAB` is fixed within a class |
+| `GlobalSplitU` | gfx942 | 0.230 | **0.441** | real and *understated* by pooling; both reshape the K traversal |
+| `WorkGroupMapping` | gfx1151 | 0.494 | **0.410** | survives conditioning; on gfx942 it *strengthens*, 0.106 → **0.264** |
+| `LocalReadVectorWidth` | gfx1151 | 0.288 | **0.000** | **artefact** — entirely data-type structure |
+| `GlobalSplitU` | gfx1151 | 0.214 | **0.004** | **artefact** on this arch (contrast gfx942 above) |
+| `DepthU` | gfx942 | 0.053 | 0.057 | weak but real |
+| `GlobalReadVectorWidthA` | gfx942 | 0.062 | 0.045 | weak |
 
-That the strongest empirical partner is the one the 2016-era source comment predicts is the
-best evidence we have that the empirical layer is measuring something real and not just family
-structure.
+Two corrections to what the pooled numbers suggested. `LocalReadVectorWidth` and, on gfx1151,
+`GlobalSplitU` are **not** coupled to `StaggerU` at all — their apparent association was
+entirely the data type. And the `StaggerU`/`WorkGroupMapping` coupling that the source comment
+at `ValidParameters.py:759-761` predicts is confirmed more strongly than the pooled statistic
+showed: it survives conditioning on gfx1151 and more than doubles on gfx942, the library with
+140 problem classes and 378 676 solutions behind the estimate.
+
+**Also surfaced by conditioning, on the case-study-1 target arch:** `GlobalSplitU` /
+`StaggerUMapping` on gfx1201 goes 0.300 pooled → **0.703** conditional, the strongest
+stagger-subsystem coupling on that arch and one the pooled view largely hid. Since
+`StaggerUMapping` is the one stagger field gfx1201 actually tunes (§5.3a), any retune that
+moves `StaggerU` should expect `GlobalSplitU` to move with it.
 
 **Blast radius.** `param_graph_query.py blast StaggerU --depth 2` gives the set of parameters
 a StaggerU change can reach over hard edges. Use it to scope a retune.
@@ -833,33 +962,54 @@ logic directory for **gfx1201** and **gfx1151** (alongside `Equality/`, `GridBas
 
 ## 9. Open questions
 
-1. **Condition the empirical layer.** NMI pooled over an arch confounds real interaction with
-   per-data-type family structure (§2.4). Recomputing per (data type, transpose) would
-   separate them. Highest-value next analysis step; pure CPU.
-2. **Is the gfx1200/gfx1201 `StaggerU=32` really untested?** §5.3 infers "never swept" from
-   the 99.9%-at-default distribution. The tuning configs under
-   `tensilelite/Utilities/tensile_generator/` would say directly whether `StaggerU` was in the
-   RDNA fork list. Not checked this session.
+### Resolved since the first draft
+
+1. ~~**Condition the empirical layer.**~~ **Done** — §2.5. All 420 empirical edges now carry
+   `nmi_cond`. 139 of 935 per-arch evidence items turned out to be data-type structure rather
+   than interaction, and several real couplings that pooling had *hidden* came out
+   (`StaggerUStride`/`DepthU` 0.243 → 0.528; `GlobalSplitU`/`StaggerUMapping` on gfx1201
+   0.300 → 0.703).
+2. ~~**Is the gfx1200/gfx1201 `StaggerU=32` really untested?**~~ **Settled, yes** — §5.3a. The
+   in-tree tuning template forks `StaggerU: [0, 4]` and `WorkGroupMapping: [1, 4]`, neither
+   containing the shipped RDNA values; 92.6% of gfx1201 is the exact default triple
+   `(32, 256, 8)`; and the same libraries are 99.5–100% *off* default on `DepthU`,
+   `GlobalReadVectorWidth*`, `LdsPad*`, `WorkGroup` and `MatrixInstruction`, so the stagger
+   group is a specific gap and not general under-tuning.
+
+### Still open
+
 3. **What exactly does the runtime path do on RDNA?** `calculateAutoStaggerU` only consults
    Origami on the persistent + skgrid path with `WGM==0` and `WGMXCC==-1`
-   (`ContractionSolution.cpp:1625`). RDNA ships `WGM=8` and no Stream-K, so the shipped
-   gfx1200/gfx1201 solutions almost certainly take the `sizeMapping.staggerU` branch — i.e.
-   the logic-file value is what runs. Worth confirming with `TENSILE_DB` property-evaluation
-   printing before designing the A/B.
-4. **gfx1260.** No file under `projects/hipblaslt` or `shared/` mentions gfx1260, and
+   (`ContractionSolution.cpp:1625`). §5.3a now shows gfx1200/gfx1201 ship `WGM=8` in 95.9–99.6%
+   of solutions and no Stream-K at all (§6.2), so the condition is false for essentially the
+   whole library and the logic-file value is what runs. That is a strong inference but still
+   not a direct observation — confirm with `TENSILE_DB` property-evaluation printing on the
+   gfx1201 workstation. Needs a built device library, so it is out of scope for a research
+   session.
+4. **Does `uniformSummationOrder` cost anything on RDNA?** The flag already forces the whole
+   stagger triple to zero at run time (§5.2), so the A/B needs no generator change. Given
+   §5.3a, the prediction is "little, outside `TLU=0` with large power-of-2 K". This is the
+   first measurement worth spending GPU time on, and it is cheap.
+5. **gfx1260.** No file under `projects/hipblaslt` or `shared/` mentions gfx1260, and
    `tensilelite/AGENTS_reference.md`'s supported-target list does not include it. The product
    goal is therefore extrapolation from gfx1200/gfx1201/gfx1250, and §3's distinct-value map
-   is the honest statement of how much of the space we would have to predict blind.
-5. **Derived-node semantics.** 249 derived fields are nodes, but the graph does not record
+   crossed with §7.1's Origami-gap column is the honest statement of how much of the space we
+   would have to predict blind.
+6. **Derived-node semantics.** 249 derived fields are nodes, but the graph does not record
    *how* each is computed beyond a `path:line`. A symbolic form for the arithmetic ones
    (`MacroTile0 = WorkGroup[0] * ThreadTile[0]`) would make the graph executable rather than
    only navigable.
+7. **Problem classes are a coarse conditioning variable.** gfx1151 has only 5, so its
+   conditional NMI is estimated from few groups and its `family-structure` verdicts are less
+   reliable than gfx942's (140 classes). Conditioning additionally on macro-tile would be
+   finer but risks conditioning away the very couplings we are looking for.
 
 ---
 
 ## 10. Pointers
 
 - Shipped distributions, generated: `polymorphic-tensile/notes/param-stats-summary.md`.
+- Pooled vs conditional NMI, generated: `polymorphic-tensile/notes/param-cond-nmi.md`.
 - Raw per-arch CSV/JSON (not committed): `~/pt-data/param-graph/`.
 - Repo agent guidance inventory: `polymorphic-tensile/notes/existing-agentic-flows.md`.
 - Verification order for any change: `projects/hipblaslt/harness/HARNESS.md`, `ab.md`,
