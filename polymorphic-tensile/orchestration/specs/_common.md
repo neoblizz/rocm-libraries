@@ -70,3 +70,8 @@ measurement.
 - Upstream branches (remote "upstream"): vmijovic/streamk-rdna-findings (docs/campaign-archive: gfx1100 Origami
   distillation + Stream-K campaign reports) and users/davidd-amd/tensilelite-streamk-ws-fix. Read with
   `git fetch upstream <branch>` then `git show` / `git diff` without checking them out.
+
+## Finalization (before setting Phase: DONE)
+- If polymorphic-tensile/sessions/@NAME@/ORCHESTRATOR.md asks for a history-rewrite rebase, complete it first.
+- Run `polymorphic-tensile/orchestration/finalize-history.sh @NAME@` and record its output in STATUS.md. Your branch
+  must be based on the current origin/polymorphic-tensile and its history must contain no host names.
