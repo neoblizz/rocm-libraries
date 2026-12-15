@@ -36,6 +36,7 @@ echo "Compiling invariance_harness against $LIBDIR -> $OUT_BIN"
 "$ROCM_PATH/bin/hipcc" -std=c++17 -O2 -DROCM_USE_FLOAT16 \
   -I"$HIPBLASLT_INCLUDE" -I"$ROCM_PATH/include" \
   "$SCRIPT_DIR/invariance_harness.cpp" -o "$OUT_BIN" \
+  -fopenmp \
   -L"$LIBDIR" -lhipblaslt -Wl,-rpath,"$LIBDIR" \
   --offload-arch=gfx1201
 echo "OK: $OUT_BIN"

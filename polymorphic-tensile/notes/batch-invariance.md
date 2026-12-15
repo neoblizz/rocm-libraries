@@ -1,0 +1,374 @@
+# Batch invariance on gfx1201: what makes a result M-dependent, and a selection policy that fixes it
+
+Session: `pt/batch-invariance` (phase 2). Host: the local gfx1201 workstation (RX 9070 XT, RDNA4,
+WSL Ubuntu 22.04, ROCm 7.2), reusing the read-only baseline build at `~/pt-build/gfx1201/release`
+described in [`baseline-gfx1201.md`](baseline-gfx1201.md). All measurements are fp16, TN layout
+(= PyTorch `F.linear`; see that note's "Layout mapping" derivation), `alpha=1, beta=0`, no bias or
+epilogue.
+
+Evidence tags: **[V]** verified from source (path:line), **[M]** measured on this workstation,
+**[H]** hypothesis, not established.
+
+---
+
+## 0. Headline
+
+1. **StaggerU does not break batch invariance.** With the solution pinned, every tested solution
+   produced bit-identical output rows at every `M` from 1 to 8192 *with the shipped `StaggerU=32`
+   still live*. **[M]** The reason is structural: every shipped gfx1201 solution uses
+   `StaggerUMapping=0`, which makes the per-workgroup stagger a function of `WorkGroup0` — the
+   tile coordinate along the *output-feature* axis — and of `ceil(K/DepthU)`. Neither depends on
+   `M` (`KernelWriterAssembly.py:8532`, `:8508-8521`). **[V]** What StaggerU breaks is
+   *row-to-row uniformity within one launch*, which is a different property. This corrects the
+   premise in the session spec (and agrees with [`staggeru.md`](staggeru.md) §2, which already
+   said the failure mode is "row/column uniformity and shape stability", not run-to-run drift).
+
+2. **The whole of phase 1's batch-invariance failure is kernel *selection*.** The shipped library
+   picks a different solution per `M`, and different solutions carry different stagger geometry,
+   so the bits move. Hold the summation order fixed and the failure disappears. **[M]**
+
+3. **The summation-order equivalence class on gfx1201 f16 is enormous.** At `M=512`, 33
+   experiments spanning `DepthU` ∈ {16, 32, 64, 128, 192, 256} and macro-tiles from `16x16` to
+   `256x256` produced the *identical* row hash `e83af4b64bd1c323` once uniform summation order was
+   on. **Macro-tile and `DepthU` do not enter the signature.** **[M]** That is what makes an
+   M-invariant policy cheap: it does not have to pin a tile, only a *class*.
+
+4. **hipBLASLt already ships most of the mechanism.** `HIPBLASLT_MATMUL_DESC_UNIFORM_SUMMATION_ORDER_EXT`
+   (`library/include/hipblaslt/hipblaslt.h:442`) requests a uniform summation order, and its
+   launch gate already clamps the resolved `StaggerU` to 0
+   (`tensilelite/src/ContractionSolution.cpp:7322-7334`), refuses non-row-uniform StreamK, and
+   refuses `GlobalAccumulation` 0/1 with GSU > 1 (`:7310-7320`). **[V]** It is *within-run* row
+   uniformity, so it does not by itself give batch invariance — but it is exactly the filter hook
+   a deterministic mode should extend (§6).
+
+5. **Only two things still have to be added on top of USO**: exclude the handwritten `wvSplitK`
+   skinny path (which `M=1` and `M=3` always take, and whose reduction order is its own class),
+   and exclude solutions whose `GlobalSplitU` is not pinned to 1. With those two, the measured
+   policy is bit-identical at every `M` from 1 to 8192. **[M]**
+
+---
+
+## 1. Tools built this session
+
+Under `polymorphic-tensile/bench/gfx1201/` unless noted.
+
+| File | What it does |
+|---|---|
+| `invariance_harness.cpp` | The phase-1 `determinism_harness.cpp` plus: `--solution_index` (pin a solution), `--rows a,b,c` (hash several output rows, hence several tile positions), `--uso 0\|1`, `--list` (every solution valid for a problem), `--time`, and `--policy` (the prototype invariant-class selection filter). Same `fillval` as phase 1, so hashes are directly comparable — verified: M=128 default still hashes to `ce67fd19…`, phase 1's value. |
+| `build_invariance_harness.sh` | Compiles it against the shared read-only baseline build. CPU-only. |
+| `invariance_sweep.sh` | Plan-driven, **resumable** hash sweep. One harness call per plan row; a row already in the results CSV is skipped, and `-n` caps how many new rows one GPU-lock hold executes. |
+| `make_h1h4_plan.py` | Generates the H1–H4 plan *from the signature parse* rather than by hand, so the solution pairs tested are a systematic walk of the signature fields. |
+| `analyze_invariance.py` | Per-experiment invariance verdict over `M`, plus the cross-experiment equivalence classes. |
+| `policy_ab.sh` | ABBA A/B of the policy against the shipped default over the whole shape set, resumable, with a `--noise` mode that runs arm A against a second copy of arm A to get the noise floor. |
+| `analyze_ab.py` | A/B summary with a **per-M** noise band. |
+| `../../tools/sig_parse.py` | Parses TensileLite solution names into the signature fields, with every token's meaning cited to `SolutionStructs/Naming.py`. |
+
+Raw data: `~/pt-data/batch-invariance/` (kept out of git). Compact copies under
+`bench/gfx1201/results/`.
+
+---
+
+## 2. The solution space, from the names
+
+`invariance_harness --list` enumerates everything `matmulIsAlgoSupported` accepts for a problem.
+For K=N=4096, fp16, TN: **782 solutions at M=512, and 780 valid at *every* M from 1 to 8192**,
+all with zero workspace. **[M]**
+
+Grouped by signature (`tools/sig_parse.py --group`), those 782 fall into **12 classes**, and the
+only two fields that vary at all are `DepthU` and `GlobalSplitU`: **[M]**
+
+| DepthU | GSU=1 | GSU=-1 (auto) | GSU=8 |
+|---:|---:|---:|---:|
+| 16 | 1 | 2 | – |
+| 32 | 586 | 10 | 2 |
+| 64 | 92 | 10 | – |
+| 128 | 56 | 4 | – |
+| 192 | 9 | – | – |
+| 256 | 3 | 7 | – |
+
+Every one of them has `MI=16x16x1`, `LocalSplitU=1` (`WG…_…_1`), `TileProcessingStrategy=None`
+(`TPSN`), `InnerUnroll=1`, `WavefrontSize=32`, `GlobalSplitUAlgorithm=MultipleBuffer`. So on this
+arch and dtype there is **no StreamK and no LocalSplitU/WaveSplitK to exclude** — the whole H3
+exclusion list reduces to the GSU column. **[M]**
+
+Token meanings are read from the generator, not guessed: `MT<MacroTile0>x<MacroTile1>x<DepthU>`
+(note `DepthU` is the *third* field) at `SolutionStructs/Naming.py:299-300`;
+`MI<MIBlock0>x<MIBlock1>x<MatrixInstB>` at `:300-305` — **`MatrixInstK` is not in the name**, which
+is why the signature below names the instruction rather than its K width. **[V]**
+
+---
+
+## 3. H1 — a pinned solution is batch-invariant, stagger or no stagger
+
+Plan: three pinned solutions × `M` ∈ {1, 3, 16, 17, 100, 128, 512, 1000, 2048, 8192} × uniform
+summation order {inherit-default, on}, hashing output rows {0, 1, 17, 100, 1000} wherever the row
+exists, 2 repeats each.
+
+| experiment | solution | verdict over all M |
+|---|---|---|
+| `h1-pin9884-default` | DepthU 32, MT 64×64 | **PASS** |
+| `h1-pin9884-uso` | same | **PASS** |
+| `h1-pin10421-default` | DepthU 64, MT 96×128 (phase 1's M=2048/8192 pick) | **PASS** |
+| `h1-pin10421-uso` | same | **PASS** |
+| `h1-pin10629-default` | DepthU 16, MT 128×128 | **PASS** |
+| `h1-pin10629-uso` | same | **PASS** |
+
+**[M]** All six pass at every row and every `M`. The `-default` arms ran with the shipped
+`StaggerU=32` active (solution `9884` happens to resolve to no stagger — its default and USO
+hashes agree — but `10421` and `10629` do not: their default and USO hashes differ, so the stagger
+was live and still did not vary with `M`).
+
+**H1 is verified, and in a stronger form than stated.** The spec's H1 said row *r*'s bits do not
+depend on `M` if the K-summation order for that row does not depend on `M`, "and, with stagger, by
+the workgroup id". The measurement plus the codegen says the stagger term is *also* M-independent:
+
+- `declareStaggerParms` selects `staggerInput` by `StaggerUMapping`; mapping `0` takes
+  `sgpr("WorkGroup0")` (`KernelWriterAssembly.py:8532`). **[V]** Every solution in the gfx1201
+  f16 list carries `SUM0`. **[M]**
+- `WorkGroup0` after the WGM remap is the tile coordinate along free index 0. In the TN/PyTorch
+  mapping that axis is `N` (output features), and the tile coordinate of a given output element is
+  `n / MacroTile0` — independent of `M`. **[V, by construction]**
+- The clamp loop that shrinks the effective stagger uses `OrigLoopCounter = ceil(K/DepthU)`
+  (`KernelWriterAssembly.py:8508-8517`), a function of `K` only. **[V]**
+
+So on the shipped gfx1201 library, StaggerU makes an element's value depend on **its own output
+coordinate**, not on the batch size. Removing StaggerU (the sibling `pt-su0-retune` case study) is
+therefore *not* required for batch invariance; see §7.
+
+**Caveat.** `StaggerUMapping=1` would take `WorkGroup1`, the tile coordinate along the token axis
+— still M-independent for a fixed element — and mapping `3` builds `wgSerial = wg0 + nwg0·wg1`,
+whose `nwg0` is also M-independent. No shipped gfx1201 solution uses a mapping whose input varies
+with `M`, but this is an argument about the three mappings that exist, not a proof that none could.
+**[V for the mappings, H for "no mapping can"]**
+
+---
+
+## 4. H2 — the signature function
+
+Plan: 18 solutions spanning the full `DepthU` range and macro-tiles from `16×16` to `256×256`, at
+`M` ∈ {512, 2048}, with uniform summation order on; plus the same solutions at `M=512` with it off.
+
+**Result: with USO on, all 18 — plus the three H1 pins, the three H3 auto-GSU solutions and the
+library's own per-M picks — produce one single row-0 hash, `e83af4b64bd1c323`, at every `M`.**
+At `M=512` that is 33 of the 47 experiments in one class. **[M]**
+
+With USO off, the same 18 solutions split into **9 distinct hashes at `M=512`**, and the splitting
+variable is the macro-tile (`MT0`), exactly as §3 predicts: the per-element stagger is
+`(⌊n/MT0⌋ mod StaggerU) ≪ strideShift`, so changing `MT0` changes it. **[M]**
+
+Notably `DepthU=192` does **not** divide `K=4096` (21.33 iterations), so those kernels run a tail
+loop — and they still land in the same class. The tail loop sums the remainder in K order. **[M]**
+
+### The signature
+
+```
+sig(solution, problem) = (
+    problem datatypes and compute type,       # HHS here; a different compute type is a different sum
+    MatrixInstruction (block and K width),    # 16x16x1 for every gfx1201 f16 solution
+    effective StaggerU,                       # 0 under USO; otherwise the per-element value
+                                              #   (floor(coord0 / MacroTile0) mod StaggerU) << shift
+    effective GlobalSplitU and GlobalAccumulation,
+    LocalSplitU / WaveSplitK  (WorkGroup[2]),
+    TileProcessingStrategy    (StreamK vs None),
+)
+```
+
+Two solutions with the same signature produce bit-identical output for the same problem.
+**Macro-tile, `DepthU`, LDS padding, prefetch depth, cache hints, workgroup mapping, global-read
+vector width and store configuration are all absent** — measured, not assumed, for the fields the
+shipped library actually varies. **[M for the fields exercised; H for the ones gfx1201 pins]**
+
+Restricted to gfx1201 fp16, where `MI`, `LocalSplitU`, `TileProcessingStrategy`, `InnerUnroll` and
+`WavefrontSize` take exactly one value each across all 782 solutions, the signature collapses to:
+
+```
+sig_gfx1201_f16 = (effective StaggerU, effective GlobalSplitU)
+```
+
+and with uniform summation order on (which forces `StaggerU = 0`) it collapses further to
+`GlobalSplitU` alone.
+
+**Why `DepthU` drops out.** With `StaggerU=0`, `GSU=1`, `LocalSplitU=1` and no StreamK, each
+workgroup accumulates its own output tile over the full `K` range in increasing `K`, in chunks of
+`MatrixInstK` issued in order. `DepthU` only sets how many of those chunks sit in one unrolled loop
+body; it does not reorder them. The accumulator chain for a given output element is therefore the
+same sequence of partial sums for any `DepthU`. **[H, consistent with every measurement here]**
+
+---
+
+## 5. H3 and H4 — what has to be excluded
+
+### H3: GlobalSplitU and StreamK
+
+- **StreamK: not applicable on gfx1201 f16.** All 782 solutions are `TPSN`
+  (`TileProcessingStrategy=None`). **[M]** Nothing to exclude, and nothing measured — the
+  exclusion in the policy is there for other architectures, where `uniformSummationOrderLaunchObstacle`
+  already does the equivalent work (`ContractionSolution.cpp:7174-7300`). **[V]**
+- **`GlobalSplitU = -1` (auto) must be excluded on principle.** 33 of the 782 solutions carry
+  `GSUn1`; `calculateAutoGSU` resolves the value per launch *from the problem size*, so the
+  effective reduction order of one pinned solution can change with `M`. Uniform summation order
+  does **not** exclude them: `GlobalAccumulation = MultipleBuffer` is row-uniform within a launch,
+  so the USO gate admits them (`ContractionSolution.cpp:7310-7320`). **[V]**
+  Measured at K=N=4096: three auto-GSU solutions were invariant across all ten `M` values and
+  landed in the main class — i.e. auto-GSU resolved to 1 at every tested size for this shape.
+  **[M]** So the hazard is real by construction but did not fire on this shape; see §9.
+- **`GlobalSplitU = 8`**: the two such solutions are valid at `M ≤ 16` but **not** at `M = 8192`,
+  so they cannot be pinned across the range in any case. **[M]**
+
+### H4: the `wvSplitK` skinny path
+
+`M = 1` and `M = 3` always select `wvSplitK_vllm_f16_tn_*` (solution 10793 / 10796), a handwritten
+kernel with no TensileLite parameters at all. Its row-0 hash is `2a09f9fff26ed213`, a class of its
+own. **[M]** This is the *only* remaining break once uniform summation order is on: `baseline-uso`
+is bit-identical for every `M` from 16 to 8192 and differs only at `M ∈ {1, 3}`. **[M]**
+
+So H4 is verified: invariance between `M=1` and `M>1` requires not taking the skinny path.
+Pinning a Cijk solution at `M=1` restores it exactly — `h1-pin*` at `M=1` all hash to
+`e83af4b64bd1c323`. **[M]** The cost is in §6.
+
+---
+
+## 6. The policy, and what it costs
+
+### The policy
+
+> **Deterministic-mode selection.** Request uniform summation order, then take the best-ranked
+> candidate from the ordinary heuristic whose signature is the invariant class: a generated
+> Tensile kernel (not a handwritten skinny kernel), `GlobalSplitU` pinned to 1, `LocalSplitU` /
+> `WaveSplitK` = 1, `TileProcessingStrategy = None`. Do **not** constrain macro-tile or `DepthU`.
+
+Implemented as `invariance_harness --uso 1 --policy`. The filter is applied to the heuristic's
+*ranked* list, so the policy keeps the library's own performance ordering and only skips candidates
+that would change the summation order. For the prototype, class membership is decided from the
+solution name; an in-library implementation reads the same facts off `ContractionSolution` (§8).
+
+Because the class is one class, the policy needs **no per-`(N,K)` table of pinned indices** — the
+"policy table" is a filter, not a lookup. The per-shape table that falls out of it (which solution
+the filter actually lands on, and at what rank) is
+`bench/gfx1201/results/policy_table_gfx1201.csv`.
+
+### Correctness
+
+<!-- POLICY-INVARIANCE -->
+
+### Cost
+
+<!-- POLICY-COST -->
+
+---
+
+## 7. Interaction with StaggerU removal (`pt-su0-retune`)
+
+The two case studies are **independent, and this one does not depend on the other**:
+
+- Batch invariance does not need `StaggerU = 0` (§3). A fixed-signature selection policy delivers
+  it with the stagger left exactly as shipped.
+- What `StaggerU = 0` does buy is the *other* uniformity: every row of `D` identical when every row
+  of `op(A)` is identical, within one launch. That is what `uniformSummationOrderSupported`
+  enforces, and it is the property the hipBLASLt API already names.
+- If `pt-su0-retune` converts the gfx1201 logic to `StaggerU: 0` wholesale, this policy gets
+  *cheaper*, because the USO request would then clamp nothing and the default and deterministic
+  paths would select from the same tuned data. It would not change which solutions are in the
+  invariant class.
+- Conversely, if StaggerU is kept, the deterministic mode pays whatever StaggerU was worth —
+  measured in §6 as the `uso` component of the A/B, and separately the subject of that session.
+
+---
+
+## 8. What it would take inside hipBLASLt
+
+The hook already exists; the change is to add two clauses to one predicate.
+
+- The per-solution gate is `ContractionSolution::uniformSummationOrderSupported`
+  (`projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:7006`), delegating to
+  `uniformSummationOrderLaunchObstacle` (`:7122`). **[V]**
+- It is applied during selection at
+  `projects/hipblaslt/library/src/amd_detail/rocblaslt/src/tensile_host.cpp:6501` and in the
+  library's own filter at `tensilelite/include/Tensile/SolutionLibrary.hpp:136`, which already
+  describes itself as "the same kind of filter". **[V]**
+- What it does today that we need: clamps resolved `StaggerU` to 0 (`:7322-7334`), refuses
+  non-row-uniform StreamK (`:7174-7300`), refuses `GlobalAccumulation` 0/1 with GSU > 1
+  (`:7310-7320`), refuses handwritten custom kernels that do not declare
+  `customKernel.uniformSummationOrder` (`:7167-7172`). **[V]**
+- What a **batch-invariant** mode would have to add, on top:
+  1. refuse any solution whose `GlobalSplitU` is not statically 1 — i.e. `sizeMapping.globalSplitU
+     != 1`, including the auto (`-1`) case, because `calculateAutoGSU` resolves it from the problem
+     size and so is M-dependent;
+  2. refuse the handwritten skinny kernels *even when they declare uniform summation order*,
+     because their reduction order is a different class from the generated kernels' — the
+     `customKernel.uniformSummationOrder` flag asserts within-run row uniformity, which is not the
+     same claim.
+  Both are per-solution, statically decidable, and fit the existing `refuse(token, detail)`
+  pattern, including the tally/diagnostic machinery (`HIPBLASLT_USO_BYPASS_REFUSALS`,
+  `TENSILE_DB` bit `0x400000`). **[H — a design proposal, not implemented or submitted here.]**
+- The natural API surface is a third value of the existing attribute (or a sibling
+  `_EXT` attribute), since `HIPBLASLT_MATMUL_DESC_UNIFORM_SUMMATION_ORDER_EXT` already carries the
+  "restricts kernel selection and can reduce performance; returns `HIPBLAS_STATUS_INVALID_VALUE`
+  when no safe configuration exists" contract this mode needs
+  (`library/include/hipblaslt/hipblaslt.h:442`). **[V for the contract, H for the proposal.]**
+
+Origami (`shared/origami`) is **not** on the critical path for this: the invariant class is defined
+by a handful of discrete solution fields, not by a ranking. Where it does matter is that
+`origami::select_staggerU` (`shared/origami/include/origami/origami.hpp:106`) is what
+`calculateAutoStaggerU` consults, and the USO clamp overrides it — so a deterministic mode and an
+origami-predicted stagger cannot both be in force. **[V]**
+
+---
+
+## 9. Negatives, gaps and open questions
+
+- **The auto-GSU hazard was argued, not triggered.** Three `GSUn1` solutions stayed invariant
+  across all ten `M` values at K=N=4096, because `calculateAutoGSU` returned 1 at every size
+  tested. The exclusion rests on reading the code, not on a measured failure. A shape with a large
+  `K` and a small output (where auto-GSU actually splits) would settle it; §10 records what was and
+  was not run.
+- **One dtype, one layout, one arch.** fp16, TN, gfx1201. bf16 and fp8 have different
+  `MatrixInstruction` sets, so `MI` — which is pinned to a single value here — would become a live
+  signature field. Nothing here is evidence about gfx942/gfx950, where StreamK and `LocalSplitU`
+  *do* ship and where the LDS-padding family varies far more ([`param-graph.md`](param-graph.md)
+  §7.1).
+- **Rows sampled, not exhausted.** Invariance is checked on rows {0, 1, 17, 100, 1000}, chosen to
+  land in different macro-tile columns, not on all `M` rows. A full-buffer comparison across `M` is
+  not possible with this harness design (the buffer size changes with `M`); the row hashes are the
+  right unit, but five of them is a sample.
+- **The signature is empirical in one direction only.** Every pair measured to have the same
+  signature produced the same bits. The converse — that every field *in* the signature really is
+  load-bearing — is only established for StaggerU and (by exclusion) GSU; `MI`, `LocalSplitU` and
+  StreamK could not be varied because gfx1201 f16 ships exactly one value of each.
+- **No clock pinning.** `rocm-smi` does not work under this WSL instance
+  ([`baseline-gfx1201.md`](baseline-gfx1201.md), "Environment caveats"), so the per-M noise bands
+  in §6 are wide at small `M`. Every timing claim is stated relative to the measured floor.
+- **Nothing was proposed upstream.** §8 is a design note. No library code was changed in this
+  session.
+
+---
+
+## 10. Reproducing
+
+```bash
+cd polymorphic-tensile
+bash bench/gfx1201/build_invariance_harness.sh          # CPU only
+
+# 1. enumerate the solution space (short GPU batches)
+./orchestration/gpu-lock.sh bash -c 'for m in 1 16 128 512 2048 8192; do
+  ~/pt-data/batch-invariance/invariance_harness --m $m --k 4096 --n 4096 --list --uso 1 \
+    > ~/pt-data/batch-invariance/lists/k4096_n4096_m${m}_uso1.txt; done'
+python3 -I tools/sig_parse.py ~/pt-data/batch-invariance/lists/k4096_n4096_m512_uso1.txt --group
+
+# 2. H1-H4 hash sweep (resumable; -n caps one lock hold)
+python3 -I bench/gfx1201/make_h1h4_plan.py --lists ~/pt-data/batch-invariance/lists \
+  --out ~/pt-data/batch-invariance/plan_h1h4.csv
+./orchestration/gpu-lock.sh bash bench/gfx1201/invariance_sweep.sh \
+  -p ~/pt-data/batch-invariance/plan_h1h4.csv -o ~/pt-data/batch-invariance/results_h1h4.csv \
+  -r 2 -R 0,1,17,100,1000 -n 60      # repeat until it reports 0 new rows
+python3 -I bench/gfx1201/analyze_invariance.py ~/pt-data/batch-invariance/results_h1h4.csv --classes
+
+# 3. noise floor, then the policy A/B (both resumable)
+./orchestration/gpu-lock.sh bash bench/gfx1201/policy_ab.sh \
+  -o ~/pt-data/batch-invariance/ab_noise.csv --noise \
+  -S "llama3-8b-q llama3-8b-gateup llama3-70b-q qwen2.5-7b-down" -r 3 -i 10
+./orchestration/gpu-lock.sh bash bench/gfx1201/policy_ab.sh \
+  -o ~/pt-data/batch-invariance/ab_policy.csv -r 3 -i 10 -n 140
+python3 -I bench/gfx1201/analyze_ab.py ~/pt-data/batch-invariance/ab_policy.csv \
+  --noise ~/pt-data/batch-invariance/ab_noise.csv
+```

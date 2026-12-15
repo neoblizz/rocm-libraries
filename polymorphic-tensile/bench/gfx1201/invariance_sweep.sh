@@ -23,6 +23,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/gpu_busy_check.sh"
 
+export OMP_NUM_THREADS="${OMP_NUM_THREADS:-8}"  # shared box: stay well under the core count
 HARNESS="${HARNESS:-$HOME/pt-data/batch-invariance/invariance_harness}"
 PLAN=""
 OUT=""

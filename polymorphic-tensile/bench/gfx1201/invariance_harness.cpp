@@ -420,9 +420,15 @@ int main(int argc, char** argv)
     // ---- allocate and fill only after the solution resolved: a --list or an invalid pinned
     // index then costs no host fill of a multi-hundred-MB weight matrix. ----
     std::vector<T> h_w((size_t)N * K), h_x((size_t)M * K), h_d((size_t)M * N, T(0));
+    // Parallel only over the outer (row) loop, and fillval depends on nothing but its arguments,
+    // so the bytes written are identical to the serial fill in determinism_harness.cpp -- the
+    // hashes stay comparable across the two tools. Fills dominate wall-clock for the 70B shapes
+    // (hundreds of millions of elements per call) and the A/B sweep makes four calls per cell.
+#pragma omp parallel for schedule(static)
     for(int64_t i = 0; i < N; ++i)
         for(int64_t j = 0; j < K; ++j)
             h_w[(size_t)i * K + j] = (T)fillval(i, j, K, seed ^ 0xA5A5A5A5u);
+#pragma omp parallel for schedule(static)
     for(int64_t i = 0; i < M; ++i)
         for(int64_t j = 0; j < K; ++j)
             h_x[(size_t)i * K + j] = (T)fillval(i, j, K, seed);
