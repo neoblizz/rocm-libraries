@@ -37,14 +37,38 @@ BUILD
   this worktree yet — presumably owned by the concurrent pt-staggeru session. Will check again
   before declaring DONE.
 
+- While the build runs (CPU-only, no GPU lock held), wrote (not yet run, build not finished):
+  - `polymorphic-tensile/bench/gfx1201/shapes.sh`: shared shape table (LLM decoder-block
+    projections for Llama-3-8B/70B, Qwen2.5-7B, plus 2 square references).
+  - `polymorphic-tensile/bench/gfx1201/run_baseline.sh`: drives `hipblaslt-bench` per
+    shape/M/dtype/layout/repeat, following PROFILING.md fields where applicable (records
+    commit, bench binary, iters/cold_iters, repeats; clocks explicitly marked "not pinned, no
+    rocm-smi under WSL"). Derived and documented the TN layout <-> PyTorch `nn.Linear` mapping
+    analytically from hipBLASLt's column-major semantics (see notes/baseline-gfx1201.md "Layout
+    mapping"); NN/NT are available via `-l` for coverage but TN is the one that reproduces
+    `F.linear` bit-for-bit.
+  - `polymorphic-tensile/bench/gfx1201/determinism_harness.cpp` +
+    `polymorphic-tensile/bench/gfx1201/determinism.sh`: `hipblaslt-bench` has no option to dump
+    the raw output buffer, so per the spec's documented fallback this is a small hipBLASLt C-API
+    program (fp16 only for now) that hashes (FNV-1a) the full output and "row 0" of the output,
+    where row 0's input is constructed independent of M. `determinism.sh` compiles it against the
+    build tree and runs: (a) N repeats per M, compare full-output hash (run-to-run determinism),
+    (b) row-0 hash across all M (batch-invariance / "zero logP difference"), and records the
+    selected solution index/name/kernel name per M.
+  - None of these have been executed yet — build is still in progress (rocRoller, ~60% at last
+    check); will run once `hipblaslt-bench` and `libhipblaslt.so` exist.
+
 ## Blockers
-None yet.
+None yet. Build is the long pole; rocRoller (a large dependency, also used by gfx942/gfx950, not
+just gfx1201) is a significant fraction of the build time even with `--logic-filter gfx1201/*`
+restricting TensileLite's own logic generation.
 
 ## Last-updated
-2026-12-15T11:05:00-00:00
+2026-12-15T11:20:00-00:00
 
 Summary: Setup/research complete; source build of hipBLASLt+clients for gfx1201 (logic-filtered,
-BLAS/LAPACK dev-package workaround applied) is running in the background into ~/pt-build/gfx1201.
-GPU present (gfx1201 via rocminfo/WSL /dev/dxg; rocm-smi unusable under WSL, using process checks
-instead). Shared machine busy (2 other pt- sessions + unrelated heavy builds); using --jobs 8. Next:
-await build, then hipblaslt-bench smoke test, run_baseline.sh, determinism.sh, fill in notes.
+BLAS/LAPACK dev-package workaround applied) still running in background (~60%, rocRoller) into
+~/pt-build/gfx1201. run_baseline.sh, determinism.sh/determinism_harness.cpp, and shapes.sh are
+written (with the PyTorch-linear TN-layout mapping derived and documented) but not yet executed.
+Next: once hipblaslt-bench/libhipblaslt.so exist, run a quick bench smoke test, then run_baseline.sh
+and determinism.sh once each through gpu-lock.sh, then fill in notes/baseline-gfx1201.md TODOs.

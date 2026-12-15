@@ -90,6 +90,38 @@ TODO once the build finishes: exact binary path (`~/pt-build/gfx1201/release/cli
 binary names to confirm), `HIPBLASLT_TENSILE_LIBPATH` needed at runtime, and a smoke-test command
 and output.
 
+## Layout mapping: TN == PyTorch `nn.Linear`
+
+The spec asks which of NN/NT/TN (hipBLASLt-bench terms) corresponds to PyTorch's `F.linear(x, W)`
+(`y = x @ W.T`, `x` row-major `[M,K]`, `W` row-major `[N,K]` — PyTorch's native `nn.Linear.weight`
+layout, `K`=`in_features`, `N`=`out_features`). Derived (not assumed) from hipBLASLt's column-major
+GEMM semantics (`docs/what-is-hipBLASLt.rst:107-135`: `HIPBLASLT_ORDER_COL` is the native/default
+order; a leading dimension lets any buffer be read with a chosen physical shape):
+
+- A row-major buffer `W[N,K]` (row stride `K`) is bit-identical, with no copy, to a column-major
+  bufer of shape `[K,N]` with `ld=K` — standard reinterpretation (`W_colmajor(p,q) =
+  buffer[q*K+p] = W_rowmajor(q,p)`, i.e. `W_colmajor = W_rowmajor^T`).
+- So create `matA` as column-major `[K,N]` (`ld=K`) over the weight buffer, and set `transA=T`:
+  `op(A) = A^T = (W^T)^T = W`, as an `[N,K]` matrix, `op(A)(i,j) = W(i,j)`.
+- Likewise the activations buffer `x[M,K]` row-major is column-major `[K,M]` (`ld=K`) with no
+  copy. Create `matB` as `[K,M]` (`ld=K`) and set `transB=N`: `op(B) = x^T`, `[K,M]`.
+- Then `D (col-major, [N,M], ld=N) = op(A)[N,K] @ op(B)[K,M] = W @ x^T`, so
+  `D(i,j) = sum_p W(i,p) x(j,p) = (x @ W^T)(j,i) = y(j,i) = y^T(i,j)` — `D` is `y^T` as a
+  column-major `[N,M]` matrix (`ld=N`).
+- A column-major `[N,M]` buffer with `ld=N` is, by the same reinterpretation rule, bit-identical to
+  a row-major `[M,N]` buffer — which is exactly `y[M,N]` row-major, PyTorch's native output layout.
+
+**Conclusion: `hipblaslt-bench -m N -n M -k K --transA T --transB N` (i.e. TN, with `A`=weight
+buffer, `B`=activations buffer) reproduces `F.linear(x, W)` bit-for-bit in row-major buffers, with
+zero host-side data rearrangement.** This is the layout `run_baseline.sh` and
+`determinism_harness.cpp` use by default. NN and NT are available in `run_baseline.sh -l` for
+layout-sensitivity coverage, not because either matches PyTorch's linear.
+
+(This is a from-first-principles derivation from the documented column-major/leading-dimension
+semantics, not an execution-verified fact — the `-v`/`--verify` CPU-reference check in
+`hipblaslt-bench`, or `determinism_harness`'s own hipBLASLt call succeeding and producing
+plausible-magnitude outputs, is the closest thing to an empirical check we have run so far.)
+
 ## run_baseline.sh
 
 TODO: see `polymorphic-tensile/bench/gfx1201/run_baseline.sh`, following
