@@ -120,9 +120,15 @@ def cmd_touches(graph, args):
             elif kind == "codegen":
                 detail = f"{ev.get('count')} shared functions, e.g. {ev['functions'][0]}"
             else:
-                best = max(e["evidence"], key=lambda x: x.get("nmi", 0))
-                detail = (f"NMI {best['nmi']:.3f} on {best['arch']} "
-                          f"(n={best['n']}, {len(e['evidence'])} arch(s))")
+                # Rank by the conditional figure where we have it: the pooled one
+                # is inflated by problem-class structure.
+                best = max(e["evidence"],
+                           key=lambda x: x.get("nmi_cond", x.get("nmi", 0)))
+                detail = f"NMI {best['nmi']:.3f}"
+                if "nmi_cond" in best:
+                    detail += (f" -> {best['nmi_cond']:.3f} conditional "
+                               f"[{best['verdict']}]")
+                detail += f" on {best['arch']} (n={best['n']}, {len(e['evidence'])} arch(s))"
             print(f"  {other:34s} {detail}")
 
 
@@ -192,14 +198,18 @@ def cmd_subsystem(graph, args):
 def cmd_pairs(graph, args):
     edges = [e for e in graph["edges"] if not args.kind or e["kind"] == args.kind]
     if args.kind == "empirical":
-        edges.sort(key=lambda e: -max(x.get("nmi", 0) for x in e["evidence"]))
+        edges.sort(key=lambda e: -max(x.get("nmi_cond", x.get("nmi", 0))
+                                      for x in e["evidence"]))
     else:
         edges.sort(key=lambda e: -e["weight"])
     print(f"# strongest {args.kind or 'all'} edges")
     for e in edges[:args.top]:
         if e["kind"] == "empirical":
-            best = max(e["evidence"], key=lambda x: x.get("nmi", 0))
-            extra = f"NMI {best['nmi']:.3f} ({best['arch']})"
+            best = max(e["evidence"], key=lambda x: x.get("nmi_cond", x.get("nmi", 0)))
+            extra = f"NMI {best['nmi']:.3f}"
+            if "nmi_cond" in best:
+                extra += f" -> {best['nmi_cond']:.3f} cond [{best['verdict']}]"
+            extra += f" ({best['arch']})"
         elif e["kind"] == "constraint":
             extra = e["evidence"][0].get("reason", "")[:70]
         else:

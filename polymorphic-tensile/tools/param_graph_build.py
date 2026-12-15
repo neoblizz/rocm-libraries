@@ -20,7 +20,11 @@ Sources, and the edge kind each produces:
               since nearly everything co-occurs somewhere in KernelWriter.
   empirical   Normalized mutual information between the two parameters' values
               across the shipped logic of one arch, from logic_param_stats.py.
-              Only pairs at or above --min-nmi on at least one arch.
+              Only pairs at or above --min-nmi on at least one arch. Where
+              logic_param_cond.py has written a conditional table (--cond-nmi),
+              each edge also carries nmi_cond: the same NMI measured *within*
+              problem classes and averaged, which separates a real interaction
+              from two knobs that merely differ per data type.
 
 Node fields: id, subsystem, default, values, defined_at, default_at, codegen_refs,
 shipped (per-arch distribution summary). Edge fields: src, dst, kind, evidence.
@@ -517,6 +521,9 @@ def main():
     ap.add_argument("--min-nmi", type=float, default=0.05)
     ap.add_argument("--min-n", type=int, default=500,
                     help="minimum solutions carrying both params for an empirical edge")
+    ap.add_argument("--cond-nmi", type=Path,
+                    default=DEFAULT_STATS / "pair_nmi_cond.json",
+                    help="class-conditional NMI from logic_param_cond.py (optional)")
     ap.add_argument("--min-codegen", type=int, default=6,
                     help="minimum shared codegen functions for a codegen edge")
     args = ap.parse_args()
@@ -631,6 +638,12 @@ def main():
             continue
         add(a, b, "codegen", {"functions": sorted(funcs)[:6], "count": len(funcs)}, False)
 
+    cond = {}
+    if args.cond_nmi and args.cond_nmi.is_file():
+        with open(args.cond_nmi) as fh:
+            cond = json.load(fh)
+        print(f"conditional NMI for {len(cond)} archs", file=sys.stderr)
+
     for arch, s in stats.items():
         for pair, res in s.get("pair_nmi", {}).items():
             a, b = pair.split("|", 1)
@@ -638,8 +651,18 @@ def main():
             # because those solutions are one tuning family. The floor drops that.
             if res["nmi"] < args.min_nmi or res["n"] < args.min_n:
                 continue
-            add(a, b, "empirical",
-                {"arch": arch, "nmi": res["nmi"], "n": res["n"]}, False)
+            ev = {"arch": arch, "nmi": res["nmi"], "n": res["n"]}
+            c = cond.get(arch, {}).get(pair) or cond.get(arch, {}).get(f"{b}|{a}")
+            if c:
+                ev["nmi_cond"] = c["nmi_cond"]
+                ev["classes"] = c["classes"]
+                # A pair that loses most of its NMI once problem class is held
+                # fixed was never an interaction; it was two knobs that each
+                # track the data type.
+                ev["verdict"] = ("family-structure" if c["delta"] < -0.15
+                                 else "weakened" if c["delta"] < -0.05
+                                 else "survives")
+            add(a, b, "empirical", ev, False)
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
     kinds = Counter(e["kind"] for e in edges)
@@ -661,8 +684,11 @@ def main():
                 "NMI is measured over all shipped solutions of an arch pooled together, "
                 "across every problem type and data type. Two parameters can show high NMI "
                 "only because each is set differently per data type or per logic file, with "
-                "no direct interaction. Treat an empirical edge as a lead to check against "
-                "the constraint/derivation/codegen evidence, never as a causal claim."
+                "no direct interaction. Where present, nmi_cond measures the same thing "
+                "within problem classes and is the figure to trust; a 'family-structure' "
+                "verdict means the pooled number was an artefact. Treat an empirical edge "
+                "as a lead to check against the constraint/derivation/codegen evidence, "
+                "never as a causal claim."
             ),
             "constraint_derivation": (
                 "Extracted statically from Solution.py. Guards are attributed from the two "
