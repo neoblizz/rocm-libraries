@@ -7,7 +7,7 @@
 # checks for actual GPU *workload* binaries specifically, not every /dev/dxg opener.
 gpu_busy_check() {
   local busy
-  busy=$(pgrep -f 'hipblaslt-bench|hipblaslt-test|determinism_harness|hipblaslt-sequence' | grep -v "^$$\$" || true)
+  busy=$(pgrep -f 'hipblaslt-bench|hipblaslt-test|determinism_harness|invariance_harness|hipblaslt-sequence' | grep -v "^$$\$" || true)
   if [ -n "$busy" ]; then
     echo "GPU busy check: found a running hipblaslt bench/test/harness process(es):" >&2
     ps -o pid,cmd -p $(echo "$busy" | tr '\n' ',' | sed 's/,$//') >&2
