@@ -20,7 +20,7 @@ Companion artifacts:
 **StaggerU is a runtime dispatch argument, not a code-generation parameter.** TensileLite
 classifies `StaggerU`, `StaggerUStride` and `StaggerUMapping` as *internal args*: two solutions
 that differ only in those three fields compile to the **same code object**
-(`SolutionStructs/Naming.py:77-90`). The generated kernel reads its stagger out of a packed
+(`SolutionStructs/Naming.py:78-91`). The generated kernel reads its stagger out of a packed
 runtime argument every launch; the value in the logic YAML is only what the host packs. **[V]**
 
 Three consequences that change the shape of the whole case study:
@@ -29,7 +29,7 @@ Three consequences that change the shape of the whole case study:
    regeneration, no new code objects, no change in VGPR/SGPR counts, code size, or scheduling.
 2. The CPU assembly A/B that `projects/hipblaslt/harness/ab.md` and
    `shared/stinkytofu/harness/compare.md` put first in the verification order is **empty by
-   construction** for this change — it cannot be the filter that decides which kernels go to GPU
+   construction** for this change — measured in Appendix A: byte-identical asm, same md5 — so it cannot be the filter that decides which kernels go to GPU
    A/B. Section 6 proposes what replaces it.
 3. The expensive part is not "regenerate kernels", it is "decide which *solution* each shipped
    size entry should select once stagger is off". That is a **selection** problem, which is
@@ -254,7 +254,7 @@ stagger (`ContractionSolution.cpp:7325-7342`): StaggerU is the *easy* part of th
 the uniform-summation-order mode. It builds inputs whose rows (or columns) are identical, runs with
 the mode off and on, and asserts bitwise row uniformity in the second case. It explicitly reasons
 about the StaggerU clamp: `out.clampCanReach = solution->internalArgsSupport.staggerU`,
-`out.staggerU = solution->sizeMapping.staggerU` (`:398-399`), and the comment at `:1344-1352` makes
+`out.staggerU = solution->sizeMapping.staggerU` (`:398-399`), and the comment at `:1345-1352` makes
 the same point as §0 — "`SupportCustomStaggerU: False` does not mean the kernel found [...] a
 generated kernel reads StaggerU from that field and nowhere [else]". **[V]** Any experiment we
 design should reuse this harness rather than invent one.
@@ -282,7 +282,7 @@ clamp cannot reach. **[V]**
 
 ### 3.1 What happens to the kernels: nothing
 
-`SolutionStructs/Naming.py:77-90`: **[V]**
+`SolutionStructs/Naming.py:78-91`: **[V]**
 
 ```python
 # Parameters that are "internal args" — runtime dispatch parameters that don't
@@ -318,6 +318,12 @@ YAMLs carry both a `KernelNameMin` (code-object identity, no stagger token) and 
 i.e. hipBLASLt already ships, on gfx1201, the *same compiled kernel* registered once with
 `StaggerU: 32` and once with `StaggerU: 0`. That is a direct counterexample to "StaggerU changes
 the assembly", on shipped data, with no build required.
+
+**Direct confirmation by generation** (Appendix A, run in this session): the same gfx1201 solution
+generated with `StaggerU: 32` and with `StaggerU: 0` produced **byte-identical** assembly — same
+12 980 lines, same md5, same generated kernel-name hash, zero `diff` output, with the
+baseline-against-itself check passing. The `StaggerU: 0` kernel still contains all 53 stagger sites.
+**[M]**
 
 Therefore: **code size, VGPR/SGPR usage and instruction scheduling are unchanged by a logic-side
 `StaggerU: 0` conversion, and nothing needs regenerating.** The only cost is that solutions whose
@@ -624,7 +630,7 @@ So, per class, in order of preference (cheapest first):
 2. **Re-point to a different existing solution** in the same file (different tile / DepthU / WGM)
    that origami ranks at or above the incumbent. No regeneration; only the selection table changes.
 3. **Retune WGM only** for Class 2/3 solutions. WGM is also an internal arg
-   (`Naming.py:81`) — *so a WGM retune is also free of kernel regeneration.* This is the key
+   (`Naming.py:82`) — *so a WGM retune is also free of kernel regeneration.* This is the key
    asymmetry to exploit: the two strongest levers for this change are both runtime-packed.
 4. Only if 1–3 fail: a real GEKO/TensileLite retune with `StaggerU: [0]` pinned, which does
    regenerate kernels.
@@ -677,9 +683,10 @@ Follow `projects/hipblaslt/harness/PROFILING.md` for every number. Gates:
 
 ## 7. PR ROCm/rocm-libraries#17802, and what carries over to RDNA
 
-`hipblaslt: gfx950 Equality StaggerU=0 conversion + SU0 retune merge`, author `mathialakan`, open
-against `develop`, head `user/mthavapp/hipblaslt/gfx950_su0_12072026`, JIRA AIHPBLAS-5749. Read
-2026-12-15. **[V, from the PR itself]**
+`hipblaslt: gfx950 Equality StaggerU=0 conversion + SU0 retune merge`, open against `develop`,
+JIRA AIHPBLAS-5749, opened 2026-12-14, read 2026-12-15.
+Fetch with `gh pr view 17802 -R ROCm/rocm-libraries --json ...` / `gh pr diff 17802`. **[V, from the
+PR itself]**
 
 **Shape of the change.** 31 files, **+101 002 / −77 039**, every one of them a logic YAML under
 `.../Logic/asm_full/gfx950/gfx950/Equality/`. **No source files.** That is §3.1 in practice: a
@@ -799,8 +806,9 @@ before anything else.
 
 Not a GPU request, listed for completeness: `tools/staggeru_kernel_identity.py` already shows
 gfx1201 shipping the same `KernelNameMin` with `StaggerU` 0 and 32 (§3.1). If a belt-and-braces asm
-diff is wanted, generate one solution twice with `Tensile --cpu-only` (SU32 vs SU0) and diff the
-`.s`; this needs a built `rocisa`, which this session attempted — see §9.
+diff is wanted, it has already been run — see **Appendix A**: the two kernels are byte-identical
+(same md5, same generated kernel-name hash), and the `StaggerU: 0` kernel still contains all 53
+stagger sites.
 
 ---
 
@@ -826,4 +834,71 @@ Open, in rough priority order:
    If removal turns out to cost performance somewhere, re-tuning the *stride* is a cheaper fix than
    keeping stagger, and it is also a free internal-arg change.
 
-PLACEHOLDER_ROCISA
+---
+
+## Appendix A — CPU assembly A/B, run in this session
+
+Per the addendum: a CPU-only generation of the same solution with `StaggerU: 32` and `StaggerU: 0`,
+on gfx1201, following `shared/stinkytofu/harness/compare.md`. **[M]**
+
+**Setup.** `rocisa` and `tensilelite` built and installed editable into an isolated venv at
+`~/pt-data/staggeru/venv` (nothing installed into the system Python). Two configs differing in
+exactly one line, `StaggerU: [32]` vs `StaggerU: [0]`, both with `StaggerUStride: [256]`,
+`StaggerUMapping: [1]`:
+
+```
+ProblemType: GEMM, h/h/s, HPA, TransposeA=true TransposeB=false (TN), batched
+MatrixInstruction [16,16,16,1, 1,4,4,2,2]  -> MT128x128, DepthU 32, WGM 8, GSU 1, PGR 2, PLR 1
+ProblemSizes: Exact [4096, 4096, 1, 4096]
+```
+
+```bash
+Tensile --cpu-only --gpu-targets gfx1201 su<N>.yaml out<N> --global-parameters CpuThreads=8
+```
+
+(Working directories `out0` and `out32` are distinct and were printed and checked, per compare.md.)
+
+**Result.**
+
+| | `StaggerU: 0` | `StaggerU: 32` |
+|---|---|---|
+| `.s` files generated | 1 | 1 |
+| kernel file name | `Cijk_Alik_Bljk_HHS_BH_UserArgs_MT128x128x32_MI16jiWP8srXzpuerUwKlcD0fOWoAo6aRGWOgDdzUOmKVgo=.s` | **identical** |
+| lines | 12 980 | 12 980 |
+| md5 | `033ccdaebb6dc0a5eab15c803036af4d` | `033ccdaebb6dc0a5eab15c803036af4d` |
+| `diff` output | **0 lines** | |
+
+**Byte-identical** — label normalization was not even needed, and the generated kernel *name hash*
+is the same on both sides, which is the code-object identity.
+
+**Baseline-against-itself check** (required by compare.md): a second independent run of the
+`StaggerU: 32` config into a third working directory produced the same md5. The comparison is
+therefore trustworthy and not degenerate.
+
+**The stagger code is present in both.** The `StaggerU: 0` kernel still contains 53 stagger-related
+sites, including `.set sgprStaggerU, 10`, `/* Load packed kernel args (StaggerU/GSU) */`,
+`s_and_b32 s[sgprStaggerU], s22, 0xffff0000`, `.set sgprStaggerUIter, 47` and the unpack sequence
+`s_and_b32 s18, s[sgprStaggerU], 0x1f00` / `0xe000` / `0xff // init staggerU`. This is the direct
+confirmation of §1.5: codegen emits the stagger path unconditionally (gated only by
+`staggerUCode`, never by the StaggerU value), and the kernel reads its stagger from the packed
+runtime argument.
+
+**Consequences for the measurement plan.** The tier-1 CPU asm A/B that `harness/ab.md` puts first is
+*vacuous* for a StaggerU logic conversion: it will report "identical" for every kernel, which is
+correct but tells you nothing about the risk. The filter that decides which kernels reach GPU A/B
+has to be the §6.2 classifier, not the asm diff. This should be stated explicitly in any PR that
+proposes the conversion, so a reviewer does not read "asm identical" as "no performance risk".
+
+Artifacts (not committed, >5 MB rule): `~/pt-data/staggeru/asmab/` (configs, logs, generated asm),
+`~/pt-data/staggeru/{solutions.csv,per_arch.json,summary.md,kernel_identity.md}`.
+
+## Appendix B — reproducing the survey
+
+```bash
+# full corpus survey (all 18 arch dirs; aquavanjaram is ~3.4 GB and dominates the runtime)
+python3 polymorphic-tensile/tools/staggeru_stats.py --all --out ~/pt-data/staggeru
+# just the RDNA parts
+python3 polymorphic-tensile/tools/staggeru_stats.py --out ~/pt-data/staggeru
+# the "same kernel, different StaggerU" check
+python3 polymorphic-tensile/tools/staggeru_kernel_identity.py --arch gfx1201
+```
