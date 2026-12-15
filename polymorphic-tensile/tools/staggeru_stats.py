@@ -285,16 +285,17 @@ def survey(logic_root, archs, quiet=False):
             else:
                 tt, dt = "?", "?"
             subdir = fp.relative_to(adir).parts[-2] if len(fp.relative_to(adir).parts) > 1 else "."
+            # Position, not SolutionIndex: see the note in staggeru_effective.parse().
             by_index = {}
+            pos = 0
             for s in sols:
+                by_index[pos] = s.get("StaggerU") or 0
+                pos += 1
                 su_raw = s.get("StaggerU")
                 su = su_raw or 0
                 # "0*" = the key is absent from the dumped solution, which the
                 # generator treats as StaggerU 0 (Common/GlobalParameters.py default).
                 su_b = "0*" if su_raw is None else str(su)
-                idx = s.get("SolutionIndex")
-                if idx is not None:
-                    by_index[idx] = su
                 agg["solutions"] += 1
                 if su:
                     agg["solutions_su_nonzero"] += 1
