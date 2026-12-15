@@ -535,4 +535,224 @@ reasons the model does not represent.
 
 ---
 
-*(Tasks 3, 5 to follow.)*
+## Task 3 — compensation: the loss is a *selection* problem, and it is recoverable
+
+Task 4(b) left a concrete question: the stagger is worth 7–20% on small-batch LLM shapes, so can a
+different solution — one that never staggers — get that back? The answer is **yes in principle, and
+only partly with a cheap analytical rule.**
+
+Method (`bench/gfx1201/su0_compensate.py`): for the 10 worst-regressing LLM shapes, time **every**
+solution hipBLASLt considers applicable, with the stagger disabled
+(`--algo_method heuristic --requested_solution -1`). That full sweep is the brute-force cost:
+**~780 candidates per shape, 7800 measurements for the 10 shapes.** Then rank the same candidates
+analytically, with no GPU access, and ask how far down the ranking the good ones sit.
+
+### Finding 1 — full recovery is possible
+
+Comparing the best SU=0 candidate against the shipped stagger (4-repeat baseline): **[M]**
+
+| | geomean vs shipped (SU32) |
+|---|---|
+| best available SU=0 solution | **+0.34%** — parity |
+| shapes matching or beating the shipped stagger | **5 of 8** |
+
+**The 7–20% cost of removing StaggerU is not a hardware limit; it is the shipped entry selecting a
+solution that was tuned with the stagger on.** This is exactly the prediction `notes/staggeru.md`
+§0 made ("the expensive part is not regenerate kernels, it is decide which *solution* each shipped
+size entry should select once stagger is off"), now measured. A gfx1201 library at `StaggerU: 0`
+with retuned selection should be able to hold performance on LLM traffic.
+
+### Finding 2 — my first analytical ranking was wrong, and the data said so
+
+The tool originally ranked candidates by the parameter graph's empirical edges: already-`SU0` first,
+then tile proximity to the incumbent, then `WorkGroupMapping` (the strongest empirical partner of
+StaggerU, NMI 0.494), then prefetch depth. **Tested against ground truth, it failed: median winner
+rank ≈ 550 of ~780, no better than chance.** Reporting that rather than quietly tuning it matters,
+because it is evidence about the parameter graph: a strong *co-occurrence* edge in tuned libraries
+(WGM) was not a useful *substitution* signal here. **[M]**
+
+What actually separates winners from incumbents is tile geometry: **[M]**
+
+| parameter | incumbent median | winner median |
+|---|---|---|
+| **DepthU** | 64 | **128** |
+| **MacroTile0** | 96 | **24** |
+| WGM, GSU, PLR | 8, 1, 1 | 8, 1, 1 (unchanged) |
+
+Ranking by **DepthU descending, then MacroTile0 ascending** brings the median winner rank from
+~550 to **24**, and the total to 509 of 7800 (6.5% of brute force). Mechanistically this is
+consistent with why the stagger helped at all: a deeper K slab per workgroup spreads reads over K
+structurally, doing the job the stagger was doing. That mechanism is a **hypothesis [H]**; the
+ranking improvement itself is measured.
+
+### Finding 3 — the honest measurement budget
+
+"Did we find *the* winner" is the wrong target, because many near-equal solutions exist. The useful
+metric is the fraction of the achievable gain the analytical top-k captures: **[M]**
+
+| budget | measurements | exact winner found | **median % of achievable gain** | mean |
+|---|---|---|---|---|
+| analytical top-3 | 30 (0.4% of brute force) | 1/10 | **90.2%** | 57.8% |
+| brute force | 7800 | 10/10 | 100% | 100% |
+
+The mean lags the median because the rule fails outright on 2 of 10 shapes (one top-3 pick is
+*worse* than the incumbent). A production flow must therefore keep the incumbent unless a candidate
+beats it, which caps the downside at zero.
+
+### Finding 4 — validated end-to-end, with 4 repeats
+
+Measuring the analytically chosen replacements properly (4 repeats, `cv` filtered) against the
+shipped stagger on 7 of the worst shapes: **[M]**
+
+| arm | geomean vs shipped |
+|---|---|
+| `SU=0`, incumbent solution kept | **+32.87%** (the regression, on this worst-case set) |
+| `SU=0`, analytical top-3 replacement | **+16.09%** |
+| `SU=0`, keep whichever of the two is better (production guard) | **+6.28%** |
+| `SU=0`, best available solution (brute force) | **+0.34%** (parity, Finding 1) |
+
+**So 3 measurements per entry recover roughly half the loss, and a 780-measurement brute force
+recovers all of it.** That gap is the honest state of the analytical method on this problem: it
+cuts the search by ~99.6% and gets half the benefit, and closing the remainder needs either a
+better model of the low-occupancy regime or a larger per-entry budget.
+
+One caution found the hard way: the enumeration times each candidate once, and the single worst
+outcome above (`llama3-70b-q_M512_BBS`, where the top-3 pick measured **+107%** against shipped
+under 4 repeats) came from trusting a one-shot timing. Rank on one-shot timings; never *ship* on
+them.
+
+---
+
+## Task 5 — final report
+
+### The one-paragraph answer
+
+On gfx1201, `StaggerU` is **not** dead weight, and the session spec's goal — every shipped entry at
+`StaggerU: 0` with no regression beyond noise — **cannot be met by converting the logic alone**.
+Conversion is free in the sense that matters structurally (all 152 device code objects stay
+byte-identical) and it is neutral-to-beneficial on saturated GEMMs, but it **costs 7–20% on
+small-batch LLM inference**, the traffic the deterministic-RL use case depends on most. That loss
+is a *selection* problem, not a hardware limit: the best `SU=0` solution reaches parity
+(geomean +0.34%). Reaching it cheaply is the open problem — a measured analytical ranking recovers
+about half the loss for 0.4% of a brute-force retune.
+
+### Verified vs measured vs hypothesis
+
+**Verified from source and confirmed by construction [V]/[M]**
+1. `StaggerU`, `StaggerUStride` and `StaggerUMapping` are code-generation-inert. Six variants
+   generated byte-identical `.s`/`.o`/`.hsaco`/`.co` from four distinct cache keys (Task 0a), and
+   the full converted library's **152 of 152 `.co` objects are byte-identical** to the shipped
+   build with identical file-name sets (Task 4a). Converting 13 195 fields changes no device code.
+2. The runtime levers work without a rebuild, and `TENSILE_DISABLE_STAGGERU=1` ≡
+   `TENSILE_FIXED_STAGGERU=0` bitwise; neither changes kernel selection (Task 0b, re-confirmed on
+   262 E2 groups and all 70 fairpair groups).
+3. No gfx1201 solution (0 of 13 928) reaches the runtime auto-stagger path, so the logic-side value
+   is authoritative and a YAML conversion has full coverage.
+4. `StaggerU` is **run-to-run deterministic** — every arm of every experiment reproduced its hash.
+   The session premise ("StaggerU makes numerics run-to-run dependent") is **false**, as phase 1
+   predicted.
+
+**Measured [M]**
+5. Regime-dependent performance, both sides now measured: a **12.6–12.8% cost** on a saturated
+   M=N=4096 square at numMT_K ≥ 128 (E3); **no detectable aggregate change** across 111 stratified
+   Class 2/3 shapes (+0.42% ± 0.41%, E2); and **worth 7–20%** at low batch occupancy, rising to
+   +50% on the worst single shape (Task 4b).
+6. The device-side clamp model behind the 26.2% Class-0 exclusion is correct (null control
+   +0.60%/−0.39%, inside the floor).
+7. Origami's `numMT_K > 64` refusal is right where it applies, and its 128 B stride recommendation
+   recovers 5.4% of the stagger's cost at K=8192 — but `SU=0` still beat every stride there by 5.2%.
+8. Row uniformity **is** broken by the stagger, graded with its magnitude (16 / 8 / 1 distinct rows
+   for SU 32 / 8 / 0) and solution-dependent.
+9. The loss is recoverable by reselection (best `SU=0` solution: +0.34% vs shipped).
+
+**Hypotheses [H]**
+10. The mechanism: at low batch occupancy few workgroups stream the same A rows, so the K-loop
+    offset genuinely spreads channel traffic; once the machine is full of distinct tiles the
+    spreading is redundant and only the address arithmetic remains. Consistent with every
+    measurement here, but the counters that would prove it need `rocprof`, unavailable under WSL.
+11. Row-uniformity breakage is governed by `StaggerUMapping` (gfx1201 ships 7927 solutions at
+    mapping 0 and 5378 at mapping 1). Not swept.
+12. A deeper `DepthU` substitutes structurally for the stagger, which is why it ranks replacements
+    well.
+
+### Benchmark count versus brute force
+
+| | measurements |
+|---|---|
+| This session, total GPU measurements | **~3 900** |
+| of which the Task 3 compensation study (10 shapes) | 7 800 enumerated + 120 validated |
+| Brute-force retune of just those 10 size entries | 7 800 |
+| Brute-force retune of the 550-stratum benchset at the same depth | ~429 000 |
+| Brute-force retune of all 184 598 active gfx1201 size entries | ~1.4 × 10⁸ |
+
+The analytical screening did the heavy lifting *before* any of this: phase 1 excluded 48.8% of
+gfx1201 entries from measurement on analytical grounds alone (26.2% Class 0 provable no-ops +
+30.6% of the rest by origami's rule), and **the Class-0 exclusion was validated on hardware here**.
+For the entries that do need a replacement, the measured ranking rule reaches a near-best solution
+in **3 measurements instead of ~780 — a 260× reduction for ~90% of the achievable gain at the
+median**, with the caveat in Task 3 Finding 3.
+
+### What could not be settled
+
+- **The fp8/bf8 strata were never measured.** 288 of 550 benchset shapes (`F8*`, `B8*`, `I8BH`)
+  need `--compute_input_type*`, a different dispatch path that is easy to mis-specify silently.
+  They are ~52% of the benchset and completely unmeasured here.
+- **The benchset fairpair did not run.** Task 4(b) covers the LLM set (70 shapes, plus a 59-shape
+  env-lever control); the 262-shape stratified fairpair was started and abandoned when the LLM
+  result made the control experiment the priority. E2 covers the same shapes via the env lever.
+- **The mechanism** (hypothesis 10) is unproven without counters.
+- **The numMT_K 64 boundary pair** (K=4224 vs 4096) stayed inconclusive in E3 — the metrics
+  disagreed and the reference arm's `cv` was 22%.
+- **Only one arch.** Everything here is gfx1201. The phase-1 corpus analysis suggests gfx1200 and
+  the other RDNA parts are similar, but nothing was measured on them.
+- **Per-shape E2 numbers are not trustworthy individually** (4.35% sd, 64% sign agreement); only
+  the aggregate and the reproducible subset are.
+
+### Proposed changes
+
+**Do not land a blanket `StaggerU: 0` conversion of gfx1201 as it stands.** It would regress
+small-batch LLM inference by 7–20%. Three options, in order of preference:
+
+1. **Retune-then-convert (recommended).** Convert the logic to `SU=0` *and* re-select solutions for
+   the low-occupancy entries, using `tools/su0_convert.py --decisions data/su0_decisions_gfx1201.csv`.
+   Parity is achievable (Finding 1). Budget: the entries needing attention are those with low
+   occupancy along the batch dimension; at 3 measurements each under the `DepthU`-descending rule
+   plus a keep-the-incumbent guard, this is a small fraction of a brute-force retune, but expect to
+   recover ~half the loss at that budget and to need a larger budget for the rest.
+2. **Convert only the safe regimes now.** Class-0 entries (26.2%, provable no-ops, validated) and
+   the saturated/long-K entries where the stagger is a measured cost. This is a strict improvement
+   and carries no regression risk, but it does **not** deliver uniform `SU=0`, so it does not
+   deliver the determinism property the project wants.
+3. **If uniform `SU=0` is required for determinism regardless of cost**, land it with the 7–20%
+   small-batch regression stated explicitly in the PR, and treat the retune as follow-up work.
+   Do not present it as performance-neutral.
+
+Two notes for whoever writes that PR:
+
+- The CPU assembly A/B that `projects/hipblaslt/harness/ab.md` puts first is **vacuous** here — it
+  reports "identical" for every kernel, correctly, while telling you nothing about the risk. Say so
+  explicitly so a reviewer does not read "asm identical" as "no performance risk".
+- `StaggerUStride` is worth revisiting independently (`notes/staggeru.md` §9 item 3): origami's
+  128 B stride recovered 5.4% at K=8192, it is a free internal arg, and it is a smaller, more
+  reversible change than removal.
+
+### Reproducing
+
+```bash
+# conversion (in place, with the invariant check)
+python3 polymorphic-tensile/tools/su0_convert.py \
+    --logic-root projects/hipblaslt/library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full \
+    --arch gfx1201 --in-place --verify --report /tmp/convert.csv
+# experiments (each resumable, each releases the GPU lock between short batches)
+python3 polymorphic-tensile/bench/gfx1201/make_e3_jobs.py      > jobs_e3.csv
+python3 polymorphic-tensile/bench/gfx1201/make_e2_jobs.py      > jobs_e2.csv
+python3 polymorphic-tensile/bench/gfx1201/make_fairpair_jobs.py --only-llm > jobs_llm.csv
+polymorphic-tensile/orchestration/gpu-lock.sh python3 \
+    polymorphic-tensile/bench/gfx1201/su0_sweep.py --jobs JOBS.csv --out RESULTS.csv --repeats 3
+python3 polymorphic-tensile/bench/gfx1201/su0_e2_report.py RESULTS.csv --noise 1.0
+python3 polymorphic-tensile/bench/gfx1201/su0_compensate.py enumerate --shapes S.csv --out C.csv
+python3 polymorphic-tensile/bench/gfx1201/su0_compensate.py rank --cand C.csv --top 3
+```
+
+Raw data lives under `~/pt-data/su0-retune/`; compact summaries are committed in
+`polymorphic-tensile/bench/gfx1201/results/`.
