@@ -42,11 +42,12 @@ RESULT_FIELDS = [
     "status", "gflops", "solution_index_used", "solution_name", "ts",
     # optional, carried through from the jobs file when present (E2)
     "a_type", "cd_type", "compute_type", "stratum", "effective_SU", "origami_SU", "MT",
+    "bench",
 ]
 JOB_FIELDS = ["job_id", "arm", "group", "M", "N", "K", "batch", "dtype",
               "transA", "transB", "env", "solution_index",
               "a_type", "cd_type", "compute_type", "stratum", "effective_SU",
-              "origami_SU", "MT"]
+              "origami_SU", "MT", "bench"]
 
 
 def parse_bench_output(text):
@@ -75,6 +76,9 @@ def parse_bench_output(text):
 
 
 def run_job(job, bench, repeat):
+    # A job may name its own benchmark binary (the fairpair A/B runs one arm against the
+    # baseline build and the other against the converted SU=0 build); otherwise use the default.
+    bench = job.get("bench") or bench
     cmd = [bench,
            "--transA", job["transA"], "--transB", job["transB"],
            "-m", job["M"], "-n", job["N"], "-k", job["K"],
