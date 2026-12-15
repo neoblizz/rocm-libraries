@@ -48,7 +48,10 @@ fi
 LIBDIR=$(dirname "$LIBHIPBLASLT")
 
 echo "Compiling determinism_harness against $LIBDIR"
-"$ROCM_PATH/bin/amdclang++" -std=c++17 -O2 \
+# -DROCM_USE_FLOAT16: hipblaslt's own CMakeLists.txt (target_compile_definitions(hipblaslt ...))
+# defines this for every hipBLASLt translation unit; without it hipblasLtHalf is a uint16_t-wrapping
+# struct instead of the compiler's native _Float16, and plain float<->half casts don't compile.
+"$ROCM_PATH/bin/hipcc" -std=c++17 -O2 -DROCM_USE_FLOAT16 \
   -I"$HIPBLASLT_INCLUDE" -I"$ROCM_PATH/include" \
   "$HARNESS_SRC" -o "$HARNESS_BIN" \
   -L"$LIBDIR" -lhipblaslt -Wl,-rpath,"$LIBDIR" \
