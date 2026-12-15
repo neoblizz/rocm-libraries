@@ -23,9 +23,15 @@ Evidence tags: **[V]** verified from source (path:line), **[M]** measured on thi
    session spec (and agrees with [`staggeru.md`](staggeru.md) §2, which already said the failure
    mode is "row/column uniformity and shape stability", not run-to-run drift).
 
-2. **The whole of phase 1's batch-invariance failure is kernel *selection*.** The shipped library
-   picks a different solution per `M`, and different solutions carry different stagger geometry,
-   so the bits move. Hold the summation order fixed and the failure disappears. **[M]**
+2. **Phase 1's batch-invariance failure is kernel *selection*.** The shipped library picks a
+   different solution per `M`, and different solutions carry different stagger geometry, so the
+   bits move. Pinning the solution fixes it — for every solution tested with `GlobalSplitU` pinned
+   to 1. **[M]**
+
+   The one case where pinning the solution is *not* enough is `GlobalSplitU = -1` ("auto"), which
+   the library re-resolves per launch from a workgroup count that includes the token dimension; a
+   pinned auto-GSU solution runs a 4-way K split at `M ≤ 128` and no split at `M ≥ 512`, and its
+   bits move with it (§5). **[M]**
 
 3. **The summation-order equivalence class on gfx1201 f16 is enormous.** At `M=512`, 33
    experiments spanning `DepthU` ∈ {16, 32, 64, 128, 192, 256} and macro-tiles from `16x16` to
@@ -60,7 +66,12 @@ Under `polymorphic-tensile/bench/gfx1201/` unless noted.
 | `make_h1h4_plan.py` | Generates the H1–H4 plan *from the signature parse* rather than by hand, so the solution pairs tested are a systematic walk of the signature fields. |
 | `analyze_invariance.py` | Per-experiment invariance verdict over `M`, plus the cross-experiment equivalence classes. |
 | `policy_ab.sh` | ABBA A/B of the policy against the shipped default over the whole shape set, resumable, with a `--noise` mode that runs arm A against a second copy of arm A to get the noise floor. |
+| `arm_ab.sh` | The same ABBA machinery generalised to **any two arms** (each arm is a set of harness flags), so one script covers policy-vs-default, the noise floor, uniform-summation-order-alone and the pinned-solution variant. Records both per-call latency and back-to-back burst time. |
+| `policy_table.sh` | The policy table over the whole shape set — which solution the filter lands on, at what heuristic rank — and, in the same pass, the per-row hashes that *verify* the policy end to end. |
+| `h3_autogsu_probe.sh` | Pins auto-GSU solutions across `M` with `TENSILE_AUTO_GSU_ALGO` set, so the resolved GSU and the output hash are observed in the same run. |
+| `run_remaining.sh` | Sequential driver for all of the above in short, resumable GPU-lock holds. |
 | `analyze_ab.py` | A/B summary with a **per-M** noise band. |
+| `report_policy.py` | Generates §6's tables from the CSVs, so the note's numbers are produced from the data rather than transcribed. |
 | `../../tools/sig_parse.py` | Parses TensileLite solution names into the signature fields, with every token's meaning cited to `SolutionStructs/Naming.py`. |
 
 Raw data: `~/pt-data/batch-invariance/` (kept out of git). Compact copies under
