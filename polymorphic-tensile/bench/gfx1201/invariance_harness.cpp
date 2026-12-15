@@ -130,6 +130,8 @@ int main(int argc, char** argv)
     int      timeIters     = 20;
     int      timeCold      = 5;
     bool     quietRows     = false;
+    bool     policy        = false;
+    int      heurCount     = 32;
     std::vector<int64_t> rows{0};
 
     for(int i = 1; i < argc; ++i)
@@ -170,6 +172,10 @@ int main(int argc, char** argv)
             timeCold = atoi(next("--time-cold"));
         else if(!strcmp(argv[i], "--quiet-rows"))
             quietRows = true;
+        else if(!strcmp(argv[i], "--policy"))
+            policy = true;
+        else if(!strcmp(argv[i], "--heuristic-count"))
+            heurCount = atoi(next("--heuristic-count"));
         else
         {
             fprintf(stderr, "unknown arg: %s\n", argv[i]);
@@ -280,10 +286,80 @@ int main(int argc, char** argv)
         return 0;
     }
 
-    // ---- resolve the algo: pinned index, or the library's own heuristic pick ----
+    // ---- resolve the algo: pinned index, the policy filter, or the library's own pick ----
     hipblasLtMatmulHeuristicResult_t chosen{};
     size_t                           ws = 0;
-    if(solutionIndex >= 0)
+    if(policy && solutionIndex < 0)
+    {
+        // Prototype of the batch-invariant selection policy: ask the ordinary heuristic for its
+        // ranked candidate list and take the best-ranked candidate whose summation order is the
+        // M-invariant one. Membership is decided here from the solution NAME, which is a
+        // prototype expedient -- an in-library implementation would read the same facts off
+        // ContractionSolution (sizeMapping.globalSplitU / .LocalSplitU / .workGroupSize.z,
+        // TileProcessingStrategy, problemType) exactly as uniformSummationOrderSupported() does
+        // (tensilelite/src/ContractionSolution.cpp:7006).
+        //
+        // The class is: a generated Tensile kernel (Cijk_, so not the handwritten wvSplitK skinny
+        // path), with GlobalSplitU pinned to 1 (GSUn1 = auto resolves per launch from the problem
+        // size, so its reduction order is M-dependent; GSU>1 adds a cross-workgroup reduction),
+        // LocalSplitU/WaveSplitK 1 (WorkGroup[2]), and TileProcessingStrategy None (no StreamK).
+        // Macro-tile and DepthU are deliberately NOT constrained: measurement (notes/
+        // batch-invariance.md, H2) shows they do not change the bits once StaggerU is clamped.
+        std::vector<hipblasLtMatmulHeuristicResult_t> res((size_t)heurCount);
+        int                                           count = 0;
+        CHECK_HIPBLASLT(hipblasLtMatmulAlgoGetHeuristic(
+            handle, matmul, matA, matB, matD, matD, pref, heurCount, res.data(), &count));
+        int picked = -1;
+        for(int i = 0; i < count; ++i)
+        {
+            const std::string nm = hipblaslt_ext::getSolutionNameFromAlgo(handle, res[i].algo);
+            if(nm.rfind("Cijk", 0) != 0)
+                continue;
+            if(nm.find("_GSU1_") == std::string::npos)
+                continue;
+            if(nm.find("_TPSN_") == std::string::npos)
+                continue;
+            // WG<x>_<y>_<z>: z is LocalSplitU, or WaveSplitK when LocalSplitU==1 and z>1.
+            // Either way z != 1 means K is split across lanes and reduced separately.
+            size_t wg = nm.find("_WG");
+            bool   lsu1 = false;
+            if(wg != std::string::npos)
+            {
+                size_t e = nm.find('_', wg + 3);
+                if(e != std::string::npos)
+                {
+                    const std::string tok = nm.substr(wg + 1, e - wg - 1); // e.g. "WG32"
+                    // The WorkGroup triple is "_WG<x>_<y>_<z>_"; walk to the third field.
+                    size_t a = nm.find('_', wg + 3);
+                    size_t b = (a == std::string::npos) ? a : nm.find('_', a + 1);
+                    size_t c = (b == std::string::npos) ? b : nm.find('_', b + 1);
+                    if(b != std::string::npos && c != std::string::npos)
+                        lsu1 = (nm.substr(b + 1, c - b - 1) == "1");
+                    (void)tok;
+                }
+            }
+            if(!lsu1)
+                continue;
+            if(res[i].workspaceSize > max_workspace)
+                continue;
+            picked = i;
+            break;
+        }
+        if(picked < 0)
+        {
+            printf("ERR policy found no invariant-class solution among %d heuristic candidates "
+                   "for m=%lld k=%lld n=%lld\n",
+                   count,
+                   (long long)M,
+                   (long long)K,
+                   (long long)N);
+            return 3;
+        }
+        printf("POLICY rank=%d of %d candidates\n", picked, count);
+        chosen = res[picked];
+        ws     = chosen.workspaceSize;
+    }
+    else if(solutionIndex >= 0)
     {
         std::vector<int>                              idxv{solutionIndex};
         std::vector<hipblasLtMatmulHeuristicResult_t> got;
