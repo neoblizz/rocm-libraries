@@ -34,7 +34,8 @@
 //   SOLUTION index=<i> ws=<bytes> name=<name> kernel=<kernel>
 //   ROWHASH <row> <hex>          (row hashes, from repeat 0)
 //   FULLHASH <rep> <hex>         (whole-output hash, one per repeat)
-//   TIME_US <median_us>          (with --time)
+//   TIME_US <median_us>          (with --time) per-call latency, host overhead included
+//   TIME_BURST_US <us>           (with --time) back-to-back launches, host overhead amortised
 //   LIST <index> <ws> <name> <kernel>   (with --list; only solutions valid for this problem)
 //   LISTCOUNT <n>
 //   ERR <message>                (then exit 3: "no solution", distinguishable from a crash)
@@ -517,6 +518,27 @@ int main(int argc, char** argv)
         }
         std::sort(us.begin(), us.end());
         printf("TIME_US %.3f\n", us[us.size() / 2]);
+
+        // TIME_US above is per-call latency: one event pair and one host synchronize per launch,
+        // so any host-side work inside hipblasLtMatmul (argument packing, and under uniform
+        // summation order the per-launch gate checkUniformSummationOrder(), which re-resolves
+        // WGM, StaggerU and the StreamK settings -- ContractionSolution.cpp:7380+) leaves the GPU
+        // idle between the two events and is counted.
+        //
+        // TIME_BURST_US brackets timeIters back-to-back launches with ONE event pair and no
+        // intervening synchronize, so the launches pipeline and the host cost is amortised rather
+        // than serialised. Comparing the two separates "the kernel got slower" from "the call got
+        // more expensive on the host", which matters because the policy's small-M arm differs from
+        // the default only in the host-side gate.
+        CHECK_HIP(hipEventRecord(ev0, stream));
+        for(int i = 0; i < timeIters; ++i)
+            (void)launch();
+        CHECK_HIP(hipEventRecord(ev1, stream));
+        CHECK_HIP(hipEventSynchronize(ev1));
+        float burstMs = 0.f;
+        CHECK_HIP(hipEventElapsedTime(&burstMs, ev0, ev1));
+        printf("TIME_BURST_US %.3f\n", burstMs * 1000.0 / timeIters);
+
         CHECK_HIP(hipEventDestroy(ev0));
         CHECK_HIP(hipEventDestroy(ev1));
     }

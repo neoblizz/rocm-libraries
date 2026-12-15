@@ -22,17 +22,25 @@ import statistics
 import sys
 
 
-def load(path):
+def load(path, col="us"):
+    """Load a policy_ab.sh or arm_ab.sh results CSV.
+
+    arm_ab.sh names its arms freely and adds a burst_us column; policy_ab.sh always calls arm A
+    "default". Treat the first arm name seen as A and anything else as B, so both schemas load.
+    """
     out = collections.defaultdict(lambda: collections.defaultdict(list))
     hashes = collections.defaultdict(lambda: collections.defaultdict(set))
     sols = collections.defaultdict(lambda: collections.defaultdict(set))
+    first_arm = None
     with open(path) as f:
         for r in csv.DictReader(f):
-            if not r["us"]:
+            if not r.get(col):
                 continue
             key = (r["shape"], int(r["m"]))
-            arm = "default" if r["arm"] == "default" else "B"
-            out[key][arm].append(float(r["us"]))
+            if first_arm is None:
+                first_arm = r["arm"]
+            arm = "default" if r["arm"] == first_arm else "B"
+            out[key][arm].append(float(r[col]))
             if r["row0_hash"]:
                 hashes[key][arm].add(r["row0_hash"])
             if r["solution_index"]:
@@ -60,9 +68,12 @@ def main():
     ap.add_argument("results")
     ap.add_argument("--noise")
     ap.add_argument("--out")
+    ap.add_argument("--col", default="us",
+                    help="us (per-call latency, host overhead included) or burst_us "
+                         "(back-to-back launches, host overhead amortised)")
     args = ap.parse_args()
 
-    data, hashes, sols = load(args.results)
+    data, hashes, sols = load(args.results, args.col)
     rat = ratios(data)
 
     # The noise floor is strongly M-dependent on this box (small-M GEMMs are launch-bound and
@@ -72,7 +83,7 @@ def main():
     band_by_m = {}
     band = 0.0
     if args.noise:
-        ndata, _, _ = load(args.noise)
+        ndata, _, _ = load(args.noise, args.col)
         nrat = ratios(ndata)
         if nrat:
             vals = sorted(nrat.values())
@@ -90,7 +101,7 @@ def main():
                 print(f"    M={m:<6} n={len(per_m[m])}  band=+-{band_by_m[m]*100:.1f}%")
             print()
 
-    print("== policy vs default, per (shape, M) ==")
+    print(f"== arm B vs arm A, per (shape, M)  [metric: {args.col}] ==")
     print(f"{'shape':<20} {'M':>6} {'default_us':>11} {'policy_us':>10} {'ratio':>7} "
             f"{'verdict':<10} {'bits':<10} sols(default->policy)")
     rows = []
