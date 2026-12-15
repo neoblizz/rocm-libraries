@@ -40,9 +40,13 @@ RESULT_FIELDS = [
     "job_id", "arm", "group", "M", "N", "K", "batch", "dtype", "transA", "transB",
     "env", "solution_index", "repeat", "mean_us", "min_us", "us", "cv", "rel_iqr",
     "status", "gflops", "solution_index_used", "solution_name", "ts",
+    # optional, carried through from the jobs file when present (E2)
+    "a_type", "cd_type", "compute_type", "stratum", "effective_SU", "origami_SU", "MT",
 ]
 JOB_FIELDS = ["job_id", "arm", "group", "M", "N", "K", "batch", "dtype",
-              "transA", "transB", "env", "solution_index"]
+              "transA", "transB", "env", "solution_index",
+              "a_type", "cd_type", "compute_type", "stratum", "effective_SU",
+              "origami_SU", "MT"]
 
 
 def parse_bench_output(text):
@@ -72,12 +76,20 @@ def parse_bench_output(text):
 
 def run_job(job, bench, repeat):
     cmd = [bench,
-           "--precision", job["dtype"],
            "--transA", job["transA"], "--transB", job["transB"],
            "-m", job["M"], "-n", job["N"], "-k", job["K"],
            "--batch_count", job["batch"],
            "--adaptive", "--adaptive_min_iters", "20",
            "--print_kernel_info"]
+    # Two ways to say what the types are. If the job carries the explicit a_type/cd_type/
+    # compute_type triple (E2, whose shapes come from logic files with mixed in/out types),
+    # use those; otherwise `dtype` is a plain --precision value (E1/E3).
+    if job.get("a_type"):
+        cmd += ["--a_type", job["a_type"], "--b_type", job["a_type"],
+                "--c_type", job["cd_type"], "--d_type", job["cd_type"],
+                "--compute_type", job["compute_type"]]
+    else:
+        cmd += ["--precision", job["dtype"]]
     si = (job.get("solution_index") or "-1").strip()
     if si not in ("", "-1"):
         cmd += ["--algo_method", "index", "--solution_index", si]
