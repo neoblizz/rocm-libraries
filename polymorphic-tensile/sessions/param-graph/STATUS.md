@@ -19,10 +19,11 @@ DONE
 - tools/param_graph_query.py: show / touches / blast / shipped / pairs / subsystem / formula / stats.
 - tools/param_graph_formulas.py: composes each derived field's assignment sites (guards
   evaluated, augmented operators applied as mutations, sites replayed in source order) and
-  checks the result against 26,235 shipped solutions. 64 fields resolve; 37 are reproduced
-  exactly, 12 of them needing multi-site composition (e.g. LoopIters = LoopUnroll then
-  //= MatrixInstK or //= NumDotElements*NumWaveSplitK by instruction path, on 20,579
-  solutions). The 27 partial ones are reported with counter-examples.
+  checks the result against 26,235 shipped solutions. Single-assignment locals are inlined
+  so each rule is self-contained. 71 fields resolve; 38 are reproduced exactly, 13 of them
+  needing multi-site composition (e.g. LoopIters = LoopUnroll then //= MatrixInstK or
+  //= NumDotElements*NumWaveSplitK by instruction path, on 20,579 solutions). The 33 partial
+  ones are reported with counter-examples.
 - notes/param-graph.md plus generated notes/param-stats-summary.md, notes/param-cond-nmi.md,
   notes/param-streamk-policy.md, notes/param-formulas.md.
 - Studied shared/origami in depth. Read upstream PR 17802 and the
@@ -44,7 +45,7 @@ DONE
 - Formula checking: the first version evaluated each site's expression without evaluating its
   guard, so it scored sites that never fire and reported them as disagreements. The published
   "57 of 180 verified" was inflated by this. Fixed by composing sites with guards evaluated;
-  the honest figure is 37 of 64 resolved fields, with the rest reported as unresolved.
+  the honest figure is 38 of 71 resolved fields, with the rest reported as unresolved.
 - Guard evaluability: the purity whitelist omitted ast.In, which silently made every
   `'X' in state` guard unevaluable and dropped MacroTile0 and NumThreads out of the verified
   set. Fixed.
@@ -55,9 +56,11 @@ DONE
 - Measure uniformSummationOrder on gfx1201: no generator change needed -- notes 9.4.
 - Toggle WorkQueueStealing on the gfx950 Hybrid set (85% of that library already meets the
   precondition); CPU asm A/B first per harness/ab.md -- notes 6.2.
-- Long tail of derived fields: 200 of 264 never resolve under the guard+source-order replay.
-  Closing that needs real control-flow analysis (early returns, loops, cross-module helpers),
-  not more site collection -- notes 9.6.
+- (closed, not parked) Derived-field long tail: measured why the remaining 193 never resolve.
+  46% of attempts fail because the field is never serialized into a logic YAML at all (106 of
+  264 fields); the rest mostly need DataType objects the YAML flattens to ints, or arch
+  capability tables (isaInfoMap/asmCaps) that are not solution fields. The ceiling is the
+  shipped data, not the extraction -- notes 2.6, 9.6.
 
 ## Orchestrator steering
 ORCHESTRATOR.md appeared after the previous checkpoint and was acknowledged and followed.
@@ -91,10 +94,10 @@ None.
 Summary:
 - Phase DONE. All spec deliverables met; history rewrite done and verified last checkpoint
   (scrubbed base e29dc90 is an ancestor, token scan 0, old base dad589e unreachable).
-- This checkpoint closed notes 9.6: derived fields now compose their guarded assignment
-  sites into a rule, checked against 26,235 shipped solutions (37 of 64 resolved fields
-  exact, 12 needing multi-site composition).
+- Notes 9.6 now closed: composed rules checked against 26,235 shipped solutions (38 of 71
+  resolved fields exact, 13 multi-site), and the remaining ceiling measured and shown to be
+  the shipped data (106 of 264 derived fields are never serialized), not the extraction.
 - Corrected my own published figure: "57 of 180 formulas verified" was inflated by not
-  evaluating guards. Honest figure is 37 of 64, rest reported unresolved.
+  evaluating guards. Honest figure is 38 of 71, rest reported unresolved.
 - Remaining work needs a GPU or built library (uniformSummationOrder A/B on gfx1201;
   WorkQueueStealing on the gfx950 Hybrid set) - no benchmarking in this session.

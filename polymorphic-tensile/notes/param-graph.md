@@ -212,9 +212,9 @@ MatrixInstK` as "LoopIters = MatrixInstK" — simply false.
 `tools/param_graph_formulas.py` replays a field's sites in source order against real
 solutions: a site applies only when its guard evaluates true, and `//=` and friends mutate
 the running value. The result is compared with what the generator actually wrote. Over
-**26 235 solutions** sampled across the six archs, **64 fields resolved at least once** and
-for **37 of them the composed rule reproduces the shipped value on every solution** — 20
-computing from other fields, 17 constants, and **12 requiring more than one site**:
+**26 235 solutions** sampled across the six archs, **71 fields resolved at least once** and
+for **38 of them the composed rule reproduces the shipped value on every solution** — 21
+computing from other fields, 17 constants, and **13 requiring more than one site**:
 
 | field | composed rule | sites | solutions |
 |---|---|---:|---:|
@@ -232,22 +232,46 @@ formulas verified". That number was inflated: the checker evaluated each site's 
 state['NonTemporal']` is guarded by `NonTemporal != -1` (`Solution.py:3732`), and shipped
 solutions have `NonTemporal == -1`, so the site never fires — yet it was counted as a
 disagreement. Evaluating guards and composing sites gives fewer claims and far higher
-precision: 37 of 64 resolved fields (58%) against the old 57 of 180 (32%), and the fields that
+precision: 38 of 71 resolved fields (54%) against the old 57 of 180 (32%), and the fields that
 drop out are now honestly reported as *unresolved* rather than scored. `LoopUnroll` is the
 clearest illustration: its single-site form matched only because `InnerUnroll` is 1 by
 default; the composed two-site rule is the actual rule.
 
-The 27 fields that match only partially are reported with a counter-example each. A partial
+The 33 fields that match only partially are reported with a counter-example each. A partial
 result does not mean a wrong rule — it means something outside the recorded sites also sets
 the field (a helper, a site in another module, or control flow this replay does not model).
 Listing them is what stops the graph being read as computing fields it cannot. Full table:
 `notes/param-formulas.md`.
 
-Three honest limits: a *constant* rule agreeing only says the sampled corpus never took a
-branch setting the field otherwise; the sample excludes logic files above 12 MB, since a real
-YAML parse of the largest shipped files costs minutes for no extra coverage; and the replay
-models guards and source order, not the generator's full control flow (early returns, loops,
-cross-module helpers), which is why 200 of the 264 fields never resolve at all.
+**Why the other 193 fields never resolve — the ceiling is the data, not the extraction.**
+Counting every (field, solution) attempt over a sample, the failures break down as:
+
+| reason | share | fixable? |
+|---|---:|---|
+| the field is absent from the shipped solution | 46% | no — 106 of 264 fields are never serialized |
+| guard references something outside the solution | 17% | no — `isaInfoMap`, `asmCaps`, `archCaps`, `isa` |
+| guard evaluates but raises | 16% | no — it reads another non-serialized field |
+| expression raises | 6% | mostly no — `DataType` methods (§ below) |
+| no site applies | 7% | n/a — the field is set outside the recorded sites |
+
+Two structural blockers, both verified rather than assumed. First, **the shipped logic records
+the selected solution, not the generator's full intermediate state**: 106 of the 264 derived
+fields never appear in a logic YAML at all, so nothing can be checked against them. Second,
+the rules that survive often call into objects the YAML flattens — 20 recorded rules call
+`.numBytes()` and another 28 call `DataType` predicates such as `.isHalf()` / `.is8bitFloat()`,
+which cannot run because the YAML stores the data type as an integer, not a `DataType` object.
+Architecture capability tables (`isaInfoMap`, `asmCaps`) are outside a solution dict by
+construction for the same reason.
+
+Inlining single-assignment locals (`bufferLoad = state["BufferLoad"] and ...`,
+`Solution.py:3865`) into the recorded rules was worth doing — it cut "guard not evaluable" by
+16% and raised resolved attempts by 22%, taking resolved fields from 64 to 71 — but it does
+not move either structural blocker. Going further would mean reimplementing the generator's
+`DataType` and capability tables, which is a far larger undertaking than the graph warrants.
+
+Two further limits: a *constant* rule agreeing only says the sampled corpus never took a
+branch setting the field otherwise; and the sample excludes logic files above 12 MB, since a
+real YAML parse of the largest shipped files costs minutes for no extra coverage.
 
 ---
 
@@ -1088,13 +1112,17 @@ logic directory for **gfx1201** and **gfx1151** (alongside `Equality/`, `GridBas
    goal is therefore extrapolation from gfx1200/gfx1201/gfx1250, and §3's distinct-value map
    crossed with §7.1's Origami-gap column is the honest statement of how much of the space we
    would have to predict blind.
-6. ~~**Derived-node semantics.**~~ **Done** — §2.6. Every assignment site of a derived field
-   is recorded with its guard and operator, and `param_graph_formulas.py` composes them into
-   a rule and checks it against 26 235 shipped solutions: 37 of the 64 fields that resolve
-   are reproduced exactly, 12 of them needing multi-site composition. What remains open is
-   the long tail: 200 of 264 fields never resolve, because the replay models guards and
-   source order but not the generator's full control flow (early returns, loops, helpers in
-   other modules). Closing that needs real control-flow analysis, not more site collection.
+6. ~~**Derived-node semantics.**~~ **Done, and the ceiling is now characterised** — §2.6.
+   Every assignment site of a derived field is recorded with its guard and operator, with
+   single-assignment locals inlined so the rule is self-contained; `param_graph_formulas.py`
+   composes them and checks against 26 235 shipped solutions. 38 of the 71 fields that
+   resolve are reproduced exactly, 13 needing multi-site composition.
+   **This is close to the achievable limit, and the limit is the shipped data rather than
+   the extraction**: 106 of 264 derived fields are never serialized into a logic YAML, and
+   most surviving rules depend on `DataType` objects the YAML flattens to integers or on
+   architecture capability tables (`isaInfoMap`, `asmCaps`) that are not solution fields at
+   all. Going further means reimplementing those, which is a much larger project than the
+   graph warrants — so treat this item as closed rather than merely parked.
 
 7. **Problem classes are a coarse conditioning variable.** gfx1151 has only 5, so its
    conditional NMI is estimated from few groups and its `family-structure` verdicts are less

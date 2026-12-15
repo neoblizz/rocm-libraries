@@ -35,6 +35,7 @@ is built from code alone and carries no empirical edges.
 
 import argparse
 import ast
+import copy
 import json
 import os
 import re
@@ -279,6 +280,63 @@ def _refs(node, aliases=None):
     return names
 
 
+class _AliasInliner(ast.NodeTransformer):
+    """Replace local names with the expression they were bound to.
+
+    Solution.py routinely lifts a sub-expression into a local and writes the rule
+    against the local -- `bufferLoad = state["BufferLoad"] and ...` then
+    `if not bufferLoad: ...`. Recording the guard verbatim leaves it unevaluable,
+    which is the single largest reason a derived field cannot be replayed.
+    Inlining the binding makes the rule self-contained.
+
+    Bounded recursion: an alias may be defined in terms of another. Depth is
+    capped so a self-referential or mutually-referential binding cannot loop.
+    """
+
+    def __init__(self, bindings, depth=4):
+        self.bindings = bindings
+        self.depth = depth
+
+    def visit_Name(self, node):
+        if self.depth <= 0 or not isinstance(node.ctx, ast.Load):
+            return node
+        repl = self.bindings.get(node.id)
+        if repl is None:
+            return node
+        inner = _AliasInliner(self.bindings, self.depth - 1).visit(
+            copy.deepcopy(repl))
+        return inner
+
+
+def inline_aliases(node, bindings):
+    """A copy of `node` with single-assignment local names inlined."""
+    if not bindings:
+        return node
+    return ast.fix_missing_locations(
+        _AliasInliner(bindings).visit(copy.deepcopy(node)))
+
+
+def build_alias_exprs(func):
+    """{local name: bound expression AST} for locals assigned exactly once.
+
+    Same single-assignment restriction as build_aliases: a name rebound later is
+    dropped rather than mis-inlined.
+    """
+    counts = Counter()
+    bound = {}
+    for node in ast.walk(func):
+        if isinstance(node, (ast.Assign, ast.AugAssign, ast.For, ast.NamedExpr)):
+            targets = (node.targets if isinstance(node, ast.Assign) else [node.target])
+            for t in targets:
+                for sub in ast.walk(t):
+                    if isinstance(sub, ast.Name):
+                        counts[sub.id] += 1
+        if isinstance(node, ast.Assign) and len(node.targets) == 1 \
+                and isinstance(node.targets[0], ast.Name):
+            bound[node.targets[0].id] = node.value
+    return {k: v for k, v in bound.items() if counts[k] == 1}
+
+
 def build_aliases(func):
     """{local name: parameter} for locals bound exactly once to a `state[...]` read.
 
@@ -400,6 +458,18 @@ def extract_constraints_and_derivations(path, known):
             parents[child] = node
 
     alias_cache = {}
+    alias_expr_cache = {}
+
+    def alias_exprs_for(node):
+        """Inlinable local bindings of the function this node sits in."""
+        cur = node
+        while cur in parents:
+            cur = parents[cur]
+            if isinstance(cur, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                if id(cur) not in alias_expr_cache:
+                    alias_expr_cache[id(cur)] = build_alias_exprs(cur)
+                return alias_expr_cache[id(cur)]
+        return {}
 
     def aliases_for(node):
         """Alias map of the function this node sits in ({} at module level)."""
@@ -522,17 +592,23 @@ def extract_constraints_and_derivations(path, known):
                     ast.BitOr: "|=", ast.BitAnd: "&=", ast.BitXor: "^=",
                     ast.LShift: "<<=", ast.RShift: ">>=",
                 }.get(type(node.op), "op=")
+            # Inline single-assignment locals so the recorded rule is
+            # self-contained; purity is judged on the inlined form, since that
+            # is what a replay would evaluate.
+            ax = alias_exprs_for(node)
+            value_inl = inline_aliases(node.value, ax)
+            guards = enclosing_tests(node)[:1]
+            guard_inl = inline_aliases(guards[0], ax) if guards else None
             try:
-                expr = ast.unparse(node.value)
+                expr = ast.unparse(value_inl)
             except Exception:  # pragma: no cover - very old Python
                 expr = None
-            guards = enclosing_tests(node)[:1]
             try:
-                guard = ast.unparse(guards[0]) if guards else None
+                guard = ast.unparse(guard_inl) if guard_inl is not None else None
             except Exception:  # pragma: no cover
                 guard = None
-            pure = isinstance(node, ast.Assign) and _is_pure(node.value, known)
-            guard_pure = bool(guards) and _is_pure(guards[0], known)
+            pure = isinstance(node, ast.Assign) and _is_pure(value_inl, known)
+            guard_pure = guard_inl is not None and _is_pure(guard_inl, known)
             for dst in dsts:
                 derivations.append({
                     "dst": dst,

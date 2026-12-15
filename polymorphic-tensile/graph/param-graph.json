@@ -9660,7 +9660,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:1954",
-     "expr": "bool(clusterPeersShareTiles and isaInfoMap[state['ISA']].archCaps.get('HasTDMMulticast', True))"
+     "expr": "bool(bool(state['ClusterDim'] != [1, 1] and (not isPersistent(state) or streamKCluster(state))) and isaInfoMap[state['ISA']].archCaps.get('HasTDMMulticast', True))"
     }
    ],
    "kind": "derivation",
@@ -9673,7 +9673,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:1954",
-     "expr": "bool(clusterPeersShareTiles and isaInfoMap[state['ISA']].archCaps.get('HasTDMMulticast', True))"
+     "expr": "bool(bool(state['ClusterDim'] != [1, 1] and (not isPersistent(state) or streamKCluster(state))) and isaInfoMap[state['ISA']].archCaps.get('HasTDMMulticast', True))"
     }
    ],
    "kind": "derivation",
@@ -9686,7 +9686,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:1957",
-     "expr": "bool(clusterPeersShareTiles and state['TDMInst'] != 0 and isaInfoMap[state['ISA']].asmCaps.get('HasClusterBarrier', False))"
+     "expr": "bool(bool(state['ClusterDim'] != [1, 1] and (not isPersistent(state) or streamKCluster(state))) and state['TDMInst'] != 0 and isaInfoMap[state['ISA']].asmCaps.get('HasClusterBarrier', False))"
     }
    ],
    "kind": "derivation",
@@ -9699,7 +9699,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:1957",
-     "expr": "bool(clusterPeersShareTiles and state['TDMInst'] != 0 and isaInfoMap[state['ISA']].asmCaps.get('HasClusterBarrier', False))"
+     "expr": "bool(bool(state['ClusterDim'] != [1, 1] and (not isPersistent(state) or streamKCluster(state))) and state['TDMInst'] != 0 and isaInfoMap[state['ISA']].asmCaps.get('HasClusterBarrier', False))"
     }
    ],
    "kind": "derivation",
@@ -9712,7 +9712,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:1957",
-     "expr": "bool(clusterPeersShareTiles and state['TDMInst'] != 0 and isaInfoMap[state['ISA']].asmCaps.get('HasClusterBarrier', False))"
+     "expr": "bool(bool(state['ClusterDim'] != [1, 1] and (not isPersistent(state) or streamKCluster(state))) and state['TDMInst'] != 0 and isaInfoMap[state['ISA']].asmCaps.get('HasClusterBarrier', False))"
     }
    ],
    "kind": "derivation",
@@ -9725,11 +9725,13 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:2626",
-     "expr": "numElementsPerWorkGroup // state['NumThreads']"
+     "expr": "state['MacroTile0'] * state['MacroTile1'] // state['NumThreads']",
+     "pure": true
     },
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:7005",
-     "expr": "numElementsPerWorkGroup // state['NumThreads']"
+     "expr": "state['MacroTile0'] * state['MacroTile1'] * state['NumWaveSplitK'] // state['NumThreads']",
+     "pure": true
     }
    ],
    "kind": "derivation",
@@ -9742,11 +9744,13 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:2626",
-     "expr": "numElementsPerWorkGroup // state['NumThreads']"
+     "expr": "state['MacroTile0'] * state['MacroTile1'] // state['NumThreads']",
+     "pure": true
     },
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:7005",
-     "expr": "numElementsPerWorkGroup // state['NumThreads']"
+     "expr": "state['MacroTile0'] * state['MacroTile1'] * state['NumWaveSplitK'] // state['NumThreads']",
+     "pure": true
     }
    ],
    "kind": "derivation",
@@ -9759,11 +9763,13 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:2626",
-     "expr": "numElementsPerWorkGroup // state['NumThreads']"
+     "expr": "state['MacroTile0'] * state['MacroTile1'] // state['NumThreads']",
+     "pure": true
     },
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:7005",
-     "expr": "numElementsPerWorkGroup // state['NumThreads']"
+     "expr": "state['MacroTile0'] * state['MacroTile1'] * state['NumWaveSplitK'] // state['NumThreads']",
+     "pure": true
     }
    ],
    "kind": "derivation",
@@ -9820,7 +9826,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3472",
-     "expr": "0 if isPersistentDataParallel(state) or state['GlobalSplitUAlgorithm'] == 'AtomicDest' else computeBytes"
+     "expr": "0 if isPersistentDataParallel(state) or state['GlobalSplitUAlgorithm'] == 'AtomicDest' else int(state['ProblemType']['ComputeDataType'].numBytes())"
     }
    ],
    "kind": "derivation",
@@ -9833,7 +9839,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3472",
-     "expr": "0 if isPersistentDataParallel(state) or state['GlobalSplitUAlgorithm'] == 'AtomicDest' else computeBytes"
+     "expr": "0 if isPersistentDataParallel(state) or state['GlobalSplitUAlgorithm'] == 'AtomicDest' else int(state['ProblemType']['ComputeDataType'].numBytes())"
     }
    ],
    "kind": "derivation",
@@ -9977,7 +9983,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:4027",
-     "expr": "isLDSTrEnabled(isaInfoMap[isa].asmCaps, state['LDSTrInst'], state['UnrollMajorLDSA'], state['DirectToVgprA'], numBytesA)"
+     "expr": "isLDSTrEnabled(isaInfoMap[isa].asmCaps, state['LDSTrInst'], state['UnrollMajorLDSA'], state['DirectToVgprA'], state['ProblemType']['MacDataTypeA'].numBytes())"
     }
    ],
    "kind": "derivation",
@@ -9990,7 +9996,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:4027",
-     "expr": "isLDSTrEnabled(isaInfoMap[isa].asmCaps, state['LDSTrInst'], state['UnrollMajorLDSA'], state['DirectToVgprA'], numBytesA)"
+     "expr": "isLDSTrEnabled(isaInfoMap[isa].asmCaps, state['LDSTrInst'], state['UnrollMajorLDSA'], state['DirectToVgprA'], state['ProblemType']['MacDataTypeA'].numBytes())"
     }
    ],
    "kind": "derivation",
@@ -10003,7 +10009,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:4027",
-     "expr": "isLDSTrEnabled(isaInfoMap[isa].asmCaps, state['LDSTrInst'], state['UnrollMajorLDSA'], state['DirectToVgprA'], numBytesA)"
+     "expr": "isLDSTrEnabled(isaInfoMap[isa].asmCaps, state['LDSTrInst'], state['UnrollMajorLDSA'], state['DirectToVgprA'], state['ProblemType']['MacDataTypeA'].numBytes())"
     }
    ],
    "kind": "derivation",
@@ -10016,7 +10022,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:4027",
-     "expr": "isLDSTrEnabled(isaInfoMap[isa].asmCaps, state['LDSTrInst'], state['UnrollMajorLDSA'], state['DirectToVgprA'], numBytesA)"
+     "expr": "isLDSTrEnabled(isaInfoMap[isa].asmCaps, state['LDSTrInst'], state['UnrollMajorLDSA'], state['DirectToVgprA'], state['ProblemType']['MacDataTypeA'].numBytes())"
     }
    ],
    "kind": "derivation",
@@ -10029,7 +10035,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:4029",
-     "expr": "isLDSTrEnabled(isaInfoMap[isa].asmCaps, state['LDSTrInst'], state['UnrollMajorLDSB'], state['DirectToVgprB'], numBytesB)"
+     "expr": "isLDSTrEnabled(isaInfoMap[isa].asmCaps, state['LDSTrInst'], state['UnrollMajorLDSB'], state['DirectToVgprB'], state['ProblemType']['MacDataTypeB'].numBytes())"
     }
    ],
    "kind": "derivation",
@@ -10042,7 +10048,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:4029",
-     "expr": "isLDSTrEnabled(isaInfoMap[isa].asmCaps, state['LDSTrInst'], state['UnrollMajorLDSB'], state['DirectToVgprB'], numBytesB)"
+     "expr": "isLDSTrEnabled(isaInfoMap[isa].asmCaps, state['LDSTrInst'], state['UnrollMajorLDSB'], state['DirectToVgprB'], state['ProblemType']['MacDataTypeB'].numBytes())"
     }
    ],
    "kind": "derivation",
@@ -10055,7 +10061,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:4029",
-     "expr": "isLDSTrEnabled(isaInfoMap[isa].asmCaps, state['LDSTrInst'], state['UnrollMajorLDSB'], state['DirectToVgprB'], numBytesB)"
+     "expr": "isLDSTrEnabled(isaInfoMap[isa].asmCaps, state['LDSTrInst'], state['UnrollMajorLDSB'], state['DirectToVgprB'], state['ProblemType']['MacDataTypeB'].numBytes())"
     }
    ],
    "kind": "derivation",
@@ -10068,7 +10074,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:4029",
-     "expr": "isLDSTrEnabled(isaInfoMap[isa].asmCaps, state['LDSTrInst'], state['UnrollMajorLDSB'], state['DirectToVgprB'], numBytesB)"
+     "expr": "isLDSTrEnabled(isaInfoMap[isa].asmCaps, state['LDSTrInst'], state['UnrollMajorLDSB'], state['DirectToVgprB'], state['ProblemType']['MacDataTypeB'].numBytes())"
     }
    ],
    "kind": "derivation",
@@ -10094,7 +10100,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:4041",
-     "expr": "state['DirectToVgprA'] and state['ProblemType']['TLUA'] and (numBytesA == 1 and isaInfoMap[isa].asmCaps['HasGLTr8B64'] or (numBytesA == 2 and isaInfoMap[isa].asmCaps['HasGLTr16B128']))"
+     "expr": "state['DirectToVgprA'] and state['ProblemType']['TLUA'] and (state['ProblemType']['MacDataTypeA'].numBytes() == 1 and isaInfoMap[isa].asmCaps['HasGLTr8B64'] or (state['ProblemType']['MacDataTypeA'].nu"
     }
    ],
    "kind": "derivation",
@@ -10107,7 +10113,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:4041",
-     "expr": "state['DirectToVgprA'] and state['ProblemType']['TLUA'] and (numBytesA == 1 and isaInfoMap[isa].asmCaps['HasGLTr8B64'] or (numBytesA == 2 and isaInfoMap[isa].asmCaps['HasGLTr16B128']))"
+     "expr": "state['DirectToVgprA'] and state['ProblemType']['TLUA'] and (state['ProblemType']['MacDataTypeA'].numBytes() == 1 and isaInfoMap[isa].asmCaps['HasGLTr8B64'] or (state['ProblemType']['MacDataTypeA'].nu"
     }
    ],
    "kind": "derivation",
@@ -10120,7 +10126,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:4045",
-     "expr": "state['DirectToVgprB'] and state['ProblemType']['TLUB'] and (numBytesB == 1 and isaInfoMap[isa].asmCaps['HasGLTr8B64'] or (numBytesB == 2 and isaInfoMap[isa].asmCaps['HasGLTr16B128']))"
+     "expr": "state['DirectToVgprB'] and state['ProblemType']['TLUB'] and (state['ProblemType']['MacDataTypeB'].numBytes() == 1 and isaInfoMap[isa].asmCaps['HasGLTr8B64'] or (state['ProblemType']['MacDataTypeB'].nu"
     }
    ],
    "kind": "derivation",
@@ -10133,7 +10139,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:4045",
-     "expr": "state['DirectToVgprB'] and state['ProblemType']['TLUB'] and (numBytesB == 1 and isaInfoMap[isa].asmCaps['HasGLTr8B64'] or (numBytesB == 2 and isaInfoMap[isa].asmCaps['HasGLTr16B128']))"
+     "expr": "state['DirectToVgprB'] and state['ProblemType']['TLUB'] and (state['ProblemType']['MacDataTypeB'].numBytes() == 1 and isaInfoMap[isa].asmCaps['HasGLTr8B64'] or (state['ProblemType']['MacDataTypeB'].nu"
     }
    ],
    "kind": "derivation",
@@ -10202,7 +10208,8 @@
     },
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:1604",
-     "expr": "minASEMforMX"
+     "expr": "32",
+     "pure": true
     },
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:4729",
@@ -10306,7 +10313,8 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:7005",
-     "expr": "numElementsPerWorkGroup // state['NumThreads']"
+     "expr": "state['MacroTile0'] * state['MacroTile1'] * state['NumWaveSplitK'] // state['NumThreads']",
+     "pure": true
     }
    ],
    "kind": "derivation",
@@ -10742,7 +10750,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:8717",
-     "expr": "int(math.ceil(liveEnd / 256) * 256) if tdmStoreBytes else 0"
+     "expr": "int(math.ceil((state['LdsOffsetBias'] + epilogueSize if epilogueSize else 0) / 256) * 256) if tdmStoreBytes else 0"
     }
    ],
    "kind": "derivation",
@@ -10805,32 +10813,6 @@
   },
   {
    "directed": true,
-   "dst": "StaggerU",
-   "evidence": [
-    {
-     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:579",
-     "via": "_disableRuntimeStaggerU() defined at projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:568"
-    }
-   ],
-   "kind": "derivation",
-   "src": "PrefetchAcrossPersistent",
-   "weight": 1
-  },
-  {
-   "directed": true,
-   "dst": "StaggerU",
-   "evidence": [
-    {
-     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:579",
-     "via": "_disableRuntimeStaggerU() defined at projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:568"
-    }
-   ],
-   "kind": "derivation",
-   "src": "TDMInst",
-   "weight": 1
-  },
-  {
-   "directed": true,
    "dst": "StaggerUMapping",
    "evidence": [
     {
@@ -10912,12 +10894,25 @@
    "dst": "StaggerU",
    "evidence": [
     {
-     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:583",
+     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:579",
      "via": "_disableRuntimeStaggerU() defined at projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:568"
     }
    ],
    "kind": "derivation",
-   "src": "ClusterDim",
+   "src": "PrefetchAcrossPersistent",
+   "weight": 1
+  },
+  {
+   "directed": true,
+   "dst": "StaggerU",
+   "evidence": [
+    {
+     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:579",
+     "via": "_disableRuntimeStaggerU() defined at projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:568"
+    }
+   ],
+   "kind": "derivation",
+   "src": "TDMInst",
    "weight": 1
   },
   {
@@ -10964,12 +10959,12 @@
    "dst": "StaggerU",
    "evidence": [
     {
-     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:592",
+     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:583",
      "via": "_disableRuntimeStaggerU() defined at projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:568"
     }
    ],
    "kind": "derivation",
-   "src": "ReuseAcrossPersistent",
+   "src": "ClusterDim",
    "weight": 1
   },
   {
@@ -11001,6 +10996,19 @@
   {
    "directed": true,
    "dst": "InternalSupportParams",
+   "evidence": [
+    {
+     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:592",
+     "via": "_disableRuntimeStaggerU() defined at projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:568"
+    }
+   ],
+   "kind": "derivation",
+   "src": "ReuseAcrossPersistent",
+   "weight": 1
+  },
+  {
+   "directed": true,
+   "dst": "StaggerU",
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:592",
@@ -11046,7 +11054,7 @@
   },
   {
    "directed": true,
-   "dst": "MatrixInstN",
+   "dst": "MatrixInstM",
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:1504",
@@ -11059,7 +11067,7 @@
   },
   {
    "directed": true,
-   "dst": "MatrixInstM",
+   "dst": "MatrixInstN",
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:1504",
@@ -11867,7 +11875,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:1806",
-     "expr": "dualPeriodMXFP8"
+     "expr": "(isa[:2] == (9, 5) and state['PrefetchGlobalRead'] == 2 and (state['ProblemType']['MXBlockA'] or state['ProblemType']['MXBlockB']) and state['ProblemType']['DataTypeA'].is8bitFloat() and state['Proble"
     },
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:5274",
@@ -11885,7 +11893,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:1806",
-     "expr": "dualPeriodMXFP8"
+     "expr": "(isa[:2] == (9, 5) and state['PrefetchGlobalRead'] == 2 and (state['ProblemType']['MXBlockA'] or state['ProblemType']['MXBlockB']) and state['ProblemType']['DataTypeA'].is8bitFloat() and state['Proble"
     }
    ],
    "kind": "derivation",
@@ -12057,7 +12065,7 @@
     },
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3476",
-     "expr": "computeBytes"
+     "expr": "int(state['ProblemType']['ComputeDataType'].numBytes())"
     }
    ],
    "kind": "derivation",
@@ -13815,7 +13823,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:5293",
-     "expr": "dualPeriodMXFP8"
+     "expr": "state.get('_DualPeriodMXFP8', False) and state['MXScaleFormat'] == 'HostPreSwizzle' and mxDepthUFinerThanScaleSwizzleTile(depthuList[index[0]])"
     },
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:5274",
@@ -14508,7 +14516,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:8086",
-     "expr": "baseB + offBinB"
+     "expr": "numLdsBlkA * (state['LdsOffsetA'] + state['LdsNumElementsAlignedA'] + state['LdsNumElementsAlignedMXSA']) + state['LdsNumElementsAlignedMXSB']"
     }
    ],
    "kind": "derivation",
@@ -14665,7 +14673,7 @@
     },
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:8150",
-     "expr": "state['PrefetchGlobalRead'] == 2 and state['1LDSBuffer'] == 0 and (numLdsBlk == 2) and (offsetBlk + roundupOffsetBlk > state['MaxLDS'])"
+     "expr": "state['PrefetchGlobalRead'] == 2 and state['1LDSBuffer'] == 0 and (numLdsBlk == 2) and (offsetBlk + (int(2 ** math.ceil(math.log(offsetBlk, 2))) if offsetBlk > 0 else 0) > state['MaxLDS'])"
     },
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:8154",
@@ -14705,7 +14713,7 @@
     },
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:8303",
-     "expr": "_pairedOffsets"
+     "expr": "segPairedOffsets(state)"
     }
    ],
    "kind": "derivation",
@@ -14722,7 +14730,7 @@
     },
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:8303",
-     "expr": "_pairedOffsets"
+     "expr": "segPairedOffsets(state)"
     }
    ],
    "kind": "derivation",
@@ -14794,7 +14802,7 @@
     },
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:8374",
-     "expr": "storeRegs // 4"
+     "expr": "state['StoreVectorWidth'] * state['ProblemType']['ComputeDataType'].numRegisters() // 4"
     }
    ],
    "kind": "derivation",
@@ -14947,7 +14955,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:8477",
-     "expr": "1 if autoInitCIterWmma else 0"
+     "expr": "1 if state['EnableMatrixInstruction'] and (not state['LdsInitCVgprs']) and (not state['ForceUnrollSubIter']) and (not state['ProblemType']['DataType'].isComplex()) and (not state['ProblemType']['Spars"
     }
    ],
    "kind": "derivation",
@@ -14960,7 +14968,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:8477",
-     "expr": "1 if autoInitCIterWmma else 0"
+     "expr": "1 if state['EnableMatrixInstruction'] and (not state['LdsInitCVgprs']) and (not state['ForceUnrollSubIter']) and (not state['ProblemType']['DataType'].isComplex()) and (not state['ProblemType']['Spars"
     }
    ],
    "kind": "derivation",
@@ -14973,7 +14981,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:8477",
-     "expr": "1 if autoInitCIterWmma else 0"
+     "expr": "1 if state['EnableMatrixInstruction'] and (not state['LdsInitCVgprs']) and (not state['ForceUnrollSubIter']) and (not state['ProblemType']['DataType'].isComplex()) and (not state['ProblemType']['Spars"
     }
    ],
    "kind": "derivation",
@@ -14986,7 +14994,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:8585",
-     "expr": "ldsNumBytesRemapCNonGSU"
+     "expr": "int(ldsNumBytesRemapC * multiplier)"
     }
    ],
    "kind": "derivation",
@@ -14999,7 +15007,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:8586",
-     "expr": "ldsNumBytesRemapCGSU"
+     "expr": "int(ldsNumBytesRemapC * computeBytes)"
     }
    ],
    "kind": "derivation",
@@ -15103,7 +15111,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:8713",
-     "expr": "tdmStorePads[0]"
+     "expr": "tdmStoreLdsPads(state)[0]"
     }
    ],
    "kind": "derivation",
@@ -15503,7 +15511,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:9443",
-     "expr": "max(state['PrefetchGlobalRead'] + 1, kMax or 0)"
+     "expr": "max(state['PrefetchGlobalRead'] + 1, Solution.rapMaxResidentKTiles(state, problemType, isa, isaInfoMap, packedC0, packedC1) or 0)"
     }
    ],
    "kind": "derivation",
@@ -15516,7 +15524,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:9443",
-     "expr": "max(state['PrefetchGlobalRead'] + 1, kMax or 0)"
+     "expr": "max(state['PrefetchGlobalRead'] + 1, Solution.rapMaxResidentKTiles(state, problemType, isa, isaInfoMap, packedC0, packedC1) or 0)"
     }
    ],
    "kind": "derivation",
@@ -16366,7 +16374,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:1815",
-     "expr": "duUnit"
+     "expr": "subtileNumSubIterK(state, (isgfx950 and state['PrefetchGlobalRead'] == 2 and (state['ProblemType']['MXBlockA'] or state['ProblemType']['MXBlockB']) and state['ProblemType']['DataTypeA'].is8bitFloat() "
     }
    ],
    "kind": "derivation",
@@ -16379,7 +16387,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:1815",
-     "expr": "duUnit"
+     "expr": "subtileNumSubIterK(state, (isgfx950 and state['PrefetchGlobalRead'] == 2 and (state['ProblemType']['MXBlockA'] or state['ProblemType']['MXBlockB']) and state['ProblemType']['DataTypeA'].is8bitFloat() "
     }
    ],
    "kind": "derivation",
@@ -16392,7 +16400,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:1815",
-     "expr": "duUnit"
+     "expr": "subtileNumSubIterK(state, (isgfx950 and state['PrefetchGlobalRead'] == 2 and (state['ProblemType']['MXBlockA'] or state['ProblemType']['MXBlockB']) and state['ProblemType']['DataTypeA'].is8bitFloat() "
     }
    ],
    "kind": "derivation",
@@ -16471,23 +16479,6 @@
   },
   {
    "directed": true,
-   "dst": "StaggerU",
-   "evidence": [
-    {
-     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3212",
-     "via": "_disableRuntimeStaggerU() defined at projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:568"
-    },
-    {
-     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:4800",
-     "via": "_disableRuntimeStaggerU() defined at projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:568"
-    }
-   ],
-   "kind": "derivation",
-   "src": "ProblemType",
-   "weight": 2
-  },
-  {
-   "directed": true,
    "dst": "StaggerUMapping",
    "evidence": [
     {
@@ -16506,6 +16497,23 @@
   {
    "directed": true,
    "dst": "StaggerUStride",
+   "evidence": [
+    {
+     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3212",
+     "via": "_disableRuntimeStaggerU() defined at projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:568"
+    },
+    {
+     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:4800",
+     "via": "_disableRuntimeStaggerU() defined at projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:568"
+    }
+   ],
+   "kind": "derivation",
+   "src": "ProblemType",
+   "weight": 2
+  },
+  {
+   "directed": true,
+   "dst": "StaggerU",
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3212",
@@ -17479,7 +17487,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:5545",
-     "expr": "int(target_stagger_stride)"
+     "expr": "int(state['DepthU'] * bpeAB)"
     }
    ],
    "kind": "derivation",
@@ -17773,7 +17781,8 @@
     },
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:7244",
-     "expr": "int(transposeLDSMetadata)"
+     "expr": "int(int(state['TransposeLDSMetadata']))",
+     "pure": true
     }
    ],
    "kind": "derivation",
@@ -17950,7 +17959,7 @@
     },
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:6535",
-     "expr": "mOStrideBytes"
+     "expr": "int(SWIZZLE_BLOCK_ROWS * state['_DepthUA'] * bpeA)"
     }
    ],
    "kind": "derivation",
@@ -17996,7 +18005,7 @@
     },
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:6579",
-     "expr": "nOStrideBytes"
+     "expr": "int(SWIZZLE_BLOCK_ROWS * state['_DepthUB'] * state['ProblemType']['DataTypeB'].numBytes())"
     }
    ],
    "kind": "derivation",
@@ -18262,7 +18271,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:8303",
-     "expr": "_pairedOffsets"
+     "expr": "segPairedOffsets(state)"
     }
    ],
    "kind": "derivation",
@@ -18578,7 +18587,8 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:8368",
-     "expr": "1 if numStoreElements >= 4 else 0"
+     "expr": "1 if state['NumElementsPerThread'] // state['StoreVectorWidth'] >= 4 else 0",
+     "pure": true
     }
    ],
    "kind": "derivation",
@@ -18591,7 +18601,8 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:8368",
-     "expr": "1 if numStoreElements >= 4 else 0"
+     "expr": "1 if state['NumElementsPerThread'] // state['StoreVectorWidth'] >= 4 else 0",
+     "pure": true
     }
    ],
    "kind": "derivation",
@@ -18604,7 +18615,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:8374",
-     "expr": "storeRegs // 4"
+     "expr": "state['StoreVectorWidth'] * state['ProblemType']['ComputeDataType'].numRegisters() // 4"
     }
    ],
    "kind": "derivation",
@@ -18617,7 +18628,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:8374",
-     "expr": "storeRegs // 4"
+     "expr": "state['StoreVectorWidth'] * state['ProblemType']['ComputeDataType'].numRegisters() // 4"
     }
    ],
    "kind": "derivation",
@@ -18707,19 +18718,6 @@
   },
   {
    "directed": true,
-   "dst": "StaggerU",
-   "evidence": [
-    {
-     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:8902",
-     "via": "_disableRuntimeStaggerU() defined at projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:568"
-    }
-   ],
-   "kind": "derivation",
-   "src": "PrefetchGL2",
-   "weight": 1
-  },
-  {
-   "directed": true,
    "dst": "StaggerUMapping",
    "evidence": [
     {
@@ -18747,6 +18745,19 @@
   {
    "directed": true,
    "dst": "InternalSupportParams",
+   "evidence": [
+    {
+     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:8902",
+     "via": "_disableRuntimeStaggerU() defined at projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:568"
+    }
+   ],
+   "kind": "derivation",
+   "src": "PrefetchGL2",
+   "weight": 1
+  },
+  {
+   "directed": true,
+   "dst": "StaggerU",
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:8902",
@@ -19766,19 +19777,6 @@
   },
   {
    "directed": true,
-   "dst": "StaggerU",
-   "evidence": [
-    {
-     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:4800",
-     "via": "_disableRuntimeStaggerU() defined at projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:568"
-    }
-   ],
-   "kind": "derivation",
-   "src": "TailloopInNll",
-   "weight": 1
-  },
-  {
-   "directed": true,
    "dst": "StaggerUMapping",
    "evidence": [
     {
@@ -19806,6 +19804,19 @@
   {
    "directed": true,
    "dst": "InternalSupportParams",
+   "evidence": [
+    {
+     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:4800",
+     "via": "_disableRuntimeStaggerU() defined at projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:568"
+    }
+   ],
+   "kind": "derivation",
+   "src": "TailloopInNll",
+   "weight": 1
+  },
+  {
+   "directed": true,
+   "dst": "StaggerU",
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:4800",
@@ -20445,7 +20456,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:8150",
-     "expr": "state['PrefetchGlobalRead'] == 2 and state['1LDSBuffer'] == 0 and (numLdsBlk == 2) and (offsetBlk + roundupOffsetBlk > state['MaxLDS'])"
+     "expr": "state['PrefetchGlobalRead'] == 2 and state['1LDSBuffer'] == 0 and (numLdsBlk == 2) and (offsetBlk + (int(2 ** math.ceil(math.log(offsetBlk, 2))) if offsetBlk > 0 else 0) > state['MaxLDS'])"
     },
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:8154",
@@ -20472,7 +20483,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:8150",
-     "expr": "state['PrefetchGlobalRead'] == 2 and state['1LDSBuffer'] == 0 and (numLdsBlk == 2) and (offsetBlk + roundupOffsetBlk > state['MaxLDS'])"
+     "expr": "state['PrefetchGlobalRead'] == 2 and state['1LDSBuffer'] == 0 and (numLdsBlk == 2) and (offsetBlk + (int(2 ** math.ceil(math.log(offsetBlk, 2))) if offsetBlk > 0 else 0) > state['MaxLDS'])"
     },
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:8154",
@@ -21070,7 +21081,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:6535",
-     "expr": "mOStrideBytes"
+     "expr": "int(SWIZZLE_BLOCK_ROWS * state['_DepthUA'] * bpeA)"
     }
    ],
    "kind": "derivation",
@@ -21083,7 +21094,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:6535",
-     "expr": "mOStrideBytes"
+     "expr": "int(SWIZZLE_BLOCK_ROWS * state['_DepthUA'] * bpeA)"
     }
    ],
    "kind": "derivation",
@@ -21096,7 +21107,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:6535",
-     "expr": "mOStrideBytes"
+     "expr": "int(SWIZZLE_BLOCK_ROWS * state['_DepthUA'] * bpeA)"
     }
    ],
    "kind": "derivation",
@@ -21109,7 +21120,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:6535",
-     "expr": "mOStrideBytes"
+     "expr": "int(SWIZZLE_BLOCK_ROWS * state['_DepthUA'] * bpeA)"
     }
    ],
    "kind": "derivation",
@@ -21174,7 +21185,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:6579",
-     "expr": "nOStrideBytes"
+     "expr": "int(SWIZZLE_BLOCK_ROWS * state['_DepthUB'] * state['ProblemType']['DataTypeB'].numBytes())"
     }
    ],
    "kind": "derivation",
@@ -21187,7 +21198,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:6579",
-     "expr": "nOStrideBytes"
+     "expr": "int(SWIZZLE_BLOCK_ROWS * state['_DepthUB'] * state['ProblemType']['DataTypeB'].numBytes())"
     }
    ],
    "kind": "derivation",
@@ -21200,7 +21211,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:6579",
-     "expr": "nOStrideBytes"
+     "expr": "int(SWIZZLE_BLOCK_ROWS * state['_DepthUB'] * state['ProblemType']['DataTypeB'].numBytes())"
     }
    ],
    "kind": "derivation",
@@ -21213,7 +21224,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:6579",
-     "expr": "nOStrideBytes"
+     "expr": "int(SWIZZLE_BLOCK_ROWS * state['_DepthUB'] * state['ProblemType']['DataTypeB'].numBytes())"
     }
    ],
    "kind": "derivation",
@@ -21226,7 +21237,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:6580",
-     "expr": "int(16 / bpeB)"
+     "expr": "int(16 / state['ProblemType']['DataTypeB'].numBytes())"
     }
    ],
    "kind": "derivation",
@@ -21239,7 +21250,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:6580",
-     "expr": "int(16 / bpeB)"
+     "expr": "int(16 / state['ProblemType']['DataTypeB'].numBytes())"
     }
    ],
    "kind": "derivation",
@@ -21252,7 +21263,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:6580",
-     "expr": "int(16 / bpeB)"
+     "expr": "int(16 / state['ProblemType']['DataTypeB'].numBytes())"
     }
    ],
    "kind": "derivation",
@@ -21265,7 +21276,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:6580",
-     "expr": "int(16 / bpeB)"
+     "expr": "int(16 / state['ProblemType']['DataTypeB'].numBytes())"
     }
    ],
    "kind": "derivation",
@@ -22307,7 +22318,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Problem.py:1462",
-     "expr": "strideIdxA < unrollIdxA"
+     "expr": "state['IndexAssignmentsA'].index(state['Index01A']) < state['IndexAssignmentsA'].index(state['IndexUnroll'])"
     }
    ],
    "kind": "derivation",
@@ -22320,7 +22331,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Problem.py:1462",
-     "expr": "strideIdxA < unrollIdxA"
+     "expr": "state['IndexAssignmentsA'].index(state['Index01A']) < state['IndexAssignmentsA'].index(state['IndexUnroll'])"
     }
    ],
    "kind": "derivation",
@@ -22333,7 +22344,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Problem.py:1465",
-     "expr": "strideIdxB < unrollIdxB"
+     "expr": "state['IndexAssignmentsB'].index(state['Index01B']) < state['IndexAssignmentsB'].index(state['IndexUnroll'])"
     }
    ],
    "kind": "derivation",
@@ -22346,7 +22357,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Problem.py:1465",
-     "expr": "strideIdxB < unrollIdxB"
+     "expr": "state['IndexAssignmentsB'].index(state['Index01B']) < state['IndexAssignmentsB'].index(state['IndexUnroll'])"
     }
    ],
    "kind": "derivation",
@@ -22578,7 +22589,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Problem.py:1484",
-     "expr": "strideIdxM < unrollIdxM"
+     "expr": "state['IndexAssignmentsMetadata'].index(state['Index01Metadata']) < state['IndexAssignmentsMetadata'].index(state['IndexUnroll'])"
     }
    ],
    "kind": "derivation",
@@ -22591,7 +22602,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Problem.py:1484",
-     "expr": "strideIdxM < unrollIdxM"
+     "expr": "state['IndexAssignmentsMetadata'].index(state['Index01Metadata']) < state['IndexAssignmentsMetadata'].index(state['IndexUnroll'])"
     }
    ],
    "kind": "derivation",
@@ -22604,7 +22615,7 @@
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Problem.py:1484",
-     "expr": "strideIdxM < unrollIdxM"
+     "expr": "state['IndexAssignmentsMetadata'].index(state['Index01Metadata']) < state['IndexAssignmentsMetadata'].index(state['IndexUnroll'])"
     }
    ],
    "kind": "derivation",
@@ -76343,7 +76354,7 @@
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:8247",
      "expr": "0",
-     "guard": "ldsNumBytesAB <= max(ldsSizeOccupancy, 32768) or (state['ProblemType']['ComputeDataType'].numBytes() * state['MacroTile0'] * state['MacroTile1'] > 32768 * 4 and (not ldsNumBytesAB > isaInfoMap[isa].archCaps['DeviceLDS']))",
+     "guard": "ldsNumBytesAB <= max((2 if isa[0] == 11 else 1) * isaInfoMap[isa].archCaps['DeviceLDS'] // state['MaxOccupancy'], 32768) or (state['ProblemType']['ComputeDataType'].numBytes() * state['MacroTile0'] * state['MacroTile1'] > 32768 * 4 and (not ldsNumBytesAB > isaInfoMap[isa].archCaps['DeviceLDS']))",
      "guard_pure": false,
      "op": "=",
      "pure": true,
@@ -78047,11 +78058,11 @@
    "derivation_sites": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:1604",
-     "expr": "minASEMforMX",
-     "guard": "state['AssertSummationElementMultiple'] % minASEMforMX != 0",
-     "guard_pure": false,
+     "expr": "32",
+     "guard": "state['AssertSummationElementMultiple'] % 32 != 0",
+     "guard_pure": true,
      "op": "=",
-     "pure": false,
+     "pure": true,
      "srcs": [
       "ProblemType"
      ]
@@ -78737,7 +78748,7 @@
    "derivation_sites": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:1957",
-     "expr": "bool(clusterPeersShareTiles and state['TDMInst'] != 0 and isaInfoMap[state['ISA']].asmCaps.get('HasClusterBarrier', False))",
+     "expr": "bool(bool(state['ClusterDim'] != [1, 1] and (not isPersistent(state) or streamKCluster(state))) and state['TDMInst'] != 0 and isaInfoMap[state['ISA']].asmCaps.get('HasClusterBarrier', False))",
      "guard": null,
      "guard_pure": false,
      "op": "=",
@@ -79584,7 +79595,7 @@
    "derivation_sites": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:1815",
-     "expr": "duUnit",
+     "expr": "subtileNumSubIterK(state, (isgfx950 and state['PrefetchGlobalRead'] == 2 and (state['ProblemType']['MXBlockA'] or state['ProblemType']['MXBlockB']) and state['ProblemType']['DataTypeA'].is8bitFloat() and state['ProblemType']['DataTypeB'].is8bitFloat() and (not state['ProblemType']['TLUA']) and (not state['ProblemType']['TLUB']) and (state['MatrixInstM'] == 16) and (state['MatrixInstN'] == 16)) and (_dualPeriodDimCanPartition(state['MIWaveTile'][0]) or _dualPeriodDimCanPartition(state['MIWaveTile'][1]))) * state['MatrixInstK'] * state['LocalSplitU']",
      "guard": "state['DepthU'] == -1",
      "guard_pure": true,
      "op": "=",
@@ -79747,8 +79758,8 @@
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3867",
      "expr": "0",
-     "guard": "not bufferLoad",
-     "guard_pure": false,
+     "guard": "not (state['BufferLoad'] and state['KernelLanguage'] == 'Assembly')",
+     "guard_pure": true,
      "op": "=",
      "pure": true,
      "srcs": [
@@ -79798,7 +79809,7 @@
     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3867",
     "exclusive": false,
     "expr": "0",
-    "guard": "not bufferLoad"
+    "guard": "not (state['BufferLoad'] and state['KernelLanguage'] == 'Assembly')"
    },
    "shipped": {
     "aquavanjaram": {
@@ -79917,8 +79928,8 @@
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3868",
      "expr": "False",
-     "guard": "not bufferLoad",
-     "guard_pure": false,
+     "guard": "not (state['BufferLoad'] and state['KernelLanguage'] == 'Assembly')",
+     "guard_pure": true,
      "op": "=",
      "pure": true,
      "srcs": [
@@ -80046,8 +80057,8 @@
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3869",
      "expr": "False",
-     "guard": "not bufferLoad",
-     "guard_pure": false,
+     "guard": "not (state['BufferLoad'] and state['KernelLanguage'] == 'Assembly')",
+     "guard_pure": true,
      "op": "=",
      "pure": true,
      "srcs": [
@@ -80309,7 +80320,7 @@
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:7292",
      "expr": "1",
-     "guard": "state['DirectToLds%s' % sparseTc] and (not state['DirectToVgprSparseMetadata']) and grvwmCheck",
+     "guard": "state['DirectToLds%s' % ('B' if state['ProblemType']['Sparse'] == 2 else 'A')] and (not state['DirectToVgprSparseMetadata']) and (state['GlobalReadVectorWidthMetadata'] == 4 or (state['GlobalReadVectorWidthMetadata'] == 16 and isaInfoMap[state['ISA']].asmCaps['HasDirectToLdsx4']))",
      "guard_pure": false,
      "op": "=",
      "pure": true,
@@ -81680,7 +81691,7 @@
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:4134",
      "expr": "False",
-     "guard": "not (bufferLoad and (state['PrefetchGlobalRead'] == 1 or (state['PrefetchGlobalRead'] > 1 and (state['ProblemType']['DataType'].isDouble() or state['ProblemType']['DataType'].isDoubleComplex())) or (state['ProblemType']['Sparse'] and state['DirectToVgprSparseMetadata'])))",
+     "guard": "not ((state['BufferLoad'] and state['KernelLanguage'] == 'Assembly') and (state['PrefetchGlobalRead'] == 1 or (state['PrefetchGlobalRead'] > 1 and (state['ProblemType']['DataType'].isDouble() or state['ProblemType']['DataType'].isDoubleComplex())) or (state['ProblemType']['Sparse'] and state['DirectToVgprSparseMetadata'])))",
      "guard_pure": false,
      "op": "=",
      "pure": true,
@@ -82420,7 +82431,7 @@
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:6398",
      "expr": "swizzleGeometry(state, 'A')['laneSize']",
-     "guard": "state['ProblemType']['SwizzleTensorA'] and (not swizzleAIsTDM)",
+     "guard": "state['ProblemType']['SwizzleTensorA'] and (not (state['ProblemType']['SwizzleTensorA'] and bool(state['TDMInst'] & 1) and isaInfoMap[isa].asmCaps['HasWMMA_V3']))",
      "guard_pure": false,
      "op": "=",
      "pure": false,
@@ -82467,7 +82478,7 @@
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:6425",
      "expr": "tmpGRVW",
-     "guard": "coalescedA % tmpGRVW == 0 and elementPerThread % tmpGRVW == 0",
+     "guard": "(state['MacroTile0'] if state['ProblemType']['TLUA'] else state['DepthU']) % tmpGRVW == 0 and elementPerThread % tmpGRVW == 0",
      "guard_pure": false,
      "op": "=",
      "pure": false,
@@ -82637,7 +82648,7 @@
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:6445",
      "expr": "swizzleGeometry(state, 'B')['laneSize']",
-     "guard": "state['ProblemType']['SwizzleTensorB'] and (not swizzleBIsTDM)",
+     "guard": "state['ProblemType']['SwizzleTensorB'] and (not (state['ProblemType']['SwizzleTensorB'] and bool(state['TDMInst'] & 2) and isaInfoMap[isa].asmCaps['HasWMMA_V3']))",
      "guard_pure": false,
      "op": "=",
      "pure": false,
@@ -82684,7 +82695,7 @@
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:6472",
      "expr": "tmpGRVW",
-     "guard": "coalescedB % tmpGRVW == 0 and elementPerThread % tmpGRVW == 0",
+     "guard": "(state['MacroTile1'] if state['ProblemType']['TLUB'] else state['DepthU']) % tmpGRVW == 0 and elementPerThread % tmpGRVW == 0",
      "guard_pure": false,
      "op": "=",
      "pure": false,
@@ -84759,7 +84770,7 @@
    "derivation_sites": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:8477",
-     "expr": "1 if autoInitCIterWmma else 0",
+     "expr": "1 if state['EnableMatrixInstruction'] and (not state['LdsInitCVgprs']) and (not state['ForceUnrollSubIter']) and (not state['ProblemType']['DataType'].isComplex()) and (not state['ProblemType']['Sparse']) and (state['ProblemType']['NumIndicesSummation'] == 1) and isaInfoMap[isa].asmCaps.get('HasWMMA_AccImmZero', False) else 0",
      "guard": "state['InitCIterWmma'] == -1",
      "guard_pure": true,
      "op": "=",
@@ -85092,8 +85103,8 @@
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3187",
      "expr": "False",
-     "guard": "fusedA2A != 'Disabled'",
-     "guard_pure": false,
+     "guard": "state['ProblemType']['FusedA2A'] != 'Disabled'",
+     "guard_pure": true,
      "op": "=",
      "pure": true,
      "srcs": [
@@ -85336,7 +85347,7 @@
    "derivation_sites": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:8303",
-     "expr": "_pairedOffsets",
+     "expr": "segPairedOffsets(state)",
      "guard": "_pairedReason is None",
      "guard_pure": false,
      "op": "=",
@@ -86622,8 +86633,8 @@
    "derivation_sites": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:6535",
-     "expr": "mOStrideBytes",
-     "guard": "swizzleAIsTDM and state['VectorWidthA'] > 1",
+     "expr": "int(SWIZZLE_BLOCK_ROWS * state['_DepthUA'] * bpeA)",
+     "guard": "(state['ProblemType']['SwizzleTensorA'] and bool(state['TDMInst'] & 1) and isaInfoMap[isa].asmCaps['HasWMMA_V3']) and state['VectorWidthA'] > 1",
      "guard_pure": false,
      "op": "=",
      "pure": false,
@@ -86649,8 +86660,8 @@
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:7636",
      "expr": "128",
-     "guard": "auto_LdsBlockSizePerPadA",
-     "guard_pure": false,
+     "guard": "state['LdsBlockSizePerPadA'] == -1",
+     "guard_pure": true,
      "op": "=",
      "pure": true,
      "srcs": [
@@ -86667,7 +86678,7 @@
     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:7636",
     "exclusive": false,
     "expr": "128",
-    "guard": "auto_LdsBlockSizePerPadA"
+    "guard": "state['LdsBlockSizePerPadA'] == -1"
    },
    "shipped": {
     "aquavanjaram": {
@@ -86858,8 +86869,8 @@
    "derivation_sites": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:6579",
-     "expr": "nOStrideBytes",
-     "guard": "swizzleBIsTDM and state['VectorWidthB'] > 1",
+     "expr": "int(SWIZZLE_BLOCK_ROWS * state['_DepthUB'] * state['ProblemType']['DataTypeB'].numBytes())",
+     "guard": "(state['ProblemType']['SwizzleTensorB'] and bool(state['TDMInst'] & 2) and isaInfoMap[isa].asmCaps['HasWMMA_V3']) and state['VectorWidthB'] > 1",
      "guard_pure": false,
      "op": "=",
      "pure": false,
@@ -86885,8 +86896,8 @@
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:7641",
      "expr": "128",
-     "guard": "auto_LdsBlockSizePerPadB",
-     "guard_pure": false,
+     "guard": "state['LdsBlockSizePerPadB'] == -1",
+     "guard_pure": true,
      "op": "=",
      "pure": true,
      "srcs": [
@@ -86903,7 +86914,7 @@
     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:7641",
     "exclusive": false,
     "expr": "128",
-    "guard": "auto_LdsBlockSizePerPadB"
+    "guard": "state['LdsBlockSizePerPadB'] == -1"
    },
    "shipped": {
     "aquavanjaram": {
@@ -88503,7 +88514,7 @@
    "derivation_sites": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:8086",
-     "expr": "baseB + offBinB",
+     "expr": "numLdsBlkA * (state['LdsOffsetA'] + state['LdsNumElementsAlignedA'] + state['LdsNumElementsAlignedMXSA']) + state['LdsNumElementsAlignedMXSB']",
      "guard": null,
      "guard_pure": false,
      "op": "=",
@@ -88949,7 +88960,7 @@
    "derivation_sites": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:8586",
-     "expr": "ldsNumBytesRemapCGSU",
+     "expr": "int(ldsNumBytesRemapC * computeBytes)",
      "guard": "state['StoreRemapVectorWidth']",
      "guard_pure": true,
      "op": "=",
@@ -89080,7 +89091,7 @@
    "derivation_sites": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:8585",
-     "expr": "ldsNumBytesRemapCNonGSU",
+     "expr": "int(ldsNumBytesRemapC * multiplier)",
      "guard": "state['StoreRemapVectorWidth']",
      "guard_pure": true,
      "op": "=",
@@ -90206,7 +90217,7 @@
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:6536",
      "expr": "int(16 / bpeA)",
-     "guard": "swizzleAIsTDM and state['VectorWidthA'] > 1",
+     "guard": "(state['ProblemType']['SwizzleTensorA'] and bool(state['TDMInst'] & 1) and isaInfoMap[isa].asmCaps['HasWMMA_V3']) and state['VectorWidthA'] > 1",
      "guard_pure": false,
      "op": "=",
      "pure": false,
@@ -90352,8 +90363,8 @@
    "derivation_sites": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:6580",
-     "expr": "int(16 / bpeB)",
-     "guard": "swizzleBIsTDM and state['VectorWidthB'] > 1",
+     "expr": "int(16 / state['ProblemType']['DataTypeB'].numBytes())",
+     "guard": "(state['ProblemType']['SwizzleTensorB'] and bool(state['TDMInst'] & 2) and isaInfoMap[isa].asmCaps['HasWMMA_V3']) and state['VectorWidthB'] > 1",
      "guard_pure": false,
      "op": "=",
      "pure": false,
@@ -90972,7 +90983,7 @@
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:6091",
      "expr": "maxLRVWA",
-     "guard": "state['TransposeLDS'] or state['MIInputPerThread'] * state['ProblemType']['MacDataTypeA'].numBytes() > maxNumDsLoadBytesA",
+     "guard": "state['TransposeLDS'] or state['MIInputPerThread'] * state['ProblemType']['MacDataTypeA'].numBytes() > Solution.MAX_NUM_DS_LOAD_BYTES",
      "guard_pure": false,
      "op": "=",
      "pure": false,
@@ -91246,7 +91257,7 @@
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:6131",
      "expr": "maxLRVWB",
-     "guard": "state['TransposeLDS'] or state['MIInputPerThread'] * state['ProblemType']['MacDataTypeB'].numBytes() > maxNumDsLoadBytesB",
+     "guard": "state['TransposeLDS'] or state['MIInputPerThread'] * state['ProblemType']['MacDataTypeB'].numBytes() > Solution.MAX_NUM_DS_LOAD_BYTES",
      "guard_pure": false,
      "op": "=",
      "pure": false,
@@ -92376,7 +92387,7 @@
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:7293",
      "expr": "True",
-     "guard": "state['DirectToLds%s' % sparseTc] and (not state['DirectToVgprSparseMetadata']) and grvwmCheck",
+     "guard": "state['DirectToLds%s' % ('B' if state['ProblemType']['Sparse'] == 2 else 'A')] and (not state['DirectToVgprSparseMetadata']) and (state['GlobalReadVectorWidthMetadata'] == 4 or (state['GlobalReadVectorWidthMetadata'] == 16 and isaInfoMap[state['ISA']].asmCaps['HasDirectToLdsx4']))",
      "guard_pure": false,
      "op": "=",
      "pure": true,
@@ -94447,7 +94458,7 @@
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:193",
      "expr": "'HostPreSwizzle'",
-     "guard": "hasMXBlock and isGfx950",
+     "guard": "bool(state['ProblemType']['MXBlockA'] or state['ProblemType']['MXBlockB']) and state['ISA'] == (9, 5, 0)",
      "guard_pure": false,
      "op": "=",
      "pure": true,
@@ -96627,11 +96638,11 @@
     },
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:8368",
-     "expr": "1 if numStoreElements >= 4 else 0",
+     "expr": "1 if state['NumElementsPerThread'] // state['StoreVectorWidth'] >= 4 else 0",
      "guard": "state['MbskPrefetchMethod'] == -1",
      "guard_pure": true,
      "op": "=",
-     "pure": false,
+     "pure": true,
      "srcs": [
       "NumElementsPerThread",
       "StoreVectorWidth"
@@ -96846,8 +96857,8 @@
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:7627",
      "expr": "3",
-     "guard": "numMFMA <= 16 or (state['ProblemType']['MXBlockA'] or state['ProblemType']['MXBlockB'])",
-     "guard_pure": false,
+     "guard": "state['MIWaveTile'][0] * state['MIWaveTile'][1] * (state['DepthU'] // (state['MatrixInstK'] * state['LocalSplitU'])) <= 16 or (state['ProblemType']['MXBlockA'] or state['ProblemType']['MXBlockB'])",
+     "guard_pure": true,
      "op": "=",
      "pure": true,
      "srcs": [
@@ -96863,8 +96874,8 @@
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:7629",
      "expr": "2",
-     "guard": "numMFMA <= 32",
-     "guard_pure": false,
+     "guard": "state['MIWaveTile'][0] * state['MIWaveTile'][1] * (state['DepthU'] // (state['MatrixInstK'] * state['LocalSplitU'])) <= 32",
+     "guard_pure": true,
      "op": "=",
      "pure": true,
      "srcs": [
@@ -96884,7 +96895,7 @@
     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:7627",
     "exclusive": false,
     "expr": "3",
-    "guard": "numMFMA <= 16 or (state['ProblemType']['MXBlockA'] or state['ProblemType']['MXBlockB'])"
+    "guard": "state['MIWaveTile'][0] * state['MIWaveTile'][1] * (state['DepthU'] // (state['MatrixInstK'] * state['LocalSplitU'])) <= 16 or (state['ProblemType']['MXBlockA'] or state['ProblemType']['MXBlockB'])"
    },
    "shipped": {
     "aquavanjaram": {
@@ -96988,7 +96999,7 @@
    "derivation_sites": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:1954",
-     "expr": "bool(clusterPeersShareTiles and isaInfoMap[state['ISA']].archCaps.get('HasTDMMulticast', True))",
+     "expr": "bool(bool(state['ClusterDim'] != [1, 1] and (not isPersistent(state) or streamKCluster(state))) and isaInfoMap[state['ISA']].archCaps.get('HasTDMMulticast', True))",
      "guard": null,
      "guard_pure": false,
      "op": "=",
@@ -100192,11 +100203,11 @@
    "derivation_sites": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:2626",
-     "expr": "numElementsPerWorkGroup // state['NumThreads']",
+     "expr": "state['MacroTile0'] * state['MacroTile1'] // state['NumThreads']",
      "guard": null,
      "guard_pure": false,
      "op": "=",
-     "pure": false,
+     "pure": true,
      "srcs": [
       "MacroTile0",
       "MacroTile1",
@@ -100205,11 +100216,11 @@
     },
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:7005",
-     "expr": "numElementsPerWorkGroup // state['NumThreads']",
+     "expr": "state['MacroTile0'] * state['MacroTile1'] * state['NumWaveSplitK'] // state['NumThreads']",
      "guard": null,
      "guard_pure": false,
      "op": "=",
-     "pure": false,
+     "pure": true,
      "srcs": [
       "MacroTile0",
       "MacroTile1",
@@ -100221,6 +100232,12 @@
    "id": "NumElementsPerThread",
    "kind": "derived",
    "n_derivation_sites": 2,
+   "pure_formula": {
+    "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:2626",
+    "exclusive": false,
+    "expr": "state['MacroTile0'] * state['MacroTile1'] // state['NumThreads']",
+    "guard": null
+   },
    "shipped": {
     "aquavanjaram": {
      "distinct": 88,
@@ -101116,8 +101133,8 @@
     },
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:8374",
-     "expr": "storeRegs // 4",
-     "guard": "storeRegs > 4",
+     "expr": "state['StoreVectorWidth'] * state['ProblemType']['ComputeDataType'].numRegisters() // 4",
+     "guard": "state['StoreVectorWidth'] * state['ProblemType']['ComputeDataType'].numRegisters() > 4",
      "guard_pure": false,
      "op": "//=",
      "pure": false,
@@ -101547,8 +101564,8 @@
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3270",
      "expr": "0",
-     "guard": "fusedA2A == 'A2AGemm'",
-     "guard_pure": false,
+     "guard": "state['ProblemType']['FusedA2A'] == 'A2AGemm'",
+     "guard_pure": true,
      "op": "=",
      "pure": true,
      "srcs": [
@@ -101574,7 +101591,7 @@
     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3270",
     "exclusive": false,
     "expr": "0",
-    "guard": "fusedA2A == 'A2AGemm'"
+    "guard": "state['ProblemType']['FusedA2A'] == 'A2AGemm'"
    },
    "shipped": {
     "aquavanjaram": {
@@ -102119,7 +102136,7 @@
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:2846",
      "expr": "False",
-     "guard": "structuralFail or registerFail or resultFail",
+     "guard": "(not plsinStoreDataTypes(state) or state.get('LocalSplitU', 1) > 1 or (not state['UseSubtileImpl']) or (not tuple(state['ISA'])[:2] == (9, 5)) or (not state['EnableMatrixInstruction']) or (state['PrefetchGlobalRead'] < 1) or (not state['BufferStore']) or (not (plsinStoreDataTypes(state) and state['ProblemType']['HighPrecisionAccumulate'] and (state['WavefrontSize'] != 32) and (state['_GlobalAccumulation'] not in ('MultipleBufferSingleKernel', 'MultipleBuffer')))) or (not not (isStreamK(state) and state['StreamKAtomic'])) or (not state['StoreRemapVectorWidth'] == 0)) or (not (bool(state.get('MIWaveTile')) and len(state.get('MIWaveTile')) == 2 and (state.get('MIWaveTile')[0] * state.get('MIWaveTile')[1] <= 64 or (int(state.get('MacroTile0', 0)) > 256 or int(state.get('MacroTile1', 0)) > 256))) or not not (bool(state.get('MIWaveTile')) and len(state.get('MIWaveTile')) == 2 and (min(state.get('MIWaveTile')[0], state.get('MIWaveTile')[1]) >= 4) and (max(state.get('MIWaveTile')[0], state.get('MIWaveTile')[1]) >= 14)) or (not not (bool(state['ProblemType']['MXBlockA'] or state['ProblemType']['MXBlockB']) and bool(state.get('MIWaveTile')) and (len(state.get('MIWaveTile')) == 2) and (min(state.get('MIWaveTile')[0], state.get('MIWaveTile')[1]) <= 2) and (max(state.get('MIWaveTile')[0], state.get('MIWaveTile')[1]) >= 16))) or (not (not plsinFp8Operand(state) or state.get('NumThreads', 0) <= 256))) or (not (not plsinFp8Operand(state) or state.get('PrefetchGlobalRead', 2) >= 2) or not (not plsinFp8Operand(state) or not layoutIsNonTn))",
      "guard_pure": false,
      "op": "=",
      "pure": true,
@@ -103238,7 +103255,7 @@
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:7598",
      "expr": "1",
-     "guard": "numMFMA >= thresholdMFMA",
+     "guard": "state['MIWaveTile'][0] * state['MIWaveTile'][1] * (state['DepthU'] // (state['MatrixInstK'] * state['LocalSplitU'])) >= thresholdMFMA",
      "guard_pure": false,
      "op": "=",
      "pure": true,
@@ -103267,7 +103284,7 @@
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:7616",
      "expr": "0",
-     "guard": "numMFMA < thresholdMFMA",
+     "guard": "state['MIWaveTile'][0] * state['MIWaveTile'][1] * (state['DepthU'] // (state['MatrixInstK'] * state['LocalSplitU'])) < thresholdMFMA",
      "guard_pure": false,
      "op": "=",
      "pure": true,
@@ -103286,7 +103303,7 @@
     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:7598",
     "exclusive": false,
     "expr": "1",
-    "guard": "numMFMA >= thresholdMFMA"
+    "guard": "state['MIWaveTile'][0] * state['MIWaveTile'][1] * (state['DepthU'] // (state['MatrixInstK'] * state['LocalSplitU'])) >= thresholdMFMA"
    },
    "shipped": {
     "aquavanjaram": {
@@ -103901,8 +103918,8 @@
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3872",
      "expr": "0",
-     "guard": "not bufferLoad",
-     "guard_pure": false,
+     "guard": "not (state['BufferLoad'] and state['KernelLanguage'] == 'Assembly')",
+     "guard_pure": true,
      "op": "=",
      "pure": true,
      "srcs": [
@@ -103918,7 +103935,7 @@
     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3872",
     "exclusive": true,
     "expr": "0",
-    "guard": "not bufferLoad"
+    "guard": "not (state['BufferLoad'] and state['KernelLanguage'] == 'Assembly')"
    },
    "shipped": {
     "aquavanjaram": {
@@ -104156,7 +104173,7 @@
     },
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:5545",
-     "expr": "int(target_stagger_stride)",
+     "expr": "int(state['DepthU'] * bpeAB)",
      "guard": "state['StaggerUStride'] == -1 or state['StaggerUStride'] < state['DepthU'] * bpeAB",
      "guard_pure": false,
      "op": "=",
@@ -104635,7 +104652,7 @@
    "derivation_sites": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:8150",
-     "expr": "state['PrefetchGlobalRead'] == 2 and state['1LDSBuffer'] == 0 and (numLdsBlk == 2) and (offsetBlk + roundupOffsetBlk > state['MaxLDS'])",
+     "expr": "state['PrefetchGlobalRead'] == 2 and state['1LDSBuffer'] == 0 and (numLdsBlk == 2) and (offsetBlk + (int(2 ** math.ceil(math.log(offsetBlk, 2))) if offsetBlk > 0 else 0) > state['MaxLDS'])",
      "guard": "not isaInfoMap[isa].asmCaps['HasWMMA']",
      "guard_pure": false,
      "op": "=",
@@ -104662,7 +104679,7 @@
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:8174",
      "expr": "True",
-     "guard": "offsetBlk + roundupOffsetBlk > state['MaxLDS']",
+     "guard": "offsetBlk + (int(2 ** math.ceil(math.log(offsetBlk, 2))) if offsetBlk > 0 else 0) > state['MaxLDS']",
      "guard_pure": false,
      "op": "=",
      "pure": true,
@@ -104715,7 +104732,7 @@
     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:8174",
     "exclusive": false,
     "expr": "True",
-    "guard": "offsetBlk + roundupOffsetBlk > state['MaxLDS']"
+    "guard": "offsetBlk + (int(2 ** math.ceil(math.log(offsetBlk, 2))) if offsetBlk > 0 else 0) > state['MaxLDS']"
    },
    "shipped": {
     "aquavanjaram": {
@@ -106419,8 +106436,8 @@
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3271",
      "expr": "False",
-     "guard": "fusedA2A == 'A2AGemm'",
-     "guard_pure": false,
+     "guard": "state['ProblemType']['FusedA2A'] == 'A2AGemm'",
+     "guard_pure": true,
      "op": "=",
      "pure": true,
      "srcs": [
@@ -106430,8 +106447,8 @@
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3906",
      "expr": "False",
-     "guard": "not (bufferLoad and state['PrefetchGlobalRead'] == 1 and (state['GlobalSplitU'] == 1 or state['GlobalSplitU'] == -1))",
-     "guard_pure": false,
+     "guard": "not ((state['BufferLoad'] and state['KernelLanguage'] == 'Assembly') and state['PrefetchGlobalRead'] == 1 and (state['GlobalSplitU'] == 1 or state['GlobalSplitU'] == -1))",
+     "guard_pure": true,
      "op": "=",
      "pure": true,
      "srcs": [
@@ -106482,7 +106499,7 @@
     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3271",
     "exclusive": false,
     "expr": "False",
-    "guard": "fusedA2A == 'A2AGemm'"
+    "guard": "state['ProblemType']['FusedA2A'] == 'A2AGemm'"
    },
    "shipped": {
     "aquavanjaram": {
@@ -106996,8 +107013,8 @@
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:5454",
      "expr": "(1 if state.get('_TDMIterateModeA', False) else 0) | (2 if state.get('_TDMIterateModeB', False) else 0)",
-     "guard": "iterModeMask == -1",
-     "guard_pure": false,
+     "guard": "state['TDMIterateMode'] == -1",
+     "guard_pure": true,
      "op": "=",
      "pure": false,
      "srcs": [
@@ -107009,8 +107026,8 @@
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:5505",
      "expr": "~1",
-     "guard": "state['TDMInst'] and state['_WaveTileContiguousA'] and autoTdmIterateMode",
-     "guard_pure": false,
+     "guard": "state['TDMInst'] and state['_WaveTileContiguousA'] and (state['TDMIterateMode'] == -1)",
+     "guard_pure": true,
      "op": "&=",
      "pure": false,
      "srcs": [
@@ -107035,7 +107052,7 @@
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:6540",
      "expr": "state['TDMIterateMode'] | 1",
-     "guard": "mOStrideBytes > TDM_PAD_INTERVAL_LIMIT",
+     "guard": "int(SWIZZLE_BLOCK_ROWS * state['_DepthUA'] * bpeA) > TDM_PAD_INTERVAL_LIMIT",
      "guard_pure": false,
      "op": "=",
      "pure": false,
@@ -107049,7 +107066,7 @@
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:6584",
      "expr": "state['TDMIterateMode'] | 2",
-     "guard": "nOStrideBytes > TDM_PAD_INTERVAL_LIMIT",
+     "guard": "int(SWIZZLE_BLOCK_ROWS * state['_DepthUB'] * state['ProblemType']['DataTypeB'].numBytes()) > TDM_PAD_INTERVAL_LIMIT",
      "guard_pure": false,
      "op": "=",
      "pure": false,
@@ -107063,7 +107080,7 @@
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:7708",
      "expr": "(1 if state.get('_TDMIterateModeA', False) else 0) | (2 if state.get('_TDMIterateModeB', False) else 0)",
-     "guard": "isIterate",
+     "guard": "state.get('_TDMIterateMode%s' % tc, False)",
      "guard_pure": false,
      "op": "=",
      "pure": false,
@@ -107557,7 +107574,7 @@
    "derivation_sites": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Problem.py:1462",
-     "expr": "strideIdxA < unrollIdxA",
+     "expr": "state['IndexAssignmentsA'].index(state['Index01A']) < state['IndexAssignmentsA'].index(state['IndexUnroll'])",
      "guard": null,
      "guard_pure": false,
      "op": "=",
@@ -107585,7 +107602,7 @@
    "derivation_sites": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Problem.py:1465",
-     "expr": "strideIdxB < unrollIdxB",
+     "expr": "state['IndexAssignmentsB'].index(state['Index01B']) < state['IndexAssignmentsB'].index(state['IndexUnroll'])",
      "guard": null,
      "guard_pure": false,
      "op": "=",
@@ -107679,7 +107696,7 @@
    "derivation_sites": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Problem.py:1484",
-     "expr": "strideIdxM < unrollIdxM",
+     "expr": "state['IndexAssignmentsMetadata'].index(state['Index01Metadata']) < state['IndexAssignmentsMetadata'].index(state['IndexUnroll'])",
      "guard": "state['Sparse']",
      "guard_pure": true,
      "op": "=",
@@ -107721,7 +107738,7 @@
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:4788",
      "expr": "False",
-     "guard": "(not state['EnableMatrixInstruction'] or isaInfoMap[isa].asmCaps['HasWMMA']) or state['PrefetchGlobalRead'] == 0 or state['NoTailLoop'] or (state['DepthU'] <= 1 or state['DepthU'] & state['DepthU'] - 1 != 0) or (state['LocalSplitU'] > 1) or state['ProblemType']['MXBlockA'] or state['ProblemType']['MXBlockB'] or (not bufferLoad)",
+     "guard": "(not state['EnableMatrixInstruction'] or isaInfoMap[isa].asmCaps['HasWMMA']) or state['PrefetchGlobalRead'] == 0 or state['NoTailLoop'] or (state['DepthU'] <= 1 or state['DepthU'] & state['DepthU'] - 1 != 0) or (state['LocalSplitU'] > 1) or state['ProblemType']['MXBlockA'] or state['ProblemType']['MXBlockB'] or (not (state['BufferLoad'] and state['KernelLanguage'] == 'Assembly'))",
      "guard_pure": false,
      "op": "=",
      "pure": true,
@@ -110144,8 +110161,8 @@
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:7242",
      "expr": "int(not state['ProblemType']['TLUMetadata'])",
-     "guard": "transposeLDSMetadata == -1",
-     "guard_pure": false,
+     "guard": "int(state['TransposeLDSMetadata']) == -1",
+     "guard_pure": true,
      "op": "=",
      "pure": true,
      "srcs": [
@@ -110154,11 +110171,11 @@
     },
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:7244",
-     "expr": "int(transposeLDSMetadata)",
+     "expr": "int(int(state['TransposeLDSMetadata']))",
      "guard": "state['ProblemType']['Sparse']",
      "guard_pure": true,
      "op": "=",
-     "pure": false,
+     "pure": true,
      "srcs": [
       "ProblemType"
      ]
@@ -110171,7 +110188,7 @@
     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:7242",
     "exclusive": false,
     "expr": "int(not state['ProblemType']['TLUMetadata'])",
-    "guard": "transposeLDSMetadata == -1"
+    "guard": "int(state['TransposeLDSMetadata']) == -1"
    },
    "shipped": {
     "aquavanjaram": {
@@ -110280,7 +110297,7 @@
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:9060",
      "expr": "1",
-     "guard": "minGRVW * bpeA < 4",
+     "guard": "min(state['GlobalReadVectorWidthA'], state['GlobalReadVectorWidthB']) * bpeA < 4",
      "guard_pure": false,
      "op": "=",
      "pure": true,
@@ -111734,7 +111751,7 @@
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:1739",
      "expr": "False",
-     "guard": "state.get('UseDualFMAC', False) and (state['KernelLanguage'] != 'Assembly' or EnableMatrixInstruction or (not state['ProblemType']['DataType'].isSingle()) or _isXF32 or state['ThreadTile0'] % 2 or state['ThreadTile1'] % 2 or (not isaInfoMap[state['ISA']].asmCaps.get('v_dual_fmac_f32', False)))",
+     "guard": "state.get('UseDualFMAC', False) and (state['KernelLanguage'] != 'Assembly' or EnableMatrixInstruction or (not state['ProblemType']['DataType'].isSingle()) or ('F32XdlMathOp' in state['ProblemType'] and (not state['ProblemType']['F32XdlMathOp'].isSingle()) and state['ProblemType']['DataType'].isSingle()) or state['ThreadTile0'] % 2 or state['ThreadTile1'] % 2 or (not isaInfoMap[state['ISA']].asmCaps.get('v_dual_fmac_f32', False)))",
      "guard_pure": false,
      "op": "=",
      "pure": true,
@@ -111754,7 +111771,7 @@
     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:1739",
     "exclusive": true,
     "expr": "False",
-    "guard": "state.get('UseDualFMAC', False) and (state['KernelLanguage'] != 'Assembly' or EnableMatrixInstruction or (not state['ProblemType']['DataType'].isSingle()) or _isXF32 or state['ThreadTile0'] % 2 or state['ThreadTile1'] % 2 or (not isaInfoMap[state['ISA']].asmCaps.get('v_dual_fmac_f32', False)))"
+    "guard": "state.get('UseDualFMAC', False) and (state['KernelLanguage'] != 'Assembly' or EnableMatrixInstruction or (not state['ProblemType']['DataType'].isSingle()) or ('F32XdlMathOp' in state['ProblemType'] and (not state['ProblemType']['F32XdlMathOp'].isSingle()) and state['ProblemType']['DataType'].isSingle()) or state['ThreadTile0'] % 2 or state['ThreadTile1'] % 2 or (not isaInfoMap[state['ISA']].asmCaps.get('v_dual_fmac_f32', False)))"
    },
    "shipped": {
     "aquavanjaram": {
@@ -112331,7 +112348,7 @@
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:6650",
      "expr": "False",
-     "guard": "state['DirectToLds'] and state['LocalSplitU'] == 1 and (not isMixedPrec) and (not state['ProblemType']['Sparse']) and (state['MatrixInstB'] == 1) and (not disableGNLC)",
+     "guard": "state['DirectToLds'] and state['LocalSplitU'] == 1 and (not state['ProblemType']['DataTypeA'].numBytes() != state['ProblemType']['DataTypeB'].numBytes()) and (not state['ProblemType']['Sparse']) and (state['MatrixInstB'] == 1) and (not disableGNLC)",
      "guard_pure": false,
      "op": "=",
      "pure": true,
@@ -112661,8 +112678,8 @@
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:4864",
      "expr": "1",
-     "guard": "backup_UsePLRPack",
-     "guard_pure": false,
+     "guard": "state['UsePLRPack']",
+     "guard_pure": true,
      "op": "=",
      "pure": true,
      "srcs": [
@@ -113283,8 +113300,8 @@
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:4200",
      "expr": "state['numSubTiles']",
-     "guard": "TLUA and state['numSubTiles'] > 1 and (state['MIWaveTile'][0] % (state['VectorWidthA'] * state['numSubTiles']) != 0)",
-     "guard_pure": false,
+     "guard": "state['ProblemType']['TLUA'] and state['numSubTiles'] > 1 and (state['MIWaveTile'][0] % (state['VectorWidthA'] * state['numSubTiles']) != 0)",
+     "guard_pure": true,
      "op": "//=",
      "pure": false,
      "srcs": [
@@ -113509,8 +113526,8 @@
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:4230",
      "expr": "state['numSubTiles']",
-     "guard": "TLUB and state['numSubTiles'] > 1 and (state['MIWaveTile'][1] % (state['VectorWidthB'] * state['numSubTiles']) != 0)",
-     "guard_pure": false,
+     "guard": "state['ProblemType']['TLUB'] and state['numSubTiles'] > 1 and (state['MIWaveTile'][1] % (state['VectorWidthB'] * state['numSubTiles']) != 0)",
+     "guard_pure": true,
      "op": "//=",
      "pure": false,
      "srcs": [
@@ -115982,7 +115999,7 @@
    "derivation_sites": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:1806",
-     "expr": "dualPeriodMXFP8",
+     "expr": "(isa[:2] == (9, 5) and state['PrefetchGlobalRead'] == 2 and (state['ProblemType']['MXBlockA'] or state['ProblemType']['MXBlockB']) and state['ProblemType']['DataTypeA'].is8bitFloat() and state['ProblemType']['DataTypeB'].is8bitFloat() and (not state['ProblemType']['TLUA']) and (not state['ProblemType']['TLUB']) and (state['MatrixInstM'] == 16) and (state['MatrixInstN'] == 16)) and (_dualPeriodDimCanPartition(state['MIWaveTile'][0]) or _dualPeriodDimCanPartition(state['MIWaveTile'][1]))",
      "guard": "state['UseSubtileImpl']",
      "guard_pure": true,
      "op": "=",
@@ -116017,7 +116034,7 @@
     },
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:5293",
-     "expr": "dualPeriodMXFP8",
+     "expr": "state.get('_DualPeriodMXFP8', False) and state['MXScaleFormat'] == 'HostPreSwizzle' and mxDepthUFinerThanScaleSwizzleTile(depthuList[index[0]])",
      "guard": null,
      "guard_pure": false,
      "op": "=",
@@ -116105,7 +116122,7 @@
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:2612",
      "expr": "'SingleBuffer'",
-     "guard": "computeName != state['ProblemType']['DestDataType'].toName()",
+     "guard": "state['ProblemType']['ComputeDataType'].toName() != state['ProblemType']['DestDataType'].toName()",
      "guard_pure": false,
      "op": "=",
      "pure": true,
@@ -116139,7 +116156,7 @@
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3068",
      "expr": "'SingleBuffer'",
-     "guard": "computeName != state['ProblemType']['DestDataType'].toName()",
+     "guard": "state['ProblemType']['ComputeDataType'].toName() != state['ProblemType']['DestDataType'].toName()",
      "guard_pure": false,
      "op": "=",
      "pure": true,
@@ -116190,7 +116207,7 @@
     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:2612",
     "exclusive": false,
     "expr": "'SingleBuffer'",
-    "guard": "computeName != state['ProblemType']['DestDataType'].toName()"
+    "guard": "state['ProblemType']['ComputeDataType'].toName() != state['ProblemType']['DestDataType'].toName()"
    },
    "shipped": {
     "aquavanjaram": {
@@ -116528,7 +116545,7 @@
    "derivation_sites": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:9443",
-     "expr": "max(state['PrefetchGlobalRead'] + 1, kMax or 0)",
+     "expr": "max(state['PrefetchGlobalRead'] + 1, Solution.rapMaxResidentKTiles(state, problemType, isa, isaInfoMap, packedC0, packedC1) or 0)",
      "guard": "state['ReuseAcrossPersistent']",
      "guard_pure": true,
      "op": "=",
@@ -117128,7 +117145,7 @@
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:5461",
      "expr": "True",
-     "guard": "iterModeMask & 1",
+     "guard": "state['TDMIterateMode'] & 1",
      "guard_pure": false,
      "op": "=",
      "pure": true,
@@ -117153,7 +117170,7 @@
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:6539",
      "expr": "True",
-     "guard": "mOStrideBytes > TDM_PAD_INTERVAL_LIMIT",
+     "guard": "int(SWIZZLE_BLOCK_ROWS * state['_DepthUA'] * bpeA) > TDM_PAD_INTERVAL_LIMIT",
      "guard_pure": false,
      "op": "=",
      "pure": true,
@@ -117172,7 +117189,7 @@
     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:5461",
     "exclusive": false,
     "expr": "True",
-    "guard": "iterModeMask & 1"
+    "guard": "state['TDMIterateMode'] & 1"
    },
    "shipped": {
     "gfx1250": {
@@ -117202,7 +117219,7 @@
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:5466",
      "expr": "True",
-     "guard": "iterModeMask & 2",
+     "guard": "state['TDMIterateMode'] & 2",
      "guard_pure": false,
      "op": "=",
      "pure": true,
@@ -117214,7 +117231,7 @@
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:6583",
      "expr": "True",
-     "guard": "nOStrideBytes > TDM_PAD_INTERVAL_LIMIT",
+     "guard": "int(SWIZZLE_BLOCK_ROWS * state['_DepthUB'] * state['ProblemType']['DataTypeB'].numBytes()) > TDM_PAD_INTERVAL_LIMIT",
      "guard_pure": false,
      "op": "=",
      "pure": true,
@@ -117233,7 +117250,7 @@
     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:5466",
     "exclusive": false,
     "expr": "True",
-    "guard": "iterModeMask & 2"
+    "guard": "state['TDMIterateMode'] & 2"
    },
    "shipped": {
     "gfx1250": {
@@ -117261,7 +117278,7 @@
    "derivation_sites": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:8717",
-     "expr": "int(math.ceil(liveEnd / 256) * 256) if tdmStoreBytes else 0",
+     "expr": "int(math.ceil((state['LdsOffsetBias'] + epilogueSize if epilogueSize else 0) / 256) * 256) if tdmStoreBytes else 0",
      "guard": null,
      "guard_pure": false,
      "op": "=",
@@ -117323,7 +117340,7 @@
    "derivation_sites": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:8713",
-     "expr": "tdmStorePads[0]",
+     "expr": "tdmStoreLdsPads(state)[0]",
      "guard": "state['TDMStoreInst']",
      "guard_pure": true,
      "op": "=",
@@ -117407,8 +117424,8 @@
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3870",
      "expr": "False",
-     "guard": "not bufferLoad",
-     "guard_pure": false,
+     "guard": "not (state['BufferLoad'] and state['KernelLanguage'] == 'Assembly')",
+     "guard_pure": true,
      "op": "=",
      "pure": true,
      "srcs": [
@@ -117419,7 +117436,7 @@
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:6651",
      "expr": "0",
-     "guard": "state['DirectToLds'] and state['LocalSplitU'] == 1 and (not isMixedPrec) and (not state['ProblemType']['Sparse']) and (state['MatrixInstB'] == 1) and (not disableGNLC)",
+     "guard": "state['DirectToLds'] and state['LocalSplitU'] == 1 and (not state['ProblemType']['DataTypeA'].numBytes() != state['ProblemType']['DataTypeB'].numBytes()) and (not state['ProblemType']['Sparse']) and (state['MatrixInstB'] == 1) and (not disableGNLC)",
      "guard_pure": false,
      "op": "=",
      "pure": true,
@@ -117447,7 +117464,7 @@
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:9150",
      "expr": "0",
-     "guard": "numLoadsA + numLoadsB + numLoadsM + numLoadMXSA + numLoadMXSB > 35 or state['ProblemType']['SwizzleTensorA'] or state['ProblemType']['SwizzleTensorB']",
+     "guard": "state['NumLoadsCoalescedA'] * state['NumLoadsPerpendicularA'] + state['NumLoadsCoalescedB'] * state['NumLoadsPerpendicularB'] + numLoadsM + (state['NumLoadsCoalescedMXSA'] * state['NumLoadsPerpendicularMXSA'] if state['ProblemType']['MXBlockA'] else 0) + (state['NumLoadsCoalescedMXSB'] * state['NumLoadsPerpendicularMXSB'] if state['ProblemType']['MXBlockB'] else 0) > 35 or state['ProblemType']['SwizzleTensorA'] or state['ProblemType']['SwizzleTensorB']",
      "guard_pure": false,
      "op": "=",
      "pure": true,
@@ -117467,7 +117484,7 @@
     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3870",
     "exclusive": false,
     "expr": "False",
-    "guard": "not bufferLoad"
+    "guard": "not (state['BufferLoad'] and state['KernelLanguage'] == 'Assembly')"
    },
    "shipped": {
     "aquavanjaram": {
@@ -117749,7 +117766,7 @@
     },
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3476",
-     "expr": "computeBytes",
+     "expr": "int(state['ProblemType']['ComputeDataType'].numBytes())",
      "guard": "state['ProblemType']['UseBias'] and state['ProblemType']['Gradient']",
      "guard_pure": true,
      "op": "=",
@@ -117846,7 +117863,7 @@
    "derivation_sites": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3472",
-     "expr": "0 if isPersistentDataParallel(state) or state['GlobalSplitUAlgorithm'] == 'AtomicDest' else computeBytes",
+     "expr": "0 if isPersistentDataParallel(state) or state['GlobalSplitUAlgorithm'] == 'AtomicDest' else int(state['ProblemType']['ComputeDataType'].numBytes())",
      "guard": null,
      "guard_pure": false,
      "op": "=",
@@ -118095,7 +118112,7 @@
    "derivation_sites": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:4041",
-     "expr": "state['DirectToVgprA'] and state['ProblemType']['TLUA'] and (numBytesA == 1 and isaInfoMap[isa].asmCaps['HasGLTr8B64'] or (numBytesA == 2 and isaInfoMap[isa].asmCaps['HasGLTr16B128']))",
+     "expr": "state['DirectToVgprA'] and state['ProblemType']['TLUA'] and (state['ProblemType']['MacDataTypeA'].numBytes() == 1 and isaInfoMap[isa].asmCaps['HasGLTr8B64'] or (state['ProblemType']['MacDataTypeA'].numBytes() == 2 and isaInfoMap[isa].asmCaps['HasGLTr16B128']))",
      "guard": null,
      "guard_pure": false,
      "op": "=",
@@ -118196,7 +118213,7 @@
    "derivation_sites": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:4045",
-     "expr": "state['DirectToVgprB'] and state['ProblemType']['TLUB'] and (numBytesB == 1 and isaInfoMap[isa].asmCaps['HasGLTr8B64'] or (numBytesB == 2 and isaInfoMap[isa].asmCaps['HasGLTr16B128']))",
+     "expr": "state['DirectToVgprB'] and state['ProblemType']['TLUB'] and (state['ProblemType']['MacDataTypeB'].numBytes() == 1 and isaInfoMap[isa].asmCaps['HasGLTr8B64'] or (state['ProblemType']['MacDataTypeB'].numBytes() == 2 and isaInfoMap[isa].asmCaps['HasGLTr16B128']))",
      "guard": null,
      "guard_pure": false,
      "op": "=",
@@ -118299,7 +118316,7 @@
    "derivation_sites": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:4027",
-     "expr": "isLDSTrEnabled(isaInfoMap[isa].asmCaps, state['LDSTrInst'], state['UnrollMajorLDSA'], state['DirectToVgprA'], numBytesA)",
+     "expr": "isLDSTrEnabled(isaInfoMap[isa].asmCaps, state['LDSTrInst'], state['UnrollMajorLDSA'], state['DirectToVgprA'], state['ProblemType']['MacDataTypeA'].numBytes())",
      "guard": null,
      "guard_pure": false,
      "op": "=",
@@ -118403,7 +118420,7 @@
    "derivation_sites": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:4029",
-     "expr": "isLDSTrEnabled(isaInfoMap[isa].asmCaps, state['LDSTrInst'], state['UnrollMajorLDSB'], state['DirectToVgprB'], numBytesB)",
+     "expr": "isLDSTrEnabled(isaInfoMap[isa].asmCaps, state['LDSTrInst'], state['UnrollMajorLDSB'], state['DirectToVgprB'], state['ProblemType']['MacDataTypeB'].numBytes())",
      "guard": null,
      "guard_pure": false,
      "op": "=",
