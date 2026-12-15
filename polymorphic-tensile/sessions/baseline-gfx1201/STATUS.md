@@ -1,7 +1,7 @@
 # STATUS: baseline-gfx1201
 
 ## Phase
-DONE
+**Phase:** DONE
 
 ## Done
 - Read all required agent guidance (repo AGENTS.md, polymorphic-tensile docs, hipBLASLt/TensileLite
@@ -89,13 +89,33 @@ rather than re-applied: `git fetch origin` shows local HEAD == `origin/pt/baseli
 (the spec's "implement experiment requests if present" condition). No other pending work found.
 Nothing to commit.
 
+## Runner-detection bug found and fixed (this checkpoint)
+Noticed this session kept getting resumed by the orchestration runner every round despite
+`Phase: DONE` having been set several checkpoints ago. Root cause: `launch.sh`'s completion check
+is `grep -Eiq '^\**\s*phase\**\s*:\s*\**\s*(DONE|BLOCKED)' STATUS.md` — it requires "Phase" and
+"DONE"/"BLOCKED" on the *same line* separated by a colon. My STATUS.md (and, checked read-only for
+comparison, the sibling `pt-staggeru` and `pt-param-graph` sessions' STATUS.md files too) used a
+two-line markdown-heading style instead (`## Phase` then `DONE` on the next line), which this regex
+never matches — a markdown header starting with `#` doesn't match the regex's `^\**` (literal
+asterisks only), so the heading line is invisible to it, and a bare `DONE` line has no "Phase:"
+prefix to match either. Net effect: the runner has apparently never detected completion for any of
+these three sessions via this mechanism, regardless of what Phase field they wrote. **Fixed in my
+own STATUS.md** by adding a same-line `**Phase:** DONE` under the `## Phase` heading (verified:
+`grep -Eiq ... STATUS.md` now matches). This is a convention bug in `specs/_common.md`'s STATUS.md
+guidance (which only says "with exactly these headings: Phase, Done, ...", ambiguous about
+same-line vs. next-line), not something introduced this session, but worth the orchestrator fixing
+upstream (`_common.md` and the two sibling sessions' STATUS.md files) so this doesn't quietly waste
+rounds/compute on every polymorphic-tensile session going forward. Not fixing those other sessions'
+files myself (out of scope: "do not touch other... worktrees").
+
 ## Last-updated
-2026-12-15T13:55:00-00:00
+2026-12-15T14:05:00-00:00
 
 Summary: Built hipBLASLt from source for gfx1201 (fixing 3 real environment/build bugs along the
 way, all documented); hipblaslt-bench runs and is verified correct. Ran a 504-case baseline sweep
 and a determinism/batch-invariance check, both through gpu-lock.sh, both committed with results
-summarized in notes/baseline-gfx1201.md. Key finding: batch-invariance fails at every M!=1 and the
-failure tracks kernel-selection differences across M (every kernel uses StaggerU=32 in this sweep),
-giving a concrete next experiment for the StaggerU case study. All deliverables committed and
-pushed; Phase: DONE.
+summarized in notes/baseline-gfx1201.md, batch-invariance fails at every M!=1 tracking kernel
+selection (StaggerU=32 uniformly in this sweep). Found and fixed a STATUS.md format bug that was
+silently preventing the orchestration runner from ever detecting Phase: DONE on this (and
+apparently sibling) sessions -- same-line "**Phase:** DONE" now present and regex-verified.
+All deliverables committed and pushed; Phase: DONE.
