@@ -460,4 +460,79 @@ having one or not is worth nothing on average.** **[M]**
 
 ---
 
-*(Tasks 3, 4(b), 5 to follow.)*
+## Task 4(b) / the correction — StaggerU **earns its keep on LLM inference shapes**
+
+**This section overturns the framing of the E3 section above, and it is the most important result
+in this note.** E3 measured one regime — a large square GEMM, M=N=4096, with the GPU saturated —
+and found the stagger to be a 12.8% cost. Generalising from that to "removal is free on gfx1201"
+was wrong, and the fairpair A/B on real LLM traffic is what caught it.
+
+### The measurement
+
+Two separately built libraries — shipped vs the converted SU=0 candidate — on the LLM projection
+shapes from `bench/gfx1201/shapes.sh` (llama3-8b/70b q, gate-up and down projections, plus square
+cases), TN layout, fp16 and bf16, swept over the batch/sequence dimension M. 3 repeats, ABBA
+interleaved, `cv > 20%` runs dropped. Negative = the converted library is faster. **[M]**
+
+| M (batch) | two-library fairpair | same-binary env lever | n |
+|---|---|---|---|
+| **16** | **+14.77%** | **+16.95%** | 10 |
+| **128** | **+14.18%** | **+19.97%** | 9–12 |
+| **512** | **+8.50%** | **+6.84%** | 8–9 |
+| 2048 | +0.01% | −0.33% | 12–14 |
+| 8192 | +0.64% | +1.40% | 11–14 |
+| **overall geomean** | **+6.81%** | **+7.92%** | 50–59 |
+
+Worst individual shapes (env lever): `llama3-8b-gateup M128 BBS` **+50.5%**,
+`llama3-8b-gateup M128 HHS` **+46.3%**, `llama3-8b-down M128 HHS` **+36.5%**.
+
+### It is the stagger, not the build
+
+A two-library comparison invites an obvious objection: the binaries were built separately, so
+maybe the difference is the build. It is not. The control re-runs the identical shapes with
+**both arms on the shipped binary**, differing only by `TENSILE_DISABLE_STAGGERU=1`: **[M]**
+
+- geomean **+6.81%** (two libraries) vs **+7.92%** (one binary, env lever),
+- **per-shape correlation r = +0.892** across the 50 shapes measured both ways,
+- sign agreement 39/50.
+
+Two independent mechanisms, agreeing per shape at r = 0.89. Combined with Task 4(a) — all 152
+device code objects byte-identical between the builds, so no code difference even exists to blame —
+**the regression is the StaggerU runtime argument.** Also verified mechanically: every `base` row
+carries an `SU32` solution token and every `su0lib` row an `SU0` token, and **the converted library
+selected the same solution index in all 70 groups**, so this is a pure stagger effect with no
+selection change.
+
+### The physical picture, now that both regimes are measured
+
+| regime | shape | measured effect of the stagger |
+|---|---|---|
+| GPU saturated, many distinct tiles | M=N=4096 square, long K (E3) | **costs 12.8%** |
+| stratified Class 2/3 mix (E2) | mixed, numMT_K ≤ 64 | no detectable effect |
+| **low occupancy along the batch dim** | **TN, large N_model, small M_batch (LLM decode/prefill)** | **worth 7–20%** |
+
+The dividing line is occupancy, and it falls sharply between M=512 and M=2048. **Hypothesis [H]:**
+at small batch there are few workgroups along one dimension and many of them stream the *same* A
+rows concurrently, so the K-loop offset really does spread those reads across channels — the
+original camping rationale, working as designed. Once the batch is large enough to fill the machine
+with distinct tiles, the accesses are already spread, and the stagger only adds address arithmetic
+and wrap compares, which is what E3 measured. This is consistent but not proven: the counters that
+would settle it are unavailable on this WSL box (no `/dev/kfd`, no `rocm-smi`, so no `rocprof`).
+
+### What this does to the case study
+
+**The session spec's goal — "every shipped entry at StaggerU=0 with no performance regression
+beyond measurement noise" — is not achievable on gfx1201 by blanket conversion.** Blanket removal
+costs **7–20% on exactly the traffic the deterministic-RL use case cares about most**: small-batch
+LLM inference, which is the decode-time regime. That has to be said plainly rather than averaged
+away, and it is why `data/su0_decisions_gfx1201.csv` no longer carries a single blanket rule.
+
+It also sharpens what the analytical model has to predict. Origami's rule (`numMT_K > 64` → no
+stagger) is about K; the effect that actually matters here is about **occupancy in M/N**. Origami
+got E3's regime right and says nothing useful about the LLM regime, where its advice would have
+been to keep staggering (these shapes have numMT_K ≤ 64) — which happens to be correct, but for
+reasons the model does not represent.
+
+---
+
+*(Tasks 3, 5 to follow.)*
