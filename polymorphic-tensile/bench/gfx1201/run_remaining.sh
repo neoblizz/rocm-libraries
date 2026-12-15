@@ -29,18 +29,26 @@ export HARNESS="${HARNESS:-$D/invariance_harness_v2}"   # v2 adds TIME_BURST_US
 
 step() { echo "=== $* ===" >&2; }
 
+# A batch that cannot start (GPU busy, lock timeout) or dies mid-way must not end the driver --
+# every step is resumable, so the right response is to wait and try again. `|| true` keeps
+# `set -e` from turning one refused batch into a dead run; `retries` bounds how long we spin on a
+# step that can never make progress.
+run_batch() { # <script> <args...>  -> echoes the last line, never fails
+  "$LOCK" -w 7200 bash "$@" 2>&1 | tail -1 || true
+}
+
 step "1/5 finish policy A/B"
 for i in $(seq 1 40); do
-  out=$("$LOCK" -w 7200 bash "$SCRIPT_DIR/policy_ab.sh" -o "$D/ab_policy.csv" -r 3 -i 10 -n 10 2>&1 | tail -1)
+  out=$(run_batch "$SCRIPT_DIR/policy_ab.sh" -o "$D/ab_policy.csv" -r 3 -i 10 -n 10)
   echo "$out" >&2
-  case "$out" in *"0 new ABBA cells"*) break ;; esac
+  case "$out" in *"0 new ABBA cells"*) break ;; *"Refusing to start"*) sleep 60 ;; esac
 done
 
 step "2/5 policy table + invariance verification over all shapes"
 for i in $(seq 1 30); do
-  out=$("$LOCK" -w 7200 bash "$SCRIPT_DIR/policy_table.sh" -o "$D/policy_table.csv" -n 12 2>&1 | tail -1)
+  out=$(run_batch "$SCRIPT_DIR/policy_table.sh" -o "$D/policy_table.csv" -n 12)
   echo "$out" >&2
-  case "$out" in *"0 new (shape,M) cells"*) break ;; esac
+  case "$out" in *"0 new (shape,M) cells"*) break ;; *"Refusing to start"*) sleep 60 ;; esac
 done
 
 # The pin table: for each shape, the solution the SHIPPED heuristic picks at M=512 -- a value in
@@ -56,28 +64,28 @@ SUBSET="llama3-8b-q llama3-8b-kv llama3-8b-gateup llama3-70b-kv llama3-70b-gateu
 
 step "3/5 extra noise-floor cells where the band was widest"
 for i in $(seq 1 20); do
-  out=$("$LOCK" -w 7200 bash "$SCRIPT_DIR/arm_ab.sh" -o "$D/ab_noise2.csv" \
-        -A "" -B "" -N noiseA -M noiseB -S "$SUBSET" -m "3 17 100 128" -r 3 -i 10 -n 8 2>&1 | tail -1)
+  out=$(run_batch "$SCRIPT_DIR/arm_ab.sh" -o "$D/ab_noise2.csv" \
+        -A "" -B "" -N noiseA -M noiseB -S "$SUBSET" -m "3 17 100 128" -r 3 -i 10 -n 8)
   echo "$out" >&2
-  case "$out" in *"0 new ABBA cells"*) break ;; esac
+  case "$out" in *"0 new ABBA cells"*) break ;; *"Refusing to start"*) sleep 60 ;; esac
 done
 
 step "4/5 uniform-summation-order cost alone (same solution both arms)"
 for i in $(seq 1 40); do
-  out=$("$LOCK" -w 7200 bash "$SCRIPT_DIR/arm_ab.sh" -o "$D/ab_uso.csv" \
+  out=$(run_batch "$SCRIPT_DIR/arm_ab.sh" -o "$D/ab_uso.csv" \
         -A "@PIN --uso 0" -B "@PIN --uso 1" -N uso_off -M uso_on \
-        -t "$D/pintable.csv" -S "$SUBSET" -r 2 -i 10 -n 8 2>&1 | tail -1)
+        -t "$D/pintable.csv" -S "$SUBSET" -r 2 -i 10 -n 8)
   echo "$out" >&2
-  case "$out" in *"0 new ABBA cells"*) break ;; esac
+  case "$out" in *"0 new ABBA cells"*) break ;; *"Refusing to start"*) sleep 60 ;; esac
 done
 
 step "5/5 pin-one-solution-per-(N,K) variant vs shipped default"
 for i in $(seq 1 40); do
-  out=$("$LOCK" -w 7200 bash "$SCRIPT_DIR/arm_ab.sh" -o "$D/ab_pin.csv" \
+  out=$(run_batch "$SCRIPT_DIR/arm_ab.sh" -o "$D/ab_pin.csv" \
         -A "" -B "@PIN" -N default -M pinned \
-        -t "$D/pintable.csv" -S "$SUBSET" -r 2 -i 10 -n 8 2>&1 | tail -1)
+        -t "$D/pintable.csv" -S "$SUBSET" -r 2 -i 10 -n 8)
   echo "$out" >&2
-  case "$out" in *"0 new ABBA cells"*) break ;; esac
+  case "$out" in *"0 new ABBA cells"*) break ;; *"Refusing to start"*) sleep 60 ;; esac
 done
 
 
