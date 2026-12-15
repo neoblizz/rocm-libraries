@@ -56,6 +56,9 @@ DONE
   PYTHONHASHSEED values. The other four generators were checked and were already
   deterministic. The documented code-only fallback (no ~/pt-data) was also exercised for the
   first time and works: 3603 edges, empirical layer dropped.
+- Stale usage lines: logic_param_cond.py did not list the `policy` subcommand and
+  param_graph_build.py did not list --cond-nmi, both added after the headers were written.
+  Fixed.
 
 ## Next (handed on; none blocking)
 - Confirm with TENSILE_DB that shipped gfx1200/gfx1201 take the sizeMapping.staggerU branch
@@ -99,13 +102,13 @@ None.
 2026-12-15
 
 Summary:
-- Phase DONE. Every spec deliverable and done-criterion met; history rewrite done and
-  re-verified (e29dc90 is an ancestor, token scan 0, old base dad589e unreachable).
-- This checkpoint: found and fixed that param-graph.json was not byte-reproducible (the
-  builder iterated sets; content was always identical, only order moved). Now identical
-  across PYTHONHASHSEED; other four generators checked and already deterministic; the
-  documented code-only fallback exercised for the first time and works.
-- Graph: 456 nodes / 4023 edges, all evidence-carrying; 38 of 71 resolved derived fields
+- Phase DONE and audited. Every spec deliverable and done-criterion met; history rewrite
+  done and re-verified (e29dc90 ancestor, token scan 0, old base unreachable).
+- This checkpoint was a coherence audit of the deliverable, not new scope: all ten graph
+  figures cited in notes match the artifact, every StaggerU percentage matches the stats
+  JSON, cross-references and paths resolve, tools carry shebang/SPDX/usage. Two stale usage
+  lines fixed (missing `policy` subcommand, missing --cond-nmi).
+- Graph: 456 nodes / 4023 edges, byte-reproducible; 38 of 71 resolved derived fields
   reproduce the shipped value exactly over 26,235 solutions.
-- All remaining work needs a GPU or a built device library (uniformSummationOrder A/B on
-  gfx1201; WorkQueueStealing on the gfx950 Hybrid set) - no benchmarking in this session.
+- Nothing in-scope remains. The open items need a GPU or a built device library
+  (uniformSummationOrder A/B on gfx1201; WorkQueueStealing on the gfx950 Hybrid set).
