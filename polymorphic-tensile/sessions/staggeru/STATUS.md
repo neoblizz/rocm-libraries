@@ -47,6 +47,18 @@ DONE
   the two parsers' notions of "entries on a staggered solution". All documented in Appendix B and
   now guarded by staggeru_selfcheck.py.
 
+## Final verification (this checkpoint)
+Re-ran end-to-end; nothing outstanding:
+- all five tools run and are self-documenting (`--help` OK)
+- `staggeru_selfcheck.py`: OK, all cross-tool invariants hold across 12 RDNA archs
+- note: 1357 lines, 0 placeholders, 0 TODOs, 90 tagged claims (45 [V] / 35 [M] / 10 [H])
+- the three named spec deliverables are tracked (notes/staggeru.md, tools/staggeru_stats.py,
+  data/benchset_gfx1201.csv); sections 1-6 answer the six spec questions, 7 covers PR 17802,
+  8 holds the five experiment requests, 9 the open questions
+- no host names in any tracked session artifact; ORCHESTRATOR.md correctly untracked
+- branch on the current origin/polymorphic-tensile; finalize-history.sh: contains_old_base=no,
+  host_hits_in_history=0
+
 ## Next
 - Bench session, in order: E1 (is the premise true?), E2 (550-shape A/B via
   TENSILE_DISABLE_STAGGERU, set already committed), E3 (camping mechanism + the long-K boundary
@@ -58,7 +70,7 @@ DONE
 - None.
 
 ## Last-updated
-2026-12-15T12:02:03-08:00
+2026-12-15T12:04:40-08:00
 
 Summary:
 - Phase: DONE — six questions answered; all RDNA archs covered; five tools; pushed
