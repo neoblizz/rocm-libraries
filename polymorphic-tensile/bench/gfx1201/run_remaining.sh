@@ -7,13 +7,18 @@
 #
 #   1. finish the policy-vs-default A/B               -> ab_policy.csv
 #   2. policy table + end-to-end invariance check     -> policy_table.csv
-#   3. the uniform-summation-order cost ALONE         -> ab_uso.csv
+#   3. more noise-floor cells where the band was widest -> ab_noise2.csv
+#   4. the uniform-summation-order cost ALONE         -> ab_uso.csv
 #      (identical pinned solution in both arms, only the mode differs, so the result is the
 #       StaggerU clamp's cost with the selection effect held out)
-#   4. the pin-one-solution-per-(N,K) policy variant  -> ab_pin.csv
+#   5. the pin-one-solution-per-(N,K) policy variant  -> ab_pin.csv
 #      (invariant per notes/batch-invariance.md section 3, and pays no StaggerU cost, but gives up
 #       the library's per-M tile adaptation)
-#   5. more noise-floor cells at the M values where the floor was widest
+#
+# Steps 1-2 run the full 14-shape set (they are the session's done criteria). Steps 3-5 run a
+# 6-shape subset chosen to span the range -- two square-ish projections, the two small-output GQA
+# kv projections where auto-GSU bites, and two large MLP projections -- because they are
+# supporting evidence, and the GPU is shared with another session.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -47,30 +52,33 @@ awk -F, 'NR>1 && $4==512 && $6=="default" && $8!="" {print $1","$8}' "$D/ab_poli
   | sort -u >> "$D/pintable.csv"
 wc -l < "$D/pintable.csv" >&2
 
-step "3/5 uniform-summation-order cost alone (same solution both arms)"
+SUBSET="llama3-8b-q llama3-8b-kv llama3-8b-gateup llama3-70b-kv llama3-70b-gateup qwen2.5-7b-down"
+
+step "3/5 extra noise-floor cells where the band was widest"
+for i in $(seq 1 20); do
+  out=$("$LOCK" -w 7200 bash "$SCRIPT_DIR/arm_ab.sh" -o "$D/ab_noise2.csv" \
+        -A "" -B "" -N noiseA -M noiseB -S "$SUBSET" -m "3 17 100 128" -r 3 -i 10 -n 8 2>&1 | tail -1)
+  echo "$out" >&2
+  case "$out" in *"0 new ABBA cells"*) break ;; esac
+done
+
+step "4/5 uniform-summation-order cost alone (same solution both arms)"
 for i in $(seq 1 40); do
   out=$("$LOCK" -w 7200 bash "$SCRIPT_DIR/arm_ab.sh" -o "$D/ab_uso.csv" \
         -A "@PIN --uso 0" -B "@PIN --uso 1" -N uso_off -M uso_on \
-        -t "$D/pintable.csv" -r 3 -i 10 -n 10 2>&1 | tail -1)
+        -t "$D/pintable.csv" -S "$SUBSET" -r 2 -i 10 -n 8 2>&1 | tail -1)
   echo "$out" >&2
   case "$out" in *"0 new ABBA cells"*) break ;; esac
 done
 
-step "4/5 pin-one-solution-per-(N,K) variant vs shipped default"
+step "5/5 pin-one-solution-per-(N,K) variant vs shipped default"
 for i in $(seq 1 40); do
   out=$("$LOCK" -w 7200 bash "$SCRIPT_DIR/arm_ab.sh" -o "$D/ab_pin.csv" \
         -A "" -B "@PIN" -N default -M pinned \
-        -t "$D/pintable.csv" -r 3 -i 10 -n 10 2>&1 | tail -1)
+        -t "$D/pintable.csv" -S "$SUBSET" -r 2 -i 10 -n 8 2>&1 | tail -1)
   echo "$out" >&2
   case "$out" in *"0 new ABBA cells"*) break ;; esac
 done
 
-step "5/5 extra noise-floor cells at the widest-band M values"
-for i in $(seq 1 20); do
-  out=$("$LOCK" -w 7200 bash "$SCRIPT_DIR/arm_ab.sh" -o "$D/ab_noise2.csv" \
-        -A "" -B "" -N noiseA -M noiseB -m "3 17 100 128" -r 4 -i 10 -n 10 2>&1 | tail -1)
-  echo "$out" >&2
-  case "$out" in *"0 new ABBA cells"*) break ;; esac
-done
 
 echo "run_remaining: all steps reported complete" >&2
