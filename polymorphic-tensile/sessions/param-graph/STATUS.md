@@ -16,8 +16,8 @@ DONE
 - tools/param_graph_build.py + graph/param-graph.json: 456 nodes (207 tunable, 249 derived),
   4023 edges (618 constraint, 869 derivation, 2116 codegen, 420 empirical). Every empirical
   edge now also carries class-conditional NMI and a verdict.
-- tools/param_graph_query.py: show / touches / blast / shipped / pairs / subsystem / formula /
-  impact / stats. `impact <param>=<value>` answers the project's actual question -- which
+- tools/param_graph_query.py: show / touches / blast / reads / impact / formula / shipped /
+  pairs / subsystem / stats. `impact <param>=<value>` answers the project's actual question -- which
   SHIPPED SOLUTIONS a change affects, per arch -- from data already in the committed graph.
 - tools/param_graph_formulas.py: composes each derived field's assignment sites (guards
   evaluated, augmented operators applied as mutations, sites replayed in source order) and
@@ -61,6 +61,12 @@ DONE
 - Stale usage lines: logic_param_cond.py did not list the `policy` subcommand and
   param_graph_build.py did not list --cond-nmi, both added after the headers were written.
   Fixed.
+
+## Spec-conformance gap closed this checkpoint
+- Task 1 asks which codegen files AND FUNCTIONS read each parameter; nodes carried files
+  only. Nodes now carry codegen_functions ("path:line function") and `reads <param>` prints
+  them grouped by file. 410 params have >=1 reading function (median 4, max 405). StaggerU
+  resolves to exactly 4 functions vs "2 files" before.
 
 ## Headline predictions the graph now makes (notes 5.3b, 6.2a)
 - Forcing StaggerU=0 changes 85,866 gfx1200 solutions (99.9%) and 13,486 gfx1201 (99.3%),
@@ -114,10 +120,10 @@ None.
 Summary:
 - Phase DONE. All spec deliverables and done-criteria met; history rewrite done and
   re-verified (e29dc90 ancestor, token scan 0, old base unreachable).
-- This checkpoint closed the gap between the graph and the project's actual question: a new
-  `impact <param>=<value>` query reports which SHIPPED SOLUTIONS a change affects, per arch.
-- Case study 1: StaggerU=0 changes 99.9% of gfx1200 and 99.3% of gfx1201 solutions but 0.3%
-  of gfx1250 - an upper bound on the edit, not the risk, since RDNA4 sits at the default.
-- Case study 2: the raw impact count misleads for WorkQueueStealing (inert outside
-  StreamK+Hybrid/Dynamic); addressable set is 72,716 on gfx950 and zero on gfx942.
-- Remaining work needs a GPU or built device library - no benchmarking in this session.
+- This checkpoint closed a spec-conformance gap: task 1 asks for the codegen files AND
+  FUNCTIONS reading each parameter, and nodes carried files only. Now both, plus a
+  `reads <param>` query; StaggerU narrows from "2 files" to exactly 4 functions.
+- Graph: 456 nodes / 4023 edges, byte-reproducible (verified again after the change);
+  all ten query commands exercised.
+- Remaining work needs a GPU or a built device library (uniformSummationOrder A/B on
+  gfx1201; WorkQueueStealing on the gfx950 Hybrid set) - no benchmarking in this session.
