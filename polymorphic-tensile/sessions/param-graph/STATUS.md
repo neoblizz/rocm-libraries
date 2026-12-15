@@ -16,7 +16,9 @@ DONE
 - tools/param_graph_build.py + graph/param-graph.json: 456 nodes (207 tunable, 249 derived),
   4023 edges (618 constraint, 869 derivation, 2116 codegen, 420 empirical). Every empirical
   edge now also carries class-conditional NMI and a verdict.
-- tools/param_graph_query.py: show / touches / blast / shipped / pairs / subsystem / formula / stats.
+- tools/param_graph_query.py: show / touches / blast / shipped / pairs / subsystem / formula /
+  impact / stats. `impact <param>=<value>` answers the project's actual question -- which
+  SHIPPED SOLUTIONS a change affects, per arch -- from data already in the committed graph.
 - tools/param_graph_formulas.py: composes each derived field's assignment sites (guards
   evaluated, augmented operators applied as mutations, sites replayed in source order) and
   checks the result against 26,235 shipped solutions. Single-assignment locals are inlined
@@ -60,6 +62,14 @@ DONE
   param_graph_build.py did not list --cond-nmi, both added after the headers were written.
   Fixed.
 
+## Headline predictions the graph now makes (notes 5.3b, 6.2a)
+- Forcing StaggerU=0 changes 85,866 gfx1200 solutions (99.9%) and 13,486 gfx1201 (99.3%),
+  vs 132 on gfx1250 (0.3%) and 9,770 on gfx950 (11.4%). On RDNA4 those sit at the
+  never-swept default, so that is an upper bound on the EDIT, not on the risk.
+- Enabling WorkQueueStealing: the raw count (100% of 75,227 recording solutions) misleads;
+  the addressable set is StreamK+Hybrid/Dynamic, which is 72,716 on gfx950 and ZERO on
+  gfx942. The query prints the node caveat so this cannot be misread.
+
 ## Next (handed on; none blocking)
 - Confirm with TENSILE_DB that shipped gfx1200/gfx1201 take the sizeMapping.staggerU branch
   (needs a built device library, so out of scope for a research session) -- notes 9.3.
@@ -102,13 +112,12 @@ None.
 2026-12-15
 
 Summary:
-- Phase DONE and audited. Every spec deliverable and done-criterion met; history rewrite
-  done and re-verified (e29dc90 ancestor, token scan 0, old base unreachable).
-- This checkpoint was a coherence audit of the deliverable, not new scope: all ten graph
-  figures cited in notes match the artifact, every StaggerU percentage matches the stats
-  JSON, cross-references and paths resolve, tools carry shebang/SPDX/usage. Two stale usage
-  lines fixed (missing `policy` subcommand, missing --cond-nmi).
-- Graph: 456 nodes / 4023 edges, byte-reproducible; 38 of 71 resolved derived fields
-  reproduce the shipped value exactly over 26,235 solutions.
-- Nothing in-scope remains. The open items need a GPU or a built device library
-  (uniformSummationOrder A/B on gfx1201; WorkQueueStealing on the gfx950 Hybrid set).
+- Phase DONE. All spec deliverables and done-criteria met; history rewrite done and
+  re-verified (e29dc90 ancestor, token scan 0, old base unreachable).
+- This checkpoint closed the gap between the graph and the project's actual question: a new
+  `impact <param>=<value>` query reports which SHIPPED SOLUTIONS a change affects, per arch.
+- Case study 1: StaggerU=0 changes 99.9% of gfx1200 and 99.3% of gfx1201 solutions but 0.3%
+  of gfx1250 - an upper bound on the edit, not the risk, since RDNA4 sits at the default.
+- Case study 2: the raw impact count misleads for WorkQueueStealing (inert outside
+  StreamK+Hybrid/Dynamic); addressable set is 72,716 on gfx950 and zero on gfx942.
+- Remaining work needs a GPU or built device library - no benchmarking in this session.
