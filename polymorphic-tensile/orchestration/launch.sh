@@ -3,7 +3,7 @@
 set -euo pipefail
 NAME="$1"; SPEC="$(readlink -f "$2")"; MODEL="${3:-claude-sonnet-5[1m]}"; MAX_ROUNDS="${4:-12}"
 REPO="$HOME/polymorphic-tensile"; WT="$HOME/pt-worktrees/$NAME"; LOGS="$HOME/pt-logs"; BR="pt/$NAME"
-HERE="$(cd "$(dirname "$0")" && pwd)"
+HERE="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
 mkdir -p "$HOME/pt-worktrees" "$LOGS" "$HOME/pt-locks"
 [ -f "$SPEC" ] || { echo "spec not found: $SPEC"; exit 1; }
 if tmux has-session -t "pt-$NAME" 2>/dev/null; then echo "pt-$NAME already running"; exit 1; fi
@@ -35,7 +35,7 @@ echo "[\$(date -Is)] round \$round start model=$MODEL" >> "$LOGS/$NAME.runner.lo
 echo "[\$(date -Is)] round \$round exit \$?" >> "$LOGS/$NAME.runner.log"
 while [ \$round -lt $MAX_ROUNDS ]; do
   [ -f "\$SD/STOP" ] && { echo "[\$(date -Is)] STOP sentinel" >> "$LOGS/$NAME.runner.log"; break; }
-  if grep -Eiq '^\**\s*phase\**\s*:\s*\**\s*(DONE|BLOCKED)' "\$SD/STATUS.md" 2>/dev/null; then echo "[\$(date -Is)] phase DONE/BLOCKED" >> "$LOGS/$NAME.runner.log"; break; fi
+  if python3 "$HERE/phase-done.sh" "\$SD/STATUS.md"; then echo "[\$(date -Is)] phase DONE/BLOCKED" >> "$LOGS/$NAME.runner.log"; break; fi
   round=\$((round+1)); sleep 20
   echo "[\$(date -Is)] round \$round (continue) start" >> "$LOGS/$NAME.runner.log"
   "\$CLAUDE" -p --continue --model '$MODEL' --dangerously-skip-permissions --output-format stream-json --verbose \

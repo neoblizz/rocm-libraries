@@ -75,3 +75,8 @@ measurement.
 - If polymorphic-tensile/sessions/@NAME@/ORCHESTRATOR.md asks for a history-rewrite rebase, complete it first.
 - Run `polymorphic-tensile/orchestration/finalize-history.sh @NAME@` and record its output in STATUS.md. Your branch
   must be based on the current origin/polymorphic-tensile and its history must contain no host names.
+
+## Canonical phase line (the runner stops only on this)
+STATUS.md must contain, near the top, exactly one line of the form `Phase: <VALUE>`
+(for example `Phase: RESEARCH`). When finished set it to `Phase: DONE` (or `Phase: BLOCKED` with the reason under Blockers).
+Do not set DONE while deliverables are missing or unpushed; the runner stops the session as soon as it sees DONE/BLOCKED.
