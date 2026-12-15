@@ -30,7 +30,17 @@ Node fields: id, subsystem, default, values, defined_at, default_at, codegen_ref
 shipped (per-arch distribution summary). Edge fields: src, dst, kind, evidence.
 
 Run logic_param_stats.py first so --stats has per-arch JSON; without it the graph
-is built from code alone and carries no empirical edges.
+is built from code alone and carries no empirical edges (verified: 3603 edges,
+nodes keep their definitions, defaults, codegen refs and derivation formulas).
+
+Reproducibility: the output is byte-identical across runs and across
+PYTHONHASHSEED values. That is a property to preserve -- nothing that reaches the
+artifact may iterate a set directly, since Python randomizes string hashing per
+process. Check with:
+
+    python3 param_graph_build.py --out /tmp/a.json
+    PYTHONHASHSEED=999 python3 param_graph_build.py --out /tmp/b.json
+    diff /tmp/a.json /tmp/b.json
 """
 
 import argparse
@@ -538,7 +548,7 @@ def extract_constraints_and_derivations(path, known):
             for t in enclosing_tests(node)[:2]:
                 srcs |= _refs(t, al) & known
             srcs -= writes
-            for dst in writes:
+            for dst in sorted(writes):
                 for _ in (0,):
                     derivations.append({
                         "dst": dst,
@@ -609,7 +619,7 @@ def extract_constraints_and_derivations(path, known):
                 guard = None
             pure = isinstance(node, ast.Assign) and _is_pure(value_inl, known)
             guard_pure = guard_inl is not None and _is_pure(guard_inl, known)
-            for dst in dsts:
+            for dst in sorted(dsts):
                 derivations.append({
                     "dst": dst,
                     "srcs": sorted(srcs),
@@ -808,6 +818,9 @@ def main():
                 }
 
     # ---- edges
+    # Edge order is part of the committed artifact, so nothing below may iterate a
+    # set directly: Python randomizes string hashing per process, which silently
+    # made param-graph.json differ between runs of the same code.
     edges = []
     seen = {}
 
@@ -846,7 +859,7 @@ def main():
                     ev["pure"] = True
             add(s, d["dst"], "derivation", ev, True)
 
-    for (a, b), funcs in codegen_cooc.items():
+    for (a, b), funcs in sorted(codegen_cooc.items()):
         if len(funcs) < args.min_codegen:
             continue
         add(a, b, "codegen", {"functions": sorted(funcs)[:6], "count": len(funcs)}, False)
@@ -857,8 +870,8 @@ def main():
             cond = json.load(fh)
         print(f"conditional NMI for {len(cond)} archs", file=sys.stderr)
 
-    for arch, s in stats.items():
-        for pair, res in s.get("pair_nmi", {}).items():
+    for arch, s in sorted(stats.items()):
+        for pair, res in sorted(s.get("pair_nmi", {}).items()):
             a, b = pair.split("|", 1)
             # A pair measured over a handful of solutions reports NMI 1.0 simply
             # because those solutions are one tuning family. The floor drops that.

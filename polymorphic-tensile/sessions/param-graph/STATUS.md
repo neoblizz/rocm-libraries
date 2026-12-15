@@ -49,6 +49,13 @@ DONE
 - Guard evaluability: the purity whitelist omitted ast.In, which silently made every
   `'X' in state` guard unevaluable and dropped MacroTile0 and NumThreads out of the verified
   set. Fixed.
+- Reproducibility: param-graph.json was NOT byte-reproducible -- the builder iterated Python
+  sets, whose string-hash order varies per process, so identical code produced differently
+  ordered artifacts (edge and node content were identical; only order moved). Fixed by
+  sorting everything that reaches the artifact; verified byte-identical across
+  PYTHONHASHSEED values. The other four generators were checked and were already
+  deterministic. The documented code-only fallback (no ~/pt-data) was also exercised for the
+  first time and works: 3603 edges, empirical layer dropped.
 
 ## Next (handed on; none blocking)
 - Confirm with TENSILE_DB that shipped gfx1200/gfx1201 take the sizeMapping.staggerU branch

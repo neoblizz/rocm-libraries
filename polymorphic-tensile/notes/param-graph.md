@@ -62,6 +62,14 @@ python3 polymorphic-tensile/tools/param_graph_formulas.py \
 
 Run over the six archs the spec names: 2380 logic YAMLs, 614 099 solutions, a few minutes on 10 cores.
 
+**Reproducibility.** Every generator is deterministic: re-running any of them, including under
+a different `PYTHONHASHSEED`, reproduces its output byte for byte, so a diff in a regenerated
+artifact always means a real change. This was not free — the graph builder originally iterated
+Python sets whose string-hash order varies per process, which made `param-graph.json` differ
+between runs of identical code while the edge *content* was the same. Anything that reaches
+the artifact now iterates in sorted order. The code-only fallback (no `~/pt-data`) is also
+exercised: it yields 3603 edges, dropping only the empirical layer.
+
 ---
 
 ## 2. Method
