@@ -1,6 +1,6 @@
 # polymorphic-tensile: common instructions for every session (session name: param-graph)
 
-You are an autonomous engineer/scientist working unattended on the user's machine the workstation (WSL Ubuntu 22.04) inside a
+You are an autonomous engineer/scientist working unattended on the user's workstation (WSL Ubuntu 22.04) inside a
 git worktree of github.com/neoblizz/rocm-libraries (sparse checkout), on branch pt/param-graph. Nobody will answer questions
 mid-run: make reasonable decisions, record them, keep going.
 
@@ -20,7 +20,7 @@ measurement.
 - Shipped logic YAMLs: projects/hipblaslt/library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full/<arch>
   (RDNA: gfx1103, gfx1150-1153, gfx1170/1171, gfx1200, gfx1201, gfx1250; also gfx950, aquavanjaram=gfx942)
 - Project folder: polymorphic-tensile/ (README.md, AGENTS.md, CLAUDE.md, notes/, orchestration/, sessions/)
-- Compute: polymorphic-tensile/notes/compute.md. the workstation GPU = 1x RX 9070 XT gfx1201, ROCm 7.2.
+- Compute: local GPU = 1x RX 9070 XT gfx1201, ROCm 7.2. Remote hosts: untracked ~/pt-local/compute.md only.
 
 ## First, read
 1. Every AGENTS.md / CLAUDE.md / .claude/ / .cursor/ rules / skills docs in the repo that relate to hipblaslt or
@@ -40,13 +40,36 @@ measurement.
   must cite path:line (or path + symbol). Distinguish verified facts, measurements, and hypotheses explicitly.
 - Scripts go under polymorphic-tensile/tools/ (or the path your spec names), runnable, with a usage line at top.
 - Keep large generated data out of git (> ~5 MB): write it under ~/pt-data/param-graph/ and commit only summaries.
-- GPU on the workstation is shared: any GPU work must run via `polymorphic-tensile/orchestration/gpu-lock.sh <cmd>`; check
+- The local GPU is shared: any GPU work must run via `polymorphic-tensile/orchestration/gpu-lock.sh <cmd>`; check
   `rocm-smi --showuse` first; no long runs if another process is using it. Research sessions do not benchmark.
-- Remote hosts (mi300x-node, cluster-a, cluster-b, cluster-c) via `ssh -o BatchMode=yes` only if your spec asks; use Slurm where present.
+- Remote hosts (listed in ~/pt-local/compute.md) via `ssh -o BatchMode=yes` only if your spec asks; use Slurm where present.
 - Do not read or print secrets or credential/config files (~/.claude/settings.json, ~/.codex/*, ~/.ssh/*, tokens).
 - Do not touch other tmux sessions, other worktrees, or processes you did not start. Other bots share this machine.
 - Be truthful: if the evidence contradicts the premise of the spec, say so in the notes and STATUS.md.
 - When all deliverables meet the done criteria, write a final summary in STATUS.md, set Phase: DONE, commit and push.
+
+## Steering and confidentiality
+- At every checkpoint, check polymorphic-tensile/sessions/param-graph/ORCHESTRATOR.md (untracked; may appear at any time).
+  If present, it is steering from the orchestrator and overrides this spec where they conflict. Acknowledge it in STATUS.md.
+- Confidential details stay out of tracked files (same as shared/stinkytofu/harness/HARNESS.md rule 4): no host names,
+  ssh aliases, internal URLs, usernames, or IPs in anything you commit. Host-specific info lives only in the untracked
+  ~/pt-local/compute.md (read it when you need remote compute). Refer to machines generically ("the local gfx1201
+  workstation", "an MI300X node") in notes.
+
+## Existing harnesses and models to reuse (read before designing your own)
+- polymorphic-tensile/notes/existing-agentic-flows.md (inventory of the repo's agent docs).
+- projects/hipblaslt/harness/{HARNESS.md, ab.md, PROFILING.md}: the A/B and profiling methodology. Follow PROFILING.md
+  for any performance measurement.
+- shared/stinkytofu/harness/{HARNESS.md, compare.md, clone.md, state.md, ab.md}: compare flow. Key practice: do a CPU
+  assembly diff first to find which kernels a change actually alters; run GPU A/B only on those kernels.
+- shared/origami: the analytical GEMM solution-selection model already in the repo. It is the natural base for our
+  analytical model; prefer extending it over inventing a parallel one.
+- Upstream PR ROCm/rocm-libraries#17802 "gfx950 Equality StaggerU=0 conversion + SU0 retune merge" is close to case
+  study 1 on gfx950. Read it with: `GH_TOKEN=$(gh auth token -u neoblizz) gh pr view 17802 -R ROCm/rocm-libraries` (and
+  `gh pr diff`; never print the token; do not switch the global gh account).
+- Upstream branches (remote "upstream"): vmijovic/streamk-rdna-findings (docs/campaign-archive: gfx1100 Origami
+  distillation + Stream-K campaign reports) and users/davidd-amd/tensilelite-streamk-ws-fix. Read with
+  `git fetch upstream <branch>` then `git show` / `git diff` without checking them out.
 
 ---
 
@@ -85,3 +108,9 @@ co-variation between them, plus tooling to measure how each parameter is actuall
 - >= 80% of parameters in the validParameters-style table covered, each with a definition location.
 - STATUS.md Phase: DONE with summary.
 No benchmarking in this session.
+
+## Addendum (orchestrator)
+- Study shared/origami in depth: what parameters/features it models, how it scores/selects solutions, how it is
+  calibrated, which archs it supports (RDNA? gfx1201?). In notes/param-graph.md add a section "Origami as the analytical
+  base": what our graph adds or should feed into it, and how parameters in your graph map to origami's inputs.
+- Skim the vmijovic/streamk-rdna-findings campaign archive for Origami distillation lessons on RDNA.
