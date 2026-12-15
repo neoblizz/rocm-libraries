@@ -61,7 +61,8 @@ history rewrite: done.
 - Safety ref kept at refs/pt-backup/pre-rewrite-pt-param-graph = c50e16838dc.
 - git rebase --onto f17e2c42f2b 84e6eca2aa1 replayed my 2 post-snapshot commits cleanly;
   git diff backup..HEAD is empty, so no content changed.
-- Force-pushed with --force-with-lease as specified; origin/pt/param-graph = 1cf941b6328.
+- Force-pushed with --force-with-lease as specified; the rewrite landed as
+  origin/pt/param-graph = 1cf941b6328, with later ordinary commits on top.
 - Step-4 verification: confidential-token count 0; e29dc90 is an ancestor of HEAD; local HEAD
   == origin/pt/param-graph; the old base dad589e is no longer an ancestor of my branch.
 - Per step 5, no `git pull --rebase origin pt/param-graph` will be run against old history.
@@ -80,7 +81,8 @@ None.
 
 Summary:
 - history rewrite: DONE. Rebased onto f17e2c42f2b, force-pushed with --force-with-lease;
-  origin/pt/param-graph = 46cde104127. Content byte-identical (diff vs backup empty);
+  the force-push produced origin/pt/param-graph = 1cf941b6328 (ordinary commits follow it).
+  Content byte-identical (diff vs backup empty);
   e29dc90 is an ancestor; token scan 0; old base dad589e no longer reachable.
 - Phase DONE: all spec deliverables met, plus conditional NMI, resolved Stream-K policy and
   executable derivations (57 formulas verified against 26,235 shipped solutions).
