@@ -887,6 +887,8 @@ declared value, and §4.6 shows mapping agreement splits roughly 31/69. **[M]**
 
 Output: `~/pt-data/staggeru/benchset_<arch>.csv`, one row per shape with its stratum, M/N/batch/K,
 macro tile, shipped vs effective vs origami StaggerU, both mappings, WGM and the solution name.
+**The gfx1201 set is committed** at `polymorphic-tensile/data/benchset_gfx1201.csv` (144 KB, 550
+rows) so the bench session has the exact set rather than a regenerated approximation of it.
 
 For the single shared gfx1201 workstation, **use the 1-per-stratum set: 550 GEMMs**, two arms
 (SU-as-shipped vs SU0), ABBA ordered. That lands inside the ~600–750 figure I estimated before
@@ -1026,8 +1028,8 @@ converted library's performance.
 - Set: start with the gfx1201 shapes used in the harness perf YAMLs if a gfx1201 variant exists; if
   not, take the top-N size entries straight out of the shipped `ExactLogic` tables for the
   highest-traffic logic files (I can generate that list on request from `solutions.csv`).
-- **The set is already generated: `~/pt-data/staggeru/benchset_gfx1201.csv`, 550 shapes**, one per
-  populated stratum, drawn only from Class 2/3 (§6.4). Each row carries M/N/batch/K, macro tile,
+- **The set is already generated and committed: `polymorphic-tensile/data/benchset_gfx1201.csv`,
+  550 shapes**, one per populated stratum, drawn only from Class 2/3 (§6.4). Each row carries M/N/batch/K, macro tile,
   shipped vs effective vs origami StaggerU, both mappings and the solution name, so the report can
   be broken down by stratum without re-deriving anything. Do not sample uniformly from the shipped
   tables instead: ~26% of those are Class 0 entries guaranteed to show zero delta, which wastes GPU
