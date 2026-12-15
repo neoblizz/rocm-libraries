@@ -62,6 +62,16 @@ This is a host/session quirk (WSL PATH inheritance + hipBLASLt's CMake baking `P
 generated recipes + Ubuntu's default `/bin/sh -> dash`), not a bug in this specific project, but it
 will recur for any further build/reconfigure in this WSL environment and is worth checking first.
 
+**Side effect: get `PATH` right before the first configure.** Because `PATH` is baked into the
+TensileLite `create-library` custom command's recorded command-line, re-running `cmake -B` with a
+*different* `PATH` (even just removing the bad `/mnt/c/*` entries) makes CMake treat that custom
+command as changed and re-run the full ~13,123-kernel asm generation pass from scratch on the next
+`cmake --build` (observed: ~11 more minutes, even though each individual kernel's
+`buildSourceCodeObjectFile` step itself still hits TensileLite's own object cache and is near-
+instant — the ~11 minutes is the Python-side iteration/dispatch overhead over all 13,123 tasks, not
+recompilation). Settle `PATH` once, then configure once; don't bounce between `cmake -B` and
+`cmake --build` to compare flags on this project unless you want to pay that cost again.
+
 ## Build recipe (reusable, incremental)
 
 Preferred entry point per `projects/hipblaslt/AGENTS.md` is `invoke build`; its `--build-dir` flag
