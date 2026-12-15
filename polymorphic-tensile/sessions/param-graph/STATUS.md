@@ -92,12 +92,12 @@ None.
 2026-12-15
 
 Summary:
-- Phase DONE. All spec deliverables met; history rewrite done and verified last checkpoint
-  (scrubbed base e29dc90 is an ancestor, token scan 0, old base dad589e unreachable).
-- Notes 9.6 now closed: composed rules checked against 26,235 shipped solutions (38 of 71
-  resolved fields exact, 13 multi-site), and the remaining ceiling measured and shown to be
-  the shipped data (106 of 264 derived fields are never serialized), not the extraction.
-- Corrected my own published figure: "57 of 180 formulas verified" was inflated by not
-  evaluating guards. Honest figure is 38 of 71, rest reported unresolved.
-- Remaining work needs a GPU or built library (uniformSummationOrder A/B on gfx1201;
-  WorkQueueStealing on the gfx950 Hybrid set) - no benchmarking in this session.
+- Phase DONE. Every spec deliverable and done-criterion met; history rewrite done and
+  re-verified (e29dc90 is an ancestor, token scan 0, old base dad589e unreachable).
+- Notes 9.6 closed this checkpoint: alias inlining took composed derivation rules to 38 of
+  71 resolved fields exact (13 multi-site) over 26,235 shipped solutions.
+- The remaining ceiling is measured, not guessed: 106 of 264 derived fields are never
+  serialized into a logic YAML, and most surviving rules need DataType objects the YAML
+  flattens to ints or arch capability tables. That is the shipped data, not the extraction.
+- All remaining work needs a GPU or a built device library (uniformSummationOrder A/B on
+  gfx1201; WorkQueueStealing on the gfx950 Hybrid set) - no benchmarking in this session.
