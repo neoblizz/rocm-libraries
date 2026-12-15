@@ -94,10 +94,13 @@ def scalar(text):
 
 
 def parse(path):
-    """Return (solutions in file order, list of (K, position into that list))."""
+    """Return (solutions in file order, list of (sizes, position into that list)).
+
+    sizes is the raw problem-size row, [M, N, batch, K, (leading dims...)].
+    """
     blocks, cur, key_indent = [], None, None
     defaults, in_defaults = {}, False
-    pairs, last_k = [], None
+    pairs, last_sizes = [], None
 
     def take(d, k, v):
         if k in WANTED:
@@ -144,13 +147,12 @@ def parse(path):
                     continue
             m = RE_SIZE_ROW.match(line)
             if m:
-                nums = [int(x) for x in m.group(1).split(",")]
                 # [M, N, batch, K, (leading dims...)]
-                last_k = nums[3]
+                last_sizes = [int(x) for x in m.group(1).split(",")]
                 continue
             m = RE_MAP_ENTRY.match(line)
-            if m and last_k is not None:
-                pairs.append((last_k, int(m.group(1))))
+            if m and last_sizes is not None:
+                pairs.append((last_sizes, int(m.group(1))))
     close()
 
     # The size table indexes solutions by POSITION in the Solutions sequence, not by
@@ -217,7 +219,8 @@ def survey(logic_root, archs, quiet):
             if not pairs:
                 agg["files_no_pairs"] += 1
                 continue
-            for k, idx in pairs:
+            for sizes, idx in pairs:
+                k = sizes[3]
                 sol = sols[idx] if 0 <= idx < len(sols) else None
                 agg["entries"] += 1
                 if sol is None:

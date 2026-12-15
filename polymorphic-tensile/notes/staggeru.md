@@ -14,6 +14,8 @@ Companion artifacts:
   check described in §3.1.
 - `polymorphic-tensile/tools/staggeru_effective.py` — the effective-stagger-after-clamp survey of
   §4.5, which is what makes the Class-0 set in §6.2 a measured number rather than an estimate.
+- `polymorphic-tensile/tools/staggeru_classify.py` — an offline port of `origami::select_staggerU`
+  that populates Classes 1–3 (§4.6) and emits the stratified benchmark set of §6.4.
 
 ---
 
@@ -25,7 +27,7 @@ that differ only in those three fields compile to the **same code object**
 (`SolutionStructs/Naming.py:78-91`). The generated kernel reads its stagger out of a packed
 runtime argument every launch; the value in the logic YAML is only what the host packs. **[V]**
 
-Four consequences that change the shape of the whole case study:
+Five consequences that change the shape of the whole case study:
 
 1. Converting the RDNA libraries to `StaggerU: 0` is a **pure logic-data edit**. No kernel
    regeneration, no new code objects, no change in VGPR/SGPR counts, code size, or scheduling.
@@ -33,11 +35,18 @@ Four consequences that change the shape of the whole case study:
    `shared/stinkytofu/harness/compare.md` put first in the verification order is **empty by
    construction** for this change — measured in Appendix A: byte-identical asm, same md5 — so it cannot be the filter that decides which kernels go to GPU
    A/B. Section 6 proposes what replaces it.
-3. A quarter of the work is already done: **26.2% of gfx1201 and 25.4% of gfx1200 shipped size
-   entries run with the stagger clamped to nothing**, so `StaggerU: 0` is a provable no-op for them
-   (§4.5). And where it *is* active, the declared `StaggerU: 32` is realised as 32 for under a fifth
-   of entries — the library declares one value and the hardware applies seven. **[M]**
-4. The expensive part is not "regenerate kernels", it is "decide which *solution* each shipped
+3. **Nearly half the work needs no measurement.** 26.2% of gfx1201 (25.4% of gfx1200) shipped size
+   entries run with the stagger clamped to nothing, so `StaggerU: 0` is a provable no-op for them
+   (§4.5); and of the rest, origami — the analytical model already in this repo — says no stagger is
+   wanted for another 30.6% (25.7%) (§4.6). Combined: **48.8% of gfx1201 and 44.6% of gfx1200**
+   entries are excluded analytically. The 550-shape gfx1201 benchmark set is generated from what is
+   left (§6.4). **[M]**
+4. **The shipped RDNA stagger looks mistuned rather than load-bearing.** Where origami does want a
+   stagger, it agrees with the shipped (StaggerU, mapping, shift) triple on 1.2% of gfx1201 and 0.5%
+   of gfx1200 entries. The systematic part is one constant: the shipped `StaggerUStride: 256` is an
+   HBM channel width where origami uses a 128 B L2 line, which makes the stride shift differ by
+   exactly one on 91–98% of entries (§4.6 Finding 6). **[M]**
+5. The expensive part is not "regenerate kernels", it is "decide which *solution* each shipped
    size entry should select once stagger is off". That is a **selection** problem, which is
    exactly what `shared/origami` already models analytically — including, already today, a
    `select_staggerU` predictor (§5.2).
@@ -577,6 +586,96 @@ removing the stagger. **[M]**
 The K histograms show where the line falls: gfx1201's inert entries are concentrated at K ≤ 256
 (30 673 entries with K in [64,128), 20 128 with K in [256,512)), while active entries start at
 K ≈ 512. Small-K and skinny shapes get no stagger today. **[M]**
+### 4.6 What origami says about the shipped StaggerU (Classes 1–3)
+
+§4.5 removed the entries where the stagger is already inert. For the rest, the question is whether
+the stagger the library ships is the one the project's own analytical model would have chosen.
+`polymorphic-tensile/tools/staggeru_classify.py` ports `origami::select_staggerU`
+(`shared/origami/src/origami/origami.cpp:618-830`) and runs it offline over every **active** entry.
+
+**Read this as the model's opinion, not as runtime behaviour.** At run time origami is consulted
+only for persistent solutions with `skgrid != 0`, `WGM == 0` and `WGMXCC == -1`
+(`ContractionSolution.cpp:1625-1626`); essentially no shipped RDNA solution qualifies, so today they
+all take StaggerU straight from the YAML. A "Class 1" verdict therefore means *the analytical model
+in this repo would not have asked for a stagger here*, which is evidence about the removal — not a
+claim about what the kernel does now. **[V]**
+
+Hardware inputs for the run below: **64 CU, 1 XCD, 8 MiB L2** — the local gfx1201 workstation's
+part, read from `rocminfo` (`Compute Unit: 64`, `L2: 8192 KB`), with `NUM_XCD = 1` from
+`origami hardware.cpp:236`. The port was hand-checked against a worked example (M=N=K=4096,
+MT128x128x64, 1-byte types, WGM 8 → `(mapping 1, StaggerU 32, shift 1)`, matching a manual trace of
+the C++ line by line). **[M]**
+
+| | gfx1201 | gfx1200 |
+|---|--:|--:|
+| active entries evaluated | 184 598 | 655 841 |
+| **Class 1 — origami would *not* stagger** | **56 548 (30.6%)** | **168 806 (25.7%)** |
+| **Class 2 — origami *would* stagger** | **128 050 (69.4%)** | **487 035 (74.3%)** |
+| Class 3 — of Class 2, mapping disagrees with shipped | 88 664 (69.2%) | 400 556 (82.2%) |
+
+**Finding 4 — the "L2 capacity" class is empty, and that refutes a hypothesis from §5.3.** I
+predicted there that, with `NUM_XCD = 1` collapsing origami's XCD geometry, "the prediction for
+RDNA4 is dominated by step 4 — the L2/MALL capacity check". It is not. Across all 184 598 gfx1201 and
+655 841 gfx1200 entries the capacity check **never once** fired. The Class 1 verdicts break down as: **[M]**
+
+| origami's reason for returning no stagger | gfx1201 | gfx1200 |
+|---|--:|--:|
+| `numMT_K > 64` (K too long: more than 64 unroll iterations) | 56 224 | 168 803 |
+| final recommendation ≤ 2 | 324 | 3 |
+| L2 working set > 0.95 × capacity | **0** | **0** |
+| batch ≠ 1, split-K, few K-slices | 0 | 0 |
+
+So on RDNA4 the model's whole decision rests on **how long K is**, not on cache capacity: 8 MiB of
+L2 is simply never the binding constraint at these tile sizes. §5.3's reasoning was wrong and is
+corrected here. Note the direction this cuts: origami declines to stagger precisely the *long-K*
+shapes, which are the ones §5.1's channel-camping story says should benefit most. Either the model
+is conservative about long K or the camping story is overstated on RDNA — E3 is what distinguishes
+them. **[H]**
+
+**Finding 5 — where origami does want a stagger, it almost never wants the shipped one.** Of the
+128 050 gfx1201 Class 2 entries: **[M]**
+
+| agreement between shipped (SU, mapping, shift) and origami's | entries | share |
+|---|--:|--:|
+| all three agree | **1 566** | **1.2%** |
+| StaggerU and mapping agree, stride shift differs | 6 408 | 5.0% |
+| differs in StaggerU and/or mapping | 120 076 | 93.8% |
+
+gfx1200 is the same picture, harder: all three agree on **2 608 of 487 035 entries (0.5%)**, and
+origami wants a *smaller* StaggerU than the shipped 32 on 89.0% of them.
+
+and the recommended StaggerU itself: `32→8` 47 130, `32→4` 34 124, `32→16` 26 265, `32→32` 19 305,
+`32→2` 1 223. The shipped value is the fork default; the model wants something smaller on 85% of
+the entries where it wants a stagger at all.
+
+**Finding 6 — the stride disagreement is an arithmetic identity, not a measurement.** origami's
+recommended stride shift is **exactly one less than the shipped one on 91.2% of gfx1201 Class 2 entries**
+(`shipped 2→origami 1`: 49 633; `3→2`: 37 678; `1→0`: 29 417; `4→3`: 110) and equal on the other
+8.8%; on gfx1200 it is one less on 98.2%. It is never larger on either part. That is not a coincidence — it falls out of two constants: **[V]**
+
+- shipped: `_staggerStrideShift = ceil(log2(256 / (DepthU·bpe)))` (`Solution.py:5538-5548`), with
+  `StaggerUStride: 256`, the HBM channel-width constant;
+- origami: the smallest shift with `(DepthU·min_bpe) << shift ≥ 128`, where `128` is
+  `L2_CACHE_LINE_BYTES` (`origami.cpp:695`).
+
+256 versus 128 is one power of two, so the shift differs by exactly 1 whenever `DepthU·bpe ≤ 128`
+and by 0 once `DepthU·bpe ≥ 256` — which reproduces the 91.2% / 8.8% split exactly. **The entire
+systematic disagreement between the shipped RDNA stagger and the analytical model is one constant:
+an HBM channel width used where an L2 line width belongs.** Together with §4.5 Finding 3 (the same
+coarse stride is what makes a quarter of RDNA shapes stagger-inert) and the RDNA3 campaign's
+measured preference for 64 B (§5.4), that is three independent routes to the same conclusion. **[M]**
+
+#### What this means for the plan
+
+The Class 1 + Class 0 entries — **48.8% of gfx1201 and 44.6% of gfx1200 shipped entries on a
+staggered solution** (gfx1201: 26.2% inert, plus 30.6% of the remainder) — are ones where either the hardware already applies no
+stagger or the analytical model says none is wanted. That is nearly half the library, and it is
+reached without a single measurement. The benchmark budget should go almost entirely to Class 2,
+and within Class 2 to the entries where origami and the shipped library disagree most.
+
+It also reframes the case study. "Remove StaggerU from RDNA" and "the RDNA stagger is mistuned" are
+different propositions, and the analytical evidence supports the second much more strongly than it
+bears on the first. §9 item 3 carries that to the stakeholder.
 ---
 
 ## 5. Why StaggerU helps, and what matters on RDNA4
@@ -640,9 +739,13 @@ From `shared/origami/src/origami/hardware.cpp` and `include/origami/hardware.hpp
   reports for the part in hand. Any offline reimplementation of that check has to supply it.
 
 With `NUM_XCD = 1`, `numWGsPerL2Tile = min(ceil(numMTs/1), numCUsPerXCD)` (`origami.cpp:722-725`)
-is just "all CUs", so the L2 tile is the whole first launch wave. **[H]** The prediction for RDNA4
-is therefore dominated by step 4 — the L2/MALL capacity check — rather than by step 2/3's XCD
-geometry. That is a testable statement and the natural first thing to validate (§8, E3).
+is just "all CUs", so the L2 tile is the whole first launch wave. **[V]**
+
+~~The prediction for RDNA4 is therefore dominated by step 4 — the L2/MALL capacity check — rather
+than by step 2/3's XCD geometry.~~ **Refuted.** §4.6 runs the model over all 840 439 active
+gfx1200+gfx1201 entries and the capacity check fires **zero** times: 8 MiB of L2 is never the
+binding constraint at these tile sizes. What actually decides the model's answer on RDNA4 is the
+`numMT_K > 64` cut — i.e. **how long K is**, not cache capacity. **[M]**
 
 ### 5.4 Measured RDNA evidence already in the tree
 
@@ -705,20 +808,28 @@ entries are already stagger-inert**. For those, `StaggerU: 0` is a proven no-op.
 remaining three conditions are decidable from the logic YAML the same way and would only add to
 the count. **[H]**
 
-**Class 1 — "L2-capacity bound" (expected: stagger was hurting or neutral).** Origami's step 4
-working-set estimate exceeds `0.95 * l2_domain_capacity()` for gfx1201 — stagger expands the shared
-matrix past the cache. Removing it should be neutral-to-positive.
+**Class 1 — "the analytical model would not stagger this shape" (expected: removal neutral or
+positive).** Measured in §4.6 by running `origami::select_staggerU` offline: **30.6% of gfx1201 and
+25.7% of gfx1200 active entries**. The class was originally defined as "L2-capacity bound"; that
+turned out to be **empty** — the capacity check never fires on RDNA4 — and the class is in practice
+"K is longer than 64 unroll iterations" (`numMT_K > 64`, `origami.cpp:681`). **[M]**
 
-**Class 2 — "channel-camping candidates" (the real risk set).** The shapes the §5.1 mechanism
-targets: `TLU == 0` on the staggered side, K large and a power of two (or a large multiple of a
-power of two), K-read stride a multiple of the channel interleave, and enough concurrent workgroups
-to saturate a channel. Concretely, flag a solution/size pair when
-`ldA` (or `ldB`) `* bpe mod (channels * interleave) == 0` with the arch's channel geometry. **[H]**
-This class gets the benchmarks.
+**Class 2 — "the model wants a stagger here" (the risk set).** 69.4% of gfx1201 and 74.3% of
+gfx1200 active entries (§4.6). This class gets the benchmarks. Within it, the useful ordering is by
+*how much* the model disagrees with what ships: origami fully agrees with the shipped
+(StaggerU, mapping, shift) triple on 1.2% of gfx1201 and 0.5% of gfx1200 entries, so almost the
+whole class is a disagreement of some kind. **[M]**
+
+The sharper "channel-camping" predicate I originally proposed here — flag a pair when
+`ldA`/`ldB * bpe` is a multiple of the channel interleave — is *not* what §4.6 computes, and is
+still unvalidated. It would need RDNA4 channel geometry that is not in this tree. Treat origami's
+verdict as the usable proxy until E3 says whether the camping mechanism exists at all. **[H]**
 
 **Class 3 — "mapping-sensitive".** `StaggerUMapping == 1` (wg1) vs `0` (wg0) materially changes
-which matrix gets spread (§5.2 step 3). gfx1201 ships a 61/39 split of mapping 0 vs 1 (§4.2), so
-the two halves should be treated as separate strata.
+which matrix gets spread (§5.2 step 3). gfx1201 ships a 61/39 split of mapping 0 vs 1 (§4.2), and
+§4.6 shows origami's recommended mapping disagrees with the shipped one on **69.2% of gfx1201 and
+82.2% of gfx1200** Class 2 entries, so this is the live variable, not a minor one. Mapping
+agreement is a stratifying dimension of the benchmark set in §6.4. **[M]**
 
 ### 6.3 (b) Compensating parameters, via the parameter graph
 
@@ -754,25 +865,36 @@ So, per class, in order of preference (cheapest first):
 
 ### 6.4 (c) Minimal benchmark set
 
-Stratify by (arch × class × transpose layout × data type × tile-size bucket), take the
-`k` highest-traffic shapes per stratum from the shipped `ExactLogic` tables (the size entries are
-already the shapes someone cared about), and bench those.
+Shapes are drawn from the shipped size tables — they are already the shapes somebody cared about.
 
-Class 0 contributes **zero** benchmarks by construction, and §4.5 measures it: **26.2% of gfx1201
-and 25.4% of gfx1200 shipped size entries are already stagger-inert**, so a quarter of the library
-is provably unaffected before anything is measured. **[M]** The remaining *active* entries are the
-candidate pool: 184 598 on gfx1201, 655 841 on gfx1200 — far too many to bench, which is what the
-stratification is for.
+Classes 0 and 1 contribute **zero** benchmarks: Class 0 because the hardware applies no stagger
+there at all (§4.5), Class 1 because the analytical model says none is wanted (§4.6). Together that
+is **48.8% of gfx1201 and 44.6% of gfx1200** shipped entries on a staggered solution, excluded
+before anything is measured. **[M]** The Class 2/3 remainder — 128 050 on gfx1201, 487 035 on
+gfx1200 — is still far too many to bench, which is what the stratification is for.
 
-Sizing for gfx1200 + gfx1201: strata = (class × transpose layout × data type × `_staggerStrideShift`
-× effective-StaggerU bucket). §4.5 shows the effective-stagger distribution is genuinely spread
-(gfx1201 active entries: 32 → 49 232, 16 → 34 586, 8 → 34 436, 4 → 33 160, 2 → 33 184), so that is a
-real stratifying variable rather than a constant, unlike the *declared* value. With ~4 layouts × ~6
-data types × 5 effective-SU buckets, the populated strata number ≈ 100–150; at 5 shapes each the
-target is **~600–750 GEMMs per arch**, two arms (SU-as-shipped, SU0), ABBA ordered. Against brute
+**The set is now generated, not estimated.** `staggeru_classify.py` strata are
+(data-type code × transpose layout × effective StaggerU × origami's recommended mapping × whether
+that mapping agrees with the shipped one), drawn only from Class 2/3 entries. Both stratifying
+variables earn their place: §4.5 shows the *effective* stagger is genuinely spread (gfx1201 active
+entries: 32 → 49 232, 16 → 34 586, 8 → 34 436, 4 → 33 160, 2 → 33 184) unlike the near-constant
+declared value, and §4.6 shows mapping agreement splits roughly 31/69. **[M]**
+
+| | populated strata | shapes at 1 per stratum | shapes at 5 per stratum |
+|---|--:|--:|--:|
+| gfx1201 | 550 | **550** | 2 534 |
+| gfx1200 | 1 311 | **1 311** | — |
+
+Output: `~/pt-data/staggeru/benchset_<arch>.csv`, one row per shape with its stratum, M/N/batch/K,
+macro tile, shipped vs effective vs origami StaggerU, both mappings, WGM and the solution name.
+
+For the single shared gfx1201 workstation, **use the 1-per-stratum set: 550 GEMMs**, two arms
+(SU-as-shipped vs SU0), ABBA ordered. That lands inside the ~600–750 figure I estimated before
+generating it, though by a different route than I guessed — there are far more populated strata
+(550, not the ~100–150 I expected) and correspondingly fewer shapes drawn from each. Against brute
 force — PR #17802 rebenched ~3 000 GEMMs on gfx950 *and* ran 184 GEKO retune campaigns — that is
-roughly a 4× reduction in measurement and a far larger reduction in tuning. **[H for the stratum
-count and the 5-per-stratum choice; M for the Class-0 and effective-stagger inputs]**
+roughly a 5× reduction in measurement and a far larger reduction in tuning. **[M for the strata and
+shape counts; H for the claim that 1 shape per stratum is enough resolution]**
 
 ### 6.5 (d) Acceptance test
 
@@ -800,11 +922,12 @@ Follow `projects/hipblaslt/harness/PROFILING.md` for every number. Gates:
 |---|---|---|
 | kernel regeneration | full create-library per arch | **none** for steps 1–3 |
 | tuning campaigns | 184 GEKO campaigns (gfx950) | 0 for Class 0/1; WGM-only sweeps for Class 2/3 |
-| A/B GEMMs | ~3 000 per arch | ~600–750 per arch |
+| A/B GEMMs | ~3 000 per arch | **550** (gfx1201), 1 311 (gfx1200) — generated, §6.4 |
 | what decides the affected set | rebench everything | analytic classifier, exact on the shipped size table |
-| entries excluded with no measurement | — | **26.2% of gfx1201 / 25.4% of gfx1200** (Class 0, §4.5) **[M]** |
+| entries needing no measurement | — | **48.8% of gfx1201 / 44.6% of gfx1200** (Class 0 + Class 1, §4.5–4.6) **[M]** |
 
-The last row is the only part of this table that is already a result; the rest is a plan. **[H]**
+The last two rows and the GEMM count are results; the cost claims in the first two rows remain a
+plan. **[H]**
 
 ---
 
@@ -903,12 +1026,13 @@ converted library's performance.
 - Set: start with the gfx1201 shapes used in the harness perf YAMLs if a gfx1201 variant exists; if
   not, take the top-N size entries straight out of the shipped `ExactLogic` tables for the
   highest-traffic logic files (I can generate that list on request from `solutions.csv`).
-- **Stratify by effective stagger, not declared.** `staggeru_effective.py` labels every size entry
-  with the stagger the kernel really applies (§4.5). Draw the set evenly across effective
-  {0/1, 2, 4, 8, 16, 32} rather than uniformly at random: a uniform sample is ~26% Class-0 entries
-  that are guaranteed to show zero delta, which wastes a quarter of the GPU time and dilutes the
-  geomean toward 100% for a reason that has nothing to do with performance. Keep a *small* number
-  of Class-0 entries in deliberately, as the null control described in E3.
+- **The set is already generated: `~/pt-data/staggeru/benchset_gfx1201.csv`, 550 shapes**, one per
+  populated stratum, drawn only from Class 2/3 (§6.4). Each row carries M/N/batch/K, macro tile,
+  shipped vs effective vs origami StaggerU, both mappings and the solution name, so the report can
+  be broken down by stratum without re-deriving anything. Do not sample uniformly from the shipped
+  tables instead: ~26% of those are Class 0 entries guaranteed to show zero delta, which wastes GPU
+  time and pulls the geomean toward 100% for a reason that has nothing to do with performance. Keep
+  a *small* number of Class-0 entries in deliberately, as the null control described in E3.
 - **Caveat to respect:** this measures "the incumbent solution, run without stagger". It does **not**
   measure "the best solution once stagger is off", which is what the final library would do. It is
   an upper bound on the regression, not an estimate of the final result. Say so in the report.
@@ -920,9 +1044,19 @@ Targeted at §5.1/§5.3. Pick the shapes most likely to camp: TN fp16, `K` a lar
 `StaggerUStride=256`. Sweep `TENSILE_FIXED_STAGGERU ∈ {0, 4, 8, 16, 32}` and
 `TENSILE_FIXED_STAGGERU_STRIDE_SHIFT` across its range (one click = `DepthU*bpe << shift`).
 
+- **Also settle §9 item 2 here**, which is the one thing §4.6 could not: origami refuses to stagger
+  every shape with `numMT_K > 64` (more than 64 unroll iterations), and that single rule produces
+  100% of the Class 1 verdicts on both parts. Pick two shapes either side of that boundary with the
+  same solution — K = 64·DepthU and K = 66·DepthU — and sweep `TENSILE_FIXED_STAGGERU` on both. If
+  the long-K side shows no benefit, origami is right and Class 1 is safely excluded. If it shows
+  the *largest* benefit, the model is wrong exactly where it matters and ~26% of the library moves
+  from "no measurement needed" back into the risk set.
 - If the curve is flat, the mechanism is absent on RDNA4 and the whole conversion is low risk.
-- If there is a peak away from 0, record where — and note whether it is at a stride matching 64 B
-  rather than 256 B, which is what the RDNA3 campaign found (§5.4).
+- If there is a peak away from 0, record where — and in particular compare the shipped stride shift
+  against **one less** (a 128 B click instead of 256 B), which is what origami recommends on 91–98%
+  of entries as a pure consequence of its `L2_CACHE_LINE_BYTES = 128` constant (§4.6 Finding 6), and
+  against two less (64 B), which is what the RDNA3 campaign measured as better on GDDR6 (§5.4).
+  `TENSILE_FIXED_STAGGERU_STRIDE_SHIFT` makes this a free env-var sweep with no rebuild.
 - Add `K = 8192 ± 64` as a control: the camping explanation predicts the effect largely disappears
   when K is not a clean power of two.
 - **Free extra control, from §4.5:** include two shapes whose entries are *stagger-inert*
@@ -963,25 +1097,32 @@ Open, in rough priority order:
    project is chasing. E1 settles it. If the drift is run-to-run on fixed shapes, the cause is
    elsewhere (atomic GSU, Stream-K dynamic queue) and the RDNA StaggerU removal needs a different
    justification — it would still be worth doing for *shape stability*, but that is a weaker claim.
-2. **Class-1/2/3 separation.** §4.5 settles Class 0 (the stagger-inert entries). Splitting the
-   remaining *active* entries into "L2-capacity bound" (Class 1) and "channel-camping candidate"
-   (Class 2) needs origami's capacity check reimplemented offline, which in turn needs an
-   `L2_capacity` value per part (it comes from the HIP device properties, not from the tree — §5.3).
-   That is the next CPU-only task and it is what turns §6.4's benchmark count from an estimate into
-   a derived number.
-3. **`StaggerUStride` on GDDR6 — now the most interesting loose end.** The shipped 256 B is an HBM
+2. **Is origami right about long K?** The one thing §4.6 leaves hanging. origami declines to
+   stagger exactly the shapes with `numMT_K > 64`, which is 100% of the Class 1 verdicts on both
+   parts — and those long-K shapes are the ones §5.1's channel-camping story says should benefit
+   *most*. Either the model is being conservative about long K or the camping story is overstated on
+   RDNA. E3 distinguishes them with about 30 minutes of GPU time, and the answer decides whether
+   Class 1 can really be excluded from measurement. Until then, treat the Class 1 exclusion as
+   model-backed but unvalidated. **[H]**
+3. **`StaggerUStride` on GDDR6 — now the strongest result in this note, and not on the project's
+   path.** The shipped 256 B is an HBM
    channel-width constant (`ValidParameters.py:765-766`); RDNA3 measurement says 64 B (§5.4); and
    §4.5 Finding 3 shows the consequence in the shipped data — the resulting shift of 2–3 makes the
    stagger inert for a quarter of RDNA shapes, where tuned gfx950 sits at shift 0–1 and is inert for
-   4.1%. Three independent lines pointing the same way. Since the stride is also a free internal arg
+   4.1%; and §4.6 Finding 6 shows the disagreement with origami is *exactly* this constant, as an
+   arithmetic identity, on 91–98% of the entries where origami wants a stagger. Four independent
+   lines pointing the same way, one of them a proof rather than a correlation. Since the stride is also a free internal arg
    (§3.1), "retune the stride" is a cheaper and more reversible change than "remove the stagger",
    and it is not currently on the project's path. Worth putting to the stakeholder: if the goal is
    performance, the stride is the lever; if the goal is deterministic numerics, removal is still
    required and the stride question is moot.
 
 **Not open any more** (recorded so the next session does not redo them): the handwritten-custom-kernel
-exception is empty on RDNA (§3.1); the Class-0 fraction is measured (§4.5); origami's gfx1201 MALL
-constants are consistent, contrary to an earlier draft of this note (Appendix C).
+exception is empty on RDNA (§3.1); the Class-0 fraction is measured (§4.5); Classes 1–3 are
+populated and the benchmark set is generated (§4.6, §6.4); origami's gfx1201 MALL constants are
+consistent, contrary to an earlier draft of this note (Appendix C); and the "Class 1 is
+L2-capacity-bound" hypothesis from §5.3 is refuted — the capacity check never fires on RDNA4
+(§4.6 Finding 4).
 
 ---
 
@@ -1052,7 +1193,16 @@ python3 polymorphic-tensile/tools/staggeru_stats.py --out ~/pt-data/staggeru
 python3 polymorphic-tensile/tools/staggeru_kernel_identity.py --arch gfx1201
 # effective stagger after the device clamp, per shipped size entry (section 4.5 / Class 0)
 python3 polymorphic-tensile/tools/staggeru_effective.py --out ~/pt-data/staggeru
+# origami's verdict + the stratified benchmark set (section 4.6 / Classes 1-3, section 6.4)
+# hardware inputs for this workstation's part, from rocminfo: 64 CU, 8 MiB L2, 1 XCD
+python3 polymorphic-tensile/tools/staggeru_classify.py --arch gfx1201 \
+    --num-cu 64 --l2-mib 8 --bench-per-stratum 1 --out ~/pt-data/staggeru
 ```
+
+`staggeru_classify.py` takes the hardware facts on the command line rather than from HIP, so it
+runs on a machine without the part attached and so the inputs to any quoted number are visible.
+For a different part, supply its CU count and one L2's capacity (`rocminfo` reports both:
+`Compute Unit:` and `Cache Info: L2:`), and `--num-xcd` if it is not an RDNA part.
 
 Two parser details both tools get right, and that any reimplementation has to get right, because
 each one silently distorts the result rather than failing:
