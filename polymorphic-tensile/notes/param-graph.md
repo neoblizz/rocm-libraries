@@ -49,6 +49,8 @@ python3 polymorphic-tensile/tools/param_graph_build.py
 python3 polymorphic-tensile/tools/param_graph_query.py touches StaggerU
 python3 polymorphic-tensile/tools/param_graph_query.py blast StaggerU --depth 2
 python3 polymorphic-tensile/tools/param_graph_query.py pairs --kind empirical
+# "if I force this parameter to this value, how many shipped solutions change?"
+python3 polymorphic-tensile/tools/param_graph_query.py impact StaggerU=0
 # 5. ad-hoc conditional questions
 python3 polymorphic-tensile/tools/logic_param_cond.py default-share $ARCHS
 python3 polymorphic-tensile/tools/logic_param_cond.py joint --arch gfx1201 \
@@ -782,6 +784,35 @@ a measured winner. That makes the expected cost of forcing it to zero low, and �
 usefully — it makes the measurement needed to find out small, because only `StaggerUMapping`
 co-varies with it and the rest of the solution is already tuned around a constant stagger.
 
+### 5.3b Impact of forcing StaggerU=0, in solutions
+
+**Fact (shipped),** from `param_graph_query.py impact StaggerU=0`. The graph answers "what
+does StaggerU touch" in *parameters*; this is the same question answered in *solutions*,
+which is the number that decides whether a change is a logic edit or a tuning campaign.
+
+| arch | solutions carrying the key | already at 0 | would change | share |
+|---|---:|---:|---:|---:|
+| gfx1200 | 85 950 | 84 | **85 866** | 99.9% |
+| gfx1201 | 13 578 | 92 | **13 486** | 99.3% |
+| gfx1151 | 3 457 | 629 | 2 828 | 81.8% |
+| gfx942 | 378 676 | 188 199 | 190 477 | 50.3% |
+| gfx950 | 85 447 | 75 677 | 9 770 | 11.4% |
+| gfx1250 | 46 596 | 46 464 | 132 | 0.3% |
+| **total** | **613 704** | 311 145 | **302 559** | 49.3% |
+
+**Read this carefully: "would change value" is not "would regress."** It counts solutions
+whose recorded `StaggerU` differs from 0, i.e. the size of the mechanical edit. It is an
+upper bound on the work, not an estimate of the risk. §5.3a is what separates the two: on
+gfx1200/gfx1201 essentially all of those 99 000 solutions sit at the never-swept default, so
+the edit is mechanical and the measurement burden falls only on the shapes where a stagger
+could plausibly have been earning its keep (`TLU=0`, large power-of-2 K). On gfx942, by
+contrast, half the library is *already* at 0 and the other half was genuinely tuned to 16,
+so a forced zero there is a real tuning question rather than a default sweep.
+
+The asymmetry is the useful product of this table: the same change is a ~99% rewrite of the
+RDNA4 discrete logic, a coin-flip on gfx942, and a rounding error on gfx1250 (0.3%) which is
+already zero by construction.
+
 ### 5.4 StaggerU's neighbourhood
 
 **Fact (code), from `param_graph_query.py touches StaggerU`:**
@@ -915,6 +946,33 @@ kernels change), then GPU only on those. Needs an MI355X node.
 is `archCaps['NumXCD']` = 8 on both, so the codegen precondition is already met on gfx942.
 *Confirm by:* diffing the gfx950 `Hybrid` solutions' other parameters against the gfx942
 `StreamK=3` ones — a pure CPU analysis, well within this project's budget.
+
+### 6.2a Impact of enabling work stealing, in solutions
+
+**Fact (shipped),** from `param_graph_query.py impact WorkQueueStealing=1`, **and a
+worked example of why a raw impact count can mislead.**
+
+The tool reports that the flag is recorded on 75 227 solutions and that 100% of them are at
+`0`, so "every one would change". Taken literally that is wrong in the way that matters: the
+flag is only *valid* for Stream-K with `DynamicWorkQueue` or `Hybrid`
+(`ValidParameters.py:990-997`), and is inert on a `StaticGrid` solution. The command prints
+the node's caveat above the table for exactly this reason.
+
+The addressable set is the Hybrid/Dynamic share of the **resolved** policy (§6.2), not the
+recorded set:
+
+| arch | solutions recording the flag | actually addressable (StreamK + Hybrid/Dynamic) |
+|---|---:|---:|
+| gfx950 | 13 493 | **72 716** (85.06% of the library) |
+| gfx942 | 15 207 | **0** — ships no dynamic or hybrid assignment at all |
+| gfx1250 | 46 188 | 0 — Stream-K, but `StaticGrid` |
+| gfx1151 | 339 | 0 — `StaticGrid` |
+
+Note that gfx950's addressable set (72 716) is *larger* than the number of solutions that
+record the flag (13 493), because most of its Hybrid solutions spell their policy with the
+legacy `StreamK=5` integer and so inherit the flag's default rather than recording it. A
+reader who trusted the recorded column alone would conclude the opposite of the truth about
+which architecture this feature can be tested on.
 
 ### 6.3 Prior RDNA Stream-K evidence (upstream)
 

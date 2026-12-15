@@ -18,6 +18,10 @@ Query the TensileLite tuning-parameter graph.
   shipped <param>           Per-arch value distribution for one parameter.
   formula <param>           How the generator computes a derived field: the symbolic
                             right-hand side of each assignment site, with its guard.
+  impact <param>=<value>    "If I force <param> to <value>, what does it cost?" Per arch:
+                            how many shipped solutions currently disagree and so would
+                            change, plus the parameters that must be re-examined with it,
+                            ranked by how hard the coupling is.
   stats                     Graph size, coverage and edge-kind counts.
 
 Examples:
@@ -238,6 +242,79 @@ def cmd_shipped(graph, args):
             print(f"  {v:>22s} {c:8d}  {c / max(total, 1):6.1%}")
 
 
+def cmd_impact(graph, args):
+    """Scope a proposed parameter change against the shipped libraries.
+
+    The graph answers "what does X touch" in parameters; this answers it in
+    solutions, which is the number that decides whether a change is a logic edit
+    or a retuning campaign.
+    """
+    if "=" not in args.assignment:
+        print("expected <param>=<value>, e.g. StaggerU=0", file=sys.stderr)
+        sys.exit(2)
+    name, _, want = args.assignment.partition("=")
+    node = require(graph, name)
+    want = want.strip()
+
+    print(f"# impact of forcing {name} = {want}")
+    if node.get("note"):
+        # Some parameters cannot be read from their own counts alone -- the
+        # execution-policy trio and WorkQueueStealing in particular. Surfacing
+        # the node's caveat here is the whole point of having recorded it.
+        import textwrap
+        print("\n> **Read the caveat first.** "
+              + textwrap.fill(node["note"], 76, subsequent_indent="> ").lstrip())
+    shipped = node.get("shipped") or {}
+    if not shipped:
+        print(f"\n{name} does not appear in any shipped logic analysed, so no solution "
+              f"changes value; only the code couplings below apply.")
+    else:
+        print("\n## shipped solutions that would change value\n")
+        print("| arch | solutions carrying the key | already at this value | would change | share |")
+        print("|---|---:|---:|---:|---:|")
+        tot_all = tot_change = 0
+        truncated = []
+        for arch, s in sorted(shipped.items()):
+            n = s["n"]
+            at = s["top"].get(want, 0)
+            # "top" is capped when a parameter has many values; say so rather
+            # than silently reporting an inflated change count.
+            if s["distinct"] > len(s["top"]):
+                truncated.append(arch)
+            change = n - at
+            tot_all += n
+            tot_change += change
+            print(f"| {arch} | {n} | {at} | {change} | {change / n:.1%} |")
+        print(f"| **total** | {tot_all} | {tot_all - tot_change} | {tot_change} | "
+              f"{tot_change / max(tot_all, 1):.1%} |")
+        if want not in {v for s in shipped.values() for v in s["top"]}:
+            print(f"\nNote: `{want}` is not among the values any sampled arch ships, so "
+                  f"every solution would change. Check it is a legal value: "
+                  f"{fmt_values(node.get('values'))}")
+        if truncated:
+            print(f"\nNote: value lists are capped, so the 'already at this value' column "
+                  f"is a lower bound (and 'would change' an upper bound) for: "
+                  f"{', '.join(truncated)}.")
+
+    print("\n## parameters to re-examine with it\n")
+    print("Ranked by how hard the coupling is. A constraint can invalidate a solution "
+          "outright; a derivation means the value is recomputed; an empirical edge only "
+          "says the two moved together in a library that was tuned.\n")
+    by_kind = defaultdict(list)
+    for e in graph["edges"]:
+        if name not in (e["src"], e["dst"]):
+            continue
+        other = e["dst"] if e["src"] == name else e["src"]
+        by_kind[e["kind"]].append((other, e))
+    for kind in sorted(by_kind, key=lambda k: KIND_RANK.get(k, 9)):
+        items = by_kind[kind]
+        names = sorted({o for o, _ in items})
+        print(f"- **{kind}** ({len(names)}): " + ", ".join(f"`{x}`" for x in names[:18])
+              + (" ..." if len(names) > 18 else ""))
+    print("\nFor the evidence behind each, run: "
+          f"param_graph_query.py touches {name}")
+
+
 def cmd_formula(graph, args):
     node = require(graph, args.param)
     sites = node.get("derivation_sites")
@@ -302,6 +379,8 @@ def main():
     p.add_argument("--top", type=int, default=30); p.set_defaults(fn=cmd_pairs)
     p = sub.add_parser("shipped"); p.add_argument("param"); p.set_defaults(fn=cmd_shipped)
     p = sub.add_parser("formula"); p.add_argument("param"); p.set_defaults(fn=cmd_formula)
+    p = sub.add_parser("impact"); p.add_argument("assignment", metavar="param=value")
+    p.set_defaults(fn=cmd_impact)
     p = sub.add_parser("stats"); p.set_defaults(fn=cmd_stats)
 
     args = ap.parse_args()
