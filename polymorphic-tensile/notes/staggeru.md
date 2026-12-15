@@ -16,6 +16,10 @@ Companion artifacts:
   §4.5, which is what makes the Class-0 set in §6.2 a measured number rather than an estimate.
 - `polymorphic-tensile/tools/staggeru_classify.py` — an offline port of `origami::select_staggerU`
   that populates Classes 1–3 (§4.6) and emits the stratified benchmark set of §6.4.
+- `polymorphic-tensile/tools/staggeru_selfcheck.py` — reconciles the three tools' outputs against
+  each other. Every bug found while building them was partial data that still printed a plausible
+  number, and every one was caught by a count reconciliation rather than by reading code, so those
+  reconciliations are now executable (Appendix B).
 
 ---
 
@@ -381,9 +385,14 @@ parsing them (the corpus is several GB) and handles the three layouts that are i
 "Size entries" is the number of rows in the shipped problem-size → solution tables (`ExactLogic`
 and the GridBased/Origami equivalents), i.e. the shapes somebody tuned for. The same quantity is
 computed independently by `staggeru_effective.py` (§4.5) from a separately written parser, and the
-two agree exactly on every arch — a useful cross-check, since a mis-parse here would silently
+two reconcile exactly on every arch — a useful cross-check, since a mis-parse here would silently
 distort the blast radius (two such mis-parses were in fact caught this way; see Appendix B).
-"entries → SU!=0" is how many of those rows land on a solution with a nonzero StaggerU: the **blast radius of the
+"Reconcile" rather than "are equal" for one definitional reason: this column needs only a
+solution's StaggerU, while §4.5 also needs its DepthU and stride shift, so a few entries are
+countable here and not there — 4 on gfx1150, 0 on every other arch.
+`polymorphic-tensile/tools/staggeru_selfcheck.py` asserts the relation
+(`entries → SU!=0 == inert + active + unknown-on-a-staggered-solution`) along with the rest of the
+cross-tool invariants. "entries → SU!=0" is how many rows land on a solution with a nonzero StaggerU: the **blast radius of the
 conversion**, weighted by what the library is actually asked to do. "SCSU false" counts solutions
 with `SupportCustomStaggerU: false` — the ones the host-side clamp and the env overrides cannot
 reach (§3).
@@ -1271,6 +1280,8 @@ python3 polymorphic-tensile/tools/staggeru_stats.py --out ~/pt-data/staggeru
 python3 polymorphic-tensile/tools/staggeru_kernel_identity.py --arch gfx1201
 # effective stagger after the device clamp, per shipped size entry (section 4.5 / Class 0)
 python3 polymorphic-tensile/tools/staggeru_effective.py --out ~/pt-data/staggeru
+# reconcile all three tools against each other (run after the three above)
+python3 polymorphic-tensile/tools/staggeru_selfcheck.py
 # origami's verdict + the stratified benchmark set (section 4.6 / Classes 1-3, section 6.4)
 # hardware inputs for this workstation's part, from rocminfo: 64 CU, 8 MiB L2, 1 XCD
 python3 polymorphic-tensile/tools/staggeru_classify.py --arch gfx1201 \
@@ -1325,6 +1336,12 @@ errors, nothing is empty, the percentage just quietly describes a subset. The de
 were cross-checking two independent implementations and reconciling counts at every stage;
 `staggeru_classify.py` now also warns on stderr whenever more than 0.5% of an arch's entries fall
 outside the model's domain, so the subset cannot be mistaken for the whole.
+
+Those reconciliations are now a script, `staggeru_selfcheck.py`, which asserts per arch that the
+two parsers agree on the entry counts, that the classifier saw the whole active set, and that
+`Class 1 + Class 2 + not-evaluable == active`. It earned its keep on first run by flagging a 4-entry
+mismatch on gfx1150 that no one had noticed — benign (see §4.1) but exactly the signature the three
+real bugs had.
 
 ## Appendix C — a correction to an earlier draft of this note
 

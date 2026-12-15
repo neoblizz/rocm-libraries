@@ -204,6 +204,11 @@ def survey(logic_root, archs, quiet):
             "entries_inert": 0,          # effective stagger <= 1 -> no stagger applied
             "entries_active": 0,         # effective stagger >= 2 -> stagger really happens
             "entries_unknown": 0,
+            # Of the unknowns, those whose solution does declare StaggerU != 0. Tracked
+            # separately so the totals reconcile exactly against staggeru_stats.py, whose
+            # "entries -> SU!=0" counts them (it needs only the solution's StaggerU, not
+            # the DepthU/strideShift this tool also requires).
+            "entries_unknown_on_staggered": 0,
             "effective_dist": Counter(),
             "declared_vs_effective": Counter(),
             "active_by_depthu": Counter(),
@@ -229,6 +234,8 @@ def survey(logic_root, archs, quiet):
                 eff, why = effective_staggeru(k, sol)
                 if eff is None:
                     agg["entries_unknown"] += 1
+                    if sol.get("StaggerU"):
+                        agg["entries_unknown_on_staggered"] += 1
                     continue
                 declared = sol.get("StaggerU") or 0
                 if declared == 0:
