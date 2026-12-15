@@ -275,4 +275,103 @@ dedicated floor measurement above. **[M]**
 
 ---
 
-*(Tasks 1 E1-remainder, 2-5 to follow.)*
+## Task 1 / E1 — numerics: determinism, and what the stagger really breaks
+
+E1 asks whether StaggerU causes the run-to-run differences the project set out to remove, or only
+differences across rows, shapes and solutions. Phase 1 predicted the latter from source
+(`notes/staggeru.md` §2.2) and flagged that nothing in the repo established it on hardware.
+
+### E1(a) run-to-run determinism — confirmed, repeatedly
+
+Covered by Task 0(b) above and re-confirmed by every arm of E3 and E1(b): **every arm, in every
+experiment this session ran, reproduced its own output hash exactly** — across repeats inside one
+process, and across separate processes minutes apart. That holds with the stagger on, off, and
+pinned to intermediate values. **StaggerU is not a run-to-run determinism problem on gfx1201.**
+`notes/staggeru.md` §2.2 is confirmed on hardware, and the correction phase 1 made to the session
+premise stands. **[M]**
+
+### E1(b) row uniformity — it does break, but only for some solutions
+
+`bench/gfx1201/row_uniformity_harness.cpp` (derived from `determinism_harness.cpp`, TN fp16) fills
+**every row of the activation matrix identically**, so all M rows of D are the same mathematical
+dot product and any bitwise difference between them is pure summation order. It hashes each output
+row and counts distinct values. The repo's own `RowUniformity_pre_checkin` gtests were tried first,
+as `notes/staggeru.md` §8 recommends, but their gfx1201 cases are skinny GEMMs that take the
+`wvSplitK` path, which carries no StaggerU at all — so they cannot answer this question.
+
+Raw log `bench/gfx1201/results/e1_row_uniformity_gfx1201.log`; 2 repeats per arm. **[M]**
+
+| shape | solution | stagger on | `TENSILE_FIXED_STAGGERU=8` | stagger off |
+|---|---|---|---|---|
+| M4096 K2048 N4096 | 10555 | **16 distinct rows / 4096**, first diff at row 256 | **8 distinct rows** | **1 — uniform** |
+| M4096 K8192 N4096 | 10421 | 1 — uniform | 1 — uniform | 1 — uniform |
+| M2048 K4096 N2048 | 10591 | 1 — uniform | 1 — uniform | 1 — uniform |
+
+Every cell was bitwise repeatable across its repeats, and in all three shapes the *full-output*
+hash differs between arms even where the rows are internally uniform.
+
+**Findings.**
+
+1. **StaggerU does break row uniformity, and removing it restores exactness.** On solution 10555
+   the shipped stagger splits 4096 identical rows into 16 distinct bitwise groups; turning the
+   stagger off collapses them to one. This is the first direct measurement in this project of the
+   numerics defect the case study exists to fix. **[M]**
+2. **The number of row groups tracks the stagger amount** (SU 32 → 16 groups, SU 8 → 8 groups,
+   SU 0 → 1 group), and the first difference lands at row 256, a macro-tile boundary. That is the
+   signature of a per-workgroup K-loop offset, not of noise. **[M]**
+3. **It is solution-dependent, not universal.** Two of the three shapes stayed row-uniform with the
+   stagger fully on. The likely reason is `StaggerUMapping`, which selects *which* workgroup index
+   drives the offset: with a mapping that varies along N, every row of a tile shares one offset and
+   rows stay uniform, while a mapping that varies along M does not. gfx1201 ships both
+   (7927 solutions at mapping 0, 5378 at mapping 1), so a user's exposure depends on which solution
+   the heuristic picks for their shape. Attributing it to the mapping specifically is a
+   **hypothesis** — the harness holds the solution fixed but did not sweep the mapping — though the
+   graded SU 32/8/0 response makes the per-workgroup-offset mechanism itself solid. **[H]**
+4. **Even where rows stay uniform, the value still moves with the stagger.** All three shapes change
+   their full-output hash between arms. So removal changes numerics everywhere; it only *fixes row
+   uniformity* where the mapping had broken it.
+
+**What this means for the project's justification.** The deterministic-RL goal is "zero logP
+difference". These results say the honest case for removing StaggerU on RDNA rests on two legs —
+exact row uniformity (E1(b), real but solution-dependent) and stability of the value across shape
+and solution choice (Task 0(b) and `notes/baseline-gfx1201.md`'s batch-invariance failure) — and
+*not* on run-to-run non-determinism, which StaggerU does not cause. That is a weaker claim than the
+session spec's premise, and it should be stated that way upstream.
+
+---
+
+## Task 4(a) — the candidate library builds, and its device code is byte-identical
+
+`tools/su0_convert.py` was applied in place to all 162 gfx1201 logic files and the library rebuilt
+in its own directory (`~/pt-build/su0-retune/release`, never the shared baseline). Conversion
+counts: **13 195 `StaggerU`, 13 231 `StaggerUStride`, 5378 `StaggerUMapping` and 12 793
+`_staggerStrideShift` fields zeroed, 13 734 `SolutionNameMin` token triples rewritten to
+`_SU0_SUM0_SUS0`**; 92 solutions already shipped `SU=0`. After conversion the arch directory
+contains **zero** non-zero stagger fields and zero non-`_SU0_SUM0_SUS0` name tokens, and
+`--verify` passes (the `KernelNameMin` multiset is unchanged in every file). **[M]**
+
+Comparing the two built device libraries — the E4 structural check the spec asks for: **[M]**
+
+| check | result |
+|---|---|
+| files in `Tensile/library/gfx1201/` | **309 on both sides, identical file-name sets** — nothing appeared or disappeared |
+| `.co` code objects | **152 of 152 byte-identical** |
+| `.dat.zlib` solution metadata | 143 of 155 differ (the 12 unchanged carry no stagger) |
+
+**This is the strongest form of the Task 0(a) result.** Task 0(a) proved code-object inertness for
+one solution by generating it twice; this proves it for the **whole shipped library** — 13 123
+kernels — by building it twice. Converting every StaggerU field in gfx1201 changed **zero bytes of
+device code** and only the solution metadata. Any performance difference between these two
+libraries is therefore attributable to the runtime stagger argument and to solution *selection*,
+and to nothing else — no code-size, register-pressure or scheduling confound is even possible.
+
+A practical note for anyone reproducing the build: the recipe in `notes/baseline-gfx1201.md` needs
+one addition on this box. `find_package(BLIS)` fails because BLIS lives in the baseline build's
+`deps/` tree, so the configure needs
+`-DBLIS_INCLUDE_DIR=~/pt-build/gfx1201/deps/blis/include/blis -DBLIS_LIB=~/pt-build/gfx1201/deps/blis/lib/libblis-mt.a`
+alongside the documented BLAS/LAPACK overrides. Kernel generation took 873 s for 13 123 kernels
+(~15.4 kernels/s); the whole build took about 50 minutes at `--parallel 6` on the shared box.
+
+---
+
+*(Tasks 2, 3, 4(b), 5 to follow.)*
