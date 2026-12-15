@@ -355,6 +355,22 @@ origami-predicted stagger cannot both be in force. **[V]**
   tested. The exclusion rests on reading the code, not on a measured failure. A shape with a large
   `K` and a small output (where auto-GSU actually splits) would settle it; §10 records what was and
   was not run.
+- **The f16 TN slice is not the whole gfx1201 library.** Over all 13 928 shipped gfx1201
+  solutions (`tools/param_graph_query.py shipped <param>`, from phase 1's corpus survey): **[M]**
+
+  | field | gfx1201 library-wide | in the f16 TN slice measured here |
+  |---|---|---|
+  | `LocalSplitU` | 1 for **100%** | 1 for 100% |
+  | `MatrixInstruction` | `[16,16,16,1]` for 97.6%, `[]` (no MI — VALU kernels) for 2.4% | one value |
+  | `GlobalSplitU` | **-1 (auto) for 52.6%**, 1 for 46.4%, 2/4/8 for 1.0% | -1 for 4.2%, 1 for 95.5% |
+  | `StaggerUMapping` | 0 for 60.7%, 1 for 39.3% | 0 for 24%, 1 for 76% |
+
+  The `GlobalSplitU` row is the one that matters for the policy: **auto-GSU is the majority of the
+  gfx1201 library**, not the 4% minority it is in this slice. A deterministic mode that excludes
+  it is therefore excluding a lot more of the library than §5 suggests, and the perf cost in §6 —
+  measured on a slice where the filter almost never binds — is correspondingly optimistic for
+  other dtypes and layouts. The 2.4% of solutions with no `MatrixInstruction` are a second
+  equivalence class that this session never exercised.
 - **One dtype, one layout, one arch.** fp16, TN, gfx1201. bf16 and fp8 have different
   `MatrixInstruction` sets, so `MI` — which is pinned to a single value here — would become a live
   signature field. Nothing here is evidence about gfx942/gfx950, where StreamK and `LocalSplitU`
