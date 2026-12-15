@@ -100,6 +100,21 @@ def cmd_show(graph, args):
     if total_fns > min(len(fns), limit):
         print(f"             ... {total_fns - min(len(fns), limit)} more "
               f"(--max-functions N to show more)")
+    if node.get("derived_from"):
+        print(f"derived from: {', '.join(node['derived_from'])}")
+    if node.get("derives"):
+        print(f"derives     : {', '.join(node['derives'])}")
+    rules = node.get("rejection_rules") or []
+    if rules:
+        total = node.get("n_rejection_rules", len(rules))
+        print(f"rejected by : {total} rule(s)")
+        for r in rules[:8]:
+            print(f"             {r['at']}")
+            if r["reason"]:
+                print(f"               \"{r['reason'][:90]}\"")
+        if total > min(len(rules), 8):
+            print(f"             ... {total - min(len(rules), 8)} more "
+                  f"(param_graph_query.py touches {node['id']} --kind constraint)")
     if node.get("shipped"):
         print("\nshipped logic:")
         for arch, s in sorted(node["shipped"].items()):

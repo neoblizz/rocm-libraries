@@ -776,6 +776,24 @@ def main():
         for x in lst:
             x.pop("_line", None)
 
+    # Spec task 1 lists derived-from / derives and the rejection rules as
+    # per-parameter attributes. They are all recoverable from the edge list, but a
+    # node that cannot answer "what rejects me and why" without a join is not
+    # really an inventory entry, so they are denormalised onto the node too.
+    derived_from = defaultdict(set)
+    derives = defaultdict(set)
+    for d in derivations:
+        for src in d["srcs"]:
+            derived_from[d["dst"]].add(src)
+            derives[src].add(d["dst"])
+
+    rejections = defaultdict(dict)
+    for c in constraints:
+        for param in c["params"]:
+            # Dedupe on (site, reason): one reject() can name several parameters
+            # and the same guard can appear under more than one of them.
+            rejections[param][(c["at"], c["reason"])] = None
+
     # ---- nodes
     nodes = {}
     for name in sorted(known):
@@ -814,6 +832,18 @@ def main():
             "n_codegen_functions": len(codegen_sites.get(name, [])),
             "shipped": shipped,
         }
+        df = sorted(derived_from.get(name, ()))
+        dv = sorted(derives.get(name, ()))
+        if df:
+            nodes[name]["derived_from"] = df
+        if dv:
+            nodes[name]["derives"] = dv
+        rej = sorted(rejections.get(name, {}))
+        if rej:
+            nodes[name]["rejection_rules"] = [
+                {"at": at, "reason": reason} for at, reason in rej[:40]
+            ]
+            nodes[name]["n_rejection_rules"] = len(rej)
         if name in NODE_NOTES:
             nodes[name]["note"] = NODE_NOTES[name]
         mine = sites.get(name, [])
