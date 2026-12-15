@@ -30,6 +30,7 @@ Paths are relative to the repo root. TensileLite source paths are abbreviated be
 | `polymorphic-tensile/tools/param_graph_query.py` | Queries the graph (`touches`, `blast`, `show`, `shipped`, `pairs`, `subsystem`). |
 | `polymorphic-tensile/notes/param-stats-summary.md` | Generated per-arch summary of the shipped distributions. |
 | `polymorphic-tensile/notes/param-cond-nmi.md` | Generated pooled-vs-conditional NMI tables for all six archs. |
+| `polymorphic-tensile/notes/param-streamk-policy.md` | Generated resolved Stream-K execution policy per arch. |
 
 ```bash
 ARCHS="--arch gfx1200 --arch gfx1201 --arch gfx1151 --arch gfx1250 --arch aquavanjaram --arch gfx950"
@@ -50,6 +51,7 @@ python3 polymorphic-tensile/tools/param_graph_query.py pairs --kind empirical
 python3 polymorphic-tensile/tools/logic_param_cond.py default-share $ARCHS
 python3 polymorphic-tensile/tools/logic_param_cond.py joint --arch gfx1201 \
     --keys StaggerU,StaggerUStride,StaggerUMapping,WorkGroupMapping
+python3 polymorphic-tensile/tools/logic_param_cond.py policy $ARCHS
 ```
 
 Run over the six archs the spec names: 2380 logic YAMLs, 614 099 solutions, a few minutes on 10 cores.
@@ -759,29 +761,60 @@ Implementation: `tensilelite/Components/StreamK.py`, `Components/WorkAssignment.
 
 ### 6.2 What ships today
 
-**Fact (shipped).**
+**You must resolve both spellings or you will get this wrong.** A shipped solution states its
+execution policy either with the canonical `(TileProcessingStrategy, WorkAssignment)` pair or
+with the legacy `StreamK` integer, and the two are the *same* information:
+`normalize_execution_policy_with_defaults` (`tensilelite/ExecutionPolicy.py:172-176`) maps
+`{StaticGrid: 3, DynamicWorkQueue: 4, Hybrid: 5}`, with `0` meaning
+`TileProcessingStrategy=None`. Counting only the canonical keys says gfx950 ships 10% `Hybrid`;
+resolving both says 85%. `logic_param_cond.py policy` does the resolution.
 
-| arch | `StreamK` values | `TileProcessingStrategy` | `WorkAssignment` | `WorkQueueStealing` |
-|---|---|---|---|---|
-| gfx1200 | `0` only (n=85 247) | absent | absent | absent |
-| gfx1201 | `0` only (n=13 360) | absent | absent | absent |
-| gfx1151 | `0` only (n=2 309) | `StreamK` 242 / `None` 97 | `StaticGrid` only | `0` only |
-| gfx1250 | `0` only (n=432) | `StreamK` 46 063 / `None` 125 | `StaticGrid` only | `0` only |
-| gfx942 | `0` 292 558 / `3` 80 604 | `None` 12 548 / `StreamK` 2 659 | `StaticGrid` only | `0` only |
-| gfx950 | `5` 63 757 / `0` 9 173 / `3` 7 569 | `StreamK` 13 677 / `None` 94 / `DataParallel` 2 | **`Hybrid` 8 959 / `StaticGrid` 4 534** | `0` only |
+**Fact (shipped), resolved execution policy:**
 
-Three things follow:
+| arch | None/StaticGrid | StreamK/StaticGrid | **StreamK/Hybrid** | unrecorded |
+|---|---:|---:|---:|---:|
+| gfx1200 | 99.18% | – | – | 0.82% |
+| gfx1201 | 95.92% | – | – | 4.08% |
+| gfx1151 | 69.54% | 6.99% | – | 23.47% |
+| gfx1250 | 1.14% | **98.86%** | – | 0.01% |
+| gfx942 | 77.95% | **21.99%** | – | 0.06% |
+| gfx950 | 0.52% | 14.37% | **85.06%** | 0.05% |
+
+(gfx950 also has 2 solutions at `DataParallel/StaticGrid`. "Unrecorded" means the solution
+spells neither selector — handwritten kernels, and new-format files whose `DefaultSolution`
+block does not list the key, so the §2.2 refill cannot reach it.)
+
+Four things follow, and the first two are sharper than the canonical-key view suggested:
 
 1. **`WorkQueueStealing` is `0` in every shipped solution that records it** (gfx1151,
-   gfx1250, gfx942, gfx950; gfx1200 and gfx1201 do not carry the key at all). The
-   feature is implemented and never enabled in a shipped library. For case study 2 that makes
+   gfx1250, gfx942, gfx950; gfx1200 and gfx1201 do not carry the key at all). The feature is
+   implemented in the generator and enabled in no shipped library. For case study 2 that makes
    the task "turn on and tune an existing codegen path", not "implement work stealing".
-2. **Only gfx950 ships the dynamic/`Hybrid` work assignment** that `WorkQueueStealing`
-   requires. gfx942 ships `StaticGrid` exclusively. So on gfx942 — the case-study-2 target —
-   enabling work stealing requires first moving solutions to `DynamicWorkQueue` or `Hybrid`,
-   which is a much larger change than the stealing toggle itself.
-3. **RDNA ships essentially no Stream-K**, so the gfx942 work is not reusable for the gfx1260
-   product goal without separate RDNA Stream-K evidence.
+2. **On gfx950 the precondition is already met for 85% of the library, and stealing is still
+   off everywhere.** `WorkQueueStealing` is valid only for Stream-K with `DynamicWorkQueue` or
+   `Hybrid` (`ValidParameters.py:990-997`); gfx950 ships `Hybrid` for 72 716 solutions. So
+   gfx950 — not gfx942 — is where the feature can be evaluated today by flipping one codegen
+   flag on an existing, already-tuned solution set. That is a far cheaper experiment than the
+   case-study-2 target implies, and it would establish whether stealing pays at all before
+   anyone pays for the gfx942 migration.
+3. **gfx942 ships no dynamic or hybrid assignment at all** — 21.99% Stream-K, every one of it
+   `StaticGrid`. Work stealing is therefore not merely disabled on gfx942, it is
+   *inapplicable to every shipped gfx942 solution*. Enabling it there requires first moving
+   solutions to `DynamicWorkQueue`/`Hybrid`, which is a much larger change than the stealing
+   toggle, and which the graph says drags `PrefetchAcrossPersistent` (`Solution.py:3383`),
+   the spatial-cluster rule (`:734`) and the TDM/PAP rule (`:4480`) with it.
+4. **gfx1250 is almost entirely Stream-K/StaticGrid (98.86%)** while gfx1200/gfx1201 ship
+   essentially none. So "RDNA has no Stream-K" is true only of RDNA4 discrete; the newest
+   part is the opposite. For the gfx1260 product goal that matters: the relevant precedent is
+   gfx1250, not gfx1200/gfx1201.
+
+**Hypothesis, revised.** My earlier reading — that gfx950's Hybrid solutions are a template to
+port to gfx942 — survives but is no longer the cheapest path. The cheaper experiment is to
+toggle `WorkQueueStealing` on the gfx950 Hybrid set and measure, since the queue count is
+`archCaps['NumXCD']` = 8 on both parts and the finding transfers.
+*Confirm by:* a CPU-only assembly A/B first (the toggle is codegen-time, so
+`projects/hipblaslt/harness/ab.md` tier 1 applies directly and will enumerate exactly which
+kernels change), then GPU only on those. Needs an MI355X node.
 
 **Hypothesis.** gfx950's `Hybrid` majority is the template for gfx942: the per-XCD queue count
 is `archCaps['NumXCD']` = 8 on both, so the codegen precondition is already met on gfx942.
@@ -1010,6 +1043,7 @@ logic directory for **gfx1201** and **gfx1151** (alongside `Equality/`, `GridBas
 
 - Shipped distributions, generated: `polymorphic-tensile/notes/param-stats-summary.md`.
 - Pooled vs conditional NMI, generated: `polymorphic-tensile/notes/param-cond-nmi.md`.
+- Resolved Stream-K policy, generated: `polymorphic-tensile/notes/param-streamk-policy.md`.
 - Raw per-arch CSV/JSON (not committed): `~/pt-data/param-graph/`.
 - Repo agent guidance inventory: `polymorphic-tensile/notes/existing-agentic-flows.md`.
 - Verification order for any change: `projects/hipblaslt/harness/HARNESS.md`, `ab.md`,

@@ -22,6 +22,10 @@ Commands:
   nmi            Pooled NMI vs class-conditional NMI for a pair, or for every pair of a
                  key set. A pair whose NMI collapses once conditioned was family
                  structure, not interaction; one that survives is a real coupling.
+  policy         Resolved Stream-K execution policy per arch. A shipped solution spells
+                 its policy either with the canonical (TileProcessingStrategy,
+                 WorkAssignment) pair or with the legacy StreamK integer, and reading
+                 only one of the two badly misstates what ships. Resolves both.
   default-share  For each listed parameter, the share of solutions sitting exactly on
                  the generator default (Common/GlobalParameters.py). A parameter at
                  ~100% default across a library was very likely never swept.
@@ -241,6 +245,58 @@ def cmd_nmi(data, args):
         print(f"\nwrote {args.json}", file=sys.stderr)
 
 
+# ExecutionPolicy.normalize_execution_policy_with_defaults
+# (tensilelite/ExecutionPolicy.py:172-176) maps the legacy StreamK integer onto the
+# canonical selector pair exactly this way.
+LEGACY_STREAMK = {
+    "0": ("None", "StaticGrid"),
+    "3": ("StreamK", "StaticGrid"),
+    "4": ("StreamK", "DynamicWorkQueue"),
+    "5": ("StreamK", "Hybrid"),
+}
+
+
+def resolve_policy(row):
+    """(TileProcessingStrategy, WorkAssignment) for one solution, either spelling.
+
+    The canonical pair wins when present; TileProcessingStrategy=None forces
+    StaticGrid (ExecutionPolicy.resolve_policy, tensilelite/ExecutionPolicy.py:56).
+    Otherwise the legacy integer decides. A solution that records neither is
+    reported as unrecorded rather than silently counted as the default, because
+    the refill in logic_param_stats only reaches keys the file's DefaultSolution
+    actually lists.
+    """
+    tps = row[lps.FOCUS_INDEX["TileProcessingStrategy"]]
+    wa = row[lps.FOCUS_INDEX["WorkAssignment"]]
+    sk = row[lps.FOCUS_INDEX["StreamK"]]
+    if tps is not None:
+        return (tps, "StaticGrid" if tps == "None" else (wa or "StaticGrid"))
+    if sk in LEGACY_STREAMK:
+        return LEGACY_STREAMK[sk]
+    return ("(unrecorded)", "(unrecorded)")
+
+
+def cmd_policy(data, args):
+    print("\n# Resolved Stream-K execution policy")
+    print("\nCanonical (TileProcessingStrategy, WorkAssignment) where the solution records")
+    print("it, else the legacy StreamK integer mapped per ExecutionPolicy.py:172-176.")
+    print("WorkQueueStealing is valid only for StreamK with DynamicWorkQueue or Hybrid")
+    print("(Common/ValidParameters.py:990-997), so that row is the feature's addressable set.\n")
+    for arch, files in data.items():
+        agg = Counter()
+        tot = 0
+        for _label, rows in files:
+            for row, w in rows.items():
+                agg[resolve_policy(row)] += w
+                tot += w
+        print(f"## {arch} (n={tot})\n")
+        print("| TileProcessingStrategy | WorkAssignment | solutions | share |")
+        print("|---|---|---:|---:|")
+        for (strategy, assign), c in agg.most_common():
+            print(f"| {strategy} | {assign} | {c} | {c / tot:.2%} |")
+        print()
+
+
 def cmd_default_share(data, args):
     """Share of solutions sitting exactly on the generator default."""
     sys.path.insert(0, str(REPO / "polymorphic-tensile/tools"))
@@ -282,7 +338,7 @@ def cmd_default_share(data, args):
 def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["joint", "nmi", "default-share"])
+    ap.add_argument("cmd", choices=["joint", "nmi", "default-share", "policy"])
     ap.add_argument("--arch", action="append", dest="archs", required=True)
     ap.add_argument("--logic-root", type=Path, default=DEFAULT_LOGIC_ROOT)
     ap.add_argument("--keys", default=None)
@@ -306,8 +362,8 @@ def main():
     if not data:
         sys.exit("no arch produced data")
 
-    {"joint": cmd_joint, "nmi": cmd_nmi, "default-share": cmd_default_share}[args.cmd](
-        data, args)
+    {"joint": cmd_joint, "nmi": cmd_nmi, "default-share": cmd_default_share,
+     "policy": cmd_policy}[args.cmd](data, args)
 
 
 if __name__ == "__main__":
