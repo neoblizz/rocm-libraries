@@ -182,12 +182,41 @@ Plan: 18 solutions spanning the full `DepthU` range and macro-tiles from `16×16
 library's own per-M picks — produce one single row-0 hash, `e83af4b64bd1c323`, at every `M`.**
 At `M=512` that is 33 of the 47 experiments in one class. **[M]**
 
-With USO off, the same 18 solutions split into **9 distinct hashes at `M=512`**, and the splitting
-variable is the macro-tile (`MT0`), exactly as §3 predicts: the per-element stagger is
-`(⌊n/MT0⌋ mod StaggerU) ≪ strideShift`, so changing `MT0` changes it. **[M]**
+With USO **off**, the same solutions split into **9 distinct hashes at `M=512`** — and the way they
+split is exactly what §3's mapping table predicts, which is the strongest confirmation of the
+mechanism in this note. Grouping row 0 at `M=512` by its hash: **[M]**
+
+| arm | hash | n | MacroTile0 | DepthU | StaggerUMapping |
+|---|---|---:|---|---|---|
+| uso on | `e83af4b6` | 25 | 16, 32, 64, 96, 128, 256 | 16, 32, 64, 128, 192, 256 | 0 and 1 |
+| default | `e83af4b6` | 8 | 16, 64, 128 | 32, 64 | **1 only** |
+| default | `4ee56b57` | 5 | 128 | 16, 64, 128 | 0 |
+| default | `86cbbdf7` | 2 | 96 | 64 | 0 |
+| default | `b29d05b9` | 2 | 16 | 64, 128 | 0 |
+| default | `db447b1e` | 1 | 256 | 32 | 0 |
+| default | `ce67fd19` | 1 | 64 | 128 | 0 |
+| default | `1576cc6f` | 1 | 16 | **192** | 0 |
+| default | `8f457e47` | 1 | 32 | **192** | 0 |
+| default | `01db13fb` | 1 | 16 | **256** | 0 |
+
+Three things to read off it:
+
+1. **Every mapping-1 solution, stagger live, lands in the *same* class as the USO arm.** Row 0 is
+   token 0, so its tile-1 coordinate is 0, so `staggerInput = WorkGroup1 = 0` and the stagger is
+   zero — the kernel runs with `StaggerU=32` and produces exactly the no-stagger bits. That is the
+   mapping table verified from the other side. **[M]**
+2. **The mapping-0 solutions split by `MacroTile0`**, because the per-element stagger is
+   `(⌊n/MacroTile0⌋ mod StaggerU) ≪ strideShift`.
+3. **Within mapping 0 and a fixed `MacroTile0`, they split again by `DepthU` once `DepthU` is
+   large** — `MT0=16` gives three different hashes at `DepthU` 64/128, 192 and 256. This is the
+   clamp loop: it halves the stagger until it fits inside `OrigLoopCounter = ⌈K/DepthU⌉`
+   (`KernelWriterAssembly.py:8508-8517`), which is 64 at `DepthU=64` but only 22 at 192 and 16 at
+   256, so the *effective* stagger differs. `DepthU` enters the signature only through this clamp,
+   which is why it drops out entirely once the stagger is 0.
 
 Notably `DepthU=192` does **not** divide `K=4096` (21.33 iterations), so those kernels run a tail
-loop — and they still land in the same class. The tail loop sums the remainder in K order. **[M]**
+loop — and under USO they still land in the same class. The tail loop sums the remainder in K
+order. **[M]**
 
 ### The signature
 
@@ -195,8 +224,12 @@ loop — and they still land in the same class. The tail loop sums the remainder
 sig(solution, problem) = (
     problem datatypes and compute type,       # HHS here; a different compute type is a different sum
     MatrixInstruction (block and K width),    # 16x16x1 for every gfx1201 f16 solution
-    effective StaggerU,                       # 0 under USO; otherwise the per-element value
-                                              #   (floor(coord0 / MacroTile0) mod StaggerU) << shift
+    effective StaggerU of THIS element,       # 0 under USO. Otherwise:
+                                              #   staggerInput = the element's own tile coordinate,
+                                              #     chosen by StaggerUMapping (see section 3)
+                                              #   clamped by ceil(K / DepthU), which is the only
+                                              #     route by which DepthU enters at all
+                                              #   then (clamped & staggerInput) << strideShift
     effective GlobalSplitU and GlobalAccumulation,
     LocalSplitU / WaveSplitK  (WorkGroup[2]),
     TileProcessingStrategy    (StreamK vs None),
