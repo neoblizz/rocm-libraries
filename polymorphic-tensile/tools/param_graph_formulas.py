@@ -74,6 +74,69 @@ def load_solutions(path):
     return []
 
 
+AUG_OPS = {
+    "+=": lambda a, b: a + b, "-=": lambda a, b: a - b,
+    "*=": lambda a, b: a * b, "/=": lambda a, b: a / b,
+    "//=": lambda a, b: a // b, "%=": lambda a, b: a % b,
+    "**=": lambda a, b: a ** b, "|=": lambda a, b: a | b,
+    "&=": lambda a, b: a & b, "^=": lambda a, b: a ^ b,
+    "<<=": lambda a, b: a << b, ">>=": lambda a, b: a >> b,
+}
+
+
+class Unresolved(Exception):
+    """A site could not be replayed, so the composed value is unknown."""
+
+
+def compose(sites, solution):
+    """Replay a field's assignment sites in source order and return the value.
+
+    This is what makes a multi-site field computable. A field is rarely set by one
+    expression: `LoopIters` is assigned at Solution.py:8802 and then divided at
+    :8804 or :8807 depending on the instruction path. Evaluating only the first
+    site, or evaluating every site regardless of its guard, both give the wrong
+    answer -- the latter is why most fields looked like they disagreed.
+
+    Each site applies only when its guard evaluates true. A guard we cannot
+    evaluate, or an expression we cannot evaluate, makes the whole composition
+    unresolved rather than silently wrong.
+    """
+    value = None
+    applied = 0
+    for site in sites:
+        guard = site.get("guard")
+        if guard:
+            if not site.get("guard_pure"):
+                raise Unresolved("guard not evaluable")
+            g = evaluate(guard, solution)
+            if g is None:
+                raise Unresolved("guard failed to evaluate")
+            if not g:
+                continue
+        if not site.get("expr"):
+            raise Unresolved("no expression")
+        got = evaluate(site["expr"], solution)
+        if got is None:
+            raise Unresolved("expression failed to evaluate")
+        op = site.get("op", "=")
+        if op == "=":
+            value = got
+        else:
+            if value is None:
+                raise Unresolved("mutation before any definition")
+            fn = AUG_OPS.get(op)
+            if fn is None:
+                raise Unresolved(f"unsupported operator {op}")
+            try:
+                value = fn(value, got)
+            except Exception as exc:
+                raise Unresolved(str(exc))
+        applied += 1
+    if applied == 0:
+        raise Unresolved("no site applies")
+    return value
+
+
 def evaluate(expr, solution):
     """Value of `expr` against `solution`, or None if it cannot be evaluated."""
     try:
@@ -111,15 +174,23 @@ def main():
     with open(args.graph) as fh:
         graph = json.load(fh)
 
-    formulas = {
-        name: node["pure_formula"]
+    # Every field with at least one recorded assignment site is a candidate now:
+    # composition can resolve a field whose individual sites are each conditional.
+    fields = {
+        name: node["derivation_sites"]
         for name, node in graph["nodes"].items()
-        if node.get("pure_formula")
+        if node.get("derivation_sites")
     }
-    print(f"{len(formulas)} pure formulas in the graph", file=sys.stderr)
+    truncated = {name for name, node in graph["nodes"].items()
+                 if node.get("n_derivation_sites", 0) > len(node.get("derivation_sites", []))}
+    print(f"{len(fields)} fields with recorded assignment sites "
+          f"({len(truncated)} truncated, excluded)", file=sys.stderr)
+    for name in truncated:
+        fields.pop(name, None)
 
     agree = defaultdict(int)
     disagree = defaultdict(int)
+    unresolved = defaultdict(int)
     examples = {}
     n_solutions = 0
 
@@ -154,11 +225,13 @@ def main():
                 sols = sols[::max(stride, 1)][:args.max_solutions]
             for sol in sols:
                 n_solutions += 1
-                for name, info in formulas.items():
+                for name, sites in fields.items():
                     if name not in sol:
                         continue
-                    got = evaluate(info["expr"], sol)
-                    if got is None:
+                    try:
+                        got = compose(sites, sol)
+                    except Unresolved:
+                        unresolved[name] += 1
                         continue
                     if same(got, sol[name]):
                         agree[name] += 1
@@ -169,79 +242,84 @@ def main():
         print(f"[{arch}] {len(files)} files sampled", file=sys.stderr)
 
     rows = []
-    for name in sorted(formulas):
+    for name in sorted(fields):
         a, d = agree[name], disagree[name]
         if a + d == 0:
             continue
-        rows.append((name, a, d, a / (a + d), formulas[name]))
+        rows.append((name, a, d, a / (a + d), fields[name], unresolved[name]))
     rows.sort(key=lambda r: (r[3], -(r[1] + r[2])))
 
     exact = [r for r in rows if r[3] == 1.0]
     partial = [r for r in rows if r[3] < 1.0]
 
+    def render(sites):
+        """One-line rendering of a field's composed rule."""
+        parts = []
+        for st in sites:
+            piece = f"{st.get('op', '=')} {st['expr']}"
+            if st.get("guard"):
+                piece += f" if ({st['guard']})"
+            parts.append(piece)
+        return "; ".join(parts)
+
+    def is_identity(sites):
+        return any("state[" in (st.get("expr") or "") for st in sites)
+
+    identities = [r for r in exact if is_identity(r[4])]
+    constants = [r for r in exact if not is_identity(r[4])]
+    multi = [r for r in exact if len(r[4]) > 1]
+
     print(f"\nsolutions checked: {n_solutions}")
-    n_ident = sum(1 for r in exact if "state[" in r[4]["expr"])
-    print(f"formulas exercised: {len(rows)} ({len(exact)} reproduce the shipped value "
-          f"exactly -- {n_ident} of them structural identities, {len(exact) - n_ident} "
-          f"constants -- and {len(partial)} partially)")
+    print(f"fields resolved at least once: {len(rows)}")
+    print(f"  composed rule reproduces the shipped value on every solution: {len(exact)} "
+          f"({len(identities)} reference other fields, {len(constants)} are constants; "
+          f"{len(multi)} needed more than one site composed)")
+    print(f"  partially: {len(partial)}")
 
     out = []
-    out.append("# Derivation formulas checked against the shipped logic\n")
+    out.append("# Derivation rules checked against the shipped logic\n")
     out.append("Generated by `polymorphic-tensile/tools/param_graph_formulas.py`. "
                "Regenerate rather than edit.\n")
     out.append(
-        f"Each formula is the symbolic right-hand side `param_graph_build.py` extracted "
-        f"from the assignment in `SolutionStructs/Solution.py`, re-evaluated against real "
-        f"shipped solutions and compared with the value the generator wrote. "
-        f"**{n_solutions} solutions** checked over a sample of logic files; "
-        f"**{len(rows)}** formulas were exercised, of which **{len(exact)} reproduce the "
-        f"shipped value on every solution**.\n")
+        "For each derived field, `param_graph_build.py` records every assignment site in "
+        "`SolutionStructs/Solution.py`: the symbolic right-hand side, the operator, and the "
+        "guard. This tool replays those sites in source order against real shipped "
+        "solutions -- applying a site only when its guard evaluates true, and applying `//=` "
+        "and friends as mutations of the running value -- then compares the result with "
+        "what the generator actually wrote.\n")
+    out.append(
+        f"**{n_solutions} solutions** checked. **{len(rows)}** fields were resolved at least "
+        f"once; for **{len(exact)}** of them the composed rule reproduces the shipped value "
+        f"on every solution ({len(identities)} computing from other fields, {len(constants)} "
+        f"constants, {len(multi)} requiring more than one site).\n")
     out.append(
         f"Sample: up to {args.files_per_arch} logic files per architecture, stratified by "
         f"file size and capped at {args.max_file_mb} MB and {args.max_solutions} solutions "
-        f"per file, so the largest files are not represented.\n")
-    out.append(
-        "A formula below 100% is not necessarily wrong: it means the one site the graph "
-        "recorded is not the only thing that sets the field (several guarded sites, a "
-        "later overwrite, or a helper). Those are listed so the graph is not read as "
-        "computing a field it cannot.\n")
+        f"per file, so the largest files are not represented. Fields whose site list was "
+        f"truncated in the graph are excluded, since a partial replay would be misleading. "
+        f"'Unresolved' counts solutions where a guard or expression could not be evaluated; "
+        f"those are skipped rather than scored.\n")
 
-    # A formula that names other fields is a structural identity; a formula that is
-    # just a literal only says the sampled corpus never took another branch. Both
-    # agree with the shipped value, but they are not equally strong claims.
-    def references_state(info):
-        return "state[" in info["expr"]
+    out.append(f"\n## Verified: composed rule matches on every solution ({len(exact)})\n")
+    out.append("`;` separates sites applied in source order.\n")
+    out.append("| field | composed rule | sites | solutions | unresolved |")
+    out.append("|---|---|---:|---:|---:|")
+    for name, a, _d, _r, sites, unres in sorted(exact, key=lambda r: -r[1]):
+        rule = render(sites).replace("|", "\\|")
+        out.append(f"| `{name}` | `{rule}` | {len(sites)} | {a} | {unres} |")
 
-    identities = [r for r in exact if references_state(r[4])]
-    constants = [r for r in exact if not references_state(r[4])]
-
-    out.append(f"\n## Verified structural identities ({len(identities)})\n")
-    out.append("The formula computes the field from other solution fields, and reproduces "
-               "the shipped value on every solution where both were available. These are "
-               "the derivations the graph can actually evaluate.\n")
-    out.append("| field | formula | solutions |")
-    out.append("|---|---|---:|")
-    for name, a, _d, _r, info in sorted(identities, key=lambda r: -r[1]):
-        expr = info["expr"].replace("|", "\\|")
-        out.append(f"| `{name}` | `{expr}` | {a} |")
-
-    out.append(f"\n## Verified constants ({len(constants)})\n")
-    out.append("The recorded site assigns a literal. Agreement here is a weaker claim: it "
-               "says the sampled corpus never exercised a branch that sets the field "
-               "otherwise, not that the field is always this value.\n")
-    out.append("| field | value | solutions |")
-    out.append("|---|---|---:|")
-    for name, a, _d, _r, info in sorted(constants, key=lambda r: -r[1]):
-        expr = info["expr"].replace("|", "\\|")
-        out.append(f"| `{name}` | `{expr}` | {a} |")
-
-    out.append(f"\n## Partial: the recorded site is not the whole rule ({len(partial)})\n")
-    out.append("| field | formula | agree | disagree | example (shipped vs formula) |")
+    out.append(f"\n## Partial: the recorded sites are not the whole rule ({len(partial)})\n")
+    out.append("Not necessarily a wrong rule -- it means something outside the recorded "
+               "sites also sets the field (a helper, a site in another module, or control "
+               "flow this replay does not model).\n")
+    out.append("| field | composed rule | agree | disagree | example (shipped vs composed) |")
     out.append("|---|---|---:|---:|---|")
-    for name, a, d, _r, info in sorted(partial, key=lambda r: -r[2]):
-        expr = info["expr"].replace("|", "\\|")
+    for name, a, d, _r, sites, _u in sorted(partial, key=lambda r: -r[2]):
+        rule = render(sites).replace("|", "\\|")
+        if len(rule) > 160:
+            rule = rule[:157] + "..."
         shipped, got, _f = examples.get(name, ("?", "?", ""))
-        out.append(f"| `{name}` | `{expr}` | {a} | {d} | `{shipped}` vs `{got}` |")
+        out.append(f"| `{name}` | `{rule}` | {a} | {d} | `{shipped}` vs `{got}` |")
 
     text = "\n".join(out) + "\n"
     if args.md:

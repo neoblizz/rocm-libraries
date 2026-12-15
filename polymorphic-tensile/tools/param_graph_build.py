@@ -348,6 +348,11 @@ _PURE_NODES = (
     ast.Add, ast.Sub, ast.Mult, ast.Div, ast.FloorDiv, ast.Mod, ast.Pow,
     ast.USub, ast.UAdd, ast.Compare, ast.Eq, ast.NotEq, ast.Lt, ast.LtE,
     ast.Gt, ast.GtE, ast.IfExp, ast.BoolOp, ast.And, ast.Or, ast.Not,
+    # Membership and identity: the generator guards many derivations with
+    # `'SubGroup0' in state` (Solution.py:1575). Omitting ast.In silently made
+    # every such guard unevaluable, which dropped MacroTile0 and NumThreads --
+    # two of the most useful identities -- out of the verified set.
+    ast.In, ast.NotIn, ast.Is, ast.IsNot, ast.Invert, ast.Slice,
 )
 _PURE_CALLS = {"min", "max", "abs", "int", "len", "round"}
 
@@ -527,6 +532,7 @@ def extract_constraints_and_derivations(path, known):
             except Exception:  # pragma: no cover
                 guard = None
             pure = isinstance(node, ast.Assign) and _is_pure(node.value, known)
+            guard_pure = bool(guards) and _is_pure(guards[0], known)
             for dst in dsts:
                 derivations.append({
                     "dst": dst,
@@ -535,6 +541,8 @@ def extract_constraints_and_derivations(path, known):
                     "expr": expr,
                     "op": op,
                     "guard": guard,
+                    "guard_pure": guard_pure,
+                    "line": node.lineno,
                     "pure": pure,
                 })
     return constraints, derivations
@@ -655,8 +663,18 @@ def main():
             continue
         sites[d["dst"]].append({
             "at": d["at"], "expr": d["expr"], "op": d.get("op", "="),
-            "guard": d["guard"], "pure": d["pure"], "srcs": d["srcs"],
+            "guard": d["guard"], "guard_pure": d.get("guard_pure", False),
+            "pure": d["pure"], "srcs": d["srcs"],
+            "_line": d.get("line", 0),
         })
+
+    # Source order matters: a field's value is the last applicable assignment,
+    # so the sites have to be replayed in the order the generator runs them.
+    # ast.walk yields breadth-first, not by line.
+    for lst in sites.values():
+        lst.sort(key=lambda x: (x["at"].rsplit(":", 1)[0], x["_line"]))
+        for x in lst:
+            x.pop("_line", None)
 
     # ---- nodes
     nodes = {}
@@ -698,7 +716,7 @@ def main():
         if mine:
             # Cap: a few fields are assigned in dozens of places and the long
             # tail is all narrow special cases.
-            nodes[name]["derivation_sites"] = mine[:24]
+            nodes[name]["derivation_sites"] = mine[:40]
             nodes[name]["n_derivation_sites"] = len(mine)
             # The first arithmetic site, preferring an unguarded one. A guarded
             # site is still evaluable -- the guard says when it applies -- so it

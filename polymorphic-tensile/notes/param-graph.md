@@ -198,54 +198,56 @@ the conditional figure is the one to trust.
 ### 2.6 Executable derivations
 
 **Fact (code + shipped).** A derivation edge that only points at a `path:line` tells you
-*that* one field depends on another. The graph now also records *how*: for every assignment
-to a derived field, `param_graph_build.py` keeps the symbolic right-hand side
-(`ast.unparse` of the expression), its guard, and the assignment operator. 264 nodes carry at
-least one such site; **209 carry an arithmetic form that can be re-evaluated from a solution
-dict**, which makes that part of the graph executable rather than only navigable.
+*that* one field depends on another. The graph also records *how*: for every assignment to a
+derived field, `param_graph_build.py` keeps the symbolic right-hand side, the assignment
+operator, and the guard, with the sites held in source order. 264 fields carry at least one
+such site.
 
-`param_graph_query.py formula <field>` prints them:
+`param_graph_query.py formula <field>` prints them. Augmented assignments keep their
+operator, which matters: `LoopIters` is set at `Solution.py:8802` and then *divided* at
+`:8804` and `:8807`, and storing only right-hand sides would render `LoopIters //=
+MatrixInstK` as "LoopIters = MatrixInstK" — simply false.
 
-```
-$ param_graph_query.py formula MacroTile0
-primary arithmetic form: state['SubGroup0'] * state['ThreadTile0']
-  at: .../SolutionStructs/Solution.py:1575
-  this is the field's only assignment site
-```
+**A field is rarely one expression, so the rule has to be composed.**
+`tools/param_graph_formulas.py` replays a field's sites in source order against real
+solutions: a site applies only when its guard evaluates true, and `//=` and friends mutate
+the running value. The result is compared with what the generator actually wrote. Over
+**26 235 solutions** sampled across the six archs, **64 fields resolved at least once** and
+for **37 of them the composed rule reproduces the shipped value on every solution** — 20
+computing from other fields, 17 constants, and **12 requiring more than one site**:
 
-Augmented assignments are recorded with their operator. This matters: `LoopIters` is set at
-`Solution.py:8802` and then *divided* at `:8804` and `:8807`, and storing only the
-right-hand sides would render `LoopIters //= MatrixInstK` as "LoopIters = MatrixInstK",
-which is simply false. The query marks those sites `mutation`.
+| field | composed rule | sites | solutions |
+|---|---|---:|---:|
+| `MacroTile0` | `SubGroup0 * ThreadTile0` | 1 | 26 186 |
+| `MacroTile1` | `SubGroup1 * ThreadTile1` | 1 | 26 186 |
+| `LoopUnroll` | `= DepthU // LocalSplitU; //= InnerUnroll` | 2 | 26 093 |
+| `NumGlobalWriteVectorsPerThread` | `NumElementsPerThread // GlobalWriteVectorWidth` | 1 | 26 186 |
+| `LoopIters` | `= LoopUnroll; //= MatrixInstK if EnableMatrixInstruction; //= NumDotElements * NumWaveSplitK if UseDotInstruction` | 3 | 20 579 |
+| `NumThreads` | `SubGroup0 * SubGroup1 * LocalSplitU * NumWaveSplitK` | 1 | 20 641 |
+| `UnrollMajorLDSA` / `B` | four guarded sites keyed on `TransposeLDS` and `UseDotInstruction` | 4 | 6 636 |
 
-**The formulas are checked against the shipped logic, not merely extracted.**
-`tools/param_graph_formulas.py` re-evaluates each one against real solutions parsed with a
-full YAML parser and compares with the value the generator actually wrote. Over **26 235
-solutions** sampled across the six archs, 180 formulas were exercised and **57 reproduce the
-shipped value on every solution** — 35 of those being structural identities over other
-fields, the other 22 literals. Verified identities include:
+**Correction to an earlier figure in this note.** A previous revision reported "57 of 180
+formulas verified". That number was inflated: the checker evaluated each site's expression
+*without* evaluating its guard, so it scored sites that do not apply. `NonTemporalA =
+state['NonTemporal']` is guarded by `NonTemporal != -1` (`Solution.py:3732`), and shipped
+solutions have `NonTemporal == -1`, so the site never fires — yet it was counted as a
+disagreement. Evaluating guards and composing sites gives fewer claims and far higher
+precision: 37 of 64 resolved fields (58%) against the old 57 of 180 (32%), and the fields that
+drop out are now honestly reported as *unresolved* rather than scored. `LoopUnroll` is the
+clearest illustration: its single-site form matched only because `InnerUnroll` is 1 by
+default; the composed two-site rule is the actual rule.
 
-| field | formula | solutions agreeing |
-|---|---|---:|
-| `MacroTile0` | `SubGroup0 * ThreadTile0` | 26 186 |
-| `MacroTile1` | `SubGroup1 * ThreadTile1` | 26 186 |
-| `NumGlobalWriteVectorsPerThread` | `NumElementsPerThread // GlobalWriteVectorWidth` | 26 186 |
-| `NumThreads` | `SubGroup0 * SubGroup1 * LocalSplitU * NumWaveSplitK` | 20 641 |
-| `MIWaveTileA` / `MIWaveTileB` | `MIWaveTile[0]` / `MIWaveTile[1]` | 25 952 |
-| `NumWaves` | `NumThreads // WavefrontSize` | 2 615 |
-| `LdsOffsetMXSA` | `LdsOffsetA + LdsNumElementsAlignedA` | 2 928 |
-
-The 123 formulas that agree only partially are reported too, with a counter-example each.
-A partial result is not a wrong formula — it means the one site the graph recorded is not the
-whole rule, because the field has several guarded sites or is later overwritten. `Valid`,
-`_GlobalAccumulation`, `LdsInitCVgprs` and the `NonTemporal*` family are the clearest cases
-and sit at 0% precisely because their recorded site is a narrow special case. Listing them is
-what stops the graph being read as computing fields it cannot. Full table:
+The 27 fields that match only partially are reported with a counter-example each. A partial
+result does not mean a wrong rule — it means something outside the recorded sites also sets
+the field (a helper, a site in another module, or control flow this replay does not model).
+Listing them is what stops the graph being read as computing fields it cannot. Full table:
 `notes/param-formulas.md`.
 
-Two honest limits: a *constant* formula agreeing only says the sampled corpus never took a
-branch that sets the field otherwise; and the sample excludes logic files above 12 MB, since
-a real YAML parse of the largest shipped files costs minutes for no extra coverage.
+Three honest limits: a *constant* rule agreeing only says the sampled corpus never took a
+branch setting the field otherwise; the sample excludes logic files above 12 MB, since a real
+YAML parse of the largest shipped files costs minutes for no extra coverage; and the replay
+models guards and source order, not the generator's full control flow (early returns, loops,
+cross-module helpers), which is why 200 of the 264 fields never resolve at all.
 
 ---
 
@@ -1086,11 +1088,14 @@ logic directory for **gfx1201** and **gfx1151** (alongside `Equality/`, `GridBas
    goal is therefore extrapolation from gfx1200/gfx1201/gfx1250, and §3's distinct-value map
    crossed with §7.1's Origami-gap column is the honest statement of how much of the space we
    would have to predict blind.
-6. ~~**Derived-node semantics.**~~ **Done** — §2.6. 209 nodes carry a re-evaluable
-   arithmetic form, and 57 formulas are verified against 26 235 shipped solutions. What
-   remains open is the harder half: composing the *guarded* sites into a single conditional
-   rule per field, so the 123 partially-agreeing formulas become complete ones. That needs
-   ordering the sites along the generator's control flow, not just collecting them.
+6. ~~**Derived-node semantics.**~~ **Done** — §2.6. Every assignment site of a derived field
+   is recorded with its guard and operator, and `param_graph_formulas.py` composes them into
+   a rule and checks it against 26 235 shipped solutions: 37 of the 64 fields that resolve
+   are reproduced exactly, 12 of them needing multi-site composition. What remains open is
+   the long tail: 200 of 264 fields never resolve, because the replay models guards and
+   source order but not the generator's full control flow (early returns, loops, helpers in
+   other modules). Closing that needs real control-flow analysis, not more site collection.
+
 7. **Problem classes are a coarse conditioning variable.** gfx1151 has only 5, so its
    conditional NMI is estimated from few groups and its `family-structure` verdicts are less
    reliable than gfx942's (140 classes). Conditioning additionally on macro-tile would be

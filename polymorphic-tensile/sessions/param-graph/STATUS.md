@@ -17,11 +17,12 @@ DONE
   4023 edges (618 constraint, 869 derivation, 2116 codegen, 420 empirical). Every empirical
   edge now also carries class-conditional NMI and a verdict.
 - tools/param_graph_query.py: show / touches / blast / shipped / pairs / subsystem / formula / stats.
-- tools/param_graph_formulas.py: re-evaluates the graph's extracted derivation formulas
-  against 26,235 shipped solutions. 209 nodes carry a re-evaluable arithmetic form; of the
-  180 exercised, 57 reproduce the shipped value exactly (35 structural identities,
-  e.g. MacroTile0 = SubGroup0*ThreadTile0 on 26,186 solutions). The 123 partial ones are
-  reported with counter-examples.
+- tools/param_graph_formulas.py: composes each derived field's assignment sites (guards
+  evaluated, augmented operators applied as mutations, sites replayed in source order) and
+  checks the result against 26,235 shipped solutions. 64 fields resolve; 37 are reproduced
+  exactly, 12 of them needing multi-site composition (e.g. LoopIters = LoopUnroll then
+  //= MatrixInstK or //= NumDotElements*NumWaveSplitK by instruction path, on 20,579
+  solutions). The 27 partial ones are reported with counter-examples.
 - notes/param-graph.md plus generated notes/param-stats-summary.md, notes/param-cond-nmi.md,
   notes/param-streamk-policy.md, notes/param-formulas.md.
 - Studied shared/origami in depth. Read upstream PR 17802 and the
@@ -40,6 +41,13 @@ DONE
 - Formula extraction: augmented assignments were first recorded as if they were definitions
   (LoopIters //= MatrixInstK shown as LoopIters = MatrixInstK). Fixed; such sites now render
   with their operator and are marked "mutation".
+- Formula checking: the first version evaluated each site's expression without evaluating its
+  guard, so it scored sites that never fire and reported them as disagreements. The published
+  "57 of 180 verified" was inflated by this. Fixed by composing sites with guards evaluated;
+  the honest figure is 37 of 64 resolved fields, with the rest reported as unresolved.
+- Guard evaluability: the purity whitelist omitted ast.In, which silently made every
+  `'X' in state` guard unevaluable and dropped MacroTile0 and NumThreads out of the verified
+  set. Fixed.
 
 ## Next (handed on; none blocking)
 - Confirm with TENSILE_DB that shipped gfx1200/gfx1201 take the sizeMapping.staggerU branch
@@ -47,8 +55,9 @@ DONE
 - Measure uniformSummationOrder on gfx1201: no generator change needed -- notes 9.4.
 - Toggle WorkQueueStealing on the gfx950 Hybrid set (85% of that library already meets the
   precondition); CPU asm A/B first per harness/ab.md -- notes 6.2.
-- Compose the guarded assignment sites of a field into one conditional rule, so the 123
-  partially-agreeing formulas become complete; needs control-flow ordering -- notes 9.6.
+- Long tail of derived fields: 200 of 264 never resolve under the guard+source-order replay.
+  Closing that needs real control-flow analysis (early returns, loops, cross-module helpers),
+  not more site collection -- notes 9.6.
 
 ## Orchestrator steering
 ORCHESTRATOR.md appeared after the previous checkpoint and was acknowledged and followed.
@@ -85,6 +94,7 @@ Summary:
   Content byte-identical (diff vs backup empty);
   e29dc90 is an ancestor; token scan 0; old base dad589e no longer reachable.
 - Phase DONE: all spec deliverables met, plus conditional NMI, resolved Stream-K policy and
-  executable derivations (57 formulas verified against 26,235 shipped solutions).
+  executable derivations (37 of 64 resolved fields reproduced exactly on 26,235 solutions,
+  12 needing multi-site composition).
 - Open items left need a GPU or built library (uniformSummationOrder A/B on gfx1201;
   WorkQueueStealing on the gfx950 Hybrid set) - no benchmarking in this session.
