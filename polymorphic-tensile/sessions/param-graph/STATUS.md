@@ -16,9 +16,14 @@ DONE
 - tools/param_graph_build.py + graph/param-graph.json: 456 nodes (207 tunable, 249 derived),
   4023 edges (618 constraint, 869 derivation, 2116 codegen, 420 empirical). Every empirical
   edge now also carries class-conditional NMI and a verdict.
-- tools/param_graph_query.py: show / touches / blast / shipped / pairs / subsystem / stats.
+- tools/param_graph_query.py: show / touches / blast / shipped / pairs / subsystem / formula / stats.
+- tools/param_graph_formulas.py: re-evaluates the graph's extracted derivation formulas
+  against 26,235 shipped solutions. 209 nodes carry a re-evaluable arithmetic form; of the
+  180 exercised, 57 reproduce the shipped value exactly (35 structural identities,
+  e.g. MacroTile0 = SubGroup0*ThreadTile0 on 26,186 solutions). The 123 partial ones are
+  reported with counter-examples.
 - notes/param-graph.md plus generated notes/param-stats-summary.md, notes/param-cond-nmi.md,
-  notes/param-streamk-policy.md.
+  notes/param-streamk-policy.md, notes/param-formulas.md.
 - Studied shared/origami in depth. Read upstream PR 17802 and the
   vmijovic/streamk-rdna-findings campaign archive.
 
@@ -32,6 +37,9 @@ DONE
 - Empirical edges: 139 of 935 per-arch items were data-type family structure, not interaction.
   Section 5.4's StaggerU/LocalReadVectorWidth and gfx1151 StaggerU/GlobalSplitU entries were
   withdrawn; StaggerU/WorkGroupMapping was confirmed more strongly.
+- Formula extraction: augmented assignments were first recorded as if they were definitions
+  (LoopIters //= MatrixInstK shown as LoopIters = MatrixInstK). Fixed; such sites now render
+  with their operator and are marked "mutation".
 
 ## Next (handed on; none blocking)
 - Confirm with TENSILE_DB that shipped gfx1200/gfx1201 take the sizeMapping.staggerU branch
@@ -39,7 +47,8 @@ DONE
 - Measure uniformSummationOrder on gfx1201: no generator change needed -- notes 9.4.
 - Toggle WorkQueueStealing on the gfx950 Hybrid set (85% of that library already meets the
   precondition); CPU asm A/B first per harness/ab.md -- notes 6.2.
-- Symbolic forms for derived nodes, to make the graph executable -- notes 9.6.
+- Compose the guarded assignment sites of a field into one conditional rule, so the 123
+  partially-agreeing formulas become complete; needs control-flow ordering -- notes 9.6.
 
 ## Blockers
 None. No ORCHESTRATOR.md present at any checkpoint this session.
