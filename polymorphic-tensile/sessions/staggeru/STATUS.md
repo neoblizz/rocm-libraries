@@ -4,7 +4,7 @@
 DONE
 
 ## Done
-- All six spec questions answered in polymorphic-tensile/notes/staggeru.md (1232 lines), every
+- All six spec questions answered in polymorphic-tensile/notes/staggeru.md (1234 lines), every
   claim tagged [V] verified / [M] measured / [H] hypothesis, with path:line citations.
 - Q1-Q3 (semantics, numerics, how to disable) as previously recorded. Headline: StaggerU is a
   TensileLite _INTERNAL_ARG — runtime-packed, zero effect on generated assembly (proved three ways,
@@ -45,7 +45,7 @@ DONE
 2026-12-15T11:39:30-08:00
 
 Summary:
-- Phase: DONE — six questions answered, four tools + 1232-line note committed and pushed
+- Phase: DONE — six questions answered, four tools + 1234-line note committed and pushed
 - StaggerU is a runtime internal arg: SU=0 conversion changes ZERO assembly (proved by generation)
 - 48.8% of gfx1201 shipped entries need no measurement at all (Class 0 inert + Class 1 model-refused)
 - Benchmark set generated: 550 shapes for gfx1201, one per stratum, from Class 2/3 only
