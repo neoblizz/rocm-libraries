@@ -1,7 +1,12 @@
 # param-graph session status
 
 ## Phase
-WRITEUP
+DONE
+
+## Done criteria (all met)
+- param-graph.md, graph/param-graph.json, tools/logic_param_stats.py committed and pushed.
+- Stats run for gfx1200, gfx1201, gfx1250, gfx1151, aquavanjaram (gfx942), gfx950.
+- 206/207 tunable parameters carry a definition location (99.5%, criterion was >= 80%).
 
 ## Done
 - tools/logic_param_stats.py: parses both shipped logic-YAML formats (the current one stores
@@ -17,10 +22,14 @@ WRITEUP
   finding tensile_params_t carries 41 more fields than config_t alone.
 - Read upstream PR 17802 and the vmijovic/streamk-rdna-findings campaign archive.
 
-## Next
-- Final read-through, commit, push, set Phase DONE.
-- (For a later session) condition the empirical NMI per data type/transpose; check whether
-  StaggerU was ever in the RDNA tuning fork list.
+## Next (handed to a later session, not blocking)
+- Condition the empirical NMI per (data type, transpose): pooled NMI confounds real
+  interaction with per-data-type family structure (notes/param-graph.md §2.4, §9.1).
+- Check whether StaggerU was ever in the RDNA tuning fork list
+  (tensilelite/Utilities/tensile_generator/) to settle the "never swept" inference (§9.2).
+- Confirm with TENSILE_DB property-evaluation printing that shipped gfx1200/gfx1201
+  solutions take the sizeMapping.staggerU branch, not the Origami one (§9.3).
+- Give derived nodes a symbolic form so the graph is executable, not only navigable (§9.5).
 
 ## Blockers
 None. No ORCHESTRATOR.md present at any checkpoint this session.
