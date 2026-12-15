@@ -50,8 +50,30 @@ DONE
 - Compose the guarded assignment sites of a field into one conditional rule, so the 123
   partially-agreeing formulas become complete; needs control-flow ordering -- notes 9.6.
 
+## Orchestrator steering
+ORCHESTRATOR.md appeared after the previous checkpoint and was acknowledged and followed.
+It directed a one-time history rewrite onto the scrubbed base (explicitly overriding the
+usual never-force-push rule, for this branch only).
+
+history rewrite: done.
+- Verified before acting: tree(84e6eca) == tree(f17e2c4) and tree(dad589e) == tree(e29dc90),
+  i.e. the scrubbed copies are byte-identical in content; e29dc90 is an ancestor of f17e2c4.
+- Safety ref kept at refs/pt-backup/pre-rewrite-pt-param-graph = c50e16838dc.
+- git rebase --onto f17e2c42f2b 84e6eca2aa1 replayed my 2 post-snapshot commits cleanly;
+  git diff backup..HEAD is empty, so no content changed.
+- Force-pushed with --force-with-lease as specified; origin/pt/param-graph = 1cf941b6328.
+- Step-4 verification: confidential-token count 0; e29dc90 is an ancestor of HEAD; local HEAD
+  == origin/pt/param-graph; the old base dad589e is no longer an ancestor of my branch.
+- Per step 5, no `git pull --rebase origin pt/param-graph` will be run against old history.
+
+Confidentiality sweep of tracked polymorphic-tensile files: no host names, ssh aliases or IPs.
+One observation, not acted on because the files are orchestrator-owned: the GitHub login
+appears in a `gh auth token -u <login>` example in orchestration/specs/_common.md:68 and the
+session PROMPT.md:68. It is the same login as the fork URL, so it leaks nothing further, but
+flagging it rather than editing someone else's spec files.
+
 ## Blockers
-None. No ORCHESTRATOR.md present at any checkpoint this session.
+None.
 
 ## Last-updated
 2026-12-15
