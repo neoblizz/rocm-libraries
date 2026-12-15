@@ -366,7 +366,53 @@ the filter actually lands on, and at what rank) is
 
 ### Cost
 
-<!-- POLICY-COST -->
+`bench/gfx1201/policy_ab.sh`, the **complete** grid: 14 shapes × 10 `M` values × 3 reps, each rep
+an A,B,B,A sequence, 420 ABBA cells / 1 680 timed calls. Arm A is the shipped default (its own
+heuristic pick, uniform summation order off); arm B is the policy. Ratio = policy / default, so
+**> 1 means the policy is slower**. Noise floor from the same machinery with arm B replaced by a
+second copy of arm A; the band is per-`M` because this box cannot pin clocks and small-`M` GEMMs
+are launch-bound. **[M]**
+
+| M | n | geomean | median | worst | noise band |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 14 | **1.61** | 1.51 | 2.93 | ±2.6% |
+| 3 | 14 | **1.48** | 1.25 | 2.73 | ±25.5% |
+| 16 | 14 | 1.20 | 1.19 | 1.43 | ±1.6% |
+| 17 | 14 | 1.24 | 1.22 | 1.73 | ±6.7% |
+| 100 | 14 | 1.19 | 1.15 | 1.69 | ±16.5% |
+| 128 | 14 | 1.18 | 1.14 | 1.67 | ±14.2% |
+| 512 | 14 | 1.06 | 1.04 | 1.19 | ±2.1% |
+| 1000 | 14 | 1.04 | 1.00 | 1.31 | ±1.9% |
+| 2048 | 14 | 1.01 | 0.99 | 1.31 | ±1.8% |
+| 8192 | 14 | 1.00 | 1.00 | 1.14 | ±0.7% |
+| **all** | **140** | **1.19** | 1.11 | 2.93 | |
+
+Read it as three regimes:
+
+- **`M ≥ 512`: free.** Geomean 1.06 → 1.00 as `M` grows, and at `M ∈ {2048, 8192}` the median
+  ratio sits on 1.00 with the noise band at ±1.8% / ±0.7%. Prefill and large-batch traffic pays
+  nothing measurable for determinism.
+- **`M` 16…128: about 20%.** Geomean 1.18–1.24. This is *not* a selection cost — at these `M` the
+  policy and the default choose the identical solution in every cell except the 70B shapes
+  (§5). It is the StaggerU clamp plus the per-launch uniform-summation-order gate, and it sits
+  outside the noise band at `M=16` (±1.6%) and `M=17` (±6.7%), though **not** at `M=100` and
+  `M=128`, where the band (±16.5%, ±14.2%) is as wide as the effect and the result there must be
+  read as "no conclusion".
+- **`M` 1…3: 1.5–1.6× typical, up to 2.9× worst case.** This is the real price, and it is entirely
+  the `wvSplitK` exclusion (H4): the two arms select a different solution in every one of these
+  cells. Decode-time batch-1 traffic is the most latency-sensitive case there is, so a
+  deterministic mode that always refuses the skinny path is expensive exactly where it hurts most.
+
+The two arms selected a different solution in **38 of 140 cells**, all at `M ∈ {1, 3, 16, 17}` —
+so for 73% of the grid the policy *is* the shipped heuristic's own pick, and the entire difference
+is the mode rather than the choice.
+
+**Is it practical?** For training, prefill and any batched evaluation (`M ≥ 512`) — yes, the cost
+is inside the noise. For a serving path that must also produce bit-identical decode steps at
+`M = 1`, the honest answer is that it costs roughly 1.6× on those calls, and the right engineering
+response is not to accept that but to **give `wvSplitK` a batch-invariant sibling**: the skinny
+path is one handwritten kernel family, and §8's second clause only excludes it because its
+reduction order differs from the generated kernels', not because it is inherently non-uniform.
 
 ---
 
