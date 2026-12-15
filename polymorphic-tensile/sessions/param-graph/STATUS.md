@@ -11,25 +11,35 @@ DONE
 ## Done
 - tools/logic_param_stats.py: parses both shipped logic-YAML formats (the current one stores
   only deviations from DefaultSolution, LibraryIO.py:1318; refilled per LibraryIO.py:550).
-  Validated key-for-key against PyYAML on one file of each format. Run over the 6 spec archs:
-  2380 files, 614,099 solutions.
+  Validated key-for-key against PyYAML on one file of each format. 2380 files, 614,099 solutions.
+- tools/logic_param_cond.py: class-conditional analysis (joint / nmi / default-share / policy).
 - tools/param_graph_build.py + graph/param-graph.json: 456 nodes (207 tunable, 249 derived),
-  4023 edges (618 constraint, 869 derivation, 2116 codegen, 420 empirical). 206/207 tunables
-  have a definition site (99.5%), well past the 80% done-criterion.
+  4023 edges (618 constraint, 869 derivation, 2116 codegen, 420 empirical). Every empirical
+  edge now also carries class-conditional NMI and a verdict.
 - tools/param_graph_query.py: show / touches / blast / shipped / pairs / subsystem / stats.
-- notes/param-graph.md (866 lines) and notes/param-stats-summary.md.
-- Studied shared/origami in depth; "Origami as the analytical base" section corrected after
-  finding tensile_params_t carries 41 more fields than config_t alone.
-- Read upstream PR 17802 and the vmijovic/streamk-rdna-findings campaign archive.
+- notes/param-graph.md plus generated notes/param-stats-summary.md, notes/param-cond-nmi.md,
+  notes/param-streamk-policy.md.
+- Studied shared/origami in depth. Read upstream PR 17802 and the
+  vmijovic/streamk-rdna-findings campaign archive.
 
-## Next (handed to a later session, not blocking)
-- Condition the empirical NMI per (data type, transpose): pooled NMI confounds real
-  interaction with per-data-type family structure (notes/param-graph.md §2.4, §9.1).
-- Check whether StaggerU was ever in the RDNA tuning fork list
-  (tensilelite/Utilities/tensile_generator/) to settle the "never swept" inference (§9.2).
-- Confirm with TENSILE_DB property-evaluation printing that shipped gfx1200/gfx1201
-  solutions take the sizeMapping.staggerU branch, not the Origami one (§9.3).
-- Give derived nodes a symbolic form so the graph is executable, not only navigable (§9.5).
+## Corrections made during the session (recorded because each changed a conclusion)
+- Origami: config_t alone understates it; tensile_params_t carries 41 more fields. Section 7.1
+  rewritten against the full ~60-field surface.
+- Stream-K: counting only the canonical (TileProcessingStrategy, WorkAssignment) keys says
+  gfx950 is 10% Hybrid; resolving the legacy StreamK integer too (ExecutionPolicy.py:172-176)
+  says 85%. Section 6.2 rewritten; graph nodes carry a note so the raw key counts cannot be
+  misread.
+- Empirical edges: 139 of 935 per-arch items were data-type family structure, not interaction.
+  Section 5.4's StaggerU/LocalReadVectorWidth and gfx1151 StaggerU/GlobalSplitU entries were
+  withdrawn; StaggerU/WorkGroupMapping was confirmed more strongly.
+
+## Next (handed on; none blocking)
+- Confirm with TENSILE_DB that shipped gfx1200/gfx1201 take the sizeMapping.staggerU branch
+  (needs a built device library, so out of scope for a research session) -- notes 9.3.
+- Measure uniformSummationOrder on gfx1201: no generator change needed -- notes 9.4.
+- Toggle WorkQueueStealing on the gfx950 Hybrid set (85% of that library already meets the
+  precondition); CPU asm A/B first per harness/ab.md -- notes 6.2.
+- Symbolic forms for derived nodes, to make the graph executable -- notes 9.6.
 
 ## Blockers
 None. No ORCHESTRATOR.md present at any checkpoint this session.
@@ -38,10 +48,12 @@ None. No ORCHESTRATOR.md present at any checkpoint this session.
 2026-12-15
 
 Summary:
-- Graph v1 delivered: 456 nodes / 4023 edges, all edges carrying path:line or statistical evidence.
-- Case study 1: gfx1200/gfx1201 sit at the StaggerU=32 default for >99% of solutions (never swept);
-  gfx950 is 89% zero and gfx1250 99.7% zero. A determinism path (uniformSummationOrder) already exists.
-- Case study 2: WorkQueueStealing is implemented but 0 in every shipped solution; only gfx950 ships
-  the Hybrid work assignment it needs, so gfx942 needs that move first.
-- Origami models ~60 fields but not LdsPad*/LdsBlockSizePerPad* (highest entropy on gfx942/gfx950) or StaggerU.
-- No GPU work this session (research only).
+- Graph v1 delivered and since strengthened: 456 nodes / 4023 edges, every edge carrying
+  path:line or statistical evidence, empirical edges now class-conditioned.
+- Case study 1 settled: gfx1200/gfx1201 never swept StaggerU (92.6% of gfx1201 is the exact
+  default triple 32/256/8) while sweeping DepthU, LdsPad*, GRVW, WorkGroup hard. A determinism
+  path (uniformSummationOrder) already exists, so the A/B needs no generator change.
+- Case study 2 sharpened: gfx950 already ships StreamK/Hybrid for 85% of solutions with
+  WorkQueueStealing off everywhere, so gfx950 -- not gfx942, which ships no dynamic assignment
+  at all -- is where work stealing can be evaluated by flipping one flag.
+- No GPU work this session (research only); no performance claim is ours.

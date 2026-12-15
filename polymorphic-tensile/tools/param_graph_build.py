@@ -49,6 +49,24 @@ DEFAULT_OUT = REPO / "polymorphic-tensile/graph/param-graph.json"
 
 # Subsystem assignment. First matching rule wins; order matters.
 # Each entry is (subsystem, regex over the parameter name).
+# Per-node caveats, attached to the node as "note". These mark places where the raw
+# shipped distribution of a single key is misleading on its own.
+NODE_NOTES = {
+    k: ("Execution policy has two equivalent spellings in shipped logic: the canonical "
+        "(TileProcessingStrategy, WorkAssignment) pair and the legacy StreamK integer, "
+        "mapped {StaticGrid: 3, DynamicWorkQueue: 4, Hybrid: 5} by "
+        "tensilelite/ExecutionPolicy.py:172-176. The per-key 'shipped' counts here are "
+        "therefore NOT the policy mix -- reading WorkAssignment alone says gfx950 is 10% "
+        "Hybrid, resolving both spellings says 85%. Use `logic_param_cond.py policy`, or "
+        "notes/param-streamk-policy.md.")
+    for k in ("StreamK", "StreamKForceDPOnly", "TileProcessingStrategy", "WorkAssignment")
+}
+NODE_NOTES["WorkQueueStealing"] = (
+    "Valid only for StreamK with DynamicWorkQueue or Hybrid "
+    "(Common/ValidParameters.py:990-997), so its addressable set is the Hybrid/Dynamic "
+    "share of the resolved policy, not the whole library. It is 0 in every shipped "
+    "solution that records it.")
+
 SUBSYSTEM_RULES = [
     ("tile", r"^(MacroTile|ThreadTile|WorkGroup$|WorkGroupReduction|WavefrontSize|"
              r"MatrixInstruction|MIWave|MIBlock|MIInput|MatrixInst|EnableMatrixInstruction|"
@@ -597,6 +615,8 @@ def main():
             "codegen_refs": sorted(codegen_refs.get(name, [])),
             "shipped": shipped,
         }
+        if name in NODE_NOTES:
+            nodes[name]["note"] = NODE_NOTES[name]
 
     # ---- edges
     edges = []

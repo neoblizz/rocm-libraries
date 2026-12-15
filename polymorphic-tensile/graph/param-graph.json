@@ -10640,6 +10640,32 @@
   },
   {
    "directed": true,
+   "dst": "StaggerUStride",
+   "evidence": [
+    {
+     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:579",
+     "via": "_disableRuntimeStaggerU() defined at projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:568"
+    }
+   ],
+   "kind": "derivation",
+   "src": "PrefetchAcrossPersistent",
+   "weight": 1
+  },
+  {
+   "directed": true,
+   "dst": "StaggerUStride",
+   "evidence": [
+    {
+     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:579",
+     "via": "_disableRuntimeStaggerU() defined at projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:568"
+    }
+   ],
+   "kind": "derivation",
+   "src": "TDMInst",
+   "weight": 1
+  },
+  {
+   "directed": true,
    "dst": "StaggerUMapping",
    "evidence": [
     {
@@ -10654,6 +10680,32 @@
   {
    "directed": true,
    "dst": "StaggerUMapping",
+   "evidence": [
+    {
+     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:579",
+     "via": "_disableRuntimeStaggerU() defined at projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:568"
+    }
+   ],
+   "kind": "derivation",
+   "src": "TDMInst",
+   "weight": 1
+  },
+  {
+   "directed": true,
+   "dst": "StaggerU",
+   "evidence": [
+    {
+     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:579",
+     "via": "_disableRuntimeStaggerU() defined at projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:568"
+    }
+   ],
+   "kind": "derivation",
+   "src": "PrefetchAcrossPersistent",
+   "weight": 1
+  },
+  {
+   "directed": true,
+   "dst": "StaggerU",
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:579",
@@ -10695,56 +10747,30 @@
    "dst": "StaggerUStride",
    "evidence": [
     {
-     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:579",
+     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:583",
      "via": "_disableRuntimeStaggerU() defined at projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:568"
     }
    ],
    "kind": "derivation",
-   "src": "PrefetchAcrossPersistent",
-   "weight": 1
-  },
-  {
-   "directed": true,
-   "dst": "StaggerUStride",
-   "evidence": [
-    {
-     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:579",
-     "via": "_disableRuntimeStaggerU() defined at projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:568"
-    }
-   ],
-   "kind": "derivation",
-   "src": "TDMInst",
-   "weight": 1
-  },
-  {
-   "directed": true,
-   "dst": "StaggerU",
-   "evidence": [
-    {
-     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:579",
-     "via": "_disableRuntimeStaggerU() defined at projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:568"
-    }
-   ],
-   "kind": "derivation",
-   "src": "PrefetchAcrossPersistent",
-   "weight": 1
-  },
-  {
-   "directed": true,
-   "dst": "StaggerU",
-   "evidence": [
-    {
-     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:579",
-     "via": "_disableRuntimeStaggerU() defined at projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:568"
-    }
-   ],
-   "kind": "derivation",
-   "src": "TDMInst",
+   "src": "ClusterDim",
    "weight": 1
   },
   {
    "directed": true,
    "dst": "StaggerUMapping",
+   "evidence": [
+    {
+     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:583",
+     "via": "_disableRuntimeStaggerU() defined at projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:568"
+    }
+   ],
+   "kind": "derivation",
+   "src": "ClusterDim",
+   "weight": 1
+  },
+  {
+   "directed": true,
+   "dst": "StaggerU",
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:583",
@@ -10766,58 +10792,6 @@
    ],
    "kind": "derivation",
    "src": "ClusterDim",
-   "weight": 1
-  },
-  {
-   "directed": true,
-   "dst": "StaggerUStride",
-   "evidence": [
-    {
-     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:583",
-     "via": "_disableRuntimeStaggerU() defined at projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:568"
-    }
-   ],
-   "kind": "derivation",
-   "src": "ClusterDim",
-   "weight": 1
-  },
-  {
-   "directed": true,
-   "dst": "StaggerU",
-   "evidence": [
-    {
-     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:583",
-     "via": "_disableRuntimeStaggerU() defined at projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:568"
-    }
-   ],
-   "kind": "derivation",
-   "src": "ClusterDim",
-   "weight": 1
-  },
-  {
-   "directed": true,
-   "dst": "StaggerUMapping",
-   "evidence": [
-    {
-     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:592",
-     "via": "_disableRuntimeStaggerU() defined at projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:568"
-    }
-   ],
-   "kind": "derivation",
-   "src": "ReuseAcrossPersistent",
-   "weight": 1
-  },
-  {
-   "directed": true,
-   "dst": "InternalSupportParams",
-   "evidence": [
-    {
-     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:592",
-     "via": "_disableRuntimeStaggerU() defined at projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:568"
-    }
-   ],
-   "kind": "derivation",
-   "src": "ReuseAcrossPersistent",
    "weight": 1
   },
   {
@@ -10835,7 +10809,33 @@
   },
   {
    "directed": true,
+   "dst": "StaggerUMapping",
+   "evidence": [
+    {
+     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:592",
+     "via": "_disableRuntimeStaggerU() defined at projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:568"
+    }
+   ],
+   "kind": "derivation",
+   "src": "ReuseAcrossPersistent",
+   "weight": 1
+  },
+  {
+   "directed": true,
    "dst": "StaggerU",
+   "evidence": [
+    {
+     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:592",
+     "via": "_disableRuntimeStaggerU() defined at projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:568"
+    }
+   ],
+   "kind": "derivation",
+   "src": "ReuseAcrossPersistent",
+   "weight": 1
+  },
+  {
+   "directed": true,
+   "dst": "InternalSupportParams",
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:592",
@@ -10875,7 +10875,7 @@
   },
   {
    "directed": true,
-   "dst": "MatrixInstN",
+   "dst": "MatrixInstM",
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:1504"
@@ -10887,7 +10887,7 @@
   },
   {
    "directed": true,
-   "dst": "MatrixInstM",
+   "dst": "MatrixInstN",
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:1504"
@@ -14931,7 +14931,7 @@
   },
   {
    "directed": true,
-   "dst": "MIInputPerThreadA",
+   "dst": "MIInputPerThreadB",
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:1547"
@@ -14943,7 +14943,7 @@
   },
   {
    "directed": true,
-   "dst": "MIInputPerThreadA",
+   "dst": "MIInputPerThreadB",
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:1547"
@@ -14955,7 +14955,7 @@
   },
   {
    "directed": true,
-   "dst": "MIInputPerThreadA",
+   "dst": "MIInputPerThreadB",
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:1547"
@@ -14967,7 +14967,7 @@
   },
   {
    "directed": true,
-   "dst": "MIInputPerThreadB",
+   "dst": "MIInputPerThreadA",
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:1547"
@@ -14979,7 +14979,7 @@
   },
   {
    "directed": true,
-   "dst": "MIInputPerThreadB",
+   "dst": "MIInputPerThreadA",
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:1547"
@@ -14991,7 +14991,7 @@
   },
   {
    "directed": true,
-   "dst": "MIInputPerThreadB",
+   "dst": "MIInputPerThreadA",
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:1547"
@@ -15495,7 +15495,7 @@
   },
   {
    "directed": true,
-   "dst": "StaggerUMapping",
+   "dst": "StaggerUStride",
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3212",
@@ -15512,7 +15512,7 @@
   },
   {
    "directed": true,
-   "dst": "StaggerUStride",
+   "dst": "StaggerUMapping",
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3212",
@@ -17379,32 +17379,6 @@
   },
   {
    "directed": true,
-   "dst": "StaggerUMapping",
-   "evidence": [
-    {
-     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:8902",
-     "via": "_disableRuntimeStaggerU() defined at projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:568"
-    }
-   ],
-   "kind": "derivation",
-   "src": "PrefetchGL2",
-   "weight": 1
-  },
-  {
-   "directed": true,
-   "dst": "InternalSupportParams",
-   "evidence": [
-    {
-     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:8902",
-     "via": "_disableRuntimeStaggerU() defined at projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:568"
-    }
-   ],
-   "kind": "derivation",
-   "src": "PrefetchGL2",
-   "weight": 1
-  },
-  {
-   "directed": true,
    "dst": "StaggerUStride",
    "evidence": [
     {
@@ -17418,7 +17392,33 @@
   },
   {
    "directed": true,
+   "dst": "StaggerUMapping",
+   "evidence": [
+    {
+     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:8902",
+     "via": "_disableRuntimeStaggerU() defined at projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:568"
+    }
+   ],
+   "kind": "derivation",
+   "src": "PrefetchGL2",
+   "weight": 1
+  },
+  {
+   "directed": true,
    "dst": "StaggerU",
+   "evidence": [
+    {
+     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:8902",
+     "via": "_disableRuntimeStaggerU() defined at projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:568"
+    }
+   ],
+   "kind": "derivation",
+   "src": "PrefetchGL2",
+   "weight": 1
+  },
+  {
+   "directed": true,
+   "dst": "InternalSupportParams",
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:8902",
@@ -18271,32 +18271,6 @@
   },
   {
    "directed": true,
-   "dst": "StaggerUMapping",
-   "evidence": [
-    {
-     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:4800",
-     "via": "_disableRuntimeStaggerU() defined at projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:568"
-    }
-   ],
-   "kind": "derivation",
-   "src": "TailloopInNll",
-   "weight": 1
-  },
-  {
-   "directed": true,
-   "dst": "InternalSupportParams",
-   "evidence": [
-    {
-     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:4800",
-     "via": "_disableRuntimeStaggerU() defined at projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:568"
-    }
-   ],
-   "kind": "derivation",
-   "src": "TailloopInNll",
-   "weight": 1
-  },
-  {
-   "directed": true,
    "dst": "StaggerUStride",
    "evidence": [
     {
@@ -18310,7 +18284,33 @@
   },
   {
    "directed": true,
+   "dst": "StaggerUMapping",
+   "evidence": [
+    {
+     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:4800",
+     "via": "_disableRuntimeStaggerU() defined at projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:568"
+    }
+   ],
+   "kind": "derivation",
+   "src": "TailloopInNll",
+   "weight": 1
+  },
+  {
+   "directed": true,
    "dst": "StaggerU",
+   "evidence": [
+    {
+     "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:4800",
+     "via": "_disableRuntimeStaggerU() defined at projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:568"
+    }
+   ],
+   "kind": "derivation",
+   "src": "TailloopInNll",
+   "weight": 1
+  },
+  {
+   "directed": true,
+   "dst": "InternalSupportParams",
    "evidence": [
     {
      "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:4800",
@@ -97938,6 +97938,7 @@
    "defined_at": "projects/hipblaslt/tensilelite/tensilelite/Common/ValidParameters.py:982",
    "id": "StreamK",
    "kind": "tunable",
+   "note": "Execution policy has two equivalent spellings in shipped logic: the canonical (TileProcessingStrategy, WorkAssignment) pair and the legacy StreamK integer, mapped {StaticGrid: 3, DynamicWorkQueue: 4, Hybrid: 5} by tensilelite/ExecutionPolicy.py:172-176. The per-key 'shipped' counts here are therefore NOT the policy mix -- reading WorkAssignment alone says gfx950 is 10% Hybrid, resolving both spellings says 85%. Use `logic_param_cond.py policy`, or notes/param-streamk-policy.md.",
    "shipped": {
     "aquavanjaram": {
      "distinct": 2,
@@ -98197,6 +98198,7 @@
    "defined_at": "projects/hipblaslt/tensilelite/tensilelite/Common/ValidParameters.py:985",
    "id": "StreamKForceDPOnly",
    "kind": "tunable",
+   "note": "Execution policy has two equivalent spellings in shipped logic: the canonical (TileProcessingStrategy, WorkAssignment) pair and the legacy StreamK integer, mapped {StaticGrid: 3, DynamicWorkQueue: 4, Hybrid: 5} by tensilelite/ExecutionPolicy.py:172-176. The per-key 'shipped' counts here are therefore NOT the policy mix -- reading WorkAssignment alone says gfx950 is 10% Hybrid, resolving both spellings says 85%. Use `logic_param_cond.py policy`, or notes/param-streamk-policy.md.",
    "shipped": {
     "aquavanjaram": {
      "distinct": 2,
@@ -101717,6 +101719,7 @@
    "defined_at": "projects/hipblaslt/tensilelite/tensilelite/Common/ValidParameters.py:979",
    "id": "TileProcessingStrategy",
    "kind": "tunable",
+   "note": "Execution policy has two equivalent spellings in shipped logic: the canonical (TileProcessingStrategy, WorkAssignment) pair and the legacy StreamK integer, mapped {StaticGrid: 3, DynamicWorkQueue: 4, Hybrid: 5} by tensilelite/ExecutionPolicy.py:172-176. The per-key 'shipped' counts here are therefore NOT the policy mix -- reading WorkAssignment alone says gfx950 is 10% Hybrid, resolving both spellings says 85%. Use `logic_param_cond.py policy`, or notes/param-streamk-policy.md.",
    "shipped": {
     "aquavanjaram": {
      "distinct": 2,
@@ -105122,6 +105125,7 @@
    "defined_at": "projects/hipblaslt/tensilelite/tensilelite/Common/ValidParameters.py:980",
    "id": "WorkAssignment",
    "kind": "tunable",
+   "note": "Execution policy has two equivalent spellings in shipped logic: the canonical (TileProcessingStrategy, WorkAssignment) pair and the legacy StreamK integer, mapped {StaticGrid: 3, DynamicWorkQueue: 4, Hybrid: 5} by tensilelite/ExecutionPolicy.py:172-176. The per-key 'shipped' counts here are therefore NOT the policy mix -- reading WorkAssignment alone says gfx950 is 10% Hybrid, resolving both spellings says 85%. Use `logic_param_cond.py policy`, or notes/param-streamk-policy.md.",
    "shipped": {
     "aquavanjaram": {
      "distinct": 1,
@@ -105766,6 +105770,7 @@
    "defined_at": "projects/hipblaslt/tensilelite/tensilelite/Common/ValidParameters.py:997",
    "id": "WorkQueueStealing",
    "kind": "tunable",
+   "note": "Valid only for StreamK with DynamicWorkQueue or Hybrid (Common/ValidParameters.py:990-997), so its addressable set is the Hybrid/Dynamic share of the resolved policy, not the whole library. It is 0 in every shipped solution that records it.",
    "shipped": {
     "aquavanjaram": {
      "distinct": 1,

@@ -78,6 +78,10 @@ def cmd_show(graph, args):
     print(f"defined at : {node.get('defined_at')}")
     print(f"default    : {node.get('default')}   ({node.get('default_at')})")
     print(f"values     : {fmt_values(node.get('values'))}")
+    if node.get("note"):
+        import textwrap
+        print("NOTE       : " + textwrap.fill(node["note"], 76,
+                                               subsequent_indent=" " * 13).lstrip())
     refs = node.get("codegen_refs") or []
     print(f"codegen    : {len(refs)} file(s)")
     for r in refs[:12]:
