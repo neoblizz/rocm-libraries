@@ -21,8 +21,13 @@ every *active* entry:
 
 The port is of shared/origami/src/origami/origami.cpp:618-830 at develop
 9adc6cf750. Hardware inputs come from the command line rather than from HIP, so
-the result is reproducible on a machine without the part attached; --l2-mib and
---num-cu are the two that matter and both are reported in the output header.
+the result is reproducible on a machine without the part attached and so the
+inputs behind any quoted number stay visible.
+
+Sweeping those inputs (notes/staggeru.md 4.6.1) shows --l2-mib changes nothing
+at all on this corpus (origami's L2-capacity branch never fires on RDNA4) and
+--num-cu moves the Class 1 count by 0.03% across a 3x range. Only the Class 3
+mapping split is materially CU-sensitive.
 
 **What this is and is not.** It is the analytical model's opinion about shapes
 the library already ships. It is NOT a reproduction of runtime behaviour: at run
@@ -289,6 +294,10 @@ def run(args):
                 continue
             nta = cache_hint(sol.get("NonTemporalA"), sol.get("TemporalHintA"))
             ntb = cache_hint(sol.get("NonTemporalB"), sol.get("TemporalHintB"))
+            # skGrid = 0: the non-Stream-K path. Verified sound for this corpus -- every
+            # shipped gfx1200/gfx1201 solution carries StreamK: 0 (or omits the key, which
+            # defaults to 0). With skGrid 0, origami's split_factor is 0 (no split-K exit) and
+            # numWGsPerL2Tile falls to ceil(numMTs / numXCD), which is the plain-GEMM case.
             mapping, o_su, o_shift, reason = select_staggerU(
                 M, N, k, batch, mt_m, mt_n, mt_k,
                 bpe_a, bpe_b, nta, ntb, args.num_cu, args.num_xcd, l2_bytes, 0, wgm)

@@ -602,7 +602,8 @@ claim about what the kernel does now. **[V]**
 
 Hardware inputs for the run below: **64 CU, 1 XCD, 8 MiB L2** — the local gfx1201 workstation's
 part, read from `rocminfo` (`Compute Unit: 64`, `L2: 8192 KB`), with `NUM_XCD = 1` from
-`origami hardware.cpp:236`. The port was hand-checked against a worked example (M=N=K=4096,
+`origami hardware.cpp:236`. §4.6.1 sweeps both of the hand-supplied ones and shows the headline
+does not depend on them. The port was hand-checked against a worked example (M=N=K=4096,
 MT128x128x64, 1-byte types, WGM 8 → `(mapping 1, StaggerU 32, shift 1)`, matching a manual trace of
 the C++ line by line). **[M]**
 
@@ -664,6 +665,36 @@ systematic disagreement between the shipped RDNA stagger and the analytical mode
 an HBM channel width used where an L2 line width belongs.** Together with §4.5 Finding 3 (the same
 coarse stride is what makes a quarter of RDNA shapes stagger-inert) and the RDNA3 campaign's
 measured preference for 64 B (§5.4), that is three independent routes to the same conclusion. **[M]**
+
+#### 4.6.1 How much do the two hand-supplied hardware inputs matter?
+
+§4.6 needs a CU count and an L2 capacity that the repo does not contain — I read them from
+`rocminfo` on the local part (64 CU, 8 MiB). Since the headline exclusion rests on them, here is the
+same run swept over a 3×3 grid of plausible values. **[M]**
+
+| CU | L2 4 MiB | L2 8 MiB | L2 16 MiB |
+|---|---|---|---|
+| 32 | Class 1 = 56 564 (30.64%) | **identical** | **identical** |
+| 64 | Class 1 = 56 548 (30.63%) | **identical** | **identical** |
+| 96 | Class 1 = 56 548 (30.63%) | **identical** | **identical** |
+
+- **L2 capacity has literally no effect** — all three columns are byte-identical at every CU count,
+  on every metric. That is Finding 4 from the other direction: the capacity check never binds, so
+  the one input I was least able to justify turns out not to be an input at all.
+- **CU count barely matters for the exclusion**: Class 1 moves by 16 entries (0.03%) across a 3×
+  range of CU counts, and the Class 0 + Class 1 total stays at **48.80% / 48.79% / 48.79%** of
+  shipped gfx1201 entries. The headline is robust.
+- **The one sensitive quantity is Class 3**, the mapping disagreement: 71.8% / 69.2% / 69.0% of
+  Class 2 across the three CU counts. That is expected — CU count feeds `numWGsPerL2Tile`, which
+  shapes the L2 tile, which is what the mapping contention model compares. It moves the benchmark
+  set from 548 to 550 shapes, i.e. it changes how the set is *sliced*, not its size and not the
+  exclusion claim.
+
+**Other model inputs, and why they are not guesses.** `skGrid = 0` (the non-Stream-K path) is not an
+assumption but a property of this corpus: every shipped gfx1200/gfx1201 solution carries
+`StreamK: 0` or omits the key (§4.3), so the split-K and Stream-K branches of the model are
+unreachable here. `NUM_XCD = 1` is read from `origami hardware.cpp:236`. Tile shape, DepthU, WGM,
+cache hints and data types all come from the solution record itself. **[V]**
 
 #### What this means for the plan
 
@@ -1199,6 +1230,15 @@ python3 polymorphic-tensile/tools/staggeru_effective.py --out ~/pt-data/staggeru
 # hardware inputs for this workstation's part, from rocminfo: 64 CU, 8 MiB L2, 1 XCD
 python3 polymorphic-tensile/tools/staggeru_classify.py --arch gfx1201 \
     --num-cu 64 --l2-mib 8 --bench-per-stratum 1 --out ~/pt-data/staggeru
+```
+
+To reproduce the §4.6.1 sensitivity sweep, run the same command over a grid:
+
+```bash
+for cu in 32 64 96; do for l2 in 4 8 16; do
+  python3 polymorphic-tensile/tools/staggeru_classify.py --arch gfx1201 \
+      --num-cu $cu --l2-mib $l2 --bench-per-stratum 1 --out ~/pt-data/staggeru/sweep | head -1
+done; done
 ```
 
 `staggeru_classify.py` takes the hardware facts on the command line rather than from HIP, so it
