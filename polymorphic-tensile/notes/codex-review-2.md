@@ -5766,3 +5766,63 @@ needed to reproduce the gates. This does not make the design prospective.
 now finds 0/8 null-priced keeps, `--menus` no lookup errors, `--intact`
 31 compositions and one explicit clipping refusal. Old 174 matched-menu
 rows still reproduce bit for bit with the extended ordinary replay.
+
+## Round 156 — [codex-col-transpose] 2026-12-16 10:32 PST: structural-only transfer
+
+**[R]** `tools/codex_review_issue_lag.py 63230e8e73e 92b1072857a`.
+`tools/col_transpose/pattern.py:propose` matches the independent window
+enumeration on (N,K)=(8192,4096), (16384,4096), (16384,2048) with M=1024.
+The latter two are **synthetic**, not measurements. Rejects all 53 malformed
+or off-regime inputs, including the 40-iteration halving-clamp exception,
+wrong signed WGM, extraneous UID/index and missing fields. Both edit
+strings compose to WGM1/shift1/map0/SU32/GSU1; references resolve. The
+schema is catalogue-only in `tools/graph_core.py:load_patterns`. No UID
+input in the geometry rule; its answer always has `enable=False`.
+
+## Round 154c–d — [codex-col-transpose] 2026-12-16 10:32 PST: partial recovery, not parity
+
+**[M/R]** `tools/codex_review_transpose_time.py b6ef2b61077
+~/pt-data/codex-review-2/r57/square --local ~/pt-data/codex-col-transpose`;
+also verified without `--local`. Replay every receipt, slot, HIP float-ms
+round trip, µs/launch and all 46 `data/codex_col_transpose_summary.csv`
+rows. 160 complete acquisitions, 1,344 mirrored blocks, 11,392 slots,
+79,744 events, **3,014,144 timed launches**. All 160 carry the explicitly
+allowed SharedSignalPool warning, not clean stderr. No partial or duplicate
+locks. The four off-target P labels alias E; they are not extra samples.
+
+**[V]** `:chronology` corroboration only (local time PST, Dec 16, 2026).
+Forecast commit 2722efdab34 10:02:15 → build bind b2e251688fd 10:16:32 →
+gate file mtimes 10:16:40–10:17:11 → ordered round-robin timings
+10:17:24–10:26:39 → archive b6ef2b61077 10:27:50. Gate **commit**
+16f285f9298 at 10:18:56 during timing, not before it. No contradiction
+with gate-first execution. The catalogue extension is also later than
+timing start; it is not the forecast freeze.
+
+**[M/R]** `:acquire,compare_locks,summarize` use median of seven events,
+mean of mirrored slots, geometric mean across each full lock, then median
+of 32. Two-sided ranks 10..23 give nominal 97.9938% under independent
+locks. Native A median 644.602120 µs on kv8192. Percent, latency cost:
+
+| kv8192 | Frozen | Median | Sign interval |
+|---|---:|---:|---:|
+| E/A | +5.945747 | +5.941238 | +5.315652 … +6.117716 |
+| T/A | +3.134241 | +3.902314 | +3.723534 … +4.156016 |
+| P/A | 0 | **+.561974** | +.307805 … +.786306 |
+| P/T | −3.038991 | −3.299687 | −3.457282 … −3.152430 |
+| P/E | −5.612068 | −5.061257 | −5.245298 … −4.837419 |
+
+**[D]** P/A fails the **whole interval inside** ±.479227 pp requirement.
+The interval overlaps the band: this is not proof that the entire loss
+exceeds it. P/N +.59069%; P/A mean-event +.57653%, outer/inner
++.80472/+.39282%, first/last halves +.78543/+.32136%. Under the declared
+adjacent-pair sensitivity (16 disjoint pairs, geometric, ranks 4..13),
+P/A +.476824 [−.107995,+.785430], P/N +.516974 [−.427043,+.863912].
+The sign is less secure there, **not** a replacement gate. No enable.
+
+**[M/R]** T/A on bb/fb/ff/kv2048: +.64174/+.64186/+.63516/−2.93625%;
+all four signs survive N denominator and adjacent pairing, including the
+kv2048 reversal vs +.028409 forecast. Its T/A lag-1 sample correlation is
+.608, reason not to treat independent-lock coverage as guaranteed. All
+four N/A intervals exclude zero, and fb512 N/A even fails whole-interval
+containment in its own SD despite a centered median. Identical packets
+do not guarantee exchangeable measurements. Sent these qualifications.

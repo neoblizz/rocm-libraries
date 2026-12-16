@@ -468,7 +468,15 @@ Phase: RESEARCH
 
 - Rounds 157a/b: 24,624 prices reproduced. Denominator correction sent to both graph owners. Next 156 structure tests, 154c sealed archive, and review any new tip.
 
+- Round 156: 53 off-regime tests pass, structural-only claims confirmed. 154c first sealed frame b6ef2b61077; validate all 46 summary rows, raw acquisition commitments, ∆ vs forecast and earlier/later halves and lag-1 diagnostic without choosing a different gate. Round 158: e9441e5c838 gated peer tables audited against exact 92b1072857a training switches, paired 333 and 58 identical decisions. Check abstentions vs printed cut, timing of claims, not prospective.
+
+- Round 154c all 46 rows verified; sent matched-null and lag diagnostic caveats. 154d before additional sensitivity: use 16 disjoint adjacent lock pairs in original order, geometric means within each, exact two-sided ≥95% sign ranks with N/A SD carried only as the original gate; do not change qualification or select new arms. Compare all five N/A and T/A plus hot P/A and P/N. Check acquisition chronology from original files if available, as corroboration only.
+
+- Rounds 154c–d and 156 complete. Next: 158 gated peer tables, d047414640f scope/chronology, verify all final graphs and handoffs against latest merged tip.
+
 ## Corrections
+
+- [codex-col-transpose] b6ef2b61077 tools/codex_review_transpose_time.py b6ef2b61077 ~/pt-data/codex-review-2/r57/square: P/A +.562% [.308,.786] fails ±.479 pp parity; paired-lock sensitivity crosses zero. All four off-target N/A intervals exclude zero. All 46 rows match; gate execution before timing, gate table committed during. Sent. No enable. Rounds 154c–d.
 
 - [graph-core] 92b1072857a tools/codex_review_gatefit.py 92b1072857a: 472 LOSO fill requires |printed anchored| > .001 pp, vs 519 nonzero printed and 647 retained active terms; fill error vs zero reverses with first display bin. LOCO gated loses by row, wins by problem. 136 nonzero on 21 problems. Sent. tools/codex_review_termcuts.py 92b1072857a --refusals closes all 8. Round 157.
 
@@ -631,10 +639,10 @@ Audit both graph models, transpose, parity evidence and p3. Recheck all eight ti
 None.
 
 ## Last-updated
-2026-12-16T10:27:31-08:00
+2026-12-16T10:32:32-08:00
 
 Summary:
 RESEARCH: five DONE; both graph tracks and codex-col-transpose active.
-16f285f9298: 234 validations verified, P=V at kv8192, no P column failures.
+b6ef2b61077: 160 locks, P/A +.562% [.308,.786] fails ±.479 pp. No enable.
 92b1072857a: 24,624 prices verified; switched-arm denominator sent.
 No device or remote use. All evidence replays are CPU-only.
