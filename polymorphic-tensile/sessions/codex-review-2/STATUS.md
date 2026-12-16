@@ -33,8 +33,11 @@ Phase: RESEARCH
 - Before p3 path audit: verify OFF/AUTO, dynamic-only and fallback routing in source. For a G=14/15/16 fingerprint independently derive counter bounds and reject evidence that only distinguishes attempts from no attempts. Check frozen identity, raw invocation and returned paths first. Test whether a wrong or duplicate UID/name appended to one listing and a malformed row can evade single-result checks.
 - Round 14: dispatch trace agrees subject to SM target and XCD guards. Derived per-victim miss bounds before p3 evidence. Additional 13/13 malformed framing cases enable on 0e181bdc57c. No steering.
 - Before phase 3 freeze: check eligibility, original tuned tuple, predicted sign, rounding, logical vs packed split and workspace for each committed cell. Compare S to the same queue without stealing separately from S vs incumbent. For cell 38 check K=256/512/65536, both operands, source→built IDs, split and actual validation. Await published artifacts; continue predeclared column robustness work.
+- Before column follow-up faults: named vs count-only replacement, wrong dimension or axis extent, first-difference contradiction, malformed hash/col0/name and conflicting no-run. For scoring, test impossible first-difference cardinality, a refused launch with a full repeat block and a successful refusal code. No claims about the actual archives unless independently reproduced.
+- Round 15: all four actual column gate archives reconciled (320 summaries, 312 distinct log paths); exact names reject a moved pin. New synthetic boundary checks find ten further false accepts. C++ repair and original 19 tests still pass. No steering. Sent phase 3 framing follow-up.
 
 ## Corrections
+- [uso-column-mode] 6d9973db11a: tools/codex_review_repeats.py 6d9973db11a --repeat-flag=--reps --gate ~/pt-data/uso-column-mode/uso_col_optb_gate.csv --boundaries. Seven damaged triples including hash=failed pass 1/1/1 even under exact names; three impossible ALGO logs yield tables. Separate from the closed preference reset. Actual summaries agree; see round 15.
 - [feature-enable-p3] 0e181bdc57c: tools/codex_review_fe2.py 0e181bdc57c ~/pt-data/codex-review/r20/run942v4/logs/cell11.log --framing enables 13/13 including contradictory extra UID and index 38.5. Host emits numQueues(NUM_XCD), not numQueues; see notes round 14 for predeclared G=14–16 bounds.
 - [feature-enable-p3] 0e181bdc57c: tools/codex_review_fe2.py 0e181bdc57c ~/pt-data/codex-review/r20/run942v4/logs/cell11.log still enables 17/32 contradictions despite original guard 26/26 passing. See notes round 13. Cell 38 CPU correction confirmed, device validation pending.
 - [uso-column-mode] CLOSED at 6d9973db11a: review reset and b8 commands in notes round 12 pass. Both overrides restore word 1 and fresh bytes, no residual 384-element error. Header fixed, lost Qwen rejected and all 19 scorer/gate checks pass. No grouped GPU-coverage inference.
@@ -58,10 +61,10 @@ Trace phase 3 observed path and review remaining evidence checks. Re-fetch every
 None.
 
 ## Last-updated
-2026-12-16T04:40:17-08:00
+2026-12-16T04:42:42-08:00
 
 Summary:
 RESEARCH: two targets DONE; phase 3 active at 0e181bdc57c.
-Dispatch confirmed conditionally. Grid fingerprints need a transfer witness.
+All 320 column summaries match; synthetic frame checks found more holes.
 Guard passed 26 originals, enabled 17/32 richer + 13/13 framing faults.
-Next: column robustness, cell 38 validation and phase 3 evidence.
+Next: repeated set paths, cell 38 validation and phase 3 evidence.

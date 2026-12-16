@@ -738,3 +738,56 @@ strict numeric fields and no conflicting extras. This is separate from 17/32.
 python3 -B polymorphic-tensile/tools/codex_review_fe2.py 0e181bdc57c \
   "$HOME/pt-data/codex-review/r20/run942v4/logs/cell11.log" --framing
 ```
+
+## Round 15 — [uso-column-mode] boundary checks on `6d9973db11a`
+
+**[R] Actual gates reconcile.** Replayed `tools/codex_review_column.py:gates,option_b`
+against the archived CSVs, raw logs and four published summaries. Counts are
+576/288/60/36 repeats (pinned/heuristic/option B/option B4c), or 192/96/20/12
+summaries. Do **not** call those 960 distinct launches: the two option B captures
+share eight log names (both shapes × b4 and uso1 × both axes). There are 312
+distinct stdout files and 312 stderr files containing only the pool cleanup
+warning. Tags omit the campaign name (`bench/gfx1201/uso_col_optb_gate.sh:26–46`).
+The shared 24 records agree with the surviving files, not two independent sets
+of logs. The 24 pinned and 16 heuristic `col` cells all pass the **column**
+clause; only one in each set passes the row clause. This is consistent with the
+axis promised. These are harness hash comparisons (`bench/gfx1201/rowcol_equivalence_harness.cpp:564–630`),
+not full buffer captures. Round 12 separately verified bytes on the reset pin.
+
+**[R] CSV-only pass is weaker than the raw check.** The original 19 tests still
+pass. A full-cell 729→730 replacement passes under a count of two and is rejected
+under the exact named declaration, as documented in `notes/uso-column-mode.md:844–856`.
+However, even with exact names, seven further damaged Qwen b16 row frames all
+report `complete/uniform_all_reps/run_to_run_identical=1/1/1`, exit 0. In turn:
+wrong K within cell, wrong axis length, `distinct=1` with first difference 1,
+three `hash=failed`, empty `col0`, `kernel=stale`, or a simultaneous no-run row.
+`bench/gfx1201/uso_col_report.py:188–252` checks modes, repeat IDs and index,
+not these fields. Reject contradictory no-run/success records, require consistent
+shape, mode, observed kernel, hex digests and per-clause extent before deriving
+the verdicts. This is a separate robustness issue from the fixed missing cell.
+
+**[V/R] Scoring.** `tools/uso_predictor.py:126–163` returns a table for each
+of three impossible synthetic logs: four distinct columns with first difference
+31 of 32 (at most two), full three-repeat block plus `launch_status=6` refusal
+for the same index, or `ALGO_REFUSED ... status=0`. For first difference j>0
+enforce `distinct ≤ 1+N−j`. In the harness a refused launch breaks the loop;
+both forms of refusal require non-success (`bench/gfx1201/rowcol_equivalence_harness.cpp:516–523,554–560`).
+These are not observed archival errors and do not reopen the C++ fix.
+
+```bash
+tools=polymorphic-tensile/tools
+art="$HOME/pt-data/uso-column-mode"
+python3 -B "$tools/codex_review_column.py" "$art" --reported 6d9973db11a \
+  --build "$HOME/pt-build/uso-column-mode"
+PYTHONPATH="$tools" python3 -B - "$art" <<'PY'
+from codex_review_column import option_b, verify_build, Path
+import sys
+kernel = verify_build(Path.home() / 'pt-build/uso-column-mode', coalesced=True)
+option_b(Path(sys.argv[1]), '6d9973db11a', kernel, coalesced=True)
+PY
+python3 -B "$tools/codex_review_repeats.py" 6d9973db11a --repeat-flag=--reps \
+  --gate "$art/uso_col_optb_gate.csv" --boundaries
+```
+
+The last command exits 1 with ten failed checks; omit `--boundaries` to replay
+the original positive and negative controls. No GPU work.

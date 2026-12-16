@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_repeats.py TRUSTED_REV [--gate uso_col_optb_gate.csv] [--repeat-flag=--reps]."""
+"""Usage: codex_review_repeats.py TRUSTED_REV [--gate uso_col_optb_gate.csv] [--repeat-flag=--reps] [--boundaries]."""
 
 import argparse
 import csv
@@ -22,7 +22,7 @@ def run(script, *args):
     )
 
 
-def predictor(root, revision, repeat_flag):
+def predictor(root, revision, repeat_flag, boundaries=False):
     script = extract(root, revision, "tools/uso_predictor.py")
     log = root / "thr_f16_f16_f16_wide_N32_uso0_TN_4096x4096.txt"
     header = "1 of 32 first_diff=-1 hash=e0ecec1cb2203143"
@@ -48,6 +48,16 @@ def predictor(root, revision, repeat_flag):
         print(f"{'PASS' if passed else 'FAIL'} score {label}: rc={result.returncode} counts={table}")
         return not passed
 
+    if boundaries:
+        refused = summary.replace('refused=0', 'refused=1')
+        impossible = miss.replace('2 of 32 first_diff=16', '4 of 32 first_diff=31')
+        return sum([
+            check('clean', complete, misses=0),
+            check('impossible-cardinality', complete[:-1] + [impossible]),
+            check('launch-also-refused', complete + ['ALGO_REFUSED 9885 launch_status=6'], refused),
+            check('refused-success', complete + ['ALGO_REFUSED 9886 status=0'], refused),
+        ])
+
     return sum([
         check("legacy", [legacy, second.replace(" col0=1234567890abcdef", "")], reps=1, misses=0),
         check("new", complete, misses=0),
@@ -69,31 +79,60 @@ def predictor(root, revision, repeat_flag):
     ])
 
 
-def gate(root, revision, path):
+def boundary_cases(rows):
+    named = 'llama3-8b-down:128:729,qwen2.5-7b-down:128:729'
+    moved = [dict(row, solution_index='730', algo='730') if row['shape'].startswith('qwen') else row for row in rows]
+    yield 'named', rows, named, True
+    yield 'count-only-substitution', moved, '2', True
+    yield 'named-substitution', moved, named, False
+
+    def target(row):
+        return row['shape'].startswith('qwen') and row['arm'] == 'b16' and row['clause'] == 'row'
+
+    for field, value in [('K', '18943'), ('of', '128'), ('first_diff', '1'), ('hash', 'failed'), ('col0', ''),
+                         ('kernel', 'stale')]:
+        mutated = [dict(row, **{field: value}) if target(row) else row for row in rows]
+        if sum(one != two for one, two in zip(mutated, rows, strict=True)) != 3:
+            raise ValueError(f'wrong source triple: {field}')
+        yield f'bad-{field}', mutated, named, False
+    failure = next(row.copy() for row in rows if target(row))
+    failure.update({key: '' for key in ('algo', 'distinct', 'of', 'first_diff', 'hash', 'col0')})
+    failure.update(rep='0', kernel='NO_RUN refused=1')
+    yield 'also-refused', rows + [failure], named, False
+
+
+def gate(root, revision, path, boundaries=False):
     script = extract(root, revision, "bench/gfx1201/uso_col_report.py")
     with path.open() as source:
         rows = list(csv.DictReader(source))
     if len(rows) != 60 or {row["shape"] for row in rows} != {"llama3-8b-down", "qwen2.5-7b-down"}:
         raise ValueError("expected original two-cell 60-row option B evidence")
     failures = 0
-    for label, records in [("full", rows), ("lost-cell", [row for row in rows if row["shape"].startswith("llama")])]:
+    cases = boundary_cases(rows) if boundaries else [
+        ('full', rows, '2', True), ('lost-cell', [row for row in rows if row['shape'].startswith('llama')], '2', False)
+    ]
+    for label, records, cells, valid in cases:
         fixture = root / "gate.csv"
         with fixture.open("w", newline="") as stream:
             writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
             writer.writeheader()
             writer.writerows(records)
         out = root / f"{label}.csv"
-        result = run(script, "gate", fixture, "--expect-cells", "2", "--expect-arms", "base,uso1,b4,b8,b16", "--out", out)
+        result = run(script, "gate", fixture, "--expect-cells", cells, "--expect-arms", "base,uso1,b4,b8,b16", "--out", out)
         summary = []
         if out.exists():
             with out.open() as stream:
                 summary = list(csv.DictReader(stream))
         count = sum(record["complete"] == "1" for record in summary)
-        if label == "full":
+        verdicts = ['/'.join(record[key] for key in ('complete', 'uniform_all_reps', 'run_to_run_identical'))
+                    for record in summary if record['shape'].startswith('qwen') and record['arm'] == 'b16'
+                    and record['clause'] == 'row']
+        if valid:
             passed = result.returncode == 0 and count == len(summary) == 20
         else:
-            passed = result.returncode != 0 and "Traceback" not in result.stderr
-        print(f"{'PASS' if passed else 'FAIL'} gate {label}: rc={result.returncode} complete={count}/{len(summary)}")
+            passed = result.returncode != 0 and 'Traceback' not in result.stderr and '1/1/1' not in verdicts
+        print(f"{'PASS' if passed else 'FAIL'} gate {label}: rc={result.returncode} complete={count}/{len(summary)}",
+              'Qwen b16 row', verdicts)
         failures += not passed
     return failures
 
@@ -103,12 +142,13 @@ def main():
     parser.add_argument("revision")
     parser.add_argument("--repeat-flag", help="scorer option for the planned number of repeats, if supported")
     parser.add_argument("--gate", type=Path)
+    parser.add_argument('--boundaries', action='store_true', help='Additional fixed-size integrity probes')
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
-        failures = predictor(root, args.revision, args.repeat_flag)
+        failures = predictor(root, args.revision, args.repeat_flag, args.boundaries)
         if args.gate:
-            failures += gate(root, args.revision, args.gate)
+            failures += gate(root, args.revision, args.gate, args.boundaries)
     print(f"{failures} failed checks")
     return int(bool(failures))
 
