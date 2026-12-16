@@ -88,6 +88,16 @@ class GraphTest(unittest.TestCase):
             if row.case == 'stream' and row.scope == 'test':
                 self.assertEqual(model.overlap(row.regime, row.edit).delta(), model.trace(row.regime, row.edit).delta())
 
+    def test_mandatory_pairs_use_the_whole_support(self):
+        same = [0, 4096, 8192]
+        self.assertEqual(model.forced_coincidence(same, 4096, 128, 256), 1)
+        self.assertEqual(model.forced_coincidence(same, 4096, 128, 257), 0)
+        self.assertEqual(model.forced_coincidence(same, 3584, 128, 64), 0)
+        self.assertEqual(model.forced_coincidence([0, 4096, 255], 4096, 2, 2), 1 / 3)
+        self.assertEqual(model.forced_coincidence([4095, 4095], 4096, 2, 2), 0)
+        self.assertEqual(model.forced_coincidence([0, 128], 64, 2, 64), 1)
+        self.assertEqual(model.forced_coincidence([0], 64, 2, 64), 0)
+
     def test_cap_guard_and_price_envelope(self):
         native = Regime(28672, 512, 8192, 'f16', '128x256x32', mapping=1, shift=2)
         variants, estimates = forecast(native)
@@ -115,7 +125,9 @@ class GraphTest(unittest.TestCase):
                 changed = not value if isinstance(value, bool) else value + 1
                 self.assertIsNone(handoff_cap(native, patch_name, {**proof, field: changed}), field)
             self.assertIsNone(handoff_cap(native, patch_name, dict(proof, E1_SU=2)))
-            for field, value in [('gsu', 2), ('mapping', 0), ('mapping', 2), ('batch', 2), ('depth', 8193)]:
+            for field, value in [('gsu', 2), ('mapping', 0), ('mapping', 2), ('batch', 2), ('depth', 8193),
+                                 ('gsu', True), ('mapping', True), ('batch', True), ('rows', 8192.0),
+                                 ('mt', '128x256x32x1'), ('mt', '64x128'), ('mt', '128x256x0')]:
                 self.assertIsNone(handoff_cap(replace(native, **{field: value}), patch_name, proof), field)
         for field, value in [('stagger', 16), ('shift', 1), ('dtype', 'f16/bf16->f16'), ('mt', '128x256x64')]:
             self.assertIsNone(handoff_cap(replace(native, **{field: value}), 'band', band), field)

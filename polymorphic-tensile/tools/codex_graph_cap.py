@@ -8,6 +8,7 @@ All measurements are pre-existing. Do not pool them with training or LOCO.
 import argparse
 import json
 import math
+import re
 from dataclasses import replace
 from itertools import combinations, product
 from statistics import median
@@ -29,6 +30,11 @@ BASE = 'graph/edits/codex-graph-recovery.json'
 
 def handoff_cap(native, patch, proof):
     """Conservative structural match, not dispatch authority. Unknown host facts never qualify."""
+    fields = ('rows', 'cols', 'depth', 'batch', 'gsu', 'mapping', 'stagger', 'shift')
+    values = (getattr(native, name, None) for name in fields)
+    if (any(not isinstance(value, int) or isinstance(value, bool) for value in values) or
+            not isinstance(native.mt, str) or not re.fullmatch(r'[1-9][0-9]{0,8}(x[1-9][0-9]{0,8}){2}', native.mt)):
+        return None
     required = dict(uso=2, grouped=False, persistent=False, fusedA2A=False, summations=1, defaultControls=True)
     if patch == 'band':
         required.update(uid=366143595390346780, WGM=8, WGMXCC=1, internalStagger=True, strided=True,

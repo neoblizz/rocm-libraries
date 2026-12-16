@@ -88,6 +88,22 @@ def coincidence(addresses):
             if total > 1 else 0.0)
 
 
+def forced_coincidence(addresses, row_stride, rows, run_bytes):
+    """Lower bound on same-class pairs when each group can issue anywhere in its first K step."""
+    check(min(row_stride, rows, run_bytes) > 0, 'empty read footprint')
+    total = len(addresses)
+    if total < 2 or run_bytes > CLASS:
+        return 0.0
+    counts = Counter()
+    offsets = {index * row_stride % PERIOD for index in range(rows)}
+    for address in addresses:
+        phase = address % PERIOD // CLASS
+        starts = ((address + offset) % PERIOD for offset in offsets)
+        if all(start // CLASS == phase and start % CLASS + run_bytes <= CLASS for start in starts):
+            counts[phase] += 1
+    return sum(count * (count - 1) for count in counts.values()) / (total * (total - 1))
+
+
 @dataclass(frozen=True)
 class Path:
     """A log-time path: the fitted exposure multiplies only collision work."""
@@ -121,7 +137,7 @@ def address_state(regime, kind):
     return regime
 
 
-def rdna_service(regime, state):
+def rdna_service(regime, state, *, footprint=False):
     """Trace the affected physical reads; logical order is a separate constraint."""
     left, right, dest = widths(regime.dtype)
     height, width, step = regime.tile
@@ -147,7 +163,12 @@ def rdna_service(regime, state):
             offset = (tile % starts) * (step << regime.shift) if axis == regime.mapping else 0
             for part in range(split):
                 addresses.append(tile * size * row_stride + panel + (offset + part * split_step) * word)
-        pressure += sizes[axis] / total * alignment * coincidence(addresses) / opposite
+        if footprint:
+            local_stride = step * word if kind == 'strip' and axis == 0 else row_stride
+            pairs = forced_coincidence(addresses, local_stride, size, step * word)
+        else:
+            pairs = alignment * coincidence(addresses)
+        pressure += sizes[axis] / total * pairs / opposite
     shared = sizes[1 - regime.mapping]
     reuse = (shared / total * min(1, (starts - 1) * shared / CACHE)
              / math.ceil(regime.tiles / regime.cu))
@@ -234,7 +255,7 @@ class Overlap:
 
 
 @cache
-def overlap(regime, edit):
+def overlap(regime, edit, *, footprint=False):
     """No-fit structural alternative: only an exposed address delay reaches latency."""
     if regime.arch in ('gfx942', 'gfx950'):
         return Overlap(0, 1, 1, trace(regime, edit).log_ratio(PRIOR))
@@ -252,7 +273,7 @@ def overlap(regime, edit):
 
     def memory(state):
         cell = address_state(regime, state.split('+')[0])
-        path = rdna_service(regime, state)
+        path = rdna_service(regime, state, footprint=footprint)
         lag = min(cell.depth, (span(cell) - 1) * (step << cell.shift))
         shared_window = lag * inputs[1 - cell.mapping]
         reuse = min(math.expm1(path.reuse), shared_window / volume)

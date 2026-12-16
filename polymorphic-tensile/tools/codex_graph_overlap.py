@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 tools/codex_graph_overlap.py [--check] (freeze, no evaluation).
+"""Usage: python3 tools/codex_graph_overlap.py [--footprint] [--check] (freeze, no evaluation).
 
 Only geometry and action reach the predictor. These historical panels have
 already been seen; committing before reduction is not a blind experiment.
@@ -19,9 +19,11 @@ from codex_graph_schema import EDGES, edge, links
 LEDGER_SHA = 'ffa844cb8fd661507afa745279dd591fe25028f2b1e242da65bad4a91ee2398d'
 PLAN = OUT / 'overlap-plan.csv'
 RECORD = ROOT / 'graph/edits/codex-graph-overlap.json'
+FOOTPRINT_PLAN = OUT / 'footprint-plan.csv'
+FOOTPRINT_RECORD = ROOT / 'graph/edits/codex-graph-footprint.json'
 
 
-def forecast():
+def forecast(footprint=False):
     source = OUT / 'measurements.csv'
     raw = source.read_bytes()
     check(hashlib.sha256(raw).hexdigest() == LEDGER_SHA, 'unexpected problem set')
@@ -32,7 +34,7 @@ def forecast():
         fields.update({name: int(row[name]) for name in ('rows', 'cols', 'depth', 'cu', 'batch', 'stagger',
                                                          'mapping', 'shift', 'gsu', 'grid', 'ws_bytes')})
         cell = Regime(**fields, auto_gsu=row['auto_gsu'] == 'True')
-        path = overlap(cell, row['edit'])
+        path = overlap(cell, row['edit'], footprint=footprint)
         yield dict(key='/'.join(row[name] for name in ('study', 'cell', 'edit')), line=row['_line'],
                    case=row['case'], scope=row['scope'], action=row['edit'], **asdict(path), predicted_pct=path.delta())
 
@@ -86,16 +88,58 @@ def extension(actions):
                 join='line -> ledger physical row; key = study/cell/edit; action -> paths.action')
 
 
+def footprint_extension(actions):
+    base = extension(actions)
+    check(json.loads(RECORD.read_text()) == base, 'overlap path drift')
+    node = dict(id='ReadFootprint', kind='mechanism', label='All possible byte classes in one workgroup K step')
+    extra = [edge('footprint.' + name, source, node['id'], 'derivation', 'rdna_service', 'single-batch dense TN', term)
+             for name, source, term in (
+                 ('start', 'K_START_SPREAD', 'tile origin + panel gap + K start or split offset'),
+                 ('run', 'DepthU', 'DU*input_word contiguous bytes per row'),
+                 ('rows', 'TileGrid', 'full macro-tile rows, conservative also at boundaries'),
+                 ('stride', 'OperandBytes', 'K*word between dense rows'),
+                 ('strip', 'StripA', 'DU*word between adjacent A strips'),
+                 ('pitch', 'PitchB', 'K*word + 256 for pitched B'))]
+    extra += [edge('footprint.pairs', node['id'], 'Coincidence', 'performance', 'forced_coincidence',
+                   'co-issued groups at their first K step',
+                   'sum_j singleton_count[j]*(singleton_count[j]-1)/(n*(n-1)); unresolved pairs cost zero', '+/-'),
+              edge('footprint.weight', 'OperandBytes', 'Coincidence', 'derivation', 'rdna_service',
+                   'same panel model as overlap', 'operand fraction / opposite tile count; no gcd multiplier')]
+    edges = {link['id']: link for link in EDGES + base['edges'] + extra}
+    check(len(edges) == len(EDGES) + len(base['edges']) + len(extra), 'edge name collision')
+
+    def endpoints(keys):
+        return sorted({edges[key][field] for key in keys for field in ('source', 'target')})
+
+    paths = []
+    for path in base['paths']:
+        action = path['action']
+        keys = [key for key in path['edge_ids'] if key not in ('pairs', 'weight')]
+        if 'overlap.debt' in keys:
+            keys.extend(link['id'] for link in extra if link['source'] not in ('StripA', 'PitchB') or
+                        link['source'] in path['node_ids'])
+        paths.append(dict(id='cx.footprint.' + action, action=action, node_ids=endpoints(keys), edge_ids=keys))
+    keys = sorted({key for path in paths for key in path['edge_ids']})
+    return dict(base, id='cx.footprint', base='graph/edits/codex-graph-overlap.json', nodes=[node], edges=extra,
+                node_ids=endpoints(keys), edge_ids=keys, paths=paths,
+                ops=[dict(op='add_node', node=node['id']), dict(op='rewire_edge', edge_id='pairs', via='footprint.pairs'),
+                     dict(op='rewire_edge', edge_id='weight', via='footprint.weight')],
+                graph_path='tools/codex_graph_model.py:forced_coincidence,rdna_service,overlap,Overlap.delta',
+                predicted_delta='graph/codex/footprint-plan.csv:predicted_pct')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check', action='store_true')
+    parser.add_argument('--footprint', action='store_true')
     args = parser.parse_args()
-    plan = list(forecast())
+    plan = list(forecast(args.footprint))
     check(len({entry['key'] for entry in plan}) == len(plan) and
           Counter(entry['scope'] for entry in plan) == dict(test=720, control=16), 'forecast coverage')
-    record = extension({entry['action'] for entry in plan})
-    publish(PLAN, table(plan), args.check)
-    publish(RECORD, json.dumps(record, indent=2, allow_nan=False) + '\n', args.check)
+    project = footprint_extension if args.footprint else extension
+    record = project({entry['action'] for entry in plan})
+    publish(FOOTPRINT_PLAN if args.footprint else PLAN, table(plan), args.check)
+    publish(FOOTPRINT_RECORD if args.footprint else RECORD, json.dumps(record, indent=2, allow_nan=False) + '\n', args.check)
     print(len(plan), 'forecasts; no fit or score')
 
 

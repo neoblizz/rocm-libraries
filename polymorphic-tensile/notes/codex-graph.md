@@ -1778,3 +1778,53 @@ vs −30.765% clamp (`graph/codex/overlap-decisions.csv:68,94`,
 `graph/codex/decisions.csv:118,149`). Those are distinct actions, not a
 strip or per-call conversion win. The earlier shared-coefficient limit is
 for the original graph only, not this graph.
+
+**Coverage and guard addendum.** In `overlap-plan.csv` (test rows),
+compare `compute` with each of `native,edited`: 353 RDNA rows are
+memory-dominant twice, 306 arithmetic-dominant twice, **none cross**.
+The data cannot establish the transition, even if the medians improve.
+`tools/codex_graph_cap.py:handoff_cap` now also rejects booleans and
+floats as dimensions or control words and malformed tile triples (09:58
+direct-API negatives). This does not change the historical launch data.
+
+### Next structural edit: mandatory pairs across a read footprint [pre-score]
+
+**Reason.** The overlap graph charges some collisions on the basis of one
+address per workgroup. For example the three R2 18944×128×3584 one-byte
+clamps forecast +4.794%, measured between −1.55% and −1.26%
+(`graph/codex/overlap-plan.csv:key`, `data/uso_r2_cells_gfx1201.csv`,
+`tools/codex_graph_model.py:rdna_service`). Row stride 3584 ≡ −512 mod
+4096, so adjacent rows do **not** all target that origin class. The
+former gcd weight assumes a particular dilution without knowing which
+vectors issue together. This failure **motivates** the new path; the
+same panel is not an independent test of the choice.
+
+**Graph edit.** Add `ReadFootprint` between placement and `Coincidence`;
+replace `pairs` and `weight`, preserving **all** other overlap inputs.
+For each modeled free-tile origin `z` (including K or split offset),
+take the set of address classes of
+
+```text
+z + row × local_stride + k_byte
+0 ≤ row < MT_axis; 0 ≤ k_byte < DU × word_bytes
+```
+
+Use K × word bytes between dense rows, add 256 on pitched B, use DU ×
+word bytes inside StripA (`notes/codex-remap-r2.md:392`). Counting a full
+tile at a boundary overapproximates the first-step support. Two co-issued
+operands are forced to collide for **every choice** of a byte from each
+set iff both sets are the same singleton. Thus a lower bound on pair
+coincidence in this scenario is `sum_j s_j(s_j−1)/(n(n−1))` for singleton
+counts `s_j`, with **all** modeled groups in `n`. The old fractional gcd
+penalty disappears; uncertainty is not a guaranteed conflict. The
+implementation checks row start and end without materializing every byte
+(`tools/codex_graph_model.py:forced_coincidence`). This is neither a bound
+on the difference of two services nor a claim about physical channels,
+whole-kernel scheduling or cache hits. Even if no individual pair is
+forced, some pair can still be forced by capacity.
+
+`python3 tools/codex_graph_overlap.py --footprint --check` reproduces
+the second freeze. Same 720 tests, 16 controls, 344 menus, all strata,
+null-clean, no-policy and equal-problem sensitivities. Report both models,
+including changes to the active decision test. No coefficient, device
+constant, regime cutoff, pin, option or comparison frame changed.

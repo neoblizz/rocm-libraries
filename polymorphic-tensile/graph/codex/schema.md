@@ -310,3 +310,9 @@ problem; `problem_log,problem_zero` take the median of per-problem median
 absolute log errors. `overlap-decisions.csv:decision_line` joins the old
 menus, excluding the removal replay. Same two-denominator score as
 `recovery-prices.csv`. Reproduce with `python3 tools/codex_graph_overlap_score.py --check`.
+
+`graph/edits/codex-graph-footprint.json` extends the overlap overlay in
+turn. Resolve IDs through both ancestors; replace only the two incoming
+edges to `Coincidence` named in this edit. Full action paths include their
+unchanged ancestors. `footprint-plan.csv` uses the same columns and keys;
+pass `--footprint` to the plan generator to verify this separate snapshot.
