@@ -3,14 +3,18 @@
   "role": "review-only contrast of two already frozen functions, no refit, dispatch, launch or new training row",
   "edit_ops": [
     {"op": "add_node", "node": "SplitWorkspaceGate"},
-    {"op": "rewire_edge", "from": "REDUCTION_TRAFFIC", "via": "SplitWorkspaceGate", "to": "AdjacentSplitCost"}
+    {"op": "rewire_edge", "from": "REDUCTION_TRAFFIC", "via": "SplitWorkspaceGate", "to": "AdjacentSplitCost"},
+    {"op": "add_node", "node": "BackgroundProvenance"},
+    {"op": "rewire_edge", "from": "SHARED_OPERAND_REUSE", "via": "BackgroundProvenance", "to": "HeldOutSplitCost"}
   ],
-  "nodes": ["USO", "SummationSplit", "MultipleBuffer", "REDUCTION_TRAFFIC", "SplitWorkspaceGate", "AdjacentSplitCost"],
+  "nodes": ["USO", "SummationSplit", "MultipleBuffer", "REDUCTION_TRAFFIC", "SplitWorkspaceGate", "AdjacentSplitCost", "SHARED_OPERAND_REUSE", "BackgroundProvenance", "HeldOutSplitCost"],
   "edges": [
     {"kind": "derivation", "source": "SummationSplit", "target": "MultipleBuffer", "form": "W = 4*g*M*N bytes, batch one; g=1 means no reduction"},
     {"kind": "constraint", "source": "MultipleBuffer", "target": "SplitWorkspaceGate", "rule": "I(g)=1 iff g>1 and W<=8388608; otherwise 0"},
     {"kind": "performance", "source": "REDUCTION_TRAFFIC", "target": "SplitWorkspaceGate", "form": "L(g)=I(g)*log1p(2*W*reduce_eff/(1000*dram_gbs*T_base_us)); delta log latency E1 minus E0 = -L(g)"},
-    {"kind": "performance", "source": "SplitWorkspaceGate", "target": "AdjacentSplitCost", "form": "Change in predicted doubling log gap ln(T_g/T_{g/2}) is L(g/2)-L(g); s1=uso1, one incumbent and one anchor per problem, same constants on both sides"}
+    {"kind": "performance", "source": "SplitWorkspaceGate", "target": "AdjacentSplitCost", "form": "Change in predicted doubling log gap ln(T_g/T_{g/2}) is L(g/2)-L(g); s1=uso1, one incumbent and one anchor per problem, same constants on both sides"},
+    {"kind": "constraint", "source": "SHARED_OPERAND_REUSE", "target": "BackgroundProvenance", "rule": "Hold out all option_b rows and shared problems/sources from every stage including nuisance terms, model choice and estimation inputs"},
+    {"kind": "performance", "source": "BackgroundProvenance", "target": "HeldOutSplitCost", "form": "At fixed ID triple and split terms, replace only kappa_reuse=.013863377925316552 with the LOCO:option_b anchored 1.283897930252062e-23. Delta log price = difference of edited-minus-base roof logs under new minus old reuse. Identical for E0/E1 and any split triple. A diagnostic, not decontamination of earlier stages."}
   ],
   "regime": "Seven fixed gfx1201 f16 TN problems in the graph-mag split freeze, two fixed coefficient sets, structure and anchored, no inference across pins. Arithmetic mean of four geometric base times as primary anchor; median as sensitivity. Matched repeat medians for measured doubling gaps.",
   "predicted_delta": {
@@ -20,6 +24,7 @@
     "unchanged_split_cells": 11,
     "unchanged_unsplit_cells": 7,
     "doublings": {"smaller": 10, "larger": 5, "unchanged": 6},
+    "background_sensitivity": {"regime": "12 historical option_b rows, anchored, not a prospective acquisition", "hypothesis": "price rises where USO plus split reduces redundant panel traffic and falls for increased traffic; no change for equal excess", "path": "prior all-row fit -> positive reuse coefficient -> differential panel excess -> log price vs same edit with near-zero purged coefficient", "new_kernel_latency_change_pct": 0},
     "hypothesis": "Only exits from active gate raise the doubling gap. The 2x onset with no active predecessor cannot distinguish E0/E1. A pooled median tie does not imply unchanged predictions."
   },
   "measured_delta": null,

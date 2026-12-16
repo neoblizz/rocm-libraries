@@ -1185,3 +1185,35 @@ adaptive result does not print it. Base vs uso1 is **driver/marker**
 evidence, not independently decoded from each timed launch. The same
 limitation applies to the `nA,nB` controls. R34 regeneration passed again
 after extracting `tools/codex_review_mag_raw.py:deployment` for reuse.
+
+## Round 37 — the split background is not held out
+
+[V] `7cb4ffc7f0e:tools/graph_mag_split.py:471-477,909-945,971-981`
+uses phase-1 in-sample predictions in model choice, and the in-sample
+background with an ID triple for the new fit and old-menu prices.
+In `tools/graph_core_eval.py:69-78,90-93,259-277` family lists **enable
+coefficients**; they do not subset the residuals per coefficient. All
+12 `graph/measurements.csv:case=option_b` are valid and free of null
+failure tags, six per problem. `graph/constants-v2.json:120-149` lists
+option_b in `kappa_reuse.identification.families`, though not in
+`informed_by_families`. Thus even replacing the split triple and camping
+triple does not remove a path from test labels. `5f3004ab67b:graph/eval/graph-mag-predictions.json:folds[LOCO:option_b]`
+already has a purged anchored background (785 trainable; 58 same-problem
+purges). Use that or fixed priors **throughout** an independent check;
+do not overwrite the frozen experiment. LOPO after choosing E0/E1 on
+the whole split set is conditional on that choice, not nested validation.
+Publish the fold coefficients as well as the predictions to audit it.
+
+[V] §5.4 S2, committed `7cb4ffc7f0e` at 13:22:41 PST, is **during** rep 3,
+after the first three headers (13:21:58, 13:22:16, 13:22:30) but before
+the affected 9216 header (13:23:19); see `time_sp-*_rep3.txt:1` in R36.
+`tools/graph_mag_split.py:630-637,653-661` accepts even a two-line
+`RC 1`/`EXIT 1` as a crash, without checking the invocation. Restrict
+that sensitivity to the exact archived failure, not arbitrary nonzero
+exit pairs. I did not inspect system logs or infer a cause from exit 139.
+
+[H] Predeclared in `graph/edits/codex-review-3-split.json:predicted_delta.background_sensitivity`:
+substitute **only** the already published LOCO reuse coefficient, holding
+the ID and split terms fixed. Report its analytic price movement, not a
+new corrected score. Also replay S2 in isolation: use 9216 repeats 0, 1
+and 3 only for that sensitivity, never to repair the primary or fit.
