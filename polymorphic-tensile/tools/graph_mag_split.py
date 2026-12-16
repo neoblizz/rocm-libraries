@@ -1704,6 +1704,41 @@ def clamp_pairs():
     return out
 
 
+def split_set_bound(a, bv):
+    """The same bound on this session's split set (primary cells): per retained problem and
+    split arm, the penalty-free price of the split against the same pin's uso1 arm, against the
+    LEAST gain over the complete repeats (the largest per-repeat split/uso1 time ratio) widened
+    by the cell's declared floor."""
+    rows, opts = load_cells(a.cells, a.raw)
+    if opts != PRIMARY_OPTS:
+        raise Refused(f"the bound uses the primary cells only, not options {opts}")
+    cells, probe = set_rows(), load_probe()
+    kept = {(r["cell_id"], r["arm"]): r for r in rows if r["retained"] == "1"}
+    out = {}
+    for arm in FIT_ARMS:
+        kz = dict(bv[arm][0], **{n: 0.0 for n in SPLIT3})
+        got = []
+        for c in sorted({c for c, _ in kept}):
+            u = kept[(c, "uso1")]
+            for g in ("s2", "s4", "s8"):
+                r = kept[(c, g)]
+                bu = float(r["t_base_us"]) if arm == "anchored" else None
+                base, eu = edited_pair(cells[c], probe[c], "uso1")
+                _, es = edited_pair(cells[c], probe[c], g)
+                lb = price(base, es, kz, bu, "E0")[0] - price(base, eu, kz, bu, "E0")[0]
+                reps = r["reps_used"].split()
+                if reps != u["reps_used"].split() or not reps:
+                    raise Refused(f"{c}: split and clamp repeats differ")
+                worst = max(float(r[f"t_rep{i}"]) / float(u[f"t_rep{i}"]) for i in reps)
+                floor = float(r["floor_pct"])
+                got.append({"cell_id": c, "arm": g, "bound_pct": 100 * math.expm1(lb),
+                            "max_rep_vs_clamp_pct": 100 * (worst - 1), "floor_pct": floor,
+                            "unreachable": 100 * math.expm1(lb) >
+                            100 * (worst * (1 + floor / 100) - 1)})
+        out[arm] = {"cells": got, "unreachable": sum(x["unreachable"] for x in got)}
+    return out
+
+
 def cmd_recovery_bound(a):
     """POST HOC, labelled (codex-review-3 R41/R42; not predeclared, the clamp rows were in the
     catalogue): the same-incumbent recovery of a split against the USO clamp, i.e. each archived
@@ -1747,19 +1782,30 @@ def cmd_recovery_bound(a):
                              "unreachable": p["bound_penalties_0"] > m + floor})
         summ = {n: summary([(r[n], r["measured_vs_clamp_pct"]) for r in rows_out]) for n in ks}
         for n in ks:
+            summ[n]["per_problem"] = per_problem([(r[n], r["measured_vs_clamp_pct"],
+                                                   r["compensation_mid"], r["problem"])
+                                                  for r in rows_out])
             sg = [r for r in rows_out if abs(r["measured_vs_clamp_pct"]) > r["floor_pct"]]
             summ[n]["sign_agree"] = sum((r[n] > 0) == (r["measured_vs_clamp_pct"] > 0)
                                         for r in sg)
             summ[n]["sign_n"] = len(sg)
         res["arms"][arm] = {"summary": summ, "unreachable": sum(r["unreachable"] for r in rows_out),
                             "rows": rows_out}
+    res["split_set"] = split_set_bound(a, bv)
     with open(a.out, "w") as fh:
         json.dump(res, fh, indent=1)
         fh.write("\n")
+    for arm, v in res["split_set"].items():
+        print(f"split set {arm}: unreachable {v['unreachable']}/{len(v['cells'])}: " + ", ".join(
+            f"{c['cell_id']} {c['arm']} bound {c['bound_pct']:+.3f} vs least gain "
+            f"{c['max_rep_vs_clamp_pct']:+.3f} (floor {c['floor_pct']:.3f})"
+            for c in v["cells"] if c["unreachable"]))
     for arm, v in res["arms"].items():
         for n, s_ in v["summary"].items():
+            pp = s_["per_problem"]
             print(f"{arm:9s} {n:18s} med|log| {s_['med_abs_log']:.6f} zero {s_['zero']:.6f} "
-                  f"signs {s_['sign_agree']}/{s_['sign_n']}")
+                  f"signs {s_['sign_agree']}/{s_['sign_n']} | per problem "
+                  f"{pp['med_abs_log']:.6f} vs {pp['zero']:.6f}")
         print(f"{arm:9s} unreachable by any nonnegative split penalties: {v['unreachable']}/12")
         for r in v["rows"]:
             print(f"   {r['compensation_mid']} {r['edit_id']:9s} meas "
@@ -1819,6 +1865,8 @@ def main():
     p = sub.add_parser("composite")
     p.add_argument("--out", default=COMPOSITE)
     p = sub.add_parser("recovery-bound")
+    p.add_argument("--cells", default=CELLS_CSV)
+    p.add_argument("--raw", default=RAW)
     p.add_argument("--out", default=RECOVERY_OUT)
     a = ap.parse_args()
     try:

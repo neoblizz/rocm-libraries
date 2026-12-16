@@ -976,11 +976,11 @@ This was not predeclared, and the clamp rows were in the catalogue.
 All prices use the purged section-2 LOCO:option_b background (median |log|; zero scores
 0.3099):
 
-| split constants | anchored | structure | signs (beyond floor) |
-|---|---:|---:|---:|
-| 5.6's frozen fit | 0.3455 | 0.3448 | 6/12 |
-| section 2's (split constants at their priors) | 0.2453 | 0.2501 | 6/12 |
-| all three split penalties at 0 (the lower bound) | 0.3052 | 0.3052 | 7/12 |
+| split constants | anchored | structure | anchored, per problem (zero 0.3072) | signs (beyond floor) |
+|---|---:|---:|---:|---:|
+| 5.6's frozen fit | 0.3455 | 0.3448 | 0.4088 | 6/12 |
+| section 2's (split constants at their priors) | 0.2453 | 0.2501 | 0.2705 | 6/12 |
+| all three split penalties at 0 (the lower bound) | 0.3052 | 0.3052 | 0.3048 | 7/12 |
 
 - [F] REDUCTION_TRAFFIC, EXTRA_LAUNCH and SPLIT_OVERHEAD are log1p of nonnegative multiples of
   reduce_eff, launch_us and max(0, split_wg_cost), and they vanish at g = 1
@@ -998,6 +998,16 @@ All prices use the purged section-2 LOCO:option_b background (median |log|; zero
 - [M] 5.6's fit moves split-vs-base toward the measurements (0.1611 against 0.2418 held out),
   but split-vs-clamp gets worse (0.3455 against 0.2453). The fitted split costs absorb part of
   the clamp cost the graph misses, which is consistent with the [H] above.
+- [M] The same bound on this session's split set (primary cells; the split arm against the
+  same pin's uso1 arm, at the least gain over complete repeats widened by the cell's floor):
+  - 3 of 15 splits are unreachable, all on 1792x128x12800: s2, s4 and s8.
+  - Their bounds are +0.02%, -1.32% and -1.32%. Their least gains are -13.8%, -9.5% and
+    -9.4%, with floors of 3.7-5.4%.
+  - This is the "missing fill gain" blind spot below, now shown to be out of reach of the
+    split constants.
+  - codex-review-3 R48 finds the same three with its own null allowance.
+- [F] Like R48 says, this is retrospective, not a new LOCO fit. A gain against the clamp is
+  not parity with USO on.
 
 **Against 5.7:**
 
