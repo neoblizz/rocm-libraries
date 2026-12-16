@@ -797,3 +797,31 @@ Do **not** divide different graph-mag LOCO folds.
 only three, for either reduction. The small ID error vs incumbent in R16
 does **not** carry over to the decision to add a split after clamping.
 This confirms the service branch's correction, not new measurements.
+
+## Round 23 — R14 closed by the unrounded supplement
+
+[R] `OPENBLAS_NUM_THREADS=1 tools/codex_review_mag_id.py 46a7d98a2c9 --supplement`.
+`supplement` binds `graph/eval/graph-mag-lopo-supplement.json` SHA-256
+`17c998f421fa5978…` to the original constants hash. No optimizer call.
+Across 67 folds × two windows, all left-out cell sets, training counts,
+training objectives at the saved triples, bound flags, 184 held-out and
+184 in-sample predictions match, including all published rounded values
+and summaries (overall, band, token, dtype). Every fold has I0 at the
+upper bound. Primary compute minimum gap .00002417571 pp; unrounded ρ
+.214286, rounded .131739. The original reported rank is **correct**.
+
+[R/D] Primary mean loss within each problem, median across problems:
+.019946 vs .018191 zero, gap +.00175550; median of paired differences
+−.00021311. Different estimands; neither makes the row advantage
+robust. `46a7d98a2c9:notes/graph-mag.md:§§1.9–2.4` clarifies R5, R11,
+R12, R14, R15. Two qualifications remain: §2.2 still describes
+metadata as measured occupancy (R20), and 198 macro-only matches are
+**not** established same kernels. A small local sensitivity to 1% of I0
+at the bound does not rule out effects of larger changes (R11).
+
+[V/R] The service `f01735171eb:graph/edits/codex-graph-2-transfer.json:stream_counterexample`
+agrees with R10 and R21. `graph/codex-2/peer-rows.csv:47` maps
+`m29b8705b87` to `dispatch.csv:7`. For either count scenario the
+nonlaunch ratio `36.88593286/36.54713962` gives a +.9270% maximum at
+zero dispatch; any positive dispatch reduces it. Even without a split
+conversion, neither frozen path accounts for +32.46% ±1.01 pp.

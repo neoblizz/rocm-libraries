@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_mag_id.py REV — blind and ID score checks at recorded constants; never fit."""
+"""Usage: codex_review_mag_id.py REV [--supplement] — check recorded full and fold constants; never fit."""
 
 import argparse
 from collections import Counter, defaultdict
@@ -171,7 +171,71 @@ def lopo(rows, prices, record):
                                                 summary['drop_one_min_gap'], summary['drop_one_max_gap'])))
 
 
-def audit(snapshot):
+def supplement(model, rows, window, report, saved):
+    close({field: report[field] for field in ('constants', 'at_bound', 'cost')}, saved['full_fit'], window)
+    published = keyed(saved['rows'], 'cell_id')
+    original = keyed(report['rows'], 'cell_id')
+    require(list(published) == list(original) == [(key,) for key in rows], 'row order')
+    arms = {key: pair(model, launch(row['design'], row['probe'], window)) for key, row in rows.items()}
+    priors = model.load_constants(None)
+    full = priors | report['constants']
+    groups = partition(rows, 'problem')
+    values = {}
+    parameters = defaultdict(list)
+    for fold in saved['folds']:
+        problem = tuple(fold['left_out'][axis] for axis in 'MNK')
+        held = groups.pop(problem)
+        require(sorted(held) == fold['cells'] and fold['n_train_rows'] == len(rows)-len(held), problem)
+        params = fold['constants']
+        require(set(params) == set(TRIPLE) and 0 < params['kappa_camp'] < 5 and .05 < params['rho0'] < 50 and
+                8192 * .999 <= params['I0'] <= 8192 and fold['at_bound'] == report['at_bound'], problem)
+        for name, value in params.items():
+            parameters[name].append(value)
+        cost = []
+        for key, row in rows.items():
+            price = contrast(model, arms[key], priors | params)
+            if key not in held:
+                residual = (price - math.log1p(row['observed']/100)) / math.hypot(row['floor']/100, .01)
+                cost.append(math.hypot(1, residual) - 1)
+                continue
+            fitted = contrast(model, arms[key], full)
+            values[key] = 100 * math.expm1(price)
+            predicted = dict(cell_id=key, problem=list(problem), band=row['rho_band'], meas_pct=row['observed'],
+                             floor_pct=row['floor'], fit_log=fitted, fit_pct=100 * math.expm1(fitted),
+                             lopo_log=price, lopo_pct=values[key])
+            close(predicted, published[key,], key)
+            require(all(round(predicted[field], 4) == original[key,][field] for field in ('fit_pct', 'lopo_pct')), key)
+        close(math.fsum(cost), fold['cost'], problem)
+    require(not groups and values.keys() == rows.keys() and saved['folds_at_I0_upper'] == 67, 'missing folds')
+    close({key: [min(series), max(series)] for key, series in parameters.items()}, saved['fold_constant_range'], window)
+    summary = score(rows, values)
+    close(summary, report['lopo'], window)
+    for axis in AXES:
+        results = {name: score(group, values) for name, group in partition(rows, axis).items()}
+        close(results, report['lopo_' + axis], axis)
+    bands = {}
+    rounded = {key: round(value, 4) for key, value in values.items()}
+    for band, subset in partition(rows, 'rho_band').items():
+        ordered = sorted(values[key] for key in subset)
+        bands[band] = dict(n=len(subset), spearman_from_published_4dp=score(subset, rounded)['spearman'],
+                           spearman_unrounded=score(subset, values)['spearman'],
+                           min_gap_between_lopo_pct=min(right-left for left, right in zip(ordered, ordered[1:])))
+    close(bands, saved['band_spearman'], window)
+    groups = partition(rows, 'problem')
+    losses, reference = [], []
+    for group in groups.values():
+        losses.append(mean(abs(math.log1p(values[key]/100) - math.log1p(row['observed']/100))
+                           for key, row in group.items()))
+        reference.append(mean(abs(math.log1p(row['observed']/100)) for row in group.values()))
+    vote = dict(problems=len(groups), median_lopo_abs_log=median(losses), median_zero_abs_log=median(reference),
+                difference_of_medians_lopo_minus_zero=median(losses)-median(reference),
+                median_of_paired_gaps_lopo_minus_zero=median(loss-ref for loss, ref in zip(losses, reference, strict=True)),
+                rows_view_gap_lopo_minus_zero=summary['med_abs_log']-summary['zero_med_abs_log'])
+    close(vote, saved['per_problem'], window)
+    print(window, 'verified folds', len(groups), 'unrounded rho', summary['spearman'], 'compute', bands['compute'], vote)
+
+
+def audit(snapshot, check_folds=False):
     rows = support(snapshot)
     blind(snapshot, rows)
     fitted = json.loads(snapshot.text(FIT), object_pairs_hook=unique)
@@ -180,12 +244,22 @@ def audit(snapshot):
     evaluator = Snapshot(fitted['model_commit'])
     require(digest(evaluator, 'tools/graph_core.py') == '61c1f1ba0f7abad7347a42c94328b5e57d371c35d326a90832730c0ceffcb8d9',
             'unreviewed model')
+    if check_folds:
+        require(digest(snapshot, 'graph/eval/graph-mag-lopo-supplement.json') ==
+                '17c998f421fa597878f3c7938fff48bb6d9aa5af149803f8a4a8efc0fb37a561', 'supplement drift')
+        extra = strict_json(snapshot, 'graph-mag-lopo-supplement')
+        require(extra['supplements'] == binding(snapshot, FIT) and extra['windows'].keys() == fitted['windows'].keys(),
+                'supplement binding')
     with load(evaluator) as model:
         for window, report in fitted['windows'].items():
             lopo(rows, fit(model, rows, window, report), report)
+            if check_folds:
+                supplement(model, rows, window, report, extra['windows'][window])
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('revision')
-    audit(Snapshot(parser.parse_args().revision))
+    parser.add_argument('--supplement', action='store_true')
+    options = parser.parse_args()
+    audit(Snapshot(options.revision), options.supplement)
