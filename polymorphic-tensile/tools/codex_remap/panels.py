@@ -152,6 +152,14 @@ def loop_counts(assembly):
     return f"main loop: {steps} steps, {len(instructions)} instructions, {scalar} scalar, {wrap} wrap checks/selects"
 
 
+def unbundle(root):
+    (bundle,) = (root / "library/gfx1201").glob("*SAB*.co")
+    artifact = root / "selected.hsaco"
+    subprocess.run(["/opt/rocm/llvm/bin/clang-offload-bundler", "--type=o", f"--input={bundle}",
+                    "--targets=hipv4-amdgcn-amd-amdhsa--gfx1201", "--unbundle", f"--output={artifact}"], check=True)
+    return artifact.read_bytes()
+
+
 def check():
     expected = {item["kernelName"] for item in solutions(DENSE).values()}
     assert solutions(DENSE) == solutions(PANEL)
@@ -186,13 +194,7 @@ def check():
         changed.add(symbol)
     assert changed == expected
     print(f"Assembly files: {len(entries[0])}; control differences: 0; panel differences: {len(changed)}")
-    objects = []
-    for root in roots:
-        (bundle,) = (root / "library/gfx1201").glob("*SAB*.co")
-        artifact = root / "selected.hsaco"
-        subprocess.run(["/opt/rocm/llvm/bin/clang-offload-bundler", "--type=o", f"--input={bundle}",
-                        "--targets=hipv4-amdgcn-amd-amdhsa--gfx1201", "--unbundle", f"--output={artifact}"], check=True)
-        objects.append(artifact.read_bytes())
+    objects = [unbundle(root) for root in roots]
     assert objects[0] == objects[1] != objects[2]
     print("Linked gfx1201 payload matches control and differs from panel.")
 

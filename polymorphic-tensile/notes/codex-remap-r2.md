@@ -396,7 +396,8 @@ and new panels retain this boundary term. It is not independently identified.
 
 [D/H] A wave fetches 512 bytes: four 128-byte or eight 64-byte separated rows in
 the old layout, all in one 256-byte residue class for a common step. In the new
-layout they form an aligned 512-byte interval across **two** classes. Hence a
+layout they form a 256-byte-aligned 512-byte interval across **two** classes
+(odd panels start at 256 modulo 512). Hence a
 single request's peak class load drops 512→256 bytes. Keep the earlier two-step
 exposure assumption, charging just A this time. With the same cohorts, counts and
 `V,W` as before, `p = 2048*sum(shifted A tiles)/sum(V+W)` and
@@ -427,3 +428,23 @@ separately: both null bounds within ±1% and the candidate upper bound ≤+1%. R
 cluster sensitivity even for a nominal pass. Twelve separate mirrored cost blocks per
 case over on/null/off/strip/device-pack/pack+strip, all six rotations both ways,
 plus one CPU pack per block. No further knob trials or alternative kernels.
+
+### CPU check and pre-measurement sensitivity
+
+[D] `strips.py:predict` also implements the 02:16 review's alternative accounting.
+Charging per shifted tile counts 60/60/210/52 additional 4 KiB regions. Allow adjacent
+tiles to share disjoint parts of a region within the same cohort: the union now adds
+only 4/4/14/4 regions, or **+0.0446/+0.0130/+0.0458/+0.0117%**. The gate128 proxy
+falls by a factor of 15 with this one change of assumption. Keep the original
+prediction but do **not** infer that boundaries caused the observed loss. Both
+assumptions yield the same direct strip/panel prediction.
+
+[V] `build.sh --r2 --strip` after the panel build; `strips.py:stage,check`.
+Compared **732** normalized assembly files against panel. Only the same three
+symbols changed. Each adds exactly `s_mov_b32` to `sgprStrideA0I` (64/64/32 for
+indices 739/601/784) and to `sgprGlobalReadIncsA+0` (8192/8192/16384). The selected
+solution records match and the linked payloads differ. This is a private format,
+not an available hipBLASLt leading dimension. For the device replay, verify all 208
+argument bytes including inactive fields. To check for a transient after restoring
+A, report first versus later event sections after the two warmups; this is not
+a cold-cache test.
