@@ -30,12 +30,57 @@ FRAMING = {
     'time': ['extra-uid', 'extra-name', 'extra-kernel', 'index-suffix', 'short-second', 'bare-header',
              'duplicate-unit'],
 }
+BINDINGS = {
+    'incumbent': ['wrong-probe-uid', 'failed-probe'],
+    'binding': ['blank-index', 'negative-index', 'colliding-index', 'colliding-uid', 'rebound-uid',
+                'rebound-index', 'other-validation-uid', 'other-validation-index', 'conflicting-validation'],
+    'noise': ['ordered', 'permuted'],
+}
 
 
 def replace_once(text, pattern, replacement):
     altered, count = re.subn(pattern, replacement, text, count=1)
     require(count == 1 and altered != text, pattern)
     return altered
+
+
+def mutate_binding(directory, case):
+    meta, = csv_rows(directory / 'meta.csv')
+    slots = csv_rows(directory / 'timing.csv')
+    if case in ('ordered', 'permuted'):
+        require([slot['arm'] for slot in slots[:4]] == ['inc', 'sk3', 'sk3', 'inc'], 'first pair')
+        slots[3]['us'] = '121'
+        if case == 'permuted':
+            slots[0], slots[3] = slots[3], slots[0]
+        write_rows(directory / 'timing.csv', slots)
+        return []
+    if 'validation' in case:
+        folders = []
+        for number in range(2 if case == 'conflicting-validation' else 1):
+            other = directory / f'validated-{number}'
+            other.mkdir()
+            updated = meta.copy()
+            if case == 'other-validation-uid':
+                updated['sk3_uid'] = '0uR2vpeV1pAx'
+            elif case == 'other-validation-index':
+                updated['sk3_index'] = '47'
+            elif number == 0:
+                updated['sk3_valid'] = 'FAIL'
+            write_rows(other / 'meta.csv', [updated])
+            write_rows(other / 'timing.csv', slots)
+            folders.append(other)
+        return folders
+    field = 'uid' if case.endswith('-uid') else 'index'
+    changed = {'blank-index': '', 'negative-index': '-1', 'colliding-index': meta['inc_index'],
+               'colliding-uid': meta['inc_uid'], 'rebound-uid': '0uR2vpeV1pAx', 'rebound-index': '47'}[case]
+    require(meta['sk3_' + field] != changed, case)
+    meta['sk3_' + field] = changed
+    for slot in slots:
+        if slot['arm'] == 'sk3':
+            slot[field] = changed
+    write_rows(directory / 'meta.csv', [meta])
+    write_rows(directory / 'timing.csv', slots)
+    return []
 
 
 def scenario(runner, analyzer, root, log, frozen, names, test):
@@ -72,6 +117,12 @@ def scenario(runner, analyzer, root, log, frozen, names, test):
             row.update({'hipblaslt-Gflops': str(52428.8 / latency), 'hipblaslt-GB/s': str(traffic / latency),
                         'us': str(latency)})
         status = 0
+        if source == 'incumbent' and not edit and phase == 'summary' and not changed:
+            changed = True
+            if case == 'failed-probe':
+                status = 2
+            else:
+                lines = replace_once('\n'.join(lines), uid, '0u1').splitlines()
         if edit and phase == source and not changed:
             changed = True
             if phase == 'summary':
@@ -148,15 +199,21 @@ def scenario(runner, analyzer, root, log, frozen, names, test):
             elif case == 'swapped-arms':
                 slots[0]['arm'], slots[1]['arm'] = slots[1]['arm'], slots[0]['arm']
             write_rows(out / 'timing.csv', slots)
+    validations = []
+    if source in ('binding', 'noise'):
+        validations = mutate_binding(out, case)
+        changed = True
     require(changed or source == 'positive', ('fault not exercised', test))
     analysis = SimpleNamespace(frozen=root / 'frozen.csv', names=root / 'names.csv', logic_dir=root,
-                               run=[out], validate=[], min_floor=.01, min_blocks=4, out=out / 'report.csv')
+                               run=[out], validate=validations, min_floor=.01, min_blocks=4, out=out / 'report.csv')
     with redirect_stdout(StringIO()):
         analyzer.cmd_analyze(analysis)
     result, = csv_rows(analysis.out)
     if source == 'positive':
         require(result['guard'] == 'enable' and result['iters'] == frozen['iters'], 'positive control refused')
         require(float(result['inc_mean_us']) == 100 and float(result['edit_mean_us']) == 80, 'wrong timing source')
+    if source == 'noise':
+        print(case, 'floor', result.get('floor_used'), 'guard', result.get('guard', result.get('verdict')))
     require(result.get('guard') or result.get('verdict'), ('no decision', test))
     return result.get('guard') == 'enable'
 
@@ -188,10 +245,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('revision')
     parser.add_argument('log', type=Path)
-    parser.add_argument('--framing', action='store_true', help='Test contradictory fields within a single listing')
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument('--framing', action='store_true', help='Test contradictory fields within a single listing')
+    group.add_argument('--bindings', action='store_true', help='Test saved identities and A/A order invariance')
     args = parser.parse_args()
     with TemporaryDirectory() as folder:
-        return exercise(Path(folder), args.revision, args.log.read_text(), FRAMING if args.framing else CASES)
+        cases = BINDINGS if args.bindings else FRAMING if args.framing else CASES
+        return exercise(Path(folder), args.revision, args.log.read_text(), cases)
 
 
 if __name__ == '__main__':

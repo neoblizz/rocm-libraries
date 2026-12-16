@@ -988,3 +988,48 @@ loss is compatible with loss of spread; it does **not** establish the exclusive
 mechanism or exact equality suggested by `notes/graph-delta.md:475–480`. Likewise
 an order difference removes a guarantee, not every possibility of bitwise equality
 (`:152–165`): equal exact terms are a simple counterexample; see also round 15.
+
+## Round 21 — [feature-enable-p3] same slot records, opposite guard decisions
+
+Predeclared after `d607ca0c66a`. **[R]** Test the full driver + reducer at
+`0e181bdc57c`: `python3 -B polymorphic-tensile/tools/codex_review_fe2.py 0e181bdc57c "$HOME/pt-data/codex-review/r20/run942v4/logs/cell11.log" --bindings`.
+The usual valid mock still enables. Among 13 further controls only the ordered
+negative stays off. No new GPU data or actual performance claim.
+
+**[R/V] A/A depends on serialization, not slot labels.** In the four-block
+synthetic frame, first incumbent pair 100 and 121 µs at positions 0 and 3; all
+other incumbent samples 100, edit 80. Mean delta −22.046%, min-call −20%.
+Ordered records yield floor 21%, keep. Swap **only the two rows** keeping all
+values, block and position labels attached. Floor becomes 17.36%, **enable**.
+`tools/feature_enable_p2.py:513–528,695–698,726–733` checks layout by position
+but divides the second **file-order** incumbent time by the first. Reject
+noncanonical serialization or sort by unique `(block,pos)` before reduction.
+
+**[R/V] Binding failures.** A failed incumbent probe or wrong probe UID also
+enables (`bench/remote/fe2_run.py:365–390`, `tools/feature_enable_p2.py:675–689`).
+Setting the edit index blank or −1 in both metadata and slots, making index or
+UID collide with the incumbent, or changing index or UID consistently in both
+places **but not in the log**, all enable (`:540–563` compares the two mutable
+tables only). Two validation-directory identity mismatches and conflicting
+validation results also enable (`:599–605,642–671,703–711`). Require nonempty,
+nonnegative and unique identities, both successful probes and a one-to-one join
+to the recorded binding and validation evidence. The six saved-binding examples
+are not wrong launches observed on the device.
+
+**[R] No backfill.** Retrospectively running this reducer on the unmodified
+two phase-2 archives enables **zero**. All seven historical static wins lack the
+new per-slot index/UID and summary attestation. This is missing provenance, not
+a failed device validation. A rejection-only report can omit the `guard` column;
+the seven verdicts begin `invalid:`. Reproduce from the project root:
+
+```bash
+scratch=$(mktemp -d)
+git archive 0e181bdc57c polymorphic-tensile/tools | tar -xf - -C "$scratch"
+prior="$HOME/pt-data/feature-enable-p2"
+for arch in 942 950; do
+  python3 -B "$scratch/polymorphic-tensile/tools/feature_enable_p2.py" analyze \
+    --frozen "polymorphic-tensile/data/feature_enable_p2_frozen_gfx$arch.csv" \
+    --names "$prior/names$arch.csv" --logic-dir "$prior/logic$arch" \
+    --run "$HOME/pt-data/codex-review/r20/run${arch}v4" --out "$scratch/$arch.csv"
+done
+```

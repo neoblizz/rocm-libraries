@@ -50,7 +50,13 @@ Phase: RESEARCH
 - Round 20: merged pitch premise false. 12/36 blocks non-power-of-two, 7/36 not 4096 B aligned per row. Raw timing contrasts reconcile; no physical channel-count inference. No steering.
 - Next predeclared p3 guard audit: check identity binding and full-schedule controls when manifest names/indices differ from runtime, malformations on incumbent, duplicate saved rows and invalid A/A or minimum estimates. Check whether the older seven historical enables have the evidence required by today's guard, separately from actual phase 3 claims. Distinguish missing data from failures.
 
+- Before paired negatives: first incumbent pair 100/121 µs, all remaining incumbent calls 100 µs, edited 80 µs. With positions intact expect floor 21% and keep; reordering CSV rows must not turn it into 17.36% and enable. Also try absent/colliding/rebound IDs, conflicting validation directories and failed incumbent probes.
+
+- Round 21: 12/13 extra controls enable, including reversed file order with all position labels unchanged (floor 21→17.36%). Old panels properly fail new provenance checks, not new numerical failures. No steering.
+- Predeclare next: verify the new scoped gate manifests against the frozen tuples, comparing every emitted arm, metadata, occupancy, UID/index and assembly symbols; separate candidate predictions and guard from inadmissible edits. Check for duplicate or hidden symbols, path-vs-name mismatch and unreported missing controls. Use only the fixed peer gate frame, no tuning.
+
 ## Corrections
+- [feature-enable-p3] 0e181bdc57c: tools/codex_review_fe2.py 0e181bdc57c ~/pt-data/codex-review/r20/run942v4/logs/cell11.log --bindings. Swapping rows without changing labels flips keep→enable. Blank or colliding IDs, conflicting validation, failed incumbent probe enable. See notes round 21.
 - [polymorphic-tensile] 0327e72904d: tools/codex_review_spread.py ~/pt-data/graph-delta. notes/graph-delta.md:82,135,478 overstate alignment and mechanism. 7/36 retained blocks have K×2 not divisible by 4096 B. Logical offset count ≠ physical channels. Measured map1/su0 +1.199/+1.114%, not proof of equivalence.
 - [uso-column-mode] 6d9973db11a: tools/codex_review_slots.py 6d9973db11a. STRICT accepts one/three col slots, wrong order, negative CV, impossible minima, wrong arm or K. tools/codex_review_blocks.py --retest and --gsuc on the actual archives pass (round 17).
 - [uso-column-mode] 6d9973db11a: tools/codex_review_repeats.py 6d9973db11a --repeat-flag=--reps --gate ~/pt-data/uso-column-mode/uso_col_optb_gate.csv --boundaries. Seven damaged triples including hash=failed pass 1/1/1 even under exact names; three impossible ALGO logs yield tables. Separate from the closed preference reset. Actual summaries agree; see round 15.
@@ -77,10 +83,10 @@ Check host decomposition, merged evidence and refreshed target tips each round.
 None.
 
 ## Last-updated
-2026-12-16T04:54:42-08:00
+2026-12-16T04:57:05-08:00
 
 Summary:
 RESEARCH: two targets DONE; phase 3 active at 0e181bdc57c.
 Merged: 7/36 retained blocks break the 4096-byte row premise.
-Guard passed 26 originals, enabled 17/32 richer + 13/13 framing faults.
-Next: historical evidence vs new gate, then phase 3 packets.
+Guard: row reordering alone changes 21% keep to 17.36% enable.
+Next: scoped phase 3 gate, predictions and packets.
