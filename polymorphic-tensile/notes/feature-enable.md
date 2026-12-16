@@ -205,6 +205,11 @@ Three host obligations follow, and each is a *hard* requirement, not a tuning ch
   uniform-summation-order gate rejects it outright (`ContractionSolution.cpp:6889`). Under
   USO-mandatory this is a `constraint` edge: applied, never searched. It is the coupling point
   between this case and case (a) — see §7 and `notes/streamk-graph-edit.md` §1.8.
+- **[V] `GlobalSplitU = -1` means the host splits K anyway.** An incumbent recording `-1` is *not*
+  a non-splitting incumbent: `calculateAutoGSU` (`ContractionSolution.cpp:1732-1806`) picks the
+  split per launch from `floor(CU/tiles)` and `floor(K/DepthU/3)`. 89 % of gfx942 incumbents record
+  `-1`, so this is the difference between a correct baseline and a straw man. See §4.2, where it
+  changes the answer for 5.6 M entries.
 
 ---
 
@@ -441,7 +446,7 @@ procedure's vocabulary and **does not duplicate it**.
 | 2. validity | vacuous by construction: a CPU assembly A/B of a codegen-inert edit reports "identical" and means nothing | `graph-edit-procedure.md` §1 |
 | 3. reachability | the device-side clamp already makes `SU_eff = 0` for a whole class of entries; a second inert class is `S(m) = 1`, where the driving axis spans one macro-tile | `staggeru.md` §4.5; `graph-delta.md` §4.3 |
 | 4. stratify and bound | `S = min(SU_eff, tilesAlong(driver))`; the rewire to the orthogonal free axis predicts delta **0** whenever `S(m') >= S(m)`, which is the common LLM-projection case | `graph-delta.md` §4.3, `KernelWriterAssembly.py:8525-8555` |
-| 5. check | measured on gfx1201: forcing the driver onto free0 costs **-0.17 %** against the shipped stagger (noise floor 1.32 %), while cutting the stagger outright costs **+23.0 %** on the same cells | `graph-delta.md` §6 **[M]** |
+| 5. check | measured on gfx1201. On heuristic-selected (mapping-0) solutions, cutting the stagger — what `uso:mandatory` does — costs **+16.10 % mean / +16.63 % min** geomean over 36 cells, **+27.35 %** at 128 tokens, worst cell +63.9 %; noise floor median 1.23 %. On *pinned mapping-1* solutions, where the driver is the token axis, the same cut costs **+0.18 %** — nothing — and rewiring the driver to free0 **gains 23.74 %** at 128 tokens | `graph-delta.md` §6.2, §6.3 **[M]** |
 | 6. guard | the incumbent guard cut the worst-case `SU=0` arm from **+16.09 %** to **+6.28 %** | `su0-retune.md` Task 3 Finding 4 **[M]** |
 
 Two things transfer from case (a) to case (b) and one does not:
@@ -449,10 +454,16 @@ Two things transfer from case (a) to case (b) and one does not:
 - **Transfers: the guard and the budget discipline.** The guard is what makes a weak magnitude
   predictor safe to deploy, and it is needed *more* here, because the candidate is a different code
   object rather than the same kernel with a different argument.
-- **Transfers: the "say which axis / which parameter carries the duty" framing.** Case (a)'s result
-  is that `StaggerUMapping` — a parameter of the *same kernel* — can carry the spread duty after
-  `StaggerU` is cut. Case (b)'s equivalent question is which of the incumbent's own parameters
-  absorbs the loss of `GlobalSplitU`, and §4's S4 stratum is where that lands.
+- **Transfers: the "say which parameter carries the duty" framing.** Case (a)'s result is that
+  `StaggerUMapping` — a parameter of the *same kernel* — decides whether the stagger is worth
+  +16 % or nothing, and the graph says which *before* the measurement. Case (b)'s equivalent
+  question is which of the incumbent's own parameters absorbs the loss of `GlobalSplitU`, and §4.2
+  answers it: on gfx942 the parameter is `GlobalSplitU` itself, shipped as `-1`, and the answer is
+  that nothing absorbs the loss — which is why the S4 strata produce no candidates.
+- **Transfers: the inert-class discipline.** Case (a) found a second inert class (`S = 1`) that no
+  one had named, and measured it at **+0.18 %** (`graph-delta.md` §6.3). Case (b)'s S0a/S0b/S0c are
+  the same kind of object, found the same way — by reproducing what the shipped code actually does
+  — and they are 80.5 % of the library.
 - **Does not transfer: any delta constant.** Every number in case (a)'s regime model is gfx1201-
   and StaggerU-specific (`graph-edit-procedure.md` §7).
 
