@@ -10,9 +10,19 @@ prefills. Adapted from pt/codex-review tools/codex_review_b8.py (round 20, g=8 o
 
 Checks per (shape, axis, G), both arms: 3 ALGO lines, index 729, first_diff=-1 (axis uniform),
 one hash; no refusal; saved D = first launch x 3 (prefill-independent); finite and nonzero; the
-axis is bitwise constant in the saved bytes; the TENSILE_DB=0x8040 kernel-name sequence and the
-internalArgs words are the same in both arms; and D bytes are EQUAL between arms. No timing.
-Writes OUT_DIR/bytes.csv; exit 0 iff every check holds.
+axis is bitwise constant in the saved bytes; and D bytes are EQUAL between arms. Launches are
+read from the TENSILE_DB=0x8040 launch frames only: a "Kernel NAME" header, its launch dims and
+every argument line. The "Running kernel:" line is a second print of the same main launch and is
+not a launch. A process must hold exactly 3 x [main, PostGSU<G>]. The expected split is checked
+per arm, not only matched between arms:
+- CONFIG split: 0 for the regenerated arm, G for the runtime arm. Workspace 4*M*128*G bytes.
+- Main frame: grid 128 x (M/64)*2*G, internalArgs = G (GSUC 0, no stagger under USO 1),
+  internalArgs1, numWorkGroups, sizes, alpha 1 and beta 0, ws_c = ws_d != 0.
+- PostGSU frame: grid 256 x M/8, gsu = G, sizes, and WS = the main frame's workspace.
+- Argument lines must be contiguous and complete.
+- The non-pointer arguments of every frame are equal between arms.
+No timing. Writes OUT_DIR/bytes.csv, where kernel_launches counts launch frames (6 per process).
+Exit 0 iff every check holds.
 """
 import argparse, csv, hashlib, os, re, subprocess, sys
 from array import array
@@ -97,10 +107,53 @@ def run(out, gs):
                    input='\n'.join(lines) + '\n', text=True, check=True)
 
 
-def frames(log):
-    names = re.findall(r'^(?:Running kernel: |Kernel )(\S+)', log, re.M)
-    words = re.findall(r'^\[4\.\.7\] internalArgs: ([0-9a-f ]+)\(', log, re.M)
-    return names, words
+FRAME = re.compile(r'^Kernel (\S+)\n l\((\d+), 1, 1\) x g\((\d+), 1, 1\) = \(\d+, 1, 1\)\n'
+                   r'((?:\[\d+\.\.\d+\] .*\n)*)', re.M)
+ARG = re.compile(r'^\[(\d+)\.\.(\d+)\] (\w+): ([0-9a-f ]+) \(([^)]*)\)$')
+POINTERS = {'a', 'b', 'ws_d', 'ws_c', 'C', 'D', 'WS'}
+
+
+def frames(log, where):
+    """The launch frames of a TENSILE_DB=0x8040 log, one per kernel launched: (name, local, grid, args).
+
+    A frame is a "Kernel NAME" header, its launch dims line, then its argument lines, which must be
+    contiguous from byte 0, each with as many bytes as its range. The "Running kernel:" line is a
+    second print of the main launch, not a launch, and is not counted (the first version of this
+    tool counted it, which gave 9 launches per process instead of 6).
+    """
+    headers = len(re.findall(r'^Kernel \S+$', log, re.M))
+    found = []
+    for name, local, grid, body in FRAME.findall(log):
+        args, end = {}, 0
+        for line in body.splitlines():
+            m = ARG.match(line)
+            need(m, f'{where}: malformed argument line {line!r}')
+            lo, hi, key, data = int(m[1]), int(m[2]), m[3], bytes.fromhex(m[4])
+            need(lo == end and key not in args and len(data) == hi - lo + 1,
+                 f'{where}: argument {key} [{lo}..{hi}] not contiguous, repeated or short')
+            args[key] = int.from_bytes(data, 'little')
+            end = hi + 1
+        need(args, f'{where}: frame {name} has no arguments')
+        found.append((name, int(local), int(grid), args))
+    need(len(found) == headers, f'{where}: {headers} Kernel headers but {len(found)} complete frames')
+    return found
+
+
+def expect_frames(found, where, kernel, g, m, k):
+    """The expected split, per arm: 3 x [main, PostGSU<g>] with the grids and arguments of split g."""
+    post = f'Cijk_SH_BiasS_HAS_ScaleAB_ScaleCD_ScaleAlphaVec_PostGSU{g}_VW4'
+    groups = (m // 64) * (128 // 64) * g
+    need([f[0] for f in found] == [kernel, post] * 3, f'{where}: launch sequence {[f[0] for f in found]}')
+    need([(f[1], f[2]) for f in found] == [(128, groups), (256, m // 8)] * 3, f'{where}: grids')
+    sizes = {'size_0': m, 'size_1': 128, 'size_2': 1, 'alpha': 0x3f800000, 'beta': 0}
+    for i in range(0, len(found), 2):
+        main, red = found[i][3], found[i + 1][3]
+        want = dict(sizes, internalArgs=g, internalArgs1=0x08010008, numWorkGroups=groups, size_3=k)
+        need(want.items() <= main.items(), f'{where}: main arguments {[(x, main.get(x)) for x in want]}')
+        need(main['ws_d'] == main['ws_c'] != 0, f'{where}: main workspace pointers')
+        need(dict(sizes, gsu=g).items() <= red.items(), f'{where}: PostGSU arguments')
+        need(red['WS'] == main['ws_c'], f'{where}: PostGSU reads another workspace')
+    return [(f[0], f[1], f[2], {x: v for x, v in f[3].items() if x not in POINTERS}) for f in found]
 
 
 def check(out, gs):
@@ -130,23 +183,30 @@ def check(out, gs):
                     bits = array('H', first)
                     need(not any(v & 0x7c00 == 0x7c00 for v in bits) and any(v & 0x7fff for v in bits),
                          f'{stem.name}: nonfinite or all zero')
-                    names, words = frames(log)
-                    need(len(names) >= 3 and any('PostGSU' in n for n in names), f'{stem.name}: no PostGSU launch')
-                    cur = (first, names, words)
+                    need(conf[0][1] == ('0' if arm == 'regen' else str(g)) and int(conf[0][2]) == 4 * m * 128 * g,
+                         f'{stem.name}: config {conf[0]}, expected split {0 if arm == "regen" else g} and '
+                         f'workspace {4 * m * 128 * g}')
+                    kernel, = set(re.findall(r'^ALGO \d+ .* name=(\S+)$', log, re.M))
+                    found = frames(log, stem.name)
+                    launches = expect_frames(found, stem.name, kernel, g, m, k)
+                    cur = (first, launches)
                     if ref is None:
                         ref = cur
                     else:
                         same = cur == ref
                         ok &= same
                         print(f'g={g} {shape} {axis}: bytes {"EQUAL" if first == ref[0] else "DIFFER"}, '
-                              f'kernels {"same" if names == ref[1] else "differ"}, '
-                              f'args {"same" if words == ref[2] else "differ"}, ws {conf[0][2]}')
+                              f'launch frames {"same" if launches == ref[1] else "differ"} '
+                              f'({len(found)} each), ws {conf[0][2]}')
                     rows.append([g, shape, m, 128, k, axis, arm, PIN, conf[0][1], conf[0][2], algos[0][4],
-                                 hashlib.sha256(first).hexdigest()[:16], len(names)])
+                                 hashlib.sha256(first).hexdigest()[:16], len(found),
+                                 sum(f[0] == kernel for f in found), sum('PostGSU' in f[0] for f in found),
+                                 found[0][3]['internalArgs'], found[1][3]['gsu']])
     with (out / 'bytes.csv').open('w', newline='') as f:
         w = csv.writer(f)
         w.writerow(['g', 'shape', 'M', 'N', 'K', 'axis', 'arm', 'index', 'split', 'workspace', 'harness_hash',
-                    'd_sha256_16', 'kernel_launches'])
+                    'd_sha256_16', 'kernel_launches', 'main_launches', 'post_launches', 'internal_args',
+                    'post_gsu'])
         w.writerows(rows)
     print('PASS' if ok else 'FAIL')
     return ok
