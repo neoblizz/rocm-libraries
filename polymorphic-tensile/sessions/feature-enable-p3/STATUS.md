@@ -1,9 +1,9 @@
 # feature-enable-p3 STATUS
 
-Phase: WRITEUP
+Phase: DONE
 
 ## Done
-- ORCHESTRATOR.md acknowledged through 2026-12-16T07:03:
+- ORCHESTRATOR.md acknowledged through 2026-12-16T07:33:
   - 04:12 to 05:59 (cell 38 audit, guard rounds 13-40, forecast labels, fingerprint labels, codex-ws comparison): done in earlier checkpoints.
   - 06:10 (round 48): per-XCC transfer counts are conditional on XCC q running queue q. The only placement-free lower bound is the reviewer's 7/6/7 at G14. gfx950 has six S/Q losses.
   - 06:13 (rounds 49/50): profiling drivers fail closed. v7 refuses 23/23 (dab323d568b), and every profile is re-certified offline.
@@ -23,6 +23,15 @@ Phase: WRITEUP
     - Each --ids file must be one to one with unique headers, and names are compared; 0/8 malformed tables are accepted.
     - Profiler contract v8 refuses 11/11: unexpected Cijk kernels, mixed agents/queues/streams, a workgroup not equal to the symbol's _WG product, non-1-D launches, blank Dispatch_Ids.
     - All 94 counter frames and 160 traces re-certify byte for byte.
+  - 07:23 (round 71): done in 95dc6741b5e.
+    - The ws record no longer says "S/Q = 0 held within the floor elsewhere". The score is computed from the measured tables: 0 wins, 6 all-metric losses, 16 as predicted by the mean (4 of them with other metrics outside the floor), 1 unresolved (942:14).
+    - Every graph record and pattern has root "units": deltas and floors are fractions (-0.1594 = -15.94%), *_us fields are microseconds.
+    - Per-XCC counters are separate profiled launches, not proof in each timed block (record, notes 12.4, handoff note).
+    - The reviewer's codex_review_p3records.py exits 0 at 95dc6741b5e.
+  - 07:33 (round 74): done in 9a72071f6f1 (reducer v9).
+    - One --ids file must hold every arm of a run (_id_witnesses); a union of builds or complementary fragments is not a witness.
+    - Reviewer anchor --builds: 0/5 unsafe inputs accepted, both positives kept. --compiled 0/25, --boundaries 0/8 and --log-only 0/26 stay closed.
+    - Both measured tables reproduce byte for byte, also with three --ids files.
 - Task 1 [V + M]:
   - Hybrid+WQS ran StaticGrid because the per-call API mode defaults to OFF (ContractionSolution.cpp:6308-6311, 6725-6726).
   - Edit: WorkAssignment=DynamicWorkQueue (+WQS=1), with no host change.
@@ -30,27 +39,30 @@ Phase: WRITEUP
 - Task 2 [M]:
   - Measured-vs-predicted tables are in notes section 12.3 (frozen at 445f17d9415).
   - Enables are sk3 only: gfx942 cells 11/12/15, gfx950 cells 11/25/26.
-  - S/Q: 0 wins of 23; 6 gfx950 losses; the rest as predicted (0).
+  - S/Q over 23 pairs: 0 wins; 6 all-metric losses (gfx950 5/8/9/10/28/30); 16 as predicted by the mean; 1 unresolved (gfx942 14).
 - Task 3 [M]: the S0 cost is device time inside the edited kernel, +0.16 to +3.61 us, ordered sk3 < sk4 < sk4_ws. "Inert" is corrected to "same decomposition, not zero cost".
 - Task 4 [V + M]: swizzle MI factor fix 7b38f497b2a. The pre-fix K sweep fails at K = 512/1024/65536; after the fix, every arm matches the incumbent's norm.
-- Task 5 [V]: test_fe_guard.py passes 13 tests. Reviewer harnesses accept 0 bad cases:
+- Task 5 [V]: test_fe_guard.py passes 14 tests. Reviewer harnesses accept 0 bad cases:
   - static 32, framing 13, bindings 13, dynamic 30, protocol 18, joint 30;
-  - anchor 25 (compiled) + 8 (malformed --ids);
+  - anchor 25 (compiled) + 8 (malformed --ids) + 26 (log-only) + 5 (two builds);
   - profiler 23 + 11.
-- Notes: notes/feature-enable.md section 12 (12.1-12.10).
+- Notes: notes/feature-enable.md section 12 (12.1-12.10), including the comparison with pt/codex-ws (12.8).
+- Finalization: `orchestration/finalize-history.sh feature-enable-p3` printed
+  `pt/feature-enable-p3 tip=95dc6741b5e contains_old_base=no host_hits_in_history=0`.
+  The branch is based on origin/polymorphic-tensile 2ee83fea517. The handoff branch pt/handoff-cell38-dtv-swizzle (387f4c285c2) has 0 host-name hits and the same base.
 
 ## Next
-- finalize-history.sh, then Phase DONE.
+None.
 
 ## Blockers
 None.
 
 ## Last-updated
-2026-12-16T07:32:51-08:00
+2026-12-16T07:43:51-08:00
 
 Summary:
-Phase WRITEUP. Guard: reducer v8 (no enable without --ids; one-to-one --ids), profiler contract v8, 13 tests pass; reviewer rounds 56/64/65 all refused.
+Phase DONE. finalize-history: tip=95dc6741b5e contains_old_base=no host_hits_in_history=0. Orchestrator acknowledged through 07:33.
 Task 1: DynamicWorkQueue(+WQS1) runs dynamic with no host change; certified counters show WQS1 moving whole tiles (G14: 13-14 net, bound 7/6/7).
-Task 2: enables are sk3 only (942: 11/12/15; 950: 11/25/26). Stealing increment S/Q: 0 wins of 23, 6 gfx950 losses.
+Task 2: enables are sk3 only (942: 11/12/15; 950: 11/25/26). S/Q over 23: 0 wins, 6 losses, 16 as predicted (mean), 1 unresolved (942:14).
 Task 3: S0 cost is in-kernel device time (+0.16..+3.61 us). Task 4: cell 38 fixed; handoff branch pt/handoff-cell38-dtv-swizzle.
-Graph records: graph/edits + graph/patterns feature-enable-p3-*; notes section 12; next: finalize-history, DONE.
+Task 5: reducer v9 (one build per run) + profiler v8, 14 tests; reviewer 0/25, 0/8, 0/26, 0/5, 0/34. Graph: graph/edits + patterns feature-enable-p3-*.
