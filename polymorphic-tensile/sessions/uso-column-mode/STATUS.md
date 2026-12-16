@@ -1,8 +1,10 @@
 # STATUS: uso-column-mode
 
-Phase: DONE
+Phase: BUILD
 
 ## Done
+- Correction round 2 (orchestrator prompt and ORCHESTRATOR.md 02:15 PST, reviewer round 28): acknowledged. Work in progress:
+  - Predictions P7a-d for the C++ preference-reset fix committed before building (`89a6b3fe832`, notes §5.9).
 - Correction round (orchestrator, 2026-12-16T09:51Z, plus ORCHESTRATOR.md entries through 01:54 PST). All of it is acknowledged and addressed; the table is below.
 - New library bug found and fixed (`3a99fa088af`), beyond the reviewer list:
   - With a default C++ GemmPreference (-1), `GemmInstance::algoGetHeuristic` passed the handle's mode, and `rocblaslt_algo_get_heuristic_cpp` wrote it over the descriptor's resolved mode.
@@ -17,7 +19,7 @@ Phase: DONE
   - Parity tables (§4) and option B (§5), with every number labelled measured `[M]` or predicted `[P]`/hypothesis `[H]` in notes/uso-column-mode.md.
 - Merged the current origin/polymorphic-tensile (30cb77a58a1) into the branch. It was clean, and no force-push was needed. finalize-history output: see the Summary below.
 
-### Corrections addressed
+### Corrections addressed (round 1)
 | item | fix | evidence (commit) |
 |---|---|---|
 | Grouped C launch cache omits effective USO; heuristic got `!= 0` | Cache keyed on the effective int mode; heuristic gets 0/1/2 | `251ea463083`. `tools/uso_col_cache_probe.sh`: exit 1 at 4ab8978b482 (6/6 stale on each route), exit 0 from 251ea463083 (0/6 stale, 3/3 same-mode reuse, 0/9 changed index) (`3a99fa088af`) |
@@ -40,20 +42,20 @@ Phase: DONE
 | PROMPT.md committed in bc22ec7b5f4 | Untracked since bc7b4815f29 and still untracked. History cleanup is the orchestrator's (no force-push here) | `bc7b4815f29` |
 
 ## Next
-- None for this session. Open, recorded, not run:
-  - S-cap rule (§4.3).
-  - Per-kernel split of option B on a host that can profile (§5.4).
-  - Grouped cache test on an arch that ships grouped solutions.
+- Round 2: add the same-instance regression tests and a read-only test hook, and run them on the unfixed library (expect a fail). Then apply the fix, rerun, and run the reviewer's `codex_review_preference.py` (expect exit 0).
+- Correct `kernel_launches` in `uso_col_optb_bytes` (9 -> 6) and verify split, arguments and workspace per arm.
+- Make the gate reporter exit nonzero when a declared cell is missing.
+- `uso_predictor.py`: accept `col0` before or after `name`, and gate every repeat. Same for the harness `SUMMARY`.
 
 ## Blockers
 - None. For the orchestrator: bc22ec7b5f4 history still holds PROMPT.md identifiers; cleanup is yours.
 
 ## Last-updated
-2026-12-16T02:11:26-08:00
+2026-12-16T04:05:53-08:00
 
 Summary:
-Phase DONE (correction round): every tagged reviewer item is addressed; see the "Corrections addressed" table.
-Fixed C++ ext precedence bug (desc 1 + handle 0/2 broke rows on gfx1201, now passes); grouped cache fix probed CPU (exit 1 -> 0).
-P5(d) measured: regenerated vs runtime split gives equal D bytes at g=4/8/16 (12/12); gates reject 6/6 synthetic edits.
-Numbers re-framed: option B cv<=.20 with .05 sensitivity (llama b4 +15.05%); P6 STRICT 2/4 per cell; residual-equals-reduction is now a hypothesis.
-finalize-history: pt/uso-column-mode tip=ecfe8dcbef7 (merged current origin/polymorphic-tensile, no force-push) contains_old_base=no host_hits_in_history=0.
+Phase BUILD (correction round 2): urgent C++ bug. A default preference after an explicit 0 or 2 on the same Gemm keeps the override (rows break).
+Fix design and predictions P7a-d committed first (89a6b3fe832); next: tests on the unfixed library, then the fix, then the reviewer tool.
+Also open: optb_bytes kernel_launches 9 -> 6; whole-cell gate rejection; uso_predictor col0 before/after name and every repeat.
+Round-1 deliverables unchanged: uso=2 column mode gated bitwise, parity tables, option B (notes/uso-column-mode.md).
+finalize-history pending for this round.
