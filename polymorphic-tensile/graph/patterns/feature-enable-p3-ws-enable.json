@@ -1,6 +1,14 @@
 {
  "schema": "polymorphic-tensile/graph-recovery-pattern/1",
  "id": "feature-enable-p3-ws-enable",
+ "units": {
+  "delta": "fraction of the reference time: -0.1594 means -15.94%. Edit vs incumbent for *_delta*; S vs Q for ws_vs_q_* and *S_over_Q*",
+  "floor": "fraction, as delta (noise_floor, guard_floor, ws_vs_q_floor)",
+  "time": "microseconds: every field ending in _us, including device_delta_us",
+  "count": "per_xcc_transfers entries name their own unit (whole tiles or SQ_INSTS_MFMA counts); workgroups, inc_workgroups and cap_G count workgroups; items counts work items",
+  "size": "M, N, K and B are problem dimensions in elements",
+  "text": "percentages written inside text fields carry a % sign"
+ },
  "session": "feature-enable-p3",
  "rule": "remove the Hybrid-gated dynamic request (WorkAssignment=Hybrid, which needs a per-call mode that defaults OFF) => set WorkAssignment=DynamicWorkQueue (+ WorkQueueStealing=1)",
  "recovers": "the dynamic queue launch, and with stealing the tail-wave queue balance",
@@ -25,7 +33,17 @@
     "gfx950:28",
     "gfx950:30"
    ],
-   "rest": "within the floor or unresolved"
+   "rest": "within the floor or unresolved",
+   "as_predicted_by_mean": 16,
+   "as_predicted_with_other_metrics_outside": [
+    "gfx942:41",
+    "gfx950:11",
+    "gfx950:25",
+    "gfx950:26"
+   ],
+   "unresolved": [
+    "gfx942:14"
+   ]
   }
  },
  "costs": [

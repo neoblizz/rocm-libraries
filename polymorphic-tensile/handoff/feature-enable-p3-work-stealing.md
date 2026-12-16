@@ -58,6 +58,8 @@ stealing:
   (codex-review-2 round 48), and only G = 14 gives one.
 - Larger counts, such as 19–21 ring steals at G = 14 or 13–18 at G = 15, assume that XCC q runs
   queue q. They stay conditional.
+- The counters come from separate profiled launches. They show that stealing runs on this kernel
+  at that cap, not that it ran in each timed block below.
 
 **Fingerprint [M], ABBA.** Predictions frozen at 445f17d9415 before measuring.
 Sources: `data/feature_enable_p3_fingerprint_{pred,measured}.csv`.
@@ -74,8 +76,11 @@ compiled identities (`analyze --ids`): 13 on gfx942 and 10 on gfx950. Sources:
 - **Wins:** none.
 - **Losses:** S is slower than Q on every metric on 6 gfx950 cells: 5, 8, 9, 10, 28 and 30, by
   +1.8% to +7.7%.
-- **Rest:** within the floor, as predicted (S/Q = 0 for balanced queues); gfx942 cell 14 is
-  unresolved.
+- **As predicted:** 16 pairs have a mean within the floor (S/Q = 0 for balanced queues). On 4 of
+  them other metrics still leave the floor: gfx942 cell 41 (matched +1.74% and two blocks, against a
+  1.69% floor) and one block each on gfx950 cells 11, 25 and 26.
+- **Unresolved:** 1 pair, gfx942 cell 14: +2.08% mean, +2.03% min-call and +2.32% matched against
+  a 1.73% floor, but one of its six blocks, +1.39%, is inside the floor.
 
 The six cells where an edit is enabled all pick the **static** Stream-K edit (sk3), not a dynamic
 arm. Changes vs the incumbent:

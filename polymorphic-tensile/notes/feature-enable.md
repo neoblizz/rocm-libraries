@@ -1276,9 +1276,15 @@ These are transcribed in `tools/feature_enable_p3.py` (`dynamic_split`, `queue_m
   and −26.2%; on gfx950, cells 11, 25 and 26 at −63.4%, −38.1% and −38.7%. No dynamic arm is enabled:
   - where sk4 or sk4_ws passes the guard, sk3 is faster;
   - sk4_ws is admitted only when its increment over sk4 is shown.
-- **S/Q.** 0 wins out of 23. S is slower than Q on every metric on gfx950 cells 5, 8, 9, 10, 28 and
-  30, by +1.8% to +7.7%. Elsewhere S/Q is within the floor, as predicted (0); gfx942 cell 14 is
-  unresolved.
+- **S/Q.** The score over the 23 pairs:
+  - 0 wins;
+  - 6 losses on every metric: gfx950 cells 5, 8, 9, 10, 28 and 30, by +1.8% to +7.7%;
+  - 16 as predicted by the mean (|S/Q| mean within the floor, the reducer's rule). On 4 of them
+    other metrics still leave the floor: gfx942 cell 41 (matched +1.74% and two blocks, against a
+    1.69% floor) and one block each on gfx950 cells 11, 25 and 26;
+  - 1 unresolved: gfx942 cell 14, at +2.08% mean, +2.03% min-call and +2.32% matched against a
+    1.73% floor. One of its six blocks, +1.39%, is inside the floor
+    (`data/feature_enable_p3_measured_gfx942.csv`, the cell 14 sk4_ws row).
 - **Cell 20.** gfx942 cell 20 has no v5 measurement.
 
 **Corrections made after the data.** Each is labelled; none changes a frozen value.
@@ -1328,6 +1334,9 @@ tiles at every cap. The modelled steals are `feature_enable_p3.py fingerprint --
     equal share of 155. Cell 26 has 68, 38, 76, 38, 76, 38, 76 and 38 against 56. So their S−Q
     differences are not counted as transfer evidence, and why Q is unequal there is open.
 - **Cell 20** has no certified profile.
+- **What the counters show.** Each profile is a separate rocprofv3 launch. It shows that stealing
+  runs on this kernel at that cap. It does not show that stealing ran in each timed block of the
+  ABBA recordings; the timing evidence is the S/Q columns of §12.3 and the fingerprint table.
 
 ### 12.5 Task 3: why the gfx950 inert controls cost time [M]/[G]
 
@@ -1399,12 +1408,12 @@ the ordering above.
 ### 12.7 Task 5: the guard contract
 
 Every evidence tool fails closed. The reviewer's mock frames are tests in
-`tools/test_fe_guard.py` (13 pass).
+`tools/test_fe_guard.py` (14 pass).
 
 | component | version | refuses |
 |---|---|---|
 | `bench/remote/fe2_run.py` | fail-closed-v6 (the v5 recording was made with v5; the reducer accepts v3–v6) | missing or mismatched UID or index; failed validation; wrong grid or path; partial repeats; malformed records (rounds 13–40) |
-| `tools/feature_enable_p2.py analyze` | v8 (rounds 37, 56, 64, 65) | framing errors (text before the first section or after the last slot, timing bodies); discovery rows that do not replay as the cell's problem; wrong device arch; summary fields unlike meta; `--cells` unlike the embedded args; a repeated frozen row; unknown producer versions. With `--ids`, identities that are not entries of a well-formed, one-to-one compiled table. Without `--ids` (identity log-only), no arm is enabled |
+| `tools/feature_enable_p2.py analyze` | v9 (rounds 37, 56, 64, 65, 74) | framing errors (text before the first section or after the last slot, timing bodies); discovery rows that do not replay as the cell's problem; wrong device arch; summary fields unlike meta; `--cells` unlike the embedded args; a repeated frozen row; unknown producer versions. With `--ids`, identities that are not entries of a well-formed, one-to-one compiled table, and a run whose arms no single table holds (`_id_witnesses`: a union of builds or complementary fragments is not a witness). Without `--ids` (identity log-only), no arm is enabled |
 | `bench/remote/fe3_xcc.py`, `fe3_devtime.py` | profiler contract v8 (rounds 50, 65) | wrong pins, symbol, UID, shape, rc or failure text; counters missing, repeated or non-finite; dispatch counts other than expected; unexpected kernels (Cijk or not; only known side kernels and one PostGSU helper per GEMM are allowed); mixed agents, queues or streams; a workgroup that is not the symbol's `_WG` product; non-1-D launches; blank or repeated Dispatch_Ids; out-of-order or overlapping dispatches; grids other than the bound grid. A frame prints nothing unless all of it verifies |
 
 **Reviewer harness results.**
@@ -1413,9 +1422,10 @@ Every evidence tool fails closed. The reviewer's mock frames are tests in
 - Profiler: 0/23 + 0/11 frames accepted.
 - Positives are kept every time.
 
-**Real data still verifies.** Every real frame re-certifies byte for byte under v8: 94 counter
-frames and 160 traces. Both measured tables reproduce byte for byte, also when the pre-fix
-library table and the reviewer's independent table are added as further `--ids` files.
+**Real data still verifies.** Every real frame re-certifies byte for byte under profiler contract
+v8: 94 counter frames and 160 traces. Both measured tables reproduce byte for byte under reducer
+v9, also when the pre-fix library table and the reviewer's independent table are added as further
+`--ids` files.
 
 **Remaining limitations.**
 - An order-by-arm interaction, a drift inside a block or a clock change is not controlled.
@@ -1431,7 +1441,7 @@ The two differ in method:
 
 | | this session | codex-ws |
 |---|---|---|
-| Proof of stealing | unmodified kernels: certified per-XCC MFMA counts, conserved totals, a capped synthetic grid | an instrumented observer probe that records home and stolen tickets per queue; on production cell 3 it stole one item per launch (q5, then q7) |
+| Proof of stealing | unmodified kernels: certified per-XCC MFMA counts from separate profiled launches, conserved totals, a capped synthetic grid | an instrumented observer probe that records home and stolen tickets per queue; on production cell 3 it stole one item per launch (q5, then q7) |
 | Timing | hipblaslt-bench ABBA blocks, the guard above | in-process HIP events |
 | Coverage | 13 gfx942 + 10 gfx950 cells | 4 MI300X cells |
 
@@ -1470,7 +1480,7 @@ python3 $P/tools/feature_enable_p3.py profverify --out-xcc $P/data/feature_enabl
 python3 $P/tools/feature_enable_p3.py xccreport --csv $P/data/feature_enable_p3_xcc_gfx942.csv
 python3 $P/tools/feature_enable_p3.py devreport --csv $P/data/feature_enable_p3_devtime_gfx950.csv
 python3 $P/tools/fe3_graph_records.py --check     # graph records match the committed data
-python3 -m pytest $P/tools/test_fe_guard.py -q     # 13 tests
+python3 -m pytest $P/tools/test_fe_guard.py -q     # 14 tests
 ```
 
 gfx950 uses the same steps with its own frozen table, the Slurm runner of §11.7 and `--cu 256`.

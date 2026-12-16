@@ -1,6 +1,14 @@
 {
  "schema": "polymorphic-tensile/graph-edit-record/1",
  "id": "feature-enable-p3-sk3-static-streamk",
+ "units": {
+  "delta": "fraction of the reference time: -0.1594 means -15.94%. Edit vs incumbent for *_delta*; S vs Q for ws_vs_q_* and *S_over_Q*",
+  "floor": "fraction, as delta (noise_floor, guard_floor, ws_vs_q_floor)",
+  "time": "microseconds: every field ending in _us, including device_delta_us",
+  "count": "per_xcc_transfers entries name their own unit (whole tiles or SQ_INSTS_MFMA counts); workgroups, inc_workgroups and cap_G count workgroups; items counts work items",
+  "size": "M, N, K and B are problem dimensions in elements",
+  "text": "percentages written inside text fields carry a % sign"
+ },
  "session": "feature-enable-p3",
  "title": "Static Stream-K on the incumbent: TileProcessingStrategy None -> StreamK, WorkAssignment StaticGrid",
  "overlay_of": "polymorphic-tensile/graph/param-graph.json",
@@ -92,6 +100,9 @@
     "identity_binding": "compiled",
     "ws_vs_q_mean": null,
     "ws_vs_q_floor": null,
+    "ws_vs_q_mincall": null,
+    "ws_vs_q_matched": null,
+    "ws_vs_q_blocks": [],
     "ws_vs_q_verdict": null,
     "source": "data/feature_enable_p3_measured_gfx942.csv: cell=3,arm=sk3"
    },
@@ -125,6 +136,9 @@
     "identity_binding": "compiled",
     "ws_vs_q_mean": null,
     "ws_vs_q_floor": null,
+    "ws_vs_q_mincall": null,
+    "ws_vs_q_matched": null,
+    "ws_vs_q_blocks": [],
     "ws_vs_q_verdict": null,
     "source": "data/feature_enable_p3_measured_gfx942.csv: cell=6,arm=sk3"
    },
@@ -158,6 +172,9 @@
     "identity_binding": "compiled",
     "ws_vs_q_mean": null,
     "ws_vs_q_floor": null,
+    "ws_vs_q_mincall": null,
+    "ws_vs_q_matched": null,
+    "ws_vs_q_blocks": [],
     "ws_vs_q_verdict": null,
     "source": "data/feature_enable_p3_measured_gfx942.csv: cell=8,arm=sk3"
    },
@@ -191,6 +208,9 @@
     "identity_binding": "compiled",
     "ws_vs_q_mean": null,
     "ws_vs_q_floor": null,
+    "ws_vs_q_mincall": null,
+    "ws_vs_q_matched": null,
+    "ws_vs_q_blocks": [],
     "ws_vs_q_verdict": null,
     "source": "data/feature_enable_p3_measured_gfx942.csv: cell=11,arm=sk3"
    },
@@ -224,6 +244,9 @@
     "identity_binding": "compiled",
     "ws_vs_q_mean": null,
     "ws_vs_q_floor": null,
+    "ws_vs_q_mincall": null,
+    "ws_vs_q_matched": null,
+    "ws_vs_q_blocks": [],
     "ws_vs_q_verdict": null,
     "source": "data/feature_enable_p3_measured_gfx942.csv: cell=12,arm=sk3"
    },
@@ -257,6 +280,9 @@
     "identity_binding": "compiled",
     "ws_vs_q_mean": null,
     "ws_vs_q_floor": null,
+    "ws_vs_q_mincall": null,
+    "ws_vs_q_matched": null,
+    "ws_vs_q_blocks": [],
     "ws_vs_q_verdict": null,
     "source": "data/feature_enable_p3_measured_gfx942.csv: cell=14,arm=sk3"
    },
@@ -290,6 +316,9 @@
     "identity_binding": "compiled",
     "ws_vs_q_mean": null,
     "ws_vs_q_floor": null,
+    "ws_vs_q_mincall": null,
+    "ws_vs_q_matched": null,
+    "ws_vs_q_blocks": [],
     "ws_vs_q_verdict": null,
     "source": "data/feature_enable_p3_measured_gfx942.csv: cell=15,arm=sk3"
    },
@@ -323,6 +352,9 @@
     "identity_binding": "compiled",
     "ws_vs_q_mean": null,
     "ws_vs_q_floor": null,
+    "ws_vs_q_mincall": null,
+    "ws_vs_q_matched": null,
+    "ws_vs_q_blocks": [],
     "ws_vs_q_verdict": null,
     "source": "data/feature_enable_p3_measured_gfx942.csv: cell=19,arm=sk3"
    },
@@ -356,6 +388,9 @@
     "identity_binding": "compiled",
     "ws_vs_q_mean": null,
     "ws_vs_q_floor": null,
+    "ws_vs_q_mincall": null,
+    "ws_vs_q_matched": null,
+    "ws_vs_q_blocks": [],
     "ws_vs_q_verdict": null,
     "source": "data/feature_enable_p3_measured_gfx942.csv: cell=22,arm=sk3"
    },
@@ -389,6 +424,9 @@
     "identity_binding": "compiled",
     "ws_vs_q_mean": null,
     "ws_vs_q_floor": null,
+    "ws_vs_q_mincall": null,
+    "ws_vs_q_matched": null,
+    "ws_vs_q_blocks": [],
     "ws_vs_q_verdict": null,
     "source": "data/feature_enable_p3_measured_gfx942.csv: cell=26,arm=sk3"
    },
@@ -422,6 +460,9 @@
     "identity_binding": "compiled",
     "ws_vs_q_mean": null,
     "ws_vs_q_floor": null,
+    "ws_vs_q_mincall": null,
+    "ws_vs_q_matched": null,
+    "ws_vs_q_blocks": [],
     "ws_vs_q_verdict": null,
     "source": "data/feature_enable_p3_measured_gfx942.csv: cell=38,arm=sk3"
    },
@@ -455,6 +496,9 @@
     "identity_binding": "compiled",
     "ws_vs_q_mean": null,
     "ws_vs_q_floor": null,
+    "ws_vs_q_mincall": null,
+    "ws_vs_q_matched": null,
+    "ws_vs_q_blocks": [],
     "ws_vs_q_verdict": null,
     "source": "data/feature_enable_p3_measured_gfx942.csv: cell=41,arm=sk3"
    },
@@ -488,6 +532,9 @@
     "identity_binding": "compiled",
     "ws_vs_q_mean": null,
     "ws_vs_q_floor": null,
+    "ws_vs_q_mincall": null,
+    "ws_vs_q_matched": null,
+    "ws_vs_q_blocks": [],
     "ws_vs_q_verdict": null,
     "source": "data/feature_enable_p3_measured_gfx942.csv: cell=42,arm=sk3"
    },
@@ -521,6 +568,9 @@
     "identity_binding": "compiled",
     "ws_vs_q_mean": null,
     "ws_vs_q_floor": null,
+    "ws_vs_q_mincall": null,
+    "ws_vs_q_matched": null,
+    "ws_vs_q_blocks": [],
     "ws_vs_q_verdict": null,
     "source": "data/feature_enable_p3_measured_gfx950.csv: cell=2,arm=sk3"
    },
@@ -554,6 +604,9 @@
     "identity_binding": "compiled",
     "ws_vs_q_mean": null,
     "ws_vs_q_floor": null,
+    "ws_vs_q_mincall": null,
+    "ws_vs_q_matched": null,
+    "ws_vs_q_blocks": [],
     "ws_vs_q_verdict": null,
     "source": "data/feature_enable_p3_measured_gfx950.csv: cell=5,arm=sk3"
    },
@@ -587,6 +640,9 @@
     "identity_binding": "compiled",
     "ws_vs_q_mean": null,
     "ws_vs_q_floor": null,
+    "ws_vs_q_mincall": null,
+    "ws_vs_q_matched": null,
+    "ws_vs_q_blocks": [],
     "ws_vs_q_verdict": null,
     "source": "data/feature_enable_p3_measured_gfx950.csv: cell=8,arm=sk3"
    },
@@ -620,6 +676,9 @@
     "identity_binding": "compiled",
     "ws_vs_q_mean": null,
     "ws_vs_q_floor": null,
+    "ws_vs_q_mincall": null,
+    "ws_vs_q_matched": null,
+    "ws_vs_q_blocks": [],
     "ws_vs_q_verdict": null,
     "source": "data/feature_enable_p3_measured_gfx950.csv: cell=9,arm=sk3"
    },
@@ -653,6 +712,9 @@
     "identity_binding": "compiled",
     "ws_vs_q_mean": null,
     "ws_vs_q_floor": null,
+    "ws_vs_q_mincall": null,
+    "ws_vs_q_matched": null,
+    "ws_vs_q_blocks": [],
     "ws_vs_q_verdict": null,
     "source": "data/feature_enable_p3_measured_gfx950.csv: cell=10,arm=sk3"
    },
@@ -686,6 +748,9 @@
     "identity_binding": "compiled",
     "ws_vs_q_mean": null,
     "ws_vs_q_floor": null,
+    "ws_vs_q_mincall": null,
+    "ws_vs_q_matched": null,
+    "ws_vs_q_blocks": [],
     "ws_vs_q_verdict": null,
     "source": "data/feature_enable_p3_measured_gfx950.csv: cell=11,arm=sk3"
    },
@@ -719,6 +784,9 @@
     "identity_binding": "compiled",
     "ws_vs_q_mean": null,
     "ws_vs_q_floor": null,
+    "ws_vs_q_mincall": null,
+    "ws_vs_q_matched": null,
+    "ws_vs_q_blocks": [],
     "ws_vs_q_verdict": null,
     "source": "data/feature_enable_p3_measured_gfx950.csv: cell=25,arm=sk3"
    },
@@ -752,6 +820,9 @@
     "identity_binding": "compiled",
     "ws_vs_q_mean": null,
     "ws_vs_q_floor": null,
+    "ws_vs_q_mincall": null,
+    "ws_vs_q_matched": null,
+    "ws_vs_q_blocks": [],
     "ws_vs_q_verdict": null,
     "source": "data/feature_enable_p3_measured_gfx950.csv: cell=26,arm=sk3"
    },
@@ -785,6 +856,9 @@
     "identity_binding": "compiled",
     "ws_vs_q_mean": null,
     "ws_vs_q_floor": null,
+    "ws_vs_q_mincall": null,
+    "ws_vs_q_matched": null,
+    "ws_vs_q_blocks": [],
     "ws_vs_q_verdict": null,
     "source": "data/feature_enable_p3_measured_gfx950.csv: cell=28,arm=sk3"
    },
@@ -818,6 +892,9 @@
     "identity_binding": "compiled",
     "ws_vs_q_mean": null,
     "ws_vs_q_floor": null,
+    "ws_vs_q_mincall": null,
+    "ws_vs_q_matched": null,
+    "ws_vs_q_blocks": [],
     "ws_vs_q_verdict": null,
     "source": "data/feature_enable_p3_measured_gfx950.csv: cell=30,arm=sk3"
    }

@@ -1,6 +1,14 @@
 {
  "schema": "polymorphic-tensile/graph-edit-record/1",
  "id": "feature-enable-p3-cell38-dtv-swizzle",
+ "units": {
+  "delta": "fraction of the reference time: -0.1594 means -15.94%. Edit vs incumbent for *_delta*; S vs Q for ws_vs_q_* and *S_over_Q*",
+  "floor": "fraction, as delta (noise_floor, guard_floor, ws_vs_q_floor)",
+  "time": "microseconds: every field ending in _us, including device_delta_us",
+  "count": "per_xcc_transfers entries name their own unit (whole tiles or SQ_INSTS_MFMA counts); workgroups, inc_workgroups and cap_G count workgroups; items counts work items",
+  "size": "M, N, K and B are problem dimensions in elements",
+  "text": "percentages written inside text fields carry a % sign"
+ },
  "session": "feature-enable-p3",
  "title": "Codegen edge: classic swizzled A (DirectToVgprA) needs the MI factor in the GSU=0 K step and the Stream-K start offset",
  "overlay_of": "polymorphic-tensile/graph/param-graph.json",

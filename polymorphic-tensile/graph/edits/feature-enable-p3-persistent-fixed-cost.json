@@ -1,6 +1,14 @@
 {
  "schema": "polymorphic-tensile/graph-edit-record/1",
  "id": "feature-enable-p3-persistent-fixed-cost",
+ "units": {
+  "delta": "fraction of the reference time: -0.1594 means -15.94%. Edit vs incumbent for *_delta*; S vs Q for ws_vs_q_* and *S_over_Q*",
+  "floor": "fraction, as delta (noise_floor, guard_floor, ws_vs_q_floor)",
+  "time": "microseconds: every field ending in _us, including device_delta_us",
+  "count": "per_xcc_transfers entries name their own unit (whole tiles or SQ_INSTS_MFMA counts); workgroups, inc_workgroups and cap_G count workgroups; items counts work items",
+  "size": "M, N, K and B are problem dimensions in elements",
+  "text": "percentages written inside text fields carry a % sign"
+ },
  "session": "feature-enable-p3",
  "title": "Add the missing performance edges from the persistent Stream-K path to a per-launch fixed cost (the 'inert' S0 controls are not free)",
  "overlay_of": "polymorphic-tensile/graph/param-graph.json",
@@ -106,6 +114,9 @@
     "identity_binding": "compiled",
     "ws_vs_q_mean": null,
     "ws_vs_q_floor": null,
+    "ws_vs_q_mincall": null,
+    "ws_vs_q_matched": null,
+    "ws_vs_q_blocks": [],
     "ws_vs_q_verdict": null,
     "source": "data/feature_enable_p3_measured_gfx942.csv: cell=3,arm=sk3"
    },
@@ -139,6 +150,9 @@
     "identity_binding": "compiled",
     "ws_vs_q_mean": null,
     "ws_vs_q_floor": null,
+    "ws_vs_q_mincall": null,
+    "ws_vs_q_matched": null,
+    "ws_vs_q_blocks": [],
     "ws_vs_q_verdict": null,
     "source": "data/feature_enable_p3_measured_gfx942.csv: cell=3,arm=sk4"
    },
@@ -172,6 +186,16 @@
     "identity_binding": "compiled",
     "ws_vs_q_mean": 0.0029,
     "ws_vs_q_floor": 0.0158,
+    "ws_vs_q_mincall": 0.0014,
+    "ws_vs_q_matched": 0.0035,
+    "ws_vs_q_blocks": [
+     0.0037,
+     0.0052,
+     -0.0014,
+     0.0076,
+     -0.0026,
+     0.005
+    ],
     "ws_vs_q_verdict": "as predicted",
     "source": "data/feature_enable_p3_measured_gfx942.csv: cell=3,arm=sk4_ws"
    },
@@ -205,6 +229,9 @@
     "identity_binding": "compiled",
     "ws_vs_q_mean": null,
     "ws_vs_q_floor": null,
+    "ws_vs_q_mincall": null,
+    "ws_vs_q_matched": null,
+    "ws_vs_q_blocks": [],
     "ws_vs_q_verdict": null,
     "source": "data/feature_enable_p3_measured_gfx942.csv: cell=8,arm=sk3"
    },
@@ -238,6 +265,9 @@
     "identity_binding": "compiled",
     "ws_vs_q_mean": null,
     "ws_vs_q_floor": null,
+    "ws_vs_q_mincall": null,
+    "ws_vs_q_matched": null,
+    "ws_vs_q_blocks": [],
     "ws_vs_q_verdict": null,
     "source": "data/feature_enable_p3_measured_gfx942.csv: cell=8,arm=sk4"
    },
@@ -271,6 +301,16 @@
     "identity_binding": "compiled",
     "ws_vs_q_mean": -0.0053,
     "ws_vs_q_floor": 0.0628,
+    "ws_vs_q_mincall": -0.0001,
+    "ws_vs_q_matched": -0.0049,
+    "ws_vs_q_blocks": [
+     0.0042,
+     -0.0391,
+     0.0084,
+     -0.0005,
+     -0.0071,
+     0.0031
+    ],
     "ws_vs_q_verdict": "as predicted",
     "source": "data/feature_enable_p3_measured_gfx942.csv: cell=8,arm=sk4_ws"
    },
@@ -304,6 +344,9 @@
     "identity_binding": "compiled",
     "ws_vs_q_mean": null,
     "ws_vs_q_floor": null,
+    "ws_vs_q_mincall": null,
+    "ws_vs_q_matched": null,
+    "ws_vs_q_blocks": [],
     "ws_vs_q_verdict": null,
     "source": "data/feature_enable_p3_measured_gfx950.csv: cell=2,arm=sk3"
    },
@@ -337,6 +380,9 @@
     "identity_binding": "compiled",
     "ws_vs_q_mean": null,
     "ws_vs_q_floor": null,
+    "ws_vs_q_mincall": null,
+    "ws_vs_q_matched": null,
+    "ws_vs_q_blocks": [],
     "ws_vs_q_verdict": null,
     "source": "data/feature_enable_p3_measured_gfx950.csv: cell=2,arm=sk4"
    },
@@ -370,6 +416,16 @@
     "identity_binding": "compiled",
     "ws_vs_q_mean": 0.0056,
     "ws_vs_q_floor": 0.0119,
+    "ws_vs_q_mincall": 0.0079,
+    "ws_vs_q_matched": 0.0032,
+    "ws_vs_q_blocks": [
+     0.0058,
+     0.0082,
+     0.0055,
+     -0.001,
+     0.0115,
+     0.0035
+    ],
     "ws_vs_q_verdict": "as predicted",
     "source": "data/feature_enable_p3_measured_gfx950.csv: cell=2,arm=sk4_ws"
    },
@@ -403,6 +459,9 @@
     "identity_binding": "compiled",
     "ws_vs_q_mean": null,
     "ws_vs_q_floor": null,
+    "ws_vs_q_mincall": null,
+    "ws_vs_q_matched": null,
+    "ws_vs_q_blocks": [],
     "ws_vs_q_verdict": null,
     "source": "data/feature_enable_p3_measured_gfx950.csv: cell=5,arm=sk3"
    },
@@ -436,6 +495,9 @@
     "identity_binding": "compiled",
     "ws_vs_q_mean": null,
     "ws_vs_q_floor": null,
+    "ws_vs_q_mincall": null,
+    "ws_vs_q_matched": null,
+    "ws_vs_q_blocks": [],
     "ws_vs_q_verdict": null,
     "source": "data/feature_enable_p3_measured_gfx950.csv: cell=5,arm=sk4"
    },
@@ -469,6 +531,16 @@
     "identity_binding": "compiled",
     "ws_vs_q_mean": 0.0217,
     "ws_vs_q_floor": 0.01,
+    "ws_vs_q_mincall": 0.0182,
+    "ws_vs_q_matched": 0.0222,
+    "ws_vs_q_blocks": [
+     0.0196,
+     0.0216,
+     0.0197,
+     0.0218,
+     0.0234,
+     0.0241
+    ],
     "ws_vs_q_verdict": "S slower than Q on mean, min-call, every block and matched",
     "source": "data/feature_enable_p3_measured_gfx950.csv: cell=5,arm=sk4_ws"
    },
@@ -502,6 +574,9 @@
     "identity_binding": "compiled",
     "ws_vs_q_mean": null,
     "ws_vs_q_floor": null,
+    "ws_vs_q_mincall": null,
+    "ws_vs_q_matched": null,
+    "ws_vs_q_blocks": [],
     "ws_vs_q_verdict": null,
     "source": "data/feature_enable_p3_measured_gfx950.csv: cell=8,arm=sk3"
    },
@@ -535,6 +610,9 @@
     "identity_binding": "compiled",
     "ws_vs_q_mean": null,
     "ws_vs_q_floor": null,
+    "ws_vs_q_mincall": null,
+    "ws_vs_q_matched": null,
+    "ws_vs_q_blocks": [],
     "ws_vs_q_verdict": null,
     "source": "data/feature_enable_p3_measured_gfx950.csv: cell=8,arm=sk4"
    },
@@ -568,6 +646,16 @@
     "identity_binding": "compiled",
     "ws_vs_q_mean": 0.0769,
     "ws_vs_q_floor": 0.01,
+    "ws_vs_q_mincall": 0.0751,
+    "ws_vs_q_matched": 0.0771,
+    "ws_vs_q_blocks": [
+     0.0751,
+     0.0765,
+     0.0787,
+     0.0762,
+     0.0746,
+     0.0802
+    ],
     "ws_vs_q_verdict": "S slower than Q on mean, min-call, every block and matched",
     "source": "data/feature_enable_p3_measured_gfx950.csv: cell=8,arm=sk4_ws"
    },
@@ -601,6 +689,9 @@
     "identity_binding": "compiled",
     "ws_vs_q_mean": null,
     "ws_vs_q_floor": null,
+    "ws_vs_q_mincall": null,
+    "ws_vs_q_matched": null,
+    "ws_vs_q_blocks": [],
     "ws_vs_q_verdict": null,
     "source": "data/feature_enable_p3_measured_gfx950.csv: cell=9,arm=sk3"
    },
@@ -634,6 +725,9 @@
     "identity_binding": "compiled",
     "ws_vs_q_mean": null,
     "ws_vs_q_floor": null,
+    "ws_vs_q_mincall": null,
+    "ws_vs_q_matched": null,
+    "ws_vs_q_blocks": [],
     "ws_vs_q_verdict": null,
     "source": "data/feature_enable_p3_measured_gfx950.csv: cell=9,arm=sk4"
    },
@@ -667,6 +761,16 @@
     "identity_binding": "compiled",
     "ws_vs_q_mean": 0.0286,
     "ws_vs_q_floor": 0.01,
+    "ws_vs_q_mincall": 0.0314,
+    "ws_vs_q_matched": 0.0288,
+    "ws_vs_q_blocks": [
+     0.0298,
+     0.0287,
+     0.0277,
+     0.0283,
+     0.0298,
+     0.0276
+    ],
     "ws_vs_q_verdict": "S slower than Q on mean, min-call, every block and matched",
     "source": "data/feature_enable_p3_measured_gfx950.csv: cell=9,arm=sk4_ws"
    },
@@ -700,6 +804,9 @@
     "identity_binding": "compiled",
     "ws_vs_q_mean": null,
     "ws_vs_q_floor": null,
+    "ws_vs_q_mincall": null,
+    "ws_vs_q_matched": null,
+    "ws_vs_q_blocks": [],
     "ws_vs_q_verdict": null,
     "source": "data/feature_enable_p3_measured_gfx950.csv: cell=10,arm=sk3"
    },
@@ -733,6 +840,9 @@
     "identity_binding": "compiled",
     "ws_vs_q_mean": null,
     "ws_vs_q_floor": null,
+    "ws_vs_q_mincall": null,
+    "ws_vs_q_matched": null,
+    "ws_vs_q_blocks": [],
     "ws_vs_q_verdict": null,
     "source": "data/feature_enable_p3_measured_gfx950.csv: cell=10,arm=sk4"
    },
@@ -766,6 +876,16 @@
     "identity_binding": "compiled",
     "ws_vs_q_mean": 0.0265,
     "ws_vs_q_floor": 0.01,
+    "ws_vs_q_mincall": 0.0259,
+    "ws_vs_q_matched": 0.0264,
+    "ws_vs_q_blocks": [
+     0.0248,
+     0.0261,
+     0.0277,
+     0.0275,
+     0.0278,
+     0.025
+    ],
     "ws_vs_q_verdict": "S slower than Q on mean, min-call, every block and matched",
     "source": "data/feature_enable_p3_measured_gfx950.csv: cell=10,arm=sk4_ws"
    }

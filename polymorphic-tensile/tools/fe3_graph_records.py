@@ -30,6 +30,16 @@ PT = Path(__file__).resolve().parent.parent
 DATA = PT / "data"
 SCHEMA = "polymorphic-tensile/graph-edit-record/1"
 PATTERN_SCHEMA = "polymorphic-tensile/graph-recovery-pattern/1"
+#: root-level unit metadata on every record and pattern (codex-review-2 round 66), so the numbers
+#: are not mixed with percent-valued schemas
+UNITS = {"delta": "fraction of the reference time: -0.1594 means -15.94%. Edit vs incumbent for "
+                  "*_delta*; S vs Q for ws_vs_q_* and *S_over_Q*",
+         "floor": "fraction, as delta (noise_floor, guard_floor, ws_vs_q_floor)",
+         "time": "microseconds: every field ending in _us, including device_delta_us",
+         "count": "per_xcc_transfers entries name their own unit (whole tiles or SQ_INSTS_MFMA counts); "
+                  "workgroups, inc_workgroups and cap_G count workgroups; items counts work items",
+         "size": "M, N, K and B are problem dimensions in elements",
+         "text": "percentages written inside text fields carry a % sign"}
 FROZEN_AT = "445f17d9415"
 CS = "projects/hipblaslt/tensilelite/src/ContractionSolution.cpp"
 SK = "projects/hipblaslt/tensilelite/src/StreamK.cpp"
@@ -70,6 +80,8 @@ def cell_entries(arms):
                 "verdict": r["verdict"], "guard": r["guard"].split(" (")[0],
                 "cell_enable": r["cell_enable"], "identity_binding": r["identity_binding"],
                 "ws_vs_q_mean": num(r["ws_vs_q_mean"]), "ws_vs_q_floor": num(r["ws_vs_q_floor"]),
+                "ws_vs_q_mincall": num(r["ws_vs_q_mincall"]), "ws_vs_q_matched": num(r["ws_vs_q_matched"]),
+                "ws_vs_q_blocks": [num(x) for x in r["ws_vs_q_blocks"].split()],
                 "ws_vs_q_verdict": r["ws_vs_q_verdict"].split(" (")[0] or None,
                 "source": f"data/{f}: cell={r['cell']},arm={r['arm']}"})
     return out
@@ -225,8 +237,8 @@ def ws_record():
                            "StreamK.hpp:675-678 evenSplitBase)",
                            "[G] c_fix bytes DepthU x (MT0*Abytes + MT1*Bbytes) for mixed-width cells 942:12/15"]},
         "measurement": {"producer": "bench/remote/fe2_run.py fail-closed-v5 (ABBA, 6 blocks), reducer "
-                                    "tools/feature_enable_p2.py analyze with --ids compiled identities (reducer v8 "
-                                    "reproduces the committed tables byte for byte)",
+                                    "tools/feature_enable_p2.py analyze with --ids compiled identities (reducer v9, "
+                                    "one build per run, reproduces the committed tables byte for byte)",
                         "per_cell": cells, "fingerprint": fingerprint(), "per_xcc_transfers": xcc()},
         "verdict": {
             "stealing_runs": "[M] yes: with WorkQueueStealing=1 the certified per-XCC MFMA counts differ from the "
@@ -235,10 +247,10 @@ def ws_record():
                              "is 7/6/7 (codex-review-2 round 48), and only G=14 gives one. The G=15 count (13-18) "
                              "stays conditional on the logical-to-physical XCC mapping. At cap 304 S == Q per XCC "
                              "on the production cells except 3 and 26, where Q itself is unequal per queue, so "
-                             "their S-Q difference is not counted as transfer evidence",
-            "stealing_helps_production": f"[M] no: S/Q wins 0 of {len(sq)}; S slower than Q on every metric in "
-                                         f"{sum(1 for c in sq if (c['ws_vs_q_verdict'] or '').startswith('S slower'))} "
-                                         "gfx950 cells; prediction S/Q = 0 held within the floor elsewhere",
+                             "their S-Q difference is not counted as transfer evidence. The counters come from "
+                             "separate profiled launches: they show that stealing runs on this kernel and cap, "
+                             "not that it ran in each timed block",
+            "stealing_helps_production": sq_score_text(sq),
             "stealing_helps_tail_imbalance": "[M] yes on the fingerprint: S/Q -15.9% (G=14) and -31.6% (G=15) vs "
                                              "predicted -15.8% / -31.6%; 0 at G=16 as predicted",
             "enables": "[M] no DynamicWorkQueue arm is enabled on any production cell; the static Stream-K edit "
@@ -365,12 +377,57 @@ def cell38_record():
     }
 
 
+def sq_score(sq):
+    """The reducer's S/Q verdicts (feature_enable_p2.py cmd_analyze, ws_vs_q_verdict): wins and
+    losses need mean, min-call, every block and the matched estimate beyond the floor; "as
+    predicted" is decided by the mean alone; anything else is unresolved."""
+    def kind(prefix):
+        return [c for c in sq if (c["ws_vs_q_verdict"] or "").startswith(prefix)]
+    score = {"wins": kind("S faster"), "losses": kind("S slower"),
+             "as_predicted": kind("as predicted"), "unresolved": kind("unresolved")}
+    if sum(map(len, score.values())) != len(sq):
+        raise SystemExit("an S/Q verdict is outside win / loss / as predicted / unresolved")
+    return score
+
+
+def outside(c):
+    """The S/Q metrics of a cell that leave its floor, as text (empty when none do)."""
+    f = c["ws_vs_q_floor"]
+    out = [f"{k} {c['ws_vs_q_' + k] * 100:+.2f}%" for k in ("mean", "mincall", "matched")
+           if c["ws_vs_q_" + k] is not None and abs(c["ws_vs_q_" + k]) > f]
+    blocks = [f"{b * 100:+.2f}%" for b in c["ws_vs_q_blocks"] if abs(b) > f]
+    if blocks:
+        out.append(f"{len(blocks)} of {len(c['ws_vs_q_blocks'])} blocks ({' '.join(blocks)})")
+    return ", ".join(out)
+
+
+def described(c):
+    return f"{c['arch']} cell {c['cell']}: {outside(c)} against a {c['ws_vs_q_floor'] * 100:.2f}% floor"
+
+
+def sq_score_text(sq):
+    s = sq_score(sq)
+    mixed = [c for c in s["as_predicted"] if outside(c)]
+    return (f"[M] no. Of {len(sq)} S/Q pairs: {len(s['wins'])} wins; {len(s['losses'])} losses on every "
+            f"metric ({', '.join(c['arch'] + ':' + str(c['cell']) for c in s['losses'])}); "
+            f"{len(s['as_predicted'])} as predicted by the mean (|S/Q| mean within the floor, the "
+            f"reducer's rule), of which {len(mixed)} still have other metrics outside the floor ("
+            + "; ".join(described(c) for c in mixed)
+            + f"); {len(s['unresolved'])} unresolved (" + "; ".join(
+                described(c) + ", the other metrics inside" for c in s["unresolved"]) + ")")
+
+
 def production_sq():
     sq = [c for c in cell_entries({"sk4_ws"}) if c["ws_vs_q_verdict"]]
-    wins = [c for c in sq if (c["ws_vs_q_verdict"] or "").startswith("S faster")]
-    losses = [f"{c['arch']}:{c['cell']}" for c in sq if (c["ws_vs_q_verdict"] or "").startswith("S slower")]
-    return {"cells": len(sq), "wins": len(wins), "losses_on_every_metric": losses,
-            "rest": "within the floor or unresolved"}
+    s = sq_score(sq)
+    def ids(cs):
+        return [f"{c['arch']}:{c['cell']}" for c in cs]
+    mixed = [c for c in s["as_predicted"] if outside(c)]
+    return {"cells": len(sq), "wins": len(s["wins"]), "losses_on_every_metric": ids(s["losses"]),
+            "rest": "within the floor or unresolved",
+            "as_predicted_by_mean": len(s["as_predicted"]),
+            "as_predicted_with_other_metrics_outside": ids(mixed),
+            "unresolved": ids(s["unresolved"])}
 
 
 def patterns():
@@ -416,6 +473,8 @@ def main():
     out.update({PT / "graph" / "patterns" / f"{k}.json": v for k, v in patterns().items()})
     bad = 0
     for path, rec in out.items():
+        rec = {**{k: rec[k] for k in ("schema", "id")}, "units": UNITS,
+               **{k: v for k, v in rec.items() if k not in ("schema", "id")}}
         text = json.dumps(rec, indent=1, sort_keys=False) + "\n"
         if a.check:
             if not path.exists() or path.read_text() != text:
