@@ -1,0 +1,26 @@
+{
+  "schema":"polymorphic-tensile/graph-edit-record/1",
+  "id":"codex-graph-2-dispatch",
+  "session":"codex-graph-2",
+  "overlay_of":"graph/edits/codex-graph-2-service.json",
+  "status":"post-score structural diagnostic only; not the frozen score, not new timings or a release policy",
+  "edit_ops":[
+    {"op":"add_node","node":"cx2.OutputConversion"},
+    {"op":"rewire_edge","src":"GlobalSplitU","via":"cx2.OutputConversion","dst":"TIME"},
+    {"op":"add_edge","edge":"cx2.parallel_post"}
+  ],
+  "nodes":[{"id":"cx2.OutputConversion","kind":"mechanism","definition":"one conversion dispatch if resolved non-grouped GSU requires it OR the resolved reduction is parallel"}],
+  "edges":[
+    {"id":"cx2.gsu_post","src":"GlobalSplitU","dst":"cx2.OutputConversion","kind":"derivation","sign":"0/+","magnitude":"one if g>1 and resolved globalAccumulation not in {0,3}, zero otherwise","regime":"here nonadaptive MB (2) or MBSK (3)"},
+    {"id":"cx2.parallel_post","src":"StreamK","dst":"cx2.OutputConversion","kind":"derivation","sign":"0/+","magnitude":"logical OR with parallel reduction, not a second conversion","regime":"proxy: planned static parallel with grid >= 2*T; dynamic SK4 in this archive does not use that plan"},
+    {"id":"cx2.post_cost","src":"cx2.OutputConversion","dst":"TIME","kind":"performance","sign":"+","magnitude":"add one D only when conversion is required; D=4.882718669 us in diagnostic, sensitivity D>=0","regime":"conditional scenario; D is not a calibrated GEMM intercept"}
+  ],
+  "regime":"Non-grouped batch-1 gfx942/gfx950 Stream-K trials; read the resolved route before use. Retained all original traffic, fixup and ticket terms.",
+  "graph_path":"cx2.gsu_post OR cx2.parallel_post -> cx2.post_cost on both sides. Delta=100*((E+n_edit*D)/(B+n_ref*D)-1). Bound from D=0 and D->infinity.",
+  "units":"latency percent, positive slower; S/Q uses Q and not the g>1 incumbent as reference",
+  "predicted_delta":"graph/codex-2/dispatch.csv:frozen_predicted_pct (primary); conditional_predicted_pct (diagnostic)",
+  "measured_delta":"graph/codex-2/dispatch.csv:measured_pct -> scored.csv:scored_line -> measured_source",
+  "example":{"key":"p2-gfx942/43/sk3","frozen_pct":-31.86036089,"conditional_pct":23.09715376,"measured_pct":33.58},
+  "recovery_pattern":{"remove":"unconditional second dispatch for incumbent g>1","add":"resolved accumulation and reduction guard", "limitation":"helps MBSK but not MB; 37/150 conditional observations outside even the full nonnegative D range plus source floor"},
+  "evidence":["../projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:5542-5551,7399-7403,8142-8149", "tools/feature_enable_p3.py:174-186", "tools/codex_graph2_dispatch.py:diagnostic", "tools/test_codex_graph2.py:Graph.test_conditional_dispatch", "graph/codex-2/dispatch-summary.csv:2-11"]
+}

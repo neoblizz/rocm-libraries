@@ -1,0 +1,59 @@
+{
+  "schema": "polymorphic-tensile/graph-edit-record/1",
+  "id": "codex-graph-2-service",
+  "session": "codex-graph-2",
+  "overlay_of": "graph/graph-v2.json",
+  "base": "6b6fb711d5e985ab14e7c54e0b82518558bfdc0a",
+  "purpose": "Replace serial volume ratios with work on the exposed path; no kernel selection or enable.",
+  "units": "100*(T_edit/T_ref-1), latency percent, positive slower; probe times in microseconds",
+  "status": "frozen hypotheses, historical evaluation; disjoint service identification pending",
+  "edit_ops": [
+    {"op": "add_node", "node": "cx2.IssuePath"},
+    {"op": "add_node", "node": "cx2.Drain"},
+    {"op": "add_node", "node": "cx2.Replay"},
+    {"op": "add_node", "node": "cx2.Exposed"},
+    {"op": "rewire_edge", "src": "TAIL_WAVE_FILL", "via": "cx2.IssuePath", "dst": "TIME"},
+    {"op": "rewire_edge", "src": "QUEUE_ATOMIC", "via": "cx2.Drain", "dst": "TIME"},
+    {"op": "rewire_edge", "src": "GlobalSplitU", "via": "cx2.Replay", "dst": "TIME"},
+    {"op": "rewire_edge", "src": "CHANNEL_CAMPING", "via": "cx2.Exposed", "dst": "TIME"}
+  ],
+  "nodes": [
+    {"id":"cx2.IssuePath","kind":"mechanism","definition":"max of serial CU service and chip-wide byte floors"},
+    {"id":"cx2.Drain","kind":"mechanism","definition":"terminal queue probes, no speculative skew advantage"},
+    {"id":"cx2.Replay","kind":"mechanism","definition":"interleaved split stride exceeds two 256-byte read granules"},
+    {"id":"cx2.Exposed","kind":"mechanism","definition":"mandatory collisions after opposing-panel reuse and the compute floor"}
+  ],
+  "edges": [
+    {"id":"cx2.schedule","src":"StreamK","dst":"TAIL_WAVE_FILL","kind":"performance","sign":"+/-","magnitude":"schedule.steps versus ceil(T*g/C)*ceil(I/g); resolve incumbent g before cut","regime":"static or declared queue"},
+    {"id":"cx2.lane","src":"TAIL_WAVE_FILL","dst":"cx2.IssuePath","kind":"performance","sign":"+","magnitude":"steps*max(operations/peak_CU,panel/local_rate,dependent_us/2)+segments*output/local_rate","regime":"gfx942 or cycle-scaled gfx950"},
+    {"id":"cx2.bus","src":"BW_SATURATION","dst":"cx2.IssuePath","kind":"performance","sign":"+","magnitude":"floor above lane by max(compulsory/HBM,panel_traffic/L2)","regime":"CDNA"},
+    {"id":"cx2.fix","src":"PARTIAL_TILE_FIXUP","dst":"TIME","kind":"performance","sign":"+","magnitude":"levels*(dependent_us+2*partial/local_rate); incumbent GSU>1 instead costs dispatch+2*g*T*partial/MALL","regime":"tree log2 levels; queue arrival s-1 reads"},
+    {"id":"cx2.book","src":"PERSISTENT_TILE_OVERHEAD","dst":"TIME","kind":"performance","sign":"+","magnitude":"218 cycles per path segment","regime":"persistent only, instruction proxy"},
+    {"id":"cx2.work","src":"cx2.IssuePath","dst":"TIME","kind":"performance","sign":"+","magnitude":"one dispatch + exposed issue service","regime":"CDNA"},
+    {"id":"cx2.queue","src":"StreamKDynamicQueue","dst":"QUEUE_ATOMIC","kind":"performance","sign":"+","magnitude":"d(items,q)+d(grid,q) claims at bank q","regime":"eight home queues"},
+    {"id":"cx2.steal","src":"WorkQueueStealing","dst":"QUEUE_ATOMIC","kind":"performance","sign":"+","magnitude":"add d(grid,q-1) terminal probes; no extra valid items","regime":"one-neighbour queue only"},
+    {"id":"cx2.drain","src":"QUEUE_ATOMIC","dst":"cx2.Drain","kind":"performance","sign":"+","magnitude":"max((rounds+1+steal)*dependent_us,ticket_us*max_bank_count/38)","regime":"equal item time, no skew"},
+    {"id":"cx2.drain_time","src":"cx2.Drain","dst":"TIME","kind":"performance","sign":"+","magnitude":"one drain per queue path; S/Q divides S by the complete Q path","regime":"queue or steal"},
+    {"id":"cx2.driver","src":"StaggerU","dst":"K_START_SPREAD","kind":"performance","sign":"+/-","magnitude":"clamped, shifted tile starts on mapped free axis; USO1 cuts to one","regime":"TN gfx1201"},
+    {"id":"cx2.collision","src":"K_START_SPREAD","dst":"CHANNEL_CAMPING","kind":"performance","sign":"+/-","magnitude":"weighted same-class pairs divided by opposite tile count, forced/possible for uncertain row phase","regime":"4096 B period, 256 B classes, not measured channel mapping"},
+    {"id":"cx2.exposure","src":"CHANNEL_CAMPING","dst":"cx2.Exposed","kind":"performance","sign":"+","magnitude":"collision*pair_debt*min(1,largest_operand/64MiB)","regime":"dense or declared placement"},
+    {"id":"cx2.address_time","src":"cx2.Exposed","dst":"TIME","kind":"performance","sign":"+/-","magnitude":"max(issue,1+exposure+reload); project unit ratio onto interval then express as percent","regime":"signed address bounds, layout costs before projection"},
+    {"id":"cx2.split","src":"GlobalSplitU","dst":"K_START_SPREAD","kind":"substitution","sign":"+/-","magnitude":"replace free driver by part*DU or part*ceil(I/g)*DU when coalesced","regime":"same MultipleBuffer kernel, USO1"},
+    {"id":"cx2.stride","src":"GlobalSplitU","dst":"cx2.Replay","kind":"performance","sign":"+","magnitude":"sum share of reusable operands with g*DU*word>512 B","regime":"GSUC=0, split>1, PGR2"},
+    {"id":"cx2.spill","src":"cx2.Replay","dst":"TIME","kind":"performance","sign":"+","magnitude":"replay*at_risk inside read path; common row phase, max with issue","regime":"f16 MT64x64x64 only"},
+    {"id":"cx2.reduce","src":"REDUCTION_TRAFFIC","dst":"TIME","kind":"performance","sign":"+","magnitude":"2*g*M*N*4/compulsory bytes in series","regime":"MultipleBuffer with post kernel"}
+  ],
+  "regime": "Single problem, batch one; physical settings, not solution substitution. Only retired paths with validation belong in a guarded comparison.",
+  "graph_path": {
+    "static":["cx2.schedule","cx2.lane","cx2.bus","cx2.work","cx2.fix","cx2.book"],
+    "queue":["static","cx2.queue","cx2.drain","cx2.drain_time"],
+    "steal":["queue","cx2.steal"],
+    "steal_increment":["steal","divide_by:queue"],
+    "address":["cx2.driver","cx2.collision","cx2.exposure","cx2.address_time"],
+    "split":["cx2.driver","cx2.split","cx2.collision","cx2.exposure","cx2.stride","cx2.spill","cx2.reduce"],
+    "identity":[]
+  },
+  "predicted_delta": "graph/codex-2/prior.csv:predicted_pct; probes graph/codex-2/prior.json:pre_measurement",
+  "measured_delta": "Historical delta_pct joined by frame,line,key in graph/codex-2/prior.json:ledgers; no new measurements in this freeze",
+  "evidence": ["tools/codex_graph2.py:predict", "tools/codex_graph2_freeze.py:population", "notes/codex-graph-2.md", "graph/codex-2/prior.json:sources"]
+}

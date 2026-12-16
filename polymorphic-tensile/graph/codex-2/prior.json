@@ -1,0 +1,53 @@
+{
+  "base": "6b6fb711d5e985ab14e7c54e0b82518558bfdc0a",
+  "model": "tools/codex_graph2.py",
+  "sources": {
+    "graph/codex/measurements.csv": "ffa844cb8fd661507afa745279dd591fe25028f2b1e242da65bad4a91ee2398d",
+    "graph/codex/p3-replay.csv": "b114ece36902ce2dfba718738b3b851bc152bb6ba649d27548dd6dd6392ef939",
+    "graph/measurements.csv": "29ce0ee56410c112a1d93adf4d3224b53035b1907f555d8dc23c0f85ef82cb85",
+    "data/feature_enable_p3_frozen_gfx942.csv": "1b196af47b2c7886d39a9fbf9272b2e2a40937d3f4d1064fd166395ddeb40026",
+    "data/feature_enable_p3_frozen_gfx950.csv": "8ac957414a88f084bb64d50b1ef9480145f488ff829d8dc29648a4b0c5499a16",
+    "data/codex_ws_plan.json": "6cf10654b7e4cb19cb1e05269f85ea89f9c1525d14dd133b7eeeddd1ebbbf605",
+    "data/codex_ws_slots.csv": "25f16a1f498e0a89db05c4853fc987931adbc33b39129ba2ea1c3cbf9b91b437",
+    "tools/codex_graph_model.py": "963f8cda6f77f785bc0d9e00ab70bbf334b0a502c2d42f427df4040d44e952f3",
+    "tools/codex_graph_evidence.py": "96e40317a9b9cd52a661099708f2f9908599723a483c5a4e1d87813e81a52cb5"
+  },
+  "services": {
+    "collision": 0.5,
+    "replay": 1.0,
+    "dispatch_us": 2.0,
+    "dependent_us": 0.1219047619047619,
+    "ticket_us": 0.1580952380952381
+  },
+  "model_sha256": "ed2b29409d71880c7b2f526cc918b0f8bcd406f7dd63de4566dd0eb032aa2ac5",
+  "predictions_sha256": "9560d10e7a24ebd39cb0a100a6fc5a1eef30f451c52744db30788209e5c694bb",
+  "ledgers": {
+    "predecessor": "graph/codex/measurements.csv",
+    "transfer": "graph/codex/p3-replay.csv"
+  },
+  "n": 809,
+  "pre_measurement": {
+    "priors": {
+      "collision": 0.5,
+      "replay": 1.0,
+      "dispatch_us": 2.0,
+      "dependent_us": 0.1219047619047619,
+      "ticket_us": 0.1580952380952381
+    },
+    "rdna_pct": {
+      "collision": 21.862657236488168,
+      "replay": 127.35022906237302
+    },
+    "cdna_us": {
+      "empty": 2.0,
+      "chain64": 9.801904761904762,
+      "pop64": 12.118095238095238,
+      "chain128": 17.603809523809524,
+      "pop128": 22.236190476190476
+    },
+    "cdna_pct": {
+      "chain": 79.5958025650991,
+      "pop": 83.49575605155613
+    }
+  }
+}

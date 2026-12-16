@@ -1,0 +1,13 @@
+trigger_mid,compensation_mid,action,problem,canonical_pct,within_repeat_pct,prior_pct,identified_pct,trigger_line,split_line,source
+mb9cf8a5a84,m8ad848399a,optb_b4,gfx1201|3584|128|18944|1,-33.61,-33.58374534,20.92760532,16.39674103,699,697,"bench/gfx1201/results/uso_col_optb4c_ab_summary_gfx1201.csv:6,8"
+m9ddf8970ff,m1eaad7c229,optb_b4,gfx1201|3584|128|18944|1,-32.785,-32.78536648,20.92760532,16.39674103,709,706,bench/gfx1201/results/uso_col_optb_ab_summary_gfx1201.csv:7-8
+m42871fa9b5,m2fd9e8d811,optb_b4,gfx1201|4096|128|14336|1,-13.869,-13.8624464,2.16794104,6.92317359,696,694,"bench/gfx1201/results/uso_col_optb4c_ab_summary_gfx1201.csv:2,5"
+md242d4b33c,mebd0f7c0fe,optb_b4,gfx1201|4096|128|14336|1,-16.176,-16.17592959,2.16794104,6.92317359,704,701,bench/gfx1201/results/uso_col_optb_ab_summary_gfx1201.csv:2-3
+m9ddf8970ff,m45cc72fc5c,optb_b8,gfx1201|3584|128|18944|1,7.86,7.85899265,123.47980129,77.36580937,709,707,bench/gfx1201/results/uso_col_optb_ab_summary_gfx1201.csv:7-8
+md242d4b33c,m6cb411ebbe,optb_b8,gfx1201|4096|128|14336|1,54.547,54.53553817,89.02412792,64.23401794,704,702,bench/gfx1201/results/uso_col_optb_ab_summary_gfx1201.csv:2-3
+m9ddf8970ff,mafd491c3ba,optb_b16,gfx1201|3584|128|18944|1,24.935,24.92065439,141.03429828,96.28775136,709,705,bench/gfx1201/results/uso_col_optb_ab_summary_gfx1201.csv:7-8
+md242d4b33c,m78c77ce2cc,optb_b16,gfx1201|4096|128|14336|1,71.054,71.04053395,108.91565533,87.09161044,704,700,bench/gfx1201/results/uso_col_optb_ab_summary_gfx1201.csv:2-3
+m9ddf8970ff,m03a20d8939,optb_b8rt,gfx1201|3584|128|18944|1,7.768,7.76778854,123.47980129,77.36580937,709,708,bench/gfx1201/results/uso_col_optb_ab_summary_gfx1201.csv:7-8
+md242d4b33c,m38b839c296,optb_b8rt,gfx1201|4096|128|14336|1,54.123,54.12019984,89.02412792,64.23401794,704,703,bench/gfx1201/results/uso_col_optb_ab_summary_gfx1201.csv:2-3
+mb9cf8a5a84,ma73320d779,optb_b4c,gfx1201|3584|128|18944|1,-33.023,-32.99581067,14.96528434,12.99327824,699,698,"bench/gfx1201/results/uso_col_optb4c_ab_summary_gfx1201.csv:6,8"
+m42871fa9b5,m484f8fb940,optb_b4c,gfx1201|4096|128|14336|1,-14.19,-14.22237693,-2.7398427,3.88044388,696,695,"bench/gfx1201/results/uso_col_optb4c_ab_summary_gfx1201.csv:2,5"

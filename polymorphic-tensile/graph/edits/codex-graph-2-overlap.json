@@ -1,0 +1,23 @@
+{
+  "schema":"polymorphic-tensile/graph-edit-record/1",
+  "id":"codex-graph-2-overlap",
+  "session":"codex-graph-2",
+  "overlay_of":"graph/edits/codex-graph-2-service.json",
+  "status":"analytic non-identifiability witness, not a new price or a measured hardware mechanism",
+  "edit_ops":[
+    {"op":"add_node","node":"cx2.UnpricedPhase"},
+    {"op":"rewire_edge","src":"cx2.Exposed","via":"cx2.UnpricedPhase","dst":"TIME"}
+  ],
+  "nodes":[{"id":"cx2.UnpricedPhase","kind":"guard","definition":"interval includes equal time for every nonnegative collision cost, despite a changed address path"}],
+  "edges":[
+    {"id":"cx2.phase_test","src":"cx2.Exposed","dst":"cx2.UnpricedPhase","kind":"derivation","sign":"0","regime":"unit serial costs, identical issue floor, nonnegative reload","magnitude":"f_base<=p_edit AND f_edit<=p_base for forced f and possible p"},
+    {"id":"cx2.no_parity","src":"cx2.UnpricedPhase","dst":"TIME","kind":"constraint","sign":"unknown","regime":"nonidentity, phase_test true","magnitude":"keep zero in score but forbid interpreting projected zero as parity or a baseline for guaranteed recovery"}
+  ],
+  "regime":"gfx1201, 3584x128x18944 TN f16, scoped 729 / full 10613, g=4 either layout",
+  "graph_path":"remove StaggerU -> cx2.collision -> cx2.exposure -> cx2.phase_test; divide cx2.split + cx2.reduce path by projected clamp. Minimum ratio min(1+extra,split_debt/split_base).",
+  "units":"latency percent vs USO=1 g=1, positive slower",
+  "predicted_delta":{"minimum_pct":10.37037037,"point_pct":[16.39674103,12.99327824,16.39674103]},
+  "measured_delta":{"pct":[-33.58374534,-32.99581067,-32.78536648]},
+  "recovery_pattern":{"remove":"StaggerU","try_same_kernel":"four-way split","status":"reject price as a recovery predictor; changing collision amplitude cannot repair these signs"},
+  "evidence":["graph/codex-2/split-bounds.csv:2-4", "graph/codex-2/exposure.csv:2-10", "graph/edits/codex-graph-2-split.json:contrasts", "tools/codex_graph2_exposure.py:certificate,split_floor", "tools/test_codex_graph2.py:Graph.test_structurally_zero_clamp"]
+}
