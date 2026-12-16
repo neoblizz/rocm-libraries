@@ -51,6 +51,7 @@ ARCH = {
     "gfx1201": {
         "label": "RDNA4, Radeon RX 9070 XT class (local workstation)",
         "cu": 64, "clock_ghz": 2.97,
+        "default_wgm": 8,   # ASSUMPTION when a row lacks WGM: every gfx1201 pin read shows WGM8
         "peak_tflops": {"f16": 194.7, "bf16": 194.7, "fp8": 389.3, "bf8": 389.3, "f32": 48.7,
                         "i8": 389.3},
         "dram_gbs": 640.0, "bus_bits": 256, "mall_mb": 64, "l2_mb": 8,
@@ -139,6 +140,11 @@ PRIOR_CONSTANTS = {
            "meaning": "phase-lock decay: sigma(I)=I0/(I0+I) is the fraction of the loop in which "
                       "workgroups launched together stay K-aligned",
            "provenance": "prior: one DepthU-64 sweep of K=4096"},
+    "kappa_reuse": {"value": 0.0, "unit": "fraction of the redundant panel bytes paid",
+                    "meaning": "memory-time inflation per unit of redundant operand-panel "
+                               "traffic when resident workgroups sharing a panel start the K "
+                               "loop at different offsets (SHARED_OPERAND_REUSE)",
+                    "provenance": "untrained prior 0"},
     "kappa_local": {"value": 0.0, "unit": "fractional slowdown",
                     "meaning": "per-workgroup channel-span penalty (a workgroup whose per-iteration "
                                "A chunk sits on few channels)",
@@ -426,6 +432,12 @@ V2_NODES = [
     _node("CHANNEL_CAMPING", "mechanism",
           expr="dlnT = ln(smax(r*(1 + kappa_camp*sigma*h(D_g)), 1)/smax(r, 1)), r = rho/rho0, "
                "h(D)=(C/D-1)/(C-1), smax = 4-norm"),
+    _node("CONCURRENCY_WINDOW", "derived_runtime",
+          expr="first CUs x occupancy x GSU workgroups in DefaultWGM dispatch order "
+               "(WorkGroupMappingAlgos.py:359-439)"),
+    _node("SHARED_OPERAND_REUSE", "mechanism",
+          expr="sum over resident panel groups of distinct K starts x panel bytes / "
+               "(groups x panel bytes) - 1"),
     _node("WG_SPAN_PENALTY", "mechanism",
           expr="dlnT = ln(smax(r*(1 + kappa_local*h(D_l)), 1)/smax(r, 1))"),
     _node("REDUCTION_TRAFFIC", "mechanism",
@@ -620,6 +632,28 @@ V2_EDGES = [
           magnitude={"form": "ln(1 + kappa_camp*phi*sigma*h(D_g))", "params": ["kappa_camp"]},
           provenance=[{"type": "measurement", "at": "graph/measurements.csv (calibrated)"}],
           confidence="medium"),
+    _edge("der:WorkGroupMapping->CONCURRENCY_WINDOW", "WorkGroupMapping", "CONCURRENCY_WINDOW",
+          "derivation", provenance=[{"type": "code", "at": "tensilelite/tensilelite/Components/"
+                                                         "WorkGroupMappingAlgos.py:359-439"}]),
+    _edge("der:archCaps.CUCount->CONCURRENCY_WINDOW", "archCaps.CUCount", "CONCURRENCY_WINDOW",
+          "derivation"),
+    _edge("der:CONCURRENCY_WINDOW->CHANNEL_CAMPING", "CONCURRENCY_WINDOW", "CHANNEL_CAMPING",
+          "derivation", note="K-start phases are counted over the RESIDENT tiles only"),
+    _edge("der:CONCURRENCY_WINDOW->SHARED_OPERAND_REUSE", "CONCURRENCY_WINDOW",
+          "SHARED_OPERAND_REUSE", "derivation"),
+    _edge("perf:StaggerUMapping->SHARED_OPERAND_REUSE", "StaggerUMapping", "SHARED_OPERAND_REUSE",
+          "perf", sign="+/-", magnitude={"form": "reuse_excess(mapping, SU_eff, window)"},
+          regime={"unconditional": True},
+          provenance=[{"type": "measurement", "at": "notes/codex-col-parity.md:262-273 and "
+                                                    "graph/edits/codex-col-parity-band.json "
+                                                    "(column mode slower where B panels are "
+                                                    "shared by the resident M tiles)"}],
+          confidence="low"),
+    _edge("perf:SHARED_OPERAND_REUSE->TIME", "SHARED_OPERAND_REUSE", "TIME", "perf", sign="+",
+          magnitude={"form": "ln(smax(r(1+kappa_reuse*reuse_excess),1)/smax(r,1))",
+                     "params": ["kappa_reuse"]}, regime={"unconditional": True},
+          provenance=[{"type": "measurement", "at": "graph/measurements.csv (calibrated)"}],
+          confidence="low"),
     _edge("perf:WG_CHANNEL_SPAN->WG_SPAN_PENALTY", "WG_CHANNEL_SPAN", "WG_SPAN_PENALTY", "perf",
           sign="-", magnitude={"form": "h(D_l)"}, confidence="low"),
     _edge("perf:WG_SPAN_PENALTY->TIME", "WG_SPAN_PENALTY", "TIME", "perf", sign="+",
@@ -1276,13 +1310,43 @@ def operand_channels(F, MTx, K, DU, bpe, kcontig, koffs_by_tile, P, gran, C,
         tstride = MTx * bpe
         oscale = pitch
         chunk = MTx * bpe
-    q = {(t * tstride + o * oscale) % P for t, offs in enumerate(koffs_by_tile) for o in offs}
+    items = koffs_by_tile.items() if isinstance(koffs_by_tile, dict) else \
+        enumerate(koffs_by_tile)
+    q = {(t * tstride + o * oscale) % P for t, offs in items for o in offs}
     bases_g = _sumset_mod(rows, q, P)
     D_g = min(C, len(_channels(bases_g, chunk, P, gran)))
     D_l = min(C, len(_channels(rows, chunk, P, gran)))
     R = min(C, len({(r // gran) for r in rows}))
     G = min(C, ceil_div(chunk, gran))
     return D_g, D_l, R, G
+
+
+def wgm_tile(s, T0, T1, wgm):
+    """Hardware dispatch serial s (WG0 fastest) -> logical tile (t0, t1) after DefaultWGM
+    (Components/WorkGroupMappingAlgos.py:359-439): within a block of |WGM| tiles along the
+    second index, consecutive workgroups walk that index first (WGM <= 1: identity)."""
+    h0, h1 = s % T0, s // T0
+    W = abs(int(wgm or 1))
+    if W <= 1 or (0 <= int(wgm) <= 1):
+        return h0, h1
+    if wgm > 0:
+        first, second, nf, ns = h0, h1, T0, T1
+    else:
+        first, second, nf, ns = h1, h0, T1, T0
+    block = second // W
+    ser = first + (second % W) * nf
+    q = ns // W
+    rem = (ns - W * q) or W
+    div = rem if block >= q else W
+    nfirst, nsecond = ser // div, ser % div + block * W
+    return (nfirst, nsecond) if wgm > 0 else (nsecond, nfirst)
+
+
+def resident_tiles(T0, T1, wgm, n_res):
+    """The first n_res workgroups in dispatch order: the tiles that run CONCURRENTLY (residency =
+    CUs x occupancy), not a rectangle of up to 4C tiles along each axis."""
+    n = min(T0 * T1, max(1, int(n_res)))
+    return [wgm_tile(s, T0, T1, wgm) for s in range(n)]
 
 
 def _koffs_by_tile(own0, n_own, n_other, mapping, mask, T0, T1, stride_el, split):
@@ -1342,11 +1406,39 @@ def _mechanism_state(cell):
     # K-start offsets in K elements: stagger (StaggerUIter << shift) x DepthU, plus split starts
     stride_el = (1 << shift) * DU
     split = split_starts_k(K, DU, g, cell.get("GSUC", 0)) if g > 1 else [0]
-    cap = 4 * C
-    n0, n1 = min(t0, cap), min(t1, cap)
-    koffs_a = _koffs_by_tile(True, n0, n1, mapping, mask, t0, t1, stride_el, split)
-    koffs_b = _koffs_by_tile(False, n1, n0, mapping, mask, t0, t1, stride_el, split)
-    k_offsets = sorted(set().union(*koffs_a)) if koffs_a else [0]
+    if CONCURRENCY == "rectangle":                  # legacy: up to 4C tiles per axis
+        cap = 4 * C
+        n0, n1 = min(t0, cap), min(t1, cap)
+        koffs_a = _koffs_by_tile(True, n0, n1, mapping, mask, t0, t1, stride_el, split)
+        koffs_b = _koffs_by_tile(False, n1, n0, mapping, mask, t0, t1, stride_el, split)
+        res = [(x, y) for x in range(n0) for y in range(n1)]
+    else:                                           # resident window in WGM dispatch order
+        wgm = cell.get("WGM")
+        wgm = int(wgm) if str(wgm).lstrip("-").isdigit() else a.get("default_wgm", 1)
+        occ = cell.get("occupancy")
+        occ = int(occ) if str(occ).isdigit() and int(occ) > 0 else 1
+        res = resident_tiles(t0, t1, wgm, a["cu"] * occ * g)
+        koffs_a, koffs_b = {}, {}
+        for x, y in res:
+            j = stagger_j(x, y, mapping, mask, t0, 0, t1)
+            offs = {j * stride_el + z for z in split}
+            koffs_a.setdefault(x, set()).update(offs)
+            koffs_b.setdefault(y, set()).update(offs)
+    k_offsets = sorted(set().union(*(koffs_a.values() if isinstance(koffs_a, dict)
+                                     else koffs_a))) or [0]
+    # SHARED_OPERAND_REUSE: resident workgroups that share an operand panel but start the K loop
+    # at different offsets fetch that panel once per distinct offset instead of once
+    grp_a, grp_b = {}, {}
+    for x, y in res:
+        j = stagger_j(x, y, mapping, mask, t0, 0, t1)
+        grp_a.setdefault(x, set()).add(j)
+        grp_b.setdefault(y, set()).add(j)
+    ideal = len(grp_a) * MT0 * (bpe) + len(grp_b) * MT1 * (BPE.get(cell.get("dtypeB"), bpe)
+                                                          if cell.get("dtypeB") else bpe)
+    actual = sum(len(v) for v in grp_a.values()) * MT0 * bpe + \
+        sum(len(v) for v in grp_b.values()) * MT1 * (BPE.get(cell.get("dtypeB"), bpe)
+                                                    if cell.get("dtypeB") else bpe)
+    reuse_excess = actual / ideal - 1.0 if ideal else 0.0
     layout = cell.get("layoutA", "natural") or "natural"
     pad = int(cell.get("panel_pitch", 256)) if layout == "PanelPitchA" else 0
     ta = str(cell.get("transA", "T")).upper()
@@ -1360,6 +1452,7 @@ def _mechanism_state(cell):
     wa = ba / float(ba + bb) if (ba + bb) else 1.0
     S_split = len({(y * bpe) % P // gran for y in split}) if g > 1 else 1
     return {"SU_eff": su_eff, "S_stagger": s_stag, "S_split": S_split, "S": len(k_offsets),
+            "reuse_excess": reuse_excess, "n_resident": len(res),
             "S_panel": (min(C, t0, P // max(gran, pad)) if pad else 1),
             "R": R_a, "G": G_a, "D_g": Dg_a, "D_l": Dl_a, "D_g_B": Dg_b, "D_l_B": Dl_b,
             "w_A": wa, "C": C, "P": P, "tiles0": t0, "tiles1": t1,
@@ -1373,6 +1466,7 @@ def phi(rho, rho0):
 
 
 SMAX_P = 4.0          # smoothness of the roofline max (fixed, not fitted)
+CONCURRENCY = "window"    # "window": resident workgroups in WGM order; "rectangle": legacy
 
 
 def _smax(a, b, p=SMAX_P):
@@ -1409,6 +1503,8 @@ def log_cost(cell, k, base_us=None, st=None):
     # r = rho/rho0 places the knee (rho from public peaks; rho0 absorbs achievable-vs-peak).
     out["CHANNEL_CAMPING"] = roof_log(r, k["kappa_camp"] * sg * hg)
     out["WG_SPAN_PENALTY"] = roof_log(r, max(0.0, k["kappa_local"]) * hl)
+    out["SHARED_OPERAND_REUSE"] = roof_log(r, max(0.0, k.get("kappa_reuse", 0.0)) *
+                                           st.get("reuse_excess", 0.0))
     t_base = base_us or cell.get("base_us") or rg["t_est_us"]
     g = st["g"]
     a = arch_of(cell)

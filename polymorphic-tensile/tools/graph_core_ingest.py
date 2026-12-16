@@ -727,6 +727,75 @@ def src_streamk(sink):
                           f"{float(r['predicted_delta']) * 100:+.1f}% (pre-registered)")
 
 
+def src_streamk_p3(sink):
+    """feature-enable phase 3 (merged at 8f4c2e40182): sk3 / sk4 (dynamic work queue) / sk4_ws and
+    S/Q per cell, joined to the frozen plan table with identity checks.  HELD-OUT ONLY
+    (orchestrator 07:53): every row carries an exclude reason, so no calibration ever reads it;
+    the graph's frozen predictions are scored in graph/eval/p3_heldout.json."""
+    hold = ("held-out only (orchestrator 2026-12-16 07:53): never calibrate; scored against "
+            "graph/edits/graph-core-p3-frozen.json in graph/eval/p3_heldout.json")
+    for arch in ("gfx942", "gfx950"):
+        rel = f"data/feature_enable_p3_measured_{arch}.csv"
+        frel = f"data/feature_enable_p3_frozen_{arch}.csv"
+        if not os.path.exists(P(rel)):
+            continue
+        frozen = {r["cell"]: (i, r) for i, r in enumerate(read(frel))}
+        for i, r in enumerate(read(rel)):
+            if not r.get("arm") or r.get("meas_delta_mean") in ("", None):
+                continue
+            fi, f = frozen[r["cell"]]
+            mism = [k for k in ("M", "N", "B", "K", "file", "solution") if f[k] != r[k]]
+            if mism:
+                raise ValueError(f"{rel}:{i + 2} does not match {frel}:{fi + 2} on {mism}")
+            pk = gc.parse_kernel_name(r["inc_kernel"])
+            da = _dt(f["pt_DataTypeA"]) or _dt(f["pt_DataType"])
+            db = _dt(f["pt_DataTypeB"]) or da
+            dd = _dt(f["pt_DestDataType"]) or da
+            T = int(f["tiles"])
+            if r["arm"] == "sk3":
+                edit = "add_node(StreamK)"
+            else:
+                items = int(f["sk4_dyn_items"] if r["arm"] == "sk4" else f["sk4_ws_dyn_items"])
+                edit = (f"add_node(StreamK,WA=queue,grid={r['edit_final']},"
+                        f"parts={max(1, items // T)})")
+                if r["arm"] == "sk4_ws":
+                    edit += ";add_node(WorkQueueStealing)"
+            valid = "yes" if r["edit_valid"] == "pass" and r["inc_valid"] == "pass" else \
+                ("FAIL" if "FAIL" in (r["edit_valid"], r["inc_valid"]) else "unvalidated")
+            occ = int(f["occupancy"]) if f["occupancy"].lstrip("-").isdigit() and \
+                int(f["occupancy"]) > 0 else ""
+            common = dict(arch=arch, dtype=da[0], dtypeB=db[0] if db != da else "",
+                          bpe_d=dd[1], ws_bpe=f["ws_bpe"], occupancy=occ,
+                          transA="T" if f["pt_TransposeA"] == "True" else "N",
+                          transB="T" if f["pt_TransposeB"] == "True" else "N",
+                          shape=f"{arch}-cell{r['cell']}", M=r["M"], N=r["N"], K=r["K"],
+                          batch=r["B"] or 1, selection="pinned", solution=r["solution"],
+                          MT0=pk.get("MT0"), MT1=pk.get("MT1"), DU=pk.get("DU"),
+                          GSU_inc=r["gsu_eff"], valid=valid, exclude=hold,
+                          base_us=r["inc_mean_us"], coverage=r["blocks"],
+                          source=ref(rel, i) + "; " + ref(frel, fi))
+            tags = ["phase=P3", f"arm={r['arm']}", f"verdict={r['verdict']}",
+                    f"planned_grid={f['sk_grid']}", f"final_grid={r['edit_final']}"]
+            sink.add(case="streamk", edit_id=f"p3_{r['arm']}", edit=edit, base_edit="",
+                     meas_pct=round(100 * float(r["meas_delta_mean"]), 3),
+                     noise_pct=round(100 * float(r["floor_used"]), 3),
+                     noise_kind="measured A/A floor (max of 1% and the A/A spread)",
+                     n=r.get("n_edit", ""), base_ref="incumbent", tags=tags,
+                     note="notes/feature-enable.md section 12 (phase 3)", **common)
+            if r["arm"] == "sk4_ws" and r.get("ws_vs_q_mean"):
+                q_items = int(f["sk4_dyn_items"])
+                sink.add(case="work_stealing", edit_id="p3_SQ",
+                         edit="add_node(WorkQueueStealing)",
+                         base_edit=(f"add_node(StreamK,WA=queue,grid={r['edit_final']},"
+                                    f"parts={max(1, q_items // T)})"),
+                         meas_pct=round(100 * float(r["ws_vs_q_mean"]), 3),
+                         noise_pct=round(100 * float(r["ws_vs_q_floor"]), 3),
+                         noise_kind="measured S/Q floor", n=r.get("n_edit", ""),
+                         base_ref="queue arm sk4 (S/Q)",
+                         tags=tags + [f"sq_verdict={r['ws_vs_q_verdict']}"],
+                         note="notes/feature-enable.md section 12 (S/Q)", **common)
+
+
 WS_TYPES = {"f8_fnuz_r": "fp8", "bf8_fnuz_r": "bf8", "f8_r": "fp8", "bf8_r": "bf8",
             "f16_r": "f16", "bf16_r": "bf16", "f32_r": "f32"}
 
@@ -1126,7 +1195,7 @@ def src_codex_col_band(sink, kt):
         cell = m["cell"]
         kc = _ccp_cell(cell)
         b = int(m["b"])
-        sink.add(case="column_mode", edit_id="ccp_band_FA",
+        sink.add(case="col_stagger_cap", edit_id="ccp_band_FA",
                  edit=f"{E_USO2};set(StaggerU={b})", base_edit="",
                  meas_pct=round(float(m["measured_delta_pct"]), 4),
                  noise_pct=round(float(m["paired_sd_pp"]), 4),
@@ -1170,14 +1239,14 @@ def src_uso_col_parity(sink, kt):
                  tags=tg + [f"reps={r['col_vs_off_reps']}"] +
                  (["null_edit"] if kc["mapping"] == 0 else []), **common)
         if (su_e1, sh_e1, mp_e1) == (su_c, sh_c, mp_c):
-            sink.add(case="col_keep_start", edit_id="ucp_E1_identity", edit=E_USO2,
+            sink.add(case="col_stagger_cap", edit_id="ucp_E1_identity", edit=E_USO2,
                      base_edit="", meas_pct=float(r["e1_vs_off_pct"]), n=r["runs_e1"],
                      exclude="replicate of the COL arm: identical launch word (E1 did not fire)",
                      tags=tg + [f"reps={r['e1_vs_off_reps']}",
                                 f"pred={r['pred_e1_vs_off']}",
                                 f"verdict={r['verdict_e1_vs_off']}"], **common)
         else:
-            sink.add(case="col_keep_start", edit_id="ucp_E1",
+            sink.add(case="col_stagger_cap", edit_id="ucp_E1",
                      edit=f"{E_USO2};set(StaggerU={su_e1})", base_edit="",
                      meas_pct=float(r["e1_vs_off_pct"]), n=r["runs_e1"],
                      tags=tg + [f"reps={r['e1_vs_off_reps']}",
@@ -1243,6 +1312,7 @@ def main():
                      "strip", "notes/codex-remap-r2.md (strip round; block-median reduction)")
     src_streamk(sink)
     src_ws(sink)
+    src_streamk_p3(sink)
     src_graph_edit_v1(sink, kt)
     src_e3(sink, kt)
     src_e2(sink, kt)

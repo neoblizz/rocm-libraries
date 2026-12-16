@@ -17,6 +17,7 @@
    "label": "RDNA4, Radeon RX 9070 XT class (local workstation)",
    "cu": 64,
    "clock_ghz": 2.97,
+   "default_wgm": 8,
    "peak_tflops": {
     "f16": 194.7,
     "bf16": 194.7,
@@ -120,6 +121,12 @@
    "meaning": "phase-lock decay: sigma(I)=I0/(I0+I) is the fraction of the loop in which workgroups launched together stay K-aligned",
    "provenance": "prior: one DepthU-64 sweep of K=4096"
   },
+  "kappa_reuse": {
+   "value": 0.0,
+   "unit": "fraction of the redundant panel bytes paid",
+   "meaning": "memory-time inflation per unit of redundant operand-panel traffic when resident workgroups sharing a panel start the K loop at different offsets (SHARED_OPERAND_REUSE)",
+   "provenance": "untrained prior 0"
+  },
   "kappa_local": {
    "value": 0.0,
    "unit": "fractional slowdown",
@@ -151,16 +158,22 @@
    "provenance": "prior: 0"
   },
   "t_fixed_us": {
-   "value": 5.5,
+   "value": 0.0,
    "unit": "us",
    "meaning": "part of a measured kernel time that does not scale with the critical path (launch, first-load and store latency)",
-   "provenance": "prior: measured single-tile single-iteration kernels on gfx950 (cells 6 and 7: 5.5 and 5.6 us, notes/feature-enable.md section 11.4)"
+   "provenance": "untrained prior 0.  NOT the 5.5/5.6 us single-tile kernels of notes/feature-enable.md 11.4: those are Stream-K P2 cells and would leak into the held-out Stream-K fold (Codex 07:28)"
   },
-  "ws_atomic": {
+  "sk_tile_us": {
    "value": 0.0,
-   "unit": "fraction",
-   "meaning": "queue/steal atomic cost of WorkQueueStealing",
-   "provenance": "prior: 0 (notes/streamk-graph-edit.md section 5 bound)"
+   "unit": "us per tile segment",
+   "meaning": "persistent-loop cost per tile segment on a Stream-K worker's critical path (re-entry, partial-tile prologue/epilogue)",
+   "provenance": "untrained prior 0"
+  },
+  "ws_probe_us": {
+   "value": 0.0,
+   "unit": "us",
+   "meaning": "stealing adds one queue probe per worker (codex-ws pops Q->S grow by exactly G: notes/codex-ws.md:254-258), so its cost is a fixed time on the critical path, not a fraction",
+   "provenance": "untrained prior 0"
   },
   "pow2_alias": {
    "value": 0.0,
@@ -177,20 +190,20 @@
  },
  "counts": {
   "node:runtime_arg": 5,
-  "node:derived_runtime": 1,
+  "node:derived_runtime": 2,
   "node:feature": 9,
   "node:contract": 2,
   "node:correctness": 3,
   "node:gate_clause": 5,
-  "node:mechanism": 25,
+  "node:mechanism": 27,
   "node:regime": 14,
-  "node:external": 12,
+  "node:external": 13,
   "edge:clamp": 5,
   "edge:gate": 5,
-  "edge:derivation": 24,
+  "edge:derivation": 28,
   "edge:breaks": 5,
   "edge:requires": 5,
-  "edge:perf": 36,
+  "edge:perf": 40,
   "edge:substitution": 7,
   "edge:policy_constraint": 80,
   "edge:policy_derivation": 16,
@@ -534,6 +547,20 @@
    "label": "CHANNEL_CAMPING"
   },
   {
+   "id": "CONCURRENCY_WINDOW",
+   "kind": "derived_runtime",
+   "expr": "first CUs x occupancy x GSU workgroups in DefaultWGM dispatch order (WorkGroupMappingAlgos.py:359-439)",
+   "in_v1": false,
+   "label": "CONCURRENCY_WINDOW"
+  },
+  {
+   "id": "SHARED_OPERAND_REUSE",
+   "kind": "mechanism",
+   "expr": "sum over resident panel groups of distinct K starts x panel bytes / (groups x panel bytes) - 1",
+   "in_v1": false,
+   "label": "SHARED_OPERAND_REUSE"
+  },
+  {
    "id": "WG_SPAN_PENALTY",
    "kind": "mechanism",
    "expr": "dlnT = ln(smax(r*(1 + kappa_local*h(D_l)), 1)/smax(r, 1))",
@@ -606,9 +633,16 @@
   {
    "id": "QUEUE_ATOMIC",
    "kind": "mechanism",
-   "expr": "ws_atomic per launch",
+   "expr": "ws_probe_us / T_base (one extra probe per worker)",
    "in_v1": false,
    "label": "QUEUE_ATOMIC"
+  },
+  {
+   "id": "PERSISTENT_TILE_OVERHEAD",
+   "kind": "mechanism",
+   "expr": "sk_tile_us x tile segments on a Stream-K worker's critical path",
+   "in_v1": false,
+   "label": "PERSISTENT_TILE_OVERHEAD"
   },
   {
    "id": "STEAL_BOUND",
@@ -838,6 +872,16 @@
    "declared_by": "build: endpoint of folded/policy edges, not a v1 node",
    "referenced_by": [
     "sk:dispatch_edges:2"
+   ]
+  },
+  {
+   "id": "archCaps.CUCount",
+   "kind": "external",
+   "label": "archCaps.CUCount",
+   "in_v1": false,
+   "declared_by": "build: endpoint of folded/policy edges, not a v1 node",
+   "referenced_by": [
+    "der:archCaps.CUCount->CONCURRENCY_WINDOW"
    ]
   },
   {
@@ -1469,6 +1513,80 @@
    }
   },
   {
+   "id": "der:WorkGroupMapping->CONCURRENCY_WINDOW",
+   "src": "WorkGroupMapping",
+   "dst": "CONCURRENCY_WINDOW",
+   "kind": "derivation",
+   "provenance": [
+    {
+     "type": "code",
+     "at": "tensilelite/tensilelite/Components/WorkGroupMappingAlgos.py:359-439"
+    }
+   ]
+  },
+  {
+   "id": "der:archCaps.CUCount->CONCURRENCY_WINDOW",
+   "src": "archCaps.CUCount",
+   "dst": "CONCURRENCY_WINDOW",
+   "kind": "derivation"
+  },
+  {
+   "id": "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+   "src": "CONCURRENCY_WINDOW",
+   "dst": "CHANNEL_CAMPING",
+   "kind": "derivation",
+   "note": "K-start phases are counted over the RESIDENT tiles only"
+  },
+  {
+   "id": "der:CONCURRENCY_WINDOW->SHARED_OPERAND_REUSE",
+   "src": "CONCURRENCY_WINDOW",
+   "dst": "SHARED_OPERAND_REUSE",
+   "kind": "derivation"
+  },
+  {
+   "id": "perf:StaggerUMapping->SHARED_OPERAND_REUSE",
+   "src": "StaggerUMapping",
+   "dst": "SHARED_OPERAND_REUSE",
+   "kind": "perf",
+   "sign": "+/-",
+   "magnitude": {
+    "form": "reuse_excess(mapping, SU_eff, window)"
+   },
+   "regime": {
+    "unconditional": true
+   },
+   "provenance": [
+    {
+     "type": "measurement",
+     "at": "notes/codex-col-parity.md:262-273 and graph/edits/codex-col-parity-band.json (column mode slower where B panels are shared by the resident M tiles)"
+    }
+   ],
+   "confidence": "low"
+  },
+  {
+   "id": "perf:SHARED_OPERAND_REUSE->TIME",
+   "src": "SHARED_OPERAND_REUSE",
+   "dst": "TIME",
+   "kind": "perf",
+   "sign": "+",
+   "magnitude": {
+    "form": "ln(smax(r(1+kappa_reuse*reuse_excess),1)/smax(r,1))",
+    "params": [
+     "kappa_reuse"
+    ]
+   },
+   "regime": {
+    "unconditional": true
+   },
+   "provenance": [
+    {
+     "type": "measurement",
+     "at": "graph/measurements.csv (calibrated)"
+    }
+   ],
+   "confidence": "low"
+  },
+  {
    "id": "perf:WG_CHANNEL_SPAN->WG_SPAN_PENALTY",
    "src": "WG_CHANNEL_SPAN",
    "dst": "WG_SPAN_PENALTY",
@@ -1731,6 +1849,49 @@
    "confidence": "unrated"
   },
   {
+   "id": "perf:StreamK->PERSISTENT_TILE_OVERHEAD",
+   "src": "StreamK",
+   "dst": "PERSISTENT_TILE_OVERHEAD",
+   "kind": "perf",
+   "sign": "+",
+   "magnitude": {
+    "form": "sk_tile_us x segments / T_base",
+    "params": [
+     "sk_tile_us"
+    ]
+   },
+   "regime": {
+    "unconditional": true
+   },
+   "provenance": [
+    {
+     "type": "measurement",
+     "at": "data/codex_ws_measured.csv (Q/A grows with the items per worker: cells 8, 24)"
+    }
+   ],
+   "confidence": "low"
+  },
+  {
+   "id": "perf:PERSISTENT_TILE_OVERHEAD->TIME",
+   "src": "PERSISTENT_TILE_OVERHEAD",
+   "dst": "TIME",
+   "kind": "perf",
+   "sign": "+",
+   "magnitude": {
+    "form": "additive us"
+   },
+   "regime": {
+    "unconditional": true
+   },
+   "provenance": [
+    {
+     "type": "derivation",
+     "at": "tools/graph_core.py (graph-core model; see notes/graph-core.md)"
+    }
+   ],
+   "confidence": "unrated"
+  },
+  {
    "id": "perf:StreamK->SK_SETUP_COST",
    "src": "StreamK",
    "dst": "SK_SETUP_COST",
@@ -1780,9 +1941,9 @@
    "kind": "perf",
    "sign": "+",
    "magnitude": {
-    "form": "ws_atomic",
+    "form": "ws_probe_us / T_base",
     "params": [
-     "ws_atomic"
+     "ws_probe_us"
     ]
    },
    "regime": {
