@@ -124,11 +124,49 @@ def compare(core, peer, model):
     return panel, forecasts, data, observed
 
 
+def coverage(core, peer):
+    initial = Snapshot('8ac4c8e47ea')
+    fields = set(initial.csv('graph/measurements.csv')[2])
+    require(fields == set(core.csv('graph/measurements.csv')[2]), 'ledger columns')
+    with redirect_stdout(io.StringIO()):
+        with load(initial) as model:
+            panel, prices, data, observed = compare(initial, peer, model)
+        with load(core) as model:
+            rows, held = replay(core, model)
+    cards = indexed(peer, 'coverage-common', 'case model')
+    roster = defaultdict(list)
+    retired = []
+    for key, source in panel.items():
+        mid = source['mid']
+        revised = rows[mid]
+        allowed = {'exclude', 'coverage', 'cell_key', 'problem_key', 'dtypeB'}
+        require(all(revised[field] == source[field] for field in fields - allowed), mid)
+        if not revised['usable']:
+            require(revised['exclude'].startswith('singleton arm') and revised['n'] == '4+1', mid)
+            retired.append(mid)
+            continue
+        roster[data[key]['case']].append(key)
+        prices['core'][key] = 100 * expm1(held['structure'][mid])
+    require(retired == ['m23298ba0c4'] and sum(map(len, roster.values())) == 333, retired)
+    print('retired', retired)
+    for case, keys in sorted(roster.items()):
+        for label, vector in prices.items():
+            check = metrics(keys, data, observed, [vector[key] for key in keys])
+            match(cards.pop(case + '/' + label), **check)
+            print(case, label, len(keys), check['rho'], check['med_abs_log'], 'balanced',
+                  *balanced(keys, data, observed, vector, None))
+    require(not cards, 'unused coverage cards')
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('core')
     parser.add_argument('peer')
+    parser.add_argument('--coverage', action='store_true', help='verify the revised 333 and their scorecards')
     args = parser.parse_args()
     source = Snapshot(args.core)
-    with load(source) as graph:
-        compare(source, Snapshot(args.peer), graph)
+    if args.coverage:
+        coverage(source, Snapshot(args.peer))
+    else:
+        with load(source) as graph:
+            compare(source, Snapshot(args.peer), graph)

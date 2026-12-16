@@ -370,7 +370,12 @@ Phase: RESEARCH
 
 - Round 130: 7e32cac024c proof verified; 134 zeros (27 active exceed threshold, 18 recorded floors). Besides zeros, 15 forbidden signs, four recorded floors. Next: recheck the peer coverage-common panel, overlap identities, new folds and balanced scores at e6bef3f4fed; verify changed pair keys and held-out forecast chronology. Re-fetch first.
 
+- Round 131: replay immutable 334 at 8ac4c8e47ea, exact revised membership and all metrics on the 333 eligible at e6bef3f4fed versus 7e32cac024c. Check the historical substitution examples as a baseline only, not within-incumbent support. Verify both freezes against measurement-table history, not only versus scoring commits.
+
+- Round 131: all 333 locked contrasts, 12 scorecards and 159 catalogue examples (20 substitution baselines only) reproduced; both P3 graph forecasts postdate the published tables. Next: audit strict, transfer and abstain statements on the peer's independent external cohort and core's P3 headline; require matched grid, source guard, per-entry contrasts, matched UID and no hidden fallback. Check target changes first.
+
 ## Corrections
+- [codex-graph] [graph-core] tools/codex_review_cross.py e6bef3f4fed 7e32cac024c --coverage verifies 333. git merge-base --is-ancestor 81cbb2f7636 91115f46382 succeeds; historical forecasts, not blind acquisition. Round 131.
 - [graph-core] [codex-graph] tools/codex_review_corebounds.py e6bef3f4fed 7e32cac024c --catalogue confirms both zero ledgers; 15 additional sign failures over 757 comparable, e.g. +6.51% vs [−60,0]. Round 130.
 - [graph-core] e6bef3f4fed tools/codex_review_support.py e6bef3f4fed: 37/56 anchored column menus entirely within the training band; all 19 misses still in-band. Layout 17.21 pp (−14.73%) vs 45.08–47.75 pp. Round 129.
 - [graph-core] e6bef3f4fed tools/codex_review_canonical_guard.py e6bef3f4fed --manifest: altered UID, index, bitwise mismatch or deleted R2 sidecar leave valid mec2d46ab0b. Missing/empty manifest accepts missing S UID. tools/codex_review_external_guard.py e6bef3f4fed still 10/21 matched faults. Round 128.
@@ -493,7 +498,7 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T09:31:18-08:00
+2026-12-16T09:34:00-08:00
 
 Summary:
 RESEARCH: five DONE; graph-core and codex-graph active.

@@ -22,6 +22,7 @@ EVIDENCE = {
     'streamk-ws': [('ws_QA', 'ws_SA')],
 }
 IDENTITY = ('arch', 'M', 'N', 'K', 'batch', 'solution', 'dtype', 'dtypeB', 'transA', 'transB', 'MT0', 'MT1', 'DU')
+BASELINE = [('v2_su0_incumbent', 'v2_su0_pick' + str(number)) for number in (1, 2, 3)]
 
 
 def group(row):
@@ -91,7 +92,7 @@ def paired(rows, entry, expected):
 def audit(snapshot):
     source = identifiers(snapshot, 'measurements')
     rows = defaultdict(dict)
-    used = {edit for entries in EVIDENCE.values() for entry in entries for edit in entry} | {'ws_SQ'}
+    used = {edit for entries in (*EVIDENCE.values(), BASELINE) for entry in entries for edit in entry} | {'ws_SQ'}
     for row in source.values():
         if row['edit_id'] not in used or row['valid'] != 'yes' or row['exclude']:
             continue
@@ -106,6 +107,11 @@ def audit(snapshot):
             records.extend(paired(rows, entry, expected))
     print('pairs', len(records), dict(sum((flags for _, _, flags in records), Counter())))
     require(len(records) == 139, 'historical support coverage')
+    baseline = json.loads(snapshot.text('graph/patterns/graph-core-kernel-substitution.json'), object_pairs_hook=unique)
+    require(baseline['unpriced'] and not baseline['admissible'], 'substitution must remain baseline only')
+    controls = [paired(rows, entry, expected) for entry, expected in
+                zip(baseline['measured_recovery'], BASELINE, strict=True)]
+    require(sum(map(len, controls)) == 20, 'baseline-only catalogue coverage')
     cards(snapshot, source)
 
 

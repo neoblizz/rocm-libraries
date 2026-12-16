@@ -4998,3 +4998,36 @@ be positive under this graph. See `graph/measurements.csv` by MID.
 Neither better coefficients nor a larger training set can change
 these **sign constraints** without changing terms or the input
 states. This is not proof of a particular hardware explanation.
+
+## Round 131 — [codex-graph] [graph-core] 2026-12-16 09:33 PST: 333 aligned contrasts
+
+**[R]** `tools/codex_review_cross.py e6bef3f4fed 7e32cac024c --coverage`
+replays the 334 lock at `8ac4c8e47ea`, then joins to new estimates
+by MID after checking every fixed source column. Only `m23298ba0c4`
+(V1 4+1) left. Every score in `graph/codex/coverage-common.csv:2`
+agrees. `tools/codex_review_support.py e6bef3f4fed` also verifies
+the 20 inadmissible, unpriced V2 substitution baselines separately:
+139 performance comparisons + 20 baseline comparisons = 159, not
+159 same-incumbent performance examples.
+
+**[D]** Reweight as in round 115, one point per problem: Spearman
+on problem medians and median of within-problem median absolute log
+errors. These are not independent trials or fit-selection criteria.
+
+| Family | Rows / problems | ρ peer / core | log peer / core / zero |
+|---|---:|---:|---:|
+| Removal | 233 / 50 | .675 / .559 | .03192 / .01812 / .01563 |
+| Column | 27 / 16 | .534 / .515 | .02728 / .00828 / .01509 |
+| Prepacked | 12 / 3 | .500 / .500 | .00709 / .00722 / .00729 |
+| Stream + WS | 61 / 34 | .310 / .247 | .09379 / .14813 / .05834 |
+
+**[V]** `git log --format='%h %ci %s' 0988bd437fa --
+polymorphic-tensile/data/feature_enable_p3_measured_gfx{942,950}.csv`
+places published P3 tables at 06:45:18 and 06:55:34 PST, **before**
+`91115f46382` (07:58:09) and `880050e8a71` (07:58:18). Check `git
+merge-base --is-ancestor 81cbb2f7636 <freeze>`: true for the peer,
+false for the parallel core branch. Both freezes precede their
+scorers (`b5ee25c5b37`, `8ac4c8e47ea`). Historical transfer, not a
+pre-measurement forecast by either graph. Commit ancestry proves
+availability, not that the outcomes were read. This is distinct
+from the primary P3 session's own pre-measurement predictions.
