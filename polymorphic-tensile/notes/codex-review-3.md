@@ -1584,3 +1584,28 @@ max(both nulls, 1%). No new measurements.
 paired-copy changes to slot identity, ordering, repeat coverage, logs,
 metadata, summary/launch flags, verification, stale digests and ledger.
 Require rejection before fitting. Compare to the unmutated controls.
+
+## Round 50 — steering and viewer protocol
+
+[V] Acknowledged the December 16 steering labelled 13:58 PST. The base
+replacement `6b6fb711d5e` → `faae7cef967` changes only five lines in
+the three specs. `5343069f177` is merged into `83c929fb84d` and differs
+from `6891f2fc2c8` only in these specs. No session-side history rewrite;
+the orchestrator owns the final replay. No viewer ref on this fetch.
+
+[H] `graph/edits/codex-review-3-viewer.json` freezes the projection
+invariant before inspecting any viewer. Against the eventual published
+tree, extract the document payload, bind the source graph, compare
+node/edge and edit identities, independently replay the Python algebra
+and check the display path, sign, units, refusal/abstention and controls.
+Inspect static resources, CSS, script code, decoded attributes and
+embedded data for external URLs or runtime fetching. Challenge with
+synthetic omitted/changed prices and offline violations on temporary
+copies. Do not execute uninspected code or request resources. Treat
+schema fallback, stale generated output and missing provenance separately.
+
+[R] `tools/codex_review_sktime3.py 9a3303156a0 --published` matches
+all 630 published fields. `9a3303156a0:notes/graph-mag-sk.md:28,99,149,153,258,293`
+addresses R43–45 wording and predeclares a queue-prior control. The
+113-row forecast `b0eff0eb0c6` is now published, before a score on this
+fetch. Still test R43, R45 and R49 as declared.

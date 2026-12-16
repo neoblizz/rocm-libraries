@@ -1,0 +1,25 @@
+{
+  "id": "codex-review-3.viewer-provenance",
+  "role": "Review-only export contract; no new performance model or kernel change",
+  "edit_ops": [
+    {"op": "add_node", "node": "PythonEditReceipt"},
+    {"op": "rewire_edge", "from": "GraphEdit", "via": "PythonEditReceipt", "to": "DisplayedDelta"},
+    {"op": "add_node", "node": "OfflineDocument"}
+  ],
+  "nodes": ["GraphEdit", "PythonEditReceipt", "DisplayedDelta", "OfflineDocument"],
+  "edges": [
+    {"kind": "derivation", "source": "GraphEdit", "target": "PythonEditReceipt", "form": "Re-evaluate the same before state, problem, constants, edit and regime in the pinned Python graph. Preserve branch, units, provenance and abstention."},
+    {"kind": "constraint", "source": "PythonEditReceipt", "target": "DisplayedDelta", "rule": "The document is a projection, not a second estimator. Never map null, invalid or unsupported to zero. JS may select or format values only."},
+    {"kind": "constraint", "source": "OfflineDocument", "target": "DisplayedDelta", "rule": "No external resource or navigation URL; no network lookup for data, scripts, fonts or styles. Reject unknown input schema."}
+  ],
+  "regime": "All published viewer edit cases and recovery offers, all rendered graph identities; CPU-only review on the viewer branch",
+  "predicted_delta": {
+    "path": "graph edit -> Python evaluator -> serialized receipt -> offline document -> display",
+    "display_minus_python_pp": 0,
+    "allowance": "Only explicitly documented rounding. Require identical sign and units, exactly matching priced/abstain state, and identical source case and control.",
+    "kernel_latency_change_pct": 0,
+    "external_urls": 0
+  },
+  "measured_delta": null,
+  "evidence": ["83c929fb84d:orchestration/specs/codex-graph-viz.md:Deliverables", "notes/codex-review-3.md:Round 50"]
+}
