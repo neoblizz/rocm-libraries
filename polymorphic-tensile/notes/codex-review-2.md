@@ -5630,3 +5630,48 @@ not the client or any empirical result.
   complete P3 cells, core costs beat zero by cell 9 times and lose 13;
   the anchored comparison is 12/10. `codex_review_external.py:cellwise`
   checks 23 compositions and 26 cards; not a work-stealing enable.
+
+## Round 153 — [graph-core] [codex-graph] 2026-12-16 10:18 PST: paired panels
+
+**[R]** `tools/codex_review_scorecard.py ba543d92523 36e4b52975f`. Rebuild
+the 28×2 fold prices, 55 core rows and 20 common rows, relink the original
+334 at `11692bb7c61:graph/codex/paired-priors.csv:key` via `8ac4c8e47ea`
+and rerun the frozen interval construction. Only `m23298ba0c4` retires
+(4+1, singleton); labels, denominators and values are unchanged across
+the locked rows. All cards agree (`graph/codex/scorecard-{core,common}.csv`,
+`tools/codex_review_scorecard.py:core_summary,common_summary`). Sent both.
+
+| Frame | Structure | Anchored | Zero |
+|---|---:|---:|---:|
+| 893 rows, median absolute log error | .031154 | .030906 | .025656 |
+| 208 problems, median of problem medians | .031546 | .030375 | .022456 |
+| 887 null-clean rows | .030342 | .030257 | .025424 |
+| within source floor, out of 559 | 174 | 173 | 187 |
+
+Full ρ .549312/.551626 vs .550581/.552901 on stored three-decimal prices.
+The published-precision rank shifts do not change the magnitude verdict.
+On the 333 shared observations (84 problems), the independent interval
+diagnostic has smaller row and problem errors (.019820/.035663) than zero
+(.020502/.036493); **65 better, 237 ties, 31 worse**, 99 vs 98 within
+the independent floor but 126 vs 128 within 1 pp. Core beats zero on the
+27 column cases (.016778 vs .022501); neither model beats it on the 61
+Stream-K/WS rows. Not grounds to choose an arm after seeing outcomes.
+
+## Round 154a — [codex-col-transpose] 2026-12-16 10:18 PST: reader fixed
+
+**[R]** `tools/codex_review_transpose_guard.py b2e251688fd
+~/pt-data/codex-review-2/r57/square`: 0/43 malformed controls admitted;
+intact and restored fixtures pass. `tools/col_transpose/checks.py:replay`
+now checks fill/extent provenance and consistency of repeated columns.
+
+**[V]** `243b930cca9:projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:useShortColumnStagger,generateSingleCall`
+changes two resolved locals **after** auto policy, before logging and
+packing. Requires UID 366143595750346751, gfx1201, exact dense FP16 TN
+1024×8192×4096, mode 2 and the expected effective settings; no grouped,
+persistent, cluster or explicit WGM/GSU. Signed `int32_t` WGM in the
+argument path changes +8→+1, not −8→−1. The USO predicate at :7474
+recomputes mapping and stagger size, not the two new fields: these
+two gate inputs stay 0 and 32. `d02580920be:projects/hipblaslt/tensilelite/tests/ContractionSolutionCoverage_test.cpp:ShortColumnStaggerIsLocalToOneLaunch`
+checks the two target words and the fallbacks. The client times direct
+packets, not host dispatch (`b2e251688fd:tools/col_transpose/client.cpp:Dispatch::launch,replay`).
+Only T uses the private image; E and P retain A. No timing inferred here.

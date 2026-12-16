@@ -16,6 +16,7 @@ from codex_review_ring import panel
 
 
 READER = '5c170e12a33'
+HARDENED = 'b2e251688fd'
 HOT = 'kv8192'
 
 
@@ -29,7 +30,8 @@ def export(snapshot, root):
     paths += ['tools/col_transpose/checks.py', 'tools/col_transpose/images.py', 'data/codex_col_square_gfx1201.json']
     for path in paths:
         text = snapshot.text(path)
-        require(text == baseline.text(path), ('inspect changed reader before import', path))
+        require(text in (baseline.text(path), Snapshot(HARDENED).text(path)),
+                ('inspect changed reader before import', path))
         destination = root / path
         destination.parent.mkdir(exist_ok=True, parents=True)
         destination.write_text(text)

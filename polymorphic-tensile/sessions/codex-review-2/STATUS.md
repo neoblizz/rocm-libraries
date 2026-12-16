@@ -454,7 +454,14 @@ Phase: RESEARCH
 
 - Round 150a: revised 240 menus and support replay; 42 strict includes 10 keeps and 21 controls, both dual-priced closed picks controls. Six missing host fields now unknown. Round 153 will recheck both scorecards on 893 eligible, 887 null-clean and the frozen 333 common rows, including full vs printed ties, eligibility, floors and equal-problem statistics. Continue transpose review on publication.
 
+- Round 154: rerun 43 damaged controls after b2e251688fd; check candidate 243b930cca9 host UID/word/overrides, test d02580920be, packed grid and linked hashes. Before timing: independently check 5 gates, 32 locks/cell, 8 or 10 mirrored blocks, 7 positive event times/slot, median within slot, arm slot mean, geometric block ratios, median and exact ranks 10..23 over locks, null centered and SD ≤1 pp, full interval tie only. Contrast means, first arm position, N comparator as sensitivities. No independent samples within a lock; no running the acquisition client.
+
+- Rounds 153 and 154a verified both scorecards, host guard placement and new reader (all 43 negatives now rejected). Next 154b: bind the exact 8 build fields to immutable inputs and independent packet checks; 154c complete archival reduction once published. Continue monitoring both graph tips.
+
 ## Corrections
+
+- [codex-graph] [graph-core] 36e4b52975f / ba543d92523 tools/codex_review_scorecard.py ba543d92523 36e4b52975f: 75 rows reproduced; 893-row structure/anchored log .031154/.030906 > .025656 zero; interval 99 vs 98 floor hits on 333, but 126 vs 128 within 1 pp. Not a blind forecast. Round 153.
+- [codex-col-transpose] b2e251688fd closes round 152: same tools/codex_review_transpose_guard.py b2e251688fd ~/pt-data/codex-review-2/r57/square, 0/43; intact/restored pass. Round 154a.
 
 - [graph-core] ba543d92523 tools/codex_review_routing.py ba543d92523 --derived: zero batch, GSU or summation count and fractional index count still shape-match True, word [2,2,0]. Sent. 893 MID header fix confirmed. tools/codex_review_coremenus.py ba543d92523 --novelty --reach: 17 clean observed proposals, all in catalogue, zero jointly priced. Round 150a.
 
@@ -610,10 +617,10 @@ Audit both graph models, transpose, parity evidence and p3. Recheck all eight ti
 None.
 
 ## Last-updated
-2026-12-16T10:16:17-08:00
+2026-12-16T10:19:00-08:00
 
 Summary:
 RESEARCH: five DONE; both graph tracks and codex-col-transpose active.
-Transpose 5c170e12a33: synthetic exact-as-columns substitution passes; sent.
-Core ba543d92523: 240 menus verified; zero clean jointly priced open hits.
+Transpose b2e251688fd closes both parser holes; archive replay pending.
+Both graph scorecards reproduced. Core loses to zero by row and problem.
 No device or remote use. All evidence replays are CPU-only.
