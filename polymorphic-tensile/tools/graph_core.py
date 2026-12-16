@@ -2334,7 +2334,7 @@ def _bind(text, cell):
                 raise ValueError(f"guard of ${name} does not hold on this cell")
             return str(v)
         v = cell.get(name)
-        if v in (None, ""):
+        if _absent(v):
             raise ValueError(f"pattern placeholder ${name} is not bound by the cell")
         return str(v)
     return _PLACEHOLDER.sub(sub, text)
@@ -2344,6 +2344,12 @@ class MalformedField(ValueError):
     """A host integer field that is not an integer (bool, fraction, text)."""
 
 
+def _absent(v):
+    """THE missing-field test, shared by guards, integer reads and placeholders (Codex 10:35):
+    None, or a string that is empty or only whitespace."""
+    return v is None or (isinstance(v, str) and v.strip() == "")
+
+
 def _host_int(cell, field, default=None):
     """A host integer field read exactly (codex-review-2 10:14, Codex 10:07): an int that is not a
     bool, or a decimal-integer string.  No `or 1` and no truncation: 0 stays 0, and 1.5, True or
@@ -2351,7 +2357,7 @@ def _host_int(cell, field, default=None):
     default when one is given; a handoff guard never reaches this for an absent field
     (check_guard reports it as unknown first)."""
     v = cell.get(field)
-    if v is None or (isinstance(v, str) and v.strip() == ""):
+    if _absent(v):
         if default is None:
             raise MalformedField(f"{field} is absent")
         return default
@@ -2481,8 +2487,8 @@ def check_guard(preds, cell):
         if key.startswith("note"):
             continue
         flds = GUARD_FIELDS.get(key, ())
-        missing = [f for f in flds if cell.get(f) in (None, "")]
-        if key == "trans_eq" and any(cell.get(f) not in (None, "", w)
+        missing = [f for f in flds if _absent(cell.get(f))]
+        if key == "trans_eq" and any(not _absent(cell.get(f)) and cell.get(f) != w
                                      for f, w in zip(flds, want)):
             fails.append(f"layout {cell.get('transA', '?')}{cell.get('transB', '?')} != "
                          f"{''.join(want)}")        # a stated field already violates it
@@ -3042,14 +3048,14 @@ def cmd_check(a):
     full = dict(gw, grouped=False, batch=1, GSU=1, n_sum_idx=1)
     got = []
     for bad in ({}, {"n_sum_idx": 0}, {"n_sum_idx": 1.5}, {"batch": 0}, {"GSU": 0},
-                {"batch": True}, {"GSU": "1"}):
+                {"batch": True}, {"GSU": "1"}, {"n_sum_idx": " "}, {"GSU": " "}):
         f, u = check_guard(e1p, dict(full, **bad))
         got.append("pass" if not f and not u else "fail" if f else "unknown")
     f, u = check_guard({"persistent_ne": True}, dict(full, persistent=1))
     got.append("fail" if f else "pass")
-    rep("integer guard fields are exact: 0, 1.5 and True fail; '1' is an integer string; "
-        "persistent fails the band guard", got,
-        ["pass", "fail", "fail", "fail", "fail", "fail", "pass", "fail"])
+    rep("integer guard fields are exact: 0, 1.5 and True fail; '1' is an integer string; a "
+        "blank field is unknown, never defaulted; persistent fails the band guard", got,
+        ["pass", "fail", "fail", "fail", "fail", "fail", "pass", "unknown", "unknown", "fail"])
     print("all checks passed" if ok else "CHECKS FAILED")
     return 0 if ok else 1
 

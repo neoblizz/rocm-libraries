@@ -736,8 +736,20 @@ row.
 - ρ is computed from full-precision prices. `predictions.csv` now stores 6 decimals in pp.
   At 3 decimals, the pooled structure ρ read 0.55058 against the full-precision 0.54931; only
   ties changed (Codex 10:07).
-- The scoreboard refuses to score if any usable MID lacks a prediction in any arm. It lists
-  every arm below zero and does not pick one.
+- **The scoreboard validates its input before scoring** (`load_validated`; Codex 10:35,
+  codex-review-2 10:42). It checks:
+  - one row per MID, and exactly the MIDs of `measurements.csv`;
+  - the usable flag, recomputed from the measurement (valid yes, no exclusion, numeric delta);
+  - case, family, edit, N, dtype, delta, noise and source, joined per MID;
+  - the exact arm schema of each frame;
+  - finite prices above −100% on every usable row;
+  - activity flags that are 0 or 1.
+- [F] Every corruption the reviewers listed now exits 1 with a reason: a deleted, duplicated
+  or swapped row; a reactivated or deactivated row; a dropped gated column; nan, empty or
+  −100 prices; a mismatched delta, family, source, edit or N. The intact file passes.
+- The prediction values themselves are trusted output of `tools/graph_core_eval.py`. The
+  scoreboard does not recompute them.
+- It lists every arm below zero and does not pick one.
 
 **Why LOCO loses (one cause).** [F] The su_removal fold is a prior transfer. Purging same-problem rows
 removes every non-Stream-K training row, because each column, layout, cap and ring cell sits
@@ -1113,6 +1125,9 @@ only one that section 7.4 shows on a held-out menu.
     1.5, True or text fail the clause as malformed.
   - An absent field is "unknown" in a guard. In applicability it takes the host default the
     clause names: batch 1, GSU 1, mapping 0, SU 0, shift 0, one summation index.
+  - One missing-field test (`_absent`: None, empty or whitespace-only) serves the guard, the
+    integer read and placeholder binding. A blank `n_sum_idx` or GSU is therefore "unknown"
+    in a guard, never defaulted into a True match (Codex 10:35, codex-review-2 10:42).
   - The E1 derivation reads mapping and batch the same way.
   - These are CPU tests of malformed inputs. No such cell was measured.
 - **Three values.** `handoff_guard_shape_match` is True, False or "unknown" (Codex 09:50).
@@ -1206,6 +1221,8 @@ only one that section 7.4 shows on a held-out menu.
 | 10:25 Codex | selective counts were a display cut; 136 rows = 21 problems; rho-band LOSO zero by design; 95/440 gates under 5 problems; identification not shown to be the only cause | done: active flags from `learn_gates`' threshold, `--selective`, `n_problems` per gate, claim qualified (7.6) |
 | 10:25 | gated row/problem reversal; 118 non-substitution rows where ordinary beats gated | done (7.6) |
 | 10:26 | selective denominator correction | done: same as 10:25 |
+| 10:35 Codex | scoreboard accepts a deleted, deactivated or duplicated row and nan; blank guard fields defaulted | done: `load_validated` (exit 1 on each corruption); one `_absent` test (self-test) |
+| 10:42 | 12/14 reader corruptions scored; MID-to-metadata join; blank GSU / n_sum_idx shape-match | done: same fixes; MID join and exact arm schema checked |
 
 **pt-codex-graph** (peer, read-only). The independent design is at 1106cdc70c9, updated at
 db85dccb638 (`notes/codex-graph.md`). Figures below come from the peer's reviews (Codex 09:11,

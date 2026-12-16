@@ -26,6 +26,8 @@ Phase: WRITEUP
   predictions.csv stores 6-decimal prices, so rho is full precision (structure 0.549).
 - Selective view from the gates' own activity flag (|term dlog| > 1e-6), not a display cut. The
   rows and problems it covers are reported, and n_problems is reported per gate.
+- The scoreboard refuses corrupted input: a MID join to measurements, the exact schema and
+  finite prices are checked. Guards share one missing-field test.
 
 ## Held-out scoreboard (orchestrator 09:52; tools/graph_core_scoreboard.py; LOCO, every usable row)
 | family (LOCO) | n | rho structure | rho anchored | rho gated structure | rho gated anchored | med abs log structure | med abs log anchored | med abs log gated structure | med abs log gated anchored | med abs log zero | graph arms below zero |
@@ -131,6 +133,13 @@ Reading:
   0.025656).
 - 10:19 Codex common menus: noted in notes section 10. Gates and prices, and active and control
   results, are reported separately.
+- 10:35 Codex and 10:42 codex-review-2 (reader robustness): done.
+  - The scoreboard validates predictions.csv against measurements.csv before scoring: unique
+    MIDs, exact MID set, usable flag recomputed, metadata join, exact arm schema, finite
+    prices. Every listed corruption exits 1.
+  - One whitespace-aware missing-field test serves guards, integer reads and placeholders.
+    Blank GSU or n_sum_idx is unknown; a self-test covers it.
+  - No archived number changed.
 - 10:25 Codex, 10:25 and 10:26 codex-review-2 (selective denominators, gate support, equal-problem
   reversal, identification only one cause): done. Active flags come from learn_gates' threshold
   (`--selective`); the 136 rows cover 21 problems; rho-band LOSO is zero by design; 95/440

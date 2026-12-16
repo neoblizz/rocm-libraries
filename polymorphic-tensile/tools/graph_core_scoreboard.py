@@ -11,9 +11,11 @@ family and pooled over all usable rows, Spearman of prediction vs measurement an
 Pooled rows weight every row once; a second pooled line weights every problem once.  No fitting.
 When the evidence-gated arms are present (graph_core_eval.py, `<prefix>_gated_<arm>_pct`), their
 rho and median |log| are printed too; the last column lists every graph arm whose error is below
-zero's (no arm is selected after the fact; Codex 10:07).  A usable MID without a prediction in
-some arm stops the scoreboard (exit 1) instead of being dropped.  Prices are read at the
-precision predictions.csv stores (6 decimals in pp), so rho matches folds.json.
+zero's (no arm is selected after the fact; Codex 10:07).  The file is validated against
+measurements.csv first (load_validated: unique MIDs, exactly the measured MIDs, the usable flag
+recomputed, metadata joined per MID, the exact arm schema, finite prices); any violation stops
+the scoreboard with exit 1.  Prices are read at the precision predictions.csv stores (6
+decimals in pp), so rho matches folds.json.
 --selective prints, for every fold frame, the rows on which the gated arm prices at least one
 RETAINED term (`<prefix>_gated_<arm>_active`: |term dlog| > 1e-6, the learn_gates threshold;
 never a display cut), with their problem count, against the ordinary arm and zero; and the same
@@ -33,6 +35,8 @@ from scipy.stats import spearmanr
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import graph_core as gc  # noqa: E402
+import graph_core_eval as ge  # noqa: E402
+import graph_core_ingest as gi  # noqa: E402
 
 
 def mlog(p, m):
@@ -45,25 +49,87 @@ def rho(ps, ms):
     return float(spearmanr(ps, ms).correlation)
 
 
+ARMS = ("structure", "anchored", "gated_structure", "gated_anchored")
+FRAMES = ("loco", "loso_token_band", "loso_k_band", "loso_fill_band", "loso_rho_band",
+          "in_sample")
+JOIN = ("case", "edit_id", "N", "dtype", "meas_pct", "noise_pct", "source")
+
+
+class Invalid(Exception):
+    pass
+
+
+def load_validated(pred, frames):
+    """The predictions file, checked against measurements.csv before anything is scored
+    (Codex 10:35, codex-review-2 10:42): one row per MID and exactly the measured MIDs; the
+    usable flag recomputed from the measurement (valid yes, no exclusion, numeric delta); the
+    metadata of every row joined to its MID (case, family, edit, N, dtype, delta, noise,
+    source); the exact arm schema of every frame; finite prices above -100% on every usable
+    row; activity flags 0/1.  Any violation raises Invalid."""
+    meas = {}
+    for r in csv.DictReader(open(os.path.join(gc.GRAPH_DIR, "measurements.csv"))):
+        if r["mid"] in meas:
+            raise Invalid(f"duplicate MID {r['mid']} in measurements.csv")
+        meas[r["mid"]] = r
+    with open(pred) as fh:
+        rd = csv.DictReader(fh)
+        header = set(rd.fieldnames or ())
+        rows = list(rd)
+    for pre in frames:
+        need = [f"{pre}_{arm}_pct" for arm in ARMS] + \
+            [f"{pre}_gated_{arm}_active" for arm in ("structure", "anchored")]
+        lack = [c for c in need if c not in header]
+        if lack:
+            raise Invalid(f"missing columns {lack}")
+    seen = set()
+    for r in rows:
+        if r["mid"] in seen:
+            raise Invalid(f"duplicate MID {r['mid']} in {pred}")
+        seen.add(r["mid"])
+    if seen != set(meas):
+        raise Invalid(f"{len(set(meas) - seen)} measured MIDs absent, "
+                      f"{len(seen - set(meas))} unknown MIDs in {pred}")
+    usable = []
+    for r in rows:
+        x = meas[r["mid"]]
+        want = int(x["valid"] == "yes" and not x["exclude"] and gi.fnum(x["meas_pct"]) is not None)
+        if r["usable"] != str(want):
+            raise Invalid(f"{r['mid']}: usable={r['usable']!r}, measurements say {want}")
+        bad = [c for c in JOIN if r[c] != x[c]]
+        if bad or r["family"] != ge.family(x["case"]):
+            raise Invalid(f"{r['mid']}: {bad or ['family']} differ from measurements.csv")
+        if not want:
+            continue
+        for pre in frames:
+            for arm in ARMS:
+                v = r[f"{pre}_{arm}_pct"]
+                try:
+                    f = float(v)
+                except ValueError:
+                    raise Invalid(f"{r['mid']}: {pre}_{arm}_pct={v!r} is not a number")
+                if not math.isfinite(f) or f <= -100.0:
+                    raise Invalid(f"{r['mid']}: {pre}_{arm}_pct={v!r} is not a finite price")
+            for arm in ("structure", "anchored"):
+                if r[f"{pre}_gated_{arm}_active"] not in ("0", "1"):
+                    raise Invalid(f"{r['mid']}: {pre}_gated_{arm}_active is not 0/1")
+        usable.append(r)
+    return meas, usable
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--pred", default=os.path.join(gc.GRAPH_DIR, "eval", "predictions.csv"))
-    ap.add_argument("--prefix", default="loco")
+    ap.add_argument("--prefix", default="loco", choices=FRAMES)
     ap.add_argument("--selective", action="store_true")
     a = ap.parse_args()
-    if a.selective:
-        return selective(a.pred)
-    meas = {r["mid"]: r for r in csv.DictReader(open(os.path.join(gc.GRAPH_DIR,
-                                                                  "measurements.csv")))}
-    usable = [r for r in csv.DictReader(open(a.pred)) if r["usable"] == "1"]
-    gated = bool(usable) and f"{a.prefix}_gated_structure_pct" in usable[0]
-    arms = ["structure", "anchored"] + (["gated_structure", "gated_anchored"] if gated else [])
-    # fail closed: a usable MID without a prediction in any arm is never dropped silently
-    missing = [r["mid"] for r in usable if any(not r.get(f"{a.prefix}_{arm}_pct") for arm in arms)]
-    if missing:
-        print(f"ERROR: {len(missing)} usable MIDs have no {a.prefix} prediction in some arm "
-              f"(first: {', '.join(missing[:5])}); refusing to score a subset", file=sys.stderr)
+    try:
+        meas, usable = load_validated(a.pred, FRAMES if a.selective else (a.prefix,))
+    except Invalid as ex:
+        print(f"ERROR: {ex}; refusing to score", file=sys.stderr)
         return 1
+    if a.selective:
+        return selective(meas, usable)
+    arms = list(ARMS)
     rows = usable
     by = collections.defaultdict(list)
     for r in rows:
@@ -109,23 +175,12 @@ def main():
     return 0
 
 
-def selective(pred):
-    meas = {r["mid"]: r for r in csv.DictReader(open(os.path.join(gc.GRAPH_DIR,
-                                                                  "measurements.csv")))}
-    usable = [r for r in csv.DictReader(open(pred)) if r["usable"] == "1"]
+def selective(meas, usable):
     print("| frame | arm | subset | rows | problems | med abs log gated | ordinary | zero |")
     print("|---|---|---|---:|---:|---:|---:|---:|")
-    for pre in ("loco", "loso_token_band", "loso_k_band", "loso_fill_band", "loso_rho_band",
-                "in_sample"):
+    for pre in FRAMES:
         for arm in ("anchored", "structure"):
-            flag = f"{pre}_gated_{arm}_active"
-            if not usable or flag not in usable[0]:
-                print(f"ERROR: {flag} not in {pred}", file=sys.stderr)
-                return 1
-            if any(r[flag] not in ("0", "1") for r in usable):
-                print(f"ERROR: {flag} missing on a usable row", file=sys.stderr)
-                return 1
-            act = [r for r in usable if r[flag] == "1"]
+            act = [r for r in usable if r[f"{pre}_gated_{arm}_active"] == "1"]
             for sub, rs in (("all active", act),
                             ("active, no kernel_substitution",
                              [r for r in act if r["family"] != "kernel_substitution"])):
