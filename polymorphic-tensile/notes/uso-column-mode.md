@@ -559,6 +559,14 @@ Against P5 (as corrected):
   N=128, both down shapes), all 24 calls give D bytes identical within axes, across repeats and
   between b8 and b8rt, and the four D hashes match this session's b8 gate. That holds for g=8 on
   these builds only.
+  **Prediction for g=4 and g=16 `[P]` (2026-12-16T02:20-08:00, committed before the run).**
+  `bench/gfx1201/uso_col_optb_bytes.py` repeats that comparison for g = 4 and 16 (and g = 8 as a
+  cross-check of round 20): regenerated `gsuG` default vs `control` + `GemmTuning::setSplitK(G)`,
+  same pinned index 729, USO 1, narrow seed 1, both down shapes, both axes, 3 prefills. Predicted
+  from §5.3 (same code object; the rebuild changes only the default GSU and two G-dependent
+  predicates): the same kernel pair and `internalArg0` words in both arms, the same workspace,
+  and **equal D bytes** in every (G, shape, axis), axis-uniform, finite and nonzero. Falsifier: any
+  byte difference between the two arms.
 - **The model has the wrong shape.** It predicts a shallow optimum across g=4..8, from a linear
   reduction term against a saturating spread term. The measurement shows g=4 much better than
   predicted and a cliff between g=4 and g=8. Both errors are much larger than the null.
