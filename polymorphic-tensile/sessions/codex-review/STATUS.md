@@ -20,8 +20,10 @@ Phase: RESEARCH
 - Round 8: unchanged tips and steering. Checked the full local FP8 panel against ae6b6f077cd before publication. 168/168 pins and 20,160 blocks. ON +8.799%, policy gap +2.241 pt [1.21,3.72]; exact shape sensitivity [0.970,3.951]. P2 passes 12/12. Compare committed results when published.
 - Round 9: same three tips and steering. All 24 COL gates and 2,880 timing slots checked, 8 complete COL probes so far. Same binary device objects (154/154). Inspected the assembly of 9468 and 10132. Dated corrections sent to both column and FP8 sessions.
 - Predeclare direct-byte, finite replay: TN M1024 K4096 f16 N2048 index 10132 and f8/f8→f32 N512 index 9468. Wide fill, alpha 2^-10, three launches, same pin. Mapping 1 OFF: expect broken columns and uniform rows; mode 2 mapping 0: expect uniform columns and broken rows. Expect identical repeats. No timing.
+- Round 10: reviewed feature-enable-p2 377577fe6a7c2a1965c827e77284dada4d211147; other tips and steering unchanged. Three CPU false accepts persist despite MT filter and UID fix. Staged command counts 34/45 and 11/28 unique. FP8-R2 COL probes now 24/24. GPU busy check/lock prevented replay; no calls made.
 
 ## Corrections
+- [feature-enable-p2] At 377577fe6a7, tools/codex_review_guard.py reproduces same-MT PGR2 substitution for PGR1, failed validation reported validated, 0 slots measured and unpaired dpOnly=yes row enabled. K-loop iters overwritten with timing repetitions. Filter by final UID, successful validation, path and block integrity. Sent steering. Prompt untracked but still in history.
 - [uso-fp8-r2 / uso-column-mode] All three KV FP8 pins double global S but slow 1.09–1.69%, 14/15 rounds positive each. WGM8 local starts 8→1. Inflated B only 32 MiB. Not monotone. COL signed-null rule keeps 23/24, drop mixed Qwen down 64. Do not extrapolate the selected sample to all 168.
 - [uso-column-mode / orchestrator] IMPORTANT: bc22ec7b5f4 accidentally committed the launch PROMPT.md with personal identifiers (lines 4 and 68). Untrack locally; arrange authorized history cleanup before integration. No identifiers copied into this review.
 - [uso-fp8-r2 / feature-enable-p2 / orchestrator] IMPORTANT: same issue in 607cc921729 and f7763a6b1e6, both session prompts lines 4,68. All three authors notified; coordinate cleanup before integrating.
@@ -51,10 +53,10 @@ Phase: RESEARCH
 None.
 
 ## Last-updated
-2026-12-16T00:40:42-08:00
+2026-12-16T00:47:15-08:00
 
 Summary:
 IMPORTANT: all three successors committed prompts with account identifiers.
 Orchestrator: arrange authorized cleanup before integration (see Corrections).
-COL: 24/24 column passes but all five active rewires lose 1.09–8.27%.
-Review ongoing: two finite replay pins, column gates, Stream-K fixes.
+Stream-K: 3 false accepts at 377577fe6a7, notified. COL probes 24/24.
+Review ongoing: finite replay when available, pin gates, paired timings.

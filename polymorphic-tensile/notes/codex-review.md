@@ -740,3 +740,61 @@ sessions. **UNSUPPORTED:** a new parity guarantee based on this window alone.
 `llvm-objdump -d` shows signed WGM compare to 1 at offsets 0xd1a04 / 0x71841c followed by
 mapping mask 0xe000 at 0xd22f4 / 0x718d3c and compare 0x2000 at 0xd2344 / 0x718d8c.
 This checks the available artifacts, not their build provenance.
+
+## 2026-12-16 00:46 PST — round 10, a better Stream-K filter still accepts invalid data
+
+### feature-enable-p2 — `09a6a1b1615` through `377577fe6a7`
+
+**CONFIRMED (code corrections).** `tools/feature_enable_p2.py:195–210` removes the copied
+UID from new edits. `:296–312,515–541,637–679,681–712` adds an assembler check, a resolved
+edit-inert test, conjugation and input-type handling, and skip logic with a supplied manifest.
+`bench/remote/fe2_run.py:152–181` now filters on the MT token. These are real improvements
+but neither an index in the input YAML nor adjacency proves the final **UID**. Removing the
+session prompt in `377577fe6a7` did not erase its earlier history.
+
+**REFUTED (successful checks required).** Run `tools/codex_review_guard.py 377577fe6a7`
+on CPU. **Three false accepts**; exit 1 intentionally signals a failed negative test.
+
+1. `driver_case` supplies an expected MT16×16×16 PGR1 incumbent and offers only same-MT
+   PGR2 index 99 plus its sk3 at 100. All summaries and validations fail (rc 2). With
+   `--no-time` the driver reports **validated**. Token overlap is only a ranking; `:157–183`
+   never requires a match and ignores the index returned by the edit query.
+2. Same fixture with timing: one valid calibration, all 16 timed calls fail. **Measured**
+   with zero timing rows (`:191–217,231–250`). No new measurement disproves this negative test.
+3. `reducer_case` uses frozen gfx942 cell 6, only inc=100 µs at block 0 and sk3=80 µs at
+   block 1, both position 0, `status=not run`, both norm errors `rc=2`, `sk3_dpOnly=yes`.
+   **Enable**, despite no paired block and an explicitly marked fallback. Also device K-loop
+   `iters=1024` becomes timing `iters=600` (`tools/feature_enable_p2.py:403–476`).
+
+Require the actual post-build UID and returned index on every arm, successful applicable
+validation, and an effective-path check distinct from successful launch. Verify finite positive
+times, two slots per arm in each of the four expected blocks with the prescribed positions,
+and no duplicates. Do not promote an unpaired row, a fallback or an identified loss in the
+forecast to a feature enable. Report the minimum of **call means** as such, not a minimum
+launch time. Preserve both meanings of `iters` in different columns. The summary at `:490–500`
+also needs to deduplicate `duplicate_of` references. Sent the counterexamples to the session.
+
+**UNSUPPORTED (coverage inference).** Joined then-local `cells942_v2.txt` and `cells950.txt`
+by cell to `data/feature_enable_p2_frozen_gfx{942,950}.csv` (all frozen fields match the local
+copies). Staging, **not a hardware result**:
+
+| Arch | Frozen / unique | Nonempty commands | S0a / S0b / S0c | S1 / S2 / S2w | S4 | GSU auto |
+|---|---:|---:|---:|---:|---:|---:|
+| gfx942 | 45 / 45 | 34 | 2 / 2 / 1 | 6 / 4 / 5 | 14 | 20 |
+| gfx950 | 30 / 28 | 11 | 0 / 3 / 3 | 0 / 0 / 0 | 5 | 0 |
+
+The six large gfx942 cells in round 7 **all** survived; by default validation is skipped for
+them (`bench/remote/fe2_run.py:116,202–208`). On gfx950, 26 and 31 are duplicate references,
+14 rows lost to CPU gates, three to fused multi-device requirements. None of the invalid Range
+keys is staged to launch. Cell 11's incumbent mismatch still matters. On these samples alone,
+one cannot validate gfx950 S1/S2 or infer a library-wide inert proportion.
+
+### uso-fp8-r2 — completion of the COL launch checks
+
+**CONFIRMED.** Repeated the round 9 probe check at `ae6b6f077cd` once **24/24** COL probe
+files ended in DONE. All three probe dumps per cell match the frozen pin and full kernel name,
+OFF matches its forecast, ON has zero stagger fields, COL retains SU and shift with mapping 0,
+all low words equal 1, and the other argument lines match within each triple. HEUR2 also
+reports the OFF index in every case. This is separate probe evidence, not dumps of the timed
+blocks. No change to the single-launch gate caveat. The optional locked byte replay has not
+launched yet: contention and the busy check prevented it.
