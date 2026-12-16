@@ -14,10 +14,15 @@ ROOT=$1; ARCH=$2; CELLS=$3; OUT=$4; shift 4
 echo "node GPU visible: ROCR=${ROCR_VISIBLE_DEVICES:-} HIP=${HIP_VISIBLE_DEVICES:-}"
 /opt/rocm/bin/rocm-smi --showuse --showpids 2>/dev/null | head -40 || true
 # The build host's ROCm minor version can differ from the node's: its RUNPATH
-# entry for libomp may not exist here, so name the node's LLVM lib dirs.
-export LD_LIBRARY_PATH=/opt/rocm/lib/llvm/lib:/opt/rocm/llvm/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
-if ldd "$ROOT/build-$ARCH/clients/hipblaslt-bench" | grep "not found"; then
+# entry for libomp may not exist here, so name the node's LLVM lib dirs. An
+# inherited LD_LIBRARY_PATH (e.g. /opt/rocm/lib) would win over RUNPATH and load
+# the SYSTEM hipBLASLt, so the scoped build's own dirs go first.
+B=$ROOT/build-$ARCH
+export LD_LIBRARY_PATH=$B/library:$B/tensilelite:/opt/rocm/lib/llvm/lib:/opt/rocm/llvm/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
+ldd "$B/clients/hipblaslt-bench" | grep -E "hipblaslt|tensilelite|omp|not found"
+if ldd "$B/clients/hipblaslt-bench" | grep -q "not found"; then
   echo "missing shared libraries on this node"; exit 3
 fi
+ldd "$B/clients/hipblaslt-bench" | grep -q "$B/library/libhipblaslt" || { echo "not the scoped hipBLASLt"; exit 3; }
 python3 "$ROOT/fe2_run.py" --bench "$ROOT/build-$ARCH/clients/hipblaslt-bench" \
   --cells "$CELLS" --out-dir "$OUT" "$@"
