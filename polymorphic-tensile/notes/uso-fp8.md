@@ -592,6 +592,51 @@ about a point once averaged over a realistic band mix — not the bulk of USO's 
 
 ---
 
+## What this says about the column-only (one-axis) USO variant
+
+The 2026-12-15 ~22:45 clarification in [decisions.md](decisions.md) puts a **column-only USO
+variant** in scope: a one-sided mode that clamps only the StaggerU fields breaking the column axis
+and keeps the stagger that preserves it, gated on bitwise column equivalence. This session's
+per-solution data is a direct input to that design, so it is recorded here rather than left
+implicit.
+
+**The one-axis variant cannot be a clamp; it has to be a mapping pin.** Every admissible solution
+already breaks exactly one axis and preserves the other (0 break both, 0 break neither, measured
+40/40 on fp8 and consistent across every cell in this note). Which axis it breaks is decided at
+launch by the resolved `StaggerUMapping`, and — the result that matters here — **it is not a
+property of the call or of the macro-tile**: five solutions sharing `MT128x128x64` split 1 row / 4
+column. So "clamp the fields that break columns" is only well defined *per launch*, after the
+mapping is resolved. The natural form of the edit is therefore: **force `StaggerUMapping = 0`**
+(stagger along M, columns uniform) instead of clamping `StaggerU` to 0.
+
+**How much it would change.** On fp8 TN at M=4096 K=2048 N=4096, **19 of 40** admissible solutions
+currently resolve to mapping 1. Those are the ones a column-only mode would have to re-aim; the
+other 21 already keep columns uniform and would be left exactly as they are. So the edit touches
+roughly **half** the admissible set — it is neither a no-op nor a wholesale change, which is
+precisely why it can plausibly cost less than two-sided USO. `[M]`
+
+**Why it should be cheaper than USO, structurally.** Two-sided USO removes the stagger entirely,
+so it forfeits all of the L2 spread the stagger was buying. A mapping pin keeps a stagger of the
+same magnitude and only changes *which* workgroup index drives the K-offset, so the spread is
+retained and only its direction changes. The cost is then whatever the contention comparison
+(`A_contention` vs `B_contention`, `origami.cpp:752-765`) says is lost by taking the
+non-preferred direction — a second-order term, not the whole effect. `[H]`; `pt/graph-delta`
+has already measured map0 ≤ base and a token-axis-aimed stagger at +17.5%, which is consistent.
+
+**Two caveats this session can state from its own data.**
+
+1. **It is a different contract, and the fp8 strata make that concrete.** For a TN `nn.Linear` the
+   token axis is hipBLASLt's N (columns), so a column-only mode covers the RL "identical token rows
+   give identical logits" goal. But 21 of 40 fp8 solutions break the **row** clause, and a
+   column-only mode by construction leaves those breaks in place. That is acceptable only if the
+   row clause genuinely is not needed — which is a product decision, not a library one, and it
+   diverges from upstream's documented two-sided guarantee (`hipblaslt.h:442`).
+2. **The threshold result carries over unchanged.** Whatever the mode, *when* it must be engaged is
+   still `axis_extent > MT_min_along_that_axis` — `tokens >= 17` here, not 128. The P8 failure was
+   in the threshold, not in the clamp, so a one-axis variant inherits it exactly.
+
+---
+
 ## Reproducing this
 
 All of it runs against the shared read-only baseline build `~/pt-build/gfx1201/release`; nothing
