@@ -8,15 +8,24 @@ import re
 import tempfile
 from pathlib import Path
 
-from evidence import Contract, decode, protocol, require, sha
+from evidence import Contract, decode, protocol, require, run_id, sha
 
 
 def reject(label, check, *args):
     try:
         check(*args)
-    except (ValueError, KeyError, TypeError, IndexError):
+    except ValueError:
         return
     raise RuntimeError('false accept: ' + label)
+
+
+def change_column(text, key, value):
+    lines = text.splitlines()
+    header, = [pos for pos, line in enumerate(lines) if line.startswith('[0]:')]
+    values = lines[header + 1].split(',')
+    values[lines[header][4:].split(',').index(key)] = value
+    lines[header + 1] = ','.join(values)
+    return '\n'.join(lines) + '\n'
 
 
 def attacks(contract, run):
@@ -45,10 +54,22 @@ def attacks(contract, run):
                 mutate(slot, 'stdout', lambda text: re.sub(r'    --' + field + r':.*\n', replacement, text), field)
         mutate(slot, 'stdout', lambda text: text + text, 'duplicate result')
         mutate(slot, 'stdout', lambda text: text.replace('hipblaslt-Gflops,', 'hipblaslt-Gflops,x,'), 'arity')
+        for field, replacement in [('bias_type', '?'), ('aux_type', 'failed'), ('hipblaslt-GB/s', '1')]:
+            mutate(slot, 'stdout', lambda text: change_column(text, field, replacement), field)
+        for original, replacement in [('206.1 GB', '.. GB'), ('65.5 KB', '.. KB'), ('block count: ', 'block count: 0')]:
+            mutate(slot, 'stdout', lambda text: text.replace(original, replacement), 'bad header ' + original)
         mutate(slot, 'rc', lambda value: value + 2, 'client failure')
-        for key in ('kernel', 'launch', 'calls', 'shape', 'bytes', 'cu', 'packet', 'workspace'):
+        for key in ('kernel', 'launch', 'calls', 'shape', 'bytes', 'cu', 'packet', 'workspace', 'snapshots'):
             mutate(slot, 'trace', lambda trace: {name: value for name, value in trace.items() if name != key},
                    'missing ' + key)
+    for slot in (steal, timed):
+        mutate(slot, 'stdout', lambda text: text.replace('169 MiB', '0 MiB'), 'wrong size')
+    for field, replacement in [('atol', '0.5'), ('rtol', '0.055'), ('atol', '0'), ('rtol', 'failed'),
+                               ('CPU-us', '1'), ('CPU-Gflops', '1'), ('norm_error', '1e-999')]:
+        mutate(steal, 'stdout', lambda text: change_column(text, field, replacement), field)
+    mutate(timed, 'stdout', lambda text: text.replace('block count: 4', 'block count: 1 (Capped to max iters: 1)'),
+           'validation rotation in timed record')
+    mutate(split, 'stderr', lambda _: None, 'missing diagnostic text')
     for key, replacement in [('calls', 1), ('kernel', 'other'), ('launch', [0] * 6),
                              ('flags', False), ('packet', [0] * 6), ('shape', [1] * 4)]:
         mutate(timed, 'trace', lambda trace: {**trace, key: replacement}, 'wrong ' + key)
@@ -92,8 +113,30 @@ def attacks(contract, run):
             if trial in manifest:
                 manifest[trial] -= 1
             (root / 'complete.json').write_text(json.dumps(manifest))
-            reject(trial, contract.replay, root)
+            reject(trial, contract.replay, root, run_id(root))
             trials += 1
+        for filename in ('samples.jsonl', 'complete.json'):
+            (root / filename).write_bytes((run / filename).read_bytes())
+        for key, value in [('observer', None), ('device', True), ('clocks', []), ('driver', {}), ('host', 'stale')]:
+            env = decode((run / 'environment.json').read_text())
+            env[key] = value
+            (root / 'environment.json').write_text(json.dumps(env))
+            reject('bad environment ' + key, contract.replay, root, run_id(root))
+            trials += 1
+        for key in ('host', 'observer', 'bench'):
+            env = decode((run / 'environment.json').read_text())
+            env[key] = 'a' * 64
+            (root / 'environment.json').write_text(json.dumps(env))
+            reject('untrusted ' + key, contract.replay, root)
+            trials += 1
+        (root / 'environment.json').write_bytes((run / 'environment.json').read_bytes())
+        (root / 'samples.jsonl').write_text('\n'.join(' ' + line for line in lines) + '\n')
+        manifest = decode((run / 'complete.json').read_text())
+        manifest['digest'] = sha(root / 'samples.jsonl')
+        (root / 'complete.json').write_text(json.dumps(manifest))
+        contract.replay(root, run_id(root))
+        reject('rehashed samples with untrusted run ID', contract.replay, root)
+        trials += 1
     print('clean panel accepted;', trials, 'corruptions rejected')
 
 

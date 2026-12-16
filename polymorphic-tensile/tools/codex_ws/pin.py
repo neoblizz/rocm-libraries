@@ -80,7 +80,9 @@ def pin(root, library):
                 expected.update(globalSplitU=0, workspaceSizePerElemC=4)
                 if not support['arrivalFixup'] or not support['dynamicUnevenParts'] or support['gsu']:
                     raise ValueError('unexpected queue capability')
-            if not expected.items() <= mapping.items() or entry['solutionUid'] != uid_value(variant['uid']):
+            uid = entry['solutionUid']
+            if (not expected.items() <= mapping.items() or not isinstance(uid, int)
+                    or isinstance(uid, bool) or uid != uid_value(variant['uid'])):
                 raise ValueError((cell, arm, 'metadata mismatch'))
             index = entry['index']
             if not isinstance(index, int) or isinstance(index, bool) or index < 0 or index in indices:
@@ -92,7 +94,9 @@ def pin(root, library):
             compare(bundle, records, root, Path(directory))
     if lookup or len(pins) != 12:
         raise ValueError('not all 12 arms bound')
-    probes = json.loads((root / 'witness/hashes.json').read_text())
+    probes = {cell: sha((root / 'witness' / f'{cell}.co').read_bytes()) for cell in plan}
+    if probes != json.loads((root / 'witness/hashes.json').read_text()):
+        raise ValueError('probe image mismatch')
     return dict(pins=pins, probes=probes, plan=sha((root / 'plan.json').read_bytes()))
 
 

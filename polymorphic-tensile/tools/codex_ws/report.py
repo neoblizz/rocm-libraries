@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Usage: report.py TRUSTED_DATA_DIR RUN_DIR [--export NEW_DIR] (verified ABBA summary)."""
+"""Usage: report.py TRUSTED_DATA_DIR RUN_DIR [--expect-run ID] [--export NEW_DIR] (verified ABBA)."""
 
 import argparse
 import csv
 from pathlib import Path
 from statistics import mean, stdev
 
-from evidence import CELLS, ITERS, Contract, require
+from evidence import CELLS, ITERS, PANEL_ID, Contract, require
 
 
 def delta(numerator, denominator):
@@ -63,10 +63,11 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('data', type=Path)
     parser.add_argument('run', type=Path)
+    parser.add_argument('--expect-run', default=PANEL_ID)
     parser.add_argument('--export', type=Path)
     args = parser.parse_args()
     study = Contract(args.data)
-    observations = study.replay(args.run)
+    observations = study.replay(args.run, args.expect_run)
     rows = list(summarize(study, observations))
     print('Cell Pair    Pred   Mean    Min   Floor   Result')
     for row in rows:

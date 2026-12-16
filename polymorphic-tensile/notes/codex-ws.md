@@ -322,3 +322,90 @@ cmp "$P/data/codex_ws_slots.csv" "$D/replay/codex_ws_slots.csv"
 complete positive panel and rejected 113 mutations including rehashed truncated,
 extra, duplicate and reordered records, missing pins, bad packet, impossible steals,
 bad validation and malformed times. The summary CSVs alone cannot validate raw logs.
+
+### Review corrections and evidence boundary
+
+**[M, CPU]** Reproduced the independent round 7 negative tests on `16c1399e2f6`:
+56/67 rejected, **11 malformed records admitted**. Round 8 also found that the old
+replay ignored missing or empty environment metadata. None of these defects was
+present in the original records. Replayed the fixes on the real panel with
+`51756c15576:polymorphic-tensile/tools/codex_review_ws_{guard,panel}.py:exercise,challenge`:
+67/67 corruptions and all six frame/environment alterations rejected. The independent
+reduction matched all 160 slots and 12 summaries. The local suite now rejects 161
+mutations, with valid controls. Both CSVs are byte-identical to `47269a48e33`;
+no measurement was repeated. Use the full `panel1/samples.jsonl` with the review
+guard: the four-record diagnostic's synthetic timing fixture retains the **validation**
+rotation header and is no longer a valid timing positive.
+
+**[V]** `tools/codex_ws/evidence.py:Contract.bench,number` now requires the exact
+device header, inactive bias and aux types, canonical six-significant-digit client
+numbers, and a possible passing nonempty allclose pair. It recomputes the rotation
+from packed A+B+D bytes (beta zero) and the iteration cap. Cell 12's 262,144 bytes
+really do print as `0 MiB`; on 3 the field must be `169 MiB`. Both CPU and GPU
+GFLOP/s × µs must match `2MNK/1000`; reported GB/s × µs must match
+`1e6*(bytes/2^30)` here, all at relative tolerance `2e−5` for printed products.
+Sources under `projects/hipblaslt/`:
+
+- `clients/common/include/allclose.hpp:50–61,158–185`, `argument_model.hpp:121–189`;
+- `clients/common/src/utility.cpp:239–258`, `hipblaslt_arguments.cpp:355–410`,
+  `clients/bench/src/client.cpp:1216–1221`;
+- `clients/common/include/testing_matmul.hpp:3277–3295,3512–3523`,
+  `library/src/benchmark/hipblaslt_benchmark/benchmark_stats.hpp:131–170,234–243`.
+
+**[V]** `tools/codex_ws/evidence.py:environment,run_id,Contract.replay` requires
+the device, driver, idle reads and distinct host, bench and interposer hashes.
+The default run ID pins the SHA-256 of the canonical completion manifest followed
+by the binary SHA-256 digest of `environment.json` (one SHA-256 over that concatenation).
+The manifest in turn pins plan, build and raw samples. Reformatting the manifest is
+allowed; editing a slot and simply refreshing its local checksum is not. For a new
+run, independently retain the ID printed by `tools/codex_ws/run.py:run` at collection
+and supply it with `--expect-run` to `evidence.py` or `report.py`. This is an integrity
+check against an independently retained fingerprint, not authentication of a hostile
+producer. `check_guard.py` targets the published panel only.
+
+### Recreate the scoped build
+
+**[V/M]** CPU gate from the worktree root, Python 3.10+, ROCm 7.2.0, a built
+rocisa binding, PyYAML and msgpack. `prepared` must not exist. The retained first
+generation is `$D/cpu1`, the four returned bundle/metadata pairs are in `$D/library`.
+The fresh `$D/cpu2` reproduction matched the logic, plan, all 12 linked bodies and
+probe pins. Use separate paths for later reproductions.
+
+```bash
+P=polymorphic-tensile; T=$P/tools/codex_ws; D=$HOME/pt-data/codex-ws
+prepared=$D/rebuild
+export PYTHONDONTWRITEBYTECODE=1 ROCISA_BACKEND=rocisa
+export PYTHONPATH=$HOME/pt-build/gfx1201/release/tensilelite/rocisa
+export PATH=/opt/rocm/llvm/bin:/opt/rocm/bin:$PATH
+python3 -B "$T/prepare.py" "$prepared"
+cmp "$prepared/plan.json" "$P/data/codex_ws_plan.json"
+python3 -B "$T/witness.py" "$prepared"
+python3 -B "$T/pin.py" "$prepared" "$D/library" | cmp - "$P/data/codex_ws_pins.json"
+```
+
+On an allocated compute node stage an isolated build root. Under `src/` copy
+`projects/hipblaslt` **without shipped logic**, `projects/hipblas-common`,
+`shared/{origami,stinkytofu,mxdatagenerator}`, `cmake` and
+`polymorphic-tensile/bench/remote/fe2_build.sh` from `0327e72904d`. Only the four
+`$prepared/logic/*.yaml` go in `src/projects/hipblaslt/library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full/ws942/`.
+In the build root place `tools/codex_ws/{launch.cpp,run.py,evidence.py}` and
+`$prepared/witness/*.co`. The OpenBLAS reference was extracted privately, not
+installed on the host (Ubuntu package `libopenblas0-pthread`, 0.3.20+ds-1).
+
+```bash
+ROCISA_BACKEND=rocisa bash src/polymorphic-tensile/bench/remote/fe2_build.sh "$PWD" gfx942 ws942 16
+/opt/rocm/bin/amdclang++ -x hip --offload-arch=gfx942 --hip-link -O2 -std=c++17 \
+    -Wall -Wextra -fPIC -shared launch.cpp -o launch.so -ldl
+mkdir reference
+(cd reference && apt-get download libopenblas0-pthread && dpkg-deb -x ./*.deb .)
+```
+
+Return the `build-gfx942/Tensile/library/gfx942/TensileLibrary_*_Contraction_*`
+`.co` and `.dat.zlib` files to the CPU gate. Re-run `pin.py` on those files;
+stop on differences, do not substitute an index. Place the verified
+`data/codex_ws_{plan,pins}.json` in the build root. The panel command there was
+`python3 -B run.py . "$idle_gpu" panel1` (one idle device index, new output path).
+`tools/codex_ws/run.py:setup,execute` verifies scoped hashes, loads the built host
+library and confines the private BLAS to strict runs. `evidence.py:Contract.command`
+constructs each exact bench invocation. Replaying the existing data needs none of
+this node setup or a GPU allocation.
