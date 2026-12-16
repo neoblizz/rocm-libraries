@@ -3,14 +3,18 @@
   "role": "review diagnostic only; no refit, launch, selection or deployment",
   "edit_ops": [
     {"op": "add_node", "node": "AttainableStreamDelta"},
+    {"op": "add_node", "node": "LaunchBoundaryCount"},
+    {"op": "rewire_edge", "from": "StreamK", "via": "LaunchBoundaryCount", "to": "BW_SATURATION"},
+    {"op": "rewire_edge", "from": "StreamK", "via": "LaunchBoundaryCount", "to": "PERSISTENT_TILE_OVERHEAD"},
     {"op": "rewire_edge", "from": "TAIL_WAVE_FILL", "via": "AttainableStreamDelta", "to": "GuardedValidation"},
     {"op": "rewire_edge", "from": "QUEUE_ATOMIC", "via": "UntrainedProbe", "to": "GuardedValidation"}
   ],
-  "nodes": ["StreamK", "TAIL_WAVE_FILL", "BW_SATURATION", "PERSISTENT_TILE_OVERHEAD", "KERNEL_FIXED_LATENCY", "QUEUE_ATOMIC", "UntrainedProbe", "AttainableStreamDelta", "GuardedValidation"],
+  "nodes": ["StreamK", "TAIL_WAVE_FILL", "BW_SATURATION", "PERSISTENT_TILE_OVERHEAD", "KERNEL_FIXED_LATENCY", "QUEUE_ATOMIC", "UntrainedProbe", "LaunchBoundaryCount", "AttainableStreamDelta", "GuardedValidation"],
   "edges": [
     {"kind": "derivation", "source": "TAIL_WAVE_FILL", "target": "AttainableStreamDelta", "form": "T=measured incumbent median us, w in [max(.05T,T-9),T], R=(sk_path+fix)/dp_path, F=traffic_sk/bw_tier_Bpus. q=max(w*(R-1),F-w) or zero on inert whole-tile decomposition."},
     {"kind": "performance", "source": "AttainableStreamDelta", "target": "GuardedValidation", "form": "q is convex piecewise linear. Max at an endpoint, min at endpoint or F/R inside. Independent signed sk_fixed and sk_tile extrema give exact row bounds; not a joint fit."},
-    {"kind": "constraint", "source": "QUEUE_ATOMIC", "target": "UntrainedProbe", "form": "Use only the preexisting 0 us prior when testing independence from historical work-stealing observations. Keep published results intact."}
+    {"kind": "constraint", "source": "QUEUE_ATOMIC", "target": "UntrainedProbe", "form": "Use only the preexisting 0 us prior when testing independence from historical work-stealing observations. Keep published results intact."},
+    {"kind": "derivation", "source": "StreamK", "target": "LaunchBoundaryCount", "form": "Static USO off, unit granularity: split skTiles*I as floor chunks with first remainder workers +1, then full DP waves. b=interior cuts, s=maximum worker tile segments. For parallel(DP), skTiles encodes split f: b=tiles*(f-1), s=1. Model counts, not measured traffic."}
   ],
   "regime": "30 frozen gfx942 ID cells, no stealing; primary W/P/C and skinny S separately. Evaluation-only prior contrast on identical gfx942, gfx950 and phase-3 panels. Historical evaluation, not blind acquisition.",
   "predicted_delta": {
@@ -19,7 +23,8 @@
     "maximum_pct": "100*max(-.99,(max(q)+10+5*segs)/T)",
     "degraded_pct": 0,
     "hypothesis": "The skinny sign test alone cannot prove structural impossibility. Test each retained cell against the entire signed interval expanded by one measured floor; report resolved signs separately.",
-    "queue_path": "With ws_probe_us=0 and other terms fixed the ws vs identical non-stealing edit has zero delta. Pure SK prices cannot move. A base-to-stealing SK price loses only the explicit probe cost before clipping."
+    "queue_path": "With ws_probe_us=0 and other terms fixed the ws vs identical non-stealing edit has zero delta. Pure SK prices cannot move. A base-to-stealing SK price loses only the explicit probe cost before clipping.",
+    "boundary_sensitivity_pct_points": "Frozen phase1 and priors, fixed path and fix: substitute s for segs and F'=F+(b-n_inside)*2*MT0*MT1*4/bw. Before clipping change=100*((s-segs)*sk_tile_us + max(w*R,F')-max(w*R,F))/T; omit max difference for inert decomposition. Test at frozen anchors and on the same retained support. No refit."
   },
   "admission": {
     "probe_log_root_sha256": "74615f756db60ee94e4fcbca5c57d90b7f24812cc1a7ec29dfd7b46e97647f4a",
@@ -29,6 +34,7 @@
     "size_skips_both_arms": [105, 108, 109, 110, 114, 115, 118, 119, 120],
     "constraint": "Only a dedicated ABBA comparison can score the frozen edit. A validation on another size of this kernel and stratum is not a per-shape or bitwise guarantee."
   },
+  "design_replay": {"paths": 30, "prices": 240, "disjoint_both_orders": true, "internal_operand_pairs_shared_by_cells": [[103,104],[108,109],[109,110],[112,116]], "W_floor_eligible": [102,103,104,105,107,108,109,110], "parallel_reduction": [126,127,129,130]},
   "measured_delta": null,
-  "evidence": ["e62129940a2:notes/graph-mag-sk.md:1.3-1.8", "e62129940a2:graph/edits/graph-mag-sk-frozen.json", "e62129940a2:tools/graph_core.py:streamk_from_structure", "e62129940a2:tools/graph_core_eval.py:BOUNDS,predict_row", "tools/codex_review_skprobe3.py:audit", "notes/codex-review-3.md:Rounds 43-44"]
+  "evidence": ["e62129940a2:notes/graph-mag-sk.md:1.3-1.8", "e62129940a2:graph/edits/graph-mag-sk-frozen.json", "e62129940a2:tools/graph_core.py:streamk_from_structure", "e62129940a2:tools/graph_core_eval.py:BOUNDS,predict_row", "tools/codex_review_skprobe3.py:audit", "tools/codex_review_skdesign3.py:history,replay", "notes/codex-review-3.md:Rounds 43-45"]
 }

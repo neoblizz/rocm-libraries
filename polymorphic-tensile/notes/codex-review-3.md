@@ -1412,3 +1412,46 @@ the skipped shape. No bitwise implication even for the strict passes.
 [H] At `c6ff583f449`, repeat R39, test the new raw and score bindings
 and reconstruct LOWO from the newly published coefficient vectors. Also
 continue the R43 SK replay and R41–42 recovery tests as declared.
+
+## Round 45 — frozen Stream-K design vs the graph
+
+[R] `tools/codex_review_skdesign3.py e62129940a2 6891f2fc2c8` verifies
+all 30 source mappings, resolved GSU=1 (`tools/feature_enable.py:auto_gsu`),
+graph transitions, path variables and **240** prices (30 × two vectors
+× structure plus three illustrative anchors), including the R43 bounds.
+Source 8/11 are Equality; 14/19/26 GridBased
+(`data/feature_enable_p3_cells_gfx942.csv:cell`). Ratios include the
+single fixup; all tier labels MALL. No claim these are the new top-1s.
+
+[R] `history` checks 185 pinned CSVs plus all 12 later CSVs at the
+freeze parent `e9a9944fe9b`, reproducing 1,936 symmetric problems and
+571 operand pairs. The 192-file count in `notes/graph-mag-sk.md:§1.2`
+fits `6a80d3a64f0`, not that parent. The recorded `model_commit_parent`
+is `07645f67d7e`; the intervening commit changes neither CSVs nor SK
+inputs. Even adding the service `graph/codex-2/{measure,gate,service}.txt:BIND`
+facts (1,940/575) there is no collision on either axis. Internal
+operand sharing: 103:104, 108:109, 109:110, 112:116. LOPO is not a
+weight- or kernel-disjoint test. `tools/graph_mag_sk.py:DESIGN,cmd_design`
+stores chosen sizes and verifies eligibility, not the search order
+that made them first eligible. No tuning evidence in the code checked.
+
+[D] **The W formula is conditional.** `tools/graph_core.py:streamk_structure,streamk_from_structure`
+sets `whole=False` for eight W cells (S2w), despite no interior cuts.
+Equal paths do **not** cancel t_fixed when the tier floor binds. The
+published 0.5× phase-1 example for cell 102 gives +30.417949% at
+18.888178 µs, not the overhead-only +2.459062%. Four priors and five
+phase-1 W examples at 0.5× depart from that simplification. Report
+active floors and Jacobian rank at the actual anchors; do not change the
+frozen prices. The S panel also mixes four parallel(DP) and three tree
+reductions (`data/graph_mag_sk_idset_gfx942.csv:probe_reduction`).
+
+[H] Additional diagnostic predeclared in the SK record. Compare the
+`j*ceil(T*I/G)` fixup-count approximation and coarse `segs` against
+the static first-remainder mapping, preserving all prices as controls.
+`../projects/hipblaslt/tensilelite/src/StreamK.cpp:computeParallelReductionSplit`
+overloads skTiles with the factor in parallel mode. Otherwise use
+`../projects/hipblaslt/tensilelite/tensilelite/Components/StreamK.py:skKGranularity,skAssignItersGlobal`
+under unit granularity and default USO off, adding full tiles for the
+DP suffix. Conditions, not disassembly of the measured binary. Rewire
+only the segment and boundary counts in the two specified edges, not
+the constant vector. No SK validation timing contrasts inspected yet.

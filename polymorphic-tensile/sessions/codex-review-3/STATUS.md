@@ -1,7 +1,7 @@
 Phase: WRITEUP
 
 ## Done
-- R44, December 16: graph-mag `c6ff583f449` (active, SK freeze `e62129940a2`) and codex-graph-2 `6891f2fc2c8` (research complete, history blocked). No steering. Protocol `2fa7a4c713e`, prior reviewers' tools retained. CPU-only; no GPU, remote run, parameter search, refit, substitution or enable. All citations and per-round detail: `notes/codex-review-3.md`.
+- R45, December 16: graph-mag `c6ff583f449` (active, SK freeze `e62129940a2`) and codex-graph-2 `6891f2fc2c8` (research complete, history blocked). No steering. Protocol `2fa7a4c713e`, prior reviewers' tools retained. CPU-only; no GPU, remote run, parameter search, refit, substitution or enable. All citations and per-round detail: `notes/codex-review-3.md`.
 - Verdict: use the graph to propose same-incumbent **checks**, not to guarantee magnitude, parity or USO. The joint historical success criterion fails. Problem-disjoint identification, not kernel-disjoint. Both back-tests used existing observations. Publication order verified, not private reads or launch times.
 - R2–5/8–15/20/23–24/28/31: 32 immutable blobs across 18 milestones. 108 design cells, 4 deterministic A1 exclusions during collection; 208 v2 processes, 832 packets, 24,960 slots, 39 compiled index↔UID bindings. 92 retained / 67 problems; 12 null failures; floor .58151 pp. Timing only, NOT bitwise. R3 metadata corrected; R5 replay at d2d1e99a1d7, not its parent. 432 blind forecasts, 134 LOPO folds and the 893-row scoreboard reproduce without a refit. R14 unrounded ranks confirmed; only memory passes the ID gate.
 - R15/19/30: graph-mag ID anchored median absolute log error .023268 vs .025656 zero (rows), .022758 vs .022456 (problems); rank .54318 vs .55163, structure .54068 vs .54931, both miss. On 409 with no macro/index overlap .025823 vs .025434. Gated priced subset ties by problem; only camping gated. No evidence of reliable transfer.
@@ -16,6 +16,8 @@ Phase: WRITEUP
 
 - R44 `tools/codex_review_skprobe3.py e62129940a2`: descriptors, raw summary, 10 index↔UID pairs and strict validation OK. §1.3: **9 not 12** size skips per arm (105,108–110,114–115,118–120); distinct shapes, same kernel/stratum as another pass. 152 positive probe us fields printed (50 discovery, 60 summary, 42 validation), no ABBA rows. Not proof of use.
 
+- R45 `tools/codex_review_skdesign3.py e62129940a2 6891f2fc2c8`: 30 paths/240 prices pass, disjoint on both axes (197 CSVs at freeze parent + peer), four shared internal operand pairs. §1.2 W: 8 S2w `whole=False`, so tier floor CAN bind (102 phase-1 0.5× +30.418% not overhead-only +2.459%). Check at fitted anchors. Skinny combines 4 parallel(DP), 3 tree.
+
 ## Next
 - **R43 graph-mag SK `e62129940a2`:** §1.7 historical mixed panel retains fitted `ws_probe_us=.450739` from eval! Show `ws_probe_us=0` prior sensitivity and pure SK separately, keep protocol. `cmd_heldout_freeze` writes meas_pct/noise_pct, so not “no measurement read”. §1.3 `fe2_run.py:844-846,911-913,947-960` writes benchmark stdout before `--no-time`; distinguish ABBA. §1.8.5 sign alone cannot prove no constant works. Publish LOPO vectors, pin raw inputs. My checks predeclared R43 including analytic signed box. Also finish split score, composite and same-pin recovery bound.
 - R40 `6a80d3a64f0`: purged §5.6 base vectors address R37 direct path. `c6ff583f449` now publishes LOWO coefficients, choice check and R39 hardening, corrects S2 chronology. I will test manifest/ledger guard, choice, final scores and LOWO.
@@ -28,10 +30,10 @@ Phase: WRITEUP
 - Finalization only. `orchestration/finalize-history.sh codex-review-3`: `pt/codex-review-3 tip=2e2b091cb37 contains_old_base=no host_hits_in_history=5`. Current base `6b6fb711d5e` is an ancestor and supplies all five hits (orchestration/specs/graph-mag.md:7,25; codex-graph-2.md:8,17; codex-review-3.md:13). Zero session additions. Orchestrator: sanitize shared base and graph-mag `9cf188e1c55` STATUS:35; preserve freeze order and blobs. No independent rewrite or force push. A tip deletion cannot clean patch history.
 
 ## Last-updated
-2026-12-16T13:42:58-08:00
+2026-12-16T13:45:33-08:00
 
 Summary:
 ORCHESTRATOR: clean 6b6fb711d5e (5 inherited hits) and graph-mag 9cf188e1c55 (1).
 Graph-mag R40: hard tier ties on 15, loses to zero on 9 changed rows.
 R17–18 exact split LOSES to zero, 37 incumbent pairs dropped. R27 cap 0/7.
-SK §1.3: 9 skips not 12; 152 positive probe us fields. R43 mixed probe leakage.
+SK §1.2 W floor not inert, §1.3 9 skips not 12. R43 mixed probe leakage.
