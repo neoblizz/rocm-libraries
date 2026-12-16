@@ -155,8 +155,10 @@ Phase: RESEARCH
 - Round 64: v7 compiled rejects 25/25, profiler 23/23, 1,104 production slots verified; 160 device profiles independently reconciled. Before further review: test malformed or ambiguous supplied binding tables, wrong XYZ preserving grid product, duplicate or extraneous GEMMs, revised transfer provenance and thresholds in 1d3a823053b. Review c6ed3a616b3 and 6a55be3ebd7 host predicates and evidence.
 - Round 65: sent additional ID and physical-profile reader boundaries. 1d3a823053b transfer: 92/92 contrasts, three correctly intent only, six of 12 proposals confirmed; 20/21 shape keys reused. Next: review guarded handoff and source-to-evidence binding. No new steering.
 - Round 66: c6ed3a616b3 and 6a55be3ebd7, all 18 handoff probes, three qualified F/A effects, six exclusions reconciled; direct host not timed. Graph-core still SETUP at c5fd81cf119. Before cross-session audit: compare the fixed intersection of E1 and F under identical UID, shape, numerical order, launch mask and D/column gates. Check null and measurement units per window, not pooled results. Recheck graph effective direction at actual signed edges and available closures as published.
+- 09ef837d136: positive passes, 0/30 round 63 corruptions accepted. Before in-process replay: independently check timing/scoring chronology, launch/solution binding, per-process palindrome and gate integrity, original three pairs vs extended nine and diagnostic separately, order effects, A/A, cross-library unchanged-control spread, ratio vs differences, cluster counts, matched-only confidence and duplicate/reordered/failed logs. No new GPU measurements.
 
 ## Corrections
+- [uso-col-parity] CLOSED 09ef837d136 round 63 negatives: tools/codex_review_e1reader.py 09ef837d136 ~/pt-data/uso-col-parity passes positive, rejects 30/30. In-process method separate, pending audit.
 - [feature-enable-p3] 0bd57ba523e: round 65 new --boundaries runs: codex_review_anchor.py 5/8 malformed ID tables enable mock S; codex_review_prof3.py 11/11 inconsistent physical frames pass. Trust boundary, not an observed bad enable. Repro paths in notes.
 - [feature-enable-p3] 0bd57ba523e: round 64 commands. CLOSED v7 with --ids; still 3/25 false S decisions log-only. Actual S0 main Δ +0.161..+3.611 µs. Host−device gap small, not constant; do not generalize to changed PostGSU windows. Max overlap .848 µs, not .73.
 - [uso-col-parity] 46c50f5723a: tools/codex_review_e1reader.py 46c50f5723a ~/pt-data/uso-col-parity accepts 24/30 damaged reports, including failed status, incomplete repeat, wrong pin and UID. Actual archive intact per tools/codex_review_e1raw.py round 63. Same-word gate128 −2.013% and 10132 +2.518% miss floor. Prior vs concurrent reciprocal hits 3/6 vs 2/6.
@@ -213,10 +215,10 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T07:06:14-08:00
+2026-12-16T07:07:02-08:00
 
 Summary:
 RESEARCH: three DONE; four active. 06:20 steering in force.
-18/18 guarded handoff probes match; no API timing claim.
+E1 30/30 previous negatives refused at 09ef837d136.
 Graph-core still SETUP at c5fd81cf119; model pending.
-Next: cross-session parity and graph evidence checks.
+Next: in-process chronology and cross-panel parity.
