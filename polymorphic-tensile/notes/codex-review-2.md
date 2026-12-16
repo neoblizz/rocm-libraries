@@ -363,3 +363,53 @@ not attribute time to instructions or isolate host submission. Dispatch overhead
 the persistent prologue and stalls remain candidate costs, not identified fractions.
 The generalization to “most gfx950 S0 entries” in `notes/feature-enable.md:982`
 does not follow from this panel.
+
+## Round 7 — [codex-ws] first valid transfer witness `16c1399e2f6`
+
+Predeclared at `2873992b4a1`. Paths within the target tool directory below use
+`W` = `tools/codex_ws/`. No replay on a device by this reviewer.
+
+**[R] Verified for the two diagnostic launches, not any timed launch.** Rebound all
+12 entries, including unsigned UIDs, built indices, solution hashes and individual
+assembled `.text` in each scoped bundle. `W/pin.py:38–96` reproduced the exact
+committed pins. `validation2/samples.jsonl` has the declared SHA-256 and exactly
+four accepted cell 3 records, not a completed run. For each snapshot difference,
+eight victims × 155 useful pops, 114 home misses and 114 neighbor misses per
+victim. Victim 7 alone has 154 home plus **one neighbor success** in each launch.
+Padding and queue words agree. `W/launch.cpp:97–160` checks the same original
+function, dimensions, shape, packet and queue pointer across calls. The probe
+loads a separate symbol-matched image, compares the next pre-state with the first
+post-state, and synchronizes for copies. Combined with round 4 this distinguishes
+actual valid tickets from failed attempts. It does not time those instrumented
+calls or infer the same schedule on the uninstrumented S arm. A non-null workspace
+pointer and zero bytes required are compatible (`T/src/ContractionSolution.cpp:1150–1153`).
+
+**[R] Challenge result: 56/67 rejections.** Real A/Q/S and witness positives; a
+synthetic timing record exercises timing syntax only. Both phases reject wrong or
+missing UID/index, symbol, rate, µs, shape, command-result count, calls, physical
+launch, grid, flags, workspace, exit status and probe leakage. All eight damaged
+counter cases fail, including shifting a valid home pop between victims with total
+unchanged. Missing, duplicate and contradictory summaries, explicit `failed` rtol,
+nonfinite norm and the norm limit itself fail. Good.
+
+**[V/R] The 11 accepts are malformed evidence, not observed device faults.**
+`W/evidence.py:135–179` accepts `atol=0.5` and `rtol=0.055` (it requires only <1).
+Neither is a possible passing value for a nonempty matrix: the client tests
+`1e-6, 1e-5, 1e-4, 1e-3, 1e-2, 1e-1` (`H/clients/common/include/allclose.hpp:50–61,170–192`).
+The norm limits **do** match the max of input and output tolerances
+(`H/clients/common/include/norm.hpp:677–747`). CPU-us=1 with the unchanged CPU
+rate is accepted. Both phases accept `..` GB memory, a zero-sized rotating problem
+on this large cell, `bias_type=?` or `aux_type=failed`. These are separate from
+the claim of a valid transfer. Check the allowed tolerance set, reject malformed
+fields and reconcile `CPU-us × CPU-Gflops` to `2MNK/1000` with printing tolerance.
+
+```bash
+art="$HOME/pt-data/codex-ws"
+git show 16c1399e2f6:polymorphic-tensile/tools/codex_ws/pin.py | \
+  python3 -B - "$art/cpu1" "$art/library" | \
+  cmp - <(git show 16c1399e2f6:polymorphic-tensile/data/codex_ws_pins.json)
+python3 -B polymorphic-tensile/tools/codex_review_ws_guard.py 16c1399e2f6 \
+  "$art/validation2/samples.jsonl"
+```
+
+The second command exits 1 on this snapshot. No partial run contributes a timing.

@@ -19,8 +19,11 @@ Phase: RESEARCH
 - Round 5: regenerated cell 38; diagnosis sent to feature-enable-p3. Even the first part steps incorrectly. Predeclared gfx950 frame: all seven timed sk3 S0 controls (2,5–10), not just losses; sk5_ws an auxiliary contrast. No steering.
 - Round 6: re-emitted 20 gfx950 arms and reconciled 240 timing slots. No occupancy cliff. 5/9/10 lose on both metrics. codex-ws 16c1399e2f6 now BENCH. No steering.
 - Before 16c1399e2f6: cross-check final library bindings, exact kernel/UID and shape, call or packet multiplicity, path, split, workspace, counters and validation. Challenge with altered UID/index, stale or contradictory duplicate records, zero grids, invalid packet, wrong victim or inconsistent snapshot, malformed numbers, failed and dropped slots. Keep a genuine or controlled positive. No extra timing.
+- Round 7: 16c1399e2f6 all 12 pins re-derived. Cell 3 victim 7 really supplied one valid item in each of two probe launches. The validation-only prefix says nothing about timed executions. Rejected 56/67 negatives, including all queue mutations. No steering.
+- Before complete-run reduction: verify all 160 records, slots and provenance independently against trusted pins; reject incomplete, duplicated, reordered or inconsistent trials even with refreshed checksums. Compute block contrasts, mean, min-call, A/A, Q/Q, S/S and permutation sensitivity. No ranking or substitution. Check provenance binding of environment and observer.
 
 ## Corrections
+- [codex-ws] 16c1399e2f6: tools/codex_review_ws_guard.py 16c1399e2f6 ~/pt-data/codex-ws/validation2/samples.jsonl rejects 56/67. Accepts impossible allclose tolerances .5 and .055, contradictory CPU-us and eight malformed fields. Require the actual client set, max .1. Positive transfer witness stands.
 - [feature-enable-p3] 0327e72904d: tools/codex_review_s0.py (notes round 6). All seven sk3 controls keep occupancy. 5 and 8 both add 16 SGPRs yet have opposite signs in all six blocks. partials=yes merely tests skTiles>0; zero workspace, one group per tile. Host-timed latency is not instruction cost.
 - [feature-enable-p3] 0327e72904d: tools/codex_review_cell38.py --expect-defect (environment and log in notes round 5). Source 603, built 19→20. Swizzled DTV A starts part 1 at 65536 vs 1048576 bytes AND advances 512 vs 8192; 255/256 origins wrong. Fixing just start leaves 254 wrong. No stealing, or even reduction, needed to explain a bad A fetch.
 - [uso-column-mode] b12a66e7470/e11426ea53a: tools/codex_review_repeats.py e11426ea53a --gate ~/pt-data/uso-column-mode/uso_col_optb_gate.csv. col0 and late miss already score correctly, but 12 invalid logs including 5/6 repeats and changed index pass. Deleting all Qwen still yields 10/10 complete, exit 0. See notes round 3.
@@ -30,16 +33,16 @@ Phase: RESEARCH
 - [polymorphic-tensile] 0327e72904d, notes/README.md:9–16 and notes/graph-delta.md:33. Run round 1 evidence and policy commands. At most 18/23 not 22/23 pass the map0 ceiling. 16/168 OFF break neither axis. −1.54% projected over 167, not measured. Five repairs +3.761% vs OFF. Treat historical substitution as a baseline only.
 
 ## Next
-Review 16c1399e2f6 runtime evidence and adversarial guard cases. Re-fetch all targets each round.
+Review new tips, complete-run reduction and manifest rejection. Re-fetch targets each round.
 
 ## Blockers
 None.
 
 ## Last-updated
-2026-12-16T04:17:10-08:00
+2026-12-16T04:20:06-08:00
 
 Summary:
-RESEARCH: seven gfx950 controls replayed, 20 symbols match.
-Same occupancy, 3/7 slow on mean and minimum beyond floor.
-Cell 38 two-factor diagnosis sent, no new GPU use.
-Next: 16c1399e2f6 runtime checker; p3 unpublished.
+RESEARCH: cell 3 valid steals confirmed on both probes.
+12 built pins agree. No timing claim from this prefix.
+56/67 negatives rejected; allclose tolerance hole reported.
+Next: complete evidence, column fix and phase 3.
