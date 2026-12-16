@@ -6,7 +6,8 @@ import math
 import re
 import struct
 
-from panel import ARMS, BUILD, CELLS, FILLS, PINS, SCOPED, digest, ensure, schedule
+from layout import CELLS, EDIT, SQUARE
+from panel import ARMS, BUILD, FILLS, PINS, SCOPED, digest, ensure, schedule
 
 
 HASH = r'[0-9a-f]{64}'
@@ -24,21 +25,27 @@ def load(text):
 
 
 def check_manifest(manifest):
-    ensure(set(manifest) == set(map(str, PINS)), 'incorrect pin set')
-    for index, pin in PINS.items():
+    indices = {case.index for case in CELLS.values()}
+    ensure(set(manifest) == set(map(str, indices)), 'incorrect pin set')
+    for index in indices:
+        pin = PINS[index]
         item = manifest[str(index)]
         ensure(set(item) == {'bundle', 'images', 'loop', 'resources', 'scoped', 'shape', 'symbol', 'uid'}, 'manifest keys')
         ensure(type(item['uid']) is int and item['uid'] == pin.uid, 'UID')
         ensure(type(item['scoped']) is int and item['scoped'] == SCOPED[index], 'scoped index')
         ensure(digest(item['symbol'].encode()) == pin.symbol and item['shape'] == [pin.height, pin.width, 1], 'symbol')
-        ensure(re.fullmatch(r'TensileLibrary_\w+_Alik_Bljk_Cijk_Dijk_gfx1201\.co', item['bundle']), 'bundle')
+        dtype, category = {'hh': ('HH_HH', 'HH'), 'ff': ('F8F8_SF8', 'F8S'), 'fb': ('F8B8_SF8B8', 'F8S'),
+                           'bb': ('B8B8_SB8', 'B8S')}[pin.dtype]
+        ensure(item['bundle'] == f'TensileLibrary_{dtype}_HA_Bias_SAB_SCD_SAV_UA_Type_{category}_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx1201.co', 'bundle')
         ensure(len(item['images']) == len(set(item['images'])) == 2
                and all(re.fullmatch(HASH, value) for value in item['images']), 'object identity')
         for field, width in [('loop', 4), ('resources', 3)]:
             ensure(len(item[field]) == 2 and all(len(row) == width and all(type(value) is int and value > 0
                    for value in row) for row in item[field]), field)
         before, after = item['loop']
-        ensure(before[0] == 2 * pin.instructions and before[2:] == after[2:] and before[1] > after[1], 'loop')
+        ensure(before[0] == 2 * pin.instructions and before[2:] == after[2:], 'loop')
+        ensure(before == after if SQUARE else before[1] - after[1] == before[0] - after[0] == 30, 'loop delta')
+        ensure(item['resources'][0] == item['resources'][1], 'resource drift')
 
 
 def mode(arm):
@@ -92,14 +99,14 @@ class Trace:
 
     def probe(self, arm):
         case, item = self.case, self.item
-        root = BUILD / ('ring' if arm == 'R' else 'base') / 'library/gfx1201'
+        root = BUILD / (EDIT if arm == 'R' else 'base') / 'library/gfx1201'
         self.expect(f'loaded code object {root}/Kernels.so-000-gfx1201.hsaco')
         self.expect(f"OBS {arm} {mode(arm)} {item['scoped']} {case.pin.uid} {case.pin.symbol} 0")
         self.expect(f"Running kernel: {item['symbol']} [MatchingTag: ContractionSolution::MatchingTag::Others]")
         self.expect('OCCUPANCY: 2')
         self.expect('WGM: 8, WGMXCC: 1, WGMXCCCHUNK: 0, WGMXCCSPLITK: 0')
         packet = case.packet(arm)
-        self.expect(f'StaggerUMapping: {packet[7] >> 5}, StaggerU: 32, StaggerUStrideShift: {packet[7] & 31}')
+        self.expect(f'StaggerUMapping: {packet[7] >> 5}, StaggerU: {packet[6]}, StaggerUStrideShift: {packet[7] & 31}')
         self.expect('PureGemmArgBit: 0 (capability 0)')
         self.expect(f"loaded code object {root}/{item['bundle']}")
         self.expect(f"Kernel {item['symbol']}")

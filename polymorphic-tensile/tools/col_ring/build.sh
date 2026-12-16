@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: build.sh native|baseline|ring|client  (CPU only, in that order)
+# Usage: build.sh native|baseline|ring|client|square (CPU only, in that order)
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 project=$(cd "$here/../../../projects/hipblaslt" && pwd)
@@ -57,10 +57,15 @@ case ${1-} in
         generate "$root/ring-python" ring
         "$here/generate.py" check
         ;;
+    square)
+        "$here/square.py" stage
+        generate "$root/square-python" square
+        "$here/square.py" check
+        ;;
     client)
         hipcc --offload-arch=gfx1201 -std=c++20 -O3 -DROCM_USE_FLOAT16 -I"$project/library/include" \
             -I/opt/rocm/include "$here/client.cpp" -o "$root/client" -L"$release/library" \
             -lhipblaslt -Wl,-rpath,"$release/library" -lcrypto
         ;;
-    *) echo "usage: $0 native|baseline|ring|client" >&2; exit 2 ;;
+    *) echo "usage: $0 native|baseline|ring|client|square" >&2; exit 2 ;;
 esac

@@ -10,7 +10,8 @@ import subprocess
 import sys
 
 from evidence import Trace, check_manifest, load
-from panel import BUILD, CELLS, DATA, TOOLS, digest, ensure
+from layout import CELLS, DATA, EDIT, SQUARE
+from panel import BUILD, TOOLS, digest, ensure
 
 
 CLIENT = BUILD / 'client'
@@ -23,7 +24,9 @@ def fingerprint():
     check_manifest(manifest)
     files = [CLIENT, BUILD / 'release/library/libhipblaslt.so', TOOLS / 'client.cpp',
              TOOLS / 'generate.py', TOOLS / 'panel.py']
-    for variant, folder in enumerate(('base', 'ring')):
+    if SQUARE:
+        files.extend([TOOLS / 'layout.py', TOOLS / 'square.py'])
+    for variant, folder in enumerate(('base', EDIT)):
         root = BUILD / folder
         files.extend(sorted(path for path in (root / 'library').rglob('*') if path.is_file()))
         for item in manifest.values():
@@ -46,7 +49,9 @@ def invoke(name, item, stage, suffix, *extra):
                LD_LIBRARY_PATH=':'.join(map(str, paths)) + ':/opt/rocm/lib')
     if stage == 'probe':
         env['TENSILE_DB'] = '0x8040'
-        env['HIPBLASLT_TENSILE_LIBPATH'] = str(BUILD / ('ring' if suffix == 'R' else 'base') / 'library/gfx1201')
+        env['HIPBLASLT_TENSILE_LIBPATH'] = str(BUILD / (EDIT if suffix == 'R' else 'base') / 'library/gfx1201')
+        if SQUARE and suffix in ('C', 'R'):
+            env['TENSILE_FIXED_STAGGERU'] = str(case.band)
     result = subprocess.run(list(map(str, args)), env=env, capture_output=True, text=True, timeout=90)
     path = RAW / name / f'{suffix}.log'
     path.write_text(result.stdout)
@@ -80,7 +85,7 @@ def verify(name, item, build):
 def replay(name, item, gate, chunk):
     stage = 'verify' if chunk is None else 'bench'
     suffix = 'verify' if chunk is None else f'chunk{chunk}'
-    images = [BUILD / variant / (item['bundle'][:-3] + '.hsaco') for variant in ('base', 'ring')]
+    images = [BUILD / variant / (item['bundle'][:-3] + '.hsaco') for variant in ('base', EDIT)]
     probes = gate['probes']
     text = invoke(name, item, stage, suffix, *images, probes['A']['packet'], probes['C']['packet'],
                   -1 if chunk is None else chunk, CELLS[name].launches)

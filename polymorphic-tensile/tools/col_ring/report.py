@@ -8,7 +8,8 @@ import re
 from statistics import fmean, median, stdev
 
 from evidence import HASH, Trace, binding, check_manifest, load
-from panel import ARMS, CELLS, RECORD, digest, ensure
+from layout import CELLS, RECORD, SQUARE
+from panel import digest, ensure
 
 
 PARTS = {RECORD: tuple(CELLS)[:5], RECORD.with_stem(RECORD.stem + '_controls'): tuple(CELLS)[5:]}
@@ -137,6 +138,8 @@ def verdict(result, null):
 def summarize(record, detail):
     panel = validate(record)
     print(record['device'], 'build', record['build'])
+    if SQUARE:
+        print('Square panel: C=F (band cap), R=T (band cap and tile transpose)')
     print('name blocks A_us N/A_med N/A_abs N/A_sd C/A R/C R/A [95%] verdict A_bad_elts')
     for name, (gates, samples) in panel.items():
         blocks = len(samples) // 8

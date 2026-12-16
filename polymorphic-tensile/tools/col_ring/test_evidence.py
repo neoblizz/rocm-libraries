@@ -6,7 +6,8 @@ import sys
 import unittest
 
 from evidence import Trace, load
-from panel import ARMS, CELLS, DATA, ensure, schedule
+from layout import CELLS, DATA, EDIT, SQUARE
+from panel import ARMS, ensure, schedule
 from report import collect, contrast, interval, read_record, validate
 
 
@@ -28,8 +29,8 @@ class EvidenceTest(unittest.TestCase):
         cls.good = validate(cls.record)
 
     def test_positive(self):
-        self.assertEqual(len(self.good), 10)
-        self.assertEqual(sum(len(rows) for _, rows in self.good.values()), 2048)
+        self.assertEqual(len(self.good), 9 if SQUARE else 10)
+        self.assertEqual(sum(len(rows) for _, rows in self.good.values()), 1728 if SQUARE else 2048)
         self.assertEqual(interval(range(1, 25)), (7, 18))
         self.assertEqual(interval(range(1, 41)), (14, 27))
         for name, (gates, rows) in self.good.items():
@@ -84,7 +85,7 @@ class EvidenceTest(unittest.TestCase):
                 cell = record['cells']['bb512']
                 lines = cell['chunks'][0]
                 if fault == 'missing cell':
-                    del record['cells']['gate128']
+                    del record['cells']['kv8192']
                 elif fault == 'missing lock':
                     cell['chunks'].pop()
                 elif fault == 'lost repeat':
@@ -118,7 +119,7 @@ class EvidenceTest(unittest.TestCase):
             for old, new in [('OBS R 2 13 ', 'OBS R 2 12 '), ('Running kernel: ', 'Running kernel: other'),
                              ('Kernel Cijk_', 'Kernel wrong_'), (' g(128, 1, 1)', ' g(127, 1, 1)'),
                              ('[4..7] internalArgs: 01', '[4..7] internalArgs: 00'),
-                             ('/ring/library', '/base/library'), ('VALID R ', 'FAILED R '),
+                             (f'/{EDIT}/library', '/base/library'), ('VALID R ', 'FAILED R '),
                              ('strideA1:', 'strideB1:'), ('COMPLETE ', 'NO_RUN\nCOMPLETE ')]:
                 with self.subTest(old=old):
                     self.assertIn(old, raw)
