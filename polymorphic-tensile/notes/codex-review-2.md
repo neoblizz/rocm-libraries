@@ -5826,3 +5826,20 @@ kv2048 reversal vs +.028409 forecast. Its T/A lag-1 sample correlation is
 four N/A intervals exclude zero, and fb512 N/A even fails whole-interval
 containment in its own SD despite a centered median. Identical packets
 do not guarantee exchangeable measurements. Sent these qualifications.
+
+## Round 158 — [codex-graph] 2026-12-16 10:35 PST: gated common comparison
+
+**[R]** `tools/codex_review_scorecard.py 92b1072857a e9441e5c838 --menus
+--gates` checks all 685 training supports, 96 masks, 33 ordinary-cohort
+gated cards, five shared scores and 58 matched decisions in
+`graph/codex/gates-{training,selection,core,common,menus}.csv`. Also
+checked edge endpoints in `graph/edits/codex-graph-gates.json:ops` and
+unchanged ordinary fits (`tools/codex_review_gatefit.py:peer_tables`).
+The selective definitions and the 118-row exclusion now reproduce.
+
+**[D]** On the 333 common rows, gated ρ .25340, median absolute log
+.019631 vs zero .020502 (by problem .034090 vs .036493), 100 floor hits,
+132 at 1 pp. But **308 ties vs zero**, 19 better, six worse. Within 40
+active matched menus, **37 tied minima**, four offers and zero harms,
+**0/14** uniquely correct, let alone jointly priced. All four joint hits
+are controls. Arithmetic agreement; a cut edge is not evidence of parity.

@@ -18,8 +18,8 @@ from codex_review_overlap_scores import context_of, statistics
 from codex_review_recovery import links, opportunities, replay_card
 
 
-def core_summary(peer, rows, held):
-    expected = indexed(peer, 'scorecard-core', 'family arm')
+def core_summary(peer, rows, held, *, gated=False):
+    expected = indexed(peer, 'gates-core' if gated else 'scorecard-core', 'family arm')
     groups = defaultdict(list)
     for mid, row in rows.items():
         if row['usable']:
@@ -29,7 +29,7 @@ def core_summary(peer, rows, held):
                 groups['null-clean'].append(mid)
     require((len(groups['all']), len(groups['null-clean'])) == (893, 887), 'score cohort')
     prices = held | {'zero': dict.fromkeys(rows, 0.)}
-    for arm in ARMS:
+    for arm in (() if gated else ARMS):
         prices[arm + '-printed'] = {
             mid: log1p(float(row['forecast']['loco_' + arm + '_pct']) / 100) for mid, row in rows.items()}
     for family, members in groups.items():
@@ -52,7 +52,7 @@ def core_summary(peer, rows, held):
     require(not expected, 'extra core scores')
 
 
-def common_summary(peer, rows, held):
+def common_summary(peer, rows, held, gated=None):
     original = Snapshot('8ac4c8e47ea')
     fields = set(original.csv('graph/measurements.csv')[2])
     with redirect_stdout(io.StringIO()), load(original) as model:
@@ -60,6 +60,11 @@ def common_summary(peer, rows, held):
     interval, _ = plan(peer, 'interval', data)
     prices['interval'] = interval
     expected = indexed(peer, 'scorecard-common', 'family model')
+    if gated is not None:
+        added = indexed(peer, 'gates-common', 'family model')
+        require(len(added) == 5 and expected.keys().isdisjoint(added), 'common gate coverage')
+        expected.update(added)
+        prices['gated'] = {}
     cases = defaultdict(list)
     retired = []
     for key, source in panel.items():
@@ -72,6 +77,8 @@ def common_summary(peer, rows, held):
             retired.append(mid)
             continue
         prices['core'][key] = 100 * expm1(held['structure'][mid])
+        if gated is not None:
+            prices['gated'][key] = 100 * expm1(gated['gated_structure'][mid])
         cases['all'].append(key)
         cases[data[key]['case']].append(key)
     require(retired == ['m23298ba0c4'] and len(cases['all']) == 333, retired)
@@ -88,7 +95,9 @@ def common_summary(peer, rows, held):
     return {key: panel[key]['mid'] for key in cases['all']}, data, observed, interval
 
 
-def decisions(core, peer, rows, prior, binding, data, observed, interval):
+def decisions(core, peer, rows, prior, binding, data, observed, interval, *, gated=False):
+    from codex_review_gatefit import terms as contributions
+
     terms = {key: contrast(row) for key, row in data.items() if row['scope'] in ('test', 'control', 'intent')
              or (row['scope'] in ('history', 'repeat') and row['alternative_mt'])}
     replay = {}
@@ -100,6 +109,10 @@ def decisions(core, peer, rows, prior, binding, data, observed, interval):
     require(len(available) == len(full) == 120, 'core menu inventory')
     expected = dict(opportunities(data))
     results = indexed(peer, 'scorecard-menus', 'decision_line model')
+    if gated:
+        added = indexed(peer, 'gates-menus', 'decision_line model')
+        require(len(added) == 58 and results.keys().isdisjoint(added), 'decision coverage')
+        results.update(added)
     patterns = links(peer)
     counts, missed = Counter(), Counter()
     profiles = defaultdict(Counter)
@@ -136,7 +149,15 @@ def decisions(core, peer, rows, prior, binding, data, observed, interval):
         constants = prior | coefficients[fold,]['arms']['structure']['constants']
         estimates = {keys[arm]: 100 * expm1(rows[mid]['price'](constants, 'structure')) for arm, mid in mids.items()}
         counts[family] += 1
-        for label, vector in [('core', estimates), ('independent', None), ('interval', interval)]:
+        vectors = {'core': estimates, 'independent': None, 'interval': interval}
+        if gated:
+            detail = coefficients[fold,]['arms']['structure']
+            enabled = {key for key, switch in detail['gates'].items() if switch['priced']}
+            vectors['gated'] = {}
+            for arm, mid in mids.items():
+                parts = contributions(rows[mid], constants, 'structure')
+                vectors['gated'][keys[arm]] = 100 * expm1(sum(value for key, value in parts.items() if key in enabled))
+        for label, vector in vectors.items():
             report = results.pop(f'{line}/{label}')
             exact(report, family=family, context=context, core_fold=fold, mids=';'.join(sorted(mids.values())))
             flags, active, measured, prediction = replay_card(report, arms, keys, patterns, data, observed, terms,
@@ -157,12 +178,20 @@ if __name__ == '__main__':
     parser.add_argument('core')
     parser.add_argument('peer')
     parser.add_argument('--menus', action='store_true', help='compare only the complete exact menu intersection')
+    parser.add_argument('--gates', action='store_true', help='also validate the peer gated tables at 92b1072857a')
     args = parser.parse_args()
     core, peer = Snapshot(args.core), Snapshot(args.peer)
+    frames = defaultdict(dict) if args.gates else None
     with load(core) as model:
-        rows, held = audit(core, model)
+        rows, held = audit(core, model, frames)
         prior = model.load_constants(None)
     core_summary(peer, rows, held)
-    intersection = common_summary(peer, rows, held)
+    extra = None
+    if args.gates:
+        from codex_review_gatefit import peer_tables
+        peer_tables(core, peer, prior, rows, frames)
+        extra = {'gated_' + arm: {mid: entry[1] for mid, entry in frames['loco', arm].items()} for arm in ARMS}
+        core_summary(peer, rows, extra, gated=True)
+    intersection = common_summary(peer, rows, held, extra)
     if args.menus:
-        decisions(core, peer, rows, prior, *intersection)
+        decisions(core, peer, rows, prior, *intersection, gated=args.gates)

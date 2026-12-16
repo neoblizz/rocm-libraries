@@ -7,7 +7,10 @@ from math import expm1, isfinite
 from statistics import median
 
 from codex_review_corefolds import load
-from codex_review_corev3 import ARMS, Snapshot, audit, brief, require, scores, verify
+from codex_review_corev3 import ARMS, Snapshot, audit, brief, partitions, require, scores, split, strict_json, verify
+from codex_review_folds import indexed
+from codex_review_graphrows import exact, match
+from codex_review_retrograph import index, read, references
 
 
 def terms(row, constants, arm):
@@ -25,20 +28,21 @@ def switches(training, constants, arm):
         for key, price in parts.items():
             if abs(price) > 1e-6:
                 evidence[key].append((abs(residual), abs(residual - price), row['problem']))
-    expected, support = {}, {}
+    expected, support, counts = {}, {}, {}
     for key, values in evidence.items():
         intact, removed, problems = zip(*values, strict=True)
         on, off = median(intact), median(removed)
         priced = len(values) >= 5 and on < off
         expected[key] = dict(n_active=len(values), med_err_with=round(on, 5), med_err_without=round(off, 5),
                              priced=priced)
+        counts[key] = len(set(problems))
         if priced:
-            support[key] = len(set(problems))
-    return expected, support
+            support[key] = counts[key]
+    return expected, support, counts
 
 
 def validate(label, column, constants, arm, training, test, detail, saved, gated):
-    report, support = switches(training, constants, arm)
+    report, support, _ = switches(training, constants, arm)
     require(report == detail['gates'], (label, arm, 'gate accounting', [key for key, value in report.items()
                                                                      if detail['gates'].get(key) != value]))
     require(saved.pop('gated_priced_terms') == ' '.join(sorted(support)), (label, arm))
@@ -58,7 +62,8 @@ def validate(label, column, constants, arm, training, test, detail, saved, gated
             frame = gated[column, arm]
             require(row['mid'] not in frame, (row['mid'], label, arm))
             active = {key: support[key] for key, value in retained.items() if abs(value) > 1e-6}
-            frame[row['mid']] = (row, estimate, ordinary, published, bool(retained), active)
+            frame[row['mid']] = (row, estimate, ordinary, published, bool(retained), active,
+                                 any(parts.values()), any(retained.values()))
     measured = scores(eligible, estimates)
     verify(detail['gated'], measured, (label, arm, 'gated'))
     for field, tolerance in [('spearman', .000500001), ('med_abs_log', .000050001), ('within_one_floor', .000500001)]:
@@ -104,6 +109,65 @@ def summarize(gated):
                                                                   if item[0]['family'] != 'kernel_substitution']))
     for arm in ARMS:
         require(('loco', arm) in gated, 'no gated LOCO scores')
+
+
+def peer_tables(snapshot, peer, prior, rows, frames):
+    training = indexed(peer, 'gates-training', 'fold arm term regime')
+    masks = indexed(peer, 'gates-selection', 'axis arm mask')
+    require((len(training), len(masks)) == (685, 96), 'training or selection cardinality')
+    ledger = read(peer, 'edits/codex-graph-gates')
+    require(ledger['peer_revision'] == snapshot.rev, 'gate evidence pin')
+    graph = read(snapshot, 'graph-v2')
+    edges = index(graph['edges'])
+    nodes = read(snapshot, 'param-graph')['nodes'] | index(graph['nodes'])
+    components = {entry['term'] for entry in training.values()}
+    for operation in ledger['ops']:
+        references(operation, nodes, edges)
+        term = operation['term']
+        components.remove(term)
+        sources = {edges[key]['source'] for key in operation['edge_ids']}
+        require(sources | {'TIME'} == set(operation['node_ids']) and
+                all(edges[key]['target'] == 'TIME' for key in operation['edge_ids']), term)
+        require(sources == ({term} if term != 'STREAMK' else
+                            {'BW_SATURATION', 'KERNEL_FIXED_LATENCY', 'PARTIAL_TILE_FIXUP', 'PERSISTENT_TILE_OVERHEAD',
+                             'QUEUE_ATOMIC', 'SK_SETUP_COST', 'TAIL_WAVE_FILL'}), term)
+    require(not components, 'unmapped terms')
+    original = strict_json(Snapshot('ba543d92523'), 'folds')
+    for (label, _, held), fold, previous in zip(partitions(rows), strict_json(snapshot, 'folds'), original, strict=True):
+        require(label == fold['fold'], label)
+        train = [row for row in split(rows, label, held)[0] if row['trainable']]
+        for arm in ARMS:
+            details = fold['arms'][arm]
+            report, _, counts = switches(train, prior | details['constants'], arm)
+            require(details.pop('gates') == report, label)
+            details.pop('gated')
+            for field, target in report.items():
+                term, regime = field.split('@')
+                saved = training.pop('/'.join((label, arm, term, regime)))
+                exact(saved, priced=target['priced'], problems=counts[field], n_active=target['n_active'])
+                match(saved, med_err_with=target['med_err_with'], med_err_without=target['med_err_without'])
+        require(fold == previous, (label, 'fit drift'))
+    for (axis, arm), frame in frames.items():
+        for mask in ('all', 'any_raw', 'any_live', 'active', 'printed', 'above_display', 'active_same', 'eligible'):
+            selected = []
+            for entry in frame.values():
+                row, _, _, display, _, active, raw, live = entry
+                same = row['family'] != 'kernel_substitution'
+                conditions = dict(all=True, any_raw=raw, any_live=live, active=bool(active), printed=bool(display),
+                                  above_display=abs(display) > .001, active_same=same and bool(active),
+                                  eligible=same and 'null_failed' not in row['tags'])
+                if conditions[mask]:
+                    selected.append(entry)
+            saved = masks.pop('/'.join((axis, arm, mask)))
+            included = [entry[0] for entry in selected]
+            result = scores(included, [entry[1] for entry in selected]) if included else {}
+            exact(saved, n=len(included), problems=len({row['problem'] for row in included}))
+            match(saved, rho=result.get('spearman'), gated_log=result.get('med_abs_log'),
+                  ungated_log=median(abs(entry[0]['y'] - entry[2]) for entry in selected) if included else None,
+                  zero_log=median(abs(row['y']) for row in included) if included else None,
+                  floors=result.get('n_floor'), within_floor=result.get('within_one_floor'))
+    require(not training and not masks, 'extra gate rows')
+    print('685 training supports and switches, 96 masks, all ordinary coefficients and errors unchanged')
 
 
 if __name__ == '__main__':

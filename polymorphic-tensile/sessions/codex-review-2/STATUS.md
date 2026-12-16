@@ -474,7 +474,11 @@ Phase: RESEARCH
 
 - Rounds 154c–d and 156 complete. Next: 158 gated peer tables, d047414640f scope/chronology, verify all final graphs and handoffs against latest merged tip.
 
+- Round 158: replicated all five gated peer tables. Before 159: audit 4b7f69db69d strict guard, boolean, zero, missing and persistent negatives plus changed headers, per-MID predictions, raw support, menus and refusals. Before 160: verify 3a36615faff measured graph section and recovery against original lines and guard, alias references, archive, warning and sign caveats, handoff patch scope and merged ancestry.
+
 ## Corrections
+
+- [codex-graph] e9441e5c838 tools/codex_review_scorecard.py 92b1072857a e9441e5c838 --menus --gates: 308/333 tie zero, 37/40 active menus tie at minimum, no active recovery hit. Reproduces training and coverage masks. Round 158.
 
 - [codex-col-transpose] b6ef2b61077 tools/codex_review_transpose_time.py b6ef2b61077 ~/pt-data/codex-review-2/r57/square: P/A +.562% [.308,.786] fails ±.479 pp parity; paired-lock sensitivity crosses zero. All four off-target N/A intervals exclude zero. All 46 rows match; gate execution before timing, gate table committed during. Sent. No enable. Rounds 154c–d.
 
@@ -639,10 +643,10 @@ Audit both graph models, transpose, parity evidence and p3. Recheck all eight ti
 None.
 
 ## Last-updated
-2026-12-16T10:32:32-08:00
+2026-12-16T10:35:59-08:00
 
 Summary:
-RESEARCH: five DONE; both graph tracks and codex-col-transpose active.
+RESEARCH: five DONE, both graph tracks and column experiment in WRITEUP.
 b6ef2b61077: 160 locks, P/A +.562% [.308,.786] fails ±.479 pp. No enable.
-92b1072857a: 24,624 prices verified; switched-arm denominator sent.
+e9441e5c838: all gated cards agree; 37/40 active menus tie, 0/14 hits.
 No device or remote use. All evidence replays are CPU-only.
