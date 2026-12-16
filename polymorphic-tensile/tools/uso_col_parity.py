@@ -7,7 +7,7 @@
        uso_col_parity.py report --ab CSV --kernels CSV --args CSV --gate-dir DIR --record JSON [--out CSV]
                                 [--export-reducer CSV]
        uso_col_parity.py inproc --dir DIR --gate-dir DIR --record JSON [--rounds 15] [--reps 3]
-                                [--out CSV] [--runs-out CSV]
+                                [--out CSV] [--runs-out CSV] [--intervals-out CSV]
 
 Column-only USO (uso=2) on the shipped incumbents, as a graph edit (notes/uso-col-parity.md).
 
@@ -631,108 +631,197 @@ def report(args):
 INPROC_SLOTS = ["OFF", "ON", "COL", "NUL", "NUL", "COL", "ON", "OFF"]
 INPROC_MIN_ROUNDS = 10
 INPROC_HOST_BOUND = 0.8  # host enqueue time / GPU time per launch at which a block is host-bound
-_WORD = re.compile(r"internalArgs:\s+(?:[0-9a-fA-F]{2}\s+)+\((\d+)\)")
+WORD_ON = "0x00000001"   # uso 1 clamps StaggerU, mapping and shift to 0 (graph-delta.json edit): GSU 1 only
+ALPHA_BYTES = "00 00 80 3a"  # 2^-10, the harness alpha
 _HDR = re.compile(r"^# cell=(\S+) M=(\d+) K=(\d+) N=(\d+) a=(\S+) b=(\S+) d=(\S+) solution=(-?\d+) "
                   r"rounds=(\d+) lib=(e1|col)(?: rep=(\d+))? phase=(probe|time)$")
+_ERR_OK = re.compile(r"Warning: Resource leak detected by SharedSignalPool, \d+ Signals leaked\.")
+_PREAMBLE = ("HEUR", "HEUR2", "POLICY", "SUPPORTED", "PIN")
+_ARG = re.compile(r"\[(\d+)\.\.(\d+)\] (\w+): ((?:[0-9a-f]{2} )*[0-9a-f]{2}) \((\S+)\)$")
+_PACKET_LINES = ("Running kernel: ", "OCCUPANCY: ", "WGM: ", "StaggerUMapping: ", "PureGemmArgBit: ", "Kernel ",
+                 " l(", "loaded code object ")
 
 
-def _harness_log(path, want):
-    """Parse one harness log; `want` = the planned header fields. Returns (info, problems)."""
+def _out_eps(dtype):
+    return {"f32": 2.0 ** -23, "f16": 2.0 ** -10}.get(dtype, 2.0 ** -7)  # uso_timing_harness.cpp VALID tolerance
+
+
+def _harness_log(path, want, plan):
+    """Parse one harness log (and its .err); `want` = the planned header fields. Returns (info, problems).
+    Checks the preamble (HEUR/HEUR2/POLICY/SUPPORTED/PIN, then three VALID with a maxerr the pass rule allows)
+    and that stderr holds nothing but the runtime's signal-pool warning (codex-review-2 07:12)."""
     name = Path(path).name
     try:
         lines = Path(path).read_text().splitlines()
+        err = Path(str(path) + ".err").read_text().splitlines()
     except OSError:
-        return None, [f"{name}: missing"]
+        return None, [f"{name}: log or its .err missing"]
     if not lines:
         return None, [f"{name}: empty"]
     h = _HDR.match(lines[0])
-    got = h.groups() if h else None
-    if got != want:
+    if (h.groups() if h else None) != want:
         return None, [f"{name}: header {lines[0]!r} does not match the planned run {want}"]
-    probs = []
-    pins = [ln for ln in lines if ln.startswith("PIN ")]
-    m = re.match(r"PIN idx=(\d+) ws=(\d+) name=(\S+)$", pins[0]) if len(pins) == 1 else None
-    if not m:
-        return None, [f"{name}: {len(pins)} PIN lines or a malformed PIN line"]
-    sup = [ln.split() for ln in lines if ln.startswith("SUPPORTED ")]
-    if len(sup) != 1 or [x.split("=")[0] for x in sup[0][1:]] != ["off", "on", "pol", "nul"] \
-            or any(x.split("=", 1)[1] != "0" for x in sup[0][1:]):
-        probs.append(f"{name}: SUPPORTED missing or an arm is unsupported")
-    valid = [re.match(r"VALID uso=(\d+) maxerr_rel=\S+ pass=([01])$", ln) for ln in lines if ln.startswith("VALID")]
-    if any(v is None for v in valid) or sorted(v[1] for v in valid) != ["0", "1", "2"] \
-            or not all(v[2] == "1" for v in valid):
-        probs.append(f"{name}: VALID records are not exactly uso 0, 1, 2 with pass=1")
-    if any(ln.startswith("ABORT") for ln in lines):
-        probs.append(f"{name}: ABORT")
+    probs = [f"{name}.err: unexpected line {x[:80]!r}" for x in err if not _ERR_OK.fullmatch(x)]
+    pre = [ln for ln in lines if ln.split(" ", 1)[0] in _PREAMBLE]
+    if [ln.split(" ", 1)[0] for ln in pre] != list(_PREAMBLE):
+        return None, probs + [f"{name}: preamble {[ln.split(' ', 1)[0] for ln in pre]} != {list(_PREAMBLE)}"]
+    heur = re.fullmatch(r"HEUR off=(-?\d+) on=(-?\d+) same=([01])", pre[0])
+    heur2 = re.fullmatch(r"HEUR2 uso=2 idx=(-?\d+) same_as_off=([01])", pre[1])
+    pol = re.fullmatch(r"POLICY mt_n_min=(\d+) N=(\d+) pol=([01])", pre[2])
+    sup = pre[3] == "SUPPORTED off=0 on=0 pol=0 nul=0"
+    pin = re.fullmatch(r"PIN idx=(\d+) ws=(\d+) name=(\S+)", pre[4])
+    if not (heur and heur2 and pol and pin):
+        return None, probs + [f"{name}: malformed HEUR/HEUR2/POLICY/PIN line"]
+    if (heur[1] == heur[2]) != (heur[3] == "1") or (heur2[1] == heur[1]) != (heur2[2] == "1"):
+        probs.append(f"{name}: HEUR/HEUR2 'same' flags contradict the indices")
+    if pol[2] != plan["N"] or (int(pol[2]) > int(pol[1])) != (pol[3] == "1"):
+        probs.append(f"{name}: POLICY {pre[2]!r} is not the planned N={plan['N']}")
+    if not sup:
+        probs.append(f"{name}: SUPPORTED {pre[3]!r}: an arm is unsupported")
+    if pin[2] != "0":
+        probs.append(f"{name}: workspace {pin[2]} bytes, but the planned launches are GSU 1 (no workspace)")
+    if plan["si"] == "-1" and heur[1] != pin[1]:
+        probs.append(f"{name}: heuristic cell pinned {pin[1]}, but the OFF heuristic picked {heur[1]}")
+    bound = 1e-4 + 2.0 * _out_eps(plan["d"])
+    valid = [re.fullmatch(r"VALID uso=(\d) maxerr_rel=(\S+) pass=([01])", ln) for ln in lines if ln.startswith("VALID")]
+    if any(v is None for v in valid) or [v[1] for v in valid] != ["0", "1", "2"]:
+        probs.append(f"{name}: VALID records are not exactly uso 0, 1, 2 in order")
+    else:
+        for v in valid:
+            try:
+                e = float(v[2])
+            except ValueError:
+                e = float("nan")
+            if v[3] != "1" or not (math.isfinite(e) and 0.0 <= e <= bound):
+                probs.append(f"{name}: VALID uso={v[1]} maxerr_rel={v[2]} pass={v[3]} (pass needs 0 <= maxerr <= {bound:.3g})")
     if lines[-1] != "DONE" or lines.count("DONE") != 1:
         probs.append(f"{name}: does not end with exactly one DONE")
-    return dict(lines=lines, idx=int(m[1]), ws=int(m[2]), kernel=m[3]), probs
+    info = dict(lines=lines, idx=int(pin[1]), kernel=pin[3], preamble=tuple(pre) + tuple(v[0] for v in valid if v))
+    return info, probs
 
 
-def _probe_words(info, name):
-    """{arm: word} from the PROBE_OFF / PROBE_ON / PROBE_COL segments of a TENSILE_DB=0x8040 log."""
-    probs, segs, cur = [], collections.OrderedDict(), None
-    for ln in info["lines"]:
-        if ln in ("PROBE_OFF", "PROBE_ON", "PROBE_COL"):
-            cur = ln[6:]
-            if cur in segs:
-                probs.append(f"{name}: marker {ln} twice")
-            segs[cur] = dict(words=[], kernels=[])
-            continue
-        if cur is None:
-            continue
-        if ln.startswith("Kernel "):
-            segs[cur]["kernels"].append(ln[7:].strip())
-        w = _WORD.search(ln)
-        if w:
-            segs[cur]["words"].append(f"0x{int(w[1]):08x}")
-    if list(segs) != ["OFF", "ON", "COL"]:
-        return None, probs + [f"{name}: probe markers {list(segs)} != ['OFF', 'ON', 'COL']"]
-    words = {}
-    for arm, s in segs.items():
-        if len(set(s["words"])) != 1:
-            probs.append(f"{name}: probe {arm} launched {len(set(s['words']))} distinct words")
-        if not s["kernels"] or set(s["kernels"]) != {info["kernel"]}:
-            probs.append(f"{name}: probe {arm} launched {sorted(set(s['kernels']))[:2]}, not the pinned kernel")
-        words[arm] = s["words"][0] if s["words"] else None
+def _le(hexbytes):
+    return int("".join(reversed(hexbytes.split())), 16)
+
+
+def _packet(lines, name, plan, kernel, tiles):
+    """Check one TENSILE_DB=0x8040 launch packet; return (word, problems)."""
+    probs = []
+    count = collections.Counter()
+    word, fields = None, {}
+    for ln in lines:
+        if ln.startswith("Running kernel: "):
+            count["run"] += 1
+            rk = re.fullmatch(r"Running kernel: (\S+)(?: \[MatchingTag: [\w:]+\])?", ln)
+            if not rk or rk[1] != kernel:
+                probs.append(f"{name}: a packet runs another kernel")
+        elif ln.startswith("Kernel "):
+            count["kernel"] += 1
+            if ln[7:].strip() != kernel:
+                probs.append(f"{name}: a packet launches another kernel")
+        elif ln.startswith("StaggerUMapping: "):
+            count["stagger"] += 1
+            m = re.fullmatch(r"StaggerUMapping: (\d+), StaggerU: (\d+), StaggerUStrideShift: (\d+)", ln)
+            fields["stagger"] = (m[2], m[3], m[1]) if m else None
+        elif ln.startswith(" l("):
+            count["grid"] += 1
+            g = re.fullmatch(r" l\((\d+), 1, 1\) x g\((\d+), 1, 1\) = \((\d+), 1, 1\)", ln)
+            if not g or int(g[2]) != tiles or int(g[1]) * int(g[2]) != int(g[3]):
+                probs.append(f"{name}: launch grid {ln.strip()!r} is not {tiles} workgroups")
+        elif ln.startswith("["):
+            a = _ARG.fullmatch(ln)
+            if not a or len(a[4].split()) != int(a[2]) - int(a[1]) + 1:
+                probs.append(f"{name}: malformed argument line {ln[:60]!r}")
+                continue
+            count[a[3]] += 1
+            if a[3] in ("gemm_count", "internalArgs", "internalArgs1", "numWorkGroups", "size_0", "size_1", "size_2",
+                        "size_3") and (not a[5].isdigit() or _le(a[4]) != int(a[5])):
+                probs.append(f"{name}: {a[3]} bytes {a[4]} disagree with the value {a[5]}")
+            fields[a[3]] = a[4] if a[3] == "alpha" else a[5]
+            if a[3] == "internalArgs":
+                word = f"0x{_le(a[4]):08x}"
+        elif not ln.startswith(_PACKET_LINES):
+            probs.append(f"{name}: unexpected line in a launch packet {ln[:60]!r}")
+    for key in ("run", "kernel", "stagger", "grid", "gemm_count", "internalArgs", "numWorkGroups", "size_0", "size_1",
+                "size_2", "size_3", "alpha"):
+        if count[key] != 1:
+            probs.append(f"{name}: a packet has {count[key]} '{key}' records, not one")
+    want = {"gemm_count": "1", "numWorkGroups": str(tiles), "size_0": plan["M"], "size_1": plan["N"], "size_2": "1",
+            "size_3": plan["K"], "alpha": ALPHA_BYTES}
+    for key, value in want.items():
+        if fields.get(key) != value:
+            probs.append(f"{name}: packet {key} = {fields.get(key)!r}, planned {value!r}")
+    if word is not None and fields.get("stagger") != _decode_word(word):
+        probs.append(f"{name}: printed StaggerU/shift/mapping {fields.get('stagger')} do not decode from {word}")
+    return word, probs
+
+
+def _probe_packets(info, name, plan, tiles):
+    """Words of the six launches of a probe log, in order: validation uso 0, 1, 2 (one packet before each VALID),
+    then PROBE_OFF, PROBE_ON, PROBE_COL (one packet each). Every packet is checked by _packet."""
+    probs, events = [], []
+    for ln in info["lines"][1:]:
+        head = ln.split(" ", 1)[0]
+        if ln.startswith("Running kernel: "):
+            events.append(["P", ln])
+        elif head in _PREAMBLE:
+            events.append(["PRE"])
+        elif ln.startswith("VALID ") or ln in ("PROBE_OFF", "PROBE_ON", "PROBE_COL", "DONE"):
+            events.append([head])
+        elif events and events[-1][0] == "P":
+            events[-1].append(ln)
+        elif not ln.startswith("loaded code object "):
+            probs.append(f"{name}: unexpected line outside a launch packet {ln[:60]!r}")
+    kinds = [e[0] for e in events]
+    want = ["PRE"] * 5 + ["P", "VALID", "P", "VALID", "P", "VALID", "PROBE_OFF", "P", "PROBE_ON", "P", "PROBE_COL", "P",
+                          "DONE"]
+    if kinds != want:
+        return None, probs + [f"{name}: launch/marker sequence {kinds} != one packet per validation and probe launch"]
+    words = []
+    for e in events:
+        if e[0] == "P":
+            w, pr = _packet(e[1:], name, plan, info["kernel"], tiles)
+            probs += pr
+            words.append(w)
     return words, probs
 
 
 def _time_rounds(info, name, rounds):
-    """Per-round arm means from the BLK lines; strict palindrome, every round complete."""
-    probs, blk, host = [], collections.defaultdict(dict), 0.0
-    for ln in info["lines"]:
-        if not ln.startswith("BLK"):
-            continue
+    """Per-round arm means: the exact line sequence header, preamble, 3 VALID, CAL, rounds x 8 BLK in (round, slot)
+    order with the palindrome labels, DONE (codex-review-2 07:12: no reordered, missing or extra line)."""
+    lines = info["lines"]
+    want = ["#"] + list(_PREAMBLE) + ["VALID"] * 3 + ["CAL"] + ["BLK"] * (rounds * 8) + ["DONE"]
+    if [ln.split(" ", 1)[0] for ln in lines] != want:
+        return None, [f"{name}: line sequence is not header, preamble, 3 VALID, CAL, {rounds}x8 BLK, DONE"]
+    cal = re.fullmatch(r"CAL iters=(\d+) est_us=(\S+)", lines[9])
+    try:
+        est = float(cal[2]) if cal else float("nan")
+    except ValueError:
+        est = float("nan")
+    if not cal or not (3 <= int(cal[1]) <= 5000) or not (math.isfinite(est) and est > 0):
+        return None, [f"{name}: calibration {lines[9]!r} is not 3..5000 iterations of a positive time"]
+    probs, blk, host, seq = [], [], 0.0, []
+    for i, ln in enumerate(lines[10:10 + rounds * 8]):
+        r, p = divmod(i, 8)
         f = ln.split()
         try:
-            r, p, arm, us, hu = int(f[1]), int(f[2]), f[3], float(f[4]), float(f[5])
-            if len(f) != 6:
-                raise ValueError
+            ok = len(f) == 6 and int(f[1]) == r and int(f[2]) == p and f[3] == INPROC_SLOTS[p]
+            us, hu = float(f[4]), float(f[5])
         except (ValueError, IndexError):
-            probs.append(f"{name}: malformed BLK line {ln!r}")
-            continue
-        if not (0 <= p < 8) or arm != INPROC_SLOTS[p]:
-            probs.append(f"{name}: round {r} slot {p} labelled {arm}")
-            continue
-        if p in blk[r]:
-            probs.append(f"{name}: round {r} slot {p} twice")
+            ok, us, hu = False, float("nan"), float("nan")
+        if not ok:
+            return None, [f"{name}: BLK line {i} {ln[:40]!r} is not round {r} slot {p} ({INPROC_SLOTS[p]})"]
         if not (math.isfinite(us) and us > 0 and math.isfinite(hu) and hu >= 0):
-            probs.append(f"{name}: round {r} slot {p} has no valid time ({f[4]}, {f[5]})")
-            continue
-        blk[r][p] = us
+            return None, [f"{name}: round {r} slot {p} has no valid time ({f[4]}, {f[5]})"]
+        if p == 0:
+            blk.append([])
+        blk[-1].append(us)
+        seq.append(f[4])
         host = max(host, hu / us)
-    if sorted(blk) != list(range(rounds)):
-        probs.append(f"{name}: rounds {sorted(blk)[:3]}..{sorted(blk)[-3:]} != 0..{rounds - 1}")
-    if any(len(b) != 8 for b in blk.values()):
-        probs.append(f"{name}: a round does not have all 8 slots")
     if host >= INPROC_HOST_BOUND:
-        probs.append(f"{name}: host-bound block (host/GPU time {host:.2f} >= {INPROC_HOST_BOUND})")
-    if probs:
-        return None, probs
-    out = [dict(off=(b[0] + b[7]) / 2, on=(b[1] + b[6]) / 2, x=(b[2] + b[5]) / 2, nul=(b[3] + b[4]) / 2)
-           for _r, b in sorted(blk.items())]
-    return dict(rounds=out, host=host), []
+        return None, [f"{name}: host-bound block (host/GPU time {host:.2f} >= {INPROC_HOST_BOUND})"]
+    out = [dict(off=(b[0] + b[7]) / 2, on=(b[1] + b[6]) / 2, x=(b[2] + b[5]) / 2, nul=(b[3] + b[4]) / 2) for b in blk]
+    return dict(rounds=out, host=host, fingerprint=tuple(seq)), probs
 
 
 def _ratio(a, b):
@@ -745,7 +834,7 @@ def inproc(args):
     d = Path(args.dir)
     with open(d / "cells.csv", newline="") as f:
         cells = list(csv.DictReader(f))
-    problems, runs = [], collections.defaultdict(list)
+    problems, runs, seen = [], collections.defaultdict(list), {}
     if args.rounds < INPROC_MIN_ROUNDS or args.reps < 2:
         problems.append(f"--rounds {args.rounds} < {INPROC_MIN_ROUNDS} or --reps {args.reps} < 2")
     if sorted(c["name"] for c in cells) != sorted(pred):
@@ -764,37 +853,43 @@ def inproc(args):
         base = (cell, pl["M"], pl["K"], pl["N"], pl["a"], pl["b"], pl["d"], pl["si"], str(args.rounds))
         sol = pl["idx"]
         planned[cell] = sol
-        pins, words = set(), {}
+        pins = set()
         for lib in ("e1", "col"):
             name = f"probe_{cell}_{lib}.txt"
-            info, pr = _harness_log(d / name, base + (lib, None, "probe"))
+            info, pr = _harness_log(d / name, base + (lib, None, "probe"), pl)
             problems += pr
             if info is None:
                 continue
             pins.add((info["idx"], info["kernel"]))
-            w, pr = _probe_words(info, name)
-            problems += pr
-            if w is None:
+            mt = re.search(r"_MT(\d+)x(\d+)x\d+_", info["kernel"])
+            if not mt:
+                problems.append(f"{name}: no macro tile in the pinned kernel name")
                 continue
-            words[lib] = w
-            want = {"OFF": p["word_off"], "COL": p["word_e1"] if lib == "e1" else p["word_col"]}
-            for arm, word in want.items():
-                if w[arm] != word:
-                    problems.append(f"{name}: {arm} arm launched {w[arm]}, predicted {word}")
-        if len(words) == 2 and words["e1"]["ON"] != words["col"]["ON"]:
-            problems.append(f"{cell}: uso 1 launches {words['e1']['ON']} vs {words['col']['ON']} across libraries")
-        for lib in ("e1", "col"):
+            tiles = -(-int(pl["M"]) // int(mt[1])) * -(-int(pl["N"]) // int(mt[2]))
+            w, pr = _probe_packets(info, name, pl, tiles)
+            problems += pr
+            x = p["word_e1"] if lib == "e1" else p["word_col"]
+            if w is not None and w != [p["word_off"], WORD_ON, x] * 2:
+                problems.append(f"{name}: launches {w}, predicted OFF {p['word_off']}, ON {WORD_ON}, uso 2 {x} "
+                                f"(validation, then probe)")
+            pre = {info["preamble"]}
             for rep in range(1, args.reps + 1):
-                name = f"time_{cell}_{lib}_r{rep}.txt"
-                info, pr = _harness_log(d / name, base + (lib, str(rep), "time"))
+                tname = f"time_{cell}_{lib}_r{rep}.txt"
+                tinfo, pr = _harness_log(d / tname, base + (lib, str(rep), "time"), pl)
                 problems += pr
-                if info is None:
+                if tinfo is None:
                     continue
-                pins.add((info["idx"], info["kernel"]))
-                t, pr = _time_rounds(info, name, args.rounds)
+                pins.add((tinfo["idx"], tinfo["kernel"]))
+                pre.add(tinfo["preamble"])
+                t, pr = _time_rounds(tinfo, tname, args.rounds)
                 problems += pr
                 if t is not None:
-                    runs[cell].append(dict(lib=lib, rep=rep, **t))
+                    if t["fingerprint"] in seen:
+                        problems.append(f"{tname}: same timings as {seen[t['fingerprint']]} (one process logged twice)")
+                    seen.setdefault(t["fingerprint"], tname)
+                    runs[cell].append(dict(lib=lib, rep=rep, rounds=t["rounds"], host=t["host"]))
+            if len(pre) != 1:
+                problems.append(f"{cell} {lib}: selection/validation records differ between processes of one library")
         if len(pins) != 1 or next(iter(pins))[0] != sol:
             problems.append(f"{cell}: pinned solutions/kernels {sorted(i for i, _k in pins)} != one solution {sol}")
             continue
@@ -873,6 +968,37 @@ def inproc(args):
         gm = lambda k: 100.0 * (math.exp(sum(math.log1p(r[k] / 100.0) for r in five) / 5) - 1.0)  # noqa: E731
         print(f"five active repairs: GM COL/OFF {gm('col_vs_off_pct'):+.2f}%, GM E1/OFF {gm('e1_vs_off_pct'):+.2f}% "
               f"(predicted about +2.96%)")
+    if args.intervals_out:
+        # Descriptive bounds added after codex-review-2 07:12 (not verdicts): per-process order statistics.
+        # Ranks k..n+1-k of n iid process medians cover the population median with probability
+        # 1 - 2 P(Bin(n, 1/2) <= k-1) (k = 2, n = 9: 96.09%), not corrected for the post-hoc extension.
+        # E1/COL matched = e1 rep i vs col rep i (adjacent in time); order = which library ran first in that
+        # rep (bench/gfx1201/uso_col_parity_inproc.sh: e1 first iff (cell index + rep) is even).
+        k = 2
+        n = args.reps
+        cover = 1.0 - 2.0 * sum(math.comb(n, j) for j in range(k)) / 2 ** n
+        rows_i = []
+        for ci, c in enumerate(cells):
+            cell = c["name"]
+            by = {lib: {r["rep"]: r for r in run_rows if r["cell"] == cell and r["lib"] == lib} for lib in ("e1", "col")}
+            e1v = sorted(by["e1"][i]["x_vs_off_pct"] for i in range(1, n + 1))
+            colv = sorted(by["col"][i]["x_vs_off_pct"] for i in range(1, n + 1))
+            matched = {i: _ratio(by["e1"][i]["x_vs_off_pct"], by["col"][i]["x_vs_off_pct"]) for i in range(1, n + 1)}
+            first = {i: ("e1" if (ci + i) % 2 == 0 else "col") for i in range(1, n + 1)}
+            mv = sorted(matched.values())
+            rows_i.append(dict(
+                cell=cell, n=n, ranks=f"{k}..{n + 1 - k}", nominal_coverage=round(cover, 4),
+                e1_vs_off_lo=round(e1v[k - 1], 3), e1_vs_off_hi=round(e1v[n - k], 3),
+                col_vs_off_lo=round(colv[k - 1], 3), col_vs_off_hi=round(colv[n - k], 3),
+                e1_vs_col_matched_median=round(st.median(mv), 3), e1_vs_col_matched_lo=round(mv[k - 1], 3),
+                e1_vs_col_matched_hi=round(mv[n - k], 3),
+                e1_vs_col_e1_first=round(st.median(v for i, v in matched.items() if first[i] == "e1"), 3),
+                e1_vs_col_col_first=round(st.median(v for i, v in matched.items() if first[i] == "col"), 3)))
+        with open(args.intervals_out, "w", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=list(rows_i[0]))
+            w.writeheader()
+            w.writerows(rows_i)
+        print(f"wrote {args.intervals_out}")
     for path, rows in ((args.out, out_rows), (args.runs_out, run_rows)):
         if path:
             with open(path, "w", newline="") as f:
@@ -917,6 +1043,7 @@ def main():
     p.add_argument("--reps", type=int, default=3)
     p.add_argument("--out")
     p.add_argument("--runs-out")
+    p.add_argument("--intervals-out", help="descriptive per-process rank intervals (added after codex-review-2 07:12)")
     p.set_defaults(fn=inproc)
     args = ap.parse_args()
     return args.fn(args)
