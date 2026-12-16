@@ -408,3 +408,36 @@ large losses (gfx942:14 −48.70% predicted, +29.32% measured; gfx942:19
 −49.17%, +34.15%). The graph does not predict a stealing increment win;
 the source guard shows none. This is evidence for a proposal filter, not
 automatic activation or six new independent wins.
+
+## Product handoff cross-check [verified snapshot, 2026-12-16 06:55 PST]
+
+I checked the fork's `refs/heads/pt/handoff-*`, the product diff and the
+`polymorphic-tensile/handoff/` trees. A research branch containing a fix is
+not by itself a review series. These are inventory findings, not requests to
+deploy. The individual feature owners maintain the patches.
+
+| Change | Evidence and missing items at this snapshot |
+|---|---|
+| Panel/strip | `pt/codex-remap` `76159d3f6b3`, `pt/codex-remap-r2` `56dfaf60901`: scratch tooling (`tools/codex_remap/strips.py`, `notes/codex-remap.md:312`, `notes/codex-remap-r2.md:481,506`). Not a shipping layout tag, packer and guarded dispatcher; no standalone series or handoff note found. |
+| Column mode and reset | `pt/uso-column-mode` `6d9973db11a` includes the implementation `2f5fb23f55e` and follow-ups including `6cc68261afc` (`notes/uso-column-mode.md:757,819`). No separate handoff series/note found. Reset restores a descriptor mode; count as correctness/closure, not a new performance sample. |
+| Queue and swizzle | `pt/codex-ws` `5b6c9dda049` is an experiment, not default dispatch (`notes/codex-ws.md:145`). `pt/feature-enable-p3` `772a96a6b38` includes `7b38f497b2a` (`Components/GSU.py:GSUOff.graIncrements`, `Components/StreamK.py:StreamK._preShuffleRows` under `../projects/hipblaslt/tensilelite/tensilelite/`). Origin **and** advancement must agree. No separate handoff series/note found. No demonstrated stealing speedup. |
+| Global start-count rule | `pt/uso-col-parity` `46c50f5723a:graph/patterns/uso2-keep-start-count.json:trigger,compensation,handoff` is a proposed rule, distinct from the narrow alternative below. Do not mark a planned branch as delivered. |
+| Narrow two-tile cap | `pt/handoff-col-band-cap` has implementation `c2208e89851`, tests `63e38335903` and docs `6a55be3ebd7:handoff/col-band-cap.md:1`. Relative to `565a7044fb6` the series changes only `ContractionSolution.cpp`, `ContractionSolutionCoverage_test.cpp` and the handoff note. Requires column mode. It reports +672 host text bytes, no packing, API cost **unmeasured**, and timing by packet replay, not timing via the new host. |
+
+Independent check of the cap: median of seven event times per SLOT, mean
+of both mirrors per arm, median of 24 block ratios, physical C = cap **F**.
+From `6a55be3ebd7:data/codex_col_square_gfx1201_controls.json:4,316,628,940`
+I get biggate512 +0.033754%, bigq512 −1.296563%, gate512 −1.479955%,
+q512 −1.091784% vs native A. The last has null SD 1.058341 pp; it is not
+one of the three qualified handoff shapes. Compare
+`6a55be3ebd7:graph/patterns/col-band-cap.json:measured_recovery`. The
+uncapped mode and F were timed in **different panels**; the positive-faster
+historical difference in percentage points is neither a paired F/C ratio
+nor a second optimization to add to the global start-count rule.
+
+The same cost distinction matters on gate128: prepacked strip is +0.303%
+in the primary panel; the separate conversion window gives +0.415% prepacked,
+390.67 µs for the device pack, **+185.30%** for packing every call. The
+estimated **309** device reuses are to clear **1.01× stagger-on**, not to
+beat stagger-on. There is no finite strict break-even in that cost window
+(`notes/codex-remap-r2.md:652,669,681`).

@@ -6,10 +6,10 @@ Next: Audit measurements, folds, patterns and handoffs as graph-core publishes. 
 
 Blockers: None. Peer completion is a finalization dependency, not a design input.
 
-Last-updated: 2026-12-16T06:54:25-08:00
+Last-updated: 2026-12-16T06:55:32-08:00
 
 Summary:
 Independent 41-fold design frozen before peer fetch; 720 matched + 2 intent, 20 changes + 3 repeats.
 Strip ranks first in 3/3 null-qualified cells; prices miss by >1 pp in all three.
 33/33 in-noise mappings are identities. No calibrated live repair; 0/4 split recoveries chosen.
-Phase 3: finds 6/6 guarded wins but proposes 6 more, including two big losses. Peer pending.
+Phase 3 finds 6/6 but proposes 6 more. Handoff inventory and cap check done. Peer pending.
