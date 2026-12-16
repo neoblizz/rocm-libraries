@@ -35,7 +35,10 @@
 // Usage:
 //   uso_timing_harness M K N [--a-type T] [--b-type T] [--d-type T] [--layout TN|NN|NT|TT]
 //                      [--mt-n-min MT] [--rounds R] [--block-ms MS] [--warm W] [--solution IDX]
-//                      [--probe]
+//                      [--probe] [--arm2-uso V]
+//     --arm2-uso V: replace the POL arm by a FIXED descriptor value V, printed as arm COL (used
+//              for the column-only mode uso=2 of pt/uso-column-mode, run against that branch's
+//              libhipblaslt via LD_LIBRARY_PATH; the baseline library rejects 2).
 //     M = output rows (hipBLASLt M; nn.Linear out_features in TN), N = tokens, K = reduction.
 //     --probe: after validation, launch OFF once and ON once and exit (for TENSILE_DB=0x40
 //              runtime-argument dumps); no timing.
@@ -274,6 +277,7 @@ static void encodeTo(void* dst, float v, Dt dt)
     }
 }
 
+#include <chrono>
 #include <cmath>
 #include <random>
 
@@ -337,6 +341,7 @@ int main(int argc, char** argv)
     int           rounds = 15, warm = 2, wantSolution = -1;
     double        blockMs = 10.0;
     bool          probe   = false;
+    int32_t       arm2Uso = -99;
     for(int i = 4; i < argc; ++i)
     {
         if(!strcmp(argv[i], "--a-type") && i + 1 < argc)
@@ -357,6 +362,8 @@ int main(int argc, char** argv)
             warm = atoi(argv[++i]);
         else if(!strcmp(argv[i], "--solution") && i + 1 < argc)
             wantSolution = atoi(argv[++i]);
+        else if(!strcmp(argv[i], "--arm2-uso") && i + 1 < argc)
+            arm2Uso = atoi(argv[++i]);
         else if(!strcmp(argv[i], "--probe"))
             probe = true;
         else
@@ -417,8 +424,9 @@ int main(int argc, char** argv)
     hipblasOperation_t opA = transA ? HIPBLAS_OP_T : HIPBLAS_OP_N;
     hipblasOperation_t opB = transB ? HIPBLAS_OP_T : HIPBLAS_OP_N;
     // Arms: 0 OFF, 1 ON, 2 POL, 3 NUL. Each is its own descriptor.
-    const char*           armName[4] = {"OFF", "ON", "POL", "NUL"};
-    const int32_t         armUso[4]  = {0, 1, pol, 0};
+    const bool            colArm     = arm2Uso != -99;
+    const char*           armName[4] = {"OFF", "ON", colArm ? "COL" : "POL", "NUL"};
+    const int32_t         armUso[4]  = {0, 1, colArm ? arm2Uso : pol, 0};
     hipblasLtMatmulDesc_t desc[4];
     for(int a = 0; a < 4; ++a)
     {
@@ -517,7 +525,7 @@ int main(int argc, char** argv)
         CHECK_HIP(hipMalloc(&dWs, wsMax));
 
     auto launchRaw = [&](int a) {
-        if(a == 2)
+        if(a == 2 && !colArm)
         {
             // POL: decide and set per GEMM, inside whatever region is being timed.
             const int32_t v = policy(N);
@@ -543,7 +551,7 @@ int main(int argc, char** argv)
     // ---- validation: sampled entries vs CPU double reference ---------------
     std::mt19937_64 rng(12345);
     bool            allPass = true;
-    for(int a = 0; a < 2; ++a)
+    for(int a = 0; a < (colArm ? 3 : 2); ++a)
     {
         CHECK_HIP(hipMemset(dD, 0, hD.size()));
         if(launchRaw(a) != HIPBLAS_STATUS_SUCCESS)
@@ -597,6 +605,13 @@ int main(int argc, char** argv)
         fflush(stdout);
         launch(1);
         CHECK_HIP(hipStreamSynchronize(stream));
+        if(colArm)
+        {
+            printf("PROBE_COL\n");
+            fflush(stdout);
+            launch(2);
+            CHECK_HIP(hipStreamSynchronize(stream));
+        }
         printf("DONE\n");
         return 0;
     }
@@ -627,12 +642,17 @@ int main(int argc, char** argv)
             for(int w = 0; w < warm; ++w)
                 launch(a);
             CHECK_HIP(hipEventRecord(e0, stream));
+            const auto h0 = std::chrono::steady_clock::now();
             for(int it = 0; it < iters; ++it)
                 launch(a);
+            const auto h1 = std::chrono::steady_clock::now();
             CHECK_HIP(hipEventRecord(e1, stream));
             CHECK_HIP(hipEventSynchronize(e1));
             CHECK_HIP(hipEventElapsedTime(&ms, e0, e1));
-            printf("BLK %d %d %s %.4f\n", r, p, armName[a], ms * 1000.0 / iters);
+            // 5th field: HOST enqueue time per launch. If it approaches the GPU time per launch,
+            // the block is host-bound and the GPU time measures the host path, not the kernel.
+            printf("BLK %d %d %s %.4f %.4f\n", r, p, armName[a], ms * 1000.0 / iters,
+                   std::chrono::duration<double, std::micro>(h1 - h0).count() / iters);
         }
     printf("DONE\n");
     return 0;

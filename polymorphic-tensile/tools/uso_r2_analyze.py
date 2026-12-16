@@ -55,8 +55,11 @@ def load_cell(path):
     valid, sup, done = [], None, False
     for ln in lines:
         if ln.startswith("BLK"):
-            _, r, p, arm, us = ln.split()
+            f = ln.split()
+            r, p, us = f[1], f[2], f[4]
             blk[int(r)][int(p)] = float(us)
+            if len(f) > 5:  # host enqueue us/launch (later harness builds)
+                c["host_ratio"] = max(c.get("host_ratio", 0.0), float(f[5]) / float(us))
         elif ln.startswith("VALID"):
             valid.append("pass=1" in ln)
         elif ln.startswith("SUPPORTED"):
@@ -199,6 +202,9 @@ def main():
         if sel:
             print(f"POL vs {'ON ' if pv else 'OFF'} (pol={pv}): n={len(sel)} median {st.median(sel):+.3f}%  "
                   f"median |.| {st.median(abs(x) for x in sel):.3f}%  max |.| {max(abs(x) for x in sel):.3f}%")
+    hr = [c["host_ratio"] for c in kept if "host_ratio" in c]
+    if hr:
+        print(f"host enqueue / GPU time per launch: n={len(hr)} cells, max {max(hr):.3f} (<<1 => not host-bound)")
     print(f"heuristic pick identical OFF vs ON: {sum(c.get('heur_same', 0) for c in kept)}/{len(kept)}")
     mism = [c["file"] for c in kept if "pin_probe" in c and c["pin_probe"] != c.get("pin")]
     print(f"pinned solution identical probe vs timing: {len(kept) - len(mism)}/{len(kept)} {mism[:5]}")
