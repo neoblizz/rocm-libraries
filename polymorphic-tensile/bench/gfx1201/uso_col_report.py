@@ -162,15 +162,19 @@ def gate(path, out, want_reps):
     for (shape, tok, si, arm, clause), g in sorted(by.items()):
         algos = {r["algo"] for r in g}
         hashes = {r["hash"] for r in g}
+        # Both verdicts need the exact repeat IDs 1..reps, and a pinned row must have run the
+        # pinned algo (a stray repeat 4 or algo 730 must not score as a pass).
+        complete = (sorted((r["rep"] for r in g), key=int) == [str(i) for i in range(1, want_reps + 1)]
+                    and (si == "-1" or all(r["algo"] == si for r in g)))
         summary.append({"shape": shape, "tokens": tok, "solution_index": si, "arm": arm,
                         "clause": clause, "algo": "/".join(sorted(algos)), "reps": len(g),
                         # A (cell, arm, clause) passes only with every expected repeat present:
                         # a dropped repeat must not leave a "2/2" that was never run 3 times.
-                        "complete": int(len({r["rep"] for r in g}) == want_reps == len(g)),
-                        "uniform_all_reps": int(len(g) == want_reps and all(r["distinct"] == "1" for r in g)),
+                        "complete": int(complete),
+                        "uniform_all_reps": int(complete and all(r["distinct"] == "1" for r in g)),
                         "max_distinct": max(int(r["distinct"]) for r in g),
                         "of": g[0]["of"], "first_diff": g[0]["first_diff"],
-                        "run_to_run_identical": int(len(g) == want_reps and len(hashes) == 1),
+                        "run_to_run_identical": int(complete and len(hashes) == 1),
                         "hash": g[0]["hash"], "col0": g[0]["col0"],
                         "kernel_mt": next((t for t in g[0]["kernel"].split("_") if t.startswith("MT")), "")})
     if out:
