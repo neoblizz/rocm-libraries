@@ -8,6 +8,7 @@ import csv
 from importlib import import_module
 import io
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -65,28 +66,38 @@ def challenge(snapshot, folder, module):
     expected = json.loads(snapshot.text(SCORES))
     args = SimpleNamespace(frozen=str(folder / FROZEN), out=str(folder / SCORES))
     accepted, disclosed = [], []
+    trusted = hasattr(module, 'verify_trusted')
+    original = raw(snapshot, MEASURED.format(942))
+    terminator = '\r\n' if b'\r\n' in original else '\n'
+
+    def encode(rows):
+        buffer = io.StringIO()
+        writer = csv.DictWriter(buffer, fieldnames=list(source[0]), lineterminator=terminator)
+        writer.writeheader()
+        writer.writerows(rows)
+        return buffer.getvalue().encode()
+
+    require(encode(source) == original, 'lossy CSV round trip')
     control = ('control', None, None)
     for case in [control, *CHANGES, control]:
         name = case[0]
         rows, plan = damaged(case, source, frozen)
-        if rows == source:
-            (folder / MEASURED.format(942)).write_bytes(raw(snapshot, MEASURED.format(942)))
-        else:
-            with (folder / MEASURED.format(942)).open('w', newline='') as handle:
-                writer = csv.DictWriter(handle, fieldnames=list(source[0]))
-                writer.writeheader()
-                writer.writerows(rows)
+        (folder / MEASURED.format(942)).write_bytes(encode(rows))
         Path(args.frozen).write_bytes(raw(snapshot, FROZEN) if plan == frozen else json.dumps(plan).encode())
         Path(args.out).unlink(missing_ok=True)
         try:
-            with redirect_stdout(io.StringIO()):
+            with redirect_stdout(io.StringIO()) as log:
                 status = module.cmd_score_p3(args)
         except (ValueError, AssertionError, RuntimeError, SystemExit) as exc:
-            require(name != 'control', ('control rejected', exc))
+            require(not trusted and name != 'control' and not Path(args.out).exists(), ('unexpected exception', name, exc))
             print(name, 'rejected', type(exc).__name__)
             continue
         if status:
-            require(name != 'control', 'baseline failure')
+            require(name != 'control' and not Path(args.out).exists(), ('failure or stale score', log.getvalue()[:240]))
+            if trusted:
+                altered = FROZEN if name == 'bad-plan-link' else MEASURED.format(942)
+                require(status == 1 and 'UNTRUSTED ' + altered in log.getvalue() and
+                        'nothing scored' in log.getvalue(), (name, log.getvalue()[:240]))
             continue
         result = json.loads(Path(args.out).read_text())
         if name == 'control':
@@ -116,6 +127,19 @@ def challenge(snapshot, folder, module):
 
 def raw(snapshot, path):
     return subprocess.check_output(['git', 'show', f'{snapshot.rev}:polymorphic-tensile/{path}'])
+
+
+def detached(snapshot, folder, module):
+    manifest = 'graph/measurements.sources.json'
+    (folder / manifest).write_bytes(raw(snapshot, manifest))
+    common = subprocess.check_output(['git', 'rev-parse', '--path-format=absolute', '--git-common-dir'], text=True)
+    objects = Path(common.strip()) / 'objects'
+    require(objects.is_dir() and folder.name == 'polymorphic-tensile', 'scratch repository')
+    with patch.dict(os.environ, GIT_ALTERNATE_OBJECT_DIRECTORIES=str(objects), GIT_OPTIONAL_LOCKS='0'):
+        subprocess.run(['git', 'init', '-q', '--template=', str(folder.parent)], check=True)
+        subprocess.run(['git', '-C', str(folder.parent), 'update-ref', '--no-deref', 'HEAD', snapshot.rev], check=True)
+        require(module.git('rev-parse', 'HEAD').strip() == snapshot.rev, 'tested ancestry')
+        return challenge(snapshot, folder, module)
 
 
 def frozen_log(snapshot, folder, *args):
@@ -203,8 +227,9 @@ def main():
         with TemporaryDirectory() as scratch:
             return independent(snapshot, Path(scratch))
     with TemporaryDirectory() as scratch, load(snapshot) as model:
-        folder = Path(scratch)
+        folder = Path(scratch) / 'polymorphic-tensile'
         model.PT = str(folder)
+        model.GRAPH_DIR = str(folder / 'graph')
         for path in (SCORES, FROZEN, MEASURED.format(950), *(MEASURED.format(arch).replace('measured', 'frozen')
                                                           for arch in (942, 950))):
             (folder / path).parent.mkdir(parents=True, exist_ok=True)
@@ -213,6 +238,8 @@ def main():
             (folder / (tag + '.py')).write_text(snapshot.text('tools/' + tag + '.py'))
         sys.path.insert(0, str(folder))
         module = import_module('graph_core_freeze')
+        if hasattr(module, 'verify_trusted'):
+            return detached(snapshot, folder, module)
         with patch.object(module, 'git', lambda *args: frozen_log(snapshot, folder, *args)):
             return challenge(snapshot, folder, module)
 

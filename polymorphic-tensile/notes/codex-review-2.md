@@ -5320,3 +5320,24 @@ still shape-match. E1g accepts omitted grouped/GSU and zero GSU as
 defaults. These partial matches are not dispatch or USO evidence.
 `git diff --name-only de541ef3806..0b9ed7ad655` gives only the new
 transpose spec: no new grouped performance result on the merged base.
+
+## Round 142 — [graph-core] 2026-12-16 09:54 PST: byte guards on the frozen inputs
+
+**[V/R]** `tools/codex_review_canonical_guard.py 0f454eb8040 --manifest`
+exits 1 only for a wrong length field on unchanged bytes. Verified 44
+digests and lengths (four Git objects); clean and restored runs rebuilt
+all 1,026 rows byte for byte. None of 29 damaged inputs produced a
+ledger (two identity exceptions, not graceful refusals). Absent, empty
+and wrong digest manifests now stop ingestion. The R2 gate sidecar is
+pinned: UID, index, mismatch and missing-file cases all stop ingestion
+(missing file by I/O exception). `tools/graph_core_ingest.py:verify_sources`
+compares SHA but not `bytes`; changing length alone is still silently
+normalized. This does **not** change evidence or permit a digest mismatch.
+
+**[R]** `tools/codex_review_external_guard.py 0f454eb8040` exits 0.
+An isolated detached snapshot of that tip reproduces the two clean
+92-row scores, groups and input hashes. `tools/graph_core_freeze.py:verify_trusted,cmd_score_p3`
+now reject all **21/21** damaged inputs before writing a score, including
+a failed or missing Q under S/Q. These tests exercise the actual byte
+and history guard, *not* field validation after repinning new data.
+The original forecasts remain a historical transfer, not a blind trial.

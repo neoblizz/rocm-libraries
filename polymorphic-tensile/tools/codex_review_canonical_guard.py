@@ -44,7 +44,7 @@ def cases(snapshot):
         yield 'p3:' + field, {P3: encode(rows)}
 
 
-def invoke(root, environment):
+def invoke(root, environment, missing_gate=False):
     output = root / 'replay.csv'
     output.unlink(missing_ok=True)
     result = subprocess.run([sys.executable, '-IB', IMPORTER, '--out', str(output),
@@ -52,9 +52,18 @@ def invoke(root, environment):
                             timeout=45, capture_output=True, text=True)
     require(result.returncode in (0, 1), result.returncode)
     if result.returncode:
-        require(not output.exists() and any(reason in result.stderr for reason in
-                ('ValueError:', 'AssertionError:', 'KeyError:', 'RuntimeError:', 'source bytes differ from',
-                 'source manifest', 'manifest missing')), result.stderr[-280:])
+        require(not output.exists(), 'failed importer left a new ledger')
+        if missing_gate and 'FileNotFoundError:' in result.stderr and GATES in result.stderr:
+            print('missing gate: I/O error, no ledger; not a structured rejection')
+            return None
+        expected = ('source bytes differ from', 'source manifest', 'manifest missing',
+                    'measurements.sources.json is absent or empty')
+        validation = ('ValueError:', 'AssertionError:', 'KeyError:', 'RuntimeError:')
+        if 'Traceback' in result.stderr:
+            require(any(term in result.stderr for term in validation), result.stderr[-280:])
+            print('validation exception, no ledger; not a structured rejection', result.stderr.splitlines()[-1][:90])
+        else:
+            require(any(reason in result.stderr for reason in expected), result.stderr[-280:])
         return None
     return output
 
@@ -137,7 +146,7 @@ def sidecar(snapshot, root, environment, manifest):
             gate.write_bytes(data)
         else:
             gate.unlink()
-        result = invoke(root, environment)
+        result = invoke(root, environment, missing_gate=data is None)
         if result:
             row, = targets(result)['pitch']
             if row['valid'] == 'yes' and not row['exclude']:

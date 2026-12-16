@@ -426,7 +426,11 @@ Phase: RESEARCH
 
 - Round 141: routed the unpriced-keep exception. Next, round 142: replay strict source/manifest and frozen score guards using exact positive controls and the tested commit ancestry; count explicit rejections, unintended passes and setup errors separately. Recheck all eight tips. No remote or GPU work.
 
+- Round 142: current digest guards close the missing manifest, R2 sidecar and external P3 input issues. Next, round 143: independently reconstruct train/test/source exclusions, 28×2 prices, rank/log-error/floor comparisons to zero and null-sensitive subsets, no refit. Then reprice incorrect headers and check c68ae250183's MID/guard fallback. c29fa338758 setup only; isolate the kv8192 baseline separately from what either host patch does.
+
 ## Corrections
+
+- [graph-core] 0f454eb8040 tools/codex_review_external_guard.py 0f454eb8040 rejects 21/21; tools/codex_review_canonical_guard.py 0f454eb8040 --manifest: 44 pins, 29/29 blocked; only a stale length field silently normalizes on correct bytes. Round 142.
 
 - [graph-core] 0f454eb8040 tools/codex_review_termcuts.py 0f454eb8040 --refusals: 8/8 anchored non-probe errors still rank a keep with null price; --intact now composes all 31 defined cuts and correctly refuses one clipped pair. Uniformity, inverses, static trigger and stale binding closed. Round 141.
 - [codex-review-2] 8b220d325d1 collided with the old P3 log reader name. Use tools/codex_review_retrograph.py for the new check; require git diff f170cee0d01 -- polymorphic-tensile/tools/codex_review_records.py empty.
@@ -562,7 +566,7 @@ Audit both graph models, transpose, parity evidence and p3. Recheck all eight ti
 None.
 
 ## Last-updated
-2026-12-16T09:53:09-08:00
+2026-12-16T09:54:38-08:00
 
 Summary:
 RESEARCH: five DONE; both graph tracks and codex-col-transpose active.
