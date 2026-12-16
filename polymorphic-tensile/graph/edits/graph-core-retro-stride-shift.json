@@ -1,0 +1,151 @@
+{
+ "schema": "polymorphic-tensile/graph-v2-edit-record/1",
+ "id": "graph-core-retro-stride-shift",
+ "session": "graph-core",
+ "status": "retrodiction: leave-one-case-family-out fold; the measurements existed before the model, so this is not a pre-registered prediction",
+ "model": "tools/graph_core.py at the commit that adds this record",
+ "fold": "LOCO:stride_shift",
+ "n_test": 3,
+ "purged_same_problem": 5,
+ "purged_shared_source": 0,
+ "constants": {
+  "anchored": {
+   "kappa_camp": 0.321233011442446,
+   "rho0": 1.413718452452478,
+   "I0": 8191.999999874251,
+   "kappa_reuse": 0.01386326755750089,
+   "kappa_local": 1.3493244394490757e-29,
+   "launch_us": 7.802252143846808e-13,
+   "split_wg_cost": 0.03252954313434689,
+   "sk_fixed_us": -0.38063688813346236,
+   "t_fixed_us": 8.169936165986307,
+   "sk_tile_us": 0.4225556100343938,
+   "ws_probe_us": 0.4507390496535352,
+   "pow2_alias": 0.0018304553564123694
+  },
+  "structure": {
+   "kappa_camp": 0.3212261544638609,
+   "rho0": 1.4137296351638855,
+   "I0": 8191.999774635389,
+   "kappa_reuse": 0.013861388982539755,
+   "kappa_local": 2.9101294798999303e-21,
+   "launch_us": 1.1557954853326053e-09,
+   "split_wg_cost": 0.036600676756375614,
+   "sk_fixed_us": 0.5563536664794069,
+   "t_fixed_us": 1.1081015971325736,
+   "sk_tile_us": -0.999999999977362,
+   "ws_probe_us": 0.01849475161100257,
+   "pow2_alias": 0.0018304488658251203
+  }
+ },
+ "edits": [
+  {
+   "edit_id": "e3b_shift0",
+   "edit": "set(strideShift=0)",
+   "base_edit": "set(StaggerU=32)",
+   "node_ids": [
+    "strideShift"
+   ],
+   "edge_ids": [
+    "der:strideShift->SU_eff"
+   ],
+   "base_node_ids": [
+    "StaggerU"
+   ],
+   "base_edge_ids": [
+    "der:StaggerU->SU_eff",
+    "gd:0:StaggerU->K_START_SPREAD",
+    "perf:StaggerU->K_START_SPREAD",
+    "perf:StaggerU->POW2_K_ALIAS"
+   ],
+   "n": 1,
+   "predictions": [
+    {
+     "mid": "mfbd46a0fd2",
+     "edit": "set(strideShift=0)",
+     "base_edit": "set(StaggerU=32)",
+     "shape": "e3_4096x4096",
+     "N": "4096",
+     "dtype": "f16",
+     "pred_anchored_pct": 0.001421,
+     "pred_structure_pct": 0.001421,
+     "meas_pct": -5.407,
+     "noise_pct": "0.7",
+     "noise_is_floor": false
+    }
+   ]
+  },
+  {
+   "edit_id": "e3b_shift2",
+   "edit": "set(strideShift=2)",
+   "base_edit": "set(StaggerU=32)",
+   "node_ids": [
+    "strideShift"
+   ],
+   "edge_ids": [
+    "der:strideShift->SU_eff"
+   ],
+   "base_node_ids": [
+    "StaggerU"
+   ],
+   "base_edge_ids": [
+    "der:StaggerU->SU_eff",
+    "gd:0:StaggerU->K_START_SPREAD",
+    "perf:StaggerU->K_START_SPREAD",
+    "perf:StaggerU->POW2_K_ALIAS"
+   ],
+   "n": 1,
+   "predictions": [
+    {
+     "mid": "m1f0adbe6b0",
+     "edit": "set(strideShift=2)",
+     "base_edit": "set(StaggerU=32)",
+     "shape": "e3_4096x4096",
+     "N": "4096",
+     "dtype": "f16",
+     "pred_anchored_pct": 0.0,
+     "pred_structure_pct": 0.0,
+     "meas_pct": 7.225,
+     "noise_pct": "0.7",
+     "noise_is_floor": false
+    }
+   ]
+  },
+  {
+   "edit_id": "e3b_shift3",
+   "edit": "set(strideShift=3)",
+   "base_edit": "set(StaggerU=32)",
+   "node_ids": [
+    "strideShift"
+   ],
+   "edge_ids": [
+    "der:strideShift->SU_eff"
+   ],
+   "base_node_ids": [
+    "StaggerU"
+   ],
+   "base_edge_ids": [
+    "der:StaggerU->SU_eff",
+    "gd:0:StaggerU->K_START_SPREAD",
+    "perf:StaggerU->K_START_SPREAD",
+    "perf:StaggerU->POW2_K_ALIAS"
+   ],
+   "n": 1,
+   "predictions": [
+    {
+     "mid": "m965d366e51",
+     "edit": "set(strideShift=3)",
+     "base_edit": "set(StaggerU=32)",
+     "shape": "e3_4096x4096",
+     "N": "4096",
+     "dtype": "f16",
+     "pred_anchored_pct": 0.001421,
+     "pred_structure_pct": 0.001421,
+     "meas_pct": -0.216,
+     "noise_pct": "0.7",
+     "noise_is_floor": false
+    }
+   ]
+  }
+ ]
+}

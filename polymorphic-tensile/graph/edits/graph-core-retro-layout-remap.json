@@ -1,0 +1,584 @@
+{
+ "schema": "polymorphic-tensile/graph-v2-edit-record/1",
+ "id": "graph-core-retro-layout-remap",
+ "session": "graph-core",
+ "status": "retrodiction: leave-one-case-family-out fold; the measurements existed before the model, so this is not a pre-registered prediction",
+ "model": "tools/graph_core.py at the commit that adds this record",
+ "fold": "LOCO:layout_remap",
+ "n_test": 26,
+ "purged_same_problem": 136,
+ "purged_shared_source": 0,
+ "constants": {
+  "anchored": {
+   "kappa_camp": 0.3623190887573447,
+   "rho0": 2.4264548569279913,
+   "I0": 241.5751478902585,
+   "kappa_reuse": 0.010614064976512731,
+   "launch_us": 0.013857992779511009,
+   "split_wg_cost": 0.03398743929647793,
+   "sk_fixed_us": -0.38063813273186053,
+   "t_fixed_us": 8.16993618002723,
+   "sk_tile_us": 0.42255686829092476,
+   "ws_probe_us": 0.4507390111542269,
+   "pow2_alias": 0.004509664150859269
+  },
+  "structure": {
+   "kappa_camp": 0.36228751131584963,
+   "rho0": 2.426126338218093,
+   "I0": 241.68175365270017,
+   "kappa_reuse": 0.010620241176467206,
+   "launch_us": 1.0911393817005566e-05,
+   "split_wg_cost": 0.0381329080666003,
+   "sk_fixed_us": 0.556353663565279,
+   "t_fixed_us": 1.1081016027068216,
+   "sk_tile_us": -0.9999999999999999,
+   "ws_probe_us": 0.018494752374205756,
+   "pow2_alias": 0.004509668522230743
+  }
+ },
+ "edits": [
+  {
+   "edit_id": "remap_r1_panel",
+   "edit": "add_node(USO,mode=1);add_node(PanelPitchA)",
+   "base_edit": "",
+   "node_ids": [
+    "PanelPitchA",
+    "USO"
+   ],
+   "edge_ids": [
+    "clamp:USO1->StaggerU",
+    "clamp:USO1->StaggerUMapping",
+    "clamp:USO1->strideShift",
+    "clamp:USO2->StaggerUMapping",
+    "der:PanelPitchA->TILE_PHASE_SPREAD",
+    "gate:USO->GATE_ATOMIC_GSU",
+    "gate:USO->GATE_HANDWRITTEN",
+    "gate:USO->GATE_MX",
+    "gate:USO->GATE_PACKED_INDEX",
+    "gate:USO->GATE_STREAMK",
+    "perf:PanelPitchA->PACKING_COST",
+    "req:PanelPitchA->PREPACKED_WEIGHTS",
+    "sub:PanelPitchA~StaggerU"
+   ],
+   "base_node_ids": [],
+   "base_edge_ids": [],
+   "n": 4,
+   "predictions": [
+    {
+     "mid": "m5266cf599d",
+     "edit": "add_node(USO,mode=1);add_node(PanelPitchA)",
+     "base_edit": "",
+     "shape": "llama3-8b-q",
+     "N": "128",
+     "dtype": "f16",
+     "pred_anchored_pct": -0.581129,
+     "pred_structure_pct": -0.581881,
+     "meas_pct": 1.611,
+     "noise_pct": "3.99",
+     "noise_is_floor": true
+    },
+    {
+     "mid": "m21a7eeb6da",
+     "edit": "add_node(USO,mode=1);add_node(PanelPitchA)",
+     "base_edit": "",
+     "shape": "llama3-8b-down",
+     "N": "128",
+     "dtype": "f16",
+     "pred_anchored_pct": -0.713809,
+     "pred_structure_pct": -0.714543,
+     "meas_pct": -1.035,
+     "noise_pct": "0.875",
+     "noise_is_floor": true
+    },
+    {
+     "mid": "mc950d1f279",
+     "edit": "add_node(USO,mode=1);add_node(PanelPitchA)",
+     "base_edit": "",
+     "shape": "llama3-8b-gateup",
+     "N": "128",
+     "dtype": "f16",
+     "pred_anchored_pct": -0.387127,
+     "pred_structure_pct": -0.387528,
+     "meas_pct": 0.989,
+     "noise_pct": "0.325",
+     "noise_is_floor": true
+    },
+    {
+     "mid": "mc9021ebc72",
+     "edit": "add_node(USO,mode=1);add_node(PanelPitchA)",
+     "base_edit": "",
+     "shape": "llama3-8b-gateup",
+     "N": "512",
+     "dtype": "f16",
+     "pred_anchored_pct": -0.007556,
+     "pred_structure_pct": -0.007567,
+     "meas_pct": -0.302,
+     "noise_pct": "0.331",
+     "noise_is_floor": true
+    }
+   ]
+  },
+  {
+   "edit_id": "remap_r1c_panel",
+   "edit": "add_node(USO,mode=1);add_node(PanelPitchA)",
+   "base_edit": "",
+   "node_ids": [
+    "PanelPitchA",
+    "USO"
+   ],
+   "edge_ids": [
+    "clamp:USO1->StaggerU",
+    "clamp:USO1->StaggerUMapping",
+    "clamp:USO1->strideShift",
+    "clamp:USO2->StaggerUMapping",
+    "der:PanelPitchA->TILE_PHASE_SPREAD",
+    "gate:USO->GATE_ATOMIC_GSU",
+    "gate:USO->GATE_HANDWRITTEN",
+    "gate:USO->GATE_MX",
+    "gate:USO->GATE_PACKED_INDEX",
+    "gate:USO->GATE_STREAMK",
+    "perf:PanelPitchA->PACKING_COST",
+    "req:PanelPitchA->PREPACKED_WEIGHTS",
+    "sub:PanelPitchA~StaggerU"
+   ],
+   "base_node_ids": [],
+   "base_edge_ids": [],
+   "n": 2,
+   "predictions": [
+    {
+     "mid": "m9f12227bae",
+     "edit": "add_node(USO,mode=1);add_node(PanelPitchA)",
+     "base_edit": "",
+     "shape": "llama3-8b-q",
+     "N": "128",
+     "dtype": "f16",
+     "pred_anchored_pct": -0.581129,
+     "pred_structure_pct": -0.581881,
+     "meas_pct": 3.293,
+     "noise_pct": "2.512",
+     "noise_is_floor": true
+    },
+    {
+     "mid": "m864e04b3ab",
+     "edit": "add_node(USO,mode=1);add_node(PanelPitchA)",
+     "base_edit": "",
+     "shape": "llama3-8b-gateup",
+     "N": "128",
+     "dtype": "f16",
+     "pred_anchored_pct": -0.387127,
+     "pred_structure_pct": -0.387528,
+     "meas_pct": 0.946,
+     "noise_pct": "0.043",
+     "noise_is_floor": true
+    }
+   ]
+  },
+  {
+   "edit_id": "remap_r2_panel",
+   "edit": "add_node(USO,mode=1);add_node(PanelPitchA)",
+   "base_edit": "",
+   "node_ids": [
+    "PanelPitchA",
+    "USO"
+   ],
+   "edge_ids": [
+    "clamp:USO1->StaggerU",
+    "clamp:USO1->StaggerUMapping",
+    "clamp:USO1->strideShift",
+    "clamp:USO2->StaggerUMapping",
+    "der:PanelPitchA->TILE_PHASE_SPREAD",
+    "gate:USO->GATE_ATOMIC_GSU",
+    "gate:USO->GATE_HANDWRITTEN",
+    "gate:USO->GATE_MX",
+    "gate:USO->GATE_PACKED_INDEX",
+    "gate:USO->GATE_STREAMK",
+    "perf:PanelPitchA->PACKING_COST",
+    "req:PanelPitchA->PREPACKED_WEIGHTS",
+    "sub:PanelPitchA~StaggerU"
+   ],
+   "base_node_ids": [],
+   "base_edge_ids": [],
+   "n": 4,
+   "predictions": [
+    {
+     "mid": "m474ffbb159",
+     "edit": "add_node(USO,mode=1);add_node(PanelPitchA)",
+     "base_edit": "",
+     "shape": "llama3-8b-down",
+     "N": "128",
+     "dtype": "f16",
+     "pred_anchored_pct": -0.713809,
+     "pred_structure_pct": -0.714543,
+     "meas_pct": -0.895,
+     "noise_pct": "0.954",
+     "noise_is_floor": true
+    },
+    {
+     "mid": "mec2d46ab0b",
+     "edit": "add_node(USO,mode=1);add_node(PanelPitchA)",
+     "base_edit": "",
+     "shape": "llama3-8b-gateup",
+     "N": "128",
+     "dtype": "f16",
+     "pred_anchored_pct": -0.387127,
+     "pred_structure_pct": -0.387528,
+     "meas_pct": 0.812,
+     "noise_pct": "0.344",
+     "noise_is_floor": true
+    },
+    {
+     "mid": "m2a31c2176f",
+     "edit": "add_node(USO,mode=1);add_node(PanelPitchA)",
+     "base_edit": "",
+     "shape": "llama3-8b-gateup",
+     "N": "512",
+     "dtype": "f16",
+     "pred_anchored_pct": -0.007556,
+     "pred_structure_pct": -0.007567,
+     "meas_pct": -0.675,
+     "noise_pct": "0.288",
+     "noise_is_floor": true
+    },
+    {
+     "mid": "ma5de4387e8",
+     "edit": "add_node(USO,mode=1);add_node(PanelPitchA)",
+     "base_edit": "",
+     "shape": "llama3-8b-q",
+     "N": "128",
+     "dtype": "f16",
+     "pred_anchored_pct": -0.581129,
+     "pred_structure_pct": -0.581881,
+     "meas_pct": -7.443,
+     "noise_pct": "2.408",
+     "noise_is_floor": true
+    }
+   ]
+  },
+  {
+   "edit_id": "remap_r2_pitch",
+   "edit": "add_node(USO,mode=1);add_node(PanelPitchA);add_node(PanelPitchB)",
+   "base_edit": "",
+   "node_ids": [
+    "PanelPitchA",
+    "PanelPitchB",
+    "USO"
+   ],
+   "edge_ids": [
+    "clamp:USO1->StaggerU",
+    "clamp:USO1->StaggerUMapping",
+    "clamp:USO1->strideShift",
+    "clamp:USO2->StaggerUMapping",
+    "der:PanelPitchA->TILE_PHASE_SPREAD",
+    "gate:USO->GATE_ATOMIC_GSU",
+    "gate:USO->GATE_HANDWRITTEN",
+    "gate:USO->GATE_MX",
+    "gate:USO->GATE_PACKED_INDEX",
+    "gate:USO->GATE_STREAMK",
+    "perf:PanelPitchA->PACKING_COST",
+    "req:PanelPitchA->PREPACKED_WEIGHTS",
+    "sub:PanelPitchA~StaggerU"
+   ],
+   "base_node_ids": [],
+   "base_edge_ids": [],
+   "n": 4,
+   "predictions": [
+    {
+     "mid": "m20dc391d46",
+     "edit": "add_node(USO,mode=1);add_node(PanelPitchA);add_node(PanelPitchB)",
+     "base_edit": "",
+     "shape": "llama3-8b-down",
+     "N": "128",
+     "dtype": "f16",
+     "pred_anchored_pct": -0.713809,
+     "pred_structure_pct": -0.714543,
+     "meas_pct": -1.09,
+     "noise_pct": "0.954",
+     "noise_is_floor": true
+    },
+    {
+     "mid": "mab47f60260",
+     "edit": "add_node(USO,mode=1);add_node(PanelPitchA);add_node(PanelPitchB)",
+     "base_edit": "",
+     "shape": "llama3-8b-gateup",
+     "N": "128",
+     "dtype": "f16",
+     "pred_anchored_pct": -0.387127,
+     "pred_structure_pct": -0.387528,
+     "meas_pct": 2.071,
+     "noise_pct": "0.344",
+     "noise_is_floor": true
+    },
+    {
+     "mid": "m51874b2bf1",
+     "edit": "add_node(USO,mode=1);add_node(PanelPitchA);add_node(PanelPitchB)",
+     "base_edit": "",
+     "shape": "llama3-8b-gateup",
+     "N": "512",
+     "dtype": "f16",
+     "pred_anchored_pct": -0.007556,
+     "pred_structure_pct": -0.007567,
+     "meas_pct": -0.778,
+     "noise_pct": "0.288",
+     "noise_is_floor": true
+    },
+    {
+     "mid": "me094a75b73",
+     "edit": "add_node(USO,mode=1);add_node(PanelPitchA);add_node(PanelPitchB)",
+     "base_edit": "",
+     "shape": "llama3-8b-q",
+     "N": "128",
+     "dtype": "f16",
+     "pred_anchored_pct": -0.581129,
+     "pred_structure_pct": -0.581881,
+     "meas_pct": -4.235,
+     "noise_pct": "2.408",
+     "noise_is_floor": true
+    }
+   ]
+  },
+  {
+   "edit_id": "remap_strip_panel",
+   "edit": "add_node(USO,mode=1);add_node(PanelPitchA)",
+   "base_edit": "",
+   "node_ids": [
+    "PanelPitchA",
+    "USO"
+   ],
+   "edge_ids": [
+    "clamp:USO1->StaggerU",
+    "clamp:USO1->StaggerUMapping",
+    "clamp:USO1->strideShift",
+    "clamp:USO2->StaggerUMapping",
+    "der:PanelPitchA->TILE_PHASE_SPREAD",
+    "gate:USO->GATE_ATOMIC_GSU",
+    "gate:USO->GATE_HANDWRITTEN",
+    "gate:USO->GATE_MX",
+    "gate:USO->GATE_PACKED_INDEX",
+    "gate:USO->GATE_STREAMK",
+    "perf:PanelPitchA->PACKING_COST",
+    "req:PanelPitchA->PREPACKED_WEIGHTS",
+    "sub:PanelPitchA~StaggerU"
+   ],
+   "base_node_ids": [],
+   "base_edge_ids": [],
+   "n": 4,
+   "predictions": [
+    {
+     "mid": "m67ef95db14",
+     "edit": "add_node(USO,mode=1);add_node(PanelPitchA)",
+     "base_edit": "",
+     "shape": "llama3-8b-down",
+     "N": "128",
+     "dtype": "f16",
+     "pred_anchored_pct": -0.713809,
+     "pred_structure_pct": -0.714543,
+     "meas_pct": -1.555,
+     "noise_pct": "0.29",
+     "noise_is_floor": true
+    },
+    {
+     "mid": "m662d32fb0d",
+     "edit": "add_node(USO,mode=1);add_node(PanelPitchA)",
+     "base_edit": "",
+     "shape": "llama3-8b-gateup",
+     "N": "128",
+     "dtype": "f16",
+     "pred_anchored_pct": -0.387127,
+     "pred_structure_pct": -0.387528,
+     "meas_pct": 0.583,
+     "noise_pct": "0.076",
+     "noise_is_floor": true
+    },
+    {
+     "mid": "m683d1dc78e",
+     "edit": "add_node(USO,mode=1);add_node(PanelPitchA)",
+     "base_edit": "",
+     "shape": "llama3-8b-gateup",
+     "N": "512",
+     "dtype": "f16",
+     "pred_anchored_pct": -0.007556,
+     "pred_structure_pct": -0.007567,
+     "meas_pct": -0.263,
+     "noise_pct": "0.218",
+     "noise_is_floor": true
+    },
+    {
+     "mid": "m1545e215a0",
+     "edit": "add_node(USO,mode=1);add_node(PanelPitchA)",
+     "base_edit": "",
+     "shape": "llama3-8b-q",
+     "N": "128",
+     "dtype": "f16",
+     "pred_anchored_pct": -0.581129,
+     "pred_structure_pct": -0.581881,
+     "meas_pct": -10.533,
+     "noise_pct": "1.83",
+     "noise_is_floor": true
+    }
+   ]
+  },
+  {
+   "edit_id": "remap_strip_percall",
+   "edit": "add_node(USO,mode=1);add_node(StripA);set(prepacked=0)",
+   "base_edit": "",
+   "node_ids": [
+    "PREPACKED_WEIGHTS",
+    "StripA",
+    "USO"
+   ],
+   "edge_ids": [
+    "clamp:USO1->StaggerU",
+    "clamp:USO1->StaggerUMapping",
+    "clamp:USO1->strideShift",
+    "clamp:USO2->StaggerUMapping",
+    "der:StripA->ROW_CHUNK_SPAN",
+    "gate:USO->GATE_ATOMIC_GSU",
+    "gate:USO->GATE_HANDWRITTEN",
+    "gate:USO->GATE_MX",
+    "gate:USO->GATE_PACKED_INDEX",
+    "gate:USO->GATE_STREAMK",
+    "perf:StripA->PACKING_COST",
+    "req:StripA->PREPACKED_WEIGHTS",
+    "sub:StripA~StaggerU"
+   ],
+   "base_node_ids": [],
+   "base_edge_ids": [],
+   "n": 4,
+   "predictions": [
+    {
+     "mid": "m4ebd0546a5",
+     "edit": "add_node(USO,mode=1);add_node(StripA);set(prepacked=0)",
+     "base_edit": "",
+     "shape": "llama3-8b-q",
+     "N": "128",
+     "dtype": "f16",
+     "pred_anchored_pct": 130.417854,
+     "pred_structure_pct": 130.416112,
+     "meas_pct": 150.33,
+     "noise_pct": "3.67",
+     "noise_is_floor": true
+    },
+    {
+     "mid": "md053869366",
+     "edit": "add_node(USO,mode=1);add_node(StripA);set(prepacked=0)",
+     "base_edit": "",
+     "shape": "llama3-8b-down",
+     "N": "128",
+     "dtype": "f16",
+     "pred_anchored_pct": 132.917733,
+     "pred_structure_pct": 132.916012,
+     "meas_pct": 147.04,
+     "noise_pct": "0.429",
+     "noise_is_floor": true
+    },
+    {
+     "mid": "m53c3638dba",
+     "edit": "add_node(USO,mode=1);add_node(StripA);set(prepacked=0)",
+     "base_edit": "",
+     "shape": "llama3-8b-gateup",
+     "N": "128",
+     "dtype": "f16",
+     "pred_anchored_pct": 133.684105,
+     "pred_structure_pct": 133.683164,
+     "meas_pct": 185.3,
+     "noise_pct": "0.12",
+     "noise_is_floor": true
+    },
+    {
+     "mid": "md915dcd2a5",
+     "edit": "add_node(USO,mode=1);add_node(StripA);set(prepacked=0)",
+     "base_edit": "",
+     "shape": "llama3-8b-gateup",
+     "N": "512",
+     "dtype": "f16",
+     "pred_anchored_pct": 83.170974,
+     "pred_structure_pct": 83.170953,
+     "meas_pct": 60.59,
+     "noise_pct": "1.088",
+     "noise_is_floor": true
+    }
+   ]
+  },
+  {
+   "edit_id": "remap_strip_strip",
+   "edit": "add_node(USO,mode=1);add_node(StripA)",
+   "base_edit": "",
+   "node_ids": [
+    "StripA",
+    "USO"
+   ],
+   "edge_ids": [
+    "clamp:USO1->StaggerU",
+    "clamp:USO1->StaggerUMapping",
+    "clamp:USO1->strideShift",
+    "clamp:USO2->StaggerUMapping",
+    "der:StripA->ROW_CHUNK_SPAN",
+    "gate:USO->GATE_ATOMIC_GSU",
+    "gate:USO->GATE_HANDWRITTEN",
+    "gate:USO->GATE_MX",
+    "gate:USO->GATE_PACKED_INDEX",
+    "gate:USO->GATE_STREAMK",
+    "perf:StripA->PACKING_COST",
+    "req:StripA->PREPACKED_WEIGHTS",
+    "sub:StripA~StaggerU"
+   ],
+   "base_node_ids": [],
+   "base_edge_ids": [],
+   "n": 4,
+   "predictions": [
+    {
+     "mid": "m6dbc2506b7",
+     "edit": "add_node(USO,mode=1);add_node(StripA)",
+     "base_edit": "",
+     "shape": "llama3-8b-down",
+     "N": "128",
+     "dtype": "f16",
+     "pred_anchored_pct": -0.713809,
+     "pred_structure_pct": -0.714543,
+     "meas_pct": -10.671,
+     "noise_pct": "0.29",
+     "noise_is_floor": true
+    },
+    {
+     "mid": "m8e883cb925",
+     "edit": "add_node(USO,mode=1);add_node(StripA)",
+     "base_edit": "",
+     "shape": "llama3-8b-gateup",
+     "N": "128",
+     "dtype": "f16",
+     "pred_anchored_pct": -0.387127,
+     "pred_structure_pct": -0.387528,
+     "meas_pct": 0.303,
+     "noise_pct": "0.076",
+     "noise_is_floor": true
+    },
+    {
+     "mid": "maae443d3b0",
+     "edit": "add_node(USO,mode=1);add_node(StripA)",
+     "base_edit": "",
+     "shape": "llama3-8b-gateup",
+     "N": "512",
+     "dtype": "f16",
+     "pred_anchored_pct": -0.007556,
+     "pred_structure_pct": -0.007567,
+     "meas_pct": -0.784,
+     "noise_pct": "0.218",
+     "noise_is_floor": true
+    },
+    {
+     "mid": "ma6efccaab0",
+     "edit": "add_node(USO,mode=1);add_node(StripA)",
+     "base_edit": "",
+     "shape": "llama3-8b-q",
+     "N": "128",
+     "dtype": "f16",
+     "pred_anchored_pct": -0.581129,
+     "pred_structure_pct": -0.581881,
+     "meas_pct": -9.753,
+     "noise_pct": "1.83",
+     "noise_is_floor": true
+    }
+   ]
+  }
+ ]
+}

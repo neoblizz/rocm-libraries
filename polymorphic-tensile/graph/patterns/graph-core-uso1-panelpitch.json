@@ -1,0 +1,285 @@
+{
+ "schema": "polymorphic-tensile/graph-v2-pattern/1",
+ "id": "graph-core-uso1-panelpitch",
+ "label": "Row-wise USO -> PanelPitchA (per-panel pitch pad of prepacked weights)",
+ "trigger": {
+  "edit": "add_node(USO,mode=1)",
+  "node_ids": [
+   "USO",
+   "StaggerU"
+  ],
+  "edge_ids": [
+   "clamp:USO1->StaggerU"
+  ],
+  "removes_duty": "K_START_SPREAD -> CHANNEL_DIVERSITY"
+ },
+ "requirement": [
+  "any"
+ ],
+ "compensation": {
+  "edit": "add_node(PanelPitchA)",
+  "replaces_trigger": false,
+  "node_ids": [
+   "PanelPitchA",
+   "PREPACKED_WEIGHTS",
+   "TILE_PHASE_SPREAD"
+  ],
+  "edge_ids": [
+   "sub:PanelPitchA~StaggerU",
+   "req:PanelPitchA->PREPACKED_WEIGHTS"
+  ]
+ },
+ "needs": [
+  "PREPACKED_WEIGHTS"
+ ],
+ "expected_recovery": {
+  "sign": "- (recovers the stagger loss) where tiles along M supply the phases",
+  "magnitude": "graph path: TILE_PHASE_SPREAD (S_panel = min(C, tiles0, P/pad)) -> CHANNEL_DIVERSITY -> CHANNEL_CAMPING; no per-call cost when prepacked",
+  "regime": {
+   "memory_bound": "rho > rho0",
+   "tiles0": ">= 2",
+   "contract": "weights packed once (PREPACKED_WEIGHTS)"
+  }
+ },
+ "costs": {
+  "contract": "PREPACKED_WEIGHTS",
+  "per_call_pack": "PROXY only: +60.6..+185.3% vs stagger on was measured for StripA + per-call pack (+A), not PanelPitchA (notes/codex-remap-r2.md:648-662); rejected",
+  "workspace_bytes": 0,
+  "extra_launches": 0,
+  "numerics": "unchanged summation order (USO=1 kept)"
+ },
+ "handoff": {
+  "status": "private prepacked prototype (codex-remap)",
+  "commits": [],
+  "patch_series": null,
+  "note": null,
+  "gaps": [
+   "no commits in hipBLASLt",
+   "no handoff note",
+   "needs a prepacked-weights API contract"
+  ]
+ },
+ "derived_from": [
+  "notes/codex-remap-r2.md"
+ ],
+ "measured_recovery": [
+  {
+   "trigger": "remap_strip_off",
+   "compensation": "remap_strip_panel",
+   "label": "codex-remap strip round",
+   "n": 4,
+   "n_direct": 0,
+   "median_recovery_vs_trigger_pct": -28.504,
+   "range_pct": [
+    -33.745,
+    -5.764
+   ],
+   "faster_than_trigger": 4,
+   "slower_than_trigger": 0,
+   "pairs": [
+    {
+     "shape": "llama3-8b-gateup",
+     "problem": "gfx1201|14336|128|4096|1",
+     "solution": "10475",
+     "trigger_mid": "ma08f0d6b73",
+     "compensation_mid": "m662d32fb0d",
+     "trigger_vs_base_pct": 48.331,
+     "compensation_vs_base_pct": 0.583,
+     "derived_vs_trigger_pct": -32.19,
+     "paired_vs_trigger_pct": null,
+     "recovery_vs_trigger_pct": -32.19,
+     "recovery_basis": "derived: ratio of two deltas vs a shared base (not a paired measurement)",
+     "floor_pct": 0.076
+    },
+    {
+     "shape": "llama3-8b-gateup",
+     "problem": "gfx1201|14336|512|4096|1",
+     "solution": "10658",
+     "trigger_mid": "m060b4f65a5",
+     "compensation_mid": "m683d1dc78e",
+     "trigger_vs_base_pct": 5.837,
+     "compensation_vs_base_pct": -0.263,
+     "derived_vs_trigger_pct": -5.764,
+     "paired_vs_trigger_pct": null,
+     "recovery_vs_trigger_pct": -5.764,
+     "recovery_basis": "derived: ratio of two deltas vs a shared base (not a paired measurement)",
+     "floor_pct": 0.218
+    },
+    {
+     "shape": "llama3-8b-down",
+     "problem": "gfx1201|4096|128|14336|1",
+     "solution": "10613",
+     "trigger_mid": "m3a2dbe02cf",
+     "compensation_mid": "m67ef95db14",
+     "trigger_vs_base_pct": 30.942,
+     "compensation_vs_base_pct": -1.555,
+     "derived_vs_trigger_pct": -24.818,
+     "paired_vs_trigger_pct": null,
+     "recovery_vs_trigger_pct": -24.818,
+     "recovery_basis": "derived: ratio of two deltas vs a shared base (not a paired measurement)",
+     "floor_pct": 0.29
+    },
+    {
+     "shape": "llama3-8b-q",
+     "problem": "gfx1201|4096|128|4096|1",
+     "solution": "10613",
+     "trigger_mid": "m00c6827bf1",
+     "compensation_mid": "m1545e215a0",
+     "trigger_vs_base_pct": 35.035,
+     "compensation_vs_base_pct": -10.533,
+     "derived_vs_trigger_pct": -33.745,
+     "paired_vs_trigger_pct": null,
+     "recovery_vs_trigger_pct": -33.745,
+     "recovery_basis": "derived: ratio of two deltas vs a shared base (not a paired measurement)",
+     "floor_pct": 1.83
+    }
+   ]
+  },
+  {
+   "trigger": "remap_r2_off",
+   "compensation": "remap_r2_panel",
+   "label": "codex-remap r2 round",
+   "n": 4,
+   "n_direct": 0,
+   "median_recovery_vs_trigger_pct": -27.513,
+   "range_pct": [
+    -32.399,
+    -3.93
+   ],
+   "faster_than_trigger": 4,
+   "slower_than_trigger": 0,
+   "pairs": [
+    {
+     "shape": "llama3-8b-gateup",
+     "problem": "gfx1201|14336|128|4096|1",
+     "solution": "10475",
+     "trigger_mid": "m3137f92e48",
+     "compensation_mid": "mec2d46ab0b",
+     "trigger_vs_base_pct": 45.895,
+     "compensation_vs_base_pct": 0.812,
+     "derived_vs_trigger_pct": -30.901,
+     "paired_vs_trigger_pct": null,
+     "recovery_vs_trigger_pct": -30.901,
+     "recovery_basis": "derived: ratio of two deltas vs a shared base (not a paired measurement)",
+     "floor_pct": 0.344
+    },
+    {
+     "shape": "llama3-8b-gateup",
+     "problem": "gfx1201|14336|512|4096|1",
+     "solution": "10658",
+     "trigger_mid": "m75dc495e40",
+     "compensation_mid": "m2a31c2176f",
+     "trigger_vs_base_pct": 3.388,
+     "compensation_vs_base_pct": -0.675,
+     "derived_vs_trigger_pct": -3.93,
+     "paired_vs_trigger_pct": null,
+     "recovery_vs_trigger_pct": -3.93,
+     "recovery_basis": "derived: ratio of two deltas vs a shared base (not a paired measurement)",
+     "floor_pct": 0.288
+    },
+    {
+     "shape": "llama3-8b-down",
+     "problem": "gfx1201|4096|128|14336|1",
+     "solution": "10613",
+     "trigger_mid": "me2848f8224",
+     "compensation_mid": "m474ffbb159",
+     "trigger_vs_base_pct": 30.617,
+     "compensation_vs_base_pct": -0.895,
+     "derived_vs_trigger_pct": -24.125,
+     "paired_vs_trigger_pct": null,
+     "recovery_vs_trigger_pct": -24.125,
+     "recovery_basis": "derived: ratio of two deltas vs a shared base (not a paired measurement)",
+     "floor_pct": 0.954
+    },
+    {
+     "shape": "llama3-8b-q",
+     "problem": "gfx1201|4096|128|4096|1",
+     "solution": "10613",
+     "trigger_mid": "m3e5a94bac5",
+     "compensation_mid": "ma5de4387e8",
+     "trigger_vs_base_pct": 36.916,
+     "compensation_vs_base_pct": -7.443,
+     "derived_vs_trigger_pct": -32.399,
+     "paired_vs_trigger_pct": null,
+     "recovery_vs_trigger_pct": -32.399,
+     "recovery_basis": "derived: ratio of two deltas vs a shared base (not a paired measurement)",
+     "floor_pct": 2.408
+    }
+   ]
+  },
+  {
+   "trigger": "remap_r1_off",
+   "compensation": "remap_r1_panel",
+   "label": "codex-remap r1 primary sample",
+   "n": 4,
+   "n_direct": 0,
+   "median_recovery_vs_trigger_pct": -28.301,
+   "range_pct": [
+    -34.192,
+    -3.395
+   ],
+   "faster_than_trigger": 4,
+   "slower_than_trigger": 0,
+   "pairs": [
+    {
+     "shape": "llama3-8b-gateup",
+     "problem": "gfx1201|14336|128|4096|1",
+     "solution": "10475",
+     "trigger_mid": "mffb5025ef1",
+     "compensation_mid": "mc950d1f279",
+     "trigger_vs_base_pct": 48.214,
+     "compensation_vs_base_pct": 0.989,
+     "derived_vs_trigger_pct": -31.863,
+     "paired_vs_trigger_pct": null,
+     "recovery_vs_trigger_pct": -31.863,
+     "recovery_basis": "derived: ratio of two deltas vs a shared base (not a paired measurement)",
+     "floor_pct": 0.325
+    },
+    {
+     "shape": "llama3-8b-gateup",
+     "problem": "gfx1201|14336|512|4096|1",
+     "solution": "10658",
+     "trigger_mid": "mf7f6e9906e",
+     "compensation_mid": "mc9021ebc72",
+     "trigger_vs_base_pct": 3.202,
+     "compensation_vs_base_pct": -0.302,
+     "derived_vs_trigger_pct": -3.395,
+     "paired_vs_trigger_pct": null,
+     "recovery_vs_trigger_pct": -3.395,
+     "recovery_basis": "derived: ratio of two deltas vs a shared base (not a paired measurement)",
+     "floor_pct": 0.331
+    },
+    {
+     "shape": "llama3-8b-down",
+     "problem": "gfx1201|4096|128|14336|1",
+     "solution": "10613",
+     "trigger_mid": "m82d3184e00",
+     "compensation_mid": "m21a7eeb6da",
+     "trigger_vs_base_pct": 31.497,
+     "compensation_vs_base_pct": -1.035,
+     "derived_vs_trigger_pct": -24.74,
+     "paired_vs_trigger_pct": null,
+     "recovery_vs_trigger_pct": -24.74,
+     "recovery_basis": "derived: ratio of two deltas vs a shared base (not a paired measurement)",
+     "floor_pct": 0.875
+    },
+    {
+     "shape": "llama3-8b-q",
+     "problem": "gfx1201|4096|128|4096|1",
+     "solution": "10613",
+     "trigger_mid": "med1f119742",
+     "compensation_mid": "m5266cf599d",
+     "trigger_vs_base_pct": 54.405,
+     "compensation_vs_base_pct": 1.611,
+     "derived_vs_trigger_pct": -34.192,
+     "paired_vs_trigger_pct": null,
+     "recovery_vs_trigger_pct": -34.192,
+     "recovery_basis": "derived: ratio of two deltas vs a shared base (not a paired measurement)",
+     "floor_pct": 3.99
+    }
+   ]
+  }
+ ],
+ "measured_recovery_use": "reported only; pattern_lookup ranks by the graph's own prediction on the cell",
+ "generated_by": "tools/graph_core_patterns.py"
+}

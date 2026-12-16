@@ -1,0 +1,350 @@
+{
+ "schema": "polymorphic-tensile/graph-v2-edit-record/1",
+ "id": "graph-core-retro-option-b",
+ "session": "graph-core",
+ "status": "retrodiction: leave-one-case-family-out fold; the measurements existed before the model, so this is not a pre-registered prediction",
+ "model": "tools/graph_core.py at the commit that adds this record",
+ "fold": "LOCO:option_b",
+ "n_test": 12,
+ "purged_same_problem": 58,
+ "purged_shared_source": 0,
+ "constants": {
+  "anchored": {
+   "kappa_camp": 0.3447114577147042,
+   "rho0": 1.56538684404701,
+   "I0": 525.2388580445876,
+   "kappa_reuse": 0.017236052970720048,
+   "kappa_local": 1.1784623777091642e-36,
+   "sk_fixed_us": -0.3806357517664778,
+   "t_fixed_us": 8.169936197073504,
+   "sk_tile_us": 0.42255451661045834,
+   "ws_probe_us": 0.4507390211441157,
+   "pow2_alias": 0.004558245730930169
+  },
+  "structure": {
+   "kappa_camp": 0.34470570855998567,
+   "rho0": 1.5658201526870121,
+   "I0": 525.3407204923315,
+   "kappa_reuse": 0.01723270481368376,
+   "kappa_local": 1.084397718383022e-25,
+   "sk_fixed_us": 0.5563536623020566,
+   "t_fixed_us": 1.1081016042964804,
+   "sk_tile_us": -0.9999999999999999,
+   "ws_probe_us": 0.018494752853327568,
+   "pow2_alias": 0.00455819155139566
+  }
+ },
+ "edits": [
+  {
+   "edit_id": "optb_b16",
+   "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=16,GSUC=0,GA=2)",
+   "base_edit": "",
+   "node_ids": [
+    "SummationSplit",
+    "USO"
+   ],
+   "edge_ids": [
+    "clamp:USO1->StaggerU",
+    "clamp:USO1->StaggerUMapping",
+    "clamp:USO1->strideShift",
+    "clamp:USO2->StaggerUMapping",
+    "der:SummationSplit->K_START_SPREAD",
+    "gate:USO->GATE_ATOMIC_GSU",
+    "gate:USO->GATE_HANDWRITTEN",
+    "gate:USO->GATE_MX",
+    "gate:USO->GATE_PACKED_INDEX",
+    "gate:USO->GATE_STREAMK",
+    "perf:SummationSplit->EXTRA_LAUNCH",
+    "perf:SummationSplit->REDUCTION_TRAFFIC",
+    "perf:SummationSplit->SPLIT_OVERHEAD",
+    "req:SummationSplit->WORKSPACE",
+    "sub:SummationSplit~StaggerU"
+   ],
+   "base_node_ids": [],
+   "base_edge_ids": [],
+   "n": 2,
+   "predictions": [
+    {
+     "mid": "m78c77ce2cc",
+     "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=16,GSUC=0,GA=2)",
+     "base_edit": "",
+     "shape": "llama3-8b-down",
+     "N": "128",
+     "dtype": "f16",
+     "pred_anchored_pct": 85.341429,
+     "pred_structure_pct": 78.817256,
+     "meas_pct": 134.276,
+     "noise_pct": "3.556",
+     "noise_is_floor": true
+    },
+    {
+     "mid": "mafd491c3ba",
+     "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=16,GSUC=0,GA=2)",
+     "base_edit": "",
+     "shape": "qwen2.5-7b-down",
+     "N": "128",
+     "dtype": "f16",
+     "pred_anchored_pct": 40.978508,
+     "pred_structure_pct": 35.027067,
+     "meas_pct": 106.259,
+     "noise_pct": "1.4204999999999999",
+     "noise_is_floor": true
+    }
+   ]
+  },
+  {
+   "edit_id": "optb_b4",
+   "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+   "base_edit": "",
+   "node_ids": [
+    "SummationSplit",
+    "USO"
+   ],
+   "edge_ids": [
+    "clamp:USO1->StaggerU",
+    "clamp:USO1->StaggerUMapping",
+    "clamp:USO1->strideShift",
+    "clamp:USO2->StaggerUMapping",
+    "der:SummationSplit->K_START_SPREAD",
+    "gate:USO->GATE_ATOMIC_GSU",
+    "gate:USO->GATE_HANDWRITTEN",
+    "gate:USO->GATE_MX",
+    "gate:USO->GATE_PACKED_INDEX",
+    "gate:USO->GATE_STREAMK",
+    "perf:SummationSplit->EXTRA_LAUNCH",
+    "perf:SummationSplit->REDUCTION_TRAFFIC",
+    "perf:SummationSplit->SPLIT_OVERHEAD",
+    "req:SummationSplit->WORKSPACE",
+    "sub:SummationSplit~StaggerU"
+   ],
+   "base_node_ids": [],
+   "base_edge_ids": [],
+   "n": 4,
+   "predictions": [
+    {
+     "mid": "mebd0f7c0fe",
+     "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+     "base_edit": "",
+     "shape": "llama3-8b-down",
+     "N": "128",
+     "dtype": "f16",
+     "pred_anchored_pct": 40.939386,
+     "pred_structure_pct": 39.124398,
+     "meas_pct": 14.806,
+     "noise_pct": "3.556",
+     "noise_is_floor": true
+    },
+    {
+     "mid": "m1eaad7c229",
+     "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+     "base_edit": "",
+     "shape": "qwen2.5-7b-down",
+     "N": "128",
+     "dtype": "f16",
+     "pred_anchored_pct": 13.357545,
+     "pred_structure_pct": 11.655449,
+     "meas_pct": 10.967,
+     "noise_pct": "1.4204999999999999",
+     "noise_is_floor": true
+    },
+    {
+     "mid": "m2fd9e8d811",
+     "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+     "base_edit": "",
+     "shape": "llama3-8b-down",
+     "N": "128",
+     "dtype": "f16",
+     "pred_anchored_pct": 40.844086,
+     "pred_structure_pct": 39.124398,
+     "meas_pct": 12.064,
+     "noise_pct": "3.8415",
+     "noise_is_floor": true
+    },
+    {
+     "mid": "m8ad848399a",
+     "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+     "base_edit": "",
+     "shape": "qwen2.5-7b-down",
+     "N": "128",
+     "dtype": "f16",
+     "pred_anchored_pct": 13.287182,
+     "pred_structure_pct": 11.655449,
+     "meas_pct": 12.399,
+     "noise_pct": "2.04",
+     "noise_is_floor": true
+    }
+   ]
+  },
+  {
+   "edit_id": "optb_b4c",
+   "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=4,GSUC=1,GA=2)",
+   "base_edit": "",
+   "node_ids": [
+    "SummationSplit",
+    "USO"
+   ],
+   "edge_ids": [
+    "clamp:USO1->StaggerU",
+    "clamp:USO1->StaggerUMapping",
+    "clamp:USO1->strideShift",
+    "clamp:USO2->StaggerUMapping",
+    "der:SummationSplit->K_START_SPREAD",
+    "gate:USO->GATE_ATOMIC_GSU",
+    "gate:USO->GATE_HANDWRITTEN",
+    "gate:USO->GATE_MX",
+    "gate:USO->GATE_PACKED_INDEX",
+    "gate:USO->GATE_STREAMK",
+    "perf:SummationSplit->EXTRA_LAUNCH",
+    "perf:SummationSplit->REDUCTION_TRAFFIC",
+    "perf:SummationSplit->SPLIT_OVERHEAD",
+    "req:SummationSplit->WORKSPACE",
+    "sub:SummationSplit~StaggerU"
+   ],
+   "base_node_ids": [],
+   "base_edge_ids": [],
+   "n": 2,
+   "predictions": [
+    {
+     "mid": "m484f8fb940",
+     "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=4,GSUC=1,GA=2)",
+     "base_edit": "",
+     "shape": "llama3-8b-down",
+     "N": "128",
+     "dtype": "f16",
+     "pred_anchored_pct": 40.844086,
+     "pred_structure_pct": 39.124398,
+     "meas_pct": 11.647,
+     "noise_pct": "3.8415",
+     "noise_is_floor": true
+    },
+    {
+     "mid": "ma73320d779",
+     "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=4,GSUC=1,GA=2)",
+     "base_edit": "",
+     "shape": "qwen2.5-7b-down",
+     "N": "128",
+     "dtype": "f16",
+     "pred_anchored_pct": 9.490756,
+     "pred_structure_pct": 7.914167,
+     "meas_pct": 13.392,
+     "noise_pct": "2.04",
+     "noise_is_floor": true
+    }
+   ]
+  },
+  {
+   "edit_id": "optb_b8",
+   "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=8,GSUC=0,GA=2)",
+   "base_edit": "",
+   "node_ids": [
+    "SummationSplit",
+    "USO"
+   ],
+   "edge_ids": [
+    "clamp:USO1->StaggerU",
+    "clamp:USO1->StaggerUMapping",
+    "clamp:USO1->strideShift",
+    "clamp:USO2->StaggerUMapping",
+    "der:SummationSplit->K_START_SPREAD",
+    "gate:USO->GATE_ATOMIC_GSU",
+    "gate:USO->GATE_HANDWRITTEN",
+    "gate:USO->GATE_MX",
+    "gate:USO->GATE_PACKED_INDEX",
+    "gate:USO->GATE_STREAMK",
+    "perf:SummationSplit->EXTRA_LAUNCH",
+    "perf:SummationSplit->REDUCTION_TRAFFIC",
+    "perf:SummationSplit->SPLIT_OVERHEAD",
+    "req:SummationSplit->WORKSPACE",
+    "sub:SummationSplit~StaggerU"
+   ],
+   "base_node_ids": [],
+   "base_edge_ids": [],
+   "n": 2,
+   "predictions": [
+    {
+     "mid": "m6cb411ebbe",
+     "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=8,GSUC=0,GA=2)",
+     "base_edit": "",
+     "shape": "llama3-8b-down",
+     "N": "128",
+     "dtype": "f16",
+     "pred_anchored_pct": 56.438395,
+     "pred_structure_pct": 53.052869,
+     "meas_pct": 111.667,
+     "noise_pct": "3.556",
+     "noise_is_floor": true
+    },
+    {
+     "mid": "m45cc72fc5c",
+     "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=8,GSUC=0,GA=2)",
+     "base_edit": "",
+     "shape": "qwen2.5-7b-down",
+     "N": "128",
+     "dtype": "f16",
+     "pred_anchored_pct": 22.728043,
+     "pred_structure_pct": 19.609399,
+     "meas_pct": 78.07,
+     "noise_pct": "1.4204999999999999",
+     "noise_is_floor": true
+    }
+   ]
+  },
+  {
+   "edit_id": "optb_b8rt",
+   "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=8,GSUC=0,GA=2)",
+   "base_edit": "",
+   "node_ids": [
+    "SummationSplit",
+    "USO"
+   ],
+   "edge_ids": [
+    "clamp:USO1->StaggerU",
+    "clamp:USO1->StaggerUMapping",
+    "clamp:USO1->strideShift",
+    "clamp:USO2->StaggerUMapping",
+    "der:SummationSplit->K_START_SPREAD",
+    "gate:USO->GATE_ATOMIC_GSU",
+    "gate:USO->GATE_HANDWRITTEN",
+    "gate:USO->GATE_MX",
+    "gate:USO->GATE_PACKED_INDEX",
+    "gate:USO->GATE_STREAMK",
+    "perf:SummationSplit->EXTRA_LAUNCH",
+    "perf:SummationSplit->REDUCTION_TRAFFIC",
+    "perf:SummationSplit->SPLIT_OVERHEAD",
+    "req:SummationSplit->WORKSPACE",
+    "sub:SummationSplit~StaggerU"
+   ],
+   "base_node_ids": [],
+   "base_edge_ids": [],
+   "n": 2,
+   "predictions": [
+    {
+     "mid": "m38b839c296",
+     "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=8,GSUC=0,GA=2)",
+     "base_edit": "",
+     "shape": "llama3-8b-down",
+     "N": "128",
+     "dtype": "f16",
+     "pred_anchored_pct": 56.438395,
+     "pred_structure_pct": 53.052869,
+     "meas_pct": 111.087,
+     "noise_pct": "3.556",
+     "noise_is_floor": true
+    },
+    {
+     "mid": "m03a20d8939",
+     "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=8,GSUC=0,GA=2)",
+     "base_edit": "",
+     "shape": "qwen2.5-7b-down",
+     "N": "128",
+     "dtype": "f16",
+     "pred_anchored_pct": 22.728043,
+     "pred_structure_pct": 19.609399,
+     "meas_pct": 77.918,
+     "noise_pct": "1.4204999999999999",
+     "noise_is_floor": true
+    }
+   ]
+  }
+ ]
+}

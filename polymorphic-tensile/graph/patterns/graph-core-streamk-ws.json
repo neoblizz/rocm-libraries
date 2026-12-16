@@ -1,0 +1,135 @@
+{
+ "schema": "polymorphic-tensile/graph-v2-pattern/1",
+ "id": "graph-core-streamk-ws",
+ "label": "Stream-K queue -> + work-queue stealing (negative pattern)",
+ "trigger": {
+  "edit": "add_node(StreamK)",
+  "node_ids": [
+   "StreamK"
+  ],
+  "edge_ids": [
+   "perf:StreamK->TAIL_WAVE_FILL"
+  ],
+  "condition": "any Stream-K arm (keywords are wildcards)"
+ },
+ "requirement": [
+  "none"
+ ],
+ "compensation": {
+  "edit": "add_node(WorkQueueStealing)",
+  "replaces_trigger": false,
+  "node_ids": [
+   "WorkQueueStealing",
+   "QUEUE_ATOMIC",
+   "STEAL_BOUND"
+  ],
+  "edge_ids": [
+   "req:WorkQueueStealing->StreamK",
+   "perf:WorkQueueStealing->QUEUE_ATOMIC",
+   "perf:WorkQueueStealing->STEAL_BOUND",
+   "sub:WorkQueueStealing~StaticGrid"
+  ]
+ },
+ "needs": [],
+ "expected_recovery": {
+  "sign": "+ (never proposed): one queue probe per worker on the critical path; the steal bound |gain| <= 1/ceil(T/G) is not reached by balanced queues",
+  "magnitude": "ws_probe_us / t_Q with t_Q the predicted queue-arm time",
+  "regime": {
+   "unconditional": true
+  }
+ },
+ "costs": {
+  "workspace_bytes": 0,
+  "extra_launches": 0,
+  "numerics": "same as the queue arm"
+ },
+ "handoff": {
+  "status": "negative result, complete",
+  "commits": [],
+  "patch_series": null,
+  "note": [
+   "handoff/feature-enable-p3-work-stealing.md"
+  ],
+  "gaps": []
+ },
+ "derived_from": [
+  "graph/patterns/feature-enable-p3-ws-enable.json (graph-recovery-pattern/1)",
+  "notes/codex-ws.md"
+ ],
+ "measured_recovery": [
+  {
+   "trigger": "ws_QA",
+   "compensation": "ws_SA",
+   "label": "codex-ws triads (S vs Q through A)",
+   "n": 4,
+   "n_direct": 0,
+   "median_recovery_vs_trigger_pct": 0.874,
+   "range_pct": [
+    -0.078,
+    3.847
+   ],
+   "faster_than_trigger": 0,
+   "slower_than_trigger": 1,
+   "pairs": [
+    {
+     "shape": "gfx942-ws-cell12",
+     "problem": "gfx942|128|128|640|1",
+     "solution": "ws-cell12",
+     "trigger_mid": "m0e6ae03eb4",
+     "compensation_mid": "ma296b9935e",
+     "trigger_vs_base_pct": -40.137134,
+     "compensation_vs_base_pct": -37.8340152,
+     "derived_vs_trigger_pct": 3.847,
+     "paired_vs_trigger_pct": null,
+     "recovery_vs_trigger_pct": 3.847,
+     "recovery_basis": "derived: ratio of two deltas vs a shared base (not a paired measurement)",
+     "floor_pct": 1.0
+    },
+    {
+     "shape": "gfx942-ws-cell24",
+     "problem": "gfx942|2432|21504|2048|1",
+     "solution": "ws-cell24",
+     "trigger_mid": "m033e0f9117",
+     "compensation_mid": "m75bdf86288",
+     "trigger_vs_base_pct": 6.8662016,
+     "compensation_vs_base_pct": 6.7832058,
+     "derived_vs_trigger_pct": -0.078,
+     "paired_vs_trigger_pct": null,
+     "recovery_vs_trigger_pct": -0.078,
+     "recovery_basis": "derived: ratio of two deltas vs a shared base (not a paired measurement)",
+     "floor_pct": 1.0
+    },
+    {
+     "shape": "gfx942-ws-cell3",
+     "problem": "gfx942|48|317440|512|1",
+     "solution": "ws-cell3",
+     "trigger_mid": "m858bd1c2ad",
+     "compensation_mid": "mac7af7e2ed",
+     "trigger_vs_base_pct": 1.3654498,
+     "compensation_vs_base_pct": 1.5650776,
+     "derived_vs_trigger_pct": 0.197,
+     "paired_vs_trigger_pct": null,
+     "recovery_vs_trigger_pct": 0.197,
+     "recovery_basis": "derived: ratio of two deltas vs a shared base (not a paired measurement)",
+     "floor_pct": 1.0
+    },
+    {
+     "shape": "gfx942-ws-cell8",
+     "problem": "gfx942|6048|2048|2048|1",
+     "solution": "ws-cell8",
+     "trigger_mid": "mb10032c93b",
+     "compensation_mid": "m950b5b745d",
+     "trigger_vs_base_pct": 2.4132761,
+     "compensation_vs_base_pct": 4.0004299,
+     "derived_vs_trigger_pct": 1.55,
+     "paired_vs_trigger_pct": null,
+     "recovery_vs_trigger_pct": 1.55,
+     "recovery_basis": "derived: ratio of two deltas vs a shared base (not a paired measurement)",
+     "floor_pct": 2.757
+    }
+   ]
+  }
+ ],
+ "measured_recovery_use": "reported only; pattern_lookup ranks by the graph's own prediction on the cell",
+ "generated_by": "tools/graph_core_patterns.py"
+}
