@@ -374,7 +374,12 @@ Phase: RESEARCH
 
 - Round 131: all 333 locked contrasts, 12 scorecards and 159 catalogue examples (20 substitution baselines only) reproduced; both P3 graph forecasts postdate the published tables. Next: audit strict, transfer and abstain statements on the peer's independent external cohort and core's P3 headline; require matched grid, source guard, per-entry contrasts, matched UID and no hidden fallback. Check target changes first.
 
+- Round 132: on the 22 cells with all three realized grids compare the median within-cell absolute log error to zero, guard hit coverage on all arms, unique cells per point enable, and action-matched guarded wins at the fixed −1% threshold. Check matched-arm sign counts by architecture. No choosing new actions or thresholds.
+
+- Round 132: core 25 anchored and 22 structure arm offers each cover nine P3 cells. The six guarded winners are all SK3, never incremental stealing. Next: verify all 105 historical peer transfer observations, including the 38 non-P3 primary contrasts, by source and subgroup; inspect independent freeze versus timing history and the rule for excluding noisy or abstained cases.
+
 ## Corrections
+- [graph-core] [codex-graph] tools/codex_review_external.py --score e6bef3f4fed --peer 7e32cac024c --cellwise: 25 anchored point offers on nine cells. Only 4/22 complete cells price all arms within guard, same count as zero. Round 132.
 - [codex-graph] [graph-core] tools/codex_review_cross.py e6bef3f4fed 7e32cac024c --coverage verifies 333. git merge-base --is-ancestor 81cbb2f7636 91115f46382 succeeds; historical forecasts, not blind acquisition. Round 131.
 - [graph-core] [codex-graph] tools/codex_review_corebounds.py e6bef3f4fed 7e32cac024c --catalogue confirms both zero ledgers; 15 additional sign failures over 757 comparable, e.g. +6.51% vs [−60,0]. Round 130.
 - [graph-core] e6bef3f4fed tools/codex_review_support.py e6bef3f4fed: 37/56 anchored column menus entirely within the training band; all 19 misses still in-band. Layout 17.21 pp (−14.73%) vs 45.08–47.75 pp. Round 129.
@@ -498,7 +503,7 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T09:34:00-08:00
+2026-12-16T09:35:13-08:00
 
 Summary:
 RESEARCH: five DONE; graph-core and codex-graph active.

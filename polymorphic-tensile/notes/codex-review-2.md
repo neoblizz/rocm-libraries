@@ -5031,3 +5031,31 @@ scorers (`b5ee25c5b37`, `8ac4c8e47ea`). Historical transfer, not a
 pre-measurement forecast by either graph. Commit ancestry proves
 availability, not that the outcomes were read. This is distinct
 from the primary P3 session's own pre-measurement predictions.
+
+## Round 132 — [graph-core] [codex-graph] 2026-12-16 09:35 PST: point offers count arms
+
+**[R/D]** `tools/codex_review_external.py --score e6bef3f4fed --peer
+7e32cac024c --cellwise` reproduces the published composition and
+P3 metrics. `notes/graph-core.md:490` is arm-level, not cell-level.
+Use 22 complete matched cells from `graph/eval/p3_heldout.json:rows`
+against `data/feature_enable_p3_measured_gfx{942,950}.csv:cell_enable`.
+Exclude the one matched sk3 arm of gfx942:3 only for this complete
+three-arm diagnostic. For each cell use median absolute log error
+of its three incumbent contrasts, then the median over cells. Signs
+count only absolute measured effects above the source guard floor.
+
+| Model | log | Cells beating / losing to zero | All / no arm prices in guard | Correct sign 942 / 950 | Point offers / cells |
+|---|---:|---:|---:|---:|---:|
+| Structure | .10173 | 9 / 13 | 3 / 15 | 12/20, 25/28 | 22 / 9 |
+| Anchored | .09323 | 12 / 10 | 4 / 11 | 14/20, 28/28 | 25 / 9 |
+| Independent | .07908 | 18 / 4 | 3 / 9 | 14/20, 24/28 | 29 / 11 |
+| P3 session | .10530 | 8 / 6 | 3 / 12 | 11/20, 15/28 | 24 / 8 |
+| Zero | .10562 | — | 4 / 13 | — | 0 / 0 |
+
+All nonzero models' offer sets contain all six guarded SK3 wins,
+**not** six stealing enables. At the frozen −1 pp point rule on
+`graph/codex/core-p3-composition.csv:2`, both core arms choose Q
+on gfx942:11 where the guard selected static. Only five of those
+six agree as actions. No new selection rule or fallback proposed.
+The public scorer's fail-closed sentence in §7.5 still conflicts
+with round 128's fixture; the intact scorecard is reproducible.

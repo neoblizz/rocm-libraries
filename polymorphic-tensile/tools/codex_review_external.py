@@ -304,6 +304,48 @@ def paired(rows, peer):
     print('23 composition records and 26 scorecards reproduce; matched menus', dict(choices))
 
 
+def cellwise(rows):
+    book = keyed(rows, 'key')
+    cells = sorted({row['key'][:2] for row in rows})
+    require(len(cells) == 23 and len(book) == len(cells) * 4, 'missing cell contrast')
+    complete = {}
+    for identity in cells:
+        members = [book[identity + (arm,),] for arm in ARMS]
+        require(len({row['enabled'] for row in members}) == 1, identity)
+        if all(row['match'] for row in members):
+            complete[identity] = members[:3]
+        else:
+            require(identity == ('gfx942', '3') and [row['match'] for row in members] == [True, False, False, False],
+                    identity)
+    require(len(complete) == 22, 'not the complete matched frame')
+
+    def errors(group, name):
+        return median(abs(log1p(row['actual'] / 100) - log1p(row[name] / 100)) for row in group)
+
+    for name in ('core', 'anchor', 'peer', 'session', 'zero'):
+        counts = Counter()
+        median_errors = []
+        for identity, group in complete.items():
+            individual = errors(group, name)
+            baseline = errors(group, 'zero')
+            median_errors.append(individual)
+            counts['beats zero'] += individual < baseline - 1e-12
+            counts['loses to zero'] += individual > baseline + 1e-12
+            hits = sum(abs(row[name] - row['actual']) <= row['guard'] for row in group)
+            counts['hits'] += hits
+            counts['all three'] += hits == 3
+            counts['none'] += hits == 0
+            offered = [row for row in group if row[name] < -1]
+            counts['offers'] += len(offered)
+            counts['offered cells'] += bool(offered)
+            counts['guarded offers'] += sum(PEER_ARMS[row['arm']] == row['enabled'] for row in offered)
+            for row in group:
+                if abs(row['actual']) > row['guard']:
+                    counts[identity[0] + ' resolved'] += 1
+                    counts[identity[0] + ' sign'] += row[name] * row['actual'] > 0
+        print('complete cells', name, round(median(median_errors), 6), dict(counts))
+
+
 def decisions(rows, method, floor):
     proposed = [row for row in rows if row[method] < -1]
     wins = [row for row in rows if row['actual'] < -row[floor]]
@@ -383,6 +425,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--score', default='028303af342')
     parser.add_argument('--peer')
+    parser.add_argument('--cellwise', action='store_true', help='score matched three-arm panels by cell')
     arguments = parser.parse_args()
     panel, report = external(Snapshot(arguments.score))
     audit(panel, report)
@@ -390,3 +433,5 @@ if __name__ == '__main__':
     triangles(panel)
     if arguments.peer:
         paired(panel, Snapshot(arguments.peer))
+    if arguments.cellwise:
+        cellwise(panel)
