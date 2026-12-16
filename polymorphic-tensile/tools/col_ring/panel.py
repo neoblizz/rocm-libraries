@@ -13,6 +13,8 @@ TOOLS = Path(__file__).resolve().parent
 SHIPPED = HOME / 'pt-build/gfx1201/release/Tensile'
 ARMS = 'ACNR'
 FILLS = ('exact', 'columns', 'general')
+SCOPED = {1514: 13, 7886: 52, 9468: 91, 10132: 365, 10475: 708, 10555: 788}
+RECORD = TOOLS.parents[1] / 'data/codex_col_ring_gfx1201.json'
 
 
 def ensure(condition, message):

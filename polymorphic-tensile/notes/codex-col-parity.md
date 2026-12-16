@@ -156,3 +156,45 @@ require an unsafe control to pass in order to keep its timing.
    A/A SD exceeds 1 pp, do not widen the acceptance band: unresolved. A resolved
    gain is not a tie; a resolved positive shift is not zero. No pooled enable.
    This is a device experiment, not an end-to-end dispatch cost or regression suite.
+
+## CPU evidence before launching
+
+[V] `../tools/col_ring/` is the experiment directory. From this worktree run
+`build.sh native`, `build.sh baseline`, `build.sh ring`, `build.sh client`.
+Native, client and overlay based on `6a62488a359`; no edits to installed or tracked
+library files. `build.sh:generate` uses the private packaged Python generator,
+native rocisa with `ROCISA_BACKEND=rocisa`, and four selected unmodified logic
+files (names in `build.sh:baseline`). `generate.py:stage` patches only a copy,
+guards on six full symbols and emits native instructions **before** scheduling.
+The Python guard selects symbols, not shapes: the shape and alignment guards
+are the responsibility of this private caller (`client.cpp:Problem::guard,Buffer`;
+`panel.py:CELLS`). Not a production dispatcher. The same library code on an
+unguarded caller could give wrong answers. No new global option or API.
+
+[V] `generate.py:check_math,compare,linked,check` checked 7,104 transitions;
+820 files each in `base`, `repeat` and `ring` (separate `build_tmp` directories).
+No baseline differences (only `label_…` tokens normalized by first occurrence);
+**six** changed assembly files vs ring, full changes in local `asm.diff`.
+Rebuilt baseline metadata matches the corresponding full-library records except
+the new local index. Four pairs of unbundled control images are byte-identical.
+The address of the unique dynamic export can disassemble under its co-located
+`label_ASM_Start` label. Resolve by name **and** address. Pattern check skipped:
+no harness database.
+
+|full → scoped|source index|UID|linked loop instructions (scalar), before → after|VGPR/SGPR/LDS bytes both|
+|---|---:|---:|---|---|
+|1514 → 13|13|497460179227107863|244 (128) → 214 (98)|254/82/25600|
+|7886 → 52|13|497459763579087223|244 (128) → 214 (98)|254/82/25600|
+|9468 → 91|13|497459868911618024|244 (128) → 214 (98)|254/82/25600|
+|10132 → 365|248|366143595750346751|220 (104) → 190 (74)|256/82/25600|
+|10475 → 708|591|366143595458132998|260 (128) → 230 (98)|256/90/26624|
+|10555 → 788|671|366143595390346780|188 (72) → 158 (42)|256/80/26624|
+
+[V] In each two-step loop: 12 fewer selects, eight fewer compares, four fewer
+each of add-with-carry, subtract and subtract-with-borrow; four new `s_andn2_b32`.
+In addition, four fewer `s_delay_alu` and two **more** `s_wait_alu`. Net −30
+instructions, not just the −28 address operations. All six retain 64 WMMA and
+24 buffer loads (40 for 10475). The interleaving of memory/LDS and WMMA changes
+in five loops (`asm.diff`, compare the `buffer_`, `ds_`, `v_wmma` subsequence
+between `label_LoopBeginL` and restart). Do not attribute time to SALU alone.
+Keep the frozen forecasts unchanged.

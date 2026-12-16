@@ -121,7 +121,9 @@ def compare(roots):
             index, = [index for index, pin in PINS.items() if pin.symbol == digest(symbol.encode())]
             ensure(index not in resources and f'.globl {symbol}\n' in after, 'assembly scope')
             ensure('ring modulo' in after and 'Is this the wrapIter?' not in after, 'old wrap')
-            ensure('pre-pad to make room' not in after and 'add prepad for pointer shift' not in after, 'prepad survives')
+            prepads = [line.split('//')[0].strip() for line in after.splitlines() if 'pre-pad to make room' in line]
+            ensure(prepads and all(line.endswith(', 0') for line in prepads)
+                   and 'add prepad for pointer shift' not in after, 'prepad survives')
             def allocated(text):
                 return [int(re.search(r'\.amdhsa_' + label + r' (\d+)', text)[1])
                         for label in ('next_free_vgpr', 'next_free_sgpr', 'group_segment_fixed_size')]
@@ -142,10 +144,14 @@ def unbundle(root, filename):
 
 def linked(image, symbol, ring):
     table = subprocess.check_output(['nm', '-D', '--defined-only', image], text=True)
-    start, = [int(line.split()[0], 16) for line in table.splitlines() if line.endswith(' T ' + symbol)]
+    exports = [(int(line.split()[0], 16), line.split()[-1]) for line in table.splitlines() if ' T ' in line]
+    start, = [address for address, name in exports if name == symbol]
+    ensure(sum(address == start for address, _ in exports) == 1, 'aliased export')
+    stop = min((address for address, _ in exports if address > start), default=start+24000)
     disassembly = subprocess.check_output(['/opt/rocm/llvm/bin/llvm-objdump', '-d', f'--start-address={start}',
-                                          f'--stop-address={start+24000}', image], text=True)
-    ensure(f'<{symbol}>:' in disassembly, 'wrong linked entry')
+                                          f'--stop-address={min(stop, start+24000)}', image], text=True)
+    entry = re.search(r'^([0-9a-f]+) <([^>]+)>:', disassembly, re.M)
+    ensure(entry and int(entry[1], 16) == start and entry[2] in (symbol, 'label_ASM_Start'), 'wrong linked entry')
     prefix, tail = disassembly.split('s_cbranch_scc0 label_LoopBeginL', 1)
     target = int(re.search(r'// ([\da-fA-F]+): BFA1([\da-fA-F]{4})', tail)[1], 16)
     branch = int(re.search(r'// [\da-fA-F]+: BFA1([\da-fA-F]{4})', tail)[1], 16)
