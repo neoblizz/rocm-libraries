@@ -393,8 +393,8 @@ are launch-bound. **[M]**
 | 1 | 14 | **1.61** | 1.51 | 2.93 | ±2.6% |
 | 3 | 14 | **1.48** | 1.25 | 2.73 | ±25.5% |
 | 16 | 14 | 1.20 | 1.19 | 1.43 | ±1.6% |
-| 17 | 14 | 1.24 | 1.22 | 1.73 | ±6.7% |
-| 100 | 14 | 1.19 | 1.15 | 1.69 | ±16.5% |
+| 17 | 14 | 1.24 | 1.22 | 1.73 | ±13.8% |
+| 100 | 14 | 1.19 | 1.15 | 1.69 | ±45.2% |
 | 128 | 14 | 1.18 | 1.14 | 1.67 | ±14.2% |
 | 512 | 14 | 1.06 | 1.04 | 1.19 | ±2.1% |
 | 1000 | 14 | 1.04 | 1.00 | 1.31 | ±1.9% |
@@ -410,9 +410,9 @@ Read it as three regimes:
 - **`M` 16…128: about 20%.** Geomean 1.18–1.24. This is *not* a selection cost — at these `M` the
   policy and the default choose the identical solution in every cell except the 70B shapes
   (§5). It is the StaggerU clamp plus the per-launch uniform-summation-order gate, and it sits
-  outside the noise band at `M=16` (±1.6%) and `M=17` (±6.7%), though **not** at `M=100` and
-  `M=128`, where the band (±16.5%, ±14.2%) is as wide as the effect and the result there must be
-  read as "no conclusion".
+  outside the noise band at `M=16` (±1.6%) and `M=17` (±13.8%), but **not** at `M=100` (±45.2%)
+  or `M=128` (±14.2%), where the band is as wide as the effect, so those two cells must be read as
+  "no conclusion" rather than as a 19% cost.
 - **`M` 1…3: 1.5–1.6× typical, up to 2.9× worst case.** This is the real price, and it is entirely
   the `wvSplitK` exclusion (H4): the two arms select a different solution in every one of these
   cells. Decode-time batch-1 traffic is the most latency-sensitive case there is, so a
@@ -462,11 +462,12 @@ differing; that is queued but not yet measured. **Until then the ~1.2× at `M` 1
 to the mode only by elimination — it is the one thing that differs in those cells — not by direct
 measurement.** **[M for both tables, H for the explanation.]**
 
-Note also that the noise floor **widened** as more cells were collected (`M=17` ±6.7% → ±13.8%,
-`M=100` ±16.5% → ±45.2%). The earlier, narrower bands were small-sample artefacts. With the wider
-bands, every `M ∈ {3, 17, 100, 128}` result in this section is **inside the floor** and should be
-read as "no conclusion", not as a measured cost. The conclusions that survive the floor are:
-`M ≥ 512` is free, `M = 16` costs ~1.2×, and `M = 1` costs ~1.6×.
+The bands quoted throughout this section are the **final** ones, from all 64 noise cells. They are
+wider than the first 40-cell estimate at the awkward `M` values (`M=17` ±6.7% → ±13.8%, `M=100`
+±16.5% → ±45.2%); the narrower early bands were small-sample artefacts, and the tables above have
+been restated against the final ones. With them, `M ∈ {3, 100, 128}` is inside the floor in the
+policy A/B and must be read as "no conclusion". The conclusions that survive the floor are:
+**`M ≥ 512` is free, `M ∈ {16, 17}` costs ~1.2×, and `M ∈ {1}` costs ~1.6×.**
 
 ### The alternative policy: pin one solution per (N,K)
 
