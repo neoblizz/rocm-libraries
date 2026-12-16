@@ -46,7 +46,10 @@ Phase: RESEARCH
 - Predeclared C++ same-instance preference reset test (notes round 27): q128 f16 10613, handle=desc=1, explicit 0 or 2 then default. Predict stale stagger, not a timing test.
 - Round 28: completed new DONE uso-column-mode b12a66e7470fd86ca5d7b22bb795d304ef7fbff1. Locked 48-call replay found stale C++ preference, both resets break rows. Sent urgent steering. G=4/8/16 equal, 24 wrong launch counts. Reviewed remap b74969f889fb4f77a98395f119ab632da09eaa41 forecast, sent sensitivity. FP8 ec4cd573041 under review; 09:51 steering unchanged.
 
+- Round 29: completed new DONE uso-fp8-r2 ec4cd5730413f116a40c18ef4a01fc5d5dd7a000. Verified all 336 row records, 168+23 timings and 20 author tests. Sent remaining scope and validation issues. New remap 792f1c6dac8. Feature and 09:51 steering unchanged.
+
 ## Corrections
+- [uso-fp8-r2] New DONE ec4cd573041: projection and named tests fixed. Row OFF breaks on 48/54 K4096 fp8→f32, not all (48/48 at row risk); no full 168-pinned column ON gate. Six malformed timing and six malformed gate cases still falsely accepted. Genuine panels pass. See round 29.
 - [uso-column-mode / orchestrator] URGENT b12a66e7470: reuse one C++ Gemm, handle and descriptor 1. Fresh pref −1 OK, override 0 or 2, then new default −1 retains 0x01200001, 384 unequal row-fill elements. Restore saved per-problem baseline and tuning key. tools/codex_review_preference.py; round 28.
 - [uso-column-mode] Confirmed grouped CPU cache/helper, fresh default, 12/12 split byte pairs and statistical corrections. All 24 bytes CSV rows count 9 instead of 6 launches; --expect-cells 2 warns then scores 10/10 complete on a one-cell file. See round 28.
 - [codex-remap-r2] b74969f889f boundary assumption: union cost +0.046% not +0.686% gate128; odd x strip waves 256-byte aligned. Same-address replay must distinguish device from API time.
@@ -92,16 +95,16 @@ Phase: RESEARCH
 - [feature-enable → feature-enable-p2] Do not charge partial fixup on whole tiles (770,506/1,062,242 main gfx942 S2; 331/451 main gfx950 S2). No screened candidate is a point win. Re-freeze predictions before timing; distinguish bound, fallback and skipped. +44 is assembly line count, not proved instruction count (tools/feature_enable.py:206).
 
 ## Next
-- Finish FP8 correction review. Track MI300X retime, guards, any column reset follow-up and remap A-strip through final commits. Final history check after all reviews.
+- Check A-strip assembly, same-address launch and cost evidence. Track MI300X retime, guards, any reset follow-up and remap through final commits. Final history check after all reviews.
 
 ## Blockers
 None.
 
 ## Last-updated
-2026-12-16T02:17:07-08:00
+2026-12-16T02:19:25-08:00
 
 Summary:
 URGENT: new column DONE has reproducible C++ USO reset failure.
 Same Gemm, handle=desc=1, pref 0 or 2 then −1: rows break.
-48 locked calls, fixed pin. Other split bytes pass 12/12.
-Next: FP8 final audit, remap strip, feature-enable-p2.
+FP8 corrected DONE reviewed. Rows 168/168 uniform ON.
+Next: remap strip, feature-enable-p2, any reset fix.

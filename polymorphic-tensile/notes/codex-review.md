@@ -1873,3 +1873,48 @@ starts 256 mod 512, so aligned to **256** bytes, still two classes. Reproduced s
 payloads before subtracting dense counts: adjacent tiles can touch the same region. Only
 4/4/14/4 additional regions, p +0.0446/+0.0130/+0.0458/+0.0117%, not +0.670/+0.195/+0.686/
 +0.152%. Neither service assumption is established. Sent sensitivity; retain the frozen model.
+
+## 2026-12-16 02:18 PST — round 29, final uso-fp8-r2 correction audit
+
+New DONE `ec4cd573041`, including `a84961a2789`. No new GPU work. Reproduced with
+`logs="$HOME/pt-data/uso-fp8-r2"`, `tools/codex_review_fp8.py --raw "$logs/raw" --probes
+"$logs/timing"` and `tools/codex_review_policy.py "$logs/timing" --colmode "$logs/colmode"
+--gatepins "$logs/gatepins" --row-mode 0 --row-mode 1 --reported-rows ec4cd573041
+--reported ec4cd573041:data/uso_r2_cells_gfx1201.csv --reported-colmode
+ec4cd573041:data/uso_r2_colmode_cells_gfx1201.csv` (paths relative to `polymorphic-tensile/`).
+
+**CONFIRMED (gates and corrected measurements).** Both 168-row gate tables exactly match
+the independent reconstruction, including all pins, repeats, finite counts, axes, extents,
+launch names, SUMMARY fields and alpha on the new row logs (`tools/codex_review_policy.py:axis_gate,row_gates`).
+USO off: **147** break only rows, **5** only columns, **16** neither on the two respective
+fills. USO on: **168/168** row passes. OFF/ON row-fill hashes match for the 12 inert pins and
+the four f16 false positives, differ on the 147 row failures and the five column-risk pins.
+The 151-break point forecast missed; its *one-sided* safety criterion was explicitly frozen
+at `9bcd97f570f:notes/uso-fp8-r2.md` §6c. No predicted-safe row failed. Index 10451 breaks
+at 64 but not 16 tokens on 8B Q, 8B gateup and Qwen gateup with K and S unchanged. Output
+rounding as the explanation is still a hypothesis.
+
+**REFUTED (unqualified break statement); UNSUPPORTED (coverage).** `notes/uso-fp8-r2.md:459–465`:
+not every K4096 fp8/bf8→f32 cell breaks rows. It is **48/48 at row risk, 48/54 overall**;
+three inert and three column-risk cells remain row-uniform. The 168-pin runs at `:521–526`
+gate column OFF and row OFF/ON, **not column ON**. No 168-pin column ON logs or verdict
+table. State the latter as a structural expectation, not measured both-axis coverage.
+
+**CONFIRMED (timing and scope).** All 168 + 23 timing rows still agree; final STATUS now
+labels the −1.5424% projection over 167 correctly (−1.5333% or −1.6022% variants over 168).
+Selected 23 GM −10.687%, 11 inert −22.335%, seven controls −0.053%, five actual repairs
+**+3.7608%** vs OFF, **+0.6583%** paired vs ON. The correction table reflects the KV exception,
+S and local reuse caveat, exploratory active contrasts and exact shape intervals, event vs
+host scope, 17 floor exceedances and widened gap interval (rounds 8, 12, 16 and 25). Gate
+build/pin recipe is present. The boundary experiment remains 320 predicted-safe opportunities
+out of 1,280; the runner's six rule tests include the empty, malformed and partial cases.
+
+**CONFIRMED (named tests); REFUTED (general fail-closed reading).** `tools/test_uso_r2_failclosed.sh`
+now passes **20/20**. Original OFF positives no longer mask negatives: `tools/uso_r2_gate_score.py:108–112`
+separates expected false alarms from falsifying failures. But all six round-25 timing corruptions
+still return 0 and 23/24 retained. On copies of `gate_row_uso0_f8_f8_f32_llama3-8b-kv_t512.txt`,
+changing SUMMARY K to 1234, dtype to f16/f16/f16 or uniform/nonuniform to 0/1, or both ALGO
+records' names to `Unknown_…`, counts to `88 of 99` or hashes to `0`, **each** returns 0 and
+168/168 scored. Check fields and consistency, not just pin, first difference and repeat
+agreement (`tools/uso_r2_gate_score.py:52–78`). None found in genuine data. Sent steering.
+Generated-prompt history action remains closed per the orchestrator, regardless of stale text.
