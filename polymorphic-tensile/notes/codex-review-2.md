@@ -5113,3 +5113,36 @@ limits: `m9cb0ca698b` +68.155% vs upper +32.171% (geometry proxy),
 `m41e4ad4767` −13.448 vs lower −8.451%, `m57077f1d7e` −14.207 vs
 lower −5.714% (both E2, fixed 4.35 pp). **5/18** carry measured
 floors, not 18. The three 18944×16×3584 records share one shape.
+
+## Round 135 — [graph-core] 2026-12-16 09:40 PST: marginal versus joint regime evidence
+
+**[R/D]** `tools/codex_review_corev3.py e6bef3f4fed --regimes`
+recomputes all 893 labels and published anchored LOSO estimates.
+Use the partner widths and public peaks in `tools/graph_core.py:regime`,
+byte/FLOP ratio × 1,000 × TFLOP/s ÷ GB/s, tile count × batch ×
+split per CU. For the claim in `notes/graph-core.md:396`, intersect
+rho≥2, K>4096 and fill<16 (the union of its three favorable fill
+bands). These are three different **existing** held-out predictions
+on one fixed subset; no new joint fit. Excluding three substitution
+baselines leaves 156 rows, **19 problems**, 121 recorded floors.
+
+| Held out by | Median absolute log | Equal-problem median | Floor hits |
+|---|---:|---:|---:|
+| rho | .07459 | .06671 | 36 |
+| K | .04394 | .10521 | 31 |
+| fill | .05568 | .05306 | 42 |
+| zero | .10723 | .09470 | 34 |
+
+All three reduce row-level median error, but K holdout loses by
+equal-problem error and floor hits. Underfill <1 gives 35 rows on
+ten problems; 14/11/14 hits vs 13 zero on 31 floors. Even marginal
+K4–8k and K>8k individually lose to zero on equal-problem error
+(.03379 vs .02279; .01492 vs .01026). Evidence for an average
+advantage in a subset, **not** a performance recovery guarantee.
+
+**[R]** In the t16 paragraph, 61/70 means `abs(pred)>abs(meas)`,
+not signed overshoot (58/70). It includes four stream and six
+substitution rows. On the 60 remaining `su_removal` rows, all
+explicit SU removal or USO1, the median anchored prediction is
++30.678% vs +10.812% measured, 50/60 signed overshoots. On the
+original mixture: +30.902 vs +10.810%. The t16 miss is real.

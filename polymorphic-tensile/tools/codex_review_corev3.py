@@ -6,7 +6,7 @@ from collections import Counter, defaultdict
 import json
 from math import expm1, floor, isfinite, log1p
 import re
-from statistics import mean
+from statistics import mean, median
 
 from codex_review_corefolds import EXCLUDED, cell_of, load, stats
 from codex_review_graphrows import Snapshot, exact, positive
@@ -289,13 +289,81 @@ def quality(rows, held):
               sum(row['usable'] and 'null_failed' in row['tags'] for row in test.values()))
 
 
+def regimes(snapshot, graph, rows):
+    eligible = [row for row in rows.values() if row['usable']]
+    folds = keyed(strict_json(snapshot, 'folds'), 'fold')
+    prior = graph.load_constants(None)
+    estimates = defaultdict(dict)
+    for row in eligible:
+        base, _, errors = graph.apply_edit(cell_of(row, False), graph.parse_edit(row['base_edit']))
+        require(not errors, row['mid'])
+        arch = graph.arch_of(base)
+        sizes = graph.regime(base)
+        height, width, depth, batch = (base[field] for field in ('M', 'N', 'K', 'batch'))
+        traffic = (height * depth * sizes['bpe'] + width * depth * sizes['bpe_b'] + height * width * sizes['bpe_d'])
+        rho = traffic * 1000 * graph.peak_tflops(arch, graph.dtype_of(base)) / (2 * height * width * depth * arch['dram_gbs'])
+        tiles = ((height - 1) // base['MT0'] + 1) * ((width - 1) // base['MT1'] + 1) * batch
+        fill = tiles * max(1, base.get('GSU', 1) or 1) / arch['cu']
+        require(abs(float(row['rho']) - rho) <= .000050001, (row['mid'], rho, row['rho']))
+        exact(row, token_band=('t1', 't16', 't64', 't128', 't512', 't2048', 't8192')[
+                  sum(width >= bound for bound in (2, 32, 96, 256, 1024, 4096))],
+              rho_band='memory' if rho >= 2 else 'compute' if rho < .6 else 'transition',
+              k_band=('K<2k', 'K2-4k', 'K4-8k', 'K>8k')[sum(depth >= bound for bound in (2048, 4097, 8193))],
+              fill_band=('fill<1', 'fill1-4', 'fill4-16', 'fill>=16')[sum(fill >= bound for bound in (1, 4, 16))])
+        for axis in SUBSETS:
+            params = folds['LOSO:' + axis + '=' + row[axis],]['arms']['anchored']['constants']
+            estimates[axis][row['mid']] = row['price'](prior | params, 'anchored')
+
+    def report(label, axis, records):
+        if not records:
+            print('regime', label, 'empty')
+            return
+        by_problem = defaultdict(list)
+        prices = [estimates[axis][row['mid']] for row in records]
+        for row, estimate in zip(records, prices, strict=True):
+            by_problem[row['problem']].append((abs(estimate - row['y']), abs(row['y'])))
+        balanced = [median(median(error[index] for error in group) for group in by_problem.values())
+                    for index in (0, 1)]
+        actual = brief(scores(records, prices))
+        zero = brief(scores(records, [0.] * len(prices)))
+        print('regime', label, axis, 'n/groups', len(records), len(by_problem), 'log', actual[2], zero[2],
+              'balanced', *(round(value, 5) for value in balanced), 'floor', actual[3], zero[3], actual[4])
+
+    for axis in SUBSETS:
+        for bucket in sorted({row[axis] for row in eligible}):
+            report(bucket, axis, [row for row in eligible if row[axis] == bucket])
+    joint = [row for row in eligible if row['rho_band'] == 'memory' and int(row['K']) > 4096
+             and row['fill_band'] != 'fill>=16']
+    for label, subset in [('joint', joint), ('incumbent', [row for row in joint if row['family'] != 'kernel_substitution']),
+                          ('underfill', [row for row in joint if row['fill_band'] == 'fill<1'])]:
+        print(label, 'families', dict(Counter(row['family'] for row in subset)))
+        for axis in ('rho_band', 'k_band', 'fill_band'):
+            report(label, axis, subset)
+    small = [row for row in eligible if row['token_band'] == 't16']
+    family = [row for row in small if row['family'] == 'su_removal']
+    exact_edits = [row for row in family if row['edit'] in ('remove_node(StaggerU)', 'add_node(USO,mode=1)')]
+    print('t16 N', dict(Counter(row['N'] for row in small)), 'edits', dict(Counter(row['edit_id'] for row in small)))
+    for label, subset in [('all', small), ('removal', family), ('exact', exact_edits)]:
+        prediction = [100 * expm1(estimates['token_band'][row['mid']]) for row in subset]
+        actual = [float(row['meas_pct']) for row in subset]
+        print('t16', label, len(subset), 'pred/obs/over', median(prediction), median(actual),
+              sum(price > value for price, value in zip(prediction, actual, strict=True)))
+    for arm in ARMS:
+        printed = [(float(row['forecast'][f'loso_token_band_{arm}_pct']), float(row['meas_pct'])) for row in small]
+        print('t16', arm, 'signed/absolute/tie', sum(price > value for price, value in printed),
+              sum(abs(price) > abs(value) for price, value in printed), sum(price == value for price, value in printed))
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('core')
     parser.add_argument('--quality', action='store_true')
+    parser.add_argument('--regimes', action='store_true', help='rebuild LOSO band labels and the joint regime')
     args = parser.parse_args()
     source = Snapshot(args.core)
     with load(source) as model:
         records, predictions = audit(source, model)
         if args.quality:
             quality(records, predictions)
+        if args.regimes:
+            regimes(source, model, records)

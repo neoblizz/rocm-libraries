@@ -386,7 +386,16 @@ Phase: RESEARCH
 
 - Round 134: e8bd203fe77 all 18 finite conflicts and 9,084 contained prices independently verified. Corrected five E3 additions previously called removals. Next: verify LOSO labels and the stated memory × deep-K × low-fill regime intersection and t16 conclusion at e6bef3f4fed; report distinct problems and equal-problem errors vs zero, no refits.
 
+- Round 135 definitions: memory rho≥2, deep K>4096, low fill <16 (union of the three favorable marginal bands) with underfill <1 as the strict control. Evaluate the intersection on each existing anchored LOSO prediction column, never a new fit. Count actual N and explicit remove vs add direction in t16, equal-problem vs arm-level error and recorded-floor hits. Directly recompute rho, tile count and band boundaries.
+
+- Round 135 follow-up: t16 mixes other interventions. Recompute stated median and overshoots restricted to the su_removal family and separately to exact remove_node(StaggerU) or add_node(USO,mode=1), no kernel-substitution or SK rows. Verify the joint-frame conclusions excluding substitution baselines.
+
+- Round 135 count check: signed predicted>measured gives 58/70 vs 61 in notes. Check alternate |pred|>|measurement| and both printed LOSO arms, including equality counts. Keep the signed overshoot as primary.
+
+- Round 135: core band labels verified. Joint favorable regime 156 incumbent rows /19 problems, K holdout loses on equal-problem errors and floor hits. Next: validate handoff metadata and applicability against exact warmed up host sources; focus E1 override, grouped bypass and explicit UNKNOWN gates. Recheck updated tips.
+
 ## Corrections
+- [graph-core] e6bef3f4fed tools/codex_review_corev3.py e6bef3f4fed --regimes: t16 61/70 is absolute magnitude, 58/70 signed, 50/60 SU removal only. Favorable marginal averages do not imply a joint gate. Round 135.
 - [codex-review-2] [codex-graph] tools/codex_review_corebounds.py e6bef3f4fed e8bd203fe77 --bounded: five of the 13 sign conflicts in su_removal are E3 additions. All 18 finite limits replay. Round 134 corrects round 130.
 - [codex-graph] 7e32cac024c tools/codex_review_transfer.py 7e32cac024c ~/pt-data/codex-review-2/r51 ~/pt-data/codex-review-2/r57/square --reliability: 105 incumbent contrasts at 33 keys, 22 noisy; equal-cell errors favor zero on two architectures. Round 133.
 - [graph-core] [codex-graph] tools/codex_review_external.py --score e6bef3f4fed --peer 7e32cac024c --cellwise: 25 anchored point offers on nine cells. Only 4/22 complete cells price all arms within guard, same count as zero. Round 132.
@@ -513,7 +522,7 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T09:38:44-08:00
+2026-12-16T09:40:30-08:00
 
 Summary:
 RESEARCH: five DONE; graph-core and codex-graph active.
