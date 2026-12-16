@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_window.py TRUSTED_CORE_REV. Fixed launch-window witnesses, CPU only."""
+"""Usage: codex_review_window.py TRUSTED_CORE_REV [--order]. Fixed launch-window witnesses, CPU only."""
 
 import argparse
 from collections import defaultdict
+from itertools import pairwise
 from math import ceil
 
 from codex_review_coreclosure import GATE, assignments
@@ -66,6 +67,55 @@ def core(model, cell):
     return record['S'], record['D_g'], record['D_g_B'], round(record['reuse_excess'], 8)
 
 
+def ordered_frame(cell):
+    require(cell['GSU'] == 1 and cell['batch'] == 1 and cell['transA'] + cell['transB'] == 'TN', 'dense TN')
+    frame = list(packets(cell))
+    scale = 1 if cell['dtype'] in ('fp8', 'bf8') else 2
+    starts = [offset for _, _, offset in frame]
+    adjacent = [sum(first == second for first, second in pairwise(starts))]
+    coverage = []
+    for axis, extent in enumerate((cell['MT0'], cell['MT1'])):
+        first_bytes = [(item[axis] * extent * cell['K'] + item[2]) * scale for item in frame]
+        first_bins = [location // 256 % 16 for location in first_bytes]
+        adjacent.append(sum(first == second for first, second in pairwise(first_bins)))
+        limit = min(extent, cell['N'] if axis else cell['M'])
+        need = cell['DU'] * scale
+        rows = {index * cell['K'] * scale % 4096 for index in range(limit)}
+        windows = []
+        for begin in range(0, len(frame), 64):
+            residues = {location % 4096 for location in first_bytes[begin:begin + 64]}
+            hits = {address % 16 for start in residues for offset in rows for address in
+                    range((start + offset) // 256, (start + offset + need - 1) // 256 + 1)}
+            windows.append(len(hits))
+        coverage.append(tuple(windows))
+    return len(frame), len(set(starts)), adjacent, tuple(coverage)
+
+
+def order(snapshot, model):
+    ids = 'mb42db966d8 ma94537bc1b m53192cf079 mc58fa823be m6360e4a338 m227f8e5fac meb7ffcdc17 mebc9ad09e5'
+    controls = {'m8aeb547056', 'm58ef794166'}
+    roster = set(ids.split()) | controls
+    for row in snapshot.csv('graph/measurements.csv').values():
+        label = row['mid']
+        if label not in roster:
+            continue
+        roster.remove(label)
+        base = dict(GSU=1, PGR=1, WGM=8)
+        base.update(cell_of(row, False))
+        changed, _, failed = model.apply_edit(base, model.parse_edit(row['edit']))
+        require(not failed, label)
+        if label in controls:
+            base = dict(base, mapping=0)
+        count, original, prior, before = ordered_frame(base)
+        total, final, after, revised = ordered_frame(changed)
+        require(count == total and (before != revised) == (label in controls), label)
+        require((prior == after) == (label in controls), label)
+        print(label, count, 'starts', original, final, 'adjacent K,A,B', prior, after,
+              'all cohort coverage', [sorted(set(values)) for values in before],
+              'to', [sorted(set(values)) for values in revised])
+    require(not roster, ('missing witnesses', roster))
+
+
 def parity(snapshot, model):
     counts = defaultdict(int)
     for row in snapshot.csv('graph/measurements.csv').values():
@@ -109,6 +159,8 @@ def audit(snapshot, model):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('revision')
-    target = Snapshot(parser.parse_args().revision)
+    parser.add_argument('--order', action='store_true')
+    args = parser.parse_args()
+    target = Snapshot(args.revision)
     with load(target) as exported:
-        raise SystemExit(audit(target, exported))
+        raise SystemExit((order if args.order else audit)(target, exported))

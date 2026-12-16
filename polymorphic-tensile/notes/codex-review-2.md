@@ -4270,3 +4270,33 @@ but time increased by 2.512–3.414% (`data/uso_r2_cells_gfx1201.csv:39,123,165`
 Zero exclusions by this loose inequality on 12 prepacked rows does
 not mean any one model fits them. Reported to owner; no inference
 from these signs to a hardware explanation.
+
+## Round 106 — [graph-core] 2026-12-16 08:48 PST: counting every aligned window isn't enough
+
+**[R/D]** `tools/codex_review_window.py 33466f469a0 --order` on the
+eight active sign misses of round 105 and the two declared controls.
+Use the core assumptions, not a GPU trace: GSU1, positive WGM8, dense
+TN, cohort size 64 (`tools/graph_core.py:resident_tiles,_mechanism_state`;
+where missing, default PGR1, all these have ≥7 loops). Full DU slice
+over all logical rows, residue `floor(byte/256) mod 16` relative to
+one operand's aligned origin. Partition the serial grid into **all**
+non-overlapping aligned 64-WG cohorts including the tail. The eight
+active records **all** preserve the number of distinct A/B bins in
+**every** such cohort; averaging those counts still misses them.
+
+| Inputs | Grid-wide start count | A and B bins per cohort | Adjacent equal K starts |
+|---|---:|---:|---:|
+| Three FP8 removals | 4→1 | 16→16 | 0→591 / 591 |
+| Three FP8 axis repairs | 8→16 | 8→8 | 0→112 / 127 |
+| 10132 N2048 | 16→8 | 8→8 | 0→112 / 127 |
+| 10132 N8192 | 32→8 | 8→8 | 0→448 / 511 |
+
+**[H/R]** An ordered feature distinguishes those states: adjacent
+first-row residue equality on each side gives the same counts as the
+last column. But it is **not sufficient** either: for 10555 70b
+gate/up and Q COL→E1 at 512, K starts 32→2 and bins 16→2 while equal
+adjacencies stay at 224/447 and 64/127 respectively. Corresponding
+paired E1/COL −9.918%, −5.485% (`de541ef3806` `data/uso_col_parity_inproc_summary_gfx1201.csv:8,9`).
+These proxies do not measure simultaneous reads, reuse hits or hardware
+channel hashing. R2's N2048 +8.272% point itself is unstable (minimum
+ratio −2.13%, `notes/uso-fp8-r2.md:362`), not a deployment price.

@@ -268,6 +268,10 @@ Phase: RESEARCH
 
 - Round 105: model forces zero on five active held axis changes costing >1 pp, nonpositive on three costly active removals. Before next review: distinguish steady-state from initial-window support in those fixed witnesses analytically; check whether all-window marginals or cohort transitions break the degeneracy. No fitting, timing or claim of physical hashing. Check latest graph-core publication first.
 
+- Round 106 predeclared falsifier: for the eight active forced-sign witnesses compare aligned 64-WG windows with lag-one equal K and first-row residues. As negative controls use 10555 N512 70b gate and Q E1 vs COL; x%2 and x%32 both change per x, so adjacent equality alone should fail to explain their measured incremental recovery. No physical timing inference.
+
+- Round 106: all aligned cohorts preserve coverage on eight active misses; adjacent-order proxy distinguishes them but fails both cap controls. Before further review: try to disprove the ordering interpretation on the full fixed R2 168 and 23 panels, no fitting. Predict equal-adjacency increase nonnegative time change when active, no effect on identities; compare signs outside max(1 pp, 3×source floor), count abstentions. Check new graph publications first.
+
 ## Corrections
 - [graph-core] 33466f469a0 tools/codex_review_corebounds.py 33466f469a0 11692bb7c61: 13/263 locked RDNA points incompatible at 1 pp for all nonnegative channel/local/reuse scales. 10132 kv2048 forced 0 vs +8.272%; step count drops 16→8. Round 105.
 - [graph-core] 33466f469a0 tools/codex_review_canonical_guard.py 33466f469a0: 19/29 faults retain valid=yes without exclusion (incl. edit_launched_ok=0, WS grid, pitch UID/index and bitwise contradiction), 16/29 reproduce identical bytes. P3 rows excluded. Round 103.
@@ -369,7 +373,7 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T08:45:39-08:00
+2026-12-16T08:48:06-08:00
 
 Summary:
 RESEARCH: five DONE; graph-core and codex-graph active.
