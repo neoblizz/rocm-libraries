@@ -4,6 +4,7 @@
 import argparse
 from contextlib import redirect_stdout
 from copy import deepcopy
+from dataclasses import replace
 from importlib import import_module
 from io import StringIO
 import json
@@ -131,14 +132,54 @@ def replay(snapshot, roster):
     print('entire exposure range disjoint:', len(outside), outside)
 
 
-def challenge(snapshot, roster, directory):
-    require(snapshot.rev in {Snapshot(rev).rev for rev in ('ac5559ce58d', '9e95e691a6b', '81863bdcd2f')}, 'unreviewed code')
+def host(engine, evidence):
+    common = dict(uso=2, grouped=False, persistent=False, fusedA2A=False, summations=1, defaultControls=True)
+    narrow = dict(common, uid=366143595390346780, WGM=8, WGMXCC=1, internalStagger=True, strided=True,
+                  dense=True, betaZero=True, noEpilogue=True, deviceScalarAlpha=False)
+    for rows, depth in ((14336, 4096), (8192, 8192), (28672, 8192)):
+        base = evidence.Regime(rows, 512, depth, 'f16', '128x256x32', mapping=1, shift=2)
+        for rule, proof in [('band', narrow), ('E1g', common)]:
+            require(engine.handoff_cap(base, rule, proof) == 2, (rule, rows, depth))
+    print('three qualified pairs agree on cap 2')
+    failures = []
+    for rule, proof in [('band', narrow), ('E1g', common)]:
+        trials = {'missing': None, 'extra': dict(proof, E1_SU=8)}
+        for field, value in proof.items():
+            trials[field + ' removed'] = {name: entry for name, entry in proof.items() if name != field}
+            wrong = not value if isinstance(value, bool) else value + 1
+            trials[field + ' changed'] = proof | {field: wrong}
+            trials[field + ' wrong type'] = proof | {field: int(value) if isinstance(value, bool) else str(value)}
+        admitted = [label for label, bad in trials.items() if engine.handoff_cap(base, rule, bad) is not None]
+        require(not admitted, (rule, admitted))
+        invalid = dict(gsu=2, rows=128, depth=8191, mapping=0, stagger=0, batch=2, layout='NT', arch='gfx950')
+        if rule == 'band':
+            invalid.update(dtype='f16/bf16->f16', mt='128x256x64', cols=256, rows=24576, shift=3)
+        for field, value in invalid.items():
+            require(engine.handoff_cap(replace(base, **{field: value}), rule, proof) is None, (rule, field))
+        print(rule, 'host negatives', len(trials), 'well-typed shape negatives', len(invalid))
+        malformed = dict(gsu=True, batch=True, mapping=True, rows=28672.0, mt='128x256x32x1')
+        for field, value in malformed.items():
+            try:
+                response = engine.handoff_cap(replace(base, **{field: value}), rule, proof)
+            except ValueError:
+                continue
+            if response is not None:
+                failures.append((rule, field, response))
+    print('malformed in-memory shapes admitted', failures)
+    return bool(failures)
+
+
+def challenge(snapshot, roster, directory, handoff=False):
+    known = ('ac5559ce58d', '9e95e691a6b', '81863bdcd2f', 'c68ae250183', '9a1870ef82a')
+    require(snapshot.rev in {Snapshot(rev).rev for rev in known}, 'unreviewed code')
     for module in ('model', 'schema', 'audit', 'evidence', 'cap'):
         filename = 'codex_graph_' + module + '.py'
         (directory / filename).write_text(snapshot.text('tools/' + filename))
     sys.path.insert(0, str(directory))
     engine = import_module('codex_graph_cap')
     evidence = import_module('codex_graph_evidence')
+    if handoff:
+        return host(engine, evidence)
     samples = []
     for row in roster.values():
         if row['scope'] != 'test' or row['arch'] != 'gfx1201':
@@ -191,14 +232,16 @@ def challenge(snapshot, roster, directory):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('revision')
-    parser.add_argument('--challenge', action='store_true')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--challenge', action='store_true')
+    mode.add_argument('--handoff', action='store_true', help='separate host proofs from structural inputs')
     args = parser.parse_args()
     snapshot = Snapshot(args.revision)
     roster = indexed(snapshot, 'measurements', 'study cell edit')
     replay(snapshot, roster)
-    if args.challenge:
+    if args.challenge or args.handoff:
         with TemporaryDirectory() as directory:
-            return challenge(snapshot, roster, Path(directory))
+            return challenge(snapshot, roster, Path(directory), args.handoff)
     return False
 
 

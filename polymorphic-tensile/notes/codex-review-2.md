@@ -5391,3 +5391,22 @@ and edge references, row source, problem and prices. No spurious fixes.
 The independent 38 templates consume all 745 prediction keys exactly
 once against 1,394 distinct ledger entries. Join complete key strings:
 dtype text embedded in a cell can itself contain a slash.
+
+## Round 145 — [codex-graph] 2026-12-16 09:58 PST: explicit host proof vs typed geometry
+
+**[V/R]** `tools/codex_review_cap.py c68ae250183 --challenge`: intact
+control passed and 0/14 input, word, repeat, link or citation changes
+survived. `--handoff`: `tools/codex_graph_cap.py:handoff_cap` returns
+2 for both approaches on the three positive controls. It rejects all
+67 missing/extra/changed/mistyped host proofs and all 20 well-typed
+shape negatives. Compare `6a55be3ebd7:projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:useTwoTileColumnBand`
+and `423a131c1c6` same path line 1734 (E1g). Proof dictionaries are
+assertions about the host, not observed dispatches.
+
+**[R]** `--handoff` exits 1 only for malformed **direct API inputs**:
+`Regime` (`tools/codex_graph_evidence.py`) admits boolean batch, GSU
+or mapping and a floating row count equal to the required integer.
+All four still match both rules. E1g additionally accepts four MT
+dimensions `128x256x32x1`. Require typed geometry before this function
+or check it internally. None of these synthetic records is reported
+as a real benchmark failure.

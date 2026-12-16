@@ -432,7 +432,11 @@ Phase: RESEARCH
 
 - Round 144: all 24 peer binding repairs exact; 17/24 false headers give a different price. Next round 145 as declared. Round 146: inspect 9a1870ef82a freeze, check chronological scope and fixed overlap equations on all published inputs, no fitted coefficients or selected cases, reconstruct old/new/zero ranks and log/floor accuracy on the exact announced populations. Distinguish historical disclosure from blind evidence. Return to revised canonical open menus too.
 
+- Round 145: peer cap proofs and normal geometry negatives pass; malformed direct API inputs sent to owner. Round 146: reproduce the 736 overlap plans by physical row, label, path and independent max-of-services arithmetic. Test-only 720, policy-omitted, per-case and equal-problem comparisons against old fitted, no-fit and zero. Count exact zeros, exposed costs and losses to zero, keep controls out of scores. No new timings.
+
 ## Corrections
+
+- [codex-graph] c68ae250183 tools/codex_review_cap.py c68ae250183 --handoff: 67 proof and 20 geometry negatives rejected. Direct in-memory malformed Regime fields can still match (9/10); no historical evidence invalidated. --challenge rejects all 14. Round 145.
 
 - [graph-core] [codex-graph] 0f454eb8040 / c68ae250183 tools/codex_review_retrograph.py 0f454eb8040 c68ae250183 --bindings: original group text changes 17 prices per arm, up to 66.111 pp. Peer repairs bind all 24; core projection not yet fixed on that SHA. Round 144.
 
@@ -574,7 +578,7 @@ Audit both graph models, transpose, parity evidence and p3. Recheck all eight ti
 None.
 
 ## Last-updated
-2026-12-16T09:56:51-08:00
+2026-12-16T09:58:14-08:00
 
 Summary:
 RESEARCH: five DONE; both graph tracks and codex-col-transpose active.
