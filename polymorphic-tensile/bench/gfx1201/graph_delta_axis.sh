@@ -49,32 +49,38 @@ mkdir -p "$OUT/logs"
 # name:free0(N_out):K:free1(tokens).  The two cells the recorded control covers, so the base
 # arm is a replication rather than a fresh baseline.
 CELLS=(
+  "llama3-8b-q-t128:4096:4096:128"
   "llama3-8b-q-t512:4096:4096:512"
+  "llama3-8b-q-t2048:4096:4096:2048"
+  "llama3-8b-gateup-t512:14336:4096:512"
+  "llama3-70b-q-t512:8192:8192:512"
   "sq4096:4096:2048:4096"
 )
 
-echo "shape,free0,K,free1,mode,arm,ran,uniform,nonuniform,refused" > "$CSV"
+echo "shape,free0,K,free1,mode,arm,uso_flag,ran,uniform,nonuniform,refused" > "$CSV"
 
 for cell in "${CELLS[@]}"; do
   IFS=: read -r name F0 K F1 <<< "$cell"
-  for arm in base map0 map1 su0; do
+  for arm in base map0 map1 su0 uso1; do
+    USO=0
     case "$arm" in
       base) ENVV=() ;;
       map0) ENVV=(TENSILE_FIXED_STAGGERU_MAPPING=0) ;;
       map1) ENVV=(TENSILE_FIXED_STAGGERU_MAPPING=1) ;;
       su0)  ENVV=(TENSILE_FIXED_STAGGERU=0) ;;
+      uso1) ENVV=(); USO=1 ;;   # the shipped two-sided mode, for the record
     esac
     for mode in row col; do
       tag="${name}_${arm}_${mode}"
       env "${ENVV[@]}" timeout 2400 "$HARNESS" "$F0" "$K" "$F1" --mode "$mode" \
-          --dtype f16 --layout TN --uso 0 --all --max-solutions "$CAP" \
+          --dtype f16 --layout TN --uso "$USO" --all --max-solutions "$CAP" \
           > "$OUT/logs/$tag.log" 2> "$OUT/logs/$tag.err" || true
       line=$(grep '^SUMMARY' "$OUT/logs/$tag.log" || true)
       ran=$(sed -n 's/.*ran=\([0-9]*\).*/\1/p' <<<"$line")
       uni=$(sed -n 's/.*[^n]uniform=\([0-9]*\).*/\1/p' <<<"$line")
       non=$(sed -n 's/.*nonuniform=\([0-9]*\).*/\1/p' <<<"$line")
       ref=$(sed -n 's/.*refused=\([0-9]*\).*/\1/p' <<<"$line")
-      echo "$name,$F0,$K,$F1,$mode,$arm,$ran,$uni,$non,$ref" >> "$CSV"
+      echo "$name,$F0,$K,$F1,$mode,$arm,$USO,$ran,$uni,$non,$ref" >> "$CSV"
       echo "  $name $arm $mode -> ran=$ran uniform=$uni nonuniform=$non"
     done
   done
