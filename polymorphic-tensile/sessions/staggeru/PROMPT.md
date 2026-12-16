@@ -71,60 +71,83 @@ measurement.
   distillation + Stream-K campaign reports) and users/davidd-amd/tensilelite-streamk-ws-fix. Read with
   `git fetch upstream <branch>` then `git show` / `git diff` without checking them out.
 
+## Finalization (before setting Phase: DONE)
+- If polymorphic-tensile/sessions/staggeru/ORCHESTRATOR.md asks for a history-rewrite rebase, complete it first.
+- Run `polymorphic-tensile/orchestration/finalize-history.sh staggeru` and record its output in STATUS.md. Your branch
+  must be based on the current origin/polymorphic-tensile and its history must contain no host names.
+
+## Canonical phase line (the runner stops only on this)
+STATUS.md must contain, near the top, exactly one line of the form `Phase: <VALUE>`
+(for example `Phase: RESEARCH`). When finished set it to `Phase: DONE` (or `Phase: BLOCKED` with the reason under Blockers).
+Do not set DONE while deliverables are missing or unpushed; the runner stops the session as soon as it sees DONE/BLOCKED.
+
+## Scope decision (2026-12-15, user)
+Batch-size (across-M) invariance is EXPLICITLY OUT OF SCOPE. Do not spend effort on it. The determinism target for the
+RL "zero logP difference" goal is row-wise or column-wise equivalence via USO (uniform summation order) in the
+hipBLASLt/TensileLite kernels: identical rows/columns of the inputs give bitwise identical output rows/columns.
+See notes/decisions.md. notes/batch-invariance.md (branch pt/batch-invariance) is reference material only.
+
+## Standing directive (2026-12-15 18:11 PST, user)
+Frame every optimization as a GRAPH EDIT: remove a node, add a node, or rewire edges of the tuning-parameter graph, with a
+PREDICTED performance delta derived from the graph structure, not from brute-force search. NO RETUNING: do not sweep or
+brute-force the tuning space; GPU measurements are used only to validate specific predictions. Keep all sessions in their
+tmux sessions and worktrees.
+
 ---
 
-# Spec: staggeru (research)
+# Spec: graph-edit-procedure (StaggerU line, phase 3; session pt-staggeru)
 
-## Objective
-Deep dive into StaggerU and its neighbors (StaggerUStride, StaggerUMapping, any WorkGroupMapping / GlobalSplitU /
-GSU algorithm / StreamK interactions) so we know exactly what removing it from the RDNA libraries means, whether it
-actually affects numerics, and how to re-tune affected solutions analytically with minimal benchmarks.
+## Standing framing
+Every optimization is a GRAPH EDIT: remove a node, add a node, or rewire edges of the tuning-parameter graph, with a
+PREDICTED performance delta derived from the graph structure rather than brute-force search. NO RETUNING. GPU
+measurements only validate specific predictions.
+Scope: batch-size (across-M) invariance is out of scope. The determinism target is row-wise/column-wise equivalence via
+USO (uniform summation order). See notes/decisions.md.
 
-## Questions to answer (with path:line citations)
-1. Semantics: what does StaggerU do in the generated kernel (start offset of the unroll/K loop per workgroup, wrap
-   logic, how stride/mapping are computed, which kernel args/SGPRs it uses, runtime vs compile-time parts, how the
-   host side sets the stagger value — check hipBLASLt/TensileLite host code for staggerU kernel args too).
-2. Numerics: does StaggerU change the order of K-dimension accumulation? Reason it through: if each workgroup still
-   accumulates the full K range but starting at a different offset (rotated), floating-point summation order changes,
-   so results can depend on the stagger value — and the stagger value can depend on workgroup id / problem size.
-   Determine whether the result is run-to-run deterministic (same shape, same kernel) and whether it differs across
-   shapes/batches/solutions for the same row. Contrast with GSU (multiple workgroups on K with atomics or a
-   reduction kernel) and StreamK which may be the real non-determinism sources. Report truthfully; design a tiny
-   numerical experiment (to be run by the baseline session) that would confirm it.
-3. How to disable: is there a global/codegen switch, a solution parameter value (StaggerU: 0), library-logic edits,
-   or a runtime env/flag? What happens to kernels (code size, VGPR/SGPR usage, instruction scheduling) when disabled?
-   Is it cheap to regenerate only those kernels?
-4. Statistics: for each RDNA arch (gfx1103, gfx1150-1153, gfx1170/1171, gfx1200, gfx1201, gfx1250) — number of logic
-   files, solutions, fraction with StaggerU != 0, value distribution of StaggerU/StaggerUStride/StaggerUMapping,
-   correlation with tile size, depth-U, GSU, data type, and transpose layout. Do the same for gfx942/gfx950 briefly
-   for contrast. Put a reusable script in polymorphic-tensile/tools/staggeru_stats.py (outputs to ~/pt-data/staggeru/).
-5. Performance theory: why does StaggerU help (channel/bank conflicts on memory controllers / TLB / MALL partition
-   camping when many WGs read the same K-offset concurrently)? Which shapes/layouts benefit most? On RDNA4 (gfx1201)
-   what memory-system facts (channels, interleave granularity, L2/MALL) matter? Cite sources (code comments, docs,
-   commit messages; web public docs allowed).
-6. Analytical re-tuning plan: propose how to remove StaggerU and pick replacement settings without full retuning,
-   e.g. (a) classify affected solutions by predicted sensitivity (stride pattern of K-reads vs channel interleave),
-   (b) for each class pick candidate compensating params (WorkGroupMapping, swizzle, tile shape, PrefetchGlobalRead,
-   different solution from the same logic file that has StaggerU=0) using the param graph, (c) a minimal benchmark set
-   (representative shapes per class) to calibrate, (d) acceptance test (no regression > X% on a defined shape set,
-   bitwise determinism checks). Estimate the number of benchmarks needed vs brute force.
+## Read first
+Repo AGENTS.md/CLAUDE.md files, polymorphic-tensile/notes/* (especially notes/su0-retune.md Task 3 "compensation",
+notes/staggeru.md, notes/param-graph.md, graph/param-graph.json, and notes/batch-invariance.md as reference for USO
+behaviour), graph/param-graph.json, tools/param_graph_query.py, bench/gfx1201/su0_compensate.py, tools/su0_convert.py.
+
+## Coordination with pt-uso
+pt-uso owns USO row/column-equivalence correctness and the perf cost of USO itself (notes/uniform-summation-order.md,
+branch pt/uniform-summation-order). You own the reusable graph-edit procedure and the compensation for USO-mandatory /
+StaggerU-off. Do not redo pt-uso's correctness work; read its branch read-only (git fetch origin pt/uniform-summation-order;
+git show FETCH_HEAD:polymorphic-tensile/notes/uniform-summation-order.md) and cite it. Share the GPU politely.
+
+## Part (a): formalize the procedure
+Formalize the algorithm that produced su0-retune's analytical top-3 selection into a reusable, documented procedure:
+- polymorphic-tensile/notes/graph-edit-procedure.md with pseudocode, and
+- polymorphic-tensile/tools/graph_edit.py implementing it (inputs: arch, logic files or entry set, the edit; outputs:
+  per-entry predicted replacement candidates, predicted delta, and the guard decision).
+The procedure must cover:
+1. How parameters map to kernel traits: graph nodes (parameters, runtime args, solution identities) and edges
+   (constraints, derivations, codegen coupling, trait/performance effects). Say which edges are causal/structural versus
+   mere co-occurrence: su0-retune found the empirical WGM co-occurrence edge was NOT a useful substitution signal
+   (median winner rank ~550/780), while tile geometry (DepthU descending, then MacroTile0 ascending) was (median rank 24).
+2. Candidate generation: which existing solutions (or runtime-arg settings) are reachable neighbours after the edit.
+3. Scoring and traversal: how candidates are ranked from graph structure, with the predicted-delta model.
+4. Incumbent guard: keep the incumbent unless a candidate is predicted (and later validated) better; su0-retune showed
+   this caps the downside (its guard arm went from +16.09% to +6.28% on the worst-case set).
+5. Predicted delta: an explicit prediction per entry/stratum, so validation compares measurement to prediction.
+Express "remove StaggerU" and "USO-mandatory" as graph edits (remove/clamp the StaggerU node and its edges, rewire the
+selection edges that depended on it) and describe how the same procedure generalizes to other edits (e.g. adding a node
+such as work-stealing), so pt-streamk can reuse it.
+Back-test the procedure offline against su0-retune's recorded compensation data (bench/gfx1201/results, data/) if
+available, reporting the fraction of achievable gain captured versus brute force, without new GPU sweeps.
+
+## Part (b): apply to USO-mandatory / StaggerU-off on gfx1201
+Derive compensatory parameter settings without retuning: pick existing solutions or runtime args such as
+WorkGroupMapping, based on the procedure's predictions. Produce a decisions table
+(polymorphic-tensile/data/graph_edit_uso_gfx1201.csv) with predicted deltas.
+Validate ONLY the predictions: a small GPU A/B via polymorphic-tensile/orchestration/gpu-lock.sh (short resumable
+batches, bench/gfx1201/gpu_busy_check.sh first, ABBA, >= 3-4 repeats, measured noise floor; never ship on one-shot
+timings). Compare measured vs predicted, and report honestly where the prediction fails.
+Reuse the baseline build ~/pt-build/gfx1201/release read-only; raw data to ~/pt-data/staggeru/.
 
 ## Deliverables
-- polymorphic-tensile/notes/staggeru.md (answers to all questions, verified vs hypothesis marked).
-- polymorphic-tensile/tools/staggeru_stats.py + compact summary table in the note.
-- A short "experiment requests" section for the baseline/bench session (exact GEMMs and what to compare).
+notes/graph-edit-procedure.md, tools/graph_edit.py, data/graph_edit_uso_gfx1201.csv, validation scripts and compact CSVs.
 
 ## Done criteria
-All six questions answered with citations; stats for gfx1200/gfx1201 at minimum, ideally all RDNA archs; plan
-written; committed, pushed; STATUS.md Phase: DONE. No benchmarking in this session (CPU-only analysis is fine).
-
-## Addendum (orchestrator): build on prior work
-- PR ROCm/rocm-libraries#17802 (gfx950 StaggerU=0 conversion + SU0 retune merge) is required reading: summarize its
-  method (how solutions were converted, what was retuned, how they validated "no regression", tooling used, results),
-  cite files, and design the RDNA plan as an adaptation of it (what carries over, what differs for gfx1200/gfx1201).
-- Use shared/origami as the analytical selection model in your re-tuning plan where it fits.
-- Measurement plan must follow projects/hipblaslt/harness (ab.md, PROFILING.md) and the stinkytofu compare flow: first a
-  CPU assembly diff (generate kernels with StaggerU as shipped vs StaggerU=0 for the RDNA logic) to identify which
-  kernels actually change; only those go to GPU A/B. If generating a handful of kernels on CPU is feasible, do it for a
-  few representative gfx1201 solutions and report the diff (CPU-only; no GPU).
-- Also read vmijovic/streamk-rdna-findings and users/davidd-amd/tensilelite-streamk-ws-fix for related RDNA findings.
+Parts (a) and (b) complete or explicitly blocked with reasons; committed and pushed to pt/staggeru; STATUS.md has the
+canonical line "Phase: DONE".
