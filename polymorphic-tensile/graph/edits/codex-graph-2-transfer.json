@@ -21,6 +21,13 @@
     {"id":"split_stride", "path":"cx2.stride -> cx2.spill", "n":12, "problems":2, "local_log":0.04494384, "peer_structure_log":0.25228877, "peer_anchored_log":0.24175397, "zero_log":0.357113, "example":{"mid":"m45cc72fc5c","local_pct":77.36580937,"peer_structure_pct":18.603,"measured_pct":78.07}, "guard":"same kernel; no recovery sign or parity guarantee; do not transfer cost beyond the regime"},
     {"id":"exposed_stream_work", "path":"max(cx2.lane,cx2.bus) -> cx2.work", "n":40, "local_log":0.039904, "peer_structure_log":0.054914, "zero_log":0.054062, "guard":"test the decomposition on g=1; leave g>1 unpriced without conversion and critical-path proof"}
   ],
+  "stream_counterexample":{
+    "mid":"m29b8705b87","gsu":1,"tiles":123,"grid":246,
+    "local_pct":0.81775138,"peer_anchored_pct":-49.330357,"measured_pct":32.46,"source_guard_pp":1.01,
+    "local_max_pct_any_nonnegative_dispatch":0.92700343,
+    "guard":"g=1 alone is not sufficient. Test the exposed path, not just the dispatch coefficient.",
+    "evidence":["graph/measurements.csv:436","graph/codex-2/peer-rows.csv:47","graph/codex-2/dispatch.csv:7"]
+  },
   "recovery_pattern":{
     "remove":"StaggerU via USO1",
     "try_same_kernel":"SummationSplit at the measured g, coalescing and runtime route, not a pattern representative",

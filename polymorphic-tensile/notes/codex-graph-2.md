@@ -635,6 +635,16 @@ No new fit, price selection or hardware measurement.
    structure .309973, anchored .155293, zero .097127. S/Q has only
    four rows; the peer zero medians here beat our drain point estimate
    (`peer-scores.csv:107-120,142-148`). No stealing enable.
+   **R21 counterexample:** `m29b8705b87`, g=1, T=123, G=246: +32.46%
+   observed, 1.01 pp guard. Peer anchored −49.33%, local +0.82%.
+   Even the maximum for any nonnegative common dispatch is +0.93% here;
+   the reviewer's separate upper bound over the peer's signed service
+   box is −15.01%. Both miss. Conversely at g=65 (`m46b2966ba5`) the
+   peer box has minimum +85.62%, but our much wider dispatch interval
+   does **not** exclude the observation. Do not conflate the two bounds
+   or promote g=1 as a guard. See `graph/measurements.csv:436,448`,
+   `peer-rows.csv:47,55`, `dispatch.csv:7,15` and
+   `0bdab87a2c7:notes/codex-review-3.md:Round 21`.
 4. **Counterexamples to our approach.** On the 118 common indexed
    memory-band removal rows, peer .041760 vs local .070379. On
    `mecd4101804` both substantially miss +114.82% (local +1.71%, peer
