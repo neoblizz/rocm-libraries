@@ -1,5 +1,14 @@
 # USO on the fp8/bf8 strata, and whether the per-GEMM policy is safe
 
+> **Errata (2026-12-16, session uso-fp8-r2).** Reviewer corrections from pt/codex-review are applied
+> inline below (narrow-fill exactness, 8 not 12 paired cells, the f8-output axis tracks B not A,
+> the threshold sweep was column-only, the boundary was not shown tight until N = 17). The Task 2 /
+> Task 3-cost timing in this note came from `uso_policy_ab.sh`, which set USO through the HANDLE
+> flag for every arm and did not pin the solution: its "POL" arm is a flag replay, not descriptor
+> plumbing, and its null magnitudes are median-absolute 1.20% / 1.56% (not the 0.4% signed median
+> quoted below). Those numbers are superseded by the pinned, descriptor-level, in-process
+> measurement in [uso-fp8-r2.md](uso-fp8-r2.md).
+
 Session `uso-fp8` (branch `pt/uso-fp8`), round 2 of the USO work. Closes the gaps left by
 [uniform-summation-order.md](uniform-summation-order.md) ("Residual gaps").
 
@@ -163,14 +172,18 @@ P5–P7 could be read.
 With the harness's original fill (deterministic pseudo-random, |v| ≤ 1, linear) **fp8 E4M3 inputs
 produced byte-identical output from every one of 40 admissible solutions** — same whole-matrix
 hash, both clauses uniform, with USO off. That is not the library being uniform; it is the
-accumulation being *exact*. fp8 products span few enough binades that a K=2048 sum in f32 loses
-nothing, so no summation order is observable.
+accumulation being *nearly order-insensitive*: none of the orders the GPU solutions used (and none of
+200 random CPU permutations) changed the f32 result. **Correction (uso-fp8-r2, from pt/codex-review):**
+it is NOT exact — an ascending-magnitude order of the same seed-1 K=2048 row-0 sum changes the f32
+result by one ulp (2^-17; `tools/codex_review_evidence.py:narrow_witness`, reproduced in
+notes/uso-fp8-r2.md). "No order observed to differ" is the claim; "order-independent" is not.
 
 Confirmed two ways:
 
 - **CPU** `[M]`: quantize a K=2048 pair to E4M3, form the products, sum them in f32 under 200
   random permutations → **1 distinct result**. The same test on E5M2 → **4 distinct results**.
-  So under this fill the E4M3 accumulation really is order-independent and the E5M2 one is not,
+  So under this fill the E4M3 accumulation was insensitive to every order sampled (not to every
+  order — see the correction above) and the E5M2 one is not,
   which is also the direction of the GPU result (narrow fill: bf8/bf8 broke, f8/f8 did not).
   The product exponent spreads are close (16 vs 17 binades), so the spread alone does not account
   for the difference; the likelier cause is that E5M2's wider exponent field keeps small magnitudes
@@ -253,7 +266,8 @@ Compare the same f8/f8 → f32 cells under the narrow fill: **0 and 0**. The who
 1. **fp8 breaks exactly as badly as bf8, f16 and bf16 do**, and the four input pairs — including
    both mixed ones — are indistinguishable at wide-enough output precision: 19 column / 21 row in
    every f32 cell. `[M]`
-2. **The exactly-one-axis partition holds in all 12 of the ≥2-byte-output cells**: 19+21 = 40,
+2. **The exactly-one-axis partition holds in all 8 paired (row+col) ≥2-byte-output cells**
+   (4 input pairs × {f32, bf16}; corrected from "12" in uso-fp8-r2): 19+21 = 40,
    20+21 = 41, 30+21 = 51. **P6 confirmed** across the whole fp8/bf8 stratum. `[M]`
 3. **USO repairs every break**: 0 non-uniform on both clauses in all 24 cells with the mode on. `[M]`
 4. **USO still refuses nothing**: refusal counts identical off and on in all 24 cells (767, or 783
@@ -273,8 +287,8 @@ observable breakage and leaves the other intact:
 | bf8/bf8 → f8 | **0/40 (masked)** | 18/40 (visible) |
 | f8/bf8 → f8 | **0/40 (masked)** | 21/40 (visible) |
 
-Which axis survives tracks the **A operand's** type (A=f8 → the column break stays visible;
-A=bf8 → the row break does), but with one shape and four pairs that is a pattern, not a mechanism;
+Which axis survives tracks the **B operand's** type (B=f8 → the column break stays visible;
+B=bf8 → the row break does; corrected in uso-fp8-r2 — round 1 said A, the table above says B), but with one shape and four pairs that is a pattern, not a mechanism;
 no explanation is claimed. `[H]`
 
 The directional claim of P7 stands and is the one that matters for practice: **output width changes
@@ -437,7 +451,9 @@ every small-`MT_N` solution. With the full admissible set the defect is plainly 
 
 Two supporting results from the same runs:
 
-- **USO repairs all of it, at every token count**: 782/782 and 40/40 uniform with the mode on. `[M]`
+- **USO repairs all of it, at every token count**: 782/782 and 40/40 uniform with the mode on —
+  on the **column clause only**; the threshold sweep tested 8 column-only off/on pairs (correction
+  from uso-fp8-r2; both axes are tested in notes/uso-fp8-r2.md). `[M]`
 - **USO still refuses nothing**: identical refusal counts off and on in all 12 cells. `[M]`
 
 ### The conservative rule scored per solution `[M]`
@@ -465,9 +481,13 @@ solutions whose resolved mapping is 0 — they break the *row* clause instead, w
 column-clause rule does not model and which the contract requires anyway.
 
 **The boundary is exact.** At N = 16, which is `MT_N_min` itself, the rule predicts 0 breaks and
-**0 solutions break** — 0 misses *and* 0 false positives, on 782 f16 and 40 fp8 solutions. One
-token count higher the defect is on 127 of 782. The conservative threshold is not merely safe; it
-is tight, landing exactly where the behaviour changes.
+**0 solutions break** — 0 misses *and* 0 false positives, on 782 f16 and 40 fp8 solutions. The
+next token count *tested* was N = 32 (not 17), where the defect is on 127 of 782. **Correction
+(uso-fp8-r2, from pt/codex-review):** round 1 therefore had not shown the boundary is tight; that
+needed N = 17. It is now measured: at N = 17 the MT_N = 16 solutions break (f16 index 10018 and
+f8/f8→f32 index 9483 per the reviewer; 2/40 on every fp8/bf8 pair in notes/uso-fp8-r2.md), so the
+boundary is tight on the tested strata. The rule is a one-sided *sufficient* condition for safety
+(extent ≤ MT_min ⇒ one macro-tile ⇒ uniform), with false positives above it; it is not an iff.
 
 **The corrected policy.** Use the conservative form, evaluated against the admissible set rather
 than a sample:
