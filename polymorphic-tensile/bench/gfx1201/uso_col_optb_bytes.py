@@ -43,6 +43,7 @@ def prepare(out):
         const hipblasStatus_t status = split > 0 ? instance.isAlgoSupported(result.algo, tuning, ws)
                                                  : instance.isAlgoSupported(result.algo, ws);
         printf("CONFIG %d %d %zu\n", index, split, ws);
+        instance.setMaxWorkspaceBytes(ws);
 '''
     launch = r'''
             if(split > 0)
@@ -97,7 +98,7 @@ def run(out, gs):
 
 
 def frames(log):
-    names = re.findall(r'^Running kernel: (\S+)', log, re.M)
+    names = re.findall(r'^(?:Running kernel: |Kernel )(\S+)', log, re.M)
     words = re.findall(r'^\[4\.\.7\] internalArgs: ([0-9a-f ]+)\(', log, re.M)
     return names, words
 

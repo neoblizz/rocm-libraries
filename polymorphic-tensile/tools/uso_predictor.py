@@ -88,6 +88,12 @@ def cmd_score(args):
         key = (f"{meta.group('a')}/{meta.group('b')}->{meta.group('d')}",
                meta.group("fill"), int(meta.group("N")))
         rows = [(i, n, d) for (i, _m, n, _k, d, _ax) in parse_raw(p)]
+        # Every repeat prints its own ALGO line and every one is scored. A format drift (the
+        # col0 field, round 2 of pt/codex-review) once parsed 782 lines as 0; fail loudly instead.
+        with open(p) as fh:
+            algo_lines = sum(1 for line in fh if line.startswith("ALGO "))
+        if len(rows) != algo_lines:
+            sys.exit(f"{p}: parsed {len(rows)} of {algo_lines} ALGO lines")
         if rows:
             cells.setdefault(key, []).extend(rows)
 

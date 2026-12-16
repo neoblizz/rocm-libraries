@@ -619,6 +619,8 @@ int main(int argc, char** argv)
                    kernel.c_str());
             fflush(stdout);
 
+            // SUMMARY counts solutions on their FIRST repeat only; repeats 2..n are checked
+            // from their own ALGO lines (uso_col_report.py gate requires all of them).
             if(r == 0)
             {
                 ++ran;
