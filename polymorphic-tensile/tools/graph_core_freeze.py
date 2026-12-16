@@ -2,6 +2,7 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 """Usage: graph_core_freeze.py p3 [--rev origin/polymorphic-tensile] [--out graph/edits/graph-core-p3-frozen.json]
+       graph_core_freeze.py score-p3 [--frozen graph/edits/graph-core-p3-frozen.json] [--out graph/eval/p3_heldout.json]
 
 Freeze the graph's predictions for NEW held-out cells before their measurements are read.
 
@@ -12,6 +13,11 @@ Freeze the graph's predictions for NEW held-out cells before their measurements 
        (data/feature_enable_p3_frozen_<arch>.csv at --rev) plus, for the anchored arm, each
        cell's incumbent time (inc_mean_us), which the script reads without printing anything
        else from the measured table.
+  score-p3  AFTER the freeze is committed: join the frozen predictions to
+       data/feature_enable_p3_measured_<arch>.csv (arm deltas vs the incumbent, S/Q from the
+       ws_vs_q columns) and report rank correlation, magnitude error, within-one-floor, sign
+       accuracy and the enable decisions, next to the zero predictor and the P3 session's own
+       frozen predictions.  Held-out only: these rows never enter a calibration.
 The Stream-K/WS constants (t_fixed_us, sk_fixed_us, sk_tile_us, ws_probe_us) are fitted on the
 committed measurements with every row of the SAME problems (arch, M, N, K, batch) purged, in
 two arms: structure-only (no measured time anywhere) and anchored (training and test rows use
@@ -225,6 +231,100 @@ def cmd_p3(a):
     return 0
 
 
+def _metrics(pairs):
+    """pairs: [(pred_pct, meas_pct, floor_pct)] -> metrics (predictions may be None)."""
+    from scipy.stats import spearmanr
+    pts = [(p, m, f) for p, m, f in pairs if p is not None and m is not None]
+    if not pts:
+        return {"n": 0}
+    P = np.array([p for p, _, _ in pts])
+    Mm = np.array([m for _, m, _ in pts])
+    F = np.array([f for _, _, f in pts])
+    out = {"n": len(pts)}
+    out["spearman"] = (float(spearmanr(P, Mm).correlation)
+                       if len(pts) >= 5 and np.std(P) > 0 and np.std(Mm) > 0 else None)
+    out["med_abs_log"] = float(np.median(np.abs(np.log((100 + P) / (100 + Mm)))))
+    out["within_one_floor"] = float(np.mean(np.abs(P - Mm) <= F))
+    res = np.abs(Mm) > F
+    out["n_resolved"] = int(res.sum())
+    out["sign_acc_resolved"] = float(np.mean(np.sign(P[res]) == np.sign(Mm[res]))) \
+        if res.sum() else None
+    return out
+
+
+def cmd_score_p3(a):
+    rec = json.load(open(a.frozen))
+    meas = {}
+    for arch in ("gfx942", "gfx950"):
+        rel = f"data/feature_enable_p3_measured_{arch}.csv"
+        for i, r in enumerate(csv.DictReader(open(os.path.join(gc.PT, rel)))):
+            if not r.get("arm") or not r.get("meas_delta_mean"):
+                continue
+            ok = r["inc_valid"] == "pass" and r["edit_valid"] == "pass"
+            mism = r["edit_final"] != {"sk3": r["sk_grid"]}.get(r["arm"], r["edit_final"])
+            meas[(arch, r["cell"], r["arm"])] = {
+                "meas_pct": 100 * float(r["meas_delta_mean"]),
+                "floor_pct": 100 * float(r["floor_used"]), "valid": ok,
+                "final_grid": r["edit_final"], "verdict": r["verdict"],
+                "src": f"{rel}:{i + 2}"}
+            if r["arm"] == "sk4_ws" and r.get("ws_vs_q_mean"):
+                meas[(arch, r["cell"], "S/Q")] = {
+                    "meas_pct": 100 * float(r["ws_vs_q_mean"]),
+                    "floor_pct": 100 * float(r["ws_vs_q_floor"]), "valid": ok,
+                    "final_grid": r["edit_final"], "verdict": r["ws_vs_q_verdict"],
+                    "src": f"{rel}:{i + 2}"}
+    rows = []
+    for p in rec["predictions"]:
+        m = meas.get((p["arch"], p["cell"], p["arm"]))
+        if not m:
+            continue
+        planned = p["graph_path"]["grid"]
+        rows.append({**p, **m, "grid_realized_as_planned":
+                     str(planned) == str(m["final_grid"]) or p["arm"] == "sk3"})
+    out = {"frozen_record": os.path.relpath(a.frozen, gc.PT),
+           "frozen_model_commit": rec["model_commit"],
+           "decision_threshold_pp": -1.0, "rows": rows, "by": {}}
+    groups = {"all arms": lambda r: r["arm"] != "S/Q", "S/Q": lambda r: r["arm"] == "S/Q",
+              "sk3": lambda r: r["arm"] == "sk3", "sk4": lambda r: r["arm"] == "sk4",
+              "sk4_ws": lambda r: r["arm"] == "sk4_ws"}
+    for g, sel in groups.items():
+        rs = [r for r in rows if sel(r) and r["valid"]]
+        res = {}
+        for lab, key in (("graph structure-only", "pred_structure_only_pct"),
+                         ("graph anchored", "pred_anchored_pct"),
+                         ("P3 session frozen", "p3_session_frozen_pct"),
+                         ("zero", None)):
+            res[lab] = _metrics([((r[key] if key else 0.0), r["meas_pct"], r["floor_pct"])
+                                 for r in rs])
+        dec = {}
+        if g != "S/Q":
+            for lab, key in (("structure-only", "pred_structure_only_pct"),
+                             ("anchored", "pred_anchored_pct")):
+                en = [r for r in rs if r[key] is not None and r[key] < -1.0]
+                gain = [r for r in rs if r["meas_pct"] < -r["floor_pct"]]
+                dec[lab] = {"enabled": len(en),
+                            "enabled_and_gain": sum(1 for r in en if r["meas_pct"] <
+                                                    -r["floor_pct"]),
+                            "enabled_but_slower": sum(1 for r in en if r["meas_pct"] >
+                                                      r["floor_pct"]),
+                            "missed_gains": sum(1 for r in gain if r not in en),
+                            "measured_gains": len(gain)}
+        out["by"][g] = {"n": len(rs), "metrics": res, "decisions": dec,
+                        "unrealized_grid": sum(1 for r in rs if not r["grid_realized_as_planned"])}
+    os.makedirs(os.path.dirname(a.out), exist_ok=True)
+    with open(a.out, "w") as fh:
+        json.dump(out, fh, indent=1)
+        fh.write("\n")
+    for g, v in out["by"].items():
+        print(f"{g:<9} n={v['n']} unrealized_grid={v['unrealized_grid']}")
+        for lab, m in v["metrics"].items():
+            print(f"   {lab:<22} " + " ".join(f"{k}={round(x, 3) if isinstance(x, float) else x}"
+                                             for k, x in m.items()))
+        for lab, d in v["decisions"].items():
+            print(f"   decisions {lab:<15} {d}")
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -232,8 +332,12 @@ def main():
     p.add_argument("--rev", default="origin/polymorphic-tensile")
     p.add_argument("--out", default=os.path.join(gc.GRAPH_DIR, "edits",
                                                  "graph-core-p3-frozen.json"))
+    q = sub.add_parser("score-p3")
+    q.add_argument("--frozen", default=os.path.join(gc.GRAPH_DIR, "edits",
+                                                    "graph-core-p3-frozen.json"))
+    q.add_argument("--out", default=os.path.join(gc.GRAPH_DIR, "eval", "p3_heldout.json"))
     a = ap.parse_args()
-    return {"p3": cmd_p3}[a.cmd](a)
+    return {"p3": cmd_p3, "score-p3": cmd_score_p3}[a.cmd](a)
 
 
 if __name__ == "__main__":
