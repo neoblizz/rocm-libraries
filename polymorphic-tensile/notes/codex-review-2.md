@@ -1033,3 +1033,63 @@ for arch in 942 950; do
     --run "$HOME/pt-data/codex-review/r20/run${arch}v4" --out "$scratch/$arch.csv"
 done
 ```
+
+## Round 22 — [feature-enable-p3] scope and codegen before any run claims
+
+Predeclared at `fc88e6b2f82`. **[R]** Peer tip `0e181bdc57c`, local gate
+snapshot of December 16 at 04:58 PST, **not** a prediction or trial commit.
+`tools/codex_review_phase3.py:check_snapshot,pins,expected,emit` pins the
+31 files (sorted relative paths and content digests) and checks against the
+**shipped** `0327e72904d` YAMLs in `L/Tensile/Logic/asm_full` and both
+`data/feature_enable_p2_frozen_gfx*.csv` tables. The 14 gfx942 and ten gfx950
+rows have valid source UIDs, full exact-logic matches, exact problem types,
+defaults and raw incumbent states at their original source indices. Edits match
+the explicit policy delta, not just an MT substring. All 96 scoped names,
+symbols, tile sizes, GSU fields, resources and gate outcomes reconcile after
+emission and assembly; dynamic support includes arrival and uneven parts, not
+parallel reduction. Defaults matter, e.g. 950:28 (`P/LibraryIO.py:fillSolutionDefaults`).
+
+The edit YAMLs **do not yet assign SolutionUID**. Per-file solution indices
+are not the final library indices. Check compiled identities in later probes;
+these results do not supply them or establish runtime dispatch. Reproduce on
+CPU, with `generator` the `T` directory from `git archive 0e181bdc57c`:
+
+```bash
+root="$HOME/pt-data/codex-review-2"
+generator="$root/r13/python/projects/hipblaslt/tensilelite"
+tools=polymorphic-tensile/tools
+export ROCISA_BACKEND=rocisa PATH="/opt/rocm/llvm/bin:$PATH"
+export PYTHONPATH="$HOME/pt-build/gfx1201/release/tensilelite/rocisa"
+out=$(mktemp -d)/replay
+nice -n8 python3 -B "$tools/codex_review_phase3.py" "$root/r22/panel" --generator "$generator" --output "$out"
+python3 -B "$tools/codex_review_images.py" "$root/r22/panel" "$out" "$HOME/pt-data/codex-ws/cpu1"
+```
+
+## Round 23 — [feature-enable-p3] [codex-ws] same code on three pins
+
+Predeclared in STATUS at 05:04 PST, before cross-comparison. **[R]**
+`tools/codex_review_images.py:panel,resources` and `tools/codex_review_sk4.py:inspect`
+verify all 96 locally linked images against the assembly report. On gfx942
+cells **3, 8, 12**, the base benchmark arguments and all nine normalized
+assembly bodies (inc/sk4/sk4_ws vs A/Q/S, **not** the observer) match `5b6c9dda049`.
+Only local labels are renamed. No pooling of UIDs, grids, timings or counters.
+
+- Static/incumbent: no scalar increment sites. Dynamic Q/S: one/two queue
+  sites at `flags + 128*q`, returning `8*ticket + q`. One further site per
+  dynamic body at `flags + 1024 + 4*partialTile`, bound `SKSplit−1`.
+  `P/Components/WorkAssignment.py:368–399,571–632` and
+  `P/Components/StreamK.py:emitArrival`. The latter is not queue traffic;
+  **emitted** is not **executed**. Two cells put queue address in s[48:49],
+  not s[14:15]; the first checker assumed the latter. Reran the original
+  16-image check including all four observer digests after generalizing it.
+- All four arms keep the same modeled occupancy on every cell. Recalculated
+  from combined vector count, LDS, scalar registers, waves and thread count
+  (`P/KernelWriterAssembly.py:getOccupancy,getVgprOccupancy,getLdsLimitedOccupancy`).
+  S−Q: unchanged VGPR and LDS, SGPR +0/+1/+2 on 16/1/7 cells. `+44` on
+  every cell is the `tools/feature_enable.py:kernel_cost` **source line** proxy.
+  The linked disassembly line changes are +43 (16) or +47 (8), not dynamic
+  instruction counts or cycles. No occupancy-cliff explanation on this panel.
+- Positive controls first. Appending a comma to a copied names file or
+  report failed the snapshot checks. On a copy of 942:3 S, changing only
+  the victim byte-offset shift 7→6 or the arrival bound subtract 1→2 still
+  assembled and linked but failed `inspect` (counter address / arrival offset).

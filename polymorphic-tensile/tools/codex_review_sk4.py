@@ -91,32 +91,45 @@ def descriptor(text, arm, info):
     require(info['occupancy'] == occupancy, (arm, occupancy, info['occupancy']))
 
 
-def link(source, work):
+def link(source, work, arch=942):
     obj, image = work / 'check.o', work / 'check.co'
     subprocess.run(['/opt/rocm/bin/amdclang++', '-x', 'assembler', '--target=amdgcn-amd-amdhsa',
-                    '-mcode-object-version=4', '-c', '-mcpu=gfx942', '-mwavefrontsize64', source, '-o', obj], check=True)
+                    '-mcode-object-version=4', '-c', f'-mcpu=gfx{arch}', '-mwavefrontsize64', source, '-o', obj], check=True)
     subprocess.run([LLVM / 'ld.lld', '-shared', obj, '-o', image], check=True)
     return image
 
 
-def inspect(image, text, arm, info):
+def inspect(image, text, arm, info, arch=942):
     symbols = subprocess.check_output(['readelf', '--dyn-syms', '-W', image], text=True)
     exports = {line.split()[-1] for line in symbols.splitlines() if 'GLOBAL' in line and ' UND ' not in line}
     require(exports == {info['kernel'], info['kernel'] + '.kd'}, 'ELF exports')
-    disasm = subprocess.check_output([LLVM / 'llvm-objdump', '--mcpu=gfx942', '-d', image], text=True)
+    disasm = subprocess.check_output([LLVM / 'llvm-objdump', f'--mcpu=gfx{arch}', '-d', image], text=True)
     ops = [line.split('//')[0].strip() for line in disasm.splitlines() if line.startswith('\t')]
-    fetches = [pos for pos, op in enumerate(ops) if re.fullmatch(r's_atomic_inc s\d+, s\[14:15\], 0x0 glc', op)]
-    require(len(fetches) == {'A': 0, 'Q': 1, 'S': 2, 'probe': 2}[arm], (arm, 'fetch sites'))
+    fetches = [pos for pos, op in enumerate(ops) if op.startswith('s_atomic_inc ')]
+    require(len(fetches) == {'A': 0, 'Q': 2, 'S': 3, 'probe': 3}[arm], (arm, 'fetch and arrival sites'))
+    if fetches:
+        arrival = fetches.pop()
+        flags = value(text, r'^\.set sgprAddressFlags,')
+        split = value(text, r'^\.set sgprSKSplit,')
+        ticket, low, high = map(int, re.fullmatch(r's_atomic_inc s(\d+), s\[(\d+):(\d+)\], 0x0 glc',
+                                                   ops[arrival]).groups())
+        tmp = ticket + 1
+        require(high == low + 1 and ops[arrival - 5:arrival] == [f's_lshl_b32 s{tmp}, s{tmp}, 2',
+                f's_add_u32 s{tmp}, s{tmp}, 0x400', f's_add_u32 s{low}, s{flags}, s{tmp}',
+                f's_addc_u32 s{high}, s{flags + 1}, 0', f's_sub_u32 s{ticket}, s{split}, 1'], 'arrival offset')
     adds = [op for op in ops if op.startswith('s_atomic_add s13, s[14:15]')]
     require(len(adds) == (2 if arm == 'probe' else 0), 'probe leakage')
+    previous = -1
     for pos, offset in zip(fetches, (8, 4)):
-        flags = value(text, r'^\.set sgprAddressFlags,')
         items = value(text, r'^\.set sgprTotalItems,')
-        address = ['s_lshl_b32 s14, s12, 7', f's_add_u32 s14, s14, s{flags}', f's_addc_u32 s15, 0, s{flags + 1}']
-        start = max(idx for idx in range(pos) if ops[idx] == address[0])
-        require(ops[start:start + 3] == address, 'counter address')
-        ticket = ops[pos].split()[1].rstrip(',')
-        expected = ['s_waitcnt lgkmcnt(0)', f's_lshl_b32 {ticket}, {ticket}, 3', f's_add_u32 {ticket}, {ticket}, s12']
+        ticket, low, high = re.fullmatch(r's_atomic_inc (s\d+), s\[(\d+):(\d+)\], 0x0 glc', ops[pos]).groups()
+        queue = {('14', '15'): 's12', ('48', '49'): 's14'}[low, high]
+        address = [f's_lshl_b32 s{low}, {queue}, 7', f's_add_u32 s{low}, s{low}, s{flags}',
+                   f's_addc_u32 s{high}, 0, s{flags + 1}']
+        start = max((idx for idx in range(previous + 1, pos) if ops[idx] == address[0]), default=-1)
+        previous = pos
+        require(start >= 0 and ops[start:start + 3] == address, 'counter address')
+        expected = ['s_waitcnt lgkmcnt(0)', f's_lshl_b32 {ticket}, {ticket}, 3', f's_add_u32 {ticket}, {ticket}, {queue}']
         if arm == 'probe':
             expected += [f's_cmp_lt_u32 {ticket}, s{items}', 's_cselect_b32 s13, 1, 0x10000',
                          f's_atomic_add s13, s[14:15], 0x{offset:x}', 's_waitcnt lgkmcnt(0)']

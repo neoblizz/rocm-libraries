@@ -54,6 +54,11 @@ Phase: RESEARCH
 
 - Round 21: 12/13 extra controls enable, including reversed file order with all position labels unchanged (floor 21→17.36%). Old panels properly fail new provenance checks, not new numerical failures. No steering.
 - Predeclare next: verify the new scoped gate manifests against the frozen tuples, comparing every emitted arm, metadata, occupancy, UID/index and assembly symbols; separate candidate predictions and guard from inadmissible edits. Check for duplicate or hidden symbols, path-vs-name mismatch and unreported missing controls. Use only the fixed peer gate frame, no tuning.
+- Before cross-checking implementations: for the shared gfx942 3/8/12, compare each of inc/sk4/sk4_ws against codex-ws A/Q/S by normalized assembly, metadata, exact benchmark and work split, without pooling trials or UIDs. Predict equal address schedules on identical layouts, not necessarily equal launches. For all 24 cells independently verify static and dynamic queue sites in the linked image, offsets and code-object resources, not assembly comments alone.
+- Before the wider packet review: for the 24 scoped cells derive default packing conditional on full admission and the device CU count. Compare to Q/S on the shared pins, check workspace boundary and wire split. Trace any G=14/15/16 witness to what the host can actually request or force, including `totalItems < G`, all-whole and missing-home fallbacks. Reject impossible paths; distinguish debug overrides from defaults.
+- Before archiving the snapshot checks: bind the pre-publication panel and CPU report to the observed SHA256 values and require negative controls on altered entries. Mutate one queue offset and one arrival bound in linked code and require rejection, with valid controls first.
+- Rounds 22–23: 24 local phase 3 pins, 96 gates and linked images verified. All nine shared bodies and base arguments agree; no occupancy change. Invalid hash, counter stride and arrival bound rejected. No published device claims yet; no steering.
+- Newly published 445f17d9415: before data, recompute every frozen arm, structural sign, units, ratio, bounds, resource inputs and the three fingerprints independently. Check if the proposed witness is unique under legal interleavings and what additional observation would distinguish a transfer. Check the new tables against the above snapshot.
 
 ## Corrections
 - [feature-enable-p3] 0e181bdc57c: tools/codex_review_fe2.py 0e181bdc57c ~/pt-data/codex-review/r20/run942v4/logs/cell11.log --bindings. Swapping rows without changing labels flips keep→enable. Blank or colliding IDs, conflicting validation, failed incumbent probe enable. See notes round 21.
@@ -83,10 +88,10 @@ Check host decomposition, merged evidence and refreshed target tips each round.
 None.
 
 ## Last-updated
-2026-12-16T04:57:05-08:00
+2026-12-16T05:10:43-08:00
 
 Summary:
-RESEARCH: two targets DONE; phase 3 active at 0e181bdc57c.
-Merged: 7/36 retained blocks break the 4096-byte row premise.
-Guard: row reordering alone changes 21% keep to 17.36% enable.
-Next: scoped phase 3 gate, predictions and packets.
+RESEARCH: two targets DONE; phase 3 active at 445f17d9415.
+CPU: 96/96 local scoped gate images linked and checked.
+Three overlaps: 9/9 assemblies identical. No device inference.
+Next: phase 3 grid, split, transfer witness and predictions.
