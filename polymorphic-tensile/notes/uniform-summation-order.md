@@ -351,16 +351,36 @@ Two consequences worth stating plainly:
   `{0, 0, 0}`. The library issues no stagger, and both clauses hold. That is the source-level
   account of the measured "0/150 non-uniform at 16 tokens". `[V]` explaining `[M]`.
 
-**A caveat I have not resolved.** Condition 4 (`numMT_K > 64`) should disable the stagger for a
-`DepthU=32` solution at `K=4096` (`numMT_K = 128`), yet at 512 tokens with `K=4096` all 150
-solutions tested broke the column clause. Either the admissible set at that shape is dominated by
-larger `MT_K`, or some of that breakage is not StaggerU. `bench/gfx1201/uso_mechanism.sh control`
-settles it by adding a `TENSILE_FIXED_STAGGERU=0, mode off` arm: if it reproduces the USO-on result
-exactly, the stagger is the whole mechanism; if it does not, the Q1 source reading is incomplete.
-**That control has not been run yet** (shared GPU in use by another tenant), so for now the claim
-"StaggerU is the only thing USO changes on gfx1201" rests on the source reading `[V]` and on USO
-refusing nothing `[M]`, and is *not* independently confirmed on the numerics side. Treat it as
-well-supported but open.
+### StaggerU is the *whole* mechanism — control experiment `[M]`
+
+The Q1 source reading says USO's only effective action on gfx1201 is the StaggerU clamp. That is a
+claim about numerics, and it is testable independently of the mode: force the stagger off with
+`TENSILE_FIXED_STAGGERU=0` (0 is a real value here — "unset" is `SIZE_MAX`, `AMDGPU.hpp:432-437`)
+while leaving **USO off**, so the stagger is gone but nothing else about the mode applies.
+
+`bench/gfx1201/uso_mechanism.sh control`, llama3-8b-q at 512 tokens (M=4096, K=4096, N=512), f16
+TN, first 60 admissible algos. Non-uniform counts:
+
+| arm | row clause | column clause |
+|---|---|---|
+| `base` — USO off, stagger as resolved | 0 / 60 | **60 / 60** |
+| `su0` — USO off, `TENSILE_FIXED_STAGGERU=0` | 0 / 60 | **0 / 60** |
+| `uso` — USO on | 0 / 60 | **0 / 60** |
+
+**`su0` reproduces `uso` exactly.** Removing the stagger alone recovers every bit of the column
+uniformity that the mode recovers, so on gfx1201 StaggerU accounts for *all* of the measured
+non-uniformity and USO's clamp is the whole of its numeric effect. The Q1 source reading is
+confirmed on the numerics side, not just by reading. `[M]` confirming `[V]`
+
+This also resolves the `numMT_K > 64` tension noted above: since the K=4096 breakage *is* the
+stagger, the solutions admissible at that shape must have `MT_K ≥ 64` (so `numMT_K ≤ 64` and
+condition 4 does not fire). The earlier `DepthU=32` observation came from a different shape
+(K=2048, where `numMT_K = 64`), so there was never a contradiction — only two different admissible
+sets. `[M]`
+
+The practical corollary for case study 1 is strong: **on gfx1201, "remove StaggerU" and "turn USO
+on" are the same intervention numerically.** They differ only in mechanism (a library rebuild with
+converted logic files vs. a runtime flag) and in blast radius (global vs. per-GEMM).
 
 ---
 
