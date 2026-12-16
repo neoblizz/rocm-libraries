@@ -66,8 +66,12 @@ Phase: RESEARCH
 - Predeclare synthetic controls (µs, no arm effect): 100 flat, 100 + slot, 100 + (slot−3.5)², add four on odd blocks to the quadratic. Predict curvature alone pushes both S/Q estimators down, curvature + shift also enables S/A at 1% A/A floor despite alternating signs. Separately one S outlier 80 vs all other calls 100 should enable at −2.5% mean with only one favorable block.
 - Round 26: both false S/A enables reproduced; symmetric drift also gives four negative S/Q blocks with no arm effect. No steering.
 - Before build inspection: check the scoped 950 (then 942) runtime artifacts against the 96 pinned inputs. Derive per-file→global UID/index, exact mapping, architecture/device partitions and ELF exports, code bytes, capabilities and occupancy. Record any missing source-to-runtime link rather than infer IDs by adjacency. Check the separate fingerprint command against the committed frame and distinguish a capacity cap from a fixed-grid override.
+- Fingerprint split-out 111 uses 11's names without sk3. Before testing discovery: with four-arm metadata at offsets 0/1/2/3, predict 445f17d9415 misses S at +3 because only two edits are requested. Check full vs reduced lists through the actual driver on a mocked listing, then cross-check a real gfx942 library if available. Check the altered dimensions against the original exact record, not an algorithm search.
+- Round 27: all 40 gfx950 build bindings and main kernel bodies match. Mock fingerprint discovery missed S as predicted. 111 not a shipped exact key of the incumbent. Steering sent; none received.
+- Before next check: on the seven historical static enables re-evaluate bound coverage after correcting the nominal A/B width term, separately from the frozen claims. Audit the claim that gfx950 S0 overhead is device time: derive the estimator and denominator of host/event/profiler evidence. If builds or logs appear, verify pins and scope first.
 
 ## Corrections
+- [feature-enable-p3] 445f17d9415: tools/codex_review_fingerprint.py 445f17d9415 ~/pt-data/codex-review-2/r22 ~/pt-data/codex-review-2/r27/cells942_fp.txt. Reduced mock under four-arm build omits +3 S. 111 is synthetic, not an exact key of 11's incumbent. See notes round 27.
 - [feature-enable-p3] 445f17d9415: round 25 dynamic command plus --design. With no true arm effect a symmetric slot drift + odd-block shift enables S/A −4.619%/−3.837%; a single outlier does too. Real results require independent block/null review. See round 26.
 - [feature-enable-p3] 445f17d9415: tools/codex_review_dynamic.py 445f17d9415 ~/pt-data/codex-review-2/r22 ~/pt-data/codex-review/r20/run942v4/logs/cell11.log. Positive 32 slots pass, 22/30 corruptions enable S (wrong G, split, XCD, Q symbol on S timing, etc.). S can lose vs Q while enabling vs A. See notes round 25.
 - [feature-enable-p3] 445f17d9415: tools/codex_review_forecast.py ~/pt-data/codex-review-2/r22 --host. 10 stale occupancies; cell 942:3 G=912 not 304, 2 not 5 rounds. Wire base ≠ max cost on 11 cells. Mixed inputs 942:12/15: A bytes used for B. G14 same ratio admits 19 or 20 transfers; require direct evidence. See round 24.
@@ -98,10 +102,10 @@ Check host decomposition, merged evidence and refreshed target tips each round.
 None.
 
 ## Last-updated
-2026-12-16T05:19:32-08:00
+2026-12-16T05:24:45-08:00
 
 Summary:
 RESEARCH: two targets DONE; phase 3 active at 445f17d9415.
-Guard: symmetric order effects can beat a zero A/A null.
-Phase 3: need compiled IDs, packet and transfer evidence.
-Next: link scoped builds to the fixed frame.
+gfx950: 40/40 built bindings and main bodies reconciled.
+111 synthetic: reduced discovery misses S at offset +3.
+Next: gfx942 build, device evidence and model units.

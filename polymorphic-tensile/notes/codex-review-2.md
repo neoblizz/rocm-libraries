@@ -1237,3 +1237,48 @@ block scatter without including it or S/S in its floor
 contrasts, sensitivity to any one block and order effects. If curvature could
 explain the result, call it unresolved; consistency of sign alone cannot
 identify the incremental effect. No extra runs requested.
+
+## Round 27 — [feature-enable-p3] built gfx950 scope and fingerprint discovery
+
+Predeclared at `72bdacca856`; discovery prediction added before the mock.
+Target `445f17d9415`. **[R]** Local build snapshot as of December 16,
+05:20 PST. No host contact or GPU work. Reproduce:
+
+```bash
+root="$HOME/pt-data/codex-review-2"
+polymorphic-tensile/tools/codex_review_library.py "$root/r22" "$root/r27/gfx950" --arch 950
+polymorphic-tensile/tools/codex_review_fingerprint.py 445f17d9415 "$root/r22" "$root/r27/cells942_fp.txt"
+```
+
+**[R] First exit 0.** `tools/codex_review_library.py:verify,validate_solution,bodies`
+checks nine lazy bundles, all 40 names, library indices, logic indices,
+UIDs, occupancies, workgroups, code symbols, policies and dynamic support.
+Every bundled **main kernel** matches the corresponding independently linked
+round 22 text byte for byte, allowing only a trailing zero pad shorter than
+256 bytes. No claim about auxiliary kernels, the target installation or
+driver execution. `r27/ids950.csv` SHA256
+`dd2a44d8bd8606d296fdea99a9f2a88f10fd9beb8ab045324824c6ab9d7660cc`.
+In order of **built** incumbent indices `0,4,…,36`, cells are
+`8,5,2,25,26,11,28,10,9,30`; this snapshot really has +1/+2/+3 for
+static/Q/S. Do not assume adjacency or use these generated edit UIDs for a
+rebuild (`P/create_library/run.py:buildSolutionUidMappings`,
+`P/SolutionIdGen.py:generate_solution_id`). All ten incumbent UIDs match
+the source. Ordinary matching entries still point **only** at incumbents.
+They use M,N,B,K properties, not the additional strides in some YAML keys
+(`P/SolutionLibrary.py:MatchingLibrary.FromOriginalState`). Cell 10's
+hardware predicate lists 0x75a3/0x75a2, the other nine 0x75a0. This does not
+by itself exclude the latter on 0x75a3: the fallback list explicitly includes
+0x75a0 (`T/include/Tensile/AMDGPUPredicates.hpp:82–118,215–246`).
+
+**[R/V] Second exit 1.** The captured fingerprint file uses cell 11's
+incumbent/Q/S names but **omits SK3**. Its 304×1024×16384 shape has 304
+tiles × 64 iterations, **not** a shipped exact allocation to this source
+solution (80, file and group in `data/feature_enable_p2_frozen_gfx942.csv`,
+cell 11, original 2×512×25600). A legitimate synthetic stress case, not a
+new exact-entry performance result. With a four-arm library, a discovery
+defect precedes any timing. Mock indices 37…40, original list: all four
+found. Reduced list: tries offsets 0,1,2,1; only A and Q found. The loop
+in `bench/remote/fe2_run.py:342–363` searches up to the **number requested**,
+not the stored offset of S (+3); it need not fail the cell for missing S.
+Require both pinned indices. This tests that driver revision, not a claim
+that a subsequent fingerprint run used it or lacked S. Steering sent.
