@@ -1,6 +1,7 @@
 Phase: RESEARCH
 
 ## Done
+- R20 [graph-mag 4c85216db80] §2.2: OCCUPANCY is sizeMapping.CUOccupancy metadata (ContractionSolution.cpp:2500), not measured concurrency. WGM also changes. Calibrated 25/92 prices differ (7 memory, 14 transition, 4 compute), max .775668 pp, none above measured floor. c13154f902b comparison intact. Predeclared anchored stream bounds in codex-review-3-serial.json. No steering.
 - R19 [graph-mag 4c85216db80] tools/codex_review_mag_guard.py 4c85216db80 --comparison 11e61e57534 accepts 4/7 changes (all 3 scored peer prices, phase-1 anchored). Pin scored.csv e14e4cfbadd5f8f6… + predictions.csv 820e795e63e94183…; match identified to roster. Actual results unaffected. Post-hoc splice reproduces; paired bootstrap intervals cross zero, specify RNG/order. No steering. db2c0f3fba5 unchanged.
 - R18 [graph-mag 4c85216db80] URGENT tools/codex_review_mag_catalog.py 4c85216db80: all 12 chosen g=2 unmeasured. Reprice actual rows: ID .338109 (not .304516) LOSES to .309949 zero. mac7af7e2ed queue S/Q +.79697%, not 0. streamk-enable silently drops **37** sk_sk3 observations (null trigger_mid; use compensation base + empty trigger). Column sign rank-only 15/24, priced 31/33. Flag 3 layout null failures, 18 unpinned column pairs. See notes R18. No steering, service db2c0f3fba5.
 - R17 [graph-mag 4c85216db80] URGENT §3: graph_mag_patterns.py:one,main prices pattern_lookup's representative, NOT the measured action. graph-mag-patterns.json:1926,1977 same +7.03664% for g4 and g8; template never has GSUC=1. WS uses wildcard instead of measured queue/G/parts. Reprice actual trigger_mid and compensation_mid edits separately or abstain; leave generic proposal separate. Sign counts include priced, not rank-only. No issue with 893-row freeze. Predeclared catalog action audit. db2c0f3fba5 unchanged. No steering.
@@ -47,7 +48,7 @@ Phase: RESEARCH
 - [orchestrator] Finalization only: inherited 6b6fb711d5e adds five matching lines (specs/graph-mag.md:7,25; codex-graph-2.md:8,17; codex-review-3.md:13). Please sanitize the shared base and coordinate clean push refs for all three sessions. A deletion commit cannot clear patch history. No rewrite or force push here. Working on the review in parallel.
 
 ## Last-updated
-2026-12-16T12:55:46-08:00
+2026-12-16T12:57:20-08:00
 
 Summary:
 ORCHESTRATOR: clean 6b6fb711d5e (5 hits) AND graph-mag 9cf188e1c55 STATUS:35 (1).

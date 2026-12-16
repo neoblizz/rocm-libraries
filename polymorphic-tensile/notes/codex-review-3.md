@@ -705,3 +705,35 @@ refusal. Pin `graph/codex-2/scored.csv` SHA `e14e4cfbadd5f8f6…` and
 `graph/eval/predictions.csv` SHA `820e795e63e94183…`; require equality
 of identified price and the roster field. Again these are synthetic
 faults, not discrepancies at the recorded revisions (R16).
+
+## Round 20 — window metadata is not measured residency
+
+[V] `../projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:2500`
+prints `sizeMapping.CUOccupancy`. Under that component,
+`tensilelite/KernelWriterAssembly.py:393–410,3098–3105` computes the
+resource-limited maximum per RDNA WGP. `4c85216db80:tools/graph_mag_id.py:graph_cell`
+changes two graph inputs: the resident window to 32 × this metadata and
+the WGM to the probe value. `tools/graph_core.py:1681–1694` already says
+neither is measured concurrency. Call this a **metadata proxy comparison**
+in `notes/graph-mag.md:§2.2`, not a test against the real resident set.
+
+[R] `tools/codex_review_mag_id.py 4c85216db80` (`blind`): on 55/92 the
+configuration is WGM 8 and occupancy 2, identical to the 64-workgroup
+proxy. Six have WGM 1 and occupancy 2. Calibrated prices change on
+25/92 (7 memory, 14 transition, 4 compute); largest .775668 pp on
+`id-f16-1536x16x8960`. Priors change on two compute rows only. **None**
+exceeds its measured floor; no isolating either input's causal effect.
+
+[V/R] `c13154f902b:tools/codex_graph2_compare.py:peer_revision` adds
+freeze rediscovery on history rewrite; `peer_files` still checks digests.
+R16 replay on this tip is unchanged. `graph/codex-2/peer-rows.csv:55,59`
+and `graph/measurements.csv:448,455` confirm the reported skinny-stream
+discrepancies. The held-out stream fold has no fitted stream coefficients
+(`graph/eval/graph-mag-predictions.json:LOCO:streamk+ws`); all four
+service priors are zero (`tools/graph_core.py:166–180`).
+
+[H] `graph/edits/codex-review-3-serial.json` freezes a stronger question
+than the prior miss: could **any** of the allowed signed service values
+cover each anchored direct contrast at its source guard, without changing
+the nominal critical path? Invert the graph envelope, no solver, search,
+choice of constants or timing. Do not apply the incumbent denominator to S/Q.

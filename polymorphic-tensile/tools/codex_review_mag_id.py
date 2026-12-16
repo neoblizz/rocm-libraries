@@ -2,7 +2,7 @@
 """Usage: codex_review_mag_id.py REV — blind and ID score checks at recorded constants; never fit."""
 
 import argparse
-from collections import defaultdict
+from collections import Counter, defaultdict
 import json
 import math
 from statistics import mean, median
@@ -80,6 +80,15 @@ def blind(snapshot, rows):
     require(published['frozen'] == binding(snapshot, FREEZE) and published['cells'] == binding(snapshot, RESULT), 'bindings')
     arms = {f'{model}/{window}' for model in ('priors', 'phase1_calibrated') for window in ('primary', 'probe')}
     require(arms == published['arms'].keys(), 'blind arms')
+    print('WGM / occupancy', Counter((row['probe']['wgm'], row['probe']['occupancy']) for row in rows.values()))
+    for model in ('priors', 'phase1_calibrated'):
+        changes = {}
+        for key in rows:
+            prices = frame[key]['pred_pct']
+            changes[key] = abs(prices[model + '/primary'] - prices[model + '/probe'])
+        print(model, 'window changes by band', Counter(rows[key]['rho_band'] for key, diff in changes.items() if diff),
+              'above floor', sum(diff > rows[key]['floor'] for key, diff in changes.items()),
+              'max pp / cell', max((diff, key) for key, diff in changes.items()))
     for arm, result in published['arms'].items():
         prices = {key: frame[key]['pred_pct'][arm] for key in rows}
         stats = dict(all=score(rows, prices))
