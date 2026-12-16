@@ -51,6 +51,8 @@
     "historical_negative_control": {"mid": "mf202b41990", "changed_price_admitted": true, "original_pct": 11.010509, "test_pct": 999.125},
     "historical_retest": {"revision": "0ddf003481a", "admitted_of_30": 0, "document_unchanged": true, "evidence": ["tools/codex_review_vizfaults.py:audit", "notes/codex-review-3.md:Round 66"]},
     "topology_control": {"predeclared": "0de822f1ef9", "revision": "0ddf003481a", "changed_live_prices": 54, "zeroed_increments": 27, "example_change_pp": -2.532384, "coefficient_control_disagreements": 0, "historical_changes": 0, "evidence": ["tools/codex_review_viz3.py:cut_queue", "notes/codex-review-3.md:Round 68"]},
+    "final_viewer": {"revision": "aaff456df89", "sha256": "6503a31823508cce3af40038b4564f899cd35d28781df54cf0deaac50024e734", "html_bytes": 18393137, "export_minus_python_pp": 0, "historical_mismatches": 0, "admitted_of_30": 0, "external_flags": 0, "secondary_requests": 0, "top_ranks": 2067, "preview_savings": 1631, "withheld_previews": 114, "evidence": ["tools/codex_review_vizdom.py:previews", "notes/codex-review-3.md:Round 70"]},
+    "metadata_control": {"predeclared": "6cf3ff1fe56", "nodes_changed": 1, "edges_changed": 6, "live_change_pp": 0, "historical_change_pp": 0, "saving_change_pp": 0, "cases": 1027, "menus": 2092, "evidence": "tools/codex_review_viz3.py:metadata_control"},
     "latency_pct": null
   },
   "evidence": ["83c929fb84d:orchestration/specs/codex-graph-viz.md:Deliverables", "tools/codex_review_offline3.py:inspect,self_test", "tools/codex_review_vizcases.py:audit,evidence", "tools/codex_review_viz3.py:parse,bind,receipts,replay_menu", "notes/codex-review-3.md:Rounds 50,55,59,62"]

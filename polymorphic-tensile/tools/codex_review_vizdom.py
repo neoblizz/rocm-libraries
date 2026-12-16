@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_vizdom.py TRUSTED_VIEWER_REV — compare displayed numbers with receipts, offline Chromium."""
+"""Usage: codex_review_vizdom.py TRUSTED_VIEWER_REV [--previews] — compare displayed numbers with receipts offline."""
 
 import argparse
 from collections import Counter
@@ -145,11 +145,57 @@ def menus(page, data):
     print('rendered menus', len(records), 'price and saving pairs', prices)
 
 
-def render(document, data):
+def previews(page, data):
+    output = page.evaluate('''() => {
+        const prior = state.requirement;
+        const result = data.cases.flatMap(item => {
+            const axes = Object.keys(item.menus);
+            return (axes.length ? axes : [null]).map(axis => {
+                state.requirement = axis ?? 'both';
+                inspector.replaceChildren();
+                editPanel(item);
+                const boxes = [...inspector.querySelectorAll(':scope > .group')].filter(box =>
+                    box.querySelector('.eyebrow')?.textContent === 'Top structural check');
+                const previews = boxes.map(box => [box.querySelector('strong').textContent,
+                    box.querySelector('.hint').textContent, [...box.querySelectorAll('.pair')].map(pair =>
+                    [pair.firstChild.textContent, pair.lastChild.textContent])]);
+                return [inspector.dataset.mid, axis, previews];
+            });
+        });
+        state.requirement = prior;
+        return result;
+    }''')
+    expected = {(item['row']['mid'], axis): item['menus'].get(axis, {}).get('ranked', [])
+                for item in data['cases'] for axis in (item['menus'] or [None])}
+    counts = Counter()
+    for mid, axis, boxes in output:
+        ranked = expected.pop((mid, axis))
+        if not ranked:
+            require(not boxes, (mid, axis, 'unexpected preview'))
+            counts['withheld'] += 1
+            continue
+        (action, warning, fields), = boxes
+        top = ranked[0]
+        require(action == top['edit'] and warning == 'Model rank, not a verified win.', (mid, axis, 'top action'))
+        counts['ranked'] += 1
+        if top.get('edge'):
+            (label, value), = fields
+            require(label == 'Saving vs trigger', (mid, axis, 'preview units'))
+            displayed(value, top['recovery_ratio_pct'], (mid, axis))
+            counts['savings'] += 1
+        else:
+            require(not fields, (mid, axis, 'unattributed saving'))
+    require(not expected and all(counts[key] for key in ('withheld', 'ranked', 'savings')), 'preview coverage')
+    print('rendered previews', dict(counts))
+
+
+def render(document, data, check_previews=False):
     def interact(page):
         controls(page, data)
         panels(page, data)
         menus(page, data)
+        if check_previews:
+            previews(page, data)
 
     with sync_playwright() as engine:
         browser = launch(engine)
@@ -161,15 +207,17 @@ def render(document, data):
     print('offline interactions passed; no secondary resource, navigation or error flags')
 
 
-def audit(snapshot):
+def audit(snapshot, check_previews=False):
     with workspace(snapshot) as root, load(snapshot) as model:
         document = generate(root)
         data = parse(document, root)
         bind(root, data, model)
-        render(document, data)
+        render(document, data, check_previews)
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('viewer')
-    audit(Snapshot(parser.parse_args().viewer))
+    parser.add_argument('--previews', action='store_true')
+    args = parser.parse_args()
+    audit(Snapshot(args.viewer), args.previews)

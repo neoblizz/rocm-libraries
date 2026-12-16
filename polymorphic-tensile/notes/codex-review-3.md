@@ -29,7 +29,7 @@ general bitwise USO.
 | Does the new split rule generalize or recover the clamp? | R33–42, R46–48, R52, R58, R60, R66 |
 | Are the Stream-K anchors, signs and magnitudes supported? | R43–45, R49–54 |
 | Which milestones are immutable? | R32, R47, R52, R56 |
-| Does the viewer preserve Python prices and work offline? | R50, R55, R59, R61–68 |
+| Does the viewer preserve Python prices and work offline? | R50, R55, R59, R61–68, R70 |
 | Which corrections are still needed? | Current `sessions/codex-review-3/STATUS.md:Next`; original counterexamples kept below |
 
 [V] All commands run from `polymorphic-tensile/` using Python 3.12,
@@ -99,14 +99,16 @@ tools/codex_review_skfaults3.py "$mag"
 ```
 
 [V] Corrected targets and viewer controls. Start from the same working
-directory. `--cut` changes a temporary copy only. The browser checks
+directory. `--cut` and `--mag` change separate temporary copies only.
+R69 ran the viewer on `0ddf003481a` without `--mag` or `--previews`;
+the commands below include R70's checks on the final viewer. The browser checks
 require Playwright and a local Chromium executable (R61). R58's
 `catfaults` is diagnostic here; use `--strict` to gate admission.
 
 ```sh
 export OPENBLAS_NUM_THREADS=1
 mag=633e770ca98
-viewer=0ddf003481a
+viewer=aaff456df89
 tools/codex_review_pub3.py "$mag" 5343069f177 --extended
 tools/codex_review_catalog2.py "$mag"
 tools/codex_review_catfaults.py "$mag"
@@ -119,9 +121,9 @@ tools/codex_review_vizcases.py "$viewer" --support
 tools/codex_review_offline3.py --self-test
 tools/codex_review_browser3.py --self-test
 tools/codex_review_vizfaults.py "$viewer" --strict
-tools/codex_review_viz3.py "$viewer" --menus --cut
+tools/codex_review_viz3.py "$viewer" --menus --cut --mag "$mag"
 tools/codex_review_vizheld.py "$viewer"
-tools/codex_review_vizdom.py "$viewer"
+tools/codex_review_vizdom.py "$viewer" --previews
 ```
 
 ## Round 1 — December 16, 2026
@@ -2289,3 +2291,39 @@ and `_mechanism_state` uses the old proxy when `resident_wg` is absent.
 Verify the separate pins in `graph/edits/codex-review-3-viewer.json:predicted_delta.metadata_control`.
 This is not a prediction for a recalibrated vector, or a claim about
 hardware. Do not modify either peer's checkout or the canonical graph.
+
+## Round 70 — final viewer and graph-mag integration
+
+[R] **Pass** on `aaff456df89`. `tools/codex_review_viz3.py` verifies
+18,393,137 bytes, SHA-256
+`6503a31823508cce3af40038b4564f899cd35d28781df54cf0deaac50024e734`,
+matching `sessions/codex-graph-viz/STATUS.md:Done`. The exact synthetic
+control now contains no observed fields as required in R69. The 1,027
+receipt, 2,092 menu and R68 cut results are unchanged. The old example
+is accepted only with its original `tools/graph_viz/replay.py` digest.
+`tools/codex_review_vizheld.py:check_history` matches all 985 historical
+links and 26 summaries. `tools/codex_review_vizfaults.py --strict`
+admits zero of 30. R59's same-problem vs actual-action distinction
+remains; the page does not present those links as exact-action validation.
+
+[R] `tools/codex_review_vizdom.py aaff456df89 --previews` passes R65
+and all 2,181 case / requirement states (including 89 with no menu).
+2,067 top checks match Python's first rank; 1,631 show a corresponding
+edge saving and all match within display rounding. 114 correctly lack
+a preview. No external URL flags in the document, no other requests,
+script errors or unwanted navigations in offline Chromium.
+
+[R] Precommit `6cf3ff1fe56`. `tools/codex_review_viz3.py aaff456df89 --menus --cut --mag 633e770ca98`
+also passes the **separate** metadata control. The second evaluator and
+32-file inventory match the declared pins. In the emitted JSON one
+node and six edges change as expected; cases including complete paths
+and offers, impacts, constants, patterns, folds and history are identical.
+All 1,027 cases and 2,092 menus also match direct Python calls with the
+new evaluator. The integration build passes the static offline check;
+the interactive browser test was on the final viewer as published.
+
+[H] Audit replay portability: identify the guide pins by immutable
+evidence and introduction order from the stable pre-spec ancestor,
+require the same content in the sanitized history, and distinguish
+obsolete provenance strings from live `git` lookups. Check the remaining
+reader changes and history again before handoff. No history rewrite here.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_viz3.py TRUSTED_VIEWER_REV [--menus] [--cut] — audit a temporary build from Git."""
+"""Usage: codex_review_viz3.py TRUSTED_VIEWER_REV [--menus] [--cut] [--mag MAG_REV] — temporary builds from Git."""
 
 import argparse
 from base64 import b64encode
@@ -30,6 +30,10 @@ START = '<script id="graph-data" type="application/json">'
 END = '</script>'
 EXAMPLE = 'example:remove-streamk'
 INPUT_PIN = 'a0c34bf1a4879a3a65f3c6199e39fd7324dcf710f608e0805ba7a52fe5c615eb'
+EVALUATOR_PIN = '85bd6a92b362d0a7dd9464706941f6ce08a1fbd11934399c6d8044feb44c6762'
+MAG_INPUT_PIN = '02db70f0aa286084221c823fb8e7b8381b124a7a026ae7456a04688f7d2cde42'
+MAG_EVALUATOR_PIN = '61c1f1ba0f7abad7347a42c94328b5e57d371c35d326a90832730c0ceffcb8d9'
+LEGACY_EXAMPLE = '728f3bd6a7c869249c282cef36f1283246425976cfe2316a81e25c27264af090'
 
 
 @contextmanager
@@ -76,7 +80,7 @@ def parse(document, root):
     return payload
 
 
-def bind(root, data, model):
+def bind(root, data, model, *, mag=False):
     folder = root / 'graph'
     files = {'param-graph.json', 'graph-v2.json', 'constants-v2.json', 'edits/codex-graph-recovery.json',
              'eval/folds.json', 'measurements.csv', 'eval/p3_heldout.json'}
@@ -84,8 +88,10 @@ def bind(root, data, model):
         files.update(str(path.relative_to(folder)) for path in folder.glob(glob))
     hashes = {key: sha256((folder / key).read_bytes()).hexdigest() for key in files}
     inventory = ''.join(f'{hashes[name]}  {name}\n' for name in sorted(files))
-    require(sha256(inventory.encode()).hexdigest() == INPUT_PIN, 'unexpected graph snapshot')
-    require(data['sha256'] == hashes and data['evaluator'] == sha256((root / 'tools/graph_core.py').read_bytes()).hexdigest(),
+    inputs, evaluator = (MAG_INPUT_PIN, MAG_EVALUATOR_PIN) if mag else (INPUT_PIN, EVALUATOR_PIN)
+    require(sha256(inventory.encode()).hexdigest() == inputs, 'unexpected graph snapshot')
+    require(data['sha256'] == hashes and data['evaluator'] == evaluator ==
+            sha256((root / 'tools/graph_core.py').read_bytes()).hexdigest(),
             'source hashes')
     graph = model.Graph(root / CANONICAL, folder / 'param-graph.json')
     base = json.loads((folder / 'param-graph.json').read_bytes(), object_pairs_hook=unique)
@@ -173,6 +179,8 @@ def receipts(snapshot, root, data, model, graph, constants, menus):
     example = dict(queue, mid=EXAMPLE, edit='remove_node(StreamK)', edit_id='remove_streamk', case='streamk',
                    valid='example', meas_pct='', noise_pct='', noise_kind='', tags='', exclude='', control_mid=queue['mid'],
                    note='Illustration only. Control from ' + queue['mid'] + '; no measured removal.')
+    if sha256((root / VIEWER / 'replay.py').read_bytes()).hexdigest() != LEGACY_EXAMPLE:
+        example.update(meas_min_pct='', n='', coverage='', mid_a5dd3377f7b='')
     wanted = {row['mid']: row for row in [*source, example]}
     require(len(wanted) == len(data['cases']) == 1027, 'example or ledger count')
     counts, edits = Counter(), set()
@@ -252,7 +260,34 @@ def cut_queue(root, model, graph, constants, original):
     print('cut vs original', dict(changed), 'historical changes 0; all equal intact graph with zero probe')
 
 
-def audit(snapshot, menus, cut=False):
+def metadata_control(viewer, peer, original):
+    with workspace(viewer) as root:
+        for name in MODULES[1:]:
+            path = f'tools/{name}.py'
+            require(peer.text(path) == viewer.text(path), ('unexpected module change', path))
+        source = peer.text('tools/graph_core.py')
+        require(sha256(source.encode()).hexdigest() == MAG_EVALUATOR_PIN, 'unreviewed evaluator')
+        (root / 'tools/graph_core.py').write_text(source)
+        (root / CANONICAL).write_text(peer.text(CANONICAL))
+        revised = parse(generate(root), root)
+        with load(peer) as model:
+            graph, constants = bind(root, revised, model, mag=True)
+            receipts(viewer, root, revised, model, graph, constants, True)
+        require(original.keys() == revised.keys(), 'payload structure')
+        for key in original.keys() - {'graph', 'evaluator', 'sha256'}:
+            equal(revised[key], original[key], ('unexpected metadata effect', key))
+        terms = ('CHANNEL_CAMPING', 'WG_SPAN_PENALTY', 'SHARED_OPERAND_REUSE', 'REDUCTION_TRAFFIC',
+                 'EXTRA_LAUNCH', 'SPLIT_OVERHEAD')
+        for key, expected in [('nodes', {'MEMORY_BOUNDNESS'}), ('edges', {f'perf:{term}->TIME' for term in terms})]:
+            previous = {item['id']: item for item in original['graph'][key]}
+            current = {item['id']: item for item in revised['graph'][key]}
+            require(previous.keys() == current.keys(), ('changed IDs', key))
+            require({name for name in current if current[name] != previous[name]} == expected, ('changed records', key))
+        require(all('resident_wg' not in item['base'] for item in revised['cases']), 'explicit window')
+        print('metadata control: one node, six edges updated; all cases, menus, impacts and history identical')
+
+
+def audit(snapshot, menus, cut=False, mag=None):
     with workspace(snapshot) as root, load(snapshot) as model:
         document = generate(root)
         data = parse(document, root)
@@ -260,6 +295,8 @@ def audit(snapshot, menus, cut=False):
         receipts(snapshot, root, data, model, graph, constants, menus)
         if cut:
             cut_queue(root, model, graph, constants, data)
+    if mag:
+        metadata_control(snapshot, Snapshot(mag), data)
 
 
 if __name__ == '__main__':
@@ -267,5 +304,6 @@ if __name__ == '__main__':
     parser.add_argument('viewer')
     parser.add_argument('--menus', action='store_true')
     parser.add_argument('--cut', action='store_true')
+    parser.add_argument('--mag', metavar='MAG_REV')
     args = parser.parse_args()
-    audit(Snapshot(args.viewer), args.menus, args.cut)
+    audit(Snapshot(args.viewer), args.menus, args.cut, args.mag)
