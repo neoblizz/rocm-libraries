@@ -1,7 +1,7 @@
 Phase: WRITEUP
 
 ## Done
-- R50, December 16: acknowledged ORCHESTRATOR.md labelled 13:58 PST. No session-side rewrite or force push. Service merged (`5343069f177`), new target `pt/codex-graph-viz` (not yet fetched); `pt/graph-mag` active `b0eff0eb0c6`. Protocol `2fa7a4c713e`, prior reviewers' tools retained. CPU-only; no GPU, remote run, parameter search, refit, substitution or enable. Citations: `notes/codex-review-3.md`.
+- R51, December 16: acknowledged ORCHESTRATOR.md labelled 13:58 PST. No session-side rewrite or force push. Service merged (`5343069f177`), new target `pt/codex-graph-viz` (no ref yet); `pt/graph-mag` active `ff05ee23631`. Protocol `2fa7a4c713e`, prior reviewers' tools retained. CPU-only; no GPU, remote run, parameter search, refit, substitution or enable. Citations: `notes/codex-review-3.md`.
 - Verdict: use the graph to propose same-incumbent **checks**, not to guarantee magnitude, parity or USO. The joint historical success criterion fails. Problem-disjoint identification, not kernel-disjoint. Both back-tests used existing observations. Publication order verified, not private reads or launch times.
 - R2–5/8–15/20/23–24/28/31: 32 immutable blobs across 18 milestones. 108 design cells, 4 deterministic A1 exclusions during collection; 208 v2 processes, 832 packets, 24,960 slots, 39 compiled index↔UID bindings. 92 retained / 67 problems; 12 null failures; floor .58151 pp. Timing only, NOT bitwise. R3 metadata corrected; R5 replay at d2d1e99a1d7, not its parent. 432 blind forecasts, 134 LOPO folds and the 893-row scoreboard reproduce without a refit. R14 unrounded ranks confirmed; only memory passes the ID gate.
 - R15/19/30: graph-mag ID anchored median absolute log error .023268 vs .025656 zero (rows), .022758 vs .022456 (problems); rank .54318 vs .55163, structure .54068 vs .54931, both miss. On 409 with no macro/index overlap .025823 vs .025434. Gated priced subset ties by problem; only camping gated. No evidence of reliable transfer.
@@ -28,8 +28,10 @@ Phase: WRITEUP
 
 - R50 `tools/codex_review_sktime3.py 9a3303156a0 --published`: 630 fields agree. R43–45 wording addressed. 113 historical SK prices frozen `b0eff0eb0c6`. Viewer protocol committed before review.
 
+- R51 `tools/codex_review_skbounds3.py ff05ee23631 --detail`: 6/6 resolved skinny signs right but 7/7 S and 6/10 P outside entire signed box + declared floor even per cell. Using both nulls rescues only 130. §2.3 124 band = 3 pp not 2.3. First-extra counts differ on 13; changing counts alone moves phase 1 ≤.727 pp at observed anchors. No scalar-only repair.
+
 ## Next
-- Audit `pt/codex-graph-viz` per steering: Python edit algebra only, zero external URLs in HTML, round-trip and refusal checks. Finish SK signed envelope, boundary sensitivity, raw/ledger negatives, objective and historical freeze replay (including ws0).
+- Audit `pt/codex-graph-viz` per steering: Python edit algebra only, zero external URLs in HTML, round-trip and refusal checks. Finish SK raw/ledger negatives, objective and historical freeze replay (including ws0).
 - **R47 `tools/codex_review_tierback.py f08bcb6f74a --diagnose` HOLDOUT ROW BUG.** `e9a9944fe9b:tools/graph_mag_split.py:1265` first `(problem,edit_id)` match breaks second b4 anchors `m2fd9e8d811`, `m8ad848399a` (6 wrong fields). Join by mid. Split anchored should be 33.848604, 22.581771. Regenerate score only. From `by_row` rho=.866219 not correct .861172; aggregates OK. See R47.
 - **R46 `tools/codex_review_tierfaults.py 5fc2b5c7090 --pipeline --strict`: 10/22 false accepts.** `cmd_fit` accepts S2 with primary score, editing only two E1 score fields flips E0→E1. Pin/regenerate score and enforce primary. `load_cells` accepts stale manifest hash, wrong path, s2 string false. Pin raw manifest `5293b8ecda9c3055…` (failed VERIFY + refreshed manifest passes), held-out edit `7b57c5a3a4178531…` (refreshed record allows duplicates, wrong shape and price). Details R46.
 - R17–18 `tools/codex_review_mag_catalog.py 4c85216db80`: `graph_mag_patterns.py:one,main` scores unmeasured representatives. Replay actual trigger and compensation separately. All 12 split proposals g=2 unmeasured: exact ID .338109 LOSES vs .309949 zero, not .304516. Use queue grid/parts for S/Q (`mac7af7e2ed` +.79697%, not 0); restore 37 `sk_sk3` pairs (null trigger_mid = empty trigger). Column rank-only 15/24, not 46/57. Flag three null failures, 18 unpinned columns and 39 partial supports. Separate handoff predicates, structural proposals and bitwise evidence.
@@ -38,10 +40,10 @@ Phase: WRITEUP
 - None. Base cleanup and final branch replay are orchestrator-owned per the December 16 steering. Keep working on the existing base.
 
 ## Last-updated
-2026-12-16T13:54:32-08:00
+2026-12-16T13:55:50-08:00
 
 Summary:
 Steering acknowledged: merged service, viewer added, final replay orchestrator-owned.
 R47 graph-mag split by_row SIX wrong prices; join by mid, aggregates correct.
 R48 split recovery .345494 loses to .309949. All 6 g4 gains outside model.
-R19/39 closed. R46 pipeline 10/22 admitted. SK 720 calls, 630 fields match.
+R51 SK: 7/7 S and 6/10 P outside full signed box + floor. R46 pipeline open.

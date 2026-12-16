@@ -1609,3 +1609,42 @@ all 630 published fields. `9a3303156a0:notes/graph-mag-sk.md:28,99,149,153,258,2
 addresses R43–45 wording and predeclares a queue-prior control. The
 113-row forecast `b0eff0eb0c6` is now published, before a score on this
 fetch. Still test R43, R45 and R49 as declared.
+
+## Round 51 — six correct skinny signs, seven unattainable magnitudes
+
+[R] `tools/codex_review_skbounds3.py ff05ee23631 --detail` evaluates
+R43's analytic envelope and verifies the extrema by substitution into
+the anchored equation at the endpoints and the clamped floor crossing.
+Bounds from `tools/graph_core_eval.py:BOUNDS`; fixed frozen paths and
+incumbent medians. Every row may have its **own** constants. The upper
+bound is the slowest SK delta still allowed, not a fitted forecast.
+
+| cell | slowest % | measured % | outside by pp | max(both nulls, 1%) |
+|---|---:|---:|---:|---:|
+| 124 | −19.839 | +2.093 | 21.931 | 1.846 |
+| 125 | −46.506 | −11.081 | 35.425 | 1.577 |
+| 126 | −59.160 | −34.930 | 24.230 | 3.579 |
+| 127 | −78.800 | −65.749 | 13.051 | 2.678 |
+| 128 | −36.535 | −33.564 | 2.970 | 1.455 |
+| 129 | −60.721 | −45.087 | 15.634 | 1.767 |
+| 130 | −89.133 | −87.999 | 1.134 | 5.863 |
+
+[R] All seven miss after **one declared floor** (1 pp); six after
+R49's two-null sensitivity. Correct phase-1 signs on 6/6 resolved by
+`notes/graph-mag-sk.md:§1.8.5`. 124 is inside **3** pp, not the 2.3
+printed in `9a3303156a0:notes/graph-mag-sk.md:§2.3`. Outside either
+floor on P: 114–118 and 120; none on W or C. Frozen anchored phase-1
+median log error WPC .045496 vs .029945 zero; S .646024 vs .429713.
+ID point S .650244. This is a stronger, conditional magnitude failure,
+not a sign or statistical test, and it needs no parameter search.
+
+[R] R45 boundary diagnostic `corrected`: at default static first-extra
+mapping, the max-iteration path is unchanged on all 30. Exact interior
+cuts or maximum touched tiles differ for **all ten P** and three S.
+Example 113: 150 not 268 cuts. 111: two not three segments. Parallel
+126: 266/1 instead of 299/2. At measured anchors changing only those
+counts moves the frozen prior by ≤.021739 pp and phase 1 by ≤.726961
+pp, **none** beyond floor. The same contrast at the later ID vector
+exceeds floor only on 111 (1.559520 pp). Not transferable to other
+anchors: phase 1 moves by up to 22.261853 pp on the illustrative inputs.
+Counting cuts correctly is not the missing large penalty on S.

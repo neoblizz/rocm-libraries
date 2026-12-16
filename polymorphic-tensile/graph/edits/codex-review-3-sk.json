@@ -44,6 +44,24 @@
     "slots": 720, "blocks": 180, "retained": 30, "floor_at_one_percent": 15,
     "median_pct": {"W": -0.7296, "P": 2.80385, "C": 4.2167, "S": -34.9304},
     "edit_null_over_5_pct": {"121": 6.6928, "130": 5.8628},
+    "attainability": {
+      "predeclared": "cacd29c36af", "units": "anchored latency delta percent, full signed domain, gap in percentage points before noise allowance",
+      "S_cells": [124,125,126,127,128,129,130],
+      "S_upper_pct": [-19.83878,-46.50582,-59.16038,-78.79979,-36.53474,-60.72135,-89.133],
+      "S_measured_pct": [2.0927,-11.0807,-34.9304,-65.749,-33.5644,-45.0875,-87.999],
+      "S_gap_pp": [21.93148,35.42512,24.22998,13.05079,2.97034,15.63385,1.134],
+      "S_missing_at_declared_floor": 7, "S_missing_at_max_both_nulls": 6,
+      "S_resolved_correct_sign": 6, "S_resolved": 6,
+      "P_missing_at_either_floor": [114,115,116,117,118,120], "WC_missing": 0,
+      "inference": "Even cellwise choice of the three bounded constants cannot reproduce these magnitudes in the original structure. Not a statistical confidence bound."
+    },
+    "launch_counts": {
+      "predeclared": "045f655826f", "changed": [111,112,113,114,115,116,117,118,119,120,126,127,129],
+      "max_abs_change_pp_at_measured_anchor": {"phase1": 0.726961, "priors": 0.021739, "ID_descriptive": 1.55952},
+      "above_one_floor": {"phase1": [], "priors": [], "ID_descriptive": [111]},
+      "inference": "Under the declared static first-extra mapping, changing just these counts cannot repair the large skinny errors."
+    },
+    "replay": "tools/codex_review_skbounds3.py:diagnose,corrected; notes/codex-review-3.md:Round 51",
     "note": "Incumbent-only null defines retention. Do not change the mask. Check sign and interval resolution separately under max of both within-arm nulls."
   },
   "evidence": ["e62129940a2:notes/graph-mag-sk.md:1.3-1.8", "e62129940a2:graph/edits/graph-mag-sk-frozen.json", "e62129940a2:tools/graph_core.py:streamk_from_structure", "e62129940a2:tools/graph_core_eval.py:BOUNDS,predict_row", "tools/codex_review_skprobe3.py:audit", "tools/codex_review_skdesign3.py:history,replay", "tools/codex_review_sktime3.py:archive,reduce_cell", "notes/codex-review-3.md:Rounds 43-49"]
