@@ -6,7 +6,9 @@ remote). Labels: **[V]** verified from source with `path:line`, **[M]** measured
 
 Implementation: `tools/feature_enable.py`. Prediction tables:
 `data/feature_enable_streamk_gfx942.csv`, `data/feature_enable_streamk_gfx950.csv`.
-CPU codegen results: `data/feature_enable_codegen_gfx942.csv`.
+CPU codegen results: `data/feature_enable_codegen_gfx942.csv`,
+`data/feature_enable_codegen_gfx950.csv`. Guarded-check sets:
+`data/feature_enable_checks_gfx942.csv`, `data/feature_enable_checks_gfx950.csv`.
 
 ---
 
@@ -23,9 +25,9 @@ against a different baseline and do not compare with the actively tuned grid-bas
    a graph edit to the *same* solution the library already selects. **[M]** On gfx942 this works:
    converting a shipped data-parallel incumbent to Stream-K changes 8 derived parameters and leaves
    MacroTile, DepthU, ThreadTile, WorkGroup, MIWaveTile, the LDS layout, PrefetchGlobalRead and
-   GlobalReadVectorWidth **untouched**; LDS is byte-for-byte identical and VGPR never rises, so the
-   edit cannot cost occupancy (§3). The edit is local in the parameter graph, and that locality is
-   what makes it affordable.
+   GlobalReadVectorWidth **untouched**; LDS is byte-for-byte identical on every kernel generated,
+   and on gfx942 VGPR never rises (§3). The edit is local in the parameter graph, and that locality
+   is what makes it affordable.
 2. **Most entries are provably inert, and the proof is free.** **[V]** The shipped host itself
    refuses to run Stream-K on most shapes: `correct_sk_grid_for_partial_tiles` returns the
    data-parallel grid whenever data-parallel already fills its waves to 80 % *and* some workgroup
@@ -34,7 +36,7 @@ against a different baseline and do not compare with the actively tuned grid-bas
    `grid == tiles` whenever K is too short to split. On gfx942 that accounts for **80.5 %** of
    default-reachable size entries, with a delta of exactly zero and no measurement needed (§4.1).
    A further **15.9 %** fall to the incumbent's own auto-GSU, which already performs Stream-K's
-   k-split wherever the grid under-fills the device (§4.2). **231 802 entries — 0.65 % — survive
+   k-split wherever the grid under-fills the device (§4.2). **197 826 entries — 0.56 % — survive
    as candidates.**
 3. **What is left is a bound, not a prediction, and the bound is what you measure.** The structural
    model gives two ends — the gain if the added parallelism is realised, the loss if the device was
@@ -43,7 +45,7 @@ against a different baseline and do not compare with the actively tuned grid-bas
    collapses them (§5, §6).
 
 **The saving this buys, stated plainly.** Not "we predicted the speedups". It is: of 38.5 M shipped
-gfx942 size entries, the procedure retires **99.35 % with arithmetic** and hands back a check set of
+gfx942 size entries, the procedure retires **99.4 % with arithmetic** and hands back a check set of
 **45 cells** (§6). That is the same split that `notes/graph-edit-procedure.md` §0 found for the
 StaggerU edit — stratification is reliable, magnitude prediction is not — reproduced here on an
 *add-a-node* edit rather than a remove-a-node one.
@@ -51,7 +53,7 @@ StaggerU edit — stratification is reliable, magnitude prediction is not — re
 **And the answer phase 1 actually gives for Stream-K on gfx942 is mostly "no".** The regime where
 Stream-K was expected to win (`notes/streamk-graph-edit.md` §5.2: low tiles/CU, long K) is the
 regime where the shipped library's auto-GSU is already splitting K, and the model predicts Stream-K
-*loses* there by a median +3.12 %. That is a result, not a failure to find one, and it was reached
+*loses* there by a median +5.36 %. That is a result, not a failure to find one, and it was reached
 without a single GPU run.
 
 ---
@@ -220,11 +222,75 @@ Three host obligations follow, and each is a *hard* requirement, not a tuning ch
 size entry actually selects, overrides only the policy keys, and drives the real TensileLite kernel
 writer on the CPU. Register and LDS numbers are read from each kernel's own metadata.
 
-<!--CODEGEN-TABLE-->
+**[M] gfx942**, 24 shipped `gfx942/GridBased` incumbents that a size entry actually selects, spanning
+22 distinct geometries from MT 16x16xDU64 to MT 448x96xDU128 and shipped `GlobalSplitU` in
+{-1, 1, 2, 4, 7, 8, 9, 16}. **[M] gfx950**, 10 incumbents, MT 16x16xDU32 to MT 128x256xDU32. Full
+rows: `data/feature_enable_codegen_gfx942.csv`, `data/feature_enable_codegen_gfx950.csv`.
 
-Readings:
+| | gfx942 (24) | gfx950 (10) |
+|---|---|---|
+| incumbent (`base`) generates | 24 / 24 | 10 / 10 |
+| `sk3` = StreamK/StaticGrid | **19** ok, 4 rejected, 1 edit-dropped | **8** ok, 2 rejected |
+| `sk5` = StreamK/Hybrid | 19 ok, 4 rejected, 1 empty | 8 ok, 2 rejected |
+| `sk5_ws` = Hybrid + WorkQueueStealing | 18 ok, 4 rejected, 1 empty, 1 edit-dropped | 8 ok, 2 rejected |
+| d(LDS), `sk3` vs incumbent | **0 on every kernel** | **0 on every kernel** |
+| d(VGPR), `sk3` | 0 (x11), -2 (x6), -8 (x2) — **never rises** | 0 (x5), +1 (x1), +3 (x2) |
+| d(SGPR), `sk3` | +9 … +29, median +17 | +14 … +26, median +20 |
+| d(instructions), `sk3` | -45.8 % … +9.7 %, median **-3.4 %** | -8.2 % … +5.6 %, median **-4.5 %** |
+| Hybrid over `sk3` | +2.3 % … +15.4 %, median +9.4 % | +2.8 % … +14.9 %, median +8.9 % |
+| WorkQueueStealing over Hybrid | **exactly +44 instructions on all 18** | **exactly +44 on all 8** |
 
-<!--CODEGEN-READINGS-->
+### 3.1 Readings
+
+1. **[M] The edit does not cost LDS, and on gfx942 it does not cost VGPR either.** LDS is
+   byte-identical on all 27 generated pairs; on gfx942 VGPR is unchanged or *lower* (the GSU
+   multiple-buffer accumulation machinery goes away with `GlobalSplitU -> 0`). On gfx950 VGPR rose
+   by 1 or 3 on three kernels — small, but whether that crosses an allocation-granularity boundary
+   is per-kernel and was **not** checked here. SGPR rises by 9-29 everywhere and stays below the
+   limit except in the one overflow case below.
+2. **[M] The edit is often *cheaper* in instructions.** Median `sk3` is -3.4 % (gfx942) and -4.5 %
+   (gfx950) against the data-parallel incumbent, with one kernel at -45.8 %. This inverts the
+   expectation set by `notes/streamk-graph-edit.md` §4, which measured Stream-K *policy* changes on
+   kernels that were already Stream-K and saw costs. Converting a data-parallel incumbent is a
+   different edit: it *removes* the GSU accumulation path at the same time as it adds the Stream-K
+   one. The instruction count is not a runtime claim either way; it is reported because it is the
+   only cost this step can measure without a GPU.
+3. **[M] WorkQueueStealing costs exactly +44 instructions**, on all 26 kernels where it applied,
+   across both architectures and over a 28x range of kernel size. This reproduces
+   `notes/streamk-graph-edit.md` §4's constant on a disjoint sample — there, kernels that already
+   shipped as Stream-K; here, converted data-parallel incumbents.
+4. **[V] Two real validity limits, found by running the generator rather than reading it.**
+   - *Complex data types*: `reject("Complex datatype kernel does not support StreamK with
+     MIArchVgpr yet.")`, `SolutionStructs/Solution.py:4359-4362`. All 4 gfx942 rejections.
+   - *Grouped GEMM*: `reject("Grouped GEMM is not supported with persistent execution")`,
+     `SolutionStructs/Solution.py:3349`. Both gfx950 rejections.
+   Neither is in the parameter graph as an edge, because both are guarded by the problem type
+   rather than by a tuning parameter.
+
+### 3.2 Two silent failure modes, and why step 2 is not optional
+
+Both were found on real shipped gfx942 incumbents, and **neither raises, rejects, or sets
+`Valid: False`.** A harness that trusts `Valid` records them as successes.
+
+- **[M] The edit is silently discarded.** On `aquavanjaram_Cijk_Alik_Bjlk_F8B8NB8NS_…` solution 480
+  (MT 128x96, DepthU 256, `GlobalSplitU = -1`, `GlobalSplitUAlgorithm = MultipleBufferSingleKernel`),
+  requesting `TileProcessingStrategy=StreamK, WorkAssignment=StaticGrid` yields a solution whose
+  resolved state is `TileProcessingStrategy=None, WorkAssignment=StaticGrid, GlobalSplitU=2`, with
+  `Valid=True` and `RejectReason=None`. `ExecutionPolicy.normalize_execution_policy` resolves the
+  same input correctly in isolation (`StreamK / StaticGrid / _PersistentLoop=True`), so the drop
+  happens later, inside `Solution`'s derived-parameter pass. The `Hybrid` spelling of the same edit
+  on the same solution *did* apply. **[H]** The mechanism is not established here; the reproducer
+  is one `feature_enable.py closure --logic … --solution 480 --variant sk3` away.
+- **[M] The generator emits empty assembly.** The same kernel, and one other, print
+  `warning: Number of SGPRS (106 …) overflowed max SGPRS (102)` followed by
+  `Tensile::WARNING: Failed to generate assembly source code … error 2`, and return an empty
+  string rather than `None`. This is the SGPR cost of row 7 of the table landing on a kernel that
+  had no headroom.
+
+`feature_enable.py codegen` now checks both: it compares the *resolved* policy against the
+requested one and treats empty assembly as a failure. Before that check, this sweep reported
+24/24 success.
+
 
 ---
 
@@ -244,13 +310,13 @@ over all 38 486 777):
 
 | stratum | entries | share | median delta_best | median delta_worst | candidates |
 |---|---:|---:|---:|---:|---:|
-| S0b inert: grid == tiles, K too short to split | 13 931 453 | 39.18 % | +0.00 % | +0.00 % | 0 |
+| S0b inert: grid == tiles, K too short to split | 13 932 333 | 39.18 % | +0.00 % | +0.00 % | 0 |
 | S0c inert: grid == tiles, streaming grid collapses to DP | 12 499 349 | 35.15 % | +0.00 % | +0.00 % | 0 |
-| S4 GSU incumbent (auto GSU) | 5 640 433 | 15.86 % | +3.12 % | +13.76 % | 0 |
+| S4 GSU incumbent (auto GSU) | 5 640 433 | 15.86 % | +5.36 % | +18.75 % | **0** |
 | S0a inert: host degrades Stream-K to DP | 2 209 390 | 6.21 % | +0.00 % | +0.00 % | 0 |
-| S2 streaming: grid < tiles, tail-wave loss removed | 1 062 242 | 2.99 % | +0.21 % | +6.55 % | 214 959 |
-| S4 GSU incumbent (explicit GSU > 1) | 216 414 | 0.61 % | +3.12 % | +18.75 % | 14 686 |
-| S1 k-split: tiles < CU | 2 174 | 0.01 % | **-49.48 %** | +3.12 % | 2 157 |
+| S2 streaming: grid < tiles, tail-wave loss removed | 1 062 242 | 2.99 % | +0.60 % | +12.77 % | 183 460 |
+| S4 GSU incumbent (explicit GSU > 1) | 215 534 | 0.61 % | +3.59 % | +23.14 % | 12 210 |
+| S1 k-split: tiles < CU | 2 174 | 0.01 % | **-49.48 %** | +3.12 % | 2 156 |
 
 Separately, 57 249 entries (0.15 % of the architecture) already select a Stream-K incumbent (S5)
 and 345 record no policy at all (S6).
@@ -259,7 +325,7 @@ and 345 record no policy at all (S6).
 shipped host hands the incumbent and the edited kernel the *same* decomposition. 79.72 % across all
 gfx942 device profiles.
 
-**Candidates: 231 802, i.e. 0.65 %.** Everything else keeps the incumbent by arithmetic.
+**Candidates: 197 826, i.e. 0.56 %** (239 765 / 0.62 % over all gfx942 device profiles). Everything else keeps the incumbent by arithmetic.
 
 ### 4.2 The correction that mattered most: `GlobalSplitU = -1`
 
@@ -272,8 +338,8 @@ and the median `delta_best` was **-49.9 %** — a very large predicted win.
 That was wrong, and the graph is what said so. `GSULimit1 = floor(CU / tiles)` is exactly the
 quantity Stream-K's own k-split ladder uses, so **for an under-filled grid the library is already
 doing what Stream-K would do**. Resolving the auto value moves 5 640 433 of those entries into S4,
-where the median `delta_best` is **+3.12 %** — a predicted *loss* — and **zero** of them are
-candidates. The whole candidate set falls from 6 320 620 to 280 222.
+where the median `delta_best` is **+5.36 %** — a predicted *loss* — and **zero** of them are
+candidates. The whole candidate set falls from 6 320 620 to 239 765, a factor of 26.
 
 This is the single most useful result of phase 1, and it is a *negative* one: the largest apparent
 opportunity for Stream-K on gfx942 is already taken by the library's own auto-GSU. It also shows
@@ -284,17 +350,17 @@ by measuring anything.
 
 **[V]** gfx950 is 94.85 % Stream-K already (21 764 of 22 945 entries select a Stream-K incumbent),
 which independently reproduces `notes/streamk-graph-edit.md` §3.1's 99.43 %-of-solutions figure at
-the *entry* level. Of the 960 remaining main-profile entries, 47.71 % are inert and **51 are
+the *entry* level. Of the 960 remaining main-profile entries, 47.71 % are inert and **49 are
 candidates**.
 
 | stratum | entries | share | median delta_best | median delta_worst | candidates |
 |---|---:|---:|---:|---:|---:|
-| S2 streaming | 451 | 46.98 % | +1.56 % | +4.69 % | 6 |
+| S2 streaming | 451 | 46.98 % | +1.56 % | +6.25 % | 6 |
 | S0b inert | 287 | 29.90 % | +0.00 % | +0.00 % | 0 |
 | S0c inert | 117 | 12.19 % | +0.00 % | +0.00 % | 0 |
 | S0a inert | 54 | 5.62 % | +0.00 % | +0.00 % | 0 |
-| S1 k-split | 42 | 4.38 % | -50.62 % | +80.42 % | 42 |
-| S4 GSU incumbent | 9 | 0.94 % | +13.61 % | +95.31 % | 3 |
+| S1 k-split | 42 | 4.38 % | -34.59 % | +110.42 % | 40 |
+| S4 GSU incumbent | 9 | 0.94 % | +27.21 % | +107.29 % | 3 |
 
 **The honest reading of gfx950 is that the procedure has nothing to do there.** That is a useful
 answer, and it is also a sanity check: a stratifier that found a large opportunity on an
@@ -307,7 +373,7 @@ largest gfx942 cells:
 
 | stratum | tiles/CU | K iters | entries | share | med delta_best | med delta_worst |
 |---|---|---|---:|---:|---:|---:|
-| S4 | <0.5 | >=128 | 4 396 328 | 12.36 % | +4.4 % | +25.1 % |
+| S4 | <0.5 | >=128 | 4 396 328 | 12.36 % | +7.3 % | +30.9 % |
 | S0b | 0.5-1 | >=128 | 4 138 440 | 11.64 % | +0.0 % | +0.0 % |
 | S0b | 0.5-1 | 32-127 | 3 841 266 | 10.80 % | +0.0 % | +0.0 % |
 | S0c | 2-8 | 32-127 | 3 448 003 | 9.70 % | +0.0 % | +0.0 % |
@@ -410,9 +476,9 @@ Committed sets: `data/feature_enable_checks_gfx942.csv` (45 cells),
 |---|---:|---:|---|
 | S0a / S0b / S0c (inert) | 28 640 192 | 9 **controls** | a control cell that moves by more than the noise floor falsifies the inert class — i.e. the transcription of the host grid rule, which is the load-bearing claim of §4 |
 | S1 k-split | 2 174 | 9 | measured delta has the opposite sign, or falls outside `predicted_delta ± band` on more than half the cells |
-| S2 streaming | 1 062 242 | 9 | as above; this is the `confidence = point` stratum, so it is the one the model can actually be wrong about |
-| S4 GSU incumbent (explicit) | 216 414 | 9 | as above |
-| S4 GSU incumbent (auto) | 5 640 433 | 9 | as above; also checks the `calculateAutoGSU` transcription of §4.2 |
+| S2 streaming | 1 062 242 | 9 | as above; the `confidence = point` stratum, so the one the model can actually be wrong about |
+| S4 GSU incumbent (explicit) | 215 534 | 9 | as above |
+| S4 GSU incumbent (auto) | 5 640 433 | 9 | as above, **and** it is the only direct test of the `calculateAutoGSU` transcription that §4.2 turns on |
 
 **45 cells for 35.6 M size entries.** Each cell is `(M, N, B, K)` plus the incumbent's solution
 index, so the arms are the incumbent kernel and its `sk3` variant (add `sk5`, `sk5_ws` with
@@ -494,6 +560,19 @@ construction*, in exactly the S2 streaming stratum where the model predicts the 
   what the host does (`std::max(CUOccupancy, 1)`). Where the true occupancy is higher the
   incumbent's wave count is overstated and the inert class is *under*-counted — the error is in the
   conservative direction, but it is an error.
+- **The S4 comparison is asymmetric against Stream-K.** The edit removes the incumbent's GSU
+  reduction pass as well as its K-split, and the model credits the removed split but not the
+  removed reduction. So S4's predicted loss is an over-estimate of the loss, by an amount the
+  model does not bound. This matters for 5.86 M entries and is the first thing to fix if the S4
+  guarded checks disagree with the prediction.
+- **`calculateAutoGSU` is transcribed only in part.** The MBSK synchronizer-capacity clause
+  (`ContractionSolution.cpp:1773-1789`) and the uint32 launch-grid cap (`:1794-1800`) are omitted;
+  both can only *lower* the incumbent's GSU, so the transcription is an upper bound on the
+  incumbent's own K-split and therefore conservative in the direction of crediting the incumbent.
+- **One sampled incumbent in 24 silently discarded the edit** (§3.2) and the mechanism is not
+  established. If that behaviour is widespread rather than particular to the
+  `MultipleBufferSingleKernel` + `GSU = -1` combination, the share of entries the edit can reach is
+  smaller than §4 says.
 - **Stealing is out of reach on the shipped gfx942 library** and this note does not change that:
   `WorkQueueStealing` needs a dynamic or hybrid assignment, which gfx942 ships nowhere
   (`notes/streamk-graph-edit.md` §3.1).
@@ -549,8 +628,12 @@ python3 $P/tools/feature_enable.py closure \
 # 3. validity + cost of the edit over a geometry-spanning sample (CPU, no GPU)
 PATH=/opt/rocm/llvm/bin:$PATH PYTHONPATH=<build>/tensilelite/rocisa \
 python3 $P/tools/feature_enable.py codegen --arch aquavanjaram --group gfx942/GridBased \
-    --dataparallel-only --selected-only --sample 24 \
+    --dataparallel-only --selected-only --sample 24 --jobs 12 \
     --csv $P/data/feature_enable_codegen_gfx942.csv
+PATH=/opt/rocm/llvm/bin:$PATH PYTHONPATH=<build>/tensilelite/rocisa \
+python3 $P/tools/feature_enable.py codegen --arch gfx950 --group gfx950/GridBased \
+    --dataparallel-only --selected-only --sample 10 --jobs 6 \
+    --csv $P/data/feature_enable_codegen_gfx950.csv
 
 # 4-5. stratify the whole library and bound the delta (free, no generator needed)
 python3 $P/tools/feature_enable.py predict --arch aquavanjaram \
@@ -559,12 +642,12 @@ python3 $P/tools/feature_enable.py predict --arch gfx950 \
     --summary-csv $P/data/feature_enable_streamk_gfx950.csv
 
 # 6. the guarded-check set (needs the per-entry CSV, which is large: keep it out of git)
-python3 $P/tools/feature_enable.py predict --arch aquavanjaram --group gfx942/GridBased \
+python3 $P/tools/feature_enable.py predict --arch aquavanjaram --jobs 12 \
     --csv ~/pt-data/feature-enable/entries_gfx942.csv \
     --summary-csv $P/data/feature_enable_streamk_gfx942.csv
 python3 $P/tools/feature_enable.py checks \
-    --predictions ~/pt-data/feature-enable/entries_gfx942.csv \
-    --out $P/data/feature_enable_checks_gfx942.csv
+    --predictions ~/pt-data/feature-enable/entries_gfx942.csv --group gfx942/ \
+    --per-stratum 8 --out $P/data/feature_enable_checks_gfx942.csv
 ```
 
 Large intermediates live under `~/pt-data/feature-enable/`; only the per-regime tables and the
