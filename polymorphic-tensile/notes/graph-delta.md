@@ -385,7 +385,92 @@ Arms: `base` (shipped stagger) · `su0` = `TENSILE_FIXED_STAGGERU=0`, numericall
 `uso:mandatory` · `map0` = `TENSILE_FIXED_STAGGERU_MAPPING=0` (option A) · `map1` =
 `TENSILE_FIXED_STAGGERU_MAPPING=1`.
 
-<!-- RESULTS -->
+### 6.1 What each arm actually launches with
+
+Required by the orchestrator steering of ~22:45, and not inferable from the env vars that were
+set. `bench/gfx1201/graph_delta_args_probe.sh` runs each arm under `TENSILE_DB=0x8040`
+(`Debug.cpp:72-75,102-105`) and `bench/gfx1201/graph_delta_args_parse.py` decodes
+`internalArgs` — the packed word of `ContractionSolution.hpp:899-906` — offline. Eight
+(shape, token) cells x five arms; the full table is `~/pt-data/graph-delta/graph_delta_args.csv`.
+`[M]`
+
+| arm | USO attribute | internalArg0 | StaggerU | strideShift | StaggerUMapping |
+|---|---|---|---|---|---|
+| `base` | off | `0x01200001` * | 32 | 1 * | **0** |
+| `map0` | off | `0x01200001` * | 32 | 1 * | **0** |
+| `map1` | off | `0x21200001` * | 32 | 1 * | **1** |
+| `su0` | off | `0x01000001` * | **0** | 1 (inert without a stagger) | 0 |
+| `uso1` | **on** | `0x00000001` | **0** | **0** | **0** |
+
+\* the shipped stride shift varies by shape (0, 1 or 2 across the eight cells); the StaggerU and
+mapping columns do not.
+
+Two things fall out, and the second changes how the rest of §6 must be read.
+
+1. **The `uso1` row is the incumbent clamp, observed.** With the mode on, all three fields come
+   back 0 on every cell regardless of what the solution shipped — exactly
+   `ContractionSolution.cpp:1705-1710`. So no setting of the existing attribute can produce
+   option A's configuration: it needs the new mode value of §7. `[M]` confirming `[V]`
+2. **`base` resolves to `StaggerUMapping=0` in all eight cells.** The heuristic picks a
+   mapping-0 solution for every one of these LLM projection shapes. Therefore in §6.2 the `map0`
+   arm is **a null-change control, not a rewire** — it forces the value the launch already had.
+   That makes §6.2 strong evidence for the *mechanism* (map1 vs base vs su0) and **no evidence at
+   all** for "the flip is free". The flip is tested separately in §6.3 on a pinned
+   shipped-mapping-1 solution.
+
+### 6.2 The mechanism, on heuristic-selected solutions
+
+`bench/gfx1201/graph_delta_ab.sh`: 8 LLM projection shapes x {128, 512} tokens x 4 repeats = 64
+cells, f16 TN, gfx1201. **36 of 64 cells are usable**; the other 28 were dropped because at least
+one arm's adaptive timer did not report `converged` within the 400 ms cap (all on the larger
+shapes). No cell was dropped for `cv > 20%`. Geometric means of per-cell ratios against `base`;
+positive = slower than the shipped stagger. `[M]`
+
+| tokens | cells | `su0` mean / min | `map0` mean / min | `map1` mean / min |
+|---|---|---|---|---|
+| 128 | 21 | **+27.35% / +26.77%** | −0.18% / +0.08% | **+29.98% / +29.62%** |
+| 512 | 15 | +2.00% / +3.77% | −1.23% / −0.21% | +2.00% / +3.31% |
+| **all** | 36 | **+16.10% / +16.63%** | **−0.62% / −0.04%** | **+17.49% / +17.92%** |
+
+Noise floor through the same interleaving: median **1.23%**, p90 4.46%.
+
+Per-cell dispersion, because parity is a claim about a distribution and not about a geomean:
+
+| arm | min | p10 | median | p90 | max | within the floor |
+|---|---|---|---|---|---|---|
+| `su0` | −16.38% | −1.60% | +5.99% | +62.67% | +63.94% | 1/36 |
+| `map0` | −12.55% | −3.10% | **+0.06%** | +3.47% | +5.14% | **20/36** |
+| `map1` | −15.15% | −3.45% | +8.78% | +63.50% | +70.78% | 1/36 |
+
+Worst individual shapes at 128 tokens (geomean over reps): `qwen2.5-7b-down` `su0` **+63.4%**,
+`llama3-8b-gateup` **+48.5%**, `llama3-8b-kv` **+38.3%**, `llama3-8b-down` **+35.4%** — with
+`map0` at +0.14%, +1.80%, −1.20% and +0.68% on the same cells.
+
+**What this establishes.**
+
+- **P3 — the cost of the incumbent edit.** `StaggerU=0` costs +27.4% geomean at 128 tokens and
+  +16.1% overall on this band, with a worst cell at +63.9%. That replicates `su0-retune.md`
+  Task 4(b) on an independent run and is larger here because this band is only 128/512 tokens,
+  where the stagger is worth most. `[M]`
+- **P2 — the spread, not the stagger argument, is what pays.** `map1` tracks `su0` almost
+  exactly (+17.49% vs +16.10% overall; +29.98% vs +27.35% at 128 tokens) even though `map1`
+  launches with `StaggerU=32`, the shipped stride shift, and the stagger fully on. Under mapping
+  1 the driver is the token axis, which spans one to four macro-tiles on these shapes, so
+  `S = min(SU_eff, tiles_free1)` collapses and the stagger stops spreading. **A stagger that
+  cannot spread is worth exactly as little as no stagger.** This is the falsifiable half of the
+  model and it holds: if the mechanism were anything other than per-macro-tile K-start
+  diversity, `map1` would not behave like `su0`. `[M]`
+- **P1 is NOT established by this table** — see §6.1 point 2. All it shows is that forcing
+  mapping 0 where mapping 0 was already resolved changes nothing, which is a sanity check on the
+  env lever rather than a result.
+
+### 6.3 The rewire itself, on a pinned shipped-mapping-1 solution
+
+<!-- PIN -->
+
+### 6.4 Numerics: does the rewire deliver the uniformity it claims?
+
+<!-- AXIS -->
 
 ---
 
