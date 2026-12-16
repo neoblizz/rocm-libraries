@@ -78,20 +78,21 @@ def build(d, e1_x=None):
                               + blk + ["DONE"]) + "\n")
     gd = d / "gate"
     gd.mkdir(exist_ok=True)
-    for cell, *_ in CELLS:
-        for arm in ("OFF", "COL", "E1"):
-            uni = 1
-            body = [f"SUMMARY mode=col dtype=x layout=TN uso=2 fill=wide M=1 K=1 N=1 ran=1 uniform={uni} "
-                    f"nonuniform={1 - uni} refused=0 alpha=0.0009765625"]
+    for cell, a, b, dt, m, n, k, si in CELLS:
+        for arm, lib, uso in (("OFF", "e1", 0), ("COL", "merged", 2), ("E1", "e1", 2)):
+            body = [f"# cell={cell} arm={arm} lib={lib} uso={uso} si={si}"]
             for _ in range(3):
                 body += [f"NONFINITE {SOL[cell]} 0",
-                         f"ALGO {SOL[cell]} 1 of 128 first_diff=-1 hash=0123456789abcdef name={KER[cell]}"]
+                         f"ALGO {SOL[cell]} 1 of {n} first_diff=-1 hash=0123456789abcdef name={KER[cell]}"]
+            body.append(f"SUMMARY mode=col dtype={a[:-2]}/{b[:-2]}/{dt[:-2]} layout=TN uso={uso} fill=wide M={m} "
+                        f"K={k} N={n} ran=1 uniform=1 nonuniform=0 refused=0 alpha=0.0009765625")
             (gd / f"gate_col_{cell}_{arm}.txt").write_text("\n".join(body) + "\n")
     rec = {"predicted": {"cells": [
-        {"cell": "c-over", "cls": "over", "solution": 100, "word_off": WORDS["c-over"][0],
+        {"cell": "c-over", "cls": "over", "solution": 100, "M": 1024, "N": 512, "K": 4096, "dtype": "f8/f8->f32", "word_off": WORDS["c-over"][0],
          "word_col": WORDS["c-over"][1], "word_e1": WORDS["c-over"][2], "pred_e1_vs_off": "within",
          "pred_e1_vs_col_pct": [-2.0, -2.0]},
-        {"cell": "c-null", "cls": "null", "solution": "heuristic (200)", "word_off": WORDS["c-null"][0],
+        {"cell": "c-null", "cls": "null", "solution": "heuristic (200)", "M": 14336, "N": 128, "K": 4096,
+         "dtype": "f16/f16->f16", "word_off": WORDS["c-null"][0],
          "word_col": WORDS["c-null"][1], "word_e1": WORDS["c-null"][2], "pred_e1_vs_off": "within",
          "pred_e1_vs_col_pct": "within"}]}}
     (d / "record.json").write_text(json.dumps(rec))
@@ -160,12 +161,29 @@ MUTATIONS = [
     ("header library mismatch", lambda d: edit(d / T, sub("lib=e1", "lib=col"))),
     ("header dimensions mismatch", lambda d: edit(d / T, sub("M=1024", "M=2048"))),
     ("header rounds mismatch", lambda d: edit(d / T, sub("rounds=10", "rounds=12"))),
-    ("gate E1 column clause fails", lambda d: edit(d / G, sub("uniform=1 nonuniform=0", "uniform=0 nonuniform=1"))),
+    ("gate E1 column clause fails (consistent nonuniform record)", lambda d: edit(d / G, lambda ls: [
+        x.replace("1 of 512 first_diff=-1", "2 of 512 first_diff=256").replace("uniform=1 nonuniform=0",
+                                                                              "uniform=0 nonuniform=1") for x in ls])),
     ("gate non-finite output", lambda d: edit(d / "gate/gate_col_c-over_COL.txt", sub("NONFINITE 100 0",
                                                                                        "NONFINITE 100 3"))),
     ("gate on another solution", lambda d: edit(d / G, lambda ls: [x.replace("ALGO 100 ", "ALGO 101 ") for x in ls])),
     ("gate missing", lambda d: (d / "gate/gate_col_c-null_OFF.txt").unlink()),
     ("gate digest changes between repeats", lambda d: edit(d / G, sub("hash=0123456789abcdef", "hash=fedcba9876543210"))),
+    ("gate one of three repeats", lambda d: edit(d / G, lambda ls: ls[:3] + ls[-1:])),
+    ("gate missing NONFINITE", lambda d: edit(d / G, lambda ls: ls[:1] + ls[2:])),
+    ("gate duplicate pair", lambda d: edit(d / G, lambda ls: ls[:3] + ls[1:])),
+    ("gate mode uso=0 for E1", lambda d: edit(d / G, lambda ls: [x.replace("uso=2", "uso=0") for x in ls])),
+    ("gate N differs", lambda d: edit(d / G, lambda ls: [x.replace("N=512 ", "N=513 ") for x in ls])),
+    ("gate width differs", lambda d: edit(d / G, lambda ls: [x.replace("of 512 ", "of 128 ") for x in ls])),
+    ("gate first_diff contradicts one distinct", lambda d: edit(d / G, lambda ls: [x.replace("first_diff=-1", "first_diff=256")
+                                                                                   for x in ls])),
+    ("gate kernel differs", lambda d: edit(d / G, lambda ls: [x.replace("name=Cijk", "name=other") for x in ls])),
+    ("gate failed suffix", lambda d: edit(d / G, lambda ls: ls + ["FAIL validation"])),
+    ("gate malformed digest", lambda d: edit(d / G, lambda ls: [x.replace(" hash=", " hash=xyz") for x in ls])),
+    ("gate header from another library", lambda d: edit(d / G, sub("lib=e1", "lib=merged"))),
+    ("gate dtype differs", lambda d: edit(d / G, sub("dtype=f8/f8/f32", "dtype=f8/f8/f16"))),
+    ("gate SUMMARY uniform contradicts repeats", lambda d: edit(d / G, sub("uniform=1 nonuniform=0", "uniform=0 nonuniform=1"
+                                                                          ))),
     ("record missing a cell", lambda d: (d / "record.json").write_text(json.dumps(
         {"predicted": {"cells": [c for c in json.loads((d / "record.json").read_text())["predicted"]["cells"]
                                  if c["cell"] != "c-null"]}}))),
