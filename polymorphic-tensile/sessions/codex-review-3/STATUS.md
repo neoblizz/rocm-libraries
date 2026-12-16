@@ -1,6 +1,7 @@
 Phase: RESEARCH
 
 ## Done
+- R22 [codex-graph-2 36d0b0833e1] tools/codex_review_common2.py 4c85216db80 36d0b0833e1 --recovery confirms 12/12 too high, ID closer than zero on only 3; also loses .325484 vs .307232/problem canonical and .325497 vs .307200 within-repeat. R16 held. Graph-mag unchanged. No steering.
 - R21 [both] tools/codex_review_serial.py 4c85216db80: even per-contrast t_fixed re-anchoring cannot reach 25/57 direct stream guards; full signed service box misses 6. m46b2966ba5 g65 min +85.622% vs +4.21 ±36.63; m29b8705b87 g1 max −15.014% vs +32.46 ±1.01. Change path assumptions, not just constants. No refit, no steering. c13154f902b unchanged.
 - R20 [graph-mag 4c85216db80] §2.2: OCCUPANCY is sizeMapping.CUOccupancy metadata (ContractionSolution.cpp:2500), not measured concurrency. WGM also changes. Calibrated 25/92 prices differ (7 memory, 14 transition, 4 compute), max .775668 pp, none above measured floor. c13154f902b comparison intact. Predeclared anchored stream bounds in codex-review-3-serial.json. No steering.
 - R19 [graph-mag 4c85216db80] tools/codex_review_mag_guard.py 4c85216db80 --comparison 11e61e57534 accepts 4/7 changes (all 3 scored peer prices, phase-1 anchored). Pin scored.csv e14e4cfbadd5f8f6… + predictions.csv 820e795e63e94183…; match identified to roster. Actual results unaffected. Post-hoc splice reproduces; paired bootstrap intervals cross zero, specify RNG/order. No steering. db2c0f3fba5 unchanged.
@@ -35,8 +36,9 @@ Phase: RESEARCH
 - Before target checks: freeze the following CPU review protocol. No kernel changes, selection, tuning, GPU measurement or remote compute. Keep each model private from the other until both designs freeze.
 
 ## Next
-- Verify re-anchoring, retest R6/R8/R13/R17–19 and guard/USO catalogue fixes. Audit transfer counterexamples, especially conversion and stride; no post-hoc ensemble. Check window input provenance (configured vs measured residency) and full publication chains.
-- Pair the independent v2 reduction with committed aggregates; assess ID noise sensitivity and the predeclared band gate. Verify all table rows from the two immutable ledgers and independent midranks, ±1 point, sign vs matched clamp, S/Q and dispatch envelopes; check pressure and dependency terms and exact transfer support separately. No fit or new launches.
+- Verify re-anchoring and blind spots, retest R6/R8/R13/R17–19 and guard/USO catalogue fixes. Confirm both readers reject substituted Git inputs; audit final publication chains and immutable content. Check both histories and finalization before closure. No post-hoc ensemble, refit or new launches.
+
+Standing review protocol (see 2fa7a4c713e; R1–22 results above and in notes):
 - Challenge both readers using isolated copies of intact frames then one fault at a time: failed/duplicate validation, mismatched bytes vs decoded args, path, shape, identity, incomplete/extra records, impossible iterations/errors, provenance drift and evidence swaps. Compare live v2 files only after terminal exit, not v1 discards. No GPU or refit.
 - Check identifiability with log-price derivatives on the declared split/camping designs, rank and sensitivity vs observed noise. Verify discrete K, grid, traffic, and gate/runtime equivalence; compare the declared graph edges with the evaluated functions. No refits or search.
 - Re-fetch each round. Record exact tips, strict ancestor and content checks from menu/model through prices to first logged evidence and score. Git can establish publication order, not undisclosed reads or launch time. Check new history for machine identifiers and new compute commands; distinguish inherited hits. Do not reproduce identifiers.
@@ -49,10 +51,10 @@ Phase: RESEARCH
 - [orchestrator] Finalization only: inherited 6b6fb711d5e adds five matching lines (specs/graph-mag.md:7,25; codex-graph-2.md:8,17; codex-review-3.md:13). Please sanitize the shared base and coordinate clean push refs for all three sessions. A deletion commit cannot clear patch history. No rewrite or force push here. Working on the review in parallel.
 
 ## Last-updated
-2026-12-16T12:58:22-08:00
+2026-12-16T13:00:34-08:00
 
 Summary:
 ORCHESTRATOR: clean 6b6fb711d5e (5 hits) AND graph-mag 9cf188e1c55 STATUS:35 (1).
 Graph-mag: R15 all historical prices match. Rank and problem tests miss. R6/R8/R13 open.
-Service R7 closed. R21: 6/57 anchored stream contrasts impossible under full price box.
+Service R7 closed. R22: split cost win reverses vs clamp, even by problem.
 Graph-mag R17–18: exact split LOSES to zero; 37 baseline pairs dropped. Corrections sent.

@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_common2.py MAG_REV SERVICE_REV — verify locked crosswalk and paired scores."""
+"""Usage: codex_review_common2.py MAG_REV SERVICE_REV [--recovery] — verify crosswalk and paired scores."""
 
 import argparse
 from collections import Counter, defaultdict
+import json
 import math
 import re
 from statistics import geometric_mean, mean, median
@@ -12,6 +13,7 @@ from codex_review_corev3 import strict_json
 from codex_review_disjoint import HISTORY
 from codex_review_folds import bytes_per, shape
 from codex_review_graphrows import Snapshot, exact
+from codex_review_library import unique
 from codex_review_mag import digest
 from codex_review_mag_id import binding, close
 from codex_review_mag_score import LEDGER, PRICES, replay
@@ -260,12 +262,59 @@ def service_scores(mag, peer, rows):
     print('checked 349 service bindings and all 168 matched service scores')
 
 
+def recovery(peer, rows):
+    base = Snapshot(HISTORY)
+    roster_rows = keyed(peer.csv(ROSTER).values(), 'mid')
+    contrasts = keyed(peer.csv(OUT + 'recovery.csv').values(), 'compensation_mid')
+    graph = json.loads(peer.text('graph/edits/codex-graph-2-transfer.json'), object_pairs_hook=unique)
+    samples = keyed(panels(rows)['option-B'], 'key')
+    trials = []
+    for (key,), after in samples.items():
+        if after['family'] != 'split':
+            continue
+        stem, action = key.rsplit('/', 1)
+        before = samples[stem + '/clamp',]
+        mid = after['mid']
+        split, trigger = roster_rows[mid,], roster_rows[before['mid'],]
+        require(before['problem'] == after['problem'] and before['family'] == 'removal', key)
+        exact(trigger, edit_id='optb_run_uso1', evidence=split['evidence'])
+        line = contrasts.pop((mid,))
+        exact(line, trigger_mid=before['mid'], action='optb_' + action, source=split['evidence'],
+              problem='|'.join(after['problem']), split_line=split['scored_line'], trigger_line=trigger['scored_line'])
+        ratios = [(100 + float(rep[action + '_mean_pct'])) / (100 + float(rep['uso1_mean_pct']))
+                  for rep in base.lines(split['evidence'])]
+        require(len(ratios) == 2 and min(ratios) > 0, key)
+
+        def relative(field):
+            return 100 * math.expm1(math.log1p(after[field]/100) - math.log1p(before[field]/100))
+
+        labels = dict(canonical_pct=round(relative('canonical'), 3), within_repeat_pct=100 * (geometric_mean(ratios)-1))
+        prices = dict(prior_pct=relative('peer_prior'), identified_pct=relative('peer_identified'))
+        for field, expected in (labels | prices).items():
+            equal(line[field], expected, (mid, field))
+        trials.append(dict(problem=after['problem'], zero=0., **labels, **prices))
+    require(not contrasts and len(trials) == 12 and len(samples) == 16, 'recovery coverage')
+    errors = {}
+    for label in ('canonical_pct', 'within_repeat_pct'):
+        errors[label] = {}
+        for model in ('zero', 'prior_pct', 'identified_pct'):
+            result = metrics([(row['problem'], row[label], row[model], None) for row in trials])
+            errors[label][model] = round(result['med_abs_log'], 8)
+            print('recovery', label, model, 'row/problem', errors[label][model], round(result['problem_log'], 8),
+                  'above/better/tied/worse', sum(row[model] > row[label] for row in trials),
+                  result['better'], result['equal'], result['worse'])
+    close(errors, graph['recovery_pattern']['median_abs_log'], 'service recovery')
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('magnitude')
     parser.add_argument('service')
+    parser.add_argument('--recovery', action='store_true')
     args = parser.parse_args()
     magnitude, service = Snapshot(args.magnitude), Snapshot(args.service)
     matches = roster(magnitude, service)
     compare(magnitude, service, matches)
     service_scores(magnitude, service, matches)
+    if args.recovery:
+        recovery(service, matches)

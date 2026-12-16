@@ -25,12 +25,13 @@
     "per_constant_vector": {"matched": 86, "wrong_split": 12, "wrong_queue": 4, "missing_incumbent": 37, "inadmissible_substitution": 20},
     "median_abs_log_error": {
       "split_12": {"representative_id": 0.304516, "exact_id": 0.338109, "exact_phase1": 0.340749, "zero": 0.309949},
-      "ws_4": {"representative_phase1": 0.006319, "exact_phase1": 0.007147, "zero": 0.008675}
+      "ws_4": {"representative_phase1": 0.006319, "exact_phase1": 0.007147, "zero": 0.008675},
+      "same_splits_service_12": {"exact_id": 0.347590, "prior": 0.372202, "zero": 0.309949, "exact_id_closer_count": 3}
     },
     "examples_vs_trigger_pct": [
       {"mid": "m45cc72fc5c", "representative_id": 7.036640, "exact_id": 40.679051, "archived": 7.860},
       {"mid": "mac7af7e2ed", "representative_id": 0, "exact_id": 0.796971, "archived": 0.197}
     ]
   },
-  "evidence": ["7aa00d40333:graph/edits/codex-review-3-catalog.json", "4c85216db80:tools/graph_mag_patterns.py:one,main", "4c85216db80:tools/graph_core.py:pattern_lookup,final_action", "4c85216db80:graph/eval/graph-mag-patterns.json:1926,1977", "tools/codex_review_mag_catalog.py:check", "notes/codex-review-3.md:Round 18"]
+  "evidence": ["7aa00d40333:graph/edits/codex-review-3-catalog.json", "4c85216db80:tools/graph_mag_patterns.py:one,main", "4c85216db80:tools/graph_core.py:pattern_lookup,final_action", "4c85216db80:graph/eval/graph-mag-patterns.json:1926,1977", "tools/codex_review_mag_catalog.py:check", "36d0b0833e1:graph/codex-2/recovery.csv:2-13", "tools/codex_review_common2.py:recovery", "notes/codex-review-3.md:Rounds 18,22"]
 }

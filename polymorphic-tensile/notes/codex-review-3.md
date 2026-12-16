@@ -765,3 +765,35 @@ with 1.01 pp guard. In contrast, :455 is individually feasible. The
 test falsifies a universal scalar repair of this **path**, not Stream-K
 as a feature. It does not establish which components issued, the new
 service constants, or performance on a different architecture.
+
+## Round 22 — same split actions, different question
+
+[V/R] `c13154f902b:sessions/codex-graph-2/STATUS.md:Next` precedes
+`36d0b0833e1:graph/codex-2/recovery.csv:2–13`. The diagnostic follows
+the archive scores and R18. Reproduce from `polymorphic-tensile/`:
+
+```sh
+OPENBLAS_NUM_THREADS=1 tools/codex_review_common2.py 4c85216db80 36d0b0833e1 --recovery
+```
+
+[R] `option,roster,recovery` check all 12 splits and their four **own**
+clamps on matched strict repeats. For each service vector, subtract the
+two predicted log ratios to the incumbent. Compare to (a) the ratio
+derived from the rounded canonical deltas, or (b) the geometric mean
+of the two within-repeat `*_mean_pct` ratios to `uso1_mean_pct` in
+`bench/gfx1201/results/uso_col_optb_ab_summary_gfx1201.csv:2–3,7–8`
+and `uso_col_optb4c_ab_summary_gfx1201.csv:2,5,6,8`. All rows and six
+reported medians match `graph/edits/codex-graph-2-transfer.json:recovery_pattern`.
+Do **not** divide different graph-mag LOCO folds.
+
+| Recovery loss | Zero | Service prior | Service ID |
+|---|---:|---:|---:|
+| Canonical, rows | .309949 | .372202 | .347590 |
+| Within-repeat, rows | .309894 | .372008 | .347647 |
+| Canonical, two problem votes | .307232 | .413660 | .325484 |
+| Within-repeat, two problem votes | .307200 | .413610 | .325497 |
+
+[D] Both service vectors overprice all 12 recoveries; ID beats zero on
+only three, for either reduction. The small ID error vs incumbent in R16
+does **not** carry over to the decision to add a split after clamping.
+This confirms the service branch's correction, not new measurements.
