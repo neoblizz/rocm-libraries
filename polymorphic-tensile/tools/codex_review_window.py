@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_window.py TRUSTED_CORE_REV [--order]. Fixed launch-window witnesses, CPU only."""
+"""Usage: codex_review_window.py TRUSTED_CORE_REV [--order | --panel-order]. CPU only."""
 
 import argparse
-from collections import defaultdict
+from collections import Counter, defaultdict
 from itertools import pairwise
 from math import ceil
 
 from codex_review_coreclosure import GATE, assignments
 from codex_review_corefolds import cell_of, load
-from codex_review_graphrows import Snapshot
+from codex_review_graphrows import Snapshot, exact
+from codex_review_phase3 import keyed
 from codex_review_queue import require
 
 
@@ -116,6 +117,38 @@ def order(snapshot, model):
     require(not roster, ('missing witnesses', roster))
 
 
+def repeats(starts):
+    return sum(first == second for first, second in pairwise(starts))
+
+
+def panel_order(snapshot):
+    labels = ['shape', 'stratum', 'tokens']
+    predictions = keyed(snapshot.csv('data/uso_r2_predictions_gfx1201.csv').values(), *labels)
+    require(len(predictions) == 168, 'R2 geometry')
+    for panel, field in [('cells', 'delta_on'), ('colmode_cells', 'delta_on'), ('colmode_cells', 'delta_pol')]:
+        counts = Counter()
+        entries = snapshot.csv('data/uso_r2_' + panel + '_gfx1201.csv')
+        require(len(keyed(entries.values(), *labels)) == (168 if panel == 'cells' else 23), panel)
+        for line, row in entries.items():
+            entry = predictions[tuple(row[key] for key in labels)]
+            exact(entry, **{key: row[key] for key in ('K', 'N_out', 'pin', 'map_OFF', 's_now')})
+            exact(entry, gsu=1, su_ON=0, args_only_stagger_differs=1)
+            across, down = int(entry['tiles_m']), int(entry['tiles_n'])
+            axis, count = int(entry['map_OFF']), int(entry['su_eff'])
+            require(axis in (0, 1) and count > 0 and count & (count - 1) == 0, line)
+            coords = [remap(column, band, across, down, 8) for band in range(down) for column in range(across)]
+            before = [tile[axis] % count for tile in coords]
+            after = [0] * len(coords) if field == 'delta_on' else [tile[0] % count for tile in coords]
+            require(len(set(before)) == int(row['s_now']), line)
+            change = repeats(after) - repeats(before)
+            category = 'identity' if before == after else 'more' if change > 0 else 'less' if change < 0 else 'equal'
+            measured = float(row[field])
+            tolerance = max(1, 3 * float(row['floor']))
+            outcome = 'loss' if measured > tolerance else 'gain' if measured < -tolerance else 'within'
+            counts[category, outcome] += 1
+        print(panel, field, sum(counts.values()), dict(counts))
+
+
 def parity(snapshot, model):
     counts = defaultdict(int)
     for row in snapshot.csv('graph/measurements.csv').values():
@@ -159,8 +192,12 @@ def audit(snapshot, model):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('revision')
-    parser.add_argument('--order', action='store_true')
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument('--order', action='store_true')
+    modes.add_argument('--panel-order', action='store_true')
     args = parser.parse_args()
     target = Snapshot(args.revision)
+    if args.panel_order:
+        raise SystemExit(panel_order(target))
     with load(target) as exported:
         raise SystemExit((order if args.order else audit)(target, exported))

@@ -4300,3 +4300,25 @@ paired E1/COL −9.918%, −5.485% (`de541ef3806` `data/uso_col_parity_inproc_su
 These proxies do not measure simultaneous reads, reuse hits or hardware
 channel hashing. R2's N2048 +8.272% point itself is unstable (minimum
 ratio −2.13%, `notes/uso-fp8-r2.md:362`), not a deployment price.
+
+## Round 107 — [graph-core] 2026-12-16 08:49 PST: adjacency is not a general rule
+
+**[H/R]** Predeclared falsifier: more adjacent equal K starts should
+not buy a win; unchanged sequences should land within
+`max(1 pp,3×floor)`. Replay `tools/codex_review_window.py 33466f469a0
+--panel-order` using the full `data/uso_r2_predictions_gfx1201.csv:2`
+geometry, default WGM8. No fitting; same retrospective panels as before.
+The ordering proxy is **not sufficient** even for the sign:
+
+| Input and outcome field | More equal: loss / within / gain | Unchanged: loss / within / gain | Fewer equal: loss / within / gain |
+|---|---:|---:|---:|
+| `data/uso_r2_cells_gfx1201.csv:2`, delta_on | 72 / 73 / 11 | 0 / 12 / 0 | 0 / 0 / 0 |
+| `data/uso_r2_colmode_cells_gfx1201.csv:2`, delta_on | 7 / 4 / 1 | 2 / 9 / 0 | 0 / 0 / 0 |
+| Same 23, delta_pol (COL) | 5 / 0 / 0 | 0 / 7 / 0 | 0 / 1 / 10 |
+
+Examples contradicting the first sign: `cells` lines 7, 33, 38 and
+`colmode_cells` line 23. On the actual column intervention, all five
+round 105 live failures have more equal adjacent starts; the eleven
+with fewer are a **descriptive** contrast, not a predeclared gain
+forecast. Counts within tolerance are unresolved. No evidence that
+serialization is physical time order or of an effective compensation.
