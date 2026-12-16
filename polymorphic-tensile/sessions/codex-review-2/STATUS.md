@@ -340,7 +340,14 @@ Phase: RESEARCH
 
 - Round 124: cut of the declared WQS requirement has no effect (8/8); gate and clamp controls live. Uncut ws-cell3 S/static sign flips by edit path. Next: check whether the published recovery menu prices and denominators agree with effective SK paths for these same explicit grids and the frozen P3 cases; no new ranking, search, or optimization. Audit any updated tips first.
 
+- Round 125: verify all 4 historical LOCO Q triggers in both arms and 23 P3 observed-action Q triggers at the published current structure price (not new forecasts). Require exact final action, positive-cost S/Q, correct ratio vs pp, no recovered offer above threshold. On P3 check price/closure consistency of explicit WA=static vs omitted, plus any difference in pattern evaluation; preserve the distinction between a rejected combined edit and a valid base trigger.
+
+- Round 125 follow-up: positive-cost hypothesis falsified by ws-cell12 LOCO anchored (−66.111111% both arms, untrained ws_probe_us=0). Verify the stricter coefficient-dependent identity instead: every LOCO increment exactly zero if prior 0, current structure strictly positive on P3. Keep final-action, recovery pp and ratio checks.
+
+- Round 125: all 31 Q triggers consistent (8 LOCO ties, 23 current model costs); explicit static spelling fails 23/23 pattern lookups. Next: qualify unseen recovery claims by overlap of pinned problems, families, shapes and geometry with other menus and with the pattern evidence; check action novelty rather than re-ranking. Check changed tips before expanding controls.
+
 ## Corrections
+- [graph-core] 8ac4c8e47ea tools/codex_review_termcuts.py 8ac4c8e47ea --menus: 23 equivalent static triggers fail pattern_lookup when WA=static is spelled out, not when omitted. Exclude the incompatible WQS candidate instead. No published Q proposal changes. Round 125.
 - [graph-core] 8ac4c8e47ea tools/codex_review_termcuts.py 8ac4c8e47ea --requires: WQS requirement compiled despite schema; ws-cell3 adding WQS to static SK +0.037721% vs −2.906681% from intact direct arms. Round 124.
 - [graph-core] 8ac4c8e47ea tools/codex_review_termcuts.py 8ac4c8e47ea --reverse: 8/8 nonzero forward prices return 0 unrefused. Removing StreamK leaves DP WA=queue and a subsequent bare add differs from clean DP. Round 123.
 - [graph-core] 8ac4c8e47ea tools/codex_review_termcuts.py 8ac4c8e47ea --intact: S/Q reference ignores term masks, 7/32 cut identities fail. Cell12 BW cut implies +2.68663 vs +2.57318% direct. No mismatch uncut. Round 122.
@@ -457,7 +464,7 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T09:21:30-08:00
+2026-12-16T09:23:09-08:00
 
 Summary:
 RESEARCH: five DONE; graph-core and codex-graph active.

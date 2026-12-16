@@ -10,7 +10,8 @@ from tempfile import TemporaryDirectory
 
 from codex_review_corefolds import cell_of, load
 from codex_review_coreclosure import GATE, TRIGGER
-from codex_review_corev3 import Snapshot, identifiers, keyed, require, unique
+from codex_review_coremenus import patterns, ratio
+from codex_review_corev3 import Snapshot, identifiers, keyed, require, strict_json, unique
 
 
 TERMS = ('QUEUE_ATOMIC', 'TAIL_WAVE_FILL', 'PARTIAL_TILE_FIXUP', 'BW_SATURATION',
@@ -190,7 +191,61 @@ def requires(model, rows, constants, graph, folder):
     return int(any(failures.values()))
 
 
-def audit(snapshot, model, folder, intact, undo, dependencies):
+def menus(snapshot, model, folder, constants, historical):
+    patterns(snapshot, folder)
+    recorded = [row for row in identifiers(snapshot, 'measurements').values() if row['edit_id'].startswith('p3_')]
+    require(len(recorded) == 92 and all(row['valid'] == 'yes' and row['exclude'] for row in recorded), 'P3')
+    panel = keyed(recorded, 'shape', 'edit_id')
+    folds = keyed(strict_json(snapshot, 'folds'), 'fold')['LOCO:streamk+ws',]['arms']
+    counts = Counter()
+    trigger_errors = Counter()
+    for series, source, roles, weights in [
+            ('historical', historical, ('ws_QA', 'ws_SA', 'ws_SQ'),
+             {name: model.load_constants(None) | record['constants'] for name, record in folds.items()}),
+            ('P3', panel, ('p3_sk4', 'p3_sk4_ws', 'p3_SQ'), {'structure': constants})]:
+        for identity in sorted({key[0] for key in source}):
+            queue, steal, increment = [source[identity, role] for role in roles]
+            base = cell_of(queue, False)
+            require(base == cell_of(steal, False) == cell_of(increment, False), identity)
+            require(queue['edit'] == increment['base_edit'] and 'WA=queue' in queue['edit'] and
+                    steal['edit'] == queue['edit'] + ';' + increment['edit'], identity)
+            for arm, params in weights.items():
+                clock = float(queue['base_us']) if arm == 'anchored' else None
+                options = {'k': params, 'base_us': clock}
+                before, after = [model.predict(base, model.parse_edit(row['edit']), **options) for row in (queue, steal)]
+                require(not before['refusals'] and not after['refusals'], identity)
+                outcomes = model.pattern_lookup(base, queue['edit'], 'none', **options, threshold_pp=1, pdir=folder)
+                entry = keyed(outcomes, 'pattern')['graph-core-streamk-ws',]
+                require(tuple(entry['final_action']) == model.final_action(after['edited']), identity)
+                start, end = before['delta_pct'], after['delta_pct']
+                correct_sign = end == start if params['ws_probe_us'] == 0 else end > start
+                counts[series + (' tie' if end == start else ' cost')] += 1
+                require(correct_sign and start > -100 and abs(entry['pred_recovery_ratio_pct'] + ratio(end, start)) < 1e-9
+                        and abs(entry['pred_recovery_pp'] + end - start) < 1e-9 and not entry['proposable'],
+                        (identity, arm, params['ws_probe_us'], start, end, entry['pred_recovery_ratio_pct'],
+                         ratio(end, start), entry['pred_recovery_pp'], entry['proposable']))
+                counts[series + ' ' + arm] += 1
+            if series != 'P3':
+                continue
+            static = source[identity, 'p3_sk3']
+            require(static['edit'] == 'add_node(StreamK)' and base == cell_of(static, False), identity)
+            spellings = [static['edit'], 'add_node(StreamK,WA=static)']
+            default, named = [model.predict(base, model.parse_edit(text), constants) for text in spellings]
+            require(default['edited'] == named['edited'] and default['dlog'] == named['dlog'] and
+                    not default['refusals'] and not named['refusals'], identity)
+            for text in spellings:
+                try:
+                    model.pattern_lookup(base, text, 'none', constants, threshold_pp=1, pdir=folder)
+                except ValueError as error:
+                    trigger_errors[text, str(error)] += 1
+                else:
+                    counts[text] += 1
+    require([counts[name] for name in ('historical structure', 'historical anchored', 'P3 structure')] == [4, 4, 23], counts)
+    print('positive controls', dict(counts), 'lookup errors', dict(trigger_errors))
+    return int(bool(trigger_errors))
+
+
+def audit(snapshot, model, folder, intact, mode):
     graph = json.loads(snapshot.text('graph/graph-v2.json'), object_pairs_hook=unique)
     saved = json.loads(snapshot.text('graph/constants-v2.json'), object_pairs_hook=unique)
     if intact:
@@ -199,9 +254,11 @@ def audit(snapshot, model, folder, intact, undo, dependencies):
     source = [row for row in identifiers(snapshot, 'measurements').values() if row['edit_id'].startswith('ws_')]
     require(len(source) == 12 and all(row['valid'] == 'yes' and not row['exclude'] for row in source), 'triads')
     rows = keyed(source, 'solution', 'edit_id')
-    if dependencies:
+    if mode == 'menus':
+        return menus(snapshot, model, folder, constants, rows)
+    if mode == 'requires':
         return requires(model, rows, constants, graph, folder)
-    if undo:
+    if mode == 'reverse':
         return reverse(model, rows, constants)
     failed = []
     for term in (None, *TERMS):
@@ -224,9 +281,10 @@ if __name__ == '__main__':
     parser.add_argument('core')
     parser.add_argument('--intact', action='store_true', help='also check uncut raw prices for clipping')
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument('--reverse', action='store_true', help='check inverse prices and state on uncut triads')
-    mode.add_argument('--requires', action='store_true', help='test WQS requirement and S/static composition')
+    mode.add_argument('--reverse', action='store_const', dest='mode', const='reverse', help='check inverse prices and state')
+    mode.add_argument('--requires', action='store_const', dest='mode', const='requires', help='test WQS requirement')
+    mode.add_argument('--menus', action='store_const', dest='mode', const='menus', help='check Q and static triggers')
     args = parser.parse_args()
     source = Snapshot(args.core)
     with TemporaryDirectory() as temporary, load(source) as exported:
-        raise SystemExit(audit(source, exported, temporary, args.intact, args.reverse, args.requires))
+        raise SystemExit(audit(source, exported, temporary, args.intact, args.mode))

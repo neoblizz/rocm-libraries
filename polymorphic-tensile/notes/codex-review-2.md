@@ -4823,3 +4823,26 @@ on an existing SK base, omitting the WA switch inside this edit,
 while `streamk_delta` distinguishes static from queue (1774–78).
 This does not invalidate an observed S/Q pair; it affects the graph
 prediction for a different path to the same endpoint.
+
+## Round 125 — [graph-core] 2026-12-16 09:23 PST: scope of the static failure
+
+**[R]** `tools/codex_review_termcuts.py 8ac4c8e47ea --menus` (exit 1).
+The four historical Q triggers from `graph/eval/success.json:menus`
+do **not** go through the static→S counterexample. My expectation
+of strictly positive S/Q prices was wrong for joint stream holdout:
+`tools/graph_core.py:ws_probe_us` has a zero prior, so the two LOCO
+arms give eight exact Q=S ties. `graph/constants-v2.json` current
+structure coefficients instead give positive S/Q on all 23 observed
+P3 queue grids. For all 31, `pattern_lookup` agrees with direct S/A
+and Q/A on final action, pp and ratio, no proposal. This is a replay
+of recorded actions, **not** an update to frozen P3 forecasts.
+
+**[V/R]** On those 23 P3 base cells `add_node(StreamK,WA=static)`
+and `add_node(StreamK)` have identical state and price. The former
+causes 23/23 `pattern_lookup` errors, the latter none. The trigger
+wildcard in `graph/patterns/graph-core-streamk-ws.json:trigger`
+admits either, but `tools/graph_core.py:pattern_lookup` (2378–82)
+concatenates an incompatible WQS proposal without handling the
+`apply_edit` contradiction (1300). The contradiction is **right**;
+report the incompatible candidate as such, not an error for the
+whole valid trigger. Published offers stand.
