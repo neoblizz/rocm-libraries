@@ -442,6 +442,18 @@ estimated **309** device reuses are to clear **1.01× stagger-on**, not to
 beat stagger-on. There is no finite strict break-even in that cost window
 (`notes/codex-remap-r2.md:652,669,681`).
 
+**07:17 update.** The broader rule now has its own handoff:
+`pt/handoff-uso2-start-count` = `29e8fa4d23b` (host), `f827c2749b4` (test),
+`04d290f4e5b:handoff/uso2-start-count.md:16` (dependencies and evidence).
+I reproduced all 20 COL/OFF and E1/OFF medians by grouping
+`07e43a36c33:data/uso_col_parity_inproc_runs_gfx1201.csv:2` on `(cell,lib)`
+and reducing `x_vs_off_pct` over nine processes. Seven launch words change.
+On 10555 70B gate/up +11.543% falls to −0.227%, but on 10614 kv512 −2.848%
+becomes −1.852%, **giving back** 0.996 pp. On 10132 kv8192 the word is
+unchanged and +5.619% remains (`07e43a36c33:data/uso_col_parity_inproc_summary_gfx1201.csv:6,8,11`).
+Do not stack these results with the other cap or treat the unchanged controls
+as new mechanisms. Both handoffs depend on column-only USO, not both-axis USO.
+
 ## Adversarial review: first graph-core commit
 
 **Scope.** Snapshot `a5dd3377f7b` (committed branch object, inspected via
