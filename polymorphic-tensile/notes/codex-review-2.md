@@ -121,3 +121,47 @@ base=0327e72904d
 "$tools/codex_review_guard.py" "$base" --logs "$raw"/{run942v4,run942c7,run950v4}
 "$tools/codex_review_preference.py" "$HOME/pt-data/codex-review/r28/reset" --check
 ```
+
+## Round 2 — [codex-ws] independent design `2f0a94c798c`
+
+Predeclared at `088c5bc53c5`. **[V/R]** `tools/codex_review_queue.py` checks the
+original line numbers and recomputes the proposed mechanism in `notes/codex-ws.md:57–114`
+from the phase-2 frozen shapes, type widths, tiles and unrolls. On the one-resident
+assumption, all 12 estimates match, in **line-service units**, not cycles. Q adds
+eight persistent queues without stealing; S adds next-neighbor stealing to Q.
+
+| cell | incumbent / Q / S | S/Q predicted latency | U items / G workers | valid steals in two logical schedules |
+|---|---|---:|---|---|
+| 3 | 6560 / 6753 / 6791 | +0.563% | 1240 / 304 | 0 or 1085 |
+| 8 | 13952 / 14028 / 14066 | +0.271% | 304 / 304 | 0 or 266 |
+| 12 | 728 / 364 / 372 | +2.198% | 64 / 64 | 0 or 56 |
+| 24 | 36480 / 36746 / 36784 | +0.103% | 1824 / 304 | 0 or 1596 |
+
+**[D] Dead counters do not establish who claimed the work.** In the single-hop,
+sticky-empty graph (`P/Components/WorkAssignment.py:555–638,696–769`), queue q's
+first exhausted pop can only occur after all its valid tickets are taken. Stealing
+from q requires the predecessor to have exhausted its own queue already. The first
+queue to exhaust therefore has **zero valid steals from it**. With eight nonempty
+queues and workers on each, let d(n,q) count integers below n congruent to q mod 8.
+Per launch the valid stolen count by victim satisfies `0 ≤ stolen[q] ≤ d(U,q)` and
+`min(stolen)=0`. The total cannot exceed `U−min_q d(U,q)`. Neither `G` nor `U−G`
+is a general upper bound. Per-queue successes **summed over launches** need not
+have a common zero. For a counter vector indexed by thief, rotate the victim indices.
+
+**[R]** Round-robin workers versus serialized home queues 0 through 7 reach both
+ends on all four inputs (`codex_review_queue.py:simulate`). The latter is a logical
+interleaving, not a scheduler prediction. In both, the ticket stream covers `[0,U)`
+exactly once, **all counters wrap to zero**, and there are exactly G neighbor misses,
+`d(G,q−1)` at victim q. Neither fixed miss counts nor resets alone imply transfers.
+The script rejects seven malformed or impossible success vectors, notably one steal
+from each queue on a single launch. Sent this check before the device study.
+
+**[V] Scope corrections.** U+G versus U+2G counts **queue** atomics. With arrival
+fixup the parts also increment the tile counter (`P/Components/StreamK.py:emitArrival`).
+Cell 12 adds 64 such atomics to both variants, not 64 extra queue pops. If the four
+arrivals of the critical tile each cost one additional serialized service, Q/S become
+368/376 instead of 364/372; no change to the prediction of no incremental win. This is
+a sensitivity, not a fitted correction. On whole tiles the logical factor 1 is **not**
+the SK4 argument: `T/src/StreamK.cpp:304–348,391–400` packs zero split tiles, split 2
+and half the even iteration count. Instrumenting a different symbol can verify only
+the instrumented launch. Require the unmodified Q/S packet and actual identity too.
