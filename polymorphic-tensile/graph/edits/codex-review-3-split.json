@@ -27,6 +27,11 @@
     "background_sensitivity": {"regime": "12 historical option_b rows, anchored, not a prospective acquisition", "hypothesis": "price rises where USO plus split reduces redundant panel traffic and falls for increased traffic; no change for equal excess", "path": "prior all-row fit -> positive reuse coefficient -> differential panel excess -> log price vs same edit with near-zero purged coefficient", "new_kernel_latency_change_pct": 0},
     "hypothesis": "Only exits from active gate raise the doubling gap. The 2x onset with no active predecessor cannot distinguish E0/E1. A pooled median tie does not imply unchanged predictions."
   },
-  "measured_delta": null,
-  "evidence": ["960f6e755f4:notes/graph-mag.md:5", "960f6e755f4:graph/edits/graph-mag-split-frozen.json", "960f6e755f4:tools/graph_mag_split.py:terms,price", "960f6e755f4:tools/graph_core.py:1784-1795", "notes/codex-review-3.md:Round 33"]
+  "measured_delta": {
+    "kind": "CPU contrasts of fixed published parameters; no new kernel latency measurement",
+    "latency_pct": null,
+    "structure": {"prices_replayed": 112, "largest_relative_E1_cut_pct": -17.159116, "doubling_gaps_smaller_equal_larger": [10, 6, 5]},
+    "background_sensitivity": {"changed": 12, "relative_price_increase_pct": {"llama3-8b-down": 1.450913, "qwen2.5-7b-down": 1.456352}, "new_kernel_latency_change_pct": 0}
+  },
+  "evidence": ["84bb8edaeb7:graph/edits/codex-review-3-split.json", "ab306ea49d7:graph/edits/codex-review-3-split.json", "960f6e755f4:notes/graph-mag.md:5", "960f6e755f4:graph/edits/graph-mag-split-frozen.json", "960f6e755f4:tools/graph_mag_split.py:terms,price", "960f6e755f4:tools/graph_core.py:1784-1795", "5f3004ab67b:graph/eval/graph-mag-predictions.json:LOCO:option_b", "tools/codex_review_tier3.py:profile,background", "notes/codex-review-3.md:Rounds 33-38"]
 }

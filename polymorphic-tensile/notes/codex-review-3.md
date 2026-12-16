@@ -1217,3 +1217,16 @@ substitute **only** the already published LOCO reuse coefficient, holding
 the ID and split terms fixed. Report its analytic price movement, not a
 new corrected score. Also replay S2 in isolation: use 9216 repeats 0, 1
 and 3 only for that sensitivity, never to repair the primary or fit.
+
+## Round 38 — the leakage path has nonzero leverage
+
+[R] `OPENBLAS_NUM_THREADS=1 tools/codex_review_tier3.py 7cb4ffc7f0e 6891f2fc2c8`,
+`background`: R37's coefficient contrast raises predicted edited/base
+time on **all 12** rows. +1.450913% relative on six llama-down rows,
++1.456352% on six qwen-down. Evaluate `log1p((r*(1+k*excess))^4)/4`
+edited minus base, then new minus old; the normalizer cancels. This
+matches the actual log-price difference. Neither reduction nor launch
+terms enter this contrast (`tools/graph_core.py:1752-1756,1770-1795`).
+No substitution in the peer's files or reinterpretation as a clean score.
+The effect is not a causal estimate of including the 12 labels: other
+rows were purged and the camping triple was constrained in the LOCO fold.

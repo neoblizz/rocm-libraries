@@ -1,7 +1,7 @@
 Phase: WRITEUP
 
 ## Done
-- R37, December 16: graph-mag `7cb4ffc7f0e` (active; split freeze `960f6e755f4`) and codex-graph-2 `6891f2fc2c8` (research complete, history blocked). No steering. Protocol `2fa7a4c713e`, prior reviewers' tools retained. CPU-only; no GPU, remote run, parameter search, refit, substitution or enable. All citations and per-round detail: `notes/codex-review-3.md`.
+- R38, December 16: graph-mag `7cb4ffc7f0e` (active; split freeze `960f6e755f4`) and codex-graph-2 `6891f2fc2c8` (research complete, history blocked). No steering. Protocol `2fa7a4c713e`, prior reviewers' tools retained. CPU-only; no GPU, remote run, parameter search, refit, substitution or enable. All citations and per-round detail: `notes/codex-review-3.md`.
 - Verdict: use the graph to propose same-incumbent **checks**, not to guarantee magnitude, parity or USO. The joint historical success criterion fails. Problem-disjoint identification, not kernel-disjoint. Both back-tests used existing observations. Publication order verified, not private reads or launch times.
 - R2–5/8–15/20/23–24/28/31: 32 immutable blobs across 18 milestones. 108 design cells, 4 deterministic A1 exclusions during collection; 208 v2 processes, 832 packets, 24,960 slots, 39 compiled index↔UID bindings. 92 retained / 67 problems; 12 null failures; floor .58151 pp. Timing only, NOT bitwise. R3 metadata corrected; R5 replay at d2d1e99a1d7, not its parent. 432 blind forecasts, 134 LOPO folds and the 893-row scoreboard reproduce without a refit. R14 unrounded ranks confirmed; only memory passes the ID gate.
 - R15/19/30: graph-mag ID anchored median absolute log error .023268 vs .025656 zero (rows), .022758 vs .022456 (problems); rank .54318 vs .55163, structure .54068 vs .54931, both miss. On 409 with no macro/index overlap .025823 vs .025434. Gated priced subset ties by problem; only camping gated. No evidence of reliable transfer.
@@ -10,6 +10,7 @@ Phase: WRITEUP
 - R32: 18 positive CPU replays. R34 `2fb3dad5a67` CLOSED R6 0/30 admitted; R8 0/6 direct and 0/6 design; R13 0/18 ID and 0/10 forecasts with either sidecar. `tools/codex_review_mag_raw.py REV --compare --regenerate` updated for Git manifest reads, both outputs byte-identical at old/new readers. No observed corruption.
 - R35 `tools/codex_review_tier3.py 7d228fe86a7 6891f2fc2c8`: all 112 prices/term maps reproduce. Seven disjoint split problems, six weights, all four pins in ID. E1 changes 10/21 splits; 5/21 doubling gaps increase, 10 decrease. No difference on 9216 despite onset 2.
 - R36 `tools/codex_review_tierraw.py 7d228fe86a7 --times`: 35 main + 21 post packets and 406 listings pass. Freeze precedes 28 adaptive headers. 9216 rep2 s8 slot5 EXIT 139: quarantine all four arms, no onset-2 test. 288 calls on 6 complete problems, 12 cv>.2 incl 4 base. Synchronized wall time; USO by driver/marker, not in timed listings, no bitwise.
+- R38 `tools/codex_review_tier3.py 7cb4ffc7f0e 6891f2fc2c8`: swapping just kappa_reuse for the purged coefficient raises **all 12** option_b predicted time ratios by 1.450913% or 1.456352% relative, regardless of split constants. Sensitivity, not a corrected fit.
 
 ## Next
 - **R37 graph-mag `7cb4ffc7f0e`: §5.6 NOT held out as coded.** `graph_core_eval.py:259-277` all 12 labels in joint fit, `constants-v2.json:120-149` option_b informs kappa_reuse. Full fit used in choice, fitting background and old-menu price. Use purged `5f3004ab67b` LOCO:option_b vector (785 trainable) or priors throughout a separate analysis. Preserve original, report conditional LOPO + fold vectors. S2 commit 13:22:41 during rep3, before 9216 at 13:23:19, not before rep3 began 13:21:58. Bind failed file digest; `crashed_call` accepts two lines RC 1/EXIT 1.
@@ -24,7 +25,7 @@ Phase: WRITEUP
 - Finalization only. `orchestration/finalize-history.sh codex-review-3`: `pt/codex-review-3 tip=2e2b091cb37 contains_old_base=no host_hits_in_history=5`. Current base `6b6fb711d5e` is an ancestor and supplies all five hits (orchestration/specs/graph-mag.md:7,25; codex-graph-2.md:8,17; codex-review-3.md:13). Zero session additions. Orchestrator: sanitize shared base and graph-mag `9cf188e1c55` STATUS:35; preserve freeze order and blobs. No independent rewrite or force push. A tip deletion cannot clean patch history.
 
 ## Last-updated
-2026-12-16T13:28:17-08:00
+2026-12-16T13:29:14-08:00
 
 Summary:
 ORCHESTRATOR: clean 6b6fb711d5e (5 inherited hits) and graph-mag 9cf188e1c55 (1).

@@ -8,7 +8,7 @@ import json
 import math
 import subprocess
 
-from codex_review_corefolds import load
+from codex_review_corefolds import cell_of, load, prices
 from codex_review_disjoint import HISTORY
 from codex_review_graphrows import ROOT, Snapshot, exact
 from codex_review_mag import DESIGN, PEER, PROBES, TRIPLE, digest, dimensions, pair, project, weights
@@ -168,6 +168,43 @@ def profile(freeze, stored, plan, probes):
           'gap changes', dict(counts), 'largest relative cut %', round(100 * math.expm1(min(changes)), 6))
 
 
+def background(freeze):
+    meta = 'graph/eval/graph-mag-predictions.json'
+    require(digest(freeze, meta) == 'd6050caf81912a9b15d9c675c9fa69efe5e7a516549b287a2db9542fa2a87a7c', 'LOCO drift')
+    metadata = json.loads(freeze.text(meta))
+    require(metadata['measurements'] == binding(freeze, 'graph/measurements.csv'), 'menu drift')
+    fold, = [item for item in metadata['folds'] if item['fold'] == 'LOCO:option_b']
+    purged = fold['arms']['anchored']
+    require(purged['n_fit'] == 785 and fold['purged_same_problem'] == 58, 'fold mask')
+    rows = [row for row in freeze.csv('graph/measurements.csv').values() if row['case'] == 'option_b']
+    require(len({row['mid'] for row in rows}) == len(rows) == 12, 'option_b menu')
+    groups = Counter()
+    with load(freeze) as model:
+        old = constants(freeze, model)['id_triple']
+        new = old | {'kappa_reuse': purged['constants']['kappa_reuse']}
+        require(old['kappa_reuse'] == .013863377925316552 and new['kappa_reuse'] == 1.283897930252062e-23,
+                'unexpected background')
+        for row in rows:
+            exact(row, valid='yes', exclude='')
+            require('null_failed' not in row['tags'], 'not a training label')
+            arms = pair(model, cell_of(row, True), row['base_edit'], row['edit'])
+            excess = [state['reuse_excess'] for _, state in arms]
+            ratios = [state['regime']['rho'] / old['rho0'] for _, state in arms]
+            require(ratios[0] == ratios[1] > 0, 'regime changed')
+
+            def contribution(coefficients):
+                terms = [math.log1p((ratios[0] * (1 + coefficients['kappa_reuse'] * value)) ** 4) / 4
+                         for value in excess]
+                return terms[1] - terms[0]
+
+            change = contribution(new) - contribution(old)
+            forecast = prices(model, row, True)
+            close(forecast(new) - forecast(old), change, row['mid'])
+            require(change * (excess[0] - excess[1]) > 0 or change == 0 and excess[0] == excess[1], 'sign')
+            groups[row['shape'], arms[1][1]['g'], round(100 * math.expm1(change), 6)] += 1
+    print('option_b reuse-only relative price movements %, counts', dict(groups))
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('mag')
@@ -176,3 +213,4 @@ if __name__ == '__main__':
     source, frozen, menu, pinned = archive(Snapshot(args.mag))
     reservations(source, Snapshot(args.service), menu, pinned)
     profile(source, frozen, menu, pinned)
+    background(source)
