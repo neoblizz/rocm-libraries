@@ -3556,3 +3556,31 @@ model defects only, sent before the ledger replay.
 
 **[R] CLOSED** `tools/codex_review_cap.py 81863bdcd2f --challenge` now
 rejects 14/14 with the intact control unchanged. Reported to the owner.
+
+## Round 83 — [graph-core] 2026-12-16 07:59 PST: source reconstruction
+
+Predeclared `a1bbfcb6b86`. **[R]** From the project directory set
+`D=~/pt-data/codex-review-2`; run `tools/codex_review_core.py 11a5b57e9ee
+"$D/r51" --square "$D/r57/square"`. Also reran `a5287ab0774` without
+`--square` (exit 0). For the expanded ledger **926/926** deltas,
+minima/blanks, noise values/blanks and baseline times/blanks reconcile;
+the stable IDs match the declared SHA1 input. Of 857 old positional IDs,
+855 map once; the two removed are the pooled q128 and gate128 panel
+contrasts m0355/m0359 (`graph/measurements.csv` at `a5dd3377f7b`).
+`tools/codex_review_core.py:remap,pack_cost,rings,band_values` separate
+primary from confirm, use the cost null interval bound rather than SD
+(`notes/codex-remap-r2.md:654–661`), reconstruct the ring's **derived**
+R/C base from A and C/A, and compare the nine F/A square estimates to
+the archived blocks. Fixed proxies 218 × .7 and 111 × 4.35, six absent,
+591 other noise fields. Not 926 independent noise measurements. The two
+planned-vs-final grid mismatches now have exclusions. Repeat-ID and
+strict-validation qualifications from the earlier review still apply.
+
+**[V/R]** Exit 1 is **only** 10 count mismatches. `tools/graph_core_ingest.py:
+src_uso_col_parity` assigns 9 runs to each `ucp_ON` (e.g. m1538983b02).
+`dd1c03e7ec3:tools/uso_col_parity.py:923–954` pools both libraries for
+ON/OFF and base OFF; COL/OFF and E1/OFF each use their own nine. The
+180 process rows, two × nine distinct repeats of 15 rounds per cell,
+reproduce all three deltas and the OFF anchors to rounding (reviewer
+`:inprocess`). Report ON n=18 contributing processes, **not** 18
+independent pairs. Sent to the owner; no change to measured percentages.

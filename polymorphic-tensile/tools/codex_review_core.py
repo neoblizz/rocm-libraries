@@ -1,13 +1,18 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_core.py REV R51 [--peer REV]. Reconcile graph-core estimates to literal source lines."""
+"""Usage: codex_review_core.py REV R51 [--square R57/square] [--peer REV]. Replay graph-core source lines."""
 
 import argparse
 from collections import Counter, defaultdict
+from hashlib import sha1
+import json
 from math import isfinite
 from pathlib import Path
+import re
 from statistics import mean, median
 
+from codex_review_e1raw import pin_of, planned
 from codex_review_graphrows import Snapshot, delta, exact, groups, positive, unique
+from codex_review_library import unique as object_keys
 from codex_review_queue import require
 from codex_review_ring import CASES, contrast, panel, replay
 
@@ -161,7 +166,8 @@ def rings(root):
         print('ring', name, 'A/C slot medians us', *(round(value, 4) for value in clocks.values()),
               'null median abs / SD', round(null[1], 4), round(null[5], 4))
         for pair in ('CA', 'RC', 'RA'):
-            results[name, pair] = contrast(blocks, pair)[0], null[1], len(blocks), clocks['A']
+            values = contrast(blocks, pair)
+            results[name, pair] = values[0], null[1], len(blocks), clocks['A'], null[5], values[5]
     def value(entry):
         tag, location, line = entry['source'].split(':')
         require(tag == 'origin/pt/codex-col-parity@' + revision and
@@ -171,13 +177,106 @@ def rings(root):
         pin, _, height, width, depth, _ = CASES[name]
         exact(entry, M=height, N=width, K=depth, solution=pin)
         pair = entry['edit_id'].removeprefix('ccp_')
-        measured, floor, count, incumbent = results[name, pair]
+        measured, floor, count, incumbent, null_sd, pair_sd = results[name, pair]
         require(abs(float(baseline) - incumbent) <= .005001, 'incumbent time')
+        if 'base_ref' in entry:
+            floor = pair_sd if pair == 'RA' else null_sd
+            if pair == 'RC':
+                baseline = float(baseline) * (1 + round(results[name, 'CA'][0], 3) / 100)
+                require(entry['base_ref'].startswith('C = A'), 'derived C clock not labeled')
         return expected(measured, floor, baseline, f'{count} blocks')
     return value
 
 
-def audit(snapshot, root, peer=None):
+def band_values(root):
+    revision = 'c6ed3a616b3'
+    source = 'graph/edits/codex-col-parity-band.json'
+    rows = json.loads(Snapshot(revision).text(source), object_pairs_hook=object_keys)['measurements']
+    items, cells = panel(root, revision, True)
+    result = {}
+    for index, row in enumerate(rows):
+        name = row['cell']
+        pin, _, height, width, depth, _ = CASES[name]
+        _, blocks = replay(root, name, items[pin], cells[name], True)
+        values = contrast(blocks, 'CA')
+        require(abs(row['measured_delta_pct'] - values[0]) < 5.1e-9 and
+                abs(row['paired_sd_pp'] - values[5]) < 5.1e-7, name)
+        citation = f"origin/pt/codex-col-parity@{revision}:polymorphic-tensile/{source}#measurements[{index}] ({row['evidence']})"
+        result[citation] = (dict(solution=pin, M=height, N=width, K=depth,
+                                 edit=f"add_node(USO,mode=2);set(StaggerU={row['b']})"),
+                            dict(meas_pct=values[0], noise_pct=values[5], base_us=None,
+                                 n=f'{len(blocks)} blocks', meas_min_pct=None))
+    require(len(result) == len(cells) == 9, 'band coverage')
+    return result
+
+
+def inprocess(entry, plans, events):
+    tag, source, line = entry['source'].split(':')
+    require(tag == 'origin/pt/uso-col-parity@' + events.rev[:11] and
+            source == 'polymorphic-tensile/data/uso_col_parity_inproc_summary_gfx1201.csv', tag)
+    row = events.csv(source.removeprefix('polymorphic-tensile/'))[int(line)]
+    plan = plans[row['cell']]
+    label = entry['edit_id'].split('_')[1].lower()
+    exact(row, runs_e1=9, runs_col=9, solution=pin_of(plan), **{key: plan[key] for key in
+          ('word_off', 'word_e1', 'word_col')})
+    native = int(row['word_off'], 0)
+    exact(entry, solution=row['solution'], M=plan['M'], N=plan['N'], K=plan['K'],
+          SU=native >> 16 & 255, shift=native >> 24 & 31, mapping=native >> 29)
+    expected_edit = 'add_node(USO,mode=1)' if label == 'on' else 'add_node(USO,mode=2)'
+    if label == 'e1':
+        same = row['word_e1'] == row['word_col']
+        require(same == bool(entry['exclude']), entry['mid'])
+        if not same:
+            expected_edit += f";set(StaggerU={int(row['word_e1'], 0) >> 16 & 255})"
+    exact(entry, edit=expected_edit)
+    runs = [item for item in events.csv('data/uso_col_parity_inproc_runs_gfx1201.csv').values()
+            if item['cell'] == row['cell']]
+    require(len(runs) == 18 and {(item['lib'], item['rep']) for item in runs} ==
+            {(arm, str(rep)) for arm in ('e1', 'col') for rep in range(1, 10)}, row['cell'])
+    require(all(item['rounds'] == '15' for item in runs), row['cell'])
+    samples = runs if label == 'on' else [item for item in runs if item['lib'] == label]
+    change = float(row[label + '_vs_off_pct'])
+    field = 'on_vs_off_pct' if label == 'on' else 'x_vs_off_pct'
+    require(abs(estimate(samples, field) - change) <= .001001 and
+            abs(estimate(runs, 'off_us') - float(row['off_us'])) <= .001001, entry['mid'])
+    return expected(change, float(row['tol_pct']), row['off_us'], len(samples))
+
+
+def pack_cost(snapshot, entry):
+    path, number = entry['source'].split(':')
+    require(path == 'notes/codex-remap-r2.md' and 654 <= int(number) <= 657, entry['source'])
+    lines = snapshot.text(path).splitlines()
+    values = lines[int(number) - 1].split('|')
+    require(values[1] == ('q128', 'down128', 'gate128', 'gate512')[int(number) - 654], values[1])
+    bounds = re.findall(r'\[([-+.0-9]+),([-+.0-9]+)\]', ' '.join(lines[659:661]).replace('−', '-'))
+    require(len(bounds) == 4, 'cost nulls')
+    return dict(meas_pct=float(values[6].split()[0]), noise_pct=max(map(abs, map(float, bounds[int(number) - 654]))),
+                base_us=None, n='12 cost blocks', meas_min_pct=None)
+
+
+def stream_source(snapshot, entry):
+    primary, context = entry['source'].split('; ')
+    record, = snapshot.lines(primary)
+    metadata, = snapshot.lines(context)
+    if entry['edit_id'].startswith('sk_'):
+        exact(metadata, cell=record['cell'], solution=entry['solution'], file=record['file'],
+              gsu_eff=entry['GSU_inc'], ws_bpe=entry['ws_bpe'], mt0=entry['MT0'], mt1=entry['MT1'], depthu=entry['DU'])
+        require((record['sk_grid'] != record['edit_final']) == bool(entry['exclude']), entry['mid'])
+    else:
+        queue = metadata['arms']['Q']
+        require(context.endswith('#' + record['cell']) and metadata['arms']['S']['grid'] == queue['grid'], context)
+        operation = entry['base_edit'] or entry['edit']
+        require(f"grid={queue['grid']},parts={queue['parts']}" in operation, entry['mid'])
+    return [record]
+
+
+def fingerprint(entry):
+    keys = 'source case edit_id edit base_edit arch dtype M N K batch solution shape'.split()
+    identifier = '|'.join(entry[name] for name in keys)
+    require(entry['mid'] == 'm' + sha1(identifier.encode()).hexdigest()[:10], entry['mid'])
+
+
+def audit(snapshot, root, peer=None, square=None):
     records = snapshot.csv('graph/measurements.csv')
     prior = peer.csv('graph/codex/core-replay.csv') if peer else None
     if prior:
@@ -185,12 +284,27 @@ def audit(snapshot, root, peer=None):
     issues, failures = defaultdict(list), defaultdict(list)
     noise, observed, fields = Counter(), [], Counter()
     ring_value = rings(root)
+    revised = 'mid_a5dd3377f7b' in records[2]
+    if revised:
+        require(square, 'pass --square R57/square for new parity data')
+        bands, plans, events = band_values(square), planned(), Snapshot('dd1c03e7ec3')
     for index, entry in records.items():
         name, edit = entry['mid'], entry['edit_id']
-        if edit.startswith('ccp_'):
+        if revised:
+            fingerprint(entry)
+        if edit == 'ccp_band_FA':
+            binding, result = bands.pop(entry['source'])
+            exact(entry, **binding)
+        elif edit.startswith('ucp_'):
+            result = inprocess(entry, plans, events)
+        elif edit == 'remap_strip_percall':
+            result = pack_cost(snapshot, entry)
+        elif edit.startswith('ccp_'):
             result = ring_value(entry)
-            if edit == 'ccp_RC':
+            if edit == 'ccp_RC' and not revised:
                 issues['A time on C reference'].append(name)
+        elif revised and edit.startswith(('sk_', 'ws_')):
+            result = source_row(entry, stream_source(snapshot, entry), issues)
         else:
             result = source_row(entry, list(snapshot.lines(entry['source'])), issues)
         for key, value in result.items():
@@ -214,6 +328,8 @@ def audit(snapshot, root, peer=None):
             noise['available' if entry['noise_pct'] else 'absent'] += 1
         observed.append(result['meas_pct'])
     require(len(observed) == len({row['mid'] for row in records.values()}), 'roster')
+    if revised:
+        require(not bands and len(records) == 926, 'incomplete expanded ledger')
     print(snapshot.rev[:11], len(records), 'rows; peer checked:', bool(peer), 'fields:', dict(fields))
     print('noise attribution:', dict(noise))
     for label, names in issues.items():
@@ -228,8 +344,9 @@ def main():
     parser.add_argument('rev')
     parser.add_argument('ring', type=Path)
     parser.add_argument('--peer')
+    parser.add_argument('--square', type=Path)
     args = parser.parse_args()
-    return audit(Snapshot(args.rev), args.ring, Snapshot(args.peer) if args.peer else None)
+    return audit(Snapshot(args.rev), args.ring, Snapshot(args.peer) if args.peer else None, args.square)
 
 
 if __name__ == '__main__':
