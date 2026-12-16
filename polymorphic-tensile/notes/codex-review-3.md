@@ -1740,3 +1740,29 @@ Only protocol and status have landed. No HTML verdict yet. [H] Before
 code lands, test a local external-reference detector against synthetic
 URL/markup encodings and check which graph API and recorded deltas are
 interchangeable; exercise the viewer's exact scope once available.
+
+## Round 55 — controls for the Python → document projection
+
+[R] `tools/codex_review_vizcases.py 9963a3679ea` compares the Python
+graph API to the historical evaluator on 1,026 recorded cells at the
+same phase-1 vector, including excluded rows as *test cases*, not
+observations for training. All 843 camp and 136 direct stream paths
+agree. Two display traps, not findings against unpublished code:
+
+- `tools/graph_core.py:predict` returns 0 on 20 KRing cases with an
+  explicit **unpriced** path. Do not show that as estimated parity.
+- All 27 S/Q increments differ between `tools/graph_core.py:_sk_transition`
+  (anchored on the measured queue cost Q) and
+  `tools/graph_core_eval.py:prepare,predict_row` (both arms composed
+  from incumbent A). Example `graph/measurements.csv:mdb59259d62`,
+  Q=17.799 µs → +2.532384% vs A=13.595 µs → +4.103672%. Structural
+  prices agree. Both computations are legitimate; distinguish the
+  references and do not attach the evaluator's error to the other price.
+
+[R] `tools/codex_review_offline3.py --self-test` accepts six inline
+controls and rejects 26 nonlocal, active-loader or malformed fixtures.
+Scans decoded markup, script strings, JSON and CSS. It never opens a
+resource and does not print raw addresses. A static pass cannot rule
+out arbitrary JS reconstruction. [H] On the generated file also inspect
+source and, where feasible, exercise it with CPU-only local rendering,
+network disabled and all requests outside the document blocked.

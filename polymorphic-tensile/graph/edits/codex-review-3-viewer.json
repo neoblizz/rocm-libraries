@@ -20,6 +20,14 @@
     "kernel_latency_change_pct": 0,
     "external_urls": 0
   },
+  "controls": {
+    "source": "9963a3679ea",
+    "recorded_cases": 1026,
+    "anchored_SQ_different_reference": 27,
+    "example": {"mid": "mdb59259d62", "Q_us": 17.799, "A_us": 13.595, "api_pct": 2.532384, "composed_eval_pct": 4.103672},
+    "unpriced_KRing_paths": 20,
+    "scanner_controls": {"accepted_inline": 6, "refused_external_or_unsafe": 26}
+  },
   "measured_delta": null,
-  "evidence": ["83c929fb84d:orchestration/specs/codex-graph-viz.md:Deliverables", "notes/codex-review-3.md:Round 50"]
+  "evidence": ["83c929fb84d:orchestration/specs/codex-graph-viz.md:Deliverables", "tools/codex_review_offline3.py:inspect,self_test", "tools/codex_review_vizcases.py:audit", "notes/codex-review-3.md:Rounds 50,55"]
 }
