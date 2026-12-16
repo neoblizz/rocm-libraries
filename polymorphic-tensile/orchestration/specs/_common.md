@@ -133,3 +133,17 @@ WorkAssignment StaticGrid -> StreamK/Hybrid, derive the forced closure: new code
 constraints). Predict the per-entry delta from structure; enable only where a guarded short check confirms the predicted
 win; keep the incumbent elsewhere. No flags, no stale-kernel selection, no retuning, no brute force.
 This is consistent with the 22:16 decision rejecting kernel substitution.
+
+## THE GRAPH IS THE DELIVERABLE (2026-12-16 06:20 PST, user strategic directive)
+The core goal of polymorphic-tensile is the GRAPH OF OPTIMIZATIONS itself: tuning parameters (and features/modes) as nodes,
+with structural edges (constraint, derivation, codegen) AND performance/substitution edges, so that any optimization or
+requirement is a graph edit (remove node / add node / rewire edges) whose predicted performance delta and required
+compensating parameter changes are READ OFF THE GRAPH, enabling features and requirements without retuning a library.
+End goal: gfx1260 libraries without retuning. StaggerU/USO and Stream-K/work stealing are CASE STUDIES, not the goal.
+Rules for every session:
+- Any fix or finding must be expressed as a graph edit, with a graph-derived predicted delta stated (committed) BEFORE
+  measurement, and recorded in graph form (nodes/edges/regime conditions/measured delta) so pt-graph-core can ingest it.
+  Write a small machine-readable record (YAML/JSON) under polymorphic-tensile/graph/edits/<session>-<short-name>.json with:
+  edit ops, nodes/edges touched, regime, predicted delta (with the graph path that produced it), measured delta, evidence.
+- Case-study engineering that does not advance the graph is out of scope unless it produces graph content.
+- The canonical graph and delta model are owned by pt-graph-core (spec specs/graph-core.md); others contribute records.
