@@ -34,9 +34,14 @@ Phase: BENCH
   (128 tokens, +24.06%) is also where the defect is real.
 
 ## Next
-- Task 3 end-to-end 3-arm run (OFF/ON/POL) in progress on the GPU, f16 and mixed fp8/bf8,
-  tokens {16,64,128,512,2048} — 64 tokens covers the [17,127] gap round 1 never sampled.
-- Task 2 (fp8 cost by token band) after it, GPU permitting.
+- Task 3 end-to-end 3-arm run (OFF/ON/POL) RUNNING on the GPU: f16 then mixed fp8/bf8,
+  7 shapes x tokens {16,64,128,512,2048} x 2 repeats = 140 cells, ~2h. At cell ~19.
+  64 tokens covers the [17,127] gap round 1 never sampled.
+  An early partial analysis at 19 cells left only 3 usable cells (40 runs non-converged at
+  16 tokens, median noise floor 1.76% vs round 1's 0.80% — the GPU is shared with
+  pt-graph-delta's concurrent runs). **No perf numbers are claimed from it.**
+- Task 2 (fp8 cost by token band) after it, GPU permitting; the policy run's OFF-vs-ON arm
+  supplies it for f16 and the mixed f8/bf8 pair.
 - Finish wide-fill cells for bf8/bf8 and the two mixed pairs.
 
 ## Blockers
@@ -56,4 +61,6 @@ Summary:
   3288 solution-verdicts, boundary exact.
 - Second correction: the policy recovers only ~1 of the 5.87 points, because the expensive band
   and the necessary band are the same band.
-- Task 3's end-to-end 3-arm run is on the GPU now; Task 2 remains unmeasured.
+- Task 3's correctness half is VALIDATED (0 violations where the policy says OFF, over the
+  complete 782+40 admissible set at N=16); its perf half and Task 2 remain unmeasured, with the
+  3-arm run in flight and noisy from GPU sharing.
