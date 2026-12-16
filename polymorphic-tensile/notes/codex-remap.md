@@ -133,3 +133,60 @@ the model instead has zero exposed penalty. If only one distinct A panel is resi
 increase `R/h` up to the class count, and a short final cohort must be counted separately.
 For loops too short to sustain 32 clicks, nonaligned K, split or partial tiles the
 prototype makes no prediction. No result below is to be generalized to those regimes.
+
+## CPU gate and test protocol
+
+[V] Targeted phase 1 only. `build.sh` follows `../../notes/baseline-gfx1201.md` with
+the five `gfx1201/*/*Alik_Bljk_HHS*` logic files, keeping assembly comments and temporaries.
+BLIS was unavailable, so this used system BLAS/LAPACK and `HIPBLASLT_ENABLE_BLIS=OFF`.
+The unmodified CMake wheel and its private copy use the same locally rebuilt native
+rocisa binding (StinkyTofu linked in); no change to a native pass. `panels.py:stage`
+injects the three instructions **only for the three full symbols** in a scratch copy
+of the generator. No change to the product tree or solution tuning. The two controls
+share the dense code object: USO changes launch bits, not generated assembly. Loading
+the private library with a dense buffer would be unsafe. It has no public layout tag;
+use only the matching packer and the four whitelisted problems.
+
+[M] `panels.py:check` compared 732 `.s` files in each of `release/Tensile`, `control`,
+`panel` under `~/pt-build/codex-remap`. Normalization: only `label_[A-Za-z0-9_]+` by
+first appearance. Zero differences on regeneration, including a byte comparison of the
+unbundled target library. Exactly **3** files changed with the edit, only by insertion
+after `SRD base = Address+ tileStart1` for A. The emitted diff in each is:
+
+```diff
++s_lshl_b32 s16, s[sgprWorkGroup0], 8
++s_wait_alu depctr_sa_sdst(0) // SGPR read hazard
++s_delay_alu instid0(SALU_CYCLE_1)
++s_add_u32 s[sgprSrdA+0], s[sgprSrdA+0], s16
++s_addc_u32 s[sgprSrdA+1], s[sgprSrdA+1], 0
+```
+
+The generator also emitted two dependency instructions; the prologue cost omitted in
+the model is five instructions per wave, not three issued back-to-back. No change
+to the K loop, register counts, shared-memory size or stores. Linked candidate payload
+differs. Pattern check skipped (`HARNESS_DB` unset).
+
+[V] `client.cpp:run` follows the two independent input constructions in
+`bench/gfx1201/rowcol_equivalence_harness.cpp:205-239`, compares FP16 representations
+directly (including signed zeros), and refuses an unexpected winner, symbol or workspace.
+It uses the real USO descriptor, not a stagger override. All arms allocate the same
+sizes and align A, B and D to 8192 bytes; panel gaps and initial output are poisoned.
+`experiment.py:verify` saves output for direct byte comparison of **all** elements to
+the unstaggered dense launch, including non-replicated random matrices. A separate
+integer test uses ±1 weights and activation columns with nine repeating signs. The CPU
+groups each row by `k % 9` and forms all reference dot products exactly: all partials
+are integers of magnitude ≤14336, so FP32 can represent them exactly. This dedicated
+client validates the private layout, which the stock dense client cannot supply.
+
+[V] `run.sh` takes the shared lock per case, checks `rocm-smi`, the project busy check
+and open device handles. `experiment.py:bench,report` uses all six orders of the same
+three arms, each immediately reversed: every pair occurs in ABBA or BAAB order.
+Three waiting clients take turns; only one submits work at a time. Each slot has a
+50 ms gap, 24 warmups and 96 launches timed as one HIP event interval, without copies,
+validation or argument logging. One arm's repeat time is the average of its two slots.
+Report the arithmetic mean of the six paired percentage changes and their sample
+standard deviation (SD), **not** the standard error. Duplicate noise is the sample SD
+of `100*log(first/second)/sqrt(2)` per arm; retain all observations. Treat a contrast
+smaller than one paired SD as unresolved, not proof of parity. For deployment, every
+case must pass both axes **and** show no material loss versus on. No packing time is
+included: this is a test of repeated use of already laid-out weights.

@@ -7,6 +7,7 @@ import hashlib
 import math
 import re
 import shutil
+import subprocess
 import zlib
 from collections import Counter
 from dataclasses import dataclass
@@ -137,13 +138,17 @@ def normalize(text):
 def check():
     expected = {item["kernelName"] for item in solutions(DENSE).values()}
     assert solutions(DENSE) == solutions(PANEL)
-    directories = [root / "build_tmp/TENSILE/assembly" for root in (DENSE, BUILD / "control", PANEL)]
+    roots = (DENSE, BUILD / "control", PANEL)
+    directories = [root / "build_tmp" / root.name.upper() / "assembly" for root in roots]
     print(*directories, sep="\n")
     entries = [{path.name for path in folder.glob("*.s")} for folder in directories]
     assert entries[0] and entries[0] == entries[1] == entries[2]
     changed = set()
     for name in sorted(entries[0]):
-        before, again, after = [normalize((folder / name).read_text()) for folder in directories]
+        contents = [(folder / name).read_text() for folder in directories]
+        if contents[0] == contents[1] == contents[2]:
+            continue
+        before, again, after = map(normalize, contents)
         assert before == again, f"baseline not reproducible: {name}"
         if before == after:
             continue
@@ -152,13 +157,26 @@ def check():
         diff = list(difflib.unified_diff(before.splitlines(), after.splitlines(), name, name, lineterm=""))
         print(*diff, sep="\n")
         inserted = [line[1:].split("//")[0].strip() for line in diff[2:] if line.startswith("+")]
-        assert not any(line.startswith("-") for line in diff[2:]) and len(inserted) == 3
+        assert not any(line.startswith("-") for line in diff[2:]) and len(inserted) == 5
         temp = re.fullmatch(r"s_lshl_b32 (s\d+), s\[sgprWorkGroup0\], (?:8|0x8)", inserted[0])[1]
-        assert inserted[1] == f"s_add_u32 s[sgprSrdA+0], s[sgprSrdA+0], {temp}"
-        assert inserted[2] == "s_addc_u32 s[sgprSrdA+1], s[sgprSrdA+1], 0"
+        assert inserted[1:] == [
+            "s_wait_alu depctr_sa_sdst(0)",
+            "s_delay_alu instid0(SALU_CYCLE_1)",
+            f"s_add_u32 s[sgprSrdA+0], s[sgprSrdA+0], {temp}",
+            "s_addc_u32 s[sgprSrdA+1], s[sgprSrdA+1], 0",
+        ]
         changed.add(symbol)
     assert changed == expected
     print(f"Assembly files: {len(entries[0])}; control differences: 0; panel differences: {len(changed)}")
+    objects = []
+    for root in roots:
+        (bundle,) = (root / "library/gfx1201").glob("*SAB*.co")
+        artifact = root / "selected.hsaco"
+        subprocess.run(["/opt/rocm/llvm/bin/clang-offload-bundler", "--type=o", f"--input={bundle}",
+                        "--targets=hipv4-amdgcn-amd-amdhsa--gfx1201", "--unbundle", f"--output={artifact}"], check=True)
+        objects.append(artifact.read_bytes())
+    assert objects[0] == objects[1] != objects[2]
+    print("Linked gfx1201 payload matches control and differs from panel.")
 
 
 if __name__ == "__main__":
