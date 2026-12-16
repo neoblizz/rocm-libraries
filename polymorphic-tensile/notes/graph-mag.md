@@ -97,6 +97,19 @@ constants identified on problems disjoint from every evaluated one.
 - **Secondary ("probe window") = deliverable 4, blind spot "window proxy vs real residency".**
   The same cells with WGM, occupancy (OCCUPANCY) and GSU set from the probe. Frozen and reported
   separately; it never replaces the primary.
+- **GSU as launched, not as stored (added after the results; no price changes).** Every
+  GSU this session uses is the launch word's (internalArgs & 0xFFFF), never the solution's
+  stored GlobalSplitU:
+  - [M] The launch word is G = 1 on all 108 ID cells (`data/graph_mag_probe_gfx1201.csv`:
+    `gsu`, `iarg_low16_OFF`), so both conventions above price GSU 1.
+  - [R] codex-review-3 R8 reads a stored GlobalSplitU of -1 (automatic) for 24 of the 108 ID
+    incumbents. It resolves to 1 at launch.
+  - [M] In the split set, pin 10514 (6144x64x10752) has a stored GSU of -1: its solution name
+    carries `_GSUn1_`. Its base and uso1 launch words also carry G = 1 (internalArgs 2097153
+    and 1, `data/graph_mag_split_probe_gfx1201.csv`); the split arms set G at run time.
+
+  A graph input read from the solution name instead of the launch word would be wrong on these
+  pins.
 
 ### 1.5 Frozen before timing: the phase-1 model on new problems
 
@@ -1023,3 +1036,103 @@ The open option-B blind spots are now:
 - the G = 8 step;
 - the 10514 G = 2 step;
 - the missing fill gain of a split on an under-filled grid.
+
+## 6. Verdict (deliverables 1-5 and the success criterion)
+
+**Frozen before measurement.** Each forecast was committed before its labels were timed or
+scored:
+
+| record | committed | before |
+|---|---|---|
+| `graph/edits/graph-mag-id-frozen.json` | d2d1e99a1d7 | ID timing |
+| `graph/edits/graph-mag-heldout-frozen.json` | 5f3004ab67b | held-out score |
+| `graph/edits/graph-mag-split-frozen.json` | 960f6e755f4 | adaptive timing |
+| `graph/edits/graph-mag-split-heldout-frozen.json` | 07645f67d7e | its score |
+| `graph/edits/graph-mag-sk-frozen.json` | e62129940a2 | Stream-K timing |
+| `graph/edits/graph-mag-sk-heldout-frozen.json` | b0eff0eb0c6 | its score |
+
+[F] Git verifies the publication order. It cannot verify private reads or launch times
+(codex-review-3).
+
+**Success criterion: NOT met.**
+
+- Magnitude: below zero only on pooled rows, and not decisively.
+  - Pooled rows: 0.0233 vs zero's 0.0257; the bootstrap interval of the difference includes 0.
+  - Per problem it loses narrowly: 0.022758 vs 0.022456.
+  - The abstaining arm beats zero where it prices by rows (0.0504 vs 0.0740 on 488 rows), but
+    ties zero per problem.
+  - The held-out win is carried by rows that share a kernel key with the ID set. Rows with
+    neither key lose (0.0258 vs 0.0254).
+- Rank: 0.54318 anchored and 0.54068 structure, both below 0.549 like for like. **This fails.**
+
+**Deliverables.**
+
+1. **Disjoint identification set: done.**
+   - 108 cells on 76 problems, disjoint by problem and weight shape from every recorded problem;
+     92 retained.
+   - It is not kernel-disjoint.
+   - The frozen phase-1 model loses to zero on it: 0.0245 vs 0.0195.
+2. **su_removal held out, with per-band abstention: done.**
+   - The ID triple (kappa_camp 0.169, rho0 2.316, I0 at its 8192 bound) beats zero held out on
+     su_removal: 0.0224 vs 0.0246, where phase 1's LOCO lost (0.0295).
+   - Only the memory band is identified; it is priced, and the other bands abstain.
+3. **Re-anchoring: done, with these identification limits.**
+   - kappa_camp, with rho0 and I0: section 2.
+   - split_wg_cost and reduce_eff are identified on the split set; launch_us is at its bound
+     (section 5).
+   - sk_fixed_us and sk_tile_us are identified on the MI300X set; t_fixed_us is at its bound
+     (section 4).
+   - ws_probe_us is weak and was not re-anchored. Its prior is reported as a sensitivity.
+   - The re-anchored Stream-K constants beat the section-2 frozen prices on every gfx942 panel,
+     but still lose to zero by problems (criterion 4).
+4. **Blind spots: one edit has no effect, one fails, and three gaps are structural.**
+   - **Cap/reuse (graph-core 8.1): not fixed, no edit.**
+     - None of this session's sets exercises a cap.
+     - codex-review-3 R27 shows that, on the ID cap cells, no common nonnegative reuse
+       coefficient fixes the cap.
+     - [H] It needs a structural edit and measurements on the cap pins.
+   - **Window proxy vs residency on WGP RDNA: no effect.** The proxy and probe windows score the
+     same (2.2).
+   - **Option-B reduction tier: E1 fails.**
+     - E1 ties E0, and is worse under S1.
+     - The step sits at G = 8 and scales with K (the us ratio is 1.85).
+     - The split constants improve split-vs-base held out: 0.1611 vs 0.2418 (rho 0.861).
+     - Post hoc, split-vs-clamp is out of reach of any nonnegative split constants on all six
+       g = 4 pairs and on 1792x128 (5.8).
+     - [H] The gap is upstream: the graph prices the USO clamp itself at +2-10% where +30-69%
+       was measured.
+   - **Skinny Stream-K: signs right, magnitudes structurally wrong.**
+     - The frozen sign is right on 6 of 6 resolved cells.
+     - The graph is over-optimistic at every split factor (0.646 vs zero's 0.430).
+     - R51: no per-row constants within the bounds reach the measured magnitudes.
+5. **Catalogue and guards: done, with the corrections.**
+   - The graph JSON schema is unchanged.
+   - The catalogue is re-priced by exact replay of the measured actions (section 3).
+   - Guards are evaluated per pattern. They are shape `unknown` for uso2-keep-start-count and
+     for the col-band-cap pins.
+   - uso1-split's exact replay loses to zero.
+
+**Reading [M] -> [H].**
+
+- The camping triple identified on stagger removal transfers to su_removal held out, and to
+  rows that share kernels with the ID set. It does not transfer to:
+  - rank;
+  - problem-weighted magnitude;
+  - layout edits;
+  - kernels outside the ID set.
+- Each remaining large error is a missing mechanism, not a mis-set constant:
+  - the USO-clamp cost on skinny-N pins;
+  - the split fill gain;
+  - the G = 8 step and pin 10514's G = 2 step;
+  - the Stream-K partial-tile path ratio and the k-split price.
+
+  The re-anchoring and the post-hoc bounds (5.8, R48, R51) show that no constant fixes these.
+- Use the graph to propose same-incumbent checks (codex-review-3's verdict). Do not use it to
+  guarantee magnitude, parity or USO.
+
+**Next session (not started here):**
+
+1. A structural USO-clamp cost on skinny-N pins, frozen and checked on the option_b pins first.
+2. A fill/occupancy gain for splits on under-filled grids (1792x128).
+3. Stream-K: the fixup count and a per-split cost, on the MI300X ID set's P and S strata.
+4. Measurements on the cap pins, so the cap/reuse edit has data.
