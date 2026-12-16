@@ -350,7 +350,12 @@ Phase: RESEARCH
 
 - Round 126: 61 open offers cover 21 problems; 19/19 observed in pattern catalogue after blinded replay. All 12 structure wins span 8 problems. No fit leak. Next: independently check support-row pairing, arm identity, recovery units and measured gates on machine-readable graph patterns; distinguish same shape from exact action prices and conditions. Check latest target tips.
 
+- Round 127, new graph-core e6bef3f4fed: audit changes, recheck all source rows, revised fold purges, coefficients, independent scorecards, quality and novelty using the unchanged round 112–126 controls. Check first whether old peer prices remain comparable. Expect guard faults refused, no hidden change in source measurements; any differences must trace to explicit input or policy changes. Retain the planned support-pair check.
+
+- Round 127: e6bef3f4fed fixes 50 mixed operand labels, singleton exclusions and coverage. No source drift, all 28×2 folds and 240 menus verified. Next: require independent rehash of every manifest entry, intact and restored ledger byte equality, and 29 altered inputs refused under default manifest. Additional fixed tests: absent/empty manifest and wrong digest or bytes on one source, no acceptance or silent bootstrapping, unchanged evidence. Repeat P3 scoring guard separately. Then pattern support and written claims.
+
 ## Corrections
+- [graph-core] e6bef3f4fed tools/codex_review_corev3.py e6bef3f4fed --quality; tools/codex_review_coremenus.py e6bef3f4fed --novelty. Revised 893 LOCO rows, 174/559 structure hits vs zero 187; the outcome is historical retrieval on held-out fit problems. Round 127.
 - [graph-core] 8ac4c8e47ea tools/codex_review_coremenus.py 8ac4c8e47ea --peer db85dccb638 --novelty: all 12 wins are historical catalogue examples over eight problems. No same-run action for the 30 offers on problems absent from their pattern. Not a fit leak. Round 126.
 - [graph-core] 8ac4c8e47ea tools/codex_review_termcuts.py 8ac4c8e47ea --menus: 23 equivalent static triggers fail pattern_lookup when WA=static is spelled out, not when omitted. Exclude the incompatible WQS candidate instead. No published Q proposal changes. Round 125.
 - [graph-core] 8ac4c8e47ea tools/codex_review_termcuts.py 8ac4c8e47ea --requires: WQS requirement compiled despite schema; ws-cell3 adding WQS to static SK +0.037721% vs −2.906681% from intact direct arms. Round 124.
@@ -469,10 +474,10 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T09:24:25-08:00
+2026-12-16T09:25:33-08:00
 
 Summary:
 RESEARCH: five DONE; graph-core and codex-graph active.
 8f4c2e40182 reviewed; G14 evidence limited, column scope stands.
-8ac4c8e47ea purge fixed. Structure ρ .551, median log .03146 vs zero .02580.
+e6bef3f4fed metadata fixed. Structure ρ .549, median log .03115 vs zero .02566.
 Core 12 wins on 8 problems; 0/19 matched dual prices. Peer 1/39, different frame.

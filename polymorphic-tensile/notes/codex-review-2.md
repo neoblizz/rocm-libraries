@@ -4881,3 +4881,27 @@ the choices. This tests historical retrieval on held-out problems,
 not blind recovery discovery or 12 independent new workloads. The
 30 offers on problems absent from their pattern's recorded evidence
 have **no** same-run match, hence no verified wins *or* losses here.
+
+## Round 127 — [graph-core] 2026-12-16 09:25 PST: revised population, no delta drift
+
+**[R]** At `e6bef3f4fed`, rerun `tools/codex_review_core.py
+e6bef3f4fed ~/pt-data/codex-review-2/r51 --square
+~/pt-data/codex-review-2/r57/square`, `tools/codex_review_corev3.py
+e6bef3f4fed --quality` and `tools/codex_review_coremenus.py e6bef3f4fed
+--novelty`. Against `8ac4c8e47ea`, join `graph/measurements.csv` on
+source, edit ID, shape and solution (unique); 1,026 MIDs and all
+measurement values unchanged. Only five fields changed: 163 coverage
+labels, two keys on 97 rows each, 50 fp8/bf8 type-B corrections (46
+removal, four column), 20 newly excluded singleton SU arms. This
+closes those metadata corrections; it is not a complete-repeat gate.
+
+**[D]** Independently replayed all 28 folds × two arms and both
+training bands per fold. Joint LOCO n=893: structure ρ .54933,
+median absolute log .03115; anchored .55163/.03091; **zero .02566**.
+Floor hits 174 and 173 vs zero 187/559. Metadata screen unchanged at
+118 vs 137/399; six null-failed labels still enter scoring. All
+120 × 2 decisions replay. The round 126 historical support counts
+are unchanged. `notes/graph-core.md:43,425` must distinguish
+unseen by the fit from absent from the historical examples; the
+pattern files themselves have not changed. The peer's previous
+common-frame numerical comparison targets the older snapshot.
