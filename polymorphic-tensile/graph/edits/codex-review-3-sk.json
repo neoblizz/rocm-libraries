@@ -47,6 +47,14 @@
     "slots": 720, "blocks": 180, "retained": 30, "floor_at_one_percent": 15,
     "median_pct": {"W": -0.7296, "P": 2.80385, "C": 4.2167, "S": -34.9304},
     "edit_null_over_5_pct": {"121": 6.6928, "130": 5.8628},
+    "identification": {
+      "replay": "tools/codex_review_skfit3.py:collect,routing; notes/codex-review-3.md:Round 53",
+      "n": 23, "fit_cost": 77.993098, "lopo_log_error_vs_zero": [0.022666,0.029945],
+      "W": [0.008934,0.007323], "P": [0.110188,0.069610], "C": [0.020012,0.041302],
+      "t_fixed_at_upper_bound": true, "t_fixed_moving_rows": 10,
+      "t_fixed_local_SE_us": {"unweighted_J": 1.76470, "soft_L1_Gauss_Newton": 30.57568},
+      "inference": "Not a confidence interval. Fixed time is unresolved. Only C beats zero by stratum, despite the pooled win."
+    },
     "attainability": {
       "predeclared": "cacd29c36af", "units": "anchored latency delta percent, full signed domain, gap in percentage points before noise allowance",
       "S_cells": [124,125,126,127,128,129,130],

@@ -1680,3 +1680,30 @@ of an actual substitution. `tools/graph_mag_sk.py` at this revision:
   sidecar and freeze JSON, changed price, outcome, shape, missing or
   duplicate row pass too. Pin `230e3ae3ab5cda48…` and check the joins.
   Do not rewrite the original forecasts or rerun acquisition.
+
+## Round 53 — Stream-K objective and the boundary parameter
+
+[R] `tools/codex_review_skfit3.py 7681cdafd90 --routing` verifies the
+`9a3303156a0:graph/graph-mag-sk-constants.json` primary objective
+77.993098, all 23 LOPO vectors, costs and forecasts against the exact
+22-row complements, plus `graph/eval/graph-mag-sk-lopo-folds.json`.
+`routing` intercepts both solver calls on each of 26 designs including
+the two secondary designs. All 1,144 standardized residuals at the
+published vectors agree. Substituting those fixed vectors reproduces
+the whole fit JSON. The solver never runs. This verifies the supplied
+points and training masks, not global optimality or independent measurement.
+
+[R] Pooled median absolute log error .022666 vs .029945 zero. W
+.008934 vs .007323, P .110188 vs .069610, C .020012 vs .041302.
+Only the three C cells win by stratum. Both phase-1 and ID primary
+points have zero active floors on the actual 23 anchors; the conditional
+R45 caveat still applies elsewhere. `tools/graph_mag_sk.py:jac,ident_report`
+uses the forward difference of the scaled **unweighted** residual at
+step .001, even at the upper bound. That is the declared local Fisher
+diagnostic, not robust curvature. For affine pre-log prices its exact
+column is `log1p(.001*dT/T)/(.001*scale)`. This reproduces rank 3,
+condition 363.452 and SEs 1.765/.285/.180 µs. Only ten P rows move
+t_fixed. As a sensitivity, use the analytic derivative multiplied by
+`(1+r²)^(-3/4)` at the same point (soft-L1 Gauss–Newton, not a new
+fit). Corresponding SEs 30.576/.332/.224 µs. Neither calculation gives
+sampling uncertainty or identifies an optimum beyond the 9 µs bound.
