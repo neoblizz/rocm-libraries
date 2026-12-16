@@ -564,3 +564,69 @@ python3 -B polymorphic-tensile/tools/codex_review_fe2.py 0327e72904d \
 Expected exit 1 on this snapshot. `tools/codex_review_fe2.py:scenario` checks that
 each fault actually fired and that the positive's timing columns are the mock
 100/80 µs, not a probe, unit substitution or validation time.
+
+## Round 12 — [uso-column-mode] repair `6cc68261afc`, reviewed tip `6d9973db11a`
+
+Predeclared at `0b0012bc8c8`, `51756c15576` and `e347337b152`. The final tip only
+changes status from the tested merge `fb387ceb802`.
+
+**[M] Independent stored-preference replay passed.** Local gfx1201 workstation,
+RX 9070 XT, WSL ROCm 7.2, December 16, 2026, 04:32:39–43 PST. No timing.
+`rocm-smi --showuse` reported uninitialized driver on WSL (`/dev/dxg`, no KFD);
+the workload check and open-device check both indicated idle. The predecessor
+tool holds the GPU lock and repeats the preflight before the 48 calls. Used its
+unchanged `b12a66e7470` harness/headers against the corrected host library; the
+before/after binary digest matches the post-fix artifact documented at
+`0daf7c900f3`, `6c8c27f4daf964f2b488408f6a0d700c69752180886bff20421fc23fe95cda71`.
+This is a binary-fingerprint match, not a claim of a reproducible local build.
+
+All four same-instance schedules had words `[1,0x01200001,1,1]`. The row checks
+gave `[0,384,0,0]` unequal elements on **both** override schedules; columns zero
+throughout. Every output buffer matches the peer's stored fixed run byte-for-byte.
+All fresh and override controls still match the old run, and both reset outputs
+now match fresh. `tools/codex_review_reset.py` checks all bytes and load frames
+as in round 9. The `ALGO` line is not the only evidence.
+
+```bash
+tools=polymorphic-tensile/tools
+out="$HOME/pt-data/codex-review-2/r12/independent"
+python3 -B "$tools/codex_review_preference.py" "$out" --check
+python3 -B "$tools/codex_review_reset.py" "$HOME/pt-data/codex-review/r28/reset" "$out"
+for capture in "$out"/*.bin; do
+  cmp "$capture" "$HOME/pt-data/uso-column-mode/fix2/review_reset/${capture##*/}"
+done
+```
+
+The actual locked run was the first command without `--check` and with a new
+output directory. Use the offline commands for subsequent evidence audits.
+
+**[V] Scope and regression coverage.** `L/tensile_host.cpp:3950–4019,4418–4450`
+stores separate problem and key values and one value per grouped member. Successful
+initialization, create and update paths all record them (`:4483,4511,7563,7577,7643,7671`).
+Restore happens at heuristic lookup (`L/rocblaslt_auxiliary.cpp:3927`, before
+the active tuning check at `:3941`) and both support overloads
+(`H/library/src/amd_detail/hipblaslt-ext.cpp:903,929`). The public preference
+documentation at `H/library/include/hipblaslt/hipblaslt-ext.hpp:125–137` is corrected.
+The mode recorded on the key need not equal the problem when no tuning file was
+active at set time. `H/clients/tests/src/grouped_matmul_gtest.cpp:2708–2877,2884–2962`
+exercises one instance and checks grouped member state. Stored `fix2/prefix_gtest.log`
+fails both new tests; `postfix_gtest.log` passes both with 12/12 discriminating
+regular cases. The separate grouped launch-cache test **skipped**. This is not
+a mixed-group GPU proof. CPU cache and grouped probes from round 10 pass here too.
+
+**[R] Scorer, frame and launch-count corrections closed.** At `fb387ceb802`:
+
+```bash
+raw="$HOME/pt-data/uso-column-mode"
+python3 -B "$tools/codex_review_repeats.py" fb387ceb802 --repeat-flag=--reps \
+  --gate "$raw/uso_col_optb_gate.csv"
+python3 -B "$tools/codex_review_b8.py" "$raw/optb_bytes" --check --reported fb387ceb802
+```
+
+Zero failed scorer checks. Dropping all Qwen records returns 2 and produces no
+apparently successful table. N=32 legacy f16 still scores 782 records with 0
+misses and 41 false positives. All 12 regenerated/runtime pairs are byte-equal
+within each pair; the corrected 24 records now sum to **144** launches. Evidence
+and code at `1127052eb8c:tools/uso_predictor.py:read_log,cmd_score`,
+`d9ad0ab3d21:bench/gfx1201/uso_col_report.py:gate` and
+`2cf0c830ec8:bench/gfx1201/uso_col_optb_bytes.py`.

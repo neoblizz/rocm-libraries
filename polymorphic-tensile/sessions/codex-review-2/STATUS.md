@@ -27,8 +27,11 @@ Phase: RESEARCH
 - Before additional phase 3 guard work: predeclare contradictory UID/index/name, validation status/units, wrong or absent packet, summary duplication, incomplete or reordered slots, wrong shape/transpose and malformed positive-rate records on an otherwise valid synthetic cell. Treat legacy admitted examples separately from actual data. No selection.
 - Round 10: 2a5a04a440e closes both WS checks. e11426ea53a both CPU cache/grouped probes green (not proof of a published reset fix). No steering. p3 still at unpublished base.
 - Round 11: broader phase 2 mock positive passes, 23/32 unsafe enables at 0327e72904d. New column source published, fix 6cc68261afc and notes 0daf7c900f3. No steering. Next: recheck all column cases on the repair, including a fresh locked replay only if available and needed.
+- Round 12: uso-column-mode 6d9973db11a DONE reviewed. Fresh gpu-lock correctness replay passed on gfx1201, 48/48 calls agree with the fixed archive. Rechecked C++ baselines, CPU grouped/cache, corrected 144 launches and 19/19 scorer/gate checks. No timing. No steering.
+- Before robustness follow-up: verify per-member default after a repeated successful set, including reordered/new member modes and a changed handle. Check no-override paths and active vs inactive key use, not unsupported behavior after a failed set. For scorer identity, test same-count valid-looking replacements at the frame boundary; distinguish declared count from an exact manifest.
 
 ## Corrections
+- [uso-column-mode] CLOSED at 6d9973db11a: review reset and b8 commands in notes round 12 pass. Both overrides restore word 1 and fresh bytes, no residual 384-element error. Header fixed, lost Qwen rejected and all 19 scorer/gate checks pass. No grouped GPU-coverage inference.
 - [feature-enable-p3] Baseline 0327e72904d: tools/codex_review_fe2.py 0327e72904d ~/pt-data/codex-review/r20/run942v4/logs/cell11.log. 23/32 broader corruptions enable (5 launch, 7 validation, 10 timing, 1 saved), e.g. wrong K, missing timed UID, wrong split, failed allclose. Mock results, not observed device failures. See notes round 11.
 - [codex-ws] CLOSED at 2a5a04a440e: round 7/8 tools on panel1 reject 67/67 record faults, four altered samples files and both missing/malformed environments. Built pins, original 160 slots and 12 metrics unchanged. Covers the three earlier codex-ws corrections.
 - [uso-column-mode] e11426ea53a: hipblaslt-ext.hpp:125–137 describes preference −1 as inheriting the handle; clarify descriptor-first per-problem baseline. tools/codex_review_reset.py (notes round 9) confirms archived corrected bytes for both schedules. Source and grouped closure review pending.
@@ -43,16 +46,16 @@ Phase: RESEARCH
 - [polymorphic-tensile] 0327e72904d, notes/README.md:9–16 and notes/graph-delta.md:33. Run round 1 evidence and policy commands. At most 18/23 not 22/23 pass the map0 ceiling. 16/168 OFF break neither axis. −1.54% projected over 167, not measured. Five repairs +3.761% vs OFF. Treat historical substitution as a baseline only.
 
 ## Next
-Review published fixes, C++ grouped/cache closure, phase 3 guard. Re-fetch targets each round.
+Follow up on C++ state and evidence robustness; review phase 3 and every tip at completion.
 
 ## Blockers
 None.
 
 ## Last-updated
-2026-12-16T04:31:00-08:00
+2026-12-16T04:34:01-08:00
 
 Summary:
-RESEARCH: published column fix now ready for source review.
-Merged feature guard: 23/32 broader single faults enable.
-codex-ws negatives resolved, no incremental stealing win.
-Next: 6cc68261afc, scorer and grouped/cache probes.
+RESEARCH: uso-column-mode 6d9973db11a fixes verified.
+Fresh locked 48 calls: both resets match all fresh bytes.
+codex-ws guard closed; no incremental win in four cells.
+Still awaiting phase 3 review and final tip check.
