@@ -59,7 +59,41 @@ def trials(meta, raw, slots, command, frozen):
                re.sub(r'(Solution index: +|index=)27\b', r'\g<1>13', raw), slots.replace(',27,', ',13,'))
 
 
-def challenge(folder, root, revision, ids, compiled=False):
+def id_trials(cases, ids, path):
+    rows = read(ids)
+    original, = [item for item in rows if item['cell'] == '11' and item['arm'] == 'sk4_ws']
+    rest = [item for item in rows if item is not original]
+    positive, *others = cases
+    altered = {label: fields for label, *fields in others}
+    bad_uid = altered['joint-wrong-UID-sk4_ws']
+    bad_index = altered['joint-wrong-index-S']
+    write_rows(path, rows)
+    yield positive
+    valid = positive[1:]
+    for label, frame, evidence in [
+        ('missing-entry', rest, valid),
+        ('different-kernel', rest + [dict(original, kernel='other')], valid),
+        ('pair-conflict', rows + [dict(original, kernel='other')], valid),
+        ('duplicate-index', rows + [dict(original, uid=bad_uid[0]['sk4_ws_uid'])], bad_uid),
+        ('duplicate-uid', rows + [dict(original, index=bad_index[0]['sk4_ws_index'])], bad_index),
+        ('different-name', rest + [dict(original, name='other')], valid),
+    ]:
+        write_rows(path, frame)
+        yield label, *evidence
+    for label, value in [('ragged', ''), ('duplicate-header', 'uid')]:
+        write_rows(path, rows)
+        lines = path.read_text().splitlines()
+        if value:
+            lines[0] += ',' + value
+            lines[1:] = [line.replace(',' + row['uid'] + ',', ',0u1,', 1) + ',' + row['uid']
+                         for line, row in zip(lines[1:], rows, strict=True)]
+        else:
+            lines[1 + rows.index(original)] += ',conflicting'
+        path.write_text('\n'.join(lines) + '\n')
+        yield label, *valid
+
+
+def challenge(folder, root, revision, ids, compiled=False, boundaries=False):
     data = inputs(root, 942)
     run, _ = mock(folder, root, data, revision, TIMES)
     pins = build(ids, 942)[11]
@@ -81,8 +115,13 @@ def challenge(folder, root, revision, ids, compiled=False):
                               cells=[folder / 'cells.txt'], min_floor=.01, min_blocks=4,
                               ids=[ids] if compiled else [])
     accepted, refused = [], []
-    for label, changed, log, timing, args, frame in trials(meta, raw, slots, command, frozen):
-        require(label == 'positive' or (changed, log, timing, args, frame) != (meta, raw, slots, command, [frozen]),
+    cases = list(trials(meta, raw, slots, command, frozen))
+    if boundaries:
+        options.ids = [folder / 'bindings.csv']
+        cases = id_trials(cases, ids, options.ids[0])
+    for label, changed, log, timing, args, frame in cases:
+        require(boundaries or label == 'positive' or
+                (changed, log, timing, args, frame) != (meta, raw, slots, command, [frozen]),
                 (label, 'no change'))
         write_rows(options.frozen, frame)
         write_rows(run / 'meta.csv', [changed])
@@ -101,7 +140,7 @@ def challenge(folder, root, revision, ids, compiled=False):
         steal = report['sk4_ws',]
         selected = steal.get('cell_enable') == 'sk4_ws'
         if label == 'positive':
-            if compiled:
+            if compiled or boundaries:
                 require(steal['identity_binding'] == 'compiled', 'unbound positive')
             require(selected and steal['guard'] == 'enable' and steal['ws_increment'] == 'shown'
                     and float(steal['ws_vs_q_mean']) == -.25, 'positive decision')
@@ -119,6 +158,7 @@ if __name__ == '__main__':
     parser.add_argument('root', type=Path)
     parser.add_argument('ids', type=Path)
     parser.add_argument('--compiled', action='store_true', help='also pass the independent IDs to the peer reducer')
+    parser.add_argument('--boundaries', action='store_true', help='mutate a private supplied ID table')
     args = parser.parse_args()
     with TemporaryDirectory() as directory:
-        raise SystemExit(challenge(Path(directory), args.root, args.revision, args.ids, args.compiled))
+        raise SystemExit(challenge(Path(directory), args.root, args.revision, args.ids, args.compiled, args.boundaries))

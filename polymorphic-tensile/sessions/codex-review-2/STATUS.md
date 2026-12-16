@@ -153,8 +153,10 @@ Phase: RESEARCH
 - Round 62: reproduced 41×2 holdouts, 745 predictions, 477 menu scores, 17 sensitivities and 26 pattern aggregates. No R2 problem leakage detected. Design retrospective. Matched-only check sent. Before E1 replay: require complete frozen pin and arm coverage, exact word, observed UID/index, full gate repeats, raw timings, order, minimum sign, A/A and any exclusions; challenge damaged controls. No timing requested.
 - Round 63: 7 E1 pins across both libraries, 120 packets, 90 gate executions, 320 host timings, ten summaries independently verified. Raw positive intact, sent 24 reader negatives. 1a1c2f08179 closes graph identity issues. Before p3 v7 check: replay round 50/56 negatives, both compiled bindings, all original valid slots, timing units/path and cell 20 disposition. Review both handoff boundaries and visibility of null failures.
 - Round 64: v7 compiled rejects 25/25, profiler 23/23, 1,104 production slots verified; 160 device profiles independently reconciled. Before further review: test malformed or ambiguous supplied binding tables, wrong XYZ preserving grid product, duplicate or extraneous GEMMs, revised transfer provenance and thresholds in 1d3a823053b. Review c6ed3a616b3 and 6a55be3ebd7 host predicates and evidence.
+- Round 65: sent additional ID and physical-profile reader boundaries. 1d3a823053b transfer: 92/92 contrasts, three correctly intent only, six of 12 proposals confirmed; 20/21 shape keys reused. Next: review guarded handoff and source-to-evidence binding. No new steering.
 
 ## Corrections
+- [feature-enable-p3] 0bd57ba523e: round 65 new --boundaries runs: codex_review_anchor.py 5/8 malformed ID tables enable mock S; codex_review_prof3.py 11/11 inconsistent physical frames pass. Trust boundary, not an observed bad enable. Repro paths in notes.
 - [feature-enable-p3] 0bd57ba523e: round 64 commands. CLOSED v7 with --ids; still 3/25 false S decisions log-only. Actual S0 main Δ +0.161..+3.611 µs. Host−device gap small, not constant; do not generalize to changed PostGSU windows. Max overlap .848 µs, not .73.
 - [uso-col-parity] 46c50f5723a: tools/codex_review_e1reader.py 46c50f5723a ~/pt-data/uso-col-parity accepts 24/30 damaged reports, including failed status, incomplete repeat, wrong pin and UID. Actual archive intact per tools/codex_review_e1raw.py round 63. Same-word gate128 −2.013% and 10132 +2.518% miss floor. Prior vs concurrent reciprocal hits 3/6 vs 2/6.
 - [codex-graph] CLOSED 1a1c2f08179. Rerun tools/codex_review_graphrows.py and tools/codex_review_folds.py at that revision: three repeat labels and two unrealized grids quarantined from recovery; 19 sensitivities pass.
@@ -210,10 +212,10 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T07:01:30-08:00
+2026-12-16T07:03:31-08:00
 
 Summary:
 RESEARCH: three DONE; four active. 06:20 steering in force.
-P3 compiled v7 closes 25 negatives. Log-only still unsafe.
-88,000 device dispatches match. S0 losses in main kernel.
-Next: handoffs, graph transfer and adverse bindings.
+P3 transfer confirms 6/12 static proposals; 20/21 keys reused.
+5/8 malformed ID files and 11/11 new mock profiles pass v7.
+Next: parity handoff, graph-core and owner updates.

@@ -21,6 +21,9 @@ COMMON = ['bad-grid', 'altered-symbol', 'missing-pin', 'wrong-uid', 'process-fai
           'wrong-shape']
 TESTS = {'xcc': COMMON + ['missing-counter', 'duplicate-counter', 'nonfinite-counter', 'extra-gemm'],
          'devtime': COMMON + ['missing-hot', 'extra-hot', 'negative-duration', 'duplicate-dispatch', 'bad-host']}
+BOUNDARIES = {'xcc': ['unrelated-gemm', 'wrong-wg-total', 'mixed-queue', 'mixed-agent'],
+              'devtime': ['unrelated-gemm', 'wrong-wg-total', 'wrong-grid-xyz', 'wrong-wg-xyz', 'mixed-queue',
+                          'mixed-agent', 'blank-dispatch']}
 
 
 def fake_trace(rows, mutation):
@@ -38,6 +41,21 @@ def fake_trace(rows, mutation):
         result[-1]['End_Timestamp'] = '3'
     if mutation == 'duplicate-dispatch':
         result[-1] = result[-2].copy()
+    if mutation == 'blank-dispatch':
+        result[-1]['Dispatch_Id'] = ''
+    if mutation == 'unrelated-gemm':
+        result.append(dict(result[-1], Dispatch_Id='5', Kernel_Name='Cijk_unexpected',
+                           Start_Timestamp='180000', End_Timestamp='184000'))
+    if mutation in ('mixed-agent', 'mixed-queue'):
+        result[0]['Agent_Id' if mutation == 'mixed-agent' else 'Queue_Id'] = '999'
+    if mutation in ('wrong-grid-xyz', 'wrong-wg-xyz'):
+        for item in result:
+            for field in ('Grid_Size', 'Workgroup_Size'):
+                total = int(item.pop(field))
+                second = 2 if field == 'Grid_Size' or mutation == 'wrong-wg-xyz' else 1
+                item[field + '_X'] = str(total // second)
+                item[field + '_Y'] = str(second)
+                item[field + '_Z'] = '1'
     return result
 
 
@@ -75,7 +93,17 @@ def simulate(command, profile, archive, scenario, **options):
         rows[-1]['Counter_Value'] = 'nan'
     if mutation == 'extra-gemm':
         rows.extend(dict(item, Dispatch_Id='9') for item in rows[-16:])
+    if mutation == 'wrong-wg-total':
+        for item in rows[-16:]:
+            for column in ('Grid_Size', 'Workgroup_Size'):
+                item[column] = str(int(item[column]) * 2)
+            if item['Counter_Name'].startswith('PT_W_X'):
+                item['Counter_Value'] = str(2 * int(float(item['Counter_Value'])))
     if profile == 'xcc':
+        if mutation == 'unrelated-gemm':
+            rows.extend(dict(item, Dispatch_Id='999', Kernel_Name='Cijk_unexpected') for item in rows[-16:])
+        if mutation in ('mixed-agent', 'mixed-queue'):
+            rows[-1]['Agent_Id' if mutation == 'mixed-agent' else 'Queue_Id'] = '999'
         require(options['env']['TENSILE_PERSISTENT_MAX_CUS'] == '14', 'cap not applied')
         write_rows(folder / 'run_counter_collection.csv', rows)
     else:
@@ -128,13 +156,14 @@ def main():
     parser.add_argument('revision')
     parser.add_argument('root', type=Path)
     parser.add_argument('archive', type=Path)
+    parser.add_argument('--boundaries', action='store_true', help='additional physical-grid and identity tests')
     args = parser.parse_args()
     require(digest(args.archive / 'xcc1') == ARCHIVE and digest(args.archive / 'caps') == CAPS_V5, 'archive changed')
     request = inputs(args.root, 942)[2][11].replace('-m 2 -n 512 -k 25600 ', '-m 304 -n 1024 -k 16384 ')
     failures = 0
     with TemporaryDirectory() as temporary:
         folder = Path(temporary)
-        for key, tests in TESTS.items():
+        for key, tests in (BOUNDARIES if args.boundaries else TESTS).items():
             driver = load(folder, args.revision, f'bench/remote/fe3_{key}.py')
             params = driver, key, folder, args.archive, request
             run(*params, 'positive')

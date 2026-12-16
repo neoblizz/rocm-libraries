@@ -2764,3 +2764,46 @@ call to the main GEMM, 28 sk3 removes one, changing this gap by +4.7126 /
 Δ −22.6766 and +2.6579 µs, close to the respective profiled host differences
 −22.6640 and +2.6495. Do not subtract these gaps from the separate unprofiled
 panel. Sent findings to the owner.
+
+## Round 65 — 2026-12-16 07:03 PST: identity boundaries and transfer
+
+Predeclared at `bfa71ebb138`. Same `root`, `tools` and `rev` as round 64.
+
+```bash
+python3 -B "$tools/codex_review_anchor.py" "$rev" "$root/r22" "$root/r54/ids942.csv" --boundaries
+python3 -B "$tools/codex_review_prof3.py" "$rev" "$root/r22" "$root/r48" --boundaries
+python3 -B "$tools/codex_review_graphp3.py" 1d3a823053b --production "$rev"
+```
+
+**[feature-enable-p3] [R]** New separate challenge, not a regression of
+the 25+23 cases above. Both positives pass; first two commands return 1.
+`tools/feature_enable_p3.py:cmd_ids` checks index and UID uniqueness; the
+reader `tools/feature_enable_p2.py:cmd_analyze` only rejects conflicts of
+**pairs** pointing to different symbols. Five of eight private malformed
+`--ids` copies enable S. Two use a duplicate index or UID in one file plus
+the corresponding wrong identity in the mock log; the others alter name,
+add a ragged field or supply contradictory duplicate UID headers. Missing
+entry, wrong kernel and conflicting pair reject. Check one-to-one mappings
+per library before joining. Do not require uniqueness across scoped builds.
+
+**[R]** `bench/remote/fe3_xcc.py:check_counters` and
+`bench/remote/fe3_devtime.py:check_trace` both accept all four extra cases:
+unexpected extra `Cijk` dispatch, mixed queues, mixed agents, doubled thread
+and grid totals preserving their ratio (also doubled wave counts for XCC).
+The trace reader also accepts a blank Dispatch_Id and two Y-dimension
+changes preserving totals, **11/11** accepted altogether. The real trace
+replay uses the pinned workgroup, matching XYZ, ordered distinct dispatches,
+one queue, one agent and one stream, allowing known secondary PostGSU kernels.
+These mutations do not allege corruption or change the previous timings.
+
+**[codex-graph] [R]** Independently re-derived all 92 transfer rows from
+`1d3a823053b:graph/codex/p3-replay.csv:2`, both the cited `772a96a6b38`
+acquisition and `0bd57ba523e` compiled v7 bindings. `codex_review_graphp3.py:replay`
+rechecks planned vs executed grid, SK and queue paths, UID, unit conversion,
+frozen prices, denominators and eligibility. 89 matched; the three gfx942:3
+dynamic rows use 912 rather than 304 and are correctly intent only. S/Q ρ
++0.68959 including those forecasts, +0.69890 on 22 matched cells (median
+absolute log 0.01057). All six guarded static wins appear in 12 static
+proposals, the other six retained incumbent; 11 further keeps. **50% precision**,
+not six prospective wins; 20/21 distinct shape keys already in the earlier
+CDNA studies. No stealing win. Sent findings to both owners.
