@@ -362,7 +362,16 @@ Phase: RESEARCH
 
 - Round 129: 139 named examples reproduce; 18 with no pin, 39 partial strict, three flagged nulls. 19 column and five layout misses all in-band. Next: independently check structural-zero labels and physical impossibility claims against term signs, frozen prices and advertised regimes; no random fits or parameter draws. First recheck tips.
 
+- Round 130: 7e32cac024c independent proof now public. Verify its domain and completeness against e6bef3f4fed term algebra, enumerate exact zero/nonzero support from algebra on the recorded edits only, crosswalk changed metadata and resolve any denominator differences. No parameter draws.
+
+- Round 130 scope: derive exact rational camping pressure from both operand counts. Reuse the round 105 ratio envelope only on fixed rho/iterations/split/alias/packing, count violations beyond max(1 pp, recorded noise) and separate inert and unpriced controls. Check the peer's 27 named records and edge endpoints. Report how many actionable zeros have S_stagger=1 on both endpoints. No inference from the proxy to physical execution.
+
+- Round 130 follow-up: for the 15 nonconstant intervals exceeded, count forbidden signs vs only magnitude, supporting noise grade and raw cited IDs. For the 40 zero threshold exceedances separate identity and unpriced from active. No refit.
+
+- Round 130: 7e32cac024c proof verified; 134 zeros (27 active exceed threshold, 18 recorded floors). Besides zeros, 15 forbidden signs, four recorded floors. Next: recheck the peer coverage-common panel, overlap identities, new folds and balanced scores at e6bef3f4fed; verify changed pair keys and held-out forecast chronology. Re-fetch first.
+
 ## Corrections
+- [graph-core] [codex-graph] tools/codex_review_corebounds.py e6bef3f4fed 7e32cac024c --catalogue confirms both zero ledgers; 15 additional sign failures over 757 comparable, e.g. +6.51% vs [−60,0]. Round 130.
 - [graph-core] e6bef3f4fed tools/codex_review_support.py e6bef3f4fed: 37/56 anchored column menus entirely within the training band; all 19 misses still in-band. Layout 17.21 pp (−14.73%) vs 45.08–47.75 pp. Round 129.
 - [graph-core] e6bef3f4fed tools/codex_review_canonical_guard.py e6bef3f4fed --manifest: altered UID, index, bitwise mismatch or deleted R2 sidecar leave valid mec2d46ab0b. Missing/empty manifest accepts missing S UID. tools/codex_review_external_guard.py e6bef3f4fed still 10/21 matched faults. Round 128.
 - [graph-core] e6bef3f4fed tools/codex_review_corev3.py e6bef3f4fed --quality; tools/codex_review_coremenus.py e6bef3f4fed --novelty. Revised 893 LOCO rows, 174/559 structure hits vs zero 187; the outcome is historical retrieval on held-out fit problems. Round 127.
@@ -484,7 +493,7 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T09:29:12-08:00
+2026-12-16T09:31:18-08:00
 
 Summary:
 RESEARCH: five DONE; graph-core and codex-graph active.

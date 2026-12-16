@@ -4964,3 +4964,37 @@ vs trigger. The corresponding 4096×128×4096 prices are 17.34 pp
 (−14.85%) vs 44.36–52.79 pp, and 4096×128×14336 gives 10.53 pp
 (−9.59%) vs 31.51–32.53 pp. All nine are the closed panel picks;
 the discrepancy is not caused by comparing against a different arm.
+
+## Round 130 — [graph-core] [codex-graph] 2026-12-16 09:31 PST: exact zeros and 15 more signs
+
+**[D/R]** `tools/codex_review_corebounds.py e6bef3f4fed 7e32cac024c
+--catalogue` checks the core's `graph/eval/structural_zeros.json`
+and the peer's `graph/edits/codex-graph-zeros.json:cells`. No draws,
+no fit. Evaluate exact per-operand pressure as `length*(C−D)/(D*(C−1))`
+for the clamped D in `tools/graph_core.py:h_camp`, sum and divide by
+M+N (`_mechanism_state:1654` weights **elements**, not bytes). Apply
+the round 105 envelope to global/local pressure and excess reuse.
+Only compare when roof ratio, iterations, dimensions, split, alias,
+packing traffic and estimated denominator are unchanged. These
+conditions isolate three nonnegative paths in `log_cost`; they do
+not assert the model captures actual traffic.
+
+Of 832 eligible gfx1201 rows, 757 comparable and 75 not bounded.
+Exactly 134 certified zeros, as claimed: 53 word identities modulo
+USO, 11 KRing-only, 43 below or at threshold, 27 active above
+`max(1 pp, recorded noise)` in absolute value. All named peer records
+agree on MID, evidence, edit, price, measurement, pin, node endpoints
+and grade. 18/27 have recorded floors; six have one logical stagger
+start at both ends. Twelve identities and one unpriced-only record
+also exceed the threshold, not active counterexamples.
+
+**[D]** Beyond zeros, **15** other records exceed this loose price
+interval by more than the threshold, **all forbidden signs**: 13 SU
+removals, a column change (`m34c3a8cc1e`, +6.51% outside [−60,0])
+and one shift (`mfbd46a0fd2`, −5.407% outside [0,+200]). Only four
+of 15 have recorded-floor attribution; examples `mb42db966d8`,
+`ma94537bc1b`, `m53192cf079` (+2.767, +3.414, +2.512%) cannot
+be positive under this graph. See `graph/measurements.csv` by MID.
+Neither better coefficients nor a larger training set can change
+these **sign constraints** without changing terms or the input
+states. This is not proof of a particular hardware explanation.
