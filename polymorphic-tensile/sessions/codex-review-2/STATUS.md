@@ -35,6 +35,7 @@ Phase: RESEARCH
 - Before phase 3 freeze: check eligibility, original tuned tuple, predicted sign, rounding, logical vs packed split and workspace for each committed cell. Compare S to the same queue without stealing separately from S vs incumbent. For cell 38 check K=256/512/65536, both operands, source→built IDs, split and actual validation. Await published artifacts; continue predeclared column robustness work.
 - Before column follow-up faults: named vs count-only replacement, wrong dimension or axis extent, first-difference contradiction, malformed hash/col0/name and conflicting no-run. For scoring, test impossible first-difference cardinality, a refused launch with a full repeat block and a successful refusal code. No claims about the actual archives unless independently reproduced.
 - Round 15: all four actual column gate archives reconciled (320 summaries, 312 distinct log paths); exact names reject a moved pin. New synthetic boundary checks find ten further false accepts. C++ repair and original 19 tests still pass. No steering. Sent phase 3 framing follow-up.
+- Predeclared state-only replay: on the same C++ GEMM, set inherited 1, explicitly override 2, change handle to 0 without setting (default restores 1), then repeat set after override (new inherited 0), and set descriptor 1 under handle 0. Check two fixed processes (no tuning file / nonexistent test override path) and grouped [1,2]→[2,1]→[0,2,1]. Predict the active key restores the new problem, the unused key can retain a previous override across re-set. Test hook only, GPU lock, no GEMM, no algorithm choice used or timed.
 
 ## Corrections
 - [uso-column-mode] 6d9973db11a: tools/codex_review_repeats.py 6d9973db11a --repeat-flag=--reps --gate ~/pt-data/uso-column-mode/uso_col_optb_gate.csv --boundaries. Seven damaged triples including hash=failed pass 1/1/1 even under exact names; three impossible ALGO logs yield tables. Separate from the closed preference reset. Actual summaries agree; see round 15.
@@ -61,7 +62,7 @@ Trace phase 3 observed path and review remaining evidence checks. Re-fetch every
 None.
 
 ## Last-updated
-2026-12-16T04:42:42-08:00
+2026-12-16T04:43:39-08:00
 
 Summary:
 RESEARCH: two targets DONE; phase 3 active at 0e181bdc57c.
