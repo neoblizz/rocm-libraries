@@ -595,7 +595,19 @@ construction*, in exactly the S2 streaming stratum where the model predicts the 
 ## 9. Phase-2 plan (remote MI300X / MI355X)
 
 Phase 2 runs the guarded short checks of §6 and nothing else — no sweeps, no retuning. It was
-**not** started in this session (see STATUS.md).
+**not** started in this session beyond the prerequisite check below (see STATUS.md).
+
+**[M] Prerequisite check, done in this session (no GPU work, one `ssh` each).** All four remote
+pools in the untracked inventory answer `BatchMode` ssh. The MI300X bare node reports **8 gfx942
+agents of 304 compute units each**, i.e. unpartitioned SPX. That matters for two separate reasons:
+
+1. `C = 304` is the CU count the prediction of §4 used for the main `gfx942/*` profile, so the
+   stratification was computed for the device the checks will run on, not for a partition of it.
+2. The Stream-K device guard requires `NUM_XCD == archCaps.NumXCD == 8` and power-of-two
+   (`tensilelite/src/StreamK.cpp:208-217`); 304 CU in a single agent is SPX on an 8-XCD part, so
+   the guard should pass. **[H]** This is inferred from the CU count, not read from the driver; the
+   first phase-2 step should assert it directly, because a failing guard silently removes the
+   edited solutions from *selection* and would make every cell look inert.
 
 1. **Build.** One build per architecture with `--logic-filter` scoped to the affected logic
    directory, containing the incumbent and its Stream-K variant for the §6 cells only. The variants
