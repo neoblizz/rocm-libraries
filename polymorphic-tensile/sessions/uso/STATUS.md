@@ -3,45 +3,41 @@
 Phase: RESEARCH
 
 ## Done
-- **Q1 answered** (source): USO is an existing, publicly exposed hipBLASLt mode
+- **Q1 answered** (source, cited): USO is an existing, publicly exposed hipBLASLt mode
   (`HIPBLASLT_MATMUL_DESC_UNIFORM_SUMMATION_ORDER_EXT=105`, handle setter, ext GemmPreference).
   Documented contract (hipblaslt.h:442) = row AND column equivalence, within-run. One shared gate
-  at selection + launch (ContractionSolution.cpp:7122-7369). On gfx1201 it acts purely by clamping
-  StaggerU/Mapping/StrideShift to 0 (:1705-1710).
-- **Q3 static half**: complete 19-token refusal taxonomy with cites. Split-K per se does not break
-  equivalence; *atomic* split-K (GA 0/1 with GSU>1) does. No clause refuses on DepthU / tile size /
-  WGM / LocalSplitU / epilogue dtype.
-- **Q3 analytical half**: extracted origami::select_staggerU's 8 closed-form stagger-free
-  conditions (origami.cpp:618-829). Batched GEMMs never stagger; the out_staggerU<=2 exit explains
-  the measured 16-token uniformity from source. SUM 0=M, 1=N confirms the row/col mechanism.
-- **Q2 answered, measured** via new `bench/gfx1201/rowcol_equivalence_harness.cpp`:
-  - 780-algo sweep (4096x2048x4096 f16 TN): USO off -> **every** solution breaks exactly one axis
-    (589 col, 191 row); none breaks both, none safe on both. USO on -> 780/780 uniform both axes.
-  - 8/8 dtype x layout cells: same partition; USO on = 100% uniform. USO **refuses nothing**.
-  - Layout picks the broken axis (TN -> columns; TT -> rows).
-  - Shape grid: 16 tokens already uniform without USO; >=512 tokens the column clause fails on
-    150/150 solutions for every LLM projection shape.
+  at selection + launch (ContractionSolution.cpp:7122-7369). Acts on gfx1201 purely by clamping
+  StaggerU/Mapping/StrideShift to 0 (:1705-1710) and steering the Stream-K grid.
+- **Q2 answered** (measured): with USO off, **every** gfx1201 solution breaks exactly one axis
+  (780/780 at 4096x2048x4096; 589 col / 191 row; none breaks both, none safe on both). With USO on,
+  100% uniform on both axes in all 8 dtype x layout cells. USO **refuses nothing** on gfx1201.
+  Layout picks the axis (TN -> columns, TT -> rows). 16 tokens already uniform without USO;
+  >=256 tokens fully broken.
+- **Q3 answered** (source + measured): 19-token refusal taxonomy; origami's 8 stagger-free
+  conditions; consolidated per-parameter verdict table. Control experiment proves **StaggerU is the
+  whole mechanism** on gfx1201 (TENSILE_FIXED_STAGGERU=0 with the mode OFF reproduces USO-on
+  exactly). Causal test: mapping 0 breaks rows only, mapping 1 columns only, first difference on the
+  staggered axis's macro-tile boundary. **Closed-form predictor** (breaks iff stagger issued AND
+  mapping matches AND ceil(N/MT_N) >= 2) scores **180/180**.
 - Repo's RowUniformity gtest suite on gfx1201: 108 passed, 0 failed, 45 skipped.
+- All harnesses, drivers, analysis scripts and result CSVs committed and pushed.
 
 ## Next
-- Queued on the GPU lock (another session holds it; cooperating via gpu-lock.sh rather than
-  interleaving, since their sweep is timing-sensitive):
-  `uso_mechanism.sh control` (decides whether StaggerU is the WHOLE mechanism - currently the one
-  open question), then `threshold`, then `mapping` causality.
-- Then Q4 perf: `bench/gfx1201/uso_perf_ab.sh` (ABBA + measured noise floor).
-- Then Q5: combine with su0-retune's SU0 cost (geomean +6.8%/+7.9%; +14-20% at 16-128 tokens,
-  ~0% at >=2048) and propose the policy.
+- Q4 perf A/B running (adaptive timing, ABBA, measured noise floor ~1%). Interim, llama3-8b-q:
+  **+34% at 128 tokens, +2.5% at 512, +0.6% at 2048, +0.4% at 8192** - cost falls as token count
+  rises, i.e. USO is most expensive exactly where it is least needed.
+- Then `uso_gate_coverage.sh` for the fp8/int8 benchset strata (gate question only).
+- Then Q5: combined policy, tying to su0-retune's SU0 cost.
 
 ## Blockers
-- None hard. GPU is held by another session's timing-sensitive sweep; my work is queued on the
-  shared lock and will run when it releases.
+- None.
 
 ## Last-updated
-2026-12-15T20:05:00-06:00
+2026-12-15T21:30:00-06:00
 
 Summary:
-- Phase RESEARCH. Q1, Q2 and both halves of Q3 answered; Q4/Q5 queued on the shared GPU lock.
+- Phase RESEARCH. Q1, Q2, Q3 fully answered and committed; Q4 measuring; Q5 next.
 - Headline: USO already exists and its documented contract IS this phase's row/column target.
-- Measured: with USO off every gfx1201 solution breaks exactly one axis; with USO on, none does.
-- USO refuses nothing on gfx1201, so its only cost is the StaggerU=0 clamp (ties to su0-retune).
-- Emerging Q5 insight: USO is most expensive exactly where it is least needed (small token counts).
+- With USO off every gfx1201 solution breaks one axis; with USO on, none. USO refuses nothing.
+- StaggerU proven to be the whole mechanism; equivalence is now predictable in closed form.
+- Emerging Q5 result: USO costs +34% at 128 tokens but ~0.4% at 8192, and buys nothing below 128.
