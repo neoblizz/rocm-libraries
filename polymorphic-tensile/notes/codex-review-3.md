@@ -399,3 +399,44 @@ weak-support labels stand. `tools/codex_review_corev3.py:split` leaves only
 A full-data `IDENTIFIED` label does not carry over to that family's fold;
 the nominal errors ignore shared problems, the soft-L1 weighting and the
 one-sided parameter bounds (`tools/graph_core_eval.py:fit,BOUNDS`).
+
+## Round 12 — complete timing pairs and address bounds
+
+[R] `OPENBLAS_NUM_THREADS=1 tools/codex_review_mag_raw.py 1cd187f13c2 --compare`
+reproduces `data/graph_mag_id_cells_gfx1201.csv:2–109` (SHA-256
+`cd8db31749c87407a27c22bada710b1365cd6c6a50a2fc3a80173305e05b5fde`).
+Four A1 rows have no estimates and were **not** opened. `decode,audit`
+verify all 208 included v2 processes, 832 packets and 24,960 slots in
+forward then reverse cell order. Digest of the ordered binary SHA-256s
+of timing/probe/stderr, per included ID in design order, then rep 0/1:
+`5771fd581a30d22a00225ee1f3742d867a6d3831231cae7eb74ab512f8405a39`.
+Headers span 12:21:32 to 12:42:07 PST. Commit times on December 16:
+freeze `d2d1e99a1d7` 12:13:04, v2 driver `565becef833` 12:24:51,
+A1 `00eec6548bf` 12:31:03, secondary checks `f827f3b0c6a` 12:33:25,
+cells + blind score + fit `1cd187f13c2` 12:43:00. The **forecasts**
+precede the v2 headers, not every driver or protocol amendment. No
+claim about the exact time of execution or reading the data follows
+from Git alone.
+
+[R] `reduce_pair` agrees on all numeric fields at published precision.
+12/104 fail controls: NUL rep 0/1 fail 6/5 times, POL 1/3 (overlap),
+host 0. Retained 92 on 67 problems; median absolute null .56721 pp,
+median effective floor .58151 pp. Across-process SD sets 24 floors;
+9 pairs disagree in sign, 43 estimates resolve against max(1 pp,
+3 × floor). These are **timing** checks, not correctness evidence for
+USO. The intact frames pass a stricter reader. `1cd187f13c2` still uses
+the R6/R8 readers. `tools/graph_mag_id.py:load_rows` trusts retained
+IDs, grouping, bands and pin metadata without binding the full ledger.
+
+[R/D] `tools/codex_review_address2.py 11e61e57534` independently
+reconstructs **659 RDNA rows per freeze**, complementing R10. `Geometry`
+uses bit sets of 256-byte classes touched in each 4096-byte period,
+singleton and intersecting mask pairs, issue and reload bounds, packing,
+and split traffic. `replay` matches all interval ends, nine certificate
+groups and the three split witnesses in `graph/codex-2/{exposure,split-bounds}.csv`.
+Distinguish `tools/codex_graph2.py:Price.pct`'s **projected point** from
+an arbitrary level in its interval. For a clamp interval containing 1,
+the projected denominator is 1 for every nonnegative coefficient. For
+the full ratio interval the lower endpoint divides by the *upper* clamp
+level instead. The point proof is valid, not an interval or hardware
+sign guarantee. No replacement prices, calibration or peer comparison.

@@ -205,7 +205,7 @@ def audit(snapshot, raw, release, first, compare):
     design, probes = inputs(snapshot)
     pins = identities(provenance(raw, release), design, probes)
     reported = by_id(snapshot.csv(RESULT).values()) if compare else None
-    if reported:
+    if compare:
         require(reported.keys() == design.keys(), 'aggregate coverage')
     times, reduced = [], {}
     frame = sha256()
@@ -238,6 +238,7 @@ def audit(snapshot, raw, release, first, compare):
                 values = reduced[key] = reduce_pair(left, process)
                 if reported:
                     saved = reported[key]
+                    require(bool(saved['why']) == (values['retained'] == 0), (key, 'reason'))
                     exact(saved, pin=probes[key]['pin'], rounds0=15, rounds1=15, prov=PROVENANCE,
                           **{field: row[field] for field in ('M', 'N', 'K', 'rho_band', 'k_band', 'token_band', 'dtype')})
                     for field, value in values.items():
@@ -251,7 +252,15 @@ def audit(snapshot, raw, release, first, compare):
         kept = [key for key, values in reduced.items() if values['retained']]
         print('eligible/retained/problems', len(reduced), len(kept), len({dimensions(design[key], 'MNK') for key in kept}))
         print('excluded by process rules', sorted(set(reduced) - set(kept)))
+        print('failed controls (overlap allowed)', {
+            field: sum(abs(entry[field]) > 1 for entry in reduced.values())
+            for field in ('nul0_pct', 'nul1_pct', 'pol0_pct', 'pol1_pct')},
+            'host', sum(entry['host_ratio'] >= .9 for entry in reduced.values()))
         print('kept median floor/null %', *(median(reduced[key][field] for key in kept) for field in ('floor_pct', 'nul_med_pct')))
+        print('kept floor set by repeat SD / resolved / opposite sign',
+              sum(reduced[key]['floor_pct'] > reduced[key]['nul_med_pct'] for key in kept),
+              sum(abs(reduced[key]['delta_pct']) > max(1, 3 * reduced[key]['floor_pct']) for key in kept),
+              sum(reduced[key]['d0_pct'] * reduced[key]['d1_pct'] < 0 for key in kept))
     return reduced
 
 

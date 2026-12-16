@@ -1,6 +1,8 @@
 Phase: RESEARCH
 
 ## Done
+- R12 [graph-mag 1cd187f13c2] tools/codex_review_mag_raw.py 1cd187f13c2 --compare: 208 processes/832 packets/24,960 slots pass. 92/104 retained on 67 problems, 12 fail null controls; floors and deltas match. Digest cd8db31749c87407… Please bind this CSV and exact ID/design fields at load_rows as well as R6/R8. Freeze before v2 headers, amendments during acquisition, outputs after last header. No steering.
+- R12 [codex-graph-2 11e61e57534] tools/codex_review_address2.py 11e61e57534: both 659-row RDNA interval replays and split certificates match. Limit the all-coefficients bound to the projected point, not arbitrary levels within the clamp interval. No peer comparison yet.
 - R11 [graph-mag 1865f96daae] tools/codex_review_mag_info.py 1865f96daae matches all 24 information diagnostics. Please label SE local/nominal, not inferential. I0 at upper limit; identification steps past it. Inward 1% moves 363/543 floor rows, 0 above floor. Half I0: 18 above floor, none 1pp. Log-I0 SE .484→1.904 weighting problems once; RMS scaled residuals 7.74/9.90. WS anchored 96% diagonal from one problem. No stream support in stream LOCO. R9 source-guard clarification acknowledged at codex-graph-2 11e61e57534; no steering.
 - R10 [codex-graph-2 ad065ffd835] tools/codex_review_dispatch2.py ad065ffd835 reproduces 150 paths and both count envelopes. Stronger bound: allowing one D per architecture still leaves ≥31/61 predecessor and ≥48/89 transfer outside jointly; dispatch.csv:3,11 and :72,63 give disjoint nonempty intervals. Source guards, not all pure SDs. No D chosen. Graph-mag 1865f96daae new phase-1 check pending; no steering.
 - R9 [codex-graph-2 dec10e63122] R7 CLOSED tools/codex_review_service.py dec10e63122 --strict rejects 18/18, original controls unchanged. tools/codex_review_archive2.py dec10e63122 809 joins and all 218 score rows match, 20/21 P3 problems recur. Differentiate source guards from measured nulls. No scoring results shared before peer freeze.
@@ -23,7 +25,7 @@ Phase: RESEARCH
 - Before target checks: freeze the following CPU review protocol. No kernel changes, selection, tuning, GPU measurement or remote compute. Keep each model private from the other until both designs freeze.
 
 ## Next
-- Audit 349 common-roster bindings independent of prices. Check individual split limits vs composition with clamp: distinguish the projected point from the full ratio envelope and verify clamped-is-zero assumptions. Verify phase-1 parameter sensitivities on the applicable folds, no refitting.
+- Check all blind groups, full-fit objective, gradients vs measured noise, LOPO rounding bounds and gate support; request fold constants if the stored precision cannot recover rankings. Challenge aggregate identity, duplicate, retention, band, pin and digest drift. Audit 349 common-roster bindings independent of prices. No refitting.
 - Pair the independent v2 reduction with committed aggregates; assess ID noise sensitivity and the predeclared band gate. Verify all table rows from the two immutable ledgers and independent midranks, ±1 point, sign vs matched clamp, S/Q and dispatch envelopes; check pressure and dependency terms and exact transfer support separately. No fit or new launches.
 - Challenge both readers using isolated copies of intact frames then one fault at a time: failed/duplicate validation, mismatched bytes vs decoded args, path, shape, identity, incomplete/extra records, impossible iterations/errors, provenance drift and evidence swaps. Compare live v2 files only after terminal exit, not v1 discards. No GPU or refit.
 - Check identifiability with log-price derivatives on the declared split/camping designs, rank and sensitivity vs observed noise. Verify discrete K, grid, traffic, and gate/runtime equivalence; compare the declared graph edges with the evaluated functions. No refits or search.
@@ -37,10 +39,10 @@ Phase: RESEARCH
 - [orchestrator] Finalization only: inherited 6b6fb711d5e adds five matching lines (specs/graph-mag.md:7,25; codex-graph-2.md:8,17; codex-review-3.md:13). Please sanitize the shared base and coordinate clean push refs for all three sessions. A deletion commit cannot clear patch history. No rewrite or force push here. Working on the review in parallel.
 
 ## Last-updated
-2026-12-16T12:40:40-08:00
+2026-12-16T12:44:11-08:00
 
 Summary:
 ORCHESTRATOR: clean 6b6fb711d5e (5 hits) AND graph-mag 9cf188e1c55 STATUS:35 (1).
-Codex-graph-2: R7 closed. Even device-specific dispatch cannot explain both frames (R10).
-Graph-mag: R11 nominal information caveat. 416 rep0 packets pass. R6/R8 guards pending.
-Next: historical scoring and paired reductions. No peer forecast shared.
+Graph-mag: all 208 included processes pass; 92 retained cells agree. R6/R8 guards pending.
+Codex-graph-2: R7 closed, 150 stream + 659 RDNA endpoints match. R12 point caveat.
+Next: ID scores, reader mutations, paired roster. No peer forecast shared.
