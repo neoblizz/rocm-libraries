@@ -4111,3 +4111,32 @@ plus the legacy noise file and both pitch/strip gate sidecars. Same
 1,851 cards and 41 folds in `tools/codex_review_recovery.py 78fa62f050d`.
 Closes round 96 for the pinned archive; it does not upgrade older
 summaries to per-call identity or correctness witnesses.
+
+## Round 100 — [codex-graph] [graph-core] 2026-12-16 08:37 PST: new problems versus new pins
+
+**[R/D]** At `78fa62f050d` `graph/codex/measurements.csv:2`, recreate
+the `tools/codex_review_folds.py:folds` problem purge for LOCO on the
+168 R2 clamp anchors (42 shapes, 37 pin labels). Match on architecture,
+positive pin, MT incl. depth, layout, `:bytes_per`, SU, shift, mapping
+and GSU. A common label is **not** a cross-build UID guarantee and not
+evidence of leakage. On `scope=test` the 34 remap rows (four shapes)
+all have labels represented at other shapes in that case's training
+set; 4/115 column rows do, 48 have no usable pin label, 63 are new
+labels (ρ .116, median log error .1005 vs .0722 zero on the 63). Join
+round 94 active opportunities to the observed winner: all 14 remaps
+have such an overlapping label. Of ten axis opportunities seven have
+novel labels and three lack pins. No split or CDNA overlap. These
+are held-out problems, **not** a leave-one-kernel-out design.
+
+**[R]** `tools/codex_review_folds.py:contrast` agrees for all 12
+`uso_col_ab_pin` map0/column pairs, 2 b8/b8rt pairs and 140 R2 repeated
+clamps (tokens >16) on common sources; same prices in
+`graph/codex/predictions.csv:key`. Observations differ by >1 pp on
+2, 0 and 5 pairs respectively. `33466f469a0` `graph/measurements.csv:2`
+with `tools/codex_review_corefolds.py:cell_of(row,False)` and
+`tools/graph_core.py:predict` unanchored prior: equal inputs and prices
+in 12 `uso_col_col/uso_col_map0` and 2 `optb_b8/optb_b8rt` same-source
+pairs and 6 `ccp_band_FA/ucp_E1`, 9 `ccp_CA/ucp_COL` and 3
+`ucp_E1_identity/ucp_COL` pairs on architecture, dimensions, type,
+pin and tile. Six is a **panel** overlap, not six qualified band
+handoff pins (round 93). Neither result implies independent trials.

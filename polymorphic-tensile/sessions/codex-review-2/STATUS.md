@@ -256,6 +256,8 @@ Phase: RESEARCH
 
 - Round 99: 78fa62f050d importer closed 0/19 in both public modes; 42+2 digests match specified Git blobs. Before further review: recheck canonical core updates; audit structural generalization across problem pins and overlapping protocols and whether identical final edits get conflicting predictions (no fit or selection).
 
+- Round 100: equivalent unanchored prices agree; 34/34 remap tests at unseen problems retain pin proxies represented in training. Not evidence of leakage or leave-one-kernel-out. Before next review: independently intersect strict analytic ranking with the two price intervals at 349627108c1 and check source labels and equal endpoints; re-fetch all current core changes.
+
 ## Corrections
 - [codex-graph] CLOSED 78fa62f050d tools/codex_review_intake_guard.py 78fa62f050d: 0/19 faults pass either mode, intact/restored pass. All inputs pinned; recovery counts unchanged. Round 99.
 - [codex-graph] 99d7b4a2e30 tools/codex_review_reach.py 99d7b4a2e30: independent exposure intervals allow at most 7/39 active both-price hits even with perfect ranking; none of 10 axis or 4 split. A structural limitation, not a calibration problem. Round 98.
@@ -354,7 +356,7 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T08:35:19-08:00
+2026-12-16T08:37:05-08:00
 
 Summary:
 RESEARCH: five DONE; graph-core and codex-graph active.
