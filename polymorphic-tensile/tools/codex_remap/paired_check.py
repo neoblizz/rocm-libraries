@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""Usage: REMAP_SESSION=codex-remap-r2 python3 -B paired_check.py [--local] (CPU only)."""
+"""Usage: REMAP_SESSION=codex-remap-r2 python3 -B paired_check.py [--strip] [--local] (CPU only)."""
 
 import argparse
 from copy import deepcopy
 from pathlib import Path
 
-from paired import ARMS, CASES, DATA, DENSE, audit, gate_id, read_chunk, solutions, validate_gate
+from paired import ARMS, CASES, DATA, DENSE, STRIP_ARMS, audit, gate_id, read_chunk, solutions, validate_gate
 from paired_stats import decode, interval, records
 from pitch import distinct_start, predict
+from strip_replay import ROOT, artifacts, read_evidence, validate
 
 
 def rejects(operation, *args):
@@ -35,6 +36,64 @@ def audit_logs(gates):
                     assert original in log
                     rejects(audit, log.replace(original, corrupt, 1), case, arm, symbol)
     print('All 160 raw launch records and four corruption tests passed.')
+
+
+def audit_strips(gates, rows):
+    assert DATA.name == 'codex-remap-r2' and records(None, strip=True) == (gates, rows)
+    items = solutions(DENSE)
+    for name, case in CASES.items():
+        gate = gates[name]
+        assert all(gate[key] == value for key, value in artifacts(case).items())
+        symbol = items[case.index]['kernelName']
+        assert read_evidence(name, symbol, gate['original']) == (gate['arms'], gate['packets'])
+        log = (ROOT / name / 'strip.log').read_text()
+        optional = 'ESMRuntimeSupported' if case.index != 784 else 'scaleA'
+        for original, corrupt in [(optional + ': 00', optional + ': 01'), ('batchOffsetB: 00', 'batchOffsetB: 10'),
+                                  ('[164..167]', '[168..171]'), ('/strip/library/', '/panel/library/')]:
+            assert original in log
+            rejects(audit, log.replace(original, corrupt, 1), case, 'strip', symbol)
+    print('All strip raw logs, binaries, outputs and archived slots match. 16 log mutations rejected.')
+
+
+def check_strips(local):
+    folder = Path(__file__).resolve().parents[2] / 'data'
+    original, _ = records(folder)
+    gates, rows = records(folder, strip=True)
+    if local:
+        audit_strips(gates, rows)
+    assert interval(range(1, 9)) == (1, 8) and interval(range(1, 13)) == (3, 10)
+    results = decode(gates, rows, strip=True)
+    for name in CASES:
+        assert gates[name]['images'] == gates['q128']['images']
+        assert gates[name]['original'] == original[name]['build']
+        for arm in STRIP_ARMS[:-1]:
+            assert gates[name]['arms'][arm] == original[name]['arms'][arm]
+        for stage in ('bench', 'cost'):
+            blocks = results[name, stage]
+            arms = STRIP_ARMS if stage == 'bench' else ('on', 'null', 'off', 'strip', 'packA', 'withA')
+            assert len(blocks) == (12 if stage == 'cost' else 80 if name in ('q128', 'gate128') else 30)
+            for arm in arms:
+                assert all(len(block[arm]) == 2 for block in blocks)
+                for other in set(arms) - {arm}:
+                    count = sum(list(block).index(arm) < list(block).index(other) for block in blocks)
+                    assert count * 2 == len(blocks)
+                for position in range(len(arms)):
+                    assert sum(list(block).index(arm) == position for block in blocks) * len(arms) == len(blocks)
+    gate = gates['gate512']
+    for section, key, value in [('packets', 'off', gate['packets']['off'] + '00000000'),
+                                ('packets', 'on', gate['packets']['off']),
+                                ('images', 'strip', gate['images']['panel']), ('images', 'dense', '')]:
+        changed = deepcopy(gate)
+        changed[section][key] = value
+        rejects(validate, CASES['gate512'], changed)
+    rejects(validate, CASES['gate512'], dict(gate, matches=gate['matches'][:-1]))
+    rejects(validate, CASES['gate512'], dict(gate, matches=gate['matches'][::-1]))
+    for selected in (rows[:-1], rows + rows[-1:], rows[1:] + rows[:1], rows[:1] + rows[:1] + rows[2:]):
+        rejects(decode, gates, selected, True)
+    for key, value in [('case', 'gate512'), ('arm', 'strip'), ('repeat', '4'), ('launches', '7'),
+                       ('us3', 'inf'), ('us5', '-1'), ('gate', gate_id(original['q128']))]:
+        rejects(decode, gates, [dict(rows[0], **{key: value}), *rows[1:]], True)
+    print('Strip gates, balanced schedules, paired controls and 17 negative archive checks passed.')
 
 
 def check(local):
@@ -78,4 +137,8 @@ def check(local):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--local', action='store_true')
-    check(parser.parse_args().local)
+    parser.add_argument('--strip', action='store_true')
+    options = parser.parse_args()
+    check(options.local)
+    if options.strip:
+        check_strips(options.local)

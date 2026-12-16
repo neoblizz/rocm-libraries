@@ -246,6 +246,11 @@ under `polymorphic-tensile/`: `uso_col_{args_heur,gate_heur_summary,ab_heur_summ
 
 The second down shape is not part of this experiment. The column mode's mapping-1
 rewires on other pins do not estimate performance on these three incumbents.
+Rechecked the four source CSVs at `b12a66e7470`; no changes. The option B study's
+stricter CV ≤0.05 sensitivity is +15.05% on down128 (its §5.4). These are individual
+pinned cases, not approval of the experimental mode's API or caching behavior. In
+particular the same-instance C++ preference reset has a separate counterexample at
+that revision (`pt/codex-review:polymorphic-tensile/notes/codex-review.md`, round 28).
 
 ## B pitch: prediction falsified [M]
 
@@ -506,3 +511,58 @@ Then the **160** module replay launches (five arms × four fills × two prefills
 four problems) matched their respective hipBLASLt buffers byte for byte. This
 includes reproducing the stagger-on **row failures**; uniformity is not being
 inferred from hashes. Device timing was still disabled for these checks.
+
+## Reproduce
+
+From the repository root. Offline, with Python 3.10+ and `msgpack`, no GPU:
+
+```bash
+tools=polymorphic-tensile/tools/codex_remap
+data=polymorphic-tensile/data
+python3 -B "$tools/pitch.py"
+python3 -B "$tools/strips.py" predict
+python3 -B "$tools/paired_stats.py" replay "$data"
+python3 -B "$tools/paired_stats.py" --strip replay "$data"
+python3 -B "$tools/paired_check.py" --strip
+```
+
+`paired_stats.py:records,decode` reads `codex_remap_r2_gfx1201{.csv,_gates.json}`
+(API clients, B pitch) and `codex_remap_strip_gfx1201{.csv,_gates.json}` (module
+replay, A strips) separately. A CSV row is one slot. `us1`–`us7` are µs per
+iteration in consecutive equal-length batches. The host slot has only `us1`.
+The gates store hashes, not the hundreds of MiB of output buffers. The offline
+command tests the archived evidence and procedure, not equality of unsaved bytes.
+
+Fresh local run, **not** in a directory containing previous results: use the
+[round-one prerequisites](codex-remap.md#reproduce), ROCm 7.2, OpenSSL development
+headers/library for the direct client and an idle matching gfx1201. Keep the
+original build and client intact between `paired.sh verify` and the strip runs.
+The first two lines after `tools=` build CPU-side; the two experiment wrappers
+acquire `orchestration/gpu-lock.sh` per batch through `locked.sh`. If a busy
+check refuses a batch, wait for idle and reissue the same command. Completed
+timing chunks are not overwritten. Never place the private library on a shared
+search path.
+
+```bash
+tools=polymorphic-tensile/tools/codex_remap
+"$tools/build.sh" --r2
+"$tools/client.sh" --r2
+"$tools/paired.sh" verify
+"$tools/paired.sh" bench
+"$tools/paired.sh" cost
+"$tools/build.sh" --r2 --strip
+"$tools/client.sh" --strip
+"$tools/strip.sh" verify
+"$tools/strip.sh" bench
+"$tools/strip.sh" cost
+python3 -B "$tools/paired_stats.py" report
+python3 -B "$tools/paired_stats.py" --strip report
+```
+
+`report` reads local `~/pt-data/codex-remap-r2/` including the `strip/` subdirectory.
+Builds are isolated under `~/pt-build/codex-remap-r2/`. Use `archive NEW_DIR`
+instead of `report` to export a fresh run. The recorded client's original source
+revision matters for binary fingerprints: the strip change factors out shared
+fill and event code. On the original scratch tree, use
+`REMAP_SESSION=codex-remap-r2 python3 -B "$tools/paired_check.py" --strip --local`
+to check the underlying logs, binaries and raw data against this archive.
