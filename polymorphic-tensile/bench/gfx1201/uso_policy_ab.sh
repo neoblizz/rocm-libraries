@@ -19,7 +19,11 @@
 # the cell midpoint and monotonic drift cancels (PROFILING.md; WSL has no clock pinning). Each
 # cell also runs two extra OFF measurements so the noise floor is measured, not assumed.
 #
-# Must be run under orchestration/gpu-lock.sh.
+# GPU LOCKING IS PER CELL, not for the whole sweep. The full sweep takes hours and the gfx1201
+# box is shared, so holding the lock throughout would starve the other session. A cell is the
+# unit that has to be measured without interference -- all eight of its interleaved runs happen
+# under one acquisition -- so per-cell locking is both fairer and methodologically sufficient.
+# Do NOT wrap this script in orchestration/gpu-lock.sh; it takes the lock itself.
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -47,9 +51,6 @@ while [ $# -gt 0 ]; do
 done
 
 [ -n "$MT_N_MIN" ] || { echo "--mt-n-min is required (measure it; do not guess)" >&2; exit 2; }
-# shellcheck source=/dev/null
-source "$SCRIPT_DIR/gpu_busy_check.sh"
-gpu_busy_check || { echo "GPU busy, refusing to start" >&2; exit 1; }
 [ -x "$BENCH_BIN" ] || { echo "hipblaslt-bench not found at $BENCH_BIN" >&2; exit 1; }
 
 SHAPES=(
@@ -110,6 +111,10 @@ emit() {
   echo "$prefix,${1:-},${2:-},${3:-},${4:-}" >> "$CSV"
 }
 
+LOCKFILE="$HOME/pt-locks/gpu-local.lock"
+mkdir -p "$(dirname "$LOCKFILE")"
+exec 9>"$LOCKFILE"
+
 total=0
 for tset in $TYPE_SETS; do
  IFS=: read -r A_T B_T D_T <<< "$tset"
@@ -120,6 +125,8 @@ for tset in $TYPE_SETS; do
     for rep in $(seq 1 "$REPEATS"); do
       total=$((total+1))
       echo "[$total] $A_T/$B_T->$D_T $name tokens=$tokens policy=$DEC rep=$rep" | tee -a "$RAW"
+      # Hold the shared GPU for exactly this cell's eight interleaved runs.
+      flock -w 14400 9 || { echo "  lock timeout, skipping cell" >&2; continue; }
       emit "$name" "$K" "$NOUT" "$tokens" "$rep" OFF1 off "$DEC" "$(run_one "$NOUT" "$tokens" "$K" off)"
       emit "$name" "$K" "$NOUT" "$tokens" "$rep" ON1  on  "$DEC" "$(run_one "$NOUT" "$tokens" "$K" on)"
       emit "$name" "$K" "$NOUT" "$tokens" "$rep" POL1 "$DEC" "$DEC" "$(run_one "$NOUT" "$tokens" "$K" "$DEC")"
@@ -129,6 +136,7 @@ for tset in $TYPE_SETS; do
       # Measured noise floor, through the same interleaving.
       emit "$name" "$K" "$NOUT" "$tokens" "$rep" N1 off "$DEC" "$(run_one "$NOUT" "$tokens" "$K" off)"
       emit "$name" "$K" "$NOUT" "$tokens" "$rep" N2 off "$DEC" "$(run_one "$NOUT" "$tokens" "$K" off)"
+      flock -u 9
     done
   done
  done
