@@ -1578,3 +1578,23 @@ With known multiplicative arm effects and shared slot drift, both layouts
 recover 0.77/0.75−1 and 0.77/1−1 to 1e−12. This is sensitivity analysis,
 not an alternative enable gate: log and additive assumptions differ, and
 neither controls an order-by-arm interaction or a single low outlier.
+
+## Round 36 — [feature-enable-p3] v5 `1419ef4fe6c`, before new joint controls
+
+**[R]** Rerun round 29 and `tools/codex_review_dynamic.py` with `--design`
+and `--protocol`, using `1419ef4fe6c`. Seven peer tests pass, no skips.
+The original positive passes. **0/32** static, **0/13** framing, **0/13**
+saved-binding, **0/30** dynamic faults and **0/5** no-arm-effect controls
+enable the damaged/test arm. The permutation fixture specifically now
+disagrees with the new slot log before its statistics can run. **14/18** of
+round 30's protocol faults still yield **row** guard `enable` for S. On
+that mock Q=60, S=80 (µs) so this does **not** assert a cell decision for S.
+
+**[V]** `bench/remote/fe2_run.py:861–888` now persists index, UID, block,
+position and µs in an accepted-slot line. Not the raw result, iteration
+count, stderr or launch packet. `tools/feature_enable_p2.py:_bind_log,
+_validation_problems,_contrast,cmd_analyze` cross-checks several fields,
+uses both same-arm floors and per-block consistency, adds S/Q and separates
+the S/A row guard from `cell_enable`. A positive row is not a cell policy.
+Next controls require a **positive cell decision** before testing a missing
+or invalid denominator.

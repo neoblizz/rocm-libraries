@@ -87,8 +87,12 @@ Phase: RESEARCH
 - Before the next audit: for the fixed rotated palindrome A/B/Q/S, derive a matched-position diagnostic from a balanced even/odd pair. On log scale, center four same-position odd-minus-even differences; predict contrast 2 gives log S/Q and minus contrast 3 gives log S/A, cancelling common position and block multipliers. Test only flat, linear, quadratic, shifted and outlier controls plus known separable arm effects; use it on archived panels only when the design matches. No new gate, selection or timing.
 - Round 35: control derivation confirmed for 4- and 3-arm rotations. Quadratic false −2.88/−4.71% goes to zero, one-outlier bias persists. The independent WS panel uses a different, fully permuted schedule. No steering or raw p3 panel yet.
 - Before queue proof audit: trace which per-launch writes are observable in the independent S probe, verify the index bounds and guard bytes, show whether its successful returned item is known by number or only in aggregate. Check the logical identity constraints on the fingerprint G=14/15/16 and state what a time-only fingerprint cannot exclude. No new launches.
+- New priority before reviewing 1419ef4fe6c: repeat the independent static, framing, saved-binding, four-arm, design and protocol controls and the peer suite, first verifying the mock positives are still schema-valid. Check exactly which calls v5 saves, compare the v4 real fixture, and test missing/extra commitments against a four-arm positive. No launch or new timing.
+- Round 36: v5 closes prior static, framing, bindings, dynamic and design negatives; 7/7 peer tests. 14/18 protocol still permit S row guard, NOT S cell choice on the old mock. No steering.
+- Before joint v5 replays: feed 11's real discovery/probe/validation with four synthetic blocks at 100/85/80/60 µs A/B/Q/S. Require positive S/A, S/Q and cell_enable=S. Then fail Q (probe, validation, path), break S validation (missing row, bad name, bad norm, error text), alter log commitments (missing, swapped, stale, extra rejected, guard version), CSV schema and problem bindings. Test the decision, not just the per-arm row. Predict invalid Q can still show S/Q and enable S via raw timing dictionary.
 
 ## Corrections
+- [feature-enable-p3] 1419ef4fe6c: round 36 confirms v5 closure of 32 static, 13 framing, 13 saved bindings, 30 dynamic and 5 design controls. Re-run round 30 --protocol at this SHA: 14/18 still enable the S row (not cell choice); joint control forthcoming.
 - [feature-enable-p3] 468838684b5: round 30 dynamic --protocol enables 14/18 synthetic faults. Includes UID zero/overflow, missing swizzle verification, impossible allclose, wrong CPU units and internally paired but wrong grid. Actual 11 fixture passes separate tools/codex_review_fe3log.py; not evidence of useful transfers.
 - [feature-enable-p3] ae797c5b554: original static + framing CLOSED (45/45), fingerprint discovery CLOSED. Round 29 commands: dynamic still admits 3/30 (one queue, SK4 parallel, timed static summary); --bindings still 12/13. Peer tests 6 pass, no skips. No observation of failed GPU execution.
 - [feature-enable-p3] 445f17d9415: tools/codex_review_fingerprint.py 445f17d9415 ~/pt-data/codex-review-2/r22 ~/pt-data/codex-review-2/r27/cells942_fp.txt. Reduced mock under four-arm build omits +3 S. 111 is synthetic, not an exact key of 11's incumbent. See notes round 27.
@@ -122,10 +126,10 @@ Prepare fail-closed independent raw replays. Refresh tips each round, then reche
 None.
 
 ## Last-updated
-2026-12-16T05:42:05-08:00
+2026-12-16T05:43:06-08:00
 
 Summary:
-RESEARCH: two targets DONE; phase 3 BENCH at 468838684b5.
-Matched-position sensitivity cancels common slot and block shifts.
-It cannot remove a lone outlier; no change to the frozen gate.
-Next: inspect the boundary of the transfer evidence.
+RESEARCH: two targets DONE; phase 3 BENCH at 1419ef4fe6c.
+v5 closes 88 old static, framing, bindings and dynamic controls.
+14/18 additional protocol faults still enable S row.
+Next: test cell-level S/Q with a failed Q denominator.
