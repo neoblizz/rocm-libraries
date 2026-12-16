@@ -59,7 +59,7 @@ def collect():
 
 def validate(record):
     ensure(set(record) == {'build', 'device', 'manifest', 'cells'}, 'envelope')
-    ensure(re.fullmatch(HASH, record['build']) and type(record['device']) is str, 'environment')
+    ensure(re.fullmatch(HASH, record['build']) and isinstance(record['device'], str), 'environment')
     check_manifest(record['manifest'])
     ensure(record['cells'].keys() == CELLS.keys(), 'incomplete problem panel')
     validated = {}
@@ -74,7 +74,8 @@ def validate(record):
                    and probe['packet'] == case.packet(arm).hex(), 'probe path')
 
         def transcript(lines, stage):
-            ensure(type(lines) is list and all(type(line) is str and '\n' not in line for line in lines), 'record framing')
+            ensure(isinstance(lines, list) and all(isinstance(line, str) and '\n' not in line for line in lines),
+                   'record framing')
             return Trace('\n'.join(lines) + '\n', name, item, stage, record['device'])
 
         gates, _ = transcript(cell['verify'], 'verify').replay(None, probes)

@@ -5,7 +5,7 @@ import copy
 import sys
 import unittest
 
-from evidence import Trace, load
+from evidence import Trace, check_manifest, load
 from layout import CELLS, DATA, EDIT, SQUARE
 from panel import ARMS, ensure, schedule
 from report import collect, contrast, interval, read_record, validate
@@ -46,6 +46,19 @@ class EvidenceTest(unittest.TestCase):
         rows = [(block, slot, arm, (100 + (slot - 3.5)**2,) * 7) for block, slot, arm in schedule(0)]
         for arm in 'CNR':
             self.assertEqual(contrast(rows, arm, 'A')['matched'], 0)
+
+    def test_manifest(self):
+        for field, value in [('shape', [64, 64, True]), ('uid', True), ('scoped', 13.0),
+                             ('images', self.record['manifest']['7886']['images'])]:
+            with self.subTest(field=field):
+                manifest = copy.deepcopy(self.record['manifest'])
+                manifest['1514'][field] = value
+                with self.assertRaises(ValueError):
+                    check_manifest(manifest)
+        manifest = copy.deepcopy(self.record['manifest'])
+        manifest['10132']['images'][1] = 'a' * 64
+        with self.assertRaisesRegex(ValueError, 'split bundle'):
+            check_manifest(manifest)
 
     def test_fields(self):
         prefix = 'SLOT 0 0 '

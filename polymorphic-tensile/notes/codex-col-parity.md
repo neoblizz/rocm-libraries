@@ -372,3 +372,117 @@ summation-order control required for direct byte verification of T, not a
 winner selected from tested settings. Only T vs F and A are contemporary;
 comparison to uncapped C outside 10132 must remain historical. No further
 knob trials contingent on the outcome.
+
+## Follow-up evidence: separating the cap from the transpose
+
+**Result [M].** No universal parity. The useful observation is the **cap alone**
+on a two-column-tile stress regime. On 10555, gate512 and bigq512 gain and
+biggate512 ties under F. The q512 null fails the predeclared 1 pp ceiling.
+These are fixed stress pins, not dispatch recommendations. None of the five
+original repairs earns a tie: four noisy and one clear residual loss. Gate128
+remains an identity, not a beneficiary of this new edit.
+
+### Verification [V/M]
+
+Forecast `69643e459ce`, code `bbcaa6b1502`, same source and local device as
+above. From `tools/col_ring`, `./build.sh square` then with `COL_PANEL=square`:
+`python3 -B run.py verify`, `python3 -B run.py bench`, `python3 -B report.py
+--archive --detail`, `python3 -B test_evidence.py --local`. CPU reproduction
+from git: omit `--archive` and `--local`. No new sweep, clocks or counters.
+
+* `square.py:check_map,stage,compare,check` enumerated the 1,888 issued groups,
+  including bands beyond the first eight y tiles. No hole, duplicate or relative
+  phase error. Five of 820 regenerated assembly files changed vs the repeated
+  baseline. Each had one insertion of four data operations (scratch s16, tiles
+  s2/s3 in the linked instructions), three `s_wait_alu` and one `s_delay_alu`.
+  Unchanged loop bodies, resource declarations and solution records. No setup
+  ISA change for F. Guarded by the exact experimental panel, **not** safe on an
+  arbitrary shape dispatched to the specialized T image.
+* `run.py:invoke`, `layout.py:SquareCell`, `evidence.py:Trace.probe,replay`:
+  06:26–06:27 PST, December 16, 2026. 27/27 library probes. Actual F/T words
+  `01080001` (FP8), `02080001` (10132), `02020001` (10555), with the same
+  index, UID, symbol, grid and WGM as A; T has a different object digest.
+  A and N fail the replicated-column clause on the same numbers of elements
+  as before. Every F/T column passes. All 324 replay validations pass, including
+  F vs T full-byte identity on every fill and exact reference on all arms.
+  The fixed argument is a way to exercise the predicted **word**, not an
+  implementation recommendation or a new environment flag.
+* 06:28:01–06:32:01 PST. The locked idle check declined before q512 chunk 0
+  and kv8192 chunk 2. Resumed with the same command after yielding, retaining
+  the first 5 and then 22 complete batches. 27/27 completed, 216 blocks,
+  1,728 ordered slots, 12,096 sub-batches and 108 general-fill prechecks.
+  Zero dropped blocks. Raw and portable reducers agree. The warning policy,
+  position balancing, block estimator and sign intervals are unchanged.
+
+### Predicted → observed [M]
+
+[Repairs](../data/codex_col_square_gfx1201.json) and
+[stress pins](../data/codex_col_square_gfx1201_controls.json). Same units as
+the ring table. A=SU-on, F=band cap, T=cap and transpose, N=another A. **In
+these two files only**, physical C is F and R is T. All T/A predictions were
+0%. The verdict column refers to T/A, not F/A. Each CI is over 24 blocks.
+
+|cell|A µs|N/A signed; median abs; SD|pred F/A → observed [95%]|pred T/F → observed [95%]|T/A [95%]|verdict|
+|---|---:|---|---|---|---|---|
+|bb512|32.98|+0.054; 0.565; 1.892|+2.038 → +1.471 [0.598,2.310]|−1.998 → +0.096 [−0.415,0.740]|+1.284 [0.660,2.077]|noisy|
+|fb512|33.10|+0.467; 1.554; 2.121|+1.623 → +0.682 [−0.559,1.860]|−1.597 → +0.221 [−0.499,0.650]|+1.023 [−1.128,1.916]|noisy|
+|ff512|33.21|−0.118; 1.001; 1.699|+1.562 → +0.564 [−0.299,1.403]|−1.538 → −0.028 [−0.427,0.605]|+0.709 [−0.442,1.588]|noisy|
+|kv2048|172.54|−0.041; 1.378; 3.657|+0.325 → +1.851 [1.008,2.608]|−0.324 → −1.162 [−2.001,−0.514]|+0.473 [−0.870,1.920]|noisy|
+|kv8192|623.41|−0.036; 0.472; 0.774|+6.312 → +6.592 [5.968,7.050]|−5.937 → −2.895 [−3.083,−2.414]|+3.453 [3.100,3.975]|loss|
+|q512|168.96|+0.082; 0.383; 1.058|+0.860 → −1.092 [−1.478,−0.553]|−0.853 → +0.013 [−0.445,0.556]|−1.119 [−1.574,−0.294]|noisy|
+|gate512|525.10|+0.243; 0.450; 0.956|−0.217 → −1.480 [−2.045,−1.062]|+0.217 → +0.006 [−0.220,0.316]|−1.449 [−2.253,−1.176]|gain|
+|bigq512|833.93|+0.143; 0.479; 0.703|+0.956 → −1.297 [−1.676,−1.123]|−0.947 → −0.318 [−0.645,0.020]|−1.471 [−1.742,−1.305]|gain|
+|biggate512|2503.89|+0.081; 0.535; 0.862|+2.009 → +0.034 [−0.695,0.435]|−1.969 → +0.484 [0.008,1.168]|+0.549 [0.180,1.065]|loss|
+
+|cell|T/A mean ± SD|slower blocks|event-mean sensitivity|matched slot positions|T first / A first|lock-median range|
+|---|---|---:|---:|---:|---|---|
+|bb512|+1.404 ±2.015|20|+1.031|+1.414|+1.367 / +1.195|−0.290…+1.690|
+|fb512|+0.647 ±1.964|17|+0.790|+1.205|+0.796 / +1.111|−1.185…+1.507|
+|ff512|+0.559 ±1.767|16|+0.808|+0.508|+1.025 / +0.482|−1.634…+1.379|
+|kv2048|+0.510 ±2.602|16|+0.122|+0.622|+0.107 / +1.108|−0.285…+0.865|
+|kv8192|+3.462 ±0.742|24|+3.616|+3.474|+3.720 / +3.208|+3.208…+3.796|
+|q512|−0.970 ±0.956|5|−0.773|−0.975|−1.119 / −1.253|−1.332…−0.930|
+|gate512|−1.534 ±0.854|1|−1.570|−1.783|−1.369 / −1.566|−1.529…−1.334|
+|bigq512|−1.589 ±0.827|1|−1.738|−1.410|−1.668 / −1.432|−1.776…−1.404|
+|biggate512|+0.442 ±1.061|19|+0.375|+0.526|+0.494 / +0.640|+0.211…+0.990|
+
+[D/M] On 10132, X=8 so F and uncapped C access the same K steps: the
+truncated bits of x were already zero. This is an order identity, **not** a
+packet identity. On kv8192 the transpose wins against F in 24/24 blocks and
+loses to A in 24/24. Matching the start sequence up to translation is not
+sufficient. On 10555, Y=b=2 gives an even stronger counterexample. The exact
+sequence is restored, yet the **incremental** T/F intervals at gate512 and
+bigq512 are inside the fresh null band and include zero, and T/F is a small
+loss at biggate512. For that last cell even T/A's positive interval protrudes
+past the null band, whereas F/A's entire interval is inside it. These are
+within-panel contrasts; no parameter search or post-hoc winner policy.
+
+|10555 cell|F/A mean ± SD|slower blocks|event-mean|matched positions|F first / A first|lock medians min…max|
+|---|---|---:|---:|---:|---|---|
+|q512|−0.983 ±0.895|4|−0.840|−1.273|−1.317 / −0.928|−1.443…−0.708|
+|gate512|−1.531 ±0.858|1|−1.687|−1.614|−1.419 / −1.602|−1.732…−1.222|
+|bigq512|−1.287 ±0.532|1|−1.487|−1.238|−1.567 / −1.169|−1.603…−1.202|
+|biggate512|−0.140 ±0.848|13|−0.142|+0.107|−0.027 / +0.451|−1.042…+0.236|
+
+[H] The cap cuts B's lockstep multiplicity from 32 to 2 on 10555 without
+changing the b-long local phase run. This is consistent with improved B reuse,
+**not proof** of a cache or channel mechanism. The equal-log-bit model is wrong
+even in sign at bigq512. Biggate512 C/A +10.454% in the first panel versus F/A
++0.034% in the second is a **historical** difference of 10.420 pp, not a paired
+measurement of F/C. One of the three F/A lock medians is outside ±0.862%; the
+block-level tie should not be read as a cross-session guarantee. There is no
+basis for a general change on FP8, a different K, or gfx1260.
+
+### Graph artifacts [V]
+
+`tools/col_ring/edits.py:check_freeze,measurement,location,record` recomputes
+the forecasts at the original precision, checks the note tables, validates
+each full log and round-trips its exact 1-based JSON line span. Run `python3
+-B edits.py` then `COL_PANEL=square python3 -B edits.py` from that directory
+(`--write` regenerates). [Ring](../graph/edits/codex-col-parity-ring.json)
+reports R/C and R/A plus the contemporary C/A control, [band](../graph/edits/codex-col-parity-band.json)
+reports F/A, and [square](../graph/edits/codex-col-parity-square.json) reports
+T/F and T/A. The cap is an intervention with its own frozen forecast, not a
+third acquisition. Never count common slots twice or train against the same
+cell's future outcomes. `CUOccupancy` is metadata printed at
+`TL/src/ContractionSolution.cpp:2437`, not measured simultaneous residency.

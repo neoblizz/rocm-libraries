@@ -24,28 +24,36 @@ def load(text):
     return json.loads(text, object_pairs_hook=unique)
 
 
+def integer(value):
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
 def check_manifest(manifest):
     indices = {case.index for case in CELLS.values()}
     ensure(set(manifest) == set(map(str, indices)), 'incorrect pin set')
+    objects = {}
     for index in indices:
         pin = PINS[index]
         item = manifest[str(index)]
         ensure(set(item) == {'bundle', 'images', 'loop', 'resources', 'scoped', 'shape', 'symbol', 'uid'}, 'manifest keys')
-        ensure(type(item['uid']) is int and item['uid'] == pin.uid, 'UID')
-        ensure(type(item['scoped']) is int and item['scoped'] == SCOPED[index], 'scoped index')
-        ensure(digest(item['symbol'].encode()) == pin.symbol and item['shape'] == [pin.height, pin.width, 1], 'symbol')
+        ensure(integer(item['uid']) and item['uid'] == pin.uid, 'UID')
+        ensure(integer(item['scoped']) and item['scoped'] == SCOPED[index], 'scoped index')
+        ensure(digest(item['symbol'].encode()) == pin.symbol, 'symbol')
+        ensure(item['shape'] == [pin.height, pin.width, 1] and all(map(integer, item['shape'])), 'shape')
         dtype, category = {'hh': ('HH_HH', 'HH'), 'ff': ('F8F8_SF8', 'F8S'), 'fb': ('F8B8_SF8B8', 'F8S'),
                            'bb': ('B8B8_SB8', 'B8S')}[pin.dtype]
         ensure(item['bundle'] == f'TensileLibrary_{dtype}_HA_Bias_SAB_SCD_SAV_UA_Type_{category}_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx1201.co', 'bundle')
-        ensure(len(item['images']) == len(set(item['images'])) == 2
+        ensure(isinstance(item['images'], list) and len(item['images']) == len(set(item['images'])) == 2
                and all(re.fullmatch(HASH, value) for value in item['images']), 'object identity')
+        ensure(objects.setdefault(item['bundle'], item['images']) == item['images'], 'split bundle identity')
         for field, width in [('loop', 4), ('resources', 3)]:
-            ensure(len(item[field]) == 2 and all(len(row) == width and all(type(value) is int and value > 0
+            ensure(len(item[field]) == 2 and all(len(row) == width and all(integer(value) and value > 0
                    for value in row) for row in item[field]), field)
         before, after = item['loop']
         ensure(before[0] == 2 * pin.instructions and before[2:] == after[2:], 'loop')
         ensure(before == after if SQUARE else before[1] - after[1] == before[0] - after[0] == 30, 'loop delta')
         ensure(item['resources'][0] == item['resources'][1], 'resource drift')
+    ensure(len({image for images in objects.values() for image in images}) == 2 * len(objects), 'aliased bundles')
 
 
 def mode(arm):

@@ -1,4 +1,4 @@
-Phase: BENCH
+Phase: WRITEUP
 
 Done:
 - Confirmed clean session branch and read both parity specs and project decisions.
@@ -12,17 +12,20 @@ Done:
 - 69643e459ce follow-up: all 1888 scheduled groups covered once. Exactly eight setup instructions added on five symbols; loop bodies and resources unchanged. Original archive replay passes.
 - Acknowledged 06:20 PST steering (4c9fb1784e3): the graph is the deliverable. Will publish per-edit, per-regime graph records under graph/edits/codex-col-parity-*.json, including the failed forecasts.
 - bbcaa6b1502: 27/27 square probes and 324/324 replay gates. A fails column equivalence on all nine; F and T pass and agree on every output byte. Began frozen timing under short locks.
+- 216/216 square blocks, 1,728 slots, no drops. Two idle refusals before work; resumed only missing batches. Both panels revalidate from raw and git. WGM-order sufficiency refuted. No general parity.
+- Graph records graph/edits/codex-col-parity-{ring,band,square}.json: 10+9+9 rows, cell evidence spans and checked frozen predictions. Reuse shared slots only once. No tagged correction yet.
+- Acknowledged 06:29 PST steering (85cccfff5a5) authorizing a separate fork-only patch series. Plan pt/handoff-col-band-cap + graph/patterns/col-band-cap.json. No general enable or new tuning.
 
 Next:
-- Finish 27 timing batches, verify and archive. Emit graph records and compare to the independent design when available.
+- Package the capped word as a guarded review series, publish recovery pattern and handoff, compare committed peer design when available, then finalize.
 
 Blockers:
 - None. No peer design published yet.
 
-Last-updated: 2026-12-16T06:28:14-08:00
+Last-updated: 2026-12-16T06:34:13-08:00
 
 Summary:
-- Ring: 256/256 strict blocks and 10/10 bitwise column gates. No general parity.
-- gate128 C/A +0.037% within null SD 0.152%; ring −0.137% [−0.164,−0.080].
-- FP8 repairs +1.77…1.82%, kv8192 +5.40% with high null. Address issue model refuted.
-- Placement: 9/9 matched-order gates passed. Timing now; graph/edits records next per 06:20 steering.
+- 472 complete blocks; all 10 ring + 9 placement gates pass. gate128 already safe, C/A +0.037%.
+- Band cap biggate512 +0.034% [−0.695,+0.435] within 0.862 pp; gate512 and bigq512 faster.
+- No universal parity: transpose cuts kv8192 by 2.895% vs cap but still +3.453% vs SU-on; FP8 noisy.
+- Three graph/edits records ready. Next pt/handoff-col-band-cap and pattern per 06:29 steering; peer pending.
