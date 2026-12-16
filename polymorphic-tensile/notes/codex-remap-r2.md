@@ -313,6 +313,10 @@ itself went from 43.48–44.99 µs in the first three locks to 48.01–49.27 in 
 five. A short event window, shared workstation, driver stalls, address placement or
 clock changes could contribute [H]. No telemetry separates them. Eight or three
 lock acquisitions provide fewer independent conditions than the nominal block count.
+At eight independent locks the conservative 95% interval for q128 pitch/on is
+**[−8.37,+4.93]%** (extreme lock medians). Gate512 pitch/panel's mean of paired
+minimum-slot ratios is +0.055% despite its −0.144% primary median. Neither contrast
+establishes a reliable win. Gate128's positive null was slower in 28/30 blocks.
 
 ### Measured conversion cost [M]
 
@@ -333,9 +337,12 @@ A/A here; the primary parity intervals do not apply to this table.
 
 [D] With `U` weight uses, charge `median(packA)/U` plus the correct same-window path.
 Using `floor(median(packA)/median(off−path))+1` for positive savings, one-time
-device A packs need **2/5/4/19** uses vs dense USO with a native B producer, or
+device A packs have estimated thresholds of **2/5/4/19** uses vs dense USO with a native B producer, or
 **3/6/5/37** with dense B. For CPU A packing alone, excluding transfer, the corresponding
-counts are **144/112/92/424** and **173/125/103/813**. Warm standalone pack rates
+counts are **144/112/92/424** and **173/125/103/813**. These are estimates, not
+guarantees. Gate512's ten paired break-even thresholds range from 17–35 native,
+27–90 with B copy; the above estimates beat off in only 5/10 blocks either way.
+Warm standalone pack rates
 can be optimistic: q128 GPU A reads and writes a 32 MiB payload in 41.78 µs, yet
 adding it to the B+GEMM path costs much more. Do not extrapolate a cold bandwidth.
 Packing both every call loses even to dense USO by 57–102%. No amount of A reuse
@@ -347,3 +354,76 @@ physical grid, the little-endian argument bytes through `strideC2`, and pointer
 alignment. Replayed the original 160 logged launches. All passed. `paired_check.py`
 rejects four corrupted real logs (stride, alpha, grid and object tree) plus 16 bad
 archived gate/slot frames. No measurements were replaced.
+
+## Follow-up prediction: rewire A inside each panel
+
+**Before generating or timing this edit.** The B intervention hurt, so restore dense
+B. Do not try another pitch. The first graph counts which partitions **different
+groups** reach. It misses a second bottleneck: the number of disparate addresses
+**one wave** must request. Keep the inter-group A skew, but cut the `K → local
+row pitch` edge inside each workgroup. Transpose the *storage* of its row and
+K-step indices, not the contraction. This is one layout, completely determined by
+the incumbent. It requires no run-time activation conversion.
+
+[V] In `panel/build_tmp/PANEL/assembly/*{O1nEbg,w0K2Jw}*.s:577-583,1621-1629`
+and `*HyA0Bd*.s:595-601,1651-1655` (scratch build under `~/pt-build/codex-remap-r2`),
+a wave has 32 lanes. A lane reads eight FP16s (16 bytes) on A. Serial ID modulo
+`DepthU/8` selects the vector in the row, integer division selects the row. Subsequent
+loads add 16-row or 128-row multiples of the same leading dimension. Confirmed by the
+`buffer_load_b128` instructions, `gen/KernelWriterAssembly.py:graFinalOffsets,graIncrements`.
+
+[D] Let `D=DepthU`, `x=i//Tm`, `r=i%Tm`, `t=k//D`, `v=k%D`. The new A byte offset is
+
+```
+x*(2*Tm*K+256) + 2*((t*Tm+r)*D+v)
+```
+
+This permutes contiguous D-element strips bijectively within `[0,Tm*K)`. The
+descriptor still uses `lda=K` to compute its base and extent. **After** that,
+use D for the local row stride and `2*Tm*D` for A's global-read increment. These
+are two scalar assignments before the loop. Neither the lane receiving each
+product nor the logical K order changes. Predict bitwise equality to dense USO
+on all four fills, with both axis checks passing.
+
+**[H] Compensating mechanism, not a claim of unique causality.** A residual
+placement difference from on: a tile aligned on a 4096-byte boundary touches
+`2*Tm*K/4096` such regions, but a gap-shifted panel touches one more unless
+`x%16=0`. Charge that last region once per distinct shifted A tile in each prior
+64-group cohort. This models lost locality at tile boundaries, **not** 4096 extra
+payload bytes or a measured page size. It predicts a +0.686% gate128 penalty, of
+the observed order, but misses the negative q128 panel/on result. Both the old
+and new panels retain this boundary term. It is not independently identified.
+
+[D/H] A wave fetches 512 bytes: four 128-byte or eight 64-byte separated rows in
+the old layout, all in one 256-byte residue class for a common step. In the new
+layout they form an aligned 512-byte interval across **two** classes. Hence a
+single request's peak class load drops 512→256 bytes. Keep the earlier two-step
+exposure assumption, charging just A this time. With the same cohorts, counts and
+`V,W` as before, `p = 2048*sum(shifted A tiles)/sum(V+W)` and
+`s = (256/512−1)*(2D/K)*sum(R*Tm*K)/sum(V+W)`. Predict panel/on `1+p`, strip/panel
+`1+s`, strip/on `(1+p)*(1+s)`. Perfect hiding gives zero; persistent per-wave
+serialization would make `s` more negative. Not a fit to the measured times.
+
+|case|boundary proxy p|strip/panel|strip/on|
+|---|---:|---:|---:|
+|q128|+0.670%|−1.429%|−0.768%|
+|down128|+0.195%|−0.417%|−0.222%|
+|gate128|+0.686%|−1.464%|−0.788%|
+|gate512|+0.152%|−0.653%|−0.502%|
+
+**Frozen isolation test.** The on-client drift and signed null motivate a
+single-process, same-allocation test. Gate the actual hipBLASLt strip launch first.
+Then use the exact unbundled modules, symbols and verified argument bytes (relocating
+data pointers) for a device-only replay. Compare to the validated hipBLASLt bytes
+before timing. On and null use the same function and pointers. Restore the relevant
+weights to **one common A address** before warmup, outside the event interval for
+prepacked timing. Keep B/D addresses fixed. This distinguishes a kernel result from
+an end-to-end hipBLASLt result. No pooling with the five-client experiment.
+
+Use the same mirrored design with strip instead of pitch, same event sections, exact
+intervals and ±1% parity criterion. Eight ten-block locks each for q128 and gate128,
+three each for down128 and gate512, all retained. Report the one-sided no-loss test
+separately: both null bounds within ±1% and the candidate upper bound ≤+1%. Report
+cluster sensitivity even for a nominal pass. Twelve separate mirrored cost blocks per
+case over on/null/off/strip/device-pack/pack+strip, all six rotations both ways,
+plus one CPU pack per block. No further knob trials or alternative kernels.

@@ -123,7 +123,7 @@ def report(results):
                   *(f'{median(delta(costs, arm, ref)):+.3f}' for ref in ('on', 'off') if arm in ('pitch', 'withB', 'withAB')))
         for arm in ('pitch', 'withB'):
             saving = median(base - run for base, run in zip(times(costs, 'off'), times(costs, arm)))
-            print(arm, 'vs off saving us', round(saving, 3), 'min uses to beat off (packA, host):',
+            print(arm, 'vs off saving us', round(saving, 3), 'estimated uses to beat off (packA, host):',
                   *(math.floor(median(times(costs, pack)) / saving) + 1 if saving > 0 else 'never'
                     for pack in ('packA', 'host')))
 
