@@ -16,9 +16,10 @@ Research notes, parameter surveys, and experiment logs for polymorphic-tensile.
 | [baseline-gfx1201.md](baseline-gfx1201.md) | gfx1201 build recipe, baseline bench, determinism checks. |
 | [param-graph.md](param-graph.md) | Tuning-parameter graph v1. |
 | [batch-invariance.md](batch-invariance.md) | Reference only: across-M invariance study (out of scope). |
+| [feature-enable.md](feature-enable.md) | A reusable procedure for enabling a new feature across a mature shipped library *on its incumbent tuned kernels*, with Stream-K on gfx942/gfx950 as the worked case: forced closure derived by diffing, CPU codegen validity over 34 incumbents, whole-library stratification of 38.5 M size entries into inert and candidate classes, two-ended delta bounds, and a 45-cell guarded-check set. Phase 1 (CPU only). |
 
 Committed data artifacts live in [../data/](../data/) — currently the generated gfx1201 StaggerU
 benchmark set.
 
 Still to write: `tuning-parameters.md` (catalog of TensileLite tuning parameters and where they are
-defined), `streamk-workstealing.md` (case study 2).
+defined).
