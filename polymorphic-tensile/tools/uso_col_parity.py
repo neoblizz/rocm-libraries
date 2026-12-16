@@ -6,6 +6,8 @@
        uso_col_parity.py selfcheck
        uso_col_parity.py report --ab CSV --kernels CSV --args CSV --gate-dir DIR --record JSON [--out CSV]
                                 [--export-reducer CSV]
+       uso_col_parity.py inproc --dir DIR --gate-dir DIR --record JSON [--rounds 15] [--reps 3]
+                                [--out CSV] [--runs-out CSV]
 
 Column-only USO (uso=2) on the shipped incumbents, as a graph edit (notes/uso-col-parity.md).
 
@@ -512,6 +514,285 @@ def report(args):
     return 1 if insufficient else 0
 
 
+# ---- inproc: measured vs predicted, in-process method (bench/gfx1201/uso_col_parity_inproc.sh) ----
+#
+# Scoring rule (written and committed before the in-process timings were read):
+#   per run (cell, library, rep): per round, each arm is the mean of its two palindrome slots;
+#     x_r = X/OFF - 1, on_r = ON/OFF - 1, nul_r = NUL/OFF - 1 (X = the uso-2 arm of that library);
+#     the run's delta is the median over rounds, its in-process floor the median |nul_r|.
+#   per cell: E1/OFF = median over the e1 runs, COL/OFF = median over the col runs,
+#     E1/COL = median over all (e1 run, col run) pairs of (1 + dE1)/(1 + dCOL) - 1.
+#   A/A floor of the cell = the largest of three A/A estimates:
+#     f_in  = median over runs of the in-process floor (NUL vs OFF, same process);
+#     f_rep = median over same-library run pairs of |(1 + dX_i)/(1 + dX_j) - 1| (process to process);
+#     f_x   = median over (e1 run, col run) pairs of |(1 + dON_i)/(1 + dON_j) - 1| (cross-library:
+#             uso 1 is untouched by E1, so its ratio to OFF must agree between the libraries).
+#   tol = max(floor, 0.3%); verdicts as in `report` (exact E1/COL arithmetic, codex-review-2 06:42).
+INPROC_SLOTS = ["OFF", "ON", "COL", "NUL", "NUL", "COL", "ON", "OFF"]
+INPROC_MIN_ROUNDS = 10
+INPROC_HOST_BOUND = 0.8  # host enqueue time / GPU time per launch at which a block is host-bound
+_WORD = re.compile(r"internalArgs:\s+(?:[0-9a-fA-F]{2}\s+)+\((\d+)\)")
+_HDR = re.compile(r"^# cell=(\S+) M=(\d+) K=(\d+) N=(\d+) a=(\S+) b=(\S+) d=(\S+) solution=(-?\d+) "
+                  r"rounds=(\d+) lib=(e1|col)(?: rep=(\d+))? phase=(probe|time)$")
+
+
+def _harness_log(path, want):
+    """Parse one harness log; `want` = the planned header fields. Returns (info, problems)."""
+    name = Path(path).name
+    try:
+        lines = Path(path).read_text().splitlines()
+    except OSError:
+        return None, [f"{name}: missing"]
+    if not lines:
+        return None, [f"{name}: empty"]
+    h = _HDR.match(lines[0])
+    got = h.groups() if h else None
+    if got != want:
+        return None, [f"{name}: header {lines[0]!r} does not match the planned run {want}"]
+    probs = []
+    pins = [ln for ln in lines if ln.startswith("PIN ")]
+    m = re.match(r"PIN idx=(\d+) ws=(\d+) name=(\S+)$", pins[0]) if len(pins) == 1 else None
+    if not m:
+        return None, [f"{name}: {len(pins)} PIN lines or a malformed PIN line"]
+    sup = [ln.split() for ln in lines if ln.startswith("SUPPORTED ")]
+    if len(sup) != 1 or [x.split("=")[0] for x in sup[0][1:]] != ["off", "on", "pol", "nul"] \
+            or any(x.split("=", 1)[1] != "0" for x in sup[0][1:]):
+        probs.append(f"{name}: SUPPORTED missing or an arm is unsupported")
+    valid = [re.match(r"VALID uso=(\d+) maxerr_rel=\S+ pass=([01])$", ln) for ln in lines if ln.startswith("VALID")]
+    if any(v is None for v in valid) or sorted(v[1] for v in valid) != ["0", "1", "2"] \
+            or not all(v[2] == "1" for v in valid):
+        probs.append(f"{name}: VALID records are not exactly uso 0, 1, 2 with pass=1")
+    if any(ln.startswith("ABORT") for ln in lines):
+        probs.append(f"{name}: ABORT")
+    if lines[-1] != "DONE" or lines.count("DONE") != 1:
+        probs.append(f"{name}: does not end with exactly one DONE")
+    return dict(lines=lines, idx=int(m[1]), ws=int(m[2]), kernel=m[3]), probs
+
+
+def _probe_words(info, name):
+    """{arm: word} from the PROBE_OFF / PROBE_ON / PROBE_COL segments of a TENSILE_DB=0x8040 log."""
+    probs, segs, cur = [], collections.OrderedDict(), None
+    for ln in info["lines"]:
+        if ln in ("PROBE_OFF", "PROBE_ON", "PROBE_COL"):
+            cur = ln[6:]
+            if cur in segs:
+                probs.append(f"{name}: marker {ln} twice")
+            segs[cur] = dict(words=[], kernels=[])
+            continue
+        if cur is None:
+            continue
+        if ln.startswith("Kernel "):
+            segs[cur]["kernels"].append(ln[7:].strip())
+        w = _WORD.search(ln)
+        if w:
+            segs[cur]["words"].append(f"0x{int(w[1]):08x}")
+    if list(segs) != ["OFF", "ON", "COL"]:
+        return None, probs + [f"{name}: probe markers {list(segs)} != ['OFF', 'ON', 'COL']"]
+    words = {}
+    for arm, s in segs.items():
+        if len(set(s["words"])) != 1:
+            probs.append(f"{name}: probe {arm} launched {len(set(s['words']))} distinct words")
+        if not s["kernels"] or set(s["kernels"]) != {info["kernel"]}:
+            probs.append(f"{name}: probe {arm} launched {sorted(set(s['kernels']))[:2]}, not the pinned kernel")
+        words[arm] = s["words"][0] if s["words"] else None
+    return words, probs
+
+
+def _time_rounds(info, name, rounds):
+    """Per-round arm means from the BLK lines; strict palindrome, every round complete."""
+    probs, blk, host = [], collections.defaultdict(dict), 0.0
+    for ln in info["lines"]:
+        if not ln.startswith("BLK"):
+            continue
+        f = ln.split()
+        try:
+            r, p, arm, us, hu = int(f[1]), int(f[2]), f[3], float(f[4]), float(f[5])
+            if len(f) != 6:
+                raise ValueError
+        except (ValueError, IndexError):
+            probs.append(f"{name}: malformed BLK line {ln!r}")
+            continue
+        if not (0 <= p < 8) or arm != INPROC_SLOTS[p]:
+            probs.append(f"{name}: round {r} slot {p} labelled {arm}")
+            continue
+        if p in blk[r]:
+            probs.append(f"{name}: round {r} slot {p} twice")
+        if not (math.isfinite(us) and us > 0 and math.isfinite(hu) and hu >= 0):
+            probs.append(f"{name}: round {r} slot {p} has no valid time ({f[4]}, {f[5]})")
+            continue
+        blk[r][p] = us
+        host = max(host, hu / us)
+    if sorted(blk) != list(range(rounds)):
+        probs.append(f"{name}: rounds {sorted(blk)[:3]}..{sorted(blk)[-3:]} != 0..{rounds - 1}")
+    if any(len(b) != 8 for b in blk.values()):
+        probs.append(f"{name}: a round does not have all 8 slots")
+    if host >= INPROC_HOST_BOUND:
+        probs.append(f"{name}: host-bound block (host/GPU time {host:.2f} >= {INPROC_HOST_BOUND})")
+    if probs:
+        return None, probs
+    out = [dict(off=(b[0] + b[7]) / 2, on=(b[1] + b[6]) / 2, x=(b[2] + b[5]) / 2, nul=(b[3] + b[4]) / 2)
+           for _r, b in sorted(blk.items())]
+    return dict(rounds=out, host=host), []
+
+
+def _ratio(a, b):
+    return 100.0 * ((1.0 + a / 100.0) / (1.0 + b / 100.0) - 1.0)
+
+
+def _gate_algos(path):
+    try:
+        return set(re.findall(r"^ALGO (\d+) ", Path(path).read_text(), re.M))
+    except OSError:
+        return set()
+
+
+def inproc(args):
+    rec = json.loads(Path(args.record).read_text())
+    pred = {c["cell"]: c for c in rec["predicted"]["cells"]}
+    d = Path(args.dir)
+    with open(d / "cells.csv", newline="") as f:
+        cells = list(csv.DictReader(f))
+    problems, runs = [], collections.defaultdict(list)
+    if args.rounds < INPROC_MIN_ROUNDS or args.reps < 2:
+        problems.append(f"--rounds {args.rounds} < {INPROC_MIN_ROUNDS} or --reps {args.reps} < 2")
+    if sorted(c["name"] for c in cells) != sorted(pred):
+        problems.append(f"cells.csv {sorted(c['name'] for c in cells)} != the record's predicted cells")
+    planned = {}
+    for c in cells:
+        cell = c["name"]
+        if cell not in pred:
+            continue
+        p = pred[cell]
+        base = (cell, c["N_out"], c["K"], c["tokens"], c["a_type"].removesuffix("_r"),
+                c["b_type"].removesuffix("_r"), c["d_type"].removesuffix("_r"), c["solution_index"],
+                str(args.rounds))
+        sol = p["solution"] if isinstance(p["solution"], int) else \
+            int(re.search(r"\((\d+)\)", str(p["solution"]))[1]) if re.search(r"\((\d+)\)", str(p["solution"])) else None
+        if sol is None or (c["solution_index"] != "-1" and int(c["solution_index"]) != sol):
+            problems.append(f"{cell}: planned solution {c['solution_index']} vs record {p['solution']!r}")
+            continue
+        planned[cell] = sol
+        pins, words = set(), {}
+        for lib in ("e1", "col"):
+            name = f"probe_{cell}_{lib}.txt"
+            info, pr = _harness_log(d / name, base + (lib, None, "probe"))
+            problems += pr
+            if info is None:
+                continue
+            pins.add((info["idx"], info["kernel"]))
+            w, pr = _probe_words(info, name)
+            problems += pr
+            if w is None:
+                continue
+            words[lib] = w
+            want = {"OFF": p["word_off"], "COL": p["word_e1"] if lib == "e1" else p["word_col"]}
+            for arm, word in want.items():
+                if w[arm] != word:
+                    problems.append(f"{name}: {arm} arm launched {w[arm]}, predicted {word}")
+        if len(words) == 2 and words["e1"]["ON"] != words["col"]["ON"]:
+            problems.append(f"{cell}: uso 1 launches {words['e1']['ON']} vs {words['col']['ON']} across libraries")
+        for lib in ("e1", "col"):
+            for rep in range(1, args.reps + 1):
+                name = f"time_{cell}_{lib}_r{rep}.txt"
+                info, pr = _harness_log(d / name, base + (lib, str(rep), "time"))
+                problems += pr
+                if info is None:
+                    continue
+                pins.add((info["idx"], info["kernel"]))
+                t, pr = _time_rounds(info, name, args.rounds)
+                problems += pr
+                if t is not None:
+                    runs[cell].append(dict(lib=lib, rep=rep, **t))
+        if len(pins) != 1 or next(iter(pins))[0] != sol:
+            problems.append(f"{cell}: pinned solutions/kernels {sorted(i for i, _k in pins)} != one solution {sol}")
+        for arm in ("OFF", "COL", "E1"):
+            gp = Path(args.gate_dir) / f"gate_col_{cell}_{arm}.txt"
+            g = _gate(gp)
+            if g is None or g["ran"] != 1 or g["refused"] != 0 or _gate_algos(gp) != {str(sol)}:
+                problems.append(f"gate: {cell} {arm} missing, did not run, or not the timed solution {sol}")
+                continue
+            if arm != "OFF" and not (g["uniform"] == 1 and g["nonuniform"] == 0 and g["all_one"]):
+                problems.append(f"gate: {cell} {arm} column clause FAILS")
+            if g["nonfinite"] or len(g["hashes"]) != 1:
+                problems.append(f"gate: {cell} {arm} non-finite output or the D digest changes between repeats")
+    if problems:
+        print(f"REJECTED: {len(problems)} problem(s); nothing written (exit 1)", file=sys.stderr)
+        for p in problems:
+            print("  " + p, file=sys.stderr)
+        return 1
+    med = st.median
+    out_rows, run_rows = [], []
+    for c in cells:
+        cell, p = c["name"], pred[c["name"]]
+        by = {"e1": [], "col": []}
+        for r in runs[cell]:
+            xs = [100.0 * (q["x"] / q["off"] - 1.0) for q in r["rounds"]]
+            ons = [100.0 * (q["on"] / q["off"] - 1.0) for q in r["rounds"]]
+            nuls = [100.0 * (q["nul"] / q["off"] - 1.0) for q in r["rounds"]]
+            s = dict(dx=med(xs), don=med(ons), dnul=med(nuls), floor=med(abs(v) for v in nuls),
+                     off_us=med(q["off"] for q in r["rounds"]), host=r["host"])
+            by[r["lib"]].append(s)
+            run_rows.append(dict(cell=cell, lib=r["lib"], rep=r["rep"], rounds=len(r["rounds"]),
+                                 off_us=round(s["off_us"], 3), x_vs_off_pct=round(s["dx"], 3),
+                                 on_vs_off_pct=round(s["don"], 3), nul_vs_off_pct=round(s["dnul"], 3),
+                                 inproc_floor_pct=round(s["floor"], 3), host_ratio=round(s["host"], 3)))
+        e1, col = by["e1"], by["col"]
+        f_in = med(s["floor"] for s in e1 + col)
+        f_rep = med(abs(_ratio(a["dx"], b["dx"])) for grp in (e1, col)
+                    for i, a in enumerate(grp) for b in grp[i + 1:])
+        f_x = med(abs(_ratio(a["don"], b["don"])) for a in e1 for b in col)
+        floor = max(f_in, f_rep, f_x)
+        tol = max(floor, 0.3)
+        e1_off, col_off = med(s["dx"] for s in e1), med(s["dx"] for s in col)
+        e1_col = med(_ratio(a["dx"], b["dx"]) for a in e1 for b in col)
+        on_off = med(s["don"] for s in e1 + col)
+        cls = p["cls"]
+        exact = 100.0 * (1.0 / (1.0 + col_off / 100.0) - 1.0)
+        if cls == "over" and isinstance(p["pred_e1_vs_col_pct"], str):  # pin 10614: E1 gives back COL's gain
+            v1, v2 = abs(e1_off) <= tol, e1_col > tol
+            pv2 = "E1/COL > +tol (E1 gives back the COL gain)"
+        elif cls == "over":
+            v1, v2 = abs(e1_off) <= tol, abs(e1_col - exact) <= tol
+            pv2 = f"{exact:+.2f}% = 100*(1/(1+COL/OFF)-1) +- tol"
+        elif cls == "under":
+            v1, v2 = abs(e1_off - col_off) <= tol, abs(e1_col) <= tol
+            pv2 = "within +- tol (identical word)"
+        else:
+            v1, v2 = abs(e1_off) <= tol, abs(e1_col) <= tol
+            pv2 = "within +- tol (identical word)"
+        out_rows.append(dict(
+            cell=cell, cls=cls, solution=planned[cell], runs_e1=len(e1), runs_col=len(col),
+            off_us=round(med(s["off_us"] for s in e1 + col), 3),
+            f_in_pct=round(f_in, 3), f_rep_pct=round(f_rep, 3), f_x_pct=round(f_x, 3), tol_pct=round(tol, 3),
+            col_vs_off_pct=round(col_off, 3), e1_vs_off_pct=round(e1_off, 3), e1_vs_col_pct=round(e1_col, 3),
+            on_vs_off_pct=round(on_off, 3),
+            col_vs_off_reps=" ".join(f"{s['dx']:+.2f}" for s in col),
+            e1_vs_off_reps=" ".join(f"{s['dx']:+.2f}" for s in e1),
+            pred_e1_vs_off=p["pred_e1_vs_off"], verdict_e1_vs_off="HELD" if v1 else "FALSIFIED",
+            pred_e1_vs_col=pv2, verdict_e1_vs_col="HELD" if v2 else "FALSIFIED",
+            word_off=p["word_off"], word_col=p["word_col"], word_e1=p["word_e1"]))
+    print(f"{'cell':<26} {'cls':<6} {'tol':>6} {'f_in':>6} {'f_rep':>6} {'f_x':>6} {'COL/OFF':>8} {'E1/OFF':>8} "
+          f"{'E1/COL':>8} {'ON/OFF':>8}  E1/OFF    E1/COL")
+    for r in out_rows:
+        print(f"{r['cell']:<26} {r['cls']:<6} {r['tol_pct']:>5.2f}% {r['f_in_pct']:>5.2f}% {r['f_rep_pct']:>5.2f}% "
+              f"{r['f_x_pct']:>5.2f}% {r['col_vs_off_pct']:>+7.2f}% {r['e1_vs_off_pct']:>+7.2f}% "
+              f"{r['e1_vs_col_pct']:>+7.2f}% {r['on_vs_off_pct']:>+7.2f}%  {r['verdict_e1_vs_off']:<9} "
+              f"{r['verdict_e1_vs_col']}")
+    five = [r for r in out_rows if r["cell"].startswith(("fp8-kv512", "h10132"))]
+    if len(five) == 5:
+        gm = lambda k: 100.0 * (math.exp(sum(math.log1p(r[k] / 100.0) for r in five) / 5) - 1.0)  # noqa: E731
+        print(f"five active repairs: GM COL/OFF {gm('col_vs_off_pct'):+.2f}%, GM E1/OFF {gm('e1_vs_off_pct'):+.2f}% "
+              f"(predicted about +2.96%)")
+    for path, rows in ((args.out, out_rows), (args.runs_out, run_rows)):
+        if path:
+            with open(path, "w", newline="") as f:
+                w = csv.DictWriter(f, fieldnames=list(rows[0]))
+                w.writeheader()
+                w.writerows(rows)
+            print(f"wrote {path}")
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -537,6 +818,15 @@ def main():
     p.add_argument("--out")
     p.add_argument("--export-reducer")
     p.set_defaults(fn=report)
+    p = sub.add_parser("inproc")
+    p.add_argument("--dir", required=True)
+    p.add_argument("--gate-dir", required=True)
+    p.add_argument("--record", required=True)
+    p.add_argument("--rounds", type=int, default=15)
+    p.add_argument("--reps", type=int, default=3)
+    p.add_argument("--out")
+    p.add_argument("--runs-out")
+    p.set_defaults(fn=inproc)
     args = ap.parse_args()
     return args.fn(args)
 
