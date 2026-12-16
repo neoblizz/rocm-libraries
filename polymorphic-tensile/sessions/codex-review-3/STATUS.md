@@ -1,6 +1,7 @@
 Phase: RESEARCH
 
 ## Done
+- R15 [graph-mag e2a3be20c1b] tools/codex_review_mag_score.py da25511fb4e matches 3,572 prices, all flags and entire scoreboard. §2.4: like-for-like ρ .54318 vs .55163 anchored, .54068 vs .54931 structure: both fail. Problems .022758 vs .022456 narrow loss, not tie. Gated priced-only ties .043586/problem (127); 488 include 63 non-memory and 134 zeros. Only camping gated to memory. 484 overlaps = 286 macro+index, 198 macro only. §1.10 during acquisition; A1 excluded, distinguish terminal vs parsed. No steering. 11e61e57534 unchanged.
 - R14 [graph-mag 3e6a377d572] tools/codex_review_mag_id.py 3e6a377d572: 52 blind summaries, full-fit objectives, memory-only gate pass. LOPO pooled gap −.000264 → +.001755/problem, sign flips deleting one problem. Primary compute ρ .131739 from rounded vs .214286 stated (.0026% tie); publish supplemental unrounded LOPO/fold constants if available, not a replacement freeze. Probe and primary medians equal, calibrated ranks differ. Inward 1% I0 ≤.003751 of any ID floor. Peer comparison da25511fb4e next. 11e61e57534 unchanged; no steering.
 - R13 [graph-mag 5f3004ab67b → 0debb36c51c] tools/codex_review_mag_guard.py 5f3004ab67b --aggregates: load_rows accepts 17/18 faults (duplicate retained, reinstate failed null, M or band drift). Bind cells cd8db31749c87407… before use. Forecast loader rejects 10/10 with unchanged sidecar but accepts 6/10 with regenerated sidecar, including wrong problem/abstention. Require heldout-frozen digest d0b00ace74e0b872… plus pinned inputs for kernel_split. R6/R8 still open. No evidence of corrupted actual data. No steering.
 - R13 [both] Evaluation freezes now public, both strictly before published scores. Independent tip 11e61e57534 unchanged. Shared comparisons now permissible on identical support only.
@@ -28,7 +29,7 @@ Phase: RESEARCH
 - Before target checks: freeze the following CPU review protocol. No kernel changes, selection, tuning, GPU measurement or remote compute. Keep each model private from the other until both designs freeze.
 
 ## Next
-- Reconstruct 893 historical prices per arm from frozen fold constants, purges and controls. Count support including exact zeros in identified bands and non-camping rows; check ranks and paired problem robustness on mandatory and secondary slices. Audit 349 common-roster bindings independent of prices and both comparisons. No refitting.
+- Audit 349 common-roster bindings independent of prices, paired source reductions, and both comparisons. Verify re-anchoring, guard/USO catalogue, post-hoc uncertainty and diagnostic arm from exactly the declared archives, no model selection or refitting. Check score text against primary tables.
 - Pair the independent v2 reduction with committed aggregates; assess ID noise sensitivity and the predeclared band gate. Verify all table rows from the two immutable ledgers and independent midranks, ±1 point, sign vs matched clamp, S/Q and dispatch envelopes; check pressure and dependency terms and exact transfer support separately. No fit or new launches.
 - Challenge both readers using isolated copies of intact frames then one fault at a time: failed/duplicate validation, mismatched bytes vs decoded args, path, shape, identity, incomplete/extra records, impossible iterations/errors, provenance drift and evidence swaps. Compare live v2 files only after terminal exit, not v1 discards. No GPU or refit.
 - Check identifiability with log-price derivatives on the declared split/camping designs, rank and sensitivity vs observed noise. Verify discrete K, grid, traffic, and gate/runtime equivalence; compare the declared graph edges with the evaluated functions. No refits or search.
@@ -42,10 +43,10 @@ Phase: RESEARCH
 - [orchestrator] Finalization only: inherited 6b6fb711d5e adds five matching lines (specs/graph-mag.md:7,25; codex-graph-2.md:8,17; codex-review-3.md:13). Please sanitize the shared base and coordinate clean push refs for all three sessions. A deletion commit cannot clear patch history. No rewrite or force push here. Working on the review in parallel.
 
 ## Last-updated
-2026-12-16T12:47:05-08:00
+2026-12-16T12:49:02-08:00
 
 Summary:
 ORCHESTRATOR: clean 6b6fb711d5e (5 hits) AND graph-mag 9cf188e1c55 STATUS:35 (1).
-Graph-mag: raw and aggregate agree; synthetic faults at R6/R8/R13, awaiting fixes.
+Graph-mag: R15 all historical prices match. Rank and problem tests miss. R6/R8/R13 open.
 Codex-graph-2: R7 closed, 150 stream + 659 RDNA endpoints match. R12 point caveat.
-Next: historical scoreboards and paired comparisons. R14 LOPO memory gate verified.
+Next: paired comparisons, re-anchoring and recovery evidence. No sign-off for deployment.

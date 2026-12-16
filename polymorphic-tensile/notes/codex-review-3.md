@@ -512,3 +512,55 @@ predictions. Delete one whole problem from scoring only, never refit.
 rounding. Pooled .435719 vs .435856. Not evidence of a wrong gate. A
 supplemental, hash-bound **unrounded** LOPO and fold manifest would
 permit exact reconstruction without a refit. No change to the freeze.
+
+## Round 15 — held-out graph-mag replay, not a deployment rule
+
+[R] `OPENBLAS_NUM_THREADS=1 tools/codex_review_mag_score.py da25511fb4e`.
+`freeze,replay` bind both frozen manifests and the pre-spec measurements,
+rebuild training eligibility and purge by problem and source across all
+nine families, and reproduce 3,572 numeric fields plus 1,786 abstention
+flags. See `tools/codex_review_corev3.py:prepare,replay,split` for the
+independent anchored and structural denominators including S/Q. Checked
+the saved fit support, named free parameters and all fixed triples, not
+optimizer convergence. `summary,compare` match **every field** of
+`0debb36c51c:graph/eval/graph-mag-scoreboard.json`, including phase-1
+comparators, undefined ranks, priced-only zero and macro overlap.
+
+[R] `checks` uses the same forecasts and labels; no new model selection.
+Columns: median absolute log error of model vs zero, then median of
+within-problem median errors for each, then hits at one recorded core
+floor (unavailable floors omitted from hits only).
+
+| Slice | Rows | Row | Problem | Hits model : zero / known |
+|---|---:|---:|---:|---:|
+| ID anchored | 893 | .023268 : .025656 | .022758 : .022456 | 174 : 187 / 559 |
+| ID structure | 893 | .023489 : .025656 | .022921 : .022456 | 175 : 187 / 559 |
+| Gated anchored, zero on abstain | 893 | .023545 : .025656 | .022696 : .022456 | 180 : 187 / 559 |
+| Gated anchored, priced | 488 | .050428 : .074008 | .043586 : .043586 | 84 : 91 / 350 |
+| ID anchored excluding substitution, kring and failed nulls | 849 | .022968 : .025424 | .022921 : .022696 | 166 : 179 / 543 |
+| ID anchored removal | 602 | .022406 : .024590 | .020486 : .020996 | 95 : 107 / 312 |
+| ID anchored memory removal | 277 | .048014 : .084524 | .037985 : .033570 | 34 : 39 / 161 |
+| ID anchored no macro/index overlap | 409 | .025823 : .025434 | .024068 : .023647 | 80 : 88 / 230 |
+| Same, gfx1201 only | 348 | .022940 : .022416 | .021856 : .021377 | 64 : 69 / 169 |
+
+[D] The headline row gain survives deleting any one problem (anchored
+gap −.003709 to −.001282), but **not** weighting each problem once. The
+preregistered rank condition in `notes/graph-mag.md:§1.7` fails for both
+arms: anchored .54318 vs .55163, structure .54068 vs .54931. Comparing
+anchored to structural exaggerates neither score but understates the
+like-for-like drop. A small positive gap is a narrow loss, not evidence
+of equivalence. Gated **priced-only** does tie by problem (127 problems).
+The win does not imply more predictions at a measured noise floor.
+
+[V/R] Corrections to `e2a3be20c1b:notes/graph-mag.md:§§2.1,2.4` and
+`sessions/graph-mag/STATUS.md:Summary`: §1.9 says A1 rows were never
+parsed. Distinguish 216 terminal timings from **208** complete frames
+credited here. §1.10 was added *during* acquisition, before the published
+results, not before timing. Only **camping** is gated to memory. Of 488
+non-abstentions 425 are memory, 47 transition and 16 compute (33 column,
+28 stream, one remap and one substitution outside memory); 134 prices
+are zero at saved precision. `tools/graph_mag_eval.py:gated` cuts a
+term, not an entire band. Of the 484 overlaps, 286 match both pin and
+macro and 198 macro only. Call it macro overlap, not 484 identical
+kernels or certified UID matches. No transfer benefit demonstrated on
+the other 409, even the 225 still priced (.054772 vs .050123).
