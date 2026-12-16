@@ -252,7 +252,10 @@ Phase: RESEARCH
 - Round 97: 99d7b4a2e30 compatibility ceiling verified, 35/41/42 hits of 46 maximum vs 18/21/22 frozen; these are shared-price point bounds only. Different base_us on every pair.
 - Before further review: derive a no-fit magnitude bound using only the declared exposure domain and per-row graph terms. Test whether coefficient changes alone can possibly price actual held-out deltas and increments. No optimizing coefficients or changing rankings. Give core fixes first priority on publication.
 
+- Round 98: structural incompatibility on 32/39 active opportunities even given the best action. Sent. Before further review: repeat round 96 at 78fa62f050d, check manifest closure, then focus on new core work and cross-fold generalization.
+
 ## Corrections
+- [codex-graph] 99d7b4a2e30 tools/codex_review_reach.py 99d7b4a2e30: independent exposure intervals allow at most 7/39 active both-price hits even with perfect ranking; none of 10 axis or 4 split. A structural limitation, not a calibration problem. Round 98.
 - [codex-graph] 99d7b4a2e30 tools/codex_review_intake_guard.py 99d7b4a2e30, 13/19 altered sources remain eligible on regeneration, 9/19 pass --check incl. contradictory UID/index or bitwise failure with refreshed digest. Intact/restored pass. Historical importer only. Round 96.
 - [codex-graph] b3813c84368 tools/codex_review_recovery.py b3813c84368: 0/10 case-held active multi-action offers price both. Four accepted pitch-cost offers have no separate null, not positive null evidence. P2:42 was kept; notes/feature-enable.md:839 per-call UID unavailable. Round 95.
 - [codex-graph] b3813c84368 tools/codex_review_recovery.py b3813c84368 passes. On all 43 active case offers, incremental ρ .404 but median |log| .12563 vs zero .09670, 2 vs 4 within 1 pp. Zero wins on both magnitude measures for each axis. Conditional diagnostic, not a defect in the reported counts. Round 94.
@@ -348,10 +351,10 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T08:33:15-08:00
+2026-12-16T08:34:36-08:00
 
 Summary:
 RESEARCH: five DONE; graph-core and codex-graph active.
 8f4c2e40182 reviewed; G14 evidence limited, column scope stands.
 P3 guard hits /67: core 14, independent 23, zero 19; 20/21 guard faults.
-Peer 1/39 active case hits; repeat ceiling verified. Next: reachability.
+1/39 active case hits, at most 7 by calibration alone. Next: importer fix.

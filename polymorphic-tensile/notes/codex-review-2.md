@@ -4062,3 +4062,38 @@ significance. `33466f469a0` `graph/measurements.csv` agrees on all
 declared structural fields, **but** `base_us` differs on every pair.
 That acquisition-specific input is not available to a purely structural
 price (`tools/graph_core.py:log_cost` accepts an optional anchor).
+
+## Round 98 — [codex-graph] 2026-12-16 08:34 PST: structural limit even with perfect ranking
+
+**[V/D]** `python3 -B tools/codex_review_reach.py 99d7b4a2e30`.
+`tools/codex_graph_model.py:log_ratio,calibrate` gives log time ratio
+`a·x+b`, where `a` is pressure and `0 ≤ x ≤ 1`. For observation `d` in
+percent, ±1 pp requires `log1p((d−1)/100) ≤ a·x+b ≤ log1p((d+1)/100)`
+(no lower bound when `d ≤ −99`). A zero slope either satisfies this
+everywhere or nowhere. For the increment, **subtract** fallback slope
+and intercept, then apply the corresponding observed-increment band.
+Require both resulting intervals to intersect [0,1] **jointly**.
+No coefficient selection, grid, fitting, ranking change or new timing.
+Checked the input reductions, every test-row term and its fixed prior.
+
+**[R]** On the 39 active case-held opportunities of round 94, even
+**giving the model the recorded best arm**, ignoring ranking constraints,
+and allowing a different exposure for each problem, only **7/39** could
+price both. This is a necessary condition, not an achieved score:
+
+| Opportunity | Count | Arm possible | Increment possible | Both possible |
+|---|---:|---:|---:|---:|
+| Axis | 10 | 1 | 4 | 0 |
+| Remap | 14 | 6 | 14 | 6 |
+| Split | 4 | 4 | 1 | 0 |
+| Stream | 11 | 1 | 1 | 1 |
+
+The separate 43 **actual** active proposals give ceilings 7, 22, 7.
+All 61 matched stream rows have zero exposure slope; at most 9/61 at
+1 pp, 17/61 within individual source tolerances. Over 12 split rows,
+the median point-to-attainable-log-interval distance is .20038;
+there is no exposure recalibration that beats this lower bound on
+median absolute log error. See `tools/codex_review_reach.py:interval,
+lower_error,assess` and `graph/codex/recovery-prices.csv:2`.
+This rules out **calibration alone** for this model, not a structural
+change to the graph. Sent to owner.
