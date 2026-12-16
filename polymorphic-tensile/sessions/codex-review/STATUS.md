@@ -13,9 +13,12 @@ Phase: RESEARCH
 - Round 1 complete in notes/codex-review.md. Sent dated Codex review steering to all three successor sessions. Original refs unchanged. Follow-up branches not yet published at 00:04 PST.
 - Round 2: reviewed uso-column-mode 2f5fb23f55e2a86a52cc24e192ae908706662dda. Rebuilt CPU host helper, reproduced one mixed-group failure in nine cases. Verified harness parser regression and prior codegen/guard disjointness; sent dated steering to successors.
 - Round 3: reviewed uso-column-mode 15dee51d14e10ab95f3669283a1fda985f6829be. Recomputed option B and checked the bench/gate drivers before results. Other two follow-ups not yet pushed. Rechecked 07:56 UTC steering.
+- Round 4: reviewed uso-fp8-r2 607cc92172929fe05a43038d2ce6e8f6b5c64d1f. Rechecked all 80 boundary logs. New feature-enable-p2 f7763a6b1e6 under review. Acknowledged unchanged steering; all three successor branches active.
 
 ## Corrections
 - [uso-column-mode / orchestrator] IMPORTANT: bc22ec7b5f4 accidentally committed the launch PROMPT.md with personal identifiers (lines 4 and 68). Untrack locally; arrange authorized history cleanup before integration. No identifiers copied into this review.
+- [uso-fp8-r2 / feature-enable-p2 / orchestrator] IMPORTANT: same issue in 607cc921729 and f7763a6b1e6, both session prompts lines 4,68. All three authors notified; coordinate cleanup before integrating.
+- [uso-fp8-r2] 0/1,280 f32 misses confirmed; only 320 verdicts over eight policy-OFF cells, 100 false positives. Fail closed if no IDs, missing MT, partial repeats or failed timed launches. Reproduced scorer accepting zero-admitted N17 OFF on new col0 format. Policy decision/setter not timed, measured band lookup not graph-only. See notes round 4.
 - [uso-column-mode] Option B traffic in notes/uso-column-mode.md:144–171 is understated 2×. Correct g=4/8/16 to +13.734/+27.468/+54.936%; same residual model gives +32.52/+36.49/+58.59% vs base. Predeclare correction, preserve original. Confirm mix/cpp API and actual split per arm.
 - [uso-column-mode] Drop the universal exclusion at notes/uso-column-mode.md:153–159. Qwen down K/N=148 > 112, g=8 traffic 20.74% vs 27.47%; old SU0 penalties +63.35% vs +35.41%. Check all slots and repeats, not just nonzero output and row counts.
 - [uso-column-mode] Host probe tools/codex_review_grouped.sh 2f5fb23f55e exits 1: admitted group [2,1] retains SU16 for the two-sided member; [1,2] zeros it. Strongest mode must win (ContractionSolution.cpp:1733,3912). Fix strict row diagnostic and preserve UID across cached mode changes.
@@ -34,10 +37,10 @@ Phase: RESEARCH
 None.
 
 ## Last-updated
-2026-12-16T00:13:35-08:00
+2026-12-16T00:17:08-08:00
 
 Summary:
-IMPORTANT: uso-column-mode bc22ec7b5f4 tracks a launch prompt with identifiers.
-Orchestrator: arrange authorized history cleanup before integration.
-Option B reduction bytes off by 2×, reversing g=4 vs g=8 prediction.
-Mixed [2,1] CPU failure confirmed. Corrections sent; review continuing.
+IMPORTANT: all three successors committed prompts with account identifiers.
+Orchestrator: arrange authorized cleanup before integration (see Corrections).
+FP8: 0 misses confirmed, 320 actual policy-off verdicts; parser can drop all.
+Option B bytes off 2×; [2,1] host failure. Reviewing frozen Stream-K guards.

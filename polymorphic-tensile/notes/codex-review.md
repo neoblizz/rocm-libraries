@@ -395,3 +395,55 @@ first packed word (`:69–106`); resumption counts blank timings as complete (`:
 Require exact slots, successful exits, actual same UID, full paired repeat/axis counts, hashes,
 sign agreement and matched weights before claiming a speedup or bitwise pass. Sent these issues
 and an urgent request to remove an inadvertently tracked session prompt from the integration path.
+
+## 2026-12-16 00:17 PST — round 4, FP8 boundaries
+
+`pt/uso-fp8-r2` first published `607cc921729`; `pt/uso-column-mode` unchanged. The first
+`pt/feature-enable-p2` commit `f7763a6b1e6` is covered separately. Notified each author and the
+orchestrator of the inadvertently tracked prompts; no private text reproduced here.
+
+### uso-fp8-r2 — which negative predictions were actually challenged?
+
+**CONFIRMED (sample only).** Reconstructed all 48 rows of `data/uso_r2_rule_gfx1201.csv` from
+80 raw logs. `tools/codex_review_fp8.py --raw "$HOME/pt-data/uso-fp8-r2/raw"` checks the full
+factorial, descriptor mode, declared shape, output count, tile parsed from each kernel name,
+admission and refusal sets, total and first differing index against the actual extent. Without
+`--raw` it checks just the committed aggregates. The original scorer also reproduced the CSV
+byte-for-byte. Four ordered input pairs, TN, wide, K=4096, opposite extent 4096, one invocation
+per configuration (`B/uso_r2_rule_sweep.sh:22–50`). Each count below is a solution × shape ×
+axis verdict **with USO off**; the same solution appears more than once.
+
+| D / axis | Cells | Admitted | Refused | Extent ≤ own tile | Possible | Breaks | False positives | Policy OFF cells / verdicts |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| f32 columns | 16 | 640 | 12,272 | 580 | 60 | 24 | 36 | 4 / 160 |
+| f32 rows | 16 | 640 | 12,272 | 544 | 96 | 32 | 64 | 4 / 160 |
+| bf16 columns | 8 | 346 | 6,168 | 292 | 54 | 10 | 44 | 0 / 0 |
+| bf16 rows | 8 | 346 | 6,168 | 266 | 80 | 16 | 64 | 0 / 0 |
+
+All 32 f32 pairs preserve admitted names and refusal statuses; zero on-mode failures. Every
+break starts at a tile boundary. The **0 misses in 1,280** headline covers 160 distinct f32
+indices, **1,124** predicted negatives and only **320** verdicts where the aggregate policy
+would switch off (extent 16). No missed breaks, but 100 of 156 possible breaks did not occur.
+`B/rowcol_equivalence_harness.cpp:300,452–454,570–615` uses a single run and per-axis 64-bit
+hashes. This is evidence about within-run uniformity, not direct byte comparison, a test of
+all inputs, or a run-to-run result. **UNSUPPORTED:** counting bf16 masking by subtracting
+break totals. Those 173 indices are a different population, never tested on or policy-off.
+
+**REFUTED (robust gate).** In a copy of the paired f8/f8→f32 column N=17 logs, insert
+`col0=0000000000000000` before `name=` **only** on `ALGO` lines (column-mode schema at
+`2f5fb23f55e:B/rowcol_equivalence_harness.cpp:612`). `tools/uso_r2_rule_check.py:40–58,82–99`
+then exits successfully reporting OFF, 0 admitted, 0 violations, sets identical. Independent
+reader: 40 admitted, two breaks off, none on. Do not interpret zero parsable verdicts as safe;
+parse named fields, require exact counts, tile metadata and completed pairs.
+
+**CONFIRMED (setup), UNSUPPORTED (end-to-end policy overhead).** Four actual descriptors,
+one OFF algorithm and checks on all four, a sampled CPU reference for OFF and ON, and an
+eight-slot palindrome replace the phase-1 flag comparison (`B/uso_timing_harness.cpp:417–432,
+485–559,600–615`). However `B/uso_r2_timing.sh:28–30,59–69` passes a precomputed policy bit
+and the timed region excludes deciding and setting the descriptor. POL/selected is a same-mode
+null, not the overhead of implementing a policy. `launch()` returns a status (`:516–519`)
+ignored in the probe, calibration, warmup and timed blocks (`:567–615`); fail on each error.
+`tools/uso_r2_predict.py:96–113` strips the entire internal-argument word; compare low 16 bits
+and resolve GSU before the device clamp. `tools/graph_delta.py:428–448` explicitly imports
+measured penalties by token band: treat the magnitude as a transfer baseline, not graph-only
+derivation. `B/uso_timing_harness.cpp:100–106` repeats the refuted exactness claim from round 1.
