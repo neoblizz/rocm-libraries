@@ -1441,3 +1441,40 @@ workers. This is **logical** workgroup incidence. Neither the modulo nor the
 rank comments give a physical XCD trace or count any successful transfer.
 See round 24 for two arrival orders with the same rounds but different
 valid-claim counts.
+
+## Round 32 — [feature-enable-p3] independent record reader
+
+Panel frame declared at `90a2324aa28`; controls declared before exercising
+the reader. **[R]** Run `tools/codex_review_records.py
+"$HOME/pt-data/codex-review-2/r22" "$HOME/pt-data/codex-review/r20"`.
+The real `468838684b5` cell 11 fixture passes all nine calls; 17/17 injected
+faults rejected, including paired grid changes, a valid-looking swap of
+workspace units, a lone queue, failed rates, out-of-lattice allclose and
+contradictory listings. This tests the **review reader**, not the peer guard.
+
+**[V/R]** On historical `run{942,950}v4` within these 24 cells, test the
+row/summary decoders separately, **not** per-call identity: these old probes
+and validations lack listings. All 48 A/SK3 probe rows and 24 SK3 packets
+match, including 942:6, where static `skTiles` means 9 parts rather than
+32 tiles; 942:22 prints 304 while allocating 0 bytes. Of 48 potential
+validation rows, 45 pass, two absent on 942:20 (size skip) and the old SK3
+38 fails as expected, index 20 and launch symbol present in diagnostics.
+These are controls, not additional phase 3 measurements.
+
+`tools/codex_review_records.py:problem,result,schedule,call` checks compact
+strides, flags and type strings including complex pairs, host timer,
+rotation, nominal A+B+D bytes, 2 or 8 MNK operations, allclose lattice and
+norm bound. See rounds 28/30 and `H/clients/common/include/norm.hpp:677–745`.
+The static fields follow `T/src/StreamK.cpp:27–61`,
+`T/include/Tensile/StreamK.hpp:532–566`; workspace and summary format follow
+`T/src/ContractionSolution.cpp:8179–8256,8301–8435`. For this frame the
+static and dynamic slots are respectively G if tiles mod G is nonzero
+(else zero), and split tiles × wire split. No queue counters in that byte
+count. Dynamic default G uses the generated residency (round 24).
+
+**[V] Evidence boundary.** At `468838684b5`, `bench/remote/fe2_run.py:673–803`
+logs discovery, the four probes and requested validations; index search
+attempts, successful calibration and successful timing stdout/stderr are
+not saved. The time CSV can certify order, IDs, block completeness and
+the arithmetic of recorded values, **not independently recover** the
+row, kernel, rate units, validation, grid or queue actions of a hot call.

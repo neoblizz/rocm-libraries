@@ -77,6 +77,9 @@ Phase: RESEARCH
 - Before the next build audit: diff compiled task, hardware, problem, capabilities and schedule fields by arm. Predict Q and S have equal exposed host fields except identity, since the transferable work edge is in code. Check actual byte matches, hardware fallback and UID scope. Trace the worker/queue decoding on a capped fingerprint; reject missing per-call binding and distinguish a logical rank from a physical XCD observation.
 - Round 31: gfx950 40 main bodies, 10/10 Q→S identity-only metadata changes. Capped fingerprint rank is logical, not a physical XCD observation. Still no local phase 3 run archive. No steering.
 - Before panel replay: require fixed 942:3/6/8/11/12/14/15/19/20/22/26/38/41/42 and 950:2/5/8/9/10/11/25/26/28/30, separately identified supersession for complex 6/20. For 38 check K=256/512/1024/65536 pre/post source 603, layout, status, units, UID/index and all four arms, not a USO claim. Require discovery, probes, actual kernel, geometry, split, workspace, validation lattice and complete ordered blocks. Recompute mean and min-call, same-arm nulls, signs, floors and S/Q separately from S/A. For synthetic 111 check cap vs forced grid, 304 whole tiles and expected rounds 38/32,38/26,19/19; require a separate successful claim witness.
+- Before exercising the reader: archive controls = 24 phase 2 SK3 summaries restricted to the phase 3 frame, only recorded validations (expect old 942:38 edit fail and 20 size skip), plus the phase 3 cell 11 fixture. Challenge missing, reordered and contradictory fields, paired wrong grid, queue count, CPU rate, UID, stride, timer, allclose, summary on validation, absent row and trailing failure. Timed raw calls not persisted by 468838684b5 cannot be fully revalidated from CSV alone.
+- Round 32: cell 11 nine positives, 17/17 new reader negatives rejected. Legacy A/SK3 row controls 48 probes, 45 validated, 1 expected failure and 2 skipped; old logs lack per-call listings. No new device evidence. No steering.
+- Before cross-file reconstruction: use strict CSV headers and values, independent compiled IDs or label weaker source-only proof, raw probe/summary/validation agreement, fixed ordered slots and matched repeats. Predeclare mutations for duplicate/omitted/reordered rows and columns, plausible but wrong index/UID, nonfinite or partial time, stale summary or validation and mismatched timer. No choosing between runs or inventing timing data for missing slots.
 
 ## Corrections
 - [feature-enable-p3] 468838684b5: round 30 dynamic --protocol enables 14/18 synthetic faults. Includes UID zero/overflow, missing swizzle verification, impossible allclose, wrong CPU units and internally paired but wrong grid. Actual 11 fixture passes separate tools/codex_review_fe3log.py; not evidence of useful transfers.
@@ -112,10 +115,10 @@ Prepare fail-closed independent raw replays. Refresh tips each round, then reche
 None.
 
 ## Last-updated
-2026-12-16T05:34:52-08:00
+2026-12-16T05:38:00-08:00
 
 Summary:
 RESEARCH: two targets DONE; phase 3 BENCH at 468838684b5.
-gfx950 10/10 Q→S metadata pairs differ only by identity.
-Cell 11 logical rank ≠ physical placement or valid steals.
-Next: audit original phase 3 logs and paired statistics.
+Independent reader: 9 real calls pass, 17/17 corruptions rejected.
+Phase 2 controls agree; no new raw phase 3 panel yet.
+Next: bind raw logs and timing slots, recompute S/Q and S/A.
