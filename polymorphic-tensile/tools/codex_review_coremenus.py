@@ -242,7 +242,85 @@ def novelty(snapshot, rows, results, training):
               len({item[:2] for item in entries}), dict(flags))
 
 
-def evaluate(snapshot, graph, folder, comparison=None, check_novelty=False):
+def reachability(graph, folder, rows, results, folds, training):
+    names = keyed(graph.load_patterns(folder), 'id')
+    require(len(names) == 10, 'expected graph-native pattern roster')
+    prior = graph.load_constants(None)
+    counts = {name: Counter() for name in names}
+    overlap = Counter()
+    pins = {label: {(rows[mid]['arch'], rows[mid]['solution']) for mid in mids
+                    if rows[mid]['solution'] and rows[mid]['usable'] and rows[mid]['case'] not in EXCLUDED}
+            for label, mids in training.items()}
+    for menu, _, members, active, actual, reference in results:
+        if menu['arm'] != 'structure':
+            continue
+        base = cell_of(rows[next(mid for mid in members.values() if mid)], False)
+        trigger = menu['proposal']['trigger']
+        actions = {}
+        for option, mid in members.items():
+            if mid:
+                row = rows[mid]
+                edited, _, errors = graph.apply_edit(cell_of(row, False), graph.parse_edit(row['edit']))
+                require(not errors, mid)
+                actions[option] = tuple(graph.final_action(edited))
+        updated = prior | folds[menu['fold'],]['arms']['structure']['constants']
+        endpoints = []
+        for label, params in [('fold', updated), ('prior', prior)]:
+            options = graph.pattern_lookup(base, trigger, menu['requirement'], params, threshold_pp=1, pdir=folder)
+            require(len(keyed(options, 'pattern')) == len(options), menu['problem'])
+            top = next((option for option in options if option['proposable']), None)
+            endpoint = tuple(top['final_action']) if top else None
+            endpoints.append(endpoint)
+            if label == 'fold':
+                require((top and top['pattern']) == menu['proposal']['proposed'], menu['problem'])
+                require((actual is not None) == (endpoint in actions.values()), menu['problem'])
+            matches = [key for key, value in actions.items() if value == endpoint]
+            require(len(matches) <= 1, menu['problem'])
+            if matches:
+                record = rows[members[matches[0]]]
+                baseline = rows[members[reference]] if members[reference] else None
+                value = float(record['meas_pct'])
+                increment = ratio(value, float(baseline['meas_pct']) if baseline else 0)
+                floor = float(record['noise_pct'] or 1)
+                incremental_floor = max(floor, float(baseline['noise_pct'] or 1) if baseline else 0)
+                reliable = not any('null_failed' in rows[mid]['tags'] for mid in members.values() if mid)
+                measured_win = active and matches[0] == menu['measured_best']
+                priced = abs(value - top['pred_delta_vs_base_pct']) <= floor and abs(
+                    increment + top['pred_recovery_ratio_pct']) <= incremental_floor
+                overlap[label + ' dual'] += priced
+                overlap[label + ' clean priced win'] += priced and reliable and measured_win
+                overlap[label + ' clean labeled win'] += reliable and measured_win and bool(record['solution'])
+                overlap[label + ' clean label in train'] += bool(reliable and measured_win and
+                    (record['arch'], record['solution']) in pins[menu['fold']])
+                overlap[label + ' clean win'] += reliable and measured_win
+                if priced and reliable and measured_win:
+                    print('reach priced', label, record['mid'], record['selection'], record['solution'],
+                          record['coverage'], record['source'], round(value, 3), round(increment, 3))
+            for option in options:
+                tally = counts[option['pattern'],]
+                if label == 'fold':
+                    tally['matched trigger'] += 1
+                    tally['priced'] += not option['unpriced'] and option['pred_delta_vs_base_pct'] is not None
+                    tally['offered'] += option['proposable']
+                if top is option:
+                    tally[label + ' top'] += 1
+                    tally[label + ' measured'] += endpoint in actions.values()
+                    tally[label + ' wins'] += active and endpoint == actions.get(menu['measured_best'])
+        overlap['menus'] += 1
+        if endpoints[0] != endpoints[1]:
+            overlap['changed'] += 1
+            overlap['both measured'] += all(endpoint in actions.values() for endpoint in endpoints)
+            overlap['prior measured'] += endpoints[1] in actions.values()
+            overlap['fold measured'] += endpoints[0] in actions.values()
+            overlap['only prior offers'] += endpoints[0] is None
+            overlap['only fold offers'] += endpoints[1] is None
+    require(overlap['menus'] == 120, 'reachability frame')
+    for (name,), tally in sorted(counts.items()):
+        print('reach', name, dict(tally))
+    print('reach overlap', dict(overlap))
+
+
+def evaluate(snapshot, graph, folder, comparison=None, check_novelty=False, check_reach=False):
     rows = prepare(snapshot, graph)
     scores = strict_json(snapshot, 'success')
     require(scores['decision_threshold_pp'] == 1, 'decision rule')
@@ -311,6 +389,8 @@ def evaluate(snapshot, graph, folder, comparison=None, check_novelty=False):
     require(not peer, 'extra peer decisions')
     if check_novelty:
         novelty(snapshot, rows, results, train)
+    if check_reach:
+        reachability(graph, folder, rows, results, folds, train)
     return results
 
 
@@ -319,8 +399,9 @@ if __name__ == '__main__':
     parser.add_argument('core')
     parser.add_argument('--peer')
     parser.add_argument('--novelty', action='store_true', help='compare held-out contexts with pattern support')
+    parser.add_argument('--reach', action='store_true', help='compare the same trigger at the prior and LOCO weights')
     args = parser.parse_args()
     source = Snapshot(args.core)
     with TemporaryDirectory() as directory, load(source) as model:
         patterns(source, directory)
-        evaluate(source, model, directory, Snapshot(args.peer) if args.peer else None, args.novelty)
+        evaluate(source, model, directory, Snapshot(args.peer) if args.peer else None, args.novelty, args.reach)

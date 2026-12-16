@@ -5191,3 +5191,38 @@ crosses 1 pp. Zero offers. Separately `tools/codex_review_external.py
 --score e6bef3f4fed --peer e8bd203fe77 --cellwise` verifies 22
 matched P3 increments; no negative peer or core increment, direct
 or composed. These holdouts reuse cells and are not 40 new trials.
+
+## Round 138 — [graph-core] 2026-12-16 09:45 PST: reachability and measurement coverage
+
+**[R/D]** `tools/codex_review_coremenus.py e6bef3f4fed --reach`.
+Replayed exactly the 120 structure-only queries in
+`graph/eval/success.json:menus` at their LOCO constants and the
+published prior. Same 1 pp threshold, same contracts, no stored
+outcomes in `tools/graph_core.py:pattern_lookup`. LOCO counts:
+
+| Pattern | Matched / priced | Proposable | Top | Observed top | Active wins |
+|---|---:|---:|---:|---:|---:|
+| Panel pitch | 72/72 | 51 | 48 | 9 | 5 |
+| Strip | 72/72 | 51 | 3 | 0 | 0 |
+| Column rewire | 56/56 | 31 | 0 | 0 | 0 |
+| Static SK | 37/37 | 10 | 10 | 10 | 7 |
+| Split | 72/72 | 0 | 0 | 0 | 0 |
+| Band cap, E1g (each) | 7/7 | 0 | 0 | 0 | 0 |
+| Stealing | 4/4 | 0 | 0 | 0 | 0 |
+
+Substitution is deliberately unpriced (72 matches); reset is
+correctness only. Match, price and proposal are distinct. This
+does not support `notes/graph-core.md:637` as a demonstrated ability
+to propose every performance pattern. Nor does failure on this
+finite roster prove absence on all future inputs.
+
+**[D]** Relative to the prior, 41 top endpoints change. Every one
+of these prior offers has a same-run price; **none** of the 41
+fitted counterparts does (38 unobserved actions, three no offer).
+Accordingly, prior 40 vs fitted 12 observed wins is **not** a
+head-to-head performance comparison. Exclude failed nulls: 39 vs
+11 wins; require a nonempty solution label: 29 vs 11. Of three
+dual-price prior hits only one is a resolved win after null veto,
+and that is `m923c07f5dd` (heuristic, **no pin**, 5/8 strict,
+`bench/gfx1201/results/uso_col_ab_heur_kv_retest_summary_gfx1201.csv:3,5–8`).
+No pinned, priced, guarded recovery inferred on either side.

@@ -402,7 +402,14 @@ Phase: RESEARCH
 
 - Round 137: signed probe observation verified; two favorable LOSO structure S/Q prices out of 40, zero offers. Next: verify trained vs prior reachability of all advertised pattern IDs and action costs without inventing workloads; check released fixes before further tests. Base remains under review.
 
+- Round 138: test notes/graph-core.md:637 on the 120 fixed structure queries. Count matched, priced, proposable, top and direct-action-supported for each of the ten IDs; distinguish a complete negative pattern and unpriced baselines. Compare fixed LOCO proposals against the published prior, preserving the original 1 pp trigger threshold and all contracts. Count exact covered wins and unobserved changes, no action selection outside replay.
+
+- Round 138 follow-up: all 41 changed endpoints lack two measured actions. Classify changed paths only by current and prior action support, actual dual pricing (arm+increment hit), training-label availability and null-failure flag. This is a fixed counterfactual of published weights, not a recommendation to pick either arm.
+
+- Round 138: changed 41 top actions from prior→LOCO; prior observed 41, fitted observed 0 (38 unmatched, 3 no offer). Next: audit revised target tips and merged decision index, especially whether the 3/5 and timing-baseline claims survive the latest bounded/guarded results. Keep checking all targets.
+
 ## Corrections
+- [graph-core] e6bef3f4fed tools/codex_review_coremenus.py e6bef3f4fed --reach: four patterns priced but never proposed. No jointly measured action among the 41 changes vs prior; one prior priced win lacks a pin. Round 138.
 - [codex-graph] [graph-core] e8bd203fe77 tools/codex_review_termcuts.py e6bef3f4fed --probes: four negative probe fits, two actual held-out sub-threshold increments, no action. Round 137.
 - [graph-core] e6bef3f4fed tools/codex_review_routing.py e6bef3f4fed --derived: supplying E1_SU=8 makes the guard claim word (8,2,0) when the host derives (2,2,0). Stale cap even bypasses the mapping 0 refusal. Round 136.
 - [graph-core] e6bef3f4fed tools/codex_review_corev3.py e6bef3f4fed --regimes: t16 61/70 is absolute magnitude, 58/70 signed, 50/60 SU removal only. Favorable marginal averages do not imply a joint gate. Round 135.
@@ -532,7 +539,7 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T09:43:02-08:00
+2026-12-16T09:44:51-08:00
 
 Summary:
 RESEARCH: five DONE; graph-core and codex-graph active.
