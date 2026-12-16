@@ -457,3 +457,87 @@ summary file. It never produces a clean-looking result.
   the committed predictions, a passing column gate for COL and E1 on every timed solution, and a
   single D digest per gate log. It needs at least 3 kept reps per cell.
 
+## 8. Grouped launches: E1 becomes single-problem only (E1g)
+
+Sources: codex-review-2 07:41 (grouped start-count counterexample) and ORCHESTRATOR 07:58 (phase
+reopened). Line numbers are at `fb8abae1b65`, whose `projects/` tree equals
+`pt/handoff-uso2-start-count` `4280dfdf3f8`.
+
+### 8.1 The defect [V]
+
+- A grouped launch packs one stagger triple for every member. The grouped path calls
+  `calculateGroupedAutoStaggerU` once (`ContractionSolution.cpp:3964`), and `calculateInternalArgs`
+  writes that one triple into internalArg0 (`:1994-1996`). The per-member `DeviceUserArguments`
+  (`ContractionSolution.hpp:126-161`) carry no stagger field.
+- `calculateGroupedAutoStaggerU` (`:1776-1793`) returns `calculateAutoStaggerU` of the first
+  column-only member. E1 (`:1712-1758`) lowers StaggerU from that member's own K, tiles0, tiles1
+  and GSU, so every other member inherits a value computed for a different problem.
+- The device clamp runs per workgroup from its own member's `OrigLoopCounter`
+  (`KernelWriterAssembly.py:8503-8517`), so member j launches S_j = min(SU_eff_j(SU), tiles0_j)
+  starts from the single shared SU.
+- Reviewer case (`codex_review_grouped.sh 4280dfdf3f8 --caps`): M1024 K4096, MT64x64x128, SU32,
+  shift 1, mapping 1, GSU 1, members N128 and N512. Their single-problem E1 values are 2 and 8.
+  The group packs 2 when N128 comes first and 8 when it is reversed. In the first order, the N512
+  member launches 2 starts where its shipped launch has 8.
+- Second instance, by the same mechanism (found here, not in the review): an off (uso 0) member
+  in a column group is re-aimed to mapping 0 by the merged rule, and it also takes the first
+  column member's lowered value. With {N128 uso 2, N512 uso 0}, in either order (the column
+  member is the pick), the off member gets 2 starts; its shipped launch has 8.
+- Host sizes are not reliable in grouped launches. The shipped fixed-MK grouped workflow
+  (`clients/bench/src/client_groupedgemm_fixed_mk.cpp:720-746`) sets the host problems to
+  placeholders {sum of N, 1, 1, ...}. `kernelUpdateN` (`:664-673`) then writes each member's real
+  N on the device. So the host does not know each member's tiles1 or K exactly, and those are
+  exactly E1's inputs.
+
+### 8.2 Edit E1g [P]
+
+- **Graph reading.** E1 added a derivation edge K_START_SPREAD(shipped) -> StaggerU. Its inputs
+  are one problem's (K, tiles0, tiles1, GSU), and E1's own precondition is that the host knows
+  them exactly. In a grouped launch, StaggerU is a group-level node that feeds every member's
+  K_START_SPREAD. The edge would have one source per member feeding one node, and its inputs can
+  change on the device after the word is packed.
+- **Edit: remove that edge in the grouped regime** (regime condition `single problem`).
+  `calculateAutoStaggerU` gains a `singleProblem` argument (default true; every existing caller
+  keeps it). `calculateGroupedAutoStaggerU` passes false, so a column group packs the merged
+  re-aim: mapping 0, with the shipped StaggerU and shift. Nothing else changes: a two-sided
+  member still makes the group pack (0, 0, 0), and an all-off group still packs the shipped
+  triple.
+- **Why not take the largest member value?** A max over the members' E1 values would not depend
+  on order. It would also never fall below any member's host-side value, because S_j is
+  non-decreasing in SU. But it still trusts host sizes. With the fixed-MK placeholders, a host N
+  of 128 and a device N of 512 give SU 2 against a shipped count of 8. The unlowered StaggerU
+  needs no sizes.
+- **Derivation.** S_j(SU) = min(SU, P_j, tiles0_j), where P_j is the largest power of two with
+  P_j << shift <= the member's loop count; the PGR-1 zeroing gives 1 start for every SU alike. That
+  is non-decreasing in SU, and the unlowered SU_ship is at least any E1 value. So in a column group
+  every member launches S_j = S_col_j, the merged uso=2 count, computed from its own runtime sizes:
+  - it is the same in any member order;
+  - it is at least what the member launches alone with E1;
+  - wherever E1 would fire alone (class over), it is S_col_j > ceil_pow2(S_ship_j) >= S_ship_j,
+    so the member never gets fewer starts than shipped.
+
+  Class-under members keep S_col_j < S_ship_j. That is the same structural wall as for single
+  problems (section 5), and no StaggerU value removes it.
+
+### 8.3 Predictions [P] (committed before the change)
+
+| id | case | prediction |
+|---|---|---|
+| P-g1 | every single-problem launch | launch word byte-identical: only the grouped helper passes `singleProblem = false`, so Δ = 0 on all ten timed cells and no re-timing is needed. The ten cells' words, re-probed with the rebuilt library, must equal section 4's E1 words. |
+| P-g2 | reviewer case, uso {2, 2}, both orders | group triple (0, 32, 1) in both orders; device count 16 per member (shipped 2 and 8; E1 alone 2 and 8; at `4280dfdf3f8`, 2/2 or 8/8 depending on order) |
+| P-g3 | uso {2, 1}, both orders | (0, 0, 0), unchanged (mixed strict controls) |
+| P-g4 | {N128 uso 2, N512 uso 0}, both orders | (0, 32, 1); at `4280dfdf3f8` both orders packed (0, 2, 1) |
+| P-g5 | `UsoGroupedMixedModesTwoSidedDominates`, `UsoColumnOnlyKeepsTheShippedStartCount` | unchanged expectations pass |
+| P-g6 | performance of grouped column launches [H, not timed] | class-over members pay the merged uso=2 over-spread instead of E1's recovery. The single-problem measurements bound the per-member effect (fp8 kv-512: COL +1.37..+1.47% vs E1 +0.28..+0.47% against StaggerU-on; 10555 70b gate/up +11.54% vs -0.23%). No member is under-spread by the choice of StaggerU. No grouped timing is planned, and the reviewer found no evidence that shipped grouped launches hit this case. |
+
+Host cost: none added. The grouped helper makes the same single `calculateAutoStaggerU` call and
+skips E1's `calculateGrid` and clamp loop.
+
+Checks (CPU unless noted):
+- a new host-only gtest with the reviewer geometry in both orders, plus the mixed strict and
+  mixed off controls;
+- each E1 guard toggled on its own (codex-review-2 07:40);
+- the reviewer's `codex_review_grouped.sh <commit> --caps` (exit 0 expected) and its 3x3 mode
+  grid;
+- all RowUniformity tests;
+- under gpu-lock, a launch-word re-probe of the ten timed cells for P-g1.
