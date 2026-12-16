@@ -874,3 +874,14 @@ and after changing one temporary input at a time. Even appending just a
 newline is rejected for each of the five primary blobs, three tools,
 ledger, constants and service roster (11/11). R7 also stays closed
 (18/18). This is **not** a retest of the opposite reader in R19.
+
+## Round 26 — preregister a phase-2 cap check
+
+[H] `graph/edits/codex-review-3-cap.json` extends the phase-1 ordering
+test of `notes/graph-core.md:§8.1` to the two frozen ID cap-fold vectors.
+Do not refit, sweep, mix vectors or multiply independent improvements.
+Reconstruct E1 and COL increments on all seven active cells, the two
+different archived reductions and their tolerances. Test the shared
+reuse edge by a nonnegative polynomial inequality on the two K8192
+pins. `handoff/col-band-cap.md:34–42` explicitly disallows claiming
+that its separate panels are a paired F/C experiment.

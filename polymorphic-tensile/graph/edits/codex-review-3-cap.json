@@ -1,0 +1,24 @@
+{
+  "id": "codex-review-3.cap-order",
+  "role": "review-only compatibility certificate, no new fit, launch, dispatch or training row",
+  "edit_ops": [
+    {"op": "add_node", "node": "SameVectorRecovery"},
+    {"op": "rewire_edge", "from": "SHARED_OPERAND_REUSE", "via": "SameVectorRecovery", "to": "CapCompatibility"}
+  ],
+  "nodes": ["StaggerU", "K_START_SPREAD", "SHARED_OPERAND_REUSE", "CHANNEL_CAMPING", "SameVectorRecovery", "CapCompatibility"],
+  "edges": [
+    {"kind": "constraint", "source": "StaggerU", "target": "SameVectorRecovery", "rule": "E1 and uncapped column mode on the same incumbent and problem; use the single phase-2 cap LOCO vector on both sides, never divide different LOCO folds"},
+    {"kind": "performance", "source": "SHARED_OPERAND_REUSE", "target": "SameVectorRecovery", "form": "Each arm contributes a fourth root of P(k)=1+(rho/rho0)^4(1+k*reuse_excess)^4; k>=0. All other terms fixed. The normalization cancels between same-regime arms."},
+    {"kind": "constraint", "source": "SameVectorRecovery", "target": "CapCompatibility", "form": "For 10555 gate/q at K8192, divide E1/COL ratios. Bound the fourth power by the smallest coefficient ratio of P_gate,E1 P_q,COL to P_gate,COL P_q,E1, times non-reuse terms. Compare to gate-high/q-low from matched order statistics, allowing output rounding."}
+  ],
+  "regime": "Seven active gfx1201 E1 column-only contrasts, both cap LOCO arms of the original ID freeze. Recheck the cross-library 9x9 median and the matched 9 ratios separately. No paired F/C inference from separate band-cap panels.",
+  "predicted_delta": {
+    "path": "column-only mapping -> cap start count -> fixed window reuse and spread -> same-vector incremental latency ratio -> order bound",
+    "hypothesis": "Three eight-bit contrasts still have zero predicted gain. The two 10555 K8192 increments remain incompatible at every single nonnegative reuse coefficient after phase-2 identification. An accurate E1/OFF price need not resolve E1/COL.",
+    "eight_bit_increment_pct": 0,
+    "retained_price_change_pp": 0,
+    "latency_pct": null
+  },
+  "measured_delta": null,
+  "evidence": ["d41ad64c59a:notes/graph-core.md:8.1", "5f3004ab67b:graph/eval/graph-mag-predictions.json:LOCO:col_stagger_cap", "5f3004ab67b:tools/graph_core.py:roof_log,log_cost", "data/uso_col_parity_inproc_runs_gfx1201.csv", "tools/codex_review_inproc.py:reduce_runs"]
+}

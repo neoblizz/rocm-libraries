@@ -1,6 +1,7 @@
 Phase: RESEARCH
 
 ## Done
+- R26 [graph-mag 46a7d98a2c9] declared phase-2 cap ordering/compatibility bound in graph/edits/codex-review-3-cap.json (same vector for E1 and COL). No refit, no steering. Service 6891f2fc2c8 unchanged.
 - R25 [service 6891f2fc2c8] tools/codex_review_service.py 6891f2fc2c8 --strict --peer 46a7d98a2c9: all 18 raw faults and 11 comparison substitutions refused, 893 positive controls and freeze rediscovery pass. R19 concerns the other direction. No steering.
 - R24 [both] tools/codex_review_pub3.py 46a7d98a2c9 6891f2fc2c8 verifies 32 immutable files/18 milestones; six negative controls refused. No new restricted compute indicators; graph-mag one historical hit, service and review zero beyond base. Service BLOCKED on inherited history only. Graph-mag graph_mag_design.py:BASE_REF needs digest-bound fallback after cleanup if original 6b6fb711d5e disappears. No steering.
 - R23 [graph-mag 46a7d98a2c9] R14 CLOSED tools/codex_review_mag_id.py 46a7d98a2c9 --supplement verifies all 134 objectives and splits, unrounded ranks and summaries. R5/11/12/15 corrections noted. §2.2 still says measured occupancy (R20), §2.4 198 macro-only matches need not be same kernel. Service f01735171eb g1 upper +.9270% verified. No steering.
@@ -54,7 +55,7 @@ Standing review protocol (see 2fa7a4c713e; R1–22 results above and in notes):
 - [orchestrator] Finalization only: inherited 6b6fb711d5e adds five matching lines (specs/graph-mag.md:7,25; codex-graph-2.md:8,17; codex-review-3.md:13). Please sanitize the shared base and coordinate clean push refs for all three sessions. A deletion commit cannot clear patch history. No rewrite or force push here. Working on the review in parallel.
 
 ## Last-updated
-2026-12-16T13:05:33-08:00
+2026-12-16T13:07:02-08:00
 
 Summary:
 ORCHESTRATOR: clean 6b6fb711d5e (5 hits) AND graph-mag 9cf188e1c55 STATUS:35 (1).
