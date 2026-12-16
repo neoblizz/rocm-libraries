@@ -220,7 +220,7 @@ vectors. Error is the median of `abs(log((100+pred)/(100+observed)))`, not
 `log(abs(pred/observed))`. Noise fraction tests absolute percentage-point
 error against known source floors only; a second column uses ±1 pp for all.
 All 41 folds, coefficients, zero-fit and predict-zero controls are in
-`graph/codex/folds.csv:1` (both models; 27 joint strata). Marginal strata
+`graph/codex/folds.csv:1` (both models; 24 joint strata). Marginal strata
 hold out `<1`, `[1,4)`, `≥4` tiles/CU, `≤16`, `17–64`, `>64` K iterations,
 or N `<256`, `256–1023`, `≥1024` for RDNA; CDNA is not token-stratified.
 
