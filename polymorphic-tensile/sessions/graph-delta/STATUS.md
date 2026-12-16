@@ -23,14 +23,19 @@ Phase: BENCH
 - 13 performance edges with sign, magnitude, internal-arg vs codegen status; 16/16 offline checks.
 - Population over the 550-entry risk set: with the token axis critical, 99.1% reach the target at
   a predicted delta of 0; with both axes, 66.9% need GSU and 26.9% have no zero-cost option.
-- GPU A/B 51/64 cells: map0 -0.88% vs the StaggerU-on baseline (noise floor 1.32%), su0 +11.80%,
-  map1 +13.29%. Per-cell map0 spans -12.6%..+5.1% against su0's -16.4%..+51.9%.
+- GPU A/B complete, 36/64 cells usable (28 dropped: an arm's adaptive timer did not converge
+  within 400 ms; none for cv): su0 +16.10%, map1 +17.49%, map0 -0.62% (noise floor 1.23%).
+  At 128 tokens su0 +27.35%, map1 +29.98%, map0 -0.18%. Worst cell su0 +63.9%.
+- Exact resolved runtime args per arm decoded from the kernel-arg dump. Two findings:
+  (a) the uso1 arm launches StaggerU/shift/mapping all 0, so the one-axis mode needs a NEW flag;
+  (b) the heuristic resolves StaggerUMapping=0 on ALL eight LLM cells, so the map0 arm of the
+  heuristic sweep is a null control, not a rewire. Recorded honestly in the note; the rewire
+  itself is being measured on a PINNED shipped-mapping-1 solution instead.
 
 ## Next
-- Finish the A/B; run `graph_delta_args_probe.sh` (exact runtime args incl. the uso1 arm),
-  `graph_delta_axis.sh` (column/row equivalence across strata), and the pinned
-  shipped-mapping-1 A/B (`graph_delta_pick_pins.py` then `graph_delta_pin_ab.sh`) which removes
-  the "base was already mapping 0" confound.
+- Running now: pinned shipped-mapping-1 A/B (the load-bearing rewire test) and
+  `graph_delta_axis.sh` (column/row equivalence across strata, with a uso1 arm).
+- Then: option B measurement (`graph_delta_optionb.py`), the deliverable CSV, note sections 6.3-6.4.
 - Write `data/graph_delta_samekernel_gfx1201.csv` and finish `notes/graph-delta.md` sections 6-7.
 
 ## Blockers
@@ -44,5 +49,6 @@ Summary:
   are the next runs, and the one-axis result is framed as a new mode, not as shipped USO.
 - Same-kernel recovery is StaggerUMapping, a runtime internal arg: the stagger IS the mechanism,
   and its driver indexes only one output axis, so the other axis keeps bitwise uniformity.
-- A/B 51/64: map0 -0.88% vs the StaggerU-on baseline (floor 1.32%); StaggerU=0 costs +11.80%.
+- A/B done: StaggerU=0 costs +16.1% (+27.4% at 128 tokens); a stagger aimed at the token axis
+  (map1) costs the same +17.5%, which is the falsifiable half of the model and it held.
 - Two-sided-safe alternative derived but unmeasured: GSU with GlobalSplitUCoalesced=0.
