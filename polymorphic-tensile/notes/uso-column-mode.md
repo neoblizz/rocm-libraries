@@ -747,3 +747,46 @@ rules out.
   the 782 -> 0 drift fails loudly. The harness `SUMMARY` counts solutions on their first repeat
   only (now commented in the source). No gate uses it; the gates read every repeat's ALGO line.
 
+
+### 5.9 Correction round 2: a default preference after an override on one C++ `Gemm` (2026-12-16T04:05-08:00, prediction before the fix) `[P]`
+
+**Defect** (reviewer `pt/codex-review` round 28, measured by the reviewer at `b12a66e7470` on this
+GPU, `tools/codex_review_preference.py`, exit 1). One `hipblaslt_ext::Gemm`, handle 1 and
+descriptor 1, pin 10613 (q128 f16 TN 4096x128x4096). The preference sequence is [-1, X, -1, 1]
+with X = 0 or 2. The second -1 still launches the override's packed word `0x01200001` and its D:
+384 unequal FP16 elements per row-fill launch. A fresh -1 and the final explicit 1 are uniform.
+
+**Cause** `[V]` (code at `b12a66e7470`):
+- An explicit preference overwrites the problem's mode and the regular tuning key:
+  `tensile_host.cpp` `applyUniformSummationOrder`, called from `rocblaslt_auxiliary.cpp`
+  `rocblaslt_algo_get_heuristic_cpp` and from both `hipblaslt-ext.cpp`
+  `GemmInstance::isAlgoSupported` overloads.
+- A later -1 skips the call. Nothing kept the value `setProblem` had resolved, so skipping it
+  kept the last override.
+
+**Fix** (design, before building):
+- `gemmCreate`, `groupedGemmCreate` and `initTensileGemmData` record two things: the mode
+  `setProblem` resolved for each problem (its descriptor's value, else the handle's; one per grouped
+  member), and the tuning key's mode as `setProblem` left it.
+- `applyUniformSummationOrder(-1)` puts both back.
+- The three callers now call it for every preference value. The handle is never read at restore.
+
+**Predictions** `[P]`:
+- **P7a (unfixed library, with only the read-only test hook added).** The new same-instance gtest
+  fails at each reset stage:
+  - The problem's mode stays at X instead of 1.
+  - The packed word and D differ from the fresh stage wherever the override changed them.
+  - Grouped members set up as descriptors [1, 2] stay at [X, X] instead of [1, 2]. This is a
+    state check, so it runs on gfx1201 even with no grouped solutions.
+- **P7b (fixed library).** The same test passes:
+  - Each reset stage has mode 1, a tuning key equal to the fresh one, the same packed word, and
+    D bitwise equal to the fresh D. This holds for descriptor 1 with handle 1, descriptor 1 with
+    handle 0 (not restored from the handle), and descriptor -1 with handle 1.
+  - Grouped members return to [1, 2].
+- **P7c (reviewer tool on the fixed library).** Exit 0, with words [1, `0x01200001`, 1, 1]. The
+  reset D equals the fresh D (row-fill hash `1fa8b23e042da383`). The override D is unchanged
+  (`16248c5df5b1cf83`), because the explicit path is not touched.
+- **P7d (no other launch changes).** Nothing changes without an earlier explicit C++ preference
+  on the same instance. That covers the C API, the grouped C path (it always passes an explicit
+  effective mode) and fresh C++ instances. The suites from round 1 keep their pass counts, plus
+  the new tests.
