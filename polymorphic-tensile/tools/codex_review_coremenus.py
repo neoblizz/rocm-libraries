@@ -1,0 +1,216 @@
+#!/usr/bin/env python3
+"""Usage: codex_review_coremenus.py 8ac4c8e47ea (trusted graph, fixed historical menus, CPU only)."""
+
+import argparse
+from collections import Counter, defaultdict
+import json
+from math import expm1, isfinite
+from pathlib import Path
+import subprocess
+from tempfile import TemporaryDirectory
+
+from codex_review_corefolds import cell_of, load
+from codex_review_corev3 import ARMS, Snapshot, keyed, partitions, prepare, require, split, strict_json
+
+
+USO1 = 'add_node(USO,mode=1)'
+USO2 = 'add_node(USO,mode=2)'
+SPECS = {
+    'remap_strip_off': ('remap_strip_panel', 'remap_strip_strip'),
+    'remap_r2_off': ('remap_r2_panel', 'remap_r2_pitch'),
+    'remap_r1_off': ('remap_r1_panel',),
+    'uso_col_uso1': ('uso_col_col', 'uso_col_map0'),
+    'uso1': ('uso2_col',),
+    'ucp_ON': ('ucp_COL', 'ucp_E1'),
+    'optb_run_uso1': ('optb_b4', 'optb_b8', 'optb_b16', 'optb_b8rt', 'optb_b4c'),
+    'queue': ('ws_QA', 'ws_SA'),
+    'static': ('sk_sk3',),
+}
+
+
+def patterns(snapshot, folder):
+    target = Path(folder)
+    files = subprocess.check_output(['git', 'ls-tree', '--name-only', f'{snapshot.rev}:polymorphic-tensile/graph/patterns'],
+                                    text=True).splitlines()
+    for filename in files:
+        if filename.endswith('.json'):
+            record = json.loads(snapshot.text('graph/patterns/' + filename))
+            record.pop('measured_recovery', None)
+            (target / filename).write_text(json.dumps(record))
+
+
+def menus(rows):
+    groups = defaultdict(dict)
+    used = set(SPECS).union(*SPECS.values())
+    for mid, row in rows.items():
+        name = row['edit_id']
+        if not row['usable'] or name not in used:
+            continue
+        src = row['source'].split(';')[0].rsplit(':', 1)[0].split('@')[-1].split('polymorphic-tensile/')[-1]
+        header = tuple(row[key] for key in ('arch', 'M', 'N', 'K', 'batch', 'solution', 'dtype', 'dtypeB',
+                                             'transA', 'transB', 'MT0', 'MT1', 'DU'))
+        group = groups[header, src]
+        require(name not in group, (name, mid, group))
+        group[name] = mid
+    result = {}
+    for group in groups.values():
+        for baseline, choices in SPECS.items():
+            options = {edit: group[edit] for edit in choices if edit in group}
+            if not options or (baseline not in ('queue', 'static') and baseline not in group):
+                continue
+            members = {'keep': group.get(baseline)} | options
+            key = tuple(members.values())
+            require(key not in result, key)
+            result[key] = baseline, members
+    return result
+
+
+def ratio(change, reference):
+    return 100 * (change - reference) / (100 + reference)
+
+
+def close(left, right):
+    require(isfinite(left) and isfinite(right) and abs(left - right) <= .000500001, (left, right))
+
+
+def price_menu(graph, rows, menu, members, constants, training, band):
+    prices, observations, floors, actions = {}, {}, {}, {}
+    require(not menu['contaminated'] and not menu['inadmissible'], menu['problem'])
+    for item in menu['options']:
+        name, mid = item['id'], item['mid']
+        require(members[name] == mid and name not in prices, (name, mid))
+        if mid:
+            row = rows[mid]
+            require(mid not in training and menu['problem'] == '|'.join(row['problem']) and
+                    row['solution'] == menu['solution'] and not row['base_edit'], mid)
+            action, _, errors = graph.apply_edit(cell_of(row, False), graph.parse_edit(row['edit']))
+            require(not errors and graph.requirement_ok(action, menu['requirement']), (name, errors))
+            actions[name] = graph.final_action(action)
+            prices[name] = 100 * expm1(row['price'](constants, menu['arm']))
+            observations[name] = 100 * expm1(row['y'])
+            floors[name] = float(row['noise_pct'] or 1)
+        else:
+            require(name == 'keep', name)
+            prices[name] = observations[name] = floors[name] = 0.
+        for field, values in [('pred_pct', prices), ('meas_pct', observations), ('floor_pct', floors)]:
+            close(item[field], values[name])
+    require(list(members) == list(prices), members)
+    order = sorted(members, key=prices.get)
+    pick = order[0] if prices['keep'] - prices[order[0]] > 1 else 'keep'
+    best = min(members, key=observations.get)
+    ties = [item for item in members if item != pick and abs(prices[item] - prices[pick]) < .05]
+    resolved = {item for item in members if observations[item] - observations[best] >
+                max(floors[best], floors[item], 1e-9)}
+    decisive = len(resolved) + 1 == len(members)
+    strict = pick == best and decisive and not ties
+    outcome = 'strict' if strict else 'miss' if pick in resolved else 'near'
+    gap = prices[best] - prices[order[0]]
+    require((pick, best, ties, outcome) == (menu['graph_pick'], menu['measured_best'],
+            menu['graph_ties_with_pick'], menu['outcome']), (menu['problem'], pick, best, ties, outcome))
+    require(order.index(best) + 1 == menu['measured_best_rank_in_graph_order'] and
+            (gap <= band) == menu['measured_best_within_band_of_top'], menu['problem'])
+    close(menu['pick_measured_recovery_vs_keep_pct'], ratio(observations[pick], observations['keep']))
+    close(menu['band_pp'], band)
+    close(menu['measured_best_pred_gap_pp'], gap)
+    return actions, prices, observations, floors, decisive and best != 'keep'
+
+
+def open_action(graph, folder, rows, menu, baseline, members, constants):
+    proposal = menu['proposal']
+    first = next(mid for mid in members.values() if mid)
+    row = rows[first]
+    reference = 'ws_QA' if baseline == 'queue' else 'ucp_COL' if 'ucp_E1' in members else 'keep'
+    trigger = rows[members[reference]]['edit'] if members[reference] else ''
+    require(trigger == proposal['trigger'] and proposal['requirement'] == menu['requirement'], first)
+    clock = float(row['base_us']) if menu['arm'] == 'anchored' and row['base_us'] else None
+    responses = graph.pattern_lookup(cell_of(row, False), trigger, menu['requirement'], constants,
+                                     base_us=clock, threshold_pp=1, pdir=folder)
+    for value, saved in zip(responses, proposal['considered'], strict=True):
+        for field, target in saved.items():
+            if field == 'pred_recovery_pp' and target is not None:
+                close(value[field], target)
+            else:
+                require(value.get(field) == target, (first, field, value.get(field), target))
+    offered = [result for result in responses if result['proposable']]
+    require(len(offered) == len({tuple(result['final_action']) for result in offered}), first)
+    selected = offered[0] if offered else None
+    require(proposal['proposed'] == (selected and selected['pattern']) and
+            proposal['proposed_compensation'] == (selected and selected['compensation']), first)
+    if selected:
+        close(proposal['pred_recovery_pp'], selected['pred_recovery_pp'])
+    return reference, selected
+
+
+def evaluate(snapshot, graph, folder):
+    rows = prepare(snapshot, graph)
+    scores = strict_json(snapshot, 'success')
+    require(scores['decision_threshold_pp'] == 1, 'decision rule')
+    roster = menus(rows)
+    folds = keyed(strict_json(snapshot, 'folds'), 'fold')
+    train = {label: {row['mid'] for row in split(rows, label, subset)[0]}
+             for label, column, subset in partitions(rows) if column == 'loco'}
+    require(len(roster) == 120, ('menus', len(roster)))
+    prior = graph.load_constants(None)
+    results = []
+    for arm in ARMS:
+        counts = defaultdict(Counter)
+        todo = dict(roster)
+        for menu in scores['menus']:
+            if menu['arm'] != arm:
+                continue
+            baseline, members = todo.pop(tuple(option['mid'] for option in menu['options']))
+            family = menu['family']
+            fold = 'LOCO:' + family
+            require(menu['fold'] == fold, menu['problem'])
+            detail = folds[fold,]['arms'][arm]
+            constants = prior | detail['constants']
+            actions, prices, measurements, floors, active = price_menu(graph, rows, menu, members, constants,
+                                                                      train[fold], detail['band_pp'])
+            reference, selected = open_action(graph, folder, rows, menu, baseline, members, constants)
+            names = [key for key in actions if selected and actions[key] == tuple(selected['final_action'])]
+            require(len(names) <= 1, (members, names))
+            actual = names[0] if names else None
+            best = menu['measured_best']
+            tally = counts[family]
+            tally['menus'] += 1
+            tally[menu['outcome']] += 1
+            tally['resolved-active'] += active
+            tally['closed-active'] += menu['outcome'] == 'strict' and active
+            tally['changed-trigger'] += reference != 'keep'
+            tally['offered'] += bool(selected)
+            tally['family-tag'] += bool(menu['proposal']['matching_proposed'])
+            tally['matched'] += bool(actual)
+            if actual:
+                prediction = selected['pred_delta_vs_base_pct']
+                close(prices[actual], prediction)
+                increment = ratio(measurements[actual], measurements[reference])
+                arm_ok = abs(prediction - measurements[actual]) <= floors[actual]
+                delta_ok = abs(-selected['pred_recovery_ratio_pct'] - increment) <= max(floors[reference], floors[actual])
+                tally['resolved-hit'] += active and actual == best
+                tally['priced-hit'] += active and actual == best and arm_ok and delta_ok
+                tally['priced-any'] += arm_ok and delta_ok
+                tally['loss-vs-trigger'] += increment > max(floors[reference], floors[actual])
+                if increment > max(floors[reference], floors[actual]):
+                    print(arm, 'loss', rows[members[actual]]['shape'], actual, round(prediction, 3), round(increment, 3))
+            results.append((menu, baseline, members, active, actual, reference))
+        require(not todo, ('missing menus', len(todo)))
+        total = Counter()
+        for family, count in sorted(counts.items()):
+            summary = scores['by_family'][arm][family]
+            for field in ('menus', 'strict', 'near', 'miss'):
+                require(summary.get(field, 0) == count[field], (arm, family, field))
+            total.update(count)
+            if arm == 'structure':
+                print(family, dict(count))
+        print(arm, dict(total))
+    return results
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('core')
+    args = parser.parse_args()
+    source = Snapshot(args.core)
+    with TemporaryDirectory() as directory, load(source) as model:
+        patterns(source, directory)
+        evaluate(source, model, directory)

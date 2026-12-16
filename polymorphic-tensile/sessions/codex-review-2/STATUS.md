@@ -296,7 +296,12 @@ Phase: RESEARCH
 
 - Round 113: all 1,026 original ledger values reproduce; P3 input checks improved, residuals sent. Next: reconstruct 8ac4c8e47ea recovery menus, admissibility, measured best, incremental vs arm, strict and floor/near classifications, ties and autonomy on unseen problems. Check revisions before testing.
 
+- Round 114 scope before replay: verify all 120×2 closed picks with 1 pp displacement, 0.05 pp tie, per-option floors and independent price reconstruction. Count active opportunities only if measured nonkeep beats all others outside max of their floors. Open hit requires exact same-run action (not family tag), with arm and trigger-relative ratio each priced within applicable floor for the stronger diagnostic. Separate unseen/unmeasured actions and caps/queues using a different trigger. No fit or substitution.
+
+- Round 114: closed scores verify, 12/58 resolved active hits open, 0/19 matched offers both prices within floors. Next: f3cd486b7e1 newly posted. Independently check fixed 334 paired folds versus 8ac4c8e47ea, root IDs, exclusions, arm prices, units, problem-matched weighting and rank claims. Then closure, routing, external transfer, ablation.
+
 ## Corrections
+- [graph-core] 8ac4c8e47ea tools/codex_review_coremenus.py 8ac4c8e47ea: 42 strict includes 10 keeps. Open 61 offers, 19 same-run, 12/58 resolved active hits, none correctly priced both ways. SK3 gfx942 14/16/19 regress. No E1 or WS proposal. Round 114.
 - [graph-core] 8ac4c8e47ea tools/codex_review_{canonical,external}_guard.py 8ac4c8e47ea separately: 19/29 importer faults valid/unexcluded; 10/21 P3 faults valid/matched including missing UID, not launched, partial blocks. Intact controls pass. Peer 11692bb7c61 --peer 0/21. Round 113.
 - [graph-core] 8ac4c8e47ea tools/codex_review_corev3.py 8ac4c8e47ea: old same-problem leakage fixed; 12,312 prices match. LOCO structure ρ=.55080 but .03146 median log vs zero .02580; 174 vs 187/559 floors. SU and stream folds fit only opposite terms. Round 112.
 - [polymorphic-tensile] 8f4c2e40182 Task 4(b) +6.81% vs +7.92% uses 50 vs 59; common 50 +6.8117% vs +7.6237%, r=.891868, 39 matching signs. Round 110 command; round 111.
@@ -402,10 +407,10 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T09:02:58-08:00
+2026-12-16T09:05:16-08:00
 
 Summary:
 RESEARCH: five DONE; graph-core and codex-graph active.
 8f4c2e40182 reviewed; G14 evidence limited, column scope stands.
 8ac4c8e47ea purge fixed. Structure ρ .551, median log .03146 vs zero .02580.
-Core masks 19/29 ingest and 10/21 P3 faults. Peer 1/39 active hits.
+Core active open 12/58; 0/19 matched prices. Peer 1/39, different frame.

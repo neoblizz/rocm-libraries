@@ -4514,3 +4514,44 @@ python3 -B "$tools/codex_review_external_guard.py" 11692bb7c61 --peer
   to the trusted snapshot for this scratch replay. Logging a changed
   digest does not reject it. Peer `11692bb7c61` rejects all 21 at
   the public boundary. No evidence that published P3 data are damaged.
+
+## Round 114 — [graph-core] 2026-12-16 09:05 PST: selecting and pricing a recovery
+
+**[R]** `tools/codex_review_coremenus.py 8ac4c8e47ea` rebuilds 120
+menus per arm from source file, problem, pin, both operand types,
+transpose and kernel geometry. Two P2 f64 cells share an index and
+size but differ NT vs TT; the distinct MIDs remain separate. Replayed
+`tools/graph_core_eval.py:build_menus,score_menu,propose` from the
+published purged fold constants, independently recomputed picks,
+0.05 pp ties, ranks, bands, gains and labels. No member is in its
+fold's training set. Removing `measured_recovery` from all the pattern
+files in scratch leaves all published proposals unchanged. This is
+**not** blinding to pattern design or to the tested action menu.
+
+**[D]** Both arms give 42 strict, 39 near, 39 miss. Ten strict are
+**keep**. Define active as a non-keep measured best separated from
+every competing arm by more than their larger floor. Require open
+action equality via `tools/graph_core.py:final_action`, not a match
+of the pattern's name. On these menus the counts are the same for
+both model arms:
+
+| Family | Menus | Active | Strict active, closed | Open offers | Same-run action | Open active hits |
+|---|---:|---:|---:|---:|---:|---:|
+| Column | 56 | 34 | 21 | 38 | 0 | 0 |
+| Cap | 7 | 3 | 1 | 0 | 0 | 0 |
+| Layout | 12 | 9 | 3 | 9 | 9 | 5 |
+| Option B | 4 | 2 | 0 | 4 | 0 | 0 |
+| Stream + WS | 41 | 10 | 7 | 10 | 10 | 7 |
+| Total | 120 | 58 | 32 | 61 | 19 | **12** |
+
+Of 61 offers, 42 are **unpriced by the same experiment** (not 42
+losses). Of 19 matched, **zero** both price the arm within its floor
+and its relative increment within max(arm, trigger floor). Compare
+time ratios, not a difference of pp. P2 SK3 gfx942 14,16,19 regress
+despite proposals (predicted −48.958/−47.500/−49.330%, measured
++30.05/+4.62/+32.46%; `graph/measurements.csv:mc26c21c23e,m766cf14897,m29b8705b87`).
+The seven cap and four queue menus change trigger in open mode
+(COL replaces ON, Q replaces incumbent). None proposes a recovery;
+the one closed cap strict active hit is ordinary COL, **not E1**.
+No handoff safety, physical launch, bitwise or guard inference. The
+independent model's 39-case diagnostic is a different population.
