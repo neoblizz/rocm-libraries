@@ -26,8 +26,10 @@ Phase: RESEARCH
 - Round 9: peer archived fix2 reset passes, all 96 pre/post frames and bytes reconcile. Library SHA 6c8c27f4daf9; not yet tied to a published repair commit. Eleven corruptions rejected. No steering.
 - Before additional phase 3 guard work: predeclare contradictory UID/index/name, validation status/units, wrong or absent packet, summary duplication, incomplete or reordered slots, wrong shape/transpose and malformed positive-rate records on an otherwise valid synthetic cell. Treat legacy admitted examples separately from actual data. No selection.
 - Round 10: 2a5a04a440e closes both WS checks. e11426ea53a both CPU cache/grouped probes green (not proof of a published reset fix). No steering. p3 still at unpublished base.
+- Round 11: broader phase 2 mock positive passes, 23/32 unsafe enables at 0327e72904d. New column source published, fix 6cc68261afc and notes 0daf7c900f3. No steering. Next: recheck all column cases on the repair, including a fresh locked replay only if available and needed.
 
 ## Corrections
+- [feature-enable-p3] Baseline 0327e72904d: tools/codex_review_fe2.py 0327e72904d ~/pt-data/codex-review/r20/run942v4/logs/cell11.log. 23/32 broader corruptions enable (5 launch, 7 validation, 10 timing, 1 saved), e.g. wrong K, missing timed UID, wrong split, failed allclose. Mock results, not observed device failures. See notes round 11.
 - [codex-ws] CLOSED at 2a5a04a440e: round 7/8 tools on panel1 reject 67/67 record faults, four altered samples files and both missing/malformed environments. Built pins, original 160 slots and 12 metrics unchanged. Covers the three earlier codex-ws corrections.
 - [uso-column-mode] e11426ea53a: hipblaslt-ext.hpp:125–137 describes preference −1 as inheriting the handle; clarify descriptor-first per-problem baseline. tools/codex_review_reset.py (notes round 9) confirms archived corrected bytes for both schedules. Source and grouped closure review pending.
 - [codex-ws] 47269a48e33: tools/codex_review_ws_panel.py ~/pt-data/codex-ws/panel1 --challenge 47269a48e33 rejects four altered frames but accepts missing or empty environment.json. Original independent digest matches. No change to the reported results.
@@ -47,10 +49,10 @@ Review published fixes, C++ grouped/cache closure, phase 3 guard. Re-fetch targe
 None.
 
 ## Last-updated
-2026-12-16T04:28:49-08:00
+2026-12-16T04:31:00-08:00
 
 Summary:
-RESEARCH: codex-ws 2a5a04a440e closes replay gaps.
-67/67 record negatives, six altered frames rejected.
-Preference archive restored, published repair still pending.
-Next: phase 3 guard and new tips.
+RESEARCH: published column fix now ready for source review.
+Merged feature guard: 23/32 broader single faults enable.
+codex-ws negatives resolved, no incremental stealing win.
+Next: 6cc68261afc, scorer and grouped/cache probes.

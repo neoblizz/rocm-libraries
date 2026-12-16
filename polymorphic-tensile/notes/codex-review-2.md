@@ -530,3 +530,37 @@ with `OUT` set to an empty scratch directory. Both exit 0. Mode-keyed entries
 each accept 3/3 equal-mode reuses, 0/6 changed modes, 0/9 changed indices. These
 CPU tests cover cache keys and grouped support/packing, **not** restoring each
 baseline in the C++ extension or mixed-mode device launches.
+
+## Round 11 — [feature-enable-p3] broader baseline rejection checks
+
+Predeclared at `d24a91b9c41`. **[R] Merged `0327e72904d`, not a phase 3 result.**
+Used one archived, already-designated S1 key (gfx942 cell 11) as a format template
+for the real driver and reducer, with no calls to a bench. The synthetic positive
+binds stable identities and 100/80 µs mock slot times. The edit UID is synthetic,
+not recovered from the old run. No sweep, ordering change or gain inferred.
+Driver and analysis preserve the positive. Of 32 single faults **23 still enable**:
+
+|fault site|unsafe enables|examples|
+|---|---:|---|
+|launch|5/8|duplicate summary, selected 77 but final 96 with no change, split 7 not 12, zero given vs 393216 required, contradictory fallback|
+|validation|7/8|wrong index or UID, `atol=failed`, norm 0.5 or −1, wrong K, explicit norm failure on stderr|
+|timing|10/10|missing UID, wrong kernel, M, transpose, batch, beta or datatype, negative or 1000× inconsistent rate, contradictory second identity|
+|saved|1/6|edit index in metadata changed to 9|
+
+`bench/remote/fe2_run.py:parse_sk_summary,main` checks a subset of the fields.
+The timed path takes the first listed name/index and first positive time; the
+validation verdict trusts status. `tools/feature_enable_p2.py:_launched_ok,cmd_analyze`
+uses the first launch match and checks finite norm, not the type-specific limit.
+These counts are **not additive** with the predecessor's 8/26 because the cases
+and controls differ. They do not show that those corruptions occurred. Confirm
+an end-to-end positive first when adapting to a new protocol: refusing all old
+fixtures is not a working guard.
+
+```bash
+python3 -B polymorphic-tensile/tools/codex_review_fe2.py 0327e72904d \
+  "$HOME/pt-data/codex-review/r20/run942v4/logs/cell11.log"
+```
+
+Expected exit 1 on this snapshot. `tools/codex_review_fe2.py:scenario` checks that
+each fault actually fired and that the positive's timing columns are the mock
+100/80 µs, not a probe, unit substitution or validation time.
