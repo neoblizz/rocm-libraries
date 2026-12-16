@@ -658,8 +658,9 @@ different packed word, **predicted `internalArg0 = 0x8004`**, like §5.1's GSU 1
   4096 = 0, 3072, 2048, 1024) and 9472 B apart on qwen (0, 1280, 2560, 3840). That gives **4
   distinct 256-B classes, against 2** for GSUC=0 g=4, and removes the interleaved K stride of
   hypothesis (i). (Address scope, reviewer: these residues are for one tile's split starts.
-  Aggregated over all 64 row/column origins at the 2 KiB-multiple pitch, qwen gives 4/8/16 classes
-  for `uso1`/`b4`/`b4c`, not 1/2/4. The model's numbers below use the per-tile scope.) Under the same
+  Aggregated over all 64 row/column origins, qwen gives 4/8/16 classes for
+  `uso1`/`b4`/`b4c`, not 1/2/4. Correction (01:53 review): qwen's row pitch is 18944 x 2 = 37,888 B,
+  which is **not** a multiple of 2 KiB (37,888 mod 2048 = 1024). The model's numbers below use the per-tile scope.) Under the same
   camping model as §5.2, the residual camping falls from
   +16.5% to +7.1% (llama) and from +29.6% to +12.7% (qwen). Predicted `b4c` vs `b4`: about
   **-8% (llama) and -13% (qwen)**. That model already got the shape across g wrong (§5.4), so the
@@ -675,26 +676,36 @@ different packed word, **predicted `internalArg0 = 0x8004`**, like §5.1's GSU 1
 - (c) **holds.** Column- and row-uniform and run-to-run identical 2/2 on both cells (3 repeats,
   exact IDs, pinned algo). D differs from both `b4` and `uso1`.
   `bench/gfx1201/results/uso_col_optb4c_gate_summary_gfx1201.csv`.
-- (d) **falsified.** `uso_col_optb_ab.sh -a "uso1 b4 b4c" -r 4` (cv <= 0.20). `b4c` vs `b4`:
-  llama -0.48% (STRICT, 3 reps) / -0.88% ±1.44 (SLOT, 4); qwen +0.89% / -1.38% ±3.09. Both are
-  in-noise (null median 1.54%). Predicted -8% / -13%. Quadrupling the distinct 256-B start
-  classes and removing the interleaved K stride changes nothing measurable at g=4.
+- (d) **falsified.** `uso_col_optb_ab.sh -a "uso1 b4 b4c" -r 4`, cv <= 0.20, one common frame
+  in which every arm (`base`, `uso1`, `b4`, `b4c`, null pair) must be retained. Corrected after
+  review (01:53): the first version used a frame that did not require the `uso1` slots, which
+  kept 3 llama reps instead of 2. `b4c` vs `b4`, mean/min: STRICT (**2 of 4 reps per cell**) llama
+  -0.42/-0.57%, qwen +0.89/+0.62%. SLOT (4 reps) llama -0.88/-0.48%, qwen -1.38/-1.41%. Null
+  median |.| is 2.04% (STRICT) and 1.54% (SLOT). All are in-noise; predicted were -8% and -13%.
+  Going from 2 to 4 distinct 256-B start classes (a **doubling**, not a quadrupling as first
+  written) and removing the interleaved K stride changes nothing measurable at g=4.
 
 Re-measured in the same run: `b4` vs `base` +12.03% (llama), +12.40% (qwen) STRICT; +13.62% /
-+12.41% SLOT. `b4` vs `uso1`: -13.9% to -17.0% (llama), -33.0% to -33.7% (qwen). This replicates
-§5.4.
++12.41% SLOT. `b4` vs `uso1`: STRICT -13.86% (llama) / -33.58% (qwen); SLOT -16.24% / -32.82%.
+This replicates §5.4.
 `bench/gfx1201/results/uso_col_optb4c_ab_summary_gfx1201.csv`.
 
-**What this says, from the graph.** At g=4 the remaining gap to stagger-on equals the reduction
-term `r(4)` of §5.2 (13.7% llama, 10.4% qwen, against measured +12 to +14% and +11 to +12%).
-Changing the start-spread geometry (P6) moves nothing. So at g=4 the K-start spread from the
-split already recovers all of the camping the stagger removes; **what is left is the
-MultipleBuffer reduction pass**, not spread. This also rules out (i) as the cause of the
-g>=8 cliff at g=4, though not at g=8 (GSUC=1 was only built for g=4). The **next minimal edit**
-is therefore on the reduction edge, not the spread edge. The lever is g=2, which halves `r`
-(6.9% / 5.2%) if 2 split starts still cover the camping. That is untested, and §5.2's class
-model is now known to be unreliable, so no magnitude is predicted: `[P]` sign only — `b2` vs
-`base` at most `b4` vs `base`, both-axis bitwise. Not run in this session.
+**What this says, from the graph `[H]`.** At g=4 the remaining gap to stagger-on is about the
+size of the modelled reduction traffic `r(4)` of §5.2 (13.7% llama, 10.4% qwen, against measured
++12 to +14% and +11 to +12%). Correction (01:53 review): the first version said the gap
+**equals** the reduction and that the split "recovers all of the camping". That is not
+supported. `r` is modelled *traffic*, not time. GSUC 0 -> 1 changes the start addresses and the
+K stride together and leaves the reduction alone, so a null result there fits more than one
+mechanism. The reading "what is left at g=4 is mostly the MultipleBuffer reduction pass" is a
+hypothesis consistent with the numbers, not a decomposition. It would need the per-kernel split
+(GEMM vs PostGSU time) that this host cannot profile (§5.4). Within that caveat, (i) is not
+supported as a cost at g=4, and is untested at g=8 (GSUC=1 was built only for g=4).
+A candidate next edit on the reduction edge is g=2, which halves `r` (6.9% / 5.2%). Note against
+it: under GSUC=0 the two split starts are {0, 128} B, which falls in **one** 256-B class by the
+original proxy, the same as `uso1`. So the class model predicts g=2 loses the spread, and
+P6 just showed that this model has no predictive power. No sign or magnitude is predicted, and
+g=2 is not run. Picking g by trying values would be the unfrozen sweep the standing directive
+rules out.
 
 ### 5.8 Scope notes for the library change (review items, recorded)
 
