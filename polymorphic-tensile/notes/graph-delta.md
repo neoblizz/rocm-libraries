@@ -17,12 +17,21 @@ unchanged whenever the new driving axis spans at least as many macro-tiles as th
 is the common case for LLM projections (the output-feature axis is large, the token axis is
 small), so the predicted delta against the StaggerU-on baseline is **exactly zero** — parity by
 construction, not by retuning. `StaggerUMapping` is an *internal argument*: no rebuild, no new
-code object, no change of solution index. Measured on gfx1201: forcing the driver onto free0
-costs **-0.17%** against the shipped stagger (noise floor 1.32%), while turning the stagger off —
-what `uso:mandatory` does today — costs **+23.0%** on the same cells. If a caller genuinely needs
-*both* axes uniform, `StaggerUMapping` cannot help and the graph names exactly one remaining
-source of spread: `GlobalSplitU` with `GlobalSplitUCoalesced=0`, whose offset is driven by a
-*summation* index and therefore breaks no output axis at all.
+code object, no change of solution index.
+
+Measured on gfx1201, over 8 LLM projection shapes at 128 and 512 tokens (36 usable cells, ABBA,
+4 repeats, noise floor 1.23%): turning the stagger off — what `uso:mandatory` does today — costs
+**+16.1%** geomean and **+27.4%** at 128 tokens, worst cell +63.9%. Aiming the stagger at the
+token axis instead (`map1`) costs **+17.5%**, i.e. *just as much as removing it*, which is the
+falsifiable half of the model: a stagger that cannot spread is worth nothing (§6.2). And the
+numerics gate holds across four strata: with the driver on free0 and the stagger **still on**,
+**80 of 80** enumerated solutions are column (token) uniform, against 76 of 80 column-NON-uniform
+for the shipped launch (§6.4). Row uniformity is what is given up, and §2.1 argues that is the
+half the RL goal does not need.
+
+If a caller genuinely needs *both* axes uniform, `StaggerUMapping` cannot help and the graph
+names exactly one remaining source of spread: `GlobalSplitU` with `GlobalSplitUCoalesced=0`,
+whose offset is driven by a *summation* index and therefore breaks no output axis at all.
 
 **What this result is not.** It does **not** satisfy `uso:mandatory` as hipBLASLt ships it. The
 published mode is two-sided (`hipblaslt.h:442`) and its launch clamp zeroes `StaggerU`,
@@ -36,8 +45,6 @@ The project's scope decision admits a one-axis target — "row-wise **or** colum
 variant is in scope; neither makes it the shipped contract. Every arm's exact resolved runtime
 arguments, including what the shipped mode actually launches with, are in §6.1.
 
-*(Final measured numbers are in §6; the figures above are from the 8-cell interim and will be
-restated there.)*
 
 ---
 
@@ -314,8 +321,11 @@ The spread is `S = min(SU_eff, tilesAlong(driver))`, with
 `tilesAlong(3)` their product (`KernelWriterAssembly.py:8525-8555`). Flipping the driver from the
 shipped mapping `m` to the safe mapping `m'`:
 
-- `S(m') ≥ S(m)` → **predicted delta 0**. The physical configuration is unchanged in every respect
-  that the mechanism sees: same `SU_eff`, same click, same number of distinct residues.
+- `S(m') ≥ S(m)` → **predicted delta ≤ 0**, quoted as 0. When the two spreads are equal the
+  physical configuration is unchanged in every respect the mechanism sees: same `SU_eff`, same
+  click, same number of distinct residues, so the delta is 0 exactly. When `S(m') > S(m)` the
+  flip *adds* spread and the prediction is a gain of unknown size; the model quotes 0 because it
+  is an upper bound on the loss, not a point estimate. §6.3 measures whether the gain appears.
 - `S(m') < S(m)` → the spread is partially lost; the loss is bounded above by the full measured
   value of the spread for that token band, scaled by the fraction of residues lost. The guard
   refuses the option when that bound exceeds the noise floor.
