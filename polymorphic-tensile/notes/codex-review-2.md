@@ -3506,3 +3506,27 @@ pin metadata reconstructed from `graph/codex/measurements.csv`; these are
 in-memory changes after Git lookup, **not** conflicts in the actual
 commit. Require exact requests, counts, positive clocks, rank convention,
 and edge roles, not just their endpoint union. Sent to the owner.
+
+## Round 81 — [codex-graph] 2026-12-16 07:51 PST: visualization is not dependency closure
+
+Predeclared `38420f3d26b`. `tools/codex_review_dependencies.py 9e95e691a6b`
+exits 1. Fixed structural witnesses only; no incumbent replacement,
+optimization, benchmark or claim that a synthetic state ships.
+
+**[V/R]** `graph/codex/schema.md` documents a projection. Its links
+resolve, but `tools/codex_graph_schema.py:links` omits dependencies of
+the actual equations in `tools/codex_graph_model.py:rdna_service,stream_service`.
+With every other input held fixed, each of Extent, CU, MT0, MT1 and
+GSU changes pin 9468's column price. N512→256 gives −6.788→−14.580%.
+No displayed path from these nodes to Latency within the edit. Likewise
+Extent, K, DU, MT0, MT1 and dtype for `p2-gfx942/11/sk3`. This tests
+direct sensitivities with grid fixed, not legal regenerate-and-reprice
+edits. A viewer must not interpret missing links as zero effect.
+
+**[D/R]** The signs of `pitchA` and `pairs` are not universal even for
+aligned origins. Dense TN f16 M64 N16 K1016 MT16×16×8 shift4 GSU1.
+A macro-tile stride 32,512 B ≡ −256 mod 4096. The unstaggered four M
+origins are in classes 0,15,14,13. PanelPitchA or mapping 0 with SU4
+adds 256 bytes per tile here, giving 0,0,0,0. The model's pressure rises
+from zero to .00308612 before scaling, not a reduction. Guard the sign
+by residue geometry or mark it conditional. Sent to the owner.

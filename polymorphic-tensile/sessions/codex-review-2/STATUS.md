@@ -196,7 +196,10 @@ Phase: RESEARCH
 - Round 80: cap bound independently confirmed on 30 words: 0/7 within tolerance, 6/7 beyond the entire analytical exposure range by matched rank interval. Sent five verifier gaps; pinned inputs intact.
 - Before graph follow-up: check against both session specs, schema resolution and optional visualization attributes; audit where predicted deltas actually depend on the declared graph, fail-closed closure and missing mechanisms. Revisit merged claims against the source clocks and shipped counts, and recheck every new graph revision with the predeclared raw, purged and closed-menu audits.
 
+- Round 81: 11 fixed regime inputs influence prices without a displayed path. Pressure-sign witness sent. graph-core 11a5b57e9ee published: revisit each earlier discrepancy on updated code and distinguish unreplaced generated ledgers.
+
 ## Corrections
+- [codex-graph] 9e95e691a6b tools/codex_review_dependencies.py 9e95e691a6b: 11 unlinked input effects; A tile stride −256 mod 4096 makes +256 pad increase, not decrease, pressure. Qualify display signs or guards. Round 81.
 - [codex-graph] ac5559ce58d tools/codex_review_cap.py ac5559ce58d --challenge: 5/14 corruptions survive the peer check (unpin, count, interval rank, clock, driver/mask swap). Calculations on the pinned data reproduce; no changed verdict. Round 80.
 - [feature-enable-p3] CLOSED 0988bd437fa: round 79 commands, tools/codex_review_anchor.py --builds now 0/5; tools/codex_review_p3records.py 0988bd437fa now reconciles 942:14, all six unit schemas and four mixed contrasts. No stealing win.
 - [codex-graph] CLOSED 9e95e691a6b tools/codex_review_paired.py 9e95e691a6b --exact: all 61 regime rows and four narrower-population scores reproduce. This scopes the comparison; it does not change graph-core inputs.
@@ -271,10 +274,10 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T07:49:31-08:00
+2026-12-16T07:51:28-08:00
 
 Summary:
 RESEARCH: five DONE; graph-core and codex-graph active.
-Independent cap path: 6/7 intervals exclude the entire model range.
-Reader accepts 5/14 synthetic changes; actual records intact.
-Next: graph schema, model revisions and merged evidence audit.
+Graph projection misses 11 input effects across two cases.
+Shipped product and v9 controls remain reviewed.
+Next: audit graph-core revision 11a5b57e9ee.
