@@ -225,6 +225,15 @@ def edited_state(state, variant):
     # The edited kernel is a different solution: it must not carry the
     # incumbent's SolutionUID (create-library rejects duplicate UIDs per arch).
     s.pop("SolutionUID", None)
+    # A GENERATED incumbent caches its assembly symbol in CustomKernel.name
+    # (generated: true), and Naming._getName returns that cached name for the
+    # kernel: the edit would be emitted under the INCUMBENT's symbol and the
+    # loader would resolve it to the incumbent's code (gfx942 cell 7, phase 2).
+    # Handwritten kernels (generated false/absent) keep their metadata: their
+    # edits are caught as edit-inert and pruned.
+    ck = s.get("CustomKernel")
+    if isinstance(ck, dict) and ck.get("generated"):
+        s.pop("CustomKernel")
     s["AssignedDerivedParameters"] = False
     s["AssignedProblemIndependentDerivedParameters"] = False
     return s
@@ -447,7 +456,8 @@ def _expected_names(logic_dir, names_csv):
     for r in man:
         out[int(r["cell"])] = {
             v: names[(r["out_file"], int(r[f"{v}_built_index"]))]
-            for v in ("inc", "sk3", "sk5_ws") if r.get(f"{v}_built_index", "") != ""}
+            for v in ("inc", "sk3", "sk5_ws") if r.get(f"{v}_built_index", "") != ""
+            and (r["out_file"], int(r[f"{v}_built_index"])) in names}
     return out
 
 
@@ -491,6 +501,7 @@ def _load_run(d):
             c, b = int(r["cell"]), int(r["block"])
             t[c][r["arm"]][b].append(float(r["us"]))
             pos[c][(b, int(r["pos"]))] = r["arm"]
+            pos[c].setdefault(("iters", b), []).append(r.get("iters", ""))
     for c, mm in meta.items():
         mm["_dir"] = str(d)
     return meta, t, pos
@@ -553,6 +564,8 @@ def cmd_analyze(args):
         exp = expect.get(cell, {})
         id_inc = _ident(mm.get("inc_kernel")) == _ident(exp.get("inc"))
         inc_blocks = arms.get("inc", {})
+        iters_of = {k[1]: v for k, v in pos_of.items() if k[0] == "iters"}
+        pos_of = {k: v for k, v in pos_of.items() if k[0] != "iters"}
         for arm in [a for a in ("sk3", "sk5_ws") if a in arms]:
             row = dict(base, arm=arm, inc_kernel=mm.get("inc_kernel", ""),
                        edit_kernel=mm.get(f"{arm}_kernel", ""))
@@ -572,10 +585,13 @@ def cmd_analyze(args):
             ran = mm.get(f"{arm}_final", "") != "" and mm.get(f"{arm}_rc", "0") == "0"
             lk = _launched_ok(mm["_dir"], cell, arm, exp.get(arm, ""))
             row["edit_launched_ok"] = lk
-            launched = lk != 0
+            launched = lk == 1                    # a missing launch name is a failure
             eb = arms[arm]
             nb = max(list(inc_blocks) + list(eb)) + 1
-            complete = nb >= args.min_blocks and all(
+            rep = mm.get("repeats", "")
+            iters_set = {it for b in range(nb) for it in iters_of.get(b, [])}
+            complete = nb >= args.min_blocks and (rep == "" or int(rep) == nb) and \
+                len(iters_set) <= 1 and all(
                 len(inc_blocks.get(b, [])) == 2 and len(eb.get(b, [])) == 2
                 and all(0 < u < float("inf") for u in inc_blocks[b] + eb[b])
                 for b in range(nb))
@@ -591,7 +607,15 @@ def cmd_analyze(args):
             # reads their `us` column (earlier runs read hipblaslt-Gflops)
             cplx = fr.get("pt_DataType") in ("2", "3")
             parser_ok = not cplx or mm.get("parser", "") == "paren-aware-v2"
-            validated = row["inc_valid"] == "pass" and row["edit_valid"] == "pass"
+            def _num(v):
+                try:
+                    return math.isfinite(float(v))
+                except (TypeError, ValueError):
+                    return False
+            # pass needs rc=0 AND a parsed finite norm error (an empty rc=0 run
+            # is not a validation)
+            validated = (row["inc_valid"] == "pass" and row["edit_valid"] == "pass"
+                         and _num(row["inc_norm_error"]) and _num(row["edit_norm_error"]))
             bad = [n for n, ok in (("identity", ident), ("no SK launch summary", ran),
                                    ("launched kernel differs", launched),
                                    ("incomplete ABBA", complete),
@@ -611,8 +635,11 @@ def cmd_analyze(args):
             mean_d = st.mean(sk) / st.mean(inc) - 1.0
             min_d = min(sk) / min(inc) - 1.0      # min over per-call means (not bench min_us)
             lo, hi = float(fr["delta_best"] or 0), float(fr["delta_worst"] or 0)
+            # whole tiles: DP fallback, or a grid that is an exact divisor of the
+            # tiles (every workgroup owns whole tiles; e.g. 8 tiles on 4 WGs)
+            fin, til = int(row["edit_final"] or 0), int(row["edit_tiles"] or 0)
             whole = (row["edit_dpOnly"].startswith("y")
-                     or (row["edit_final"] != "" and row["edit_final"] == row["edit_tiles"]))
+                     or (0 < fin <= til and til % fin == 0))
             if fr["stratum"].startswith("S0"):
                 verdict = "inert confirmed" if abs(mean_d) <= floor else "INERT FALSIFIED"
             elif (lo - floor) <= mean_d <= (hi + floor):
@@ -894,7 +921,7 @@ def cmd_benchargs(args):
 
             def nm(arm):
                 bi = (mr or {}).get(f"{arm}_built_index", "")
-                return names[(mr["out_file"], int(bi))] if bi != "" else ""
+                return names.get((mr["out_file"], int(bi)), "") if bi != "" else ""
             inc = nm("inc") if mr else ""
             if a and inc in seen_inc:
                 # e.g. the same solution shipped in gfx950/ and gfx950_id75a3/:
