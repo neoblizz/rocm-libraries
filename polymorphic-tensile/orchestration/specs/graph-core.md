@@ -92,3 +92,22 @@ graph-core specifics:
 - Held-out success is extended: for a held-out case the graph should PROPOSE the matching "remove X => add/modify Y" pattern
   (compensation + predicted recovery and cost) on its own, not just rank candidates; report whether it does per fold.
 - Include a section in notes/graph-core.md on recovery patterns and the product-team handoff inventory.
+
+
+## Future phase: visualization (2026-12-16 06:38 PST, user)
+FUTURE goal, not to be built in this session and no visualization session is launched yet: an interactive, self-contained
+graph viewer built in the repo (e.g. tools/graph_viz/) that produces a static HTML file opened locally on the compute
+machine or the user's laptop. No internal data leaves AMD machines: no external CDNs, remote fonts, hosted services or
+uploads; all libraries are vendored or inline.
+The viewer should show:
+- nodes coloured/shaped by kind (tuning parameter, runtime/internal arg, feature/mode, mechanism, regime variable);
+- edges by type: constraint, derivation, codegen, and performance/substitution edges labelled with sign and magnitude;
+- recovery patterns ("remove X => add/modify Y") with measured recovery and costs;
+- regime filters (occupancy, K depth, batch/token count, dtype, arch);
+- an "apply edit" mode: choose remove node / add node / rewire edge (e.g. remove StaggerU) and highlight the propagation
+  over constraint/derivation edges, the predicted delta, and the proposed compensating changes / recovery pattern.
+Requirement NOW for pt-graph-core and pt-codex-graph: keep the graph in a STABLE, DOCUMENTED, visualization-ready JSON
+schema. Every node has a stable id, kind and label; every edge has a stable id, source, target, type, and for
+performance/substitution edges sign, magnitude, regime conditions and provenance; recovery patterns and edit records
+reference node/edge ids; schema version is recorded; changes to the schema are documented in graph/schema-v2.md. codex-graph
+may keep its own files but must document their mapping to the canonical schema.
