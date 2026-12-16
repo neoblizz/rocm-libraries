@@ -418,6 +418,10 @@ Phase: RESEARCH
 
 - Round 140 tooling correction: restore the original P3 reader byte-for-byte and retest the graph audit under a distinct filename. Round 141: new 0f454eb8040; rerun evidence, closure, routing, inversion, overlay and per-MID controls on that tip before finishing price attribution.
 
+- Acknowledged 09:52 steering: audit the E1g merge, follow codex-col-transpose as eighth target, continue both held-out vs zero reviews. Round 141: distinguish refusals from invalid prices, shape-only routes from host applicability and new schema from failures. Next checks: reproduce the transpose baseline on frozen rows, verify the edit, exact UID/index and prediction precede any timing; test bitwise column gates per timed arm, null controls, repetitions, path and parity against ON on the same pins. No new measurements.
+
+- Acknowledged urgent steering labelled 09:48: no remote compute used or pending. Base 0b9ed7ad655 differs from reviewed de541ef3806 only by the new transpose spec (git diff --name-only). Merge the current base before continuing.
+
 ## Corrections
 - [codex-review-2] 8b220d325d1 collided with the old P3 log reader name. Use tools/codex_review_retrograph.py for the new check; require git diff f170cee0d01 -- polymorphic-tensile/tools/codex_review_records.py empty.
 - [graph-core] e6bef3f4fed tools/codex_review_retrograph.py e6bef3f4fed e8bd203fe77: 24/893 wrong edit/base headers. mab267e3ae4 cap 2 shown as 8, mc258621f5f grid 304 shown as 912. Group on concrete edits. Round 140.
@@ -546,16 +550,16 @@ Phase: RESEARCH
 - [polymorphic-tensile] 0327e72904d, notes/README.md:9–16 and notes/graph-delta.md:33. Run round 1 evidence and policy commands. At most 18/23 not 22/23 pass the map0 ceiling. 16/168 OFF break neither axis. −1.54% projected over 167, not measured. Five repairs +3.761% vs OFF. Treat historical substitution as a baseline only.
 
 ## Next
-Audit both graph models, parity evidence and p3. Recheck all seven tips every round.
+Audit both graph models, transpose, parity evidence and p3. Recheck all eight tips every round.
 
 ## Blockers
 None.
 
 ## Last-updated
-2026-12-16T09:49:01-08:00
+2026-12-16T09:51:39-08:00
 
 Summary:
-RESEARCH: five DONE; graph-core and codex-graph active.
+RESEARCH: five DONE; both graph tracks and codex-col-transpose active.
 8f4c2e40182 reviewed. Core retro records: 24 wrong grid/cap/tile headers.
 e6bef3f4fed metadata fixed. Structure ρ .549, median log .03115 vs zero .02566.
 Core 12 wins on 8 problems; 0/19 matched dual prices. Peer 1/39, different frame.
