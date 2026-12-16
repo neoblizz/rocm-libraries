@@ -63,8 +63,12 @@ Phase: RESEARCH
 - Next predeclared: verify gate-to-driver handoff for actual Q/S names on all 24 cells (not just old sk3 mocks), parse contradictory sk4 vs sk4_ws names and contradictory claims of effective assignment, confirm each underlying identity can be bound and negatives fail closed. Review device proof, protocol and environment as they land.
 - Round 25: handoff agrees for all four arms. At 445f17d9415 dynamic mocks still enable 22/30 faults, not new device failures. No steering.
 - Before interpreting phase 3 contrasts: derive positional balance and paired-vs-aggregate estimands for the four-arm schedule. Verify whether a level shift, slot curvature or single outlier can produce a false S/Q win even with stationary A/A; require independent same-arm nulls, paired block directions and floors. No timing runs. Check published identity and workspace evidence as it appears.
+- Predeclare synthetic controls (µs, no arm effect): 100 flat, 100 + slot, 100 + (slot−3.5)², add four on odd blocks to the quadratic. Predict curvature alone pushes both S/Q estimators down, curvature + shift also enables S/A at 1% A/A floor despite alternating signs. Separately one S outlier 80 vs all other calls 100 should enable at −2.5% mean with only one favorable block.
+- Round 26: both false S/A enables reproduced; symmetric drift also gives four negative S/Q blocks with no arm effect. No steering.
+- Before build inspection: check the scoped 950 (then 942) runtime artifacts against the 96 pinned inputs. Derive per-file→global UID/index, exact mapping, architecture/device partitions and ELF exports, code bytes, capabilities and occupancy. Record any missing source-to-runtime link rather than infer IDs by adjacency. Check the separate fingerprint command against the committed frame and distinguish a capacity cap from a fixed-grid override.
 
 ## Corrections
+- [feature-enable-p3] 445f17d9415: round 25 dynamic command plus --design. With no true arm effect a symmetric slot drift + odd-block shift enables S/A −4.619%/−3.837%; a single outlier does too. Real results require independent block/null review. See round 26.
 - [feature-enable-p3] 445f17d9415: tools/codex_review_dynamic.py 445f17d9415 ~/pt-data/codex-review-2/r22 ~/pt-data/codex-review/r20/run942v4/logs/cell11.log. Positive 32 slots pass, 22/30 corruptions enable S (wrong G, split, XCD, Q symbol on S timing, etc.). S can lose vs Q while enabling vs A. See notes round 25.
 - [feature-enable-p3] 445f17d9415: tools/codex_review_forecast.py ~/pt-data/codex-review-2/r22 --host. 10 stale occupancies; cell 942:3 G=912 not 304, 2 not 5 rounds. Wire base ≠ max cost on 11 cells. Mixed inputs 942:12/15: A bytes used for B. G14 same ratio admits 19 or 20 transfers; require direct evidence. See round 24.
 - [feature-enable-p3] 0e181bdc57c: tools/codex_review_fe2.py 0e181bdc57c ~/pt-data/codex-review/r20/run942v4/logs/cell11.log --bindings. Swapping rows without changing labels flips keep→enable. Blank or colliding IDs, conflicting validation, failed incumbent probe enable. See notes round 21.
@@ -94,10 +98,10 @@ Check host decomposition, merged evidence and refreshed target tips each round.
 None.
 
 ## Last-updated
-2026-12-16T05:18:13-08:00
+2026-12-16T05:19:32-08:00
 
 Summary:
 RESEARCH: two targets DONE; phase 3 active at 445f17d9415.
-New dynamic guard mock: 22/30 corruptions still enable S.
-CPU packets: 942:3 stale occupancy, G=912 not 304.
-Next: S/Q evidence, schedule and floors.
+Guard: symmetric order effects can beat a zero A/A null.
+Phase 3: need compiled IDs, packet and transfer evidence.
+Next: link scoped builds to the fixed frame.

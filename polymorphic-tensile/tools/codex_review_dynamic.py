@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_dynamic.py TRUSTED_REV R22 RUN942V4/logs/cell11.log (synthetic calls only)."""
+"""Usage: codex_review_dynamic.py TRUSTED_REV R22 RUN942V4/logs/cell11.log [--design] (synthetic only)."""
 
 import argparse
 from contextlib import redirect_stdout
 from io import StringIO
 from pathlib import Path
 import re
+from statistics import mean, pstdev
 import sys
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
@@ -25,6 +26,7 @@ FIELDS = {'selected': '16', 'final': '7', 'changedBy': 'workspaceDPFallback', 't
           'isDynamic': 'no', 'reduction': 'parallel(DP)'}
 OTHERS = ('requested', 'effective', 'conflict', 'summary-kernel', 'time-kernel', 'time-name', 'time-uid',
           'time-index', 'validate-kernel', 'validate-uid', 'time-summary', 'no-queue')
+DESIGNS = ('flat', 'linear', 'quadratic', 'shifted', 'outlier')
 
 
 def scope(panel, rows, driver, reducer):
@@ -50,13 +52,53 @@ def set_field(text, key, value):
     return replace_once(text, rf'(?m)^(\s+{re.escape(key)}\s*=\s*).+$', rf'\g<1>{value}')
 
 
+def synthetic_us(case, index):
+    block, pos = divmod(index, 8)
+    if case == 'linear':
+        return 100 + pos
+    if case in ('quadratic', 'shifted'):
+        return 100 + (pos - 3.5) ** 2 + (4 if case == 'shifted' and block % 2 else 0)
+    return 80 if case == 'outlier' and index == 3 else 100
+
+
+def check_design(case, output, rows):
+    slots = csv_rows(output / 'timing.csv')
+    require(len(slots) == 32, 'design length')
+    samples = {arm: [] for arm in ARMS}
+    for index, row in enumerate(slots):
+        block, pos = divmod(index, 8)
+        order = (0, 1, 2, 3, 3, 2, 1, 0) if not block % 2 else (1, 2, 3, 0, 0, 3, 2, 1)
+        require((int(row['block']), int(row['pos']), row['arm']) == (block, pos, ARMS[order[pos]]), 'design')
+        require(float(row['us']) == synthetic_us(case, index), 'mock time')
+        samples[row['arm']].append(float(row['us']))
+    edited = samples['sk4_ws']
+    for label in ('inc', 'sk4'):
+        reference = samples[label]
+        delta = mean(edited) / mean(reference) - 1
+        minimum = min(edited) / min(reference) - 1
+        pairs = [sum(edited[pos:pos + 2]) / sum(reference[pos:pos + 2]) - 1 for pos in range(0, 8, 2)]
+        nulls = [max(abs(series[pos + 1] / series[pos] - 1) for pos in range(0, 8, 2))
+                 for series in (reference, edited)]
+        verdict = 'not gated'
+        if label == 'inc':
+            result = rows['sk4_ws',]
+            verdict = result['guard']
+            require(all(float(result[key]) == round(expected, 4) for key, expected in
+                        [('meas_delta_mean', delta), ('meas_delta_mincall', minimum),
+                         ('block_ratio_sd', pstdev(pairs)), ('floor_used', max(.01, nulls[0]))]), 'reduction')
+        print(case, 'S/' + label, 'mean/min/pair mean/ref null/S null (%)',
+              *[round(100 * value, 3) for value in [delta, minimum, mean(pairs), *nulls]],
+              'blocks', [round(100 * value, 3) for value in pairs], verdict)
+
+
 def run_case(root, panel, driver, reducer, blocks, pins, case):
     applied = False
+    position = 0
     indices = {arm: 37 + pos for pos, arm in enumerate(ARMS)}
     identifiers = {arm: '0uR2vpeV1pA' + digit for arm, digit in zip(ARMS, 'pqrs', strict=True)}
 
     def bench(command, env=None, timeout=900):
-        nonlocal applied
+        nonlocal applied, position
         index = 37 if 'all' in command else int(command[command.index('--solution_index') + 1])
         require(37 <= index <= 40 and command[0] == 'mock', 'not a bound mock call')
         arm = ARMS[index - 37]
@@ -79,6 +121,10 @@ def run_case(root, panel, driver, reducer, blocks, pins, case):
                                       'numQueues(NUM_XCD)   = 8\n    dynamicPartialsSlots = 96')
         if count >= 20:
             latency = {'inc': 100, 'sk3': 85, 'sk4': 60, 'sk4_ws': 80}[arm]
+            if case in DESIGNS and stage == 'time':
+                latency = synthetic_us(case, position)
+                position += 1
+                applied = True
             lines = result.splitlines()
             header, = [pos for pos, line in enumerate(lines) if line.startswith('[0]:transA')]
             row = dict(zip(lines[header][4:].split(','), lines[header + 1].strip().split(','), strict=True))
@@ -129,12 +175,15 @@ def run_case(root, panel, driver, reducer, blocks, pins, case):
                                names=panel / 'names942.csv', logic_dir=panel / 'logic942', min_floor=.01, min_blocks=4)
         reducer.cmd_analyze(args)
     require(applied == (case != 'positive'), ('not exercised', case))
-    rows = keyed(csv_rows(args.out), 'arm') if 'arm' in csv_rows(args.out)[0] else {}
+    results = csv_rows(args.out)
+    rows = keyed(results, 'arm') if 'arm' in results[0] else {}
     if case == 'positive':
         require({key[0] for key in rows} == set(ARMS[1:]) and len(csv_rows(output / 'timing.csv')) == 32, 'frame')
         require(all(row.get('guard') == 'enable' for row in rows.values()), 'positive control refused')
         require([float(rows[arm,]['edit_mean_us']) for arm in ARMS[1:]] == [85, 60, 80], 'timing')
         print('positive accepted: A/static/Q/S = 100/85/60/80 us; S loses to Q')
+    if case in DESIGNS:
+        check_design(case, output, rows)
     return rows.get(('sk4_ws',), {}).get('guard') == 'enable'
 
 
@@ -143,6 +192,7 @@ def main():
     parser.add_argument('revision')
     parser.add_argument('r22', type=Path)
     parser.add_argument('log', type=Path)
+    parser.add_argument('--design', action='store_true')
     args = parser.parse_args()
     panel, report = args.r22 / 'panel', args.r22 / 'replay/report.csv'
     check_snapshot(panel, report)
@@ -158,6 +208,10 @@ def main():
         scope(panel, rows, driver, reducer)
         write_rows(root / 'frozen.csv', [frozen])
         run_case(root, panel, driver, reducer, blocks, pins, 'positive')
+        if args.design:
+            for case in DESIGNS:
+                run_case(root, panel, driver, reducer, blocks, pins, case)
+            return 0
         cases = [*FIELDS, *OTHERS]
         failures = [case for case in cases if run_case(root, panel, driver, reducer, blocks, pins, case)]
         print('unsafe enables', len(failures), 'of', len(cases), failures)

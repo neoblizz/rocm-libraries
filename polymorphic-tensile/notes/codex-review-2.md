@@ -1208,3 +1208,32 @@ them: notably `isDynamic` and effective policy alone suffice for the dynamic
 path check. Require mutually consistent grid, packet, flags and workspace,
 bind the actual kernel per invocation and quarantine conflicting records before
 reduction. Separate a confirmed positive transfer from simply entering SK4.
+
+## Round 26 — [feature-enable-p3] order effect and the A/A floor
+
+Predeclared in `66d7e6fa9b6` and in STATUS at 05:18 PST. **[R/D]** Append
+`--design` to the round 25 command. These are five deterministic **synthetic**
+negative controls at `445f17d9415`, not diagnoses of any device results.
+`bench/remote/fe2_run.py:429–449` alternates `AKQSSQKA` and `KQSAASQK`
+where K=SK3. With positions 0…7 every within-block pair averages position
+3.5, canceling a linear slope on the pair **mean**. Squared distance to 3.5
+averages 6.25/9.25/4.25/1.25 for A/K/Q/S. Any symmetric position effect
+cancels out of all four within-arm nulls but not out of the contrasts.
+
+| Call latency (µs), four blocks | S/A mean, min-call (%) | S/Q mean, min-call (%) | A/A floor | S guard vs A |
+|---|---|---|---:|---|
+| 100 | 0, 0 | 0, 0 | 1% | keep |
+| 100+p | 0, +2 | 0, +0.990 | 7% | keep |
+| 100+(p−3.5)² | −4.706, 0 | −2.878, −1.956 | 1% | keep |
+| same +4 on odd blocks | −4.619, −3.837 | −2.824, −1.956 | 1% | **enable** |
+| 100 except 80 at first block p=3 | −2.5, −20 | −2.5, −20 | 1% | **enable** |
+
+In the shifted case S/A alternates −10.690% and +1.918%; the mean of block
+ratios minus one is −4.386%, not the −4.619% ratio of pooled means. S/Q is
+negative in **every** block even without the shift. In the outlier case only
+1/4 blocks improves; S/S reaches 25% while A/A is zero. The guard records
+block scatter without including it or S/S in its floor
+(`tools/feature_enable_p2.py:735–742,783–802`). Report both nulls, block
+contrasts, sensitivity to any one block and order effects. If curvature could
+explain the result, call it unresolved; consistency of sign alone cannot
+identify the incremental effect. No extra runs requested.
