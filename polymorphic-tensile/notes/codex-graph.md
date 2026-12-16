@@ -6,6 +6,11 @@
 model can identify useful same-incumbent edits, but cannot yet price a
 repair and its cost reliably. No GPU measurement or retuning in this study.
 
+* **[Final comparison](#final-comparison-at-35924204c7c):** on 58 identical
+  menus, 14 active opportunities, the original independent graph gets
+  **1** unique winner and both prices within 1 pp, the later interval **2**,
+  graph-core **0**, gated core **0**. All four jointly priced ordinary
+  core hits outside the active set are controls. No automatic enable.
 * **Magnitude update:** the later [signed interval edit](#signed-interval-results-a-narrow-win-not-general-parity)
   (no refit, `8c8bfe94c15`) narrowly beats zero on 720 historical test rows:
   ρ .601, median absolute log .01690 vs .01703, 246 vs 243 within noise.
@@ -2163,3 +2168,75 @@ fields gives the same prediction and fold data as `4b7f69db69d`.
 the problem-weight reversal and no-selection subset, and no longer treats
 identification as the only explanation. No change to decisions. Reproduce
 with `python3 tools/codex_graph_gates.py --check --precise`.
+
+## Final comparison at 35924204c7c
+
+**Snapshot.** Fetched `pt/graph-core` at
+`35924204c7c0bb587803d3c88024240db5c54db8` with `Phase: DONE` on
+December 16, 2026. Relative to `d1899bc5606` the only change under
+`graph/` is `graph/eval/predictions.csv.sha256`. The digest matches the
+Git blob; the last commit changes only peer status. The active-term,
+price, fold, catalogue and menu checks here therefore apply to the final
+data. Use `python3 tools/codex_graph_scorecard.py --check` and
+`python3 tools/codex_graph_gates.py --check --precise` for the pinned
+replays. The historical folds hold out families or strata and purge
+problems, **not** all other uses of the same tuned kernel, and not unseen
+architectures. No claim of prospective transfer to gfx1260.
+
+**Decision.** Retain the graph for narrowing validation, not for predicting
+parity. Same observations, independent floors, and the same choice and
+price rule for every model (`graph/codex/scorecard-common.csv:2`,
+`gates-common.csv:2`, `scorecard-menus.csv:2`, `gates-menus.csv:2`). The
+333-row score compares forecasts on individual edits; decision scores use
+the 58 *complete* shared menus and reprice the fallback in the appropriate
+fold. Fourteen opportunities require a real change, not a control.
+
+| Model | ρ / median absolute log on 333 | Within floor | Unique active best / 14 | Both prices within 1 pp / 14 | Harms >1 pp / 40 active menus |
+|---|---|---:|---:|---:|---:|
+| Original independent | .688 / .04324 | 65 | 10 | 1 | 8 |
+| Later signed interval | .542 / .01982 | 99 | 9 | 2 | 8 |
+| Core structure | .587 / .03200 | 86 | 5 | 0 | 6 |
+| Core gated structure | .253 / .01963 | 100 | 0 | 0 | 0 |
+| Predict zero | undefined / .02050 | 98 | — | — | — |
+
+The strongest rank has the worst median error. The best median error on
+the overlap comes from the model with 37 ties on 40 active menus. Neither
+is an enable criterion. The two interval hits are static gfx942:42 and
+prepacked gate128; neither demonstrates a general USO repair or a
+stealing win. The **full** independent and core cohorts (720 and 893)
+are not interchangeable: interval beats zero by row but not by problem,
+gated core by problem but not by row. This comparison does not train an
+ensemble, post-select by family or turn the later diagnostics into blind
+evidence.
+
+**Final corrections verified.** `1d3d531a408:tools/graph_core.py:_absent`
+now makes blank GSU and E1 summation count unknown. In both normal and
+selective modes `tools/graph_core_scoreboard.py:load_validated` rejects
+ten temporary alterations to the first row or header: empty price,
+deletion, duplicate, eligibility, NaN, −100%, flag outside 0/1, outcome,
+family and missing gated column. A valid bit flip could still pass then.
+`854725f7d02:tools/graph_core_scoreboard.py:verify_digest,load_validated`
+rejects a flipped flag with the original digest, and duplicated headers
+and ragged rows even with regenerated digests. Intact and restored files
+pass. Trust still starts at the pinned generator and its outputs. The
+final §7.6 also corrects the selective fill result: on 647 rows ordinary
+.03587 beats zero .03644, gated .03696 does not (`gates-selection.csv`,
+`loso_fill_band,anchored,active`).
+
+**Handoff addendum.** Four `pt/handoff-*` branches at final review: band
+`6a55be3ebd7`, grouped-safe start count `423a131c1c6`, DTV swizzle
+`387f4c285c2`, and `pt/handoff-col-transpose` `d0e4e4e1ab5`. The last is
+outside the frozen peer catalogue (`35924204c7c:notes/graph-core.md` §9).
+It is a **disabled** pattern, not a new win: in
+`5f7fb92f5c8:graph/patterns/col-transpose-issue-lag.json:compensation`,
+rewire column K starts, WGM=1 and shift=1 on the same kv8192 incumbent.
+`2722efdab34:graph/edits/codex-col-transpose-issue-lag.json` predicted
+0% vs on and −5.612% vs E1g. Recorded +0.562% [0.308, 0.786] vs on
+and −5.061% vs E1g (`5f7fb92f5c8:data/codex_col_transpose_summary.csv:38,41,43`).
+The former interval is not contained in ±0.479 pp; that fails parity,
+not proof of a loss greater than the entire tolerance. No row-equivalence
+claim. The private T/A control is a different action, not this patch or a
+fresh holdout (`d0e4e4e1ab5:handoff/col-transpose.md:14,30,39,47`). No
+historical scores were revised. Still no independent product series found
+for panel/strip, column mode itself or preference reset. Keep validation
+and the negative work-stealing handoff separate from enabling a feature.

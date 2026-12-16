@@ -28,11 +28,13 @@ Peer 4b7f69db69d: 24624 quotes to six decimal places, 893 bindings and 240 decis
 
 Acknowledged 10:42 reader audit; no evidence of bad archived values. All 31 CPU commands passed at 3716f960adf. Peer d1899bc5606 corrects selective denominators; --check --precise confirms 12312 activity flags and 685 support counts, no price or fold drift.
 
-Next: Check graph-core's final DONE revision, write final comparison and run history guard.
+Final graph-core comparison: fetched 35924204c7c0bb587803d3c88024240db5c54db8 at DONE. Final digest, guard repairs and reader negatives verified. Acknowledged 10:48–10:56 reviews: selective fill ordinary beats zero, problem rather than UID transfer, trust the pinned generator, T/A distinct from disabled P/A. Fourth handoff d0e4e4e1ab5 is negative. Wrote final verdict in notes/codex-graph.md.
 
-Blockers: None. Peer completion is a finalization dependency, not a design input.
+Next: Check pushed comparison and run final history guard.
 
-Last-updated: 2026-12-16T10:48:03-08:00
+Blockers: None.
+
+Last-updated: 2026-12-16T11:00:15-08:00
 
 Summary:
 Signed interval n720 rho .601, log .016905 narrowly beats .017027 zero; 246/706 vs 243.
