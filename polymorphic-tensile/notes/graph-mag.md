@@ -161,3 +161,45 @@ a blind test of the phase-1 model on problems it has never seen.
 - [H] If the ID fit lands near the phase-1 in-sample values (0.321, 1.414, 8192), the phase-1
   in-sample win (0.0217 against 0.0246 on su_removal) is close to what held-out identification
   can give; a much different triple means the in-sample fit absorbed problem-specific effects.
+
+### 1.9 Amendments made before any timing file was parsed
+
+Both follow codex-review-3 R4 (`origin/pt/codex-review-3:polymorphic-tensile/sessions/codex-review-3/STATUS.md`).
+Neither depends on a timing result: the only timing numbers seen before them were the bring-up
+smoke test of one cell (`id-f16-5120x16x5120`, rep 0), which is re-measured like every other cell.
+
+- **A0, measurement driver v2** (`bench/gfx1201/graph_mag_id.sh`, tag `graph_mag_id.sh/2`). The v1
+  driver resumed on any file whose last line began with DONE, waited once (20 s) on a busy GPU and
+  ignored the harness exit status. v2: the busy check runs inside the gpu-lock hold and refuses
+  the cell after `--busy-wait-s`; each process is bound by a `PROV` line (sha256 of the harness,
+  libhipblaslt, libtensilelite-host and the device-library tree it resolves); a configuration
+  probe (TENSILE_DB=0x40) runs in the same lock hold just before each timing process and must
+  reproduce the frozen probe row on every priced field (pin index, kernel name, MT, DU, PGR,
+  stagger triples OFF/ON, WGM, occupancy, GSU, internal-args low 16 bits, grid,
+  args-only-stagger-differs); every harness exit status is recorded and must be 0; a cell is
+  resumed only from a terminal file. `tools/graph_mag_id.py cells` parses the exact frame
+  (header = predeclared cell and arguments; BUSY none; PROV; HEUR; POLICY; SUPPORTED all 0;
+  PIN; VALID uso=0 then uso=1 pass; CAL; 15 x 8 BLK in ABBA order; DONE; EXIT 0; stderr only
+  the HIP signal-pool leak warning) and requires one PROV across all cells; `graph_mag_id.py
+  selftest` checks that 26 single corruptions are refused. The v1 timing files (83 cells of
+  process 0) were set aside unparsed (`~/pt-data/graph-mag/raw-v1-timing-unparsed/`); all timing
+  comes from v2 (`~/pt-data/graph-mag/raw2/`).
+- **Claim scope.** The harness validation compares 64 sampled outputs per arm with a CPU
+  reference (`bench/gfx1201/uso_timing_harness.cpp:553-596`); it is a correctness guard, not a
+  bitwise check. Nothing in this session's ID data supports a determinism claim; it is timing
+  only.
+- **A1, pinned fail-closed disjointness** (`tools/graph_mag_design.py`). v1 read the working
+  tree and silently skipped unreadable rows and unknown column conventions (rows/cols/depth).
+  v2 reads every csv under `polymorphic-tensile/` at the session base commit with git (file list
+  and blobs pinned by `MANIFEST_SHA`), classifies each file (TRIPLE, PROBLEM, DERIVED, SHAPE,
+  NO-IDENTITY), refuses any row it cannot resolve except two listed aggregate-row forms
+  (`graph_edit_uso` POPULATION rows, `su0_decisions` rule rows), and checks problems in both
+  axis orders and weights against both the (M, K) and (N, K) of every recorded problem;
+  `--selftest` checks the refusals. Result: 1029 recorded problems (913 as unordered axis
+  pairs), 490 weight pairs, 241 shape names in 185 files (63 TRIPLE, 1 PROBLEM, 8 DERIVED,
+  25 SHAPE, 88 NO-IDENTITY). Every ID problem stays disjoint, in both axis orders. One ID
+  weight does not: (3072, 8192) is the (N, K) of the gfx950 feature-enable cell
+  1024 x 3072 x 8192 (`data/feature_enable_*_gfx950.csv`; not an evaluation row). Its four f16
+  cells (`id-f16-3072x{16,128,224,448}x8192`) are removed from every ID statistic
+  (`data/graph_mag_idset_amendments.csv`); they are still timed, and their files are not parsed.
+  The ID set used below is 104 cells on 72 problems.

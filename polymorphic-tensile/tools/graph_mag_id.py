@@ -461,12 +461,15 @@ def parse_time(path, want, rep, probe_row):
 
 
 def cmd_cells(a):
-    cells, probe = id_set(), load_probe()
+    import graph_mag_design as gd
+    cells, probe, amend = id_set(), load_probe(), gd.amendments()
     out = []
     for cid, sr in cells.items():
         row = {f: sr[f] for f in ("cell_id", "M", "N", "K", "dtype", "rho_band", "token_band",
                                   "k_band")}
         try:
+            if cid in amend:                    # removed before any timing file was parsed
+                raise Refused(f"amendment {amend[cid][0]}: {amend[cid][1]}")
             if cid not in probe:
                 raise Refused("probe incomplete")
             reps = []
