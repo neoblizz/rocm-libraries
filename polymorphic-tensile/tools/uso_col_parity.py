@@ -283,6 +283,14 @@ SLOT_ARMS = ["OFF", "COL", "E1", "E1", "COL", "OFF", "OFF", "OFFc"]
 DIMS = ("a_type", "b_type", "d_type", "N_out", "tokens", "K", "solution_index")
 CV_MAX = 0.2
 MIN_REPS = 3
+STATUSES = {"converged", "stable", "noisy"}  # hipblaslt-bench adaptive timing (clients/bench/src/client.cpp)
+UID_RE = re.compile(r"[0-9A-Za-z_-]{12}")
+GATE_REPEATS = 3  # uso_col_parity_ab.sh gate: --repeat 3
+GATE_ARMS = {"OFF": ("e1", "0"), "COL": ("merged", "2"), "E1": ("e1", "2")}  # arm -> (library, uso)
+AB_HDR = ["cell", "a_type", "b_type", "d_type", "N_out", "tokens", "K", "solution_index", "rep", "slot_pos", "slot",
+          "arm", "mean_us", "min_us", "cv", "status"]
+KERN_HDR = ["cell", "solution_index", "rep", "slot_pos", "slot", "arm", "uid", "kernel"]
+ARGS_HDR = ["cell", "solution_index", "arm", "internalArg0", "StaggerU", "strideShift", "StaggerUMapping", "kernel"]
 
 
 def _num(x):
@@ -305,114 +313,206 @@ def _blocks(rows):
     return out
 
 
-def _check_block(key, rows, kern):
-    """Return (problem or None, per-slot values). Fail closed on any inconsistency."""
+def _plan(p):
+    """The planned problem of a record cell, as the drivers write it (reviewer round 63: bind every
+    input to the committed plan, not only to itself). idx = the timed solution index (the resolved
+    heuristic pick for a heuristic cell, whose drivers carry solution_index -1)."""
+    a, rest = p["dtype"].split("/")
+    b, d = rest.split("->")
+    sol = p["solution"]
+    if isinstance(sol, int) and not isinstance(sol, bool):
+        si, idx = str(sol), sol
+    else:
+        m = re.fullmatch(r"heuristic \((\d+)\)", str(sol))
+        si, idx = "-1", (int(m[1]) if m else None)
+    return dict(a=a, b=b, d=d, M=str(p["M"]), N=str(p["N"]), K=str(p["K"]), si=si, idx=idx)
+
+
+def _dims_of(plan):
+    """DIMS of a timing row of the planned cell."""
+    return (plan["a"] + "_r", plan["b"] + "_r", plan["d"] + "_r", plan["M"], plan["N"], plan["K"], plan["si"])
+
+
+def _check_block(key, rows, kern, plan):
+    """Return (problem or None, (per-slot values, kernel, uid)). Fail closed on any inconsistency."""
     if any(r is None for r in rows):
         return "block is not contiguous in the file", None
     if [r["slot"] for r in rows] != SLOTS or [r["arm"] for r in rows] != SLOT_ARMS:
         return f"slot tuple {[r['slot'] for r in rows]} / arms {[r['arm'] for r in rows]} != expected", None
     if [r["slot_pos"] for r in rows] != [str(i) for i in range(len(SLOTS))]:
         return "slot positions are not 0..7 in order", None
-    if len({tuple(r[d] for d in DIMS) for r in rows}) != 1:
-        return "problem dimensions change inside the block", None
+    if {tuple(r[d] for d in DIMS) for r in rows} != {_dims_of(plan)}:
+        return f"problem {sorted({tuple(r[d] for d in DIMS) for r in rows})[:2]} != planned {_dims_of(plan)}", None
     vals = []
     for r in rows:
         mean, mn, cv = _num(r["mean_us"]), _num(r["min_us"]), _num(r["cv"])
         if mean is None or mn is None or cv is None or mean <= 0 or mn <= 0 or mn > mean or cv < 0 \
-                or not r["status"] or r["status"] == "-":
-            return f"slot {r['slot_pos']} ({r['slot']}) has no valid timing", None
+                or r["status"] not in STATUSES:
+            return f"slot {r['slot_pos']} ({r['slot']}) has no valid timing (status {r['status']!r})", None
         vals.append((mean, mn, cv, r["status"]))
     ks = kern.get(key)
-    if ks is None or [k["slot"] for k in ks] != SLOTS or [k["arm"] for k in ks] != SLOT_ARMS:
-        return "kernel sidecar missing or out of order for the block", None
+    if ks is None or any(k is None for k in ks) or [k["slot"] for k in ks] != SLOTS \
+            or [k["arm"] for k in ks] != SLOT_ARMS or [k["slot_pos"] for k in ks] != [str(i) for i in range(len(SLOTS))]:
+        return "kernel sidecar missing, not contiguous or out of order for the block", None
+    if {k["solution_index"] for k in ks} != {plan["si"]}:
+        return f"kernel sidecar solution {sorted({k['solution_index'] for k in ks})} != planned {plan['si']}", None
+    uids = {k["uid"] for k in ks}
+    if len(uids) != 1 or not UID_RE.fullmatch(next(iter(uids))):
+        return f"launched solution UID differs between slots or is malformed: {sorted(uids)[:3]}", None
     names = {k["kernel"] for k in ks}
     if len(names) != 1 or "-" in names or "" in names:
         return f"launched kernel differs between slots or is missing: {sorted(names)[:3]}", None
-    return None, (vals, names.pop())
+    return None, (vals, names.pop(), uids.pop())
 
 
-def _gate(path):
-    """(summary dict, hashes set, nonfinite count) of one gate log; None if unreadable."""
+def _gate_strict(path, cell, arm, plan, kernel):
+    """(digest, uniform) of one column-gate log (bench/gfx1201/uso_col_parity_ab.sh gate), bound to exactly
+    the planned problem, the timed solution and the timed kernel; (None, why) on anything else. The log is
+    the header, GATE_REPEATS (NONFINITE, ALGO) pairs and one SUMMARY; no other line is accepted."""
     try:
-        text = Path(path).read_text()
+        lines = Path(path).read_text().splitlines()
     except OSError:
-        return None
-    m = re.findall(r"^SUMMARY .*?ran=(\d+) uniform=(\d+) nonuniform=(\d+) refused=(\d+)", text, re.M)
-    if len(m) != 1:
-        return None
-    ran, uni, non, ref = map(int, m[0])
-    hashes = set(re.findall(r"^ALGO \d+ \d+ of \d+ first_diff=-?\d+ hash=([0-9a-f]{16})", text, re.M))
-    algos = re.findall(r"^ALGO \d+ (\d+) of (\d+) ", text, re.M)
-    nonfinite = sum(int(x) for x in re.findall(r"^NONFINITE \d+ (\d+)", text, re.M))
-    return dict(ran=ran, uniform=uni, nonuniform=non, refused=ref, hashes=hashes, nonfinite=nonfinite,
-                repeats=len(algos), all_one=all(d == "1" for d, _ in algos))
+        return None, "missing"
+    lib, uso = GATE_ARMS[arm]
+    want = f"# cell={cell} arm={arm} lib={lib} uso={uso} si={plan['si']}"
+    if not lines or lines[0] != want:
+        return None, f"header {(lines[0] if lines else '')!r} != {want!r}"
+    if len(lines) != 2 + 2 * GATE_REPEATS:
+        return None, f"{len(lines)} lines, not the header, {GATE_REPEATS} NONFINITE/ALGO pairs and one SUMMARY"
+    sm = re.fullmatch(r"SUMMARY mode=col dtype=([^/\s]+)/([^/\s]+)/(\S+) layout=TN uso=(\d) fill=wide M=(\d+) "
+                      r"K=(\d+) N=(\d+) ran=1 uniform=([01]) nonuniform=([01]) refused=0 alpha=0\.0009765625", lines[-1])
+    if not sm or sm.groups()[:7] != (plan["a"], plan["b"], plan["d"], uso, plan["M"], plan["K"], plan["N"]) \
+            or int(sm[8]) + int(sm[9]) != 1:
+        return None, f"SUMMARY {lines[-1][:100]!r} is not the planned problem in column mode"
+    hashes, dists = set(), []
+    for i in range(GATE_REPEATS):
+        nf = re.fullmatch(r"NONFINITE (\d+) (\d+)", lines[1 + 2 * i])
+        al = re.fullmatch(r"ALGO (\d+) (\d+) of (\d+) first_diff=(-?\d+) hash=([0-9a-f]{16}) name=(\S+)",
+                          lines[2 + 2 * i])
+        if not nf or not al:
+            return None, f"repeat {i + 1}: malformed NONFINITE/ALGO pair"
+        if int(nf[1]) != plan["idx"] or int(al[1]) != plan["idx"]:
+            return None, f"repeat {i + 1}: solution {nf[1]}/{al[1]} is not the timed solution {plan['idx']}"
+        if int(nf[2]) != 0:
+            return None, f"repeat {i + 1}: {nf[2]} non-finite outputs"
+        dist, width, fd = int(al[2]), int(al[3]), int(al[4])
+        # first_diff = first column whose hash differs from column 0 (-1: none), so distinct <= 1 + width - fd.
+        consistent = fd == -1 if dist == 1 else (1 <= fd < width and dist <= 1 + width - fd)
+        if width != int(plan["N"]) or not (1 <= dist <= width) or not consistent:
+            return None, f"repeat {i + 1}: inconsistent column record ({dist} of {width}, first_diff={fd})"
+        if al[6] != kernel:
+            return None, f"repeat {i + 1}: the gated kernel is not the timed kernel"
+        hashes.add(al[5])
+        dists.append(dist)
+    if len(hashes) != 1:
+        return None, "the D digest changes between repeats"
+    uniform = all(x == 1 for x in dists)
+    if int(sm[8]) != int(uniform):
+        return None, "SUMMARY uniform contradicts the repeats"
+    return hashes.pop(), uniform
+
+
+def _decode_word(word):
+    """(StaggerU, strideShift, StaggerUMapping) of internalArg0 (ContractionSolution.cpp packing)."""
+    w = int(word, 16)
+    return str((w >> 16) & 0xFF), str((w >> 24) & 0x1F), str((w >> 29) & 0x7)
 
 
 def report(args):
     rec = json.loads(Path(args.record).read_text())
     pred = {c["cell"]: c for c in rec["predicted"]["cells"]}
-    with open(args.ab, newline="") as f:
-        ab = list(csv.DictReader(f))
-    with open(args.kernels, newline="") as f:
-        kern_rows = list(csv.DictReader(f))
-    with open(args.args, newline="") as f:
-        words = list(csv.DictReader(f))
     problems = []
-    kern = collections.defaultdict(list)
-    for k in kern_rows:
-        kern[(k["cell"], k["rep"])].append(k)
-    # Launch words: every arm of every predicted cell probed once, equal to the committed prediction.
+    tables = {}
+    for name, path, hdr in (("ab", args.ab, AB_HDR), ("kernels", args.kernels, KERN_HDR), ("args", args.args, ARGS_HDR)):
+        with open(path, newline="") as f:
+            rd = csv.DictReader(f)
+            tables[name] = list(rd)
+            if rd.fieldnames != hdr:
+                problems.append(f"{name}: columns {rd.fieldnames} != {hdr}")
+            if any(None in r or None in r.values() for r in tables[name]):
+                problems.append(f"{name}: a row has missing or extra fields")
+    if problems:  # nothing below can be read safely
+        print(f"REJECTED: {len(problems)} problem(s); nothing written (exit 1)", file=sys.stderr)
+        for p in problems:
+            print("  " + p, file=sys.stderr)
+        return 1
+    ab, words = tables["ab"], tables["args"]
+    plan = {cell: _plan(p) for cell, p in pred.items()}
+    for cell, pl in plan.items():
+        if pl["idx"] is None:
+            problems.append(f"record: {cell} solution {pred[cell]['solution']!r} names no timed index")
+    # The planned frame (reviewer round 63): exactly reps 1..--reps of every predicted cell, canonical labels,
+    # in the timing table and in the kernel sidecar; nothing else.
+    want = {(cell, str(r)) for cell in pred for r in range(1, args.reps + 1)}
+    kern = _blocks(tables["kernels"])
+    blocks = _blocks(ab)
+    for name, got in (("ab", set(blocks)), ("kernels", set(kern))):
+        for key in sorted(want - got):
+            problems.append(f"{name}: planned block {key[0]} rep {key[1]} is missing")
+        for key in sorted(got - want):
+            problems.append(f"{name}: block {key[0]} rep {key[1]!r} is not in the plan")
+    # Launch words: every arm of every predicted cell probed once, equal to the committed prediction, with
+    # decoded fields that agree with the word and the planned solution.
     probed = collections.defaultdict(dict)
     for w in words:
+        if w["cell"] not in pred:
+            problems.append(f"args: {w['cell']} is not a predicted cell")
+            continue
         if w["arm"] in probed[w["cell"]]:
             problems.append(f"args: {w['cell']} {w['arm']} probed twice")
         probed[w["cell"]][w["arm"]] = w
+        if w["solution_index"] != plan[w["cell"]]["si"]:
+            problems.append(f"args: {w['cell']} {w['arm']} solution {w['solution_index']} != planned {plan[w['cell']]['si']}")
+        if not re.fullmatch(r"0x[0-9a-f]{8}", w["internalArg0"]) or \
+                (w["StaggerU"], w["strideShift"], w["StaggerUMapping"]) != _decode_word(w["internalArg0"]):
+            problems.append(f"args: {w['cell']} {w['arm']} fields do not decode from {w['internalArg0']}")
     for cell, p in pred.items():
-        want = {"OFF": p["word_off"], "OFFc": p["word_off"], "COL": p["word_col"], "E1": p["word_e1"]}
-        for arm, word in want.items():
+        want_w = {"OFF": p["word_off"], "OFFc": p["word_off"], "COL": p["word_col"], "E1": p["word_e1"]}
+        for arm, word in want_w.items():
             got = probed.get(cell, {}).get(arm)
             if got is None:
                 problems.append(f"args: {cell} {arm} not probed")
             elif got["internalArg0"] != word:
                 problems.append(f"args: {cell} {arm} launched {got['internalArg0']}, predicted {word}")
+        for arm in set(probed.get(cell, {})) - set(want_w):
+            problems.append(f"args: {cell} arm {arm} is not in the plan")
         kn = {w["kernel"] for w in probed.get(cell, {}).values()}
-        if len(kn) != 1:
+        if len(kn) != 1 or kn & {"", "-"}:
             problems.append(f"args: {cell} launches {len(kn)} different kernels across arms")
-    # Gates: column clause on exactly the timed solution, OFF/COL/E1.
-    gates = {}
-    for cell in pred:
-        for arm in ("OFF", "COL", "E1"):
-            g = _gate(Path(args.gate_dir) / f"gate_col_{cell}_{arm}.txt")
-            if g is None or g["ran"] != 1 or g["refused"] != 0 or g["repeats"] < 1:
-                problems.append(f"gate: {cell} {arm} missing or did not run")
-                continue
-            gates[(cell, arm)] = g
-            if arm in ("COL", "E1") and not (g["uniform"] == 1 and g["nonuniform"] == 0 and g["all_one"]):
-                problems.append(f"gate: {cell} {arm} column clause FAILS")
-            if g["nonfinite"]:
-                problems.append(f"gate: {cell} {arm} {g['nonfinite']} non-finite outputs")
-            if len(g["hashes"]) != 1:
-                problems.append(f"gate: {cell} {arm} D digest changes between repeats")
     # Timing blocks.
-    blocks = _blocks(ab)
-    dims = {}
     per_cell = collections.defaultdict(list)
+    ident = collections.defaultdict(set)
     for key, rows in blocks.items():
-        why, got = _check_block(key, rows, kern)
+        if key not in want:
+            continue
+        why, got = _check_block(key, rows, kern, plan[key[0]])
         if why:
             problems.append(f"ab: {key[0]} rep {key[1]}: {why}")
             continue
-        vals, kname = got
-        if key[0] not in pred:
-            problems.append(f"ab: {key[0]} has no committed prediction")
-            continue
+        vals, kname, uid = got
+        ident[key[0]].add((kname, uid))
         pk = {w["kernel"] for w in probed.get(key[0], {}).values()}
-        if pk and kname != next(iter(pk)):
+        if pk != {kname}:
             problems.append(f"ab: {key[0]} rep {key[1]}: timed kernel differs from the probed kernel")
-        d = tuple(rows[0][x] for x in DIMS)
-        if dims.setdefault(key[0], d) != d:
-            problems.append(f"ab: {key[0]} rep {key[1]}: dimensions differ from the cell's other reps")
         per_cell[key[0]].append((key[1], vals))
+    for cell, ids in ident.items():
+        if len(ids) != 1:
+            problems.append(f"ab: {cell} timed {len(ids)} different (kernel, UID) pairs across reps")
+    # Gates: column clause on exactly the timed solution and kernel, OFF/COL/E1.
+    gates = {}
+    for cell in pred:
+        kn = {w["kernel"] for w in probed.get(cell, {}).values()}
+        if len(kn) != 1 or plan[cell]["idx"] is None:
+            continue
+        for arm in ("OFF", "COL", "E1"):
+            dg, why = _gate_strict(Path(args.gate_dir) / f"gate_col_{cell}_{arm}.txt", cell, arm, plan[cell],
+                                   next(iter(kn)))
+            if dg is None:
+                problems.append(f"gate: {cell} {arm}: {why}")
+                continue
+            if arm != "OFF" and not why:
+                problems.append(f"gate: {cell} {arm} column clause FAILS")
+            gates[(cell, arm)] = dict(digest=dg, uniform=why)
     if problems:
         print(f"REJECTED: {len(problems)} problem(s); nothing written (exit 1)", file=sys.stderr)
         for p in problems:
@@ -476,11 +576,11 @@ def report(args):
                    else f"{p['pred_e1_vs_col_pct'][0]:+.2f}% as committed; scored as 100*(1/(1+COL/OFF)-1)",
                    verdict_e1_vs_col=v2,
                    word_off=p["word_off"], word_col=p["word_col"], word_e1=p["word_e1"],
-                   gate_col=f"{gates[(cell, 'COL')]['uniform']}/{gates[(cell, 'COL')]['ran']}",
-                   gate_e1=f"{gates[(cell, 'E1')]['uniform']}/{gates[(cell, 'E1')]['ran']}",
-                   digest_off=next(iter(gates[(cell, 'OFF')]['hashes'])),
-                   digest_col=next(iter(gates[(cell, 'COL')]['hashes'])),
-                   digest_e1=next(iter(gates[(cell, 'E1')]['hashes'])))
+                   gate_col=f"{int(gates[(cell, 'COL')]['uniform'])}/1",
+                   gate_e1=f"{int(gates[(cell, 'E1')]['uniform'])}/1",
+                   digest_off=gates[(cell, 'OFF')]['digest'],
+                   digest_col=gates[(cell, 'COL')]['digest'],
+                   digest_e1=gates[(cell, 'E1')]['digest'])
         out_rows.append(row)
     hdr = f"{'cell':<26} {'cls':<6} {'rule':<6} {'n':>2} {'floor':>6} {'COL/OFF':>8} {'E1/OFF':>8} {'E1/COL':>8}  E1/OFF  E1/COL"
     print(hdr)
@@ -639,13 +739,6 @@ def _ratio(a, b):
     return 100.0 * ((1.0 + a / 100.0) / (1.0 + b / 100.0) - 1.0)
 
 
-def _gate_algos(path):
-    try:
-        return set(re.findall(r"^ALGO (\d+) ", Path(path).read_text(), re.M))
-    except OSError:
-        return set()
-
-
 def inproc(args):
     rec = json.loads(Path(args.record).read_text())
     pred = {c["cell"]: c for c in rec["predicted"]["cells"]}
@@ -663,14 +756,13 @@ def inproc(args):
         if cell not in pred:
             continue
         p = pred[cell]
-        base = (cell, c["N_out"], c["K"], c["tokens"], c["a_type"].removesuffix("_r"),
-                c["b_type"].removesuffix("_r"), c["d_type"].removesuffix("_r"), c["solution_index"],
-                str(args.rounds))
-        sol = p["solution"] if isinstance(p["solution"], int) else \
-            int(re.search(r"\((\d+)\)", str(p["solution"]))[1]) if re.search(r"\((\d+)\)", str(p["solution"])) else None
-        if sol is None or (c["solution_index"] != "-1" and int(c["solution_index"]) != sol):
-            problems.append(f"{cell}: planned solution {c['solution_index']} vs record {p['solution']!r}")
+        pl = _plan(p)
+        row = (c["a_type"], c["b_type"], c["d_type"], c["N_out"], c["tokens"], c["K"], c["solution_index"])
+        if pl["idx"] is None or row != _dims_of(pl):
+            problems.append(f"{cell}: cells.csv {row} != the record's planned problem {_dims_of(pl)}")
             continue
+        base = (cell, pl["M"], pl["K"], pl["N"], pl["a"], pl["b"], pl["d"], pl["si"], str(args.rounds))
+        sol = pl["idx"]
         planned[cell] = sol
         pins, words = set(), {}
         for lib in ("e1", "col"):
@@ -705,16 +797,14 @@ def inproc(args):
                     runs[cell].append(dict(lib=lib, rep=rep, **t))
         if len(pins) != 1 or next(iter(pins))[0] != sol:
             problems.append(f"{cell}: pinned solutions/kernels {sorted(i for i, _k in pins)} != one solution {sol}")
+            continue
+        kernel = next(iter(pins))[1]
         for arm in ("OFF", "COL", "E1"):
-            gp = Path(args.gate_dir) / f"gate_col_{cell}_{arm}.txt"
-            g = _gate(gp)
-            if g is None or g["ran"] != 1 or g["refused"] != 0 or _gate_algos(gp) != {str(sol)}:
-                problems.append(f"gate: {cell} {arm} missing, did not run, or not the timed solution {sol}")
-                continue
-            if arm != "OFF" and not (g["uniform"] == 1 and g["nonuniform"] == 0 and g["all_one"]):
+            dg, why = _gate_strict(Path(args.gate_dir) / f"gate_col_{cell}_{arm}.txt", cell, arm, pl, kernel)
+            if dg is None:
+                problems.append(f"gate: {cell} {arm}: {why}")
+            elif arm != "OFF" and not why:
                 problems.append(f"gate: {cell} {arm} column clause FAILS")
-            if g["nonfinite"] or len(g["hashes"]) != 1:
-                problems.append(f"gate: {cell} {arm} non-finite output or the D digest changes between repeats")
     if problems:
         print(f"REJECTED: {len(problems)} problem(s); nothing written (exit 1)", file=sys.stderr)
         for p in problems:
@@ -817,6 +907,7 @@ def main():
     p.add_argument("--record", required=True)
     p.add_argument("--out")
     p.add_argument("--export-reducer")
+    p.add_argument("--reps", type=int, default=4, help="planned reps per cell (uso_col_parity_ab.sh REPEATS)")
     p.set_defaults(fn=report)
     p = sub.add_parser("inproc")
     p.add_argument("--dir", required=True)
