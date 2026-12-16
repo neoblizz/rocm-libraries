@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_tierrecovery.py MAG_REV SERVICE_REV [--detail] — matched split vs USO, no optimizer."""
+"""Usage: codex_review_tierrecovery.py MAG_REV SERVICE_REV [--detail] [--published] — split vs USO, no fit."""
 
 import argparse
 from collections import defaultdict
@@ -10,15 +10,16 @@ from statistics import geometric_mean, median
 from codex_review_archive2 import OUT, keyed
 from codex_review_common2 import HASH, ROSTER
 from codex_review_corefolds import cell_of, load, prices
+from codex_review_corev3 import strict_json
 from codex_review_disjoint import HISTORY
 from codex_review_graphrows import Snapshot, exact
 from codex_review_mag import digest, pair
-from codex_review_mag_id import close
+from codex_review_mag_id import binding, close
 from codex_review_queue import require
 from codex_review_tier3 import ARMS, price, problem
-from codex_review_tierfit import LEDGER, MODES, PRED, SPLIT, freeze_at
+from codex_review_tierfit import FIT, LEDGER, MODES, PRED, SPLIT, freeze_at
 from codex_review_tierraw import RAW, RELEASE, probes_checked, timings
-from codex_review_tierscore import check_ledger, errors, fold_vectors, ledger, published_paths
+from codex_review_tierscore import FOLDS, check_ledger, errors, fold_vectors, ledger, published_paths
 
 
 PENALTIES = {'SPLIT_OVERHEAD', 'REDUCTION_TRAFFIC', 'EXTRA_LAUNCH'}
@@ -98,7 +99,28 @@ def costs(model, row, vector, anchored):
     return terms
 
 
-def historical(model, source, service, vectors, detail):
+def check_report(snapshot, source, expected):
+    report = strict_json(snapshot, 'graph-mag-split-recovery-bound')
+    require(report['label'].startswith('post hoc') and set(report['arms']) == set(MODES) and
+            report['split_constants'] == binding(source, FIT) and report['section2_folds'] == binding(source, FOLDS),
+            'recovery header')
+    for mode, table in report['arms'].items():
+        saved = keyed(table['rows'], 'compensation_mid')
+        close(saved, expected[mode], mode)
+        missed = {row['compensation_mid'] for row in saved.values() if row['unreachable']}
+        require(table['unreachable'] == len(missed) == 6 and
+                missed == {mid for (mid,), row in saved.items() if row['edit_id'] in ('optb_b4', 'optb_b4c')}, mode)
+        summary = {}
+        for name in ('split_5_6', 'section2', 'bound_penalties_0'):
+            pairs = [(row[name], row['measured_vs_clamp_pct']) for row in saved.values()]
+            require(all(abs(row['measured_vs_clamp_pct']) > row['floor_pct'] for row in saved.values()), 'resolution')
+            summary[name] = errors(pairs) | dict(sign_agree=sum(pred * obs > 0 for pred, obs in pairs), sign_n=len(pairs))
+            print('published', mode, name, round(summary[name]['med_abs_log'], 7), 'rho',
+                  round(summary[name]['spearman'], 7), 'signs', summary[name]['sign_agree'])
+        close(table['summary'], summary, mode)
+
+
+def historical(model, source, service, vectors, detail, published=None):
     base = Snapshot(HISTORY)
     require(digest(service, ROSTER) == HASH, 'service roster')
     roster = keyed(service.csv(ROSTER).values(), 'mid')
@@ -107,6 +129,8 @@ def historical(model, source, service, vectors, detail):
     joins = keyed(service.csv(OUT + 'recovery.csv').values(), 'compensation_mid')
     require(joins.keys() == predictions.keys() and len(joins) == 12, 'split coverage')
     results = defaultdict(list)
+    previous = fold_vectors(source, model)
+    expected = defaultdict(dict)
     for index, item in joins.items():
         mid, = index
         first = item['trigger_mid'],
@@ -134,14 +158,28 @@ def historical(model, source, service, vectors, detail):
             close(float(predictions[index][f'split_{mode}_pct']), 100 * math.expm1(math.fsum(terms.values())),
                   'historical split price', 5.001e-7)
             bound, point = ratios(terms, control)
+            if published:
+                prior = previous[mode]
+                prior_bound, prior_point = ratios(costs(model, split, prior, mode == 'anchored'),
+                                                  costs(model, original, prior, mode == 'anchored'))
+                close(bound, prior_bound, mid)
+                floor = round(max(float(row['noise_pct']) for row in (split, original)), 3)
+                observation = float(item['canonical_pct'])
+                limit = 100 * (bound - 1)
+                expected[mode][index] = dict(trigger_mid=first[0], compensation_mid=mid, edit_id=item['action'],
+                                             edit=split['edit'], problem=item['problem'], measured_vs_clamp_pct=observation,
+                                             floor_pct=floor, split_5_6=100 * (point - 1), section2=100 * (prior_point - 1),
+                                             bound_penalties_0=limit, unreachable=limit > observation + floor)
             for label, measured in [('canonical', 1 + float(item['canonical_pct']) / 100),
                                     ('paired', geometric_mean(trials))]:
                 results[mode, label].append((mid, item['problem'], bound, point, measured, trials, null))
     for (mode, label), data in results.items():
         inspect(f'{mode}/{label}', data, detail)
+    if published:
+        check_report(published, source, expected)
 
 
-def audit(snapshot, service, raw, release, detail):
+def audit(snapshot, service, raw, release, detail, published=False):
     original, source, plan, probes, fit, _ = freeze_at(snapshot)
     _, devices = probes_checked(original, plan, probes, raw, release)
     complete = timings(original, plan, probes, raw, devices, s2=True)
@@ -152,7 +190,7 @@ def audit(snapshot, service, raw, release, detail):
             require(tuple(terms) == SPLIT and min(terms.values()) >= 0, 'penalty domain')
             vectors[mode].update(terms)
         design(model, source, plan, probes, vectors['anchored'], complete, detail)
-        historical(model, source, service, vectors, detail)
+        historical(model, source, service, vectors, detail, snapshot if published else None)
 
 
 if __name__ == '__main__':
@@ -160,7 +198,8 @@ if __name__ == '__main__':
     parser.add_argument('mag')
     parser.add_argument('service')
     parser.add_argument('--detail', action='store_true')
+    parser.add_argument('--published', action='store_true')
     parser.add_argument('--raw', type=Path, default=RAW)
     parser.add_argument('--release', type=Path, default=RELEASE)
     args = parser.parse_args()
-    audit(Snapshot(args.mag), Snapshot(args.service), args.raw, args.release, args.detail)
+    audit(Snapshot(args.mag), Snapshot(args.service), args.raw, args.release, args.detail, args.published)

@@ -16,6 +16,7 @@
     "path": "trigger_mid and compensation_mid -> resolved graph actions -> 100*(exp(log_compensation - log_trigger)-1); unequal actions cannot validate a proposal",
     "hypothesis": "One generic split choice cannot represent g=4/8/16, runtime g=8 and coalesced g=4 together. A wildcard StreamK trigger omits queue geometry. At least one split and one S/Q comparison must change or abstain. Fixed matching rows must not change.",
     "matching_price_change_pp": 0,
+    "admission_diagnostic": {"revision": "e3851753abc", "catalogue_admitted_of_13": 8, "bound_admitted_of_10": 5, "archive_corruption_observed": false, "evidence": ["tools/codex_review_catfaults.py:faults,check", "notes/codex-review-3.md:Round 58"]},
     "latency_pct": null
   },
   "measured_delta": {

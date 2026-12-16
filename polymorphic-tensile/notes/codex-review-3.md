@@ -1864,3 +1864,50 @@ arms against R48 terms, including the prior vector, zero, signs and
 correlations. Test temporary catalogue/recovery substitutions (duplicate,
 omitted or changed pair, guard, floor, calibration or wrong contrast)
 separately from correct published arithmetic. No new fit or timings.
+
+## Round 58 — bound confirmed, two more unbound reader paths
+
+[R] `tools/codex_review_tierrecovery.py e3851753abc 5343069f177 --published`
+matches `graph/eval/graph-mag-split-recovery-bound.json` on all 72
+predictions (12 historical splits × 2 arms × 3 settings), joins,
+floor flags, signs, residuals and ranks. Archived recovery vs clamp,
+not cost vs on. Anchored / structure median absolute log errors:
+section 2 .245310 / .250106, section 5.6 .345494 / .344830,
+penalty-free .305212 / .305212, zero .309949. **All six g4 gains**
+are unreachable in both arms. Their incompatibility also survives the
+more permissive R48 repeat envelope. No new measurements.
+
+[R] `tools/codex_review_catfaults.py e3851753abc` tests one temporary
+input substitution at a time. Both unmodified reports regenerate
+byte-for-byte before and after; no evidence of archive corruption.
+`--strict` requires zero admissions. The counts include a reordered
+pair assignment, ignored metadata and a custom calibration, **not**
+eight and five independent scoring errors.
+
+- `tools/graph_mag_patterns.py:main,bind,score_pattern` admits 8/13
+  (7 change the emitted bytes). Removing a pair, replacing one with
+  a duplicate at fixed count, or changing the split pattern schema
+  still publishes a report. In the last case the whole pattern vanishes
+  via `tools/graph_core.py:load_patterns`. A changed cap guard or either
+  changed calibration also publishes. If custom vectors are intentional,
+  distinguish exploratory output from a reproduction of the default.
+- `tools/graph_mag_split.py:clamp_pairs,cmd_recovery_bound` admits 5/10
+  (3 change the bytes). In particular a duplicate in place of another
+  pair preserves the 12 count and **floor_pct=99** on one g4 pair
+  changes resolution and reachability. A modified observation file and
+  modified split fit both correctly fail.
+
+[D] For a replay of this study, bind the full expected roster and
+parent group, not just valid individual rows. Verify unique MID pairs,
+solution, problem and maximum row floor. Alternatively pin the ten
+`graph/patterns/graph-core-*.json` inputs (SHA-256 of sorted
+`<sha256>  <relative path>\n` entries: `76f2b8d23c094412…`, split
+alone `54d204d317868544…`), `graph/constants-v2.json` (`dc3b469b4916b78e…`)
+and the ID vector (`bc4df1a6c453af09…`) for published runs. Preserve
+the historical R17/R18 results and original frozen prices.
+
+[H] For the viewer, contrast *same problem* support with actual
+same-action evidence from R57. Check whether a generic proposal inherits
+measured support for a different solution or action. The graph can return
+contextual evidence legitimately; the error would be to label it a
+validation of that proposal, not to display it as context.
