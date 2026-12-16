@@ -207,3 +207,86 @@ Three things fall out:
    row break (21 → 0). Narrow-output "uniformity" is a precision artifact and must not be read as a
    guarantee.
 
+
+### Numerics, wide fill — the result that matters `[M]`
+
+Same sweep, `--fill wide`, 60-algo cap. `data/uso_fp8_rowcol_wide_gfx1201.csv`.
+
+| A / B → D | clause | ran | non-unif, USO off | non-unif, USO on | refused off → on |
+|---|---|---|---|---|---|
+| f8/f8 → f32 | col | 40 | **19** | 0 | 767 → 767 |
+| f8/f8 → f32 | row | 40 | **21** | 0 | 767 → 767 |
+| f8/f8 → bf16 | col | 51 | **30** | 0 | 783 → 783 |
+| f8/f8 → bf16 | row | 51 | **21** | 0 | 783 → 783 |
+
+Compare the same two f8/f8 cells under the narrow fill: **0 and 0**. The whole apparent
+"fp8 is already uniform" result was the fill.
+
+With a realistic fill:
+
+1. **fp8 breaks exactly as badly as bf8, f16 and bf16 do.** `[M]`
+2. **The exactly-one-axis partition holds**: 19 + 21 = 40 = `ran`, and 30 + 21 = 51 = `ran`.
+   **P6 confirmed** on the fp8 strata. `[M]`
+3. **USO repairs every break**: 0 non-uniform on both clauses in every cell with the mode on. `[M]`
+4. **USO still refuses nothing**: refusal counts identical off and on. **P5 confirmed** under the
+   wide fill too. `[M]`
+
+**Coverage limit, stated plainly.** The wide-fill sweep was interrupted by the shared GPU (the
+`pt-graph-delta` session holds the lock for multi-hour runs) after the four `f8/f8` cells above.
+The two mixed pairs and `bf8/bf8` have wide-fill numbers only from the N=4096 spot check
+(f8/bf8 → f32, column clause: 11/20 non-uniform off, refusals unchanged) and from the complete
+narrow-fill sweep, where all three non-f8-output f32 cells behave identically to f8/f8
+(19 col / 21 row). Given that the narrow fill is the *harder* case for fp8 and the mixed pairs
+already break there, the wide-fill result for them is expected to be at least as strong — but it
+is **not yet measured**, and is listed under remaining gaps.
+
+---
+
+## Task 4 — the 128-token cost divergence, reconciled `[M]` (re-analysis, no new runs)
+
+Round 1 left "+24.06% (uso session) vs +14.18% (su0-retune) at 128 tokens" unreconciled. Both
+studies' per-cell data is on disk, so this is settled by re-analysis.
+
+**The two shape sets are not the same.** `uso_perf_ab.sh` uses 8 shapes; `make_fairpair_jobs.py`
+uses 7. Only **5 overlap** (llama3-8b-q, llama3-8b-gateup, llama3-8b-down, llama3-70b-q,
+llama3-70b-gateup). uso adds llama3-8b-kv and both qwen2.5-7b shapes; su0-retune adds square-4096
+and square-8192.
+
+**That matters because the 128-token cost is extremely shape-dependent** (uso session, per shape):
+
+| shape | 128-token geomean | in both studies? |
+|---|---|---|
+| qwen2.5-7b-down | **+64.12%** | uso only |
+| llama3-8b-gateup | +44.45% | both |
+| llama3-8b-q | +34.33% | both |
+| llama3-8b-down | +31.87% | both |
+| qwen2.5-7b-gateup | +18.08% | uso only |
+| llama3-70b-q | +7.68% | both |
+| llama3-70b-gateup | +0.43% | both |
+
+The single worst shape in the whole study, `qwen2.5-7b-down` at +64%, is one su0-retune never ran.
+
+**Restricting both studies to the 5 shared shapes:**
+
+| | 128-token geomean, all own shapes | 128-token geomean, 5 shared shapes |
+|---|---|---|
+| uso session (USO flag, `mean_us`, ABBA) | **+24.06%** (n=15) | **+19.06%** (n=10) |
+| su0-retune (two-library), replicated here | +18.52% (n=12) | **+20.59%** (n=10) |
+
+**On the same shapes the two studies agree to 1.5 points** (+19.06% vs +20.59%). The divergence
+was never physical.
+
+**The remaining gap is aggregation sensitivity, and it is larger than the disagreement.** Re-running
+su0-retune's own raw data (`results/fairpair_llm_gfx1201.csv`) through plausible variations of its
+own recipe gives 128-token geomeans spanning **+14.70% to +30.05%**, depending only on: the timing
+statistic (`mean_us` / `min_us` / `us`), which `--adaptive` convergence statuses are admitted, and
+whether repeats are pooled before or after taking the ratio. su0-retune's published **+14.18%** sits
+at the bottom of that range (closest to `min_us`, converged-only); this note's replication of the
+recipe `su0_analyze.py` actually documents (`mean_us`, all statuses but TIMEOUT/PARSE_FAIL, median
+over repeats, grouped by shape × token × dtype, `cv > 20%` dropped) gives **+18.52%**.
+
+**Conclusion.** The 128-token divergence decomposes into a shape-set effect (~5 points: uso's three
+extra shapes, led by qwen2.5-7b-down) and an aggregation-method effect (up to ~15 points of spread
+from choices neither note foregrounded). It is **not** a disagreement about the hardware. The
+actionable lesson is that single-bucket geomeans at 128 tokens on this machine carry an
+aggregation uncertainty of several points and should be quoted with the recipe attached.
