@@ -540,6 +540,50 @@ structural reason to expect the fp8 cost curve to differ in kind from the f16 on
 
 ---
 
+## Reproducing this
+
+All of it runs against the shared read-only baseline build `~/pt-build/gfx1201/release`; nothing
+here rebuilds hipBLASLt. Raw data lands in `~/pt-data/uso-fp8/` (not committed); the committed
+summaries are the `data/uso_fp8_*.csv` and `data/logic_dtype_map_gfx1201.csv` files cited above.
+
+```bash
+# 1. Decode every shipped logic ProblemType into hipblaslt-bench args (CPU, <1 s).
+python3 tools/logic_dtype_map.py --format csv > data/logic_dtype_map_gfx1201.csv
+python3 tools/logic_dtype_map.py --unique-codes        # human-readable form
+
+# 2. Build the row/column harness (CPU only, no GPU lock needed).
+OUT_BIN=~/pt-data/uso-fp8/rowcol_harness_v2 bench/gfx1201/build_rowcol_harness.sh
+
+# 3. The fill result: same cell, two fills. 0/20 vs 11/20 non-uniform.
+for F in narrow wide; do
+  orchestration/gpu-lock.sh ~/pt-data/uso-fp8/rowcol_harness_v2 4096 2048 4096 \
+    --mode col --a-type f8 --b-type f8 --d-type f32 --layout TN --uso 0 \
+    --all --max-solutions 20 --fill $F | grep ^SUMMARY
+done
+
+# 4. Gate + numerics over the fp8/bf8 strata (resumable; ~5 s per cell when the GPU is free).
+HARNESS=~/pt-data/uso-fp8/rowcol_harness_v2 bench/gfx1201/uso_fp8_rowcol_sweep.sh -f wide -m 60
+
+# 5. P8: the threshold test. No algo cap, so small-MT_N solutions are included.
+HARNESS=~/pt-data/uso-fp8/rowcol_harness_v2 bench/gfx1201/uso_fp8_threshold_sweep.sh \
+  -f wide -n "16 32 64 128" -t "f16:f16:f16 f8:f8:f32"
+python3 tools/uso_predictor.py score --raw-glob "$HOME/pt-data/uso-fp8/raw/thr_*_uso0_*.txt"
+
+# 6. The policy, end to end. Takes the GPU lock PER CELL -- do not wrap it in gpu-lock.sh.
+bench/gfx1201/uso_policy_ab.sh --mt-n-min 16 -r 2 -m "16 64" \
+  -t "f16_r:f16_r:f16_r f8_r:bf8_r:f32_r"
+python3 bench/gfx1201/analyze_uso_fp8_perf.py ~/pt-data/uso-fp8/uso_policy_ab.csv --mode policy
+
+# 7. Task 4's reconciliation is pure re-analysis of committed round-1 data:
+#    results/uso_perf_cells.csv and results/fairpair_llm_gfx1201.csv.
+```
+
+All paths are relative to `polymorphic-tensile/`. `--mt-n-min` must be *measured* for the problem
+type (step 5 prints `MTn_min`), not assumed — assuming it is exactly how round 1's threshold came
+out wrong.
+
+---
+
 ## Remaining gaps, stated plainly
 
 1. **Task 2 is unmeasured** (above): no fp8/bf8 cost-by-token-band numbers.
