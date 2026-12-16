@@ -34,10 +34,17 @@ Three results, in decreasing order of how much they change the round-1 picture.
    so no summation order is observable. With a realistic wide-dynamic-range fill the same cell
    breaks on 11/20 solutions. Any uniformity claim for fp8 must state its fill.
 
-3. **USO refuses nothing on the fp8/bf8 strata either**, including both mixed-input pairs —
-   confirming round 1's P2 on the 288 rows it could not reach.
+3. **Which axis breaks is not predictable from the layout on fp8, nor even from the macro-tile.**
+   Round 1's "TN ⇒ the token (column) axis is the one at risk" was an empirical regularity of the
+   f16 solutions it sampled, not a structural law. On fp8 TN the split is **21 row / 19 column**
+   out of 40 — and five solutions sharing the *same* `MT128x128x64` macro-tile split 1 row / 4
+   column. A per-GEMM policy therefore cannot discriminate by axis.
 
-Further results on the per-GEMM policy's safety are in Task 3 below.
+4. **USO refuses nothing on the fp8/bf8 strata either**, including both mixed-input pairs, under
+   both fills — confirming round 1's P2 on the 288 rows it could not reach. And where there is a
+   break, USO repairs it: 0 non-uniform solutions with the mode on, in every cell measured.
+
+Result 3 feeds directly into the per-GEMM policy's safety, which is Task 3 below.
 
 ---
 
@@ -382,3 +389,38 @@ the *resolved* mapping is split **21 / 19** across the admissible set rather tha
 solutions, and that is precisely why it can buy one-axis uniformity at a cost below USO's. The
 compensation itself is `pt/graph-delta`'s and `pt/staggeru`'s; it is deliberately not repeated
 here.
+
+### What the policy can actually save — projection onto round 1's measured costs `[M]` + projection
+
+Before any new timing run, the policy's value can be bounded from data already on disk. A GEMM
+where the policy says OFF runs the shipped path *by construction*, so it contributes a delta of
+exactly 0; a GEMM where it says ON contributes that cell's already-measured USO delta. Replaying
+round 1's 87 surviving per-cell measurements (`results/uso_perf_cells.csv`) through each candidate
+policy:
+
+| policy | n | projected geomean cost | vs always-on | token bands left OFF |
+|---|---|---|---|---|
+| always on (round 1 baseline) | 87 | **+5.87%** | — | — |
+| `tokens >= 128` (round 1's proposal) | 87 | **+4.88%** | **−0.99%** | 1, 16 |
+| `tokens >= 17` (the conservative `MT_N_min = 16` rule) | 87 | **+4.88%** | **−0.99%** | 1, 16 |
+
+Two uncomfortable readings, both of which qualify round 1's conclusion:
+
+1. **The per-GEMM policy recovers about one percentage point of the 5.87%, not the bulk of it.**
+   Round 1's argument was that "USO is most expensive exactly where it buys nothing". That is true
+   of the 16-token band (+9.45% cost, 0/60 solutions broken) — but the band that dominates the
+   geomean is 128 tokens at **+24.06%**, and round 1 itself measured 43/60 solutions breaking
+   there. USO is expensive *and* needed at 128 tokens, so no correctness-preserving policy can
+   switch it off. The expensive band and the necessary band are the same band.
+2. **Round 1's token grid cannot distinguish the two thresholds at all.** The sampled counts are
+   {1, 16, 128, 512, 2048, 8192}; nothing lies in [17, 127], so `tokens >= 128` and
+   `tokens >= 17` make identical decisions on every measured cell. The threshold question P8 raises
+   is therefore invisible in the existing data and needs measurement at 32 and 64 tokens — which is
+   exactly what `uso_fp8_threshold_sweep.sh` targets for correctness, and what a cost run at those
+   two counts would settle for performance.
+
+This is a **projection from measurements, not a measurement**: it assumes the OFF decision costs
+the shipped path (true by construction) and that the sampled grid is representative of the
+workload mix. It is labelled as such and the end-to-end run (`bench/gfx1201/uso_policy_ab.sh`,
+three arms OFF/ON/POL, ABBA-interleaved with a measured noise floor) remains the validating
+experiment.
