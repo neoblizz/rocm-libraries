@@ -350,7 +350,7 @@ whenever a stagger is issued at all — it cannot discriminate by axis.
 
 ---
 
-## Task 3 — is the proposed policy threshold safe? (design and prediction)
+## Task 3 — the per-GEMM policy: is it safe, and what does it save?
 
 Round 1 proposed: *enable USO per GEMM when the closed-form rule says equivalence would break,
 which for a TN `nn.Linear` reduces to roughly `tokens >= 128`.*
@@ -374,66 +374,6 @@ stagger is plausible there: `numMT_N = 4`, so `L2Tile_N = min(|WGM|, 4)` can be 
 `N ∈ {16, 32, 64, 128, 256, 512}` with **no algo cap**, so small-tile solutions are actually
 included, scored per solution by `tools/uso_predictor.py score` (the number that decides safety is
 **misses** — predicted uniform but actually non-uniform).
-
-### What the policy can actually save — projection onto round 1's measured costs `[M]` + projection
-
-Before any new timing run, the policy's value can be bounded from data already on disk. A GEMM
-where the policy says OFF runs the shipped path *by construction*, so it contributes a delta of
-exactly 0; a GEMM where it says ON contributes that cell's already-measured USO delta. Replaying
-round 1's 87 surviving per-cell measurements (`results/uso_perf_cells.csv`) through each candidate
-policy:
-
-| policy | n | projected geomean cost | vs always-on | token bands left OFF |
-|---|---|---|---|---|
-| always on (round 1 baseline) | 87 | **+5.87%** | — | — |
-| `tokens >= 128` (round 1's proposal) | 87 | **+4.88%** | **−0.99%** | 1, 16 |
-| `tokens >= 17` (the conservative `MT_N_min = 16` rule) | 87 | **+4.88%** | **−0.99%** | 1, 16 |
-
-Two uncomfortable readings, both of which qualify round 1's conclusion:
-
-1. **The per-GEMM policy recovers about one percentage point of the 5.87%, not the bulk of it.**
-   Round 1's argument was that "USO is most expensive exactly where it buys nothing". That is true
-   of the 16-token band (+9.45% cost, 0/60 solutions broken) — but the band that dominates the
-   geomean is 128 tokens at **+24.06%**, and round 1 itself measured 43/60 solutions breaking
-   there. USO is expensive *and* needed at 128 tokens, so no correctness-preserving policy can
-   switch it off. The expensive band and the necessary band are the same band.
-2. **Round 1's token grid cannot distinguish the two thresholds at all.** The sampled counts are
-   {1, 16, 128, 512, 2048, 8192}; nothing lies in [17, 127], so `tokens >= 128` and
-   `tokens >= 17` make identical decisions on every measured cell. The threshold question P8 raises
-   is therefore invisible in the existing data and needs measurement at 32 and 64 tokens — which is
-   exactly what `uso_fp8_threshold_sweep.sh` targets for correctness, and what a cost run at those
-   two counts would settle for performance.
-
-This is a **projection from measurements, not a measurement**: it assumes the OFF decision costs
-the shipped path (true by construction) and that the sampled grid is representative of the
-workload mix. It is labelled as such and the end-to-end run (`bench/gfx1201/uso_policy_ab.sh`,
-three arms OFF/ON/POL, ABBA-interleaved with a measured noise floor) remains the validating
-experiment.
-
-### The conservative rule scored per solution, at N = 4096 `[M]`
-
-`tools/uso_predictor.py score` applied to the wide-fill f8/f8 → f32 column-clause run
-(M=4096 K=2048 N=4096 TN, mode off, 40 solutions):
-
-| N | algos | MT_N min | predicted break | actually broke | **misses** | false positives |
-|---|---|---|---|---|---|---|
-| 4096 | 40 | 16 | 40 | 19 | **0** | 21 |
-
-**Zero misses** — the rule never declares a solution uniform that actually broke. That is the
-property a policy needs: a miss is a correctness failure (USO left off on a GEMM whose equivalence
-breaks), whereas a false positive is only a cost (USO enabled where it was not needed).
-
-The 21 false positives are exactly the solutions that broke the **row** clause instead, which the
-column-clause rule does not model. This quantifies the trade the previous section describes: the
-rule is *safe* but over-triggers by precisely the mapping split, so on fp8 it enables USO on about
-twice as many GEMMs as the column clause alone would require — and, given that the row clause is
-equally part of the contract, that over-triggering is the correct behaviour rather than waste.
-
-What this does **not** yet settle is P8: all of the above is at N = 4096, far above any candidate
-threshold. The miss count at N = 32 and N = 64, where the rule starts saying "uniform", is the
-measurement that decides whether `tokens >= 128` is safe.
-
----
 
 ### P8 resolved: the `tokens >= 128` threshold is UNSAFE `[M]`
 
@@ -482,7 +422,9 @@ Two supporting results from the same runs:
 | f8/f8 → f32 | 128 | 40 | 16 | 22 | 9 | **0** | 13 |
 
 **Zero misses in all eight cells — 3 288 solution-verdicts in total** (782 + 40 solutions at each
-of N ∈ {16, 32, 64, 128}, plus the 40 at N=4096 scored earlier). The rule never declares a solution
+of N ∈ {16, 32, 64, 128}), and zero again on a separate N = 4096 run of the wide-fill f8/f8 → f32
+column sweep (40 solutions: 40 predicted to break, 19 did, 0 misses, 21 false positives — the 21
+being exactly the row-clause breakers). The rule never declares a solution
 uniform that actually broke, so it is sound as the basis for a policy. Its false positives are the
 solutions whose resolved mapping is 0 — they break the *row* clause instead, which the
 column-clause rule does not model and which the contract requires anyway.
@@ -498,9 +440,8 @@ than a sample:
 > enable USO ⟺ `axis_extent > MT_min_along_that_axis`, over the solutions the library may pick.
 
 On gfx1201 `MT_N_min = 16`, so for a TN `nn.Linear` this is **`tokens >= 17`**, not
-`tokens >= 128`. Combined with the cost projection above, that is the honest bottom line: the
-safe policy switches USO off only below 17 tokens, and recovers about **one** point of the 5.87%
-always-on cost rather than the bulk of it.
+`tokens >= 128`. What that costs is the next two sections: its OFF decisions are sound, and it
+recovers about **one** point of the 5.87% always-on cost rather than the bulk of it.
 
 ---
 
@@ -523,6 +464,41 @@ decisions are sound on this arch, and the margin is exactly one token count wide
 same sweep finds 127 of 782 broken. Had the threshold been left at round 1's `tokens >= 128`, the
 same table at N = 32 and N = 64 would have shown **127 and 129 violations**, which is why that
 threshold is rejected above.
+
+### What the policy can save — projection onto round 1's measured costs
+
+Before any new timing run, the policy's value can be bounded from data already on disk. A GEMM
+where the policy says OFF runs the shipped path *by construction*, so it contributes a delta of
+exactly 0; a GEMM where it says ON contributes that cell's already-measured USO delta. Replaying
+round 1's 87 surviving per-cell measurements (`results/uso_perf_cells.csv`) through each candidate
+policy:
+
+| policy | n | projected geomean cost | vs always-on | token bands left OFF |
+|---|---|---|---|---|
+| always on (round 1 baseline) | 87 | **+5.87%** | — | — |
+| `tokens >= 128` (round 1's proposal) | 87 | **+4.88%** | **−0.99%** | 1, 16 |
+| `tokens >= 17` (the conservative `MT_N_min = 16` rule) | 87 | **+4.88%** | **−0.99%** | 1, 16 |
+
+Two uncomfortable readings, both of which qualify round 1's conclusion:
+
+1. **The per-GEMM policy recovers about one percentage point of the 5.87%, not the bulk of it.**
+   Round 1's argument was that "USO is most expensive exactly where it buys nothing". That is true
+   of the 16-token band (+9.45% cost, 0/60 solutions broken) — but the band that dominates the
+   geomean is 128 tokens at **+24.06%**, and round 1 itself measured 43/60 solutions breaking
+   there. USO is expensive *and* needed at 128 tokens, so no correctness-preserving policy can
+   switch it off. The expensive band and the necessary band are the same band.
+2. **Round 1's token grid cannot distinguish the two thresholds at all.** The sampled counts are
+   {1, 16, 128, 512, 2048, 8192}; nothing lies in [17, 127], so `tokens >= 128` and
+   `tokens >= 17` make identical decisions on every measured cell. The threshold question P8 raises
+   is therefore invisible in the existing data and needs measurement at 32 and 64 tokens — which is
+   exactly what `uso_fp8_threshold_sweep.sh` targets for correctness, and what a cost run at those
+   two counts would settle for performance.
+
+This is a **projection from measurements, not a measurement**: it assumes the OFF decision costs
+the shipped path (true by construction) and that the sampled grid is representative of the
+workload mix. It is labelled as such and the end-to-end run (`bench/gfx1201/uso_policy_ab.sh`,
+three arms OFF/ON/POL, ABBA-interleaved with a measured noise floor) remains the validating
+experiment.
 
 ---
 
