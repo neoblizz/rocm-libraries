@@ -1,0 +1,41 @@
+arch,group,file,solution,mt0,mt1,depthu,gsu_in,variant,accepted,instructions,d_instr,sgpr,vgpr,lds,gsu_out,accumulation,persistent,note
+gfx950,GridBased,gfx950_Cijk_Ailk_Bjlk_HSS_BH_Bias_GG_AS_SAV_UserArgs.yaml,0,16,16,32,1,base,yes,6548,0,70,53,6656,1,MultipleBuffer,False,
+gfx950,GridBased,gfx950_Cijk_Ailk_Bjlk_HSS_BH_Bias_GG_AS_SAV_UserArgs.yaml,0,16,16,32,1,sk3,error,,,,,,,,,"Exception: !! Warning: Any rejection of a LibraryLogic is not expected, please check.         SolutionIndex: 0 (or Soluti"
+gfx950,GridBased,gfx950_Cijk_Ailk_Bjlk_HSS_BH_Bias_GG_AS_SAV_UserArgs.yaml,0,16,16,32,1,sk5,error,,,,,,,,,"Exception: !! Warning: Any rejection of a LibraryLogic is not expected, please check.         SolutionIndex: 0 (or Soluti"
+gfx950,GridBased,gfx950_Cijk_Ailk_Bjlk_HSS_BH_Bias_GG_AS_SAV_UserArgs.yaml,0,16,16,32,1,sk5_ws,error,,,,,,,,,"Exception: !! Warning: Any rejection of a LibraryLogic is not expected, please check.         SolutionIndex: 0 (or Soluti"
+gfx950,GridBased,gfx950_Cijk_Alik_Bjlk_C_B_UserArgs.yaml,2,32,32,8,1,base,yes,2394,0,72,53,12416,1,MultipleBuffer,False,
+gfx950,GridBased,gfx950_Cijk_Alik_Bjlk_C_B_UserArgs.yaml,2,32,32,8,1,sk3,yes,2528,134,86,56,12416,0,PartialsBuffer,True,
+gfx950,GridBased,gfx950_Cijk_Alik_Bjlk_C_B_UserArgs.yaml,2,32,32,8,1,sk5,yes,2904,510,88,56,12416,0,PartialsBuffer,True,
+gfx950,GridBased,gfx950_Cijk_Alik_Bjlk_C_B_UserArgs.yaml,2,32,32,8,1,sk5_ws,yes,2948,554,88,56,12416,0,PartialsBuffer,True,
+gfx950,GridBased,gfx950_Cijk_Ailk_Bjlk_BBS_BH_Bias_BiasSrcB_SAV_UserArgs.yaml,0,32,32,32,1,base,yes,2866,0,70,55,8192,1,MultipleBuffer,False,
+gfx950,GridBased,gfx950_Cijk_Ailk_Bjlk_BBS_BH_Bias_BiasSrcB_SAV_UserArgs.yaml,0,32,32,32,1,sk3,yes,2808,-58,86,56,8192,0,PartialsBuffer,True,
+gfx950,GridBased,gfx950_Cijk_Ailk_Bjlk_BBS_BH_Bias_BiasSrcB_SAV_UserArgs.yaml,0,32,32,32,1,sk5,yes,3183,317,86,56,8192,0,PartialsBuffer,True,
+gfx950,GridBased,gfx950_Cijk_Ailk_Bjlk_BBS_BH_Bias_BiasSrcB_SAV_UserArgs.yaml,0,32,32,32,1,sk5_ws,yes,3227,361,88,56,8192,0,PartialsBuffer,True,
+gfx950,GridBased,gfx950_Cijk_Ailk_Bljk_I8IS_BH_HAS_Bias_HAS_SAV_UserArgs.yaml,0,32,32,32,2,base,yes,10939,0,64,48,4096,2,MultipleBuffer,False,
+gfx950,GridBased,gfx950_Cijk_Ailk_Bljk_I8IS_BH_HAS_Bias_HAS_SAV_UserArgs.yaml,0,32,32,32,2,sk3,yes,11340,401,90,48,4096,0,PartialsBuffer,True,
+gfx950,GridBased,gfx950_Cijk_Ailk_Bljk_I8IS_BH_HAS_Bias_HAS_SAV_UserArgs.yaml,0,32,32,32,2,sk5,yes,11864,925,90,48,4096,0,PartialsBuffer,True,
+gfx950,GridBased,gfx950_Cijk_Ailk_Bljk_I8IS_BH_HAS_Bias_HAS_SAV_UserArgs.yaml,0,32,32,32,2,sk5_ws,yes,11908,969,90,48,4096,0,PartialsBuffer,True,
+gfx950,GridBased,gfx950_Cijk_Alik_Bjlk_HSS_BH_Bias_AH_SAV.yaml,0,32,32,32,1,base,yes,4685,0,76,53,12672,1,MultipleBuffer,False,
+gfx950,GridBased,gfx950_Cijk_Alik_Bjlk_HSS_BH_Bias_AH_SAV.yaml,0,32,32,32,1,sk3,yes,4393,-292,90,56,12672,0,PartialsBuffer,True,
+gfx950,GridBased,gfx950_Cijk_Alik_Bjlk_HSS_BH_Bias_AH_SAV.yaml,0,32,32,32,1,sk5,yes,4768,83,92,56,12672,0,PartialsBuffer,True,
+gfx950,GridBased,gfx950_Cijk_Alik_Bjlk_HSS_BH_Bias_AH_SAV.yaml,0,32,32,32,1,sk5_ws,yes,4812,127,92,56,12672,0,PartialsBuffer,True,
+gfx950,GridBased,gfx950_Cijk_Ailk_Bljk_BBS_BH_Bias_BiasSrcD_GradB_AS_SAV_UserArgs.yaml,2,32,32,64,1,base,yes,4294,0,70,72,25856,1,MultipleBuffer,False,
+gfx950,GridBased,gfx950_Cijk_Ailk_Bljk_BBS_BH_Bias_BiasSrcD_GradB_AS_SAV_UserArgs.yaml,2,32,32,64,1,sk3,yes,4067,-227,94,72,25856,0,PartialsBuffer,True,
+gfx950,GridBased,gfx950_Cijk_Ailk_Bljk_BBS_BH_Bias_BiasSrcD_GradB_AS_SAV_UserArgs.yaml,2,32,32,64,1,sk5,yes,4442,148,94,72,25856,0,PartialsBuffer,True,
+gfx950,GridBased,gfx950_Cijk_Ailk_Bljk_BBS_BH_Bias_BiasSrcD_GradB_AS_SAV_UserArgs.yaml,2,32,32,64,1,sk5_ws,yes,4486,192,94,72,25856,0,PartialsBuffer,True,
+gfx950,GridBased,gfx950_Cijk_Ailk_Bljk_BBS_BH_Bias_BiasSrcD_GradB_AS_SAV_UserArgs.yaml,3,16,64,64,2,base,yes,4197,0,70,73,28928,2,MultipleBuffer,False,
+gfx950,GridBased,gfx950_Cijk_Ailk_Bljk_BBS_BH_Bias_BiasSrcD_GradB_AS_SAV_UserArgs.yaml,3,16,64,64,2,sk3,yes,3974,-223,94,73,28928,0,PartialsBuffer,True,
+gfx950,GridBased,gfx950_Cijk_Ailk_Bljk_BBS_BH_Bias_BiasSrcD_GradB_AS_SAV_UserArgs.yaml,3,16,64,64,2,sk5,yes,4349,152,94,73,28928,0,PartialsBuffer,True,
+gfx950,GridBased,gfx950_Cijk_Ailk_Bljk_BBS_BH_Bias_BiasSrcD_GradB_AS_SAV_UserArgs.yaml,3,16,64,64,2,sk5_ws,yes,4393,196,94,73,28928,0,PartialsBuffer,True,
+gfx950,GridBased,gfx950_Cijk_Ailk_Bljk_I8II_BH_AI_SAV_UserArgs.yaml,2,64,64,64,1,base,yes,6472,0,70,72,16384,1,MultipleBuffer,False,
+gfx950,GridBased,gfx950_Cijk_Ailk_Bljk_I8II_BH_AI_SAV_UserArgs.yaml,2,64,64,64,1,sk3,yes,6235,-237,84,72,16384,0,PartialsBuffer,True,
+gfx950,GridBased,gfx950_Cijk_Ailk_Bljk_I8II_BH_AI_SAV_UserArgs.yaml,2,64,64,64,1,sk5,yes,6756,284,86,72,16384,0,PartialsBuffer,True,
+gfx950,GridBased,gfx950_Cijk_Ailk_Bljk_I8II_BH_AI_SAV_UserArgs.yaml,2,64,64,64,1,sk5_ws,yes,6800,328,86,72,16384,0,PartialsBuffer,True,
+gfx950,GridBased,gfx950_Cijk_Alik_Bljk_F8HS_MXAE8B32_MXBE8B32_BH_Bias_GG_HA_S_SAB_SAV_UserArgs.yaml,0,64,64,256,1,base,yes,13821,0,82,87,81920,1,MultipleBuffer,False,
+gfx950,GridBased,gfx950_Cijk_Alik_Bljk_F8HS_MXAE8B32_MXBE8B32_BH_Bias_GG_HA_S_SAB_SAV_UserArgs.yaml,0,64,64,256,1,sk3,error,,,,,,,,,"Exception: !! Warning: Any rejection of a LibraryLogic is not expected, please check.         SolutionIndex: 0 (or Soluti"
+gfx950,GridBased,gfx950_Cijk_Alik_Bljk_F8HS_MXAE8B32_MXBE8B32_BH_Bias_GG_HA_S_SAB_SAV_UserArgs.yaml,0,64,64,256,1,sk5,error,,,,,,,,,"Exception: !! Warning: Any rejection of a LibraryLogic is not expected, please check.         SolutionIndex: 0 (or Soluti"
+gfx950,GridBased,gfx950_Cijk_Alik_Bljk_F8HS_MXAE8B32_MXBE8B32_BH_Bias_GG_HA_S_SAB_SAV_UserArgs.yaml,0,64,64,256,1,sk5_ws,error,,,,,,,,,"Exception: !! Warning: Any rejection of a LibraryLogic is not expected, please check.         SolutionIndex: 0 (or Soluti"
+gfx950,GridBased,gfx950_Cijk_Ailk_Bjlk_HHS_BH_Bias_BiasSrcD_Grad_AH_SAV.yaml,0,128,256,32,1,base,yes,70509,0,72,95,24576,1,MultipleBuffer,False,
+gfx950,GridBased,gfx950_Cijk_Ailk_Bjlk_HHS_BH_Bias_BiasSrcD_Grad_AH_SAV.yaml,0,128,256,32,1,sk3,yes,64740,-5769,98,95,24576,0,PartialsBuffer,True,
+gfx950,GridBased,gfx950_Cijk_Ailk_Bjlk_HHS_BH_Bias_BiasSrcD_Grad_AH_SAV.yaml,0,128,256,32,1,sk5,yes,66523,-3986,98,95,24576,0,PartialsBuffer,True,
+gfx950,GridBased,gfx950_Cijk_Ailk_Bjlk_HHS_BH_Bias_BiasSrcD_Grad_AH_SAV.yaml,0,128,256,32,1,sk5_ws,yes,66567,-3942,96,95,24576,0,PartialsBuffer,True,
