@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 tools/codex_graph_overlap.py [--footprint] [--check] (freeze, no evaluation).
+"""Usage: python3 tools/codex_graph_overlap.py [--footprint | --interval] [--check] (freeze only).
 
 Only geometry and action reach the predictor. These historical panels have
 already been seen; committing before reduction is not a blind experiment.
@@ -12,7 +12,7 @@ from collections import Counter
 from dataclasses import asdict
 
 from codex_graph_evidence import OUT, ROOT, Regime, check, csv_rows, publish, table
-from codex_graph_model import overlap
+from codex_graph_model import envelope, overlap
 from codex_graph_schema import EDGES, edge, links
 
 
@@ -21,9 +21,11 @@ PLAN = OUT / 'overlap-plan.csv'
 RECORD = ROOT / 'graph/edits/codex-graph-overlap.json'
 FOOTPRINT_PLAN = OUT / 'footprint-plan.csv'
 FOOTPRINT_RECORD = ROOT / 'graph/edits/codex-graph-footprint.json'
+INTERVAL_PLAN = OUT / 'interval-plan.csv'
+INTERVAL_RECORD = ROOT / 'graph/edits/codex-graph-interval.json'
 
 
-def forecast(footprint=False):
+def forecast(footprint=False, interval=False):
     source = OUT / 'measurements.csv'
     raw = source.read_bytes()
     check(hashlib.sha256(raw).hexdigest() == LEDGER_SHA, 'unexpected problem set')
@@ -34,7 +36,7 @@ def forecast(footprint=False):
         fields.update({name: int(row[name]) for name in ('rows', 'cols', 'depth', 'cu', 'batch', 'stagger',
                                                          'mapping', 'shift', 'gsu', 'grid', 'ws_bytes')})
         cell = Regime(**fields, auto_gsu=row['auto_gsu'] == 'True')
-        path = overlap(cell, row['edit'], footprint=footprint)
+        path = envelope(cell, row['edit']) if interval else overlap(cell, row['edit'], footprint=footprint)
         yield dict(key='/'.join(row[name] for name in ('study', 'cell', 'edit')), line=row['_line'],
                    case=row['case'], scope=row['scope'], action=row['edit'], **asdict(path), predicted_pct=path.delta())
 
@@ -128,18 +130,66 @@ def footprint_extension(actions):
                 predicted_delta='graph/codex/footprint-plan.csv:predicted_pct')
 
 
+def interval_extension(actions):
+    base = footprint_extension(actions)
+    check(json.loads(FOOTPRINT_RECORD.read_text()) == base, 'footprint path drift')
+    node = dict(id='SignedServiceInterval', kind='mechanism', label='Edit cost under uncertain co-issue and reuse')
+    extra = [edge('interval.possible', 'ReadFootprint', 'Coincidence', 'performance', 'coincidence_bounds',
+                  'same-step phase ambiguity', 'count ordered pairs with nonempty class intersection / n(n-1)', '+'),
+             edge('interval.reload', 'Reuse', 'MemoryService', 'performance', 'overlap',
+                  'unknown eviction', 'allow [0,min(reuse,phase_window)]', '+'),
+             edge('interval.ratio', 'CriticalResource', node['id'], 'performance', 'envelope',
+                  'distinct paths', 'ratio in [low_edit/high_native, high_edit/low_native]', '+/-'),
+             edge('interval.layout', 'Locality', node['id'], 'derivation', 'envelope',
+                  'layout edits', 'compose serial locality before projection'),
+             edge('interval.traffic', 'Traffic', node['id'], 'derivation', 'envelope',
+                  'split or conversion', 'compose serial traffic before projection'),
+             edge('interval.projection', node['id'], 'Latency', 'performance', 'Envelope.delta',
+                  'RDNA only', 'project 0% onto the latency interval; identities stay at zero', '+/-')]
+    ancestor = extension(actions)
+    edges = {link['id']: link for link in EDGES + ancestor['edges'] + base['edges'] + extra}
+    check(len(edges) == len(EDGES) + len(ancestor['edges']) + len(base['edges']) + len(extra), 'edge collision')
+
+    def endpoints(keys):
+        return sorted({edges[key][field] for key in keys for field in ('source', 'target')})
+
+    paths = []
+    removed = ('overlap.time', 'overlap.reuse', 'ltime', 'ttime')
+    for path in base['paths']:
+        keys = [key for key in path['edge_ids'] if key not in removed]
+        if 'overlap.debt' in keys:
+            keys.extend(link['id'] for link in extra if link['source'] in path['node_ids'] + [node['id']])
+        paths.append(dict(id='cx.interval.' + path['action'], action=path['action'],
+                          node_ids=endpoints(keys), edge_ids=keys))
+    keys = sorted({key for path in paths for key in path['edge_ids']})
+    return dict(base, id='cx.interval', base='graph/edits/codex-graph-footprint.json', nodes=[node], edges=extra,
+                node_ids=endpoints(keys), edge_ids=keys, paths=paths,
+                ops=[dict(op='add_node', node=node['id'])] + [dict(op='rewire_edge', edge_id=key, via=target)
+                     for key, target in zip(removed, ('interval.ratio', 'interval.reload', 'interval.layout',
+                                                      'interval.traffic'), strict=True)],
+                graph_path='tools/codex_graph_model.py:class_mask,coincidence_bounds,envelope,Envelope.delta',
+                predicted_delta='graph/codex/interval-plan.csv:predicted_pct',
+                caution='conditional structural bounds, not confidence intervals or hardware guarantees')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check', action='store_true')
-    parser.add_argument('--footprint', action='store_true')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--footprint', action='store_true')
+    mode.add_argument('--interval', action='store_true')
     args = parser.parse_args()
-    plan = list(forecast(args.footprint))
+    plan = list(forecast(args.footprint, args.interval))
     check(len({entry['key'] for entry in plan}) == len(plan) and
           Counter(entry['scope'] for entry in plan) == dict(test=720, control=16), 'forecast coverage')
-    project = footprint_extension if args.footprint else extension
+    project, destination, manifest = extension, PLAN, RECORD
+    if args.footprint:
+        project, destination, manifest = footprint_extension, FOOTPRINT_PLAN, FOOTPRINT_RECORD
+    if args.interval:
+        project, destination, manifest = interval_extension, INTERVAL_PLAN, INTERVAL_RECORD
     record = project({entry['action'] for entry in plan})
-    publish(FOOTPRINT_PLAN if args.footprint else PLAN, table(plan), args.check)
-    publish(FOOTPRINT_RECORD if args.footprint else RECORD, json.dumps(record, indent=2, allow_nan=False) + '\n', args.check)
+    publish(destination, table(plan), args.check)
+    publish(manifest, json.dumps(record, indent=2, allow_nan=False) + '\n', args.check)
     print(len(plan), 'forecasts; no fit or score')
 
 

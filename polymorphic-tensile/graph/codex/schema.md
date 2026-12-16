@@ -319,3 +319,10 @@ pass `--footprint` to the plan generator to verify this separate snapshot.
 `footprint-scores.csv` and `footprint-decisions.csv` use the same definitions
 and frozen menus as the overlap tables; pass `--footprint` to the score
 script as well. Do not treat the paired controls as independent acquisitions.
+
+`graph/edits/codex-graph-interval.json` is a third linked overlay. Apply
+to the footprint graph only. The `--interval` flag selects its separate
+`interval-plan.csv`. `lower_pct,upper_pct` already include the serial terms;
+project zero onto the closed interval once for `predicted_pct`. Intervals
+are conditional on the structural scenario, not statistical error bars.
+The CDNA path is unchanged and hence repeated as a degenerate interval.

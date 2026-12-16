@@ -98,6 +98,27 @@ class GraphTest(unittest.TestCase):
         self.assertEqual(model.forced_coincidence([0, 128], 64, 2, 64), 1)
         self.assertEqual(model.forced_coincidence([0], 64, 2, 64), 0)
 
+    def test_phase_interval_and_projection(self):
+        self.assertEqual(model.class_mask(4095, 0, 2, 2), (1 << 15) | 1)
+        self.assertEqual(model.class_mask(0, 256, 64, 2), (1 << 16) - 1)
+        self.assertEqual(model.class_mask(1, 0, 1, 4096), (1 << 16) - 1)
+        self.assertEqual(model.coincidence_bounds([0, 0, 255, 300], 4096, 2, 2), (1 / 6, 2 / 3))
+        self.assertEqual(model.coincidence_bounds([1], 1, 1, 1), (0, 0))
+        self.assertEqual(model.Envelope(-1, 5).delta(), 0)
+        self.assertEqual(model.Envelope(-3, -2).delta(), -2)
+        self.assertEqual(model.Envelope(3, 4).delta(), 3)
+        region = Regime(4096, 128, 14336, 'f8/f8->f32', '128x64x128', mapping=0)
+        self.assertEqual(model.envelope(region, 'map0'), model.Envelope(0, 0))
+        for row in self.rows:
+            if row.scope not in ('test', 'control'):
+                continue
+            interval = model.envelope(row.regime, row.edit)
+            lower_point = model.overlap(row.regime, row.edit, footprint=True).delta()
+            self.assertLessEqual(interval.lower_pct, min(lower_point, interval.delta()))
+            self.assertGreaterEqual(interval.upper_pct, max(lower_point, interval.delta()))
+            if row.case == 'stream':
+                self.assertEqual(interval.lower_pct, interval.upper_pct)
+
     def test_cap_guard_and_price_envelope(self):
         native = Regime(28672, 512, 8192, 'f16', '128x256x32', mapping=1, shift=2)
         variants, estimates = forecast(native)

@@ -1857,3 +1857,37 @@ pair counts vanish: **only** the cost of reuse remains. Turning a lower
 bound on one term and an upper scenario for the other into a point price
 is asymmetric. Failure on that shape repeats across three dtype pairs
 and the policy arm (`graph/codex/footprint-plan.csv:key`, `r2` study).
+
+### Conditional sign interval [pre-score]
+
+**Final analytical sensitivity to that asymmetry, not a new fit.** Rewire
+both terms into a `SignedServiceInterval`. For masks of all possible byte
+classes from the preceding footprint, an ordered pair **can** collide iff
+its masks intersect. Count via a histogram of masks, subtracting the `n`
+self-pairs. This gives an upper bound `P`; the earlier singleton count
+gives the lower `F`. Pairwise possibility need not be jointly attainable.
+Keep the same weights, prior, issue floor `H` and serial costs `J`. In
+each state set:
+
+```text
+L = max(H, 1 + ½ weighted(F))
+U = max(H, 1 + ½ weighted(P) + bounded_reload)
+ratio in [L_edit/U_native, U_edit/L_native] × exp(J_edit−J_native)
+```
+
+Reuse might hit or miss; its charge ranges from zero to the same
+window-capped value. The interval allows independently adverse schedules
+on the two sides except structural identities, which stay [1,1]. For
+these **conditional** bounds project unit ratio onto the interval: predict
+only the minimum magnitude common to all modeled schedules, else zero.
+CDNA unchanged. This is **not a confidence interval**: disagreement outside
+it falsifies at least one model assumption or the measurement interpretation,
+not a hardware theorem. See `tools/codex_graph_model.py:class_mask,coincidence_bounds,envelope,Envelope.delta`
+and `graph/edits/codex-graph-interval.json:paths`.
+
+Pre-score: `python3 tools/codex_graph_overlap.py --interval --check`.
+Same complete evaluation and menu cohorts; also count signed offers,
+coverage of observations by the RDNA interval, and whether the projected
+menu winner is guaranteed under separate option intervals. No new acquisition,
+coefficient search or held-out fitting. These are adaptive model diagnostics
+on the disclosed failures, not a prospective test or a new release guard.

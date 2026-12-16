@@ -88,20 +88,37 @@ def coincidence(addresses):
             if total > 1 else 0.0)
 
 
-def forced_coincidence(addresses, row_stride, rows, run_bytes):
-    """Lower bound on same-class pairs when each group can issue anywhere in its first K step."""
+@cache
+def class_mask(origin, row_stride, rows, run_bytes):
+    """Union of byte classes over all rows and the first contiguous K run, with wraparound."""
+    phases = 0
+    classes = PERIOD // CLASS
+    if run_bytes >= PERIOD:
+        return (1 << classes) - 1
+    distinct = min(rows, PERIOD // math.gcd(row_stride, PERIOD))
+    for index in range(distinct):
+        start = (origin + index * row_stride) % PERIOD
+        for bucket in range(start // CLASS, (start + run_bytes - 1) // CLASS + 1):
+            phases |= 1 << (bucket % classes)
+    return phases
+
+
+def coincidence_bounds(addresses, row_stride, rows, run_bytes):
+    """Pairwise necessary and possible coincidences, not necessarily simultaneous extrema."""
     check(min(row_stride, rows, run_bytes) > 0, 'empty read footprint')
     total = len(addresses)
-    if total < 2 or run_bytes > CLASS:
-        return 0.0
-    counts = Counter()
-    offsets = {index * row_stride % PERIOD for index in range(rows)}
-    for address in addresses:
-        phase = address % PERIOD // CLASS
-        starts = ((address + offset) % PERIOD for offset in offsets)
-        if all(start // CLASS == phase and start % CLASS + run_bytes <= CLASS for start in starts):
-            counts[phase] += 1
-    return sum(count * (count - 1) for count in counts.values()) / (total * (total - 1))
+    if total < 2:
+        return 0.0, 0.0
+    counts = Counter(class_mask(address % PERIOD, row_stride % PERIOD, rows, run_bytes) for address in addresses)
+    forced = sum(count * (count - 1) for mask, count in counts.items() if mask.bit_count() == 1)
+    possible = sum(left * right for first, left in counts.items() for second, right in counts.items()
+                   if first & second) - total
+    pairs = total * (total - 1)
+    return forced / pairs, possible / pairs
+
+
+def forced_coincidence(addresses, row_stride, rows, run_bytes):
+    return coincidence_bounds(addresses, row_stride, rows, run_bytes)[0]
 
 
 @dataclass(frozen=True)
@@ -137,7 +154,7 @@ def address_state(regime, kind):
     return regime
 
 
-def rdna_service(regime, state, *, footprint=False):
+def rdna_service(regime, state, *, footprint=False, possible=False):
     """Trace the affected physical reads; logical order is a separate constraint."""
     left, right, dest = widths(regime.dtype)
     height, width, step = regime.tile
@@ -165,7 +182,7 @@ def rdna_service(regime, state, *, footprint=False):
                 addresses.append(tile * size * row_stride + panel + (offset + part * split_step) * word)
         if footprint:
             local_stride = step * word if kind == 'strip' and axis == 0 else row_stride
-            pairs = forced_coincidence(addresses, local_stride, size, step * word)
+            pairs = coincidence_bounds(addresses, local_stride, size, step * word)[int(possible)]
         else:
             pairs = alignment * coincidence(addresses)
         pressure += sizes[axis] / total * pairs / opposite
@@ -255,8 +272,9 @@ class Overlap:
 
 
 @cache
-def overlap(regime, edit, *, footprint=False):
+def overlap(regime, edit, *, footprint=False, limit=None):
     """No-fit structural alternative: only an exposed address delay reaches latency."""
+    check(limit is None or (footprint and limit in ('lower', 'upper')), 'unrecognized exposure bound')
     if regime.arch in ('gfx942', 'gfx950'):
         return Overlap(0, 1, 1, trace(regime, edit).log_ratio(PRIOR))
     check(regime.arch == 'gfx1201' and regime.layout == 'TN' and regime.batch == regime.gsu == 1,
@@ -273,15 +291,39 @@ def overlap(regime, edit, *, footprint=False):
 
     def memory(state):
         cell = address_state(regime, state.split('+')[0])
-        path = rdna_service(regime, state, footprint=footprint)
+        path = rdna_service(regime, state, footprint=footprint, possible=limit == 'upper')
         lag = min(cell.depth, (span(cell) - 1) * (step << cell.shift))
         shared_window = lag * inputs[1 - cell.mapping]
-        reuse = min(math.expm1(path.reuse), shared_window / volume)
+        reuse = 0.0 if limit == 'lower' else min(math.expm1(path.reuse), shared_window / volume)
         return 1 + PRIOR * path.pressure + reuse, path.locality + path.traffic
 
     native, before = memory('keep')
     edited, after = memory(edit)
     return Overlap(compute, native, edited, after - before)
+
+
+@dataclass(frozen=True)
+class Envelope:
+    lower_pct: float
+    upper_pct: float
+
+    def delta(self):
+        return min(self.upper_pct, max(0, self.lower_pct))
+
+
+def envelope(regime, edit):
+    """Conservative signed forecast under uncertain vector issue and shared-panel reuse."""
+    low = overlap(regime, edit, footprint=True, limit='lower')
+    high = overlap(regime, edit, footprint=True, limit='upper')
+    check(low.native <= high.native and low.edited <= high.edited and low.compute == high.compute
+          and low.serial_log == high.serial_log, 'inconsistent service interval')
+    if regime.arch == 'gfx1201':
+        kind = ('clamp' if regime.cols > 16 else 'keep') if edit == 'extent_rule' else edit
+        if kind in ('keep', 'clamp', 'map0', 'map1', 'column') or kind.startswith('shift'):
+            changed = address_state(regime, kind)
+            if changed == regime or span(changed) == span(regime) == 1:
+                return Envelope(0.0, 0.0)
+    return Envelope(replace(low, native=high.native).delta(), replace(high, native=low.native).delta())
 
 
 def strata(regime):
