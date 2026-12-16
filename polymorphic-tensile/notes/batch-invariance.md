@@ -613,9 +613,25 @@ origami-predicted stagger cannot both be in force. **[V]**
   signature produced the same bits. The converse — that every field *in* the signature really is
   load-bearing — is only established for StaggerU and (by exclusion) GSU; `MI`, `LocalSplitU` and
   StreamK could not be varied because gfx1201 f16 ships exactly one value of each.
-- **No clock pinning.** `rocm-smi` does not work under this WSL instance
-  ([`baseline-gfx1201.md`](baseline-gfx1201.md), "Environment caveats"), so the per-M noise bands
-  in §6 are wide at small `M`. Every timing claim is stated relative to the measured floor.
+- **No clock pinning, and the floor is wide where it hurts.** `rocm-smi` does not work under this
+  WSL instance ([`baseline-gfx1201.md`](baseline-gfx1201.md), "Environment caveats"). The measured
+  per-`M` noise bands are tight at `M ∈ {1, 16, 512, 1000, 2048, 8192}` (±0.7% to ±2.6%) but
+  ±13.8% to ±45.2% at `M ∈ {3, 17, 100, 128}` — and the bands *widened* as cells accumulated, so
+  the early narrow ones were small-sample artefacts. Every timing claim in §6 is stated against
+  the final floor, and the cells inside it are reported as "no conclusion" rather than as numbers.
+  A box with pinned clocks would settle `M` 100-128, where the policy cost and the floor are
+  currently the same size.
+- **`M = 1` is unsolved, not solved.** The policy makes `M=1` invariant by refusing the `wvSplitK`
+  skinny path, at ~1.6× (worst case 2.9×). That is the single most latency-sensitive call in LLM
+  decode. This note proposes the fix (a batch-invariant sibling for the skinny path, §6) but does
+  not implement or cost it, and no measurement here says that such a kernel is achievable at
+  `wvSplitK`'s performance.
+- **The policy filter is a prototype that reads solution *names*.** `invariance_harness --policy`
+  decides class membership by substring-matching the solution name (`_GSU1_`, `_TPSN_`, the
+  `WorkGroup` triple). That is adequate for this study — it was cross-checked against the parsed
+  signature and against the end-to-end hashes — but it is not how a library implementation should
+  work, and a kernel whose name happened to be formatted differently would be silently excluded
+  (the parse fails closed). §8 names the `ContractionSolution` fields to read instead.
 - **Nothing was proposed upstream.** §8 is a design note. No library code was changed in this
   session.
 
@@ -649,4 +665,21 @@ python3 -I bench/gfx1201/analyze_invariance.py ~/pt-data/batch-invariance/result
   -o ~/pt-data/batch-invariance/ab_policy.csv -r 3 -i 10 -n 140
 python3 -I bench/gfx1201/analyze_ab.py ~/pt-data/batch-invariance/ab_policy.csv \
   --noise ~/pt-data/batch-invariance/ab_noise.csv
+
+# 4. everything else this session ran, in short resumable GPU-lock holds:
+#    policy table + end-to-end invariance, extra noise cells, the mode-alone A/B,
+#    and the pin-one-solution-per-(N,K) variant
+bash bench/gfx1201/run_remaining.sh
+bash bench/gfx1201/uso_on_policy_kernel_ab.sh     # isolates the mode on the right kernel per M
+
+# 5. the H3 auto-GSU probe (needs a SMALL output dimension to fire; see section 5)
+./orchestration/gpu-lock.sh bash bench/gfx1201/h3_autogsu_probe.sh \
+  -o ~/pt-data/batch-invariance/h3_autogsu.csv -i "10408 10420 10564" -s "4096:1024"
+
+# 6. regenerate every table in section 6 from the CSVs
+python3 -I bench/gfx1201/report_policy.py --data ~/pt-data/batch-invariance
+
+# 7. apply the policy through the SHIPPED client instead of this harness
+./orchestration/gpu-lock.sh bash bench/gfx1201/policy_hipblaslt_bench.sh \
+  -t ~/pt-data/batch-invariance/policy_table.csv
 ```
