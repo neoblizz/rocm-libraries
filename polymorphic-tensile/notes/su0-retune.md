@@ -503,6 +503,22 @@ carries an `SU32` solution token and every `su0lib` row an `SU0` token, and **th
 selected the same solution index in all 70 groups**, so this is a pure stagger effect with no
 selection change.
 
+### The converted library never reselects — which is why compensation must be explicit
+
+Across **all 332 fairpair groups** (262 stratified benchset shapes + 70 LLM shapes, both arms run
+on their own built library), **the converted library selected the identical solution index every
+time**, with every `base` row carrying an `SU32` token and every `su0lib` row an `SU0` token. **[M]**
+
+This matters for the proposed change. Converting the logic to `StaggerU: 0` does **not** make the
+heuristic pick a better-suited solution on its own: the selection machinery keys on problem shape,
+not on the stagger. So the compensation of Task 3 cannot be left to the library — it has to be an
+explicit per-size-entry solution change in the logic YAML, which is exactly what
+`su0_convert.py --decisions` applies.
+
+(The benchset fairpair was run at one repeat per arm, enough to settle the selection question
+exactly. Its single-repeat geomean, +2.11% over 221 shapes, is reported only as indicative: with
+~4.4% per-shape sd and one repeat it is not a result, and E2 covers the same shapes properly.)
+
 ### The physical picture, now that both regimes are measured
 
 | regime | shape | measured effect of the stagger |
@@ -697,9 +713,11 @@ median**, with the caveat in Task 3 Finding 3.
 - **The fp8/bf8 strata were never measured.** 288 of 550 benchset shapes (`F8*`, `B8*`, `I8BH`)
   need `--compute_input_type*`, a different dispatch path that is easy to mis-specify silently.
   They are ~52% of the benchset and completely unmeasured here.
-- **The benchset fairpair did not run.** Task 4(b) covers the LLM set (70 shapes, plus a 59-shape
-  env-lever control); the 262-shape stratified fairpair was started and abandoned when the LLM
-  result made the control experiment the priority. E2 covers the same shapes via the env lever.
+- **The benchset fairpair ran at one repeat only.** Task 4(b)'s timing result rests on the LLM set
+  (70 shapes, 3 repeats, plus a 59-shape env-lever control). The 262-shape stratified fairpair was
+  run at a single repeat per arm — enough to settle the selection question exactly (zero
+  reselection in all 332 groups) but **not** enough for a timing claim, given 4.4% per-shape sd.
+  E2 covers the same shapes properly via the env lever.
 - **The mechanism** (hypothesis 10) is unproven without counters.
 - **The numMT_K 64 boundary pair** (K=4224 vs 4096) stayed inconclusive in E3 — the metrics
   disagreed and the reference arm's `cv` was 22%.
