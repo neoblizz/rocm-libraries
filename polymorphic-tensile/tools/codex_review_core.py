@@ -255,6 +255,20 @@ def pack_cost(snapshot, entry):
                 base_us=None, n='12 cost blocks', meas_min_pct=None)
 
 
+def combined_cost(snapshot, entry, remaining):
+    path, number = entry['source'].split(':')
+    option = entry['edit_id'].removeprefix('remap_pitch_percall')
+    remaining.remove((number, option))
+    require(path == 'notes/codex-remap-r2.md', path)
+    fields = snapshot.text(path).splitlines()[int(number) - 1].split('|')
+    pin = {'q128': 10613, 'down128': 10613, 'gate128': 10475, 'gate512': 10658}[fields[1]]
+    exact(entry, valid='unvalidated', solution=pin, N=512 if fields[1] == 'gate512' else 128)
+    require(entry['exclude'] and ('prepacked=0' in entry['edit']) == (option == 'AB'), entry['mid'])
+    with_b, with_both = map(float, fields[-2].replace('−', '-').split(' / '))
+    return dict(meas_pct=with_b if option == 'B' else with_both, noise_pct=None,
+                base_us=None, n='5 of 7 rotations', meas_min_pct=None)
+
+
 def stream_source(snapshot, entry):
     primary, context = entry['source'].split('; ')
     record, = snapshot.lines(primary)
@@ -301,13 +315,17 @@ def held_p3(entry, source, issues, failures):
     increment = arm == 'SQ'
     origin = 'sk4_ws' if increment else arm
     row, queue = frames[arch, cell, origin], frames[arch, cell, 'sk4']
-    refs = entry['source'].split('; ')
+    refs = [item.removesuffix(' (S)').removesuffix(' (Q)') for item in entry['source'].split('; ')]
     require(row['src'] in refs and plan_ref in refs and 'held-out' in entry['exclude'], entry['mid'])
     exact(entry, arch=arch, solution=plan['solution'], M=plan['M'], N=plan['N'], K=plan['K'], batch=plan['B'],
           MT0=plan['mt0'], MT1=plan['mt1'], DU=plan['depthu'], GSU_inc=plan['gsu_eff'], ws_bpe=plan['ws_bpe'],
           valid='yes')
     tags = dict(item.split('=', 1) for item in entry['tags'].split(';') if '=' in item)
     exact(tags, final_grid=row['edit_final'])
+    if 'guard_floor_pct' in tags:
+        require(abs(float(tags['guard_floor_pct']) - 100 * float(row['guard_floor'])) < .000501, entry['mid'])
+        if increment:
+            require(queue['src'] in refs and float(tags['anchor_A_us']) == positive(row['inc_mean_us']), entry['mid'])
     target = plan['sk_grid' if origin == 'sk3' else origin + '_dyn_grid']
     if tags['planned_grid'] != target:
         failures['P3 grid tag'].append((entry['mid'], tags['planned_grid'], target))
@@ -342,6 +360,8 @@ def audit(snapshot, root, peer=None, square=None):
     noise, observed, fields = Counter(), [], Counter()
     ring_value = rings(root)
     held = held_frame(snapshot) if any(row['edit_id'].startswith('p3_') for row in records.values()) else None
+    combined = any(row['edit_id'].startswith('remap_pitch_percall') for row in records.values())
+    remaining = {(str(line), option) for line in range(360, 364) for option in ('B', 'AB')} if combined else set()
     if revised:
         require(square, 'pass --square R57/square for new parity data')
         bands, plans, events = band_values(square), planned(), Snapshot('dd1c03e7ec3')
@@ -358,6 +378,8 @@ def audit(snapshot, root, peer=None, square=None):
             result = inprocess(entry, plans, events)
         elif edit == 'remap_strip_percall':
             result = pack_cost(snapshot, entry)
+        elif edit.startswith('remap_pitch_percall'):
+            result = combined_cost(snapshot, entry, remaining)
         elif edit.startswith('ccp_'):
             result = ring_value(entry)
             if edit == 'ccp_RC' and not revised:
@@ -398,7 +420,8 @@ def audit(snapshot, root, peer=None, square=None):
         observed.append(result['meas_pct'])
     require(len(observed) == len({row['mid'] for row in records.values()}), 'roster')
     if revised:
-        require(not bands and len(records) == (1018 if held else 926), 'incomplete expanded ledger')
+        require(not bands and not remaining and len(records) == (1018 if held else 926) + 8 * combined,
+                'incomplete expanded ledger')
     if held:
         require(not held[2], 'missing P3 arm')
     print(snapshot.rev[:11], len(records), 'rows; peer checked:', bool(peer), 'fields:', dict(fields))

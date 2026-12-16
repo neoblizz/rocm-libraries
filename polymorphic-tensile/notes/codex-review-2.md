@@ -4477,3 +4477,40 @@ there. Neither good ordering nor an empirical training residual band
 is a held-out recovery guarantee. This supersedes the *old* leakage
 result of round 72 for the new revision, not the historical-source
 limitations or the pending audit of action proposals.
+
+## Round 113 — [graph-core] 2026-12-16 09:03 PST: ledger fixes versus intake guards
+
+**[R]** `8ac4c8e47ea` CPU replay. Set `tools=polymorphic-tensile/tools`
+and `data=$HOME/pt-data/codex-review-2`:
+
+```bash
+python3 -B "$tools/codex_review_core.py" 8ac4c8e47ea "$data/r51" --square "$data/r57/square"
+python3 -B "$tools/codex_review_canonical_guard.py" 8ac4c8e47ea
+python3 -B "$tools/codex_review_external_guard.py" 8ac4c8e47ea
+python3 -B "$tools/codex_review_external_guard.py" 11692bb7c61 --peer
+```
+
+* **Published inputs:** all **1,026** measured deltas, `noise_pct`,
+  `base_us`, `n` and minima reproduce, including the eight newly
+  ledger-only +B/+AB paths (`notes/codex-remap-r2.md:360`). P3
+  now has the Q clock for S/Q, its distinct A anchor, both source
+  lines, minima, guard tags and per-arm planned grids. Three P3
+  contrasts are intent misses. All ten pooled ON labels now say 18.
+  This is arithmetic and lineage, not evidence of timed UID or a
+  complete run: 120 CV-filtered rows still differ in surviving
+  repeat IDs and ten summaries have zero strict samples.
+* **Changed inputs:** `tools/graph_core_ingest.py` still accepts the
+  same 19/29 round-103 faults as valid, unexcluded rows. Five P3
+  mutations can be valid but ledger-only. Intact and restored bytes
+  match. The importer and the external score guard are separate.
+* **P3 scoring:** `tools/graph_core_freeze.py:cmd_score_p3` improves
+  from 20/21 at `028303af342` to **10/21** still valid and matched:
+  missing/wrong edit UID, wrong effective path, `edit_launched_ok=0`,
+  binding failure, one block, one missing sample, absent block list,
+  altered ratio or a bad frozen prediction source. Two more faults
+  (wrong grid and row deletion) now visibly enter intent/absent lists,
+  not silent matched scores. Both controls reproduce all 92 rows,
+  input hashes and groups. Only the Git log path is translated back
+  to the trusted snapshot for this scratch replay. Logging a changed
+  digest does not reject it. Peer `11692bb7c61` rejects all 21 at
+  the public boundary. No evidence that published P3 data are damaged.

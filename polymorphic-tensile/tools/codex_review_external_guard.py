@@ -9,6 +9,7 @@ from importlib import import_module
 import io
 import json
 from pathlib import Path
+import subprocess
 import sys
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
@@ -63,15 +64,19 @@ def challenge(snapshot, folder, module):
     frozen = json.loads(snapshot.text(FROZEN))
     expected = json.loads(snapshot.text(SCORES))
     args = SimpleNamespace(frozen=str(folder / FROZEN), out=str(folder / SCORES))
-    accepted = []
-    for case in [('control', None, None), *CHANGES]:
+    accepted, disclosed = [], []
+    control = ('control', None, None)
+    for case in [control, *CHANGES, control]:
         name = case[0]
         rows, plan = damaged(case, source, frozen)
-        with (folder / MEASURED.format(942)).open('w', newline='') as handle:
-            writer = csv.DictWriter(handle, fieldnames=list(source[0]))
-            writer.writeheader()
-            writer.writerows(rows)
-        Path(args.frozen).write_text(json.dumps(plan))
+        if rows == source:
+            (folder / MEASURED.format(942)).write_bytes(raw(snapshot, MEASURED.format(942)))
+        else:
+            with (folder / MEASURED.format(942)).open('w', newline='') as handle:
+                writer = csv.DictWriter(handle, fieldnames=list(source[0]))
+                writer.writeheader()
+                writer.writerows(rows)
+        Path(args.frozen).write_bytes(raw(snapshot, FROZEN) if plan == frozen else json.dumps(plan).encode())
         Path(args.out).unlink(missing_ok=True)
         try:
             with redirect_stdout(io.StringIO()):
@@ -86,30 +91,49 @@ def challenge(snapshot, folder, module):
         result = json.loads(Path(args.out).read_text())
         if name == 'control':
             require(result['rows'] == expected['rows'] and result['by'] == expected['by'], 'control mismatch')
+            require(result.get('input_sha256') == expected.get('input_sha256'), 'control digests')
             print('intact', len(result['rows']), 'records and published groups match')
             continue
         target = 'S/Q' if name.endswith('in-S/Q') else 'sk3'
         chosen = [item for item in result['rows'] if (item['arch'], item['cell'], item['arm']) ==
                   ('gfx942', '11', target)]
-        if not chosen and name == 'drop-row' and not result.get('rejected'):
+        if not chosen and name == 'drop-row' and 'gfx942:11:sk3' in result.get('absent', []):
+            disclosed.append(name)
+        elif not chosen and name == 'drop-row' and not result.get('rejected'):
             accepted.append(name)
             print(name, 'silent reduction to', result['by'][target]['n'])
+        elif any(item['valid'] and item.get('intent_miss') for item in chosen):
+            disclosed.append(name)
         elif any(item['valid'] for item in chosen):
             accepted.append(name)
-            print(name, 'retained valid', target, result['by'][target]['n'])
+            print(name, 'retained valid', target)
         else:
             print(name, 'not retained valid')
-    print('silent or scored', len(accepted), '/', len(CHANGES), accepted)
-    return int(bool(accepted))
+    print('disclosed absences or intent misses, CLI still succeeded', disclosed)
+    print('silent or scored as matched', len(accepted), '/', len(CHANGES), accepted)
+    return int(bool(accepted or disclosed))
+
+
+def raw(snapshot, path):
+    return subprocess.check_output(['git', 'show', f'{snapshot.rev}:polymorphic-tensile/{path}'])
+
+
+def frozen_log(snapshot, folder, *args):
+    prefix = ('log', '-1', '--format=%h')
+    require(args == (*prefix, '--', str(folder / FROZEN)), args)
+    return subprocess.check_output(['git', *prefix, snapshot.rev, '--', 'polymorphic-tensile/' + FROZEN], text=True)
 
 
 def independent(snapshot, folder):
-    trusted = Snapshot('7161a530afa')
+    trusted = [Snapshot(rev) for rev in ('7161a530afa', '11692bb7c61')]
+    modules = {}
     for tag in ('audit', 'cap', 'model', 'schema', 'evidence', 'p3', 'external', 'external_score'):
         name = 'codex_graph_' + tag + '.py'
         content = snapshot.text('tools/' + name)
-        require(content == trusted.text('tools/' + name), 'review new module before running ' + name)
+        modules[name] = content
         (folder / name).write_text(content)
+    require(any(all(content == version.text('tools/' + name) for name, content in modules.items())
+                for version in trusted), 'review new module set before import')
     sys.path.insert(0, str(folder))
     module = import_module('codex_graph_external_score')
     registry = import_module('codex_graph_audit')
@@ -181,13 +205,16 @@ def main():
     with TemporaryDirectory() as scratch, load(snapshot) as model:
         folder = Path(scratch)
         model.PT = str(folder)
-        for path in (SCORES, FROZEN, MEASURED.format(950)):
+        for path in (SCORES, FROZEN, MEASURED.format(950), *(MEASURED.format(arch).replace('measured', 'frozen')
+                                                          for arch in (942, 950))):
             (folder / path).parent.mkdir(parents=True, exist_ok=True)
-            (folder / path).write_text(snapshot.text(path))
+            (folder / path).write_bytes(raw(snapshot, path))
         for tag in ('graph_core_ingest', 'graph_core_freeze'):
             (folder / (tag + '.py')).write_text(snapshot.text('tools/' + tag + '.py'))
         sys.path.insert(0, str(folder))
-        return challenge(snapshot, folder, import_module('graph_core_freeze'))
+        module = import_module('graph_core_freeze')
+        with patch.object(module, 'git', lambda *args: frozen_log(snapshot, folder, *args)):
+            return challenge(snapshot, folder, module)
 
 
 if __name__ == '__main__':

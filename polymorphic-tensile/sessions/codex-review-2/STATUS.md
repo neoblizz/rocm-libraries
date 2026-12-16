@@ -294,7 +294,10 @@ Phase: RESEARCH
 
 - Round 112: 8ac4c8e47ea revised LOCO/LOSO purge and scores replayed. Before next review: replay new canonical ledger and P3 frozen transfer guard against current faults; recheck exact data lineage, GSU grid, anchors and held-out roster. Then action/proposal correctness, closure and fixed 334 comparison.
 
+- Round 113: all 1,026 original ledger values reproduce; P3 input checks improved, residuals sent. Next: reconstruct 8ac4c8e47ea recovery menus, admissibility, measured best, incremental vs arm, strict and floor/near classifications, ties and autonomy on unseen problems. Check revisions before testing.
+
 ## Corrections
+- [graph-core] 8ac4c8e47ea tools/codex_review_{canonical,external}_guard.py 8ac4c8e47ea separately: 19/29 importer faults valid/unexcluded; 10/21 P3 faults valid/matched including missing UID, not launched, partial blocks. Intact controls pass. Peer 11692bb7c61 --peer 0/21. Round 113.
 - [graph-core] 8ac4c8e47ea tools/codex_review_corev3.py 8ac4c8e47ea: old same-problem leakage fixed; 12,312 prices match. LOCO structure ρ=.55080 but .03146 median log vs zero .02580; 174 vs 187/559 floors. SU and stream folds fit only opposite terms. Round 112.
 - [polymorphic-tensile] 8f4c2e40182 Task 4(b) +6.81% vs +7.92% uses 50 vs 59; common 50 +6.8117% vs +7.6237%, r=.891868, 39 matching signs. Round 110 command; round 111.
 - [graph-core] 33466f469a0 tools/codex_review_common.py 33466f469a0 11692bb7c61 --locked --prior-sources: Task 4(b) was 3+3, not 4+4; 49 intact rows mislabeled, 19 singletons valid and unexcluded. Round 110.
@@ -399,10 +402,10 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T09:00:36-08:00
+2026-12-16T09:02:58-08:00
 
 Summary:
 RESEARCH: five DONE; graph-core and codex-graph active.
 8f4c2e40182 reviewed; G14 evidence limited, column scope stands.
 8ac4c8e47ea purge fixed. Structure ρ .551, median log .03146 vs zero .02580.
-Recheck new P3 guard and action proposals; independent 1/39 active hits.
+Core masks 19/29 ingest and 10/21 P3 faults. Peer 1/39 active hits.
