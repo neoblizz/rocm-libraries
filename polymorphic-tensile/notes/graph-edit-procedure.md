@@ -26,6 +26,11 @@ falsified or found badly biased. The honest summary is that a graph edit lets yo
 entries that need measurement* with high confidence and *predict their delta* with low confidence,
 and that is still a very large saving, because the first problem is the one with 10⁵ entries in it.
 
+Where the procedure is used to *choose* rather than to predict, it holds up: on the worst-regressing
+LLM shapes, a 4-measurement-per-entry shortlist plus an incumbent guard recovers **85%** of what a
+780-measurement-per-entry brute force recovers (§6.4 V2), against roughly half for the ad-hoc rule
+it replaces.
+
 ---
 
 ## 1. The procedure
@@ -156,7 +161,13 @@ Two consequences the procedure encodes:
 |---|---|---|---|
 | `qe_tw` | tile-quantization efficiency, then tail-wave fill. Needs only the CU count. | **no** | robustness |
 | `du_mt0` | DepthU descending, then MacroTile0 ascending — the trait-substitution score | yes, on the 10-shape corpus (`su0-retune` Task 3) | sharpness |
-| `occ_roof` | occupancy-limited roofline returning an absolute predicted µs | no | global rank correlation (Spearman ≈ 0.48) |
+| `occ_roof` | occupancy-limited roofline returning an absolute predicted µs | no | global rank correlation (Spearman +0.475) |
+
+`occ_roof` is a **rank** predictor only, and the gap is large enough to be worth a number: graded
+against the 7 800-candidate ground truth, its predicted candidate/incumbent *time ratio* is
+typically **2.6× off** (median |log-ratio| error 0.95; p75 3.9×, p90 5.4×), while its rank
+correlation with measured time is **Spearman +0.475**. [M] Columns derived from it therefore carry
+a `_RANKONLY` suffix in `data/graph_edit_uso_gfx1201.csv`, so nobody reads `+1100%` as a prediction.
 
 **Ordering candidates for a shortlist and predicting a delta are different jobs, and no single
 score is best at both.** `occ_roof` has the best global rank correlation and is therefore what the
@@ -363,6 +374,45 @@ be read as "convert them, it is free" instead. (This is an entry-count average a
 about how much traffic each entry carries; a throughput-weighted figure would need a workload mix
 this project does not have.)
 
+#### V2 — the diversified shortlist and the guard. **Prediction confirmed.** [M]
+
+The back-test (§4) predicted that a budget-3 shortlist split across `qe_tw` and `du_mt0` would beat
+phase 2's `du_mt0`-only top-3, chiefly by not shipping the catastrophic pick on
+`llama3-70b-q_M512_BBS`. V2 tests that on hardware: 200 runs, 5 arms per shape (shipped / `SU=0`
+incumbent / three shortlist picks), 4 repeats, ABBA, all on the shipped library so there is no build
+confound.
+
+**The comparison is like-for-like.** Both sessions ran all 10 shapes and the *same 7* survive the
+`cv ≤ 20%` filter in each — the 3 dropped are the sub-100 µs shapes where host launch overhead
+dominates, the regime phase 2's E2 already measured at 4.35% per-shape sd. The shared
+`su0_incumbent` arm is an independent re-measurement of the same quantity across sessions and agrees
+to **0.9 pp**, which is what licenses putting the two sessions' numbers in one table.
+
+| arm | geomean vs shipped | median | worst shape |
+|---|---:|---:|---:|
+| `SU=0`, incumbent kept — the regression | **+32.00%** (phase 2: +32.87%) | +30.79% | +50.46% |
+| `SU=0`, phase 2's `du_mt0` top-3 | +16.09% | — | — |
+| `SU=0`, phase 2's `du_mt0` top-3 **+ guard** | +6.28% | — | — |
+| **`SU=0`, diversified top-3** | **+5.48%** | +3.74% | +14.75% |
+| **`SU=0`, diversified top-3 + guard** | **+5.35%** | +3.74% | +13.74% |
+| `SU=0`, best available (brute force, 780/entry) | +0.34% | — | — |
+
+Three things worth separating:
+
+1. **The diversified shortlist *unguarded* (+5.48%) beats phase 2's *guarded* arm (+6.28%)**, and is
+   roughly 3× better than phase 2's unguarded arm (+16.09%). Against the brute-force ceiling the
+   recovered fraction goes from about half — phase 2's own summary — to **(32.87 − 5.35)/(32.87 −
+   0.34) = 85%**, at 4 measurements per entry instead of 780.
+2. **The guard barely does anything here (+5.48 → +5.35), and that is the predicted mechanism, not a
+   disappointment.** `qe_tw` ranks the incumbent itself first on 4 of 10 entries (§4), so the
+   shortlist already *contains* the guard arm. On `llama3-70b-q_M512_BBS` — the shape where phase 2's
+   pick measured +107% — the diversified shortlist's best pick simply *is* the incumbent (+13.74%).
+   The catastrophe is avoided by construction rather than caught afterwards. Keep the guard anyway:
+   it is one measurement and it is the only thing standing between a bad pick and production.
+3. **This is not parity.** +5.35% is still a real regression on exactly the small-batch traffic the
+   deterministic-RL use case cares about, and phase 2's conclusion stands: a blanket `SU=0`
+   conversion of gfx1201 should not be presented as performance-neutral.
+
 #### Scorecard
 
 | stratum | predicted | measured | verdict |
@@ -442,9 +492,10 @@ Adding a node inverts step 1 but not the rest. Concretely, from `notes/param-gra
 - **It does not predict magnitudes reliably.** Two of five strata failed validation (§6.4). Treat a
   predicted delta as a triage signal for where to spend measurements, not as a performance claim.
 - **It does not find the best solution**, and is not trying to. Brute force reaches parity
-  (+0.34% vs shipped); the budget-3 shortlist plus guard reaches roughly half the available recovery
-  (`notes/su0-retune.md` Task 3 Finding 4). Closing that gap needs a better model of the
-  low-occupancy regime, not a bigger shortlist.
+  (+0.34% vs shipped); the diversified budget-3 shortlist plus guard reaches +5.35%, i.e. 85% of the
+  available recovery (§6.4 V2). The remaining 5 pp is a real regression on small-batch traffic, and
+  closing it needs a better model of the low-occupancy regime, not a bigger shortlist — the budget
+  sweep in §4 saturates by 5.
 - **It is single-arch and single-edit so far.** Everything measured here is gfx1201 and
   `clamp:StaggerU=0`. The back-test rests on 10 entries.
 - **It cannot explain the mechanisms it exploits.** Why low occupancy makes the stagger valuable, and

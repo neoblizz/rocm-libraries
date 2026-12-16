@@ -1,0 +1,8 @@
+shape,shipped_us,su0_incumbent_pct,su0_shortlist_pct,su0_guarded_pct,best_pick,repeats_min
+llm_llama3-70b-q_M512_BBS,545.09,13.74,14.75,13.74,su0_pick1,3
+llm_llama3-8b-down_M128_BBS,241.0,27.66,-1.03,-1.03,su0_pick2,2
+llm_llama3-8b-down_M128_HHS,243.03,30.79,-2.61,-2.61,su0_pick3,3
+llm_llama3-8b-gateup_M128_BBS,214.21,50.46,10.53,10.53,su0_pick3,3
+llm_llama3-8b-gateup_M128_HHS,213.8,44.58,11.81,11.81,su0_pick3,2
+llm_llama3-8b-gateup_M16_BBS,193.47,31.66,2.49,2.49,su0_pick2,3
+llm_llama3-8b-gateup_M16_HHS,192.93,28.38,3.74,3.74,su0_pick2,3

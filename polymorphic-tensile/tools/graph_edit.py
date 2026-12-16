@@ -293,8 +293,12 @@ def score_occ_roofline(c, p):
 
 def predict_us(c, p):
     """Crude analytical runtime, microseconds. Occupancy from LDS footprint, then
-    waves x max(compute, memory) per tile. Absolute value is not trustworthy; the RATIO
-    between two candidates on the same problem is what the procedure uses."""
+    waves x max(compute, memory) per tile.
+
+    USE FOR RANKING ONLY. Measured against the 7800-candidate ground truth, its predicted
+    candidate/incumbent time RATIO is typically 2.6x off (median |log-ratio| error 0.95;
+    p90 5.4x), while its rank correlation with measured time is Spearman +0.475. Any column
+    derived from it is a rank hint, which is why they carry the _RANKONLY suffix."""
     mt0, mt1, du, pgr = geom(c)
     bpe = p.get("bpe", 2)
     t0 = math.ceil(p["M"] / mt0)
@@ -600,7 +604,7 @@ def cmd_decide(args):
     fields = ["row_kind", "entry", "M", "N", "K", "batch", "dtype", "batch_dim", "num_mt_k",
               "effective_su", "stratum", "predicted_delta_pct", "band_pct", "confidence",
               "action", "n_applicable", "incumbent_solution", "candidate_1", "candidate_2",
-              "candidate_3", "cand1_model_delta_pct", "guard", "measurement_budget", "basis"]
+              "candidate_3", "cand1_model_delta_pct_RANKONLY", "guard", "measurement_budget", "basis"]
     out = []
     if args.population:
         for pr in csv.DictReader(open(args.population)):
@@ -614,7 +618,7 @@ def cmd_decide(args):
                         "action": pr.get("action", ""),
                         "n_applicable": "", "incumbent_solution": "",
                         "candidate_1": "", "candidate_2": "", "candidate_3": "",
-                        "cand1_model_delta_pct": "",
+                        "cand1_model_delta_pct_RANKONLY": "",
                         "guard": f"share of all gfx1201 size entries: {pr.get('share_pct','')}%",
                         "measurement_budget": "",
                         "basis": pr.get("evidence", "")})
@@ -627,7 +631,7 @@ def cmd_decide(args):
                "band_pct": s["band"], "confidence": s["confidence"], "action": s["action"],
                "n_applicable": "", "incumbent_solution": "",
                "candidate_1": "", "candidate_2": "", "candidate_3": "",
-               "cand1_model_delta_pct": "",
+               "cand1_model_delta_pct_RANKONLY": "",
                # The guard is unconditional and is what caps the downside: su0-retune's guard
                # arm went from +16.09% to +6.28% on the worst-case set.
                "guard": "keep incumbent unless a candidate is MEASURED faster "
@@ -645,7 +649,7 @@ def cmd_decide(args):
             for n, i in enumerate(picks, 1):
                 row[f"candidate_{n}"] = cands[i]["solution_index"]
             if picks:
-                row["cand1_model_delta_pct"] = round(
+                row["cand1_model_delta_pct_RANKONLY"] = round(
                     100 * (predict_us(cands[picks[0]], p) / base - 1), 1) if base else ""
             row["measurement_budget"] = len(picks) + 1   # candidates + the incumbent arm
         elif s["action"].startswith("compensate"):

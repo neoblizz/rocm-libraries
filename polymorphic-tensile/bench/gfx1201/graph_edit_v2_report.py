@@ -81,9 +81,11 @@ def main():
     print("  SU=0 du_mt0 top-3 replacement       +16.09%")
     print("  SU=0 du_mt0 top-3 + guard            +6.28%")
     print("  SU=0 best available (brute force)    +0.34%   <- the ceiling")
-    print("\nNote: phase 2's arms were measured on a 7-shape worst-case subset and this run "
-          "covers all 10, so the comparison is indicative, not a controlled A/B of the two "
-          "ranking rules.")
+    print("\nThe comparison is like-for-like: both sessions ran all 10 shapes and the SAME 7 "
+          "survive the cv filter in each (the 3 dropped are the sub-100us shapes where launch "
+          "overhead dominates). The shared su0_incumbent arm is an independent re-measurement "
+          "of the same quantity and agrees to 0.9pp (+32.00% here vs +32.87% in phase 2), "
+          "which is what makes the two sessions' numbers comparable.")
     if a.out and out:
         with open(a.out, "w", newline="") as fh:
             w = csv.DictWriter(fh, fieldnames=list(out[0]))
