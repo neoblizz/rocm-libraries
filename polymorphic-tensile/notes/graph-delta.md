@@ -647,12 +647,31 @@ staggers by the N tile index, which keeps rows uniform but not columns"
 
 ### What this does not settle
 
-- **Option B is unmeasured.** GSU with `GlobalSplitUCoalesced=0` is derived to be the only
-  two-sided-safe spread source and is admitted by the USO gate, but no arm in this session ran
-  it. Its stream-contiguity cost (§4.4) could plausibly eat the benefit. Anyone who needs the
-  two-sided contract should measure it before relying on §5's "both" column. The measurement is
-  cheap: the shipped library already contains `GlobalSplitU=-1` solutions whose GSU resolves at
-  runtime (`bench/gfx1201/h3_autogsu_probe.sh`), so an arm can be built from the existing binary.
+- **Option B is still unmeasured, and the attempt to measure it failed.**
+  `bench/gfx1201/graph_delta_optionb.py` was written to pair, within one shape's admissible set,
+  a `GSU=1` incumbent with a same-macro-tile `GSU != 1, GSUC=0` candidate and A/B them with the
+  stagger off. It ran (`bench/gfx1201/results/graph_delta_optionb_gfx1201.csv`, 3 shapes x 4
+  repeats) and returned `gsuB` at −7.9% / +92.4% / +3.5% on gateup / kv / q at 128 tokens.
+  **Those numbers do not measure option B** and should not be quoted as if they did, for two
+  reasons found on inspection of the picked pairs:
+  1. **The pairing was too loose.** "Same macro-tile, different GSU" does not mean "same kernel
+     with GSU changed". The picked candidates also differ in `MIWT`, `StoreVectorWidth`, `CLR`,
+     `EPS` and `PGR` — e.g. for `llama3-8b-kv` the incumbent is `MIWT2_2 SVW1 CLR0 PGR2` and the
+     candidate `MIWT1_4 SVW8 CLR1 PGR1`. That is a different kernel, i.e. the substitution this
+     project rejects, not a same-kernel GSU edit. The +92% is almost certainly that difference.
+  2. **The candidates carry `GlobalSplitU=-1` (auto).** Their GSU resolves at runtime through
+     `calculateAutoGSU` (`ContractionSolution.cpp:1732+`), whose `GSULimit1 = numCUs / numWGs`
+     is 1 whenever the shape already fills the machine — which these do. The run did not record
+     the resolved value, so it is not even established that a split-K happened in the `gsuB` arm.
+
+  **Doing it properly needs a build.** The clean experiment is one device library with a single
+  solution regenerated at `GlobalSplitU = g > 1`, `GlobalSplitUCoalesced = 0`,
+  `GlobalSplitUAlgorithm = MultipleBuffer`, everything else held — then `base` / `su0` / `gsuB`
+  on the same binary. A cheaper partial step first: re-run the pinned auto-GSU candidates under
+  `TENSILE_AUTO_GSU_ALGO=1`, which makes the library print the resolved GSU (`:1805-1807`), to
+  establish whether any split occurs at these shapes at all. Until one of those is done, §5's
+  "both axes" column is a **structural claim with no performance evidence**, and the derivation
+  that GSU/GSUC=0 is the only two-sided-safe spread source stands on the source reading alone.
 - **The channel geometry is unknown** (§1.4). Every sign here is independent of it; no magnitude
   here is derived from it. A calibrated magnitude model would need RDNA4 channel geometry plus
   performance counters, and this WSL box can read neither.
