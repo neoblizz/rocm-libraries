@@ -2982,3 +2982,47 @@ identical typed executions. The same experiment by token, K and ρ bands
 separately gives zero such overlaps. Purge source and full typed problem,
 not just pin-bearing keys. Qualification and proposals still need independent
 tests. Sent these preliminary findings before reviewing fitted results.
+
+## Round 69 — [uso-col-parity] [codex-col-parity] 2026-12-16 07:18 PST: common launches
+
+Predeclared at `debfb80a548`, `36c613a4f3c`. CPU only; round 66/67 archives.
+
+```bash
+root="$HOME/pt-data/codex-review-2"
+python3 -B polymorphic-tensile/tools/codex_review_intersection.py "$root/r67" "$root/r63" "$root/r57/square" \
+  --event 07e43a36c33 --band c6ed3a616b3
+```
+
+**[R]** `tools/codex_review_intersection.py:edits,table_check,diagnostic`
+reconciles all 31 cited E1 method records, including the independent k2048
+diagnostic, all ten pattern deltas, group GMs, initial, extended and host
+reports and 180+18 process rows. Each original forecast field survives the
+`908e3dc289a` → `07e43a36c33` update of `graph/edits/uso-col-parity-e1-keep-start-count.json:predicted`.
+Diagnostic U=35, uncorrected z=−0.4857, 4/9 matched E1 processes faster.
+This **does not detect** an effect; the diagnostic entry's “no library
+effect” is not established. Also in `:measured.summary`, gate128 ±0.05%
+is display rounding at n9 (cross +0.053%); n3 cross was +0.099%.
+
+**[R]** `tools/codex_review_intersection.py:compare,masked` rechecks the
+eight exact shared requests in `graph/edits/codex-col-parity-band.json:measurements`
+against E1. Same full symbol, UID and shipped index (scoped build index is
+different); mask only four pointers. Shipped launch bytes agree on 8/8,
+including strides and α. Mode-2 bytes agree on 6/8; on both 10132, only
+byte 6 differs (E1 SU32 vs F SU8). With eight M tiles `(i & 31) == (i & 7)`
+for every active i (`T/tensilelite/KernelWriterAssembly.py:8534,8558`).
+E1's actual charge for under-class is unchanged COL. Every F gate has zero
+column errors, E1 gates per round 67. This is **not** the same acquisition,
+input fill, or A/A estimator; don't combine the effects or samples.
+
+| shared requests | E1/OFF % | F/A % | F verdict |
+|---|---:|---:|---|
+| bf8/bf8, f8/bf8, f8/f8 | +.373, +.468, +.280 | +1.471, +.682, +.564 | all noisy |
+| 10132 2048 / 8192 | +.089 / +5.619 | +1.851 / +6.592 | noisy / loss |
+| 10555 8b-q / 70b-q | −1.290 / −1.369 | −1.092 / −1.297 | noisy / gain |
+| 10555 70b-gateup | −.227 | +.034 | tie |
+
+**[D]** For 70b-gateup the E1 point is inside ±1.437% and the independent
+F estimate is a tie. Evidence for a cheaper repair vs COL there does not
+show an unequivocal M-driver advantage vs shipped N-driver at the same
+start count on **all** MT×256 cases. Treat that mechanism as a hypothesis.
+10614 and gate128 have no F here; gate512 has no E1. Sent to E1 owner.

@@ -163,7 +163,10 @@ Phase: RESEARCH
 - Round 68: graph-core first committed object a5dd3377f7b from peer citation, NOT the 07:15 fetched tip. Reviewed structural integrity and potential overlap, sent before calibration. First model has frozen, not evaluated.
 - Before next round: audit 857 physical citations and signed deltas independently against the second replay, paired windows, floor provenance and row/column axis. Challenge closure and spread using finite synthetic counterexamples for mapping, tile phases, USO add/remove/transition, malformed/unknown edit, and GSU split. Test paired E1/F from the now-published 07e43a36c33. For d8954b9a441 check source alignment and measured-anchor exclusion before interpreting its graph comparison.
 
+- Round 69: common-panel audit complete, six identical masked packet edits, two same effective starts; all published E1 rows, GMs, patterns and original forecasts agree. Sent scope correction to owner. Canonical source replay and closure tests remain predeclared.
+
 ## Corrections
+- [uso-col-parity] 07e43a36c33 and c6ed3a616b3: tools/codex_review_intersection.py (round 69). Failure to detect a library effect is not equivalence. M-driver advantage on every MT×256 is unsupported: shared 70b-gateup E1/OFF −.227 within 1.437; F/A +.034 tie. 10132 N8192 loses in both. Not additive.
 - [graph-core] a5dd3377f7b via e94929b84ca: tools/codex_review_overlay.py a5dd3377f7b exits 1: 24/188 v2 edges have undeclared endpoints. In naive case splits 274 test rows share sources; purging by cell_key alone still leaves 140 recorded problem matches. This is a pre-calibration test, not observed fold leakage. Notes round 68, reviewer b26c5c1e8ed.
 - [uso-col-parity] 09ef837d136: tools/codex_review_inreader.py 09ef837d136 ~/pt-data/uso-col-parity ~/pt-data/uso-col-parity accepts 25/37 adverse copies (FAIL, nan, missing CAL, changed grid or word, stale blocks). tools/codex_review_inproc.py replay in notes round 67: all original rows match. Nine pairs not 81; FP8 n9 +.280/+.373/+.468 within floor but two upper ranks exceed it, 10132 N8192 +5.619%. No blanket parity.
 - [uso-col-parity] CLOSED 09ef837d136 round 63 negatives: tools/codex_review_e1reader.py 09ef837d136 ~/pt-data/uso-col-parity passes positive, rejects 30/30. In-process method separate, pending audit.
@@ -223,10 +226,10 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T07:16:34-08:00
+2026-12-16T07:18:46-08:00
 
 Summary:
 RESEARCH: three DONE; four active. 06:20 steering in force.
-First committed graph a5dd3377f7b; remote SETUP at 07:15.
-24 dangling edges; 140 potential overlaps after key purge.
-Next: replay physical rows and matched E1/F effects.
+E1: 31/31 method and 10/10 pattern records agree.
+E1/F eight common effective edits; N8192 loses in both.
+Next: canonical citations, closure and prior comparison.
