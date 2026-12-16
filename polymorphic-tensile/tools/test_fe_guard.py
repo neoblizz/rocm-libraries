@@ -506,6 +506,47 @@ def test_reviewer_dynamic_faults_and_designs_refused():
 # unit checks of the parsers
 # ---------------------------------------------------------------------------
 
+IDS942 = Path.home() / "pt-data" / "feature-enable-p3" / "ids942_compiled.csv"
+
+
+def test_reviewer_anchor_contradictions_refused():
+    """codex-review-2 round 56 (tools/codex_review_anchor.py): 25 variants of a
+    positive cell-11 frame with the compiled MI300X identities (S/Q -25%, S
+    enabled). The reducer must refuse the seven direct contradictions (failure
+    text before the first section or after the last slot, a deleted or wrong-K
+    discovery row, meta summary ideal/forceDPOnly/source unlike the log), the
+    external ones (--cells disagreeing with the embedded args on K, transpose,
+    type, swizzle; a repeated or wrong-arch frozen row; an unknown or zero-padded
+    producer version) and the rest. The three coordinated identity swaps,
+    consistent through transcript, meta and slots, are only refused against a
+    trusted compiled-library table (analyze --ids, feature_enable_p3.py ids);
+    without it the report says identity_binding=log-only."""
+    def with_ids(src):
+        old = "cells=[folder / 'cells.txt'], min_floor=.01, min_blocks=4)"
+        assert old in src
+        return src.replace(old, old[:-1] + f", ids=[{str(IDS942)!r}])")
+    results = {}
+    for label, patcher in (("log-only", None), ("compiled", with_ids)):
+        if patcher and not IDS942.exists():
+            continue
+        with _review_tools("codex_review_anchor.py",
+                           patch_source={"codex_review_anchor.py": patcher} if patcher else None) as tools:
+            if tools is None or not (R22.parent / "r54" / "ids942.csv").exists():
+                return _skip("review branch, codex_review_anchor.py or its r22/r54 data not available")
+            anchor = importlib.import_module("codex_review_anchor")
+            panel3 = importlib.import_module("codex_review_panel3")
+            with patch.object(anchor, "load", _working_tree), patch.object(panel3, "load", _working_tree):
+                with tempfile.TemporaryDirectory() as d, redirect_stdout(StringIO()) as out:
+                    anchor.challenge(Path(d), R22, "WORKTREE", R22.parent / "r54" / "ids942.csv")
+        text = out.getvalue()
+        assert "S enabled with -25% S/Q" in text, text[-1500:]
+        results[label] = re.search(r"S enabled (\d+) / 25 (\[.*\])", text).groups()
+    assert results["log-only"] == ("3", "['joint-wrong-UID-inc', 'joint-wrong-UID-sk4_ws', "
+                                        "'joint-wrong-index-S']"), results
+    if "compiled" in results:
+        assert results["compiled"] == ("0", "[]"), results
+
+
 R48 = Path.home() / "pt-data" / "codex-review-2" / "r48"
 
 

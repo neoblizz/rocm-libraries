@@ -589,7 +589,7 @@ def _log_sections(path):
     path = Path(path)
     if not path.exists():
         return None
-    out, head, body = [], None, []
+    out, head, body, pre = [], None, [], []
     for line in path.read_text(errors="replace").splitlines():
         if line.startswith("## "):
             if head is not None:
@@ -597,8 +597,13 @@ def _log_sections(path):
             head, body = line[3:], []
         elif head is not None:
             body.append(line)
+        elif line.strip():
+            pre.append(line)
     if head is not None:
         out.append((head, "\n".join(body)))
+    if pre:
+        # fe2_run writes nothing before its first section (codex-review-2 round 56)
+        out.insert(0, ("(text before the first section)", "\n".join(pre)))
     return out
 
 
@@ -611,9 +616,13 @@ _PERF_COLS = {"hipblaslt-Gflops", "hipblaslt-GB/s", "us", "CPU-Gflops", "CPU-us"
               "norm_error", "atol", "rtol"}
 
 
+#: producer versions this reducer knows, canonical spelling only: a newer, unknown or
+#: zero-padded version is not evidence of any contract (codex-review-2 round 56)
+_KNOWN_GUARDS = {"fail-closed-v3": 3, "fail-closed-v4": 4, "fail-closed-v5": 5, "fail-closed-v6": 6}
+
+
 def _guard_version(mm):
-    g = re.fullmatch(r"fail-closed-v(\d+)", (mm.get("guard") or "").strip())
-    return int(g.group(1)) if g else 0
+    return _KNOWN_GUARDS.get(mm.get("guard") or "", 0)
 
 
 def _schedule(names, repeats):
@@ -650,7 +659,13 @@ def _cell_problem(drv, mm, fr, cells_args, ref_row):
     (meta.csv `args` from fail-closed-v6, else --cells), plus the call settings of
     meta's `common`; without arguments, the frozen M/N/K/B and the incumbent probe
     row's other problem columns (every logged row must then equal that row)."""
-    args = (mm.get("args") or (cells_args or {}).get(_int(mm.get("cell"))) or "").split()
+    embedded = (mm.get("args") or "").split()
+    supplied = ((cells_args or {}).get(_int(mm.get("cell"))) or "").split()
+    if embedded and supplied and embedded != supplied:
+        # an external declaration that disagrees is a contradiction, not a fallback
+        # (codex-review-2 round 56: K, transpose, input type, swizzle)
+        return None, "the supplied --cells arguments differ from the run's embedded ones"
+    args = embedded or supplied
     common = (mm.get("common") or "").split()
     size = [str(fr.get(x, "")) for x in ("M", "N", "K", "B")]
     if args:
@@ -669,6 +684,10 @@ def _cell_problem(drv, mm, fr, cells_args, ref_row):
     return pr, ""
 
 
+#: logic-file architecture names (tensilelite/Common/Architectures.py) to device names
+_LOGIC_ARCH = {"aquavanjaram": "gfx942", "gfx950": "gfx950", "gfx942": "gfx942"}
+
+
 def _row_bytes(row):
     """Bytes the bench's GB/s implies, from its two rates of the same time:
     GB/s / Gflops = (bytes / 2^30) / (flops / 1e9); None without both."""
@@ -685,7 +704,8 @@ _SUMMARY_META = ("requested", "effective", "reduction", "isDynamic", "selected",
                  "changedBy", "tiles", "skTiles", "skSplit", "totalItems", "partials",
                  "allocated", "required", "given", "dpOnly", "numQueues",
                  "dynamicPartialsSlots", "fixedGrid", "workspaceDPFallback",
-                 "treeBoundsFallback")
+                 "treeBoundsFallback", "ideal", "forceDPOnly", "source", "strategy",
+                 "clusterDPMulticast", "streamKDP", "n_summaries")
 
 
 def _bind_log(run_dir, cell, mm, arm_list, exp, rows, fr=None, min_guard=5, cells_args=None):
@@ -715,8 +735,8 @@ def _bind_log(run_dir, cell, mm, arm_list, exp, rows, fr=None, min_guard=5, cell
     p, bind, probes = [], {}, {}
     ver = _guard_version(mm)
     if ver < min_guard:
-        p.append((None, f"producer {mm.get('guard') or 'unversioned'} is below "
-                        f"fail-closed-v{min_guard}"))
+        p.append((None, f"producer {mm.get('guard') or 'unversioned'!r} is unknown, "
+                        f"non-canonical or below fail-closed-v{min_guard}"))
     discs = [(h, b) for h, b in secs if h.startswith("discover")]
     if len(discs) != 1 or discs[0][0] != "discover rc=0":
         p.append((None, f"{len(discs)} discovery sections, not one successful one"))
@@ -728,6 +748,29 @@ def _bind_log(run_dir, cell, mm, arm_list, exp, rows, fr=None, min_guard=5, cell
     if problem is None:
         p.append((None, f"no problem to replay the calls against ({why})"))
     rows_seen = []
+    if disc and problem is not None:
+        # discovery prints one result block per supported solution, then the winner's
+        # again; each block (with the call's preamble) must replay as the cell's problem
+        parts = re.split(r"(?m)^(?=\[\d+\]:)", disc[0])
+        blocks = [b for b in parts[1:] if re.match(r"\[\d+\]:", b)]
+        if not blocks:
+            p.append((None, "discovery call: no result row"))
+        for blk in blocks:
+            # the driver's row parser reads a single call's "[0]:" header
+            drow, dprob = drv.parse_result(parts[0] + re.sub(r"^\[\d+\]:", "[0]:", blk), "")
+            if dprob or not drow:
+                p.append((None, f"discovery call: {dprob[0] if dprob else 'no result row'}"))
+                break
+            rp = drv.row_problems(drow, problem, False)
+            if rp:
+                p.append((None, f"discovery result row: {rp[0]}"))
+                break
+            rows_seen.append(("discover", drow))
+    archs = sorted(set(re.findall(r"(?m)^Device ID \d+ : .*?\b(gfx[0-9a-f]+)", "\n".join(b for _, b in secs))))
+    if fr.get("arch") is not None and archs != [_LOGIC_ARCH.get(fr.get("arch"), fr.get("arch"))]:
+        p.append((None, f"device {archs} is not the frozen row's arch {fr.get('arch')!r}"))
+    if any(h.startswith("time ") and b.strip() for h, b in secs):
+        p.append((None, "a timing receipt carries text (fe2_run writes only its header)"))
     for arm in arm_list:
         hs = [(h, b) for h, b in secs if re.fullmatch(rf"summary {re.escape(arm)} rc=\S+", h)]
         if len(hs) != 1:
@@ -774,7 +817,10 @@ def _bind_log(run_dir, cell, mm, arm_list, exp, rows, fr=None, min_guard=5, cell
                 sp.append("summary kernel is not the listed one")
             if sp:
                 p.append((arm, f"{arm}: logged launch summary: {sp[0]}"))
-            diff = [k for k in _SUMMARY_META if str(mm.get(f"{arm}_{k}", "")) != fields.get(k, "")]
+            keys = (set(_SUMMARY_META) | set(fields)) - {"kernel"}
+            diff = sorted(k for k in keys if str(mm.get(f"{arm}_{k}", "")) != str(fields.get(k, "")))
+            if mm.get(f"{arm}_launched", "") != fields.get("kernel", ""):
+                diff.append("launched")
             if diff:
                 p.append((arm, f"{arm}: meta summary fields differ from the log ({', '.join(diff[:4])})"))
         elif fields.get("n_summaries") or sp:
@@ -1042,7 +1088,18 @@ def cmd_analyze(args):
     frozen size and the incumbent row) and the call settings of meta's `common`
     (rotating buffer, flush, GPU timer), and must reproduce meta's probe_ok,
     validation status and norm_error; all calls must be the same problem and
-    imply the same bytes.
+    imply the same bytes. Round 56: no text before the first section and none in
+    a timing receipt; every discovery result block replays as the cell's problem;
+    the logged device is the frozen row's arch; every launch-summary field meta
+    copies (ideal, forceDPOnly, source included) equals the log; supplied --cells
+    must equal the run's embedded args; one frozen row per cell; the producer
+    version must be a known canonical one (fail-closed-v3..v6).
+
+    Identity (round 56): --ids binds every logged (index, UID, kernel) to the
+    compiled library's own table (feature_enable_p3.py ids), identity_binding =
+    compiled. Without it identity_binding = log-only: a swap to another valid
+    build entry made consistently through transcript, meta and slots cannot be
+    detected from the run alone.
 
     Measured delta = mean(edit)/mean(inc) - 1 over all calls (also on min). Floor =
     max(--min-floor, max |A/A| of the incumbent's two calls per block). S0 cells:
@@ -1066,7 +1123,20 @@ def cmd_analyze(args):
     accepted, validated rows only; the arms of one cell are correlated.
     """
     with open(args.frozen, newline="") as fh:
-        frozen = {int(r["cell"]): r for r in csv.DictReader(fh)}
+        frozen_rows = list(csv.DictReader(fh))
+    frozen = {int(r["cell"]): r for r in frozen_rows}
+    if len(frozen) != len(frozen_rows):
+        # last-key-wins would pick one of two predictions (codex-review-2 round 56)
+        raise SystemExit("--frozen repeats a cell")
+    compiled = None
+    for f_ in getattr(args, "ids", None) or []:
+        compiled = compiled if compiled is not None else {}
+        with open(f_, newline="") as fh:
+            for r in csv.DictReader(fh):
+                key = (str(r["index"]), r["uid"])
+                if compiled.get(key, r["kernel"]) != r["kernel"]:
+                    raise SystemExit(f"--ids: two kernels for index/UID {key}")
+                compiled[key] = r["kernel"]
     expect = _expected_names(args.logic_dir, args.names)
     cells_args = {}
     for cf in getattr(args, "cells", None) or []:
@@ -1130,6 +1200,14 @@ def cmd_analyze(args):
                                                     fr, min_guard, cells_args)
         if not (mm.get("inc_rc") == "0" and mm.get("inc_probe_ok") == "1"):
             bind_bad.append(("inc", "incumbent probe failed or printed another identity"))
+        # a transcript can be consistent with itself and still name the wrong build
+        # entry: --ids binds every logged identity to the compiled library's own
+        # (index, UID, kernel) table (codex-review-2 round 56)
+        if compiled is not None:
+            for a_, b_ in bind.items():
+                if compiled.get((str(b_["index"]), b_["uid"])) != b_["kernel"]:
+                    bind_bad.append((a_, f"{a_}: index/UID/kernel is not an entry of the compiled library"))
+        base["identity_binding"] = "compiled" if compiled is not None else "log-only"
         # validation: the timing run's own, or exactly one --validate record whose
         # identities and log bind to the same arms; conflicting results reject
         if len(vsrc) > 1:
@@ -1707,7 +1785,12 @@ def main():
                         "accepted slot")
     a.add_argument("--cells", action="append",
                    help="fe2_run.py cells file(s): each cell's exact bench args, to replay "
-                        "the logged calls against (fail-closed-v6 meta records them itself)")
+                        "the logged calls against (fail-closed-v6 meta records them itself; "
+                        "both given must agree)")
+    a.add_argument("--ids", action="append",
+                   help="trusted (index, uid, kernel) table of the compiled library the runs "
+                        "used (feature_enable_p3.py ids); every logged identity must be an "
+                        "entry. Without it identity_binding is log-only")
     a.add_argument("--out", required=True)
     a.set_defaults(fn=cmd_analyze)
     args = ap.parse_args()

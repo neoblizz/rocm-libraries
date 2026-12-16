@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
-"""Usage: feature_enable_p3.py <select|predict|fingerprint|fpreport|profverify|xccreport|devreport> [options]
+"""Usage: feature_enable_p3.py <select|predict|fingerprint|fpreport|profverify|ids|xccreport|devreport> [options]
 
 Phase 3 of notes/feature-enable.md (section 12): make work stealing run on the
 incumbents' own tuned kernels and measure it against predictions frozen first.
@@ -32,6 +32,8 @@ dynamic (ContractionSolution.cpp:6705-6706); nothing else in the state changes.
                the analyze replay, S/Q S/A Q/A contrasts next to the frozen ratio.
   profverify   Re-verify every profiled frame (per-XCC counters, gfx950 device
                time) with the v7 fail-closed drivers offline; certified CSVs.
+  ids          Trusted (index, UID, name, kernel) table of a compiled library,
+               for feature_enable_p2.py analyze --ids.
   xccreport    Per-XCC tile equivalents, S - Q, net items moved, conditional
                ring-steal counts from the certified counter CSV.
   devreport    Device vs host time per cell and arm from the certified trace CSV.
@@ -587,6 +589,43 @@ def cmd_devreport(args):
     return 0
 
 
+def cmd_ids(args):
+    """Trusted identity table of a compiled library: every solution's index, UID (the
+    msgpack solutionUid in the bench's 0u base62 form), name and kernel from the
+    TensileLibrary_*.dat.zlib files the bench loads; index and UID must be unique.
+    Independent of any run log, for `feature_enable_p2.py analyze --ids`."""
+    import hashlib
+    import zlib
+    import msgpack
+    b62 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+
+    def enc(v):
+        v, out = v & (2 ** 64 - 1), ""
+        while v:
+            v, r = divmod(v, 62)
+            out = b62[r] + out
+        return "0u" + out
+    rows = []
+    files = sorted(Path(args.lib).expanduser().glob("TensileLibrary_*.dat.zlib"))
+    for f in files:
+        d = msgpack.unpackb(zlib.decompress(f.read_bytes()), raw=False, strict_map_key=False)
+        for sol in d.get("solutions", []):
+            if not sol.get("solutionUid"):
+                raise SystemExit(f"{f.name}: solution {sol.get('index')} has no UID")
+            rows.append({"index": sol["index"], "uid": enc(sol["solutionUid"]), "name": sol["name"],
+                         "kernel": sol["kernelName"], "file": f.name,
+                         "file_sha256": hashlib.sha256(f.read_bytes()).hexdigest()})
+    for key in ("index", "uid"):
+        if len({r[key] for r in rows}) != len(rows):
+            raise SystemExit(f"repeated {key} in the compiled library")
+    with open(args.out, "w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(rows[0]))
+        w.writeheader()
+        w.writerows(sorted(rows, key=lambda r: r["index"]))
+    print(f"{len(rows)} solutions from {len(files)} library files -> {args.out}")
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -626,6 +665,10 @@ def main():
     v.add_argument("--out-xcc")
     v.add_argument("--out-dev")
     v.set_defaults(fn=cmd_profverify)
+    i = sub.add_parser("ids")
+    i.add_argument("--lib", required=True, help="compiled library dir (TensileLibrary_*.dat.zlib)")
+    i.add_argument("--out", required=True)
+    i.set_defaults(fn=cmd_ids)
     x = sub.add_parser("xccreport")
     x.add_argument("--csv", required=True)
     x.add_argument("--items", type=int, default=304, help="whole tiles of synthetic case 111")
