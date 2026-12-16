@@ -3936,7 +3936,9 @@ namespace
     // plain re-aim at the 16 M tiles would launch 16. StaggerU 8 keeps 8.
     // Counts that are not a power of two round up, never down, and nothing
     // changes when the M axis offers no more starts, or where the host cannot
-    // see the device loop count exactly (GSU > 1, K not a multiple of DepthU).
+    // see the device loop count exactly (GSU > 1, K not a multiple of DepthU,
+    // persistent, fused A2A, two summation indices), when the shipped mapping
+    // is 0, or when the triple is shared by a grouped launch.
     TEST(RowUniformityStreamKRejection_pre_checkin, UsoColumnOnlyKeepsTheShippedStartCount)
     {
         const auto hardware = probeHardware();
@@ -3981,6 +3983,121 @@ namespace
         // Outside the exact host model the plain re-aim is kept.
         EXPECT_EQ(resolve(1024, 512, 4096, 2, 2), T(0, 32, 1)) << "GSU 2";
         EXPECT_EQ(resolve(1024, 512, 4000, 2, 0), T(0, 32, 1)) << "K not a multiple of DepthU";
+
+        // Each remaining guard on its own: from the firing case, change one
+        // input, check the plain re-aim comes back, then restore it.
+        const T fires(0, 8, 1), plain(0, 32, 1);
+        ASSERT_EQ(resolve(1024, 512, 4096, 2, 0), fires);
+        solution->sizeMapping.staggerUMapping = 0;
+        EXPECT_EQ(resolve(1024, 512, 4096, 2, 0), plain) << "shipped mapping 0";
+        solution->sizeMapping.staggerUMapping = 1;
+        ASSERT_EQ(resolve(1024, 512, 4096, 2, 0), fires);
+        solution->sizeMapping.tileProcessingStrategy
+            = TensileLite::TileProcessingStrategy::DataParallel;
+        ASSERT_TRUE(solution->sizeMapping.isPersistent());
+        EXPECT_EQ(resolve(1024, 512, 4096, 2, 0), plain) << "persistent";
+        solution->sizeMapping.tileProcessingStrategy = TensileLite::TileProcessingStrategy::None;
+        ASSERT_EQ(resolve(1024, 512, 4096, 2, 0), fires);
+        solution->problemType.fusedA2A = TensileLite::FusedA2A::GemmA2A;
+        EXPECT_EQ(resolve(1024, 512, 4096, 2, 0), plain) << "fused A2A";
+        solution->problemType.fusedA2A = TensileLite::FusedA2A::Disabled;
+        ASSERT_EQ(resolve(1024, 512, 4096, 2, 0), fires);
+        // GSU 0 asks for the automatic value, which is the solution's own when
+        // it is not -1. An explicit GSU 1 is still exact.
+        solution->sizeMapping.globalSplitU = 2;
+        EXPECT_EQ(resolve(1024, 512, 4096, 2, 0), plain) << "automatic GSU 2";
+        EXPECT_EQ(resolve(1024, 512, 4096, 2, 1), fires) << "explicit GSU 1";
+        solution->sizeMapping.globalSplitU = 1;
+        ASSERT_EQ(resolve(1024, 512, 4096, 2, 0), fires);
+        {
+            // Two summation indices, l = 4096 (the first) and m = 2.
+            auto problem = TensileLite::ContractionProblemGemm::FromIndexSizes(
+                "Contraction_lm_Ailmk_Bljmk_Cijk_Dijk",
+                {1024, 512, 1, 4096, 2},
+                rocisa::DataType::Float, {}, rocisa::DataType::Float, {},
+                rocisa::DataType::Float, {}, rocisa::DataType::Float, {}, 0.0);
+            ASSERT_EQ(problem.boundIndices().size(), 2u);
+            ASSERT_EQ(problem.boundSize(0), 4096u);
+            problem.setComputeInputTypeA(rocisa::DataType::Float);
+            problem.setComputeInputTypeB(rocisa::DataType::Float);
+            problem.setParams().setUniformSummationOrder(2);
+            problem.setParams().setGSU(1);
+            EXPECT_EQ(solution->calculateAutoStaggerU(problem, &hardware, 0, 1), plain)
+                << "two summation indices";
+        }
+        {
+            // A grouped launch asks for the shared triple (singleProblem false).
+            auto problem = TensileLite::ContractionProblemGemm::GEMM(
+                false, false, 1024, 512, 4096, 1024, 4096, 1024, 0.0, false, 1);
+            problem.setComputeInputTypeA(rocisa::DataType::Float);
+            problem.setComputeInputTypeB(rocisa::DataType::Float);
+            problem.setParams().setUniformSummationOrder(2);
+            problem.setParams().setGSU(1);
+            EXPECT_EQ(solution->calculateAutoStaggerU(problem, &hardware, 0, 1), fires);
+            EXPECT_EQ(solution->calculateAutoStaggerU(problem, &hardware, 0, 1, false), plain)
+                << "not a single problem";
+        }
+    }
+
+    // A grouped launch packs one stagger triple for every member, so the
+    // single-problem start-count rule above must not decide it. Here (M 1024,
+    // K 4096, MT 64x64x128, StaggerU 32, shift 1, mapping 1) N 128 alone keeps
+    // its 2 shipped starts with StaggerU 2, and N 512 keeps its 8 with
+    // StaggerU 8. Sharing the first column member's value gave the N 512 member
+    // 2 starts when N 128 came first, and an off N 512 member 2 as well. The
+    // group packs the unlowered StaggerU on mapping 0 in any order. On the
+    // device every member then clamps to 16 (32 loops) and launches
+    // min(16, 16 M tiles) = 16 starts, at least its shipped 2 or 8.
+    TEST(RowUniformityStreamKRejection_pre_checkin, UsoGroupedColumnStaggerIgnoresMemberOrder)
+    {
+        const auto hardware = probeHardware(TensileLite::AMDGPU::Processor::gfx1201, 64);
+        auto       solution = probeSolution();
+        solution->sizeMapping.tileProcessingStrategy = TensileLite::TileProcessingStrategy::None;
+        solution->sizeMapping.macroTile              = TensileLite::dim3(64, 64, 1);
+        solution->sizeMapping.depthU                 = 128;
+        solution->internalArgsSupport.staggerU       = true;
+        solution->sizeMapping.staggerUMapping        = 1;
+        solution->sizeMapping.staggerU               = 32;
+        solution->sizeMapping.staggerStrideShift     = 1;
+        solution->problemType.groupedGemm            = true;
+        solution->internalArgsSupport.useUniversalArgs = true;
+
+        auto member = [](size_t n, int mode) {
+            auto problem = TensileLite::ContractionProblemGemm::GEMM(
+                false, false, 1024, n, 4096, 1024, 4096, 1024, 0.0, false, 1);
+            problem.setGroupedGemm(true);
+            problem.setComputeInputTypeA(rocisa::DataType::Float);
+            problem.setComputeInputTypeB(rocisa::DataType::Float);
+            problem.setParams().setUniformSummationOrder(mode);
+            problem.setParams().setGSU(1);
+            return problem;
+        };
+        const auto narrow = member(128, 2);
+        const auto wide   = member(512, 2);
+        ASSERT_TRUE(solution->uniformSummationOrderSupported(narrow, hardware));
+        ASSERT_TRUE(solution->uniformSummationOrderSupported(wide, hardware));
+        const int32_t autoWGM
+            = std::get<0>(solution->calculateAutoWGM(narrow, &hardware, /*skgrid=*/0));
+        using T = std::tuple<size_t, size_t, size_t>;
+        ASSERT_EQ(solution->calculateAutoStaggerU(narrow, &hardware, 0, autoWGM), T(0, 2, 1))
+            << "alone, N 128 keeps 2 starts";
+        ASSERT_EQ(solution->calculateAutoStaggerU(wide, &hardware, 0, autoWGM), T(0, 8, 1))
+            << "alone, N 512 keeps 8 starts";
+
+        auto grouped = [&](TensileLite::ContractionProblemGemm const& first,
+                           TensileLite::ContractionProblemGemm const& second) {
+            std::vector<TensileLite::ContractionProblemGemm> problems{first, second};
+            return solution->calculateGroupedAutoStaggerU(problems, &hardware, autoWGM);
+        };
+        EXPECT_EQ(grouped(narrow, wide), T(0, 32, 1)) << "N 128 first";
+        EXPECT_EQ(grouped(wide, narrow), T(0, 32, 1)) << "N 512 first";
+        // Mixed strict controls: a two-sided member zeroes the group in either order.
+        EXPECT_EQ(grouped(narrow, member(512, 1)), T(0, 0, 0)) << "column first, two-sided second";
+        EXPECT_EQ(grouped(member(512, 1), narrow), T(0, 0, 0)) << "two-sided first, column second";
+        // An off member is re-aimed with the group, at the unlowered StaggerU.
+        EXPECT_EQ(grouped(narrow, member(512, 0)), T(0, 32, 1)) << "column first, off second";
+        EXPECT_EQ(grouped(member(512, 0), narrow), T(0, 32, 1)) << "off first, column second";
+        EXPECT_EQ(grouped(member(128, 0), member(512, 0)), T(1, 32, 1)) << "all off: shipped";
     }
 
     // A grouped GEMM packs ONE stagger triple for every member, so mixed
