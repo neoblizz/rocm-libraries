@@ -84,13 +84,18 @@ def match(item):
     labels = {'handoff_guard_qualified', 'handoff_guard_shape_match'} & item.keys()
     require(len(labels) == 1, (item['pattern'], labels))
     label, = labels
-    require(isinstance(item[label], bool), item['pattern'])
+    ternary = 'handoff_guard_unknown' in item
+    if ternary:
+        expected = False if item['handoff_guard_fails'] else 'unknown' if item['handoff_guard_unknown'] else True
+        require(item[label] == expected, (item['pattern'], expected))
+    require(isinstance(item[label], bool) or (ternary and item[label] == 'unknown'), item['pattern'])
     if label == 'handoff_guard_shape_match':
         details = ' '.join(item['handoff_guard_unverified']).lower()
-        clauses = ('uid', 'beta', 'bias', 'leading dimensions', 'override') if item['pattern'].endswith('band-cap') else (
-            'fused', 'summation', 'persistent', 'override')
+        clauses = ('override',) if ternary else ('fused', 'summation', 'persistent', 'override')
+        if item['pattern'].endswith('band-cap'):
+            clauses = ('uid', 'beta', 'bias', 'leading dimensions', 'override')
         require(all(term in details for term in clauses), (item['pattern'], details))
-    return item[label]
+    return item[label] is True
 
 
 def handoff(model, eligibility, prior):
@@ -105,7 +110,8 @@ def handoff(model, eligibility, prior):
 
     for rows, depth in [(14336, 4096), (8192, 8192), (28672, 8192)]:
         case = dict(eligibility, M=rows, K=depth, lda=depth, ldb=depth, ldd=rows, dtypeB='f16', dtypeD='f16',
-                    grouped=False, stridedBatched=True, useBias=False, activation='none', fusedA2A=False)
+                    grouped=False, stridedBatched=True, useBias=False, activation='none', fusedA2A=False,
+                    n_sum_idx=1, persistent=False, TPS='DP')
         found = check(case)
         qualified = [found[name] for name in (narrow, global_rule)]
         require(all(match(item) for item in qualified), (rows, depth))
@@ -119,17 +125,22 @@ def handoff(model, eligibility, prior):
     partial = 'handoff_guard_shape_match' in qualified[0]
     invalid = [key for key, value in changes.items() if match(check(dict(case, **{key: value}))[narrow])]
     unresolved = [name for name, cell in malformed.items() if match(check(cell)[narrow])]
-    broad = [key for key, value in {'grouped': True, 'fusedA2A': True, 'GSU': 2}.items()
+    exceptions = {'grouped': True, 'fusedA2A': True, 'GSU': 2}
+    ternary = 'handoff_guard_unknown' in qualified[1]
+    if ternary:
+        exceptions.update(persistent=True, n_sum_idx=2, mapping=0, SU=1)
+    broad = [key for key, value in exceptions.items()
              if match(check(dict(case, **{key: value}))[global_rule])]
     print('3 paired cell controls same action; shape only', partial, 'host negatives matched', len(invalid), invalid)
     print('narrow insufficient identity', unresolved, 'broad host exceptions', broad)
     if partial:
-        return int(bool(set(invalid) - {'solution_uid', 'beta', 'useBias', 'lda'} or set(broad) - {'fusedA2A'}))
+        return int(bool(set(invalid) - {'solution_uid', 'beta', 'useBias', 'lda'} or
+                        set(broad) - (set() if ternary else {'fusedA2A'})))
     return int(bool(invalid or unresolved or broad))
 
 
 def derived(model, eligibility, prior):
-    anchor = dict(eligibility, grouped=False, TPS='DP', persistent=False, fusedA2A=False, boundIndices=1)
+    anchor = dict(eligibility, grouped=False, TPS='DP', persistent=False, fusedA2A=False, n_sum_idx=1)
     name = 'graph-core-uso2-keep-start-count'
 
     def check(cell):
@@ -142,10 +153,16 @@ def derived(model, eligibility, prior):
     blocked = {'stale': dict(anchor, E1_SU=8), 'same-driver': dict(anchor, mapping=0),
                'stale-same-driver': dict(anchor, mapping=0, E1_SU=2),
                'batch-driver': dict(anchor, mapping=2, batch=2), 'grouped': dict(anchor, grouped=True),
-               'exchange': dict(anchor, fusedA2A=True), 'two-sums': dict(anchor, boundIndices=2),
+               'exchange': dict(anchor, fusedA2A=True), 'two-sums': dict(anchor, n_sum_idx=2),
                'persistent': dict(anchor, persistent=True, TPS='Persistent')}
+    ternary = 'handoff_guard_unknown' in positive
+    fields = ('grouped', 'GSU')
+    if ternary:
+        fields += ('fusedA2A', 'persistent', 'TPS', 'n_sum_idx')
+        blocked.update({'zero-sums': dict(anchor, n_sum_idx=0), 'fractional-sums': dict(anchor, n_sum_idx=1.5),
+                        'empty-batch': dict(anchor, batch=0)})
     uncertain = {f'no-{key}': {field: value for field, value in anchor.items() if field != key}
-                 for key in ('grouped', 'GSU')}
+                 for key in fields}
     uncertain['auto'] = dict(anchor, GSU=0)
     failures = Counter()
     for label, case in {**blocked, **uncertain}.items():
@@ -157,7 +174,9 @@ def derived(model, eligibility, prior):
         action = result.get('handoff_final_action')
         qualified = match(result)
         incorrect = bool(qualified and not (label == 'stale' and action == positive['handoff_final_action']))
-        partial = 'handoff_guard_shape_match' in result
+        partial = 'handoff_guard_shape_match' in result and not ternary
+        if ternary and label.startswith('no-'):
+            require(result['handoff_guard_shape_match'] == 'unknown', (label, result['handoff_guard_shape_match']))
         if partial and label in ('exchange', 'two-sums', 'persistent'):
             failures['disclosed assumptions'] += incorrect
         elif partial and label in uncertain:

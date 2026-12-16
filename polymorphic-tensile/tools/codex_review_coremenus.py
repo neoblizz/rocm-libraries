@@ -96,6 +96,36 @@ def price_menu(graph, rows, menu, members, constants, training, band):
         for field, values in [('pred_pct', prices), ('meas_pct', observations), ('floor_pct', floors)]:
             close(item[field], values[name])
     require(list(members) == list(prices), members)
+    active = decision(menu, prices, observations, floors, band, bool(members['keep']))
+    if 'null_failed' in menu:
+        require(menu['null_failed'] is any('null_failed' in rows[mid]['tags'] for mid in members.values() if mid),
+                menu['problem'])
+        if 'pick_col_class' in menu:
+            for prefix, field in [('pick', 'graph_pick'), ('best', 'measured_best')]:
+                mid = members[menu[field]]
+                tags = rows[mid]['tags'].split(';') if mid else []
+                classes = [tag.split('=', 1)[1] for tag in tags if tag.startswith('col_class=')]
+                require(len(classes) <= 1 and menu[prefix + '_col_class'] == (classes or [None])[0], mid)
+        require(('vs_trigger' in menu) == ('ucp_E1' in members), menu['problem'])
+        if 'vs_trigger' in menu:
+            contrast = menu['vs_trigger']
+            reference = 'ucp_COL'
+            require(contrast['trigger'] == reference, menu['problem'])
+            options = {'keep': reference, 'ucp_E1': 'ucp_E1'}
+            forecast, actual = [{name: ratio(table[key], table[reference]) for name, key in options.items()}
+                                for table in (prices, observations)]
+            tolerance = {name: max(floors[key], floors[reference]) for name, key in options.items()}
+            for (name, key), option in zip(options.items(), contrast['options'], strict=True):
+                require(option['id'] == key, option)
+                for field, table in [('pred_pct', forecast), ('meas_pct', actual), ('floor_pct', tolerance)]:
+                    close(option[field], table[name])
+            decision(contrast, forecast, actual, tolerance, band, False)
+    return actions, prices, observations, floors, active
+
+
+def decision(menu, prices, observations, floors, band, paid_keep):
+    members = list(prices)
+    identifier = menu.get('problem', menu.get('trigger'))
     order = sorted(members, key=prices.get)
     pick = order[0] if prices['keep'] - prices[order[0]] > 1 else 'keep'
     best = min(members, key=observations.get)
@@ -107,17 +137,42 @@ def price_menu(graph, rows, menu, members, constants, training, band):
     outcome = 'strict' if strict else 'miss' if pick in resolved else 'near'
     gap = prices[best] - prices[order[0]]
     require((pick, best, ties, outcome) == (menu['graph_pick'], menu['measured_best'],
-            menu['graph_ties_with_pick'], menu['outcome']), (menu['problem'], pick, best, ties, outcome))
-    require(order.index(best) + 1 == menu['measured_best_rank_in_graph_order'] and
-            (gap <= band) == menu['measured_best_within_band_of_top'], menu['problem'])
+            menu['graph_ties_with_pick'], menu['outcome']), (identifier, pick, best, ties, outcome))
+    require(order.index(best) + 1 == menu['measured_best_rank_in_graph_order'], identifier)
     close(menu['pick_measured_recovery_vs_keep_pct'], ratio(observations[pick], observations['keep']))
     close(menu['band_pp'], band)
-    close(menu['measured_best_pred_gap_pp'], gap)
-    return actions, prices, observations, floors, decisive and best != 'keep'
+    metric, = {'measured_best_pred_gap_pp', 'measured_best_rank_gap_pp'} & menu.keys()
+    close(menu[metric], gap)
+    if metric == 'measured_best_pred_gap_pp':
+        require((gap <= band) == menu['measured_best_within_band_of_top'], identifier)
+    else:
+        require(menu['measured_best_rank_gap_within_band'] is (gap <= band), identifier)
+        require(menu['all_options_within_band_of_top'] is (max(prices.values()) - min(prices.values()) <= band),
+                identifier)
+        require(menu['top_tied_within_0p05'] is (prices[order[1]] - prices[order[0]] < .05), identifier)
+        for prefix, name in [('pick', pick), ('best', best)]:
+            error = abs(prices[name] - observations[name])
+            close(menu[prefix + '_price_err_pp'], error)
+            require(menu[prefix + '_price_within_band'] is (error <= band) and
+                    menu[prefix + '_price_within_floor'] is (error <= max(floors[name], 1e-9)), identifier)
+        incremental = menu['pick_increment_vs_keep']
+        if paid_keep and pick != 'keep':
+            pred, meas = (ratio(table[pick], table['keep']) for table in (prices, observations))
+            close(incremental['pred_pct'], pred)
+            close(incremental['meas_pct'], meas)
+            close(incremental['err_pp'], abs(pred - meas))
+            require(incremental['within_floor'] is (abs(pred - meas) <= max(floors[pick], floors['keep'], 1e-9)),
+                    identifier)
+        else:
+            require(incremental is None, identifier)
+    return decisive and best != 'keep'
 
 
-def open_action(graph, folder, rows, menu, baseline, members, constants):
-    proposal = menu['proposal']
+def open_action(graph, folder, rows, menu, baseline, members, constants, *, prepack=True):
+    proposal = menu['proposal' if prepack else 'proposal_no_prepack']
+    available = ('PREPACKED_WEIGHTS', 'WORKSPACE') if prepack else ('WORKSPACE',)
+    if 'available' in proposal:
+        require(list(available) == proposal['available'], menu['problem'])
     first = next(mid for mid in members.values() if mid)
     row = rows[first]
     reference = 'ws_QA' if baseline == 'queue' else 'ucp_COL' if 'ucp_E1' in members else 'keep'
@@ -125,7 +180,7 @@ def open_action(graph, folder, rows, menu, baseline, members, constants):
     require(trigger == proposal['trigger'] and proposal['requirement'] == menu['requirement'], first)
     clock = float(row['base_us']) if menu['arm'] == 'anchored' and row['base_us'] else None
     responses = graph.pattern_lookup(cell_of(row, False), trigger, menu['requirement'], constants,
-                                     base_us=clock, threshold_pp=1, pdir=folder)
+                                     base_us=clock, threshold_pp=1, pdir=folder, available=available)
     for value, saved in zip(responses, proposal['considered'], strict=True):
         for field, target in saved.items():
             if field == 'pred_recovery_pp' and target is not None:
@@ -347,6 +402,11 @@ def evaluate(snapshot, graph, folder, comparison=None, check_novelty=False, chec
             actions, prices, measurements, floors, active = price_menu(graph, rows, menu, members, constants,
                                                                       train[fold], detail['band_pp'])
             reference, selected = open_action(graph, folder, rows, menu, baseline, members, constants)
+            if 'null_failed' in menu:
+                require(('proposal_no_prepack' in menu) == (family in ('column_mode', 'col_stagger_cap', 'option_b')),
+                        menu['problem'])
+                if 'proposal_no_prepack' in menu:
+                    open_action(graph, folder, rows, menu, baseline, members, constants, prepack=False)
             names = [key for key in actions if selected and actions[key] == tuple(selected['final_action'])]
             require(len(names) <= 1, (members, names))
             actual = names[0] if names else None
@@ -356,7 +416,23 @@ def evaluate(snapshot, graph, folder, comparison=None, check_novelty=False, chec
                 peer_check(graph, folder, peer, rows, menu, members, reference, selected, actual, active, constants,
                            actions, prices, measurements, floors, detail['band_pp'], tally)
             tally['menus'] += 1
-            tally[menu['outcome']] += 1
+            if menu.get('null_failed'):
+                tally['null_failed_menus'] += 1
+                tally['null_failed_' + menu['outcome']] += 1
+            else:
+                tally['credited_menus'] += 1
+                tally[menu['outcome']] += 1
+                tally['strict_keep'] += menu['outcome'] == 'strict' and menu['graph_pick'] == 'keep'
+                if 'pick_col_class' in menu:
+                    tally['strict_action_control'] += (menu['outcome'] == 'strict' and menu['graph_pick'] != 'keep'
+                                                       and menu['pick_col_class'] in ('identity', 'safe_flip'))
+                increment_row = menu.get('pick_increment_vs_keep')
+                if increment_row:
+                    dual = menu['pick_price_within_floor'] and increment_row['within_floor']
+                    tally['pick_arm_and_increment_within_floor'] += dual
+                    if 'pick_col_class' in menu:
+                        tally['pick_arm_and_increment_within_floor_active'] += (
+                            dual and menu['pick_col_class'] not in ('identity', 'safe_flip'))
             tally['resolved-active'] += active
             tally['closed-active'] += menu['outcome'] == 'strict' and active
             tally['changed-trigger'] += reference != 'keep'
@@ -380,7 +456,13 @@ def evaluate(snapshot, graph, folder, comparison=None, check_novelty=False, chec
         total = Counter()
         for family, count in sorted(counts.items()):
             summary = scores['by_family'][arm][family]
-            for field in ('menus', 'strict', 'near', 'miss'):
+            fields = ['menus', 'strict', 'near', 'miss']
+            if 'credited_menus' in summary:
+                fields += ['null_failed_menus', 'credited_menus', 'null_failed_near', 'null_failed_miss',
+                           'null_failed_strict', 'strict_keep', 'pick_arm_and_increment_within_floor']
+            if 'strict_action_control' in summary:
+                fields += ['strict_action_control', 'pick_arm_and_increment_within_floor_active']
+            for field in fields:
                 require(summary.get(field, 0) == count[field], (arm, family, field))
             total.update(count)
             if arm == 'structure':

@@ -5583,3 +5583,50 @@ not evidence of uniformity; `Trace.validation`'s consistency dictionary
 can match both tuples. Forbid the known exact whole-D hash on any
 zero-mismatch columns result. Sent to the owner. This attacks the reader,
 not the client or any empirical result.
+
+## Round 150a — [graph-core] 2026-12-16 10:16 PST: shape ≠ handoff; keep ≠ repair
+
+**[R]** `rev=ba543d92523; peer=65b07d6e388`. Run from `tools/`:
+
+```sh
+./codex_review_retrograph.py $rev $peer
+./codex_review_corev3.py $rev --quality --regimes
+./codex_review_routing.py $rev --handoff
+./codex_review_routing.py $rev --derived
+./codex_review_support.py $rev
+./codex_review_coremenus.py $rev --novelty --reach
+./codex_review_termcuts.py $rev --refusals
+./codex_review_termcuts.py $rev --intact
+./codex_review_external.py --score $rev --peer $peer --cellwise
+```
+
+- **[V/R]** 64 retrospective groups, **0/893** incorrect per-edit headers
+  now. Replayed all 12,312 full-precision prices over 28×2 folds (849 fit;
+  no failed-null rows in fit). `graph/eval/success.json:menus` reconstructed
+  at full precision for both arms, including separate ranking vs pricing,
+  floor vs band, seven cap increments, 67 no-prepack offers-or-refusals
+  per arm, absent identifiers, ties, and exclusion of the two null failures.
+  `codex_review_coremenus.py:decision,open_action` also replay the older
+  schemas at `0f454eb8040`, `e6bef3f4fed`.
+- Each arm: 42 strict of 118 credited closed menus, including **10 keeps
+  and 21 column controls**. Both jointly priced picks with a measured
+  keep are controls. Of 59 clean open offers, 17 observed and 11 resolved
+  winners (8 problems); all 17 already represented at **the exact MID**
+  despite withholding measured arrays from lookup. **Zero** jointly
+  priced. No observed success on a new action inferred from catalogue
+  membership alone. The prior's sole clean jointly priced resolved win,
+  `m923c07f5dd`, lacks a pin and covers 5/8 strict repeats. `codex_review_support.py:paired`:
+  139 catalogue pairs include 18 unpinned, 39 partial, three failed-null
+  and seven direct E1 ratios (9×9, not rep-matched). These groups overlap.
+- **[R]** Three paired cap controls collapse to one word each; all six
+  omissions return unknown. But `codex_review_routing.py:derived` exits 1:
+  `n_sum_idx=0` or `1.5`, `batch=0`, `GSU=0` individually give **True** and
+  `[2,2,0]` for E1g. `graph_core.py:check_guard,check_predicates` treats
+  explicit zero as default or truncates. Sent; require a real integer 1
+  for each. Shape-only, not evidence of an actual host launch. No credit
+  for UID, beta, bias or pitch verification in the narrow matcher.
+- Earlier null-rank issue still reproduces (8/8; `:--refusals`, exit 1);
+  31 intact compositions agree, one explicit clipping refusal. On the
+  complete P3 cells, core costs beat zero by cell 9 times and lose 13;
+  the anchored comparison is 12/10. `codex_review_external.py:cellwise`
+  checks 23 compositions and 26 cards; not a work-stealing enable.

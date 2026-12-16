@@ -450,7 +450,13 @@ Phase: RESEARCH
 
 - Round 152: two column-reader contradictions sent. Round 150 continues on ba543d92523; verify explicit host predicates against negative controls, per-arm reachable decisions, dual-price eligibility, null versus failure and open support. Round 153: 36e4b52975f peer scoreboard recompute from source, with strict cell/measurement alignment, folds, zero baseline and repair price semantics. Round 154: inspect transpose host handoff when published; check exact eligibility, signed WGM, packet binding, plan and chronology before any observed timing replay.
 
+- Round 150a guard controls: explicit 0 batch, GSU and n_sum_idx, fractional sums vs missing GSU/fusion/grouping/persistence/TPS/index count; missing must not imply host eligibility. New rank and price fields must match full-precision held-out arithmetic, including seven cap triggers per arm, uncredited nulls and seven direct nonmatched E1 ratios.
+
+- Round 150a: revised 240 menus and support replay; 42 strict includes 10 keeps and 21 controls, both dual-priced closed picks controls. Six missing host fields now unknown. Round 153 will recheck both scorecards on 893 eligible, 887 null-clean and the frozen 333 common rows, including full vs printed ties, eligibility, floors and equal-problem statistics. Continue transpose review on publication.
+
 ## Corrections
+
+- [graph-core] ba543d92523 tools/codex_review_routing.py ba543d92523 --derived: zero batch, GSU or summation count and fractional index count still shape-match True, word [2,2,0]. Sent. 893 MID header fix confirmed. tools/codex_review_coremenus.py ba543d92523 --novelty --reach: 17 clean observed proposals, all in catalogue, zero jointly priced. Round 150a.
 
 - [codex-col-transpose] 5c170e12a33 tools/codex_review_transpose_guard.py 5c170e12a33 ~/pt-data/codex-review-2/r57/square: 2/43 synthetic corruptions admitted. Both exact hashes copied to every columns trial of P/V or E/T pass. Exact D has unequal columns; reject it on zero-mismatch columns. No actual timing claim. Round 152.
 
@@ -604,10 +610,10 @@ Audit both graph models, transpose, parity evidence and p3. Recheck all eight ti
 None.
 
 ## Last-updated
-2026-12-16T10:13:36-08:00
+2026-12-16T10:16:17-08:00
 
 Summary:
 RESEARCH: five DONE; both graph tracks and codex-col-transpose active.
 Transpose 5c170e12a33: synthetic exact-as-columns substitution passes; sent.
-Core ba543d92523 prices verified; menus and peer scoreboard next.
+Core ba543d92523: 240 menus verified; zero clean jointly priced open hits.
 No device or remote use. All evidence replays are CPU-only.

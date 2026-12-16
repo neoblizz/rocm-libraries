@@ -74,13 +74,17 @@ def paired(rows, entry, expected):
             flags['S/Q verdict differs'] += (abs(value) > floor) != (abs(value) > float(measured['noise_pct']))
         records.append((round(value, 3), round(floor, 3), flags))
     require(not catalog and len(records) == entry['n'], (expected, len(records), entry['n'], catalog.keys()))
+    direct, = {'n_paired', 'n_direct'} & entry.keys()
     if not records:
-        require(entry['median_recovery_vs_trigger_pct'] is None and not entry['n_paired'], expected)
+        require(entry['median_recovery_vs_trigger_pct'] is None and not entry[direct], expected)
         return []
     values, floors, flags = zip(*records, strict=True)
     close(entry['median_recovery_vs_trigger_pct'], median(values))
     require(entry['range_pct'] == [min(values), max(values)], expected)
-    require(entry['n_paired'] == (len(records) if compensation == 'ucp_E1' else 0), expected)
+    require(entry[direct] == (len(records) if compensation == 'ucp_E1' else 0), expected)
+    if direct == 'n_direct' and compensation == 'ucp_E1':
+        require(all('9x9' in pair['recovery_basis'] and 'NOT nine' in pair['recovery_basis']
+                    for pair in entry['pairs']), expected)
     faster = sum(value < -floor for value, floor in zip(values, floors, strict=True))
     slower = sum(value > floor for value, floor in zip(values, floors, strict=True))
     require((faster, slower) == (entry['faster_than_trigger'], entry['slower_than_trigger']), expected)
@@ -128,7 +132,8 @@ def cards(snapshot, source):
         first = options[ordered[0]]['pred_pct']
         gap = options[best]['pred_pct'] - first
         require(abs(gap - band) > .002, 'replay ambiguous at printed resolution')
-        require((gap <= band) == menu['measured_best_within_band_of_top'], menu['problem'])
+        metric, = {'measured_best_within_band_of_top', 'measured_best_rank_gap_within_band'} & menu.keys()
+        require((gap <= band) == menu[metric], menu['problem'])
         require(ordered.index(best) + 1 == menu['measured_best_rank_in_graph_order'], menu['problem'])
         flags = tables[menu['arm'], menu['family']]
         flags['n'] += 1
