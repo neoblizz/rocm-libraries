@@ -23,7 +23,9 @@ score  Validates the predictions file (sha256 sidecar; unique MIDs equal to the 
        and pooled over rows and over problems: rho of `id`, median |log((100+p)/(100+m))| of
        `id`, of `id_gated` (abstained rows scored as 0) and of `id_gated` on its priced subset
        against zero on the same rows, of zero, and phase 1's LOCO arms (graph/eval/
-       predictions.csv, sha256-bound) for reference.  No fitting; fails closed (exit 1).
+       predictions.csv, sha256-bound) for reference; and (1.10, declared before timing was
+       parsed) the same on the rows that run NO incumbent of a retained ID cell (kernel-disjoint)
+       and on the overlapping rows.  No fitting; fails closed (exit 1).
 """
 import argparse
 import collections
@@ -51,6 +53,9 @@ CONSTS = os.path.join(gc.GRAPH_DIR, "graph-mag-constants.json")
 PRED = os.path.join(gc.GRAPH_DIR, "eval", "graph-mag-predictions.csv")
 P1 = os.path.join(gc.GRAPH_DIR, "eval", "predictions.csv")
 SCORE_JSON = os.path.join(gc.GRAPH_DIR, "eval", "graph-mag-scoreboard.json")
+IDSET = os.path.join(PT, "data", "graph_mag_idset_gfx1201.csv")
+PROBE = os.path.join(PT, "data", "graph_mag_probe_gfx1201.csv")
+CELLS = os.path.join(PT, "data", "graph_mag_id_cells_gfx1201.csv")
 CAMP3 = ("kappa_camp", "rho0", "I0")
 ACTIVE = 1e-6
 ARMS = ("anchored", "structure")
@@ -243,6 +248,8 @@ def load(pred):
 
 
 def summary(rs):
+    if not rs:
+        return {"n": 0}
     m = [float(r["meas_pct"]) for r in rs]
     out = {"n": len(rs), "problems": len({r["problem"] for r in rs}),
            "zero": st.median(mlog(0.0, y) for y in m)}
@@ -292,6 +299,38 @@ def problem_weighted(rs):
     return agg
 
 
+def id_kernels():
+    """Incumbent kernels of the RETAINED identification cells (notes/graph-mag.md 1.10): macro
+    keys (dtype, MT0, MT1, DU) and (dtype, solution index)."""
+    ids = {r["cell_id"]: r for r in csv.DictReader(open(IDSET))}
+    pr = {r["cell_id"]: r for r in csv.DictReader(open(PROBE))}
+    kept = [r["cell_id"] for r in csv.DictReader(open(CELLS)) if r["retained"] == "1"]
+    if not kept:
+        raise Invalid("no retained identification cells")
+    macro = {(ids[c]["dtype"], pr[c]["MT0"], pr[c]["MT1"], pr[c]["DU"]) for c in kept}
+    sols = {(ids[c]["dtype"], pr[c]["pin"]) for c in kept}
+    return macro, sols, len(kept)
+
+
+def kernel_split(rows):
+    """(overlapping rows, kernel-disjoint rows): a row overlaps when it is a gfx1201 row whose
+    incumbent macro key or (dtype, solution index) is one of a retained ID cell's."""
+    macro, sols, n_kept = id_kernels()
+    meas = {r["mid"]: r for r in csv.DictReader(open(MEAS))}
+    ov, kd = [], []
+    for r in rows:
+        m = meas[r["mid"]]
+        hit = m["arch"] == "gfx1201" and (
+            (m["dtype"], m["MT0"], m["MT1"], m["DU"]) in macro or
+            (m["solution"] != "" and (m["dtype"], m["solution"]) in sols))
+        (ov if hit else kd).append(r)
+    info = {"id_cells": n_kept, "id_macro_keys": sorted("|".join(k) for k in macro),
+            "id_solutions": sorted("|".join(k) for k in sols), "overlap_rows": len(ov),
+            "overlap_by_family": dict(sorted(collections.Counter(r["family"] for r in ov)
+                                             .items()))}
+    return ov, kd, info
+
+
 def f4(v):
     return "—" if v is None else f"{v:.4f}"
 
@@ -312,6 +351,14 @@ def cmd_score(a):
     res = {"pred": {"path": os.path.relpath(a.pred, PT), "sha256": sha256(a.pred)},
            "families": {f: summary(v) for f, v in sorted(fams.items())},
            "pooled_rows": summary(rows), "pooled_problems": problem_weighted(rows)}
+    ov, kd, kinfo = kernel_split(rows)
+    res["kernel_overlap"] = kinfo
+    res["kernel_disjoint"] = {"pooled_rows": summary(kd), "pooled_problems": problem_weighted(kd),
+                              "su_removal": summary([r for r in kd
+                                                     if r["family"] == "su_removal"])}
+    res["kernel_overlapping"] = {"pooled_rows": summary(ov),
+                                 "su_removal": summary([r for r in ov
+                                                        if r["family"] == "su_removal"])}
     su = [r for r in rows if r["family"] == "su_removal"]
     res["su_removal_rho_band"] = {b: summary([r for r in su if r["rho_band"] == b])
                                   for b in sorted({r["rho_band"] for r in su})}
@@ -340,6 +387,17 @@ def cmd_score(a):
           f"{f4(pw['id_anchored'])} | {f4(pw['id_structure'])} | {f4(pw['id_gated_anchored'])}"
           f" | | | | {f4(pw['p1_loco_anchored'])} | {f4(pw['p1_loco_structure'])} | "
           f"{f4(pw['zero'])} |")
+    print()
+    print(f"kernel overlap (1.10): {kinfo['overlap_rows']} of {len(rows)} rows run an incumbent "
+          f"of the {kinfo['id_cells']} retained ID cells; by family {kinfo['overlap_by_family']}")
+    for name, part in (("kernel-disjoint", res["kernel_disjoint"]),
+                       ("kernel-overlapping", res["kernel_overlapping"])):
+        for sub, s_ in (("pooled", part["pooled_rows"]), ("su_removal", part["su_removal"])):
+            if s_["n"]:
+                print(f"  {name:<18} {sub:<10} n={s_['n']:4d} rho id anch "
+                      f"{f3(s_['rho_id_anchored'])} |log| id anch {f4(s_['id_anchored'])} "
+                      f"struct {f4(s_['id_structure'])} gated {f4(s_['id_gated_anchored'])} "
+                      f"zero {f4(s_['zero'])} p1-loco anch {f4(s_['p1_loco_anchored'])}")
     print()
     print("su_removal by rho band / token band (id anchored vs zero; p1 LOCO anchored; "
           "p1 in-sample anchored):")
