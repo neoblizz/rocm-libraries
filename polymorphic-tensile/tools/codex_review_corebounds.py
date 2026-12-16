@@ -123,7 +123,23 @@ def guards(cell, state):
             state['regime']['a_bytes'] if pack else 0)
 
 
-def catalogue(core, peer):
+def bounded_percentages(before, after, state, limits):
+    roof = Fraction(state['rho']) / Fraction(str(limits['rho0'][0]))
+    phase = Fraction(limits['I0'][1])
+    scale = phase / (phase + state['iters_per_wg'])
+    maximum = (scale * Fraction(limits['kappa_camp'][1]), Fraction(limits['kappa_local'][1]),
+               Fraction(limits['kappa_reuse'][1]))
+    lo4 = hi4 = Fraction(1)
+    for start, finish, cap in zip(before, after, maximum, strict=True):
+        prior = 1 + (roof * (1 + cap * Fraction(start))) ** 4
+        target = 1 + (roof * (1 + cap * Fraction(finish))) ** 4
+        quotient = target / prior
+        lo4 *= min(1, quotient)
+        hi4 *= max(1, quotient)
+    return 100 * (float(lo4) ** .25 - 1), 100 * (float(hi4) ** .25 - 1)
+
+
+def catalogue(core, peer, bounded=False):
     proof = json.loads(peer.text('graph/edits/codex-graph-zeros.json'), object_pairs_hook=unique)
     require(proof['peer_revision'] == core.rev, 'wrong target revision')
     active = keyed(proof['cells'], 'mid')
@@ -132,10 +148,21 @@ def catalogue(core, peer):
     graph = json.loads(core.text('graph/graph-v2.json'), object_pairs_hook=unique)
     links = keyed(graph['edges'], 'id')
     counts, grades, misses, challenged = Counter(), Counter(), Counter(), defaultdict(list)
+    if bounded:
+        envelope_record = proof['pressure_envelope']
+        limits = envelope_record['bounds']
+        coefficients = json.loads(core.text('graph/constants-v2.json'), object_pairs_hook=unique)['constants']
+        require(limits == {name: coefficients[name]['bounds'] for name in
+                ('rho0', 'I0', 'kappa_camp', 'kappa_local', 'kappa_reuse')}, 'bounds')
+        require(all(limits[name][0] == 0 for name in limits if name.startswith('kappa_')), 'origin')
+        conflicts = keyed(envelope_record['conflicts'], 'mid')
+        prices = identifiers(core, 'eval/predictions')
+        roles = Counter()
     rows = [row for row in identifiers(core, 'measurements').values() if row['arch'] == 'gfx1201'
             and row['valid'] == 'yes' and not row['exclude']]
     require(len(rows) == proof['checked'] == 832, 'RDNA population')
     with load(core) as model:
+        require(model.SMAX_P == 4, 'smooth exponent')
         for row in rows:
             mid = row['mid']
             base, _, refused = model.apply_edit(cell_of(row, False), model.parse_edit(row['base_edit']))
@@ -151,6 +178,14 @@ def catalogue(core, peer):
             before, after = pressure(base, left), pressure(edited, right)
             lower, upper = envelope(before, after)
             low, high = 100 * expm1(lower), 100 * expm1(upper)
+            if bounded:
+                tight = bounded_percentages(before, after, left, limits)
+                require(low - 1e-10 <= tight[0] <= tight[1] <= high + 1e-10, mid)
+                low, high = tight
+                for field, estimate in prices[mid].items():
+                    if field.startswith(('loco_', 'loso_', 'in_sample_')) and field.endswith('_pct') and estimate:
+                        require(low - .000500001 <= float(estimate) <= high + .000500001, (mid, field))
+                        grades['verified prices'] += 1
             misses['bounded'] += 1
             fixed = low == high
             excess = max(low - value, value - high)
@@ -161,6 +196,17 @@ def catalogue(core, peer):
                     misses['sign'] += low == 0 and value < 0 or high == 0 and value > 0
                     misses['recorded'] += bool(row['noise_pct']) and row['noise_kind'].startswith(FLOOR)
                     challenged[row['case']].append((mid, round(value, 4), round(low, 4), round(high, 4), floor))
+                    if bounded:
+                        conflict = conflicts.pop((mid,))
+                        reason = 'sign' if low == 0 and value < 0 or high == 0 and value > 0 else 'magnitude'
+                        roles[reason, row['edit_id']] += 1
+                        require(abs(conflict['limits_pct'][0] - low) <= 5.1e-9 and
+                                abs(conflict['limits_pct'][1] - high) <= 5.1e-9 and
+                                abs(conflict['gap_pp'] - excess) <= 5.1e-9, mid)
+                        require(conflict['reason'] == reason and conflict['threshold_pp'] == floor
+                                and conflict['measured_pct'] == value and conflict['evidence'] == row['source']
+                                and conflict['base_edit'] == row['base_edit'] and conflict['ops'] == row['edit'].split(';')
+                                and conflict['predicted_pct'] == float(prices[mid]['loco_structure_pct']), mid)
             require(fixed == ((mid,) in reported), mid)
             if not fixed:
                 continue
@@ -189,6 +235,10 @@ def catalogue(core, peer):
             grades['unchanged singleton'] += left['S_stagger'] == right['S_stagger'] == 1
             grades['missing label'] += not row['solution']
     require(not reported and not active and counts == proof['proved'], counts)
+    if bounded:
+        require(not conflicts and envelope_record['bounded'] == misses['bounded'] and
+                envelope_record['nonzero'] == misses['bounded'] - sum(counts.values()), 'envelope roster')
+        print('bounded conflicts', dict(roles))
     print('proved', dict(counts), 'actionable', dict(grades))
     print('envelopes', dict(misses))
     for family, entries in sorted(challenged.items()):
@@ -199,6 +249,11 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('core')
     parser.add_argument('peer')
-    parser.add_argument('--catalogue', action='store_true', help='audit structural-zero records against the peer proof')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--catalogue', action='store_true', help='audit structural-zero records against the peer proof')
+    mode.add_argument('--bounded', action='store_true', help='also verify finite coefficient bounds')
     args = parser.parse_args()
-    (catalogue if args.catalogue else check)(Snapshot(args.core), Snapshot(args.peer))
+    if args.catalogue or args.bounded:
+        catalogue(Snapshot(args.core), Snapshot(args.peer), args.bounded)
+    else:
+        check(Snapshot(args.core), Snapshot(args.peer))

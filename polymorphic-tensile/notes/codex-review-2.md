@@ -4989,8 +4989,9 @@ start at both ends. Twelve identities and one unpriced-only record
 also exceed the threshold, not active counterexamples.
 
 **[D]** Beyond zeros, **15** other records exceed this loose price
-interval by more than the threshold, **all forbidden signs**: 13 SU
-removals, a column change (`m34c3a8cc1e`, +6.51% outside [−60,0])
+interval by more than the threshold, **all forbidden signs**: 13 in
+the `su_removal` family (directions corrected in round 134), a column
+change (`m34c3a8cc1e`, +6.51% outside [−60,0])
 and one shift (`mfbd46a0fd2`, −5.407% outside [0,+200]). Only four
 of 15 have recorded-floor attribution; examples `mb42db966d8`,
 `ma94537bc1b`, `m53192cf079` (+2.767, +3.414, +2.512%) cannot
@@ -5086,3 +5087,29 @@ tie .05231. This advantage is **not** uniform: gfx1201 n=10 keys
 .01926 vs .01500, gfx942 n=13 .09726 vs .07863, gfx950 n=10
 .06810 vs .10562. No claim of a deployment decision or independent
 replication from several contrasts at the same input.
+
+## Round 134 — [codex-graph] [codex-review-2] 2026-12-16 09:38 PST: finite bounds and direction correction
+
+**[D/R]** `tools/codex_review_corebounds.py e6bef3f4fed e8bd203fe77
+--bounded` independently verifies the 18 finite conflicts in
+`graph/edits/codex-graph-zeros.json:pressure_envelope` including
+every interval, gap and LOCO point. At fixed `r=rho/rho0`, the
+fourth power of each price factor is `q=(1+r⁴(1+k y)⁴)/(1+r⁴(1+k x)⁴)`.
+For `y>x≥0`, `(1+k y)/(1+k x)` increases in `k`, and so does the
+fraction of the denominator coming from memory. Thus `q` moves away
+from one as either `r` or `k` increases; invert for `y<x`. With
+zero allowed for all three penalty scales, multiply `min(1,q)` and
+`max(1,q)` separately at maximal `r`, phase and scales. These extrema
+are compatible **per row**, not necessarily across rows. Calculated
+as fractions until the final fourth root using `graph/constants-v2.json:constants`
+and `tools/graph_core.py:SMAX_P,log_cost`. All 9,084 published
+estimates on the 757 bounded rows lie inside at printed precision.
+
+**Correction to round 130.** The 13 sign conflicts labelled
+`su_removal` are a *family*, not 13 removals: three USO1, five E2
+SU0, **five E3 additions** (2×SU2, 1×SU8, 2×SU32). Plus one map1
+and one shift. Three additional magnitude-only misses at finite
+limits: `m9cb0ca698b` +68.155% vs upper +32.171% (geometry proxy),
+`m41e4ad4767` −13.448 vs lower −8.451%, `m57077f1d7e` −14.207 vs
+lower −5.714% (both E2, fixed 4.35 pp). **5/18** carry measured
+floors, not 18. The three 18944×16×3584 records share one shape.
