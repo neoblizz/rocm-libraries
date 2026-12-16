@@ -337,7 +337,7 @@ def compare(results, predictions, rows):
     print('reported peer cell decisions other than inc', decisions)
 
 
-def peer(root, revision, directories, arch, results, predictions):
+def peer(root, revision, directories, arch, results, predictions, ids=None):
     with TemporaryDirectory() as temporary:
         folder = Path(temporary)
         load(folder, revision, 'bench/remote/fe2_run.py')
@@ -345,10 +345,15 @@ def peer(root, revision, directories, arch, results, predictions):
         write_rows(folder / 'frozen.csv', table(FREEZE, f'data/feature_enable_p3_frozen_gfx{arch}.csv'))
         options = SimpleNamespace(frozen=folder / 'frozen.csv', run=directories, validate=[], out=folder / 'result.csv',
                                   names=root / f'panel/names{arch}.csv', logic_dir=root / f'panel/logic{arch}',
-                                  cells=[root / f'panel/cells{arch}.txt'], min_floor=.01, min_blocks=4)
+                                  cells=[root / f'panel/cells{arch}.txt'], min_floor=.01, min_blocks=4,
+                                  ids=[ids] if ids else [])
         with redirect_stdout(StringIO()):
             analyzer.cmd_analyze(options)
-        compare(results, predictions, keyed(csv_rows(options.out), 'cell', 'arm'))
+        records = keyed(csv_rows(options.out), 'cell', 'arm')
+        if ids:
+            require(all(row['identity_binding'] == 'compiled' for row in records.values()
+                        if row['arm'] and row['cell_enable'] != 'inc'), 'unbound enable')
+        compare(results, predictions, records)
 
 
 def overlap(path, directory, commands, results):
@@ -388,6 +393,7 @@ def main():
     parser.add_argument('ids', type=Path, nargs='?')
     parser.add_argument('--arch', type=int, choices=(942, 950), default=950)
     parser.add_argument('--peer')
+    parser.add_argument('--compiled', action='store_true', help='require compiled bindings in the peer replay')
     parser.add_argument('--overlap', type=Path)
     parser.add_argument('--previous', type=Path, help='required identity anchor for the separate v5 gfx942 panel')
     args = parser.parse_args()
@@ -413,7 +419,8 @@ def main():
         print('20 UNVALIDATED: diagnostic mean ratios only, no gate or win count',
               [round(100 * entry['meas_delta_mean'], 4) for entry in results[20].values()])
     if args.peer:
-        peer(args.root, args.peer, directories, arch, results, data[1])
+        require(not args.compiled or args.ids, 'compiled mode requires IDs')
+        peer(args.root, args.peer, directories, arch, results, data[1], args.ids if args.compiled else None)
     if args.overlap:
         require(arch == 942, 'clock comparison requires gfx942')
         overlap(args.overlap, directories[0], data[2], results)

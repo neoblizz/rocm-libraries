@@ -59,7 +59,7 @@ def trials(meta, raw, slots, command, frozen):
                re.sub(r'(Solution index: +|index=)27\b', r'\g<1>13', raw), slots.replace(',27,', ',13,'))
 
 
-def challenge(folder, root, revision, ids):
+def challenge(folder, root, revision, ids, compiled=False):
     data = inputs(root, 942)
     run, _ = mock(folder, root, data, revision, TIMES)
     pins = build(ids, 942)[11]
@@ -78,7 +78,8 @@ def challenge(folder, root, revision, ids):
     frozen, = [row for row in table(FREEZE, 'data/feature_enable_p3_frozen_gfx942.csv') if row['cell'] == '11']
     options = SimpleNamespace(frozen=folder / 'frozen.csv', run=[run], validate=[], out=folder / 'report.csv',
                               names=root / 'panel/names942.csv', logic_dir=root / 'panel/logic942',
-                              cells=[folder / 'cells.txt'], min_floor=.01, min_blocks=4)
+                              cells=[folder / 'cells.txt'], min_floor=.01, min_blocks=4,
+                              ids=[ids] if compiled else [])
     accepted, refused = [], []
     for label, changed, log, timing, args, frame in trials(meta, raw, slots, command, frozen):
         require(label == 'positive' or (changed, log, timing, args, frame) != (meta, raw, slots, command, [frozen]),
@@ -100,6 +101,8 @@ def challenge(folder, root, revision, ids):
         steal = report['sk4_ws',]
         selected = steal.get('cell_enable') == 'sk4_ws'
         if label == 'positive':
+            if compiled:
+                require(steal['identity_binding'] == 'compiled', 'unbound positive')
             require(selected and steal['guard'] == 'enable' and steal['ws_increment'] == 'shown'
                     and float(steal['ws_vs_q_mean']) == -.25, 'positive decision')
             print('compiled cell 11 bindings, synthetic 100/85/80/60 us; S enabled with -25% S/Q')
@@ -115,6 +118,7 @@ if __name__ == '__main__':
     parser.add_argument('revision')
     parser.add_argument('root', type=Path)
     parser.add_argument('ids', type=Path)
+    parser.add_argument('--compiled', action='store_true', help='also pass the independent IDs to the peer reducer')
     args = parser.parse_args()
     with TemporaryDirectory() as directory:
-        raise SystemExit(challenge(Path(directory), args.root, args.revision, args.ids))
+        raise SystemExit(challenge(Path(directory), args.root, args.revision, args.ids, args.compiled))

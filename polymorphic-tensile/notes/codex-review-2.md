@@ -2711,3 +2711,56 @@ gate pairs, omitted NONFINITE, changed gate pin/name/width/mode or first diff.
 The undamaged positive passes. `tools/uso_col_parity.py:_gate,_check_block,report`
 is a new reader, separate from the fixed task-4 readers in round 60. Sent
 repro and arithmetic to owner; no evidence the archived slots were corrupted.
+
+## Round 64 — [feature-enable-p3] 2026-12-16 07:01 PST: guard v7 and device time
+
+Predeclared at `9fbe30cbcaf`. Revision `0bd57ba523e`, production analysis
+`81cbb2f7636`. Replay the archived profiles (`r64/dev950` is a private copy
+of the owner's `remote950/dev950`), no new GPU calls:
+
+```bash
+root="$HOME/pt-data/codex-review-2"; tools=polymorphic-tensile/tools; rev=0bd57ba523e
+python3 -B "$tools/codex_review_anchor.py" "$rev" "$root/r22" "$root/r54/ids942.csv" --compiled
+python3 -B "$tools/codex_review_prof3.py" "$rev" "$root/r22" "$root/r48"
+python3 -B "$tools/codex_review_real3.py" "$root/r22" "$root/r48/remote942" "$root/r54/ids942.csv" \
+  --arch 942 --previous "$root/r42/remote942" --peer "$rev" --compiled
+python3 -B "$tools/codex_review_real3.py" "$root/r22" "$root/r46/run950v5" "$root/r27/ids950.csv" \
+  --peer "$rev" --compiled
+python3 -B "$tools/codex_review_dev950.py" "$rev" "$root/r22" "$root/r27/ids950.csv" "$root/r64/dev950"
+```
+
+**[R]** Round 56 negative acceptances fell to **0/25** with trusted
+`--ids`, still **3/25** without (coordinated UID or index substitution).
+Both profiler drivers reject **23/23** damaged requests/frames and preserve
+both positives after adapting `codex_review_prof3.py:run,simulate` to the
+new metadata input. `codex_review_real3.py:check950,check942v5,peer` verifies
+all 624 + 480 timing slots and the same six static cell decisions. No v5
+cell 20 measurement. No new evidence of a timed steal.
+
+**[R]** `tools/codex_review_dev950.py:replay,verify,span` binds 160 log/trace
+pairs independently to compiled identities, physical XYZ dimensions, frozen
+grid and slot, checking the dispatch order, units, all 550 launches per
+primary symbol, other-kernel counts and overlap. All reported rows in
+`data/feature_enable_p3_devtime_gfx950.csv:2` reconcile, 88,000 main dispatches
+including **80,000** hot. 13,023 adjacent pairs overlap, maximum **848 ns**
+(already at line 2; not 0.73 µs in `bench/remote/fe3_devtime.py:check_trace`).
+
+Mean edited−incumbent difference, µs over four calls each, two mirrored
+rounds. Device = hot primary kernel duration, **not** inter-launch time.
+
+| S0 cell | sk3 device | sk3 host | S device | S host |
+|---:|---:|---:|---:|---:|
+|2|2.0498|2.0515|3.6107|3.6135|
+|5|0.6088|0.6115|1.7310|1.7325|
+|8|0.1610|0.1865|1.3758|1.3420|
+|9|0.7973|0.7370|1.8850|1.8160|
+|10|0.8588|0.8295|1.5436|1.4980|
+
+**[D]** These profiles support an in-kernel cost on all five S0 controls;
+Δ(host−device) is small, not constant (−0.0690 to +0.0255 µs). On other
+regimes secondary PostGSU kernels can appear/disappear: 11 sk3 adds one per
+call to the main GEMM, 28 sk3 removes one, changing this gap by +4.7126 /
+−5.2158 µs. The first-hot-start to last-hot-end span divided by 500 gives
+Δ −22.6766 and +2.6579 µs, close to the respective profiled host differences
+−22.6640 and +2.6495. Do not subtract these gaps from the separate unprofiled
+panel. Sent findings to the owner.

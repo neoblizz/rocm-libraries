@@ -48,7 +48,7 @@ def simulate(command, profile, archive, scenario, **options):
     mutation = scenario if arm == 'sk4_ws' else 'positive'
     folder = Path(command[command.index('-d') + 1])
     folder.mkdir()
-    prefix = 'G14' if profile == 'xcc' else 'G304'
+    prefix = 'G14' if profile == 'xcc' or options['env'].get('TENSILE_PERSISTENT_MAX_CUS') == '14' else 'G304'
     sample = archive / 'xcc1/fp_rep1' / f'{prefix}_{arm}'
     body = sample.with_suffix('.log').read_text()
     rows = read(sample / 'run_counter_collection.csv')
@@ -88,22 +88,24 @@ def run(driver, profile, directory, archive, request, scenario):
     if scenario == 'missing-pin':
         meta['sk4_ws_uid'] = ''
     args = [profile, '--bench', 'mock-bench', '--out-dir', str(directory / (profile + scenario))]
+    write_rows(directory / 'meta.csv', [meta])
     if profile == 'xcc':
         args += ['--args', request, '--cap', '14', '--counter', 'SQ_INSTS_MFMA']
+        if hasattr(driver, 'load_meta'):
+            args += ['--meta', str(directory / 'meta.csv'), '--cell', '111']
         for arm in ('inc', 'sk4_ws'):
             args += ['--arm', f"{arm}:{meta[arm + '_index']}:{meta[arm + '_uid']}"]
     else:
-        write_rows(directory / 'meta.csv', [meta])
         (directory / 'cells.txt').write_text('111|' + request + '|\n')
         args += ['--meta', str(directory / 'meta.csv'), '--cells', str(directory / 'cells.txt'), '--only', '111',
                  '--arms', 'inc,sk4_ws', '--cold', '1', '--hot', '3', '--rounds', '1']
-    output = StringIO()
+    output, errors = StringIO(), StringIO()
 
     def mocked(command, **options):
         return simulate(command, profile, archive, scenario, **options)
 
     with patch.object(driver.subprocess, 'run', mocked), patch.object(sys, 'argv', args), \
-            redirect_stdout(output), redirect_stderr(StringIO()):
+            redirect_stdout(output), redirect_stderr(errors):
         try:
             status = driver.main()
         except SystemExit as error:
@@ -111,7 +113,8 @@ def run(driver, profile, directory, archive, request, scenario):
     rows = list(csv.DictReader(StringIO(output.getvalue())))
     if scenario == 'positive':
         require(status == 0 and [row['arm'] for row in rows] == (
-            ['inc', 'sk4_ws'] if profile == 'xcc' else ['inc', 'sk4_ws', 'sk4_ws', 'inc']), 'positive frame')
+            ['inc', 'sk4_ws'] if profile == 'xcc' else ['inc', 'sk4_ws', 'sk4_ws', 'inc']),
+                (profile, 'positive frame', errors.getvalue()[:260]))
         if profile == 'xcc':
             require(all(sum(float(row[f'PT_C_X{part}']) for part in range(8)) == 622592 for row in rows), 'units')
         else:
