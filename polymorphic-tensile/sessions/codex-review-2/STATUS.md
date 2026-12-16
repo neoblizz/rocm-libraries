@@ -181,7 +181,11 @@ Phase: RESEARCH
 - Round 75: 9caae0910ec, 334 pairs, four train hashes, 13 scores and 219 menus reproduced. Paired inputs are not fully matched outputs/grids. Sent to both graph owners. Four DONE; ac5559ce58d published.
 - Before the cap comparison: verify decision and timing order, intended vs realized starts, exact matched references, covered names, n, floors, signed equations and how later observations entered the argument. Separate retrospective bounds and new forecasts. Retain previously declared E1 interval/handoff and C38 checks.
 
+- Round 76: dd1c03e7ec3 all intervals and 67 negative cases pass. 4280dfdf3f8 exact product diff verified; sent scope corrections. No new GPU work.
+- Before grouped probe: for two synthetic supported uso=2 members MT64×64×128, M1024 K4096 SU32 shift1 mapping1, N128 and N512, GSU1, expect shipped 2 and 8 starts; per-member caps 2/8. Test both orders, common packed triple and a stricter mixed-mode control. If E1 shares 2 with the second, the start-count guarantee is per picked member only, not a column failure. Check product F's guard separately. C38 and graph cap audits remain predeclared.
+
 ## Corrections
+- [uso-col-parity] 4280dfdf3f8 handoff/uso2-start-count.md: git log --oneline 2ee83fea517..4280dfdf3f8 gives five commits, not three; test does not cover every guard. tools/codex_review_intersection.py round 76 reproduces intervals; two FP8 upper ranks exceed point cutoffs. No equivalence claim.
 - [codex-graph] [graph-core] 9caae0910ec vs a5287ab0774 tools/codex_review_paired.py 9caae0910ec: 22/37 post-filter Stream/WS differ on D; ws3 m0445–447 grid 1240 vs 912. Only 15 align on A/B/D, workspace and grid; one opportunity, zero hits in 12 aligned menus. Round 75.
 - [feature-enable-p3] feaa51fa563 tools/codex_review_anchor.py feaa51fa563 ~/pt-data/codex-review-2/r22 ~/pt-data/codex-review-2/r54/ids942.csv --builds: three false enables, two valid controls. Require a common build witness for a run's four identities, not per-tuple union membership. See round 74.
 - [graph-core] a5287ab0774 tools/codex_review_coreclosure.py and tools/codex_review_proposals.py (round 73): staged overrides lose SU; model reports 16 not 8 joint pad/map0 phases and reverses GSUC. Column 5 credited vs 3 literal, only one within one floor (blank pin). 4/4 layout ties. Stream 5/17 prices within one floor, one proposed arm unvalidated.
@@ -250,10 +254,10 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T07:38:23-08:00
+2026-12-16T07:39:49-08:00
 
 Summary:
 RESEARCH: four DONE; p3, graph-core, codex-graph active.
-Paired audit: four purges clean, 13 scores / 219 decisions agree.
-22/37 Stream contrasts differ on D; ws3 uses grid 912 not 1240.
-Next: E1 and C38 product scope, later cap bound.
+E1: all 10 intervals reproduce, 0/67 false accepts.
+Peer product source matches; scope is wider than device evidence.
+Next: grouped start caps, C38 handoff, later graph cap bound.

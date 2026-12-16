@@ -3,9 +3,10 @@
 
 import argparse
 import json
-from math import sqrt
+from math import comb, sqrt
 from pathlib import Path
 import re
+from statistics import median
 
 from codex_review_e1raw import PANEL, RECORD, pin_of, planned, read
 from codex_review_evidence import geo
@@ -35,6 +36,37 @@ def table_check(snapshot, root, gates):
     require(list(published(snapshot, 'ab_summary').values()) == read(gates / 'uso_col_parity_ab_summary.csv'),
             'host ABBA CSV')
     print('frozen and published rows match: 180 event runs + 10 extended, 10 initial, 10 host summaries')
+
+
+def intervals(snapshot, root, plan):
+    order = [row['name'] for row in read(root / 'inproc' / 'cells.csv')]
+    require(set(order) == set(plan) and len(order) == len(plan), 'runner cells')
+    reps = range(1, 10)
+    runs = list(published(snapshot, 'inproc_runs').values())
+    lookup = {(row['cell'], row['lib'], int(row['rep'])): float(row['x_vs_off_pct']) for row in runs}
+    expected = {(name, lib, rep) for name in order for lib in LIBS for rep in reps}
+    require(lookup.keys() == expected and len(runs) == len(expected), 'event roster')
+    recorded = list(published(snapshot, 'inproc_intervals').values())
+    require([row['cell'] for row in recorded] == order, 'interval roster')
+    coverage = sum(comb(9, count) for count in range(2, 8)) / 512
+    for number, row in enumerate(recorded):
+        name = row['cell']
+        require((row['n'], row['ranks']) == ('9', '2..8'), name)
+        values = {lib: [lookup[name, lib, rep] for rep in reps] for lib in LIBS}
+        changes = [100 * (left - right) / (100 + right) for left, right in
+                   zip(values['e1'], values['col'], strict=True)]
+        fields = {'nominal_coverage': round(coverage, 4), 'e1_vs_col_matched_median': round(median(changes), 3)}
+        for label, samples in [('e1_vs_off', values['e1']), ('col_vs_off', values['col']),
+                               ('e1_vs_col_matched', changes)]:
+            ordered = sorted(samples)
+            fields.update({label + '_lo': ordered[1], label + '_hi': ordered[-2]})
+        for parity, lib in enumerate(('e1', 'col')):
+            subset = [changes[rep - 1] for rep in reps if (rep + number) % 2 == parity]
+            fields['e1_vs_col_' + lib + '_first'] = median(subset)
+        require(set(row) == set(fields) | {'cell', 'n', 'ranks'}, name)
+        require(all(float(row[key]) == round(value, 3 if key != 'nominal_coverage' else 4)
+                    for key, value in fields.items()), (name, fields))
+    print('10 intervals from rounded process summaries; nominal iid coverage', coverage)
 
 
 def diagnostic(snapshot, directory, solution, cell):
@@ -175,12 +207,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ('archive', 'gates', 'square'):
         parser.add_argument(key, type=Path)
-    parser.add_argument('--event', default='07e43a36c33')
+    parser.add_argument('--event', default='dd1c03e7ec3')
     parser.add_argument('--band', default='c6ed3a616b3')
     args = parser.parse_args()
     event, band = Snapshot(args.event), Snapshot(args.band)
     plan = planned()
     table_check(event, args.archive, args.gates)
+    if event.rev != Snapshot('07e43a36c33').rev:
+        intervals(event, args.archive, plan)
     estimates = edits(event, plan)
     compare(args.archive, args.square, band, plan, estimates, event)
 

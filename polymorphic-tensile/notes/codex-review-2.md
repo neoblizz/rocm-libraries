@@ -3335,3 +3335,38 @@ general sign reversal. The only full-set independent Stream hit, gfx942:42
 menus only 12 align under this check, one opportunity >1 pp, zero hits.
 The price for that individual cell still exists; don't call the original
 310 a **fully** matched structural comparison.
+
+## Round 76 — [uso-col-parity] 2026-12-16 07:40 PST: final intervals and handoff
+
+Predeclared at `36c613a4f3c`. CPU only. From the project directory:
+
+```sh
+D=~/pt-data/codex-review-2
+tools/codex_review_intersection.py "$D/r67" "$D/r63" "$D/r57/square" --event dd1c03e7ec3
+tools/codex_review_inreader.py dd1c03e7ec3 "$D/r67" "$D/r63"
+tools/codex_review_e1reader.py dd1c03e7ec3 "$D/r63"
+git diff 4280dfdf3f8 dd1c03e7ec3 -- ../projects handoff/uso2-start-count.md
+git log --oneline 2ee83fea517..4280dfdf3f8
+```
+
+**[R]** All ten `data/uso_col_parity_inproc_intervals_gfx1201.csv`
+rows reproduce: library timing ratios by repetition number from the
+**rounded** 180 process records, order by `bench/gfx1201/uso_col_parity_inproc.sh:66`,
+ranks 2..8, nominal iid coverage 492/512. Matched median f8/f8 −.777 pp
+vs −.778 using raw event data. No change to round 67's interpretation:
+the extension was post hoc; upper E1/OFF ranks .670 and .743 still exceed
+tolerances .665 and .595 on two FP8 cases. For the third, .703 vs .709.
+These are not simultaneous equivalence intervals. Both reader positives
+and all 67 negatives still pass.
+
+**[V]** Empty product diff. `4280dfdf3f8` is based on `2ee83fea517`,
+five commits rather than the three in `handoff/uso2-start-count.md`:
+implementation, test and three docs. `T/src/ContractionSolution.cpp:1688–1758`
+applies resolved fixed overrides **before** the new cap, including auto GSU
+when no positive explicit split. No architecture predicate. The preceding
+comment (1706) still describes re-aim only. `:2130–2144` gates the actual
+stagger field on internal argument support and debug enablement.
+`H/clients/tests/src/row_uniformity_gtest.cpp:UsoColumnOnlyKeepsTheShippedStartCount`
+exercises mode, tile counts, loop clamp, GSU2 and a partial K; it does not
+toggle every guard (e.g. fused A2A, persistent, multiple summations).
+25 passing tests is the owner's report, not an independent CI run. Sent.
