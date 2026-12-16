@@ -12,3 +12,9 @@ The pt-batch-invariance session was stopped. Its branch pt/batch-invariance is k
 plan and was pushed before the stop); its notes are in notes/batch-invariance.md (summation-order signatures, USO mode
 behaviour, harnesses in bench/gfx1201/). Findings there that bear on row/column equivalence and USO may be reused; the
 across-M invariance question itself should not be pursued further.
+
+## Standing directive (2026-12-15 18:11 PST, user)
+Frame every optimization as a GRAPH EDIT: remove a node, add a node, or rewire edges of the tuning-parameter graph, with a
+PREDICTED performance delta derived from the graph structure, not from brute-force search. NO RETUNING: do not sweep or
+brute-force the tuning space; GPU measurements are used only to validate specific predictions. Keep all sessions in their
+tmux sessions and worktrees.

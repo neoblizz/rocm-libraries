@@ -2,7 +2,7 @@
 # Usage: launch.sh NAME SPEC.md [MODEL] [MAX_ROUNDS]
 set -euo pipefail
 NAME="$1"; SPEC="$(readlink -f "$2")"; MODEL="${3:-claude-sonnet-5[1m]}"; MAX_ROUNDS="${4:-12}"
-REPO="$HOME/polymorphic-tensile"; WT="$HOME/pt-worktrees/$NAME"; LOGS="$HOME/pt-logs"; BR="pt/$NAME"
+REPO="$HOME/polymorphic-tensile"; WT="$HOME/pt-worktrees/$NAME"; LOGS="$HOME/pt-logs"; BR="${PT_BRANCH:-pt/$NAME}"
 HERE="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
 mkdir -p "$HOME/pt-worktrees" "$LOGS" "$HOME/pt-locks"
 [ -f "$SPEC" ] || { echo "spec not found: $SPEC"; exit 1; }

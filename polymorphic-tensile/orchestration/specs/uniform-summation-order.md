@@ -56,3 +56,11 @@ notes/decisions.md.
 ## Done criteria
 All five questions answered or explicitly blocked with reasons; everything committed and pushed to
 pt/uniform-summation-order; STATUS.md contains the canonical line "Phase: DONE".
+
+## Graph-edit framing (standing directive, 2026-12-15 18:11 PST)
+Frame USO-mandatory / StaggerU-off as a GRAPH EDIT (remove/clamp the StaggerU node and rewire the selection edges that
+depended on it), with PREDICTED performance deltas derived from the graph structure rather than brute-force search.
+NO RETUNING; GPU measurements only validate predictions. Coordination: you own USO row/column-equivalence correctness
+and the perf cost of USO itself. The compensation and the reusable graph-edit procedure are owned by pt-staggeru
+(specs/graph-edit-procedure.md, notes/graph-edit-procedure.md); read its branch read-only if useful
+(git fetch origin pt/staggeru) and do not duplicate that work.
