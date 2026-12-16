@@ -3664,3 +3664,30 @@ and keeps S/Q when Q is failed or absent. A directly failed sk3 is
 excluded. These are defects in a secondary scorer, **not** observed P3
 archive failures. Pin immutable evidence, require exact rosters and
 separate mismatches before scoring. Sent to both owners.
+
+## Round 86 — [graph-core] [uso-col-parity] 2026-12-16 08:06 PST: edit composition
+
+Predeclared `47f577dc28e`. **[V/R]** `tools/codex_review_external.py:
+reprice,triangles` reproduces all frozen P3 paths and 188 prices (including
+92 anchored prices) from model `59a75479b6f` and the rounded constants
+at `880050e8a71`, max drift .000762 pp. **However**, for two increments
+on the same incumbent the direct S/Q prediction should satisfy
+`100 * ((100 + S/A) / (100 + Q/A) - 1)`. Of 22 matched cells, discrepancy
+> .1 pp for 12 structural and 18 anchored. Largest structural 950:28
+14.936% direct vs 11.037% implied; anchored 942:11 2.647% vs 17.426%.
+Max absolute gap in recorded means .022 pp (rounding), independent model
+< 2e−8 pp. `tools/graph_core.py:predict` divides the probe by estimated
+DP time if no anchor. `tools/graph_core_freeze.py:cmd_p3` supplies A
+even for Q→S. This is a *change of denominator*, not measurement noise.
+Use estimated Q for an internally composable model, not held-out Q, and
+preserve the original transfer as frozen. Sent to the owner.
+
+**[R]** `0742984cbb6:graph/edits/uso-col-parity-e1g-grouped-single-problem.json`
+precedes a published fix. Strengthened `tools/codex_review_grouped.sh:caps`
+to require all three packed fields, both orders, separately ungrouped
+controls, both off/column assignments and strict. Run with
+`BUILD=~/pt-build/uso-col-parity/release OUT=~/pt-data/codex-review-2/r86`
+and `4280dfdf3f8 --caps` (exit 1): (2,2) shared SU=2 or 8, (2,0)=2,
+(0,2)=8, (2,1)=0, (0,0)=32. Grouped-cap bypass should change only the
+first three to 32. A single-member percentage is not a bound on group
+latency without a matching scheduling/overlap assumption.

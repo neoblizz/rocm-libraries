@@ -7,7 +7,7 @@ import json
 from math import isfinite, log1p
 from statistics import correlation, mean, median
 
-from codex_review_corefolds import ranks
+from codex_review_corefolds import load, ranks
 from codex_review_folds import contrast, predict
 from codex_review_graphp3 import NAMES
 from codex_review_graphrows import Snapshot, delta, exact, positive
@@ -169,6 +169,61 @@ def metrics(rows, method, floor):
     return summary([row['actual'] for row in rows], [row[method] for row in rows], [row[floor] for row in rows])
 
 
+def reprice():
+    frozen = json.loads(Snapshot(CORE).text(FROZEN), object_pairs_hook=unique)
+    archive = Snapshot(BASE)
+    errors = []
+    types = {0: 'f32', 1: 'f64', 2: 'c64', 3: 'c128', 4: 'f16', 6: 'i32', 7: 'bf16', 8: 'i8',
+             11: 'fp8', 12: 'bf8', 13: 'fp8', 14: 'bf8', 15: 'fp8', 16: 'bf8'}
+    with load(Snapshot(frozen['model_commit'])) as model:
+        for row in frozen['predictions']:
+            ref, path, line = row['source'].split(':')
+            require(ref == BASE, 'wrong plan')
+            plan = archive.csv(path.removeprefix('polymorphic-tensile/'))[int(line)]
+            arch, cell, arm = row['arch'], row['cell'], row['arm']
+            exact(plan, cell=cell)
+            source = archive.csv(f'data/feature_enable_p3_measured_{arch}.csv')
+            times = [positive(item['inc_mean_us']) for item in source.values() if item['cell'] == cell and item['arm']]
+            left, right = [types[int(plan['pt_DataType' + name] or plan['pt_DataType'])] for name in ('A', 'B')]
+            state = dict(arch=arch, dtype=left, dtypeB=right, bpe_d=model.BPE[types[int(plan['pt_DestDataType'])]],
+                         ws_bpe=int(plan['ws_bpe']), M=int(plan['M']), N=int(plan['N']), K=int(plan['K']),
+                         batch=int(plan['B']), MT0=int(plan['mt0']), MT1=int(plan['mt1']), DU=int(plan['depthu']),
+                         GSU_inc=int(plan['gsu_eff']), GSU=int(plan['gsu_eff']), occupancy=max(1, int(plan['occupancy'])),
+                         transA='T' if plan['pt_TransposeA'] == 'True' else 'N',
+                         transB='T' if plan['pt_TransposeB'] == 'True' else 'N')
+            base, _, refused = model.apply_edit(state, model.parse_edit(row['base_edit']))
+            edited, _, more = model.apply_edit(base, model.parse_edit(row['edit']))
+            require(not (refused or more), (cell, arm, 'refused'))
+            structure = model.streamk_structure(edited)
+            for name in ('tier', 'dp_path', 'sk_path', 'segs', 'n_inside', 'whole'):
+                require(row['graph_path'][name] == structure[name], (arch, cell, arm, name))
+            require(row['graph_path']['grid'] == structure['grid_used'], 'path mismatch')
+            for method, key in [('structure_only', 'core'), ('anchored', 'anchor')]:
+                if key == 'anchor' and not times:
+                    continue
+                params = dict(model.load_constants(None), **frozen['fit']['constants_' + method])
+                duration = median(times) if key == 'anchor' else None
+                estimate = model.predict(base, model.parse_edit(row['edit']), params, base_us=duration)
+                errors.append((abs(estimate['delta_pct'] - row[PRICES[key]]), arch, cell, arm, key))
+    print('prices from rounded constants', len(errors), 'max pp drift', max(errors))
+    require(len(errors) == 188 and max(errors)[0] < .01, 'prices outside rounding check')
+
+
+def triangles(rows):
+    data = keyed(rows, 'key')
+    for method in ('core', 'anchor', 'peer', 'actual'):
+        gaps = []
+        for row in rows:
+            if row['arm'] != 'S/Q' or not row['match']:
+                continue
+            arch, cell, _ = row['key']
+            steal, queue = [data[(arch, cell, arm),][method] for arm in ('sk4_ws', 'sk4')]
+            implied = delta(100 + steal, 100 + queue)
+            gaps.append((abs(implied - row[method]), arch, cell, implied, row[method]))
+        print(method, 'S/Q triangle median gap', round(median(item[0] for item in gaps), 7),
+              'over 0.1pp', sum(item[0] > .1 for item in gaps), 'max, id, implied, direct', max(gaps))
+
+
 def audit(result, reported):
     for arm in (*ARMS, 'all arms'):
         raw = [row for row in result if (row['arm'] != 'S/Q' if arm == 'all arms' else row['arm'] == arm)]
@@ -197,4 +252,7 @@ def audit(result, reported):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--score', default='028303af342')
-    audit(*external(Snapshot(parser.parse_args().score)))
+    panel, report = external(Snapshot(parser.parse_args().score))
+    audit(panel, report)
+    reprice()
+    triangles(panel)

@@ -49,16 +49,24 @@ int caps()
     };
     int failures = 0;
     std::cout << "first_N,second_N,mode128,mode512,SU128,SU512,shared_mapping,shared_SU,shared_shift\n";
-    for(auto modes : {std::pair{2, 2}, std::pair{2, 1}})
+    for(auto modes : {std::pair{2, 2}, std::pair{2, 1}, std::pair{2, 0}, std::pair{0, 2}, std::pair{0, 0}})
     {
         auto small = member(128, modes.first);
         auto large = member(512, modes.second);
         for(auto const& problem : {small, large})
             if(!solution->uniformSummationOrderSupported(problem, hardware))
                 return 2;
-        auto individual = [&](auto const& problem) {
-            return std::get<1>(solution->calculateAutoStaggerU(problem, &hardware, 0, 1));
+        auto individual = [&](auto problem) {
+            problem.setGroupedGemm(false);
+            return solution->calculateAutoStaggerU(problem, &hardware, 0, 1);
         };
+        const auto first = individual(small);
+        const auto second = individual(large);
+        const auto expected = [](int mode, int cap) {
+            return mode == 1 ? std::tuple{0, 0, 0} : mode == 2 ? std::tuple{0, cap, 1} : std::tuple{1, 32, 1};
+        };
+        failures += first != expected(modes.first, 2) || second != expected(modes.second, 8);
+        const int merged = modes.second == 1 ? 1 : modes.first == 2 || modes.second == 2 ? 2 : 0;
         for(bool reverse : {false, true})
         {
             std::vector<TensileLite::ContractionProblemGemm> group{small, large};
@@ -67,11 +75,9 @@ int caps()
             const auto [mapping, stagger, shift]
                 = solution->calculateGroupedAutoStaggerU(group, &hardware, 1);
             std::cout << group[0].freeSizeB(0) << ',' << group[1].freeSizeB(0) << ','
-                      << modes.first << ',' << modes.second << ',' << individual(small) << ','
-                      << individual(large) << ',' << mapping << ',' << stagger << ',' << shift << '\n';
-            if(mapping != 0 || (modes.second == 1 && (stagger || shift)))
-                return 2;
-            failures += modes.second == 2 && stagger < 8;
+                      << modes.first << ',' << modes.second << ',' << std::get<1>(first) << ','
+                      << std::get<1>(second) << ',' << mapping << ',' << stagger << ',' << shift << '\n';
+            failures += std::tuple{mapping, stagger, shift} != expected(merged, 32);
         }
     }
     return failures ? 1 : 0;

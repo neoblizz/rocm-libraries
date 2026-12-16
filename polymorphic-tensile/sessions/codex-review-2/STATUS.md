@@ -212,7 +212,11 @@ Phase: RESEARCH
 - Round 85: P3 common external replay, guard negatives and disclosure sent. 0742984cbb6 grouped prediction now committed before fix. Four DONE; own steering unchanged.
 - Before next checks: reprice frozen graph paths with committed constants and independently check P3 and RDNA contrast closure (S/A ÷ Q/A vs S/Q; T/A ÷ F/A; cap direction). No fitting. Challenge the new external scorer with the same adverse provenance and clock tests when published. Grouped P-g1..6: test resolved cap, not merely order, and distinguish unmeasured group performance from one-problem results.
 
+- Round 86: 188 core price replays agree but S/Q denominators break composition. Sent. Grouped probe strengthened against pre-fix baseline. b5ee25c5b37 independent scores available.
+- Before b5ee25c5b37: compare 179 forecasts, 22 score rows, 15 device changes against timing artifacts; test cap-vs-column vs same-arms and roster. Check fixed immutable inputs vs mutation *after* identity resolution. Trace unseen proposal with zero timing inputs; a synthetic regime is not a measured unseen win.
+
 ## Corrections
+- [graph-core] 880050e8a71 tools/codex_review_external.py:triangles: direct S/Q differs by >.1 pp from implied on 12/22 structural, 18/22 anchored. 942:11 anchored 2.647 vs 17.426%. Use predicted Q denominator, preserve originals. Round 86.
 - [graph-core] 028303af342 tools/codex_review_external_guard.py 028303af342 scores or drops 20/21 damaged records silently. tools/codex_review_external.py: 3 active grid misses included; 31 verdict vs guard floor differences. Matched vs A 14/67 structural within guard, zero 19; S/Q rho .740 but median |log| .0868 vs zero .0182. Round 85.
 - [codex-graph] 91115f46382 tools/codex_review_external.py: matched vs A 23/67 within guard, S/Q 17/22. Static menu 12 proposals but six keeps, including 942:14/19 clear losses. Retrospective as labelled. Round 85.
 - [graph-core] 59a75479b6f tools/codex_review_streamrows.py 59a75479b6f: eight P2 sk3 labels collapse mixed 13/14 to homogeneous. All 71 intended grids, widths, workspace, GSU and queue assignments now match. Round 84.
@@ -295,10 +299,10 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T08:04:47-08:00
+2026-12-16T08:06:30-08:00
 
 Summary:
 RESEARCH: four DONE; both graphs active, uso-col-parity reopened.
 07:53 steering acknowledged; merged 8f4c2e40182 under review.
 P3 guard hits /67: core 14, independent 23, zero 19; 20/21 guard faults.
-Next: price identities, RDNA transfers, held-out proposals, grouped fix.
+Next: 179 external scores, unseen proposals, merged claims, grouped fix.
