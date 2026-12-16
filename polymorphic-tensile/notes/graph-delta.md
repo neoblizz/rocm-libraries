@@ -377,9 +377,79 @@ Arms: `base` (shipped stagger) · `su0` = `TENSILE_FIXED_STAGGERU=0`, numericall
 
 ---
 
-## 7. What this does not settle
+## 7. The proposed change, and what it would take
 
-<!-- OPEN -->
+**No library code is changed in this session** (the session rules confine commits to
+`polymorphic-tensile/` unless the spec says otherwise). This is the proposal the result implies,
+stated precisely enough to be costed.
+
+The edit is on the host, in one function. `calculateAutoStaggerU()` currently ends with an
+unconditional three-way clamp when the mode is on (`ContractionSolution.cpp:1705-1710`). An
+**axis-aware** mode would instead:
+
+1. Extend `HIPBLASLT_MATMUL_DESC_UNIFORM_SUMMATION_ORDER_EXT` (`hipblaslt.h:442`, currently
+   `-1/0/1`) with two values meaning *rows only* and *columns only*. The existing `1` keeps its
+   present two-sided meaning, so nothing already written changes behaviour.
+2. For *columns only*, set `staggerUMapping := 0` and leave `StaggerU` and the stride shift
+   alone; for *rows only*, set `staggerUMapping := 1`. Never leave the mapping at 2, 3 or 4:
+   `wgSerial` (3) varies along both free axes and so breaks both, and 4 is the debug mode. This
+   must stay below the `TENSILE_FIXED_STAGGERU*` overrides for the same reason the existing clamp
+   does (`:1700-1704`).
+3. Make the gate's `ResolvedStaggerU` clause (`ContractionSolution.cpp:7334-7342`) axis-aware:
+   under a one-axis mode it should refuse a resolved mapping that indexes the requested axis
+   rather than any non-zero stagger. The `CompiledInStaggerU` clause for handwritten kernels
+   (`:7360-7366`) must stay unconditional, since a baked-in stagger's mapping is not knowable.
+4. Extend `clients/tests/src/row_uniformity_gtest.cpp` with the one-axis cases. The suite already
+   asserts the mapping/axis correspondence at `:3835`, so the cases are an extension of an
+   existing fixture rather than new machinery.
+
+A fifth point is a **guard, not a correctness requirement**: when the safe mapping's axis spans
+fewer macro-tiles than the shipped driver's, the spread falls (§4.3) and the mode should fall back
+to the full clamp rather than pay for a stagger that no longer spreads. On the benchset that is
+0.9% of entries with the token axis critical (§5).
+
+Nothing in the above regenerates a kernel, changes a solution record, or alters a logic YAML.
+
+**Upstream has been here before.** The comment immediately above the clamp reads: "Uniform
+summation order runs only with StaggerU off: mapping, stagger and stride shift are all forced to
+0 (**this includes StaggerUMapping=1, which previously was allowed**)"
+(`ContractionSolution.cpp:1696-1698`). So a one-axis launch was once admitted under the mode and
+was tightened out of it — correctly, because the published contract is two-sided and a mode that
+silently delivered only one half would be unsound. The proposal above is therefore not a request
+to re-loosen the default; it is a request to make the stricter default *opt-out* through an
+explicit, named one-axis value, so a caller that genuinely needs one axis can say so and keep the
+performance. `[V]`
+
+The axis correspondence is also already stated in upstream's own test comment: "Mapping 1
+staggers by the N tile index, which keeps rows uniform but not columns"
+(`clients/tests/src/row_uniformity_gtest.cpp:3833-3835`). `[V]`
+
+### What this does not settle
+
+- **Option B is unmeasured.** GSU with `GlobalSplitUCoalesced=0` is derived to be the only
+  two-sided-safe spread source and is admitted by the USO gate, but no arm in this session ran
+  it. Its stream-contiguity cost (§4.4) could plausibly eat the benefit. Anyone who needs the
+  two-sided contract should measure it before relying on §5's "both" column. The measurement is
+  cheap: the shipped library already contains `GlobalSplitU=-1` solutions whose GSU resolves at
+  runtime (`bench/gfx1201/h3_autogsu_probe.sh`), so an arm can be built from the existing binary.
+- **The channel geometry is unknown** (§1.4). Every sign here is independent of it; no magnitude
+  here is derived from it. A calibrated magnitude model would need RDNA4 channel geometry plus
+  performance counters, and this WSL box can read neither.
+- **The reuse term is a trend, not a calibration.** `check 5` finds 2 of 3 click doublings raise
+  the cost in the reuse-dominated regime; `shift 3` does not follow. The term explains why the
+  stagger's net sign flips between regimes; it does not predict by how much.
+- **Breadth.** The hardware validation is f16 TN LLM projections at 128 and 512 tokens on one
+  part. The axis theorem is layout- and dtype-independent by construction (it is about which
+  index drives an offset), but the *performance* parity claim is measured only in the band where
+  the stagger is worth something. Outside that band — large square shapes, long K — the stagger
+  is a cost and the honest answer there remains `StaggerU=0`, which is free on both axes.
+- **Batched GEMMs** are untouched: origami refuses to stagger when `batch != 1`
+  (`origami.cpp:678`), and `StaggerUMapping=2` would break a batch axis the contract does not
+  speak about. Out of scope here.
+- **The 13,406 "risky" entries** named in the spec's starting point are low-occupancy/transition
+  entries. The model in §4.3 reclassifies that risk: what matters is whether the *driving axis*
+  spans macro-tiles, not occupancy. That reclassification is applied in §5 but has not been
+  cross-tabulated against the earlier 13,406 set entry by entry.
 
 ---
 
