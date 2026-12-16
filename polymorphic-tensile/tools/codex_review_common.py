@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_common.py 33466f469a0 349627108c1 — fixed prior comparison on archived protocol joins."""
+"""Usage: codex_review_common.py 33466f469a0 11692bb7c61 [--locked] — fixed priors on archived joins."""
 
 import argparse
 from collections import Counter
@@ -8,7 +8,7 @@ import re
 
 from codex_review_corefolds import cell_of, load
 from codex_review_folds import bytes_per, contrast, indexed, metrics, predict, shape
-from codex_review_graphrows import Snapshot, audit, exact
+from codex_review_graphrows import Snapshot, audit, exact, match
 from codex_review_paired import ALIAS, aligned
 from codex_review_queue import require
 from codex_review_streamrows import NAMES
@@ -43,6 +43,17 @@ def cohort(core, peer, rows, observed):
             path = segment.split(':')[0]
             require(core.text(path) == peer.text(path), path)
     return selected
+
+
+def locked(peer, records, data, observed):
+    original = indexed(peer, 'paired-priors', 'key')
+    require(len(original) == 334 and original.keys() <= records.keys(), 'legacy lock incomplete')
+    for name, saved in original.items():
+        exact(records[name], mid_a5dd3377f7b=saved['mid'])
+        match(saved, observed_pct=observed[name], noise_pct=float(data[name]['noise_pct']))
+    counts = Counter((data[name]['study'], data[name]['edit']) for name in records.keys() - original.keys())
+    print('outside locked frame', dict(counts))
+    return {name: records[name] for name in original}
 
 
 def priors(core, records, data, observed):
@@ -95,10 +106,13 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('core')
     parser.add_argument('peer')
+    parser.add_argument('--locked', action='store_true')
     args = parser.parse_args()
     primary = Snapshot(args.core)
     secondary = Snapshot(args.peer)
     outcomes = audit(secondary)
     ledger = indexed(secondary, 'measurements', 'study cell edit')
     pairs = cohort(primary, secondary, ledger, outcomes)
+    if args.locked:
+        pairs = locked(secondary, pairs, ledger, outcomes)
     raise SystemExit(priors(primary, pairs, ledger, outcomes))

@@ -4217,3 +4217,26 @@ expected ledger unchanged, including some of the following:
   11 calls, contradictory effective mode or NaN floor (`:src_streamk_p3`).
   P3 is scored separately (round 90). No implication of corrupt source
   trials. Suggested binding the immutable evidence before ingestion.
+
+## Round 104 — [codex-graph] [graph-core] 2026-12-16 08:43 PST: locked historical population
+
+**[V/R]** `tools/codex_review_common.py 33466f469a0 11692bb7c61 --locked`
+reproduces the **334/334** keys from `graph/codex/paired-priors.csv:2`
+with their original `mid` linked to `graph/measurements.csv:mid_a5dd3377f7b`,
+observations and independent tolerances. Exactly four `graph_delta_ab`
+clamps plus their eight map0/map1 siblings distinguish round 102's 346
+from the lock. 234 removal, 27 column, 12 remap, 61 stream/queue;
+no P3. Same 56 label mismatches, hence exit 1. These are only the
+**prior** controls for a later check, not a new LOCO comparison:
+
+- All 334, 84 problems: ρ .56664/.68951 (core/independent), median
+  absolute log error .03246/.04361/.02007 (also zero), within source
+  bands 84/65/98; within 1 pp 106/74/128.
+- Matching both input labels, 278 rows: ρ .56482/.68885, median
+  .03596/.04848/.02692, within bands 65/52/76 and 1 pp 85/59/100.
+
+`git log -1 33466f469a0 -- polymorphic-tensile/graph/eval/predictions.csv`
+still identifies `a5287ab0774`, as do `folds.csv` and
+`tools/graph_core_eval.py`. No inference from the old scores about the
+new ingest or new mechanisms. `11692bb7c61` declares a future protocol
+in `notes/codex-graph.md:Revised comparison protocol`, not a result.

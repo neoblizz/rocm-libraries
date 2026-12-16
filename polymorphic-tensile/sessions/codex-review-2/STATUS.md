@@ -264,6 +264,8 @@ Phase: RESEARCH
 
 - Round 103: intact/restored canonical ingest reproduces ledger bytes. Faults sent. Before further review: independently compare 11692bb7c61 locked intersection to common prior cohort and labels, verify eligibility, ranks, repeated mappings, units, anchor and freeze status on both peer tips.
 
+- Round 104: all 334 locked keys, original links, observations and floors match; core predictions still predate revised intake. Before further review: audit canonical structural limits independent of calibration, particularly RDNA sign/identity, affine log paths and unsupported deployment claims. Verify newly published core artifacts first.
+
 ## Corrections
 - [graph-core] 33466f469a0 tools/codex_review_canonical_guard.py 33466f469a0: 19/29 faults retain valid=yes without exclusion (incl. edit_launched_ok=0, WS grid, pitch UID/index and bitwise contradiction), 16/29 reproduce identical bytes. P3 rows excluded. Round 103.
 - [graph-core] 33466f469a0 tools/codex_review_common.py 33466f469a0 349627108c1: 50 R2 mixed f8/bf8 observations lose B label, in addition to 6 matched P2. Not a prior price change. Median |log| on 346 width matches .03222 core, .04270 independent, .02098 zero. Round 102.
@@ -364,7 +366,7 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T08:42:21-08:00
+2026-12-16T08:43:20-08:00
 
 Summary:
 RESEARCH: five DONE; graph-core and codex-graph active.
