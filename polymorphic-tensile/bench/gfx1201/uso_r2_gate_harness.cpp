@@ -56,7 +56,8 @@
 //   ALGO <index> <distinct> of <total> first_diff=<idx|-1> hash=<hex> name=<kernel>
 //   ALGO_REFUSED <index> <reason>     -- matmulIsAlgoSupported() rejected it for this problem
 // plus a trailing summary:
-//   SUMMARY mode=<row|col> dtype=<a>/<b>/<d> layout=<..> uso=<..> ran=<n> uniform=<n>
+//   SUMMARY mode=<row|col> dtype=<a>/<b>/<d> layout=<..> uso=<..> ran=<n> uniform=<n> ... alpha=<A>
+//   (alpha= appended in the correction round so a gate log certifies its own scale)
 //           nonuniform=<n> refused=<n>
 //
 // Build: bench/gfx1201/build_rowcol_harness.sh
@@ -663,7 +664,7 @@ int main(int argc, char** argv)
     }
 
     printf("SUMMARY mode=%s dtype=%s/%s/%s layout=%s uso=%d fill=%s M=%lld K=%lld N=%lld "
-           "ran=%zu uniform=%zu nonuniform=%zu refused=%zu\n",
+           "ran=%zu uniform=%zu nonuniform=%zu refused=%zu alpha=%.10g\n",
            modeStr.c_str(),
            dtName(dtA),
            dtName(dtB),
@@ -677,7 +678,8 @@ int main(int argc, char** argv)
            ran,
            uniform,
            nonuniform,
-           refused);
+           refused,
+           (double)alphaArg);
 
     if(dWorkspace)
         CHECK_HIP(hipFree(dWorkspace));

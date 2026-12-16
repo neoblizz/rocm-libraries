@@ -367,6 +367,20 @@ llama3-8b-kv at 512 tokens (three fp8 strata) and at 2048/8192 tokens (f16). So 
 two-sided USO's cost there buys only the row clause. This upgrades the "151 already-uniform" claim
 of §3 from a stagger-only prediction to a gated result (163 includes the 12 inert mapping-1 cells).
 
+### 6c. Row clause on all 168 timed pins (correction round) — prediction `[P]`, written before the run
+
+Reviewer round 16: §6b tests only columns. Predicted from the committed `axis_at_risk` column of
+`data/uso_r2_predictions_gfx1201.csv` (unchanged since d8c269810d7), same harness and settings as
+§6b (shipped library, wide fill, alpha 2^-10, 2 repeats, `uso_r2_gate_pins.sh --mode row`), scored
+fail-closed by `tools/uso_r2_gate_score.py`:
+
+- **USO off (`--uso 0`):** the row clause breaks on exactly the **151** pins with mapping 0 and
+  S ≥ 2 (`axis_at_risk = row`) and holds on the other **17** (12 inert mapping-1 + 5 live mapping-1,
+  whose stagger drives N, not M). A break additionally needs a rounding difference to occur on this
+  fill, so "predicted break, observed uniform" would be a soundness-irrelevant false positive, while
+  "predicted uniform, observed break" would falsify the structure.
+- **USO on (`--uso 1`):** the row clause holds on **168/168** (stagger clamped).
+
 ## 7. Prediction scorecard
 
 | # | result |

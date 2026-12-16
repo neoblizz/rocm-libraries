@@ -1,6 +1,6 @@
 # uso-fp8-r2 STATUS
 
-Phase: DONE
+Phase: FIX (orchestrator correction round)
 
 ## Done
 - Harness bench/gfx1201/uso_timing_harness.cpp: USO per matmul DESCRIPTOR (OFF/ON/POL/NUL), solution pinned, in-process ABBA, CPU-reference validation and every launch status checked; POL decided+set per launch inside the timed region; TENSILE_DB=0x40 launch probe.
