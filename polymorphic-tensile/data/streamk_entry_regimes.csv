@@ -1,0 +1,102 @@
+arch,cu,tiles_bucket,iters_bucket,entries,streamk_entries,streamk_share,streamk_hybrid_entries,streamk_static_entries
+aquavanjaram,304,a: <0.5 (grid under-fills the device),K1: <8 iters (below MIN_ITERS_PER_CU),506362,124,0.000245,0,124
+aquavanjaram,304,a: <0.5 (grid under-fills the device),K2: 8-31,729402,1017,0.001394,0,1017
+aquavanjaram,304,a: <0.5 (grid under-fills the device),K3: 32-127,1375298,1890,0.001374,0,1890
+aquavanjaram,304,a: <0.5 (grid under-fills the device),K4: >=128 (long K),4948449,12632,0.002553,0,12632
+aquavanjaram,304,b: 0.5-1 (one partial wave),K1: <8 iters (below MIN_ITERS_PER_CU),2306280,494,0.000214,0,494
+aquavanjaram,304,b: 0.5-1 (one partial wave),K2: 8-31,3394943,1900,0.00056,0,1900
+aquavanjaram,304,b: 0.5-1 (one partial wave),K3: 32-127,4004454,2429,0.000607,0,2429
+aquavanjaram,304,b: 0.5-1 (one partial wave),K4: >=128 (long K),4297644,2760,0.000642,0,2760
+aquavanjaram,304,c: 1-2 (worst quantization),K1: <8 iters (below MIN_ITERS_PER_CU),535263,1145,0.002139,0,1145
+aquavanjaram,304,c: 1-2 (worst quantization),K2: 8-31,1266409,2146,0.001695,0,2146
+aquavanjaram,304,c: 1-2 (worst quantization),K3: 32-127,1774335,2034,0.001146,0,2034
+aquavanjaram,304,c: 1-2 (worst quantization),K4: >=128 (long K),780047,3372,0.004323,0,3372
+aquavanjaram,304,d: 2-8,K1: <8 iters (below MIN_ITERS_PER_CU),487264,2074,0.004256,0,2074
+aquavanjaram,304,d: 2-8,K2: 8-31,2986181,3781,0.001266,0,3781
+aquavanjaram,304,d: 2-8,K3: 32-127,4669314,3537,0.000757,0,3537
+aquavanjaram,304,d: 2-8,K4: >=128 (long K),1204000,5997,0.004981,0,5997
+aquavanjaram,304,e: >=8 (quantization amortized),K1: <8 iters (below MIN_ITERS_PER_CU),187178,1636,0.00874,0,1636
+aquavanjaram,304,e: >=8 (quantization amortized),K2: 8-31,1504973,2634,0.00175,0,2634
+aquavanjaram,304,e: >=8 (quantization amortized),K3: 32-127,1372667,2636,0.00192,0,2636
+aquavanjaram,304,e: >=8 (quantization amortized),K4: >=128 (long K),213908,3011,0.014076,0,3011
+gfx950,256,a: <0.5 (grid under-fills the device),K1: <8 iters (below MIN_ITERS_PER_CU),962,725,0.753638,650,75
+gfx950,256,a: <0.5 (grid under-fills the device),K2: 8-31,760,726,0.955263,677,49
+gfx950,256,a: <0.5 (grid under-fills the device),K3: 32-127,2440,2403,0.984836,1973,430
+gfx950,256,a: <0.5 (grid under-fills the device),K4: >=128 (long K),1799,1797,0.998888,1349,448
+gfx950,256,b: 0.5-1 (one partial wave),K1: <8 iters (below MIN_ITERS_PER_CU),1464,1335,0.911885,1193,142
+gfx950,256,b: 0.5-1 (one partial wave),K2: 8-31,1570,1536,0.978344,1146,390
+gfx950,256,b: 0.5-1 (one partial wave),K3: 32-127,2228,2224,0.998205,1929,295
+gfx950,256,b: 0.5-1 (one partial wave),K4: >=128 (long K),298,298,1.0,234,64
+gfx950,256,c: 1-2 (worst quantization),K1: <8 iters (below MIN_ITERS_PER_CU),1665,1569,0.942342,1379,190
+gfx950,256,c: 1-2 (worst quantization),K2: 8-31,1678,1653,0.985101,1423,230
+gfx950,256,c: 1-2 (worst quantization),K3: 32-127,1535,1517,0.988274,1176,341
+gfx950,256,c: 1-2 (worst quantization),K4: >=128 (long K),375,368,0.981333,266,102
+gfx950,256,d: 2-8,K1: <8 iters (below MIN_ITERS_PER_CU),1456,1306,0.896978,1143,163
+gfx950,256,d: 2-8,K2: 8-31,704,682,0.96875,609,73
+gfx950,256,d: 2-8,K3: 32-127,1176,1154,0.981293,629,525
+gfx950,256,d: 2-8,K4: >=128 (long K),452,440,0.973451,352,88
+gfx950,256,e: >=8 (quantization amortized),K1: <8 iters (below MIN_ITERS_PER_CU),1160,874,0.753448,706,168
+gfx950,256,e: >=8 (quantization amortized),K2: 8-31,333,323,0.96997,289,34
+gfx950,256,e: >=8 (quantization amortized),K3: 32-127,658,648,0.984802,378,270
+gfx950,256,e: >=8 (quantization amortized),K4: >=128 (long K),190,186,0.978947,152,34
+gfx950,256,unknown,unknown,42,0,0.0,0,0
+gfx1250,128,a: <0.5 (grid under-fills the device),K1: <8 iters (below MIN_ITERS_PER_CU),2256,597,0.264628,0,597
+gfx1250,128,a: <0.5 (grid under-fills the device),K2: 8-31,441,338,0.76644,0,338
+gfx1250,128,a: <0.5 (grid under-fills the device),K3: 32-127,1519,1513,0.99605,0,1513
+gfx1250,128,a: <0.5 (grid under-fills the device),K4: >=128 (long K),481,479,0.995842,0,479
+gfx1250,128,b: 0.5-1 (one partial wave),K1: <8 iters (below MIN_ITERS_PER_CU),1193,1082,0.906957,0,1082
+gfx1250,128,b: 0.5-1 (one partial wave),K2: 8-31,1848,1815,0.982143,0,1815
+gfx1250,128,b: 0.5-1 (one partial wave),K3: 32-127,1756,1755,0.999431,0,1755
+gfx1250,128,b: 0.5-1 (one partial wave),K4: >=128 (long K),70,66,0.942857,0,66
+gfx1250,128,c: 1-2 (worst quantization),K1: <8 iters (below MIN_ITERS_PER_CU),782,776,0.992327,0,776
+gfx1250,128,c: 1-2 (worst quantization),K2: 8-31,744,726,0.975806,0,726
+gfx1250,128,c: 1-2 (worst quantization),K3: 32-127,461,454,0.984816,0,454
+gfx1250,128,c: 1-2 (worst quantization),K4: >=128 (long K),47,26,0.553191,0,26
+gfx1250,128,d: 2-8,K1: <8 iters (below MIN_ITERS_PER_CU),863,776,0.899189,0,776
+gfx1250,128,d: 2-8,K2: 8-31,330,293,0.887879,0,293
+gfx1250,128,d: 2-8,K3: 32-127,427,419,0.981265,0,419
+gfx1250,128,d: 2-8,K4: >=128 (long K),33,6,0.181818,0,6
+gfx1250,128,e: >=8 (quantization amortized),K1: <8 iters (below MIN_ITERS_PER_CU),377,370,0.981432,0,370
+gfx1250,128,e: >=8 (quantization amortized),K2: 8-31,132,122,0.924242,0,122
+gfx1250,128,e: >=8 (quantization amortized),K3: 32-127,66,49,0.742424,0,49
+gfx1250,128,e: >=8 (quantization amortized),K4: >=128 (long K),6,3,0.5,0,3
+gfx942(304cu-profile),304,a: <0.5 (grid under-fills the device),K1: <8 iters (below MIN_ITERS_PER_CU),347232,47,0.000135,0,47
+gfx942(304cu-profile),304,a: <0.5 (grid under-fills the device),K2: 8-31,424363,480,0.001131,0,480
+gfx942(304cu-profile),304,a: <0.5 (grid under-fills the device),K3: 32-127,1032691,913,0.000884,0,913
+gfx942(304cu-profile),304,a: <0.5 (grid under-fills the device),K4: >=128 (long K),4404598,8011,0.001819,0,8011
+gfx942(304cu-profile),304,b: 0.5-1 (one partial wave),K1: <8 iters (below MIN_ITERS_PER_CU),2237922,341,0.000152,0,341
+gfx942(304cu-profile),304,b: 0.5-1 (one partial wave),K2: 8-31,3272262,1062,0.000325,0,1062
+gfx942(304cu-profile),304,b: 0.5-1 (one partial wave),K3: 32-127,3855940,1349,0.00035,0,1349
+gfx942(304cu-profile),304,b: 0.5-1 (one partial wave),K4: >=128 (long K),4229197,1622,0.000384,0,1622
+gfx942(304cu-profile),304,c: 1-2 (worst quantization),K1: <8 iters (below MIN_ITERS_PER_CU),514573,699,0.001358,0,699
+gfx942(304cu-profile),304,c: 1-2 (worst quantization),K2: 8-31,1141900,1165,0.00102,0,1165
+gfx942(304cu-profile),304,c: 1-2 (worst quantization),K3: 32-127,1612372,1133,0.000703,0,1133
+gfx942(304cu-profile),304,c: 1-2 (worst quantization),K4: >=128 (long K),755132,1893,0.002507,0,1893
+gfx942(304cu-profile),304,d: 2-8,K1: <8 iters (below MIN_ITERS_PER_CU),464517,1259,0.00271,0,1259
+gfx942(304cu-profile),304,d: 2-8,K2: 8-31,2753137,1931,0.000701,0,1931
+gfx942(304cu-profile),304,d: 2-8,K3: 32-127,4300898,1954,0.000454,0,1954
+gfx942(304cu-profile),304,d: 2-8,K4: >=128 (long K),1187082,3277,0.002761,0,3277
+gfx942(304cu-profile),304,e: >=8 (quantization amortized),K1: <8 iters (below MIN_ITERS_PER_CU),182757,1283,0.00702,0,1283
+gfx942(304cu-profile),304,e: >=8 (quantization amortized),K2: 8-31,1425376,2055,0.001442,0,2055
+gfx942(304cu-profile),304,e: >=8 (quantization amortized),K3: 32-127,1242803,1880,0.001513,0,1880
+gfx942(304cu-profile),304,e: >=8 (quantization amortized),K4: >=128 (long K),211176,2119,0.010034,0,2119
+gfx942_228cu,228,a: <0.5 (grid under-fills the device),K1: <8 iters (below MIN_ITERS_PER_CU),612,27,0.044118,0,27
+gfx942_228cu,228,a: <0.5 (grid under-fills the device),K2: 8-31,1132,318,0.280919,0,318
+gfx942_228cu,228,a: <0.5 (grid under-fills the device),K3: 32-127,1743,894,0.512909,0,894
+gfx942_228cu,228,a: <0.5 (grid under-fills the device),K4: >=128 (long K),7606,4373,0.574941,0,4373
+gfx942_228cu,228,b: 0.5-1 (one partial wave),K1: <8 iters (below MIN_ITERS_PER_CU),680,146,0.214706,0,146
+gfx942_228cu,228,b: 0.5-1 (one partial wave),K2: 8-31,1893,887,0.468568,0,887
+gfx942_228cu,228,b: 0.5-1 (one partial wave),K3: 32-127,2540,1060,0.417323,0,1060
+gfx942_228cu,228,b: 0.5-1 (one partial wave),K4: >=128 (long K),2278,1110,0.48727,0,1110
+gfx942_228cu,228,c: 1-2 (worst quantization),K1: <8 iters (below MIN_ITERS_PER_CU),991,395,0.398587,0,395
+gfx942_228cu,228,c: 1-2 (worst quantization),K2: 8-31,1597,952,0.596118,0,952
+gfx942_228cu,228,c: 1-2 (worst quantization),K3: 32-127,1821,820,0.450302,0,820
+gfx942_228cu,228,c: 1-2 (worst quantization),K4: >=128 (long K),2169,1325,0.610881,0,1325
+gfx942_228cu,228,d: 2-8,K1: <8 iters (below MIN_ITERS_PER_CU),1073,812,0.756757,0,812
+gfx942_228cu,228,d: 2-8,K2: 8-31,2000,1552,0.776,0,1552
+gfx942_228cu,228,d: 2-8,K3: 32-127,2307,1587,0.687906,0,1587
+gfx942_228cu,228,d: 2-8,K4: >=128 (long K),3030,2585,0.853135,0,2585
+gfx942_228cu,228,e: >=8 (quantization amortized),K1: <8 iters (below MIN_ITERS_PER_CU),541,444,0.820702,0,444
+gfx942_228cu,228,e: >=8 (quantization amortized),K2: 8-31,1049,765,0.729266,0,765
+gfx942_228cu,228,e: >=8 (quantization amortized),K3: 32-127,1263,871,0.689628,0,871
+gfx942_228cu,228,e: >=8 (quantization amortized),K4: >=128 (long K),1479,1017,0.687627,0,1017

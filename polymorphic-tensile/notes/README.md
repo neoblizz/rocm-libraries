@@ -8,6 +8,7 @@ Research notes, parameter surveys, and experiment logs for polymorphic-tensile.
 | [staggeru.md](staggeru.md) | StaggerU / StaggerUStride / StaggerUMapping deep dive: semantics, numerics, how to disable, corpus statistics for every shipped arch, performance theory, and an analytical re-tuning plan for removing it from the RDNA libraries (case study 1). |
 | [uniform-summation-order.md](uniform-summation-order.md) | USO (`HIPBLASLT_MATMUL_DESC_UNIFORM_SUMMATION_ORDER_EXT`): what the mode is and how it is enforced, whether it delivers row *and* column equivalence on gfx1201 (it does, and without it every solution breaks one axis), which parameters break which axis and why, what the mode costs, and a proposed per-GEMM policy. Phase 3 of case study 1. |
 | [decisions.md](decisions.md) | Scope and direction decisions, dated. |
+| [streamk-graph-edit.md](streamk-graph-edit.md) | Case study 2 as a graph edit: Stream-K / `WorkQueueStealing` semantics with file:line, the dispatch-layer nodes the parameter graph misses, gfx942-vs-gfx950 corpus comparison by shape regime, a CPU assembly A/B of the policy edit, predicted deltas and the minimal MI300X validation plan. |
 | [compute.md](compute.md) | Compute inventory (host-agnostic part). |
 
 Committed data artifacts live in [../data/](../data/) — currently the generated gfx1201 StaggerU

@@ -1,0 +1,792 @@
+{
+ "dispatch_edges": [
+  {
+   "dst": "TileProcessingStrategy",
+   "kind": "reachability",
+   "reason": "gfx942 ships every Stream-K solution in rows whose PerfMetric is ExperimentalStreamK; gfx950 ships them under DeviceEfficiency.",
+   "src": "LogicRow.PerfMetric"
+  },
+  {
+   "dst": "WorkAssignment",
+   "kind": "reachability",
+   "reason": "Only reached for WorkAssignment=Hybrid; returns static_ on every arch but gfx950.",
+   "src": "origami.select_hybrid_mode"
+  },
+  {
+   "dst": "origami.select_hybrid_mode",
+   "kind": "control",
+   "reason": "ON bypasses the heuristic; OFF+smCountTarget<=0 bypasses it the other way.",
+   "src": "api.streamKTileSchedulingMode"
+  },
+  {
+   "dst": "WorkAssignment",
+   "kind": "validity",
+   "reason": "DynamicWorkQueue/Hybrid-dynamic solutions are excluded when NUM_XCD != baked count.",
+   "src": "device.NUM_XCD"
+  },
+  {
+   "dst": "WorkQueueStealing",
+   "kind": "codegen",
+   "reason": "Queue count and the steal topology; 1 queue makes the steal a self-steal.",
+   "src": "archCaps.NumXCD"
+  },
+  {
+   "dst": "WorkQueueStealing",
+   "kind": "validity",
+   "reason": "Rejection at codegen time without scalar atomics.",
+   "src": "asmCaps.HasSAtomic"
+  },
+  {
+   "dst": "WorkAssignment",
+   "kind": "capability",
+   "reason": "Decides whether the dynamic path may split tiles at all.",
+   "src": "InternalArgsSupport.arrivalFixup"
+  }
+ ],
+ "dispatch_nodes": [
+  {
+   "at": "projects/hipblaslt/tensilelite/include/Tensile/ExactLogicLibrary.hpp:88,114,203,309",
+   "id": "LogicRow.PerfMetric",
+   "kind": "library-placement",
+   "note": "A library row whose PerfMetric is ExperimentalStreamK is skipped by ExactLogicLibrary unless TENSILE_SOLUTION_SELECTION_METHOD == 2 (Debug.cpp:250-252, ContractionProblem.hpp:1250-1262). Every gfx942 Stream-K logic file carries exactly that PerfMetric.",
+   "values": [
+    "DeviceEfficiency",
+    "ExperimentalStreamK",
+    "ExperimentalMLP"
+   ]
+  },
+  {
+   "at": "shared/origami/src/origami/streamk.cpp:573-609",
+   "id": "origami.select_hybrid_mode",
+   "kind": "host-heuristic",
+   "note": "Picks the SK3/SK4 sub-path of a Hybrid kernel. Line 579: any arch other than gfx950 returns static_ unconditionally. Thresholds in origami/heuristics.hpp:347-351 (MIN_TILES_FOR_DYNAMIC=360, MAX_OCCUPANCY_FOR_DYNAMIC=3, MIN_TILES_PER_CU_FOR_DYNAMIC=1.9).",
+   "values": [
+    "static_",
+    "dynamic"
+   ]
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:6276-6305",
+   "id": "api.streamKTileSchedulingMode",
+   "kind": "runtime-arg",
+   "note": "ON forces the dynamic sub-mode without consulting origami; OFF uses the heuristic only when smCountTarget > 0; AUTO always consults it. TENSILE_PERSISTENT_HYBRID_FORCE_MODE / TENSILE_STREAMK5_FORCE_MODE override both (Debug.cpp:324-332).",
+   "values": [
+    "OFF(0)",
+    "ON(1)",
+    "AUTO(2)"
+   ]
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/src/StreamK.cpp:208-217",
+   "id": "device.NUM_XCD",
+   "kind": "device-property",
+   "note": "queueUnsupported(): a dynamic-queue solution is excluded from selection unless the runtime NUM_XCD is a power of two AND equals the baked per-XCD queue count (origami get_default_num_xcds: 8 for gfx942/gfx950, hardware.cpp:229-245). MI300A (6 XCDs) and any partitioned 8-XCD part fail it."
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/rocisa/rocisa/include/hardware_caps.hpp:621",
+   "id": "archCaps.NumXCD",
+   "kind": "codegen-cap",
+   "note": "Baked queue count: 8 on gfx942/gfx950, 1 everywhere else. With one queue the next-neighbour steal targets the stealer's own queue, so WorkQueueStealing is structurally inert outside those two archs."
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3442-3446",
+   "id": "asmCaps.HasSAtomic",
+   "kind": "codegen-cap",
+   "note": "The steal path emits s_atomic_inc with no vector fallback, so work stealing is rejected at codegen on archs without scalar atomics (gfx1250). The ordinary dynamic-queue fetch does have a vector fallback (WorkAssignment.py:366-410)."
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:7988-7991",
+   "id": "InternalArgsSupport.arrivalFixup",
+   "kind": "kernel-capability",
+   "note": "Gates allowSplit in the dynamic decomposition; without it every tile stays whole and the dynamic queue only rebalances whole tiles."
+  }
+ ],
+ "edit": {
+  "name": "enable-work-stealing-gfx942",
+  "steps": [
+   "ADD NODE `WorkQueueStealing=1` on the gfx942 solutions that can carry it. The node already exists in the generator (ValidParameters.py:989-999) and is 0 in every shipped solution of every arch.",
+   "PRECONDITION, not satisfied today: WorkQueueStealing is valid only with WorkAssignment in {DynamicWorkQueue, Hybrid} (Solution.py:3420-3422). gfx942 ships StreamK/StaticGrid only, so the edit first has to REWIRE the WorkAssignment edge of the affected solutions from StaticGrid to Hybrid -- a codegen change, not a runtime one.",
+   "KERNEL IDENTITY: WorkAssignment and WorkQueueStealing are part of the kernel name (Naming.py:234-237), unlike StaggerU (an internal arg, Naming.py:81-91). The edit therefore creates NEW code objects; it cannot be applied to a shipped library by flipping a runtime argument.",
+   "REWIRE SELECTION: on gfx942 every Stream-K logic row carries PerfMetric ExperimentalStreamK, so it is skipped unless TENSILE_SOLUTION_SELECTION_METHOD=2 (ExactLogicLibrary.hpp:88). The edit must either move those rows to DeviceEfficiency or add the new solutions to the GridBased rows.",
+   "REWIRE THE HOST HEURISTIC: a Hybrid kernel only takes its dynamic (queue) sub-path when origami's select_hybrid_mode returns dynamic, and that function returns static_ for every arch but gfx950 (streamk.cpp:579-580). Without this edge, a Hybrid gfx942 kernel would run its SK3 arm and the stealing code would be dead.",
+   "GUARD: the runtime excludes dynamic-queue solutions when NUM_XCD != 8 (StreamK.cpp:208-217), so the edit is valid only on an unpartitioned 8-XCD MI300X."
+  ]
+ },
+ "generated_by": "polymorphic-tensile/tools/streamk_graph_edit.py",
+ "overlay_of": "polymorphic-tensile/graph/param-graph.json",
+ "recovered_policy_edges": [
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:733",
+   "dst": "(policy-only)",
+   "kind": "constraint",
+   "reason": "Persistent spatial clustering requires WorkAssignment=StaticGrid",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:733",
+   "dst": "(policy-only)",
+   "kind": "constraint",
+   "reason": "Persistent spatial clustering requires WorkAssignment=StaticGrid",
+   "src": "WorkAssignment"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:2608",
+   "dst": "_GlobalAccumulation",
+   "kind": "derivation",
+   "reason": "forced to 'PartialsBuffer' under the policy guard",
+   "src": "StreamKAtomic"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:2608",
+   "dst": "_GlobalAccumulation",
+   "kind": "derivation",
+   "reason": "forced to 'PartialsBuffer' under the policy guard",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3063",
+   "dst": "_GlobalAccumulation",
+   "kind": "derivation",
+   "reason": "forced to 'PartialsBuffer' under the policy guard",
+   "src": "StreamKAtomic"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3063",
+   "dst": "_GlobalAccumulation",
+   "kind": "derivation",
+   "reason": "forced to 'PartialsBuffer' under the policy guard",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3305",
+   "dst": "GlobalSplitU",
+   "kind": "derivation",
+   "reason": "forced to 0 under the policy guard",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3306",
+   "dst": "InternalSupportParams",
+   "kind": "derivation",
+   "reason": "forced to False under the policy guard",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3307",
+   "dst": "GlobalSplitUAlgorithm",
+   "kind": "derivation",
+   "reason": "forced to 'MultipleBuffer' if isStreamK(state) else 'SingleBuffer' under the policy guard",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3308",
+   "dst": "AdaptiveGemmGSUA",
+   "kind": "derivation",
+   "reason": "forced to 0 under the policy guard",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:1919",
+   "dst": "InternalSupportParams",
+   "kind": "derivation",
+   "reason": "forced to False under the policy guard",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:2914",
+   "dst": "ProblemType",
+   "kind": "constraint",
+   "reason": "StreamK with OutputAmaxD is unsupported: amax reduction requires one final-output tile per workgroup, not persistent or partial StreamK tiles",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3065",
+   "dst": "_GlobalAccumulation",
+   "kind": "derivation",
+   "reason": "forced to None under the policy guard",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3162",
+   "dst": "GlobalSplitU",
+   "kind": "constraint",
+   "reason": "Either GlobalSplitU or a persistent TileProcessingStrategy must be enabled",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3330",
+   "dst": "PersistentXCCMapping",
+   "kind": "derivation",
+   "reason": "forced to 0 under the policy guard",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3338",
+   "dst": "WorkGroupMappingXCC",
+   "kind": "derivation",
+   "reason": "forced to 1 under the policy guard",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:8303",
+   "dst": "LDSSegInterleaveOffsets",
+   "kind": "derivation",
+   "reason": "forced to _pairedOffsets under the policy guard",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:8304",
+   "dst": "StoreSwapAddr",
+   "kind": "derivation",
+   "reason": "forced to True under the policy guard",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:726",
+   "dst": "(policy-only)",
+   "kind": "constraint",
+   "reason": "StreamK spatial clustering requires ",
+   "src": "ClusterDim"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:726",
+   "dst": "(policy-only)",
+   "kind": "constraint",
+   "reason": "StreamK spatial clustering requires ",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:726",
+   "dst": "(policy-only)",
+   "kind": "constraint",
+   "reason": "StreamK spatial clustering requires ",
+   "src": "WorkAssignment"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:1434",
+   "dst": "(policy-only)",
+   "kind": "constraint",
+   "reason": "SwInstructionPrefetch=2 (Absolute) is not supported on Stream-K kernels; use Auto(-1) or Relative(1)",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3112",
+   "dst": "GlobalSplitUAlgorithm",
+   "kind": "constraint",
+   "reason": "AtomicDest does not support persistent execution (its partials buffer is sized from _WorkspaceSizePerElemC)",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3172",
+   "dst": "(policy-only)",
+   "kind": "constraint",
+   "reason": "FusedA2A=%s requires TileProcessingStrategy=None",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3347",
+   "dst": "ProblemType",
+   "kind": "constraint",
+   "reason": "General batch is not supported with persistent execution",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3349",
+   "dst": "ProblemType",
+   "kind": "constraint",
+   "reason": "Grouped GEMM is not supported with persistent execution",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3351",
+   "dst": "ScheduleGlobalRead",
+   "kind": "constraint",
+   "reason": "ScheduleGlobalRead not supported with Stream-K",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3353",
+   "dst": "ScheduleLocalWrite",
+   "kind": "constraint",
+   "reason": "ScheduleLocalWrite not supported with Stream-K",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3356",
+   "dst": "_ScheduleIterAlg",
+   "kind": "constraint",
+   "reason": "ScheduleIterAlg not supported with Stream-K",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3359",
+   "dst": "PrefetchGlobalRead",
+   "kind": "constraint",
+   "reason": "Stream-K + TDMInst=3 requires PrefetchGlobalRead in (1, 2)",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3359",
+   "dst": "TDMInst",
+   "kind": "constraint",
+   "reason": "Stream-K + TDMInst=3 requires PrefetchGlobalRead in (1, 2)",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3359",
+   "dst": "UseSubtileImpl",
+   "kind": "constraint",
+   "reason": "Stream-K + TDMInst=3 requires PrefetchGlobalRead in (1, 2)",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3362",
+   "dst": "BufferStore",
+   "kind": "constraint",
+   "reason": "Persistent execution requires BufferStore",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3411",
+   "dst": "DebugPersistentKernelLoopForever",
+   "kind": "constraint",
+   "reason": "DebugPersistentKernelLoopForever requires WorkAssignment=StaticGrid",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3411",
+   "dst": "DebugPersistentKernelLoopForever",
+   "kind": "constraint",
+   "reason": "DebugPersistentKernelLoopForever requires WorkAssignment=StaticGrid",
+   "src": "WorkAssignment"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3798",
+   "dst": "WorkGroupMappingXCC",
+   "kind": "constraint",
+   "reason": "Auto WGMXCC requires persistent execution.",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:4361",
+   "dst": "MIArchVgpr",
+   "kind": "constraint",
+   "reason": "Complex datatype kernel does not support StreamK with MIArchVgpr yet.",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:4361",
+   "dst": "ProblemType",
+   "kind": "constraint",
+   "reason": "Complex datatype kernel does not support StreamK with MIArchVgpr yet.",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:4480",
+   "dst": "enableTDMA",
+   "kind": "constraint",
+   "reason": "TDM + PrefetchAcrossPersistent requires WorkAssignment=StaticGrid",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:4480",
+   "dst": "enableTDMB",
+   "kind": "constraint",
+   "reason": "TDM + PrefetchAcrossPersistent requires WorkAssignment=StaticGrid",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:4480",
+   "dst": "enableTDMA",
+   "kind": "constraint",
+   "reason": "TDM + PrefetchAcrossPersistent requires WorkAssignment=StaticGrid",
+   "src": "WorkAssignment"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:4480",
+   "dst": "enableTDMB",
+   "kind": "constraint",
+   "reason": "TDM + PrefetchAcrossPersistent requires WorkAssignment=StaticGrid",
+   "src": "WorkAssignment"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:8926",
+   "dst": "PrefetchGL2",
+   "kind": "constraint",
+   "reason": "PrefetchGL2 with persistent execution requires WorkAssignment=StaticGrid",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:8926",
+   "dst": "PrefetchGL2",
+   "kind": "constraint",
+   "reason": "PrefetchGL2 with persistent execution requires WorkAssignment=StaticGrid",
+   "src": "WorkAssignment"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:9003",
+   "dst": "HalfPLR",
+   "kind": "constraint",
+   "reason": "HalfPLR with persistence requires ScheduleIterAlg = 4 (StinkyTofu)",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:9003",
+   "dst": "ScheduleIterAlg",
+   "kind": "constraint",
+   "reason": "HalfPLR with persistence requires ScheduleIterAlg = 4 (StinkyTofu)",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:9221",
+   "dst": "GlobalSplitU",
+   "kind": "constraint",
+   "reason": "Use E does not support StoreRemapVectorWidth if GSU == 1 or with a persistent TileProcessingStrategy.",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:9221",
+   "dst": "ProblemType",
+   "kind": "constraint",
+   "reason": "Use E does not support StoreRemapVectorWidth if GSU == 1 or with a persistent TileProcessingStrategy.",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:9221",
+   "dst": "StoreRemapVectorWidth",
+   "kind": "constraint",
+   "reason": "Use E does not support StoreRemapVectorWidth if GSU == 1 or with a persistent TileProcessingStrategy.",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:9322",
+   "dst": "ReuseAcrossPersistent",
+   "kind": "constraint",
+   "reason": "ReuseAcrossPersistent requires DataParallel/StaticGrid",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:1918",
+   "dst": "GlobalSplitU",
+   "kind": "constraint",
+   "reason": "UseSubtileImpl=1 without persistence requires GlobalSplitU=1 (no GSU reduction support)",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:1918",
+   "dst": "UseSubtileImpl",
+   "kind": "constraint",
+   "reason": "UseSubtileImpl=1 without persistence requires GlobalSplitU=1 (no GSU reduction support)",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:2945",
+   "dst": "(policy-only)",
+   "kind": "constraint",
+   "reason": "%s are not implemented with %s=%s on a persistent kernel: the persistent descriptor refresh, the PAP tail reset and the RAP null handle MX scales only as a pair. Put MX scales on both tensors or on neither, or use %s=0",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3316",
+   "dst": "ClusterDim",
+   "kind": "constraint",
+   "reason": "StreamK dynamic/hybrid (SK4/SK5) do not support ClusterDim (cluster support is SK3-only)",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3316",
+   "dst": "ClusterDim",
+   "kind": "constraint",
+   "reason": "StreamK dynamic/hybrid (SK4/SK5) do not support ClusterDim (cluster support is SK3-only)",
+   "src": "WorkAssignment"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3325",
+   "dst": "(policy-only)",
+   "kind": "constraint",
+   "reason": "Persistent ClusterDim Y-extent > 1 requires DataParallel or StreamK/StaticGrid with a spatial cluster; got %s",
+   "src": "ClusterDim"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3325",
+   "dst": "(policy-only)",
+   "kind": "constraint",
+   "reason": "Persistent ClusterDim Y-extent > 1 requires DataParallel or StreamK/StaticGrid with a spatial cluster; got %s",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3325",
+   "dst": "(policy-only)",
+   "kind": "constraint",
+   "reason": "Persistent ClusterDim Y-extent > 1 requires DataParallel or StreamK/StaticGrid with a spatial cluster; got %s",
+   "src": "WorkAssignment"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3343",
+   "dst": "EnableMatrixInstruction",
+   "kind": "constraint",
+   "reason": "Stream-K (non-MatrixInstruction) requires Assembly source kernels",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3343",
+   "dst": "KernelLanguage",
+   "kind": "constraint",
+   "reason": "Stream-K (non-MatrixInstruction) requires Assembly source kernels",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3366",
+   "dst": "StreamKAtomic",
+   "kind": "constraint",
+   "reason": "Atomic Stream-K is not supported with dynamic work queue mode",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3366",
+   "dst": "StreamKAtomic",
+   "kind": "constraint",
+   "reason": "Atomic Stream-K is not supported with dynamic work queue mode",
+   "src": "WorkAssignment"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3368",
+   "dst": "StreamKAtomic",
+   "kind": "constraint",
+   "reason": "Atomic Stream-K is not supported with hybrid mode (StreamK=5)",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3368",
+   "dst": "StreamKAtomic",
+   "kind": "constraint",
+   "reason": "Atomic Stream-K is not supported with hybrid mode (StreamK=5)",
+   "src": "WorkAssignment"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3370",
+   "dst": "ProblemType",
+   "kind": "constraint",
+   "reason": "Atomic Stream-K currently only tested for SGEMM",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3370",
+   "dst": "StreamKAtomic",
+   "kind": "constraint",
+   "reason": "Atomic Stream-K currently only tested for SGEMM",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3372",
+   "dst": "LocalSplitU",
+   "kind": "constraint",
+   "reason": "Atomic Stream-K not working with LocalSplitU",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3372",
+   "dst": "StreamKAtomic",
+   "kind": "constraint",
+   "reason": "Atomic Stream-K not working with LocalSplitU",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3383",
+   "dst": "(policy-only)",
+   "kind": "constraint",
+   "reason": "PrefetchAcrossPersistent requires a persistent TileProcessingStrategy",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3385",
+   "dst": "BufferLoad",
+   "kind": "constraint",
+   "reason": "PrefetchAcrossPersistent requires BufferLoad",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3387",
+   "dst": "PrefetchGlobalRead",
+   "kind": "constraint",
+   "reason": "PrefetchAcrossPersistent requires PGR >= 1",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3389",
+   "dst": "PrefetchGlobalRead",
+   "kind": "constraint",
+   "reason": "PrefetchAcrossPersistent requires PrefetchGlobalRead in [1, 2]",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3391",
+   "dst": "1LDSBuffer",
+   "kind": "constraint",
+   "reason": "PrefetchAcrossPersistent requires 1LDSBuffer != 1 (double LDS buffer)",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3393",
+   "dst": "DirectToVgprA",
+   "kind": "constraint",
+   "reason": "PrefetchAcrossPersistent not supported with DirectToVgpr",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3393",
+   "dst": "DirectToVgprB",
+   "kind": "constraint",
+   "reason": "PrefetchAcrossPersistent not supported with DirectToVgpr",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3395",
+   "dst": "ProblemType",
+   "kind": "constraint",
+   "reason": "PrefetchAcrossPersistent not supported with multiple summation indices",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3397",
+   "dst": "BufferStore",
+   "kind": "constraint",
+   "reason": "PrefetchAcrossPersistent NLL path requires BufferStore",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3404",
+   "dst": "HalfPLR",
+   "kind": "constraint",
+   "reason": "PrefetchAcrossPersistent NLL path requires NoLoadLoop if not using HalfPLR",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3406",
+   "dst": "ProblemType",
+   "kind": "constraint",
+   "reason": "PrefetchAcrossPersistent NLL path not supported with sparse",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3408",
+   "dst": "StoreRemapVectorWidth",
+   "kind": "constraint",
+   "reason": "PrefetchAcrossPersistent NLL path not supported with StoreRemap",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3421",
+   "dst": "WorkQueueStealing",
+   "kind": "constraint",
+   "reason": "WorkQueueStealing requires StreamK with DynamicWorkQueue or Hybrid",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3421",
+   "dst": "WorkQueueStealing",
+   "kind": "constraint",
+   "reason": "WorkQueueStealing requires StreamK with DynamicWorkQueue or Hybrid",
+   "src": "WorkAssignment"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3427",
+   "dst": "StreamKAtomic",
+   "kind": "constraint",
+   "reason": "StreamKWorkStealing is not supported with StreamKAtomic",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3427",
+   "dst": "WorkQueueStealing",
+   "kind": "constraint",
+   "reason": "StreamKWorkStealing is not supported with StreamKAtomic",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3432",
+   "dst": "DebugStreamK",
+   "kind": "constraint",
+   "reason": "StreamKWorkStealing requires DebugStreamK=0 (the per-queue auto-reset relies on W_q>=1 whenever tiles_q>=1); got %d",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3432",
+   "dst": "WorkQueueStealing",
+   "kind": "constraint",
+   "reason": "StreamKWorkStealing requires DebugStreamK=0 (the per-queue auto-reset relies on W_q>=1 whenever tiles_q>=1); got %d",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3443",
+   "dst": "WorkQueueStealing",
+   "kind": "constraint",
+   "reason": "StreamKWorkStealing requires scalar atomics (HasSAtomic); the work-stealing steal path emits s_atomic_inc with no vector fallback (e.g. gfx1250 has HasSAtomic=false)",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3807",
+   "dst": "WorkGroupMapping",
+   "kind": "constraint",
+   "reason": "Auto WGM requires persistent execution.",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:3807",
+   "dst": "WorkGroupMappingXCC",
+   "kind": "constraint",
+   "reason": "Auto WGM requires persistent execution.",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:7961",
+   "dst": "(policy-only)",
+   "kind": "constraint",
+   "reason": "PrefetchGlobalReadA/B: divergent LDS blocks (A=%u, B=%u) give the two groups different strides, so the persistent tail cannot normalize LDS to buffer 0",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:8310",
+   "dst": "ValidDepthU",
+   "kind": "derivation",
+   "reason": "forced to False under the policy guard",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:8311",
+   "dst": "LDSSegmentBRotate",
+   "kind": "constraint",
+   "reason": "%s requires paired LDS placement: %s",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:8311",
+   "dst": "LDSSegmentInterleave",
+   "kind": "constraint",
+   "reason": "%s requires paired LDS placement: %s",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:8311",
+   "dst": "TDMSplit",
+   "kind": "constraint",
+   "reason": "%s requires paired LDS placement: %s",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:8316",
+   "dst": "LDSSegmentInterleave",
+   "kind": "derivation",
+   "reason": "forced to 0 under the policy guard",
+   "src": "TileProcessingStrategy"
+  },
+  {
+   "at": "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:8973",
+   "dst": "HalfPLR",
+   "kind": "constraint",
+   "reason": "HalfPLR + PrefetchAcrossPersistent requires DataParallel/StaticGrid",
+   "src": "TileProcessingStrategy"
+  }
+ ],
+ "schema": "polymorphic-tensile/streamk-graph-edit/1"
+}
