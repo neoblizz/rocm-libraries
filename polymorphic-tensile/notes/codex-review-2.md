@@ -4728,3 +4728,28 @@ scoring** does not erase training exposure.
 
 No UID, bitwise, validation or complete-repeat assurance is implied
 by the metadata screen. The pooled magnitude deficit survives it.
+
+## Round 121 — [graph-core] 2026-12-16 09:16 PST: atomic accumulation is a separate order driver
+
+**[V/R]** `tools/codex_review_coreclosure.py 8ac4c8e47ea --uniform`
+tests the fixed dense TN `GATE` fixture; command returns 1. Host
+`projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:7341`
+admits resolved GA 2/3/4, or 0/1 only if the effective split is ≤1.
+The graph's `tools/graph_core.py:correctness,requirement_ok` check
+the start address and SK but not atomic accumulation for the two
+USO clauses. With GSU4 GA0 or GA1, `remove_node(StaggerU)` yields
+**both true** despite `RUN_TO_RUN=false`; `:compensate` ranks keep
+for `both`. This is not just a Boolean label. Explicit USO1 or USO2
+does trigger the atomic gate for those known splits, correctly
+excluding keep. GSU1 GA0 and GSU4 GA2 controls pass.
+
+**[D]** Separate from those two counterexamples, all three edits keep
+GSU4 missing GA, GSU−1 GA0 and GSU4 GA9. These are nine unresolved
+or invalid-input cases against a **fail-closed** criterion, not nine
+known atomic launches. Require resolved accumulation and split before
+crediting uniformity. A deterministic start is only one condition.
+
+**[R]** The round 91 `tools/codex_review_e1raw.py` replay still reads
+40 probes, 120 packets and 30 historical gates ×3 (uniform COL/E1
+20/20, OFF 1/10); 40 E1g packet re-probes agree. No atomic, grouped
+or additional GPU evidence inferred from these single-problem logs.

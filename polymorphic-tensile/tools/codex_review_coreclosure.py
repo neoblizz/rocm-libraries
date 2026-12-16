@@ -142,13 +142,44 @@ def classes(model):
     yield 'stale effective-count override after cap', state(capped)['SU_eff'], 2
 
 
+def uniformity(model):
+    prior = model.load_constants(None)
+    failures = []
+    for split, accumulation in [(1, 0), (4, 0), (4, 1), (4, 2), (4, None), (-1, 0), (4, 9)]:
+        cell = dict(GATE, GSU=split)
+        if accumulation is not None:
+            cell['GA'] = accumulation
+        expect = (split, accumulation) in ((1, 0), (4, 2))
+        status = []
+        for trigger, clause in [('remove_node(StaggerU)', 'both'), (TRIGGER, 'both'), (COLUMN, 'col')]:
+            try:
+                prediction = model.predict(cell, model.parse_edit(trigger), prior)
+                changed = prediction['edited']
+                approved = model.requirement_ok(changed, clause)
+                repeatable = model.correctness(changed)['RUN_TO_RUN']
+                options = model.compensate(cell, trigger, clause, k=prior, available=())['ranked']
+                retained = any(item['edit'] == 'keep (trigger only)' for item in options)
+                status.append((bool(prediction['refusals']), approved, repeatable, retained))
+            except ValueError:
+                retained = False
+                status.append('rejected')
+            if retained != expect:
+                failures.append((split, accumulation, trigger))
+        print('GSU, GA', split, accumulation, 'remove, policy 1, policy 2 (refused, requirement, repeat, ranked):', status)
+    print('retention discrepancies vs fail-closed rule', len(failures), failures)
+    return int(bool(failures))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('revision')
     parser.add_argument('--extended', action='store_true')
+    parser.add_argument('--uniform', action='store_true', help='require resolved, non-atomic accumulation for USO claims')
     args = parser.parse_args()
     snapshot = Snapshot(args.revision)
     with TemporaryDirectory() as temporary, load(snapshot) as model:
+        if args.uniform:
+            return uniformity(model)
         trials = [*paths(snapshot, model, Path(temporary)), *classes(model)]
         if args.extended:
             trials.extend(extended(model))

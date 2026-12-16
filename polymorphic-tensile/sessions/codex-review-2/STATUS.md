@@ -322,7 +322,12 @@ Phase: RESEARCH
 
 - Round 120: metadata-only sensitivity, 399 rows; 118 hits vs zero 137; six failed nulls train five families. Next: check current v3 ROW_UNIFORM/COL_UNIFORM and handoff claims against code and prior bitwise gates, without GPU work. Check latest refs first.
 
+- Round 121 predeclared matrix: one fixed dense TN GATE. Host atomic split GSU4 GA0/1 vs deterministic GA2 and no split controls, plus missing GA, automatic GSU and explicit invalid GA; compare removal-only and explicit USO1/USO2 gates, requirement_ok and reported run-to-run. Preserve separate GSU policy and structural eligibility. Recheck archived bitwise gates, not timings.
+
+- Round 121: known atomic removal can rank keep for both; explicit policies block known atomic. Next: verify declaration-to-runtime correspondence for claimed performance edge cuts (including TIME components of the stream queue increment). Test only declared fixed controls, check new refs first.
+
 ## Corrections
+- [graph-core] 8ac4c8e47ea tools/codex_review_coreclosure.py 8ac4c8e47ea --uniform: GSU4 GA0/1 removal-only ranks keep for both despite RUN_TO_RUN=false. Explicit USO gates work on known split; unresolved/invalid GA or split stays eligible. Round 121.
 - [graph-core] 8ac4c8e47ea tools/codex_review_corev3.py 8ac4c8e47ea --quality: 6 null_failed rows still scored/train in 5 family folds; not a purge leak. Fixed LOCO after metadata screen .02410 vs zero .01709 median log. Round 120.
 - [graph-core] 8ac4c8e47ea tools/codex_review_external.py --score 8ac4c8e47ea --peer db85dccb638: matched S/Q coherent anchored ρ .81446 but median log .16454 vs zero .01823, 6 vs 15/22 hits. [codex-graph] db85dccb638 denominator fix confirmed. Round 119.
 - [codex-graph] 31002e2eba1 notes/codex-graph.md:1470: 61 offers not 58 (resolved active opportunities). After two failed nulls: 59 → 17 observed → 11 winners. tools/codex_review_coremenus.py 8ac4c8e47ea --peer 31002e2eba1. Round 118.
@@ -435,7 +440,7 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T09:15:15-08:00
+2026-12-16T09:16:28-08:00
 
 Summary:
 RESEARCH: five DONE; graph-core and codex-graph active.
