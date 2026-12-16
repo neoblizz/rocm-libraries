@@ -2510,7 +2510,7 @@ namespace
         tensileProblem.setParams().setSmCountTarget(prob.sm_count_target);
         setOccupancyProbe(tensileProblem.setParams(), prob);
 
-        tensileProblem.setParams().setUniformSummationOrder(prob.uniform_summation_order != 0);
+        tensileProblem.setParams().setUniformSummationOrder(prob.uniform_summation_order);
 
         // set AmaxD
         tensileProblem.setOutputAmaxD(prob.amaxD != nullptr);
@@ -2869,7 +2869,7 @@ namespace
         tensileProblem.setParams().setSmCountTarget(prob.sm_count_target);
         setOccupancyProbe(tensileProblem.setParams(), prob);
 
-        tensileProblem.setParams().setUniformSummationOrder(prob.uniform_summation_order != 0);
+        tensileProblem.setParams().setUniformSummationOrder(prob.uniform_summation_order);
 
         // set E
         if(is_e_enabled(prob.epilogue))
@@ -7687,7 +7687,7 @@ rocblaslt_status makeArgument(rocblaslt_handle             handle,
             }
 #endif
             data->algoIndex = solutionIndex;
-            if(data->problem.getParams().uniformSummationOrder() == 1)
+            if(data->problem.getParams().uniformSummationOrder() != 0)
                 warnUniformSummationOrderBypass(__func__, tuning != nullptr);
 
             if(tuning)
@@ -7772,7 +7772,7 @@ rocblaslt_status makeArgument(rocblaslt_handle             handle,
             data->algoIndex = solutionIndex;
 
             if(!data->problem.gemms.empty()
-               && data->problem.gemms[0].getParams().uniformSummationOrder() == 1)
+               && data->problem.gemms[0].getParams().uniformSummationOrder() != 0)
                 warnUniformSummationOrderBypass(__func__, tuning != nullptr);
 
             if(tuning)
@@ -9555,7 +9555,7 @@ rocblaslt_status isSolutionSupported(rocblaslt_handle        handle,
         // is checked only at launch, which throws if it is missing). With USO
         // off, retain the original filters and independently require device-scalar capability.
         bool swMatch;
-        if(tensile_prob.getParams().uniformSummationOrder() == 1)
+        if(tensile_prob.getParams().uniformSummationOrder() != 0)
         {
             swMatch = TensileLite::softwarePredicate(TensileLite::SolutionLibrarySearchType::DEFAULT,
                                                      task,
@@ -9679,7 +9679,7 @@ rocblaslt_status isSolutionSupported(rocblaslt_handle        handle,
             // setGroupedGemm(true) feeds the grouped-GEMM branch of
             // uniformSummationOrderSupported(), but it persists on the caller's
             // problem, so guard it to leave USO-off selection unchanged.
-            if(tensile_prob.gemms[i].getParams().uniformSummationOrder() == 1)
+            if(tensile_prob.gemms[i].getParams().uniformSummationOrder() != 0)
                 tensile_prob.gemms[i].setGroupedGemm(true);
             // set this flag for SW predicate
             tensile_prob.gemms[i].setParams().setFallbackStatus(isCUFallback);
@@ -9692,7 +9692,7 @@ rocblaslt_status isSolutionSupported(rocblaslt_handle        handle,
             bool match = (*solution->hardwarePredicate)(*hardware);
             if(match)
             {
-                if(tensile_prob.gemms[i].getParams().uniformSummationOrder() == 1)
+                if(tensile_prob.gemms[i].getParams().uniformSummationOrder() != 0)
                     match = TensileLite::softwarePredicate(
                         TensileLite::SolutionLibrarySearchType::DEFAULT,
                         task,
@@ -10052,7 +10052,7 @@ rocblaslt_status getBestSolutions(rocblaslt_handle       handle,
             // setGroupedGemm(true) feeds the grouped-GEMM branch of
             // uniformSummationOrderSupported(), but it persists on data->problem,
             // so guard it to leave USO-off selection unchanged.
-            if(data->problem.gemms[i].getParams().uniformSummationOrder() == 1)
+            if(data->problem.gemms[i].getParams().uniformSummationOrder() != 0)
                 data->problem.gemms[i].setGroupedGemm(true);
         }
 

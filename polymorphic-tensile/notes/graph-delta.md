@@ -30,7 +30,7 @@ for the shipped launch (§6.4). Row uniformity is what is given up, and §2.1 ar
 half the RL goal does not need.
 
 On *pinned* shipped-mapping-1 solutions — where the flip is a real rewire rather than a null
-control — it is free or better on 22 of 23 cells and worth **−23.7%** in the 128-token band,
+control — it is at or below the +2.04% noise floor on 18 of 23 retained repeats (corrected from "22 of 23" per pt/codex-review; see `notes/uso-column-mode.md` §0) and worth **−23.7%** in the 128-token band,
 while `StaggerU=0` on those same solutions costs **+0.18%**, i.e. nothing, because a mapping-1
 stagger on a token-skinny shape spreads nothing (§6.3). Same parameter value, same kernel,
 opposite verdict, and the graph says which it will be before the measurement. The one cell that
@@ -552,7 +552,7 @@ flag, not a refusal, because the threshold is uncalibrated. On the 550-entry ris
 2 entries (0.4%); the other 175 flips are spread-*equal*, where the physical configuration is
 unchanged and the reuse term cannot move.
 
-**Net.** The rewire is free-or-better on 22 of 23 pinned cells and worth −23.7% in the 128-token
+**Net.** *(Corrected per pt/codex-review, `notes/uso-column-mode.md` §0: five retained repeats exceed the +2.04% floor — llama3-70b-gateup 512 +17.34, llama3-70b-q 512 +5.31, llama3-8b-down 512 +3.21/+4.63, llama3-8b-gateup 512 +4.16 — so 18 of 23, not 22 of 23, are at or below the floor; all five are 512-token repeats.)* The rewire is at or below the floor on 18 of 23 pinned repeats and worth −23.7% in the 128-token
 band. The parity claim of §4.3 holds; the stronger claim "the flip never costs" does not, and
 the model now says where to check.
 
@@ -728,7 +728,7 @@ What was predicted from the graph before measuring, and what the hardware said.
 | 4 | Aiming the driver at the other free axis keeps column (token) uniformity with the stagger on | **confirmed**, 80/80 solutions across 4 strata, against 76/80 non-uniform shipped (§6.4) |
 | 5 | The one-axis configuration is unreachable through the shipped USO attribute | **confirmed**, the `uso1` arm launches all three stagger fields at 0 (§6.1) |
 | 6 | The column clause breaks iff mapping 1 and `ceil(N/MT_N) ≥ 2` | **confirmed again**, the 4-of-20 split at 128 tokens predicted with no measurement (§6.4) |
-| 7 | Flipping the driver never costs where it keeps or adds spread | **partly falsified**: free-or-better on 22 of 23 pinned cells and −23.7% at 128 tokens, but +17.3% on one cell where added spread passed the MALL. The model now flags that case instead of claiming it (§6.3) |
+| 7 | Flipping the driver never costs where it keeps or adds spread | **partly falsified**: at or below the +2.04% floor on 18 of 23 pinned repeats (corrected from 22/23, `notes/uso-column-mode.md` §0) and −23.7% at 128 tokens, but +17.3% on one cell where added spread passed the MALL. The model now flags that case instead of claiming it (§6.3) |
 | 8 | GSU with `GlobalSplitUCoalesced=0` is the only two-sided-safe spread source | **derived, not measured.** The attempt failed as a controlled test and the probe shows no split-K ever occurred (§7) |
 
 Six of eight hold, one is partly falsified in a way that improved the model, and one is unmeasured

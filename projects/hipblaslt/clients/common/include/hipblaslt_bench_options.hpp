@@ -26,7 +26,7 @@ struct Arguments;
 // so the library default applies. streamk_tile_scheduling_mode_str() holds the raw
 // CLI token (off|on|auto or 0|1|2) before client.cpp resolves it.
 //
-// uniform_summation_order is {0=off, 1=on, -1=unspecified}. apply_to preserves an
+// uniform_summation_order is {0=off, 1=on, 2=column-only, -1=unspecified}. apply_to preserves an
 // explicit case value and otherwise uses the CLI value. The client handle applies
 // the resolved request; leaving both inputs unspecified keeps the library default.
 //

@@ -47,7 +47,7 @@ namespace
     {
         if(pref != -1)
             return pref;
-        return (handle && static_cast<rocblaslt_handle>(handle)->uniform_summation_order);
+        return handle ? static_cast<rocblaslt_handle>(handle)->uniform_summation_order : 0;
     }
 }
 
@@ -118,9 +118,9 @@ namespace hipblaslt_ext
 
     void GemmPreference::setUniformSummationOrder(int32_t value)
     {
-        if(value < -1 || value > 1)
+        if(value < -1 || value > 2)
         {
-            throw std::invalid_argument("uniform summation order must be -1, 0, or 1");
+            throw std::invalid_argument("uniform summation order must be -1, 0, 1, or 2");
         }
         pimpl->uniform_summation_order = value;
     }
