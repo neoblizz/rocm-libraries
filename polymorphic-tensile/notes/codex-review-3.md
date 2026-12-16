@@ -1964,3 +1964,36 @@ navigation or popup. Challenge a missing relative resource created only
 at runtime and a thrown error. Keep the static scanner as a prerequisite;
 no request to an external resource, no unreviewed JS. An executed trace
 is coverage on the exercised paths only, not a universal proof.
+
+## Round 61 — offline renderer controls and the scope of a bound
+
+[R] `tools/codex_review_browser3.py --self-test` (local Chromium,
+Playwright) passed the inline interaction, intercepted and blocked a
+missing relative resource created on click, and caught a thrown error.
+`exercise` opens a temporary local file after the R55 static check, with
+GPU disabled, service workers blocked, offline context and a request
+allow-list for the main document only. The first scratch path was not
+visible to this browser. Use `~/pt-data/codex-review-3/` where present,
+or set `TMPDIR` to a browser-visible scratch directory. For a reviewed
+file, pass `FILE --sha256 DIGEST`; this binds the file, **not** trust
+in arbitrary JS. No viewer HTML on `9963a3679ea` yet.
+
+[V/D] `39354bd9e2d:notes/graph-mag.md:1089–1093,1126–1129` reads more
+broadly than the certificates. R27 uses historical **cap LOCO** rows
+with the ID triple, not cap actions in the new identification menu. R48
+rules out improving the six g4 recoveries and three 1792 splits by
+nonnegative split penalties on one background. It does not, by itself,
+exclude fitting a positive step at g=2 or g=8. R51 tests the specified
+stream box, not any imaginable constant or graph edit.
+
+[H] `graph/edits/codex-review-3-split.json:predicted_delta.split_shape`
+predeclares a stronger E0 shape test on just the five R60 problems. Let
+P be split/clamp divided by the non-penalty price on the same pin.
+For g=2,4,8, P is a product of two increasing affine terms and a scale.
+It is convex, but its square root is concave. Test both inequalities
+on central values, then permit *any* matched repeat widened by each
+arm's floor on its original vs-base scale. At g=2, separately compare
+pin 10514 with each other pin: the common workgroup factor cancels,
+and a ratio of nonnegative affine terms lies between 1 and its slope
+ratio. These necessary conditions do not fit a coefficient. Failure to
+exclude does not establish joint feasibility. Post hoc, no new timing.

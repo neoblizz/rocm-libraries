@@ -7,9 +7,10 @@
     {"op": "add_node", "node": "BackgroundProvenance"},
     {"op": "rewire_edge", "from": "SHARED_OPERAND_REUSE", "via": "BackgroundProvenance", "to": "HeldOutSplitCost"},
     {"op": "add_node", "node": "SplitRecoveryBound"},
+    {"op": "add_node", "node": "SplitShapeBound"},
     {"op": "rewire_edge", "from": "SplitWorkspaceGate", "via": "BackgroundProvenance", "to": "HeldOutSplitCost"}
   ],
-  "nodes": ["USO", "SummationSplit", "MultipleBuffer", "REDUCTION_TRAFFIC", "SplitWorkspaceGate", "AdjacentSplitCost", "SHARED_OPERAND_REUSE", "BackgroundProvenance", "HeldOutSplitCost", "SplitRecoveryBound"],
+  "nodes": ["USO", "SummationSplit", "MultipleBuffer", "REDUCTION_TRAFFIC", "SplitWorkspaceGate", "AdjacentSplitCost", "SHARED_OPERAND_REUSE", "BackgroundProvenance", "HeldOutSplitCost", "SplitRecoveryBound", "SplitShapeBound"],
   "edges": [
     {"kind": "derivation", "source": "SummationSplit", "target": "MultipleBuffer", "form": "W = 4*g*M*N bytes, batch one; g=1 means no reduction"},
     {"kind": "constraint", "source": "MultipleBuffer", "target": "SplitWorkspaceGate", "rule": "I(g)=1 iff g>1 and W<=8388608; otherwise 0"},
@@ -18,6 +19,7 @@
     {"kind": "constraint", "source": "SHARED_OPERAND_REUSE", "target": "BackgroundProvenance", "rule": "Hold out all option_b rows and shared problems/sources from every stage including nuisance terms, model choice and estimation inputs"},
     {"kind": "performance", "source": "BackgroundProvenance", "target": "HeldOutSplitCost", "form": "At fixed ID triple and split terms, replace only kappa_reuse=.013863377925316552 with the LOCO:option_b anchored 1.283897930252062e-23. Delta log price = difference of edited-minus-base roof logs under new minus old reuse. Identical for E0/E1 and any split triple. A diagnostic, not decontamination of earlier stages."},
     {"kind": "performance", "source": "SummationSplit", "target": "SplitRecoveryBound", "form": "For any nonnegative split_wg_cost, launch_us and reduce_eff, T(split)/T(uso1) >= exp(non-split log terms of split minus those of uso1), same method, pin, background and time anchor. Gate can only remove a nonnegative penalty."},
+    {"kind": "constraint", "source": "SummationSplit", "target": "SplitShapeBound", "form": "E0 normalized factor P_g=U*(1+(g-1)*a)*(1+g*b) for g=2,4,8, where U=1+launch_us/T and b=8*M*N*reduce_eff/(640000*T). Convex P and concave sqrt(P) imply 3P4<=2P2+P8 and 2sqrt(P2)+sqrt(P8)<=3sqrt(P4), even with an arbitrary positive common scale."},
     {"kind": "constraint", "source": "BackgroundProvenance", "target": "HeldOutSplitCost", "rule": "Bind raw manifest, primary cells, selection score and held-out freeze outside the mutable receipt chain. Require unique mid and matching anchor, not just problem + edit. No latency change; reject unauthenticated evidence before fitting or scoring."}
   ],
   "regime": "Seven fixed gfx1201 f16 TN problems in the graph-mag split freeze, two fixed coefficient sets, structure and anchored, no inference across pins. Arithmetic mean of four geometric base times as primary anchor; median as sensitivity. Matched repeat medians for measured doubling gaps.",
@@ -27,6 +29,7 @@
     "negative_split_cells": 10,
     "unchanged_split_cells": 11,
     "unchanged_unsplit_cells": 7,
+    "split_shape": {"regime": "R60 five primary complete problems, anchored and structure; fixed purged background, E0 only; post hoc test, never refit", "path": "divide split/clamp by its non-penalty factor -> three-point curvature -> inequalities for the G=8 step. At G=2 the cross-problem ratio cancels a. Bound remaining launch and traffic ratios by ratios of their coefficients and 1.", "hypothesis": "A sharp G=8 jump following a flat interval may be impossible for a single smooth within-pin curve. A positive G=2 step alone need not be impossible, but one common vector may not allow the 10514 jump alongside the others.", "checks": "Raw central ratios; widen using matched repeat extremes plus each split and clamp floor on the original vs-base scale. Report inconclusive when bounds overlap. No assertion about alternative mechanisms.", "latency_change_pct": 0},
     "doublings": {"smaller": 10, "larger": 5, "unchanged": 6},
     "background_sensitivity": {"regime": "12 historical option_b rows, anchored, not a prospective acquisition", "hypothesis": "price rises where USO plus split reduces redundant panel traffic and falls for increased traffic; no change for equal excess", "path": "prior all-row fit -> positive reuse coefficient -> differential panel excess -> log price vs same edit with near-zero purged coefficient", "new_kernel_latency_change_pct": 0},
     "choice_check": {"regime": "15 primary split observations, fixed pre-split LOCO:option_b anchored background and its untrained split defaults, never select another price", "path": "prior split defaults -> workspace gate -> nonpositive log shift on nine rows only -> paired losses vs the original gate rule", "hypothesis": "an unchanged order statistic can still tie; a strict E1 win on the purged vector would contradict blanket transfer of the tie"},
