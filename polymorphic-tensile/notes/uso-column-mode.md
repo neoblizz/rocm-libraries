@@ -328,6 +328,107 @@ counts, with StaggerU on.** Details worth keeping:
   between 128 and 512 tokens in 8/8 shapes and column 0 differs in 7/8. That is a selection effect
   and is kept separate from the per-launch axis contract, which this mode makes and §3.2 gates.
 
+## 4. ABBA parity of `col` against StaggerU-on (measured) `[M]`
+
+Driver `uso_col_bench.sh ab`, gfx1201, f16 TN, adaptive timing (150 ms target, 800 ms cap), 4 reps
+per cell. Slots are mirrored (`base col uso1 [map0 map0] uso1 col base`) plus a null pair
+(`nA`/`nB` = `base`). Timing ran under `gpu-lock` in batches of 12 rep-cells. Reduced by
+`uso_col_report.py ab`; summaries are in `bench/gfx1201/results/uso_col_ab_{heur,pin}_summary_gfx1201.csv`.
+Two retention rules are reported: STRICT (graph-delta's: a rep-cell is kept only if every slot
+converged with cv <= 0.05) and SLOT (drop only bad slots). Per-cell numbers are aggregated within
+the cell first (geomean over reps). "in-noise" means |mean| <= max(null median, 2SE). It is a
+noise diagnostic, **not proof of parity**.
+
+### 4.1 Heuristic cells (16 = 8 shapes x 128/512 tokens)
+
+All vs kept: STRICT keeps 39 of 64 rep-cells (14 of 16 cells; excluded: llama3-8b-gateup/128 and
+llama3-8b-kv/512); SLOT keeps 64 of 64.
+Null: STRICT median |.| 0.97%, SD 4.60%; SLOT 1.11%, SD 7.75%.
+
+| rule | `col` vs `base` geomean, 128 / 512 / all | `uso1` vs `base`, 128 / 512 / all |
+|---|---|---|
+| STRICT | +1.34% / +0.13% / **+0.75%** | +27.8% / +4.0% / +15.6% |
+| SLOT | +2.90% / +0.39% / **+1.64%** | +36.5% / +11.7% / +23.5% |
+
+Per cell (SLOT), `col` is in-noise on 15 of 16. `uso1` is slower beyond noise on 11 of 16, with
+qwen2.5-7b-down/128 at +62.8% and llama3-8b-gateup/128 at +48.6%.
+
+The exception is **llama3-8b-kv/128** (+22.4% ±20.0, min +6.8%). `col` and `base` are the same
+launch there (§3.1: identical solution and `internalArg0`), so the gap cannot come from the edit.
+It was re-tested with 8 more reps (`uso_col_ab_heur_kv.csv`). This run uses the fixed driver, which
+records the launched UID per slot: `base`, `col` and `uso1` each launched one UID in all 16 of
+their slots. Result: `col` **+1.94% ±11.2 (min -0.39%), in-noise**. The cell's own null has
+median |.| 6.74% and SD 14.2%, because it is a ~25 us kernel. kv/512 gives -1.08% ±2.2.
+`bench/gfx1201/results/uso_col_ab_heur_kv_retest_summary_gfx1201.csv`.
+
+**P1 holds:** on every heuristic cell mode 2 is a null rewire (§3), bitwise D(col) == D(base)
+16/16, and the timing is in noise. Mode 2 costs nothing on the shipped heuristic picks, where
+`uso1` costs +16% to +24%.
+
+### 4.2 Pinned shipped-mapping-1 solutions (12 cells)
+
+All vs kept: STRICT keeps 18 of 48 rep-cells (10 of 12 cells; excluded: llama3-8b-kv/128/9950 and
+llama3-8b-kv/512/10614); SLOT keeps 45 of 48 (12 of 12).
+Null: STRICT median |.| 2.33%, SD 3.27%; SLOT 1.78%, SD 3.63%.
+
+| cell (N_out/tokens/K) | idx, MT | `col` vs `base` mean (min) | `map0` | `uso1` | verdict for `col` |
+|---|---|---|---|---|---|
+| llama3-8b-q 4096/128/4096 | 10660, 128x128x32 | -17.67% (-14.71%) | -17.00% | +1.09% | faster |
+| llama3-8b-gateup 14336/128/4096 | 10660 | -35.33% (-29.81%) | -35.87% | +0.92% | faster |
+| llama3-8b-down 4096/128/14336 | 10660 | -40.85% (-34.23%) | -40.61% | -2.13% | faster |
+| llama3-70b-q 8192/128/8192 | 10660 | -37.13% (-34.86%) | -36.19% | +1.46% | faster |
+| llama3-70b-gateup 28672/128/8192 | 10660 | -33.10% (-31.88%) | -33.78% | -1.85% | faster |
+| llama3-8b-kv 1024/128/4096 | 9950, 16x128x32 | -16.25% ±32.8 (-14.64%) | -19.11% | +40.58% ±43.8 | in-noise (noisy) |
+| llama3-8b-kv 1024/512/4096 | 10614, 64x256x32 | -28.88% (-15.12%) | -27.71% | -1.28% | faster |
+| llama3-8b-q 4096/512/4096 | 10555, 128x256x32 | **+3.22% (+6.35%)** | +3.89% | +3.15% | **slower** |
+| llama3-8b-gateup 14336/512/4096 | 10555 | -1.57% (-3.65%) | -2.33% | +0.43% | in-noise |
+| llama3-8b-down 4096/512/14336 | 10555 | +0.01% (+1.10%) | -0.38% | +1.18% | in-noise |
+| llama3-70b-q 8192/512/8192 | 10555 | **+6.55% (+7.58%)** | +7.48% | +5.56% | **slower** |
+| llama3-70b-gateup 28672/512/8192 | 10555 | **+11.81% (+11.33%)** | +12.45% | +1.50% | **slower** |
+
+(SLOT rule, geomean over 4 reps; kv/512 has 2 reps.) `col` vs `map0` is a direct null, because
+the two are the same launch (identical `internalArg0`, bitwise D 24/24). Their difference stays
+within 1 pp on every cell except the noisy kv/128, so the timing harness does not create a
+`col`/`map0` difference. Geomean of `col` vs `base`: -31.3% at 128 tokens, +0.4% at 512.
+
+**Predeclared checks** (reviewer; per rep, mean/min with that rep's null):
+
+| check | prediction (§2) | `col` per rep (mean/min) | sign (mean, min) | Codex replay of `map0` | result |
+|---|---|---|---|---|---|
+| 14336/128/4096 idx 10660 | gain | -35.10/-31.07, -34.42/-29.11, -36.63/-31.19, -35.17/-27.80 | -, - | -34.28/-29.99 | **confirmed** |
+| 28672/512/8192 idx 10555 | flagged, loss possible; retest +17.3% | +13.30/+12.30, +12.46/+11.29, +8.70/+11.23, +12.83/+10.50 | +, + | +12.64/+13.02 | **loss confirmed, about +12%** (the earlier +17.3% was the high tail) |
+| 4096/512/4096 idx 10555 | near-neutral | +2.10/+7.42, +4.48/+3.50, +3.65/+5.97, +2.67/+8.56 | +, + | +7.70/+7.63 | **not neutral: small consistent loss** (+3.2% mean, +6.4% min). Per-rep nulls -3.6 to +1.5%, so the sign holds in every rep. |
+
+**Against P2 (sign: no loss where the flip keeps or adds K starts).** It holds on the five
+128-token idx-10660 cells and on kv/512. There `S` goes from 1 (one N tile, so a mapping-1 driver
+is constant) to `min(32, M/128)`, and the gains are large. It **fails on 3 of the 5 512-token
+idx-10555 cells**, where `S` also rises (2 -> 32). P2 is therefore false as a general statement
+even inside this panel, consistent with the reviewer's FP8 counterexample (§2.1).
+
+### 4.3 The missed cells, from the graph `[H]`, and the next minimal edit `[P]`
+
+On the three slower cells (idx 10555, MT128x256x32, 512 tokens = 2 N tiles, SU 32, shift 2),
+the shipped launch already has `S(1) = 2` distinct K starts. Its driver is the N tile, so all
+`M/128` workgroups of one N column read the shared activation panel B (K x 256) in lockstep, and
+the two N columns are offset by one click. `col` swaps that for 32 starts driven by the M tile. The
+B panel of each N column is then read at up to 32 K offsets at once, while the two workgroups
+sharing an A panel now start together. This is the K_START_SPREAD vs SHARED_OPERAND_REUSE trade
+of graph-delta §4: more spread, less temporal reuse of the panel shared along the driven axis. At
+128 tokens there was no spread to lose against (`S(1) = 1`), and the trade is all gain. At 512 it is
+a trade, and the graph does not tell its sign. B is 4 to 14 MiB here, well inside the 64 MiB MALL,
+so the footprint flag does not separate the losers (8b-q, 70b-q, 70b-gateup) from the neutral
+cells (8b-gateup, 8b-down). This is a hypothesis, not a derived magnitude.
+
+Next minimal edit (proposed, **not run**; host-only, column-safe, no search). Under mode 2, when
+the shipped launch already had `S_shipped >= 2` on its own driver, cap the column-safe stagger at
+that count: `SU := min(SU_eff, S_shipped)` with mapping 0. When `S_shipped == 1`, leave SU alone.
+The driver stays a function of the M tile only, so the column contract is unchanged; the edit only
+stops `col` from adding spread the shipped launch did not have. `[P]` if run: the 128-token
+cells are untouched (rule inactive, same launch as now); on the 512-token idx-10555 cells the `col`
+loss shrinks toward the `base`/null band. The falsifier is any of the three cells staying outside
+the floor. Telling it apart from the reuse hypothesis needs the `S_shipped`-capped launch measured
+against `col` on those three cells only.
+
 ### 5.3 The scoped device-library build (measured) `[M]`
 
 `bench/gfx1201/uso_col_optb_build.sh -g G`: two single-logic-file TensileLite libraries from this
@@ -441,3 +542,12 @@ Option B moves the spread into the **schedule**: no layout change and the same c
 here, and no closer to stagger-on parity than remap (+11.5% to +22%). Neither design reaches
 parity on these cells. Remap is the better choice where weights can be packed offline; option B
 needs no layout contract, but its g must be held at 4 until the g>=8 cliff is explained.
+
+### 5.5 Runtime-override arm, per-axis gate `[M]`
+
+`uso_col_optb_rtgate.sh` (hipblaslt-bench `--uniform_check row|column`, 3 repeats, uso 1;
+`bench/gfx1201/results/uso_col_optb_rtgate_gfx1201.csv`): `b8` and `b8rt` **pass both axes in 3/3
+repeats on both cells** (24/24 checks). Negative control: the same check on `base` (uso 0, shipped
+stagger) reports `row_uniform FAIL` (5 bad columns on llama3-8b-down), so the check is sensitive.
+Bitwise `b8rt == b8` remains untested (§5.4 (d)).
+
