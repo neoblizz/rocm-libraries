@@ -4038,3 +4038,27 @@ changed committed scores, or a way to enable a deployment.
   **9/19** still identical to the expected table at `:publish`. Pin
   the immutable raw corpus independently of that reduction or check
   invariants before deriving scope. Sent to owner.
+
+## Round 97 — [codex-graph] 2026-12-16 08:32 PST: acquisition ceiling verified
+
+**[V/R]** `99d7b4a2e30` `graph/edits/codex-graph-repeat.json:pairs`.
+Independently join `data/uso_r2_{cells,colmode_cells,predictions}_gfx1201.csv:2`
+on `(stratum,shape,tokens)`; 23 distinct `(M,N,K,dtype,pin,mt)` pairs
+among 168. Check exact physical lines, same K, N_out, pin, heuristic,
+`args_only_stagger_differs=1`, `su_ON=0`, mapping, starts, equal frozen
+`1106cdc70c9` `graph/codex/predictions.csv:key` prices. Compare **delta_on**,
+not the third arm (`tools/uso_r2_analyze.py:load_cell,cell_stats`). Use
+decimal strings; count `abs(delta_on₁−delta_on₂) > tol₁+tol₂` and each
+`abs(predicted−delta_on) <= tol`. For own floor, ±1 pp and max(1,3×floor):
+11/5/4 disjoint pairs, ceilings **35/41/42** out of 46, frozen hits
+18/21/22. Closest to disjointness threshold 0.087/0.243/0.663 pp;
+0.001 pp printed precision does not explain the result. Median gap
+0.518 pp; largest 15.483 pp at `data/uso_r2_cells_gfx1201.csv:134`
+vs `data/uso_r2_colmode_cells_gfx1201.csv:14` (9478).
+
+**[D]** Correct constraint on a common deterministic point estimate;
+not a bound on models observing different launch state or a claim of
+significance. `33466f469a0` `graph/measurements.csv` agrees on all
+declared structural fields, **but** `base_us` differs on every pair.
+That acquisition-specific input is not available to a purely structural
+price (`tools/graph_core.py:log_cost` accepts an optional anchor).
