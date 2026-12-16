@@ -8,6 +8,7 @@ coefficient-independent equality of log-cost inputs. No random draws or fits.
 import argparse
 import hashlib
 import json
+import math
 import subprocess
 from collections import Counter
 from fractions import Fraction
@@ -81,6 +82,89 @@ def paths(item, edges):
     return names
 
 
+def box_inputs(cell, state):
+    common = signature(cell, state)
+    channels = common['channels']
+
+    def pressure(field):
+        return float((channels * Fraction(common.pop(field)) - 1) / (channels - 1))
+
+    values = dict(kappa_camp=pressure('global_reciprocal'), kappa_local=pressure('local_reciprocal'),
+                  kappa_reuse=common.pop('excess'))
+    common['shape'] = tuple(cell[field] for field in ('M', 'N', 'K', 'batch'))
+    common['time_us'] = state['regime']['t_est_us']
+    return common, values
+
+
+def envelope(item, bounds, prior):
+    """Sharp extrema: align only terms of one sign, simultaneously, at the most exposed roof."""
+    shared, before = box_inputs(item.base, item.before)
+    other, after = box_inputs(item.edit, item.after)
+    if shared != other:
+        return None
+    knee, decay = bounds['rho0'][0], bounds['I0'][1]
+    ratio = shared['rho'] / knee
+    slope = decay / (decay + shared['iterations'])
+    limits = []
+    for direction in (-1, 1):
+        constants = dict(prior, rho0=knee, I0=decay)
+        delta = 0.0
+        for name, value in before.items():
+            lower, upper = bounds[name]
+            check(lower == 0 and min(value, after[name]) >= 0, 'nonnegative penalty required')
+            constants[name] = upper if direction * (after[name] - value) > 0 else 0
+            factor = constants[name] * (slope if name == 'kappa_camp' else 1)
+            delta += (math.log1p((ratio * (1 + factor * after[name])) ** 4) -
+                      math.log1p((ratio * (1 + factor * value)) ** 4)) / 4
+        for arm in ('anchored', 'structure'):
+            check(abs(item.price(constants, arm) - delta) < 1e-10, 'unattained bound ' + item.key)
+        limits.append(100 * math.expm1(delta))
+    check(limits[0] <= 0 <= limits[1], 'zero penalty must be feasible')
+    return limits, before, after
+
+
+def incompatible(samples, edges):
+    constants = read_json('constants-v2', COVERAGE)['constants']
+    bounds = {name: constants[name]['bounds'] for name in ('rho0', 'I0', 'kappa_camp', 'kappa_local', 'kappa_reuse')}
+    prior = next(iter(samples.values())).core.load_constants(None)
+    bounded, nonzero, conflicts = 0, 0, []
+    for item in samples.values():
+        if not item.ok or item.family == 'streamk+ws':
+            continue
+        interval = envelope(item, bounds, prior)
+        if interval is None:
+            continue
+        bounded += 1
+        (low, high), before, after = interval
+        if low == high:
+            continue
+        nonzero += 1
+        row = item.row
+        price = float(item.published['loco_structure_pct'])
+        check(low - .000501 <= price <= high + .000501, 'held-out estimate outside envelope')
+        measured = float(row['meas_pct'])
+        gap = max(low - measured, measured - high)
+        if gap <= max(1, item.noise) + 1e-7:
+            continue
+        sign = (low == 0 and measured < 0) or (high == 0 and measured > 0)
+        names = paths(item, edges)
+        conflicts.append(dict(id='cx.limit.' + item.key, mid=item.key, edit_id=row['edit_id'],
+                              base_edit=row['base_edit'], ops=row['edit'].split(';'), edge_ids=names,
+                              node_ids=sorted({edges[name][field] for name in names for field in ('source', 'target')}),
+                              problem=row['problem_key'], pin=row['solution'], before=before, after=after,
+                              predicted_pct=price, limits_pct=[round(low, 8), round(high, 8)], measured_pct=measured,
+                              gap_pp=round(gap, 8), threshold_pp=max(1, item.noise), measured_floor=item.floor,
+                              noise_kind=row['noise_kind'], reason='sign' if sign else 'magnitude',
+                              coverage=row['coverage'], evidence=row['source']))
+    check((bounded, nonzero, len(conflicts)) == (757, 623, 18), 'price envelope coverage')
+    check(sum(entry['reason'] == 'sign' for entry in conflicts) == 15 and
+          sum(entry['measured_floor'] for entry in conflicts) == 5, 'incompatibility counts')
+    return dict(bounded=bounded, nonzero=nonzero, bounds=bounds,
+                graph_path='channel pressure + local pressure + shared reuse -> three smooth roof terms -> TIME',
+                rule='constant-independent guards cancel; align like-signed pressure changes, zero opposing ones',
+                point='LOCO structure at the published precision', conflicts=conflicts)
+
+
 def prove(samples):
     graph = read_json('graph-v2', COVERAGE)
     nodes = {node['id'] for node in graph['nodes']}
@@ -128,7 +212,7 @@ def prove(samples):
                 graph_path='same global and local channel pressure, reuse, alias, split and pack inputs -> '
                            'equal graph_core.log_cost terms -> zero structural latency change; KRing unpriced',
                 unit='latency percent relative to base_edit; positive slower',
-                checked=checked, proved=dict(counts), cells=cases)
+                checked=checked, proved=dict(counts), cells=cases, pressure_envelope=incompatible(samples, edges))
 
 
 def main():

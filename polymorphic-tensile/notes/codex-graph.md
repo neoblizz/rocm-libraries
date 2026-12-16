@@ -1606,3 +1606,61 @@ zero-STRICT pin to a qualified effect (`mfbc40f7a7c`). Stronger witnesses are
 can restore missing information in these signatures. A new, separately
 tested dependency on service timing or placement would be needed; the
 zero test does not identify which hardware mechanism caused the timings.
+
+### Nonzero prices: when not even the sign is attainable
+
+**09:31 follow-up.** `c62a6b151c4:tools/codex_review_corebounds.py:catalogue`
+finds 15 sign conflicts by bounding nonnegative penalties. I confirm all 15
+and derive **sharp row-wise extrema** under the finite coefficient bounds
+in `e6bef3f4fed:graph/constants-v2.json:constants`. This finds three more
+magnitude conflicts, without fitting or sampling coefficients.
+
+`tools/codex_graph_zeros.py:box_inputs,envelope,incompatible` takes the 757
+of 832 rows where every input other than the three pressures cancels. Keep
+the other 75 out (42 alias toggles, 17 substitutions with changed iteration
+count, 12 splits and four conversions). For one pressure changing from `x`
+to `y`, with `r = rho/rho0 > 0` and nonnegative effective coefficient `k`,
+subtract the two log prices at `e6bef3f4fed:tools/graph_core.py:roof_log,log_cost`:
+
+```text
+F(z) = log(1 + [r(1+kz)]^4)/4             Δ = F(y) − F(x)
+q(z) = [r(1+kz)]^4 / (1 + [r(1+kz)]^4)
+∂F/∂log r = q(z)                         ∂F/∂k = q(z) z/(1+kz)
+```
+
+Both derivatives are nondecreasing in `z`, so the magnitude of each term's
+change increases with `r` and `k`, and its sign is fixed by `y−x` or it is
+zero. For an upper endpoint set the positive terms to their upper bounds and
+zero the others; reverse for the lower endpoint. **Both** constructions
+use `rho0=.05` and `I0=8192` (maximal global phase multiplier at fixed
+iteration count). Thus extrema of contributing terms are simultaneously
+attainable, not a loose sum of incompatible extrema. The script checks both
+endpoints against both price arms on each eligible row. This enlarges the
+graph's freedom by allowing **each row** its own legal constants, not just
+the ones informed by the fold. An exclusion still holds with shared weights.
+
+Of 757, 134 have the zero proof above. On the other **623**, 18 intervals
+miss by more than `max(1 pp, reported noise)`: 15 wrong-sign and three
+magnitude-only. Five have a measured floor, 13 a proxy. See
+`graph/edits/codex-graph-zeros.json:pressure_envelope.conflicts` for the
+signed edit, base, exact path and thresholds; E3 additions are **not**
+removals. Two useful cases:
+
+* R2 18944×16×3584: the graph only permits [−8.451, 0]% for turning off
+  StaggerU. Three shipped pins instead cost +2.767, +3.414, +2.512%,
+  floors .355, .350, .224% (`data/uso_r2_cells_gfx1201.csv:39,123,165`).
+  Three pin/dtype variants, **one shape**. The sign of a pressure path,
+  not just the fitted exposure, needs reconsideration in this regime.
+* `m9cb0ca698b` re-aims the **axis** to mapping 1. The geometry proxy
+  gives [−37.975, +32.171]%, vs +68.155% over four repeats, null .705%
+  (`bench/gfx1201/results/graph_delta_ab_summary_gfx1201.csv:31-34`).
+  This is not a two-sided USO candidate. Check the assumed geometry before
+  attributing the miss to any physical address effect.
+
+**Correction sent at 09:33.** The peer's negative stealing pattern is
+conditional, not a structural nonnegativity proof. The Stream-K holdout
+and published defaults have nonnegative probe cost, but the allowed range
+is −5..20 µs. Four of 54 exposed fits have negative `ws_probe_us` (all
+structure-only, minimum −1.949 µs in K>8k; `e6bef3f4fed:graph/eval/folds.json:arms`,
+`tools/graph_core_eval.py:BOUNDS`). These fits are not the Stream-K holdout
+and do not establish a stealing win.

@@ -1777,5 +1777,1182 @@
       "coverage": "9 in-process runs",
       "evidence": "origin/pt/uso-col-parity@dd1c03e7ec3:polymorphic-tensile/data/uso_col_parity_inproc_summary_gfx1201.csv:6"
     }
-  ]
+  ],
+  "pressure_envelope": {
+    "bounded": 757,
+    "nonzero": 623,
+    "bounds": {
+      "rho0": [
+        0.05,
+        50.0
+      ],
+      "I0": [
+        1.0,
+        8192.0
+      ],
+      "kappa_camp": [
+        0.0,
+        5.0
+      ],
+      "kappa_local": [
+        0.0,
+        2.0
+      ],
+      "kappa_reuse": [
+        0.0,
+        2.0
+      ]
+    },
+    "graph_path": "channel pressure + local pressure + shared reuse -> three smooth roof terms -> TIME",
+    "rule": "constant-independent guards cancel; align like-signed pressure changes, zero opposing ones",
+    "point": "LOCO structure at the published precision",
+    "conflicts": [
+      {
+        "id": "cx.limit.mb42db966d8",
+        "mid": "mb42db966d8",
+        "edit_id": "uso1",
+        "base_edit": "",
+        "ops": [
+          "add_node(USO,mode=1)"
+        ],
+        "edge_ids": [
+          "der:strideShift->SU_eff",
+          "der:SU_eff->K_START_SPREAD",
+          "der:StaggerUMapping->K_START_SPREAD",
+          "perf:StaggerU->K_START_SPREAD",
+          "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+          "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+          "perf:CHANNEL_CAMPING->TIME",
+          "perf:StaggerUMapping->SHARED_OPERAND_REUSE",
+          "perf:SHARED_OPERAND_REUSE->TIME",
+          "perf:WG_CHANNEL_SPAN->WG_SPAN_PENALTY",
+          "perf:WG_SPAN_PENALTY->TIME",
+          "perf:StaggerU->POW2_K_ALIAS",
+          "perf:POW2_K_ALIAS->TIME",
+          "clamp:USO1->StaggerU",
+          "clamp:USO1->StaggerUMapping",
+          "clamp:USO1->strideShift"
+        ],
+        "node_ids": [
+          "CHANNEL_CAMPING",
+          "CHANNEL_DIVERSITY",
+          "K_START_SPREAD",
+          "POW2_K_ALIAS",
+          "SHARED_OPERAND_REUSE",
+          "SU_eff",
+          "StaggerU",
+          "StaggerUMapping",
+          "TIME",
+          "USO",
+          "WG_CHANNEL_SPAN",
+          "WG_SPAN_PENALTY",
+          "strideShift"
+        ],
+        "problem": "gfx1201|bf8|T|N|18944|16|3584|1",
+        "pin": "1537",
+        "before": {
+          "kappa_camp": 0.0,
+          "kappa_local": 0.0,
+          "kappa_reuse": 0.04615384615384621
+        },
+        "after": {
+          "kappa_camp": 0.0,
+          "kappa_local": 0.0,
+          "kappa_reuse": 0.0
+        },
+        "predicted_pct": 0.0,
+        "limits_pct": [
+          -8.45070423,
+          0.0
+        ],
+        "measured_pct": 2.767,
+        "gap_pp": 2.767,
+        "threshold_pp": 1,
+        "measured_floor": true,
+        "noise_kind": "measured per-cell floor (source 'floor' column)",
+        "reason": "sign",
+        "coverage": "retained",
+        "evidence": "data/uso_r2_cells_gfx1201.csv:39"
+      },
+      {
+        "id": "cx.limit.ma94537bc1b",
+        "mid": "ma94537bc1b",
+        "edit_id": "uso1",
+        "base_edit": "",
+        "ops": [
+          "add_node(USO,mode=1)"
+        ],
+        "edge_ids": [
+          "der:strideShift->SU_eff",
+          "der:SU_eff->K_START_SPREAD",
+          "der:StaggerUMapping->K_START_SPREAD",
+          "perf:StaggerU->K_START_SPREAD",
+          "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+          "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+          "perf:CHANNEL_CAMPING->TIME",
+          "perf:StaggerUMapping->SHARED_OPERAND_REUSE",
+          "perf:SHARED_OPERAND_REUSE->TIME",
+          "perf:WG_CHANNEL_SPAN->WG_SPAN_PENALTY",
+          "perf:WG_SPAN_PENALTY->TIME",
+          "perf:StaggerU->POW2_K_ALIAS",
+          "perf:POW2_K_ALIAS->TIME",
+          "clamp:USO1->StaggerU",
+          "clamp:USO1->StaggerUMapping",
+          "clamp:USO1->strideShift"
+        ],
+        "node_ids": [
+          "CHANNEL_CAMPING",
+          "CHANNEL_DIVERSITY",
+          "K_START_SPREAD",
+          "POW2_K_ALIAS",
+          "SHARED_OPERAND_REUSE",
+          "SU_eff",
+          "StaggerU",
+          "StaggerUMapping",
+          "TIME",
+          "USO",
+          "WG_CHANNEL_SPAN",
+          "WG_SPAN_PENALTY",
+          "strideShift"
+        ],
+        "problem": "gfx1201|fp8/bf8|T|N|18944|16|3584|1",
+        "pin": "7909",
+        "before": {
+          "kappa_camp": 0.0,
+          "kappa_local": 0.0,
+          "kappa_reuse": 0.04615384615384621
+        },
+        "after": {
+          "kappa_camp": 0.0,
+          "kappa_local": 0.0,
+          "kappa_reuse": 0.0
+        },
+        "predicted_pct": 0.0,
+        "limits_pct": [
+          -8.45070423,
+          0.0
+        ],
+        "measured_pct": 3.414,
+        "gap_pp": 3.414,
+        "threshold_pp": 1,
+        "measured_floor": true,
+        "noise_kind": "measured per-cell floor (source 'floor' column)",
+        "reason": "sign",
+        "coverage": "retained",
+        "evidence": "data/uso_r2_cells_gfx1201.csv:123"
+      },
+      {
+        "id": "cx.limit.m53192cf079",
+        "mid": "m53192cf079",
+        "edit_id": "uso1",
+        "base_edit": "",
+        "ops": [
+          "add_node(USO,mode=1)"
+        ],
+        "edge_ids": [
+          "der:strideShift->SU_eff",
+          "der:SU_eff->K_START_SPREAD",
+          "der:StaggerUMapping->K_START_SPREAD",
+          "perf:StaggerU->K_START_SPREAD",
+          "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+          "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+          "perf:CHANNEL_CAMPING->TIME",
+          "perf:StaggerUMapping->SHARED_OPERAND_REUSE",
+          "perf:SHARED_OPERAND_REUSE->TIME",
+          "perf:WG_CHANNEL_SPAN->WG_SPAN_PENALTY",
+          "perf:WG_SPAN_PENALTY->TIME",
+          "perf:StaggerU->POW2_K_ALIAS",
+          "perf:POW2_K_ALIAS->TIME",
+          "clamp:USO1->StaggerU",
+          "clamp:USO1->StaggerUMapping",
+          "clamp:USO1->strideShift"
+        ],
+        "node_ids": [
+          "CHANNEL_CAMPING",
+          "CHANNEL_DIVERSITY",
+          "K_START_SPREAD",
+          "POW2_K_ALIAS",
+          "SHARED_OPERAND_REUSE",
+          "SU_eff",
+          "StaggerU",
+          "StaggerUMapping",
+          "TIME",
+          "USO",
+          "WG_CHANNEL_SPAN",
+          "WG_SPAN_PENALTY",
+          "strideShift"
+        ],
+        "problem": "gfx1201|fp8|T|N|18944|16|3584|1",
+        "pin": "9491",
+        "before": {
+          "kappa_camp": 0.0,
+          "kappa_local": 0.0,
+          "kappa_reuse": 0.04615384615384621
+        },
+        "after": {
+          "kappa_camp": 0.0,
+          "kappa_local": 0.0,
+          "kappa_reuse": 0.0
+        },
+        "predicted_pct": 0.0,
+        "limits_pct": [
+          -8.45070423,
+          0.0
+        ],
+        "measured_pct": 2.512,
+        "gap_pp": 2.512,
+        "threshold_pp": 1,
+        "measured_floor": true,
+        "noise_kind": "measured per-cell floor (source 'floor' column)",
+        "reason": "sign",
+        "coverage": "retained",
+        "evidence": "data/uso_r2_cells_gfx1201.csv:165"
+      },
+      {
+        "id": "cx.limit.m9cb0ca698b",
+        "mid": "m9cb0ca698b",
+        "edit_id": "env_map1",
+        "base_edit": "",
+        "ops": [
+          "rewire_edge(StaggerUMapping,wg1)"
+        ],
+        "edge_ids": [
+          "der:strideShift->SU_eff",
+          "der:SU_eff->K_START_SPREAD",
+          "der:StaggerUMapping->K_START_SPREAD",
+          "perf:StaggerU->K_START_SPREAD",
+          "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+          "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+          "perf:CHANNEL_CAMPING->TIME",
+          "perf:StaggerUMapping->SHARED_OPERAND_REUSE",
+          "perf:SHARED_OPERAND_REUSE->TIME",
+          "perf:WG_CHANNEL_SPAN->WG_SPAN_PENALTY",
+          "perf:WG_SPAN_PENALTY->TIME",
+          "perf:StaggerU->POW2_K_ALIAS",
+          "perf:POW2_K_ALIAS->TIME"
+        ],
+        "node_ids": [
+          "CHANNEL_CAMPING",
+          "CHANNEL_DIVERSITY",
+          "K_START_SPREAD",
+          "POW2_K_ALIAS",
+          "SHARED_OPERAND_REUSE",
+          "SU_eff",
+          "StaggerU",
+          "StaggerUMapping",
+          "TIME",
+          "WG_CHANNEL_SPAN",
+          "WG_SPAN_PENALTY",
+          "strideShift"
+        ],
+        "problem": "gfx1201|f16|T|N|3584|128|18944|1",
+        "pin": "",
+        "before": {
+          "kappa_camp": 0.0,
+          "kappa_local": 0.2,
+          "kappa_reuse": 1.823529411764706
+        },
+        "after": {
+          "kappa_camp": 0.06666666666666667,
+          "kappa_local": 0.2,
+          "kappa_reuse": 0.9411764705882353
+        },
+        "predicted_pct": -1.926,
+        "limits_pct": [
+          -37.97468351,
+          32.17090426
+        ],
+        "measured_pct": 68.155,
+        "gap_pp": 35.98409574,
+        "threshold_pp": 1,
+        "measured_floor": true,
+        "noise_kind": "measured |nA-nB|/base (null pair)",
+        "reason": "magnitude",
+        "coverage": "4 reps; sign-agree 4/4",
+        "evidence": "bench/gfx1201/results/graph_delta_ab_summary_gfx1201.csv:31-34"
+      },
+      {
+        "id": "cx.limit.m34c3a8cc1e",
+        "mid": "m34c3a8cc1e",
+        "edit_id": "env_map1",
+        "base_edit": "",
+        "ops": [
+          "rewire_edge(StaggerUMapping,wg1)"
+        ],
+        "edge_ids": [
+          "der:strideShift->SU_eff",
+          "der:SU_eff->K_START_SPREAD",
+          "der:StaggerUMapping->K_START_SPREAD",
+          "perf:StaggerU->K_START_SPREAD",
+          "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+          "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+          "perf:CHANNEL_CAMPING->TIME",
+          "perf:StaggerUMapping->SHARED_OPERAND_REUSE",
+          "perf:SHARED_OPERAND_REUSE->TIME",
+          "perf:WG_CHANNEL_SPAN->WG_SPAN_PENALTY",
+          "perf:WG_SPAN_PENALTY->TIME",
+          "perf:StaggerU->POW2_K_ALIAS",
+          "perf:POW2_K_ALIAS->TIME"
+        ],
+        "node_ids": [
+          "CHANNEL_CAMPING",
+          "CHANNEL_DIVERSITY",
+          "K_START_SPREAD",
+          "POW2_K_ALIAS",
+          "SHARED_OPERAND_REUSE",
+          "SU_eff",
+          "StaggerU",
+          "StaggerUMapping",
+          "TIME",
+          "WG_CHANNEL_SPAN",
+          "WG_SPAN_PENALTY",
+          "strideShift"
+        ],
+        "problem": "gfx1201|f16|T|N|3584|512|18944|1",
+        "pin": "",
+        "before": {
+          "kappa_camp": 0.0,
+          "kappa_local": 0.2,
+          "kappa_reuse": 5.0
+        },
+        "after": {
+          "kappa_camp": 0.0,
+          "kappa_local": 0.2,
+          "kappa_reuse": 2.0
+        },
+        "predicted_pct": -0.195,
+        "limits_pct": [
+          -54.54545408,
+          0.0
+        ],
+        "measured_pct": 6.51,
+        "gap_pp": 6.51,
+        "threshold_pp": 1,
+        "measured_floor": true,
+        "noise_kind": "measured |nA-nB|/base (null pair)",
+        "reason": "sign",
+        "coverage": "1 reps; sign-agree 1/1",
+        "evidence": "bench/gfx1201/results/graph_delta_ab_summary_gfx1201.csv:35"
+      },
+      {
+        "id": "cx.limit.mde4ab1bb65",
+        "mid": "mde4ab1bb65",
+        "edit_id": "e3_su2",
+        "base_edit": "remove_node(StaggerU)",
+        "ops": [
+          "set(StaggerU=2)"
+        ],
+        "edge_ids": [
+          "der:strideShift->SU_eff",
+          "der:SU_eff->K_START_SPREAD",
+          "der:StaggerUMapping->K_START_SPREAD",
+          "perf:StaggerU->K_START_SPREAD",
+          "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+          "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+          "perf:CHANNEL_CAMPING->TIME",
+          "perf:StaggerUMapping->SHARED_OPERAND_REUSE",
+          "perf:SHARED_OPERAND_REUSE->TIME",
+          "perf:WG_CHANNEL_SPAN->WG_SPAN_PENALTY",
+          "perf:WG_SPAN_PENALTY->TIME",
+          "perf:StaggerU->POW2_K_ALIAS",
+          "perf:POW2_K_ALIAS->TIME"
+        ],
+        "node_ids": [
+          "CHANNEL_CAMPING",
+          "CHANNEL_DIVERSITY",
+          "K_START_SPREAD",
+          "POW2_K_ALIAS",
+          "SHARED_OPERAND_REUSE",
+          "SU_eff",
+          "StaggerU",
+          "StaggerUMapping",
+          "TIME",
+          "WG_CHANNEL_SPAN",
+          "WG_SPAN_PENALTY",
+          "strideShift"
+        ],
+        "problem": "gfx1201|f16|T|N|4096|4096|4224|1",
+        "pin": "10421",
+        "before": {
+          "kappa_camp": 0.0,
+          "kappa_local": 0.0,
+          "kappa_reuse": 0.0
+        },
+        "after": {
+          "kappa_camp": 0.0,
+          "kappa_local": 0.0,
+          "kappa_reuse": 0.5714285714285714
+        },
+        "predicted_pct": 0.0,
+        "limits_pct": [
+          0.0,
+          114.15118327
+        ],
+        "measured_pct": -2.403,
+        "gap_pp": 2.403,
+        "threshold_pp": 1,
+        "measured_floor": false,
+        "noise_kind": "proxy threshold 0.7% (fixed; not a measured floor)",
+        "reason": "sign",
+        "coverage": "7+7 medians",
+        "evidence": "bench/gfx1201/results/e3_summary_gfx1201.csv:18-19"
+      },
+      {
+        "id": "cx.limit.m000b2f4600",
+        "mid": "m000b2f4600",
+        "edit_id": "e3_su32",
+        "base_edit": "remove_node(StaggerU)",
+        "ops": [
+          "set(StaggerU=32)"
+        ],
+        "edge_ids": [
+          "der:strideShift->SU_eff",
+          "der:SU_eff->K_START_SPREAD",
+          "der:StaggerUMapping->K_START_SPREAD",
+          "perf:StaggerU->K_START_SPREAD",
+          "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+          "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+          "perf:CHANNEL_CAMPING->TIME",
+          "perf:StaggerUMapping->SHARED_OPERAND_REUSE",
+          "perf:SHARED_OPERAND_REUSE->TIME",
+          "perf:WG_CHANNEL_SPAN->WG_SPAN_PENALTY",
+          "perf:WG_SPAN_PENALTY->TIME",
+          "perf:StaggerU->POW2_K_ALIAS",
+          "perf:POW2_K_ALIAS->TIME"
+        ],
+        "node_ids": [
+          "CHANNEL_CAMPING",
+          "CHANNEL_DIVERSITY",
+          "K_START_SPREAD",
+          "POW2_K_ALIAS",
+          "SHARED_OPERAND_REUSE",
+          "SU_eff",
+          "StaggerU",
+          "StaggerUMapping",
+          "TIME",
+          "WG_CHANNEL_SPAN",
+          "WG_SPAN_PENALTY",
+          "strideShift"
+        ],
+        "problem": "gfx1201|f16|T|N|4096|4096|4224|1",
+        "pin": "10421",
+        "before": {
+          "kappa_camp": 0.0,
+          "kappa_local": 0.0,
+          "kappa_reuse": 0.0
+        },
+        "after": {
+          "kappa_camp": 0.0,
+          "kappa_local": 0.0,
+          "kappa_reuse": 4.0
+        },
+        "predicted_pct": 0.0,
+        "limits_pct": [
+          0.0,
+          799.40690038
+        ],
+        "measured_pct": -1.552,
+        "gap_pp": 1.552,
+        "threshold_pp": 1,
+        "measured_floor": false,
+        "noise_kind": "proxy threshold 0.7% (fixed; not a measured floor)",
+        "reason": "sign",
+        "coverage": "7+7 medians",
+        "evidence": "bench/gfx1201/results/e3_summary_gfx1201.csv:18,20"
+      },
+      {
+        "id": "cx.limit.m8afead66d7",
+        "mid": "m8afead66d7",
+        "edit_id": "e3_su2",
+        "base_edit": "remove_node(StaggerU)",
+        "ops": [
+          "set(StaggerU=2)"
+        ],
+        "edge_ids": [
+          "der:strideShift->SU_eff",
+          "der:SU_eff->K_START_SPREAD",
+          "der:StaggerUMapping->K_START_SPREAD",
+          "perf:StaggerU->K_START_SPREAD",
+          "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+          "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+          "perf:CHANNEL_CAMPING->TIME",
+          "perf:StaggerUMapping->SHARED_OPERAND_REUSE",
+          "perf:SHARED_OPERAND_REUSE->TIME",
+          "perf:WG_CHANNEL_SPAN->WG_SPAN_PENALTY",
+          "perf:WG_SPAN_PENALTY->TIME",
+          "perf:StaggerU->POW2_K_ALIAS",
+          "perf:POW2_K_ALIAS->TIME"
+        ],
+        "node_ids": [
+          "CHANNEL_CAMPING",
+          "CHANNEL_DIVERSITY",
+          "K_START_SPREAD",
+          "POW2_K_ALIAS",
+          "SHARED_OPERAND_REUSE",
+          "SU_eff",
+          "StaggerU",
+          "StaggerUMapping",
+          "TIME",
+          "WG_CHANNEL_SPAN",
+          "WG_SPAN_PENALTY",
+          "strideShift"
+        ],
+        "problem": "gfx1201|f16|T|N|4096|4096|8128|1",
+        "pin": "10421",
+        "before": {
+          "kappa_camp": 0.0,
+          "kappa_local": 0.0,
+          "kappa_reuse": 0.0
+        },
+        "after": {
+          "kappa_camp": 0.0,
+          "kappa_local": 0.0,
+          "kappa_reuse": 0.5714285714285714
+        },
+        "predicted_pct": 0.0,
+        "limits_pct": [
+          0.0,
+          114.01997338
+        ],
+        "measured_pct": -1.313,
+        "gap_pp": 1.313,
+        "threshold_pp": 1,
+        "measured_floor": false,
+        "noise_kind": "proxy threshold 0.7% (fixed; not a measured floor)",
+        "reason": "sign",
+        "coverage": "7+7 medians",
+        "evidence": "bench/gfx1201/results/e3_summary_gfx1201.csv:22-23"
+      },
+      {
+        "id": "cx.limit.md5f7058725",
+        "mid": "md5f7058725",
+        "edit_id": "e3_su8",
+        "base_edit": "remove_node(StaggerU)",
+        "ops": [
+          "set(StaggerU=8)"
+        ],
+        "edge_ids": [
+          "der:strideShift->SU_eff",
+          "der:SU_eff->K_START_SPREAD",
+          "der:StaggerUMapping->K_START_SPREAD",
+          "perf:StaggerU->K_START_SPREAD",
+          "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+          "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+          "perf:CHANNEL_CAMPING->TIME",
+          "perf:StaggerUMapping->SHARED_OPERAND_REUSE",
+          "perf:SHARED_OPERAND_REUSE->TIME",
+          "perf:WG_CHANNEL_SPAN->WG_SPAN_PENALTY",
+          "perf:WG_SPAN_PENALTY->TIME",
+          "perf:StaggerU->POW2_K_ALIAS",
+          "perf:POW2_K_ALIAS->TIME"
+        ],
+        "node_ids": [
+          "CHANNEL_CAMPING",
+          "CHANNEL_DIVERSITY",
+          "K_START_SPREAD",
+          "POW2_K_ALIAS",
+          "SHARED_OPERAND_REUSE",
+          "SU_eff",
+          "StaggerU",
+          "StaggerUMapping",
+          "TIME",
+          "WG_CHANNEL_SPAN",
+          "WG_SPAN_PENALTY",
+          "strideShift"
+        ],
+        "problem": "gfx1201|f16|T|N|4096|4096|8128|1",
+        "pin": "10421",
+        "before": {
+          "kappa_camp": 0.0,
+          "kappa_local": 0.0,
+          "kappa_reuse": 0.0
+        },
+        "after": {
+          "kappa_camp": 0.0,
+          "kappa_local": 0.0,
+          "kappa_reuse": 4.0
+        },
+        "predicted_pct": 0.0,
+        "limits_pct": [
+          0.0,
+          798.82838885
+        ],
+        "measured_pct": -1.105,
+        "gap_pp": 1.105,
+        "threshold_pp": 1,
+        "measured_floor": false,
+        "noise_kind": "proxy threshold 0.7% (fixed; not a measured floor)",
+        "reason": "sign",
+        "coverage": "7+7 medians",
+        "evidence": "bench/gfx1201/results/e3_summary_gfx1201.csv:22,25"
+      },
+      {
+        "id": "cx.limit.mbef13e8346",
+        "mid": "mbef13e8346",
+        "edit_id": "e3_su32",
+        "base_edit": "remove_node(StaggerU)",
+        "ops": [
+          "set(StaggerU=32)"
+        ],
+        "edge_ids": [
+          "der:strideShift->SU_eff",
+          "der:SU_eff->K_START_SPREAD",
+          "der:StaggerUMapping->K_START_SPREAD",
+          "perf:StaggerU->K_START_SPREAD",
+          "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+          "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+          "perf:CHANNEL_CAMPING->TIME",
+          "perf:StaggerUMapping->SHARED_OPERAND_REUSE",
+          "perf:SHARED_OPERAND_REUSE->TIME",
+          "perf:WG_CHANNEL_SPAN->WG_SPAN_PENALTY",
+          "perf:WG_SPAN_PENALTY->TIME",
+          "perf:StaggerU->POW2_K_ALIAS",
+          "perf:POW2_K_ALIAS->TIME"
+        ],
+        "node_ids": [
+          "CHANNEL_CAMPING",
+          "CHANNEL_DIVERSITY",
+          "K_START_SPREAD",
+          "POW2_K_ALIAS",
+          "SHARED_OPERAND_REUSE",
+          "SU_eff",
+          "StaggerU",
+          "StaggerUMapping",
+          "TIME",
+          "WG_CHANNEL_SPAN",
+          "WG_SPAN_PENALTY",
+          "strideShift"
+        ],
+        "problem": "gfx1201|f16|T|N|4096|4096|8128|1",
+        "pin": "10421",
+        "before": {
+          "kappa_camp": 0.0,
+          "kappa_local": 0.0,
+          "kappa_reuse": 0.0
+        },
+        "after": {
+          "kappa_camp": 0.0,
+          "kappa_local": 0.0,
+          "kappa_reuse": 4.0
+        },
+        "predicted_pct": 0.0,
+        "limits_pct": [
+          0.0,
+          798.82838885
+        ],
+        "measured_pct": -1.351,
+        "gap_pp": 1.351,
+        "threshold_pp": 1,
+        "measured_floor": false,
+        "noise_kind": "proxy threshold 0.7% (fixed; not a measured floor)",
+        "reason": "sign",
+        "coverage": "7+7 medians",
+        "evidence": "bench/gfx1201/results/e3_summary_gfx1201.csv:22,24"
+      },
+      {
+        "id": "cx.limit.mfbd46a0fd2",
+        "mid": "mfbd46a0fd2",
+        "edit_id": "e3b_shift0",
+        "base_edit": "set(StaggerU=32)",
+        "ops": [
+          "set(strideShift=0)"
+        ],
+        "edge_ids": [
+          "der:strideShift->SU_eff",
+          "der:SU_eff->K_START_SPREAD",
+          "der:StaggerUMapping->K_START_SPREAD",
+          "perf:StaggerU->K_START_SPREAD",
+          "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+          "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+          "perf:CHANNEL_CAMPING->TIME",
+          "perf:StaggerUMapping->SHARED_OPERAND_REUSE",
+          "perf:SHARED_OPERAND_REUSE->TIME",
+          "perf:WG_CHANNEL_SPAN->WG_SPAN_PENALTY",
+          "perf:WG_SPAN_PENALTY->TIME",
+          "perf:StaggerU->POW2_K_ALIAS",
+          "perf:POW2_K_ALIAS->TIME"
+        ],
+        "node_ids": [
+          "CHANNEL_CAMPING",
+          "CHANNEL_DIVERSITY",
+          "K_START_SPREAD",
+          "POW2_K_ALIAS",
+          "SHARED_OPERAND_REUSE",
+          "SU_eff",
+          "StaggerU",
+          "StaggerUMapping",
+          "TIME",
+          "WG_CHANNEL_SPAN",
+          "WG_SPAN_PENALTY",
+          "strideShift"
+        ],
+        "problem": "gfx1201|f16|T|N|4096|4096|8192|1",
+        "pin": "10421",
+        "before": {
+          "kappa_camp": 0.06666666666666667,
+          "kappa_local": 1.0,
+          "kappa_reuse": 4.0
+        },
+        "after": {
+          "kappa_camp": 0.2,
+          "kappa_local": 1.0,
+          "kappa_reuse": 4.0
+        },
+        "predicted_pct": 0.001,
+        "limits_pct": [
+          0.0,
+          49.37045864
+        ],
+        "measured_pct": -5.407,
+        "gap_pp": 5.407,
+        "threshold_pp": 1,
+        "measured_floor": false,
+        "noise_kind": "proxy threshold 0.7% (fixed; not a measured floor)",
+        "reason": "sign",
+        "coverage": "7+7 medians",
+        "evidence": "bench/gfx1201/results/e3_summary_gfx1201.csv:34-35"
+      },
+      {
+        "id": "cx.limit.ma5002a4f6b",
+        "mid": "ma5002a4f6b",
+        "edit_id": "e2_su0",
+        "base_edit": "",
+        "ops": [
+          "remove_node(StaggerU)"
+        ],
+        "edge_ids": [
+          "der:strideShift->SU_eff",
+          "der:SU_eff->K_START_SPREAD",
+          "der:StaggerUMapping->K_START_SPREAD",
+          "perf:StaggerU->K_START_SPREAD",
+          "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+          "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+          "perf:CHANNEL_CAMPING->TIME",
+          "perf:StaggerUMapping->SHARED_OPERAND_REUSE",
+          "perf:SHARED_OPERAND_REUSE->TIME",
+          "perf:WG_CHANNEL_SPAN->WG_SPAN_PENALTY",
+          "perf:WG_SPAN_PENALTY->TIME",
+          "perf:StaggerU->POW2_K_ALIAS",
+          "perf:POW2_K_ALIAS->TIME"
+        ],
+        "node_ids": [
+          "CHANNEL_CAMPING",
+          "CHANNEL_DIVERSITY",
+          "K_START_SPREAD",
+          "POW2_K_ALIAS",
+          "SHARED_OPERAND_REUSE",
+          "SU_eff",
+          "StaggerU",
+          "StaggerUMapping",
+          "TIME",
+          "WG_CHANNEL_SPAN",
+          "WG_SPAN_PENALTY",
+          "strideShift"
+        ],
+        "problem": "gfx1201|f16|T|N|576|8768|512|1",
+        "pin": "",
+        "before": {
+          "kappa_camp": 0.2,
+          "kappa_local": 0.2,
+          "kappa_reuse": 1.5
+        },
+        "after": {
+          "kappa_camp": 0.2,
+          "kappa_local": 0.2,
+          "kappa_reuse": 0.0
+        },
+        "predicted_pct": 0.0,
+        "limits_pct": [
+          -74.99999586,
+          0.0
+        ],
+        "measured_pct": 13.117,
+        "gap_pp": 13.117,
+        "threshold_pp": 4.35,
+        "measured_floor": false,
+        "noise_kind": "proxy: pooled per-shape SD 4.35% (not a per-cell floor)",
+        "reason": "sign",
+        "coverage": "2+2",
+        "evidence": "bench/gfx1201/results/e2_shapes_gfx1201.csv:6"
+      },
+      {
+        "id": "cx.limit.mc14d5bf8d4",
+        "mid": "mc14d5bf8d4",
+        "edit_id": "e2_su0",
+        "base_edit": "",
+        "ops": [
+          "remove_node(StaggerU)"
+        ],
+        "edge_ids": [
+          "der:strideShift->SU_eff",
+          "der:SU_eff->K_START_SPREAD",
+          "der:StaggerUMapping->K_START_SPREAD",
+          "perf:StaggerU->K_START_SPREAD",
+          "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+          "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+          "perf:CHANNEL_CAMPING->TIME",
+          "perf:StaggerUMapping->SHARED_OPERAND_REUSE",
+          "perf:SHARED_OPERAND_REUSE->TIME",
+          "perf:WG_CHANNEL_SPAN->WG_SPAN_PENALTY",
+          "perf:WG_SPAN_PENALTY->TIME",
+          "perf:StaggerU->POW2_K_ALIAS",
+          "perf:POW2_K_ALIAS->TIME"
+        ],
+        "node_ids": [
+          "CHANNEL_CAMPING",
+          "CHANNEL_DIVERSITY",
+          "K_START_SPREAD",
+          "POW2_K_ALIAS",
+          "SHARED_OPERAND_REUSE",
+          "SU_eff",
+          "StaggerU",
+          "StaggerUMapping",
+          "TIME",
+          "WG_CHANNEL_SPAN",
+          "WG_SPAN_PENALTY",
+          "strideShift"
+        ],
+        "problem": "gfx1201|f32|T|N|1|64|1024|1",
+        "pin": "",
+        "before": {
+          "kappa_camp": 1.0,
+          "kappa_local": 1.0,
+          "kappa_reuse": 0.19999999999999996
+        },
+        "after": {
+          "kappa_camp": 1.0,
+          "kappa_local": 1.0,
+          "kappa_reuse": 0.0
+        },
+        "predicted_pct": 0.0,
+        "limits_pct": [
+          -28.57142857,
+          0.0
+        ],
+        "measured_pct": 8.927,
+        "gap_pp": 8.927,
+        "threshold_pp": 4.35,
+        "measured_floor": false,
+        "noise_kind": "proxy: pooled per-shape SD 4.35% (not a per-cell floor)",
+        "reason": "sign",
+        "coverage": "2+2",
+        "evidence": "bench/gfx1201/results/e2_shapes_gfx1201.csv:9"
+      },
+      {
+        "id": "cx.limit.m8ab5692a6e",
+        "mid": "m8ab5692a6e",
+        "edit_id": "e2_su0",
+        "base_edit": "",
+        "ops": [
+          "remove_node(StaggerU)"
+        ],
+        "edge_ids": [
+          "der:strideShift->SU_eff",
+          "der:SU_eff->K_START_SPREAD",
+          "der:StaggerUMapping->K_START_SPREAD",
+          "perf:StaggerU->K_START_SPREAD",
+          "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+          "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+          "perf:CHANNEL_CAMPING->TIME",
+          "perf:StaggerUMapping->SHARED_OPERAND_REUSE",
+          "perf:SHARED_OPERAND_REUSE->TIME",
+          "perf:WG_CHANNEL_SPAN->WG_SPAN_PENALTY",
+          "perf:WG_SPAN_PENALTY->TIME",
+          "perf:StaggerU->POW2_K_ALIAS",
+          "perf:POW2_K_ALIAS->TIME"
+        ],
+        "node_ids": [
+          "CHANNEL_CAMPING",
+          "CHANNEL_DIVERSITY",
+          "K_START_SPREAD",
+          "POW2_K_ALIAS",
+          "SHARED_OPERAND_REUSE",
+          "SU_eff",
+          "StaggerU",
+          "StaggerUMapping",
+          "TIME",
+          "WG_CHANNEL_SPAN",
+          "WG_SPAN_PENALTY",
+          "strideShift"
+        ],
+        "problem": "gfx1201|bf16|N|T|1728|1728|4096|1",
+        "pin": "",
+        "before": {
+          "kappa_camp": 0.0,
+          "kappa_local": 0.0,
+          "kappa_reuse": 3.5
+        },
+        "after": {
+          "kappa_camp": 0.0,
+          "kappa_local": 0.0,
+          "kappa_reuse": 0.0
+        },
+        "predicted_pct": 0.0,
+        "limits_pct": [
+          -87.49968921,
+          0.0
+        ],
+        "measured_pct": 5.034,
+        "gap_pp": 5.034,
+        "threshold_pp": 4.35,
+        "measured_floor": false,
+        "noise_kind": "proxy: pooled per-shape SD 4.35% (not a per-cell floor)",
+        "reason": "sign",
+        "coverage": "2+2",
+        "evidence": "bench/gfx1201/results/e2_shapes_gfx1201.csv:14"
+      },
+      {
+        "id": "cx.limit.m960037c535",
+        "mid": "m960037c535",
+        "edit_id": "e2_su0",
+        "base_edit": "",
+        "ops": [
+          "remove_node(StaggerU)"
+        ],
+        "edge_ids": [
+          "der:strideShift->SU_eff",
+          "der:SU_eff->K_START_SPREAD",
+          "der:StaggerUMapping->K_START_SPREAD",
+          "perf:StaggerU->K_START_SPREAD",
+          "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+          "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+          "perf:CHANNEL_CAMPING->TIME",
+          "perf:StaggerUMapping->SHARED_OPERAND_REUSE",
+          "perf:SHARED_OPERAND_REUSE->TIME",
+          "perf:WG_CHANNEL_SPAN->WG_SPAN_PENALTY",
+          "perf:WG_SPAN_PENALTY->TIME",
+          "perf:StaggerU->POW2_K_ALIAS",
+          "perf:POW2_K_ALIAS->TIME"
+        ],
+        "node_ids": [
+          "CHANNEL_CAMPING",
+          "CHANNEL_DIVERSITY",
+          "K_START_SPREAD",
+          "POW2_K_ALIAS",
+          "SHARED_OPERAND_REUSE",
+          "SU_eff",
+          "StaggerU",
+          "StaggerUMapping",
+          "TIME",
+          "WG_CHANNEL_SPAN",
+          "WG_SPAN_PENALTY",
+          "strideShift"
+        ],
+        "problem": "gfx1201|f16|T|N|1344|960|256|1",
+        "pin": "",
+        "before": {
+          "kappa_camp": 0.06666666666666667,
+          "kappa_local": 0.06666666666666667,
+          "kappa_reuse": 0.5
+        },
+        "after": {
+          "kappa_camp": 0.06666666666666667,
+          "kappa_local": 0.06666666666666667,
+          "kappa_reuse": 0.0
+        },
+        "predicted_pct": 0.0,
+        "limits_pct": [
+          -49.99999899,
+          0.0
+        ],
+        "measured_pct": 4.455,
+        "gap_pp": 4.455,
+        "threshold_pp": 4.35,
+        "measured_floor": false,
+        "noise_kind": "proxy: pooled per-shape SD 4.35% (not a per-cell floor)",
+        "reason": "sign",
+        "coverage": "2+2",
+        "evidence": "bench/gfx1201/results/e2_shapes_gfx1201.csv:17"
+      },
+      {
+        "id": "cx.limit.mdcef555328",
+        "mid": "mdcef555328",
+        "edit_id": "e2_su0",
+        "base_edit": "",
+        "ops": [
+          "remove_node(StaggerU)"
+        ],
+        "edge_ids": [
+          "der:strideShift->SU_eff",
+          "der:SU_eff->K_START_SPREAD",
+          "der:StaggerUMapping->K_START_SPREAD",
+          "perf:StaggerU->K_START_SPREAD",
+          "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+          "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+          "perf:CHANNEL_CAMPING->TIME",
+          "perf:StaggerUMapping->SHARED_OPERAND_REUSE",
+          "perf:SHARED_OPERAND_REUSE->TIME",
+          "perf:WG_CHANNEL_SPAN->WG_SPAN_PENALTY",
+          "perf:WG_SPAN_PENALTY->TIME",
+          "perf:StaggerU->POW2_K_ALIAS",
+          "perf:POW2_K_ALIAS->TIME"
+        ],
+        "node_ids": [
+          "CHANNEL_CAMPING",
+          "CHANNEL_DIVERSITY",
+          "K_START_SPREAD",
+          "POW2_K_ALIAS",
+          "SHARED_OPERAND_REUSE",
+          "SU_eff",
+          "StaggerU",
+          "StaggerUMapping",
+          "TIME",
+          "WG_CHANNEL_SPAN",
+          "WG_SPAN_PENALTY",
+          "strideShift"
+        ],
+        "problem": "gfx1201|i8|T|T|640|256|2048|1",
+        "pin": "",
+        "before": {
+          "kappa_camp": 0.3333333333333333,
+          "kappa_local": 0.3333333333333333,
+          "kappa_reuse": 2.142857142857143
+        },
+        "after": {
+          "kappa_camp": 0.3333333333333333,
+          "kappa_local": 0.3333333333333333,
+          "kappa_reuse": 0.0
+        },
+        "predicted_pct": 0.0,
+        "limits_pct": [
+          -81.08107994,
+          0.0
+        ],
+        "measured_pct": 4.386,
+        "gap_pp": 4.386,
+        "threshold_pp": 4.35,
+        "measured_floor": false,
+        "noise_kind": "proxy: pooled per-shape SD 4.35% (not a per-cell floor)",
+        "reason": "sign",
+        "coverage": "2+2",
+        "evidence": "bench/gfx1201/results/e2_shapes_gfx1201.csv:18"
+      },
+      {
+        "id": "cx.limit.m41e4ad4767",
+        "mid": "m41e4ad4767",
+        "edit_id": "e2_su0",
+        "base_edit": "",
+        "ops": [
+          "remove_node(StaggerU)"
+        ],
+        "edge_ids": [
+          "der:strideShift->SU_eff",
+          "der:SU_eff->K_START_SPREAD",
+          "der:StaggerUMapping->K_START_SPREAD",
+          "perf:StaggerU->K_START_SPREAD",
+          "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+          "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+          "perf:CHANNEL_CAMPING->TIME",
+          "perf:StaggerUMapping->SHARED_OPERAND_REUSE",
+          "perf:SHARED_OPERAND_REUSE->TIME",
+          "perf:WG_CHANNEL_SPAN->WG_SPAN_PENALTY",
+          "perf:WG_SPAN_PENALTY->TIME",
+          "perf:StaggerU->POW2_K_ALIAS",
+          "perf:POW2_K_ALIAS->TIME"
+        ],
+        "node_ids": [
+          "CHANNEL_CAMPING",
+          "CHANNEL_DIVERSITY",
+          "K_START_SPREAD",
+          "POW2_K_ALIAS",
+          "SHARED_OPERAND_REUSE",
+          "SU_eff",
+          "StaggerU",
+          "StaggerUMapping",
+          "TIME",
+          "WG_CHANNEL_SPAN",
+          "WG_SPAN_PENALTY",
+          "strideShift"
+        ],
+        "problem": "gfx1201|bf16|N|N|13376|64|512|1",
+        "pin": "",
+        "before": {
+          "kappa_camp": 0.0009523809523809524,
+          "kappa_local": 0.0009523809523809524,
+          "kappa_reuse": 0.04615384615384621
+        },
+        "after": {
+          "kappa_camp": 0.0009523809523809524,
+          "kappa_local": 0.0009523809523809524,
+          "kappa_reuse": 0.0
+        },
+        "predicted_pct": 0.0,
+        "limits_pct": [
+          -8.45070419,
+          0.0
+        ],
+        "measured_pct": -13.448,
+        "gap_pp": 4.99729581,
+        "threshold_pp": 4.35,
+        "measured_floor": false,
+        "noise_kind": "proxy: pooled per-shape SD 4.35% (not a per-cell floor)",
+        "reason": "magnitude",
+        "coverage": "2+2",
+        "evidence": "bench/gfx1201/results/e2_shapes_gfx1201.csv:111"
+      },
+      {
+        "id": "cx.limit.m57077f1d7e",
+        "mid": "m57077f1d7e",
+        "edit_id": "e2_su0",
+        "base_edit": "",
+        "ops": [
+          "remove_node(StaggerU)"
+        ],
+        "edge_ids": [
+          "der:strideShift->SU_eff",
+          "der:SU_eff->K_START_SPREAD",
+          "der:StaggerUMapping->K_START_SPREAD",
+          "perf:StaggerU->K_START_SPREAD",
+          "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+          "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+          "perf:CHANNEL_CAMPING->TIME",
+          "perf:StaggerUMapping->SHARED_OPERAND_REUSE",
+          "perf:SHARED_OPERAND_REUSE->TIME",
+          "perf:WG_CHANNEL_SPAN->WG_SPAN_PENALTY",
+          "perf:WG_SPAN_PENALTY->TIME",
+          "perf:StaggerU->POW2_K_ALIAS",
+          "perf:POW2_K_ALIAS->TIME"
+        ],
+        "node_ids": [
+          "CHANNEL_CAMPING",
+          "CHANNEL_DIVERSITY",
+          "K_START_SPREAD",
+          "POW2_K_ALIAS",
+          "SHARED_OPERAND_REUSE",
+          "SU_eff",
+          "StaggerU",
+          "StaggerUMapping",
+          "TIME",
+          "WG_CHANNEL_SPAN",
+          "WG_SPAN_PENALTY",
+          "strideShift"
+        ],
+        "problem": "gfx1201|f32|T|N|512|1|128|1",
+        "pin": "",
+        "before": {
+          "kappa_camp": 0.06666666666666667,
+          "kappa_local": 0.06666666666666667,
+          "kappa_reuse": 0.030303030303030276
+        },
+        "after": {
+          "kappa_camp": 0.06666666666666667,
+          "kappa_local": 0.06666666666666667,
+          "kappa_reuse": 0.0
+        },
+        "predicted_pct": 0.0,
+        "limits_pct": [
+          -5.71428571,
+          0.0
+        ],
+        "measured_pct": -14.207,
+        "gap_pp": 8.49271429,
+        "threshold_pp": 4.35,
+        "measured_floor": false,
+        "noise_kind": "proxy: pooled per-shape SD 4.35% (not a per-cell floor)",
+        "reason": "magnitude",
+        "coverage": "2+2",
+        "evidence": "bench/gfx1201/results/e2_shapes_gfx1201.csv:112"
+      }
+    ]
+  }
 }

@@ -260,3 +260,12 @@ noise. The proof is about the model, **not** the precision of a timing.
 revision: the same locked keys minus the one newly excluded singleton
 `m23298ba0c4`. Regenerate or check both with
 `python3 tools/codex_graph_zeros.py [--check]`. No new measurement or fit.
+
+Additive `pressure_envelope` diagnostic: `bounds` are the peer's coefficient
+box. For equal non-pressure inputs, `before` and `after` give the arguments
+of the three cost terms **before** applying their named coefficients and
+the global phase-decay factor. `limits_pct` are attainable per-record
+extrema; `gap_pp` is the distance of the observation to that closed interval.
+Only nonzero-capable records with `gap_pp > threshold_pp` appear in
+`conflicts`. They are disjoint from the zero proof's `cells`. A bound is
+not a proposed new weight or a statistical prediction interval.
