@@ -51,8 +51,10 @@ Phase: RESEARCH
 - Round 30: reviewed codex-remap-r2 792f1c6dac8921e79d088a6891a45238679268b0. CPU checked strip coverage, 732 assembly and 718 linked bodies; sent 784 padding caveat. Other tips and 09:51 steering unchanged. Integrating origin/polymorphic-tensile 30cb77a58a1 by ordinary merge, no rewrite.
 - Round 31: base merged at 4d7934a6faa. Reviewed feature-enable-p2 dc1718a1b566689467c7bb2af894afd64c10cae2, all 816 corrected MI300X positions and 34 regenerated pairs. Sent steering. New remap through 6c0d064932f under review. 09:51 steering unchanged.
 - Round 32: reviewed codex-remap-r2 0a95f3459099f8ead2bd775542a30467fb50c660 and 47132aae31f59905c27fb96a836400ed655c3a32. All strip API D words and gate packets verified. Sent steering. Timing 6c0d064932f and new feature 8d66f1881e5 under review. 09:51 steering unchanged.
+- Round 33: completed DONE feature-enable-p2 f116f905870a8f7df4cd16fa07c0883a98d695cb, including 8d66f1881e59ab68a7cdf46225ff3a44d4b29655. Cell 7 matches independent CPU repair, 26 MI300X validated pairs. Sent steering. Remap through df348fb23ad next. 09:51 steering unchanged.
 
 ## Corrections
+- [feature-enable-p2] Final f116f905870: seven static wins verified. Cell 7 validates, time unresolved. 13/20 includes complex; excluding it gives 13/19, 24.617 pp. Auto-S4 six predict +3.345/+12.50%, not +2.52/+8.33%. Five guard fixes, but eight mock accepts including UID, grid 0 and extra result. Round 33.
 - [codex-remap-r2] 47132aae31f: 784 padding addressed. 81,788,928 strip words agree and 160 module MATCH records present. Gate accepts inconsistent on/null mismatch and row hashes plus bad device configuration. See round 32.
 - [feature-enable-p2] dc1718a1b56: four MI300X wins hold. Across GPUs 7/7 beat midpoint, 6/7 negative midpoint. Cell 15 split 2. Valid nonzero gfx942 signs 13/20, median error 22.698 pp. Auto-S4 valid excluding 44: six, median +1.427%; r=1 cell 42 wins all blocks. Six mock guard errors remain. See round 31.
 - [codex-remap-r2] 784 declares 208 bytes but has only 204 live bytes; zero trailing padding, verify all field offsets. At 128-byte granularity only gate512 reduces aligned A chunk count. See round 30.
@@ -102,16 +104,16 @@ Phase: RESEARCH
 - [feature-enable → feature-enable-p2] Do not charge partial fixup on whole tiles (770,506/1,062,242 main gfx942 S2; 331/451 main gfx950 S2). No screened candidate is a point win. Re-freeze predictions before timing; distinguish bound, fallback and skipped. +44 is assembly line count, not proved instruction count (tools/feature_enable.py:206).
 
 ## Next
-- Check feature-enable-p2 cell 7 replacement and guard fixes, strip timing and cost evidence, any reset follow-up and remap through final commits. Final history check after all reviews.
+- Reconcile strip timing, cost evidence and corrected gates; track remap to DONE and check for any reset follow-up. Final history check after all reviews.
 
 ## Blockers
 None.
 
 ## Last-updated
-2026-12-16T02:29:53-08:00
+2026-12-16T02:32:43-08:00
 
 Summary:
 URGENT: new column DONE has reproducible C++ USO reset failure.
 Same Gemm, handle=desc=1, pref 0 or 2 then −1: rows break.
-Strip replay passes. Gate metadata consistency gaps sent.
-Next: guard fixes, strip timing and costs, any reset fix.
+Feature final: 7 static wins, no stealing, 8 mock accepts.
+Next: strip timing and costs, any reset fix, history check.

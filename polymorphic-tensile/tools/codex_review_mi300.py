@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_mi300.py [--v4] [--runs ~/pt-data/codex-review/r20]
+"""Usage: codex_review_mi300.py [--v4|--repaired] [--runs ~/pt-data/codex-review/r20]
 
 Audit the original MI300X frozen/gate/measured publication. Independent
 of its analyzer. --runs checks run942, run942b, run942c and val942 logs,
 joins by cell and verifies the exact selection of repeat blocks.
 --v4 audits the replacement publication (run942v4, logic942, names942.csv).
+--repaired overlays the separately rebuilt and validated run942c7 on v4.
 """
 
 import argparse
@@ -23,6 +24,7 @@ ARMS = ['inc', 'sk3']
 DTYPES = {'0': 'f32_r', '3': 'f64_c', '4': 'f16_r', '7': 'bf16_r', '11': 'f8_fnuz_r', '12': 'bf8_fnuz_r'}
 RATES = ROOT / 'polymorphic-tensile/data/codex_review_rates_gfx942.csv'
 RETIME = 'dc1718a1b566689467c7bb2af894afd64c10cae2'
+REPAIRED = 'f116f905870a8f7df4cd16fa07c0883a98d695cb'
 
 
 def product(source):
@@ -184,7 +186,7 @@ def summarize(label, rows):
     print(label, len(rows), 'median absolute error pp', round(median(errors), 3), dict(coverage))
 
 
-def retimed_logs(root, frozen, report, eligible):
+def retimed_logs(root, frozen, report, eligible, repaired):
     folder = root / 'run942v4'
     meta = keyed(read(folder / 'meta.csv'), 'cell')
     slots = groups(read(folder / 'timing.csv'), 'cell')
@@ -194,11 +196,21 @@ def retimed_logs(root, frozen, report, eligible):
             {key for key, row in meta.items() if row['status'] == 'measured'}, 'raw frame')
     require({path.name for path in (folder / 'logs').glob('*.log')} ==
             {f'cell{key[0]}.log' for key in eligible}, 'log inventory')
+    if repaired:
+        replacement = root / 'run942c7'
+        fixed = keyed(read(replacement / 'meta.csv'), 'cell')
+        times = groups(read(replacement / 'timing.csv'), 'cell')
+        require(set(fixed) == set(times) == {('7',)} and fixed['7',]['status'] == 'measured', 'replacement')
+        require(all(fixed['7',][arm + '_kernel'] == meta['7',][arm + '_kernel'] for arm in ARMS),
+                'solution names changed on symbol repair')
+        meta.update(fixed)
+        slots.update(times)
     counts = Counter()
     results = []
     for key, rows in slots.items():
         source, record, entry, result = frozen[key], meta[key], manifest[key], report[key]
-        sections = probe(folder, source, record, source_uid(source), counts)
+        selected = replacement if repaired and key == ('7',) else folder
+        sections = probe(selected, source, record, source_uid(source), counts)
         problem, _ = bench_row(sections['summary inc rc=0'])
         dims = [source[field] for field in ('M', 'N', 'B', 'K')]
         leading = [problem[field] for field in ('ldd', 'ldc', 'lda', 'ldb')]
@@ -231,8 +243,9 @@ def retimed_logs(root, frozen, report, eligible):
             continue
         values, ratios = verify_times(source, result, rows, record['iters'], retimed=True)
         counts['unanimous signs'] += all(delta * values['meas_delta_mean'] > 0 for delta in ratios)
-        if result['guard'] == 'enable' or key == ('42',):
-            require(max(ratios) < -values['floor_used'], (key, 'block-level win'))
+        if result['guard'] == 'enable' or key in {('42',), ('7',)}:
+            if key != ('7',):
+                require(max(ratios) < -values['floor_used'], (key, 'block-level win'))
             print(key[0], 'mean/min, block range %', *(round(100 * value, 3) for value in
                   (values['meas_delta_mean'], values['meas_delta_min'], min(ratios), max(ratios))))
         results.append(dict(result, **values))
@@ -240,16 +253,24 @@ def retimed_logs(root, frozen, report, eligible):
     return results
 
 
-def retimed(root, frozen, gate, report):
+def retimed(root, frozen, gate, report, repaired):
     eligible = {key for key, row in gate.items() if row['bench'] == 'run'}
     require(len(eligible) == 34 and eligible == {key for key, row in report.items() if row['arm']}, 'gate')
-    require({key for key in eligible if not report[key]['blocks']} == {('7',)} and
-            report['7',]['verdict'] == 'invalid: launched kernel differs' and not report['7',]['guard'], 'rejection')
+    missing = {key for key in eligible if not report[key]['blocks']}
+    if repaired:
+        prior = keyed(table(RETIME, 'data/feature_enable_p2_measured_gfx942.csv'), 'cell')
+        require(not missing and set(prior) == set(report) and
+                {key for key in prior if prior[key] != report[key]} == {('7',)}, 'replacement scope')
+        require(report['7',]['inc_valid'] == report['7',]['edit_valid'] == 'pass' and
+                report['7',]['edit_final'] == report['7',]['tiles'] == '140', 'cell 7 validation')
+    else:
+        require(missing == {('7',)} and report['7',]['verdict'] == 'invalid: launched kernel differs' and
+                not report['7',]['guard'], 'rejection')
     for key, row in report.items():
         require(all(row[field] == frozen[key][field] for field in frozen[key].keys() & row.keys()), key)
         if key not in eligible:
             require(not row['blocks'] and not row['guard'], key)
-    rows = retimed_logs(root, frozen, report, eligible) if root else [
+    rows = retimed_logs(root, frozen, report, eligible, repaired) if root else [
         dict(row, meas_delta_min=row['meas_delta_mincall']) for row in report.values() if row['blocks']]
     for row in rows:
         require(row['blocks'] == '6' and row['n_inc'] == row['n_edit'] == '12' and row['arm'] == 'sk3'
@@ -267,7 +288,10 @@ def retimed(root, frozen, gate, report):
     noncontrol = [row for row in rows if not row['stratum'].startswith('S0')]
     summarize('scored non-S0', noncontrol)
     summarize('valid non-S0', [row for row in noncontrol if row in clean])
-    summarize('valid nonzero predictions', [row for row in clean if float(row['predicted_delta'])])
+    nonzero = [row for row in clean if float(row['predicted_delta'])]
+    summarize('valid nonzero predictions', nonzero)
+    summarize('valid noncomplex nonzero predictions', [row for row in nonzero
+              if frozen[row['cell'],]['pt_DataType'] not in ('2', '3')])
     auto = [row for row in rows if row['stratum'].startswith('S4') and frozen[row['cell'],]['gsu_auto'] == 'True']
     valid = [row for row in auto if row in clean]
     for cohort in (auto, valid, [row for row in valid if row['cell'] != '44']):
@@ -281,14 +305,16 @@ def retimed(root, frozen, gate, report):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--runs', type=Path)
-    parser.add_argument('--v4', action='store_true')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--v4', action='store_true')
+    mode.add_argument('--repaired', action='store_true')
     args = parser.parse_args()
-    revision = RETIME if args.v4 else REPORT
+    revision = REPAIRED if args.repaired else RETIME if args.v4 else REPORT
     frozen, gate, report = [keyed(table(revision, f'data/feature_enable_p2_{kind}_gfx942.csv'), 'cell')
                             for kind in ('frozen', 'gate', 'measured')]
     require(len(frozen) == 45 and set(frozen) == set(gate) == set(report), 'frozen cells')
-    if args.v4:
-        return retimed(args.runs, frozen, gate, report)
+    if args.v4 or args.repaired:
+        return retimed(args.runs, frozen, gate, report, args.repaired)
     measured = {key: row for key, row in report.items() if row['blocks']}
     require(len(measured) == 34 and set(measured) == {key for key, row in gate.items() if row['bench'] == 'run'},
             'gate selection')

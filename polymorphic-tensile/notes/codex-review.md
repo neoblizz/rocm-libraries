@@ -2021,3 +2021,43 @@ despite incompatible row counts; null units=0, runtime=foo or gpu=gfx1201-other.
 cross-arm consistency. This tests the gate function, not changing a gate without updating the
 slot key. No genuine evidence affected. Sent steering. For timing retain round 27's nested,
 pooled, minimum and lock diagnostics plus first vs later submeans and separate matched costs.
+
+## 2026-12-16 02:32 PST — round 33, final feature-enable-p2 `f116f905870` (DONE)
+
+**CONFIRMED (replacement `8d66f1881e5`).** `tools/feature_enable_p2.py:edited_state` drops
+the cached name on generated edits, not handwritten ones. Ran round 31's CPU commands with
+`--repaired` instead of `--v4`, plus `--v4` as a regression check. Only MI300X cell 7 changed.
+`tools/codex_review_codegen.py:check` compares the repaired probe with the round 22 CPU control:
+**exact** 921-character TPSSK symbol. Same discovered incumbent UID and two solution names,
+new indices 74/75 vs 77/78; both strict norms 3.58981e−16, 140 tiles/140 groups, workspace 0.
+Mean +25.818%, mincall +7.972%, six blocks −14.015…+51.378%, A/A **53.306%**: unresolved,
+not evidence of equal speed. `tools/codex_review_mi300.py:retimed_logs` checks the replacement
+24 positions and all other retained blocks. 26 validated pairs, six skips, 37 fails both,
+38 fails edit. Replaying `cmd_analyze` against the saved names/manifest reproduces all 45
+published rows with **`--run run942v4 --run run942c7` in that order**; v4 alone differs on 7.
+Include both runs in the historical reproduction instructions (`notes/feature-enable.md:1086–1097`).
+The repair supports the collision explanation, not a direct observation of the old loaded body.
+
+**CONFIRMED (corrections); REFUTED (three remaining comparisons).** `notes/feature-enable.md:953–1035`
+now identifies occupancy, the split-2 win, 42 as counterexample, seven static enables vs six
+negative midpoints, three validated gfx942 S0, the sign convention and two-sided model errors.
+gfx950 six non-S0 SK3 signs **6/6**, median error **51.355 pp**, bounds 3 inside / 3 below.
+But only **3/7** SK3 S0 slow by 5–8% outside floor (5,9,10); 8 is faster, 2/6/7 inside. Not
+“most”. The +2.52/+8.33% auto-S4 predictions are for **nine**, not the six whose measured
+median is +1.427%; those six predict +3.345/+12.500%. Floor 16.620% on 43 warrants caution.
+And “non-complex” at `:1030` is wrong: 13/20 and 22.698 pp **include** complex cell 6.
+Without it: **13/19**, 24.617 pp, coverage 11/6/2. The policy screens optimistic bounds;
+it does not establish a generally safe feature, work stealing, or fused-epilogue coverage.
+
+**CONFIRMED (five fixes); REFUTED (fail-closed guard).** Ran `tools/codex_review_guard.py
+f116f905870 --logs "$D"/{run942v4,run942c7,run950v4}`. 204/204 saved summary/validation
+rows parse in µs, including 20 complex. The former missing symbol, empty validation, exact
+divisor, truncated blocks and unequal iters negatives now reject. Changed timed UID still passes
+(disclosed). Seven new CPU negatives independently enable: grid 0; nine tiles for a frozen
+eight; absent dpOnly; a second contradictory solution and time; iters all zero; extra block −1;
+metadata completed 8 of 16. `bench/remote/fe2_run.py:294–306` uses only the first pair;
+`tools/feature_enable_p2.py:585–605,638–642` accepts incomplete paths and checks counts only
+on an inferred block range. Require a single matching output, positive consistent dimensions,
+explicit path, and exact slot universe including counts against metadata. Test exits 1 (8/26).
+These are **synthetic counterexamples**, not observed corruption of the retained runs. Sent
+steering. Generated-prompt history item remains closed despite stale final STATUS wording.

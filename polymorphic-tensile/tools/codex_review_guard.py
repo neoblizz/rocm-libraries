@@ -134,6 +134,12 @@ def exact_bench(command, env=None, timeout=900, *, scenario):
                       source='workspaceDP(runtime)' if fallback else 'none', partials='no' if fallback else 'yes')
         if scenario == 'whole tile multiple':
             fields.update(selected=4, final=4, skTiles=4, skSplit=1, required=0)
+        if scenario == 'zero final grid':
+            fields['final'] = 0
+        if scenario == 'wrong tile count':
+            fields['tiles'] = 9
+        if scenario == 'unknown DP status':
+            del fields['dpOnly']
         if scenario == 'wrong launch':
             kernel = 'other_sk3'
         header = f"TensileLite::StreamK LAUNCH SUMMARY  kernel='{kernel}'\n"
@@ -144,6 +150,9 @@ def exact_bench(command, env=None, timeout=900, *, scenario):
         return 0, info, summary, 0
     if timed and scenario == 'timing failure' and not incumbent:
         return 2, '', 'injected timing failure', 0
+    if timed and scenario == 'ambiguous timing' and not incumbent:
+        extra = '[1]:hipblaslt-Gflops,us\n1000,110\n' + info.replace('mock_sk3', 'other_sk3')
+        return 0, '[0]:hipblaslt-Gflops,us\n1000,80\n' + info + extra, '', 0
     return 0, f'[0]:hipblaslt-Gflops,us\n1000,{100 if incumbent else 80}\n' + info, '', 0
 
 
@@ -165,7 +174,9 @@ def exact_cases(driver, reducer, root, revision):
     if hasattr(driver, 'parse_rows'):
         scenarios.extend(['distinct kernel symbol', 'wrong timed index', 'wrong timed solution',
                           'wrong timed UID', 'wrong launch', 'no launch name', 'empty validation',
-                          'whole tile multiple', 'truncated blocks', 'unequal iters'])
+                          'whole tile multiple', 'truncated blocks', 'unequal iters',
+                          'zero final grid', 'wrong tile count', 'unknown DP status', 'ambiguous timing',
+                          'zero iters', 'negative block', 'contradictory counts'])
     for scenario in scenarios + ['missing identity']:
         out = root / scenario
         args = ['mock', '--cells', str(cells), '--bench', 'no-bench', '--out-dir', str(out)]
@@ -181,6 +192,12 @@ def exact_cases(driver, reducer, root, revision):
             write_rows(out / 'meta.csv', [dict(record, n_timings=24, n_timings_expected=24, repeats=6)])
         if scenario == 'unequal iters':
             write_rows(out / 'timing.csv', [dict(row, iters=1) if row['arm'] == 'sk3' else row for row in slots])
+        if scenario == 'zero iters':
+            write_rows(out / 'timing.csv', [dict(row, iters=0) for row in slots])
+        if scenario == 'negative block':
+            write_rows(out / 'timing.csv', [dict(slots[1], block=-1, us=10000), *slots])
+        if scenario == 'contradictory counts':
+            write_rows(out / 'meta.csv', [dict(record, n_timings=8, n_timings_expected=16)])
         if scenario == 'missing identity':
             write_rows(root / 'manifest.csv', [dict(cell=12, out_file='mock.yaml', inc_built_index=0, sk3_built_index=1)])
             write_rows(out / 'meta.csv', [{key: value for key, value in record.items() if not key.endswith('_kernel')}])

@@ -4,9 +4,9 @@
 Re-emit the first measured MI300X pairs, CPU only. Needs ROCm LLVM on PATH.
 By default rebuild scoped inputs in a temporary directory from the frozen
 report and shipped YAML. --runs additionally checks saved discovery/launch
-symbols in DIR/{run942,run942b,run942c,val942} and run942v4 if present;
---logic accepts an already
-pruned scoped set instead of rebuilding. Never compiles or runs a benchmark.
+symbols in DIR/{run942,run942b,run942c,val942}, plus run942v4 and the repaired
+run942c7 if present. --logic accepts an already pruned scoped set instead of
+rebuilding. Never compiles or runs a benchmark.
 """
 
 import argparse
@@ -132,6 +132,11 @@ def check(temp, args):
             symbol, = re.findall(r'^\.globl (\w+)$', assembly['renamed'], re.M)
             require('_TPSSK_' in symbol and assembly['renamed'] == assembly['sk3'].replace(symbols['sk3'], symbol),
                     'differences beyond symbol')
+            if args.runs and (args.runs / 'run942c7').is_dir():
+                log = (args.runs / 'run942c7/logs' / f'cell{cell}.log').read_text()
+                launched, = re.findall(r"StreamK LAUNCH SUMMARY\s+kernel='([^']+)'", log)
+                require(launched == symbol, 'repaired launch differs from CPU control')
+                print('repaired launch matches regenerated symbol', cell, len(symbol))
             link_check(temp, symbols, assembly)
         frozen_grid = grid(gate.fe, source, max(1, int(source['occupancy'])))
         observed = int(result['edit_final'])
