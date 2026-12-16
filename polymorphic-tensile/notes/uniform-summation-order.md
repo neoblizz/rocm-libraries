@@ -382,6 +382,68 @@ The practical corollary for case study 1 is strong: **on gfx1201, "remove Stagge
 on" are the same intervention numerically.** They differ only in mechanism (a library rebuild with
 converted logic files vs. a runtime flag) and in blast radius (global vs. per-GEMM).
 
+### StaggerUMapping selects the axis — direct causal test `[M]`
+
+`bench/gfx1201/uso_mechanism.sh mapping`. One solution (10555, `MT128x256x32`), one shape
+(4096×2048×4096 f16 TN), mode off, with `TENSILE_FIXED_STAGGERU` and
+`TENSILE_FIXED_STAGGERU_MAPPING` pinned. Entries are distinct-group counts (1 = uniform), with the
+first differing index in brackets. `bench/gfx1201/results/uso_mapping.csv`.
+
+| StaggerU | mapping | row clause | column clause |
+|---|---|---|---|
+| 0 | 0 | 1 | 1 |
+| 0 | 1 | 1 | 1 |
+| 8 | **0** | **8** [128] | 1 |
+| 8 | **1** | 1 | **8** [256] |
+| 32 | **0** | **16** [128] | 1 |
+| 32 | **1** | 1 | **16** [256] |
+
+Four things fall out, all on one solution with everything else held fixed:
+
+1. **`StaggerU=0` is uniform on both axes under either mapping.** The mapping is irrelevant when
+   there is no stagger — as it must be.
+2. **Mapping 0 breaks rows only; mapping 1 breaks columns only.** Perfectly complementary, which is
+   the direct causal confirmation of the complementary partition measured across the solution space,
+   and of `origami.cpp:627` ("0=M, 1=N") and `row_uniformity_gtest.cpp:3835`. This promotes
+   `su0-retune.md` E1(b) finding 3 from `[H]` to `[M]`.
+3. **The group count tracks the stagger amount** (8 → 8 groups, 32 → 16), reproducing the graded
+   response phase 2 saw.
+4. **The first difference lands exactly on the staggered axis's macro-tile boundary**: index 128 for
+   rows and 256 for columns, and the solution's macro-tile is `MT_M=128, MT_N=256`. This pins the
+   mechanism to a per-macro-tile K-loop offset with no ambiguity left.
+
+### A closed-form predictor for the column clause `[M]`
+
+`bench/gfx1201/uso_mechanism.sh threshold` sweeps the token count at one shape (M=4096, K=4096,
+f16 TN, mode off, 60 algos). `bench/gfx1201/results/uso_threshold.csv`:
+
+| tokens (N) | 8 | 16 | 32 | 64 | **128** | 256 | 512 | 1024 |
+|---|---|---|---|---|---|---|---|---|
+| column clause non-uniform / 60 | 0 | 0 | 0 | 0 | **43** | 60 | 60 | 60 |
+| row clause non-uniform / 60 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+The crossover is sharp and sits at 128 tokens, where the solution set splits. Testing the obvious
+candidate rule — *a solution breaks the column clause exactly when the N axis spans more than one
+macro-tile*, i.e. `ceil(N / MT_N) ≥ 2` — against the per-solution data at 64, 128 and 256 tokens:
+
+| tokens | predicted break / actual break | predicted uniform / actual uniform | mispredictions |
+|---|---|---|---|
+| 64 | — | 60 / 60 | **0** |
+| 128 | 43 / 43 | 17 / 17 | **0** |
+| 256 | 60 / 60 | — | **0** |
+
+**180/180 correct.** At 128 tokens the 17 uniform solutions are exactly those with `MT_N = 128`
+(one tile) and the 43 broken ones are exactly those with `MT_N = 64` (two tiles). `[M]`
+
+So the full predictor, with no measurement required, is:
+
+> The column clause breaks ⟺ origami issues a stagger (the eight conditions above) **and** the
+> resolved `StaggerUMapping` is 1 **and** `ceil(N / MT_N) ≥ 2`.
+> The row clause breaks ⟺ the same, with mapping 0 and `ceil(M / MT_M) ≥ 2`.
+
+This is the analytical-model result this project is after: whether a given (problem, solution) pair
+is row/column equivalent is decidable from the parameter graph, with zero benchmarking.
+
 ---
 
 ## Open — Q4 (perf), Q5 (combined policy)
