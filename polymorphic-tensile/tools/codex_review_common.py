@@ -2,13 +2,14 @@
 """Usage: codex_review_common.py 33466f469a0 11692bb7c61 [--locked] — fixed priors on archived joins."""
 
 import argparse
-from collections import Counter
+from collections import Counter, defaultdict
 from math import isfinite
 import re
 
 from codex_review_corefolds import cell_of, load
 from codex_review_folds import bytes_per, contrast, indexed, metrics, predict, shape
-from codex_review_graphrows import Snapshot, audit, exact, match
+from codex_review_graphrows import Snapshot, audit, exact, match, unique
+from codex_review_overlay import cited
 from codex_review_paired import ALIAS, aligned
 from codex_review_queue import require
 from codex_review_streamrows import NAMES
@@ -54,6 +55,59 @@ def locked(peer, records, data, observed):
     counts = Counter((data[name]['study'], data[name]['edit']) for name in records.keys() - original.keys())
     print('outside locked frame', dict(counts))
     return {name: records[name] for name in original}
+
+
+def prior_sources(core, records):
+    population = list(core.csv('graph/measurements.csv').values())
+    task = [row for row in population if row['edit_id'].startswith('fairpair_')]
+    lines = {source for row in task for source in cited(row['source'])}
+    problems = {row['problem_key'] for row in task}
+    matched = [row for row in records.values() if row['problem_key'] in problems]
+    direct = [row for row in records.values() if lines.intersection(cited(row['source']))]
+    print('Task 4b rows, problems, matched citations, matched problems, matched rows:', len(task), len(problems),
+          len(direct), len({row['problem_key'] for row in matched}), len(matched))
+    issues = Counter()
+    for edit, suffix, arm in [('fairpair_lib', '', 'su0lib'), ('fairpair_env', '_envctl', 'su0env')]:
+        path = f'bench/gfx1201/results/fairpair_llm{suffix}_gfx1201.csv'
+        raw = core.csv(path)
+        groups = defaultdict(dict)
+        for line, row in raw.items():
+            group = groups[row['group']]
+            index = row['arm'], row['repeat']
+            require(index not in group and row['solution_index_used'].isdigit() and row['solution_name'], line)
+            group[index] = line
+        expected = {(label, str(repeat)) for label in ['base', arm] for repeat in range(3)}
+        require(len(groups) == 70 and all(group.keys() == expected for group in groups.values()), edit)
+        retained = {}
+        for name, group in groups.items():
+            eligible = {index: line for index, line in group.items() if 0 <= float(raw[line]['cv']) <= .2
+                        and raw[line]['status'] in ('converged', 'stable')}
+            if {label for label, repeat in eligible} == {'base', arm}:
+                retained[name] = eligible
+        summary = Counter()
+        for row in task:
+            if row['edit_id'] != edit:
+                continue
+            sources = cited(row['source'])
+            require(unique(file for file, line in sources) == path, row['mid'])
+            samples = [raw[line] for file, line in sources]
+            group = retained.pop(unique(sample['group'] for sample in samples))
+            require({line for file, line in sources} == set(group.values()), row['mid'])
+            require(unique(sample['solution_index_used'] for sample in samples) == row['solution'], row['mid'])
+            counts = Counter(label for label, repeat in group)
+            exact(row, n=f"{counts['base']}+{counts[arm]}")
+            depth = min(counts.values())
+            summary['rows'] += 1
+            summary['at least 2 each'] += depth >= 2
+            summary['intact'] += depth == 3
+            if ('incomplete' in row['coverage']) != (depth < 3):
+                issues['wrong coverage'] += 1
+            if depth < 2 and row['valid'] == 'yes' and not row['exclude']:
+                issues['retained singletons'] += 1
+        require(not retained, edit)
+        print(edit, dict(summary))
+    print('Task 4b diagnostics', dict(issues))
+    return int(bool(issues))
 
 
 def priors(core, records, data, observed):
@@ -107,6 +161,7 @@ if __name__ == '__main__':
     parser.add_argument('core')
     parser.add_argument('peer')
     parser.add_argument('--locked', action='store_true')
+    parser.add_argument('--prior-sources', action='store_true', help='verify Task 4b repeats and overlap')
     args = parser.parse_args()
     primary = Snapshot(args.core)
     secondary = Snapshot(args.peer)
@@ -115,4 +170,6 @@ if __name__ == '__main__':
     pairs = cohort(primary, secondary, ledger, outcomes)
     if args.locked:
         pairs = locked(secondary, pairs, ledger, outcomes)
+    if args.prior_sources:
+        raise SystemExit(prior_sources(primary, pairs))
     raise SystemExit(priors(primary, pairs, ledger, outcomes))

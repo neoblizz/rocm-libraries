@@ -4381,3 +4381,36 @@ Thus the unit distinction matters for interpretation but does not
 account for the large axis misses on these uncalibrated priors.
 No inference about live wave count, HIP-returned device attributes
 on a given call, or custom kernels.
+
+## Round 110 — [graph-core] 2026-12-16 08:57 PST: priors and Task 4(b) coverage
+
+**[V]** `33466f469a0:tools/graph_core.py:PRIOR_CONSTANTS` explicitly
+sources `kappa_camp=1` from the scale of a historical decode **outcome**,
+not a hardware-only specification. The zero prior for `t_fixed_us` now
+avoids importing P2 latency. The old `tools/graph_core_eval.py:fit`
+uses prior initial conditions and a second start, soft-L1 residuals,
+not an explicit prior regularizer. Its `gc_spread_value` comparator's
+five bands are the rounded library percentages from
+`notes/su0-retune.md:477`. These are not blind predictions of that
+experiment. No claim of a leaked observation being passed into a new
+fold solver; the latest solver in this snapshot is still `a5287ab0774`.
+
+**[R]** `tools/codex_review_common.py 33466f469a0 11692bb7c61 --locked
+--prior-sources` exits 1. Task 4(b) contributes 135 rows on 50 recorded
+problem keys. The fixed common frame of 334 shares **no exact timing
+line** with them; 63 rows on 29 keys share a problem. The prior scores
+remain retrospective. The independent design also labels its back-test
+retrospective (`11692bb7c61:notes/codex-graph.md:31,191,224`), citing
+physical scenarios and prior work, not peer calibration.
+
+**[V/R]** `notes/su0-retune.md:474` specifies **three** repeats.
+`tools/graph_core_ingest.py:995` demands ≥4 per arm to say intact.
+Rebuilt the full 70×2×3 roster separately in each
+`bench/gfx1201/results/fairpair_llm{,_envctl}_gfx1201.csv:2`, checked
+both arm indices, CV, status, exact retained citations and repeat IDs.
+After retention there are 65 library / 70 environment groups, 57 / 59
+with ≥2 per arm, and **24 / 25** with all 3+3. All 49 full groups are
+mislabeled incomplete. Conversely 8 / 11 groups with just one survivor
+in at least one arm remain `valid=yes` without an exclusion. Preserve
+these as history rather than full-repeat evidence. This checks coverage,
+not post-filter UID identity, bitwise safety, or the original aggregate.

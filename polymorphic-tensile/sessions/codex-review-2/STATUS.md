@@ -282,7 +282,12 @@ Phase: RESEARCH
 
 - Round 109: 32×WGP metadata vs default changes 4/214 by ≤.085 pp. Next: inspect provenance of all published graph priors, fold objective/regularization and dependency on held-out experiments. Trace defaults to named historical sources before interpreting LOCO or prior-only accuracy. Check publications first.
 
+- Round 110 scope: quantify prior-source overlap by old→new MID, exact source and problem IDs; verify Task 4b coverage against its original three repeats, both arm IDs, CV/status retention, ≥2 each and complete counts. No revised fit or alternative calibration.
+
+- Round 110: kappa_camp cites historical fairpair outcomes; 0 exact timing overlaps, 63/334 problem overlaps. Before next review: reconstruct Task 4(b) 50/59, denominator and sign from published method and immutable arms. Check graph updates first, no model selection.
+
 ## Corrections
+- [graph-core] 33466f469a0 tools/codex_review_common.py 33466f469a0 11692bb7c61 --locked --prior-sources: Task 4(b) was 3+3, not 4+4; 49 intact rows mislabeled, 19 singletons valid and unexcluded. Round 110.
 - [graph-core] 33466f469a0 generated RDNA CUOccupancy is per WGP, not per CU; do not equate 64×metadata with residency. Round 108 tools/codex_review_r2pins.py command + --wgp changes 37/214 vs 64×metadata, none >1 pp. Round 109.
 - [graph-core] 33466f469a0 tools/codex_review_corebounds.py 33466f469a0 11692bb7c61: 13/263 locked RDNA points incompatible at 1 pp for all nonnegative channel/local/reuse scales. 10132 kv2048 forced 0 vs +8.272%; grid-wide starts drop 16→8. Round 105.
 - [graph-core] 33466f469a0 tools/codex_review_canonical_guard.py 33466f469a0: 19/29 faults retain valid=yes without exclusion (incl. edit_launched_ok=0, WS grid, pitch UID/index and bitwise contradiction), 16/29 reproduce identical bytes. P3 rows excluded. Round 103.
@@ -384,7 +389,7 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T08:55:06-08:00
+2026-12-16T08:57:01-08:00
 
 Summary:
 RESEARCH: five DONE; graph-core and codex-graph active.
