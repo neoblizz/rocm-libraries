@@ -18,6 +18,19 @@
     "retained_price_change_pp": 0,
     "latency_pct": null
   },
-  "measured_delta": null,
-  "evidence": ["4c85216db80:tools/graph_core.py:streamk_structure,streamk_from_structure", "4c85216db80:tools/graph_core_eval.py:BOUNDS,predict_row", "d41ad64c59a:graph/measurements.csv:448,455", "db2c0f3fba5:graph/edits/codex-graph-2-transfer.json"]
+  "measured_delta": {
+    "kind": "CPU envelope vs archived direct contrasts, even permitting separate constants per row",
+    "latency_pct": null,
+    "retained_price_change_pp": 0,
+    "direct": 57,
+    "excluded_queue_reference": 4,
+    "impossible_t_fixed_alone": 25,
+    "impossible_full_signed_box": 6,
+    "mids_outside_box": ["m5f2598e925", "m29b8705b87", "m46b2966ba5", "mf5a5837101", "mfe7b8eea90", "mcb3bc6c3dc"],
+    "examples": [
+      {"mid": "m46b2966ba5", "range_pct": [85.622399, 908.550889], "observed_pct": 4.21, "guard_pp": 36.63},
+      {"mid": "m29b8705b87", "range_pct": [-54.626219, -15.013643], "observed_pct": 32.46, "guard_pp": 1.01}
+    ]
+  },
+  "evidence": ["3b80faa31d9:graph/edits/codex-review-3-serial.json", "4c85216db80:tools/graph_core.py:streamk_structure,streamk_from_structure", "4c85216db80:tools/graph_core_eval.py:BOUNDS,predict_row", "d41ad64c59a:graph/measurements.csv:428,436,448,454,455,482,483", "db2c0f3fba5:graph/edits/codex-graph-2-transfer.json", "tools/codex_review_serial.py:interval,audit", "notes/codex-review-3.md:Round 21"]
 }

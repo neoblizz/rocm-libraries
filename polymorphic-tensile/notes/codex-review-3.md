@@ -737,3 +737,31 @@ than the prior miss: could **any** of the allowed signed service values
 cover each anchored direct contrast at its source guard, without changing
 the nominal critical path? Invert the graph envelope, no solver, search,
 choice of constants or timing. Do not apply the incumbent denominator to S/Q.
+
+## Round 21 — scalar re-anchoring cannot fix every path
+
+[R/D] `OPENBLAS_NUM_THREADS=1 tools/codex_review_serial.py 4c85216db80`
+checks `3b80faa31d9`'s anchored envelope. `bounds,interval,audit` bind
+the original signed parameter box and verify all 57 frozen direct prices.
+With base T µs, W = max(.05T, T − t_fixed) and floor F, the variable part
+is `max((r−1)W, F−W)`. Two lines: extrema at endpoints or at W=F/r;
+the serial terms are affine with nonnegative multipliers. Respect the
+inert-path overrides and −99% clamp. Do not include the four S/Q ratios.
+
+| Direct | Rows | Outside for all t_fixed alone | Outside for full signed box |
+|---|---:|---:|---:|
+| gfx942 g=1 | 21 | 10 | 1 |
+| gfx942 g>1 | 11 | 6 | 3 |
+| gfx950 g=1 | 15 | 7 | 0 |
+| gfx950 g>1 | 10 | 2 | 2 |
+
+[D] Even allowing **different** constants per contrast, the box misses
+`graph/measurements.csv:428,436,448,454,482,483` beyond their source
+guards (six rows on five problems). At :448 (g65>I64) T=10.572, so
+W≥1.572. Even with a −2 µs fixed and −1 µs single-segment offset,
+`100*((8+2/3−1)*1.572−3)/10.572` = +85.6224% minimum vs +4.21% with
+36.63 pp guard. At :436 even **g=1** has maximum −15.0136% vs +32.46%
+with 1.01 pp guard. In contrast, :455 is individually feasible. The
+test falsifies a universal scalar repair of this **path**, not Stream-K
+as a feature. It does not establish which components issued, the new
+service constants, or performance on a different architecture.
