@@ -1,4 +1,4 @@
-Phase: BUILD
+Phase: WRITEUP
 
 Done:
 - Confirmed clean session branch and read both parity specs and project decisions.
@@ -18,17 +18,19 @@ Done:
 - Compared both forecasts to peer 908e3dc289a/d8dfa72072e only after 01bbefa9c74. Independent F/E1 overlap on over-spread pins, not cost models. Added graph/patterns/col-band-cap.json with paired and historical effects separated.
 - Acknowledged 06:39 reviewer steering. Reproduced 6/32 adverse accepts on EACH old panel; 0/32 after exact reference, disjoint extents, float event, digest and external provenance checks. Biggate512 T/N unresolved; F/N remains a tie. Seven portable and eight local tests pass per panel.
 - Built a separate host and CPU coverage target. Predeclared direct library packet/byte transfer checks on three guarded cells and three fallbacks, no further timing.
+- Pushed pt/handoff-col-band-cap on the fork: c2208e89851 implementation, 63e38335903 test, 6a55be3ebd7 handoff. The new regression is red on the original, 31/31 host tests green on the patch. No device code changes.
+- 18/18 direct library calls across three guarded and three fallback shapes agree with archived words and full output digests, including repeated columns (no fixed stagger). Report, provenance and mutation checks pass: 8 portable / 9 local per panel. Review closed at 565a7044fb6 in e390151a453.
 
 Next:
-- Implement, test and publish the authorized fork-only pt/handoff-col-band-cap series. Return to the session branch for evidence, handoff, reviewer recheck and finalization.
+- Confirm archived replay, current shared base, steering and history before final status.
 
 Blockers:
 - None.
 
-Last-updated: 2026-12-16T06:41:59-08:00
+Last-updated: 2026-12-16T06:48:22-08:00
 
 Summary:
 - 472 complete blocks; all 10 ring + 9 placement gates pass. gate128 already safe, C/A +0.037%.
 - Band cap biggate512 +0.034% [−0.695,+0.435] within 0.862 pp; gate512 and bigq512 faster.
 - No universal parity: transpose cuts kv8192 by 2.895% vs cap but still +3.453% vs SU-on; FP8 noisy.
-- Peer comparison, three graph edits, pattern and reviewer 0/32 adverse accepts per panel. Next pt/handoff-col-band-cap.
+- pt/handoff-col-band-cap published: 31 tests, 18 probes. Three graph edits, pattern, peer comparison and review closed.

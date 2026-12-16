@@ -64,7 +64,7 @@ DESIGNS = {
         prediction=dict(commit='69643e459ce', source=NOTE + ':314-374',
                         path=['WGMExchange', 'LOCAL_K_PHASE_SEQUENCE', 'Latency'],
                         ratio='T/F=1/predicted_F_over_A; T/A=1', anchor='Same frozen model as band, not measured F/A.',
-                        confidence='Sequence sufficiency refuted at kv8192 and biggate512; not a general fix.'),
+                        confidence='Sequence sufficiency refuted at kv8192; biggate512 sensitive to null arm.'),
         implementation='tools/col_ring/square.py:stage,check_map,check'),
 }
 

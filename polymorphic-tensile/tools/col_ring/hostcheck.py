@@ -5,7 +5,6 @@ import argparse
 import json
 import os
 from pathlib import Path
-import re
 import subprocess
 
 from edits import QUALIFIED
@@ -13,10 +12,11 @@ from evidence import Trace, load
 from layout import CELLS, SQUARE
 from panel import BUILD, DATA, TOOLS, digest, ensure
 from report import read_record, validate
-from run import CLIENT, TEARDOWN
+from run import CLIENT, TEARDOWN, fingerprint
 
 
 HOST = BUILD / 'handoff/tensilelite/libtensilelite-host.so.1'
+HOST_SHA = '6f2eb8050f6532874ffca9318b2ca944c30f674d7e7d7ee6431253ac97584d96'
 COLUMNS = BUILD / 'handoff/columns'
 CONTROL = ('q512', 'kv8192', 'gate128')
 NAMES = QUALIFIED if SQUARE else CONTROL
@@ -50,6 +50,8 @@ def invoke(name, item, arm, fill):
                LD_LIBRARY_PATH=':'.join(map(str, paths)), HIPBLASLT_TENSILE_LIBPATH=str(BUILD / 'base/library/gfx1201'))
     libraries = subprocess.check_output(['ldd', binary], env=env, text=True)
     ensure(libraries.count('libtensilelite-host.so.1 => ' + str(HOST) + ' ') == 1, 'wrong host link')
+    frontend = BUILD / 'release/library/libhipblaslt.so.1'
+    ensure(libraries.count('libhipblaslt.so.1 => ' + str(frontend) + ' ') == 1, 'wrong frontend link')
     args = [binary, 'probe', name, case.pin.dtype, item['symbol'], case.rows, case.columns, case.depth,
             case.pin.height, case.pin.width, case.pin.depth, case.threads, item['scoped'], case.pin.uid, arm]
     result = subprocess.run(list(map(str, args)), env=env, capture_output=True, text=True, timeout=45)
@@ -60,12 +62,21 @@ def invoke(name, item, arm, fill):
 def check(name, lines, archive, panel):
     case = CELLS[name]
     item = archive['manifest'][str(case.index)]
-    ensure(len(lines) == len(CALLS), 'missing handoff call')
+    ensure(isinstance(lines, list) and len(lines) == len(CALLS), 'missing handoff call')
     for (arm, fill), text in zip(CALLS, lines, strict=True):
+        ensure(isinstance(text, str) and text.count('$BUILD') == 2, 'missing scoped path')
         trace = Trace(text.replace('$BUILD', str(BUILD)), name, item, 'probe', archive['device'])
         result = trace.probe(arm, fill)
         expected = dict(archive['cells'][name]['probes'][arm], validation=list(panel[name][0][fill][arm]))
         ensure(result == expected, f'{name}/{arm}/{fill}: mismatched path or bytes')
+
+
+def verify(rows, archive, panel):
+    ensure(rows.keys() == set(NAMES), 'handoff panel')
+    for name in NAMES:
+        row = rows[name]
+        ensure(set(row) == {'host', 'traces'} and row['host'] == HOST_SHA, 'host record')
+        check(name, row['traces'], archive, panel)
 
 
 def main():
@@ -75,6 +86,9 @@ def main():
     args = parser.parse_args()
     archive = read_record()
     panel = validate(archive)
+    if args.acquire or args.locked:
+        ensure(fingerprint() == (archive['manifest'], archive['build']), 'changed base library')
+        ensure(digest(HOST.read_bytes()) == HOST_SHA, 'unrecognized transfer build')
     if args.locked:
         ensure(os.environ.get('PANEL_UNDER_LOCK') == '1' and not args.acquire, 'missing lock')
         name = args.locked
@@ -97,16 +111,14 @@ def main():
             ensure(row['host'] == digest(HOST.read_bytes()), 'stale handoff')
             check(name, row['traces'], archive, panel)
             rows[name] = row
+        verify(rows, archive, panel)
         payload = json.dumps(rows, indent=1, sort_keys=True) + '\n'
         ensure(str(Path.home()) not in payload, 'absolute path in evidence')
         OUT.write_text(payload)
     rows = load(OUT.read_text())
-    ensure(rows.keys() == set(NAMES) and len({row['host'] for row in rows.values()}) == 1, 'handoff panel')
+    verify(rows, archive, panel)
     for name in NAMES:
-        row = rows[name]
-        ensure(set(row) == {'host', 'traces'} and re.fullmatch('[0-9a-f]{64}', row['host']), 'host record')
-        check(name, row['traces'], archive, panel)
-        print(LABEL, name, 'A/C paths, general and column hashes match; host', row['host'][:12])
+        print(LABEL, name, 'A/C paths, general and column hashes match; host', HOST_SHA[:12])
 
 
 if __name__ == '__main__':

@@ -7,6 +7,7 @@ import sys
 import unittest
 
 from evidence import Trace, check_manifest, load
+import hostcheck
 from layout import CELLS, DATA, EDIT, SQUARE
 from panel import ARMS, ensure, schedule
 from report import collect, contrast, interval, read_record, validate
@@ -47,6 +48,30 @@ class EvidenceTest(unittest.TestCase):
         rows = [(block, slot, arm, (100 + (slot - 3.5)**2,) * 7) for block, slot, arm in schedule(0)]
         for arm in 'CNR':
             self.assertEqual(contrast(rows, arm, 'A')['matched'], 0)
+
+    def test_host_transfer(self):
+        reports = load(hostcheck.OUT.read_text())
+        hostcheck.verify(reports, self.record, self.good)
+        for fault in ('lost cell', 'wrong host', 'short frame', 'wrong fill', 'wrong UID', 'wrong column'):
+            with self.subTest(fault=fault):
+                damaged = copy.deepcopy(reports)
+                name = hostcheck.NAMES[0]
+                traces = damaged[name]['traces']
+                if fault == 'lost cell':
+                    del damaged[name]
+                elif fault == 'wrong host':
+                    for row in damaged.values():
+                        row['host'] = '0' * 64
+                elif fault == 'short frame':
+                    traces.pop()
+                elif fault == 'wrong fill':
+                    traces[2] = traces[1]
+                elif fault == 'wrong UID':
+                    traces[1] = traces[1].replace(str(CELLS[name].pin.uid), '0')
+                elif fault == 'wrong column':
+                    traces[2] = traces[2].replace(self.good[name][0]['columns']['C'][3], 'b' * 64)
+                with self.assertRaises(ValueError):
+                    hostcheck.verify(damaged, self.record, self.good)
 
     def test_manifest(self):
         for field, value in [('shape', [64, 64, True]), ('uid', True), ('scoped', 13.0),

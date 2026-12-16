@@ -553,3 +553,46 @@ The [recovery pattern](../graph/patterns/col-band-cap.json) reports the original
 prediction, **historical** change in relative cost, fresh F/A comparisons,
 and both noise floors. Its eligible cells are a review boundary, not a fitted
 rule; keep the two panels together for held-out testing.
+
+## Guarded host transfer [V/M]
+
+`pt/handoff-col-band-cap` fork-only series, base `565a7044fb6`, implementation
+`c2208e89851` (`TL/src/ContractionSolution.cpp:useTwoTileColumnBand,calculateAutoStaggerU`),
+test `63e38335903` (`TL/tests/ContractionSolutionCoverage_test.cpp:ColumnBandUsesTwoStartsOnlyOnQualifiedLaunches`),
+[handoff](../handoff/col-band-cap.md) `6a55be3ebd7`. The implementation and
+unit test live only on that branch. Only the research note, handoff and
+reproduction artifacts are on this branch. A review candidate, not an
+upstream PR. The eligibility list follows the predeclared noise test, not a
+new fit. It does not test other shapes, other solutions, or a heuristic.
+
+`tools/col_ring/build.sh handoff` made a second Release tree; rebuilt the host
+after the edit. `build.sh coverage` followed by the standalone `coverage`
+binary ran all 31 host tests in that translation unit, 8 suites, 0 failures.
+The new test loaded against the original host fails on three expected
+triples and packed words. Local `.text` +672 bytes and ELF file +688 bytes;
+GPU images untouched. No additional performance measurement.
+
+December 16, 2026, 06:44:04–06:46:22 PST, same local GPU and ROCm. With
+`COL_PANEL=square` then `ring`, `python3 -B hostcheck.py --acquire` under
+one lock per cell. `hostcheck.py:invoke,check,verify` uses the measured
+frontend and original unmodified control library, links the alternate
+TensileLite host, and sets **no fixed stagger**. For each cell two general
+library probes (A, uso=2) and one uso=2 replicated-column probe. The latter
+client differs only in the two fill selectors (`build_column_probe`).
+All 18 actual launches matched the forecast index/UID, kernel, grid, argument
+bytes after pointer normalization and full/column-zero digests. All six
+replicated-column scans found zero differing elements. This tests the host
+transfer; repeats and paired device timings remain those above.
+
+* [Eligible](../data/codex_col_band_host_cap.json), lines 2–25: gate512,
+  bigq512, biggate512 → `02020001` (F). A remains `22200001`.
+* [Excluded](../data/codex_col_band_host_unchanged.json), lines 2–25: q512 and
+  kv8192 → `02200001` (C), gate128 → `01200001` (A=C).
+
+Run `hostcheck.py` without `--acquire` to replay the archived probes on CPU
+in each panel. The scoped build path is replaced by `$BUILD` in the transcripts.
+The archived host digest is pinned separately in the reader; any different
+build needs a new provenance review. Both original build fingerprints still
+agree. Reader regressions and external binding tests pass. The independent
+review marked the 06:39 findings closed (`pt/codex-review-2`, `e390151a453`,
+`polymorphic-tensile/sessions/codex-review-2/STATUS.md`, rounds 59–60).
