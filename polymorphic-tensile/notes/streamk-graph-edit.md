@@ -1,3 +1,9 @@
+> **SUPERSEDED (2026-12-15 22:37 PST, user decision):** the conclusion that the cheapest lever is to select the existing
+> experimental gfx942 Stream-K solutions (e.g. section 5.3 items 1-2) is rejected. Those kernels were tuned long ago and do
+> not compare against the actively tuned grid-based library; experimental-flag features are not a usable path. The direction
+> is to apply the feature as a graph edit to each entry's incumbent tuned kernel. See notes/decisions.md and the
+> pt/feature-enable session.
+
 # Stream-K / work stealing on gfx942, as a graph edit (case study 2, analysis phase)
 
 Session `pt-streamk`, branch `pt/streamk-graph-edit`. **Analysis only: no GPU was used, local or

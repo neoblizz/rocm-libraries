@@ -45,3 +45,17 @@ Target: parity with StaggerU-on within measurement noise.
 3. If no existing parameter can supply the spread, say so explicitly. Then propose and prototype the minimal in-kernel
    codegen change (for example a deterministic tile/workgroup remap that is USO-safe) as a graph "add node" edit.
 Kernel substitution may remain only as a reported baseline, never as the deliverable.
+
+## 2026-12-15 22:37 PST: new features must be enabled on the incumbent tuned kernels, not by selecting old experimental kernels
+Per the user: the Stream-K conclusion "cheapest lever = select the existing ~35K experimental gfx942 Stream-K solutions"
+(notes/streamk-graph-edit.md section 5.3, and the related validation items) is REJECTED and SUPERSEDED. Those kernels were
+tuned long ago and do not compare against the actively tuned grid-based library. Experimental-flag features are not a
+usable path.
+
+The general problem: when a new feature is developed (Stream-K, work stealing, ...), how do we safely enable it across
+mature shipped libraries without retuning? Direction: for each shipped entry, take the INCUMBENT tuned kernel (keep its
+tile, DepthU, etc.) and apply the feature as a graph edit to that SAME kernel (for Stream-K: add the node, rewire
+WorkAssignment StaticGrid -> StreamK/Hybrid, derive the forced closure: new code objects, workspace, GSU interaction,
+constraints). Predict the per-entry delta from structure; enable only where a guarded short check confirms the predicted
+win; keep the incumbent elsewhere. No flags, no stale-kernel selection, no retuning, no brute force.
+This is consistent with the 22:16 decision rejecting kernel substitution.
