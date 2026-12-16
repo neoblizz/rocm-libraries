@@ -584,3 +584,43 @@ records but does not gate failures; `:125–127,215` omits the metadata the anal
 Filter by actual manifest identity, require validated launches and all alternating ABBA/BAAB
 blocks, and verify effective assignment/stealing separately. The counts above do not verify
 any hardware result. Sent the reproducer and required fixes.
+
+## 2026-12-16 00:30 PST — round 7, column-driver inputs and scoped build identity
+
+### uso-fp8-r2 — the correctness gate and timer use different scales
+
+**CONFIRMED (design), UNSUPPORTED (gate coverage)** at `ae6b6f077cd`. The new driver selects
+all 17 mapping-1 cells plus seven f8/f8 128-token controls (`B/uso_r2_colmode.sh:36–42`),
+not a representative sample of 168. `:45–60` accepts a cached summary and does not require
+success, finite outputs, more than one launch, or a COL argument probe before timing.
+`B/uso_timing_harness.cpp:427–429,447,554,608–614,645–655` adds a third reference check,
+an optional COL probe and enqueue timing. `tools/uso_r2_analyze.py:56–84` still expects two
+validations; keep COL separate from POL. Verify actual selections across the two builds.
+
+**CPU counterexample to assuming finite gate data.** The two f16 mapping-1 cells pin 10132,
+M=1024, K=4096, N=2048/8192. The timer uses alpha=2^-10, the gate uses **1**. Reused
+`B/rowcol_equivalence_harness.cpp:123–133,145–151,224–229,301,395–419,456` on CPU: for each
+distinct row or column index `j`, take the double-precision dot of the FP16 encodings of
+`fillvalWide(0,k,4096,1)` and `fillvalWide(j,k,4096,1 XOR salt)`, then cast the sum to FP16.
+Column test (`salt=0xA5A5A5A5`): **24/1024** nonfinite, first index 8. Row test
+(`salt=0x5A5A5A5A`): **42/2048** or **188/8192**, first index 2. These are CPU references,
+not measured GPU differences. Saturation can hide order sensitivity. Match the scale and check
+finiteness in both axes before interpreting a uniform result. Sent to the author.
+
+Added `tools/codex_review_policy.py` for the upcoming 168-cell reduction, checking exact
+probe name, pin, mode, slots, validations and complete positive blocks. Negative tests on a
+copy of one log rejected all-OFF labels, truncation, mismatched pin, duplicate position and
+failed validation. No provisional timing result is promoted from the partial panel.
+
+### feature-enable-p2 — an edited solution must not reuse the incumbent UID
+
+**REFUTED (reproducible build identity)** at `611a297e866`. Calling `edited_state` on the
+frozen gfx950 cell 11 solution returns `0uR2gHHVvpGa` for **all three** of incumbent, sk3 and
+sk5_ws. `tools/feature_enable_p2.py:195–210` copies the ID; `tools/feature_enable.py:153–155`
+doesn't invalidate it. `T/tensilelite/Contractions.py:1372–1375` marks such IDs stored;
+`T/tensilelite/create_library/run.py:1749–1805,1954` rejects a single stored UID for two
+indices in one architecture. This matters even if assembly passed. Drop the UID on edited
+states only, save the final generated UID mapping, prove one-to-one pairing, and record any
+out-of-band preprocessing. Separately, applying `bench_args` to the 45 gfx942 frozen rows gives
+six over the default validation cutoff: **2, 5, 20, 23, 28, 39**. That is before pruning;
+never describe such a survivor as validated based on `bench/remote/fe2_run.py:181–192` alone.
