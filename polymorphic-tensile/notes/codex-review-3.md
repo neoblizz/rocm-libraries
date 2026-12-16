@@ -189,3 +189,69 @@ failures, not evidence of corruption in the measurements**:
   ingestion as well (`load_probe,load_rows` currently key or filter CSVs
   without testing completeness). The independent reduction will test the
   actual packets and distinguish them from this fault injection.
+
+## Round 7 — independent service identification audit
+
+[R] `OPENBLAS_NUM_THREADS=1 tools/codex_review_service.py 3c43faad9d2`
+checks the committed `graph/codex-2/{gate,measure,service}.txt` bytes,
+all identification hashes, both manifests and their prediction hashes.
+`publication,local,gates,remote,measure,verify` do not call the target's
+reader or fitter. `challenge` alone imports its raw reader. The score
+commit follows `ec576e6a2fc` without changing those bytes. No new device
+run. Keeping model prices out of the review feed until both freezes.
+
+[V/R] `tools/codex_graph2_device/incumbent.cpp:86–149,210–298,311–345`
+binds actual main and post function, launch count, geometry, pointers,
+split, packed words, dimensions and scalar values. The two shapes use
+scoped index 729, UID 366143595342083825 in **both** arms. Main groups
+136→136 and 124→992; the latter needs the post kernel and 16,252,928 B of
+workspace. The packed main word changes from 18874369 to 1 or 8, not a
+change of incumbent. `getAlgosFromIndex` establishes a pinned probe, not
+that the full release heuristic would select this solution on either new
+shape. Do not generalize the pin to top-1 dispatch.
+
+[R] `exact_digest` reconstructs the complete expected half matrix from
+`Problem::fill` in column-major order: all four exact controls per problem
+match in gate **and** timing logs (hash prefixes `7a81fec906edc45e`,
+`ba6fb547fbad4f36`). `Arm::gate` checks every finite element by bytes on
+replicated inputs and compares independent prefill digests. Edited rows
+and columns have zero differences; OFF row controls have 6,464 and 4,224.
+The recorded counts support both axes on those fills and pins only. This
+is not an accuracy test of arbitrary random inputs.
+
+[R] 72 local slots (9 mirrored four-slot blocks per contrast), 942 mains
+per arm including 6 validations, 942 posts on split only. For the separate
+90-slot service trace, `tools/codex_graph2_device/service.cpp:25–65,101–153`
+and `signature,remote` agree even on the last launch's returned ticket
+sum: each bank contributes the integers from `(R-1)*38*steps` through
+`R*38*steps-1`, R=64. All durations round-trip as single-precision event
+milliseconds converted to µs/call, 48 or 64 timed calls. Medians use paired
+arithmetic means, not ratios of marginal medians:
+
+| Measured edit/control | latency % | median abs control % | paired SD pp |
+|---|---:|---:|---:|
+| USO1/same pin OFF | +12.187586 | 1.562099 | 1.285483 |
+| USO1+split8/same pin OFF | +81.326923 | .885676 | .773878 |
+| dependent 128/64 | +87.912237 | .565456 | .549694 |
+| ticket 128/64 | +94.889128 | .082963 | 1.028105 |
+
+[R/D] `coefficients,solve,prices` solve the two declared linear constraints
+and recover both service estimates and prior/inverse prices. Centered
+log-log differences agree with the published Jacobian (det .0339211,
+condition 2.62). This is conditional on the fixed exposure assumptions,
+not validation of them; two equations leave no independent residual.
+For the remote increments the **maximum** implied intercept over nine
+blocks is 1.16643 or 2.55333 µs, both below the **minimum** zero-step
+4.52190 µs. The ticket and empty probes are not even the same kernel or
+grid. No common dispatch intercept or GEMM transfer is established.
+
+[R] **Four of 18 synthetic contradictions pass** the pre-digest
+`tools/codex_graph2_probe.py:read_local` when gate and timing are damaged
+consistently. Substitute another 64-hex digest throughout one exact fill;
+set nonzero=1 with zero differences for all rows or all columns; or set
+OFF row differences to 557,055. A uniform axis forces the nonzero count
+to be a multiple of its length, and each column has at least one matching
+row (the origin). Require the exact digest and these necessary count
+bounds. The actual recordings pass. `tools/codex_graph2_identify.py:admitted`
+also checks the original bytes by hash: these are **not** bypasses of
+that post-publication check. Recheck with `--strict` after correction.
