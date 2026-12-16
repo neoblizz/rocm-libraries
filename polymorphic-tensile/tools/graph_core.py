@@ -157,15 +157,21 @@ PRIOR_CONSTANTS = {
                     "meaning": "fixed per-launch cost of the Stream-K kernel over the "
                                "data-parallel one (flag/partials setup, persistent loop)",
                     "provenance": "prior: 0"},
-    "t_fixed_us": {"value": 5.5, "unit": "us",
+    "t_fixed_us": {"value": 0.0, "unit": "us",
                    "meaning": "part of a measured kernel time that does not scale with the "
                               "critical path (launch, first-load and store latency)",
-                   "provenance": "prior: measured single-tile single-iteration kernels on "
-                                 "gfx950 (cells 6 and 7: 5.5 and 5.6 us, notes/feature-enable.md "
-                                 "section 11.4)"},
-    "ws_atomic": {"value": 0.0, "unit": "fraction",
-                  "meaning": "queue/steal atomic cost of WorkQueueStealing",
-                  "provenance": "prior: 0 (notes/streamk-graph-edit.md section 5 bound)"},
+                   "provenance": "untrained prior 0.  NOT the 5.5/5.6 us single-tile kernels of "
+                                 "notes/feature-enable.md 11.4: those are Stream-K P2 cells and "
+                                 "would leak into the held-out Stream-K fold (Codex 07:28)"},
+    "sk_tile_us": {"value": 0.0, "unit": "us per tile segment",
+                   "meaning": "persistent-loop cost per tile segment on a Stream-K worker's "
+                              "critical path (re-entry, partial-tile prologue/epilogue)",
+                   "provenance": "untrained prior 0"},
+    "ws_probe_us": {"value": 0.0, "unit": "us",
+                    "meaning": "stealing adds one queue probe per worker (codex-ws pops Q->S "
+                               "grow by exactly G: notes/codex-ws.md:254-258), so its cost is a "
+                               "fixed time on the critical path, not a fraction",
+                    "provenance": "untrained prior 0"},
     "pow2_alias": {"value": 0.0, "unit": "fraction",
                    "meaning": "empirical stagger cost at compute-bound power-of-two K*bpe",
                    "provenance": "empirical edge; magnitude only from measurements in the "
@@ -438,7 +444,9 @@ V2_NODES = [
     _node("KERNEL_FIXED_LATENCY", "mechanism",
           expr="t_work = T_base - t_fixed_us: only the work part scales with the critical path"),
     _node("SK_SETUP_COST", "mechanism", expr="dT = sk_fixed_us per launch"),
-    _node("QUEUE_ATOMIC", "mechanism", expr="ws_atomic per launch"),
+    _node("QUEUE_ATOMIC", "mechanism", expr="ws_probe_us / T_base (one extra probe per worker)"),
+    _node("PERSISTENT_TILE_OVERHEAD", "mechanism",
+          expr="sk_tile_us x tile segments on a Stream-K worker's critical path"),
     _node("STEAL_BOUND", "mechanism", expr="|gain| <= 1/ceil(T/G) (notes/streamk-graph-edit.md 5)"),
     _node("POW2_K_ALIAS", "mechanism", empirical=True,
           expr="stagger costs pow2_alias when rho<0.5 and K*bpe in {16384, 32768}",
@@ -651,6 +659,14 @@ V2_EDGES = [
     _edge("perf:KERNEL_FIXED_LATENCY->TIME", "KERNEL_FIXED_LATENCY", "TIME", "perf", sign="0",
           magnitude={"form": "dilutes every critical-path change by t_work/T_base",
                      "params": ["t_fixed_us"]}),
+    _edge("perf:StreamK->PERSISTENT_TILE_OVERHEAD", "StreamK", "PERSISTENT_TILE_OVERHEAD", "perf",
+          sign="+", magnitude={"form": "sk_tile_us x segments / T_base", "params": ["sk_tile_us"]},
+          regime={"unconditional": True},
+          provenance=[{"type": "measurement", "at": "data/codex_ws_measured.csv (Q/A grows with "
+                                                    "the items per worker: cells 8, 24)"}],
+          confidence="low"),
+    _edge("perf:PERSISTENT_TILE_OVERHEAD->TIME", "PERSISTENT_TILE_OVERHEAD", "TIME", "perf",
+          sign="+", magnitude={"form": "additive us"}, regime={"unconditional": True}),
     _edge("perf:StreamK->SK_SETUP_COST", "StreamK", "SK_SETUP_COST", "perf", sign="+",
           magnitude={"form": "ln(1 + sk_fixed_us/T_base)", "params": ["sk_fixed_us"]},
           provenance=[{"type": "measurement", "at": "notes/feature-enable.md 11.4 (gfx950 inert "
@@ -659,7 +675,7 @@ V2_EDGES = [
           sign="-", magnitude={"form": "|gain| <= 1/ceil(T/G); 0 on an idle machine"},
           provenance=[{"type": "derivation", "at": "notes/streamk-graph-edit.md section 5"}]),
     _edge("perf:WorkQueueStealing->QUEUE_ATOMIC", "WorkQueueStealing", "QUEUE_ATOMIC", "perf",
-          sign="+", magnitude={"form": "ws_atomic", "params": ["ws_atomic"]}),
+          sign="+", magnitude={"form": "ws_probe_us / T_base", "params": ["ws_probe_us"]}),
     _edge("perf:StaggerU->POW2_K_ALIAS", "StaggerU", "POW2_K_ALIAS", "perf", sign="+",
           empirical=True, magnitude={"form": "pow2_alias", "params": ["pow2_alias"]},
           regime={"rho_lt": 0.5, "k_bytes_in": [16384, 32768]},
@@ -1471,19 +1487,23 @@ def streamk_structure(cell):
         s = int(cell.get("sk_parts") or 1)
         grid_src = "explicit (edit)"
         if s <= 1:
-            sk_path, n_inside, fix = math.ceil(T / max(1, min(G, slots))) * I, 0, 0.0
+            segs = math.ceil(T / max(1, min(G, slots)))
+            sk_path, n_inside, fix = segs * I, 0, 0.0
         else:
-            sk_path = math.ceil(T * s / G) * math.ceil(I / s)
+            segs = math.ceil(T * s / G)
+            sk_path = segs * math.ceil(I / s)
             n_inside = T * (s - 1)
             fix = c_fix
         whole = s <= 1
     else:
         whole = pe["stratum"].startswith(("S0", "S4w")) or G == T
         if whole:
+            segs = math.ceil(T / max(1, min(G, slots)))
             sk_path, n_inside, fix = math.ceil(T / slots) * I, 0, 0.0
         else:
             L = math.ceil(T * I / G)
             sk_path = L
+            segs = L // I + (2 if L % I else 0) if L >= I else (2 if I % L else 1)
             n_inside = sum(1 for j in range(1, G) if j * L < T * I and (j * L) % I)
             fix = c_fix if n_inside else 0.0
     ws = (M * K * bpe + N * K * bpe_b) * B
@@ -1494,7 +1514,7 @@ def streamk_structure(cell):
     traffic_sk = (ws if tier == "DRAM" else panel) + fix_bytes
     traffic_inc = (ws if tier == "DRAM" else panel) + red_inc
     return {"dp_path": dp_path, "sk_path": sk_path, "fix": fix, "n_inside": n_inside,
-            "whole": whole, "tier": tier, "grid_used": G, "grid_source": grid_src,
+            "whole": whole, "tier": tier, "grid_used": G, "grid_source": grid_src, "segs": segs,
             "bw_tier_Bpus": bw, "traffic_sk": traffic_sk,
             "traffic_inc": traffic_inc, "path_ratio": (sk_path + fix) / dp_path,
             "t_est_us": regime(cell)["t_est_us"], **pe}
@@ -1504,16 +1524,17 @@ def streamk_from_structure(sk, k, wqs=False, base_us=None):
     """Relative time change of the Stream-K edit from its structure and the measured base.
 
     t_work = T_base - t_fixed_us scales with the critical path, floored by the tier bandwidth
-    (BW_SATURATION); the Stream-K launch adds sk_fixed_us; stealing adds ws_atomic."""
+    (BW_SATURATION); the Stream-K launch adds sk_fixed_us, every tile segment on a worker's
+    critical path sk_tile_us, and stealing one probe per worker (ws_probe_us)."""
     t_base = base_us or (sk["t_est_us"] + k["t_fixed_us"])
     work = max(0.05 * t_base, t_base - k["t_fixed_us"])
     t_sk = max(work * sk["path_ratio"], sk["traffic_sk"] / sk["bw_tier_Bpus"])
     if sk["whole"] and sk["dp_path"] == sk["sk_path"]:
         t_sk = work                                      # same decomposition: inert
-    d = (t_sk - work + k["sk_fixed_us"]) / t_base
+    t_sk += k["sk_tile_us"] * sk["segs"]                 # PERSISTENT_TILE_OVERHEAD
     if wqs:
-        d += k["ws_atomic"]
-    return d
+        t_sk += k["ws_probe_us"]                         # QUEUE_ATOMIC: one probe per worker
+    return (t_sk - work + k["sk_fixed_us"]) / t_base
 
 
 def streamk_delta(cell, k, base_us=None):
@@ -1548,7 +1569,9 @@ def predict(base_cell, ops, k=None, base_us=None, graph=None):
         return {"delta_pct": 100 * math.expm1(dlog), "dlog": dlog, "paths": paths,
                 "closure": trace, "refusals": refusals, "edited": edited, "streamk": sk}
     if edited.get("WQS") and base_cell.get("WQS", 0) == 0 and base_cell.get("TPS") == "SK":
-        dlog = math.log1p(k["ws_atomic"])
+        t_base = base_us or base_cell.get("base_us") or (regime(edited)["t_est_us"] +
+                                                          k["t_fixed_us"])
+        dlog = math.log1p(k["ws_probe_us"] / t_base)
         paths.append(("add_node(WorkQueueStealing) -> STEAL_BOUND (0 on idle) + QUEUE_ATOMIC -> TIME",
                       dlog))
         return {"delta_pct": 100 * math.expm1(dlog), "dlog": dlog, "paths": paths,
