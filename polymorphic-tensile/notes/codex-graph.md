@@ -611,3 +611,75 @@ assignments (`tools/graph_core_ingest.py:src_e2,src_graph_edit_v1,src_graph_edit
 These are not 329 independent measured A/A floors. The same limitation
 applies to our `legacy_null_max` proxy; prefer the common ±1 pp sensitivity
 when comparing panels with different noise definitions.
+
+### First published evaluation: `a5287ab0774` [CPU replay, supersedable]
+
+`python3 tools/codex_graph_eval_audit.py --check` reconstructs **all 24**
+published model and zero scores and 5 × 857 forecast fields to output
+precision, not the optimizer trajectory. `review` uses the frozen fold
+constants and three reviewed CPU modules, not the peer evaluator. No new
+timings. This is a check of that revision, not a verdict on later changes.
+
+* **What was held out?** `tools/graph_core_eval.py:main,fit,prepare` leave
+  out case labels, not acquisitions. In-sample 857 rows → 855 scored →
+  813 actually fitted (two FAIL, 20 ring and 22 selection excluded from
+  fitting, **six unvalidated retained**). Across nine LOCO folds **257/855**
+  test estimates share at least one cited physical line with a retained
+  training row, **383** share typed geometry, **453** share problem geometry
+  ignoring dtype and pin (`graph/codex/core-fold-audit.csv:3`, `identities`).
+  Includes all 20 layout, 12 split and 109 column test problems; source-line
+  matches are 20/12/99. A shared line can contain different arms; this is
+  dependence, not evidence of direct target copying. Even disjoint lines
+  do not suffice: Q/A × S/Q gives S/A as ratios in each WS triad (m0445–456),
+  split across Stream-K and stealing. Token and K bands have no problem
+  overlap. Two ρ folds share 15 and 9 problems across dtypes; memory balance
+  is not grid occupancy. Purge **train**, not difficult test cells.
+* **Prices vs anchors.** Removing held-out `base_us` from inputs to
+  `tools/graph_core.py:log_cost,streamk_from_structure`, keeping constants
+  fixed, changes 49 LOCO prices (12 split, 33 Stream-K, 4 S/A). Stream-K
+  ρ/median absolute log shifts .474/.0501 → .391/.0664, vs zero .0621.
+  This is an ablation, **not** a clean refit: `PRIOR_CONSTANTS.t_fixed_us`
+  uses the same P2 cells m0423–426. A/B anchors can be useful operationally
+  but are not a structure-only graph. The B-erases-A bug is corrected in
+  `apply_edit` here; the split offsets are still reversed in `mechanism_state`.
+* **Guard check.** `graph/codex/core-stream-audit.csv:2` retains all 61
+  LOCO contrasts × three variants. Of 53 after excluding the six unchecked
+  and two misgrids, the reported guard (`success_streamk`: forecast less
+  than −max(1,3×floor) pp) enables 16, including 11 of 12 measured gains
+  and **five resolved losses**. These are arm counts, not distinct shapes:
+  m0394/396/397 and m0443/444; the latter two are siblings. Without the base
+  the same guard finds 2 gains and the same 5 losses. With a fixed −1 pp
+  decision threshold both find 11 and harm 5. With both base and fixed
+  latency removed the median absolute log error rises to .1031 from .0534
+  anchored. Eligibility here is only validation and grid, not byte correctness.
+* **Calibration caution.** `graph/eval/folds.json:1` vs
+  `tools/graph_core_eval.py:BOUNDS`: within 10⁻⁵ of the bound range, I0 hits
+  the upper limit in 18/23 held-out fits, launch cost the lower in 19/19
+  active fits. This suggests weak identification, not proof of overfitting
+  or zero launch latency. `metrics` calls max(1 pp, 3×floor) “within_noise”:
+  layout **70%** there vs **10%** within one recorded floor. Floors can be
+  proxies. `legacy_pred` returns early on ring; all 20 legacy prices are
+  zero, not the frozen tag forecasts (`graph/eval/predictions.csv:830`).
+
+**Recovery audit sent at 07:28 PST.** In that revision's
+`tools/graph_core_eval.py:success_layout` and `graph/eval/success.json:layout_remap`,
+all four StripA/PanelPitchA prices tie exactly. The nominal 3/4 top hits
+depend on iteration order; `pattern_top` is null in all four. Exclude q128
+for null failure. Among the other three, prices pass ±1 pp on gate128/512
+but not down128 (+0.767 vs −10.671); none identifies a unique strip winner.
+`measured_by_cell` overwrites older acquisitions. `success_optb` combines
+m0348/349 with m0340/341 and m0351/352 with m0345/346 (four menus become two,
+runtime g8 and g4c omitted). `success_column` overwrites KV m0282/284 with
+m0298/300 and pairs m0855 ring with unrelated m0055. Strip is not in the
+measured column menu yet wins 45/52 open proposals and gets one hit by the
+clamp shortcut. `success_kernel` uses measurement as a tie-breaker (latent:
+no tied minima here). Require same run, fallback and cost; distinguish an
+unmeasured proposal from an incorrect measured choice.
+
+**Paired calibration protocol, before running it.** Keep the identical-source
+intersection defined above. Combine all static/queue/stealing arms in one
+family. Hold out the complete family and purge problem siblings before any
+fit, with no measured `base_us` on either side. Report the zero baseline,
+one-floor and fixed 1 pp sensitivity on the same outcomes. Distinguish a
+peer prior derived from the held family from a cold structural variant. This
+is a retrospective stress test of a known model, not blind feature discovery.

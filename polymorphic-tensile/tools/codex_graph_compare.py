@@ -16,6 +16,7 @@ from codex_graph_evidence import OUT, check, collect, publish, table
 from codex_graph_model import metrics, pattern, trace, widths
 
 
+EVALUATION = 'a5287ab0774aa85d9e249759ee6a292fcfc89ffe'
 ACTIONS = {
     'uso1': 'clamp', 'uso2_col': 'column', 'v1_su0': 'clamp', 'v1b_su0': 'clamp',
     'v2_su0_incumbent': 'clamp', 'env_su0': 'clamp', 'env_map0': 'map0', 'env_map1': 'map1',
@@ -66,16 +67,23 @@ def matches(revision):
         yield panel, row, peer
 
 
-def compare(directory):
+def load_peer(directory, revision):
+    check(revision in (FIRST, EVALUATION), 'unreviewed model revision')
     tools = Path(directory) / 'tools'
     tools.mkdir()
     for module in ('graph_core', 'graph_core_ingest', 'feature_enable'):
+        check(module not in sys.modules, 'run each peer revision in a fresh process')
         path = f'tools/{module}.py'
-        (Path(directory) / path).write_text(text(FIRST, path))
+        (Path(directory) / path).write_text(text(revision, path))
     sys.path.insert(0, str(tools))
     import graph_core
     import graph_core_ingest
 
+    return graph_core, graph_core_ingest
+
+
+def compare(directory):
+    graph_core, graph_core_ingest = load_peer(directory, FIRST)
     prior = graph_core.load_constants(None)
     for panel, row, peer in matches(FIRST):
         cell = graph_core_ingest.row_cell(peer)
