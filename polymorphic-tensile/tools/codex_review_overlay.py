@@ -54,7 +54,14 @@ def schema(snapshot):
 
 
 def cited(source):
-    path, spec = source.rsplit(':', 1)
+    timing, separator, context = source.partition('; ')
+    if separator:
+        require(re.fullmatch(r'data/[\w-]+\.(?:csv:[1-9]\d*|json#\d+)', context), source)
+    composite = re.fullmatch(r'(origin/pt/[\w-]+@[0-9a-f]+:polymorphic-tensile/)graph/edits/'
+                             r'[\w-]+\.json#measurements\[\d+\] \((data/[\w-]+\.json:[\d,-]+)\)', timing)
+    if composite:
+        timing = ''.join(composite.groups())
+    path, spec = timing.rsplit(':', 1)
     refs = []
     for token in spec.split(','):
         require(re.fullmatch(r'[1-9]\d*(?:-[1-9]\d*)?', token), (source, token))
@@ -101,6 +108,8 @@ def ledger(snapshot):
                         ('no baseline', lambda row: not row['base_us'])]:
         ids = [row['mid'] for row in accepted if test(row)]
         print('valid=yes', label, len(ids), ids[:2])
+    accepted = [row for row in accepted if not row.get('exclude')]
+    print('valid=yes and not explicitly excluded', len(accepted))
     slots = {row['mid']: cited(row['source']) for row in accepted}
     problem = {row['mid']: [key(row, PROBLEM)] for row in accepted}
     for partition in ('case', 'token_band', 'k_band', 'rho_band'):
@@ -121,6 +130,27 @@ def ledger(snapshot):
 
 def drift(rows, previous):
     prior = list(previous.csv('graph/measurements.csv').values())
+    if 'mid_a5dd3377f7b' in rows[0] and 'mid_a5dd3377f7b' not in prior[0]:
+        old = {row['mid']: row for row in prior}
+        linked = [row for row in rows if row['mid_a5dd3377f7b']]
+        aliases = unique(linked, 'mid_a5dd3377f7b')
+        require(len(old) == len(prior) and aliases <= old.keys(), 'unknown crosswalk')
+        fields = 'edit_id arch M N K batch shape selection solution meas_pct'.split()
+        narrower, modified = [], Counter()
+        for row in linked:
+            origin = row['mid_a5dd3377f7b']
+            before = old[origin]
+            require(key(row, fields) == key(before, fields), origin)
+            physical = set(cited(row['source']))
+            earlier = set(cited(before['source']))
+            require(physical <= earlier, origin)
+            if physical < earlier:
+                narrower.append(origin)
+            modified.update(name for name in ('dtype', 'source', 'edit', 'base_edit', 'case')
+                            if row[name] != before[name])
+        print('previous', previous.rev[:11], 'linked', len(linked), 'retired', sorted(old.keys() - aliases),
+              'narrowed', sorted(narrower), 'metadata revisions', dict(modified))
+        return 0
     original = {row['mid']: key(row, FRAME) for row in prior}
     revised = {row['mid']: key(row, FRAME) for row in rows}
     changed = sorted(name for name in original.keys() & revised.keys() if original[name] != revised[name])

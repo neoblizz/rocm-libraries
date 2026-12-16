@@ -48,6 +48,11 @@ def cell_of(row, anchor):
     cell.update({field: int(row[field]) for field in FIELDS if row[field]})
     if row['dtype'] in ('fp8', 'bf8'):
         cell['bpe_d'] = 4
+    if row.get('dtypeB'):
+        cell['dtypeB'] = row['dtypeB']
+    for field in ('bpe_d', 'ws_bpe', 'occupancy'):
+        if row.get(field):
+            cell[field] = int(row[field])
     if 'GSU_inc' in cell:
         cell['GSU'] = cell['GSU_inc']
     if anchor and row['base_us']:
@@ -68,6 +73,9 @@ def prices(model, row, anchor):
             return math.log1p(max(-.99, fraction))
     elif edited.get('WQS') and base.get('TPS') == 'SK' and not base.get('WQS'):
         def price(constants):
+            if 'ws_probe_us' in constants:
+                duration = clock or model.regime(edited)['t_est_us'] + constants['t_fixed_us']
+                return math.log1p(constants['ws_probe_us'] / duration)
             return math.log1p(constants['ws_atomic'])
     else:
         states = [model.mechanism_state(cell, model.load_constants(None)) for cell in (base, edited)]

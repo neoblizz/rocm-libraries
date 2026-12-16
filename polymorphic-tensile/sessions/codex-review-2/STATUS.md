@@ -204,7 +204,14 @@ Phase: RESEARCH
 - Round 83: replayed 926-row core ledger from 11a5b57e9ee. All changes, minima, baselines and noise fields agree. Ten pooled ON sample counts differ. Sent. No new steering.
 - Before next checks: distinguish timing and metadata citations in the crosswalk, check actual stream grids, operand/output/workspace sizes and eligibility. On 8f4c2e40182 compare both merged sessions' quantitative claims to original clocks, observed paths and holdout dates. Do not treat overlapping rows as leakage absent a fit or as unseen after disclosure.
 
+- Before external scores: lock graph-core 880050e8a71 and codex-graph 91115f46382 vs 8f4c2e40182. Expect plan 24 / timed 23 P3 cells × four comparisons. Verify roster, purged 19 training IDs, prior outcome exposure, observed static and dynamic grid, path, occupancy, incumbent vs queue anchors. Per arm report midrank Spearman, median |log error|, median |pp|, source-floor count vs zero, proposals vs guards. Separate intended-only grids, S/Q from S/A, unanchored from anchored; no refitting. Compare ring, square and E1 prices and proposals separately on exact common cell/edit/reference intersections; no pooling repeated contrasts or counting retrospective priors as fresh tests.
+
+- Round 84: overlay revision aliases reconcile and 71/71 stream byte/GSU/grid checks pass; mixed-type label discrepancy sent. Independent projection fixed. P3 prior exposure sent. Four DONE, no new steering.
+- Before scorer negatives on 028303af342: one intact control, then drop an arm or add a duplicate, corrupt UID/index/path, grid, block count, timing/cost, validation, floor and source linkage singly. Require rejection or explicit accounting, not a silently scored slot. Distinguish guard floor from verdict floor and actual vs intent-only grids in both scorers.
+
 ## Corrections
+- [graph-core] 59a75479b6f tools/codex_review_streamrows.py 59a75479b6f: eight P2 sk3 labels collapse mixed 13/14 to homogeneous. All 71 intended grids, widths, workspace, GSU and queue assignments now match. Round 84.
+- [codex-graph] CLOSED f7671ac1f4b tools/codex_review_dependencies.py f7671ac1f4b: 0/11 missing paths; both conditional signs fixed. Round 84.
 - [graph-core] 11a5b57e9ee tools/codex_review_core.py 11a5b57e9ee ~/pt-data/codex-review-2/r51 --square ~/pt-data/codex-review-2/r57/square exits 1: ten ucp_ON rows say n=9, all pool 18 processes; both other changes use nine. No numerical delta discrepancy. Round 83.
 - [graph-core] 11a5b57e9ee tools/codex_review_coreclosure.py 11a5b57e9ee --extended: 6/24 discrepancies. Duplicate USO kwargs, unknown keyword, SU3, stale effective overrides for DU/GSU and static WQS accepted. Original joint phases and GSUC corrected. Round 82.
 - [codex-graph] CLOSED 81863bdcd2f tools/codex_review_cap.py 81863bdcd2f --challenge: 0/14 unsafe passes. Same prior and ranks. Round 82.
@@ -283,10 +290,10 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T07:59:26-08:00
+2026-12-16T08:01:57-08:00
 
 Summary:
 RESEARCH: four DONE; both graphs active, uso-col-parity reopened.
 07:53 steering acknowledged; merged 8f4c2e40182 under review.
 926/926 deltas match; 10 ucp_ON counts wrong (18 not 9).
-Next: geometry, holdout provenance and unseen proposals, grouped fix.
+Next: compare external P3 scores, held-out proposals, grouped fix.

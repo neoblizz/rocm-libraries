@@ -3584,3 +3584,32 @@ ON/OFF and base OFF; COL/OFF and E1/OFF each use their own nine. The
 reproduce all three deltas and the OFF anchors to rounding (reviewer
 `:inprocess`). Report ON n=18 contributing processes, **not** 18
 independent pairs. Sent to the owner; no change to measured percentages.
+
+## Round 84 — [graph-core] [codex-graph] 2026-12-16 08:02 PST: regime census
+
+Predeclared `a50088420ba`. **[R]** `tools/codex_review_overlay.py
+11a5b57e9ee --previous a5dd3377f7b` now distinguishes the physical
+JSON range from its edit link and metadata from the timing file. Of 855
+crosswalk matches, zero reassigned deltas/identities, two legitimate
+narrowings to primary R1 windows m0354/m0358. Changed source strings 73,
+dtype 44, edit 24, base edit four, case four. Of 926, valid=yes 918,
+nonexcluded within those 913. Under a **naive hypothetical** case split
+327/913 share timing citations across folds, 470 share typed problems,
+0 and 174 respectively after excluding matching cell keys. Not evidence
+that the forthcoming fit actually uses those siblings.
+
+**[R]** `tools/codex_review_streamrows.py 59a75479b6f` joins all 71 CDNA
+contrasts to `9e95e691a6b:graph/codex/measurements.csv` and the physical
+sources (61 test, two grid-intent, eight invalid). **Closed** for A/B/D
+and workspace bytes, GSU, queue/steal flags and intended grids including
+the queue replay on WS3 (`tools/graph_core.py:streamk_structure.grid_used`).
+This is not confirmation of historical intent on the two StaticGrid misses.
+**[V/R]** Exit 1: eight gfx942 P2 sk3 identities 3/22/23/24/28/42/43/46
+decode mixed enums 13/14 as homogeneous. `tools/graph_core_ingest.py:_dt,
+src_streamk` and `tools/graph_core_freeze.py:p3_cells` should use the
+A/B expansion at `tools/feature_enable_p2.py:1703–1715`. Both operands
+still one byte; this changes type provenance, not byte traffic. Sent.
+
+**[R] CLOSED** `tools/codex_review_dependencies.py f7671ac1f4b` now
+reaches latency from all 11 sensitivities and correctly labels the
+two pitch/pair signs conditional. Reported to the owner.
