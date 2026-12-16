@@ -31,6 +31,7 @@ COMMON = '--rotating 512 --workspace 134217728'
 CAPS = {14: '63f8912b5ac146d080a49c3f7110910b04b5d5bae49681409cdc1ef56809e3df',
         15: 'ece57b485ec4e8a9e1211df687485657b0f36dda122a5f2df9968870e954c458',
         16: '644996d9f569b2ce9d5c4ecddd5bfbcc8ba0fcd2f0dd4884d6b8debf4d2c119f'}
+CAPS_V5 = 'ebaeabaf976a9693faef6ceae003f9b144bf3f9f29a7f0362c3a6a04f1ae20c0'
 
 
 def read(path, columns=None):
@@ -140,6 +141,14 @@ def discovery(block, meta, arch, request, incumbent, listed):
         match, = [pin for entry, pin in zip(entries, listed, strict=True) if entry.rstrip('\n') == winner[0].rstrip('\n')]
         count += int(match == incumbent)
     check_fields(meta, dict(inc_listings=count, n_solutions_listed=expected + len(winner)), 'discovery')
+
+
+def receipts(text, slots):
+    prefix, marker, body = text.partition('## time ')
+    expected = ''.join('## time {arm} b{block} p{pos} ok index={index} uid={uid} us={us}\n'.format(**row)
+                       for row in slots)
+    require(marker and marker + body == expected, 'timing receipts disagree')
+    return prefix
 
 
 def replay(meta, times, text, arch, cell, data, pins, repeats, *, cap=None, env='', common=COMMON, listed=None):
@@ -289,13 +298,18 @@ def fingerprints(root, archive):
     listed = [pins['inc'], pin(26, 'inc', 28, incumbent_code(root, 942, 26))]
     prediction = keyed(table(FREEZE, 'data/feature_enable_p3_fingerprint_pred.csv'), 'grid')
     require(set(prediction) == {(str(cap),) for cap in CAPS}, 'cap frame')
+    current = (archive / 'fp14v5').is_dir()
+    if current:
+        require(digest(archive) == CAPS_V5, 'changed v5 fingerprint frame')
     for cap, frozen in CAPS.items():
-        folder = archive / f'fp{cap}'
-        require(digest(folder) == frozen, (cap, 'archive changed'))
+        folder = archive / (f'fp{cap}v5' if current else f'fp{cap}')
+        require(current or digest(folder) == frozen, (cap, 'archive changed'))
         meta, = read(folder / 'meta.csv')
-        require(meta['guard'] == 'fail-closed-v4', 'wrong cap protocol')
+        require(meta['guard'] == ('fail-closed-v5' if current else 'fail-closed-v4'), 'wrong cap protocol')
         times = read(folder / 'timing.csv', TIME_KEYS)
         text = (folder / 'logs/cell111.log').read_text()
+        if current:
+            text = receipts(text, times)
         samples = replay(meta, times, text, 942, 111, data, pins, 6, cap=cap, env=f'TENSILE_PERSISTENT_MAX_CUS={cap}',
                          listed=listed)
         result = prediction[str(cap),]

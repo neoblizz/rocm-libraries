@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_real3.py R22 RUN950 IDS950.csv | R22 REMOTE942 --arch 942 [--overlap PANEL1] [--peer REV]."""
+"""Usage: codex_review_real3.py R22 RUN950 IDS950.csv | R22 REMOTE942 --arch 942 [--previous V3] [--peer REV]."""
 
 import argparse
 from collections import Counter
@@ -16,7 +16,7 @@ from codex_review_forecast import FREEZE, table
 from codex_review_guard import csv_rows, load, write_rows
 from codex_review_library import digest
 from codex_review_panel3 import (COMMON, TIME_KEYS, aligned, check_fields, contrasts, discovery, incumbent_code, inputs,
-                                 read, replay, slots)
+                                 read, receipts, replay, slots)
 from codex_review_phase3 import ARMS, CELLS, keyed
 from codex_review_queue import require
 from codex_review_records import LISTING, call, problem, schedule
@@ -27,7 +27,9 @@ BUILD = {950: 'dd2a44d8bd8606d296fdea99a9f2a88f10fd9beb8ab045324824c6ab9d7660cc'
 RUN950 = 'e6fc99c30f2938bbee0ea17eb147f456cb82d3cee5ed228b0e6206801b4a40aa'
 RUN950V5 = '99311c8c92f142d18c93e6915e47dda1e62fe1d7b28891fefaf86ad8f735f7ce'
 RUN942 = '45e82f00d96098657bc0f83ee4e07ba0f314eab720888f4e512ea9d0cd220ff6'
+RUN942V5 = '9787e6e5458a92d15938246ee5c85d96531a49f0dc388b47de26d0484496ed1f'
 PARTS = {'run942a': (3, 6, 8, 11, 12, 14, 15), 'run942b': (19, 20, 22, 26, 38, 41, 42), 'run942c': (6, 20)}
+PARTS_V5 = {'v5a': (3, 8, 11, 12), 'v5b': (14, 15, 19, 22), 'v5c': (26, 38, 41, 42), 'v5d': (6,)}
 LISTED = {950: {5: (8, 5), 8: (8, 5), 10: (28, 10), 28: (28, 10)}, 942: {26: (11, 26)}}
 
 
@@ -41,14 +43,6 @@ def build(path, arch):
     require(set(indexed) == {(str(cell), arm) for cell in CELLS[arch] for arm in ARMS}, 'build coverage')
     return {cell: {arm: {field: indexed[str(cell), arm][field] for field in ('index', 'uid', 'name', 'kernel')}
                    for arm in ARMS} for cell in CELLS[arch]}
-
-
-def receipts(text, slots):
-    prefix, marker, body = text.partition('## time ')
-    expected = ''.join('## time {arm} b{block} p{pos} ok index={index} uid={uid} us={us}\n'.format(**row)
-                       for row in slots)
-    require(marker and marker + body == expected, 'timing receipts disagree')
-    return prefix
 
 
 def check_cell(directory, arch, cell, data, pins, meta, slots):
@@ -167,6 +161,26 @@ def check942(root, archive, data, compiled):
     return {cell: samples[cell] for cell in CELLS[942]}
 
 
+def check942v5(root, archive, previous, data, compiled):
+    require(digest(archive) == RUN942V5, 'changed gfx942 v5 recording')
+    check942(root, previous, data, compiled)
+    earlier = {cell: previous / part / f'logs/cell{cell}.log' for part, cells in PARTS.items() for cell in cells}
+    pins = {cell: observed(root, log.read_text(), data, cell) for cell, log in earlier.items()}
+    samples = {}
+    for part, cells in PARTS_V5.items():
+        folder = archive / part
+        meta = read(folder / 'meta.csv')
+        records = read(folder / 'timing.csv', TIME_KEYS)
+        require([int(row['cell']) for row in records] == [cell for cell in cells for offset in range(48)], 'slots')
+        for cell, record in zip(cells, meta, strict=True):
+            require(cell not in samples and record['guard'] == 'fail-closed-v5', 'duplicate or wrong version')
+            times = [row for row in records if row['cell'] == str(cell)]
+            samples[cell] = check_cell(folder, 942, cell, data, pins, record, times)
+    require(set(samples) == set(CELLS[942]) - {20}, 'changed v5 partition')
+    print('gfx942 v5: cell 20 absent, all remaining bindings match the previous frame')
+    return {cell: samples[cell] for cell in sorted(samples)}
+
+
 def analyze(samples):
     ordered = {}
     for reference, edit, stats, blocks in contrasts(samples):
@@ -264,6 +278,11 @@ def compare_row(row, stats, incremental):
 
 
 def compare(results, predictions, rows):
+    if ('20',) in predictions and 20 not in results:
+        missing = rows.pop(('20', ''))
+        require(missing['verdict'] == 'not measured' and not any(missing[key] for key in
+                ('guard', 'cell_enable', 'meas_delta_mean', 'ws_increment')), 'phantom measurement or enable')
+        print('20 explicitly not measured, no peer recommendation')
     require(set(rows) == {(str(cell), arm) for cell in results for arm in ARMS[1:]}, 'peer coverage')
     verified = Counter()
     decisions = {}
@@ -350,11 +369,16 @@ def main():
     parser.add_argument('--arch', type=int, choices=(942, 950), default=950)
     parser.add_argument('--peer')
     parser.add_argument('--overlap', type=Path)
+    parser.add_argument('--previous', type=Path, help='required identity anchor for the separate v5 gfx942 panel')
     args = parser.parse_args()
     arch = args.arch
     data = inputs(args.root, arch)
     pins = build(args.ids, arch) if args.ids else None
-    if arch == 942:
+    if args.previous:
+        require(arch == 942, 'v3/v4 identity anchor applies only to gfx942')
+        verified = check942v5(args.root, args.run, args.previous, data, pins)
+        directories = [args.run / part for part in PARTS_V5]
+    elif arch == 942:
         verified = check942(args.root, args.run, data, pins)
         directories = [args.run / part for part in PARTS]
     else:

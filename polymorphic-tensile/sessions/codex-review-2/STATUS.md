@@ -129,7 +129,11 @@ Phase: RESEARCH
 
 - Round 48: strict replay of 36 synthetic counter files and launch logs, ten negative controls. Incidence graph yields 7/6/7 useful steals minimum on profiled G14 under stated counter assumptions without identifying logical queues with physical XCCs. At G15/16 zero-transfer count assignments exist. No timed-call claim. Codex parity implementation 6a62488a359 after freeze.
 
+- Round 49: 624 MI300X v5 production slots, 108 cap slots, all receipts and 61 validations checked; 20 absent. Both v5 frames: only six static decisions and no incremental gains. G14 result sent to p3. No steering change.
+- Before profiler driver negatives: mock only the subprocess on a real XCC dispatch and probe. Inject wrong grid/name, missing/duplicate or nonfinite counters, extra dispatch, truncated hot loop, invalid timestamp, bad host row, absent pin, failed call. Positive control must emit the exact number and timing units. Check exit and whether a damaged row survives separately.
+
 ## Corrections
+- [feature-enable-p3] 0c0eda414f1: notes round 49. V5 absent 20, 6 fifth B/A block −4.966% misses 5.040% floor, so only 11/12/15 have decisions on 942. S/Q 0/7/16 across v5 but not the same losses as v3/v4; don't mix panel identities.
 - [feature-enable-p3] 0c0eda414f1: tools/codex_review_xcc.py (notes round 48). Physical counters support a placement-independent positive lower bound at 14. Exact victim inversion (21/19/21; 13/18/13; 2/0/0) requires an additional placement assumption. Do not infer that mapping from wave totals or apply profiler counts to timed calls.
 - [polymorphic-tensile] b8d9dffca67: tools/codex_review_colpins.py, notes round 47. 10132 at N=8192 has 31 distinct OFF signatures despite 32 phases. Legacy FNV uniformity is not a byte comparison. Three FP8 source GSU −1 entries launched effective split one.
 - [feature-enable-p3] 1419ef4fe6c: notes round 46. Cell 30 is unresolved by the v4 two-metric rule, slower on v5 (1.759/1.588%, floor 1%). Six v5 S/Q losses, not five. Do not pool replicates or infer hot trace from log receipts.
@@ -172,10 +176,10 @@ Audit v5 MI300X/XCC snapshots, profile failure controls and independent predicti
 None.
 
 ## Last-updated
-2026-12-16T06:10:12-08:00
+2026-12-16T06:11:42-08:00
 
 Summary:
 RESEARCH: two DONE, three active/new, 05:53 steering acknowledged.
-Synthetic G14 transfers ≥7/6/7 without assuming queue↔XCC numbering.
-36 profiler dispatches checked; exact inversion conditional on placement.
-Next: MI300X v5, negative controls and independent forecasts.
+MI300X v5: 624 slots, plus 108 cap slots, 20 not measured.
+Both v5 panels: six static decisions, no incremental WS benefit.
+Next: profile driver controls and independent column forecasts.

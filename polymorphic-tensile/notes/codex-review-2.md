@@ -2124,3 +2124,40 @@ cycle and set the minimum to zero (round 2). Matching wave totals do not
 establish this identification. Even without it, G14's profiler calls
 provide positive evidence of useful redistribution. No such proof here
 for an unprofiled launch, for shipped exact cell 11, or for G15/G16.
+
+## Round 49 — [feature-enable-p3] MI300X v5 repeat and cap replicates
+
+Predeclared at `35f75f997d2` and `a400d135cc0`. **[R]** Separate v5
+recordings (`tools/codex_review_real3.py:check942v5,compare` and
+`tools/codex_review_panel3.py:fingerprints,receipts`). Same logged
+IDs, symbols, emitted names and actual v5 probe records checked; same
+942 compiled-library limitation as round 43. The first frame anchors
+identity **only**, not any of the times.
+
+```bash
+root="$HOME/pt-data/codex-review-2"
+python3 -B polymorphic-tensile/tools/codex_review_real3.py "$root/r22" \
+  "$root/r48/remote942" --arch 942 --previous "$root/r42/remote942" --peer 0c0eda414f1
+python3 -B polymorphic-tensile/tools/codex_review_panel3.py "$root/r22" --fingerprints "$root/r48/caps"
+```
+
+**[R/D]** Shards a/b/c/d: 192/192/192/48 ordered slots and receipts,
+52 validations on 13 cells. 20 **absent**, peer says `not measured`, no
+decision. All 39 edit rows reconcile. Only 11/12/15 still have a B decision:
+6 is faster on both metrics (−7.497/−7.188%) but its fifth block −4.9663%
+does not clear 5.0395%. Raw A-relative coverage 13/39, expanded 23/39.
+Together with round 46, v5 alone: **six static** decisions, **zero**
+dynamic or stealing decisions, 20/69 raw and 32/69 expanded coverage.
+
+* S/Q two-metric **0/1/12** here, **0/7/16** for both architectures v5.
+  Same aggregate as rounds 41/43 but **different cells**. Only 14 at 942
+  is a v5 loss (+2.076/+2.031% vs 1.734%, fifth block +1.390%); 12 and
+  41 no longer clear the floors. At 12 all six blocks are slower, ratio
+  +3.143/+3.812%, but the floor grew to 6.256%. This limits what can be
+  inferred even with the agreement of round 44. Five 950 losses are common
+  to both frames, none on 942. No mixing the most favorable cells.
+* Independently checked the 108 v5 fingerprint slots and nine validations.
+  G14/15/16, 621/613/617 hot: S/Q mean −15.940/−31.583/−0.106%, matched
+  −16.000/−31.377/−0.236%, vs −15.789/−31.579/0 predicted. S/A still
+  **24.40/19.61/15.19 times**. Timing order and dispatch tradeoffs remain
+  distinct from the profiler counts in round 48.
