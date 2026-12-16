@@ -14,7 +14,11 @@ price freezes precede their published results, and the arithmetic of
 both historical scoreboards holds. That does not make old labels new
 measurements. Graph-mag misses the rank criterion and narrowly loses to
 zero by problem. The service model's split-cost win reverses against the
-actual clamp. Neither model establishes parity or general bitwise USO.
+actual clamp. The additional split model also loses on recovery; even
+deleting its three penalties cannot express the six g4 gains. The
+re-anchored stream model wins by row on the mixed gfx942 panel but loses
+by problem and on pure Stream-K. Neither model establishes parity or
+general bitwise USO.
 
 | Question | Primary evidence in this review |
 |---|---|
@@ -22,6 +26,10 @@ actual clamp. Neither model establishes parity or general bitwise USO.
 | Were the actual launches, units and controls checked? | R6–9, R12, R28; bitwise scope in R7 |
 | Do the frozen magnitudes and scores reproduce? | R9–16, R19, R23, R30–31 |
 | Can the graph justify a compensating action? | R10, R17–18, R21–22, R27 |
+| Does the new split rule generalize or recover the clamp? | R33–42, R46–48, R52 |
+| Are the Stream-K anchors, signs and magnitudes supported? | R43–45, R49–54 |
+| Which milestones are immutable? | R32, R47, R52, R56 |
+| What must a viewer preserve? | R50, R55 |
 | Which corrections are still needed? | Current `sessions/codex-review-3/STATUS.md:Next`; original counterexamples kept below |
 
 [V] All commands run from `polymorphic-tensile/` using Python 3.12,
@@ -54,6 +62,40 @@ tools/codex_review_archive2.py "$service"
 tools/codex_review_dispatch2.py "$service"
 tools/codex_review_address2.py "$service"
 tools/codex_review_common2.py "$mag" "$service" --recovery --support
+```
+
+[V] Extension suite (R33–56). The four raw reductions and fault
+injections use the local evidence directories described in R8, R12,
+R36, R44 and R49, not a network connection. Faults are applied on
+temporary copies only. `--routing` intercepts solvers, not a refit.
+The last command is a **diagnostic**: add `--strict` to require no
+admitted faults (expected to fail at this revision; see R52).
+
+```sh
+export OPENBLAS_NUM_THREADS=1
+mag=7681cdafd90
+service=5343069f177
+tools/codex_review_pub3.py "$mag" "$service" --extended
+tools/codex_review_mag_guard.py "$mag" --strict
+tools/codex_review_mag_guard.py "$mag" --amendments --strict
+tools/codex_review_mag_guard.py "$mag" --aggregates --strict
+tools/codex_review_mag_guard.py "$mag" --comparison "$service" --strict
+tools/codex_review_tier3.py "$mag" "$service"
+tools/codex_review_tierraw.py "$mag" --times
+tools/codex_review_tierscore.py "$mag" --published
+tools/codex_review_tierfit.py "$mag" --routing
+tools/codex_review_tierfaults.py "$mag" --pipeline --strict
+tools/codex_review_tierback.py "$mag"
+tools/codex_review_tierrecovery.py "$mag" "$service"
+tools/codex_review_skprobe3.py "$mag"
+tools/codex_review_skdesign3.py "$mag" "$service"
+tools/codex_review_sktime3.py "$mag" --published
+tools/codex_review_skbounds3.py "$mag" --detail
+tools/codex_review_skfit3.py "$mag" --routing
+tools/codex_review_skback3.py "$mag"
+tools/codex_review_vizcases.py 9963a3679ea
+tools/codex_review_offline3.py --self-test
+tools/codex_review_skfaults3.py "$mag"
 ```
 
 ## Round 1 — December 16, 2026
@@ -1766,3 +1808,24 @@ resource and does not print raw addresses. A static pass cannot rule
 out arbitrary JS reconstruction. [H] On the generated file also inspect
 source and, where feasible, exercise it with CPU-only local rendering,
 network disabled and all requests outside the document blocked.
+
+## Round 56 — one publication check for all three acquisitions
+
+[R] `tools/codex_review_pub3.py 7681cdafd90 5343069f177 --extended`
+checks 66 immutable blobs at 27 milestones by Git ancestry, unique
+addition, co-publication and SHA-256 inventories. The 34 new pins
+cover the two additional designs, probes where published, archive
+manifests, cells, constants, predictions, sidecars and scores. No change
+to the five historical ledgers in `tools/codex_review_pub3.py:ARCHIVE`.
+Separately, the split score in R47 is pinned in **both** forms: added
+at `e9a9944fe9b`, corrected once at `939aa02960f` after the stream score.
+This is the only mutable path in the checked publication set. A change
+of parent IDs need not change the manifests, which bind paths and bytes.
+The check cannot establish the time of private reads or launches.
+
+[H] Run the extension commands together at those exact pins and retain
+the original historical reproductions. On the viewer branch compare
+the Python compensation and pattern offers to the actual recorded edit
+and control. In particular test whether an offer is merely a structural
+proposal, measured on another case, or supported for this case. Do not
+infer validation, dispatchability or bitwise behavior from a matching ID.

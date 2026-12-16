@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_pub3.py MAG_REV SERVICE_REV — audit immutable milestones, not wall-clock execution."""
+"""Usage: codex_review_pub3.py MAG_REV SERVICE_REV [--extended] — publication order, not wall-clock execution."""
 
 import argparse
 from hashlib import sha256
@@ -26,6 +26,24 @@ SERVICE = (
     ('service.txt', 'identification.json', 'identified.csv', 'identified.json'),
     ('scored.csv', 'scores.csv'), ('dispatch.csv', 'dispatch-summary.csv'), ('common-roster.csv',),
     ('exposure.csv', 'split-bounds.csv'), ('peer-rows.csv', 'peer-scores.csv'), ('recovery.csv',),
+)
+EXTENSIONS = (
+    ('data/graph_mag_split_set_gfx1201.csv', 'data/graph_mag_split_probe_gfx1201.csv',
+     'graph/edits/graph-mag-split-frozen.json'),
+    ('data/graph_mag_split_raw_manifest.txt',),
+    ('graph/graph-mag-split-constants.json', 'graph/edits/graph-mag-split-heldout-frozen.json',
+     'graph/eval/graph-mag-split-heldout.csv', 'graph/eval/graph-mag-split-heldout.csv.sha256',
+     *(f'data/graph_mag_split_cells{mode}_gfx1201.csv{suffix}' for mode in ('', '_log', '_median', '_s2')
+       for suffix in ('', '.json')),
+     *(f'graph/eval/graph-mag-split-score{mode}.json' for mode in ('', '-log', '-median', '-s2'))),
+    ('graph/eval/graph-mag-split-composite.json',),
+    ('data/graph_mag_sk_idset_gfx942.csv', 'graph/edits/graph-mag-sk-frozen.json'),
+    ('graph/eval/graph-mag-split-lowo-folds.json', 'graph/eval/graph-mag-split-choice-check.json'),
+    ('data/graph_mag_sk_cells_gfx942.csv', 'data/graph_mag_sk_raw_manifest.txt', 'graph/graph-mag-sk-constants.json',
+     'graph/eval/graph-mag-sk-lopo-folds.json', 'graph/eval/graph-mag-sk-disjoint-recheck.json'),
+    ('graph/edits/graph-mag-sk-heldout-frozen.json', 'graph/eval/graph-mag-sk-predictions.csv',
+     'graph/eval/graph-mag-sk-predictions.csv.sha256'),
+    ('graph/eval/graph-mag-sk-scoreboard.json',),
 )
 ARCHIVE = ('graph/measurements.csv', 'graph/eval/predictions.csv', 'graph/codex/measurements.csv',
            'graph/codex/p3-replay.csv', 'graph/codex/v3-prices.csv')
@@ -70,10 +88,28 @@ def chain(snapshot, prefix, groups, expected):
     print('immutable blobs', len(checksums), 'manifest', expected)
 
 
+def extensions(snapshot):
+    before(introduced(snapshot, MAGNITUDE[-1][0]), introduced(snapshot, EXTENSIONS[0][0]))
+    chain(snapshot, '', EXTENSIONS, '0b7cbec80cbb01ccfaaf259135823eccf190c2cf574c613068fa421014ab256d')
+    report = 'graph/eval/graph-mag-split-heldout-score.json'
+    corrected, change, original, addition = changes(snapshot, [report])
+    require(change == 'M\tpolymorphic-tensile/' + report and addition == 'A\tpolymorphic-tensile/' + report,
+            'unexpected report history')
+    require(introduced(snapshot, EXTENSIONS[3][0]).rev == original, 'report order')
+    before(introduced(snapshot, EXTENSIONS[-1][0]), Snapshot(corrected))
+    for revision, expected in ((original, '756dbc0dc1e07163cd6ea0f468efc248323670696847fb502c0ee893679ab098'),
+                               (corrected, '8aa9f3d827a095c3c183ef0f3d16c5344ed6ed6ecced566dd236f0d7332d82ec')):
+        require(sha256(Snapshot(revision).text(report).encode()).hexdigest() == expected, 'report drift')
+    print('R47 historical -> corrected score', original[:11], corrected[:11])
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('magnitude')
     parser.add_argument('service')
+    parser.add_argument('--extended', action='store_true')
     args = parser.parse_args()
     chain(Snapshot(args.magnitude), '', MAGNITUDE, 'bc38a4689a4ad44ad8a43081fe016948a7b19a0dc1ba2f9c2ca05ca834cda158')
     chain(Snapshot(args.service), 'graph/codex-2/', SERVICE, '37c615736909f065e2cf32c6eb503001b7a1f597c26b904f2bbbd04a3a8034d0')
+    if args.extended:
+        extensions(Snapshot(args.magnitude))
