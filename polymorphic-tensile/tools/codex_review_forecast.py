@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_forecast.py R22 [--host] [--overlap SAMPLES_JSONL] (CPU only)."""
+"""Usage: codex_review_forecast.py R22 [--host] [--overlap SAMPLES_JSONL] [--historical] (CPU only)."""
 
 import argparse
 from collections import Counter
@@ -174,11 +174,36 @@ def overlap(packets, path):
     print('other panel only:', sum(counts.values()), 'packet matches')
 
 
+def historical():
+    counts = Counter()
+    for arch, cells in [(942, (6, 11, 12, 15)), (950, (11, 25, 26))]:
+        frozen = keyed(table(BASE, f'data/feature_enable_p2_frozen_gfx{arch}.csv'), 'cell')
+        measured = keyed(table(BASE, f'data/feature_enable_p2_measured_gfx{arch}.csv'), 'cell', 'arm')
+        for cell in cells:
+            source, result = frozen[str(cell),], measured[str(cell), 'sk3']
+            require(result['guard'] == 'enable' and result['edit_effective'] == 'StaticGrid', 'static only')
+            tile_m, tile_n, depth, width, tiles, grid, iters, dp = (int(source[key]) for key in
+                ('mt0', 'mt1', 'depthu', 'ws_bpe', 'tiles', 'sk_grid', 'iters', 'dp_path'))
+            require(grid > tiles and grid % tiles == 0 and int(result['edit_final']) == grid, 'split mismatch')
+            factor = grid // tiles
+            first, second = [BYTES[int(source[key] or source['pt_DataType'])] for key in ('pt_DataTypeA', 'pt_DataTypeB')]
+            fix = 2 * tile_m * tile_n * width / (depth * (tile_m * first + tile_n * second))
+            low, high = (ceildiv(iters, factor) + fix) / dp - 1, (factor + 1) * fix / dp
+            measured_mean = float(result['meas_delta_mean'])
+            counts['original negative'] += float(source['predicted_delta']) < 0
+            counts['adjusted negative'] += low + high < 0
+            counts['nominal inside'] += low <= measured_mean <= high
+            print('static', arch, cell, 'nominal low/mid/high, archived mean %',
+                  *[round(value * 100, 4) for value in [low, (low + high) / 2, high, measured_mean]])
+    print('static sensitivity', dict(counts))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('root', type=Path)
     parser.add_argument('--host', action='store_true')
     parser.add_argument('--overlap', type=Path)
+    parser.add_argument('--historical', action='store_true')
     args = parser.parse_args()
     report = args.root / 'replay/report.csv'
     check_snapshot(args.root / 'panel', report)
@@ -196,6 +221,8 @@ def main():
     fingerprints()
     if args.overlap:
         overlap(packets, args.overlap)
+    if args.historical:
+        historical()
     if args.host:
         for cap in (14, 15, 16):
             tiles, _, _, partial, *words = packets[942, 8]

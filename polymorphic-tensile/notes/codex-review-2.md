@@ -1282,3 +1282,33 @@ in `bench/remote/fe2_run.py:342–363` searches up to the **number requested**,
 not the stored offset of S (+3); it need not fail the cell for missing S.
 Require both pinned indices. This tests that driver revision, not a claim
 that a subsequent fingerprint run used it or lacked S. Steering sent.
+
+## Round 28 — [polymorphic-tensile] static bound sensitivity and timing units
+
+Predeclared at `b6031f1ac53`. **[R/D]** Run
+`tools/codex_review_forecast.py "$HOME/pt-data/codex-review-2/r22" --historical`.
+Revisiting **only** the seven historical static wins, with nominal operand
+widths as in round 24 but the **static** endpoints from
+`tools/feature_enable.py:predict_entry`, preserves all seven inside their
+intervals even without noise expansion. Only 942:12 and 15 change. The
+former midpoint moves −13.5%→−10.83%; the latter **−9.0%→+1.67%**.
+Hence five negative in this sensitivity analysis; the original frozen six
+in `notes/feature-enable.md:999–1000` are correctly reported. This is not
+permission to replace the frozen denominator after seeing results.
+
+**[V] Distinct observables.** In fixed mode
+`H/library/src/benchmark/hipblaslt_benchmark/benchmark_timing.hpp:143–184,317–337`
+times **one batch**, divides by the hot count, subtracts the configured flush
+cost and copies that same value to mean, median and min. `use_gpu_timer=0`
+is synchronized host elapsed µs. With `=1` the two HIP events straddle
+the **batch** and elapsed ms is multiplied by 1000. Neither is a per-kernel
+timer; even events can include gaps between dispatches. The cold calls are
+separate, with a forced one when checking on zero requested cold iterations
+(`H/clients/common/include/testing_matmul.hpp:8001–8022,8247–8253`,
+`H/library/src/benchmark/hipblaslt_benchmark/candidate_search.hpp:315–362`).
+`H/clients/common/include/argument_model.hpp:124–146,283–294` already
+prints per-call `us`; never divide a second time. In a single-stream trace
+of one hot GEMM kernel per call, use Σ(end−start)/(1000×hot) for mean active
+µs if timestamps are ns. Compare the same calls' outer span separately.
+Do not subtract a profiled kernel duration from a different unprofiled host
+run and call the difference host overhead. No new device data here.

@@ -69,6 +69,8 @@ Phase: RESEARCH
 - Fingerprint split-out 111 uses 11's names without sk3. Before testing discovery: with four-arm metadata at offsets 0/1/2/3, predict 445f17d9415 misses S at +3 because only two edits are requested. Check full vs reduced lists through the actual driver on a mocked listing, then cross-check a real gfx942 library if available. Check the altered dimensions against the original exact record, not an algorithm search.
 - Round 27: all 40 gfx950 build bindings and main kernel bodies match. Mock fingerprint discovery missed S as predicted. 111 not a shipped exact key of the incumbent. Steering sent; none received.
 - Before next check: on the seven historical static enables re-evaluate bound coverage after correcting the nominal A/B width term, separately from the frozen claims. Audit the claim that gfx950 S0 overhead is device time: derive the estimator and denominator of host/event/profiler evidence. If builds or logs appear, verify pins and scope first.
+- Round 28: static width sensitivity keeps 7/7 inside, changes negative midpoints 6→5 (not the original forecast). Confirmed both timer modes measure a batch. No steering.
+- Before 648a11ba8f9 replay: test original and expanded guard positives, driver + reducer suites, saved bindings, dynamic panel, schedule and fingerprint discovery. Reconcile new schema to real successful logs and compiler metadata before attributing positive refusals to the guard. Separate expected synthetic rejection from missing evidence.
 
 ## Corrections
 - [feature-enable-p3] 445f17d9415: tools/codex_review_fingerprint.py 445f17d9415 ~/pt-data/codex-review-2/r22 ~/pt-data/codex-review-2/r27/cells942_fp.txt. Reduced mock under four-arm build omits +3 S. 111 is synthetic, not an exact key of 11's incumbent. See notes round 27.
@@ -102,10 +104,10 @@ Check host decomposition, merged evidence and refreshed target tips each round.
 None.
 
 ## Last-updated
-2026-12-16T05:24:45-08:00
+2026-12-16T05:26:32-08:00
 
 Summary:
-RESEARCH: two targets DONE; phase 3 active at 445f17d9415.
+RESEARCH: two targets DONE; phase 3 active at 648a11ba8f9.
 gfx950: 40/40 built bindings and main bodies reconciled.
 111 synthetic: reduced discovery misses S at offset +3.
-Next: gfx942 build, device evidence and model units.
+Next: new guard positives, negatives and remaining proof.
