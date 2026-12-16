@@ -1,377 +1,884 @@
 {
- "schema": "graph-edit-record/1",
- "id": "uso-col-parity-e1-keep-start-count",
- "session": "uso-col-parity",
- "arch": "gfx1201",
- "status": "predicted; measurement pending (predictions committed before any timing of the edit)",
- "note": "polymorphic-tensile/notes/uso-col-parity.md",
- "baseline": "uso=2 as merged: rewire_edge(StaggerUMapping driver: WorkGroup1 -> WorkGroup0), StaggerU and stride shift kept",
- "reference": "uso=0 (StaggerU on, shipped launch)",
- "edit_ops": [
-  {
-   "op": "rewire_edge",
-   "edge": "StaggerUMapping -> K_START_SPREAD.driver",
-   "from": "WorkGroup1 (N tile)",
-   "to": "WorkGroup0 (M tile)",
-   "origin": "uso=2 column clause (merged, unchanged by this edit)"
-  },
-  {
-   "op": "modify_node",
-   "node": "StaggerU",
-   "value": "ceil_pow2(S_ship)",
-   "guard": "S_ship >= 2 and ceil_pow2(S_ship) < S_col",
-   "derivation_inputs": [
-    "K_START_SPREAD (shipped value S_ship = min(SU_eff, tiles1))",
-    "tiles0",
-    "SU_eff (device clamp of StaggerU, StaggerUStrideShift, loops = K/DepthU)"
-   ]
-  }
- ],
- "nodes_touched": [
-  "USO (mode 2, column-only)",
-  "StaggerU",
-  "StaggerUMapping",
-  "K_START_SPREAD"
- ],
- "edges_touched": [
-  "StaggerU -> K_START_SPREAD (supply: S = min(SU_eff, tilesAlong(driver)))",
-  "StaggerUMapping -> K_START_SPREAD (selects tilesAlong: tiles1 shipped, tiles0 under uso=2)",
-  "USO(2) -> StaggerUMapping (constraint: driver must be WorkGroup0 for the column clause)",
-  "new derivation edge: K_START_SPREAD(shipped) -> StaggerU (under USO(2))",
-  "constraint (column clause): K_START_SPREAD <= tiles0 (any M-tile-only K order has at most tiles0 rotations)"
- ],
- "code": {
-  "host": "projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:1712-1758 (calculateAutoStaggerU)",
-  "test": "projects/hipblaslt/clients/tests/src/row_uniformity_gtest.cpp UsoColumnOnlyKeepsTheShippedStartCount",
-  "device_mirror": "tensilelite/tensilelite/KernelWriterAssembly.py:8508-8517 (clamp), :8523-8555 (driver), :8557-8561 (offset)",
-  "offline_model": "polymorphic-tensile/tools/uso_col_parity.py (rule, population, selfcheck)"
- },
- "regime": {
-  "applies_when": [
-   "uniformSummationOrder == 2",
-   "shipped StaggerUMapping == 1",
-   "GSU 1",
-   "not persistent",
-   "one summation index",
-   "K % DepthU == 0",
-   "no fused A2A",
-   "S_ship >= 2",
-   "ceil_pow2(S_ship) < S_col (class over)"
+  "schema": "graph-edit-record/1",
+  "id": "uso-col-parity-e1-keep-start-count",
+  "session": "uso-col-parity",
+  "arch": "gfx1201",
+  "status": "measured (primary: in-process method, 9 processes per library); predictions were committed before any timing",
+  "note": "polymorphic-tensile/notes/uso-col-parity.md",
+  "baseline": "uso=2 as merged: rewire_edge(StaggerUMapping driver: WorkGroup1 -> WorkGroup0), StaggerU and stride shift kept",
+  "reference": "uso=0 (StaggerU on, shipped launch)",
+  "edit_ops": [
+    {
+      "op": "rewire_edge",
+      "edge": "StaggerUMapping -> K_START_SPREAD.driver",
+      "from": "WorkGroup1 (N tile)",
+      "to": "WorkGroup0 (M tile)",
+      "origin": "uso=2 column clause (merged, unchanged by this edit)"
+    },
+    {
+      "op": "modify_node",
+      "node": "StaggerU",
+      "value": "ceil_pow2(S_ship)",
+      "guard": "S_ship >= 2 and ceil_pow2(S_ship) < S_col",
+      "derivation_inputs": [
+        "K_START_SPREAD (shipped value S_ship = min(SU_eff, tiles1))",
+        "tiles0",
+        "SU_eff (device clamp of StaggerU, StaggerUStrideShift, loops = K/DepthU)"
+      ]
+    }
   ],
-  "does_not_apply": {
-   "under (S_col < S_ship)": "the column constraint K_START_SPREAD <= tiles0 binds; no StaggerU/shift/WGM value restores S (structural wall)",
-   "inert-flip (S_ship = 1)": "left on the merged re-aim: adding starts there measured -22% (11 cells)",
-   "equal / null / inert": "S unchanged by the rewire"
+  "nodes_touched": [
+    "USO (mode 2, column-only)",
+    "StaggerU",
+    "StaggerUMapping",
+    "K_START_SPREAD"
+  ],
+  "edges_touched": [
+    "StaggerU -> K_START_SPREAD (supply: S = min(SU_eff, tilesAlong(driver)))",
+    "StaggerUMapping -> K_START_SPREAD (selects tilesAlong: tiles1 shipped, tiles0 under uso=2)",
+    "USO(2) -> StaggerUMapping (constraint: driver must be WorkGroup0 for the column clause)",
+    "new derivation edge: K_START_SPREAD(shipped) -> StaggerU (under USO(2))",
+    "constraint (column clause): K_START_SPREAD <= tiles0 (any M-tile-only K order has at most tiles0 rotations)"
+  ],
+  "code": {
+    "host": "projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:1712-1758 (calculateAutoStaggerU)",
+    "test": "projects/hipblaslt/clients/tests/src/row_uniformity_gtest.cpp UsoColumnOnlyKeepsTheShippedStartCount",
+    "device_mirror": "tensilelite/tensilelite/KernelWriterAssembly.py:8508-8517 (clamp), :8523-8555 (driver), :8557-8561 (offset)",
+    "offline_model": "polymorphic-tensile/tools/uso_col_parity.py (rule, population, selfcheck)"
   },
-  "population_gfx1201": {
-   "entries": 250104,
-   "e1_fires": 2723,
-   "exact_restorations_pow2": 1245,
-   "round_ups": 1478,
-   "over_left_alone": 1914,
-   "classes": {
-    "inert": 65506,
-    "null": 156280,
-    "inert-flip": 1993,
-    "over": 4637,
-    "equal": 16465,
-    "under": 5223
-   },
-   "src": "polymorphic-tensile/data/uso_col_parity_population_gfx1201.md",
-   "kind": "static estimate from logic files (auto GSU scored as 1)",
-   "equal_per_offset_counts_among_exact": 613
+  "regime": {
+    "applies_when": [
+      "uniformSummationOrder == 2",
+      "shipped StaggerUMapping == 1",
+      "GSU 1",
+      "not persistent",
+      "one summation index",
+      "K % DepthU == 0",
+      "no fused A2A",
+      "S_ship >= 2",
+      "ceil_pow2(S_ship) < S_col (class over)"
+    ],
+    "does_not_apply": {
+      "under (S_col < S_ship)": "the column constraint K_START_SPREAD <= tiles0 binds; no StaggerU/shift/WGM value restores S (structural wall)",
+      "inert-flip (S_ship = 1)": "left on the merged re-aim: adding starts there measured -22% (11 cells)",
+      "equal / null / inert": "S unchanged by the rewire"
+    },
+    "population_gfx1201": {
+      "entries": 250104,
+      "e1_fires": 2723,
+      "exact_restorations_pow2": 1245,
+      "round_ups": 1478,
+      "over_left_alone": 1914,
+      "classes": {
+        "inert": 65506,
+        "null": 156280,
+        "inert-flip": 1993,
+        "over": 4637,
+        "equal": 16465,
+        "under": 5223
+      },
+      "src": "polymorphic-tensile/data/uso_col_parity_population_gfx1201.md",
+      "kind": "static estimate from logic files (auto GSU scored as 1)",
+      "equal_per_offset_counts_among_exact": 613
+    },
+    "occupancy_of_firing_entries": {
+      "grid<64": 817,
+      "64-127": 900,
+      "128-511": 888,
+      ">=512": 118
+    },
+    "k_depth": "2613 of 2723 firing entries have power-of-two K"
   },
-  "occupancy_of_firing_entries": {
-   "grid<64": 817,
-   "64-127": 900,
-   "128-511": 888,
-   ">=512": 118
+  "predicted": {
+    "path": "USO(2) --rewire--> StaggerUMapping --selects tilesAlong--> K_START_SPREAD: S_ship -> S_col --perf--> time. E1 adds the derivation edge K_START_SPREAD(shipped) -> StaggerU, which drives S back to S_ship (power-of-two S_ship) so the S -> time contribution of the rewire is removed.",
+    "assumption": "H-S: the rewire's cost flows only through K_START_SPREAD (no direct StaggerUMapping -> time edge). Alternative H-R: a direct edge (which operand is lockstep-shared: B under mapping 1, A under mapping 0) carries the cost; then E1 ~ COL.",
+    "magnitude_source": "the measured S -> time points on the same kernels: fp8 kv-512 S=1 (ON) -0.67..-0.95%, S=8 (OFF) 0, S=16 (COL) +1.09..+1.69%; pin 10555 at 512 S=2 (OFF) 0, S=32 (COL) +3.2/+6.5/+11.8%",
+    "aggregate_five_active_repairs": "GM E1/OFF ~ +2.96% (from +3.76%); the remainder is the 10132 wall",
+    "cells": [
+      {
+        "cell": "fp8-kv512-f8f8",
+        "dtype": "f8/f8->f32",
+        "layout": "TN",
+        "M": 1024,
+        "N": 512,
+        "K": 4096,
+        "solution": 9468,
+        "mt": "64x64x128",
+        "cls": "over",
+        "S_ship": 8,
+        "S_col": 16,
+        "S_e1": 8,
+        "word_off": "0x21200001",
+        "word_col": "0x01200001",
+        "word_e1": "0x01080001",
+        "pred_e1_vs_off": "within A/A floor (|d| <= max(floor, 0.3%))",
+        "pred_e1_vs_col_pct": [
+          -1.69,
+          -1.69
+        ],
+        "prior": {
+          "col_vs_off_pct": 1.69,
+          "on_vs_off_pct": -0.67,
+          "src": "polymorphic-tensile/data/uso_r2_colmode_summary_gfx1201.txt: f8/f8->f32 t=512 row"
+        },
+        "pred_e1_vs_col_pct_exact": -1.66
+      },
+      {
+        "cell": "fp8-kv512-bf8bf8",
+        "dtype": "bf8/bf8->f32",
+        "layout": "TN",
+        "M": 1024,
+        "N": 512,
+        "K": 4096,
+        "solution": 1514,
+        "mt": "64x64x128",
+        "cls": "over",
+        "S_ship": 8,
+        "S_col": 16,
+        "S_e1": 8,
+        "word_off": "0x21200001",
+        "word_col": "0x01200001",
+        "word_e1": "0x01080001",
+        "pred_e1_vs_off": "within A/A floor",
+        "pred_e1_vs_col_pct": [
+          -1.13,
+          -1.13
+        ],
+        "prior": {
+          "col_vs_off_pct": 1.13,
+          "on_vs_off_pct": -0.95,
+          "src": "polymorphic-tensile/data/uso_r2_colmode_summary_gfx1201.txt: bf8/bf8->f32 t=512 row"
+        },
+        "pred_e1_vs_col_pct_exact": -1.12
+      },
+      {
+        "cell": "fp8-kv512-f8bf8",
+        "dtype": "f8/bf8->f32",
+        "layout": "TN",
+        "M": 1024,
+        "N": 512,
+        "K": 4096,
+        "solution": 7886,
+        "mt": "64x64x128",
+        "cls": "over",
+        "S_ship": 8,
+        "S_col": 16,
+        "S_e1": 8,
+        "word_off": "0x21200001",
+        "word_col": "0x01200001",
+        "word_e1": "0x01080001",
+        "pred_e1_vs_off": "within A/A floor",
+        "pred_e1_vs_col_pct": [
+          -1.09,
+          -1.09
+        ],
+        "prior": {
+          "col_vs_off_pct": 1.09,
+          "on_vs_off_pct": -0.92,
+          "src": "polymorphic-tensile/data/uso_r2_colmode_summary_gfx1201.txt: f8/bf8->f32 t=512 row"
+        },
+        "pred_e1_vs_col_pct_exact": -1.08
+      },
+      {
+        "cell": "pin10555-70b-gateup-512",
+        "dtype": "f16/f16->f16",
+        "layout": "TN",
+        "M": 28672,
+        "N": 512,
+        "K": 8192,
+        "solution": 10555,
+        "mt": "128x256x32",
+        "cls": "over",
+        "S_ship": 2,
+        "S_col": 32,
+        "S_e1": 2,
+        "word_off": "0x22200001",
+        "word_col": "0x02200001",
+        "word_e1": "0x02020001",
+        "pred_e1_vs_off": "within A/A floor",
+        "pred_e1_vs_col_pct": [
+          -11.8,
+          -11.8
+        ],
+        "prior": {
+          "col_vs_off_pct": 11.8,
+          "uso1_vs_off_pct": 1.5,
+          "src": "polymorphic-tensile/bench/gfx1201/results/uso_col_ab_pin_summary_gfx1201.csv: llama3-70b-gateup,512 rows"
+        },
+        "pred_e1_vs_col_pct_exact": -10.55
+      },
+      {
+        "cell": "pin10555-70b-q-512",
+        "dtype": "f16/f16->f16",
+        "layout": "TN",
+        "M": 8192,
+        "N": 512,
+        "K": 8192,
+        "solution": 10555,
+        "mt": "128x256x32",
+        "cls": "over",
+        "S_ship": 2,
+        "S_col": 32,
+        "S_e1": 2,
+        "word_off": "0x22200001",
+        "word_col": "0x02200001",
+        "word_e1": "0x02020001",
+        "pred_e1_vs_off": "within A/A floor",
+        "pred_e1_vs_col_pct": [
+          -6.5,
+          -6.5
+        ],
+        "prior": {
+          "col_vs_off_pct": 6.55,
+          "uso1_vs_off_pct": 5.6,
+          "src": "polymorphic-tensile/bench/gfx1201/results/uso_col_ab_pin_summary_gfx1201.csv: llama3-70b-q,512 rows"
+        },
+        "pred_e1_vs_col_pct_exact": -6.15
+      },
+      {
+        "cell": "pin10555-8b-q-512",
+        "dtype": "f16/f16->f16",
+        "layout": "TN",
+        "M": 4096,
+        "N": 512,
+        "K": 4096,
+        "solution": 10555,
+        "mt": "128x256x32",
+        "cls": "over",
+        "S_ship": 2,
+        "S_col": 32,
+        "S_e1": 2,
+        "word_off": "0x22200001",
+        "word_col": "0x02200001",
+        "word_e1": "0x02020001",
+        "pred_e1_vs_off": "within A/A floor",
+        "pred_e1_vs_col_pct": [
+          -3.2,
+          -3.2
+        ],
+        "prior": {
+          "col_vs_off_pct": 3.22,
+          "uso1_vs_off_pct": 3.15,
+          "src": "notes/uso-column-mode.md pin table (llama3-8b-q 512 / 10555)"
+        },
+        "pred_e1_vs_col_pct_exact": -3.12
+      },
+      {
+        "cell": "pin10614-kv512",
+        "dtype": "f16/f16->f16",
+        "layout": "TN",
+        "M": 1024,
+        "N": 512,
+        "K": 4096,
+        "solution": 10614,
+        "mt": "64x256x32",
+        "cls": "over",
+        "S_ship": 2,
+        "S_col": 16,
+        "S_e1": 2,
+        "word_off": "0x22200001",
+        "word_col": "0x02200001",
+        "word_e1": "0x02020001",
+        "pred_e1_vs_off": "within A/A floor (noisy cell)",
+        "pred_e1_vs_col_pct": "positive: E1 gives back the COL gain (COL/OFF -28.9% mean, -15.1% minima)",
+        "prior": {
+          "col_vs_off_pct": -28.88,
+          "src": "notes/uso-column-mode.md:397"
+        }
+      },
+      {
+        "cell": "h10132-kv2048",
+        "dtype": "f16/f16->f16",
+        "layout": "TN",
+        "M": 1024,
+        "N": 2048,
+        "K": 4096,
+        "solution": 10132,
+        "mt": "128x128x32",
+        "cls": "under",
+        "S_ship": 16,
+        "S_col": 8,
+        "S_e1": 8,
+        "word_off": "0x22200001",
+        "word_col": "0x02200001",
+        "word_e1": "0x02200001",
+        "pred_e1_vs_off": "= COL/OFF (about +8.3%): constraint S <= tiles0 = 8 binds",
+        "pred_e1_vs_col_pct": "within A/A floor (identical word)",
+        "prior": {
+          "col_vs_off_pct": 8.27,
+          "on_vs_off_pct": 12.39,
+          "src": "polymorphic-tensile/data/uso_r2_colmode_summary_gfx1201.txt: f16/f16->f16 t=2048 row"
+        }
+      },
+      {
+        "cell": "h10132-kv8192",
+        "dtype": "f16/f16->f16",
+        "layout": "TN",
+        "M": 1024,
+        "N": 8192,
+        "K": 4096,
+        "solution": 10132,
+        "mt": "128x128x32",
+        "cls": "under",
+        "S_ship": 32,
+        "S_col": 8,
+        "S_e1": 8,
+        "word_off": "0x22200001",
+        "word_col": "0x02200001",
+        "word_e1": "0x02200001",
+        "pred_e1_vs_off": "= COL/OFF (about +6.9%): constraint S <= tiles0 = 8 binds",
+        "pred_e1_vs_col_pct": "within A/A floor (identical word)",
+        "prior": {
+          "col_vs_off_pct": 6.85,
+          "on_vs_off_pct": 6.32,
+          "src": "polymorphic-tensile/data/uso_r2_colmode_summary_gfx1201.txt: f16/f16->f16 t=8192 row"
+        }
+      },
+      {
+        "cell": "gate128",
+        "dtype": "f16/f16->f16",
+        "layout": "TN",
+        "M": 14336,
+        "N": 128,
+        "K": 4096,
+        "solution": "heuristic (10475)",
+        "mt": "(heuristic)",
+        "cls": "null",
+        "S_ship": null,
+        "S_col": null,
+        "S_e1": null,
+        "word_off": "0x01200001",
+        "word_col": "0x01200001",
+        "word_e1": "0x01200001",
+        "pred_e1_vs_off": "within A/A floor; D digest identical to OFF and COL",
+        "pred_e1_vs_col_pct": "within A/A floor; identical word and D digest",
+        "prior": {
+          "src": "~/pt-data/uso-column-mode/uso_col_args_heur.csv llama3-8b-gateup,14336,128 (word 0x01200001, mapping 0)"
+        }
+      }
+    ]
   },
-  "k_depth": "2613 of 2723 firing entries have power-of-two K"
- },
- "predicted": {
-  "path": "USO(2) --rewire--> StaggerUMapping --selects tilesAlong--> K_START_SPREAD: S_ship -> S_col --perf--> time. E1 adds the derivation edge K_START_SPREAD(shipped) -> StaggerU, which drives S back to S_ship (power-of-two S_ship) so the S -> time contribution of the rewire is removed.",
-  "assumption": "H-S: the rewire's cost flows only through K_START_SPREAD (no direct StaggerUMapping -> time edge). Alternative H-R: a direct edge (which operand is lockstep-shared: B under mapping 1, A under mapping 0) carries the cost; then E1 ~ COL.",
-  "magnitude_source": "the measured S -> time points on the same kernels: fp8 kv-512 S=1 (ON) -0.67..-0.95%, S=8 (OFF) 0, S=16 (COL) +1.09..+1.69%; pin 10555 at 512 S=2 (OFF) 0, S=32 (COL) +3.2/+6.5/+11.8%",
-  "aggregate_five_active_repairs": "GM E1/OFF ~ +2.96% (from +3.76%); the remainder is the 10132 wall",
-  "cells": [
-   {
-    "cell": "fp8-kv512-f8f8",
-    "dtype": "f8/f8->f32",
-    "layout": "TN",
-    "M": 1024,
-    "N": 512,
-    "K": 4096,
-    "solution": 9468,
-    "mt": "64x64x128",
-    "cls": "over",
-    "S_ship": 8,
-    "S_col": 16,
-    "S_e1": 8,
-    "word_off": "0x21200001",
-    "word_col": "0x01200001",
-    "word_e1": "0x01080001",
-    "pred_e1_vs_off": "within A/A floor (|d| <= max(floor, 0.3%))",
-    "pred_e1_vs_col_pct": [
-     -1.69,
-     -1.69
+  "measured": {
+    "primary_method": "in-process palindromes OFF ON X NUL NUL X ON OFF, 15 rounds x 10 ms blocks per process, 9 processes per (cell, library), library order alternating (bench/gfx1201/uso_col_parity_inproc.sh, tools/uso_col_parity.py inproc; scoring rule committed at 16ae5b23a78 before scoring)",
+    "chronology": [
+      "process-per-slot ABBA (method 1) scored first; its identical-launch controls missed their floors",
+      "in-process runner + reducer committed (16ae5b23a78), 3 processes per library scored",
+      "diagnostic 9+9 on 10132 kv2048 (identical words) showed the 3-rep A/A understated process spread",
+      "all cells extended to 9 processes per library (decided after the 3-rep scoring; both kept)"
     ],
-    "prior": {
-     "col_vs_off_pct": 1.69,
-     "on_vs_off_pct": -0.67,
-     "src": "polymorphic-tensile/data/uso_r2_colmode_summary_gfx1201.txt: f8/f8->f32 t=512 row"
+    "cells": {
+      "fp8-kv512-f8f8": {
+        "inproc_9rep": {
+          "col_vs_off_pct": 1.425,
+          "e1_vs_off_pct": 0.28,
+          "e1_vs_col_pct": -1.004,
+          "on_vs_off_pct": -0.178,
+          "noise_floor_pct": {
+            "f_in": 0.709,
+            "f_rep": 0.512,
+            "f_x": 0.669
+          },
+          "tol_pct": 0.709,
+          "verdict_e1_vs_off": "HELD",
+          "verdict_e1_vs_col": "HELD",
+          "evidence": "polymorphic-tensile/data/uso_col_parity_inproc_summary_gfx1201.csv:2"
+        },
+        "inproc_3rep": {
+          "col_vs_off_pct": 1.032,
+          "e1_vs_off_pct": 0.28,
+          "e1_vs_col_pct": -0.745,
+          "tol_pct": 0.943,
+          "verdict_e1_vs_off": "HELD",
+          "verdict_e1_vs_col": "HELD",
+          "evidence": "polymorphic-tensile/data/uso_col_parity_inproc_n3_summary_gfx1201.csv:2"
+        },
+        "process_per_slot": {
+          "rule": "STRICT",
+          "reps": 3,
+          "col_vs_off_pct": 1.404,
+          "e1_vs_off_pct": 4.591,
+          "e1_vs_col_pct": 3.143,
+          "noise_floor_pct": 0.23,
+          "tol_pct": 0.3,
+          "verdict_e1_vs_off": "FALSIFIED",
+          "verdict_e1_vs_col": "FALSIFIED",
+          "digests": {
+            "OFF": "3b1ff397448b6d83",
+            "COL": "98b5dc31e76cdb83",
+            "E1": "ec0a2bd5f6aa9383"
+          },
+          "evidence": "polymorphic-tensile/data/uso_col_parity_ab_summary_gfx1201.csv:2"
+        }
+      },
+      "fp8-kv512-bf8bf8": {
+        "inproc_9rep": {
+          "col_vs_off_pct": 1.473,
+          "e1_vs_off_pct": 0.373,
+          "e1_vs_col_pct": -1.102,
+          "on_vs_off_pct": -0.053,
+          "noise_floor_pct": {
+            "f_in": 0.665,
+            "f_rep": 0.359,
+            "f_x": 0.53
+          },
+          "tol_pct": 0.665,
+          "verdict_e1_vs_off": "HELD",
+          "verdict_e1_vs_col": "HELD",
+          "evidence": "polymorphic-tensile/data/uso_col_parity_inproc_summary_gfx1201.csv:3"
+        },
+        "inproc_3rep": {
+          "col_vs_off_pct": 1.738,
+          "e1_vs_off_pct": 0.628,
+          "e1_vs_col_pct": -1.158,
+          "tol_pct": 1.428,
+          "verdict_e1_vs_off": "HELD",
+          "verdict_e1_vs_col": "HELD",
+          "evidence": "polymorphic-tensile/data/uso_col_parity_inproc_n3_summary_gfx1201.csv:3"
+        },
+        "process_per_slot": {
+          "rule": "STRICT",
+          "reps": 3,
+          "col_vs_off_pct": -2.611,
+          "e1_vs_off_pct": -1.343,
+          "e1_vs_col_pct": 0.034,
+          "noise_floor_pct": 2.597,
+          "tol_pct": 2.597,
+          "verdict_e1_vs_off": "HELD",
+          "verdict_e1_vs_col": "FALSIFIED",
+          "digests": {
+            "OFF": "c66e6dab30d1be03",
+            "COL": "24ed644ef63f2383",
+            "E1": "a60767caa7343b83"
+          },
+          "evidence": "polymorphic-tensile/data/uso_col_parity_ab_summary_gfx1201.csv:3"
+        }
+      },
+      "fp8-kv512-f8bf8": {
+        "inproc_9rep": {
+          "col_vs_off_pct": 1.368,
+          "e1_vs_off_pct": 0.468,
+          "e1_vs_col_pct": -0.901,
+          "on_vs_off_pct": -0.055,
+          "noise_floor_pct": {
+            "f_in": 0.595,
+            "f_rep": 0.16,
+            "f_x": 0.295
+          },
+          "tol_pct": 0.595,
+          "verdict_e1_vs_off": "HELD",
+          "verdict_e1_vs_col": "HELD",
+          "evidence": "polymorphic-tensile/data/uso_col_parity_inproc_summary_gfx1201.csv:4"
+        },
+        "inproc_3rep": {
+          "col_vs_off_pct": 1.442,
+          "e1_vs_off_pct": 0.444,
+          "e1_vs_col_pct": -0.947,
+          "tol_pct": 0.576,
+          "verdict_e1_vs_off": "HELD",
+          "verdict_e1_vs_col": "HELD",
+          "evidence": "polymorphic-tensile/data/uso_col_parity_inproc_n3_summary_gfx1201.csv:4"
+        },
+        "process_per_slot": {
+          "rule": "STRICT",
+          "reps": 4,
+          "col_vs_off_pct": 0.614,
+          "e1_vs_off_pct": 2.998,
+          "e1_vs_col_pct": 1.658,
+          "noise_floor_pct": 2.468,
+          "tol_pct": 2.468,
+          "verdict_e1_vs_off": "FALSIFIED",
+          "verdict_e1_vs_col": "HELD",
+          "digests": {
+            "OFF": "a23be4231efbc403",
+            "COL": "3550c809bad37383",
+            "E1": "2c3c4aa8d6929783"
+          },
+          "evidence": "polymorphic-tensile/data/uso_col_parity_ab_summary_gfx1201.csv:4"
+        }
+      },
+      "pin10555-70b-gateup-512": {
+        "inproc_9rep": {
+          "col_vs_off_pct": 11.543,
+          "e1_vs_off_pct": -0.227,
+          "e1_vs_col_pct": -9.918,
+          "on_vs_off_pct": 0.447,
+          "noise_floor_pct": {
+            "f_in": 1.437,
+            "f_rep": 1.251,
+            "f_x": 0.433
+          },
+          "tol_pct": 1.437,
+          "verdict_e1_vs_off": "HELD",
+          "verdict_e1_vs_col": "HELD",
+          "evidence": "polymorphic-tensile/data/uso_col_parity_inproc_summary_gfx1201.csv:8"
+        },
+        "inproc_3rep": {
+          "col_vs_off_pct": 9.975,
+          "e1_vs_off_pct": 0.994,
+          "e1_vs_col_pct": -9.205,
+          "tol_pct": 1.297,
+          "verdict_e1_vs_off": "HELD",
+          "verdict_e1_vs_col": "HELD",
+          "evidence": "polymorphic-tensile/data/uso_col_parity_inproc_n3_summary_gfx1201.csv:8"
+        },
+        "process_per_slot": {
+          "rule": "STRICT",
+          "reps": 4,
+          "col_vs_off_pct": 10.257,
+          "e1_vs_off_pct": -0.004,
+          "e1_vs_col_pct": -9.282,
+          "noise_floor_pct": 0.458,
+          "tol_pct": 0.458,
+          "verdict_e1_vs_off": "HELD",
+          "verdict_e1_vs_col": "HELD",
+          "digests": {
+            "OFF": "906c730aba7bb983",
+            "COL": "0c3b2bf813c78b83",
+            "E1": "55caa56179186383"
+          },
+          "evidence": "polymorphic-tensile/data/uso_col_parity_ab_summary_gfx1201.csv:5"
+        }
+      },
+      "pin10555-70b-q-512": {
+        "inproc_9rep": {
+          "col_vs_off_pct": 4.381,
+          "e1_vs_off_pct": -1.369,
+          "e1_vs_col_pct": -5.485,
+          "on_vs_off_pct": 3.046,
+          "noise_floor_pct": {
+            "f_in": 1.064,
+            "f_rep": 1.239,
+            "f_x": 0.908
+          },
+          "tol_pct": 1.239,
+          "verdict_e1_vs_off": "FALSIFIED",
+          "verdict_e1_vs_col": "FALSIFIED",
+          "evidence": "polymorphic-tensile/data/uso_col_parity_inproc_summary_gfx1201.csv:9"
+        },
+        "inproc_3rep": {
+          "col_vs_off_pct": 3.181,
+          "e1_vs_off_pct": -0.868,
+          "e1_vs_col_pct": -3.925,
+          "tol_pct": 1.535,
+          "verdict_e1_vs_off": "HELD",
+          "verdict_e1_vs_col": "HELD",
+          "evidence": "polymorphic-tensile/data/uso_col_parity_inproc_n3_summary_gfx1201.csv:9"
+        },
+        "process_per_slot": {
+          "rule": "STRICT",
+          "reps": 4,
+          "col_vs_off_pct": 5.351,
+          "e1_vs_off_pct": -1.865,
+          "e1_vs_col_pct": -7.43,
+          "noise_floor_pct": 1.809,
+          "tol_pct": 1.809,
+          "verdict_e1_vs_off": "FALSIFIED",
+          "verdict_e1_vs_col": "FALSIFIED",
+          "digests": {
+            "OFF": "a08801320abead83",
+            "COL": "de7696e53a9f6f83",
+            "E1": "dc3aade209ab6383"
+          },
+          "evidence": "polymorphic-tensile/data/uso_col_parity_ab_summary_gfx1201.csv:6"
+        }
+      },
+      "pin10555-8b-q-512": {
+        "inproc_9rep": {
+          "col_vs_off_pct": 2.251,
+          "e1_vs_off_pct": -1.29,
+          "e1_vs_col_pct": -3.442,
+          "on_vs_off_pct": 1.514,
+          "noise_floor_pct": {
+            "f_in": 0.449,
+            "f_rep": 0.412,
+            "f_x": 0.227
+          },
+          "tol_pct": 0.449,
+          "verdict_e1_vs_off": "FALSIFIED",
+          "verdict_e1_vs_col": "FALSIFIED",
+          "evidence": "polymorphic-tensile/data/uso_col_parity_inproc_summary_gfx1201.csv:10"
+        },
+        "inproc_3rep": {
+          "col_vs_off_pct": 2.229,
+          "e1_vs_off_pct": -1.384,
+          "e1_vs_col_pct": -3.534,
+          "tol_pct": 0.435,
+          "verdict_e1_vs_off": "FALSIFIED",
+          "verdict_e1_vs_col": "FALSIFIED",
+          "evidence": "polymorphic-tensile/data/uso_col_parity_inproc_n3_summary_gfx1201.csv:10"
+        },
+        "process_per_slot": {
+          "rule": "STRICT",
+          "reps": 3,
+          "col_vs_off_pct": -2.028,
+          "e1_vs_off_pct": -4.509,
+          "e1_vs_col_pct": -4.658,
+          "noise_floor_pct": 2.821,
+          "tol_pct": 2.821,
+          "verdict_e1_vs_off": "FALSIFIED",
+          "verdict_e1_vs_col": "FALSIFIED",
+          "digests": {
+            "OFF": "2b41b6a83c891183",
+            "COL": "13c32c470db83383",
+            "E1": "50d27bcd658e0783"
+          },
+          "evidence": "polymorphic-tensile/data/uso_col_parity_ab_summary_gfx1201.csv:7"
+        }
+      },
+      "pin10614-kv512": {
+        "inproc_9rep": {
+          "col_vs_off_pct": -2.848,
+          "e1_vs_off_pct": -1.852,
+          "e1_vs_col_pct": 1.029,
+          "on_vs_off_pct": 0.07,
+          "noise_floor_pct": {
+            "f_in": 0.738,
+            "f_rep": 0.732,
+            "f_x": 0.421
+          },
+          "tol_pct": 0.738,
+          "verdict_e1_vs_off": "FALSIFIED",
+          "verdict_e1_vs_col": "HELD",
+          "evidence": "polymorphic-tensile/data/uso_col_parity_inproc_summary_gfx1201.csv:11"
+        },
+        "inproc_3rep": {
+          "col_vs_off_pct": -2.192,
+          "e1_vs_off_pct": -1.852,
+          "e1_vs_col_pct": 0.532,
+          "tol_pct": 0.745,
+          "verdict_e1_vs_off": "FALSIFIED",
+          "verdict_e1_vs_col": "FALSIFIED",
+          "evidence": "polymorphic-tensile/data/uso_col_parity_inproc_n3_summary_gfx1201.csv:11"
+        },
+        "process_per_slot": {
+          "rule": "STRICT",
+          "reps": 4,
+          "col_vs_off_pct": -11.875,
+          "e1_vs_off_pct": -0.832,
+          "e1_vs_col_pct": 11.668,
+          "noise_floor_pct": 3.039,
+          "tol_pct": 3.039,
+          "verdict_e1_vs_off": "HELD",
+          "verdict_e1_vs_col": "HELD",
+          "digests": {
+            "OFF": "a16da2c158fecf83",
+            "COL": "c8bce83df6124383",
+            "E1": "3e7af29d3dfc8383"
+          },
+          "evidence": "polymorphic-tensile/data/uso_col_parity_ab_summary_gfx1201.csv:8"
+        }
+      },
+      "h10132-kv2048": {
+        "inproc_9rep": {
+          "col_vs_off_pct": 0.896,
+          "e1_vs_off_pct": 0.089,
+          "e1_vs_col_pct": -0.448,
+          "on_vs_off_pct": 11.807,
+          "noise_floor_pct": {
+            "f_in": 0.607,
+            "f_rep": 0.66,
+            "f_x": 0.447
+          },
+          "tol_pct": 0.66,
+          "verdict_e1_vs_off": "FALSIFIED",
+          "verdict_e1_vs_col": "HELD",
+          "evidence": "polymorphic-tensile/data/uso_col_parity_inproc_summary_gfx1201.csv:5"
+        },
+        "inproc_3rep": {
+          "col_vs_off_pct": 1.09,
+          "e1_vs_off_pct": -0.234,
+          "e1_vs_col_pct": -1.41,
+          "tol_pct": 0.737,
+          "verdict_e1_vs_off": "FALSIFIED",
+          "verdict_e1_vs_col": "FALSIFIED",
+          "evidence": "polymorphic-tensile/data/uso_col_parity_inproc_n3_summary_gfx1201.csv:5"
+        },
+        "process_per_slot": {
+          "rule": "STRICT",
+          "reps": 3,
+          "col_vs_off_pct": -2.486,
+          "e1_vs_off_pct": -0.03,
+          "e1_vs_col_pct": 2.518,
+          "noise_floor_pct": 0.539,
+          "tol_pct": 0.539,
+          "verdict_e1_vs_off": "FALSIFIED",
+          "verdict_e1_vs_col": "FALSIFIED",
+          "digests": {
+            "OFF": "3253a6cc33b67583",
+            "COL": "bd89b498c252a383",
+            "E1": "bd89b498c252a383"
+          },
+          "evidence": "polymorphic-tensile/data/uso_col_parity_ab_summary_gfx1201.csv:9"
+        },
+        "inproc_diagnostic_9rep": {
+          "col_vs_off_pct": 0.413,
+          "e1_vs_off_pct": 0.375,
+          "e1_vs_col_pct": -0.074,
+          "tol_pct": 0.797,
+          "verdict_e1_vs_off": "HELD",
+          "verdict_e1_vs_col": "HELD",
+          "note": "independent 9+9-run frame on this cell, run after the 3-rep scoring; no library effect (Mann-Whitney z = -0.49)",
+          "evidence": "polymorphic-tensile/data/uso_col_parity_diag_kv2048_summary_gfx1201.csv:2"
+        }
+      },
+      "h10132-kv8192": {
+        "inproc_9rep": {
+          "col_vs_off_pct": 6.16,
+          "e1_vs_off_pct": 5.619,
+          "e1_vs_col_pct": -0.131,
+          "on_vs_off_pct": 6.385,
+          "noise_floor_pct": {
+            "f_in": 0.553,
+            "f_rep": 0.625,
+            "f_x": 0.362
+          },
+          "tol_pct": 0.625,
+          "verdict_e1_vs_off": "HELD",
+          "verdict_e1_vs_col": "HELD",
+          "evidence": "polymorphic-tensile/data/uso_col_parity_inproc_summary_gfx1201.csv:6"
+        },
+        "inproc_3rep": {
+          "col_vs_off_pct": 5.524,
+          "e1_vs_off_pct": 5.619,
+          "e1_vs_col_pct": 0.214,
+          "tol_pct": 0.832,
+          "verdict_e1_vs_off": "HELD",
+          "verdict_e1_vs_col": "HELD",
+          "evidence": "polymorphic-tensile/data/uso_col_parity_inproc_n3_summary_gfx1201.csv:6"
+        },
+        "process_per_slot": {
+          "rule": "STRICT",
+          "reps": 4,
+          "col_vs_off_pct": 6.543,
+          "e1_vs_off_pct": 6.341,
+          "e1_vs_col_pct": -0.016,
+          "noise_floor_pct": 1.42,
+          "tol_pct": 1.42,
+          "verdict_e1_vs_off": "HELD",
+          "verdict_e1_vs_col": "HELD",
+          "digests": {
+            "OFF": "392a0a34d39c6383",
+            "COL": "801d5511ae738383",
+            "E1": "801d5511ae738383"
+          },
+          "evidence": "polymorphic-tensile/data/uso_col_parity_ab_summary_gfx1201.csv:10"
+        }
+      },
+      "gate128": {
+        "inproc_9rep": {
+          "col_vs_off_pct": 0.023,
+          "e1_vs_off_pct": 0.046,
+          "e1_vs_col_pct": 0.053,
+          "on_vs_off_pct": 45.628,
+          "noise_floor_pct": {
+            "f_in": 0.259,
+            "f_rep": 0.128,
+            "f_x": 0.401
+          },
+          "tol_pct": 0.401,
+          "verdict_e1_vs_off": "HELD",
+          "verdict_e1_vs_col": "HELD",
+          "evidence": "polymorphic-tensile/data/uso_col_parity_inproc_summary_gfx1201.csv:7"
+        },
+        "inproc_3rep": {
+          "col_vs_off_pct": -0.053,
+          "e1_vs_off_pct": 0.046,
+          "e1_vs_col_pct": 0.099,
+          "tol_pct": 0.315,
+          "verdict_e1_vs_off": "HELD",
+          "verdict_e1_vs_col": "HELD",
+          "evidence": "polymorphic-tensile/data/uso_col_parity_inproc_n3_summary_gfx1201.csv:7"
+        },
+        "process_per_slot": {
+          "rule": "STRICT",
+          "reps": 4,
+          "col_vs_off_pct": -0.672,
+          "e1_vs_off_pct": -2.013,
+          "e1_vs_col_pct": -1.203,
+          "noise_floor_pct": 0.49,
+          "tol_pct": 0.49,
+          "verdict_e1_vs_off": "FALSIFIED",
+          "verdict_e1_vs_col": "FALSIFIED",
+          "digests": {
+            "OFF": "598866ec03c43c83",
+            "COL": "598866ec03c43c83",
+            "E1": "598866ec03c43c83"
+          },
+          "evidence": "polymorphic-tensile/data/uso_col_parity_ab_summary_gfx1201.csv:11"
+        }
+      }
     },
-    "pred_e1_vs_col_pct_exact": -1.66
-   },
-   {
-    "cell": "fp8-kv512-bf8bf8",
-    "dtype": "bf8/bf8->f32",
-    "layout": "TN",
-    "M": 1024,
-    "N": 512,
-    "K": 4096,
-    "solution": 1514,
-    "mt": "64x64x128",
-    "cls": "over",
-    "S_ship": 8,
-    "S_col": 16,
-    "S_e1": 8,
-    "word_off": "0x21200001",
-    "word_col": "0x01200001",
-    "word_e1": "0x01080001",
-    "pred_e1_vs_off": "within A/A floor",
-    "pred_e1_vs_col_pct": [
-     -1.13,
-     -1.13
+    "aggregates_inproc_9rep_gm_pct": {
+      "over_class_7": {
+        "col_vs_off": 2.72,
+        "e1_vs_off": -0.52
+      },
+      "five_active_repairs": {
+        "col_vs_off": 2.25,
+        "e1_vs_off": 1.34,
+        "predicted_e1_vs_off": 2.96
+      }
+    },
+    "summary": [
+      "over class (7 cells): none slower than StaggerU-on beyond its floor; 4 within (fp8 x3, 70b-gateup), 3 faster beyond the floor (70b-q -1.37%, 8b-q -1.29%, 10614 -1.85%): the 'within the floor' forecast is falsified in the favourable direction",
+      "fp8 (MT64x64x128): E1 recovers 66-80% of the COL cost, residual inside the floor: node S carries the cost (H-S)",
+      "MT x 256 kernels (10555, 10614): at equal S the M-tile driver is faster than the N-tile driver (rewired edge carries a gain, H-R); 10614 keeps 1.85 of COL's 2.85% gain under E1",
+      "under class: E1 = COL by construction (identical words and digests); kv8192 wall +5.6%; kv2048 +0.1..+0.9% this session (+8.27% in uso-fp8-r2: operating-point dependent)",
+      "gate128 (shipped mapping 0): identical words and digests, all comparisons within +-0.05%",
+      "process-per-slot method: predeclared fp8 falsifier fires there (E1/OFF +4.59%, +3.00%) but its identical-launch controls fail (gate128 -2.01%, 10132 kv2048 E1/COL +2.52%); it cannot resolve 1-2% effects"
     ],
-    "prior": {
-     "col_vs_off_pct": 1.13,
-     "on_vs_off_pct": -0.95,
-     "src": "polymorphic-tensile/data/uso_r2_colmode_summary_gfx1201.txt: bf8/bf8->f32 t=512 row"
-    },
-    "pred_e1_vs_col_pct_exact": -1.12
-   },
-   {
-    "cell": "fp8-kv512-f8bf8",
-    "dtype": "f8/bf8->f32",
-    "layout": "TN",
-    "M": 1024,
-    "N": 512,
-    "K": 4096,
-    "solution": 7886,
-    "mt": "64x64x128",
-    "cls": "over",
-    "S_ship": 8,
-    "S_col": 16,
-    "S_e1": 8,
-    "word_off": "0x21200001",
-    "word_col": "0x01200001",
-    "word_e1": "0x01080001",
-    "pred_e1_vs_off": "within A/A floor",
-    "pred_e1_vs_col_pct": [
-     -1.09,
-     -1.09
+    "bitwise": "COL and E1 column-uniform on all 10 timed solutions (3 repeats, wide fill, no non-finite); digests gate128 OFF=COL=E1, 10132 COL=E1, over cells E1 != COL"
+  },
+  "noise_floor": {
+    "inproc": "per cell, the largest of f_in (median |NUL/OFF-1| in-process), f_rep (same-library process-to-process spread of X/OFF) and f_x (cross-library spread of ON/OFF); tol = max(floor, 0.3%)",
+    "process_per_slot": "per cell median |OFFc/OFF - 1| (adjacent nA/nB slots at the end of each block); understated: identical-launch controls missed it"
+  },
+  "evidence": {
+    "launch_words": [
+      "~/pt-data/uso-col-parity/uso_col_parity_args.csv (40 rows)",
+      "~/pt-data/uso-col-parity/inproc/probe_<cell>_{e1,col}.txt (20 logs)"
     ],
-    "prior": {
-     "col_vs_off_pct": 1.09,
-     "on_vs_off_pct": -0.92,
-     "src": "polymorphic-tensile/data/uso_r2_colmode_summary_gfx1201.txt: f8/bf8->f32 t=512 row"
-    },
-    "pred_e1_vs_col_pct_exact": -1.08
-   },
-   {
-    "cell": "pin10555-70b-gateup-512",
-    "dtype": "f16/f16->f16",
-    "layout": "TN",
-    "M": 28672,
-    "N": 512,
-    "K": 8192,
-    "solution": 10555,
-    "mt": "128x256x32",
-    "cls": "over",
-    "S_ship": 2,
-    "S_col": 32,
-    "S_e1": 2,
-    "word_off": "0x22200001",
-    "word_col": "0x02200001",
-    "word_e1": "0x02020001",
-    "pred_e1_vs_off": "within A/A floor",
-    "pred_e1_vs_col_pct": [
-     -11.8,
-     -11.8
+    "gates": "~/pt-data/uso-col-parity/gate/gate_col_<cell>_{OFF,COL,E1}.txt (30 logs)",
+    "timing_summaries": [
+      "polymorphic-tensile/data/uso_col_parity_inproc_summary_gfx1201.csv:2-11",
+      "polymorphic-tensile/data/uso_col_parity_inproc_runs_gfx1201.csv:2-181",
+      "polymorphic-tensile/data/uso_col_parity_inproc_n3_summary_gfx1201.csv:2-11",
+      "polymorphic-tensile/data/uso_col_parity_diag_kv2048_summary_gfx1201.csv:2",
+      "polymorphic-tensile/data/uso_col_parity_ab_summary_gfx1201.csv:2-11"
     ],
-    "prior": {
-     "col_vs_off_pct": 11.8,
-     "uso1_vs_off_pct": 1.5,
-     "src": "polymorphic-tensile/bench/gfx1201/results/uso_col_ab_pin_summary_gfx1201.csv: llama3-70b-gateup,512 rows"
+    "raw": "~/pt-data/uso-col-parity/inproc/time_<cell>_<lib>_r<k>.txt (180 logs), ~/pt-data/uso-col-parity/uso_col_parity_ab.csv",
+    "note": "polymorphic-tensile/notes/uso-col-parity.md section 6"
+  },
+  "annotations": [
+    {
+      "when": "2026-12-16T06:55-08:00, before scoring",
+      "source": "codex-review-2 via ORCHESTRATOR.md 06:42",
+      "items": [
+        "E1/COL arithmetic: with E1/OFF = 0, E1/COL = 100*(1/(1+COL_OFF/100)-1), not -COL_OFF; scored with this run's COL/OFF. Original pred_e1_vs_col_pct kept as committed.",
+        "Exact S restoration keeps the offset SET, not per-offset workgroup counts: those are equal only when tiles0 and tiles1 are multiples of S (613 of the 1245 power-of-two restorations; 632 unequal). All measured over cells are divisible.",
+        "Population counts are a static estimate from the logic files (auto GSU scored as 1); the C++ rule resolves GSU at launch and skips E1 when GSU > 1."
+      ]
     },
-    "pred_e1_vs_col_pct_exact": -10.55
-   },
-   {
-    "cell": "pin10555-70b-q-512",
-    "dtype": "f16/f16->f16",
-    "layout": "TN",
-    "M": 8192,
-    "N": 512,
-    "K": 8192,
-    "solution": 10555,
-    "mt": "128x256x32",
-    "cls": "over",
-    "S_ship": 2,
-    "S_col": 32,
-    "S_e1": 2,
-    "word_off": "0x22200001",
-    "word_col": "0x02200001",
-    "word_e1": "0x02020001",
-    "pred_e1_vs_off": "within A/A floor",
-    "pred_e1_vs_col_pct": [
-     -6.5,
-     -6.5
-    ],
-    "prior": {
-     "col_vs_off_pct": 6.55,
-     "uso1_vs_off_pct": 5.6,
-     "src": "polymorphic-tensile/bench/gfx1201/results/uso_col_ab_pin_summary_gfx1201.csv: llama3-70b-q,512 rows"
-    },
-    "pred_e1_vs_col_pct_exact": -6.15
-   },
-   {
-    "cell": "pin10555-8b-q-512",
-    "dtype": "f16/f16->f16",
-    "layout": "TN",
-    "M": 4096,
-    "N": 512,
-    "K": 4096,
-    "solution": 10555,
-    "mt": "128x256x32",
-    "cls": "over",
-    "S_ship": 2,
-    "S_col": 32,
-    "S_e1": 2,
-    "word_off": "0x22200001",
-    "word_col": "0x02200001",
-    "word_e1": "0x02020001",
-    "pred_e1_vs_off": "within A/A floor",
-    "pred_e1_vs_col_pct": [
-     -3.2,
-     -3.2
-    ],
-    "prior": {
-     "col_vs_off_pct": 3.22,
-     "uso1_vs_off_pct": 3.15,
-     "src": "notes/uso-column-mode.md pin table (llama3-8b-q 512 / 10555)"
-    },
-    "pred_e1_vs_col_pct_exact": -3.12
-   },
-   {
-    "cell": "pin10614-kv512",
-    "dtype": "f16/f16->f16",
-    "layout": "TN",
-    "M": 1024,
-    "N": 512,
-    "K": 4096,
-    "solution": 10614,
-    "mt": "64x256x32",
-    "cls": "over",
-    "S_ship": 2,
-    "S_col": 16,
-    "S_e1": 2,
-    "word_off": "0x22200001",
-    "word_col": "0x02200001",
-    "word_e1": "0x02020001",
-    "pred_e1_vs_off": "within A/A floor (noisy cell)",
-    "pred_e1_vs_col_pct": "positive: E1 gives back the COL gain (COL/OFF -28.9% mean, -15.1% minima)",
-    "prior": {
-     "col_vs_off_pct": -28.88,
-     "src": "notes/uso-column-mode.md:397"
+    {
+      "at": "2026-12-16T07:11-08:00",
+      "text": "Measured fields filled after scoring. The 9-rep extension was decided after the 3-rep scoring (identical-word control failed on 10132 kv2048 at 3 reps; a 9+9 diagnostic showed no library effect). Both are recorded. The E1/COL verdicts are not independent of E1/OFF (reviewer round 63)."
     }
-   },
-   {
-    "cell": "h10132-kv2048",
-    "dtype": "f16/f16->f16",
-    "layout": "TN",
-    "M": 1024,
-    "N": 2048,
-    "K": 4096,
-    "solution": 10132,
-    "mt": "128x128x32",
-    "cls": "under",
-    "S_ship": 16,
-    "S_col": 8,
-    "S_e1": 8,
-    "word_off": "0x22200001",
-    "word_col": "0x02200001",
-    "word_e1": "0x02200001",
-    "pred_e1_vs_off": "= COL/OFF (about +8.3%): constraint S <= tiles0 = 8 binds",
-    "pred_e1_vs_col_pct": "within A/A floor (identical word)",
-    "prior": {
-     "col_vs_off_pct": 8.27,
-     "on_vs_off_pct": 12.39,
-     "src": "polymorphic-tensile/data/uso_r2_colmode_summary_gfx1201.txt: f16/f16->f16 t=2048 row"
-    }
-   },
-   {
-    "cell": "h10132-kv8192",
-    "dtype": "f16/f16->f16",
-    "layout": "TN",
-    "M": 1024,
-    "N": 8192,
-    "K": 4096,
-    "solution": 10132,
-    "mt": "128x128x32",
-    "cls": "under",
-    "S_ship": 32,
-    "S_col": 8,
-    "S_e1": 8,
-    "word_off": "0x22200001",
-    "word_col": "0x02200001",
-    "word_e1": "0x02200001",
-    "pred_e1_vs_off": "= COL/OFF (about +6.9%): constraint S <= tiles0 = 8 binds",
-    "pred_e1_vs_col_pct": "within A/A floor (identical word)",
-    "prior": {
-     "col_vs_off_pct": 6.85,
-     "on_vs_off_pct": 6.32,
-     "src": "polymorphic-tensile/data/uso_r2_colmode_summary_gfx1201.txt: f16/f16->f16 t=8192 row"
-    }
-   },
-   {
-    "cell": "gate128",
-    "dtype": "f16/f16->f16",
-    "layout": "TN",
-    "M": 14336,
-    "N": 128,
-    "K": 4096,
-    "solution": "heuristic (10475)",
-    "mt": "(heuristic)",
-    "cls": "null",
-    "S_ship": null,
-    "S_col": null,
-    "S_e1": null,
-    "word_off": "0x01200001",
-    "word_col": "0x01200001",
-    "word_e1": "0x01200001",
-    "pred_e1_vs_off": "within A/A floor; D digest identical to OFF and COL",
-    "pred_e1_vs_col_pct": "within A/A floor; identical word and D digest",
-    "prior": {
-     "src": "~/pt-data/uso-column-mode/uso_col_args_heur.csv llama3-8b-gateup,14336,128 (word 0x01200001, mapping 0)"
-    }
-   }
-  ]
- },
- "measured": null,
- "noise_floor": "per cell: median |OFFc/OFF - 1| over kept reps (OFFc = uso 0 on the merged library, same device code objects)",
- "evidence": {
-  "pending": "bench/gfx1201/uso_col_parity_ab.sh output, data/uso_col_parity_*"
- },
- "annotations": [
-  {
-   "when": "2026-12-16T06:55-08:00, before scoring",
-   "source": "codex-review-2 via ORCHESTRATOR.md 06:42",
-   "items": [
-    "E1/COL arithmetic: with E1/OFF = 0, E1/COL = 100*(1/(1+COL_OFF/100)-1), not -COL_OFF; scored with this run's COL/OFF. Original pred_e1_vs_col_pct kept as committed.",
-    "Exact S restoration keeps the offset SET, not per-offset workgroup counts: those are equal only when tiles0 and tiles1 are multiples of S (613 of the 1245 power-of-two restorations; 632 unequal). All measured over cells are divisible.",
-    "Population counts are a static estimate from the logic files (auto GSU scored as 1); the C++ rule resolves GSU at launch and skips E1 when GSU > 1."
-   ]
+  ],
+  "graph_refs": {
+    "schema_note": "node ids of the canonical schema-1 graphs (graph-core has no schema-v2 yet); USO mode 2 is a runtime descriptor mode with no canonical node: proposed node id 'UniformSummationOrder'",
+    "nodes": {
+      "StaggerU": "graph/param-graph.json nodes.StaggerU",
+      "StaggerUMapping": "graph/param-graph.json nodes.StaggerUMapping",
+      "_staggerStrideShift": "graph/param-graph.json nodes._staggerStrideShift",
+      "K_START_SPREAD": "graph/graph-delta.json mechanism.id",
+      "UniformSummationOrder": "proposed (not in the canonical graph)"
+    },
+    "edges": {
+      "StaggerU->K_START_SPREAD": "graph/graph-delta.json edges[param=StaggerU] (supply)",
+      "StaggerUMapping->K_START_SPREAD": "graph/graph-delta.json edges[param=StaggerUMapping] (driver select)",
+      "UniformSummationOrder(2)->StaggerUMapping": "proposed constraint edge: column clause pins the driver to WorkGroup0",
+      "K_START_SPREAD(shipped)->StaggerU": "proposed derivation edge added by this edit (under uso=2)"
+    },
+    "related_edit": "graph/graph-delta.json edit.id 'uso:mandatory, same-kernel recovery'"
   }
- ]
 }
