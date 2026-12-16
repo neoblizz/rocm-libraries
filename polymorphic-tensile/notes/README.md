@@ -10,6 +10,11 @@ Research notes, parameter surveys, and experiment logs for polymorphic-tensile.
 | [decisions.md](decisions.md) | Scope and direction decisions, dated. |
 | [streamk-graph-edit.md](streamk-graph-edit.md) | Case study 2 as a graph edit: Stream-K / `WorkQueueStealing` semantics with file:line, the dispatch-layer nodes the parameter graph misses, gfx942-vs-gfx950 corpus comparison by shape regime, a CPU assembly A/B of the policy edit, predicted deltas and the minimal MI300X validation plan. |
 | [compute.md](compute.md) | Compute inventory (host-agnostic part). |
+| [graph-edit-procedure.md](graph-edit-procedure.md) | Formal graph-edit procedure, LOSO back-test, uso:mandatory application on gfx1201. |
+| [su0-retune.md](su0-retune.md) | Measured StaggerU=0 retune study on gfx1201. |
+| [baseline-gfx1201.md](baseline-gfx1201.md) | gfx1201 build recipe, baseline bench, determinism checks. |
+| [param-graph.md](param-graph.md) | Tuning-parameter graph v1. |
+| [batch-invariance.md](batch-invariance.md) | Reference only: across-M invariance study (out of scope). |
 
 Committed data artifacts live in [../data/](../data/) — currently the generated gfx1201 StaggerU
 benchmark set.
