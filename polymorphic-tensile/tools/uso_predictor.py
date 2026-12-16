@@ -45,10 +45,16 @@ that fails any check is rejected (exit 1, no table), whatever its misses. Per lo
   * every ALGO / ALGO_REFUSED / SUMMARY line parses exactly (16-digit hex hashes), and exactly one
     SUMMARY ends the log; its dtype, fill, layout, uso, M, K, N match the file name, mode is col;
   * every record has <total> == N, 1 <= distinct <= total, first_diff == -1 iff distinct == 1,
-    otherwise 1 <= first_diff < total, and an _MT<m>x<n>x<k>_ kernel;
+    otherwise 1 <= first_diff < total and distinct <= 1 + total - first_diff (columns
+    0..first_diff-1 all hash like column 0, so at most the rest can add new values), and an
+    _MT<m>x<n>x<k>_ kernel;
   * each solution's records are one contiguous block of exactly --reps repeats (the declared
-    harness --repeat; default 1, the harness default) with one kernel name, and no solution both
-    refused by the support check and run;
+    harness --repeat; default 1, the harness default) with one kernel name;
+  * every ALGO_REFUSED carries a failure status (status or launch_status != 0; 0 is
+    HIPBLAS_STATUS_SUCCESS), no solution is refused twice, and no refused solution has an ALGO
+    line: the harness skips a solution the support check refuses and stops a solution's repeats
+    at a refused launch, so a full block plus a refusal of the same index cannot come from one
+    run (bench/gfx1201/rowcol_equivalence_harness.cpp, matmulIsAlgoSupported and launch branches);
   * SUMMARY ran/uniform/nonuniform equal the FIRST repeat of each solution (that is what the
     harness counts) and refused equals the ALGO_REFUSED lines.
 """
@@ -64,7 +70,7 @@ import sys
 ALGO_RE = re.compile(
     r"ALGO (?P<index>\d+) (?P<distinct>\d+) of (?P<total>\d+) first_diff=(?P<first_diff>-?\d+) "
     r"hash=(?P<hash>[0-9a-f]{16})(?: col0=[0-9a-f]{16})? name=(?P<name>\S+)")
-REFUSED_RE = re.compile(r"ALGO_REFUSED (?P<index>\d+) (?P<kind>status|launch_status)=-?\d+")
+REFUSED_RE = re.compile(r"ALGO_REFUSED (?P<index>\d+) (?P<kind>status|launch_status)=(?P<status>-?\d+)")
 SUMMARY_RE = re.compile(
     r"SUMMARY mode=(?P<mode>row|col) dtype=(?P<a>[^/\s]+)/(?P<b>[^/\s]+)/(?P<d>[^/\s]+) "
     r"layout=(?P<layout>\S+) uso=(?P<uso>-?\d+) fill=(?P<fill>\S+) M=(?P<M>\d+) K=(?P<K>\d+) "
@@ -137,6 +143,9 @@ def read_log(path, reps):
             raise Invalid(f"ALGO {index}: {distinct} distinct of {total}")
         if (distinct == 1) != (first_diff == -1) or (first_diff != -1 and not 1 <= first_diff < total):
             raise Invalid(f"ALGO {index}: first_diff={first_diff} contradicts {distinct} distinct of {total}")
+        if first_diff > 0 and distinct > 1 + total - first_diff:
+            raise Invalid(f"ALGO {index}: {distinct} distinct of {total} with first_diff={first_diff} "
+                          f"(at most {1 + total - first_diff}: columns 0..{first_diff - 1} share one hash)")
         record = (int(mt.group(2)), distinct, m["hash"], m["name"])
         if blocks and blocks[-1][0] == index:
             blocks[-1][1].append(record)
@@ -151,9 +160,15 @@ def read_log(path, reps):
             raise Invalid(f"solution {index}: {len(records)} repeats, {reps} declared (--reps)")
         if len({name for *_x, name in records}) != 1:
             raise Invalid(f"solution {index}: the kernel name changes between repeats")
-    both = sorted({int(m["index"]) for m in refused if m["kind"] == "status"} & set(seen))
+    for m in refused:
+        if int(m["status"]) == 0:
+            raise Invalid(f"ALGO_REFUSED {m['index']}: {m['kind']}=0 is the success status")
+    twice = sorted(i for i, c in collections.Counter(int(m["index"]) for m in refused).items() if c > 1)
+    if twice:
+        raise Invalid(f"solution(s) {twice[:5]} refused more than once")
+    both = sorted({int(m["index"]) for m in refused} & set(seen))
     if both:
-        raise Invalid(f"solution(s) {both[:5]} refused by the support check and also run")
+        raise Invalid(f"solution(s) {both[:5]} refused (support check or launch) and also run")
     first = [records[0][1] for _index, records in blocks]
     counts = {"ran": len(blocks), "uniform": sum(d == 1 for d in first),
               "nonuniform": sum(d > 1 for d in first), "refused": len(refused)}

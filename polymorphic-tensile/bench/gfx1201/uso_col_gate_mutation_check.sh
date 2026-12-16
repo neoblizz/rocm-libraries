@@ -8,8 +8,11 @@
 #
 # Triple mutations edit the last qwen2.5-7b-down b16 row repeat six ways (drop it; rep 3 -> 2, a
 # duplicate; rep 3 -> 4; algo 729 -> 730; uso 1 -> 0; delete all three records of that clause).
-# The original must exit 0 and score that (cell, arm, row) complete and uniform; every mutation
-# must exit 1 and score it incomplete.
+# Seven more damage that repeat's record (pt/codex-review-2 round 15): K 18944 -> 18943 (shape
+# differs within the cell), of 3584 -> 128 (not the row clause's extent N_out), first_diff -1 -> 1
+# with 1 distinct, hash -> "failed", col0 emptied, kernel -> "stale", and a NO_RUN record added for
+# the same triple. The original must exit 0 and score that (cell, arm, row) complete and uniform;
+# every mutation must exit 1 and score it 0/0/0 (incomplete or invalid).
 #
 # Frame mutations must exit 2 and write no summary: every Qwen record deleted (count and named
 # declarations), the Qwen cell moved to another token count (named declaration), an undeclared
@@ -31,8 +34,13 @@ def w(name, rs):
 w('orig', rows); w('drop', rows[:i] + rows[i + 1:])
 key = lambda r: (r['shape'], r['tokens'], r['solution_index'], r['arm'], r['clause'])
 w('delete3', [r for r in rows if key(r) != key(rows[i])])
-for name, field, val in [('dup', 'rep', '2'), ('rep4', 'rep', '4'), ('algo730', 'algo', '730'), ('uso0', 'uso', '0')]:
+for name, field, val in [('dup', 'rep', '2'), ('rep4', 'rep', '4'), ('algo730', 'algo', '730'), ('uso0', 'uso', '0'),
+                         ('k18943', 'K', '18943'), ('of128', 'of', '128'), ('fd1', 'first_diff', '1'),
+                         ('hashfailed', 'hash', 'failed'), ('col0empty', 'col0', ''), ('kstale', 'kernel', 'stale')]:
     rs = [dict(r) for r in rows]; rs[i][field] = val; w(name, rs)
+norun = dict(rows[i], rep='0', kernel='NO_RUN refused=1',
+             **{f: '' for f in ('algo', 'distinct', 'of', 'first_diff', 'hash', 'col0')})
+w('alsorefused', rows + [norun])
 w('lostcell', [r for r in rows if not r['shape'].startswith('qwen')])
 w('movedcell', [dict(r, tokens='256') if r['shape'].startswith('qwen') else r for r in rows])
 w('extraarm', rows + [dict(r, arm='b32') for r in rows if key(r) == key(rows[i])])
@@ -44,7 +52,7 @@ verdict() {  # name want_rc got_rc want got [what]
   [ "$2" = "$3" ] && [ "$4" = "$5" ] && v=ok || { v=WRONG; fail=1; }
   echo "$1: exit $3 (want $2), ${6:-complete/uniform/run-to-run} = $5 (want $4) $v"
 }
-for c in orig drop dup rep4 algo730 uso0 delete3; do
+for c in orig drop dup rep4 algo730 uso0 delete3 k18943 of128 fd1 hashfailed col0empty kstale alsorefused; do
   rc=0; python3 "$here/uso_col_report.py" gate "$tmp/$c.csv" --expect-cells $cells --expect-arms $arms \
     --out "$tmp/$c.sum.csv" > /dev/null || rc=$?
   got=$(python3 -c "

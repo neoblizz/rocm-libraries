@@ -1212,12 +1212,19 @@ namespace TensileLite
         std::tuple<int32_t, size_t, size_t, size_t> calculateAutoWGM(Problem const&  problem,
                                                                      Hardware const* hardware,
                                                                      uint32_t        skgrid) const;
+        // singleProblem: the triple is for this problem alone, so column-only
+        // USO may lower StaggerU to keep its shipped start count. Grouped
+        // launches pass false (see calculateGroupedAutoStaggerU).
         std::tuple<size_t, size_t, size_t>  calculateAutoStaggerU(Problem const&  problem,
                                                                   Hardware const* hardware,
                                                                   uint32_t        skgrid,
-                                                                  int32_t         autoWGM) const;
-        // The one StaggerU a grouped launch packs. A group with any problem under
-        // uniform summation order packs StaggerU off.
+                                                                  int32_t         autoWGM,
+                                                                  bool singleProblem = true) const;
+        // The one stagger triple a grouped launch packs for every member. Any
+        // two-sided uniform summation order member packs StaggerU off. Otherwise
+        // any column-only member re-aims it to mapping 0 with the shipped StaggerU
+        // and stride shift, never a value lowered for one member, so the triple
+        // does not depend on member order or on member sizes.
         std::tuple<size_t, size_t, size_t>
             calculateGroupedAutoStaggerU(std::vector<Problem> const& problems,
                                          Hardware const*             hardware,
