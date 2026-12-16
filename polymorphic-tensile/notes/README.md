@@ -15,6 +15,7 @@ Research notes, parameter surveys, and experiment logs for polymorphic-tensile.
 | [graph-edit-procedure.md](graph-edit-procedure.md) | Formal graph-edit procedure, LOSO back-test, uso:mandatory application on gfx1201. |
 | [graph-delta.md](graph-delta.md) | Recovering StaggerU's performance inside the SAME kernel. The mechanism node `K_START_SPREAD`, the complete set of per-workgroup K-start offset sources, and the axis theorem (a free-index offset driver breaks that output axis; a summation-index driver breaks neither). Concludes that `StaggerUMapping` — a runtime internal arg — delivers one-axis determinism at parity, and that GSU with `GlobalSplitUCoalesced=0` is the only two-sided-safe spread source. |
 | [codex-remap.md](codex-remap.md) | Fixed K order with physically skewed weight panels on gfx1201. Both axes pass on four problems; lower latency than dense USO, but a residual gate128 loss versus stagger-on. Requires prepacked weights. |
+| [codex-remap-r2.md](codex-remap-r2.md) | Same three gfx1201 kernels, both axes and dense USO bytes verified. B padding hurts. K-step strips in prepacked A give +0.30% gate128 vs stagger-on (inside ±1%, still measurable) and −10.67% down128. Includes packing costs, matched controls and q128 noise. |
 | [su0-retune.md](su0-retune.md) | Measured StaggerU=0 retune study on gfx1201. |
 | [baseline-gfx1201.md](baseline-gfx1201.md) | gfx1201 build recipe, baseline bench, determinism checks. |
 | [param-graph.md](param-graph.md) | Tuning-parameter graph v1. |
