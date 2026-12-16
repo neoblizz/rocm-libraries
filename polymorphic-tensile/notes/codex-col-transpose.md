@@ -2,8 +2,9 @@
 
 **Not completely. Do not enable the patch.** On the same kv8192 kernel
 it reduced device time by 5.061% against merged column mode and 3.300%
-against the previous private transpose. It still took **0.562% longer**
-than stagger-on, interval [0.308, 0.786], A/A SD 0.479 percentage points.
+against the previous private transpose. The primary estimate is **0.562%
+longer** than stagger-on, interval [0.308, 0.786], A/A SD 0.479 percentage
+points. Pairing adjacent locks makes the sign uncertain, not parity secure.
 All column gates passed. See `data/codex_col_transpose_summary.csv:38–47`
 and `data/codex_col_transpose_gates.csv:22–27`. Predictions below are the
 original `2722efdab34` predictions, not a fit to this run.
@@ -298,22 +299,35 @@ the entire residual exceeds one SD. P/N +0.591% [0.419,0.839] also misses.
 Replacing the seven-event median with the mean gives P/A +0.577%; putting
 P on the outside versus inside of its mirrored pair gives +0.805% versus
 +0.393%. Even the mean of the lock deltas (+0.371%) is lower than the
-primary median. The sign is more reliable than the exact residual size
-(CSV 38, 41, 47). Do not substitute a more favorable statistic or widen
-the floor.
+primary median (CSV 38, 41, 47). Do not substitute a more favorable
+statistic or widen the floor.
 
 **Four former noisy T/A repairs.** All four intervals now exclude zero and
 lie wholly beyond their respective one-SD bands. Each sign survives using
 N, event means, and each order separately (CSV 4, 9, 13, 18, 22, 27, 31,
 36). But the first four A/A medians, though within the frozen one-SD
 centering test, are all **negative with intervals excluding zero**. For
-example on fb512, N/A [−0.211,−0.072], outside/inside +0.281/−0.545%
-(CSV 11). That position sensitivity limits precision. The conclusions are
+example on fb512, N/A [−0.211,−0.072] is not itself contained in ±0.196;
+outside/inside +0.281/−0.545% (CSV 11). That position sensitivity limits
+precision. The conclusions are
 bounded to this balanced protocol, not universal slowdowns or a new enable.
 In particular the kv2048 gain belongs to **T**, not to the patch; E/A
 there neither resolves a sign nor establishes parity. Relative to E the
 transpose costs on bb512 and ff512 are unresolved (CSV 7, 25); fb512 is
 slower (16), kv2048 faster (34).
+
+**Post-hoc dependence check, not a new gate.** In acquisition order,
+kv8192 P/A median fell from +0.785% in the first 16 locks to +0.321%
+in the last 16. kv2048 T/A has lag-one Pearson correlation +0.608;
+separate locks do not guarantee independence. Form 16 nonoverlapping
+adjacent pairs per cell, geometric mean of time ratios within each pair,
+then median and sign ranks 4–13 across pairs. kv8192 P/A is now +0.477%
+[−0.108,0.785], P/N +0.517% [−0.427,0.864]. Neither interval fits inside
+the original ±0.479 pp; **both include zero**. This weakens the sign
+claim, not the no-enable decision. P/T and P/E remain negative, as does
+T/A on kv2048; all four other T/A intervals remain positive. The pairing
+does not guarantee independent pairs either. See `tools/col_transpose/
+sensitivity.py:statistics,sensitivity` and `data/codex_col_transpose_sensitivity.csv:4,10,16,22,28–31,35`.
 
 ## What the graph learned [D, H]
 
@@ -345,6 +359,12 @@ slower (16), kv2048 faster (34).
 ## Reproduction and evidence boundaries [V, M]
 
 Panel `b6ef2b61077`, local gfx1201, December 16, 2026, 10:17–10:26 PST.
+Chronology (PST): forecast `2722efdab34` committed 10:02:15, build
+commitment `b2e251688fd` at 10:16:32. The last gate **ran** by 10:17:11
+and the first timing file closed at 10:17:24 (local file modification
+times, not portable timestamps). The gate **table** was committed later,
+`16f285f9298` at 10:18:56, during timings. `tools/col_transpose/run.py:main`
+checks all five completed gates before the first timing acquisition.
 `python3 -B tools/col_transpose/run.py bench` completed all 160 separate
 locks with no discarded slots or retries. `tools/col_transpose/client.cpp:
 Dispatch::launch,replay` times module launches on a common set of buffers,
@@ -374,6 +394,7 @@ for `forecast.py`):
 python3 -B forecast.py
 python3 -B score.py
 python3 -B test_checks.py
+python3 -B sensitivity.py | cmp - ../../data/codex_col_transpose_sensitivity.csv
 python3 -B pattern.py
 python3 -B results.py
 ```

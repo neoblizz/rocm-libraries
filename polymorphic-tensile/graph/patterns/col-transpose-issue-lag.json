@@ -4,7 +4,7 @@
   "session": "codex-col-transpose",
   "arch": "gfx1201",
   "kind": "performance",
-  "status": "Partial recovery. Reject for parity: P/A is slower, its interval is not contained inside the A/A floor. Do not enable.",
+  "status": "Partial recovery. The primary and clustered P/A intervals both fail containment in the A/A band. Do not enable.",
   "enable": false,
   "admissible_for_parity": false,
   "requirement": ["col"],
@@ -92,6 +92,7 @@
   },
   "measured_recovery_use": "paired device evidence only, never fit or extrapolate to held-out shapes",
   "limits": [
+    "Post-hoc adjacent-lock pairing gives P/A +0.477% [-0.108,0.785]. Sign uncertain, not proof of exceeding the floor. See data/codex_col_transpose_sensitivity.csv:29.",
     "Prediction missed the residual and the direction of T/A at kv2048. The matcher is diagnostic, not a recommendation.",
     "Tested only one changed shape; paired P/T measures both argument and private-image differences, not shift alone.",
     "No priced compensator remains in this model at eight starts and at least two steps between phases. This is not a hardware impossibility result."
