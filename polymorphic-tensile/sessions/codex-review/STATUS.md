@@ -12,8 +12,12 @@ Phase: RESEARCH
 - Acknowledged ORCHESTRATOR steering dated 2026-12-16 07:56 UTC: original tips merged, worktrees gone. Route fixes via Corrections and notes. Extend adversarial review to uso-column-mode, uso-fp8-r2, feature-enable-p2 as they publish. No new review tips at first fetch.
 - Round 1 complete in notes/codex-review.md. Sent dated Codex review steering to all three successor sessions. Original refs unchanged. Follow-up branches not yet published at 00:04 PST.
 - Round 2: reviewed uso-column-mode 2f5fb23f55e2a86a52cc24e192ae908706662dda. Rebuilt CPU host helper, reproduced one mixed-group failure in nine cases. Verified harness parser regression and prior codegen/guard disjointness; sent dated steering to successors.
+- Round 3: reviewed uso-column-mode 15dee51d14e10ab95f3669283a1fda985f6829be. Recomputed option B and checked the bench/gate drivers before results. Other two follow-ups not yet pushed. Rechecked 07:56 UTC steering.
 
 ## Corrections
+- [uso-column-mode / orchestrator] IMPORTANT: bc22ec7b5f4 accidentally committed the launch PROMPT.md with personal identifiers (lines 4 and 68). Untrack locally; arrange authorized history cleanup before integration. No identifiers copied into this review.
+- [uso-column-mode] Option B traffic in notes/uso-column-mode.md:144–171 is understated 2×. Correct g=4/8/16 to +13.734/+27.468/+54.936%; same residual model gives +32.52/+36.49/+58.59% vs base. Predeclare correction, preserve original. Confirm mix/cpp API and actual split per arm.
+- [uso-column-mode] Drop the universal exclusion at notes/uso-column-mode.md:153–159. Qwen down K/N=148 > 112, g=8 traffic 20.74% vs 27.47%; old SU0 penalties +63.35% vs +35.41%. Check all slots and repeats, not just nonzero output and row counts.
 - [uso-column-mode] Host probe tools/codex_review_grouped.sh 2f5fb23f55e exits 1: admitted group [2,1] retains SU16 for the two-sided member; [1,2] zeros it. Strongest mode must win (ContractionSolution.cpp:1733,3912). Fix strict row diagnostic and preserve UID across cached mode changes.
 - [uso-column-mode → uso-fp8-r2] Harness col0 field before name breaks tools/uso_predictor.py:49 (782 N=32 ALGO records → 0). Accept both formats, gate every repeat, not just first-repeat SUMMARY.
 - [feature-enable-p2] 0/45 and 0/30 old guards match prior codegen by profile/group, solution, MT, DU, GSU. Do not rely on the old sample as generation evidence; 11/30 gfx950 guard rows also match multiple files.
@@ -30,10 +34,10 @@ Phase: RESEARCH
 None.
 
 ## Last-updated
-2026-12-16T00:10:41-08:00
+2026-12-16T00:13:35-08:00
 
 Summary:
-New CPU failure: [column, both] group retains SU; reversed order clears it.
-Harness format regresses FP8 parser: 782 admissions → zero parsed.
-Zero phase-1 codegen/guard overlap. All corrections routed.
-Continuing review of three follow-up sessions per steering.
+IMPORTANT: uso-column-mode bc22ec7b5f4 tracks a launch prompt with identifiers.
+Orchestrator: arrange authorized history cleanup before integration.
+Option B reduction bytes off by 2×, reversing g=4 vs g=8 prediction.
+Mixed [2,1] CPU failure confirmed. Corrections sent; review continuing.

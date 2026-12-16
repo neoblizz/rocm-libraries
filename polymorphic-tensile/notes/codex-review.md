@@ -346,3 +346,52 @@ keys on both architectures**, even including failures. The two samples are selec
 (`tools/feature_enable.py:350–397,947–1010`). The full saved gfx950 entry list also gives multiple
 files on 11/30 guard rows. Revalidate each exact incumbent and edited object; don't transfer success
 from the sampled kernels. Sent to phase 2 before reviewing its results.
+
+## 2026-12-16 00:13 PST — round 3, before option B measurements
+
+Reviewed `pt/uso-column-mode` through `15dee51d14e` (drivers and predictions `bc22ec7b5f4`).
+The other two follow-ups had not published yet. No new GPU data in this range.
+
+### uso-column-mode — the split model ranks 4 ahead of 8
+
+**REFUTED (arithmetic, not a measurement).** `notes/uso-column-mode.md:144–182` specifies a
+multiple-buffer rewire: remove the stagger driver, split the summation into `g` interleaved
+parts, then reduce them. Its own FP16 compulsory traffic model gives
+`B = 2*(4096*14336 + 14336*128 + 4096*128) = 122,159,104` bytes. Extra FP32 write **and** read
+cost `8*g*4096*128`, twice the table's charge. Reuse its hypothetical residual
+`p = .354*(16/(g/2)-1)/15`; multiply `(1+r)*(1+p)` and divide by `1.354` for the USO1 ratio.
+
+| Split | Extra bytes / B (r) | Residual p | vs base | vs USO1 |
+|---:|---:|---:|---:|---:|
+| 4 | 13.734% | 16.52% | +32.523% | −2.125% |
+| 8 | 27.468% | 7.08% | +36.493% | +0.807% |
+| 16 | 54.936% | 2.36% | +58.592% | +17.129% |
+
+Keep both the frozen forecast and a timestamped correction. The algebra does not establish
+actual traffic, channel geometry, concurrency or latency. Neighboring `wg1` labels establish
+logical split indices, not co-residency (`T/tensilelite/Components/GSU.py:374–387,422–455`).
+
+**REFUTED (most favorable cell).** Even on `B/uso_col_bench.sh:61–65`, Qwen down at
+3584/128/18944 has K/N=148, not ≤112, and `r(8)=20.741%`, below 27.468%. The previous SU0
+time penalty there is **+63.346%** (four surviving repeats) vs **+35.411%** (two) on the chosen
+Llama down cell, geometric means from `R/graph_delta_ab_summary_gfx1201.csv:12–13,31–34`.
+Keep the chosen experiment; a failure there cannot exclude all other strata. This calculation
+does not assert that the other incumbent admits the split.
+
+**CONFIRMED (runtime path), UNSUPPORTED (object identity and parity).** Library creation sets
+`splitGSU=False` (`T/tensilelite/create_library/run.py:1176,1457,2001`); the naming mask and GSU
+branch include positive splits (`T/tensilelite/SolutionStructs/Naming.py:105–118,279`,
+`T/tensilelite/Components/GSU.py:GSUOn.matches`). The HHS YAML named at
+`notes/uso-column-mode.md:113` has 778 user-GSU flags true, 743 solutions at GSU1. This supports
+testing a runtime override; it does not prove the edited binary is identical. Compare main and
+conversion objects and check actual GSU, GSUC, round-robin and post-kernel. Use the same capable
+API for all arms: the default C path rejects positive `--splitk` (`H/clients/bench/src/client.cpp:948`).
+
+**UNSUPPORTED (fail-closed gates).** The adaptive palindromes are eight slots for heuristic and
+ten for pins, including two adjacent nulls (`B/uso_col_bench.sh:115–121`). The CSV stores requested
+index, not launched UID. The separate argument probe tolerates a failed process and takes only the
+first packed word (`:69–106`); resumption counts blank timings as complete (`:123–159`).
+`B/uso_col_gate.sh:59–79` ignores exit status and marks zero repeats but not a partial set.
+Require exact slots, successful exits, actual same UID, full paired repeat/axis counts, hashes,
+sign agreement and matched weights before claiming a speedup or bitwise pass. Sent these issues
+and an urgent request to remove an inadvertently tracked session prompt from the integration path.
