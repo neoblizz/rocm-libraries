@@ -305,6 +305,65 @@ removes it. `[M]`
 
 ---
 
+## Q3 (analytical half) — predicting a stagger-free launch from origami
+
+The resolved StaggerU is not a property of the shipped solution: for persistent kernels
+`calculateAutoStaggerU()` delegates to `origami::select_staggerU()`
+(`ContractionSolution.cpp:1626-1660`). That function is the analytical model this project wants to
+extend, and it is small enough to state exactly. `shared/origami/src/origami/origami.cpp:618-829`. `[V]`
+
+**Its own definition of the mapping** (`origami.cpp:626-628`): *"StaggerUMapping (SUM): which WG
+dimension determines the K-offset (0=M, 1=N)"*. This is the independent confirmation of the
+mechanism behind the measured row/column partition — mapping 0 varies the K-offset along M (breaking
+**rows**), mapping 1 along N (breaking **columns**), which is exactly what
+`row_uniformity_gtest.cpp:3835` asserts and what the sweep measured.
+
+**The conditions under which it returns no stagger at all** — i.e. the launch is row- *and*
+column-uniform without USO. Each is a cheap closed-form test on `(M, N, K, batch, MT, dtype)`:
+
+| # | Condition | Line |
+|---|---|---|
+| 1 | any of M, N, K, batch < 1 | 655 |
+| 2 | arch is gfx1250 | 658 |
+| 3 | **`batch != 1`** — batched GEMM never staggers | 678 |
+| 4 | **`numMT_K > 64`** where `numMT_K = ceil(K / MT_K)` | 681 |
+| 5 | `split_factor > 1` (split-K) | 685 |
+| 6 | **`max_staggerU == 1`** | 707 |
+| 7 | working set > 0.95 × L2 domain capacity | 783 |
+| 8 | **final `out_staggerU <= 2`** | 827 |
+
+with
+
+```
+strideShift   = min s < 5 such that (MT_K * min(bpe_a, bpe_b)) << s  >=  128   # L2 line bytes
+max_staggerU  = min( floor_pow2( numMT_K >> strideShift ), 32 )
+L2Tile_N      = min(|WGM|, numMT_N)        # row-major WGM; numMT_N = ceil(N / MT_N)
+L2_value      = min( L2Tile_{M or N}, max_staggerU )
+```
+
+Two consequences worth stating plainly:
+
+- **Condition 3 means batched GEMMs are already uniform on both axes on gfx1201**, for free, with no
+  mode set. `[V]`
+- **Condition 8 explains the measured 16-token result.** At 16 tokens, `numMT_N = ceil(16/MT_N) = 1`
+  for every shipped `MT_N` (all ≥ 16), so `L2Tile_N = 1`, so under mapping 1 `L2_value = 1`, so
+  `out_staggerU = next_pow2(1) = 2`, which trips `out_staggerU <= 2` and returns
+  `{0, 0, 0}`. The library issues no stagger, and both clauses hold. That is the source-level
+  account of the measured "0/150 non-uniform at 16 tokens". `[V]` explaining `[M]`.
+
+**A caveat I have not resolved.** Condition 4 (`numMT_K > 64`) should disable the stagger for a
+`DepthU=32` solution at `K=4096` (`numMT_K = 128`), yet at 512 tokens with `K=4096` all 150
+solutions tested broke the column clause. Either the admissible set at that shape is dominated by
+larger `MT_K`, or some of that breakage is not StaggerU. `bench/gfx1201/uso_mechanism.sh control`
+settles it by adding a `TENSILE_FIXED_STAGGERU=0, mode off` arm: if it reproduces the USO-on result
+exactly, the stagger is the whole mechanism; if it does not, the Q1 source reading is incomplete.
+**That control has not been run yet** (shared GPU in use by another tenant), so for now the claim
+"StaggerU is the only thing USO changes on gfx1201" rests on the source reading `[V]` and on USO
+refusing nothing `[M]`, and is *not* independently confirmed on the numerics side. Treat it as
+well-supported but open.
+
+---
+
 ## Open — Q4 (perf), Q5 (combined policy)
 
 In progress. Established by prior phases: removing StaggerU costs 7-20% on small-batch shapes,

@@ -88,3 +88,49 @@ if [ "$WHAT" = mapping ] || [ "$WHAT" = both ]; then
   done
   echo "CSV: $CSV"
 fi
+
+if [ "$WHAT" = control ] || [ "$WHAT" = both ]; then
+  # Is StaggerU the WHOLE mechanism, or only part of it?
+  #
+  # Three arms on the same shape and the same solution set, all else equal:
+  #   base : uso=0, stagger as the library resolves it        -> expected: the column clause breaks
+  #   su0  : uso=0, TENSILE_FIXED_STAGGERU=0 (0 is a real value here; "unset" is SIZE_MAX, see
+  #          AMDGPU.hpp:432-437), so the stagger is off but nothing else about USO applies
+  #   uso  : uso=1, the mode itself
+  #
+  # If su0 matches uso, the stagger accounts for all of the non-uniformity and USO's only
+  # effective action on gfx1201 is the clamp. If su0 still breaks, something else contributes
+  # and the Q1 source reading is incomplete.
+  CSV="$OUT/uso_control.csv"
+  echo "shape,M,K,N,mode,arm,ran,uniform,nonuniform,refused" > "$CSV"
+  echo "== StaggerU-is-the-whole-mechanism control =="
+  for cell in "llama3-8b-q-t512:4096:4096:512" "sq4096:4096:2048:4096"; do
+    IFS=: read -r cname cm ck cn <<<"$cell"
+    for mode in row col; do
+      for arm in base su0 uso; do
+        tag="ctl_${cname}_${mode}_${arm}"
+        if [ "$arm" = su0 ]; then
+          TENSILE_FIXED_STAGGERU=0 timeout 1800 "$HARNESS" "$cm" "$ck" "$cn" \
+            --mode "$mode" --dtype f16 --layout TN --uso 0 --all --max-solutions "$CAP" \
+            > "$OUT/logs/$tag.log" 2> "$OUT/logs/$tag.err" || true
+        elif [ "$arm" = uso ]; then
+          timeout 1800 "$HARNESS" "$cm" "$ck" "$cn" \
+            --mode "$mode" --dtype f16 --layout TN --uso 1 --all --max-solutions "$CAP" \
+            > "$OUT/logs/$tag.log" 2> "$OUT/logs/$tag.err" || true
+        else
+          timeout 1800 "$HARNESS" "$cm" "$ck" "$cn" \
+            --mode "$mode" --dtype f16 --layout TN --uso 0 --all --max-solutions "$CAP" \
+            > "$OUT/logs/$tag.log" 2> "$OUT/logs/$tag.err" || true
+        fi
+        line=$(grep '^SUMMARY' "$OUT/logs/$tag.log" || true)
+        ran=$(sed -n 's/.*ran=\([0-9]*\).*/\1/p' <<<"$line")
+        uni=$(sed -n 's/.*[^n]uniform=\([0-9]*\).*/\1/p' <<<"$line")
+        non=$(sed -n 's/.*nonuniform=\([0-9]*\).*/\1/p' <<<"$line")
+        ref=$(sed -n 's/.*refused=\([0-9]*\).*/\1/p' <<<"$line")
+        echo "$cname,$cm,$ck,$cn,$mode,$arm,$ran,$uni,$non,$ref" >> "$CSV"
+        echo "  $cname $mode $arm -> ran=$ran uniform=$uni nonuniform=$non"
+      done
+    done
+  done
+  echo "CSV: $CSV"
+fi
