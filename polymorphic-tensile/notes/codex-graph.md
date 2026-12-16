@@ -623,9 +623,11 @@ source rows and treatment, checks geometry and reference, excludes failed
 remap nulls, and restricts median-vs-geomean comparisons to single repeats.
 `compare` drops `base_us`, requests `load_constants(None)` and uses the
 independent zero-fit path, not `alpha` fitted on a sibling panel. Of 334
-aligned contrasts, 24 with different byte assumptions are reported **only
-as diagnostics**. All panels, including small ones, are recoverable from
-`graph/codex/paired-priors.csv:2`. Below are those with ≥10 comparable prices.
+aligned contrasts, 24 differ on input or workspace widths. The remaining
+310 are **input-width matched**, not all-byte matched: another 22 differ on
+D, including three queue-grid mismatches (see 07:38 correction below).
+All panels are recoverable from `graph/codex/paired-priors.csv:2`. Below
+are those with ≥10 input-width matched prices.
 
 | Paired panel | n | Independent ρ / median abs log / within 1 pp | Initial core ρ / median abs log / within 1 pp |
 |---|---:|---:|---:|
@@ -634,7 +636,7 @@ as diagnostics**. All panels, including small ones, are recoverable from
 | R2 COL mapping | 23 | .672 / .0651 / 30% | .844 / .0265 / 30% |
 | V1/V1b/V2 incumbent clamp | 35 | .771 / .0256 / 14% | .791 / .0311 / 37% |
 | Prepacked, null-qualified | 12 | .640 / .0061 / 58% | −.171 / .0111 / 50% |
-| Static SK3 | 25 | .206 / .0727 / 24% | .300 / .0645 / 24% |
+| Static SK3 (diagnostic: D widths mixed) | 25 | .206 / .0727 / 24% | .300 / .0645 / 24% |
 
 **Decisions.** Both priors prefer the column mapping in all 11 previously
 safe R2 flips. In all five genuine repairs, the core prior prefers column;
@@ -736,7 +738,7 @@ is a retrospective stress test of a known model, not blind feature discovery.
 `graph/codex/paired-coefficients.json:1`. To also verify the fits here:
 `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python3 tools/codex_graph_purged.py --refit --check`
 (NumPy 1.26.4, SciPy 1.17.1; optimizer last digits may vary elsewhere).
-`panels,split,fit_peer` use the same 310 acquisitions as the prior comparison,
+`panels,split,fit_peer` use the same 310 input-matched contrasts as the prior comparison,
 now with the peer's revised model. Hash the training table after stripping
 `base_us` and replacing outcomes and noise with the common reduction. Call
 the pinned peer's `tools/graph_core_eval.py:fit` only on the purged rows;
@@ -753,7 +755,7 @@ recorded floor. Zero has undefined rank. Counts are contrasts / problems.
 | Removal | 234 / 50 | .736 / .0377 / 16% | .654 / .0238 / 26% | .0155 / 31% |
 | Column | 27 / 16 | .575 / .0436 / 22% | .798 / .0269 / 22% | .0225 / 22% |
 | Prepacked remap | 12 / 3 | .640 / .0060 / 42% | −.473 / .0079 / 0% | .0080 / 8% |
-| Stream + WS | 37 / 24 | .287 / .0621 / 30% | .259 / .0519 / 32% | .0551 / 35% |
+| Stream + WS (diagnostic: mixed D/grid) | 37 / 24 | .287 / .0621 / 30% | .259 / .0519 / 32% | .0551 / 35% |
 
 Removing the 5.5 μs P2-derived fixed latency as well gives .264 / .0664 /
 30% for core Stream + WS; the small median advantage over zero disappears.
@@ -776,8 +778,31 @@ This checks prices on a closed menu; it does not test catalog discovery.
   ties panel with pitch or strip on **all six**. No unique strip recovery
   meets both the choice and price test. The removal fold reproduces the
   five identity and two panel hits for independent, five identities for core.
-* Stream + WS: one independent hit out of four >1 pp opportunities in 29
+* Stream + WS, input-width frame only: one independent hit out of four >1 pp opportunities in 29
   menus (gfx942 cell 42, auto-GSU2 → SK3, −3.636% vs −4.11%;
-  `data/feature_enable_p2_measured_gfx942.csv:42`). Core has none. Both
+  `data/feature_enable_p2_measured_gfx942.csv:42`). This is **not a matched
+  cross-model hit** because D widths disagree. Core has none. Both
   propose SK3 with >1 pp expected gain on gfx942 14/16/19 yet see losses
   +30.05/+4.62/+32.46%. Neither model supports automatic enablement.
+
+**07:38 correction, requested in review.** Reproduced
+the width/grid finding in `56024f65f39:tools/codex_review_paired.py:regimes`
+independently. `tools/codex_graph_purged.py:stream_regimes` checks all 61
+path-matched stream rows. At `a5287ab0774:tools/graph_core_ingest.py:row_cell`
+and `tools/graph_core.py:regime,streamk_structure`, 22/37 input-and-workspace
+matches still use four-byte D instead of two (14) or one (8); correcting D
+alone changes `t_est_us` in 16, not necessarily the final price. This includes
+cell 42 (two-byte D; estimated clock unchanged). On WS cell 3 the plan
+uses 912 workers, not the reconstructed 1,240 (`data/codex_ws_plan.json:2`,
+key `3`, arms Q/S; `graph/codex/paired-regimes.csv:2`, m0445–447).
+Keep the independent forecast; withdraw its use as a matched comparison.
+
+With **no refitting or price changes**, D, A/B, workspace and grid all
+agree for **15 contrasts / 12 problems**; no menu is partially retained.
+On these, ρ / median absolute log / recorded-floor fraction are −.298 /
+.0621 / 40% independent, −.368 / .0257 / 40% core, −.391 / .0551 / 40%
+core-cold; zero .0452 / 47% (`graph/codex/paired-exact.csv:2`). Of 12
+complete menus, one offers >1 pp and **none** of the three variants gets
+a priced hit. All three cited harmful SK3 recommendations survive. The
+intervention and clocks are separate issues: matching byte widths and grid
+does not establish correctness of either estimator or generalization to WS.

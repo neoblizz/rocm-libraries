@@ -17,7 +17,7 @@ from codex_graph_audit import text
 from codex_graph_compare import EVALUATION, load_peer, matches
 from codex_graph_eval_audit import identities, price
 from codex_graph_evidence import OUT, check, publish, table
-from codex_graph_model import context, fit_fold, menus, metrics, propose, trace
+from codex_graph_model import context, fit_fold, menus, metrics, propose, trace, widths
 
 
 CALIBRATION = OUT / 'paired-coefficients.json'
@@ -39,6 +39,7 @@ def fit_peer(directory, train, ledger):
 
 
 def panels():
+    """Frozen input-width/workspace comparison; check destinations and grids separately."""
     local, ledger = [], {}
     for panel, row, peer in matches(EVALUATION):
         if 'diagnostic' in panel:
@@ -47,6 +48,24 @@ def panels():
         ledger[row.key] = dict(peer, base_us='', meas_pct=row.delta_pct, noise_pct=row.noise_pct)
     check(len(local) == len(ledger) == 310, 'common acquisition set changed')
     return local, ledger
+
+
+def stream_regimes(core, ingest):
+    for panel, row, peer in matches(EVALUATION):
+        if row.case != 'stream':
+            continue
+        cell = ingest.row_cell(peer)
+        regime = core.regime(cell)
+        structure = core.streamk_structure(cell)
+        left, right, dest = widths(row.regime.dtype)
+        common = (left, right) == (regime['bpe'],) * 2 and row.regime.ws_bytes == structure['ws_bpe']
+        check(common == ('diagnostic' not in panel), 'input-width comparison drift')
+        yield dict(key=row.key, mid=peer['mid'], a=left, b=right, d=dest, workspace=row.regime.ws_bytes,
+                   grid=row.regime.grid, peer_ab=regime['bpe'], peer_d=regime['bpe_d'],
+                   peer_workspace=structure['ws_bpe'], peer_grid=structure['sk_grid'],
+                   output_affects_clock=regime['t_est_us'] != core.regime(dict(cell, bpe_d=dest))['t_est_us'],
+                   input_matched=common, exact=common and dest == regime['bpe_d']
+                   and row.regime.grid == structure['sk_grid'], source=row.source)
 
 
 def split(local, ledger, case):
@@ -92,9 +111,15 @@ def decisions(local, case, label, predict):
 def evaluate(directory, refit):
     core, ingest = load_peer(directory, EVALUATION)
     local, ledger = panels()
+    regimes = list(stream_regimes(core, ingest))
+    exact = {record['key'] for record in regimes if record['exact']}
+    selected = [row for row in local if row.key in exact]
+    complete = {(row.study, row.cell) for row in selected}
+    check(len(regimes) == 61 and len(selected) == len(exact) == 15 and len(complete) == 12, 'regime drift')
+    check(all(row.key in exact for row in local if (row.study, row.cell) in complete), 'partial menu')
     fit = {'revision': EVALUATION, 'folds': {}} if refit else json.loads(CALIBRATION.read_text())
     check(fit['revision'] == EVALUATION, 'different fit revision')
-    scores, choices = [], []
+    scores, choices, strict = [], [], []
     for case in sorted({row.case for row in local}):
         train, held, digest = split(local, ledger, case)
         scale, subset = fit_fold(local, held, 'case', case)
@@ -118,9 +143,19 @@ def evaluate(directory, refit):
             estimates = [predict(row) for row in held]
             scores.append(dict(fold=case, model=label, pool=len(train), train=count,
                                alpha=scale if label == 'independent' else None, **metrics(held, estimates)))
+            if case == 'stream':
+                compatible = [value for row, value in zip(held, estimates, strict=True) if row.key in exact]
+                strict.append(dict(model=label, **metrics(selected, compatible)))
             if label != 'zero':
                 choices.extend(decisions(local, case, label, predict))
-    return fit, scores, choices
+                if case == 'stream':
+                    subset_choices = [item for item in choices if item['model'] == label
+                                      and (item['study'], item['cell']) in complete]
+                    print(label, 'exact menus', len(subset_choices), 'opportunities',
+                          sum(item['gain_pp'] > 1 for item in subset_choices), 'floor hits',
+                          sum(item['hit_floor'] for item in subset_choices), '1 pp hits',
+                          sum(item['hit_1pp'] for item in subset_choices))
+    return fit, scores, choices, regimes, strict
 
 
 def main():
@@ -129,10 +164,12 @@ def main():
     parser.add_argument('--refit', action='store_true', help='fit on the purged training rows only')
     args = parser.parse_args()
     with TemporaryDirectory() as directory:
-        fit, scores, choices = evaluate(directory, args.refit)
+        fit, scores, choices, regimes, strict = evaluate(directory, args.refit)
     publish(CALIBRATION, json.dumps(fit, sort_keys=True, indent=2, allow_nan=False) + '\n', args.check)
     publish(OUT / 'paired-folds.csv', table(scores), args.check)
     publish(OUT / 'paired-choices.csv', table(choices), args.check)
+    publish(OUT / 'paired-regimes.csv', table(regimes), args.check)
+    publish(OUT / 'paired-exact.csv', table(strict), args.check)
     print(len(scores), 'side-by-side scores;', len(choices), 'menu checks')
 
 
