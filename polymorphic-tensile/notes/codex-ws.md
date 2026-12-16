@@ -185,3 +185,49 @@ differences per victim q. Home + stolen valid must be `d(U,q)`, misses `d(G,q)` 
 items: the first to empty had no empty predecessor before its last valid pop (all eight
 nonempty initially). Thus total successful steals ≤ `U−min_q d(U,q)`, not necessarily ≤ G.
 This is instrumented evidence only: the extra atomics can change who arrives first.
+
+## Launch proof and measurement contract
+
+[M, CPU] The scoped MI300X build used `bench/remote/fe2_build.sh` and only these four
+YAMLs. `tools/codex_ws/pin.py:pin,compare` matched all 12 UID + `.globl` pairs to their
+post-build metadata and compared each assembled `.text` byte for byte at its linked
+symbol offset in the unbundled code object. `data/codex_ws_pins.json` binds these to
+the exact compiled library and probe digests. A/Q/S indices: 3 → 0/1/2; 8 → 3/4/5;
+12 → 9/10/11; 24 → 6/7/8. Indices are build-local, **not** the original YAML indices.
+
+[M, GPU, untimed diagnostic] **A neighbour actually supplied work.** On cell 3 the
+instrumented S launch obtained one valid item from queue 7 in each of two consecutive
+launches (no artificial delay). In both, the eight home-valid counts are
+`155,155,155,155,155,155,155,154`, neighbour-valid `0,0,0,0,0,0,0,1`. Each queue
+also saw 114 home and 114 neighbour misses. Thus 1,240 successful pops plus 1,824
+terminal pops per launch, with all real counters back to zero. A/Q/S and the probe
+passed strict reference checks, norm `2.42276e-05` each. This is not a timing or a
+claim that the ordinary S launch got the same tickets. Replay first four records with
+`tools/codex_ws/evidence.py:Contract.check`, `~/pt-data/codex-ws/validation2/samples.jsonl`,
+SHA-256 `7a2f0755014b86455f0470844efbc2315efd7c35f87ebcb15c77c935ad4f1dcd`.
+This validation-only run stopped on the idle check before the next cell. A separate
+check found all devices idle and no processes. Added a two-second settling gap before
+each utilization check, not a retry. No incomplete run contributes timing evidence.
+
+[V] `tools/codex_ws/launch.cpp:hipExtModuleLaunchKernel` interposes on the call at
+`T/src/hip/HipSolutionAdapter.cpp:1403–1408,1452–1465`. It checks the loaded HIP symbol,
+then the same function, physical dimensions, problem sizes and dynamic argument bytes
+on **every** launch. The witness alone loads a distinct instrumented image and reads
+device snapshots. The ordinary arms use the original function, without device readback.
+`C:1150–1153` packs `inputs.ws` for non-atomic SK4 **even for whole tiles**. On 3
+we observed a non-null pointer despite `required=ideal=given=0`. A first attempted
+check wrongly equated the pointer to byte demand and stopped. Require the observed
+pointer for this bench and separately verify the workspace byte counts and flags.
+
+[H, before timing] Same original and edited generator revision, single freshly built
+library. Fixed **512, 384, 2000, 192** hot launches for cells 3, 8, 12, 24 respectively,
+ten warm-ups, 512 MiB rotation, HIP event clock, 128 MiB workspace cap. Each timed
+point is a process's mean in µs, not the fastest iteration. Strict validation uses the
+client's CPU reference, no adaptive timing. `tools/codex_ws/run.py:run,execute` starts
+with all 16 validation records (including four witnesses); the 144 timing slots follow
+only if every prior record passes. `tools/codex_ws/evidence.py:Contract.check,bench,replay`
+uses the ordered protocol rather than inferring counts from logs. Validate identity even
+on strict runs, require both launch summaries for Q/S, full physical traces on every arm,
+and verify row arity, shape, types, layout, finite metrics and µs against FLOP rate.
+Strict status and norm/allclose are both required (`projects/hipblaslt/clients/bench/src/client.cpp:425–433`,
+`projects/hipblaslt/clients/common/include/norm.hpp:677–747`).

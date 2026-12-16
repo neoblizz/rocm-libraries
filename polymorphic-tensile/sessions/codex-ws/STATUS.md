@@ -1,11 +1,11 @@
-Phase: BUILD
-Done: Design 2f0a94c798c pushed. CPU A/Q/S checks passed; occupancy points frozen. Acknowledged 04:03 reviewer steering on wire split, queue-only counts and two-launch conservation checks.
-Next: Complete scoped build and enforce the launch, witness and ABBA evidence gates.
-Blockers: None. Supplied missing bundled build dependency after first configure attempt.
-Last-updated: 2026-12-16T04:05:10-08:00
+Phase: BENCH
+Done: Pushed design 2f0a94c798c and CPU points 75bfec10ad8. Verified all 12 compiled bodies. Cell 3 device observation passed 04:03 steering checks (two launches, per-victim conservation); reran reviewer's queue arithmetic.
+Next: Full guarded 16 validations and 144 nested ABBA slots together, then replay and compare against peer.
+Blockers: None. Partial validation stopped on idle gate; subsequent diagnostic idle, no KFD users. Increased gap, no retry loop.
+Last-updated: 2026-12-16T04:16:14-08:00
 
 Summary:
-16 CPU assemblies passed; all four A self-checks agree.
-SK4 grids 912/304/64/304; cell 3 S/Q prediction now +3.94%.
-Separate observer objects built. No GPU run yet.
-Review: count home and stolen valid tickets and misses; test reuse.
+MI300X cell 3: one successful steal from q7 in EACH untimed observer launch.
+1,240 valid + 912 home misses + 912 neighbour misses per launch.
+No injected delay. All four cell 3 validation records pass.
+No timing claim yet; full panel and comparison pending.

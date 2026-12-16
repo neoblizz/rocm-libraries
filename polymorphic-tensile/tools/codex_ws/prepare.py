@@ -5,6 +5,7 @@ import argparse
 import csv
 import difflib
 import hashlib
+import importlib
 import json
 import math
 import re
@@ -16,12 +17,9 @@ import yaml
 TOOLS = Path(__file__).resolve().parents[1]
 DATA = TOOLS.parent / 'data'
 sys.path.insert(0, str(TOOLS))
-import feature_enable_p2 as prior
+prior = importlib.import_module('feature_enable_p2')
 
 prior.fe._setup_generator_paths()
-from emit_test_helpers import emit_asm
-from tensilelite.SolutionIdGen import decode_solution_uid, encode_solution_uid
-from toolchain_test_helpers import shared_assembler, shared_full_isa_info_map
 
 CELLS = {3: (1, 1, 1, 1), 8: (1, 2, 2, 2), 12: (4, 1, 2, 1), 24: (1, 1, 1, 2)}
 ARMS = ('A', 'Q', 'S')
@@ -64,6 +62,8 @@ def select(root):
 
 def identify(path):
     """Give research variants different, repeatable stored UIDs within this scoped library."""
+    from tensilelite.SolutionIdGen import encode_solution_uid
+
     with path.open() as stream:
         document = yaml.load(stream, Loader=yaml.CSafeLoader)
     base, queue, steal = document['Solutions']
@@ -91,6 +91,9 @@ def compare(root, cell, left, right):
 
 
 def emit(root, cell, arm, state, problem, isa, assembler):
+    from emit_test_helpers import emit_asm
+    from tensilelite.SolutionIdGen import decode_solution_uid
+
     params = prior.fe.edited_params(state, problem, None)
     solution, assembly = emit_asm(isa, assembler, params)
     require(assembly and assembly.strip() and solution['Valid'], (cell, arm, solution.get('RejectReason')))
@@ -138,6 +141,8 @@ def predict(cell, row, variants):
 
 
 def prepare(root):
+    from toolchain_test_helpers import shared_assembler, shared_full_isa_info_map
+
     root.mkdir(parents=True)
     for arm in (*ARMS, 'repeat'):
         (root / arm).mkdir()
