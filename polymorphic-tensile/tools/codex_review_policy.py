@@ -10,7 +10,9 @@ from collections import Counter
 from itertools import combinations, combinations_with_replacement
 import math
 from pathlib import Path
+import re
 from statistics import mean, median, stdev
+from typing import NamedTuple
 
 from codex_review_evidence import geo, groups, table
 from codex_review_fp8 import BANDS, DTYPES, FORECAST, SHAPES, filename, read_probe, require
@@ -158,6 +160,16 @@ def active_contrast(rows, stratum, reference=DTYPES[0]):
           sum(item['same_mt'] for item in pairs), sum(item['same_driver'] for item in pairs))
 
 
+class Gate(NamedTuple):
+    distinct: int
+    first: int
+    digest: str
+
+    @property
+    def uniform(self):
+        return self.distinct == 1
+
+
 def axis_gate(root, row, kernel, axis, mode, repeats):
     prefix = f'gate_{axis}' if mode == 2 else f'gate_{axis}_uso{mode}'
     path = root / filename(row, prefix)
@@ -173,6 +185,7 @@ def axis_gate(root, row, kernel, axis, mode, repeats):
     size = row['tokens'] if axis == 'col' else row['N_out']
     require((label, index, of, extent) == ('ALGO', row['pin'], 'of', size), path.name)
     fields = dict(field.split('=', 1) for field in rest)
+    require(re.fullmatch('[0-9a-f]{16}', fields['hash']), path.name)
     first = int(fields['first_diff'])
     uniform = int(count) == 1
     require(fields['name'] == kernel and 1 <= int(count) <= int(size), path.name)
@@ -182,17 +195,35 @@ def axis_gate(root, row, kernel, axis, mode, repeats):
                     nonuniform=str(int(not uniform)), refused='0')
     require(summary.startswith('SUMMARY ') and dict(field.split('=', 1) for field in summary.split()[1:])
             == expected, path.name)
-    return uniform
+    return Gate(int(count), first, fields['hash'])
 
 
-def off_gates(root, baseline, design):
-    totals = Counter()
+def off_gates(root, baseline, design, column):
+    keys = 'stratum', 'shape', 'tokens'
+    compared = groups(column, *keys)
+    require({path.name for path in root.glob('gate_col_uso0_*.txt')} ==
+            {filename(row, 'gate_col_uso0') for row in design}, 'OFF gate design')
+    totals, matches, repairs = Counter(), Counter(), []
     for row in design:
-        passed = axis_gate(root, row, read_probe(baseline, row), 'col', 0, 2)
-        totals[row['map_OFF'], int(row['s_now']) > 1, passed] += 1
-        if not passed:
-            print('OFF column failure', row['shape'], row['tokens'], row['stratum'], row['pin'])
-    print('OFF mapping, active, column uniform', dict(totals))
+        result = axis_gate(root, row, read_probe(baseline, row), 'col', 0, 2)
+        risk = 'none' if int(row['s_now']) == 1 else {'0': 'row', '1': 'col'}[row['map_OFF']]
+        require(risk == row['axis_at_risk'], filename(row, 'gate'))
+        totals[risk, result.uniform] += 1
+        key = tuple(row[field] for field in keys)
+        if not result.uniform:
+            print('OFF column failure', *key, row['pin'], 'distinct, first, hash', *result)
+        if key in compared:
+            tested, = compared.pop(key)
+            matches[risk, result.digest == tested['col'].digest] += 1
+            if not result.uniform and tested['col'].uniform and tested['kept']:
+                repairs.append(tested)
+    require(not compared, 'COL pins not in OFF gate')
+    print('OFF axis at risk, column uniform', dict(totals))
+    if column:
+        print('OFF risk, identical OFF vs COL whole-output hash', dict(matches))
+    if repairs:
+        print('observed column repairs with retained timings', len(repairs), 'GM % COL/OFF, ON/OFF, COL/ON',
+              *(f'{geo(row[field] for row in repairs):+.4f}' for field in ('delta', 'delta_on', 'pol_vs_match')))
 
 
 def projections(design, rows):
@@ -237,8 +268,10 @@ def column_panel(root, baseline, design, reported=None, repeats=3):
     if reported:
         compare(reported, [row for row in rows if row['kept']])
     projections(design, rows)
-    print('COL column/row uniform, probed', Counter((row['col'], row['row'], row['probed']) for row in rows))
+    print('COL column/row uniform, probed',
+          Counter((row['col'].uniform, row['row'].uniform, row['probed']) for row in rows))
     for label, sample in [('full', rows), ('kept', [row for row in rows if row['kept']])]:
+        print('COL selected sample', label, len(sample), 'GM %', f"{geo(row['delta'] for row in sample):+.4f}")
         for (group,), subset in groups(sample, 'label').items():
             deltas = [row['delta'] for row in subset]
             print('COL', label, group, len(subset), 'GM, min, max, median floor, mean/min conflicts, >screen',
@@ -246,6 +279,7 @@ def column_panel(root, baseline, design, reported=None, repeats=3):
                                                  median(row['floor'] for row in subset))),
                   sum(row['average'] * row['minimum'] < 0 for row in subset),
                   sum(abs(row['delta']) > max(1., 3 * row['floor']) for row in subset))
+    return rows
 
 
 def main():
@@ -265,10 +299,11 @@ def main():
     kept = [row for row in rows if row['kept']]
     if args.reported:
         compare(args.reported, kept)
+    column = []
     if args.colmode:
-        column_panel(args.colmode, args.timing, design, args.reported_colmode, 1 if args.original_gates else 3)
+        column = column_panel(args.colmode, args.timing, design, args.reported_colmode, 1 if args.original_gates else 3)
     if args.gatepins:
-        off_gates(args.gatepins, args.timing, design)
+        off_gates(args.gatepins, args.timing, design, column)
     print('host fields (present, kept)', Counter((row['host'] is not None, row['kept']) for row in rows),
           'max host/GPU', max((row['host'] for row in rows if row['host'] is not None), default=None))
     print('inert (retained, violates P2)', Counter((row['kept'], row['violation']) for row in rows if not row['active']))

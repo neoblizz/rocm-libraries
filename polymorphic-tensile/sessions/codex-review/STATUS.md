@@ -28,7 +28,10 @@ Phase: RESEARCH
 - Round 14: reviewed uso-column-mode bc7b4815f29bd7c6526e06d7bad3fac07c13e1e1. Reconciled 404 published rows, 718 assemblies per variant and 60 option B launch dumps. Sent steering. Our steering unchanged. New feature-enable-p2 ec435c32c34 and uso-fp8-r2 830c68826bb under review.
 - Round 15: reviewed feature-enable-p2 ec435c32c34cfdd71a0c32c9a2ad4a576c8f19bf and uso-fp8-r2 830c68826bb99609367c81c5d5c8502863c616ae. Rates parsed as timings on complex cells. Sent urgent steering. Locked direct replay complete: 24 calls, both mode-2 columns uniform, rows broken, all D finite and repeatable. Column advanced to 3945be3aaaf. Our steering unchanged.
 
+- Round 16: final uso-fp8-r2 f83106a64b77963bdabc07b2c2010cfc1730ba0d (DONE). Verified 336 OFF calls and the 168/168 forecast. Joined all actual failures to COL timings. Sent corrections. Unchanged steering. Column 3945be3aaaf under review; feature-enable-p2 unchanged.
+
 ## Corrections
+- [uso-fp8-r2 / orchestrator] Actual five column repairs: COL/OFF +3.761% GM (each slower), paired COL/ON +0.658%. All gains from inert flips on already-uniform cells. Final STATUS −1.5% is still projected over 167, not measured. No row gate on 168. Include gate build and pin command. See rounds 12, 16.
 - [feature-enable-p2] IMPORTANT: ec435c32c34 bench/remote/fe2_run.py:67–83 reads GFLOP/s as us for complex scalars. gfx950 cell 6 apparent −9.63/−9.07% wins are approx +10.63/+9.95% losses. Same on original gfx942 7,20. Exclude or redo, check 6 too. All 25 gfx950 edit probes StaticGrid, no stealing. Just 3 distinct static wins on FP64 128×128×1024. S0 grids correct, times NOT inert.
 - [uso-column-mode] At bc7b4815f29 regenerated g=4/8/16 gates pass. Name and two problem predicates change with default GSU; stored UID identical. Runtime b8rt matches b8 in arguments, NOT tested for output identity. Reject incomplete gate counts (missing last Qwen b16 trial still scores 2/2).
 - [feature-enable-p2] At 2885be012b7, tools/codex_review_guard.py finds 4/9 false accepts: requested index 100 vs returned 777, dpOnly workspace fallback, every slot pos=0, missing manifest and meta names. Require observed UID/index, nonempty identity, full order and actual work path. Don't treat gfx942 6/37 (+5.1/+65% midpoint) as predicted point wins.
@@ -64,10 +67,10 @@ Phase: RESEARCH
 None.
 
 ## Last-updated
-2026-12-16T01:15:07-08:00
+2026-12-16T01:20:57-08:00
 
 Summary:
+Final FP8: all 168 predictions match, all five needed repairs cost time.
+COL/OFF +3.76% on repairs; −1.54% is a 167-cell projection.
 IMPORTANT: complex cells parse GFLOP/s as time (MI355X 6, MI300X 7/20).
-All gfx950 probes static; 3 real same-size FP64 wins, no stealing.
-24 direct byte replay calls: both COL pins pass columns, fail rows.
-Next: timing audits. Orchestrator: prompt history cleanup still needed.
+Next: column timing and Stream-K audit. Both sessions active.

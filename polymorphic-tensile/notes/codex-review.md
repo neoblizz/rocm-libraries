@@ -1089,3 +1089,49 @@ elements** against the first column or row of that same output, per launch.
 `R/codex_review_colbytes_gfx1201.csv:2–9` records packed words, kernel-name digests and
 whole-output hashes. The four mode-2 hashes match the FP8 session's independent COL logs.
 This checks the promised **column** clause, not a two-sided contract or speedup.
+
+## 2026-12-16 01:20 PST — round 16, which FP8-panel launches needed repair?
+
+### uso-fp8-r2 — final `f83106a64b7` (DONE)
+
+**CONFIRMED (the final gate).** Reconciled `notes/uso-fp8-r2.md:352–368` against the frozen
+`d8c269810d7:data/uso_r2_predictions_gfx1201.csv` and local gfx1201 logs, not just the
+first-repeat summaries (`B/uso_r2_gate_harness.cpp:619–657`). All 336 OFF launches match the
+timed pins and probe kernel names, are finite, and repeat their axis and whole-D hashes. Of
+168 cells, 151 mapping-0 and 12 inert mapping-1 pass. All five predicted column risks break
+at the second N tile. These are four distinct indices, one shape, two output types. The control
+7/7 OFF and COL whole-D hash pairs agree; **all 17** flipped pairs differ, including the 12 that
+were already column-uniform. A guarantee about identical columns within D is not a guarantee
+that D is unchanged. At N=8192 even 32 possible starts give only 31 observed column hashes.
+
+**REFUTED (free repair).** Join those five failures to the 24-cell COL experiment, not to the
+separate policy timer (`data/uso_r2_colmode_cells_gfx1201.csv:3,7–8,10,18`, `B/uso_timing_harness.cpp:426–447,640–655`).
+Every repair passed the gate but cost time by the declared statistic. These are medians of
+15 within-round ratios; `COL/ON` is paired directly, not the ratio of two medians.
+
+| KV index, N | OFF distinct / first difference | COL/OFF | Slower rounds | COL/ON |
+|---|---:|---:|---:|---:|
+| 1514, 512 | 8 / 64 | +1.134% | 14/15 | +2.213% |
+| 7886, 512 | 8 / 64 | +1.089% | 14/15 | +1.737% |
+| 9468, 512 | 8 / 64 | +1.692% | 14/15 | +2.209% |
+| 10132, 2048 | 16 / 128 | +8.272% | 12/15 | −3.406% |
+| 10132, 8192 | 31 / 128 | +6.847% | 15/15 | +0.652% |
+
+Equal-cell GM on **repairs only**: COL/OFF **+3.761%**, ON/OFF +3.099%, COL/ON +0.658%.
+At 2048 the mean and minimum block deltas vs OFF conflict (+6.12/−2.13%); no assertion of
+universal slowdown. The 11 retained inert flips give **−22.335%** GM without repairing a
+single observed column failure. The selected 23-cell GM is −10.687%, not representative.
+`sessions/uso-fp8-r2/STATUS.md` still calls −1.5% measured. It remains a **projection** with
+the denominator issue in round 12; `notes/uso-fp8-r2.md:378–379` still omits the three FP8
+losses. **UNSUPPORTED** that the other 163 incurred USO cost solely for rows: the final run
+gated columns only, and the forecast flags neither axis for 12. Include the gate build and
+`B/uso_r2_gate_pins.sh --uso 0 --mode col` in the reproduction recipe; `:29` trusts any cached
+SUMMARY. The independent checker rejected a wrong pin, corrupt or inconsistent hash, missing
+repeat and nonfinite count in separate mutations. CPU reproduction:
+
+```bash
+logs="$HOME/pt-data/uso-fp8-r2"
+polymorphic-tensile/tools/codex_review_policy.py "$logs/timing" --colmode "$logs/colmode" \
+  --gatepins "$logs/gatepins" --reported f83106a64b7:data/uso_r2_cells_gfx1201.csv \
+  --reported-colmode f83106a64b7:data/uso_r2_colmode_cells_gfx1201.csv
+```
