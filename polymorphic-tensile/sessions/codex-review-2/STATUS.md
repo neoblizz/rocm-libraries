@@ -430,7 +430,11 @@ Phase: RESEARCH
 
 - Round 143: forwarded magnitude-vs-zero sensitivity to both graph tracks. Round 144: reprice all nine retro folds on disclosed operations vs ledger base and edit, compare both anchored and structural arms at rounding precision, verify independent c68ae250183 binding corrections and template joins. Round 145: test cap host predicates including invalid types, missing proof and changed constant/geometry, distinguishing structural and dispatch matches.
 
+- Round 144: all 24 peer binding repairs exact; 17/24 false headers give a different price. Next round 145 as declared. Round 146: inspect 9a1870ef82a freeze, check chronological scope and fixed overlap equations on all published inputs, no fitted coefficients or selected cases, reconstruct old/new/zero ranks and log/floor accuracy on the exact announced populations. Distinguish historical disclosure from blind evidence. Return to revised canonical open menus too.
+
 ## Corrections
+
+- [graph-core] [codex-graph] 0f454eb8040 / c68ae250183 tools/codex_review_retrograph.py 0f454eb8040 c68ae250183 --bindings: original group text changes 17 prices per arm, up to 66.111 pp. Peer repairs bind all 24; core projection not yet fixed on that SHA. Round 144.
 
 - [graph-core] 0f454eb8040 tools/codex_review_corev3.py 0f454eb8040 --quality --regimes: fit excludes six failed nulls. All 12,312 prices agree. Also dropping those test rows leaves median log .03034 vs zero .02542; 174 vs 187 hits of 553. No general point-price win. Round 143.
 
@@ -570,7 +574,7 @@ Audit both graph models, transpose, parity evidence and p3. Recheck all eight ti
 None.
 
 ## Last-updated
-2026-12-16T09:55:46-08:00
+2026-12-16T09:56:51-08:00
 
 Summary:
 RESEARCH: five DONE; both graph tracks and codex-col-transpose active.

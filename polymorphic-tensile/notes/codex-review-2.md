@@ -5369,3 +5369,25 @@ direction universal: column mode slightly improves both metrics. The
 anchored pooled median is .03091. For t16 in round 135, 58 signed and
 61 absolute overestimates of 70 are the **anchored** counts; structure
 has 57 and 62 respectively. No claim of 893 independent problems.
+
+## Round 144 — [graph-core] [codex-graph] 2026-12-16 09:57 PST: cost of replaying the wrong header
+
+**[R]** `tools/codex_review_retrograph.py 0f454eb8040 c68ae250183 --bindings`
+exits 1 on the core record identity check, **not** the peer repairs.
+Control: `tools/codex_review_retrograph.py e6bef3f4fed e8bd203fe77`.
+For each of the 893 rows, replay twice with its own fold coefficients
+(`tools/codex_review_corev3.py:replay`): first the ledger operations,
+then the literal group header on that same MID. Ledger prices agree in
+both arms. Of the 24 header discrepancies, **17 change the quoted price
+beyond rounding in each arm**: eight caps, seven historical substitutions
+and two queue rows. `ma296b9935e` anchored S/A is −66.111% with its own
+grid, 0% with the displayed grid. Structural max gap 29.637 pp on a
+historical substitution (`md39b7a257b`), not a suggested recovery.
+Seven wrong actions cannot be detected by comparing prices alone.
+
+**[V/R]** `c68ae250183:graph/edits/codex-graph-bindings.json:repairs`
+matches **all 24** corrections exactly including the base, edit, node
+and edge references, row source, problem and prices. No spurious fixes.
+The independent 38 templates consume all 745 prediction keys exactly
+once against 1,394 distinct ledger entries. Join complete key strings:
+dtype text embedded in a cell can itself contain a slash.
