@@ -483,6 +483,7 @@ def cmd_scan(args):
     if not adir.is_dir():
         sys.exit(f"no such arch dir: {adir}")
     buckets = collections.Counter()
+    ct = collections.Counter()
     by_dtype = collections.defaultdict(collections.Counter)
     files = 0
     for fp in sorted(adir.rglob("*.yaml")):
@@ -508,8 +509,30 @@ def cmd_scan(args):
             s = classify(f)
             buckets[s["name"]] += 1
             by_dtype[s["name"]][dcode] += 1
+            if eff != 0:
+                ct[("Class1 (origami refuses: numMT_K>64)" if f["num_mt_k"] > 64
+                    else "Class2/3 (origami staggers)", s["name"])] += 1
     total = sum(buckets.values())
     print(f"{args.arch}: {total} size entries over {files} logic files\n")
+    if args.crosstab:
+        # Cross the occupancy strata against origami's own class, which keys ONLY on numMT_K.
+        # This is what surfaced the correction in notes/graph-edit-procedure.md section 6.3.
+        cols = [x["name"] for x in REGIME_MODEL if x["name"] != "inert"]
+        act = sum(ct.values())
+        print(f"{'':<42}" + "".join(f"{c:>18}" for c in cols) + f"{'total':>10}")
+        for r in ("Class1 (origami refuses: numMT_K>64)", "Class2/3 (origami staggers)"):
+            n = sum(ct[(r, c)] for c in cols)
+            print(f"{r:<42}" + "".join(f"{ct[(r, c)]:>18}" for c in cols) + f"{n:>10}")
+        c1 = sum(ct[("Class1 (origami refuses: numMT_K>64)", c)] for c in cols)
+        bad = sum(ct[("Class1 (origami refuses: numMT_K>64)", c)]
+                  for c in ("low-occupancy", "transition"))
+        print(f"\nactive (non-inert) entries: {act}")
+        print(f"Class 1 total: {c1} ({100*c1/act:.1f}% of active). notes/su0-retune.md E3a called "
+              f"ALL of these\n  safe to convert and 'a performance win'.")
+        print(f"Of those, in an occupancy regime where removal is predicted to COST: {bad} "
+              f"({100*bad/c1:.1f}% of Class 1,\n  {100*bad/act:.1f}% of active entries). "
+              f"Experiment V1 confirms the sign flip on hardware.\n")
+
     print(f"{'stratum':<18}{'entries':>10}{'share':>8}{'pred_delta':>12}{'band':>7}  action")
     print("-" * 78)
     rows = []
@@ -778,6 +801,8 @@ def main():
     s.add_argument("--logic-root", default=str(
         ROOT.parent / "projects/hipblaslt/library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full"))
     s.add_argument("--out", default=None)
+    s.add_argument("--crosstab", action="store_true",
+                   help="also cross the occupancy strata against origami's numMT_K class")
     s.set_defaults(fn=cmd_scan)
 
     b = sub.add_parser("predict")

@@ -302,7 +302,8 @@ Phases 1 and 2 excluded **Class 1** — the 56 548 entries (30.6% of active) whe
 > "Class 1 is not merely safe to exclude from measurement — converting it to `SU=0` is a
 > performance win." (`notes/su0-retune.md` E3a finding 2)
 
-Crossing origami's class against the occupancy strata shows why that is wrong:
+Crossing origami's class against the occupancy strata (`graph_edit.py scan --crosstab`) shows why
+that is wrong:
 
 | | low-occupancy | transition | saturated-longK | saturated | total |
 |---|---:|---:|---:|---:|---:|
@@ -511,8 +512,10 @@ Adding a node inverts step 1 but not the rest. Concretely, from `notes/param-gra
 P=polymorphic-tensile
 # 1. the graph half: structural closure and edge roles (free)
 python3 $P/tools/graph_edit.py edit-info --edit uso:mandatory
-# 2. stratify the whole library (free, ~3 min)
-python3 $P/tools/graph_edit.py scan --arch gfx1201 --out $P/data/graph_edit_population_gfx1201.csv
+# 2. stratify the whole library, and cross it against origami's class (free, ~3 min)
+#    --crosstab reproduces the 13 406-entry correction of section 6.3
+python3 $P/tools/graph_edit.py scan --arch gfx1201 --crosstab \
+    --out $P/data/graph_edit_population_gfx1201.csv
 # 3. back-test the shortlist rules against the recorded enumeration (free)
 python3 $P/tools/graph_edit.py backtest --truth ~/pt-data/su0-retune/task3/candidates.csv --budget 3
 # 4. the decisions table
@@ -520,11 +523,18 @@ python3 $P/tools/graph_edit.py decide --edit uso:mandatory --entries ENTRIES.csv
     --pool ~/pt-data/su0-retune/task3/candidates.csv \
     --population $P/data/graph_edit_population_gfx1201.csv --out $P/data/graph_edit_uso_gfx1201.csv
 # 5. validation on hardware (GPU; each run is resumable and releases the lock between batches)
+python3 $P/bench/gfx1201/make_uso_entries.py --out ENTRIES.csv
 python3 $P/bench/gfx1201/make_graph_edit_jobs.py v1 > jobs_v1.csv
 python3 $P/bench/gfx1201/make_graph_edit_jobs.py v2 --pool ~/pt-data/su0-retune/task3/candidates.csv > jobs_v2.csv
 $P/orchestration/gpu-lock.sh python3 $P/bench/gfx1201/su0_sweep.py \
     --jobs jobs_v1.csv --out results_v1.csv --repeats 4
+# 6. score V2
+python3 $P/bench/gfx1201/graph_edit_v2_report.py results_v2.csv
 ```
+
+Every table in this note re-derives from the committed CSVs under
+`polymorphic-tensile/bench/gfx1201/results/` with the commands above; the V1 table was re-derived
+from the committed file as a check before publishing.
 
 Raw data under `~/pt-data/staggeru/v/`; compact summaries committed under
 `polymorphic-tensile/bench/gfx1201/results/`.
