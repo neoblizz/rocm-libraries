@@ -90,13 +90,14 @@ def contrast(blocks, test, reference):
     ratios = delta(blocks, test, reference)
     low, high = interval(ratios)
     raw = delta(blocks, test, reference, mean)
+    pooled = 100 * (mean(times(blocks, test, mean)) / mean(times(blocks, reference, mean)) - 1)
     minima = delta(blocks, test, reference, mean, min)
     positions = [list(block).index(test) < list(block).index(reference) for block in blocks]
     orders = [median(value for first, value in zip(positions, ratios) if first == side) for side in (True, False)]
     locks = [median(ratios[start:start + 10]) for start in range(0, len(blocks), 10)]
     print(f'{test}/{reference} median {median(ratios):+.3f} [{low:+.3f},{high:+.3f}] '
           f'mean {mean(ratios):+.3f} SD {stdev(ratios):.3f} slower {sum(value > 0 for value in ratios)} '
-          f'raw mean {mean(raw):+.3f} SD {stdev(raw):.3f} median {median(raw):+.3f} '
+          f'raw mean {mean(raw):+.3f} SD {stdev(raw):.3f} median {median(raw):+.3f} pooled {pooled:+.3f} '
           f'min mean {mean(minima):+.3f} median {median(minima):+.3f} '
           f'first/last {orders[0]:+.3f}/{orders[1]:+.3f} locks', *(f'{value:+.3f}' for value in locks))
 

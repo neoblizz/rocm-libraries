@@ -246,3 +246,104 @@ under `polymorphic-tensile/`: `uso_col_{args_heur,gate_heur_summary,ab_heur_summ
 
 The second down shape is not part of this experiment. The column mode's mapping-1
 rewires on other pins do not estimate performance on these three incumbents.
+
+## B pitch: prediction falsified [M]
+
+**Do not add the B padding.** On gate128 the panel-only mean loss reproduced
+(+0.90% this time; +1.17% using raw slot means). Adding the predicted B spread
+made it **worse in 30/30 blocks**. It also hurt q128 relative to panel in every
+lock's median. B's charged phase peak is not a sufficient explanation of the
+residual, and the proposed edit does not close it. It changes the B footprint
+as well as the phase. These measurements do not identify cache or memory channels.
+
+Targeted phase 1, December 16, 2026, 02:05–02:09 PST. Same hardware, build, clocks,
+pattern check and validation as above. Prediction `db699cee3b0`, client `e0a97e4c81c`,
+analysis protocol `f46bb341ee3`. `cmp` also found byte-identical unbundled dense and
+panel objects and selected `.dat.zlib` vs the prior run, respectively. No dropped
+blocks: 170 × 10 slots × 7 submeans. `paired_stats.py:interval,contrast` use ranks
+31–50 of 80 or 10–21 of 30. Tables follow the frozen rule, not a selected best run.
+
+|case|n|on µs|off µs|panel µs|pitch µs|panel/on % [95%]|pitch/on % [95%]|pitch/panel % [95%]|
+|---|---:|---:|---:|---:|---:|---|---|---|
+|q128|80|47.62|66.65|42.51|45.86|−7.44 [−10.25,−6.28]|−4.24 [−6.69,−1.26]|+7.56 [+6.39,+8.26]|
+|down128|30|248.15|325.93|245.37|246.50|−0.90 [−2.78,−0.60]|−1.09 [−1.37,−0.44]|+0.49 [+0.18,+1.52]|
+|gate128|30|215.80|314.67|217.84|220.18|+0.81 [+0.75,+1.03]|+2.07 [+1.82,+2.12]|+1.06 [+0.89,+1.23]|
+|gate512|30|525.77|543.56|522.16|521.63|−0.68 [−0.78,−0.58]|−0.78 [−1.03,−0.69]|−0.14 [−0.30,+0.09]|
+
+Times are marginal block medians. Ratios are **paired**, not ratios of those
+medians. Below, paired means ± sample SD in points; slower counts for panel/on,
+pitch/on and pitch/panel respectively. The pitch/off median changes were
+−31.57%, −24.19%, −30.03%, −4.12%.
+
+|case|null/on median % [95%]|null/on mean ± SD|panel/on|pitch/on|pitch/panel|slower|
+|---|---|---:|---:|---:|---:|---|
+|q128|−0.37 [−1.37,+0.49]|+0.14 ±5.17|−7.65 ±5.74|−2.88 ±5.94|+5.34 ±5.71|6/28/62|
+|down128|+0.42 [−0.37,+0.94]|+0.39 ±1.20|−1.54 ±1.39|−0.92 ±0.67|+0.64 ±1.28|2/1/21|
+|gate128|+0.34 [+0.22,+0.51]|+0.36 ±0.26|+0.90 ±0.25|+1.92 ±0.39|+1.01 ±0.30|30/30/30|
+|gate512|−0.17 [−0.31,+0.04]|+0.18 ±2.08|−0.55 ±1.60|−0.67 ±2.30|−0.11 ±2.08|4/2/12|
+
+No pitch case satisfies the strict symmetric parity rule. Down128 and gate512
+miss on the **faster** side, not a material loss. Gate128 is slower by more than
+one paired SD even allowing for the signed null bias, itself more than one null SD.
+Q128's panel/on is faster in 74/80 blocks and every lock median in this test, a
+different outcome from the six prior pairs. **Pitch/on on q128 is not resolved
+across acquisitions:** the first three lock medians are positive and the last five
+negative. The null interval exceeds the frozen band; do not promote the pooled win.
+
+### Sensitivities, without changing the decision rule
+
+Columns: mean of raw within-block ratios (all events), ratio of pooled raw means,
+mean ratio using each arm's lower of the two raw slot means, primary median split
+by first appearance of test vs reference, and primary median per lock. Percent.
+
+|case and contrast|raw paired|pooled|min paired|test first / last|lock medians in time order|
+|---|---:|---:|---:|---|---|
+|q128 panel/on|−5.63|−5.69|−6.40|−8.93/−6.85|−3.62, −3.70, −5.82, −13.53, −6.90, −10.04, −11.04, −8.06|
+|q128 pitch/on|+0.84|+0.81|−0.08|−4.48/−3.93|+3.33, +4.93, +3.35, −6.76, −4.70, −7.32, −8.37, −4.62|
+|q128 pitch/panel|+7.78|+6.90|+6.88|+7.14/+7.82|+8.63, +9.54, +8.77, +7.86, +7.33, +6.34, +2.39, +5.51|
+|down128 pitch/on|−3.11|−6.11|−0.87|−1.11/−1.07|−0.23, −1.41, −1.17|
+|gate128 panel/on|+1.17|+1.16|+0.95|+0.78/+1.01|+1.10, +0.76, +0.76|
+|gate128 pitch/on|+2.22|+2.22|+1.98|+2.04/+2.09|+2.16, +1.37, +2.07|
+|gate128 pitch/panel|+1.06|+1.04|+1.03|+1.06/+1.07|+1.07, +0.61, +1.30|
+|gate512 pitch/on|−0.67|−0.70|−0.56|−0.74/−0.80|−0.74, −0.72, −0.86|
+
+Raw submeans reached 968 µs on q128 pitch, 5,704/5,752 µs on down128 on/null,
+and 5,472 µs on gate512 panel. All remain in the archive. In q128 the on median
+itself went from 43.48–44.99 µs in the first three locks to 48.01–49.27 in the last
+five. A short event window, shared workstation, driver stalls, address placement or
+clock changes could contribute [H]. No telemetry separates them. Eight or three
+lock acquisitions provide fewer independent conditions than the nominal block count.
+
+### Measured conversion cost [M]
+
+`paired.sh cost`, 02:09 PST, same binaries. Separate ten-block experiment, medians ±
+sample SD in µs, using preallocated buffers. Host = CPU copy to packed A (wall clock,
+no file I/O or host/device transfer). GPU = HIP events, device-resident, same inputs
+reused, no allocation, initialization, synchronization with another producer or I/O
+in the interval. `+B` and `+AB` include the indicated conversion(s) **and** GEMM
+in one stream, not a sum of microbenchmarks. Five of seven rotations and no separate
+A/A here; the primary parity intervals do not apply to this table.
+
+|case|host A|GPU A|GPU B|pitch|+B|+AB|+B / +AB vs on, paired median %|
+|---|---:|---:|---:|---:|---:|---:|---|
+|q128|3079 ±424|41.78 ±0.85|4.38 ±0.52|44.72 ±0.88|48.28 ±0.97|131.72 ±0.73|+0.84 / +171.55|
+|down128|9024 ±512|388.20 ±0.12|5.51 ±0.17|245.54 ±0.55|253.86 ±0.55|659.66 ±0.24|+1.24 / +163.11|
+|gate128|9158 ±800|388.00 ±0.29|4.37 ±0.78|218.62 ±0.22|229.42 ±0.56|628.97 ±0.24|+6.04 / +190.73|
+|gate512|8689 ±572|388.34 ±0.33|5.64 ±0.07|530.89 ±4.26|540.22 ±4.42|870.97 ±9.83|+1.54 / +68.22|
+
+[D] With `U` weight uses, charge `median(packA)/U` plus the correct same-window path.
+Using `floor(median(packA)/median(off−path))+1` for positive savings, one-time
+device A packs need **2/5/4/19** uses vs dense USO with a native B producer, or
+**3/6/5/37** with dense B. For CPU A packing alone, excluding transfer, the corresponding
+counts are **144/112/92/424** and **173/125/103/813**. Warm standalone pack rates
+can be optimistic: q128 GPU A reads and writes a 32 MiB payload in 41.78 µs, yet
+adding it to the B+GEMM path costs much more. Do not extrapolate a cold bandwidth.
+Packing both every call loses even to dense USO by 57–102%. No amount of A reuse
+repairs a steady-state loss to stagger-on.
+
+**Audit.** Review rounds 25–26: the initial log reader compared displayed values.
+`paired.py:audit,audit_launch` now also checks the loaded code-object paths, every
+physical grid, the little-endian argument bytes through `strideC2`, and pointer
+alignment. Replayed the original 160 logged launches. All passed. `paired_check.py`
+rejects four corrupted real logs (stride, alpha, grid and object tree) plus 16 bad
+archived gate/slot frames. No measurements were replaced.

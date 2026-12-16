@@ -8,6 +8,7 @@ import json
 import math
 import os
 import re
+import struct
 import subprocess
 import sys
 import time
@@ -79,20 +80,51 @@ def audit(log, case, arm, symbol):
     assert int(fields['uid']) == UIDS[case.index] and int(fields['uso']) == (arm not in ('on', 'null'))
     assert int(fields['ldb']) == expected(case, arm)['strideB1']
     assert arm == 'pitch' or int(fields['heuristic']) == case.index
-    assert re.findall(r'^Kernel (.+)$', log, re.M) == [symbol] * count, 'wrong launch count or symbol'
-    actual = {}
-    for key, value in expected(case, arm).items():
-        args = re.findall(rf'\] {key}:\s+(?:[\da-fA-F]{{2}}\s+){{4}}\((\d+)\)', log)
-        assert len(args) == count and set(map(int, args)) == {value}, (key, args, value)
-        actual[key] = int(args[0])
-    for key in ('a', 'b', 'd'):
-        pointers = re.findall(rf'\] {key}:\s+(?:[\da-fA-F]{{2}}\s+){{8}}\((0x[\da-fA-F]+)\)', log)
-        assert len(pointers) == count and all(int(addr, 16) and int(addr, 16) % 8192 == 0 for addr in pointers)
+    root = PANEL if arm in ('panel', 'pitch') else DENSE
+    library = root / 'library/gfx1201'
+    bundle, = library.glob('*SAB*.co')
+    objects = re.findall(r'^loaded code object (.+)$', log, re.M)
+    assert objects == [str(library / 'Kernels.so-000-gfx1201.hsaco'), str(bundle)], 'wrong library'
+    launches = re.split(r'^Kernel ', log, flags=re.M)[1:]
+    assert len(launches) == count, 'wrong launch count'
+    for launch in launches:
+        actual = audit_launch(launch, case, arm, symbol)
     checks = re.findall(r'^CHECK mode=(\w+) mismatches=(\d+) trial=(\d+)$', log, re.M)
     assert [(mode, int(trial)) for mode, _, trial in checks] == [(mode, trial) for mode in MODES for trial in range(2)]
     results = {mode: [int(bad) for tag, bad, _ in checks if tag == mode] for mode in MODES}
     return {'config': fields, 'args': actual, 'mismatches': results,
             'symbol_sha256': hashlib.sha256(symbol.encode()).hexdigest()}
+
+
+def audit_launch(launch, case, arm, symbol):
+    args = expected(case, arm)
+    threads = 512 if case.height == 256 else 128
+    groups = args['numWorkGroups']
+    geometry = f' l({threads}, 1, 1) x g({groups}, 1, 1) = ({threads * groups}, 1, 1)'
+    assert launch.splitlines()[:2] == [symbol, geometry], 'wrong symbol or physical grid'
+    offsets = ('gemm_count', 'internalArgs', 'internalArgs1', 'numWorkGroups', 'size_0', 'size_1', 'size_2',
+               'size_3', 'a', 'b', 'strideA1', 'strideA2', 'strideB1', 'strideB2', 'alpha', 'beta', 'd', 'c',
+               'strideD1', 'strideD2', 'strideC1', 'strideC2')
+    raw = re.findall(r'^\[(\d+)\.\.(\d+)\] (\w+): ((?:[\da-fA-F]{2} )+)\(([^)]+)\)', launch, re.M)
+    actual = {}
+    offset = 0
+    for key, (first, last, field, data, display) in zip(offsets, raw[:len(offsets)], strict=True):
+        pointer = key in ('a', 'b', 'c', 'd')
+        width = 8 if pointer else 4
+        assert field == key and int(first) == offset and int(last) == offset + width - 1
+        offset += width
+        payload = bytes.fromhex(data)
+        assert len(payload) == width
+        if pointer:
+            value = int.from_bytes(payload, 'little')
+            assert value == int(display, 16) and value and value % 8192 == 0
+        else:
+            value = int(display)
+            encoding = '<f' if key in ('alpha', 'beta') else '<I'
+            assert payload == struct.pack(encoding, value) and value == args.get(key, 0), key
+        actual[key] = value
+    assert actual['c'] == actual['d'] and len({actual['a'], actual['b'], actual['d']}) == 3
+    return {key: actual[key] for key in args}
 
 
 def validate_gate(case, gate):

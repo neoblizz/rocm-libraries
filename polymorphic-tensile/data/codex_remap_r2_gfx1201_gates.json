@@ -1,0 +1,1182 @@
+{
+  "q128": {
+    "build": "d8a322c486fbfe4717a2bd3110f694e03b5b132084efd98b27545abcbcb6e122",
+    "arms": {
+      "on": {
+        "config": {
+          "arm": "on",
+          "solution": "739",
+          "uso": "0",
+          "uid": "366143595342083825",
+          "heuristic": "739",
+          "ldb": "4096",
+          "gpu": "gfx1201",
+          "units": "32",
+          "reported": "32",
+          "lds": "65536",
+          "runtime": "70226015",
+          "driver": "70226015",
+          "maxClockKHz": "2520000"
+        },
+        "args": {
+          "gemm_count": 1,
+          "internalArgs": 18874369,
+          "internalArgs1": 134283272,
+          "numWorkGroups": 128,
+          "size_0": 4096,
+          "size_1": 128,
+          "size_2": 1,
+          "size_3": 4096,
+          "strideA1": 4096,
+          "strideB1": 4096,
+          "strideC1": 4096,
+          "strideD1": 4096,
+          "alpha": 1,
+          "beta": 0
+        },
+        "mismatches": {
+          "integer": [
+            0,
+            0
+          ],
+          "row": [
+            3840,
+            3840
+          ],
+          "col": [
+            0,
+            0
+          ],
+          "general": [
+            0,
+            0
+          ]
+        },
+        "symbol_sha256": "72f43b314e54497ca083294d65ae45aaac90b5ad7e3cf2309df2f4007d795e18",
+        "outputs": {
+          "integer": "730d53a2fdbf796a773953750f68f9e202587f3baa343f6dfbadad5ba27c79f4",
+          "row": "17fa2679971e8d6dfe7c5bb145911689cb33582f5cd3da52d7a85ac059a02f0b",
+          "col": "08d67c5e4b20fe14d8c35b947cb1d7f2ca2c70bd9013d496ac28f3eede4db9c5",
+          "general": "9b0ce8ca3cc6ef57f8e0a5481903ab240bb214472412851b563b4889562c912e"
+        }
+      },
+      "null": {
+        "config": {
+          "arm": "null",
+          "solution": "739",
+          "uso": "0",
+          "uid": "366143595342083825",
+          "heuristic": "739",
+          "ldb": "4096",
+          "gpu": "gfx1201",
+          "units": "32",
+          "reported": "32",
+          "lds": "65536",
+          "runtime": "70226015",
+          "driver": "70226015",
+          "maxClockKHz": "2520000"
+        },
+        "args": {
+          "gemm_count": 1,
+          "internalArgs": 18874369,
+          "internalArgs1": 134283272,
+          "numWorkGroups": 128,
+          "size_0": 4096,
+          "size_1": 128,
+          "size_2": 1,
+          "size_3": 4096,
+          "strideA1": 4096,
+          "strideB1": 4096,
+          "strideC1": 4096,
+          "strideD1": 4096,
+          "alpha": 1,
+          "beta": 0
+        },
+        "mismatches": {
+          "integer": [
+            0,
+            0
+          ],
+          "row": [
+            3840,
+            3840
+          ],
+          "col": [
+            0,
+            0
+          ],
+          "general": [
+            0,
+            0
+          ]
+        },
+        "symbol_sha256": "72f43b314e54497ca083294d65ae45aaac90b5ad7e3cf2309df2f4007d795e18",
+        "outputs": {
+          "integer": "730d53a2fdbf796a773953750f68f9e202587f3baa343f6dfbadad5ba27c79f4",
+          "row": "17fa2679971e8d6dfe7c5bb145911689cb33582f5cd3da52d7a85ac059a02f0b",
+          "col": "08d67c5e4b20fe14d8c35b947cb1d7f2ca2c70bd9013d496ac28f3eede4db9c5",
+          "general": "9b0ce8ca3cc6ef57f8e0a5481903ab240bb214472412851b563b4889562c912e"
+        }
+      },
+      "off": {
+        "config": {
+          "arm": "off",
+          "solution": "739",
+          "uso": "1",
+          "uid": "366143595342083825",
+          "heuristic": "739",
+          "ldb": "4096",
+          "gpu": "gfx1201",
+          "units": "32",
+          "reported": "32",
+          "lds": "65536",
+          "runtime": "70226015",
+          "driver": "70226015",
+          "maxClockKHz": "2520000"
+        },
+        "args": {
+          "gemm_count": 1,
+          "internalArgs": 1,
+          "internalArgs1": 134283272,
+          "numWorkGroups": 128,
+          "size_0": 4096,
+          "size_1": 128,
+          "size_2": 1,
+          "size_3": 4096,
+          "strideA1": 4096,
+          "strideB1": 4096,
+          "strideC1": 4096,
+          "strideD1": 4096,
+          "alpha": 1,
+          "beta": 0
+        },
+        "mismatches": {
+          "integer": [
+            0,
+            0
+          ],
+          "row": [
+            0,
+            0
+          ],
+          "col": [
+            0,
+            0
+          ],
+          "general": [
+            0,
+            0
+          ]
+        },
+        "symbol_sha256": "72f43b314e54497ca083294d65ae45aaac90b5ad7e3cf2309df2f4007d795e18",
+        "outputs": {
+          "integer": "730d53a2fdbf796a773953750f68f9e202587f3baa343f6dfbadad5ba27c79f4",
+          "row": "b476571bbd17219d4fb363513a8c9ece97693a47a984f725d904c1e9e24e00e4",
+          "col": "1dca774824de2f8485e1f3cd0d87d5ed6ff6f5bd827e172f4d3f628cb747b816",
+          "general": "9e1458e4af723a9aa5e5d18eebbdab8b12b5081ec04dac08f62412268a405053"
+        }
+      },
+      "panel": {
+        "config": {
+          "arm": "panel",
+          "solution": "739",
+          "uso": "1",
+          "uid": "366143595342083825",
+          "heuristic": "739",
+          "ldb": "4096",
+          "gpu": "gfx1201",
+          "units": "32",
+          "reported": "32",
+          "lds": "65536",
+          "runtime": "70226015",
+          "driver": "70226015",
+          "maxClockKHz": "2520000"
+        },
+        "args": {
+          "gemm_count": 1,
+          "internalArgs": 1,
+          "internalArgs1": 134283272,
+          "numWorkGroups": 128,
+          "size_0": 4096,
+          "size_1": 128,
+          "size_2": 1,
+          "size_3": 4096,
+          "strideA1": 4096,
+          "strideB1": 4096,
+          "strideC1": 4096,
+          "strideD1": 4096,
+          "alpha": 1,
+          "beta": 0
+        },
+        "mismatches": {
+          "integer": [
+            0,
+            0
+          ],
+          "row": [
+            0,
+            0
+          ],
+          "col": [
+            0,
+            0
+          ],
+          "general": [
+            0,
+            0
+          ]
+        },
+        "symbol_sha256": "72f43b314e54497ca083294d65ae45aaac90b5ad7e3cf2309df2f4007d795e18",
+        "outputs": {
+          "integer": "730d53a2fdbf796a773953750f68f9e202587f3baa343f6dfbadad5ba27c79f4",
+          "row": "b476571bbd17219d4fb363513a8c9ece97693a47a984f725d904c1e9e24e00e4",
+          "col": "1dca774824de2f8485e1f3cd0d87d5ed6ff6f5bd827e172f4d3f628cb747b816",
+          "general": "9e1458e4af723a9aa5e5d18eebbdab8b12b5081ec04dac08f62412268a405053"
+        }
+      },
+      "pitch": {
+        "config": {
+          "arm": "pitch",
+          "solution": "739",
+          "uso": "1",
+          "uid": "366143595342083825",
+          "heuristic": "739",
+          "ldb": "4224",
+          "gpu": "gfx1201",
+          "units": "32",
+          "reported": "32",
+          "lds": "65536",
+          "runtime": "70226015",
+          "driver": "70226015",
+          "maxClockKHz": "2520000"
+        },
+        "args": {
+          "gemm_count": 1,
+          "internalArgs": 1,
+          "internalArgs1": 134283272,
+          "numWorkGroups": 128,
+          "size_0": 4096,
+          "size_1": 128,
+          "size_2": 1,
+          "size_3": 4096,
+          "strideA1": 4096,
+          "strideB1": 4224,
+          "strideC1": 4096,
+          "strideD1": 4096,
+          "alpha": 1,
+          "beta": 0
+        },
+        "mismatches": {
+          "integer": [
+            0,
+            0
+          ],
+          "row": [
+            0,
+            0
+          ],
+          "col": [
+            0,
+            0
+          ],
+          "general": [
+            0,
+            0
+          ]
+        },
+        "symbol_sha256": "72f43b314e54497ca083294d65ae45aaac90b5ad7e3cf2309df2f4007d795e18",
+        "outputs": {
+          "integer": "730d53a2fdbf796a773953750f68f9e202587f3baa343f6dfbadad5ba27c79f4",
+          "row": "b476571bbd17219d4fb363513a8c9ece97693a47a984f725d904c1e9e24e00e4",
+          "col": "1dca774824de2f8485e1f3cd0d87d5ed6ff6f5bd827e172f4d3f628cb747b816",
+          "general": "9e1458e4af723a9aa5e5d18eebbdab8b12b5081ec04dac08f62412268a405053"
+        }
+      }
+    }
+  },
+  "down128": {
+    "build": "22535edc93f6845ffb398085731e7243deb422f6a26ab588915e7a8ca562acb0",
+    "arms": {
+      "on": {
+        "config": {
+          "arm": "on",
+          "solution": "739",
+          "uso": "0",
+          "uid": "366143595342083825",
+          "heuristic": "739",
+          "ldb": "14336",
+          "gpu": "gfx1201",
+          "units": "32",
+          "reported": "32",
+          "lds": "65536",
+          "runtime": "70226015",
+          "driver": "70226015",
+          "maxClockKHz": "2520000"
+        },
+        "args": {
+          "gemm_count": 1,
+          "internalArgs": 18874369,
+          "internalArgs1": 134283272,
+          "numWorkGroups": 128,
+          "size_0": 4096,
+          "size_1": 128,
+          "size_2": 1,
+          "size_3": 14336,
+          "strideA1": 14336,
+          "strideB1": 14336,
+          "strideC1": 4096,
+          "strideD1": 4096,
+          "alpha": 1,
+          "beta": 0
+        },
+        "mismatches": {
+          "integer": [
+            0,
+            0
+          ],
+          "row": [
+            14208,
+            14208
+          ],
+          "col": [
+            0,
+            0
+          ],
+          "general": [
+            0,
+            0
+          ]
+        },
+        "symbol_sha256": "72f43b314e54497ca083294d65ae45aaac90b5ad7e3cf2309df2f4007d795e18",
+        "outputs": {
+          "integer": "b57af7dd2433b540ddd94c43a36f733090abcc14dab40287d353e8709807bcbc",
+          "row": "990829a2dea87772cc8f5f9d0a904bee58490b887c6d2a225debe015e8683bf4",
+          "col": "dd761c8624c7f5dbfc881437f12e529dae928b2f62763a0681bced405f2ac0d2",
+          "general": "74fa6f3f7f14e4d04dafccc998416c9ec93953d7f0ac19d52a6c147354ca6d95"
+        }
+      },
+      "null": {
+        "config": {
+          "arm": "null",
+          "solution": "739",
+          "uso": "0",
+          "uid": "366143595342083825",
+          "heuristic": "739",
+          "ldb": "14336",
+          "gpu": "gfx1201",
+          "units": "32",
+          "reported": "32",
+          "lds": "65536",
+          "runtime": "70226015",
+          "driver": "70226015",
+          "maxClockKHz": "2520000"
+        },
+        "args": {
+          "gemm_count": 1,
+          "internalArgs": 18874369,
+          "internalArgs1": 134283272,
+          "numWorkGroups": 128,
+          "size_0": 4096,
+          "size_1": 128,
+          "size_2": 1,
+          "size_3": 14336,
+          "strideA1": 14336,
+          "strideB1": 14336,
+          "strideC1": 4096,
+          "strideD1": 4096,
+          "alpha": 1,
+          "beta": 0
+        },
+        "mismatches": {
+          "integer": [
+            0,
+            0
+          ],
+          "row": [
+            14208,
+            14208
+          ],
+          "col": [
+            0,
+            0
+          ],
+          "general": [
+            0,
+            0
+          ]
+        },
+        "symbol_sha256": "72f43b314e54497ca083294d65ae45aaac90b5ad7e3cf2309df2f4007d795e18",
+        "outputs": {
+          "integer": "b57af7dd2433b540ddd94c43a36f733090abcc14dab40287d353e8709807bcbc",
+          "row": "990829a2dea87772cc8f5f9d0a904bee58490b887c6d2a225debe015e8683bf4",
+          "col": "dd761c8624c7f5dbfc881437f12e529dae928b2f62763a0681bced405f2ac0d2",
+          "general": "74fa6f3f7f14e4d04dafccc998416c9ec93953d7f0ac19d52a6c147354ca6d95"
+        }
+      },
+      "off": {
+        "config": {
+          "arm": "off",
+          "solution": "739",
+          "uso": "1",
+          "uid": "366143595342083825",
+          "heuristic": "739",
+          "ldb": "14336",
+          "gpu": "gfx1201",
+          "units": "32",
+          "reported": "32",
+          "lds": "65536",
+          "runtime": "70226015",
+          "driver": "70226015",
+          "maxClockKHz": "2520000"
+        },
+        "args": {
+          "gemm_count": 1,
+          "internalArgs": 1,
+          "internalArgs1": 134283272,
+          "numWorkGroups": 128,
+          "size_0": 4096,
+          "size_1": 128,
+          "size_2": 1,
+          "size_3": 14336,
+          "strideA1": 14336,
+          "strideB1": 14336,
+          "strideC1": 4096,
+          "strideD1": 4096,
+          "alpha": 1,
+          "beta": 0
+        },
+        "mismatches": {
+          "integer": [
+            0,
+            0
+          ],
+          "row": [
+            0,
+            0
+          ],
+          "col": [
+            0,
+            0
+          ],
+          "general": [
+            0,
+            0
+          ]
+        },
+        "symbol_sha256": "72f43b314e54497ca083294d65ae45aaac90b5ad7e3cf2309df2f4007d795e18",
+        "outputs": {
+          "integer": "b57af7dd2433b540ddd94c43a36f733090abcc14dab40287d353e8709807bcbc",
+          "row": "19739c83b64801cf9be952c6f86eedd8b3f1dcd27be05128cb9029e2fc8a4089",
+          "col": "4970ccd2a51a7dc920167a52eaca2e3666f79780f87685e96d5f644164898662",
+          "general": "3c4cdcb77d147ad4b80d7bf53bf9b01b4847562641a595a001f45ddad00ea944"
+        }
+      },
+      "panel": {
+        "config": {
+          "arm": "panel",
+          "solution": "739",
+          "uso": "1",
+          "uid": "366143595342083825",
+          "heuristic": "739",
+          "ldb": "14336",
+          "gpu": "gfx1201",
+          "units": "32",
+          "reported": "32",
+          "lds": "65536",
+          "runtime": "70226015",
+          "driver": "70226015",
+          "maxClockKHz": "2520000"
+        },
+        "args": {
+          "gemm_count": 1,
+          "internalArgs": 1,
+          "internalArgs1": 134283272,
+          "numWorkGroups": 128,
+          "size_0": 4096,
+          "size_1": 128,
+          "size_2": 1,
+          "size_3": 14336,
+          "strideA1": 14336,
+          "strideB1": 14336,
+          "strideC1": 4096,
+          "strideD1": 4096,
+          "alpha": 1,
+          "beta": 0
+        },
+        "mismatches": {
+          "integer": [
+            0,
+            0
+          ],
+          "row": [
+            0,
+            0
+          ],
+          "col": [
+            0,
+            0
+          ],
+          "general": [
+            0,
+            0
+          ]
+        },
+        "symbol_sha256": "72f43b314e54497ca083294d65ae45aaac90b5ad7e3cf2309df2f4007d795e18",
+        "outputs": {
+          "integer": "b57af7dd2433b540ddd94c43a36f733090abcc14dab40287d353e8709807bcbc",
+          "row": "19739c83b64801cf9be952c6f86eedd8b3f1dcd27be05128cb9029e2fc8a4089",
+          "col": "4970ccd2a51a7dc920167a52eaca2e3666f79780f87685e96d5f644164898662",
+          "general": "3c4cdcb77d147ad4b80d7bf53bf9b01b4847562641a595a001f45ddad00ea944"
+        }
+      },
+      "pitch": {
+        "config": {
+          "arm": "pitch",
+          "solution": "739",
+          "uso": "1",
+          "uid": "366143595342083825",
+          "heuristic": "739",
+          "ldb": "14464",
+          "gpu": "gfx1201",
+          "units": "32",
+          "reported": "32",
+          "lds": "65536",
+          "runtime": "70226015",
+          "driver": "70226015",
+          "maxClockKHz": "2520000"
+        },
+        "args": {
+          "gemm_count": 1,
+          "internalArgs": 1,
+          "internalArgs1": 134283272,
+          "numWorkGroups": 128,
+          "size_0": 4096,
+          "size_1": 128,
+          "size_2": 1,
+          "size_3": 14336,
+          "strideA1": 14336,
+          "strideB1": 14464,
+          "strideC1": 4096,
+          "strideD1": 4096,
+          "alpha": 1,
+          "beta": 0
+        },
+        "mismatches": {
+          "integer": [
+            0,
+            0
+          ],
+          "row": [
+            0,
+            0
+          ],
+          "col": [
+            0,
+            0
+          ],
+          "general": [
+            0,
+            0
+          ]
+        },
+        "symbol_sha256": "72f43b314e54497ca083294d65ae45aaac90b5ad7e3cf2309df2f4007d795e18",
+        "outputs": {
+          "integer": "b57af7dd2433b540ddd94c43a36f733090abcc14dab40287d353e8709807bcbc",
+          "row": "19739c83b64801cf9be952c6f86eedd8b3f1dcd27be05128cb9029e2fc8a4089",
+          "col": "4970ccd2a51a7dc920167a52eaca2e3666f79780f87685e96d5f644164898662",
+          "general": "3c4cdcb77d147ad4b80d7bf53bf9b01b4847562641a595a001f45ddad00ea944"
+        }
+      }
+    }
+  },
+  "gate128": {
+    "build": "942f3645bb9e377082bfe949cb296e397cbb10d628a87416497b69a3c5680b1a",
+    "arms": {
+      "on": {
+        "config": {
+          "arm": "on",
+          "solution": "601",
+          "uso": "0",
+          "uid": "366143595458132998",
+          "heuristic": "601",
+          "ldb": "4096",
+          "gpu": "gfx1201",
+          "units": "32",
+          "reported": "32",
+          "lds": "65536",
+          "runtime": "70226015",
+          "driver": "70226015",
+          "maxClockKHz": "2520000"
+        },
+        "args": {
+          "gemm_count": 1,
+          "internalArgs": 18874369,
+          "internalArgs1": 134283272,
+          "numWorkGroups": 224,
+          "size_0": 14336,
+          "size_1": 128,
+          "size_2": 1,
+          "size_3": 4096,
+          "strideA1": 4096,
+          "strideB1": 4096,
+          "strideC1": 14336,
+          "strideD1": 14336,
+          "alpha": 1,
+          "beta": 0
+        },
+        "mismatches": {
+          "integer": [
+            0,
+            0
+          ],
+          "row": [
+            13440,
+            13440
+          ],
+          "col": [
+            0,
+            0
+          ],
+          "general": [
+            0,
+            0
+          ]
+        },
+        "symbol_sha256": "c5473801e001671914e287744b3d5bec5ebcb941e47068e19eb77c7e48d87314",
+        "outputs": {
+          "integer": "67bfa7138509fc123ee2d1feb4de49014afafd34ae1e41fea9e80115eecca008",
+          "row": "3cd22e99bcf7a5074f31e61903b0cd7e3da495cb29b5376ae3f36154c81d8400",
+          "col": "a9d5744eb88b6caf3b8c66139b74e0e8dba32238db6fca68cd908e2c55072de8",
+          "general": "bc313e4867d88cf828f1bea71d2203a9cff03e0ff8ebeccf7762dd033a572fda"
+        }
+      },
+      "null": {
+        "config": {
+          "arm": "null",
+          "solution": "601",
+          "uso": "0",
+          "uid": "366143595458132998",
+          "heuristic": "601",
+          "ldb": "4096",
+          "gpu": "gfx1201",
+          "units": "32",
+          "reported": "32",
+          "lds": "65536",
+          "runtime": "70226015",
+          "driver": "70226015",
+          "maxClockKHz": "2520000"
+        },
+        "args": {
+          "gemm_count": 1,
+          "internalArgs": 18874369,
+          "internalArgs1": 134283272,
+          "numWorkGroups": 224,
+          "size_0": 14336,
+          "size_1": 128,
+          "size_2": 1,
+          "size_3": 4096,
+          "strideA1": 4096,
+          "strideB1": 4096,
+          "strideC1": 14336,
+          "strideD1": 14336,
+          "alpha": 1,
+          "beta": 0
+        },
+        "mismatches": {
+          "integer": [
+            0,
+            0
+          ],
+          "row": [
+            13440,
+            13440
+          ],
+          "col": [
+            0,
+            0
+          ],
+          "general": [
+            0,
+            0
+          ]
+        },
+        "symbol_sha256": "c5473801e001671914e287744b3d5bec5ebcb941e47068e19eb77c7e48d87314",
+        "outputs": {
+          "integer": "67bfa7138509fc123ee2d1feb4de49014afafd34ae1e41fea9e80115eecca008",
+          "row": "3cd22e99bcf7a5074f31e61903b0cd7e3da495cb29b5376ae3f36154c81d8400",
+          "col": "a9d5744eb88b6caf3b8c66139b74e0e8dba32238db6fca68cd908e2c55072de8",
+          "general": "bc313e4867d88cf828f1bea71d2203a9cff03e0ff8ebeccf7762dd033a572fda"
+        }
+      },
+      "off": {
+        "config": {
+          "arm": "off",
+          "solution": "601",
+          "uso": "1",
+          "uid": "366143595458132998",
+          "heuristic": "601",
+          "ldb": "4096",
+          "gpu": "gfx1201",
+          "units": "32",
+          "reported": "32",
+          "lds": "65536",
+          "runtime": "70226015",
+          "driver": "70226015",
+          "maxClockKHz": "2520000"
+        },
+        "args": {
+          "gemm_count": 1,
+          "internalArgs": 1,
+          "internalArgs1": 134283272,
+          "numWorkGroups": 224,
+          "size_0": 14336,
+          "size_1": 128,
+          "size_2": 1,
+          "size_3": 4096,
+          "strideA1": 4096,
+          "strideB1": 4096,
+          "strideC1": 14336,
+          "strideD1": 14336,
+          "alpha": 1,
+          "beta": 0
+        },
+        "mismatches": {
+          "integer": [
+            0,
+            0
+          ],
+          "row": [
+            0,
+            0
+          ],
+          "col": [
+            0,
+            0
+          ],
+          "general": [
+            0,
+            0
+          ]
+        },
+        "symbol_sha256": "c5473801e001671914e287744b3d5bec5ebcb941e47068e19eb77c7e48d87314",
+        "outputs": {
+          "integer": "67bfa7138509fc123ee2d1feb4de49014afafd34ae1e41fea9e80115eecca008",
+          "row": "f26c14f2ff3ba827c204b82004c9f635ea478a33f4fd1067ee5be5d9b7b28761",
+          "col": "41b87e1bfb7c8a7c6cf2c77e1b2d0211c4cc4b0305303144f7b900e5ca31b117",
+          "general": "204de36869d883738de5f3726ce408d41d68cc6064a7d36f5fb4bede84db6e76"
+        }
+      },
+      "panel": {
+        "config": {
+          "arm": "panel",
+          "solution": "601",
+          "uso": "1",
+          "uid": "366143595458132998",
+          "heuristic": "601",
+          "ldb": "4096",
+          "gpu": "gfx1201",
+          "units": "32",
+          "reported": "32",
+          "lds": "65536",
+          "runtime": "70226015",
+          "driver": "70226015",
+          "maxClockKHz": "2520000"
+        },
+        "args": {
+          "gemm_count": 1,
+          "internalArgs": 1,
+          "internalArgs1": 134283272,
+          "numWorkGroups": 224,
+          "size_0": 14336,
+          "size_1": 128,
+          "size_2": 1,
+          "size_3": 4096,
+          "strideA1": 4096,
+          "strideB1": 4096,
+          "strideC1": 14336,
+          "strideD1": 14336,
+          "alpha": 1,
+          "beta": 0
+        },
+        "mismatches": {
+          "integer": [
+            0,
+            0
+          ],
+          "row": [
+            0,
+            0
+          ],
+          "col": [
+            0,
+            0
+          ],
+          "general": [
+            0,
+            0
+          ]
+        },
+        "symbol_sha256": "c5473801e001671914e287744b3d5bec5ebcb941e47068e19eb77c7e48d87314",
+        "outputs": {
+          "integer": "67bfa7138509fc123ee2d1feb4de49014afafd34ae1e41fea9e80115eecca008",
+          "row": "f26c14f2ff3ba827c204b82004c9f635ea478a33f4fd1067ee5be5d9b7b28761",
+          "col": "41b87e1bfb7c8a7c6cf2c77e1b2d0211c4cc4b0305303144f7b900e5ca31b117",
+          "general": "204de36869d883738de5f3726ce408d41d68cc6064a7d36f5fb4bede84db6e76"
+        }
+      },
+      "pitch": {
+        "config": {
+          "arm": "pitch",
+          "solution": "601",
+          "uso": "1",
+          "uid": "366143595458132998",
+          "heuristic": "601",
+          "ldb": "4224",
+          "gpu": "gfx1201",
+          "units": "32",
+          "reported": "32",
+          "lds": "65536",
+          "runtime": "70226015",
+          "driver": "70226015",
+          "maxClockKHz": "2520000"
+        },
+        "args": {
+          "gemm_count": 1,
+          "internalArgs": 1,
+          "internalArgs1": 134283272,
+          "numWorkGroups": 224,
+          "size_0": 14336,
+          "size_1": 128,
+          "size_2": 1,
+          "size_3": 4096,
+          "strideA1": 4096,
+          "strideB1": 4224,
+          "strideC1": 14336,
+          "strideD1": 14336,
+          "alpha": 1,
+          "beta": 0
+        },
+        "mismatches": {
+          "integer": [
+            0,
+            0
+          ],
+          "row": [
+            0,
+            0
+          ],
+          "col": [
+            0,
+            0
+          ],
+          "general": [
+            0,
+            0
+          ]
+        },
+        "symbol_sha256": "c5473801e001671914e287744b3d5bec5ebcb941e47068e19eb77c7e48d87314",
+        "outputs": {
+          "integer": "67bfa7138509fc123ee2d1feb4de49014afafd34ae1e41fea9e80115eecca008",
+          "row": "f26c14f2ff3ba827c204b82004c9f635ea478a33f4fd1067ee5be5d9b7b28761",
+          "col": "41b87e1bfb7c8a7c6cf2c77e1b2d0211c4cc4b0305303144f7b900e5ca31b117",
+          "general": "204de36869d883738de5f3726ce408d41d68cc6064a7d36f5fb4bede84db6e76"
+        }
+      }
+    }
+  },
+  "gate512": {
+    "build": "de009688723f865b2892b24b4a08bfac95ce4d7e21731ebd8823ddb072101d0d",
+    "arms": {
+      "on": {
+        "config": {
+          "arm": "on",
+          "solution": "784",
+          "uso": "0",
+          "uid": "366143595311864168",
+          "heuristic": "784",
+          "ldb": "4096",
+          "gpu": "gfx1201",
+          "units": "32",
+          "reported": "32",
+          "lds": "65536",
+          "runtime": "70226015",
+          "driver": "70226015",
+          "maxClockKHz": "2520000"
+        },
+        "args": {
+          "gemm_count": 1,
+          "internalArgs": 35651585,
+          "internalArgs1": 134283272,
+          "numWorkGroups": 112,
+          "size_0": 14336,
+          "size_1": 512,
+          "size_2": 1,
+          "size_3": 4096,
+          "strideA1": 4096,
+          "strideB1": 4096,
+          "strideC1": 14336,
+          "strideD1": 14336,
+          "alpha": 1,
+          "beta": 0
+        },
+        "mismatches": {
+          "integer": [
+            0,
+            0
+          ],
+          "row": [
+            60160,
+            60160
+          ],
+          "col": [
+            0,
+            0
+          ],
+          "general": [
+            0,
+            0
+          ]
+        },
+        "symbol_sha256": "b2b072161be9260da379397390132a5145fae53796d85948c661bbd5352b022b",
+        "outputs": {
+          "integer": "20cfa2fb35891994ed85033b4e76764e32b06c75d87d90e6395c8c8988d9edd0",
+          "row": "03b7392d8a28be4bad197cabfb7000ac9c309f1f4ee6ca9ddb7f22be0e1bc63b",
+          "col": "77f67bad187a0d0ebde978e833f8d4feaba932618fac50b8f872f53efc4a0c80",
+          "general": "ca2520cbcac41a733340b9816fab133d40f0badaa518265458fbc1508c88f04d"
+        }
+      },
+      "null": {
+        "config": {
+          "arm": "null",
+          "solution": "784",
+          "uso": "0",
+          "uid": "366143595311864168",
+          "heuristic": "784",
+          "ldb": "4096",
+          "gpu": "gfx1201",
+          "units": "32",
+          "reported": "32",
+          "lds": "65536",
+          "runtime": "70226015",
+          "driver": "70226015",
+          "maxClockKHz": "2520000"
+        },
+        "args": {
+          "gemm_count": 1,
+          "internalArgs": 35651585,
+          "internalArgs1": 134283272,
+          "numWorkGroups": 112,
+          "size_0": 14336,
+          "size_1": 512,
+          "size_2": 1,
+          "size_3": 4096,
+          "strideA1": 4096,
+          "strideB1": 4096,
+          "strideC1": 14336,
+          "strideD1": 14336,
+          "alpha": 1,
+          "beta": 0
+        },
+        "mismatches": {
+          "integer": [
+            0,
+            0
+          ],
+          "row": [
+            60160,
+            60160
+          ],
+          "col": [
+            0,
+            0
+          ],
+          "general": [
+            0,
+            0
+          ]
+        },
+        "symbol_sha256": "b2b072161be9260da379397390132a5145fae53796d85948c661bbd5352b022b",
+        "outputs": {
+          "integer": "20cfa2fb35891994ed85033b4e76764e32b06c75d87d90e6395c8c8988d9edd0",
+          "row": "03b7392d8a28be4bad197cabfb7000ac9c309f1f4ee6ca9ddb7f22be0e1bc63b",
+          "col": "77f67bad187a0d0ebde978e833f8d4feaba932618fac50b8f872f53efc4a0c80",
+          "general": "ca2520cbcac41a733340b9816fab133d40f0badaa518265458fbc1508c88f04d"
+        }
+      },
+      "off": {
+        "config": {
+          "arm": "off",
+          "solution": "784",
+          "uso": "1",
+          "uid": "366143595311864168",
+          "heuristic": "784",
+          "ldb": "4096",
+          "gpu": "gfx1201",
+          "units": "32",
+          "reported": "32",
+          "lds": "65536",
+          "runtime": "70226015",
+          "driver": "70226015",
+          "maxClockKHz": "2520000"
+        },
+        "args": {
+          "gemm_count": 1,
+          "internalArgs": 1,
+          "internalArgs1": 134283272,
+          "numWorkGroups": 112,
+          "size_0": 14336,
+          "size_1": 512,
+          "size_2": 1,
+          "size_3": 4096,
+          "strideA1": 4096,
+          "strideB1": 4096,
+          "strideC1": 14336,
+          "strideD1": 14336,
+          "alpha": 1,
+          "beta": 0
+        },
+        "mismatches": {
+          "integer": [
+            0,
+            0
+          ],
+          "row": [
+            0,
+            0
+          ],
+          "col": [
+            0,
+            0
+          ],
+          "general": [
+            0,
+            0
+          ]
+        },
+        "symbol_sha256": "b2b072161be9260da379397390132a5145fae53796d85948c661bbd5352b022b",
+        "outputs": {
+          "integer": "20cfa2fb35891994ed85033b4e76764e32b06c75d87d90e6395c8c8988d9edd0",
+          "row": "3418f6a13b49941e9ebbdba04ff1adaa8393419f03115cbb7cd2dd4eb768ad4c",
+          "col": "f74ccf4bbff4ad1af4019a7601cbaddce46d50e5a99b739b077223cbdb07cde9",
+          "general": "3f7841624bb67b83a797c5dfa41c3bf374eeda44e8553351a63dd36456cc2870"
+        }
+      },
+      "panel": {
+        "config": {
+          "arm": "panel",
+          "solution": "784",
+          "uso": "1",
+          "uid": "366143595311864168",
+          "heuristic": "784",
+          "ldb": "4096",
+          "gpu": "gfx1201",
+          "units": "32",
+          "reported": "32",
+          "lds": "65536",
+          "runtime": "70226015",
+          "driver": "70226015",
+          "maxClockKHz": "2520000"
+        },
+        "args": {
+          "gemm_count": 1,
+          "internalArgs": 1,
+          "internalArgs1": 134283272,
+          "numWorkGroups": 112,
+          "size_0": 14336,
+          "size_1": 512,
+          "size_2": 1,
+          "size_3": 4096,
+          "strideA1": 4096,
+          "strideB1": 4096,
+          "strideC1": 14336,
+          "strideD1": 14336,
+          "alpha": 1,
+          "beta": 0
+        },
+        "mismatches": {
+          "integer": [
+            0,
+            0
+          ],
+          "row": [
+            0,
+            0
+          ],
+          "col": [
+            0,
+            0
+          ],
+          "general": [
+            0,
+            0
+          ]
+        },
+        "symbol_sha256": "b2b072161be9260da379397390132a5145fae53796d85948c661bbd5352b022b",
+        "outputs": {
+          "integer": "20cfa2fb35891994ed85033b4e76764e32b06c75d87d90e6395c8c8988d9edd0",
+          "row": "3418f6a13b49941e9ebbdba04ff1adaa8393419f03115cbb7cd2dd4eb768ad4c",
+          "col": "f74ccf4bbff4ad1af4019a7601cbaddce46d50e5a99b739b077223cbdb07cde9",
+          "general": "3f7841624bb67b83a797c5dfa41c3bf374eeda44e8553351a63dd36456cc2870"
+        }
+      },
+      "pitch": {
+        "config": {
+          "arm": "pitch",
+          "solution": "784",
+          "uso": "1",
+          "uid": "366143595311864168",
+          "heuristic": "784",
+          "ldb": "4224",
+          "gpu": "gfx1201",
+          "units": "32",
+          "reported": "32",
+          "lds": "65536",
+          "runtime": "70226015",
+          "driver": "70226015",
+          "maxClockKHz": "2520000"
+        },
+        "args": {
+          "gemm_count": 1,
+          "internalArgs": 1,
+          "internalArgs1": 134283272,
+          "numWorkGroups": 112,
+          "size_0": 14336,
+          "size_1": 512,
+          "size_2": 1,
+          "size_3": 4096,
+          "strideA1": 4096,
+          "strideB1": 4224,
+          "strideC1": 14336,
+          "strideD1": 14336,
+          "alpha": 1,
+          "beta": 0
+        },
+        "mismatches": {
+          "integer": [
+            0,
+            0
+          ],
+          "row": [
+            0,
+            0
+          ],
+          "col": [
+            0,
+            0
+          ],
+          "general": [
+            0,
+            0
+          ]
+        },
+        "symbol_sha256": "b2b072161be9260da379397390132a5145fae53796d85948c661bbd5352b022b",
+        "outputs": {
+          "integer": "20cfa2fb35891994ed85033b4e76764e32b06c75d87d90e6395c8c8988d9edd0",
+          "row": "3418f6a13b49941e9ebbdba04ff1adaa8393419f03115cbb7cd2dd4eb768ad4c",
+          "col": "f74ccf4bbff4ad1af4019a7601cbaddce46d50e5a99b739b077223cbdb07cde9",
+          "general": "3f7841624bb67b83a797c5dfa41c3bf374eeda44e8553351a63dd36456cc2870"
+        }
+      }
+    }
+  }
+}
