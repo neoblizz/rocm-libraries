@@ -1,0 +1,1780 @@
+{
+ "schema": "polymorphic-tensile/graph-mag-sk-frozen/1",
+ "session": "graph-mag",
+ "edit": "add_node(StreamK)",
+ "model_commit_parent": "07645f67d7ed00291ceddf48de2f3634d61bf95a",
+ "probe_prov": [
+  "bench=f35e9102abdd5f4c hipblaslt=2577e057961c6c44 tlhost=f12b705082f2704a devlib=3115933601e95115 runner=5a504a459005a4d8"
+ ],
+ "cells_file_sha256": "7d10ddaf2f96c77e9063f7b1ca6f48c091cfd3d9f6e4f71b4d15fb9921e2e204",
+ "probe_meta_sha256": "e502d3b0e2b74fa479275eab17501f4f3e7ae47150949bb4c54e58144a157b60",
+ "inputs": {
+  "set": {
+   "path": "data/graph_mag_sk_idset_gfx942.csv",
+   "sha256": "e080a4c685a2806dda022bc8312119afb45afc82c95687658eef9b6716a66124"
+  },
+  "constants_v2": {
+   "path": "graph/constants-v2.json",
+   "sha256": "dc3b469b4916b78edb65e606aa04bde34e221b439a43405665e2d7bf4d89272e"
+  },
+  "graph_core": {
+   "path": "tools/graph_core.py",
+   "sha256": "61c1f1ba0f7abad7347a42c94328b5e57d371c35d326a90832730c0ceffcb8d9"
+  },
+  "feature_enable": {
+   "path": "tools/feature_enable.py",
+   "sha256": "d61c5a463e2f3313a65298f8f841cf072e50199617e94e7362002e5b4ce119f7"
+  },
+  "this_tool": {
+   "path": "tools/graph_mag_sk.py",
+   "sha256": "c413ed5ab74d8653a0bf13adc0e51833f3f4b69bd37ef69fdf1f2385c3b3563f"
+  }
+ },
+ "constants": {
+  "phase1_calibrated": {
+   "I0": 8191.999999832211,
+   "eff_est": 0.7,
+   "kappa_camp": 0.32123239761597255,
+   "kappa_local": 2.392139998579845e-27,
+   "kappa_reuse": 0.013863377925316552,
+   "launch_us": 1.5535350415120483e-12,
+   "pow2_alias": 0.004643607971649518,
+   "reduce_eff": 1.0,
+   "rho0": 1.4136885817237226,
+   "sk_fixed_us": -0.380634575351828,
+   "sk_tile_us": 0.42255333814948864,
+   "split_wg_cost": 0.032529547715707284,
+   "t_fixed_us": 8.169936181228913,
+   "ws_probe_us": 0.4507390513589509
+  },
+  "priors": {
+   "I0": 64.0,
+   "eff_est": 0.7,
+   "kappa_camp": 1.0,
+   "kappa_local": 0.0,
+   "kappa_reuse": 0.0,
+   "launch_us": 5.0,
+   "pow2_alias": 0.0,
+   "reduce_eff": 1.0,
+   "rho0": 2.0,
+   "sk_fixed_us": 0.0,
+   "sk_tile_us": 0.0,
+   "split_wg_cost": 0.0,
+   "t_fixed_us": 0.0,
+   "ws_probe_us": 0.0
+  }
+ },
+ "anchored_rule": "pred_log = log1p(max(-0.99, graph_core.streamk_from_structure(structure, constants, False, base_us))) with base_us = the cell's measured incumbent time (median inc call); structure and constants frozen here",
+ "cells": [
+  {
+   "cell": 101,
+   "priced": true,
+   "stratum": "W",
+   "declared": "n=1 S0c",
+   "problem": [
+    2560,
+    4864,
+    1088
+   ],
+   "kernel": "K8",
+   "probe": {
+    "inc_uid": "0uR2vpdyznqr",
+    "sk3_uid": "0ubQaPmlr81u",
+    "probe_final": "304",
+    "probe_tiles": "304",
+    "probe_skTiles": "304",
+    "probe_skSplit": "1",
+    "probe_reduction": "tree",
+    "inc_valid": "pass",
+    "sk3_valid": "pass"
+   },
+   "structure": {
+    "tiles": 304,
+    "iters": 34,
+    "grid_used": 304,
+    "whole": true,
+    "segs": 1,
+    "dp_path": 34,
+    "sk_path": 34,
+    "fix": 0.0,
+    "fix_bytes": 0.0,
+    "n_inside": 0,
+    "traffic_sk": 275185664.0,
+    "bw_tier_Bpus": 17200000.0,
+    "tier": "MALL",
+    "t_est_us": 29.606420420026662,
+    "degraded": false,
+    "stratum": "S0c inert: grid == tiles (streaming grid collapses to data-parallel)"
+   },
+   "structure_arm_pct": {
+    "phase1_calibrated": 0.110966,
+    "priors": 0.0
+   },
+   "anchored_pct_at": {
+    "phase1_calibrated": {
+     "0.5x_test": 0.221931,
+     "1x_test": 0.110966,
+     "2x_test": 0.055483
+    },
+    "priors": {
+     "0.5x_test": 0.0,
+     "1x_test": 0.0,
+     "2x_test": 0.0
+    }
+   }
+  },
+  {
+   "cell": 102,
+   "priced": true,
+   "stratum": "W",
+   "declared": "n=2 S2w",
+   "problem": [
+    5120,
+    4864,
+    544
+   ],
+   "kernel": "K8",
+   "probe": {
+    "inc_uid": "0uR2vpdyznqr",
+    "sk3_uid": "0ubQaPmlr81u",
+    "probe_final": "304",
+    "probe_tiles": "608",
+    "probe_skTiles": "304",
+    "probe_skSplit": "1",
+    "probe_reduction": "tree",
+    "inc_valid": "pass",
+    "sk3_valid": "pass"
+   },
+   "structure": {
+    "tiles": 608,
+    "iters": 17,
+    "grid_used": 304,
+    "whole": false,
+    "segs": 2,
+    "dp_path": 34,
+    "sk_path": 34,
+    "fix": 0.0,
+    "fix_bytes": 0.0,
+    "n_inside": 0,
+    "traffic_sk": 275185664.0,
+    "bw_tier_Bpus": 17200000.0,
+    "tier": "MALL",
+    "t_est_us": 29.606420420026662,
+    "degraded": false,
+    "stratum": "S2w streaming, whole tiles per workgroup (no fixup)"
+   },
+   "structure_arm_pct": {
+    "phase1_calibrated": 1.229531,
+    "priors": 0.0
+   },
+   "anchored_pct_at": {
+    "phase1_calibrated": {
+     "0.5x_test": 30.417949,
+     "1x_test": 1.229531,
+     "2x_test": 0.614766
+    },
+    "priors": {
+     "0.5x_test": 8.079033,
+     "1x_test": 0.0,
+     "2x_test": 0.0
+    }
+   }
+  },
+  {
+   "cell": 103,
+   "priced": true,
+   "stratum": "W",
+   "declared": "n=4 S2w",
+   "problem": [
+    5120,
+    9728,
+    256
+   ],
+   "kernel": "K8",
+   "probe": {
+    "inc_uid": "0uR2vpdyznqr",
+    "sk3_uid": "0ubQaPmlr81u",
+    "probe_final": "304",
+    "probe_tiles": "1216",
+    "probe_skTiles": "304",
+    "probe_skSplit": "1",
+    "probe_reduction": "tree",
+    "inc_valid": "pass",
+    "sk3_valid": "pass"
+   },
+   "structure": {
+    "tiles": 1216,
+    "iters": 8,
+    "grid_used": 304,
+    "whole": false,
+    "segs": 4,
+    "dp_path": 32,
+    "sk_path": 32,
+    "fix": 0.0,
+    "fix_bytes": 0.0,
+    "n_inside": 0,
+    "traffic_sk": 258998272.0,
+    "bw_tier_Bpus": 17200000.0,
+    "tier": "MALL",
+    "t_est_us": 28.899432884097035,
+    "degraded": false,
+    "stratum": "S2w streaming, whole tiles per workgroup (no fixup)"
+   },
+   "structure_arm_pct": {
+    "phase1_calibrated": 3.532779,
+    "priors": 0.0
+   },
+   "anchored_pct_at": {
+    "phase1_calibrated": {
+     "0.5x_test": 32.387222,
+     "1x_test": 3.532779,
+     "2x_test": 1.766389
+    },
+    "priors": {
+     "0.5x_test": 4.209928,
+     "1x_test": 0.0,
+     "2x_test": 0.0
+    }
+   }
+  },
+  {
+   "cell": 104,
+   "priced": true,
+   "stratum": "W",
+   "declared": "n=8 S2w",
+   "problem": [
+    10240,
+    9728,
+    256
+   ],
+   "kernel": "K8",
+   "probe": {
+    "inc_uid": "0uR2vpdyznqr",
+    "sk3_uid": "0ubQaPmlr81u",
+    "probe_final": "304",
+    "probe_tiles": "2432",
+    "probe_skTiles": "304",
+    "probe_skSplit": "1",
+    "probe_reduction": "tree",
+    "inc_valid": "pass",
+    "sk3_valid": "pass"
+   },
+   "structure": {
+    "tiles": 2432,
+    "iters": 8,
+    "grid_used": 304,
+    "whole": false,
+    "segs": 8,
+    "dp_path": 64,
+    "sk_path": 64,
+    "fix": 0.0,
+    "fix_bytes": 0.0,
+    "n_inside": 0,
+    "traffic_sk": 517996544.0,
+    "bw_tier_Bpus": 17200000.0,
+    "tier": "MALL",
+    "t_est_us": 56.45634932614556,
+    "degraded": false,
+    "stratum": "S2w streaming, whole tiles per workgroup (no fixup)"
+   },
+   "structure_arm_pct": {
+    "phase1_calibrated": 4.641752,
+    "priors": 0.0
+   },
+   "anchored_pct_at": {
+    "phase1_calibrated": {
+     "0.5x_test": 27.767846,
+     "1x_test": 4.641752,
+     "2x_test": 2.320876
+    },
+    "priors": {
+     "0.5x_test": 6.688011,
+     "1x_test": 0.0,
+     "2x_test": 0.0
+    }
+   }
+  },
+  {
+   "cell": 105,
+   "priced": true,
+   "stratum": "W",
+   "declared": "n=16 S2w",
+   "problem": [
+    12160,
+    16384,
+    256
+   ],
+   "kernel": "K8",
+   "probe": {
+    "inc_uid": "0uR2vpdyznqr",
+    "sk3_uid": "0ubQaPmlr81u",
+    "probe_final": "304",
+    "probe_tiles": "4864",
+    "probe_skTiles": "304",
+    "probe_skSplit": "1",
+    "probe_reduction": "tree",
+    "inc_valid": "skipped(size)",
+    "sk3_valid": "skipped(size)"
+   },
+   "structure": {
+    "tiles": 4864,
+    "iters": 8,
+    "grid_used": 304,
+    "whole": false,
+    "segs": 16,
+    "dp_path": 128,
+    "sk_path": 128,
+    "fix": 0.0,
+    "fix_bytes": 0.0,
+    "n_inside": 0,
+    "traffic_sk": 1035993088.0,
+    "bw_tier_Bpus": 17200000.0,
+    "tier": "MALL",
+    "t_est_us": 111.45946511068861,
+    "degraded": false,
+    "stratum": "S2w streaming, whole tiles per workgroup (no fixup)"
+   },
+   "structure_arm_pct": {
+    "phase1_calibrated": 5.33332,
+    "priors": 0.0
+   },
+   "anchored_pct_at": {
+    "phase1_calibrated": {
+     "0.5x_test": 25.023298,
+     "1x_test": 5.33332,
+     "2x_test": 2.66666
+    },
+    "priors": {
+     "0.5x_test": 8.079033,
+     "1x_test": 0.0,
+     "2x_test": 0.0
+    }
+   }
+  },
+  {
+   "cell": 106,
+   "priced": true,
+   "stratum": "W",
+   "declared": "n=1 S0c",
+   "problem": [
+    3648,
+    6144,
+    1216
+   ],
+   "kernel": "K26",
+   "probe": {
+    "inc_uid": "0uR2vuVIMNQJ",
+    "sk3_uid": "0ubQaPqdW321",
+    "probe_final": "304",
+    "probe_tiles": "304",
+    "probe_skTiles": "304",
+    "probe_skSplit": "1",
+    "probe_reduction": "tree",
+    "inc_valid": "pass",
+    "sk3_valid": "pass"
+   },
+   "structure": {
+    "tiles": 304,
+    "iters": 19,
+    "grid_used": 304,
+    "whole": true,
+    "segs": 1,
+    "dp_path": 19,
+    "sk_path": 19,
+    "fix": 0.0,
+    "fix_bytes": 0.0,
+    "n_inside": 0,
+    "traffic_sk": 212926464.0,
+    "bw_tier_Bpus": 17200000.0,
+    "tier": "MALL",
+    "t_est_us": 29.779436954158317,
+    "degraded": false,
+    "stratum": "S0c inert: grid == tiles (streaming grid collapses to data-parallel)"
+   },
+   "structure_arm_pct": {
+    "phase1_calibrated": 0.11046,
+    "priors": 0.0
+   },
+   "anchored_pct_at": {
+    "phase1_calibrated": {
+     "0.5x_test": 0.220919,
+     "1x_test": 0.11046,
+     "2x_test": 0.05523
+    },
+    "priors": {
+     "0.5x_test": 0.0,
+     "1x_test": 0.0,
+     "2x_test": 0.0
+    }
+   }
+  },
+  {
+   "cell": 107,
+   "priced": true,
+   "stratum": "W",
+   "declared": "n=2 S2w",
+   "problem": [
+    6144,
+    7296,
+    640
+   ],
+   "kernel": "K26",
+   "probe": {
+    "inc_uid": "0uR2vuVIMNQJ",
+    "sk3_uid": "0ubQaPqdW321",
+    "probe_final": "304",
+    "probe_tiles": "608",
+    "probe_skTiles": "304",
+    "probe_skSplit": "1",
+    "probe_reduction": "tree",
+    "inc_valid": "pass",
+    "sk3_valid": "pass"
+   },
+   "structure": {
+    "tiles": 608,
+    "iters": 10,
+    "grid_used": 304,
+    "whole": false,
+    "segs": 2,
+    "dp_path": 20,
+    "sk_path": 20,
+    "fix": 0.0,
+    "fix_bytes": 0.0,
+    "n_inside": 0,
+    "traffic_sk": 224133120.0,
+    "bw_tier_Bpus": 17200000.0,
+    "tier": "MALL",
+    "t_est_us": 31.34677574121928,
+    "degraded": false,
+    "stratum": "S2w streaming, whole tiles per workgroup (no fixup)"
+   },
+   "structure_arm_pct": {
+    "phase1_calibrated": 1.175381,
+    "priors": 0.0
+   },
+   "anchored_pct_at": {
+    "phase1_calibrated": {
+     "0.5x_test": 9.651854,
+     "1x_test": 1.175381,
+     "2x_test": 0.587691
+    },
+    "priors": {
+     "0.5x_test": 0.0,
+     "1x_test": 0.0,
+     "2x_test": 0.0
+    }
+   }
+  },
+  {
+   "cell": 108,
+   "priced": true,
+   "stratum": "W",
+   "declared": "n=4 S2w",
+   "problem": [
+    7296,
+    12288,
+    512
+   ],
+   "kernel": "K26",
+   "probe": {
+    "inc_uid": "0uR2vuVIMNQJ",
+    "sk3_uid": "0ubQaPqdW321",
+    "probe_final": "304",
+    "probe_tiles": "1216",
+    "probe_skTiles": "304",
+    "probe_skSplit": "1",
+    "probe_reduction": "tree",
+    "inc_valid": "skipped(size)",
+    "sk3_valid": "skipped(size)"
+   },
+   "structure": {
+    "tiles": 1216,
+    "iters": 8,
+    "grid_used": 304,
+    "whole": false,
+    "segs": 4,
+    "dp_path": 32,
+    "sk_path": 32,
+    "fix": 0.0,
+    "fix_bytes": 0.0,
+    "n_inside": 0,
+    "traffic_sk": 358612992.0,
+    "bw_tier_Bpus": 17200000.0,
+    "tier": "MALL",
+    "t_est_us": 50.15484118595084,
+    "degraded": false,
+    "stratum": "S2w streaming, whole tiles per workgroup (no fixup)"
+   },
+   "structure_arm_pct": {
+    "phase1_calibrated": 2.245322,
+    "priors": 0.0
+   },
+   "anchored_pct_at": {
+    "phase1_calibrated": {
+     "0.5x_test": 4.490643,
+     "1x_test": 2.245322,
+     "2x_test": 1.122661
+    },
+    "priors": {
+     "0.5x_test": 0.0,
+     "1x_test": 0.0,
+     "2x_test": 0.0
+    }
+   }
+  },
+  {
+   "cell": 109,
+   "priced": true,
+   "stratum": "W",
+   "declared": "n=8 S2w",
+   "problem": [
+    12288,
+    14592,
+    512
+   ],
+   "kernel": "K26",
+   "probe": {
+    "inc_uid": "0uR2vuVIMNQJ",
+    "sk3_uid": "0ubQaPqdW321",
+    "probe_final": "304",
+    "probe_tiles": "2432",
+    "probe_skTiles": "304",
+    "probe_skSplit": "1",
+    "probe_reduction": "tree",
+    "inc_valid": "skipped(size)",
+    "sk3_valid": "skipped(size)"
+   },
+   "structure": {
+    "tiles": 2432,
+    "iters": 8,
+    "grid_used": 304,
+    "whole": false,
+    "segs": 8,
+    "dp_path": 64,
+    "sk_path": 64,
+    "fix": 0.0,
+    "fix_bytes": 0.0,
+    "n_inside": 0,
+    "traffic_sk": 717225984.0,
+    "bw_tier_Bpus": 17200000.0,
+    "tier": "MALL",
+    "t_est_us": 100.30968237190169,
+    "degraded": false,
+    "stratum": "S2w streaming, whole tiles per workgroup (no fixup)"
+   },
+   "structure_arm_pct": {
+    "phase1_calibrated": 2.765305,
+    "priors": 0.0
+   },
+   "anchored_pct_at": {
+    "phase1_calibrated": {
+     "0.5x_test": 5.53061,
+     "1x_test": 2.765305,
+     "2x_test": 1.382652
+    },
+    "priors": {
+     "0.5x_test": 0.0,
+     "1x_test": 0.0,
+     "2x_test": 0.0
+    }
+   }
+  },
+  {
+   "cell": 110,
+   "priced": true,
+   "stratum": "W",
+   "declared": "n=16 S2w",
+   "problem": [
+    14592,
+    24576,
+    512
+   ],
+   "kernel": "K26",
+   "probe": {
+    "inc_uid": "0uR2vuVIMNQJ",
+    "sk3_uid": "0ubQaPqdW321",
+    "probe_final": "304",
+    "probe_tiles": "4864",
+    "probe_skTiles": "304",
+    "probe_skSplit": "1",
+    "probe_reduction": "tree",
+    "inc_valid": "skipped(size)",
+    "sk3_valid": "skipped(size)"
+   },
+   "structure": {
+    "tiles": 4864,
+    "iters": 8,
+    "grid_used": 304,
+    "whole": false,
+    "segs": 16,
+    "dp_path": 128,
+    "sk_path": 128,
+    "fix": 0.0,
+    "fix_bytes": 0.0,
+    "n_inside": 0,
+    "traffic_sk": 1434451968.0,
+    "bw_tier_Bpus": 17200000.0,
+    "tier": "MALL",
+    "t_est_us": 200.61936474380337,
+    "degraded": false,
+    "stratum": "S2w streaming, whole tiles per workgroup (no fixup)"
+   },
+   "structure_arm_pct": {
+    "phase1_calibrated": 3.055817,
+    "priors": 0.0
+   },
+   "anchored_pct_at": {
+    "phase1_calibrated": {
+     "0.5x_test": 6.111634,
+     "1x_test": 3.055817,
+     "2x_test": 1.527908
+    },
+    "priors": {
+     "0.5x_test": 0.0,
+     "1x_test": 0.0,
+     "2x_test": 0.0
+    }
+   }
+  },
+  {
+   "cell": 111,
+   "priced": true,
+   "stratum": "P",
+   "declared": "ratio>1",
+   "problem": [
+    3840,
+    3840,
+    512
+   ],
+   "kernel": "K8",
+   "probe": {
+    "inc_uid": "0uR2vpdyznqr",
+    "sk3_uid": "0ubQaPmlr81u",
+    "probe_final": "240",
+    "probe_tiles": "360",
+    "probe_skTiles": "360",
+    "probe_skSplit": "1",
+    "probe_reduction": "tree",
+    "inc_valid": "pass",
+    "sk3_valid": "pass"
+   },
+   "structure": {
+    "tiles": 360,
+    "iters": 16,
+    "grid_used": 240,
+    "whole": false,
+    "segs": 3,
+    "dp_path": 32,
+    "sk_path": 24,
+    "fix": 12.307692307692308,
+    "fix_bytes": 39321600.0,
+    "n_inside": 120,
+    "traffic_sk": 192675840.0,
+    "bw_tier_Bpus": 17200000.0,
+    "tier": "MALL",
+    "t_est_us": 16.49893398020062,
+    "degraded": false,
+    "stratum": "S2 streaming: grid < tiles, Stream-K removes tail-wave loss"
+   },
+   "structure_arm_pct": {
+    "phase1_calibrated": 12.59902,
+    "priors": 13.461538
+   },
+   "anchored_pct_at": {
+    "phase1_calibrated": {
+     "0.5x_test": 64.247857,
+     "1x_test": 12.59902,
+     "2x_test": 13.030279
+    },
+    "priors": {
+     "0.5x_test": 35.791606,
+     "1x_test": 13.461538,
+     "2x_test": 13.461538
+    }
+   }
+  },
+  {
+   "cell": 112,
+   "priced": true,
+   "stratum": "P",
+   "declared": "ratio>1",
+   "problem": [
+    5440,
+    5376,
+    512
+   ],
+   "kernel": "K8",
+   "probe": {
+    "inc_uid": "0uR2vpdyznqr",
+    "sk3_uid": "0ubQaPmlr81u",
+    "probe_final": "286",
+    "probe_tiles": "714",
+    "probe_skTiles": "428",
+    "probe_skSplit": "1",
+    "probe_reduction": "tree",
+    "inc_valid": "pass",
+    "sk3_valid": "pass"
+   },
+   "structure": {
+    "tiles": 714,
+    "iters": 16,
+    "grid_used": 286,
+    "whole": false,
+    "segs": 4,
+    "dp_path": 48,
+    "sk_path": 40,
+    "fix": 12.307692307692308,
+    "fix_bytes": 46858240.0,
+    "n_inside": 143,
+    "traffic_sk": 351010816.0,
+    "bw_tier_Bpus": 17200000.0,
+    "tier": "MALL",
+    "t_est_us": 32.722885727397895,
+    "degraded": false,
+    "stratum": "S2 streaming: grid < tiles, Stream-K removes tail-wave loss"
+   },
+   "structure_arm_pct": {
+    "phase1_calibrated": 10.383847,
+    "priors": 8.974359
+   },
+   "anchored_pct_at": {
+    "phase1_calibrated": {
+     "0.5x_test": 46.172943,
+     "1x_test": 10.383847,
+     "2x_test": 9.679103
+    },
+    "priors": {
+     "0.5x_test": 24.729865,
+     "1x_test": 8.974359,
+     "2x_test": 8.974359
+    }
+   }
+  },
+  {
+   "cell": 113,
+   "priced": true,
+   "stratum": "P",
+   "declared": "ratio<1",
+   "problem": [
+    4160,
+    4096,
+    1536
+   ],
+   "kernel": "K8",
+   "probe": {
+    "inc_uid": "0uR2vpdyznqr",
+    "sk3_uid": "0ubQaPmlr81u",
+    "probe_final": "277",
+    "probe_tiles": "416",
+    "probe_skTiles": "416",
+    "probe_skSplit": "1",
+    "probe_reduction": "tree",
+    "inc_valid": "pass",
+    "sk3_valid": "pass"
+   },
+   "structure": {
+    "tiles": 416,
+    "iters": 48,
+    "grid_used": 277,
+    "whole": false,
+    "segs": 3,
+    "dp_path": 96,
+    "sk_path": 73,
+    "fix": 12.307692307692308,
+    "fix_bytes": 87818240.0,
+    "n_inside": 268,
+    "traffic_sk": 619446272.0,
+    "bw_tier_Bpus": 17200000.0,
+    "tier": "MALL",
+    "t_est_us": 57.196304464695466,
+    "degraded": false,
+    "stratum": "S2 streaming: grid < tiles, Stream-K removes tail-wave loss"
+   },
+   "structure_arm_pct": {
+    "phase1_calibrated": -8.388728,
+    "priors": -11.137821
+   },
+   "anchored_pct_at": {
+    "phase1_calibrated": {
+     "0.5x_test": 37.903846,
+     "1x_test": -8.388728,
+     "2x_test": -9.763274
+    },
+    "priors": {
+     "0.5x_test": 25.932325,
+     "1x_test": -11.137821,
+     "2x_test": -11.137821
+    }
+   }
+  },
+  {
+   "cell": 114,
+   "priced": true,
+   "stratum": "P",
+   "declared": "ratio<1",
+   "problem": [
+    3840,
+    3840,
+    4096
+   ],
+   "kernel": "K8",
+   "probe": {
+    "inc_uid": "0uR2vpdyznqr",
+    "sk3_uid": "0ubQaPmlr81u",
+    "probe_final": "240",
+    "probe_tiles": "360",
+    "probe_skTiles": "360",
+    "probe_skSplit": "1",
+    "probe_reduction": "tree",
+    "inc_valid": "skipped(size)",
+    "sk3_valid": "skipped(size)"
+   },
+   "structure": {
+    "tiles": 360,
+    "iters": 128,
+    "grid_used": 240,
+    "whole": false,
+    "segs": 3,
+    "dp_path": 256,
+    "sk_path": 192,
+    "fix": 12.307692307692308,
+    "fix_bytes": 39321600.0,
+    "n_inside": 120,
+    "traffic_sk": 1266155520.0,
+    "bw_tier_Bpus": 17200000.0,
+    "tier": "MALL",
+    "t_est_us": 131.99147184160495,
+    "degraded": false,
+    "stratum": "S2 streaming: grid < tiles, Stream-K removes tail-wave loss"
+   },
+   "structure_arm_pct": {
+    "phase1_calibrated": -18.382449,
+    "priors": -20.192308
+   },
+   "anchored_pct_at": {
+    "phase1_calibrated": {
+     "0.5x_test": 17.964932,
+     "1x_test": -18.382449,
+     "2x_test": -19.287378
+    },
+    "priors": {
+     "0.5x_test": 11.543105,
+     "1x_test": -20.192308,
+     "2x_test": -20.192308
+    }
+   }
+  },
+  {
+   "cell": 115,
+   "priced": true,
+   "stratum": "P",
+   "declared": "ratio<1",
+   "problem": [
+    5120,
+    5120,
+    8192
+   ],
+   "kernel": "K8",
+   "probe": {
+    "inc_uid": "0uR2vpdyznqr",
+    "sk3_uid": "0ubQaPmlr81u",
+    "probe_final": "256",
+    "probe_tiles": "640",
+    "probe_skTiles": "384",
+    "probe_skSplit": "1",
+    "probe_reduction": "tree",
+    "inc_valid": "skipped(size)",
+    "sk3_valid": "skipped(size)"
+   },
+   "structure": {
+    "tiles": 640,
+    "iters": 256,
+    "grid_used": 256,
+    "whole": false,
+    "segs": 4,
+    "dp_path": 768,
+    "sk_path": 640,
+    "fix": 12.307692307692308,
+    "fix_bytes": 41943040.0,
+    "n_inside": 128,
+    "traffic_sk": 4404019200.0,
+    "bw_tier_Bpus": 17200000.0,
+    "tier": "MALL",
+    "t_est_us": 469.3030109923731,
+    "degraded": false,
+    "stratum": "S2 streaming: grid < tiles, Stream-K removes tail-wave loss"
+   },
+   "structure_arm_pct": {
+    "phase1_calibrated": -14.532071,
+    "priors": -15.064103
+   },
+   "anchored_pct_at": {
+    "phase1_calibrated": {
+     "0.5x_test": 11.221859,
+     "1x_test": -14.532071,
+     "2x_test": -14.798087
+    },
+    "priors": {
+     "0.5x_test": 9.118255,
+     "1x_test": -15.064103,
+     "2x_test": -15.064103
+    }
+   }
+  },
+  {
+   "cell": 116,
+   "priced": true,
+   "stratum": "P",
+   "declared": "ratio>1",
+   "problem": [
+    5376,
+    5376,
+    512
+   ],
+   "kernel": "K26",
+   "probe": {
+    "inc_uid": "0uR2vuVIMNQJ",
+    "sk3_uid": "0ubQaPqdW321",
+    "probe_final": "261",
+    "probe_tiles": "392",
+    "probe_skTiles": "392",
+    "probe_skSplit": "1",
+    "probe_reduction": "tree",
+    "inc_valid": "pass",
+    "sk3_valid": "pass"
+   },
+   "structure": {
+    "tiles": 392,
+    "iters": 8,
+    "grid_used": 261,
+    "whole": false,
+    "segs": 3,
+    "dp_path": 16,
+    "sk_path": 13,
+    "fix": 16.0,
+    "fix_bytes": 124452864.0,
+    "n_inside": 211,
+    "traffic_sk": 240058368.0,
+    "bw_tier_Bpus": 17200000.0,
+    "tier": "MALL",
+    "t_est_us": 16.168336961260472,
+    "degraded": false,
+    "stratum": "S2 streaming: grid < tiles, Stream-K removes tail-wave loss"
+   },
+   "structure_arm_pct": {
+    "phase1_calibrated": 57.620354,
+    "priors": 81.25
+   },
+   "anchored_pct_at": {
+    "phase1_calibrated": {
+     "0.5x_test": 89.116486,
+     "1x_test": 57.620354,
+     "2x_test": 69.435177
+    },
+    "priors": {
+     "0.5x_test": 81.25,
+     "1x_test": 81.25,
+     "2x_test": 81.25
+    }
+   }
+  },
+  {
+   "cell": 117,
+   "priced": true,
+   "stratum": "P",
+   "declared": "ratio>1",
+   "problem": [
+    4992,
+    4992,
+    768
+   ],
+   "kernel": "K26",
+   "probe": {
+    "inc_uid": "0uR2vuVIMNQJ",
+    "sk3_uid": "0ubQaPqdW321",
+    "probe_final": "225",
+    "probe_tiles": "338",
+    "probe_skTiles": "338",
+    "probe_skSplit": "1",
+    "probe_reduction": "tree",
+    "inc_valid": "pass",
+    "sk3_valid": "pass"
+   },
+   "structure": {
+    "tiles": 338,
+    "iters": 12,
+    "grid_used": 225,
+    "whole": false,
+    "segs": 3,
+    "dp_path": 24,
+    "sk_path": 19,
+    "fix": 16.0,
+    "fix_bytes": 115605504.0,
+    "n_inside": 196,
+    "traffic_sk": 265125888.0,
+    "bw_tier_Bpus": 17200000.0,
+    "tier": "MALL",
+    "t_est_us": 20.911599079997597,
+    "degraded": false,
+    "stratum": "S2 streaming: grid < tiles, Stream-K removes tail-wave loss"
+   },
+   "structure_arm_pct": {
+    "phase1_calibrated": 36.007412,
+    "priors": 45.833333
+   },
+   "anchored_pct_at": {
+    "phase1_calibrated": {
+     "0.5x_test": 68.294124,
+     "1x_test": 36.007412,
+     "2x_test": 40.920373
+    },
+    "priors": {
+     "0.5x_test": 47.423406,
+     "1x_test": 45.833333,
+     "2x_test": 45.833333
+    }
+   }
+  },
+  {
+   "cell": 118,
+   "priced": true,
+   "stratum": "P",
+   "declared": "ratio>1",
+   "problem": [
+    6912,
+    6912,
+    1024
+   ],
+   "kernel": "K26",
+   "probe": {
+    "inc_uid": "0uR2vuVIMNQJ",
+    "sk3_uid": "0ubQaPqdW321",
+    "probe_final": "259",
+    "probe_tiles": "648",
+    "probe_skTiles": "389",
+    "probe_skSplit": "1",
+    "probe_reduction": "tree",
+    "inc_valid": "skipped(size)",
+    "sk3_valid": "skipped(size)"
+   },
+   "structure": {
+    "tiles": 648,
+    "iters": 16,
+    "grid_used": 259,
+    "whole": false,
+    "segs": 4,
+    "dp_path": 48,
+    "sk_path": 41,
+    "fix": 16.0,
+    "fix_bytes": 139788288.0,
+    "n_inside": 237,
+    "traffic_sk": 521994240.0,
+    "bw_tier_Bpus": 17200000.0,
+    "tier": "MALL",
+    "t_est_us": 53.45450179028972,
+    "degraded": false,
+    "stratum": "S2 streaming: grid < tiles, Stream-K removes tail-wave loss"
+   },
+   "structure_arm_pct": {
+    "phase1_calibrated": 18.389292,
+    "priors": 18.75
+   },
+   "anchored_pct_at": {
+    "phase1_calibrated": {
+     "0.5x_test": 29.260464,
+     "1x_test": 18.389292,
+     "2x_test": 18.569646
+    },
+    "priors": {
+     "0.5x_test": 18.75,
+     "1x_test": 18.75,
+     "2x_test": 18.75
+    }
+   }
+  },
+  {
+   "cell": 119,
+   "priced": true,
+   "stratum": "P",
+   "declared": "ratio<1",
+   "problem": [
+    5760,
+    5760,
+    4096
+   ],
+   "kernel": "K26",
+   "probe": {
+    "inc_uid": "0uR2vuVIMNQJ",
+    "sk3_uid": "0ubQaPqdW321",
+    "probe_final": "300",
+    "probe_tiles": "450",
+    "probe_skTiles": "450",
+    "probe_skSplit": "1",
+    "probe_reduction": "tree",
+    "inc_valid": "skipped(size)",
+    "sk3_valid": "skipped(size)"
+   },
+   "structure": {
+    "tiles": 450,
+    "iters": 64,
+    "grid_used": 300,
+    "whole": false,
+    "segs": 3,
+    "dp_path": 128,
+    "sk_path": 96,
+    "fix": 16.0,
+    "fix_bytes": 88473600.0,
+    "n_inside": 150,
+    "traffic_sk": 1150156800.0,
+    "bw_tier_Bpus": 17200000.0,
+    "tier": "MALL",
+    "t_est_us": 148.4847271952492,
+    "degraded": false,
+    "stratum": "S2 streaming: grid < tiles, Stream-K removes tail-wave loss"
+   },
+   "structure_arm_pct": {
+    "phase1_calibrated": -11.281864,
+    "priors": -12.5
+   },
+   "anchored_pct_at": {
+    "phase1_calibrated": {
+     "0.5x_test": -3.065071,
+     "1x_test": -11.281864,
+     "2x_test": -11.890932
+    },
+    "priors": {
+     "0.5x_test": -9.930694,
+     "1x_test": -12.5,
+     "2x_test": -12.5
+    }
+   }
+  },
+  {
+   "cell": 120,
+   "priced": true,
+   "stratum": "P",
+   "declared": "ratio<1",
+   "problem": [
+    4992,
+    4992,
+    22528
+   ],
+   "kernel": "K26",
+   "probe": {
+    "inc_uid": "0uR2vuVIMNQJ",
+    "sk3_uid": "0ubQaPqdW321",
+    "probe_final": "225",
+    "probe_tiles": "338",
+    "probe_skTiles": "338",
+    "probe_skSplit": "1",
+    "probe_reduction": "tree",
+    "inc_valid": "skipped(size)",
+    "sk3_valid": "skipped(size)"
+   },
+   "structure": {
+    "tiles": 338,
+    "iters": 352,
+    "grid_used": 225,
+    "whole": false,
+    "segs": 3,
+    "dp_path": 704,
+    "sk_path": 529,
+    "fix": 16.0,
+    "fix_bytes": 132120576.0,
+    "n_inside": 224,
+    "traffic_sk": 4518051840.0,
+    "bw_tier_Bpus": 17200000.0,
+    "tier": "MALL",
+    "t_est_us": 613.4069063465962,
+    "degraded": false,
+    "stratum": "S2 streaming: grid < tiles, Stream-K removes tail-wave loss"
+   },
+   "structure_arm_pct": {
+    "phase1_calibrated": -22.145664,
+    "priors": -22.585227
+   },
+   "anchored_pct_at": {
+    "phase1_calibrated": {
+     "0.5x_test": -12.566114,
+     "1x_test": -22.145664,
+     "2x_test": -22.365446
+    },
+    "priors": {
+     "0.5x_test": -14.354589,
+     "1x_test": -22.585227,
+     "2x_test": -22.585227
+    }
+   }
+  },
+  {
+   "cell": 121,
+   "priced": true,
+   "stratum": "C",
+   "declared": "S0b",
+   "problem": [
+    8,
+    9472,
+    1024
+   ],
+   "kernel": "K14",
+   "probe": {
+    "inc_uid": "0uR2w0y5PZLN",
+    "sk3_uid": "0ubQaPmrsho7",
+    "probe_final": "296",
+    "probe_tiles": "296",
+    "probe_skTiles": "296",
+    "probe_skSplit": "1",
+    "probe_reduction": "tree",
+    "inc_valid": "pass",
+    "sk3_valid": "pass"
+   },
+   "structure": {
+    "tiles": 296,
+    "iters": 8,
+    "grid_used": 296,
+    "whole": true,
+    "segs": 1,
+    "dp_path": 8,
+    "sk_path": 8,
+    "fix": 0.0,
+    "fix_bytes": 0.0,
+    "n_inside": 0,
+    "traffic_sk": 58195968.0,
+    "bw_tier_Bpus": 17200000.0,
+    "tier": "MALL",
+    "t_est_us": 10.548028032345014,
+    "degraded": false,
+    "stratum": "S0b inert: grid == tiles (K too short to split)"
+   },
+   "structure_arm_pct": {
+    "phase1_calibrated": 0.223949,
+    "priors": 0.0
+   },
+   "anchored_pct_at": {
+    "phase1_calibrated": {
+     "0.5x_test": 0.447899,
+     "1x_test": 0.223949,
+     "2x_test": 0.111975
+    },
+    "priors": {
+     "0.5x_test": 0.0,
+     "1x_test": 0.0,
+     "2x_test": 0.0
+    }
+   }
+  },
+  {
+   "cell": 122,
+   "priced": true,
+   "stratum": "C",
+   "declared": "S0b",
+   "problem": [
+    2,
+    18944,
+    1280
+   ],
+   "kernel": "K11",
+   "probe": {
+    "inc_uid": "0uR2vpeV1pAp",
+    "sk3_uid": "0ubQaPrdij83",
+    "probe_final": "296",
+    "probe_tiles": "296",
+    "probe_skTiles": "296",
+    "probe_skSplit": "1",
+    "probe_reduction": "tree",
+    "inc_valid": "pass",
+    "sk3_valid": "pass"
+   },
+   "structure": {
+    "tiles": 296,
+    "iters": 5,
+    "grid_used": 296,
+    "whole": true,
+    "segs": 1,
+    "dp_path": 5,
+    "sk_path": 5,
+    "fix": 0.0,
+    "fix_bytes": 0.0,
+    "n_inside": 0,
+    "traffic_sk": 30310400.0,
+    "bw_tier_Bpus": 17200000.0,
+    "tier": "MALL",
+    "t_est_us": 6.546837735849057,
+    "degraded": false,
+    "stratum": "S0b inert: grid == tiles (K too short to split)"
+   },
+   "structure_arm_pct": {
+    "phase1_calibrated": 0.284837,
+    "priors": 0.0
+   },
+   "anchored_pct_at": {
+    "phase1_calibrated": {
+     "0.5x_test": 0.569673,
+     "1x_test": 0.284837,
+     "2x_test": 0.142418
+    },
+    "priors": {
+     "0.5x_test": 0.0,
+     "1x_test": 0.0,
+     "2x_test": 0.0
+    }
+   }
+  },
+  {
+   "cell": 123,
+   "priced": true,
+   "stratum": "C",
+   "declared": "S0b",
+   "problem": [
+    16,
+    28416,
+    768
+   ],
+   "kernel": "K19",
+   "probe": {
+    "inc_uid": "0uR2wAgvAKon",
+    "sk3_uid": "0ubQaPnusDMZ",
+    "probe_final": "296",
+    "probe_tiles": "296",
+    "probe_skTiles": "296",
+    "probe_skSplit": "1",
+    "probe_reduction": "tree",
+    "inc_valid": "pass",
+    "sk3_valid": "pass"
+   },
+   "structure": {
+    "tiles": 296,
+    "iters": 6,
+    "grid_used": 296,
+    "whole": true,
+    "segs": 1,
+    "dp_path": 6,
+    "sk_path": 6,
+    "fix": 0.0,
+    "fix_bytes": 0.0,
+    "n_inside": 0,
+    "traffic_sk": 101842944.0,
+    "bw_tier_Bpus": 17200000.0,
+    "tier": "MALL",
+    "t_est_us": 24.03281078167116,
+    "degraded": false,
+    "stratum": "S0b inert: grid == tiles (K too short to split)"
+   },
+   "structure_arm_pct": {
+    "phase1_calibrated": 0.130171,
+    "priors": 0.0
+   },
+   "anchored_pct_at": {
+    "phase1_calibrated": {
+     "0.5x_test": 0.260343,
+     "1x_test": 0.130171,
+     "2x_test": 0.065086
+    },
+    "priors": {
+     "0.5x_test": 0.0,
+     "1x_test": 0.0,
+     "2x_test": 0.0
+    }
+   }
+  },
+  {
+   "cell": 124,
+   "priced": true,
+   "stratum": "S",
+   "declared": "f=2",
+   "problem": [
+    16,
+    14592,
+    3840
+   ],
+   "kernel": "K19",
+   "probe": {
+    "inc_uid": "0uR2wAgvAKon",
+    "sk3_uid": "0ubQaPnusDMZ",
+    "probe_final": "304",
+    "probe_tiles": "152",
+    "probe_skTiles": "152",
+    "probe_skSplit": "1",
+    "probe_reduction": "tree",
+    "inc_valid": "pass",
+    "sk3_valid": "pass"
+   },
+   "structure": {
+    "tiles": 152,
+    "iters": 30,
+    "grid_used": 304,
+    "whole": false,
+    "segs": 1,
+    "dp_path": 30,
+    "sk_path": 15,
+    "fix": 0.21428571428571427,
+    "fix_bytes": 1867776.0,
+    "n_inside": 152,
+    "traffic_sk": 263356416.0,
+    "bw_tier_Bpus": 17200000.0,
+    "tier": "MALL",
+    "t_est_us": 60.73120431266846,
+    "degraded": false,
+    "stratum": "S1 k-split: tiles < CU, Stream-K splits K to fill the device"
+   },
+   "structure_arm_pct": {
+    "phase1_calibrated": -43.380834,
+    "priors": -49.285714
+   },
+   "anchored_pct_at": {
+    "phase1_calibrated": {
+     "0.5x_test": -31.718766,
+     "1x_test": -43.380834,
+     "2x_test": -46.333274
+    },
+    "priors": {
+     "0.5x_test": -49.285714,
+     "1x_test": -49.285714,
+     "2x_test": -49.285714
+    }
+   }
+  },
+  {
+   "cell": 125,
+   "priced": true,
+   "stratum": "S",
+   "declared": "f=4",
+   "problem": [
+    16,
+    7296,
+    7680
+   ],
+   "kernel": "K19",
+   "probe": {
+    "inc_uid": "0uR2wAgvAKon",
+    "sk3_uid": "0ubQaPnusDMZ",
+    "probe_final": "304",
+    "probe_tiles": "76",
+    "probe_skTiles": "76",
+    "probe_skSplit": "1",
+    "probe_reduction": "tree",
+    "inc_valid": "pass",
+    "sk3_valid": "pass"
+   },
+   "structure": {
+    "tiles": 76,
+    "iters": 60,
+    "grid_used": 304,
+    "whole": false,
+    "segs": 1,
+    "dp_path": 60,
+    "sk_path": 15,
+    "fix": 0.21428571428571427,
+    "fix_bytes": 2801664.0,
+    "n_inside": 228,
+    "traffic_sk": 264290304.0,
+    "bw_tier_Bpus": 17200000.0,
+    "tier": "MALL",
+    "t_est_us": 60.67158598382749,
+    "degraded": false,
+    "stratum": "S1 k-split: tiles < CU, Stream-K splits K to fill the device"
+   },
+   "structure_arm_pct": {
+    "phase1_calibrated": -65.723542,
+    "priors": -74.642857
+   },
+   "anchored_pct_at": {
+    "phase1_calibrated": {
+     "0.5x_test": -31.501891,
+     "1x_test": -65.723542,
+     "2x_test": -70.183199
+    },
+    "priors": {
+     "0.5x_test": -49.347903,
+     "1x_test": -74.642857,
+     "2x_test": -74.642857
+    }
+   }
+  },
+  {
+   "cell": 126,
+   "priced": true,
+   "stratum": "S",
+   "declared": "f=8",
+   "problem": [
+    16,
+    3648,
+    15232
+   ],
+   "kernel": "K19",
+   "probe": {
+    "inc_uid": "0uR2wAgvAKon",
+    "sk3_uid": "0ubQaPnusDMZ",
+    "probe_final": "304",
+    "probe_tiles": "38",
+    "probe_skTiles": "8",
+    "probe_skSplit": "8",
+    "probe_reduction": "parallel(DP)",
+    "inc_valid": "pass",
+    "sk3_valid": "pass"
+   },
+   "structure": {
+    "tiles": 38,
+    "iters": 119,
+    "grid_used": 304,
+    "whole": false,
+    "segs": 2,
+    "dp_path": 119,
+    "sk_path": 15,
+    "fix": 0.21428571428571427,
+    "fix_bytes": 3674112.0,
+    "n_inside": 299,
+    "traffic_sk": 262983680.0,
+    "bw_tier_Bpus": 17200000.0,
+    "tier": "MALL",
+    "t_est_us": 60.235488948787065,
+    "degraded": false,
+    "stratum": "S1 k-split: tiles < CU, Stream-K splits K to fill the device"
+   },
+   "structure_arm_pct": {
+    "phase1_calibrated": -65.025936,
+    "priors": -74.61671
+   },
+   "anchored_pct_at": {
+    "phase1_calibrated": {
+     "0.5x_test": -30.051872,
+     "1x_test": -65.025936,
+     "2x_test": -81.667173
+    },
+    "priors": {
+     "0.5x_test": -49.23342,
+     "1x_test": -74.61671,
+     "2x_test": -87.214886
+    }
+   }
+  },
+  {
+   "cell": 127,
+   "priced": true,
+   "stratum": "S",
+   "declared": "f=16",
+   "problem": [
+    16,
+    1824,
+    30208
+   ],
+   "kernel": "K19",
+   "probe": {
+    "inc_uid": "0uR2wAgvAKon",
+    "sk3_uid": "0ubQaPnusDMZ",
+    "probe_final": "304",
+    "probe_tiles": "19",
+    "probe_skTiles": "16",
+    "probe_skSplit": "16",
+    "probe_reduction": "parallel(DP)",
+    "inc_valid": "pass",
+    "sk3_valid": "pass"
+   },
+   "structure": {
+    "tiles": 19,
+    "iters": 236,
+    "grid_used": 304,
+    "whole": false,
+    "segs": 2,
+    "dp_path": 236,
+    "sk_path": 15,
+    "fix": 0.21428571428571427,
+    "fix_bytes": 3649536.0,
+    "n_inside": 297,
+    "traffic_sk": 260780032.0,
+    "bw_tier_Bpus": 17200000.0,
+    "tier": "MALL",
+    "t_est_us": 59.95892614555257,
+    "degraded": false,
+    "stratum": "S1 k-split: tiles < CU, Stream-K splits K to fill the device"
+   },
+   "structure_arm_pct": {
+    "phase1_calibrated": -65.072016,
+    "priors": -74.713307
+   },
+   "anchored_pct_at": {
+    "phase1_calibrated": {
+     "0.5x_test": -30.144032,
+     "1x_test": -65.072016,
+     "2x_test": -82.536008
+    },
+    "priors": {
+     "0.5x_test": -49.426613,
+     "1x_test": -74.713307,
+     "2x_test": -87.356653
+    }
+   }
+  },
+  {
+   "cell": 128,
+   "priced": true,
+   "stratum": "S",
+   "declared": "f=2",
+   "problem": [
+    2,
+    9728,
+    23040
+   ],
+   "kernel": "K11",
+   "probe": {
+    "inc_uid": "0uR2vpeV1pAp",
+    "sk3_uid": "0ubQaPrdij83",
+    "probe_final": "304",
+    "probe_tiles": "152",
+    "probe_skTiles": "152",
+    "probe_skSplit": "1",
+    "probe_reduction": "tree",
+    "inc_valid": "pass",
+    "sk3_valid": "pass"
+   },
+   "structure": {
+    "tiles": 152,
+    "iters": 90,
+    "grid_used": 304,
+    "whole": false,
+    "segs": 1,
+    "dp_path": 90,
+    "sk_path": 45,
+    "fix": 0.4,
+    "fix_bytes": 1245184.0,
+    "n_inside": 152,
+    "traffic_sk": 281411584.0,
+    "bw_tier_Bpus": 17200000.0,
+    "tier": "MALL",
+    "t_est_us": 60.430904582210246,
+    "degraded": false,
+    "stratum": "S1 k-split: tiles < CU, Stream-K splits K to fill the device"
+   },
+   "structure_arm_pct": {
+    "phase1_calibrated": -43.59269,
+    "priors": -49.555556
+   },
+   "anchored_pct_at": {
+    "phase1_calibrated": {
+     "0.5x_test": -28.359497,
+     "1x_test": -43.59269,
+     "2x_test": -46.574123
+    },
+    "priors": {
+     "0.5x_test": -45.85175,
+     "1x_test": -49.555556,
+     "2x_test": -49.555556
+    }
+   }
+  },
+  {
+   "cell": 129,
+   "priced": true,
+   "stratum": "S",
+   "declared": "f=4",
+   "problem": [
+    2,
+    4864,
+    45824
+   ],
+   "kernel": "K11",
+   "probe": {
+    "inc_uid": "0uR2vpeV1pAp",
+    "sk3_uid": "0ubQaPrdij83",
+    "probe_final": "304",
+    "probe_tiles": "76",
+    "probe_skTiles": "4",
+    "probe_skSplit": "4",
+    "probe_reduction": "parallel(DP)",
+    "inc_valid": "pass",
+    "sk3_valid": "pass"
+   },
+   "structure": {
+    "tiles": 76,
+    "iters": 179,
+    "grid_used": 304,
+    "whole": false,
+    "segs": 2,
+    "dp_path": 179,
+    "sk_path": 45,
+    "fix": 0.4,
+    "fix_bytes": 2465792.0,
+    "n_inside": 301,
+    "traffic_sk": 281075712.0,
+    "bw_tier_Bpus": 17200000.0,
+    "tier": "MALL",
+    "t_est_us": 60.10493584905661,
+    "degraded": false,
+    "stratum": "S1 k-split: tiles < CU, Stream-K splits K to fill the device"
+   },
+   "structure_arm_pct": {
+    "phase1_calibrated": -63.418431,
+    "priors": -72.811532
+   },
+   "anchored_pct_at": {
+    "phase1_calibrated": {
+     "0.5x_test": -26.836862,
+     "1x_test": -63.418431,
+     "2x_test": -69.831109
+    },
+    "priors": {
+     "0.5x_test": -45.623064,
+     "1x_test": -72.811532,
+     "2x_test": -74.636872
+    }
+   }
+  },
+  {
+   "cell": 130,
+   "priced": true,
+   "stratum": "S",
+   "declared": "f=16",
+   "problem": [
+    2,
+    1216,
+    131072
+   ],
+   "kernel": "K11",
+   "probe": {
+    "inc_uid": "0uR2vpeV1pAp",
+    "sk3_uid": "0ubQaPrdij83",
+    "probe_final": "304",
+    "probe_tiles": "19",
+    "probe_skTiles": "16",
+    "probe_skSplit": "16",
+    "probe_reduction": "parallel(DP)",
+    "inc_valid": "pass",
+    "sk3_valid": "pass"
+   },
+   "structure": {
+    "tiles": 19,
+    "iters": 512,
+    "grid_used": 304,
+    "whole": false,
+    "segs": 1,
+    "dp_path": 512,
+    "sk_path": 32,
+    "fix": 0.4,
+    "fix_bytes": 2334720.0,
+    "n_inside": 285,
+    "traffic_sk": 201564160.0,
+    "bw_tier_Bpus": 17200000.0,
+    "tier": "MALL",
+    "t_est_us": 43.03184043126685,
+    "degraded": false,
+    "stratum": "S1 k-split: tiles < CU, Stream-K splits K to fill the device"
+   },
+   "structure_arm_pct": {
+    "phase1_calibrated": -61.074199,
+    "priors": -72.767034
+   },
+   "anchored_pct_at": {
+    "phase1_calibrated": {
+     "0.5x_test": -22.148399,
+     "1x_test": -61.074199,
+     "2x_test": -80.5371
+    },
+    "priors": {
+     "0.5x_test": -45.534068,
+     "1x_test": -72.767034,
+     "2x_test": -86.383517
+    }
+   }
+  }
+ ]
+}
