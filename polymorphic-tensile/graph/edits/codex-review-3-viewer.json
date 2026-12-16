@@ -4,9 +4,10 @@
   "edit_ops": [
     {"op": "add_node", "node": "PythonEditReceipt"},
     {"op": "rewire_edge", "from": "GraphEdit", "via": "PythonEditReceipt", "to": "DisplayedDelta"},
-    {"op": "add_node", "node": "OfflineDocument"}
+    {"op": "add_node", "node": "OfflineDocument"},
+    {"op": "remove_edge", "edge": "perf:QUEUE_ATOMIC->TIME", "purpose": "Temporary projection control only"}
   ],
-  "nodes": ["GraphEdit", "PythonEditReceipt", "DisplayedDelta", "OfflineDocument"],
+  "nodes": ["GraphEdit", "PythonEditReceipt", "DisplayedDelta", "OfflineDocument", "QUEUE_ATOMIC", "TIME"],
   "edges": [
     {"kind": "derivation", "source": "GraphEdit", "target": "PythonEditReceipt", "form": "Re-evaluate the same before state, problem, constants, edit and regime in the pinned Python graph. Preserve branch, units, provenance and abstention."},
     {"kind": "constraint", "source": "PythonEditReceipt", "target": "DisplayedDelta", "rule": "The document is a projection, not a second estimator. Never map null, invalid or unsupported to zero. JS may select or format values only."},
@@ -14,6 +15,7 @@
   ],
   "regime": "All published viewer edit cases and recovery offers, all rendered graph identities; CPU-only review on the viewer branch",
   "predicted_delta": {
+    "topology_control": {"path": "cut QUEUE_ATOMIC -> TIME in temporary v2 overlay -> graph_core.predict zeroes ws_probe_us -> live S/Q edit has zero incremental price", "direct_queue_cases": 27, "live_increment_after_pct": 0, "example_mid": "mdb59259d62", "example_change_pp": -2.532384, "historical_change_pp": 0, "kernel_latency_change_pct": 0},
     "path": "graph edit -> Python evaluator -> serialized receipt -> offline document -> display",
     "display_minus_python_pp": 0,
     "allowance": "Only explicitly documented rounding. Require identical sign and units, exactly matching priced/abstain state, and identical source case and control.",

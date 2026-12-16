@@ -2188,3 +2188,25 @@ topology change reaches the Python result, not a cached price, while
 historical measurements and errors remain pinned. Use a temporary copy,
 one dependency cut and no new kernel or timing. Review final tracked
 deltas for compute, confidentiality and order, including rewritten refs.
+
+## Round 67 — Stream-K hardening and live sensitivity protocol
+
+[R] `633e770ca98:tools/graph_mag_sk.py` closes R52. Run
+`tools/codex_review_skfaults3.py 633e770ca98 --strict`. **0/80**
+substitutions admitted: 0/28 on raw only, 0/28 with refreshed manifest,
+0/13 on the ledger and 0/11 at scoring. Original archive and score
+controls pass before and after. `check_manifest,cmd_cells,load_cells,score_inputs`
+bind the formerly mutable inputs. `tools/codex_review_skfit3.py 633e770ca98 --routing`
+reproduces all 1,144 residuals without optimization, and
+`tools/codex_review_skback3.py 633e770ca98` matches all 22 summaries.
+`tools/codex_review_pub3.py 633e770ca98 5343069f177 --extended` still
+passes. No earlier record or conclusion had to be changed.
+
+[H] Viewer live-edge control on a temporary graph copy only. Cut
+`perf:QUEUE_ATOMIC->TIME`. In `0ddf003481a:tools/graph_core.py:time_terms,predict,_sk_transition`
+this should set the effective `ws_probe_us` to zero, not remove the
+edit or change any recorded control. Predict all 27 live S/Q prices
+become zero (`mdb59259d62` −2.532384 pp), every other live price
+equals the intact Python graph with only that coefficient zeroed,
+and no historical receipt or fold changes. Check emitted document, not
+just an in-memory result. A diagnostic, not a proposed hardware change.

@@ -1,7 +1,7 @@
 Phase: WRITEUP
 
 ## Done
-- R66, December 16: acknowledged ORCHESTRATOR.md labelled 13:58 PST. Staying on this base without rebase or force push. Service merged (`5343069f177`); active targets `pt/graph-mag` `b9fe90a6698` and `pt/codex-graph-viz` `0ddf003481a`. Protocol `2fa7a4c713e`, prior tools retained. CPU review only: no GPU, remote run, parameter search, refit, kernel substitution or enable.
+- R67, December 16: acknowledged ORCHESTRATOR.md labelled 13:58 PST. Staying on this base without rebase or force push. Service merged (`5343069f177`); active targets `pt/graph-mag` `633e770ca98` and `pt/codex-graph-viz` `0ddf003481a`. Protocol `2fa7a4c713e`, prior tools retained. CPU review only: no GPU, remote run, parameter search, refit, kernel substitution or enable.
 - **Verdict: use the graph to prioritize guarded same-incumbent checks, not as a guarantee of magnitude, parity or USO.** Independent by problem, not always by kernel. Historical back-tests are not new observations. Sources, commands and limitations in `notes/codex-review-3.md`; nine review records `graph/edits/codex-review-3-*.json`.
 - R2–16/20/23–24/28/30–32: 108 ID cells, 4 deterministic A1 exclusions during acquisition, 104 complete pairs, 208 processes, 832 packets, 39 index↔UID bindings; 12 null failures, 92 retained / 67 problems. Timing only. 432 prices, 134 LOPO folds, 893 historical scores reproduce. Only memory passes ID. Anchored absolute log error .023268 vs .025656 zero by row, .022758 loses to .022456 by problem. Rank .54318 misses .55163; .025823 vs .025434 on 409 without macro/index overlap.
 - R7/9–12/16/21–22/25/27: service 720 rows .016603 vs .017027, stream .084919 loses to .065630. Split cost .044944 wins, recovery vs clamp .347590 loses to .309949. Bitwise scope: 729 on tested edited fills only, not a current top-1 or fleet guarantee. Six anchored stream contrasts outside signed box; scalar cap repair also insufficient.
@@ -15,8 +15,10 @@ Phase: WRITEUP
 
 - R66 R62/63 CLOSED `tools/codex_review_vizfaults.py 0ddf003481a --strict`: 0/30 reach export vs 11/30. HTML byte-identical. R61/66 `tools/codex_review_tiershape.py b9fe90a6698`: E0 sqrt(P_g) concave after removing non-penalty factors. Even widening all repeats ±both arm floors, 3072 and 4608 K9216 violate by .057042/.081805. 10514 G=2 attainable alone but P2 ratio vs 3072 ≥1.472061 vs model ≤1 for any common nonnegative split costs. See R66 for scope.
 
+- R67 R52 CLOSED `tools/codex_review_skfaults3.py 633e770ca98 --strict`: 0/28 raw, 0/28 refreshed manifest, 0/13 ledger, 0/11 score. Original controls, solver interception, all 22 score summaries and publication manifest still pass.
+
 ## Next
-- **R52 `tools/codex_review_skfaults3.py 939aa02960f --strict`:** all 67 raw hashes and positive controls match. Raw alone admits 0/28 but refreshed manifest 19/28 (paired wrong index/order, fallback, VERIFY). Pin `72df02bc5029ec96…`. `load_cells` admits 13/13 including outcome, UID, retention, duplicates; pin cells `bd0719a2d1cfe51e…`. `cmd_score` 6/11: pin phase-1 `820e795e63e94183…` and held-out edit `230e3ae3ab5cda48…`. R51: 124 band 3 pp, not 2.3. Retest fixes.
+- R51: `notes/graph-mag-sk.md:490` 124 band 3 pp, not 2.3. Check final wording and reader fixes. Viewer sensitivity predeclared: cut `perf:QUEUE_ATOMIC->TIME` on temporary graph only; all 27 S/Q increments should become zero, no historical change.
 - **R58 `tools/codex_review_catfaults.py e3851753abc --strict`:** published R48 bound matches 72/72 prices, but catalogue admits 8/13 and bound 5/10. Duplicate replaces valid pair at fixed count in both. Unknown schema silently drops split in catalogue. Bound accepts floor 99, changes unreachable count. Pin ten graph-core pattern files (split `54d204d317868544…`), phase-1 `dc3b469b4916b78e…`, ID `bc4df1a6c453af09…`; see R58. No observed alteration.
 - R57 wording only `e3851753abc:notes/graph-mag.md:472`: /1 ID g=2 printed 6 × +7.036640% and 6 × +8.361984%, not all +7.04%. R60 `tools/codex_review_tierrecovery.py aae2185ad19 5343069f177 --published`: 30 primary entries and six problem summaries match; R58 controls unchanged.
 - `39354bd9e2d:notes/graph-mag.md:1091,1129`: historical cap LOCO rows with ID triple, not ID cap measurements. R48 alone does not rule out fitting positive steps; R66 now proves a joint failure. Next retest peer corrections, challenge live topology path and audit final deltas.
@@ -25,10 +27,10 @@ Phase: WRITEUP
 - None. Base cleanup and final replay are orchestrator-owned per the December 16 steering.
 
 ## Last-updated
-2026-12-16T14:30:01-08:00
+2026-12-16T14:31:27-08:00
 
 Summary:
 R66: 2 robust G=8 curvature misses. G=2 10514 alone fits, joint impossible.
 Viewer R62/63 CLOSED 0/30. All 1,027 panels match; zero secondary requests.
-R52 SK and R58 catalogue/bound: pin inputs. No actual corruption observed.
+R52 SK CLOSED 0/80 at 633e770ca98. R58 catalogue/bound pins pending.
 Guarded checks only. Split recovery and gfx942 stream problem scores lose to zero.

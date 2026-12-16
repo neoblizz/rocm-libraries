@@ -42,6 +42,7 @@
   },
   "design_replay": {"paths": 30, "prices": 240, "disjoint_both_orders": true, "internal_operand_pairs_shared_by_cells": [[103,104],[108,109],[109,110],[112,116]], "W_floor_eligible": [102,103,104,105,107,108,109,110], "parallel_reduction": [126,127,129,130]},
   "measured_delta": {
+    "substitution_retest": {"reader": "633e770ca98", "raw_admitted_of_28": 0, "refreshed_manifest_admitted_of_28": 0, "ledger_admitted_of_13": 0, "score_admitted_of_11": 0, "original_results_unchanged": true, "evidence": "notes/codex-review-3.md:Round 67"},
     "source": "time1 accepted-slot echoes; not individual raw benchmark stdout or new measurements",
     "contrast": "100*(mean(sk3_us)/mean(inc_us)-1); median of rounded cell contrasts by design stratum; positive slower",
     "slots": 720, "blocks": 180, "retained": 30, "floor_at_one_percent": 15,
