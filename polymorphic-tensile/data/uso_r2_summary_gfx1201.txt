@@ -1,0 +1,77 @@
+mode POL; planned frame 168 cells; logs 168; retained 168; not retained 0
+retained 168 cells, dropped 0
+
+== USO cost by stratum x token band (geomean, 95% two-stage bootstrap CI) ==
+bf8/bf8->f32 t=16                  n=  7  ON   +8.39% [+3.32,+13.66]  POL   -0.08%  D  +8.46pt [+3.36,+13.71]  null -0.06% [-0.33,+0.11]  floor_med 0.28%  | shape-cluster CI: ON [+3.32,+14.27] D [+3.39,+14.33]
+bf8/bf8->f32 t=64                  n=  7  ON  +18.70% [+2.49,+41.52]  POL  +18.75%  D  -0.04pt [-0.25,+0.23]  null +0.04% [-0.10,+0.91]  floor_med 0.44%  | shape-cluster CI: ON [+2.54,+43.59] D [-0.21,+0.15]
+bf8/bf8->f32 t=128                 n=  7  ON   +3.45% [+0.39,+7.00]  POL   +3.43%  D  +0.01pt [-0.21,+0.23]  null -0.08% [-0.26,+0.08]  floor_med 0.45%  | shape-cluster CI: ON [+0.28,+7.18] D [-0.09,+0.11]
+bf8/bf8->f32 t=512                 n=  7  ON   +1.95% [-0.38,+4.61]  POL   +2.01%  D  -0.06pt [-0.18,+0.17]  null -0.14% [-0.29,+0.09]  floor_med 0.36%  | shape-cluster CI: ON [-0.44,+5.47] D [-0.12,+0.02]
+bf8/bf8->f32 t=2048                n=  7  ON   -0.24% [-0.57,+0.06]  POL   -0.33%  D  +0.09pt [-0.20,+0.26]  null -0.04% [-0.19,+0.15]  floor_med 0.30%  | shape-cluster CI: ON [-0.56,+0.05] D [-0.08,+0.24]
+bf8/bf8->f32 t=8192                n=  7  ON   -0.35% [-0.89,+0.09]  POL   -0.18%  D  -0.17pt [-0.33,+0.05]  null -0.08% [-0.30,+0.11]  floor_med 0.35%  | shape-cluster CI: ON [-0.85,+0.03] D [-0.26,-0.05]
+bf8/bf8->f32 ALL                   n= 42  ON   +5.11% [+1.89,+9.07]  POL   +3.73%  D  +1.39pt [+0.23,+2.76]  null -0.06% [-0.14,+0.05]  floor_med 0.35%  | shape-cluster CI: ON [+1.21,+9.68] D [+0.54,+2.35]
+f16/f16->f16 t=16                  n=  7  ON  +26.66% [+10.21,+51.29]  POL   +0.01%  D +26.65pt [+10.23,+51.23]  null +0.00% [-0.12,+0.15]  floor_med 0.04%  | shape-cluster CI: ON [+10.30,+51.30] D [+10.29,+51.30]
+f16/f16->f16 t=64                  n=  7  ON  +32.39% [+11.31,+65.09]  POL  +32.97%  D  -0.58pt [-1.11,+2.24]  null -0.00% [-0.17,+0.86]  floor_med 0.11%  | shape-cluster CI: ON [+12.13,+61.96] D [-1.78,+0.02]
+f16/f16->f16 t=128                 n=  7  ON  +34.67% [+21.72,+51.67]  POL  +34.62%  D  +0.05pt [-0.50,+9.61]  null -0.03% [-0.30,+0.35]  floor_med 0.16%  | shape-cluster CI: ON [+21.45,+49.32] D [-0.25,+0.50]
+f16/f16->f16 t=512                 n=  7  ON  +12.68% [+1.38,+34.84]  POL  +12.73%  D  -0.06pt [-0.63,+0.24]  null +0.10% [-0.12,+0.47]  floor_med 0.38%  | shape-cluster CI: ON [+1.21,+34.86] D [-0.24,+0.09]
+f16/f16->f16 t=2048                n=  7  ON   +1.83% [-0.49,+5.92]  POL   +1.82%  D  +0.01pt [-0.37,+0.28]  null +0.09% [-0.20,+0.44]  floor_med 0.45%  | shape-cluster CI: ON [-0.48,+5.94] D [-0.17,+0.20]
+f16/f16->f16 t=8192                n=  7  ON   +1.29% [+0.04,+3.38]  POL   +1.31%  D  -0.02pt [-0.38,+0.22]  null +0.03% [-0.21,+0.33]  floor_med 0.37%  | shape-cluster CI: ON [+0.06,+3.41] D [-0.11,+0.08]
+f16/f16->f16 ALL                   n= 42  ON  +17.45% [+10.80,+26.76]  POL  +13.00%  D  +4.45pt [+0.92,+9.81]  null +0.03% [-0.06,+0.23]  floor_med 0.27%  | shape-cluster CI: ON [+9.14,+29.33] D [+1.72,+8.35]
+f8/bf8->f32 t=16                   n=  7  ON   +9.39% [+3.62,+16.23]  POL   -0.07%  D  +9.46pt [+3.73,+16.31]  null -0.08% [-0.36,+0.28]  floor_med 0.55%  | shape-cluster CI: ON [+3.55,+16.54] D [+3.70,+16.50]
+f8/bf8->f32 t=64                   n=  7  ON  +21.78% [+3.36,+48.67]  POL  +21.79%  D  -0.01pt [-0.51,+0.31]  null -0.01% [-0.18,+0.52]  floor_med 0.47%  | shape-cluster CI: ON [+3.63,+47.63] D [-0.34,+0.21]
+f8/bf8->f32 t=128                  n=  7  ON   +8.71% [+1.62,+19.53]  POL   +8.79%  D  -0.08pt [-0.17,+0.45]  null -0.04% [-0.25,+0.12]  floor_med 0.36%  | shape-cluster CI: ON [+1.73,+18.38] D [-0.19,+0.05]
+f8/bf8->f32 t=512                  n=  7  ON   +1.96% [-0.56,+5.52]  POL   +2.00%  D  -0.04pt [-0.28,+0.24]  null +0.04% [-0.19,+0.21]  floor_med 0.31%  | shape-cluster CI: ON [-0.68,+5.37] D [-0.23,+0.13]
+f8/bf8->f32 t=2048                 n=  7  ON   -0.19% [-0.58,+0.14]  POL   -0.23%  D  +0.04pt [-0.11,+0.19]  null +0.00% [-0.11,+0.17]  floor_med 0.36%  | shape-cluster CI: ON [-0.59,+0.12] D [-0.06,+0.15]
+f8/bf8->f32 t=8192                 n=  7  ON   -0.32% [-0.88,+0.22]  POL   -0.36%  D  +0.05pt [-0.12,+0.28]  null -0.13% [-0.27,+0.05]  floor_med 0.24%  | shape-cluster CI: ON [-0.91,+0.14] D [-0.01,+0.10]
+f8/bf8->f32 ALL                    n= 42  ON   +6.62% [+2.74,+11.52]  POL   +5.03%  D  +1.59pt [+0.35,+3.40]  null -0.04% [-0.12,+0.08]  floor_med 0.36%  | shape-cluster CI: ON [+2.08,+11.33] D [+0.61,+2.77]
+f8/f8->f32 t=16                    n=  7  ON  +10.55% [+3.35,+21.74]  POL   +0.05%  D +10.50pt [+3.38,+21.76]  null -0.14% [-0.98,+0.47]  floor_med 0.31%  | shape-cluster CI: ON [+3.44,+20.45] D [+3.40,+20.28]
+f8/f8->f32 t=64                    n=  7  ON  +19.94% [+3.06,+43.35]  POL  +19.51%  D  +0.43pt [-0.44,+1.22]  null -0.01% [-0.37,+0.14]  floor_med 0.37%  | shape-cluster CI: ON [+3.31,+43.54] D [-0.22,+1.63]
+f8/f8->f32 t=128                   n=  7  ON   +8.13% [+1.49,+15.87]  POL   +8.58%  D  -0.45pt [-0.65,+2.92]  null -0.05% [-0.24,+0.12]  floor_med 0.37%  | shape-cluster CI: ON [+1.99,+16.64] D [-1.36,+0.05]
+f8/f8->f32 t=512                   n=  7  ON   +2.09% [-0.43,+4.98]  POL   +2.13%  D  -0.04pt [-0.43,+0.21]  null -0.03% [-0.20,+0.33]  floor_med 0.31%  | shape-cluster CI: ON [-0.42,+4.82] D [-0.14,+0.04]
+f8/f8->f32 t=2048                  n=  7  ON   -0.43% [-0.99,+0.05]  POL   -0.31%  D  -0.13pt [-0.48,+0.12]  null -0.02% [-0.24,+0.25]  floor_med 0.53%  | shape-cluster CI: ON [-0.95,+0.02] D [-0.41,+0.09]
+f8/f8->f32 t=8192                  n=  7  ON   -0.16% [-0.66,+0.24]  POL   -0.21%  D  +0.05pt [-0.15,+0.23]  null -0.06% [-0.17,+0.11]  floor_med 0.31%  | shape-cluster CI: ON [-0.67,+0.24] D [-0.12,+0.23]
+f8/f8->f32 ALL                     n= 42  ON   +6.45% [+2.60,+11.12]  POL   +4.72%  D  +1.73pt [+0.35,+4.03]  null -0.05% [-0.22,+0.08]  floor_med 0.35%  | shape-cluster CI: ON [+2.07,+10.95] D [+0.63,+3.19]
+ALL STRATA                         n=168  ON   +8.80% [+6.19,+11.41]  POL   +6.56%  D  +2.24pt [+1.24,+3.80]  null -0.03% [-0.08,+0.05]  floor_med 0.34%  | shape-cluster CI: ON [+4.49,+13.59] D [+0.97,+4.05]
+
+== Null checks (median over cells of per-cell medians) ==
+NUL vs OFF: median -0.029%  median |.| 0.100%  max |.| 0.865%
+POL vs OFF (pol=0): n=28 median -0.004%  median |.| 0.065%  max |.| 0.647%
+POL vs ON  (pol=1): n=140 median +0.023%  median |.| 0.108%  max |.| 0.815%
+POL-vs-match per cell: > max(1%, 3*floor): 0/168;  > own floor: 17/168
+host enqueue / GPU time per launch, bf8/bf8->f32: measured on 42/42 cells, max 0.377
+host enqueue / GPU time per launch, f16/f16->f16: measured on 0/42 cells (harness build without the host column)
+host enqueue / GPU time per launch, f8/bf8->f32: measured on 42/42 cells, max 0.452
+host enqueue / GPU time per launch, f8/f8->f32: measured on 42/42 cells, max 0.394
+heuristic pick identical OFF vs ON: 168/168
+pinned solution + macro-tile identical probe vs timing: 168/168 (mismatches are dropped above)
+
+== Prediction check ==
+inert cells (S_now<2, predicted 0): n=12  measured median -0.00%  max |.| 1.78%
+bf8/bf8->f32     t=   16 pred +14.80%  meas  +8.39%  MAE  8.58pt
+bf8/bf8->f32     t=   64 pred  +5.86%  meas +18.70%  MAE 15.84pt
+bf8/bf8->f32     t=  128 pred +14.20%  meas  +3.45%  MAE 10.65pt
+bf8/bf8->f32     t=  512 pred  +8.50%  meas  +1.95%  MAE  6.48pt
+bf8/bf8->f32     t= 2048 pred  +0.00%  meas  -0.24%  MAE  0.38pt
+bf8/bf8->f32     t= 8192 pred  +0.60%  meas  -0.35%  MAE  0.95pt
+f16/f16->f16     t=   16 pred +14.80%  meas +26.66%  MAE 21.88pt
+f16/f16->f16     t=   64 pred +14.20%  meas +32.39%  MAE 30.24pt
+f16/f16->f16     t=  128 pred +14.20%  meas +34.67%  MAE 23.74pt
+f16/f16->f16     t=  512 pred  +8.50%  meas +12.68%  MAE 16.99pt
+f16/f16->f16     t= 2048 pred  +0.00%  meas  +1.83%  MAE  2.53pt
+f16/f16->f16     t= 8192 pred  +0.60%  meas  +1.29%  MAE  1.34pt
+f8/bf8->f32      t=   16 pred +14.80%  meas  +9.39%  MAE  9.35pt
+f8/bf8->f32      t=   64 pred  +5.86%  meas +21.78%  MAE 19.78pt
+f8/bf8->f32      t=  128 pred +14.20%  meas  +8.71%  MAE 11.71pt
+f8/bf8->f32      t=  512 pred  +8.50%  meas  +1.96%  MAE  6.83pt
+f8/bf8->f32      t= 2048 pred  +0.00%  meas  -0.19%  MAE  0.34pt
+f8/bf8->f32      t= 8192 pred  +0.60%  meas  -0.32%  MAE  0.91pt
+f8/f8->f32       t=   16 pred +14.80%  meas +10.55%  MAE 11.01pt
+f8/f8->f32       t=   64 pred  +5.86%  meas +19.94%  MAE 17.12pt
+f8/f8->f32       t=  128 pred +14.20%  meas  +8.13%  MAE 10.98pt
+f8/f8->f32       t=  512 pred  +8.50%  meas  +2.09%  MAE  6.41pt
+f8/f8->f32       t= 2048 pred  +0.00%  meas  -0.43%  MAE  0.56pt
+f8/f8->f32       t= 8192 pred  +0.60%  meas  -0.16%  MAE  0.75pt
+
+== Dtype neutrality (P3): matched ACTIVE pairs, ratio (1+d_fp8)/(1+d_f16) - 1 ==
+bf8/bf8->f32     n=38 geomean -9.99%  shape-cluster 95% CI [-19.37,-0.89]  median -2.60%
+f8/bf8->f32      n=38 geomean -8.60%  shape-cluster 95% CI [-17.64,-0.08]  median -2.71%
+f8/f8->f32       n=38 geomean -8.75%  shape-cluster 95% CI [-17.31,+0.08]  median -1.85%
