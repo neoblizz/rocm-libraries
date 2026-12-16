@@ -290,3 +290,80 @@ extra shapes, led by qwen2.5-7b-down) and an aggregation-method effect (up to ~1
 from choices neither note foregrounded). It is **not** a disagreement about the hardware. The
 actionable lesson is that single-bucket geomeans at 128 tokens on this machine carry an
 aggregation uncertainty of several points and should be quoted with the recipe attached.
+
+---
+
+## Which axis breaks is NOT predictable from the layout on fp8 `[M]`
+
+This overturns a convenience the round-1 policy leaned on.
+
+Round 1 found that on f16 TN the **column** clause broke on 150/150 solutions and the row clause
+on 0/150, and explained it by the resolved `StaggerUMapping` being 1 (stagger along N) for that
+layout — quoting `row_uniformity_gtest.cpp:3835` and `origami.cpp:627`. The practical reading was
+"TN ⇒ the token axis is the one at risk".
+
+On fp8 at the same layout and shape, that is false. Per-solution cross-tabulation of the two
+wide-fill runs (f8/f8 → f32, M=4096 K=2048 N=4096, TN, mode off, the 40 solutions present in
+both):
+
+| | count |
+|---|---|
+| breaks the **row** clause only | **21** |
+| breaks the **column** clause only | **19** |
+| breaks **neither** | **0** |
+| breaks **both** | **0** |
+
+Two conclusions:
+
+1. **The exactly-one-axis partition is exact at per-solution granularity** — 0 solutions in the
+   "neither" or "both" cells, 40/40 accounted for. This is the strongest form of the round-1
+   partition result and it holds on fp8. `[M]`
+2. **The axis is not a function of the layout, nor even of the macro-tile.** Among the five
+   admissible `MT128x128x64` solutions — identical macro-tile, same problem — **one breaks the row
+   clause and four break the column clause.** `[M]`
+
+The structural reason is visible in the selection: the mapping is
+`L2_mapping = (B_contention > A_contention) ? 0 : 1` with
+`A_contention = L2Tile_N² · MT_M · bpe_a`, `B_contention = L2Tile_M · MT_N · bpe_b`
+(`shared/origami/src/origami/origami.cpp:752-765`, cited as the implementation). `L2Tile_M` and
+`L2Tile_N` are derived from **WGM** and the tile counts (`:725-747`), not from the macro-tile
+alone — so two solutions with the same `MT` but different `WGM` land on opposite sides of the
+comparison. `[V]` explaining `[M]`
+
+Why f16 looked clean and fp8 does not: the f16 admissible set round 1 sampled carried only
+`MT_N ∈ {64, 128}`, whereas the fp8 admissible set spans
+`MT_N ∈ {16, 32, 64, 80, 96, 128, 192, 256, 512}`. A wider spread of tile aspect ratios straddles
+the contention comparison instead of sitting on one side of it. `[M]`
+
+**Consequence for the policy.** A policy that enables USO only when the *token* axis is at risk is
+unsound on these strata: at this shape it would leave 21 of 40 admissible solutions free to break
+the row clause. Because the library picks the solution, and the axis is a property of the solution
+rather than of the call, a per-GEMM policy that must honour **either** clause has to enable USO
+whenever a stagger is issued at all — it cannot discriminate by axis.
+
+---
+
+## Task 3 — is the proposed policy threshold safe? (design and prediction)
+
+Round 1 proposed: *enable USO per GEMM when the closed-form rule says equivalence would break,
+which for a TN `nn.Linear` reduces to roughly `tokens >= 128`.*
+
+That reduction is the rule `ceil(N / MT_N) >= 2` evaluated at **MT_N = 64**. But the policy does
+not get to choose the solution, so it must be conservative over the **admissible** set, using the
+*smallest* admissible `MT_N`. Measured here, that is **16**, not 64
+(`MT_N ∈ {16, 32, 64, 80, 96, 128, 192, 256, 512}` for fp8 TN at this shape). 64 was only the
+smallest `MT_N` among the first 60 algos round 1 happened to sample.
+
+**P8, stated before measurement.** The `tokens >= 128` threshold is **unsafe**. At 64 tokens a
+solution with `MT_N = 16` spans `ceil(64/16) = 4` macro-tiles along N, so if origami issues a
+stagger with mapping 1 for it, the column clause breaks at **half** the proposed threshold. A
+stagger is plausible there: `numMT_N = 4`, so `L2Tile_N = min(|WGM|, 4)` can be 4, giving
+`out_staggerU = next_pow2(4) = 4 > 2`, which clears the `out_staggerU <= 2` early exit
+(`origami.cpp:827`). The correct conservative threshold from the same rule is
+`tokens > MT_N_min`, i.e. **`tokens >= 17`** on this arch — far below 128, and close enough to
+"always on" that the policy's claimed saving largely evaporates.
+
+`bench/gfx1201/uso_fp8_threshold_sweep.sh` tests this directly: the column clause over
+`N ∈ {16, 32, 64, 128, 256, 512}` with **no algo cap**, so small-tile solutions are actually
+included, scored per solution by `tools/uso_predictor.py score` (the number that decides safety is
+**misses** — predicted uniform but actually non-uniform).
