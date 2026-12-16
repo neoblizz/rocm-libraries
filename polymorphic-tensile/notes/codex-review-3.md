@@ -1384,3 +1384,31 @@ coverage and chronology. Check local copies only, no remote connection.
 Recompute all available ABBA contrasts, null, retention, ID objectives,
 fold/stratum scores and held-out joins when published. Distinguish
 incompatible structure from wrong sign at a point; never tune a constant.
+
+## Round 44 — launch probes are not a blind timing archive
+
+[R] `tools/codex_review_skprobe3.py e62129940a2` verifies the frozen
+five code/data inputs, descriptors and metadata, and hashes the 30
+copied `probe1/logs/cell*.log` files as in `tools/codex_review_tierraw.py:receipt`
+(sorted names, SHA256 of concatenated binary digests; root in the SK
+record). The probe `timing.csv` is header-only. But **152 positive us
+fields** are present: 50 discovery, 60 summary and 42 validation. These
+are printed rows, not 152 independent timings. Ten discovery calls list
+index 28 twice identically. `bench/remote/fe2_run.py:844-879,911-960`
+binds names, not speeds. No evidence of using those times to select a
+kernel; cannot certify they were unread. No ABBA data used here.
+
+[R] Against `data/graph_mag_sk_idset_gfx942.csv:101-130` (cell IDs), the
+index pairs for source cells 8/11/14/19/26 are 8:9, 24:25, 40:41, 44:45,
+28:29. All ten UIDs distinct, consistent across sizes and strict calls;
+`data/feature_enable_p3_measured_gfx942.csv` arm sk3 matches both names
+and **edit** UID. This is not an independent inverse lookup in the
+compiled library. Correct `notes/graph-mag-sk.md:§1.3`: **21** validations
+per arm and **9**, not 12, size skips (105,108–110,114–115,118–120).
+These agree exactly with M×N×K > 3e10. Every skipped shape has another
+validated shape of its kernel and stratum. This is not a validation on
+the skipped shape. No bitwise implication even for the strict passes.
+
+[H] At `c6ff583f449`, repeat R39, test the new raw and score bindings
+and reconstruct LOWO from the newly published coefficient vectors. Also
+continue the R43 SK replay and R41–42 recovery tests as declared.

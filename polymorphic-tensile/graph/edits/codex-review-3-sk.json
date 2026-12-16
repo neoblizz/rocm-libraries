@@ -21,6 +21,14 @@
     "hypothesis": "The skinny sign test alone cannot prove structural impossibility. Test each retained cell against the entire signed interval expanded by one measured floor; report resolved signs separately.",
     "queue_path": "With ws_probe_us=0 and other terms fixed the ws vs identical non-stealing edit has zero delta. Pure SK prices cannot move. A base-to-stealing SK price loses only the explicit probe cost before clipping."
   },
+  "admission": {
+    "probe_log_root_sha256": "74615f756db60ee94e4fcbca5c57d90b7f24812cc1a7ec29dfd7b46e97647f4a",
+    "freeze_sha256": "9cb3e4f1b7feb3e711583e9d1edef898fae1be59558b9603ec038a881f87381a",
+    "probe_positive_us_fields": {"discovery": 50, "summary": 60, "verify": 42},
+    "verified_both_arms": 21,
+    "size_skips_both_arms": [105, 108, 109, 110, 114, 115, 118, 119, 120],
+    "constraint": "Only a dedicated ABBA comparison can score the frozen edit. A validation on another size of this kernel and stratum is not a per-shape or bitwise guarantee."
+  },
   "measured_delta": null,
-  "evidence": ["e62129940a2:notes/graph-mag-sk.md:1.3-1.8", "e62129940a2:graph/edits/graph-mag-sk-frozen.json", "e62129940a2:tools/graph_core.py:streamk_from_structure", "e62129940a2:tools/graph_core_eval.py:BOUNDS,predict_row", "notes/codex-review-3.md:Round 43"]
+  "evidence": ["e62129940a2:notes/graph-mag-sk.md:1.3-1.8", "e62129940a2:graph/edits/graph-mag-sk-frozen.json", "e62129940a2:tools/graph_core.py:streamk_from_structure", "e62129940a2:tools/graph_core_eval.py:BOUNDS,predict_row", "tools/codex_review_skprobe3.py:audit", "notes/codex-review-3.md:Rounds 43-44"]
 }
