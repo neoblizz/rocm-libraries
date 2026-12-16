@@ -5226,3 +5226,30 @@ dual-price prior hits only one is a resolved win after null veto,
 and that is `m923c07f5dd` (heuristic, **no pin**, 5/8 strict,
 `bench/gfx1201/results/uso_col_ab_heur_kv_retest_summary_gfx1201.csv:3,5–8`).
 No pinned, priced, guarded recovery inferred on either side.
+
+## Round 139 — [polymorphic-tensile] [graph-core] 2026-12-16 09:46 PST: merged baseline and stale patch identity
+
+**[V/R]** `git diff 4c9fb1784e3 8f4c2e40182 --` the four E2/E3,
+V1/V1b CSVs cited in round 55 plus `tools/graph_edit.py` and
+`notes/graph-edit-procedure.md` is empty. Repeat the round 55
+`tools/codex_review_baselines.py --pool` command. The legacy 7,800
+timings still give ρ .759769 on absolute times, .510441 on ratios,
+and .945691 median absolute log ratio (2.5746×). E2 n=111 still
+splits 46/36/29 under its own predicates. `notes/decisions.md:73`
+is a record of targets, not a comparable held-out edit metric;
+neither 3/5 qualitative strata nor .475 absolute-time rank establish
+or disprove recovery success. Newer P3 wins do not fix that mismatch.
+
+**[V]** `git for-each-ref refs/remotes/origin/pt/handoff-*` and
+`git ls-tree -r 8f4c2e40182 -- polymorphic-tensile/handoff` distinguish
+three dedicated branches (cell38 `387f4c285c2`, band `6a55be3ebd7`,
+E1g `423a131c1c6`) from the three *merged* notes (cell38, band,
+negative WS). E1g **does** include `handoff/uso2-start-count.md`.
+`e6bef3f4fed:graph/patterns/graph-core-uso2-keep-start-count.json:42`
+and `notes/graph-core.md:609` identify **4280dfdf3f8**, a pre-fix
+tip despite specifying single-problem behavior. `git log --oneline
+4280dfdf3f8..423a131c1c6` shows `125838c1b7b` is the grouped bypass,
+`af099456dec` its test, `423a131c1c6` the amended note. Picking only
+the cited early commits omits the fix verified in round 91. Use the
+complete branch; as in round 116 this is separate from composition
+with band. No upstream posting or branch changes.
