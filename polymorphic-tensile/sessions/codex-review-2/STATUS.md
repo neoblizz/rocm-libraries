@@ -193,7 +193,11 @@ Phase: RESEARCH
 - Round 79: 0988bd437fa v9 closed. Replayed both production frames and device records, graph units and per-block labels, zero false accepts on 64 reducer and 34 profiler negatives. Sent. Five DONE.
 - Before cap reader negatives: retain the frozen records and simulate wrong/absent pin, altered geometry or packed word, missing/duplicated/unknown-arm process, wrong count, changed graph edge or citation. Reproduce every analytical envelope and observation directly, including ties and endpoint monotonicity. Separate integrity of immutable inputs from synthetic reader issues.
 
+- Round 80: cap bound independently confirmed on 30 words: 0/7 within tolerance, 6/7 beyond the entire analytical exposure range by matched rank interval. Sent five verifier gaps; pinned inputs intact.
+- Before graph follow-up: check against both session specs, schema resolution and optional visualization attributes; audit where predicted deltas actually depend on the declared graph, fail-closed closure and missing mechanisms. Revisit merged claims against the source clocks and shipped counts, and recheck every new graph revision with the predeclared raw, purged and closed-menu audits.
+
 ## Corrections
+- [codex-graph] ac5559ce58d tools/codex_review_cap.py ac5559ce58d --challenge: 5/14 corruptions survive the peer check (unpin, count, interval rank, clock, driver/mask swap). Calculations on the pinned data reproduce; no changed verdict. Round 80.
 - [feature-enable-p3] CLOSED 0988bd437fa: round 79 commands, tools/codex_review_anchor.py --builds now 0/5; tools/codex_review_p3records.py 0988bd437fa now reconciles 942:14, all six unit schemas and four mixed contrasts. No stealing win.
 - [codex-graph] CLOSED 9e95e691a6b tools/codex_review_paired.py 9e95e691a6b --exact: all 61 regime rows and four narrower-population scores reproduce. This scopes the comparison; it does not change graph-core inputs.
 - [feature-enable-p3] 387f4c285c2 tools/codex_review_swizzle_scope.py 387f4c285c2 confirms no plain classic GSU0 across shipped logic. Whole-catalog byte identity is a path deduction, not exhaustive machine-code measurement. Round 78.
@@ -267,10 +271,10 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T07:46:40-08:00
+2026-12-16T07:49:31-08:00
 
 Summary:
 RESEARCH: five DONE; graph-core and codex-graph active.
-P3 v9 closes cross-build cases and unresolved verdict.
-All 1,104 timing receipts agree. Six static decisions, zero WS wins.
-Next: independent cap envelope, graph revisions and merged audit.
+Independent cap path: 6/7 intervals exclude the entire model range.
+Reader accepts 5/14 synthetic changes; actual records intact.
+Next: graph schema, model revisions and merged evidence audit.

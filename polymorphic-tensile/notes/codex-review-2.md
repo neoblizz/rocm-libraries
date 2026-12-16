@@ -3474,3 +3474,35 @@ have other metrics outside), 942:14 unresolved. Only 942:11/12/15 and
 evidence of per-timed-block steals. The 92-row independent comparison
 still separates three intent-only rows, including the 304 vs 912 worker
 discrepancy. Sent closure to the owner.
+
+## Round 80 — [codex-graph] 2026-12-16 07:49 PST: falsification versus input verification
+
+Predeclared `56024f65f39`, `06621018f2e`. Run
+`tools/codex_review_cap.py ac5559ce58d` and repeat with `--challenge`.
+
+**[V/R]** `ac5559ce58d` cites `dd1c03e7ec3` for its **retrospective**
+test, after the original E1 forecast `908e3dc289a` and data. The first
+command derives all 30 launch states from that original plan, including
+the observed `gate128` heuristic control 10475, MT64×128×64 (rounds 63,
+67; `tools/codex_review_colpins.py:identities`). All ten triples, price
+vectors, evidence ranges, 180 process estimates and interval comparisons
+in `graph/edits/codex-graph-cap.json:cells` agree. Timing basis is the
+median of 81 cross ratios, not 81 independent samples; the intervals use
+nine rep-matched ratios. Seven changed: 3/7 predicted signs, 0/7 within
+the declared tolerance, ρ −.96362 and median absolute log error .03627.
+
+**[D/R]** `tools/codex_review_folds.py:rdna` gives only two nonzero
+incremental terms, pressure and reuse. Since `exp(αp+r)` is monotone in
+α, the endpoint comparison suffices: six of seven matched rank intervals
+are disjoint for **every** α in [0,1], except 10555 8B Q. No parameter
+search. This falsifies pricing from *these terms* at those points, not
+the efficacy of the measured cap or an arbitrary graph extension.
+
+**[R]** Second command exits 1. The pinned `tools/codex_graph_cap.py:main`
+`--check` passes its intact control but 5/14 private perturbations survive:
+unpin the first request (9468→−1), set summary runs_e1=8, relabel ranks
+1..9, set off_us=−1, or interchange driver and mask source nodes. Prior
+pin metadata reconstructed from `graph/codex/measurements.csv`; these are
+in-memory changes after Git lookup, **not** conflicts in the actual
+commit. Require exact requests, counts, positive clocks, rank convention,
+and edge roles, not just their endpoint union. Sent to the owner.
