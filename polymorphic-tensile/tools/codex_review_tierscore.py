@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_tierscore.py TRUSTED_MAG_REV [--raw DIR] [--release DIR] [--detail] — no optimizer or launch."""
+"""Usage: codex_review_tierscore.py TRUSTED_MAG_REV [--published] [--detail] [--raw DIR] [--release DIR] — CPU only."""
 
 import argparse
 from collections import Counter, defaultdict
@@ -17,7 +17,8 @@ from codex_review_corefolds import load
 from codex_review_graphrows import Snapshot, exact
 from codex_review_mag import digest
 from codex_review_mag_guard import reader
-from codex_review_mag_id import close
+from codex_review_mag_id import binding, close
+from codex_review_pub3 import before, introduced
 from codex_review_queue import require
 from codex_review_tier3 import ARMS, FIT, FREEZE, LIMIT, PLAN, PRIOR, PROBE, archive, constants, price, problem, workspace
 from codex_review_tierraw import RAW, REFUSED, RELEASE, PROVENANCE, probes_checked, timings
@@ -27,6 +28,41 @@ MANIFEST = 'data/graph_mag_split_raw_manifest.txt'
 LOCK = '5293b8ecda9c305585fa392c7b9df0218a5b1e3eac94b4662196edde1de843b9'
 SOURCES = (PLAN, PROBE, FREEZE, FIT, PRIOR, MANIFEST)
 SETS = ('phase1_calibrated', 'id_triple')
+FOLDS = 'graph/eval/graph-mag-predictions.json'
+FOLD_LOCK = 'd6050caf81912a9b15d9c675c9fa69efe5e7a516549b287a2db9542fa2a87a7c'
+CELLS = 'data/graph_mag_split_cells_gfx1201.csv'
+SCORE = 'graph/eval/graph-mag-split-score.json'
+PANELS = {'mean': '', 'S1': 'median', 'S2': 's2', 'L': 'log'}
+
+
+def published_paths(label):
+    suffix = PANELS[label]
+    if not suffix:
+        return CELLS, SCORE
+    return CELLS.replace('_gfx', f'_{suffix}_gfx'), SCORE.replace('.json', f'-{suffix}.json')
+
+
+def publication(snapshot):
+    source = introduced(snapshot, CELLS)
+    before(introduced(snapshot, FREEZE), introduced(snapshot, MANIFEST))
+    before(introduced(snapshot, MANIFEST), source)
+    for label in PANELS:
+        cells, scores = published_paths(label)
+        for path in (cells, cells + '.json', scores):
+            require(introduced(snapshot, path).rev == source.rev, ('publication', path))
+    return source
+
+
+def fold_vectors(freeze, model):
+    require(digest(freeze, FOLDS) == FOLD_LOCK, 'LOCO vector drift')
+    document = json.loads(freeze.text(FOLDS))
+    fold, = [item for item in document['folds'] if item['fold'] == 'LOCO:option_b']
+    vectors = {}
+    for mode, entry in fold['arms'].items():
+        require(entry['n_fit'] == 785 and set(entry['constants']) == set(entry['fitted']) | document['triple'].keys(), mode)
+        require(not {'split_wg_cost', 'launch_us', 'reduce_eff'} & entry['constants'].keys(), 'prior split defaults')
+        vectors[mode] = model.load_constants(None) | entry['constants']
+    return vectors
 
 
 def reduce_calls(frames, statistic):
@@ -210,6 +246,20 @@ def compare_reader(peer, root, raw, plan, data, panels, rows, cliffs, statistic,
         check_ledger(plan, rows, received)
         require(peer.cmd_score(SimpleNamespace(out=str(scores), cells=str(cells), raw=str(raw))) == 0, 'score command')
     check_score(json.loads(scores.read_text()), data, panels, cliffs)
+    return cells.read_text()
+
+
+def compare_blobs(source, label, generated, data, panels, cliffs):
+    cells, scores = published_paths(label)
+    require(source.text(cells) == generated, ('ledger vs regeneration', cells))
+    side = json.loads(source.text(cells + '.json'))
+    spec = dict(stat='median' if label == 'S1' else 'mean', s2=label == 'S2', reduction='log' if label == 'L' else 'pct')
+    require(side == dict(options=spec, manifest=binding(source, MANIFEST), cells=binding(source, cells)), 'sidecar')
+    stored = json.loads(source.text(scores))
+    require(stored['cells'] == side['cells'] | dict(options=spec) and stored['manifest'] == side['manifest'] and
+            stored['frozen'] == binding(source, FREEZE), ('bindings', scores))
+    check_score(stored, data, panels, cliffs)
+    print('verified published cells/score', label, len(data), 'cells ×', len(panels), 'prices')
 
 
 def report(label, panels, detail, mode='anchored'):
@@ -231,8 +281,10 @@ def report(label, panels, detail, mode='anchored'):
               (group['all']['zero'], group['split']['zero'], median(zero), group['active']['zero'])))
 
 
-def audit(snapshot, raw, release, detail):
+def audit(snapshot, raw, release, detail, published):
     freeze, _, plan, probes = archive(snapshot)
+    if published:
+        snapshot = publication(snapshot)
     require(digest(snapshot, MANIFEST) == LOCK, 'raw manifest')
     _, devices = probes_checked(freeze, plan, probes, raw, release)
     complete = timings(freeze, plan, probes, raw, devices, s2=True)
@@ -251,12 +303,18 @@ def audit(snapshot, raw, release, detail):
             data = reprice(model, settings, plan, probes, rows)
             panels = evaluate(data, plan)
             cliffs = contrasts(rows, times)
-            compare_reader(peer, root, local, plan, data, panels, rows, cliffs, statistic, s2, how)
+            generated = compare_reader(peer, root, local, plan, data, panels, rows, cliffs, statistic, s2, how)
+            if published and label in PANELS:
+                compare_blobs(snapshot, label, generated, data, panels, cliffs)
             report(label, panels, detail)
             print('matched cliffs', [values['largest_at_G'] for values in cliffs['cliff'].values()],
                   cliffs['cliff_score'], 'K ratio', cliffs['k_pair']['us_ratio_K18432_over_K9216'])
             if label == 'mean':
                 primary = rows
+                fixed = {'purged': fold_vectors(freeze, model)['anchored']}
+                clean = evaluate(reprice(model, fixed, plan, probes, rows), plan)
+                for version in ('E0', 'E1'):
+                    print('purged default split costs', version, clean['anchored/purged/' + version]['split'])
             if label == 'L':
                 print('largest percent-vs-log delta/floor gaps', *(round(max(abs(row[field] - primary[key][field])
                       for key, row in rows.items()), 5) for field in ('delta_pct', 'floor_pct')))
@@ -281,5 +339,6 @@ if __name__ == '__main__':
     parser.add_argument('--raw', type=Path, default=RAW)
     parser.add_argument('--release', type=Path, default=RELEASE)
     parser.add_argument('--detail', action='store_true')
+    parser.add_argument('--published', action='store_true')
     args = parser.parse_args()
-    audit(Snapshot(args.mag), args.raw, args.release, args.detail)
+    audit(Snapshot(args.mag), args.raw, args.release, args.detail, args.published)

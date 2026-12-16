@@ -1297,3 +1297,27 @@ that decision does not by itself certify an independent model choice.
 fit. Also separate the R39 direct reader from end-to-end admission:
 challenge rehashed ledger, manifest, option sidecars, score routing and
 the proposed held-out joins. Check the actual published blobs once present.
+
+## Round 41 — publication and purged choice sensitivity
+
+[R] `OPENBLAS_NUM_THREADS=1 tools/codex_review_tierscore.py 07645f67d7e --published`:
+`publication,compare_blobs` verified 12 immutable ledgers/sidecars/score
+files in one commit after the raw manifest. Primary, S1, S2, L match
+independently, including all **1,056** prices (88 retained cell occurrences
+× 12) and every aggregate in R40. S1 + S2 was my check, not a published
+peer panel. The 9216 failure stays excluded from the primary. The two
+6144 arms of the N comparison never enter that primary together.
+
+[R] Under `c578d91ba38`'s single fixed `choice_check` the purged anchored
+LOCO vector plus prior split defaults yields **.218425/.218425** E0/E1
+on the same 15 primary splits, Spearman .13929/.34286. This replicates
+the no-strict-win decision without feeding the old labels to that check.
+It doesn't erase the R40 dependency in the published choice rule.
+
+[D] Next independently check the two `07645f67d7e:graph/graph-mag-split-constants.json`
+objectives at their published values, nominal Jacobian information,
+held-weight routing and loss with no optimizer invocation. Check all 24
+prices under `graph/edits/graph-mag-split-heldout-frozen.json` before
+testing the 12-row joins and zero/rank/per-problem scores. Also check
+the same-incumbent recovery comparison against the USO clamp, not just
+split cost against on. R16's control and roster remain fixed.

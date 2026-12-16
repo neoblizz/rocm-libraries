@@ -33,6 +33,7 @@
     "latency_pct": null,
     "structure": {"prices_replayed": 112, "largest_relative_E1_cut_pct": -17.159116, "doubling_gaps_smaller_equal_larger": [10, 6, 5]},
     "background_sensitivity": {"changed": 12, "relative_price_increase_pct": {"llama3-8b-down": 1.450913, "qwen2.5-7b-down": 1.456352}, "new_kernel_latency_change_pct": 0},
+    "choice_check": {"preregistered": "c578d91ba38", "n": 15, "purged_median_abs_log_E0_E1": [0.218425, 0.218425], "zero": 0.279849, "inference": "Tie replicated under a purged reference. Does not change or certify the original selection protocol."},
     "split_cost_diagnostics": {
       "units": "median absolute log error vs base on the same retained split observations",
       "primary": {"n": 15, "zero": 0.279849, "phase1_E0_E1": [0.164553, 0.164553], "ID_E0_E1": [0.123990, 0.123990], "active_n": 9, "active_zero": 0.235407, "active_ID_E0_E1": [0.325936, 0.272634], "tier_hits": 2, "g8_hits": 4, "resolved_problems": 5},
