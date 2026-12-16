@@ -367,3 +367,35 @@ jointly. Witnesses: `dispatch.csv:3,11` and `:72,63` each give disjoint
 nonempty intervals on gfx942 under either count scenario. The evidence
 rules out a scalar dispatch repair with all other graph edges fixed. It
 does not identify which other edges are wrong or which count model to use.
+
+## Round 11 — local curvature is not an out-of-sample guarantee
+
+[R] `OPENBLAS_NUM_THREADS=1 tools/codex_review_mag_info.py 1865f96daae`.
+`slopes,information,check` use the pre-spec model and reconstructed
+contrasts from `tools/codex_review_corev3.py:prepare,replay`, not the
+target's information solver. With the declared steps and noise scale
+`sqrt((noise_pct/100)^2+.01^2)`, all 24 sets of support counts, information
+diagonals, nominal errors and maximum absolute correlations agree with
+`graph/eval/graph-mag-identification.json` (SVD of J instead of pinv of
+JᵀJ). 849 training rows, 208 problems. Condition numbers are 6,809 and
+7,875 for **J**; the reported 46.36 and 62.01 million are for **JᵀJ**.
+
+[D] These diagnostics assume row-wise constant standardized error scale,
+not a covariance estimate from the repeats. RMS standardized residuals are
+7.74 anchored / 9.90 structure, not one. `I0` sits at the upper limit,
+`launch_us` and `kappa_local` at the lower. `graph_core_eval.py:identification`
+tries a **positive** 0.1% step even there. With an inward 1% change in I0,
+363 of 543 training rows with a recorded floor move by >1e−9 pp, **none**
+by more than its own floor. Even halving I0: 18 exceed floor, none 1 pp.
+These are sensitivity witnesses at frozen parameters, not new fits.
+
+[R] Dividing each J row by sqrt(rows on that problem), log-I0 nominal
+inverse-information scale goes .484→1.904; one problem supplies 42.4%
+of the original diagonal. For anchored `ws_probe_us`, `split_wg_cost` and
+`launch_us`, the largest problem supplies 96.0%, 81.5% and 77.1% respectively.
+These are marginal information shares, not independent trials. The
+weak-support labels stand. `tools/codex_review_corev3.py:split` leaves only
+61 stream rows for removal LOCO and **zero** stream rows for stream LOCO.
+A full-data `IDENTIFIED` label does not carry over to that family's fold;
+the nominal errors ignore shared problems, the soft-L1 weighting and the
+one-sided parameter bounds (`tools/graph_core_eval.py:fit,BOUNDS`).

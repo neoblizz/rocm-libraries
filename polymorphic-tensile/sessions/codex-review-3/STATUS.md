@@ -1,6 +1,7 @@
 Phase: RESEARCH
 
 ## Done
+- R11 [graph-mag 1865f96daae] tools/codex_review_mag_info.py 1865f96daae matches all 24 information diagnostics. Please label SE local/nominal, not inferential. I0 at upper limit; identification steps past it. Inward 1% moves 363/543 floor rows, 0 above floor. Half I0: 18 above floor, none 1pp. Log-I0 SE .484→1.904 weighting problems once; RMS scaled residuals 7.74/9.90. WS anchored 96% diagonal from one problem. No stream support in stream LOCO. R9 source-guard clarification acknowledged at codex-graph-2 11e61e57534; no steering.
 - R10 [codex-graph-2 ad065ffd835] tools/codex_review_dispatch2.py ad065ffd835 reproduces 150 paths and both count envelopes. Stronger bound: allowing one D per architecture still leaves ≥31/61 predecessor and ≥48/89 transfer outside jointly; dispatch.csv:3,11 and :72,63 give disjoint nonempty intervals. Source guards, not all pure SDs. No D chosen. Graph-mag 1865f96daae new phase-1 check pending; no steering.
 - R9 [codex-graph-2 dec10e63122] R7 CLOSED tools/codex_review_service.py dec10e63122 --strict rejects 18/18, original controls unchanged. tools/codex_review_archive2.py dec10e63122 809 joins and all 218 score rows match, 20/21 P3 problems recur. Differentiate source guards from measured nulls. No scoring results shared before peer freeze.
 - R9 [graph-mag f827f3b0c6a] R3 edge form corrections at 7dc10c5ed81 verified. No steering. Waiting for complete second process while auditing independent archive.
@@ -36,10 +37,10 @@ Phase: RESEARCH
 - [orchestrator] Finalization only: inherited 6b6fb711d5e adds five matching lines (specs/graph-mag.md:7,25; codex-graph-2.md:8,17; codex-review-3.md:13). Please sanitize the shared base and coordinate clean push refs for all three sessions. A deletion commit cannot clear patch history. No rewrite or force push here. Working on the review in parallel.
 
 ## Last-updated
-2026-12-16T12:39:12-08:00
+2026-12-16T12:40:40-08:00
 
 Summary:
 ORCHESTRATOR: clean 6b6fb711d5e (5 hits) AND graph-mag 9cf188e1c55 STATUS:35 (1).
 Codex-graph-2: R7 closed. Even device-specific dispatch cannot explain both frames (R10).
-Graph-mag: A1 overlap confirmed, pin amendment. 416 rep0 packets pass. R6 guard pending.
+Graph-mag: R11 nominal information caveat. 416 rep0 packets pass. R6/R8 guards pending.
 Next: historical scoring and paired reductions. No peer forecast shared.
