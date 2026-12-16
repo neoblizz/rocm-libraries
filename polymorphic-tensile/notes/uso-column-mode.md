@@ -336,9 +336,9 @@ held). Built for G = 4, 8, 16 (about 47 s each, CPU).
 | check | result |
 |---|---|
 | `.co` code object | **byte-identical** between `control` and every `gsuG` |
-| assembly (`--keep-build-tmp`, 718 `.s` files) | identical (`diff -rq`) |
+| assembly (`--keep-build-tmp`, 718 `.s` files) | identical, compared one level below `build_tmp/{CONTROL,GSU4,GSU8,GSU16}` (correction: the script's first `diff -rq` of the parents stopped at the unlike directory names; fixed in `uso_col_optb_build.sh`, re-run 0 differing files at every G) |
 | master/lazy/mapping `.dat` | identical |
-| per-type solution `.dat` | differs: solution 729 has `globalSplitU` G instead of 1, GA 2 in both |
+| per-type solution `.dat` | differs **only in solution 729**: `sizeMapping.globalSplitU` 1 -> G, its name (`_GSU1_` -> `_GSUG_`), and two problem predicates that depend on G, `WorkgroupNumberCheck` `[64,64,1]` -> `[64,64,G]` and `GlobalSplitUCheckMinK` `[32,1]` -> `[32,G]` (correction after review: the first version said "only globalSplitU"). GA 2 in both; stored `solutionUid` unchanged, so arms are matched by effective G and library variant, not by UID |
 
 So the §5.1 claim holds as a measurement: **regenerating the incumbent at GSU>1 produces the same
 kernel**; the only thing a rebuild changes is the default GSU in the solution metadata. Launch
@@ -394,8 +394,11 @@ Against P5 (as corrected):
   +11.5% (qwen) and +15 to +22% (llama) above `base`, well outside the 2.25% floor.
 - (c) better than `uso1`: **holds at g=4 only**, and by much more than predicted (-17%, -33%).
   It **fails at g=8 and g=16** on both cells, which the model did not predict.
-- (d) regenerated GSU=8 equals runtime `--splitk 8`: **holds** (same kernels and arguments,
-  same bits, timing within +0.4%).
+- (d) regenerated GSU=8 equals runtime `--splitk 8`: **holds for launch and timing** (the probes
+  show the same kernel pair with the same arguments in all six launches per cell, and timing is
+  within +0.4%). **The bitwise half of (d) is not tested.** The harness gate cannot launch the
+  runtime override, so `b8rt` has only the per-axis `--uniform_check` gate
+  (`uso_col_optb_rtgate.sh`, §5.5), not a hash comparison with `b8`.
 - **The model has the wrong shape.** It predicts a shallow optimum across g=4..8, from a linear
   reduction term against a saturating spread term. The measurement shows g=4 much better than
   predicted and a cliff between g=4 and g=8. Both errors are much larger than the null.
