@@ -2937,3 +2937,48 @@ or changed validation dispatch, identical **wrong** ON words. Require each
 packet exactly once in both phases, ON=1 and validated bytes/geometry, and
 check the full ordered timing frame. Synthetic negatives, no contradiction
 in the saved records. Sent findings to owner.
+
+## Round 68 — [graph-core] 2026-12-16 07:16 PST: first committed graph
+
+Predeclared at `8491c5f867d`. `e94929b84ca:graph/codex/core-replay.csv:2`
+cites **committed object** `a5dd3377f7b` (07:03:11); retrieved by hash, not
+from another worktree. It descends from `c5fd81cf119` but is **not** the
+fetched graph-core tip at 07:15. The SHA matters for replay. The following
+diagnostic is independent of either model implementation:
+
+```bash
+python3 -B polymorphic-tensile/tools/codex_review_overlay.py a5dd3377f7b
+```
+
+**[V/R]** Exit 1. The v1 hash/counts match. In `graph/graph-v2.json:overlay_of,nodes,edges`
+there are 512 merged node names (456 v1, 62 overlay, six shared names),
+188 overlay edges and no duplicate overlay ID within either collection.
+**24 edges have unresolved endpoints**, 25 references to 12 names. These
+include performance edges `gd:9`–`gd:11` (GlobalReadVectorWidth, cache and
+LDS groups), 14 policy constraints and seven dispatch edges. The placeholder
+`(policy-only)` occurs 13 times. A renderer joining endpoints by ID will
+lose these links or create implicit nodes with no type. Of 34 perf edges,
+32 have blank/absent regime, eight no provenance, six no confidence, four
+no magnitude. One of seven substitution edges has blank regime. Blank can
+mean unconditional, but distinguish this explicitly from unknown or unpriced.
+`tools/graph_core_ingest.py:Sink.add` assigns positional measurement IDs;
+use SHA-qualified identities or stable keys across re-ingestion.
+
+**[R]** `graph/measurements.csv:2` has 857 rows, 706 unique source strings,
+340 distinct recorded tuples (arch, dtype, transA, transB, M,N,K,batch),
+849 `valid=yes`, six `unvalidated`, two `FAIL`. Among yes: 155 explicitly
+incomplete frames, ten zero-strict fallbacks, 168 blank solution fields,
+six absent noise fields. This is evidence inventory, not eligibility.
+
+**[D]** Exposure test **before published calibration**, not a finding that an
+actual fitted model leaked. `tools/codex_review_overlay.py:overlap,ledger`
+holds out each `case` over the 849 yes rows. Under a naive split 274 test
+rows share at least one source line with train (including m0169/m0170),
+403 share recorded problem tuples. Dropping each fold's training rows
+whose `cell_key` occurs in test removes source overlap but leaves **140**
+test rows with a problem match (e.g. m0191 vs m0085). This is under the
+ledger's recorded dtype, which can coarsen mixed inputs, not necessarily
+identical typed executions. The same experiment by token, K and ρ bands
+separately gives zero such overlaps. Purge source and full typed problem,
+not just pin-bearing keys. Qualification and proposals still need independent
+tests. Sent these preliminary findings before reviewing fitted results.
