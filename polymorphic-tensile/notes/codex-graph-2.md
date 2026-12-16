@@ -403,3 +403,47 @@ contrast. Being inside the bounds does **not** establish a common D.
   measured, simply by removing the extra dispatch from the denominator.
   See `graph/edits/codex-graph-2-dispatch.json`. Correct the dependency,
   not just its price. Do **not** use this diagnostic for a headline score.
+
+### Admission correction and peer protocol [F, P]
+
+**R7 correction.** The identification work deliberately exercises the
+**pinned transfer** of 10613 to disjoint shapes, not proof that a
+heuristic selects it first there. The archive byte digests had protected
+the published runs, but before hashing the reader accepted consistent
+yet impossible records (`8f48d58db0e:tools/codex_review_service.py:exact_digest`;
+reviewer round 7). `tools/codex_graph2_probe.py:exact_digest,read_local`
+now independently encodes the analytical output in column-major binary16,
+requires the nonzero count to be divisible by the replicated extent
+on a passing axis, and excludes row zero itself from possible row
+mismatches. The acquisition manifest retains its original hashes;
+`tools/codex_graph2_identify.py:REPLAY_READERS` pins the stronger replay.
+`tools/test_codex_graph2.py:Probes.test_freeze_chain,test_consistent_but_impossible_gate_pairs`
+check the original Git blobs, strict publication order and coherent
+mutations of both records. No changes to raw data, prices or scores.
+
+**Freeze the comparison roster before inspecting peer forecasts.**
+`python3 tools/codex_graph2_common.py --check` validates
+`graph/codex-2/common-roster.csv` (SHA-256
+`0fba287aab89eb15aab932b66d2f009048088b82d6daa4a77286ad0d18aa8147`).
+This is a fixed intersection, not a claim of maximal overlap.
+
+* Primary historical comparison: previous `graph/codex/v3-prices.csv`
+  crosswalk, excluding the retired singleton. 330 indexed pairs: 232
+  removal, 25 column, 12 remap and 61 stream. Also report the established
+  333-row compatibility panel including three heuristics. Check source,
+  arch, geometry, widths, pin, reference, action and actual path before
+  joining (`tools/codex_graph2_common.py:verify_pair,roster`). Only use
+  base `tools/graph_core.py:regime` to cross-check width metadata, not for
+  any independent price.
+* Separately, all 12 option-B split contrasts and their four associated
+  clamps. Verify **both** original strict repeats, symbol configuration
+  and scoped pin. The established source reductions differ: median of
+  two percentages rounded to three decimals (`tools/graph_core_ingest.py:src_optb`)
+  vs geometric mean of time ratios (`tools/codex_graph_evidence.py:mapping_trials`).
+  Largest discrepancy .085 pp. `tools/codex_graph2_common.py:verify_split`
+  reproduces both. Never match by choosing the closest outcome.
+* Give every model the **same** canonical observation for each key;
+  report local precision as sensitivity, not an alternative winner. Use
+  the common error, ±1 pp, paired wins and equal-problem scores. Keep
+  ordinary and gated estimates distinct. No comparison of disjoint pooled
+  medians, no post-score intervention or selection among design variants.

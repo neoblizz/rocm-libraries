@@ -13,6 +13,7 @@ import re
 import struct
 import subprocess
 from collections import defaultdict
+from functools import cache
 from pathlib import Path
 from statistics import mean, median, stdev
 
@@ -84,6 +85,13 @@ class Trace:
         check(all(integer(value) > 0 for value in self.take(2, 'IDLE', '0x74a9', 0, 0)), 'idle check failed')
 
 
+@cache
+def exact_digest(rows, columns, depth):
+    period = [b''.join(struct.pack('<e', (1 + row % 7) * (1 + column) * depth / 1024)
+                       for row in range(rows)) for column in range(5)]
+    return digest(b''.join(period[column % 5] for column in range(columns)))
+
+
 def read_local(raw, gate_trace=None):
     measure = gate_trace is not None
     if measure:
@@ -112,9 +120,15 @@ def read_local(raw, gate_trace=None):
                 for trial in (0, 1):
                     valid, errors, result = trace.take(3, 'GATE', key, mode, pattern, trial)
                     total = cell.rows * cell.cols
-                    check(0 < integer(valid) <= total and re.fullmatch('[0-9a-f]{64}', result), 'bad result')
-                    check(integer(errors) == 0 or (mode == 0 and pattern == 'rows' and int(errors) < total),
+                    nonzero, differences = integer(valid), integer(errors)
+                    check(0 < nonzero <= total and re.fullmatch('[0-9a-f]{64}', result), 'bad result')
+                    check(differences == 0 or (mode == 0 and pattern == 'rows' and differences <= total - cell.cols),
                           'reference or bitwise failure')
+                    if pattern == 'exact':
+                        check(result == exact_digest(cell.rows, cell.cols, cell.depth), 'wrong exact output')
+                    elif not differences:
+                        extent = cell.rows if pattern == 'rows' else cell.cols
+                        check(nonzero % extent == 0, 'nonzero count violates replicated extent')
                     check(gate.setdefault(mode, (valid, errors, result)) == (valid, errors, result), 'prefill')
             if pattern == 'exact':
                 check(gate[0] == gate[1] and int(gate[0][0]) == total, 'exact validation failed')

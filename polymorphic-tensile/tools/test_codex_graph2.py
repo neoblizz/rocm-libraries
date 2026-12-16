@@ -3,6 +3,7 @@
 
 import json
 import math
+import subprocess
 import unittest
 from copy import deepcopy
 from dataclasses import replace
@@ -11,9 +12,10 @@ from statistics import mean
 from codex_graph2 import (IDENTIFY, PRIOR, Services, identify_rdna, predict, queue_path,
                           schedule, split_terms, stream_terms)
 from codex_graph2_archive import bind, joined, verify_ws
+from codex_graph2_common import roster, verify_pair, verify_split
 from codex_graph2_dispatch import diagnostic, endpoints, launch_counts, price, report
-from codex_graph2_freeze import OUT, ROOT, check_disjoint, records, snapshot, table
-from codex_graph2_identify import admitted, bound, elasticity, estimate
+from codex_graph2_freeze import OUT, ROOT, check_disjoint, digest, records, snapshot, table
+from codex_graph2_identify import ARTIFACTS, admitted, bound, elasticity, estimate
 from codex_graph2_probe import read_local, read_service
 from codex_graph2_score import audit, paired, scores, split_content
 
@@ -52,6 +54,37 @@ class Probes(unittest.TestCase):
             (b'500.329454740', b'500.329454741'), (b'942 0 942 942', b'942 0 942 941')])
         with self.assertRaises(ValueError):
             bound('graph/codex-2/gate.txt', '0' * 64)
+
+    def test_consistent_but_impossible_gate_pairs(self):
+        for before, after in [(b'7a81fec906', b'ba81fec906'), (b'557056 6464', b'557056 557055'),
+                              (b'507904 4224', b'507904 507777'), (b'557056 0 cf5a', b'1 0 cf5a'),
+                              (b'557056 0 c309', b'1 0 c309'), (b'507904 0 ba1c', b'1 0 ba1c'),
+                              (b'507904 0 5351', b'1 0 5351')]:
+            with self.subTest(before=before):
+                self.assertGreaterEqual(self.gate.count(before), 2)
+                with self.assertRaises(ValueError):
+                    read_local(self.measure.replace(before, after), self.gate.replace(before, after))
+
+    def test_freeze_chain(self):
+        def git(*args):
+            return subprocess.check_output(['git', *args], cwd=ROOT)
+
+        def added(name):
+            revision, = git('log', '--format=%H', '--diff-filter=A', '--', f'graph/codex-2/{name}').splitlines()
+            return revision.decode('ascii')
+
+        chain = [added(name) for name in ('prior.csv', 'gate.txt', 'measure.txt', 'identified.csv', 'scores.csv')]
+        for earlier, later in zip(chain[:-1], chain[1:], strict=True):
+            self.assertNotEqual(earlier, later)
+            git('merge-base', '--is-ancestor', earlier, later)
+        for path, expected in ARTIFACTS.items():
+            blob = git('cat-file', 'blob', f'{chain[-2]}:polymorphic-tensile/{path}')
+            self.assertEqual(digest(blob), expected)
+        for path in ('tools/codex_graph2.py', 'tools/codex_graph2_freeze.py', 'graph/codex-2/prior.csv'):
+            self.assertEqual(digest(git('cat-file', 'blob', f'{chain[0]}:polymorphic-tensile/{path}')), ARTIFACTS[path])
+        for name in ('identified.csv', 'identified.json', 'identification.json'):
+            self.assertEqual(git('cat-file', 'blob', f'{chain[-2]}:polymorphic-tensile/graph/codex-2/{name}'),
+                             (OUT / name).read_bytes())
 
     def test_device_signature(self):
         self.reject(read_service, self.remote, [
@@ -242,6 +275,25 @@ class Graph(unittest.TestCase):
             if option['gsu'] == 4:
                 self.assertLess(option['measured_vs_clamp'], 0)
                 self.assertGreater(option['predicted_vs_clamp'], 0)
+
+    def test_comparison_frame(self):
+        pairs = roster()
+        self.assertEqual((OUT / 'common-roster.csv').read_text(), table([row for row, _, _ in pairs]))
+        self.assertEqual(sum(row['scope'] == 'legacy-heuristic' for row, _, _ in pairs), 3)
+        self.assertEqual(sum(row['family'] == 'split' for row, _, _ in pairs), 12)
+        canonical = dict(records(snapshot('graph/measurements.csv')))
+        row, item, _ = next(triple for triple in pairs if triple[1].edit == 'b8rt')
+        actual = canonical[row['canonical_line']]
+        for patch in [dict(n='1'), dict(edit='add_node(USO,mode=1)'), dict(tags='strict'), dict(meas_pct='0')]:
+            with self.assertRaises(ValueError):
+                verify_split(dict(actual, **patch), item)
+        row, item, _ = next(triple for triple in pairs if triple[1].edit == 'steal_increment')
+        point = self.panel[row['scored_line'] - 2][0]
+        actual = canonical[row['canonical_line']]
+        for patch in [dict(base_edit=''), dict(valid='no'), dict(source=''), dict(solution='1'),
+                      dict(exclude='retired'), dict(arch='gfx950'), dict(edit='add_node(StreamK)')]:
+            with self.assertRaises(ValueError):
+                verify_pair(dict(actual, **patch), item, point)
 
 
 if __name__ == '__main__':

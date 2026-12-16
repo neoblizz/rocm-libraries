@@ -27,6 +27,9 @@ ARTIFACTS = {
     'graph/codex-2/measure.txt': '2077b5ef50ddb1a0846e6e2b30714b041e1b25d209a7204ef99a10b2bf437230',
     'graph/codex-2/service.txt': 'ba26d8eb35199299494c3836008c15a09d006c25f825e4251c892529951e7f28',
 }
+REPLAY_READERS = {
+    'tools/codex_graph2_probe.py': '429e5ccfe5e5dcf437019ac39c2be778711a4d21648b05549588c51992b1f0fe',
+}
 
 
 def bound(path, expected):
@@ -36,7 +39,8 @@ def bound(path, expected):
 
 
 def admitted():
-    data = {path: bound(path, expected) for path, expected in ARTIFACTS.items()}
+    """Preserve the acquisition manifest; today's stricter reader has a separate digest."""
+    data = {path: bound(path, expected) for path, expected in (ARTIFACTS | REPLAY_READERS).items()}
     local = read_local(data['graph/codex-2/measure.txt'], data['graph/codex-2/gate.txt'])
     other = read_service(data['graph/codex-2/service.txt'])
     return local, other

@@ -19,7 +19,7 @@ from codex_review_ws_panel import ITERS, TOLERANCE, schedule
 
 IDENTIFIED = '772a7ad4b299c2933c8115d95a086853e1cfc99f65ae5a78fc071c84ea7b44e7'
 ARTIFACTS = {
-    'tools/codex_graph2_identify.py': '8a71995d46ffa8af8d5b98e1e8705eb52f8daceac7bd1889d40f46cf12f5d914',
+    'tools/codex_graph2_identify.py': 'dce919443cf0dc57b67c74d0d0a88fc73ebc1e01a043d845991bafc405e95a54',
     'graph/codex-2/identified.json': '3b5b500062a1dc616a46612fd7727123137fac302bd48d72afb37bb8e0193049',
     'graph/codex-2/identification.json': '1eccfd3658a4de2e26b549d7b7595c7f58c1bd68fda746f85447770fc225200c',
     'graph/codex-2/identified.csv': IDENTIFIED,
