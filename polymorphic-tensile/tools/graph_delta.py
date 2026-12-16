@@ -651,9 +651,56 @@ def cmd_emit_graph(args):
     return 0
 
 
+def load_measured(path):
+    """Regime-level measured deltas from bench/gfx1201/graph_delta_report.py --out.
+
+    Keyed on the token band (free1), because the A/B runs real LLM projection shapes while the
+    entries are shipped logic size entries: the two share a regime, not an identity.  Returns
+    {token_band: {arm: geomean_pct, 'n': cells}}.
+    """
+    import collections
+    rows = list(csv.DictReader(open(path)))
+    bands = collections.defaultdict(list)
+    for r in rows:
+        bands[int(r["tokens"])].append(r)
+    out = {}
+    for tok, grp in bands.items():
+        d = {"n": len(grp)}
+        for arm in ("su0", "map0", "map1"):
+            vals = [float(r[f"{arm}_mean_pct"]) for r in grp]
+            d[arm] = round(100.0 * (math.exp(sum(math.log(1 + v / 100.0) for v in vals)
+                                             / len(vals)) - 1), 2)
+        d["noise"] = round(sum(float(r["noise_pct"]) for r in grp) / len(grp), 2)
+        out[tok] = d
+    return out
+
+
+def nearest_band(bands, tokens):
+    """The measured band closest in log space; regimes are banded, not interpolated."""
+    if not bands:
+        return None
+    return min(bands, key=lambda b: abs(math.log(max(1, b)) - math.log(max(1, tokens))))
+
+
 def cmd_options(args):
     rows = list(csv.DictReader(open(args.entries)))
     out_rows = [classify(r, args.critical_axis) for r in rows]
+    measured = load_measured(args.measured_summary) if args.measured_summary else {}
+    for r in out_rows:
+        band = nearest_band(measured, r["N"]) if measured else None
+        if band is None:
+            r["measured_regime"] = ""
+            r["measured_optionA_delta_pct"] = ""
+            r["measured_removal_delta_pct"] = ""
+            r["measured_cells"] = ""
+            r["measured_noise_pct"] = ""
+        else:
+            m = measured[band]
+            r["measured_regime"] = f"LLM projection, {band} tokens, f16 TN, gfx1201"
+            r["measured_optionA_delta_pct"] = m["map0"]
+            r["measured_removal_delta_pct"] = m["su0"]
+            r["measured_cells"] = m["n"]
+            r["measured_noise_pct"] = m["noise"]
     if args.out:
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)
         with open(args.out, "w", newline="") as f:
@@ -750,6 +797,9 @@ def main():
     p.add_argument("--entries", required=True)
     p.add_argument("--critical-axis", choices=["col", "row", "both"], default="col")
     p.add_argument("--out")
+    p.add_argument("--measured-summary",
+                   help="per-cell summary from bench/gfx1201/graph_delta_report.py --out; "
+                        "attaches the regime-level measured deltas to each entry")
     p.set_defaults(fn=cmd_options)
     sub.add_parser("check").set_defaults(fn=cmd_check)
     args = ap.parse_args()
