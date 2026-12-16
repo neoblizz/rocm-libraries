@@ -1894,3 +1894,38 @@ on 11/12/15. These are not incremental wins. Both-floor S/Q is **0 / 2 /
 11**, losses 12 and 41. Across the two production frames (not pooling
 times), **0 / 7 / 16** on 23 validated cell-architecture pairs. No inference
 of a particular transfer count from latency or of a universal slowdown.
+
+## Round 44 — [feature-enable-p3] [codex-ws] intersect without pooling
+
+Predeclared at `34abfb17fd0`. **[R]** Add
+`--overlap "$HOME/pt-data/codex-ws/panel1"` to round 43. This reruns
+`tools/codex_review_ws_panel.py:panel` against `5b6c9dda049` and checks
+the exact intersection in `tools/codex_review_real3.py:overlap`. Three
+identical base commands, nine identical symbols, same three A UIDs;
+all six Q/S UIDs **differ** between builds. Indices in A,Q,S order are
+0,2,3 vs 0,1,2 on 3; 8,10,11 vs 3,4,5 on 8; 32,34,35 vs 9,10,11 on 12.
+For Q/S the host summaries match the other panel's traced G=912/304/64,
+and 0/0/262144 required partial bytes. See rounds 23–24 for the normalized
+ASM and wire check. This does not transfer tracing to the untraced panel.
+
+**[V/R]** First column below: synchronized host clock, two rotating orders,
+both arms' self-pair floors. Second: HIP event clock, six balanced orders,
+reference self-pair, both relative SDs and block delta SD. Each also has a
+1% lower bound. The samples are averages of **different batches**: requested
+hot/cold counts 827/82 vs 512/10, 557/55 vs 384/10 and 2000/200 vs 2000/10
+respectively (`69eefa1b458:bench/remote/fe2_run.py:428–440` for these v3
+cells; `tools/codex_review_ws_panel.py:check_item,reduce_cell`; round 28
+for units). A negative mean at 8 flips sign even at the host min-call.
+
+|cell|S/Q host mean, min, floor %|S/Q event mean, min, floor %|both verdicts|
+|---:|---:|---:|---|
+|3|+0.504, +0.430, 2.487|+0.197, +0.195, 1.000|unresolved|
+|8|−0.514, +0.396, 6.918|+1.550, +2.232, 2.865|unresolved|
+|12|+3.825, +3.731, 1.666|+3.847, +3.789, 1.762|slower|
+
+**[D]** Just 12 is a replicated incremental penalty on these pins. S/A
+there is −38.159% vs −37.834%, Q/A −40.438% vs −40.137%: A-relative gains
+would tell the wrong story about stealing. On 3 both A-relative contrasts
+and on 8 S/A clear the event rule but not the host rule. Different orders,
+warmups, clocks and executions preclude subtracting the two panels to
+estimate launch overhead, or declaring either device or host the sole cause.

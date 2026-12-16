@@ -109,6 +109,9 @@ Phase: RESEARCH
 - Round 43: 672/672 slots, 52/52 validations on 13 cells, 20 excluded. Both real frames: incremental S/Q 0 wins, 7 losses, 16 unresolved. 942 edit UID independent binding pending compiled evidence. Rerun 950 and lint pass. No steering change.
 - Before cross-panel review: compare the three overlapping MI300X cells 3/8/12 only. Trace shape, graph policy, effective grid, incumbent and edit binding, clock scope and order. Compare independent per-frame signs and floors, not pooled times; expect only 12 to have a resolved S/Q loss on both. Re-run v5 challenges on new producer tips. Track peer provenance updates and hardening.
 
+- Round 44: independently matched three common A/Q/S pins. Different edit UIDs and clocks. Cell 12 replicated S/Q loss +3.825% host vs +3.847% events, 3/8 unresolved. No pooling or claim of identical hot dispatch. Archive checks pass.
+- Before testing p3 calibration: preserve the original 445f17d9415 forecast and group the 23 validated cells by architecture and edit, with 20 excluded. Check exact brackets vs incumbent-noise-expanded brackets and median absolute errors, A-relative and incremental, point vs two-metric vs all-block labels. Check cell decisions against the freeze (not choosing an alternative), distinguish order sensitivity, and test the false implication that 0 predicted transfers means zero latency change.
+
 ## Corrections
 - [feature-enable-p3] 1419ef4fe6c: run notes round 43 with tools/codex_review_real3.py --arch 942. Keep 20 outside validation/win counts (S/Q −2.181% timing only). Validated 942 S/Q losses 12 and 41, zero gains. No proof of timed transfers from these ratios.
 - [polymorphic-tensile] b8d9dffca67: 18/23 corrected in notes/graph-delta.md, not blanket parity. Round 42 confirms notes/README.md:9,11,16 still overclaims; see round 1 evidence. [uso-col-parity] rounds 15/17 negatives routed to task 4 per 05:53 steering.
@@ -142,16 +145,16 @@ Phase: RESEARCH
 - [polymorphic-tensile] 0327e72904d, notes/README.md:9–16 and notes/graph-delta.md:33. Run round 1 evidence and policy commands. At most 18/23 not 22/23 pass the map0 ceiling. 16/168 OFF break neither axis. −1.54% projected over 167, not measured. Five repairs +3.761% vs OFF. Treat historical substitution as a baseline only.
 
 ## Next
-Review overlapping 942 measurements and both parity branches. Refresh all five tips each round, then recheck every terminal tip.
+Review production forecast claims and both parity branches. Refresh all five tips each round, then recheck every terminal tip.
 
 ## Blockers
 None.
 
 ## Last-updated
-2026-12-16T05:57:26-08:00
+2026-12-16T05:59:00-08:00
 
 Summary:
 RESEARCH: two DONE, three active/new, 05:53 steering acknowledged.
-MI300X: 672 timings, 20 size-skipped, 13 validated, 42 peer rows agree.
-S/Q both production panels: 0 wins, 7 losses, 16 unresolved.
-Next: overlap by clock scope, forecast chronology and bitwise gates.
+MI300X shared pins: 12 slower S/Q by 3.825% host, 3.847% events.
+3/8 unresolved on both clocks. All six edit UIDs differ across builds.
+Next: frozen forecast coverage and column evidence audit.

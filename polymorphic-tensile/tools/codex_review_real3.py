@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_real3.py R22 RUN950 IDS950.csv | R22 REMOTE942 --arch 942 [--peer TRUSTED_REV]."""
+"""Usage: codex_review_real3.py R22 RUN950 IDS950.csv | R22 REMOTE942 --arch 942 [--overlap PANEL1] [--peer REV]."""
 
 import argparse
 from collections import Counter
@@ -20,6 +20,7 @@ from codex_review_panel3 import (COMMON, TIME_KEYS, aligned, check_fields, contr
 from codex_review_phase3 import ARMS, CELLS, keyed
 from codex_review_queue import require
 from codex_review_records import LISTING, call, problem, schedule
+from codex_review_ws_panel import ITERS, panel
 
 
 BUILD = {950: 'dd2a44d8bd8606d296fdea99a9f2a88f10fd9beb8ab045324824c6ab9d7660cc'}
@@ -253,6 +254,36 @@ def peer(root, revision, directories, arch, results, predictions):
         compare(results, predictions, keyed(csv_rows(options.out), 'cell', 'arm'))
 
 
+def overlap(path, directory, commands, results):
+    with redirect_stdout(StringIO()):
+        plan, pins, event = panel(path, '5b6c9dda049')
+    summarized = keyed(event, 'cell', 'pair')
+    metadata = keyed(read(directory / 'meta.csv'), 'cell')
+    labels = {'A': 'inc', 'Q': 'sk4', 'S': 'sk4_ws'}
+    require(set(map(int, plan)).intersection(results) == {3, 8, 12}, 'changed overlap')
+    for cell in ('3', '8', '12'):
+        record = metadata[cell,]
+        require(commands[int(cell)].split() == plan[cell]['args'], 'different base requests')
+        hot = int(record['iters'])
+        print(cell, 'host hot/cold', hot, max(5, hot // 10), 'event hot/cold', ITERS[cell], 10)
+        for label, arm in labels.items():
+            expected = plan[cell]['arms'][label]
+            require(record[arm + '_symbol'] == expected['kernel'], 'different symbol')
+            require((record[arm + '_uid'] == expected['uid']) == (label == 'A'), 'unexpected UID identity')
+            if label != 'A':
+                require(int(record[arm + '_final']) == expected['grid'] and
+                        int(record[arm + '_required'].split()[0]) == expected['workspace'], 'grid or partial bytes')
+            print(' ', label, 'index host/event', record[arm + '_index'], pins[cell + label]['index'],
+                  'UID host/event', record[arm + '_uid'], expected['uid'])
+        for pair in ('QA', 'SA', 'SQ'):
+            item = summarized[cell, pair]
+            host = results[int(cell)][labels[pair[1]], labels[pair[0]]]
+            print(' ', pair, 'mean/min/floor %, host',
+                  *(round(100 * host[key], 3) for key in ('meas_delta_mean', 'meas_delta_min', 'both_floor')),
+                  host['direction'], 'event', *(round(item[key], 3) for key in ('mean_pct', 'min_pct', 'floor_pct')),
+                  item['result'])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('root', type=Path)
@@ -260,6 +291,7 @@ def main():
     parser.add_argument('ids', type=Path, nargs='?')
     parser.add_argument('--arch', type=int, choices=(942, 950), default=950)
     parser.add_argument('--peer')
+    parser.add_argument('--overlap', type=Path)
     args = parser.parse_args()
     arch = args.arch
     data = inputs(args.root, arch)
@@ -278,6 +310,9 @@ def main():
               [round(100 * entry['meas_delta_mean'], 4) for entry in results[20].values()])
     if args.peer:
         peer(args.root, args.peer, directories, arch, results, data[1])
+    if args.overlap:
+        require(arch == 942, 'clock comparison requires gfx942')
+        overlap(args.overlap, directories[0], data[2], results)
 
 
 if __name__ == '__main__':

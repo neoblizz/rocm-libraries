@@ -175,30 +175,35 @@ def challenge(root, revision):
         require(not accepts, f'unexpected complete-manifest accepts: {accepts}')
 
 
+def panel(root, revision):
+    plan, bindings = get('plan'), get('pins')
+    raw = (root / 'samples.jsonl').read_bytes()
+    require(sha256(raw).hexdigest() == SAMPLES, 'not the original run')
+    require(sha256((root / 'environment.json').read_bytes()).hexdigest() == ENVIRONMENT, 'changed environment')
+    expected = dict(plan=sha256(plan).hexdigest(), pins=sha256(bindings).hexdigest(),
+                    repeats=6, declared=160, completed=160, digest=SAMPLES)
+    require(json.loads((root / 'complete.json').read_bytes()) == expected, 'completion')
+    plan, bindings = json.loads(plan), json.loads(bindings)
+    times = defaultdict(lambda: defaultdict(list))
+    for line, slot, saved in zip(raw.splitlines(), schedule(), published(revision, 'slots'), strict=True):
+        derived = check_item(json.loads(line), plan, bindings, slot)
+        compare(derived, saved)
+        if slot[2] == 'time':
+            times[slot[0]][slot[1]].append(derived['us'])
+    summaries = [entry for cell in ITERS for entry in reduce_cell(cell, times[cell], plan[cell]['prediction'])]
+    for derived, saved in zip(summaries, published(revision, 'measured'), strict=True):
+        compare(derived, saved)
+    print('160 slots and 12 summaries agree with', revision)
+    return plan, bindings['pins'], summaries
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('root', type=Path)
     parser.add_argument('--published', default='47269a48e33')
     parser.add_argument('--challenge')
     args = parser.parse_args()
-    plan, bindings = get('plan'), get('pins')
-    raw = (args.root / 'samples.jsonl').read_bytes()
-    require(sha256(raw).hexdigest() == SAMPLES, 'not the original run')
-    require(sha256((args.root / 'environment.json').read_bytes()).hexdigest() == ENVIRONMENT, 'changed environment')
-    expected = dict(plan=sha256(plan).hexdigest(), pins=sha256(bindings).hexdigest(),
-                    repeats=6, declared=160, completed=160, digest=SAMPLES)
-    require(json.loads((args.root / 'complete.json').read_bytes()) == expected, 'completion')
-    plan, bindings = json.loads(plan), json.loads(bindings)
-    times = defaultdict(lambda: defaultdict(list))
-    for line, slot, saved in zip(raw.splitlines(), schedule(), published(args.published, 'slots'), strict=True):
-        derived = check_item(json.loads(line), plan, bindings, slot)
-        compare(derived, saved)
-        if slot[2] == 'time':
-            times[slot[0]][slot[1]].append(derived['us'])
-    summaries = (entry for cell in ITERS for entry in reduce_cell(cell, times[cell], plan[cell]['prediction']))
-    for derived, saved in zip(summaries, published(args.published, 'measured'), strict=True):
-        compare(derived, saved)
-    print('160 slots and 12 summaries agree with', args.published)
+    panel(args.root, args.published)
     if args.challenge:
         challenge(args.root, args.challenge)
 
