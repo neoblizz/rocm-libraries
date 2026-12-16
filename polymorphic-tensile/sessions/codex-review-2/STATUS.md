@@ -94,6 +94,9 @@ Phase: RESEARCH
 - Before complete-file checks: pin a fresh snapshot, distinguish the two failed complex aliases from actual timed blocks and validate every discovery listing when three are present. Check 20's validation separately; no successful validation inferred from a size skip. Compare the 111 fingerprint identities to 11, three complete 6×6 schedules, actual cap, packet, nulls, S/Q and matched-position diagnostics. Bind to a built artifact only if independently available.
 - Round 38: 108 real 111 timing records, 9 validations and all capped summaries verified. S/Q −16.083/−31.495/−0.077%, close to predictions. S still 24/19/15× A. No direct count, substitution or exact-entry claim. Joint v5 steering sent. No review steering.
 - Next verify the complete post-fix 38 launch and validation prefix, distinct from full frame or pre/post proof. Then finish the independent S observer audit. No inference from any partial timing frame.
+- Before testing logical implications: for cell 3 predict the same observed prefix can represent a first or last ticket theft on 5/7 (the counter records valid/miss only). Conditional on equal one-item rounds, capacity gives at least 18/12/0 valid claims for 111 at horizons 32/26/19; exact balance plus an empty victim forces zero at G16. Check against both analytic tie orders, never invert actual times to claim a count.
+- Round 39: 38 full-K post-fix raw 9/9 verified, true swizzle, all norms 0.00019338. WS cell 3 prefix proves one stolen item per witness (5 then 7), not ID. Conditional 18/12/0-item bounds consistent. No steering.
+- Before testing v5 consistency: common fixed pair-position latencies 104,100,100,104 µs from outside to inside, no true difference, same in every block. Predict cell_enable=Q, all Q/A blocks beyond 1%, no order flag, matched effect zero. Derive why pure stationary slot bias alone cannot make S beat both A and Q in every block, and why leave-one-out is redundant conditional on all blocks. Test only this counterexample and the known positive.
 
 ## Corrections
 - [feature-enable-p3] 1419ef4fe6c: tools/codex_review_joint.py 1419ef4fe6c ~/pt-data/codex-review-2/r22. S **cell** enabled on 24/30 damaged frames. Q validation FAIL with logged rc=2 gives Q=UNVALIDATED but ws_increment=shown. Missing S validation row, wrong K/name and failed allclose text also enable. See notes round 37. Synthetic only.
@@ -131,10 +134,10 @@ Prepare fail-closed independent raw replays. Refresh tips each round, then reche
 None.
 
 ## Last-updated
-2026-12-16T05:46:39-08:00
+2026-12-16T05:48:30-08:00
 
 Summary:
 RESEARCH: two targets DONE; phase 3 BENCH at 1419ef4fe6c.
-111: all 108 slots verified, S/Q −16.08/−31.49/−0.08% at G14/15/16.
-S still 15–24× A. Fingerprint is not a transfer count.
-Next: 38 validation, observer and complete 942 archive.
+38 K=65536 swizzle and all four validations pass. Smaller Ks not yet seen.
+Independent probe confirms one neighbor success per launch, not tile ID.
+Next: v5 consistency and complete MI300X archive.

@@ -1678,3 +1678,56 @@ are 24.07, 19.45, 15.02. NOT direct counts: probes are distinct from
 timed calls; neither a per-launch successful return nor its victim is in
 these records. Conditional attribution to work redistribution is plausible,
 but the data cannot distinguish even the two G=14 tie orders of round 24.
+
+## Round 39 — [feature-enable-p3] post-fix 38 and [codex-ws] what a ticket proves
+
+Predeclared at `a832f582923` and in the ledger before the capacity checks.
+**[R]** Target `1419ef4fe6c`, producer v3. The 38 **log** in the partial
+archive is complete and hashes to
+`327ddb10ef78ab9c5a35a3560c3f46c3a46b615143ca3856c772b4d353135834`.
+`tools/codex_review_records.py:inputs,problem,call,schedule` with
+`r37/remote942/run942b/logs/cell38.log` and `r22` confirms 9/9 call
+frames with the same A layout, `swizzle_a=1`, T,N, M,N,K=16,7424,65536,
+source 603. This build's index:UID list is **12**:`0uR2w7Fosk8y`,
+**13**:`0ubQaPnwamDf`, **14**:`0ubQaPnxswrY`, **15**:`0ubQaPnzIjOe`.
+The original 19→20 indices in round 5 are not these. SK3 tree and both
+dynamic tree launches have G=232, 116 tiles and 950,272 bytes; Q/S
+each report 232 items and two parts per tile. All four validations exit 0
+with norm **0.00019338**, atol **0.01**, rtol **0.1**. The identical printed
+norm is not bitwise equality. This is the full-K **post** result, not yet
+an independent confirmation of the other K values or the pre-fix build.
+
+**[V/R]** At `5b6c9dda049`, `tools/codex_ws/witness.py:32–46` adds 1 or
+65,536 based on `ticket < TotalItems`, to **byte** offsets 4 (neighbor)
+or 8 (home) in the victim's 128-byte line. No ticket ID stored. In the
+emitted `cpu1/witness/3.s:897–954` both tests come *after* global item
+reconstruction. `tools/codex_ws/launch.cpp:27–52,128–159` synchronizes
+and checks the 1,024-byte prefix before and after each of two launches
+of a separate probe. No extra address space assumed beyond this prefix.
+`tools/codex_ws/evidence.py:tickets` checks word 0 reset and words 3–31
+unchanged zero, takes deltas of the two halves of words 1 and 2. Across
+the four witnesses the maximum cumulative high and low halves are 228
+and 456, safely below carry. Rerun round 8's panel command with
+`--published 5b6c9dda049 --challenge 5b6c9dda049`: 160 slots and 12 summaries
+still agree. For cell 3, subtract snapshot 0 from 1 and 1 from 2, starting
+at all zeros. On q5 then q7 the two word differences are **7,471,105**
+and **7,471,258**: 114 misses on each site, one neighbor and 154 home
+successes. True evidence of **one valid return per probe launch**.
+
+**[D] Non-identification.** With no constraint on relative progress,
+delay one victim queue while its predecessor drains, issue one neighbor
+claim, let all remaining home work finish before the next such claim.
+The same counts result if the victim first serves 154 home claims and
+only the last goes to the neighbor. For victim 5 the pre-decode indices
+could be 5 or 1237; for 7, 7 or 1239. No claim that either particular
+interleaving occurred, or about specific timed calls.
+
+**[D] Conditional cap bound.** For 111 let `x[q]` count successful claims
+**from** q, and `W[q]` its home worker count. With one equal-cost item per
+worker per round, `38 − x[q] + x[q+1] ≤ R W[q]`. At G14, R32 the single-
+worker queues need `x7 ≥ 6 + x0` and `x6 ≥ 6 + x7`: at least 18 transfers.
+At G15, R26, `x7 ≥ 12 + x0`. At G16, R19 all x must be equal and at least
+one zero (round 2), so none. `tools/codex_review_forecast.py:play` gives
+20/19, 13/13, 0/0 across the two predeclared tie orders, consistent.
+These are **not** bounds derived from timing alone; they require exact
+integer horizons and equal service. No such assumption in the count proof.
