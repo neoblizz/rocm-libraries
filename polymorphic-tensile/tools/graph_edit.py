@@ -180,7 +180,11 @@ REGIME_MODEL = [
             "stagger was designed for and it dominates every other variable, INCLUDING numMT_K.",
         evidence="n=28 LLM shapes with batch dim < 256: median +14.89%, mean +19.46%, sd 13.98 "
                  "(recomputed here from bench/gfx1201/results/fairpair_llm_envctl_gfx1201.csv; "
-                 "consistent with notes/su0-retune.md Task 4b).",
+                 "consistent with notes/su0-retune.md Task 4b). VALIDATED and UNDER-PREDICTED "
+                 "by experiment V1 (results/graph_edit_v1_gfx1201.csv): on the Class-1 subset "
+                 "(numMT_K=224) at N<=128 the measured median is +27.3%, above the +15+/-14 "
+                 "band. Long K and low occupancy together appear to be worth more than either "
+                 "alone; not re-fitted here on n=6. [H]",
         action="compensate",
     ),
     dict(
@@ -194,14 +198,21 @@ REGIME_MODEL = [
     dict(
         name="saturated-longK",
         test=lambda e: e["num_mt_k"] > 64,
-        delta_pct=-12.8, band=6.0, confidence="low",
+        # REVISED DOWN after experiment V1b falsified the original -12.8%. See `evidence`.
+        delta_pct=0.0, band=4.0, confidence="medium",
         why="The machine is full of distinct tiles, so the spreading is redundant and only the "
-            "address arithmetic and wrap compares remain -- and at power-of-two K the stagger "
-            "amplifies an address-alignment pathology rather than relieving it. Removal WINS.",
-        evidence="E3, K=8192 and K=16384 on a pinned MT96x128x64 at M=N=4096: -12.6%/-12.8% on "
-                 "mean_us, -15.5%/-18.7% on min_us (notes/su0-retune.md E3a). ONE solution, one "
-                 "dtype, one layout, two K points -- the weakest-supported stratum here.",
-        action="apply, expect a win",
+            "address arithmetic and wrap compares remain. Removal is free. A LARGE win appears "
+            "only where the stagger collides with an address-alignment pathology, which is a "
+            "property of the particular (K, tile) pair and not of this stratum.",
+        evidence="ORIGINALLY predicted -12.8% from E3 (K=8192/16384 on a pinned MT96x128x64 at "
+                 "M=N=4096: -12.6%/-12.8%, notes/su0-retune.md E3a). Experiment V1b FALSIFIED "
+                 "that as a stratum-wide constant (results/graph_edit_v1b_gfx1201.csv, "
+                 "MT64x64x64 at N=2048/4096, numMT_K 127-256): K=8128 -0.5..+0.9%, K=14336 "
+                 "+0.9..+1.6%, K=16384 +0.3..+3.3% -- all flat. Only K=8192 reproduced a win, "
+                 "-3.2..-8.3% over 4 cells with both metrics agreeing. So the win is real but "
+                 "K- and tile-specific; this stratum predicts 0% and a win must be measured, "
+                 "not assumed.",
+        action="apply, expect no change (a win at some K is possible but must be measured)",
     ),
     dict(
         name="saturated",
