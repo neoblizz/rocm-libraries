@@ -500,6 +500,15 @@ almost nothing. For 10614 the predicted range [−20.896,−8.681]% misses
 tile axes, not a larger universal collision coefficient. A corrected path
 must at least distinguish the same 10555 launch rule on gate/up and Q.
 
+**07:49 reader correction.** `38420f3d26b:tools/codex_review_cap.py:challenge`
+identified five malformed inputs that escaped the earlier `--check`, not
+errors in the committed measurements. `tools/codex_graph_cap.py:validate_case,ratios,path_nodes`
+now require only gate128 to be heuristic, nine processes and ranks 2–8,
+positive finite clocks, and the actual driver and mask definitions. I
+repeated the 14 corruptions in a temporary copy: all rejected, intact input
+accepted. `tools/test_codex_graph_model.py:test_cap_input_contract` covers
+the five escapes. The graph record and interval verdicts are unchanged.
+
 ## Adversarial review: first graph-core commit
 
 **Scope.** Snapshot `a5dd3377f7b` (committed branch object, inspected via

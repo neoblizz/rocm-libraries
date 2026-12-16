@@ -4,11 +4,13 @@
 import math
 import unittest
 from collections import Counter
+from copy import deepcopy
 from dataclasses import replace
 
 import codex_graph_model as model
-from codex_graph_cap import forecast
+from codex_graph_cap import forecast, path_nodes, ratios, validate_case
 from codex_graph_evidence import Regime, collect
+from codex_graph_schema import EDGES
 
 
 class GraphTest(unittest.TestCase):
@@ -80,6 +82,32 @@ class GraphTest(unittest.TestCase):
             self.assertFalse(estimates['fires'])
             self.assertEqual(variants[1], variants[2])
             self.assertEqual(estimates['e1_col_envelope_pct'], [0, 0])
+
+    def test_cap_input_contract(self):
+        case = dict(name='pinned', solution_index='9468')
+        summary = dict(cell='pinned', solution='9468', runs_col='9', runs_e1='9', off_us='12')
+        interval = dict(cell='pinned', n='9', ranks='2..8', nominal_coverage='0.9609')
+        validate_case(case, summary, interval)
+        for changed in [(dict(case, solution_index='-1'), summary, interval),
+                        (case, dict(summary, runs_e1='8'), interval),
+                        (case, summary, dict(interval, ranks='1..9'))]:
+            with self.assertRaises(ValueError):
+                validate_case(*changed)
+        runs = [dict(lib=arm, rep=str(rep), rounds='15', off_us='12', inproc_floor_pct='1',
+                     on_vs_off_pct='0', x_vs_off_pct='0', nul_vs_off_pct='0')
+                for arm in ('col', 'e1') for rep in range(1, 10)]
+        self.assertEqual(ratios(runs)['e1_vs_col_pct'], 0)
+        runs[0]['off_us'] = '-1'
+        with self.assertRaises(ValueError):
+            ratios(runs)
+        nodes = [dict(id=name) for name in ('StaggerU', 'StaggerUMapping', 'K_START_SPREAD')]
+        graph = dict(schema_version='codex.delta/1', nodes=nodes, edges=deepcopy(EDGES))
+        links = ['mask', 'driver']
+        self.assertEqual(len(path_nodes(graph, links)), 3)
+        mask, driver = [next(edge for edge in graph['edges'] if edge['id'] == key) for key in links]
+        mask['source'], driver['source'] = driver['source'], mask['source']
+        with self.assertRaises(ValueError):
+            path_nodes(graph, links)
 
     def test_independent_reduction(self):
         strip = self.by_key['strip-bench/gate128/strip']

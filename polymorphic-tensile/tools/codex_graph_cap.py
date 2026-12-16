@@ -7,6 +7,7 @@ All measurements are pre-existing. Do not pool them with training or LOCO.
 
 import argparse
 import json
+import math
 from dataclasses import replace
 from itertools import combinations, product
 from statistics import median
@@ -14,6 +15,7 @@ from statistics import median
 from codex_graph_audit import records
 from codex_graph_evidence import ROOT, check, collect, percent, publish
 from codex_graph_model import PRIOR, rdna_service, span
+from codex_graph_schema import EDGES
 
 
 REVISION = 'dd1c03e7ec3aef072dc079465230156a60e5a48f'
@@ -43,6 +45,11 @@ def forecast(native):
 
 
 def ratios(runs):
+    for row in runs:
+        check(0 < float(row['off_us']) < math.inf and 0 <= float(row['inproc_floor_pct']) < math.inf,
+              'invalid process time or floor')
+        check(all(-100 < float(row[key]) < math.inf for key in ('on_vs_off_pct', 'x_vs_off_pct', 'nul_vs_off_pct')),
+              'invalid latency ratio')
     by_arm = {arm: [row for row in runs if row['lib'] == arm] for arm in ('col', 'e1')}
     for arm in by_arm.values():
         check([int(row['rep']) for row in arm] == list(range(1, 10)) and
@@ -63,6 +70,25 @@ def ratios(runs):
                 e1_vs_col_matched_lo=paired[1], e1_vs_col_matched_hi=paired[7])
 
 
+def validate_case(case, summary, interval):
+    name = case['name']
+    check(summary['cell'] == interval['cell'] == name, 'summary key')
+    request = '-1' if name == 'gate128' else summary['solution']
+    check(case['solution_index'] == request and int(summary['solution']) >= 0, 'pin mismatch')
+    check(summary['runs_col'] == summary['runs_e1'] == interval['n'] == '9', 'summary coverage')
+    check(interval['ranks'] == '2..8' and interval['nominal_coverage'] == '0.9609', 'interval contract')
+    check(0 < float(summary['off_us']) < math.inf, 'summary clock')
+
+
+def path_nodes(graph, path):
+    edges = {edge['id']: edge for edge in graph['edges']}
+    check(graph['schema_version'] == 'codex.delta/1' and len(edges) == len(graph['edges']) and
+          edges == {edge['id']: edge for edge in EDGES}, 'base edge definitions')
+    nodes = {edges[key][field] for key in path for field in ('source', 'target')}
+    check(nodes <= {node['id'] for node in graph['nodes']}, 'absent path node')
+    return sorted(nodes)
+
+
 def replay():
     originals = [row for row in collect() if row.scope == 'test' and row.regime.arch == 'gfx1201']
     plan = records(REVISION, PLAN)
@@ -72,9 +98,8 @@ def replay():
     check(len(plan) == len(estimates) == len(intervals) == 10 and len(runs) == 180, 'coverage')
     for line, case in plan.items():
         name, summary = case['name'], estimates[line]
-        check(summary['cell'] == intervals[line]['cell'] == name, 'summary key')
+        validate_case(case, summary, intervals[line])
         pin = summary['solution']
-        check(case['solution_index'] in (pin, '-1'), 'pin mismatch')
         matches = [row for row in originals if row.pin == pin]
         check(len({(row.regime.mt, row.regime.stagger, row.regime.mapping, row.regime.shift,
                     row.regime.gsu, row.regime.layout) for row in matches}) == 1, 'ambiguous pin')
@@ -109,8 +134,7 @@ def main():
     cells = list(replay())
     graph = json.loads((ROOT / BASE).read_text())
     path = 'axis driver mask step depth shift bytes pairs pressure reuse rtime'.split()
-    edges = {edge['id']: edge for edge in graph['edges']}
-    nodes = sorted({edges[key][field] for key in path for field in ('source', 'target')})
+    nodes = path_nodes(graph, path)
     record = dict(schema_version='codex.delta/1:extension/1', id='cx.cap', session='codex-graph',
                   base=BASE, source_revision=REVISION, scope='retrospective; no new measurements or fit',
                   node_ids=nodes, edge_ids=path, regime='gfx1201 TN, dense, GSU1, batch1, column USO',
