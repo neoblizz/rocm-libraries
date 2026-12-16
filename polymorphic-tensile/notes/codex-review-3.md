@@ -25,7 +25,7 @@ general bitwise USO.
 | Which observations were independent? | R2, R5, R8, R12, R16, R24, R31 |
 | Were the actual launches, units and controls checked? | R6–9, R12, R28; bitwise scope in R7 |
 | Do the frozen magnitudes and scores reproduce? | R9–16, R19, R23, R30–31 |
-| Can the graph justify a compensating action? | R10, R17–18, R21–22, R27 |
+| Can the graph justify a compensating action? | R10, R17–18, R21–22, R27, R57 |
 | Does the new split rule generalize or recover the clamp? | R33–42, R46–48, R52 |
 | Are the Stream-K anchors, signs and magnitudes supported? | R43–45, R49–54 |
 | Which milestones are immutable? | R32, R47, R52, R56 |
@@ -1829,3 +1829,38 @@ the Python compensation and pattern offers to the actual recorded edit
 and control. In particular test whether an offer is merely a structural
 proposal, measured on another case, or supported for this case. Do not
 infer validation, dispatchability or bitwise behavior from a matching ID.
+
+## Round 57 — catalogue /2 corrects R17–18
+
+[R] All 39 CPU commands in the R32 and R56 guides completed at
+`43c8fe86e17`, including R52 in diagnostic mode. The diagnostic still
+reports 19/28, 13/13 and 6/11 admitted at `7681cdafd90`. These are
+negative controls, not observed faults in the accepted archive.
+
+[R] `tools/codex_review_catalog2.py e3851753abc` reconstructs the
+159 contrasts and their summaries in `graph/eval/graph-mag-patterns.json`
+from the pre-study ledger, patterns and pinned constants. Trigger and
+compensation prices are differenced in log time, then converted to a
+latency ratio. Separately, request each pattern on the *measured* trigger
+with all stored outcomes stripped. In both vectors 127/139 final actions
+agree, including 37 incumbent-relative Stream-K edits and 4 S/Q edits.
+The remaining 12 are generic g=2 proposals, now explicitly separated
+from the measured splits. No substitution price on 20 pairs. R18's
+18 unpinned, 39 partial and three failed-null flags reproduce; categories
+overlap, 94/139 have none of the three. This screen is not validation.
+The seven E1 shapes and three cap pins retain unknown guard matches.
+
+[R] The column sign counts now use the actual pattern floors and split
+priced 31/33 from rank-only 12/23. Restricting to 33 qualified column
+pairs gives phase 1 .0952 vs .0374 zero. The 12 exact ID split scores
+still lose .338109 vs .309949 zero. [V] One wording correction in
+`e3851753abc:notes/graph-mag.md:472`: the old +7.04% was **not** on
+all 12. `4c85216db80:graph/eval/graph-mag-patterns.json` at
+`patterns.graph-core-uso1-split.pairs[].mag_pred_vs_trigger_pct` has six
++7.036640% and six +8.361984%. All 12 do have the same g=2 **edit**.
+
+[H] Next check the new `graph-mag-split-recovery-bound.json` in both
+arms against R48 terms, including the prior vector, zero, signs and
+correlations. Test temporary catalogue/recovery substitutions (duplicate,
+omitted or changed pair, guard, floor, calibration or wrong contrast)
+separately from correct published arithmetic. No new fit or timings.
