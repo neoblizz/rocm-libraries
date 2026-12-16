@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-@HASH@'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TensileLite · Optimization graph</title>
+<style>@STYLE@</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
+      <rect width="36" height="36" rx="10" fill="#103b43"/>
+      <path d="M9 22L17 10L27 22L18 27Z" stroke="#90e0d0" stroke-width="1.8" fill="none"/>
+      <g fill="#ccfcf1"><circle cx="9" cy="22" r="3.3"/><circle cx="17" cy="10" r="3.3"/><circle cx="27" cy="22" r="3.3"/></g>
+      <circle cx="18" cy="27" r="3.3" fill="#ffbd74"/>
+    </svg>
+    <div><small>TensileLite</small><h1>Optimization graph</h1></div>
+  </div>
+  <nav aria-label="View">
+    <button data-mode="explore">Explore</button>
+    <button data-mode="edit">Apply edit</button>
+    <button data-mode="patterns">Recovery patterns</button>
+  </nav>
+  <div class="search">
+    <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="M12 12l5 5"/></svg>
+    <input type="search" id="search" placeholder="Find node, edge or MID" autocomplete="off" aria-label="Find node, edge or measurement ID" aria-controls="results">
+    <kbd>/</kbd><div id="results" hidden></div>
+  </div>
+  <button id="help" title="Reading guide and input hashes" aria-label="Reading guide and input hashes">?</button>
+</header>
+<main>
+  <section class="map" aria-label="Optimization graph">
+    <div class="tools">
+      <select id="source" aria-label="Graph source">
+        <option value="core">Graph v2</option><option value="codex">Codex δ</option>
+      </select>
+      <span id="counts"></span>
+      <div class="switch"><button id="focus">Neighbors</button><button id="all">Full map</button></div>
+      <button id="filter-toggle" aria-controls="filters">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5h5m4 0h7M2 14h10m4 0h2"/><circle cx="9" cy="5" r="2"/><circle cx="14" cy="14" r="2"/></svg>
+        <span id="regime-label">Regime</span>
+      </button>
+    </div>
+    <div id="filters" class="strip" hidden></div>
+    <div id="controls" class="strip" hidden></div>
+    <div class="stage">
+      <div id="caption"></div>
+      <svg id="network" role="group" aria-label="Interactive nodes and edges"><g id="drawing"></g></svg>
+      <div class="floating" id="pager"></div>
+      <div class="floating" id="zoom">
+        <button id="out" aria-label="Zoom out">−</button>
+        <button id="fit" title="Fit to view" aria-label="Fit to view">Fit</button>
+        <button id="in" aria-label="Zoom in">+</button>
+      </div>
+    </div>
+    <div class="legend"><div id="kinds"></div><div id="types"></div></div>
+  </section>
+  <aside id="inspector" aria-label="Details"></aside>
+</main>
+<div id="tooltip" role="tooltip" hidden></div>
+<dialog id="guide">
+  <button id="close" aria-label="Close guide">×</button>
+  <h2>Reading the graph</h2>
+  <p>Select nodes to follow a connection. Hover or focus an edge for its formula, confidence and evidence. Drag to pan, scroll to zoom, or use Fit. Press / to search the active graph.</p>
+  <h3>Which graph?</h3>
+  <p>Graph v2 overlays the parameter graph. Codex δ is a separate retrospective projection, not a second price for the same edit. Crosswalk buttons connect related concepts, not identical formulas.</p>
+  <h3>What does the edit change?</h3>
+  <p>Apply edit replays a recorded control and action. Colored paths show potential structural reach, not necessarily changed values. Check the forced closure for the actual operations. Regime filters select recorded cells, not structural edges or new forecasts.</p>
+  <h3>How to read the numbers</h3>
+  <p>Latency change compares time with the named control: negative is faster. Predicted recovery is a saving against the trigger: positive is faster. Historical ratios retain their original sign. A missing price is not zero.</p>
+  <p>Prices, ranks and structural guards come from graph-core, not from a browser estimator. A proposal is a check to run, not a recommendation to ship, dispatch proof or bitwise evidence.</p>
+  <div id="hashes"></div>
+</dialog>
+<noscript>Enable JavaScript to explore this local document. No network is required.</noscript>
+<script id="graph-data" type="application/json">@DATA@</script>
+<script>@SCRIPT@</script>
+</body>
+</html>
