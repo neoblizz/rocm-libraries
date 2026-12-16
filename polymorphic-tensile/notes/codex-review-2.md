@@ -1841,3 +1841,56 @@ column parity sessions against `orchestration/specs/{uso-col-parity,codex-col-pa
 Keep designs independent until each forecast is frozen. No new GPU use by
 the reviewer. Original evidence-tool hardening items (rounds 15 and 17)
 now belong to the first track.
+
+## Round 43 — [feature-enable-p3] complete gfx942 production frame
+
+Predeclared at `dc6f0f15354`. **[R]** Local snapshots of `run942a/b/c`
+(only the cell logs, metadata and host times), digest `RUN942` in
+`tools/codex_review_real3.py`. Same fixed contrasts and definitions as
+round 41. No additional device accesses.
+
+```bash
+root="$HOME/pt-data/codex-review-2"
+python3 -B polymorphic-tensile/tools/codex_review_real3.py "$root/r22" \
+  "$root/r42/remote942" --arch 942 --peer 1419ef4fe6c
+```
+
+**[R]** Ordered totals **288 + 288 + 96 = 672**, 14 × 48, no double
+count. v3 rejected the `f64_c` request / `f64_r` print on 6 and 20
+before taking any timing slots. v4 retried just these cells with the
+same bindings. `tools/codex_review_real3.py:check942,check_complex,observed`
+requires all 56 logged IDs and symbols, indices 0–55 exactly once,
+generated names modulo the temporary `_K1_` segment, the original A
+UIDs, and the exact retry/refusal sequence. The 942 compiled library
+was not available at review: **not** an independent binding of the edit
+UIDs to compiled bytes. A successful v3/v4 hot row is not in the probe
+log either. 52/52 checks on **13** cells passed norm/allclose, not a
+bitwise claim. Four `skipped(size)` on 20: its ratios are diagnostics
+only (S/Q −2.1812%); exclude it even though its means look favorable.
+
+| cell | B/A | Q/A | S/A | S/Q mean / min-call | S/Q floor | matched S/Q | S faster blocks |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+|3|+0.243|+1.101|+1.611|+0.504 / +0.430|2.487|+0.264|1|
+|6|−6.746|+1.094|+0.034|−1.049 / +0.273|4.411|−0.723|3|
+|8|−0.098|+2.242|+1.717|−0.514 / +0.396|6.918|−0.332|4|
+|11|−85.893|−83.444|−83.134|+1.872 / +2.182|5.435|+2.762|0|
+|12|−42.954|−40.438|−38.159|+3.825 / +3.731|1.666|+3.249|0|
+|14|+31.705|+33.165|+35.689|+1.895 / +2.090|4.770|+2.365|0|
+|15|−25.908|−23.242|−21.938|+1.700 / +2.044|8.136|+1.713|1|
+|19|+33.816|+33.134|+34.682|+1.163 / +0.664|5.081|+0.803|2|
+|22|−0.265|+12.595|+12.556|−0.034 / −0.104|1.125|+0.183|3|
+|26|+4.518|−0.342|+0.297|+0.642 / +0.851|1.282|+0.295|0|
+|38|+1.835|+0.065|+0.097|+0.032 / +0.121|1.000|+0.015|3|
+|41|+2.524|+5.321|+8.161|+2.697 / +2.680|2.308|+2.499|0|
+|42|−3.582|+1.764|+4.024|+2.220 / +0.779|3.400|+2.623|0|
+
+**[R/D]** Against A, B has 5 wins / 4 losses / 4 unresolved, Q and S
+each 3 / 4 / 6. Recomputed all 42 peer rows, including 14 S/Q contrasts
+and the row guards (`tools/codex_review_real3.py:compare_row,compare` vs
+`1419ef4fe6c:tools/feature_enable_p2.py:cmd_analyze,_contrast`). B only
+qualifies on 6/11/12/15, since 42 was `keep` at `445f17d9415` in
+`data/feature_enable_p3_frozen_gfx942.csv:decision_sk3`; Q and S qualify
+on 11/12/15. These are not incremental wins. Both-floor S/Q is **0 / 2 /
+11**, losses 12 and 41. Across the two production frames (not pooling
+times), **0 / 7 / 16** on 23 validated cell-architecture pairs. No inference
+of a particular transfer count from latency or of a universal slowdown.

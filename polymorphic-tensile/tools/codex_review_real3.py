@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_real3.py R22 RUN950 IDS950.csv [--peer TRUSTED_REV] (archived data only)."""
+"""Usage: codex_review_real3.py R22 RUN950 IDS950.csv | R22 REMOTE942 --arch 942 [--peer TRUSTED_REV]."""
 
 import argparse
 from collections import Counter
@@ -15,13 +15,17 @@ from types import SimpleNamespace
 from codex_review_forecast import FREEZE, table
 from codex_review_guard import csv_rows, load, write_rows
 from codex_review_library import digest
-from codex_review_panel3 import TIME_KEYS, aligned, contrasts, inputs, read, replay
+from codex_review_panel3 import (COMMON, TIME_KEYS, aligned, check_fields, contrasts, discovery, incumbent_code, inputs,
+                                 read, replay, slots)
 from codex_review_phase3 import ARMS, CELLS, keyed
 from codex_review_queue import require
+from codex_review_records import LISTING, call, problem, schedule
 
 
 BUILD = {950: 'dd2a44d8bd8606d296fdea99a9f2a88f10fd9beb8ab045324824c6ab9d7660cc'}
 RUN950 = 'e6fc99c30f2938bbee0ea17eb147f456cb82d3cee5ed228b0e6206801b4a40aa'
+RUN942 = '45e82f00d96098657bc0f83ee4e07ba0f314eab720888f4e512ea9d0cd220ff6'
+PARTS = {'run942a': (3, 6, 8, 11, 12, 14, 15), 'run942b': (19, 20, 22, 26, 38, 41, 42), 'run942c': (6, 20)}
 LISTED = {950: {5: (8, 5), 8: (8, 5), 10: (28, 10), 28: (28, 10)}, 942: {26: (11, 26)}}
 
 
@@ -56,6 +60,97 @@ def check950(directory, data, pins):
     require([int(row['cell']) for row in slots] == [cell for cell in cells for offset in range(48)], 'slot sequence')
     return {cell: check_cell(directory, 950, cell, data, pins, record, slots[48 * pos:48 * (pos + 1)])
             for pos, (cell, record) in enumerate(zip(cells, meta, strict=True))}
+
+
+def observed(root, text, data, cell):
+    pins = {}
+    for arm in ARMS:
+        prefix, suffix = text.split(f'## summary {arm} rc=0\n')
+        require(prefix, 'summary before discovery')
+        entries = LISTING.findall(suffix.split('## ')[0])
+        record = dict(zip(('index', 'uid', 'name', 'kernel'), [value for key, value in entries], strict=True))
+        item = data[0][str(cell), arm]
+        require(record['name'].replace('_K1_', '_') == item['name'].replace('_K1_', '_') and
+                record['kernel'] == item['symbol'], (cell, arm, 'observed vs generated'))
+        pins[arm] = record
+    require(incumbent_code(root, 942, cell) == pins['inc']['uid'], (cell, 'source UID'))
+    return pins
+
+
+def check_complex(text, meta, cell, data, pins, refused):
+    require(cell in (6, 20) and (refused or cell == 20), 'unexpected exception')
+    check_fields(meta, dict(cell=cell, parser='paren-aware-v2', common=COMMON, env=''), 'complex metadata')
+    explanation = "compute_type='f64_r' but the call asked 'f64_c'"
+    stages = ['discover'] + [f'summary {arm}' for arm in ARMS]
+    if cell == 6:
+        stages += [f'validate {arm}' for arm in ARMS]
+    if refused:
+        require(meta['status'] == f'not run: probe failed ({explanation})' and not meta['arms'], 'alias refusal')
+        stages += ['probe', 'refusal']
+    prefix, *sections = text.split('## ')
+    require(not prefix, 'leading garbage')
+    request = problem(data[2][cell])
+    for stage, section in zip(stages, sections, strict=True):
+        head, body = section.split('\n', 1)
+        if stage == 'refusal':
+            require(head == meta['status'] and not body.strip(), 'failure reason')
+            continue
+        expected = f'probe rc=0 ({explanation})' if stage == 'probe' else f'{stage} rc=0'
+        require(head == expected, (cell, 'status'))
+        if stage == 'discover':
+            discovery(body, meta, 942, request, pins['inc'], [pins['inc']])
+            continue
+        arm = 'inc' if stage == 'probe' else stage.split()[1]
+        pin = pins[arm]
+        item = data[0][str(cell), arm]
+        checked = {key.removeprefix(arm + '_'): value for key, value in meta.items() if key.startswith(arm + '_')}
+        validation = 'skipped(size)' if cell == 20 else f'invalid output ({explanation})'
+        check_fields(checked, dict(index=pin['index'], uid=pin['uid'], kernel=item['name'], symbol=pin['kernel'],
+                                   probe_ok=int(not refused), rc=0, valid=validation), (cell, arm))
+        fields = None
+        if stage.startswith('summary') and arm != 'inc':
+            fields = schedule(data[1][str(cell),], 942, arm, int(item['occupancy']))
+            check_fields(checked, {key.split('(')[0]: val for key, val in fields.items()}, (cell, arm))
+        call(body, 942, pin, request, stage.startswith('validate'), fields)
+
+
+def check942(root, archive, data, compiled):
+    require(digest(archive) == RUN942, 'changed gfx942 recording')
+    pins, samples = {}, {}
+    for name, cells in PARTS.items():
+        folder = archive / name
+        meta = read(folder / 'meta.csv')
+        records = read(folder / 'timing.csv', TIME_KEYS)
+        refused = {6, 20} if name != 'run942c' else set()
+        version = 'fail-closed-v4' if name == 'run942c' else 'fail-closed-v3'
+        require([int(row['cell']) for row in records] ==
+                [cell for cell in cells if cell not in refused for offset in range(48)], 'slot order, total or retry')
+        for cell, record in zip(cells, meta, strict=True):
+            require(record['cell'] == str(cell) and record['guard'] == version, 'wrong cell or producer')
+            text = (folder / f'logs/cell{cell}.log').read_text()
+            actual = observed(root, text, data, cell)
+            if compiled is not None:
+                require(compiled[cell] == actual, (cell, 'built pin mismatch'))
+            require((cell in pins) == (name == 'run942c') and actual == pins.get(cell, actual), 'retry binding')
+            pins[cell] = actual
+            times = [row for row in records if row['cell'] == str(cell)]
+            if cell in refused or cell == 20:
+                check_complex(text, record, cell, data, actual, cell in refused)
+            if cell in refused:
+                require(not times, 'duplicate initial times')
+                continue
+            require(cell not in samples, 'multiple runs')
+            if cell == 20:
+                samples[cell] = slots(record, times, ARMS, actual, 6)
+            else:
+                samples[cell] = check_cell(folder, 942, cell, data, pins, record, times)
+    bindings = [pin for group in pins.values() for pin in group.values()]
+    require(sorted(int(pin['index']) for pin in bindings) == list(range(56)) and
+            all(len({pin[key] for pin in bindings}) == 56 for key in ('uid', 'name', 'kernel')), 'incomplete bindings')
+    require(set(samples) == set(CELLS[942]), 'panel changed')
+    print('gfx942: 6 and 20 no initial slots; four missing validations on 20. Binding:',
+          'compiled' if compiled else 'logged IDs, emitted names and original UIDs only; no compiled ID attestation')
+    return {cell: samples[cell] for cell in CELLS[942]}
 
 
 def analyze(samples):
@@ -125,14 +220,18 @@ def compare(results, predictions, rows):
         forecast = predictions[str(cell),]
         for arm in ARMS[1:]:
             row = rows[str(cell), arm]
-            require(row['inc_valid'] == row['edit_valid'] == 'pass' and row['blocks'] == '6', (cell, arm, 'status'))
+            status = 'skipped(size)' if cell == 20 else 'pass'
+            require(row['inc_valid'] == row['edit_valid'] == status and row['blocks'] == '6', (cell, arm, 'status'))
             stats = measured['inc', arm]
             compare_row(row, stats, False)
             for observed, key in [('pred_lo', 'delta_best'), ('pred_mid', 'predicted_delta'), ('pred_hi', 'delta_worst')]:
                 require(isclose(float(row[observed]), float(forecast[key + '_' + arm])), (cell, arm, key))
             candidate = forecast['decision_' + arm] == 'candidate'
             whole = (arm == 'sk3' and int(forecast['tiles']) % int(forecast['sk_grid']) == 0)
-            require((row['guard'] == 'enable') == (candidate and not whole and stats['robust']), (cell, arm, 'guard'))
+            eligible = status == 'pass' and candidate and not whole and stats['robust']
+            require((row['guard'] == 'enable') == eligible, (cell, arm, 'guard'))
+            if status != 'pass':
+                require(row['cell_enable'] == 'inc' and row['verdict'].startswith('UNVALIDATED'), 'size skip accepted')
             if arm == 'sk4_ws':
                 compare_row(row, measured['sk4', arm], True)
             if row['guard'] == 'enable':
@@ -158,17 +257,27 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('root', type=Path)
     parser.add_argument('run', type=Path)
-    parser.add_argument('ids', type=Path)
+    parser.add_argument('ids', type=Path, nargs='?')
+    parser.add_argument('--arch', type=int, choices=(942, 950), default=950)
     parser.add_argument('--peer')
     args = parser.parse_args()
-    arch = 950
+    arch = args.arch
     data = inputs(args.root, arch)
-    pins = build(args.ids, arch)
-    verified = check950(args.run, data, pins)
+    pins = build(args.ids, arch) if args.ids else None
+    if arch == 942:
+        verified = check942(args.root, args.run, data, pins)
+        directories = [args.run / part for part in PARTS]
+    else:
+        require(pins is not None, 'gfx950 requires the pinned compiled IDs')
+        verified = check950(args.run, data, pins)
+        directories = [args.run]
     results = {cell: analyze(frame) for cell, frame in verified.items()}
-    display(results)
+    display({cell: frame for cell, frame in results.items() if cell != 20})
+    if 20 in results:
+        print('20 UNVALIDATED: diagnostic mean ratios only, no gate or win count',
+              [round(100 * entry['meas_delta_mean'], 4) for entry in results[20].values()])
     if args.peer:
-        peer(args.root, args.peer, [args.run], arch, results, data[1])
+        peer(args.root, args.peer, directories, arch, results, data[1])
 
 
 if __name__ == '__main__':

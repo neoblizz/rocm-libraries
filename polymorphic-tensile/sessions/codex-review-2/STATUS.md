@@ -106,8 +106,11 @@ Phase: RESEARCH
 - Round 42: merged b8d9dffca67 carries exact reviewed code. Both reset and WS archive suites still pass. 18/23 correction now present in graph-delta; README still overstates. MI300X refreshed snapshots now 288/288/96, 20 size-skipped. Codex-col-parity bd14591fbf7 SETUP; uso-col-parity unpublished at first check.
 - Before new parity reviews: require committed design, per-pin deltas and falsifiable gate128 prediction before timing; verify exact incumbents (source UID, index, tile, stage, effective arguments, assembly/launch symbol and no other kernel), compare same-solution SU-on and current uso=2, bitwise repeated columns on nondegenerate fills for every timed variant, ordered block completeness, A/A floor, within-order and lock-level sensitivity. Replay rounds 15 and 17 mutations on hardening. No sweep, selection or reviewer benchmark.
 - Before 942 complete-frame review: require archival v3 alias refusals on 6/20 to have zero slots before v4 retry, source UID plus exact symbols/indices and pinned logged edit UIDs. In absence of an independent library do not attest runtime UID map. Mark 20 unvalidated, exclude its rows from any win or deployment claim; check its recorded math separately. Check all 672 slots with no pooling or substitution.
+- Round 43: 672/672 slots, 52/52 validations on 13 cells, 20 excluded. Both real frames: incremental S/Q 0 wins, 7 losses, 16 unresolved. 942 edit UID independent binding pending compiled evidence. Rerun 950 and lint pass. No steering change.
+- Before cross-panel review: compare the three overlapping MI300X cells 3/8/12 only. Trace shape, graph policy, effective grid, incumbent and edit binding, clock scope and order. Compare independent per-frame signs and floors, not pooled times; expect only 12 to have a resolved S/Q loss on both. Re-run v5 challenges on new producer tips. Track peer provenance updates and hardening.
 
 ## Corrections
+- [feature-enable-p3] 1419ef4fe6c: run notes round 43 with tools/codex_review_real3.py --arch 942. Keep 20 outside validation/win counts (S/Q −2.181% timing only). Validated 942 S/Q losses 12 and 41, zero gains. No proof of timed transfers from these ratios.
 - [polymorphic-tensile] b8d9dffca67: 18/23 corrected in notes/graph-delta.md, not blanket parity. Round 42 confirms notes/README.md:9,11,16 still overclaims; see round 1 evidence. [uso-col-parity] rounds 15/17 negatives routed to task 4 per 05:53 steering.
 - [feature-enable-p3] 1419ef4fe6c: tools/codex_review_joint.py 1419ef4fe6c ~/pt-data/codex-review-2/r22 --position. Invariant slot-only 104/100/100/104 mirrored, no arm effect, Q enabled at −3.846% in every block. Matched-position estimate zero. See round 40.
 - [feature-enable-p3] 1419ef4fe6c: tools/codex_review_joint.py 1419ef4fe6c ~/pt-data/codex-review-2/r22. S **cell** enabled on 24/30 damaged frames. Q validation FAIL with logged rc=2 gives Q=UNVALIDATED but ws_increment=shown. Missing S validation row, wrong K/name and failed allclose text also enable. See notes round 37. Synthetic only.
@@ -139,16 +142,16 @@ Phase: RESEARCH
 - [polymorphic-tensile] 0327e72904d, notes/README.md:9–16 and notes/graph-delta.md:33. Run round 1 evidence and policy commands. At most 18/23 not 22/23 pass the map0 ceiling. 16/168 OFF break neither axis. −1.54% projected over 167, not measured. Five repairs +3.761% vs OFF. Treat historical substitution as a baseline only.
 
 ## Next
-Review the complete 942 frame and both parity branches. Refresh all five tips each round, then recheck every terminal tip.
+Review overlapping 942 measurements and both parity branches. Refresh all five tips each round, then recheck every terminal tip.
 
 ## Blockers
 None.
 
 ## Last-updated
-2026-12-16T05:54:37-08:00
+2026-12-16T05:57:26-08:00
 
 Summary:
-RESEARCH: acknowledged 05:53 steering; two DONE plus three active/new.
-Base b8d9dffca67: exact reviewed reset and WS code; archive checks passed.
-MI300X completed timing frame arrived, 20 size-skipped.
-Next: 942 evidence, column forecast chronology and gate checks.
+RESEARCH: two DONE, three active/new, 05:53 steering acknowledged.
+MI300X: 672 timings, 20 size-skipped, 13 validated, 42 peer rows agree.
+S/Q both production panels: 0 wins, 7 losses, 16 unresolved.
+Next: overlap by clock scope, forecast chronology and bitwise gates.
