@@ -44,6 +44,20 @@ Phase: BENCH
   supplies it for f16 and the mixed f8/bf8 pair.
 - Finish wide-fill cells for bf8/bf8 and the two mixed pairs.
 
+## Steering acknowledged
+Three decisions landed on origin/polymorphic-tensile during this session (notes/decisions.md):
+- **~22:45 — the column-only (one-axis) USO variant is IN SCOPE.** Directly relevant; answered in
+  notes/uso-fp8.md "What this says about the column-only USO variant". Key input from this session:
+  the broken axis is a PER-LAUNCH property, not a property of the call or the macro-tile, so a
+  one-axis mode must pin `StaggerUMapping` rather than clamp `StaggerU`. On fp8 TN it would re-aim
+  19 of 40 admissible solutions and leave 21 untouched. The P8 threshold result carries over
+  unchanged (`tokens > MT_N_min`, not 128).
+- **22:16 — no kernel substitution; recover performance within the SAME kernel; even ~6% is
+  unacceptable.** Reinforces this session's finding: the per-GEMM policy recovers only ~1 point, so
+  USO's cost cannot be dodged by policy. Same-kernel parameter recovery is the route that matters.
+  That work is pt/graph-delta's and pt/staggeru's; not duplicated here.
+- **22:37 — new features on incumbent tuned kernels** (Stream-K scope; no action here).
+
 ## Blockers
 - None. The GPU is shared with pt-graph-delta (multi-hour locked runs); earlier starvation was
   worked around by cutting GPU scope from 48 cells to the decisive 16. All runs go through
