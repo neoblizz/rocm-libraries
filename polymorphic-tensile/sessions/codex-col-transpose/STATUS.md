@@ -8,18 +8,19 @@ Added isolated rebuild, gate, paired client and strict replay, with 64/100 order
 CPU: 820/820 normalized assemblies and four linked control images match; all five square image/pin bindings match the historical manifest. Observed 8 A and 16 B loads per two steps on each treatment-panel UID. Host candidate 243b930cca9 on pt/handoff-col-transpose.
 Acknowledged 10:13 PST steering (review round 152): exact's 0/-1 is not a column claim. The reader now rejects hashes reused across fills and extents. Added complete E/T and P/V two-hash negative controls.
 Handoff 243b930cca9 + d02580920be pushed. 31/31 CPU tests, new test red on baseline. Bound the two hosts, client and device images before gates; reducer smoke passed 5/5 synthetic ratios.
+Locked gates passed 5/5 before timing. kv8192 P observed 01200001/08010001, 365/366143595750346751, 512x128. All column arms bitwise; A/N sensitive and repeatable. Both coordinated exact-as-columns mutations now fail closed on actual gates.
 
 ## Next
-Run locked gates and the fixed paired panel, then challenge the sealed panel.
+Finish all 160 interleaved short timing acquisitions before scoring. Challenge sealed evidence and write the pattern and handoff.
 
 ## Blockers
 None.
 
 ## Last-updated
-2026-12-16T10:16:31-08:00
+2026-12-16T10:18:55-08:00
 
 Summary:
-BENCH: forecast 2722efdab34, handoff 243b930cca9 + tests d02580920be pushed.
-31/31 CPU tests, baseline negative, 820 A/A and T bindings verified.
-Acknowledged 10:13 steering on exact-as-columns; two group negatives added.
-Next: pinned runtime gates, 32 locks per cell. No GPU evidence yet.
+BENCH: 5/5 locked bitwise gates passed. Forecast 2722efdab34, candidate 243b930cca9.
+kv8192: observed P 01200001/08010001, P=V, E=T, A/N 137472 differences.
+10:13 steering addressed: both whole-group negatives rejected on real gates.
+Fixed 32 locks per cell running; no timing inference before completion.

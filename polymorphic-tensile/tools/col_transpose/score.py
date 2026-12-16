@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B score.py [--archive]. Replay the complete published panel; no GPU."""
+"""Usage: python3 -B score.py [--gates|--archive]. Replay the complete published panel; no GPU."""
 
 import argparse
 import csv
@@ -8,14 +8,38 @@ import json
 import math
 from statistics import fmean, median, stdev
 
-from run import collect
-from checks import ARCHIVE, CASES, LOCKS, PANEL, PROJECT, digest, ensure, load, validate
+from run import collect, read
+from checks import ARCHIVE, CASES, LOCKS, PANEL, PROJECT, check_gate, digest, ensure, load, plan, signature, validate
 from report import interval
 
 EDIT = PROJECT / 'graph/edits/codex-col-transpose-issue-lag.json'
 SUMMARY = PROJECT / 'data/codex_col_transpose_summary.csv'
+GATES = PROJECT / 'data/codex_col_transpose_gates.csv'
 PUBLISHED = None
 PAIRS = ('N/A', 'E/A', 'T/A', 'P/A', 'P/T', 'P/E', 'T/E', 'E/N', 'T/N', 'P/N')
+
+
+def gate_table(panel=None):
+    output = io.StringIO()
+    writer = csv.writer(output, lineterminator='\n')
+    writer.writerow('cell arm probe full scoped uid mode groups threads internalArgs internalArgs1 bad_elements '
+                    'first_bad_col exact_D_sha256 columns_D_sha256 general_D_sha256 symbol_sha256 image_sha256 '
+                    'packet_sha256 gate_commitment'.split())
+    info = plan()
+    for name, case in CASES.items():
+        gate = read(name, -1, info) if panel is None else panel['cells'][name]['gate']
+        probes, verified = check_gate(name, gate, info)
+        commitment = signature([name, -1, info, gate])
+        for arm in case.checked:
+            key = 'A' if arm == 'N' else arm
+            probe = probes[key]
+            packet = bytes.fromhex(probe['packet'])
+            _, mode, scoped, uid, symbol, image, receipt, _, groups, threads = probe['binding'].split()
+            words = [f'{int.from_bytes(packet[offset:offset+4], "little"):08x}' for offset in (4, 8)]
+            writer.writerow([name, arm, key, case.index, scoped, uid, mode, groups, threads, *words,
+                             *verified['columns'][arm][:2], *(verified[fill][arm][2] for fill in verified),
+                             symbol, image, receipt, commitment])
+    return output.getvalue()
 
 
 def contrast(batches, test, reference):
@@ -85,6 +109,7 @@ def summarize(panel):
 
 def render(panel):
     rows = list(summarize(panel))
+    ensure(gate_table(panel).encode() == GATES.read_bytes(), 'gates changed during measurement')
     output = io.StringIO()
     writer = csv.DictWriter(output, fieldnames=list(rows[0]), lineterminator='\n')
     writer.writeheader()
@@ -113,8 +138,15 @@ def archive():
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--archive', action='store_true', help='seal new local raw logs once, before pinning SHA256')
-    if parser.parse_args().archive:
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument('--gates', action='store_true', help='seal local preflight gates once')
+    group.add_argument('--archive', action='store_true', help='seal new local raw logs once, before pinning SHA256')
+    args = parser.parse_args()
+    if args.gates:
+        content = gate_table()
+        with GATES.open('x') as output:
+            output.write(content)
+    elif args.archive:
         archive()
     else:
         summary = render(published())

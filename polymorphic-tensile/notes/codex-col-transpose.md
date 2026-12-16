@@ -178,3 +178,47 @@ cache-hit rates, scheduling, saturation or dispatch overhead.
   `tools/col_transpose/checks.py:replay` now rejects cross-fill digest
   reuse, even replacing both hashes on every trial in an entire equality
   group. Exact and general `0 -1` fields never count as column evidence.
+
+## Launch and bitwise gates, December 16 [M]
+
+On the local gfx1201 workstation (RX 9070 XT), `python3 -B
+tools/col_transpose/run.py verify` passed all five cells **before**
+`run.py bench`. Both use one `tools/codex_remap/locked.sh` →
+`orchestration/gpu-lock.sh` per acquisition. `rocm-smi --showuse` was
+unavailable under WSL; the wrapper also required no known GPU workload
+and no open device via `fuser`. No live clock or thermal trace. HIP reported
+32 multiprocessors, 2,520,000 kHz nominal, runtime/driver 70226015.
+The last two numbers are version codes, not clocks.
+
+`data/codex_col_transpose_gates.csv` rows **2–6, 7–11, 12–16, 17–21,
+22–27**, respectively. `tools/col_ring/client.cpp:probe,Image` checks
+the supported public algorithm, actual index/UID, name and zero workspace,
+and the module function name. `tools/col_ring/evidence.py:Trace.probe` and
+`tools/col_transpose/checks.py:check_probes,replay` match the loaded bundle,
+actual launch log, 208 packet bytes (normalizing only four checked pointers),
+replay image, symbol and packet hashes, grid, and output against those
+probes. `tools/col_transpose/score.py:gate_table` commits to all original
+gate records. The separately probed patched `uso=0` call matched A. N
+reuses A's packet. T alone used the square image with fixed SU8. V used
+the original host with a stride-shift override; P used the patched host
+**without** overrides. These are explicitly pinned calls, not selection
+evidence.
+
+For kv8192, actual index **365**, UID **366143595750346751**, 512 groups
+of 128 threads in every arm. Rows 22–27 show A `22200001/08010008`, E
+`02200001/08010008`, T `02080001/08010008`, P `01200001/08010001`, V
+`01200001/08010008`. E=T and P=V bit for bit on all three fills; P **differs**
+from E on general and replicated inputs. Thus P preserves the column contract,
+not the old matrix. Off target, P=E in packet and output, not just timing.
+
+`tools/col_ring/client.cpp:fill,Inputs::validate` and
+`tools/col_transpose/client.cpp:replay` check an exact integer product,
+finite full outputs after poisoning, repeatability and byte equality within
+each order group. On the wide fill with B column 0 copied to every column,
+**zero** elements differed from column 0 in each column arm on all three
+trials. A and N had 427,840 / 431,104 / 436,160 / 30,720 / 137,472 such
+elements (first mismatch at column 64 for FP8 and 128 for FP16). All were
+repeatable, even A. This is evidence of column differences, not run-to-run
+randomness. Four real-gate mutation suites passed before timing, including
+both coordinated hash substitutions (`tools/col_transpose/test_checks.py:
+test_exact_cannot_be_replicated_columns`).
