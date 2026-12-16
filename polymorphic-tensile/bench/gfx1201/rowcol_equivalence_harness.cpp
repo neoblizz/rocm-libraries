@@ -38,7 +38,8 @@
 //     --b-type T            B operand type   } fp8 types are OCP: f8 = E4M3, bf8 = E5M2
 //     --d-type T            C/D type         }
 //     --layout TN|NN|NT|TT  (transA,transB); TN = PyTorch nn.Linear (default TN)
-//     --uso -1|0|1          HIPBLASLT_MATMUL_DESC_UNIFORM_SUMMATION_ORDER_EXT (default -1 = inherit)
+//     --uso -1|0|1|2        HIPBLASLT_MATMUL_DESC_UNIFORM_SUMMATION_ORDER_EXT (default -1 = inherit;
+//                           2 = column-only, needs the uso-column-mode build)
 //     --all                 enumerate EVERY algo getAllAlgos returns, not just the heuristic pick
 //     --solution IDX        run only the algo whose getIndexFromAlgo() == IDX
 //     --max-solutions N     cap on how many admissible algos to run under --all (default 0 = no cap)
@@ -283,7 +284,7 @@ int main(int argc, char** argv)
         fprintf(stderr,
                 "usage: %s M K N [--mode row|col] [--dtype T] [--a-type T] [--b-type T]\n"
                 "          [--d-type T] [--layout TN|NN|NT|TT]\n"
-                "          [--uso -1|0|1] [--all] [--solution IDX] [--max-solutions N]\n"
+                "          [--uso -1|0|1|2] [--all] [--solution IDX] [--max-solutions N]\n"
                 "          [--repeat R] [--seed S] [--fill narrow|wide]\n"
                 "       T in f16|bf16|f8|bf8|f32 (f8 = OCP E4M3, bf8 = OCP E5M2)\n",
                 argv[0]);
@@ -605,12 +606,16 @@ int main(int argc, char** argv)
             std::sort(uniq.begin(), uniq.end());
             uniq.erase(std::unique(uniq.begin(), uniq.end()), uniq.end());
 
-            printf("ALGO %d %zu of %lld first_diff=%lld hash=%016llx name=%s\n",
+            // col0: hash of output column 0 (col mode) or row 0 (row mode). In col mode A
+            // and the replicated column vector do not depend on N, so col0 can be compared
+            // across token counts (uso-column-mode session; reported, not gated).
+            printf("ALGO %d %zu of %lld first_diff=%lld hash=%016llx col0=%016llx name=%s\n",
                    index,
                    uniq.size(),
                    (long long)axisCount,
                    (long long)firstDiff,
                    (unsigned long long)fnv1a(hD.data(), hD.size()),
+                   (unsigned long long)h[0],
                    kernel.c_str());
             fflush(stdout);
 

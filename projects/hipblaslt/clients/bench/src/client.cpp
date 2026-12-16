@@ -1021,9 +1021,14 @@ try
     }
 
     {
-        const int32_t resolved = parseModeFlag(hipblaslt_bench_options::uniform_summation_order_str(),
-                                               false,
-                                               "uniform_summation_order must be one of off|0, on|1.");
+        const std::string usoStr = hipblaslt_bench_options::uniform_summation_order_str();
+        // col|2: the one-sided column-only mode.
+        const bool    usoCol = usoStr == "col" || usoStr == "2";
+        const int32_t resolved
+            = usoCol ? 2
+                     : parseModeFlag(usoStr,
+                                     false,
+                                     "uniform_summation_order must be one of off|0, on|1, col|2.");
         if(resolved == -2)
             return 1;
         hipblaslt_bench_options::uniform_summation_order() = resolved;

@@ -188,9 +188,11 @@ namespace TensileLite
         // HIPBLASLT_MATMUL_DESC_UNIFORM_SUMMATION_ORDER_EXT.
         void setUniformSummationOrder(int uniformSummationOrder)
         {
-            if(uniformSummationOrder < -1 || uniformSummationOrder > 1)
+            // 2 is the one-sided column-only mode (see
+            // uniformSummationOrderColumnsOnly()).
+            if(uniformSummationOrder < -1 || uniformSummationOrder > 2)
             {
-                throw std::invalid_argument("uniform summation order must be -1, 0, or 1");
+                throw std::invalid_argument("uniform summation order must be -1, 0, 1, or 2");
             }
             m_uniformSummationOrder = uniformSummationOrder;
         }
@@ -198,6 +200,15 @@ namespace TensileLite
         int uniformSummationOrder() const
         {
             return m_uniformSummationOrder;
+        }
+
+        // Value 2: only the column half of the contract (identical columns of
+        // op(B) give bitwise identical columns of D). Every restriction of the
+        // two-sided mode still applies except the StaggerU clamp, which keeps
+        // the stagger and only pins its driver to the free0 (M) tile index.
+        bool uniformSummationOrderColumnsOnly() const
+        {
+            return m_uniformSummationOrder == 2;
         }
 
         // True when ScaleAlphaVec points to one device scalar which must be

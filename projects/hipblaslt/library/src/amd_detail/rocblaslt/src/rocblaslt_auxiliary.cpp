@@ -1245,7 +1245,7 @@ rocblaslt_status rocblaslt_set_uniform_summation_order(rocblaslt_handle handle,
         log_error(__func__, "handle", handle);
         return rocblaslt_status_invalid_handle;
     }
-    if(uniform_summation_order < 0 || uniform_summation_order > 1)
+    if(uniform_summation_order < 0 || uniform_summation_order > 2)
     {
         log_error(__func__, "invalid uniform_summation_order", uniform_summation_order);
         return rocblaslt_status_invalid_value;
@@ -2439,7 +2439,7 @@ rocblaslt_status rocblaslt_matmul_desc_set_attribute(rocblaslt_matmul_desc      
                 {
                     int32_t requested = 0;
                     memcpy(&requested, buf, sizeof(int32_t));
-                    if(requested < -1 || requested > 1)
+                    if(requested < -1 || requested > 2)
                     {
                         log_error(__func__,
                                   "invalid uniform_summation_order value",

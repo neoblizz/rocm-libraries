@@ -1702,7 +1702,18 @@ namespace TensileLite
         // could reintroduce a stagger, and BELOW the staggerUParamsCache write,
         // so the cache keeps holding the real origami prediction rather than
         // this mode's zeros for concurrent callers who did not request it.
-        if(problem.getParams().uniformSummationOrder() != 0)
+        //
+        // Column-only mode (2) keeps the stagger and the stride shift and only
+        // pins the driver to mapping 0 (the free0 / M tile index). The K-start
+        // offset then depends on the row tile alone, so every column of D is
+        // summed in one order while the memory-channel spread the stagger
+        // provides is kept. Mappings 1 (free1), 2 (batch), 3 (serial WG id,
+        // varies along both free axes) and 4 (debug) are never left in place.
+        if(problem.getParams().uniformSummationOrderColumnsOnly())
+        {
+            defaultStaggerUMapping = 0;
+        }
+        else if(problem.getParams().uniformSummationOrder() != 0)
         {
             defaultStaggerUMapping     = 0;
             defaultStaggerU            = 0;
@@ -7336,7 +7347,11 @@ namespace TensileLite
             = calculateAutoStaggerU(problem, &hardware, launch.grid, autoWGM);
         const size_t resolvedStaggerUMapping = std::get<0>(resolvedStaggerUParams);
         const size_t resolvedStaggerU        = std::get<1>(resolvedStaggerUParams);
-        if(resolvedStaggerU != 0)
+        // Column-only mode admits a live stagger driven by the free0 (M) tile
+        // index alone; any other driver varies along the column axis.
+        const bool staggerUColumnSafe = problem.getParams().uniformSummationOrderColumnsOnly()
+                                        && resolvedStaggerUMapping == 0;
+        if(resolvedStaggerU != 0 && !staggerUColumnSafe)
             return refuse("ResolvedStaggerU",
                           "the resolved StaggerU is " + std::to_string(resolvedStaggerU)
                               + " with mapping " + std::to_string(resolvedStaggerUMapping));
