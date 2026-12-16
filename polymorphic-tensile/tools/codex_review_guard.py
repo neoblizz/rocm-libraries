@@ -1,17 +1,20 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_guard.py [reviewed-commit]
+"""Usage: codex_review_guard.py [reviewed-commit] [--logs DIR ...]
 
 Run the reviewed Stream-K driver and reducer on *synthetic* negative cases,
-on CPU only. No real bench or remote host. Exit 1 for any false accept.
+on CPU only. Optional saved log directories check the parser and names.
+No real bench or remote host. Exit 1 for any unexpected guard decision.
 """
 
 import argparse
+from collections import Counter
 from contextlib import redirect_stdout
 import csv
 from functools import partial
 import importlib.util
 from io import StringIO
 from pathlib import Path
+import re
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -19,6 +22,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from codex_review_evidence import ROOT, table
+from codex_review_remote import bench_row
 
 
 REVIEW = '377577fe6a7c2a1965c827e77284dada4d211147'
@@ -99,14 +103,28 @@ def write_rows(path, rows):
 
 def exact_bench(command, env=None, timeout=900, *, scenario):
     incumbent = 'all' in command or command[command.index('--solution_index') + 1] == '99'
-    index = 99 if incumbent else (777 if scenario == 'wrong returned index' else 100)
+    timed = command[command.index('-i') + 1] not in ('1', '20')
+    index = 99 if incumbent else 100
+    name = 'mock_inc' if incumbent else 'mock_sk3'
+    kernel = 'mock_K1' if scenario == 'distinct kernel symbol' and not incumbent else name
+    uid = f'uid{index}'
+    if not incumbent:
+        if scenario == 'wrong returned index' or (timed and scenario == 'wrong timed index'):
+            index = 777
+        if timed and scenario == 'wrong timed solution':
+            name = 'other_sk3'
+        if timed and scenario == 'wrong timed UID':
+            uid = 'uid777'
+    info = ''
     if '--print_kernel_info' in command:
-        name = 'mock_inc' if incumbent else 'mock_sk3'
-        return 0, f'--Solution index: {index}\n--Solution name: {name}\n', '', 0
+        info = (f'--Solution index: {index}\n--Solution UID:   {uid}\n'
+                f'--Solution name:  {name}\n--kernel name:    {kernel}\n')
     if '--verify_strict' in command:
         if scenario == 'failed validation' and not incumbent:
             return 2, '', 'injected verification failure', 0
-        return 0, '[0]:hipblaslt-Gflops,us,norm_error\n1000,100,0\n', '', 0
+        if scenario == 'empty validation' and not incumbent:
+            return 0, '', '', 0
+        return 0, '[0]:hipblaslt-Gflops,us,norm_error\n1000,100,0\n' + info, '', 0
     if env and not incumbent:
         if scenario == 'no summary':
             return 0, '', '', 0
@@ -114,12 +132,19 @@ def exact_bench(command, env=None, timeout=900, *, scenario):
         fields = dict(selected=96, final=8 if fallback else 96, tiles=8, skTiles=0 if fallback else 8,
                       skSplit=1 if fallback else 12, dpOnly='yes' if fallback else 'no',
                       source='workspaceDP(runtime)' if fallback else 'none', partials='no' if fallback else 'yes')
-        summary = '  EffectiveWorkAssignment=StaticGrid\n' + ''.join(
+        if scenario == 'whole tile multiple':
+            fields.update(selected=4, final=4, skTiles=4, skSplit=1, required=0)
+        if scenario == 'wrong launch':
+            kernel = 'other_sk3'
+        header = f"TensileLite::StreamK LAUNCH SUMMARY  kernel='{kernel}'\n"
+        if scenario == 'no launch name':
+            header = ''
+        summary = header + '  EffectiveWorkAssignment=StaticGrid\n' + ''.join(
             f'    {key} = {value}\n' for key, value in fields.items())
-        return 0, '', summary, 0
-    if scenario == 'timing failure' and not incumbent:
+        return 0, info, summary, 0
+    if timed and scenario == 'timing failure' and not incumbent:
         return 2, '', 'injected timing failure', 0
-    return 0, f'[0]:hipblaslt-Gflops,us\n1000,{100 if incumbent else 80}\n', '', 0
+    return 0, f'[0]:hipblaslt-Gflops,us\n1000,{100 if incumbent else 80}\n' + info, '', 0
 
 
 def exact_cases(driver, reducer, root, revision):
@@ -135,8 +160,13 @@ def exact_cases(driver, reducer, root, revision):
     tile = 'MT{mt0}x{mt1}x{depthu}'.format(**frozen)
     cells = root / 'cells.txt'
     cells.write_text(f"11|{' '.join(arguments)}||mock_inc|{tile}|mock_sk3|\n")
-    for scenario in ['positive control', 'failed validation', 'timing failure', 'no summary',
-                     'wrong returned index', 'DP fallback', 'duplicate positions', 'missing identity']:
+    scenarios = ['positive control', 'failed validation', 'timing failure', 'no summary',
+                 'wrong returned index', 'DP fallback', 'duplicate positions']
+    if hasattr(driver, 'parse_rows'):
+        scenarios.extend(['distinct kernel symbol', 'wrong timed index', 'wrong timed solution',
+                          'wrong timed UID', 'wrong launch', 'no launch name', 'empty validation',
+                          'whole tile multiple', 'truncated blocks', 'unequal iters'])
+    for scenario in scenarios + ['missing identity']:
         out = root / scenario
         args = ['mock', '--cells', str(cells), '--bench', 'no-bench', '--out-dir', str(out)]
         runner = partial(exact_bench, scenario=scenario)
@@ -147,6 +177,10 @@ def exact_cases(driver, reducer, root, revision):
         slots = csv_rows(out / 'timing.csv')
         if scenario == 'duplicate positions':
             write_rows(out / 'timing.csv', [dict(row, pos=0) for row in slots])
+        if scenario == 'truncated blocks':
+            write_rows(out / 'meta.csv', [dict(record, n_timings=24, n_timings_expected=24, repeats=6)])
+        if scenario == 'unequal iters':
+            write_rows(out / 'timing.csv', [dict(row, iters=1) if row['arm'] == 'sk3' else row for row in slots])
         if scenario == 'missing identity':
             write_rows(root / 'manifest.csv', [dict(cell=12, out_file='mock.yaml', inc_built_index=0, sk3_built_index=1)])
             write_rows(out / 'meta.csv', [{key: value for key, value in record.items() if not key.endswith('_kernel')}])
@@ -156,21 +190,52 @@ def exact_cases(driver, reducer, root, revision):
             reducer.cmd_analyze(analysis)
         result, = csv_rows(analysis.out)
         enabled = result.get('guard') == 'enable'
-        print(scenario, record['status'], len(slots), result['verdict'], result.get('guard', ''))
+        expected = scenario in ('positive control', 'distinct kernel symbol')
+        print(scenario, record['status'], len(slots), result['verdict'], result.get('guard', ''),
+              'UNEXPECTED' if expected != enabled else '')
         if scenario == 'positive control':
             if not enabled or result['iters'] != frozen['iters']:
                 raise ValueError('positive control failed; inspect mock interface and edited-loop count')
         else:
-            yield enabled
+            yield enabled != expected
+
+
+def log_checks(driver, folder):
+    counts = Counter()
+    for record in csv_rows(folder / 'meta.csv'):
+        if record['status'] not in ('measured', 'validated'):
+            continue
+        path = folder / 'logs' / f"cell{record['cell']}.log"
+        for entry in path.read_text().split('## ')[1:]:
+            heading, section = entry.split('\n', 1)
+            if not heading.startswith(('summary ', 'validate ')):
+                continue
+            if heading.startswith('summary sk'):
+                arm = heading.split()[1]
+                kernel, = re.findall(r"LAUNCH SUMMARY\s+kernel='([^']+)'", section)
+                counts['launch probes'] += 1
+                counts['symbol equals solution'] += driver.ident(kernel) == driver.ident(record[arm + '_kernel'])
+            if '[0]:' in section:
+                result, _ = bench_row(section)
+                counts['results'] += 1
+                counts['complex'] += result['a_type'].endswith('_c')
+                counts['us matched'] += driver.parse_us(section) == [float(result['us'])]
+    print(folder.name, dict(counts))
+    if not counts['results'] or not counts['launch probes']:
+        raise ValueError('missing logged probes')
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('revision', nargs='?', default=REVIEW)
-    revision = parser.parse_args().revision
+    parser.add_argument('--logs', nargs='+', type=Path, default=[])
+    args = parser.parse_args()
+    revision = args.revision
     with TemporaryDirectory() as directory:
         root = Path(directory)
         driver = load(root, revision, 'bench/remote/fe2_run.py')
+        for folder in args.logs:
+            log_checks(driver, folder)
         results = [driver_case(driver, root, no_time) for no_time in (True, False)]
         for dependency in ['logic_param_stats', 'streamk_corpus', 'feature_enable', 'feature_enable_p2']:
             reducer = load(root, revision, f'tools/{dependency}.py')
@@ -178,7 +243,7 @@ def main():
             results.extend(exact_cases(driver, reducer, root, revision))
         else:
             results.append(reducer_case(reducer, root, revision))
-        print('false accepts', sum(results), '/', len(results))
+        print('unexpected decisions', sum(results), '/', len(results))
         return int(any(results))
 
 

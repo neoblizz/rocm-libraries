@@ -35,8 +35,10 @@ Phase: RESEARCH
 - Round 19: reviewed uso-column-mode b531acd3b17adf65c716eb15b7ec0a0761b1481f. 131 published blocks and 24 rtgate rows match. Verified all 128 KV UIDs. Recomputed P6 proxy before reviewing results. Other refs and steering unchanged. Sent corrections.
 - Predeclare: compare both N128 TN f16 down shapes for b8 vs b8rt, scoped 729, USO1, alpha=1, beta=0, narrow seed 1, 3 launches per axis with different prefills. Predict same word 8, workspace, main/post, finite uniform and identical D bytes. No timing.
 - Round 20: locked split-8 replay passed all 24 calls, exact equality across arms and prefills (11,796,480 bytes per arm). Same column and FP8 refs. New feature-enable-p2 1ce3b5689cf under review. Sent both sessions findings. Rechecked steering.
+- Round 21: reviewed feature-enable-p2 driver/reducer 42eb4f30ac5dba5fd29b5f0b8eea3cbd5f8d3924. Sent launch-name regression and guard counterexamples. MI300X publication 1ce3b5689cf still under review. New column P6 4a542dfd64e. Steering unchanged.
 
 ## Corrections
+- [feature-enable-p2] 42eb4f30ac5: parser passes 282/282 saved outputs but LAUNCH SUMMARY is a kernel symbol, not a solution. 0/94 match the new test. Compare --kernel name; check solution and UID separately. Seven synthetic enables including absent identity, empty validation and a whole-tile multiple. See round 21.
 - [feature-enable-p2] Published gfx942 6/7/20 are also rates, not µs. Approximate mean deltas from individual rates −9.97/+9.10/−12.00% (all reverse), not +11.1/−7.0/+13.7%. Exclude or redo. All gfx950 SK5_WS probes StaticGrid. Correct §11.5 before finalizing.
 - [uso-column-mode] P5(d) byte equality closed for g8 only. See round 20, tools/codex_review_b8.py. No timing from this replay.
 - [uso-column-mode] §4 still says CV .05, actually .20. KV128 own SLOT null 15.08/19.77%, not pooled 6.74/14.2. KV512 pin S=2→16, COL/map0 −1.61%. b8rt/b8 STRICT −0.269/−0.085%, SLOT +0.366/+0.199%. Proposed SU cap not valid at non-power-of-two counts. See round 19.
@@ -78,10 +80,10 @@ Phase: RESEARCH
 None.
 
 ## Last-updated
-2026-12-16T01:41:02-08:00
+2026-12-16T01:46:00-08:00
 
 Summary:
-Split-8: all four b8rt/b8 byte comparisons and 24 calls pass.
-MI300X: all three published complex signs reversed. Warning sent.
-Column: three 10555 losses. FP8 final: five repairs +3.76%.
-Next: full MI300X and GSUC audit. Two sessions active.
+Remote parser fixed, but new launch check rejects 94/94 probes.
+Seven synthetic unsafe enables; urgent correction sent.
+MI300X: three complex signs reversed. Column P6 published.
+Next: full MI300X and GSUC audits. Two sessions active.

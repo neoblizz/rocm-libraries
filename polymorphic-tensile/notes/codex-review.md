@@ -1392,3 +1392,45 @@ respectively. This resolves the missing equality test at `notes/uso-column-mode.
 **REFUTED (units).** The issue from round 15 affects the new MI300X rows at
 `notes/feature-enable.md:833–834,842`. The 24 saved rates per cell reproduce the reported means
 as rates, not microseconds. Sent the three reversed signs immediately. Full audit follows.
+
+## 2026-12-16 01:46 PST — round 21, retest the remote guard before repeating jobs
+
+### feature-enable-p2 — `42eb4f30ac5`
+
+**CONFIRMED (parser and several negative controls).** Ran CPU-only
+`tools/codex_review_guard.py 42eb4f30ac5 --logs "$HOME/pt-data/codex-review"/{r20/*,r15/run950}`.
+Compared `bench/remote/fe2_run.py:67–119` with independent field parsing: 206/206 saved MI300X
+and 76/76 MI355X summary/validation rows, including 20+6 complex, yield the actual `us` field.
+These are not raw timed stdout; old `timing.csv` rates are **not** fixed retrospectively.
+In the mock with 16 expected slots, an index mismatch at discovery, another during timing,
+a changed solution during timing, a failed validation, a missing edit summary, duplicate
+positions and a DP fallback now all prevent enable. The ordinary positive control enables.
+
+**REFUTED (launch identity).** `fe2_run.py:52–64,232,245–248` compares the **kernel symbol**
+from `T/src/ContractionSolution.cpp:8356` against the **solution name**. These are separate
+fields at `H/clients/common/include/argument_model.hpp:72–75`. With the reviewed `ident()`
+none of the 28+4+3 timing-run or 34 validation-run edit summaries on gfx942, nor any of the
+13 SK3 or 12 SK5_WS probes on gfx950, pass: **0/94**. Example: gfx942 cell 15 run b, lengths
+947 vs 992; after K1 normalization, only the solution has GSUC0, GSUWGMRR0, SU32, SUM1,
+SUS256, WGM8 and WGMXCCGn1. Even when the debug symbol exactly equals the indexed `--kernel
+name`, the distinct-symbol positive mock is rejected. Conversely, if that debug name is
+absent, `tools/feature_enable_p2.py:547` assumes a match. Compare symbol with symbol on the
+same indexed main launch; check the solution separately, without stripping runtime fields.
+
+**REFUTED (fail-closed guard).** Seven synthetic unsafe enables plus the false rejection above
+among 19 challenges (exit 1; old 3/3 and 4/9 results reproduced at `377577fe6a7`, `2885be012b7`):
+
+- Different timed UID with unchanged solution/index; no launch name; both manifest and metadata
+  identities absent. Require nonempty expected and observed identifiers (`fe2_run.py:294–303`,
+  `feature_enable_p2.py:454–456,526–547`). The validator even accepts empty stdout with rc 0
+  (`fe2_run.py:259–264`); require a complete strict result for the right shape, name and UID.
+- Four intact blocks of six declared, or edit iters=1 vs incumbent 600. Check declared repeats,
+  slot counts and matched iterations as well as layout (`feature_enable_p2.py:459–470,549–561`).
+- Static `tiles=8, final=skTiles=4, skSplit=1, required=0, dpOnly=no` passes the streaming test
+  (`:586–587,598–609`). The same pattern occurs at 608/304 in the real cell 22 probe; `partials`
+  means only `skTiles()>0` (`T/src/ContractionSolution.cpp:8217,8234–8255`). Check divisibility
+  and actual partial work, not just equality. Cell 22 itself is **not** an enable.
+
+These are acceptance-test failures, **not** evidence that the published winners were switched
+or corrupt. Sent both the regression and targeted checks. No new GPU run. Column P6 now published
+at `4a542dfd64e`; the other review targets and steering are unchanged.
