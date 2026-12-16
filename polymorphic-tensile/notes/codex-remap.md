@@ -25,8 +25,10 @@ at `5219c8286c3`; `gen/` is `TL/tensilelite/`. Script paths are relative to
   grid by the split count and can flatten it for the internal argument format
   (`TL/src/ContractionSolution.cpp:2201-2245,2332-2384`). For this unsplit, unclustered
   grid let `X=ceil(M/Tm)`, `Y=ceil(N/Tn)`, and number tiles first along M: `s=u+X*v`.
-  The generator handles split assignment before choosing a space-filling curve or the
-  ordinary workgroup permutation (`gen/KernelWriterAssembly.py:5055-5071`). For positive
+  The XCC remap is inactive at XCC 1 (`gen/Components/WorkGroupMappingAlgos.py:289-295`).
+  The generator unpacks `u=s%X`, `v=floor(s/X)` for one batch, then handles split assignment
+  before choosing a space-filling curve or the ordinary workgroup permutation
+  (`gen/KernelWriterAssembly.py:3823-3858,4533-4553,4842,5055-5071`). For positive
   `WorkGroupMapping=w>1`, set `b=floor(v/w)*w`, `h=min(w,Y-b)`, `r=u+(v-b)*X`.
   The mapped tile is `(x,y)=(floor(r/h), b+r%h)`; this is a bijection even on a short
   last band. Negative WGM exchanges the axes and 0/1 bypass this device permutation
@@ -38,7 +40,8 @@ at `5219c8286c3`; `gen/` is `TL/tensilelite/`. Script paths are relative to
   The stagger then rotates **both** streams (`gen/KernelWriter.py:3192,3564-3575`). With
   `GSU=1`, step `D=DepthU`, shift `d`, halving `U` until `U*2^d <= floor(K/D)` gives the
   effective click count. Mapping 0 starts at `(x & (U-1))*2^d` steps when active. Mapping 1
-  uses `y`, 2 uses the batch coordinate and 3 combines the coordinates into a serial index
+  uses `y`; 3 combines the coordinates into a serial index. Mapping 2 selects `WorkGroup2`
+  only when `len(IndicesBatch)>2`; here it falls through to the constant `-1` like mapping 4
   (`gen/KernelWriterAssembly.py:8487-8562,8589-8640,15340-15391`). The shift is derived,
   not a byte stride passed verbatim (`gen/SolutionStructs/Solution.py:5531-5548`).
 * [V] Uniform summation order (USO) promises both row and column equivalence
@@ -89,6 +92,7 @@ is bitwise equality to that same dense USO kernel**, not to its staggered run.
 `(z+(x%32)*G) % (2*K)`. The new A phase is `z+x*G`. These are congruent for every
 `P` dividing both `32*G` and `2*K`. The identity survives wrap, vector offsets and any
 co-resident subset. It applies to the address stream, not necessarily the issue times.
+Consecutive A panels visit `P/gcd(P,G)` classes before repeating, versus one for dense USO.
 The activation B is shared across x; preserving a different B phase per x would require
 replication, a different schedule or an additional mechanism. No such cost is hidden here.
 
@@ -137,14 +141,21 @@ one off. If the working set is already cache-resident or compute hides all the e
 the model instead has zero exposed penalty. If only one distinct A panel is resident,
 `R=h=1`. More depth dilutes the two-step term, more concurrent distinct panels can
 increase `R/h` up to the class count, and a short final cohort must be counted separately.
+WGM affects the counts through cohort membership. At fixed logical byte, vector width,
+prefetch distance, LDS use and occupancy alone add **zero** distinct dense start residues.
+They can affect co-issue and latency hiding. In this model, with counts held fixed,
+the exposed fraction scales as `prefetch * DepthU / K`; no independent time coefficient
+for vector width or LDS is identified. A genuine split changes the reduction graph.
 For loops too short to sustain 32 clicks, nonaligned K, split or partial tiles the
 prototype makes no prediction. No result below is to be generalized to those regimes.
 
 ## CPU gate and test protocol
 
-[V] Targeted phase 1 only. `build.sh` follows `../../notes/baseline-gfx1201.md` with
+[V] Targeted phase 1 only. `build.sh:1-43` follows [baseline-gfx1201.md](baseline-gfx1201.md) with
 the five `gfx1201/*/*Alik_Bljk_HHS*` logic files, keeping assembly comments and temporaries.
 BLIS was unavailable, so this used system BLAS/LAPACK and `HIPBLASLT_ENABLE_BLIS=OFF`.
+The configure log recorded revision `0bb50977779.dirty`; that commit, `5219c8286c3`
+and the generator checkpoint `b020c86a9d0` all have hipBLASLt tree `f4e5aaf1224`.
 The unmodified CMake wheel and its private copy use the same locally rebuilt native
 rocisa binding (StinkyTofu linked in); no change to a native pass. `panels.py:stage`
 injects the three instructions **only for the three full symbols** in a scratch copy
@@ -184,7 +195,7 @@ groups each row by `k % 9` and forms all reference dot products exactly: all par
 are integers of magnitude ≤14336, so FP32 can represent them exactly. This dedicated
 client validates the private layout, which the stock dense client cannot supply.
 
-[V] `run.sh` takes the shared lock per case, checks `rocm-smi`, the project busy check
+[V] `run.sh:1-28` takes the shared lock per case, checks `rocm-smi`, the project busy check
 and open device handles. `experiment.py:bench,report` uses all six orders of the same
 three arms, each immediately reversed: every pair occurs in ABBA or BAAB order.
 Three waiting clients take turns; only one submits work at a time. Each slot has a
@@ -290,3 +301,65 @@ tiles can hide traffic with arithmetic [H]. The 0% prediction for panel/on misse
 least gate128. Matching A residues does not match B phases, the cache working set,
 issue timing, or necessarily actual DRAM channels. No performance counters measured them.
 These are reasons to reject a universal time prediction, not to fit a new channel count.
+
+## What remains open
+
+**Do not deploy this as a dense replacement.** [D] The extra storage is `(X-1)*256`
+bytes, 0.012–0.049% of dense A here (`client.cpp:run`, `panels.py:CASES`). This excludes
+any retained dense copy. Even the same gate weights need incompatible layouts: `Tm=64`
+for gate128 versus 256 for gate512. A single copy with gaps every 64 rows would require
+intra-tile address adjustments in the 256-row kernel, not just the descriptor edit.
+A real implementation needs an explicit layout tag, matching packer, dispatch guards
+and a lifetime/invalidation policy. Against dense USO, reuse pays for a separate pack
+only if `uses > pack_time / (time_off - time_panel)` with positive savings. Packing was
+not timed. Against stagger-on, gate128 already loses **before** packing.
+
+**Would specializing away the wrap recover the remaining loss?** [V] USO clamps runtime
+bits, not `staggerUCode` in the generator (`gen/KernelWriter.py:8547-8569`). With these
+zeroed arguments the wrap targets are 2, or 1 for the direct-to-register operand; the
+steady loop runs only while its counter exceeds 2. It still emits a comparison and two
+selects per operand per step (`gen/KernelWriterAssembly.py:8690-8710,15333-15354,15394-15406`).
+`panels.py:loop_counts` counts from `label_LoopBeginL` through the back edge in the
+generated `panel/build_tmp/PANEL/assembly/` files. Scalar counts include waits and delays.
+
+|assembly file and lines|steps per body|scalar / all instructions|wrap compares + selects per body|
+|---|---:|---:|---:|
+|`*O1nEbg*.s:2110-2476` (q128, down128)|2|112 / 196|12|
+|`*w0K2Jw*.s:2178-2666` (gate128)|2|128 / 260|12|
+|`*HyA0Bd*.s:2195-2403` (gate512)|1|46 / 102|6|
+
+[D] This is `6*(I-2)` redundant steady-loop instructions per wave, not a latency estimate
+or a license to delete the drain or tail correction. [H] If a fraction `f` of gate128's
+time scaled with steady-loop instruction count, deleting just those instructions would
+save `f*12/260` of panel time. Closing +1.14% requires `f >= (1-1/1.0114)*260/12 ≈ 24%`.
+The scalar work is interleaved with matrix and memory operations; neither the assembly
+nor these timings identify `f`. No further GPU trial or gain is claimed for this separate
+remove-node edit.
+
+## Reproduce
+
+From the repo root with Python 3 and `msgpack`, replay the derivation and all recorded
+block statistics without a build or GPU (`panels.py:predict`, `experiment.py:blocks,report`):
+
+```bash
+tools=polymorphic-tensile/tools/codex_remap
+python3 -B "$tools/panels.py" predict
+python3 -B "$tools/experiment.py" report --recorded
+```
+
+For a new run use the local build prerequisites in [baseline-gfx1201.md](baseline-gfx1201.md)
+and fresh `~/pt-build/codex-remap` and `~/pt-data/codex-remap` directories. Keep existing
+runs separate: `experiment.py:bench` refuses to replace timing files and requires a
+verification stamp for the current binaries. Never export the private library path to
+other clients. `run.sh:1-28` acquires `orchestration/gpu-lock.sh` internally per case.
+
+```bash
+tools=polymorphic-tensile/tools/codex_remap
+"$tools/build.sh"
+"$tools/client.sh"
+python3 -B "$tools/panels.py" check
+"$tools/run.sh" verify
+"$tools/run.sh" bench
+"$tools/run.sh" confirm
+python3 -B "$tools/experiment.py" report
+```

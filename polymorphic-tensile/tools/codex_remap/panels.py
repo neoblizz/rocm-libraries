@@ -139,6 +139,16 @@ def normalize(text):
     return re.sub(r"label_[A-Za-z0-9_]+", lambda match: labels.setdefault(match[0], f"LBL{len(labels)}"), text)
 
 
+def loop_counts(assembly):
+    body = assembly.split("label_LoopBeginL:\n", 1)[1].split("// restart LoopL", 1)[0]
+    instructions = re.findall(r"^[a-z].*$", body, re.M)
+    steps = body.count("// dec counterL")
+    scalar = sum(line.startswith("s_") for line in instructions)
+    wrap = sum("// Is this the wrapIter?" in line or "sgprWrapU" in line for line in instructions)
+    assert steps and wrap == 6 * steps
+    return f"main loop: {steps} steps, {len(instructions)} instructions, {scalar} scalar, {wrap} wrap checks/selects"
+
+
 def check():
     expected = {item["kernelName"] for item in solutions(DENSE).values()}
     assert solutions(DENSE) == solutions(PANEL)
@@ -169,6 +179,7 @@ def check():
             f"s_add_u32 s[sgprSrdA+0], s[sgprSrdA+0], {temp}",
             "s_addc_u32 s[sgprSrdA+1], s[sgprSrdA+1], 0",
         ]
+        print(name, loop_counts(contents[2]))
         changed.add(symbol)
     assert changed == expected
     print(f"Assembly files: {len(entries[0])}; control differences: 0; panel differences: {len(changed)}")

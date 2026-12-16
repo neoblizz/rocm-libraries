@@ -1,11 +1,11 @@
-Phase: BUILD
-Done: Primary and precision A/B reported, with offline replay. Gate128 missed parity. No steering file present.
-Next: Check the USO-only closure on CPU: can the same kernel drop its now-dead wrap path? Only validate if the loop diff supports a prediction.
-Blockers: No workflow blocker. Placement alone is not a complete speed fix.
-Last-updated: 2026-12-16T00:08:14-08:00
+Phase: WRITEUP
+Done: Model, scratch prototype, CPU assembly comparison, both-axis verification, primary and precision A/B, offline replay, limitations and reproduction recipe. No steering file present.
+Next: Check base ancestry and run finalize-history.sh before closing the session.
+Blockers: None for the study. Six redundant wrap instructions per steady K step do not establish a further latency gain.
+Last-updated: 2026-12-16T00:12:17-08:00
 
 Summary:
-- Target: same incumbent, two-sided bitwise equivalence on gfx1201.
-- Gate128 +1.14% vs stagger-on, above 0.48 pp paired SD. Q128 noisy, median +3.29%.
-- PanelPitchA maps each weight tile to a physical panel with a 256-byte gap; needs packed weights.
-- Both axes pass; 40,894,464 outputs bitwise equal to USO. Paired median time −3.31% to −37.39% vs dense USO.
+- PanelPitchA: same three gfx1201 kernels, 256-byte gaps between packed weight tiles, fixed K order.
+- Both axes pass; 40,894,464 outputs bitwise equal to dense USO.
+- Paired median latency 3.31–37.39% below dense USO; packing excluded.
+- Not at parity: gate128 +1.14% vs stagger-on, paired SD 0.48 pp; q128 noisy.
