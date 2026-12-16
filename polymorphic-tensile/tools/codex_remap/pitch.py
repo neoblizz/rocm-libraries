@@ -12,7 +12,7 @@ def leading_b(case):
 
 
 def peak(case, cohort, arm):
-    """First-step load in FP16 row equivalents, deduplicating A by x and B by y."""
+    """Loop-amortized charge, not the literal number of distinct first-step reads."""
     panels = {tile for tile, _ in cohort}
     shares = Counter(column for _, column in cohort)
     buckets = Counter()
@@ -30,6 +30,17 @@ def peak(case, cohort, arm):
             raise ValueError(arm)
     assert sum(buckets.values()) == len(panels) * case.height + len(shares) * case.width
     return max(buckets.values())
+
+
+def distinct_start(case):
+    order = list(tile_order(case.rows // case.height, case.tokens // case.width))[:UNITS]
+    buckets = Counter()
+    for tile in {tile for tile, _ in order}:
+        buckets[tile * GAP % PERIOD] += case.height
+    slices = {(column, tile % 32) for tile, column in order}
+    for _, start in slices:
+        buckets[start * GAP % PERIOD] += case.width
+    return len(slices), max(buckets.values())
 
 
 def predict(case, capacity=UNITS):
@@ -56,6 +67,7 @@ def predict(case, capacity=UNITS):
 if __name__ == '__main__':
     print('problem cohort ldb  panel/on  pitch/on  pitch/panel  peaks[groups:on/panel/pitch]')
     for name, case in CASES.items():
+        print(name, 'literal step 0 on, B slices and peak:', *distinct_start(case))
         for capacity in (UNITS, UNITS // 2):
             peaks, deltas = predict(case, capacity)
             print(name, capacity, leading_b(case), *(f'{change:+.3f}%' for change in deltas),

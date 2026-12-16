@@ -63,7 +63,7 @@ Origami term. Zero exposed overhead is the complete-hiding limit.
 
 [D/H] `python3 -B polymorphic-tensile/tools/codex_remap/pitch.py` (`peak,predict`):
 
-|case M×N×K|full → scoped|ldb|first peak on/panel/pitch|panel/on|pitch/on|pitch/panel|
+|case M×N×K|full → scoped|ldb|first cohort charged peak on/panel/pitch|panel/on|pitch/on|pitch/panel|
 |---|---|---:|---:|---:|---:|---:|
 |q128 4096×128×4096|10613 → 739|4224|136/256/136|+2.679%|0.000%|−2.609%|
 |down128 4096×128×14336|10613 → 739|14464|136/256/136|+0.781%|0.000%|−0.775%|
@@ -77,6 +77,15 @@ down128 and gate512 signs already warn against treating the model as calibrated.
 If pitch/panel does not fall, the B hypothesis has not explained that case. Even
 an improvement cannot identify hardware channel bits. The pitch/on predictions
 exclude **both** layout conversions; an ordinary dense activation is not free.
+
+**Pre-measurement sensitivity (02:02 review).** [D] The charged peak assumes perfect
+cross-time B sharing. It is not an instantaneous address count. At step zero count
+each distinct `(y, x%32)` once on, not just `y`. `pitch.py:distinct_start` finds
+64/64/32/64 B slices and peaks **384/384/512/1536** for the first 64 workgroups in
+table order. Panel and pitch still have one B slice per y. Thus parity is a
+prediction under one reuse assumption, **not** a consequence of residue equality.
+Leave that model frozen. The direct pitch/panel contrast does not change assumptions
+about how many distinct B starts are shared between the two arms.
 
 ### Frozen test and decision rule
 
@@ -108,8 +117,30 @@ exclude **both** layout conversions; an ordinary dense activation is not free.
    **[−1.00%, +1.00%]**. A resolved win outside the band is not a regression. Report
    results exceeding one paired SD for review, not as automatic acceptance. Wide
    intervals are inconclusive, not ties. Contrast pitch/panel directly, not by
-   subtracting measurements from different sessions.
+   subtracting measurements from different sessions. Report sensitivity by ten-block
+   lock acquisition as well: 8 or 3 clusters need not be 80 or 30 independent blocks.
 5. Separately time one-time weight packing, activation packing, and the complete
    per-call paths. Charge both payload reads and writes. A native pitched producer
    can avoid the B copy; a dense producer cannot. Compare to option B and column
    mode using their own matched controls, not as additional search candidates.
+
+## Implementation and CPU gate
+
+[V] `client.cpp:run` changes one descriptor field for pitch vs panel. `Packing::host`
+copies contiguous panels; `copyPanels` and `Packing::device` perform the identical
+out-of-place scatter in 4096-byte chunks. All panel payloads, including one B column,
+are multiples of 4096 here. `paired.py:expected,audit,validate_gate` check both actual
+argument words and each full launched symbol from the debug dump. `experiment.py:fingerprint`
+covers both library trees including `.dat` files, the client and both host libraries.
+The fixed UID identifies the **incumbent metadata**, not the private pack ABI; the
+objects must be distinguished independently. `paired.py:schedule` specifies the
+slot order. Each event slot warms two sub-batches; the inter-slot gap is 15 ms.
+Separately, ten mirrored cost blocks time on, off, pitch, A and B device packs, B
+pack + pitch, and A + B packs + pitch. Time a preallocated CPU A pack once per block.
+
+[M] `build.sh --r2` on the local workstation, starting revision `736720fa6e1`, same
+hipBLASLt tree as the previous study. Private CMake native bindings, `ROCISA_BACKEND=rocisa`.
+`panels.py:check` compared **732** assembly files per side: zero control differences,
+including byte-identical unbundled target code, and just the three expected five-instruction
+insertions already [shown in round one](codex-remap.md#cpu-gate-and-test-protocol).
+No extra assembly variant for B. Pattern check skipped: no harness database.

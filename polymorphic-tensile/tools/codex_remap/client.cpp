@@ -1,14 +1,16 @@
-// Usage: run.sh verify or run.sh bench (private panel layout; not a general hipBLASLt client).
+// Usage: run.sh verify|bench or paired.sh verify|bench|cost (private layouts only).
 #include <hip/hip_runtime.h>
 #include <hipblaslt/hipblaslt-ext.hpp>
 #include <hipblaslt/hipblaslt.h>
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
+#include <iomanip>
 #include <iostream>
 #include <stdexcept>
 #include <string>
@@ -66,18 +68,147 @@ static bool different(Half left, Half right)
     return std::memcmp(&left, &right, sizeof(Half)) != 0;
 }
 
+static __global__ void copyPanels(const uint4* source, uint4* destination, unsigned int width,
+                                  unsigned int pitch)
+{
+    unsigned int offset = blockIdx.x * blockDim.x + threadIdx.x;
+    destination[blockIdx.y * pitch + offset] = source[blockIdx.y * width + offset];
+}
+
+struct Packing
+{
+    int panels;
+    size_t width, padding;
+    Buffer& dense;
+    Buffer& packed;
+
+    size_t extent() const { return panels * width + (panels - 1) * padding; }
+
+    void host(const Half* source, Half* destination) const
+    {
+        for(int panel = 0; panel < panels; ++panel)
+            std::memcpy(destination + panel * (width + padding), source + panel * width,
+                        width * sizeof(Half));
+    }
+
+    void device(hipStream_t stream) const
+    {
+        constexpr int vectors = 256;
+        constexpr int elements = sizeof(uint4) / sizeof(Half);
+        require(width % (vectors * elements) == 0 && padding % elements == 0, "invalid copy shape");
+        copyPanels<<<dim3(width / (vectors * elements), panels), vectors, 0, stream>>>(
+            reinterpret_cast<const uint4*>(dense.data), reinterpret_cast<uint4*>(packed.data),
+            width / elements, (width + padding) / elements);
+        check(hipGetLastError());
+    }
+
+    void upload(const std::vector<Half>& input, bool convert, bool verify, hipStream_t stream) const
+    {
+        require(input.size() == panels * width, "invalid dense extent");
+        check(hipMemcpy(convert ? dense.data : packed.data, input.data(), input.size() * sizeof(Half),
+                        hipMemcpyHostToDevice));
+        if(!convert)
+            return;
+        const size_t bytes = extent() * sizeof(Half);
+        check(hipMemsetAsync(packed.data, 0xff, bytes, stream));
+        device(stream);
+        check(hipStreamSynchronize(stream));
+        if(verify)
+        {
+            std::vector<Half> expected(extent()), observed(extent());
+            std::memset(expected.data(), 0xff, bytes);
+            host(input.data(), expected.data());
+            check(hipMemcpy(observed.data(), packed.data, bytes, hipMemcpyDeviceToHost));
+            require(std::memcmp(expected.data(), observed.data(), bytes) == 0, "incorrect packed bytes");
+        }
+    }
+};
+
+template <typename Launch>
+static void pairedTimes(hipStream_t stream, Launch launch, const Packing& weights,
+                        const Packing& inputs, const std::vector<Half>& hostA, bool allowPacking)
+{
+    std::array<hipEvent_t, 8> events;
+    for(auto& event : events)
+        check(hipEventCreate(&event));
+    std::vector<Half> offline(allowPacking ? weights.extent() : 0);
+    check(hipStreamSynchronize(stream));
+    std::cout << std::setprecision(10) << "READY" << std::endl;
+    int iterations;
+    std::string task;
+    while(std::cin >> task >> iterations && iterations > 0)
+    {
+        if(allowPacking && task == "host")
+        {
+            const auto start = std::chrono::steady_clock::now();
+            weights.host(hostA.data(), offline.data());
+            const auto end = std::chrono::steady_clock::now();
+            auto micros = std::chrono::duration<double, std::micro>(end - start).count();
+            for(int panel = 0; panel < weights.panels; ++panel)
+                require(std::memcmp(&offline[panel * (weights.width + weights.padding)],
+                                    &hostA[panel * weights.width], weights.width * sizeof(Half)) == 0,
+                        "incorrect host pack");
+            std::cout << "TIME host 1 " << micros << std::endl;
+            continue;
+        }
+        require(task == "gemm" || (allowPacking && (task == "packA" || task == "packB"
+                    || task == "withB" || task == "withAB")), "unexpected timing task");
+        const bool packA = task == "packA" || task == "withAB";
+        const bool packB = task == "packB" || task == "withB" || task == "withAB";
+        const bool multiply = task != "packA" && task != "packB";
+        auto batch = [&] {
+            for(int iteration = 0; iteration < iterations; ++iteration)
+            {
+                if(packA)
+                    weights.device(stream);
+                if(packB)
+                    inputs.device(stream);
+                if(multiply)
+                    launch();
+            }
+        };
+        batch();
+        batch();
+        check(hipEventRecord(events.front(), stream));
+        for(size_t section = 1; section < events.size(); ++section)
+        {
+            batch();
+            check(hipEventRecord(events[section], stream));
+        }
+        check(hipEventSynchronize(events.back()));
+        std::cout << "TIME " << task << ' ' << iterations;
+        for(size_t section = 1; section < events.size(); ++section)
+        {
+            float elapsed;
+            check(hipEventElapsedTime(&elapsed, events[section - 1], events[section]));
+            std::cout << ' ' << 1000.0 * elapsed / iterations;
+        }
+        std::cout << std::endl;
+    }
+    for(auto event : events)
+        check(hipEventDestroy(event));
+}
+
 static int run(int argc, char** argv)
 {
-    require(argc == 11, "use run.sh");
+    const bool paired = argc == 13;
+    require(argc == 11 || paired, "use run.sh or paired.sh");
     const std::string action = argv[1], arm = argv[2], symbol = argv[9];
     const int rows = std::stoi(argv[3]), tokens = std::stoi(argv[4]), depth = std::stoi(argv[5]);
     const int height = std::stoi(argv[6]), index = std::stoi(argv[7]), gap = std::stoi(argv[8]);
-    const bool panel = arm == "panel";
-    require(panel || arm == "off" || arm == "on", "unknown arm");
-    require(action == "verify" || action == "bench", "unknown action");
-    require((rows == 4096 || rows == 14336) && (tokens == 128 || tokens == 512)
-                && (depth == 4096 || depth == 14336) && (height == 64 || height == 256)
-                && gap == 256 && rows % height == 0,
+    const bool pitch = paired && arm == "pitch";
+    const bool panel = arm == "panel" || pitch;
+    const bool stagger = arm == "on" || (paired && arm == "null");
+    const bool verify = action == "verify";
+    const int leadingB = paired ? std::stoi(argv[12]) : depth;
+    require(panel || arm == "off" || stagger, "unknown arm");
+    require(verify || action == "bench" || (paired && action == "cost"), "unknown action");
+    require(gap == 256 && leadingB == depth + (pitch ? 128 : 0)
+                && ((rows == 4096 && tokens == 128 && (depth == 4096 || depth == 14336)
+                      && index == 739 && height == 64)
+                    || (rows == 14336 && depth == 4096
+                        && ((tokens == 128 && index == 601 && height == 64)
+                            || (tokens == 512 && index == 784 && height == 256)))),
             "unsupported panel geometry");
     const char* library = std::getenv("HIPBLASLT_TENSILE_LIBPATH");
     require(library && std::string(library).ends_with(panel ? "/panel/library/gfx1201" : "/release/Tensile/library/gfx1201"),
@@ -99,14 +230,14 @@ static int run(int argc, char** argv)
     check(hipblasLtCreate(&handle));
     hipblasLtMatrixLayout_t weights, activations, output;
     check(hipblasLtMatrixLayoutCreate(&weights, HIP_R_16F, depth, rows, depth));
-    check(hipblasLtMatrixLayoutCreate(&activations, HIP_R_16F, depth, tokens, depth));
+    check(hipblasLtMatrixLayoutCreate(&activations, HIP_R_16F, depth, tokens, leadingB));
     check(hipblasLtMatrixLayoutCreate(&output, HIP_R_16F, rows, tokens, rows));
     hipblasLtMatmulDesc_t operation;
     check(hipblasLtMatmulDescCreate(&operation, HIPBLAS_COMPUTE_32F, HIP_R_32F));
     hipblasOperation_t transpose = HIPBLAS_OP_T, normal = HIPBLAS_OP_N;
     check(hipblasLtMatmulDescSetAttribute(operation, HIPBLASLT_MATMUL_DESC_TRANSA, &transpose, sizeof(transpose)));
     check(hipblasLtMatmulDescSetAttribute(operation, HIPBLASLT_MATMUL_DESC_TRANSB, &normal, sizeof(normal)));
-    int32_t uso = arm != "on";
+    int32_t uso = !stagger;
     check(hipblasLtMatmulDescSetAttribute(
         operation, HIPBLASLT_MATMUL_DESC_UNIFORM_SUMMATION_ORDER_EXT, &uso, sizeof(uso)));
     hipblasLtMatmulPreference_t preference;
@@ -118,7 +249,17 @@ static int run(int argc, char** argv)
     int returned = 0;
     check(hipblasLtMatmulAlgoGetHeuristic(handle, operation, weights, activations, output, output,
                                           preference, 1, &result, &returned));
-    require(returned == 1, "no incumbent");
+    const int heuristic = returned == 1 ? hipblaslt_ext::getIndexFromAlgo(result.algo) : -1;
+    require(heuristic == index || pitch, "unexpected dense incumbent");
+    if(paired)
+    {
+        std::vector<int> indices{index};
+        std::vector<hipblasLtMatmulHeuristicResult_t> pins;
+        check(hipblaslt_ext::getAlgosFromIndex(handle, indices, pins));
+        require(pins.size() == 1, "missing pinned solution");
+        check(pins[0].state);
+        result = pins[0];
+    }
     const int selected = hipblaslt_ext::getIndexFromAlgo(result.algo);
     require(selected == index, "incumbent mismatch: " + std::to_string(selected));
     const float alpha = 1.0f, beta = 0.0f;
@@ -126,34 +267,40 @@ static int run(int argc, char** argv)
     check(hipblaslt_ext::matmulIsAlgoSupported(handle, operation, &alpha, weights, activations,
                                                &beta, output, output, result.algo, workspace));
     require(hipblaslt_ext::getKernelNameFromAlgo(handle, result.algo) == symbol, "symbol mismatch");
+    const auto uid = hipblaslt_ext::getUidFromAlgo(handle, result.algo);
+    require(!paired || (uid && uid == std::stoull(argv[11])
+                          && hipblaslt_ext::getIndexFromAlgo(result.algo) == index), "pin changed");
     require(workspace == 0, "unexpected workspace");
 
     const size_t padding = gap / sizeof(Half);
     const size_t weightSize = size_t(rows) * depth + (rows / height - 1) * padding;
     const size_t outputSize = size_t(rows) * tokens;
-    std::vector<Half> hostA(weightSize), hostB(size_t(tokens) * depth), hostD(outputSize);
-    Buffer deviceA(weightSize), deviceB(hostB.size()), deviceD(outputSize);
+    std::vector<Half> hostA(size_t(rows) * depth), hostB(size_t(tokens) * depth), hostD(outputSize);
+    Buffer deviceA(weightSize), deviceB(hostB.size() + (tokens - 1) * padding), deviceD(outputSize);
+    Buffer denseA(hostA.size()), denseB(hostB.size());
+    const Packing packA{rows / height, size_t(height) * depth, padding, denseA, deviceA};
+    const Packing packB{tokens, size_t(depth), padding, denseB, deviceB};
     auto launch = [&] {
         check(hipblasLtMatmul(handle, operation, &alpha, deviceA.data, weights, deviceB.data,
                               activations, &beta, deviceD.data, output, deviceD.data, output,
                               &result.algo, nullptr, 0, stream));
     };
     std::cout << "CONFIG arm=" << arm << " solution=" << selected << " uso=" << uso
+              << " uid=" << uid << " heuristic=" << heuristic << " ldb=" << leadingB
               << " gpu=" << props.gcnArchName << " units=" << units << " reported=" << props.multiProcessorCount
               << " lds=" << props.sharedMemPerMultiprocessor << " runtime=" << runtime
               << " driver=" << driver << " maxClockKHz=" << props.clockRate << '\n';
     std::ofstream dump;
-    if(action == "verify")
+    if(verify)
         dump.open(argv[10], std::ios::binary);
     for(const std::string mode : {"integer", "row", "col", "general"})
     {
-        if(action == "bench" && mode != "general")
+        if(!verify && mode != "general")
             continue;
-        std::memset(hostA.data(), 0xff, weightSize * sizeof(Half));
         std::vector<std::array<int, 9>> partial(rows);
         for(int row = 0; row < rows; ++row)
         {
-            size_t base = size_t(row) * depth + (panel ? (row / height) * padding : 0);
+            size_t base = size_t(row) * depth;
             for(int inner = 0; inner < depth; ++inner)
             {
                 Half value = sample(mode == "row" ? 0 : row, inner, 0xa5a5a5a5);
@@ -171,39 +318,47 @@ static int run(int argc, char** argv)
                 hostB[size_t(column) * depth + inner] = mode == "integer"
                     ? Half((column >> (inner % 9)) & 1 ? 1 : -1)
                     : sample(mode == "col" ? 0 : column, inner, 0x5a5a5a5a);
-        check(hipMemcpy(deviceA.data, hostA.data(), weightSize * sizeof(Half), hipMemcpyHostToDevice));
-        check(hipMemcpy(deviceB.data, hostB.data(), hostB.size() * sizeof(Half), hipMemcpyHostToDevice));
-        check(hipMemset(deviceD.data, 0xff, outputSize * sizeof(Half)));
-        if(action == "bench")
+        packA.upload(hostA, panel, verify, stream);
+        packB.upload(hostB, pitch, verify, stream);
+        if(!verify)
+        {
+            check(hipMemsetAsync(deviceD.data, 0xff, outputSize * sizeof(Half), stream));
             break;
-        launch();
-        check(hipStreamSynchronize(stream));
-        check(hipMemcpy(hostD.data(), deviceD.data, outputSize * sizeof(Half), hipMemcpyDeviceToHost));
-        size_t mismatches = 0;
-        for(int column = 0; column < tokens; ++column)
-            for(int row = 0; row < rows; ++row)
-            {
-                const Half actual = hostD[size_t(column) * rows + row];
-                require(__builtin_isfinite(float(actual)), "nonfinite output");
-                if(mode == "integer")
+        }
+        for(int trial = 0; trial < (paired ? 2 : 1); ++trial)
+        {
+            check(hipMemsetAsync(deviceD.data, trial ? 0x7e : 0xff, outputSize * sizeof(Half), stream));
+            launch();
+            check(hipStreamSynchronize(stream));
+            check(hipMemcpy(hostD.data(), deviceD.data, outputSize * sizeof(Half), hipMemcpyDeviceToHost));
+            size_t mismatches = 0;
+            for(int column = 0; column < tokens; ++column)
+                for(int row = 0; row < rows; ++row)
                 {
-                    int expected = 0;
-                    for(int bit = 0; bit < 9; ++bit)
-                        expected += ((column >> bit) & 1 ? 1 : -1) * partial[row][bit];
-                    mismatches += different(actual, Half(expected));
+                    const Half actual = hostD[size_t(column) * rows + row];
+                    require(__builtin_isfinite(float(actual)), "nonfinite output");
+                    if(mode == "integer")
+                    {
+                        int expected = 0;
+                        for(int bit = 0; bit < 9; ++bit)
+                            expected += ((column >> bit) & 1 ? 1 : -1) * partial[row][bit];
+                        mismatches += different(actual, Half(expected));
+                    }
+                    if(mode == "row")
+                        mismatches += different(actual, hostD[size_t(column) * rows]);
+                    if(mode == "col")
+                        mismatches += different(actual, hostD[row]);
                 }
-                if(mode == "row")
-                    mismatches += different(actual, hostD[size_t(column) * rows]);
-                if(mode == "col")
-                    mismatches += different(actual, hostD[row]);
-            }
-        dump.write(reinterpret_cast<const char*>(hostD.data()), outputSize * sizeof(Half));
-        require(dump.good(), "cannot save output");
-        std::cout << "CHECK mode=" << mode << " mismatches=" << mismatches << '\n';
-        require(mismatches == 0 || (arm == "on" && (mode == "row" || mode == "col")), "incorrect output");
+            dump.write(reinterpret_cast<const char*>(hostD.data()), outputSize * sizeof(Half));
+            require(dump.good(), "cannot save output");
+            std::cout << "CHECK mode=" << mode << " mismatches=" << mismatches << " trial=" << trial << '\n';
+            require(mismatches == 0 || (stagger && mode == "row"), "incorrect output");
+        }
     }
 
-    if(action == "bench")
+    if(!verify && paired)
+        pairedTimes(stream, launch, packA, packB, hostA, action == "cost" && pitch);
+    else if(action == "bench")
     {
         hipEvent_t start, finish;
         check(hipEventCreate(&start));

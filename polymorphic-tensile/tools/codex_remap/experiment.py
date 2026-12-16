@@ -34,7 +34,7 @@ def protocol(confirm):
 
 
 def invocation(action, arm, case, folder):
-    root = PANEL if arm == "panel" else DENSE
+    root = PANEL if arm in ("panel", "pitch") else DENSE
     item = solutions(root)[case.index]
     args = [CLIENT, action, arm, case.rows, case.tokens, case.depth, case.height, case.index,
             GAP, item["kernelName"], folder / f"{arm}.bin"]
@@ -47,10 +47,15 @@ def invocation(action, arm, case, folder):
 
 def fingerprint(case):
     digest = hashlib.sha256(str(case).encode())
-    for path in [CLIENT, (BUILD / "release/library/libhipblaslt.so"), *(
-        next((root / "library/gfx1201").glob("*SAB*.co")) for root in (DENSE, PANEL)
-    )]:
-        digest.update(path.read_bytes())
+    paths = [CLIENT, BUILD / "release/library/libhipblaslt.so",
+             BUILD / "release/tensilelite/libtensilelite-host.so"]
+    for root in (DENSE, PANEL):
+        files = sorted(path for path in (root / "library").rglob("*") if path.is_file())
+        assert any(".dat" in path.name for path in files) and any(path.suffix == ".co" for path in files)
+        paths.extend(files)
+    for path in paths:
+        digest.update(str(path.relative_to(BUILD)).encode() + b"\0")
+        digest.update(hashlib.sha256(path.read_bytes()).digest())
     return digest.hexdigest()
 
 
