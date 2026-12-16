@@ -3929,6 +3929,60 @@ namespace
         EXPECT_EQ(std::get<1>(solution->calculateAutoStaggerU(both, &hardware, 0, autoWGM)), 0u);
     }
 
+    // Column-only mode keeps the shipped number of distinct K starts. The fp8
+    // llama3-8b kv incumbents at 512 tokens (MT 64x64, DepthU 128, StaggerU 32,
+    // shift 1, mapping 1, M 1024, K 4096) clamp to SU_eff 16 on the device
+    // (32 loops), so the shipped launch has min(16, 8 N tiles) = 8 starts and a
+    // plain re-aim at the 16 M tiles would launch 16. StaggerU 8 keeps 8.
+    // Counts that are not a power of two round up, never down, and nothing
+    // changes when the M axis offers no more starts, or where the host cannot
+    // see the device loop count exactly (GSU > 1, K not a multiple of DepthU).
+    TEST(RowUniformityStreamKRejection_pre_checkin, UsoColumnOnlyKeepsTheShippedStartCount)
+    {
+        const auto hardware = probeHardware();
+        auto       solution = probeSolution();
+        solution->sizeMapping.tileProcessingStrategy = TensileLite::TileProcessingStrategy::None;
+        solution->sizeMapping.macroTile          = TensileLite::dim3(64, 64, 1);
+        solution->sizeMapping.depthU             = 128;
+        solution->internalArgsSupport.staggerU   = true;
+        solution->sizeMapping.staggerUMapping    = 1;
+        solution->sizeMapping.staggerU           = 32;
+        solution->sizeMapping.staggerStrideShift = 1;
+
+        auto resolve = [&](size_t m, size_t n, size_t k, int mode, int16_t gsu) {
+            auto problem = TensileLite::ContractionProblemGemm::GEMM(
+                false, false, m, n, k, m, k, m, 0.0, false, 1);
+            problem.setComputeInputTypeA(rocisa::DataType::Float);
+            problem.setComputeInputTypeB(rocisa::DataType::Float);
+            problem.setParams().setUniformSummationOrder(mode);
+            problem.setParams().setGSU(gsu);
+            const int32_t autoWGM
+                = std::get<0>(solution->calculateAutoWGM(problem, &hardware, /*skgrid=*/0));
+            return solution->calculateAutoStaggerU(problem, &hardware, 0, autoWGM);
+        };
+        using T = std::tuple<size_t, size_t, size_t>;
+        // 16 M tiles, 8 N tiles: 8 shipped starts, kept with StaggerU 8.
+        EXPECT_EQ(resolve(1024, 512, 4096, 2, 0), T(0, 8, 1)) << "shipped 8 starts kept";
+        EXPECT_EQ(resolve(1024, 512, 4096, 0, 0), T(1, 32, 1)) << "mode off is untouched";
+        EXPECT_EQ(resolve(1024, 512, 4096, 1, 0), T(0, 0, 0)) << "two-sided mode still zeroes";
+        // 5 and 7 N tiles round up to 8 starts (16 M tiles would give 16).
+        EXPECT_EQ(resolve(1024, 320, 4096, 2, 0), T(0, 8, 1)) << "5 starts round up to 8";
+        EXPECT_EQ(resolve(1024, 448, 4096, 2, 0), T(0, 8, 1)) << "7 starts round up to 8";
+        // 15 N tiles: rounding up gives 16 = the M axis count, so nothing changes.
+        EXPECT_EQ(resolve(1024, 960, 4096, 2, 0), T(0, 32, 1)) << "15 -> 16 is the plain re-aim";
+        // As many N tiles as SU_eff: equal counts, plain re-aim.
+        EXPECT_EQ(resolve(1024, 2048, 4096, 2, 0), T(0, 32, 1)) << "equal counts";
+        // Fewer M tiles (4) than shipped starts (8): the M axis cannot add starts.
+        EXPECT_EQ(resolve(256, 512, 4096, 2, 0), T(0, 32, 1)) << "too few M tiles";
+        // One N tile: the shipped stagger spread nothing; the re-aim adds starts.
+        EXPECT_EQ(resolve(1024, 64, 4096, 2, 0), T(0, 32, 1)) << "inert shipped stagger";
+        // The device clamp: K 512 is 4 loops, SU_eff 2, so both axes give 2 starts.
+        EXPECT_EQ(resolve(1024, 512, 512, 2, 0), T(0, 32, 1)) << "clamped to equal counts";
+        // Outside the exact host model the plain re-aim is kept.
+        EXPECT_EQ(resolve(1024, 512, 4096, 2, 2), T(0, 32, 1)) << "GSU 2";
+        EXPECT_EQ(resolve(1024, 512, 4000, 2, 0), T(0, 32, 1)) << "K not a multiple of DepthU";
+    }
+
     // A grouped GEMM packs ONE stagger triple for every member, so mixed
     // per-member modes must resolve to the strictest: two-sided dominates
     // column-only, which dominates off -- in either order.

@@ -1711,6 +1711,49 @@ namespace TensileLite
         // varies along both free axes) and 4 (debug) are never left in place.
         if(problem.getParams().uniformSummationOrderColumnsOnly())
         {
+            // Re-aiming a free1-driven stagger at the M tile index also changes
+            // how many distinct K starts the launch has: S = min(SU_eff, number
+            // of driver values), SU_eff being the device clamp of
+            // declareStaggerParms (SU halves while OrigLoopCounter < SU << shift).
+            // When the M axis offers more starts than the shipped launch used,
+            // launch the smallest power of two not below the shipped count
+            // instead (the clamp leaves it unchanged), so a power-of-two shipped
+            // count is kept exactly. Only mapping 1 is rewritten, and only where
+            // the host knows OrigLoopCounter = K / DepthU exactly (GSU 1, not
+            // persistent, one summation index, K a multiple of DepthU, no A2A);
+            // every other launch keeps the plain re-aim below.
+            if(defaultStaggerUMapping == 1 && defaultStaggerU > 1 && !sizeMapping.isPersistent()
+               && problemType.fusedA2A == FusedA2A::Disabled
+               && problem.boundIndices().size() == 1 && sizeMapping.depthU > 0
+               && problem.boundSize(0) % sizeMapping.depthU == 0)
+            {
+                const uint32_t gsu = problem.getParams().gsu() > 0
+                                         ? problem.getParams().gsu()
+                                         : calculateAutoGSU(problem, hardware);
+                if(gsu <= 1)
+                {
+                    dim3 workGroupSize, tiles;
+                    calculateGrid(workGroupSize, tiles, problem);
+                    const uint32_t loops
+                        = static_cast<uint32_t>(problem.boundSize(0) / sizeMapping.depthU);
+                    const uint32_t shift = static_cast<uint32_t>(defaultStaggerUStrideShift) & 31u;
+                    uint32_t       suEff = static_cast<uint32_t>(defaultStaggerU);
+                    while(loops < (suEff << shift))
+                        suEff >>= 1;
+                    auto starts = [suEff](size_t driverValues) {
+                        return (suEff <= 1 || driverValues <= 1)
+                                   ? size_t{1}
+                                   : std::min(static_cast<size_t>(suEff), driverValues);
+                    };
+                    const size_t startsShipped = starts(tiles.y);
+                    const size_t startsColumn  = starts(tiles.x);
+                    size_t       kept          = 1;
+                    while(kept < startsShipped)
+                        kept <<= 1;
+                    if(startsShipped >= 2 && kept < startsColumn)
+                        defaultStaggerU = kept;
+                }
+            }
             defaultStaggerUMapping = 0;
         }
         else if(problem.getParams().uniformSummationOrder() != 0)
