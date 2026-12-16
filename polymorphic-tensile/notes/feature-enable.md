@@ -1,0 +1,437 @@
+# feature-enable: turning on a new feature across a mature shipped library, on the incumbent kernels
+
+Session `feature-enable`, branch `pt/feature-enable`, phase 1 (CPU only; no GPU was used, local or
+remote). Labels: **[V]** verified from source with `path:line`, **[M]** measured on the CPU
+(generator output; still no GPU), **[H]** hypothesis / prediction.
+
+Implementation: `tools/feature_enable.py`. Prediction tables:
+`data/feature_enable_streamk_gfx942.csv`, `data/feature_enable_streamk_gfx950.csv`.
+CPU codegen results: `data/feature_enable_codegen_gfx942.csv`.
+
+---
+
+## 0. The question, and the three sentences that answer it
+
+A feature is developed (Stream-K, work stealing, …) long after a library has been tuned. The
+shipped library has ~10⁵–10⁷ size entries, each pointing at a solution that a months-long campaign
+selected. Re-running that campaign with the feature in the candidate set is the brute-force answer
+and is what this project exists to avoid. The 2026-12-15 22:37 decision also rules out the cheap
+substitute — selecting old experimental kernels that carry the feature — because those were tuned
+against a different baseline and do not compare with the actively tuned grid-based library.
+
+1. **Take the incumbent, edit it, keep its geometry.** For each shipped entry, apply the feature as
+   a graph edit to the *same* solution the library already selects. **[M]** On gfx942 this works:
+   converting a shipped data-parallel incumbent to Stream-K changes 8 derived parameters and leaves
+   MacroTile, DepthU, ThreadTile, WorkGroup, MIWaveTile, the LDS layout, PrefetchGlobalRead and
+   GlobalReadVectorWidth **untouched** — and leaves VGPR and LDS, hence occupancy, untouched too
+   (§3). The edit is local in the parameter graph; that locality is what makes it affordable.
+2. **Most entries are provably inert, and the proof is free.** **[V]** The shipped host itself
+   refuses to run Stream-K on most shapes: `correct_sk_grid_for_partial_tiles` returns the
+   data-parallel grid whenever DP already fills its waves to 80 %
+   (`shared/origami/src/origami/streamk.cpp:351-362`), and the grid ladder collapses to
+   `grid == tiles` whenever K is too short to split. On gfx942 that accounts for **72.4 %** of
+   default-reachable size entries, with a delta of exactly zero and no measurement needed (§4).
+3. **What is left is a bound, not a prediction, and the bound is what you measure.** The structural
+   model gives two ends — the gain if the added parallelism is realised, the loss if the device was
+   already saturated — and it carries no memory-bandwidth term, which is exactly the physics that
+   decides between them. Reporting both ends is the honest output; the guarded short check is what
+   collapses them (§5, §6).
+
+**The saving this buys, stated plainly.** Not "we predicted the speedups". It is: of 38.5 M shipped
+gfx942 size entries, the procedure retires **the overwhelming majority with arithmetic** and hands
+back a check set of **~60 cells** (§6). That is the same split that `notes/graph-edit-procedure.md`
+§0 found for the StaggerU edit — stratification is reliable, magnitude prediction is not — and this
+session reproduces it on an *add-a-node* edit rather than a remove-a-node one.
+
+---
+
+## 1. The procedure
+
+Five steps. Steps 1-4 are free. Step 5 is the only one that costs measurements, and step 6 is
+unconditional.
+
+```
+INPUT: arch A, feature F, shipped logic L for A
+
+1. FORCED CLOSURE          -- what F drags along, on the incumbent, not in the abstract
+     invalidate  <- derived keys cached in the shipped solution that F contradicts
+                    (editing without invalidating these is an ERROR, not a silent wrong answer)
+     forced      <- re-derive the solution and DIFF against the incumbent
+     codegen?    <- is F in the kernel NAME? if yes this is a build, not a data change
+     host?       <- what must the dispatch layer newly supply (args, workspace, grid)?
+
+2. VALIDITY                -- does the edited incumbent still generate?
+     for a sample of incumbents spanning the geometry range:
+         generate base and edited on the CPU; record accept/reject and the reason
+         record d(instructions), d(VGPR), d(LDS), d(SGPR)
+     d(VGPR) = d(LDS) = 0  =>  no occupancy change  =>  the edit cannot regress by occupancy
+
+3. REACHABILITY            -- will the feature actually execute?
+     a node can be present, valid and tuned and still never run (dispatch guards,
+     device properties, host heuristics). Resolve these BEFORE predicting anything.
+
+4. STRATIFY AND BOUND      -- per shipped size entry, from the incumbent's own parameters
+     reproduce the host's own launch decision (grid rule, fallbacks)
+     if the host keeps the incumbent decomposition: delta = 0 exactly, DONE, never measured
+     else: emit TWO ends (full scaling / saturated device) and the stratum
+
+5. CHECK                   -- spend the measurement budget on the strata, not the entries
+     per non-inert stratum, sample across its own predicted range (so a wrong SLOPE shows,
+     not just a wrong mean); >= 4 repeats, ABBA, incumbent as an arm in every cell
+
+6. GUARD                   -- unconditional
+     keep the incumbent unless the edited kernel is MEASURED faster on both mean_us and min_us
+```
+
+Steps 1, 2 and 6 are inherited from `notes/graph-edit-procedure.md` (closure, CPU A/B first,
+incumbent guard). Steps 3 and 4 are what this session adds, and §7 says why neither was needed for
+the StaggerU edit.
+
+### What is different from the remove-a-node edit
+
+| | `clamp:StaggerU=0` (case a) | `add:StreamK` (case b) |
+|---|---|---|
+| in the kernel name? | **no** (`SolutionStructs/Naming.py:81-91`) | **yes** (`Naming.py:234-237`) |
+| so the edit is | a runtime argument change | a build: new code objects |
+| candidate set | the shipped solution pool | the incumbent, edited |
+| binding constraint | the device-side clamp | the **host dispatch layer** (§2.3) |
+| who decides at run time | nobody; the value is passed | the host grid rule, per launch |
+| inert class | device clamp makes `SU_eff = 0` | host returns the data-parallel grid |
+
+The last row is the one that matters most in practice, and it is new: for an add-a-node edit the
+*host* holds a veto that the parameter graph cannot see. `notes/streamk-graph-edit.md` §2.2 found
+this and called for a reachability step; this note makes it step 3 and then shows (§4) that the
+same veto is also the largest single source of provable inertness.
+
+---
+
+## 2. The forced closure of Stream-K on an incumbent
+
+### 2.1 The step the parameter graph does not tell you about: invalidation
+
+**[V]** `_PersistentLoop` is a *derived* field and it is **stored in the shipped solution**. The
+normalizer raises `ValueError("_PersistentLoop disagrees with the derived execution policy")` if
+the cached value contradicts the new policy (`tensilelite/ExecutionPolicy.py:61-62`, written at
+`:282`). An edit that sets `TileProcessingStrategy=StreamK` on a shipped data-parallel solution
+without dropping the cached `_PersistentLoop` **fails outright** — this session hit it on the first
+attempt.
+
+This generalises, and it is worth stating as a rule of the procedure:
+
+> **Step 1 must list the derived keys the shipped artefact caches, not only the parameters the edit
+> forces.** A tuned library is a *snapshot of a derivation*, and a graph edit invalidates part of
+> it. `tools/feature_enable.py` keeps that list in `INVALIDATE_ON_POLICY_EDIT`.
+
+The generator does the same thing internally when the edit is requested explicitly
+(`ExecutionPolicy.py:202-203` pops `_PersistentLoop` when a policy selector is requested and the
+key was not itself requested) — so the mechanism exists; it just is not reachable when you hand it
+a fully-derived state dict, which is exactly what a shipped logic file is.
+
+### 2.2 The closure, derived by diffing
+
+**[M]** `feature_enable.py closure --logic <gfx942 GridBased> --solution 0`, on a shipped
+data-parallel incumbent (MT 64×16, DepthU 64, GSU 1). Re-deriving under the edit changes **8**
+parameters for `StreamK/StaticGrid`, **9** for `Hybrid`, **10** for `Hybrid + WorkQueueStealing`:
+
+| parameter | incumbent | edited | where |
+|---|---|---|---|
+| `TileProcessingStrategy` | `None` | `StreamK` | the edit |
+| `WorkAssignment` | `StaticGrid` | `StaticGrid` / `Hybrid` | the edit |
+| `WorkQueueStealing` | `0` | `1` (sk5_ws only) | the edit |
+| `_PersistentLoop` | `False` | `True` | `ExecutionPolicy.py:282` |
+| `GlobalSplitU` | `1` | **`0`** | `Solution.py:3304-3308` |
+| `_GlobalAccumulation` | `MultipleBuffer` | **`PartialsBuffer`** | `Solution.py:2608` |
+| `InternalSupportParams.SupportUserGSU` | `True` | `False` | `Solution.py:3304-3308` |
+| `InternalSupportParams.SupportStreamKPerTileExtraIters` | `False` | `True` | — |
+| `InternalSupportParams.SupportStreamKArrivalFixup` | `False` | `True` (Hybrid only) | — |
+| `InternalSupportParams.SupportStreamKDynamicUnevenParts` | `False` | `True` (Hybrid only) | — |
+| `InternalSupportParams.SupportStreamKDynamicParallel` | `False` | `True` (Hybrid only) | — |
+| `WorkspaceCheck` | `[4, 0, 1]` | `[4, 0, 0]` | — |
+| `CustomKernel` (name, args, grid) | — | — | §2.3 |
+
+**What does *not* change is the result.** **[M]** `MacroTile0/1`, `DepthU`, `ThreadTile`,
+`WorkGroup`, `MIWaveTile`, `MatrixInstruction`, `PrefetchGlobalRead`, `PrefetchLocalRead`,
+`GlobalReadVectorWidthA/B`, `LocalReadVectorWidth`, `StoreVectorWidth`, every `Lds*` field,
+`StaggerU`/`StaggerUMapping`, `WorkGroupMapping`, `NumThreads`, `ExpandPointerSwap`,
+`DirectToLds*`, `DirectToVgpr*`, the scheduling parameters and the assertions are all **identical**
+between the incumbent and its Stream-K variant. That is the whole premise of the 22:37 decision
+made checkable: the tuned geometry survives the edit intact, so the comparison is against the
+*actively tuned* library and not against a stale catalogue.
+
+### 2.3 The host side of the closure
+
+**[M]** The kernel name gains the tokens `GSU0 PXCCM0 SKFTR0 TPSSK WASG WQS0` (SK3) or
+`… WAH WQS1` (Hybrid + stealing) and loses none of the geometry tokens — so the tile is the same
+kernel and the *code object* is new. **[V]** `Naming.py:234-237`.
+
+**[M]** The kernel-argument list gains `AddressWorkspace`, `AddressFlags`, `ItersPerTile`,
+`MagicNumberItersPerTile`, `MagicShiftItersPerTile`, `SKItersPerWG`, `SKGrid`, `SKTilesAndSplit`
+(the Hybrid variant gains the aliased `Hybrid…Or…` spellings of the same slots — the aliasing is
+**[V]** `Components/StreamK.py:4443-4466`). The launch grid changes
+`TilesXYBatchGSU → PersistentWithBatch`.
+
+Three host obligations follow, and each is a *hard* requirement, not a tuning choice:
+
+1. **Workspace.** `partialTileSize(slots)` plus the flag region
+   (`ContractionSolution.cpp:7949-7958`, `:8002-8004`; `StreamK.hpp:376-383`). **[V]** A launch
+   whose partials do not fit keeps every tile whole (`StreamK.hpp:300-318`) — i.e. the feature
+   silently turns itself off rather than failing, which is a trap for any A/B that does not check.
+2. **Grid.** No longer `tiles`; chosen per launch by `origami::streamk::select_grid_size`
+   (`streamk.cpp:535-571`, the `k_split_aware` rule at `:444-534`). This is shipped host **code**
+   and is used here as a system fact; it is not origami's performance model, which the
+   2026-12-15 22:10 decision keeps out of the active path.
+3. **Device guard.** `NUM_XCD == archCaps.NumXCD` and power-of-two
+   (`tensilelite/src/StreamK.cpp:208-217`); failing it excludes the solution from *selection*
+   (`SolutionLibrary.hpp:123-135`). MI300A (6 XCD) and any partition of an MI300X fail it.
+
+### 2.4 The two hard constraints that are not performance terms
+
+- **[V] GSU is gone.** Any persistent strategy forces `GlobalSplitU = 0`
+  (`Solution.py:3304-3308`). An incumbent with `GSU > 1` was *already* splitting K; the edit does
+  not add a K-split to it, it **replaces** one. That is a different comparison from the GSU=1 case
+  and this note keeps it in its own stratum (S4, §4).
+- **[V] `StreamKAtomic` is refused under USO.** Atomic accumulation is in arrival order and the
+  uniform-summation-order gate rejects it outright (`ContractionSolution.cpp:6889`). Under
+  USO-mandatory this is a `constraint` edge: applied, never searched. It is the coupling point
+  between this case and case (a) — see §7 and `notes/streamk-graph-edit.md` §1.8.
+
+---
+
+## 3. Validity: does the edited incumbent generate? (CPU)
+
+**[M]** `feature_enable.py codegen --arch aquavanjaram --group gfx942/GridBased
+--dataparallel-only --selected-only`. Each row starts from a shipped solution that at least one
+size entry actually selects, overrides only the policy keys, and drives the real TensileLite kernel
+writer on the CPU. Register and LDS numbers are read from each kernel's own metadata.
+
+<!--CODEGEN-TABLE-->
+
+Readings:
+
+<!--CODEGEN-READINGS-->
+
+---
+
+## 4. Stratification: which entries the edit can touch at all
+
+`feature_enable.py predict` walks every `ExactLogic` size entry of the default-reachable rows,
+takes the solution that entry selects as the incumbent, and reproduces the host's own launch
+decision for it. Per-regime tables: `data/feature_enable_streamk_gfx942.csv`,
+`data/feature_enable_streamk_gfx950.csv`.
+
+<!--PREDICT-TABLES-->
+
+---
+
+## 5. The predicted delta, and why it is reported as two ends
+
+Everything in §5 is **[H]**.
+
+### 5.1 The model
+
+For one size entry `(M, N, B, K)` with incumbent `(MT0, MT1, DepthU, GSU, CUOccupancy)` on a device
+with `C` CUs:
+
+```
+T  = ceil(M/MT0) * ceil(N/MT1) * B                 tiles
+I  = ceil(K/DepthU)                                mainloop iterations per tile
+o  = max(CUOccupancy, 1)                           resident workgroups per CU   [V] ContractionSolution.cpp:6543
+S  = C * o                                         workgroup slots
+
+incumbent (data-parallel, GSU = g):
+    grid      = T * g
+    waves     W = ceil(T*g / S)
+    fill         = T*g / (W*S)
+    critical path  P_dp = W * ceil(I/g)            iterations
+
+edited (Stream-K), grid G from the host rule:
+    critical path  P_sk = ceil(T*I / G)            iterations
+```
+
+`G` is not a free parameter: it is `grid_k_split_aware` transcribed from
+`shared/origami/src/origami/streamk.cpp:444-534` into `tools/feature_enable.py:sk_grid`, including
+the `tile_fractions` ladder (`:474`), the k-split ladder (`:511`), the 128 MB fractional-grid
+workspace cap (`:479`), `MIN_ITERS_PER_CU = 8` (`origami/streamk.hpp:112`) and the partial-tile
+correction (`:331-363`).
+
+**The fixup term.** One partial tile costs writing and re-reading `MT0*MT1` accumulator elements.
+One mainloop iteration of that tile moves `(MT0+MT1)*DepthU` elements of A and B. In
+iteration-equivalents:
+
+```
+c_fix = 2 * MT0 * MT1 * bytes(C)  /  ( (MT0+MT1) * DepthU * bytes(A/B) )
+```
+
+Every quantity in `c_fix` comes from the incumbent's own tuned parameters and the problem's element
+sizes. **Nothing in it is fitted.** The number of pieces one tile is cut into on the critical path
+is `f = G/T` for a k-split and `2` for a streaming grid (a workgroup straddles at most two tile
+boundaries, `WorkAssignment.py:813`).
+
+### 5.2 The two ends
+
+```
+delta_scaled     = (P_sk + c_fix)         / P_dp - 1      added parallelism fully realised
+delta_saturated  = (f + 1) * c_fix        / P_dp          device already saturated: only fixup
+delta_best/worst = min/max of the two
+```
+
+The spread between them is not noise and it is not laziness: the model has **no memory-bandwidth
+term**, and bandwidth is precisely what decides whether splitting K across more CUs converts into
+wall-clock. Collapsing the two ends into one number would be inventing that term. So:
+
+- When the two ends are close (`band <= |midpoint|`), the entry is labelled `confidence = point` —
+  the structure determines the answer and the measurement is a confirmation.
+- When they are far apart, it is labelled `confidence = bound` — the structure says only *whether a
+  win is possible*, and the measurement is the experiment, not the confirmation.
+
+**[H] The sharpest falsifiable claim of this note**: for every entry the tool labels inert
+(S0a/S0b/S0c), the measured difference between the incumbent kernel and its Stream-K variant will
+be **below the noise floor**, because the host hands both of them the same decomposition. If a
+measured S0 cell moves, the host-side transcription in `sk_grid` is wrong, and that is a bug in
+this note, not a performance result.
+
+### 5.3 The screening rule
+
+An entry is a **candidate** iff `delta_best < -noise_floor` (default 1.5 points,
+`notes/param-graph.md` §6.3). Candidate means *worth a guarded short check*, never *enable*.
+Nothing is enabled without a measurement; that is the 22:37 decision and §1 step 6.
+
+---
+
+## 6. The guarded-check set
+
+<!--CHECKS-->
+
+---
+
+## 7. Case (a) — StaggerU removal / USO-mandatory on gfx1201 — in the same procedure
+
+Case (a) is the *remove-a-node* instance of the same five steps. The work itself belongs to
+`pt/graph-delta` (`notes/graph-delta.md`) and `pt/staggeru`
+(`notes/graph-edit-procedure.md`, `notes/su0-retune.md`); this section only expresses it in the
+procedure's vocabulary and **does not duplicate it**.
+
+| step | case (a): `uso:mandatory` on gfx1201 | source |
+|---|---|---|
+| 1. forced closure | `clamp(StaggerU,0)`, `clamp(StaggerUMapping,0)`, `clamp(strideShift,0)` at launch; cuts three edges at once — `StaggerU → K_START_SPREAD`, `→ row-uniformity`, `→ column-uniformity` — of which only one is ever wanted | `graph-delta.md` §4.1, `ContractionSolution.cpp:1705-1710` |
+| codegen? | **no**: `StaggerU` is not in the kernel name, so this is a runtime-argument edit — no rebuild, same code object, same solution index | `Naming.py:81-91`; `graph-delta.md` §4.2 |
+| 2. validity | vacuous by construction: a CPU assembly A/B of a codegen-inert edit reports "identical" and means nothing | `graph-edit-procedure.md` §1 |
+| 3. reachability | the device-side clamp already makes `SU_eff = 0` for a whole class of entries; a second inert class is `S(m) = 1`, where the driving axis spans one macro-tile | `staggeru.md` §4.5; `graph-delta.md` §4.3 |
+| 4. stratify and bound | `S = min(SU_eff, tilesAlong(driver))`; the rewire to the orthogonal free axis predicts delta **0** whenever `S(m') >= S(m)`, which is the common LLM-projection case | `graph-delta.md` §4.3, `KernelWriterAssembly.py:8525-8555` |
+| 5. check | measured on gfx1201: forcing the driver onto free0 costs **-0.17 %** against the shipped stagger (noise floor 1.32 %), while cutting the stagger outright costs **+23.0 %** on the same cells | `graph-delta.md` §6 **[M]** |
+| 6. guard | the incumbent guard cut the worst-case `SU=0` arm from **+16.09 %** to **+6.28 %** | `su0-retune.md` Task 3 Finding 4 **[M]** |
+
+Two things transfer from case (a) to case (b) and one does not:
+
+- **Transfers: the guard and the budget discipline.** The guard is what makes a weak magnitude
+  predictor safe to deploy, and it is needed *more* here, because the candidate is a different code
+  object rather than the same kernel with a different argument.
+- **Transfers: the "say which axis / which parameter carries the duty" framing.** Case (a)'s result
+  is that `StaggerUMapping` — a parameter of the *same kernel* — can carry the spread duty after
+  `StaggerU` is cut. Case (b)'s equivalent question is which of the incumbent's own parameters
+  absorbs the loss of `GlobalSplitU`, and §4's S4 stratum is where that lands.
+- **Does not transfer: any delta constant.** Every number in case (a)'s regime model is gfx1201-
+  and StaggerU-specific (`graph-edit-procedure.md` §7).
+
+### The coupling, stated once
+
+**[V]** Under USO, a Stream-K launch is admitted only when every tile folds the same ordered chunk
+list (`StreamK::Static::isRowUniform`, `StreamK.hpp:174-187`), and with `grid < tiles` the host
+packs `skTiles = 0`, degrading Stream-K to persistent data-parallel
+(`uniformOrderDataParallel`, `StreamK.hpp:147-152`). **[H]** So any gfx942 Stream-K rollout must be
+evaluated twice — USO off and USO on — and under USO part of the predicted gain is given back *by
+construction*, in exactly the S2 streaming stratum where the model predicts the gain is real.
+
+---
+
+## 8. What this procedure does not do
+
+- **It does not predict magnitudes.** Where the two ends are far apart it says so (`confidence =
+  bound`) rather than picking a number. The one thing it predicts *exactly* is the inert class, and
+  that prediction is falsifiable (§5.2).
+- **It has no memory-bandwidth model**, which is the single largest gap. Closing it needs either a
+  roofline term per `(arch, dtype, MacroTile)` or the measurements of phase 2.
+- **It has not been validated on hardware.** Phase 1 is CPU-only by design; every number labelled
+  **[H]** in §4-§6 is unmeasured. No MI300X or MI355X was touched.
+- **It assumes the host transcription is faithful.** `sk_grid` is a Python transcription of C++;
+  a divergence would move entries between strata silently. A unit test asserting agreement against
+  the real `origami::streamk::select_grid_size` is the obvious guard and is not written.
+- **`CUOccupancy` is `-1` (unset) in most shipped solutions**, so the model uses `o = 1`, which is
+  what the host does (`std::max(CUOccupancy, 1)`). Where the true occupancy is higher the
+  incumbent's wave count is overstated and the inert class is *under*-counted — the error is in the
+  conservative direction, but it is an error.
+- **Stealing is out of reach on the shipped gfx942 library** and this note does not change that:
+  `WorkQueueStealing` needs a dynamic or hybrid assignment, which gfx942 ships nowhere
+  (`notes/streamk-graph-edit.md` §3.1).
+
+---
+
+## 9. Phase-2 plan (remote MI300X / MI355X)
+
+Phase 2 runs the guarded short checks of §6 and nothing else — no sweeps, no retuning. It was
+**not** started in this session (see STATUS.md).
+
+1. **Build.** One build per architecture with `--logic-filter` scoped to the affected logic
+   directory, containing the incumbent and its Stream-K variant for the §6 cells only. The variants
+   come from `feature_enable.py codegen`, which already proved they generate.
+2. **Host.** One unpartitioned MI300X (8 XCD) and one MI355X, named only in the untracked
+   `~/pt-local/compute.md`. Check GPU usage before starting; use Slurm where present; exclusive
+   access for the timed runs.
+3. **Protocol.** `projects/hipblaslt/harness/PROFILING.md`: ≥ 4 repeats, ABBA-interleaved, report
+   `mean_us` and `min_us`, establish the noise floor on the host before trusting any delta. Do
+   **not** use a tiered harness to compare libraries of different sizes
+   (`notes/param-graph.md` §6.3).
+4. **Order, cheapest first.**
+   1. **Inert control** — a handful of S0a/S0b/S0c cells. Expect no difference. This tests the
+      `sk_grid` transcription and is the cheapest way to find out that the model is wrong.
+   2. **S2 streaming** — the `confidence = point` stratum; this is the one the model claims to
+      predict, so it is the one that can falsify it.
+   3. **S1 k-split** — the `confidence = bound` stratum; the measurement *is* the experiment, and
+      its result is the missing bandwidth term.
+   4. **S4 GSU incumbents** — Stream-K versus the incumbent's own K-split.
+   5. **USO on/off** on the best cells from (2) and (3), per §7.
+5. **Verify the feature actually ran.** Every cell must confirm a non-degenerate grid: the
+   workspace-too-small path (`StreamK.hpp:300-318`) and the USO path
+   (`uniformOrderDataParallel`) both silently fall back to whole tiles, which would make a real
+   difference look like no difference.
+6. **Decide.** Apply the guard of §1 step 6 per entry. Enable only the entries that measured
+   faster; keep the incumbent everywhere else. Report the retained share and the measured geomean,
+   not the predicted one.
+
+---
+
+## 10. Reproducing
+
+```bash
+P=polymorphic-tensile
+R=$P/../projects/hipblaslt/library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full
+
+# 1-2. forced closure + kernel name/argument diff on one shipped incumbent (needs the generator)
+PATH=/opt/rocm/llvm/bin:$PATH PYTHONPATH=<build>/tensilelite/rocisa \
+python3 $P/tools/feature_enable.py closure \
+    --logic $R/aquavanjaram/gfx942/GridBased/aquavanjaram_Cijk_Ailk_Bjlk_BBS_BH_Bias_AuxB_HA_S_SAV_UserArgs.yaml \
+    --solution 0 --variant sk3 --variant sk5 --variant sk5_ws
+
+# 3. validity + cost of the edit over a geometry-spanning sample (CPU, no GPU)
+PATH=/opt/rocm/llvm/bin:$PATH PYTHONPATH=<build>/tensilelite/rocisa \
+python3 $P/tools/feature_enable.py codegen --arch aquavanjaram --group gfx942/GridBased \
+    --dataparallel-only --selected-only --sample 24 \
+    --csv $P/data/feature_enable_codegen_gfx942.csv
+
+# 4-5. stratify the whole library and bound the delta (free, no generator needed)
+python3 $P/tools/feature_enable.py predict --arch aquavanjaram \
+    --summary-csv $P/data/feature_enable_streamk_gfx942.csv
+python3 $P/tools/feature_enable.py predict --arch gfx950 \
+    --summary-csv $P/data/feature_enable_streamk_gfx950.csv
+
+# 6. the guarded-check set (needs the per-entry CSV, which is large: keep it out of git)
+python3 $P/tools/feature_enable.py predict --arch aquavanjaram --group gfx942/GridBased \
+    --csv ~/pt-data/feature-enable/entries_gfx942.csv \
+    --summary-csv $P/data/feature_enable_streamk_gfx942.csv
+python3 $P/tools/feature_enable.py checks \
+    --predictions ~/pt-data/feature-enable/entries_gfx942.csv \
+    --out $P/data/feature_enable_checks_gfx942.csv
+```
+
+Large intermediates live under `~/pt-data/feature-enable/`; only the per-regime tables and the
+check set are committed.
