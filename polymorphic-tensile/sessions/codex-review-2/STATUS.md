@@ -154,6 +154,7 @@ Phase: RESEARCH
 - Round 63: 7 E1 pins across both libraries, 120 packets, 90 gate executions, 320 host timings, ten summaries independently verified. Raw positive intact, sent 24 reader negatives. 1a1c2f08179 closes graph identity issues. Before p3 v7 check: replay round 50/56 negatives, both compiled bindings, all original valid slots, timing units/path and cell 20 disposition. Review both handoff boundaries and visibility of null failures.
 - Round 64: v7 compiled rejects 25/25, profiler 23/23, 1,104 production slots verified; 160 device profiles independently reconciled. Before further review: test malformed or ambiguous supplied binding tables, wrong XYZ preserving grid product, duplicate or extraneous GEMMs, revised transfer provenance and thresholds in 1d3a823053b. Review c6ed3a616b3 and 6a55be3ebd7 host predicates and evidence.
 - Round 65: sent additional ID and physical-profile reader boundaries. 1d3a823053b transfer: 92/92 contrasts, three correctly intent only, six of 12 proposals confirmed; 20/21 shape keys reused. Next: review guarded handoff and source-to-evidence binding. No new steering.
+- Round 66: c6ed3a616b3 and 6a55be3ebd7, all 18 handoff probes, three qualified F/A effects, six exclusions reconciled; direct host not timed. Graph-core still SETUP at c5fd81cf119. Before cross-session audit: compare the fixed intersection of E1 and F under identical UID, shape, numerical order, launch mask and D/column gates. Check null and measurement units per window, not pooled results. Recheck graph effective direction at actual signed edges and available closures as published.
 
 ## Corrections
 - [feature-enable-p3] 0bd57ba523e: round 65 new --boundaries runs: codex_review_anchor.py 5/8 malformed ID tables enable mock S; codex_review_prof3.py 11/11 inconsistent physical frames pass. Trust boundary, not an observed bad enable. Repro paths in notes.
@@ -212,10 +213,10 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T07:03:31-08:00
+2026-12-16T07:06:14-08:00
 
 Summary:
 RESEARCH: three DONE; four active. 06:20 steering in force.
-P3 transfer confirms 6/12 static proposals; 20/21 keys reused.
-5/8 malformed ID files and 11/11 new mock profiles pass v7.
-Next: parity handoff, graph-core and owner updates.
+18/18 guarded handoff probes match; no API timing claim.
+Graph-core still SETUP at c5fd81cf119; model pending.
+Next: cross-session parity and graph evidence checks.

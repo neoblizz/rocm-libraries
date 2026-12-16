@@ -74,7 +74,7 @@ def exact(rows, columns, depth, size):
     return state.hexdigest(), sha(parts[0])
 
 
-def probe(root, name, arm, item, record, start, general, square):
+def probe(root, name, arm, item, record, start, general, square, *, text=None):
     pin, dtype, rows, columns, depth, _ = CASES[name]
     half = dtype == 'hh'
     mode = 0 if arm == 'A' else 2
@@ -84,7 +84,8 @@ def probe(root, name, arm, item, record, start, general, square):
                    staggerUMapping=int(pin != 10475), staggerStrideShift=2 if pin in (10132, 10555) else 1,
                    depthU=32 if pin in (10132, 10555) else 64 if half else 128)
     symbol = item['symbol']
-    text = (root / 'raw' / name / f'{arm}.log').read_bytes().decode()
+    if text is None:
+        text = (root / 'raw' / name / f'{arm}.log').read_bytes().decode()
     lines = text.splitlines()
     grid, original, column = packets(text, dict(kernelName=symbol, sizeMapping=mapping), (rows, columns, depth), [mode])
     word = column if mode else original

@@ -2807,3 +2807,39 @@ absolute log 0.01057). All six guarded static wins appear in 12 static
 proposals, the other six retained incumbent; 11 further keeps. **50% precision**,
 not six prospective wins; 20/21 distinct shape keys already in the earlier
 CDNA studies. No stealing win. Sent findings to both owners.
+
+## Round 66 — [codex-col-parity] 2026-12-16 07:06 PST: review candidate
+
+Predeclared at `dfc523fd0ea` and `bfa71ebb138`. Research `c6ed3a616b3`,
+product review series `c2208e89851`, `63e38335903`, `6a55be3ebd7`. No
+changes made to either. From this worktree (private `r66` copy retains
+`handoff-probes/`, `handoff/{baseline-red,coverage-final}.log`):
+
+```bash
+root="$HOME/pt-data/codex-review-2"; tools=polymorphic-tensile/tools
+python3 -B "$tools/codex_review_colhandoff.py" "$root" "$root/r66" "$HOME/pt-build/codex-col-parity"
+python3 -B "$tools/codex_review_colgraph.py" "$root/r51" "$root/r57/square" --rev c6ed3a616b3
+```
+
+**[V/R]** `T/src/ContractionSolution.cpp:useTwoTileColumnBand,calculateAutoStaggerU`
+in the product series caps mode 2 only after overrides; exact UID
+366143595390346780, gfx1201, dense TN half, N512, GSU1, three M,K pairs
+and further restrictions. One code change, a test and the handoff note;
+the note matches the research copy. The saved unpatched control fails the
+new test; the archived patched log reports 31 passes (`T/tests/ContractionSolutionCoverage_test.cpp:ColumnBandUsesTwoStartsOnlyOnQualifiedLaunches`).
+The recorded host SHA matches the binary; `.text` grows 672 bytes. This is
+not a fresh rebuild, full CI or a measurement of host overhead.
+
+`tools/codex_review_colhandoff.py:transfer,patterns` verifies all 18 direct
+calls from `data/codex_col_band_host_{cap,unchanged}.json` against archived
+logs and original per-fill portable records including output hashes, dispatch
+fields, full symbol, grid and masked packet. Three eligible cells and three
+fallback controls, each A general, mode 2 general, mode 2 columns. All mode-2
+column calls have zero mismatches. Reproduced all nine historical pattern
+comparisons (`graph/patterns/col-band-cap.json:measured_recovery`) and 28 edit
+rows, including the original two-stage display rounding. Qualified F/A
+medians: **−1.4800%, −1.2966%, +0.0338%** at 14336×4096, 8192×8192,
+28672×8192 (M×K). q512 is excluded: A/A SD 1.0583 pp. No contradiction
+with the scoped handoff. Timing is a **forced-packet** result, not patched
+host latency, an F/C paired contrast, prospective eligibility proof, or an
+extra benefit to add to the other session's cap.
