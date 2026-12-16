@@ -827,3 +827,45 @@ complete menus, one offers >1 pp and **none** of the three variants gets
 a priced hit. All three cited harmful SK3 recommendations survive. The
 intervention and clocks are separate issues: matching byte widths and grid
 does not establish correctness of either estimator or generalization to WS.
+
+## Merged-base external forecast protocol [07:53 steering]
+
+**Chronology limitation.** `cd305674fae` merged `8f4c2e40182`. Before
+the new instruction I had already reviewed P3, ring and cap evidence, and
+steering itself included outcomes. A blind pre-outcome freeze is no longer
+possible. The original predictor was committed at `1106cdc70c9`; the P3
+replay was already committed at `03ad5ce2697`. I now freeze a **plans-only**
+manifest before any new reduction of the merged measurements. None of the
+external outcomes enters a fit. This is retrospective transfer, not a
+prospective experiment or proof of generalization to new problem shapes.
+
+`tools/codex_graph_external.py:plans` enumerates the two frozen P3 tables,
+`tools/col_ring/panel.py:CELLS,PINS` geometry (not `prior`) and the ten E1
+plan rows. `graph/codex/external-plan.csv` records the sign, price, reference
+and proposal **before scoring**. P3 uses the unchanged CDNA model, including
+the zero-overhead weakness on inert launches. Compare S/Q separately from
+S/A. The P3 event and device-time views are not independent timings.
+
+**Graph edit hypothesis.** Replace the full-shared-matrix reuse penalty by
+the minimum cyclic K span of requests for each resident panel. Enumerate
+WGM8 with `b=min(8,Y)` and one issued group per CU per cohort (hypothesis,
+not measured residency); the transpose swaps low coordinate bits as in
+`tools/col_ring/square.py:check_map`. Charge span × bytes per step over
+the sum of distinct panel volumes per cohort plus output. The alias path
+now charges only the positive excess over the incumbent, taking the larger
+local or launch-wide pair-probability increase, weighted by operand bytes
+and the original **unfitted** exposure 0.5. This assumes the native spread
+already suffices. Add a four-scalar setup fraction for transpose; for ring
+the seven saved scalar operations follow the structural term of
+`tools/col_ring/panel.py:Cell.predict`, never its historical C/A prior.
+`rdna_prices` chooses the least cost, breaking exact ties in favor of the
+simpler action. Capability is restricted to the recorded full-square panel;
+all costs omit host time. No changes to the original forecasts or fits.
+
+Score each family/reference and the pooled external prediction ledger with
+midrank ρ, median absolute log error, fraction within recorded floor and
+within 1 pp, plus zero. Exclude unrealized grids from matched results,
+report coverage, keep noisy and negative cells, and separately flag noisy
+nulls. Count this as additional held-out evidence, **not** additional LOCO
+training or independent trials: do not double-count the earlier P3 transfer,
+E1 diagnostic, or dependent S/Q and T/F ratios in a pooled primary score.

@@ -1,0 +1,179 @@
+{
+  "schema_version": "codex.delta/1:extension/1",
+  "id": "cx.external",
+  "session": "codex-graph",
+  "source_revision": "8f4c2e40182",
+  "base": "graph/edits/codex-graph-recovery.json",
+  "nodes": [
+    {
+      "id": "WorkGroupMapping",
+      "kind": "parameter",
+      "label": "Issue band width"
+    },
+    {
+      "id": "SquareTranspose",
+      "kind": "feature",
+      "label": "Transpose lanes"
+    },
+    {
+      "id": "KRing",
+      "kind": "feature",
+      "label": "Ring address update"
+    },
+    {
+      "id": "PanelLag",
+      "kind": "mechanism",
+      "label": "Phase span per resident panel"
+    }
+  ],
+  "edges": [
+    {
+      "id": "band.width",
+      "source": "WorkGroupMapping",
+      "target": "TileGrid",
+      "type": "derivation",
+      "regime": "full WGM8",
+      "provenance": "tools/codex_graph_external.py:issue",
+      "magnitude": "b=min(8,Y); permute within b by b squares"
+    },
+    {
+      "id": "band.rotate",
+      "source": "SquareTranspose",
+      "target": "TileGrid",
+      "type": "codegen",
+      "regime": "complete squares",
+      "provenance": "tools/codex_graph_external.py:issue",
+      "magnitude": "exchange the low log2(b) bits of the two tile coordinates"
+    },
+    {
+      "id": "band.setup",
+      "source": "SquareTranspose",
+      "target": "Latency",
+      "type": "performance",
+      "regime": "four scalar ops",
+      "provenance": "tools/codex_graph_external.py:rdna_prices",
+      "magnitude": "log1p(4/(instructions*iterations))",
+      "sign": "+",
+      "confidence": "hypothesis"
+    },
+    {
+      "id": "band.lag",
+      "source": "K_START_SPREAD",
+      "target": "PanelLag",
+      "type": "performance",
+      "regime": "one group per CU",
+      "provenance": "tools/codex_graph_external.py:cohort",
+      "magnitude": "minimum cyclic span per panel times bytes per step",
+      "sign": "+/-",
+      "confidence": "hypothesis"
+    },
+    {
+      "id": "band.time",
+      "source": "PanelLag",
+      "target": "Latency",
+      "type": "performance",
+      "regime": "aligned full tiles",
+      "provenance": "tools/codex_graph_external.py:cohort",
+      "magnitude": "log1p(lag bytes/resident panel volume)",
+      "sign": "+",
+      "confidence": "hypothesis"
+    },
+    {
+      "id": "ring.time",
+      "source": "KRing",
+      "target": "Latency",
+      "type": "performance",
+      "regime": "ring codegen",
+      "provenance": "tools/codex_graph_external.py:rdna_plans",
+      "magnitude": "log1p(-7*(1-PGR/iterations)/instructions)",
+      "sign": "-",
+      "confidence": "hypothesis"
+    }
+  ],
+  "scope": "retrospective; some outcomes already known; no fitting or measurement",
+  "predicted_delta": "graph/codex/external-plan.csv:predicted_pct",
+  "measured_delta": null,
+  "unit": "latency percent vs reference",
+  "node_ids": [
+    "USO",
+    "StaggerU",
+    "StaggerUMapping",
+    "TileGrid",
+    "K_START_SPREAD",
+    "Coincidence",
+    "Latency",
+    "CU",
+    "StreamK",
+    "WorkAssignment",
+    "WorkQueueStealing",
+    "WorkGroupMapping",
+    "SquareTranspose",
+    "KRing",
+    "PanelLag"
+  ],
+  "edge_ids": [
+    "driver",
+    "mask",
+    "cohort",
+    "pairs",
+    "pressure",
+    "tail",
+    "claims",
+    "steal",
+    "band.width",
+    "band.rotate",
+    "band.setup",
+    "band.lag",
+    "band.time",
+    "ring.time"
+  ],
+  "ops": [
+    {
+      "op": "rewire_edge",
+      "edge_id": "driver",
+      "mapping": 0
+    },
+    {
+      "op": "rewire_edge",
+      "edge_id": "mask",
+      "value": "min(SU_eff,min(8,Y))"
+    },
+    {
+      "op": "rewire_edge",
+      "edge_id": "cohort",
+      "value": "WGM8 or low-bit transpose, group by CU"
+    },
+    {
+      "op": "add_node",
+      "node": "SquareTranspose",
+      "via": "band.rotate"
+    },
+    {
+      "op": "rewire_edge",
+      "edge_id": "reuse",
+      "value": "minimal cyclic cover of distinct panel phases"
+    },
+    {
+      "op": "rewire_edge",
+      "edge_id": "pressure",
+      "value": "max excess local or global alias vs shipped"
+    },
+    {
+      "op": "add_node",
+      "node": "KRing",
+      "value": "7 scalar operations per non-prefetched step saved"
+    },
+    {
+      "op": "add_node",
+      "node": "StreamK",
+      "via": "tail"
+    },
+    {
+      "op": "add_node",
+      "node": "WorkQueueStealing",
+      "via": "claims,steal"
+    }
+  ],
+  "regime": "RDNA WGM8 full squares or P3 frozen grid-based incumbents",
+  "graph_path": "tools/codex_graph_external.py:rdna_prices; tools/codex_graph_p3.py:predict"
+}
