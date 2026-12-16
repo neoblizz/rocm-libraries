@@ -29,7 +29,7 @@ general bitwise USO.
 | Does the new split rule generalize or recover the clamp? | R33–42, R46–48, R52 |
 | Are the Stream-K anchors, signs and magnitudes supported? | R43–45, R49–54 |
 | Which milestones are immutable? | R32, R47, R52, R56 |
-| What must a viewer preserve? | R50, R55, R59 |
+| Does the viewer preserve Python prices and work offline? | R50, R55, R59, R61–65 |
 | Which corrections are still needed? | Current `sessions/codex-review-3/STATUS.md:Next`; original counterexamples kept below |
 
 [V] All commands run from `polymorphic-tensile/` using Python 3.12,
@@ -2095,3 +2095,26 @@ cards. All 985 embedded receipts and 26 arm summaries match.
 [H] Compare the actual rendered metric and historical error text to
 the verified receipts under rounding on all cases. Exercise full map
 IDs, filters, search, patterns and menus with the R61 offline guard.
+
+## Round 65 — rendered numbers and offline behavior
+
+[R] `tools/codex_review_vizdom.py a9d56feeaaf` rebuilds from Git with
+the same HTML digest as R62 and verifies the same 32-file pin. Opened
+only the reviewed page, local Chromium with GPU disabled. `controls`
+exercises both full maps (530 nodes / 4,231 edges and 33 / 60, no
+duplicate or missing ID), all 41 pattern views, node and MID search,
+the architecture filter and reset, the three edit operations and guide.
+`panels,menus` invoke the page's actual detail functions on the complete
+roster and read the resulting DOM; not thousands of manual clicks.
+
+- All 1,027 panels have the expected raw and formatted prices, control
+  labels and missing-value displays. All 1,924 displayed arm/error pairs
+  match within rounding: 2 × (893 − 20 partial + 89 matched). Grid
+  mismatches have no error; queue increments distinguish A from Q.
+- All 2,092 menus render the expected 16,110 latency/saving pairs and
+  withhold unpriced offers. Checked signs as well as rounding (three
+  decimals or three significant digits for nonzero values below .0005%).
+- No secondary requests, redirections, popups or script errors. The
+  static review, source inspection and offline trace agree. **Pass**
+  on Python provenance and offline delivery of this snapshot. R63 is a
+  separate issue with accepting changed historical inputs.
