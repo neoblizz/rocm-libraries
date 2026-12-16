@@ -1,0 +1,7 @@
+case,n,signed,direction_agrees,inside,with_noise,inside_plus_noise,median_span_pp,point_intervals
+all,659,149,143,78,645,300,0.0,410
+removal,330,68,68,49,328,140,0.0,199
+column,115,23,23,8,111,54,0.0,80
+remap,34,23,17,3,26,11,0.70415907,8
+policy,168,23,23,15,168,92,0.0,123
+split,12,12,12,3,12,3,7.23682593,0

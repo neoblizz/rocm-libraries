@@ -6,7 +6,12 @@
 model can identify useful same-incumbent edits, but cannot yet price a
 repair and its cost reliably. No GPU measurement or retuning in this study.
 
-* **Decision test:** 1 of 39 nontrivial opportunities has the unique best
+* **Magnitude update:** the later [signed interval edit](#signed-interval-results-a-narrow-win-not-general-parity)
+  (no refit, `8c8bfe94c15`) narrowly beats zero on 720 historical test rows:
+  ρ .601, median absolute log .01690 vs .01703, 246 vs 243 within noise.
+  This reverses under equal problem weights. It prices **2/39** active
+  decisions on both bases, just one if interval dominance is required.
+* **Original decision test:** 1 of 39 nontrivial opportunities has the unique best
   action and both prices within 1 pp. That is one binary static Stream-K
   decision. Even perfect calibration of the shared exposure cannot exceed
   **2/39** here. See [the interval proof](#why-recalibrating-exposure-cannot-solve-the-decision-problem)
@@ -1891,3 +1896,53 @@ coverage of observations by the RDNA interval, and whether the projected
 menu winner is guaranteed under separate option intervals. No new acquisition,
 coefficient search or held-out fitting. These are adaptive model diagnostics
 on the disclosed failures, not a prospective test or a new release guard.
+
+### Signed interval results: a narrow win, not general parity
+
+**Derived from `8c8bfe94c15`.** Reproduce with
+`python3 tools/codex_graph_overlap_score.py --interval --check`. Unfitted
+prices are identical across folds. The purged original and controls remain
+separate. `graph/codex/interval-scores.csv:2,146` gives the following
+case-held results. `better/equal/worse` compares point errors to zero;
+the noise column uses each available source floor, not a common cutoff.
+
+| Case | n | ρ | Median absolute log | Zero | Within noise | Better / equal / worse |
+|---|---:|---:|---:|---:|---:|---|
+| Removal | 330 | .625 | .01944 | .02167 | 96/328 | 58 / 262 / 10 |
+| Policy | 168 | .551 | .00406 | .00406 | 81/168 | 16 / 145 / 7 |
+| Column | 115 | .665 | .02261 | .02356 | 44/111 | 22 / 92 / 1 |
+| Remap | 34 | .862 | .01655 | .01382 | 8/26 | 13 / 11 / 10 |
+| Split | 12 | .726 | .25611 | .35710 | 0/12 | 12 / 0 / 0 |
+| Stream-K/WS | 61 | .505 | .08452 | .06563 | 17/61 | 22 / 21 / 18 |
+| All | 720 | .601 | .016905 | .017027 | 246/706 | 143 / 531 / 46 |
+
+**How fragile?** Zero gets 243/706 floors. Both get 286/720 to 1 pp.
+Removing failed nulls gives n712, ρ .599, .016695 vs .016739; without
+policy repeats n552, .616, .02637 vs .02860. But weighting the 91 problems
+equally reverses the pooled comparison: .02062 vs .01974, ρ .253. Without
+policy the balanced result remains .03077 vs .03249. Omitting one whole
+problem at a time, retaining row weights on the remaining problems, the
+pooled verdict is better/tie/worse 85/5/1, not 91 independent confirmations
+(`graph/codex/interval-stability.csv:2`, `tools/codex_graph_overlap_score.py:stability`).
+On the 34 non-case held strata the median beats/ties/loses to zero
+8/16/10; compare the same fold across model rows, not across axes.
+
+**Sign is more useful than magnitude.** On RDNA the interval excludes
+zero for 149/659; 143 signs agree. But only **78/659** observations lie
+inside it and **300/645** even with a noise allowance. There are 410
+point intervals. The structural bounds do not describe all timing effects
+(`graph/codex/interval-coverage.csv:2`). Do not read a predicted tie as
+proof of hardware parity. In particular, a median win on split conceals
+zero prices within noise and two underlying shapes.
+
+**Does this point to the fix?** 259 tied minima in 344 menus; 63 offers
+with nine harms, 45 unique best of 125 opportunities, 19 also priced on
+the arm and three on both bases. The active hits are still **2/39**.
+53/63 offers beat the other represented options across their modeled
+intervals; eight of those still harm performance (all CDNA, whose prices
+were left as point estimates). The prepacked gate128 panel point beats
+the alternatives but its interval does **not** dominate. Of the active
+hits only the prior static gfx942:42 binary offer dominates
+(`graph/codex/interval-decisions.csv:68,94`, `tools/codex_graph_overlap_score.py:menus`).
+Keep the physical interval as a way to prioritize validation, not a claim
+of end-to-end prediction or automatic enablement.

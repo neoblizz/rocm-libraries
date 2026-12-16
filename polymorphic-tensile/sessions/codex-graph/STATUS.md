@@ -1,4 +1,4 @@
-Phase: BUILD
+Phase: WRITEUP
 
 Done: Independent design, model, folds and recovery back-test frozen in 1106cdc70c9fc6f8b1489b00b243e019bda6083a before any peer fetch. Acknowledged 06:29 recovery/handoff and 06:33 baseline steering. Reconstructed E3 inversion, E2 mix and V1/V1b coverage; historical ranks are not edit correlations.
 
@@ -14,14 +14,17 @@ Remap .865 .01627/.01382; split .782 .24394/.35710; stream .505 .08452/.06563. A
 ReadFootprint a539657d4cf (rho, median absolute log vs zero): n720 .411 .01776/.01703; removal .305 .02013/.02167; policy .269 .00429/.00406; column .398 .02261/.02356.
 Remap .854 .01774/.01382; split .804 .24622/.35710; stream .505 .08452/.06563. Acknowledged 09:58/09:59. Shape/control types fail closed. Neither RDNA edit crosses the math/read floor.
 
-Next: Score frozen sign intervals for uncertain co-issue and reuse. Audit peer through final DONE and finish comparison.
+Signed interval 8c8bfe94c15 (rho, median absolute log vs zero): n720 .601 .016905/.017027; removal .625 .01944/.02167; policy .551 .00406/.00406; column .665 .02261/.02356.
+Remap .862 .01655/.01382; split .726 .25611/.35710; stream .505 .08452/.06563. Null-clean n712 .599 .016695/.016739. Peer ba543d92523 binds all 893 now.
+
+Next: Audit updated graph-core decisions, per-fold training gates and final DONE revision; write final comparison.
 
 Blockers: None. Peer completion is a finalization dependency, not a design input.
 
-Last-updated: 2026-12-16T10:04:03-08:00
+Last-updated: 2026-12-16T10:05:45-08:00
 
 Summary:
-Footprint n720 rho .411, log .01776 vs .01703 zero; overlap .648 .02009. Still loses.
-Without policy .02637 vs .02860, .03077 vs .03249 by problem. Noise 239/706 vs 243 zero overall.
-2/39 strict active hits: gate128 prepacked panel plus static gfx942:42. No stealing win.
-Three family medians beat zero but rank drops. Signed interval frozen. 21 tests; no GPU.
+Signed interval n720 rho .601, log .016905 narrowly beats .017027 zero; 246/706 vs 243.
+Equal problem weights reverse it: .02062 vs .01974. Both get 286/720 to 1 pp.
+2/39 active hits, only static gfx942:42 dominates. RDNA 143/149 signs but only 78/659 inside.
+Peer ba543d92523 fixes 24 headers. Reviewing new guards and gates; CPU only.

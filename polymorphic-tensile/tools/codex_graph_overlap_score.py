@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 tools/codex_graph_overlap_score.py [--footprint] [--check] (frozen forecasts)."""
+"""Usage: python3 tools/codex_graph_overlap_score.py [--footprint | --interval] [--check]."""
 
 import argparse
 import json
@@ -12,11 +12,13 @@ from codex_graph_bindings import local_keys
 from codex_graph_checks import recovery
 from codex_graph_evidence import OUT, ROOT, check, collect, csv_rows, publish, table
 from codex_graph_model import PRIOR, SUBSTITUTIONS, metrics, spearman, strata, trace
-from codex_graph_overlap import FOOTPRINT_PLAN, FOOTPRINT_RECORD, PLAN, RECORD, forecast
+from codex_graph_overlap import (FOOTPRINT_PLAN, FOOTPRINT_RECORD, INTERVAL_PLAN, INTERVAL_RECORD,
+                                 PLAN, RECORD, forecast)
 
 
 FREEZE = '9a1870ef82ad999212cc31da9e82c6bf4fb3addf'
 FOOTPRINT = 'a539657d4cf2604bab04ed031faf9f00951a4692'
+INTERVAL = '8c8bfe94c150e339c23b8d46d027cd8ec41ff44a'
 
 
 def committed(path, revision=FREEZE):
@@ -30,23 +32,30 @@ def frozen_rows(name):
     return csv_rows(name, committed(OUT / name))
 
 
-def read_plan(rows, footprint=False):
-    source = FOOTPRINT_PLAN if footprint else PLAN
-    revision = FOOTPRINT if footprint else FREEZE
+def read_plan(rows, footprint=False, interval=False):
+    source, revision = PLAN, FREEZE
     committed(RECORD)
-    if footprint:
-        committed(FOOTPRINT_RECORD, revision)
+    if footprint or interval:
+        source, revision = FOOTPRINT_PLAN, FOOTPRINT
+        committed(FOOTPRINT_RECORD, FOOTPRINT)
+    if interval:
+        source, revision = INTERVAL_PLAN, INTERVAL
+        committed(INTERVAL_RECORD, INTERVAL)
     plan = committed(source, revision)
-    check(plan == table(list(forecast(footprint))).encode(), 'forecast does not reproduce')
+    check(plan == table(list(forecast(footprint, interval))).encode(), 'forecast does not reproduce')
     check(table([row.record() for row in rows]).encode() == committed(OUT / 'measurements.csv'), 'ledger drift')
-    prices = {}
+    prices, limits = {}, {}
     for entry in csv_rows(source.name, plan):
         row = rows[int(entry['line']) - 2]
         check((entry['key'], entry['scope'], entry['action'], entry['case']) ==
               (row.key, row.scope, row.edit, row.case), 'misbound price ' + row.key)
         prices[row.key] = float(entry['predicted_pct'])
+        if interval:
+            low, high = (float(entry[key]) for key in ('lower_pct', 'upper_pct'))
+            check(-100 < low <= prices[row.key] <= high < math.inf, 'invalid range')
+            limits[row.key] = low, high
     check(len(prices) == 736, 'forecast key coverage')
-    return prices
+    return prices, limits
 
 
 def balanced(rows, estimates):
@@ -91,7 +100,54 @@ def scores(rows, prices, model):
             yield dict(axis=axis, fold=label, model=name, **metrics(held, values), **balanced(held, values))
 
 
-def menus(rows, prices):
+def coverage(rows, limits):
+    panels = defaultdict(list)
+    for row in rows:
+        if row.scope == 'test' and row.regime.arch == 'gfx1201':
+            panels['all'].append(row)
+            panels[row.case].append(row)
+    for name, panel in panels.items():
+        signed = correct = inside = floors = in_floor = 0
+        widths = []
+        for row in panel:
+            low, high = limits[row.key]
+            signed += low > 0 or high < 0
+            correct += (low > 0 and row.delta_pct > 0) or (high < 0 and row.delta_pct < 0)
+            inside += low <= row.delta_pct <= high
+            widths.append(high - low)
+            if row.noise_pct is not None:
+                floors += 1
+                in_floor += low - row.noise_pct <= row.delta_pct <= high + row.noise_pct
+        yield dict(case=name, n=len(panel), signed=signed, direction_agrees=correct, inside=inside,
+                   with_noise=floors, inside_plus_noise=in_floor, median_span_pp=median(widths),
+                   point_intervals=widths.count(0))
+
+
+def stability(rows, prices):
+    """Delete one whole problem, keeping prices fixed and arm weights unchanged."""
+    panels = defaultdict(list)
+    for row in rows:
+        if row.scope != 'test':
+            continue
+        actual = math.log1p(row.delta_pct / 100)
+        errors = row.regime.problem, abs(actual - math.log1p(prices[row.key] / 100)), abs(actual)
+        panels['all'].append(errors)
+        panels[row.case].append(errors)
+        if row.case != 'policy':
+            panels['without-policy'].append(errors)
+        if 'null CI fails' not in row.detail:
+            panels['null-clean'].append(errors)
+    for name, panel in panels.items():
+        gaps = []
+        for problem in {entry[0] for entry in panel}:
+            model, zero = zip(*[(error, base) for group, error, base in panel if group != problem])
+            gaps.append(median(model) - median(zero))
+        yield dict(case=name, problems=len(gaps), beats_zero=sum(gap < 0 for gap in gaps),
+                   ties_zero=gaps.count(0), loses=sum(gap > 0 for gap in gaps),
+                   min_gap=min(gaps), max_gap=max(gaps))
+
+
+def menus(rows, prices, limits):
     graph = json.loads(committed(ROOT / 'graph/edits/codex-graph-recovery.json'))
     links = {entry['compensation_edit_id']: entry['id'] for entry in graph['patterns']}
     patterns = {key: links[entry['id']] for entry in graph['edits'] if entry['id'] in links for key in entry['row_keys']}
@@ -110,23 +166,33 @@ def menus(rows, prices):
         ranking = sorted(named, key=lambda pair: pair[1])
         menu['null_failed'] = menu['null_failed'] == 'True'
         card = recovery(menu, frame, None, patterns, ranking=ranking)
+        if limits:
+            bounds = {edit: (0, 0) if edit == 'keep' else limits[frame[edit].key] for edit in available}
+            choice = card['choice']
+            gap = min(bounds[arm][0] for arm in available if arm != choice) - bounds[choice][1]
+            card.update(worst_gap_pp=gap, dominates=gap > 0 and not menu['null_failed'])
         yield dict(decision_line=menu['_line'], case=menu['fold'], context=menu['context'], **card)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check', action='store_true')
-    parser.add_argument('--footprint', action='store_true')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--footprint', action='store_true')
+    mode.add_argument('--interval', action='store_true')
     args = parser.parse_args()
-    model = 'footprint' if args.footprint else 'overlap'
+    model = 'interval' if args.interval else 'footprint' if args.footprint else 'overlap'
     local_keys()
     rows = collect()
-    prices = read_plan(rows, args.footprint)
+    prices, limits = read_plan(rows, args.footprint, args.interval)
     reports = list(scores(rows, prices, model))
-    cards = list(menus(rows, prices))
+    cards = list(menus(rows, prices, limits))
     check(len(cards) == 344 and sum(row['active_opportunities'] for row in cards) == 39, 'menu denominator')
     publish(OUT / f'{model}-scores.csv', table(reports), args.check)
     publish(OUT / f'{model}-decisions.csv', table(cards), args.check)
+    if limits:
+        publish(OUT / 'interval-coverage.csv', table(list(coverage(rows, limits))), args.check)
+        publish(OUT / 'interval-stability.csv', table(list(stability(rows, prices))), args.check)
     for row in reports:
         if row['axis'] in ('case', 'pool') and row['model'] == model:
             print(row['fold'], row['n'], 'rho / log / zero', row['rho'], row['med_abs_log'], row['zero_med_abs_log'])

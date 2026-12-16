@@ -326,3 +326,12 @@ to the footprint graph only. The `--interval` flag selects its separate
 project zero onto the closed interval once for `predicted_pct`. Intervals
 are conditional on the structural scenario, not statistical error bars.
 The CDNA path is unchanged and hence repeated as a degenerate interval.
+`interval-scores.csv` and `interval-decisions.csv` have the overlap columns;
+in the latter `worst_gap_pp = min(other.lower_pct) − choice.upper_pct`,
+`dominates` requires a strictly positive gap and a valid null. The coverage
+table counts RDNA observations inside the closed interval and within one
+available noise allowance of it. `direction_agrees` is a raw sign count
+on intervals excluding zero. `interval-stability.csv` drops one complete
+problem per calculation, without retraining; `gap` is the row-weighted
+median absolute log error minus that of predicting zero. Regenerate these
+four tables with `tools/codex_graph_overlap_score.py --interval`.
