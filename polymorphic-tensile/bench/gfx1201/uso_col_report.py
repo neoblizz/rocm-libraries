@@ -34,11 +34,17 @@ def geo(vals):
     return 100.0 * (math.exp(sum(math.log(1 + v / 100.0) for v in vals) / len(vals)) - 1)
 
 
+PREDECLARED = {("14336", "128", "4096", "10660"), ("28672", "512", "8192", "10555"),
+               ("4096", "512", "4096", "10555")}
+
+
 def ab(path, out, arms):
     rows = [r for r in csv.DictReader(open(path))]
     cells = collections.defaultdict(lambda: collections.defaultdict(list))
+    dims = {}
     for r in rows:
         key = (r["shape"], int(r["tokens"]), r["solution_index"], int(r["rep"]))
+        dims[key[:3]] = (r["N_out"], r["K"])
         try:
             v = (float(r["mean_us"]), float(r["min_us"]), float(r["cv"]), r["status"])
         except ValueError:
@@ -122,6 +128,24 @@ def ab(path, out, arms):
                     verdict = "slower" if m > 0 else "faster"
                 line += f" {m:>+7.2f}% {2*se if not math.isnan(se) else 0:>5.2f} {mn:>+6.2f}% {verdict:>9}"
             print(line)
+        kept = {(r["shape"], r["tokens"], r["solution_index"]) for r in sel}
+        allc = sorted({k[:3] for k in cells})
+        gone = [c for c in allc if c not in kept]
+        print(f"cells: {len(kept)} of {len(allc)} have >= 1 retained rep"
+              + (("; excluded: " + ", ".join(f"{c[0]}/{c[1]}/{c[2]}" for c in gone)) if gone else ""))
+        # Reviewer's predeclared checks (M=N_out / N=tokens / K, solution index).
+        hits = [(c, g) for c, g in byc.items()
+                if (dims[c][0], str(c[1]), dims[c][1], c[2]) in PREDECLARED]
+        if hits:
+            print("predeclared checks (per rep: mean% / min%; null% of that rep):")
+            for c, g in sorted(hits):
+                for a in arms:
+                    reps = " ".join(f"{r[a+'_mean_pct']:+.2f}/{r[a+'_min_pct']:+.2f}"
+                                    f"(n{r['null_pct'] if r['null_pct'] is not None else 'NA'})"
+                                    for r in sorted(g, key=lambda r: r["rep"]))
+                    ms = {(r[a+"_mean_pct"] > 0) for r in g} | {(r[a+"_min_pct"] > 0) for r in g}
+                    sign = ("+" if True in ms else "") + ("-" if False in ms else "")
+                    print(f"  {dims[c][0]}/{c[1]}/{dims[c][1]} idx {c[2]} {a}: {reps}  sign(mean,min)={sign}")
     return 0
 
 
