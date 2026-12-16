@@ -171,17 +171,118 @@ consistent with this project's E1(b) result that the row-uniformity break is gov
 
 ---
 
-## Open — Q2 (column half), Q4 (perf), Q5 (combined policy)
+## Q2 — Does USO deliver row *and* column equivalence on gfx1201?
 
-Status: in progress. Prior sessions established, on gfx1201 `[M]`:
-- StaggerU does break **row** uniformity (16 distinct rows / 4096 on solution 10555, first diff at
-  row 256 = macro-tile boundary); SU=0 collapses it to 1 group (`su0-retune.md` E1(b)).
-- It is solution-dependent: 2 of 3 shapes stayed row-uniform with the stagger fully on.
-- The existing USO gate refuses nothing on gfx1201 f16 (`batch-invariance.md`) — consistent with the
-  analysis above, since gfx1201's generated solutions reach the gate with StaggerU already clamped
-  and with row-uniform accumulation modes.
-- Removing StaggerU costs 7-20% on small-batch shapes, recoverable via selection
-  (`su0-retune.md`).
+**Answer: yes, on every solution tested, for both halves of the contract. And it is not optional —
+with the mode off, every solution the library can run breaks one of the two axes.**
 
-The **column** half of the contract has not been measured by any prior session in this project; no
-column-uniformity harness exists (only `row_uniformity_harness.cpp`). That is the main gap.
+### The harness, and a correction to how prior results were labelled
+
+`bench/gfx1201/rowcol_equivalence_harness.cpp` (new) tests both clauses explicitly in
+hipBLASLt-native terms, where `D = op(A)[M,K] · op(B)[K,N]` and D is `[M,N]` **column-major**:
+
+- `--mode row`: every **row of op(A)** is filled with one identical K-vector ⇒ all M rows of D are
+  the same mathematical product. Row *i* of D is **strided** (`d[j*M+i]`).
+- `--mode col`: every **column of op(B)** is filled with one identical K-vector ⇒ all N columns of
+  D are the same product. Column *j* of D is **contiguous** (`d[j*M …]`).
+
+It sweeps fp16/bf16, all four transpose combinations, USO off/on, and **every algo
+`hipblaslt_ext::getAllAlgos` returns** — applying `matmulIsAlgoSupported()` per algo, which is where
+the USO selection gate actually runs. Build with `bench/gfx1201/build_rowcol_harness.sh`; sweep
+driver `bench/gfx1201/uso_rowcol_sweep.sh`.
+
+**Correction worth recording.** `bench/gfx1201/row_uniformity_harness.cpp` (phase 2) fills every row
+of the PyTorch activation matrix X and compares contiguous blocks of D. In the TN mapping it uses, X
+is the hipBLASLt **B** operand and those blocks are hipBLASLt **columns** of D. So despite its name
+it measured the **column** clause. The new harness reproduces its headline number exactly —
+solution 10555 at 4096×2048×4096 f16 TN gives **16 distinct groups, first difference at index
+256** — under `--mode col`, and shows that same solution is perfectly **row**-uniform. `[M]`
+This does not change any phase-2 conclusion about StaggerU; it relabels which axis was measured.
+
+### Full solution-space sweep `[M]`
+
+4096×2048×4096, f16, TN, every algo (`--all`), 1 repeat. Raw per-solution CSV:
+`bench/gfx1201/results/uso_rowcol_4096x2048x4096_f16_TN.csv`.
+
+| | row clause | column clause |
+|---|---|---|
+| USO off — uniform | 589 / 780 | 191 / 780 |
+| USO off — **non**-uniform | **191** | **589** |
+| USO on — uniform | **780 / 780** | **780 / 780** |
+| refused by `matmulIsAlgoSupported` | 827 | 827 |
+
+Cross-tabulating the two columns per solution index gives the striking structural result:
+
+- solutions breaking **both** axes: **0**
+- solutions safe on **both** axes with USO off: **0**
+- solutions breaking **exactly one** axis: **780 / 780**
+
+So on gfx1201 the choice with USO off is not "most solutions are fine, a few are not" — it is
+**every single runnable solution sacrifices one axis or the other.** Row/column equivalence is
+unobtainable by solution selection alone; it requires the mode. `[M]`
+
+The breakage is also quantized, not noisy: the distinct-group counts are only ever 1, 8 or 16
+(col: 191×1, 589×16; row: 589×1, 19×8, 172×16), and the first difference lands on a macro-tile
+boundary. That is the signature of a per-workgroup K-loop offset — i.e. StaggerU — and not of
+anything else. `[M]`
+
+### Across dtypes and layouts `[M]`
+
+`bench/gfx1201/results/uso_rowcol_layout_grid.csv`, 4096×2048×4096, first 150 admissible algos per
+cell. `ran` = algos actually launched; `refused` = rejected by `matmulIsAlgoSupported()`.
+
+| dtype | layout | ran | USO off: row non-unif | USO off: col non-unif | USO on (both axes) | refused off → on |
+|---|---|---|---|---|---|---|
+| f16 | TN | 150 | 0 | **150** | 0 | 790 → 790 |
+| f16 | NN | 36 | 13 | 23 | 0 | 666 → 666 |
+| f16 | NT | 19 | 2 | 17 | 0 | 525 → 525 |
+| f16 | TT | 150 | **129** | 21 | 0 | 1 → 1 |
+| bf16 | TN | 150 | 0 | **150** | 0 | 400 → 400 |
+| bf16 | NN | 17 | 13 | 4 | 0 | 665 → 665 |
+| bf16 | NT | 18 | 2 | 16 | 0 | 524 → 524 |
+| bf16 | TT | 150 | **136** | 14 | 0 | 0 → 0 |
+
+Three results, all consistent across every cell:
+
+1. **The exactly-one-axis partition holds universally.** In every cell,
+   (row-uniform count) + (column-uniform count) = `ran`. fp16 and bf16 behave identically in kind.
+2. **USO achieves 100% uniformity on both axes in every cell** — 8/8 dtype×layout combinations,
+   every algo. `[M]`
+3. **USO refuses nothing.** The `refused` count is *identical* with the mode off and on, in all 8
+   cells and in the full 780-algo sweep. The refusals are ordinary problem/layout support
+   rejections, not USO rejections. This confirms `batch-invariance.md`'s observation and extends it
+   to bf16 and all four layouts. **On gfx1201 the USO gate is inert as a filter** — which follows
+   directly from the Q1 source analysis: gfx1201's generated solutions reach the gate with StaggerU
+   already clamped to 0, with no Stream-K, and with row-uniform accumulation modes, so no clause
+   fires. `[M]` + `[V]`
+
+**Which axis breaks is set by the layout, not by chance.** TN (the PyTorch `nn.Linear` layout)
+breaks the **column** clause almost universally (150/150 in both dtypes); TT breaks the **row**
+clause for most solutions (129/150 and 136/150). NN and NT are mixed. The mechanism is in the
+repo's own words at `clients/tests/src/row_uniformity_gtest.cpp:3835`: *"Mapping 1 staggers by the N
+tile index, which keeps rows uniform but not columns."* `StaggerUMapping` selects which workgroup
+index drives the K-loop offset, and the transpose decides which matrix dimension that index runs
+along. `[V]` + `[M]`
+
+This upgrades `su0-retune.md` E1(b) finding 3 from `[H]` to well-supported: it is the mapping, and
+the two mappings are complementary. Note the resolved mapping is chosen per launch by
+`origami::select_staggerU` for persistent kernels (`ContractionSolution.cpp:1626-1660`), so it is
+not simply a property of the shipped solution record.
+
+### What this means for the RL "zero logP difference" goal
+
+For a PyTorch `nn.Linear` (TN), the axis that breaks is the **column** axis of hipBLASLt's D —
+which is the axis along which **tokens** are laid out. In PyTorch's row-major `[tokens, features]`
+view, that is: *two identical token rows in the same batch can produce bitwise different logits.*
+That is a real, directly relevant defect, it is present on 150/150 solutions tested, and USO
+removes it. `[M]`
+
+---
+
+## Open — Q4 (perf), Q5 (combined policy)
+
+In progress. Established by prior phases: removing StaggerU costs 7-20% on small-batch shapes,
+recoverable via selection (`su0-retune.md`). Since USO's only effective action on gfx1201 is the
+StaggerU clamp (it refuses nothing — measured above), **USO's performance cost on gfx1201 should be
+exactly the SU=0 cost**, which makes the su0-retune compensation work directly reusable. Measuring
+that equivalence is the remaining task.
