@@ -1,0 +1,25 @@
+{
+  "schema": "polymorphic-tensile/graph-edit-record/1",
+  "id": "codex-graph-viz-projection",
+  "session": "codex-graph-viz",
+  "role": "Read-only view, not a kernel edit, calibration, or eligibility rule",
+  "edit_ops": [
+    {"op": "add_node", "node": "viz.EditReceipt"},
+    {"op": "rewire_edge", "from": "TIME", "via": "viz.EditReceipt", "to": "viz.Display"}
+  ],
+  "nodes": ["TIME", "viz.EditReceipt", "viz.Display"],
+  "edges": [
+    {"source": "TIME", "target": "viz.EditReceipt", "type": "derivation", "form": "graph_core.predict, compensate and pattern_lookup on the same control, edit, regime and constants"},
+    {"source": "viz.EditReceipt", "target": "viz.Display", "type": "constraint", "rule": "Selection and formatting only; preserve refusals, unpriced states, units, provenance and control identities"}
+  ],
+  "regime": "Recorded graph-core cells, offline CPU generation and file-open display; independent codex.delta/1 is a separate retrospective projection",
+  "predicted_delta": {
+    "path": "graph-v2 edit -> Python result -> JSON number or abstention -> display",
+    "export_minus_python_pp": 0,
+    "kernel_latency_change_pct": 0,
+    "external_urls": 0,
+    "basis": "A lossless projection adds no mechanism or runtime path to the kernel. Compare raw numbers before presentation rounding, not estimates against observations."
+  },
+  "measured_delta": null,
+  "evidence": ["orchestration/specs/codex-graph-viz.md:Deliverables", "graph/schema-v2.md:Edit algebra", "graph/codex/schema.md:Mapping to graph v2 concepts", "tools/graph_core.py:predict"]
+}
