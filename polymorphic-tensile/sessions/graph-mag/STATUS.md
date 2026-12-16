@@ -22,14 +22,27 @@ Phase: BENCH
   GPUs inside the lock, resumes only terminal files. tools/graph_mag_id.py parses the exact frame and
   `selftest` checks 26 corruptions are refused. The v1 timing files were set aside unparsed.
 
+- Timing (driver v2, 2 processes x 108 cells, all EXIT 0, one build): 92 cells retained, 12 dropped by the
+  predeclared null bound, 4 removed by amendment A1 (data/graph_mag_id_cells_gfx1201.csv).
+- Blind test of the frozen phase-1 model on the 92 new cells: median |log| 0.0245 vs zero 0.0195 (rho 0.433,
+  sign 0.95); priors 0.0329. Proxy and probe windows score the same (blind spot 2: no effect here).
+- ID fit (only kappa_camp, rho0, I0): 0.169, 2.316, 8192 (I0 at its upper bound); LOPO 0.0193 vs zero
+  0.0195; gate: memory band identified (LOPO 0.0249 vs 0.0359), transition and compute not.
+- Held-out evaluation frozen (5f3004ab67b) then scored (graph/eval/graph-mag-scoreboard.json):
+  pooled rows id 0.0233 vs zero 0.0257, rho 0.543 (phase 1: 0.0309/0.0312, rho 0.549/0.552);
+  problem-weighted 0.0228 vs zero 0.0225 (narrow loss); id_gated priced 488 rows 0.0504 vs zero 0.0740;
+  su_removal 0.0224 vs zero 0.0246 (phase-1 LOCO 0.0295). Kernel-disjoint rows: 0.0258 vs 0.0254.
+- Identification (deliverable 3, CPU): ws_probe_us, launch_us, split_wg_cost WEAK; sk_fixed_us and sk_tile_us
+  confounded (|corr| 0.98); t_fixed_us identified (graph/eval/graph-mag-identification.json).
+
 ## Reviewer items (codex-review-3)
 - R4 host name: removed from this file; the commit that introduced it needs the coordinated rewrite (Blockers).
 - R4 runner: fixed (driver v2, above). R4 harness: claims from the ID set are timing only; VALID is a
   sampled check, not bitwise; pins bound by index + kernel name + PROV + same-hold probe.
-- R4 design check: pinning historical inputs and failing closed on malformed rows: in progress.
-- R3 edge metadata (camping/span/split/launch/reduction): to reconcile, forecasts unchanged.
-- R2 (kernel-disjoint vs problem-disjoint): kernel-overlap analysis of ID incumbents vs evaluation rows
-  will be reported as a declared secondary analysis.
+- R4 design check: fixed (pinned git inputs, fail-closed classification, both axis orders; amendment A1).
+- R3 edge metadata: reconciled (7dc10c5ed81); 432 frozen ID forecasts recompute identically.
+- R2 kernel overlap: declared before parsing (notes 1.10); 484 of 893 rows share an ID incumbent; the win
+  over zero is on those rows (0.0213 vs 0.0269); kernel-disjoint rows narrowly lose (0.0258 vs 0.0254).
 
 ## Coordination (for pt-codex-graph-2)
 - My identification set is data/graph_mag_idset_gfx1201.csv on pt/graph-mag: 16 weight shapes (M,K):
@@ -39,8 +52,8 @@ Phase: BENCH
 - I have not read codex-graph-2's predictions; I will only after my evaluation predictions are frozen.
 
 ## Next
-- Timing (driver v2, both processes) -> cells -> blind score of the frozen phase-1 predictions -> fit.
-- Freeze the evaluation predictions (sha256 committed) before scoring them against zero.
+- Compare with codex-graph-2 now that my predictions are frozen; post-hoc diagnostics (labelled).
+- Deliverable 5: re-price the pattern catalogue (guards separately); deliverable 4 blind spots; deliverable 3.
 
 ## Blockers
 - [orchestrator] Finalization only: base 6b6fb711d5e has five inherited host-name lines, and my commit
@@ -48,11 +61,10 @@ Phase: BENCH
   Please include 9cf188e1c55 in the coordinated content-preserving rewrite; I do not force-push.
 
 ## Last-updated
-2026-12-16T12:24:40-08:00
+2026-12-16T12:45:02-08:00
 
 Summary:
-- Phase BENCH: ID set + protocol predeclared; probes 108/108; phase-1 predictions frozen before timing (d2d1e99a1d7).
-- Driver v2 after codex-review-3 R4 (PROV hashes, same-hold probe binding, EXIT, busy refusal); v1 timing set aside unparsed.
-- Next: timing both processes, then cells, blind score, fit; freeze eval predictions before scoring.
-- Orchestrator: history rewrite needed for base 6b6fb711d5e (5 hits) and 9cf188e1c55 (1 hit, STATUS.md).
-- No ORCHESTRATOR.md yet; codex-graph-2 predictions not read.
+- BENCH: ID set timed (92 kept); frozen phase-1 model loses there (.0245 vs zero .0195). ID triple .169/2.32/8192.
+- Held-out (frozen 5f3004ab67b): pooled rows .0233 vs zero .0257 (win); by problem .0228 vs .0225; rho .543 (<.549).
+- Gated arm prices memory band only: 488 rows .0504 vs zero .0740. Kernel-disjoint rows .0258 vs .0254 (loss).
+- Orchestrator: history rewrite needed for 6b6fb711d5e (5 hits) + 9cf188e1c55 (1 hit). No ORCHESTRATOR.md.
