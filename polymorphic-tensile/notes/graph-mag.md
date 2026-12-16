@@ -481,8 +481,11 @@ That makes 18 unpinned, 3 null failures and 39 partial pairs in all.
 - /1 scored `pattern_lookup`'s best representative on the trigger cell, not the measured
   compensation.
   - All 12 uso1-split representatives are g = 2, which was never measured on these problems.
-    The measured actions are g = 4, 8 and 16, the runtime g = 8, and a GSUC = 1 variant;
-    /1 printed +7.04% for every one of them.
+    The measured actions are g = 4, 8 and 16, the runtime g = 8, and a GSUC = 1 variant.
+    /1 priced that same g = 2 edit for all 12: +7.04% on the six 3584x128x18944 pairs and
+    +8.36% on the six 4096x128x14336 pairs (`4c85216db80:graph/eval/graph-mag-patterns.json`,
+    `mag_pred_vs_trigger_pct`; an earlier version of this note said +7.04% on all 12,
+    corrected per codex-review-3 R57).
   - The exact replay **loses to zero**: 0.3407 (phase 1) and 0.3381 (ID) against 0.3099.
     /1's apparent 0.3045 does not hold.
   - For example m45cc72fc5c (g 8) is +40.68% under the ID triple, against +7.86% measured.
@@ -516,17 +519,39 @@ That makes 18 unpinned, 3 null failures and 39 partial pairs in all.
 - All three pins are in the transition band, so under the ID triple the cap is rank only.
 - [F] The graph does not reproduce the handoff's b, and its price there (about 0.1 pp) is below
   any measured floor.
-- Reviewer R27: a cap with any common nonnegative reuse coefficient fails on the ID cap cells.
-  Section 8.1's cap/reuse blind spot stays open.
+- Reviewer R27 replays the historical cap LOCO rows (the in-process parity pins' E1/COL
+  contrasts, with the cap fold), priced with the ID triple. No common nonnegative reuse
+  coefficient reaches the measured gate/q ratio there. That rules out a shared scalar repair on
+  the fixed path. It does not test cap actions in this session's identification menu, which
+  has none (R61). Section 8.1's cap/reuse blind spot stays open.
 
 **Readings [M].**
 
 - Re-pricing with the ID triple makes the layout patterns (panelpitch, strip) worse than phase
   1's in-sample price, though still better than zero. That matches section 2.5: camping
   magnitude identified on stagger removal does not carry the layout edits.
-- uso1-split's recovery against the USO clamp is structurally out of reach on these pins.
-  Section 5.8 (post hoc) shows that no nonnegative split constants reach the six g = 4
-  recoveries.
+- uso1-split's recovery against the USO clamp is out of reach of the split penalties on these
+  pins. Section 5.8 (post hoc) shows that no nonnegative split penalties, on the section-2
+  background, reach the six g = 4 recoveries. That alone does not exclude a positive step at
+  g = 2 or g = 8 (codex-review-3 R61). R66 (5.8) shows that the joint G-shape is outside E0
+  with common nonnegative split costs.
+
+**Readers (codex-review-3 R58) [M].** `tools/graph_mag_patterns.py` and
+`graph_mag_split.py recovery-bound` now bind the roster, not only each row:
+- each pair's rows must carry its block's trigger and compensation edits;
+- each block's count must equal its pair count, and no pair may repeat;
+- the stored problem, solution, recovery and floor must follow from the rows.
+
+A published run also pins its inputs by SHA-256:
+- the measurements and the phase-1 calibration;
+- the ten graph-core patterns, as one manifest digest (76f2b8d2…);
+- the ID vector (bc4df1a6…);
+- for the bound, the split pattern (54d204d3…).
+
+`graph_core.load_patterns` must load exactly those ten. A custom `--consts` or `--window` needs
+`--exploratory`, is labelled so, and may not overwrite the published file. Both published
+reports regenerate byte for byte. The reviewer's `codex_review_catfaults.py --strict` admits
+0 of 13 catalogue and 0 of 10 bound substitutions (before: 8 of 13 and 5 of 10).
 
 ## 4. Stream-K re-anchoring (deliverable 3) and skinny Stream-K (deliverable 4) [M]
 
@@ -606,16 +631,25 @@ A/A null was 0.03-4.43%.
 
 - The three constants fix the overhead level: they halve phase 1's W and C error, and they give
   sk_fixed and sk_tile the opposite signs to phase 1's.
-- The rest of the gfx942 loss is structural:
+- The rest of the gfx942 loss is beyond the three constants:
   - The partial-tile path ratio: the measured P effect is 20-80% of the priced one on both
     sides of ratio 1, with one wrong sign.
-  - The skinny k-split price.
-- [H] The next edit is to the fixup count and a per-split cost, not to constants.
+  - The skinny k-split price. [R] codex-review-3 R51 gives each skinny row its own constants
+    anywhere inside `graph_core_eval.BOUNDS`. Even the slowest price allowed misses all seven
+    magnitudes beyond the 1 pp floor (six of seven beyond the two-null floor). That covers the
+    declared stream box, not every constant or graph edit (R61).
+- [H] The next edit is a per-split cost on S and the path ratio on P, not constants. Exact
+  fixup counts alone are not it. R51 finds that the exact interior cuts or maximum touched
+  tiles differ from the graph's on all ten P cells and three S cells. At the measured anchors,
+  correcting only those counts moves phase 1's price by at most 0.73 pp, inside every floor.
+  At the ID vector only cell 111 moves past its floor, by 1.56 pp
+  (`notes/graph-mag-sk.md` 2.5).
 - t_fixed_us and ws_probe_us stay unidentified.
 
 [M] Reproduced at 939aa02960f: `graph_mag_sk.py score` rewrites
 `graph/eval/graph-mag-sk-scoreboard.json` byte for byte. `fit` reproduces
-`graph/graph-mag-sk-constants.json` except `model_commit`.
+`graph/graph-mag-sk-constants.json` except `model_commit`. After the R52 reader fix
+(633e770ca98, `notes/graph-mag-sk.md` 2.6), every Stream-K output still regenerates unchanged.
 
 ## 5. Option-B reduction tier (deliverable 4): protocol, fixed before the adaptive timing
 
@@ -1016,11 +1050,31 @@ All prices use the purged section-2 LOCO:option_b background (median |log|; zero
   - 3 of 15 splits are unreachable, all on 1792x128x12800: s2, s4 and s8.
   - Their bounds are +0.02%, -1.32% and -1.32%. Their least gains are -13.8%, -9.5% and
     -9.4%, with floors of 3.7-5.4%.
-  - This is the "missing fill gain" blind spot below, now shown to be out of reach of the
-    split constants.
+  - This is the "missing fill gain" blind spot below, now shown to be out of reach of
+    nonnegative split penalties on this background.
   - codex-review-3 R48 finds the same three with its own null allowance.
 - [F] Like R48 says, this is retrospective, not a new LOCO fit. A gain against the clamp is
   not parity with USO on.
+- R48 alone does not exclude a positive step at g = 2 or g = 8 (R61). **[R] codex-review-3
+  R66** (`tools/codex_review_tiershape.py b9fe90a6698`, predeclared in R61; no optimizer) tests
+  the shape instead.
+  - Method: it divides each split/clamp ratio of the five primary problems by the graph's
+    penalty-free factor. Under E0 (`tools/graph_core.py:1787-1795`) the remainder is
+    P_g = (1 + launch_us/T)(1 + a(g - 1))(1 + bg), with a = split_wg_cost and b proportional
+    to reduce_eff. With all three costs nonnegative, sqrt(P_g) is concave in g.
+  - All five central medians violate 2 sqrt(P2) + sqrt(P8) <= 3 sqrt(P4).
+  - Two survive even when every split may pick any repeat, widened by both arms' floors:
+    3072x128x15360 (by 0.057) and 4608x128x9216 (by 0.082). These two G = 8 jumps are too
+    sharp for E0's split factor, even with pin-specific nonnegative terms.
+  - Pin 10514's G = 2 step is attainable on its own (P2 = 1.81). At G = 2, however, the
+    common (1 + a) cancels between problems, so against 3072x128x15360 (the same MN) the
+    model's ratio is at most 1. The most favourable widened ratio is at least 1.472.
+  - So no common nonnegative split vector on either background fits both. The exclusion also
+    holds against 1792x128 and 4608x128x9216; against 4608x128x18432 it holds only on the
+    structure arm.
+  - This is a failure to express the joint pattern, not an inability to express each gain or
+    cost, and no unique physical cause follows. It is not a confidence interval. It does not
+    cover a new discontinuous mechanism or the E1 gate.
 
 **Against 5.7:**
 
@@ -1085,11 +1139,13 @@ scored:
    - ws_probe_us is weak and was not re-anchored. Its prior is reported as a sensitivity.
    - The re-anchored Stream-K constants beat the section-2 frozen prices on every gfx942 panel,
      but still lose to zero by problems (criterion 4).
-4. **Blind spots: one edit has no effect, one fails, and three gaps are structural.**
+4. **Blind spots: one edit has no effect, one fails, and three gaps are beyond the constants
+   tested.**
    - **Cap/reuse (graph-core 8.1): not fixed, no edit.**
      - None of this session's sets exercises a cap.
-     - codex-review-3 R27 shows that, on the ID cap cells, no common nonnegative reuse
-       coefficient fixes the cap.
+     - codex-review-3 R27 shows that, on the historical cap LOCO rows priced with the ID
+       triple, no common nonnegative reuse coefficient fixes the fixed path. It does not test
+       cap actions in this session's ID menu (R61).
      - [H] It needs a structural edit and measurements on the cap pins.
    - **Window proxy vs residency on WGP RDNA: no effect.** The proxy and probe windows score the
      same (2.2).
@@ -1097,14 +1153,19 @@ scored:
      - E1 ties E0, and is worse under S1.
      - The step sits at G = 8 and scales with K (the us ratio is 1.85).
      - The split constants improve split-vs-base held out: 0.1611 vs 0.2418 (rho 0.861).
-     - Post hoc, split-vs-clamp is out of reach of any nonnegative split constants on all six
-       g = 4 pairs and on 1792x128 (5.8).
+     - Post hoc, split-vs-clamp is out of reach of any nonnegative split penalties, on the
+       section-2 background, on all six g = 4 pairs and on 1792x128 (5.8; R48, R60). That
+       alone would not exclude a positive step at g = 2 or g = 8 (R61). But R66 finds two
+       G = 8 jumps too sharp for E0's split factor, and pin 10514's G = 2 step not jointly
+       fittable with 3072x128x15360's by any common nonnegative split costs (5.8).
      - [H] The gap is upstream: the graph prices the USO clamp itself at +2-10% where +30-69%
        was measured.
-   - **Skinny Stream-K: signs right, magnitudes structurally wrong.**
+   - **Skinny Stream-K: signs right, magnitudes out of reach of the stream constants.**
      - The frozen sign is right on 6 of 6 resolved cells.
      - The graph is over-optimistic at every split factor (0.646 vs zero's 0.430).
-     - R51: no per-row constants within the bounds reach the measured magnitudes.
+     - R51: even with its own constants for each row inside `graph_core_eval.BOUNDS`, no price
+       reaches any of the seven measured magnitudes after the 1 pp floor (six of seven after
+       the two-null floor). That is the declared stream box, not every constant or graph edit.
 5. **Catalogue and guards: done, with the corrections.**
    - The graph JSON schema is unchanged.
    - The catalogue is re-priced by exact replay of the measured actions (section 3).
@@ -1120,13 +1181,22 @@ scored:
   - problem-weighted magnitude;
   - layout edits;
   - kernels outside the ID set.
-- Each remaining large error is a missing mechanism, not a mis-set constant:
+- [H] Each remaining large error looks like a missing mechanism rather than a mis-set constant:
   - the USO-clamp cost on skinny-N pins;
   - the split fill gain;
   - the G = 8 step and pin 10514's G = 2 step;
   - the Stream-K partial-tile path ratio and the k-split price.
 
-  The re-anchoring and the post-hoc bounds (5.8, R48, R51) show that no constant fixes these.
+  The certificates behind this are narrower than "no constant fixes these" (codex-review-3
+  R61, R66):
+  - R48 (5.8) excludes nonnegative split penalties on one background, not, by itself, a
+    positive step at g = 2 or g = 8.
+  - R66 (5.8) excludes the **joint** G-shape under E0 with common nonnegative split costs:
+    two G = 8 jumps, and 10514's G = 2 step together with 3072x128x15360's. Each gain or cost
+    on its own may still be expressible. No unique physical cause follows.
+  - R51 excludes the declared stream box, not every constant or graph edit.
+  - R27 excludes a shared reuse coefficient on the historical cap rows' fixed path.
+  - The re-anchoring shows that the fitted constants do not close these gaps.
 - Use the graph to propose same-incumbent checks (codex-review-3's verdict). Do not use it to
   guarantee magnitude, parity or USO.
 
@@ -1134,5 +1204,6 @@ scored:
 
 1. A structural USO-clamp cost on skinny-N pins, frozen and checked on the option_b pins first.
 2. A fill/occupancy gain for splits on under-filled grids (1792x128).
-3. Stream-K: the fixup count and a per-split cost, on the MI300X ID set's P and S strata.
+3. Stream-K: a per-split cost on S and the partial-tile path ratio on P, on the MI300X ID set
+   (exact fixup counts alone move no phase-1 price past its floor, R51).
 4. Measurements on the cap pins, so the cap/reuse edit has data.

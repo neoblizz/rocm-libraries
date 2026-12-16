@@ -2,7 +2,7 @@
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
 """Usage: graph_mag_patterns.py [--consts graph/graph-mag-constants.json] [--window primary]
-                              [--out graph/eval/graph-mag-patterns.json]
+                              [--out graph/eval/graph-mag-patterns.json] [--exploratory]
 
 Session graph-mag, deliverable 5: the recovery-pattern catalogue re-priced with the camping
 constants identified on the disjoint set.  Schema /2 (codex-review-3 R17-R18) replaces /1
@@ -37,8 +37,14 @@ things are reported separately:
 No row here is a bitwise check: this catalogue makes no determinism or USO claim.  Not a
 held-out test: only the camping triple is held out from these rows (it was fitted on the
 disjoint ID set); every other constant is phase 1's full-data calibration.  Fails closed on
-any pair whose rows are missing, unusable, on different base cells, or whose stored recovery or
-floor does not follow from the rows.  No fitting, no GPU.
+any pair whose rows are missing, unusable or on different base cells, that repeats another
+pair, whose rows are not its block's trigger and compensation edits, whose block count is not
+its pair count, or whose stored problem, solution, recovery or floor does not follow from the
+rows.  A published run also refuses unless the measurements, the phase-1 calibration, the ten
+graph-core patterns (one manifest digest) and the identification fit are the pinned ones and
+graph_core.load_patterns loads exactly those ten (codex-review-3 R58).  A custom --consts or
+--window is exploratory: it needs --exploratory, its output is labelled so, and it may not
+replace the published catalogue.  No fitting, no GPU.
 """
 import argparse
 import collections
@@ -68,6 +74,11 @@ ARM = "structure"                    # no base-time anchors (R18)
 FLOOR_TOL = 6e-4                     # the patterns store floors and recoveries to 3 decimals
 REC_TOL = 5.0001e-4
 SIGN_EPS = 1e-9
+# Published-run pins (codex-review-3 R58).  PATTERNS_SHA is the SHA-256 of the sorted
+# "<sha256>  <path relative to polymorphic-tensile/>" lines of graph/patterns/graph-core-*.json.
+PATTERNS_SHA = "76f2b8d23c094412b2550c717c7e4bc4d18fcb0cd4b7af55f632f8bf11c967cd"
+PRIOR_SHA = "dc3b469b4916b78edb65e606aa04bde34e221b439a43405665e2d7bf4d89272e"
+CONSTS_SHA = "bc4df1a6c453af0950875faa41295d8af9bed62b0328b17063e04f64a3a84c80"
 
 
 class Refused(Exception):
@@ -77,6 +88,15 @@ class Refused(Exception):
 def sha256(path):
     with open(path, "rb") as fh:
         return hashlib.sha256(fh.read()).hexdigest()
+
+
+def pattern_files():
+    return sorted(glob.glob(os.path.join(gc.PATTERN_DIR, "graph-core-*.json")))
+
+
+def manifest_sha(paths):
+    return hashlib.sha256("".join(f"{sha256(p)}  {os.path.relpath(p, gc.PT)}\n"
+                                  for p in paths).encode()).hexdigest()
 
 
 def mlog(p, m):
@@ -125,14 +145,18 @@ def lookup(cell, trigger, pat, k, pdir):
     return got[0]
 
 
-def bind(pat, pr, by, raw):
-    """The archived pair, checked against graph/measurements.csv (fail closed)."""
+def bind(pat, mr, pr, by, raw):
+    """The archived pair, checked against graph/measurements.csv and its block (fail closed)."""
     cm, tm = pr.get("compensation_mid"), pr.get("trigger_mid")
     C = by.get(cm)
     if C is None or not C.ok:
         raise Refused(f"{pat['id']}: compensation {cm} missing or unusable")
+    if C.r["edit_id"] != mr.get("compensation"):
+        raise Refused(f"{pat['id']}: {cm} ({C.r['edit_id']}) is not in its block's "
+                      f"compensation {mr.get('compensation')}")
     if tm is None:
-        if pat["trigger"].get("edit") != "" or C.r["edit_id"] != "sk_sk3":
+        if pat["trigger"].get("edit") != "" or C.r["edit_id"] != "sk_sk3" or \
+                mr.get("trigger") is not None:
             raise Refused(f"{pat['id']}: {cm} has no trigger row outside streamk-enable/sk_sk3")
         T = None
     else:
@@ -141,8 +165,14 @@ def bind(pat, pr, by, raw):
             raise Refused(f"{pat['id']}: trigger {tm} missing or unusable")
         if T.cb != C.cb or T.prob != C.prob:
             raise Refused(f"{pat['id']}: {tm} and {cm} are not on one base cell")
+        if T.r["edit_id"] != mr.get("trigger"):
+            raise Refused(f"{pat['id']}: {tm} ({T.r['edit_id']}) is not its block's trigger "
+                          f"{mr.get('trigger')}")
     if pr.get("problem") != C.prob:
         raise Refused(f"{pat['id']}: {cm} problem {pr.get('problem')} != {C.prob}")
+    if "solution" not in pr or (pr["solution"] or "") != raw[cm]["solution"]:
+        raise Refused(f"{pat['id']}: {cm} solution {pr.get('solution')!r} != row "
+                      f"{raw[cm]['solution']!r}")
     m = pr["recovery_vs_trigger_pct"]
     if C.r["edit_id"] == "ucp_E1":
         derived = float(tag(C.r, "e1_vs_col"))     # the direct paired E1-vs-COL contrast
@@ -162,12 +192,19 @@ def bind(pat, pr, by, raw):
 
 def score_pattern(pat, by, raw, k1, km, identified, pdir):
     priced_pat = pat.get("admissible", True) and not pat.get("unpriced")
-    recs = []
+    recs, seen = [], set()
     for mr in pat.get("measured_recovery") or []:
-        if not isinstance(mr, dict):
-            continue
+        if not isinstance(mr, dict) or not isinstance(mr.get("pairs", []), list):
+            raise Refused(f"{pat['id']}: a measured_recovery entry is not a block of pairs")
+        if mr.get("n") != len(mr.get("pairs", [])):
+            raise Refused(f"{pat['id']}: block {mr.get('compensation')} n={mr.get('n')} but "
+                          f"{len(mr.get('pairs', []))} pairs")
         for pr in mr.get("pairs", []):
-            T, C, m, floor, flags = bind(pat, pr, by, raw)
+            key = (pr.get("trigger_mid"), pr.get("compensation_mid"))
+            if key in seen:
+                raise Refused(f"{pat['id']}: pair {key} repeats")
+            seen.add(key)
+            T, C, m, floor, flags = bind(pat, mr, pr, by, raw)
             band = (T or C).r["rho_band"]
             rec = {"trigger_mid": T.r["mid"] if T else None, "compensation_mid": C.r["mid"],
                    "trigger_edit": T.r["edit"] if T else "", "compensation_edit": C.r["edit"],
@@ -305,9 +342,27 @@ def main():
     ap.add_argument("--consts", default=CONSTS)
     ap.add_argument("--window", default="primary", choices=("primary", "probe"))
     ap.add_argument("--out", default=OUT)
+    ap.add_argument("--exploratory", action="store_true",
+                    help="allow a custom --consts/--window; the output is labelled exploratory")
     a = ap.parse_args()
     if sha256(MEAS) != gme.MEAS_SHA:
         raise Refused("graph/measurements.csv is not the pinned evaluation")
+    if sha256(gc.CONSTANTS_PATH) != PRIOR_SHA:
+        raise Refused("graph/constants-v2.json is not the pinned phase-1 calibration")
+    files = pattern_files()
+    if manifest_sha(files) != PATTERNS_SHA:
+        raise Refused("graph/patterns/graph-core-*.json are not the ten pinned patterns")
+    pats = gc.load_patterns()
+    if [p["_path"] for p in pats] != [os.path.relpath(p, gc.PT) for p in files]:
+        raise Refused("graph_core.load_patterns does not load exactly the pinned patterns")
+    published = (os.path.realpath(a.consts) == os.path.realpath(CONSTS) and
+                 a.window == "primary")
+    if published and sha256(a.consts) != CONSTS_SHA:
+        raise Refused("graph/graph-mag-constants.json is not the pinned identification fit")
+    if not (published or a.exploratory):
+        raise Refused("a custom --consts or --window is exploratory: pass --exploratory")
+    if a.exploratory and os.path.realpath(a.out) == os.path.realpath(OUT):
+        raise Refused("exploratory output may not replace graph/eval/graph-mag-patterns.json")
     c = json.load(open(a.consts))
     w = c["windows"][a.window]
     identified = {b for b, g in w["gate"].items() if g["identified"]}
@@ -326,10 +381,13 @@ def main():
                                "proposal is not a host match, and a column-only rewire is not "
                                "a both-axes USO proof (codex-review-3 R18)",
            "patterns": {}}
+    if a.exploratory:
+        res = {"exploratory": "custom --consts/--window or --exploratory: not a reproduction "
+                              "of the published catalogue", **res}
     tmp = tempfile.mkdtemp(prefix="graph-mag-patterns-")
     try:
         pdir = stripped_patterns(tmp)
-        for pat in gc.load_patterns():
+        for pat in pats:
             recs = score_pattern(pat, by, raw, k1, km, identified, pdir)
             guard = pat.get("handoff_guard")
             res["patterns"][pat["id"]] = {

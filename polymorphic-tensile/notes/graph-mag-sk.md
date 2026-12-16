@@ -430,16 +430,25 @@ other constant at phase 1's value):
 
 | constant | value | nominal SE | max abs corr | moved by | phase 1 |
 |---|---:|---:|---:|---|---:|
-| t_fixed_us | **9.0, at its upper bound** | 1.77 us | 0.35 | 10 P cells | 8.17 |
+| t_fixed_us | **9.0, at its upper bound** | 1.765 us | 0.35 | 10 P cells | 8.17 |
 | sk_fixed_us | **+1.425 us** (bounds -2..10; not bounded at 0) | 0.285 us | 0.79 (sk_tile) | 23 cells, 23 problems | -0.381 |
-| sk_tile_us | **-0.907 us** (bounds -1..5; interior, near the lower bound) | 0.181 us | 0.79 (sk_fixed) | 23 cells, 23 problems | +0.423 |
+| sk_tile_us | **-0.907 us** (bounds -1..5; interior, near the lower bound) | 0.180 us | 0.79 (sk_fixed) | 23 cells, 23 problems | +0.423 |
 
 - **Identification.**
   - corr(sk_fixed, sk_tile) is -0.79, against -0.918 on phase 1's gfx942 rows and -0.988
     over both archs.
   - The Jacobian has rank 3, singular values 10.8 / 3.2 / 0.57, condition number 363.
   - No floor is active at the measured anchors.
-  - The SEs are local curvature, not sampling error.
+  - **What the SEs are (codex-review-3 R53).** They are the declared local Fisher diagnostic,
+    from `tools/graph_mag_sk.py:jac,ident_report`. That code takes a forward difference
+    (step 0.001) of the scaled, **unweighted** residual at the optimum, even at t_fixed's
+    upper bound. So it is not the soft-L1 curvature of the robust fit, and not sampling error.
+    The reviewer reproduces rank 3, condition 363.452 and SEs 1.765 / 0.285 / 0.180 us; only
+    the ten P rows move t_fixed.
+  - [R] As a sensitivity, R53 weights the analytic derivative by the soft-L1 Gauss-Newton
+    factor (1 + r²)^(-3/4) at the same point (no new fit). That gives SEs of 30.576 / 0.332 /
+    0.224 us. Neither calculation is sampling uncertainty. Neither identifies an optimum
+    beyond t_fixed's 9 us bound.
 - **Secondary (ii), W + C with t_fixed at phase 1:** sk_fixed = 1.374 (SE 0.30) and
   sk_tile = -0.822 (SE 0.21), corr -0.80. This agrees with the primary fit.
 - **Secondary (i), all strata including S:** t_fixed = 9 (upper bound), sk_fixed = 5.27 and
@@ -487,7 +496,8 @@ other constant at phase 1's value):
 | 130 | f=16 | 516.22 | -88.00% | 1.00 | -92.18% | -93.67% | -91.94% | -61.07% |
 
 - **Criterion 5 (softened): not triggered as a sign failure.**
-  - Six cells are resolved; cell 124, at +2.1%, is inside its band of 2.3 pp.
+  - Six cells are resolved. Cell 124, at +2.1%, is inside its band of max(1, 3 x floor) =
+    3 pp (criterion 5 of 1.8), not the 2.3 pp printed before (codex-review-3 R51).
   - The frozen phase-1 sign is right on all six.
 - **The magnitude is wrong, always in the same direction.**
   - The frozen phase-1 anchored prices score 0.646 against zero's 0.430, and the primary fit's
@@ -499,6 +509,16 @@ other constant at phase 1's value):
 - **The three constants do not move it.** The S1 price is dominated by its structure, a ratio
   of about 1/f + c_fix/I, which the constants cannot shift. Secondary (i) can absorb the S
   cells only by driving two constants to their bounds.
+- **[R] No constants inside the bounds reach these magnitudes (codex-review-3 R51).**
+  - Method: `tools/codex_review_skbounds3.py ff05ee23631` evaluates R43's analytic envelope.
+    Each row may have its own constants anywhere in `graph_core_eval.BOUNDS`, on its fixed
+    frozen path and measured incumbent median.
+  - Even the slowest price this allows misses every one of the seven measured values. The
+    gaps run from 1.1 pp (cell 130) to 35.4 pp (cell 125), each larger than the declared
+    1 pp floor.
+  - Six of seven also miss beyond the larger of the two nulls. Cell 130 is inside its 5.9 pp.
+  - This is a conditional magnitude failure for the declared stream box. It is not a sign test
+    or a statistical test, and it says nothing about other constants or graph edits (R61).
 - **On the eval-row blind spot.** The evaluation rows' slowdown of about +30% at f = 2 (cells
   14 and 19) is **not** reproduced at this set's f = 2 sizes: +2.1% on K19, and -33.6% on K11.
 - **The 1.9 hypothesis.** [H] A per-split cost is missing. That is consistent with these
@@ -557,10 +577,42 @@ phase 1 trained on these rows: its in-sample anchored price scores 0.0285 on eva
     -0.9 us), but not on K26.
   - Both effects are identified (|corr| 0.79), but the per-tile term depends on the kernel.
   - t_fixed is not identified: it sits at its bound.
-- **What the three constants cannot do.** The remaining gfx942 loss is structural:
+- **What the three constants cannot do.** The remaining gfx942 loss is beyond the three
+  constants:
   - the partial-tile path ratio (P stratum: the measured effect is 20-80% of the priced one);
-  - the S1 k-split price (over-optimistic at every f).
+  - the S1 k-split price (over-optimistic at every f). On S this is shown for the whole
+    declared box (R51, 2.3).
 
-  Re-anchoring the constants cannot fix either. The next graph edit is to the structure (the
-  fixup count and the per-split cost); R45's predeclared segment and boundary diagnostic
-  belongs to the reviewer.
+  Re-anchoring the constants fixes neither. [H] The next graph edit is a per-split cost on S
+  and the path ratio on P.
+- **[R] The exact fixup count is not the missing penalty (codex-review-3 R51, running R45's
+  predeclared boundary diagnostic).**
+  - At the default static first-extra mapping, the max-iteration path is unchanged on all 30
+    cells.
+  - The exact interior cuts or maximum touched tiles differ from the graph's on all ten P
+    cells and three S cells. For example, 113 has 150 cuts, not 268.
+  - At the measured anchors, correcting only those counts moves the frozen prior by at most
+    0.022 pp and phase 1's price by at most 0.727 pp, inside every floor.
+  - At the ID vector only cell 111 moves past its floor, by 1.56 pp.
+  - So counting the cuts exactly does not supply the large penalty S is missing.
+
+### 2.6 Evidence readers (codex-review-3 R52) [M]
+
+`tools/graph_mag_sk.py` (633e770ca98) pins the following by SHA-256:
+- the raw-archive manifest;
+- the cells table;
+- the frozen design;
+- the phase-1 prediction;
+- the held-out edit.
+
+It reads the timing archive through strict CSV readers: exact columns, ABBA slot order, UIDs
+and log echo. `load_cells` checks the ledger's schema, roster and rules, and `score` validates
+every join.
+
+Checks:
+- `cells` (30 of 30 retained), `score` and `disjoint-recheck` regenerate byte for byte.
+- `fit` and `lopo-folds` reproduce, except their commit fields.
+- The reviewer's `codex_review_skfaults3.py --strict` admits 0 of 28 archive substitutions
+  (with or without a refreshed manifest), 0 of 13 ledger faults and 0 of 11 score faults.
+  Before the fix it admitted 19 of 28, 13 of 13 and 6 of 11. Its clean controls reproduce
+  before and after.

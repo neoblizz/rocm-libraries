@@ -1675,29 +1675,53 @@ def cmd_composite(a):
 
 RECOVERY_OUT = os.path.join(PT, "graph", "eval", "graph-mag-split-recovery-bound.json")
 SPLIT_PATTERN = "graph-core-uso1-split"
+SPLIT_PATTERN_SHA = "54d204d317868544d5b1b72712be7a4c58d7ad30f3c7ef8a6d0f10aa7233c104"  # R58
 
 
 def clamp_pairs():
     """The archived graph-core-uso1-split pairs (split row vs its USO-clamp row), bound to the
-    pinned graph/measurements.csv: both rows usable, on one base cell, and the stored recovery
-    following from the rows."""
+    pinned pattern file and graph/measurements.csv (codex-review-3 R58): both rows usable, on
+    one base cell, the trigger and compensation edits of their block, no pair repeated, each
+    block's count its pair count, and the stored problem, solution, recovery and floor (the
+    larger noise_pct of the two rows) following from the rows."""
     import graph_core_eval as ge
     import graph_mag_eval as gme
     meas = os.path.join(PT, "graph", "measurements.csv")
     if sha256(meas) != gme.MEAS_SHA:
         raise Refused("graph/measurements.csv is not the pinned evaluation")
+    path = os.path.join(gc.PATTERN_DIR, SPLIT_PATTERN + ".json")
+    if sha256(path) != SPLIT_PATTERN_SHA:
+        raise Refused(f"{os.path.relpath(path, PT)} is not the pinned split pattern")
     rows, _ = ge.prepare(meas)
     by = {x.r["mid"]: x for x in rows}
-    pat, = [p for p in gc.load_patterns() if p["id"] == SPLIT_PATTERN]
-    out = []
-    for mr in pat["measured_recovery"]:
+    raw = {r["mid"]: r for r in csv.DictReader(open(meas))}
+    pats = [p for p in gc.load_patterns() if p["id"] == SPLIT_PATTERN]
+    if [p["_path"] for p in pats] != [os.path.relpath(path, PT)]:
+        raise Refused("graph_core.load_patterns does not load the pinned split pattern once")
+    out, seen = [], set()
+    for mr in pats[0]["measured_recovery"]:
+        if mr.get("trigger") != "optb_run_uso1" or mr.get("n") != len(mr["pairs"]):
+            raise Refused(f"block {mr.get('compensation')}: not an optb_run_uso1 block of "
+                          f"{mr.get('n')} pairs")
         for pr in mr["pairs"]:
-            T, C = by.get(pr["trigger_mid"]), by.get(pr["compensation_mid"])
+            key = (pr["trigger_mid"], pr["compensation_mid"])
+            T, C = by.get(key[0]), by.get(key[1])
             if T is None or C is None or not (T.ok and C.ok) or T.cb != C.cb or \
-                    T.r["edit_id"] != "optb_run_uso1" or not C.r["edit_id"].startswith("optb_b"):
+                    T.r["edit_id"] != mr["trigger"] or C.r["edit_id"] != mr["compensation"] or \
+                    not C.r["edit_id"].startswith("optb_b"):
                 raise Refused(f"{pr['compensation_mid']}: not a usable split/clamp pair")
+            if key in seen:
+                raise Refused(f"{key}: pair repeats")
+            seen.add(key)
+            if pr.get("problem") != C.prob or "solution" not in pr or \
+                    (pr["solution"] or "") != raw[key[1]]["solution"]:
+                raise Refused(f"{pr['compensation_mid']}: stored problem or solution differs")
             if abs(100 * math.expm1(C.y - T.y) - pr["recovery_vs_trigger_pct"]) > 5.0001e-4:
                 raise Refused(f"{pr['compensation_mid']}: stored recovery does not follow")
+            floor = max(float(raw[m]["noise_pct"] or 0) for m in key)
+            if abs(floor - pr["floor_pct"]) > 6e-4:
+                raise Refused(f"{pr['compensation_mid']}: stored floor {pr['floor_pct']} != "
+                              f"rows {floor}")
             out.append((T, C, pr["recovery_vs_trigger_pct"], pr["floor_pct"]))
     if len(out) != 12:
         raise Refused(f"{len(out)} split/clamp pairs (expected 12)")
