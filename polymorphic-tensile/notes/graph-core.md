@@ -46,17 +46,21 @@ What it does well, and where it fails:
     over 893 rows: median |log| 0.0309 anchored and 0.0312 structure, against zero's 0.0257.
     Weighting each of the 208 problems once: 0.0304 and 0.0315 against 0.0225. In sample the
     graph beats zero (0.0225 anchored against 0.0257), so the loss is transfer.
-  - **The cause is identification, not a single bad edge.** [F] In the su_removal fold, all
-    61 training rows are Stream-K rows, so the camping constants stay at their priors:
+  - **Identification is one cause** (it is not shown to be the only one; Codex 10:25). [F]
+    In the su_removal fold, all 61 training rows are Stream-K rows, so the camping constants
+    stay at their priors:
     `kappa_camp` 1.0, `rho0` 2.0 and `I0` 64, against 0.321, 1.414 and 8192 in sample. Within
     the family (LOSO), su_removal roughly ties zero across token bands (0.0244 against 0.0246).
     It loses across K bands (0.0262), fill bands (0.0255) and rho bands (0.0255).
   - **Evidence-gated edge regimes do not fix it.** [M] This arm was designed after the LOCO
     table was seen. Each fold keeps a term in a roofline band only if the fold's own training
-    rows support it; the constants are unchanged. It reaches zero's error by abstaining:
-    pooled rows 0.0258 against 0.0257, problems 0.0219 against 0.0225. It prices nothing in
-    su_removal or streamk+ws, so pooled ρ falls from 0.552 to 0.241. On the 136 LOCO rows it
-    does price, it scores 0.0721 against zero's 0.0985.
+    rows support it; the constants are unchanged.
+    - It abstains on 757 of 893 rows.
+    - Row-weighted it loses to zero by a hair: 0.025800 against 0.025656. Problem-weighted it
+      wins: 0.021940 against 0.022456.
+    - Pooled ρ falls from 0.552 to 0.241.
+    - It prices 118 non-substitution rows on 20 problems. There the ORDINARY graph beats zero,
+      0.0452 against 0.0775, and gating makes it worse (0.0536).
 - **Success criterion: met as RANK PROXIMITY only, not as decision quality or pricing.** [M]
   These are anchored LOCO results on closed same-run menus (section 7.3).
   - **Ranking.**
@@ -124,7 +128,7 @@ python3 tools/graph_core_eval.py --folds all  # ~5 min
 python3 tools/graph_core_patterns.py && python3 tools/graph_core_records.py
 python3 tools/graph_core_freeze.py score-p3
 python3 tools/graph_core_ablate.py && python3 tools/graph_core_zeros.py
-python3 tools/graph_core_scoreboard.py        # --prefix loco | in_sample | loso_<axis>
+python3 tools/graph_core_scoreboard.py        # --prefix loco | in_sample | loso_<axis>; --selective
 ```
 
 ## 2. Schema (summary; the full text is `graph/schema-v2.md`)
@@ -735,7 +739,7 @@ row.
 - The scoreboard refuses to score if any usable MID lacks a prediction in any arm. It lists
   every arm below zero and does not pick one.
 
-**Why LOCO loses.** [F] The su_removal fold is a prior transfer. Purging same-problem rows
+**Why LOCO loses (one cause).** [F] The su_removal fold is a prior transfer. Purging same-problem rows
 removes every non-Stream-K training row, because each column, layout, cap and ring cell sits
 on a problem that su_removal also measures. The fold then fits only the four Stream-K
 constants on 61 rows. Camping is priced with the priors `kappa_camp` 1.0, `rho0` 2.0 and `I0`
@@ -776,35 +780,65 @@ improve through edge regimes, not by refitting.
 
 [M] **Result: not a fix.**
 
-- It matches zero's error by abstaining: pooled rows 0.0258 against 0.0257.
-- With no in-fold support for camping or Stream-K, it prices nothing in su_removal or
-  streamk+ws. Its pooled ρ is 0.241, against 0.552.
-- It does help kernel_substitution (0.1318 against zero's 0.1396; ungated 0.1932).
+- Row-weighted, it loses to zero by a hair: 0.025800 against 0.025656. Problem-weighted, it
+  wins: 0.021940 against 0.022456. It hits the floor in 191 of 559 rows against zero's 187.
+  The reversal comes from where it abstains, not from better prices.
+- It abstains on 757 of the 893 LOCO rows. With no in-fold support for camping or Stream-K, it
+  prices nothing in su_removal or streamk+ws. Its pooled ρ is 0.241, against 0.552.
+- It helps kernel_substitution (0.1318 against zero's 0.1396; ungated 0.1932). Those are
+  baseline-only rows.
 - It hurts codegen_kring (0.0125 against 0.0081 ungated) and option_b (0.3254 against
   0.2333).
 - In sample, the gates cut camping in the transition band (0.02907 with, 0.02706 without) and
   keep it in the memory band (0.07511 against 0.14148).
+- GATE_MIN counts rows, not problems. 95 of the 440 retained gates, out of 685 gate cells in
+  28 folds, rest on fewer than five distinct training problems. `n_problems` is reported in
+  each gate (Codex 10:25).
+- **The rho-band LOSO gates price nothing, by construction.** The gates are keyed by rho band,
+  and a held-out band has no training rows.
+- Two replays found no leakage of held-out responses into gate learning: codex-review-2 10:25
+  (`tools/codex_review_gatefit.py`) and Codex 10:25 (`tools/codex_graph_gates.py`).
 
-**Selective view** (post hoc, gates from training rows only). These are the rows where the
-gated arm prices at least one term:
+**Selective view** (post hoc; `python3 tools/graph_core_scoreboard.py --selective`).
 
-| frame | rows priced | gated | ungated | zero |
-|---|---:|---:|---:|---:|
-| LOCO | 136 / 893 | 0.0721 | 0.0859 | 0.0985 |
-| LOSO token band | 579 / 893 | 0.0598 | 0.0672 | 0.0609 |
-| LOSO K band | 666 / 893 | 0.0372 | 0.0364 | 0.0333 |
-| LOSO fill band | 472 / 893 | 0.0626 | 0.0554 | 0.0623 |
-| in sample | 745 / 893 | 0.0301 | 0.0303 | 0.0356 |
+- The rows are those on which at least one RETAINED term is active, that is |term dlog| >
+  1e-6, the threshold `learn_gates` uses (`*_gated_<arm>_active` in `predictions.csv`).
+- An earlier version of this table counted |printed 3-decimal prediction| > 0.001 pp instead.
+  That display cut gave different counts in three frames (codex-review-2 10:26).
+- Medians are |log| for the anchored arm. "Ordinary" is the ungated anchored arm on the same
+  rows.
 
-Where the graph has out-of-family evidence for an edge (the LOCO rows), it beats zero on
-magnitude. Across regimes within a family, it does not.
+| frame | rows | problems | gated | ordinary | zero |
+|---|---:|---:|---:|---:|---:|
+| LOCO | 136 | 21 | 0.07207 | 0.08587 | 0.09850 |
+| LOCO without kernel_substitution | 118 | 20 | 0.05364 | **0.04522** | 0.07746 |
+| LOSO token band | 579 | 165 | 0.05979 | 0.06721 | 0.06089 |
+| LOSO K band | 670 | 186 | 0.03702 | 0.03627 | 0.03267 |
+| LOSO fill band | 647 | 173 | 0.03696 | 0.03587 | 0.03644 |
+| LOSO rho band | 0 | 0 | — | — | — |
+| in sample | 757 | 199 | 0.02965 | 0.02965 | 0.03359 |
 
-**Verdict on magnitude.** [M] The graph's held-out ranking is real: LOCO ρ 0.55 and LOSO ρ
-0.47–0.61 (anchored, pooled). Its held-out magnitudes are not better than predicting zero. Making them better
-needs the camping constants identified on problems disjoint from those being predicted.
-Every camping family shares its problems with su_removal, so that identification is not
-possible from the ingested measurements without leakage. No GPU was used in this session, so
-no new measurement was taken. Section 11 lists the measurement that would decide it.
+What it shows:
+
+- **Out-of-family support exists on only 21 problems.** That is the LOCO rows; once the
+  baseline-only substitution rows are dropped, 20 problems.
+- **There the ordinary graph beats zero clearly**: 0.04522 against 0.07746. Gating makes it
+  worse: 0.05364.
+- **Across regimes within a family, neither arm beats zero** on the K and fill axes.
+- So gating explains the fallback to zero. It does not show whether the camping family can
+  transfer across families (Codex 10:25).
+
+**Verdict on magnitude.** [M]
+
+- The graph's held-out ranking is real: LOCO ρ 0.55, and LOSO ρ 0.47–0.61 (anchored, pooled).
+- Its held-out magnitudes are not better than predicting zero, pooled. The exception is the
+  20 problems with out-of-family support, where the ordinary graph is clearly better.
+- [H] Testing whether camping magnitude transfers needs its constants identified on problems
+  disjoint from those being predicted. Every camping family shares its problems with
+  su_removal, so the ingested measurements cannot do that without leakage.
+- Whether more than identification is wrong stays open.
+- No GPU was used in this session, so no new measurement was taken. Section 11, step 5 lists
+  the measurement that would decide it.
 
 ## 8. Failures and model limits
 
@@ -1169,6 +1203,9 @@ only one that section 7.4 shows on a held-out menu.
 | 10:14 | malformed integer guard inputs (n_sum_idx 0/1.5, batch 0, GSU 0) | done: `_host_int`; malformed fails, absent is unknown (self-test) |
 | 10:18 | both scorecards reproduced (893 LOCO structure .031154, anchored .030906, zero .025656) | agreed; same figures in 7.6 |
 | 10:19 Codex | common-menu comparison on 58 identical closed menus | noted below; different denominators, not compared with 7.3 |
+| 10:25 Codex | selective counts were a display cut; 136 rows = 21 problems; rho-band LOSO zero by design; 95/440 gates under 5 problems; identification not shown to be the only cause | done: active flags from `learn_gates`' threshold, `--selective`, `n_problems` per gate, claim qualified (7.6) |
+| 10:25 | gated row/problem reversal; 118 non-substitution rows where ordinary beats gated | done (7.6) |
+| 10:26 | selective denominator correction | done: same as 10:25 |
 
 **pt-codex-graph** (peer, read-only). The independent design is at 1106cdc70c9, updated at
 db85dccb638 (`notes/codex-graph.md`). Figures below come from the peer's reviews (Codex 09:11,

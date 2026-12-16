@@ -24,6 +24,8 @@ Phase: WRITEUP
   polymorphic-tensile (identical blobs at 423a131c1c6 and 0b9ed7ad655). 62 self-tests pass.
 - The scoreboard fails closed on a missing prediction and lists every arm below zero.
   predictions.csv stores 6-decimal prices, so rho is full precision (structure 0.549).
+- Selective view from the gates' own activity flag (|term dlog| > 1e-6), not a display cut. The
+  rows and problems it covers are reported, and n_problems is reported per gate.
 
 ## Held-out scoreboard (orchestrator 09:52; tools/graph_core_scoreboard.py; LOCO, every usable row)
 | family (LOCO) | n | rho structure | rho anchored | rho gated structure | rho gated anchored | med abs log structure | med abs log anchored | med abs log gated structure | med abs log gated anchored | med abs log zero | graph arms below zero |
@@ -47,19 +49,23 @@ Reading:
   su_removal (602 rows) and streamk+ws.
 - In sample, the graph beats zero: 0.0225 anchored against 0.0257 pooled, and 0.0217 against
   0.0246 on su_removal.
-- The cause is identification. In the su_removal fold, every remaining training row is a
-  Stream-K row, so camping is priced with its priors: kappa_camp 1.0, rho0 2.0 and I0 64,
-  against 0.321, 1.414 and 8192 in sample.
+- Identification is one cause, not shown to be the only one. In the su_removal fold, every
+  remaining training row is a Stream-K row, so camping is priced with its priors: kappa_camp
+  1.0, rho0 2.0 and I0 64, against 0.321, 1.414 and 8192 in sample.
 - Within the family (LOSO), su_removal ties zero across token bands (0.0244 against 0.0246).
   It loses across K bands (0.0262), fill bands (0.0255) and rho bands (0.0255).
 - The structural attempt is the gated arm: edge regimes learned per fold from training rows
-  only, with GATE_MIN 5 fixed in advance and no refitting. It was designed after this table
-  was seen, so it is post hoc.
-  - It matches zero by abstaining: 0.0258 against 0.0257 over rows, 0.0219 against 0.0225
-    over problems.
-  - It prices nothing in su_removal or streamk+ws, so pooled rho falls to 0.241.
-  - On the 136 LOCO rows it does price, it scores 0.0721 against zero's 0.0985.
-  - It is not a fix (notes section 7.6).
+  only, with GATE_MIN 5 rows fixed in advance and no refitting. It was designed after this
+  table was seen, so it is post hoc.
+  - It abstains on 757 of 893 rows.
+  - It loses to zero by a hair over rows (0.025800 against 0.025656) and wins over problems
+    (0.021940 against 0.022456).
+  - Pooled rho falls to 0.241.
+  - On the 118 non-substitution rows it prices (20 problems), the ORDINARY graph beats zero
+    (0.0452 against 0.0775), and gating makes it worse (0.0536).
+  - Rho-band LOSO gates price nothing by construction.
+  - 95 of 440 retained gates rest on fewer than five problems.
+  - It is not a fix (notes section 7.6; `graph_core_scoreboard.py --selective`).
 
 ## Next
 - Record the finalize-history output (no --fix), then Phase DONE.
@@ -125,13 +131,17 @@ Reading:
   0.025656).
 - 10:19 Codex common menus: noted in notes section 10. Gates and prices, and active and control
   results, are reported separately.
+- 10:25 Codex, 10:25 and 10:26 codex-review-2 (selective denominators, gate support, equal-problem
+  reversal, identification only one cause): done. Active flags come from learn_gates' threshold
+  (`--selective`); the 136 rows cover 21 problems; rho-band LOSO is zero by design; 95/440
+  gates rest on fewer than five problems; the claim is qualified (notes section 7.6).
 
 ## Last-updated
-2026-12-16T10:23:12-08:00
+2026-12-16T10:46:39-08:00
 
 Summary:
 - Phase WRITEUP: the graph, algebra (62 self-tests), 1026 pinned measurements, 10 patterns and the held-out eval are committed; base merged at 0b9ed7ad655.
 - Held-out LOCO: rho 0.549 structure / 0.552 anchored pooled. Magnitude loses to zero pooled (0.0309 anchored vs 0.0257); it wins in 4 families (cap, column, option B, K-ring).
-- Cause: identification. The su_removal fold prices camping with its priors (kappa_camp 1.0 vs 0.321 fitted). The gated edge-regime arm only ties zero by abstaining (0.0258 vs 0.0257; rho 0.241).
+- One cause is identification: the su_removal fold prices camping with its priors (kappa_camp 1.0 vs 0.321). The gated edge-regime arm abstains on 757/893 rows (0.025800 vs 0.025656; rho 0.241); where out-of-family support exists (20 problems) the ordinary graph beats zero.
 - Success is rank proximity only: all 21 strict column actions are controls; no Stream-K enable or E1/COL increment is priced within one floor.
 - P3 (frozen, trusted digests enforced): anchored rho 0.641, |log| 0.101 vs zero 0.106; S/Q loses to zero.

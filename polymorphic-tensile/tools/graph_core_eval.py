@@ -352,6 +352,7 @@ def purge(rows, train_idx, test_idx):
 
 
 GATE_MIN = 5            # active training rows a (term, regime) needs before it may be priced
+ACTIVE_DLOG = 1e-6      # a term is active on a row when its |log delta| exceeds this
 SK_TERM = "STREAMK"     # a Stream-K / stealing price is gated as one term
 
 
@@ -372,30 +373,37 @@ def learn_gates(train, k, arm):
     training rows where it is active, the median |log error| WITH it is below the median WITHOUT
     it; with fewer than GATE_MIN active rows the term abstains there.  Constants are untouched:
     a gate only switches an edge off in a regime, exactly like a term-level cut."""
-    acc = collections.defaultdict(lambda: ([], []))
+    acc = collections.defaultdict(lambda: ([], [], set()))
     for x in train:
         if not trainable(x):
             continue
         td = term_deltas(x, k, arm)
         tot = sum(td.values())
         for m, d in td.items():
-            if abs(d) <= 1e-6:
+            if abs(d) <= ACTIVE_DLOG:
                 continue
-            w, wo = acc[(m, x.r["rho_band"])]
+            w, wo, probs = acc[(m, x.r["rho_band"])]
             w.append(abs(tot - x.y))
             wo.append(abs(tot - d - x.y))
+            probs.add(x.prob)
     keep, report = set(), {}
-    for (m, b), (w, wo) in sorted(acc.items()):
+    for (m, b), (w, wo, probs) in sorted(acc.items()):
         ok = len(w) >= GATE_MIN and float(np.median(w)) < float(np.median(wo))
         if ok:
             keep.add((m, b))
-        report[f"{m}@{b}"] = {"n_active": len(w), "med_err_with": round(float(np.median(w)), 5),
+        # n_problems is reported, not used: GATE_MIN counts rows (fixed before the first run),
+        # and 5 rows can come from fewer than 5 problems (Codex 10:25)
+        report[f"{m}@{b}"] = {"n_active": len(w), "n_problems": len(probs),
+                              "med_err_with": round(float(np.median(w)), 5),
                               "med_err_without": round(float(np.median(wo)), 5), "priced": ok}
     return keep, report
 
 
 def predict_gated(x, k, arm, keep):
-    return sum(d for m, d in term_deltas(x, k, arm).items() if (m, x.r["rho_band"]) in keep)
+    """(gated log delta, active): active is True when at least one RETAINED term has
+    |dlog| > ACTIVE_DLOG on the row, the same threshold learn_gates uses (Codex 10:25)."""
+    on = [d for m, d in term_deltas(x, k, arm).items() if (m, x.r["rho_band"]) in keep]
+    return sum(on), any(abs(d) > ACTIVE_DLOG for d in on)
 
 
 def fold_eval(rows, train_idx, test_idx, label, do_purge=True):
@@ -415,8 +423,10 @@ def fold_eval(rows, train_idx, test_idx, label, do_purge=True):
         p = [predict_row(x, k, arm) for x in test]
         preds[arm], ks[arm] = p, k
         keep, gates = learn_gates(train, k, arm)
-        pg = [predict_gated(x, k, arm, keep) for x in test]
+        gp = [predict_gated(x, k, arm, keep) for x in test]
+        pg = [g for g, _ in gp]
         preds[f"gated_{arm}"] = pg
+        preds[f"gatedactive_{arm}"] = [act for _, act in gp]
         out["arms"][arm] = {"n_fit": n_fit, "fitted": names,
                             "constants": {n: k[n] for n in names},
                             "band_pp": band_pp(train, k, arm),
@@ -751,14 +761,16 @@ def main():
           flush=True)
     allidx = list(range(len(rows)))
     folds, pred_table = [], collections.defaultdict(dict)
+    flag_table = collections.defaultdict(dict)       # 0/1 columns written as they are
     full, pf, _, _ = fold_eval(rows, allidx, allidx, "in-sample (all usable rows)",
                                do_purge=False)
     folds.append(full)
     for arm in ARMS:
         for i, p in zip(allidx, pf[arm]):
             pred_table[i][f"in_sample_{arm}"] = p
-        for i, p in zip(allidx, pf[f"gated_{arm}"]):
+        for i, p, act in zip(allidx, pf[f"gated_{arm}"], pf[f"gatedactive_{arm}"]):
             pred_table[i][f"in_sample_gated_{arm}"] = p
+            flag_table[i][f"in_sample_gated_{arm}_active"] = int(act)
         print(f"in-sample {arm}: n_fit={full['arms'][arm]['n_fit']} "
               f"{ {n: round(v, 4) for n, v in full['arms'][arm]['constants'].items()} } "
               f"{_short(full['arms'][arm]['model'])} ({time.time() - t0:.0f}s)", flush=True)
@@ -775,8 +787,9 @@ def main():
             for arm in ARMS:
                 for i, p in zip(te, ps[arm]):
                     pred_table[i][f"loco_{arm}"] = p
-                for i, p in zip(te, ps[f"gated_{arm}"]):
+                for i, p, act in zip(te, ps[f"gated_{arm}"], ps[f"gatedactive_{arm}"]):
                     pred_table[i][f"loco_gated_{arm}"] = p
+                    flag_table[i][f"loco_gated_{arm}_active"] = int(act)
             print(f"LOCO {fam:<20} test={f['n_test']} purged={f['purged_same_problem']}+"
                   f"{f['purged_shared_source']} anch={_short(f['arms']['anchored']['model'])} "
                   f"struct={_short(f['arms']['structure']['model'])} zero={_short(f['zero'])} "
@@ -817,13 +830,15 @@ def main():
                     for arm in ARMS:
                         for i, p in zip(te, ps[arm]):
                             pred_table[i][f"loso_{key}_{arm}"] = p
-                        for i, p in zip(te, ps[f"gated_{arm}"]):
+                        for i, p, act in zip(te, ps[f"gated_{arm}"],
+                                             ps[f"gatedactive_{arm}"]):
                             pred_table[i][f"loso_{key}_gated_{arm}"] = p
+                            flag_table[i][f"loso_{key}_gated_{arm}_active"] = int(act)
                     print(f"LOSO {key}={v:<11} test={f['n_test']} purged="
                           f"{f['purged_same_problem']}+{f['purged_shared_source']} "
                           f"anch={_short(f['arms']['anchored']['model'])} "
                           f"zero={_short(f['zero'])} ({time.time() - t0:.0f}s)", flush=True)
-    write_outputs(a, rows, ledger, folds, pred_table, success, full)
+    write_outputs(a, rows, ledger, folds, pred_table, success, full, flag_table)
     return 0
 
 
@@ -846,7 +861,7 @@ def identification(rows, k, arm):
     return out
 
 
-def write_outputs(a, rows, ledger, folds, pred_table, success, full):
+def write_outputs(a, rows, ledger, folds, pred_table, success, full, flag_table):
     with open(os.path.join(a.out_dir, "folds.csv"), "w", newline="") as fh:
         w = csv.writer(fh)
         w.writerow(["fold", "arm", "n_test", "n_fit", "purged_same_problem",
@@ -880,17 +895,19 @@ def write_outputs(a, rows, ledger, folds, pred_table, success, full):
                             " ".join(sorted(g for g, v in f["arms"][arm]["gates"].items()
                                             if v["priced"]))])
     cols = sorted({c for d in pred_table.values() for c in d})
+    fcols = sorted({c for d in flag_table.values() for c in d})
     with open(os.path.join(a.out_dir, "predictions.csv"), "w", newline="") as fh:
         w = csv.writer(fh)
         w.writerow(["mid", "case", "family", "edit_id", "shape", "N", "dtype", "kind", "meas_pct",
                     "noise_pct", "noise_is_floor", "usable", "legacy_pct"] +
-                   [c + "_pct" for c in cols] + ["source"])
+                   [c + "_pct" for c in cols] + fcols + ["source"])
         for i, x in enumerate(rows):
             w.writerow([x.r["mid"], x.case, x.fam, x.r["edit_id"], x.r["shape"], x.r["N"],
                         x.r["dtype"], x.kind, x.r["meas_pct"], x.r["noise_pct"], int(x.floor),
                         int(x.ok), f"{100 * math.expm1(x.legacy):.3f}"] +
                        [f"{100 * math.expm1(pred_table[i][c]):.6f}" if c in pred_table[i]
-                        else "" for c in cols] + [x.r["source"]])
+                        else "" for c in cols] +
+                       [flag_table[i].get(c, "") for c in fcols] + [x.r["source"]])
     with open(os.path.join(a.out_dir, "ledger.csv"), "w", newline="") as fh:
         w = csv.writer(fh)
         w.writerow(["mid", "case", "edit_id", "reason", "source"])

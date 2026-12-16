@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
-"""Usage: graph_core_scoreboard.py [--pred graph/eval/predictions.csv] [--prefix loco]
+"""Usage: graph_core_scoreboard.py [--pred graph/eval/predictions.csv] [--prefix loco] [--selective]
 
 Held-out scoreboard for STATUS.md (orchestrator 09:52: report held-out rho AND magnitude error
 against the zero predictor, per family and pooled, at every checkpoint).  Reads the per-row
@@ -14,6 +14,10 @@ rho and median |log| are printed too; the last column lists every graph arm whos
 zero's (no arm is selected after the fact; Codex 10:07).  A usable MID without a prediction in
 some arm stops the scoreboard (exit 1) instead of being dropped.  Prices are read at the
 precision predictions.csv stores (6 decimals in pp), so rho matches folds.json.
+--selective prints, for every fold frame, the rows on which the gated arm prices at least one
+RETAINED term (`<prefix>_gated_<arm>_active`: |term dlog| > 1e-6, the learn_gates threshold;
+never a display cut), with their problem count, against the ordinary arm and zero; and the same
+without the baseline-only kernel_substitution rows (Codex 10:25, codex-review-2 10:25/10:26).
 """
 import argparse
 import collections
@@ -45,7 +49,10 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--pred", default=os.path.join(gc.GRAPH_DIR, "eval", "predictions.csv"))
     ap.add_argument("--prefix", default="loco")
+    ap.add_argument("--selective", action="store_true")
     a = ap.parse_args()
+    if a.selective:
+        return selective(a.pred)
     meas = {r["mid"]: r for r in csv.DictReader(open(os.path.join(gc.GRAPH_DIR,
                                                                   "measurements.csv")))}
     usable = [r for r in csv.DictReader(open(a.pred)) if r["usable"] == "1"]
@@ -99,6 +106,40 @@ def main():
     print(f"| **pooled (problems, n={len(prob)})** | {len(rows)} | " + "| " * len(arms)
           + " | ".join(fmt(agg[arm]) for arm in arms)
           + f" | {fmt(agg['zero'])} | {', '.join(beat) if beat else 'none (zero wins)'} |")
+    return 0
+
+
+def selective(pred):
+    meas = {r["mid"]: r for r in csv.DictReader(open(os.path.join(gc.GRAPH_DIR,
+                                                                  "measurements.csv")))}
+    usable = [r for r in csv.DictReader(open(pred)) if r["usable"] == "1"]
+    print("| frame | arm | subset | rows | problems | med abs log gated | ordinary | zero |")
+    print("|---|---|---|---:|---:|---:|---:|---:|")
+    for pre in ("loco", "loso_token_band", "loso_k_band", "loso_fill_band", "loso_rho_band",
+                "in_sample"):
+        for arm in ("anchored", "structure"):
+            flag = f"{pre}_gated_{arm}_active"
+            if not usable or flag not in usable[0]:
+                print(f"ERROR: {flag} not in {pred}", file=sys.stderr)
+                return 1
+            if any(r[flag] not in ("0", "1") for r in usable):
+                print(f"ERROR: {flag} missing on a usable row", file=sys.stderr)
+                return 1
+            act = [r for r in usable if r[flag] == "1"]
+            for sub, rs in (("all active", act),
+                            ("active, no kernel_substitution",
+                             [r for r in act if r["family"] != "kernel_substitution"])):
+                if not rs:
+                    print(f"| {pre} | {arm} | {sub} | 0 | 0 | — | — | — |")
+                    continue
+                m = [float(r["meas_pct"]) for r in rs]
+                g = st.median(mlog(float(r[f"{pre}_gated_{arm}_pct"]), y) for r, y in zip(rs, m))
+                o = st.median(mlog(float(r[f"{pre}_{arm}_pct"]), y) for r, y in zip(rs, m))
+                z = st.median(mlog(0.0, y) for y in m)
+                npb = len({tuple(meas[r["mid"]][c] for c in ("arch", "M", "N", "K", "batch"))
+                           for r in rs})
+                print(f"| {pre} | {arm} | {sub} | {len(rs)} | {npb} | {g:.5f} | {o:.5f} | "
+                      f"{z:.5f} |")
     return 0
 
 

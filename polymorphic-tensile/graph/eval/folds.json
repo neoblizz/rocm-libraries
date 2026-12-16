@@ -64,84 +64,98 @@
     "gates": {
      "CHANNEL_CAMPING@compute": {
       "n_active": 158,
+      "n_problems": 28,
       "med_err_with": 0.00751,
       "med_err_without": 0.00767,
       "priced": true
      },
      "CHANNEL_CAMPING@memory": {
       "n_active": 266,
+      "n_problems": 53,
       "med_err_with": 0.07511,
       "med_err_without": 0.14148,
       "priced": true
      },
      "CHANNEL_CAMPING@transition": {
       "n_active": 171,
+      "n_problems": 34,
       "med_err_with": 0.02907,
       "med_err_without": 0.02706,
       "priced": false
      },
      "PACKING_COST@memory": {
       "n_active": 3,
+      "n_problems": 3,
       "med_err_with": 0.09112,
       "med_err_without": 0.93167,
       "priced": false
      },
      "PACKING_COST@transition": {
       "n_active": 1,
+      "n_problems": 1,
       "med_err_with": 0.13083,
       "med_err_without": 0.47449,
       "priced": false
      },
      "POW2_K_ALIAS@compute": {
       "n_active": 42,
+      "n_problems": 8,
       "med_err_with": 0.00932,
       "med_err_without": 0.0099,
       "priced": true
      },
      "REDUCTION_TRAFFIC@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.12731,
       "med_err_without": 0.21861,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@compute": {
       "n_active": 162,
+      "n_problems": 31,
       "med_err_with": 0.00785,
       "med_err_without": 0.00804,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@memory": {
       "n_active": 296,
+      "n_problems": 77,
       "med_err_with": 0.06848,
       "med_err_without": 0.07048,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@transition": {
       "n_active": 205,
+      "n_problems": 59,
       "med_err_with": 0.02124,
       "med_err_without": 0.02391,
       "priced": true
      },
      "SPLIT_OVERHEAD@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.12731,
       "med_err_without": 0.24148,
       "priced": true
      },
      "STREAMK@compute": {
       "n_active": 15,
+      "n_problems": 8,
       "med_err_with": 0.02347,
       "med_err_without": 0.02385,
       "priced": true
      },
      "STREAMK@memory": {
       "n_active": 32,
+      "n_problems": 19,
       "med_err_with": 0.05265,
       "med_err_without": 0.09912,
       "priced": true
      },
      "STREAMK@transition": {
       "n_active": 12,
+      "n_problems": 6,
       "med_err_with": 0.10428,
       "med_err_without": 0.28531,
       "priced": true
@@ -218,84 +232,98 @@
     "gates": {
      "CHANNEL_CAMPING@compute": {
       "n_active": 158,
+      "n_problems": 28,
       "med_err_with": 0.00751,
       "med_err_without": 0.00767,
       "priced": true
      },
      "CHANNEL_CAMPING@memory": {
       "n_active": 266,
+      "n_problems": 53,
       "med_err_with": 0.07511,
       "med_err_without": 0.14147,
       "priced": true
      },
      "CHANNEL_CAMPING@transition": {
       "n_active": 171,
+      "n_problems": 34,
       "med_err_with": 0.02907,
       "med_err_without": 0.02706,
       "priced": false
      },
      "PACKING_COST@memory": {
       "n_active": 3,
+      "n_problems": 3,
       "med_err_with": 0.09112,
       "med_err_without": 0.93167,
       "priced": false
      },
      "PACKING_COST@transition": {
       "n_active": 1,
+      "n_problems": 1,
       "med_err_with": 0.13083,
       "med_err_without": 0.47449,
       "priced": false
      },
      "POW2_K_ALIAS@compute": {
       "n_active": 42,
+      "n_problems": 8,
       "med_err_with": 0.00932,
       "med_err_without": 0.0099,
       "priced": true
      },
      "REDUCTION_TRAFFIC@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.12897,
       "med_err_without": 0.22968,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@compute": {
       "n_active": 162,
+      "n_problems": 31,
       "med_err_with": 0.00785,
       "med_err_without": 0.00804,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@memory": {
       "n_active": 296,
+      "n_problems": 77,
       "med_err_with": 0.06848,
       "med_err_without": 0.07048,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@transition": {
       "n_active": 205,
+      "n_problems": 59,
       "med_err_with": 0.02124,
       "med_err_without": 0.02391,
       "priced": true
      },
      "SPLIT_OVERHEAD@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.12897,
       "med_err_without": 0.25319,
       "priced": true
      },
      "STREAMK@compute": {
       "n_active": 15,
+      "n_problems": 8,
       "med_err_with": 0.04297,
       "med_err_without": 0.02385,
       "priced": false
      },
      "STREAMK@memory": {
       "n_active": 32,
+      "n_problems": 19,
       "med_err_with": 0.28104,
       "med_err_without": 0.09912,
       "priced": false
      },
      "STREAMK@transition": {
       "n_active": 12,
+      "n_problems": 6,
       "med_err_with": 0.05189,
       "med_err_without": 0.28531,
       "priced": true
@@ -405,78 +433,91 @@
     "gates": {
      "CHANNEL_CAMPING@compute": {
       "n_active": 150,
+      "n_problems": 26,
       "med_err_with": 0.00718,
       "med_err_without": 0.00704,
       "priced": false
      },
      "CHANNEL_CAMPING@memory": {
       "n_active": 238,
+      "n_problems": 52,
       "med_err_with": 0.06637,
       "med_err_without": 0.1331,
       "priced": true
      },
      "CHANNEL_CAMPING@transition": {
       "n_active": 58,
+      "n_problems": 27,
       "med_err_with": 0.01963,
       "med_err_without": 0.01854,
       "priced": false
      },
      "PACKING_COST@memory": {
       "n_active": 2,
+      "n_problems": 2,
       "med_err_with": 0.07871,
       "med_err_without": 0.92533,
       "priced": false
      },
      "POW2_K_ALIAS@compute": {
       "n_active": 42,
+      "n_problems": 8,
       "med_err_with": 0.00929,
       "med_err_without": 0.00993,
       "priced": true
      },
      "REDUCTION_TRAFFIC@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.12764,
       "med_err_without": 0.2173,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@compute": {
       "n_active": 154,
+      "n_problems": 29,
       "med_err_with": 0.00754,
       "med_err_without": 0.00752,
       "priced": false
      },
      "SHARED_OPERAND_REUSE@memory": {
       "n_active": 268,
+      "n_problems": 76,
       "med_err_with": 0.05932,
       "med_err_without": 0.06399,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@transition": {
       "n_active": 84,
+      "n_problems": 52,
       "med_err_with": 0.01815,
       "med_err_without": 0.02003,
       "priced": true
      },
      "SPLIT_OVERHEAD@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.12764,
       "med_err_without": 0.24149,
       "priced": true
      },
      "STREAMK@compute": {
       "n_active": 15,
+      "n_problems": 8,
       "med_err_with": 0.02347,
       "med_err_without": 0.02385,
       "priced": true
      },
      "STREAMK@memory": {
       "n_active": 32,
+      "n_problems": 19,
       "med_err_with": 0.05265,
       "med_err_without": 0.09912,
       "priced": true
      },
      "STREAMK@transition": {
       "n_active": 12,
+      "n_problems": 6,
       "med_err_with": 0.10428,
       "med_err_without": 0.28531,
       "priced": true
@@ -553,78 +594,91 @@
     "gates": {
      "CHANNEL_CAMPING@compute": {
       "n_active": 150,
+      "n_problems": 26,
       "med_err_with": 0.00718,
       "med_err_without": 0.00704,
       "priced": false
      },
      "CHANNEL_CAMPING@memory": {
       "n_active": 238,
+      "n_problems": 52,
       "med_err_with": 0.06637,
       "med_err_without": 0.1331,
       "priced": true
      },
      "CHANNEL_CAMPING@transition": {
       "n_active": 58,
+      "n_problems": 27,
       "med_err_with": 0.01963,
       "med_err_without": 0.01854,
       "priced": false
      },
      "PACKING_COST@memory": {
       "n_active": 2,
+      "n_problems": 2,
       "med_err_with": 0.07871,
       "med_err_without": 0.92532,
       "priced": false
      },
      "POW2_K_ALIAS@compute": {
       "n_active": 42,
+      "n_problems": 8,
       "med_err_with": 0.00929,
       "med_err_without": 0.00993,
       "priced": true
      },
      "REDUCTION_TRAFFIC@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.12929,
       "med_err_without": 0.22296,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@compute": {
       "n_active": 154,
+      "n_problems": 29,
       "med_err_with": 0.00753,
       "med_err_without": 0.00752,
       "priced": false
      },
      "SHARED_OPERAND_REUSE@memory": {
       "n_active": 268,
+      "n_problems": 76,
       "med_err_with": 0.05932,
       "med_err_without": 0.06399,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@transition": {
       "n_active": 84,
+      "n_problems": 52,
       "med_err_with": 0.01814,
       "med_err_without": 0.02003,
       "priced": true
      },
      "SPLIT_OVERHEAD@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.12929,
       "med_err_without": 0.25321,
       "priced": true
      },
      "STREAMK@compute": {
       "n_active": 15,
+      "n_problems": 8,
       "med_err_with": 0.04297,
       "med_err_without": 0.02385,
       "priced": false
      },
      "STREAMK@memory": {
       "n_active": 32,
+      "n_problems": 19,
       "med_err_with": 0.28104,
       "med_err_without": 0.09912,
       "priced": false
      },
      "STREAMK@transition": {
       "n_active": 12,
+      "n_problems": 6,
       "med_err_with": 0.05189,
       "med_err_without": 0.28531,
       "priced": true
@@ -734,78 +788,91 @@
     "gates": {
      "CHANNEL_CAMPING@compute": {
       "n_active": 150,
+      "n_problems": 26,
       "med_err_with": 0.00718,
       "med_err_without": 0.00704,
       "priced": false
      },
      "CHANNEL_CAMPING@memory": {
       "n_active": 238,
+      "n_problems": 52,
       "med_err_with": 0.06637,
       "med_err_without": 0.1331,
       "priced": true
      },
      "CHANNEL_CAMPING@transition": {
       "n_active": 58,
+      "n_problems": 27,
       "med_err_with": 0.01963,
       "med_err_without": 0.01854,
       "priced": false
      },
      "PACKING_COST@memory": {
       "n_active": 2,
+      "n_problems": 2,
       "med_err_with": 0.07871,
       "med_err_without": 0.92533,
       "priced": false
      },
      "POW2_K_ALIAS@compute": {
       "n_active": 42,
+      "n_problems": 8,
       "med_err_with": 0.00929,
       "med_err_without": 0.00993,
       "priced": true
      },
      "REDUCTION_TRAFFIC@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.12764,
       "med_err_without": 0.2173,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@compute": {
       "n_active": 154,
+      "n_problems": 29,
       "med_err_with": 0.00754,
       "med_err_without": 0.00752,
       "priced": false
      },
      "SHARED_OPERAND_REUSE@memory": {
       "n_active": 268,
+      "n_problems": 76,
       "med_err_with": 0.05932,
       "med_err_without": 0.06399,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@transition": {
       "n_active": 84,
+      "n_problems": 52,
       "med_err_with": 0.01815,
       "med_err_without": 0.02003,
       "priced": true
      },
      "SPLIT_OVERHEAD@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.12764,
       "med_err_without": 0.24149,
       "priced": true
      },
      "STREAMK@compute": {
       "n_active": 15,
+      "n_problems": 8,
       "med_err_with": 0.02347,
       "med_err_without": 0.02385,
       "priced": true
      },
      "STREAMK@memory": {
       "n_active": 32,
+      "n_problems": 19,
       "med_err_with": 0.05265,
       "med_err_without": 0.09912,
       "priced": true
      },
      "STREAMK@transition": {
       "n_active": 12,
+      "n_problems": 6,
       "med_err_with": 0.10428,
       "med_err_without": 0.28531,
       "priced": true
@@ -882,78 +949,91 @@
     "gates": {
      "CHANNEL_CAMPING@compute": {
       "n_active": 150,
+      "n_problems": 26,
       "med_err_with": 0.00718,
       "med_err_without": 0.00704,
       "priced": false
      },
      "CHANNEL_CAMPING@memory": {
       "n_active": 238,
+      "n_problems": 52,
       "med_err_with": 0.06637,
       "med_err_without": 0.1331,
       "priced": true
      },
      "CHANNEL_CAMPING@transition": {
       "n_active": 58,
+      "n_problems": 27,
       "med_err_with": 0.01963,
       "med_err_without": 0.01854,
       "priced": false
      },
      "PACKING_COST@memory": {
       "n_active": 2,
+      "n_problems": 2,
       "med_err_with": 0.07871,
       "med_err_without": 0.92532,
       "priced": false
      },
      "POW2_K_ALIAS@compute": {
       "n_active": 42,
+      "n_problems": 8,
       "med_err_with": 0.00929,
       "med_err_without": 0.00993,
       "priced": true
      },
      "REDUCTION_TRAFFIC@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.12929,
       "med_err_without": 0.22296,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@compute": {
       "n_active": 154,
+      "n_problems": 29,
       "med_err_with": 0.00753,
       "med_err_without": 0.00752,
       "priced": false
      },
      "SHARED_OPERAND_REUSE@memory": {
       "n_active": 268,
+      "n_problems": 76,
       "med_err_with": 0.05932,
       "med_err_without": 0.06399,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@transition": {
       "n_active": 84,
+      "n_problems": 52,
       "med_err_with": 0.01814,
       "med_err_without": 0.02003,
       "priced": true
      },
      "SPLIT_OVERHEAD@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.12929,
       "med_err_without": 0.25321,
       "priced": true
      },
      "STREAMK@compute": {
       "n_active": 15,
+      "n_problems": 8,
       "med_err_with": 0.04297,
       "med_err_without": 0.02385,
       "priced": false
      },
      "STREAMK@memory": {
       "n_active": 32,
+      "n_problems": 19,
       "med_err_with": 0.28104,
       "med_err_without": 0.09912,
       "priced": false
      },
      "STREAMK@transition": {
       "n_active": 12,
+      "n_problems": 6,
       "med_err_with": 0.05189,
       "med_err_without": 0.28531,
       "priced": true
@@ -1057,60 +1137,70 @@
     "gates": {
      "CHANNEL_CAMPING@compute": {
       "n_active": 138,
+      "n_problems": 24,
       "med_err_with": 0.00772,
       "med_err_without": 0.00771,
       "priced": false
      },
      "CHANNEL_CAMPING@memory": {
       "n_active": 96,
+      "n_problems": 41,
       "med_err_with": 0.0428,
       "med_err_without": 0.11897,
       "priced": true
      },
      "CHANNEL_CAMPING@transition": {
       "n_active": 25,
+      "n_problems": 24,
       "med_err_with": 0.02087,
       "med_err_without": 0.02013,
       "priced": false
      },
      "POW2_K_ALIAS@compute": {
       "n_active": 42,
+      "n_problems": 8,
       "med_err_with": 0.00944,
       "med_err_without": 0.00974,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@compute": {
       "n_active": 153,
+      "n_problems": 29,
       "med_err_with": 0.00752,
       "med_err_without": 0.00751,
       "priced": false
      },
      "SHARED_OPERAND_REUSE@memory": {
       "n_active": 126,
+      "n_problems": 65,
       "med_err_with": 0.03479,
       "med_err_without": 0.04695,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@transition": {
       "n_active": 50,
+      "n_problems": 49,
       "med_err_with": 0.01855,
       "med_err_without": 0.0193,
       "priced": true
      },
      "STREAMK@compute": {
       "n_active": 15,
+      "n_problems": 8,
       "med_err_with": 0.02347,
       "med_err_without": 0.02385,
       "priced": true
      },
      "STREAMK@memory": {
       "n_active": 32,
+      "n_problems": 19,
       "med_err_with": 0.05265,
       "med_err_without": 0.09912,
       "priced": true
      },
      "STREAMK@transition": {
       "n_active": 12,
+      "n_problems": 6,
       "med_err_with": 0.10428,
       "med_err_without": 0.28531,
       "priced": true
@@ -1181,60 +1271,70 @@
     "gates": {
      "CHANNEL_CAMPING@compute": {
       "n_active": 138,
+      "n_problems": 24,
       "med_err_with": 0.00772,
       "med_err_without": 0.00771,
       "priced": false
      },
      "CHANNEL_CAMPING@memory": {
       "n_active": 96,
+      "n_problems": 41,
       "med_err_with": 0.0428,
       "med_err_without": 0.11897,
       "priced": true
      },
      "CHANNEL_CAMPING@transition": {
       "n_active": 25,
+      "n_problems": 24,
       "med_err_with": 0.02087,
       "med_err_without": 0.02013,
       "priced": false
      },
      "POW2_K_ALIAS@compute": {
       "n_active": 42,
+      "n_problems": 8,
       "med_err_with": 0.00944,
       "med_err_without": 0.00974,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@compute": {
       "n_active": 153,
+      "n_problems": 29,
       "med_err_with": 0.00752,
       "med_err_without": 0.00751,
       "priced": false
      },
      "SHARED_OPERAND_REUSE@memory": {
       "n_active": 126,
+      "n_problems": 65,
       "med_err_with": 0.03479,
       "med_err_without": 0.04695,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@transition": {
       "n_active": 50,
+      "n_problems": 49,
       "med_err_with": 0.01855,
       "med_err_without": 0.0193,
       "priced": true
      },
      "STREAMK@compute": {
       "n_active": 15,
+      "n_problems": 8,
       "med_err_with": 0.04297,
       "med_err_without": 0.02385,
       "priced": false
      },
      "STREAMK@memory": {
       "n_active": 32,
+      "n_problems": 19,
       "med_err_with": 0.28104,
       "med_err_without": 0.09912,
       "priced": false
      },
      "STREAMK@transition": {
       "n_active": 12,
+      "n_problems": 6,
       "med_err_with": 0.05189,
       "med_err_without": 0.28531,
       "priced": true
@@ -1344,84 +1444,98 @@
     "gates": {
      "CHANNEL_CAMPING@compute": {
       "n_active": 137,
+      "n_problems": 26,
       "med_err_with": 0.00806,
       "med_err_without": 0.00805,
       "priced": false
      },
      "CHANNEL_CAMPING@memory": {
       "n_active": 169,
+      "n_problems": 49,
       "med_err_with": 0.06785,
       "med_err_without": 0.11412,
       "priced": true
      },
      "CHANNEL_CAMPING@transition": {
       "n_active": 146,
+      "n_problems": 33,
       "med_err_with": 0.02394,
       "med_err_without": 0.02214,
       "priced": false
      },
      "PACKING_COST@transition": {
       "n_active": 1,
+      "n_problems": 1,
       "med_err_with": 0.11414,
       "med_err_without": 0.49118,
       "priced": false
      },
      "POW2_K_ALIAS@compute": {
       "n_active": 42,
+      "n_problems": 8,
       "med_err_with": 0.00943,
       "med_err_without": 0.00975,
       "priced": true
      },
      "REDUCTION_TRAFFIC@memory": {
       "n_active": 6,
+      "n_problems": 1,
       "med_err_with": 0.08476,
       "med_err_without": 0.15923,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@compute": {
       "n_active": 131,
+      "n_problems": 31,
       "med_err_with": 0.00827,
       "med_err_without": 0.00827,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@memory": {
       "n_active": 199,
+      "n_problems": 73,
       "med_err_with": 0.05667,
       "med_err_without": 0.06414,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@transition": {
       "n_active": 178,
+      "n_problems": 58,
       "med_err_with": 0.02235,
       "med_err_without": 0.02238,
       "priced": true
      },
      "SPLIT_OVERHEAD@memory": {
       "n_active": 6,
+      "n_problems": 1,
       "med_err_with": 0.08476,
       "med_err_without": 0.22304,
       "priced": true
      },
      "STREAMK@compute": {
       "n_active": 15,
+      "n_problems": 8,
       "med_err_with": 0.02347,
       "med_err_without": 0.02385,
       "priced": true
      },
      "STREAMK@memory": {
       "n_active": 32,
+      "n_problems": 19,
       "med_err_with": 0.05265,
       "med_err_without": 0.09912,
       "priced": true
      },
      "STREAMK@transition": {
       "n_active": 12,
+      "n_problems": 6,
       "med_err_with": 0.10428,
       "med_err_without": 0.28531,
       "priced": true
      },
      "WG_SPAN_PENALTY@transition": {
       "n_active": 2,
+      "n_problems": 1,
       "med_err_with": 0.06189,
       "med_err_without": 0.06963,
       "priced": false
@@ -1498,84 +1612,98 @@
     "gates": {
      "CHANNEL_CAMPING@compute": {
       "n_active": 137,
+      "n_problems": 26,
       "med_err_with": 0.00806,
       "med_err_without": 0.00805,
       "priced": false
      },
      "CHANNEL_CAMPING@memory": {
       "n_active": 169,
+      "n_problems": 49,
       "med_err_with": 0.06786,
       "med_err_without": 0.11412,
       "priced": true
      },
      "CHANNEL_CAMPING@transition": {
       "n_active": 146,
+      "n_problems": 33,
       "med_err_with": 0.02394,
       "med_err_without": 0.02214,
       "priced": false
      },
      "PACKING_COST@transition": {
       "n_active": 1,
+      "n_problems": 1,
       "med_err_with": 0.11408,
       "med_err_without": 0.49125,
       "priced": false
      },
      "POW2_K_ALIAS@compute": {
       "n_active": 42,
+      "n_problems": 8,
       "med_err_with": 0.00943,
       "med_err_without": 0.00975,
       "priced": true
      },
      "REDUCTION_TRAFFIC@memory": {
       "n_active": 6,
+      "n_problems": 1,
       "med_err_with": 0.08396,
       "med_err_without": 0.13345,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@compute": {
       "n_active": 131,
+      "n_problems": 31,
       "med_err_with": 0.00827,
       "med_err_without": 0.00827,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@memory": {
       "n_active": 199,
+      "n_problems": 73,
       "med_err_with": 0.05667,
       "med_err_without": 0.06412,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@transition": {
       "n_active": 178,
+      "n_problems": 58,
       "med_err_with": 0.02235,
       "med_err_without": 0.02238,
       "priced": true
      },
      "SPLIT_OVERHEAD@memory": {
       "n_active": 6,
+      "n_problems": 1,
       "med_err_with": 0.08396,
       "med_err_without": 0.24038,
       "priced": true
      },
      "STREAMK@compute": {
       "n_active": 15,
+      "n_problems": 8,
       "med_err_with": 0.04297,
       "med_err_without": 0.02385,
       "priced": false
      },
      "STREAMK@memory": {
       "n_active": 32,
+      "n_problems": 19,
       "med_err_with": 0.28104,
       "med_err_without": 0.09912,
       "priced": false
      },
      "STREAMK@transition": {
       "n_active": 12,
+      "n_problems": 6,
       "med_err_with": 0.05189,
       "med_err_without": 0.28531,
       "priced": true
      },
      "WG_SPAN_PENALTY@transition": {
       "n_active": 2,
+      "n_problems": 1,
       "med_err_with": 0.06189,
       "med_err_without": 0.06963,
       "priced": false
@@ -1683,78 +1811,91 @@
     "gates": {
      "CHANNEL_CAMPING@compute": {
       "n_active": 137,
+      "n_problems": 26,
       "med_err_with": 0.00806,
       "med_err_without": 0.00805,
       "priced": false
      },
      "CHANNEL_CAMPING@memory": {
       "n_active": 180,
+      "n_problems": 50,
       "med_err_with": 0.06128,
       "med_err_without": 0.1108,
       "priced": true
      },
      "CHANNEL_CAMPING@transition": {
       "n_active": 145,
+      "n_problems": 33,
       "med_err_with": 0.02629,
       "med_err_without": 0.0249,
       "priced": false
      },
      "EXTRA_LAUNCH@memory": {
       "n_active": 6,
+      "n_problems": 1,
       "med_err_with": 0.08819,
       "med_err_without": 0.08813,
       "priced": false
      },
      "POW2_K_ALIAS@compute": {
       "n_active": 42,
+      "n_problems": 8,
       "med_err_with": 0.00943,
       "med_err_without": 0.00975,
       "priced": true
      },
      "REDUCTION_TRAFFIC@memory": {
       "n_active": 6,
+      "n_problems": 1,
       "med_err_with": 0.08819,
       "med_err_without": 0.15749,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@compute": {
       "n_active": 127,
+      "n_problems": 30,
       "med_err_with": 0.00807,
       "med_err_without": 0.00806,
       "priced": false
      },
      "SHARED_OPERAND_REUSE@memory": {
       "n_active": 210,
+      "n_problems": 74,
       "med_err_with": 0.0529,
       "med_err_without": 0.05741,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@transition": {
       "n_active": 178,
+      "n_problems": 58,
       "med_err_with": 0.02342,
       "med_err_without": 0.02364,
       "priced": true
      },
      "SPLIT_OVERHEAD@memory": {
       "n_active": 6,
+      "n_problems": 1,
       "med_err_with": 0.08819,
       "med_err_without": 0.21922,
       "priced": true
      },
      "STREAMK@compute": {
       "n_active": 15,
+      "n_problems": 8,
       "med_err_with": 0.02347,
       "med_err_without": 0.02385,
       "priced": true
      },
      "STREAMK@memory": {
       "n_active": 32,
+      "n_problems": 19,
       "med_err_with": 0.05265,
       "med_err_without": 0.09912,
       "priced": true
      },
      "STREAMK@transition": {
       "n_active": 12,
+      "n_problems": 6,
       "med_err_with": 0.10428,
       "med_err_without": 0.28531,
       "priced": true
@@ -1829,72 +1970,84 @@
     "gates": {
      "CHANNEL_CAMPING@compute": {
       "n_active": 137,
+      "n_problems": 26,
       "med_err_with": 0.00806,
       "med_err_without": 0.00805,
       "priced": false
      },
      "CHANNEL_CAMPING@memory": {
       "n_active": 180,
+      "n_problems": 50,
       "med_err_with": 0.06128,
       "med_err_without": 0.11081,
       "priced": true
      },
      "CHANNEL_CAMPING@transition": {
       "n_active": 145,
+      "n_problems": 33,
       "med_err_with": 0.02629,
       "med_err_without": 0.0249,
       "priced": false
      },
      "POW2_K_ALIAS@compute": {
       "n_active": 42,
+      "n_problems": 8,
       "med_err_with": 0.00943,
       "med_err_without": 0.00975,
       "priced": true
      },
      "REDUCTION_TRAFFIC@memory": {
       "n_active": 6,
+      "n_problems": 1,
       "med_err_with": 0.08732,
       "med_err_without": 0.13467,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@compute": {
       "n_active": 127,
+      "n_problems": 30,
       "med_err_with": 0.00807,
       "med_err_without": 0.00806,
       "priced": false
      },
      "SHARED_OPERAND_REUSE@memory": {
       "n_active": 210,
+      "n_problems": 74,
       "med_err_with": 0.05286,
       "med_err_without": 0.05741,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@transition": {
       "n_active": 178,
+      "n_problems": 58,
       "med_err_with": 0.02342,
       "med_err_without": 0.02365,
       "priced": true
      },
      "SPLIT_OVERHEAD@memory": {
       "n_active": 6,
+      "n_problems": 1,
       "med_err_with": 0.08732,
       "med_err_without": 0.23662,
       "priced": true
      },
      "STREAMK@compute": {
       "n_active": 15,
+      "n_problems": 8,
       "med_err_with": 0.04297,
       "med_err_without": 0.02385,
       "priced": false
      },
      "STREAMK@memory": {
       "n_active": 32,
+      "n_problems": 19,
       "med_err_with": 0.28104,
       "med_err_without": 0.09912,
       "priced": false
      },
      "STREAMK@transition": {
       "n_active": 12,
+      "n_problems": 6,
       "med_err_with": 0.05189,
       "med_err_without": 0.28531,
       "priced": true
@@ -2000,72 +2153,84 @@
     "gates": {
      "CHANNEL_CAMPING@compute": {
       "n_active": 158,
+      "n_problems": 28,
       "med_err_with": 0.00762,
       "med_err_without": 0.00759,
       "priced": false
      },
      "CHANNEL_CAMPING@memory": {
       "n_active": 211,
+      "n_problems": 51,
       "med_err_with": 0.07608,
       "med_err_without": 0.13283,
       "priced": true
      },
      "CHANNEL_CAMPING@transition": {
       "n_active": 171,
+      "n_problems": 34,
       "med_err_with": 0.02735,
       "med_err_without": 0.02698,
       "priced": false
      },
      "PACKING_COST@memory": {
       "n_active": 2,
+      "n_problems": 2,
       "med_err_with": 0.15169,
       "med_err_without": 0.99831,
       "priced": false
      },
      "PACKING_COST@transition": {
       "n_active": 1,
+      "n_problems": 1,
       "med_err_with": 0.1308,
       "med_err_without": 0.47453,
       "priced": false
      },
      "POW2_K_ALIAS@compute": {
       "n_active": 42,
+      "n_problems": 8,
       "med_err_with": 0.00939,
       "med_err_without": 0.0098,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@compute": {
       "n_active": 162,
+      "n_problems": 31,
       "med_err_with": 0.00801,
       "med_err_without": 0.00796,
       "priced": false
      },
      "SHARED_OPERAND_REUSE@memory": {
       "n_active": 241,
+      "n_problems": 75,
       "med_err_with": 0.06658,
       "med_err_without": 0.07627,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@transition": {
       "n_active": 205,
+      "n_problems": 59,
       "med_err_with": 0.02394,
       "med_err_without": 0.02413,
       "priced": true
      },
      "STREAMK@compute": {
       "n_active": 15,
+      "n_problems": 8,
       "med_err_with": 0.02347,
       "med_err_without": 0.02385,
       "priced": true
      },
      "STREAMK@memory": {
       "n_active": 32,
+      "n_problems": 19,
       "med_err_with": 0.05265,
       "med_err_without": 0.09912,
       "priced": true
      },
      "STREAMK@transition": {
       "n_active": 12,
+      "n_problems": 6,
       "med_err_with": 0.10428,
       "med_err_without": 0.28531,
       "priced": true
@@ -2138,72 +2303,84 @@
     "gates": {
      "CHANNEL_CAMPING@compute": {
       "n_active": 158,
+      "n_problems": 28,
       "med_err_with": 0.00762,
       "med_err_without": 0.00759,
       "priced": false
      },
      "CHANNEL_CAMPING@memory": {
       "n_active": 211,
+      "n_problems": 51,
       "med_err_with": 0.07608,
       "med_err_without": 0.13283,
       "priced": true
      },
      "CHANNEL_CAMPING@transition": {
       "n_active": 171,
+      "n_problems": 34,
       "med_err_with": 0.02735,
       "med_err_without": 0.02697,
       "priced": false
      },
      "PACKING_COST@memory": {
       "n_active": 2,
+      "n_problems": 2,
       "med_err_with": 0.15169,
       "med_err_without": 0.9983,
       "priced": false
      },
      "PACKING_COST@transition": {
       "n_active": 1,
+      "n_problems": 1,
       "med_err_with": 0.1308,
       "med_err_without": 0.47452,
       "priced": false
      },
      "POW2_K_ALIAS@compute": {
       "n_active": 42,
+      "n_problems": 8,
       "med_err_with": 0.00939,
       "med_err_without": 0.0098,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@compute": {
       "n_active": 162,
+      "n_problems": 31,
       "med_err_with": 0.00801,
       "med_err_without": 0.00796,
       "priced": false
      },
      "SHARED_OPERAND_REUSE@memory": {
       "n_active": 241,
+      "n_problems": 75,
       "med_err_with": 0.06659,
       "med_err_without": 0.07627,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@transition": {
       "n_active": 205,
+      "n_problems": 59,
       "med_err_with": 0.02395,
       "med_err_without": 0.0241,
       "priced": true
      },
      "STREAMK@compute": {
       "n_active": 15,
+      "n_problems": 8,
       "med_err_with": 0.04297,
       "med_err_without": 0.02385,
       "priced": false
      },
      "STREAMK@memory": {
       "n_active": 32,
+      "n_problems": 19,
       "med_err_with": 0.28104,
       "med_err_without": 0.09912,
       "priced": false
      },
      "STREAMK@transition": {
       "n_active": 12,
+      "n_problems": 6,
       "med_err_with": 0.05189,
       "med_err_without": 0.28531,
       "priced": true
@@ -2305,66 +2482,77 @@
     "gates": {
      "CHANNEL_CAMPING@compute": {
       "n_active": 158,
+      "n_problems": 28,
       "med_err_with": 0.00751,
       "med_err_without": 0.00767,
       "priced": true
      },
      "CHANNEL_CAMPING@memory": {
       "n_active": 266,
+      "n_problems": 53,
       "med_err_with": 0.07511,
       "med_err_without": 0.14148,
       "priced": true
      },
      "CHANNEL_CAMPING@transition": {
       "n_active": 171,
+      "n_problems": 34,
       "med_err_with": 0.02907,
       "med_err_without": 0.02706,
       "priced": false
      },
      "PACKING_COST@memory": {
       "n_active": 3,
+      "n_problems": 3,
       "med_err_with": 0.09112,
       "med_err_without": 0.93167,
       "priced": false
      },
      "PACKING_COST@transition": {
       "n_active": 1,
+      "n_problems": 1,
       "med_err_with": 0.13083,
       "med_err_without": 0.47449,
       "priced": false
      },
      "POW2_K_ALIAS@compute": {
       "n_active": 42,
+      "n_problems": 8,
       "med_err_with": 0.00932,
       "med_err_without": 0.0099,
       "priced": true
      },
      "REDUCTION_TRAFFIC@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.12731,
       "med_err_without": 0.21861,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@compute": {
       "n_active": 162,
+      "n_problems": 31,
       "med_err_with": 0.00785,
       "med_err_without": 0.00804,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@memory": {
       "n_active": 296,
+      "n_problems": 77,
       "med_err_with": 0.06848,
       "med_err_without": 0.07048,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@transition": {
       "n_active": 205,
+      "n_problems": 59,
       "med_err_with": 0.02124,
       "med_err_without": 0.02392,
       "priced": true
      },
      "SPLIT_OVERHEAD@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.12731,
       "med_err_without": 0.24148,
       "priced": true
@@ -2433,66 +2621,77 @@
     "gates": {
      "CHANNEL_CAMPING@compute": {
       "n_active": 158,
+      "n_problems": 28,
       "med_err_with": 0.00751,
       "med_err_without": 0.00767,
       "priced": true
      },
      "CHANNEL_CAMPING@memory": {
       "n_active": 266,
+      "n_problems": 53,
       "med_err_with": 0.07511,
       "med_err_without": 0.14147,
       "priced": true
      },
      "CHANNEL_CAMPING@transition": {
       "n_active": 171,
+      "n_problems": 34,
       "med_err_with": 0.02907,
       "med_err_without": 0.02706,
       "priced": false
      },
      "PACKING_COST@memory": {
       "n_active": 3,
+      "n_problems": 3,
       "med_err_with": 0.09112,
       "med_err_without": 0.93167,
       "priced": false
      },
      "PACKING_COST@transition": {
       "n_active": 1,
+      "n_problems": 1,
       "med_err_with": 0.13083,
       "med_err_without": 0.47449,
       "priced": false
      },
      "POW2_K_ALIAS@compute": {
       "n_active": 42,
+      "n_problems": 8,
       "med_err_with": 0.00932,
       "med_err_without": 0.0099,
       "priced": true
      },
      "REDUCTION_TRAFFIC@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.12897,
       "med_err_without": 0.22968,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@compute": {
       "n_active": 162,
+      "n_problems": 31,
       "med_err_with": 0.00785,
       "med_err_without": 0.00804,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@memory": {
       "n_active": 296,
+      "n_problems": 77,
       "med_err_with": 0.06848,
       "med_err_without": 0.07048,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@transition": {
       "n_active": 205,
+      "n_problems": 59,
       "med_err_with": 0.02124,
       "med_err_without": 0.02391,
       "priced": true
      },
      "SPLIT_OVERHEAD@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.12897,
       "med_err_without": 0.25319,
       "priced": true
@@ -2602,84 +2801,98 @@
     "gates": {
      "CHANNEL_CAMPING@compute": {
       "n_active": 151,
+      "n_problems": 27,
       "med_err_with": 0.00692,
       "med_err_without": 0.00676,
       "priced": false
      },
      "CHANNEL_CAMPING@memory": {
       "n_active": 266,
+      "n_problems": 53,
       "med_err_with": 0.07511,
       "med_err_without": 0.14147,
       "priced": true
      },
      "CHANNEL_CAMPING@transition": {
       "n_active": 171,
+      "n_problems": 34,
       "med_err_with": 0.02907,
       "med_err_without": 0.02706,
       "priced": false
      },
      "PACKING_COST@memory": {
       "n_active": 3,
+      "n_problems": 3,
       "med_err_with": 0.09112,
       "med_err_without": 0.93167,
       "priced": false
      },
      "PACKING_COST@transition": {
       "n_active": 1,
+      "n_problems": 1,
       "med_err_with": 0.13083,
       "med_err_without": 0.47449,
       "priced": false
      },
      "POW2_K_ALIAS@compute": {
       "n_active": 37,
+      "n_problems": 7,
       "med_err_with": 0.00718,
       "med_err_without": 0.00796,
       "priced": true
      },
      "REDUCTION_TRAFFIC@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.12731,
       "med_err_without": 0.21861,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@compute": {
       "n_active": 157,
+      "n_problems": 30,
       "med_err_with": 0.00713,
       "med_err_without": 0.0072,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@memory": {
       "n_active": 296,
+      "n_problems": 77,
       "med_err_with": 0.06848,
       "med_err_without": 0.07048,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@transition": {
       "n_active": 205,
+      "n_problems": 59,
       "med_err_with": 0.02124,
       "med_err_without": 0.02391,
       "priced": true
      },
      "SPLIT_OVERHEAD@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.12731,
       "med_err_without": 0.24148,
       "priced": true
      },
      "STREAMK@compute": {
       "n_active": 15,
+      "n_problems": 8,
       "med_err_with": 0.02347,
       "med_err_without": 0.02385,
       "priced": true
      },
      "STREAMK@memory": {
       "n_active": 32,
+      "n_problems": 19,
       "med_err_with": 0.05265,
       "med_err_without": 0.09912,
       "priced": true
      },
      "STREAMK@transition": {
       "n_active": 12,
+      "n_problems": 6,
       "med_err_with": 0.10428,
       "med_err_without": 0.28531,
       "priced": true
@@ -2756,84 +2969,98 @@
     "gates": {
      "CHANNEL_CAMPING@compute": {
       "n_active": 151,
+      "n_problems": 27,
       "med_err_with": 0.00692,
       "med_err_without": 0.00676,
       "priced": false
      },
      "CHANNEL_CAMPING@memory": {
       "n_active": 266,
+      "n_problems": 53,
       "med_err_with": 0.07511,
       "med_err_without": 0.14147,
       "priced": true
      },
      "CHANNEL_CAMPING@transition": {
       "n_active": 171,
+      "n_problems": 34,
       "med_err_with": 0.02907,
       "med_err_without": 0.02706,
       "priced": false
      },
      "PACKING_COST@memory": {
       "n_active": 3,
+      "n_problems": 3,
       "med_err_with": 0.09112,
       "med_err_without": 0.93167,
       "priced": false
      },
      "PACKING_COST@transition": {
       "n_active": 1,
+      "n_problems": 1,
       "med_err_with": 0.13083,
       "med_err_without": 0.47449,
       "priced": false
      },
      "POW2_K_ALIAS@compute": {
       "n_active": 37,
+      "n_problems": 7,
       "med_err_with": 0.00718,
       "med_err_without": 0.00796,
       "priced": true
      },
      "REDUCTION_TRAFFIC@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.12897,
       "med_err_without": 0.22968,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@compute": {
       "n_active": 157,
+      "n_problems": 30,
       "med_err_with": 0.00713,
       "med_err_without": 0.0072,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@memory": {
       "n_active": 296,
+      "n_problems": 77,
       "med_err_with": 0.06848,
       "med_err_without": 0.07048,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@transition": {
       "n_active": 205,
+      "n_problems": 59,
       "med_err_with": 0.02124,
       "med_err_without": 0.02391,
       "priced": true
      },
      "SPLIT_OVERHEAD@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.12897,
       "med_err_without": 0.25319,
       "priced": true
      },
      "STREAMK@compute": {
       "n_active": 15,
+      "n_problems": 8,
       "med_err_with": 0.04297,
       "med_err_without": 0.02385,
       "priced": false
      },
      "STREAMK@memory": {
       "n_active": 32,
+      "n_problems": 19,
       "med_err_with": 0.28104,
       "med_err_without": 0.09912,
       "priced": false
      },
      "STREAMK@transition": {
       "n_active": 12,
+      "n_problems": 6,
       "med_err_with": 0.05189,
       "med_err_without": 0.28531,
       "priced": true
@@ -2927,18 +3154,21 @@
     "gates": {
      "STREAMK@compute": {
       "n_active": 15,
+      "n_problems": 8,
       "med_err_with": 0.02347,
       "med_err_without": 0.02385,
       "priced": true
      },
      "STREAMK@memory": {
       "n_active": 32,
+      "n_problems": 19,
       "med_err_with": 0.05265,
       "med_err_without": 0.09912,
       "priced": true
      },
      "STREAMK@transition": {
       "n_active": 12,
+      "n_problems": 6,
       "med_err_with": 0.10428,
       "med_err_without": 0.28531,
       "priced": true
@@ -2999,18 +3229,21 @@
     "gates": {
      "STREAMK@compute": {
       "n_active": 15,
+      "n_problems": 8,
       "med_err_with": 0.06162,
       "med_err_without": 0.02385,
       "priced": false
      },
      "STREAMK@memory": {
       "n_active": 32,
+      "n_problems": 19,
       "med_err_with": 0.18477,
       "med_err_without": 0.09912,
       "priced": false
      },
      "STREAMK@transition": {
       "n_active": 12,
+      "n_problems": 6,
       "med_err_with": 0.18702,
       "med_err_without": 0.28531,
       "priced": true
@@ -3120,84 +3353,98 @@
     "gates": {
      "CHANNEL_CAMPING@compute": {
       "n_active": 158,
+      "n_problems": 28,
       "med_err_with": 0.00751,
       "med_err_without": 0.00767,
       "priced": true
      },
      "CHANNEL_CAMPING@memory": {
       "n_active": 264,
+      "n_problems": 51,
       "med_err_with": 0.07504,
       "med_err_without": 0.14381,
       "priced": true
      },
      "CHANNEL_CAMPING@transition": {
       "n_active": 171,
+      "n_problems": 34,
       "med_err_with": 0.02903,
       "med_err_without": 0.02706,
       "priced": false
      },
      "PACKING_COST@memory": {
       "n_active": 3,
+      "n_problems": 3,
       "med_err_with": 0.09125,
       "med_err_without": 0.9318,
       "priced": false
      },
      "PACKING_COST@transition": {
       "n_active": 1,
+      "n_problems": 1,
       "med_err_with": 0.13083,
       "med_err_without": 0.4745,
       "priced": false
      },
      "POW2_K_ALIAS@compute": {
       "n_active": 42,
+      "n_problems": 8,
       "med_err_with": 0.00932,
       "med_err_without": 0.0099,
       "priced": true
      },
      "REDUCTION_TRAFFIC@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.12732,
       "med_err_without": 0.21895,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@compute": {
       "n_active": 162,
+      "n_problems": 31,
       "med_err_with": 0.00785,
       "med_err_without": 0.00804,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@memory": {
       "n_active": 293,
+      "n_problems": 74,
       "med_err_with": 0.06864,
       "med_err_without": 0.07027,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@transition": {
       "n_active": 205,
+      "n_problems": 59,
       "med_err_with": 0.02121,
       "med_err_without": 0.02389,
       "priced": true
      },
      "SPLIT_OVERHEAD@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.12732,
       "med_err_without": 0.24147,
       "priced": true
      },
      "STREAMK@compute": {
       "n_active": 15,
+      "n_problems": 8,
       "med_err_with": 0.02357,
       "med_err_without": 0.02385,
       "priced": true
      },
      "STREAMK@memory": {
       "n_active": 29,
+      "n_problems": 17,
       "med_err_with": 0.04932,
       "med_err_without": 0.09713,
       "priced": true
      },
      "STREAMK@transition": {
       "n_active": 12,
+      "n_problems": 6,
       "med_err_with": 0.10341,
       "med_err_without": 0.28531,
       "priced": true
@@ -3274,84 +3521,98 @@
     "gates": {
      "CHANNEL_CAMPING@compute": {
       "n_active": 158,
+      "n_problems": 28,
       "med_err_with": 0.00751,
       "med_err_without": 0.00767,
       "priced": true
      },
      "CHANNEL_CAMPING@memory": {
       "n_active": 264,
+      "n_problems": 51,
       "med_err_with": 0.07504,
       "med_err_without": 0.14381,
       "priced": true
      },
      "CHANNEL_CAMPING@transition": {
       "n_active": 171,
+      "n_problems": 34,
       "med_err_with": 0.02903,
       "med_err_without": 0.02706,
       "priced": false
      },
      "PACKING_COST@memory": {
       "n_active": 3,
+      "n_problems": 3,
       "med_err_with": 0.09125,
       "med_err_without": 0.9318,
       "priced": false
      },
      "PACKING_COST@transition": {
       "n_active": 1,
+      "n_problems": 1,
       "med_err_with": 0.13083,
       "med_err_without": 0.4745,
       "priced": false
      },
      "POW2_K_ALIAS@compute": {
       "n_active": 42,
+      "n_problems": 8,
       "med_err_with": 0.00932,
       "med_err_without": 0.0099,
       "priced": true
      },
      "REDUCTION_TRAFFIC@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.12898,
       "med_err_without": 0.23002,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@compute": {
       "n_active": 162,
+      "n_problems": 31,
       "med_err_with": 0.00785,
       "med_err_without": 0.00804,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@memory": {
       "n_active": 293,
+      "n_problems": 74,
       "med_err_with": 0.06864,
       "med_err_without": 0.07027,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@transition": {
       "n_active": 205,
+      "n_problems": 59,
       "med_err_with": 0.02121,
       "med_err_without": 0.02389,
       "priced": true
      },
      "SPLIT_OVERHEAD@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.12898,
       "med_err_without": 0.25319,
       "priced": true
      },
      "STREAMK@compute": {
       "n_active": 15,
+      "n_problems": 8,
       "med_err_with": 0.04303,
       "med_err_without": 0.02385,
       "priced": false
      },
      "STREAMK@memory": {
       "n_active": 29,
+      "n_problems": 17,
       "med_err_with": 0.14587,
       "med_err_without": 0.09713,
       "priced": false
      },
      "STREAMK@transition": {
       "n_active": 12,
+      "n_problems": 6,
       "med_err_with": 0.04816,
       "med_err_without": 0.28531,
       "priced": true
@@ -3457,72 +3718,84 @@
     "gates": {
      "CHANNEL_CAMPING@compute": {
       "n_active": 137,
+      "n_problems": 26,
       "med_err_with": 0.00806,
       "med_err_without": 0.00806,
       "priced": false
      },
      "CHANNEL_CAMPING@memory": {
       "n_active": 107,
+      "n_problems": 39,
       "med_err_with": 0.05343,
       "med_err_without": 0.13697,
       "priced": true
      },
      "CHANNEL_CAMPING@transition": {
       "n_active": 170,
+      "n_problems": 33,
       "med_err_with": 0.02625,
       "med_err_without": 0.02628,
       "priced": true
      },
      "PACKING_COST@transition": {
       "n_active": 1,
+      "n_problems": 1,
       "med_err_with": 0.11406,
       "med_err_without": 0.49126,
       "priced": false
      },
      "POW2_K_ALIAS@compute": {
       "n_active": 42,
+      "n_problems": 8,
       "med_err_with": 0.00943,
       "med_err_without": 0.00974,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@compute": {
       "n_active": 150,
+      "n_problems": 31,
       "med_err_with": 0.00772,
       "med_err_without": 0.00772,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@memory": {
       "n_active": 135,
+      "n_problems": 61,
       "med_err_with": 0.0465,
       "med_err_without": 0.05659,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@transition": {
       "n_active": 204,
+      "n_problems": 58,
       "med_err_with": 0.02267,
       "med_err_without": 0.02452,
       "priced": true
      },
      "STREAMK@compute": {
       "n_active": 14,
+      "n_problems": 7,
       "med_err_with": 0.02471,
       "med_err_without": 0.03154,
       "priced": true
      },
      "STREAMK@memory": {
       "n_active": 16,
+      "n_problems": 11,
       "med_err_with": 0.04903,
       "med_err_without": 0.04997,
       "priced": true
      },
      "STREAMK@transition": {
       "n_active": 6,
+      "n_problems": 5,
       "med_err_with": 0.08019,
       "med_err_without": 0.04638,
       "priced": false
      },
      "WG_SPAN_PENALTY@transition": {
       "n_active": 2,
+      "n_problems": 1,
       "med_err_with": 0.06189,
       "med_err_without": 0.06927,
       "priced": false
@@ -3595,72 +3868,84 @@
     "gates": {
      "CHANNEL_CAMPING@compute": {
       "n_active": 137,
+      "n_problems": 26,
       "med_err_with": 0.00806,
       "med_err_without": 0.00806,
       "priced": false
      },
      "CHANNEL_CAMPING@memory": {
       "n_active": 107,
+      "n_problems": 39,
       "med_err_with": 0.05344,
       "med_err_without": 0.13697,
       "priced": true
      },
      "CHANNEL_CAMPING@transition": {
       "n_active": 170,
+      "n_problems": 33,
       "med_err_with": 0.02627,
       "med_err_without": 0.02628,
       "priced": true
      },
      "PACKING_COST@transition": {
       "n_active": 1,
+      "n_problems": 1,
       "med_err_with": 0.11428,
       "med_err_without": 0.49105,
       "priced": false
      },
      "POW2_K_ALIAS@compute": {
       "n_active": 42,
+      "n_problems": 8,
       "med_err_with": 0.00943,
       "med_err_without": 0.00974,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@compute": {
       "n_active": 150,
+      "n_problems": 31,
       "med_err_with": 0.00772,
       "med_err_without": 0.00772,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@memory": {
       "n_active": 135,
+      "n_problems": 61,
       "med_err_with": 0.0465,
       "med_err_without": 0.05659,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@transition": {
       "n_active": 204,
+      "n_problems": 58,
       "med_err_with": 0.02265,
       "med_err_without": 0.02452,
       "priced": true
      },
      "STREAMK@compute": {
       "n_active": 14,
+      "n_problems": 7,
       "med_err_with": 0.0203,
       "med_err_without": 0.03154,
       "priced": true
      },
      "STREAMK@memory": {
       "n_active": 16,
+      "n_problems": 11,
       "med_err_with": 0.05639,
       "med_err_without": 0.04997,
       "priced": false
      },
      "STREAMK@transition": {
       "n_active": 6,
+      "n_problems": 5,
       "med_err_with": 0.03114,
       "med_err_without": 0.04638,
       "priced": true
      },
      "WG_SPAN_PENALTY@transition": {
       "n_active": 2,
+      "n_problems": 1,
       "med_err_with": 0.06189,
       "med_err_without": 0.06928,
       "priced": false
@@ -3770,84 +4055,98 @@
     "gates": {
      "CHANNEL_CAMPING@compute": {
       "n_active": 151,
+      "n_problems": 27,
       "med_err_with": 0.00805,
       "med_err_without": 0.00803,
       "priced": false
      },
      "CHANNEL_CAMPING@memory": {
       "n_active": 212,
+      "n_problems": 45,
       "med_err_with": 0.08453,
       "med_err_without": 0.16311,
       "priced": true
      },
      "CHANNEL_CAMPING@transition": {
       "n_active": 171,
+      "n_problems": 34,
       "med_err_with": 0.02673,
       "med_err_without": 0.02662,
       "priced": false
      },
      "PACKING_COST@memory": {
       "n_active": 3,
+      "n_problems": 3,
       "med_err_with": 0.09477,
       "med_err_without": 0.93532,
       "priced": false
      },
      "PACKING_COST@transition": {
       "n_active": 1,
+      "n_problems": 1,
       "med_err_with": 0.13149,
       "med_err_without": 0.47383,
       "priced": false
      },
      "POW2_K_ALIAS@compute": {
       "n_active": 42,
+      "n_problems": 8,
       "med_err_with": 0.00942,
       "med_err_without": 0.00977,
       "priced": true
      },
      "REDUCTION_TRAFFIC@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.14054,
       "med_err_without": 0.25083,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@compute": {
       "n_active": 131,
+      "n_problems": 31,
       "med_err_with": 0.00827,
       "med_err_without": 0.00827,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@memory": {
       "n_active": 236,
+      "n_problems": 69,
       "med_err_with": 0.07435,
       "med_err_without": 0.07892,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@transition": {
       "n_active": 205,
+      "n_problems": 59,
       "med_err_with": 0.02392,
       "med_err_without": 0.02407,
       "priced": true
      },
      "SPLIT_OVERHEAD@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.14054,
       "med_err_without": 0.25725,
       "priced": true
      },
      "STREAMK@compute": {
       "n_active": 15,
+      "n_problems": 8,
       "med_err_with": 0.02354,
       "med_err_without": 0.02385,
       "priced": true
      },
      "STREAMK@memory": {
       "n_active": 28,
+      "n_problems": 16,
       "med_err_with": 0.05244,
       "med_err_without": 0.1654,
       "priced": true
      },
      "STREAMK@transition": {
       "n_active": 12,
+      "n_problems": 6,
       "med_err_with": 0.10351,
       "med_err_without": 0.28531,
       "priced": true
@@ -3924,84 +4223,98 @@
     "gates": {
      "CHANNEL_CAMPING@compute": {
       "n_active": 151,
+      "n_problems": 27,
       "med_err_with": 0.00805,
       "med_err_without": 0.00803,
       "priced": false
      },
      "CHANNEL_CAMPING@memory": {
       "n_active": 212,
+      "n_problems": 45,
       "med_err_with": 0.0842,
       "med_err_without": 0.1631,
       "priced": true
      },
      "CHANNEL_CAMPING@transition": {
       "n_active": 171,
+      "n_problems": 34,
       "med_err_with": 0.02673,
       "med_err_without": 0.02662,
       "priced": false
      },
      "PACKING_COST@memory": {
       "n_active": 3,
+      "n_problems": 3,
       "med_err_with": 0.09477,
       "med_err_without": 0.93532,
       "priced": false
      },
      "PACKING_COST@transition": {
       "n_active": 1,
+      "n_problems": 1,
       "med_err_with": 0.13149,
       "med_err_without": 0.47383,
       "priced": false
      },
      "POW2_K_ALIAS@compute": {
       "n_active": 42,
+      "n_problems": 8,
       "med_err_with": 0.00942,
       "med_err_without": 0.00977,
       "priced": true
      },
      "REDUCTION_TRAFFIC@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.13991,
       "med_err_without": 0.24687,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@compute": {
       "n_active": 131,
+      "n_problems": 31,
       "med_err_with": 0.00827,
       "med_err_without": 0.00827,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@memory": {
       "n_active": 236,
+      "n_problems": 69,
       "med_err_with": 0.0719,
       "med_err_without": 0.07893,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@transition": {
       "n_active": 205,
+      "n_problems": 59,
       "med_err_with": 0.02392,
       "med_err_without": 0.02407,
       "priced": true
      },
      "SPLIT_OVERHEAD@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.13991,
       "med_err_without": 0.25297,
       "priced": true
      },
      "STREAMK@compute": {
       "n_active": 15,
+      "n_problems": 8,
       "med_err_with": 0.04302,
       "med_err_without": 0.02385,
       "priced": false
      },
      "STREAMK@memory": {
       "n_active": 28,
+      "n_problems": 16,
       "med_err_with": 0.28566,
       "med_err_without": 0.1654,
       "priced": false
      },
      "STREAMK@transition": {
       "n_active": 12,
+      "n_problems": 6,
       "med_err_with": 0.04848,
       "med_err_without": 0.28531,
       "priced": true
@@ -4111,84 +4424,98 @@
     "gates": {
      "CHANNEL_CAMPING@compute": {
       "n_active": 87,
+      "n_problems": 16,
       "med_err_with": 0.00677,
       "med_err_without": 0.00676,
       "priced": false
      },
      "CHANNEL_CAMPING@memory": {
       "n_active": 264,
+      "n_problems": 51,
       "med_err_with": 0.07595,
       "med_err_without": 0.14433,
       "priced": true
      },
      "CHANNEL_CAMPING@transition": {
       "n_active": 159,
+      "n_problems": 24,
       "med_err_with": 0.02725,
       "med_err_without": 0.02799,
       "priced": true
      },
      "PACKING_COST@memory": {
       "n_active": 3,
+      "n_problems": 3,
       "med_err_with": 0.09164,
       "med_err_without": 0.9322,
       "priced": false
      },
      "PACKING_COST@transition": {
       "n_active": 1,
+      "n_problems": 1,
       "med_err_with": 0.13069,
       "med_err_without": 0.47464,
       "priced": false
      },
      "POW2_K_ALIAS@compute": {
       "n_active": 24,
+      "n_problems": 4,
       "med_err_with": 0.0165,
       "med_err_without": 0.0165,
       "priced": false
      },
      "REDUCTION_TRAFFIC@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.12733,
       "med_err_without": 0.21965,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@compute": {
       "n_active": 88,
+      "n_problems": 17,
       "med_err_with": 0.00713,
       "med_err_without": 0.00699,
       "priced": false
      },
      "SHARED_OPERAND_REUSE@memory": {
       "n_active": 288,
+      "n_problems": 69,
       "med_err_with": 0.06996,
       "med_err_without": 0.07392,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@transition": {
       "n_active": 180,
+      "n_problems": 36,
       "med_err_with": 0.02226,
       "med_err_without": 0.02498,
       "priced": true
      },
      "SPLIT_OVERHEAD@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.12733,
       "med_err_without": 0.24147,
       "priced": true
      },
      "STREAMK@compute": {
       "n_active": 8,
+      "n_problems": 5,
       "med_err_with": 0.03376,
       "med_err_without": 0.03762,
       "priced": true
      },
      "STREAMK@memory": {
       "n_active": 31,
+      "n_problems": 18,
       "med_err_with": 0.05595,
       "med_err_without": 0.09713,
       "priced": true
      },
      "STREAMK@transition": {
       "n_active": 8,
+      "n_problems": 3,
       "med_err_with": 0.09693,
       "med_err_without": 0.48176,
       "priced": true
@@ -4265,84 +4592,98 @@
     "gates": {
      "CHANNEL_CAMPING@compute": {
       "n_active": 87,
+      "n_problems": 16,
       "med_err_with": 0.00677,
       "med_err_without": 0.00676,
       "priced": false
      },
      "CHANNEL_CAMPING@memory": {
       "n_active": 264,
+      "n_problems": 51,
       "med_err_with": 0.07595,
       "med_err_without": 0.14432,
       "priced": true
      },
      "CHANNEL_CAMPING@transition": {
       "n_active": 159,
+      "n_problems": 24,
       "med_err_with": 0.02724,
       "med_err_without": 0.02799,
       "priced": true
      },
      "PACKING_COST@memory": {
       "n_active": 3,
+      "n_problems": 3,
       "med_err_with": 0.09164,
       "med_err_without": 0.93219,
       "priced": false
      },
      "PACKING_COST@transition": {
       "n_active": 1,
+      "n_problems": 1,
       "med_err_with": 0.13069,
       "med_err_without": 0.47464,
       "priced": false
      },
      "POW2_K_ALIAS@compute": {
       "n_active": 24,
+      "n_problems": 4,
       "med_err_with": 0.0165,
       "med_err_without": 0.0165,
       "priced": false
      },
      "REDUCTION_TRAFFIC@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.12899,
       "med_err_without": 0.23072,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@compute": {
       "n_active": 88,
+      "n_problems": 17,
       "med_err_with": 0.00713,
       "med_err_without": 0.00699,
       "priced": false
      },
      "SHARED_OPERAND_REUSE@memory": {
       "n_active": 288,
+      "n_problems": 69,
       "med_err_with": 0.06996,
       "med_err_without": 0.07391,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@transition": {
       "n_active": 180,
+      "n_problems": 36,
       "med_err_with": 0.02226,
       "med_err_without": 0.02498,
       "priced": true
      },
      "SPLIT_OVERHEAD@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.12899,
       "med_err_without": 0.25319,
       "priced": true
      },
      "STREAMK@compute": {
       "n_active": 8,
+      "n_problems": 5,
       "med_err_with": 0.04647,
       "med_err_without": 0.03762,
       "priced": false
      },
      "STREAMK@memory": {
       "n_active": 31,
+      "n_problems": 18,
       "med_err_with": 0.24245,
       "med_err_without": 0.09713,
       "priced": false
      },
      "STREAMK@transition": {
       "n_active": 8,
+      "n_problems": 3,
       "med_err_with": 0.03893,
       "med_err_without": 0.48176,
       "priced": true
@@ -4452,84 +4793,98 @@
     "gates": {
      "CHANNEL_CAMPING@compute": {
       "n_active": 158,
+      "n_problems": 28,
       "med_err_with": 0.00766,
       "med_err_without": 0.00773,
       "priced": true
      },
      "CHANNEL_CAMPING@memory": {
       "n_active": 264,
+      "n_problems": 51,
       "med_err_with": 0.07549,
       "med_err_without": 0.14293,
       "priced": true
      },
      "CHANNEL_CAMPING@transition": {
       "n_active": 20,
+      "n_problems": 16,
       "med_err_with": 0.02496,
       "med_err_without": 0.00957,
       "priced": false
      },
      "EXTRA_LAUNCH@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.12898,
       "med_err_without": 0.12591,
       "priced": false
      },
      "PACKING_COST@memory": {
       "n_active": 3,
+      "n_problems": 3,
       "med_err_with": 0.0901,
       "med_err_without": 0.93066,
       "priced": false
      },
      "POW2_K_ALIAS@compute": {
       "n_active": 42,
+      "n_problems": 8,
       "med_err_with": 0.00927,
       "med_err_without": 0.00996,
       "priced": true
      },
      "REDUCTION_TRAFFIC@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.12898,
       "med_err_without": 0.22767,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@compute": {
       "n_active": 162,
+      "n_problems": 31,
       "med_err_with": 0.00814,
       "med_err_without": 0.00813,
       "priced": false
      },
      "SHARED_OPERAND_REUSE@memory": {
       "n_active": 289,
+      "n_problems": 70,
       "med_err_with": 0.07041,
       "med_err_without": 0.07331,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@transition": {
       "n_active": 35,
+      "n_problems": 31,
       "med_err_with": 0.02064,
       "med_err_without": 0.02467,
       "priced": true
      },
      "SPLIT_OVERHEAD@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.12898,
       "med_err_without": 0.2414,
       "priced": true
      },
      "STREAMK@compute": {
       "n_active": 12,
+      "n_problems": 5,
       "med_err_with": 0.02776,
       "med_err_without": 0.0205,
       "priced": false
      },
      "STREAMK@memory": {
       "n_active": 29,
+      "n_problems": 17,
       "med_err_with": 0.05831,
       "med_err_without": 0.10111,
       "priced": true
      },
      "STREAMK@transition": {
       "n_active": 12,
+      "n_problems": 6,
       "med_err_with": 0.10795,
       "med_err_without": 0.28531,
       "priced": true
@@ -4606,84 +4961,98 @@
     "gates": {
      "CHANNEL_CAMPING@compute": {
       "n_active": 158,
+      "n_problems": 28,
       "med_err_with": 0.00766,
       "med_err_without": 0.00773,
       "priced": true
      },
      "CHANNEL_CAMPING@memory": {
       "n_active": 264,
+      "n_problems": 51,
       "med_err_with": 0.07553,
       "med_err_without": 0.14288,
       "priced": true
      },
      "CHANNEL_CAMPING@transition": {
       "n_active": 20,
+      "n_problems": 16,
       "med_err_with": 0.02473,
       "med_err_without": 0.00952,
       "priced": false
      },
      "EXTRA_LAUNCH@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.13019,
       "med_err_without": 0.12985,
       "priced": false
      },
      "PACKING_COST@memory": {
       "n_active": 3,
+      "n_problems": 3,
       "med_err_with": 0.09006,
       "med_err_without": 0.93062,
       "priced": false
      },
      "POW2_K_ALIAS@compute": {
       "n_active": 42,
+      "n_problems": 8,
       "med_err_with": 0.00927,
       "med_err_without": 0.00996,
       "priced": true
      },
      "REDUCTION_TRAFFIC@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.13019,
       "med_err_without": 0.23571,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@compute": {
       "n_active": 162,
+      "n_problems": 31,
       "med_err_with": 0.00814,
       "med_err_without": 0.00813,
       "priced": false
      },
      "SHARED_OPERAND_REUSE@memory": {
       "n_active": 289,
+      "n_problems": 70,
       "med_err_with": 0.07047,
       "med_err_without": 0.07329,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@transition": {
       "n_active": 35,
+      "n_problems": 31,
       "med_err_with": 0.02067,
       "med_err_without": 0.02467,
       "priced": true
      },
      "SPLIT_OVERHEAD@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.13019,
       "med_err_without": 0.25311,
       "priced": true
      },
      "STREAMK@compute": {
       "n_active": 12,
+      "n_problems": 5,
       "med_err_with": 0.04583,
       "med_err_without": 0.0205,
       "priced": false
      },
      "STREAMK@memory": {
       "n_active": 29,
+      "n_problems": 17,
       "med_err_with": 0.06614,
       "med_err_without": 0.10111,
       "priced": true
      },
      "STREAMK@transition": {
       "n_active": 12,
+      "n_problems": 6,
       "med_err_with": 0.15588,
       "med_err_without": 0.28531,
       "priced": true
@@ -4793,84 +5162,98 @@
     "gates": {
      "CHANNEL_CAMPING@compute": {
       "n_active": 158,
+      "n_problems": 28,
       "med_err_with": 0.00751,
       "med_err_without": 0.00768,
       "priced": true
      },
      "CHANNEL_CAMPING@memory": {
       "n_active": 222,
+      "n_problems": 31,
       "med_err_with": 0.06962,
       "med_err_without": 0.12941,
       "priced": true
      },
      "CHANNEL_CAMPING@transition": {
       "n_active": 171,
+      "n_problems": 34,
       "med_err_with": 0.0284,
       "med_err_without": 0.02691,
       "priced": false
      },
      "PACKING_COST@memory": {
       "n_active": 3,
+      "n_problems": 3,
       "med_err_with": 0.08496,
       "med_err_without": 0.92551,
       "priced": false
      },
      "PACKING_COST@transition": {
       "n_active": 1,
+      "n_problems": 1,
       "med_err_with": 0.13115,
       "med_err_without": 0.47417,
       "priced": false
      },
      "POW2_K_ALIAS@compute": {
       "n_active": 42,
+      "n_problems": 8,
       "med_err_with": 0.00931,
       "med_err_without": 0.00991,
       "priced": true
      },
      "REDUCTION_TRAFFIC@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.12684,
       "med_err_without": 0.21865,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@compute": {
       "n_active": 162,
+      "n_problems": 31,
       "med_err_with": 0.00784,
       "med_err_without": 0.00804,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@memory": {
       "n_active": 242,
+      "n_problems": 45,
       "med_err_with": 0.05884,
       "med_err_without": 0.06266,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@transition": {
       "n_active": 205,
+      "n_problems": 59,
       "med_err_with": 0.02129,
       "med_err_without": 0.02359,
       "priced": true
      },
      "SPLIT_OVERHEAD@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.12684,
       "med_err_without": 0.24152,
       "priced": true
      },
      "STREAMK@compute": {
       "n_active": 15,
+      "n_problems": 8,
       "med_err_with": 0.02347,
       "med_err_without": 0.02385,
       "priced": true
      },
      "STREAMK@memory": {
       "n_active": 32,
+      "n_problems": 19,
       "med_err_with": 0.05265,
       "med_err_without": 0.09912,
       "priced": true
      },
      "STREAMK@transition": {
       "n_active": 12,
+      "n_problems": 6,
       "med_err_with": 0.10428,
       "med_err_without": 0.28531,
       "priced": true
@@ -4947,84 +5330,98 @@
     "gates": {
      "CHANNEL_CAMPING@compute": {
       "n_active": 158,
+      "n_problems": 28,
       "med_err_with": 0.00751,
       "med_err_without": 0.00768,
       "priced": true
      },
      "CHANNEL_CAMPING@memory": {
       "n_active": 222,
+      "n_problems": 31,
       "med_err_with": 0.06962,
       "med_err_without": 0.1294,
       "priced": true
      },
      "CHANNEL_CAMPING@transition": {
       "n_active": 171,
+      "n_problems": 34,
       "med_err_with": 0.0284,
       "med_err_without": 0.02691,
       "priced": false
      },
      "PACKING_COST@memory": {
       "n_active": 3,
+      "n_problems": 3,
       "med_err_with": 0.08495,
       "med_err_without": 0.92551,
       "priced": false
      },
      "PACKING_COST@transition": {
       "n_active": 1,
+      "n_problems": 1,
       "med_err_with": 0.13115,
       "med_err_without": 0.47417,
       "priced": false
      },
      "POW2_K_ALIAS@compute": {
       "n_active": 42,
+      "n_problems": 8,
       "med_err_with": 0.00931,
       "med_err_without": 0.00991,
       "priced": true
      },
      "REDUCTION_TRAFFIC@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.12851,
       "med_err_without": 0.2157,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@compute": {
       "n_active": 162,
+      "n_problems": 31,
       "med_err_with": 0.00784,
       "med_err_without": 0.00804,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@memory": {
       "n_active": 242,
+      "n_problems": 45,
       "med_err_with": 0.05884,
       "med_err_without": 0.06266,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@transition": {
       "n_active": 205,
+      "n_problems": 59,
       "med_err_with": 0.02129,
       "med_err_without": 0.02359,
       "priced": true
      },
      "SPLIT_OVERHEAD@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.12851,
       "med_err_without": 0.25323,
       "priced": true
      },
      "STREAMK@compute": {
       "n_active": 15,
+      "n_problems": 8,
       "med_err_with": 0.04297,
       "med_err_without": 0.02385,
       "priced": false
      },
      "STREAMK@memory": {
       "n_active": 32,
+      "n_problems": 19,
       "med_err_with": 0.28104,
       "med_err_without": 0.09912,
       "priced": false
      },
      "STREAMK@transition": {
       "n_active": 12,
+      "n_problems": 6,
       "med_err_with": 0.05189,
       "med_err_without": 0.28531,
       "priced": true
@@ -5134,84 +5531,98 @@
     "gates": {
      "CHANNEL_CAMPING@compute": {
       "n_active": 71,
+      "n_problems": 12,
       "med_err_with": 0.00987,
       "med_err_without": 0.00894,
       "priced": false
      },
      "CHANNEL_CAMPING@memory": {
       "n_active": 263,
+      "n_problems": 50,
       "med_err_with": 0.07427,
       "med_err_without": 0.14423,
       "priced": true
      },
      "CHANNEL_CAMPING@transition": {
       "n_active": 164,
+      "n_problems": 29,
       "med_err_with": 0.02965,
       "med_err_without": 0.02759,
       "priced": false
      },
      "PACKING_COST@memory": {
       "n_active": 3,
+      "n_problems": 3,
       "med_err_with": 0.09143,
       "med_err_without": 0.93198,
       "priced": false
      },
      "PACKING_COST@transition": {
       "n_active": 1,
+      "n_problems": 1,
       "med_err_with": 0.13078,
       "med_err_without": 0.47454,
       "priced": false
      },
      "POW2_K_ALIAS@compute": {
       "n_active": 18,
+      "n_problems": 4,
       "med_err_with": 0.01136,
       "med_err_without": 0.00697,
       "priced": false
      },
      "REDUCTION_TRAFFIC@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.12731,
       "med_err_without": 0.21967,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@compute": {
       "n_active": 74,
+      "n_problems": 14,
       "med_err_with": 0.00962,
       "med_err_without": 0.00957,
       "priced": false
      },
      "SHARED_OPERAND_REUSE@memory": {
       "n_active": 293,
+      "n_problems": 74,
       "med_err_with": 0.0689,
       "med_err_without": 0.06849,
       "priced": false
      },
      "SHARED_OPERAND_REUSE@transition": {
       "n_active": 196,
+      "n_problems": 52,
       "med_err_with": 0.02161,
       "med_err_without": 0.02379,
       "priced": true
      },
      "SPLIT_OVERHEAD@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.12731,
       "med_err_without": 0.24147,
       "priced": true
      },
      "STREAMK@compute": {
       "n_active": 11,
+      "n_problems": 7,
       "med_err_with": 0.02373,
       "med_err_without": 0.02385,
       "priced": true
      },
      "STREAMK@memory": {
       "n_active": 27,
+      "n_problems": 16,
       "med_err_with": 0.05413,
       "med_err_without": 0.1031,
       "priced": true
      },
      "STREAMK@transition": {
       "n_active": 10,
+      "n_problems": 4,
       "med_err_with": 0.10508,
       "med_err_without": 0.47618,
       "priced": true
@@ -5288,84 +5699,98 @@
     "gates": {
      "CHANNEL_CAMPING@compute": {
       "n_active": 71,
+      "n_problems": 12,
       "med_err_with": 0.00987,
       "med_err_without": 0.00894,
       "priced": false
      },
      "CHANNEL_CAMPING@memory": {
       "n_active": 263,
+      "n_problems": 50,
       "med_err_with": 0.07427,
       "med_err_without": 0.14422,
       "priced": true
      },
      "CHANNEL_CAMPING@transition": {
       "n_active": 164,
+      "n_problems": 29,
       "med_err_with": 0.02966,
       "med_err_without": 0.02759,
       "priced": false
      },
      "PACKING_COST@memory": {
       "n_active": 3,
+      "n_problems": 3,
       "med_err_with": 0.09143,
       "med_err_without": 0.93198,
       "priced": false
      },
      "PACKING_COST@transition": {
       "n_active": 1,
+      "n_problems": 1,
       "med_err_with": 0.13078,
       "med_err_without": 0.47454,
       "priced": false
      },
      "POW2_K_ALIAS@compute": {
       "n_active": 18,
+      "n_problems": 4,
       "med_err_with": 0.01136,
       "med_err_without": 0.00697,
       "priced": false
      },
      "REDUCTION_TRAFFIC@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.12897,
       "med_err_without": 0.23073,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@compute": {
       "n_active": 74,
+      "n_problems": 14,
       "med_err_with": 0.00962,
       "med_err_without": 0.00957,
       "priced": false
      },
      "SHARED_OPERAND_REUSE@memory": {
       "n_active": 293,
+      "n_problems": 74,
       "med_err_with": 0.0689,
       "med_err_without": 0.06823,
       "priced": false
      },
      "SHARED_OPERAND_REUSE@transition": {
       "n_active": 196,
+      "n_problems": 52,
       "med_err_with": 0.02161,
       "med_err_without": 0.0238,
       "priced": true
      },
      "SPLIT_OVERHEAD@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.12897,
       "med_err_without": 0.25319,
       "priced": true
      },
      "STREAMK@compute": {
       "n_active": 11,
+      "n_problems": 7,
       "med_err_with": 0.03182,
       "med_err_without": 0.02385,
       "priced": false
      },
      "STREAMK@memory": {
       "n_active": 27,
+      "n_problems": 16,
       "med_err_with": 0.34201,
       "med_err_without": 0.1031,
       "priced": false
      },
      "STREAMK@transition": {
       "n_active": 10,
+      "n_problems": 4,
       "med_err_with": 0.04912,
       "med_err_without": 0.47618,
       "priced": true
@@ -5475,60 +5900,70 @@
     "gates": {
      "CHANNEL_CAMPING@memory": {
       "n_active": 266,
+      "n_problems": 53,
       "med_err_with": 0.07466,
       "med_err_without": 0.14235,
       "priced": true
      },
      "CHANNEL_CAMPING@transition": {
       "n_active": 165,
+      "n_problems": 32,
       "med_err_with": 0.02805,
       "med_err_without": 0.02805,
       "priced": true
      },
      "PACKING_COST@memory": {
       "n_active": 3,
+      "n_problems": 3,
       "med_err_with": 0.09172,
       "med_err_without": 0.93227,
       "priced": false
      },
      "PACKING_COST@transition": {
       "n_active": 1,
+      "n_problems": 1,
       "med_err_with": 0.13067,
       "med_err_without": 0.47466,
       "priced": false
      },
      "REDUCTION_TRAFFIC@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.12734,
       "med_err_without": 0.21961,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@memory": {
       "n_active": 296,
+      "n_problems": 77,
       "med_err_with": 0.06858,
       "med_err_without": 0.07009,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@transition": {
       "n_active": 199,
+      "n_problems": 57,
       "med_err_with": 0.02178,
       "med_err_without": 0.02382,
       "priced": true
      },
      "SPLIT_OVERHEAD@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.12734,
       "med_err_without": 0.24147,
       "priced": true
      },
      "STREAMK@memory": {
       "n_active": 32,
+      "n_problems": 19,
       "med_err_with": 0.0555,
       "med_err_without": 0.09912,
       "priced": true
      },
      "STREAMK@transition": {
       "n_active": 12,
+      "n_problems": 6,
       "med_err_with": 0.10118,
       "med_err_without": 0.28531,
       "priced": true
@@ -5605,60 +6040,70 @@
     "gates": {
      "CHANNEL_CAMPING@memory": {
       "n_active": 266,
+      "n_problems": 53,
       "med_err_with": 0.07468,
       "med_err_without": 0.14233,
       "priced": true
      },
      "CHANNEL_CAMPING@transition": {
       "n_active": 165,
+      "n_problems": 32,
       "med_err_with": 0.02806,
       "med_err_without": 0.02805,
       "priced": false
      },
      "PACKING_COST@memory": {
       "n_active": 3,
+      "n_problems": 3,
       "med_err_with": 0.0917,
       "med_err_without": 0.93225,
       "priced": false
      },
      "PACKING_COST@transition": {
       "n_active": 1,
+      "n_problems": 1,
       "med_err_with": 0.13067,
       "med_err_without": 0.47466,
       "priced": false
      },
      "REDUCTION_TRAFFIC@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.129,
       "med_err_without": 0.23066,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@memory": {
       "n_active": 296,
+      "n_problems": 77,
       "med_err_with": 0.06856,
       "med_err_without": 0.07008,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@transition": {
       "n_active": 199,
+      "n_problems": 57,
       "med_err_with": 0.02177,
       "med_err_without": 0.02382,
       "priced": true
      },
      "SPLIT_OVERHEAD@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.129,
       "med_err_without": 0.25319,
       "priced": true
      },
      "STREAMK@memory": {
       "n_active": 32,
+      "n_problems": 19,
       "med_err_with": 0.20183,
       "med_err_without": 0.09912,
       "priced": false
      },
      "STREAMK@transition": {
       "n_active": 12,
+      "n_problems": 6,
       "med_err_with": 0.16495,
       "med_err_without": 0.28531,
       "priced": true
@@ -5764,54 +6209,63 @@
     "gates": {
      "CHANNEL_CAMPING@compute": {
       "n_active": 158,
+      "n_problems": 28,
       "med_err_with": 0.00854,
       "med_err_without": 0.00953,
       "priced": true
      },
      "CHANNEL_CAMPING@transition": {
       "n_active": 171,
+      "n_problems": 34,
       "med_err_with": 0.02508,
       "med_err_without": 0.03304,
       "priced": true
      },
      "PACKING_COST@transition": {
       "n_active": 1,
+      "n_problems": 1,
       "med_err_with": 0.1141,
       "med_err_without": 0.49123,
       "priced": false
      },
      "POW2_K_ALIAS@compute": {
       "n_active": 42,
+      "n_problems": 8,
       "med_err_with": 0.00872,
       "med_err_without": 0.01105,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@compute": {
       "n_active": 167,
+      "n_problems": 32,
       "med_err_with": 0.00875,
       "med_err_without": 0.00792,
       "priced": false
      },
      "SHARED_OPERAND_REUSE@transition": {
       "n_active": 205,
+      "n_problems": 59,
       "med_err_with": 0.02027,
       "med_err_without": 0.02491,
       "priced": true
      },
      "STREAMK@compute": {
       "n_active": 15,
+      "n_problems": 8,
       "med_err_with": 0.01857,
       "med_err_without": 0.02385,
       "priced": true
      },
      "STREAMK@transition": {
       "n_active": 12,
+      "n_problems": 6,
       "med_err_with": 0.03107,
       "med_err_without": 0.28531,
       "priced": true
      },
      "WG_SPAN_PENALTY@transition": {
       "n_active": 2,
+      "n_problems": 1,
       "med_err_with": 0.06189,
       "med_err_without": 0.06401,
       "priced": false
@@ -5884,54 +6338,63 @@
     "gates": {
      "CHANNEL_CAMPING@compute": {
       "n_active": 158,
+      "n_problems": 28,
       "med_err_with": 0.00854,
       "med_err_without": 0.00952,
       "priced": true
      },
      "CHANNEL_CAMPING@transition": {
       "n_active": 171,
+      "n_problems": 34,
       "med_err_with": 0.02509,
       "med_err_without": 0.03304,
       "priced": true
      },
      "PACKING_COST@transition": {
       "n_active": 1,
+      "n_problems": 1,
       "med_err_with": 0.1141,
       "med_err_without": 0.49123,
       "priced": false
      },
      "POW2_K_ALIAS@compute": {
       "n_active": 42,
+      "n_problems": 8,
       "med_err_with": 0.00872,
       "med_err_without": 0.01105,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@compute": {
       "n_active": 167,
+      "n_problems": 32,
       "med_err_with": 0.00875,
       "med_err_without": 0.00792,
       "priced": false
      },
      "SHARED_OPERAND_REUSE@transition": {
       "n_active": 205,
+      "n_problems": 59,
       "med_err_with": 0.02027,
       "med_err_without": 0.02492,
       "priced": true
      },
      "STREAMK@compute": {
       "n_active": 15,
+      "n_problems": 8,
       "med_err_with": 0.01985,
       "med_err_without": 0.02385,
       "priced": true
      },
      "STREAMK@transition": {
       "n_active": 12,
+      "n_problems": 6,
       "med_err_with": 0.02638,
       "med_err_without": 0.28531,
       "priced": true
      },
      "WG_SPAN_PENALTY@transition": {
       "n_active": 2,
+      "n_problems": 1,
       "med_err_with": 0.06189,
       "med_err_without": 0.06401,
       "priced": false
@@ -6041,66 +6504,77 @@
     "gates": {
      "CHANNEL_CAMPING@compute": {
       "n_active": 150,
+      "n_problems": 26,
       "med_err_with": 0.00798,
       "med_err_without": 0.00706,
       "priced": false
      },
      "CHANNEL_CAMPING@memory": {
       "n_active": 266,
+      "n_problems": 53,
       "med_err_with": 0.07478,
       "med_err_without": 0.14189,
       "priced": true
      },
      "EXTRA_LAUNCH@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.12918,
       "med_err_without": 0.12848,
       "priced": false
      },
      "PACKING_COST@memory": {
       "n_active": 3,
+      "n_problems": 3,
       "med_err_with": 0.09079,
       "med_err_without": 0.93134,
       "priced": false
      },
      "POW2_K_ALIAS@compute": {
       "n_active": 42,
+      "n_problems": 8,
       "med_err_with": 0.00915,
       "med_err_without": 0.01013,
       "priced": true
      },
      "REDUCTION_TRAFFIC@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.12918,
       "med_err_without": 0.22813,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@compute": {
       "n_active": 159,
+      "n_problems": 30,
       "med_err_with": 0.00817,
       "med_err_without": 0.00816,
       "priced": false
      },
      "SHARED_OPERAND_REUSE@memory": {
       "n_active": 296,
+      "n_problems": 77,
       "med_err_with": 0.06863,
       "med_err_without": 0.07122,
       "priced": true
      },
      "SPLIT_OVERHEAD@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.12918,
       "med_err_without": 0.24146,
       "priced": true
      },
      "STREAMK@compute": {
       "n_active": 15,
+      "n_problems": 8,
       "med_err_with": 0.01957,
       "med_err_without": 0.02385,
       "priced": true
      },
      "STREAMK@memory": {
       "n_active": 32,
+      "n_problems": 19,
       "med_err_with": 0.0325,
       "med_err_without": 0.09912,
       "priced": true
@@ -6177,66 +6651,77 @@
     "gates": {
      "CHANNEL_CAMPING@compute": {
       "n_active": 150,
+      "n_problems": 26,
       "med_err_with": 0.00798,
       "med_err_without": 0.00706,
       "priced": false
      },
      "CHANNEL_CAMPING@memory": {
       "n_active": 266,
+      "n_problems": 53,
       "med_err_with": 0.07479,
       "med_err_without": 0.1419,
       "priced": true
      },
      "EXTRA_LAUNCH@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.13203,
       "med_err_without": 0.13094,
       "priced": false
      },
      "PACKING_COST@memory": {
       "n_active": 3,
+      "n_problems": 3,
       "med_err_with": 0.0908,
       "med_err_without": 0.93135,
       "priced": false
      },
      "POW2_K_ALIAS@compute": {
       "n_active": 42,
+      "n_problems": 8,
       "med_err_with": 0.00915,
       "med_err_without": 0.01013,
       "priced": true
      },
      "REDUCTION_TRAFFIC@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.13203,
       "med_err_without": 0.23953,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@compute": {
       "n_active": 159,
+      "n_problems": 30,
       "med_err_with": 0.00817,
       "med_err_without": 0.00816,
       "priced": false
      },
      "SHARED_OPERAND_REUSE@memory": {
       "n_active": 296,
+      "n_problems": 77,
       "med_err_with": 0.06862,
       "med_err_without": 0.07122,
       "priced": true
      },
      "SPLIT_OVERHEAD@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.13203,
       "med_err_without": 0.25318,
       "priced": true
      },
      "STREAMK@compute": {
       "n_active": 15,
+      "n_problems": 8,
       "med_err_with": 0.02356,
       "med_err_without": 0.02385,
       "priced": true
      },
      "STREAMK@memory": {
       "n_active": 32,
+      "n_problems": 19,
       "med_err_with": 0.07892,
       "med_err_without": 0.09912,
       "priced": true
@@ -6346,84 +6831,98 @@
     "gates": {
      "CHANNEL_CAMPING@compute": {
       "n_active": 90,
+      "n_problems": 16,
       "med_err_with": 0.00833,
       "med_err_without": 0.00894,
       "priced": true
      },
      "CHANNEL_CAMPING@memory": {
       "n_active": 146,
+      "n_problems": 30,
       "med_err_with": 0.06417,
       "med_err_without": 0.11351,
       "priced": true
      },
      "CHANNEL_CAMPING@transition": {
       "n_active": 76,
+      "n_problems": 15,
       "med_err_with": 0.02501,
       "med_err_without": 0.03498,
       "priced": true
      },
      "PACKING_COST@memory": {
       "n_active": 1,
+      "n_problems": 1,
       "med_err_with": 0.13156,
       "med_err_without": 0.98424,
       "priced": false
      },
      "POW2_K_ALIAS@compute": {
       "n_active": 42,
+      "n_problems": 8,
       "med_err_with": 0.0091,
       "med_err_without": 0.01019,
       "priced": true
      },
      "REDUCTION_TRAFFIC@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.12761,
       "med_err_without": 0.21736,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@compute": {
       "n_active": 98,
+      "n_problems": 19,
       "med_err_with": 0.00862,
       "med_err_without": 0.00858,
       "priced": false
      },
      "SHARED_OPERAND_REUSE@memory": {
       "n_active": 170,
+      "n_problems": 51,
       "med_err_with": 0.05507,
       "med_err_without": 0.06064,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@transition": {
       "n_active": 104,
+      "n_problems": 38,
       "med_err_with": 0.02106,
       "med_err_without": 0.02261,
       "priced": true
      },
      "SPLIT_OVERHEAD@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.12761,
       "med_err_without": 0.24151,
       "priced": true
      },
      "STREAMK@compute": {
       "n_active": 4,
+      "n_problems": 4,
       "med_err_with": 0.01233,
       "med_err_without": 0.01281,
       "priced": false
      },
      "STREAMK@memory": {
       "n_active": 25,
+      "n_problems": 14,
       "med_err_with": 0.02175,
       "med_err_without": 0.10111,
       "priced": true
      },
      "STREAMK@transition": {
       "n_active": 10,
+      "n_problems": 4,
       "med_err_with": 0.08568,
       "med_err_without": 0.47618,
       "priced": true
      },
      "WG_SPAN_PENALTY@memory": {
       "n_active": 2,
+      "n_problems": 1,
       "med_err_with": 0.08227,
       "med_err_without": 0.08227,
       "priced": false
@@ -6500,84 +6999,98 @@
     "gates": {
      "CHANNEL_CAMPING@compute": {
       "n_active": 90,
+      "n_problems": 16,
       "med_err_with": 0.00833,
       "med_err_without": 0.00894,
       "priced": true
      },
      "CHANNEL_CAMPING@memory": {
       "n_active": 146,
+      "n_problems": 30,
       "med_err_with": 0.06417,
       "med_err_without": 0.11247,
       "priced": true
      },
      "CHANNEL_CAMPING@transition": {
       "n_active": 76,
+      "n_problems": 15,
       "med_err_with": 0.02501,
       "med_err_without": 0.03498,
       "priced": true
      },
      "PACKING_COST@memory": {
       "n_active": 1,
+      "n_problems": 1,
       "med_err_with": 0.13156,
       "med_err_without": 0.98424,
       "priced": false
      },
      "POW2_K_ALIAS@compute": {
       "n_active": 42,
+      "n_problems": 8,
       "med_err_with": 0.0091,
       "med_err_without": 0.01019,
       "priced": true
      },
      "REDUCTION_TRAFFIC@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.12927,
       "med_err_without": 0.21697,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@compute": {
       "n_active": 98,
+      "n_problems": 19,
       "med_err_with": 0.00862,
       "med_err_without": 0.00858,
       "priced": false
      },
      "SHARED_OPERAND_REUSE@memory": {
       "n_active": 170,
+      "n_problems": 51,
       "med_err_with": 0.05507,
       "med_err_without": 0.06063,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@transition": {
       "n_active": 104,
+      "n_problems": 38,
       "med_err_with": 0.02106,
       "med_err_without": 0.02261,
       "priced": true
      },
      "SPLIT_OVERHEAD@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.12927,
       "med_err_without": 0.25323,
       "priced": true
      },
      "STREAMK@compute": {
       "n_active": 4,
+      "n_problems": 4,
       "med_err_with": 0.08152,
       "med_err_without": 0.01281,
       "priced": false
      },
      "STREAMK@memory": {
       "n_active": 25,
+      "n_problems": 14,
       "med_err_with": 0.05958,
       "med_err_without": 0.10111,
       "priced": true
      },
      "STREAMK@transition": {
       "n_active": 10,
+      "n_problems": 4,
       "med_err_with": 0.26085,
       "med_err_without": 0.47618,
       "priced": true
      },
      "WG_SPAN_PENALTY@memory": {
       "n_active": 2,
+      "n_problems": 1,
       "med_err_with": 0.08227,
       "med_err_without": 0.08227,
       "priced": false
@@ -6687,66 +7200,77 @@
     "gates": {
      "CHANNEL_CAMPING@compute": {
       "n_active": 115,
+      "n_problems": 22,
       "med_err_with": 0.00639,
       "med_err_without": 0.00608,
       "priced": false
      },
      "CHANNEL_CAMPING@memory": {
       "n_active": 212,
+      "n_problems": 44,
       "med_err_with": 0.07437,
       "med_err_without": 0.1957,
       "priced": true
      },
      "CHANNEL_CAMPING@transition": {
       "n_active": 130,
+      "n_problems": 31,
       "med_err_with": 0.02366,
       "med_err_without": 0.01799,
       "priced": false
      },
      "PACKING_COST@memory": {
       "n_active": 3,
+      "n_problems": 3,
       "med_err_with": 0.06886,
       "med_err_without": 0.90941,
       "priced": false
      },
      "PACKING_COST@transition": {
       "n_active": 1,
+      "n_problems": 1,
       "med_err_with": 0.13196,
       "med_err_without": 0.47337,
       "priced": false
      },
      "POW2_K_ALIAS@compute": {
       "n_active": 7,
+      "n_problems": 2,
       "med_err_with": 0.00731,
       "med_err_without": 0.0091,
       "priced": true
      },
      "REDUCTION_TRAFFIC@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.12768,
       "med_err_without": 0.22517,
       "priced": true
      },
      "SPLIT_OVERHEAD@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.12768,
       "med_err_without": 0.24145,
       "priced": true
      },
      "STREAMK@compute": {
       "n_active": 15,
+      "n_problems": 8,
       "med_err_with": 0.02072,
       "med_err_without": 0.02385,
       "priced": true
      },
      "STREAMK@memory": {
       "n_active": 27,
+      "n_problems": 17,
       "med_err_with": 0.02815,
       "med_err_without": 0.08452,
       "priced": true
      },
      "STREAMK@transition": {
       "n_active": 10,
+      "n_problems": 4,
       "med_err_with": 0.08443,
       "med_err_without": 0.47618,
       "priced": true
@@ -6823,66 +7347,77 @@
     "gates": {
      "CHANNEL_CAMPING@compute": {
       "n_active": 115,
+      "n_problems": 22,
       "med_err_with": 0.00639,
       "med_err_without": 0.00608,
       "priced": false
      },
      "CHANNEL_CAMPING@memory": {
       "n_active": 212,
+      "n_problems": 44,
       "med_err_with": 0.07436,
       "med_err_without": 0.1957,
       "priced": true
      },
      "CHANNEL_CAMPING@transition": {
       "n_active": 130,
+      "n_problems": 31,
       "med_err_with": 0.02364,
       "med_err_without": 0.01799,
       "priced": false
      },
      "PACKING_COST@memory": {
       "n_active": 3,
+      "n_problems": 3,
       "med_err_with": 0.06886,
       "med_err_without": 0.90941,
       "priced": false
      },
      "PACKING_COST@transition": {
       "n_active": 1,
+      "n_problems": 1,
       "med_err_with": 0.13196,
       "med_err_without": 0.47337,
       "priced": false
      },
      "POW2_K_ALIAS@compute": {
       "n_active": 7,
+      "n_problems": 2,
       "med_err_with": 0.00731,
       "med_err_without": 0.0091,
       "priced": true
      },
      "REDUCTION_TRAFFIC@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.13029,
       "med_err_without": 0.23606,
       "priced": true
      },
      "SPLIT_OVERHEAD@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.13029,
       "med_err_without": 0.25317,
       "priced": true
      },
      "STREAMK@compute": {
       "n_active": 15,
+      "n_problems": 8,
       "med_err_with": 0.0271,
       "med_err_without": 0.02385,
       "priced": false
      },
      "STREAMK@memory": {
       "n_active": 27,
+      "n_problems": 17,
       "med_err_with": 0.23858,
       "med_err_without": 0.08452,
       "priced": false
      },
      "STREAMK@transition": {
       "n_active": 10,
+      "n_problems": 4,
       "med_err_with": 0.08398,
       "med_err_without": 0.47618,
       "priced": true
@@ -6992,84 +7527,98 @@
     "gates": {
      "CHANNEL_CAMPING@compute": {
       "n_active": 153,
+      "n_problems": 25,
       "med_err_with": 0.00732,
       "med_err_without": 0.00755,
       "priced": true
      },
      "CHANNEL_CAMPING@memory": {
       "n_active": 252,
+      "n_problems": 39,
       "med_err_with": 0.07824,
       "med_err_without": 0.1587,
       "priced": true
      },
      "CHANNEL_CAMPING@transition": {
       "n_active": 161,
+      "n_problems": 24,
       "med_err_with": 0.02961,
       "med_err_without": 0.0297,
       "priced": true
      },
      "PACKING_COST@memory": {
       "n_active": 3,
+      "n_problems": 3,
       "med_err_with": 0.09164,
       "med_err_without": 0.93219,
       "priced": false
      },
      "PACKING_COST@transition": {
       "n_active": 1,
+      "n_problems": 1,
       "med_err_with": 0.13078,
       "med_err_without": 0.47454,
       "priced": false
      },
      "POW2_K_ALIAS@compute": {
       "n_active": 42,
+      "n_problems": 8,
       "med_err_with": 0.00932,
       "med_err_without": 0.0099,
       "priced": true
      },
      "REDUCTION_TRAFFIC@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.12738,
       "med_err_without": 0.21909,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@compute": {
       "n_active": 157,
+      "n_problems": 28,
       "med_err_with": 0.00767,
       "med_err_without": 0.00801,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@memory": {
       "n_active": 261,
+      "n_problems": 42,
       "med_err_with": 0.07432,
       "med_err_without": 0.08131,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@transition": {
       "n_active": 172,
+      "n_problems": 26,
       "med_err_with": 0.02501,
       "med_err_without": 0.02695,
       "priced": true
      },
      "SPLIT_OVERHEAD@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.12738,
       "med_err_without": 0.24147,
       "priced": true
      },
      "STREAMK@compute": {
       "n_active": 14,
+      "n_problems": 7,
       "med_err_with": 0.01543,
       "med_err_without": 0.03154,
       "priced": true
      },
      "STREAMK@memory": {
       "n_active": 16,
+      "n_problems": 11,
       "med_err_with": 0.01294,
       "med_err_without": 0.24981,
       "priced": true
      },
      "STREAMK@transition": {
       "n_active": 4,
+      "n_problems": 4,
       "med_err_with": 0.04802,
       "med_err_without": 0.0304,
       "priced": false
@@ -7146,84 +7695,98 @@
     "gates": {
      "CHANNEL_CAMPING@compute": {
       "n_active": 153,
+      "n_problems": 25,
       "med_err_with": 0.00732,
       "med_err_without": 0.00755,
       "priced": true
      },
      "CHANNEL_CAMPING@memory": {
       "n_active": 252,
+      "n_problems": 39,
       "med_err_with": 0.07824,
       "med_err_without": 0.1587,
       "priced": true
      },
      "CHANNEL_CAMPING@transition": {
       "n_active": 161,
+      "n_problems": 24,
       "med_err_with": 0.0296,
       "med_err_without": 0.0297,
       "priced": true
      },
      "PACKING_COST@memory": {
       "n_active": 3,
+      "n_problems": 3,
       "med_err_with": 0.09163,
       "med_err_without": 0.93219,
       "priced": false
      },
      "PACKING_COST@transition": {
       "n_active": 1,
+      "n_problems": 1,
       "med_err_with": 0.13078,
       "med_err_without": 0.47454,
       "priced": false
      },
      "POW2_K_ALIAS@compute": {
       "n_active": 42,
+      "n_problems": 8,
       "med_err_with": 0.00932,
       "med_err_without": 0.0099,
       "priced": true
      },
      "REDUCTION_TRAFFIC@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.12904,
       "med_err_without": 0.23016,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@compute": {
       "n_active": 157,
+      "n_problems": 28,
       "med_err_with": 0.00767,
       "med_err_without": 0.00801,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@memory": {
       "n_active": 261,
+      "n_problems": 42,
       "med_err_with": 0.07432,
       "med_err_without": 0.08103,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@transition": {
       "n_active": 172,
+      "n_problems": 26,
       "med_err_with": 0.02501,
       "med_err_without": 0.02695,
       "priced": true
      },
      "SPLIT_OVERHEAD@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.12904,
       "med_err_without": 0.25319,
       "priced": true
      },
      "STREAMK@compute": {
       "n_active": 14,
+      "n_problems": 7,
       "med_err_with": 0.01577,
       "med_err_without": 0.03154,
       "priced": true
      },
      "STREAMK@memory": {
       "n_active": 16,
+      "n_problems": 11,
       "med_err_with": 0.03191,
       "med_err_without": 0.24981,
       "priced": true
      },
      "STREAMK@transition": {
       "n_active": 4,
+      "n_problems": 4,
       "med_err_with": 0.16826,
       "med_err_without": 0.0304,
       "priced": false
@@ -7329,72 +7892,84 @@
     "gates": {
      "CHANNEL_CAMPING@compute": {
       "n_active": 116,
+      "n_problems": 21,
       "med_err_with": 0.00798,
       "med_err_without": 0.00805,
       "priced": true
      },
      "CHANNEL_CAMPING@memory": {
       "n_active": 188,
+      "n_problems": 46,
       "med_err_with": 0.07244,
       "med_err_without": 0.14667,
       "priced": true
      },
      "CHANNEL_CAMPING@transition": {
       "n_active": 146,
+      "n_problems": 32,
       "med_err_with": 0.031,
       "med_err_without": 0.03012,
       "priced": false
      },
      "PACKING_COST@memory": {
       "n_active": 2,
+      "n_problems": 2,
       "med_err_with": 0.15361,
       "med_err_without": 1.00023,
       "priced": false
      },
      "PACKING_COST@transition": {
       "n_active": 1,
+      "n_problems": 1,
       "med_err_with": 0.13067,
       "med_err_without": 0.47465,
       "priced": false
      },
      "POW2_K_ALIAS@compute": {
       "n_active": 35,
+      "n_problems": 6,
       "med_err_with": 0.00981,
       "med_err_without": 0.0106,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@compute": {
       "n_active": 120,
+      "n_problems": 24,
       "med_err_with": 0.00822,
       "med_err_without": 0.00823,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@memory": {
       "n_active": 215,
+      "n_problems": 70,
       "med_err_with": 0.06329,
       "med_err_without": 0.0756,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@transition": {
       "n_active": 179,
+      "n_problems": 57,
       "med_err_with": 0.02487,
       "med_err_without": 0.02553,
       "priced": true
      },
      "STREAMK@compute": {
       "n_active": 12,
+      "n_problems": 5,
       "med_err_with": 0.02281,
       "med_err_without": 0.03154,
       "priced": true
      },
      "STREAMK@memory": {
       "n_active": 28,
+      "n_problems": 15,
       "med_err_with": 0.05318,
       "med_err_without": 0.09282,
       "priced": true
      },
      "STREAMK@transition": {
       "n_active": 12,
+      "n_problems": 6,
       "med_err_with": 0.10529,
       "med_err_without": 0.28531,
       "priced": true
@@ -7467,72 +8042,84 @@
     "gates": {
      "CHANNEL_CAMPING@compute": {
       "n_active": 116,
+      "n_problems": 21,
       "med_err_with": 0.00798,
       "med_err_without": 0.00805,
       "priced": true
      },
      "CHANNEL_CAMPING@memory": {
       "n_active": 188,
+      "n_problems": 46,
       "med_err_with": 0.07244,
       "med_err_without": 0.14668,
       "priced": true
      },
      "CHANNEL_CAMPING@transition": {
       "n_active": 146,
+      "n_problems": 32,
       "med_err_with": 0.031,
       "med_err_without": 0.03012,
       "priced": false
      },
      "PACKING_COST@memory": {
       "n_active": 2,
+      "n_problems": 2,
       "med_err_with": 0.15361,
       "med_err_without": 1.00023,
       "priced": false
      },
      "PACKING_COST@transition": {
       "n_active": 1,
+      "n_problems": 1,
       "med_err_with": 0.13067,
       "med_err_without": 0.47465,
       "priced": false
      },
      "POW2_K_ALIAS@compute": {
       "n_active": 35,
+      "n_problems": 6,
       "med_err_with": 0.00981,
       "med_err_without": 0.0106,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@compute": {
       "n_active": 120,
+      "n_problems": 24,
       "med_err_with": 0.00822,
       "med_err_without": 0.00823,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@memory": {
       "n_active": 215,
+      "n_problems": 70,
       "med_err_with": 0.06329,
       "med_err_without": 0.0756,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@transition": {
       "n_active": 179,
+      "n_problems": 57,
       "med_err_with": 0.02487,
       "med_err_without": 0.02553,
       "priced": true
      },
      "STREAMK@compute": {
       "n_active": 12,
+      "n_problems": 5,
       "med_err_with": 0.02018,
       "med_err_without": 0.03154,
       "priced": true
      },
      "STREAMK@memory": {
       "n_active": 28,
+      "n_problems": 15,
       "med_err_with": 0.08714,
       "med_err_without": 0.09282,
       "priced": true
      },
      "STREAMK@transition": {
       "n_active": 12,
+      "n_problems": 6,
       "med_err_with": 0.36625,
       "med_err_without": 0.28531,
       "priced": false
@@ -7636,54 +8223,63 @@
     "gates": {
      "CHANNEL_CAMPING@memory": {
       "n_active": 36,
+      "n_problems": 17,
       "med_err_with": 0.02604,
       "med_err_without": 0.13053,
       "priced": true
      },
      "CHANNEL_CAMPING@transition": {
       "n_active": 13,
+      "n_problems": 10,
       "med_err_with": 0.01328,
       "med_err_without": 0.01328,
       "priced": true
      },
      "POW2_K_ALIAS@compute": {
       "n_active": 42,
+      "n_problems": 8,
       "med_err_with": 0.00944,
       "med_err_without": 0.00974,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@compute": {
       "n_active": 10,
+      "n_problems": 4,
       "med_err_with": 0.00212,
       "med_err_without": 0.00212,
       "priced": false
      },
      "SHARED_OPERAND_REUSE@memory": {
       "n_active": 51,
+      "n_problems": 32,
       "med_err_with": 0.02841,
       "med_err_without": 0.04693,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@transition": {
       "n_active": 36,
+      "n_problems": 33,
       "med_err_with": 0.01571,
       "med_err_without": 0.01572,
       "priced": true
      },
      "STREAMK@compute": {
       "n_active": 6,
+      "n_problems": 3,
       "med_err_with": 0.03363,
       "med_err_without": 0.04139,
       "priced": true
      },
      "STREAMK@memory": {
       "n_active": 27,
+      "n_problems": 16,
       "med_err_with": 0.0738,
       "med_err_without": 0.22968,
       "priced": true
      },
      "STREAMK@transition": {
       "n_active": 8,
+      "n_problems": 2,
       "med_err_with": 0.09351,
       "med_err_without": 0.48176,
       "priced": true
@@ -7754,54 +8350,63 @@
     "gates": {
      "CHANNEL_CAMPING@memory": {
       "n_active": 36,
+      "n_problems": 17,
       "med_err_with": 0.02604,
       "med_err_without": 0.13028,
       "priced": true
      },
      "CHANNEL_CAMPING@transition": {
       "n_active": 13,
+      "n_problems": 10,
       "med_err_with": 0.01328,
       "med_err_without": 0.01328,
       "priced": true
      },
      "POW2_K_ALIAS@compute": {
       "n_active": 42,
+      "n_problems": 8,
       "med_err_with": 0.00944,
       "med_err_without": 0.00974,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@compute": {
       "n_active": 10,
+      "n_problems": 4,
       "med_err_with": 0.00212,
       "med_err_without": 0.00212,
       "priced": false
      },
      "SHARED_OPERAND_REUSE@memory": {
       "n_active": 51,
+      "n_problems": 32,
       "med_err_with": 0.02836,
       "med_err_without": 0.04698,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@transition": {
       "n_active": 36,
+      "n_problems": 33,
       "med_err_with": 0.01571,
       "med_err_without": 0.01572,
       "priced": true
      },
      "STREAMK@compute": {
       "n_active": 6,
+      "n_problems": 3,
       "med_err_with": 0.11903,
       "med_err_without": 0.04139,
       "priced": false
      },
      "STREAMK@memory": {
       "n_active": 27,
+      "n_problems": 16,
       "med_err_with": 0.08308,
       "med_err_without": 0.22968,
       "priced": true
      },
      "STREAMK@transition": {
       "n_active": 8,
+      "n_problems": 2,
       "med_err_with": 0.15095,
       "med_err_without": 0.48176,
       "priced": true
@@ -7911,84 +8516,98 @@
     "gates": {
      "CHANNEL_CAMPING@compute": {
       "n_active": 91,
+      "n_problems": 18,
       "med_err_with": 0.00682,
       "med_err_without": 0.00676,
       "priced": false
      },
      "CHANNEL_CAMPING@memory": {
       "n_active": 205,
+      "n_problems": 44,
       "med_err_with": 0.08569,
       "med_err_without": 0.20812,
       "priced": true
      },
      "CHANNEL_CAMPING@transition": {
       "n_active": 118,
+      "n_problems": 22,
       "med_err_with": 0.03329,
       "med_err_without": 0.02855,
       "priced": false
      },
      "PACKING_COST@memory": {
       "n_active": 3,
+      "n_problems": 3,
       "med_err_with": 0.1059,
       "med_err_without": 0.94646,
       "priced": false
      },
      "PACKING_COST@transition": {
       "n_active": 1,
+      "n_problems": 1,
       "med_err_with": 0.13067,
       "med_err_without": 0.47465,
       "priced": false
      },
      "POW2_K_ALIAS@compute": {
       "n_active": 28,
+      "n_problems": 6,
       "med_err_with": 0.01725,
       "med_err_without": 0.01648,
       "priced": false
      },
      "REDUCTION_TRAFFIC@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.13668,
       "med_err_without": 0.24308,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@compute": {
       "n_active": 94,
+      "n_problems": 20,
       "med_err_with": 0.00707,
       "med_err_without": 0.00705,
       "priced": false
      },
      "SHARED_OPERAND_REUSE@memory": {
       "n_active": 230,
+      "n_problems": 66,
       "med_err_with": 0.08124,
       "med_err_without": 0.08727,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@transition": {
       "n_active": 141,
+      "n_problems": 38,
       "med_err_with": 0.02669,
       "med_err_without": 0.02881,
       "priced": true
      },
      "SPLIT_OVERHEAD@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.13668,
       "med_err_without": 0.24981,
       "priced": true
      },
      "STREAMK@compute": {
       "n_active": 11,
+      "n_problems": 7,
       "med_err_with": 0.02331,
       "med_err_without": 0.02385,
       "priced": true
      },
      "STREAMK@memory": {
       "n_active": 29,
+      "n_problems": 18,
       "med_err_with": 0.05777,
       "med_err_without": 0.1031,
       "priced": true
      },
      "STREAMK@transition": {
       "n_active": 12,
+      "n_problems": 6,
       "med_err_with": 0.10608,
       "med_err_without": 0.28531,
       "priced": true
@@ -8065,84 +8684,98 @@
     "gates": {
      "CHANNEL_CAMPING@compute": {
       "n_active": 91,
+      "n_problems": 18,
       "med_err_with": 0.00682,
       "med_err_without": 0.00676,
       "priced": false
      },
      "CHANNEL_CAMPING@memory": {
       "n_active": 205,
+      "n_problems": 44,
       "med_err_with": 0.08528,
       "med_err_without": 0.20811,
       "priced": true
      },
      "CHANNEL_CAMPING@transition": {
       "n_active": 118,
+      "n_problems": 22,
       "med_err_with": 0.03329,
       "med_err_without": 0.02855,
       "priced": false
      },
      "PACKING_COST@memory": {
       "n_active": 3,
+      "n_problems": 3,
       "med_err_with": 0.10589,
       "med_err_without": 0.94644,
       "priced": false
      },
      "PACKING_COST@transition": {
       "n_active": 1,
+      "n_problems": 1,
       "med_err_with": 0.13067,
       "med_err_without": 0.47465,
       "priced": false
      },
      "POW2_K_ALIAS@compute": {
       "n_active": 28,
+      "n_problems": 6,
       "med_err_with": 0.01725,
       "med_err_without": 0.01648,
       "priced": false
      },
      "REDUCTION_TRAFFIC@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.13939,
       "med_err_without": 0.25237,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@compute": {
       "n_active": 94,
+      "n_problems": 20,
       "med_err_with": 0.00707,
       "med_err_without": 0.00705,
       "priced": false
      },
      "SHARED_OPERAND_REUSE@memory": {
       "n_active": 230,
+      "n_problems": 66,
       "med_err_with": 0.08123,
       "med_err_without": 0.08727,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@transition": {
       "n_active": 141,
+      "n_problems": 38,
       "med_err_with": 0.02669,
       "med_err_without": 0.0288,
       "priced": true
      },
      "SPLIT_OVERHEAD@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.13939,
       "med_err_without": 0.2531,
       "priced": true
      },
      "STREAMK@compute": {
       "n_active": 11,
+      "n_problems": 7,
       "med_err_with": 0.03176,
       "med_err_without": 0.02385,
       "priced": false
      },
      "STREAMK@memory": {
       "n_active": 29,
+      "n_problems": 18,
       "med_err_with": 0.34857,
       "med_err_without": 0.1031,
       "priced": false
      },
      "STREAMK@transition": {
       "n_active": 12,
+      "n_problems": 6,
       "med_err_with": 0.05082,
       "med_err_without": 0.28531,
       "priced": true
@@ -8248,72 +8881,84 @@
     "gates": {
      "CHANNEL_CAMPING@compute": {
       "n_active": 158,
+      "n_problems": 28,
       "med_err_with": 0.00765,
       "med_err_without": 0.00773,
       "priced": true
      },
      "CHANNEL_CAMPING@memory": {
       "n_active": 159,
+      "n_problems": 38,
       "med_err_with": 0.08722,
       "med_err_without": 0.16038,
       "priced": true
      },
      "CHANNEL_CAMPING@transition": {
       "n_active": 150,
+      "n_problems": 31,
       "med_err_with": 0.0229,
       "med_err_without": 0.03173,
       "priced": true
      },
      "PACKING_COST@memory": {
       "n_active": 1,
+      "n_problems": 1,
       "med_err_with": 0.21555,
       "med_err_without": 1.06823,
       "priced": false
      },
      "PACKING_COST@transition": {
       "n_active": 1,
+      "n_problems": 1,
       "med_err_with": 0.12939,
       "med_err_without": 0.47594,
       "priced": false
      },
      "POW2_K_ALIAS@compute": {
       "n_active": 42,
+      "n_problems": 8,
       "med_err_with": 0.00928,
       "med_err_without": 0.00996,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@compute": {
       "n_active": 167,
+      "n_problems": 32,
       "med_err_with": 0.008,
       "med_err_without": 0.00801,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@memory": {
       "n_active": 176,
+      "n_problems": 52,
       "med_err_with": 0.08178,
       "med_err_without": 0.0895,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@transition": {
       "n_active": 181,
+      "n_problems": 54,
       "med_err_with": 0.02223,
       "med_err_without": 0.02103,
       "priced": false
      },
      "STREAMK@compute": {
       "n_active": 13,
+      "n_problems": 6,
       "med_err_with": 0.01702,
       "med_err_without": 0.02385,
       "priced": true
      },
      "STREAMK@memory": {
       "n_active": 8,
+      "n_problems": 4,
       "med_err_with": 0.02243,
       "med_err_without": 0.01332,
       "priced": false
      },
      "STREAMK@transition": {
       "n_active": 2,
+      "n_problems": 2,
       "med_err_with": 0.02368,
       "med_err_without": 0.02916,
       "priced": false
@@ -8386,72 +9031,84 @@
     "gates": {
      "CHANNEL_CAMPING@compute": {
       "n_active": 158,
+      "n_problems": 28,
       "med_err_with": 0.00765,
       "med_err_without": 0.00773,
       "priced": true
      },
      "CHANNEL_CAMPING@memory": {
       "n_active": 159,
+      "n_problems": 38,
       "med_err_with": 0.08722,
       "med_err_without": 0.16038,
       "priced": true
      },
      "CHANNEL_CAMPING@transition": {
       "n_active": 150,
+      "n_problems": 31,
       "med_err_with": 0.0229,
       "med_err_without": 0.03173,
       "priced": true
      },
      "PACKING_COST@memory": {
       "n_active": 1,
+      "n_problems": 1,
       "med_err_with": 0.21555,
       "med_err_without": 1.06823,
       "priced": false
      },
      "PACKING_COST@transition": {
       "n_active": 1,
+      "n_problems": 1,
       "med_err_with": 0.12939,
       "med_err_without": 0.47594,
       "priced": false
      },
      "POW2_K_ALIAS@compute": {
       "n_active": 42,
+      "n_problems": 8,
       "med_err_with": 0.00928,
       "med_err_without": 0.00996,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@compute": {
       "n_active": 167,
+      "n_problems": 32,
       "med_err_with": 0.008,
       "med_err_without": 0.00801,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@memory": {
       "n_active": 176,
+      "n_problems": 52,
       "med_err_with": 0.08178,
       "med_err_without": 0.0895,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@transition": {
       "n_active": 181,
+      "n_problems": 54,
       "med_err_with": 0.02223,
       "med_err_without": 0.02103,
       "priced": false
      },
      "STREAMK@compute": {
       "n_active": 13,
+      "n_problems": 6,
       "med_err_with": 0.01756,
       "med_err_without": 0.02385,
       "priced": true
      },
      "STREAMK@memory": {
       "n_active": 8,
+      "n_problems": 4,
       "med_err_with": 0.02117,
       "med_err_without": 0.01332,
       "priced": false
      },
      "STREAMK@transition": {
       "n_active": 2,
+      "n_problems": 2,
       "med_err_with": 0.02262,
       "med_err_without": 0.02916,
       "priced": false
@@ -8561,84 +9218,98 @@
     "gates": {
      "CHANNEL_CAMPING@compute": {
       "n_active": 44,
+      "n_problems": 8,
       "med_err_with": 0.01153,
       "med_err_without": 0.01151,
       "priced": false
      },
      "CHANNEL_CAMPING@memory": {
       "n_active": 246,
+      "n_problems": 48,
       "med_err_with": 0.06846,
       "med_err_without": 0.14509,
       "priced": true
      },
      "CHANNEL_CAMPING@transition": {
       "n_active": 167,
+      "n_problems": 30,
       "med_err_with": 0.02908,
       "med_err_without": 0.02743,
       "priced": false
      },
      "PACKING_COST@memory": {
       "n_active": 3,
+      "n_problems": 3,
       "med_err_with": 0.08162,
       "med_err_without": 0.92217,
       "priced": false
      },
      "PACKING_COST@transition": {
       "n_active": 1,
+      "n_problems": 1,
       "med_err_with": 0.13144,
       "med_err_without": 0.47388,
       "priced": false
      },
      "POW2_K_ALIAS@compute": {
       "n_active": 14,
+      "n_problems": 2,
       "med_err_with": 0.00662,
       "med_err_without": 0.00694,
       "priced": true
      },
      "REDUCTION_TRAFFIC@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.12565,
       "med_err_without": 0.22064,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@compute": {
       "n_active": 45,
+      "n_problems": 9,
       "med_err_with": 0.01159,
       "med_err_without": 0.01224,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@memory": {
       "n_active": 273,
+      "n_problems": 69,
       "med_err_with": 0.06258,
       "med_err_without": 0.06541,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@transition": {
       "n_active": 194,
+      "n_problems": 48,
       "med_err_with": 0.02325,
       "med_err_without": 0.02445,
       "priced": true
      },
      "SPLIT_OVERHEAD@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.12565,
       "med_err_without": 0.24149,
       "priced": true
      },
      "STREAMK@compute": {
       "n_active": 15,
+      "n_problems": 8,
       "med_err_with": 0.02347,
       "med_err_without": 0.02385,
       "priced": true
      },
      "STREAMK@memory": {
       "n_active": 32,
+      "n_problems": 19,
       "med_err_with": 0.05265,
       "med_err_without": 0.09912,
       "priced": true
      },
      "STREAMK@transition": {
       "n_active": 12,
+      "n_problems": 6,
       "med_err_with": 0.10428,
       "med_err_without": 0.28531,
       "priced": true
@@ -8715,84 +9386,98 @@
     "gates": {
      "CHANNEL_CAMPING@compute": {
       "n_active": 44,
+      "n_problems": 8,
       "med_err_with": 0.01153,
       "med_err_without": 0.01151,
       "priced": false
      },
      "CHANNEL_CAMPING@memory": {
       "n_active": 246,
+      "n_problems": 48,
       "med_err_with": 0.06846,
       "med_err_without": 0.14509,
       "priced": true
      },
      "CHANNEL_CAMPING@transition": {
       "n_active": 167,
+      "n_problems": 30,
       "med_err_with": 0.02908,
       "med_err_without": 0.02743,
       "priced": false
      },
      "PACKING_COST@memory": {
       "n_active": 3,
+      "n_problems": 3,
       "med_err_with": 0.08162,
       "med_err_without": 0.92217,
       "priced": false
      },
      "PACKING_COST@transition": {
       "n_active": 1,
+      "n_problems": 1,
       "med_err_with": 0.13144,
       "med_err_without": 0.47388,
       "priced": false
      },
      "POW2_K_ALIAS@compute": {
       "n_active": 14,
+      "n_problems": 2,
       "med_err_with": 0.00662,
       "med_err_without": 0.00694,
       "priced": true
      },
      "REDUCTION_TRAFFIC@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.12734,
       "med_err_without": 0.22838,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@compute": {
       "n_active": 45,
+      "n_problems": 9,
       "med_err_with": 0.01159,
       "med_err_without": 0.01224,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@memory": {
       "n_active": 273,
+      "n_problems": 69,
       "med_err_with": 0.06258,
       "med_err_without": 0.06476,
       "priced": true
      },
      "SHARED_OPERAND_REUSE@transition": {
       "n_active": 194,
+      "n_problems": 48,
       "med_err_with": 0.02325,
       "med_err_without": 0.02445,
       "priced": true
      },
      "SPLIT_OVERHEAD@memory": {
       "n_active": 12,
+      "n_problems": 2,
       "med_err_with": 0.12734,
       "med_err_without": 0.25321,
       "priced": true
      },
      "STREAMK@compute": {
       "n_active": 15,
+      "n_problems": 8,
       "med_err_with": 0.04297,
       "med_err_without": 0.02385,
       "priced": false
      },
      "STREAMK@memory": {
       "n_active": 32,
+      "n_problems": 19,
       "med_err_with": 0.28104,
       "med_err_without": 0.09912,
       "priced": false
      },
      "STREAMK@transition": {
       "n_active": 12,
+      "n_problems": 6,
       "med_err_with": 0.05189,
       "med_err_without": 0.28531,
       "priced": true
