@@ -123,54 +123,6 @@ independently corroborates this project's Task 0 finding that StaggerU is codege
 
 ---
 
-## Q3 (part) — The complete refusal taxonomy
-
-Every clause of `uniformSummationOrderLaunchObstacle()` (`ContractionSolution.cpp:7122-7369`) plus
-its StreamK helper `streamKUniformSummationOrderObstacle()` (`:6878-7004`). This is the library's
-own answer to "which solution parameters break row equivalence", stated as code rather than
-inferred. `[V]`
-
-| Token | Clause | Line |
-|---|---|---|
-| `RocRollerStreamKBatch` | rocRoller Stream-K launches a single batch | 7149 |
-| `RocRollerStreamKGrid` | rocRoller Stream-K grid unavailable | 7154 |
-| `RocRollerStreamKSplit` | rocRoller Stream-K splits output tiles unevenly | 7165 |
-| `CustomKernel` | handwritten custom kernel not declaring `customKernel.uniformSummationOrder` | 7170 |
-| `StreamKAtomic` | `StreamKAtomic=1` — atomic fixup accumulates partial tiles in **arrival order** | 6889 |
-| `UseInitialStridesCD` | disables the coordinate-agnostic store addressing the partials path relies on | 6902 |
-| `PackedC0Index` / `PackedC1Index` | packed free index ⇒ per-column / per-element address VGPRs | 6914 / 6918 |
-| `WaveSplitK` | `WorkGroup[2]>1` with `LocalSplitU<=1`: redundant lanes unmasked on the partials store | 6932 |
-| `MXScaleFormat`, `MXBlockSize`, `MXMatrixInstK`, `MXScaleSwizzleGranule` | MX block-scaling geometries whose StreamK K-cut can land inside a scale granule | 6951-6997 |
-| `StreamKGridZero` | resolved StreamK grid is 0 (guards grouped-GEMM callers) | 7190 |
-| `SynchronizerNull` | Synchronizer/Flags pointer null (launch gate only) | 7215 |
-| `ParallelReductionNotRowUniform` | parallel reduction not provably row-uniform — fails closed | 7232 |
-| `StaticSplitNotRowUniform` | static (SK3) two-tile packing split is not row-uniform | 7284 |
-| `DynamicQueueSKTiles` | dynamic queue splits only *some* tiles | 7302 |
-| `UnknownReduction` | reduction neither tree nor parallel | 7310 |
-| `GlobalAccumulation` | resolved GA ∉ {2,3,4} and not (GA ∈ {0,1} ∧ GSU ≤ 1) | 7326 |
-| `ResolvedStaggerU` | post-clamp StaggerU ≠ 0 | 7340 |
-| `CompiledInStaggerU` | handwritten kernel with a stagger the host cannot clamp | 7363 |
-
-**Reading of the GlobalAccumulation clause (`:7315-7329`) `[V]`.** GA 2 (MultipleBuffer), 3
-(MultipleBufferSingleKernel) and 4 (PartialsBuffer) are always row-uniform because each K-partition
-writes its own buffer and a deterministic post-pass sums them in a fixed part order. GA 0 (none) and
-1 (SingleBuffer) accumulate **atomically** once the effective GSU splits K, which is order-dependent
-— so they are admitted only at effective GSU ≤ 1, where the kernel is a plain write to D. This is
-the precise answer to the GSU/split-K half of question 3: **split-K does not break row equivalence
-per se; atomic split-K does.** Note the gate uses the *resolved* GA, which can differ from
-`sizeMapping.globalAccumulation` under AdaptiveGemmGSUA, and the *resolved* GSU including
-`calculateAutoGSU` — so a solution shipping GSU=-1 is judged on what it will actually do.
-
-**What the taxonomy does not mention is as informative as what it does.** No clause refuses on
-DepthU, macro-tile size, workgroup mapping (WGM), LocalSplitU, or epilogue/accumulation dtype. The
-implied claim is that these change *which* summation order is used but apply the *same* order to
-every row — the order is a function of the tile, and every row of a tile shares it. That is
-consistent with this project's E1(b) result that the row-uniformity break is governed by
-`StaggerUMapping` (which index drives a *per-workgroup* K offset) rather than by tile geometry
-(`su0-retune.md` E1(b) finding 3 `[H]`). Confirming it on gfx1201 is this session's measurement job.
-
----
-
 ## Q2 — Does USO deliver row *and* column equivalence on gfx1201?
 
 **Answer: yes, on every solution tested, for both halves of the contract. And it is not optional —
@@ -256,6 +208,37 @@ Three results, all consistent across every cell:
    already clamped to 0, with no Stream-K, and with row-uniform accumulation modes, so no clause
    fires. `[M]` + `[V]`
 
+### "USO refuses nothing" extended to the stratified benchset `[M]`
+
+The sweeps above cover f16/bf16 only, because the harness encodes those. The narrower *gate*
+question — is the mode ever unusable? — can be asked for any dtype through `hipblaslt-bench`, since
+the API returns `HIPBLAS_STATUS_INVALID_VALUE` "when no uniform-safe configuration exists for the
+resolved launch" (`hipblaslt.h:442`). `bench/gfx1201/uso_gate_coverage.py` runs each sampled
+benchset case twice, with the mode off and on; a case that runs off and fails on is a refusal.
+
+120 cases sampled evenly across `data/benchset_gfx1201.csv`:
+
+| dtype code | cases | refused | | transpose | cases |
+|---|---|---|---|---|---|
+| `BSS` (bf16→f32) | 33 | 0 | | TN | 42 |
+| `HSS` (f16→f32) | 33 | 0 | | TT | 35 |
+| `HHS` (f16) | 20 | 0 | | NN | 26 |
+| `BBS` (bf16) | 17 | 0 | | NT | 17 |
+| `I8II` (int8→int32) | 11 | 0 | | | |
+| `D` (f64) | 4 | 0 | | | |
+| `S` (f32) | 2 | 0 | | | |
+| **total** | **120** | **0** | | | |
+
+**Zero refusals**, across seven type codes including int8 and f64 and all four transposes. The
+"USO is inert as a filter on gfx1201" result is not an artifact of the two dtypes the numeric
+harness supports.
+
+Coverage limit, stated rather than implied: 262 of 550 benchset rows have an unambiguous
+`hipblaslt-bench` dtype mapping (the map is imported from `make_e2_jobs.py` rather than re-derived).
+The 288 excluded rows are the mixed fp8 codes (`F8B8SS`, `B8F8BH`, …) that `su0-retune.md` also
+declined to guess at, because `--compute_input_type*` is a different dispatch path and easy to
+mis-specify silently. Those strata are **unmeasured here, for both the gate and the numerics**.
+
 **Which axis breaks is set by the layout, not by chance.** TN (the PyTorch `nn.Linear` layout)
 breaks the **column** clause almost universally (150/150 in both dtypes); TT breaks the **row**
 clause for most solutions (129/150 and 136/150). NN and NT are mixed. The mechanism is in the
@@ -305,7 +288,55 @@ removes it. `[M]`
 
 ---
 
-## Q3 (analytical half) — predicting a stagger-free launch from origami
+## Q3 (a) — The complete refusal taxonomy
+
+Every clause of `uniformSummationOrderLaunchObstacle()` (`ContractionSolution.cpp:7122-7369`) plus
+its StreamK helper `streamKUniformSummationOrderObstacle()` (`:6878-7004`). This is the library's
+own answer to "which solution parameters break row equivalence", stated as code rather than
+inferred. `[V]`
+
+| Token | Clause | Line |
+|---|---|---|
+| `RocRollerStreamKBatch` | rocRoller Stream-K launches a single batch | 7149 |
+| `RocRollerStreamKGrid` | rocRoller Stream-K grid unavailable | 7154 |
+| `RocRollerStreamKSplit` | rocRoller Stream-K splits output tiles unevenly | 7165 |
+| `CustomKernel` | handwritten custom kernel not declaring `customKernel.uniformSummationOrder` | 7170 |
+| `StreamKAtomic` | `StreamKAtomic=1` — atomic fixup accumulates partial tiles in **arrival order** | 6889 |
+| `UseInitialStridesCD` | disables the coordinate-agnostic store addressing the partials path relies on | 6902 |
+| `PackedC0Index` / `PackedC1Index` | packed free index ⇒ per-column / per-element address VGPRs | 6914 / 6918 |
+| `WaveSplitK` | `WorkGroup[2]>1` with `LocalSplitU<=1`: redundant lanes unmasked on the partials store | 6932 |
+| `MXScaleFormat`, `MXBlockSize`, `MXMatrixInstK`, `MXScaleSwizzleGranule` | MX block-scaling geometries whose StreamK K-cut can land inside a scale granule | 6951-6997 |
+| `StreamKGridZero` | resolved StreamK grid is 0 (guards grouped-GEMM callers) | 7190 |
+| `SynchronizerNull` | Synchronizer/Flags pointer null (launch gate only) | 7215 |
+| `ParallelReductionNotRowUniform` | parallel reduction not provably row-uniform — fails closed | 7232 |
+| `StaticSplitNotRowUniform` | static (SK3) two-tile packing split is not row-uniform | 7284 |
+| `DynamicQueueSKTiles` | dynamic queue splits only *some* tiles | 7302 |
+| `UnknownReduction` | reduction neither tree nor parallel | 7310 |
+| `GlobalAccumulation` | resolved GA ∉ {2,3,4} and not (GA ∈ {0,1} ∧ GSU ≤ 1) | 7326 |
+| `ResolvedStaggerU` | post-clamp StaggerU ≠ 0 | 7340 |
+| `CompiledInStaggerU` | handwritten kernel with a stagger the host cannot clamp | 7363 |
+
+**Reading of the GlobalAccumulation clause (`:7315-7329`) `[V]`.** GA 2 (MultipleBuffer), 3
+(MultipleBufferSingleKernel) and 4 (PartialsBuffer) are always row-uniform because each K-partition
+writes its own buffer and a deterministic post-pass sums them in a fixed part order. GA 0 (none) and
+1 (SingleBuffer) accumulate **atomically** once the effective GSU splits K, which is order-dependent
+— so they are admitted only at effective GSU ≤ 1, where the kernel is a plain write to D. This is
+the precise answer to the GSU/split-K half of question 3: **split-K does not break row equivalence
+per se; atomic split-K does.** Note the gate uses the *resolved* GA, which can differ from
+`sizeMapping.globalAccumulation` under AdaptiveGemmGSUA, and the *resolved* GSU including
+`calculateAutoGSU` — so a solution shipping GSU=-1 is judged on what it will actually do.
+
+**What the taxonomy does not mention is as informative as what it does.** No clause refuses on
+DepthU, macro-tile size, workgroup mapping (WGM), LocalSplitU, or epilogue/accumulation dtype. The
+implied claim is that these change *which* summation order is used but apply the *same* order to
+every row — the order is a function of the tile, and every row of a tile shares it. That is
+consistent with this project's E1(b) result that the row-uniformity break is governed by
+`StaggerUMapping` (which index drives a *per-workgroup* K offset) rather than by tile geometry
+(`su0-retune.md` E1(b) finding 3 `[H]`). Q3(b) below confirms that on gfx1201 and makes it `[M]`.
+
+---
+
+## Q3 (b) — Predicting a stagger-free launch from origami
 
 The resolved StaggerU is not a property of the shipped solution: for persistent kernels
 `calculateAutoStaggerU()` delegates to `origami::select_staggerU()`
@@ -603,10 +634,10 @@ when to ask for it, and to retune the narrow band where asking is expensive. The
 
 ### Residual gaps, stated plainly
 
-- **fp8 / int8 / mixed-precision strata are unmeasured for numerics.** The harness encodes f16/bf16
-  only; 262 of 550 benchset rows are expressible by `hipblaslt-bench`'s unambiguous dtype mapping
-  and the rest are the mixed fp8 codes `su0-retune.md` also declined to guess at.
-  `bench/gfx1201/uso_gate_coverage.py` covers the *gate* question for the expressible strata.
+- **Mixed fp8 strata are unmeasured, for both the gate and the numerics** (288 of 550 benchset
+  rows). The numeric harness encodes f16/bf16 only; the gate pass covered 120 cases across
+  f16/bf16/f32/f64/int8 and all four transposes with **zero refusals**, but the mixed fp8 codes have
+  no unambiguous `hipblaslt-bench` mapping and were skipped rather than guessed at.
 - **57 of 144 perf cells were dropped** for non-convergence or an in-cell noise floor above 5%,
   concentrated at small token counts. The surviving per-bucket n (9-18) is adequate for the shape of
   the curve but not for a tight per-shape claim.
