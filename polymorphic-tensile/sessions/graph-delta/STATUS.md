@@ -6,13 +6,16 @@ Phase: BENCH
 - 22:20 restart: kernel substitution rejected; same-kernel recovery only. Followed.
 - ~22:45 block 1 (gates on the interim StaggerUMapping result) and block 2 (the correction that
   one-axis equivalence IS in scope per the user's 18:05 scope decision). Both accepted.
-  Gate status: (1) exact runtime args per arm — harness written (`graph_delta_args_probe.sh`),
-  not yet run; column/row equivalence on the exact configuration across strata — harness written
-  and extended across token bands plus a `uso1` arm, not yet run. (2) the graph explanation is
-  written (`notes/graph-delta.md` sections 1-2: the stagger IS the mechanism, and the driver
-  indexes free0 under mapping 0); the two-sided-safe alternative is identified as GSU with
-  `GlobalSplitUCoalesced=0` (a summation-index driver), derived but not yet measured.
-  (3) strata extension: the 64-cell A/B over 8 shapes x {128,512} tokens is 51/64 done.
+  Gate status: (1) DONE — exact runtime args decoded per arm; the `uso1` arm launches
+  StaggerU/shift/mapping all 0, so the one-axis configuration is unreachable through the shipped
+  attribute and needs a new mode value. (1b) DONE — the column/row equivalence gate passes:
+  across 4 strata cells (128/512/2048 tokens, two shapes), `map0` leaves 0/80 solutions
+  column-non-uniform with the stagger still on, against 76/80 for the shipped launch; row
+  equivalence does break (80/80), reported for the record. (2) DONE — the graph explanation is in
+  notes/graph-delta.md sections 1-2 (the stagger IS the mechanism; its driver indexes one free
+  axis); the two-sided-safe alternative is GSU with `GlobalSplitUCoalesced=0` (summation-index
+  driver), derived, harness written, not yet measured. (3) the 64-cell A/B is complete; the
+  pinned shipped-mapping-1 A/B is running.
 - The one-axis result is reported throughout as a NEW mode that differs from upstream's
   two-sided USO contract, never as satisfying `uso:mandatory` as shipped.
 
