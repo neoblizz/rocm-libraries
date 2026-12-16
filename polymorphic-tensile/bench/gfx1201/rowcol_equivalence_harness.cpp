@@ -101,8 +101,26 @@ static uint64_t fnv1a(const void* data, size_t n)
     return hash;
 }
 
-// Deterministic pseudo-random value in roughly [-1, 1].
-static float fillval(int64_t a, int64_t b, int64_t c, uint32_t seed)
+// ---- fills -----------------------------------------------------------------
+// WHY THERE ARE TWO. Whether a summation reorder is even *observable* depends on the input
+// distribution, not only on the kernel. With `narrow` (|v| <= 1, linear) and fp8 E4M3 inputs,
+// the products span few enough binades that a K-long f32 accumulation is EXACT, so every
+// summation order gives bitwise identical output and the stagger cannot be seen -- measured
+// here as 40/40 solutions uniform on both axes, all with the same whole-matrix hash, and
+// reproduced on CPU (200 random summation orders of a K=2048 E4M3 dot product give 1 distinct
+// f32 result; the same test on E5M2 gives 4). That is a property of the *data*, not a guarantee
+// from the library.
+//
+// `wide` therefore spreads the magnitudes log-uniformly across the dtype's normal range, which
+// is the regime a scaled real fp8 GEMM actually lands in, and is the one the uniformity claim
+// has to survive. Always report which fill a number came from.
+enum class Fill
+{
+    NARROW,
+    WIDE
+};
+
+static uint32_t mix(int64_t a, int64_t b, int64_t c, uint32_t seed)
 {
     uint32_t h = seed;
     h ^= (uint32_t)(a * 2654435761u);
@@ -111,7 +129,30 @@ static float fillval(int64_t a, int64_t b, int64_t c, uint32_t seed)
     h ^= h >> 15;
     h *= 2246822519u;
     h ^= h >> 13;
-    return ((float)(h % 20001) - 10000.0f) / 10000.0f;
+    return h;
+}
+
+// Deterministic pseudo-random value in roughly [-1, 1].
+static float fillval(int64_t a, int64_t b, int64_t c, uint32_t seed)
+{
+    return ((float)(mix(a, b, c, seed) % 20001) - 10000.0f) / 10000.0f;
+}
+
+// Deterministic pseudo-random value with a log-uniform magnitude over 2^-6 .. 2^+6 and a random
+// sign. 2^-6 is the smallest E4M3 normal, so the range is representable in both fp8 encodings
+// and in f16/bf16, and the ~12 binades of input give ~24 binades of products -- wider than an
+// f32 mantissa, so the accumulation is order-sensitive by construction.
+static float fillvalWide(int64_t a, int64_t b, int64_t c, uint32_t seed)
+{
+    const uint32_t h    = mix(a, b, c, seed);
+    const float    frac = (float)(h >> 8) / (float)(1u << 24); // [0,1)
+    const float    mag  = ldexpf(1.0f, -6) * powf(2.0f, 12.0f * frac);
+    return (h & 1u) ? -mag : mag;
+}
+
+static float fillvalFor(Fill f, int64_t a, int64_t b, int64_t c, uint32_t seed)
+{
+    return f == Fill::NARROW ? fillval(a, b, c, seed) : fillvalWide(a, b, c, seed);
 }
 
 // ---- element encoding ------------------------------------------------------
@@ -243,7 +284,7 @@ int main(int argc, char** argv)
                 "usage: %s M K N [--mode row|col] [--dtype T] [--a-type T] [--b-type T]\n"
                 "          [--d-type T] [--layout TN|NN|NT|TT]\n"
                 "          [--uso -1|0|1] [--all] [--solution IDX] [--max-solutions N]\n"
-                "          [--repeat R] [--seed S]\n"
+                "          [--repeat R] [--seed S] [--fill narrow|wide]\n"
                 "       T in f16|bf16|f8|bf8|f32 (f8 = OCP E4M3, bf8 = OCP E5M2)\n",
                 argv[0]);
         return 2;
@@ -253,7 +294,7 @@ int main(int argc, char** argv)
     const int64_t N = atoll(argv[3]);
 
     std::string modeStr = "row", dtypeStr = "f16", layoutStr = "TN";
-    std::string aTypeStr, bTypeStr, dTypeStr;
+    std::string aTypeStr, bTypeStr, dTypeStr, fillStr = "narrow";
     int32_t     uso = -1;
     bool        all = false;
     int         wantSolution = -1, maxSolutions = 0, repeat = 1;
@@ -271,6 +312,8 @@ int main(int argc, char** argv)
             bTypeStr = argv[++i];
         else if(!strcmp(argv[i], "--d-type") && i + 1 < argc)
             dTypeStr = argv[++i];
+        else if(!strcmp(argv[i], "--fill") && i + 1 < argc)
+            fillStr = argv[++i];
         else if(!strcmp(argv[i], "--layout") && i + 1 < argc)
             layoutStr = argv[++i];
         else if(!strcmp(argv[i], "--uso") && i + 1 < argc)
@@ -298,6 +341,13 @@ int main(int argc, char** argv)
         fprintf(stderr, "--mode must be row or col\n");
         return 2;
     }
+    if(fillStr != "narrow" && fillStr != "wide")
+    {
+        fprintf(stderr, "--fill must be narrow or wide\n");
+        return 2;
+    }
+    const Fill fill = (fillStr == "wide") ? Fill::WIDE : Fill::NARROW;
+
     // --dtype is the shorthand that sets all three; --a-type/--b-type/--d-type override it.
     Dt dtA, dtB, dtD;
     if(!parseDt(dtypeStr, dtA))
@@ -345,14 +395,14 @@ int main(int argc, char** argv)
     // The uniform K-vector that is replicated along the tested axis.
     std::vector<float> uniformVec((size_t)K);
     for(int64_t k = 0; k < K; ++k)
-        uniformVec[(size_t)k] = fillval(0, k, K, seed);
+        uniformVec[(size_t)k] = fillvalFor(fill, 0, k, K, seed);
 
     for(int64_t i = 0; i < M; ++i)
         for(int64_t k = 0; k < K; ++k)
         {
             // row mode: EVERY row of op(A) is uniformVec (ignores i entirely).
             const float  v   = rowMode ? uniformVec[(size_t)k]
-                                       : fillval(i, k, K, seed ^ 0xA5A5A5A5u);
+                                       : fillvalFor(fill, i, k, K, seed ^ 0xA5A5A5A5u);
             const size_t idx = transA ? (size_t)i * (size_t)K + (size_t)k   // [K,M]: (k,i) at i*K+k
                                       : (size_t)k * (size_t)M + (size_t)i;  // [M,K]: (i,k) at k*M+i
             encodeTo(hA.data() + idx * esA, v, dtA);
@@ -362,7 +412,7 @@ int main(int argc, char** argv)
         for(int64_t j = 0; j < N; ++j)
         {
             // col mode: EVERY column of op(B) is uniformVec (ignores j entirely).
-            const float  v   = rowMode ? fillval(j, k, K, seed ^ 0x5A5A5A5Au)
+            const float  v   = rowMode ? fillvalFor(fill, j, k, K, seed ^ 0x5A5A5A5Au)
                                        : uniformVec[(size_t)k];
             const size_t idx = transB ? (size_t)k * (size_t)N + (size_t)j   // [N,K]: (j,k) at k*N+j
                                       : (size_t)j * (size_t)K + (size_t)k;  // [K,N]: (k,j) at j*K+k
@@ -578,7 +628,7 @@ int main(int argc, char** argv)
             break;
     }
 
-    printf("SUMMARY mode=%s dtype=%s/%s/%s layout=%s uso=%d M=%lld K=%lld N=%lld "
+    printf("SUMMARY mode=%s dtype=%s/%s/%s layout=%s uso=%d fill=%s M=%lld K=%lld N=%lld "
            "ran=%zu uniform=%zu nonuniform=%zu refused=%zu\n",
            modeStr.c_str(),
            dtName(dtA),
@@ -586,6 +636,7 @@ int main(int argc, char** argv)
            dtName(dtD),
            layoutStr.c_str(),
            uso,
+           fillStr.c_str(),
            (long long)M,
            (long long)K,
            (long long)N,
