@@ -46,7 +46,7 @@ import re
 import sys
 
 ALGO_RE = re.compile(
-    r"^ALGO (\d+) (\d+) of (\d+) first_diff=(-?\d+) hash=\S+ name=(\S+)")
+    r"^ALGO (\d+) (\d+) of (\d+) first_diff=(-?\d+) hash=\S+(?: col0=\S+)? name=(\S+)")
 MT_RE = re.compile(r"_MT(\d+)x(\d+)x(\d+)_")
 # thr_<a>_<b>_<d>_<fill>_N<n>_uso<u>_<layout>_<M>x<K>.txt
 NAME_RE = re.compile(

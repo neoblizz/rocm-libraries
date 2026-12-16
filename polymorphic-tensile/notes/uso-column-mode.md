@@ -196,6 +196,33 @@ timed as a second cell of the same controlled test at no extra build. Its stagge
 Arms: `base`, `uso1`, `b4`/`b8`/`b16` (the regenerated GSU=g solution under uso 1) and `b8rt`
 (`--splitk 8` on the unmodified GSU-1 solution under uso 1; predicted equal to `b8` within noise).
 
+**Correction to §5.2 (2026-12-16T01:02-08:00, written before any option B timing was read; reviewer: pt/codex-review
+via ORCHESTRATOR.md).** The original P5 text and the llama3-8b-down table above are kept as
+written. The llama3-8b-down `r(g)` column is **low by a factor of two**: with M=4096, N=128,
+K=14336 the extra bytes are `8*g*M*N` = 4.19 MB per unit of g against 122.2 MB, i.e.
+`r(g) = 3.43% * g` (= `4gN/K`, the formula stated in point 2 — the arithmetic, not the model,
+was wrong). The qwen2.5-7b-down table was computed correctly. Corrected llama3-8b-down row,
+same camping model, composed multiplicatively `(1+r)(1+camping)-1` as in the qwen table:
+
+| g | `r(g)` (corrected) | residual camping | predicted vs `base` | predicted vs `uso1` |
+|---|---|---|---|---|
+| 4 | +13.7% | +16.5% | **+32.5%** | **-2.1%** |
+| 8 | +27.5% | +7.1% | **+36.5%** | **+0.8%** |
+| 16 | +54.9% | +2.4% | **+58.6%** | **+17.1%** |
+
+Consequences for P5, superseding the original wording where they differ:
+- (b) unchanged in direction (no g reaches parity), but on llama3-8b-down the **best predicted g
+  is 4, not 8**, at about +32% vs `base`.
+- (c) on llama3-8b-down option B is predicted to be **at best level with `uso1`** (-2% at g=4,
+  inside any plausible noise floor; worse at g=16). The "better than `uso1` by single digit to
+  ~10%" claim now holds only for qwen2.5-7b-down (-10% to -17%). Falsifier for (c) restated per
+  cell: on qwen, (c) fails if every g is within the floor of or slower than `uso1`; on llama the
+  prediction is "no g is better than `uso1` beyond the floor at g=8,16".
+- The sentence "it maximises `K/N` … the most favourable shipped LLM cell for option B; if B
+  cannot reach parity here it cannot reach it on the other strata" is **withdrawn**: qwen2.5-7b-down
+  has K/N = 148 > 112, and favourability also depends on the stagger's worth, which differs per
+  cell. The conclusion of §5 is limited to the two cells actually timed.
+
 ## 3. Launch arguments and bitwise gates (measured) `[M]`
 
 Build: own directory `~/pt-build/uso-column-mode/release` (recipe of `notes/baseline-gfx1201.md`
