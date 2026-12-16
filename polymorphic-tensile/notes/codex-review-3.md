@@ -6,6 +6,56 @@ a hypothesis. No new measurements. Deltas are latency relative to the named
 control, positive = slower. The protocol and the admission edge were committed
 in `2fa7a4c713e`; this is not a new product or dispatch change.
 
+## Verdict and replay guide
+
+[D] **Use the graph for prioritizing same-incumbent checks, not for
+automatic enablement.** The ID problems are distinct, the recorded
+price freezes precede their published results, and the arithmetic of
+both historical scoreboards holds. That does not make old labels new
+measurements. Graph-mag misses the rank criterion and narrowly loses to
+zero by problem. The service model's split-cost win reverses against the
+actual clamp. Neither model establishes parity or general bitwise USO.
+
+| Question | Primary evidence in this review |
+|---|---|
+| Which observations were independent? | R2, R5, R8, R12, R16, R24, R31 |
+| Were the actual launches, units and controls checked? | R6–9, R12, R28; bitwise scope in R7 |
+| Do the frozen magnitudes and scores reproduce? | R9–16, R19, R23, R30–31 |
+| Can the graph justify a compensating action? | R10, R17–18, R21–22, R27 |
+| Which corrections are still needed? | Current `sessions/codex-review-3/STATUS.md:Next`; original counterexamples kept below |
+
+[V] All commands run from `polymorphic-tensile/` using Python 3.12,
+NumPy and SciPy. Review trusted Git snapshots only; some scripts load
+historical graph code or parsers. `--compare --regenerate` additionally
+requires the local release and v2 timing archive described in R8/R12.
+The pre-rewrite historical commands below are the R32 positive suite.
+`codex_review_pub3.py` prints the corresponding immutable milestones
+from fetched refs; use those IDs after coordinated history cleanup.
+
+```sh
+export OPENBLAS_NUM_THREADS=1
+mag=46a7d98a2c9
+service=6891f2fc2c8
+tools/codex_review_pub3.py "$mag" "$service"
+tools/codex_review_disjoint.py gfx1201:4352:128:16384:1:10613 gfx1201:3968:128:15872:1:10613
+tools/codex_review_mag.py d2d1e99a1d7
+tools/codex_review_mag_info.py "$mag"
+tools/codex_review_mag_raw.py "$mag" --compare --regenerate
+tools/codex_review_mag_id.py "$mag" --supplement
+tools/codex_review_mag_score.py "$mag" --routing
+tools/codex_review_mag_score.py "$mag" --uncertainty
+tools/codex_review_cap2.py "$mag"
+tools/codex_review_mag_catalog.py 4c85216db80
+tools/codex_review_support.py "$mag"
+tools/codex_review_serial.py "$mag"
+tools/codex_review_service.py "$service" --strict --peer "$mag"
+tools/codex_review_graphp3.py d41ad64c59a --production d41ad64c59a
+tools/codex_review_archive2.py "$service"
+tools/codex_review_dispatch2.py "$service"
+tools/codex_review_address2.py "$service"
+tools/codex_review_common2.py "$mag" "$service" --recovery --support
+```
+
 ## Round 1 — December 16, 2026
 
 [V] The first available tip `811511a6c4b` differs from its base only at
@@ -844,7 +894,7 @@ Notably the service ID vector and remote trace share one commit; **the
 prior**, not that vector, preceded the trace. Similarly the blinded ID
 score, cells and triple share a commit; **the 432 prices** preceded it.
 The two archives already existed. No way to prove non-access across
-branches from the topology. `before,absent/mutable inputs,chain` reject
+branches from the topology. `before,introduced,chain` reject
 equal, unrelated and reversed histories, missing supplements (tip
 `4c85216db80`), a mutable `tools/graph_mag_id.py`, and a wrong digest.
 `introduced` now locates the containing commits for R14–18 and R22–23,
@@ -991,3 +1041,15 @@ passes geometry, fixed action, services and parts to the price function,
 not the archived delta. The independent price replays R10/R12/R15 found
 no need for selection, extra performance labels or retuning. These are
 checks of the published paths, not proof of unrecorded activity.
+
+## Round 32 — positive suite and remaining negative controls
+
+[R] All 18 commands in the replay guide completed on `2e2b091cb37`.
+Ruff and `git diff --check 6b6fb711d5e..2e2b091cb37` passed. Each of the
+six JSON records has unique keys, a distinct ID, declared edit nodes,
+predicted and measured diagnostic results and no claimed latency change.
+At `46a7d98a2c9` the four modes of `tools/codex_review_mag_guard.py`
+without `--strict` reproduced R6 (21/30 admitted), R8 (5/6 direct, 2/6
+design), R13 (17/18 ID, 0/10 original sidecar, 6/10 replaced sidecar)
+and R19 (4/7) respectively. Do not confuse a successful **diagnostic**
+with closing those faults. R1 history count still five, all inherited.
