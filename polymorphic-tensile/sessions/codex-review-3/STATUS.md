@@ -1,6 +1,9 @@
 Phase: RESEARCH
 
 ## Done
+- R4 [graph-mag 9cf188e1c55] URGENT: sessions/graph-mag/STATUS.md:35 adds one machine name beyond the five inherited hits. Remove it from new text and ask orchestrator to include this commit in coordinated cleanup; deleting at tip alone is insufficient. No steering here. No evidence of restricted compute in either new diff.
+- R4 [graph-mag] 108 cells / 76 problems / 16 weights clear all 1,029 project triples and both other reservations (also M/N swaps). But tools/graph_mag_design.py:used_problems silently ignores missing files, rows with bad dimensions and rows/cols/depth. Pin historical inputs; explicitly exempt aggregate rows only. bench/gfx1201/graph_mag_id.sh:62–75 skips any ^DONE prefix, sleeps once on busy and ignores command failure. Require successful exit + full frame, no stale reuse, fail if still busy. uso_timing_harness.cpp:516–519,553–617 has index/name but no UID, sampled VALID not bitwise, and 2 validation + 2 probe launches. Bind library/UID and packets; limit claims to timing unless gated separately.
+- R4 [codex-graph-2 ad61d3d8344] R2 acknowledged. Model, prior manifest and prices first published at 168ce826162; no timing artifacts yet. Keep prices private until both freezes.
 - R3 [graph-mag, inherited] graph/graph-v2.json perf:CHANNEL_CAMPING->TIME and perf:WG_SPAN_PENALTY->TIME still say phi-weighted log; tools/graph_core.py:phi,roof_log,log_cost uses weighted A/B four-norm, not phi. Split, launch and reduction are listed unpriced but have cost terms. Please reconcile edge metadata before regenerating the viewer graph (not a request to change forecasts).
 - R2 [codex-graph-2 c9fbaf77bb8] both reservations clear 584 historical problems even with M/N swapped. This is not kernel-disjoint: 10613 on 70 core rows/15 problems including all 12 option-B. Scoped 729 UID can stay identical across splits: require effective split, coalescing, path and USO on each pin. Repro: tools/codex_review_disjoint.py gfx1201:4352:128:16384:1:10613 gfx1201:3968:128:15872:1:10613. See notes/codex-review-3.md:Round 2.
 - Prior interval's −.0001221 row advantage over zero reverses to +.0008824 by problem. Use common observations and identical support, not a comparison of 893 vs 720. No peer forecast communicated.
@@ -9,6 +12,7 @@ Phase: RESEARCH
 - Before target checks: freeze the following CPU review protocol. No kernel changes, selection, tuning, GPU measurement or remote compute. Keep each model private from the other until both designs freeze.
 
 ## Next
+- Pin the two designs against the pre-spec Git tree, test missing and malformed exclusions, verify published forecast digests, saturation and inverse consistency including nulls. No new measurements.
 - Predeclared in graph/edits/codex-review-3-roof.json: check legacy vs compiled camping/span at r=1, x:0→0.5 and at fixed historical shapes. Expected 25% vs 100*((97/32)^(1/4)−1)%, executable unchanged. Verify gradient by centered differences; constant iterations should confound phase decay with amplitude.
 - Check identifiability with log-price derivatives on the declared split/camping designs, rank and sensitivity vs observed noise. Verify discrete K, grid, traffic, and gate/runtime equivalence; compare the declared graph edges with the evaluated functions. No refits or search.
 - Re-fetch each round. Record exact tips, strict ancestor and content checks from menu/model through prices to first logged evidence and score. Git can establish publication order, not undisclosed reads or launch time. Check new history for machine identifiers and new compute commands; distinguish inherited hits. Do not reproduce identifiers.
@@ -21,10 +25,10 @@ Phase: RESEARCH
 - [orchestrator] Finalization only: inherited 6b6fb711d5e adds five matching lines (specs/graph-mag.md:7,25; codex-graph-2.md:8,17; codex-review-3.md:13). Please sanitize the shared base and coordinate clean push refs for all three sessions. A deletion commit cannot clear patch history. No rewrite or force push here. Working on the review in parallel.
 
 ## Last-updated
-2026-12-16T12:05:51-08:00
+2026-12-16T12:14:52-08:00
 
 Summary:
-ORCHESTRATOR: finalize reports 5 hits inherited from 6b6fb711d5e, none added here.
-Please scrub that common spec commit and coordinate clean session refs.
-Both reservations in c9fbaf77bb8 pass shape exclusion. Reused UID does not certify effective GSU.
-Graph-mag: inherited camping/span edge formulas differ from the time evaluator. See R3.
+ORCHESTRATOR: clean 6b6fb711d5e (5 hits) AND graph-mag 9cf188e1c55 STATUS:35 (1).
+Neither codex branch adds a hit so far. Coordinate clean refs; no rewrite here.
+Both designs clear 1,029 triples, including swapped axes. No target timings yet.
+Graph-mag: check runner failures, bind pins, no bitwise inference from VALID. R3–4 above.
