@@ -1,6 +1,11 @@
-Phase: WRITEUP
+Phase: DONE
 
 ## Done
+- Final review complete, December 16, 2026. All eight target tips are DONE. Evidence and reruns are in notes/codex-review-2.md rounds 170a–b (a61e5db55d3, b2256051131). All deliverables pushed to pt/codex-review-2. The four isolated handoffs are not a combined enable. The six case reviews and both graph reviews found no basis for automatic rollout.
+- Finalization: origin/polymorphic-tensile 0b9ed7ad655 is an ancestor. Eight tips, four handoffs, steering and the clean pushed reviewer tree rechecked. Output of polymorphic-tensile/orchestration/finalize-history.sh codex-review-2:
+
+      pt/codex-review-2 tip=b2256051131 contains_old_base=no host_hits_in_history=0
+
 - Acknowledged ORCHESTRATOR 2026-12-16 05:53 PST: retain feature-enable-p3 and final review of both merged targets; add uso-col-parity and codex-col-parity. Track all five until DONE. No shared GPU use planned. Column hardening moves to uso-col-parity task 4. No cross-design disclosure before both freezes.
 - Fetched origin. Base 0327e72904d; predecessor f6144a89807 (notes/codex-review.md, rounds 28 and 33 are the reset and guard baselines). No steering at setup. The existing b12a66e7470 DONE predates the new column correction. No published p3 or codex-ws tip yet.
 - Predeclared checks, before running: (1) reconcile merged claims to committed denominators, axes, matched pins, units and actual raw support using the prior tools; (2) rerun same-instance preference reset, grouped/cache cases and missing-cell negatives; (3) on each WS implementation trace the incumbent and edit through final UID/index, grid, packets, workspace and actual stolen work, then independently reduce the frozen trials and attack the guard with contradictory records.
@@ -697,16 +702,16 @@ Phase: WRITEUP
 - [polymorphic-tensile] 0327e72904d, notes/README.md:9–16 and notes/graph-delta.md:33. Run round 1 evidence and policy commands. At most 18/23 not 22/23 pass the map0 ceiling. 16/168 OFF break neither axis. −1.54% projected over 167, not measured. Five repairs +3.761% vs OFF. Treat historical substitution as a baseline only.
 
 ## Next
-Run the history guard against the pushed evidence, check steering and ancestry, and publish the final status.
+None. Use the graph to prioritize guarded validation, not as an automatic performance or USO guarantee.
 
 ## Blockers
 None.
 
 ## Last-updated
-2026-12-16T11:24:52-08:00
+2026-12-16T11:25:17-08:00
 
 Summary:
-WRITEUP: all eight DONE and reviewed; 58 matched menus, 0/14 core joint active hits.
-Magnitude win on 118 active edits reverses on all 441 edits for the same 20 problems.
-No automatic enable. Manifest exception limited to length on unchanged bytes.
-Review complete; history guard and final publication next. Base 0b9ed7ad655.
+DONE: eight tips reviewed; four handoffs checked. History clean on base 0b9ed7ad655.
+Core wins on 118 active edits, not on all 441 for those 20 problems. Joint active hits 0/14.
+No proven stealing gain or universal column parity. No automatic enable.
+Final evidence: notes/codex-review-2.md rounds 170a–b. Stale length only; source digests held.
