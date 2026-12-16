@@ -182,9 +182,12 @@ def r2_panel():
             if study == 'r2':
                 check(int(row['pol']) == int(regime.cols > 16), f'policy mismatch {key}')
                 yield Observation('policy', edit='extent_rule', delta_pct=float(row['delta_pol']),
+                                  vs_clamp_pct=float(row['pol_vs_match']) if row['pol'] == '1' else None,
                                   detail='repeated clamp or identity', **common)
             else:
-                yield Observation('column', edit='column', delta_pct=float(row['delta_pol']), **common)
+                check(row['pol'] == '1', 'column vs clamp reference changed')
+                yield Observation('column', edit='column', delta_pct=float(row['delta_pol']),
+                                  vs_clamp_pct=float(row['pol_vs_match']), **common)
 
 
 def rdna_geometry():

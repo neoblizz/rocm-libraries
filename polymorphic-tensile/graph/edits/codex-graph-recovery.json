@@ -9,64 +9,6 @@
     "rankings": "graph/codex/decisions.csv",
     "derivation": "tools/codex_graph_model.py:trace"
   },
-  "nodes": [
-    "USO",
-    "StaggerU",
-    "StaggerUMapping",
-    "K_START_SPREAD",
-    "PanelPitchA",
-    "StripA",
-    "PitchB",
-    "GSU",
-    "GSUC",
-    "DepthU",
-    "MacroTile",
-    "StreamK",
-    "WorkAssignment",
-    "WorkQueueStealing",
-    "collision",
-    "panel reuse",
-    "partial reduction",
-    "ticket cost"
-  ],
-  "edges": [
-    [
-      "remove StaggerU",
-      "collision",
-      "+",
-      "aligned live reads; opposite tile count discounts"
-    ],
-    [
-      "rewire free-axis mapping",
-      "spread vs temporal reuse",
-      "+/-",
-      "one axis only; check both hazards"
-    ],
-    [
-      "add PanelPitchA + K-step strips",
-      "physical spread",
-      "-",
-      "prepacked; charge packing separately"
-    ],
-    [
-      "add GSU",
-      "split starts vs partial traffic",
-      "+/-",
-      "ordered workspace required"
-    ],
-    [
-      "add StreamK",
-      "tail vs reduction cost",
-      "+/-",
-      "compare effective incumbent GSU"
-    ],
-    [
-      "add WorkQueueStealing",
-      "neighbour claims",
-      "+",
-      "dynamic only; no service skew assumed"
-    ]
-  ],
   "admissible_edit_templates": {
     "both": [
       "clamp",
@@ -107,6 +49,1597 @@
     ]
   },
   "caution": "Proposal only. Keep failed nulls visible. Historical selection is not a substitution.",
+  "schema_version": "codex.delta/1",
+  "schema": "graph/codex/schema.md",
+  "nodes": [
+    {
+      "id": "StaggerU",
+      "kind": "parameter",
+      "label": "StaggerU"
+    },
+    {
+      "id": "StaggerUMapping",
+      "kind": "parameter",
+      "label": "StaggerUMapping"
+    },
+    {
+      "id": "DepthU",
+      "kind": "parameter",
+      "label": "DepthU"
+    },
+    {
+      "id": "MacroTile0",
+      "kind": "parameter",
+      "label": "MacroTile0"
+    },
+    {
+      "id": "MacroTile1",
+      "kind": "parameter",
+      "label": "MacroTile1"
+    },
+    {
+      "id": "GlobalSplitU",
+      "kind": "parameter",
+      "label": "GlobalSplitU"
+    },
+    {
+      "id": "GlobalSplitUCoalesced",
+      "kind": "parameter",
+      "label": "GlobalSplitUCoalesced"
+    },
+    {
+      "id": "StreamK",
+      "kind": "parameter",
+      "label": "StreamK"
+    },
+    {
+      "id": "WorkQueueStealing",
+      "kind": "parameter",
+      "label": "WorkQueueStealing"
+    },
+    {
+      "id": "strideShift",
+      "kind": "runtime",
+      "label": "strideShift"
+    },
+    {
+      "id": "WorkAssignment",
+      "kind": "runtime",
+      "label": "WorkAssignment"
+    },
+    {
+      "id": "Grid",
+      "kind": "runtime",
+      "label": "Proposed grid"
+    },
+    {
+      "id": "USO",
+      "kind": "feature",
+      "label": "USO"
+    },
+    {
+      "id": "PanelPitchA",
+      "kind": "feature",
+      "label": "PanelPitchA"
+    },
+    {
+      "id": "StripA",
+      "kind": "feature",
+      "label": "StripA"
+    },
+    {
+      "id": "PitchB",
+      "kind": "feature",
+      "label": "PitchB"
+    },
+    {
+      "id": "Pack",
+      "kind": "feature",
+      "label": "Pack"
+    },
+    {
+      "id": "DynamicWorkQueue",
+      "kind": "feature",
+      "label": "DynamicWorkQueue"
+    },
+    {
+      "id": "Extent",
+      "kind": "regime",
+      "label": "M, N, batch"
+    },
+    {
+      "id": "K",
+      "kind": "regime",
+      "label": "K"
+    },
+    {
+      "id": "Dtype",
+      "kind": "regime",
+      "label": "Dtype"
+    },
+    {
+      "id": "CU",
+      "kind": "regime",
+      "label": "Compute units"
+    },
+    {
+      "id": "K_START_SPREAD",
+      "kind": "mechanism",
+      "label": "K-loop start spread"
+    },
+    {
+      "id": "Coincidence",
+      "kind": "mechanism",
+      "label": "Aligned same-class pairs"
+    },
+    {
+      "id": "Reuse",
+      "kind": "mechanism",
+      "label": "Panel reuse loss"
+    },
+    {
+      "id": "Locality",
+      "kind": "mechanism",
+      "label": "Strip locality and padding"
+    },
+    {
+      "id": "Traffic",
+      "kind": "mechanism",
+      "label": "Extra conversion or reduction bytes"
+    },
+    {
+      "id": "Critical",
+      "kind": "mechanism",
+      "label": "Critical-path work"
+    },
+    {
+      "id": "Tickets",
+      "kind": "mechanism",
+      "label": "Serialized queue requests"
+    },
+    {
+      "id": "Latency",
+      "kind": "mechanism",
+      "label": "Latency ratio"
+    }
+  ],
+  "edges": [
+    {
+      "id": "clamp",
+      "source": "USO",
+      "target": "StaggerU",
+      "type": "constraint",
+      "regime": "both axes",
+      "provenance": "tools/codex_graph_model.py:rdna_service",
+      "magnitude": "set to 0"
+    },
+    {
+      "id": "axis",
+      "source": "USO",
+      "target": "StaggerUMapping",
+      "type": "constraint",
+      "regime": "one axis",
+      "provenance": "tools/codex_graph_model.py:rdna_service",
+      "magnitude": "set to 0 for column, 1 for row"
+    },
+    {
+      "id": "extent",
+      "source": "Extent",
+      "target": "USO",
+      "type": "constraint",
+      "regime": "R2 policy only",
+      "provenance": "tools/codex_graph_model.py:trace",
+      "magnitude": "clamp iff N>16"
+    },
+    {
+      "id": "mask",
+      "source": "StaggerU",
+      "target": "K_START_SPREAD",
+      "type": "derivation",
+      "regime": "dense TN",
+      "provenance": "tools/codex_graph_model.py:effective",
+      "magnitude": "halve until stagger << shift fits floor(K/DepthU/GSU)"
+    },
+    {
+      "id": "step",
+      "source": "DepthU",
+      "target": "K_START_SPREAD",
+      "type": "derivation",
+      "regime": "dense TN",
+      "provenance": "tools/codex_graph_model.py:rdna_service",
+      "magnitude": "DepthU << shift"
+    },
+    {
+      "id": "depth",
+      "source": "K",
+      "target": "K_START_SPREAD",
+      "type": "derivation",
+      "regime": "dense TN",
+      "provenance": "tools/codex_graph_model.py:effective",
+      "magnitude": "floor(K/DepthU/GSU)"
+    },
+    {
+      "id": "shift",
+      "source": "strideShift",
+      "target": "K_START_SPREAD",
+      "type": "derivation",
+      "regime": "dense TN",
+      "provenance": "tools/codex_graph_model.py:effective",
+      "magnitude": "step scales by 2^shift"
+    },
+    {
+      "id": "driver",
+      "source": "StaggerUMapping",
+      "target": "K_START_SPREAD",
+      "type": "substitution",
+      "regime": "single axis; 0 column, 1 row",
+      "provenance": "tools/codex_graph_model.py:span",
+      "magnitude": "starts=max(1,min(effective, driver tiles)); preserves order on required axis only",
+      "sign": "+/-",
+      "confidence": "hypothesis"
+    },
+    {
+      "id": "pitchA",
+      "source": "PanelPitchA",
+      "target": "K_START_SPREAD",
+      "type": "substitution",
+      "regime": "prepacked A; stagger off",
+      "provenance": "tools/codex_graph_model.py:rdna_service",
+      "magnitude": "add 256 bytes per A panel index to physical origin; logical order fixed",
+      "sign": "-",
+      "confidence": "hypothesis"
+    },
+    {
+      "id": "strip",
+      "source": "StripA",
+      "target": "Locality",
+      "type": "performance",
+      "regime": "prepacked A with PanelPitchA",
+      "provenance": "tools/codex_graph_model.py:rdna_service",
+      "magnitude": "-A_bytes/K_iterations extra bytes",
+      "sign": "-",
+      "confidence": "hypothesis"
+    },
+    {
+      "id": "pitchB",
+      "source": "PitchB",
+      "target": "K_START_SPREAD",
+      "type": "substitution",
+      "regime": "pitch A+B layout",
+      "provenance": "tools/codex_graph_model.py:rdna_service",
+      "magnitude": "add 256 bytes per B column index to physical origin",
+      "sign": "-",
+      "confidence": "hypothesis"
+    },
+    {
+      "id": "gaps",
+      "source": "PanelPitchA",
+      "target": "Locality",
+      "type": "performance",
+      "regime": "panel, pitch or strip",
+      "provenance": "tools/codex_graph_model.py:rdna_service",
+      "magnitude": "4096*(M_tiles-ceil(M_tiles/16)) extra bytes",
+      "sign": "+",
+      "confidence": "hypothesis"
+    },
+    {
+      "id": "padding",
+      "source": "PitchB",
+      "target": "Locality",
+      "type": "performance",
+      "regime": "pitch A+B layout",
+      "provenance": "tools/codex_graph_model.py:rdna_service",
+      "magnitude": "256*(N-1) bytes",
+      "sign": "+",
+      "confidence": "hypothesis"
+    },
+    {
+      "id": "pack",
+      "source": "Pack",
+      "target": "Traffic",
+      "type": "performance",
+      "regime": "only per-call conversions",
+      "provenance": "tools/codex_graph_model.py:rdna_service",
+      "magnitude": "2*sum(bytes moved)",
+      "sign": "+",
+      "confidence": "hypothesis"
+    },
+    {
+      "id": "split",
+      "source": "GlobalSplitU",
+      "target": "K_START_SPREAD",
+      "type": "substitution",
+      "regime": "fixed-order GSU; stagger off",
+      "provenance": "tools/codex_graph_model.py:rdna_service",
+      "magnitude": "g starts, separated by DepthU or a coalesced chunk",
+      "sign": "-",
+      "confidence": "hypothesis"
+    },
+    {
+      "id": "coalesce",
+      "source": "GlobalSplitUCoalesced",
+      "target": "K_START_SPREAD",
+      "type": "derivation",
+      "regime": "GSU>1",
+      "provenance": "tools/codex_graph_model.py:rdna_service",
+      "magnitude": "multiply split step by ceil(K_iterations/g) iff coalesced"
+    },
+    {
+      "id": "partial",
+      "source": "GlobalSplitU",
+      "target": "Traffic",
+      "type": "performance",
+      "regime": "RDNA ordered workspace",
+      "provenance": "tools/codex_graph_model.py:rdna_service",
+      "magnitude": "2*g*M*N*workspace_bytes_per_element",
+      "sign": "+",
+      "confidence": "hypothesis"
+    },
+    {
+      "id": "pairs",
+      "source": "K_START_SPREAD",
+      "target": "Coincidence",
+      "type": "performance",
+      "regime": "aligned tile origins",
+      "provenance": "tools/codex_graph_model.py:coincidence",
+      "magnitude": "sum_j c_j*(c_j-1)/(n*(n-1)), classes=floor((addr mod 4096)/256); n<2:0",
+      "sign": "-",
+      "confidence": "hypothesis"
+    },
+    {
+      "id": "reuse",
+      "source": "K_START_SPREAD",
+      "target": "Reuse",
+      "type": "performance",
+      "regime": "logical stagger active",
+      "provenance": "tools/codex_graph_model.py:rdna_service",
+      "magnitude": "shared_fraction*min(1,(starts-1)*shared_bytes/64MiB)/waves",
+      "sign": "+",
+      "confidence": "hypothesis"
+    },
+    {
+      "id": "bytes",
+      "source": "Dtype",
+      "target": "Coincidence",
+      "type": "derivation",
+      "regime": "dense TN",
+      "provenance": "tools/codex_graph_model.py:widths",
+      "magnitude": "A/B/D bytes per element"
+    },
+    {
+      "id": "pressure",
+      "source": "Coincidence",
+      "target": "Latency",
+      "type": "performance",
+      "regime": "RDNA",
+      "provenance": "tools/codex_graph_model.py:rdna_service",
+      "magnitude": "log cost=alpha*sum(operand_fraction*gcd(stride,4096)/4096*pairs/opposite_tiles)",
+      "sign": "+",
+      "confidence": "hypothesis"
+    },
+    {
+      "id": "rtime",
+      "source": "Reuse",
+      "target": "Latency",
+      "type": "performance",
+      "regime": "RDNA",
+      "provenance": "tools/codex_graph_model.py:rdna_service",
+      "magnitude": "log1p(reuse loss)",
+      "sign": "+",
+      "confidence": "hypothesis"
+    },
+    {
+      "id": "ltime",
+      "source": "Locality",
+      "target": "Latency",
+      "type": "performance",
+      "regime": "RDNA remap",
+      "provenance": "tools/codex_graph_model.py:rdna_service",
+      "magnitude": "log1p(net locality bytes/total)",
+      "sign": "+/-",
+      "confidence": "hypothesis"
+    },
+    {
+      "id": "ttime",
+      "source": "Traffic",
+      "target": "Latency",
+      "type": "performance",
+      "regime": "RDNA packing or split",
+      "provenance": "tools/codex_graph_model.py:rdna_service",
+      "magnitude": "log1p(extra bytes/total)",
+      "sign": "+",
+      "confidence": "hypothesis"
+    },
+    {
+      "id": "static",
+      "source": "StreamK",
+      "target": "WorkAssignment",
+      "type": "codegen",
+      "regime": "generated static worker grid",
+      "provenance": "tools/codex_graph_model.py:stream_service",
+      "magnitude": "StaticGrid (includes inert hybrid requests)"
+    },
+    {
+      "id": "dynamic",
+      "source": "DynamicWorkQueue",
+      "target": "WorkAssignment",
+      "type": "codegen",
+      "regime": "dynamic workers only",
+      "provenance": "tools/codex_graph_model.py:stream_service",
+      "magnitude": "queue with whole tiles or explicit parts"
+    },
+    {
+      "id": "workers",
+      "source": "Grid",
+      "target": "Critical",
+      "type": "derivation",
+      "regime": "CDNA",
+      "provenance": "tools/codex_graph_model.py:stream_service",
+      "magnitude": "G=proposed workers"
+    },
+    {
+      "id": "fill",
+      "source": "CU",
+      "target": "Critical",
+      "type": "derivation",
+      "regime": "CDNA",
+      "provenance": "tools/codex_graph_model.py:stream_service",
+      "magnitude": "ceil(G/CU) worker waves"
+    },
+    {
+      "id": "auto",
+      "source": "GlobalSplitU",
+      "target": "Critical",
+      "type": "derivation",
+      "regime": "CDNA incumbent",
+      "provenance": "tools/codex_graph_model.py:stream_service",
+      "magnitude": "G=tiles*effective_GSU, including auto"
+    },
+    {
+      "id": "tail",
+      "source": "WorkAssignment",
+      "target": "Critical",
+      "type": "substitution",
+      "regime": "CDNA; same tile",
+      "provenance": "tools/codex_graph_model.py:stream_service",
+      "magnitude": "ceil(G/CU)*ceil(tiles*iters/G) steps or whole-tile waves; plus output and partial transfers",
+      "sign": "+/-",
+      "confidence": "hypothesis"
+    },
+    {
+      "id": "claims",
+      "source": "DynamicWorkQueue",
+      "target": "Tickets",
+      "type": "performance",
+      "regime": "dynamic workers only",
+      "provenance": "tools/codex_graph_model.py:stream_service",
+      "magnitude": "128*(ceil(parts*tiles/8)+ceil(G/8)) bytes",
+      "sign": "+",
+      "confidence": "hypothesis"
+    },
+    {
+      "id": "steal",
+      "source": "WorkQueueStealing",
+      "target": "Tickets",
+      "type": "performance",
+      "regime": "dynamic only; no skew",
+      "provenance": "tools/codex_graph_model.py:stream_service",
+      "magnitude": "128*ceil(G/8) extra probe bytes",
+      "sign": "+",
+      "confidence": "hypothesis"
+    },
+    {
+      "id": "qtime",
+      "source": "Tickets",
+      "target": "Latency",
+      "type": "performance",
+      "regime": "CDNA dynamic",
+      "provenance": "tools/codex_graph_model.py:stream_service",
+      "magnitude": "log1p(ticket bytes/critical bytes)",
+      "sign": "+",
+      "confidence": "hypothesis"
+    },
+    {
+      "id": "ctime",
+      "source": "Critical",
+      "target": "Latency",
+      "type": "performance",
+      "regime": "CDNA or historical control",
+      "provenance": "tools/codex_graph_model.py:trace",
+      "magnitude": "log(critical bytes) or log(padded work) for history",
+      "sign": "+",
+      "confidence": "hypothesis"
+    },
+    {
+      "id": "macrotile0",
+      "source": "MacroTile0",
+      "target": "Critical",
+      "type": "derivation",
+      "regime": "history only; never a proposal",
+      "provenance": "tools/codex_graph_model.py:historical_work",
+      "magnitude": "ceil(tiles/CU)*MT0*MT1*DepthU*iters"
+    },
+    {
+      "id": "macrotile1",
+      "source": "MacroTile1",
+      "target": "Critical",
+      "type": "derivation",
+      "regime": "history only; never a proposal",
+      "provenance": "tools/codex_graph_model.py:historical_work",
+      "magnitude": "ceil(tiles/CU)*MT0*MT1*DepthU*iters"
+    },
+    {
+      "id": "depthu",
+      "source": "DepthU",
+      "target": "Critical",
+      "type": "derivation",
+      "regime": "history only; never a proposal",
+      "provenance": "tools/codex_graph_model.py:historical_work",
+      "magnitude": "ceil(tiles/CU)*MT0*MT1*DepthU*iters"
+    }
+  ],
+  "patterns": [
+    {
+      "id": "recover.cx.b16.b16",
+      "trigger_edge_id": "clamp",
+      "baseline": "clamp",
+      "compensation_edit_id": "cx.b16.b16",
+      "node_ids": [
+        "Coincidence",
+        "DepthU",
+        "Dtype",
+        "GlobalSplitU",
+        "GlobalSplitUCoalesced",
+        "K",
+        "K_START_SPREAD",
+        "Latency",
+        "Reuse",
+        "StaggerU",
+        "StaggerUMapping",
+        "Traffic",
+        "USO",
+        "strideShift"
+      ],
+      "edge_ids": [
+        "clamp",
+        "split",
+        "coalesce",
+        "partial",
+        "ttime",
+        "mask",
+        "step",
+        "depth",
+        "shift",
+        "driver",
+        "pairs",
+        "bytes",
+        "pressure",
+        "reuse",
+        "rtime"
+      ],
+      "regime_filter": "b16",
+      "n": 2,
+      "predicted_vs_fallback_pct": 36.097,
+      "measured_vs_fallback_pct": 47.9806,
+      "paired_vs_clamp_n": 2,
+      "paired_vs_clamp_pct": 47.9806,
+      "costs": "see compensation edge magnitudes and same-window edit record; packing is not free"
+    },
+    {
+      "id": "recover.cx.b4.b4",
+      "trigger_edge_id": "clamp",
+      "baseline": "clamp",
+      "compensation_edit_id": "cx.b4.b4",
+      "node_ids": [
+        "Coincidence",
+        "DepthU",
+        "Dtype",
+        "GlobalSplitU",
+        "GlobalSplitUCoalesced",
+        "K",
+        "K_START_SPREAD",
+        "Latency",
+        "Reuse",
+        "StaggerU",
+        "StaggerUMapping",
+        "Traffic",
+        "USO",
+        "strideShift"
+      ],
+      "edge_ids": [
+        "clamp",
+        "split",
+        "coalesce",
+        "partial",
+        "ttime",
+        "mask",
+        "step",
+        "depth",
+        "shift",
+        "driver",
+        "pairs",
+        "bytes",
+        "pressure",
+        "reuse",
+        "rtime"
+      ],
+      "regime_filter": "b4",
+      "n": 4,
+      "predicted_vs_fallback_pct": 6.7686,
+      "measured_vs_fallback_pct": -24.4806,
+      "paired_vs_clamp_n": 4,
+      "paired_vs_clamp_pct": -24.4806,
+      "costs": "see compensation edge magnitudes and same-window edit record; packing is not free"
+    },
+    {
+      "id": "recover.cx.b4c.b4c",
+      "trigger_edge_id": "clamp",
+      "baseline": "clamp",
+      "compensation_edit_id": "cx.b4c.b4c",
+      "node_ids": [
+        "Coincidence",
+        "DepthU",
+        "Dtype",
+        "GlobalSplitU",
+        "GlobalSplitUCoalesced",
+        "K",
+        "K_START_SPREAD",
+        "Latency",
+        "Reuse",
+        "StaggerU",
+        "StaggerUMapping",
+        "Traffic",
+        "USO",
+        "strideShift"
+      ],
+      "edge_ids": [
+        "clamp",
+        "split",
+        "coalesce",
+        "partial",
+        "ttime",
+        "mask",
+        "step",
+        "depth",
+        "shift",
+        "driver",
+        "pairs",
+        "bytes",
+        "pressure",
+        "reuse",
+        "rtime"
+      ],
+      "regime_filter": "b4c",
+      "n": 2,
+      "predicted_vs_fallback_pct": 4.2539,
+      "measured_vs_fallback_pct": -23.6091,
+      "paired_vs_clamp_n": 2,
+      "paired_vs_clamp_pct": -23.6091,
+      "costs": "see compensation edge magnitudes and same-window edit record; packing is not free"
+    },
+    {
+      "id": "recover.cx.b8.b8",
+      "trigger_edge_id": "clamp",
+      "baseline": "clamp",
+      "compensation_edit_id": "cx.b8.b8",
+      "node_ids": [
+        "Coincidence",
+        "DepthU",
+        "Dtype",
+        "GlobalSplitU",
+        "GlobalSplitUCoalesced",
+        "K",
+        "K_START_SPREAD",
+        "Latency",
+        "Reuse",
+        "StaggerU",
+        "StaggerUMapping",
+        "Traffic",
+        "USO",
+        "strideShift"
+      ],
+      "edge_ids": [
+        "clamp",
+        "split",
+        "coalesce",
+        "partial",
+        "ttime",
+        "mask",
+        "step",
+        "depth",
+        "shift",
+        "driver",
+        "pairs",
+        "bytes",
+        "pressure",
+        "reuse",
+        "rtime"
+      ],
+      "regime_filter": "b8",
+      "n": 2,
+      "predicted_vs_fallback_pct": 15.4238,
+      "measured_vs_fallback_pct": 31.1973,
+      "paired_vs_clamp_n": 2,
+      "paired_vs_clamp_pct": 31.1973,
+      "costs": "see compensation edge magnitudes and same-window edit record; packing is not free"
+    },
+    {
+      "id": "recover.cx.column.axis-repair",
+      "trigger_edge_id": "clamp",
+      "baseline": "clamp",
+      "compensation_edit_id": "cx.column.axis-repair",
+      "node_ids": [
+        "Coincidence",
+        "DepthU",
+        "Dtype",
+        "K",
+        "K_START_SPREAD",
+        "Latency",
+        "Reuse",
+        "StaggerU",
+        "StaggerUMapping",
+        "USO",
+        "strideShift"
+      ],
+      "edge_ids": [
+        "axis",
+        "mask",
+        "step",
+        "depth",
+        "shift",
+        "driver",
+        "pairs",
+        "bytes",
+        "pressure",
+        "reuse",
+        "rtime"
+      ],
+      "regime_filter": "axis repair",
+      "n": 11,
+      "predicted_vs_fallback_pct": 3.6372,
+      "measured_vs_fallback_pct": 0.5004,
+      "paired_vs_clamp_n": 11,
+      "paired_vs_clamp_pct": 0.652,
+      "costs": "see compensation edge magnitudes and same-window edit record; packing is not free"
+    },
+    {
+      "id": "recover.cx.column.mapping-identity",
+      "trigger_edge_id": "clamp",
+      "baseline": "clamp",
+      "compensation_edit_id": "cx.column.mapping-identity",
+      "node_ids": [
+        "Coincidence",
+        "DepthU",
+        "Dtype",
+        "K",
+        "K_START_SPREAD",
+        "Latency",
+        "Reuse",
+        "StaggerU",
+        "StaggerUMapping",
+        "USO",
+        "strideShift"
+      ],
+      "edge_ids": [
+        "axis",
+        "mask",
+        "step",
+        "depth",
+        "shift",
+        "driver",
+        "pairs",
+        "bytes",
+        "pressure",
+        "reuse",
+        "rtime"
+      ],
+      "regime_filter": "mapping identity",
+      "n": 25,
+      "predicted_vs_fallback_pct": -8.6992,
+      "measured_vs_fallback_pct": -9.2074,
+      "paired_vs_clamp_n": 25,
+      "paired_vs_clamp_pct": -9.2074,
+      "costs": "see compensation edge magnitudes and same-window edit record; packing is not free"
+    },
+    {
+      "id": "recover.cx.column.previously-safe-flip",
+      "trigger_edge_id": "clamp",
+      "baseline": "clamp",
+      "compensation_edit_id": "cx.column.previously-safe-flip",
+      "node_ids": [
+        "Coincidence",
+        "DepthU",
+        "Dtype",
+        "K",
+        "K_START_SPREAD",
+        "Latency",
+        "Reuse",
+        "StaggerU",
+        "StaggerUMapping",
+        "USO",
+        "strideShift"
+      ],
+      "edge_ids": [
+        "axis",
+        "mask",
+        "step",
+        "depth",
+        "shift",
+        "driver",
+        "pairs",
+        "bytes",
+        "pressure",
+        "reuse",
+        "rtime"
+      ],
+      "regime_filter": "previously safe flip",
+      "n": 17,
+      "predicted_vs_fallback_pct": -20.4315,
+      "measured_vs_fallback_pct": -31.8388,
+      "paired_vs_clamp_n": 17,
+      "paired_vs_clamp_pct": -31.8388,
+      "costs": "see compensation edge magnitudes and same-window edit record; packing is not free"
+    },
+    {
+      "id": "recover.cx.extent_rule.clamp-bypass",
+      "trigger_edge_id": "clamp",
+      "baseline": "clamp",
+      "compensation_edit_id": "cx.extent_rule.clamp-bypass",
+      "node_ids": [
+        "Coincidence",
+        "DepthU",
+        "Dtype",
+        "Extent",
+        "K",
+        "K_START_SPREAD",
+        "Latency",
+        "Reuse",
+        "StaggerU",
+        "StaggerUMapping",
+        "USO",
+        "strideShift"
+      ],
+      "edge_ids": [
+        "extent",
+        "clamp",
+        "mask",
+        "step",
+        "depth",
+        "shift",
+        "driver",
+        "pairs",
+        "bytes",
+        "pressure",
+        "reuse",
+        "rtime"
+      ],
+      "regime_filter": "clamp bypass",
+      "n": 28,
+      "predicted_vs_fallback_pct": -35.1694,
+      "measured_vs_fallback_pct": -7.598,
+      "paired_vs_clamp_n": 0,
+      "paired_vs_clamp_pct": null,
+      "costs": "see compensation edge magnitudes and same-window edit record; packing is not free"
+    },
+    {
+      "id": "recover.cx.extent_rule.repeated-clamp",
+      "trigger_edge_id": "clamp",
+      "baseline": "clamp",
+      "compensation_edit_id": "cx.extent_rule.repeated-clamp",
+      "node_ids": [
+        "Coincidence",
+        "DepthU",
+        "Dtype",
+        "Extent",
+        "K",
+        "K_START_SPREAD",
+        "Latency",
+        "Reuse",
+        "StaggerU",
+        "StaggerUMapping",
+        "USO",
+        "strideShift"
+      ],
+      "edge_ids": [
+        "extent",
+        "clamp",
+        "mask",
+        "step",
+        "depth",
+        "shift",
+        "driver",
+        "pairs",
+        "bytes",
+        "pressure",
+        "reuse",
+        "rtime"
+      ],
+      "regime_filter": "repeated clamp",
+      "n": 140,
+      "predicted_vs_fallback_pct": 0.0,
+      "measured_vs_fallback_pct": 0.018,
+      "paired_vs_clamp_n": 140,
+      "paired_vs_clamp_pct": 0.023,
+      "costs": "see compensation edge magnitudes and same-window edit record; packing is not free"
+    },
+    {
+      "id": "recover.cx.hybrid_static.hybrid_static",
+      "trigger_edge_id": "tail",
+      "baseline": "incumbent",
+      "compensation_edit_id": "cx.hybrid_static.hybrid_static",
+      "node_ids": [
+        "CU",
+        "Critical",
+        "GlobalSplitU",
+        "Grid",
+        "Latency",
+        "StreamK",
+        "WorkAssignment"
+      ],
+      "edge_ids": [
+        "static",
+        "workers",
+        "fill",
+        "auto",
+        "tail",
+        "ctime"
+      ],
+      "regime_filter": "hybrid_static",
+      "n": 12,
+      "predicted_vs_fallback_pct": 0.0,
+      "measured_vs_fallback_pct": 7.23,
+      "paired_vs_clamp_n": 0,
+      "paired_vs_clamp_pct": null,
+      "costs": "see compensation edge magnitudes and same-window edit record; packing is not free"
+    },
+    {
+      "id": "recover.cx.map0.axis-repair",
+      "trigger_edge_id": "clamp",
+      "baseline": "clamp",
+      "compensation_edit_id": "cx.map0.axis-repair",
+      "node_ids": [
+        "Coincidence",
+        "DepthU",
+        "Dtype",
+        "K",
+        "K_START_SPREAD",
+        "Latency",
+        "Reuse",
+        "StaggerU",
+        "StaggerUMapping",
+        "USO",
+        "strideShift"
+      ],
+      "edge_ids": [
+        "axis",
+        "mask",
+        "step",
+        "depth",
+        "shift",
+        "driver",
+        "pairs",
+        "bytes",
+        "pressure",
+        "reuse",
+        "rtime"
+      ],
+      "regime_filter": "axis repair",
+      "n": 12,
+      "predicted_vs_fallback_pct": -7.412,
+      "measured_vs_fallback_pct": -0.4114,
+      "paired_vs_clamp_n": 12,
+      "paired_vs_clamp_pct": -0.4114,
+      "costs": "see compensation edge magnitudes and same-window edit record; packing is not free"
+    },
+    {
+      "id": "recover.cx.map0.mapping-identity",
+      "trigger_edge_id": "clamp",
+      "baseline": "clamp",
+      "compensation_edit_id": "cx.map0.mapping-identity",
+      "node_ids": [
+        "Coincidence",
+        "DepthU",
+        "Dtype",
+        "K",
+        "K_START_SPREAD",
+        "Latency",
+        "Reuse",
+        "StaggerU",
+        "StaggerUMapping",
+        "USO",
+        "strideShift"
+      ],
+      "edge_ids": [
+        "axis",
+        "mask",
+        "step",
+        "depth",
+        "shift",
+        "driver",
+        "pairs",
+        "bytes",
+        "pressure",
+        "reuse",
+        "rtime"
+      ],
+      "regime_filter": "mapping identity",
+      "n": 15,
+      "predicted_vs_fallback_pct": -8.783,
+      "measured_vs_fallback_pct": -4.5522,
+      "paired_vs_clamp_n": 15,
+      "paired_vs_clamp_pct": -4.5522,
+      "costs": "see compensation edge magnitudes and same-window edit record; packing is not free"
+    },
+    {
+      "id": "recover.cx.map0.previously-safe-flip",
+      "trigger_edge_id": "clamp",
+      "baseline": "clamp",
+      "compensation_edit_id": "cx.map0.previously-safe-flip",
+      "node_ids": [
+        "Coincidence",
+        "DepthU",
+        "Dtype",
+        "K",
+        "K_START_SPREAD",
+        "Latency",
+        "Reuse",
+        "StaggerU",
+        "StaggerUMapping",
+        "USO",
+        "strideShift"
+      ],
+      "edge_ids": [
+        "axis",
+        "mask",
+        "step",
+        "depth",
+        "shift",
+        "driver",
+        "pairs",
+        "bytes",
+        "pressure",
+        "reuse",
+        "rtime"
+      ],
+      "regime_filter": "previously safe flip",
+      "n": 10,
+      "predicted_vs_fallback_pct": -25.693,
+      "measured_vs_fallback_pct": -31.868,
+      "paired_vs_clamp_n": 10,
+      "paired_vs_clamp_pct": -31.868,
+      "costs": "see compensation edge magnitudes and same-window edit record; packing is not free"
+    },
+    {
+      "id": "recover.cx.map1.axis-repair",
+      "trigger_edge_id": "clamp",
+      "baseline": "clamp",
+      "compensation_edit_id": "cx.map1.axis-repair",
+      "node_ids": [
+        "Coincidence",
+        "DepthU",
+        "Dtype",
+        "K",
+        "K_START_SPREAD",
+        "Latency",
+        "Reuse",
+        "StaggerU",
+        "StaggerUMapping",
+        "USO",
+        "strideShift"
+      ],
+      "edge_ids": [
+        "axis",
+        "mask",
+        "step",
+        "depth",
+        "shift",
+        "driver",
+        "pairs",
+        "bytes",
+        "pressure",
+        "reuse",
+        "rtime"
+      ],
+      "regime_filter": "axis repair",
+      "n": 15,
+      "predicted_vs_fallback_pct": 23.5101,
+      "measured_vs_fallback_pct": -0.0718,
+      "paired_vs_clamp_n": 15,
+      "paired_vs_clamp_pct": -0.0718,
+      "costs": "see compensation edge magnitudes and same-window edit record; packing is not free"
+    },
+    {
+      "id": "recover.cx.map1.mapping-identity",
+      "trigger_edge_id": "clamp",
+      "baseline": "clamp",
+      "compensation_edit_id": "cx.map1.mapping-identity",
+      "node_ids": [
+        "Coincidence",
+        "DepthU",
+        "Dtype",
+        "K",
+        "K_START_SPREAD",
+        "Latency",
+        "Reuse",
+        "StaggerU",
+        "StaggerUMapping",
+        "USO",
+        "strideShift"
+      ],
+      "edge_ids": [
+        "axis",
+        "mask",
+        "step",
+        "depth",
+        "shift",
+        "driver",
+        "pairs",
+        "bytes",
+        "pressure",
+        "reuse",
+        "rtime"
+      ],
+      "regime_filter": "mapping identity",
+      "n": 10,
+      "predicted_vs_fallback_pct": 10.106,
+      "measured_vs_fallback_pct": -0.0024,
+      "paired_vs_clamp_n": 10,
+      "paired_vs_clamp_pct": -0.0024,
+      "costs": "see compensation edge magnitudes and same-window edit record; packing is not free"
+    },
+    {
+      "id": "recover.cx.panel.panel",
+      "trigger_edge_id": "clamp",
+      "baseline": "clamp",
+      "compensation_edit_id": "cx.panel.panel",
+      "node_ids": [
+        "Coincidence",
+        "DepthU",
+        "Dtype",
+        "K",
+        "K_START_SPREAD",
+        "Latency",
+        "Locality",
+        "PanelPitchA",
+        "Reuse",
+        "StaggerU",
+        "StaggerUMapping",
+        "USO",
+        "strideShift"
+      ],
+      "edge_ids": [
+        "clamp",
+        "pitchA",
+        "gaps",
+        "ltime",
+        "mask",
+        "step",
+        "depth",
+        "shift",
+        "driver",
+        "pairs",
+        "bytes",
+        "pressure",
+        "reuse",
+        "rtime"
+      ],
+      "regime_filter": "panel",
+      "n": 12,
+      "predicted_vs_fallback_pct": -13.5387,
+      "measured_vs_fallback_pct": -31.4623,
+      "paired_vs_clamp_n": 12,
+      "paired_vs_clamp_pct": -30.6695,
+      "costs": "see compensation edge magnitudes and same-window edit record; packing is not free"
+    },
+    {
+      "id": "recover.cx.pitch.pitch",
+      "trigger_edge_id": "clamp",
+      "baseline": "clamp",
+      "compensation_edit_id": "cx.pitch.pitch",
+      "node_ids": [
+        "Coincidence",
+        "DepthU",
+        "Dtype",
+        "K",
+        "K_START_SPREAD",
+        "Latency",
+        "Locality",
+        "PanelPitchA",
+        "PitchB",
+        "Reuse",
+        "StaggerU",
+        "StaggerUMapping",
+        "USO",
+        "strideShift"
+      ],
+      "edge_ids": [
+        "pitchB",
+        "padding",
+        "clamp",
+        "pitchA",
+        "gaps",
+        "ltime",
+        "mask",
+        "step",
+        "depth",
+        "shift",
+        "driver",
+        "pairs",
+        "bytes",
+        "pressure",
+        "reuse",
+        "rtime"
+      ],
+      "regime_filter": "pitch",
+      "n": 4,
+      "predicted_vs_fallback_pct": -13.5004,
+      "measured_vs_fallback_pct": -27.1561,
+      "paired_vs_clamp_n": 4,
+      "paired_vs_clamp_pct": -27.1106,
+      "costs": "see compensation edge magnitudes and same-window edit record; packing is not free"
+    },
+    {
+      "id": "recover.cx.pitch+withAB.pitch+withAB",
+      "trigger_edge_id": "clamp",
+      "baseline": "clamp",
+      "compensation_edit_id": "cx.pitch+withAB.pitch+withAB",
+      "node_ids": [
+        "Coincidence",
+        "DepthU",
+        "Dtype",
+        "K",
+        "K_START_SPREAD",
+        "Latency",
+        "Locality",
+        "Pack",
+        "PanelPitchA",
+        "PitchB",
+        "Reuse",
+        "StaggerU",
+        "StaggerUMapping",
+        "Traffic",
+        "USO",
+        "strideShift"
+      ],
+      "edge_ids": [
+        "pitchB",
+        "padding",
+        "pack",
+        "ttime",
+        "clamp",
+        "pitchA",
+        "gaps",
+        "ltime",
+        "mask",
+        "step",
+        "depth",
+        "shift",
+        "driver",
+        "pairs",
+        "bytes",
+        "pressure",
+        "reuse",
+        "rtime"
+      ],
+      "regime_filter": "pitch+withAB",
+      "n": 4,
+      "predicted_vs_fallback_pct": 149.582,
+      "measured_vs_fallback_pct": 98.1793,
+      "paired_vs_clamp_n": 4,
+      "paired_vs_clamp_pct": 98.262,
+      "costs": "see compensation edge magnitudes and same-window edit record; packing is not free"
+    },
+    {
+      "id": "recover.cx.pitch+withB.pitch+withB",
+      "trigger_edge_id": "clamp",
+      "baseline": "clamp",
+      "compensation_edit_id": "cx.pitch+withB.pitch+withB",
+      "node_ids": [
+        "Coincidence",
+        "DepthU",
+        "Dtype",
+        "K",
+        "K_START_SPREAD",
+        "Latency",
+        "Locality",
+        "Pack",
+        "PanelPitchA",
+        "PitchB",
+        "Reuse",
+        "StaggerU",
+        "StaggerUMapping",
+        "Traffic",
+        "USO",
+        "strideShift"
+      ],
+      "edge_ids": [
+        "pitchB",
+        "padding",
+        "pack",
+        "ttime",
+        "clamp",
+        "pitchA",
+        "gaps",
+        "ltime",
+        "mask",
+        "step",
+        "depth",
+        "shift",
+        "driver",
+        "pairs",
+        "bytes",
+        "pressure",
+        "reuse",
+        "rtime"
+      ],
+      "regime_filter": "pitch+withB",
+      "n": 4,
+      "predicted_vs_fallback_pct": -8.3578,
+      "measured_vs_fallback_pct": -24.2637,
+      "paired_vs_clamp_n": 4,
+      "paired_vs_clamp_pct": -24.5979,
+      "costs": "see compensation edge magnitudes and same-window edit record; packing is not free"
+    },
+    {
+      "id": "recover.cx.queue.queue",
+      "trigger_edge_id": "tail",
+      "baseline": "incumbent",
+      "compensation_edit_id": "cx.queue.queue",
+      "node_ids": [
+        "CU",
+        "Critical",
+        "DynamicWorkQueue",
+        "GlobalSplitU",
+        "Grid",
+        "Latency",
+        "Tickets",
+        "WorkAssignment"
+      ],
+      "edge_ids": [
+        "dynamic",
+        "claims",
+        "qtime",
+        "workers",
+        "fill",
+        "auto",
+        "tail",
+        "ctime"
+      ],
+      "regime_filter": "queue",
+      "n": 4,
+      "predicted_vs_fallback_pct": 0.6369,
+      "measured_vs_fallback_pct": 1.8894,
+      "paired_vs_clamp_n": 0,
+      "paired_vs_clamp_pct": null,
+      "costs": "see compensation edge magnitudes and same-window edit record; packing is not free"
+    },
+    {
+      "id": "recover.cx.sk3.auto-GSU",
+      "trigger_edge_id": "tail",
+      "baseline": "incumbent",
+      "compensation_edit_id": "cx.sk3.auto-GSU",
+      "node_ids": [
+        "CU",
+        "Critical",
+        "GlobalSplitU",
+        "Grid",
+        "Latency",
+        "StreamK",
+        "WorkAssignment"
+      ],
+      "edge_ids": [
+        "static",
+        "workers",
+        "fill",
+        "auto",
+        "tail",
+        "ctime"
+      ],
+      "regime_filter": "auto GSU",
+      "n": 7,
+      "predicted_vs_fallback_pct": -1.2086,
+      "measured_vs_fallback_pct": 0.95,
+      "paired_vs_clamp_n": 0,
+      "paired_vs_clamp_pct": null,
+      "costs": "see compensation edge magnitudes and same-window edit record; packing is not free"
+    },
+    {
+      "id": "recover.cx.sk3.static-edit",
+      "trigger_edge_id": "tail",
+      "baseline": "incumbent",
+      "compensation_edit_id": "cx.sk3.static-edit",
+      "node_ids": [
+        "CU",
+        "Critical",
+        "GlobalSplitU",
+        "Grid",
+        "Latency",
+        "StreamK",
+        "WorkAssignment"
+      ],
+      "edge_ids": [
+        "static",
+        "workers",
+        "fill",
+        "auto",
+        "tail",
+        "ctime"
+      ],
+      "regime_filter": "static edit",
+      "n": 32,
+      "predicted_vs_fallback_pct": 0.0,
+      "measured_vs_fallback_pct": 1.445,
+      "paired_vs_clamp_n": 0,
+      "paired_vs_clamp_pct": null,
+      "costs": "see compensation edge magnitudes and same-window edit record; packing is not free"
+    },
+    {
+      "id": "recover.cx.steal.steal",
+      "trigger_edge_id": "tail",
+      "baseline": "incumbent",
+      "compensation_edit_id": "cx.steal.steal",
+      "node_ids": [
+        "CU",
+        "Critical",
+        "DynamicWorkQueue",
+        "GlobalSplitU",
+        "Grid",
+        "Latency",
+        "Tickets",
+        "WorkAssignment",
+        "WorkQueueStealing"
+      ],
+      "edge_ids": [
+        "steal",
+        "dynamic",
+        "claims",
+        "qtime",
+        "workers",
+        "fill",
+        "auto",
+        "tail",
+        "ctime"
+      ],
+      "regime_filter": "steal",
+      "n": 4,
+      "predicted_vs_fallback_pct": 0.8252,
+      "measured_vs_fallback_pct": 2.7828,
+      "paired_vs_clamp_n": 0,
+      "paired_vs_clamp_pct": null,
+      "costs": "see compensation edge magnitudes and same-window edit record; packing is not free"
+    },
+    {
+      "id": "recover.cx.steal_increment.steal_increment",
+      "trigger_edge_id": "dynamic",
+      "baseline": "queue",
+      "compensation_edit_id": "cx.steal_increment.steal_increment",
+      "node_ids": [
+        "CU",
+        "Critical",
+        "DynamicWorkQueue",
+        "GlobalSplitU",
+        "Grid",
+        "Latency",
+        "Tickets",
+        "WorkAssignment",
+        "WorkQueueStealing"
+      ],
+      "edge_ids": [
+        "steal",
+        "dynamic",
+        "claims",
+        "qtime",
+        "workers",
+        "fill",
+        "auto",
+        "tail",
+        "ctime"
+      ],
+      "regime_filter": "steal_increment",
+      "n": 4,
+      "predicted_vs_fallback_pct": 0.9701,
+      "measured_vs_fallback_pct": 0.8733,
+      "paired_vs_clamp_n": 0,
+      "paired_vs_clamp_pct": null,
+      "costs": "see compensation edge magnitudes and same-window edit record; packing is not free"
+    },
+    {
+      "id": "recover.cx.strip.strip",
+      "trigger_edge_id": "clamp",
+      "baseline": "clamp",
+      "compensation_edit_id": "cx.strip.strip",
+      "node_ids": [
+        "Coincidence",
+        "DepthU",
+        "Dtype",
+        "K",
+        "K_START_SPREAD",
+        "Latency",
+        "Locality",
+        "PanelPitchA",
+        "Reuse",
+        "StaggerU",
+        "StaggerUMapping",
+        "StripA",
+        "USO",
+        "strideShift"
+      ],
+      "edge_ids": [
+        "strip",
+        "clamp",
+        "pitchA",
+        "gaps",
+        "ltime",
+        "mask",
+        "step",
+        "depth",
+        "shift",
+        "driver",
+        "pairs",
+        "bytes",
+        "pressure",
+        "reuse",
+        "rtime"
+      ],
+      "regime_filter": "strip",
+      "n": 4,
+      "predicted_vs_fallback_pct": -14.357,
+      "measured_vs_fallback_pct": -32.0794,
+      "paired_vs_clamp_n": 4,
+      "paired_vs_clamp_pct": -31.7568,
+      "costs": "see compensation edge magnitudes and same-window edit record; packing is not free"
+    },
+    {
+      "id": "recover.cx.strip+withA.strip+withA",
+      "trigger_edge_id": "clamp",
+      "baseline": "clamp",
+      "compensation_edit_id": "cx.strip+withA.strip+withA",
+      "node_ids": [
+        "Coincidence",
+        "DepthU",
+        "Dtype",
+        "K",
+        "K_START_SPREAD",
+        "Latency",
+        "Locality",
+        "Pack",
+        "PanelPitchA",
+        "Reuse",
+        "StaggerU",
+        "StaggerUMapping",
+        "StripA",
+        "Traffic",
+        "USO",
+        "strideShift"
+      ],
+      "edge_ids": [
+        "strip",
+        "pack",
+        "ttime",
+        "clamp",
+        "pitchA",
+        "gaps",
+        "ltime",
+        "mask",
+        "step",
+        "depth",
+        "shift",
+        "driver",
+        "pairs",
+        "bytes",
+        "pressure",
+        "reuse",
+        "rtime"
+      ],
+      "regime_filter": "strip+withA",
+      "n": 4,
+      "predicted_vs_fallback_pct": 141.5182,
+      "measured_vs_fallback_pct": 88.047,
+      "paired_vs_clamp_n": 4,
+      "paired_vs_clamp_pct": 88.3471,
+      "costs": "see compensation edge magnitudes and same-window edit record; packing is not free"
+    }
+  ],
   "edits": [
     {
       "edit": "b16",
@@ -120,7 +1653,49 @@
         106.2336,
         134.2569
       ],
-      "median_vs_clamp_pct": 47.9806
+      "median_vs_clamp_pct": 47.9806,
+      "id": "cx.b16.b16",
+      "edge_ids": [
+        "clamp",
+        "split",
+        "coalesce",
+        "partial",
+        "ttime",
+        "mask",
+        "step",
+        "depth",
+        "shift",
+        "driver",
+        "pairs",
+        "bytes",
+        "pressure",
+        "reuse",
+        "rtime"
+      ],
+      "node_ids": [
+        "Coincidence",
+        "DepthU",
+        "Dtype",
+        "GlobalSplitU",
+        "GlobalSplitUCoalesced",
+        "K",
+        "K_START_SPREAD",
+        "Latency",
+        "Reuse",
+        "StaggerU",
+        "StaggerUMapping",
+        "Traffic",
+        "USO",
+        "strideShift"
+      ],
+      "row_keys": [
+        "uso_col_optb_ab/llama3-8b-down:128/b16",
+        "uso_col_optb_ab/qwen2.5-7b-down:128/b16"
+      ],
+      "arch": [
+        "gfx1201"
+      ],
+      "null_failed": 0
     },
     {
       "edit": "b4",
@@ -134,7 +1709,51 @@
         10.9658,
         14.8053
       ],
-      "median_vs_clamp_pct": -24.4806
+      "median_vs_clamp_pct": -24.4806,
+      "id": "cx.b4.b4",
+      "edge_ids": [
+        "clamp",
+        "split",
+        "coalesce",
+        "partial",
+        "ttime",
+        "mask",
+        "step",
+        "depth",
+        "shift",
+        "driver",
+        "pairs",
+        "bytes",
+        "pressure",
+        "reuse",
+        "rtime"
+      ],
+      "node_ids": [
+        "Coincidence",
+        "DepthU",
+        "Dtype",
+        "GlobalSplitU",
+        "GlobalSplitUCoalesced",
+        "K",
+        "K_START_SPREAD",
+        "Latency",
+        "Reuse",
+        "StaggerU",
+        "StaggerUMapping",
+        "Traffic",
+        "USO",
+        "strideShift"
+      ],
+      "row_keys": [
+        "uso_col_optb4c_ab/llama3-8b-down:128/b4",
+        "uso_col_optb4c_ab/qwen2.5-7b-down:128/b4",
+        "uso_col_optb_ab/llama3-8b-down:128/b4",
+        "uso_col_optb_ab/qwen2.5-7b-down:128/b4"
+      ],
+      "arch": [
+        "gfx1201"
+      ],
+      "null_failed": 0
     },
     {
       "edit": "b4c",
@@ -148,7 +1767,49 @@
         11.5621,
         13.3917
       ],
-      "median_vs_clamp_pct": -23.6091
+      "median_vs_clamp_pct": -23.6091,
+      "id": "cx.b4c.b4c",
+      "edge_ids": [
+        "clamp",
+        "split",
+        "coalesce",
+        "partial",
+        "ttime",
+        "mask",
+        "step",
+        "depth",
+        "shift",
+        "driver",
+        "pairs",
+        "bytes",
+        "pressure",
+        "reuse",
+        "rtime"
+      ],
+      "node_ids": [
+        "Coincidence",
+        "DepthU",
+        "Dtype",
+        "GlobalSplitU",
+        "GlobalSplitUCoalesced",
+        "K",
+        "K_START_SPREAD",
+        "Latency",
+        "Reuse",
+        "StaggerU",
+        "StaggerUMapping",
+        "Traffic",
+        "USO",
+        "strideShift"
+      ],
+      "row_keys": [
+        "uso_col_optb4c_ab/llama3-8b-down:128/b4c",
+        "uso_col_optb4c_ab/qwen2.5-7b-down:128/b4c"
+      ],
+      "arch": [
+        "gfx1201"
+      ],
+      "null_failed": 0
     },
     {
       "edit": "b8",
@@ -162,7 +1823,49 @@
         78.0662,
         111.6517
       ],
-      "median_vs_clamp_pct": 31.1973
+      "median_vs_clamp_pct": 31.1973,
+      "id": "cx.b8.b8",
+      "edge_ids": [
+        "clamp",
+        "split",
+        "coalesce",
+        "partial",
+        "ttime",
+        "mask",
+        "step",
+        "depth",
+        "shift",
+        "driver",
+        "pairs",
+        "bytes",
+        "pressure",
+        "reuse",
+        "rtime"
+      ],
+      "node_ids": [
+        "Coincidence",
+        "DepthU",
+        "Dtype",
+        "GlobalSplitU",
+        "GlobalSplitUCoalesced",
+        "K",
+        "K_START_SPREAD",
+        "Latency",
+        "Reuse",
+        "StaggerU",
+        "StaggerUMapping",
+        "Traffic",
+        "USO",
+        "strideShift"
+      ],
+      "row_keys": [
+        "uso_col_optb_ab/llama3-8b-down:128/b8",
+        "uso_col_optb_ab/qwen2.5-7b-down:128/b8"
+      ],
+      "arch": [
+        "gfx1201"
+      ],
+      "null_failed": 0
     },
     {
       "edit": "b8rt",
@@ -176,7 +1879,49 @@
         77.9156,
         111.0828
       ],
-      "median_vs_clamp_pct": 30.944
+      "median_vs_clamp_pct": 30.944,
+      "id": "cx.b8rt.b8rt",
+      "edge_ids": [
+        "clamp",
+        "split",
+        "coalesce",
+        "partial",
+        "ttime",
+        "mask",
+        "step",
+        "depth",
+        "shift",
+        "driver",
+        "pairs",
+        "bytes",
+        "pressure",
+        "reuse",
+        "rtime"
+      ],
+      "node_ids": [
+        "Coincidence",
+        "DepthU",
+        "Dtype",
+        "GlobalSplitU",
+        "GlobalSplitUCoalesced",
+        "K",
+        "K_START_SPREAD",
+        "Latency",
+        "Reuse",
+        "StaggerU",
+        "StaggerUMapping",
+        "Traffic",
+        "USO",
+        "strideShift"
+      ],
+      "row_keys": [
+        "uso_col_optb_ab/llama3-8b-down:128/b8rt",
+        "uso_col_optb_ab/qwen2.5-7b-down:128/b8rt"
+      ],
+      "arch": [
+        "gfx1201"
+      ],
+      "null_failed": 0
     },
     {
       "edit": "clamp",
@@ -189,7 +1934,74 @@
       "measured_range_pct": [
         -2.1288,
         40.5765
-      ]
+      ],
+      "id": "cx.clamp.inert-removal",
+      "edge_ids": [
+        "clamp",
+        "mask",
+        "step",
+        "depth",
+        "shift",
+        "driver",
+        "pairs",
+        "bytes",
+        "pressure",
+        "reuse",
+        "rtime"
+      ],
+      "node_ids": [
+        "Coincidence",
+        "DepthU",
+        "Dtype",
+        "K",
+        "K_START_SPREAD",
+        "Latency",
+        "Reuse",
+        "StaggerU",
+        "StaggerUMapping",
+        "USO",
+        "strideShift"
+      ],
+      "row_keys": [
+        "e3/null_K64:su32/clamp",
+        "graph_delta_pin/llama3-70b-q:128/clamp",
+        "graph_delta_pin/llama3-8b-down:128/clamp",
+        "graph_delta_pin/llama3-8b-gateup:128/clamp",
+        "graph_delta_pin/llama3-8b-q:128/clamp",
+        "r2-col/bf8/bf8->f32:llama3-8b-down:64/clamp",
+        "r2-col/bf8/bf8->f32:llama3-8b-q:64/clamp",
+        "r2-col/bf8/bf8->f32:qwen2.5-7b-down:64/clamp",
+        "r2-col/bf8/bf8->f32:qwen2.5-7b-gateup:64/clamp",
+        "r2-col/f8/bf8->f32:llama3-8b-down:64/clamp",
+        "r2-col/f8/bf8->f32:llama3-8b-q:64/clamp",
+        "r2-col/f8/bf8->f32:qwen2.5-7b-gateup:64/clamp",
+        "r2-col/f8/f8->f32:llama3-8b-down:64/clamp",
+        "r2-col/f8/f8->f32:llama3-8b-q:64/clamp",
+        "r2-col/f8/f8->f32:qwen2.5-7b-down:64/clamp",
+        "r2-col/f8/f8->f32:qwen2.5-7b-gateup:64/clamp",
+        "r2/bf8/bf8->f32:llama3-8b-down:64/clamp",
+        "r2/bf8/bf8->f32:llama3-8b-q:64/clamp",
+        "r2/bf8/bf8->f32:qwen2.5-7b-down:64/clamp",
+        "r2/bf8/bf8->f32:qwen2.5-7b-gateup:64/clamp",
+        "r2/f8/bf8->f32:llama3-8b-down:64/clamp",
+        "r2/f8/bf8->f32:llama3-8b-q:64/clamp",
+        "r2/f8/bf8->f32:qwen2.5-7b-down:64/clamp",
+        "r2/f8/bf8->f32:qwen2.5-7b-gateup:64/clamp",
+        "r2/f8/f8->f32:llama3-8b-down:64/clamp",
+        "r2/f8/f8->f32:llama3-8b-q:64/clamp",
+        "r2/f8/f8->f32:qwen2.5-7b-down:64/clamp",
+        "r2/f8/f8->f32:qwen2.5-7b-gateup:64/clamp",
+        "uso_col_ab_pin/llama3-70b-gateup:128/clamp",
+        "uso_col_ab_pin/llama3-70b-q:128/clamp",
+        "uso_col_ab_pin/llama3-8b-down:128/clamp",
+        "uso_col_ab_pin/llama3-8b-gateup:128/clamp",
+        "uso_col_ab_pin/llama3-8b-kv:128/clamp",
+        "uso_col_ab_pin/llama3-8b-q:128/clamp"
+      ],
+      "arch": [
+        "gfx1201"
+      ],
+      "null_failed": 0
     },
     {
       "edit": "clamp",
@@ -202,7 +2014,333 @@
       "measured_range_pct": [
         -11.35,
         116.2519
-      ]
+      ],
+      "id": "cx.clamp.live-removal",
+      "edge_ids": [
+        "clamp",
+        "mask",
+        "step",
+        "depth",
+        "shift",
+        "driver",
+        "pairs",
+        "bytes",
+        "pressure",
+        "reuse",
+        "rtime"
+      ],
+      "node_ids": [
+        "Coincidence",
+        "DepthU",
+        "Dtype",
+        "K",
+        "K_START_SPREAD",
+        "Latency",
+        "Reuse",
+        "StaggerU",
+        "StaggerUMapping",
+        "USO",
+        "strideShift"
+      ],
+      "row_keys": [
+        "e3/kcurve_K1024:su2/clamp",
+        "e3/kcurve_K1024:su32/clamp",
+        "e3/kcurve_K1024:su8/clamp",
+        "e3/kcurve_K16384:su2/clamp",
+        "e3/kcurve_K16384:su32/clamp",
+        "e3/kcurve_K16384:su8/clamp",
+        "e3/kcurve_K2048:su2/clamp",
+        "e3/kcurve_K2048:su32/clamp",
+        "e3/kcurve_K2048:su8/clamp",
+        "e3/kcurve_K4096:su2/clamp",
+        "e3/kcurve_K4096:su32/clamp",
+        "e3/kcurve_K4096:su8/clamp",
+        "e3/kcurve_K4224:su2/clamp",
+        "e3/kcurve_K4224:su32/clamp",
+        "e3/kcurve_K4224:su8/clamp",
+        "e3/kcurve_K8128:su2/clamp",
+        "e3/kcurve_K8128:su32/clamp",
+        "e3/kcurve_K8128:su8/clamp",
+        "e3/kcurve_K8192:su2/clamp",
+        "e3/kcurve_K8192:su32/clamp",
+        "e3/kcurve_K8192:su8/clamp",
+        "e3/nearnull_K256:su32/clamp",
+        "graph_delta_ab/llama3-70b-gateup:128/clamp",
+        "graph_delta_ab/llama3-70b-gateup:512/clamp",
+        "graph_delta_ab/llama3-70b-q:128/clamp",
+        "graph_delta_ab/llama3-70b-q:512/clamp",
+        "graph_delta_ab/llama3-8b-down:128/clamp",
+        "graph_delta_ab/llama3-8b-down:512/clamp",
+        "graph_delta_ab/llama3-8b-gateup:128/clamp",
+        "graph_delta_ab/llama3-8b-gateup:512/clamp",
+        "graph_delta_ab/llama3-8b-kv:128/clamp",
+        "graph_delta_ab/llama3-8b-q:128/clamp",
+        "graph_delta_ab/llama3-8b-q:512/clamp",
+        "graph_delta_ab/qwen2.5-7b-down:128/clamp",
+        "graph_delta_ab/qwen2.5-7b-down:512/clamp",
+        "graph_delta_ab/qwen2.5-7b-gateup:128/clamp",
+        "graph_delta_ab/qwen2.5-7b-gateup:512/clamp",
+        "graph_delta_pin/llama3-70b-gateup:512/clamp",
+        "graph_delta_pin/llama3-70b-q:512/clamp",
+        "graph_delta_pin/llama3-8b-down:512/clamp",
+        "graph_delta_pin/llama3-8b-gateup:512/clamp",
+        "graph_delta_pin/llama3-8b-kv:512/clamp",
+        "graph_delta_pin/llama3-8b-q:512/clamp",
+        "graph_edit_v1/v1_K14336_N128_BBS/clamp",
+        "graph_edit_v1/v1_K14336_N128_HHS/clamp",
+        "graph_edit_v1/v1_K14336_N16_BBS/clamp",
+        "graph_edit_v1/v1_K14336_N16_HHS/clamp",
+        "graph_edit_v1/v1_K14336_N2048_BBS/clamp",
+        "graph_edit_v1/v1_K14336_N2048_HHS/clamp",
+        "graph_edit_v1/v1_K14336_N512_BBS/clamp",
+        "graph_edit_v1/v1_K14336_N512_HHS/clamp",
+        "graph_edit_v1/v1_K14336_N64_BBS/clamp",
+        "graph_edit_v1/v1_K14336_N64_HHS/clamp",
+        "graph_edit_v1/v1_K14336_N8192_BBS/clamp",
+        "graph_edit_v1/v1_K14336_N8192_HHS/clamp",
+        "graph_edit_v1b/v1b_K14336_N2048_BBS/clamp",
+        "graph_edit_v1b/v1b_K14336_N2048_HHS/clamp",
+        "graph_edit_v1b/v1b_K14336_N4096_BBS/clamp",
+        "graph_edit_v1b/v1b_K14336_N4096_HHS/clamp",
+        "graph_edit_v1b/v1b_K16384_N2048_BBS/clamp",
+        "graph_edit_v1b/v1b_K16384_N2048_HHS/clamp",
+        "graph_edit_v1b/v1b_K16384_N4096_BBS/clamp",
+        "graph_edit_v1b/v1b_K16384_N4096_HHS/clamp",
+        "graph_edit_v1b/v1b_K8128_N2048_BBS/clamp",
+        "graph_edit_v1b/v1b_K8128_N2048_HHS/clamp",
+        "graph_edit_v1b/v1b_K8128_N4096_BBS/clamp",
+        "graph_edit_v1b/v1b_K8128_N4096_HHS/clamp",
+        "graph_edit_v1b/v1b_K8192_N2048_BBS/clamp",
+        "graph_edit_v1b/v1b_K8192_N2048_HHS/clamp",
+        "graph_edit_v1b/v1b_K8192_N4096_BBS/clamp",
+        "graph_edit_v1b/v1b_K8192_N4096_HHS/clamp",
+        "graph_edit_v2_raw/llm_llama3-70b-q_M512_BBS/clamp",
+        "graph_edit_v2_raw/llm_llama3-8b-down_M128_BBS/clamp",
+        "graph_edit_v2_raw/llm_llama3-8b-down_M128_HHS/clamp",
+        "graph_edit_v2_raw/llm_llama3-8b-gateup_M128_BBS/clamp",
+        "graph_edit_v2_raw/llm_llama3-8b-gateup_M128_HHS/clamp",
+        "graph_edit_v2_raw/llm_llama3-8b-gateup_M16_BBS/clamp",
+        "graph_edit_v2_raw/llm_llama3-8b-gateup_M16_HHS/clamp",
+        "panel-96/down128/clamp",
+        "panel-96/gate128/clamp",
+        "panel-96/gate512/clamp",
+        "panel-96/q128/clamp",
+        "pitch-bench/down128/clamp",
+        "pitch-bench/gate128/clamp",
+        "pitch-bench/gate512/clamp",
+        "pitch-bench/q128/clamp",
+        "r2-col/bf8/bf8->f32:llama3-8b-kv:512/clamp",
+        "r2-col/f16/f16->f16:llama3-8b-kv:2048/clamp",
+        "r2-col/f16/f16->f16:llama3-8b-kv:8192/clamp",
+        "r2-col/f8/bf8->f32:llama3-8b-kv:512/clamp",
+        "r2-col/f8/f8->f32:llama3-70b-q:128/clamp",
+        "r2-col/f8/f8->f32:llama3-8b-down:128/clamp",
+        "r2-col/f8/f8->f32:llama3-8b-gateup:128/clamp",
+        "r2-col/f8/f8->f32:llama3-8b-kv:128/clamp",
+        "r2-col/f8/f8->f32:llama3-8b-kv:512/clamp",
+        "r2-col/f8/f8->f32:llama3-8b-q:128/clamp",
+        "r2-col/f8/f8->f32:qwen2.5-7b-down:128/clamp",
+        "r2-col/f8/f8->f32:qwen2.5-7b-gateup:128/clamp",
+        "r2/bf8/bf8->f32:llama3-70b-q:128/clamp",
+        "r2/bf8/bf8->f32:llama3-70b-q:16/clamp",
+        "r2/bf8/bf8->f32:llama3-70b-q:2048/clamp",
+        "r2/bf8/bf8->f32:llama3-70b-q:512/clamp",
+        "r2/bf8/bf8->f32:llama3-70b-q:64/clamp",
+        "r2/bf8/bf8->f32:llama3-70b-q:8192/clamp",
+        "r2/bf8/bf8->f32:llama3-8b-down:128/clamp",
+        "r2/bf8/bf8->f32:llama3-8b-down:16/clamp",
+        "r2/bf8/bf8->f32:llama3-8b-down:2048/clamp",
+        "r2/bf8/bf8->f32:llama3-8b-down:512/clamp",
+        "r2/bf8/bf8->f32:llama3-8b-down:8192/clamp",
+        "r2/bf8/bf8->f32:llama3-8b-gateup:128/clamp",
+        "r2/bf8/bf8->f32:llama3-8b-gateup:16/clamp",
+        "r2/bf8/bf8->f32:llama3-8b-gateup:2048/clamp",
+        "r2/bf8/bf8->f32:llama3-8b-gateup:512/clamp",
+        "r2/bf8/bf8->f32:llama3-8b-gateup:64/clamp",
+        "r2/bf8/bf8->f32:llama3-8b-gateup:8192/clamp",
+        "r2/bf8/bf8->f32:llama3-8b-kv:128/clamp",
+        "r2/bf8/bf8->f32:llama3-8b-kv:16/clamp",
+        "r2/bf8/bf8->f32:llama3-8b-kv:2048/clamp",
+        "r2/bf8/bf8->f32:llama3-8b-kv:512/clamp",
+        "r2/bf8/bf8->f32:llama3-8b-kv:64/clamp",
+        "r2/bf8/bf8->f32:llama3-8b-kv:8192/clamp",
+        "r2/bf8/bf8->f32:llama3-8b-q:128/clamp",
+        "r2/bf8/bf8->f32:llama3-8b-q:16/clamp",
+        "r2/bf8/bf8->f32:llama3-8b-q:2048/clamp",
+        "r2/bf8/bf8->f32:llama3-8b-q:512/clamp",
+        "r2/bf8/bf8->f32:llama3-8b-q:8192/clamp",
+        "r2/bf8/bf8->f32:qwen2.5-7b-down:128/clamp",
+        "r2/bf8/bf8->f32:qwen2.5-7b-down:16/clamp",
+        "r2/bf8/bf8->f32:qwen2.5-7b-down:2048/clamp",
+        "r2/bf8/bf8->f32:qwen2.5-7b-down:512/clamp",
+        "r2/bf8/bf8->f32:qwen2.5-7b-down:8192/clamp",
+        "r2/bf8/bf8->f32:qwen2.5-7b-gateup:128/clamp",
+        "r2/bf8/bf8->f32:qwen2.5-7b-gateup:16/clamp",
+        "r2/bf8/bf8->f32:qwen2.5-7b-gateup:2048/clamp",
+        "r2/bf8/bf8->f32:qwen2.5-7b-gateup:512/clamp",
+        "r2/bf8/bf8->f32:qwen2.5-7b-gateup:8192/clamp",
+        "r2/f16/f16->f16:llama3-70b-q:128/clamp",
+        "r2/f16/f16->f16:llama3-70b-q:16/clamp",
+        "r2/f16/f16->f16:llama3-70b-q:2048/clamp",
+        "r2/f16/f16->f16:llama3-70b-q:512/clamp",
+        "r2/f16/f16->f16:llama3-70b-q:64/clamp",
+        "r2/f16/f16->f16:llama3-70b-q:8192/clamp",
+        "r2/f16/f16->f16:llama3-8b-down:128/clamp",
+        "r2/f16/f16->f16:llama3-8b-down:16/clamp",
+        "r2/f16/f16->f16:llama3-8b-down:2048/clamp",
+        "r2/f16/f16->f16:llama3-8b-down:512/clamp",
+        "r2/f16/f16->f16:llama3-8b-down:64/clamp",
+        "r2/f16/f16->f16:llama3-8b-down:8192/clamp",
+        "r2/f16/f16->f16:llama3-8b-gateup:128/clamp",
+        "r2/f16/f16->f16:llama3-8b-gateup:16/clamp",
+        "r2/f16/f16->f16:llama3-8b-gateup:2048/clamp",
+        "r2/f16/f16->f16:llama3-8b-gateup:512/clamp",
+        "r2/f16/f16->f16:llama3-8b-gateup:64/clamp",
+        "r2/f16/f16->f16:llama3-8b-gateup:8192/clamp",
+        "r2/f16/f16->f16:llama3-8b-kv:128/clamp",
+        "r2/f16/f16->f16:llama3-8b-kv:16/clamp",
+        "r2/f16/f16->f16:llama3-8b-kv:2048/clamp",
+        "r2/f16/f16->f16:llama3-8b-kv:512/clamp",
+        "r2/f16/f16->f16:llama3-8b-kv:64/clamp",
+        "r2/f16/f16->f16:llama3-8b-kv:8192/clamp",
+        "r2/f16/f16->f16:llama3-8b-q:128/clamp",
+        "r2/f16/f16->f16:llama3-8b-q:16/clamp",
+        "r2/f16/f16->f16:llama3-8b-q:2048/clamp",
+        "r2/f16/f16->f16:llama3-8b-q:512/clamp",
+        "r2/f16/f16->f16:llama3-8b-q:64/clamp",
+        "r2/f16/f16->f16:llama3-8b-q:8192/clamp",
+        "r2/f16/f16->f16:qwen2.5-7b-down:128/clamp",
+        "r2/f16/f16->f16:qwen2.5-7b-down:16/clamp",
+        "r2/f16/f16->f16:qwen2.5-7b-down:2048/clamp",
+        "r2/f16/f16->f16:qwen2.5-7b-down:512/clamp",
+        "r2/f16/f16->f16:qwen2.5-7b-down:64/clamp",
+        "r2/f16/f16->f16:qwen2.5-7b-down:8192/clamp",
+        "r2/f16/f16->f16:qwen2.5-7b-gateup:128/clamp",
+        "r2/f16/f16->f16:qwen2.5-7b-gateup:16/clamp",
+        "r2/f16/f16->f16:qwen2.5-7b-gateup:2048/clamp",
+        "r2/f16/f16->f16:qwen2.5-7b-gateup:512/clamp",
+        "r2/f16/f16->f16:qwen2.5-7b-gateup:64/clamp",
+        "r2/f16/f16->f16:qwen2.5-7b-gateup:8192/clamp",
+        "r2/f8/bf8->f32:llama3-70b-q:128/clamp",
+        "r2/f8/bf8->f32:llama3-70b-q:16/clamp",
+        "r2/f8/bf8->f32:llama3-70b-q:2048/clamp",
+        "r2/f8/bf8->f32:llama3-70b-q:512/clamp",
+        "r2/f8/bf8->f32:llama3-70b-q:64/clamp",
+        "r2/f8/bf8->f32:llama3-70b-q:8192/clamp",
+        "r2/f8/bf8->f32:llama3-8b-down:128/clamp",
+        "r2/f8/bf8->f32:llama3-8b-down:16/clamp",
+        "r2/f8/bf8->f32:llama3-8b-down:2048/clamp",
+        "r2/f8/bf8->f32:llama3-8b-down:512/clamp",
+        "r2/f8/bf8->f32:llama3-8b-down:8192/clamp",
+        "r2/f8/bf8->f32:llama3-8b-gateup:128/clamp",
+        "r2/f8/bf8->f32:llama3-8b-gateup:16/clamp",
+        "r2/f8/bf8->f32:llama3-8b-gateup:2048/clamp",
+        "r2/f8/bf8->f32:llama3-8b-gateup:512/clamp",
+        "r2/f8/bf8->f32:llama3-8b-gateup:64/clamp",
+        "r2/f8/bf8->f32:llama3-8b-gateup:8192/clamp",
+        "r2/f8/bf8->f32:llama3-8b-kv:128/clamp",
+        "r2/f8/bf8->f32:llama3-8b-kv:16/clamp",
+        "r2/f8/bf8->f32:llama3-8b-kv:2048/clamp",
+        "r2/f8/bf8->f32:llama3-8b-kv:512/clamp",
+        "r2/f8/bf8->f32:llama3-8b-kv:64/clamp",
+        "r2/f8/bf8->f32:llama3-8b-kv:8192/clamp",
+        "r2/f8/bf8->f32:llama3-8b-q:128/clamp",
+        "r2/f8/bf8->f32:llama3-8b-q:16/clamp",
+        "r2/f8/bf8->f32:llama3-8b-q:2048/clamp",
+        "r2/f8/bf8->f32:llama3-8b-q:512/clamp",
+        "r2/f8/bf8->f32:llama3-8b-q:8192/clamp",
+        "r2/f8/bf8->f32:qwen2.5-7b-down:128/clamp",
+        "r2/f8/bf8->f32:qwen2.5-7b-down:16/clamp",
+        "r2/f8/bf8->f32:qwen2.5-7b-down:2048/clamp",
+        "r2/f8/bf8->f32:qwen2.5-7b-down:512/clamp",
+        "r2/f8/bf8->f32:qwen2.5-7b-down:8192/clamp",
+        "r2/f8/bf8->f32:qwen2.5-7b-gateup:128/clamp",
+        "r2/f8/bf8->f32:qwen2.5-7b-gateup:16/clamp",
+        "r2/f8/bf8->f32:qwen2.5-7b-gateup:2048/clamp",
+        "r2/f8/bf8->f32:qwen2.5-7b-gateup:512/clamp",
+        "r2/f8/bf8->f32:qwen2.5-7b-gateup:8192/clamp",
+        "r2/f8/f8->f32:llama3-70b-q:128/clamp",
+        "r2/f8/f8->f32:llama3-70b-q:16/clamp",
+        "r2/f8/f8->f32:llama3-70b-q:2048/clamp",
+        "r2/f8/f8->f32:llama3-70b-q:512/clamp",
+        "r2/f8/f8->f32:llama3-70b-q:64/clamp",
+        "r2/f8/f8->f32:llama3-70b-q:8192/clamp",
+        "r2/f8/f8->f32:llama3-8b-down:128/clamp",
+        "r2/f8/f8->f32:llama3-8b-down:16/clamp",
+        "r2/f8/f8->f32:llama3-8b-down:2048/clamp",
+        "r2/f8/f8->f32:llama3-8b-down:512/clamp",
+        "r2/f8/f8->f32:llama3-8b-down:8192/clamp",
+        "r2/f8/f8->f32:llama3-8b-gateup:128/clamp",
+        "r2/f8/f8->f32:llama3-8b-gateup:16/clamp",
+        "r2/f8/f8->f32:llama3-8b-gateup:2048/clamp",
+        "r2/f8/f8->f32:llama3-8b-gateup:512/clamp",
+        "r2/f8/f8->f32:llama3-8b-gateup:64/clamp",
+        "r2/f8/f8->f32:llama3-8b-gateup:8192/clamp",
+        "r2/f8/f8->f32:llama3-8b-kv:128/clamp",
+        "r2/f8/f8->f32:llama3-8b-kv:16/clamp",
+        "r2/f8/f8->f32:llama3-8b-kv:2048/clamp",
+        "r2/f8/f8->f32:llama3-8b-kv:512/clamp",
+        "r2/f8/f8->f32:llama3-8b-kv:64/clamp",
+        "r2/f8/f8->f32:llama3-8b-kv:8192/clamp",
+        "r2/f8/f8->f32:llama3-8b-q:128/clamp",
+        "r2/f8/f8->f32:llama3-8b-q:16/clamp",
+        "r2/f8/f8->f32:llama3-8b-q:2048/clamp",
+        "r2/f8/f8->f32:llama3-8b-q:512/clamp",
+        "r2/f8/f8->f32:llama3-8b-q:8192/clamp",
+        "r2/f8/f8->f32:qwen2.5-7b-down:128/clamp",
+        "r2/f8/f8->f32:qwen2.5-7b-down:16/clamp",
+        "r2/f8/f8->f32:qwen2.5-7b-down:2048/clamp",
+        "r2/f8/f8->f32:qwen2.5-7b-down:512/clamp",
+        "r2/f8/f8->f32:qwen2.5-7b-down:8192/clamp",
+        "r2/f8/f8->f32:qwen2.5-7b-gateup:128/clamp",
+        "r2/f8/f8->f32:qwen2.5-7b-gateup:16/clamp",
+        "r2/f8/f8->f32:qwen2.5-7b-gateup:2048/clamp",
+        "r2/f8/f8->f32:qwen2.5-7b-gateup:512/clamp",
+        "r2/f8/f8->f32:qwen2.5-7b-gateup:8192/clamp",
+        "strip-bench/down128/clamp",
+        "strip-bench/gate128/clamp",
+        "strip-bench/gate512/clamp",
+        "strip-bench/q128/clamp",
+        "task3_validate/llm_llama3-70b-q_M512_BBS/clamp",
+        "task3_validate/llm_llama3-8b-down_M128_BBS/clamp",
+        "task3_validate/llm_llama3-8b-down_M128_HHS/clamp",
+        "task3_validate/llm_llama3-8b-gateup_M128_BBS/clamp",
+        "task3_validate/llm_llama3-8b-gateup_M128_HHS/clamp",
+        "task3_validate/llm_llama3-8b-gateup_M16_BBS/clamp",
+        "task3_validate/llm_llama3-8b-gateup_M16_HHS/clamp",
+        "uso_col_ab_heur/llama3-70b-gateup:128/clamp",
+        "uso_col_ab_heur/llama3-70b-gateup:512/clamp",
+        "uso_col_ab_heur/llama3-70b-q:128/clamp",
+        "uso_col_ab_heur/llama3-70b-q:512/clamp",
+        "uso_col_ab_heur/llama3-8b-down:128/clamp",
+        "uso_col_ab_heur/llama3-8b-down:512/clamp",
+        "uso_col_ab_heur/llama3-8b-gateup:128/clamp",
+        "uso_col_ab_heur/llama3-8b-gateup:512/clamp",
+        "uso_col_ab_heur/llama3-8b-kv:128/clamp",
+        "uso_col_ab_heur/llama3-8b-kv:512/clamp",
+        "uso_col_ab_heur/llama3-8b-q:128/clamp",
+        "uso_col_ab_heur/llama3-8b-q:512/clamp",
+        "uso_col_ab_heur/qwen2.5-7b-down:128/clamp",
+        "uso_col_ab_heur/qwen2.5-7b-down:512/clamp",
+        "uso_col_ab_heur/qwen2.5-7b-gateup:128/clamp",
+        "uso_col_ab_heur/qwen2.5-7b-gateup:512/clamp",
+        "uso_col_ab_heur_kv_retest/llama3-8b-kv:128/clamp",
+        "uso_col_ab_heur_kv_retest/llama3-8b-kv:512/clamp",
+        "uso_col_ab_pin/llama3-70b-gateup:512/clamp",
+        "uso_col_ab_pin/llama3-70b-q:512/clamp",
+        "uso_col_ab_pin/llama3-8b-down:512/clamp",
+        "uso_col_ab_pin/llama3-8b-gateup:512/clamp",
+        "uso_col_ab_pin/llama3-8b-kv:512/clamp",
+        "uso_col_ab_pin/llama3-8b-q:512/clamp",
+        "uso_col_optb4c_ab/llama3-8b-down:128/clamp",
+        "uso_col_optb4c_ab/qwen2.5-7b-down:128/clamp",
+        "uso_col_optb_ab/llama3-8b-down:128/clamp",
+        "uso_col_optb_ab/qwen2.5-7b-down:128/clamp"
+      ],
+      "arch": [
+        "gfx1201"
+      ],
+      "null_failed": 2
     },
     {
       "edit": "column",
@@ -216,7 +2354,51 @@
         -28.8767,
         11.8077
       ],
-      "median_vs_clamp_pct": -0.547
+      "median_vs_clamp_pct": 0.652,
+      "id": "cx.column.axis-repair",
+      "edge_ids": [
+        "axis",
+        "mask",
+        "step",
+        "depth",
+        "shift",
+        "driver",
+        "pairs",
+        "bytes",
+        "pressure",
+        "reuse",
+        "rtime"
+      ],
+      "node_ids": [
+        "Coincidence",
+        "DepthU",
+        "Dtype",
+        "K",
+        "K_START_SPREAD",
+        "Latency",
+        "Reuse",
+        "StaggerU",
+        "StaggerUMapping",
+        "USO",
+        "strideShift"
+      ],
+      "row_keys": [
+        "r2-col/bf8/bf8->f32:llama3-8b-kv:512/column",
+        "r2-col/f16/f16->f16:llama3-8b-kv:2048/column",
+        "r2-col/f16/f16->f16:llama3-8b-kv:8192/column",
+        "r2-col/f8/bf8->f32:llama3-8b-kv:512/column",
+        "r2-col/f8/f8->f32:llama3-8b-kv:512/column",
+        "uso_col_ab_pin/llama3-70b-gateup:512/column",
+        "uso_col_ab_pin/llama3-70b-q:512/column",
+        "uso_col_ab_pin/llama3-8b-down:512/column",
+        "uso_col_ab_pin/llama3-8b-gateup:512/column",
+        "uso_col_ab_pin/llama3-8b-kv:512/column",
+        "uso_col_ab_pin/llama3-8b-q:512/column"
+      ],
+      "arch": [
+        "gfx1201"
+      ],
+      "null_failed": 0
     },
     {
       "edit": "column",
@@ -230,7 +2412,65 @@
         -2.1455,
         22.4381
       ],
-      "median_vs_clamp_pct": -11.7197
+      "median_vs_clamp_pct": -9.2074,
+      "id": "cx.column.mapping-identity",
+      "edge_ids": [
+        "axis",
+        "mask",
+        "step",
+        "depth",
+        "shift",
+        "driver",
+        "pairs",
+        "bytes",
+        "pressure",
+        "reuse",
+        "rtime"
+      ],
+      "node_ids": [
+        "Coincidence",
+        "DepthU",
+        "Dtype",
+        "K",
+        "K_START_SPREAD",
+        "Latency",
+        "Reuse",
+        "StaggerU",
+        "StaggerUMapping",
+        "USO",
+        "strideShift"
+      ],
+      "row_keys": [
+        "r2-col/f8/f8->f32:llama3-70b-q:128/column",
+        "r2-col/f8/f8->f32:llama3-8b-down:128/column",
+        "r2-col/f8/f8->f32:llama3-8b-gateup:128/column",
+        "r2-col/f8/f8->f32:llama3-8b-kv:128/column",
+        "r2-col/f8/f8->f32:llama3-8b-q:128/column",
+        "r2-col/f8/f8->f32:qwen2.5-7b-down:128/column",
+        "r2-col/f8/f8->f32:qwen2.5-7b-gateup:128/column",
+        "uso_col_ab_heur/llama3-70b-gateup:128/column",
+        "uso_col_ab_heur/llama3-70b-gateup:512/column",
+        "uso_col_ab_heur/llama3-70b-q:128/column",
+        "uso_col_ab_heur/llama3-70b-q:512/column",
+        "uso_col_ab_heur/llama3-8b-down:128/column",
+        "uso_col_ab_heur/llama3-8b-down:512/column",
+        "uso_col_ab_heur/llama3-8b-gateup:128/column",
+        "uso_col_ab_heur/llama3-8b-gateup:512/column",
+        "uso_col_ab_heur/llama3-8b-kv:128/column",
+        "uso_col_ab_heur/llama3-8b-kv:512/column",
+        "uso_col_ab_heur/llama3-8b-q:128/column",
+        "uso_col_ab_heur/llama3-8b-q:512/column",
+        "uso_col_ab_heur/qwen2.5-7b-down:128/column",
+        "uso_col_ab_heur/qwen2.5-7b-down:512/column",
+        "uso_col_ab_heur/qwen2.5-7b-gateup:128/column",
+        "uso_col_ab_heur/qwen2.5-7b-gateup:512/column",
+        "uso_col_ab_heur_kv_retest/llama3-8b-kv:128/column",
+        "uso_col_ab_heur_kv_retest/llama3-8b-kv:512/column"
+      ],
+      "arch": [
+        "gfx1201"
+      ],
+      "null_failed": 0
     },
     {
       "edit": "column",
@@ -244,20 +2484,322 @@
         -45.429,
         -1.287
       ],
-      "median_vs_clamp_pct": -36.9786
+      "median_vs_clamp_pct": -31.8388,
+      "id": "cx.column.previously-safe-flip",
+      "edge_ids": [
+        "axis",
+        "mask",
+        "step",
+        "depth",
+        "shift",
+        "driver",
+        "pairs",
+        "bytes",
+        "pressure",
+        "reuse",
+        "rtime"
+      ],
+      "node_ids": [
+        "Coincidence",
+        "DepthU",
+        "Dtype",
+        "K",
+        "K_START_SPREAD",
+        "Latency",
+        "Reuse",
+        "StaggerU",
+        "StaggerUMapping",
+        "USO",
+        "strideShift"
+      ],
+      "row_keys": [
+        "r2-col/bf8/bf8->f32:llama3-8b-down:64/column",
+        "r2-col/bf8/bf8->f32:llama3-8b-q:64/column",
+        "r2-col/bf8/bf8->f32:qwen2.5-7b-down:64/column",
+        "r2-col/bf8/bf8->f32:qwen2.5-7b-gateup:64/column",
+        "r2-col/f8/bf8->f32:llama3-8b-down:64/column",
+        "r2-col/f8/bf8->f32:llama3-8b-q:64/column",
+        "r2-col/f8/bf8->f32:qwen2.5-7b-gateup:64/column",
+        "r2-col/f8/f8->f32:llama3-8b-down:64/column",
+        "r2-col/f8/f8->f32:llama3-8b-q:64/column",
+        "r2-col/f8/f8->f32:qwen2.5-7b-down:64/column",
+        "r2-col/f8/f8->f32:qwen2.5-7b-gateup:64/column",
+        "uso_col_ab_pin/llama3-70b-gateup:128/column",
+        "uso_col_ab_pin/llama3-70b-q:128/column",
+        "uso_col_ab_pin/llama3-8b-down:128/column",
+        "uso_col_ab_pin/llama3-8b-gateup:128/column",
+        "uso_col_ab_pin/llama3-8b-kv:128/column",
+        "uso_col_ab_pin/llama3-8b-q:128/column"
+      ],
+      "arch": [
+        "gfx1201"
+      ],
+      "null_failed": 0
     },
     {
       "edit": "extent_rule",
-      "regime_filter": "extent_rule",
+      "regime_filter": "clamp bypass",
       "op": "rewire_edge",
       "path": "extent > column-risk gate > USO > K_START_SPREAD",
-      "n": 168,
+      "n": 28,
       "predicted_pct": 0.0,
-      "measured_pct": 0.027,
+      "measured_pct": -0.0035,
+      "measured_range_pct": [
+        -0.477,
+        0.647
+      ],
+      "id": "cx.extent_rule.clamp-bypass",
+      "edge_ids": [
+        "extent",
+        "clamp",
+        "mask",
+        "step",
+        "depth",
+        "shift",
+        "driver",
+        "pairs",
+        "bytes",
+        "pressure",
+        "reuse",
+        "rtime"
+      ],
+      "node_ids": [
+        "Coincidence",
+        "DepthU",
+        "Dtype",
+        "Extent",
+        "K",
+        "K_START_SPREAD",
+        "Latency",
+        "Reuse",
+        "StaggerU",
+        "StaggerUMapping",
+        "USO",
+        "strideShift"
+      ],
+      "row_keys": [
+        "r2/bf8/bf8->f32:llama3-70b-q:16/extent_rule",
+        "r2/bf8/bf8->f32:llama3-8b-down:16/extent_rule",
+        "r2/bf8/bf8->f32:llama3-8b-gateup:16/extent_rule",
+        "r2/bf8/bf8->f32:llama3-8b-kv:16/extent_rule",
+        "r2/bf8/bf8->f32:llama3-8b-q:16/extent_rule",
+        "r2/bf8/bf8->f32:qwen2.5-7b-down:16/extent_rule",
+        "r2/bf8/bf8->f32:qwen2.5-7b-gateup:16/extent_rule",
+        "r2/f16/f16->f16:llama3-70b-q:16/extent_rule",
+        "r2/f16/f16->f16:llama3-8b-down:16/extent_rule",
+        "r2/f16/f16->f16:llama3-8b-gateup:16/extent_rule",
+        "r2/f16/f16->f16:llama3-8b-kv:16/extent_rule",
+        "r2/f16/f16->f16:llama3-8b-q:16/extent_rule",
+        "r2/f16/f16->f16:qwen2.5-7b-down:16/extent_rule",
+        "r2/f16/f16->f16:qwen2.5-7b-gateup:16/extent_rule",
+        "r2/f8/bf8->f32:llama3-70b-q:16/extent_rule",
+        "r2/f8/bf8->f32:llama3-8b-down:16/extent_rule",
+        "r2/f8/bf8->f32:llama3-8b-gateup:16/extent_rule",
+        "r2/f8/bf8->f32:llama3-8b-kv:16/extent_rule",
+        "r2/f8/bf8->f32:llama3-8b-q:16/extent_rule",
+        "r2/f8/bf8->f32:qwen2.5-7b-down:16/extent_rule",
+        "r2/f8/bf8->f32:qwen2.5-7b-gateup:16/extent_rule",
+        "r2/f8/f8->f32:llama3-70b-q:16/extent_rule",
+        "r2/f8/f8->f32:llama3-8b-down:16/extent_rule",
+        "r2/f8/f8->f32:llama3-8b-gateup:16/extent_rule",
+        "r2/f8/f8->f32:llama3-8b-kv:16/extent_rule",
+        "r2/f8/f8->f32:llama3-8b-q:16/extent_rule",
+        "r2/f8/f8->f32:qwen2.5-7b-down:16/extent_rule",
+        "r2/f8/f8->f32:qwen2.5-7b-gateup:16/extent_rule"
+      ],
+      "arch": [
+        "gfx1201"
+      ],
+      "null_failed": 0
+    },
+    {
+      "edit": "extent_rule",
+      "regime_filter": "repeated clamp",
+      "op": "rewire_edge",
+      "path": "extent > column-risk gate > USO > K_START_SPREAD",
+      "n": 140,
+      "predicted_pct": 0.0764,
+      "measured_pct": 0.0945,
       "measured_range_pct": [
         -1.877,
         114.974
-      ]
+      ],
+      "median_vs_clamp_pct": 0.023,
+      "id": "cx.extent_rule.repeated-clamp",
+      "edge_ids": [
+        "extent",
+        "clamp",
+        "mask",
+        "step",
+        "depth",
+        "shift",
+        "driver",
+        "pairs",
+        "bytes",
+        "pressure",
+        "reuse",
+        "rtime"
+      ],
+      "node_ids": [
+        "Coincidence",
+        "DepthU",
+        "Dtype",
+        "Extent",
+        "K",
+        "K_START_SPREAD",
+        "Latency",
+        "Reuse",
+        "StaggerU",
+        "StaggerUMapping",
+        "USO",
+        "strideShift"
+      ],
+      "row_keys": [
+        "r2/bf8/bf8->f32:llama3-70b-q:128/extent_rule",
+        "r2/bf8/bf8->f32:llama3-70b-q:2048/extent_rule",
+        "r2/bf8/bf8->f32:llama3-70b-q:512/extent_rule",
+        "r2/bf8/bf8->f32:llama3-70b-q:64/extent_rule",
+        "r2/bf8/bf8->f32:llama3-70b-q:8192/extent_rule",
+        "r2/bf8/bf8->f32:llama3-8b-down:128/extent_rule",
+        "r2/bf8/bf8->f32:llama3-8b-down:2048/extent_rule",
+        "r2/bf8/bf8->f32:llama3-8b-down:512/extent_rule",
+        "r2/bf8/bf8->f32:llama3-8b-down:64/extent_rule",
+        "r2/bf8/bf8->f32:llama3-8b-down:8192/extent_rule",
+        "r2/bf8/bf8->f32:llama3-8b-gateup:128/extent_rule",
+        "r2/bf8/bf8->f32:llama3-8b-gateup:2048/extent_rule",
+        "r2/bf8/bf8->f32:llama3-8b-gateup:512/extent_rule",
+        "r2/bf8/bf8->f32:llama3-8b-gateup:64/extent_rule",
+        "r2/bf8/bf8->f32:llama3-8b-gateup:8192/extent_rule",
+        "r2/bf8/bf8->f32:llama3-8b-kv:128/extent_rule",
+        "r2/bf8/bf8->f32:llama3-8b-kv:2048/extent_rule",
+        "r2/bf8/bf8->f32:llama3-8b-kv:512/extent_rule",
+        "r2/bf8/bf8->f32:llama3-8b-kv:64/extent_rule",
+        "r2/bf8/bf8->f32:llama3-8b-kv:8192/extent_rule",
+        "r2/bf8/bf8->f32:llama3-8b-q:128/extent_rule",
+        "r2/bf8/bf8->f32:llama3-8b-q:2048/extent_rule",
+        "r2/bf8/bf8->f32:llama3-8b-q:512/extent_rule",
+        "r2/bf8/bf8->f32:llama3-8b-q:64/extent_rule",
+        "r2/bf8/bf8->f32:llama3-8b-q:8192/extent_rule",
+        "r2/bf8/bf8->f32:qwen2.5-7b-down:128/extent_rule",
+        "r2/bf8/bf8->f32:qwen2.5-7b-down:2048/extent_rule",
+        "r2/bf8/bf8->f32:qwen2.5-7b-down:512/extent_rule",
+        "r2/bf8/bf8->f32:qwen2.5-7b-down:64/extent_rule",
+        "r2/bf8/bf8->f32:qwen2.5-7b-down:8192/extent_rule",
+        "r2/bf8/bf8->f32:qwen2.5-7b-gateup:128/extent_rule",
+        "r2/bf8/bf8->f32:qwen2.5-7b-gateup:2048/extent_rule",
+        "r2/bf8/bf8->f32:qwen2.5-7b-gateup:512/extent_rule",
+        "r2/bf8/bf8->f32:qwen2.5-7b-gateup:64/extent_rule",
+        "r2/bf8/bf8->f32:qwen2.5-7b-gateup:8192/extent_rule",
+        "r2/f16/f16->f16:llama3-70b-q:128/extent_rule",
+        "r2/f16/f16->f16:llama3-70b-q:2048/extent_rule",
+        "r2/f16/f16->f16:llama3-70b-q:512/extent_rule",
+        "r2/f16/f16->f16:llama3-70b-q:64/extent_rule",
+        "r2/f16/f16->f16:llama3-70b-q:8192/extent_rule",
+        "r2/f16/f16->f16:llama3-8b-down:128/extent_rule",
+        "r2/f16/f16->f16:llama3-8b-down:2048/extent_rule",
+        "r2/f16/f16->f16:llama3-8b-down:512/extent_rule",
+        "r2/f16/f16->f16:llama3-8b-down:64/extent_rule",
+        "r2/f16/f16->f16:llama3-8b-down:8192/extent_rule",
+        "r2/f16/f16->f16:llama3-8b-gateup:128/extent_rule",
+        "r2/f16/f16->f16:llama3-8b-gateup:2048/extent_rule",
+        "r2/f16/f16->f16:llama3-8b-gateup:512/extent_rule",
+        "r2/f16/f16->f16:llama3-8b-gateup:64/extent_rule",
+        "r2/f16/f16->f16:llama3-8b-gateup:8192/extent_rule",
+        "r2/f16/f16->f16:llama3-8b-kv:128/extent_rule",
+        "r2/f16/f16->f16:llama3-8b-kv:2048/extent_rule",
+        "r2/f16/f16->f16:llama3-8b-kv:512/extent_rule",
+        "r2/f16/f16->f16:llama3-8b-kv:64/extent_rule",
+        "r2/f16/f16->f16:llama3-8b-kv:8192/extent_rule",
+        "r2/f16/f16->f16:llama3-8b-q:128/extent_rule",
+        "r2/f16/f16->f16:llama3-8b-q:2048/extent_rule",
+        "r2/f16/f16->f16:llama3-8b-q:512/extent_rule",
+        "r2/f16/f16->f16:llama3-8b-q:64/extent_rule",
+        "r2/f16/f16->f16:llama3-8b-q:8192/extent_rule",
+        "r2/f16/f16->f16:qwen2.5-7b-down:128/extent_rule",
+        "r2/f16/f16->f16:qwen2.5-7b-down:2048/extent_rule",
+        "r2/f16/f16->f16:qwen2.5-7b-down:512/extent_rule",
+        "r2/f16/f16->f16:qwen2.5-7b-down:64/extent_rule",
+        "r2/f16/f16->f16:qwen2.5-7b-down:8192/extent_rule",
+        "r2/f16/f16->f16:qwen2.5-7b-gateup:128/extent_rule",
+        "r2/f16/f16->f16:qwen2.5-7b-gateup:2048/extent_rule",
+        "r2/f16/f16->f16:qwen2.5-7b-gateup:512/extent_rule",
+        "r2/f16/f16->f16:qwen2.5-7b-gateup:64/extent_rule",
+        "r2/f16/f16->f16:qwen2.5-7b-gateup:8192/extent_rule",
+        "r2/f8/bf8->f32:llama3-70b-q:128/extent_rule",
+        "r2/f8/bf8->f32:llama3-70b-q:2048/extent_rule",
+        "r2/f8/bf8->f32:llama3-70b-q:512/extent_rule",
+        "r2/f8/bf8->f32:llama3-70b-q:64/extent_rule",
+        "r2/f8/bf8->f32:llama3-70b-q:8192/extent_rule",
+        "r2/f8/bf8->f32:llama3-8b-down:128/extent_rule",
+        "r2/f8/bf8->f32:llama3-8b-down:2048/extent_rule",
+        "r2/f8/bf8->f32:llama3-8b-down:512/extent_rule",
+        "r2/f8/bf8->f32:llama3-8b-down:64/extent_rule",
+        "r2/f8/bf8->f32:llama3-8b-down:8192/extent_rule",
+        "r2/f8/bf8->f32:llama3-8b-gateup:128/extent_rule",
+        "r2/f8/bf8->f32:llama3-8b-gateup:2048/extent_rule",
+        "r2/f8/bf8->f32:llama3-8b-gateup:512/extent_rule",
+        "r2/f8/bf8->f32:llama3-8b-gateup:64/extent_rule",
+        "r2/f8/bf8->f32:llama3-8b-gateup:8192/extent_rule",
+        "r2/f8/bf8->f32:llama3-8b-kv:128/extent_rule",
+        "r2/f8/bf8->f32:llama3-8b-kv:2048/extent_rule",
+        "r2/f8/bf8->f32:llama3-8b-kv:512/extent_rule",
+        "r2/f8/bf8->f32:llama3-8b-kv:64/extent_rule",
+        "r2/f8/bf8->f32:llama3-8b-kv:8192/extent_rule",
+        "r2/f8/bf8->f32:llama3-8b-q:128/extent_rule",
+        "r2/f8/bf8->f32:llama3-8b-q:2048/extent_rule",
+        "r2/f8/bf8->f32:llama3-8b-q:512/extent_rule",
+        "r2/f8/bf8->f32:llama3-8b-q:64/extent_rule",
+        "r2/f8/bf8->f32:llama3-8b-q:8192/extent_rule",
+        "r2/f8/bf8->f32:qwen2.5-7b-down:128/extent_rule",
+        "r2/f8/bf8->f32:qwen2.5-7b-down:2048/extent_rule",
+        "r2/f8/bf8->f32:qwen2.5-7b-down:512/extent_rule",
+        "r2/f8/bf8->f32:qwen2.5-7b-down:64/extent_rule",
+        "r2/f8/bf8->f32:qwen2.5-7b-down:8192/extent_rule",
+        "r2/f8/bf8->f32:qwen2.5-7b-gateup:128/extent_rule",
+        "r2/f8/bf8->f32:qwen2.5-7b-gateup:2048/extent_rule",
+        "r2/f8/bf8->f32:qwen2.5-7b-gateup:512/extent_rule",
+        "r2/f8/bf8->f32:qwen2.5-7b-gateup:64/extent_rule",
+        "r2/f8/bf8->f32:qwen2.5-7b-gateup:8192/extent_rule",
+        "r2/f8/f8->f32:llama3-70b-q:128/extent_rule",
+        "r2/f8/f8->f32:llama3-70b-q:2048/extent_rule",
+        "r2/f8/f8->f32:llama3-70b-q:512/extent_rule",
+        "r2/f8/f8->f32:llama3-70b-q:64/extent_rule",
+        "r2/f8/f8->f32:llama3-70b-q:8192/extent_rule",
+        "r2/f8/f8->f32:llama3-8b-down:128/extent_rule",
+        "r2/f8/f8->f32:llama3-8b-down:2048/extent_rule",
+        "r2/f8/f8->f32:llama3-8b-down:512/extent_rule",
+        "r2/f8/f8->f32:llama3-8b-down:64/extent_rule",
+        "r2/f8/f8->f32:llama3-8b-down:8192/extent_rule",
+        "r2/f8/f8->f32:llama3-8b-gateup:128/extent_rule",
+        "r2/f8/f8->f32:llama3-8b-gateup:2048/extent_rule",
+        "r2/f8/f8->f32:llama3-8b-gateup:512/extent_rule",
+        "r2/f8/f8->f32:llama3-8b-gateup:64/extent_rule",
+        "r2/f8/f8->f32:llama3-8b-gateup:8192/extent_rule",
+        "r2/f8/f8->f32:llama3-8b-kv:128/extent_rule",
+        "r2/f8/f8->f32:llama3-8b-kv:2048/extent_rule",
+        "r2/f8/f8->f32:llama3-8b-kv:512/extent_rule",
+        "r2/f8/f8->f32:llama3-8b-kv:64/extent_rule",
+        "r2/f8/f8->f32:llama3-8b-kv:8192/extent_rule",
+        "r2/f8/f8->f32:llama3-8b-q:128/extent_rule",
+        "r2/f8/f8->f32:llama3-8b-q:2048/extent_rule",
+        "r2/f8/f8->f32:llama3-8b-q:512/extent_rule",
+        "r2/f8/f8->f32:llama3-8b-q:64/extent_rule",
+        "r2/f8/f8->f32:llama3-8b-q:8192/extent_rule",
+        "r2/f8/f8->f32:qwen2.5-7b-down:128/extent_rule",
+        "r2/f8/f8->f32:qwen2.5-7b-down:2048/extent_rule",
+        "r2/f8/f8->f32:qwen2.5-7b-down:512/extent_rule",
+        "r2/f8/f8->f32:qwen2.5-7b-down:64/extent_rule",
+        "r2/f8/f8->f32:qwen2.5-7b-down:8192/extent_rule",
+        "r2/f8/f8->f32:qwen2.5-7b-gateup:128/extent_rule",
+        "r2/f8/f8->f32:qwen2.5-7b-gateup:2048/extent_rule",
+        "r2/f8/f8->f32:qwen2.5-7b-gateup:512/extent_rule",
+        "r2/f8/f8->f32:qwen2.5-7b-gateup:64/extent_rule",
+        "r2/f8/f8->f32:qwen2.5-7b-gateup:8192/extent_rule"
+      ],
+      "arch": [
+        "gfx1201"
+      ],
+      "null_failed": 0
     },
     {
       "edit": "hybrid_static",
@@ -270,7 +2812,43 @@
       "measured_range_pct": [
         -63.1,
         45.69
-      ]
+      ],
+      "id": "cx.hybrid_static.hybrid_static",
+      "edge_ids": [
+        "static",
+        "workers",
+        "fill",
+        "auto",
+        "tail",
+        "ctime"
+      ],
+      "node_ids": [
+        "CU",
+        "Critical",
+        "GlobalSplitU",
+        "Grid",
+        "Latency",
+        "StreamK",
+        "WorkAssignment"
+      ],
+      "row_keys": [
+        "p2-gfx950/10/hybrid_static",
+        "p2-gfx950/11/hybrid_static",
+        "p2-gfx950/25/hybrid_static",
+        "p2-gfx950/26/hybrid_static",
+        "p2-gfx950/28/hybrid_static",
+        "p2-gfx950/29/hybrid_static",
+        "p2-gfx950/30/hybrid_static",
+        "p2-gfx950/5/hybrid_static",
+        "p2-gfx950/6/hybrid_static",
+        "p2-gfx950/7/hybrid_static",
+        "p2-gfx950/8/hybrid_static",
+        "p2-gfx950/9/hybrid_static"
+      ],
+      "arch": [
+        "gfx950"
+      ],
+      "null_failed": 0
     },
     {
       "edit": "map0",
@@ -284,7 +2862,52 @@
         -27.7106,
         17.34
       ],
-      "median_vs_clamp_pct": -0.4114
+      "median_vs_clamp_pct": -0.4114,
+      "id": "cx.map0.axis-repair",
+      "edge_ids": [
+        "axis",
+        "mask",
+        "step",
+        "depth",
+        "shift",
+        "driver",
+        "pairs",
+        "bytes",
+        "pressure",
+        "reuse",
+        "rtime"
+      ],
+      "node_ids": [
+        "Coincidence",
+        "DepthU",
+        "Dtype",
+        "K",
+        "K_START_SPREAD",
+        "Latency",
+        "Reuse",
+        "StaggerU",
+        "StaggerUMapping",
+        "USO",
+        "strideShift"
+      ],
+      "row_keys": [
+        "graph_delta_pin/llama3-70b-gateup:512/map0",
+        "graph_delta_pin/llama3-70b-q:512/map0",
+        "graph_delta_pin/llama3-8b-down:512/map0",
+        "graph_delta_pin/llama3-8b-gateup:512/map0",
+        "graph_delta_pin/llama3-8b-kv:512/map0",
+        "graph_delta_pin/llama3-8b-q:512/map0",
+        "uso_col_ab_pin/llama3-70b-gateup:512/map0",
+        "uso_col_ab_pin/llama3-70b-q:512/map0",
+        "uso_col_ab_pin/llama3-8b-down:512/map0",
+        "uso_col_ab_pin/llama3-8b-gateup:512/map0",
+        "uso_col_ab_pin/llama3-8b-kv:512/map0",
+        "uso_col_ab_pin/llama3-8b-q:512/map0"
+      ],
+      "arch": [
+        "gfx1201"
+      ],
+      "null_failed": 0
     },
     {
       "edit": "map0",
@@ -298,7 +2921,55 @@
         -5.1296,
         2.9492
       ],
-      "median_vs_clamp_pct": -4.5522
+      "median_vs_clamp_pct": -4.5522,
+      "id": "cx.map0.mapping-identity",
+      "edge_ids": [
+        "axis",
+        "mask",
+        "step",
+        "depth",
+        "shift",
+        "driver",
+        "pairs",
+        "bytes",
+        "pressure",
+        "reuse",
+        "rtime"
+      ],
+      "node_ids": [
+        "Coincidence",
+        "DepthU",
+        "Dtype",
+        "K",
+        "K_START_SPREAD",
+        "Latency",
+        "Reuse",
+        "StaggerU",
+        "StaggerUMapping",
+        "USO",
+        "strideShift"
+      ],
+      "row_keys": [
+        "graph_delta_ab/llama3-70b-gateup:128/map0",
+        "graph_delta_ab/llama3-70b-gateup:512/map0",
+        "graph_delta_ab/llama3-70b-q:128/map0",
+        "graph_delta_ab/llama3-70b-q:512/map0",
+        "graph_delta_ab/llama3-8b-down:128/map0",
+        "graph_delta_ab/llama3-8b-down:512/map0",
+        "graph_delta_ab/llama3-8b-gateup:128/map0",
+        "graph_delta_ab/llama3-8b-gateup:512/map0",
+        "graph_delta_ab/llama3-8b-kv:128/map0",
+        "graph_delta_ab/llama3-8b-q:128/map0",
+        "graph_delta_ab/llama3-8b-q:512/map0",
+        "graph_delta_ab/qwen2.5-7b-down:128/map0",
+        "graph_delta_ab/qwen2.5-7b-down:512/map0",
+        "graph_delta_ab/qwen2.5-7b-gateup:128/map0",
+        "graph_delta_ab/qwen2.5-7b-gateup:512/map0"
+      ],
+      "arch": [
+        "gfx1201"
+      ],
+      "null_failed": 0
     },
     {
       "edit": "map0",
@@ -312,7 +2983,50 @@
         -40.6098,
         -7.5119
       ],
-      "median_vs_clamp_pct": -31.868
+      "median_vs_clamp_pct": -31.868,
+      "id": "cx.map0.previously-safe-flip",
+      "edge_ids": [
+        "axis",
+        "mask",
+        "step",
+        "depth",
+        "shift",
+        "driver",
+        "pairs",
+        "bytes",
+        "pressure",
+        "reuse",
+        "rtime"
+      ],
+      "node_ids": [
+        "Coincidence",
+        "DepthU",
+        "Dtype",
+        "K",
+        "K_START_SPREAD",
+        "Latency",
+        "Reuse",
+        "StaggerU",
+        "StaggerUMapping",
+        "USO",
+        "strideShift"
+      ],
+      "row_keys": [
+        "graph_delta_pin/llama3-70b-q:128/map0",
+        "graph_delta_pin/llama3-8b-down:128/map0",
+        "graph_delta_pin/llama3-8b-gateup:128/map0",
+        "graph_delta_pin/llama3-8b-q:128/map0",
+        "uso_col_ab_pin/llama3-70b-gateup:128/map0",
+        "uso_col_ab_pin/llama3-70b-q:128/map0",
+        "uso_col_ab_pin/llama3-8b-down:128/map0",
+        "uso_col_ab_pin/llama3-8b-gateup:128/map0",
+        "uso_col_ab_pin/llama3-8b-kv:128/map0",
+        "uso_col_ab_pin/llama3-8b-q:128/map0"
+      ],
+      "arch": [
+        "gfx1201"
+      ],
+      "null_failed": 0
     },
     {
       "edit": "map1",
@@ -326,7 +3040,55 @@
         -6.8096,
         67.6173
       ],
-      "median_vs_clamp_pct": -0.0718
+      "median_vs_clamp_pct": -0.0718,
+      "id": "cx.map1.axis-repair",
+      "edge_ids": [
+        "axis",
+        "mask",
+        "step",
+        "depth",
+        "shift",
+        "driver",
+        "pairs",
+        "bytes",
+        "pressure",
+        "reuse",
+        "rtime"
+      ],
+      "node_ids": [
+        "Coincidence",
+        "DepthU",
+        "Dtype",
+        "K",
+        "K_START_SPREAD",
+        "Latency",
+        "Reuse",
+        "StaggerU",
+        "StaggerUMapping",
+        "USO",
+        "strideShift"
+      ],
+      "row_keys": [
+        "graph_delta_ab/llama3-70b-gateup:128/map1",
+        "graph_delta_ab/llama3-70b-gateup:512/map1",
+        "graph_delta_ab/llama3-70b-q:128/map1",
+        "graph_delta_ab/llama3-70b-q:512/map1",
+        "graph_delta_ab/llama3-8b-down:128/map1",
+        "graph_delta_ab/llama3-8b-down:512/map1",
+        "graph_delta_ab/llama3-8b-gateup:128/map1",
+        "graph_delta_ab/llama3-8b-gateup:512/map1",
+        "graph_delta_ab/llama3-8b-kv:128/map1",
+        "graph_delta_ab/llama3-8b-q:128/map1",
+        "graph_delta_ab/llama3-8b-q:512/map1",
+        "graph_delta_ab/qwen2.5-7b-down:128/map1",
+        "graph_delta_ab/qwen2.5-7b-down:512/map1",
+        "graph_delta_ab/qwen2.5-7b-gateup:128/map1",
+        "graph_delta_ab/qwen2.5-7b-gateup:512/map1"
+      ],
+      "arch": [
+        "gfx1201"
+      ],
+      "null_failed": 0
     },
     {
       "edit": "map1",
@@ -340,7 +3102,50 @@
         -2.8454,
         4.6905
       ],
-      "median_vs_clamp_pct": -0.0024
+      "median_vs_clamp_pct": -0.0024,
+      "id": "cx.map1.mapping-identity",
+      "edge_ids": [
+        "axis",
+        "mask",
+        "step",
+        "depth",
+        "shift",
+        "driver",
+        "pairs",
+        "bytes",
+        "pressure",
+        "reuse",
+        "rtime"
+      ],
+      "node_ids": [
+        "Coincidence",
+        "DepthU",
+        "Dtype",
+        "K",
+        "K_START_SPREAD",
+        "Latency",
+        "Reuse",
+        "StaggerU",
+        "StaggerUMapping",
+        "USO",
+        "strideShift"
+      ],
+      "row_keys": [
+        "graph_delta_pin/llama3-70b-gateup:512/map1",
+        "graph_delta_pin/llama3-70b-q:128/map1",
+        "graph_delta_pin/llama3-70b-q:512/map1",
+        "graph_delta_pin/llama3-8b-down:128/map1",
+        "graph_delta_pin/llama3-8b-down:512/map1",
+        "graph_delta_pin/llama3-8b-gateup:128/map1",
+        "graph_delta_pin/llama3-8b-gateup:512/map1",
+        "graph_delta_pin/llama3-8b-kv:512/map1",
+        "graph_delta_pin/llama3-8b-q:128/map1",
+        "graph_delta_pin/llama3-8b-q:512/map1"
+      ],
+      "arch": [
+        "gfx1201"
+      ],
+      "null_failed": 0
     },
     {
       "edit": "panel",
@@ -354,7 +3159,59 @@
         -10.5325,
         1.1356
       ],
-      "median_vs_clamp_pct": -30.6695
+      "median_vs_clamp_pct": -30.6695,
+      "id": "cx.panel.panel",
+      "edge_ids": [
+        "clamp",
+        "pitchA",
+        "gaps",
+        "ltime",
+        "mask",
+        "step",
+        "depth",
+        "shift",
+        "driver",
+        "pairs",
+        "bytes",
+        "pressure",
+        "reuse",
+        "rtime"
+      ],
+      "node_ids": [
+        "Coincidence",
+        "DepthU",
+        "Dtype",
+        "K",
+        "K_START_SPREAD",
+        "Latency",
+        "Locality",
+        "PanelPitchA",
+        "Reuse",
+        "StaggerU",
+        "StaggerUMapping",
+        "USO",
+        "strideShift"
+      ],
+      "row_keys": [
+        "panel-384/gate128/panel",
+        "panel-384/q128/panel",
+        "panel-96/down128/panel",
+        "panel-96/gate128/panel",
+        "panel-96/gate512/panel",
+        "panel-96/q128/panel",
+        "pitch-bench/down128/panel",
+        "pitch-bench/gate128/panel",
+        "pitch-bench/gate512/panel",
+        "pitch-bench/q128/panel",
+        "strip-bench/down128/panel",
+        "strip-bench/gate128/panel",
+        "strip-bench/gate512/panel",
+        "strip-bench/q128/panel"
+      ],
+      "arch": [
+        "gfx1201"
+      ],
+      "null_failed": 2
     },
     {
       "edit": "pitch",
@@ -368,7 +3225,52 @@
         -4.2346,
         2.0714
       ],
-      "median_vs_clamp_pct": -27.1106
+      "median_vs_clamp_pct": -27.1106,
+      "id": "cx.pitch.pitch",
+      "edge_ids": [
+        "pitchB",
+        "padding",
+        "clamp",
+        "pitchA",
+        "gaps",
+        "ltime",
+        "mask",
+        "step",
+        "depth",
+        "shift",
+        "driver",
+        "pairs",
+        "bytes",
+        "pressure",
+        "reuse",
+        "rtime"
+      ],
+      "node_ids": [
+        "Coincidence",
+        "DepthU",
+        "Dtype",
+        "K",
+        "K_START_SPREAD",
+        "Latency",
+        "Locality",
+        "PanelPitchA",
+        "PitchB",
+        "Reuse",
+        "StaggerU",
+        "StaggerUMapping",
+        "USO",
+        "strideShift"
+      ],
+      "row_keys": [
+        "pitch-bench/down128/pitch",
+        "pitch-bench/gate128/pitch",
+        "pitch-bench/gate512/pitch",
+        "pitch-bench/q128/pitch"
+      ],
+      "arch": [
+        "gfx1201"
+      ],
+      "null_failed": 1
     },
     {
       "edit": "pitch+withAB",
@@ -383,7 +3285,56 @@
         190.727
       ],
       "median_vs_clamp_pct": 98.262,
-      "median_standalone_pack_us": 393.0388
+      "median_standalone_pack_us": 393.0388,
+      "id": "cx.pitch+withAB.pitch+withAB",
+      "edge_ids": [
+        "pitchB",
+        "padding",
+        "pack",
+        "ttime",
+        "clamp",
+        "pitchA",
+        "gaps",
+        "ltime",
+        "mask",
+        "step",
+        "depth",
+        "shift",
+        "driver",
+        "pairs",
+        "bytes",
+        "pressure",
+        "reuse",
+        "rtime"
+      ],
+      "node_ids": [
+        "Coincidence",
+        "DepthU",
+        "Dtype",
+        "K",
+        "K_START_SPREAD",
+        "Latency",
+        "Locality",
+        "Pack",
+        "PanelPitchA",
+        "PitchB",
+        "Reuse",
+        "StaggerU",
+        "StaggerUMapping",
+        "Traffic",
+        "USO",
+        "strideShift"
+      ],
+      "row_keys": [
+        "pitch-cost/down128/pitch+withAB",
+        "pitch-cost/gate128/pitch+withAB",
+        "pitch-cost/gate512/pitch+withAB",
+        "pitch-cost/q128/pitch+withAB"
+      ],
+      "arch": [
+        "gfx1201"
+      ],
+      "null_failed": 0
     },
     {
       "edit": "pitch+withB",
@@ -398,7 +3349,56 @@
         6.0377
       ],
       "median_vs_clamp_pct": -24.5979,
-      "median_standalone_pack_us": 4.9441
+      "median_standalone_pack_us": 4.9441,
+      "id": "cx.pitch+withB.pitch+withB",
+      "edge_ids": [
+        "pitchB",
+        "padding",
+        "pack",
+        "ttime",
+        "clamp",
+        "pitchA",
+        "gaps",
+        "ltime",
+        "mask",
+        "step",
+        "depth",
+        "shift",
+        "driver",
+        "pairs",
+        "bytes",
+        "pressure",
+        "reuse",
+        "rtime"
+      ],
+      "node_ids": [
+        "Coincidence",
+        "DepthU",
+        "Dtype",
+        "K",
+        "K_START_SPREAD",
+        "Latency",
+        "Locality",
+        "Pack",
+        "PanelPitchA",
+        "PitchB",
+        "Reuse",
+        "StaggerU",
+        "StaggerUMapping",
+        "Traffic",
+        "USO",
+        "strideShift"
+      ],
+      "row_keys": [
+        "pitch-cost/down128/pitch+withB",
+        "pitch-cost/gate128/pitch+withB",
+        "pitch-cost/gate512/pitch+withB",
+        "pitch-cost/q128/pitch+withB"
+      ],
+      "arch": [
+        "gfx1201"
+      ],
+      "null_failed": 0
     },
     {
       "edit": "queue",
@@ -411,7 +3411,38 @@
       "measured_range_pct": [
         -40.1371,
         6.8662
-      ]
+      ],
+      "id": "cx.queue.queue",
+      "edge_ids": [
+        "dynamic",
+        "claims",
+        "qtime",
+        "workers",
+        "fill",
+        "auto",
+        "tail",
+        "ctime"
+      ],
+      "node_ids": [
+        "CU",
+        "Critical",
+        "DynamicWorkQueue",
+        "GlobalSplitU",
+        "Grid",
+        "Latency",
+        "Tickets",
+        "WorkAssignment"
+      ],
+      "row_keys": [
+        "ws/12/queue",
+        "ws/24/queue",
+        "ws/3/queue",
+        "ws/8/queue"
+      ],
+      "arch": [
+        "gfx942"
+      ],
+      "null_failed": 0
     },
     {
       "edit": "shift0",
@@ -424,7 +3455,39 @@
       "measured_range_pct": [
         -5.4069,
         -5.4069
-      ]
+      ],
+      "id": "cx.shift0.shift0",
+      "edge_ids": [
+        "mask",
+        "step",
+        "depth",
+        "shift",
+        "driver",
+        "pairs",
+        "bytes",
+        "pressure",
+        "reuse",
+        "rtime"
+      ],
+      "node_ids": [
+        "Coincidence",
+        "DepthU",
+        "Dtype",
+        "K",
+        "K_START_SPREAD",
+        "Latency",
+        "Reuse",
+        "StaggerU",
+        "StaggerUMapping",
+        "strideShift"
+      ],
+      "row_keys": [
+        "e3/shift:shift0/shift0"
+      ],
+      "arch": [
+        "gfx1201"
+      ],
+      "null_failed": 0
     },
     {
       "edit": "shift2",
@@ -437,7 +3500,39 @@
       "measured_range_pct": [
         7.2253,
         7.2253
-      ]
+      ],
+      "id": "cx.shift2.shift2",
+      "edge_ids": [
+        "mask",
+        "step",
+        "depth",
+        "shift",
+        "driver",
+        "pairs",
+        "bytes",
+        "pressure",
+        "reuse",
+        "rtime"
+      ],
+      "node_ids": [
+        "Coincidence",
+        "DepthU",
+        "Dtype",
+        "K",
+        "K_START_SPREAD",
+        "Latency",
+        "Reuse",
+        "StaggerU",
+        "StaggerUMapping",
+        "strideShift"
+      ],
+      "row_keys": [
+        "e3/shift:shift2/shift2"
+      ],
+      "arch": [
+        "gfx1201"
+      ],
+      "null_failed": 0
     },
     {
       "edit": "shift3",
@@ -450,7 +3545,39 @@
       "measured_range_pct": [
         -0.216,
         -0.216
-      ]
+      ],
+      "id": "cx.shift3.shift3",
+      "edge_ids": [
+        "mask",
+        "step",
+        "depth",
+        "shift",
+        "driver",
+        "pairs",
+        "bytes",
+        "pressure",
+        "reuse",
+        "rtime"
+      ],
+      "node_ids": [
+        "Coincidence",
+        "DepthU",
+        "Dtype",
+        "K",
+        "K_START_SPREAD",
+        "Latency",
+        "Reuse",
+        "StaggerU",
+        "StaggerUMapping",
+        "strideShift"
+      ],
+      "row_keys": [
+        "e3/shift:shift3/shift3"
+      ],
+      "arch": [
+        "gfx1201"
+      ],
+      "null_failed": 0
     },
     {
       "edit": "sk3",
@@ -463,7 +3590,38 @@
       "measured_range_pct": [
         -21.09,
         33.58
-      ]
+      ],
+      "id": "cx.sk3.auto-GSU",
+      "edge_ids": [
+        "static",
+        "workers",
+        "fill",
+        "auto",
+        "tail",
+        "ctime"
+      ],
+      "node_ids": [
+        "CU",
+        "Critical",
+        "GlobalSplitU",
+        "Grid",
+        "Latency",
+        "StreamK",
+        "WorkAssignment"
+      ],
+      "row_keys": [
+        "p2-gfx942/40/sk3",
+        "p2-gfx942/41/sk3",
+        "p2-gfx942/42/sk3",
+        "p2-gfx942/43/sk3",
+        "p2-gfx942/44/sk3",
+        "p2-gfx942/45/sk3",
+        "p2-gfx942/46/sk3"
+      ],
+      "arch": [
+        "gfx942"
+      ],
+      "null_failed": 0
     },
     {
       "edit": "sk3",
@@ -476,7 +3634,64 @@
       "measured_range_pct": [
         -85.9,
         44.3
-      ]
+      ],
+      "id": "cx.sk3.static-edit",
+      "edge_ids": [
+        "static",
+        "workers",
+        "fill",
+        "auto",
+        "tail",
+        "ctime"
+      ],
+      "node_ids": [
+        "CU",
+        "Critical",
+        "GlobalSplitU",
+        "Grid",
+        "Latency",
+        "StreamK",
+        "WorkAssignment"
+      ],
+      "row_keys": [
+        "p2-gfx942/11/sk3",
+        "p2-gfx942/12/sk3",
+        "p2-gfx942/14/sk3",
+        "p2-gfx942/15/sk3",
+        "p2-gfx942/16/sk3",
+        "p2-gfx942/19/sk3",
+        "p2-gfx942/21/sk3",
+        "p2-gfx942/22/sk3",
+        "p2-gfx942/24/sk3",
+        "p2-gfx942/25/sk3",
+        "p2-gfx942/26/sk3",
+        "p2-gfx942/27/sk3",
+        "p2-gfx942/3/sk3",
+        "p2-gfx942/30/sk3",
+        "p2-gfx942/31/sk3",
+        "p2-gfx942/36/sk3",
+        "p2-gfx942/6/sk3",
+        "p2-gfx942/7/sk3",
+        "p2-gfx942/8/sk3",
+        "p2-gfx950/10/sk3",
+        "p2-gfx950/11/sk3",
+        "p2-gfx950/2/sk3",
+        "p2-gfx950/25/sk3",
+        "p2-gfx950/26/sk3",
+        "p2-gfx950/28/sk3",
+        "p2-gfx950/29/sk3",
+        "p2-gfx950/30/sk3",
+        "p2-gfx950/5/sk3",
+        "p2-gfx950/6/sk3",
+        "p2-gfx950/7/sk3",
+        "p2-gfx950/8/sk3",
+        "p2-gfx950/9/sk3"
+      ],
+      "arch": [
+        "gfx942",
+        "gfx950"
+      ],
+      "null_failed": 0
     },
     {
       "edit": "steal",
@@ -489,7 +3704,40 @@
       "measured_range_pct": [
         -37.834,
         6.7832
-      ]
+      ],
+      "id": "cx.steal.steal",
+      "edge_ids": [
+        "steal",
+        "dynamic",
+        "claims",
+        "qtime",
+        "workers",
+        "fill",
+        "auto",
+        "tail",
+        "ctime"
+      ],
+      "node_ids": [
+        "CU",
+        "Critical",
+        "DynamicWorkQueue",
+        "GlobalSplitU",
+        "Grid",
+        "Latency",
+        "Tickets",
+        "WorkAssignment",
+        "WorkQueueStealing"
+      ],
+      "row_keys": [
+        "ws/12/steal",
+        "ws/24/steal",
+        "ws/3/steal",
+        "ws/8/steal"
+      ],
+      "arch": [
+        "gfx942"
+      ],
+      "null_failed": 0
     },
     {
       "edit": "steal_increment",
@@ -502,7 +3750,40 @@
       "measured_range_pct": [
         -0.0777,
         3.8473
-      ]
+      ],
+      "id": "cx.steal_increment.steal_increment",
+      "edge_ids": [
+        "steal",
+        "dynamic",
+        "claims",
+        "qtime",
+        "workers",
+        "fill",
+        "auto",
+        "tail",
+        "ctime"
+      ],
+      "node_ids": [
+        "CU",
+        "Critical",
+        "DynamicWorkQueue",
+        "GlobalSplitU",
+        "Grid",
+        "Latency",
+        "Tickets",
+        "WorkAssignment",
+        "WorkQueueStealing"
+      ],
+      "row_keys": [
+        "ws/12/steal_increment",
+        "ws/24/steal_increment",
+        "ws/3/steal_increment",
+        "ws/8/steal_increment"
+      ],
+      "arch": [
+        "gfx942"
+      ],
+      "null_failed": 0
     },
     {
       "edit": "strip",
@@ -516,7 +3797,51 @@
         -10.6707,
         0.3028
       ],
-      "median_vs_clamp_pct": -31.7568
+      "median_vs_clamp_pct": -31.7568,
+      "id": "cx.strip.strip",
+      "edge_ids": [
+        "strip",
+        "clamp",
+        "pitchA",
+        "gaps",
+        "ltime",
+        "mask",
+        "step",
+        "depth",
+        "shift",
+        "driver",
+        "pairs",
+        "bytes",
+        "pressure",
+        "reuse",
+        "rtime"
+      ],
+      "node_ids": [
+        "Coincidence",
+        "DepthU",
+        "Dtype",
+        "K",
+        "K_START_SPREAD",
+        "Latency",
+        "Locality",
+        "PanelPitchA",
+        "Reuse",
+        "StaggerU",
+        "StaggerUMapping",
+        "StripA",
+        "USO",
+        "strideShift"
+      ],
+      "row_keys": [
+        "strip-bench/down128/strip",
+        "strip-bench/gate128/strip",
+        "strip-bench/gate512/strip",
+        "strip-bench/q128/strip"
+      ],
+      "arch": [
+        "gfx1201"
+      ],
+      "null_failed": 1
     },
     {
       "edit": "strip+withA",
@@ -531,7 +3856,55 @@
         185.3036
       ],
       "median_vs_clamp_pct": 88.3471,
-      "median_standalone_pack_us": 392.362
+      "median_standalone_pack_us": 392.362,
+      "id": "cx.strip+withA.strip+withA",
+      "edge_ids": [
+        "strip",
+        "pack",
+        "ttime",
+        "clamp",
+        "pitchA",
+        "gaps",
+        "ltime",
+        "mask",
+        "step",
+        "depth",
+        "shift",
+        "driver",
+        "pairs",
+        "bytes",
+        "pressure",
+        "reuse",
+        "rtime"
+      ],
+      "node_ids": [
+        "Coincidence",
+        "DepthU",
+        "Dtype",
+        "K",
+        "K_START_SPREAD",
+        "Latency",
+        "Locality",
+        "Pack",
+        "PanelPitchA",
+        "Reuse",
+        "StaggerU",
+        "StaggerUMapping",
+        "StripA",
+        "Traffic",
+        "USO",
+        "strideShift"
+      ],
+      "row_keys": [
+        "strip-cost/down128/strip+withA",
+        "strip-cost/gate128/strip+withA",
+        "strip-cost/gate512/strip+withA",
+        "strip-cost/q128/strip+withA"
+      ],
+      "arch": [
+        "gfx1201"
+      ],
+      "null_failed": 2
     },
     {
       "edit": "su0_pick1",
@@ -544,7 +3917,54 @@
       "measured_range_pct": [
         14.7454,
         315.1473
-      ]
+      ],
+      "id": "cx.su0_pick1.su0_pick1",
+      "edge_ids": [
+        "macrotile0",
+        "macrotile1",
+        "depthu",
+        "ctime",
+        "clamp",
+        "mask",
+        "step",
+        "depth",
+        "shift",
+        "driver",
+        "pairs",
+        "bytes",
+        "pressure",
+        "reuse",
+        "rtime"
+      ],
+      "node_ids": [
+        "Coincidence",
+        "Critical",
+        "DepthU",
+        "Dtype",
+        "K",
+        "K_START_SPREAD",
+        "Latency",
+        "MacroTile0",
+        "MacroTile1",
+        "Reuse",
+        "StaggerU",
+        "StaggerUMapping",
+        "USO",
+        "strideShift"
+      ],
+      "row_keys": [
+        "graph_edit_v2_raw/llm_llama3-70b-q_M512_BBS/su0_pick1",
+        "graph_edit_v2_raw/llm_llama3-8b-down_M128_BBS/su0_pick1",
+        "graph_edit_v2_raw/llm_llama3-8b-down_M128_HHS/su0_pick1",
+        "graph_edit_v2_raw/llm_llama3-8b-gateup_M128_BBS/su0_pick1",
+        "graph_edit_v2_raw/llm_llama3-8b-gateup_M128_HHS/su0_pick1",
+        "graph_edit_v2_raw/llm_llama3-8b-gateup_M16_BBS/su0_pick1",
+        "graph_edit_v2_raw/llm_llama3-8b-gateup_M16_HHS/su0_pick1"
+      ],
+      "arch": [
+        "gfx1201"
+      ],
+      "null_failed": 0
     },
     {
       "edit": "su0_pick2",
@@ -557,7 +3977,54 @@
       "measured_range_pct": [
         -1.0346,
         105.1651
-      ]
+      ],
+      "id": "cx.su0_pick2.su0_pick2",
+      "edge_ids": [
+        "macrotile0",
+        "macrotile1",
+        "depthu",
+        "ctime",
+        "clamp",
+        "mask",
+        "step",
+        "depth",
+        "shift",
+        "driver",
+        "pairs",
+        "bytes",
+        "pressure",
+        "reuse",
+        "rtime"
+      ],
+      "node_ids": [
+        "Coincidence",
+        "Critical",
+        "DepthU",
+        "Dtype",
+        "K",
+        "K_START_SPREAD",
+        "Latency",
+        "MacroTile0",
+        "MacroTile1",
+        "Reuse",
+        "StaggerU",
+        "StaggerUMapping",
+        "USO",
+        "strideShift"
+      ],
+      "row_keys": [
+        "graph_edit_v2_raw/llm_llama3-70b-q_M512_BBS/su0_pick2",
+        "graph_edit_v2_raw/llm_llama3-8b-down_M128_BBS/su0_pick2",
+        "graph_edit_v2_raw/llm_llama3-8b-down_M128_HHS/su0_pick2",
+        "graph_edit_v2_raw/llm_llama3-8b-gateup_M128_BBS/su0_pick2",
+        "graph_edit_v2_raw/llm_llama3-8b-gateup_M128_HHS/su0_pick2",
+        "graph_edit_v2_raw/llm_llama3-8b-gateup_M16_BBS/su0_pick2",
+        "graph_edit_v2_raw/llm_llama3-8b-gateup_M16_HHS/su0_pick2"
+      ],
+      "arch": [
+        "gfx1201"
+      ],
+      "null_failed": 0
     },
     {
       "edit": "su0_pick3",
@@ -570,7 +4037,53 @@
       "measured_range_pct": [
         -2.6097,
         15.0603
-      ]
+      ],
+      "id": "cx.su0_pick3.su0_pick3",
+      "edge_ids": [
+        "macrotile0",
+        "macrotile1",
+        "depthu",
+        "ctime",
+        "clamp",
+        "mask",
+        "step",
+        "depth",
+        "shift",
+        "driver",
+        "pairs",
+        "bytes",
+        "pressure",
+        "reuse",
+        "rtime"
+      ],
+      "node_ids": [
+        "Coincidence",
+        "Critical",
+        "DepthU",
+        "Dtype",
+        "K",
+        "K_START_SPREAD",
+        "Latency",
+        "MacroTile0",
+        "MacroTile1",
+        "Reuse",
+        "StaggerU",
+        "StaggerUMapping",
+        "USO",
+        "strideShift"
+      ],
+      "row_keys": [
+        "graph_edit_v2_raw/llm_llama3-70b-q_M512_BBS/su0_pick3",
+        "graph_edit_v2_raw/llm_llama3-8b-down_M128_HHS/su0_pick3",
+        "graph_edit_v2_raw/llm_llama3-8b-gateup_M128_BBS/su0_pick3",
+        "graph_edit_v2_raw/llm_llama3-8b-gateup_M128_HHS/su0_pick3",
+        "graph_edit_v2_raw/llm_llama3-8b-gateup_M16_BBS/su0_pick3",
+        "graph_edit_v2_raw/llm_llama3-8b-gateup_M16_HHS/su0_pick3"
+      ],
+      "arch": [
+        "gfx1201"
+      ],
+      "null_failed": 0
     },
     {
       "edit": "su0_replace",
@@ -583,7 +4096,50 @@
       "measured_range_pct": [
         0.9456,
         17.0406
-      ]
+      ],
+      "id": "cx.su0_replace.su0_replace",
+      "edge_ids": [
+        "macrotile0",
+        "macrotile1",
+        "depthu",
+        "ctime",
+        "clamp",
+        "mask",
+        "step",
+        "depth",
+        "shift",
+        "driver",
+        "pairs",
+        "bytes",
+        "pressure",
+        "reuse",
+        "rtime"
+      ],
+      "node_ids": [
+        "Coincidence",
+        "Critical",
+        "DepthU",
+        "Dtype",
+        "K",
+        "K_START_SPREAD",
+        "Latency",
+        "MacroTile0",
+        "MacroTile1",
+        "Reuse",
+        "StaggerU",
+        "StaggerUMapping",
+        "USO",
+        "strideShift"
+      ],
+      "row_keys": [
+        "task3_validate/llm_llama3-8b-down_M128_HHS/su0_replace",
+        "task3_validate/llm_llama3-8b-gateup_M128_HHS/su0_replace",
+        "task3_validate/llm_llama3-8b-gateup_M16_HHS/su0_replace"
+      ],
+      "arch": [
+        "gfx1201"
+      ],
+      "null_failed": 0
     }
   ]
 }

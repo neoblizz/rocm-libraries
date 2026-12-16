@@ -300,3 +300,30 @@ The 3/5 in `notes/graph-edit-procedure.md:417` is qualitative. Directly from
 is +27.257%, **inside** +15±14 despite the original prose; only three of six
 individual means are inside. V1b refutes a blanket long-K win. One cannot
 reinterpret that scorecard as five independent held-out estimates.
+
+## Recovery graph and independence boundary
+
+Design SHA `1106cdc70c9fc6f8b1489b00b243e019bda6083a` precedes the first
+peer fetch, as recorded at `60001bb743a`. `graph/codex/schema.md` documents
+the subsequent visualization projection and mapping; no change to the frozen
+predictions, folds or decisions. `tools/codex_graph_evidence.py:r2_panel`
+now also retains the R2 `pol_vs_match` contrast where `pol=1` (vs clamp).
+It is **not** vs clamp when `pol=0` (`tools/uso_r2_analyze.py:cell_stats`).
+
+These are matched fallback effects, not the vs-shipped numbers above. From
+`graph/edits/codex-graph-recovery.json:patterns`, medians in percent, including
+null failures as diagnostics. Negative means the compensation is faster:
+
+| Edit (pattern `compensation_edit_id`) | Fallback | n | Predicted | Observed normalized | Observed paired |
+|---|---|---:|---:|---:|---:|
+| `cx.column.axis-repair` | clamp | 11 | +3.64 | +0.50 | +0.65 |
+| `cx.column.previously-safe-flip` | clamp | 17 | −20.43 | −31.84 | −31.84 |
+| `cx.strip.strip` | clamp | 4 | −14.36 | −32.08 | −31.76 |
+| `cx.strip+withA.strip+withA` | clamp | 4 | +141.52 | +88.05 | +88.35 |
+| `cx.b4.b4` | clamp | 4 | +6.77 | −24.48 | −24.48 |
+| `cx.steal_increment.steal_increment` | queue | 4 | +0.97 | +0.87 | — |
+
+The sign reversal for `b4` is a failure of the mechanism model, not an
+argument for a learned exception. Prepacked strip recovers time relative to
+clamp; that is not by itself evidence of parity with stagger-on. A measured
+queue win cannot validate the neighbour-probe edge.

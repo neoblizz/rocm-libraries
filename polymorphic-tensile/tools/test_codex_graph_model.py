@@ -78,6 +78,32 @@ class GraphTest(unittest.TestCase):
         self.assertEqual(Counter(row.scope for row in self.rows if row.case == 'stream'),
                          {'test': 63, 'invalid': 8})
 
+    def test_graph_references_and_recovery(self):
+        _, predictions = model.folds(self.rows)
+        graph = model.graph_record(self.rows, predictions)
+        ids = {name: {record['id'] for record in graph[name]} for name in ('nodes', 'edges', 'edits', 'patterns')}
+        for name, keys in ids.items():
+            self.assertEqual(len(keys), len(graph[name]))
+        for edge in graph['edges']:
+            self.assertTrue({edge['source'], edge['target']} <= ids['nodes'])
+            if edge['type'] in ('performance', 'substitution'):
+                self.assertTrue(all(edge[key] for key in ('sign', 'magnitude', 'regime', 'provenance')))
+        keys = [key for edit in graph['edits'] for key in edit['row_keys']]
+        self.assertCountEqual(keys, [row['key'] for row in predictions])
+        for item in graph['edits'] + graph['patterns']:
+            self.assertTrue(set(item['edge_ids']) <= ids['edges'])
+            self.assertTrue(set(item['node_ids']) <= ids['nodes'])
+        for entry in graph['patterns']:
+            self.assertIn(entry['trigger_edge_id'], ids['edges'])
+            self.assertIn(entry['compensation_edit_id'], ids['edits'])
+            self.assertNotIn('su0_', entry['compensation_edit_id'])
+        cases = {entry['compensation_edit_id']: entry for entry in graph['patterns']}
+        self.assertEqual(cases['cx.column.axis-repair']['paired_vs_clamp_n'], 11)
+        self.assertEqual(cases['cx.panel.panel']['n'], 12)
+        self.assertLess(cases['cx.strip.strip']['paired_vs_clamp_pct'], -30)
+        self.assertGreater(cases['cx.strip+withA.strip+withA']['paired_vs_clamp_pct'], 80)
+        self.assertEqual(cases['cx.steal_increment.steal_increment']['baseline'], 'queue')
+
 
 if __name__ == '__main__':
     unittest.main()

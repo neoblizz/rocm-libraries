@@ -14,6 +14,7 @@ from functools import cache
 from statistics import mean, median
 
 from codex_graph_evidence import OUT, ROOT, Regime, check, collect, publish, table
+from codex_graph_schema import projection
 
 
 PERIOD = 4096
@@ -413,6 +414,8 @@ def pattern(item):
         return context(regime, 'row' if edit == 'map1' else 'column', {edit})
     if edit == 'clamp':
         return 'live removal' if span(regime) > 1 else 'inert removal'
+    if edit == 'extent_rule':
+        return context(regime, 'policy', {edit})
     if edit == 'sk3':
         return 'auto GSU' if regime.auto_gsu and regime.gsu > 1 else 'static edit'
     return edit
@@ -447,20 +450,9 @@ def graph_record(rows, predictions):
         'evidence': {'measurements': 'graph/codex/measurements.csv', 'predictions': 'graph/codex/predictions.csv',
                      'join': 'key=study/cell/edit; source contains raw file:lines; regime_filter=pattern(row)',
                      'rankings': 'graph/codex/decisions.csv', 'derivation': 'tools/codex_graph_model.py:trace'},
-        'nodes': ['USO', 'StaggerU', 'StaggerUMapping', 'K_START_SPREAD', 'PanelPitchA', 'StripA',
-                  'PitchB', 'GSU', 'GSUC', 'DepthU', 'MacroTile', 'StreamK', 'WorkAssignment',
-                  'WorkQueueStealing', 'collision', 'panel reuse', 'partial reduction', 'ticket cost'],
-        'edges': [
-            ['remove StaggerU', 'collision', '+', 'aligned live reads; opposite tile count discounts'],
-            ['rewire free-axis mapping', 'spread vs temporal reuse', '+/-', 'one axis only; check both hazards'],
-            ['add PanelPitchA + K-step strips', 'physical spread', '-', 'prepacked; charge packing separately'],
-            ['add GSU', 'split starts vs partial traffic', '+/-', 'ordered workspace required'],
-            ['add StreamK', 'tail vs reduction cost', '+/-', 'compare effective incumbent GSU'],
-            ['add WorkQueueStealing', 'neighbour claims', '+', 'dynamic only; no service skew assumed'],
-        ],
         'admissible_edit_templates': SUBSTITUTIONS,
         'caution': 'Proposal only. Keep failed nulls visible. Historical selection is not a substitution.',
-        'edits': records,
+        **projection(groups, records, rows, by_key, trace),
     }
 
 
