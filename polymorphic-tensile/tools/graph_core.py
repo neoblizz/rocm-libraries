@@ -434,7 +434,10 @@ V2_NODES = [
           expr="D_g = min(C, S * S_p * R * G)  (StripA: C)"),
     _node("WG_CHANNEL_SPAN", "mechanism", symbol="D_l", expr="D_l = min(C, R * G)"),
     _node("PHASE_LOCK", "mechanism", symbol="sigma", expr="sigma = I0/(I0 + iters_per_wg)"),
-    _node("MEMORY_BOUNDNESS", "mechanism", symbol="phi", expr="phi = rho^2/(rho^2+rho0^2)"),
+    _node("MEMORY_BOUNDNESS", "mechanism", symbol="r",
+          expr="r = rho/rho0; memory-side inflation x enters as the roofline ratio "
+               "smax(r*(1+x),1)/smax(r,1), smax = 4-norm (roof_log; the legacy weight "
+               "phi = rho^2/(rho^2+rho0^2) is not used by log_cost)"),
     _node("CHANNEL_CAMPING", "mechanism",
           expr="dlnT = ln(smax(r*(1 + kappa_camp*sigma*h(D_g)), 1)/smax(r, 1)), r = rho/rho0, "
                "h(D)=(C/D-1)/(C-1), smax = 4-norm"),
@@ -638,7 +641,9 @@ V2_EDGES = [
           provenance=[{"type": "measurement", "at": "data/uso_r2_cells_gfx1201.csv (K trend at "
                                                     "fixed kernel)"}], confidence="low"),
     _edge("perf:CHANNEL_CAMPING->TIME", "CHANNEL_CAMPING", "TIME", "perf", sign="+",
-          magnitude={"form": "ln(1 + kappa_camp*phi*sigma*h(D_g))", "params": ["kappa_camp"]},
+          magnitude={"form": "roof_log(r, kappa_camp*sigma(I)*h_g) = ln(smax(r*(1+kappa_camp*"
+                             "sigma(I)*h_g),1)/smax(r,1)), h_g = w_A*h(D_g)+(1-w_A)*h(D_g_B), "
+                             "r = rho/rho0, smax = 4-norm", "params": ["kappa_camp"]},
           provenance=[{"type": "measurement", "at": "graph/measurements.csv (calibrated)"}],
           confidence="medium"),
     _edge("der:WorkGroupMapping->CONCURRENCY_WINDOW", "WorkGroupMapping", "CONCURRENCY_WINDOW",
@@ -659,14 +664,17 @@ V2_EDGES = [
                                                     "shared by the resident M tiles)"}],
           confidence="low"),
     _edge("perf:SHARED_OPERAND_REUSE->TIME", "SHARED_OPERAND_REUSE", "TIME", "perf", sign="+",
-          magnitude={"form": "ln(smax(r(1+kappa_reuse*reuse_excess),1)/smax(r,1))",
+          magnitude={"form": "roof_log(r, max(0,kappa_reuse)*reuse_excess) = "
+                             "ln(smax(r*(1+max(0,kappa_reuse)*reuse_excess),1)/smax(r,1))",
                      "params": ["kappa_reuse"]}, regime={"unconditional": True},
           provenance=[{"type": "measurement", "at": "graph/measurements.csv (calibrated)"}],
           confidence="low"),
     _edge("perf:WG_CHANNEL_SPAN->WG_SPAN_PENALTY", "WG_CHANNEL_SPAN", "WG_SPAN_PENALTY", "perf",
           sign="-", magnitude={"form": "h(D_l)"}, confidence="low"),
     _edge("perf:WG_SPAN_PENALTY->TIME", "WG_SPAN_PENALTY", "TIME", "perf", sign="+",
-          magnitude={"form": "ln(1 + kappa_local*phi*h(D_l))", "params": ["kappa_local"]},
+          magnitude={"form": "roof_log(r, max(0,kappa_local)*h_l) = ln(smax(r*(1+max(0,"
+                             "kappa_local)*h_l),1)/smax(r,1)), h_l = w_A*h(D_l)+(1-w_A)*h(D_l_B)",
+                     "params": ["kappa_local"]},
           provenance=[{"type": "measurement", "at": "layout edits only (codex-remap)"}],
           confidence="low"),
     _edge("perf:SummationSplit->REDUCTION_TRAFFIC", "SummationSplit", "REDUCTION_TRAFFIC", "perf",
@@ -679,9 +687,16 @@ V2_EDGES = [
     _edge("perf:SummationSplit->SPLIT_OVERHEAD", "SummationSplit", "SPLIT_OVERHEAD", "perf",
           sign="+", magnitude={"form": "split_wg_cost*(g-1)", "params": ["split_wg_cost"]},
           confidence="low"),
-    _edge("perf:REDUCTION_TRAFFIC->TIME", "REDUCTION_TRAFFIC", "TIME", "perf", sign="+"),
-    _edge("perf:EXTRA_LAUNCH->TIME", "EXTRA_LAUNCH", "TIME", "perf", sign="+"),
-    _edge("perf:SPLIT_OVERHEAD->TIME", "SPLIT_OVERHEAD", "TIME", "perf", sign="+"),
+    _edge("perf:REDUCTION_TRAFFIC->TIME", "REDUCTION_TRAFFIC", "TIME", "perf", sign="+",
+          magnitude={"form": "ln(1 + t_red/T_base) when g > 1, t_red = 2*g*M*N*4 B*batch / "
+                             "DRAM BW * reduce_eff (log_cost)", "params": ["reduce_eff"]},
+          confidence="medium"),
+    _edge("perf:EXTRA_LAUNCH->TIME", "EXTRA_LAUNCH", "TIME", "perf", sign="+",
+          magnitude={"form": "ln(1 + launch_us/T_base) when g > 1 (log_cost)",
+                     "params": ["launch_us"]}, confidence="medium"),
+    _edge("perf:SPLIT_OVERHEAD->TIME", "SPLIT_OVERHEAD", "TIME", "perf", sign="+",
+          magnitude={"form": "ln(1 + max(0,split_wg_cost)*(g-1)) when g > 1 (log_cost)",
+                     "params": ["split_wg_cost"]}, confidence="low"),
     _edge("perf:StreamK->TAIL_WAVE_FILL", "StreamK", "TAIL_WAVE_FILL", "perf", sign="-",
           magnitude={"form": "path_ratio = (sk_path + fix)/dp_path, sk_path = ceil(T*I/G), "
                              "dp_path = ceil(T*gsu/slots)*ceil(I/gsu)"},
