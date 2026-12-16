@@ -300,3 +300,13 @@ indexes the physical ledger line; check `key` and the ledger SHA as well.
 is a signed log-ratio increment outside the max (the entire unchanged path
 for CDNA). Recover `predicted_pct` with `tools/codex_graph_model.py:Overlap.delta`
 before display rounding. `scope=control` contributes denominators only.
+
+`overlap-scores.csv` reports held sets, not new fit results. `purged`
+uses the frozen original case prices or stratum exposures (published
+precision), `prior` the original half exposure, `overlap` the frozen new
+point, `zero` no edit cost. `better,equal,worse` count absolute log errors
+relative to zero. `problem_rho` correlates the medians of log ratios per
+problem; `problem_log,problem_zero` take the median of per-problem median
+absolute log errors. `overlap-decisions.csv:decision_line` joins the old
+menus, excluding the removal replay. Same two-denominator score as
+`recovery-prices.csv`. Reproduce with `python3 tools/codex_graph_overlap_score.py --check`.

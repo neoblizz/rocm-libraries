@@ -1740,3 +1740,41 @@ Report old purged and old no-fit as controls, all stratum scores, noise hits,
 unresolved ties and both-price recovery hits, not just the winning strata.
 One set of physics assumptions, **no search** over balance, exposure, lag,
 cuts or shapes. A win on median error does not excuse a missed active fix.
+
+### Overlap results: fewer large errors, not a pooled win
+
+**Derived from the frozen `9a1870ef82a` prices.**
+`tools/codex_graph_overlap_score.py:read_plan,scores,balanced,menus` checks
+the forecast, action keys, controls and evidence against Git. Same six
+independent case panels throughout, no selection or unrealized-grid credit.
+`graph/codex/overlap-scores.csv:2,146` gives ρ and median absolute log
+error. Last columns count rows whose log errors improved, tied or worsened
+compared with zero. The 34 stratum scores per method are in the same file.
+
+| Case | n | ρ | Original purged | Overlap | Zero | Better / equal / worse |
+|---|---:|---:|---:|---:|---:|---|
+| Removal | 330 | .638 | .04361 | .02353 | .02167 | 82 / 199 / 49 |
+| Policy | 168 | .548 | .01789 | .00429 | .00406 | 24 / 123 / 21 |
+| Column | 115 | .742 | .05649 | .02356 | .02356 | 29 / 80 / 6 |
+| Remap | 34 | .865 | .01625 | .01627 | .01382 | 23 / 0 / 11 |
+| Split | 12 | .782 | .23013 | .24394 | .35710 | 12 / 0 / 0 |
+| Stream-K/WS | 61 | .505 | .08452 | .08452 | .06563 | 22 / 21 / 18 |
+| All | 720 | .648 | .04130 | .02009 | .01703 | 192 / 423 / 105 |
+
+Only split beats zero on the case median. The new path is within noise
+238/706 vs 243/706 zero. Dropping the eight null-failed rows leaves 712,
+ρ .641, .01945 vs .01674. Without policy it narrowly wins on rows
+(552, .670, .02740 vs .02860) but ties under equal-problem weighting
+(.03249 both). On all 91 problems .02403 vs .01974 still **loses**.
+The overlap floor correctly suppresses many exaggerated effects but hides
+real differences too: 161 of 162 large-token errors tie zero. This is
+not the peer's 893-row frame (887 without its six failed nulls).
+
+**Decisions.** 104 offers and 12 harms in 344 menus; 207 tied minima.
+83 unique best among 125 opportunities, 46 also priced on the arm, four
+on both, **2/39 active**. Alongside unchanged static gfx942:42, the new
+hit is **gate128 prepacked panel**: +.602% vs +.812% native; −30.431%
+vs −30.765% clamp (`graph/codex/overlap-decisions.csv:68,94`,
+`graph/codex/decisions.csv:118,149`). Those are distinct actions, not a
+strip or per-call conversion win. The earlier shared-coefficient limit is
+for the original graph only, not this graph.

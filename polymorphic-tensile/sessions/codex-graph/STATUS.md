@@ -8,14 +8,17 @@ Frozen independent purged LOCO test-only (rho, median absolute log vs zero; grap
 720 all .651 .04130/.01703; removal .663 .04361/.02167; policy .677 .01789/.00406; column .425 .05649/.02356.
 Remap .839 .01625/.01382; split .782 .23013/.35710; Stream-K/WS .505 .08452/.06563. No selection or intention-only rows.
 
-Next: Score the frozen overlap edit without fitting. Audit peer updates through final DONE and write the final comparison.
+Overlap 9a1870ef82a (rho, median absolute log vs zero): n720 .648 .02009/.01703; removal .638 .02353/.02167; policy .548 .00429/.00406; column .742 .02356/.02356.
+Remap .865 .01627/.01382; split .782 .24394/.35710; stream .505 .08452/.06563. Acknowledged 09:56 frame check: independent null-clean n712 .641 .01945/.01674, distinct from peer n887.
+
+Next: Analyze co-issue inside a tile; no coefficient tuning. Audit peer through final DONE and finish comparison.
 
 Blockers: None. Peer completion is a finalization dependency, not a design input.
 
-Last-updated: 2026-12-16T09:56:11-08:00
+Last-updated: 2026-12-16T09:58:56-08:00
 
 Summary:
-LOCO test n720 rho .651, log .04130 loses to .01703 zero. Only split beats zero.
-Strict independent: 1/39 active hits, shared exposure ≤2/39. n105 external log .0523 ties zero.
-Peer: 27 active zeros + 18 nonzero conflicts. Both joint column hits on already-safe pins.
-New structural overlap: 736 forecasts frozen before reduction, 19 tests pass. CPU only.
+Overlap LOCO n720 rho .648, log .02009 vs .01703 zero; original .04130. Still loses.
+Without policy .02740 vs .02860, ties by problem. Noise 238/706 vs 243 zero overall.
+2/39 strict active hits: gate128 prepacked panel plus static gfx942:42. No stealing win.
+09:56 steering acknowledged. Peer MID binding repaired locally; no GPU or remote work.

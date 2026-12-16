@@ -48,13 +48,15 @@ def subsets(rows):
         yield dict(subset=name, **metrics(selected, [prices[item.key] for item in selected]))
 
 
-def recovery(menu, frame, exposure, patterns):
+def recovery(menu, frame, exposure, patterns, ranking=None):
     """Price both the arm and its matched increment; outcomes never resolve a prediction tie."""
     actions = set(menu['ranked'].split('>'))
     fallback = menu['baseline']
     regimes = {frame[arm].regime for arm in actions - {'keep'}}
     check(len(regimes) == 1 and fallback in actions, 'incompatible menu')
-    ranking = propose(regimes.pop(), menu['requirement'], actions, exposure)
+    if ranking is None:
+        ranking = propose(regimes.pop(), menu['requirement'], actions, exposure)
+    check(len(ranking) == len(actions) and {key for key, _ in ranking} == actions, 'incomplete ranking')
     choice, predicted = ranking[0]
     offered = choice != fallback
     tied = ranking[1][1] == predicted
