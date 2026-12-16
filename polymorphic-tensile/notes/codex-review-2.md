@@ -203,3 +203,55 @@ polymorphic-tensile/tools/codex_review_repeats.py e11426ea53a \
 Expected at these snapshots: exit 1, 13 failed checks including the missing cell.
 The four scorer positive controls and original gate must pass. The test uses
 synthetic syntax fixtures except for the optional gate. No new GPU calls.
+
+## Round 4 — [codex-ws] CPU closure at `75bfec10ad8`
+
+Predeclared at `65f99f8110d`. Use `tools/codex_ws/{prepare,witness}.py` from the
+reviewed branch to recreate a prepared directory, or use the original retained one:
+
+```bash
+cd polymorphic-tensile
+python3 -B tools/codex_review_sk4.py "$HOME/pt-data/codex-ws/cpu1"
+tools/codex_review_queue.py --occupancy 3:3:3:3 --occupancy 8:1:1:1 \
+  --occupancy 12:8:8:8 --occupancy 24:1:1:1
+```
+
+**[V/R] Same incumbent plus the declared edit.** `tools/codex_review_sk4.py:verify_logic`
+compares the full solution dictionaries with the four original `ExactLogic` and
+`Solutions` entries under `L/Tensile/Logic/asm_full/aquavanjaram/` (files in
+`data/feature_enable_p2_frozen_gfx942.csv`, key `cell`). It checks **all** size
+fields, including the extra four 128s on cell 12. No change to `ProblemType` or
+undeclared tuned keys. Source indices 5/6/1/416 are **not** run indices. The
+per-file remap is 0/1/2; the final library needs a separate index binding. The
+12 IDs and kernel symbols are distinct. Cell 3 Q = 14060811603100493099 and cell
+24 S = 15631177194688464077 exceed signed 64-bit range. Never cast these to
+floating point or compare truncated integers (`P/SolutionIdGen.py:29–94`,
+`tools/codex_ws/prepare.py:65–76`).
+
+**[R] CPU assembly and predicted service.** All four regenerated As match the
+prepared repeat after label normalization. All A/Q/S bodies differ. Relinked the
+12 bodies and four instrumented copies locally as gfx942 code objects. Every
+dynamic symbol table exports the intended function and descriptor. All four
+relinked witness hashes match the saved objects. The static disassembly line
+increments Q→S were 43/47/43/43, not literal counts of executed instructions;
+the plan's +44 filtered source lines are a different quantity. The probe adds
+eight instructions at the two pop sites combined in all four cases. The linked
+ticket is shifted by three, queue added, compared **unsigned** to `TotalItems`,
+then adds either 1 or 65536 using s13 at `AddressFlags + 128*q + {8,4}` for
+home/neighbor respectively (`tools/codex_review_sk4.py:inspect`,
+`tools/codex_ws/witness.py:32–46`). Both words are in padding, ending before
+byte 1024 where the arrival flags start (`P/Components/StreamK.py:725–734,emitArrival`,
+`T/src/StreamK.cpp:184`). Neither is mutated by the uninstrumented pop sites.
+
+**[D] Generated, not observed, residency.** For these ≤256-thread wave64 bodies
+the recipe takes the minimum of 8, 512 divided by the eight-aligned combined
+VGPR allocation, 800 divided by SGPR count and 65536 divided by 256-aligned
+LDS bytes (integer floors). See `P/KernelWriterAssembly.py:356–411,434–449` and
+`T/rocisa/rocisa/include/hardware_caps.hpp:518–537,640–648`. Occupancy 3/1/8/1
+respectively in each arm. Q and S predict 912/304/64/304 groups. All 12 points
+agree with `data/codex_ws_plan.json` to its five decimals. Cell 3 becomes
+2624/2893/3007 units A/Q/S, S/Q **+3.941%**. The three other points stand.
+
+This does **not** establish the runtime-loaded symbol, packet, reset/reuse,
+numerical validity, physical residency, a single successful transfer or any time.
+The four observer objects must remain separate from timed runs.

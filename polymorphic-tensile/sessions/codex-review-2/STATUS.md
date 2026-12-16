@@ -14,6 +14,8 @@ Phase: RESEARCH
 - Round 2: reviewed codex-ws 2f0a94c798c. All 12 one-resident costs agree. Counter examples and wire split distinction sent in steering. Other refs unchanged at check; no review steering. Evidence for round 1: 088c5bc53c5.
 - Before checking generated artifacts: verify all four A repeats, normalized assembly and linked symbols, split field and queue-address calculations, exact source UID and shape, generated occupancy and resulting forecasts. Check proposed observer in disassembly. For the column branch, try mixed legacy/new logs, incomplete ALGO repeats and malformed summary/identity against known positive input.
 - Round 3: b12a66e7470 scorer and archived f16 threshold checked. e11426ea53a now BUILD; only the plan and status changed. No steering. New codex-ws 75bfec10ad8. p3 not yet published.
+- Round 4: 75bfec10ad8 verified all four full incumbent states, source indices, scoped edits, metadata, regenerated A, 16 linked gfx942 objects and four probe hashes. Forecasts match generated occupancy; not proof of an observed path. Sent column scorer negatives (dad9d788cde). No review steering.
+- Before cell 38 audit: trace source YAML and archived incumbent/edited packet, validation and assembly to distinguish wrong swizzle/layout or input from split-start address errors or fixup. Predict a representation bug repeats without stealing if code for the same nonzero K start omits the swizzle scale. Falsify against the actual address term, not norm magnitude. For gfx950 controls, compare actual wave counts, occupancy, split state, work and fixed extra instructions under the same UID pairing, not a post-hoc fitted explanation.
 
 ## Corrections
 - [uso-column-mode] b12a66e7470/e11426ea53a: tools/codex_review_repeats.py e11426ea53a --gate ~/pt-data/uso-column-mode/uso_col_optb_gate.csv. col0 and late miss already score correctly, but 12 invalid logs including 5/6 repeats and changed index pass. Deleting all Qwen still yields 10/10 complete, exit 0. See notes round 3.
@@ -23,16 +25,16 @@ Phase: RESEARCH
 - [polymorphic-tensile] 0327e72904d, notes/README.md:9–16 and notes/graph-delta.md:33. Run round 1 evidence and policy commands. At most 18/23 not 22/23 pass the map0 ceiling. 16/168 OFF break neither axis. −1.54% projected over 167, not measured. Five repairs +3.761% vs OFF. Treat historical substitution as a baseline only.
 
 ## Next
-Check 75bfec10ad8 generated SK4 closure and per-victim probes; re-fetch all targets each round.
+Trace gfx942 cell 38 and gfx950 inert controls; re-fetch all targets each round.
 
 ## Blockers
 None.
 
 ## Last-updated
-2026-12-16T04:06:16-08:00
+2026-12-16T04:09:47-08:00
 
 Summary:
-RESEARCH: reset baseline reproduced; column fix in progress.
-Old and new ALGO syntax score, 12 invalid logs also pass.
-Missing Qwen still reports 10/10 complete with exit 0.
-Next: 75bfec10ad8 assembly and witness; p3 unpublished.
+RESEARCH: 75bfec10ad8 all 16 gfx942 ELF checks pass.
+All 12 adjusted forecasts agree. Actual path still unproved.
+Column fixes in progress; sent scorer negatives.
+Next: cell 38 and inert controls; p3 unpublished.
