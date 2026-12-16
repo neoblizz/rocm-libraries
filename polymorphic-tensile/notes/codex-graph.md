@@ -116,6 +116,20 @@ per-cell noise. Blank means unknown and is never counted as a pass. There is
 no single common confidence level. See `notes/uso-fp8-r2.md:132` and
 `notes/codex-remap-r2.md:555` for why a guard band is not an error bar.
 
+**08:31 validation follow-up.** The importer is a reproduction of one fixed
+archive, not a generic reader for new experiments. A self-consistent gate
+hash alone does not prove that the archive is unchanged. I reproduced the
+19 negative CLI fixtures from `42f9804a338:tools/codex_review_intake_guard.py:faults,check`.
+At `99d7b4a2e30` 13 still produced test rows and nine passed `--check`,
+including stale panel identity with a recomputed gate and malformed P2
+counts. `tools/codex_graph_evidence.py:snapshot_bytes` now hashes the exact
+bytes before parsing, against 42 SHA-256 digests from `4c9fb1784e3` and
+two later P3 plans from `8f4c2e40182`. Both modes now reject all 19 in an
+isolated fixture with the revised importer; intact/restored controls pass.
+Unregistered sources also fail. `tools/test_codex_graph_model.py:test_frozen_evidence`
+checks all 44; line-ending changes count. No original input, eligibility,
+prediction or score changed. A future panel needs its own explicit review.
+
 ## Independent delta graph [hypothesis, not a performance guarantee]
 
 **Verdict: ranking is useful in restricted menus, but the graph does not yet

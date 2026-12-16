@@ -6,11 +6,12 @@ import unittest
 from collections import Counter
 from copy import deepcopy
 from dataclasses import replace
+from unittest.mock import patch
 
 import codex_graph_model as model
 from codex_graph_cap import forecast, path_nodes, ratios, validate_case
 from codex_graph_checks import recovery_cards
-from codex_graph_evidence import ROOT, Regime, collect, read
+from codex_graph_evidence import HISTORICAL_SHA256, P3_PLAN_SHA256, ROOT, Regime, collect, csv_rows, snapshot_bytes
 from codex_graph_external import cyclic_lag, issue, manifest, rdna_prices
 from codex_graph_external_score import validate_arms, validate_snapshot
 from codex_graph_schema import EDGES, links
@@ -126,7 +127,8 @@ class GraphTest(unittest.TestCase):
             validate_snapshot(path, payload)
             with self.assertRaises(ValueError):
                 validate_snapshot(path, payload[:-1])
-        arms = {row['arm']: row for row in read('data/feature_enable_p3_measured_gfx942.csv') if row['cell'] == '11'}
+        path = 'data/feature_enable_p3_measured_gfx942.csv'
+        arms = {row['arm']: row for row in csv_rows(path, (ROOT / path).read_bytes()) if row['cell'] == '11'}
         validate_arms(arms)
         for key, value in [('edit_valid', 'FAIL'), ('edit_uid', ''), ('n_edit', '11'),
                            ('edit_final', '7'), ('edit_mean_us', 'nan'), ('edit_probe_ok', '0')]:
@@ -134,6 +136,17 @@ class GraphTest(unittest.TestCase):
                 validate_arms({**arms, 'sk4': {**arms['sk4'], key: value}})
         with self.assertRaises(ValueError):
             validate_arms({arm: row for arm, row in arms.items() if arm != 'sk4'})
+
+    def test_frozen_evidence(self):
+        self.assertEqual(len(HISTORICAL_SHA256), 42)
+        self.assertEqual(len(P3_PLAN_SHA256), 2)
+        with self.assertRaisesRegex(ValueError, 'no snapshot'):
+            snapshot_bytes('data/unregistered.csv')
+        for path in HISTORICAL_SHA256.keys() | P3_PLAN_SHA256.keys():
+            payload = snapshot_bytes(path)
+            with patch('pathlib.Path.read_bytes', return_value=payload[:-1]):
+                with self.assertRaisesRegex(ValueError, 'changed evidence'):
+                    snapshot_bytes(path)
 
     def test_cap_input_contract(self):
         case = dict(name='pinned', solution_index='9468')
@@ -232,7 +245,8 @@ class GraphTest(unittest.TestCase):
         cards, summary = recovery_cards(self.rows)
         self.assertEqual(len(summary), 41)
         self.assertEqual(len({(card['axis'], card['decision_line']) for card in cards}), len(cards))
-        decisions = {row['_line']: row for row in read('graph/codex/decisions.csv')}
+        path = 'graph/codex/decisions.csv'
+        decisions = {row['_line']: row for row in csv_rows(path, (ROOT / path).read_bytes())}
         for card in cards:
             menu = decisions[card['decision_line']]
             if menu['fold'] == 'removal':

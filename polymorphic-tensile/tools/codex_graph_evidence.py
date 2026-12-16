@@ -25,6 +25,54 @@ OUT = ROOT / 'graph/codex'
 BENCH = 'bench/gfx1201/results'
 R2 = 'data/uso_r2_predictions_gfx1201.csv'
 TYPES = {'HHS': 'f16', 'BBS': 'bf16', 'f16_r': 'f16'}
+HISTORICAL_SHA256 = {
+    'bench/gfx1201/results/codex_review_abba_gfx1201.csv': '47e34fad4d4fbc6512877dc99b8035b663c1ff7a07813a182b3cfdf98be4db8e',
+    'bench/gfx1201/results/e2_shapes_gfx1201.csv': '5e11f65697bb01411180489b7e6d1ce3004a767c546035920f487565e7730bfb',
+    'bench/gfx1201/results/e3_summary_gfx1201.csv': 'eacae2805d2cbeec0aed0878e83cc4e5ae7cf250dbec7d17a8494222df672de2',
+    'bench/gfx1201/results/fairpair_benchset_selection_gfx1201.csv': '4058a9d34f3bc8fa900c0f572614287cc524c6c2090e575826b5908eeb78e2cd',
+    'bench/gfx1201/results/fairpair_llm_envctl_gfx1201.csv': '7871f9eff5050e5c01c2cb82eeb38da6e78ad10b8766cbe1bb0eab7f331fee9c',
+    'bench/gfx1201/results/fairpair_llm_gfx1201.csv': '7c8f9b5b299d1c8497e0661b5f6fb36e47ed413d6d125f60199a3d8c0af97d52',
+    'bench/gfx1201/results/graph_delta_ab_summary_gfx1201.csv': 'c6862578143218fa76a704a4e91bf305c552d47474175a85196b02f7b02c962b',
+    'bench/gfx1201/results/graph_delta_optionb_gfx1201.csv': 'b05b8a0395990152fb8d3222f11caa6b019aac39a0c2884aab50adf7c9b0bcd5',
+    'bench/gfx1201/results/graph_delta_pin_summary_gfx1201.csv': '3387bec3df25731bfad0b9d867e6a251726d397191e0551b941116ab7bba4ec5',
+    'bench/gfx1201/results/graph_edit_v1_gfx1201.csv': 'b1dd5d6f1c44451d17e4dd1cb8f2f5ee988daf843a9356575cc790d9cdd06e9a',
+    'bench/gfx1201/results/graph_edit_v1b_gfx1201.csv': 'c806a1bb873d8c4a7370d5e878294d43747ff5fa5a3daabd954042336ab5c4e9',
+    'bench/gfx1201/results/graph_edit_v2_raw_gfx1201.csv': 'ebb6b209e8c17d933909043edda0618a668373f25cb9b73aadd93695d690190f',
+    'bench/gfx1201/results/noise_floor_gfx1201.csv': 'febb21b3f82b27aa7458f1c40a93fca18e37adf47411981b3112278db2bc1aea',
+    'bench/gfx1201/results/solution_sigs_k4096_n4096.csv': '0ee8e1cf2c505729c82691885919d09bc15361c7798672c21765c42c12547bbc',
+    'bench/gfx1201/results/task3_validate_gfx1201.csv': 'b329a58f5e91cea3d5d922a7ea176105b7b3ed394798a69bd87b388291c2c786',
+    'bench/gfx1201/results/uso_col_ab_heur_kv_retest_summary_gfx1201.csv': '44dc106935d34221de0d155ad2f9f3032dcf08e4347775415bdcb6c22f6c49d1',
+    'bench/gfx1201/results/uso_col_ab_heur_summary_gfx1201.csv': 'e41b4506017d86272cde57cd1285f0a63c6d4329259c916a274c7c297e0e7feb',
+    'bench/gfx1201/results/uso_col_ab_pin_summary_gfx1201.csv': '04070e7bcae865ca2c8f4e63dad7766ae5d7ef7d626ad7b737c054882f2e3d47',
+    'bench/gfx1201/results/uso_col_args_heur_gfx1201.csv': 'bfb4ba4e6441e9eb7fe9efe4b2e21676ba4a72fc595bd135152b91827b022c78',
+    'bench/gfx1201/results/uso_col_args_pin_gfx1201.csv': '859252d63aa61bab37c3cfb4ab8e0d3bb7ee1be3d89a2827dd148849ac4bd35d',
+    'bench/gfx1201/results/uso_col_optb4c_ab_summary_gfx1201.csv': 'e28a342c93ba8b3576196df2c70ef1430018a461cb66d2d0ec5defa9f8aa5ff6',
+    'bench/gfx1201/results/uso_col_optb_ab_summary_gfx1201.csv': '4114f70e6b11021898f1db1a27ce90ec5425f809084fb4ed98618bdb1df379ed',
+    'bench/gfx1201/results/uso_perf_cells.csv': 'b4d96487251dfd078cac83e427f0b6df2b676c7def4941bca95fa0d30b20006f',
+    'bench/gfx1201/results/uso_perf_raw.csv': '3b58fc8430f3c7e0bd85b160291a31cf82f36f0bce1d00ef005813c5e3f00b4a',
+    'bench/gfx1201/solution_summary_gfx1201.csv': '651ee338f6813b208b0f2d0c58aadc4622b9579ed9bb81566f947a6b11f66665',
+    'data/benchset_gfx1201.csv': '421ec0134806c3d220c7ee5da27c4e042e00d2205a25cdf634d2f8165c5a1ed0',
+    'data/codex_remap_gfx1201.csv': '37fea4cc781f8dd7b45af327fdfe3cd5d5f80b6aee4c74ac1f1d9b4f2c5b9390',
+    'data/codex_remap_r2_gfx1201.csv': '8abc51f9c9c6455ed7e03b92c6a78772b6b4801a0c870377ff499de6fdcc52c7',
+    'data/codex_remap_r2_gfx1201_gates.json': '67d3380f14048ac04f0f5c9e3a0260b29907ea16bb744af51e0dc82c2be56b07',
+    'data/codex_remap_strip_gfx1201.csv': '30e7736058f6ca122176eea364a7a141dade95d71509b15f12e05fe106b13aba',
+    'data/codex_remap_strip_gfx1201_gates.json': '369becc24dd60be8132af60bc9da42d2b8bd451c871912ebdd8393e989ea4926',
+    'data/codex_ws_measured.csv': 'ec693555f9ca8d42ce7644065422af4bff84752c21d80a949b49c236d0591143',
+    'data/codex_ws_plan.json': '6cf10654b7e4cb19cb1e05269f85ea89f9c1525d14dd133b7eeeddd1ebbbf605',
+    'data/feature_enable_p2_frozen_gfx942.csv': '2c0ea77e3ac11b58d6e3a96cc744b5c35d407698b97d99e76984ba6c2297b478',
+    'data/feature_enable_p2_frozen_gfx950.csv': '8860d470b4cb0d2eefdcc69705a1105ab4efbe02153b5f175a960b4e8d5d79fa',
+    'data/feature_enable_p2_measured_gfx942.csv': '7b30059351d298f884b6d2a06c148a16e7271fda9c2f7f6ce16a5fddbd32c971',
+    'data/feature_enable_p2_measured_gfx950.csv': '5a413c0fb13a78c7f7097f3ddffbd53eed9e3c415572f8cc5dbbd50ac95512d0',
+    'data/graph_delta_samekernel_gfx1201.csv': 'a523005f6a2c57b2f616ac1fbec82e364bec2cddda345f7ca60f34a3ecf9770d',
+    'data/uso_policy_cells_gfx1201.csv': '6dd61f1ffeecaa2cf76dd700f33267a84392549471420e39f388b2b7c1c946ac',
+    'data/uso_r2_cells_gfx1201.csv': '2a943d854a717c5e670bae244f717b54ac84b567bd8737a2e49430d841cb759a',
+    'data/uso_r2_colmode_cells_gfx1201.csv': 'ebf66a8d6c3ec8a0c0ac6fa7e698e1613dc4f21f87b9c3ef5a28780cd5d90def',
+    'data/uso_r2_predictions_gfx1201.csv': '534defa0f193a4ae06600ffcaa78fa27d37ba5524449afa99b4f190d296b9ae6',
+}
+P3_PLAN_SHA256 = {
+    'data/feature_enable_p3_frozen_gfx942.csv': '1b196af47b2c7886d39a9fbf9272b2e2a40937d3f4d1064fd166395ddeb40026',
+    'data/feature_enable_p3_frozen_gfx950.csv': '8ac957414a88f084bb64d50b1ef9480145f488ff829d8dc29648a4b0c5499a16',
+}
 
 
 def check(condition, message):
@@ -32,12 +80,25 @@ def check(condition, message):
         raise ValueError(message)
 
 
-def read(path):
-    with (ROOT / path).open(newline='') as stream:
+def snapshot_bytes(path):
+    """Verify the bytes we parse: historical panel 4c9fb1784e3, later plans 8f4c2e40182."""
+    expected = HISTORICAL_SHA256.get(path) or P3_PLAN_SHA256.get(path)
+    check(expected, f'no snapshot for {path}')
+    payload = (ROOT / path).read_bytes()
+    check(hashlib.sha256(payload).hexdigest() == expected, f'changed evidence: {path}')
+    return payload
+
+
+def csv_rows(path, payload):
+    with io.StringIO(payload.decode('utf-8'), newline='') as stream:
         reader = csv.DictReader(stream)
         for row in reader:
             check(None not in row and None not in row.values(), f'{path}:{reader.line_num}')
             yield dict(row, _path=path, _line=reader.line_num)
+
+
+def read(path):
+    return csv_rows(path, snapshot_bytes(path))
 
 
 def bench(stem):
@@ -454,7 +515,7 @@ def remap_trials():
 
     for stem, variant in [('r2', 'pitch'), ('strip', 'strip')]:
         name_base = f'data/codex_remap_{stem}_gfx1201'
-        gates = json.loads((ROOT / f'{name_base}_gates.json').read_text())
+        gates = json.loads(snapshot_bytes(f'{name_base}_gates.json'))
         frames = groups(read(f'{name_base}.csv'), 'case', 'stage')
         check(set(frames) == {(name, stage) for name in regimes for stage in ('bench', 'cost')},
               'missing remap cell')
@@ -539,7 +600,7 @@ def stream_trials():
                               cite(row), cite(probe), row['solution'], scope,
                               detail, realized_grid=row['edit_final'])
 
-    plan = json.loads((ROOT / 'data/codex_ws_plan.json').read_text())
+    plan = json.loads(snapshot_bytes('data/codex_ws_plan.json'))
     for row in read('data/codex_ws_measured.csv'):
         cell, pair = row['cell'], row['pair']
         probe = frozen['gfx942'][cell,]
