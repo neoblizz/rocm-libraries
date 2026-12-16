@@ -661,17 +661,23 @@ staggers by the N tile index, which keeps rows uniform but not columns"
      project rejects, not a same-kernel GSU edit. The +92% is almost certainly that difference.
   2. **The candidates carry `GlobalSplitU=-1` (auto).** Their GSU resolves at runtime through
      `calculateAutoGSU` (`ContractionSolution.cpp:1732+`), whose `GSULimit1 = numCUs / numWGs`
-     is 1 whenever the shape already fills the machine — which these do. The run did not record
-     the resolved value, so it is not even established that a split-K happened in the `gsuB` arm.
+     is 1 whenever the shape already fills the machine — which these do. Probed afterwards with
+     `TENSILE_AUTO_GSU_ALGO=1`, which makes the library print the resolved value (`:1805-1807`):
+     solution 10414 at 128 and 512 tokens and solution 10521 at 128 tokens all resolve to
+     **`autoGSU is calculated: 1`**. So **no split-K occurred in the `gsuB` arm at all**, on any
+     cell. The run measured a kernel swap at GSU 1, and nothing else. `[M]`
 
   **Doing it properly needs a build.** The clean experiment is one device library with a single
   solution regenerated at `GlobalSplitU = g > 1`, `GlobalSplitUCoalesced = 0`,
   `GlobalSplitUAlgorithm = MultipleBuffer`, everything else held — then `base` / `su0` / `gsuB`
-  on the same binary. A cheaper partial step first: re-run the pinned auto-GSU candidates under
-  `TENSILE_AUTO_GSU_ALGO=1`, which makes the library print the resolved GSU (`:1805-1807`), to
-  establish whether any split occurs at these shapes at all. Until one of those is done, §5's
-  "both axes" column is a **structural claim with no performance evidence**, and the derivation
-  that GSU/GSUC=0 is the only two-sided-safe spread source stands on the source reading alone.
+  on the same binary, with `TENSILE_AUTO_GSU_ALGO=1` recording the resolved GSU per arm so the
+  "did a split happen" question is never again left open. Note the probe above also says
+  something useful about the shapes: on the LLM projections the machine is already full, so
+  auto-GSU will never introduce a split on its own — option B has to be a deliberate
+  solution-level choice, it is not something the existing heuristic can be nudged into.
+  Until that build is done, §5's "both axes" column is a **structural claim with no performance
+  evidence**, and the derivation that GSU/GSUC=0 is the only two-sided-safe spread source stands
+  on the source reading alone.
 - **The channel geometry is unknown** (§1.4). Every sign here is independent of it; no magnitude
   here is derived from it. A calibrated magnitude model would need RDNA4 channel geometry plus
   performance counters, and this WSL box can read neither.
