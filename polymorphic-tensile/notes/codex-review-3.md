@@ -1110,3 +1110,43 @@ count finite positive `us`: 7 HEUR, 35 ARGS and 35 VERIFY. Thus 77
 timing outputs accessible, not merely a possibility. No inference about
 use. **My** `84bb8edaeb7` is a review protocol before inspecting values,
 not an acquisition freeze. Only the peer's commit can qualify as such.
+
+## Round 35 — what the split freeze predicts
+
+[R] `OPENBLAS_NUM_THREADS=1 tools/codex_review_tier3.py 7d228fe86a7 6891f2fc2c8`:
+`archive,reservations` bind all six input hashes and the separate driver,
+the original ID inputs, pre-spec 185-file manifest, explicit dimensions,
+and all three service artifacts. No prior problem or weight collision,
+even checking the other operand. Seven new problems, six new (M,K), **all
+seven pins already present** in the ID probes, including 10434 four times.
+This is not a new-kernel test. `tools/graph_mag_split.py:reserved,cmd_design`
+by themselves take any nonempty union of BINDs from moving refs and print
+rather than verify the manifest. That is a reproducibility risk, not a
+collision in this set.
+
+[R] `profile,price` apply USO and the requested split to the original
+graph, not via the split wrapper. All **112** structure prices, sparse
+term maps and base estimates match the frozen JSON. With 640,000 bytes/µs
+and `reduce_eff=1` the largest relative cut vs E0 is 17.159116% in
+structure time. R33 counts exact: 10 smaller, 5 larger and 6 unchanged
+adjacent log increments. The 9216 problem's first crossing is invisible
+to this model comparison. `graph/constants-v2.json:generated_by,constants`
+is the **in-sample** anchored calibration, also used as the non-triple
+background in `tools/graph_mag_split.py:constants`. The new problems are
+out of sample; the old 12 require a separate training-overlap audit.
+
+[V] `7d228fe86a7:tools/graph_mag_split.py:643-656` uses a geometric mean
+across base repeats and `expm1(median(log ratio))`, then takes the maximum
+of 100 × **log** MAD and a null in **percent**. For four repeats the former
+median is a geometric, not arithmetic, midpoint. `notes/graph-mag.md:5.4`
+says median and MAD **of deltas**. `cmd_cells` counts only arm cv's, not
+base or null. `cmd_score` reports `by_arm`, not §5.5's per-problem view,
+and collapses duplicate retained IDs without checking the cell input.
+S1 is explicitly an acquisition-time amendment, not a pre-launch freeze.
+
+[D] Replay both S1 and primary, both conventions (published log aggregation
+and literal percent; R33 anchor sensitivity separately), both anchored
+constant sets and all slot cv's. Test the score reader on isolated duplicate,
+missing, mismatched and nonfinite ledger rows. For any later 12-row
+forecast trace **all** fitted constants back to their training support,
+not just the three new coefficients. No fit or tuning here.
