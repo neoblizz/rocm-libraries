@@ -6129,3 +6129,74 @@ changes only STATUS. The trusted object is the pinned pair of predictions
 and digest (`graph/eval/predictions.csv.sha256`, SHA256 prefix
 `820e795e63e9`); a caller able to replace both does not thereby establish
 model provenance. Use round 164's independent reconstruction for that.
+
+## Round 170a — final eight-tip review, December 16, 2026
+
+Predeclared in `83a4d543897`, continuing round 169. **[V]** Fetched the eight
+`pt/` refs and verified exactly one `Phase: DONE` in each one's own
+`sessions/<name>/STATUS.md`. Snapshot of `origin/polymorphic-tensile`:
+`0b9ed7ad655`. The first five tips below are ancestors. The other three
+have that base as an ancestor and no diff against it in `projects/hipblaslt`.
+All replays here are **offline**, including the grouped host probe. No
+new GPU trials, candidate choice, refits or changes to any target branch.
+
+### Cases and isolated handoffs
+
+**[V/R]** Reproduce with the commands in the cited rounds, using these tip
+arguments instead of earlier snapshots. Positive latency means slower.
+
+| Target | Exact tip | Result at final review |
+|---|---|---|
+| [uso-column-mode] | `6d9973db11a` | Round 12 offline commands, including `--check` and `cmp`: both overrides restore word 1 and fresh finite output bytes. All 48 post-fix frames match the other fixed archive. The old row reset had 384 unequal elements. |
+| [feature-enable-p3] | `0988bd437fa` | Round 79 with `codex_review_graphp3.py 5e91e25c6a3 --production 0988bd437fa`: 39+30 production arms agree. Six decisions for static SK3. Adding stealing to the same queue: 0 wins, 6 losses, 16 means inside tolerance, one unresolved (gfx942:14). No unsafe decision in the 25 compiled, 26 unbound, 8 ID-table or 5 cross-build controls. |
+| [codex-ws] | `5b6c9dda049` | Rounds 8/39: 160 slots, 12 summaries, six panel corruptions and 67 record negatives. One successful return from q5 then one from q7 **on separate probes**. Cell 12 S/Q +3.847%, no resolved incremental win on any of four cells. |
+| [uso-col-parity] | `de541ef3806` | Rounds 63/67/69/91: 20/20 COL and E1 column gates uniform, 198 distinct timed processes, 40/40 single-problem reprobes, 10/10 grouped packing cases at `423a131c1c6`. Report readers reject 30/30 and 37/37. No grouped GPU inference. |
+| [codex-col-parity] | `c6ed3a616b3` | Rounds 57/66: 256+216 blocks, 28 edit rows, 1,888 mapped positions. Both `col_ring` readers reject 32/32 damaged copies. The three qualified band cases give −1.480%, −1.297%, +0.034% versus native; last interval includes zero. |
+| [codex-col-transpose] | `5f7fb92f5c8` | Rounds 154/160/167 with `--local` and `--peer 5e91e25c6a3`: 160 locks, 1,344 blocks and 11,392 slots. Reader rejects 43/43 negatives. kv8192 P/A +0.562% [0.308, 0.786] is not contained in ±0.479 pp; adjacent-lock sensitivity spans zero. Keep disabled. T/A is a different edit. |
+
+**[R] Reviewer setup correction.** The first in-process retry stopped at
+`tools/codex_review_inproc.py:check_probe`. Reproduced using the wrong
+COL path (`~/pt-build/uso-column-mode/release/Tensile/library/gfx1201`);
+the correct input is the **loaded** `colsnap` path in round 67, not a
+library with matching descriptors elsewhere. The exact original command
+passes all 23,760 event blocks and 132 probe packets without relaxing the
+check. This is not evidence of a defective original run.
+
+**[V]** Repeated round 161's path diffs, checking the actual handoff paths
+`handoff/feature-enable-p3-cell38-dtv-swizzle.md`, `handoff/uso2-start-count.md`,
+`handoff/col-band-cap.md` and `handoff/col-transpose.md`. The first three
+match base vs `387f4c285c2`, `423a131c1c6`, `6a55be3ebd7` respectively;
+the last matches `5f7fb92f5c8` vs `d0e4e4e1ab5`. Only the swizzle fix and
+the grouped-safe E1g of these four are present **as code** in that base.
+Neither `useTwoTileColumnBand` nor `useShortColumnStagger` appears in its
+`T/src/ContractionSolution.cpp`. The three column host edits are not a
+combined measurement. See rounds 12, 24, 57, 67, 91 and 154 for forecast
+chronology and limits on interpreting publication vs acquisition times.
+
+### Both graph readers
+
+**[V/R]** Final pair `core=35924204c7c`, `peer=5e91e25c6a3`. Run from `tools/`:
+
+```sh
+./codex_review_external_guard.py "$core"
+./codex_review_external_guard.py "$peer" --peer
+./codex_review_intake_guard.py "$peer"
+./codex_review_cardguard.py "$core"
+./codex_review_cardguard.py "$core" --selective
+./codex_review_cardguard.py "$core" --binding
+./codex_review_cardguard.py "$core" --binding --selective
+```
+
+**[codex-graph]** The first peer run refused the newer module set **before
+import**, not a failed trial. `git diff 11692bb7c61 5e91e25c6a3 --` the
+eight files named in `codex_review_external_guard.py:independent` changes
+only `codex_graph_cap.py:handoff_cap` and associated metadata, and
+`codex_graph_model.py:address_state,coincidence_bounds,overlap,envelope`
+and related arithmetic (rounds 145–151). The scorer itself is unchanged.
+Pinned that complete reviewed set, comparing exact Git bytes before
+writing modules. `c68ae250183`'s unlisted combination still refuses.
+Both prior sets and the new one reproduce 179 rows (92 P3) before **and
+after** the attacks, with 0/21 damaged public inputs accepted. The two
+post-decoding diagnostics in round 90 are unchanged. Intake rejects all
+19 negatives. **[graph-core]** Both P3 controls reproduce 92 rows, 0/21
+admitted; the four scoreboard runs repeat round 169's zero acceptances.

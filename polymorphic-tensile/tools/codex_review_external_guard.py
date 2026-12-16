@@ -149,15 +149,15 @@ def frozen_log(snapshot, folder, *args):
 
 
 def independent(snapshot, folder):
-    trusted = [Snapshot(rev) for rev in ('7161a530afa', '11692bb7c61')]
+    trusted = [Snapshot(rev) for rev in ('7161a530afa', '11692bb7c61', '5e91e25c6a3')]
     modules = {}
     for tag in ('audit', 'cap', 'model', 'schema', 'evidence', 'p3', 'external', 'external_score'):
         name = 'codex_graph_' + tag + '.py'
-        content = snapshot.text('tools/' + name)
-        modules[name] = content
-        (folder / name).write_text(content)
-    require(any(all(content == version.text('tools/' + name) for name, content in modules.items())
+        modules[name] = raw(snapshot, 'tools/' + name)
+    require(any(all(content == raw(version, 'tools/' + name) for name, content in modules.items())
                 for version in trusted), 'review new module set before import')
+    for name, content in modules.items():
+        (folder / name).write_bytes(content)
     sys.path.insert(0, str(folder))
     module = import_module('codex_graph_external_score')
     registry = import_module('codex_graph_audit')
@@ -212,6 +212,9 @@ def independent(snapshot, folder):
                 if any((row['arch'], row['cell'], row['option'], row['scope']) == ('gfx942', '11', target, 'matched')
                        for row in output):
                     diagnostic.append(name)
+        module.validate_snapshot(MEASURED.format(942), original)
+        require(list(module.score_rows()) == positive, 'peer control after restoration')
+    print('restored peer control matches')
     print('mutated public inputs accepted', len(failures), '/', len(CHANGES), failures)
     print('post-resolution in-memory diagnostic only:', diagnostic)
     return int(bool(failures))

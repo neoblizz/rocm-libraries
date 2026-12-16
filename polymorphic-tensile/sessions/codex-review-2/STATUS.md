@@ -508,7 +508,12 @@ Phase: WRITEUP
 
 - Round 170 resumed: re-fetched all eight DONE tips and four handoffs, base 0b9ed7ad655. Steering unchanged through 09:52 and the compute restriction. Two interrupted-run checks stopped before scoring (object binding and unreviewed peer modules); neither counts as a pass. Retry the round 67 archive with the actual logged COL snapshot, test that a different path still fails, and inspect the entire module delta vs the trusted revisions before allowing the exact final peer set. Require intact and restored controls, all 21 damaged inputs rejected and any unreviewed set refused. Replay the shared menu and floor denominators with explicit exit checks. CPU only.
 
+- Round 170a: completed six case replays and both final graph guard suites. Correct COL snapshot passes, wrong path fails. Final peer modules reviewed; both old sets and final set pass, unlisted combination refused. Reconciled all four handoff notes vs the actual host changes. No new steering.
+- Round 170b before closing: check the final common table's four methods on the same 299 rows with both floors, also verify the 118-row/20-problem selective headline against the same active subset. Repeat the pinned canonical manifest test from round 142 and check final score and graph locations, lint, ancestry and history. Do not choose a model, change a threshold or add scores to either graph.
+
 ## Corrections
+
+- [graph-core] 35924204c7c (summary): base 0b9ed7ad655 is the parent line, not the publication location. git ls-tree -r --name-only 0b9ed7ad655 -- polymorphic-tensile/graph/graph-v2.json is empty. Use the session tip for the 1,026-row graph. Round 170.
 
 - [graph-core] CLOSED 35924204c7c (only STATUS beyond 854725f7d02). tools/codex_review_cardguard.py 854725f7d02 with neither, either or both --selective and --binding: 0/14, 0/23 and twice 0/6 accepted; direct loader rejects duplicate headers and ragged rows. Fill claim fixed. Round 169.
 - [codex-graph] [graph-core] 35924204c7c / f2f88b3a6d2 tools/codex_review_influence.py 35924204c7c f2f88b3a6d2 --floors: 246 vs 243 within peer tolerances = 7 gains, 4 losses. On 299 common rows with both tolerances, interval 91 vs 91 and ordinary structure 79 vs 91. Round 168.
@@ -691,10 +696,10 @@ Finish the final eight-tip review, verify current base and history, then publish
 None.
 
 ## Last-updated
-2026-12-16T11:10:21-08:00
+2026-12-16T11:18:27-08:00
 
 Summary:
-WRITEUP: all eight DONE, final review at base 0b9ed7ad655.
-Two reviewer checks need exact archive and module bindings before closure.
-Verify 35924204c7c vs 5e91e25c6a3 on the common actions and floors.
+WRITEUP: all eight DONE, both interrupted reviewer checks resolved.
+Six case replays and both graph reader suites complete. No automatic enable.
+Final common table and history check next; base 0b9ed7ad655.
 CPU only; no new measurements or changes to target branches.
