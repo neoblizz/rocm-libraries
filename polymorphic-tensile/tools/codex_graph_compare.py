@@ -18,6 +18,7 @@ from codex_graph_model import metrics, pattern, trace, widths
 
 EVALUATION = 'a5287ab0774aa85d9e249759ee6a292fcfc89ffe'
 V3 = '8ac4c8e47ea5952de6a5328bb739a71811569bb8'
+COVERAGE = 'e6bef3f4fed7fce376ba1bab4360a8239438c675'
 ACTIONS = {
     'uso1': 'clamp', 'uso2_col': 'column', 'v1_su0': 'clamp', 'v1b_su0': 'clamp',
     'v2_su0_incumbent': 'clamp', 'env_su0': 'clamp', 'env_map0': 'map0', 'env_map1': 'map1',
@@ -69,7 +70,7 @@ def matches(revision):
 
 
 def load_peer(directory, revision):
-    check(revision in (FIRST, EVALUATION, '59a75479b6f', '33466f469a0', V3), 'unreviewed model revision')
+    check(revision in (FIRST, EVALUATION, '59a75479b6f', '33466f469a0', V3, COVERAGE), 'unreviewed model revision')
     tools = Path(directory) / 'tools'
     tools.mkdir()
     for module in ('graph_core', 'graph_core_ingest', 'feature_enable', 'streamk_corpus', 'logic_param_stats'):

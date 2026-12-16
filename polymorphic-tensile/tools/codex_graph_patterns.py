@@ -75,24 +75,24 @@ def audit_group(group, index, cross):
     return len(effects)
 
 
-def catalogue(directory, samples):
+def catalogue(directory, samples, revision=V3):
     cross = {item['id'][7:]: item['measured_pct']['e1_vs_col_pct'] for item in replay()}
     index = defaultdict(lambda: defaultdict(list))
     for item in samples.values():
         if item.ok:
             index[identity(item)][item.row['edit_id']].append(item)
-    paths = subprocess.check_output(['git', 'ls-tree', '-r', '--name-only', V3, '--', 'graph/patterns'],
+    paths = subprocess.check_output(['git', 'ls-tree', '-r', '--name-only', revision, '--', 'graph/patterns'],
                                     cwd=ROOT, text=True).splitlines()
     patterns = Path(directory) / 'graph/patterns'
     patterns.mkdir(parents=True)
-    graph = read_json('graph-v2')
-    nodes = set(read_json('param-graph')['nodes']) | {node['id'] for node in graph['nodes']}
+    graph = read_json('graph-v2', revision)
+    nodes = set(read_json('param-graph', revision)['nodes']) | {node['id'] for node in graph['nodes']}
     edges = {edge['id'] for edge in graph['edges']}
     groups, pairs = 0, 0
     for path in paths:
         if not path.startswith(NATIVE):
             continue
-        pattern = json.loads(text(V3, path))
+        pattern = json.loads(text(revision, path))
         for part in ('trigger', 'compensation'):
             check(set(pattern[part]['node_ids']) <= nodes and set(pattern[part]['edge_ids']) <= edges, path)
         for group in pattern.pop('measured_recovery'):
@@ -219,6 +219,21 @@ def proposal_counts(rows):
     return tuple(map(len, (offers, measured, winners, priced)))
 
 
+def replay_menus(core, samples, revision):
+    folds = {fold['fold']: fold['arms'] for fold in read_json('eval/folds', revision)}
+    results = read_json('eval/success', revision)
+    check(results['decision_threshold_pp'] == 1 and len(results['menus']) == 240, 'decision frame')
+    rows = [decide(core, menu, samples, folds[menu['fold']][menu['arm']], 1) for menu in results['menus']]
+    for arm in ('structure', 'anchored'):
+        panel = [row for row in rows if row['arm'] == arm]
+        counts = proposal_counts(panel)
+        qualified = proposal_counts(row for row in panel if not row['failed_null'])
+        check(counts == (61, 19, 12, 0) and qualified == (59, 17, 11, 0), 'offer denominator ' + arm)
+        print(arm, Counter(row['fold'] for row in panel if row['proposed']))
+        print('Offered, observed, resolved best, both priced:', counts, 'after null veto:', qualified)
+    return rows
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check', action='store_true')
@@ -228,17 +243,7 @@ def main():
         samples = load(core, ingest)
         catalogue(directory, samples)
         probes(core, samples)
-        folds = {fold['fold']: fold['arms'] for fold in read_json('eval/folds')}
-        results = read_json('eval/success')
-        check(results['decision_threshold_pp'] == 1 and len(results['menus']) == 240, 'decision frame')
-        rows = [decide(core, menu, samples, folds[menu['fold']][menu['arm']], 1) for menu in results['menus']]
-    for arm in ('structure', 'anchored'):
-        panel = [row for row in rows if row['arm'] == arm]
-        counts = proposal_counts(panel)
-        qualified = proposal_counts(row for row in panel if not row['failed_null'])
-        check(counts == (61, 19, 12, 0) and qualified == (59, 17, 11, 0), 'offer denominator ' + arm)
-        print(arm, Counter(row['fold'] for row in panel if row['proposed']))
-        print('Offered, observed, resolved best, both priced:', counts, 'after null veto:', qualified)
+        rows = replay_menus(core, samples, V3)
     publish(OUT / 'v3-menus.csv', table(rows), args.check)
 
 

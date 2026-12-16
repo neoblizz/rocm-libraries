@@ -241,3 +241,22 @@ and an observation. Positive percentages mean **more latency**, including
 the incremental recovery columns, unlike `pattern_lookup`'s positive-gain
 return value. Reproduce with `python3 tools/codex_graph_final.py --check`
 and `python3 tools/codex_graph_patterns.py --check`.
+
+## Canonical cost-path diagnostic: `codex.graph-zero/1`
+
+`graph/edits/codex-graph-zeros.json` uses the canonical graph at
+`peer_revision`, **not** `codex.delta/1`, for `node_ids` and `edge_ids`.
+Resolve each `mid` against that revision's `ledger`. `base_edit` precedes
+the ordered array of graph-core `ops`; empty base means the incumbent.
+`problem` is the typed problem key; `regime` is the common cost signature
+of both sides. The `*_reciprocal` fields are exact rational strings, not
+evaluated expressions. `proved` counts all signature equalities; `cells`
+contains only the non-identity, non-KRing-only edits over the published
+miss threshold. `measured_floor=false` means that the numeric cutoff may
+be a treatment SD, a proxy, or the 1 pp fallback rather than measured
+noise. The proof is about the model, **not** the precision of a timing.
+
+`coverage-common.csv` is the `v3-common.csv` comparison at this later
+revision: the same locked keys minus the one newly excluded singleton
+`m23298ba0c4`. Regenerate or check both with
+`python3 tools/codex_graph_zeros.py [--check]`. No new measurement or fit.

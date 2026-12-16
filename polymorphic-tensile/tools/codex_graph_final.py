@@ -23,8 +23,8 @@ LOCK = '11692bb7c61'
 UNTRAINED = {'kernel_substitution', 'codegen_kring'}
 
 
-def read_json(path):
-    return json.loads(text(V3, 'graph/' + path + '.json'))
+def read_json(path, revision=V3):
+    return json.loads(text(revision, 'graph/' + path + '.json'))
 
 
 def expanded(raw):
@@ -86,14 +86,14 @@ class Sample:
         return sum(post.values()) - sum(prior.values())
 
 
-def load(core, ingest):
-    replay = list(audit(V3))
-    validate_ids(V3, replay)
+def load(core, ingest, revision=V3, excluded=113):
+    replay = list(audit(revision))
+    validate_ids(revision, replay)
     invalid = {'delta-mismatch', 'noise-mismatch', 'P3-Q-uncited', 'P3-grid-tag', 'P3-reference', 'E2-output'}
     check(not any(invalid.intersection(item['flags'].split(';')) for item in replay), 'reconstruction failure')
-    ledger = records(V3, LEDGER)
-    predictions = {row['mid']: row for row in records(V3, 'graph/eval/predictions.csv').values()}
-    omitted = {row['mid'] for row in records(V3, 'graph/eval/ledger.csv').values()}
+    ledger = records(revision, LEDGER)
+    predictions = {row['mid']: row for row in records(revision, 'graph/eval/predictions.csv').values()}
+    omitted = {row['mid'] for row in records(revision, 'graph/eval/ledger.csv').values()}
     check(len(ledger) == len(predictions) == len(replay) == 1026, 'revised evidence count')
     samples = {}
     for item in replay:
@@ -102,7 +102,7 @@ def load(core, ingest):
         sample = Sample(core, ingest, row, item, predictions[key])
         check((key in omitted) != sample.ok, 'exclusion list drift')
         samples[key] = sample
-    check(len(omitted) == 113 and not any(sample.ok and sample.refused for sample in samples.values()),
+    check(len(omitted) == excluded and not any(sample.ok and sample.refused for sample in samples.values()),
           'scored refusals or coverage mismatch')
     return samples
 
@@ -157,11 +157,11 @@ def percentile80(errors):
     return ordered[index] + remainder / 5 * (ordered[index + 1] - ordered[index])
 
 
-def replay_folds(samples, prior):
+def replay_folds(samples, prior, revision=V3):
     results = []
-    bounds = {key: meta['bounds'] for key, meta in read_json('constants-v2')['constants'].items()}
+    bounds = {key: meta['bounds'] for key, meta in read_json('constants-v2', revision)['constants'].items()}
     held_prices = {}
-    for fold in read_json('eval/folds'):
+    for fold in read_json('eval/folds', revision):
         label = fold['fold']
         column, pool, held = split(list(samples.values()), fold)
         train = [item for item in pool if item.ok and item.family not in UNTRAINED]
@@ -211,7 +211,7 @@ def profile(rows, estimates):
                 omit_one_defined=len(valid), omit_one_min=min(valid, default=None), omit_one_max=max(valid, default=None))
 
 
-def common(samples, held_prices):
+def common(samples, held_prices, retired=()):
     prices = {item['key']: item['predicted_pct'] for item in folds(collect())[1]}
     original = {row['mid']: row['key'] for row in records(LOCK, 'graph/codex/paired-priors.csv').values()}
     index = {item.row['mid_a5dd3377f7b']: item for item in samples.values() if item.row['mid_a5dd3377f7b']}
@@ -221,6 +221,9 @@ def common(samples, held_prices):
         check(original.pop(key) == local.key, 'intersection drift')
         item = index[key]
         row = item.row
+        if item.key in retired:
+            check(not item.ok and row['exclude'].startswith('singleton arm'), 'unexpected retirement')
+            continue
         check(item.ok and row['source'].split('; ')[0] == local.source and row['edit_id'] == old['edit_id'], key)
         check(abs(float(row['meas_pct']) - local.delta_pct) <= 0.00051, 'changed outcome')
         geometry(row, local.regime)
@@ -240,7 +243,7 @@ def common(samples, held_prices):
         outcomes.append(dict(key=local.key, mid=item.key, prior_mid=key, family=local.case,
                              independent_pct=prices[local.key], core_pct=point, observed_pct=local.delta_pct,
                              reference=local.reference, floor_pct=local.noise_pct, evidence=local.source))
-    check(not original and sum(map(len, pairs.values())) == 334, 'missing matched comparisons')
+    check(not original and sum(map(len, pairs.values())) == 334 - len(retired), 'missing matched comparisons')
     for case, subset in sorted(pairs.items()):
         rows, independent, core = zip(*subset)
         for label, estimates in [('independent', independent), ('core', core), ('zero', [0] * len(subset))]:

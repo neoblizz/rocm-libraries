@@ -1528,3 +1528,81 @@ The following changes are still needed at that snapshot:
   the policy trigger is `add_node(USO,mode=1)`. A column rewire is valid
   for identical input columns giving bitwise identical output columns;
   it does **not** promise equality of rows within a column.
+
+## Coverage update and cost-path proof at e6bef3f4fed [09:24 review]
+
+`python3 tools/codex_graph_zeros.py --check` verifies the 42 byte hashes
+in `e6bef3f4fed:graph/measurements.sources.json` against Git blobs and
+reconstructs all 1,026 estimates. Binding the consumed summaries does not
+by itself bind raw logs they summarize. `verify_coverage` confirms 50 B
+subtype corrections and 20 new singleton exclusions (one V1, 19 fairpair),
+no measurement changes. There are 893 scored rows and 855 fitted in-sample.
+The revised `tools/graph_core.py:PRIOR_CONSTANTS` now explicitly labels
+`kappa_camp` and `I0` historical; the first-CU cohort is a proxy, not measured
+concurrency (`graph/graph-v2.json:CONCURRENCY_WINDOW`).
+
+All 56 fold arms replay with the published constants, as do 159 catalogue
+comparisons and 240 closed and open decisions. Just **one** of the 334
+locked contrasts leaves the peer's valid set: `graph/measurements.csv:599`
+(`m23298ba0c4`, V1 4+1). The 333 remaining rows give the following
+structure-only comparison (`graph/codex/coverage-common.csv:2`, same
+protocol as [the earlier 334](#revised-graph-core-comparison-at-8ac4c8e47ea-graph-v23)):
+
+| Family | n | Independent ρ / log | Core ρ / log | Zero log |
+|---|---:|---|---|---:|
+| Removal | 233 | .736 / .0393 | .652 / .0238 | .0154 |
+| Column | 27 | .575 / .0451 | .624 / .0168 | .0225 |
+| Prepacked | 12 | .640 / .0060 | .473 / .0078 | .0080 |
+| Stream-K + WS | 61 | .505 / .0845 | .512 / .1011 | .0656 |
+
+**What is met?** I disagree with interpreting `e6bef3f4fed:notes/graph-core.md:37,417`
+as three successful end-to-end recovery families. It is rank proximity.
+On the anchored column cards, 56/56 gaps are inside 6.283 pp, but only
+39 actual best prices and 35 picked prices. On layout, 12/12 gaps but
+10 best and 11 picked prices inside 7.897 pp. Down128 strip −.714% vs
+−10.671% still gets a gap of zero. Stream misses are three false enables
+plus **two false keeps** (gfx942:42 and gfx950:8), not five skinny gfx942
+cells. Check `graph/eval/success.json:menus`, `tools/codex_graph_patterns.py:decide`.
+The 61 → 19 → 12 and null-qualified 59 → 17 → 11 counts are unchanged;
+**zero** simultaneously priced to 1 pp. Compare ratios on both sides,
+not predicted pp saved vs an observed ratio. The independent model's eight
+gfx942 harms over 1 pp include cell 36 (+4.21% vs 36.63% floor); seven
+exceed both (`graph/codex/decisions.csv`, P2). Neither protocol is a
+validated enabler. The raw overall case-win fractions have different
+denominators and include unpriced or control cases.
+
+### Which errors cannot be repaired by coefficient fitting?
+
+**Derived, no parameter search.** `e6bef3f4fed:tools/graph_core_zeros.py:main`
+identifies zeros at 32 sample points. I instead compare two sufficient
+signatures analytically. For either global or local channel diversity, let
+`a,b` be the two channel counts clamped to `[1,C]`. Compute the exact rational
+
+```text
+R = (M/a + N/b)/(M+N)       H = (C R - 1)/(C - 1).
+```
+
+`H` is the weighted camping input (`tools/graph_core.py:h_camp,log_cost` at
+the same snapshot). Equality of `R` on **both** paths, channel count,
+iteration count, roof ratio and reuse excess makes every corresponding
+roof term identical for any admissible constants. Also check the alias
+predicate, split factor, partial elements, packing bytes and any necessary
+time denominator. These determine all other terms; KRing is unpriced.
+If all inputs agree, the log difference is identically zero, even if the
+number of logical K starts or the packed word changes. This is a sufficient
+test on this graph, not a claim that every future zero must pass it.
+
+`tools/codex_graph_zeros.py:signature,prove` reproduces **exactly** the 134
+reported zeros among 832 eligible non-Stream rows: 53 effective identities,
+11 KRing-only, 43 active below or at threshold, **27 active above**. The
+latter split 13 column, six clamp, five combined column+ring, two cap,
+one shift. Follow `graph/edits/codex-graph-zeros.json:cells` for each edit,
+regime, peer edge IDs, 0% prediction, observed effect and evidence. Only
+18 have recorded floors; seven use treatment SD, one a fixed proxy and
+one no recorded noise. In particular do **not** promote the large +44.974%
+zero-STRICT pin to a qualified effect (`mfbc40f7a7c`). Stronger witnesses are
+10132 at +8.272% and +6.847% versus .388 and .297% floors
+(`data/uso_r2_colmode_cells_gfx1201.csv:7,8`). No coefficient calibration
+can restore missing information in these signatures. A new, separately
+tested dependency on service timing or placement would be needed; the
+zero test does not identify which hardware mechanism caused the timings.
