@@ -1,0 +1,158 @@
+# Column-only USO on gfx1201: turn the K address update into a ring
+
+## Independent prediction freeze (no new GPU observations)
+
+**Claim to test.** Keep the column-safe K order, but take scalar address work
+off its critical path. Use the same dense operands, incumbent symbol and tile;
+no preprocessing, alternate solution, extra split, reduction or dispatch search.
+This is a private codegen experiment, **not** a general change to the library.
+Paths below: `TL` = `projects/hipblaslt/tensilelite`, `G` = `TL/tensilelite`,
+`KWA` = `G/KernelWriterAssembly.py`, measured baseline tree `b8d9dffca67`.
+Positive time deltas mean slower. [V] source/artifact, [D] deduction, [M] measurement,
+[H] mechanism hypothesis, [P] prediction. Peer design intentionally unread.
+
+### What actually changed in column mode
+
+[V] Single, dense TN GEMM. `TL/src/ContractionSolution.cpp:1683–1730,2087–2100,7352–7366`
+resolves the stagger after overrides, admits a nonzero column-safe stagger only
+on mapping 0, and packs the fields. Mapping is not a new kernel
+(`G/SolutionStructs/Naming.py:85–87`). `G/Components/WorkGroupMappingAlgos.py:359–443`
+maps serial groups into bands, here WGM 8. `KWA:declareStaggerParms` halves the
+effective mask size to fit K, then selects the tile coordinate. `G/KernelWriter.py:3563–3575`
+and `KWA:calculateStagger` apply the resulting offset to **both** operands.
+For X by Y output tiles, U effective clicks and shift s, the step start is
+`((driver & (U−1)) << s)`. `A` (stagger-on / uso=0) uses y on all repairs;
+`C` (current uso=2) uses x. Thus C is independent of output column within each
+row; it does not promise row equivalence. `A` does **not** mean two-sided USO.
+
+```
+mapping + WGM + X,Y + U,s -> issue cohort -> distribution of K starts
+                                       -> temporal sharing of A and B panels
+tile + vector widths + DTVB + PGR -> bytes in flight, operand-specific lead
+dense TN + DU + split + K -> descriptor increments and wrap/limit work
+all three paths -> exposed stalls / instruction issue -> latency
+```
+
+[D] A B tile is shared along x. Its number of simultaneous step addresses
+in a lockstep full grid changes from **one** to `min(X,U)`; an A tile goes
+from `min(Y,U)` to one. Positive WGM 8 means consecutive groups initially
+vary y, so the two *local* start sequences differ even at equal global
+coverage. The B loads are direct to VGPR, A is staged in LDS (verified symbol
+fields `DTVA0_DTVB1` and `sizeMapping` on the six pins below). [H] In a B-heavy
+regime, losing simultaneous B reuse can hurt even when global starts increase.
+These are address counts, not a channel map, cache miss count or stall trace.
+
+|panel (M×N×K)|pin(s), MT / DU|X×Y, U, s|global starts A→C|B phase multiplicity A→C|
+|---|---|---|---|---|
+|kv FP8 1024×512×4096|1514/7886/9468, 64² / 128|16×8,16,1|8→16|1→16|
+|kv half 1024×2048,8192×4096|10132, 128² / 32|8×16,64,32,2|16,32→8|1→8|
+|half 512-token stress pins|10555, 128×256 / 32|32,112,64,224×2,32,2|2→32|1→32|
+|gate128 half 14336×128×4096|10475, 64×128 / 64|224×1,32,1|32→32|32→32|
+
+[M, prior] `../data/uso_r2_predictions_gfx1201.csv` and
+`../data/uso_r2_colmode_cells_gfx1201.csv` (key: dtype, shape, tokens, pin),
+[the five actual repairs](uso-fp8-r2.md#6-task-4--the-column-only-mode-ptuso-column-mode-uso--2-on-the-fp8-strata-m),
+and `uso-column-mode.md:383–448` (additional stress pins). The +3.761% is for
+five real repairs; −1.54% over the much larger panel was a projection. Historical
+stress-pin SLOT results include incomplete mirrors, not precision estimates.
+I take all four power-of-two K cells on that 10555 panel including one neutral
+control, not the non-power-of-two down projection. These are stress pins, **not**
+claims about the heuristic. Gate128 is different: it already has identical A,C
+launch words (`../bench/gfx1201/results/uso_col_args_heur_gfx1201.csv`, 8b gateup).
+Its +0.303% in `codex-remap-r2.md:537–578` belonged to **two-axis packed**
+storage, not a column-mode loss. For this contract there is no reason to pay it.
+
+### One edit: remove the moving bound and wrap branch dataflow
+
+[V] `KWA:15334–15354,15201–15240` selects signed low/high increments, adds
+to a 64-bit SRD base, subtracts from a shadow limit and rematerializes the
+32-bit limit. Two operands × (compare + two selects + two adds + two subtracts
++ compare + select) = **18 scalar instructions/step**, not counting delays.
+The wrap *selection* is not a divergent branch. This work is shared by A and C:
+**it cannot explain the A/C difference**. The edit pays for the phase/reuse
+penalty on a separate edge, while preserving C's sequence **exactly**.
+
+[D] Guard: batch one, alpha nonzero, beta zero, no epilogue, packed dense TN
+(unmodified row-major K blocks in both inputs), full tiles, one split, no
+tail, power-of-two row bytes `P = K * sizeof(input)`, both bases aligned to
+`2P`, even tile widths. Remove the generator's equal and opposite pointer
+prepad (`G/KernelWriter.py:9090–9091`, `KWA:3022–3026,4901–4915`). Tile base
+`b` is then divisible by `2P`. Retain `WrapU = steps * inc = P` instead of
+`inc−P` (`KWA:8618–8636`). For each A/B increment, independently at its
+original prefetch distance, replace the nine operations by:
+
+```
+lo := lo + DU * sizeof(input)
+lo := lo & ~P
+```
+
+For `0 ≤ r ≤ P−inc` in multiples of inc, `(b+r+inc) & ~P = b + ((r+inc) mod P)`.
+No high-half carry, even in the last `2P` interval below 4 GiB. Each requested
+offset from the rotating origin is bounded by `(tile−1)P + inc` exclusive,
+which fits even the **smallest** remaining limit over a full tile. Leave the
+initial in-range limit fixed. With no tail no subsequent tail fixup is needed.
+Do not export such a specialized object as a generic solution. Reject a bad
+guard before loading it. No cross-element comparisons to decide the path.
+
+### Quantitative falsifiers [P]
+
+Count instructions between `label_LoopBeginL` and its restart in the shipped
+unbundled gfx1201 objects (`llvm-objdump -d`, `kernelName` pinned by the
+`TensileLibrary_*_Alik_Bljk_*` msgpack records; gate128 also in
+`tools/codex_remap/panels.py:loop_counts`). Two steps per body. `I` = 122, 110,
+94, 130 per step in panel order above. [H] First-order issue model: each step
+saves 14 instruction slots; charge the fraction `(steps−PGR)/steps` to the main
+loop. One of the two resident groups (`sizeMapping.CUOccupancy=2`) exposes those
+slots, the other hides them. `R/C − 1 = −14/I * (1−PGR/steps)/2`. This is a
+**proxy**, not a law of occupancy: complete hiding predicts zero, fully serial
+equal-cost issue twice the magnitude. No timing fit. WMMA, scalar and memory
+operations need not cost the same. `R` is the ring at uso=2. Predict R/A by
+multiplying this structural factor by the independently measured C/A prior,
+not by assuming that the measured cost of the rewire was zero.
+
+|cell|M,N,K|pin|prior C/A %|pred R/C %|pred R/A %|
+|---|---|---:|---:|---:|---:|
+|bb512 (bf8/bf8)|1024,512,4096|1514|+1.134|−5.379|−4.306|
+|fb512 (f8/bf8)|1024,512,4096|7886|+1.089|−5.379|−4.349|
+|ff512 (f8/f8)|1024,512,4096|9468|+1.692|−5.379|−3.778|
+|kv2048|1024,2048,4096|10132|+8.272 (unstable)|−6.264|+1.490|
+|kv8192|1024,8192,4096|10132|+6.847|−6.264|+0.154|
+|q512|4096,512,4096|10555|+3.220|−7.389|−4.407|
+|gate512|14336,512,4096|10555|−1.570|−7.389|−8.843|
+|bigq512|8192,512,8192|10555|+6.550|−7.418|−1.354|
+|biggate512|28672,512,8192|10555|+11.810|−7.418|+3.516|
+|gate128|14336,128,4096|10475|0 (identity)|−5.216|−5.216|
+
+Gate128 is an important falsifier: C/A must be a packet and output identity.
+**Test R there too**, even though not needed. A measured zero gain on the
+112 MiB weight stream would contradict the issue prediction, not the identity.
+The graph does not forecast universal parity. [P] C and R must have bitwise
+uniform columns and identical full D to each other on every problem. Expect A
+to violate columns on the repairs with a sufficiently sensitive fill; never
+require an unsafe control to pass in order to keep its timing.
+
+### Frozen targeted protocol
+
+1. CPU first: rebuild baseline and repeat, compare per-symbol assembly, confirm
+   the edit in the linked loop, check resources and flag any rescheduling. Pattern
+   check skipped (no harness database). Same solution UID, index, symbol, shape,
+   grid and launch words, with distinct object digests to disambiguate R. Validate
+   the normal library path and replay its packets in-process at the same addresses.
+2. Before timing: exact arithmetic sanity fill, nonreplicated and repeated-column
+   adversarial fills, finite outputs, three repeats, bitwise full-D comparison
+   to current C, plus actual order/identity checks. Treat refusal, truncated or
+   contradictory records and wrong actual paths as errors; mutation-test them.
+3. GPU lock and idle check per eight-block batch. 24 blocks per cell (40 gate128).
+   A, C, R, N (= another A), cyclic shifts of A C N R and their reversals,
+   append mirror. Every comparison is ABBA or BAAB; exact sequence or **no**
+   result. Warm each slot, use seven equal-size HIP-event sub-batches, short
+   inter-slot gap. No slow-slot rejection, post hoc stopping or singleton slots.
+4. Per block take the mean of each arm's two slot medians. Primary delta =
+   median paired latency ratio minus one, exact two-sided ≥95% sign interval
+   (blocks assumed independent). Report block sample SD, A/A signed and absolute
+   median, sensitivity to event means, positions and locks. Require the whole
+   interval within ±one fresh A/A block SD and A/A centered within that band
+   for a noise-band tie; distinguish resolved signs even inside the band. If
+   A/A SD exceeds 1 pp, do not widen the acceptance band: unresolved. A resolved
+   gain is not a tie; a resolved positive shift is not zero. No pooled enable.
+   This is a device experiment, not an end-to-end dispatch cost or regression suite.
