@@ -52,9 +52,9 @@ gfx942,GridBased,aquavanjaram_Cijk_Alik_Bljk_F8B8NBS_BH_BiasSB_HAS_SAB_SAV_UserA
 gfx942,GridBased,aquavanjaram_Cijk_Alik_Bljk_F8B8NBS_BH_BiasSB_HAS_SAB_SAV_UserArgs.yaml,46,96,128,128,-1,sk5,yes,10585,-4641,90,99,32256,0,PartialsBuffer,True,
 gfx942,GridBased,aquavanjaram_Cijk_Alik_Bljk_F8B8NBS_BH_BiasSB_HAS_SAB_SAV_UserArgs.yaml,46,96,128,128,-1,sk5_ws,yes,10629,-4597,92,99,32256,0,PartialsBuffer,True,
 gfx942,GridBased,aquavanjaram_Cijk_Alik_Bjlk_F8B8NB8NS_BH_BiasSHB_HAS_SAB_SCD_SAV_UserArgs.yaml,480,128,96,256,-1,base,yes,16783,0,76,171,65536,-1,MultipleBuffer,False,
-gfx942,GridBased,aquavanjaram_Cijk_Alik_Bjlk_F8B8NB8NS_BH_BiasSHB_HAS_SAB_SCD_SAV_UserArgs.yaml,480,128,96,256,-1,sk3,yes,0,-16783,,,,2,MultipleBuffer,False,
-gfx942,GridBased,aquavanjaram_Cijk_Alik_Bjlk_F8B8NB8NS_BH_BiasSHB_HAS_SAB_SCD_SAV_UserArgs.yaml,480,128,96,256,-1,sk5,yes,0,-16783,,,,0,PartialsBuffer,True,
-gfx942,GridBased,aquavanjaram_Cijk_Alik_Bjlk_F8B8NB8NS_BH_BiasSHB_HAS_SAB_SCD_SAV_UserArgs.yaml,480,128,96,256,-1,sk5_ws,yes,0,-16783,,,,0,PartialsBuffer,True,
+gfx942,GridBased,aquavanjaram_Cijk_Alik_Bjlk_F8B8NB8NS_BH_BiasSHB_HAS_SAB_SCD_SAV_UserArgs.yaml,480,128,96,256,-1,sk3,edit-dropped,,,,,,,,,edit-dropped: resolved TPS=None WA=StaticGrid GSU=2
+gfx942,GridBased,aquavanjaram_Cijk_Alik_Bjlk_F8B8NB8NS_BH_BiasSHB_HAS_SAB_SCD_SAV_UserArgs.yaml,480,128,96,256,-1,sk5,empty,,,,,,,,,"empty assembly (generator error, e.g. register overflow)"
+gfx942,GridBased,aquavanjaram_Cijk_Alik_Bjlk_F8B8NB8NS_BH_BiasSHB_HAS_SAB_SCD_SAV_UserArgs.yaml,480,128,96,256,-1,sk5_ws,empty,,,,,,,,,"empty assembly (generator error, e.g. register overflow)"
 gfx942,GridBased,aquavanjaram_Cijk_Ailk_Bjlk_BBS_BH_Bias_BiasSrcB_SAV_UserArgs.yaml,1412,64,256,64,7,base,yes,12897,0,72,160,40960,7,MultipleBuffer,False,
 gfx942,GridBased,aquavanjaram_Cijk_Ailk_Bjlk_BBS_BH_Bias_BiasSrcB_SAV_UserArgs.yaml,1412,64,256,64,7,sk3,yes,12277,-620,87,160,40960,0,PartialsBuffer,True,
 gfx942,GridBased,aquavanjaram_Cijk_Ailk_Bjlk_BBS_BH_Bias_BiasSrcB_SAV_UserArgs.yaml,1412,64,256,64,7,sk5,yes,13143,246,89,160,40960,0,PartialsBuffer,True,
@@ -62,7 +62,7 @@ gfx942,GridBased,aquavanjaram_Cijk_Ailk_Bjlk_BBS_BH_Bias_BiasSrcB_SAV_UserArgs.y
 gfx942,GridBased,aquavanjaram_Cijk_Ailk_Bljk_F8B8NB8NS_BH_BiasSHB_HAS_SAB_SCD_SAV_UserArgs.yaml,504,256,64,128,-1,base,yes,11789,0,72,153,25088,-1,MultipleBuffer,False,
 gfx942,GridBased,aquavanjaram_Cijk_Ailk_Bljk_F8B8NB8NS_BH_BiasSHB_HAS_SAB_SCD_SAV_UserArgs.yaml,504,256,64,128,-1,sk3,yes,12288,499,101,151,25088,0,PartialsBuffer,True,
 gfx942,GridBased,aquavanjaram_Cijk_Ailk_Bljk_F8B8NB8NS_BH_BiasSHB_HAS_SAB_SCD_SAV_UserArgs.yaml,504,256,64,128,-1,sk5,yes,13166,1377,101,151,25088,0,PartialsBuffer,True,
-gfx942,GridBased,aquavanjaram_Cijk_Ailk_Bljk_F8B8NB8NS_BH_BiasSHB_HAS_SAB_SCD_SAV_UserArgs.yaml,504,256,64,128,-1,sk5_ws,yes,0,-11789,,,,2,MultipleBuffer,False,
+gfx942,GridBased,aquavanjaram_Cijk_Ailk_Bljk_F8B8NB8NS_BH_BiasSHB_HAS_SAB_SCD_SAV_UserArgs.yaml,504,256,64,128,-1,sk5_ws,edit-dropped,,,,,,,,,edit-dropped: resolved TPS=None WA=StaticGrid GSU=2
 gfx942,GridBased,aquavanjaram_Cijk_Ailk_Bljk_F8B8NHS_BH_BiasSH_HAS_SAB_SAV_UserArgs.yaml,504,256,64,128,-1,base,yes,14782,0,80,153,25088,-1,MultipleBufferSingleKernel,False,
 gfx942,GridBased,aquavanjaram_Cijk_Ailk_Bljk_F8B8NHS_BH_BiasSH_HAS_SAB_SAV_UserArgs.yaml,504,256,64,128,-1,sk3,yes,10802,-3980,92,151,25088,0,PartialsBuffer,True,
 gfx942,GridBased,aquavanjaram_Cijk_Ailk_Bljk_F8B8NHS_BH_BiasSH_HAS_SAB_SAV_UserArgs.yaml,504,256,64,128,-1,sk5,yes,11668,-3114,98,151,25088,0,PartialsBuffer,True,

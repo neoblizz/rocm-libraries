@@ -3,44 +3,44 @@ aquavanjaram,gfx942/Equality,118800,12288,1,384,23,128,256,32,-1,,,-1,44592,12,4
 aquavanjaram,gfx942/GridBased,48,317440,1,512,5,48,256,64,-1,,,-1,1240,8,1240,S0a inert: host degrades Stream-K to data-parallel,0.0,0.0,0.0,0.0,exact,keep,control
 aquavanjaram,gfx942/GridBased,475136,1,1,2048,42,64,16,32,1,,,1,7424,64,7424,S0a inert: host degrades Stream-K to data-parallel,0.0,0.0,0.0,0.0,exact,keep,control
 aquavanjaram,gfx942/Equality,1024,16384,1,24576,0,128,512,32,-1,,,-1,256,768,256,S0b inert: grid == tiles (K too short to split),0.0,0.0,0.0,0.0,exact,keep,control
-aquavanjaram,gfx942/GridBased,1024,1024,1,1024,326,80,64,16,1,,,1,208,64,208,S0b inert: grid == tiles (K too short to split),0.0,0.0,0.0,0.0,exact,keep,control
+aquavanjaram,gfx942/GridBased,256,768,1,16384,298,128,48,16,7,,,1,32,1024,32,S0b inert: grid == tiles (K too short to split),0.0,0.0,0.0,0.0,exact,keep,control
 aquavanjaram,gfx942/GridBased,2240,1,1,80,384,16,16,16,1,,,-1,140,5,140,S0b inert: grid == tiles (K too short to split),0.0,0.0,0.0,0.0,exact,keep,control
 aquavanjaram,gfx942/Equality,6048,2048,1,2048,6,160,256,32,-1,,,-1,304,64,304,S0c inert: grid == tiles (streaming grid collapses to data-parallel),0.0,0.0,0.0,0.0,exact,keep,control
 aquavanjaram,gfx942/GridBased,208,4864,1,8192,275,64,64,256,-1,,,-1,304,32,304,S0c inert: grid == tiles (streaming grid collapses to data-parallel),0.0,0.0,0.0,0.0,exact,keep,control
 aquavanjaram,gfx942/GridBased,32768,24,1,32,211,64,32,8,1,,,1,512,4,512,S0c inert: grid == tiles (streaming grid collapses to data-parallel),0.0,0.0,0.0,0.0,exact,keep,control
-aquavanjaram,gfx942/Equality,2,512,1,25600,80,16,64,256,1,1,False,1,8,100,96,"S1 k-split: tiles < CU, Stream-K splits K to fill the device",-0.909,0.013,-0.448,0.461,bound,candidate,test
+aquavanjaram,gfx942/Equality,2,512,1,25600,80,16,64,256,1,1,False,1,8,100,96,"S1 k-split: tiles < CU, Stream-K splits K to fill the device",-0.906,0.052,-0.427,0.479,bound,candidate,test
 aquavanjaram,gfx942/GridBased,128,128,1,640,1,16,64,16,1,1,False,1,16,40,64,"S1 k-split: tiles < CU, Stream-K splits K to fill the device",-0.73,0.1,-0.315,0.415,bound,candidate,test
-aquavanjaram,gfx942/GridBased,64,1024,1,4096,75,32,16,64,1,1,False,1,128,64,256,"S1 k-split: tiles < CU, Stream-K splits K to fill the device",-0.4948,0.0156,-0.2396,0.2552,bound,candidate,test
-aquavanjaram,gfx942/GridBased,512,2048,1,8192,324,128,64,128,1,1,False,1,128,64,256,"S1 k-split: tiles < CU, Stream-K splits K to fill the device",-0.4896,0.0312,-0.2292,0.2604,bound,candidate,test
-aquavanjaram,gfx942/GridBased,16,2048,1,1024,18,16,16,64,1,1,False,1,128,16,256,"S1 k-split: tiles < CU, Stream-K splits K to fill the device",-0.4844,0.0469,-0.2188,0.2656,bound,candidate,test
-aquavanjaram,gfx942/GridBased,256,512,1,1024,85,64,16,32,1,1,False,1,128,32,256,"S1 k-split: tiles < CU, Stream-K splits K to fill the device",-0.475,0.075,-0.2,0.275,bound,candidate,test
-aquavanjaram,gfx942/GridBased,2048,128,1,1024,146,32,64,64,1,1,False,1,128,16,256,"S1 k-split: tiles < CU, Stream-K splits K to fill the device",-0.4583,0.125,-0.1667,0.2917,bound,candidate,test
-aquavanjaram,gfx942/GridBased,8192,512,1,256,290,256,128,8,1,1,False,1,128,32,256,"S1 k-split: tiles < CU, Stream-K splits K to fill the device",0.1667,2.0,1.0833,0.9167,point,keep,test
-aquavanjaram,gfx942/GridBased,8,10752,1,4096,1680,16,80,128,1,1,False,1,135,32,270,"S1 k-split: tiles < CU, Stream-K splits K to fill the device",-0.4935,0.0195,-0.237,0.2565,bound,candidate,test
-aquavanjaram,gfx942/GridBased,196608,1,1,131072,875,448,16,128,-1,1,True,-1,439,1024,293,"S2 streaming: grid < tiles, Stream-K removes tail-wave loss",-0.2504,0.0004,-0.125,0.1254,bound,candidate,test
-aquavanjaram,gfx942/GridBased,2944,3968,1,32768,279,128,128,256,-1,1,True,-1,713,128,285,"S2 streaming: grid < tiles, Stream-K removes tail-wave loss",-0.1628,0.0039,-0.0794,0.0833,bound,candidate,test
-aquavanjaram,gfx942/GridBased,864,480,1,256,30,32,32,128,-1,1,True,-1,405,2,270,"S2 streaming: grid < tiles, Stream-K removes tail-wave loss",-0.1875,0.1875,0.0,0.1875,bound,candidate,test
-aquavanjaram,gfx942/GridBased,768,155648,1,8192,235,192,256,128,-1,1,True,-1,2432,64,304,"S2 streaming: grid < tiles, Stream-K removes tail-wave loss",0.0067,0.0201,0.0134,0.0067,point,keep,test
-aquavanjaram,gfx942/GridBased,304,48640,1,16384,795,160,160,128,-1,1,True,-1,608,128,304,"S2 streaming: grid < tiles, Stream-K removes tail-wave loss",0.0195,0.0586,0.0391,0.0195,point,keep,test
-aquavanjaram,gfx942/GridBased,368,3584,1,512,930,64,48,256,-1,1,True,-1,450,2,300,"S2 streaming: grid < tiles, Stream-K removes tail-wave loss",-0.1429,0.3214,0.0893,0.2321,bound,candidate,test
-aquavanjaram,gfx942/GridBased,272,2304,1,512,131,32,64,128,-1,1,True,-1,324,4,216,"S2 streaming: grid < tiles, Stream-K removes tail-wave loss",-0.0833,0.5,0.2083,0.2917,bound,candidate,test
-aquavanjaram,gfx942/Equality,25600,512,1,2,82,256,128,32,1,1,False,1,400,1,267,"S2 streaming: grid < tiles, Stream-K removes tail-wave loss",2.6667,8.0,5.3333,2.6667,point,keep,test
-aquavanjaram,gfx942/GridBased,16,20480,1,512,76,16,48,256,-1,1,True,-1,427,2,285,"S2 streaming: grid < tiles, Stream-K removes tail-wave loss",-0.2031,0.1406,-0.0312,0.1719,bound,candidate,test
+aquavanjaram,gfx942/GridBased,256,256,1,4096,214,16,32,64,1,1,False,1,128,64,256,"S1 k-split: tiles < CU, Stream-K splits K to fill the device",-0.4948,0.0156,-0.2396,0.2552,bound,candidate,test
+aquavanjaram,gfx942/GridBased,8,3840,1,2048,1718,16,32,128,1,1,False,1,120,16,240,"S1 k-split: tiles < CU, Stream-K splits K to fill the device",-0.4896,0.0312,-0.2292,0.2604,bound,candidate,test
+aquavanjaram,gfx942/GridBased,1,128,1,640,3,16,64,32,1,1,False,1,2,20,4,"S1 k-split: tiles < CU, Stream-K splits K to fill the device",-0.48,0.06,-0.21,0.27,bound,candidate,test
+aquavanjaram,gfx942/GridBased,2,8448,1,1024,1578,16,64,64,1,1,False,1,132,16,264,"S1 k-split: tiles < CU, Stream-K splits K to fill the device",-0.475,0.075,-0.2,0.275,bound,candidate,test
+aquavanjaram,gfx942/GridBased,8192,32,1,1024,75,64,32,32,1,1,False,1,128,32,256,"S1 k-split: tiles < CU, Stream-K splits K to fill the device",-0.4583,0.125,-0.1667,0.2917,bound,candidate,test
+aquavanjaram,gfx942/GridBased,511,256,1,1024,1,128,256,16,1,1,False,1,4,64,32,"S1 k-split: tiles < CU, Stream-K splits K to fill the device",-0.2083,6.0,2.8958,3.1042,bound,candidate,test
+aquavanjaram,gfx942/GridBased,12,11776,1,4096,5699,16,96,128,1,1,False,1,123,32,246,"S1 k-split: tiles < CU, Stream-K splits K to fill the device",-0.4933,0.0201,-0.2366,0.2567,bound,candidate,test
+aquavanjaram,gfx942/GridBased,256,16384,1,131072,234,64,144,16,1,1,False,1,456,8192,304,"S2 streaming: grid < tiles, Stream-K removes tail-wave loss",-0.2497,0.001,-0.1243,0.1253,bound,candidate,test
+aquavanjaram,gfx942/GridBased,43264,32,1,4096,482,96,64,128,-1,1,True,-1,451,32,301,"S2 streaming: grid < tiles, Stream-K removes tail-wave loss",-0.2125,0.1125,-0.05,0.1625,bound,candidate,test
+aquavanjaram,gfx942/GridBased,2432,3072,1,32768,351,128,96,256,-1,1,True,-1,608,128,304,"S2 streaming: grid < tiles, Stream-K removes tail-wave loss",0.0067,0.0201,0.0134,0.0067,point,keep,test
+aquavanjaram,gfx942/GridBased,1088,155648,1,4096,294,128,512,64,-1,1,True,-1,2736,64,304,"S2 streaming: grid < tiles, Stream-K removes tail-wave loss",0.0222,0.0667,0.0444,0.0222,point,keep,test
+aquavanjaram,gfx942/GridBased,2432,21504,1,2048,416,128,224,128,-1,1,True,-1,1824,16,304,"S2 streaming: grid < tiles, Stream-K removes tail-wave loss",0.053,0.1591,0.1061,0.053,point,keep,test
+aquavanjaram,gfx942/GridBased,608,48640,1,2048,325,320,160,32,-1,1,True,-1,608,64,304,"S2 streaming: grid < tiles, Stream-K removes tail-wave loss",0.1042,0.3125,0.2083,0.1042,point,keep,test
+aquavanjaram,gfx942/GridBased,192,172032,1,2048,424,192,384,64,-1,1,True,-1,448,32,299,"S2 streaming: grid < tiles, Stream-K removes tail-wave loss",0.0,0.75,0.375,0.375,point,keep,test
+aquavanjaram,gfx942/Equality,25600,512,1,2,82,256,128,32,1,1,False,1,400,1,267,"S2 streaming: grid < tiles, Stream-K removes tail-wave loss",10.6667,32.0,21.3333,10.6667,point,keep,test
+aquavanjaram,gfx942/GridBased,48,68096,1,131072,146,64,112,256,-1,1,True,-1,608,512,304,"S2 streaming: grid < tiles, Stream-K removes tail-wave loss",0.0012,0.0037,0.0025,0.0012,point,keep,test
 aquavanjaram,gfx942/GridBased,57344,672,1,32,1186,16,16,256,16,16,False,1,150528,1,304,S4 GSU incumbent: edit removes the incumbent's own K-split,-0.9374,0.0,-0.4687,0.4687,bound,candidate,test
-aquavanjaram,gfx942/GridBased,32,4096,1,4096,88,32,64,16,6,6,False,1,64,256,256,S4 GSU incumbent: edit removes the incumbent's own K-split,-0.2248,0.155,-0.0349,0.1899,bound,candidate,test
-aquavanjaram,gfx942/GridBased,4864,48,1,4096,1456,32,48,128,2,2,False,1,152,32,304,S4 GSU incumbent: edit removes the incumbent's own K-split,0.0188,0.0562,0.0375,0.0187,point,keep,test
-aquavanjaram,gfx942/Equality,4096,256,1,4096,36,128,64,64,2,2,False,1,128,64,256,S4 GSU incumbent: edit removes the incumbent's own K-split,0.0417,0.125,0.0833,0.0417,point,keep,test
-aquavanjaram,gfx942/GridBased,240,640,1,8192,236,64,64,128,6,6,False,1,40,64,240,S4 GSU incumbent: edit removes the incumbent's own K-split,0.0455,0.3182,0.1818,0.1364,point,keep,test
-aquavanjaram,gfx942/GridBased,512,304,1,1024,339,32,64,64,3,3,False,1,80,16,160,S4 GSU incumbent: edit removes the incumbent's own K-split,0.3333,0.4444,0.3889,0.0556,point,keep,test
-aquavanjaram,gfx942/GridBased,16,128,1,8192,85,16,16,128,16,16,False,1,8,64,64,S4 GSU incumbent: edit removes the incumbent's own K-split,0.2812,1.0312,0.6562,0.375,point,keep,test
-aquavanjaram,gfx942/GridBased,1,16,1,8192,8,16,64,128,65,65,False,1,1,64,8,S4 GSU incumbent: edit removes the incumbent's own K-split,1.8,7.2,4.5,2.7,point,keep,test
-aquavanjaram,gfx942/Equality,4096,256,1,10240,32,128,128,64,4,4,False,1,64,160,256,S4 GSU incumbent: edit removes the incumbent's own K-split,0.05,0.25,0.15,0.1,point,keep,test
-aquavanjaram,gfx942/GridBased,16,77824,1,131072,4,16,512,64,-1,2,True,-1,152,2048,304,S4 GSU incumbent: edit removes the incumbent's own K-split (auto GSU),0.0005,0.0014,0.0009,0.0005,point,keep,test
-aquavanjaram,gfx942/GridBased,320,19456,1,65536,227,160,256,128,-1,2,True,-1,152,512,304,S4 GSU incumbent: edit removes the incumbent's own K-split (auto GSU),0.006,0.018,0.012,0.006,point,keep,test
-aquavanjaram,gfx942/GridBased,416,1216,1,8192,531,128,32,256,-1,2,True,-1,152,32,304,S4 GSU incumbent: edit removes the incumbent's own K-split (auto GSU),0.0125,0.0375,0.025,0.0125,point,keep,test
-aquavanjaram,gfx942/GridBased,96,672,1,8192,259,32,32,256,-1,4,True,-1,63,32,252,S4 GSU incumbent: edit removes the incumbent's own K-split (auto GSU),0.0156,0.0781,0.0469,0.0312,point,keep,test
-aquavanjaram,gfx942/GridBased,96,576,1,16384,322,32,32,512,-1,5,True,-1,54,32,216,S4 GSU incumbent: edit removes the incumbent's own K-split (auto GSU),0.0446,0.1518,0.0982,0.0536,point,keep,test
-aquavanjaram,gfx942/GridBased,48,160,1,65536,704,64,16,256,-1,30,True,-1,10,256,160,S4 GSU incumbent: edit removes the incumbent's own K-split (auto GSU),0.1889,0.7889,0.4889,0.3,point,keep,test
-aquavanjaram,gfx942/GridBased,16,224,1,4096,72,16,16,256,-1,5,True,-1,14,16,28,S4 GSU incumbent: edit removes the incumbent's own K-split (auto GSU),0.0938,1.0312,0.5625,0.4688,point,keep,test
-aquavanjaram,gfx942/Equality,222,20,1,1511680,29,256,32,64,-1,304,True,1,1,23620,16,S4 GSU incumbent: edit removes the incumbent's own K-split (auto GSU),0.1937,17.9473,9.0705,8.8768,point,keep,test
-aquavanjaram,gfx942/GridBased,16896,320,1,131072,99,224,160,128,-1,2,True,-1,152,1024,304,S4 GSU incumbent: edit removes the incumbent's own K-split (auto GSU),0.0114,0.0342,0.0228,0.0114,point,keep,test
+aquavanjaram,gfx942/GridBased,304,256,1,2048,2339,16,32,128,2,2,False,1,152,16,304,S4 GSU incumbent: edit removes the incumbent's own K-split,0.0208,0.0625,0.0417,0.0208,point,keep,test
+aquavanjaram,gfx942/Equality,1280,154,1,1280,13,64,32,64,2,2,False,1,100,20,200,S4 GSU incumbent: edit removes the incumbent's own K-split,0.0667,0.2,0.1333,0.0667,point,keep,test
+aquavanjaram,gfx942/GridBased,32,2048,1,16384,386,32,64,16,6,6,False,1,32,1024,256,S4 GSU incumbent: edit removes the incumbent's own K-split,-0.1579,0.8421,0.3421,0.5,bound,candidate,test
+aquavanjaram,gfx942/GridBased,768,16,1,4096,58,32,16,64,6,6,False,1,24,64,192,S4 GSU incumbent: edit removes the incumbent's own K-split,-0.0909,1.6364,0.7727,0.8636,bound,candidate,test
+aquavanjaram,gfx942/GridBased,256,32,1,1024,17,16,16,64,6,6,False,1,32,16,64,S4 GSU incumbent: edit removes the incumbent's own K-split,1.5,2.1667,1.8333,0.3333,point,keep,test
+aquavanjaram,gfx942/GridBased,32,8,1,8192,15,16,16,128,16,16,False,1,2,64,16,S4 GSU incumbent: edit removes the incumbent's own K-split,1.5,4.5,3.0,1.5,point,keep,test
+aquavanjaram,gfx942/GridBased,1,16,1,8192,8,16,64,128,65,65,False,1,1,64,8,S4 GSU incumbent: edit removes the incumbent's own K-split,33.0,234.0,133.5,100.5,point,keep,test
+aquavanjaram,gfx942/Equality,512,128,1,4096,31,32,128,32,8,8,False,1,16,128,256,S4 GSU incumbent: edit removes the incumbent's own K-split,-0.4,1.7,0.65,1.05,bound,candidate,test
+aquavanjaram,gfx942/GridBased,16,7424,1,65536,603,16,64,256,-1,2,True,-1,116,256,232,S4 GSU incumbent: edit removes the incumbent's own K-split (auto GSU),0.0016,0.0047,0.0031,0.0016,point,keep,test
+aquavanjaram,gfx942/GridBased,176,38912,1,131072,232,176,256,128,-1,2,True,-1,152,1024,304,S4 GSU incumbent: edit removes the incumbent's own K-split (auto GSU),0.0127,0.0382,0.0255,0.0127,point,keep,test
+aquavanjaram,gfx942/GridBased,14592,432,1,32768,473,192,224,64,-1,2,True,-1,152,512,304,S4 GSU incumbent: edit removes the incumbent's own K-split (auto GSU),0.0252,0.0757,0.0505,0.0252,point,keep,test
+aquavanjaram,gfx942/GridBased,208,1216,1,8192,334,64,32,512,-1,2,True,-1,152,16,304,S4 GSU incumbent: edit removes the incumbent's own K-split (auto GSU),0.0417,0.125,0.0833,0.0417,point,keep,test
+aquavanjaram,gfx942/GridBased,464,2432,1,8192,184,64,128,256,-1,2,True,-1,152,32,304,S4 GSU incumbent: edit removes the incumbent's own K-split (auto GSU),0.0833,0.25,0.1667,0.0833,point,keep,test
+aquavanjaram,gfx942/GridBased,16,224,1,16384,244,16,16,1024,-1,5,True,-1,14,16,28,S4 GSU incumbent: edit removes the incumbent's own K-split (auto GSU),0.0469,1.0156,0.5312,0.4844,point,keep,test
+aquavanjaram,gfx942/GridBased,16,224,1,4096,72,16,16,256,-1,5,True,-1,14,16,28,S4 GSU incumbent: edit removes the incumbent's own K-split (auto GSU),0.1875,1.0625,0.625,0.4375,point,keep,test
+aquavanjaram,gfx942/Equality,222,20,1,1511680,29,256,32,64,-1,304,True,1,1,23620,16,S4 GSU incumbent: edit removes the incumbent's own K-split (auto GSU),0.3875,17.9587,9.1731,8.7856,point,keep,test
+aquavanjaram,gfx942/GridBased,512,128,1,32768,429,32,32,512,-1,4,True,-1,64,64,256,S4 GSU incumbent: edit removes the incumbent's own K-split (auto GSU),0.0156,0.0781,0.0469,0.0312,point,keep,test
