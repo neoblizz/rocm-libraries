@@ -651,7 +651,28 @@ polymorphic-tensile/orchestration/gpu-lock.sh \
 polymorphic-tensile/bench/gfx1201/graph_delta_report.py \
     ~/pt-data/graph-delta/graph_delta_ab.csv --out <summary.csv>
 
-# hardware: the numerics half -- does map0 restore column uniformity with the stagger still on
+# hardware: the numerics gate -- does map0 restore column uniformity with the stagger still on,
+# across strata, with a uso1 arm for the record
 polymorphic-tensile/orchestration/gpu-lock.sh \
     polymorphic-tensile/bench/gfx1201/graph_delta_axis.sh
+
+# hardware: the exact runtime args every arm launches with (then decode offline)
+polymorphic-tensile/orchestration/gpu-lock.sh \
+    polymorphic-tensile/bench/gfx1201/graph_delta_args_probe.sh
+polymorphic-tensile/bench/gfx1201/graph_delta_args_parse.py \
+    ~/pt-data/graph-delta/graph_delta_args.raw.log --out <args.csv>
+
+# hardware: the rewire itself, on pinned shipped-StaggerUMapping=1 solutions
+polymorphic-tensile/orchestration/gpu-lock.sh \
+    polymorphic-tensile/bench/gfx1201/graph_delta_pick_pins.py --out <pins.csv>
+polymorphic-tensile/orchestration/gpu-lock.sh \
+    polymorphic-tensile/bench/gfx1201/graph_delta_pin_ab.sh -j <pins.csv> -r 4
+polymorphic-tensile/bench/gfx1201/graph_delta_report.py <pin_ab.csv> --pin
+
+# hardware: option B, split-K with GlobalSplitUCoalesced=0 as the two-sided-safe spread source
+polymorphic-tensile/orchestration/gpu-lock.sh \
+    polymorphic-tensile/bench/gfx1201/graph_delta_optionb.py --out <optionb.csv> --tokens 128
 ```
+
+Committed result tables live in `bench/gfx1201/results/graph_delta_*.csv`; the raw per-launch
+logs are kept out of git under `~/pt-data/graph-delta/`.
