@@ -24,6 +24,18 @@ what `uso:mandatory` does today — costs **+23.0%** on the same cells. If a cal
 source of spread: `GlobalSplitU` with `GlobalSplitUCoalesced=0`, whose offset is driven by a
 *summation* index and therefore breaks no output axis at all.
 
+**What this result is not.** It does **not** satisfy `uso:mandatory` as hipBLASLt ships it. The
+published mode is two-sided (`hipblaslt.h:442`) and its launch clamp zeroes `StaggerU`,
+`StaggerUMapping` and `StaggerUStrideShift` together
+(`ContractionSolution.cpp:1705-1710`); any configuration that keeps a non-zero stagger field is
+outside it by construction, and upstream tightened the mode specifically to exclude
+`StaggerUMapping=1` (`:1696-1698`). What §4.2 option A describes is a **different, one-sided
+mode** that hipBLASLt does not currently have and would have to gain as a new flag value (§7).
+The project's scope decision admits a one-axis target — "row-wise **or** column-wise equivalence"
+(`notes/decisions.md`, 18:05) — and the orchestrator steering of ~22:45 confirms the one-axis
+variant is in scope; neither makes it the shipped contract. Every arm's exact resolved runtime
+arguments, including what the shipped mode actually launches with, are in §6.1.
+
 *(Final measured numbers are in §6; the figures above are from the 8-cell interim and will be
 restated there.)*
 
