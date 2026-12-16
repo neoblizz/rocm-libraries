@@ -45,9 +45,13 @@ and forecast `2722efdab34:graph/edits/codex-col-transpose-issue-lag.json`:
 |patch / E1g|43|−5.612|−5.061 [−5.245,−4.837]|
 
 The whole patch/on interval must fit inside ±0.479 pp (fresh A/A SD,
-row 38); it does not. The second on denominator agrees (row 47). The
-shift-only control verified order, not speed. No attribution to a single
-field. The public patched probe, replay gate and timing transcripts are
+row 38); it does not. The second on denominator agrees (row 47).
+Pairing adjacent locks after the fact gives +0.477% [−0.108,0.785]
+(`181577653cf:data/codex_col_transpose_sensitivity.csv:29`). This weakens
+the sign claim but still fails containment. The data do not establish
+that the slowdown exceeds one SD. The shift-only control verified order,
+not speed. No attribution to a single field. The public patched probe,
+replay gate and timing transcripts are
 `data/codex_col_transpose_gfx1201.json:12141–12199,12319–16232`.
 See `tools/col_transpose/score.py` and `test_checks.py` on the research
 branch for CPU replay. All runs printed a two-signal teardown warning;
