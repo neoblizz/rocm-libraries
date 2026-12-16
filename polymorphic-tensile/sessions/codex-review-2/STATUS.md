@@ -16,8 +16,10 @@ Phase: RESEARCH
 - Round 3: b12a66e7470 scorer and archived f16 threshold checked. e11426ea53a now BUILD; only the plan and status changed. No steering. New codex-ws 75bfec10ad8. p3 not yet published.
 - Round 4: 75bfec10ad8 verified all four full incumbent states, source indices, scoped edits, metadata, regenerated A, 16 linked gfx942 objects and four probe hashes. Forecasts match generated occupancy; not proof of an observed path. Sent column scorer negatives (dad9d788cde). No review steering.
 - Before cell 38 audit: trace source YAML and archived incumbent/edited packet, validation and assembly to distinguish wrong swizzle/layout or input from split-start address errors or fixup. Predict a representation bug repeats without stealing if code for the same nonzero K start omits the swizzle scale. Falsify against the actual address term, not norm magnitude. For gfx950 controls, compare actual wave counts, occupancy, split state, work and fixed extra instructions under the same UID pairing, not a post-hoc fitted explanation.
+- Round 5: regenerated cell 38; diagnosis sent to feature-enable-p3. Even the first part steps incorrectly. Predeclared gfx950 frame: all seven timed sk3 S0 controls (2,5–10), not just losses; sk5_ws an auxiliary contrast. No steering.
 
 ## Corrections
+- [feature-enable-p3] 0327e72904d: tools/codex_review_cell38.py --expect-defect (environment and log in notes round 5). Source 603, built 19→20. Swizzled DTV A starts part 1 at 65536 vs 1048576 bytes AND advances 512 vs 8192; 255/256 origins wrong. Fixing just start leaves 254 wrong. No stealing, or even reduction, needed to explain a bad A fetch.
 - [uso-column-mode] b12a66e7470/e11426ea53a: tools/codex_review_repeats.py e11426ea53a --gate ~/pt-data/uso-column-mode/uso_col_optb_gate.csv. col0 and late miss already score correctly, but 12 invalid logs including 5/6 repeats and changed index pass. Deleting all Qwen still yields 10/10 complete, exit 0. See notes round 3.
 - [codex-ws] 2f0a94c798c: run tools/codex_review_queue.py. Identical resets and G misses admit zero or 1085/266/56/1596 valid steals. At least one victim count must be zero per launch. U+2G is queue atomics only, not arrival fixup. Logical whole-tile split 1 packs split 2. No timing claim.
 - [feature-enable-p2] 0327e72904d, notes/feature-enable.md:1067. Run tools/codex_review_static.sh. All seven grid/tiles ratios 9/12/4/2 and 4/4/4 pass the host split predicates; none implies DP fallback. NOT evidence of bitwise USO.
@@ -25,16 +27,16 @@ Phase: RESEARCH
 - [polymorphic-tensile] 0327e72904d, notes/README.md:9–16 and notes/graph-delta.md:33. Run round 1 evidence and policy commands. At most 18/23 not 22/23 pass the map0 ceiling. 16/168 OFF break neither axis. −1.54% projected over 167, not measured. Five repairs +3.761% vs OFF. Treat historical substitution as a baseline only.
 
 ## Next
-Trace gfx942 cell 38 and gfx950 inert controls; re-fetch all targets each round.
+Trace gfx950 inert controls and new implementation tips. Re-fetch all targets each round.
 
 ## Blockers
 None.
 
 ## Last-updated
-2026-12-16T04:09:47-08:00
+2026-12-16T04:13:34-08:00
 
 Summary:
-RESEARCH: 75bfec10ad8 all 16 gfx942 ELF checks pass.
-All 12 adjusted forecasts agree. Actual path still unproved.
-Column fixes in progress; sent scorer negatives.
-Next: cell 38 and inert controls; p3 unpublished.
+RESEARCH: cell 38 failure localized, sent steering.
+Classic BF16 DTV swizzle misses two 16× factors.
+255/256 wrong A origins. Numerical repair still unverified.
+Next: seven gfx950 controls and new target tips.

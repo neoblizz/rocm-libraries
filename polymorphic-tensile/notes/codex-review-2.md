@@ -255,3 +255,59 @@ agree with `data/codex_ws_plan.json` to its five decimals. Cell 3 becomes
 This does **not** establish the runtime-loaded symbol, packet, reset/reuse,
 numerical validity, physical residency, a single successful transfer or any time.
 The four observer objects must remain separate from timed runs.
+
+## Round 5 — [feature-enable-p3] two independent address defects on gfx942 cell 38
+
+Predeclared at `603099aaab6`, merged code `0327e72904d`. Sent the diagnosis in
+steering. **This is not a work-stealing failure.** No performance claim or new GPU run.
+
+**[R]** Re-emitted and assembled the pinned pair. Both kernel symbols match the
+original log (`tools/codex_review_cell38.py:generate,verify_old_log`). The source is
+`L/Tensile/Logic/asm_full/aquavanjaram/gfx942/GridBased/` plus
+`aquavanjaram_Cijk_Alik_Bljk_BBS_STA_BH_Bias_HAS_SAV_UserArgs.yaml`, `Solutions`
+index 603. Discovery reports built index 19 / `0uR2w7Fosk8y`; validation of the
+incumbent returned 0. The failure names index 20 and **the edited symbol**, not
+an edited UID. The summary is StaticGrid, tree, 232 groups for 116 stream tiles,
+partial flag set, no DP-only fallback, 950272 bytes required and given. The log's
+`skSplit=1` is not the number of workgroups on each tile. With 256 iterations per
+tile there are two equal 128-iteration ranges (`T/src/StreamK.cpp:27–43,85–114`).
+The failing validation returned 2, norm 1.00372; 117079/118784 elements outside
+tolerance. The old log cannot independently attest UID and packet at every stage.
+
+**[V/D]** M=16, TN, K=65536. This BF16 client lays out **16 rows** before the next
+K block. A DepthU=256 step in swizzled A spans `16 × 256 × 2 = 8192` bytes;
+normal B needs `256 × 2 = 512`. Both client packing paths have the same permutation
+(`H/clients/common/include/testing_matmul.hpp:440–468,573–593`). The auto-GSU
+incumbent has both A factors (`P/Components/GSU.py:416–421,514–524,542–557`).
+The static edit has **neither**:
+
+1. `P/Components/StreamK.py:641–662,1190–1205` returns factor 1 for classic DTV,
+   via `P/Common/Utilities.py:isSubtileSwizzledTensor`. In this emission, A's
+   local-start term is `start × 256 × constStrideAL(1)` elements. Part 1 therefore
+   starts at 65536 bytes, not 1048576. The comment about DTV stepping one row is
+   not a property of this host layout. The other code path at `:1322` was not
+   the one observed here.
+2. The new GSU-off branch scales TDM but not classic DTV
+   (`P/Components/GSU.py:GSUOff.graIncrements`). The emitted ordinary A advance
+   is **512** bytes; normal B is correctly 512. Even the first part reads the
+   wrong A window on its second iteration, before any reduction. StaggerU is 0.
+
+**[D]** For part `p` and local iteration `j`, compare the origin
+`128*p*start_scale + j*step` with `8192*(128*p+j)` in bytes. Wrong windows out
+of 256: **255** as generated; **254** correcting only start; **128** correcting
+only step; **0** correcting both. A distinguishing input is a single matched
+nonzero A/B pair at K coordinate 256 (tests advance) or 32768 (tests second
+start), with all other entries zero. These are logical counterexamples, not
+device results. Repair both dependencies on the **same** incumbent. Require the
+original pinned numerical check to pass before claiming the full failure fixed.
+Do not extrapolate to TDM, subtile, MX or a different block size.
+
+```bash
+export PATH=/opt/rocm/llvm/bin:$PATH ROCISA_BACKEND=rocisa
+export PYTHONPATH="$HOME/pt-build/gfx1201/release/tensilelite/rocisa"
+python3 -B polymorphic-tensile/tools/codex_review_cell38.py --expect-defect \
+  --log "$HOME/pt-data/codex-review/r20/run942v4/logs/cell38.log"
+```
+
+`--expect-defect` requires the exact archived error. Without it the checker rejects
+bad origins. `--assembly DIR` reads `inc.s` and `edit.s` instead of regenerating.
