@@ -1,0 +1,3 @@
+name,a_type,b_type,d_type,N_out,tokens,K,solution_index
+h10132-kv2048,f16_r,f16_r,f16_r,1024,2048,4096,10132
+h10132-kv8192,f16_r,f16_r,f16_r,1024,8192,4096,10132

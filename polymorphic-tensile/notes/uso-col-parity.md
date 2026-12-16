@@ -98,9 +98,19 @@ all see the same triple). Test: `clients/tests/src/row_uniformity_gtest.cpp`
 Properties [V by `tools/uso_col_parity.py selfcheck`, exhaustive over a grid of shapes and tiles]:
 - Column-safe by construction: the driver stays `WorkGroup0`, and only the mask width changes.
 - `S_ship <= S_E1 < 2 * S_ship`. When `S_ship` is a power of two, `S_E1 = S_ship` and the offsets
-  are exactly the shipped set {0..S_ship-1} << shift, each still used by the same number of
-  workgroups, with the driver moved to the M axis. So E1 never creates an under-spread entry.
-- It fires only inside class over: **2,723 of 250,104 entries (1.09%)**. That is 1,245 exact
+  are exactly the shipped set {0..S_ship-1} << shift, with the driver moved to the M axis. So E1
+  never creates an under-spread entry.
+  *Correction (codex-review-2 via ORCHESTRATOR 06:42, applied before scoring):* the same set
+  does **not** mean the same number of workgroups per offset. Those counts are equal only when
+  tiles0 and tiles1 are multiples of S. Of the 1,245 power-of-two restorations, 632 have unequal
+  per-offset counts and 613 equal ones [V, `tools/uso_col_parity.py` population CSV]. Example:
+  Equality `gfx1201_Cijk_Ailk_Bljk_HHS_BH_HAS_UserArgs.yaml` pos 23, M16384 N512 K4608
+  MT96x128x32, tiles 171 x 4: shipped 171/171/171/171, E1 172/172/172/168. Every measured over
+  cell is divisible (fp8 kv-512 16 x 8 with S 8; pins 32/64/224 x 2 with S 2; 10614 16 x 2 with
+  S 2). This has no bearing on the column clause.
+- It fires only inside class over: **2,723 of 250,104 entries (1.09%)**. This is a *static
+  estimate* from the logic files: GSU <= 0 (auto) is scored as 1 offline, while the C++ rule
+  resolves GSU at launch and skips E1 when it is > 1. All 2,723 have K % DepthU == 0. That is 1,245 exact
   restorations (power-of-two `S_ship`) and 1,478 round-ups (for example 5 -> 8, 3 -> 4). The other
   1,914 over entries are left alone, because there `P >= S_col` and the merged uso=2 word already
   has the fewest starts a power-of-two mask allows (for example 15 -> 16). For the other 247,381
@@ -144,6 +154,14 @@ Correctness [P]: the column clause holds (one distinct column hash of N) for eve
 under E1. For gate128 and 10132, the E1 D digest equals the COL digest, and for gate128 also the
 OFF digest. For the over cells, the E1 D differs from COL (a different K order) but is column-uniform.
 
+*Annotation (codex-review-2 via ORCHESTRATOR 06:42, written before any scoring; the forecast
+above is kept as committed):* the "E1 vs COL" column above is the wrong arithmetic. If E1/OFF = 0,
+then E1/COL = 100 * (1 / (1 + COL/OFF / 100) - 1), not -(COL/OFF). From the prior COL/OFF figures,
+the exact values are fp8 kv-512 -1.66 / -1.12 / -1.08%, and pins 70b-gateup -10.55%, 70b-q -6.15%,
+8b-q -3.12%. The scorer (`tools/uso_col_parity.py report`) uses the exact form with this run's own
+COL/OFF: the E1-vs-COL prediction holds when |E1/COL - 100 * (1 / (1 + COL/OFF / 100) - 1)| <= tol,
+where tol = max(A/A floor, 0.3%).
+
 Aggregate [P]: across the five active repairs, the E1 GM of E1/OFF ≈ (1.0827 * 1.0685)^(1/5) - 1 ≈
 **+2.96%**, down from +3.76%. All of that remainder is the 10132 wall. **Parity is predicted on the
 over class and predicted unreachable on the under class.**
@@ -169,3 +187,54 @@ shipped 16 phases (parity), kv8192 halfway (16 of 32). It does nothing under H-R
 
 (Filled in after the measurement; see `bench/gfx1201/uso_col_parity_ab.sh` and
 `data/uso_col_parity_*`.)
+
+## 7. Evidence tooling: reviewer rounds 15 and 17 closed (task 4) [V] (CPU)
+
+Commit `989bc3fea55`. Every check below fails closed: a damaged input gives exit 1 or 2 and no
+summary file. It never produces a clean-looking result.
+
+- `bench/gfx1201/uso_col_report.py gate`, per launched record:
+  - `of` must equal the clause's extent (row = `N_out`, col = `tokens`); it holds on all 960
+    archived records;
+  - `1 <= distinct <= of`, with `first_diff == -1` exactly when `distinct == 1`, otherwise
+    `1 <= first_diff < of` and `distinct <= 1 + of - first_diff`;
+  - digests are 16 lowercase hex digits (`hash`, and `col0` where present), and the kernel name
+    carries `_MT<m>x<n>x<k>_`;
+  - a `NO_RUN` record next to launches, or a second `NO_RUN`, is a contradiction;
+  - N_out/K are fixed per cell; algo and kernel are fixed per (cell, arm) across clauses and
+    repeats, and so is `uso` for arms with no expected mode.
+
+  A damaged triple scores 0/0/0, prints `INVALID: reason` and the run exits 1.
+- `bench/gfx1201/uso_col_report.py ab`: each (cell, rep) block must be exactly
+  `base a1..ak ak..a1 base nA nB`, with one arm list per file. Labels must match the slots, and
+  K, N_out and dtype must be constant within the block and across a cell's reps. Every timed
+  slot needs a finite `mean_us > 0`, `0 < min_us <= mean_us`, `cv >= 0` and a status. Malformed
+  blocks are left out of STRICT and SLOT and listed with a reason; exit 1, `--out` not written.
+  With no timed null pair anywhere there is no A/A floor: `NO_FLOOR`, exit 1, nothing written.
+  Before, this raised a traceback after writing `--out`.
+- `tools/uso_predictor.py score` rejects:
+  - `distinct > 1 + N - first_diff`;
+  - an `ALGO_REFUSED` with status 0 (success);
+  - a solution refused twice;
+  - a refused solution that also has ALGO lines.
+
+  1,563 real logs (275,346 refusal lines, all status 3) contain none of these.
+- Tests:
+  - `tools/uso_col_tools_mutation_test.py`: 86 cases, 0 failed. 59 of its first 84 fail against
+    the tools at `b8d9dffca67`, 9 of them with a traceback.
+  - `tools/uso_predictor_check.py`: 35/35, was 28.
+  - `bench/gfx1201/uso_col_gate_mutation_check.sh`: 20/20, was 13.
+  - All nine published `uso_col_*_summary_gfx1201.csv` reductions are byte-identical before and
+    after.
+- Reviewer tools from `origin/pt/codex-review-2`, run against `989bc3fea55`:
+  - `codex_review_repeats.py --repeat-flag=--reps --gate ~/pt-data/uso-column-mode/uso_col_optb_gate.csv --boundaries`:
+    **0 failed checks** (10 at `b8d9dffca67`);
+  - the same without `--boundaries`: 0;
+  - `codex_review_slots.py`: **0 malformed or ineligible blocks classified strict** (8 at
+    `b8d9dffca67`).
+- This session's own measurement reducer (`tools/uso_col_parity.py report`) is fail-closed in
+  the same way. It checks the exact ordered slot tuple `OFF COL E1 E1 COL OFF nA nB`, one
+  launched kernel across all eight slots and equal to the probed kernel, launch words equal to
+  the committed predictions, a passing column gate for COL and E1 on every timed solution, and a
+  single D digest per gate log. It needs at least 3 kept reps per cell.
+
