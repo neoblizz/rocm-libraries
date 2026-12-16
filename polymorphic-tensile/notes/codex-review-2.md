@@ -2054,3 +2054,73 @@ and `bench/gfx1201/rowcol_equivalence_harness.cpp:593–618` compare FNV
 signatures, not every byte directly. Their agreement is evidence, not
 collision-free proof. New claims should check actual output bytes, finite
 nontrivial output and complete repeats on the *timed* implementation.
+
+## Round 48 — [feature-enable-p3] useful transfers without assuming XCC numbering
+
+**[R]** Synthetic 111, **separate profiler dispatches**, not the timed
+calls of round 38. First test predeclared in `35f75f997d2`, post-data
+refinement declared at `a400d135cc0`. Target `0c0eda414f1`, profiler
+driver `aaf18473f49:bench/remote/fe3_xcc.py:25–35,58–89`. No new GPU use.
+
+```bash
+root="$HOME/pt-data/codex-review-2"
+python3 -B polymorphic-tensile/tools/codex_review_xcc.py "$root/r22" "$root/r48/xcc1"
+```
+
+**[R/V]** All 36 launch logs: same synthetic shape, A/Q/S indices
+24/26/27, logged UIDs and exact symbols as round 38. One GEMM after seven
+fill dispatches per invocation. Full `Kernel_Name`, `Grid_Size` in threads
+= 256 × G, 16 unique counters on each dispatch, ten damaged controls
+rejected (`tools/codex_review_xcc.py:schema,profile,challenge`). The actual
+counter YAML selects `SQ_INSTS_MFMA` and `SQ_WAVES` per physical XCC, not
+the driver's default. A/Q each show 38 tiles on every XCC at every cap.
+Every GEMM totals 622592 MFMA counts, i.e. 2048 per 16×64×16384 whole tile,
+as expected for 16×16×32 instructions (CPU replay assemblies
+`r22/replay/942_11_{inc,sk4,sk4_ws}.s:2659,2472,2520`). Four waves per WG.
+Assume complete equal-cost-in-**counts** tiles, correct per-XCC counters,
+one physical XCC per WG, no lost or duplicated work. No equal **time** or
+logical-to-physical numbering assumption for the lower bound.
+
+|G|S physical tile equivalents, in XCC order, by repeat|placement-free lower bound|if home q runs on XCC q|
+|---:|---|---|---|
+|14|38×5,52,31,31 / 38×5,51,31,32 / same as first|**7,6,7**|21,19,21|
+|15|38×6,51,25 / 38×4,40,38,50,24 / same as first|0,0,0|13,18,13|
+|16|38×4,40,36,38,38 / 38×8 / 38×8|0,0,0|2,0,0|
+|304|38×8 each|0,0,0|0,0,0|
+
+**[D] First test inconclusive:** the maximum XCC total H is always ≥38.
+One cannot use the smaller *singleton-XCC* totals as bounds on the work
+of singleton **home queues** unless their placement is known.
+
+**[D] Post-data graph proof.** At 14, put physical XCCs on the left,
+logical home queues on the right; each WG joins its two labels. Allow
+parallel edges. On each side the degrees are six twos and two ones:
+physical from waves, logical from launch rank modulo eight
+(`P/Components/WorkAssignment.py:479–509,653–719`, emitted S assembly
+`:1413–1415`). Every component is a path or cycle. A component with k
+logical nodes owns 38k tasks. Its measured physical work minus 38k is its
+net import: only **successful neighbor work** can cross components.
+
+* If both physical endpoints lie on one path, it has k+1 physical nodes.
+  The k−1 interiors each do at least 38, the endpoints sum to 62 or 63:
+  net import ≥24 or 25 tasks.
+* Otherwise each ends a different path to a logical singleton, with equal
+  numbers of physical and logical nodes. At most one path can contain the
+  sole physical surplus node. The other exports at least the smaller
+  singleton deficit, **7, 6, 7** by repeat.
+
+`tools/codex_review_xcc.py:witness` gives count assignments attaining
+the latter bounds. Example first repeat: XCC5 holds a worker from q5
+doing 7 jobs and one from q6 doing 45 (7 from q7); XCC6 holds the other
+q5 worker doing 31; XCC7's q7 worker does 31. Others split 19+19.
+At G15 a **zero-transfer** count assignment is possible: first repeat,
+XCC6 runs 38 from q7 and 13 from q6; XCC7 runs q6's remaining 25.
+These are feasibility certificates at the count level, not schedules.
+
+**[D] Conditional counts** in the last column additionally require the
+logical/physical identification. Then work[q] = 38 − x[q] + x[q+1]
+with x counting stolen jobs by victim, so integrate work−38 around the
+cycle and set the minimum to zero (round 2). Matching wave totals do not
+establish this identification. Even without it, G14's profiler calls
+provide positive evidence of useful redistribution. No such proof here
+for an unprofiled launch, for shipped exact cell 11, or for G15/G16.
