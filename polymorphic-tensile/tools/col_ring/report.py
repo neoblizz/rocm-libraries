@@ -11,6 +11,28 @@ from evidence import HASH, Trace, binding, check_manifest, load
 from panel import ARMS, CELLS, RECORD, digest, ensure
 
 
+PARTS = {RECORD: tuple(CELLS)[:5], RECORD.with_stem(RECORD.stem + '_controls'): tuple(CELLS)[5:]}
+
+
+def save_record(record):
+    validate(record)
+    for path, names in PARTS.items():
+        part = dict(record, cells={name: record['cells'][name] for name in names})
+        path.write_text(json.dumps(part, indent=1, sort_keys=True) + '\n')
+
+
+def read_record():
+    cells = {}
+    envelope = None
+    for path, names in PARTS.items():
+        part = load(path.read_text())
+        ensure(part['cells'].keys() == set(names), 'missing or moved cells')
+        cells.update(part.pop('cells'))
+        ensure(envelope is None or part == envelope, 'mismatched panel provenance')
+        envelope = part
+    return dict(envelope, cells=cells)
+
+
 def collect():
     from run import RAW, fingerprint, read_gate
 
@@ -138,7 +160,5 @@ if __name__ == '__main__':
     parser.add_argument('--detail', action='store_true')
     args = parser.parse_args()
     if args.archive:
-        payload = collect()
-        validate(payload)
-        RECORD.write_text(json.dumps(payload, indent=2, sort_keys=True) + '\n')
-    summarize(load(RECORD.read_text()), args.detail)
+        save_record(collect())
+    summarize(read_record(), args.detail)

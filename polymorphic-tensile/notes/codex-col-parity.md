@@ -234,3 +234,79 @@ general D hashes match the corresponding library calls. Inputs are dense with
 alpha 2⁻¹⁰; no conversion in timing. A fails column equality on all nine
 mapping-1 cells, succeeds on gate128. **C and R pass on all ten**. No row,
 cross-shape or general finite-input guarantee inferred from these samples.
+
+## Measured versus frozen [M]
+
+**The ring is not a general parity solution.** It preserves the column contract
+and removes scalar work, but the exposed-issue model overprices that work on
+every cell. The smallest measured R/C is −1.701%, never close to the predicted
+−5.2 to −7.4%. The gate128 **baseline column path already ties**, as expected.
+R is slightly faster there, not evidence that it pays for the real repairs.
+
+Targeted device experiment, 06:14:54–06:17:10 PST on the same local system,
+baseline source `b8d9dffca67`, generator and client `6a62488a359`, runner
+`f9bd6d5c2b6`, prediction `7bbfe913e27`. `python3 -B run.py bench` interleaved
+the panel in 32 short lock acquisitions, 256/256 complete blocks, 2,048 slots,
+14,336 sub-batches, no drops. Per lock an additional general-fill check of all
+four arms passed before timing. Each slot warmed two sub-batches after 12 ms
+idle. Launches per event in `panel.py:CELLS`. Device-only replay, not time
+inside the public API. No counter, occupancy-in-flight or clock observation.
+
+`python3 -B report.py --detail` revalidates [repairs](../data/codex_col_ring_gfx1201.json)
+and [stress + identity controls](../data/codex_col_ring_gfx1201_controls.json).
+`--archive` additionally needs `~/pt-data/codex-col-parity/raw/` and the private
+build. A µs = median A slot median. All contrasts in %, including paired N/A
+(same-function null); SD in percentage points. 24 blocks per row, 40 on gate128.
+These are paired medians, so contrasts do not necessarily compose.
+
+|cell|A µs|N/A signed; median abs; SD|C/A|pred R/C → observed|pred R/A → observed [95%]|R/A SD|verdict|
+|---|---:|---|---:|---|---|---:|---|
+|bb512|34.04|+0.000; 0.686; 1.184|+2.727|−5.379 → −1.059|−4.306 → +1.785 [1.345,2.153]|0.939|noisy|
+|fb512|34.24|+0.064; 0.819; 0.964|+2.169|−5.379 → −0.283|−4.349 → +1.770 [1.224,2.225]|0.942|loss|
+|ff512|34.17|+0.161; 0.717; 0.831|+2.088|−5.379 → −0.262|−3.778 → +1.822 [1.552,2.145]|0.689|loss|
+|kv2048|172.33|+0.180; 0.842; 1.306|+0.325|−6.264 → −1.701|+1.490 → −1.418 [−2.035,−0.552]|1.224|noisy|
+|kv8192|611.43|+0.093; 1.161; 1.600|+6.312|−6.264 → −0.390|+0.154 → +5.397 [4.644,7.051]|2.061|noisy|
+|q512|168.72|+0.240; 0.739; 0.915|+4.374|−7.389 → −0.155|−4.407 → +4.017 [3.556,4.964]|1.292|loss|
+|gate512|521.94|−0.086; 0.854; 1.037|−1.079|−7.389 → −0.247|−8.843 → −1.173 [−1.981,−0.593]|1.058|noisy|
+|bigq512|827.17|−0.167; 1.146; 1.643|+4.872|−7.418 → −0.466|−1.354 → +4.286 [2.763,6.201]|2.667|noisy|
+|biggate512|2448.31|+0.942; 1.531; 2.698|+10.454|−7.418 → +0.547|+3.516 → +10.880 [9.721,12.493]|2.297|noisy|
+|gate128|216.17|+0.015; 0.079; 0.152|+0.037|−5.216 → −0.170|−5.216 → −0.137 [−0.164,−0.080]|0.160|small gain|
+
+`report.py:interval,contrast,verdict` uses ranks 7/18 or 14/27. Noisy means
+the A/A SD exceeds 1 pp: **not a tie**, even for a one-sign interval. Human
+review: every R/A point except gate128 exceeds one paired SD in magnitude.
+R/A on gate128 is below one SD in magnitude but its interval excludes zero and
+extends just outside the symmetric noise band. C/A there is **+0.037%
+[−0.044,+0.104]**, within ±0.152%, and the launch and outputs are identical.
+For the five true repairs, A differs from column zero in 427840, 431104,
+436160, 30720 and 137472 elements respectively (first failing columns
+64/64/64/128/128); four stress pins first fail at 256. These are positive
+controls for the column test, not kernel validation failures.
+
+|cell|R/A mean ± SD|slower blocks|event-mean sensitivity|matched slot positions|R first / A first|lock-median range|
+|---|---|---:|---:|---:|---|---|
+|bb512|+1.766 ±0.939|24|+2.147|+1.994|+1.660 / +1.928|+1.346…+1.961|
+|fb512|+1.837 ±0.942|23|+1.949|+1.817|+1.515 / +2.067|+1.487…+2.205|
+|ff512|+1.794 ±0.689|24|+1.893|+2.098|+1.691 / +1.875|+1.508…+1.982|
+|kv2048|−1.316 ±1.224|2|−1.288|−1.632|−1.258 / −1.418|−1.647…−0.723|
+|kv8192|+5.721 ±2.061|24|+5.010|+5.336|+5.909 / +5.397|+5.041…+5.945|
+|q512|+4.245 ±1.292|24|+3.979|+4.173|+3.853 / +4.485|+2.964…+5.145|
+|gate512|−1.196 ±1.058|3|−1.297|−1.341|−1.352 / −0.778|−1.894…−0.710|
+|bigq512|+4.020 ±2.667|21|+3.645|+4.198|+4.778 / +3.695|+3.453…+5.556|
+|biggate512|+10.839 ±2.297|24|+10.979|+10.493|+10.932 / +10.880|+10.517…+11.314|
+|gate128|−0.128 ±0.160|9|−0.099|−0.136|−0.156 / −0.103|−0.201…−0.058|
+
+[D/H] All ten R/A signs survive these checks. Only three or five lock clusters
+exist; the block intervals need not have nominal coverage with correlated drift.
+In particular kv2048 C/A has changed from the historical +8.272% to +0.325%
+[−1.189,+0.974]. Its absolute R/A improvement cannot be attributed to scalar
+folding relative to a historical run. On kv8192 and biggate512 the ring does
+little despite reducing the inner loop; concentration and cross-tile reuse
+remain candidate mechanisms. No evidence here distinguishes cache from GDDR.
+
+[V] `python3 -B test_evidence.py --local` replays every raw probe and slot
+against the portable result, exercises a position-only drift null and rejects
+bad identities, validation/extent contradictions, impossible first differences,
+wrong paths or grids, truncated or reordered slots, and malformed timings. Without
+`--local` it uses only the published panel. Reader: `evidence.py:Trace` before
+`report.py:validate,contrast`; no partial-block sensitivity path.

@@ -1,4 +1,4 @@
-Phase: BENCH
+Phase: WRITEUP
 
 Done:
 - Confirmed clean session branch and read both parity specs and project decisions.
@@ -7,17 +7,18 @@ Done:
 - Pushed prediction freeze 7bbfe913e27 before implementation. Added tools/col_ring generator overlay, manifest, build and client. Guard math passed 7104 phase/limit transitions. Host and client compile.
 - 6a62488a359 built. Repeated CPU baseline identical; six of 820 assembly files changed. Linked main loops −30 instructions per two steps and unchanged resources. No steering or tagged review correction at this checkpoint.
 - 30 library probes and 360 replay gates passed. C and ring agree on all bytes; baseline fails columns on 9/10 as expected. One strict teardown-warning format issue isolated and full gate reacquired.
+- f9bd6d5c2b6: acquired 256/256 blocks, 2048 slots. No dropped frames. Raw and published reducers and mutation tests pass. Results contradict the exposure model. No peer design yet at the last check.
 
 Next:
-- Acquire the fixed 32 short locks and mutate the evidence reader; compare with the other committed design once available.
+- Assess a mechanism-directed response to the residual; compare to the peer once published. Refresh review, base and history before finalizing.
 
 Blockers:
 - None. No steering file present.
 
-Last-updated: 2026-12-16T06:14:49-08:00
+Last-updated: 2026-12-16T06:18:29-08:00
 
 Summary:
-- Prediction 7bbfe913e27: fold 18 scalar descriptor operations into four on guarded full tiles.
-- Six changed symbols verified, 30 library probes matched exact UID, grid and packets.
-- 10/10 ring and current column gates pass, 9/10 ordinary A controls break columns.
-- Next: 256 complete paired blocks and evidence mutations. No timing verdict yet.
+- 256/256 strict blocks and 10/10 bitwise column gates. No general parity.
+- gate128 C/A +0.037% within null SD 0.152%; ring −0.137% [−0.164,−0.080].
+- FP8 repairs +1.77…1.82%, kv8192 +5.40% with high null. Address issue model refuted.
+- Next: assess residual, compare committed peer design and verify history.
