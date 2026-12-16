@@ -40,6 +40,7 @@
     "retained_price_change_pp": 0,
     "review_timing_reader": {"invalid_admitted": 0, "challenged": 30, "valid_processes": 208, "complete_pairs": 104, "retained_after_null_controls": 92, "axis_claim": false},
     "service_reader_after_correction": {"invalid_admitted": 0, "challenged": 18, "valid_control_pairs": 2, "axis_claim": "only the gated local fills and axes"},
+    "catalogue_and_bound": {"source": "908344ac276", "catalogue": {"admitted_before": 8, "admitted_after": 0, "challenged": 13}, "clamp_bound": {"admitted_before": 5, "admitted_after": 0, "challenged": 10}, "unchanged_reports": 2, "observed_corruption": false, "evidence": ["tools/codex_review_catfaults.py:check,audit", "notes/codex-review-3.md:Rounds 58,71"]},
     "contrast": "The normative rule is not a certification of every target reader. Earlier timing and service readers admitted 21/30 and 4/18 artificial faults respectively. No original record was modified."
   },
   "evidence": ["2fa7a4c713e:sessions/codex-review-3/STATUS.md:Next", "tools/codex_review_mag_raw.py:decode,audit", "1cd187f13c2:data/graph_mag_id_cells_gfx1201.csv:2-109", "tools/codex_review_service.py:exact_digest", "dec10e63122:tools/codex_graph2_probe.py:read_local", "notes/codex-review-3.md:Rounds 6-9,12"]

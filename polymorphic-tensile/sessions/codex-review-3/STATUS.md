@@ -1,7 +1,7 @@
 Phase: WRITEUP
 
 ## Done
-- R70, December 16: acknowledged ORCHESTRATOR.md labelled 13:58 PST. Staying on this base without rebase or force push. Service merged (`5343069f177`); viewer finished (`aaff456df89`); graph-mag active (`633e770ca98`). Protocol `2fa7a4c713e`, prior tools retained. CPU review only: no GPU, remote run, parameter search, refit, kernel substitution or enable.
+- R71, December 16: acknowledged ORCHESTRATOR.md labelled 13:58 PST. Staying on this base without rebase or force push. Service merged (`5343069f177`); viewer finished (`aaff456df89`); graph-mag active (`908344ac276`). Protocol `2fa7a4c713e`, prior tools retained. CPU review only: no GPU, remote run, parameter search, refit, kernel substitution or enable.
 - **Verdict: use the graph to prioritize guarded same-incumbent checks, not as a guarantee of magnitude, parity or USO.** Independent by problem, not always by kernel. Historical back-tests are not new observations. Sources, commands and limitations in `notes/codex-review-3.md`; nine review records `graph/edits/codex-review-3-*.json`.
 - R2–16/20/23–24/28/30–32: 108 ID cells, 4 deterministic A1 exclusions during acquisition, 104 complete pairs, 208 processes, 832 packets, 39 index↔UID bindings; 12 null failures, 92 retained / 67 problems. Timing only. 432 prices, 134 LOPO folds, 893 historical scores reproduce. Only memory passes ID. Anchored absolute log error .023268 vs .025656 zero by row, .022758 loses to .022456 by problem. Rank .54318 misses .55163; .025823 vs .025434 on 409 without macro/index overlap.
 - R7/9–12/16/21–22/25/27: service 720 rows .016603 vs .017027, stream .084919 loses to .065630. Split cost .044944 wins, recovery vs clamp .347590 loses to .309949. Bitwise scope: 729 on tested edited fills only, not a current top-1 or fleet guarantee. Six anchored stream contrasts outside signed box; scalar cap repair also insufficient.
@@ -20,21 +20,20 @@ Phase: WRITEUP
 - R68 `tools/codex_review_viz3.py 0ddf003481a --cut`: removing `perf:QUEUE_ATOMIC->TIME` on temporary graph lowers 54 prices, zeroes all 27 S/Q increments and changes no historical value. All live prices match the zero-probe coefficient control.
 - R69 all 54 guide commands completed (including historical diagnostics, not strict passes). Checked 9 edit records, 34 edges, all 40 tools and history deltas. Predeclared temporary graph-mag integration check in `graph/edits/codex-review-3-viewer.json`.
 - R70 `tools/codex_review_viz3.py aaff456df89 --menus --cut --mag 633e770ca98`: same R68 sensitivity. Separately, graph-mag formula overlay changes one node and six edges; exactly zero change to prices, offers or history as predicted in `6cf3ff1fe56`.
+- R71 R58 CLOSED `tools/codex_review_catfaults.py 908344ac276 --strict`: catalogue 0/13 and clamp bound 0/10 admitted, reports unchanged. R51/53/57/61/66 wording corrected. All 159 pairs, 72 historical / 30 primary recovery prices and 66 publication blobs still match.
 
 ## Next
-- Check portability of guide after history cleanup; retest new graph-mag changes. R51: `notes/graph-mag-sk.md:490` 124 band 3 pp, not 2.3.
-- **R58 `tools/codex_review_catfaults.py e3851753abc --strict`:** published R48 bound matches 72/72 prices, but catalogue admits 8/13 and bound 5/10. Duplicate replaces valid pair at fixed count in both. Unknown schema silently drops split in catalogue. Bound accepts floor 99, changes unreachable count. Pin ten graph-core pattern files (split `54d204d317868544…`), phase-1 `dc3b469b4916b78e…`, ID `bc4df1a6c453af09…`; see R58. No observed alteration.
-- R57 wording only `633e770ca98:notes/graph-mag.md:485`: /1 ID g=2 printed 6 × +7.036640% and 6 × +8.361984%, not all +7.04%. R60 `tools/codex_review_tierrecovery.py aae2185ad19 5343069f177 --published`: 30 primary entries and six problem summaries match; R58 controls unchanged.
-- `633e770ca98:notes/graph-mag.md:519,1091,1129`: historical cap LOCO rows with ID triple, not ID cap measurements. R48 alone does not rule out fitting positive steps; R66 now proves a joint failure.
+- Portability R71: `908344ac276:tools/graph_mag_design.py:172` BASE_REF is a live lookup of the superseded object. Use `d41ad64c59a` or `faae7cef967` (same 185 CSVs, full MANIFEST_SHA verified); not rolling HEAD. Keep frozen receipts unchanged.
+- Check review guide portability, final peer status and history.
 
 ## Blockers
 - None. Base cleanup and final replay are orchestrator-owned per the December 16 steering.
 
 ## Last-updated
-2026-12-16T14:39:41-08:00
+2026-12-16T14:42:20-08:00
 
 Summary:
-R58 at 633e770ca98: catalogue 8/13, bound 5/10 faults admitted. Pin inputs.
+R58 CLOSED 0/23 at 908344ac276. Use d41ad64c59a in graph_mag_design.BASE_REF.
 R70 final viewer PASS. No external URLs. All previews match Python ranks.
 R66: 2 robust G=8 curvature misses. G=2 10514 alone fits, joint impossible.
 Guarded checks only. Split recovery and gfx942 stream problem scores lose to zero.

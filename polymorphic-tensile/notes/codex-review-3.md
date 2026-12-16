@@ -103,7 +103,8 @@ directory. `--cut` and `--mag` change separate temporary copies only.
 R69 ran the viewer on `0ddf003481a` without `--mag` or `--previews`;
 the commands below include R70's checks on the final viewer. The browser checks
 require Playwright and a local Chromium executable (R61). R58's
-`catfaults` is diagnostic here; use `--strict` to gate admission.
+`catfaults` is diagnostic at `633e770ca98`; the next command requires
+the correction in R71.
 
 ```sh
 export OPENBLAS_NUM_THREADS=1
@@ -112,6 +113,7 @@ viewer=aaff456df89
 tools/codex_review_pub3.py "$mag" 5343069f177 --extended
 tools/codex_review_catalog2.py "$mag"
 tools/codex_review_catfaults.py "$mag"
+tools/codex_review_catfaults.py 908344ac276 --strict
 tools/codex_review_tierrecovery.py "$mag" 5343069f177 --published
 tools/codex_review_tiershape.py "$mag"
 tools/codex_review_skfaults3.py "$mag" --strict
@@ -2327,3 +2329,41 @@ evidence and introduction order from the stable pre-spec ancestor,
 require the same content in the sanitized history, and distinguish
 obsolete provenance strings from live `git` lookups. Check the remaining
 reader changes and history again before handoff. No history rewrite here.
+
+## Round 71 — final reader fixes and a reproducibility issue
+
+[R] **R58 closed** at `908344ac276`. `tools/codex_review_catfaults.py 908344ac276 --strict`
+admits **0/13** catalogue and **0/10** bound substitutions. Both original
+reports regenerate byte-for-byte before and after. Positive independent
+checks `tools/codex_review_catalog2.py 908344ac276` and
+`tools/codex_review_tierrecovery.py 908344ac276 5343069f177 --published`
+match all 159 pairs and both recovery panels. R56 manifests unchanged.
+`tools/graph_mag_patterns.py:main,bind,score_pattern` pins the two
+vectors and pattern roster, distinguishes exploratory output, and checks
+block and pair identities. `tools/graph_mag_split.py:clamp_pairs` pins
+the split pattern, checks uniqueness and verifies the paired floors.
+These tests target the published commands, not every possible custom run.
+
+[V] `908344ac276:notes/graph-mag.md:485–488,522,1059–1071,1146,1190–1199`
+now separates the two g=2 prices, calls the cap evidence historical,
+and distinguishes the single-step from joint E0 exclusions.
+`notes/graph-mag-sk.md:442–452,499–500,512` now describes the SEs,
+3 pp band for 124 and scope of the signed box correctly.
+
+[V] **Live old-base reference:** `908344ac276:tools/graph_mag_design.py:172,pinned_csvs`
+uses `git ls-tree` on `6b6fb711d5e`. It can fail after cleanup in a fresh
+clone. Use `d41ad64c59a` or `faae7cef967` and retain `MANIFEST_SHA`.
+`git ls-tree -r REV -- polymorphic-tensile`, filtered to CSV, sorted
+`path blob` lines as in `manifest_sha`, gives the same 185 files and
+`53a310956a8a906631e5b21690451c69332dccb5de296f2944231bfc259c4d77`
+on all three. Do not just substitute the rolling base: `83c929fb84d`
+has 197 files after the service merge. By contrast `5343069f177:tools/codex_graph2_freeze.py:snapshot`
+uses checked bytes; `BASE` is a provenance string in the frozen outputs.
+The pre- and post-cleanup service tips differ in none of `graph,tools,data`.
+
+[H] Make the review guide replayable without dangling objects. Bind
+the historical guide steps by content. Require the same CSV manifests
+with and without the known service additions; reject any unaccounted
+change. Verify authored freeze time against the original published
+timestamp rather than moving the cut to a later rewrite time. Test the
+affected CPU checks with these pins, retaining all strict controls.
