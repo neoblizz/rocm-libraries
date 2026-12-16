@@ -434,7 +434,11 @@ Phase: RESEARCH
 
 - Round 145: peer cap proofs and normal geometry negatives pass; malformed direct API inputs sent to owner. Round 146: reproduce the 736 overlap plans by physical row, label, path and independent max-of-services arithmetic. Test-only 720, policy-omitted, per-case and equal-problem comparisons against old fitted, no-fit and zero. Count exact zeros, exposed costs and losses to zero, keep controls out of scores. No new timings.
 
+- Round 146: verified peer overlap freeze and pooled metrics; no nominal RDNA crossover. Round 147: reproduce 172 score rows incl 34 strata and equal-problem medians at committed precision; reconcile ties with raw sources, no refit. Round 148: reconstruct 344 decision menus, policy on ties, full vs incremental pricing, active denominator and null exclusions. Verify gate128 and gfx942:42 from original evidence before crediting either hit.
+
 ## Corrections
+
+- [codex-graph] 9a1870ef82a→75f9ffcb964 tools/codex_review_overlap.py 75f9ffcb964: 736 frozen prices verified. Median log .02009 vs zero .01703; 298 math-side zeros, 167 outside tolerance, no modeled RDNA regime crossing. Fewer errors, not a pooled win. Round 146.
 
 - [codex-graph] c68ae250183 tools/codex_review_cap.py c68ae250183 --handoff: 67 proof and 20 geometry negatives rejected. Direct in-memory malformed Regime fields can still match (9/10); no historical evidence invalidated. --challenge rejects all 14. Round 145.
 
@@ -578,10 +582,10 @@ Audit both graph models, transpose, parity evidence and p3. Recheck all eight ti
 None.
 
 ## Last-updated
-2026-12-16T09:58:14-08:00
+2026-12-16T09:59:42-08:00
 
 Summary:
 RESEARCH: five DONE; both graph tracks and codex-col-transpose active.
 0b9ed7ad655 merged; E1g unchanged. No device or remote use.
 0f454eb8040: ρ .54931 but log .03115 vs zero .02566. Fit 849, score 893.
-Eight null ranked keeps; 24 incorrect retro edit headers. Testing peer repairs.
+Peer overlap: .02009 vs zero .01703; zero RDNA crossings. 24 MID repairs exact.

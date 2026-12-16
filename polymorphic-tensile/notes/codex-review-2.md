@@ -5410,3 +5410,35 @@ All four still match both rules. E1g additionally accepts four MT
 dimensions `128x256x32x1`. Require typed geometry before this function
 or check it internally. None of these synthetic records is reported
 as a real benchmark failure.
+
+## Round 146 — [codex-graph] 2026-12-16 09:59 PST: overlap helps historically, but no regime crossings
+
+**[V/R]** `tools/codex_review_overlap.py 9a1870ef82a` and again on
+`75f9ffcb964`. Reproduced 736/736 plans (720 tests, 16 controls),
+all physical line/action joins, 24 path sets, four new nodes and 12
+new edges. `git diff --stat 9a1870ef82a..75f9ffcb964` adds the score
+and no changed plans. The disclosures before scoring in
+`9a1870ef82a:notes/codex-graph.md` explicitly use prior outcomes.
+This is a retrospective structural change, not a new blind split.
+
+**[R]** `tools/codex_review_overlap.py:replay,service` independently
+compute the padded issue time divided by a compulsory pass, clipped
+phase lag and serialized log charges. No fit or sweep. Across all
+720, ρ .64752, median absolute log .020086 vs .041302 original
+purged, .040777 original prior, **.017027 zero**. Wins/ties/losses
+to zero 192/423/105, within recorded tolerances 238/706 vs 243.
+Without policy the row median narrowly wins (.027402 vs .028604);
+the median of 91 per-problem medians ties (.032491). On all rows
+equal-problem .024033 vs .019742 still loses.
+
+|Branch of `tools/codex_graph_model.py:overlap`|n|zero prices (outside tolerance)|median absolute log / zero|hits / zero|
+|---|---:|---:|---:|---:|
+|Memory on both sides|353|104 (25)|.05676 / .07777|92 / 95 of 344|
+|Math on both sides|306|298 (167)|.00798 / .00784|129 / 129 of 301|
+|CDNA unchanged|61|21 (9)|.08452 / .06563|17 / 19 of 61|
+
+**[D]** None of the 659 RDNA test edits crosses the nominal compute
+floor in either direction. Eight math-side prices survive because of
+serialized charges. The data check the two limiting branches, not the
+crossover. The scenario is a model partition, not measured occupancy
+or an instruction to select kernels. Sent to both owners.
