@@ -424,3 +424,26 @@ the shipped path (true by construction) and that the sampled grid is representat
 workload mix. It is labelled as such and the end-to-end run (`bench/gfx1201/uso_policy_ab.sh`,
 three arms OFF/ON/POL, ABBA-interleaved with a measured noise floor) remains the validating
 experiment.
+
+### The conservative rule scored per solution, at N = 4096 `[M]`
+
+`tools/uso_predictor.py score` applied to the wide-fill f8/f8 → f32 column-clause run
+(M=4096 K=2048 N=4096 TN, mode off, 40 solutions):
+
+| N | algos | MT_N min | predicted break | actually broke | **misses** | false positives |
+|---|---|---|---|---|---|---|
+| 4096 | 40 | 16 | 40 | 19 | **0** | 21 |
+
+**Zero misses** — the rule never declares a solution uniform that actually broke. That is the
+property a policy needs: a miss is a correctness failure (USO left off on a GEMM whose equivalence
+breaks), whereas a false positive is only a cost (USO enabled where it was not needed).
+
+The 21 false positives are exactly the solutions that broke the **row** clause instead, which the
+column-clause rule does not model. This quantifies the trade the previous section describes: the
+rule is *safe* but over-triggers by precisely the mapping split, so on fp8 it enables USO on about
+twice as many GEMMs as the column clause alone would require — and, given that the row clause is
+equally part of the contract, that over-triggering is the correct behaviour rather than waste.
+
+What this does **not** yet settle is P8: all of the above is at N = 4096, far above any candidate
+threshold. The miss count at N = 32 and N = 64, where the rule starts saying "uniform", is the
+measurement that decides whether `tokens >= 128` is safe.
