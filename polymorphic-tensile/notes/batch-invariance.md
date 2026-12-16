@@ -362,7 +362,22 @@ the filter actually lands on, and at what rank) is
 
 ### Correctness
 
-<!-- POLICY-INVARIANCE -->
+`bench/gfx1201/policy_table.sh` ran the policy and the shipped default over **all 14 shapes × 10
+`M` values**, hashing output rows {0, 1, 17, 100, 1000} wherever the row exists. A (shape, row)
+series is "invariant" when its hash is identical at every `M` where that row exists: **[M]**
+
+| arm | (shape, row) series checked | invariant over M | **not** invariant |
+|---|---:|---:|---:|
+| shipped default | 70 | 14 | **56** |
+| policy | 70 | **70** | 0 |
+
+**The policy is bit-identical at every `M` from 1 to 8192, for every shape and every row tested.**
+The shipped default fails on 56 of 70 series; the 14 that pass are the (shape, row) pairs where
+the library happened to pick one summation order across the whole `M` range.
+
+Full table: `bench/gfx1201/results/policy_table_gfx1201.csv`, which also records which solution the
+filter landed on and its rank in the heuristic's own ordering — rank 0 meaning the policy and the
+default agree.
 
 ### Cost
 
@@ -405,7 +420,73 @@ Read it as three regimes:
 
 The two arms selected a different solution in **38 of 140 cells**, all at `M ∈ {1, 3, 16, 17}` —
 so for 73% of the grid the policy *is* the shipped heuristic's own pick, and the entire difference
-is the mode rather than the choice.
+is the mode rather than the choice. Splitting the grid on exactly that: **[M]**
+
+| M | same pick: n / geomean | different pick: n / geomean |
+|---:|---|---|
+| 1 | — | 14 / **1.61** |
+| 3 | — | 14 / **1.48** |
+| 16 | 9 / 1.18 | 5 / 1.22 |
+| 17 | 9 / 1.28 | 5 / 1.17 |
+| 100 | 14 / 1.19 | — |
+| 128 | 14 / 1.18 | — |
+| 512 | 14 / 1.06 | — |
+| 1000 | 14 / 1.04 | — |
+| 2048 | 14 / 1.01 | — |
+| 8192 | 14 / 1.00 | — |
+| **all** | **102 / 1.10** | **38 / 1.44** |
+
+### What the mode alone costs — and an unresolved discrepancy
+
+To isolate the mode from the choice, `arm_ab.sh` ran a third A/B in which **both arms run the
+identical pinned solution** and only `--uso` differs (6 shapes × 10 `M` × 2 reps, 60 cells). The
+two arms selected the identical solution in every cell by construction. **[M]**
+
+| M | 1 | 3 | 16 | 17 | 100 | 128 | 512 | 1000 | 2048 | 8192 | all |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `uso_on/uso_off` | 1.06 | 1.04 | 1.00 | 1.00 | 1.18 | 1.15 | 0.99 | 0.95 | 0.93 | 0.98 | **1.02** |
+| noise band | ±2.6% | ±25.5% | ±1.6% | ±13.8% | ±45.2% | ±14.2% | ±2.1% | ±1.9% | ±1.8% | ±0.7% | |
+
+At `M ≥ 512` this says the uniform-summation-order mode — the StaggerU clamp plus the per-launch
+gate — costs **nothing measurable**, which is consistent with the policy A/B's 1.00–1.06 there.
+
+**At `M = 16` and `M = 17` the two experiments disagree and I cannot presently reconcile them.**
+The policy A/B's same-pick cells say 1.18 and 1.28; this experiment says 1.00 and 1.00, inside the
+noise band. The likely cause is that the pinned solution here is each shape's **`M=512` default
+pick** — a large-tile kernel that is far from optimal at `M=16`, where it is launch- and
+occupancy-bound in *both* arms, so the stagger has little to contribute and its removal costs
+little. If that is right, this experiment understates the mode's cost at small `M` because it
+measures it on the wrong kernel. The clean follow-up is to re-run it with both arms using
+`--policy` (so the kernel is the one the heuristic actually wants *at that* `M`) and only `--uso`
+differing; that is queued but not yet measured. **Until then the ~1.2× at `M` 16–128 is attributed
+to the mode only by elimination — it is the one thing that differs in those cells — not by direct
+measurement.** **[M for both tables, H for the explanation.]**
+
+Note also that the noise floor **widened** as more cells were collected (`M=17` ±6.7% → ±13.8%,
+`M=100` ±16.5% → ±45.2%). The earlier, narrower bands were small-sample artefacts. With the wider
+bands, every `M ∈ {3, 17, 100, 128}` result in this section is **inside the floor** and should be
+read as "no conclusion", not as a measured cost. The conclusions that survive the floor are:
+`M ≥ 512` is free, `M = 16` costs ~1.2×, and `M = 1` costs ~1.6×.
+
+### The alternative policy: pin one solution per (N,K)
+
+§3 shows a second way to get batch invariance: pin one solution per `(N,K)` and leave StaggerU
+alone. It needs no new library mode at all. Measured against the shipped default, with each
+shape's pin being its `M=512` default pick: **[M]**
+
+| M | 1 | 3 | 16 | 17 | 100 | 128 | 512 | 1000 |
+|---|---|---|---|---|---|---|---|---|
+| `pinned/default` | 5.67 | 5.56 | 2.11 | 2.53 | 1.77 | 1.81 | 1.03 | 1.15 |
+
+**This is much worse than the class-filter policy** (geomean 2.24 against 1.19), and for an obvious
+reason: one macro-tile cannot serve both `M=1` and `M=8192`, so pinning throws away the library's
+per-`M` tile adaptation everywhere except near the `M` the pin was chosen for. A smarter pin (one
+per `(N,K)` *and* `M`-bucket) would recover most of it — but that is a lookup table again, and the
+whole point of §4's finding is that the class filter makes the table unnecessary.
+
+*(This arm is the least complete: the run was still filling when the session's GPU budget ran out.
+The counts per cell are in `bench/gfx1201/results/ab_pin_gfx1201.csv`; treat the table above as
+indicative, not as a measured geomean over the full shape set.)*
 
 **Is it practical?** For training, prefill and any batched evaluation (`M ≥ 512`) — yes, the cost
 is inside the noise. For a serving path that must also produce bit-identical decode steps at
