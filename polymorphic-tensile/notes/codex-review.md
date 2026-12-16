@@ -1135,3 +1135,99 @@ polymorphic-tensile/tools/codex_review_policy.py "$logs/timing" --colmode "$logs
   --gatepins "$logs/gatepins" --reported f83106a64b7:data/uso_r2_cells_gfx1201.csv \
   --reported-colmode f83106a64b7:data/uso_r2_colmode_cells_gfx1201.csv
 ```
+
+## 2026-12-16 01:24 PST — round 17, timing filters, reuse warnings and split ordering
+
+### uso-column-mode — `3945be3aaaf`
+
+**CONFIRMED (data, not per-slot identity).** Rechecked 404 committed argument and gate rows
+including `complete`. Ran `tools/codex_review_blocks.py "$HOME/pt-data/codex-review/r16" --detail`
+on the local gfx1201 snapshot (also matches the live files). All **1,104** adaptive timing rows
+match raw problem dimensions, strides, TN f16, controls, status, CV, means and minima. The
+mirrored orders and two extra base calls match `B/uso_col_bench.sh:117–163` and
+`B/uso_col_optb_ab.sh:38–47,66–89`. Slot `us` is the adaptive **median**, not `mean_us`
+(`H/clients/common/include/argument_model.hpp:304–318`); timer setting 0 is synchronized host
+time. Pin and arm labels come from the driver; no UID dump per timed call. Replayed
+`B/uso_col_report.py ab` on each CSV, with `--arms col,uso1` (heur), `col,uso1,map0` (pin),
+`uso1,b4,b8,b16,b8rt` (optb), and matched all 64 + 45 + 7 reduced rows. Independent checker
+rejected nine separate errors: missing, extra, reordered or mislabeled slot, changed raw or
+CSV time, absent runtime split, wrong K or missing support.
+
+**REFUTED (one SLOT rule, `notes/uso-column-mode.md:370–392`).** The quoted deltas vs base
+use **CV ≤ .20**, not .05 (`B/uso_col_report.py:29,55–74`). The quoted microseconds are
+medians of individual slots at .05. The quoted deltas vs USO1 and b8rt vs b8 use **pairwise**
+.05, even if a third arm is missing. These different populations matter:
+
+| Frame | Blocks | Median absolute null / SD | Llama g4 vs base, mean / min | Qwen g4 vs base, mean / min | Llama g4 vs USO1¹ |
+|---|---:|---:|---:|---:|---:|
+| All raw | 8 | 2.05 / 3.31% | +21.89 / +16.82% | −14.00 / +11.55% | −11.71% |
+| STRICT | 4 | 2.42 / 3.44% | +14.81 / +15.54% | +10.97 / +10.81% | −16.18% |
+| SLOT .20 | 7 | 2.25 / 3.41% | +22.02 / +18.48% | +11.49 / +10.60% | −11.34% |
+| SLOT .05 | 6 | 2.42 / 3.73% | +15.05 / +15.11% | +11.49 / +10.60% | −16.92% |
+
+¹ Arithmetic mean of paired deltas; vs base uses the geometric mean of ratios. STRICT requires
+the whole block converged and CV ≤ .20; SLOT requires ≥1 surviving slot per non-null arm.
+Llama rep 4 b4 (`uso_col_optb_ab.csv:46,53`) has CV **1.35307** and **.0991876**: at .20 only
+351.351 µs survives (+45.54% vs base, **+5.42%** vs USO1); at .05 neither survives. Qwen rep 2
+contains 1552.23 µs base with CV **8.93472** (`:83`); all-raw reversal is not credible. For
+the .05 b8rt/b8 comparison all four reps per cell survive **pairwise** (+0.187/+0.369%), not
+in the common six-block frame. Name the frame beside each estimate.
+
+**CONFIRMED (P5b on this sample).** At g=4 both strict cells beat USO1 but neither reaches
+stagger-on parity; g=8 and 16 fare worse. **REFUTED** that the corrected model missed both
+cells' g=8,16 signs vs USO1 (`:398–399`): `:237–252` already predicts **+0.8/+17.1%** on Llama;
+the sign misses are Qwen. The magnitudes miss badly on both. No per-kernel times in this data.
+
+**REFUTED (GSUC requires new assembly, `:425–432`).** Scoped control solution 729 has internal
+args v3. `T/src/ContractionSolution.cpp:2048–2075` selects `param.gsuc()` or the metadata default
+and packs bit 15. Its actual `build_tmp/CONTROL/assembly/*O1nEbg6*.s:352,1116–1169,1240–1294,1406–1416`
+loads the low 16 bits, tests `0x8000` and already has **both** offset and increment paths
+(`T/tensilelite/Components/GSU.py:434–456,486–490`). Expect `0x8004` at g=4, everything else
+fixed. This does not say `--splitk` alone sets GSUC, or that performance improves. **UNSUPPORTED**
+that adjacency in wg1 implies co-residency (`:169–170`): with one batch and XCC factor 1,
+`s = floor(flat_id / tiles_M) mod g` before WGM. The first 64 Llama or 56 Qwen logical IDs all
+have s=0 (`T/tensilelite/KernelWriterAssembly.py:3831–3858,5059–5071`, `Components/GSU.py:378–388`).
+The g split starts are not g successive flat IDs; the logs say nothing about actual residency.
+
+**REFUTED (only one reuse warning, `:96–102`).** Recompute on the probed shifts, not an
+inferred stride. At GSU1 all pins satisfy `K/DU ≥ 32 << 2`. `7eda4f8f55a:tools/graph_delta.py:84–86,391–423,506–522`
+flags **6/12** (S increases and `2*K*N*S(0) > 64 MiB`). At 128: 8B down (112 MiB). At 512:
+8B q/gateup (128 each), down (448), 70B q/gateup (256 each). Their SLOT .20 COL deltas are
+−40.85%; +3.22, −1.57, +0.01, +6.55, +11.81%. The largest proxy is nearly flat; it does not
+order losses. This is a computation on the twelve pins, not the 550-entry census.
+
+**Timing results before publication.** All blocks have two slots per treatment *before*
+filtering. Each entry below is GM % vs base, one vote per retained block. The final column
+instead takes the median repeat delta per pin then the GM. Heuristic COL/base and pinned
+COL/map0 are null edits by the probes in round 11.
+
+| Cohort / rule | Blocks / cells | Singleton arms | Null pairs, median absolute / SD | COL mean / min | USO1 mean | COL equal-cell |
+|---|---:|---:|---|---:|---:|---:|
+| Heuristic all | 64/16 | 0 | 64, 1.46 / 16.56 | +2.38 / +0.90 | +24.59 | +1.41 |
+| Heuristic strict | 39/14 | 0 | 39, 0.97 / 4.60 | +0.75 / +0.33 | +15.60 | +1.71 |
+| Heuristic slot .20 | 64/16 | 21 | 57, 1.11 / 7.75 | +1.64 / +0.62 | +23.46 | +1.15 |
+| Pin all | 48/12 | 0 | 48, 3.69 / 34.43 | −18.13 / −13.61 | +5.97 | −16.98 |
+| Pin strict | 18/10 | 0 | 18, 2.33 / 3.28 | −17.44 / −14.79 | +1.36 | −16.87 |
+| Pin slot .20 | 45/12 | 26 | 32, 1.78 / 3.63 | −17.28 / −14.25 | +3.25 | −16.53 |
+
+**UNSUPPORTED (parity at 512).** At 128 the pinned base gate already passes on all six and
+the strict COL mean GM is **−31.32%**. At 512, the six repairs give **−2.98/+2.31%** all
+mean/min, **+3.93/+5.45%** strict (both KV pins excluded across the two bands), **+0.38/+2.46%**
+SLOT .20 but **−2.36%** equal-cell. Taking one of two slots loses the drift cancellation.
+In the three predeclared checks strict retained **1, 1, 3** blocks respectively:
+
+| M/N/K, index | SLOT .20 mean/min | Strict mean/min | COL vs explicit map0, SLOT mean |
+|---|---:|---:|---:|
+| 14336/128/4096, 10660 | −35.33/−29.81% | −35.10/−31.07% | +0.84% |
+| 28672/512/8192, 10555 | +11.81/+11.33% | +12.83/+10.50% | −0.57% |
+| 4096/512/4096, 10555 | +3.22/+6.35% | +3.08/+6.47% | −0.65% |
+
+The last case has four positive raw mean/min pairs and +2.45% by the adaptive medians; do
+not label it neutral. The null SD is substantial. No performance guarantee follows from an
+interval containing zero or from the overall improvement.
+
+**REFUTED (gate completeness).** On a scratch copy, deleting the last Qwen b16 row trial
+now gives 1/2. Changing rep 3 to 2 prints `INCOMPLETE` **but still scores 2/2**; changing it
+to 4 or changing algo 729 to 730 silently scores 2/2. Removing the entire arm/axis gives 1/1.
+All return 0 (`B/uso_col_report.py:153–192`). Check the exact planned set, repeat IDs and
+pin identity, and use that same check in the verdict. No such anomaly in the real logs.

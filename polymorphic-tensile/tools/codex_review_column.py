@@ -58,6 +58,9 @@ def compare_summary(revision, label, entries, gate):
                                                       'strideShift', 'StaggerUMapping')})
         expected.append(record)
     actual = table(revision, RESULTS + f'uso_col_{kind}_gfx1201.csv')
+    if gate and actual and 'complete' in actual[0]:
+        for record in expected:
+            record['complete'] = '1'
     fields = KEY + (('arm', 'clause') if gate else ('arm',))
     require(groups(actual, *fields) == groups(expected, *fields), kind)
     print(kind, 'reconciled', len(actual))

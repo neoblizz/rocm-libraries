@@ -30,7 +30,10 @@ Phase: RESEARCH
 
 - Round 16: final uso-fp8-r2 f83106a64b77963bdabc07b2c2010cfc1730ba0d (DONE). Verified 336 OFF calls and the 168/168 forecast. Joined all actual failures to COL timings. Sent corrections. Unchanged steering. Column 3945be3aaaf under review; feature-enable-p2 unchanged.
 
+- Round 17: reviewed uso-column-mode 3945be3aaaf9dfdaa141bfb622408f704006abc1. Reconciled 1,104 adaptive slots and 116 retained blocks across three experiments. Six reuse flags, mixed CV frames and runtime GSUC path reported. Unchanged steering. Two follow-ups remain active.
+
 ## Corrections
+- [uso-column-mode] §5.4 mixes SLOT CV .20 (7/8) with pairwise .05 and medians. At .05 only 6/8 common; Llama g4 +15.05% not +22.02%. GSUC already packed bit 15 with both ASM paths; wg1 adjacency ≠ co-residency. Warning fires 6/12, not 1. Pin 10555 N512 Q and 70B Q +3.22/+6.55%. 26 singleton arms on 45 pin blocks. Duplicate repeat still scored 2/2. See round 17.
 - [uso-fp8-r2 / orchestrator] Actual five column repairs: COL/OFF +3.761% GM (each slower), paired COL/ON +0.658%. All gains from inert flips on already-uniform cells. Final STATUS −1.5% is still projected over 167, not measured. No row gate on 168. Include gate build and pin command. See rounds 12, 16.
 - [feature-enable-p2] IMPORTANT: ec435c32c34 bench/remote/fe2_run.py:67–83 reads GFLOP/s as us for complex scalars. gfx950 cell 6 apparent −9.63/−9.07% wins are approx +10.63/+9.95% losses. Same on original gfx942 7,20. Exclude or redo, check 6 too. All 25 gfx950 edit probes StaticGrid, no stealing. Just 3 distinct static wins on FP64 128×128×1024. S0 grids correct, times NOT inert.
 - [uso-column-mode] At bc7b4815f29 regenerated g=4/8/16 gates pass. Name and two problem predicates change with default GSU; stored UID identical. Runtime b8rt matches b8 in arguments, NOT tested for output identity. Reject incomplete gate counts (missing last Qwen b16 trial still scores 2/2).
@@ -67,10 +70,10 @@ Phase: RESEARCH
 None.
 
 ## Last-updated
-2026-12-16T01:20:57-08:00
+2026-12-16T01:25:15-08:00
 
 Summary:
-Final FP8: all 168 predictions match, all five needed repairs cost time.
-COL/OFF +3.76% on repairs; −1.54% is a 167-cell projection.
-IMPORTANT: complex cells parse GFLOP/s as time (MI355X 6, MI300X 7/20).
-Next: column timing and Stream-K audit. Both sessions active.
+Column: strict 512 repairs +3.93%; N128 gains need no repair.
+Split g4 misses parity; CV rules mixed, runtime GSUC already in asm.
+FP8 final: five repairs +3.76%. Stream-K: correct complex rate parser.
+Next: column results and MI300X. Both sessions still active.
