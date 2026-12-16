@@ -40,9 +40,10 @@ Five results, in decreasing order of how much they change the round-1 picture.
    out of 40 — and five solutions sharing the *same* `MT128x128x64` macro-tile split 1 row / 4
    column. A per-GEMM policy therefore cannot discriminate by axis.
 
-4. **USO refuses nothing on the fp8/bf8 strata either**, including both mixed-input pairs, under
-   both fills — confirming round 1's P2 on the 288 rows it could not reach. And where there is a
-   break, USO repairs it: 0 non-uniform solutions with the mode on, in every cell measured.
+4. **USO refuses nothing on the fp8/bf8 strata either**, under both fills and all four input pairs
+   including both mixed ones — confirming round 1's P2 on the 288 rows it could not reach. And
+   where there is a break, USO repairs it: **0 non-uniform solutions with the mode on, in all 24
+   wide-fill cells and all 20 narrow-fill cells.**
 
 5. **Round 1's proposed policy threshold is unsafe, and the policy saves far less than it looked.**
    With the full admissible set instead of a 60-algo sample, the column clause already breaks at
@@ -226,43 +227,60 @@ Three things fall out:
    differs sharply from f16: round 1's f16 TN was 0 row / 150 col, i.e. the resolved
    `StaggerUMapping` was 1 on every solution; on fp8 at this shape it is roughly half and half.
    The axis that breaks is therefore **not** predictable from the layout alone on these strata.
-3. **P7 confirmed, and it is strong**: a 1-byte D gives 0 non-uniform in *every* cell, while the
-   same inputs with an f32 D give 19–21. `bf8/bf8 → bf16` keeps the column break (20) but loses the
-   row break (21 → 0). Narrow-output "uniformity" is a precision artifact and must not be read as a
-   guarantee.
+3. **P7 holds here, and under this fill it looks total**: a 1-byte D gives 0 non-uniform in *every*
+   cell, while the same inputs with an f32 D give 19–21. `bf8/bf8 → bf16` keeps the column break
+   (20) but loses the row break (21 → 0). Narrow-output "uniformity" is a precision artifact and
+   must not be read as a guarantee. (The wide fill below shows the total masking is itself an
+   artifact of the narrow fill — a 1-byte D really masks about one axis, not both.)
 
 
 ### Numerics, wide fill — the result that matters `[M]`
 
-Same sweep, `--fill wide`, 60-algo cap. `data/uso_fp8_rowcol_wide_gfx1201.csv`.
+Same sweep, `--fill wide`, 60-algo cap, **complete**: 4 input pairs × 3 output widths × both
+clauses × mode off/on = 48 cells. `data/uso_fp8_rowcol_wide_gfx1201.csv`. Entries are non-uniform
+solutions out of `ran`, with USO **off**; with USO **on** every one of the 24 cells is **0**.
 
-| A / B → D | clause | ran | non-unif, USO off | non-unif, USO on | refused off → on |
-|---|---|---|---|---|---|
-| f8/f8 → f32 | col | 40 | **19** | 0 | 767 → 767 |
-| f8/f8 → f32 | row | 40 | **21** | 0 | 767 → 767 |
-| f8/f8 → bf16 | col | 51 | **30** | 0 | 783 → 783 |
-| f8/f8 → bf16 | row | 51 | **21** | 0 | 783 → 783 |
+| A / B | → f32 col | → f32 row | → bf16 col | → bf16 row | → f8 col | → f8 row |
+|---|---|---|---|---|---|---|
+| f8 / f8 | **19**/40 | **21**/40 | **30**/51 | **21**/51 | **19**/40 | 0/40 |
+| bf8 / bf8 | **19**/40 | **21**/40 | **20**/41 | **21**/41 | 0/40 | **18**/40 |
+| f8 / bf8 (mixed) | **19**/40 | **21**/40 | **19**/40 | **21**/40 | 0/40 | **21**/40 |
+| bf8 / f8 (mixed) | **19**/40 | **21**/40 | **20**/41 | **21**/41 | **19**/40 | 0/40 |
 
-Compare the same two f8/f8 cells under the narrow fill: **0 and 0**. The whole apparent
+Compare the same f8/f8 → f32 cells under the narrow fill: **0 and 0**. The whole apparent
 "fp8 is already uniform" result was the fill.
 
-With a realistic fill:
+1. **fp8 breaks exactly as badly as bf8, f16 and bf16 do**, and the four input pairs — including
+   both mixed ones — are indistinguishable at wide-enough output precision: 19 column / 21 row in
+   every f32 cell. `[M]`
+2. **The exactly-one-axis partition holds in all 12 of the ≥2-byte-output cells**: 19+21 = 40,
+   20+21 = 41, 30+21 = 51. **P6 confirmed** across the whole fp8/bf8 stratum. `[M]`
+3. **USO repairs every break**: 0 non-uniform on both clauses in all 24 cells with the mode on. `[M]`
+4. **USO still refuses nothing**: refusal counts identical off and on in all 24 cells (767, or 783
+   for the one larger admissible set). **P5 confirmed** under both fills, all four input pairs. `[M]`
 
-1. **fp8 breaks exactly as badly as bf8, f16 and bf16 do.** `[M]`
-2. **The exactly-one-axis partition holds**: 19 + 21 = 40 = `ran`, and 30 + 21 = 51 = `ran`.
-   **P6 confirmed** on the fp8 strata. `[M]`
-3. **USO repairs every break**: 0 non-uniform on both clauses in every cell with the mode on. `[M]`
-4. **USO still refuses nothing**: refusal counts identical off and on. **P5 confirmed** under the
-   wide fill too. `[M]`
+### P7 refined — a narrow output masks one axis, not everything `[M]`
 
-**Coverage limit, stated plainly.** The wide-fill sweep was interrupted by the shared GPU (the
-`pt-graph-delta` session holds the lock for multi-hour runs) after the four `f8/f8` cells above.
-The two mixed pairs and `bf8/bf8` have wide-fill numbers only from the N=4096 spot check
-(f8/bf8 → f32, column clause: 11/20 non-uniform off, refusals unchanged) and from the complete
-narrow-fill sweep, where all three non-f8-output f32 cells behave identically to f8/f8
-(19 col / 21 row). Given that the narrow fill is the *harder* case for fp8 and the mixed pairs
-already break there, the wide-fill result for them is expected to be at least as strong — but it
-is **not yet measured**, and is listed under remaining gaps.
+Under the *narrow* fill a 1-byte D gave 0 non-uniform in **every** cell, which made output
+quantization look like it hid the defect completely. The wide fill shows that was also a property
+of the benign fill. With a realistic fill a 1-byte D removes roughly **one axis's worth** of
+observable breakage and leaves the other intact:
+
+| A / B → f8 | column | row |
+|---|---|---|
+| f8/f8 → f8 | 19/40 (visible) | **0/40 (masked)** |
+| bf8/f8 → f8 | 19/40 (visible) | **0/40 (masked)** |
+| bf8/bf8 → f8 | **0/40 (masked)** | 18/40 (visible) |
+| f8/bf8 → f8 | **0/40 (masked)** | 21/40 (visible) |
+
+Which axis survives tracks the **A operand's** type (A=f8 → the column break stays visible;
+A=bf8 → the row break does), but with one shape and four pairs that is a pattern, not a mechanism;
+no explanation is claimed. `[H]`
+
+The directional claim of P7 stands and is the one that matters for practice: **output width changes
+what is observable without changing the gate or the underlying summation order.** A uniformity
+result measured on a narrow output is weaker evidence than the same result on f32, and the margin
+is large — up to a whole axis. It just is not the total masking the narrow fill suggested.
 
 ---
 
@@ -691,10 +709,10 @@ out wrong.
    too heavy-tailed to resolve a few-point difference. The claim that the policy recovers ~1 point
    rests on the projection plus the directly measured 16-token saving (+10.4% f16, +9.1% fp8), not
    on a three-arm geomean.
-3. **Wide-fill coverage is partial.** Complete for `f8/f8` (→ f32 and → bf16). `bf8/bf8` and the
-   two mixed pairs have wide-fill data only from the one N=4096 spot check; their complete numbers
-   are narrow-fill only. Given that the narrow fill is the *harder* case for fp8 and they already
-   break there, the wide-fill result should be at least as strong — but it is not measured.
+3. **Only one shape and one layout.** The wide-fill sweep is complete over all four input pairs
+   and three output widths, but at a single shape (M=4096 K=2048 N=4096) and a single layout (TN).
+   The threshold sweep adds N ∈ {16, 32, 64, 128} at M=K=4096, also TN only. NN/NT/TT are
+   untested for fp8.
 4. **One fill, one shape family.** Both fills are synthetic. Real fp8 LLM activations are
    block-scaled and have their own dynamic range; the `wide` fill is an argued stand-in, not a
    trace. The scaling path (`--scaleA/--scaleB`) was deliberately left at `none`, which is sound
