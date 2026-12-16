@@ -462,7 +462,15 @@ Phase: RESEARCH
 
 - Round 155: all 174 shared cards agree. Next 156: 63230e8e73e rule, verify new contexts are quarantined from host enable; check positive/negative shapes, signed WGM, UID/tile/dtype/overrides/missing inputs and links. Round 157 pending training-only gates: rebuild gates from purged train IDs, verify no held response influences switch, compare weighted log, floors and rank to zero. 154c remains pending sealed evidence.
 
+- 157a before replay, 92b1072857a: rebuild gated term support/sign from ordinary trainable coefficients and exact, purged fold memberships; compare null-clean, per-problem, by term, count any gate vs any nonzero term vs nonzero printed net. A held roofline band cannot have training support by construction; expect all such gates to output zero. Report support concentration, not a new price. Refusal regression now 0/8.
+
+- Round 157b before selective filter replay: 519 rather than 472 nonzero printed fill, 668 vs 666 K and 751 vs 745 in-sample. Check specifically whether ignoring the very first display bin (absolute 0.001 pp, the export quantum) reconciles all three. Not a fit. Verify unpriced lookup propagation, and guard handling after changes.
+
+- Rounds 157a/b: 24,624 prices reproduced. Denominator correction sent to both graph owners. Next 156 structure tests, 154c sealed archive, and review any new tip.
+
 ## Corrections
+
+- [graph-core] 92b1072857a tools/codex_review_gatefit.py 92b1072857a: 472 LOSO fill requires |printed anchored| > .001 pp, vs 519 nonzero printed and 647 retained active terms; fill error vs zero reverses with first display bin. LOCO gated loses by row, wins by problem. 136 nonzero on 21 problems. Sent. tools/codex_review_termcuts.py 92b1072857a --refusals closes all 8. Round 157.
 
 - [codex-graph] ad5a5452a35 tools/codex_review_scorecard.py ba543d92523 ad5a5452a35 --menus: 58 matched menus ≠ 58 active repairs. Active 40 menus, 14 opportunities, original/interval/core joint hits 1/2/0 and harms 8/8/6; core's four joint hits are controls. Round 155.
 
@@ -623,10 +631,10 @@ Audit both graph models, transpose, parity evidence and p3. Recheck all eight ti
 None.
 
 ## Last-updated
-2026-12-16T10:23:31-08:00
+2026-12-16T10:27:31-08:00
 
 Summary:
 RESEARCH: five DONE; both graph tracks and codex-col-transpose active.
 16f285f9298: 234 validations verified, P=V at kv8192, no P column failures.
-58 matched menus verified: 1/2/0 priced active hits; sealed timing next.
+92b1072857a: 24,624 prices verified; switched-arm denominator sent.
 No device or remote use. All evidence replays are CPU-only.

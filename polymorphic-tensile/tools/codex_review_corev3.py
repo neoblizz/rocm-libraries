@@ -90,15 +90,26 @@ def replay(graph, row):
                 return log1p(max(-.99, fraction))
 
             return relative(bool(second.get('WQS'))) - (relative(False) if increment else 0.)
+
+        def contributions(constants, arm):
+            return {'STREAMK': price(constants, arm)}
     else:
         kind = 'kring' if second.get('kring') and not first.get('kring') else 'camp'
         states = [graph.mechanism_state(config) for config in (first, second)]
 
-        def price(constants, arm):
+        def costs(constants, arm):
             duration = anchor if arm == 'anchored' else None
-            before, after = [sum(graph.log_cost(config, constants, duration, state)[0].values())
-                             for config, state in zip((first, second), states, strict=True)]
-            return after - before
+            return [graph.log_cost(config, constants, duration, state)[0]
+                    for config, state in zip((first, second), states, strict=True)]
+
+        def price(constants, arm):
+            before, after = costs(constants, arm)
+            return sum(after.values()) - sum(before.values())
+
+        def contributions(constants, arm):
+            before, after = costs(constants, arm)
+            return {term: after.get(term, 0.) - before.get(term, 0.) for term in sorted(before.keys() | after.keys())}
+    price.contributions = contributions
     workgroups = graph.regime(first)['wg']
     units = graph.arch_of(first)['cu']
     fill = ('fill<1', 'fill1-4', 'fill4-16', 'fill>=16')[sum(workgroups >= units * bound for bound in (1, 4, 16))]
@@ -191,7 +202,7 @@ def percentile(errors):
     return ordered[left] + (ordered[min(left + 1, len(ordered) - 1)] - ordered[left]) * (pos - left)
 
 
-def audit(snapshot, graph):
+def audit(snapshot, graph, gated=None):
     rows = prepare(snapshot, graph)
     folds = keyed(strict_json(snapshot, 'folds'), 'fold')
     table = keyed(snapshot.csv('graph/eval/folds.csv').values(), 'fold', 'arm')
@@ -230,6 +241,10 @@ def audit(snapshot, graph):
             verify(detail['untrained'], scores(eligible, [row['price'](prior, arm) for row in eligible]),
                    (label, arm, 'prior'))
             saved = table.pop((label, arm))
+            if 'gates' in detail:
+                from codex_review_gatefit import validate
+                validate(label, column, current, arm, training, test, detail, saved, gated)
+                counts['gated'] += len(test)
             exact(saved, n_fit=len(training), n_test=len(eligible), purged_same_problem=problems,
                   purged_shared_source=spans, fitted=' '.join(detail['fitted']))
             for field, source in saved.items():

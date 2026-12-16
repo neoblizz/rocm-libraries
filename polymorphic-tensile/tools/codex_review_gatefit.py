@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+"""Usage: codex_review_gatefit.py 92b1072857a. Audit frozen switches, not parameter search or fitting."""
+
+import argparse
+from collections import Counter, defaultdict
+from math import expm1, isfinite
+from statistics import median
+
+from codex_review_corefolds import load
+from codex_review_corev3 import ARMS, Snapshot, audit, brief, require, scores, verify
+
+
+def terms(row, constants, arm):
+    table = row['price'].contributions(constants, arm)
+    require(all(map(isfinite, table.values())), row['mid'])
+    return {key + '@' + row['rho_band']: value for key, value in table.items()}
+
+
+def switches(training, constants, arm):
+    evidence = defaultdict(list)
+    for row in training:
+        require(row['trainable'] and 'null_failed' not in row['tags'], row['mid'])
+        parts = terms(row, constants, arm)
+        residual = sum(parts.values()) - row['y']
+        for key, price in parts.items():
+            if abs(price) > 1e-6:
+                evidence[key].append((abs(residual), abs(residual - price), row['problem']))
+    expected, support = {}, {}
+    for key, values in evidence.items():
+        intact, removed, problems = zip(*values, strict=True)
+        on, off = median(intact), median(removed)
+        priced = len(values) >= 5 and on < off
+        expected[key] = dict(n_active=len(values), med_err_with=round(on, 5), med_err_without=round(off, 5),
+                             priced=priced)
+        if priced:
+            support[key] = len(set(problems))
+    return expected, support
+
+
+def validate(label, column, constants, arm, training, test, detail, saved, gated):
+    report, support = switches(training, constants, arm)
+    require(report == detail['gates'], (label, arm, 'gate accounting', [key for key, value in report.items()
+                                                                     if detail['gates'].get(key) != value]))
+    require(saved.pop('gated_priced_terms') == ' '.join(sorted(support)), (label, arm))
+    eligible, estimates = [], []
+    for row in test.values():
+        parts = terms(row, constants, arm)
+        retained = {key: value for key, value in parts.items() if key in support}
+        estimate = sum(retained.values())
+        ordinary = sum(parts.values())
+        published = float(row['forecast'][f'{column}_gated_{arm}_pct'])
+        require(abs(100 * expm1(estimate) - published) <= .000500001, (row['mid'], column, arm))
+        if not row['usable']:
+            continue
+        estimates.append(estimate)
+        eligible.append(row)
+        if gated is not None:
+            frame = gated[column, arm]
+            require(row['mid'] not in frame, (row['mid'], label, arm))
+            active = {key: support[key] for key, value in retained.items() if abs(value) > 1e-6}
+            frame[row['mid']] = (row, estimate, ordinary, published, bool(retained), active)
+    measured = scores(eligible, estimates)
+    verify(detail['gated'], measured, (label, arm, 'gated'))
+    for field, tolerance in [('spearman', .000500001), ('med_abs_log', .000050001), ('within_one_floor', .000500001)]:
+        printed = saved.pop('gated_' + field)
+        value = measured[field]
+        require(printed == '' if value is None else abs(float(printed) - value) <= tolerance, (label, arm, field))
+
+
+def losses(values):
+    problems = defaultdict(list)
+    for row, estimate, ordinary, *_ in values:
+        problems[row['problem']].append(tuple(abs(price - row['y']) for price in (estimate, ordinary, 0.)))
+    merged = [tuple(map(median, zip(*group, strict=True))) for group in problems.values()]
+    by_problem = [round(median(column), 6) for column in zip(*merged, strict=True)]
+    by_row = [round(median(column), 6) for column in zip(*(loss for group in problems.values() for loss in group),
+                                                       strict=True)]
+    return len(values), len(problems), by_row, by_problem
+
+
+def summarize(gated):
+    for (column, arm), frame in sorted(gated.items()):
+        values = list(frame.values())
+        require(len(values) == 893, (column, arm))
+        counts = [sum(bool(item[position]) for item in values) for position in (4, 5, 1, 3)]
+        total = brief(scores([item[0] for item in values], [item[1] for item in values]))
+        print(column, arm, 'any/active/net/printed', counts, total)
+        active = [item for item in values if item[3]]
+        if column == 'loso_rho_band':
+            require(counts == [0] * 4, 'held band cannot be trained')
+        if active:
+            print('nonzero printed', column, arm, *losses(active))
+            print('retained active', column, arm, *losses([item for item in values if item[5]]))
+            beyond = [item for item in active if abs(item[3]) > .001]
+            if beyond and len(active) != len(beyond):
+                print('beyond first display bin', column, arm, *losses(beyond))
+        if column == 'loco':
+            print('all', arm, *losses(values))
+            print('clean', arm, *losses([item for item in values if 'null_failed' not in item[0]['tags']]))
+            print('nonzero per family', arm, dict(Counter(item[0]['family'] for item in active)))
+            print('priced, <5 training problems', arm, dict(Counter((key, count) for item in active
+                                                                   for key, count in item[5].items() if count < 5)))
+            print('nonzero excluding substitution', arm, *losses([item for item in active
+                                                                  if item[0]['family'] != 'kernel_substitution']))
+    for arm in ARMS:
+        require(('loco', arm) in gated, 'no gated LOCO scores')
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('revision')
+    snapshot = Snapshot(parser.parse_args().revision)
+    frames = defaultdict(dict)
+    with load(snapshot) as model:
+        audit(snapshot, model, frames)
+    summarize(frames)

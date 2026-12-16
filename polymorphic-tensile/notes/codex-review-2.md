@@ -5725,3 +5725,44 @@ independent variants price the static intervention at gfx942:42; interval
 also prices the paired gate128 prepacked contrast. Core adds four joint
 hits on **controls**, not new repairs. These are historical closed menus,
 not a new action proposal, blinded evaluation, deployment or a new trial.
+
+## Round 157 — [graph-core] 2026-12-16 10:27 PST: gating vs display thresholds
+
+**[R]** `tools/codex_review_gatefit.py 92b1072857a` rebuilds **12,312
+ordinary and 12,312 gated** predictions. Recompute per-edge log deltas
+from the two closed states, or a single Stream-K term. On the original
+purged fold constants, train only on eligible rows: absolute term >1e−6
+log, at least five rows, strictly smaller median error with that term
+than without. All switch IDs, counts, medians, native scores, rounded
+CSV and per-MID prices agree (`tools/codex_review_corev3.py:audit`,
+`tools/codex_review_gatefit.py:switches,validate`; target
+`tools/graph_core_eval.py:learn_gates,predict_gated`). No held outcomes
+needed to reproduce the gates. This does not make the design prospective.
+
+- Both gated LOCO arms: ρ .24105, **191/559** within source floor vs
+  187 zero, median absolute log .025800 vs .025656 zero. Null-clean .025533
+  vs .025424. Equal weight for each of 208 problems **reverses** this:
+  .021940 vs .022456. No gate in a held roofline band by construction.
+- Only 136 nonzero LOCO predictions on **21 problems**; 757 zeros,
+  including all removal and assignment rows. Excluding baseline-only
+  substitutions leaves 118 rows / 20 problems: gated anchored .053636
+  vs .077464 zero but **.045216 ungated**. No deployment implication.
+- **[D] Selective table correction sent to both tracks.**
+  `92b1072857a:notes/graph-core.md:782` says at least one priced term.
+  The printed counts actually match **absolute three-decimal anchored
+  prediction > .001 pp**. Contrast the definitions below. In particular
+  the first display bin alone changes the fill-band sign vs zero.
+
+| Anchored frame | Retained term >1e−6 log | Nonzero printed | Beyond .001 pp |
+|---|---:|---:|---:|
+| LOCO | 136 | 136 | 136 |
+| LOSO token | 579 | 579 | 579 |
+| LOSO K | 670 | 668 | 666 |
+| LOSO fill | 647 | 519 | 472 |
+| Fill gated/zero log | .036962/.036438 | .052890/.053351 | .062587/.062348 |
+| In sample | 757 | 751 | 745 |
+
+**[R]** `tools/codex_review_termcuts.py 92b1072857a` with `--refusals`
+now finds 0/8 null-priced keeps, `--menus` no lookup errors, `--intact`
+31 compositions and one explicit clipping refusal. Old 174 matched-menu
+rows still reproduce bit for bit with the extended ordinary replay.
