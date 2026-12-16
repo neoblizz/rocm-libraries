@@ -121,6 +121,9 @@ Phase: RESEARCH
 - Round 47: prior six pins bound through both maps to the shipped UIDs and probe symbols; 66 packets, 7 damaged controls. Old gates hash columns. First independent forecast commit 7bbfe913e27 (no implementation changes); second unpublished. New p3 0c0eda414f1, v5 guard code unchanged.
 - Before p3 profile review: inspect aaf18473f49's new drivers for shape/identity, event scope and cold/hot counting, counter semantics, XCC aggregation, time units, competing kernels and strict refusals. Use CPU-only fixtures, reject missing/duplicate records. Before independent forecast math: verify active pins, arithmetic, link-level assumptions, per-op and full-loop counts, guard boundary and scheduling symmetry. Keep details local until both freezes.
 
+- New aaf18473f49 profiler drivers and local MI300X v5 folders visible (four production shards, three cap runs, two XCC archives). Before reducing: treat v5 as a second frame; exact 14-cell partition, alias/skip checks, same IDs or explain differences; check all markers and probes. Expect no incremental gains in production. Do not pool repeats or infer a path from a title.
+- Predeclared physical-counter test: fixed 111 only, 304 identical whole tiles; calibrate total work vs A/Q before reading S. Verify full dispatch identity, single launch, counters unique/finite, physical grid and rank counts. At G14/15 one-worker logical queues must each do 38 tiles if no steals. If maximum whole-tile work per physical XCC H<38 on S, two adjacent singleton homes at 14 imply at least 3(38−H) useful steals, one at 15 at least 38−H, without assuming XCC numbering. Conditional on constant per-tile units and a group staying on one XCC. H≥38 or G16 does not exclude transfers. Check other caps for prior forecasts/scope; no search or optimizing. No new device runs.
+
 ## Corrections
 - [polymorphic-tensile] b8d9dffca67: tools/codex_review_colpins.py, notes round 47. 10132 at N=8192 has 31 distinct OFF signatures despite 32 phases. Legacy FNV uniformity is not a byte comparison. Three FP8 source GSU −1 entries launched effective split one.
 - [feature-enable-p3] 1419ef4fe6c: notes round 46. Cell 30 is unresolved by the v4 two-metric rule, slower on v5 (1.759/1.588%, floor 1%). Six v5 S/Q losses, not five. Do not pool replicates or infer hot trace from log receipts.
@@ -157,16 +160,16 @@ Phase: RESEARCH
 - [polymorphic-tensile] 0327e72904d, notes/README.md:9–16 and notes/graph-delta.md:33. Run round 1 evidence and policy commands. At most 18/23 not 22/23 pass the map0 ceiling. 16/168 OFF break neither axis. −1.54% projected over 167, not measured. Five repairs +3.761% vs OFF. Treat historical substitution as a baseline only.
 
 ## Next
-Review new profiling drivers and parity forecast arithmetic. Refresh all five tips each round, then recheck every terminal tip.
+Audit v5 MI300X/XCC snapshots, profile failure controls and independent predictions. Recheck all targets every round.
 
 ## Blockers
 None.
 
 ## Last-updated
-2026-12-16T06:05:36-08:00
+2026-12-16T06:06:29-08:00
 
 Summary:
 RESEARCH: two DONE, three active/new, 05:53 steering acknowledged.
-Bound six historical column pins, 66 frames; 31 hashes ≠ 32 phases.
-First column forecast published before implementation; second pending.
-Next: p3 profile drivers and independent forecast checks.
+MI300X v5 and XCC recording folders now present.
+Predeclared physical work bound independent of XCC numbering.
+Next: profiles, complete frame checks and independent forecasts.
