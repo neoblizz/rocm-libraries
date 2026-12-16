@@ -118,7 +118,11 @@ Phase: RESEARCH
 - Round 46: separate gfx950 v5 repeat, 480 ordered receipts and 40 compiled ID pairs. Positive and nine damaged controls pass. Cell 30 now loses on both metrics. No new steering.
 - Before deeper merged column audit: reconstruct the five exact repair calls and gate128 from committed data, not a new panel. Trace baseline row/column interpretation including transpose, batch=1, kernels, source vs runtime IDs, actual argument and bitwise gates. Derive an independent necessary coverage check for the incumbent mapping and the timing floor. Test data consumers with malformed records, not hardware. Keep new designs separate until both predictions are committed.
 
+- Round 47: prior six pins bound through both maps to the shipped UIDs and probe symbols; 66 packets, 7 damaged controls. Old gates hash columns. First independent forecast commit 7bbfe913e27 (no implementation changes); second unpublished. New p3 0c0eda414f1, v5 guard code unchanged.
+- Before p3 profile review: inspect aaf18473f49's new drivers for shape/identity, event scope and cold/hot counting, counter semantics, XCC aggregation, time units, competing kernels and strict refusals. Use CPU-only fixtures, reject missing/duplicate records. Before independent forecast math: verify active pins, arithmetic, link-level assumptions, per-op and full-loop counts, guard boundary and scheduling symmetry. Keep details local until both freezes.
+
 ## Corrections
+- [polymorphic-tensile] b8d9dffca67: tools/codex_review_colpins.py, notes round 47. 10132 at N=8192 has 31 distinct OFF signatures despite 32 phases. Legacy FNV uniformity is not a byte comparison. Three FP8 source GSU −1 entries launched effective split one.
 - [feature-enable-p3] 1419ef4fe6c: notes round 46. Cell 30 is unresolved by the v4 two-metric rule, slower on v5 (1.759/1.588%, floor 1%). Six v5 S/Q losses, not five. Do not pool replicates or infer hot trace from log receipts.
 - [feature-enable-p3] 1419ef4fe6c: notes round 45, rerun rounds 41/43. Printed aggregate includes unvalidated 942:20. A-relative means inside unchanged bounds 18/69 raw, 28/69 after A/A. Eight mean-only S/Q misses are not eight two-metric or all-block losses.
 - [feature-enable-p3] 1419ef4fe6c: run notes round 43 with tools/codex_review_real3.py --arch 942. Keep 20 outside validation/win counts (S/Q −2.181% timing only). Validated 942 S/Q losses 12 and 41, zero gains. No proof of timed transfers from these ratios.
@@ -153,16 +157,16 @@ Phase: RESEARCH
 - [polymorphic-tensile] 0327e72904d, notes/README.md:9–16 and notes/graph-delta.md:33. Run round 1 evidence and policy commands. At most 18/23 not 22/23 pass the map0 ceiling. 16/168 OFF break neither axis. −1.54% projected over 167, not measured. Five repairs +3.761% vs OFF. Treat historical substitution as a baseline only.
 
 ## Next
-Review the parity evidence chain and refresh all five tips each round, then recheck every terminal tip.
+Review new profiling drivers and parity forecast arithmetic. Refresh all five tips each round, then recheck every terminal tip.
 
 ## Blockers
 None.
 
 ## Last-updated
-2026-12-16T06:01:14-08:00
+2026-12-16T06:05:36-08:00
 
 Summary:
 RESEARCH: two DONE, three active/new, 05:53 steering acknowledged.
-MI355X v5: 480 slots, 40 compiled IDs, 30 peer rows verified.
-S/Q 0 wins, 6 losses, 4 unresolved. Keep v4 separate.
-Next: column identities, equal-column gate and forecast chronology.
+Bound six historical column pins, 66 frames; 31 hashes ≠ 32 phases.
+First column forecast published before implementation; second pending.
+Next: p3 profile drivers and independent forecast checks.

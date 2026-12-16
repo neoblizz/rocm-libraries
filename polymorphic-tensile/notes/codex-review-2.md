@@ -2001,3 +2001,56 @@ against 1.211% (round 41). Both 2 Q/A and S/A now clear their loss
 thresholds; Q/A does not clear on all six blocks. Same frozen A-relative
 coverage counts as round 45, not the same point errors. These are separate
 replicates, not twenty distinct incumbent tests.
+
+## Round 47 — [polymorphic-tensile] bind prior column controls at `b8d9dffca67`
+
+Predeclared at `28bb91cfefa`. **[R]** Saved probes only, no heuristic
+request or new launch. `tools/codex_review_colpins.py:identities,packets`
+joins shipped source UID/index, both lazy maps, per-type records and the
+full emitted symbol in the launch and column-gate logs. The table abbreviates
+the symbol SHA256. Source paths are under `L/Tensile/Logic/asm_full/gfx1201`,
+`gfx1201_Cijk_Alik_Bljk_<kind>_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml`.
+
+```bash
+python3 -B polymorphic-tensile/tools/codex_review_colpins.py \
+  "$HOME/pt-build/uso-column-mode/release/Tensile/library/gfx1201" \
+  "$HOME/pt-data/uso-fp8-r2" "$HOME/pt-data/uso-column-mode"
+```
+
+|built|source (folder / kind : UID line)|source index|UID|symbol digest prefix|
+|---:|---|---:|---|---|
+|1514|Origami / B8SS:3965|13|0uakN7Q9zbWR|bb5c56f54b50e0f5|
+|7886|Origami / F8B8SS:3965|13|0uakN06SgrtX|07c7bdc7cc8549fe|
+|9468|Origami / F8SS:3965|13|0uakN1xR9Que|9da55dc095a93497|
+|10132|GridBased / HHS:72460|248|0uR2wNKS4ZAd|f54a9d29e400c286|
+|10475|GridBased / HHS:173101|591|0uR2wNK8IT1a|c5473801e0016719|
+|10555|GridBased / HHS:198666|671|0uR2wNK3i2jU|ab463087cc2ddf1e|
+
+**[V/R]** First three are file locations, **not** use of a model. They
+omit explicit SU and WGM (defaults 32,8; `P/Common/GlobalParameters.py:644,657,782–785`,
+`P/SolutionStructs/Solution.py:1236–1238`); stored GSU is −1. **Effective**
+split was one on every checked packet. Do not trust old `KernelNameMin`
+instead of the observed symbol (e.g. B8SS:3966 contains `I8II`). Dense TN,
+`[M,N,1,K]`, A/B pitch K, C/D pitch M, local × groups = global, 30 repair
+and 36 heuristic/stress launch frames. On 1514 the checker rejects all seven
+damaged controls (missing/duplicate word, grid, symbol, split byte, value,
+partial frame). This is not a complete parse of every possible packet field.
+
+**[R]** `:repair,stress` + `tools/codex_review_policy.py:parse,reduce_cell`.
+The three 1024×512×4096 FP8 repairs use G=128 and `21200001→01200001`
+hex; 10132 at N=2048/8192 uses G=128/512 and `22200001→02200001`.
+Recomputed median % / median absolute null % for the five: 1514
+1.134/0.265, 7886 1.089/0.181, 9468 1.692/0.134, 10132 8.272/0.388 and
+6.847/0.297. Gate128 is **10475** (not 10555), 224 groups and `01200001`
+both ways. N=512 on the five historical 10555 stress pins: all five start
+at two distinct output column hashes, first break 256, then one. Do not
+extrapolate that pin to other heuristic calls.
+
+**[D/V]** Repeated input columns require equality of **M output elements**
+at every j, not just equal starts. Even in the aligned TN case, 10132 at
+N=8192 gives **31** distinct OFF signatures, not the 32 K phases; a phase
+count is not a numeric witness. The old `bench/gfx1201/uso_r2_gate_harness.cpp:601–646`
+and `bench/gfx1201/rowcol_equivalence_harness.cpp:593–618` compare FNV
+signatures, not every byte directly. Their agreement is evidence, not
+collision-free proof. New claims should check actual output bytes, finite
+nontrivial output and complete repeats on the *timed* implementation.
