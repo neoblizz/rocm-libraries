@@ -1598,3 +1598,41 @@ uses both same-arm floors and per-block consistency, adds S/Q and separates
 the S/A row guard from `cell_enable`. A positive row is not a cell policy.
 Next controls require a **positive cell decision** before testing a missing
 or invalid denominator.
+
+## Round 37 — [feature-enable-p3] invalid Q still authorizes S at `1419ef4fe6c`
+
+Predeclared at `122e6417cb1`. **[R] New cell-level counterexample**:
+
+```bash
+python3 -B polymorphic-tensile/tools/codex_review_joint.py 1419ef4fe6c "$HOME/pt-data/codex-review-2/r22"
+```
+
+Exit 1. CPU mock only. Real 11 discovery, probes and validations; **synthetic**
+four-block timings 100/85/80/60 µs on A/B/Q/S, with consistent row rates.
+Positive S/A −40%, S/Q −25%, `ws_increment=shown`, `cell_enable=sk4_ws`.
+**24/30** damaged inputs still yield that cell decision. `:cases` enumerates
+every edit, `:challenge` checks the clean frame first.
+
+* **Eight Q contradictions all admit S**, including Q validation status
+  FAIL and logged rc=2, invalid Q probe, wrong Q validation UID, or a
+  contradictory Q dynamic launch. The reducer actually flags Q as
+  UNVALIDATED or invalid, but feeds its times to `_contrast` anyway.
+  `tools/feature_enable_p2.py:901–928,1068–1099` scopes defects to an
+  individual row and checks only the length of Q blocks for the increment.
+  Require a validated, independently bound Q dispatch before emitting **any**
+  S/Q claim, even if Q is not itself a predicted win versus A.
+* Missing A probe row, S validation without a result, wrong validation
+  name, wrong K, allclose failure text, failed norm in the log, or norm
+  1 in metadata survive. `_bind_log` and `_validation_problems` do not
+  revalidate all payloads. Match every identity field, reparse the
+  result, check failure text and compare the actual validation to metadata.
+* Dropping a slot log line rejects unless `guard` is blank or downgraded;
+  the log parser also tolerates reordered lines, extra rejected slots,
+  failed discovery and a duplicate UID CSV column. Pin producer version
+  outside the mutable row and enforce exact ordered framing. In contrast,
+  missing time CSV row, extra successful slot, unmodified-version missing
+  slot and three direct S failures do prevent S.
+
+**[V] Raw archive boundary.** The first local MI300X copy was in progress:
+`r37/remote942` snapshot at 05:43 PST, `run942b` 273 timing rows and
+`run942c` 93 (not 288 and 96). No inference from those incomplete frames.

@@ -159,8 +159,8 @@ def replay(meta, times, text, arch, cell, data, pins, repeats, *, cap=None, env=
     return slots(meta, times, arms, pins, repeats)
 
 
-def mock(folder, root, data):
-    runner = load(folder, REVISION, 'bench/remote/fe2_run.py')
+def mock(folder, root, data, revision=REVISION, hot_times=None):
+    runner = load(folder, revision, 'bench/remote/fe2_run.py')
     fixture = show(REVISION, 'polymorphic-tensile/tools/fixtures/fe3_cell11_gfx942.log').decode()
     pins = {}
     for offset, (arm, code) in enumerate(zip(ARMS, IDS, strict=True)):
@@ -176,6 +176,12 @@ def mock(folder, root, data):
             action = ('validate ' if '--verify_strict' in command else 'summary ') + arm
         block = fixture.split(f'## {action} rc=0\n')[1].split('## ')[0]
         output, token, err = block.partition(PREFIX)
+        if hot_times and int(command[command.index('-i') + 1]) not in (1, 20):
+            duration = hot_times[arm]
+            result = f'{52428.8 / duration},{13159424 * 1e6 / 2**30 / duration},{duration}'
+            output, changes = re.subn(r'(?m)^(    N,T,.*),[^,\n]+,[^,\n]+,[^,\n]+$',
+                                      rf'\g<1>,{result}', output)
+            require(changes == 1, 'slot record')
         return 0, output.rstrip('\n') + '\n', token + err if env and 'TENSILE_DB' in env else '', 0
 
     output = folder / 'run'

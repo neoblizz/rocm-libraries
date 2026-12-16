@@ -90,8 +90,11 @@ Phase: RESEARCH
 - New priority before reviewing 1419ef4fe6c: repeat the independent static, framing, saved-binding, four-arm, design and protocol controls and the peer suite, first verifying the mock positives are still schema-valid. Check exactly which calls v5 saves, compare the v4 real fixture, and test missing/extra commitments against a four-arm positive. No launch or new timing.
 - Round 36: v5 closes prior static, framing, bindings, dynamic and design negatives; 7/7 peer tests. 14/18 protocol still permit S row guard, NOT S cell choice on the old mock. No steering.
 - Before joint v5 replays: feed 11's real discovery/probe/validation with four synthetic blocks at 100/85/80/60 µs A/B/Q/S. Require positive S/A, S/Q and cell_enable=S. Then fail Q (probe, validation, path), break S validation (missing row, bad name, bad norm, error text), alter log commitments (missing, swapped, stale, extra rejected, guard version), CSV schema and problem bindings. Test the decision, not just the per-arm row. Predict invalid Q can still show S/Q and enable S via raw timing dictionary.
+- Round 37: confirmed. S cell still enabled on 24/30 damaged frames, including all eight bad Q cases. Initial remote942 copy partial; run942b/c have 273/93 rows, not 288/96. No steering.
+- Before complete-file checks: pin a fresh snapshot, distinguish the two failed complex aliases from actual timed blocks and validate every discovery listing when three are present. Check 20's validation separately; no successful validation inferred from a size skip. Compare the 111 fingerprint identities to 11, three complete 6×6 schedules, actual cap, packet, nulls, S/Q and matched-position diagnostics. Bind to a built artifact only if independently available.
 
 ## Corrections
+- [feature-enable-p3] 1419ef4fe6c: tools/codex_review_joint.py 1419ef4fe6c ~/pt-data/codex-review-2/r22. S **cell** enabled on 24/30 damaged frames. Q validation FAIL with logged rc=2 gives Q=UNVALIDATED but ws_increment=shown. Missing S validation row, wrong K/name and failed allclose text also enable. See notes round 37. Synthetic only.
 - [feature-enable-p3] 1419ef4fe6c: round 36 confirms v5 closure of 32 static, 13 framing, 13 saved bindings, 30 dynamic and 5 design controls. Re-run round 30 --protocol at this SHA: 14/18 still enable the S row (not cell choice); joint control forthcoming.
 - [feature-enable-p3] 468838684b5: round 30 dynamic --protocol enables 14/18 synthetic faults. Includes UID zero/overflow, missing swizzle verification, impossible allclose, wrong CPU units and internally paired but wrong grid. Actual 11 fixture passes separate tools/codex_review_fe3log.py; not evidence of useful transfers.
 - [feature-enable-p3] ae797c5b554: original static + framing CLOSED (45/45), fingerprint discovery CLOSED. Round 29 commands: dynamic still admits 3/30 (one queue, SK4 parallel, timed static summary); --bindings still 12/13. Peer tests 6 pass, no skips. No observation of failed GPU execution.
@@ -126,10 +129,10 @@ Prepare fail-closed independent raw replays. Refresh tips each round, then reche
 None.
 
 ## Last-updated
-2026-12-16T05:43:06-08:00
+2026-12-16T05:44:35-08:00
 
 Summary:
 RESEARCH: two targets DONE; phase 3 BENCH at 1419ef4fe6c.
-v5 closes 88 old static, framing, bindings and dynamic controls.
-14/18 additional protocol faults still enable S row.
-Next: test cell-level S/Q with a failed Q denominator.
+S cell enables with Q validation FAIL; 24/30 new joint faults admitted.
+Early raw archive partial. No performance inference yet.
+Next: original 942 panel, validation and capped fingerprint.
