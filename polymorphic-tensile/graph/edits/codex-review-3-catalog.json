@@ -1,0 +1,50 @@
+{
+  "id": "codex-review-3.catalog-action",
+  "role": "review-only evidence routing for the pattern catalogue; no kernel edit, search or new timing",
+  "edit_ops": [
+    {"op": "add_node", "node": "MeasuredActionIdentity"},
+    {"op": "rewire_edge", "from": "PatternProposal", "via": "MeasuredActionIdentity", "to": "RecoveryEvidence"}
+  ],
+  "nodes": ["PatternProposal", "TriggerAction", "CompensationAction", "MeasuredActionIdentity", "RecoveryEvidence"],
+  "edges": [
+    {"kind": "constraint", "source": "TriggerAction", "target": "MeasuredActionIdentity", "requires": ["incumbent", "problem", "reference", "resolved trigger including queue grid and parts"]},
+    {"kind": "constraint", "source": "CompensationAction", "target": "MeasuredActionIdentity", "requires": ["exact final state including split, coalescing, queue and stealing", "same path or declared unmodeled difference"]},
+    {"kind": "derivation", "source": "MeasuredActionIdentity", "target": "RecoveryEvidence", "rule": "compare identical contrasts only; price archived edits themselves or abstain; keep generic proposal separate"}
+  ],
+  "regime": "4c85216db80 historical pattern pairs; full phase-1 constants vs fixed camping triple; no change to held-out scores",
+  "predicted_delta": {
+    "path": "trigger_mid and compensation_mid -> resolved graph actions -> 100*(exp(log_compensation - log_trigger)-1); unequal actions cannot validate a proposal",
+    "hypothesis": "One generic split choice cannot represent g=4/8/16, runtime g=8 and coalesced g=4 together. A wildcard StreamK trigger omits queue geometry. At least one split and one S/Q comparison must change or abstain. Fixed matching rows must not change.",
+    "matching_price_change_pp": 0,
+    "latency_pct": null
+  },
+  "measured_delta": {
+    "admission_diagnostic": {"revision": "e3851753abc", "catalogue_admitted_of_13": 8, "bound_admitted_of_10": 5, "archive_corruption_observed": false, "evidence": ["tools/codex_review_catfaults.py:faults,check", "notes/codex-review-3.md:Round 58"]},
+    "kind": "CPU reconstruction of archived contrasts, not new measurements or a held-out evaluation",
+    "latency_pct": null,
+    "matching_price_change_pp": 0,
+    "per_constant_vector": {"matched": 86, "wrong_split": 12, "wrong_queue": 4, "missing_incumbent": 37, "inadmissible_substitution": 20},
+    "median_abs_log_error": {
+      "split_12": {"representative_id": 0.304516, "exact_id": 0.338109, "exact_phase1": 0.340749, "zero": 0.309949},
+      "ws_4": {"representative_phase1": 0.006319, "exact_phase1": 0.007147, "zero": 0.008675},
+      "same_splits_service_12": {"exact_id": 0.347590, "prior": 0.372202, "zero": 0.309949, "exact_id_closer_count": 3}
+    },
+    "corrected_replay": {
+      "revision": "e3851753abc",
+      "pairs": 159,
+      "unpriced_substitution": 20,
+      "proposals_equal_measured_per_vector": 127,
+      "split_proposal_unequal_measured_per_vector": 12,
+      "replayed_incumbent_stream": 37,
+      "replayed_queue_steal": 4,
+      "without_three_evidence_flags": 94,
+      "column_measured_floor_signs": {"priced": [31, 33], "rank_only": [12, 23]},
+      "scope": "Structure-only historical ratios, not held out. No guard or bitwise inference."
+    },
+    "examples_vs_trigger_pct": [
+      {"mid": "m45cc72fc5c", "representative_id": 7.036640, "exact_id": 40.679051, "archived": 7.860},
+      {"mid": "mac7af7e2ed", "representative_id": 0, "exact_id": 0.796971, "archived": 0.197}
+    ]
+  },
+  "evidence": ["7aa00d40333:graph/edits/codex-review-3-catalog.json", "4c85216db80:tools/graph_mag_patterns.py:one,main", "4c85216db80:tools/graph_core.py:pattern_lookup,final_action", "4c85216db80:graph/eval/graph-mag-patterns.json:1926,1977", "tools/codex_review_mag_catalog.py:check", "36d0b0833e1:graph/codex-2/recovery.csv:2-13", "tools/codex_review_common2.py:recovery", "e3851753abc:tools/graph_mag_patterns.py:score_pattern", "tools/codex_review_catalog2.py:audit", "notes/codex-review-3.md:Rounds 18,22,57"]
+}

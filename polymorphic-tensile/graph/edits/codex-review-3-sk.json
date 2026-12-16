@@ -1,0 +1,90 @@
+{
+  "id": "codex-review-3.stream-envelope",
+  "role": "review diagnostic only; no refit, launch, selection or deployment",
+  "edit_ops": [
+    {"op": "add_node", "node": "AttainableStreamDelta"},
+    {"op": "add_node", "node": "LaunchBoundaryCount"},
+    {"op": "rewire_edge", "from": "StreamK", "via": "LaunchBoundaryCount", "to": "BW_SATURATION"},
+    {"op": "rewire_edge", "from": "StreamK", "via": "LaunchBoundaryCount", "to": "PERSISTENT_TILE_OVERHEAD"},
+    {"op": "rewire_edge", "from": "TAIL_WAVE_FILL", "via": "AttainableStreamDelta", "to": "GuardedValidation"},
+    {"op": "rewire_edge", "from": "QUEUE_ATOMIC", "via": "UntrainedProbe", "to": "GuardedValidation"}
+  ],
+  "nodes": ["StreamK", "TAIL_WAVE_FILL", "BW_SATURATION", "PERSISTENT_TILE_OVERHEAD", "KERNEL_FIXED_LATENCY", "QUEUE_ATOMIC", "UntrainedProbe", "LaunchBoundaryCount", "AttainableStreamDelta", "GuardedValidation"],
+  "edges": [
+    {"kind": "derivation", "source": "TAIL_WAVE_FILL", "target": "AttainableStreamDelta", "form": "T=measured incumbent median us, w in [max(.05T,T-9),T], R=(sk_path+fix)/dp_path, F=traffic_sk/bw_tier_Bpus. q=max(w*(R-1),F-w) or zero on inert whole-tile decomposition."},
+    {"kind": "performance", "source": "AttainableStreamDelta", "target": "GuardedValidation", "form": "q is convex piecewise linear. Max at an endpoint, min at endpoint or F/R inside. Independent signed sk_fixed and sk_tile extrema give exact row bounds; not a joint fit."},
+    {"kind": "constraint", "source": "QUEUE_ATOMIC", "target": "UntrainedProbe", "form": "Use only the preexisting 0 us prior when testing independence from historical work-stealing observations. Keep published results intact."},
+    {"kind": "derivation", "source": "StreamK", "target": "LaunchBoundaryCount", "form": "Static USO off, unit granularity: split skTiles*I as floor chunks with first remainder workers +1, then full DP waves. b=interior cuts, s=maximum worker tile segments. For parallel(DP), skTiles encodes split f: b=tiles*(f-1), s=1. Model counts, not measured traffic."}
+  ],
+  "regime": "30 frozen gfx942 ID cells, no stealing; primary W/P/C and skinny S separately. Evaluation-only prior contrast on identical gfx942, gfx950 and phase-3 panels. Historical evaluation, not blind acquisition.",
+  "predicted_delta": {
+    "path": "add StreamK to a fixed incumbent -> critical path / tier floor -> bounded fixed and per-segment cost -> attainable anchored range -> compare to observed floor",
+    "minimum_pct": "100*max(-.99,(min(q)-2-segs)/T)",
+    "maximum_pct": "100*max(-.99,(max(q)+10+5*segs)/T)",
+    "degraded_pct": 0,
+    "hypothesis": "The skinny sign test alone cannot prove structural impossibility. Test each retained cell against the entire signed interval expanded by one measured floor; report resolved signs separately.",
+    "queue_path": "With ws_probe_us=0 and other terms fixed the ws vs identical non-stealing edit has zero delta. Pure SK prices cannot move. A base-to-stealing SK price loses only the explicit probe cost before clipping.",
+    "boundary_sensitivity_pct_points": "Frozen phase1 and priors, fixed path and fix: substitute s for segs and F'=F+(b-n_inside)*2*MT0*MT1*4/bw. Before clipping change=100*((s-segs)*sk_tile_us + max(w*R,F')-max(w*R,F))/T; omit max difference for inert decomposition. Test at frozen anchors and on the same retained support. No refit."
+  },
+  "admission": {
+    "probe_log_root_sha256": "74615f756db60ee94e4fcbca5c57d90b7f24812cc1a7ec29dfd7b46e97647f4a",
+    "time_log_root_sha256": "1b32de0a23c8ae042a0b97d8e9c42a95ca1150c7a1e455948fcf5c872a653a68",
+    "manifest_sha256": "72df02bc5029ec96fc8f5ea1a1f624d9a3ea0d8a72605b852bd610ce1744edde",
+    "holdout_freeze_sha256": "230e3ae3ab5cda48eba2b424fe77913e9256994d46ebc094a2571810bb4d76d7",
+    "substitution_test": {"reader": "939aa02960f", "raw_admitted_of_28": 0, "refreshed_manifest_admitted_of_28": 19, "ledger_admitted_of_13": 13, "score_admitted_of_11": 6, "evidence": "tools/codex_review_skfaults3.py:audit; notes/codex-review-3.md:Round 52"},
+    "time_meta_sha256": "ded26b6e8c3436f4eed144d7dc5e529f2a32951283233b5699c42a51dcfe7441",
+    "timing_sha256": "e0a7dbfe055096a009beec118f8928c5b293be84036fd46deddc1fcf8003dd69",
+    "freeze_sha256": "9cb3e4f1b7feb3e711583e9d1edef898fae1be59558b9603ec038a881f87381a",
+    "probe_positive_us_fields": {"discovery": 50, "summary": 60, "verify": 42},
+    "verified_both_arms": 21,
+    "size_skips_both_arms": [105, 108, 109, 110, 114, 115, 118, 119, 120],
+    "constraint": "Only a dedicated ABBA comparison can score the frozen edit. A validation on another size of this kernel and stratum is not a per-shape or bitwise guarantee."
+  },
+  "design_replay": {"paths": 30, "prices": 240, "disjoint_both_orders": true, "internal_operand_pairs_shared_by_cells": [[103,104],[108,109],[109,110],[112,116]], "W_floor_eligible": [102,103,104,105,107,108,109,110], "parallel_reduction": [126,127,129,130]},
+  "measured_delta": {
+    "substitution_retest": {"reader": "633e770ca98", "raw_admitted_of_28": 0, "refreshed_manifest_admitted_of_28": 0, "ledger_admitted_of_13": 0, "score_admitted_of_11": 0, "original_results_unchanged": true, "evidence": "notes/codex-review-3.md:Round 67"},
+    "source": "time1 accepted-slot echoes; not individual raw benchmark stdout or new measurements",
+    "contrast": "100*(mean(sk3_us)/mean(inc_us)-1); median of rounded cell contrasts by design stratum; positive slower",
+    "slots": 720, "blocks": 180, "retained": 30, "floor_at_one_percent": 15,
+    "median_pct": {"W": -0.7296, "P": 2.80385, "C": 4.2167, "S": -34.9304},
+    "edit_null_over_5_pct": {"121": 6.6928, "130": 5.8628},
+    "historical": {
+      "sequence": ["9a3303156a0", "b0eff0eb0c6", "ff05ee23631"], "prices_replayed": 565, "matched_summaries": 22,
+      "units": "median absolute log error; primary ID anchored, queue prior, zero",
+      "eval_gfx942": {"n":36, "rows":[0.036073,0.039720,0.041603], "problems":[0.058857,0.058857,0.047976], "pure_n":28, "pure_rows":[0.058857,0.058857,0.047976]},
+      "eval_gfx950": {"n":25, "rows":[0.061042,0.061042,0.095492], "problems":[0.027450,0.027450,0.076997]},
+      "p3_gfx942": {"n":52, "rows":[0.028243,0.032534,0.026144], "problems":[0.058837,0.058837,0.056852]},
+      "prior_sensitive_rows_by_panel": [8,0,26], "prior_sensitive_pure_rows": 0,
+      "inference": "Primary criterion fails. The pooled win is not a gfx942 transfer guarantee. No performance enable or USO evidence.",
+      "replay": "tools/codex_review_skback3.py:freeze,prices,scoreboard; notes/codex-review-3.md:Round 54"
+    },
+    "identification": {
+      "replay": "tools/codex_review_skfit3.py:collect,routing; notes/codex-review-3.md:Round 53",
+      "n": 23, "fit_cost": 77.993098, "lopo_log_error_vs_zero": [0.022666,0.029945],
+      "W": [0.008934,0.007323], "P": [0.110188,0.069610], "C": [0.020012,0.041302],
+      "t_fixed_at_upper_bound": true, "t_fixed_moving_rows": 10,
+      "t_fixed_local_SE_us": {"unweighted_J": 1.76470, "soft_L1_Gauss_Newton": 30.57568},
+      "inference": "Not a confidence interval. Fixed time is unresolved. Only C beats zero by stratum, despite the pooled win."
+    },
+    "attainability": {
+      "predeclared": "cacd29c36af", "units": "anchored latency delta percent, full signed domain, gap in percentage points before noise allowance",
+      "S_cells": [124,125,126,127,128,129,130],
+      "S_upper_pct": [-19.83878,-46.50582,-59.16038,-78.79979,-36.53474,-60.72135,-89.133],
+      "S_measured_pct": [2.0927,-11.0807,-34.9304,-65.749,-33.5644,-45.0875,-87.999],
+      "S_gap_pp": [21.93148,35.42512,24.22998,13.05079,2.97034,15.63385,1.134],
+      "S_missing_at_declared_floor": 7, "S_missing_at_max_both_nulls": 6,
+      "S_resolved_correct_sign": 6, "S_resolved": 6,
+      "P_missing_at_either_floor": [114,115,116,117,118,120], "WC_missing": 0,
+      "inference": "Even cellwise choice of the three bounded constants cannot reproduce these magnitudes in the original structure. Not a statistical confidence bound."
+    },
+    "launch_counts": {
+      "predeclared": "045f655826f", "changed": [111,112,113,114,115,116,117,118,119,120,126,127,129],
+      "max_abs_change_pp_at_measured_anchor": {"phase1": 0.726961, "priors": 0.021739, "ID_descriptive": 1.55952},
+      "above_one_floor": {"phase1": [], "priors": [], "ID_descriptive": [111]},
+      "inference": "Under the declared static first-extra mapping, changing just these counts cannot repair the large skinny errors."
+    },
+    "replay": "tools/codex_review_skbounds3.py:diagnose,corrected; notes/codex-review-3.md:Round 51",
+    "note": "Incumbent-only null defines retention. Do not change the mask. Check sign and interval resolution separately under max of both within-arm nulls."
+  },
+  "evidence": ["e62129940a2:notes/graph-mag-sk.md:1.3-1.8", "e62129940a2:graph/edits/graph-mag-sk-frozen.json", "e62129940a2:tools/graph_core.py:streamk_from_structure", "e62129940a2:tools/graph_core_eval.py:BOUNDS,predict_row", "tools/codex_review_skprobe3.py:audit", "tools/codex_review_skdesign3.py:history,replay", "tools/codex_review_sktime3.py:archive,reduce_cell", "notes/codex-review-3.md:Rounds 43-49"]
+}

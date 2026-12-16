@@ -1,0 +1,36 @@
+{
+  "id": "codex-review-3.serial-path",
+  "role": "review-only analytic falsification of re-anchoring without a path change; not a fit or a deployment rule",
+  "edit_ops": [
+    {"op": "add_node", "node": "AnchoredServiceEnvelope"},
+    {"op": "rewire_edge", "from": "TAIL_WAVE_FILL", "via": "AnchoredServiceEnvelope", "to": "ReanchorFeasibility"}
+  ],
+  "nodes": ["TAIL_WAVE_FILL", "PARTIAL_TILE_FIXUP", "BW_SATURATION", "KERNEL_FIXED_LATENCY", "AnchoredServiceEnvelope", "ReanchorFeasibility"],
+  "edges": [
+    {"kind": "derivation", "source": "KERNEL_FIXED_LATENCY", "target": "AnchoredServiceEnvelope", "form": "anchored incumbent time T in us; W=max(0.05T,T-t_fixed); 0<=t_fixed<=9"},
+    {"kind": "performance", "source": "TAIL_WAVE_FILL", "target": "AnchoredServiceEnvelope", "form": "delta_us=max((r-1)W,F-W)+sk_fixed+segments*sk_tile+steal*ws_probe; r=(SK steps+fix)/DP steps, F=bandwidth floor. Equal whole paths replace max term by 0. Extrema from domain endpoints and W=F/r only."},
+    {"kind": "constraint", "source": "AnchoredServiceEnvelope", "target": "ReanchorFeasibility", "rule": "Use full phase-1 signed bounds even if physically optimistic; compare 100*delta_us/T to observed latency plus or minus the archived source guard. Disjoint intervals falsify scalar re-anchoring on this path."}
+  ],
+  "regime": "Historical graph-mag anchored stream additions relative to incumbent only. Exclude S/Q ratios. Independent per-row impossibility test, not common calibration or new timing.",
+  "predicted_delta": {
+    "path": "g=65 > I=64 -> nominal DP one step -> SK eight plus fixup -> charged W bounded below -> even most favorable permitted service terms cannot reach the guard",
+    "hypothesis": "At least m46b2966ba5 remains too slow under every allowed combination, even one set per contrast. Without path changes re-anchoring cannot certify the historical panel.",
+    "retained_price_change_pp": 0,
+    "latency_pct": null
+  },
+  "measured_delta": {
+    "kind": "CPU envelope vs archived direct contrasts, even permitting separate constants per row",
+    "latency_pct": null,
+    "retained_price_change_pp": 0,
+    "direct": 57,
+    "excluded_queue_reference": 4,
+    "impossible_t_fixed_alone": 25,
+    "impossible_full_signed_box": 6,
+    "mids_outside_box": ["m5f2598e925", "m29b8705b87", "m46b2966ba5", "mf5a5837101", "mfe7b8eea90", "mcb3bc6c3dc"],
+    "examples": [
+      {"mid": "m46b2966ba5", "range_pct": [85.622399, 908.550889], "observed_pct": 4.21, "guard_pp": 36.63},
+      {"mid": "m29b8705b87", "range_pct": [-54.626219, -15.013643], "observed_pct": 32.46, "guard_pp": 1.01}
+    ]
+  },
+  "evidence": ["3b80faa31d9:graph/edits/codex-review-3-serial.json", "4c85216db80:tools/graph_core.py:streamk_structure,streamk_from_structure", "4c85216db80:tools/graph_core_eval.py:BOUNDS,predict_row", "d41ad64c59a:graph/measurements.csv:428,436,448,454,455,482,483", "db2c0f3fba5:graph/edits/codex-graph-2-transfer.json", "tools/codex_review_serial.py:interval,audit", "notes/codex-review-3.md:Round 21"]
+}

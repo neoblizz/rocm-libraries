@@ -1,0 +1,72 @@
+{
+  "id": "codex-review-3.split-tier",
+  "role": "review-only contrast of two already frozen functions, no refit, dispatch, launch or new training row",
+  "edit_ops": [
+    {"op": "add_node", "node": "SplitWorkspaceGate"},
+    {"op": "rewire_edge", "from": "REDUCTION_TRAFFIC", "via": "SplitWorkspaceGate", "to": "AdjacentSplitCost"},
+    {"op": "add_node", "node": "BackgroundProvenance"},
+    {"op": "rewire_edge", "from": "SHARED_OPERAND_REUSE", "via": "BackgroundProvenance", "to": "HeldOutSplitCost"},
+    {"op": "add_node", "node": "SplitRecoveryBound"},
+    {"op": "add_node", "node": "SplitShapeBound"},
+    {"op": "rewire_edge", "from": "SplitWorkspaceGate", "via": "BackgroundProvenance", "to": "HeldOutSplitCost"}
+  ],
+  "nodes": ["USO", "SummationSplit", "MultipleBuffer", "REDUCTION_TRAFFIC", "SplitWorkspaceGate", "AdjacentSplitCost", "SHARED_OPERAND_REUSE", "BackgroundProvenance", "HeldOutSplitCost", "SplitRecoveryBound", "SplitShapeBound"],
+  "edges": [
+    {"kind": "derivation", "source": "SummationSplit", "target": "MultipleBuffer", "form": "W = 4*g*M*N bytes, batch one; g=1 means no reduction"},
+    {"kind": "constraint", "source": "MultipleBuffer", "target": "SplitWorkspaceGate", "rule": "I(g)=1 iff g>1 and W<=8388608; otherwise 0"},
+    {"kind": "performance", "source": "REDUCTION_TRAFFIC", "target": "SplitWorkspaceGate", "form": "L(g)=I(g)*log1p(2*W*reduce_eff/(1000*dram_gbs*T_base_us)); delta log latency E1 minus E0 = -L(g)"},
+    {"kind": "performance", "source": "SplitWorkspaceGate", "target": "AdjacentSplitCost", "form": "Change in predicted doubling log gap ln(T_g/T_{g/2}) is L(g/2)-L(g); s1=uso1, one incumbent and one anchor per problem, same constants on both sides"},
+    {"kind": "constraint", "source": "SHARED_OPERAND_REUSE", "target": "BackgroundProvenance", "rule": "Hold out all option_b rows and shared problems/sources from every stage including nuisance terms, model choice and estimation inputs"},
+    {"kind": "performance", "source": "BackgroundProvenance", "target": "HeldOutSplitCost", "form": "At fixed ID triple and split terms, replace only kappa_reuse=.013863377925316552 with the LOCO:option_b anchored 1.283897930252062e-23. Delta log price = difference of edited-minus-base roof logs under new minus old reuse. Identical for E0/E1 and any split triple. A diagnostic, not decontamination of earlier stages."},
+    {"kind": "performance", "source": "SummationSplit", "target": "SplitRecoveryBound", "form": "For any nonnegative split_wg_cost, launch_us and reduce_eff, T(split)/T(uso1) >= exp(non-split log terms of split minus those of uso1), same method, pin, background and time anchor. Gate can only remove a nonnegative penalty."},
+    {"kind": "constraint", "source": "SummationSplit", "target": "SplitShapeBound", "form": "E0 normalized factor P_g=U*(1+(g-1)*a)*(1+g*b) for g=2,4,8, where U=1+launch_us/T and b=8*M*N*reduce_eff/(640000*T). Convex P and concave sqrt(P) imply 3P4<=2P2+P8 and 2sqrt(P2)+sqrt(P8)<=3sqrt(P4), even with an arbitrary positive common scale."},
+    {"kind": "constraint", "source": "BackgroundProvenance", "target": "HeldOutSplitCost", "rule": "Bind raw manifest, primary cells, selection score and held-out freeze outside the mutable receipt chain. Require unique mid and matching anchor, not just problem + edit. No latency change; reject unauthenticated evidence before fitting or scoring."}
+  ],
+  "regime": "Seven fixed gfx1201 f16 TN problems in the graph-mag split freeze, two fixed coefficient sets, structure and anchored, no inference across pins. Arithmetic mean of four geometric base times as primary anchor; median as sensitivity. Matched repeat medians for measured doubling gaps.",
+  "predicted_delta": {
+    "path": "USO on pinned incumbent -> runtime split -> fp32 workspace -> hard L2 gate -> removed reduction time -> adjacent contrast",
+    "latency_E1_vs_E0_pct": "100*expm1(-L(g))",
+    "negative_split_cells": 10,
+    "unchanged_split_cells": 11,
+    "unchanged_unsplit_cells": 7,
+    "split_shape": {"regime": "R60 five primary complete problems, anchored and structure; fixed purged background, E0 only; post hoc test, never refit", "path": "divide split/clamp by its non-penalty factor -> three-point curvature -> inequalities for the G=8 step. At G=2 the cross-problem ratio cancels a. Bound remaining launch and traffic ratios by ratios of their coefficients and 1.", "hypothesis": "A sharp G=8 jump following a flat interval may be impossible for a single smooth within-pin curve. A positive G=2 step alone need not be impossible, but one common vector may not allow the 10514 jump alongside the others.", "checks": "Raw central ratios; widen using matched repeat extremes plus each split and clamp floor on the original vs-base scale. Report inconclusive when bounds overlap. No assertion about alternative mechanisms.", "latency_change_pct": 0},
+    "doublings": {"smaller": 10, "larger": 5, "unchanged": 6},
+    "background_sensitivity": {"regime": "12 historical option_b rows, anchored, not a prospective acquisition", "hypothesis": "price rises where USO plus split reduces redundant panel traffic and falls for increased traffic; no change for equal excess", "path": "prior all-row fit -> positive reuse coefficient -> differential panel excess -> log price vs same edit with near-zero purged coefficient", "new_kernel_latency_change_pct": 0},
+    "choice_check": {"regime": "15 primary split observations, fixed pre-split LOCO:option_b anchored background and its untrained split defaults, never select another price", "path": "prior split defaults -> workspace gate -> nonpositive log shift on nine rows only -> paired losses vs the original gate rule", "hypothesis": "an unchanged order statistic can still tie; a strict E1 win on the purged vector would contradict blanket transfer of the tie"},
+    "recovery_bound": {"regime": "retrospective R40 primary panel; all retained splits, paired same-repeat uso1. Check S1 separately. Archived option_b same-vector clamp is an independent historical contrast", "path": "remove only the three nonnegative penalties analytically -> lower envelope of incremental split cost -> compare against all matched repeats", "hypothesis": "The 1792 negative contrast cannot be recovered by any nonnegative split coefficients even after allowing the worst observed absolute null. This is a post-data mechanism check, not a new forecast or measurement."},
+    "hypothesis": "Only exits from active gate raise the doubling gap. The 2x onset with no active predecessor cannot distinguish E0/E1. A pooled median tie does not imply unchanged predictions."
+  },
+  "measured_delta": {
+    "kind": "CPU contrasts of fixed published parameters; no new kernel latency measurement",
+    "split_shape": {
+      "predeclared": "3d64c4f9848", "checked": "b9fe90a6698", "model": "E0",
+      "widened_min_root_gap": {"1792x128x12800": -0.507301, "3072x128x15360": 0.057042, "4608x128x9216": 0.081805, "4608x128x18432": -0.256952, "6144x64x10752": -0.643401},
+      "interpretation": "Positive excludes smooth nonnegative penalties even per problem. Nonpositive does not certify feasibility.",
+      "g2_10514_central": 1.813506, "g2_10514_single_point_attainable": true,
+      "g2_10514_over_3072_model_max": 1, "g2_10514_over_3072_widened_min": 1.472061,
+      "evidence": ["tools/codex_review_tiershape.py:interval,curvature,compare", "notes/codex-review-3.md:Round 66"]
+    },
+    "latency_pct": null,
+    "evidence_guard": {"reader": "5fc2b5c7090", "direct_admitted_of_75": 0, "pipeline_admitted_of_22": 10, "unmodified_panels_reproduced": 4, "observed_corruption": false, "retest": {"reader": "939aa02960f", "admitted_of_97": 0, "wrong_anchored_fields": 0, "evidence": "notes/codex-review-3.md:Round 52"}},
+    "historical_cost": {"frozen": "07645f67d7e", "report": "e9a9944fe9b", "n": 12, "problems": 2, "anchored_log_error": 0.161059, "zero": 0.357113, "true_rank": 0.861172, "emitted_rank": 0.866219, "wrong_anchored_fields": 6, "split_price_corrections_pct": {"m2fd9e8d811": 33.848604, "m8ad848399a": 22.581771}, "post_hoc_row_log_error": 0.023411, "original": 0.023268, "replay": "tools/codex_review_tierback.py:backtest,independent_folds"},
+    "recovery_bound": {
+      "predeclared": "eeb0432122f",
+      "units": "T(split) / T(uso1) at same pin; upper comparison = max matched repeat ratio times one plus max absolute null. Not a confidence interval.",
+      "primary": {"n": 15, "incompatible": 3, "problem": [1792,128,12800], "split": [2,4,8], "minimum_ratio": [1.0002446,0.9867636,0.9867841], "expanded_observed_max": [0.9140296,0.9593495,0.9602858], "median_matched_ratio": [0.7846205,0.6944958,0.7215825]},
+      "S1": {"n": 18, "incompatible": 3, "same_cases": true},
+      "historical": {"n": 12, "problems": 2, "incompatible": 6, "all_six_g4": true, "minimum_ratio_across_g4": 0.9876985, "largest_expanded_observed_max_g4": 0.9329403, "anchored_predicted_gains": 0, "observed_gains": 6, "anchored_log_error_vs_zero": [0.3454941,0.3099486], "structure_log_error_vs_zero": [0.3448302,0.3099486], "anchored_matched_log_error_vs_zero": [0.3456447,0.3098939]},
+      "scope": "Retrospective same-vector contrast. No nonnegative penalty-only repair at this background. Does not imply parity vs on, product enable or statistical significance.",
+      "evidence": ["6891f2fc2c8:graph/codex-2/recovery.csv", "07645f67d7e:graph/graph-mag-split-constants.json", "tools/codex_review_tierrecovery.py:design,historical", "notes/codex-review-3.md:Round 48"]
+    },
+    "structure": {"prices_replayed": 112, "largest_relative_E1_cut_pct": -17.159116, "doubling_gaps_smaller_equal_larger": [10, 6, 5]},
+    "background_sensitivity": {"changed": 12, "relative_price_increase_pct": {"llama3-8b-down": 1.450913, "qwen2.5-7b-down": 1.456352}, "new_kernel_latency_change_pct": 0},
+    "choice_check": {"preregistered": "c578d91ba38", "n": 15, "purged_median_abs_log_E0_E1": [0.218425, 0.218425], "zero": 0.279849, "inference": "Tie replicated under a purged reference. Does not change or certify the original selection protocol."},
+    "split_cost_diagnostics": {
+      "units": "median absolute log error vs base on the same retained split observations",
+      "primary": {"n": 15, "zero": 0.279849, "phase1_E0_E1": [0.164553, 0.164553], "ID_E0_E1": [0.123990, 0.123990], "active_n": 9, "active_zero": 0.235407, "active_ID_E0_E1": [0.325936, 0.272634], "tier_hits": 2, "g8_hits": 4, "resolved_problems": 5},
+      "S1": {"n": 18, "zero": 0.253435, "phase1_E0_E1": [0.155746, 0.165334], "ID_E0_E1": [0.110525, 0.145429]},
+      "exclusion": "9216 incomplete, 6144x128 primary null 3.0347%; no partial repeats in primary"
+    }
+  },
+  "evidence": ["84bb8edaeb7:graph/edits/codex-review-3-split.json", "ab306ea49d7:graph/edits/codex-review-3-split.json", "960f6e755f4:notes/graph-mag.md:5", "960f6e755f4:graph/edits/graph-mag-split-frozen.json", "960f6e755f4:tools/graph_core.py:1784-1795", "5f3004ab67b:graph/eval/graph-mag-predictions.json:LOCO:option_b", "6a80d3a64f0:data/graph_mag_split_raw_manifest.txt", "tools/codex_review_tier3.py:profile,background", "tools/codex_review_tierscore.py:audit", "tools/codex_review_tierfaults.py:challenge,pipeline", "notes/codex-review-3.md:Rounds 33-46"]
+}

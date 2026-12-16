@@ -1,0 +1,31 @@
+{
+  "id": "codex-review-3.roof",
+  "role": "metadata correction proposed for graph-v2/3; model identity check only, never a training row",
+  "edit_ops": [
+    {"op": "rewire_edge", "from": "CHANNEL_CAMPING", "to": "TIME", "replace": "phi-weighted log with the compiled A/B-weighted four-norm"},
+    {"op": "rewire_edge", "from": "WG_SPAN_PENALTY", "to": "TIME", "replace": "phi-weighted log with the compiled A/B-weighted four-norm"}
+  ],
+  "nodes": ["MEMORY_BOUNDNESS", "PHASE_LOCK", "CHANNEL_CAMPING", "WG_SPAN_PENALTY", "TIME"],
+  "edges": [
+    {"id": "perf:CHANNEL_CAMPING->TIME", "kind": "performance", "source": "CHANNEL_CAMPING", "target": "TIME", "sign": "+", "exposure": "x = kappa_camp*sigma*(w_A*h(D_g)+(1-w_A)*h(D_g_B))"},
+    {"id": "perf:WG_SPAN_PENALTY->TIME", "kind": "performance", "source": "WG_SPAN_PENALTY", "target": "TIME", "sign": "+", "exposure": "x = max(0,kappa_local)*(w_A*h(D_l)+(1-w_A)*h(D_l_B))"}
+  ],
+  "regime": "d41ad64c59a graph only; r=rho/rho0, x>=0; compare one isolated term, x=0 to 0.5 at r=1",
+  "predicted_delta": {
+    "path": "exposure x -> time ratio ((1+(r*(1+x))^4)/(1+r^4))^(1/4); subtract log levels for an edit",
+    "displayed_legacy_pct": 25,
+    "corrected_display_pct_expression": "100*((97/32)^(1/4)-1)",
+    "display_change_pp_sign": "+",
+    "compiled_change_pp": 0,
+    "latency_pct": null,
+    "reason": "Display must agree with the existing model; no kernel or execution change."
+  },
+  "measured_delta": {
+    "kind": "CPU equation replay, no GPU timing",
+    "display_change_pp": 6.94879820021155,
+    "compiled_change_pp": 0,
+    "historical_camping_only": {"rows": 602, "changed_above_1e-6_pp": 494, "median_abs_change_pp": 0.53815967656665},
+    "latency_pct": null
+  },
+  "evidence": ["d41ad64c59a:graph/graph-v2.json:perf:CHANNEL_CAMPING->TIME,perf:WG_SPAN_PENALTY->TIME", "d41ad64c59a:tools/graph_core.py:phi,roof_log,log_cost,time_terms", "tools/codex_review_mag.py:roof", "notes/codex-review-3.md:Round 5"]
+}

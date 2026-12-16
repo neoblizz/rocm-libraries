@@ -1,0 +1,47 @@
+{
+  "id": "codex-review-3.admission",
+  "role": "review-only constraint; not a training row, latency measurement or product enable",
+  "edit_ops": [
+    {"op": "add_node", "node": "EvidenceAdmission"},
+    {"op": "rewire_edge", "from": "FrozenPrice", "via": "EvidenceAdmission", "to": "MagnitudeEvidence"}
+  ],
+  "nodes": ["FrozenPrice", "EvidenceAdmission", "MagnitudeEvidence", "AxisEvidence"],
+  "edges": [
+    {"kind": "constraint", "source": "FrozenPrice", "target": "EvidenceAdmission", "requires": ["distinct_problem", "fixed_support", "complete_pairs", "matched_identity", "validated_path", "measured_noise"]},
+    {"kind": "derivation", "source": "EvidenceAdmission", "target": "MagnitudeEvidence", "rule": "pass through fixed price and matched observation or abstain; never impute a missing price as 0"},
+    {"kind": "constraint", "source": "AxisEvidence", "target": "EvidenceAdmission", "when": "USO claim", "requires": ["exact_launch", "finite", "bitwise_axis_match"]}
+  ],
+  "regime": "phase 2 same-incumbent magnitude validation; distinguish historical replay from new identification",
+  "archive_sensitivity": {
+    "role": "Post-score diagnostic, not a change to eligibility of either frozen test",
+    "path": "archived labels -> published core floor present -> metadata screen -> report paired errors on identical surviving rows; do not select an arm",
+    "screen": ["core floor present", "core trainable (excludes substitution, kring and flagged failed nulls)", "pinned selection and numeric solution", "no partial x strict of y flag"],
+    "panels": ["all 893", "matched historical indexed 330"],
+    "predicted_delta": {"retained_price_change_pp": 0, "hypothesis": "A claim on all archive rows need not carry over to observations with a recorded floor and a pin. Missing a floor is not zero noise."},
+    "measured_delta": {
+      "kind": "unchanged historical prices on sensitivity subsets; no measurement",
+      "retained_price_change_pp": 0,
+      "core_screen": {"rows": 362, "problems": 77, "floor_hits": {"anchored": 105, "gated_anchored": 113, "zero": 119}},
+      "indexed_screen": {"rows": 284, "problems": 77, "floor_hits": {"anchored": 74, "gated_anchored": 80, "service_id": 86, "zero": 87}}
+    },
+    "evidence": ["aeada366c0d:graph/edits/codex-review-3-admission.json", "tools/codex_review_common2.py:sensitivity", "notes/codex-review-3.md:Round 30"],
+    "limits": "Even the screened rows need not have bitwise, complete repeat or UID proof. Do not call them release-qualified."
+  },
+  "predicted_delta": {
+    "path": "FrozenPrice -> EvidenceAdmission -> MagnitudeEvidence; removing an invalid observation cannot alter any retained price",
+    "retained_price_change_pp": 0,
+    "invalid_observations_admitted": 0,
+    "latency_pct": null,
+    "reason": "No dispatch or kernel edit. These are normative checks, not a forecast of either reader's behavior."
+  },
+  "measured_delta": {
+    "kind": "CPU replay of existing controls and isolated synthetic faults; not a kernel or latency change",
+    "latency_pct": null,
+    "retained_price_change_pp": 0,
+    "review_timing_reader": {"invalid_admitted": 0, "challenged": 30, "valid_processes": 208, "complete_pairs": 104, "retained_after_null_controls": 92, "axis_claim": false},
+    "service_reader_after_correction": {"invalid_admitted": 0, "challenged": 18, "valid_control_pairs": 2, "axis_claim": "only the gated local fills and axes"},
+    "catalogue_and_bound": {"source": "908344ac276", "catalogue": {"admitted_before": 8, "admitted_after": 0, "challenged": 13}, "clamp_bound": {"admitted_before": 5, "admitted_after": 0, "challenged": 10}, "unchanged_reports": 2, "observed_corruption": false, "evidence": ["tools/codex_review_catfaults.py:check,audit", "notes/codex-review-3.md:Rounds 58,71"]},
+    "contrast": "The normative rule is not a certification of every target reader. Earlier timing and service readers admitted 21/30 and 4/18 artificial faults respectively. No original record was modified."
+  },
+  "evidence": ["2fa7a4c713e:sessions/codex-review-3/STATUS.md:Next", "tools/codex_review_mag_raw.py:decode,audit", "1cd187f13c2:data/graph_mag_id_cells_gfx1201.csv:2-109", "tools/codex_review_service.py:exact_digest", "dec10e63122:tools/codex_graph2_probe.py:read_local", "notes/codex-review-3.md:Rounds 6-9,12"]
+}
