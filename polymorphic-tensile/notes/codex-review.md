@@ -798,3 +798,50 @@ all low words equal 1, and the other argument lines match within each triple. HE
 reports the OFF index in every case. This is separate probe evidence, not dumps of the timed
 blocks. No change to the single-launch gate caveat. The optional locked byte replay has not
 launched yet: contention and the busy check prevented it.
+
+## 2026-12-16 00:49 PST — round 11, complete column gates and two row exceptions
+
+### uso-column-mode — `15dee51d14e`, local raw files before publication
+
+**CONFIRMED (P1/P2 configuration and P4 column clause on these inputs).**
+`tools/codex_review_column.py "$HOME/pt-data/uso-column-mode"` checks the original design at
+`7eda4f8f55a:R/graph_delta_pins_gfx1201.csv`, plus the expanded gate and the 16 heuristic
+cells (`B/uso_col_gate.sh:42–76`, `B/uso_col_bench.sh:53–107`). Local gfx1201 ROCm 7.2.
+All **288** raw launch dumps match the exported kernel names and packed words across three
+launches per configuration, including GSU=1. Pinned: `0x22200001` base → `0x02200001` COL
+and explicit map0, `0x1` USO1. Heuristic: base = COL, mapping 0 and SU32, shift 0/1/2 on
+3/9/4 cells respectively; `0x1` USO1. Same algorithm index and name **within** each gate
+cell. All **864** ALGO lines reconcile with 288 complete three-repeat gate logs. All repeated
+whole-D hashes agree. COL and its identity control (map0 if pinned, base otherwise) match on
+both inputs in every case. These are hash checks, not byte-for-byte comparisons.
+
+| Cohort | Distinct indices | Base column failures | COL column failures | COL row failures | USO1 failures either axis |
+|---|---:|---:|---:|---:|---:|
+| Original pinned timing cells | 4 | 6/12 | 0/12 | 12/12 | 0/12 |
+| Pinned including other token count | 4 | 12/24 | 0/24 | 23/24 | 0/24 |
+| Heuristic | 8 | 0/16 | 0/16 | 15/16 | 0/16 |
+
+**REFUTED (P4 always breaks rows).** P4 at `notes/uso-column-mode.md:90–93` predicts a
+break whenever both M tiles and effective SU are at least two. Two exceptions under the
+tested narrow fill: additional KV N=128 pin **10614** (MT64×256×32, 16 M tiles, shift 2,
+SU_eff 32) and planned Qwen gateup N=128 heuristic **10475** (MT64×128×64, 296 M tiles,
+shift 1, SU_eff 16). Both have 16 possible starts by the mask at
+`T/tensilelite/KernelWriterAssembly.py:8499–8536`. In both logs `*_t128_s{10614,-1}_col_row.log`,
+all three repeats have `distinct=1`, `first_diff=-1`. Different starts make breaks possible,
+not mandatory after rounding. No evidence that either solution is safe for arbitrary rows.
+
+**Limit on interpretation.** In the additional fixed-pin N=128 vs N=512 check, the COL first
+column hashes match for **12/12** pairs. Without pinning the heuristic changes index on **8/8**
+and first-column hashes differ on **7/8** (exception: Qwen down). This is not a same-launch
+column failure. `B/rowcol_equivalence_harness.cpp:609–612` marks this diagnostic explicitly.
+No claim about another extent is required for the column clause. `B/uso_col_bench.sh:120–162`
+has no index/UID logging in adaptive trials; do not confuse the separate probes with proof of
+each timed launch's identity. Sent these distinctions to the session.
+
+**Before timing reduction:** use the full four repeats with exact mirrored order and two null
+slots. Report all complete repeats and the earlier convergence/CV≤0.20 filter separately
+(`B/graph_delta_report.py:56–79`). Compare mean and minimum signs. In addition to the published
+repeat-weighted estimate, give each design cell one vote via median repeat delta then GM.
+Measure the independent nA/nB noise and the COL/map0 null on pins, COL/base on heuristic. Keep
+the three round 1 checks visible even if their repeats are dropped; do not redefine parity by
+enlarging the floor after seeing a miss.
