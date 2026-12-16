@@ -16,6 +16,7 @@ from codex_review_graphrows import Snapshot
 from codex_review_library import unique
 from codex_review_mag import FREEZE, PROBES, TRIPLE, by_id, contrast, derivative, digest, dimensions, launch, pair
 from codex_review_mag_raw import RESULT, inputs
+from codex_review_pub3 import introduced
 from codex_review_queue import require
 
 
@@ -241,7 +242,7 @@ def audit(snapshot, check_folds=False):
     fitted = json.loads(snapshot.text(FIT), object_pairs_hook=unique)
     require(tuple(fitted['fitted']) == TRIPLE and fitted['cells'] == binding(snapshot, RESULT) and
             fitted['probe'] == binding(snapshot, PROBES) and set(fitted['windows']) == {'primary', 'probe'}, 'fit manifest')
-    evaluator = Snapshot(fitted['model_commit'])
+    evaluator = Snapshot(introduced(snapshot, FIT).rev + '^')
     require(digest(evaluator, 'tools/graph_core.py') == '61c1f1ba0f7abad7347a42c94328b5e57d371c35d326a90832730c0ceffcb8d9',
             'unreviewed model')
     if check_folds:

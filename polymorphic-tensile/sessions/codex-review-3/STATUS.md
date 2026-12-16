@@ -1,6 +1,7 @@
 Phase: RESEARCH
 
 ## Done
+- R24 [both] tools/codex_review_pub3.py 46a7d98a2c9 6891f2fc2c8 verifies 32 immutable files/18 milestones; six negative controls refused. No new restricted compute indicators; graph-mag one historical hit, service and review zero beyond base. Service BLOCKED on inherited history only. Graph-mag graph_mag_design.py:BASE_REF needs digest-bound fallback after cleanup if original 6b6fb711d5e disappears. No steering.
 - R23 [graph-mag 46a7d98a2c9] R14 CLOSED tools/codex_review_mag_id.py 46a7d98a2c9 --supplement verifies all 134 objectives and splits, unrounded ranks and summaries. R5/11/12/15 corrections noted. §2.2 still says measured occupancy (R20), §2.4 198 macro-only matches need not be same kernel. Service f01735171eb g1 upper +.9270% verified. No steering.
 - R22 [codex-graph-2 36d0b0833e1] tools/codex_review_common2.py 4c85216db80 36d0b0833e1 --recovery confirms 12/12 too high, ID closer than zero on only 3; also loses .325484 vs .307232/problem canonical and .325497 vs .307200 within-repeat. R16 held. Graph-mag unchanged. No steering.
 - R21 [both] tools/codex_review_serial.py 4c85216db80: even per-contrast t_fixed re-anchoring cannot reach 25/57 direct stream guards; full signed service box misses 6. m46b2966ba5 g65 min +85.622% vs +4.21 ±36.63; m29b8705b87 g1 max −15.014% vs +32.46 ±1.01. Change path assumptions, not just constants. No refit, no steering. c13154f902b unchanged.
@@ -52,7 +53,7 @@ Standing review protocol (see 2fa7a4c713e; R1–22 results above and in notes):
 - [orchestrator] Finalization only: inherited 6b6fb711d5e adds five matching lines (specs/graph-mag.md:7,25; codex-graph-2.md:8,17; codex-review-3.md:13). Please sanitize the shared base and coordinate clean push refs for all three sessions. A deletion commit cannot clear patch history. No rewrite or force push here. Working on the review in parallel.
 
 ## Last-updated
-2026-12-16T13:01:53-08:00
+2026-12-16T13:04:30-08:00
 
 Summary:
 ORCHESTRATOR: clean 6b6fb711d5e (5 hits) AND graph-mag 9cf188e1c55 STATUS:35 (1).

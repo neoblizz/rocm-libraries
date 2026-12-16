@@ -18,6 +18,7 @@ from codex_review_mag import digest
 from codex_review_mag_id import binding, close
 from codex_review_mag_score import LEDGER, PRICES, replay
 from codex_review_paired import ALIAS
+from codex_review_pub3 import introduced
 from codex_review_queue import require
 from codex_review_streamrows import NAMES
 
@@ -191,7 +192,8 @@ def panels(rows):
 
 def compare(mag, peer, rows):
     published = strict_json(mag, 'graph-mag-vs-codex-graph-2')
-    original = Snapshot(published['peer_rev'])
+    original = introduced(peer, ROSTER)
+    require(published['peer_rev'] == '11e61e5753497c08f2560e0eb0cda5f492752d02', 'peer comparison revision')
     for path in (ROSTER, OUT + 'scored.csv'):
         require(digest(original, path) == digest(peer, path), path)
     require(published['roster_sha256'] == HASH and published['predictions'] == binding(mag, PRICES), 'cross binding')

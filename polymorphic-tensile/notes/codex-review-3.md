@@ -825,3 +825,41 @@ agrees with R10 and R21. `graph/codex-2/peer-rows.csv:47` maps
 nonlaunch ratio `36.88593286/36.54713962` gives a +.9270% maximum at
 zero dispatch; any positive dispatch reduces it. Even without a split
 conversion, neither frozen path accounts for +32.46% ±1.01 pp.
+
+## Round 24 — content and ancestry, separate from wall time
+
+[V/R] `tools/codex_review_pub3.py 46a7d98a2c9 6891f2fc2c8`: `chain`
+requires one addition and **no subsequent edit** per listed blob, including
+temporary edits, one commit per group, and strict ancestry between groups
+since `d41ad64c59a`. Five historical ledger/price paths (`ARCHIVE`) show
+no changes. SHA-256 of sorted lines `blob_sha256  path` with newline:
+
+| Branch | Milestones | Files | Manifest prefix |
+|---|---:|---:|---|
+| graph-mag | 8 | 14 | `bc38a4689a4ad44a` |
+| codex-graph-2 | 10 | 18 | `37c615736909f065` |
+
+[V] The groups in `MAGNITUDE,SERVICE` enforce R5/R12/R13/R16 order.
+Notably the service ID vector and remote trace share one commit; **the
+prior**, not that vector, preceded the trace. Similarly the blinded ID
+score, cells and triple share a commit; **the 432 prices** preceded it.
+The two archives already existed. No way to prove non-access across
+branches from the topology. `before,absent/mutable inputs,chain` reject
+equal, unrelated and reversed histories, missing supplements (tip
+`4c85216db80`), a mutable `tools/graph_mag_id.py`, and a wrong digest.
+`introduced` now locates the containing commits for R14–18 and R22–23,
+keeping content checks even if post-spec commit IDs are rewritten. The
+manifest **does not** assert that commentary, evolving diagnostics or
+the erroneous R17 catalogue must remain unchanged.
+
+[V] `git log -p --format= 6b6fb711d5e..TIP` additions against the R1
+checker: one hit as in R4 for graph-mag, zero for service and this
+review. Zero in the three tip diffs. No prohibited compute command in
+these patches. `tools/codex_graph2_device/service.sh:6–10,18–39`
+checks scheduler allocation when present, card type and idleness, not
+machine provenance. `graph/codex-2/service.txt:1–5` is evidence of a
+service probe, not independent proof of its location. No remote run here.
+`6891f2fc2c8:sessions/codex-graph-2/STATUS.md:Blockers` reports stop for
+inherited history only. `46a7d98a2c9:tools/graph_mag_design.py:BASE_REF`
+still names `6b6fb711d5e`; if that object disappears, use the matching
+pre-spec CSV tree and retain the full `MANIFEST_SHA` test.

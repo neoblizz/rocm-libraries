@@ -17,6 +17,7 @@ from codex_review_disjoint import HISTORY
 from codex_review_graphrows import ROOT, Snapshot
 from codex_review_library import unique
 from codex_review_mag_id import FIT, close, support
+from codex_review_mag_score import freeze
 from codex_review_queue import require
 from codex_review_support import EVIDENCE, group
 
@@ -159,7 +160,7 @@ def audit(snapshot):
     catalog = strict_json(snapshot, 'graph-mag-patterns')
     params = json.loads(snapshot.text(FIT), object_pairs_hook=unique)['windows']['primary']
     require(catalog['camping_triple'] == params['constants'] and catalog['identified_rho_bands'] == ['memory'], 'triple')
-    model = Snapshot('1cd187f13c2')
+    model, _, _ = freeze(snapshot)
     counts = Counter()
     with load(model) as graph, TemporaryDirectory() as path:
         with chdir(ROOT):

@@ -17,6 +17,7 @@ from codex_review_graphrows import Snapshot, exact
 from codex_review_library import unique
 from codex_review_mag import TRIPLE, digest
 from codex_review_mag_id import FIT, binding, close, partition, support
+from codex_review_pub3 import introduced
 from codex_review_queue import require
 
 
@@ -31,7 +32,9 @@ DEPENDENCIES = {
 
 
 def freeze(snapshot):
-    manifest = json.loads(snapshot.text('graph/edits/graph-mag-heldout-frozen.json'), object_pairs_hook=unique)
+    path = 'graph/edits/graph-mag-heldout-frozen.json'
+    require(digest(snapshot, path) == '4b021ad792033f6754d3cced625416c3a7534adc6b72020b43514dce4d0d3c70', 'freeze drift')
+    manifest = json.loads(snapshot.text(path), object_pairs_hook=unique)
     metadata = strict_json(snapshot, 'graph-mag-predictions')
     require(digest(snapshot, PRICES) == PRICE_HASH and snapshot.text(PRICES + '.sha256') ==
             PRICE_HASH + '  graph-mag-predictions.csv\n', 'price drift')
@@ -42,8 +45,8 @@ def freeze(snapshot):
     original = Snapshot(HISTORY)
     for path in (LEDGER, 'graph/eval/predictions.csv', 'graph/eval/ledger.csv'):
         require(digest(snapshot, path) == digest(original, path), path)
-    evaluator = Snapshot(manifest['model_commit'])
-    require(evaluator.rev.startswith('1cd187f13c2'), 'model revision')
+    evaluator = introduced(snapshot, FIT)
+    require(manifest['model_commit'] == '1cd187f13c291dd981095dcc61354464750b5b4d', 'model revision')
     for name, path, header in [('measurements', LEDGER, 'measurements'), ('constants', FIT, 'consts')]:
         require(manifest['inputs'][name] == metadata[header] == binding(snapshot, path) == binding(evaluator, path), path)
     require(manifest['inputs']['tools'] == {f'tools/{name}.py': digest(evaluator, f'tools/{name}.py')
