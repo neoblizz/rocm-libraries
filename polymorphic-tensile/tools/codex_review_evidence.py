@@ -12,7 +12,7 @@ from io import StringIO
 import math
 from pathlib import Path
 import re
-from statistics import geometric_mean, mean, median
+from statistics import geometric_mean, mean, median, stdev
 import struct
 import subprocess
 
@@ -40,6 +40,50 @@ def groups(rows, *fields):
 
 def geo(percent):
     return 100 * (geometric_mean(1 + value / 100 for value in percent) - 1)
+
+
+def replay():
+    with (ROOT / 'polymorphic-tensile' / RESULTS / 'codex_review_abba_gfx1201.csv').open() as source:
+        data = list(csv.DictReader(source))
+    for key, rows in groups(data, 'M', 'N', 'K', 'index').items():
+        uid, = {row['uid'] for row in rows}
+        results = []
+        for (rep,), block in groups(rows, 'rep').items():
+            if [row['slot'] for row in block] != 'base map0 map0 base nA nB'.split():
+                raise ValueError(f'incomplete interleave: {key} repeat {rep}')
+            keep = all(row['status'] == 'converged' and float(row['cv']) <= 0.20 for row in block)
+            values = [keep]
+            for metric in ('mean_us', 'min_us'):
+                base1, edit1, edit2, base2, first, last = (float(row[metric]) for row in block)
+                values.extend((100 * ((edit1 + edit2) / (base1 + base2) - 1),
+                               200 * (last - first) / (last + first)))
+            results.append(values)
+        print('replay', key, uid, 'n, GM mean/min, null SD mean/min (all, then retained)')
+        for subset in (results, [entry for entry in results if entry[0]]):
+            print(len(subset), *(f'{function(entry[field] for entry in subset):+.2f}'
+                                 for function, field in ((geo, 1), (geo, 3), (stdev, 2), (stdev, 4))))
+
+
+def check_blocks(raw):
+    for name in ('ab', 'pin_ab'):
+        with (raw / 'graph-delta' / f'graph_delta_{name}.csv').open() as source:
+            blocks = groups(csv.DictReader(source), 'shape', 'tokens', 'rep')
+        reasons, retained = Counter(), set()
+        for key, block in blocks.items():
+            if [row['slot'] for row in block] != 'base su0 map0 map1 map1 map0 su0 base nA nB'.split():
+                raise ValueError(f'bad interleave: {key}')
+            reject = (any(not row['mean_us'] for row in block),
+                      any(row['mean_us'] and row['status'] != 'converged' for row in block),
+                      any(row['cv'] and float(row['cv']) > 0.20 for row in block))
+            reasons[reject] += 1
+            if not any(reject):
+                retained.add(key)
+        label = 'pin' if name == 'pin_ab' else 'ab'
+        summary = table(GRAPH, RESULTS + f'graph_delta_{label}_summary_gfx1201.csv')
+        if retained != set(groups(summary, 'shape', 'tokens', 'rep')):
+            raise ValueError(f'wrong retained set: {label}')
+        lost = {key[:2] for key in blocks} - {key[:2] for key in retained}
+        print(name, 'missing/nonconverged/high CV', reasons, 'lost', sorted(lost))
 
 
 def graph(logic):
@@ -133,7 +177,7 @@ def check_axes(raw):
                 fill = "_wide" if row["fill"] == "wide" else ""
                 name = f"fp8_rowcol_{types}_{row['mode']}_uso{mode}{fill}_{suffix}x{row['N']}"
             path = raw / "uso-fp8/raw" / (name + ".txt")
-            ran, refused = {}, set()
+            ran, refused, breaks = {}, set(), 0
             for line in path.read_text().splitlines():
                 if line.startswith("ALGO_REFUSED "):
                     refused.add(line)
@@ -141,10 +185,11 @@ def check_axes(raw):
                     fields = line.split()
                     ran[fields[1]] = fields[7]
                     broken = int(fields[2]) > 1
+                    breaks += broken
                     if label == "threshold_wide" and mode == "0":
                         width = int(re.search(r"_MT\d+x(\d+)x", fields[7]).group(1))
                         confusion[int(row["N"]) > width, broken] += 1
-            if len(ran) != int(row["ran"]) or len(refused) != int(row["refused"]):
+            if (len(ran), len(refused), breaks) != tuple(int(row[key]) for key in ('ran', 'refused', 'nonuniform')):
                 raise ValueError(f"count mismatch: {path.name}")
             pairs[name.replace(f"uso{mode}", "uso")][mode] = (ran, refused)
         for name, pair in pairs.items():
@@ -161,6 +206,11 @@ def policy(raw):
     if raw:
         with (raw / "uso-fp8/uso_policy_ab.csv").open() as source:
             raw_cells = groups(csv.DictReader(source), "tokens", "a_type", "shape", "rep")
+        for key, block in raw_cells.items():
+            if [row['arm'] for row in block] != 'OFF1 ON1 POL1 POL2 ON2 OFF2 N1 N2'.split():
+                raise ValueError(f'bad policy interleave: {key}')
+        print('policy status by N', Counter((row['tokens'], row['status'])
+                                             for block in raw_cells.values() for row in block))
     for (tokens,), band in sorted(groups(rows, "tokens").items()):
         null = [100 * (float(row["pol_us"]) / float(row[row["decision"] + "_us"]) - 1) for row in band]
         print(tokens, "signed/absolute median null", median(null), median(map(abs, null)))
@@ -173,14 +223,17 @@ def policy(raw):
             print(dtype, len(sample), len(cells), f"GM {geo(deltas):+.2f}, median {median(deltas):+.2f}, "
                   f"matched {len(common)} shapes {paired:+.2f}")
             if raw:
-                minima = []
+                minima, strict = [], []
                 for row in sample:
                     arms = raw_cells[tokens, dtype.split("/")[0], row["shape"], row["rep"]]
+                    if all(arm['status'] == 'converged' and float(arm['cv']) <= 0.20 for arm in arms):
+                        strict.append(float(row['delta_on']))
                     off, on = [mean(float(arm["min_us"]) for arm in arms if arm["arm"].startswith(name))
                                for name in ("OFF", "ON")]
                     minima.append(100 * (on / off - 1))
                 print(f"min GM {geo(minima):+.2f}, signs agree",
-                      sum(avg * low > 0 for avg, low in zip(deltas, minima)))
+                      sum(avg * low > 0 for avg, low in zip(deltas, minima)),
+                      f'strict n={len(strict)} GM {geo(strict):+.2f}')
 
 
 def feature():
@@ -206,9 +259,11 @@ if __name__ == "__main__":
     parser.add_argument("--logic", action="store_true")
     parser.add_argument("--raw-root", type=Path)
     options = parser.parse_args()
+    replay()
     graph(options.logic)
     policy(options.raw_root)
     if options.raw_root:
+        check_blocks(options.raw_root)
         check_axes(options.raw_root)
     narrow_witness()
     feature()

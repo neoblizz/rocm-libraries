@@ -1,0 +1,294 @@
+# Adversarial review: same-kernel edits
+
+## 2026-12-15 to 2026-12-16 PST — round 1, final phase-1 commits
+
+**Decision:** Do not infer performance parity or approve any library-wide change from these results.
+The column-only rewire works on the tested pins but reproduces a double-digit loss on one. The old
+128-token rule is unsafe. The Stream-K screen counts an incumbent split as if it survived the edit.
+
+Reviewed `pt/graph-delta` at `7eda4f8f55a`, `pt/uso-fp8` at `d841e9395c1` and `pt/feature-enable`
+at `b38ed6af435` (each session's `STATUS.md:1` or Phase line said DONE). Original worktrees were
+retired after merge. Corrections below were routed to the three successor sessions. No retuning,
+kernel substitution, remote run or model fitting. Positive time deltas mean **slower**.
+
+Paths in each review are relative to that commit's `polymorphic-tensile/`; `B` means
+`bench/gfx1201`, `R` means `bench/gfx1201/results`, `H` means repo-root `projects/hipblaslt`,
+`T` means `projects/hipblaslt/tensilelite`. Review tools and `codex_review_*` files refer to this
+branch. **CONFIRMED** means reproduced in the stated population only. **REFUTED** means a specific
+counterexample or arithmetic contradiction. **UNSUPPORTED** means evidence is insufficient, not
+necessarily that the effect is absent. Distinguish CPU/model results from GPU observations.
+
+### graph-delta — distinct K starts are not a parity proof
+
+**CONFIRMED (reduction), REFUTED (22/23).** Recomputed `notes/graph-delta.md:22–38,441–480,509–556`
+from `R/graph_delta_{ab,pin}_summary_gfx1201.csv` with `tools/codex_review_evidence.py:graph`.
+Original reducers also reproduced both committed summaries byte-for-byte from the local raw CSVs.
+The unit is a surviving **repeat** of one shape/token pair, not a distinct kernel or shape. Columns
+below are geometric means of paired time ratios, not ratios of pooled times.
+
+| Selection / tokens | Kept repeats | SU=0 mean/min % | map0 mean/min % | map1 mean/min % | map0 equal-shape mean % |
+|---|---:|---:|---:|---:|---:|
+| heuristic / 128 | 21 | +27.35/+26.77 | −0.18/+0.08 | +29.98/+29.62 | −0.05 |
+| heuristic / 512 | 15 | +2.00/+3.77 | −1.23/−0.21 | +2.00/+3.31 | −0.54 |
+| heuristic / both | 36 | +16.10/+16.63 | −0.62/−0.04 | +17.49/+17.92 | −0.28 |
+| pinned / 128 | 10 | −0.82/−1.21 | −23.74/−21.72 | −0.21/−0.38 | −23.06 |
+| pinned / 512 | 13 | +0.96/−0.23 | −0.82/−0.68 | −0.78/−0.43 | **+0.35** |
+| pinned / both | 23 | +0.18/−0.66 | −11.53/−10.45 | −0.53/−0.41 | −9.77 |
+
+Equal-shape here means first GM over repetitions of each shape/token pair, then GM over pairs.
+The heuristic SU=0 median is +5.99%, pinned map0 median −4.94%. The heuristic SU=0 signs agree
+34/36; pinned SU=0 only 14/23. **22/23 is pinned map0 mean/min sign agreement, not free-or-better.**
+Lines 2, 6, 10, 13 and 17 of the pin summary are +17.34, +5.31, +3.21, +4.63 and +4.16%, all at 512,
+all with positive minimum-time deltas. At most **18/23** meet the stated +2.04% ceiling. This is
+not evidence of five statistically resolved regressions; even the pinned null map1 exceeds it five
+times. The noise figures 1.23% and 2.04% are medians of adjacent `|nA−nB|/base`, not run-to-run SD.
+`B/graph_delta_report.py:46–79,104–110,133–146` records agreement but doesn't gate aggregation on it.
+
+**CONFIRMED (interleaving), UNSUPPORTED (representative coverage).** All 64 heuristic and 48 pinned
+blocks have slots `base su0 map0 map1 map1 map0 su0 base nA nB` in order (`B/graph_delta_ab.sh:128`,
+`B/graph_delta_pin_ab.sh:87`, local `graph_delta_{ab,pin_ab}.csv`, `tools/codex_review_evidence.py:check_blocks`).
+36/64 blocks cover 15/16 pairs (lost 8b-kv/512); 23/48 cover 10/12 (lost 8b-kv/128 and 70b-gateup/128).
+22/28 and 23/25 rejected blocks **also** exceed CV .20, none on CV alone; 8b-q/512 pinned rep 3 lacks
+nB timing. Four shapes contribute the ten 128-token pins. `B/graph_delta_pick_pins.py:89–109` maximizes
+modeled spread gain among mapping-1 solutions, not selection probability. These test whether a rewire
+can help a given kernel, not recovery on the incumbent for each shipped entry.
+
+**CONFIRMED (contract, with limits).** `T/src/ContractionSolution.cpp:1688–1710,2061–2081` applies fixed
+overrides before the two-sided USO clamp and packs the fields. `T/tensilelite/KernelWriterAssembly.py:8499–8561`
+clamps the mask to the loop and chooses WG0 or WG1. `R/graph_delta_args_gfx1201.csv:2–41` checks only
+8/16 heuristic shape/token pairs. Each probed kernel name is constant across its five arms: base and
+map0 have SU32/map0, map1 SU32/map1, su0 SU0/map0, with the same shift (0/1/2 depending on cell);
+uso1 zeros all three. The timed drivers omit the USO flag (`B/graph_delta_{ab.sh:88–101,pin_ab.sh:56–72}`);
+the env SU=0 arm is **not** a direct benchmark of enabling the API. No per-slot identity log proves the
+unprobed heuristic picks. The heuristic map0 result is a null where probed, not a recovery test.
+
+`B/graph_delta_axis.sh:51–84` and `R/graph_delta_axis_gfx1201.csv:2–41`: confirmed map0 0/80 broken
+columns and 80/80 broken rows; base/map1 76/80 columns, 0/80 rows; su0 and uso1 zero both. Local
+`graph-delta/logs/*_{row,col}.log` ALGO IDs are **9884–9903 repeated on four shapes**, disjoint from
+timing IDs 9950, 10555, 10614, 10660 (`R/graph_delta_pins_gfx1201.csv:2–13`). The original gate is
+80 solution-shape observations, not 80 distinct solutions and not correctness of the timing pins.
+
+**Independent GPU replay (targeted, not regression coverage).** Predictions in
+`sessions/codex-review/STATUS.md` at `568c19c308d` (three pins) and `e03e0fd84a6` (timing filters).
+CPU first: decoded the release HHS library metadata; unbundled the gfx1201 device object and checked
+the four pin bodies with `llvm-objdump -d`: runtime 0xe000/0x1f00 masks and mapping branches, as in
+`T/tensilelite/KernelWriterAssembly.py:8499–8536`. Same binary, different executed argument path, not
+two regenerated assemblies. No pattern DB (skipped). Existing release, both arms `0fa366b43fb`,
+same `H` tree as review base (`f4e5aaf1224`); not a fresh two-build qualification. Local RX 9070 XT
+gfx1201, WSL, ROCm 7.2.0, clocks uncontrolled; driver version unavailable via `rocm-smi` here
+(`notes/baseline-gfx1201.md:3–13`). Used `orchestration/gpu-lock.sh`, `rocm-smi --showuse` and
+`B/gpu_busy_check.sh:gpu_busy_check` before short batches; a busy check initially declined a run.
+
+`R/codex_review_axes_gfx1201.csv:6–35` records 30 accepted single-solution calls. TN f16, seed 1,
+`TENSILE_DB=0x8040`, `B/rowcol_equivalence_harness.cpp` (pre-merge version at `5219c8286c3`),
+`M K N --solution ID --mode row|col --dtype f16 --layout TN --uso 0|1`. Locally cross-checked
+the hash result against **every** `uint16_t` at `hD[j*M+i]` versus `hD[j*M]` (rows) or `hD[i]`
+(columns), after the first-difference loop at `:412–422`; no disagreement. The only overrides were
+`TENSILE_FIXED_STAGGERU_MAPPING=0|1` or `TENSILE_FIXED_STAGGERU=0`, never together. Observed for all
+three pins (GSU1):
+
+| Arm | USO | internalArg0 | SU / mapping / shift | broken col / row (of 3) |
+|---|---:|---|---|---|
+| base, map1 | 0 | `0x22200001` | 32/1/2 | 2 / 0 each |
+| map0 | 0 | `0x02200001` | 32/0/2 | 0 / 3 |
+| su0 | 0 | `0x22000001` | 0/1/2 | 0 / 0 |
+| uso1 | 1 | `0x00000001` | 0/0/0 | 0 / 0 |
+
+The 128-token base has one N tile and **already passes columns**. Separately, reran the original
+`B/graph_delta_axis.sh --cap 2` using the byte-check harness: 40/40 cells ran two solutions;
+base 7/8 column breaks, map0 0/8 column and 8/8 row breaks, uso1 0/8 both
+(`R/codex_review_axis_cap2_gfx1201.csv:2–41`). These checks test equivalence within one output,
+not bitwise identity between different arms, relaunch invariance or a new API implementation.
+
+`tools/codex_review_replay.sh NEW_DIR` (self-locking): six strict CPU-reference validations passed
+with logged index and expected packed argument before timing; explicit USO off. Four interleaved
+`base map0 map0 base base base` blocks per pin, adaptive 150/400 ms, 0.2 s gaps. One UID per pin;
+all 72 timed slots in `R/codex_review_abba_gfx1201.csv:2–73`. Retain complete, converged blocks
+with every CV ≤ .20 (65 converged slots, 6 noisy, 1 stable); all-block results are a sensitivity
+check. Sample SD of signed null `200*(nB−nA)/(nB+nA)` across repeats, **percentage points**.
+Each entry below shows mean/min time, not a confidence interval (`tools/codex_review_evidence.py:replay`).
+
+| M/N/K, index | Prediction | Retained reps | GM Δ % retained | Null SD retained | GM Δ % all 4 | Null SD all 4 |
+|---|---|---|---:|---:|---:|---:|
+| 14336/128/4096, 10660 | gain, 1→32 starts | 3,4 | −34.28/−29.99 | 12.76/5.02 | −23.36/−26.49 | 12.25/5.51 |
+| 28672/512/8192, 10555 | reuse risk, 2→32 | 1,4 | **+12.64/+13.02** | 3.92/4.80 | +13.66/+14.34 | 3.14/4.26 |
+| 4096/512/4096, 10555 | near neutral, 2→32 | 1,4 | +7.70/+7.63 | 0.06/3.91 | +8.36/+6.27 | 23.22/2.99 |
+
+**CONFIRMED** directions for the first two: both metrics agree in all four repeats, including the
+large-shape regression. **UNSUPPORTED** neutrality on the third: both retained pairs are slower,
+but a noisy A/A pair swings the full mean-time SD and one rejected block disagrees in sign. Two
+clean blocks do not establish equivalence. All 78 client processes emitted the same shared-signal
+leak warning; no validation failure. No counters establish a cache or channel cause.
+
+**REFUTED (option bookkeeping), UNSUPPORTED (zero cost by construction).** Against
+`notes/graph-delta.md:327–342,366–389,548–553,691–692`, `data/graph_delta_samekernel_gfx1201.csv`
+has 334 no-ops, 34 inert, 175 ordinary flips, 2 flagged and 5 GSU proposals. The 175 have **135
+equal, 28 increasing, 12 decreasing** modeled start counts; 544/550 have literal zero option-A
+prediction, not 545. Line 211 accepts 32→5 at +0.52%. `data/benchset_gfx1201.csv:1` lacks
+`su_stride`; `tools/graph_delta.py:383–389,451–464` emits shift zero for all, while the exact YAML
+join by file, size and solution prefix yields shifts 0/1/2/3 on 67/149/259/75 entries. Thus 483
+wrong shifts, **not** necessarily 483 wrong clamps: `effective_SU` is separately imported.
+`tools/graph_delta.py:679–728` attaches nearest-band heuristic f16 nulls as measured option A even
+to other dtypes. The 16 checks at `:761–837` include hardcoded expectations, not 550 validations.
+
+**Required correction.** Separate no-op, sign-only prediction, unresolved risk and directly validated
+UID. Join the real shift (`T/tensilelite/SolutionStructs/Solution.py:5538–5549`). Global cardinality
+is not concurrent spread: on a 32×32 tile grid with 32 effective starts, a cohort of eight adjacent
+M tiles at fixed N sees eight starts vs one under the two mappings, even though both global counts
+are 32. This is a mathematical counterexample to sufficiency, not a measured scheduling trace.
+Include the concurrent cohort, address residues and shared-operand reuse, or return unknown. A map0
+override retains SU; it is neither two-sided USO nor an SU-off performance recovery. Keep option B
+unvalidated: the earlier cross-kernel comparison changes other knobs (`notes/graph-delta.md:655–665`).
+
+### uso-fp8 — boundary witnesses, not a universal policy
+
+**CONFIRMED (limited population).** Reproduced `data/logic_dtype_map_gfx1201.csv` with
+`tools/logic_dtype_map.py:main`; all 550 benchset rows map, including 270 FP8-input and 18 I8BH
+previously unresolved (`notes/uso-fp8.md:100–103`). This is type coverage, **not** 288 measured
+entries. Checked actual accepted index→kernel-name maps and refused sets, not just totals, against
+the raw `uso-fp8/raw/*.txt` for `data/uso_fp8_{rowcol_narrow,rowcol_wide,threshold_wide}_gfx1201.csv`:
+20 + 24 + 8 off/on pairs match, no observed USO-on breaks (`tools/codex_review_evidence.py:check_axes`).
+At M/N/K=4096/4096/2048 TN wide, paired IDs confirm 21 row-only and 19 column-only breaks for each
+f32 output pair. Exactly one axis breaks for each admitted ID in the **8**, not 12, paired ≥2-byte
+output cases (four input pairs × f32/bf16). It is not general: narrow f8/f8→f32 has neither break,
+and wide one-byte outputs mask many. **REFUTED** `notes/uso-fp8.md:256,269–278,621–628`: the f8-output
+table tracks **B**, not A (f8 B: columns visible; bf8 B: rows visible). That's an association only.
+
+**REFUTED (scalar exactness, not observed GPU uniformity).** `notes/uso-fp8.md:163–178` infers
+order-independence from random permutations. Used the actual narrow seed-1 column-mode row-0 fill,
+K=2048 (`B/rowcol_equivalence_harness.cpp:123–138,260–264,395–416`), `_Float16` then `hipblaslt_f8`,
+and independent rounded E4M3 arithmetic (`tools/codex_review_evidence.py:narrow_witness`). Summing
+identical products in scalar f32 natural order gives `0x1.1ede68p+4` (also exact reference); ascending
+product order gives `0x1.1ede70p+4`, difference **2^-17**. Verified with the C++ conversion too.
+Ascending order need not be used by a kernel. Replace “exact” by “no observed difference with this
+fill/reduction family”; retain the wide adversarial fill and sufficiently wide D.
+
+**CONFIRMED (old threshold unsafe), UNSUPPORTED (iff or universal safety).** The threshold sweep
+is column-only (`B/uso_fp8_threshold_sweep.sh:57–69`), eight pairs, not twelve. `N > MT_N` on individual
+admitted IDs has 584 true positives, 266 false positives, 2,438 true negatives, zero misses among
+3,288 off observations. This is not the same decision as `N > min(MT_N)` for the whole call.
+The first 60 f16 IDs miss every break at 32 and 64. At **32**, 127/782 f16 and 2/40 f8/f8→f32
+break; at 16 none. The original table contains no 17 (`notes/uso-fp8.md:415–469`).
+
+**New GPU check.** On two first-breaking N=32 IDs, predict a second N tile at 17 for MT16×16×32,
+map1 with live stagger. Same lock and release as above; rebuilt the reviewed FP8 harness, seed 1,
+`4096 4096 17 --mode col --layout TN --fill wide --solution ID --uso 0|1 --a-type A --b-type A --d-type D`
+with `TENSILE_DB=0x8040`. **CONFIRMED** both were admitted, both first differed at column 16 off,
+both uniform on: f16→f16 10018 `0x22200001`, f8→f32 9483 `0x23200001` (shifts 2/3), on `0x00000001`
+(`R/codex_review_axes_gfx1201.csv:2–5`). This establishes existence, **not** a 127/782 rate at 17,
+nor the row clause, other dtypes or unseen solutions. Correct the boundary statement accordingly.
+
+**CONFIRMED (timing arithmetic), REFUTED (descriptor test), UNSUPPORTED (same cost).**
+`B/uso_policy_ab.sh:70–88,114–139` uses a per-process **handle** flag, including POL which repeats
+the corresponding OFF or ON argument. See `H/clients/common/src/hipblaslt_arguments.cpp:49` and
+`H/clients/common/src/utility.cpp:293`. No pinned index or descriptor difference. It takes a direct
+flock on the same lockfile, not the required wrapper. Use `gpu-lock.sh`, log the actual UID, and test
+descriptor precedence on the same handle before claiming per-GEMM plumbing.
+
+Reproduced `data/uso_policy_cells_gfx1201.csv` from local `uso-fp8/uso_policy_ab.csv` via
+`B/analyze_uso_fp8_perf.py:38–83`. All 56 blocks in order OFF ON POL POL ON OFF N1 N2. Of 448 slots,
+58 noisy (30/28 at N=16/64, **not concentrated**); 25 incomplete blocks and two >5% adjacent null
+spread leave 29. Median null spread 1.77%. No CV filter: retained rows 11 and 21 include stable
+ON1 CV 4.21536 and POL2 CV 5.79232. All 29 ON vs OFF mean/min signs agree.
+
+| N, types | Kept / unique shapes | GM mean/min Δ % | Median mean Δ % | Matched shapes, equal-weight mean Δ % |
+|---|---:|---:|---:|---:|
+| 16 f16 | 8 / 5 | +10.37/+9.18 | +10.38 | 4, +12.17 |
+| 16 f8/bf8→f32 | 7 / 5 | +9.14/+8.76 | +6.47 | 4, +8.58 |
+| 64 f16 | 8 / 5 | +25.08/+18.38 | +19.12 | 3, +10.77 |
+| 64 f8/bf8→f32 | 6 / 4 | +31.81/+30.35 | +29.67 | 3, +41.66 |
+
+`tools/codex_review_evidence.py:policy` matches shapes within N, first pooling repeats per shape.
+Requiring converged/CV ≤ .20 gives +9.82/+9.59 at 16 and unchanged 64. POL vs chosen signed null
+medians −0.39/−0.38% hide **absolute** medians 1.20/1.56%. Neither “accurate to 0.4%” nor equal dtype
+cost follows (`notes/uso-fp8.md:543–570,581–609`). Retain the note's caution about resolving savings.
+For `:287–335`, the 128-token restricted +19.06 vs +20.59% reproduces but compares f16 repeats to
+pooled f16/bf16 cells. With equal weights over five shared f16 shapes, GM within shape for
+`R/uso_perf_cells.csv`, median per arm after CV ≤ .20 and excluding timeouts/parse failures for
+`R/fairpair_llm_gfx1201.csv`, I get **+22.575 vs +22.408%**. Aggregation matters; causal attribution
+to shape selection alone is not identified.
+
+### feature-enable — distinguish a screen from an executable experiment
+
+**CONFIRMED (model counts only).** Full CPU replay of the submitted parser/predictor, not a new
+selection model (`tools/codex_review_split.py:audit_file`; 128 MiB, 1.5% screen, default-selectable
+files). Independent counts agree with `data/feature_enable_streamk_{gfx942,gfx950}.csv`:
+
+| Profile | DP entries | Screen candidates | S0 labels | S0 fixed / estimated auto split >1 | S2 whole tiles / all S2 |
+|---|---:|---:|---:|---:|---:|
+| gfx942 main | 35,561,455 | 197,826 | 28,641,072 | 7,510 / 96,244 | 770,506 / 1,062,242 |
+| gfx942 all | 38,486,777 | 239,765 | 30,683,421 | 9,036 / 100,148 | 1,181,129 / 1,532,172 |
+| gfx950 main | 960 | 49 | 458 | 39 / 0 | 331 / 451 |
+| gfx950 all | 1,062 | 50 | 546 | 39 / 0 | 342 / 463 |
+
+Main S0 is **not** 28,640,192 (`notes/feature-enable.md:483`). gfx950 all = 21,764 S5 + 1,062 DP
++ 42 unrecorded S6 + 77 skipped = 22,945; don't conflate solution with entry counts (`:351–354`).
+Of main gfx942 S4, 5,640,433 auto entries generate zero candidates under the submitted model.
+Auto splits are the tool's approximation, not launch measurements (`tools/feature_enable.py:541–563`,
+`T/src/ContractionSolution.cpp:1732–1806`). No candidate has `confidence=point`: negative best case
+and positive saturated case necessarily straddle zero (`tools/feature_enable.py:638–677`). The
+main gfx942 S2 checks are seven point **keeps** and two bound candidates, not a point-win stratum.
+
+**REFUTED (same decomposition); UNSUPPORTED (exact zero time).** `tools/feature_enable.py:578–630,664–675`
+computes `dp_grid=T*g`, then returns exact zero and copies `dp_path` to `sk_path` for S0 **before**
+classifying a lost incumbent K-split. `data/feature_enable_checks_gfx942.csv:6` is itself a counterexample:
+M/N/B/K=256/768/1/16384, solution 298, MT128×48, DU16, GSU7, 304 CUs, occupancy 1. T=32 and I=1024.
+The incumbent has 224 workgroups, path `ceil(1024/7)=147`; under **its own** edited grid 32 the
+unsplit path is **1024**, not 147. See `T/src/ContractionSolution.cpp:1735–1739,2336–2358` and
+`T/tensilelite/SolutionStructs/Solution.py:3303–3308` (persistent edit forces GSU0). This refutes
+the structural rationale, not a measured speed; even with equal decomposition different assembly
+can move time. Resolve split before S0, retain `gsu_eff`, and use a distinct lost-split stratum.
+
+**REFUTED (workspace and fixup assumptions).** One matching file under
+`H/library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full/aquavanjaram/gfx942/GridBased/` is
+`aquavanjaram_Cijk_AlikC_BjlkC_ZB_UserArgs.yaml:14–16,33149,33164,33257,68336–68337`.
+Recorded `_WorkspaceSizePerElemC=112` equals 7×16, not the edited compute width 16
+(`T/tensilelite/{Utilities/DataTypes.py:49–54,Common/DataType.py:240–241,SolutionStructs/Solution.py:3467–3478}`).
+At tree grid 256, the tool charges 168 MiB instead of 24 MiB and falls back at 128 MiB, labeling
+the cause “K too short.” `tools/feature_enable.py:489–521,576,607,912–938` passes the old field and
+never sets `reduction_parallel`. As a **host-code reference only**, the generated k-split-aware
+path can select parallel here (32 ≤ 304/4, 1024 ≥ 64), giving grid 288 before later checks, not 256
+(`T/src/ContractionSolution.cpp:6169–6224,7494–7514`; `shared/origami/src/origami/streamk.cpp:149–171,498–525`).
+This is a conditional calculation, not evidence that this complex variant compiles or dispatches.
+Re-derive the edited workspace and record actual reduction, grid, flags, USO and fallback before timing.
+
+For static S2 the tool adds positive `c_fix` even when `T % grid == 0` (`tools/feature_enable.py:631–654`).
+Whole tiles need no partial fixup (`T/src/ContractionSolution.cpp:7852–7864,7884–7888`); the table
+counts these contradictions, not predicted wins. Recompute the split and charge only actual partials.
+
+**REFUTED (unique guard identity).** `tools/feature_enable.py:779–786,827–833,947–1010,1059–1062`
+keeps prefixes (default 50/file/regime for guard input, cap 20,000/regime for medians), not a random
+census. `checks` drops `file`. In the saved 431,339-row `feature-enable/entries_gfx942.csv` sample,
+joining by group, M,N,B,K, solution, MT0,MT1, DU and GSU gives **28/45** guards with multiple matching
+files (up to 22; line 6 matches four ZB transpose/conjugation files). `data/feature_enable_checks_gfx950.csv:25–26`
+are identical. Preserve path, full size/strides, types/layout and stable UID, verify the actual
+incumbent, and report ambiguity/rejection rather than silently changing a kernel. Medians like
++5.36% are sampled model statistics, not hardware deltas or exact entry-weighted medians.
+
+**CONFIRMED (source proxy), UNSUPPORTED (instruction count).** From
+`data/feature_enable_codegen_{gfx942,gfx950}.csv` the successful base→sk3 pairs preserve LDS
+(19+8), gfx942 VGPR never rises, median source-count changes −3.40%/−4.47%. All 18+8 successful
+sk5→sk5_ws pairs add 44 **filtered source lines**. `tools/feature_enable.py:206–219,434–466`
+does not disassemble or count executed instructions. Keep the dropped-policy/empty-output checks,
+but apply validity and assembly gates to every timed UID; `predict` alone does not do so. No
+hardware claim for either accelerator is confirmed by this CPU review.
+
+### Round 1 reproduction
+
+From repo root with the three commits fetched. The first command needs only committed evidence;
+`--logic` also uses the shipped YAMLs; `--raw-root` additionally requires the original local logs.
+Large logs stay out of git. The split audit imports the trusted, pinned predictor and takes minutes
+on one CPU; its counts test internal consistency, not independent hardware validity.
+
+```bash
+export PYTHONDONTWRITEBYTECODE=1
+tools=polymorphic-tensile/tools
+"$tools/codex_review_evidence.py"
+"$tools/codex_review_evidence.py" --logic --raw-root "$HOME/pt-data"
+out="$HOME/pt-data/codex-review"
+mkdir -p "$out"
+git show b38ed6af435:polymorphic-tensile/tools/feature_enable.py > "$out/phase1.py"
+for arch in gfx950 gfx942; do
+    nice "$tools/codex_review_split.py" "$out/phase1.py" --arch "$arch"
+done
+```

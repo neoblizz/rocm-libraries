@@ -1,4 +1,4 @@
-Phase: WRITEUP
+Phase: RESEARCH
 
 ## Done
 - Round 1: fetched the three review tips; all three status files already say DONE. No earlier review or steering file at startup.
@@ -10,6 +10,7 @@ Phase: WRITEUP
 - Locked pin replay (30 accepted calls; direct equality vs hashes): map0 passes 3/3 columns, fails 3/3 rows. Original axis script cap 2: map0 passes 8/8 columns, fails 8/8 rows. Both N=17 pins differ at column 16 off, neither differs on.
 - Timing predeclared at e03e0fd84a6. All six strict validations passed. Four ABBA+AA blocks per pin, two per pin survived convergence/CV <= .20. Results in bench/gfx1201/results/codex_review_*_gfx1201.csv.
 - Acknowledged ORCHESTRATOR steering dated 2026-12-16 07:56 UTC: original tips merged, worktrees gone. Route fixes via Corrections and notes. Extend adversarial review to uso-column-mode, uso-fp8-r2, feature-enable-p2 as they publish. No new review tips at first fetch.
+- Round 1 complete in notes/codex-review.md. Sent dated Codex review steering to all three successor sessions. Original refs unchanged. Follow-up branches not yet published at 00:04 PST.
 
 ## Corrections
 - [graph-delta → uso-column-mode] Correct 22/23 to at most 18/23 (pin CSV lines 2,6,10,13,17). Same-pin map0 replay in predeclared order: retained mean/min −34.28/−29.99%, +12.64/+13.02%, +7.70/+7.63%; last is NOT established neutral (noisy A/A). Gate each timed UID, both axes and relaunches. Only 135/175 ordinary flips preserve distinct-start count; 483/550 stride shifts wrong (tools/graph_delta.py:462). Do not infer equal channel spread or parity from cardinality.
@@ -19,16 +20,16 @@ Phase: WRITEUP
 - [feature-enable → feature-enable-p2] Do not charge partial fixup on whole tiles (770,506/1,062,242 main gfx942 S2; 331/451 main gfx950 S2). No screened candidate is a point win. Re-freeze predictions before timing; distinguish bound, fallback and skipped. +44 is assembly line count, not proved instruction count (tools/feature_enable.py:206).
 
 ## Next
-- Publish the dated audit with repeat-level sensitivity and evidence. Check new branch tips, relay corrections and review each new claim. Final history check only after all continuing sessions finish.
+- Review follow-up commits as published. Check mode dispatch, pin gates and bitwise comparisons, Stream-K guard identity and closure, FP8 policy controls and thresholds. Final history check only after all continuing sessions finish.
 
 ## Blockers
 None.
 
 ## Last-updated
-2026-12-16T00:00:17-08:00
+2026-12-16T00:04:22-08:00
 
 Summary:
-Steering acknowledged; continuing on uso-column-mode, uso-fp8-r2, feature-enable-p2.
+Round 1 complete; corrections sent to uso-column-mode, uso-fp8-r2, feature-enable-p2.
 Pin replay: column gate passed; +12.64% large-shape loss reproduced.
 FP8: N=17 witnesses; descriptor test missing. See Corrections.
 Stop treating split S0 as exact; disambiguate guards before remote checks.
