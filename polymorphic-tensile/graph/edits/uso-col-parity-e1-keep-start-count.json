@@ -827,7 +827,18 @@
       "gate128 (shipped mapping 0): identical words and digests, all comparisons within +-0.05%",
       "process-per-slot method: predeclared fp8 falsifier fires there (E1/OFF +4.59%, +3.00%) but its identical-launch controls fail (gate128 -2.01%, 10132 kv2048 E1/COL +2.52%); it cannot resolve 1-2% effects"
     ],
-    "bitwise": "COL and E1 column-uniform on all 10 timed solutions (3 repeats, wide fill, no non-finite); digests gate128 OFF=COL=E1, 10132 COL=E1, over cells E1 != COL"
+    "bitwise": "COL and E1 column-uniform on all 10 timed solutions (3 repeats, wide fill, no non-finite); digests gate128 OFF=COL=E1, 10132 COL=E1, over cells E1 != COL",
+    "bounds": {
+      "source": "polymorphic-tensile/data/uso_col_parity_inproc_intervals_gfx1201.csv:2-11 (ranks 2..8 of 9 processes, nominal 96.09% iid, not corrected for the post-hoc extension; added after codex-review-2 07:12)",
+      "reading": [
+        "over class: parity within the declared tolerance, not equivalence",
+        "fp8 f8f8 [+0.11,+0.70] and f8bf8 [+0.38,+0.74] exclude 0: a small residual cost likely remains",
+        "fp8 bf8bf8 [-0.05,+0.67] and 70b-gateup [-0.47,+0.99] include 0",
+        "70b-q [-2.41,-0.87], 8b-q [-1.39,-0.85], 10614 [-2.33,-1.19]: faster than StaggerU-on",
+        "10614 E1/COL unresolved: matched median +1.13%, interval [-0.29,+6.55], +0.35% e1-first vs +4.22% col-first",
+        "E1/COL medians are over 81 cross-process pairs of 9+9 processes, not 81 replicates"
+      ]
+    }
   },
   "noise_floor": {
     "inproc": "per cell, the largest of f_in (median |NUL/OFF-1| in-process), f_rep (same-library process-to-process spread of X/OFF) and f_x (cross-library spread of ON/OFF); tol = max(floor, 0.3%)",
@@ -862,6 +873,10 @@
     {
       "at": "2026-12-16T07:11-08:00",
       "text": "Measured fields filled after scoring. The 9-rep extension was decided after the 3-rep scoring (identical-word control failed on 10132 kv2048 at 3 reps; a 9+9 diagnostic showed no library effect). Both are recorded. The E1/COL verdicts are not independent of E1/OFF (reviewer round 63)."
+    },
+    {
+      "at": "2026-12-16T07:21-08:00",
+      "text": "Bounds added after codex-review-2 via ORCHESTRATOR 07:12: scorer committed after the first acquisition but before reading it; harness prints no UID (binding by index + symbol); readers hardened at baa3bb8e873 (reviewer inreader 0/37, e1reader 0/30)."
     }
   ],
   "graph_refs": {
