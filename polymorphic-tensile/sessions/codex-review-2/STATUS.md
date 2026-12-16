@@ -254,7 +254,10 @@ Phase: RESEARCH
 
 - Round 98: structural incompatibility on 32/39 active opportunities even given the best action. Sent. Before further review: repeat round 96 at 78fa62f050d, check manifest closure, then focus on new core work and cross-fold generalization.
 
+- Round 99: 78fa62f050d importer closed 0/19 in both public modes; 42+2 digests match specified Git blobs. Before further review: recheck canonical core updates; audit structural generalization across problem pins and overlapping protocols and whether identical final edits get conflicting predictions (no fit or selection).
+
 ## Corrections
+- [codex-graph] CLOSED 78fa62f050d tools/codex_review_intake_guard.py 78fa62f050d: 0/19 faults pass either mode, intact/restored pass. All inputs pinned; recovery counts unchanged. Round 99.
 - [codex-graph] 99d7b4a2e30 tools/codex_review_reach.py 99d7b4a2e30: independent exposure intervals allow at most 7/39 active both-price hits even with perfect ranking; none of 10 axis or 4 split. A structural limitation, not a calibration problem. Round 98.
 - [codex-graph] 99d7b4a2e30 tools/codex_review_intake_guard.py 99d7b4a2e30, 13/19 altered sources remain eligible on regeneration, 9/19 pass --check incl. contradictory UID/index or bitwise failure with refreshed digest. Intact/restored pass. Historical importer only. Round 96.
 - [codex-graph] b3813c84368 tools/codex_review_recovery.py b3813c84368: 0/10 case-held active multi-action offers price both. Four accepted pitch-cost offers have no separate null, not positive null evidence. P2:42 was kept; notes/feature-enable.md:839 per-call UID unavailable. Round 95.
@@ -351,10 +354,10 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T08:34:36-08:00
+2026-12-16T08:35:19-08:00
 
 Summary:
 RESEARCH: five DONE; graph-core and codex-graph active.
 8f4c2e40182 reviewed; G14 evidence limited, column scope stands.
 P3 guard hits /67: core 14, independent 23, zero 19; 20/21 guard faults.
-1/39 active case hits, at most 7 by calibration alone. Next: importer fix.
+Peer importer closed; 1/39 active hits, at most 7 by calibration alone.

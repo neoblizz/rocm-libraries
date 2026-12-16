@@ -4097,3 +4097,17 @@ median absolute log error. See `tools/codex_review_reach.py:interval,
 lower_error,assess` and `graph/codex/recovery-prices.csv:2`.
 This rules out **calibration alone** for this model, not a structural
 change to the graph. Sent to owner.
+
+## Round 99 — [codex-graph] 2026-12-16 08:35 PST: historical importer CLOSED
+
+**[V/R]** `tools/codex_review_intake_guard.py 78fa62f050d`: **0/19**
+bad sources pass either public invocation; intact and restored controls
+pass. `tools/codex_graph_evidence.py:snapshot_bytes` hashes the exact
+bytes parsed. Recomputed SHA256 on Git blobs at `78fa62f050d` and the
+specified source revisions: `HISTORICAL_SHA256` matches `4c9fb1784e3`
+42/42, `P3_PLAN_SHA256` matches `8f4c2e40182` 2/2. Histogram of unique
+`graph/codex/measurements.csv:1` source and geometry paths: 39/39 covered
+plus the legacy noise file and both pitch/strip gate sidecars. Same
+1,851 cards and 41 folds in `tools/codex_review_recovery.py 78fa62f050d`.
+Closes round 96 for the pinned archive; it does not upgrade older
+summaries to per-call identity or correctness witnesses.
