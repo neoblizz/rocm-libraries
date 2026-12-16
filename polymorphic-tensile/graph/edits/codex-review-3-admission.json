@@ -1,0 +1,24 @@
+{
+  "id": "codex-review-3.admission",
+  "role": "review-only constraint; not a training row, latency measurement or product enable",
+  "edit_ops": [
+    {"op": "add_node", "node": "EvidenceAdmission"},
+    {"op": "rewire_edge", "from": "FrozenPrice", "via": "EvidenceAdmission", "to": "MagnitudeEvidence"}
+  ],
+  "nodes": ["FrozenPrice", "EvidenceAdmission", "MagnitudeEvidence", "AxisEvidence"],
+  "edges": [
+    {"kind": "constraint", "target": "EvidenceAdmission", "requires": ["distinct_problem", "fixed_support", "complete_pairs", "matched_identity", "validated_path", "measured_noise"]},
+    {"kind": "derivation", "source": "EvidenceAdmission", "target": "MagnitudeEvidence", "rule": "pass through fixed price and matched observation or abstain; never impute a missing price as 0"},
+    {"kind": "constraint", "source": "AxisEvidence", "target": "EvidenceAdmission", "when": "USO claim", "requires": ["exact_launch", "finite", "bitwise_axis_match"]}
+  ],
+  "regime": "phase 2 same-incumbent magnitude validation; distinguish historical replay from new identification",
+  "predicted_delta": {
+    "path": "FrozenPrice -> EvidenceAdmission -> MagnitudeEvidence; removing an invalid observation cannot alter any retained price",
+    "retained_price_change_pp": 0,
+    "invalid_observations_admitted": 0,
+    "latency_pct": null,
+    "reason": "No dispatch or kernel edit. These are normative checks, not a forecast of either reader's behavior."
+  },
+  "measured_delta": null,
+  "evidence": ["sessions/codex-review-3/STATUS.md:Next"]
+}
