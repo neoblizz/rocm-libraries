@@ -1918,3 +1918,28 @@ records' names to `Unknown_…`, counts to `88 of 99` or hashes to `0`, **each**
 168/168 scored. Check fields and consistency, not just pin, first difference and repeat
 agreement (`tools/uso_r2_gate_score.py:52–78`). None found in genuine data. Sent steering.
 Generated-prompt history action remains closed per the orchestrator, regardless of stale text.
+
+## 2026-12-16 02:21 PST — round 30, codex-remap-r2 `792f1c6dac8`
+
+**CONFIRMED (CPU, before the module test).** Ran the round 26 command with `--strip`.
+`tools/codex_review_pitch.py:strip_check` compares panel vs strip by bytes, including each
+unbundled module against the build's `selected.hsaco`. Metadata and nontarget objects match.
+Exactly three changed among 732 assembly sources and the same three of 718 exported function
+bodies. Removing just the two new instructions per source restores the exact panel file.
+`tools/codex_remap/strips.py:47–61` sets the A row stride to 64/64/32 and step advance to
+8,192/8,192/16,384 bytes (739/601/784). The assignments follow the original descriptor extent
+and GSU calculation respectively, not the other way round. The full-tile, GSU1, USO restriction
+matters; these immediate advances do not implement a general split path.
+
+`strip_layout` enumerated each 16-byte vector in a panel and checked the endpoints for every
+panel on the four shapes. For one wave the number of distinct aligned **64-byte** chunks stays
+8; at **128** bytes it stays 4 on the first three shapes, drops 8→4 on gate512; at **256** bytes
+it drops 4→2 and 8→2 respectively. These are address counts, not hardware requests or measured
+times. **UNSUPPORTED** to infer service time without a granularity and concurrency assumption.
+The author now includes the round 28 union sensitivity in `notes/codex-remap-r2.md:431–439`.
+
+**Correction for exact replay.** All three assembly records declare `.kernarg_segment_size: 208`.
+The last live field, `batchOffsetB`, has offset 200 on 739/601 but **196** on 784, as the latter
+omits `ESMRuntimeSupported` (round 26). Only 204 bytes are observable there, not 208 live
+argument bytes (`notes/codex-remap-r2.md:441–449`). Verify the field offsets per symbol, zero
+the trailing four bytes explicitly, and separate that choice from what was observed. Sent steering.

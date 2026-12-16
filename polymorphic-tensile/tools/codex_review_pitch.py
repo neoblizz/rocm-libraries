@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_pitch.py ~/pt-build/codex-remap-r2 ~/pt-data/codex-remap-r2
+"""Usage: codex_review_pitch.py ~/pt-build/codex-remap-r2 ~/pt-data/codex-remap-r2 [--strip]
 
 Check the paired pitch experiment against saved binaries, launch dumps and D,
 independently of the experiment's gate. CPU only; needs ROCm LLVM, msgpack and NumPy.
+--strip also checks the second weight permutation, assembly and linked bodies.
 """
 
 import argparse
@@ -107,6 +108,72 @@ def build_id(build, case):
     return digest.hexdigest()
 
 
+def strip_layout(case, mapping):
+    require(case.depth % case.unroll == case.rows % case.height == 0 and mapping['grvwA'] == 8, case)
+    threads = int(np.prod(mapping['workGroup']))
+    vectors = case.height * case.unroll // 8
+    require(vectors % threads == 0 and mapping['WavefrontSize'] == 32 and threads % 32 == 0, case.pin)
+    lanes = np.arange(threads)
+    rows, inner = np.divmod(lanes, case.unroll // 8)
+    fetched = np.concatenate([(rows + load * threads // (case.unroll // 8)) * case.unroll + inner * 8
+                              for load in range(vectors // threads)])
+    require(np.array_equal(fetched, np.arange(vectors) * 8), (case.pin, 'lane coverage'))
+    steps = np.arange(case.depth // case.unroll)
+    storage = fetched[None, :] + steps[:, None] * case.height * case.unroll
+    require(np.array_equal(storage.ravel(), np.arange(case.depth * case.height, step=8)), 'strip allocation')
+    dense = (rows[:32] * case.depth + inner[:32] * 8) * 2
+    strip = fetched[:32] * 2
+    chunks = [(size, len(np.unique(dense // size)), len(np.unique(strip // size))) for size in (64, 128, 256)]
+    stride = 2 * case.depth * case.height + 256
+    for panel in range(case.rows // case.height):
+        origin = panel * stride
+        first = origin + 2 * storage[0, 0]
+        last = origin + 2 * storage[-1, -1] + 16
+        require(first == origin and last == (panel + 1) * stride - 256, (case.pin, 'hole touched'))
+    return chunks
+
+
+def strip_check(build, bundle, solutions):
+    roots = (build / 'panel', build / 'strip')
+    libs = [root / 'library/gfx1201' for root in roots]
+    panel, strip = [{path.name: path.read_bytes() for path in lib.iterdir()} for lib in libs]
+    require(panel.keys() == strip.keys() and [key for key in panel if panel[key] != strip[key]] == [bundle],
+            'strip metadata or non-target code changed')
+    expected = {solutions[case.pin]['kernelName']: case for case in CASES.values()}
+    folders = [root / 'build_tmp' / root.name.upper() / 'assembly' for root in roots]
+    sources, candidate = [{path.name for path in folder.glob('*.s')} for folder in folders]
+    require(sources == candidate and len(sources) == 732, 'strip sources')
+    changed = []
+    for name in sources:
+        before, after = [(folder / name).read_bytes() for folder in folders]
+        if before == after:
+            continue
+        symbol, = re.findall(rb'^\.globl (\S+)', after, re.M)
+        changed.append(symbol.decode())
+        case = expected[changed[-1]]
+        stride = f's_mov_b32 s[sgprStrideA0I], {case.unroll}\n'.encode()
+        advance = f's_mov_b32 s[sgprGlobalReadIncsA+0], {2 * case.height * case.unroll}\n'.encode()
+        require(after.count(stride) == after.count(advance) == 1 and
+                after.replace(stride, b'').replace(advance, b'') == before and
+                after.index(b'// stride x (size-1)') < after.index(stride) < after.index(advance) <
+                after.index(b'label_LoopBeginL:'), (case.pin, 'unexpected generator diff'))
+        last, = re.findall(rb'\.name:\s+batchOffsetB\s+\.size:\s+8\s+\.offset:\s+(\d+)', after)
+        require(int(last) == (196 if case.pin == 784 else 200) and
+                re.search(rb'\.kernarg_segment_size:\s+208\b', after), (case.pin, 'kernarg size'))
+    with TemporaryDirectory(dir=Path.home() / 'pt-data/codex-review') as temp:
+        modules = []
+        for root, lib in zip(roots, libs):
+            target = Path(temp) / f'{root.name}.hsaco'
+            modules.append(functions(lib / bundle, target))
+            require(target.read_bytes() == (root / 'selected.hsaco').read_bytes(), 'stale selected module')
+    original, packed = modules
+    require(original.keys() == packed.keys() and sorted(changed) == sorted(expected) ==
+            sorted(key for key in packed if original[key] != packed[key]), 'unexpected strip bodies')
+    print('strip vs panel: raw assembly and exported body changes', len(changed))
+    for name, case in CASES.items():
+        print(name, 'wave spans (bytes, before, after)', strip_layout(case, solutions[case.pin]['sizeMapping']))
+
+
 def check_log(log, case, arm, symbol, bundle, gate):
     stagger = arm in ('on', 'null')
     leading = case.depth + 128 * (arm == 'pitch')
@@ -181,8 +248,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('build', type=Path)
     parser.add_argument('raw', type=Path)
+    parser.add_argument('--strip', action='store_true')
     args = parser.parse_args()
     bundle, solutions = build_check(args.build)
+    if args.strip:
+        strip_check(args.build, bundle, solutions)
     count = 0
     for name, case in CASES.items():
         gate = json.loads((args.raw / name / 'gate.json').read_text())
