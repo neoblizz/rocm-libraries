@@ -33,9 +33,12 @@ done
 [ -n "$CSV" ] || CSV="$OUTDIR/uso_col_gate_${SET}.csv"
 LOGS="$OUTDIR/gate_logs"; mkdir -p "$LOGS"
 
-# shellcheck source=/dev/null
-source "$SCRIPT_DIR/gpu_busy_check.sh"
-gpu_busy_check || { echo "GPU busy, refusing to start" >&2; exit 1; }
+# Local GPU workload check by exact process name (pgrep -x), not by command line: the shared
+# gpu_busy_check.sh matches any command line that mentions hipblaslt-bench, including ssh
+# commands other sessions send to remote hosts. Mutual exclusion is the gpu-lock flock.
+if pgrep -x 'hipblaslt-bench|hipblaslt-test|rowcol_equivale|determinism_har|hipblaslt-seque' >/dev/null; then
+  echo "GPU busy (local hipblaslt workload running), refusing to start" >&2; exit 1
+fi
 [ -x "$HARNESS" ] || { echo "harness not built: $HARNESS" >&2; exit 1; }
 
 declare -a LIST=()

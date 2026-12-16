@@ -1,0 +1,232 @@
+#!/usr/bin/env python3
+"""Usage: uso_col_report.py ab AB.csv [--out CELLS.csv] [--arms col,uso1[,map0]]
+       uso_col_report.py gate GATE.csv [--out SUMMARY.csv]
+       uso_col_report.py args ARGS.csv
+
+Reduce the uso-column-mode measurements (notes/uso-column-mode.md). Offline, no GPU.
+
+ab   : per (cell, rep) deltas of each arm vs `base` from uso_col_bench.sh ab output. Each arm's
+       value is the median of its ABBA slots; base uses its two ABBA slots only; the noise pair
+       (nA, nB, both base) gives the null delta 100*(nB-nA)/base. Two retention rules are shown:
+       STRICT (every slot status=converged and cv<=0.20, the graph-delta rule) and ALL (cv<=0.20
+       only, sensitivity). The floor is reported two ways: median |null| (graph-delta's) and the
+       sample SD of the signed null deltas. Per cell (shape, tokens), the rep deltas are averaged
+       (geomean); a cell is "at parity" when |mean delta| <= max(floor_med, 2*SE) where SE is the
+       standard error of its rep deltas, and mean and min agree in sign when it is called.
+gate : per solution and arm, the bitwise verdicts: column clause, row clause, run-to-run, and
+       the cross-arm hash identities the predictions name (col == base on mapping-0 launches,
+       col == map0 on pinned mapping-1 launches), plus column-0 hash across token counts.
+args : decoded internalArg0 per arm; checks that `col` differs from `base` only in the mapping
+       bits and selects the same kernel.
+"""
+import argparse
+import collections
+import csv
+import math
+import statistics as st
+import sys
+
+CV_MAX = 0.20
+
+
+def geo(vals):
+    vals = list(vals)
+    return 100.0 * (math.exp(sum(math.log(1 + v / 100.0) for v in vals) / len(vals)) - 1)
+
+
+def ab(path, out, arms):
+    rows = [r for r in csv.DictReader(open(path))]
+    cells = collections.defaultdict(lambda: collections.defaultdict(list))
+    for r in rows:
+        key = (r["shape"], int(r["tokens"]), r["solution_index"], int(r["rep"]))
+        try:
+            v = (float(r["mean_us"]), float(r["min_us"]), float(r["cv"]), r["status"])
+        except ValueError:
+            v = None
+        cells[key][r["slot"]].append(v)
+
+    recs = []
+    for key, slots in sorted(cells.items()):
+        need = ["base", "nA", "nB"] + arms
+        if not all(s in slots and all(v is not None for v in slots[s]) for s in need):
+            continue
+        allv = [v for s in need for v in slots[s]]
+        if any(v[2] > CV_MAX for v in allv):
+            continue
+        strict = all(v[3] == "converged" for v in allv)
+        med = lambda s, i: st.median(v[i] for v in slots[s])
+        bm, bn = med("base", 0), med("base", 1)
+        rec = {"shape": key[0], "tokens": key[1], "solution_index": key[2], "rep": key[3],
+               "strict": int(strict), "base_mean_us": round(bm, 3), "base_min_us": round(bn, 3),
+               "null_pct": round(100.0 * (med("nB", 0) - med("nA", 0)) / bm, 3)}
+        for arm in arms:
+            rec[f"{arm}_mean_pct"] = round(100.0 * (med(arm, 0) - bm) / bm, 3)
+            rec[f"{arm}_min_pct"] = round(100.0 * (med(arm, 1) - bn) / bn, 3)
+        recs.append(rec)
+    if not recs:
+        print("no usable cells", file=sys.stderr)
+        return 1
+    if out:
+        with open(out, "w", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=list(recs[0].keys()))
+            w.writeheader()
+            w.writerows(recs)
+        print(f"wrote {out} ({len(recs)} rep-cells)")
+
+    total = len({(r["shape"], r["tokens"], r["solution_index"], r["rep"]) for r in [
+        dict(shape=k[0], tokens=k[1], solution_index=k[2], rep=k[3]) for k in cells]})
+    for label, sel in (("STRICT", [r for r in recs if r["strict"]]), ("ALL(cv<=.2)", recs)):
+        if not sel:
+            print(f"\n== {label}: none")
+            continue
+        nulls = [r["null_pct"] for r in sel]
+        fmed = st.median(abs(x) for x in nulls)
+        fsd = st.stdev(nulls) if len(nulls) > 1 else float("nan")
+        print(f"\n== {label}: {len(sel)} of {total} rep-cells retained; null delta: median |.| "
+              f"{fmed:.2f}%, SD {fsd:.2f}%, mean {st.mean(nulls):+.2f}%")
+        bands = collections.defaultdict(list)
+        for r in sel:
+            bands[r["tokens"]].append(r)
+        hdr = "".join(f" {a+' mean':>11} {a+' min':>10}" for a in arms)
+        print(f"{'tokens':>7} {'n':>4}{hdr}")
+        for tok in sorted(bands) + ["ALL"]:
+            g = sel if tok == "ALL" else bands[tok]
+            cols = "".join(f" {geo(r[a+'_mean_pct'] for r in g):>+10.2f}% {geo(r[a+'_min_pct'] for r in g):>+9.2f}%"
+                           for a in arms)
+            print(f"{str(tok):>7} {len(g):>4}{cols}")
+        within = {a: sum(abs(r[a + "_mean_pct"]) <= fmed for r in sel) for a in arms}
+        print("rep-cells with |delta| <= median floor: "
+              + ", ".join(f"{a} {within[a]}/{len(sel)}" for a in arms))
+        print("\nper cell (geomean over reps; parity = |mean| <= max(floor, 2*SE)):")
+        byc = collections.defaultdict(list)
+        for r in sel:
+            byc[(r["shape"], r["tokens"], r["solution_index"])].append(r)
+        print(f"{'shape':<20}{'tok':>5}{'idx':>7}{'n':>3}" + "".join(
+            f" {a:>8} {'+-2SE':>6} {'min':>7} {'verdict':>9}" for a in arms))
+        for c, g in sorted(byc.items()):
+            line = f"{c[0]:<20}{c[1]:>5}{c[2]:>7}{len(g):>3}"
+            for a in arms:
+                vals = [r[a + "_mean_pct"] for r in g]
+                m, mn = geo(vals), geo(r[a + "_min_pct"] for r in g)
+                se = st.stdev(vals) / math.sqrt(len(vals)) if len(vals) > 1 else float("nan")
+                band = max(fmed, 2 * se) if not math.isnan(se) else fmed
+                if abs(m) <= band:
+                    verdict = "parity"
+                elif (m > 0) != (mn > 0):
+                    verdict = "unclear"
+                else:
+                    verdict = "slower" if m > 0 else "faster"
+                line += f" {m:>+7.2f}% {2*se if not math.isnan(se) else 0:>5.2f} {mn:>+6.2f}% {verdict:>9}"
+            print(line)
+    return 0
+
+
+def gate(path, out):
+    rows = [r for r in csv.DictReader(open(path)) if r["rep"] != "0"]
+    norun = [r for r in csv.DictReader(open(path)) if r["rep"] == "0"]
+    by = collections.defaultdict(list)
+    for r in rows:
+        by[(r["shape"], int(r["tokens"]), r["solution_index"], r["arm"], r["clause"])].append(r)
+    summary = []
+    for (shape, tok, si, arm, clause), g in sorted(by.items()):
+        algos = {r["algo"] for r in g}
+        hashes = {r["hash"] for r in g}
+        summary.append({"shape": shape, "tokens": tok, "solution_index": si, "arm": arm,
+                        "clause": clause, "algo": "/".join(sorted(algos)), "reps": len(g),
+                        "uniform_all_reps": int(all(r["distinct"] == "1" for r in g)),
+                        "max_distinct": max(int(r["distinct"]) for r in g),
+                        "of": g[0]["of"], "first_diff": g[0]["first_diff"],
+                        "run_to_run_identical": int(len(hashes) == 1),
+                        "hash": g[0]["hash"], "col0": g[0]["col0"],
+                        "kernel_mt": next((t for t in g[0]["kernel"].split("_") if t.startswith("MT")), "")})
+    if out:
+        with open(out, "w", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=list(summary[0].keys()))
+            w.writeheader()
+            w.writerows(summary)
+        print(f"wrote {out}")
+    for r in norun:
+        print("NO RUN:", r["shape"], r["tokens"], r["solution_index"], r["arm"], r["clause"], r["kernel"])
+    print(f"\n{'arm':>5} {'clause':>6}  uniform/ran  run-to-run identical")
+    agg = collections.defaultdict(lambda: [0, 0, 0])
+    for s in summary:
+        a = agg[(s["arm"], s["clause"])]
+        a[0] += s["uniform_all_reps"]; a[1] += 1; a[2] += s["run_to_run_identical"]
+    for (arm, clause), (u, n, rr) in sorted(agg.items()):
+        print(f"{arm:>5} {clause:>6}  {u:>3}/{n:<3}        {rr}/{n}")
+    # cross-arm identities on the column clause
+    idx = {(s["shape"], s["tokens"], s["solution_index"], s["arm"], s["clause"]): s for s in summary}
+    print("\ncross-arm identity of full D (col clause input):")
+    pairs = [("col", "base"), ("col", "map0"), ("col", "uso1")]
+    for a1, a2 in pairs:
+        same = diff = 0; ex = []
+        for (shape, tok, si, arm, clause), s in idx.items():
+            if arm != a1 or clause != "col":
+                continue
+            o = idx.get((shape, tok, si, a2, clause))
+            if not o:
+                continue
+            if o["algo"] != s["algo"]:
+                ex.append(f"{shape}/{tok}: algo {s['algo']} vs {o['algo']}")
+            if o["hash"] == s["hash"]:
+                same += 1
+            else:
+                diff += 1
+        if same + diff:
+            print(f"  D({a1}) == D({a2}): {same}/{same+diff}" + (f"   (selection differs: {ex})" if ex else ""))
+    # column 0 across token counts (same solution index, same arm)
+    print("\ncolumn-0 hash across token counts (col clause; same solution; reported, out of gate scope):")
+    xt = collections.defaultdict(dict)
+    for s in summary:
+        if s["clause"] == "col" and s["solution_index"] != "-1":
+            xt[(s["shape"], s["solution_index"], s["arm"])][s["tokens"]] = s["col0"]
+    agg2 = collections.defaultdict(lambda: [0, 0])
+    for (shape, si, arm), d in xt.items():
+        if len(d) > 1:
+            agg2[arm][0] += int(len(set(d.values())) == 1); agg2[arm][1] += 1
+    for arm, (s_, n) in sorted(agg2.items()):
+        print(f"  {arm:>5}: column 0 identical at 128 and 512 tokens on {s_}/{n} (shape, solution)")
+    return 0
+
+
+def args(path):
+    rows = list(csv.DictReader(open(path)))
+    by = collections.defaultdict(dict)
+    for r in rows:
+        by[(r["shape"], r["tokens"], r["solution_index"])][r["arm"]] = r
+    print(f"{'shape':<20}{'tok':>5}{'idx':>7}  {'base':>11} {'col':>11} {'uso1':>11} {'map0':>11}  same-kernel  only-mapping-bits")
+    ok = 0
+    for k, d in sorted(by.items()):
+        b, c = d.get("base"), d.get("col")
+        if not b or not c:
+            continue
+        samek = b["kernel"] == c["kernel"]
+        bits = ""
+        if b["internalArg0"] and c["internalArg0"]:
+            x = int(b["internalArg0"], 16) ^ int(c["internalArg0"], 16)
+            bits = "yes" if (x & ~(0x7 << 29)) == 0 else f"NO (xor {x:#x})"
+            ok += int(samek and bits == "yes" and int(c["StaggerUMapping"]) == 0)
+        print(f"{k[0]:<20}{k[1]:>5}{k[2]:>7}  " + " ".join(
+            f"{d[a]['internalArg0'] if a in d else '':>11}" for a in ("base", "col", "uso1", "map0"))
+            + f"  {str(samek):>11}  {bits}   base map={b['StaggerUMapping']} SU={b['StaggerU']} sh={b['strideShift']}"
+            + f" MT={next((t for t in b['kernel'].split('_') if t.startswith('MT')), '')}")
+    print(f"\ncol = same kernel, only mapping bits changed, mapping 0: {ok}/{len(by)}")
+    return 0
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("what", choices=["ab", "gate", "args"])
+    ap.add_argument("csv")
+    ap.add_argument("--out")
+    ap.add_argument("--arms", default="col,uso1")
+    a = ap.parse_args()
+    if a.what == "ab":
+        return ab(a.csv, a.out, a.arms.split(","))
+    if a.what == "gate":
+        return gate(a.csv, a.out)
+    return args(a.csv)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
