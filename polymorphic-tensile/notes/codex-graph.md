@@ -2154,3 +2154,12 @@ Two **reader-only** issues reported, not bad historical data:
   blank passes E1: `tools/graph_core.py:check_guard` checks exact emptiness
   while `_host_int` strips whitespace then defaults. Align missing-value
   handling. A shape match is not launch evidence.
+
+**10:47 update.** At `d1899bc5606`, `tools/codex_graph_gates.py:verify_activity`
+matches all 12,312 newly published retained-term flags and 685 support
+counts against the earlier independent reconstruction. Removing just these
+fields gives the same prediction and fold data as `4b7f69db69d`.
+`d1899bc5606:notes/graph-core.md` §7.6 now uses the activity rule, calls out
+the problem-weight reversal and no-selection subset, and no longer treats
+identification as the only explanation. No change to decisions. Reproduce
+with `python3 tools/codex_graph_gates.py --check --precise`.

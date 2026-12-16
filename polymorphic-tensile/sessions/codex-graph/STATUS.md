@@ -26,14 +26,16 @@ Gated structure rho and absolute log vs zero: K-ring .318 .01246/.01122; cap .88
 
 Peer 4b7f69db69d: 24624 quotes to six decimal places, 893 bindings and 240 decisions reproduce; persistent and numeric guard regressions closed. Two reader-only issues sent at 10:35. All 30 CPU suite commands pass at e9441e5c838, then both gate precision versions and lint pass here.
 
+Acknowledged 10:42 reader audit; no evidence of bad archived values. All 31 CPU commands passed at 3716f960adf. Peer d1899bc5606 corrects selective denominators; --check --precise confirms 12312 activity flags and 685 support counts, no price or fold drift.
+
 Next: Check graph-core's final DONE revision, write final comparison and run history guard.
 
 Blockers: None. Peer completion is a finalization dependency, not a design input.
 
-Last-updated: 2026-12-16T10:36:22-08:00
+Last-updated: 2026-12-16T10:48:03-08:00
 
 Summary:
 Signed interval n720 rho .601, log .016905 narrowly beats .017027 zero; 246/706 vs 243.
 Equal problem weights reverse it: .02062 vs .01974. Both get 286/720 to 1 pp.
-2/39 active hits, only static gfx942:42 dominates. RDNA 143/149 signs but only 78/659 inside.
+Peer activity flags verified. Gated log .025800/.025656; problem weighting reverses it.
 58 common closed menus: priced original 1/14, interval 2/14, core and gated 0/14 active.

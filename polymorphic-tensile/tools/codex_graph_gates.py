@@ -20,6 +20,9 @@ from codex_graph_patterns import catalogue, replay_menus
 from codex_graph_scorecard import common_menus, guard_witnesses, matched, scoreboard
 
 
+ACTIVITY = 'd1899bc56068c8c83cedbc812ae536e47e7cb5ba'
+
+
 def contributions(item, constants, arm):
     if item.family == 'streamk+ws':
         return {'STREAMK': item.price(constants, arm)}
@@ -138,10 +141,29 @@ def record(evidence):
                 scope='audit of a retrospective peer diagnostic, not new observations or a dispatch rule')
 
 
+def verify_activity(panels, evidence):
+    path = 'graph/eval/predictions.csv'
+    current = records(ACTIVITY, path)
+    for line, before in records(PRECISE, path).items():
+        after = current.pop(line)
+        for (axis, arm), results in panels.items():
+            flag = after.pop(f'{axis}_gated_{arm}_active')
+            check(flag == str(int(results[before['mid']]['active'])), 'retained term flag ' + before['mid'])
+        check(after == before, 'non-flag prediction drift')
+    check(not current, 'new prediction rows')
+    support = {(row['fold'], row['arm'], row['term'] + '@' + row['regime']): row['problems'] for row in evidence}
+    updated = read_json('eval/folds', ACTIVITY)
+    for fold in updated:
+        for arm, values in fold['arms'].items():
+            for name, gate in values['gates'].items():
+                check(gate.pop('n_problems') == support.pop((fold['fold'], arm, name)), 'gate problem count')
+    check(not support and updated == read_json('eval/folds', PRECISE), 'non-count fold drift')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check', action='store_true')
-    parser.add_argument('--precise', action='store_true', help='also check six-decimal quotes and revised guards')
+    parser.add_argument('--precise', action='store_true', help='also check six-decimal quotes, guards and activity flags')
     args = parser.parse_args()
     if args.precise and not args.check:
         parser.error('--precise is read-only; pass --check')
@@ -153,6 +175,7 @@ def main():
         _, original = replay_folds(samples, prior, revision, exclude_null=True, decimals=decimals)
         panels, evidence, gated_price = reconstruct(samples, prior, revision, decimals)
         if args.precise:
+            verify_activity(panels, evidence)
             bound, corrections = bind(revision, records(revision, 'graph/measurements.csv'))
             check(len(bound) == 893 and not corrections, 'action bindings')
             catalogue(directory, samples, revision)
