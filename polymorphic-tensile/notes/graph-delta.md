@@ -498,7 +498,55 @@ The predictions here are **different from §6.2's**, and the report prints them 
   the §4.3 "second inert class" tested directly.
 - **Q3 `map1` ≈ `base`** — forcing the value the launch already had.
 
-<!-- PINRESULT -->
+12 pinned cells x 4 repeats; **23 of 48 usable** (same convergence rule as §6.2). Noise floor
+median **2.04%** — higher than §6.2's, because a pinned solution is not the one the heuristic
+would have chosen and several of these kernels are short and jittery. `[M]`
+
+| tokens | cells | `su0` | `map0` | `map1` |
+|---|---|---|---|---|
+| **128** | 10 | −0.82% | **−23.74%** | −0.21% |
+| 512 | 13 | +0.96% | −0.82% | −0.78% |
+| all | 23 | +0.18% | **−11.53%** | −0.53% |
+
+Per shape (geomean over reps), `map0`: `llama3-8b-gateup` 128 tok **−32.3%**, `llama3-70b-q` 128
+tok **−30.1%**, `llama3-8b-down` 128 tok **−20.0%**, `llama3-8b-kv` 512 tok **−12.9%**,
+`llama3-8b-q` 128 tok −7.5%; and on the other side `llama3-70b-gateup` 512 tok **+17.3%** (n=1).
+
+**Q2 confirmed, and it is the cleanest result here.** `su0` = **+0.18%** overall: switching the
+stagger off costs *nothing* on these pinned solutions, even though they carry `StaggerU=32`.
+`map1` agrees at −0.53%. That is the §4.3 "second inert class" measured directly — a mapping-1
+stagger on a token-skinny shape has `S = 1` or `2`, so it spreads nothing and is worth nothing.
+Contrast §6.2, where the same `su0` arm on mapping-0 solutions cost +16.1%. **Same parameter
+value, same kernel, opposite verdict, and the graph says why before the measurement: the driver
+axis.** `[M]`
+
+**Q1 — the flip is a large gain where it adds spread, with one informative exception.** At 128
+tokens, where `tiles_free1 = 1` and `tiles_free0` is 32-224, the flip takes `S` from 1 to 32 and
+buys **−23.7%** geomean across all four shapes measured there. That is the rewire doing exactly
+what the structure predicts. But the strict "never costs" form of Q1 **fails on one cell**:
+`llama3-70b-gateup` at 512 tokens came back **+17.3%** (n=1, so a single cell).
+
+That cell is worth more than its weight, because it is the counter-effect of §3.1 showing up
+where §3.1 says it should. There the operand shared across the new driving axis is the token
+matrix at `8192 x 512 x 2 B = 8 MiB`; inflating its residency window by `S = 32` gives ~256 MiB
+against a 64 MiB Infinity Cache, so the reuse the spread destroys costs more than the spread
+buys. The three next-largest shared footprints (`llama3-8b-down` 512 tok, `llama3-70b-q` 512 tok,
+`llama3-8b-gateup` 512 tok) are the other mildly-positive or flat cells, in footprint order. But
+the rule is **not clean**: `llama3-8b-down` at 128 tokens has an inflated footprint of ~112 MiB,
+also past the MALL, and still gains 20.0%. So the footprint term explains the direction of the
+exception without predicting it reliably.
+
+**What this changed in the model.** The guard in `tools/graph_delta.py` protected only against
+*losing* spread. The outlier shows added spread is not free either, so `options` now raises a
+`MEASURE FIRST` flag (and a separate `A.rewire-mapping (measure first)` verdict) when the flip
+increases `S` **and** the shared operand's inflated footprint passes the MALL — explicitly as a
+flag, not a refusal, because the threshold is uncalibrated. On the 550-entry risk set it fires on
+2 entries (0.4%); the other 175 flips are spread-*equal*, where the physical configuration is
+unchanged and the reuse term cannot move.
+
+**Net.** The rewire is free-or-better on 22 of 23 pinned cells and worth −23.7% in the 128-token
+band. The parity claim of §4.3 holds; the stronger claim "the flip never costs" does not, and
+the model now says where to check.
 
 ### 6.4 Numerics: does the rewire deliver the uniformity it claims?
 

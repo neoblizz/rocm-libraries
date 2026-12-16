@@ -81,6 +81,13 @@ CONST = {
         "src": "shared/origami/src/origami/hardware.cpp:321-331 (has_MALL() true for gfx1200/gfx1201)",
         "kind": "source",
     },
+    "gfx1201.mall_bytes": {
+        "value": 64 * 1024 * 1024,
+        "src": "public product specification for the Radeon RX 9070 XT (Navi 48): 64 MB Infinity "
+               "Cache. The repo confirms a MALL exists (hardware.cpp:321-331) but does not carry "
+               "its capacity; only L2 is read from the HIP device properties (hardware.cpp:35-58).",
+        "kind": "public-spec",
+    },
     "l2_line_bytes": {
         "value": 128,
         "src": "shared/origami/src/origami/origami.cpp:695-702 (L2_CACHE_LINE_BYTES, the stride-shift target)",
@@ -487,6 +494,7 @@ def classify(row, critical_axis):
     else:
         safe_map, safe_t, other_t = None, None, None
 
+    a_reuse_flag = False
     if safe_map is None:
         a_delta, a_note, a_ok = None, "both axes required: option A cannot apply", False
     else:
@@ -500,6 +508,18 @@ def classify(row, critical_axis):
             a_note = (f"flip mapping {sum_map}->{safe_map}: spread {s_now}->{s_safe}, "
                       f"no loss (driver axis has >= as many tiles)")
             a_ok = True
+            if s_safe > s_now:
+                # The flip ADDS spread.  Added spread is not free: it inflates the residency
+                # window of the operand shared across the new driving axis by up to a factor
+                # s_safe (section 3.1).  Where that inflated footprint passes the MALL the net
+                # can invert -- measured at +17.3% on one such cell (section 6.3).  The threshold
+                # is NOT calibrated, so this raises a flag for measurement rather than refusing.
+                shared_bytes = K * (N if safe_map == 0 else M) * bpe
+                a_reuse_flag = shared_bytes * s_safe > CONST["gfx1201.mall_bytes"]["value"]
+                if a_reuse_flag:
+                    a_note += ("; MEASURE FIRST: the flip adds spread and the shared operand's "
+                               f"inflated footprint ({shared_bytes * s_safe // (1 << 20)} MiB) "
+                               "passes the MALL, where the reuse term can invert the sign")
         else:
             # Spread falls from s_now to s_safe.  The loss is bounded by the full value of the
             # spread for this token band, scaled by the fraction of residues lost.
@@ -534,6 +554,10 @@ def classify(row, critical_axis):
     elif broken != "both" and critical_axis != "both" and broken != critical_axis:
         choice = "A.rewire-mapping (no-op)"
         guard = "apply: the shipped launch already keeps the critical axis uniform"
+    elif a_ok and a_reuse_flag:
+        choice = "A.rewire-mapping (measure first)"
+        guard = ("apply only after a check: the flip adds spread, and added spread costs reuse "
+                 "in this regime (section 3.1); the threshold is uncalibrated")
     elif a_ok:
         choice = "A.rewire-mapping"
         guard = "apply: predicted delta within the noise floor"
@@ -554,6 +578,7 @@ def classify(row, critical_axis):
         "critical_axis": critical_axis,
         "optionA_mapping": safe_map if safe_map is not None else "",
         "optionA_predicted_delta_pct": "" if a_delta is None else a_delta,
+        "optionA_reuse_flag": int(bool(a_reuse_flag)),
         "optionA_note": a_note,
         "optionB_gsu": b_gsu, "optionB_feasible": int(bool(b_ok)), "optionB_note": b_note,
         "removal_cost_pct_if_no_option": full_value,

@@ -231,6 +231,11 @@
       "src": "shared/origami/src/origami/hardware.cpp:321-331 (has_MALL() true for gfx1200/gfx1201)",
       "kind": "source"
     },
+    "gfx1201.mall_bytes": {
+      "value": 67108864,
+      "src": "public product specification for the Radeon RX 9070 XT (Navi 48): 64 MB Infinity Cache. The repo confirms a MALL exists (hardware.cpp:321-331) but does not carry its capacity; only L2 is read from the HIP device properties (hardware.cpp:35-58).",
+      "kind": "public-spec"
+    },
     "l2_line_bytes": {
       "value": 128,
       "src": "shared/origami/src/origami/origami.cpp:695-702 (L2_CACHE_LINE_BYTES, the stride-shift target)",
