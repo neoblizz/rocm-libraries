@@ -195,3 +195,104 @@ timed as a second cell of the same controlled test at no extra build. Its stagge
 
 Arms: `base`, `uso1`, `b4`/`b8`/`b16` (the regenerated GSU=g solution under uso 1) and `b8rt`
 (`--splitk 8` on the unmodified GSU-1 solution under uso 1; predicted equal to `b8` within noise).
+
+## 3. Launch arguments and bitwise gates (measured) `[M]`
+
+Build: own directory `~/pt-build/uso-column-mode/release` (recipe of `notes/baseline-gfx1201.md`
+plus the BLIS paths of `notes/su0-retune.md`), host change only. **All 309 files of the built
+`Tensile/library/gfx1201` are byte-identical to the shared baseline build**, so every solution
+index and code object is the shipped one. Unit tests: `hipblaslt-test` filters
+`RowUniformityStreamKRejection_pre_checkin.*` (23, including the new
+`UsoColumnOnlyKeepsStaggerOnMappingZero`), `aux_handle_test.*` (13) and
+`*aux_matmul_uniform_summation_order*`: all pass.
+
+### 3.1 What each arm launches (`uso_col_bench.sh args`, TENSILE_DB=0x8040)
+
+`bench/gfx1201/results/uso_col_args_{heur,pin}_gfx1201.csv`.
+
+| set | cells | `col` picks the same kernel as `base` | `col` differs from `base` only in the mapping bits | resolved mapping under `col` |
+|---|---|---|---|---|
+| heuristic strata (8 shapes x 128/512) | 16 | 16/16 | 16/16 (identical word: shipped mapping is already 0 everywhere) | 0 |
+| pinned shipped-mapping-1 (graph-delta pins) | 12 | 12/12 | 12/12 (`0x22200001` -> `0x02200001`; StaggerU 32, shift 2 kept) | 0 |
+
+`uso1` launches `0x00000001` everywhere (the incumbent clamp), `map0` launches the same word as
+`col` on all 12 pins. So the heuristic strata are a **null rewire** for `col` (P1) and the pins are
+the **real rewire** (P2), exactly as predicted; graph-delta §6.1's "mapping 0 on all eight cells"
+extends to all sixteen.
+
+### 3.2 Bitwise gates on exactly the timed solutions
+
+`bench/gfx1201/uso_col_gate.sh` with the shared `rowcol_equivalence_harness` (rebuilt against
+this build; it now also prints a column-0 hash), f16 TN, `--repeat 3` in one process, narrow
+fill. Pins are run at both 128 and 512 tokens with `--solution IDX` (24 runs: the reviewer's
+point 2 is closed — the four timing indices 10660, 10555, 9950, 10614 are now gated); the heuristic
+set runs the heuristic pick, which is the same kernel hipblaslt-bench timed on 16/16 cells.
+Summaries: `bench/gfx1201/results/uso_col_gate_{pin,heur}_summary_gfx1201.csv`.
+
+| set | arm | column clause uniform | row clause uniform | run-to-run identical (3 reps) |
+|---|---|---|---|---|
+| pins (24) | `base` | 12/24 | 24/24 | 24/24 |
+| | **`col`** | **24/24** | 1/24 | 24/24 |
+| | `map0` | 24/24 | 1/24 | 24/24 |
+| | `uso1` | 24/24 | 24/24 | 24/24 |
+| heuristic (16) | `base` | 16/16 | 1/16 | 16/16 |
+| | **`col`** | **16/16** | 1/16 | 16/16 |
+| | `uso1` | 16/16 | 16/16 | 16/16 |
+
+Cross-arm identities of the full output D: **D(col) == D(map0) on 24/24 pinned runs** and
+**D(col) == D(base) on 16/16 heuristic cells** — the two halves of P1/P2, bit for bit.
+
+**The gate passes: column (token) equivalence holds on every timed solution, at both token
+counts, with StaggerU on.** Details worth keeping:
+
+- *The control is order-sensitive where it must be.* `base` on the pins breaks the column clause
+  on exactly the 12 runs where `ceil(N/MT1) >= 2` (all the 512-token runs: MT1 = 128 or 256), with
+  `N/MT1` distinct column groups and the first difference at column `MT1` — the graph-delta
+  predictor, 24/24. So the narrow fill does expose a mapping-1 stagger, and `col`'s pass is not an
+  artifact of an order-insensitive input.
+- *The two row-uniform `col` cells are order-insensitive inputs, not exceptions.*
+  llama3-8b-kv 128 tok / 10614 (pin) and qwen2.5-7b-gateup 128 tok (heuristic) are row-uniform
+  under `col`, but there **every arm, including `base` and `uso1`, produces the same D** in row
+  mode: the stagger's order change does not change any bit for that fill. Row non-uniformity
+  under `col` is the expected price (axis theorem), seen on 23/24 and 15/16.
+- *The shipped heuristic launch is already column-uniform on all 16 strata cells* (it resolves
+  mapping 0). Without the mode that is an accident of selection, not a guarantee: the same
+  library ships mapping-1 solutions at these shapes (the pins), and `base` breaks columns on them.
+  Mode 2 turns the accident into a contract and repairs the mapping-1 launches without dropping the
+  stagger.
+- *Column 0 across token counts* (reported, outside the gate and outside scope): for each pinned
+  solution, column 0 of D is bitwise identical at 128 and 512 tokens in **every** arm (12/12),
+  including `base`. Expected: column 0 lives in N-tile 0, where a mapping-1 stagger is 0, and a
+  mapping-0 stagger does not depend on N. This is not a batch-invariance claim (only one fixed
+  solution was compared, and the heuristic picks different solutions at 128 and 512).
+
+### 5.3 The scoped device-library build (measured) `[M]`
+
+`bench/gfx1201/uso_col_optb_build.sh -g G`: two single-logic-file TensileLite libraries from this
+session's generator — `control` (the shipped GridBased `Alik_Bljk HHS ..._SHB_HA_S_SAB_SCD_SAV` file)
+and `gsuG` (the same file with **one** solution, file index 729 = full-library index 10613, changed
+`GlobalSplitU: 1 -> G`; `GlobalSplitUCoalesced` stays false, `MultipleBuffer`, everything else
+held). Built for G = 4, 8, 16 (about 47 s each, CPU).
+
+| check | result |
+|---|---|
+| `.co` code object | **byte-identical** between `control` and every `gsuG` |
+| assembly (`--keep-build-tmp`, 718 `.s` files) | identical (`diff -rq`) |
+| master/lazy/mapping `.dat` | identical |
+| per-type solution `.dat` | differs: solution 729 has `globalSplitU` G instead of 1, GA 2 in both |
+
+So the §5.1 claim holds as a measurement: **regenerating the incumbent at GSU>1 produces the same
+kernel**; the only thing a rebuild changes is the default GSU in the solution metadata. Launch
+arguments (`uso_col_optb_ab.sh -A`): `b4/b8/b16` launch the same GEMM kernel with
+`internalArg0 = 0x04/0x08/0x10` (GSU in the low byte, stagger fields 0) plus the
+`..._PostGSU{G}_VW4` reduction kernel; `b8rt` (`--splitk 8` on the unmodified GSU-1 solution)
+launches exactly the same pair with the same arguments as `b8`. The scoped `uso1` launch is
+bitwise identical to the full-library `uso1` launch of 10613 on both cells (row-mode hashes
+`66b4cb29...` and `8f4eb3de...` in both gate sets), so scoped index 729 is the incumbent.
+
+**Both-axis bitwise gate** (`bench/gfx1201/uso_col_optb_gate.sh`, harness `--solution 729`,
+3 repeats; `bench/gfx1201/results/uso_col_optb_gate_summary_gfx1201.csv`): on llama3-8b-down and
+qwen2.5-7b-down at 128 tokens, `b4`, `b8`, `b16` are **column-uniform 2/2, row-uniform 2/2 and
+run-to-run identical 2/2 at every G**, and every `bG` output differs from `uso1`'s (the split really
+reorders the sum; the pass is not a no-op). `base` breaks rows (16 and 29 distinct row groups),
+as the shipped mapping-0 stagger must. P5(a) holds.
