@@ -1,10 +1,16 @@
 #!/usr/bin/env bash
-# Usage: build.sh [--device-only]  (CPU only; use a fresh scratch tree for a new revision)
+# Usage: build.sh [--r2] [--device-only]  (CPU only; --r2 uses a separate scratch tree)
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 project=$(cd "$here/../../../projects/hipblaslt" && pwd)
-root=$HOME/pt-build/codex-remap
-logs=$HOME/pt-data/codex-remap
+export REMAP_SESSION=codex-remap
+if [[ ${1:-} == --r2 ]]; then
+    REMAP_SESSION=codex-remap-r2
+    shift
+fi
+[[ $# == 0 || ( $# == 1 && $1 == --device-only ) ]]
+root=$HOME/pt-build/$REMAP_SESSION
+logs=$HOME/pt-data/$REMAP_SESSION
 release=$root/release
 mkdir -p "$logs" "$root"
 export PATH="$HOME/.local/bin:/usr/local/bin:/opt/rocm/bin:/usr/bin:/bin" ROCM_PATH=/opt/rocm

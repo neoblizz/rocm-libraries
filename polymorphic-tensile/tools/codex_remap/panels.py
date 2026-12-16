@@ -5,6 +5,7 @@ import argparse
 import difflib
 import hashlib
 import math
+import os
 import re
 import shutil
 import subprocess
@@ -20,8 +21,10 @@ if not __debug__:
     raise RuntimeError("verification requires Python assertions; do not use -O")
 
 
-BUILD = Path.home() / "pt-build/codex-remap"
-DATA = Path.home() / "pt-data/codex-remap"
+SESSION = os.environ.get("REMAP_SESSION", "codex-remap")
+assert SESSION in ("codex-remap", "codex-remap-r2")
+BUILD = Path.home() / "pt-build" / SESSION
+DATA = Path.home() / "pt-data" / SESSION
 DENSE = BUILD / "release/Tensile"
 PANEL = BUILD / "panel"
 SOURCE = BUILD / "release/tensilelite-generator/python"
