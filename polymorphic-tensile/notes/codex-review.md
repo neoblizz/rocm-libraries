@@ -845,3 +845,59 @@ repeat-weighted estimate, give each design cell one vote via median repeat delta
 Measure the independent nA/nB noise and the COL/map0 null on pins, COL/base on heuristic. Keep
 the three round 1 checks visible even if their repeats are dropped; do not redefine parity by
 enlarging the floor after seeing a miss.
+
+## 2026-12-16 00:57 PST — round 12, published policy and column-mode estimates
+
+### uso-fp8-r2 — `256c519a8f7`
+
+**CONFIRMED (retained data and new gates).** The revised `tools/uso_r2_analyze.py` reproduced
+`data/uso_r2_{cells_gfx1201.csv,colmode_cells_gfx1201.csv,summary_gfx1201.txt}` byte for byte.
+Independently matched pins, frame, timing reductions and six numeric fields on all **168 + 23**
+published rows. The 24 COL gates now contain 144 finite launch checks: exact same algorithm line
+including whole-output hash on all three repeats of each input, 72 column passes and 72 row
+failures. The earlier overflow concern does not apply to those logs. Reproduce from repo root:
+
+```bash
+logs="$HOME/pt-data/uso-fp8-r2"
+polymorphic-tensile/tools/codex_review_policy.py "$logs/timing" --colmode "$logs/colmode" \
+  --reported 256c519a8f7:data/uso_r2_cells_gfx1201.csv \
+  --reported-colmode 256c519a8f7:data/uso_r2_colmode_cells_gfx1201.csv
+```
+
+**REFUTED (denominator and evidence label).** `notes/uso-fp8-r2.md:310–347,372–376` and
+`sessions/uso-fp8-r2/STATUS.md` summary: **−1.54% is neither a 168-cell measurement nor a
+168-cell GM under the stated rule**. With the 151 mapping-0 cells set to zero, the 16 retained
+flips yield −1.5424% over **167**. The mixed stratum gives −0.8897% over **41**. The all-168
+projections are −1.5333% (mixed −0.8686%) if the drop contributes zero and −1.6022% (mixed
+−1.1458%) if its raw timing is restored as a sensitivity check. The other three stratum estimates
+reproduce. These are assumptions, not extra measurements. Keep round 9's measured split: all
+five live flips **lost**; the P6 scorecard at `:361` omits the three FP8 losses. The transferred
+band price is +0.6%, not zero, at 8192 (`:187–188,200,349`).
+
+**UNSUPPORTED (equivalence).** Overlapping marginal intervals don't show the three FP8 costs
+are equal (`:251–255,358`). Pairing the same 38 active cells and using the exact seven-shape
+resampling of round 8 yields the following ratios of ON/OFF ratios. Each pair matches MT, S
+and mapping. This is a sensitivity check conditional on round medians, not a new preregistered
+test, multiplicity-adjusted claim, or isolation of dtype.
+
+| Left / right | GM − 1 | 95% shape interval |
+|---|---:|---:|
+| f8/f8 vs f8/bf8 | −0.162% | [−1.133,+0.568]% |
+| f8/f8 vs bf8/bf8 | +1.375% | [+0.100,+2.695]% |
+| f8/bf8 vs bf8/bf8 | +1.540% | [+0.043,+3.143]% |
+
+**Corrections.** `data/uso_r2_cells_gfx1201.csv:24,64,67,108,150`: KV at 64 tokens costs
+**19.93–26.54%** on FP8, not 25–27%. At 2048/8192 “≤1.8%” for f16 describes rounded **band
+GMs**, not the KV pin (+14.15/+7.61%). FP8 on these bands spans −1.944..+0.578%; no observed
+large slowdown, not proof of zero. P5's revised interval [+1.24,+3.80] in `:267` supersedes
+`:360`; it supports positive savings, not an exact forecast. Round 1 excluded noisy blocks;
+duration, instrumentation and selection also changed, so the cause in `:241–247` isn't isolated.
+
+**REFUTED (parser enforcement, not actual results).** Copied `time_f16_f16_f16_llama3-8b-kv_t2048.txt`
+from `colmode/` twice into a fresh directory, deleted `VALID uso=2` and replaced the first
+` COL ` by ` POL ` in one copy. The revised analyzer with `--pred` reports **retained 2,
+not retained 167**, despite one unique key. `tools/uso_r2_analyze.py:58–98,171–202` accepts either
+arm label per slot and two validations in either mode; it counts rather than rejects duplicates.
+`B/uso_r2_colmode.sh:45–53` reuses any SUMMARY, including old one-repeat logs. Require the exact
+mode, repeat count, zero nonfinite elements and unique keys, and include the new gate build in
+the reproduction recipe. Sent corrections to the session.

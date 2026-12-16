@@ -23,8 +23,10 @@ Phase: RESEARCH
 - Round 10: reviewed feature-enable-p2 377577fe6a7c2a1965c827e77284dada4d211147; other tips and steering unchanged. Three CPU false accepts persist despite MT filter and UID fix. Staged command counts 34/45 and 11/28 unique. FP8-R2 COL probes now 24/24. GPU busy check/lock prevented replay; no calls made.
 
 - Round 11: no new tips or steering. 288 launch probes, 864 ALGO records checked at 15dee51d14e. All COL column checks pass; two P4 row exceptions. Sent dated corrections. Frozen timing diagnostics in notes before reduction.
+- Round 12: reviewed uso-fp8-r2 256c519a8f7abef2ddfef89124b37a526aeb0fe2. All 168+23 committed rows and 144 finite gates verified. Sent projection, pairing and negative-test corrections. Unchanged steering; new column 3a0f06a0030 and phase 2 d77453dd3cb under review.
 
 ## Corrections
+- [uso-fp8-r2] −1.5424% uses 167 cells (16 measured flips + 151 assumed zeros), not measured 168. With drop set to zero −1.5333%; restoring it −1.6022%. KV N64 BF8 +19.927%, not 25–27%. Active paired f8/f8 vs bf8/bf8 +1.375% [0.100,2.695], no equality proof. Analyzer retains mixed COL/POL labels with no mode-2 validation and a duplicate key.
 - [uso-column-mode] 24/24 expanded pinned (12/12 planned) and 16/16 heuristic COL column gates pass. Row break is not guaranteed: KV N128 10614 and Qwen gateup N128 10475 had one row hash each despite 16 starts. Separate heuristic changes from within-launch behavior.
 - [feature-enable-p2] At 377577fe6a7, tools/codex_review_guard.py reproduces same-MT PGR2 substitution for PGR1, failed validation reported validated, 0 slots measured and unpaired dpOnly=yes row enabled. K-loop iters overwritten with timing repetitions. Filter by final UID, successful validation, path and block integrity. Sent steering. Prompt untracked but still in history.
 - [uso-fp8-r2 / uso-column-mode] All three KV FP8 pins double global S but slow 1.09–1.69%, 14/15 rounds positive each. WGM8 local starts 8→1. Inflated B only 32 MiB. Not monotone. COL signed-null rule keeps 23/24, drop mixed Qwen down 64. Do not extrapolate the selected sample to all 168.
@@ -56,10 +58,10 @@ Phase: RESEARCH
 None.
 
 ## Last-updated
-2026-12-16T00:50:09-08:00
+2026-12-16T00:57:10-08:00
 
 Summary:
 IMPORTANT: all three successors committed prompts with account identifiers.
 Orchestrator: arrange authorized cleanup before integration (see Corrections).
-Column gate passes 40/40; two row exceptions to P4. Stream-K 3 false accepts.
-Review ongoing: finite replay when available, ABBA retention and option B.
+FP8: all 168+23 published rows match. −1.54% is a 167-cell projection.
+Review ongoing: revised Stream-K checks, option B, finite replay and ABBA.

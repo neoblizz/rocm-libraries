@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_policy.py ~/pt-data/uso-fp8-r2/timing [--reported COMMIT:CSV] [--colmode DIR]
+"""Usage: codex_review_policy.py TIMING [--reported COMMIT:CSV] [--colmode DIR] [--gatepins DIR]
 
 Check the frozen panel, not a glob of whichever cells survived. The optional
 CSV path is relative to polymorphic-tensile/. All deltas are percentages.
@@ -7,7 +7,7 @@ CSV path is relative to polymorphic-tensile/. All deltas are percentages.
 
 import argparse
 from collections import Counter
-from itertools import combinations_with_replacement
+from itertools import combinations, combinations_with_replacement
 import math
 from pathlib import Path
 from statistics import mean, median, stdev
@@ -143,25 +143,32 @@ def panel(label, rows):
               for row in rows), sum(row['host'] is not None for row in rows))
 
 
-def active_contrast(rows, stratum):
+def active_contrast(rows, stratum, reference=DTYPES[0]):
     pairs = []
     for (shape, _), group in groups(rows, 'shape', 'tokens').items():
         active = {row['stratum']: row for row in group if row['active']}
-        if stratum in active and DTYPES[0] in active:
-            left, right = active[stratum], active[DTYPES[0]]
+        if stratum in active and reference in active:
+            left, right = active[stratum], active[reference]
             pairs.append(dict(shape=shape, value=ratio(100 + left['delta_on'], 100 + right['delta_on']),
                               same_mt=left['mt'] == right['mt'],
                               same_driver=all(left[key] == right[key] for key in ('map_OFF', 's_now'))))
     interval = shape_interval(pairs, lambda item: item['value'], lambda item: 0.)
-    print('active', stratum, len(pairs), 'GM %, 95% shape interval, same MT, same mapping & S',
+    print('active', stratum, 'vs', reference, len(pairs), 'GM %, 95% shape interval, same MT, same mapping & S',
           *(f'{value:.3f}' for value in (geo(item['value'] for item in pairs), *interval)),
           sum(item['same_mt'] for item in pairs), sum(item['same_driver'] for item in pairs))
 
 
-def axis_gate(root, row, kernel, axis):
-    path = root / filename(row, 'gate_' + axis)
-    header, result, summary = path.read_text().splitlines()
+def axis_gate(root, row, kernel, axis, mode, repeats):
+    prefix = f'gate_{axis}' if mode == 2 else f'gate_{axis}_uso{mode}'
+    path = root / filename(row, prefix)
+    header, *launches, summary = path.read_text().splitlines()
     require(header == '# pin=' + row['pin'], path.name)
+    if repeats == 1:
+        result, = launches
+    else:
+        require(len(launches) == 2 * repeats, path.name)
+        require(launches[::2] == [f"NONFINITE {row['pin']} 0"] * repeats, path.name)
+        result, = set(launches[1::2])
     label, index, count, of, extent, *rest = result.split()
     size = row['tokens'] if axis == 'col' else row['N_out']
     require((label, index, of, extent) == ('ALGO', row['pin'], 'of', size), path.name)
@@ -170,7 +177,7 @@ def axis_gate(root, row, kernel, axis):
     uniform = int(count) == 1
     require(fields['name'] == kernel and 1 <= int(count) <= int(size), path.name)
     require(first == -1 if uniform else 0 < first < int(size), path.name)
-    expected = dict(mode=axis, dtype=row['stratum'].replace('->', '/'), layout='TN', uso='2', fill='wide',
+    expected = dict(mode=axis, dtype=row['stratum'].replace('->', '/'), layout='TN', uso=str(mode), fill='wide',
                     M=row['N_out'], K=row['K'], N=row['tokens'], ran='1', uniform=str(int(uniform)),
                     nonuniform=str(int(not uniform)), refused='0')
     require(summary.startswith('SUMMARY ') and dict(field.split('=', 1) for field in summary.split()[1:])
@@ -178,7 +185,29 @@ def axis_gate(root, row, kernel, axis):
     return uniform
 
 
-def column_panel(root, baseline, design):
+def off_gates(root, baseline, design):
+    totals = Counter()
+    for row in design:
+        passed = axis_gate(root, row, read_probe(baseline, row), 'col', 0, 2)
+        totals[row['map_OFF'], int(row['s_now']) > 1, passed] += 1
+        if not passed:
+            print('OFF column failure', row['shape'], row['tokens'], row['stratum'], row['pin'])
+    print('OFF mapping, active, column uniform', dict(totals))
+
+
+def projections(design, rows):
+    for label in ('ALL', *DTYPES):
+        count = sum(label in ('ALL', row['stratum']) for row in design)
+        subset = [row for row in rows if row['label'] != 'control' and label in ('ALL', row['stratum'])]
+        kept = [row['delta'] for row in subset if row['kept']]
+        assumed = [0.] * (count - len(subset))
+        missing = [0.] * (len(subset) - len(kept))
+        print('COL projection', label, 'measured flips, assumed, dropped', len(kept), len(assumed), len(missing),
+              'GM % excluding, zero-filling, restoring drops',
+              *(f'{geo(values + assumed):+.4f}' for values in (kept, kept + missing, [row['delta'] for row in subset])))
+
+
+def column_panel(root, baseline, design, reported=None, repeats=3):
     rows = []
     for row in design:
         if row['map_OFF'] == '0' and (row['stratum'], row['tokens']) != (DTYPES[1], '128'):
@@ -187,13 +216,12 @@ def column_panel(root, baseline, design):
         probed = (root / filename(row, 'probe')).exists()
         if probed:
             require(read_probe(root, row, column=True) == kernel, row['pin'])
-        axes = {axis: axis_gate(root, row, kernel, axis) for axis in ('col', 'row')}
+        axes = {axis: axis_gate(root, row, kernel, axis, 2, repeats) for axis in ('col', 'row')}
         blocks, host = parse(root, row, baseline)
         reduced = reduce_cell(row, blocks, host)
         off, column = ([block[pos] for block in blocks for pos in pair] for pair in ((0, 7), (2, 5)))
         label = 'control' if row['map_OFF'] == '0' else ('active' if reduced['active'] else 'inert')
-        record = dict(row, **axes, probed=probed, label=label, delta=reduced['delta_pol'],
-                      null=reduced['null'], floor=reduced['floor'], kept=reduced['kept'],
+        record = dict(reduced, **axes, probed=probed, label=label, delta=reduced['delta_pol'],
                       average=ratio(mean(column), mean(off)), minimum=ratio(min(column), min(off)))
         rows.append(record)
         if label == 'active' or not record['kept']:
@@ -206,6 +234,9 @@ def column_panel(root, baseline, design):
                   *(sum(value > 0 for value in series) for series in contrasts),
                   *(f'{median(contrasts[0][start:start + 5]):+.3f}' for start in range(0, ROUNDS, 5)))
     require(len(rows) == 24, 'column panel')
+    if reported:
+        compare(reported, [row for row in rows if row['kept']])
+    projections(design, rows)
     print('COL column/row uniform, probed', Counter((row['col'], row['row'], row['probed']) for row in rows))
     for label, sample in [('full', rows), ('kept', [row for row in rows if row['kept']])]:
         for (group,), subset in groups(sample, 'label').items():
@@ -222,7 +253,12 @@ def main():
     parser.add_argument('timing', type=Path)
     parser.add_argument('--reported')
     parser.add_argument('--colmode', type=Path)
+    parser.add_argument('--reported-colmode')
+    parser.add_argument('--original-gates', action='store_true', help='single-repeat legacy COL logs')
+    parser.add_argument('--gatepins', type=Path, help='all 168 two-repeat OFF column logs')
     args = parser.parse_args()
+    if (args.reported_colmode or args.original_gates) and not args.colmode:
+        parser.error('column report and gate format require --colmode')
     design = table(FORECAST, 'data/uso_r2_predictions_gfx1201.csv')
     require(len(design) == len(groups(design, 'stratum', 'shape', 'tokens')) == 168, 'panel')
     rows = [reduce_cell(row, *parse(args.timing, row)) for row in design]
@@ -230,7 +266,9 @@ def main():
     if args.reported:
         compare(args.reported, kept)
     if args.colmode:
-        column_panel(args.colmode, args.timing, design)
+        column_panel(args.colmode, args.timing, design, args.reported_colmode, 1 if args.original_gates else 3)
+    if args.gatepins:
+        off_gates(args.gatepins, args.timing, design)
     print('host fields (present, kept)', Counter((row['host'] is not None, row['kept']) for row in rows),
           'max host/GPU', max((row['host'] for row in rows if row['host'] is not None), default=None))
     print('inert (retained, violates P2)', Counter((row['kept'], row['violation']) for row in rows if not row['active']))
@@ -241,6 +279,8 @@ def main():
         panel(label, sample)
         for stratum in DTYPES[1:]:
             active_contrast(sample, stratum)
+    for left, right in combinations(DTYPES[1:], 2):
+        active_contrast(kept, left, right)
     for (label,), sample in groups(kept, 'stratum').items():
         panel(label, sample)
         print('bands', *(f"{tokens}:{len(band)}:{geo(row['delta_on'] for row in band):+.2f}"
