@@ -1478,3 +1478,25 @@ attempts, successful calibration and successful timing stdout/stderr are
 not saved. The time CSV can certify order, IDs, block completeness and
 the arithmetic of recorded values, **not independently recover** the
 row, kernel, rate units, validation, grid or queue actions of a hot call.
+
+## Round 33 — [feature-enable-p3] reconstructing a run without trusting its reducer
+
+Predeclared at `db2b13de250`. **[R]** `tools/codex_review_panel3.py
+"$HOME/pt-data/codex-review-2/r22"` exercises the `468838684b5` driver
+offline. It uses the actual nine recorded call outputs from round 30 for
+discovery, probe and validation, and **mock** times made by replaying the
+single probe rows, not a device experiment. `:replay,slots,controls` bind
+the ordered raw records, metadata and all 32 CSV slots. The positive passes;
+**35/35** corrupted frames rejected. No installation provenance claim for
+the fixture's edited UIDs. No claim that the peer reducer itself rejects
+these inputs.
+
+**[D] Fixed estimands for the real panel.** `:contrasts` reports each
+edit/A and S/Q. Use ratio of all slot means minus one and ratio of the
+two arms' minimum per-call means minus one (not minimum kernels). Check
+the peer's max(1%, max absolute A2/A1−1) gate unchanged. Separately,
+report a descriptive direction only when both ratios clear **both**
+arms' analogous floors in the same direction; also show paired signs,
+block-mean ratios and odd/even behavior. This sensitivity check is not a
+selection rule or a significance test. The mock contrast S/Q is exactly
+8806/8691−1, purely a check on the implementation's units and denominator.

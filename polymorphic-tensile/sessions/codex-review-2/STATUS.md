@@ -80,6 +80,8 @@ Phase: RESEARCH
 - Before exercising the reader: archive controls = 24 phase 2 SK3 summaries restricted to the phase 3 frame, only recorded validations (expect old 942:38 edit fail and 20 size skip), plus the phase 3 cell 11 fixture. Challenge missing, reordered and contradictory fields, paired wrong grid, queue count, CPU rate, UID, stride, timer, allclose, summary on validation, absent row and trailing failure. Timed raw calls not persisted by 468838684b5 cannot be fully revalidated from CSV alone.
 - Round 32: cell 11 nine positives, 17/17 new reader negatives rejected. Legacy A/SK3 row controls 48 probes, 45 validated, 1 expected failure and 2 skipped; old logs lack per-call listings. No new device evidence. No steering.
 - Before cross-file reconstruction: use strict CSV headers and values, independent compiled IDs or label weaker source-only proof, raw probe/summary/validation agreement, fixed ordered slots and matched repeats. Predeclare mutations for duplicate/omitted/reordered rows and columns, plausible but wrong index/UID, nonfinite or partial time, stale summary or validation and mismatched timer. No choosing between runs or inventing timing data for missing slots.
+- Round 33: mocked driver through slot replayer, 32 synthetic timing slots and 35/35 malformed frames rejected. Precommitted descriptive both-arm floors, paired signs and even/odd contrast sensitivity. No new tips or steering.
+- Before merged remap review: cross-check parity vs a ±1% operational band, per-pin bitwise proof and packing amortization for the three exact incumbents as defined in notes/codex-remap-r2.md. Reconcile saved points with uncertainty and compare a packed arm against the matched control, not a substitution. No new GPU runs.
 
 ## Corrections
 - [feature-enable-p3] 468838684b5: round 30 dynamic --protocol enables 14/18 synthetic faults. Includes UID zero/overflow, missing swizzle verification, impossible allclose, wrong CPU units and internally paired but wrong grid. Actual 11 fixture passes separate tools/codex_review_fe3log.py; not evidence of useful transfers.
@@ -115,10 +117,10 @@ Prepare fail-closed independent raw replays. Refresh tips each round, then reche
 None.
 
 ## Last-updated
-2026-12-16T05:38:00-08:00
+2026-12-16T05:39:42-08:00
 
 Summary:
 RESEARCH: two targets DONE; phase 3 BENCH at 468838684b5.
-Independent reader: 9 real calls pass, 17/17 corruptions rejected.
-Phase 2 controls agree; no new raw phase 3 panel yet.
-Next: bind raw logs and timing slots, recompute S/Q and S/A.
+Slot replayer: 32 mock slots, 35/35 corruptions rejected.
+No real phase 3 panel archive locally yet.
+Next: merged parity claims, actual paired contrasts on arrival.

@@ -1,0 +1,197 @@
+#!/usr/bin/env python3
+"""Usage: codex_review_panel3.py R22 (CPU-only record binding and synthetic slot tests)."""
+
+import argparse
+from contextlib import redirect_stdout
+import csv
+from io import StringIO
+from math import isfinite
+from pathlib import Path
+import re
+from statistics import mean
+import sys
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+from codex_review_guard import load, write_rows
+from codex_review_phase3 import ARMS, keyed
+from codex_review_queue import require
+from codex_review_records import IDS, PREFIX, call, inputs, problem, schedule, show
+from codex_review_remote import ordered_times, paired
+
+
+TIME_KEYS = 'cell arm block pos us iters index uid'.split()
+REVISION = '468838684b5'
+COMMON = '--rotating 512 --workspace 134217728'
+
+
+def read(path, columns=None):
+    with path.open(newline='') as stream:
+        header, *rows = csv.reader(stream, strict=True)
+    require(header and len(header) == len(set(header)) and all(re.fullmatch(r'[A-Za-z0-9_]+', key) for key in header),
+            'missing, duplicate or malformed column')
+    require(columns is None or header == columns, 'wrong schema')
+    require(all(all('\n' not in field and field.strip() == field for field in row) for row in rows), 'bad values')
+    return [dict(zip(header, row, strict=True)) for row in rows]
+
+
+def check_fields(row, expected, label):
+    for key, value in expected.items():
+        require(row.get(key) == str(value), (label, key, 'missing or mismatched'))
+
+
+def slots(meta, times, arms, pins, repeats):
+    cell = meta['cell']
+    require(repeats >= 4 and 10 <= int(meta['iters']) <= 2000 and str(int(meta['iters'])) == meta['iters'],
+            (cell, 'iterations'))
+    expected = 2 * repeats * len(arms)
+    check_fields(meta, dict(status='measured', arms=' '.join(arms), n_timings=expected, n_timings_expected=expected,
+                            repeats=repeats), cell)
+    require(len(times) == expected, (cell, 'slot count'))
+    for row in times:
+        require(row['arm'] in arms, 'unexpected arm')
+        pin = pins[row['arm']]
+        check_fields(row, dict(cell=cell, index=pin['index'], uid=pin['uid'], iters=meta['iters']), 'time')
+        require(re.fullmatch(r'\d+(?:\.\d+)?(?:[Ee][+-]?\d+)?', row['us']) and isfinite(float(row['us'])), 'us')
+    return ordered_times(times, list(arms), repeats, meta['iters'])
+
+
+def contrasts(samples):
+    for reference, edit in [('inc', arm) for arm in samples if arm != 'inc'] + [('sk4', 'sk4_ws')]:
+        stats, blocks = paired(samples[reference], samples[edit])
+        reverse, _ = paired(samples[edit], samples[reference])
+        limit = max(stats['floor_used'], reverse['floor_used'])
+        deltas = [stats['meas_delta_mean'], stats['meas_delta_min']]
+        stats.update(edit_noise=reverse['aa_noise_maxabs'], both_floor=limit,
+                     direction='win' if max(deltas) < -limit else 'loss' if min(deltas) > limit else 'unclear',
+                     faster=sum(ratio < 0 for ratio in blocks), block_mean=mean(blocks),
+                     even_mean=mean(blocks[::2]), odd_mean=mean(blocks[1::2]))
+        yield reference, edit, stats, blocks
+
+
+def replay(meta, times, text, arch, cell, data, pins, repeats, *, cap=None, env='', common=COMMON):
+    emitted, frozen, commands = data
+    source = str(11 if cap is not None else cell)
+    arms = ARMS if cap is None else ('inc', 'sk4', 'sk4_ws')
+    require(set(arms) == set(pins) and all(len({pins[arm][key] for arm in arms}) == len(arms)
+                                          for key in ('index', 'uid', 'name', 'kernel')), 'arm coverage or collision')
+    command = commands[int(source)]
+    if cap is not None:
+        require(cell == 111 and arch == 942 and env, 'missing cap protocol')
+        command = command.replace('-m 2 -n 512 -k 25600 ', '-m 304 -n 1024 -k 16384 ')
+    request = problem(command)
+    check_fields(meta, dict(cell=cell, parser='paren-aware-v2', env=env, common=common, inc_listings=1,
+                            n_solutions_listed=1), 'metadata')
+    require(not any(value for key, value in meta.items() if key.endswith(('_why', '_missing'))), 'refusal')
+    start, *sections = text.split('## ')
+    actions = ['discover'] + [f'{action} {arm}' for action in ('summary', 'validate') for arm in arms]
+    require(not start and len(sections) == len(actions), (cell, 'raw call count'))
+    for action, section in zip(actions, sections, strict=True):
+        header, block = section.split('\n', 1)
+        require(header == action + ' rc=0', (cell, 'order or return code', header[:30]))
+        arm = 'inc' if action == 'discover' else action.split()[1]
+        pin = pins[arm]
+        item = emitted[source, arm]
+        require(pin['kernel'] == item['symbol'] and pin['name'].replace('_K1_', '_') == item['name'].replace('_K1_', '_'),
+                (cell, arm, 'build vs CPU'))
+        checked = {key.removeprefix(arm + '_'): value for key, value in meta.items() if key.startswith(arm + '_')}
+        check_fields(checked, dict(index=pin['index'], uid=pin['uid'], kernel=item['name'], symbol=pin['kernel'],
+                                   probe_ok=1, rc=0, valid='pass', n_summaries=int(arm != 'inc')), (cell, arm))
+        fields = None
+        if action.startswith('summary') and arm != 'inc':
+            fields = schedule(frozen[source,], arch, arm, int(item['occupancy']), cap)
+            policy = 'StaticGrid' if arm == 'sk3' else 'DynamicWorkQueue'
+            check_fields(checked, dict(summary_ok=1, sk_ran=1, launched=pin['kernel'], launched_ok=1,
+                                       strategy='StreamK', requested=policy, effective=policy), (cell, arm))
+            check_fields(checked, {key.split('(')[0]: val for key, val in fields.items()}, (cell, arm))
+        validate = action.startswith('validate')
+        values = call(block, arch, pin, request, validate, fields)
+        if validate:
+            require(checked['norm_error'] == values['norm_error'], (cell, arm, 'norm disagrees'))
+    return slots(meta, times, arms, pins, repeats)
+
+
+def mock(folder, root, data):
+    runner = load(folder, REVISION, 'bench/remote/fe2_run.py')
+    fixture = show(REVISION, 'polymorphic-tensile/tools/fixtures/fe3_cell11_gfx942.log').decode()
+    pins = {}
+    for offset, (arm, code) in enumerate(zip(ARMS, IDS, strict=True)):
+        item = data[0]['11', arm]
+        pins[arm] = dict(index=str(24 + offset), uid=code, name=item['name'], kernel=item['symbol'])
+
+    def bench(command, env=None, timeout=0):
+        require(command[0] == 'mock', 'unmocked command')
+        if 'all' in command:
+            action = 'discover'
+        else:
+            arm = ARMS[int(command[command.index('--solution_index') + 1]) - 24]
+            action = ('validate ' if '--verify_strict' in command else 'summary ') + arm
+        block = fixture.split(f'## {action} rc=0\n')[1].split('## ')[0]
+        output, token, err = block.partition(PREFIX)
+        return 0, output.rstrip('\n') + '\n', token + err if env and 'TENSILE_DB' in env else '', 0
+
+    output = folder / 'run'
+    args = ['mock', '--bench', 'mock', '--only', '11', '--cells', str(root / 'panel/cells942.txt'),
+            '--out-dir', str(output)]
+    with (redirect_stdout(StringIO()), patch.object(sys, 'argv', args), patch.object(runner, 'run', side_effect=bench),
+          patch.object(runner.time, 'sleep')):
+        require(runner.main() == 0, 'driver')
+    return output, pins
+
+
+def controls(root, folder):
+    data = inputs(root, 942)
+    output, pins = mock(folder, root, data)
+    meta, = read(output / 'meta.csv')
+    times = read(output / 'timing.csv', TIME_KEYS)
+    raw = (output / 'logs/cell11.log').read_text()
+    args = (942, 11, data, pins, 4)
+    samples = replay(meta, times, raw, *args)
+    values = keyed([dict(ref=ref, arm=arm, **stats) for ref, arm, stats, _ in contrasts(samples)], 'ref', 'arm')
+    require([set(samples[arm]) for arm in ARMS] == [{8589}, {8732}, {8691}, {8806}] and
+            values['sk4', 'sk4_ws']['meas_delta_mean'] == 8806 / 8691 - 1, 'synthetic arithmetic')
+    challenges = [(meta, rows, raw) for rows in (times[:-1], times + [times[-1]], times[1:2] + times[:1] + times[2:],
+                                                times[8:16] + times[:8] + times[16:])]
+    for key, value in [('us', 'nan'), ('us', 'inf'), ('us', '0'), ('us', '3.'), ('iters', '0'), ('block', '3'),
+                       ('cell', '12'), ('pos', '1'), ('arm', 'sk3'), ('index', '25'), ('uid', IDS[1])]:
+        challenges.append((meta, [dict(times[0], **{key: value}), *times[1:]], raw))
+    for key, value in [('sk4_ws_valid', 'FAIL'), ('inc_probe_ok', '0'), ('sk4_summary_ok', '0'), ('sk3_final', '12'),
+                       ('sk4_ws_norm_error', '.001'), ('n_timings_expected', '16'), ('sk4_ws_uid', IDS[1]),
+                       ('inc_symbol', ''), ('repeats', '2'), ('arms', 'inc sk4 sk4_ws')]:
+        challenges.append((dict(meta, **{key: value}), times, raw))
+    for before, after in [('validate sk3 rc=0', 'validate sk3 rc=2'), ('## validate sk4_ws', '## validate sk4'),
+                          (',512,0,0,', ',512,0,1,'), ('summary inc', 'summary sk3'), (IDS[2], IDS[1])]:
+        require(before in raw, before)
+        challenges.append((meta, times, raw.replace(before, after, 1)))
+    for index, trial in enumerate(challenges):
+        try:
+            replay(*trial, *args)
+        except ValueError:
+            continue
+        raise ValueError(('accepted damaged record', index))
+    broken = folder / 'fault.csv'
+    write_rows(broken, times)
+    text = broken.read_text()
+    for change in [text.replace('pos,us,', 'pos,pos,', 1), text.replace('pos,us,', 'us,pos,', 1),
+                   text.replace('pos,us,', 'pos,', 1), text + '\n', text.replace('8589.0,', '', 1)]:
+        require(change != text, 'mutation not applied')
+        broken.write_text(change)
+        try:
+            read(broken, TIME_KEYS)
+        except ValueError:
+            continue
+        raise ValueError('accepted malformed CSV')
+    print('synthetic only: 9 real probe/discovery/validation records, 32 mock times, 4 contrasts, rejected',
+          len(challenges) + 5, 'damaged frames')
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('root', type=Path)
+    args = parser.parse_args()
+    with TemporaryDirectory() as folder:
+        controls(args.root, Path(folder))
+
+
+if __name__ == '__main__':
+    main()
