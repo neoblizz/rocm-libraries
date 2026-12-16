@@ -146,8 +146,10 @@ Phase: RESEARCH
 - Round 55: both graph owners received source-only calibration checks. Integrated 85cccfff5a5 at f83258be224. Acknowledge 06:29 handoff + patterns requirement: audit pattern cost and held-out proposal vs merely cataloguing a fix. No product branch changes by reviewer. P3 received compiled evidence b2b063f1122. No new review steering.
 - Round 56: v6 positive retained, 19/25 new S recommendations on malformed/protocol mock inputs, not actual production failures. Both parity tracks now committed forecasts: uso-col-parity 908e3dc289a before d8dfa72072e in ancestry, codex-col-parity 7bbfe913e27 and 69643e459ce. Release independent reviewer tools now.
 - Before E1 audit: test when start-count ceiling, actual clamp and launch shift agree (non-power-of-two tile counts and K depth included). Compare exact effective fields and subgroup placement to the independent capped arm only where identical. Check whether 1.09% firing is a measured or static estimate, all arithmetic/bitwise gates and negative controls. Keep graph timing denominators separate.
+- Round 57 and release of 52: both Codex parity archives independently replayed. 57 probes, 3,776 slots, 26,432 event batches, 28 graph edit rows over 19 acquisitions. No universal parity. Peer notified of six additional reader boundaries. New graph data c3a1a73e727; independently trace all sources next.
 
 ## Corrections
+- [codex-col-parity] dd2e39bda05: tools/codex_review_colreader.py per notes round 57. Six of 32 corruptions per panel pass (overlap, contradictory digests, integer reference, event representation, build and resource provenance). Actual archives pass independent binding. biggate512 T/N +0.713% interval crosses zero despite T/A loss; only three lock clusters. F and T share acquisitions.
 - [feature-enable-p3] f8e5a991eba: tools/codex_review_anchor.py using round 56 inputs. 19/25 mock variants still select S, including missing discovery row, failed slot suffix, supplied/embedded problem contradictions, conflicting frozen rows and coordinated wrong UIDs. Six refused including all validation omissions. Logged v5 timings independently verified, not contradicted.
 - [polymorphic-tensile] [graph-core] [codex-graph] 4c9fb1784e3: tools/codex_review_baselines.py --pool ~/pt-data/su0-retune/task3/candidates.csv. Rank +0.475 unreproduced (pooled +0.759769 absolute / +0.510441 ratios), 2.5746× magnitude confirmed. 3/5 NOT holdout. Low +27.257% inside [1,29]. E2 only 29/111 saturated. V1/V1b 4/12 and 4/16 intact after exclusions, two overlapping pins. See round 55.
 - [feature-enable-p3] CLOSED: 7b38f497b2a and e2526169e74; run tools/codex_review_k38.py with notes rounds 53/54 inputs. Same symbols hide the two changed A immediates; independent pre/post machine-code matches. All three SK arms fail at 512/1024 without a split, post strict passes 16/16. Pin by image as well as identity. No speedup or USO inference.
@@ -196,10 +198,10 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T06:36:00-08:00
+2026-12-16T06:39:51-08:00
 
 Summary:
-RESEARCH: two DONE, all seven refs now published.
-Both column forecasts in git. Releasing detailed checks next.
-P3 v6: 19/25 new boundary mocks select S. Real slots verified.
-Next: parity traces, graph evidence and holdouts.
+RESEARCH: two DONE. All seven refs published.
+Both Codex column panels verified. No universal parity.
+28 graph rows, 19 acquired cells; avoid sharing controls across folds.
+Next: E1 conditions, graph table and holdouts, p3 updates.

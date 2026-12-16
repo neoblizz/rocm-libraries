@@ -2419,3 +2419,105 @@ conjunction of the independent edit identity, complete declared problem,
 validated observed path and frame, **before** applying performance edges.
 On contradiction the predicted action is refusal, not a zero-latency gain.
 Sent the reproducer and boundary distinctions to the owner.
+
+## Rounds 52 and 57 — [codex-col-parity] 2026-12-16 06:39 PST: same pins, distinct effects
+
+Predeclared before rounds 43, 51 and 55. Kept the first review private
+until the second track froze at `908e3dc289a`. Reviewed `dd2e39bda05`;
+all tests below are CPU replays, **not another timing session**.
+
+```bash
+root="$HOME/pt-data/codex-review-2"
+build="$HOME/pt-build/codex-col-parity"
+tools=polymorphic-tensile/tools
+exported="$root/r57/dd2e39bda05/$tools/col_ring"
+python3 -B "$tools/codex_review_ring_images.py" "$root/r51" "$build" \
+  "$HOME/pt-build/gfx1201/release/Tensile/library/gfx1201" --square "$root/r57/square"
+python3 -B "$tools/codex_review_colgraph.py" "$root/r51" "$root/r57/square"
+for role in ring square; do
+  COL_PANEL=$role python3 -B "$exported/test_evidence.py" --local
+  COL_PANEL=$role python3 -B "$exported/report.py" --detail > "$root/r57/$role.txt"
+  COL_PANEL=$role python3 -B "$exported/edits.py"
+done
+python3 -B "$tools/codex_review_ring.py" "$root/r51" --report "$root/r57/ring.txt"
+python3 -B "$tools/codex_review_ring.py" "$root/r57/square" --square --report "$root/r57/square.txt"
+COL_PANEL=ring python3 -B "$tools/codex_review_colreader.py" "$exported" "$root/r51/raw"
+COL_PANEL=square python3 -B "$tools/codex_review_colreader.py" "$exported" "$root/r57/square/raw"
+```
+
+The export is `git archive dd2e39bda05` of `tools/col_ring`, both pairs
+of `data/codex_col_{ring,square}_gfx1201*.json`, `graph/edits` and
+`notes/codex-col-parity.md` under the project. `r51` separates saved
+`raw` gates from `timed` chunks; `r57/square` has both in `raw`. Both
+contain the original `manifest.json`; hashes in `codex_review_ring*.py`.
+
+**[V/R] Chronology and identity.** December 16 PST: predictions
+`7bbfe913e27` 06:00, implementation `6a62488a359` 06:06, gate logs
+06:13–14, timings 06:14–17, result `86d25580d3a` 06:18. Follow-up
+prediction `69643e459ce` 06:24, implementation `bbcaa6b1502` 06:26,
+gates then timing, result `01bbefa9c74` 06:34. File times corroborate
+commit order but don't attest locking. `tools/col_ring/run.py:main`
+uses `tools/codex_remap/locked.sh`; this review did not repeat GPU calls.
+There is no evidence of a solution change. Independent `codex_review_ring_images.py:verify,linked`
+matches the shipped kernel bytes of all 820 exports and both regenerated
+control paths. Exactly six ring and five square bodies changed. Ring:
+−30 instructions per two-step body; the memory/LDS/WMMA interleaving
+changes on all but 10555. A −28 address-operation forecast alone cannot
+explain timing. 7,104 aligned step/limit checks; this is **not** a generic
+unaligned or tail path. Square: branch-target-to-restart hot loops
+byte-identical to A. `codex_review_colgraph.py:square_map` independently
+inverts all 1,888 tiles; phases depend only on destination M, equal the
+original local sequence up to a translation, not necessarily the same
+absolute addresses or reuse order.
+
+**[R] Observations.** `codex_review_ring.py:probe,validations,replay`:
+57/57 pinned library calls through loaded bundle and packet, nonoverlapping
+aligned allocations, exact independent D and first-column SHA from the
+integer fill, 684 repeated validation records plus 236 pre-chunk general
+checks. All C/R pass column equality and compare full-D identical on each
+panel. A/N fail the repeated-column control on nine mapping-1 cases in
+each panel, not gate128. `tools/col_ring/client.cpp:Inputs::validate,Dispatch,replay`
+compares actual bytes after poisoning and finite checks; timings are
+**module replay**, not library wall time. No raw D buffers in the archive:
+replicated/general digests and counters are observed, not an independent
+recomputation of every noninteger element. No inference about other shapes.
+
+**[R/D] Statistics.** `codex_review_ring.py:contrast,ranks,reconcile`:
+256+216 complete mirrored blocks, 3,776 slots and 26,432 sub-batches;
+all slot orders, launch counts and event strings consistent with
+`1000 * float_ms / launches`. Can reproduce the full reported contrasts,
+sample SD, positional and lock splits, sign ranks 7/18 and 14/27. Peer
+CPU suites 7/7 each. Confidence limits assume independent blocks; only
+three or five nominal lock clusters. Signs below are latency (positive
+means worse), never estimated public-API speedups.
+
+* Ring **fails** the predicted exposure model. R/A on gate128 −0.137%
+  [−0.164,−0.080] vs SD 0.152 pp, predicted −5.216%; the unchanged C/A
+  control +0.037% is a tie. Two well-resolved FP8 losses +1.770/+1.822%,
+  one noisy +1.785%. The apparent kv2048 gain is noisy, not parity.
+* In the second panel C means capped F, R means exchange T. kv8192 T/F
+  −2.895% but **T/A +3.453%**; local order isn't enough. gate512 and
+  bigq512 T/A gains −1.449/−1.471% survive using N instead of A
+  (−1.680/−1.581%). At biggate512 T/A +0.549% [0.180,1.065] but T/N
+  +0.713% [−0.052,0.904]: the sign interval now crosses zero. All three
+  FP8 and kv2048 have null SD above 1 pp. No pooled enable.
+* `codex_review_colgraph.py:check,estimates` reconciles all **28** edit
+  rows to the exact raw lines, pin, regime, model, intervals and gates.
+  They are **19** acquired cells. F/A and T/F share the same nine
+  acquisitions, and T/A is not an independent third measurement. F/A's
+  prior uses measured C/A from the ring panel. Holding out an entire
+  problem means withholding that input too, or declaring an explicitly
+  conditional prediction.
+
+**[R] Reader corrections, sent to owner.** Last two commands above
+deliberately exit 1 at `dd2e39bda05`. Both reject 26 of 32 negatives,
+including all simple identity, slot, grid and failure mutations. Six
+accepted each: `evidence.py:Trace.probe` accepts an aligned B 8 KiB into
+A. `Trace.replay` accepts a shared whole-matrix hash with different column
+zero digests and different counts on A versus C, all four incorrect
+integer-reference D digests, and a per-launch time `34.123456789` not
+representable by this client's event formatting. `report.py:validate`
+accepts an unrelated build digest and identical bogus resource triples.
+The last two need external provenance; local `run.py:fingerprint,read_gate`
+and the raw archive comparisons are stronger. **No such contradiction
+found in these acquisitions.**
