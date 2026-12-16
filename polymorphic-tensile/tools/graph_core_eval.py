@@ -351,6 +351,53 @@ def purge(rows, train_idx, test_idx):
     return keep, n_prob, n_src
 
 
+GATE_MIN = 5            # active training rows a (term, regime) needs before it may be priced
+SK_TERM = "STREAMK"     # a Stream-K / stealing price is gated as one term
+
+
+def term_deltas(x, k, arm):
+    """Per-term log deltas of a row (their sum is predict_row)."""
+    if x.kind in ("sk", "ws"):
+        return {SK_TERM: predict_row(x, k, arm)}
+    bu = x.base_us if arm == "anchored" else None
+    cb, _ = gc.log_cost(x.cb, k, bu, x.sb)
+    ce, _ = gc.log_cost(x.ce, k, bu, x.se)
+    return {m: ce.get(m, 0.0) - cb.get(m, 0.0) for m in set(cb) | set(ce)}
+
+
+def learn_gates(train, k, arm):
+    """Evidence-gated edge regimes, learned from TRAINING rows only (orchestrator 09:52: improve
+    magnitude through graph structure, not by refitting).  For every priced term (the perf edge
+    `perf:<term>->TIME`) and roofline band, the term stays priced in that band only if, on the
+    training rows where it is active, the median |log error| WITH it is below the median WITHOUT
+    it; with fewer than GATE_MIN active rows the term abstains there.  Constants are untouched:
+    a gate only switches an edge off in a regime, exactly like a term-level cut."""
+    acc = collections.defaultdict(lambda: ([], []))
+    for x in train:
+        if not trainable(x):
+            continue
+        td = term_deltas(x, k, arm)
+        tot = sum(td.values())
+        for m, d in td.items():
+            if abs(d) <= 1e-6:
+                continue
+            w, wo = acc[(m, x.r["rho_band"])]
+            w.append(abs(tot - x.y))
+            wo.append(abs(tot - d - x.y))
+    keep, report = set(), {}
+    for (m, b), (w, wo) in sorted(acc.items()):
+        ok = len(w) >= GATE_MIN and float(np.median(w)) < float(np.median(wo))
+        if ok:
+            keep.add((m, b))
+        report[f"{m}@{b}"] = {"n_active": len(w), "med_err_with": round(float(np.median(w)), 5),
+                              "med_err_without": round(float(np.median(wo)), 5), "priced": ok}
+    return keep, report
+
+
+def predict_gated(x, k, arm, keep):
+    return sum(d for m, d in term_deltas(x, k, arm).items() if (m, x.r["rho_band"]) in keep)
+
+
 def fold_eval(rows, train_idx, test_idx, label, do_purge=True):
     if do_purge:
         train_idx, n_prob, n_src = purge(rows, train_idx, test_idx)
@@ -367,10 +414,14 @@ def fold_eval(rows, train_idx, test_idx, label, do_purge=True):
         k, names, n_fit = fit(train, arm)
         p = [predict_row(x, k, arm) for x in test]
         preds[arm], ks[arm] = p, k
+        keep, gates = learn_gates(train, k, arm)
+        pg = [predict_gated(x, k, arm, keep) for x in test]
+        preds[f"gated_{arm}"] = pg
         out["arms"][arm] = {"n_fit": n_fit, "fitted": names,
                             "constants": {n: k[n] for n in names},
                             "band_pp": band_pp(train, k, arm),
                             "model": metrics(test, p),
+                            "gated": metrics(test, pg), "gates": gates,
                             "untrained": metrics(test, [predict_row(x, k_u, arm)
                                                         for x in test])}
     out["zero"] = metrics(test, [0.0] * len(test))
@@ -706,6 +757,8 @@ def main():
     for arm in ARMS:
         for i, p in zip(allidx, pf[arm]):
             pred_table[i][f"in_sample_{arm}"] = p
+        for i, p in zip(allidx, pf[f"gated_{arm}"]):
+            pred_table[i][f"in_sample_gated_{arm}"] = p
         print(f"in-sample {arm}: n_fit={full['arms'][arm]['n_fit']} "
               f"{ {n: round(v, 4) for n, v in full['arms'][arm]['constants'].items()} } "
               f"{_short(full['arms'][arm]['model'])} ({time.time() - t0:.0f}s)", flush=True)
@@ -722,9 +775,13 @@ def main():
             for arm in ARMS:
                 for i, p in zip(te, ps[arm]):
                     pred_table[i][f"loco_{arm}"] = p
+                for i, p in zip(te, ps[f"gated_{arm}"]):
+                    pred_table[i][f"loco_gated_{arm}"] = p
             print(f"LOCO {fam:<20} test={f['n_test']} purged={f['purged_same_problem']}+"
                   f"{f['purged_shared_source']} anch={_short(f['arms']['anchored']['model'])} "
                   f"struct={_short(f['arms']['structure']['model'])} zero={_short(f['zero'])} "
+                  f"gated anch={_short(f['arms']['anchored']['gated'])} "
+                  f"struct={_short(f['arms']['structure']['gated'])} "
                   f"({time.time() - t0:.0f}s)", flush=True)
         for menu in menus:
             if menu["family"] not in fold_k:
@@ -760,6 +817,8 @@ def main():
                     for arm in ARMS:
                         for i, p in zip(te, ps[arm]):
                             pred_table[i][f"loso_{key}_{arm}"] = p
+                        for i, p in zip(te, ps[f"gated_{arm}"]):
+                            pred_table[i][f"loso_{key}_gated_{arm}"] = p
                     print(f"LOSO {key}={v:<11} test={f['n_test']} purged="
                           f"{f['purged_same_problem']}+{f['purged_shared_source']} "
                           f"anch={_short(f['arms']['anchored']['model'])} "
@@ -796,7 +855,9 @@ def write_outputs(a, rows, ledger, folds, pred_table, success, full):
                     "n_proxy", "sign_acc", "n_resolved", "untrained_spearman",
                     "untrained_med_abs_log", "untrained_within_one_floor", "zero_med_abs_log",
                     "zero_within_one_floor", "zero_within_lenient", "legacy_spearman",
-                    "legacy_med_abs_log", "legacy_within_one_floor", "band_pp"])
+                    "legacy_med_abs_log", "legacy_within_one_floor", "band_pp",
+                    "gated_spearman", "gated_med_abs_log", "gated_within_one_floor",
+                    "gated_priced_terms"])
         for f in folds:
             for arm in ARMS:
                 m, u = f["arms"][arm]["model"], f["arms"][arm]["untrained"]
@@ -812,7 +873,12 @@ def write_outputs(a, rows, ledger, folds, pred_table, success, full):
                             fmt(u.get("within_one_floor")), fmt(z.get("med_abs_log"), 4),
                             fmt(z.get("within_one_floor")), fmt(z.get("within_lenient")),
                             fmt(lg.get("spearman")), fmt(lg.get("med_abs_log"), 4),
-                            fmt(lg.get("within_one_floor")), fmt(f["arms"][arm]["band_pp"])])
+                            fmt(lg.get("within_one_floor")), fmt(f["arms"][arm]["band_pp"]),
+                            fmt(f["arms"][arm]["gated"].get("spearman")),
+                            fmt(f["arms"][arm]["gated"].get("med_abs_log"), 4),
+                            fmt(f["arms"][arm]["gated"].get("within_one_floor")),
+                            " ".join(sorted(g for g, v in f["arms"][arm]["gates"].items()
+                                            if v["priced"]))])
     cols = sorted({c for d in pred_table.values() for c in d})
     with open(os.path.join(a.out_dir, "predictions.csv"), "w", newline="") as fh:
         w = csv.writer(fh)

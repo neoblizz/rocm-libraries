@@ -208,6 +208,15 @@ itself ("keep") as a candidate.
 - **The USO policy.** When the trigger enables USO, a candidate that drops USO does not meet
   the requirement. An explicit SU 0 is not the USO policy.
 - **Unpriced.** Unpriced proposals carry `None` prices, never NaN.
+- **Unpriced trigger.** `predict` may refuse a trigger and return `delta_pct` None with an
+  `error`; an anchored Stream-K transition from a Stream-K base is one case. Then:
+  - keep is excluded as `unpriced: <error>`;
+  - the result carries `trigger_pred_pct: null` and `trigger_error`;
+  - no `recovery_ratio_pct` or `recovery_pp` is computed against the undefined trigger. Both
+    are null, and candidates keep only their price against the base;
+  - each unpriced candidate carries its own `error`;
+  - `pattern_lookup` applies the same rule: `trigger_error` is set on every row, and nothing
+    is proposable.
 
 **Pattern lookup.** `pattern_lookup()` re-prices the recovery patterns on a new cell.
 
@@ -418,3 +427,9 @@ Otherwise the row is ingested invalid (`remap_gate_faults`).
     - Stream-K transitions from a Stream-K base are composed under one mask, and anchored
       reverse transitions are refused;
     - the `sub:StreamK~GlobalSplitU` proposal.
+  - Content additions after the 09:31–09:59 reviews:
+    - edit records are grouped by the concrete action (edit_id, base_edit, edit);
+    - handoff guards are three-valued (True, False, "unknown"), and the E1g and band-cap guard
+      clauses are explicit;
+    - an unpriced trigger propagates through `compensate` and `pattern_lookup` with its
+      reason.

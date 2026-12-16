@@ -1,12 +1,12 @@
 # STATUS: graph-core
 
-Phase: BUILD
+Phase: WRITEUP
 
 ## Done
 - The graph is built and committed:
   - graph/graph-v2.json (80 nodes, 208 edges) and graph/schema-v2.md;
   - the edit algebra in tools/graph_core.py: forced closure, gates, live requires, the per-regime
-    delta, compensation search, pattern lookup and 60 self-tests;
+    delta, compensation search, pattern lookup and 61 self-tests;
   - 1026 measured rows with file and row citations in graph/measurements.csv, every source byte
     pinned in graph/measurements.sources.json;
   - 10 native recovery patterns;
@@ -15,33 +15,52 @@ Phase: BUILD
   - notes/graph-core.md.
 - The P3 frozen forecast (880050e8a71) is scored with trusted snapshot digests enforced before scoring.
 - Merged origin/polymorphic-tensile at 0b9ed7ad655 (the pt/uso-col-parity merge).
+- Unpriced triggers propagate: compensate and pattern_lookup exclude a refused keep with its
+  reason and never form a ratio against an undefined trigger (codex-review-2 09:53; self-test).
+- Magnitude vs zero: scoreboard per family and pooled, LOSO tables, the evidence-gated
+  edge-regime arm and its selective view (notes section 7.6).
 
 ## Held-out scoreboard (orchestrator 09:52; tools/graph_core_scoreboard.py; LOCO, every usable row)
-| family (LOCO) | n | rho structure | med abs log structure | rho anchored | med abs log anchored | med abs log zero | magnitude winner |
-|---|---:|---:|---:|---:|---:|---:|---|
-| codegen_kring | 20 | -0.318 | 0.0081 | -0.318 | 0.0081 | 0.0112 | graph |
-| col_stagger_cap | 16 | 0.887 | 0.0110 | 0.887 | 0.0110 | 0.0120 | graph |
-| column_mode | 135 | 0.521 | 0.0260 | 0.521 | 0.0260 | 0.0269 | graph |
-| kernel_substitution | 18 | 0.615 | 0.1937 | 0.615 | 0.1932 | 0.1396 | zero |
-| layout_remap | 26 | 0.678 | 0.0135 | 0.678 | 0.0135 | 0.0133 | zero |
-| option_b | 12 | 0.598 | 0.2451 | 0.721 | 0.2333 | 0.3571 | graph |
-| streamk+ws | 61 | 0.512 | 0.1011 | 0.549 | 0.0774 | 0.0656 | zero |
-| stride_shift | 3 | -0.866 | 0.0556 | -0.866 | 0.0556 | 0.0556 | zero |
-| su_removal | 602 | 0.587 | 0.0295 | 0.587 | 0.0295 | 0.0246 | zero |
-| **pooled (rows)** | 893 | 0.551 | 0.0312 | 0.553 | 0.0309 | 0.0257 | zero |
-| **pooled (problems, n=208)** | 893 | | 0.0315 | | 0.0304 | 0.0225 | zero |
+| family (LOCO) | n | rho structure | rho anchored | rho gated structure | rho gated anchored | med abs log structure | med abs log anchored | med abs log gated structure | med abs log gated anchored | med abs log zero | graph arms below zero |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| codegen_kring | 20 | -0.318 | -0.318 | 0.318 | 0.318 | 0.0081 | 0.0081 | 0.0125 | 0.0125 | 0.0112 | structure, anchored |
+| col_stagger_cap | 16 | 0.887 | 0.887 | 0.887 | 0.887 | 0.0110 | 0.0110 | 0.0110 | 0.0110 | 0.0120 | structure, anchored, gated_structure, gated_anchored |
+| column_mode | 135 | 0.521 | 0.521 | 0.475 | 0.475 | 0.0260 | 0.0260 | 0.0265 | 0.0265 | 0.0269 | structure, anchored, gated_structure, gated_anchored |
+| kernel_substitution | 18 | 0.615 | 0.615 | 0.212 | 0.212 | 0.1937 | 0.1932 | 0.1318 | 0.1318 | 0.1396 | gated_structure, gated_anchored |
+| layout_remap | 26 | 0.678 | 0.678 | 0.324 | 0.324 | 0.0135 | 0.0135 | 0.0135 | 0.0135 | 0.0133 | none (zero wins) |
+| option_b | 12 | 0.598 | 0.721 | 0.598 | 0.598 | 0.2451 | 0.2333 | 0.3254 | 0.3254 | 0.3571 | structure, anchored, gated_structure, gated_anchored |
+| streamk+ws | 61 | 0.512 | 0.549 | — | — | 0.1011 | 0.0774 | 0.0656 | 0.0656 | 0.0656 | none (zero wins) |
+| stride_shift | 3 | -0.866 | -0.866 | — | — | 0.0556 | 0.0556 | 0.0556 | 0.0556 | 0.0556 | none (zero wins) |
+| su_removal | 602 | 0.587 | 0.587 | — | — | 0.0295 | 0.0295 | 0.0246 | 0.0246 | 0.0246 | none (zero wins) |
+| **pooled (rows)** | 893 | 0.551 | 0.553 | 0.241 | 0.241 | 0.0312 | 0.0309 | 0.0258 | 0.0258 | 0.0257 | none (zero wins) |
+| **pooled (problems, n=208)** | 893 | | | | | 0.0315 | 0.0304 | 0.0219 | 0.0219 | 0.0225 | gated_structure, gated_anchored |
 
-Reading: the graph beats zero on magnitude in col_stagger_cap, column_mode, option_b and
-codegen_kring. Zero wins pooled (0.0312 structure / 0.0309 anchored vs 0.0257) because of
-su_removal (602 rows) and streamk+ws. In-sample, the graph beats zero pooled (0.0225 vs 0.0257) and
-on su_removal (0.0217 vs 0.0246). The held-out loss is therefore a transfer failure: the
-su_removal fold trains on only 61 rows after purging, and its priors over-price stagger removal
-at t16 and on fp8/bf8 cells.
+Reading:
+- The graph beats zero on magnitude in col_stagger_cap, column_mode, option_b and
+  codegen_kring.
+- Zero wins pooled: 0.0312 structure and 0.0309 anchored against 0.0257, because of
+  su_removal (602 rows) and streamk+ws.
+- In sample, the graph beats zero: 0.0225 anchored against 0.0257 pooled, and 0.0217 against
+  0.0246 on su_removal.
+- The cause is identification. In the su_removal fold, every remaining training row is a
+  Stream-K row, so camping is priced with its priors: kappa_camp 1.0, rho0 2.0 and I0 64,
+  against 0.321, 1.414 and 8192 in sample.
+- Within the family (LOSO), su_removal ties zero across token bands (0.0244 against 0.0246).
+  It loses across K bands (0.0262), fill bands (0.0255) and rho bands (0.0255).
+- The structural attempt is the gated arm: edge regimes learned per fold from training rows
+  only, with GATE_MIN 5 fixed in advance and no refitting. It was designed after this table
+  was seen, so it is post hoc.
+  - It matches zero by abstaining: 0.0258 against 0.0257 over rows, 0.0219 against 0.0225
+    over problems.
+  - It prices nothing in su_removal or streamk+ws, so pooled rho falls to 0.241.
+  - On the 136 LOCO rows it does price, it scores 0.0721 against zero's 0.0985.
+  - It is not a fix (notes section 7.6).
 
 ## Next
-- Magnitude vs zero (orchestrator 09:52, top priority): evidence-gated edge regimes learned from
-  training rows only (per fold, via term-level cuts), evaluated held-out as a separate arm.
-  Coefficients are not refit to evaluation folds.
+- Record the finalize-history output (no --fix), then Phase DONE.
+- Beyond this session (notes section 11, step 5): identify the camping constants on problems no
+  evaluation menu uses, then score su_removal against zero again. That needs new measurements,
+  and this session uses no GPU.
 
 ## Blockers
 - None. No GPU is used; this session ingests other sessions' measurements read-only.
@@ -81,15 +100,21 @@ at t16 and on fp8/bf8 cells.
 - 09:50 Codex: active vs controls reported, synthetic keeps named, guards three-valued, E1g rejects
   explicit fused A2A, persistent and multi-summation launches, band guard enforces SU 32, shift 2
   and mapping 1, costs ≤8 steps.
-- 09:52 orchestrator: merged 0b9ed7ad655; the scoreboard is above; the magnitude work is in progress.
+- 09:52 orchestrator: merged 0b9ed7ad655; the scoreboard is above.
+- 09:52 orchestrator (cont.): the evidence-gated arm is done and reported. It does not beat zero
+  except by abstaining (notes section 7.6). The Summary below is current.
 - 09:48 URGENT cluster rule: acknowledged. This session uses no remote hosts and no GPU.
+- 09:53 anchored refusal propagation: fixed (compensate and pattern_lookup); self-test added.
+- 09:56 null-clean LOCO vs zero: both frames reported (train 849 / score 893; the reviewer's
+  n=887 frame cited).
+- 09:59 overlap regime support: noted as historical; not a gate and not knob selection.
 
 ## Last-updated
-2026-12-16T10:04:34-08:00
+2026-12-16T10:23:12-08:00
 
 Summary:
-- Phase BUILD (checkpoint): the graph, algebra, 1026 pinned measurements, patterns and held-out eval are committed; base merged at 0b9ed7ad655.
-- Held-out LOCO: rho 0.551 pooled; magnitude LOSES to zero pooled (0.0312 vs 0.0257), wins in 4 families (cap, column, option B, K-ring).
+- Phase WRITEUP: the graph, algebra (61 self-tests), 1026 pinned measurements, 10 patterns and the held-out eval are committed; base merged at 0b9ed7ad655.
+- Held-out LOCO: rho 0.551 pooled. Magnitude loses to zero pooled (0.0309 anchored vs 0.0257); it wins in 4 families (cap, column, option B, K-ring).
+- Cause: identification. The su_removal fold prices camping with its priors (kappa_camp 1.0 vs 0.321 fitted). The gated edge-regime arm only ties zero by abstaining (0.0258 vs 0.0257; rho 0.241).
 - Success is rank proximity only: all 21 strict column actions are controls; no Stream-K enable or E1/COL increment is priced within one floor.
 - P3 (frozen, trusted digests enforced): anchored rho 0.641, |log| 0.101 vs zero 0.106; S/Q loses to zero.
-- Next: evidence-gated edge regimes learned per fold from training rows, scored held-out against zero.

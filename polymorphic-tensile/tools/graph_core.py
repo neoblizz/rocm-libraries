@@ -2011,7 +2011,8 @@ def predict(base_cell, ops, k=None, base_us=None, graph=None):
     if edited.get("TPS") == "SK" and not base_sk:
         sk = streamk_delta(edited, k, base_us, off=off)
         if sk is None:
-            return {"delta_pct": None, "error": "streamk model undefined", "closure": trace}
+            return {"delta_pct": None, "dlog": None, "error": "streamk model undefined",
+                    "paths": [], "closure": trace, "refusals": refusals, "edited": edited}
         cut += sk_cut + sk.get("cut_terms", [])
         d = sk["delta"]
         paths.append(("add_node(StreamK) -> [clamp GSU:=1] -> TAIL_WAVE_FILL (path "
@@ -2204,13 +2205,17 @@ def compensate(base_cell, trigger, requirement="both", k=None, include_inadmissi
     t_cell = trig.get("edited")
     trig_ok = requirement_ok(t_cell, requirement) if t_cell is not None else False
     trig_refused = list(trig.get("refusals") or [])
+    trig_pd = trig.get("delta_pct")
+    trig_err = (trig.get("error") or "no price") if trig_pd is None else None
     keep_why = ([] if trig_ok else ["fails requirement"]) + \
-        ([f"refused by {trig_refused}"] if trig_refused and not include_inadmissible else [])
-    ranked = [{"edge": None, "edit": "keep (trigger only)", "pred_delta_vs_base_pct":
-               trig["delta_pct"], "recovery_ratio_pct": 0.0, "recovery_pp": 0.0,
+        ([f"refused by {trig_refused}"] if trig_refused and not include_inadmissible else []) + \
+        ([f"unpriced: {trig_err}"] if trig_err else [])
+    ranked = [{"edge": None, "edit": "keep (trigger only)", "pred_delta_vs_base_pct": trig_pd,
+               "recovery_ratio_pct": None if trig_err else 0.0,
+               "recovery_pp": None if trig_err else 0.0,
                "admissible": not trig_refused, "meets_requirement": trig_ok,
                "needs": [], "excluded": bool(keep_why), "exclusion": keep_why,
-               "unpriced": False, "paths": trig.get("paths", [])}]
+               "unpriced": bool(trig_err), "error": trig_err, "paths": trig.get("paths", [])}]
     lost, added = trigger_effect(base_cell, t_cell) if t_cell is not None else ([], [])
     cands, ineligible = (candidate_compensations(base_cell, tops, graph, requirement, t_cell,
                                                  with_reasons=True)
@@ -2222,6 +2227,7 @@ def compensate(base_cell, trigger, requirement="both", k=None, include_inadmissi
         cell["prepacked"] = "PREPACKED_WEIGHTS" in available
         p = predict(cell, ops, k, base_us=base_us, graph=graph)
         unpriced = bool((e.get("proposal") or {}).get("unpriced")) or p.get("delta_pct") is None
+        err = p.get("error") if p.get("delta_pct") is None else None
         ok_req = requirement_ok(p["edited"], requirement) if "edited" in p else False
         if t_cell is not None and t_cell.get("uso") and not (p.get("edited") or {}).get("uso"):
             ok_req = False                       # the USO policy itself is the requirement
@@ -2230,19 +2236,22 @@ def compensate(base_cell, trigger, requirement="both", k=None, include_inadmissi
         why = ([] if admissible or include_inadmissible else
                [f"inadmissible{' (refused by ' + str(p['refusals']) + ')' if p.get('refusals') else ''}"]) + \
             ([] if ok_req or include_inadmissible else ["fails requirement"]) + \
-            ([f"needs {'+'.join(missing)}"] if missing else []) + (["unpriced"] if unpriced else [])
+            ([f"needs {'+'.join(missing)}"] if missing else []) + \
+            ([f"unpriced: {err}" if err else "unpriced"] if unpriced else [])
         pd = None if unpriced else p["delta_pct"]
+        rel = pd is not None and trig_pd is not None   # never a ratio against an undefined trigger
         row = {"edge": e["id"], "edit": edit, "pred_delta_vs_base_pct": pd,
-               "recovery_ratio_pct": None if unpriced else -ratio_pct(pd, trig["delta_pct"]),
-               "recovery_pp": None if unpriced else trig["delta_pct"] - pd,
+               "recovery_ratio_pct": -ratio_pct(pd, trig_pd) if rel else None,
+               "recovery_pp": trig_pd - pd if rel else None,
                "admissible": admissible, "meets_requirement": ok_req, "needs": needs,
-               "missing_contracts": missing, "unpriced": unpriced, "excluded": bool(why),
-               "exclusion": why, "costs": e.get("cost"), "paths": p.get("paths", [])}
+               "missing_contracts": missing, "unpriced": unpriced, "error": err,
+               "excluded": bool(why), "exclusion": why, "costs": e.get("cost"),
+               "paths": p.get("paths", [])}
         ranked.append(row)
     keep = [r for r in ranked if not r["excluded"]]
     keep.sort(key=lambda r: r["pred_delta_vs_base_pct"])
     rest = [r for r in ranked if r["excluded"]]
-    return {"trigger": trigger, "trigger_pred_pct": trig["delta_pct"],
+    return {"trigger": trigger, "trigger_pred_pct": trig_pd, "trigger_error": trig_err,
             "trigger_meets_requirement": trig_ok, "trigger_refusals": trig_refused,
             "trigger_paths": trig.get("paths", []), "duties_lost": lost, "nodes_added": added,
             "requirement": requirement, "ranked": keep, "excluded": rest,
@@ -2504,6 +2513,8 @@ def pattern_lookup(base_cell, trigger, requirement="both", k=None, exclude=(),
     k = k or load_constants()
     tops = parse_edit(trigger)
     trig = predict(base_cell, tops, k, base_us=base_us, graph=graph)
+    trig_pd = trig.get("delta_pct")
+    trig_err = (trig.get("error") or "no price") if trig_pd is None else None
     out = []
     for pat in load_patterns(pdir):
         if pat["id"] in exclude or pat.get("kind") == "correctness" or \
@@ -2542,7 +2553,8 @@ def pattern_lookup(base_cell, trigger, requirement="both", k=None, exclude=(),
                   "handoff_guard_unverified": (guard or {}).get("unverified", []),
                   "handoff_final_action": handoff_fa, "handoff_same_final_action_as": None,
                   "measured_support": _measured_support(pat, base_cell),
-                  "measured": pat.get("measured_recovery"), "path": pat["_path"]}
+                  "measured": pat.get("measured_recovery"), "path": pat["_path"],
+                  "trigger_error": trig_err}
         cell = dict(base_cell)
         cell["prepacked"] = "PREPACKED_WEIGHTS" in available
         best = None
@@ -2572,12 +2584,12 @@ def pattern_lookup(base_cell, trigger, requirement="both", k=None, exclude=(),
                 best = (key, comp, p, pd, req_ok, ok)
         _, comp, p, pd, req_ok, ok = best
         priced = pd is not None and not unpriced
+        rel = priced and trig_pd is not None     # an undefined trigger has no recovery
         out.append({**common, "compensation": comp,
                     "pred_delta_vs_base_pct": pd,
-                    "pred_recovery_ratio_pct": (-ratio_pct(pd, trig["delta_pct"])
-                                                if priced else None),
-                    "pred_recovery_pp": trig["delta_pct"] - pd if priced else None,
-                    "proposable": bool(ok and pd < trig["delta_pct"] - threshold_pp),
+                    "pred_recovery_ratio_pct": -ratio_pct(pd, trig_pd) if rel else None,
+                    "pred_recovery_pp": trig_pd - pd if rel else None,
+                    "proposable": bool(ok and rel and pd < trig_pd - threshold_pp),
                     "meets_requirement": req_ok, "refusals": p.get("refusals"),
                     "unpriced": unpriced,
                     "final_action": (list(final_action(p["edited"])) if "edited" in p
@@ -2682,12 +2694,15 @@ def cmd_compensate(a):
     cell = parse_cell(a.cell)
     avail = ("WORKSPACE",) if a.no_prepack else ("PREPACKED_WEIGHTS", "WORKSPACE")
     res = compensate(cell, a.trigger, a.requirement, k, a.all, available=avail)
-    print(f"trigger {a.trigger}: predicted {res['trigger_pred_pct']:+.2f}% vs base; "
+    tp = res["trigger_pred_pct"]
+    print(f"trigger {a.trigger}: predicted "
+          f"{'UNPRICED (' + res['trigger_error'] + ')' if tp is None else f'{tp:+.2f}%'} vs base; "
           f"requirement {a.requirement}; lost {res['duties_lost']} added {res['nodes_added']}"
           + (f"; refused by {res['trigger_refusals']}" if res["trigger_refusals"] else ""))
     for i, r in enumerate(res["ranked"], 1):
+        vt = ("n/a" if r["recovery_ratio_pct"] is None else f"{-r['recovery_ratio_pct']:+7.2f}%")
         print(f"  #{i} {r['edit']:<48} pred {r['pred_delta_vs_base_pct']:+7.2f}% vs base, "
-              f"vs trigger {-r['recovery_ratio_pct']:+7.2f}%  [{r['edge']}]")
+              f"vs trigger {vt}  [{r['edge']}]")
     if res["infeasible"]:
         print(f"  INFEASIBLE: {res['infeasible_reason']}")
     for r in res["excluded"]:
@@ -2973,6 +2988,17 @@ def cmd_check(a):
         "trigger", [(x["pattern"], x["proposable"], bool(x["refusals"])) for x in pl
                     if x["pattern"] == "graph-core-streamk-ws"],
         [("graph-core-streamk-ws", False, True)])
+    # codex-review-2 09:53: an anchored Stream-K transition is refused by predict; compensate
+    # and the pattern lookup must carry that refusal, never rank keep at None or form ratios
+    ur = compensate(dict(qcell), "remove_node(StreamK)", "none", kk, base_us=100.0)
+    upl = pattern_lookup(dict(qcell), "remove_node(StreamK)", "none", kk, base_us=100.0)
+    rep("unpriced trigger: keep excluded with the reason, no ratio against it",
+        (ur["trigger_pred_pct"], bool(ur["trigger_error"]),
+         [r["edit"] for r in ur["ranked"]].count("keep (trigger only)"),
+         any("unpriced: " in w for r in ur["excluded"] for w in r["exclusion"]),
+         all(r["recovery_ratio_pct"] is None for r in ur["ranked"] + ur["excluded"]),
+         all(x["pred_recovery_ratio_pct"] is None and not x["proposable"] for x in upl)),
+        (None, True, 0, True, True, True))
     print("all checks passed" if ok else "CHECKS FAILED")
     return 0 if ok else 1
 

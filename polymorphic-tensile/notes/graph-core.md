@@ -42,6 +42,21 @@ What it does well, and where it fails:
   - The su_removal and streamk+ws folds measure transfer of PRIORS for those mechanisms, not
     learned improvements (codex-review-2 09:00). After purging, su_removal trains on only 61
     rows, and streamk+ws trains on non-stream rows only.
+  - **Pooled, held out, the magnitudes lose to zero** (orchestrator 09:52; section 7.6). LOCO
+    over 893 rows: median |log| 0.0309 anchored and 0.0312 structure, against zero's 0.0257.
+    Weighting each of the 208 problems once: 0.0304 and 0.0315 against 0.0225. In sample the
+    graph beats zero (0.0225 anchored against 0.0257), so the loss is transfer.
+  - **The cause is identification, not a single bad edge.** [F] In the su_removal fold, all
+    61 training rows are Stream-K rows, so the camping constants stay at their priors:
+    `kappa_camp` 1.0, `rho0` 2.0 and `I0` 64, against 0.321, 1.414 and 8192 in sample. Within
+    the family (LOSO), su_removal roughly ties zero across token bands (0.0244 against 0.0246).
+    It loses across K bands (0.0262), fill bands (0.0255) and rho bands (0.0255).
+  - **Evidence-gated edge regimes do not fix it.** [M] This arm was designed after the LOCO
+    table was seen. Each fold keeps a term in a roofline band only if the fold's own training
+    rows support it; the constants are unchanged. It reaches zero's error by abstaining:
+    pooled rows 0.0258 against 0.0257, problems 0.0219 against 0.0225. It prices nothing in
+    su_removal or streamk+ws, so pooled ρ falls from 0.553 to 0.241. On the 136 LOCO rows it
+    does price, it scores 0.0721 against zero's 0.0985.
 - **Success criterion: met as RANK PROXIMITY only, not as decision quality or pricing.** [M]
   These are anchored LOCO results on closed same-run menus (section 7.3).
   - **Ranking.**
@@ -92,7 +107,8 @@ What it does well, and where it fails:
 | `graph/graph-v2.json` | v2 overlay on the v1 parameter graph (456 nodes, referenced by sha256): 80 nodes, 208 edges |
 | `tools/graph_core.py` | build, edit algebra, delta model, compensation search, pattern lookup, `check` |
 | `tools/graph_core_ingest.py` | 1026 measured rows -> `graph/measurements.csv`; source manifest |
-| `tools/graph_core_eval.py` | calibration, LOCO/LOSO folds, success menus, open-menu proposals, identification |
+| `tools/graph_core_eval.py` | calibration, LOCO/LOSO folds, evidence-gated arm, success menus, open-menu proposals, identification |
+| `tools/graph_core_scoreboard.py` | held-out ρ and magnitude against zero, per family and pooled (section 7.6) |
 | `tools/graph_core_freeze.py` | P3 freeze (before measurement) and the validated P3 scoring |
 | `tools/graph_core_patterns.py` | the graph-native recovery patterns with same-run evidence |
 | `tools/graph_core_records.py` | retrodiction edit records `graph/edits/graph-core-retro-*.json` |
@@ -108,6 +124,7 @@ python3 tools/graph_core_eval.py --folds all  # ~5 min
 python3 tools/graph_core_patterns.py && python3 tools/graph_core_records.py
 python3 tools/graph_core_freeze.py score-p3
 python3 tools/graph_core_ablate.py && python3 tools/graph_core_zeros.py
+python3 tools/graph_core_scoreboard.py        # --prefix loco | in_sample | loso_<axis>
 ```
 
 ## 2. Schema (summary; the full text is `graph/schema-v2.md`)
@@ -183,17 +200,17 @@ As a result:
 - two different final values for one field in one edit (codex-review-2 07:53, Codex 08:14);
 - WorkQueueStealing with an explicit non-queue WA, in either order.
 
-Self-tests: `tools/graph_core.py:2660`.
+Self-tests: `tools/graph_core.py:2728`.
 
-[F] **Compensation search** (`compensate`, `tools/graph_core.py:2185`).
+[F] **Compensation search** (`compensate`, `tools/graph_core.py:2186`).
 
-1. `trigger_effect` (`:2075`) reads off the effective layers which duties the trigger removes:
+1. `trigger_effect` (`:2076`) reads off the effective layers which duties the trigger removes:
    - StaggerU: SU_eff to 0;
    - GlobalSplitU: GSU to 1;
    - StaggerUMapping: the driver rewired.
 
    It also lists which features the trigger adds.
-2. `candidate_compensations` (`:2122`) keeps a substitution edge only if:
+2. `candidate_compensations` (`:2123`) keeps a substitution edge only if:
    - its destination is one of those nodes;
    - its computable regime holds;
    - no clamp overwrites a field it requests (a split under Stream-K is not eligible);
@@ -205,11 +222,17 @@ Self-tests: `tools/graph_core.py:2660`.
 
    Example: USO1 on a handwritten kernel is infeasible. An explicit SU 0 does not satisfy a USO
    requirement.
+4. **An unpriced trigger is excluded, with its reason** (codex-review-2 09:53). `predict` refuses
+   some triggers, for example an anchored Stream-K transition from a Stream-K base. Then keep
+   is excluded as `unpriced: <reason>`, `trigger_error` carries the reason, and no candidate's
+   recovery is computed against the undefined trigger. Candidates keep their price against the
+   base. `pattern_lookup` follows the same rule: with an unpriced trigger, nothing is
+   proposable. There is a self-test.
 
 Stream-K now has a queue template and a stealing template (`sub:StreamKDynamicQueue~StaticGrid`,
 `sub:WorkQueueStealing~StaticGrid`).
 
-[F] **Pattern lookup** (`pattern_lookup`, `:2433`) re-prices every graph-native pattern on a new
+[F] **Pattern lookup** (`pattern_lookup`, `:2493`) re-prices every graph-native pattern on a new
 cell with the graph's own prediction. Stored measurements are never ranked. It reports, separately
 (codex-review-2 08:25):
 
@@ -219,7 +242,7 @@ cell with the graph's own prediction. Stored measurements are never ranked. It r
   `handoff_guard_unverified`; never a claim that the patch fires);
 - same-problem measured support.
 
-Proposals with the same final launch word are one action (`final_action`, `:2398`). This holds
+Proposals with the same final launch word are one action (`final_action`, `:2458`). This holds
 for host patches too: on 10555 M8192/K8192 and M28672/K8192 the band cap and E1g write the same
 word (StaggerU 2), so the lookup reports one action.
 
@@ -297,7 +320,7 @@ reads in `graph/measurements.sources.json`:
 - 42 sources: working-tree files by path, and git objects as `rev:path`.
 - A changed byte fails the run closed unless `--repin` (`verify_sources`,
   `tools/graph_core_ingest.py:86`).
-- P2 rows also get semantic checks (`p2_semantic_faults`, `:793`):
+- P2 rows also get semantic checks (`p2_semantic_faults`, `:849`):
   - the edit launched;
   - the arm is known;
   - both kernels are named;
@@ -334,7 +357,7 @@ reads in `graph/measurements.sources.json`:
   (`tools/graph_core_eval.py:257`).
 - Two starts; bounds are listed in `graph/constants-v2.json`.
 - **Identification.** For each constant, the rows and problems whose prediction moves under a
-  1e-3 step (`identification`, `tools/graph_core_eval.py:751`). It is weak below three problems
+  1e-3 step (`identification`, `tools/graph_core_eval.py:830`). It is weak below three problems
   or with a single source.
 
 | constant | anchored | structure-only | at bound | exposed rows/problems/sources | prior kind |
@@ -452,7 +475,20 @@ In other words, it adds value where camping and reuse matter: memory-bound, deep
 It adds nothing in compute-bound or saturated regimes (compute, t8192, fill>=16), where zero is
 already within the floor 50–63% of the time. It loses badly at t16, where |log| is 0.185 against
 zero's 0.103. When t16 is held out, stagger removal is over-priced: median prediction +30.9%
-against +10.8% measured, overshooting in 61 of 70 rows.
+against +10.8% measured.
+
+[M] **Scope of those counts** (codex-review-2 09:40, `tools/codex_review_corev3.py --regimes`;
+reported by the reviewer, not rerun here):
+
+- **The t16 overshoot.** 61 of the 70 t16 rows overshoot in absolute magnitude. 58 overshoot
+  signed. Of the 60 su_removal rows, 50 overshoot; the other 10 of the 70 are four stream rows
+  and six substitution rows.
+- **The joint memory regime** (rho ≥ 2, K > 4096, fill < 16, no substitution rows). It has 156
+  rows on 19 problems.
+  - On the K-axis LOSO, anchored scores a median |log| of 0.04394 against zero's 0.10723.
+  - Weighting each problem equally, it scores 0.10521 against 0.09470.
+  - It has 31 recorded floor hits against zero's 34.
+  - So the marginal win is carried by a few row-heavy problems. It is not a regime-wide win.
 
 ### 7.3 Success: ranking the successful compensation (`graph/eval/success.json`)
 
@@ -665,6 +701,104 @@ skinny cell.
   +0.04% direct against −2.91% implied. The base now also pays its WA static -> queue
   transition.
 
+### 7.6 Magnitude against the zero predictor (orchestrator 09:52)
+
+**Frame.** [M] Training uses 849 rows: the six rows whose null arm failed parity are left out
+(`trainable` in `tools/graph_core_eval.py`). Scoring uses all 893 usable rows. codex-review-2
+09:56 reproduced the structure figures in this frame (ρ 0.54931, median |log| 0.03115
+against 0.02566). With the six left out of scoring as well (n=887), the reviewer gets
+0.03034 against 0.02542; same direction. The table is printed by
+`python3 tools/graph_core_scoreboard.py` from `graph/eval/predictions.csv`.
+
+| family (LOCO) | n | ρ structure | ρ anchored | ρ gated | med abs log structure | anchored | gated | zero |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| su_removal | 602 | 0.587 | 0.587 | — | 0.0295 | 0.0295 | 0.0246 | 0.0246 |
+| column_mode | 135 | 0.521 | 0.521 | 0.475 | 0.0260 | 0.0260 | 0.0265 | 0.0269 |
+| streamk+ws | 61 | 0.512 | 0.549 | — | 0.1011 | 0.0774 | 0.0656 | 0.0656 |
+| layout_remap | 26 | 0.678 | 0.678 | 0.324 | 0.0135 | 0.0135 | 0.0135 | 0.0133 |
+| codegen_kring | 20 | −0.318 | −0.318 | 0.318 | 0.0081 | 0.0081 | 0.0125 | 0.0112 |
+| kernel_substitution | 18 | 0.615 | 0.615 | 0.212 | 0.1937 | 0.1932 | 0.1318 | 0.1396 |
+| col_stagger_cap | 16 | 0.887 | 0.887 | 0.887 | 0.0110 | 0.0110 | 0.0110 | 0.0120 |
+| option_b | 12 | 0.598 | 0.721 | 0.598 | 0.2451 | 0.2333 | 0.3254 | 0.3571 |
+| stride_shift | 3 | — | — | — | 0.0556 | 0.0556 | 0.0556 | 0.0556 |
+| **pooled (rows)** | 893 | 0.551 | 0.553 | 0.241 | 0.0312 | 0.0309 | 0.0258 | 0.0257 |
+| **pooled (208 problems)** | 893 | | | | 0.0315 | 0.0304 | 0.0219 | 0.0225 |
+
+The gated column is the gated anchored arm. Gated structure gives the same figures in every
+row. ρ is not defined (—) when a prediction or the measurement is constant: three rows in
+stride_shift, and the gated arm where it abstains.
+
+**Why LOCO loses.** [F] The su_removal fold is a prior transfer. Purging same-problem rows
+removes every non-Stream-K training row, because each column, layout, cap and ring cell sits
+on a problem that su_removal also measures. The fold then fits only the four Stream-K
+constants on 61 rows. Camping is priced with the priors `kappa_camp` 1.0, `rho0` 2.0 and `I0`
+64, about three times the fitted `kappa_camp` of 0.321. [M] The over-pricing shows where
+camping is large (su_removal LOCO, anchored; bias is the median signed log error):
+
+- memory band, 277 rows: 0.0923 against zero's 0.0845, bias +0.029;
+- t16, 60 rows: 0.1579 against 0.1027, bias +0.156;
+- compute band, 167 rows: 0.0072, a tie with zero;
+- t128, 122 rows: the graph wins, 0.1028 against 0.1392.
+
+**Within the family (LOSO).** [M] Pooled over rows and then for su_removal (602 rows):
+
+| LOSO axis | pooled anchored | pooled zero | su_removal anchored | su_removal zero |
+|---|---:|---:|---:|---:|
+| token band | 0.0269 | 0.0257 | 0.0244 | 0.0246 |
+| K band | 0.0281 | 0.0257 | 0.0262 | 0.0246 |
+| fill band | 0.0255 | 0.0257 | 0.0255 | 0.0246 |
+| rho band | 0.0269 | 0.0257 | 0.0255 | 0.0246 |
+
+The camping magnitude does not carry across K, fill or rho regimes even inside its own family.
+
+**Evidence-gated edge regimes** (`learn_gates`, `predict_gated` in
+`tools/graph_core_eval.py`). This was the structural attempt the orchestrator asked for:
+improve through edge regimes, not by refitting.
+
+- [F] Each fold learns, from its own training rows only, which priced terms stay on in which
+  roofline band (`rho_band`). A Stream-K or stealing price counts as one term.
+- A term stays priced in a band if both of these hold:
+  - it is active on at least GATE_MIN = 5 training rows there;
+  - the median |log error| over those rows is lower with the term than without it.
+- Otherwise the edge is cut in that band, like a term-level cut. The constants are the fold's
+  ordinary fit; nothing is refit.
+- GATE_MIN was fixed before the first run and was not tuned. The arm itself was designed
+  AFTER the LOCO table above was seen, so it is post hoc.
+- The gates for every fold are in `graph/eval/folds.json` (`arms.<arm>.gates`), and the priced
+  terms in `graph/eval/folds.csv`.
+
+[M] **Result: not a fix.**
+
+- It matches zero's error by abstaining: pooled rows 0.0258 against 0.0257.
+- With no in-fold support for camping or Stream-K, it prices nothing in su_removal or
+  streamk+ws. Its pooled ρ is 0.241, against 0.553.
+- It does help kernel_substitution (0.1318 against zero's 0.1396; ungated 0.1932).
+- It hurts codegen_kring (0.0125 against 0.0081 ungated) and option_b (0.3254 against
+  0.2333).
+- In sample, the gates cut camping in the transition band (0.02907 with, 0.02706 without) and
+  keep it in the memory band (0.07511 against 0.14148).
+
+**Selective view** (post hoc, gates from training rows only). These are the rows where the
+gated arm prices at least one term:
+
+| frame | rows priced | gated | ungated | zero |
+|---|---:|---:|---:|---:|
+| LOCO | 136 / 893 | 0.0721 | 0.0859 | 0.0985 |
+| LOSO token band | 579 / 893 | 0.0598 | 0.0672 | 0.0609 |
+| LOSO K band | 666 / 893 | 0.0372 | 0.0364 | 0.0333 |
+| LOSO fill band | 472 / 893 | 0.0626 | 0.0554 | 0.0623 |
+| in sample | 745 / 893 | 0.0301 | 0.0303 | 0.0356 |
+
+Where the graph has out-of-family evidence for an edge (the LOCO rows), it beats zero on
+magnitude. Across regimes within a family, it does not.
+
+**Verdict on magnitude.** [M] The graph's held-out ranking is real: LOCO ρ 0.55 and LOSO ρ
+0.45–0.61 (anchored, pooled). Its held-out magnitudes are not better than predicting zero. Making them better
+needs the camping constants identified on problems disjoint from those being predicted.
+Every camping family shares its problems with su_removal, so that identification is not
+possible from the ingested measurements without leakage. No GPU was used in this session, so
+no new measurement was taken. Section 11 lists the measurement that would decide it.
+
 ## 8. Failures and model limits
 
 ### 8.1 The cap/occupancy path is a model error (orchestrator 07:53; Codex 08:17)
@@ -767,6 +901,26 @@ ring-only, over max(1 pp, the reported noise)):
 - 1 has no floor: mfbc40f7a7c, +44.974% with zero STRICT repetitions. It is not a qualified
   effect.
 
+[M] **Wrong signs beyond zero** (codex-review-2 09:31, `tools/codex_review_corebounds.py`;
+Codex 09:33). Reported by the reviewers, not rerun here.
+
+- The search covers the 757 matched-pressure cases in which every other term cancels.
+- No admissible coefficient box can produce the measured sign in 15 records, at max(1 pp,
+  reported noise). Four of them have recorded floors. Examples:
+  - m34c3a8cc1e: +6.51% measured, where the graph can only give [−60, 0];
+  - mfbd46a0fd2: −5.407% measured, where the graph can only give [0, +200].
+- Three more records lie outside the achievable magnitude:
+  - m9cb0ca698b: +68.155% against an achievable [−37.975, +32.171]. It has a 4-rep null and a
+    geometry proxy.
+  - m41e4ad4767 and m57077f1d7e, both with proxy noise.
+- The three R2 18944×16×3584 pins cost +2.51 to +3.41%, where the graph permits only
+  [−8.45, 0].
+- The bound needs no search. A term's signed log difference is monotone in its own
+  nonnegative coefficient at a common r = rho/rho0.
+
+These are model limits: refitting cannot reach them. They are not proof of a hardware
+mechanism.
+
 ### 8.3 Other failures
 
 - **[M] Option B.** The USO1 trigger is badly under-predicted: qwen K=18944 is priced at +0.84%
@@ -817,7 +971,7 @@ Patterns from other sessions stay in place as catalogue entries in their own sch
 | kernel-substitution | baseline only (inadmissible, unpriced) | V2 picks: −22% and −18% on picks 2 and 3 | NO KERNEL SUBSTITUTION directive |
 | uso-preference-reset | correctness (never priced) | — | 6cc68261afc; no branch, no note |
 
-[F] **The E1 rule.** `e1_start_count` (`tools/graph_core.py:2296`) sets
+[F] **The E1 rule.** `e1_start_count` (`tools/graph_core.py:2305`) sets
 `StaggerU := ceil_pow2(S_ship)` when `S_ship ≥ 2` and `ceil_pow2(S_ship) < S_col`, where
 `S_ship = min(SU_eff, tiles of the incumbent driver)` and `S_col = min(SU_eff, tiles0)`.
 
@@ -843,15 +997,40 @@ Patterns from other sessions stay in place as catalogue entries in their own sch
 patterns on an unseen cell (Codex 09:24). Three kinds never come out as a proposal:
 
 - **Kernel substitution.** It is inadmissible and unpriced, a baseline only.
-- **Stealing on the queue (`streamk-ws`).** Its only price is the probe `ws_probe_us`. The fit
-  bound allows −5 to 20 µs, but every fit so far lands at or above 0: the in-sample fits give
-  0.451 (anchored) and 0.019 (structure), and the streamk+ws fold uses the 0.5 prior. So it
-  never beats its trigger.
+- **Stealing on the queue (`streamk-ws`).** Its only price is the probe `ws_probe_us`.
+  - The published constants (in-sample fits 0.451 anchored, 0.019 structure) and the
+    streamk+ws fold (0.5 prior) are all nonnegative. Under them, stealing never beats its
+    trigger.
+  - The fit bound allows −5 to 20 µs (`BOUNDS` in `tools/graph_core_eval.py`).
+  - [M] `graph/eval/folds.json` holds three negative structure fits:
+    - LOCO su_removal: −0.318;
+    - LOSO rho transition: −0.747;
+    - LOSO K>8k: −1.949.
+  - Codex 09:33 counted four at e6bef3f4fed; one fewer remains after the null-failed rows
+    left training.
+  - Under a negative probe, stealing would be priced as a gain. So "never proposed" holds only
+    while the probe is ≥ 0. It is not a structural guarantee.
+  - Those fits are not decision folds, and they do not show stealing wins.
 - **The cap adapters.** They are proposable, but the graph never prices them above the 1 pp
   threshold (section 8.1).
 
 Section 7.4 shows actual held-out proposals for panelpitch, the col rewire (without prepacked
 weights) and streamk-enable. Those are family tags, with the misses cited there.
+
+**Priceable is not the same as demonstrated** (codex-review-2 09:45,
+`tools/codex_review_coremenus.py --reach`; reported by the reviewer, not rerun here).
+
+- The split, band-cap, E1g and stealing patterns match their triggers and are priced. None of
+  them has ever come out as a held-out proposal.
+- Of 120 structure queries, 41 change the top action relative to the frozen prior.
+  - All 41 prior endpoints were measured.
+  - Under LOCO, none of the 41 is matched: 38 are unmatched and 3 have no offer.
+  - These are coverage counts, not head-to-head wins or losses.
+- After the null veto, the prior's only dual-priced active win is m923c07f5dd, and that row is
+  unpinned.
+
+So "the lookup can propose X" means X is priceable and admissible. A demonstrated proposal is
+only one that section 7.4 shows on a held-out menu.
 
 **Handoff guards are partial shape matches** (Codex 09:05; codex-review-2 09:09).
 
@@ -865,10 +1044,24 @@ weights) and streamk-enable. Those are family tags, with the misses cited there.
   - a single problem.
 
   So grouped, NN, DU64, WGM4 and mixed-B cells are no longer matches.
-- **E1 guard.**
+- **E1 guard.** It follows the complete handoff branch, pt/handoff-uso2-start-count at
+  423a131c1c6 (`handoff/uso2-start-count.md`; grouped fix and test 125838c1b7b and
+  af099456dec), not the early 4280dfdf3f8.
   - There is no arch clause, because the host rule is arch-agnostic.
-  - It needs batch 1.
-  - `$E1_SU` is always derived and never read from cell metadata.
+  - It needs a single problem, batch 1, GSU 1, no Stream-K, K divisible by DU, StaggerU
+    mapping 1 and SU > 1.
+  - It explicitly rejects fused A2A, persistent and multi-summation launches (Codex 09:50).
+  - `$E1_SU` is always derived and never read from cell metadata. [F] With a stale `E1_SU=8`
+    on a mapping-1 cell, the binding still uses the derived value. Mapping 0 and mapping 2
+    with two batches now fail the guard (codex-review-2 09:42).
+  - The host cost is a clamp loop of at most 8 steps per launch, from the handoff's Costs
+    section.
+- **Band-cap guard.** Besides the clauses above, it now requires SU 32, shift 2, mapping 1,
+  and no fused A2A (Codex 09:50).
+- **Three values.** `handoff_guard_shape_match` is True, False or "unknown" (Codex 09:50).
+  - A clause whose field the cell does not state is "unknown" and goes in
+    `handoff_guard_unknown`. An absent host field is never taken as proof of dispatch.
+  - A stated field that violates a clause is False.
 - **Unverified clauses.** Host-identity clauses the cell cannot carry are listed in
   `handoff_guard_unverified`, so a match never claims that the host patch fires. They include
   the solution UID, beta, bias, the leading dimensions, explicit overrides, fused A2A and
@@ -934,6 +1127,20 @@ weights) and streamk-enable. Those are family tags, with the misses cited there.
 | 09:27 | gate sidecar not bound; absent manifest repins silently | done: `remap_gate_faults` and the manifest guard (schema "Evidence binding") |
 | 09:28 | zeros proved analytically; floor kinds | agreed (8.2) |
 | 09:29 | a band hit is not decision success; E1/COL is a cross-median; 14336 gate comparison | done: band-vacuity and tie counters (7.3); evidence basis (9); 7.4 |
+| 09:31 | 15 wrong-sign records beyond the zeros | agreed; listed as model limits (8.2) |
+| 09:33 Codex | negative `ws_probe_us` fits; 3 magnitude exclusions; R2 18944 pins | done: "never proposed" made conditional (9); exclusions listed (8.2) |
+| 09:40 | LOSO regime scope (t16 counts; joint regime is row-weighted) | done (7.2) |
+| 09:42 | stale derived placeholders; mapping 1 for the E1 host patch | done: derived always; `mapping_in [1]` in the E1g guard (9) |
+| 09:45 | prior vs LOCO coverage; priceable vs demonstrated | done (9) |
+| 09:46 | E1g metadata cites pre-fix 4280dfdf3f8 | done: the full 423a131c1c6 handoff is cited (9; pattern JSON) |
+| 09:48 | records grouped by edit_id alone (24 unlike actions) | done: grouped by (edit_id, base_edit, edit) in `tools/graph_core_records.py` |
+| 09:48 orchestrator | compute-host rule | acknowledged; this session uses no remote host and no GPU |
+| 09:49 | tool name for the record check | noted |
+| 09:50 Codex | report active evidence apart from controls; E1g explicit negatives; band guard; absent host fields; ≤8 steps | done: control classes (7.3); guards three-valued (9); costs say at most 8 steps |
+| 09:52 orchestrator | magnitude must beat zero; merge pt/uso-col-parity; fix round 140 and adapters first | merged (0b9ed7ad655); fixed; scoreboard and gated-arm attempt in 7.6: magnitude still does not beat zero |
+| 09:53 | compensate ranked an unpriced keep (anchored refusal not propagated) | done: unpriced triggers are excluded with their reason; no ratio against an undefined trigger (self-test) |
+| 09:56 | null-clean LOCO vs zero frames | reported with both frames (7.6) |
+| 09:59 | overlap regime support (historical) | noted; not a gate and not knob selection |
 
 **pt-codex-graph** (peer, read-only). The independent design is at 1106cdc70c9, updated at
 db85dccb638 (`notes/codex-graph.md`). Figures below come from the peer's reviews (Codex 09:11,
@@ -996,6 +1203,14 @@ Steps:
 4. **Re-anchor `t_fixed_us`, `sk_*` and `kappa_camp` on a small guarded set.** They are the
    constants this evaluation shows transfer least. Check `ws_probe_us`, `launch_us` and
    `split_wg_cost` for identification before using them.
+5. **Decide the magnitude question with a disjoint identification set** (section 7.6). [H]
+   - Measure stagger removal on problems that no evaluation menu uses, spread across the
+     memory, transition and compute bands and the t16 and t128 token bands.
+   - Fit `kappa_camp`, `rho0` and `I0` on those problems only.
+   - Freeze the su_removal predictions, then score them against zero on the existing
+     problems.
+   - If the graph still does not beat zero there, camping magnitude is regime-local. The graph
+     should then report a rank and leave the price unset outside the identified bands.
 
 Known blind spots to fix first, all [H]:
 
