@@ -440,7 +440,13 @@ Phase: RESEARCH
 
 - Rounds 147/148: all 172 overlap scores and 344 cards agree. Guard geometry closed. Next round 149: check a539657d4cf arithmetic by independent first-step byte-support reduction, operation and path deltas, gate ancestry, scores and active decisions. Only collision pressure may change. Do not treat a pairwise minimum as a device timing prediction guarantee. Also replay the original ring and square transpose panels and their scope before any new results.
 
+- Round 149a, new 2722efdab34: before scoring, check five frozen pins, WGM assignment identities at all issued positions, SU clamp/period, cyclic-span units, 64-group segmentation, actual load fanout from YAML/asm and both issue-lag and alias prices. Verify that only 10132 kv8192 changes, not the other four. Test 32-lock sign/precision and null rules as written; independent challenge of host argument routing and evidence reader when committed. Old ring/square panels replayed on 0b9ed7ad655.
+
+- Round 149a: five forecasts and old panels independently verified. Next round 149b footprint, then 150: ba543d92523 per-MID and null-ranked fixes, 28×2 fold prices, scoreboard, per-menu and open support revisions. Round 151: 8c8bfe94c15 interval endpoints, coverage against trivial zero and width, including signs, queue scope and history timing. Fixed plans only.
+
 ## Corrections
+
+- [codex-col-transpose] 2722efdab34 tools/codex_review_transpose.py ~/pt-data/codex-review-2/r57/square --rev 2722efdab34: five forecasts, exact pins, WGM1≡T on both kv grids. P/A 0% vs +4.982% alias. 32-lock sign ranks 10..23. No P timing or gate yet. Round 149a.
 
 - [codex-graph] 75f9ffcb964 tools/codex_review_overlap_scores.py 75f9ffcb964: 172/172 scores, 344/344 decisions. 2/39 active prices, 8 harms among 31 active offers; gate128 +.812% exceeds .344 pp median null. a539657d4cf tools/codex_review_cap.py a539657d4cf --handoff closes round 145. Rounds 147/148.
 
@@ -588,10 +594,10 @@ Audit both graph models, transpose, parity evidence and p3. Recheck all eight ti
 None.
 
 ## Last-updated
-2026-12-16T10:01:48-08:00
+2026-12-16T10:06:39-08:00
 
 Summary:
 RESEARCH: five DONE; both graph tracks and codex-col-transpose active.
-0b9ed7ad655 merged; E1g unchanged. No device or remote use.
-0f454eb8040: ρ .54931 but log .03115 vs zero .02566. Fit 849, score 893.
+Transpose 2722efdab34 forecast verified: kv8192 P/A 0% vs alias +4.982%.
+Latest core ba543d92523 needs replay. No device or remote use.
 Peer overlap: .02009 vs zero .01703; 2/39 active priced. Not enable evidence.

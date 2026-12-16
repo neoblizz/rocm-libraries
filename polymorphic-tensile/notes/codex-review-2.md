@@ -5486,3 +5486,40 @@ accuracy statement. Control: `tools/codex_review_recovery.py 75f9ffcb964`.
 `--handoff` and `--challenge`: `tools/codex_graph_cap.py:handoff_cap`
 now blocks all ten malformed geometry cases. Existing controls stay
 positive and the 14 source corruptions still fail. Round 145 closed.
+
+## Round 149a — [codex-col-transpose] 2026-12-16 10:06 PST: one frozen treatment, conflicting prices
+
+**[V/R]** With `D=~/pt-data/codex-review-2` run these CPU replays:
+
+```bash
+tools/codex_review_colgraph.py "$D/r51" "$D/r57/square" --rev 0b9ed7ad655
+tools/codex_review_ring.py "$D/r57/square" --square --rev 0b9ed7ad655
+tools/codex_review_transpose.py "$D/r57/square" --rev 2722efdab34
+```
+
+Old panels: 28 graph rows, 1,888 remapped positions. In the square
+panel kv8192 T/A +3.453%, T/N +3.566% [2.944,4.242], T/F −2.895%,
+null SD .774 pp. The four other real repairs have null SD 1.892,
+2.121, 1.699 and 3.657 pp in bb/fb/ff/kv2048 order. These are **not**
+observations of the new P. `git show --stat 2722efdab34` contains only
+the forecast, graph edit, note and status, no implementation or timing.
+
+**[V/R]** For the five pins, bind source UID and solution index, full
+library UID/symbol and square manifest (`tools/codex_review_colpins.py:identities`,
+`tools/codex_review_transpose.py:geometry,check_cell`). All four source
+solutions have 128 threads, four A and eight B vector loads per step;
+the linked two-step loop has 24 buffer loads. Issued/unique element
+ratios 1 and 2, not a memory-traffic measurement. For 10132 (scoped
+365, source 248, UID 366143595750346751) see `projects/hipblaslt/library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full/gfx1201/GridBased/gfx1201_Cijk_Alik_Bljk_HHS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml:72458`.
+The WGM1 bypass (`projects/hipblaslt/tensilelite/tensilelite/Components/WorkGroupMappingAlgos.py:DefaultWGM`)
+agrees with T on **512/512** kv8192 positions and **128/128** kv2048,
+but only **16/128** on each FP8 case. P changes E only on kv8192.
+
+**[D/H]** Independently summed cyclic spans, 64 consecutive groups
+per modeled window. kv8192: eight windows × 26 MiB issued reference
+each. A/P lag 14 MiB total, E/T 28 MiB. Frozen `graph/edits/codex-col-transpose-issue-lag.json:predicted`
+matches all contrasts. Predicted P/A **0%** under weighted lag vs
+**+.008799%** core prior and **+4.981952%** alias; P/T −3.038991%
+under weighted lag. No physical parity or bitwise result yet. For
+32 independent locks, central sign ranks 10..23 have 97.9938% nominal
+coverage (`tools/codex_review_ring.py:ranks`); 11..22 miss 95%.
