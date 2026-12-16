@@ -2041,3 +2041,31 @@ pre-study archive. Add temporary schema, missing forecast, duplicate,
 price, role, evidence and URL controls. Exercise both graphs, filters,
 edit display, patterns, links, abstentions and matched errors in the
 offline renderer. The R61 E0 test remains queued.
+
+## Round 63 — isolate the viewer's historical admission path
+
+[R] `tools/codex_review_vizfaults.py a9d56feeaaf` refuses all tested
+unknown schemas, duplicate nodes and edges, dangling edges, missing
+predictions, duplicate edit records and a price inconsistent with its P3
+freeze. `tools/graph_viz/generate.py:render` refuses three literal
+external controls. A closing-script payload round-trips as inert JSON.
+No mutated page is opened. Positive preflight before and after.
+
+**11/30** temporary changes reach `export_cases` (`--strict` fails).
+The preflight probe stops there, before live replay; the R62 anchored
+price is also verified via full HTML generation on this revision.
+
+- `tools/graph_viz/replay.py:evidence,p3_scores`: changed LOCO price,
+  absent structure price, duplicate fold, changed fold error, changed
+  P3 validation or launch grid, changed split recovery or floor.
+- `graph/measurements.csv:mf202b41990`: wrong solution, anchor or noise
+  separately. These substitutions are in temporary copies only.
+
+[D] For the shipped snapshot a sufficient independent pin is
+`a0c34bf1a4879a3a65f3c6199e39fd7324dcf710f608e0805ba7a52fe5c615eb`:
+SHA-256 of the 32 entries `digest + "  " + path + "\n"`, sorted by
+path relative to `graph/` (`tools/codex_review_viz3.py:bind`). Pin in
+code or a separately trusted record, not a regenerated sidecar in the
+same tree. If new snapshots are supported, explicitly version the pins
+or withhold unsupported evidence. This concerns integrity, not the
+correct R62 projection of the original live prices.

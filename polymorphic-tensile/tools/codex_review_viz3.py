@@ -29,6 +29,7 @@ MODULES = ('graph_core', 'graph_core_records', 'graph_core_ingest', 'feature_ena
 START = '<script id="graph-data" type="application/json">'
 END = '</script>'
 EXAMPLE = 'example:remove-streamk'
+INPUT_PIN = 'a0c34bf1a4879a3a65f3c6199e39fd7324dcf710f608e0805ba7a52fe5c615eb'
 
 
 @contextmanager
@@ -82,6 +83,8 @@ def bind(root, data, model):
     for glob in ('patterns/*.json', 'edits/graph-core-*.json'):
         files.update(str(path.relative_to(folder)) for path in folder.glob(glob))
     hashes = {key: sha256((folder / key).read_bytes()).hexdigest() for key in files}
+    inventory = ''.join(f'{hashes[name]}  {name}\n' for name in sorted(files))
+    require(sha256(inventory.encode()).hexdigest() == INPUT_PIN, 'unexpected graph snapshot')
     require(data['sha256'] == hashes and data['evaluator'] == sha256((root / 'tools/graph_core.py').read_bytes()).hexdigest(),
             'source hashes')
     graph = model.Graph(root / CANONICAL, folder / 'param-graph.json')
