@@ -125,8 +125,11 @@ namespace hipblaslt_ext
          *  \brief Set uniform summation order mode for this Gemm. Defaults to ``-1``.
          *
          *  \details
-         *  The mode is tri-state: a caller can use the uniform summation order (``1``),
-         *  disable the uniform summation order (``0``), or inherit the handle request (``-1``).
+         *  A caller can use the uniform summation order (``1``), request only its
+         *  column half (``2``, column-only: StaggerU stays on, driven by the M tile
+         *  index), disable it (``0``), or inherit (``-1``): the mode ``setProblem``
+         *  resolved from the matmul descriptor, else from the handle. ``-1`` also
+         *  undoes an earlier explicit request on the same instance.
          *
          *  See ``HIPBLASLT_MATMUL_DESC_UNIFORM_SUMMATION_ORDER_EXT``. When hipBLASLt
          *  is built without rocRoller, a routed Stream-K kernel is rejected only

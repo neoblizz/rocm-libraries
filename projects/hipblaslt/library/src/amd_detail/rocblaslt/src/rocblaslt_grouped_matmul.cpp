@@ -739,6 +739,9 @@ namespace
         rocblaslt_compute_type computeType;
         bool                   mx = false;
         Placeholders           placeholders;
+        // The effective uniform summation order mode (0, 1 or 2) the arguments were packed
+        // under: the packed stagger depends on it, so a mode change must rebuild.
+        int32_t                uniformSummationOrder = -1;
 
         std::shared_ptr<void> gemmData;
         GroupedRecord         templ;
@@ -811,8 +814,7 @@ rocblaslt_status
                                                   avgData,
                                                   tensileMax,
                                                   desc->streamk_tile_scheduling_ext,
-                                                  effective_uniform_summation_order(handle, desc)
-                                                      != 0,
+                                                  effective_uniform_summation_order(handle, desc),
                                                   candidateCount,
                                                   candidates);
         if(status != rocblaslt_status_success)
@@ -922,6 +924,7 @@ rocblaslt_status rocblaslt_grouped_matmul(rocblaslt_handle             handle,
             return status;
 
         const int32_t algoIndex = rocblaslt::algo::buildIndex(*algo);
+        const int32_t uso       = effective_uniform_summation_order(handle, desc);
         auto launch = std::static_pointer_cast<GroupedLaunch>(desc->grouped_launch);
         bool reuse  = launch && launch->algoIndex == algoIndex && launch->workspace == workspace
                      && launch->workspaceSize == workspaceSizeInBytes && launch->stream == stream
@@ -929,7 +932,8 @@ rocblaslt_status rocblaslt_grouped_matmul(rocblaslt_handle             handle,
                      && launch->opB == desc->op_B && launch->typeA == matA->type
                      && launch->typeB == matB->type && launch->typeC == matC->type
                      && launch->typeD == matD->type && launch->computeType == desc->compute_type
-                     && launch->mx == mx && launch->placeholders == bound;
+                     && launch->mx == mx && launch->placeholders == bound
+                     && launch->uniformSummationOrder == uso;
         if(!reuse)
         {
             launch = std::make_shared<GroupedLaunch>();
@@ -1002,6 +1006,7 @@ rocblaslt_status rocblaslt_grouped_matmul(rocblaslt_handle             handle,
             launch->computeType   = desc->compute_type;
             launch->mx            = mx;
             launch->placeholders  = bound;
+            launch->uniformSummationOrder = uso;
             desc->grouped_launch  = launch;
         }
 

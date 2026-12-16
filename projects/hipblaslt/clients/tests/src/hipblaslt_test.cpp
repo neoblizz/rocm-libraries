@@ -560,8 +560,15 @@ TEST(aux_handle_test, set_uniform_summation_order_rejects_out_of_range)
     hipblasLtHandle_t handle = nullptr;
     ASSERT_EQ(hipblasLtCreate(&handle), HIPBLAS_STATUS_SUCCESS);
 
+    // 2 (column-only) is valid; it round-trips and then 1 is restored.
+    ASSERT_EQ(hipblasLtSetUniformSummationOrder(handle, 2), HIPBLAS_STATUS_SUCCESS);
+    {
+        int32_t col = -1;
+        ASSERT_EQ(hipblasLtGetUniformSummationOrder(handle, &col), HIPBLAS_STATUS_SUCCESS);
+        ASSERT_EQ(col, 2);
+    }
     ASSERT_EQ(hipblasLtSetUniformSummationOrder(handle, 1), HIPBLAS_STATUS_SUCCESS);
-    ASSERT_EQ(hipblasLtSetUniformSummationOrder(handle, 2), HIPBLAS_STATUS_INVALID_VALUE);
+    ASSERT_EQ(hipblasLtSetUniformSummationOrder(handle, 3), HIPBLAS_STATUS_INVALID_VALUE);
 
     // Out-of-range input must leave the previously stored value untouched.
     int32_t value = -1;

@@ -41,7 +41,7 @@ TEST_P(ClientUniformSummationOrder, smoke_HandleUsesArgumentsWithoutReadingCli)
 INSTANTIATE_TEST_SUITE_P(
     ClientOptions,
     ClientUniformSummationOrder,
-    ::testing::Combine(::testing::Values(-1, 0, 1), ::testing::Values(-1, 0, 1)),
+    ::testing::Combine(::testing::Values(-1, 0, 1, 2), ::testing::Values(-1, 0, 1, 2)),
     ([](const ::testing::TestParamInfo<ClientUniformSummationOrder::ParamType>& info) {
         const auto [argument, cli] = info.param;
         auto name                  = [](int32_t value) {
@@ -54,7 +54,7 @@ TEST(ClientUniformSummationOrderError, smoke_InvalidRequestNamesSettingAndValue)
 {
     Arguments arg;
     arg.init();
-    arg.uniform_summation_order = 2;
+    arg.uniform_summation_order = 3; // 2 is the column-only mode; 3 is out of range
     try
     {
         hipblaslt_local_handle handle{arg};
@@ -62,6 +62,6 @@ TEST(ClientUniformSummationOrderError, smoke_InvalidRequestNamesSettingAndValue)
     }
     catch(const std::runtime_error& error)
     {
-        EXPECT_STREQ(error.what(), "uniform_summation_order=2: HIPBLAS_STATUS_INVALID_VALUE");
+        EXPECT_STREQ(error.what(), "uniform_summation_order=3: HIPBLAS_STATUS_INVALID_VALUE");
     }
 }

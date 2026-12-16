@@ -41,16 +41,6 @@
 #include <rocblaslt.h>
 #include <stdexcept>
 
-namespace
-{
-    int32_t uniformSummationOrderEnabled(hipblasLtHandle_t handle, int32_t pref)
-    {
-        if(pref != -1)
-            return pref;
-        return (handle && static_cast<rocblaslt_handle>(handle)->uniform_summation_order);
-    }
-}
-
 namespace hipblaslt_ext
 {
     static_assert(sizeof(hipblasLtMatmulHeuristicResult_t) == sizeof(rocblaslt_matmul_heuristic_result),
@@ -118,9 +108,9 @@ namespace hipblaslt_ext
 
     void GemmPreference::setUniformSummationOrder(int32_t value)
     {
-        if(value < -1 || value > 1)
+        if(value < -1 || value > 2)
         {
-            throw std::invalid_argument("uniform summation order must be -1, 0, or 1");
+            throw std::invalid_argument("uniform summation order must be -1, 0, 1, or 2");
         }
         pimpl->uniform_summation_order = value;
     }
@@ -880,7 +870,12 @@ namespace hipblaslt_ext
                                              m_data,
                                              pref.pimpl->workspace_bytes,
                                              m_streamk_tile_scheduling_mode,
-                                             uniformSummationOrderEnabled(m_handle, m_uniform_summation_order),
+                                             // -1 restores the mode setProblem resolved from
+                                             // the descriptor (or the handle when it inherits),
+                                             // as isAlgoSupported does, even after an explicit
+                                             // preference on this instance; resolving -1 against
+                                             // the handle would overwrite a descriptor's mode.
+                                             m_uniform_summation_order,
                                              requestedAlgoCount,
                                              *results));
         /* Augment each result's workspaceSize with the FP64 emulation workspace
@@ -902,10 +897,10 @@ namespace hipblaslt_ext
         rocblaslt::Debug::Instance().markerStart("hipblasLtIsAlgoSupportedCpp");
         auto                    gemmType = static_cast<rocblaslt::RocGemmType>(m_gemm_type);
         applyStreamKTileSchedulingMode(m_data, gemmType, m_streamk_tile_scheduling_mode);
-        // -1 inherits the value setProblem resolved from the matmul descriptor.
+        // -1 restores the value setProblem resolved from the matmul descriptor (else the
+        // handle), so an earlier explicit preference on this instance does not stay applied.
         // Applying the handle here would clear an explicit descriptor 0.
-        if(m_uniform_summation_order != -1)
-            applyUniformSummationOrder(m_data, gemmType, m_uniform_summation_order);
+        applyUniformSummationOrder(m_data, gemmType, m_uniform_summation_order);
         auto                    rocalgo  = reinterpret_cast<rocblaslt_matmul_algo*>(&algo);
         rocblaslt::RocTuningV2* tuning   = nullptr;
         auto                    status = RocBlasLtStatusToHIPStatus(rocblaslt_is_algo_supported_cpp(
@@ -928,10 +923,10 @@ namespace hipblaslt_ext
         rocblaslt::Debug::Instance().markerStart("hipblasLtIsAlgoSupportedTuningV2Cpp");
         auto gemmType  = static_cast<rocblaslt::RocGemmType>(m_gemm_type);
         applyStreamKTileSchedulingMode(m_data, gemmType, m_streamk_tile_scheduling_mode);
-        // -1 inherits the value setProblem resolved from the matmul descriptor.
+        // -1 restores the value setProblem resolved from the matmul descriptor (else the
+        // handle), so an earlier explicit preference on this instance does not stay applied.
         // Applying the handle here would clear an explicit descriptor 0.
-        if(m_uniform_summation_order != -1)
-            applyUniformSummationOrder(m_data, gemmType, m_uniform_summation_order);
+        applyUniformSummationOrder(m_data, gemmType, m_uniform_summation_order);
         auto rocalgo   = reinterpret_cast<rocblaslt_matmul_algo*>(&algo);
         auto roctuning = reinterpret_cast<rocblaslt::RocTuningV2*>(tuning.pimpl.get());
         auto status

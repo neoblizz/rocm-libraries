@@ -1,0 +1,13 @@
+shape,tokens,solution_index,arm,clause,algo,reps,complete,uniform_all_reps,max_distinct,of,first_diff,run_to_run_identical,hash,col0,kernel_mt
+llama3-8b-down,128,729,b4,col,729,3,1,1,1,128,-1,1,edfe79df56d1c383,de6fea46bfdad0eb,MT64x64x64
+llama3-8b-down,128,729,b4,row,729,3,1,1,1,4096,-1,1,282c940bca6ca383,5cc7a19d24a42aa8,MT64x64x64
+llama3-8b-down,128,729,b4c,col,729,3,1,1,1,128,-1,1,633c650ab041bb83,3fed4f3ae6ad95da,MT64x64x64
+llama3-8b-down,128,729,b4c,row,729,3,1,1,1,4096,-1,1,5ba4a11f59470383,29dcf44d9dee525e,MT64x64x64
+llama3-8b-down,128,729,uso1,col,729,3,1,1,1,128,-1,1,933a67df7d0ca483,7e335af969508c1d,MT64x64x64
+llama3-8b-down,128,729,uso1,row,729,3,1,1,1,4096,-1,1,66b4cb293da50383,1e6ddfeefef14b2f,MT64x64x64
+qwen2.5-7b-down,128,729,b4,col,729,3,1,1,1,128,-1,1,68705b90b9aeca83,1a5e611373324b75,MT64x64x64
+qwen2.5-7b-down,128,729,b4,row,729,3,1,1,1,3584,-1,1,f5fb7de245c7cb83,7f72700462525bd1,MT64x64x64
+qwen2.5-7b-down,128,729,b4c,col,729,3,1,1,1,128,-1,1,030b36f83fb65b83,f6a565c899eed4b1,MT64x64x64
+qwen2.5-7b-down,128,729,b4c,row,729,3,1,1,1,3584,-1,1,af157e0ac5421f83,055d12e6a1f87e94,MT64x64x64
+qwen2.5-7b-down,128,729,uso1,col,729,3,1,1,1,128,-1,1,c4fbf2da3c6e8c83,74740045c50ad6fd,MT64x64x64
+qwen2.5-7b-down,128,729,uso1,row,729,3,1,1,1,3584,-1,1,8f4eb3dedd086783,e2aa89015c7317f2,MT64x64x64

@@ -7446,8 +7446,15 @@ void testing_matmul_with_bias(const Arguments& arg,
                 msg << " in GEMM " << failedGemm;
             msg << " at " << (ucCols ? "column " : "row ") << h.first_pos()
                 << (ucCols ? ", row " : ", column ") << h.first_line();
-            HIPBLASLT_REPORT_FAILURE(msg.str());
-            if(ucUso)
+            // Two-sided (1) promises both axes, column-only (2) the column clause only. Under 2
+            // a row difference is a diagnostic: printed, not a test failure and not counted.
+            const bool promised = ucUso == 1 || (ucUso == 2 && ucCols);
+            if(ucUso == 2 && !promised)
+                hipblaslt_cerr << msg.str() << " (diagnostic: uniform_summation_order 2 does not"
+                               << " promise rows)" << std::endl;
+            else
+                HIPBLASLT_REPORT_FAILURE(msg.str());
+            if(promised)
                 hipblaslt_bench_options::verification_failures()++;
         }
     };

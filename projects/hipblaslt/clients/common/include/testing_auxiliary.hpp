@@ -1602,8 +1602,8 @@ void testing_aux_matmul_uniform_summation_order_ext(const Arguments& arg)
     ASSERT_TRUE(value_r == -1);
     ASSERT_TRUE(sizeWritten == sizeof(int32_t));
 
-    // ON / OFF / ON round-trip.
-    for(int32_t value_set : {1, 0, 1})
+    // ON / OFF / COLUMN-ONLY / ON round-trip.
+    for(int32_t value_set : {1, 0, 2, 1})
     {
         EXPECT_HIPBLAS_STATUS(
             hipblasLtMatmulDescSetAttribute(matmul,
@@ -1622,8 +1622,8 @@ void testing_aux_matmul_uniform_summation_order_ext(const Arguments& arg)
         ASSERT_TRUE(value_r == value_set);
     }
 
-    // Anything outside {-1,0,1} is rejected and must leave the stored value (-1) intact.
-    for(int32_t bad : {int32_t{2}, int32_t{-2}, std::numeric_limits<int32_t>::min()})
+    // Anything outside {-1,0,1,2} is rejected and must leave the stored value intact.
+    for(int32_t bad : {int32_t{3}, int32_t{-2}, std::numeric_limits<int32_t>::min()})
     {
         EXPECT_HIPBLAS_STATUS(
             hipblasLtMatmulDescSetAttribute(
