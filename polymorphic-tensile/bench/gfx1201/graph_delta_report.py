@@ -34,6 +34,13 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("ab")
     ap.add_argument("--out")
+    ap.add_argument("--pin", action="store_true",
+                    help="the input is graph_delta_pin_ab.sh output, i.e. a PINNED "
+                         "shipped-StaggerUMapping=1 solution. The predictions differ: base IS "
+                         "mapping 1 there, so the model predicts map0 <= base (a gain, because "
+                         "the spread rises from min(SU_eff,tiles_free1) to "
+                         "min(SU_eff,tiles_free0)) and base ~= su0 ~= map1 (because a "
+                         "mapping-1 stagger on a token-skinny shape spreads nothing).")
     a = ap.parse_args()
 
     rows = [r for r in csv.DictReader(open(a.ab)) if r["mean_us"]]
@@ -123,16 +130,29 @@ def main():
         print(f"  {arm:>5}  {v[0]:>7.2f}% {q(.1):>7.2f}% {st.median(v):>7.2f}% "
               f"{q(.9):>7.2f}% {v[-1]:>7.2f}%  {within:>4}/{len(v)}")
 
-    print("\nverdicts (geomean over all usable cells, mean_us):")
     g_su0 = geo([r["su0_mean_pct"] for r in per_cell])
     g_map0 = geo([r["map0_mean_pct"] for r in per_cell])
     g_map1 = geo([r["map1_mean_pct"] for r in per_cell])
     floor = st.median(noise)
-    print(f"  P1  map0 ~= base within the noise floor : map0 = {g_map0:+.2f}%  "
-          f"(floor {floor:.2f}%)  -> {'CONFIRMED' if abs(g_map0) <= max(floor, 1.0) else 'NOT CONFIRMED'}")
-    print(f"  P2  map1 loses the stagger's value      : map1 = {g_map1:+.2f}%  vs su0 {g_su0:+.2f}%"
-          f"  -> {'CONFIRMED' if g_map1 >= 0.5 * g_su0 else 'NOT CONFIRMED'}")
-    print(f"  P3  su0 costs the phase-2 amount        : su0  = {g_su0:+.2f}%")
+    worst = max(r["map0_mean_pct"] for r in per_cell)
+    if a.pin:
+        print("\nverdicts for a PINNED shipped-mapping-1 solution (geomean, mean_us):")
+        print(f"  Q1  map0 <= base (the flip never costs)  : map0 = {g_map0:+.2f}%, "
+              f"worst cell {worst:+.2f}% (floor {floor:.2f}%)  -> "
+              f"{'CONFIRMED' if worst <= max(floor, 1.0) else 'NOT CONFIRMED'}")
+        print(f"  Q2  base ~= su0 (a mapping-1 stagger on a token-skinny shape spreads nothing): "
+              f"su0 = {g_su0:+.2f}%  -> "
+              f"{'CONFIRMED' if abs(g_su0) <= max(floor, 1.0) else 'NOT CONFIRMED'}")
+        print(f"  Q3  map1 ~= base (forcing the value it already had) : map1 = {g_map1:+.2f}%")
+    else:
+        print("\nverdicts (geomean over all usable cells, mean_us):")
+        print(f"  P1  map0 ~= base within the noise floor : map0 = {g_map0:+.2f}%  "
+              f"(floor {floor:.2f}%)  -> "
+              f"{'CONFIRMED' if abs(g_map0) <= max(floor, 1.0) else 'NOT CONFIRMED'}")
+        print(f"  P2  map1 loses the stagger's value      : map1 = {g_map1:+.2f}%  vs "
+              f"su0 {g_su0:+.2f}%"
+              f"  -> {'CONFIRMED' if g_map1 >= 0.5 * g_su0 else 'NOT CONFIRMED'}")
+        print(f"  P3  su0 costs the phase-2 amount        : su0  = {g_su0:+.2f}%")
     return 0
 
 
