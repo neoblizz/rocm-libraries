@@ -388,6 +388,16 @@ def test_check_call_on_real_output():
     assert DRIVER.check_call(0, so, dict(want, uid=""), err=se, problem=problem)[0] is None
 
 
+def test_complex_compute_type_is_compared_canonically():
+    want, missing = DRIVER.problem_from_args(
+        "-m 4 -n 4 -k 4 --a_type f64_c --b_type f64_c --c_type f64_c --d_type f64_c "
+        "--compute_type f64_c".split())
+    assert not missing and want["compute_type"] == "f64_r"
+    assert DRIVER.problem_from_args("-m 4 -n 4 -k 4 --a_type f32_c --b_type f32_c --c_type f32_c "
+                                    "--d_type f32_c --compute_type f32_c".split())[0][
+        "compute_type"] == "f32_r"
+
+
 def test_real_summaries_parse_and_contradictions_are_found():
     for arm in ("sk3", "sk4", "sk4_ws"):
         _, se = _split_streams(FX[f"summary {arm}"])

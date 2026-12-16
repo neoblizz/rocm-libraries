@@ -184,6 +184,12 @@ def norm_limit(problem):
     return tol
 
 
+#: compute-type spellings the bench parses to one hipblasComputeType_t, printed
+#: back canonically (hipblaslt_type_strings.hpp string_to_hipblas_computetype).
+COMPUTE_ALIAS = {"s": "f32_r", "c": "f32_r", "f32_c": "f32_r", "x": "xf32_r",
+                 "d": "f64_r", "z": "f64_r", "f64_c": "f64_r", "i": "i32_r"}
+
+
 def problem_from_args(pargs):
     """(the result-row values the cell's own arguments imply, missing flags)."""
     def val(flag, default=None):
@@ -198,6 +204,8 @@ def problem_from_args(pargs):
             "compute_type": val("--compute_type"), "alpha": val("--alpha", "1"),
             "beta": val("--beta", "0"), "activation_type": val("--activation_type", "none"),
             "grouped_gemm": "0"}
+    if want["compute_type"] is not None:
+        want["compute_type"] = COMPUTE_ALIAS.get(want["compute_type"], want["compute_type"])
     return want, [k for k, v in want.items() if v is None]
 
 
