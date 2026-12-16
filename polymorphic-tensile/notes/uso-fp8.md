@@ -330,8 +330,8 @@ The structural reason is visible in the selection: the mapping is
 alone — so two solutions with the same `MT` but different `WGM` land on opposite sides of the
 comparison. `[V]` explaining `[M]`
 
-Why f16 looked clean and fp8 does not: the f16 admissible set round 1 sampled carried only
-`MT_N ∈ {64, 128}`, whereas the fp8 admissible set spans
+Why f16 looked clean and fp8 does not: in the 60-algo subset round 1 used for its threshold
+experiment the f16 solutions carried only `MT_N ∈ {64, 128}`, whereas the fp8 admissible set spans
 `MT_N ∈ {16, 32, 64, 80, 96, 128, 192, 256, 512}`. A wider spread of tile aspect ratios straddles
 the contention comparison instead of sitting on one side of it. `[M]`
 
@@ -367,3 +367,18 @@ stagger is plausible there: `numMT_N = 4`, so `L2Tile_N = min(|WGM|, 4)` can be 
 `N ∈ {16, 32, 64, 128, 256, 512}` with **no algo cap**, so small-tile solutions are actually
 included, scored per solution by `tools/uso_predictor.py score` (the number that decides safety is
 **misses** — predicted uniform but actually non-uniform).
+
+### Cross-link to `pt/graph-delta` (read-only; not duplicated here)
+
+The `graph-delta` session reached the same mechanism from the other side — "the stagger IS the
+mechanism, and its driver indexes only one output axis, so the other axis keeps bitwise
+uniformity" — and is pricing a **rewire** of the `StaggerUMapping` node (pin it rather than clamp
+`StaggerU` to 0) as a cheaper alternative to USO. Their A/B has `StaggerU=0` at **+16.1%**
+(+27.4% at 128 tokens) and a token-axis-aimed stagger (map1) at **+17.5%**, with map0 ≤ base.
+
+This note's per-solution result is the input that work needs from the fp8 side: on these strata
+the *resolved* mapping is split **21 / 19** across the admissible set rather than being uniformly
+1, so pinning the mapping is not a no-op — it changes the launch for roughly half the admissible
+solutions, and that is precisely why it can buy one-axis uniformity at a cost below USO's. The
+compensation itself is `pt/graph-delta`'s and `pt/staggeru`'s; it is deliberately not repeated
+here.
