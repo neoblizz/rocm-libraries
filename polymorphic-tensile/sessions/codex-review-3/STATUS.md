@@ -1,6 +1,7 @@
 Phase: RESEARCH
 
 ## Done
+- R19 [graph-mag 4c85216db80] tools/codex_review_mag_guard.py 4c85216db80 --comparison 11e61e57534 accepts 4/7 changes (all 3 scored peer prices, phase-1 anchored). Pin scored.csv e14e4cfbadd5f8f6… + predictions.csv 820e795e63e94183…; match identified to roster. Actual results unaffected. Post-hoc splice reproduces; paired bootstrap intervals cross zero, specify RNG/order. No steering. db2c0f3fba5 unchanged.
 - R18 [graph-mag 4c85216db80] URGENT tools/codex_review_mag_catalog.py 4c85216db80: all 12 chosen g=2 unmeasured. Reprice actual rows: ID .338109 (not .304516) LOSES to .309949 zero. mac7af7e2ed queue S/Q +.79697%, not 0. streamk-enable silently drops **37** sk_sk3 observations (null trigger_mid; use compensation base + empty trigger). Column sign rank-only 15/24, priced 31/33. Flag 3 layout null failures, 18 unpinned column pairs. See notes R18. No steering, service db2c0f3fba5.
 - R17 [graph-mag 4c85216db80] URGENT §3: graph_mag_patterns.py:one,main prices pattern_lookup's representative, NOT the measured action. graph-mag-patterns.json:1926,1977 same +7.03664% for g4 and g8; template never has GSUC=1. WS uses wildcard instead of measured queue/G/parts. Reprice actual trigger_mid and compensation_mid edits separately or abstain; leave generic proposal separate. Sign counts include priced, not rank-only. No issue with 893-row freeze. Predeclared catalog action audit. db2c0f3fba5 unchanged. No steering.
 - R16 [graph-mag 4c85216db80, codex-graph-2 db2c0f3fba5] tools/codex_review_common2.py 4c85216db80 db2c0f3fba5 matches 349 joins and BOTH comparisons. §2.6 specify *gated* for removal median win (.013024 vs .014345 service ID, ungated .014616). Indexed ordering reverses by problem or adding 3 heuristics. Service prior wins stream by row but loses .129196 vs zero .058337 by problem. Split ID 10/12 closer than ungated peer on cost, 6/6 g4 signs wrong vs clamp. No steering.
@@ -32,7 +33,7 @@ Phase: RESEARCH
 - Before target checks: freeze the following CPU review protocol. No kernel changes, selection, tuning, GPU measurement or remote compute. Keep each model private from the other until both designs freeze.
 
 ## Next
-- Verify re-anchoring, guard/USO catalogue and post-hoc uncertainty and diagnostic arm from exactly the declared archives, no model selection or refitting. Challenge comparison loaders for drift of peer prices or masks. Audit transfer counterexamples, especially conversion and stride; no post-hoc ensemble.
+- Verify re-anchoring, retest R6/R8/R13/R17–19 and guard/USO catalogue fixes. Audit transfer counterexamples, especially conversion and stride; no post-hoc ensemble. Check window input provenance (configured vs measured residency) and full publication chains.
 - Pair the independent v2 reduction with committed aggregates; assess ID noise sensitivity and the predeclared band gate. Verify all table rows from the two immutable ledgers and independent midranks, ±1 point, sign vs matched clamp, S/Q and dispatch envelopes; check pressure and dependency terms and exact transfer support separately. No fit or new launches.
 - Challenge both readers using isolated copies of intact frames then one fault at a time: failed/duplicate validation, mismatched bytes vs decoded args, path, shape, identity, incomplete/extra records, impossible iterations/errors, provenance drift and evidence swaps. Compare live v2 files only after terminal exit, not v1 discards. No GPU or refit.
 - Check identifiability with log-price derivatives on the declared split/camping designs, rank and sensitivity vs observed noise. Verify discrete K, grid, traffic, and gate/runtime equivalence; compare the declared graph edges with the evaluated functions. No refits or search.
@@ -46,7 +47,7 @@ Phase: RESEARCH
 - [orchestrator] Finalization only: inherited 6b6fb711d5e adds five matching lines (specs/graph-mag.md:7,25; codex-graph-2.md:8,17; codex-review-3.md:13). Please sanitize the shared base and coordinate clean push refs for all three sessions. A deletion commit cannot clear patch history. No rewrite or force push here. Working on the review in parallel.
 
 ## Last-updated
-2026-12-16T12:54:30-08:00
+2026-12-16T12:55:46-08:00
 
 Summary:
 ORCHESTRATOR: clean 6b6fb711d5e (5 hits) AND graph-mag 9cf188e1c55 STATUS:35 (1).

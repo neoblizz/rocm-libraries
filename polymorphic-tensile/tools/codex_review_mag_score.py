@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_mag_score.py REV — check frozen LOCO and gated forecasts, no refitting."""
+"""Usage: codex_review_mag_score.py REV [--uncertainty] — check frozen LOCO and gated forecasts, no refitting."""
 
 import argparse
 from collections import Counter, defaultdict
 import json
 import math
 from statistics import median
+
+import numpy as np
 
 from codex_review_archive2 import keyed, metrics, rho
 from codex_review_corefolds import load
@@ -197,10 +199,31 @@ def checks(rows):
                   sum(abs(obs) <= tol for obs, _, tol in floors), len(floors))
 
 
+def uncertainty(rows):
+    groups = partition(rows, 'problem')
+    errors = [np.array([[error(row, 'id_anchored'), error(row, 'zero')] for row in block.values()])
+              for block in groups.values()]
+    centers = np.array([np.median(block, axis=0) for block in errors])
+    draws = np.random.default_rng(20261216).integers(len(groups), size=(2000, len(groups)))
+    per_row = np.array([np.median(np.concatenate([errors[index] for index in draw]), axis=0) for draw in draws])
+    per_problem = np.median(centers[draws], axis=1)
+    for unit, values in [('row', per_row), ('problem', per_problem)]:
+        print('clustered anchored minus zero', unit, '2.5% and 97.5%',
+              np.quantile(values[:, 0] - values[:, 1], [.025, .975], method='linear'))
+    mixed = metrics([(row['problem'], row['observed'], row['id_anchored' if row['family'] == 'su_removal'
+                     else 'p1_loco_anchored'], None) for row in rows.values()])
+    print('post-hoc removal-only splice, not frozen', {key: mixed[key] for key in ('med_abs_log', 'rho', 'problem_log')})
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('revision')
-    target = Snapshot(parser.parse_args().revision)
+    parser.add_argument('--uncertainty', action='store_true')
+    options = parser.parse_args()
+    target = Snapshot(options.revision)
     records, overlap = replay(target)
     compare(target, records, overlap)
-    checks(records)
+    if options.uncertainty:
+        uncertainty(records)
+    else:
+        checks(records)

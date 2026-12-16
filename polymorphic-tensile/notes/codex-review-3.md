@@ -679,3 +679,29 @@ subtraction of percentages or a positive recovery in pp.
   Substitutions stay unpriced (20). The seven E1 checks and three cap
   pins are shape `unknown`. A structural proposal is not a host match,
   and a column-only rewire is not a both-axes USO proof.
+
+## Round 19 — independent uncertainty check and comparison guard
+
+[R] `tools/codex_review_mag_score.py 4c85216db80 --uncertainty` checks
+the explicitly post-hoc diagnostics of `notes/graph-mag.md:§2.5`.
+Resample the 208 problems with replacement 2,000 times (first-seen
+ledger order, NumPy `default_rng(20261216)`, paired errors, linear
+percentiles). 95% interval of anchored minus zero median loss:
+−.009715 to +.001412 on rows and −.002674 to +.002913 on problems.
+Both include zero. Close to, not exact reproductions of, the endpoints
+in the note; specify the RNG, ordering and percentile rule. The declared
+post-hoc diagnostic (ID removal only, phase-1 LOCO anchored elsewhere)
+reproduces .023927, ρ .565765, problem .022689. It is **not** a frozen
+result and cannot rescue the rank criterion. This resampling describes
+the stored panel, not the uncertainty of a refit or a new architecture.
+
+[R] `tools/codex_review_mag_guard.py 4c85216db80 --comparison 11e61e57534`
+executes `tools/graph_mag_compare.py:load` against temporary copies.
+The 349 controls match before and after. A changed roster, wrong key
+or changed local frozen price is rejected. Changing **one** of the
+peer's identified/prior/interval prices in the scored table, or the
+phase-1 LOCO anchored price locally, changes the loaded inputs without
+refusal. Pin `graph/codex-2/scored.csv` SHA `e14e4cfbadd5f8f6…` and
+`graph/eval/predictions.csv` SHA `820e795e63e94183…`; require equality
+of identified price and the roster field. Again these are synthetic
+faults, not discrepancies at the recorded revisions (R16).

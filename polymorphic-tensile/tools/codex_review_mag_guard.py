@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_mag_guard.py TRUSTED_REV [--raw DIR] [--strict] [--amendments | --aggregates]
+"""Usage: codex_review_mag_guard.py TRUSTED_REV [--strict] [--amendments | --aggregates | --comparison PEER_REV]
 
 Run a reader, not a GPU driver. Change only copies of a terminal v2 timing/probe
 frame. Report synthetic false accepts separately from the original control.
@@ -232,6 +232,69 @@ def aggregates(snapshot, strict):
         require(not strict or not failures, 'false accepts remain')
 
 
+def comparison(snapshot, peer, strict):
+    scored = 'polymorphic-tensile/graph/codex-2/scored.csv'
+    roster = 'polymorphic-tensile/graph/codex-2/common-roster.csv'
+    live = 'graph/eval/graph-mag-predictions.csv'
+    prior = 'graph/eval/predictions.csv'
+    inputs = (live, live + '.sha256', prior, prior + '.sha256', 'graph/measurements.csv',
+              'graph/edits/graph-mag-heldout-frozen.json', 'graph/eval/graph-mag-predictions.json')
+    remote = {path: subprocess.check_output(['git', 'show', f'{peer.rev}:{path}'], cwd=ROOT) for path in (scored, roster)}
+    first = next(csv.DictReader(StringIO(remote[roster].decode())))
+
+    def alter(payload, where, field, value):
+        rows = list(csv.DictReader(StringIO(payload.decode())))
+        target, = [row for row in rows if row[where] == first[where]]
+        require(target[field] != value, field)
+        target[field] = value
+        out = StringIO()
+        writer = csv.DictWriter(out, target.keys(), lineterminator='\r\n' if b'\r\n' in payload else '\n')
+        writer.writeheader()
+        writer.writerows(rows)
+        damaged = out.getvalue().encode()
+        require(len(damaged.splitlines()) == len(payload.splitlines()) and
+                sum(left != right for left, right in zip(damaged.splitlines(), payload.splitlines(), strict=True)) == 1,
+                'extraneous changes')
+        return damaged
+
+    with reader(snapshot, ('graph_core', 'graph_mag_compare'), inputs) as (compare, root):
+        original = compare.git_blob
+
+        def read(revision, path):
+            if path in remote:
+                return remote[path]
+            return original(revision, path)
+
+        with patch.object(compare, 'git_blob', side_effect=read):
+            baseline = compare.load(peer.rev)
+            require(len(baseline) == 349 and baseline[0]['mid'] == first['mid'], 'unmatched control')
+            accepted = []
+            cases = ((roster, 'local_prediction', '9'), (scored, 'key', 'other'), (scored, 'identified_pct', '9'),
+                     (scored, 'prior_pct', '9'), (scored, 'interval_pct', '9'), (prior, 'loco_anchored_pct', '9'),
+                     (live, 'id_anchored_pct', '9'))
+            for path, field, replacement in cases:
+                saved = remote.get(path) if path in remote else (root / path).read_bytes()
+                damaged = alter(saved, 'key' if path == scored else 'mid', field, replacement)
+                if path in remote:
+                    remote[path] = damaged
+                else:
+                    (root / path).write_bytes(damaged)
+                try:
+                    results = compare.load(peer.rev)
+                except (compare.Invalid, ValueError):
+                    pass
+                else:
+                    accepted.append((field, 'scores can change' if results != baseline else 'unchanged'))
+                finally:
+                    if path in remote:
+                        remote[path] = saved
+                    else:
+                        (root / path).write_bytes(saved)
+            require(compare.load(peer.rev) == baseline, 'control drift')
+            print('matched original ok; accepted', len(accepted), 'of', len(cases), accepted)
+            require(not strict or not accepted, 'false accepts remain')
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('revision')
@@ -240,10 +303,13 @@ if __name__ == '__main__':
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--amendments', action='store_true')
     mode.add_argument('--aggregates', action='store_true')
+    mode.add_argument('--comparison', metavar='PEER_REV')
     options = parser.parse_args()
     if options.amendments:
         amendments(Snapshot(options.revision), options.strict)
     elif options.aggregates:
         aggregates(Snapshot(options.revision), options.strict)
+    elif options.comparison:
+        comparison(Snapshot(options.revision), Snapshot(options.comparison), options.strict)
     else:
         audit(Snapshot(options.revision), options.raw, options.strict)
