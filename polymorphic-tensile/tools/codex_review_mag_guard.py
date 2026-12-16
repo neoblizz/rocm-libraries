@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_mag_guard.py TRUSTED_REV [--raw DIR] [--strict]
+"""Usage: codex_review_mag_guard.py TRUSTED_REV [--raw DIR] [--strict] [--amendments | --aggregates]
 
 Run a reader, not a GPU driver. Change only copies of a terminal v2 timing/probe
 frame. Report synthetic false accepts separately from the original control.
@@ -7,6 +7,8 @@ frame. Report synthetic false accepts separately from the original control.
 
 import argparse
 from contextlib import contextmanager, redirect_stdout
+import csv
+from hashlib import sha256
 from importlib import import_module
 from io import StringIO
 from pathlib import Path
@@ -154,14 +156,94 @@ def amendments(snapshot, strict):
                 require('original' in accepted and (not strict or len(accepted) == 1), name)
 
 
+def variants(text, cells):
+    records = list(csv.DictReader(StringIO(text), strict=True))
+    first = records[0]
+
+    def serialize(rows):
+        buffer = StringIO()
+        writer = csv.DictWriter(buffer, first.keys(), lineterminator='\n')
+        writer.writeheader()
+        writer.writerows(rows)
+        return buffer.getvalue()
+
+    require(serialize(records) == text, 'positive control serialization')
+    yield 'duplicate', serialize([*records, first])
+    yield 'missing', serialize(records[1:])
+    if cells:
+        require(first['cell_id'] == CELL and first['retained'] == '1', 'unexpected first cell')
+        bad = dict(M='8192', rho_band='compute', token_band='t128', dtype='bf16', pin='10613', retained='0',
+                   prov='other', rounds0='14', floor_pct='0', nul0_pct='4', d1_pct='1', delta_pct='-5', host_ratio='1')
+        lost = next(row for row in records if row['retained'] == '0' and row['delta_pct'])
+        yield 'reinstate-null-failure', serialize([row | {'retained': '1'} if row == lost else row for row in records])
+        yield 'omit-amendments', serialize([row for row in records if row['delta_pct']])
+        yield 'nonfinite', serialize([first | {'delta_pct': 'nan'}, *records[1:]])
+    else:
+        other = next(row for row in records if row['kind'] == 'sk')
+        bad = dict(problem=other['problem'], family=other['family'], kind=other['kind'], noise_is_floor='0',
+                   id_anchored_pct='-5', id_gated_anchored_abstain='1', meas_pct='0', rho_band='compute')
+    for field, value in bad.items():
+        require(first[field] != value, ('ineffective mutation', field))
+        yield field, serialize([first | {field: value}, *records[1:]])
+
+
+def aggregates(snapshot, strict):
+    cells = 'data/graph_mag_id_cells_gfx1201.csv'
+    prices = 'graph/eval/graph-mag-predictions.csv'
+    inputs = (DESIGN, PROBES, FREEZE, cells, 'data/graph_mag_idset_amendments.csv', 'graph/graph-mag-constants.json',
+              'graph/measurements.csv', 'graph/eval/predictions.csv', 'graph/eval/predictions.csv.sha256',
+              'graph/edits/graph-mag-heldout-frozen.json', prices, prices + '.sha256', 'graph/eval/graph-mag-predictions.json')
+    modules = (*TOOLS[:-1], 'graph_mag_design', 'graph_mag_id', 'graph_mag_eval')
+    with reader(snapshot, modules, inputs) as (evaluation, root):
+        identification = import_module('graph_mag_id')
+        original = (root / prices).read_bytes()
+        stamp = root / (prices + '.sha256')
+        exceptions = (identification.Refused, evaluation.Invalid, ValueError)
+
+        def id_check():
+            return len(identification.load_rows())
+
+        def score_check():
+            return len(evaluation.load(str(root / prices)))
+
+        require(id_check() == 92 and score_check() == 893, 'positive controls')
+        failures = 0
+        for label, path, method, rehash in [('ID', cells, id_check, False), ('freeze', prices, score_check, False),
+                                            ('freeze+sidecar', prices, score_check, True)]:
+            copy = root / path
+            control = copy.read_text()
+            checksum = stamp.read_bytes()
+            cases = list(variants(control, path == cells))
+            accepted = []
+            for fault, damaged in cases:
+                copy.write_text(damaged)
+                if rehash:
+                    stamp.write_text(f'{sha256(damaged.encode()).hexdigest()}  {copy.name}\n')
+                try:
+                    method()
+                except exceptions:
+                    continue
+                accepted.append(fault)
+            copy.write_text(control)
+            stamp.write_bytes(checksum)
+            require(id_check() == 92 and score_check() == 893 and (root / prices).read_bytes() == original, 'control drift')
+            print(label, 'original ok; accepted', len(accepted), 'of', len(cases), ', '.join(accepted))
+            failures += len(accepted)
+        require(not strict or not failures, 'false accepts remain')
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('revision')
     parser.add_argument('--raw', type=Path, default=RAW)
     parser.add_argument('--strict', action='store_true')
-    parser.add_argument('--amendments', action='store_true')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--amendments', action='store_true')
+    mode.add_argument('--aggregates', action='store_true')
     options = parser.parse_args()
     if options.amendments:
         amendments(Snapshot(options.revision), options.strict)
+    elif options.aggregates:
+        aggregates(Snapshot(options.revision), options.strict)
     else:
         audit(Snapshot(options.revision), options.raw, options.strict)

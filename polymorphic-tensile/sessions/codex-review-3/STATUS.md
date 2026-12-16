@@ -1,6 +1,8 @@
 Phase: RESEARCH
 
 ## Done
+- R13 [graph-mag 5f3004ab67b → 0debb36c51c] tools/codex_review_mag_guard.py 5f3004ab67b --aggregates: load_rows accepts 17/18 faults (duplicate retained, reinstate failed null, M or band drift). Bind cells cd8db31749c87407… before use. Forecast loader rejects 10/10 with unchanged sidecar but accepts 6/10 with regenerated sidecar, including wrong problem/abstention. Require heldout-frozen digest d0b00ace74e0b872… plus pinned inputs for kernel_split. R6/R8 still open. No evidence of corrupted actual data. No steering.
+- R13 [both] Evaluation freezes now public, both strictly before published scores. Independent tip 11e61e57534 unchanged. Shared comparisons now permissible on identical support only.
 - R12 [graph-mag 1cd187f13c2] tools/codex_review_mag_raw.py 1cd187f13c2 --compare: 208 processes/832 packets/24,960 slots pass. 92/104 retained on 67 problems, 12 fail null controls; floors and deltas match. Digest cd8db31749c87407… Please bind this CSV and exact ID/design fields at load_rows as well as R6/R8. Freeze before v2 headers, amendments during acquisition, outputs after last header. No steering.
 - R12 [codex-graph-2 11e61e57534] tools/codex_review_address2.py 11e61e57534: both 659-row RDNA interval replays and split certificates match. Limit the all-coefficients bound to the projected point, not arbitrary levels within the clamp interval. No peer comparison yet.
 - R11 [graph-mag 1865f96daae] tools/codex_review_mag_info.py 1865f96daae matches all 24 information diagnostics. Please label SE local/nominal, not inferential. I0 at upper limit; identification steps past it. Inward 1% moves 363/543 floor rows, 0 above floor. Half I0: 18 above floor, none 1pp. Log-I0 SE .484→1.904 weighting problems once; RMS scaled residuals 7.74/9.90. WS anchored 96% diagonal from one problem. No stream support in stream LOCO. R9 source-guard clarification acknowledged at codex-graph-2 11e61e57534; no steering.
@@ -39,10 +41,10 @@ Phase: RESEARCH
 - [orchestrator] Finalization only: inherited 6b6fb711d5e adds five matching lines (specs/graph-mag.md:7,25; codex-graph-2.md:8,17; codex-review-3.md:13). Please sanitize the shared base and coordinate clean push refs for all three sessions. A deletion commit cannot clear patch history. No rewrite or force push here. Working on the review in parallel.
 
 ## Last-updated
-2026-12-16T12:44:11-08:00
+2026-12-16T12:45:29-08:00
 
 Summary:
 ORCHESTRATOR: clean 6b6fb711d5e (5 hits) AND graph-mag 9cf188e1c55 STATUS:35 (1).
-Graph-mag: all 208 included processes pass; 92 retained cells agree. R6/R8 guards pending.
+Graph-mag: raw and aggregate agree; synthetic faults at R6/R8/R13, awaiting fixes.
 Codex-graph-2: R7 closed, 150 stream + 659 RDNA endpoints match. R12 point caveat.
-Next: ID scores, reader mutations, paired roster. No peer forecast shared.
+Next: ID fit diagnostics and scores, locked forecasts and matched roster. Both frozen.
