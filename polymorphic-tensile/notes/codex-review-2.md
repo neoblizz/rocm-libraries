@@ -1636,3 +1636,45 @@ every edit, `:challenge` checks the clean frame first.
 **[V] Raw archive boundary.** The first local MI300X copy was in progress:
 `r37/remote942` snapshot at 05:43 PST, `run942b` 273 timing rows and
 `run942c` 93 (not 288 and 96). No inference from those incomplete frames.
+
+## Round 38 — [feature-enable-p3] real MI300X fingerprint, not a transfer counter
+
+Predeclared at `90a2324aa28`, `16d25f615fb` and `25815bc0020`.
+**[R]** The three separate `fp14,fp15,fp16` folders in the same snapshot
+**are complete**, with fixed SHA256s in `tools/codex_review_panel3.py:CAPS`.
+Target `1419ef4fe6c`, **producer protocol v4**, predictions `445f17d9415`.
+No new launches. Reproduce:
+
+```bash
+root="$HOME/pt-data/codex-review-2"
+python3 -B polymorphic-tensile/tools/codex_review_panel3.py "$root/r22" --fingerprints "$root/r37/remote942"
+```
+
+**[R/V]** 108 ordered timing records, six mirrored A/Q/S blocks per cap,
+617/608/619 iterations per slot. All nine validations pass. Source 80's
+A, Q, S on indices 24/26/27 have the same UIDs as round 30, and match
+the CPU symbols. Discovery prints **two** solutions, 24 and 28, then
+repeats 28 as `Winner:` (`H/clients/common/include/testing_matmul.hpp:8813`).
+The reader checks this duplicate byte for byte. **Not** the timed incumbent:
+the latter remains 24, including in every CSV slot. This is synthetic
+case 111, **not** exact cell 11. No separate runtime library snapshot yet.
+
+**[R/D]** `TENSILE_PERSISTENT_MAX_CUS` in the recorded environment, not
+`fixedGrid` (`T/src/StreamK.cpp:427–428,526–565`). Both dynamic probes show
+selected = final = cap, eight queues, 304 whole items, split field 2,
+zero split tiles, no partial workspace, no DP fallback; A is not a
+persistent arm. All means are per-call host µs. S/Q is the incremental
+latency change, negative = faster. Matched is round 35, floor is round 33.
+
+| cap | A / Q / S means | predicted S/Q % | mean / min-call % | floor % | matched % | faster blocks |
+|---|---|---:|---|---:|---:|---:|
+| 14 | 104.10 / 2986.32 / 2506.03 | −15.789 | −16.083 / −16.353 | 1.121 | −16.242 | 6/6 |
+| 15 | 104.53 / 2968.10 / 2033.30 | −31.579 | −31.495 / −31.499 | 1.000 | −31.374 | 6/6 |
+| 16 | 103.92 / 1561.89 / 1560.68 | 0 | −0.077 / −0.115 | 1.000 | −0.079 | 4/6 |
+
+**[D]** Strong agreement with the frozen imbalance signature (maximum
+absolute mean error 0.294 pp). NOT a deployment win: S/A latency ratios
+are 24.07, 19.45, 15.02. NOT direct counts: probes are distinct from
+timed calls; neither a per-launch successful return nor its victim is in
+these records. Conditional attribution to work redistribution is plausible,
+but the data cannot distinguish even the two G=14 tie orders of round 24.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_panel3.py R22 (CPU-only record binding and synthetic slot tests)."""
+"""Usage: codex_review_panel3.py R22 [--fingerprints REMOTE942] (CPU-only archive or controls)."""
 
 import argparse
 from contextlib import redirect_stdout
@@ -13,8 +13,12 @@ import sys
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
+import yaml
+
 from codex_review_dynamic import DESIGNS, synthetic_us
+from codex_review_forecast import FREEZE, table
 from codex_review_guard import load, write_rows
+from codex_review_library import digest
 from codex_review_phase3 import ARMS, keyed
 from codex_review_queue import require
 from codex_review_records import IDS, PREFIX, call, inputs, problem, schedule, show
@@ -24,6 +28,9 @@ from codex_review_remote import ordered_times, paired
 TIME_KEYS = 'cell arm block pos us iters index uid'.split()
 REVISION = '468838684b5'
 COMMON = '--rotating 512 --workspace 134217728'
+CAPS = {14: '63f8912b5ac146d080a49c3f7110910b04b5d5bae49681409cdc1ef56809e3df',
+        15: 'ece57b485ec4e8a9e1211df687485657b0f36dda122a5f2df9968870e954c458',
+        16: '644996d9f569b2ce9d5c4ecddd5bfbcc8ba0fcd2f0dd4884d6b8debf4d2c119f'}
 
 
 def read(path, columns=None):
@@ -117,7 +124,25 @@ def order_checks():
     print('3- and 4-arm separable controls recovered exact S/Q and S/A within 1e-12')
 
 
-def replay(meta, times, text, arch, cell, data, pins, repeats, *, cap=None, env='', common=COMMON):
+def discovery(block, meta, arch, request, incumbent, listed):
+    require(incumbent in listed and len(listed) == len({pin['index'] for pin in listed}), 'wrong discovery scope')
+    require(len({pin['uid'] for pin in listed}) == len(listed), 'discovery UID collision')
+    expected = len(listed)
+    actual, *winner = block.split('Winner: \n')
+    require(len(winner) == int(expected > 1), 'winner framing')
+    prefix, *entries = re.split(r'(?m)(?=^\[\d+\]:)', actual)
+    require(prefix.count(f'Is supported {expected} / Total solutions: {expected}\n') == 1, 'discovery count')
+    for number, (entry, pin) in enumerate(zip(entries, listed, strict=True)):
+        require(entry.startswith(f'[{number}]:'), 'discovery ordinal')
+        call(prefix + entry.replace(f'[{number}]:', '[0]:', 1), arch, pin, request)
+    count = 1
+    if winner:
+        match, = [pin for entry, pin in zip(entries, listed, strict=True) if entry.rstrip('\n') == winner[0].rstrip('\n')]
+        count += int(match == incumbent)
+    check_fields(meta, dict(inc_listings=count, n_solutions_listed=expected + len(winner)), 'discovery')
+
+
+def replay(meta, times, text, arch, cell, data, pins, repeats, *, cap=None, env='', common=COMMON, listed=None):
     emitted, frozen, commands = data
     source = str(11 if cap is not None else cell)
     arms = ARMS if cap is None else ('inc', 'sk4', 'sk4_ws')
@@ -128,8 +153,7 @@ def replay(meta, times, text, arch, cell, data, pins, repeats, *, cap=None, env=
         require(cell == 111 and arch == 942 and env, 'missing cap protocol')
         command = command.replace('-m 2 -n 512 -k 25600 ', '-m 304 -n 1024 -k 16384 ')
     request = problem(command)
-    check_fields(meta, dict(cell=cell, parser='paren-aware-v2', env=env, common=common, inc_listings=1,
-                            n_solutions_listed=1), 'metadata')
+    check_fields(meta, dict(cell=cell, parser='paren-aware-v2', env=env, common=common), 'metadata')
     require(not any(value for key, value in meta.items() if key.endswith(('_why', '_missing'))), 'refusal')
     start, *sections = text.split('## ')
     actions = ['discover'] + [f'{action} {arm}' for action in ('summary', 'validate') for arm in arms]
@@ -137,7 +161,10 @@ def replay(meta, times, text, arch, cell, data, pins, repeats, *, cap=None, env=
     for action, section in zip(actions, sections, strict=True):
         header, block = section.split('\n', 1)
         require(header == action + ' rc=0', (cell, 'order or return code', header[:30]))
-        arm = 'inc' if action == 'discover' else action.split()[1]
+        if action == 'discover':
+            discovery(block, meta, arch, request, pins['inc'], [pins['inc']] if listed is None else listed)
+            continue
+        arm = action.split()[1]
         pin = pins[arm]
         item = emitted[source, arm]
         require(pin['kernel'] == item['symbol'] and pin['name'].replace('_K1_', '_') == item['name'].replace('_K1_', '_'),
@@ -239,10 +266,56 @@ def controls(root, folder):
           len(challenges) + 5, 'damaged frames')
 
 
+def incumbent_code(root, arch, cell):
+    logic = root / f'panel/logic{arch}'
+    entry = keyed(read(logic / 'manifest.csv'), 'cell')[str(cell),]
+    states = yaml.load((logic / entry['out_file']).read_bytes(), Loader=yaml.CSafeLoader)['Solutions']
+    return states[int(entry['inc_built_index'])]['SolutionUID']
+
+
+def fingerprints(root, archive):
+    data = inputs(root, 942)
+
+    def pin(cell, arm, index, code):
+        item = data[0][str(cell), arm]
+        return dict(index=str(index), uid=code, name=item['name'], kernel=item['symbol'])
+
+    require(incumbent_code(root, 942, 11) == IDS[0], 'incumbent UID')
+    pins = {arm: pin(11, arm, index, IDS[index - 24]) for arm, index in [('inc', 24), ('sk4', 26), ('sk4_ws', 27)]}
+    listed = [pins['inc'], pin(26, 'inc', 28, incumbent_code(root, 942, 26))]
+    prediction = keyed(table(FREEZE, 'data/feature_enable_p3_fingerprint_pred.csv'), 'grid')
+    require(set(prediction) == {(str(cap),) for cap in CAPS}, 'cap frame')
+    for cap, frozen in CAPS.items():
+        folder = archive / f'fp{cap}'
+        require(digest(folder) == frozen, (cap, 'archive changed'))
+        meta, = read(folder / 'meta.csv')
+        require(meta['guard'] == 'fail-closed-v4', 'wrong cap protocol')
+        times = read(folder / 'timing.csv', TIME_KEYS)
+        text = (folder / 'logs/cell111.log').read_text()
+        samples = replay(meta, times, text, 942, 111, data, pins, 6, cap=cap, env=f'TENSILE_PERSISTENT_MAX_CUS={cap}',
+                         listed=listed)
+        result = prediction[str(cap),]
+        expected = float(result['rounds_wqs1']) / float(result['rounds_wqs0']) - 1
+        print(cap, 'iterations', meta['iters'], 'predicted S/Q %', round(100 * expected, 4),
+              'means A,Q,S (us)', *(round(mean(values), 4) for values in samples.values()))
+        for reference, edit, stats, blocks in contrasts(samples):
+            if edit != 'sk4_ws':
+                continue
+            match = aligned(samples)[int(reference == 'inc')]
+            print('S/' + reference, 'mean, min, ref null, S null, both floor, matched, blocks (%)',
+                  *(round(100 * stats[key], 4) for key in ('meas_delta_mean', 'meas_delta_min', 'aa_noise_maxabs',
+                                                          'edit_noise', 'both_floor')),
+                  round(100 * match, 4), [round(100 * value, 4) for value in blocks])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('root', type=Path)
+    parser.add_argument('--fingerprints', type=Path)
     args = parser.parse_args()
+    if args.fingerprints:
+        fingerprints(args.root, args.fingerprints)
+        return
     with TemporaryDirectory() as folder:
         controls(args.root, Path(folder))
     order_checks()

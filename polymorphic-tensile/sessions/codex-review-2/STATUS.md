@@ -92,6 +92,8 @@ Phase: RESEARCH
 - Before joint v5 replays: feed 11's real discovery/probe/validation with four synthetic blocks at 100/85/80/60 µs A/B/Q/S. Require positive S/A, S/Q and cell_enable=S. Then fail Q (probe, validation, path), break S validation (missing row, bad name, bad norm, error text), alter log commitments (missing, swapped, stale, extra rejected, guard version), CSV schema and problem bindings. Test the decision, not just the per-arm row. Predict invalid Q can still show S/Q and enable S via raw timing dictionary.
 - Round 37: confirmed. S cell still enabled on 24/30 damaged frames, including all eight bad Q cases. Initial remote942 copy partial; run942b/c have 273/93 rows, not 288/96. No steering.
 - Before complete-file checks: pin a fresh snapshot, distinguish the two failed complex aliases from actual timed blocks and validate every discovery listing when three are present. Check 20's validation separately; no successful validation inferred from a size skip. Compare the 111 fingerprint identities to 11, three complete 6×6 schedules, actual cap, packet, nulls, S/Q and matched-position diagnostics. Bind to a built artifact only if independently available.
+- Round 38: 108 real 111 timing records, 9 validations and all capped summaries verified. S/Q −16.083/−31.495/−0.077%, close to predictions. S still 24/19/15× A. No direct count, substitution or exact-entry claim. Joint v5 steering sent. No review steering.
+- Next verify the complete post-fix 38 launch and validation prefix, distinct from full frame or pre/post proof. Then finish the independent S observer audit. No inference from any partial timing frame.
 
 ## Corrections
 - [feature-enable-p3] 1419ef4fe6c: tools/codex_review_joint.py 1419ef4fe6c ~/pt-data/codex-review-2/r22. S **cell** enabled on 24/30 damaged frames. Q validation FAIL with logged rc=2 gives Q=UNVALIDATED but ws_increment=shown. Missing S validation row, wrong K/name and failed allclose text also enable. See notes round 37. Synthetic only.
@@ -129,10 +131,10 @@ Prepare fail-closed independent raw replays. Refresh tips each round, then reche
 None.
 
 ## Last-updated
-2026-12-16T05:44:35-08:00
+2026-12-16T05:46:39-08:00
 
 Summary:
 RESEARCH: two targets DONE; phase 3 BENCH at 1419ef4fe6c.
-S cell enables with Q validation FAIL; 24/30 new joint faults admitted.
-Early raw archive partial. No performance inference yet.
-Next: original 942 panel, validation and capped fingerprint.
+111: all 108 slots verified, S/Q −16.08/−31.49/−0.08% at G14/15/16.
+S still 15–24× A. Fingerprint is not a transfer count.
+Next: 38 validation, observer and complete 942 archive.
