@@ -695,11 +695,15 @@ about half the loss for 0.4% of a brute-force retune.
 
 | | measurements |
 |---|---|
-| This session, total GPU measurements | **~3 900** |
-| of which the Task 3 compensation study (10 shapes) | 7 800 enumerated + 120 validated |
+| **This session, total GPU measurements** | **10 761** |
+| of which: Task 3 brute-force *ground truth* (10 shapes × ~780 candidates) | 7 800 |
+| of which: everything else — noise floor, E1, E2, E3, both fairpairs, validation | 2 961 |
 | Brute-force retune of just those 10 size entries | 7 800 |
 | Brute-force retune of the 550-stratum benchset at the same depth | ~429 000 |
 | Brute-force retune of all 184 598 active gfx1201 size entries | ~1.4 × 10⁸ |
+
+The 7 800-measurement enumeration is not a cost of the method — it was spent deliberately to
+*grade* the method against ground truth. Using the method costs 3 measurements per entry.
 
 The analytical screening did the heavy lifting *before* any of this: phase 1 excluded 48.8% of
 gfx1201 entries from measurement on analytical grounds alone (26.2% Class 0 provable no-ops +
