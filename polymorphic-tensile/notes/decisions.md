@@ -61,3 +61,14 @@ win; keep the incumbent elsewhere. No flags, no stale-kernel selection, no retun
 This is consistent with the 22:16 decision rejecting kernel substitution.
 
 - 2026-12-15 ~22:45 PST (clarification of the 18:05 scope): the column-only (one-axis) USO variant is in scope, since the target is row-wise OR column-wise equivalence; it is a defined graph edit (a one-sided USO mode that clamps only the StaggerU fields breaking the column axis and keeps the stagger and mapping that preserve it), it differs from upstream's two-sided USO contract and would need a new mode or flag in hipBLASLt, its gate is bitwise column equivalence on the exact launch config across the strata, and a two-sided-safe same-kernel edit (deterministic remap with fixed K order) is pursued in parallel.
+
+## 2026-12-16 06:20 PST - the GRAPH is the deliverable (user)
+The core deliverable is the graph of optimizations: nodes = parameters/features/mechanisms/regime variables; edges =
+constraint, derivation, codegen AND performance/substitution (sign, magnitude, regime conditions). Any optimization is a graph
+edit (remove/add node, rewire edges) with predicted delta and compensating changes read off the graph; no retuning; end goal
+gfx1260. StaggerU/USO and Stream-K/work stealing are case studies; overnight work had drifted into case-study engineering.
+Actions: specs/graph-core.md (pt-graph-core, Claude) and specs/codex-graph.md (pt-codex-graph, Codex, independent model then
+adversarial check); _common.md gains "THE GRAPH IS THE DELIVERABLE"; running sessions must express fixes as graph edits with a
+graph-derived predicted delta committed before measurement, recorded under graph/edits/. Calibration baseline: occ_roof
+(Spearman 0.475, ~2.6x magnitude error), phase-3 strata 3/5 held; evaluated by leave-one-case-study-out and
+leave-one-stratum-out; success = the graph points to the fix for a held-out case.
