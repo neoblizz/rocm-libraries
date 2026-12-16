@@ -215,3 +215,130 @@ smoke test of one cell (`id-f16-5120x16x5120`, rep 0), which is re-measured like
 - **Identical support (codex-review-3 R4, scoring).** Every comparison with zero uses the same
   rows (and, problem-weighted, the same problems) for both; the abstaining arm is reported on
   all rows (abstentions scored 0) and on its priced subset against zero on that subset.
+
+## 2. Results (deliverables 1 and 2)
+
+All timing on the local gfx1201 workstation (RX 9070 XT, ROCm 7.2.0, hipBLASLt build
+`~/pt-build/gfx1201/release` at PROV hipblaslt=f6710f9044e502b8, device library
+e7b7c0a19a3442b1, harness 9c81300f3fbdfb3e), under gpu-lock, 2026-12-16 12:21-12:44 PST.
+
+### 2.1 The identification set as measured [M]
+
+- 216 timing processes (2 per cell), every one `EXIT 0` with a complete frame and a same-hold
+  probe that reproduced the frozen probe row (`data/graph_mag_id_cells_gfx1201.csv`).
+- 92 of the 104 eligible cells retained (67 problems): 12 failed the predeclared null bound
+  (|median NUL| or |median POL| > 1% in one process), 4 were removed by amendment A1.
+- Retained: memory 51 (t16 24, t64 3, t128 24), transition 33, compute 8; f16 66, fp8 17,
+  bf16 5, bf8 4.
+
+### 2.2 Blind test: the phase-1 model on new problems (frozen in d2d1e99a1d7) [M]
+
+`graph/eval/graph-mag-id-blind.json`. Median |log((100+p)/(100+m))| on the 92 cells:
+
+| arm (frozen before timing) | rho | median abs log | zero | sign (resolved) |
+|---|---:|---:|---:|---:|
+| phase-1 calibration, primary window | 0.433 | 0.0245 | 0.0195 | 0.95 |
+| phase-1 calibration, probe window | 0.430 | 0.0245 | 0.0195 | 0.95 |
+| priors, primary window | 0.415 | 0.0329 | 0.0195 | 0.91 |
+
+- The phase-1 model loses to zero on new problems. By band: memory 0.0402 vs zero 0.0359;
+  transition 0.0120 vs 0.0133 (win); compute tie. By tokens: t16 0.0354 vs 0.0498 (win);
+  t128 0.0450 vs 0.0196 (signed +0.022: it over-prices the stagger at 128 tokens).
+- **Blind spot "window proxy vs real residency on WGP RDNA" (deliverable 4):** the probe window
+  (32 WGP x measured occupancy, measured WGM) and the 64-CU proxy give the same score
+  (differences in the fourth decimal, transition band only). [M] On these kernels the proxy is
+  not what limits the price; the edit is recorded (`graph/edits/graph-mag-id-frozen.json`,
+  `pred_pct.*/probe`) and changes nothing measurable.
+
+### 2.3 The identification fit (only kappa_camp, rho0, I0) [M]
+
+`graph/graph-mag-constants.json` (primary window; the probe window gives the same triple):
+
+| | kappa_camp | rho0 | I0 |
+|---|---:|---:|---:|
+| ID fit | 0.169 | 2.316 | 8192 (upper bound) |
+| phase-1 in-sample (all families) | 0.321 | 1.414 | 8192 (upper bound) |
+| phase-1 su_removal LOCO fold (priors) | 1.0 | 2.0 | 64 |
+
+- Identification: kappa_camp moves 77 rows / 58 problems, rho0 61 / 48, I0 38 / 31. I0 sits at its
+  upper bound again: the data prefer no phase-lock decay (sigma(I) ~ 1); its bound, not the data,
+  fixes it. [F]
+- In sample 0.0175, LOPO 0.0193 vs zero 0.0195 (rho 0.436). LOPO by band: memory 0.0249 vs zero
+  0.0359; transition 0.0154 vs 0.0133; compute 0.0036 vs 0.0035. By tokens: t16 0.0244 vs 0.0498;
+  t128 0.0217 vs 0.0196.
+- **Gate (1.7):** memory identified (32 problems, LOPO beats zero); transition and compute NOT
+  identified. The `id_gated` arm therefore prices camping only in the memory band.
+- [H] The hypothesis of 1.8 is half confirmed: the triple is far from the phase-1 su_removal
+  fold's priors (the fold over-priced camping 2-6x), and not equal to the in-sample values either
+  (smaller kappa_camp, later knee).
+
+### 2.4 Held-out pricing of the existing evaluation (frozen in 5f3004ab67b, then scored) [M]
+
+`graph/eval/graph-mag-scoreboard.json` (`tools/graph_mag_eval.py score`). Phase 1's LOCO over
+families and purge; kappa_camp, rho0 and I0 pinned to 2.3 in every fold.
+
+| family (LOCO) | n | rho id | rho p1 | id anch | id struct | id_gated | gated priced n | p1 anch | zero |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| su_removal | 602 | 0.613 | 0.589 | **0.0224** | 0.0224 | 0.0224 | 277 | 0.0295 | 0.0246 |
+| column_mode | 135 | 0.589 | 0.521 | 0.0269 | 0.0269 | 0.0261 | 98 | 0.0260 | 0.0269 |
+| layout_remap | 26 | 0.189 | 0.678 | 0.0135 | 0.0135 | 0.0135 | 21 | 0.0135 | 0.0133 |
+| col_stagger_cap | 16 | — | 0.887 | 0.0120 | 0.0120 | 0.0120 | 0 | 0.0110 | 0.0120 |
+| option_b | 12 | 0.699 | 0.598 | 0.2418 | 0.2523 | 0.2418 | 12 | 0.2333 | 0.3571 |
+| streamk+ws | 61 | 0.549 | 0.512 | 0.0774 | 0.1011 | 0.0774 | 61 | 0.0774 | 0.0656 |
+| kernel_substitution | 18 | 0.608 | 0.615 | 0.2250 | 0.2250 | 0.2250 | 17 | 0.1932 | 0.1396 |
+| codegen_kring | 20 | -0.318 | -0.318 | 0.0109 | 0.0109 | 0.0112 | 2 | 0.0081 | 0.0112 |
+| stride_shift | 3 | -0.866 | -0.866 | 0.0556 | 0.0556 | 0.0556 | 0 | 0.0556 | 0.0556 |
+| **pooled (rows)** | 893 | 0.543 | 0.549 | **0.0233** | 0.0235 | 0.0235 | 488 | 0.0309 | 0.0257 |
+| **pooled (problems, 208)** | | | | 0.0228 | 0.0229 | 0.0227 | | 0.0304 | 0.0225 |
+
+(rho p1 = phase 1's LOCO structure arm; phase 1's anchored arm had pooled rho 0.552.)
+
+- su_removal: the identified triple beats zero held out (0.0224 vs 0.0246) where phase 1 lost
+  (0.0295); memory band 0.0480 vs zero 0.0845 (phase-1 LOCO 0.0923; phase-1 in-sample 0.0447);
+  t16 0.0414 vs 0.1027; t128 0.0826 vs 0.1392; t64 0.0300 vs 0.0246 (loss).
+- id_gated: priced on 488 rows, median |log| 0.0504 against zero's 0.0740 on the same rows;
+  abstained on 405 (their price is left unset, the rank is the id arm's).
+- **Success criterion, stated plainly.** Pooled over rows the graph is below zero (0.0233 vs
+  0.0257, both arms) and the abstaining arm beats zero where it prices. Pooled over problems it
+  ties zero (0.0228 vs 0.0225). Rank is slightly below phase 1 (0.543 vs 0.549). So the
+  criterion is met on rows and on the abstention clause, missed on rank by 0.006, and the
+  problem-weighted score is a tie.
+- **Kernel overlap (1.10, declared before timing).** 484 of the 893 rows run an incumbent macro
+  key (dtype, MT0, MT1, DU) or solution of a retained ID cell. On those rows: 0.0213 vs zero
+  0.0269 (rho 0.659). On the 409 kernel-disjoint rows: 0.0258 vs zero 0.0254 (rho 0.400);
+  su_removal kernel-disjoint 0.0221 vs 0.0214. [F] The held-out win is carried by rows that
+  share incumbent kernels with the ID set; transfer to other kernels is not shown.
+
+### 2.5 Post-hoc diagnostics (labelled; none changes a reported score)
+
+- **Uncertainty.** Problem-cluster bootstrap (2000 resamples, seed 20261216): pooled rows id
+  minus zero = -0.0024, 95% interval [-0.0095, +0.0014]; problem-weighted +0.0003
+  [-0.0027, +0.0032]. The pooled improvement is not decisive.
+- **Why rank fell.** With the triple pinned, the layout_remap and col_stagger_cap folds fit
+  kappa_reuse = 0 (phase 1: 0.014 with the triple free). col_stagger_cap then prices every row
+  at exactly 0 (rho undefined), and layout_remap's PanelPitch/Strip rows flip from -0.6% (phase 1)
+  to +0.3% against a measured -1..-11%. [H] Camping magnitude identified on stagger removal is
+  edit-local: it does not carry the layout and cap edits. A post-hoc arm that uses the ID triple
+  only for su_removal and phase 1's LOCO prices elsewhere scores 0.0239 / rho 0.566 / problems
+  0.0227; it is a hypothesis for the next frozen test, not a result.
+- **Where the graph still loses to zero:** streamk+ws (0.0774 vs 0.0656), kernel_substitution
+  (0.2250 vs 0.1396), t64 su_removal. These are not camping terms (section 3).
+
+### 2.6 Comparison with pt/codex-graph-2 (read after 5f3004ab67b)
+
+`graph/eval/graph-mag-vs-codex-graph-2.json` (`tools/graph_mag_compare.py --peer-rev
+11e61e57534`): codex-graph-2's predeclared common roster (sha256 0fba287a..., 349 rows), every
+model on the same rows against the same canonical observation, joins failing closed.
+
+| panel | n | zero | id anch | id_gated | peer prior | peer identified | peer interval |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| historical indexed | 330 | 0.0210 | 0.0192 | **0.0178** | 0.0203 | 0.0189 | 0.0202 |
+| ... problem-weighted (84) | | 0.0365 | **0.0311** | 0.0316 | 0.0313 | 0.0357 | 0.0357 |
+| ... removal | 232 | 0.0153 | 0.0146 | **0.0130** | 0.0146 | 0.0143 | 0.0146 |
+| ... stream | 61 | 0.0656 | 0.0774 | 0.0774 | **0.0601** | 0.0849 | 0.0845 |
+| option B (split + clamps) | 16 | 0.4079 | 0.2948 | 0.2948 | 0.0857 | **0.0579** | 0.2613 |
+
+- Paired rows, id anchored vs peer identified (historical indexed): 149 wins, 46 ties, 135 losses.
+- The two models fail differently: this graph wins the removal rows and the problem vote; the
+  peer's identified model is far better on option B (it identifies the split cost) and its prior
+  is the only model that beats zero on Stream-K rows.
