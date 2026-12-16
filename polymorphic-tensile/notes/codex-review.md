@@ -1485,3 +1485,53 @@ Reproducer: `PATH=/opt/rocm/llvm/bin:$PATH PYTHONPATH="$HOME/pt-build/gfx1201/re
 For the saved scope add `--logic "$HOME/pt-data/codex-review/r20/logic942" --runs "$HOME/pt-data/codex-review/r20"`.
 Sent corrections to the active session. New gfx950 retime `9bd30492f82` and column final
 `d9770164619` to check. No benchmark, remote access, retuning or changes to the target code.
+
+## 2026-12-16 01:54 PST — round 23, column pre-correction DONE tip
+
+### uso-column-mode — `4b9c88e577f` through `d9770164619`
+
+**CONFIRMED (grouped C fix).** Recompiled `tools/codex_review_cache.sh d9770164619` with the
+mode variable **and assignment extracted from the target**, not assumed in the harness. Both
+descriptor and handle: 3/3 same-mode reuses, 0/6 changed modes, 0/9 changed indices; at `4ab8978b482`
+the same probe still accepts 6/6 changed modes (exit 1). `H/library/src/amd_detail/rocblaslt/src/rocblaslt_grouped_matmul.cpp:814–818,927–936,1009`
+now forwards the full mode, compares it and stores it. `tools/codex_review_grouped.sh d9770164619`
+passes all 9 mixed pairs. `H/clients/common/include/testing_matmul.hpp:7449–7459` now avoids the
+gtest failure for mode 2 rows. Saved `unit4.log:633–635`: 171 passed **and 42 skipped**. CPU checks
+of the extracted predicates are not a full integration test. **UNSUPPORTED** blanket precedence
+in `notes/uso-column-mode.md:675–681`: the ext heuristic at `H/library/src/amd_detail/hipblaslt-ext.cpp:872–884`
+and `rocblaslt/src/rocblaslt_auxiliary.cpp:3924–3927` uses preference/handle to overwrite every
+problem; unset preference does not itself preserve an explicit descriptor. Still needs a test.
+
+**CONFIRMED (P6 launch and gate).** `tools/codex_review_blocks.py "$HOME/pt-data/uso-column-mode" --reported d9770164619 --gsuc "$HOME/pt-build/uso-column-mode"`.
+Compared 718 `.s` files per build, `.co` and all metadata. Only scoped 729 changes from g4 to
+g4c: `globalSplitUCoalesced` and the GSUC token in `name`. For both shapes the non-pointer
+arguments match except bit 15 (4 → `0x8004`), including the PostGSU4 launch and workspace
+linkage. All 36 gate records match raw ALGO, shape, axis, mode, index and repeat. Uniform on
+both axes, three equal hashes per triple, b4c hashes different from b4 and USO1. Reconciled all
+12 `R/uso_col_optb4c_gate_summary_gfx1201.csv` rows. Retested `B/uso_col_report.py:155–181`:
+missing last repeat, duplicate ID or pinned index 730 now fail. Changing only the last Qwen row
+to USO0 still gets 12/12; deleting that whole triple returns 11/11. Check mode and expected set.
+
+**REFUTED (P6 repeat count and some deltas at `notes/uso-column-mode.md:649–656`).** Of 80 slots,
+74 converged, four noisy, two stable; six exceed .20 CV. All eight SLOT records agree with
+`R/uso_col_optb4c_ab_summary_gfx1201.csv`. STRICT retains **two** per shape, not three on Llama.
+GM ratios of paired times in percent, positive slower, ± is twice the SE of per-block mean deltas:
+
+| Shape and rule | Reps | b4c/b4 mean ± 2SE / min | Mean-min signs agree | b4/base mean | b4/USO1 mean |
+|---|---|---:|---:|---:|---:|
+| Llama STRICT | 1,4 | −0.418 ± 2.938 / −0.572 | 1/2 | +12.030 | −13.862 |
+| Qwen STRICT | 1,3 | +0.885 ± 1.760 / +0.616 | 2/2 | +12.397 | −33.584 |
+| Llama SLOT | all | −0.878 ± 1.442 / −0.485 | 2/4 | +13.616 | −16.240 |
+| Qwen SLOT | all | −1.377 ± 3.087 / −1.410 | 4/4 | +12.407 | −32.815 |
+
+Median absolute pooled null 2.040% (4 STRICT) vs 1.537% (7 SLOT); five SLOT arm singletons.
+**CONFIRMED** failure of the predeclared −8/−13% prediction. **UNSUPPORTED** that the remaining
+cost equals the reduction (`:659–668`). Traffic fraction is not time; simultaneously changing
+stride and origins at fixed reduction does not isolate either effect. At aligned origins two
+256-byte classes become four (**double**, not quadruple); Qwen pitch is 37,888 B, not divisible
+by 2,048. For the proposed interleaved g2 the aligned offsets 0,128 share **one** class on that
+same proxy. Keep causality hypothetical. Correct §5.5's stale g8 caveat (round 20).
+
+All earlier committed gates, launch tables and 131 timing blocks still reconcile. Sent corrections.
+Acknowledged 09:51 UTC steering: generated-prompt item closed without rewriting history. New
+`codex-remap-r2` setup `736720fa6e1`, FP8 correction merge `f8d73c0e524`, **not** final evidence.

@@ -7,6 +7,7 @@ any filtering; keep slot deletion and complete-block exclusion separate.
 Optional report_{ab_heur,ab_pin,optb_ab}.csv files are uso_col_report.py
 outputs at CV <= .20 for cross-checking the original reduction.
 --retest uses the column build root to verify all eight KV repeats per band.
+--gsuc BUILD checks only P6: object, arguments, both axes and timing.
 """
 
 import argparse
@@ -17,7 +18,7 @@ import re
 from statistics import mean, median, stdev
 import zlib
 
-from codex_review_column import KEY, OPT_B, POST, SHAPES_COL, SPLITS, design, read
+from codex_review_column import GSUC, KEY, OPT_B, POST, SHAPES_COL, SPLITS, design, option_b, read, verify_build
 from codex_review_evidence import RESULTS, geo, groups, table
 from codex_review_fp8 import require
 
@@ -261,13 +262,42 @@ def describe(name, rule, records, arms, detail):
             print('control per rep', *(round(row['control_mean_pct'], 3) for row in entries))
 
 
+def check_gsuc(root, build, revision):
+    kernel = verify_build(build, coalesced=True)
+    option_b(root, revision, kernel, coalesced=True)
+    arms = list(GSUC)
+    blocks = load(root, 'optb4c_ab', arms, OPT_B)
+    for rule in ('strict', 'slot20'):
+        data = [record for key, frame in blocks.items()
+                if (record := reduce_block(key, frame, arms, rule)) is not None]
+        if rule == 'slot20' and revision:
+            compare(data, table(revision, RESULTS + 'uso_col_optb4c_ab_summary_gfx1201.csv'), 'P6')
+        nulls = [abs(row['null_pct']) for row in data if row['null_pct'] is not None]
+        print(rule, len(data), 'null pairs', len(nulls), 'median absolute', round(median(nulls), 3))
+        for key, rows in groups(data, *KEY).items():
+            print(key, 'reps', [row['rep'] for row in rows], 'singletons', sum(row['singles'] for row in rows))
+            for arm, ref in [('b4c', 'b4'), ('b4', 'uso1'), ('b4', 'base'), ('b4c', 'base')]:
+                def relative(metric):
+                    return [100 * ((100 + row[f'{arm}_{metric}_pct']) /
+                                   (100 + row.get(f'{ref}_{metric}_pct', 0)) - 1) for row in rows]
+
+                averages, minima = relative('mean'), relative('min')
+                spread = 2 * stdev(averages) / math.sqrt(len(averages)) if len(averages) > 1 else math.nan
+                print(arm, '/', ref, 'GM mean, min, 2SE, sign matches',
+                      *(round(value, 3) for value in (geo(averages), geo(minima), spread)),
+                      sum(avg * low > 0 for avg, low in zip(averages, minima)))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('root', type=Path)
     parser.add_argument('--detail', action='store_true')
     parser.add_argument('--reported', help='compare committed round 19 tables at this revision')
     parser.add_argument('--retest', type=Path, help='column build root for the two-cell identity audit')
+    parser.add_argument('--gsuc', type=Path, help='column build root; check only coalesced split-4 experiment')
     args = parser.parse_args()
+    if args.gsuc:
+        return check_gsuc(args.root, args.gsuc, args.reported)
     print('GM % of slot means/minima/medians; cell = equal-cell GM of median repeat deltas of means;',
           'sign = repeats agreeing in mean/min sign')
     def published(name, records):

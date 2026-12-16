@@ -24,6 +24,7 @@ SHAPES_COL = {**SHAPES, 'llama3-70b-gateup': (28672, 8192)}
 MODES = {'base': '0', 'col': '2', 'map0': '0', 'uso1': '1'}
 KEY = 'shape', 'tokens', 'solution_index'
 SPLITS = {'base': 1, 'uso1': 1, 'b4': 4, 'b8': 8, 'b16': 16, 'b8rt': 8}
+GSUC = {'base': 1, 'uso1': 1, 'b4': 4, 'b4c': 4}
 OPT_B = {(name, '128', '729') for name in ('llama3-8b-down', 'qwen2.5-7b-down')}
 POST = 'Cijk_SH_BiasS_HAS_ScaleAB_ScaleCD_ScaleAlphaVec_PostGSU{}_VW4'
 
@@ -43,8 +44,8 @@ def read(path):
 
 def compare_summary(revision, label, entries, gate):
     kind = f'gate_{label}_summary' if gate else f'args_{label}'
-    if label == 'optb':
-        kind = 'optb_gate_summary'
+    if label in ('optb', 'optb4c'):
+        kind = label + '_gate_summary'
     expected = []
     for row in entries:
         record = {key: row[key] for key in KEY + ('arm',)}
@@ -181,7 +182,7 @@ def post_bodies(library):
     return bodies
 
 
-def verify_build(build):
+def verify_build(build, coalesced=False):
     import msgpack
 
     control = build / 'optb/control'
@@ -203,10 +204,11 @@ def verify_build(build):
     asm = control / 'build_tmp/CONTROL'
     sources = {path.relative_to(asm) for path in asm.rglob('*.s')}
     require(len(sources) == 718, 'control assembly count')
-    for split in (4, 8, 16):
-        scoped = build / f'optb/gsu{split}'
+    for variant in (('4', '4c') if coalesced else ('4', '8', '16')):
+        split = int(variant.rstrip('c'))
+        scoped = build / f'optb/gsu{variant}'
         edited = scoped / 'library/gfx1201'
-        other = scoped / f'build_tmp/GSU{split}'
+        other = scoped / f'build_tmp/GSU{variant.upper()}'
         require({path.relative_to(other) for path in other.rglob('*.s')} == sources, split)
         require(all(filecmp.cmp(asm / name, other / name, shallow=False) for name in sources), split)
         require({path.name for path in library.iterdir()} == {path.name for path in edited.iterdir()}, split)
@@ -216,6 +218,9 @@ def verify_build(build):
         solution = expected['solutions'][729]
         solution['sizeMapping']['globalSplitU'] = split
         solution['name'] = solution['name'].replace('_GSU1_', f'_GSU{split}_')
+        if variant == '4c':
+            solution['sizeMapping']['globalSplitUCoalesced'] = True
+            solution['name'] = solution['name'].replace('_GSUC0_', '_GSUC1_')
         for predicate in solution['problemPredicate']['value']:
             if predicate['type'] in ('GlobalSplitUCheckMinK', 'WorkgroupNumberCheck'):
                 predicate['value'][-1] = split
@@ -253,9 +258,11 @@ def split_launches(log, header, variant, kernel, height, depth, split, packed, r
              if name not in {'a', 'b', 'ws_d', 'ws_c', 'C', 'D', 'WS'}} for frame in frames]
 
 
-def option_b(root, revision, kernel):
-    sections = (root / 'uso_col_optb_ab.args.log').read_text().split('=== ')[1:]
-    wanted = {(key[0], arm) for key in OPT_B for arm in SPLITS}
+def option_b(root, revision, kernel, coalesced=False):
+    label = 'optb4c' if coalesced else 'optb'
+    splits = GSUC if coalesced else SPLITS
+    sections = (root / f'uso_col_{label}_ab.args.log').read_text().split('=== ')[1:]
+    wanted = {(key[0], arm) for key in OPT_B for arm in splits}
     launches = {}
     for section in sections:
         header, log = section.split('\n', 1)
@@ -263,30 +270,42 @@ def option_b(root, revision, kernel):
         require(suffix == '===' and (shape, arm) in wanted, header)
         wanted.remove((shape, arm))
         height, depth = SHAPES_COL[shape]
-        split = SPLITS[arm]
+        split = splits[arm]
         variant = f'gsu{split}' if split != 1 and arm != 'b8rt' else 'control'
         packed = 0x01200001 if arm == 'base' else split
+        if arm == 'b4c':
+            variant, packed = 'gsu4c', 0x8004
         launches[shape, arm] = split_launches(log, header, variant, kernel, height, depth, split, packed)
     require(not wanted, wanted)
-    rows = read(root / 'uso_col_optb_gate.csv')
+    for shape, _, _ in OPT_B:
+        if coalesced:
+            expected = [dict(frame, internalArgs=0x8004) if 'internalArgs' in frame else frame
+                        for frame in launches[shape, 'b4']]
+            require(expected == launches[shape, 'b4c'], (shape, 'more than bit 15 changed'))
+        else:
+            require(launches[shape, 'b8'] == launches[shape, 'b8rt'], (shape, 'runtime split'))
+    rows = read(root / f'uso_col_{label}_gate.csv')
     by_key = groups(rows, *KEY, 'arm', 'clause')
-    require(set(by_key) == {key + (arm, axis) for key in OPT_B for arm in SPLITS if arm != 'b8rt'
+    gate_arms = set(splits) - ({'base'} if coalesced else {'b8rt'})
+    require(set(by_key) == {key + (arm, axis) for key in OPT_B for arm in gate_arms
                             for axis in ('col', 'row')}, 'option B gate design')
     full = groups(read(root / 'uso_col_gate_heur.csv'), *KEY, 'arm', 'clause')
     passed = Counter()
     for key, frame in by_key.items():
         shape, tokens, pin, arm, axis = key
         row = gate_log(root, (shape, tokens, pin), arm, axis, frame, option_b=True)
-        require(row['kernel'] == kernel and launches[shape, 'b8'] == launches[shape, 'b8rt'], key)
+        require(row['kernel'] == kernel, key)
         if arm in ('base', 'uso1'):
             match = full[shape, tokens, '-1', arm, axis][0]
             require(match['algo'] == '10613' and match['hash'] == row['hash'] and match['kernel'] == kernel, key)
         else:
             require(row['hash'] != by_key[shape, tokens, pin, 'uso1', axis][0]['hash'], key)
+            if arm == 'b4c':
+                require(row['hash'] != by_key[shape, tokens, pin, 'b4', axis][0]['hash'], key)
         passed[arm, axis] += int(row['distinct'] == '1')
     print('option B uniform', sorted(passed.items()))
     if revision:
-        compare_summary(revision, 'optb', [frame[0] for frame in by_key.values()], True)
+        compare_summary(revision, label, [frame[0] for frame in by_key.values()], True)
 
 
 if __name__ == '__main__':

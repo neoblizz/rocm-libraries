@@ -20,6 +20,9 @@ git show "$revision:$source/include/handle.h" |
 git show "$revision:$source/rocblaslt_grouped_matmul.cpp" > "$work/grouped.cpp"
 sed -n '/^    struct Placeholders$/,/^    };$/p;
         /^    struct GroupedLaunch$/,/^    };$/p' "$work/grouped.cpp" > "$work/fields.hpp"
+sed -n '/^        const int32_t uso .*effective_uniform_summation_order(handle, desc);/p' \
+    "$work/grouped.cpp" > "$work/mode.hpp"
+sed -n '/^            launch->uniformSummationOrder *= *uso;/p' "$work/grouped.cpp" > "$work/remember.hpp"
 sed -n '/^        bool reuse .*launch /,/;$/p' "$work/grouped.cpp" > "$work/reuse.hpp"
 cat > "$work/probe.cpp" <<'CPP'
 #include "TuningCacheStore.hpp"
@@ -105,6 +108,7 @@ int test(bool inherit)
         return effective_uniform_summation_order(handle, desc);
     };
     auto canReuse = [&](int algoIndex) {
+#include "mode.hpp"
 #include "reuse.hpp"
         return reuse;
     };
@@ -113,6 +117,8 @@ int test(bool inherit)
         for(int second : {0, 1, 2})
         {
             const int before = setMode(first);
+#include "mode.hpp"
+#include "remember.hpp"
             const int after = setMode(second);
             if(before != first || after != second)
                 return 1;

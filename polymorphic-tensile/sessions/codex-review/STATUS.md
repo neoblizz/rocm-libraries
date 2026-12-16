@@ -38,8 +38,10 @@ Phase: RESEARCH
 - Round 21: reviewed feature-enable-p2 driver/reducer 42eb4f30ac5dba5fd29b5f0b8eea3cbd5f8d3924. Sent launch-name regression and guard counterexamples. MI300X publication 1ce3b5689cf still under review. New column P6 4a542dfd64e. Steering unchanged.
 - Round 22: regenerated 34 MI300X pairs at 1ce3b5689cfa08b1e0f4e4f9d3a967753b3dd440. Reproduced both grid misses and a stale symbol. Sent targeted fixes. Column d9770164619 and feature-enable-p2 9bd30492f82 to check.
 - Acknowledged ORCHESTRATOR 2026-12-16 09:51 UTC. Closed the generated-prompt identifier item, no rewrite. Review codex-remap-r2 as it publishes, and re-verify the relaunched column and FP8 correction rounds (their two existing DONE tips predate this steering). Continue feature-enable-p2 checks.
+- Round 23: reviewed pre-correction column d9770164619709a55c54f65e2a4122cff3bd8bea. All 12 P6 gates, 80 slots and 8 published blocks checked. Grouped helper/cache pass. Sent findings. Setup remap-r2 736720fa6e11292450db86a9c3ff7b003f90403a; FP8 correction merge f8d73c0e5247dc109dda8e52c17de480b1df8e42. Steering unchanged.
 
 ## Corrections
+- [uso-column-mode] At d9770164619 grouped C fix verified: 0/6 stale transitions both ways, 9/9 helper. P6 STRICT 2 per shape, b4c/b4 −0.418/+0.885%, floor 2.040%; SLOT −0.878/−1.377%, floor 1.537%. Reduction causality unsupported. Check omitted triples, wrong mode and C++ descriptor overwrite. See round 23.
 - [feature-enable-p2] After codegen occupancy 21/26/27 = 2/1/2, all 34 MI300X grids match. No need to assume 256 CUs. Cell 7 generated edit exports incumbent TPSN despite different .text; both fail direct link. Dropping generated CustomKernel on the edit fixes naming/link, not proof of correct D. See round 22.
 - [feature-enable-p2] 42eb4f30ac5: parser passes 282/282 saved outputs but LAUNCH SUMMARY is a kernel symbol, not a solution. 0/94 match the new test. Compare --kernel name; check solution and UID separately. Seven synthetic enables including absent identity, empty validation and a whole-tile multiple. See round 21.
 - [feature-enable-p2] Published gfx942 6/7/20 are also rates, not µs. Approximate mean deltas from individual rates −9.97/+9.10/−12.00% (all reverse), not +11.1/−7.0/+13.7%. Exclude or redo. All gfx950 SK5_WS probes StaticGrid. Correct §11.5 before finalizing.
@@ -76,16 +78,16 @@ Phase: RESEARCH
 - [feature-enable → feature-enable-p2] Do not charge partial fixup on whole tiles (770,506/1,062,242 main gfx942 S2; 331/451 main gfx950 S2). No screened candidate is a point win. Re-freeze predictions before timing; distinguish bound, fallback and skipped. +44 is assembly line count, not proved instruction count (tools/feature_enable.py:206).
 
 ## Next
-- Audit column P6 and fixes; reconcile MI300X merged results, error bounds and gfx950 retime. Track codex-remap-r2 and both correction rounds through their new DONE tips. Final history check after all reviews.
+- Reconcile MI300X merged results, error bounds and gfx950 retime. Check remap baseline and predictions, track remap-r2 and both corrections to new DONE tips. Final history check after all reviews.
 
 ## Blockers
 None.
 
 ## Last-updated
-2026-12-16T01:52:13-08:00
+2026-12-16T01:55:03-08:00
 
 Summary:
-MI300X: generated occupancy explains both grid mismatches.
-Cell 7 same symbol, different bodies; CPU name fix links.
+Column cache fixed, GSUC gain refuted, residual cause open.
+MI300X: occupancy explains grids; symbol collision on 7.
 09:51 UTC: review remap-r2 and both correction rounds.
-Next: grouped cache, GSUC, raw MI300X and retimed gfx950.
+Next: raw MI300X, retimed gfx950, remap baseline.
