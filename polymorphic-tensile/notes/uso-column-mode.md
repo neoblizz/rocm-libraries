@@ -324,6 +324,9 @@ counts, with StaggerU on.** Details worth keeping:
   including `base`. Expected: column 0 lives in N-tile 0, where a mapping-1 stagger is 0, and a
   mapping-0 stagger does not depend on N. This is not a batch-invariance claim (only one fixed
   solution was compared, and the heuristic picks different solutions at 128 and 512).
+  Heuristic cells, for the record (reviewer replay): at fixed M/K the heuristic changes solution
+  between 128 and 512 tokens in 8/8 shapes and column 0 differs in 7/8. That is a selection effect
+  and is kept separate from the per-launch axis contract, which this mode makes and §3.2 gates.
 
 ### 5.3 The scoped device-library build (measured) `[M]`
 

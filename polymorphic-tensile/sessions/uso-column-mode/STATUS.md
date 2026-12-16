@@ -9,19 +9,21 @@ Phase: BENCH
 - Bitwise gates: col column-uniform 24/24 pinned runs + 16/16 heuristic, run-to-run identical, D(col)==D(map0) 24/24, D(col)==D(base) 16/16; rows break as predicted.
 - Heuristic ABBA done: col at parity on 15/16 cells (one tiny-kernel noise cell under re-test); uso1 +23% (SLOT) / +16% (STRICT).
 - Option B: scoped build shows GSU 1->g regenerates a byte-identical code object; both-axis bitwise gate passes at g=4/8/16.
+- Option B timing (2 cells): no g at parity; g=4 is -17%/-33% vs uso1 (+11.5..+22% vs base); g=8/16 fall off a cliff (+79..+134% vs base) that the cost model missed. The factor-2 traffic correction was committed before the data was read.
+- ORCHESTRATOR.md acknowledged (entries 00:07 to 01:06). Done: grouped [2,1]/[1,2] dominance fix + test; uso_predictor accepts col0; testing_matmul counts only promised axes; ext doc/CLI help/int tuning-cache key; timestamped corrections (option B factor 2, universal exclusion dropped, P2 scope, S ratio not a time delta, P4 row break possible not guaranteed, graph-delta 135/175 + su_stride default + 4096/512 null SD); gate summary requires all repeats; 2SE bands labelled noise diagnostics; build diff one level down; §5.3 .dat diff corrected; P5(d) bits marked untested.
 
 ## Next
-- Pin ABBA, option B ABBA, extra reps on small-kernel cells; parity table; write-up; finalize-history.
+- Finish pin ABBA; install the resume/UID fix in uso_col_bench.sh after it; rebuild and unit-test the uncommitted library fixes, then commit; b8rt axis gate; parity table; finalize-history.
 
 ## Blockers
-None. (ORCHESTRATOR.md not present at this checkpoint.)
+None. History cleanup of PROMPT.md (tracked in bc22ec7b5f4, untracked in bc7b4815f29) is left to the orchestrator; no force-push done.
 
 ## Last-updated
-2026-12-16T00:59:07-08:00
+2026-12-16T01:10:55-08:00
 
 Summary:
-Phase BENCH: uso=2 column-only mode implemented + committed; unit tests pass; device lib identical.
+Phase BENCH: uso=2 column-only mode implemented; unit tests pass; device lib identical.
 Bitwise column gate passes on every timed solution (pins 24/24, heuristic 16/16), StaggerU on.
-Heuristic cells: col == base launch and bits (null rewire); timing at parity on 15/16, uso1 +16-23%.
-Option B: GSU 1->g is runtime-only (same code object); both-axis gate passes; timing running.
-Reviewer corrections applied (18/23; pinned solutions gated; predeclared checks pending timing).
+Heuristic cells: col == base launch and bits; timing in-noise on 15/16, uso1 +16-23%.
+Option B: same code object; both-axis gate passes; best g=4 is +11..22% vs base, -17/-33% vs uso1.
+ORCHESTRATOR.md acknowledged; review items addressed in notes and scripts; pin timing running.
