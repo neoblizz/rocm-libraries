@@ -1,0 +1,43 @@
+{
+  "id": "codex-review-2.swizzled-a-closure",
+  "role": "validation-only annotation; not an independent latency observation",
+  "case": "feature-enable-p3:942:38",
+  "edit_ops": [
+    {"op": "rewire_edge", "from": "StreamKLocalStart", "to": "AOriginBytes", "via": "SwizzledRowsA"},
+    {"op": "rewire_edge", "from": "DepthU", "to": "AAdvanceBytes", "via": "SwizzledRowsA"}
+  ],
+  "nodes": ["StreamKLocalStart", "DepthU", "SwizzledRowsA", "AOriginBytes", "AAdvanceBytes", "DistinctKPerRow", "Validation"],
+  "regime": {
+    "arch": "gfx942", "incumbent_uid": "0uR2w7Fosk8y", "source_index": 603,
+    "dtype": "bf16", "layout": "TN, classic swizzled A, DirectToVgprA", "M": 16, "N": 7424,
+    "DepthU": 256, "SwizzledRowsA": 16, "A_element_bytes": 2, "GlobalSplitU": 0,
+    "arms": ["sk3", "sk4", "sk4_ws"], "K_order": [256, 512, 1024, 65536]
+  },
+  "edges": [
+    {"kind": "codegen", "target": "AOriginBytes", "old": "512*StreamKLocalStart", "new": "8192*StreamKLocalStart"},
+    {"kind": "codegen", "target": "AAdvanceBytes", "old": 512, "new": 8192},
+    {"kind": "constraint", "sources": ["AOriginBytes", "AAdvanceBytes"], "target": "DistinctKPerRow", "required": "K"},
+    {"kind": "constraint", "source": "DistinctKPerRow", "target": "Validation", "note": "necessary, not sufficient"}
+  ],
+  "predicted_delta": {
+    "forecast_commit": "e2526169e74",
+    "path": "AAdvanceBytes = DepthU*2*SwizzledRowsA; origin must use this same scale. Each 256 byte stripe covers eight K positions per row. DistinctKPerRow changes from 256+16*(K/256-1) to K.",
+    "distinct_k_gain_per_row": [0, 240, 720, 61200],
+    "prospective_K": [256, 512, 65536], "formula_replay_only_K": [1024],
+    "validation_before_after": ["pass/pass", "fail/pass", "fail/pass", "fail/pass"],
+    "latency_pct": null, "reason": "invalid pre-edit arithmetic; no timing comparison"
+  },
+  "measured_delta": {
+    "metric": "strict validation failures among three Stream-K arms",
+    "before": [0, 3, 3, 3], "after": [0, 0, 0, 0],
+    "norm_before_each_SK": [6.20859e-7, 0.71339, 0.918258, 1.00372],
+    "norm_after_each_SK": [6.20859e-7, 1.55083e-6, 8.42918e-7, 0.00019338],
+    "latency_pct": null, "bitwise_USO": null
+  },
+  "evidence": [
+    "7b38f497b2a:projects/hipblaslt/tensilelite/tensilelite/Components/GSU.py:GSUOff.graIncrements",
+    "7b38f497b2a:projects/hipblaslt/tensilelite/tensilelite/Components/StreamK.py:_preShuffleRows",
+    "tools/codex_review_cell38.py:check_k_coverage", "tools/codex_review_k38.py:frame,libraries",
+    "notes/codex-review-2.md:rounds 5,13,18,53,54"
+  ]
+}
