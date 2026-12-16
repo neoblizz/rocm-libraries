@@ -1,0 +1,589 @@
+{
+  "session": "codex-graph",
+  "scope": "retrospective independent back-test, no new timings",
+  "unit": "latency percent vs declared reference, negative faster; medians are not paired effects",
+  "evidence": {
+    "measurements": "graph/codex/measurements.csv",
+    "predictions": "graph/codex/predictions.csv",
+    "join": "key=study/cell/edit; source contains raw file:lines; regime_filter=pattern(row)",
+    "rankings": "graph/codex/decisions.csv",
+    "derivation": "tools/codex_graph_model.py:trace"
+  },
+  "nodes": [
+    "USO",
+    "StaggerU",
+    "StaggerUMapping",
+    "K_START_SPREAD",
+    "PanelPitchA",
+    "StripA",
+    "PitchB",
+    "GSU",
+    "GSUC",
+    "DepthU",
+    "MacroTile",
+    "StreamK",
+    "WorkAssignment",
+    "WorkQueueStealing",
+    "collision",
+    "panel reuse",
+    "partial reduction",
+    "ticket cost"
+  ],
+  "edges": [
+    [
+      "remove StaggerU",
+      "collision",
+      "+",
+      "aligned live reads; opposite tile count discounts"
+    ],
+    [
+      "rewire free-axis mapping",
+      "spread vs temporal reuse",
+      "+/-",
+      "one axis only; check both hazards"
+    ],
+    [
+      "add PanelPitchA + K-step strips",
+      "physical spread",
+      "-",
+      "prepacked; charge packing separately"
+    ],
+    [
+      "add GSU",
+      "split starts vs partial traffic",
+      "+/-",
+      "ordered workspace required"
+    ],
+    [
+      "add StreamK",
+      "tail vs reduction cost",
+      "+/-",
+      "compare effective incumbent GSU"
+    ],
+    [
+      "add WorkQueueStealing",
+      "neighbour claims",
+      "+",
+      "dynamic only; no service skew assumed"
+    ]
+  ],
+  "admissible_edit_templates": {
+    "both": [
+      "clamp",
+      "panel",
+      "strip",
+      "pitch",
+      "pitch+withB",
+      "pitch+withAB",
+      "strip+withA",
+      "b4",
+      "b4c",
+      "b8",
+      "b16"
+    ],
+    "column": [
+      "clamp",
+      "column",
+      "map0"
+    ],
+    "row": [
+      "clamp",
+      "map1"
+    ],
+    "policy": [
+      "clamp",
+      "extent_rule"
+    ],
+    "optional": [
+      "keep",
+      "sk3",
+      "hybrid_static",
+      "queue",
+      "steal"
+    ],
+    "increment": [
+      "keep",
+      "steal_increment"
+    ]
+  },
+  "caution": "Proposal only. Keep failed nulls visible. Historical selection is not a substitution.",
+  "edits": [
+    {
+      "edit": "b16",
+      "regime_filter": "b16",
+      "op": "rewire_edge",
+      "path": "USO > GSU/GSUC > split starts + workspace traffic",
+      "n": 2,
+      "predicted_pct": 46.9671,
+      "measured_pct": 120.2453,
+      "measured_range_pct": [
+        106.2336,
+        134.2569
+      ],
+      "median_vs_clamp_pct": 47.9806
+    },
+    {
+      "edit": "b4",
+      "regime_filter": "b4",
+      "op": "rewire_edge",
+      "path": "USO > GSU/GSUC > split starts + workspace traffic",
+      "n": 4,
+      "predicted_pct": 15.2394,
+      "measured_pct": 12.2135,
+      "measured_range_pct": [
+        10.9658,
+        14.8053
+      ],
+      "median_vs_clamp_pct": -24.4806
+    },
+    {
+      "edit": "b4c",
+      "regime_filter": "b4c",
+      "op": "rewire_edge",
+      "path": "USO > GSU/GSUC > split starts + workspace traffic",
+      "n": 2,
+      "predicted_pct": 12.4339,
+      "measured_pct": 12.4769,
+      "measured_range_pct": [
+        11.5621,
+        13.3917
+      ],
+      "median_vs_clamp_pct": -23.6091
+    },
+    {
+      "edit": "b8",
+      "regime_filter": "b8",
+      "op": "rewire_edge",
+      "path": "USO > GSU/GSUC > split starts + workspace traffic",
+      "n": 2,
+      "predicted_pct": 24.5652,
+      "measured_pct": 94.8589,
+      "measured_range_pct": [
+        78.0662,
+        111.6517
+      ],
+      "median_vs_clamp_pct": 31.1973
+    },
+    {
+      "edit": "b8rt",
+      "regime_filter": "b8rt",
+      "op": "rewire_edge",
+      "path": "USO > GSU/GSUC > split starts + workspace traffic",
+      "n": 2,
+      "predicted_pct": 24.5652,
+      "measured_pct": 94.4992,
+      "measured_range_pct": [
+        77.9156,
+        111.0828
+      ],
+      "median_vs_clamp_pct": 30.944
+    },
+    {
+      "edit": "clamp",
+      "regime_filter": "inert removal",
+      "op": "remove_node",
+      "path": "USO > cut StaggerU > K_START_SPREAD > collisions",
+      "n": 34,
+      "predicted_pct": 0.0,
+      "measured_pct": -0.021,
+      "measured_range_pct": [
+        -2.1288,
+        40.5765
+      ]
+    },
+    {
+      "edit": "clamp",
+      "regime_filter": "live removal",
+      "op": "remove_node",
+      "path": "USO > cut StaggerU > K_START_SPREAD > collisions",
+      "n": 293,
+      "predicted_pct": 4.0984,
+      "measured_pct": 2.4014,
+      "measured_range_pct": [
+        -11.35,
+        116.2519
+      ]
+    },
+    {
+      "edit": "column",
+      "regime_filter": "axis repair",
+      "op": "rewire_edge",
+      "path": "column USO > StaggerUMapping=0 > spread + opposite-panel reuse",
+      "n": 11,
+      "predicted_pct": -6.0837,
+      "measured_pct": 1.692,
+      "measured_range_pct": [
+        -28.8767,
+        11.8077
+      ],
+      "median_vs_clamp_pct": -0.547
+    },
+    {
+      "edit": "column",
+      "regime_filter": "mapping identity",
+      "op": "rewire_edge",
+      "path": "column USO > StaggerUMapping=0 > spread + opposite-panel reuse",
+      "n": 25,
+      "predicted_pct": 0.0,
+      "measured_pct": -0.042,
+      "measured_range_pct": [
+        -2.1455,
+        22.4381
+      ],
+      "median_vs_clamp_pct": -11.7197
+    },
+    {
+      "edit": "column",
+      "regime_filter": "previously safe flip",
+      "op": "rewire_edge",
+      "path": "column USO > StaggerUMapping=0 > spread + opposite-panel reuse",
+      "n": 17,
+      "predicted_pct": -20.4315,
+      "measured_pct": -22.106,
+      "measured_range_pct": [
+        -45.429,
+        -1.287
+      ],
+      "median_vs_clamp_pct": -36.9786
+    },
+    {
+      "edit": "extent_rule",
+      "regime_filter": "extent_rule",
+      "op": "rewire_edge",
+      "path": "extent > column-risk gate > USO > K_START_SPREAD",
+      "n": 168,
+      "predicted_pct": 0.0,
+      "measured_pct": 0.027,
+      "measured_range_pct": [
+        -1.877,
+        114.974
+      ]
+    },
+    {
+      "edit": "hybrid_static",
+      "regime_filter": "hybrid_static",
+      "op": "add_node",
+      "path": "Hybrid > StaticGrid > critical tail + partial reduction",
+      "n": 12,
+      "predicted_pct": 0.0,
+      "measured_pct": 7.23,
+      "measured_range_pct": [
+        -63.1,
+        45.69
+      ]
+    },
+    {
+      "edit": "map0",
+      "regime_filter": "axis repair",
+      "op": "rewire_edge",
+      "path": "free0 > StaggerUMapping=0 > spread + opposite-panel reuse",
+      "n": 12,
+      "predicted_pct": -29.445,
+      "measured_pct": 0.1044,
+      "measured_range_pct": [
+        -27.7106,
+        17.34
+      ],
+      "median_vs_clamp_pct": -0.4114
+    },
+    {
+      "edit": "map0",
+      "regime_filter": "mapping identity",
+      "op": "rewire_edge",
+      "path": "free0 > StaggerUMapping=0 > spread + opposite-panel reuse",
+      "n": 15,
+      "predicted_pct": 0.0,
+      "measured_pct": 0.51,
+      "measured_range_pct": [
+        -5.1296,
+        2.9492
+      ],
+      "median_vs_clamp_pct": -4.5522
+    },
+    {
+      "edit": "map0",
+      "regime_filter": "previously safe flip",
+      "op": "rewire_edge",
+      "path": "free0 > StaggerUMapping=0 > spread + opposite-panel reuse",
+      "n": 10,
+      "predicted_pct": -25.693,
+      "measured_pct": -31.1965,
+      "measured_range_pct": [
+        -40.6098,
+        -7.5119
+      ],
+      "median_vs_clamp_pct": -31.868
+    },
+    {
+      "edit": "map1",
+      "regime_filter": "axis repair",
+      "op": "rewire_edge",
+      "path": "free1 > StaggerUMapping=1 > spread + opposite-panel reuse",
+      "n": 15,
+      "predicted_pct": 32.1703,
+      "measured_pct": 9.8353,
+      "measured_range_pct": [
+        -6.8096,
+        67.6173
+      ],
+      "median_vs_clamp_pct": -0.0718
+    },
+    {
+      "edit": "map1",
+      "regime_filter": "mapping identity",
+      "op": "rewire_edge",
+      "path": "free1 > StaggerUMapping=1 > spread + opposite-panel reuse",
+      "n": 10,
+      "predicted_pct": 0.0,
+      "measured_pct": -0.6173,
+      "measured_range_pct": [
+        -2.8454,
+        4.6905
+      ],
+      "median_vs_clamp_pct": -0.0024
+    },
+    {
+      "edit": "panel",
+      "regime_filter": "panel",
+      "op": "add_node",
+      "path": "USO > PanelPitchA > physical spread + boundary traffic",
+      "n": 14,
+      "predicted_pct": -0.0228,
+      "measured_pct": -0.6028,
+      "measured_range_pct": [
+        -10.5325,
+        1.1356
+      ],
+      "median_vs_clamp_pct": -30.6695
+    },
+    {
+      "edit": "pitch",
+      "regime_filter": "pitch",
+      "op": "add_node",
+      "path": "USO > PanelPitchA + pitchB > spread + stride waste",
+      "n": 4,
+      "predicted_pct": -0.6082,
+      "measured_pct": -0.934,
+      "measured_range_pct": [
+        -4.2346,
+        2.0714
+      ],
+      "median_vs_clamp_pct": -27.1106
+    },
+    {
+      "edit": "pitch+withAB",
+      "regime_filter": "pitch+withAB",
+      "op": "add_node",
+      "path": "USO > PanelPitchA + pitchB > spread + stride waste + withAB per-call packing traffic",
+      "n": 4,
+      "predicted_pct": 194.3852,
+      "measured_pct": 167.3284,
+      "measured_range_pct": [
+        68.2233,
+        190.727
+      ],
+      "median_vs_clamp_pct": 98.262,
+      "median_standalone_pack_us": 393.0388
+    },
+    {
+      "edit": "pitch+withB",
+      "regime_filter": "pitch+withB",
+      "op": "add_node",
+      "path": "USO > PanelPitchA + pitchB > spread + stride waste + withB per-call packing traffic",
+      "n": 4,
+      "predicted_pct": 4.7268,
+      "measured_pct": 1.3915,
+      "measured_range_pct": [
+        0.8392,
+        6.0377
+      ],
+      "median_vs_clamp_pct": -24.5979,
+      "median_standalone_pack_us": 4.9441
+    },
+    {
+      "edit": "queue",
+      "regime_filter": "queue",
+      "op": "add_node",
+      "path": "StreamK > DynamicWorkQueue > critical tail + fixup + claims",
+      "n": 4,
+      "predicted_pct": 0.6369,
+      "measured_pct": 1.8894,
+      "measured_range_pct": [
+        -40.1371,
+        6.8662
+      ]
+    },
+    {
+      "edit": "shift0",
+      "regime_filter": "shift0",
+      "op": "rewire_edge",
+      "path": "strideShift > effective StaggerU > address classes",
+      "n": 1,
+      "predicted_pct": 0.0035,
+      "measured_pct": -5.4069,
+      "measured_range_pct": [
+        -5.4069,
+        -5.4069
+      ]
+    },
+    {
+      "edit": "shift2",
+      "regime_filter": "shift2",
+      "op": "rewire_edge",
+      "path": "strideShift > effective StaggerU > address classes",
+      "n": 1,
+      "predicted_pct": 0.0395,
+      "measured_pct": 7.2253,
+      "measured_range_pct": [
+        7.2253,
+        7.2253
+      ]
+    },
+    {
+      "edit": "shift3",
+      "regime_filter": "shift3",
+      "op": "rewire_edge",
+      "path": "strideShift > effective StaggerU > address classes",
+      "n": 1,
+      "predicted_pct": 0.1191,
+      "measured_pct": -0.216,
+      "measured_range_pct": [
+        -0.216,
+        -0.216
+      ]
+    },
+    {
+      "edit": "sk3",
+      "regime_filter": "auto GSU",
+      "op": "add_node",
+      "path": "StreamK > StaticGrid > critical tail + partial reduction",
+      "n": 7,
+      "predicted_pct": -1.2086,
+      "measured_pct": 0.95,
+      "measured_range_pct": [
+        -21.09,
+        33.58
+      ]
+    },
+    {
+      "edit": "sk3",
+      "regime_filter": "static edit",
+      "op": "add_node",
+      "path": "StreamK > StaticGrid > critical tail + partial reduction",
+      "n": 32,
+      "predicted_pct": 0.0,
+      "measured_pct": 1.445,
+      "measured_range_pct": [
+        -85.9,
+        44.3
+      ]
+    },
+    {
+      "edit": "steal",
+      "regime_filter": "steal",
+      "op": "add_node",
+      "path": "StreamK > DynamicWorkQueue > WorkQueueStealing > neighbour probes",
+      "n": 4,
+      "predicted_pct": 0.8252,
+      "measured_pct": 2.7828,
+      "measured_range_pct": [
+        -37.834,
+        6.7832
+      ]
+    },
+    {
+      "edit": "steal_increment",
+      "regime_filter": "steal_increment",
+      "op": "rewire_edge",
+      "path": "DynamicWorkQueue > WorkQueueStealing > neighbour probes",
+      "n": 4,
+      "predicted_pct": 0.9701,
+      "measured_pct": 0.8733,
+      "measured_range_pct": [
+        -0.0777,
+        3.8473
+      ]
+    },
+    {
+      "edit": "strip",
+      "regime_filter": "strip",
+      "op": "add_node",
+      "path": "USO > PanelPitchA > K-step strips > spread + wave locality",
+      "n": 4,
+      "predicted_pct": -1.5938,
+      "measured_pct": -5.2689,
+      "measured_range_pct": [
+        -10.6707,
+        0.3028
+      ],
+      "median_vs_clamp_pct": -31.7568
+    },
+    {
+      "edit": "strip+withA",
+      "regime_filter": "strip+withA",
+      "op": "add_node",
+      "path": "USO > PanelPitchA > K-step strips > spread + wave locality + withA per-call packing traffic",
+      "n": 4,
+      "predicted_pct": 185.6267,
+      "measured_pct": 148.6852,
+      "measured_range_pct": [
+        60.5914,
+        185.3036
+      ],
+      "median_vs_clamp_pct": 88.3471,
+      "median_standalone_pack_us": 392.362
+    },
+    {
+      "edit": "su0_pick1",
+      "regime_filter": "su0_pick1",
+      "op": "baseline_only",
+      "path": "DepthU + MacroTile > padded work + fill; other kernel",
+      "n": 7,
+      "predicted_pct": -10.154,
+      "measured_pct": 26.6692,
+      "measured_range_pct": [
+        14.7454,
+        315.1473
+      ]
+    },
+    {
+      "edit": "su0_pick2",
+      "regime_filter": "su0_pick2",
+      "op": "baseline_only",
+      "path": "DepthU + MacroTile > padded work + fill; other kernel",
+      "n": 7,
+      "predicted_pct": 6.7428,
+      "measured_pct": 3.7377,
+      "measured_range_pct": [
+        -1.0346,
+        105.1651
+      ]
+    },
+    {
+      "edit": "su0_pick3",
+      "regime_filter": "su0_pick3",
+      "op": "baseline_only",
+      "path": "DepthU + MacroTile > padded work + fill; other kernel",
+      "n": 6,
+      "predicted_pct": 5.8436,
+      "measured_pct": 13.3654,
+      "measured_range_pct": [
+        -2.6097,
+        15.0603
+      ]
+    },
+    {
+      "edit": "su0_replace",
+      "regime_filter": "su0_replace",
+      "op": "baseline_only",
+      "path": "DepthU + MacroTile > padded work + fill; other kernel",
+      "n": 3,
+      "predicted_pct": 6.7428,
+      "measured_pct": 1.3305,
+      "measured_range_pct": [
+        0.9456,
+        17.0406
+      ]
+    }
+  ]
+}

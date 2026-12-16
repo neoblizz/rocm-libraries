@@ -113,3 +113,190 @@ null pairs (`bench/gfx1201/results/noise_floor_gfx1201.csv:2`), not fresh
 per-cell noise. Blank means unknown and is never counted as a pass. There is
 no single common confidence level. See `notes/uso-fp8-r2.md:132` and
 `notes/codex-remap-r2.md:555` for why a guard band is not an error bar.
+
+## Independent delta graph [hypothesis, not a performance guarantee]
+
+**Verdict: ranking is useful in restricted menus, but the graph does not yet
+price a new fix reliably.** The strongest examples are the prepacked A strip
+and a split queue on very few tiles. A real axis repair is a harder test than
+turning on a useful stagger where neither axis was broken. The model misses
+all four explicit-split recovery decisions and fails the combined rank and
+magnitude test on every live-axis repair opportunity. No enable recommendation.
+
+Reproduce from this directory:
+
+```sh
+python3 tools/codex_graph_evidence.py --check
+python3 tools/codex_graph_model.py --check
+python3 tools/codex_graph_model.py --explain strip-bench/gate128/strip
+python3 tools/test_codex_graph_model.py
+```
+
+The implementation is `tools/codex_graph_model.py` (symbols below). `Regime`
+in `tools/codex_graph_evidence.py` is the feature boundary. `trace` subtracts
+two log-service vectors. A prediction in percentage points relative to the
+reference is `100*expm1(alpha*Δpressure + Δreuse + Δlocality + Δtraffic +
+Δcritical + Δtickets)`. Independent costs add **inside** a service term;
+ratios of paths compose multiplicatively. There are no shape-name branches,
+absolute-time inputs, lookup deltas or Origami calls. `EDITS`, `SUBSTITUTIONS`
+and `propose` expose admissible edges before observing outcomes. The caller
+must supply capabilities: measured layout support, a workspace-capable split,
+or a generated static or dynamic worker grid. This does not synthesize new
+code or predict the host grid. `graph/edits/codex-graph-recovery.json` records
+edit paths and the joins for ingestion; `graph/codex/predictions.csv` contains
+every priced case-held path vector, not just illustrative wins.
+
+### RDNA path and constants
+
+* `effective`, `span`: halve the stagger until it fits `floor(K/DepthU/GSU)`
+  after shift, then cap by driver-axis tile count, minimum one start. Mapping
+  0 drives M, 1 drives N. The USO clamp cuts this edge; an axis-only edit
+  changes the driver. This models the studied dense TN launches, not the full
+  legality predicate. Source: `../projects/hipblaslt/tensilelite/tensilelite/KernelWriterAssembly.py:declareStaggerParms`,
+  `notes/graph-delta.md:92` and `notes/uso-column-mode.md:36`. Floating-point
+  **order across tiles**, not randomness across runs, is the issue
+  (`notes/su0-retune.md:284`). The separate extent-rule comparator uses the
+  conservative 16-token threshold from `notes/uso-fp8-r2.md:62`, not a fit.
+* `rdna_service`, `coincidence`: for each operand, take up to one CU's worth
+  per CU of distinct free tiles (64 here). Count same-class **pairs**, not
+  just distinct offsets. Class is `floor((byte_address mod 4096)/256)`.
+  Addresses include the dense tile stride, selected driver's cyclic K start,
+  panel gap and split offset. Scale coincidence by that operand's share of
+  compulsory A+B+D bytes, `gcd(row_stride,4096)/4096` for row alignment, and
+  inverse reuse count on the opposite tile axis. These are exposure proxies,
+  **not** a claim about hashing or a measured channel period. The 4096/256
+  scenario and CU count come from `notes/codex-remap.md:108`; actual geometry
+  is unknown (`notes/graph-delta.md:133`). No WGM trace or synchronization is
+  assumed known. Occupancy, below, means tile pressure, not VGPR residency.
+* Reuse competes with spread. Charge up to one extra read of the opposite
+  operand, scaled by `min(1,(starts-1)*shared_bytes/64MiB)` and divided by
+  full or partial waves. This capacity scenario follows `notes/graph-delta.md:274`.
+  The strip retains the 256-byte panel gaps but removes one exposed step of
+  A service (two prefetch steps × half the peak 512-byte request). Charge one
+  4096-byte boundary per shifted panel and padding for B. Derivation and
+  limitations: `notes/codex-remap-r2.md:392`. Per-call packs cost one read and
+  write of each moved operand. GSU charges `2*g*M*N*workspace_bytes` and adds
+  `g` starts, spaced by DepthU if interleaved, by a chunk if coalesced
+  (`notes/uso-column-mode.md:168,645`). Bytes are not cycles.
+
+### CDNA path and constants
+
+`stream_service`: `T` tiles, `I=ceil(K/DepthU)` iterations, `C` CUs. For
+grid `G`, charge `ceil(G/C)*ceil(T*I/G)` input-panel services (whole-tile
+queues instead use `ceil(T/min(C,G))*I`), plus `ceil(T/C)` output services.
+Incumbent `G=T*effective_GSU`, **not** `T` for auto-split incumbents. The
+target grid is a proposed input to the graph, taken from the frozen table or
+queue plan, never the observed timing grid. With `s` parts, add `s+1`
+partial-tile transfers for a helper/arrival path or `2*ceil(log2(s))` for
+a tree, approximating a fractional boundary by two parts. These are critical
+path scenarios, not bounds. They omit overlapped reductions, register changes,
+host overhead and memory saturation. Data and prior derivations:
+`notes/feature-enable.md:409,714`, `notes/codex-ws.md:76`.
+
+For a dynamic queue only, add one 128-byte service per busiest-queue claim
+and terminal probe, plus one terminal neighbour probe per worker for stealing
+across eight XCDs (`notes/codex-ws.md:76`, `notes/param-graph.md:930`). No
+assumed skew means no predicted benefit from stealing alone. Static hybrid
+controls do not execute that path. Queue versus static and stealing versus
+queue are different denominators. For **historical controls only**,
+`historical_work` uses padded MAC volume on the critical wave after changing
+tile or depth. This cannot isolate DepthU and is never a proposal.
+
+## Back-test [derived from prior timings]
+
+`calibrate`, `fit_fold`, `folds`: the only fitted scalar is a log-service
+exposure `alpha` in [0,1]. Regress log-ratio minus the other terms on pressure
+change through the origin, clipped to that interval. Only the R2 168 pinned
+clamps may train it. Remove the held-out family/stratum **and all identical
+(arch,M,N,K,batch)** from training, including other dtypes or pins. If nothing
+remains, use the explicit zero-fit hypothesis `1/2` (one exposed service per
+two prefetch stages, `notes/codex-remap.md:108`; not claimed for all kernels).
+The scalar has no CDNA path. No learned shape thresholds. These are conditional
+transfer tests, not independent draws. `tools/test_codex_graph_model.py:GraphTest`
+perturbs the held-out problem labels and checks the fitted value is unchanged.
+
+`metrics`, `spearman`: midrank correlation of signed deltas, blank for constant
+vectors. Error is the median of `abs(log((100+pred)/(100+observed)))`, not
+`log(abs(pred/observed))`. Noise fraction tests absolute percentage-point
+error against known source floors only; a second column uses ±1 pp for all.
+All 41 folds, coefficients, zero-fit and predict-zero controls are in
+`graph/codex/folds.csv:1` (both models; 27 joint strata). Marginal strata
+hold out `<1`, `[1,4)`, `≥4` tiles/CU, `≤16`, `17–64`, `>64` K iterations,
+or N `<256`, `256–1023`, `≥1024` for RDNA; CDNA is not token-stratified.
+
+| Family held | n / shapes | train | ρ | median abs log | in noise | ±1 pp | zero median abs log |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Removal | 330 / 57 | 0 | .663 | .0436 | 16.8% of 328 | 19.4% | .0217 |
+| Extent policy | 168 / 42 | 0 | .677 | .0179 | 26.8% | 37.5% | .0041 |
+| Mapping / column | 115 / 22 | 88 | .425 | .0565 | 29.7% of 111 | 24.3% | .0236 |
+| Placement, including packing | 34 / 4 | 152 | .839 | .0162 | 38.5% of 26 | 35.3% | .0138 |
+| Explicit split | 12 / 2 | 160 | .782 | .2301 | 16.7% | 8.3% | .3571 |
+| Stream-K / WS | 63 / 36 | 168 | .489 | .0940 | 27.0% | 14.3% | .0621 |
+| Historical selection only | 23 / 4 | 152 | −.505 | .1849 | 0% | 0% | .1391 |
+
+Four historical bf16 picks lack complete alternative geometry in the input
+tables. Do not invent DepthU or fold them into a same-kernel claim. The
+constant-zero predictor **beats the median magnitude error on five of six
+main families**. Higher rank correlation does not fix this. The remap fold
+includes easy, very expensive packs; it is not a strip-only ranking result.
+
+### Does a held-out menu point to the fix?
+
+`menus`, `decisions`, `graph/codex/decisions.csv:1`: admit only available
+arms, choose minimum predicted latency, prefer the earlier graph edge for a
+tie (keep or clamp first). Optional activation can keep the incumbent;
+mandatory uniformity compares against clamp. These are **closed menus**, not
+discovery of an unseen operation. The removal fold replays menus with their
+clamp label family withheld; it overlaps the other folds, so do not sum it.
+An opportunity is >1 pp of observed headroom over that fallback, excluding
+failed remap nulls. This is a scoring convention, not statistical significance.
+`near` means ≤1 pp regret to best. `priced` also requires the chosen arm's
+point within ±1 pp. `source` replaces the latter test by its recorded noise;
+missing noise and synthetic keeps receive no credit. No confidence adjustment
+for picking a minimum from noisy arms. Selection has no admissible menu.
+
+| Held family | menus | opportunities | near | priced | source |
+|---|---:|---:|---:|---:|---:|
+| Removal | 131 | 87 | 72 | 26 | 32 |
+| Extent policy | 168 | 27 | 25 | 25 | 25 |
+| Mapping / column | 103 | 69 | 57 | 20 | 23 |
+| Placement | 24 | 14 | 14 | 6 | 6 |
+| Explicit split | 4 | 4 | 0 | 0 | 0 |
+| Stream-K / WS | 47 | 11 | 9 | 1 | 1 |
+
+* **Axis:** the mapping headline hides 38 identity opportunities and 21
+  previously safe flips. On the ten real axis-risk opportunities, only four
+  proposals are near best and **zero** are priced. In R2's five actual column
+  repairs the model chooses clamp over column each time, missing the 2048-token
+  comparison. None of those five column edits beats the shipped time
+  (`data/uso_r2_colmode_cells_gfx1201.csv`, `notes/uso-fp8-r2.md:359`). In the
+  extent-rule panel 140/168 actions repeat clamp; the 25 priced bypasses are
+  identity launches at 16 tokens, not 25 new kernel optimizations.
+* **Physical placement:** `strip-bench/gate128/strip` is first, predicted
+  −0.901%, observed **+0.303%**, a sign miss and 1.204 pp error. At down128
+  first again, −1.705% versus −10.671%. All three null-qualified strip
+  winners rank first, none within ±1 pp of the point prediction. Q128 fails
+  the null. For every per-call strip pack, the graph chooses clamp; measured
+  combined cost is +60.59% to +185.30% vs stagger-on, not parity
+  (`notes/codex-remap-r2.md:555,652`).
+* **Split:** the graph prices traffic but underprices camping, so it always
+  chooses clamp even though GSU4 recovered time on both problems in both
+  runs; even GSU4 is slower than stagger-on (`notes/uso-column-mode.md:523,675`).
+* **Work assignment:** queue rather than stealing wins on WS cell 12,
+  predicted −50%, observed −40.14% vs DP. Incremental stealing predicted
+  +2.20%, observed +3.85%. No resolved stealing win on the four cells
+  (`data/codex_ws_measured.csv:2`). Among the static menus the model would
+  wrongly activate eight gfx942 edits costing >1 pp, including 14 and 19 at
+  +30.05% and +32.46%. Cell 6's effective GSU7 matters: predicted −19.80%,
+  observed −6.91% (`graph/codex/predictions.csv`, keys `p2-gfx942/*/sk3`).
+
+### Prior baselines
+
+The +.475 Spearman and .95 log error (~2.6×) reported in
+`notes/graph-edit-procedure.md:164` concern **other kernels**, not our
+within-incumbent edits, and are not a target beaten by the above numbers.
+The 3/5 in `notes/graph-edit-procedure.md:417` is qualitative. Directly from
+`graph/codex/measurements.csv` (`graph_edit_v1` rows), the low-occupancy median
+is +27.257%, **inside** +15±14 despite the original prose; only three of six
+individual means are inside. V1b refutes a blanket long-K win. One cannot
+reinterpret that scorecard as five independent held-out estimates.

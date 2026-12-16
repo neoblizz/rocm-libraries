@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+"""Usage: python3 tools/test_codex_graph_model.py (CPU, stdlib)."""
+
+import math
+import unittest
+from collections import Counter
+from dataclasses import replace
+
+import codex_graph_model as model
+from codex_graph_evidence import Regime, collect
+
+
+class GraphTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.rows = collect()
+        cls.by_key = {row.key: row for row in cls.rows}
+
+    def test_rank_definitions(self):
+        self.assertEqual(model.ranks([3, 4, 1, 3]), [2.5, 4, 1, 2.5])
+        self.assertIsNone(model.spearman([1, 1], [1, 2]))
+        self.assertAlmostEqual(model.spearman([0, 1, 2], [3, 1, 1]), -math.sqrt(3) / 2)
+
+    def test_reference_direction_and_units(self):
+        null = self.by_key['e3/null_K64:su32/clamp']
+        self.assertAlmostEqual(null.delta_pct, 100 * (70.73 / 71.16 - 1))
+        self.assertEqual(model.trace(null.regime, 'clamp').delta(), 0)
+        self.assertAlmostEqual(self.by_key['p2-gfx942/11/sk3'].delta_pct, -85.9)
+        self.assertEqual(self.by_key['ws/12/steal_increment'].reference, 'queue')
+        self.assertAlmostEqual(self.by_key['ws/12/steal_increment'].delta_pct, 3.8473247)
+
+    def test_all_holdouts_are_disjoint(self):
+        eligible = [row for row in self.rows if row.scope == 'test']
+        for axis in ('case', 'occupancy', 'depth', 'token', 'joint'):
+            groups = {}
+            for row in eligible:
+                name = row.case if axis == 'case' else model.strata(row.regime)[axis]
+                groups.setdefault(name, []).append(row)
+            for name, held in groups.items():
+                scale, train = model.fit_fold(self.rows, held, axis, name)
+                cold = {row.regime.problem for row in held}
+                self.assertTrue(cold.isdisjoint(row.regime.problem for row in train))
+                perturbed = [replace(row, delta_pct=999) if row.regime.problem in cold else row
+                             for row in self.rows]
+                self.assertEqual(scale, model.fit_fold(perturbed, held, axis, name)[0])
+
+    def test_menus_obey_requirement(self):
+        regime = Regime(14336, 128, 4096, 'f16', '64x128x64')
+        for axis, unsafe in [('column', 'map1'), ('row', 'map0'), ('both', 'column')]:
+            with self.assertRaises(ValueError):
+                model.propose(regime, axis, {unsafe, 'su0_replace'})
+        self.assertEqual(model.trace(regime, 'column').delta(), 0.0)
+        self.assertGreater(model.trace(regime, 'clamp').delta(), 0.0)
+        self.assertEqual(model.trace(replace(regime, mapping=1), 'clamp').delta(), 0.0)
+        self.assertGreater(model.trace(regime, 'strip+withA').delta(), model.trace(regime, 'strip').delta())
+
+    def test_held_grid_and_stealing(self):
+        stale = self.by_key['p2-gfx942/21/sk3']
+        self.assertEqual((stale.regime.grid, stale.realized_grid), (301, '451'))
+        for row in self.rows:
+            if row.edit == 'steal_increment':
+                queue, steal, increment = [model.trace(row.regime, edit).delta() / 100
+                                           for edit in ('queue', 'steal', 'steal_increment')]
+                self.assertAlmostEqual((1 + queue) * (1 + increment), 1 + steal)
+                self.assertGreater(increment, 0)
+            if row.edit == 'hybrid_static':
+                self.assertEqual(model.trace(row.regime, 'sk3'), model.trace(row.regime, row.edit))
+
+    def test_independent_reduction(self):
+        strip = self.by_key['strip-bench/gate128/strip']
+        self.assertEqual(strip.count, 80)
+        self.assertAlmostEqual(strip.delta_pct, 0.303, places=3)
+        self.assertAlmostEqual(strip.vs_clamp_pct, -32.32, places=2)
+        self.assertIn('fails', self.by_key['strip-bench/q128/strip'].detail)
+        self.assertAlmostEqual(self.by_key['strip-cost/down128/strip+withA'].delta_pct, 147.04, places=2)
+        self.assertAlmostEqual(self.by_key['uso_col_optb_ab/llama3-8b-down:128/b4'].delta_pct,
+                               14.81, places=2)
+        self.assertEqual(Counter(row.scope for row in self.rows if row.case == 'stream'),
+                         {'test': 63, 'invalid': 8})
+
+
+if __name__ == '__main__':
+    unittest.main()
