@@ -3,6 +3,7 @@
 
 Check the frozen panel, not a glob of whichever cells survived. The optional
 CSV path is relative to polymorphic-tensile/. All deltas are percentages.
+Use --row-mode 0 and/or --row-mode 1 with --gatepins for the correction logs.
 """
 
 import argparse
@@ -174,7 +175,11 @@ def axis_gate(root, row, kernel, axis, mode, repeats):
     prefix = f'gate_{axis}' if mode == 2 else f'gate_{axis}_uso{mode}'
     path = root / filename(row, prefix)
     header, *launches, summary = path.read_text().splitlines()
-    require(header == '# pin=' + row['pin'], path.name)
+    stamp = '# pin=' + row['pin']
+    stamped = axis == 'row' and mode in (0, 1)
+    if stamped:
+        stamp += f' mode=row uso={mode} alpha=0.0009765625 repeat={repeats}'
+    require(header == stamp, path.name)
     if repeats == 1:
         result, = launches
     else:
@@ -193,9 +198,31 @@ def axis_gate(root, row, kernel, axis, mode, repeats):
     expected = dict(mode=axis, dtype=row['stratum'].replace('->', '/'), layout='TN', uso=str(mode), fill='wide',
                     M=row['N_out'], K=row['K'], N=row['tokens'], ran='1', uniform=str(int(uniform)),
                     nonuniform=str(int(not uniform)), refused='0')
+    if stamped:
+        expected['alpha'] = '0.0009765625'
     require(summary.startswith('SUMMARY ') and dict(field.split('=', 1) for field in summary.split()[1:])
             == expected, path.name)
     return Gate(int(count), first, fields['hash'])
+
+
+def row_gates(root, baseline, design, modes):
+    panel = Counter()
+    for mode in modes:
+        prefix = f'gate_row_uso{mode}'
+        require({path.name for path in root.glob(f'{prefix}_*.txt')} ==
+                {filename(row, prefix) for row in design}, (mode, 'row gate frame'))
+    for row in design:
+        kernel = read_probe(baseline, row)
+        results = {mode: axis_gate(root, row, kernel, 'row', mode, 2) for mode in modes}
+        for mode, result in results.items():
+            risk = not mode and row['axis_at_risk'] == 'row'
+            panel[mode, 'risk', risk, 'break', not result.uniform] += 1
+            if risk == result.uniform:
+                print('row mismatch', mode, row['stratum'], row['shape'], row['tokens'],
+                      row['pin'], row['s_now'], *result)
+        if 0 in results and 1 in results:
+            panel['same OFF/ON row fill hash', results[0].digest == results[1].digest] += 1
+    print('row gates', dict(panel))
 
 
 def off_gates(root, baseline, design, column):
@@ -290,9 +317,12 @@ def main():
     parser.add_argument('--reported-colmode')
     parser.add_argument('--original-gates', action='store_true', help='single-repeat legacy COL logs')
     parser.add_argument('--gatepins', type=Path, help='all 168 two-repeat OFF column logs')
+    parser.add_argument('--row-mode', choices=[0, 1], type=int, action='append', help='also check row gates')
     args = parser.parse_args()
     if (args.reported_colmode or args.original_gates) and not args.colmode:
         parser.error('column report and gate format require --colmode')
+    if args.row_mode and (not args.gatepins or len(args.row_mode) != len(set(args.row_mode))):
+        parser.error('specify --gatepins and each --row-mode at most once')
     design = table(FORECAST, 'data/uso_r2_predictions_gfx1201.csv')
     require(len(design) == len(groups(design, 'stratum', 'shape', 'tokens')) == 168, 'panel')
     rows = [reduce_cell(row, *parse(args.timing, row)) for row in design]
@@ -304,6 +334,8 @@ def main():
         column = column_panel(args.colmode, args.timing, design, args.reported_colmode, 1 if args.original_gates else 3)
     if args.gatepins:
         off_gates(args.gatepins, args.timing, design, column)
+        if args.row_mode:
+            row_gates(args.gatepins, args.timing, design, args.row_mode)
     print('host fields (present, kept)', Counter((row['host'] is not None, row['kept']) for row in rows),
           'max host/GPU', max((row['host'] for row in rows if row['host'] is not None), default=None))
     print('inert (retained, violates P2)', Counter((row['kept'], row['violation']) for row in rows if not row['active']))

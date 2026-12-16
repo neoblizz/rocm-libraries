@@ -1624,3 +1624,66 @@ symbol without SU/WGM, but six synthetic unsafe enables remain out of 19 challen
 timed UID, missing launch name (`:480,575`, empty string differs from 0), rc=0 empty validation,
 whole-tile multiple, truncated declared run and mismatched iterations. No evidence of those
 mutations in the available v4 rows. Sent corrections. New FP8 correction `15ba8c041b0` to check.
+
+## 2026-12-16 02:04 PST — round 25, new correction logs and a second layout edge
+
+### uso-fp8-r2 — `15ba8c041b0`
+
+**CONFIRMED (relabeling).** Reconciled 168+23 published cells at this revision with the round 16
+command plus `--row-mode 0`. `notes/uso-fp8-r2.md:256–268,342–383` now correctly separates
+the −1.5424% **projection** from the +3.761% GM cost on five actual column repairs (paired
+COL/ON +0.658%). KV BF8 N64 and the paired f8/f8–bf8/bf8 contrast now match round 12.
+The correction STATUS still carries old summary text; recheck at its new DONE commit.
+
+**REFUTED (deterministic implication from row risk).** New raw OFF panel: 336 finite row trials,
+two per pin, exact headers, solution IDs, names, FP16 scale 2⁻¹⁰, equal repeats, extents and
+SUMMARY. `tools/codex_review_policy.py:axis_gate,row_gates` finds 147 breaks, 17 true negatives,
+**four risks without observed breaks**. All four are f16 N16: 8B gateup and Q (10451), 8B KV
+(10446), Qwen gateup (10451), S=32/32/32/16. These are counterexamples to *guaranteed* breaks,
+not evidence that the four solutions preserve arbitrary identical rows. No false negatives.
+
+**REFUTED (test harness).** The mixed-label, missing VALID and duplicate-key negatives in
+`tools/test_uso_r2_failclosed.sh` now work. But unmodified row OFF data exit 1 because
+`tools/uso_r2_gate_score.py:92–end` conflates forecast disagreement with invalid evidence.
+Thus `test_uso_r2_failclosed.sh:11–18,31–40` fails its positive and could pass every negative for
+the wrong reason. Separate failure states. Mutating one retained f8/f8 KV512 log at a time:
+round 14 → 99, K4096 → 1234, missing header pin, unknown name retaining MT, bare `SUPPORTED`,
+or first COL latency 33.2373 → −1 all still yield exit 0, **23/24 retained** with the target's
+analyzer. Check ordered round IDs, finite positive times, support, exact dimensions and identity
+before applying the null exclusion (`tools/uso_r2_analyze.py:66–121,194–245`). Sent steering.
+
+### codex-remap-r2 — `736720fa6e1` baseline, `db699cee3b0` frozen prediction
+
+**CONFIRMED (baseline).** `tools/codex_review_remap.py --baseline "$HOME/pt-data/codex-remap"`
+matches the original 192 timing slots to `data/codex_remap_gfx1201.csv`, 48 logged launches to
+scope, symbol digest, stride, dimensions, grid and packed words, and directly compares all
+**40,894,464** FP16 outputs between panel and dense USO. Reconstructed the integer reference
+from the 32-bit input generator for **all three arms**, and checked finiteness and axis differences
+from the raw words rather than counting successful messages (`tools/codex_remap/client.cpp:57–64,118–141,148–203`).
+Stagger-on row mismatches q/down/gate128/gate512 = 3,840/14,208/13,440/60,160; none on columns
+or either fixed-order arm. One validation launch per fill in the original test, not a repeat gate.
+
+Paired percent changes vs on, six blocks each. Minimum here is the lower of two **slot means**
+within each arm in a block, not a minimum launch. Position sensitivity sorts by first occurrence.
+
+| Case, launches/slot | Mean ± SD | Median | Mean of min-pair ratios | On first / panel first | Slower |
+|---|---:|---:|---:|---:|---:|
+| q128, 96 | −0.354 ± 6.308 | +1.611 | +2.240 | +4.539 / −5.247 | 4/6 |
+| q128, 384 | −0.432 ± 8.692 | +3.293 | +4.323 | +2.573 / −3.436 | 5/6 |
+| gate128, 96 | −1.197 ± 4.685 | +0.989 | +0.868 | +1.083 / −3.477 | 4/6 |
+| gate128, 384 | +1.136 ± 0.479 | +0.946 | +0.843 | +1.275 / +0.996 | 6/6 |
+
+**CONFIRMED (arithmetic only).** Recomputed all predicted panel/on and pitch/on ratios for
+64 and 32 workers at `notes/codex-remap-r2.md:51–79`, including the partial cohorts. With 64,
+pitch/panel = −2.609/−0.775/−1.545/−1.210% in q/down/gate128/gate512 order. The exact sign
+interval ranks for 80 and 30 independent blocks are [31,50] and [10,21], 1-based. Report
+lock-cluster sensitivity too (8 and 3 acquisitions planned, `:95–111`).
+
+**UNSUPPORTED (instantaneous peak).** `tools/codex_remap/pitch.py:14–32` charges B only once
+per N tile even when simultaneous starts differ. That assumes cross-time sharing. Holding the
+cohorts fixed but deduplicating by **(N tile, K click)** gives 64/64/32/64 unique first-step B
+slices and stagger-on peaks **384/384/512/1536**, not the modeled **136/136/264/544**.
+Different clicks can share a residue without sharing bytes. This is a sensitivity, not a new
+performance model. It leaves the proposed B pitch uniform over 16 residue classes; whether that
+is enough for parity is a test, not a deduction. Sent both baseline and pre-measurement steering.
+Implementation `e0a97e4c81c` just published. No new GPU work by the reviewer.
