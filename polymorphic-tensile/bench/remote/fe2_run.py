@@ -64,38 +64,59 @@ def parse_kernels(out):
     return res
 
 
-def parse_us(out):
-    """The `us` column of the hipblaslt-bench CSV result line(s)."""
-    hdr = None
-    vals = []
+def split_csv(line):
+    """Split a hipblaslt-bench result row on commas OUTSIDE parentheses: complex
+    scalars print as `(1,0)`, and a plain split shifts every later column (the
+    `us` column then reads hipblaslt-Gflops)."""
+    cols, depth, cur = [], 0, []
+    for ch in line:
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+        if ch == "," and depth == 0:
+            cols.append("".join(cur).strip())
+            cur = []
+        else:
+            cur.append(ch)
+    cols.append("".join(cur).strip())
+    return cols
+
+
+def parse_rows(out):
+    """[{column: value}] for every result row; a row must have exactly as many
+    fields as its header, else it is dropped."""
+    hdr, rows = None, []
     for line in out.splitlines():
         s = line.strip()
-        if "hipblaslt-Gflops" in s and "us" in s:
-            hdr = [h.strip() for h in s.split("]:")[-1].split(",")]
+        if "hipblaslt-Gflops" in s:
+            h = split_csv(s.split("]:")[-1])
+            hdr = h if "us" in h else None
             continue
-        if hdr and s and not s.startswith("[") and s.count(",") >= len(hdr) - 1:
-            cols = [c.strip() for c in s.split(",")]
-            try:
-                vals.append(float(cols[hdr.index("us")]))
-            except (ValueError, IndexError):
-                pass
+        if hdr and s and not s.startswith("["):
+            cols = split_csv(s)
+            if len(cols) == len(hdr):
+                rows.append(dict(zip(hdr, cols)))
             hdr = None
+    return rows
+
+
+def parse_us(out):
+    """The `us` column of the hipblaslt-bench result row(s)."""
+    vals = []
+    for r in parse_rows(out):
+        try:
+            vals.append(float(r["us"]))
+        except (KeyError, ValueError):
+            pass
     return vals
 
 
 def parse_norm(out):
-    m = re.findall(r"norm_error[^\n]*\n([^\n]+)", out)
-    hdr = None
-    for line in out.splitlines():
-        s = line.strip()
-        if "norm_error" in s:
-            hdr = [h.strip() for h in s.split("]:")[-1].split(",")]
-            continue
-        if hdr and s:
-            cols = [c.strip() for c in s.split(",")]
-            if len(cols) == len(hdr):
-                return cols[hdr.index("norm_error")]
-    return "?" if not m else m[0]
+    for r in parse_rows(out):
+        if "norm_error" in r:
+            return r["norm_error"]
+    return "?"
 
 
 def parse_sk_summary(err):
@@ -151,7 +172,7 @@ def main():
         cell = int(cell)
         if only and cell not in only:
             continue
-        m = {"cell": cell, "status": ""}
+        m = {"cell": cell, "status": "", "parser": "paren-aware-v2"}
         meta_rows.append(m)
         if not args:
             m["status"] = "not run: " + why
@@ -181,7 +202,7 @@ def main():
         if rc != 0:
             refuse(f"not run: discovery failed rc={rc} ({(se.strip().splitlines() or [''])[-1][:120]})")
             continue
-        if not hits:
+        if not inc_name or not hits:
             refuse(f"invalid: incumbent name matched 0 of {len(ks)} listed solutions")
             continue
         # The same solution shipped for two device-id libraries (gfx950 and
@@ -200,7 +221,8 @@ def main():
                                       "--solution_index", str(ii + off),
                                       "--print_kernel_info", "-i", "1", "-j", "0"])
                 kk = parse_kernels(so2)
-                if rc2 == 0 and kk and ident(kk[0][1]) == ident(want):
+                if (rc2 == 0 and kk and kk[0][0] == ii + off
+                        and ident(kk[0][1]) == ident(want)):
                     got = ii + off
                     break
             if got is None:
@@ -220,6 +242,10 @@ def main():
             for k, v in parse_sk_summary(se).items():
                 m[f"{arm}_{k}"] = v
             m[f"{arm}_rc"] = rc
+            km = re.search(r"LAUNCH SUMMARY\s+kernel='([^']+)'", se)
+            if km:
+                # the kernel the host actually launched for this index
+                m[f"{arm}_launched_ok"] = int(ident(km.group(1)) == ident(m[f"{arm}_kernel"]))
             if arm != "inc":
                 m[f"{arm}_sk_ran"] = int(rc == 0 and bool(m.get(f"{arm}_final")))
         # 3. validate: --verify_strict exits 2 when D fails its norm/allclose check.
@@ -237,7 +263,7 @@ def main():
             m[f"{arm}_norm_error"] = parse_norm(so)
             m[f"{arm}_valid"] = "pass" if rc == 0 else ("FAIL" if rc == 2 else f"rc={rc}")
         if a.no_time:
-            m["status"] = "validated"
+            m["status"] = "checked (see *_valid per arm)"
             log.close()
             print(cell, m["status"], {k: v for k, v in m.items() if k.endswith("_valid")},
                   flush=True)
@@ -264,9 +290,13 @@ def main():
                 n_exp += 1
                 rc, so, se, _ = run([a.bench, *pargs, *common, "--algo_method", "index",
                                      "--solution_index", str(arms[arm]), "-i", str(iters),
-                                     "-j", str(max(5, iters // 10))])
+                                     "-j", str(max(5, iters // 10)), "--print_kernel_info"])
                 u = parse_us(so)
-                if rc != 0 or not u or not (u[0] > 0 and u[0] < float("inf")):
+                kk = parse_kernels(so)
+                same = (bool(kk) and kk[0][0] == arms[arm]
+                        and ident(kk[0][1]) == ident(m[f"{arm}_kernel"]))
+                if (rc != 0 or not u or not same
+                        or not (u[0] > 0 and u[0] < float("inf"))):
                     log.write(f"## time {arm} b{b} rc={rc}\n{so}\n{se}\n")
                     continue
                 n_ok += 1

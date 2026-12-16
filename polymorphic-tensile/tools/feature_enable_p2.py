@@ -461,10 +461,13 @@ def _load_run(d):
     with open(d / "meta.csv", newline="") as fh:
         meta = {int(r["cell"]): r for r in csv.DictReader(fh)}
     t = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
+    pos = defaultdict(dict)
     with open(d / "timing.csv", newline="") as fh:
         for r in csv.DictReader(fh):
-            t[int(r["cell"])][r["arm"]][int(r["block"])].append(float(r["us"]))
-    return meta, t
+            c, b = int(r["cell"]), int(r["block"])
+            t[c][r["arm"]][b].append(float(r["us"]))
+            pos[c][(b, int(r["pos"]))] = r["arm"]
+    return meta, t, pos
 
 
 def cmd_analyze(args):
@@ -494,7 +497,7 @@ def cmd_analyze(args):
     runs = [_load_run(d) for d in args.run]
     val_meta = {}
     for d in args.validate or []:
-        m, _ = _load_run(d)
+        m, _, _ = _load_run(d)
         val_meta.update(m)
     dups = defaultdict(list)
     for c, fr in frozen.items():
@@ -510,12 +513,12 @@ def cmd_analyze(args):
                                            "reduction", "delta_best", "delta_worst",
                                            "predicted_delta", "confidence", "decision")}
         base["duplicates"] = " ".join(map(str, dups.get(cell, [])))
-        mm, arms = {}, {}
-        for meta, t in runs:
+        mm, arms, pos_of = {}, {}, {}
+        for meta, t, pos in runs:
             if meta.get(cell, {}).get("status") == "measured":
-                mm, arms = meta[cell], t.get(cell, {})
+                mm, arms, pos_of = meta[cell], t.get(cell, {}), pos.get(cell, {})
         if not mm:
-            st_ = [m_[cell]["status"] for m_, _ in runs if cell in m_]
+            st_ = [m_[cell]["status"] for m_, _, _ in runs if cell in m_]
             vm = val_meta.get(cell, {})
             base["verdict"] = (st_[-1] if st_ else vm.get("status", "") or "not measured")
             out.append(base)
@@ -541,15 +544,32 @@ def cmd_analyze(args):
                 vm is mm or (_ident(vm.get("inc_kernel")) == _ident(exp.get("inc"))
                              and _ident(vm.get(f"{arm}_kernel")) == _ident(exp.get(arm))))
             ran = mm.get(f"{arm}_final", "") != "" and mm.get(f"{arm}_rc", "0") == "0"
+            launched = mm.get(f"{arm}_launched_ok", "1") != "0"
             eb = arms[arm]
             nb = max(list(inc_blocks) + list(eb)) + 1
             complete = nb >= args.min_blocks and all(
                 len(inc_blocks.get(b, [])) == 2 and len(eb.get(b, [])) == 2
                 and all(0 < u < float("inf") for u in inc_blocks[b] + eb[b])
                 for b in range(nb))
+            # exact (block, position) -> arm layout of the interleave
+            names = ["inc"] + [x for x in ("sk3", "sk5_ws") if x in arms]
+            layout_ok = True
+            for b in range(nb):
+                want = (names + names[::-1] if b % 2 == 0
+                        else names[1:] + ["inc", "inc"] + names[1:][::-1])
+                layout_ok &= all(pos_of.get((b, p)) == w for p, w in enumerate(want)) and \
+                    len([k for k in pos_of if k[0] == b]) == len(want)
+            # complex rows print `(1,0)` scalars; only the paren-aware parser
+            # reads their `us` column (earlier runs read hipblaslt-Gflops)
+            cplx = fr.get("pt_DataType") in ("2", "3")
+            parser_ok = not cplx or mm.get("parser", "") == "paren-aware-v2"
             validated = row["inc_valid"] == "pass" and row["edit_valid"] == "pass"
             bad = [n for n, ok in (("identity", ident), ("no SK launch summary", ran),
-                                   ("incomplete ABBA", complete)) if not ok]
+                                   ("launched kernel differs", launched),
+                                   ("incomplete ABBA", complete),
+                                   ("interleave layout", layout_ok),
+                                   ("complex timing read by the old parser", parser_ok))
+                   if not ok]
             if bad:
                 row["verdict"] = "invalid: " + ", ".join(bad)
                 out.append(row)
@@ -561,7 +581,7 @@ def cmd_analyze(args):
             floor = max(args.min_floor, noise_abs)
             ratios = [st.mean(eb[b]) / st.mean(inc_blocks[b]) - 1.0 for b in range(nb)]
             mean_d = st.mean(sk) / st.mean(inc) - 1.0
-            min_d = min(sk) / min(inc) - 1.0
+            min_d = min(sk) / min(inc) - 1.0      # min over per-call means (not bench min_us)
             lo, hi = float(fr["delta_best"] or 0), float(fr["delta_worst"] or 0)
             whole = (row["edit_dpOnly"].startswith("y")
                      or (row["edit_final"] != "" and row["edit_final"] == row["edit_tiles"]))
@@ -573,10 +593,19 @@ def cmd_analyze(args):
                 verdict = "better than bound" if mean_d < lo else "worse than bound"
             if whole and not fr["stratum"].startswith(("S0", "S2w", "S4w")):
                 verdict += " (edit ran whole tiles)"
+            # sk5_ws asks for Hybrid + work stealing; the host may resolve it to
+            # StaticGrid, and then no dynamic allocation or stealing ran at all.
+            want_wa = {"sk3": "StaticGrid", "sk5_ws": "Hybrid"}[arm]
+            eff = row["edit_effective"]
+            path_ok = (not whole) and eff == want_wa and int(row["edit_skTiles"] or 0) > 0
+            if eff and eff != want_wa:
+                verdict += f" (host ran {eff}, not {want_wa})"
             if not validated:
                 verdict = "UNVALIDATED " + verdict
             faster = mean_d < -floor and min_d < -floor
-            if validated and faster and fr.get("decision") == "candidate":
+            if validated and faster and fr.get("decision") == "candidate" and not path_ok:
+                guard = "keep incumbent (faster, but the requested Stream-K path did not run)"
+            elif validated and faster and fr.get("decision") == "candidate":
                 guard = "enable"
             elif faster and fr.get("decision") != "candidate":
                 guard = "keep incumbent (measured win outside the predicted candidates)"
@@ -585,9 +614,9 @@ def cmd_analyze(args):
             else:
                 guard = "keep incumbent"
             row.update(blocks=nb, inc_mean_us=round(st.mean(inc), 3),
-                       inc_min_us=round(min(inc), 3), edit_mean_us=round(st.mean(sk), 3),
-                       edit_min_us=round(min(sk), 3), n_inc=len(inc), n_edit=len(sk),
-                       meas_delta_mean=round(mean_d, 4), meas_delta_min=round(min_d, 4),
+                       inc_mincall_us=round(min(inc), 3), edit_mean_us=round(st.mean(sk), 3),
+                       edit_mincall_us=round(min(sk), 3), n_inc=len(inc), n_edit=len(sk),
+                       meas_delta_mean=round(mean_d, 4), meas_delta_mincall=round(min_d, 4),
                        block_ratio_sd=round(st.pstdev(ratios), 4),
                        aa_noise_maxabs=round(noise_abs, 4), floor_used=round(floor, 4),
                        pred_error_mid=round(mean_d - float(fr["predicted_delta"] or 0), 4),
