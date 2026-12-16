@@ -53,7 +53,10 @@ Five results, in decreasing order of how much they change the round-1 picture.
    only switch USO off below 17 tokens — recovering about **1 point** of the 5.87% always-on cost,
    not the bulk of it.
 
-Results 3 and 5 are corrections to round 1; results 1, 2 and 4 close its stated gaps.
+Results 3 and 5 are corrections to round 1; results 1, 2 and 4 close its stated gaps. The first
+fp8 cost numbers (Task 2) land alongside: the mixed fp8/bf8 stratum costs about what f16 costs,
+and the 64-token band — which round 1's grid skipped entirely — is as expensive as 128
+(+25% f16, +32% fp8), so USO's expensive region is a band, not a spike.
 
 ---
 
@@ -517,26 +520,75 @@ experiment.
 
 ---
 
-## Task 2 — the cost of USO on the fp8/bf8 strata
+## Task 2 — the cost of USO on the fp8/bf8 strata `[M]` (partial)
 
-**Not measured.** `bench/gfx1201/uso_fp8_perf_ab.sh` exists and is ready: same ABBA design,
-measured noise floor and `--adaptive` convergence filtering as round 1's `uso_perf_ab.sh`, with
-A, B and D types set independently so the mixed kernels are actually reached, plus f16 carried as
-a cross-check against round 1. `analyze_uso_fp8_perf.py` reports per dtype combination and per
-token band.
+`bench/gfx1201/uso_policy_ab.sh`, 7 LLM projection shapes, 2 repeats, ABBA-interleaved with a
+measured noise floor and `--adaptive` convergence filtering; the OFF-vs-ON arms of that run are
+exactly the Task 2 question. `data/uso_policy_cells_gfx1201.csv`. Positive = USO is slower.
 
-It did not run because the shared gfx1201 GPU was held for the whole session by the
-`pt-graph-delta` session's multi-hour locked runs (`graph_delta_pin_ab.sh`,
-`graph_delta_optionb.py`). Every GPU attempt here went through `orchestration/gpu-lock.sh` and
-queued behind it; the correctness sweeps that did complete ran in the slots available before that
-work started. This is correct etiquette on a shared machine, not a failure, but it means **no fp8
-cost numbers are claimed**.
+| A / B → D | tokens | n | geomean | median | worst | best |
+|---|---|---|---|---|---|---|
+| f16 | 16 | 8 | +10.37% | +10.38% | +27.53% | +1.08% |
+| f16 | **64** | 8 | **+25.08%** | +19.12% | +74.38% | +3.12% |
+| f8/bf8 → f32 (mixed) | 16 | 7 | +9.14% | +6.47% | +18.58% | +4.45% |
+| f8/bf8 → f32 (mixed) | **64** | 6 | **+31.81%** | +29.67% | +84.08% | −0.79% |
 
-What can be said without the run, from the structure: USO's only effective action on gfx1201 is
-the StaggerU clamp (round 1's control experiment), and the fp8 solutions ship live effective
-StaggerU in the same 2..32 range as the f16 ones (`data/benchset_gfx1201.csv`), so there is no
-structural reason to expect the fp8 cost curve to differ in kind from the f16 one. That is a
-`[H]`, not a measurement, and it is exactly what the run would test.
+Two results:
+
+1. **The mixed fp8/bf8 stratum costs about what f16 costs.** +9.1% vs +10.4% at 16 tokens,
+   +31.8% vs +25.1% at 64. The `[H]` stated earlier — that there is no structural reason for the
+   fp8 cost curve to differ in kind, because USO's only action is the StaggerU clamp and fp8
+   solutions ship the same 2..32 effective StaggerU range — is **supported**, and these are the
+   first fp8 cost numbers in the project. `[M]`
+2. **The 64-token band is expensive, and round 1 never sampled it.** Round 1's grid was
+   {1, 16, 128, 512, 2048, 8192}; the peak it found at 128 tokens (+24.06%) is now known to extend
+   down to at least 64 tokens (+25% f16, +32% fp8). The expensive region is a band, not a spike.
+
+**Coverage and attrition, stated plainly.** Only the 16- and 64-token bands were run: the GPU is
+shared with the `pt-graph-delta` session's multi-hour locked work, so this script was changed to
+take the lock **per cell** rather than for the whole sweep (fairer, and a cell is the unit that
+must be measured without interference). 29 of 56 cells survived; 58 individual runs were dropped
+for non-convergence, concentrated at 16 tokens. The other dtype pairs (f8/f8, bf8/bf8) and the
+512/2048/8192 bands are **not measured**.
+
+---
+
+## Task 3, cost half — what the end-to-end run can and cannot settle `[M]`
+
+The three-arm run also carries a **POL** arm that sets the USO attribute per GEMM from the
+predictor. Where the policy says OFF, POL is byte-for-byte the same configuration as OFF; where it
+says ON, it is the same as ON. **Those are null comparisons: their true delta is 0, so whatever
+they measure is this run's accuracy.**
+
+| null comparison | n | geomean | **median** | range |
+|---|---|---|---|---|
+| policy-says-OFF cells: POL vs OFF | 15 | +4.92% | **−0.39%** | [−16.70%, +154.47%] |
+| policy-says-ON cells: POL vs ON | 14 | −3.27% | **−0.38%** | [−35.80%, +3.39%] |
+
+**The median cell is accurate to 0.4%; the geomean is not, because a handful of cells are off by
+tens of percent.** The distribution is heavy-tailed, not merely noisy — the measured noise floor
+(1.77% median) does not capture it, because `N1`/`N2` sit adjacent in the interleave while POL and
+OFF sit further apart.
+
+The consequence is a limit worth stating rather than working around:
+
+- **The policy's plumbing is verified.** Setting the descriptor attribute per GEMM reproduces the
+  corresponding global arm to within 0.4% at the median. The driver does what it claims. `[M]`
+- **The policy-vs-always-on *difference* is not resolvable by this run.** The quantity of interest
+  is a few points; the outlier-driven error is tens of points. Reporting the raw
+  "+18.20% always-on vs +13.61% policy, recovers +4.59 points" from this data would be
+  over-reading it, so it is not claimed.
+
+**What can be claimed, and it needs no POL arm at all.** The policy's cost is *by construction*
+the OFF cost on its OFF cells and the ON cost on its ON cells. So its saving is exactly the
+always-on cost on the cells it switches off — which the OFF-vs-ON arms measure directly:
+
+> At 16 tokens, where the corrected policy says OFF, USO costs **+10.4% (f16)** and **+9.1%
+> (mixed fp8/bf8)**. That is what the policy saves there, and it saves nothing anywhere else,
+> because `tokens > 16` puts every other band in the ON set.
+
+That is the measured form of the projection: a real but narrow saving, confined to one band, and
+about a point once averaged over a realistic band mix — not the bulk of USO's cost.
 
 ---
 
@@ -586,28 +638,24 @@ out wrong.
 
 ## Remaining gaps, stated plainly
 
-1. **Task 2 is unmeasured** (above): no fp8/bf8 cost-by-token-band numbers.
-2. **Task 3's end-to-end run is unmeasured.** The policy's cost is *projected* from round 1's
-   per-cell data (+4.88% vs +5.87% always-on), not measured through `uso_policy_ab.sh`'s three
-   arms. The projection's conclusion — that the policy recovers ~1 point, because the expensive
-   band and the necessary band coincide — follows from round 1's own numbers and does not depend
-   on the new run, but the number itself is a projection.
-3. **P8 is unresolved.** Whether the proposed `tokens >= 128` threshold is safe once small-`MT_N`
-   solutions are admitted is the one open correctness question. The argument that it is unsafe is
-   structural (smallest admissible `MT_N` is 16, not 64, so `ceil(64/16) = 4 >= 2`) and the test
-   is written and queued (`uso_fp8_threshold_sweep.sh` at N ∈ {32, 64, 128}), but the GPU never
-   freed. **Until it is settled, the conservative threshold `tokens > MT_N_min` should be used,
-   not `tokens >= 128`.**
-4. **Wide-fill coverage is partial.** Complete for `f8/f8` (→ f32 and → bf16). `bf8/bf8` and the
+1. **Task 2 covers two token bands and one fp8 pair.** 16 and 64 tokens, f16 and mixed f8/bf8.
+   The f8/f8 and bf8/bf8 pairs and the 128/512/2048/8192 bands are not measured, and 27 of 56
+   cells were dropped for non-convergence or in-cell noise.
+2. **The policy-vs-always-on *difference* is not measured, only projected.** The end-to-end run
+   verified the driver (POL reproduces the corresponding global arm to 0.4% at the median) but is
+   too heavy-tailed to resolve a few-point difference. The claim that the policy recovers ~1 point
+   rests on the projection plus the directly measured 16-token saving (+10.4% f16, +9.1% fp8), not
+   on a three-arm geomean.
+3. **Wide-fill coverage is partial.** Complete for `f8/f8` (→ f32 and → bf16). `bf8/bf8` and the
    two mixed pairs have wide-fill data only from the one N=4096 spot check; their complete numbers
    are narrow-fill only. Given that the narrow fill is the *harder* case for fp8 and they already
    break there, the wide-fill result should be at least as strong — but it is not measured.
-5. **One fill, one shape family.** Both fills are synthetic. Real fp8 LLM activations are
+4. **One fill, one shape family.** Both fills are synthetic. Real fp8 LLM activations are
    block-scaled and have their own dynamic range; the `wide` fill is an argued stand-in, not a
    trace. The scaling path (`--scaleA/--scaleB`) was deliberately left at `none`, which is sound
    for axis-uniform scales but untested for block scales — and gfx1201 ships no MX logic to test
    against anyway.
-6. **The `MO40`/`MO64` observation is not followed up.** Among the five `MT128x128x64` solutions,
+5. **The `MO40`/`MO64` observation is not followed up.** Among the five `MT128x128x64` solutions,
    the single row-clause breaker was also the only one carrying `MO64` rather than `MO40`. One
    sample, no mechanism established — recorded only as a lead for anyone chasing the mapping
    predictor further. `[H]`
