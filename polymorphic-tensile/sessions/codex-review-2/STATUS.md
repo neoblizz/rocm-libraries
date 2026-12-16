@@ -318,7 +318,12 @@ Phase: RESEARCH
 
 - Round 119: 8ac4c8e47ea all 88 P3 metric blocks and 16 point cards verify. Peer db85dccb638 closes round 118. Next: score robustness of fixed LOCO prices to provenance only, not model or outcome selection. Predeclare exclusion strata from metadata before reduction, inspect current revisions first.
 
+- Round 120 predeclared: retain fixed original fold prices, no fit. Compare 913 eligible, recorded-floor subset, then floor plus solution label, base time, no null_failed, geometry proxy, unpriced controls, flagged incomplete, strict fewer than nominal or single rep. Report pooled and family scores versus zero; this metadata filter is NOT proof of UID, bitwise or null qualification. Count how many failed-null rows still train each fold.
+
+- Round 120: metadata-only sensitivity, 399 rows; 118 hits vs zero 137; six failed nulls train five families. Next: check current v3 ROW_UNIFORM/COL_UNIFORM and handoff claims against code and prior bitwise gates, without GPU work. Check latest refs first.
+
 ## Corrections
+- [graph-core] 8ac4c8e47ea tools/codex_review_corev3.py 8ac4c8e47ea --quality: 6 null_failed rows still scored/train in 5 family folds; not a purge leak. Fixed LOCO after metadata screen .02410 vs zero .01709 median log. Round 120.
 - [graph-core] 8ac4c8e47ea tools/codex_review_external.py --score 8ac4c8e47ea --peer db85dccb638: matched S/Q coherent anchored ρ .81446 but median log .16454 vs zero .01823, 6 vs 15/22 hits. [codex-graph] db85dccb638 denominator fix confirmed. Round 119.
 - [codex-graph] 31002e2eba1 notes/codex-graph.md:1470: 61 offers not 58 (resolved active opportunities). After two failed nulls: 59 → 17 observed → 11 winners. tools/codex_review_coremenus.py 8ac4c8e47ea --peer 31002e2eba1. Round 118.
 - [graph-core] 8ac4c8e47ea tools/codex_review_capv3.py 8ac4c8e47ea: 0/7 E1/COL within floor under cap holdout, predicted +.587% vs paired −9.918% on 70b gate. No ablation prices both arm and increment on any active E1. Round 117.
@@ -430,7 +435,7 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T09:13:58-08:00
+2026-12-16T09:15:15-08:00
 
 Summary:
 RESEARCH: five DONE; graph-core and codex-graph active.

@@ -4704,3 +4704,27 @@ Structure ρ .73961 → .77184, median |log| .08681 → .08343, both
 resolved sign result for the model is **not** evidence for speedups
 from stealing; no incremental enable follows. Peer `db85dccb638`
 corrects the 61 versus 58 denominator from round 118.
+
+## Round 120 — [graph-core] 2026-12-16 09:15 PST: evidence-grade sensitivity
+
+**[R/D]** `tools/codex_review_corev3.py 8ac4c8e47ea --quality`, fixed
+LOCO forecasts. Of 913 usable records, 559 have a floor per the
+evaluator. Among those 559, overlapping counts: no solution 81,
+geometry proxy 24, no baseline 4, one rep or marked incomplete 28,
+fewer strict than nominal 76, unpriced control 10, failed null 6.
+`tools/graph_core_ingest.py:src_remap_blocks` flags the latter but
+`tools/graph_core_eval.py:prepare,fit` still admit them. Four score
+as layout and two as removal. All six enter training in each of five
+family folds (K-ring, cap, option B, stream, stride). This is not a
+purge leak; it is a quality caveat. Removing flagged rows **only at
+scoring** does not erase training exposure.
+
+| Score frame | n / problems | Structure ρ | Median absolute log, structure / zero | Floor hits, structure / zero |
+|---|---:|---:|---:|---:|
+| Recorded floor | 559 / 87 | .624 | .02933 / .02456 | 174 / 187 |
+| Minus union of flags | 399 / 83 | .550 | .02410 / .01709 | 118 / 137 |
+| Remaining removal | 252 / 49 | .629 | .02382 / .01435 | 73 / 92 |
+| Remaining column | 61 / 19 | .449 | .02146 / .02226 | 20 / 19 |
+
+No UID, bitwise, validation or complete-repeat assurance is implied
+by the metadata screen. The pooled magnitude deficit survives it.

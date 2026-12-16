@@ -254,10 +254,48 @@ def brief(score):
             round(score['med_abs_log'], 5), round((score['within_one_floor'] or 0) * score['n_floor']), score['n_floor'])
 
 
+def quality(rows, held):
+    def flags(row):
+        if not row['solution']:
+            yield 'no solution'
+        if not row['base_us']:
+            yield 'no baseline'
+        if row['case'] in EXCLUDED:
+            yield 'unpriced control'
+        for field in ('geometry_proxy', 'null_failed'):
+            if field in row['tags']:
+                yield field
+        coverage = row['coverage']
+        strict = re.match(r'([0-9]+) strict of ([0-9]+)', coverage)
+        if strict and int(strict[1]) < int(strict[2]):
+            yield 'partial strict'
+        if coverage.startswith('1 reps') or 'incomplete' in coverage:
+            yield 'one rep or labeled incomplete'
+
+    direct = [row for row in rows.values() if row['usable'] and row['floor']]
+    retained = [row for row in direct if not set(flags(row))]
+    print('recorded-floor flags, overlapping', dict(Counter(flag for row in direct for flag in flags(row))))
+    for label, subset in [('published floor', direct), ('metadata screen', retained)]:
+        for family in ['all'] + sorted({row['family'] for row in subset}):
+            frame = [row for row in subset if family == 'all' or row['family'] == family]
+            results = [brief(scores(frame, [held[arm][row['mid']] for row in frame])) for arm in ARMS]
+            print(label, family, len({row['problem'] for row in frame}), *results, brief(scores(frame, [0.] * len(frame))))
+    for label, column, test in partitions(rows):
+        if column != 'loco':
+            continue
+        training, _, _ = split(rows, label, test)
+        examples = [row for row in training if row['usable'] and row['case'] not in EXCLUDED]
+        print(label, 'null-failed train/test', sum('null_failed' in row['tags'] for row in examples),
+              sum(row['usable'] and 'null_failed' in row['tags'] for row in test.values()))
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('core')
+    parser.add_argument('--quality', action='store_true')
     args = parser.parse_args()
     source = Snapshot(args.core)
     with load(source) as model:
-        audit(source, model)
+        records, predictions = audit(source, model)
+        if args.quality:
+            quality(records, predictions)
