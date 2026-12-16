@@ -20,6 +20,24 @@
     "external_urls": 0,
     "basis": "A lossless projection adds no mechanism or runtime path to the kernel. Compare raw numbers before presentation rounding, not estimates against observations."
   },
-  "measured_delta": null,
-  "evidence": ["orchestration/specs/codex-graph-viz.md:Deliverables", "graph/schema-v2.md:Edit algebra", "graph/codex/schema.md:Mapping to graph v2 concepts", "tools/graph_core.py:predict"]
+  "measured_delta": {
+    "kernel_latency_change_pct": null,
+    "scope": "CPU export equality and offline DOM checks only, no kernel measurement",
+    "export_minus_python_pp": 0,
+    "ledger_replays": 1026,
+    "additional_unmeasured_refusals": 1,
+    "recovery_menus": 2092,
+    "pattern_lookup_rows": 3975,
+    "external_urls": 0,
+    "requests_outside_document": 0
+  },
+  "evidence": [
+    "orchestration/specs/codex-graph-viz.md:Deliverables",
+    "graph/schema-v2.md:Edit algebra",
+    "graph/codex/schema.md:Mapping to graph v2 concepts",
+    "tools/graph_core.py:predict",
+    "tools/graph_viz/test_graph_viz.py:SnapshotTests.test_replay_every_control_edit_and_proposal",
+    "tools/graph_viz/test_graph_viz.py:SnapshotTests.test_offline_document",
+    "tools/graph_viz/check_browser.py:check_map,main"
+  ]
 }

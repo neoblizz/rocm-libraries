@@ -11,14 +11,16 @@ import sys
 
 from replay import core, evidence, export_cases, require
 
-
 HERE = Path(__file__).resolve().parent
 GRAPH_DIR = HERE.parents[1] / "graph"
 V2 = "polymorphic-tensile/graph-v2/3"
 CODEX = "codex.delta/1"
 NATIVE_PATTERN = "polymorphic-tensile/graph-v2-pattern/1"
 CATALOGUE = {"recovery-pattern/1", "polymorphic-tensile/graph-recovery-pattern/1"}
-EXTERNAL = re.compile(r"[a-z][a-z0-9+.\-]*://|(?:^|[=\s\"'`(,:])//[\w\[]|\b(?:file|mailto|javascript):", re.I)
+EXTERNAL = re.compile(
+    r"[a-z][a-z0-9+.\-]*://|(?:^|[=\s\"'`(,:])//[\w\[]|\b(?:file|mailto|javascript):",
+    re.I,
+)
 
 
 def unique_keys(pairs):
@@ -46,18 +48,23 @@ class Inputs:
                 actual = data.get(field)
                 allowed = expected if isinstance(expected, set) else {expected}
                 require(
-                    actual in allowed and (expected is not None or field not in data)
+                    actual in allowed
+                    and (expected is not None or field not in data)
                     and not isinstance(actual, bool),
                     f"{name}: unsupported {field} {actual!r}",
                 )
         else:
-            require(name == "eval/folds.json" and isinstance(data, list), f"invalid {name}")
+            require(
+                name == "eval/folds.json" and isinstance(data, list), f"invalid {name}"
+            )
         return data
 
 
 def ids(items, label):
     keys = {item["id"] for item in items}
-    require(all(isinstance(key, str) and key.strip() for key in keys), f"empty {label} id")
+    require(
+        all(isinstance(key, str) and key.strip() for key in keys), f"empty {label} id"
+    )
     require(len(keys) == len(items), f"duplicate {label} id")
     return keys
 
@@ -68,29 +75,44 @@ def check_graph(data, base_nodes=()):
     for node in data["nodes"]:
         require(node["kind"] and node["label"], f"incomplete node {node['id']}")
     for edge in data["edges"]:
-        require(edge["source"] in nodes and edge["target"] in nodes and edge["type"],
-                f"dangling edge {edge['id']}")
+        require(
+            edge["source"] in nodes and edge["target"] in nodes and edge["type"],
+            f"dangling edge {edge['id']}",
+        )
         if edge["type"] in ("perf", "performance", "substitution"):
-            require(all(edge.get(key) for key in ("sign", "magnitude", "regime", "provenance")),
-                    f"incomplete performance edge {edge['id']}")
+            require(
+                all(
+                    edge.get(key)
+                    for key in ("sign", "magnitude", "regime", "provenance")
+                ),
+                f"incomplete performance edge {edge['id']}",
+            )
     return nodes, edges
 
 
 def check_links(item, nodes, edges, name):
-    require(set(item["node_ids"]) <= nodes and set(item["edge_ids"]) <= edges,
-            f"{name}: unresolved graph reference")
+    require(
+        set(item["node_ids"]) <= nodes and set(item["edge_ids"]) <= edges,
+        f"{name}: unresolved graph reference",
+    )
 
 
 def read_base(inputs, overlay):
     base = inputs.read("param-graph.json", 1)
     binding = overlay["overlay_of"]
-    require(binding["sha256_16"] == inputs.hashes["param-graph.json"][:16]
-            and binding["nodes"] == len(base["nodes"]) and binding["edges"] == len(base["edges"]),
-            "param-graph.json does not match overlay_of")
+    require(
+        binding["sha256_16"] == inputs.hashes["param-graph.json"][:16]
+        and binding["nodes"] == len(base["nodes"])
+        and binding["edges"] == len(base["edges"]),
+        "param-graph.json does not match overlay_of",
+    )
     for key, node in base["nodes"].items():
         require(key == node["id"], f"v1 node key mismatch: {key}")
     for edge in base["edges"]:
-        require(edge["src"] in base["nodes"] and edge["dst"] in base["nodes"], "dangling v1 edge")
+        require(
+            edge["src"] in base["nodes"] and edge["dst"] in base["nodes"],
+            "dangling v1 edge",
+        )
         require("id" not in edge, "unexpected v1 edge id")
         edge["id"] = f"v1:{edge['kind']}:{edge['src']}->{edge['dst']}"
     return base
@@ -98,37 +120,59 @@ def read_base(inputs, overlay):
 
 def read_codex(inputs, nodes, edges):
     """Concept links from graph/codex/schema.md, never an equality of prices or formulas."""
-    data = inputs.read("edits/codex-graph-recovery.json", "graph/codex/schema.md", CODEX)
+    data = inputs.read(
+        "edits/codex-graph-recovery.json", "graph/codex/schema.md", CODEX
+    )
     require(data["definition_revision"] == 2, "unknown codex definition revision")
-    data["evidence"]["join"] = data["evidence"]["join"].replace("raw file:lines", "raw paths and line numbers")
+    data["evidence"]["join"] = data["evidence"]["join"].replace(
+        "raw file:lines", "raw paths and line numbers"
+    )
     local_nodes, local_edges = check_graph(data)
     edits = ids(data["edits"], "codex edit")
     ids(data["patterns"], "codex pattern")
     for item in data["edits"] + data["patterns"]:
         check_links(item, local_nodes, local_edges, item["id"])
     for pattern in data["patterns"]:
-        require(pattern["trigger_edge_id"] in local_edges and pattern["compensation_edit_id"] in edits,
-                f"unresolved codex pattern {pattern['id']}")
+        require(
+            pattern["trigger_edge_id"] in local_edges
+            and pattern["compensation_edit_id"] in edits,
+            f"unresolved codex pattern {pattern['id']}",
+        )
     concepts = {
-        "PitchB": ["PanelPitchB"], "Pack": ["PACKING_COST", "PREPACKED_WEIGHTS"],
-        "DynamicWorkQueue": ["WorkAssignment"], "Extent": ["N_out", "tokens"],
-        "K": ["Ksize"], "Dtype": ["dtype_bpe"], "CU": ["cu_count"],
-        "TileGrid": ["tiles0", "tiles1"], "Coincidence": ["CHANNEL_DIVERSITY", "CHANNEL_CAMPING"],
-        "Reuse": ["SHARED_OPERAND_REUSE"], "Locality": ["WG_CHANNEL_SPAN", "WG_SPAN_PENALTY"],
+        "PitchB": ["PanelPitchB"],
+        "Pack": ["PACKING_COST", "PREPACKED_WEIGHTS"],
+        "DynamicWorkQueue": ["WorkAssignment"],
+        "Extent": ["N_out", "tokens"],
+        "K": ["Ksize"],
+        "Dtype": ["dtype_bpe"],
+        "CU": ["cu_count"],
+        "TileGrid": ["tiles0", "tiles1"],
+        "Coincidence": ["CHANNEL_DIVERSITY", "CHANNEL_CAMPING"],
+        "Reuse": ["SHARED_OPERAND_REUSE"],
+        "Locality": ["WG_CHANNEL_SPAN", "WG_SPAN_PENALTY"],
         "Traffic": ["PACKING_COST", "REDUCTION_TRAFFIC"],
         "Critical": ["TAIL_WAVE_FILL", "PARTIAL_TILE_FIXUP"],
-        "Tickets": ["QUEUE_ATOMIC"], "Latency": ["TIME"],
+        "Tickets": ["QUEUE_ATOMIC"],
+        "Latency": ["TIME"],
     }
     for key in sorted(local_nodes & nodes):
         concepts.setdefault(key, [key])
     links = {
-        "clamp": "clamp:USO1->StaggerU", "driver": "sub:StaggerUMapping(free0)~StaggerU",
-        "pitchA": "sub:PanelPitchA~StaggerU", "strip": "sub:StripA~StaggerU",
-        "split": "sub:SummationSplit~StaggerU", "tail": "sub:StreamK~GlobalSplitU",
+        "clamp": "clamp:USO1->StaggerU",
+        "driver": "sub:StaggerUMapping(free0)~StaggerU",
+        "pitchA": "sub:PanelPitchA~StaggerU",
+        "strip": "sub:StripA~StaggerU",
+        "split": "sub:SummationSplit~StaggerU",
+        "tail": "sub:StreamK~GlobalSplitU",
         "steal": "sub:WorkQueueStealing~StaticGrid",
     }
-    require(concepts.keys() <= local_nodes and all(set(targets) <= nodes for targets in concepts.values())
-            and links.keys() <= local_edges and set(links.values()) <= edges, "unresolved codex crosswalk")
+    require(
+        concepts.keys() <= local_nodes
+        and all(set(targets) <= nodes for targets in concepts.values())
+        and links.keys() <= local_edges
+        and set(links.values()) <= edges,
+        "unresolved codex crosswalk",
+    )
     return data, {"nodes": concepts, "edges": links}
 
 
@@ -147,36 +191,63 @@ def build_payload(directory=GRAPH_DIR):
                 check_links(pattern[role], nodes, edges, path.name)
         patterns.append(pattern)
     ids(patterns, "pattern")
-    require(any(item["schema"] == NATIVE_PATTERN for item in patterns), "no graph-core patterns")
+    require(
+        any(item["schema"] == NATIVE_PATTERN for item in patterns),
+        "no graph-core patterns",
+    )
     inputs.read("constants-v2.json", "polymorphic-tensile/graph-v2-constants/2")
     constants = core.load_constants(inputs.directory / "constants-v2.json")
-    graph = core.Graph(inputs.directory / "graph-v2.json", inputs.directory / "param-graph.json")
+    graph = core.Graph(
+        inputs.directory / "graph-v2.json", inputs.directory / "param-graph.json"
+    )
     rows, held, folds = evidence(inputs, overlay, patterns)
-    cases, impacts = export_cases(rows, graph, constants, inputs.directory / "patterns", overlay)
+    cases, impacts = export_cases(
+        rows, graph, constants, inputs.directory / "patterns", overlay
+    )
     return {
-        "graph": overlay, "base": base, "codex": codex, "crosswalk": crosswalk,
-        "patterns": patterns, "constants": constants, "cases": cases, "impacts": impacts,
-        "held": held, "folds": folds, "sha256": inputs.hashes,
+        "graph": overlay,
+        "base": base,
+        "codex": codex,
+        "crosswalk": crosswalk,
+        "patterns": patterns,
+        "constants": constants,
+        "cases": cases,
+        "impacts": impacts,
+        "held": held,
+        "folds": folds,
+        "sha256": inputs.hashes,
         "evaluator": hashlib.sha256(Path(core.__file__).read_bytes()).hexdigest(),
     }
 
 
 def render(payload):
-    data = json.dumps(payload, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
-    script = "\n".join((HERE / name).read_text(encoding="utf-8")
-                       for name in ("diagram.js", "details.js", "viewer.js"))
+    data = json.dumps(
+        payload, ensure_ascii=False, allow_nan=False, separators=(",", ":")
+    )
+    script = "\n".join(
+        (HERE / name).read_text(encoding="utf-8")
+        for name in ("diagram.js", "details.js", "viewer.js")
+    )
     digest = base64.b64encode(hashlib.sha256(script.encode()).digest()).decode()
     page = (HERE / "viewer.html").read_text(encoding="utf-8")
-    page = page.replace("@HASH@", digest).replace("@STYLE@", (HERE / "viewer.css").read_text(encoding="utf-8"))
-    page = page.replace("@SCRIPT@", script).replace("@DATA@", data.replace("<", "\\u003c"))
+    page = page.replace("@HASH@", digest).replace(
+        "@STYLE@", (HERE / "viewer.css").read_text(encoding="utf-8")
+    )
+    page = page.replace("@SCRIPT@", script).replace(
+        "@DATA@", data.replace("<", "\\u003c")
+    )
     require(not EXTERNAL.search(page), "external URL in viewer or graph data")
     return page
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--graph-dir", type=Path, default=GRAPH_DIR, help="complete graph snapshot")
-    parser.add_argument("-o", "--output", type=Path, required=True, help="local HTML file")
+    parser.add_argument(
+        "--graph-dir", type=Path, default=GRAPH_DIR, help="complete graph snapshot"
+    )
+    parser.add_argument(
+        "-o", "--output", type=Path, required=True, help="local HTML file"
+    )
     args = parser.parse_args()
     try:
         require(args.output.suffix.lower() == ".html", "output must be an .html file")
@@ -186,7 +257,9 @@ def main():
         args.output.write_text(page, encoding="utf-8")
     except (ValueError, KeyError, TypeError, OSError) as error:
         parser.error(str(error))
-    print(f"{args.output.name}: {len(payload['cases'])} replays, {len(page.encode()):,} bytes")
+    print(
+        f"{args.output.name}: {len(payload['cases'])} replays, {len(page.encode()):,} bytes"
+    )
 
 
 if __name__ == "__main__":

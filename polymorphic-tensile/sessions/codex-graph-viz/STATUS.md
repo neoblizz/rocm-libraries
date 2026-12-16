@@ -8,9 +8,11 @@ Phase: BUILD
 - Read graph-mag's unmerged formula changes, kept the merged evaluator. No steering file present.
 - Generator and viewer ready for review: python3 -B polymorphic-tensile/tools/graph_viz/generate.py -o ~/pt-data/codex-graph-viz/graph.html. No generated HTML in git. Initial offline Chromium smoke rendered 530/4,231 merged and 33/60 independent node/edge elements, no page errors or other requests. R59: evidence is same-problem only; not assumed to match a proposal.
 - Reviewer's offline scanner first matched a Codex prose phrase (file:lines), not an external resource. Only that phrase is normalized to “paths and line numbers”; new build passes static audit (flags {}). Input hash remains the original. No steering file present.
+- Eight standard-library tests passed twice. Every raw prediction, 2,092 menus and 3,975 projected pattern rows replayed against Python. CPU browser checks exercise both SVG maps, all 41 pattern views, interactions, refusals, mobile width and zero secondary requests. tools/graph_core.py check passed. No steering file present.
+- History preflight: pt/codex-graph-viz tip=22603511ba5 contains_old_base=no host_hits_in_history=0
 
 ## Next
-- Commit replay, refusal, URL and DOM tests. Exercise patterns and filters, review any corrections, write notes and finalize.
+- Review corrections and legibility; write notes, rerun tests and finalize against the current merged branch.
 
 ## Blockers
 - None.
@@ -18,10 +20,10 @@ Phase: BUILD
 - Schema request: add an explicit version to graph/edits/graph-core-p3-frozen.json (currently pinned via graph/eval/p3_heldout.json:trusted_snapshot). Expose a structured partial/unpriced flag and mechanism edge IDs from tools/graph_core.py:predict instead of only path text for KRing.
 
 ## Last-updated
-2026-12-16T14:14:32-08:00
+2026-12-16T14:21:09-08:00
 
 Summary:
-Offline HTML generator and interface now available in tools/graph_viz/.
-Full maps rendered all 530/4,231 and 33/60 elements in Chromium.
-1,026 rows + one refusal. Static offline check passed; HTML stays local.
-Next: automated verification, notes and finalization.
+Viewer and tests available in tools/graph_viz/. CPU only.
+1,027 raw predictions, 2,092 menus and 3,975 pattern rows match Python.
+All SVG IDs rendered, 41 pattern views, zero outside requests. Preflight clean.
+Next: review, notes, final build and history check.
