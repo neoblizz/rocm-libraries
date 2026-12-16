@@ -1997,8 +1997,8 @@ tools/codex_review_pitch.py "$HOME/pt-build/codex-remap-r2" "$HOME/pt-data/codex
 --replay`. Verified all three unbundled `selected.hsaco` files, old and new build fingerprints,
 UID, full symbol, physical grid/block and packet offsets and widths against the strip assembly.
 The relocated bytes (A, B, D, C at 32,40,72,80 blanked) match the on/off gate packets on all
-160 previous launches used as API references for pitch plus the 32 new strip launches, with
-the exception that pitch intentionally has ldb=K+128 and is checked separately, not replayed.
+128 reused launches plus the 32 new strip launches. The other 32 previous launches (pitch)
+intentionally have ldb=K+128 and are checked separately, not replayed.
 `tools/codex_review_pitch.py:strip_check,check_log,check_case,replay_gate` compares each of the
 **81,788,928** strip D words directly to off, finite and repeatable, including the integer oracle
 and nonreplicated fill. Zero strip row and column failures. On/null row errors per trial in
@@ -2061,3 +2061,49 @@ on an inferred block range. Require a single matching output, positive consisten
 explicit path, and exact slot universe including counts against metadata. Test exits 1 (8/26).
 These are **synthetic counterexamples**, not observed corruption of the retained runs. Sent
 steering. Generated-prompt history item remains closed despite stale final STATUS wording.
+
+## 2026-12-16 02:35 PST — round 34, final codex-remap-r2 `56dfaf60901` (DONE)
+
+**CONFIRMED (entire archive).** Reviewed `6c0d064932f`, `032040dd71a`, `df348fb23ad` and
+the final STATUS. `tools/codex_review_pairs.py "$HOME/pt-data/codex-remap-r2" --reported
+56dfaf60901 --strip` and again without `--strip`. `loads,frame` checks the entire CSV and
+JSON against local files, gate key, arm/position/task, launches, mirror schedule, positive
+times and no leftover partial or extra chunk. Separate from the 2,300 API slots, **2,824**
+device-study slots: 220 primary blocks × 10 slots × 7 = 15,400 event means, 48 cost blocks
+× 12 × 7 = 4,032, plus 48 host packs. 463,400 and 74,592 **timed iterations**, respectively,
+not independent samples. Both author `tools/codex_remap/paired_check.py --local` tests
+(with and without `--strip`, `REMAP_SESSION=codex-remap-r2`) passed, including the 16 strip
+log mutations, 17 archive negatives and nine cross-arm contradictions. Independently retried
+round 32's five gate edits: all now rejected (`paired.py:146–171`). No new GPU calls.
+
+**CONFIRMED (prepacked device-only, typical latency).** `notes/codex-remap-r2.md:451–457,537–598`.
+Per block, average the two slot medians for each arm, then form the paired ratio. Median
+over blocks; sign intervals use ranks 31/50 of 80, 10/21 of 30. Positive means slower.
+
+| shape | strip/on % [95%] | null/on % [95%] | strip/panel % [95%] | frozen verdict |
+|---|---|---|---|---|
+| q128 | −9.753 [−11.170,−7.906] | +0.170 [−0.376,+1.024] | +0.387 [−0.162,+0.638] | null fails |
+| down128 | −10.671 [−11.007,−9.961] | −0.018 [−0.164,+0.173] | −8.925 [−9.197,−8.745] | no-loss only |
+| gate128 | +0.303 [+0.265,+0.384] | +0.000 [−0.053,+0.033] | −0.223 [−0.279,−0.190] | inside ±1%, slower |
+| gate512 | −0.784 [−0.890,−0.600] | +0.016 [−0.122,+0.234] | −0.463 [−0.670,−0.309] | inside ±1% |
+
+**REFUTED (general parity or model accuracy).** Two symmetric passes; three with upper
+margin only. Only gate512's frozen strip/panel point is in its interval (round 28). Gate128
+was **already** inside the band with panel/on +0.583%. Strip/on slower 77/80; against the
+duplicate on arm +0.332% [+0.287,+0.372], also 77/80. Eight lock medians span +0.072…+0.469%,
+null −0.068…+0.065%. This is a measurable residual, not noise. Arithmetic raw/pooled/minimum
+slot contrasts −0.009/−1.823/+0.318%, so not a throughput conclusion. Three locks on gate512
+and down128 do not give a finite two-sided 95% sign interval at the lock level. On q128
+strip/on first vs later sections −0.794 vs −11.398%; **strip/panel** +0.736 [+0.432,+1.093]
+vs +0.240 [−0.288,+0.549]%. Neither establishes an incremental q128 improvement. The q128
+null upper bound is +2.326% at the lock level. These are sensitivities, not alternate gates
+(`tools/codex_review_pairs.py:report,strip_sensitivity`).
+
+**CONFIRMED (per-call rejection); UNSUPPORTED (guaranteed reuse count).** `strip_costs`
+reproduces `notes/codex-remap-r2.md:644–687`: all 48 combined pack+GEMM blocks lose to
+**both** controls. Device prepack vs off estimates 2/4/4/11 uses clear 8/8/12/7 of 12 blocks.
+Gate128 cannot repay a loss vs exact on; vs 1.01×on, 309 uses clear **6/12**, 356 clear
+10/12, thresholds 255–473. Gate512's estimate 47 clears **6/12**; three of 12 cannot clear
+that margin even at infinite reuse. Cost-window gate512 strip/on −0.610 [−0.782,+2.371]%,
+null [−0.288,+1.088]%. Different window, not pooled. No automatic enable or inference about
+the physical cause of the original gap. Sent final sensitivity and verification to steering.

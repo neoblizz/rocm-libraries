@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_pairs.py ~/pt-data/codex-remap-r2 [--reported REV]
+"""Usage: codex_review_pairs.py ~/pt-data/codex-remap-r2 [--strip] [--reported REV]
 
 Reconstruct the frozen five-arm and packing frames from individual slots.
 Check mirrors and gate keys before reduction. No filtering or GPU calls.
+--strip reads the separate same-address experiment in the strip subdirectory.
 """
 
 import argparse
@@ -21,31 +22,40 @@ from codex_review_remap import CASES, interval_ranks, read, require
 ARMS = ('on', 'null', 'off', 'panel', 'pitch')
 COST = ('on', 'off', 'pitch', 'packA', 'packB', 'withB', 'withAB')
 STEM = 'data/codex_remap_r2_gfx1201'
+STRIP_ARMS = (*ARMS[:-1], 'strip')
+STRIP_COST = ('on', 'null', 'off', 'strip', 'packA', 'withA')
+STRIP_STEM = 'data/codex_remap_strip_gfx1201'
 TIMES = tuple(f'us{index}' for index in range(1, 8))
 FIELDS = ('case', 'stage', 'repeat', 'slot', 'arm', 'task', 'launches', 'gate', *TIMES)
 
 
-def frame(name, stage, rows, gate):
+def groups_per_case(name, strip):
+    return 8 if name == 'q128' or (strip and name == 'gate128') else 3
+
+
+def frame(name, stage, rows, gate, strip=False):
     benchmark = stage == 'bench'
-    count = (80 if name == 'q128' else 30) if benchmark else 10
+    arms = STRIP_ARMS if strip else ARMS
+    costs = STRIP_COST if strip else COST
+    count = 10 * groups_per_case(name, strip) if benchmark else (12 if strip else 10)
     batch = {'q128': 64, 'down128': 12, 'gate128': 12, 'gate512': 6}[name]
     long_copy = 16 if name == 'q128' else 6
-    sizes = dict(packA=long_copy, packB=128, withAB=long_copy, host=1)
-    require(len(rows) == count * (10 if benchmark else 15), (name, stage, 'slots'))
+    sizes = dict(packA=long_copy, packB=128, withAB=long_copy, withA=long_copy, host=1)
+    require(len(rows) == count * (10 if benchmark else 2 * len(costs) + 1), (name, stage, 'slots'))
     pending = iter(rows)
     blocks = []
     for index in range(count):
-        rotation = index % 10 // 2
+        rotation = index // 2
         if benchmark:
-            first = tuple(ARMS[(rotation + step) % 5] for step in (0, 1, -1, 2, -2))
+            first = tuple(arms[(rotation + step) % 5] for step in (0, 1, -1, 2, -2))
         else:
-            first = COST[rotation:] + COST[:rotation]
+            first = costs[rotation:] + costs[:rotation]
         if index % 2:
             first = first[::-1]
         sequence = first + first[::-1] + (() if benchmark else ('host',))
         block = defaultdict(list)
         for slot, tag in enumerate(sequence, 1):
-            arm, task = (tag, 'gemm') if tag in ARMS else ('pitch', tag)
+            arm, task = (tag, 'gemm') if tag in arms else (arms[-1], tag)
             spec = name, stage, index + 1, slot, arm, task, sizes.get(task, batch), gate
             row = next(pending)
             require(tuple(row) == FIELDS and tuple(row.values())[:8] == tuple(map(str, spec)), spec)
@@ -60,28 +70,29 @@ def frame(name, stage, rows, gate):
     return blocks
 
 
-def loads(root, revision):
+def loads(root, revision, strip=False):
     all_rows, gates, results = [], {}, {}
+    stem = STRIP_STEM if strip else STEM
     for name in CASES:
-        folder = root / name
+        folder = (root / 'strip' if strip else root) / name
         gates[name] = json.loads((folder / 'gate.json').read_text())
         gate = sha256(json.dumps(gates[name], sort_keys=True).encode()).hexdigest()[:20]
         seen = set()
         for stage in ('bench', 'cost'):
             rows = []
-            chunks = (8 if name == 'q128' else 3) if stage == 'bench' else 1
+            chunks = groups_per_case(name, strip) if stage == 'bench' else 1
             for lock in range(chunks):
                 path = folder / f'{stage}-{lock}.csv'
                 part = read(path)
-                require(len(part) == (100 if stage == 'bench' else 150), path.name)
+                require(len(part) == (100 if stage == 'bench' else (156 if strip else 150)), path.name)
                 rows.extend(part)
                 seen.add(path)
-            results[name, stage] = frame(name, stage, rows, gate)
+            results[name, stage] = frame(name, stage, rows, gate, strip)
             all_rows.extend(rows)
         require(set(folder.glob('*.csv')) == seen and not any(folder.glob('*.partial')), name)
     if revision:
-        require(all_rows == table(revision, f'{STEM}.csv'), 'reported slots differ')
-        stored = subprocess.check_output(['git', 'show', f'{revision}:polymorphic-tensile/{STEM}_gates.json'], cwd=ROOT)
+        require(all_rows == table(revision, f'{stem}.csv'), 'reported slots differ')
+        stored = subprocess.check_output(['git', 'show', f'{revision}:polymorphic-tensile/{stem}_gates.json'], cwd=ROOT)
         require(json.loads(stored) == gates, 'reported gates differ')
     iterations = {stage: sum(7 * int(row['launches']) for row in all_rows
                              if row['stage'] == stage and row['task'] != 'host') for stage in ('bench', 'cost')}
@@ -151,21 +162,67 @@ def costs(case, blocks):
               '(uses,wins/10,low,high) device,host', thresholds)
 
 
+def strip_costs(blocks):
+    times = {tag: folded(blocks, tag) for tag in (*STRIP_COST, 'host')}
+    print('cost median/sd us', ' '.join(f'{tag}={show(median(values), stdev(values))}'
+                                        for tag, values in times.items()))
+    for arm, control in (('null', 'on'), ('strip', 'on'), ('withA', 'on'), ('withA', 'off')):
+        ratios = paired(blocks, arm, control)
+        print(f'cost {arm}/{control}', show(median(ratios), *interval(ratios)),
+              'slower', sum(value > 0 for value in ratios))
+    for control, factor in (('off', 1), ('on', 1), ('on', 1.01)):
+        savings = [factor * ref - test for ref, test in zip(times[control], times['strip'], strict=True)]
+        for pack in ('packA', 'host'):
+            prices = times[pack]
+            uses = math.floor(median(prices) / median(savings)) + 1 if median(savings) > 0 else math.inf
+            thresholds = [math.floor(price / gain) + 1 if gain > 0 else math.inf
+                          for price, gain in zip(prices, savings, strict=True)]
+            wins = sum(gain > price / uses for gain, price in zip(savings, prices, strict=True))
+            print(control, factor, pack, 'margin/uses/wins/range/central ranks', round(median(savings), 4),
+                  uses, wins if math.isfinite(uses) else 'no finite estimate', min(thresholds), max(thresholds),
+                  interval(thresholds))
+
+
+def strip_sensitivity(blocks):
+    null = sorted(map(abs, paired(blocks, 'null')))
+    print('absolute null median/p95', show(median(null), null[math.ceil(.95 * len(null)) - 1]),
+          'largest submean', max(max(slot) for block in blocks for arm in block for slot in block[arm]))
+    print('first vs later six by arm', {arm: round(median(change(slot[0], median(slot[1:]))
+          for block in blocks for slot in block[arm]), 3) for arm in STRIP_ARMS})
+    for arm, reference in (('strip', 'on'), ('null', 'on'), ('panel', 'on'), ('strip', 'panel'), ('strip', 'null')):
+        primary = paired(blocks, arm, reference)
+        early = paired(blocks, arm, reference, lambda slot: slot[0])
+        late = paired(blocks, arm, reference, lambda slot: median(slot[1:]))
+        locks = [median(primary[index:index + 10]) for index in range(0, len(blocks), 10)]
+        print(f'{arm}/{reference}', 'early', show(median(early), *interval(early)),
+              'late', show(median(late), *interval(late)), 'lock CI',
+              show(*interval(locks)) if len(locks) >= 6 else 'unbounded')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('root', type=Path)
     parser.add_argument('--reported')
+    parser.add_argument('--strip', action='store_true')
     args = parser.parse_args()
-    results = loads(args.root, args.reported)
+    results = loads(args.root, args.reported, args.strip)
+    arms = STRIP_ARMS if args.strip else ARMS
+    edit = arms[-1]
     for name, case in CASES.items():
         blocks = results[name, 'bench']
-        print(name, 'median us', show(*(median(folded(blocks, arm)) for arm in ARMS)))
+        print(name, 'median us', show(*(median(folded(blocks, arm)) for arm in arms)))
         control = report(blocks, 'null', 'on')
-        candidate = report(blocks, 'pitch', 'on')
-        for arm, reference in (('off', 'on'), ('panel', 'on'), ('pitch', 'panel'), ('pitch', 'off')):
+        candidate = report(blocks, edit, 'on')
+        for arm, reference in (('off', 'on'), ('panel', 'on'), (edit, 'panel'), (edit, 'off')):
             report(blocks, arm, reference)
-        print('within band (null, pitch, both)', control, candidate, control and candidate)
-        costs(case, results[name, 'cost'])
+        print(f'within band (null, {edit}, both)', control, candidate, control and candidate)
+        if args.strip:
+            print('no loss', control and interval(paired(blocks, edit))[1] <= 1)
+            report(blocks, edit, 'null')
+            strip_sensitivity(blocks)
+            strip_costs(results[name, 'cost'])
+        else:
+            costs(case, results[name, 'cost'])
 
 
 if __name__ == '__main__':
