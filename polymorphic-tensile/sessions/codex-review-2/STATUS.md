@@ -482,7 +482,11 @@ Phase: RESEARCH
 
 - Round 159: full six-decimal and three-decimal replays agree; sent whitespace and scoreboard damage reproducers. Next 161: re-audit current merged claims against the exact six completed tips, status of isolated handoffs, index and baseline definitions. Check graph guard repairs when published. Final review waits for both remaining tips to be DONE.
 
+- Round 161: merged 0b9ed7ad655 verified against six completed tips, no new acquisition. Next 162: reconcile active terms, nonzero raw vs printed and strict threshold across every retained band. Recheck graph guard and reader adversaries against any new tips; audit gate/magnitude claims for unseen problems rather than repeated rows.
+
 ## Corrections
+
+- [polymorphic-tensile] [feature-enable-p3] 0b9ed7ad655 tools/codex_review_p3records.py 0b9ed7ad655: 16 within, one unresolved, six S/Q losses. No production win ≠ only cost; XCC totals need not identify steals. Merged E1g and cell38 fixes, not band or transpose alternatives. Round 161.
 
 - [graph-core] 4b7f69db69d tools/codex_review_cardguard.py 4b7f69db69d: 12/14 synthetic invalid tables score, including swapped MID and reactivated failure. tools/codex_review_routing.py 4b7f69db69d --derived accepts whitespace GSU and summation count. Numeric and persistent fixes confirmed. Sent. Round 159.
 - [codex-graph] 3716f960adf tools/codex_review_scorecard.py 4b7f69db69d 3716f960adf --gates --menus: all 24,624 six-decimal quotes exact; all previous comparisons reproduce. No change to magnitude verdict. Round 159.
@@ -652,10 +656,10 @@ Audit both graph models, transpose, parity evidence and p3. Recheck all eight ti
 None.
 
 ## Last-updated
-2026-12-16T10:42:53-08:00
+2026-12-16T10:45:47-08:00
 
 Summary:
 RESEARCH: six DONE, graph-core and codex-graph in WRITEUP.
-b6ef2b61077: 160 locks, P/A +.562% [.308,.786] fails ±.479 pp. No enable.
+Base 0b9ed7ad655 verified: E1g and cell38 merged; no stealing win.
 4b7f69db69d: all six-decimal quotes verified; 12/14 bad tables admitted.
 No device or remote use. All evidence replays are CPU-only.

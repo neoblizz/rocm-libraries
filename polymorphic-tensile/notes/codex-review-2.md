@@ -5891,3 +5891,42 @@ Empty price and −100% reject. `tools/graph_core_scoreboard.py:main`
 needs independent eligibility, metadata, arm and numeric checks, not
 just an inventory count. Sent. These mutations are **not** present in
 the committed table; no change to reported conclusions.
+
+## Round 161 — [polymorphic-tensile] 2026-12-16 10:45 PST: merged evidence vs handoffs
+
+**[V/R]** `git rev-list --left-right --count 0b9ed7ad655...<tip>` gives
+**zero** commits exclusive to each of `6d9973db11a`, `0988bd437fa`,
+`5b6c9dda049`, `de541ef3806` and `c6ed3a616b3`. For `5f7fb92f5c8` it gives
+0/12 and `git diff --exit-code 0b9ed7ad655 5f7fb92f5c8 -- projects/hipblaslt`
+passes. In particular a forecast or an isolated product branch is not an
+enabled policy. Use the following independent checks at `tip=0b9ed7ad655`:
+
+- **[uso-column-mode]** No `H/library` or `T/include/Tensile/ContractionProblem.hpp`
+  change from `6d9973db11a`. Round 9's `codex_review_preference.py --check`
+  and `codex_review_reset.py` on the old and fixed archives pass the fixed
+  expectation: 48 frames per axis at 10613, UID 366143595342083825. Both
+  overrides restore word 1 and fresh bytes. `tools/codex_review_reset.py:74–88`.
+- **[codex-ws]** Repeat round 8 with both revision arguments set to `$tip`.
+  160 slots and 12 summaries reconcile; 67/67 damaged records rejected.
+  The one q5 then one q7 successful return belongs to the **probe**, not
+  the timed calls. See round 39 and `tools/codex_ws/evidence.py:tickets`.
+- **[feature-enable-p3]** `tools/codex_review_p3records.py $tip` still
+  gives 69 production rows; S/Q mean 16 within, six losses, one unresolved
+  (gfx942:14), no certified production win. Six positives are **static**
+  SK3 vs incumbent (942:11/12/15, 950:11/25/26), not measured USO or a
+  change to shipped dispatch. `handoff/feature-enable-p3-work-stealing.md:90–93`
+  still overstates the evidence as only cost; see round 88 on equal XCC
+  totals. `git diff --exit-code 387f4c285c2 $tip --` the cell38 handoff
+  and `T/tensilelite` passes; this codegen fix is merged independently.
+- **[uso-col-parity]** Round 91's four-path diff against `423a131c1c6`
+  passes at `$tip`; so does its `codex_review_e1raw.py --reprobe` replay.
+  `T/src/ContractionSolution.cpp:1734–1760,1801–1812` applies the start
+  cap to singles, not groups. Reprobing words isn't new GPU evidence.
+- **[codex-col-parity] [codex-col-transpose]** Round 66's
+  `codex_review_colgraph.py --rev 0b9ed7ad655` reconciles 28 rows and
+  1,888 remapped positions. The `6a55be3ebd7` band **note** matches but
+  its `T/src/ContractionSolution.cpp:useTwoTileColumnBand` and test are
+  absent at `$tip`. Do not stack that 10555 treatment on E1g or use
+  separate controls as a paired result. For 10132 use round 160's P/A
+  interval, not the original square T/A. `d0e4e4e1ab5`'s handoff matches
+  the transpose research note, neither is in `$tip`.
