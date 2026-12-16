@@ -145,23 +145,30 @@ def audit_launch(launch, case, arm, symbol, packets=None):
 
 def validate_gate(case, gate, arms=ARMS):
     assert set(gate['arms']) == set(arms) and re.fullmatch('[a-f0-9]{64}', gate['build'])
+    on, off = gate['arms']['on'], gate['arms']['off']
+    device_fields = ('units', 'reported', 'lds', 'runtime', 'driver', 'maxClockKHz')
     for arm, info in gate['arms'].items():
         config = info['config']
         assert config['arm'] == arm and int(config['solution']) == case.index and int(config['uid']) == UIDS[case.index]
         assert arm == 'pitch' or int(config['heuristic']) == case.index
-        assert int(config['uso']) == (arm not in ('on', 'null')) and config['gpu'].startswith('gfx1201')
+        assert int(config['uso']) == (arm not in ('on', 'null'))
+        assert config['gpu'] == 'gfx1201' and int(config['units']) == 32
+        assert all(config[key] == on['config'][key] and int(config[key]) > 0 for key in device_fields)
         assert info['args'] == expected(case, arm) and int(config['ldb']) == info['args']['strideB1']
-        assert info['symbol_sha256'].startswith(case.symbol_hash)
+        assert info['symbol_sha256'] == on['symbol_sha256'] and re.fullmatch('[a-f0-9]{64}', info['symbol_sha256'])
+        assert on['symbol_sha256'].startswith(case.symbol_hash)
         assert set(info['mismatches']) == set(MODES) == set(info['outputs'])
         for mode, counts in info['mismatches'].items():
+            assert all(isinstance(count, int) and not isinstance(count, bool) for count in counts)
             if arm in ('on', 'null') and mode == 'row':
-                assert len(counts) == 2 and 0 < counts[0] == counts[1] <= case.rows * case.tokens
+                assert len(counts) == 2 and 0 < counts[0] == counts[1] <= (case.rows - 1) * case.tokens
             else:
                 assert counts == [0, 0]
             assert re.fullmatch('[a-f0-9]{64}', info['outputs'][mode])
-        ref = 'on' if arm in ('on', 'null') else 'off'
-        assert info['outputs'] == gate['arms'][ref]['outputs']
-    assert gate['arms']['on']['outputs']['integer'] == gate['arms']['off']['outputs']['integer']
+        reference = on if arm in ('on', 'null') else off
+        assert info['outputs'] == reference['outputs'] and info['mismatches'] == reference['mismatches']
+    assert on['outputs']['integer'] == off['outputs']['integer']
+    assert on['outputs']['row'] != off['outputs']['row']
 
 
 def verify(case, folder):

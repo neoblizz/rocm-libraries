@@ -588,8 +588,7 @@ Keeping the same physical pitches but different time windows, clients, addresses
 or warmup can change the apparent baseline. The earlier B intervention worsened
 the result. Neither hypothesis explains the full loss.
 
-[D/H] The measured direct effects miss the predeclared strip/panel intervals of
-interest: the −1.429/−0.417/−1.464/−0.653% **point forecasts** are outside the
+[D/H] The predeclared strip/panel −1.429/−0.417/−1.464/−0.653% **point forecasts** are outside the
 corresponding observed intervals except gate512. Even down128 and q128, the
 **same** symbol and tile, contradict the predicted ordering. For that pair,
 increasing K from 4096 to 14336 multiplies the row pitch by 3.5, while a strip
@@ -597,6 +596,102 @@ still advances by 8192 bytes per step. Dependence on locality over the full
 loop rather than just the first two prefetches is plausible. It is not identified
 by these four cases. A physical address class or transaction count is not a
 calibrated latency model. Do not enable strips automatically from this model.
+
+### Sensitivity to order, time and aggregation [M]
+
+`paired_stats.py:contrast,sensitivity` reports all contrasts. **Raw** averages
+within-block ratios using arithmetic means of events; **pooled** divides two means
+over all event sections; **min** averages the ratios of the faster raw slot means
+per arm in each block. **Order** splits the primary median by which arm appeared
+first (test first / reference first). Lock entries are medians over each consecutive
+ten-block acquisition, in order. All entries in %.
+
+|contrast|raw|pooled|min|order|lock medians|
+|---|---:|---:|---:|---|---|
+|q128 strip/on|−6.01|−6.93|−8.23|−10.79/−9.40|−10.76, −13.92, −6.79, −10.26, −13.30, −7.35, −8.64, −11.48|
+|q128 strip/panel|+2.60|+2.82|+0.30|+0.44/+0.12|+0.81, −0.49, −0.25, +0.17, +0.49, −3.42, +0.82, +0.13|
+|down128 strip/on|−12.37|−15.03|−10.46|−10.82/−10.65|−9.61, −11.24, −10.71|
+|down128 strip/panel|−9.03|−9.03|−8.89|−8.94/−8.91|−8.95, −8.26, −9.25|
+|gate128 strip/on|−0.01|−1.82|+0.32|+0.29/+0.36|+0.41, +0.38, +0.14, +0.07, +0.37, +0.29, +0.27, +0.47|
+|gate128 strip/panel|+0.81|+0.81|−0.25|−0.24/−0.21|−0.08, −0.22, −0.48, −0.51, −0.23, −0.09, −0.15, −0.29|
+|gate512 strip/on|−2.50|−5.04|−0.25|−0.85/−0.52|−0.81, −0.76, −0.77|
+|gate512 strip/panel|−1.99|−2.85|−0.43|−0.49/−0.44|−0.66, −0.31, −0.59|
+
+Gate128 raw means reverse signs. The largest individual submeans on q128,
+down128, gate128 and gate512 reached **1,053 / 5,712 / 5,669 / 10,592 µs**,
+including gate128 on at 5,600 µs and null at 5,669 µs. None removed. The primary
+result concerns typical paired latency, not throughput including such stalls.
+There are 15,400 primary event means and 4,032 cost event means plus 48 CPU times.
+With eight independent locks in place of 80 independent blocks, conservative 95%
+intervals span the extremes: gate128 strip/on [+0.072,+0.469], null [−0.068,+0.065];
+q128 strip/on [−13.917,−6.790], null [−0.823,+2.326]. The first still meets the
+margin; the second still fails the null. Three locks on down128 and gate512
+cannot give a finite distribution-free two-sided 95% median interval.
+
+**Q128 depends on time within a slot.** Keep the same blocks and reduce either the
+first timed section after the two full warmup batches, or the median of the later
+six. The strip/on result changes from **−0.794% [−3.057,+0.901]** to
+**−11.398% [−12.430,−9.306]**. On's median first-versus-later change is −7.94%,
+null −6.84%, panel +0.95%, strip +1.30%. Panel/on shows almost the same divergence
+(−1.05% vs −11.42%). This resolves a repeated-launch advantage in the primary
+sample, **not** an incremental advantage from strips or a single-call guarantee.
+It would be wrong to retain just the last six events to make the null pass.
+Other strip/on first/later pairs: down128 −11.06/−10.56%, gate128 +0.33/+0.33%,
+gate512 −0.68/−0.75%. Common working addresses hold **within a worker**, not across
+locks. Different restore sources, cache state, clock drift and driver scheduling
+are not controlled separately. These diagnostics cannot assign the drift to one.
+
+### Strip conversion costs [M]
+
+`replay.hpp:replay`, `paired_stats.py:pack_costs`, separate 12-block cost windows,
+all six rotations in each direction. Median ± sample SD in µs. CPU is a single
+wall-clock host pack into allocated memory; GPU is resident data, HIP events,
+same stream, no allocation or transfer. `+A` measures pack **and** strip GEMM per
+iteration, not the sum of the two columns. The restore before warmup is not timed.
+
+|case|CPU A|GPU A|prepacked strip|+A|+A/on % [95%]|+A/off %|
+|---|---:|---:|---:|---:|---|---:|
+|q128|3911 ±107|41.03 ±0.89|43.28 ±2.40|123.14 ±1.06|+150.33 [+145.24,+155.86]|+86.67|
+|down128|13679 ±282|397.84 ±0.34|223.04 ±0.78|613.86 ±1.00|+147.04 [+146.24,+148.20]|+90.02|
+|gate128|13454 ±267|390.67 ±0.57|216.66 ±0.37|615.51 ±0.68|+185.30 [+185.08,+185.88]|+91.34|
+|gate512|17557 ±415|394.06 ±0.41|528.01 ±4.56|853.55 ±9.73|+60.59 [+58.60,+65.06]|+51.21|
+
+The corresponding prepacked strip/on medians are −10.229/−10.236/+0.415/−0.610%.
+Cost-window null intervals in the same order are [−2.727,+3.670], [−0.187,+0.429],
+[−0.120,+0.034], [−0.288,+1.088]%. The cost run does not add parity blocks. The
+per-call conversion lost to **both** controls in all 48 blocks. There is no B pack.
+The fast q128 standalone pack is a repeated-buffer result; even adding it to the
+standalone GEMM would badly underprice the actual combined operation.
+
+[D] With `U` calls per immutable packed copy, compare `Tstrip + Tpack/U` to `L`.
+Estimate the smallest U to beat the limit using `floor(median(Tpack) /
+median(L−Tstrip)) + 1` if the paired margin is positive, otherwise no finite U.
+This uses the cost run **only**. It prices one device prepack at load or a CPU
+prepack at export; it excludes disk I/O, transfers, allocation, any cost of keeping
+a dense fallback, and subsequent weight changes. Do not add the CPU and GPU pack
+prices: they are alternatives. A prepacked checkpoint need not pay either at inference.
+
+|case|GPU uses vs off (range; wins at estimate)|CPU uses vs off|GPU / CPU uses vs on|GPU / CPU uses vs 1.01 × on|
+|---|---|---:|---|---|
+|q128|2 (2–4; 8/12)|179|9 / 787|8 / 717|
+|down128|4 (4–5; 8/12)|137|16 / 539|15 / 491|
+|gate128|4 (4–4; 12/12)|128|never / never|309 / 10,641|
+|gate512|11 (11–12; 7/12)|475|123 / 5,463|47 / 2,071|
+
+Against on, the GPU estimates win in 7/12, 11/12, 0/12 and 6/12 blocks. Some q128
+and gate512 blocks have **no** finite threshold. On gate128, no reuse count repays
+the steady-state loss vs on. Allowing the 1% upper margin leaves only 1.264 µs per
+call to amortize the device conversion. The 309-use estimate clears it in 6/12
+blocks; per-block thresholds are 255–473. These are workload planning estimates,
+**not** deployment gates or confidence bounds. Count reuse separately for the two
+incompatible gate formats. Repacking dense weights on every matmul is rejected.
+
+**Audit (review round 32).** `paired.py:validate_gate` now checks matching device,
+runtime and driver fields, matching counts for arms with identical D, and a different
+row digest on vs off. `paired_check.py:cross_arm_checks` rejects nine synthetic
+contradictions per archive **before** looking at the gate key in the CSV. No real
+gate or timing changed. The stored module `MATCH` entries attest to direct comparisons
+at execution; they are not a second saved copy of module D.
 
 ## Reproduce
 

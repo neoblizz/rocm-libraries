@@ -59,6 +59,7 @@ def check_strips(local):
     folder = Path(__file__).resolve().parents[2] / 'data'
     original, _ = records(folder)
     gates, rows = records(folder, strip=True)
+    cross_arm_checks(gates['q128'], validate)
     if local:
         audit_strips(gates, rows)
     assert interval(range(1, 9)) == (1, 8) and interval(range(1, 13)) == (3, 10)
@@ -96,6 +97,23 @@ def check_strips(local):
     print('Strip gates, balanced schedules, paired controls and 17 negative archive checks passed.')
 
 
+def cross_arm_checks(gate, validator):
+    case = CASES['q128']
+    for key, value in [('units', '0'), ('runtime', 'foo'), ('gpu', 'gfx1201-other'),
+                       ('reported', '64'), ('driver', '1'), ('maxClockKHz', '1'), ('lds', '1')]:
+        changed = deepcopy(gate)
+        changed['arms']['null']['config'][key] = value
+        rejects(validator, case, changed)
+    changed = deepcopy(gate)
+    changed['arms']['null']['mismatches']['row'] = [1, 1]
+    rejects(validator, case, changed)
+    changed = deepcopy(gate)
+    for arm in ('on', 'null'):
+        changed['arms'][arm]['outputs']['row'] = changed['arms']['off']['outputs']['row']
+    rejects(validator, case, changed)
+    print('Rejected nine cross-arm contradictions before checking slot keys.')
+
+
 def check(local):
     assert interval(range(1, 81)) == (31, 50) and interval(range(1, 31)) == (10, 21)
     assert [distinct_start(case) for case in CASES.values()] == [(64, 384), (64, 384), (32, 512), (64, 1536)]
@@ -113,6 +131,7 @@ def check(local):
                 assert sum(list(block).index(arm) < list(block).index(other) for block in blocks) == len(blocks) // 2
 
     case, gate = CASES['q128'], gates['q128']
+    cross_arm_checks(gate, validate_gate)
     for section, key, value in [('args', 'strideB1', 4096), ('args', 'internalArgs', 0x01200001),
                                 ('config', 'uid', '0'), ('config', 'solution', '777'),
                                 ('mismatches', 'integer', [0]), ('mismatches', 'row', [0, 1]),

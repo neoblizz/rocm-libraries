@@ -60,7 +60,6 @@ def validate(case, gate):
     assert re.fullmatch('[0-9a-f]{64}', gate['original'])
     assert set(gate['images']) == set(IMAGES) and len(set(gate['images'].values())) == len(IMAGES)
     assert all(re.fullmatch('[0-9a-f]{64}', value) for value in gate['images'].values())
-    assert len({info['symbol_sha256'] for info in gate['arms'].values()}) == 1
     assert gate['packets'] == {arm: expected_packet(case, arm).hex() for arm in ('on', 'off')}
     assert gate['matches'] == matches('verify')
 

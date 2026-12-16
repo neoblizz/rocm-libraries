@@ -114,12 +114,14 @@ def sensitivity(blocks):
         early = [100 * (slot[0] / median(slot[1:]) - 1) for block in blocks for slot in block[arm]]
         print(arm, 'first vs later six sections (%)', round(median(early), 3))
     for test, base in (('null', 'on'), ('panel', 'on'), ('strip', 'on'), ('strip', 'panel')):
-        first = median(delta(blocks, test, base, lambda values: values[0]))
-        later = median(delta(blocks, test, base, lambda values: median(values[1:])))
+        first = delta(blocks, test, base, lambda values: values[0])
+        later = delta(blocks, test, base, lambda values: median(values[1:]))
         ratios = delta(blocks, test, base)
         locks = [median(ratios[start:start + 10]) for start in range(0, len(blocks), 10)]
         bounds = interval(locks) if len(locks) >= 6 else None
-        print(f'{test}/{base} first vs later contrast (%): {first:+.3f}/{later:+.3f},',
+        print(f'{test}/{base} first vs later contrast (%):',
+              *(f'{median(values):+.3f} [{interval(values)[0]:+.3f},{interval(values)[1]:+.3f}]'
+                for values in (first, later)),
               'lock CI:', [round(bound, 3) for bound in bounds] if bounds else 'not estimable')
 
 
@@ -131,15 +133,15 @@ def pack_costs(costs):
         ratios = delta(costs, test, base)
         low, high = interval(ratios)
         print(f'{test}/{base} median (%) {median(ratios):+.3f} [{low:+.3f},{high:+.3f}]')
-    for base in ('off', 'on'):
-        savings = [ref - elapsed for ref, elapsed in zip(times(costs, base), times(costs, 'strip'), strict=True)]
+    for base, limit in (('off', 1), ('on', 1), ('on', 1.01)):
+        savings = [limit * ref - elapsed for ref, elapsed in zip(times(costs, base), times(costs, 'strip'), strict=True)]
         for task in ('packA', 'host'):
             packs = times(costs, task)
             estimates = [math.floor(pack / saving) + 1 if saving > 0 else math.inf
                          for pack, saving in zip(packs, savings, strict=True)]
             uses = math.floor(median(packs) / median(savings)) + 1 if median(savings) > 0 else math.inf
             wins = sum(value <= uses and value < math.inf for value in estimates)
-            print(f'{task} vs {base}: saving {median(savings):.3f} us, estimated uses {uses}, '
+            print(f'{task} vs {limit}*{base}: margin {median(savings):.3f} us, estimated uses {uses}, '
                   f'block thresholds {min(estimates)}..{max(estimates)}, wins by estimate {wins}/{len(costs)}')
 
 

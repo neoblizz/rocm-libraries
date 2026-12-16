@@ -8,9 +8,10 @@ Done: Predictions db699cee3b0; candidate e0a97e4c81c. CPU: 732 assemblies, 0 con
   Round 30 acknowledged: 128-byte chunk counts unchanged except gate512. Locked strip verification passed: 32 new API calls and 160 module replay checks, all bitwise. No change to the prediction.
   Extended the offline decoder and verified the full 2,824-slot schedule with synthetic input. Added reproduction commands. Rechecked the column comparison at b12a66e7470. One busy check refused a batch before launch; resumed with the same schedule.
   All 220 same-address paired and 48 cost blocks complete after two pre-launch busy refusals in total. Archived 2,824 slots and verified against scratch. 2/4 symmetric and 3/4 no-loss passes. Gate128 residual positive; q128 fails the null.
-Next: Document packing amortization, event sensitivity and lock clusters. Audit reviewer and history before finalizing.
+  Acknowledged ORCHESTRATOR 02:29 and round 32. Strengthened cross-arm device and result checks. All 18 synthetic contradictions rejected. Documented raw and minimum ratios, lock and event sensitivity, and independent pack thresholds. Gate128 needs an estimated 309 uses for the 1% upper margin with a device pack, no finite break-even vs exact on.
+Next: Reconcile final reviewer corrections, run the history and reproducibility checks, then finalize the session.
 Blockers: None for the study. The full cause of the old gate128 residual is not established. No universal parity claim.
-Last-updated: 2026-12-16T02:29:36-08:00
+Last-updated: 2026-12-16T02:31:37-08:00
 
 Summary:
 - Gate128 strip/on +0.303% [0.265,0.384], inside ±1% but above noise. Strip/panel −0.223%.
