@@ -174,7 +174,10 @@ Phase: RESEARCH
 - Round 72: graph-core a5287ab0774 BUILD. Verified all 4,285 prices and 24 model/null cards; actual LOCO train contamination, measured anchors and legacy discrepancy sent. uso-col-parity dd1c03e7ec3 now DONE. Four done, three active. P3 8a328f62ab5 distinct floors confirmed.
 - Before proposal audit: verify exact frozen recovery menus, ties vs unique top, trigger fallback, ranks with all costs, duplicate/overwritten cell keys and acquisition pairing, post-selection noise, ineligible rows, statistical and structural assumptions, and whether measured fixes are usable without the observed layout. Before handoff review verify E1 archive report/intervals, product history and code vs research SHA. Retain predeclared graph closure and cross-build identity tests.
 
+- Round 73: predeclared closure and proposal audits on a5287ab0774, sent. Four DONE. dbb2f11cddc independent graph peer replay now available. Before checking upcoming calibration stress tests: verify common-source identity and held family support, absence of outcome anchors and cold prior definition; no new training or measurement. Cross-build p3 cases and parity handoff checks still predeclared.
+
 ## Corrections
+- [graph-core] a5287ab0774 tools/codex_review_coreclosure.py and tools/codex_review_proposals.py (round 73): staged overrides lose SU; model reports 16 not 8 joint pad/map0 phases and reverses GSUC. Column 5 credited vs 3 literal, only one within one floor (blank pin). 4/4 layout ties. Stream 5/17 prices within one floor, one proposed arm unvalidated.
 - [graph-core] a5287ab0774 tools/codex_review_corefolds.py a5287ab0774: 257/855 LOCO tests share source lines with actual train, 383 share recorded problems, 49 prices depend on measured clock; six unvalidated enter. Pooled one-floor hits 289/849 vs zero 291. 20 ring tags ignored, folds.json has 28 NaN. Reproduced scores, not unseen-problem evidence. Round 72.
 - [uso-col-parity] CLOSED 95ceacb88ff: round 67 tools/codex_review_inreader.py 0/37 accepts and round 63 tools/codex_review_e1reader.py 0/30; positives pass.
 - [feature-enable-p3] b6a77bcb66c tools/codex_review_p3records.py b6a77bcb66c exits 1: 942:14 S/Q +2.08% mean exceeds 1.73% floor, one block +1.39%, unresolved. Score 0 wins, 6 all-metric losses, 16 mean-within, 1 unresolved, not all remaining within. tools/codex_review_anchor.py --log-only closes the unbound cases. Notes round 71.
@@ -240,10 +243,10 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T07:29:30-08:00
+2026-12-16T07:32:25-08:00
 
 Summary:
 RESEARCH: four DONE; p3, graph-core, codex-graph active.
-Core 4,285 prices replayed; LOCO 257/855 share source.
-49 depend on measured times. E1 67/67 negatives refused.
-Next: graph closure, proposals and matched priors.
+Joint pad + map0 has 8 phases, not model's 16.
+Column 3/52 literal wins; all four layout prices tied.
+Next: matched priors, p3 build identity and E1 handoff.

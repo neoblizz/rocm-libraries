@@ -3189,3 +3189,70 @@ reports accepted. **[feature-enable-p3] [R]** `8a328f62ab5` now distinguishes
 `noise_floor` and `guard_floor` in `tools/fe3_graph_records.py:cell_entries`;
 `tools/codex_review_p3records.py` checks both versions. Round 71's text
 contradiction remains there.
+
+## Round 73 — [graph-core] 2026-12-16 07:32 PST: mechanism and recovery counterexamples
+
+Predeclared at `36c613a4f3c`, `297aba001bc`. CPU-only tests of the
+published model and scorecard, no new candidate search.
+
+```bash
+python3 -B polymorphic-tensile/tools/codex_review_coreclosure.py a5287ab0774
+python3 -B polymorphic-tensile/tools/codex_review_proposals.py a5287ab0774
+```
+
+**[R/D]** First diagnostic: 16 discrepancies out of 18 named invariants
+and adversarial inputs, **not** a population error rate. The controls in
+`tools/codex_review_coreclosure.py:correlated,classes` use the model's own
+16 classes, 256-byte granule and 4 KiB period, not a claim about silicon.
+Dense TN f16 K4096, MT64×128, DU64, map0, SU32, shift1. A 256-byte pad
+per M tile alone spans 16 initial classes, as does stagger alone. Together
+they cover **eight**, not 16: the row pitch 8192 is 0 modulo period, the
+128-byte chunk fits, and the same tile `i` drives both phases, hence
+`(i + (i & 31)) mod 16 = 2i mod 16`. `tools/graph_core.py:operand_channels`
+uses the Cartesian product of bases and offsets, losing this dependency.
+Price joint reachable phases, not the product of independent supports. This
+is a test input, **not** a recommendation to add a combined layout.
+
+**[V/D]** `T/tensilelite/KernelWriterAssembly.py:8525` selects the serial
+driver; with 16 M tiles and mask 15, `(i+16*j)&15` is independent of j.
+`tools/graph_core.py:correctness` marks column variation. This only checks
+the address driver; no hardware bitwise claim. For DU64 f16 K14336, GSU4,
+`T/tensilelite/Components/GSU.py:436` branches to accumulated offsets for
+GSUC=1, otherwise one DU step. Model `mechanism_state` returns 4/2 classes
+for GSUC=0/1 instead of 2/4; `split_phases` returns 4/1. These findings
+reinforce the earlier independent GSUC warning.
+
+**[R]** `tools/graph_core.py:parse_edit,apply_edit,predict,requirement_ok`:
+staged USO1 → USO2 or removal loses the requested SU and shift; applying
+the same operations as a list preserves them. Distinguish requested from
+effective state. A prior `SU_eff_override=32` still wins after setting SU2.
+Deleting the USO1→SU clamp from the supplied graph changes neither closure
+nor price. USO mode 9, duplicate mode, unknown rewire, misspelled parameter
+and unknown requirement are not rejected. Adding stealing to explicit DP,
+GSU7 does not enforce Stream-K and the split clamp or refuse. These are
+model contract gaps, not evidence the production C++ reset regressed.
+
+**[R]** Second diagnostic: `tools/graph_core_eval.py:measured_by_cell`
+overwrites 31 duplicate keys across the chosen edit families (23 `uso1`,
+two each for `uso_col_col`, `uso_col_uso1`, `optb_run_uso1`, `optb_b4`).
+Both option-B menus combine two acquisition frames per shape. Comparing the
+published `graph/eval/success.json:column_mode` proposals against their
+own measured outcomes, 45/52 top choices are unmeasured, five credited,
+**three** literal exact tops; two credits use the clamp shortcut. Of 52,
+51 have the same source, 50 have both noise values and 36 record a pin.
+Only m0300 is exact and priced within one source floor; its graph solution
+field is blank. This does **not** prove the original launch lacked a pin.
+m0855 vs m0055 mixes ring and R2 acquisitions. The `su_removal` fold uses
+the same 52 comparisons; eight credited, four literal, same single within-
+floor m0300, not an independent success set.
+
+**[R]** All four `:layout_remap` StripA / PanelPitchA first prices are
+exact ties. Three credited first places, zero unique firsts. Absolute errors
+at the measured winner / one floor (pp): down128 11.438/.290, gate128
+.075/.076, gate512 .831/.218, q128 11.322/1.830. The last already failed
+its null check. In `:streamk`, 17 numeric proposals give 12 broad-band
+gains and five losses. Only five forecasts are within one source floor,
+seven proposals have the original enable guard, four are historical static
+Hybrid requests; m0398 (gfx942:20) is unvalidated. These subsets overlap.
+The proposal count is neither a guard nor evidence of actual stealing.
+Sent both audits to the owner.
