@@ -15,7 +15,7 @@ from statistics import median
 from codex_graph_audit import records
 from codex_graph_evidence import ROOT, check, collect, percent, publish
 from codex_graph_model import PRIOR, rdna_service, span
-from codex_graph_schema import EDGES
+from codex_graph_schema import EDGES, links
 
 
 REVISION = 'dd1c03e7ec3aef072dc079465230156a60e5a48f'
@@ -133,7 +133,7 @@ def main():
     args = parser.parse_args()
     cells = list(replay())
     graph = json.loads((ROOT / BASE).read_text())
-    path = 'axis driver mask step depth shift bytes pairs pressure reuse rtime'.split()
+    path = links('column').split()
     nodes = path_nodes(graph, path)
     record = dict(schema_version='codex.delta/1:extension/1', id='cx.cap', session='codex-graph',
                   base=BASE, source_revision=REVISION, scope='retrospective; no new measurements or fit',

@@ -376,6 +376,18 @@ argument for a learned exception. Prepacked strip recovers time relative to
 clamp; that is not by itself evidence of parity with stagger-on. A measured
 queue win cannot validate the neighbour-probe edge.
 
+**07:51 projection correction.** Confirmed the missing display dependencies
+and sign counterexample from `ffe2c425bc1:tools/codex_review_dependencies.py:sensitivity,sign`.
+In a synthetic TN f16 64×16×1016 case, tile 16×16×8, shift 4, GSU1, SU4,
+the A tile stride is −256 mod 4096. The added 256 bytes per panel or live
+map0 step cancels that stride: classes 0,15,14,13 collapse to all zero.
+`rdna_service` **increases** pressure from zero to .003086; this is a
+model counterexample, not a shipped GPU timing. `tools/codex_graph_schema.py:EDGES,links`
+now gives conditional signs and exposes grid, volume, width and other
+dependencies (definition revision 2). `tools/test_codex_graph_model.py:test_regime_paths_and_conditional_sign`
+checks reachability from the problem and tile inputs and the sign witness.
+These are metadata repairs; prices, folds, rankings and measurements did not change.
+
 ## Transfer to another acquisition: phase 3 [post-design replay]
 
 `tools/codex_graph_p3.py:predict,transfer` applies the frozen CDNA terms to

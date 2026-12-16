@@ -10,7 +10,7 @@ from dataclasses import replace
 import codex_graph_model as model
 from codex_graph_cap import forecast, path_nodes, ratios, validate_case
 from codex_graph_evidence import Regime, collect
-from codex_graph_schema import EDGES
+from codex_graph_schema import EDGES, links
 
 
 class GraphTest(unittest.TestCase):
@@ -108,6 +108,23 @@ class GraphTest(unittest.TestCase):
         mask['source'], driver['source'] = driver['source'], mask['source']
         with self.assertRaises(ValueError):
             path_nodes(graph, links)
+
+    def test_regime_paths_and_conditional_sign(self):
+        edges = {edge['id']: edge for edge in EDGES}
+        inputs = {'Extent', 'K', 'CU', 'Dtype', 'MacroTile0', 'MacroTile1', 'DepthU', 'GlobalSplitU'}
+        for edit in ('column', 'panel', 'b4', 'sk3', 'queue', 'steal_increment'):
+            active = [edges[key] for key in links(edit).split()]
+            reached = {'Latency'}
+            while more := {edge['source'] for edge in active if edge['target'] in reached} - reached:
+                reached.update(more)
+            self.assertFalse(inputs - reached, edit)
+        synthetic = Regime(64, 16, 1016, 'f16', '16x16x8', shift=4, stagger=4)
+        clamp = model.rdna_service(synthetic, 'clamp').pressure
+        self.assertEqual(clamp, 0)
+        for kind in ('keep', 'panel'):
+            self.assertGreater(model.rdna_service(synthetic, kind).pressure, clamp)
+        for key in ('pitchA', 'pitchB', 'pairs', 'split'):
+            self.assertEqual(edges[key]['sign'], '+/-')
 
     def test_independent_reduction(self):
         strip = self.by_key['strip-bench/gate128/strip']

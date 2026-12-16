@@ -90,6 +90,7 @@ our constants as calibrated canonical coefficients.
 | DepthU, MacroTile0, MacroTile1, WorkAssignment | look up the corresponding base parameter, not a new optimized kernel |
 | PitchB, Pack, DynamicWorkQueue | PanelPitchB; PACKING_COST / PREPACKED_WEIGHTS; WorkAssignment value, not an additional stealing arm |
 | Extent, K, Dtype, CU, Grid | N_out / tokens / batch; Ksize; dtype_bpe; cu_count; proposed workers, not a CU count |
+| TileGrid, OperandBytes, WorkspaceBytes | tiles0/tiles1 with batch; volumes computed by `regime`; bytes per workspace element, not allocation capacity |
 | Coincidence, Reuse, Locality | CHANNEL_DIVERSITY → CHANNEL_CAMPING; SHARED_OPERAND_REUSE; WG_CHANNEL_SPAN → WG_SPAN_PENALTY. Related paths, **different formulas** |
 | Traffic, Critical, Tickets, Latency | PACKING_COST or REDUCTION_TRAFFIC; TAIL_WAVE_FILL with PARTIAL_TILE_FIXUP; QUEUE_ATOMIC; TIME |
 | edges `clamp`, `driver`, `pitchA`, `strip`, `split` | `clamp:USO1->StaggerU`, `sub:StaggerUMapping(free0)~StaggerU` (column direction only), `sub:PanelPitchA~StaggerU`, `sub:StripA~StaggerU`, `sub:SummationSplit~StaggerU` |
@@ -110,6 +111,14 @@ Additive `scope` field (same day): `intent` marks a grid mismatch, `repeat`
 a historical pick equal to the incumbent, `history` an actual cross-kernel
 control. Only `test` records may contribute to patterns. Preserve the priced
 controls for auditing but exclude grid mismatches from recovery menus.
+
+`definition_revision=2` adds the previously implicit tile-grid, per-operand
+volume and partial-width dependencies. This is an additive definition update,
+not a change to IDs, schema fields, model arithmetic or measurements. The
+`pitchA`, `pitchB`, `pairs` and `split` sign estimates are now conditional:
+physical origins and offsets can cancel. The paths name structural inputs,
+not every algebraic use of a shared intermediate. Trace the applicable
+subset in `edits[].edge_ids` or the extension's `edge_ids` to `Latency`.
 
 ## Linked extension: `codex.delta/1:extension/1`
 

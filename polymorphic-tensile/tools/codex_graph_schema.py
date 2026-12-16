@@ -14,11 +14,13 @@ NODES = {
                   'GlobalSplitU', 'GlobalSplitUCoalesced', 'StreamK', 'WorkQueueStealing'],
     'runtime': ['strideShift', 'WorkAssignment', 'Grid'],
     'feature': ['USO', 'PanelPitchA', 'StripA', 'PitchB', 'Pack', 'DynamicWorkQueue'],
-    'regime': ['Extent', 'K', 'Dtype', 'CU'],
+    'regime': ['Extent', 'K', 'Dtype', 'CU', 'WorkspaceBytes'],
     'mechanism': ['K_START_SPREAD', 'Coincidence', 'Reuse', 'Locality', 'Traffic',
-                  'Critical', 'Tickets', 'Latency'],
+                  'Critical', 'Tickets', 'Latency', 'TileGrid', 'OperandBytes'],
 }
 LABELS = {'K_START_SPREAD': 'K-loop start spread', 'Grid': 'Proposed grid', 'Extent': 'M, N, batch',
+          'TileGrid': 'Output tile counts', 'OperandBytes': 'A, B and D volumes',
+          'WorkspaceBytes': 'Partial-result bytes per element',
           'CU': 'Compute units', 'Coincidence': 'Aligned same-class pairs', 'Reuse': 'Panel reuse loss',
           'Locality': 'Strip locality and padding', 'Traffic': 'Extra conversion or reduction bytes',
           'Critical': 'Critical-path work', 'Tickets': 'Serialized queue requests', 'Latency': 'Latency ratio'}
@@ -33,6 +35,24 @@ def edge(name, source, target, kind, symbol, condition, formula, sign=None):
 
 
 EDGES = [
+    *[edge('tiles.' + name, name, 'TileGrid', 'derivation', 'trace', 'whole GEMM',
+           'X=ceil(M/MT0), Y=ceil(N/MT1); tiles=X*Y*batch') for name in ('Extent', 'MacroTile0', 'MacroTile1')],
+    *[edge('volume.' + name, name, 'OperandBytes', 'derivation', 'rdna_service', 'RDNA TN, batch 1',
+           'A=M*K*a, B=N*K*b, D=M*N*d; a,b,d are element widths') for name in ('Extent', 'K', 'Dtype')],
+    edge('starts', 'TileGrid', 'K_START_SPREAD', 'derivation', 'span', 'RDNA', 'driver tiles=X or Y'),
+    edge('loop_split', 'GlobalSplitU', 'K_START_SPREAD', 'derivation', 'effective', 'RDNA incumbent',
+         'loops=floor(K/DepthU/GSU)'),
+    edge('cohort', 'CU', 'Coincidence', 'derivation', 'rdna_service', 'RDNA', 'min(driver tiles,CU) origins'),
+    edge('waves', 'CU', 'Reuse', 'derivation', 'rdna_service', 'RDNA', 'ceil(tiles/CU) waves'),
+    edge('weight', 'OperandBytes', 'Coincidence', 'derivation', 'rdna_service', 'RDNA',
+         'operand fraction of A+B+D; stride alignment also enters pressure'),
+    edge('shared', 'OperandBytes', 'Reuse', 'derivation', 'rdna_service', 'RDNA', 'shared=A for map1, B for map0'),
+    edge('volume.locality', 'OperandBytes', 'Locality', 'derivation', 'rdna_service', 'RDNA remap',
+         'net locality bytes relative to A+B+D'),
+    edge('volume.traffic', 'OperandBytes', 'Traffic', 'derivation', 'rdna_service', 'RDNA pack or split',
+         'extra bytes relative to A+B+D'),
+    edge('workspace.split', 'WorkspaceBytes', 'Traffic', 'derivation', 'rdna_service', 'RDNA ordered split',
+         'workspace_bytes_per_element'),
     edge('clamp', 'USO', 'StaggerU', 'constraint', 'rdna_service', 'both axes', 'set to 0'),
     edge('axis', 'USO', 'StaggerUMapping', 'constraint', 'rdna_service', 'one axis', 'set to 0 for column, 1 for row'),
     edge('extent', 'Extent', 'USO', 'constraint', 'trace', 'R2 policy only', 'clamp iff N>16'),
@@ -44,24 +64,24 @@ EDGES = [
     edge('driver', 'StaggerUMapping', 'K_START_SPREAD', 'substitution', 'span', 'single axis; 0 column, 1 row',
          'starts=max(1,min(effective, driver tiles)); preserves order on required axis only', '+/-'),
     edge('pitchA', 'PanelPitchA', 'K_START_SPREAD', 'substitution', 'rdna_service', 'prepacked A; stagger off',
-         'add 256 bytes per A panel index to physical origin; logical order fixed', '-'),
+         'add 256 bytes per A panel index; may reinforce or cancel the tile stride', '+/-'),
     edge('strip', 'StripA', 'Locality', 'performance', 'rdna_service', 'prepacked A with PanelPitchA',
          '-A_bytes/K_iterations extra bytes', '-'),
     edge('pitchB', 'PitchB', 'K_START_SPREAD', 'substitution', 'rdna_service', 'pitch A+B layout',
-         'add 256 bytes per B column index to physical origin', '-'),
+         'add 256 bytes per B column index to physical origin', '+/-'),
     edge('gaps', 'PanelPitchA', 'Locality', 'performance', 'rdna_service', 'panel, pitch or strip',
          '4096*(M_tiles-ceil(M_tiles/16)) extra bytes', '+'),
     edge('padding', 'PitchB', 'Locality', 'performance', 'rdna_service', 'pitch A+B layout', '256*(N-1) bytes', '+'),
     edge('pack', 'Pack', 'Traffic', 'performance', 'rdna_service', 'only per-call conversions',
          '2*sum(bytes moved)', '+'),
     edge('split', 'GlobalSplitU', 'K_START_SPREAD', 'substitution', 'rdna_service', 'fixed-order GSU; stagger off',
-         'g starts, separated by DepthU or a coalesced chunk', '-'),
+         'g starts, separated by DepthU or a coalesced chunk', '+/-'),
     edge('coalesce', 'GlobalSplitUCoalesced', 'K_START_SPREAD', 'derivation', 'rdna_service', 'GSU>1',
          'multiply split step by ceil(K_iterations/g) iff coalesced'),
     edge('partial', 'GlobalSplitU', 'Traffic', 'performance', 'rdna_service', 'RDNA ordered workspace',
          '2*g*M*N*workspace_bytes_per_element', '+'),
-    edge('pairs', 'K_START_SPREAD', 'Coincidence', 'performance', 'coincidence', 'aligned tile origins',
-         'sum_j c_j*(c_j-1)/(n*(n-1)), classes=floor((addr mod 4096)/256); n<2:0', '-'),
+    edge('pairs', 'K_START_SPREAD', 'Coincidence', 'performance', 'coincidence', 'joint tile origin and K offset',
+         'sum_j c_j*(c_j-1)/(n*(n-1)), classes=floor((addr mod 4096)/256); n<2:0', '+/-'),
     edge('reuse', 'K_START_SPREAD', 'Reuse', 'performance', 'rdna_service', 'logical stagger active',
          'shared_fraction*min(1,(starts-1)*shared_bytes/64MiB)/waves', '+'),
     edge('bytes', 'Dtype', 'Coincidence', 'derivation', 'widths', 'dense TN', 'A/B/D bytes per element'),
@@ -76,6 +96,20 @@ EDGES = [
          'StaticGrid (includes inert hybrid requests)'),
     edge('dynamic', 'DynamicWorkQueue', 'WorkAssignment', 'codegen', 'stream_service', 'dynamic workers only',
          'queue with whole tiles or explicit parts'),
+    edge('queue_mode', 'StreamK', 'DynamicWorkQueue', 'constraint', 'stream_service', 'dynamic workers only',
+         'queue and stealing variants require the Stream-K kernel'),
+    edge('tile_work', 'TileGrid', 'Critical', 'derivation', 'stream_service', 'CDNA', 'T=X*Y*batch'),
+    edge('iterations', 'K', 'Critical', 'derivation', 'stream_service', 'CDNA', 'I=ceil(K/DepthU)'),
+    edge('panel_step', 'DepthU', 'Critical', 'derivation', 'stream_service', 'CDNA',
+         'I=ceil(K/DepthU), panel bytes=DepthU*(MT0*a+MT1*b)'),
+    edge('panel_words', 'Dtype', 'Critical', 'derivation', 'stream_service', 'CDNA',
+         'panel bytes=DepthU*(MT0*a+MT1*b); output bytes=MT0*MT1*d'),
+    edge('workspace.sk', 'WorkspaceBytes', 'Critical', 'derivation', 'stream_service', 'CDNA splits',
+         'partial bytes=MT0*MT1*workspace_bytes_per_element'),
+    edge('queue_tiles', 'TileGrid', 'Tickets', 'derivation', 'stream_service', 'CDNA dynamic',
+         'claims count includes ceil(tiles*parts/8)'),
+    edge('queue_grid', 'Grid', 'Tickets', 'derivation', 'stream_service', 'CDNA dynamic',
+         'worker requests include ceil(G/8)'),
     edge('workers', 'Grid', 'Critical', 'derivation', 'stream_service', 'CDNA', 'G=proposed workers'),
     edge('fill', 'CU', 'Critical', 'derivation', 'stream_service', 'CDNA', 'ceil(G/CU) worker waves'),
     edge('auto', 'GlobalSplitU', 'Critical', 'derivation', 'stream_service', 'CDNA incumbent',
@@ -97,8 +131,10 @@ EDGES = [
 
 def links(edit):
     """Affected edges, not a serial list of independent costs to add."""
-    spread = 'mask step depth shift driver pairs bytes pressure reuse rtime'
-    stream = 'workers fill auto tail ctime'
+    grid = 'tiles.Extent tiles.MacroTile0 tiles.MacroTile1 '
+    spread = (grid + 'volume.Extent volume.K volume.Dtype starts loop_split cohort waves weight shared '
+              'mask step depth shift driver pairs bytes pressure reuse rtime')
+    stream = grid + 'tile_work iterations panel_step panel_words workspace.sk workers fill auto tail ctime'
     if edit.startswith('su0_'):
         return 'macrotile0 macrotile1 depthu ctime clamp ' + spread
     if edit.startswith('shift'):
@@ -106,16 +142,16 @@ def links(edit):
     if edit in ('column', 'map0', 'map1'):
         return 'axis ' + spread
     if edit.startswith('b'):
-        return 'clamp split coalesce partial ttime ' + spread
+        return 'clamp split coalesce partial volume.traffic workspace.split ttime ' + spread
     if edit in ('sk3', 'hybrid_static'):
         return 'static ' + stream
     if edit in ('steal', 'steal_increment', 'queue'):
-        return ('steal ' if edit != 'queue' else '') + 'dynamic claims qtime ' + stream
+        return ('steal ' if edit != 'queue' else '') + 'queue_mode dynamic queue_tiles queue_grid claims qtime ' + stream
     if edit in ('clamp', 'extent_rule'):
         return ('extent ' if edit == 'extent_rule' else '') + 'clamp ' + spread
     kind, _, packing = edit.partition('+')
     layout = {'strip': 'strip ', 'pitch': 'pitchB padding ', 'panel': ''}[kind]
-    return layout + ('pack ttime ' if packing else '') + 'clamp pitchA gaps ltime ' + spread
+    return layout + ('pack volume.traffic ttime ' if packing else '') + 'clamp pitchA gaps volume.locality ltime ' + spread
 
 
 def pattern(record, frame, by_key, clamps, trace):
@@ -166,5 +202,5 @@ def projection(groups, records, rows, by_key, trace):
         recovery = pattern(record, frame, by_key, clamps, trace)
         if recovery:
             patterns.append(recovery)
-    return dict(schema_version='codex.delta/1', schema='graph/codex/schema.md', nodes=nodes,
+    return dict(schema_version='codex.delta/1', definition_revision=2, schema='graph/codex/schema.md', nodes=nodes,
                 edges=EDGES, patterns=patterns, edits=records)
