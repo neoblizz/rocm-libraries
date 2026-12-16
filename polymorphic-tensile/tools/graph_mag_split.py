@@ -5,7 +5,12 @@
        graph_mag_split.py probe  [--raw DIR] [--out data/graph_mag_split_probe_gfx1201.csv]
        graph_mag_split.py freeze [--out graph/edits/graph-mag-split-frozen.json]
        graph_mag_split.py cells  [--raw DIR] [--out data/graph_mag_split_cells_gfx1201.csv]
+                                 [--stat mean|median]   (median: amendment S1 sensitivity)
+                                 [--s2]   (amendment S2 sensitivity: one crashed repeat)
        graph_mag_split.py score  [--out graph/eval/graph-mag-split-score.json]
+       graph_mag_split.py fit    [--out graph/graph-mag-split-constants.json]
+       graph_mag_split.py heldout-freeze  [--out graph/eval/graph-mag-split-heldout.csv]
+       graph_mag_split.py heldout-score   [--out graph/eval/graph-mag-split-heldout-score.json]
 
 Session graph-mag, deliverable 4: the option-B reduction-tier blind spot (notes/graph-mag.md
 section 5; protocol fixed there before any timing).  Option B = add_node(USO,mode=1) plus
@@ -20,6 +25,11 @@ freeze  BEFORE timing: the graph's price of every arm (E0 = graph-v2 as is; E1 =
         predeclared cliff hypotheses.
 cells   AFTER timing: per-cell deltas, null floors and retention from the raw slots.
 score   frozen prices against zero on the measured cells; the cliff test.
+fit     5.6: split_wg_cost, launch_us, reduce_eff on the split cells only (model chosen by the
+        score, not the fit), LOPO over problems, local/nominal identification.
+heldout-freeze  the 12 option_b evaluation rows priced with the fitted split constants (frozen
+        and committed before heldout-score).
+heldout-score   those frozen prices against zero, phase 1's LOCO and the section-2 prices.
 """
 import argparse
 import collections
@@ -607,14 +617,24 @@ def parse_time(path, want, rep, pr):
     return out
 
 
-def rep_deltas(slots):
+def rep_deltas(slots, stat="mean"):
     t = collections.defaultdict(list)
     for x in slots:
-        t[x["arm"]].append(x["mean_us"])
+        t[x["arm"]].append(x[f"{stat}_us"])
     T = {a: math.exp(st.mean(math.log(v) for v in vs)) for a, vs in t.items()}
     d = {a: 100 * (T[a] / T["base"] - 1) for a in ARMS}
     d["null"] = 100 * (T["nB"] / T["nA"] - 1)
     return d, T
+
+
+def crashed_call(path):
+    """Amendment S2: the repeat ended in a crashed call (its last call recorded RC n != 0 and
+    the file ends EXIT n with the same n). Anything else is left to parse_time."""
+    lines = open(path).read().splitlines()
+    if len(lines) < 2:
+        return False
+    m1, m2 = re.match(r"^RC (\d+)$", lines[-2]), re.match(r"^EXIT (\d+)$", lines[-1])
+    return bool(m1 and m2 and m1.group(1) == m2.group(1) and m1.group(1) != "0")
 
 
 CELL_COLS = ["cell_id", "arm", "M", "N", "K", "G", "l2_onset_g", "retained", "why", "delta_pct",
@@ -630,16 +650,22 @@ def cmd_cells(a):
         base_row = {"cell_id": c, "M": want["M"], "N": want["N"], "K": want["K"],
                     "l2_onset_g": want["l2_onset_g"]}
         try:
-            reps = []
+            reps, crashed = [], []
             for r in REPS:
                 path = os.path.join(a.raw, f"time_{c}_rep{r}.txt")
                 if not os.path.exists(path):
                     raise Refused(f"rep {r} missing")
+                if a.s2 and crashed_call(path):
+                    crashed.append(r)     # amendment S2: sensitivity only, never the primary
+                    continue
                 reps.append(parse_time(path, want, r, pr))
-            per = [rep_deltas(x) for x in reps]
+            if len(crashed) > 1:
+                raise Refused(f"S2 allows one crashed repeat, found {crashed}")
+            per = [rep_deltas(x, a.stat) for x in reps]
             nulls = [abs(d["null"]) for d, _ in per]
             null_med = st.median(nulls)
             why = [] if null_med <= NULL_MAX else [f"median |null| {null_med:.2f}% > {NULL_MAX}%"]
+            note = f"S2: repeat {crashed[0]} crashed, 3 repeats" if crashed else ""
             tb = math.exp(st.mean(math.log(T["base"]) for _, T in per))
             for arm in ARMS:
                 ds = [d[arm] for d, _ in per]
@@ -648,14 +674,15 @@ def cmd_cells(a):
                 mad = 100 * st.median(abs(x - st.median(lg)) for x in lg)
                 cvs = [x["cv"] for rep in reps for x in rep if x["arm"] == arm]
                 row = dict(base_row, arm=arm, G=arm_g(arm) if arm != "uso1" else 1,
-                           retained=0 if why else 1, why="; ".join(why),
+                           retained=0 if why else 1, why="; ".join(why + ([note] if note
+                                                                         else [])),
                            delta_pct=round(med, 4), null_med_pct=round(null_med, 4),
                            floor_pct=round(max(null_med, mad), 4),
                            t_arm_us=round(math.exp(st.mean(math.log(T[arm]) for _, T in per)), 3),
                            t_base_us=round(tb, 3), max_cv=round(max(cvs), 4),
                            noisy_slots=sum(v > CV_FLAG for v in cvs), prov=pr["prov"])
-                for i, x in enumerate(ds):
-                    row[f"d_rep{i}"] = round(x, 4)
+                for r_, x in zip([r for r in REPS if r not in crashed], ds):
+                    row[f"d_rep{r_}"] = round(x, 4)
                 out.append(row)
         except Refused as ex:
             for arm in ARMS:
@@ -799,6 +826,223 @@ def cmd_score(a):
     return 0
 
 
+# ---------------------------------------------------------------------------
+# fit (5.6): split constants on the split set only; then held-out option_b rows
+# ---------------------------------------------------------------------------
+SPLIT3 = ("split_wg_cost", "launch_us", "reduce_eff")
+SPLIT_BOUNDS = {"split_wg_cost": (0.0, 2.0), "launch_us": (0.0, 200.0),   # phase 1 BOUNDS
+                "reduce_eff": (0.0, 20.0)}       # x DRAM time; not trained in phase 1
+TAU = 0.01                                       # phase 1's model error floor (residual scale)
+CONST_OUT = os.path.join(PT, "graph", "graph-mag-split-constants.json")
+HELDOUT = os.path.join(PT, "graph", "eval", "graph-mag-split-heldout.csv")
+HELDOUT_EDIT = os.path.join(PT, "graph", "edits", "graph-mag-split-heldout-frozen.json")
+HELDOUT_SCORE = os.path.join(PT, "graph", "eval", "graph-mag-split-heldout-score.json")
+
+
+def split_rows(cells_csv):
+    cells, probe = set_rows(), load_probe()
+    out = []
+    for r in csv.DictReader(open(cells_csv)):
+        if r["retained"] != "1" or r["arm"] == "uso1":
+            continue
+        base, ed = edited_pair(cells[r["cell_id"]], probe[r["cell_id"]], r["arm"])
+        out.append({"cid": r["cell_id"], "arm": r["arm"], "prob": r["cell_id"], "cb": base,
+                    "ce": ed, "base_us": float(r["t_base_us"]),
+                    "y": math.log1p(float(r["delta_pct"]) / 100),
+                    "s": math.sqrt((float(r["floor_pct"]) / 100) ** 2 + TAU ** 2),
+                    "meas": float(r["delta_pct"])})
+    return out
+
+
+def pred_x(x, k, model):
+    tb, _ = terms(x["cb"], k, x["base_us"], model)
+    te, _ = terms(x["ce"], k, x["base_us"], model)
+    return sum(te.values()) - sum(tb.values())
+
+
+def fit_split(rows, k0, model):
+    import numpy as np
+    from scipy.optimize import least_squares
+    y = np.array([x["y"] for x in rows])
+    sd = np.array([x["s"] for x in rows])
+
+    def kk(v):
+        return dict(k0, **dict(zip(SPLIT3, (float(t) for t in v))))
+
+    def resid(v):
+        k = kk(v)
+        return (np.array([pred_x(x, k, model) for x in rows]) - y) / sd
+    lo = [SPLIT_BOUNDS[n][0] for n in SPLIT3]
+    hi = [SPLIT_BOUNDS[n][1] for n in SPLIT3]
+    starts = ([min(max(k0[n], lo[i] + 1e-6), hi[i] - 1e-6) for i, n in enumerate(SPLIT3)],
+              [0.1, 5.0, 1.0])
+    best = None
+    for x0 in starts:
+        res = least_squares(resid, x0, bounds=(lo, hi), loss="soft_l1", f_scale=1.0,
+                            max_nfev=400)
+        if best is None or res.cost < best.cost:
+            best = res
+    k = kk(best.x)
+    J = best.jac
+    info = {}
+    try:
+        cov = np.linalg.pinv(J.T @ J)
+        sdv = np.sqrt(np.maximum(np.diag(cov), 0))
+        corr = cov / np.outer(sdv, sdv) if np.all(sdv > 0) else None
+        for i, n in enumerate(SPLIT3):
+            w = SPLIT_BOUNDS[n][1] - SPLIT_BOUNDS[n][0]
+            partner = None
+            if corr is not None:
+                c = [(abs(corr[i, j]), SPLIT3[j]) for j in range(3) if j != i]
+                partner = max(c)
+            info[n] = {"value": k[n], "se_local_nominal": float(sdv[i]),
+                       "se_over_width": float(sdv[i] / w),
+                       "max_abs_corr": partner[0] if partner else None,
+                       "corr_partner": partner[1] if partner else None,
+                       "at_bound": "lower" if k[n] <= lo[i] + 1e-9 else
+                                   "upper" if k[n] >= hi[i] - 1e-9 else ""}
+    except np.linalg.LinAlgError:
+        pass
+    return k, float(best.cost), info
+
+
+def choose_model(score_json):
+    sc = json.load(open(score_json))["arms"]
+    wins = [sc[f"anchored/{kn}/E1"]["split"]["med_abs_log"] <
+            sc[f"anchored/{kn}/E0"]["split"]["med_abs_log"]
+            for kn in ("phase1_calibrated", "id_triple")]
+    return "E1" if all(wins) else "E0"
+
+
+def cmd_fit(a):
+    model = choose_model(a.score)
+    k0 = constants()["id_triple"]
+    rows = split_rows(a.cells)
+    res = {"schema": "polymorphic-tensile/graph-mag-split-constants/1", "model": model,
+           "model_rule": "E1 only if it beats E0 on the split cells, anchored, under both "
+                         "constant sets (notes 5.5); decided from the score, not the fit",
+           "others": "phase-1 calibration with the ID triple (graph/graph-mag-constants.json)",
+           "cells": {"path": os.path.relpath(a.cells, PT), "sha256": sha256(a.cells)},
+           "score": {"path": os.path.relpath(a.score, PT), "sha256": sha256(a.score)},
+           "code_commit": git_head(), "bounds": SPLIT_BOUNDS, "fits": {}}
+    for mdl in ("E0", "E1"):
+        k, cost, info = fit_split(rows, k0, mdl)
+        pin = [pred_x(x, k, mdl) for x in rows]
+        lopo = {}
+        for prob in sorted({x["prob"] for x in rows}):
+            kt, _, _ = fit_split([x for x in rows if x["prob"] != prob], k0, mdl)
+            for x in rows:
+                if x["prob"] == prob:
+                    lopo[(x["cid"], x["arm"])] = pred_x(x, kt, mdl)
+        pl = [lopo[(x["cid"], x["arm"])] for x in rows]
+        pairs = lambda pr: [(100 * math.expm1(p), x["meas"]) for p, x in zip(pr, rows)]
+        prior = [pred_x(x, k0, mdl) for x in rows]
+        res["fits"][mdl] = {"constants": {n: k[n] for n in SPLIT3}, "cost": cost,
+                            "identification_local_nominal": info,
+                            "in_sample": summary(pairs(pin)), "lopo": summary(pairs(pl)),
+                            "frozen_constants_anchored": summary(pairs(prior)),
+                            "rows": [{"cell_id": x["cid"], "arm": x["arm"], "meas_pct": x["meas"],
+                                      "fit_pct": 100 * math.expm1(p), "lopo_pct":
+                                      100 * math.expm1(q)} for x, p, q in zip(rows, pin, pl)]}
+        f = res["fits"][mdl]
+        print(f"[{mdl}] {'CHOSEN ' if mdl == model else ''}constants "
+              f"{ {n: round(v, 4) for n, v in f['constants'].items()} }")
+        print(f"   in-sample {f['in_sample']['med_abs_log']:.4f}  LOPO {f['lopo']['med_abs_log']:.4f}"
+              f"  frozen constants {f['frozen_constants_anchored']['med_abs_log']:.4f}  zero "
+              f"{f['lopo']['zero']:.4f}  (n={f['lopo']['n']})")
+        for n, v in info.items():
+            print(f"   {n:14s} {v['value']:.4g} se/w {v['se_over_width']:.3g} |corr| "
+                  f"{v['max_abs_corr'] and round(v['max_abs_corr'], 3)} ({v['corr_partner']}) "
+                  f"{v['at_bound']}")
+    with open(a.out, "w") as fh:
+        json.dump(res, fh, indent=1)
+        fh.write("\n")
+    print(f"wrote {a.out} sha256 {sha256(a.out)}")
+    return 0
+
+
+def option_b_rows():
+    import graph_core_eval as ge
+    meas = os.path.join(PT, "graph", "measurements.csv")
+    rows, _ = ge.prepare(meas)
+    return [x for x in rows if x.case == "option_b" and x.ok]
+
+
+def cmd_heldout_freeze(a):
+    const = json.load(open(a.consts))
+    model = const["model"]
+    k = dict(constants()["id_triple"], **const["fits"][model]["constants"])
+    out = []
+    for x in option_b_rows():
+        cx = {"cb": x.cb, "ce": x.ce, "base_us": x.base_us}
+        out.append({"mid": x.r["mid"], "problem": x.prob, "edit": x.r["edit"],
+                    "split_fit_pct": round(100 * math.expm1(pred_x(cx, k, model)), 6),
+                    "split_fit_structure_pct": round(100 * math.expm1(pred_x(
+                        dict(cx, base_us=None), k, model)), 6)})
+    if len(out) != 12:
+        raise Refused(f"{len(out)} usable option_b rows (expected 12)")
+    with open(a.out, "w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(out[0]), lineterminator="\n")
+        w.writeheader()
+        w.writerows(out)
+    open(a.out + ".sha256", "w").write(f"{sha256(a.out)}  {os.path.basename(a.out)}\n")
+    rec = {"schema": "polymorphic-tensile/graph-edit-freeze/1", "session": "graph-mag",
+           "what": "held-out prices of the 12 option_b evaluation rows with the split constants "
+                   "fitted on the split set only (notes 5.6); frozen before scoring",
+           "model": model, "constants": const["fits"][model]["constants"],
+           "inputs": {"split_constants": {"path": os.path.relpath(a.consts, PT),
+                                          "sha256": sha256(a.consts)},
+                      "graph_core": {"path": "tools/graph_core.py",
+                                     "sha256": sha256(os.path.join(HERE, "graph_core.py"))}},
+           "predictions": {"path": os.path.relpath(a.out, PT), "sha256": sha256(a.out)},
+           "model_commit_parent": git_head()}
+    with open(HELDOUT_EDIT, "w") as fh:
+        json.dump(rec, fh, indent=1)
+        fh.write("\n")
+    print(f"wrote {a.out} ({len(out)} rows) sha256 {sha256(a.out)} and {HELDOUT_EDIT}")
+    return 0
+
+
+def cmd_heldout_score(a):
+    rec = json.load(open(HELDOUT_EDIT))
+    if sha256(a.pred) != rec["predictions"]["sha256"] or \
+            open(a.pred + ".sha256").read().split()[0] != rec["predictions"]["sha256"]:
+        raise Refused("held-out predictions differ from the frozen record")
+    pred = {r["mid"]: r for r in csv.DictReader(open(a.pred))}
+    mine = {r["mid"]: r for r in csv.DictReader(open(os.path.join(
+        PT, "graph", "eval", "graph-mag-predictions.csv")))}
+    import graph_mag_eval as gme
+    p1 = {r["mid"]: r for r in csv.DictReader(open(gme.P1))}
+    rows = option_b_rows()
+    if {x.r["mid"] for x in rows} != set(pred):
+        raise Refused("held-out rows differ from the usable option_b rows")
+    arms = {"split_fit": [], "section2_id_anchored": [], "phase1_loco_anchored": []}
+    probs = collections.defaultdict(lambda: collections.defaultdict(list))
+    for x in rows:
+        m = 100 * math.expm1(x.y)
+        mid = x.r["mid"]
+        vals = {"split_fit": float(pred[mid]["split_fit_pct"]),
+                "section2_id_anchored": float(mine[mid]["id_anchored_pct"]),
+                "phase1_loco_anchored": float(p1[mid]["loco_anchored_pct"])}
+        for k_, v in vals.items():
+            arms[k_].append((v, m))
+            probs[k_][x.prob].append(mlog(v, m))
+        probs["zero"][x.prob].append(mlog(0.0, m))
+    res = {"frozen": {"path": os.path.relpath(HELDOUT_EDIT, PT), "sha256": sha256(HELDOUT_EDIT)},
+           "rows": {k_: summary(v) for k_, v in arms.items()},
+           "problems": {k_: st.median(st.median(v) for v in d.values())
+                        for k_, d in probs.items()}}
+    with open(a.out, "w") as fh:
+        json.dump(res, fh, indent=1)
+        fh.write("\n")
+    for k_, v in res["rows"].items():
+        print(f"{k_:22s} n={v['n']} med|log| {v['med_abs_log']:.4f} zero {v['zero']:.4f} rho "
+              f"{v['spearman'] and round(v['spearman'], 3)} signed {v['median_signed_log']:+.4f}")
+    print("problems:", {k_: round(v, 4) for k_, v in res["problems"].items()})
+    print(f"wrote {a.out}")
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -812,13 +1056,30 @@ def main():
     p = sub.add_parser("cells")
     p.add_argument("--raw", default=RAW)
     p.add_argument("--out", default=CELLS_CSV)
+    p.add_argument("--stat", choices=("mean", "median"), default="mean",
+                   help="slot statistic: mean_us (primary, 5.4) or the median us (S1)")
+    p.add_argument("--s2", action="store_true",
+                   help="amendment S2 sensitivity: a problem with one crashed repeat is reduced "
+                        "from its three complete repeats (never the primary)")
     p = sub.add_parser("score")
     p.add_argument("--cells", default=CELLS_CSV)
     p.add_argument("--out", default=SCORE)
+    p = sub.add_parser("fit")
+    p.add_argument("--cells", default=CELLS_CSV)
+    p.add_argument("--score", default=SCORE)
+    p.add_argument("--out", default=CONST_OUT)
+    p = sub.add_parser("heldout-freeze")
+    p.add_argument("--consts", default=CONST_OUT)
+    p.add_argument("--out", default=HELDOUT)
+    p = sub.add_parser("heldout-score")
+    p.add_argument("--pred", default=HELDOUT)
+    p.add_argument("--out", default=HELDOUT_SCORE)
     a = ap.parse_args()
     try:
         return {"design": cmd_design, "probe": cmd_probe, "freeze": cmd_freeze,
-                "cells": cmd_cells, "score": cmd_score}[a.cmd](a)
+                "cells": cmd_cells, "score": cmd_score, "fit": cmd_fit,
+                "heldout-freeze": cmd_heldout_freeze, "heldout-score": cmd_heldout_score}[
+            a.cmd](a)
     except Refused as ex:
         print("REFUSED:", ex, file=sys.stderr)
         return 1

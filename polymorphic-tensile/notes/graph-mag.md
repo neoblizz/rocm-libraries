@@ -519,6 +519,18 @@ that pull a slot's mean. Primary stays as declared, the slot `mean_us`. A declar
 repeats the whole reduction and the 5.5 scoring with each slot's median (`us` column). Where the
 two disagree on a conclusion, the conclusion is reported as not robust.
 
+**Amendment S2 (during acquisition, after repeats 0-2 and before repeat 3 and before any delta
+was computed).** [M] Repeat 2 of 9216x128x12800 stopped at slot 5 (s8): the bench process died
+with SIGSEGV (rc 139) before it printed a line. The kernel log puts the fault at address 0 inside
+the HSA runtime library (`libhsa-runtime64.so`), i.e. in runtime start-up, not in a timed GEMM.
+The driver keeps the file as a failed repeat and never retries it. By the 5.4 rule (all 4
+repeats complete, every call exits 0) the problem is **not retained** in the primary; 9216x128 is
+the only problem whose L2 onset is G=2. A labelled sensitivity, `cells --s2`, also reports a
+problem from its three complete repeats when exactly one repeat ended in a crashed call
+(non-zero `RC` then the same `EXIT`) and the other three pass every 5.4 check. It is scored
+like the primary. It never replaces the primary and cannot change a primary verdict; it is
+reported next to it.
+
 ### 5.5 Scoring (predeclared)
 
 - **Primary.** For each frozen arm (E0 or E1, by constant set, structure or anchored): the
