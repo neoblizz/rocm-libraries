@@ -47,6 +47,7 @@ import argparse
 import copy
 import csv
 import math
+import re
 import statistics as st
 import sys
 from collections import defaultdict
@@ -450,6 +451,11 @@ def _expected_names(logic_dir, names_csv):
     return out
 
 
+def _ident(name):
+    """fe2_run.ident: the solution name without the leaked K<n> token."""
+    return "_".join(t for t in (name or "").split("_") if not re.fullmatch(r"K\d", t))
+
+
 def _load_run(d):
     d = Path(d)
     with open(d / "meta.csv", newline="") as fh:
@@ -516,7 +522,7 @@ def cmd_analyze(args):
             continue
         vm = val_meta.get(cell, mm)
         exp = expect.get(cell, {})
-        id_inc = mm.get("inc_kernel") == exp.get("inc")
+        id_inc = _ident(mm.get("inc_kernel")) == _ident(exp.get("inc"))
         inc_blocks = arms.get("inc", {})
         for arm in [a for a in ("sk3", "sk5_ws") if a in arms]:
             row = dict(base, arm=arm, inc_kernel=mm.get("inc_kernel", ""),
@@ -528,9 +534,9 @@ def cmd_analyze(args):
             row["edit_valid"] = vm.get(f"{arm}_valid", "not validated")
             row["inc_norm_error"] = vm.get("inc_norm_error", "")
             row["edit_norm_error"] = vm.get(f"{arm}_norm_error", "")
-            ident = id_inc and mm.get(f"{arm}_kernel") == exp.get(arm) and (
-                vm is mm or (vm.get("inc_kernel") == exp.get("inc")
-                             and vm.get(f"{arm}_kernel") == exp.get(arm)))
+            ident = id_inc and _ident(mm.get(f"{arm}_kernel")) == _ident(exp.get(arm)) and (
+                vm is mm or (_ident(vm.get("inc_kernel")) == _ident(exp.get("inc"))
+                             and _ident(vm.get(f"{arm}_kernel")) == _ident(exp.get(arm))))
             ran = mm.get(f"{arm}_final", "") != "" and mm.get(f"{arm}_rc", "0") == "0"
             eb = arms[arm]
             nb = max(list(inc_blocks) + list(eb)) + 1

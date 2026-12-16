@@ -35,6 +35,14 @@ import sys
 import time
 from pathlib import Path
 
+def ident(name):
+    """Solution name for identity comparison. Drops the K<n> token: create-library
+    sets a transient state["Kernel"]=True (CompactSolution.getKernels) that leaks
+    into some solution names as K1, so a stored or re-derived name and the run-time
+    name can differ by that token alone. It encodes no kernel parameter."""
+    return "_".join(t for t in name.split("_") if not re.fullmatch(r"K\d", t))
+
+
 def run(cmd, env=None, timeout=900):
     t0 = time.time()
     p = subprocess.run(cmd, capture_output=True, text=True, env=env, timeout=timeout)
@@ -169,13 +177,17 @@ def main():
         log.write(f"## discover rc={rc}\n{so}\n{se}\n")
         ks = parse_kernels(so)
         m["n_solutions_listed"] = len(ks)
-        hits = sorted({i for i, k in ks if k == inc_name})
+        hits = sorted({i for i, k in ks if ident(k) == ident(inc_name)})
         if rc != 0:
             refuse(f"not run: discovery failed rc={rc} ({(se.strip().splitlines() or [''])[-1][:120]})")
             continue
-        if len(hits) != 1:
-            refuse(f"invalid: incumbent name matched {len(hits)} of {len(ks)} listed solutions")
+        if not hits:
+            refuse(f"invalid: incumbent name matched 0 of {len(ks)} listed solutions")
             continue
+        # The same solution shipped for two device-id libraries (gfx950 and
+        # gfx950_id75a3) is listed once per library: one kernel, same name; the
+        # first listing is measured and the count recorded.
+        m["inc_listings"] = len(hits)
         ii = hits[0]
         arms = {"inc": ii}
         m.update(inc_index=ii, inc_kernel=inc_name)
@@ -188,7 +200,7 @@ def main():
                                       "--solution_index", str(ii + off),
                                       "--print_kernel_info", "-i", "1", "-j", "0"])
                 kk = parse_kernels(so2)
-                if rc2 == 0 and kk and kk[0][1] == want:
+                if rc2 == 0 and kk and ident(kk[0][1]) == ident(want):
                     got = ii + off
                     break
             if got is None:
