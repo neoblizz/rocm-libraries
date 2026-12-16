@@ -1,0 +1,284 @@
+{
+  "schema": 1,
+  "generated_by": "polymorphic-tensile/tools/graph_delta.py emit-graph",
+  "extends": "polymorphic-tensile/graph/param-graph.json",
+  "note": "polymorphic-tensile/notes/graph-delta.md",
+  "mechanism": {
+    "id": "K_START_SPREAD",
+    "title": "memory-channel spread of workgroup K-loop start addresses",
+    "definition": "S = |{ channel(base_X + off(w)) : w concurrently resident }|, where off(w) is the byte offset the kernel adds to workgroup w's A/B stream before the K loop. Camping (S = 1) is the failure mode the stagger exists to prevent.",
+    "preconditions": [
+      {
+        "cond": "the operand is TLU=0 (K contiguous), so tile bases are exact multiples of ld*bpe",
+        "src": "projects/hipblaslt/tensilelite/tensilelite/Common/ValidParameters.py:752-758"
+      },
+      {
+        "cond": "ld*bpe is a multiple of the channel-interleave period; on the LLM projection shapes ld = K and K*bpe is a power of two >= 8192 B, so this holds for every candidate period",
+        "src": "CONST.channel_interleave_period_bytes"
+      },
+      {
+        "cond": "BufferLoad == 1; without it the stagger is silently ignored",
+        "src": "projects/hipblaslt/tensilelite/tensilelite/KernelWriterAssembly.py:8589"
+      }
+    ],
+    "measured_value": "Turning the stagger off on gfx1201 costs +14.8% (M=16), +14.2% (M=128), +8.5% (M=512), +0.0% (M=2048), +0.6% (M=8192); worst shape llama3-8b-gateup M=128 BBS +50.5%. At M=N=4096, K=8192 the stagger instead COSTS 12.8%.",
+    "measured_src": "notes/su0-retune.md Task 4(b) and Task 1/E3a [M]"
+  },
+  "offset_sources": [
+    {
+      "id": "StaggerU",
+      "offset": "click * ((SU_eff-1) & driver(w)),  click = max(StaggerUStride, DepthU*bpeAB)",
+      "driver": "wg0 | wg1 | wg2 | wgSerial, selected by StaggerUMapping",
+      "driver_kind": "free",
+      "src": [
+        "KernelWriterAssembly.py:8525-8555 (the mapping switch picks the driver)",
+        "KernelWriterAssembly.py:8557-8561 (StaggerUIter = (mask & staggerInput) << strideShift)",
+        "KernelWriterAssembly.py:8606-8640 (the offset is added to the A/B SRD)",
+        "SolutionStructs/Solution.py:5531-5548 (click / _staggerStrideShift derivation)"
+      ],
+      "breaks_axis": "the output axis its driver indexes (mapping 0 -> rows, 1 -> columns)",
+      "breaks_axis_src": "notes/uniform-summation-order.md Q3(b) 'StaggerUMapping selects the axis' [M], 6/6 cells"
+    },
+    {
+      "id": "GlobalSplitU+GlobalSplitUCoalesced=0",
+      "offset": "DepthU * GSUSumIdx  (elements) = DepthU*bpe * GSUSumIdx (bytes)",
+      "driver": "GSUSumIdx, the split-K index",
+      "driver_kind": "summation",
+      "src": [
+        "KernelWriterAssembly.py:6198-6212 ('gsuOffset = DepthU*GSUSumIdx' on the GSUC==0 branch; the GSUC==1 branch instead uses DepthU*accumulatedNumOfLoopCounterL, i.e. contiguous blocks)",
+        "Common/ValidParameters.py:783-786 (GlobalSplitUCoalesced semantics)",
+        "SolutionStructs/Naming.py:81-91 (GlobalSplitUCoalesced is an internal arg)"
+      ],
+      "breaks_axis": "none, provided GlobalAccumulation resolves to 2, 3 or 4",
+      "breaks_axis_src": "tensilelite/src/ContractionSolution.cpp:7316-7327 (the USO gate admits resolved GlobalAccumulation 2/3/4 as row-uniform at any GSU, and refuses 0/1 with GSU>1); notes/uniform-summation-order.md Q3 table, 'GSU / split-K with GA in {2,3,4}: breaks rows no, breaks cols no' [V]"
+    }
+  ],
+  "edges": [
+    {
+      "param": "StaggerU",
+      "subsystem": "staggeru",
+      "arg_kind": "internal-arg",
+      "supply": true,
+      "sign": "+",
+      "magnitude": "S = min(SU_eff, tilesAlong(driver)); SU_eff is the device clamp",
+      "src": "KernelWriterAssembly.py:8508-8521; tools/staggeru_effective.py",
+      "arg_src": "SolutionStructs/Naming.py:81-91 (_INTERNAL_ARGS)"
+    },
+    {
+      "param": "StaggerUMapping",
+      "subsystem": "staggeru",
+      "arg_kind": "internal-arg",
+      "supply": false,
+      "sign": "0 (re-aims, does not create)",
+      "magnitude": "selects tilesAlong(driver): mapping 0 -> ceil(M/MT_M), 1 -> ceil(N/MT_N), 2 -> batch, 3 -> their product",
+      "src": "KernelWriterAssembly.py:8525-8555; Common/ValidParameters.py:775-782",
+      "arg_src": "SolutionStructs/Naming.py:81-91; env TENSILE_FIXED_STAGGERU_MAPPING (include/Tensile/AMDGPU.hpp:425-429)"
+    },
+    {
+      "param": "StaggerUStride",
+      "subsystem": "staggeru",
+      "arg_kind": "internal-arg",
+      "supply": false,
+      "sign": "+/-",
+      "magnitude": "sets click = max(StaggerUStride, DepthU*bpeAB); changes which channels the SU_eff offsets land on, not how many workgroups get distinct offsets",
+      "src": "SolutionStructs/Solution.py:5538-5548",
+      "measured": "shift 0 (128 B) beat the shipped shift 1 (256 B) by 5.4% at K=8192, but no shift beat StaggerU=0 there (notes/su0-retune.md E3b) [M]"
+    },
+    {
+      "param": "GlobalSplitU",
+      "subsystem": "gsu",
+      "arg_kind": "codegen (GSU=1 vs GSU>1 are different code objects; GSU>1 values share one, and GlobalSplitU=-1 resolves at runtime)",
+      "supply": true,
+      "sign": "+",
+      "magnitude": "S = min(GSU, C/gcd(DepthU*bpe/G, C)) on the GSUC=0 branch; additionally multiplies the resident workgroup count by GSU",
+      "src": "KernelWriterAssembly.py:6198-6212; Naming.py:115-118 (GSU masked to 'M' for >1); KernelWriterAssembly.py:807 (runtime GSU for GlobalSplitU > 0 or -1)",
+      "uso": "safe iff resolved GlobalAccumulation in {2,3,4} (ContractionSolution.cpp:7316-7327)"
+    },
+    {
+      "param": "GlobalSplitUCoalesced",
+      "subsystem": "gsu",
+      "arg_kind": "internal-arg",
+      "supply": false,
+      "sign": "+ at 0, 0 at 1",
+      "magnitude": "gates WHICH GSU offset form is used: 0 -> DepthU*GSUSumIdx (one click per split, spread); 1 -> contiguous K blocks of ~K/GSU (a power-of-two-aligned offset on these shapes, so no channel diversity)",
+      "src": "KernelWriterAssembly.py:6198-6212; Common/ValidParameters.py:783-786",
+      "arg_src": "SolutionStructs/Naming.py:81-91"
+    },
+    {
+      "param": "WorkGroupMapping",
+      "subsystem": "workgroup-mapping",
+      "arg_kind": "internal-arg",
+      "supply": false,
+      "sign": "0 on spread, +/- on reuse",
+      "magnitude": "reorders which tiles are co-resident, so it changes which operand is shared across the driving axis and hence the REUSE cost of a given spread; it adds no K-start offset, so S is unchanged",
+      "src": "notes/uniform-summation-order.md Q3 table ('reorders which WG does which tile, not the K order within one'); Common/ValidParameters.py:759-761 ('StaggerU and WorkGroupMapping interact and should be tuned together')",
+      "arg_src": "SolutionStructs/Naming.py:81-91; env TENSILE_FIXED_WGM (AMDGPU.hpp:396-402)"
+    },
+    {
+      "param": "GlobalSplitUWorkGroupMappingRoundRobin",
+      "subsystem": "gsu",
+      "arg_kind": "internal-arg",
+      "supply": false,
+      "sign": "0 on spread",
+      "magnitude": "changes workgroup ISSUE order under GSU, i.e. which offsets are concurrent, not which offsets exist; a modulator of an existing GSU spread",
+      "src": "Common/ValidParameters.py:787-791",
+      "arg_src": "SolutionStructs/Naming.py:81-91"
+    },
+    {
+      "param": "DepthU",
+      "subsystem": "depthu",
+      "arg_kind": "codegen",
+      "supply": false,
+      "sign": "0 on spread",
+      "magnitude": "sets the click floor (DepthU*bpeAB) and the K-loop granularity; every workgroup advances through K in the same DepthU steps at the same time, so it changes the stride of a spread, never its existence",
+      "src": "SolutionStructs/Solution.py:5538-5548"
+    },
+    {
+      "param": "PrefetchGlobalRead",
+      "subsystem": "prefetch",
+      "arg_kind": "codegen",
+      "supply": false,
+      "sign": "0 on spread, + on latency tolerance",
+      "magnitude": "deepens the in-flight window WITHIN a workgroup (offsets i, i+1, .. i+PGR-1); every workgroup does this identically and in phase, so the set of concurrent channel residues is translated, not enlarged.  PGR>=3 additionally FORCES the stagger to 0 on short loops",
+      "src": "KernelWriterAssembly.py:8504-8507; :8689-8710"
+    },
+    {
+      "param": "GlobalReadVectorWidth",
+      "subsystem": "global-read",
+      "arg_kind": "codegen",
+      "supply": false,
+      "sign": "0 on spread",
+      "magnitude": "sets transaction size per request; changes how many bytes each camped request moves, not which channel it lands on",
+      "src": "notes/param-graph.md section 3 'global-read'"
+    },
+    {
+      "param": "NonTemporal* / cache hints",
+      "subsystem": "cache-hints",
+      "arg_kind": "codegen",
+      "supply": false,
+      "sign": "0 on spread, + on the reuse cost",
+      "magnitude": "a non-temporal operand is not held for reuse, so the stagger's reuse cost term goes to zero for it; origami short-circuits its direction choice on nta>3 / ntb>3 for exactly this reason",
+      "src": "shared/origami/src/origami/origami.cpp:714-716"
+    },
+    {
+      "param": "LDS / occupancy parameters (LdsPadA/B, 1LDSBuffer, ...)",
+      "subsystem": "lds",
+      "arg_kind": "codegen",
+      "supply": false,
+      "sign": "0 on spread, +/- on waves",
+      "magnitude": "sets workgroups-per-CU, hence how many waves the launch takes.  Relevant only through the natural-phase-drift term (see notes/graph-delta.md): it cannot create an address offset",
+      "src": "notes/param-graph.md section 3 'lds'"
+    },
+    {
+      "param": "WorkGroupMappingXCC",
+      "subsystem": "workgroup-mapping",
+      "arg_kind": "codegen",
+      "supply": false,
+      "sign": "0 on RDNA",
+      "magnitude": "inert: NUM_XCD = 1 on every RDNA part, so there is no XCD to remap across",
+      "src": "shared/origami/src/origami/hardware.cpp:236; notes/staggeru.md section 5.3"
+    }
+  ],
+  "edit": {
+    "id": "uso:mandatory, same-kernel recovery",
+    "baseline": "the shipped launch with StaggerU as the logic file packs it",
+    "incumbent_edit": {
+      "what": "clamp(StaggerU, 0) and clamp(StaggerUMapping, 0) and clamp(strideShift, 0)",
+      "where": "tensilelite/src/ContractionSolution.cpp:1705-1710",
+      "cuts": "StaggerU -> K_START_SPREAD  AND  StaggerU -> row-uniformity  AND  StaggerU -> column-uniformity",
+      "cost": "+14.8%/+14.2%/+8.5% at M=16/128/512, geomean +6.8-7.9% over the LLM shape set (notes/su0-retune.md Task 4(b)) [M]"
+    },
+    "options": [
+      {
+        "id": "A.rewire-mapping",
+        "what": "leave StaggerU and the stride shift alone; constrain StaggerUMapping to the free axis ORTHOGONAL to the one the caller needs bitwise-uniform",
+        "graph_edit": "rewire: cut StaggerU -> <critical axis> uniformity, keep StaggerU -> K_START_SPREAD",
+        "arg_kind": "internal-arg -- no rebuild, no new code object, same solution index",
+        "needs": "a one-axis determinism requirement (not the two-sided USO contract)"
+      },
+      {
+        "id": "B.gsu-coalesced0",
+        "what": "StaggerU := 0, GlobalSplitU := g > 1 with GlobalSplitUCoalesced := 0 and a resolved GlobalAccumulation in {2,3,4}",
+        "graph_edit": "rewire: re-route K_START_SPREAD's in-edge from StaggerU (free driver) to GSU/GSUC=0 (summation driver)",
+        "arg_kind": "GSUC is an internal arg; GSU is codegen for the 1 -> >1 step (same tile, same algorithm, different code object) unless the solution was generated with GlobalSplitU=-1, in which case it is runtime",
+        "needs": "the two-sided contract; costs a reduction pass over D"
+      },
+      {
+        "id": "C.stride-shift",
+        "what": "StaggerU unchanged, strideShift := 0 (click = DepthU*bpe = the L2 line)",
+        "graph_edit": "retune an existing edge weight, not a rewire",
+        "arg_kind": "internal-arg (TENSILE_FIXED_STAGGERU_STRIDE_SHIFT)",
+        "needs": "nothing; but it does not change which axis breaks, so it is a partial perf fix only (measured -5.4% of a 10.3% cost at K=8192, E3b)"
+      }
+    ]
+  },
+  "constants": {
+    "gfx1201.cu": {
+      "value": 64,
+      "src": "rocminfo on the local gfx1201 workstation (RX 9070 XT): Compute Unit: 64",
+      "kind": "measured"
+    },
+    "gfx1201.bus_bits": {
+      "value": 256,
+      "src": "public product specification for the Radeon RX 9070 XT (Navi 48): 256-bit GDDR6",
+      "kind": "public-spec"
+    },
+    "gfx1201.has_mall": {
+      "value": true,
+      "src": "shared/origami/src/origami/hardware.cpp:321-331 (has_MALL() true for gfx1200/gfx1201)",
+      "kind": "source"
+    },
+    "l2_line_bytes": {
+      "value": 128,
+      "src": "shared/origami/src/origami/origami.cpp:695-702 (L2_CACHE_LINE_BYTES, the stride-shift target)",
+      "kind": "source"
+    },
+    "channel_interleave_period_bytes": {
+      "value": null,
+      "candidates": [
+        256,
+        512,
+        1024,
+        2048,
+        4096
+      ],
+      "src": "NOT in this tree.  Common/ValidParameters.py:752-758 states the principle and gives gfx900/gfx906 numbers ('V20 has 16 channels each 256 bytes wide'); no RDNA4 channel geometry is published in the repo.  Treated as an interval, not a value.",
+      "kind": "unknown-interval"
+    }
+  },
+  "model": {
+    "spread": "S = min(SU_eff, tilesAlong(driver)); S=1 is camping",
+    "tiles_along": "mapping 0 -> ceil(M/MT_M), 1 -> ceil(N/MT_N), 2 -> batch, 3 -> product, 4 -> 1",
+    "effective_su": "device clamp, KernelWriterAssembly.py:8508-8521",
+    "axis_broken": "mapping 0 and ceil(M/MT_M)>=2 -> rows; mapping 1 and ceil(N/MT_N)>=2 -> columns (notes/uniform-summation-order.md Q3(b), 180/180 [M])",
+    "spread_value_pct": [
+      [
+        0,
+        64,
+        14.8
+      ],
+      [
+        64,
+        256,
+        14.2
+      ],
+      [
+        256,
+        1024,
+        8.5
+      ],
+      [
+        1024,
+        4096,
+        0.0
+      ],
+      [
+        4096,
+        4611686018427387904,
+        0.6
+      ]
+    ],
+    "spread_value_src": "notes/su0-retune.md Task 4(b) [M] -- the measured cost of losing the spread entirely, by token band",
+    "noise_floor_pct": 0.7
+  }
+}
