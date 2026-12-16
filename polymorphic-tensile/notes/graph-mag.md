@@ -425,3 +425,124 @@ is held out from these rows; every other constant is phase 1's full-data fit.
   magnitude identified on stagger removal does not carry the layout edits.
 - uso1-split is not identified by either constant set (section 4): launch_us and split_wg_cost
   are WEAK.
+
+## 5. Option-B reduction tier (deliverable 4): protocol, fixed before timing
+
+### 5.1 Question
+
+The 12 option_b rows (`notes/uso-column-mode.md` 5.4) step sharply between g=4 and g=8 (llama-down
++14.8% -> +111.7% vs stagger-on). The graph prices option B as smooth in g: SPLIT_OVERHEAD grows
+with g-1 and REDUCTION_TRAFFIC with g, at DRAM bandwidth (`tools/graph_core.py:1786-1795`). Held
+out it scores 0.2418 against zero's 0.3571 there; codex-graph-2's identified model scores 0.0579
+(section 2.6). `notes/graph-core.md` section 11 names "the option-B reduction tier" as a blind
+spot. [H] The reduction is priced at DRAM bandwidth even when the split workspace (g x M x N x 4 B
+fp32 partials, MultipleBuffer) fits in the 8 MiB L2. On llama-down the g=4 workspace is exactly
+8 MiB and the g=8 workspace 16 MiB, so the step coincides with the L2 crossing.
+
+### 5.2 The edit
+
+- **E0**: graph-v2 unchanged.
+- **E1** (`graph/edits/graph-mag-split-tier.json`): REDUCTION_TRAFFIC = 0 while
+  g x M x N x 4 x batch <= L2 (8 MiB, graph-v2 arch table `l2_mb`), DRAM-priced as before
+  otherwise.
+
+Both are priced under phase 1's calibration and with the ID triple of 2.3. Structure prices
+(roofline t_est) are frozen as numbers. Anchored prices are frozen as a rule: the measured
+base-arm time, this code and these constants (`tools/graph_mag_split.py` `price`).
+
+### 5.3 The set and the probe
+
+`data/graph_mag_split_set_gfx1201.csv` (`tools/graph_mag_split.py design`): 7 problems, f16 TN on
+gfx1201. They are disjoint from every recorded problem and weight pair in the pinned tree (both
+axis orders), from the ID set, and from the two problems codex-graph-2 measured. They are chosen
+so that the workspace first exceeds the L2 at a different G:
+
+| problem (M x N x K) | workspace G=2/4/8 (MiB) | L2 onset G | incumbent (index, MT) |
+|---|---|---:|---|
+| 1792 x 128 x 12800 | 1.75 / 3.5 / 7 | none | 10435, 64x128x64 |
+| 3072 x 128 x 15360 | 3 / 6 / 12 | 8 | 10472, 32x128x64 |
+| 4608 x 128 x 9216 | 4.5 / 9 / 18 | 4 | 10434, 32x64x192 |
+| 4608 x 128 x 18432 (K doubled) | 4.5 / 9 / 18 | 4 | 10434, 32x64x192 |
+| 6144 x 128 x 10752 | 6 / 12 / 24 | 4 | 10434, 32x64x192 |
+| 9216 x 128 x 12800 | 9 / 18 / 36 | 2 | 10434, 32x64x192 |
+| 6144 x 64 x 10752 (N halved) | 3 / 6 / 12 | 8 | 10514, 16x32x256 |
+
+Each problem's incumbent is its heuristic top-1 under USO=0, pinned by index in every arm. The
+arms are:
+
+- base: USO 0;
+- uso1: USO 1;
+- s2, s4, s8: USO 1 plus a runtime split-K of G (`GemmTuning` splitK; hipblaslt-bench `--splitk`
+  with `--api_method cpp`). The runtime split launches and times like the regenerated GSU
+  solution (`notes/uso-column-mode.md` 5.4(d)).
+
+Probe, configuration only, no timing (`bench/gfx1201/graph_mag_split.sh --phase probe`, parsed
+fail closed into `data/graph_mag_split_probe_gfx1201.csv`):
+
+- every arm launches the pinned GEMM with split word = G and its sizes and strides equal to the
+  problem;
+- USO 1 clears the stagger triple;
+- G > 1 adds exactly one `PostGSU{G}_VW4` launch, whose gsu, sizes and workspace strides match;
+- the split grid is G x the base grid;
+- every arm passes `--verify_strict` (CPU reference). That is a correctness guard, not a
+  determinism claim.
+
+### 5.4 Timing and reduction (predeclared)
+
+`graph_mag_split.sh --phase time --rep r`, r = 0..3. Each repeat takes one gpu-lock hold per
+problem and makes 12 hipblaslt-bench calls (adaptive: 150 ms target, 800 ms cap) in the order
+base uso1 s2 s4 s8 s8 s4 s2 uso1 base nA nB, where nA and nB are base.
+
+Per repeat:
+
+- an arm's time is the geometric mean of its two slots' `mean_us`;
+- an arm's delta is T_arm / T_base - 1;
+- the null is T_nB / T_nA - 1.
+
+Per cell:
+
+- the delta is the median over repeats;
+- the floor is max(median |null|, MAD of the per-repeat deltas).
+
+A problem is retained if:
+
+- all 4 repeats are complete;
+- every call exits 0 on the pinned index and kernel, with the split column = G and the problem
+  row exact;
+- its median |null| is <= 3%.
+
+A slot with cv > 0.20 is reported, not dropped.
+
+### 5.5 Scoring (predeclared)
+
+- **Primary.** For each frozen arm (E0 or E1, by constant set, structure or anchored): the
+  median |log((100+p)/(100+m))| over the 28 cells (7 problems x uso1, s2, s4, s8) and over the
+  21 split cells, each against zero on the same cells, plus Spearman and a per-problem view.
+  E1 "fixes the tier blind spot" only if it beats E0 on the split cells, in the anchored arm,
+  under both constant sets.
+- **Cliff hypotheses.** For each problem, find the doubling with the largest
+  d_G = ln T(sG) - ln T(sG/2), with s1 = uso1.
+  - H-tier: that doubling is the L2 onset. On 1792x128 (no onset) no doubling adds more than
+    10%.
+  - H-g8: it is G=8 on every problem.
+  - K pair (4608x128): the cliff increment in us is equal under H-tier and doubles under a
+    main-loop cost.
+  - N pair (6144): H-tier moves the onset from 4 to 8.
+  - Each hypothesis is scored by the number of problems it gets right.
+
+### 5.6 After scoring
+
+This is the identification step that deliverable 3 asks for: launch_us and split_wg_cost are
+WEAK on two problems.
+
+1. Choose the model, E0 or E1, by the 5.5 result, not by the fit.
+2. Fit split_wg_cost, launch_us and reduce_eff on these cells only, with LOPO over problems.
+3. Freeze held-out prices for the 12 option_b evaluation rows before scoring them against zero,
+   phase 1's LOCO and the frozen section-2 prices.
+
+### 5.7 What counts against the graph
+
+- If E1 is not better than E0, the reduction tier is not where the option-B error lives.
+- If both cliff hypotheses fail, the step is neither a tier crossing nor a property of g.
+- If the fit's LOPO does not beat zero, the split constants stay unidentified and option-B
+  prices stay rank only.
