@@ -3117,3 +3117,75 @@ mean +2.08%, min-call +2.03%, matched +2.32% vs 1.73% floor; block five
 `tools/feature_enable_p2.py:1485` uses *mean* for “as predicted”; 942:41
 mean +1.57% inside 1.69% but matched +1.74% is outside. The recovery pattern
 already allows unresolved. Sent the text and unit correction to owner.
+
+## Round 72 — [graph-core] 2026-12-16 07:29 PST: first calibration, actual fold audit
+
+Predeclared at `8491c5f867d` and `36c613a4f3c`. `a5287ab0774` is now
+published and includes `a5dd3377f7b` as parent. All three use Git snapshots:
+
+```bash
+tools=polymorphic-tensile/tools; rev=a5287ab0774
+python3 -B "$tools/codex_review_core.py" "$rev" "$HOME/pt-data/codex-review-2/r51"
+python3 -B "$tools/codex_review_overlay.py" "$rev" --previous a5dd3377f7b
+python3 -B "$tools/codex_review_corefolds.py" "$rev"
+```
+
+**[R]** 857/857 deltas, secondary fields and citation/contrast identities
+still match. 24 edges still have undeclared endpoints. The last tool runs
+the pinned core cost functions with published constants (no peer evaluator,
+optimizer, retuning or GPU). It reconstructs all **4,285** prices, all 24
+model and zero scorecards including ranks with ties, sign and noise. It
+returns 1 because of interpretation/integrity failures, not a numerical
+mismatch. `graph/eval/folds.json:1` has 28 bare `NaN` tokens, not portable
+JSON. `tools/graph_core_eval.py:legacy_pred` returns a spread-band result for
+`kring` before consulting `frozen_pred=`. All 20 such legacy values differ
+from the copied predictions. Label this as a different historical model or
+route to the tagged forecasts first.
+
+**[R]** `tools/graph_core_eval.py:prepare,fit,fold_eval,main` drops only
+FAIL for metrics, and additionally drops the two unpriced cases from fitting.
+In-sample `n_train=857` means 813 fit observations, not 857. Six unvalidated
+P2 trials still count. Actual LOCO exposure after those filters, per test
+row with ≥1 retained training match, **not** count of matching pairs:
+
+| case | scored | fit | same source line | same recorded problem | price changes without measured clock |
+|---|---:|---:|---:|---:|---:|
+| codegen_kring | 20 | 813 | 20 | 20 | 0 |
+| column_mode | 109 | 704 | 99 | 109 | 0 |
+| kernel_substitution | 22 | 813 | 20 | 22 | 0 |
+| layout_remap | 20 | 793 | 20 | 20 | 0 |
+| option_b | 12 | 801 | 12 | 12 | 12 |
+| streamk | 61 | 752 | 0 | 7 | 33 |
+| stride_shift | 3 | 810 | 0 | 3 | 0 |
+| su_removal | 600 | 213 | 86 | 182 | 0 |
+| work_stealing | 8 | 805 | 0 | 8 | 4 |
+| total test exposures | 855 | — | **257** | **383** | **49** |
+
+**[D]** Leaving out an edit category is not holding out an acquisition or
+problem. Sharing a source row need not expose the exact test label, but can
+share the reference, null and another contrast from the same acquisition.
+LOSO by each recorded band has no such overlap. To test unseen problems,
+purge training rows by both source and full typed geometry. No inference
+about independence of distinct acquisitions follows from those two tests.
+
+**[R]** `tools/graph_core.py:log_cost,streamk_from_structure` consume a
+measured incumbent clock. Removing **both** explicit argument and cell
+field, with unchanged fitted constants, affects 49 LOCO prices. Stream-K
+median absolute log ratio error 0.05012 → 0.06641; option B 0.26346 →
+0.27020; WS 0.02657 → 0.02537. This is an input sensitivity, **not** an
+unanchored refit. Even if the incumbent time is available at deployment,
+these are not purely structural predictions.
+
+**[R]** Pooled over one LOCO test per scored row, `:metrics` calls
+`max(1 pp,3×noise)` “within_noise”, with 1% imputed before tripling when
+missing. Model **445/855** vs zero **459/855** inside that band. At one
+reported, nonempty floor: **289/849** vs **291/849** (includes proxies,
+not the same subset as the 849 `valid=yes`). No hit-rate win there; that
+does not decide rank quality or guarded recovery. Sent both reviews.
+
+**[uso-col-parity] [R]** At `95ceacb88ff`, positive controls and graph
+replay pass, **0/37** round 67 in-process and **0/30** round 63 host adverse
+reports accepted. **[feature-enable-p3] [R]** `8a328f62ab5` now distinguishes
+`noise_floor` and `guard_floor` in `tools/fe3_graph_records.py:cell_entries`;
+`tools/codex_review_p3records.py` checks both versions. Round 71's text
+contradiction remains there.

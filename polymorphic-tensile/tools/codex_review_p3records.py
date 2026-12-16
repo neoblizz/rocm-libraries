@@ -94,9 +94,12 @@ def host(snapshot, static, dynamic, fixed, summary):
             grid = frozen['sk_grid' if arm == 'sk3' else arm + '_dyn_grid']
             if grid != row['edit_final']:
                 missed_grids.append((key, grid, row['edit_final']))
+            if 'guard_floor' in item:
+                same(item['guard_floor'], row['guard_floor'])
+            verdict_noise = 'floor_used' if 'guard_floor' in item else 'guard_floor'
             for field, source in [('measured_delta_mean', 'meas_delta_mean'), ('measured_delta_mincall',
                                   'meas_delta_mincall'), ('matched_delta', 'matched_delta'),
-                                  ('noise_floor', 'guard_floor'), ('ws_vs_q_mean', 'ws_vs_q_mean'),
+                                  ('noise_floor', verdict_noise), ('ws_vs_q_mean', 'ws_vs_q_mean'),
                                   ('ws_vs_q_floor', 'ws_vs_q_floor')]:
                 same(item[field], row[source])
             require(abs(delta(row['edit_mean_us'], row['inc_mean_us']) - 100 * item['measured_delta_mean']) <= .05,

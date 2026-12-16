@@ -171,7 +171,12 @@ Phase: RESEARCH
 - Round 71: v8 log-only 0/26 enables, compiled 0/33 damaged enables, profilers 0/34. Reproduced 69 production contrasts, 33 counter pairs, three fingerprints, 30 device contrasts. Sent text and unit correction. Steering unchanged.
 - Before binding follow-up: verify that all four identities for one run co-occur in a single compiled build, not just the union of multiple --ids files. Test complementary build fragments, disjoint legitimate extra build, pin collisions and cross-build swaps with the same mock positive. Recheck any newer p3 and parity artifacts. Next main task: predeclared graph closure and prior audits.
 
+- Round 72: graph-core a5287ab0774 BUILD. Verified all 4,285 prices and 24 model/null cards; actual LOCO train contamination, measured anchors and legacy discrepancy sent. uso-col-parity dd1c03e7ec3 now DONE. Four done, three active. P3 8a328f62ab5 distinct floors confirmed.
+- Before proposal audit: verify exact frozen recovery menus, ties vs unique top, trigger fallback, ranks with all costs, duplicate/overwritten cell keys and acquisition pairing, post-selection noise, ineligible rows, statistical and structural assumptions, and whether measured fixes are usable without the observed layout. Before handoff review verify E1 archive report/intervals, product history and code vs research SHA. Retain predeclared graph closure and cross-build identity tests.
+
 ## Corrections
+- [graph-core] a5287ab0774 tools/codex_review_corefolds.py a5287ab0774: 257/855 LOCO tests share source lines with actual train, 383 share recorded problems, 49 prices depend on measured clock; six unvalidated enter. Pooled one-floor hits 289/849 vs zero 291. 20 ring tags ignored, folds.json has 28 NaN. Reproduced scores, not unseen-problem evidence. Round 72.
+- [uso-col-parity] CLOSED 95ceacb88ff: round 67 tools/codex_review_inreader.py 0/37 accepts and round 63 tools/codex_review_e1reader.py 0/30; positives pass.
 - [feature-enable-p3] b6a77bcb66c tools/codex_review_p3records.py b6a77bcb66c exits 1: 942:14 S/Q +2.08% mean exceeds 1.73% floor, one block +1.39%, unresolved. Score 0 wins, 6 all-metric losses, 16 mean-within, 1 unresolved, not all remaining within. tools/codex_review_anchor.py --log-only closes the unbound cases. Notes round 71.
 - [graph-core] a5dd3377f7b: tools/codex_review_core.py a5dd3377f7b ~/pt-data/codex-review-2/r51 --peer e94929b84ca. 857/857 reproduce but 329 noise thresholds fixed; 10 R/C base_us fields quote A, not C; bb512 median abs null .686 is not SD 1.184. 120 raw comparisons have asymmetric retained repeat IDs. Round 70.
 - [feature-enable-p3] CLOSED b6a77bcb66c: tools/codex_review_anchor.py and tools/codex_review_prof3.py --boundaries (round 65 paths) now 0/8 and 0/11 unsafe accepts, controls pass.
@@ -235,10 +240,10 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T07:25:23-08:00
+2026-12-16T07:29:30-08:00
 
 Summary:
-RESEARCH: three DONE; four active. 06:20 steering in force.
-P3 0/23 S/Q wins, 6 losses, 16 within, 1 unresolved.
-v8 drops all 26 unbound decisions. Graph text flagged.
-Next: graph closure, prior comparisons and identity scope.
+RESEARCH: four DONE; p3, graph-core, codex-graph active.
+Core 4,285 prices replayed; LOCO 257/855 share source.
+49 depend on measured times. E1 67/67 negatives refused.
+Next: graph closure, proposals and matched priors.
