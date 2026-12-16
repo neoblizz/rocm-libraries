@@ -2390,9 +2390,60 @@ def check_predicates(preds, cell):
         elif key == "mapping_in":
             if int(cell.get("mapping", 0) or 0) not in want:
                 fails.append(f"incumbent StaggerUMapping {cell.get('mapping', 0)} not in {want}")
+        elif key == "SU_eq":
+            if int(cell.get("SU") or 0) != want:
+                fails.append(f"shipped StaggerU {cell.get('SU')} != {want}")
+        elif key == "SU_gt":
+            if int(cell.get("SU") or 0) <= want:
+                fails.append(f"shipped StaggerU {cell.get('SU')} <= {want}")
+        elif key == "shift_eq":
+            if int(cell.get("shift") or 0) != want:
+                fails.append(f"stride shift {cell.get('shift')} != {want}")
+        elif key == "fusedA2A_ne":
+            if want and cell.get("fusedA2A") not in (None, "", 0, False, "0"):
+                fails.append("fused A2A launch")
+        elif key == "persistent_ne":
+            if want and (cell.get("persistent") not in (None, "", 0, False, "0") or
+                         cell.get("TPS") == "SK"):
+                fails.append("persistent launch")
+        elif key == "sum_idx_eq":
+            if int(cell.get("n_sum_idx") or 1) != want:
+                fails.append(f"{cell.get('n_sum_idx')} summation indices != {want}")
         else:
             fails.append(f"unknown predicate {key!r} (fail closed)")
     return fails
+
+
+# the cell fields each guard clause reads; a guard clause on a field the cell does not state is
+# UNKNOWN, never a pass (Codex 09:50: absent host fields are not dispatch proof)
+GUARD_FIELDS = {"single_problem": ("grouped",), "arch_in": ("arch",), "dtype_in": ("dtype",),
+                "N_in": ("N",), "batch_eq": ("batch",), "GSU_eq": ("GSU",), "TPS_ne": ("TPS",),
+                "K_mod_DU_eq": ("K", "DU"), "MT_eq": ("MT0", "MT1"), "MK_in": ("M", "K"),
+                "tiles1_eq": ("N", "MT1"), "trans_eq": ("transA", "transB"),
+                "dtypeB_same": ("dtypeB",), "DU_eq": ("DU",), "WGM_eq": ("WGM",),
+                "mapping_in": ("mapping",), "SU_eq": ("SU",), "SU_gt": ("SU",),
+                "shift_eq": ("shift",), "fusedA2A_ne": ("fusedA2A",),
+                "persistent_ne": ("persistent",), "sum_idx_eq": ("n_sum_idx",)}
+
+
+def check_guard(preds, cell):
+    """Three-valued handoff-guard check: (failed clauses, unknown clauses).  A clause whose
+    fields the cell does not state is unknown; unknown keys fail closed."""
+    fails, unknown = [], []
+    for key, want in (preds or {}).items():
+        if key.startswith("note"):
+            continue
+        flds = GUARD_FIELDS.get(key, ())
+        missing = [f for f in flds if cell.get(f) in (None, "")]
+        if key == "trans_eq" and any(cell.get(f) not in (None, "", w)
+                                     for f, w in zip(flds, want)):
+            fails.append(f"layout {cell.get('transA', '?')}{cell.get('transB', '?')} != "
+                         f"{''.join(want)}")        # a stated field already violates it
+        elif key in GUARD_FIELDS and missing:
+            unknown.append(f"{key}={want!r}: the cell does not state {', '.join(missing)}")
+        else:
+            fails += check_predicates({key: want}, cell)
+    return fails, unknown
 
 
 def final_action(cell):
@@ -2467,10 +2518,10 @@ def pattern_lookup(base_cell, trigger, requirement="both", k=None, exclude=(),
         unpriced = bool(pat.get("unpriced"))
         not_applicable = check_predicates(pat.get("applicability"), base_cell)
         guard = pat.get("handoff_guard")
-        guard_fails = None
+        guard_fails = guard_unknown = None
         if guard:                        # shape clauses AND the pattern's own applicability
-            guard_fails = check_predicates(guard.get("predicates"), base_cell) + \
-                [f"not applicable: {x}" for x in not_applicable]
+            guard_fails, guard_unknown = check_guard(guard.get("predicates"), base_cell)
+            guard_fails += [f"not applicable: {x}" for x in not_applicable]
         handoff_fa = None
         if guard and not guard_fails:
             gedit = guard.get("edit") or (pat["compensation"]["edit"]
@@ -2484,8 +2535,10 @@ def pattern_lookup(base_cell, trigger, requirement="both", k=None, exclude=(),
                     guard_fails = [f"handoff action not defined here: {ex}"]
         common = {"pattern": pat["id"], "needs": needs, "costs": pat.get("costs"),
                   "not_applicable": not_applicable,
-                  "handoff_guard_shape_match": (None if guard is None else not guard_fails),
+                  "handoff_guard_shape_match": (None if guard is None else False if guard_fails
+                                                else "unknown" if guard_unknown else True),
                   "handoff_guard_fails": guard_fails,
+                  "handoff_guard_unknown": guard_unknown,
                   "handoff_guard_unverified": (guard or {}).get("unverified", []),
                   "handoff_final_action": handoff_fa, "handoff_same_final_action_as": None,
                   "measured_support": _measured_support(pat, base_cell),
@@ -2850,6 +2903,20 @@ def cmd_check(a):
         e1_start_count(dict(g70, M=1024, N=2048, MT0=128, MT1=128)), None)
     rep("USO2 trigger: the column rewire is not repeated as its own compensation",
         any(r["edit"] == "add_node(USO,mode=2)" for r in u2["ranked"] + u2["excluded"]), False)
+    # Codex 09:50: three-valued guards; explicit E1g negatives fail, unstated host fields are
+    # unknown, and only a fully stated cell is a shape match
+    full = dict(g70, grouped=False, GSU=1, TPS="DP", fusedA2A=0, persistent=0, n_sum_idx=1)
+    e1g = []
+    for kw in ({}, {"fusedA2A": 1}, {"persistent": 1}, {"n_sum_idx": 2}, {"mapping": 0}):
+        r = {x["pattern"]: x for x in pattern_lookup(dict(full, **kw), "add_node(USO,mode=2)",
+                                                      "col", kk, available=())}
+        e1g.append(r["graph-core-uso2-keep-start-count"]["handoff_guard_shape_match"])
+    r = {x["pattern"]: x for x in pattern_lookup(g70, "add_node(USO,mode=2)", "col", kk,
+                                                  available=())}
+    e1g.append(r["graph-core-uso2-keep-start-count"]["handoff_guard_shape_match"])
+    rep("E1g guard: stated cell matches; fused A2A / persistent / two sum indices / mapping 0 "
+        "fail; unstated host fields are unknown", e1g, [True, False, False, False, False,
+                                                        "unknown"])
     # codex-review-2 09:16: atomic / unresolved accumulation earns no uniformity axis
     accs = []
     for kw in ({"GSU": 4, "GA": 0}, {"GSU": 4}, {"GSU": -1, "GA": 0}, {"GSU": 4, "GA": 9},

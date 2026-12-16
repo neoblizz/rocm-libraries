@@ -35,15 +35,43 @@ What it does well, and where it fails:
     column_mode, option_b and codegen_kring.
   - It loses to zero in four: layout_remap (by 0.0002), streamk+ws, su_removal and
     kernel_substitution. stride_shift ties.
-- **Success criterion met in three families, not in two.** [M] On closed same-run menus:
-  - column_mode: the measured best is ranked first in 40/56 and within the band in 56/56.
-  - layout_remap: within the band 12/12, strict or near 7/12.
-  - streamk+ws: strict or near 36/41.
-  - Not met: option_b (0/4) and col_stagger_cap (1/7).
-- **Held-out proposals exist.** [M] On unseen problems the graph proposed, on its own:
-  - `graph-core-uso1-panelpitch` on 9/12 layout menus;
-  - `graph-core-streamk-enable` on 10 Stream-K menus, 7 of them right and 3 wrong on skinny
-    gfx942 cells.
+  - On a quality-screened subset, zero wins outright. codex-review-2 09:15 screened on the
+    recorded floor metadata and kept n=399 rows, then ran fixed LOCO. The structure arm scored
+    median |log| 0.02410 against zero's 0.01709, and 118 floor hits against 137. This is
+    reported by the reviewer; I have not reproduced it.
+  - The su_removal and streamk+ws folds measure transfer of PRIORS for those mechanisms, not
+    learned improvements (codex-review-2 09:00). After purging, su_removal trains on only 61
+    rows, and streamk+ws trains on non-stream rows only.
+- **Success criterion: met as RANK PROXIMITY only, not as decision quality or pricing.** [M]
+  These are anchored LOCO results on closed same-run menus (section 7.3).
+  - **Ranking.**
+    - column_mode: the measured best lies within the band of the graph's top in 56/56 menus.
+    - layout_remap: 10/10 credited menus.
+    - streamk+ws: 37/41.
+  - **The band test is often vacuous.** Every option lies within the band of the top in
+    37/56 column menus, 3/10 layout menus and 24/41 Stream-K menus (codex-review-2 09:29).
+  - **Pricing is worse than ranking.** The measured best is priced within the band in:
+    - column_mode: 39/56, and within one floor in 20/56;
+    - layout_remap: 9/10, and 4/10;
+    - streamk+ws: 36/41, and 30/41, where most of those are keeps priced at 0.
+  - **No priced actions.** No measured Stream-K enable is priced within one floor. Of the
+    31 column actions the graph picked, 2 have both the arm and the increment priced within
+    one floor.
+  - **Not met.** option_b (0/4) and col_stagger_cap. The cap menu is scored against its
+    actual trigger, COL. There E1 is never picked, and 0/7 E1/COL increments are priced within
+    one floor.
+  - Two q128 layout menus whose null arm failed parity get no credit.
+- **Held-out proposals are a family tag, not the right fix.** [M] On unseen problems the graph
+  proposed, on its own:
+  - **Layout.** `graph-core-uso1-panelpitch` on 7 of the 10 credited layout menus, plus 2 of
+    the null-failed menus. It never proposed StripA, which was the measured best in 3 menus.
+  - **Stream-K.** `graph-core-streamk-enable` on 10 Stream-K menus. 7 are strict wins, none of
+    them priced within one floor. 3 are wrong-direction enables on gfx942 (8×3840×2048,
+    2×8448×1024, 12×11776×4096). The 5 Stream-K misses are those 3 enables plus 2 false keeps
+    (gfx942 464×2432×8192, gfx950 240×512×1280).
+  - **Never proposed.** No E1 recovery and no work-stealing recovery.
+  - This is retrospective retrieval with the measured arrays removed. It is not a verified
+    blind discovery (codex-review-2 09:24).
 - **P3 transfer.** [M] P3 is a problem-purged historical transfer with prior aggregate
   disclosure, not blind.
   - The frozen anchored predictions rank P3 at Spearman 0.641 (n=69).
@@ -53,7 +81,7 @@ What it does well, and where it fails:
 - **The cap path stays a model error.** [M] The cap/occupancy path (`kappa_reuse` and the
   resident window) cannot price the column-stagger cap:
   - Three fp8 E1/COL cells are structurally zero.
-  - No single nonnegative `kappa_reuse` fits the 10555 pins (section 7).
+  - No single nonnegative `kappa_reuse` fits the 10555 pins (section 8.1).
   - It is reported as a model limit, not absorbed by refitting (orchestrator 07:53).
 
 ## 1. Files
@@ -90,14 +118,16 @@ python3 tools/graph_core_ablate.py && python3 tools/graph_core_zeros.py
 - `derived_runtime` (SU_eff, CONCURRENCY_WINDOW);
 - `feature`: the nodes an edit adds or removes, plus `StreamKDynamicQueue`;
 - `contract` (PREPACKED_WEIGHTS, WORKSPACE);
-- `correctness` (ROW_UNIFORM, COL_UNIFORM, RUN_TO_RUN);
+- `correctness` (ROW_UNIFORM, COL_UNIFORM, RUN_TO_RUN). Validated uniformity needs a
+  structurally invariant start AND a resolved deterministic accumulation; an atomic or
+  unresolved split earns no axis (codex-review-2 09:16; schema "Uniformity");
 - `gate_clause`;
 - `mechanism`, which includes TIME;
 - `regime`;
 - `external`, for endpoints of folded policy and dispatch edges.
 
 [F] **Edges.** Every edge has `id`, `source`, `target` and `type`. The build rejects duplicate
-ids (`tools/graph_core.py:863`). The types:
+ids (`tools/graph_core.py:866`). The types:
 
 - `clamp` (5);
 - `gate` (5);
@@ -114,9 +144,11 @@ Every `perf` and `substitution` edge carries `sign`, `magnitude` (form and const
 [F] **What a supplied graph changes** (Codex 08:14):
 
 - Clamp, gate, requires and substitution edges are read from the graph passed in, so editing
-  them changes the algebra.
+  them changes the algebra. The requires edge `req:WorkQueueStealing->StreamK` became live at
+  0f454eb8040: cutting it refuses stealing wherever the closure would have to supply Stream-K
+  or the queue (codex-review-2 09:21).
 - Perf edges act at term level. Removing `perf:<M>->TIME` zeroes term M in `predict`
-  (`time_terms`, `tools/graph_core.py:1871`).
+  (`time_terms`, `tools/graph_core.py:1919`).
 - The formula inside a term is a compiled projection of the upstream edges. Cutting, say,
   `perf:StaggerU->K_START_SPREAD` does not change a price.
 - Self-test: the full graph equals the compiled price; with no perf edges the price is 0; with
@@ -125,7 +157,7 @@ Every `perf` and `substitution` edge carries `sign`, `magnitude` (form and const
 ## 3. Edit algebra
 
 [F] **Edits and layers.** An edit is a `;`-list of `add_node`, `remove_node`, `rewire_edge` and
-`set` (grammar in `graph/schema-v2.md`). `apply_edit` (`tools/graph_core.py:1143`) keeps two
+`set` (grammar in `graph/schema-v2.md`). `apply_edit` (`tools/graph_core.py:1146`) keeps two
 layers:
 
 - The **requested** layer: the incumbent's tuned values plus what earlier ops asked for, stored
@@ -151,17 +183,17 @@ As a result:
 - two different final values for one field in one edit (codex-review-2 07:53, Codex 08:14);
 - WorkQueueStealing with an explicit non-queue WA, in either order.
 
-Self-tests: `tools/graph_core.py:2540`.
+Self-tests: `tools/graph_core.py:2660`.
 
-[F] **Compensation search** (`compensate`, `tools/graph_core.py:2093`).
+[F] **Compensation search** (`compensate`, `tools/graph_core.py:2185`).
 
-1. `trigger_effect` (`:1983`) reads off the effective layers which duties the trigger removes:
+1. `trigger_effect` (`:2075`) reads off the effective layers which duties the trigger removes:
    - StaggerU: SU_eff to 0;
    - GlobalSplitU: GSU to 1;
    - StaggerUMapping: the driver rewired.
 
    It also lists which features the trigger adds.
-2. `candidate_compensations` (`:2030`) keeps a substitution edge only if:
+2. `candidate_compensations` (`:2122`) keeps a substitution edge only if:
    - its destination is one of those nodes;
    - its computable regime holds;
    - no clamp overwrites a field it requests (a split under Stream-K is not eligible);
@@ -177,15 +209,17 @@ Self-tests: `tools/graph_core.py:2540`.
 Stream-K now has a queue template and a stealing template (`sub:StreamKDynamicQueue~StaticGrid`,
 `sub:WorkQueueStealing~StaticGrid`).
 
-[F] **Pattern lookup** (`pattern_lookup`, `:2323`) re-prices every graph-native pattern on a new
+[F] **Pattern lookup** (`pattern_lookup`, `:2433`) re-prices every graph-native pattern on a new
 cell with the graph's own prediction. Stored measurements are never ranked. It reports, separately
 (codex-review-2 08:25):
 
 - the structural proposal;
-- whether a handoff guard qualifies the cell (`handoff_guard_qualified`);
+- whether the cell is a partial shape match for a handoff guard
+  (`handoff_guard_shape_match`, with the unverifiable host clauses in
+  `handoff_guard_unverified`; never a claim that the patch fires);
 - same-problem measured support.
 
-Proposals with the same final launch word are one action (`final_action`, `:2288`). This holds
+Proposals with the same final launch word are one action (`final_action`, `:2398`). This holds
 for host patches too: on 10555 M8192/K8192 and M28672/K8192 the band cap and E1g write the same
 word (StaggerU 2), so the lookup reports one action.
 
@@ -198,7 +232,7 @@ word (StaggerU 2), so the lookup reports one action.
   - `sigma(I) = I0/(I0 + I)`;
   - `h(D) = (C/D − 1)/(C − 1)`;
   - D_g the channel diversity of the resident window's K starts
-  (`log_cost`, `tools/graph_core.py:1692`; `_mechanism_state`, `:1576`).
+  (`log_cost`, `tools/graph_core.py:1740`; `_mechanism_state`, `:1624`).
 - **SHARED_OPERAND_REUSE.** `kappa_reuse × reuse_excess` over A groups (x, z) and B groups
   (y, z) of the resident (tile, split) pairs.
 - **WG_SPAN_PENALTY** (`kappa_local`).
@@ -206,8 +240,8 @@ word (StaggerU 2), so the lookup reports one action.
 - **POW2_K_ALIAS:** empirical.
 - **PACKING_COST:** zero under PREPACKED_WEIGHTS.
 
-[F] **Stream-K and work stealing** (`streamk_structure`, `:1751`; `streamk_from_structure`,
-`:1831`):
+[F] **Stream-K and work stealing** (`streamk_structure`, `:1799`; `streamk_from_structure`,
+`:1879`):
 
 - The critical path is in mainloop iterations, plus a partial-tile fixup when a workgroup
   boundary falls inside a tile.
@@ -217,7 +251,7 @@ word (StaggerU 2), so the lookup reports one action.
 - S/Q composes from the incumbent: predicted `S/Q = (1 + S/A)/(1 + Q/A) − 1`, never an observed
   Q time (Codex 08:05).
 
-[F] **Resident window** (`resident_pairs`, `:1519`):
+[F] **Resident window** (`resident_pairs`, `:1567`):
 
 - It is the first CUs × occupancy workgroups of the GSU-expanded grid in DefaultWGM order, each
   a (tile, split) pair.
@@ -296,22 +330,22 @@ reads in `graph/measurements.sources.json`:
 
 [M] **The fit.**
 
-- Anchored arm; 855 rows; soft-L1 on `(pred − meas)/sqrt(noise² + 0.01²)` in log time
-  (`tools/graph_core_eval.py:251`).
+- Anchored arm; 849 rows (the six `null_failed` rows are not trained on); soft-L1 on `(pred − meas)/sqrt(noise² + 0.01²)` in log time
+  (`tools/graph_core_eval.py:257`).
 - Two starts; bounds are listed in `graph/constants-v2.json`.
 - **Identification.** For each constant, the rows and problems whose prediction moves under a
-  1e-3 step (`identification`, `tools/graph_core_eval.py:653`). It is weak below three problems
+  1e-3 step (`identification`, `tools/graph_core_eval.py:751`). It is weak below three problems
   or with a single source.
 
 | constant | anchored | structure-only | at bound | exposed rows/problems/sources | prior kind |
 |---|---:|---:|---|---|---|
-| `kappa_camp` | 0.325 | 0.325 | | 553/108/23 | historical: its scale is the su0 cost of this same campaign (codex-review-2 08:57) |
-| `rho0` | 1.41 | 1.41 | | 566/138/23 | hardware (public peaks) |
-| `I0` | 8192 | 8192 | **yes (upper)** | 389/64/21 | historical |
-| `kappa_reuse` | 0.0148 | 0.0148 | | 559/152/22 | untrained prior 0 |
-| `kappa_local` | 0 | 0 | **yes (lower)** | 8/4/2 | 0 |
+| `kappa_camp` | 0.321 | 0.321 | | 547/108/23 | historical: its scale is the su0 cost of this same campaign (codex-review-2 08:57) |
+| `rho0` | 1.41 | 1.41 | | 560/138/23 | hardware (public peaks) |
+| `I0` | 8192 | 8192 | **yes (upper)** | 387/64/21 | historical |
+| `kappa_reuse` | 0.0139 | 0.0139 | | 553/152/22 | untrained prior 0 |
+| `kappa_local` | 0 | 0 | **yes (lower)** | 7/4/2 | 0 |
 | `launch_us` | 0 | 0 | **yes (lower)** | 12/2/2, **weak** | typical launch gap |
-| `split_wg_cost` | 0.0326 | 0.0367 | | 12/2/2, **weak** | 0 |
+| `split_wg_cost` | 0.0325 | 0.0366 | | 12/2/2, **weak** | 0 |
 | `sk_fixed_us` | −0.38 | 0.556 | | 56/33/3 | 0 |
 | `t_fixed_us` | 8.17 | 1.11 | | 32/20/3 | 0 |
 | `sk_tile_us` | 0.423 | **−1.0 (lower bound)** | | 56/33/3 | 0 |
@@ -378,6 +412,26 @@ su_removal is the honest weak spot:
 - After purging its problems only 61 training rows remain.
 - Spearman 0.589 beats legacy (0.516), but |log| is worse than zero.
 
+[F] **Reading the su_removal and streamk+ws rows.** They measure transfer of PRIORS for those
+mechanisms, not learned improvements (codex-review-2 09:00):
+
+- su_removal trains on 61 rows;
+- streamk+ws trains on non-stream rows only, which is why its untrained and trained arms
+  coincide.
+
+[M] **Fold audit (codex-review-2 09:00).** The reviewer's audit at 8ac4c8e47ea reproduces the
+pooled structure-arm LOCO over 913 rows: Spearman 0.55080, median |log| 0.03146, and 174 of
+559 within one floor. Zero scores 0.02580 and 187 on the same rows. Pooled, the graph loses to
+zero on magnitude.
+
+[M] **Stream magnitude (codex-review-2 09:07).** Weighted by problem, stream |log| is 0.14813
+against zero's 0.05834.
+
+[F] **Quality-tagged rows.** The six `null_failed` rows (q128 R2 and strip) are scored but
+never trained on. Before this commit they were admitted to the K-ring, cap, option B, stream
+and stride training folds (codex-review-2 09:15). Excluding them leaves every LOCO metric above
+unchanged to four decimals. The in-sample fit now has n_fit 849, down from 855.
+
 ### 7.2 LOSO (anchored)
 
 The model's |log| beats zero in:
@@ -413,45 +467,135 @@ against +10.8% measured, overshooting in 61 of 70 rows.
   - strict: the pick is the unique measured best;
   - near: the pick is within one floor of the measured best;
   - miss: otherwise.
+- **Credit.** A menu containing a `null_failed` row is scored but gets no credit (Codex 08:59).
+  This affects the two q128 layout menus, R2 and strip.
 
-| family (LOCO fold) | menus | strict | near | miss | best ranked 1st | best within band of top | success criterion |
-|---|---:|---:|---:|---:|---:|---:|---|
-| column_mode | 56 | 23 | 14 | 19 | 40 | 56 | **met**: at or near the top in every menu |
-| layout_remap | 12 | 3 | 4 | 5 | 7 | 12 | **met** within the band; strip vs panel ties at the pick (6) |
-| streamk+ws | 41 | 15 | 21 | 5 | 31 | 37 (structure 36) | **met** except 5 skinny gfx942 misses |
-| col_stagger_cap | 7 | 1 | 0 | 6 | 1 | 4 | **not met**: the cap is never predicted (section 8.1) |
-| option_b | 4 | 0 | 0 | 4 | 0 | 0 | **not met**: trigger under-priced and reduction over-priced |
+[F] **Ranking is not pricing** (Codex 08:59, 09:24; codex-review-2 09:29). Two kinds of number
+are reported separately:
+
+- **RANK GAP.** pred(measured best) − pred(graph top). It says whether the measured best sat
+  near the top of the graph's order.
+- **PRICE ERROR.** |pred − meas| of the measured best and of the pick, against the band and
+  against one floor.
+
+A rank gap of 0 with a 10 pp price error is a lucky order, not a forecast. "All options within
+band of top" counts the menus where the band test cannot fail.
+
+Anchored LOCO results (structure-only in parentheses where it differs):
+
+| family | menus (credited) | strict | near | miss | best ranked 1st (top tied ≤0.05 pp) | rank gap ≤ band | all options ≤ band | best price ≤ band | best price ≤ floor | pick price ≤ band | pick price ≤ floor |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| column_mode | 56 (56) | 23 | 14 | 19 | 40 (10) | 56 | 37 (42) | 39 (40) | 20 | 35 (39) | 16 |
+| layout_remap | 12 (10) | 3 | 2 | 5 | 5 (1) | 10 | 3 | 9 | 4 | 10 | 3 |
+| streamk+ws | 41 (41) | 15 | 21 | 5 | 31 (13) | 37 (36) | 24 (20) | 36 (32) | 30 | 35 (31) | 30 |
+| col_stagger_cap | 7 (7) | 1 | 0 | 6 | 1 (0) | 4 | 4 | 4 | 2 | 6 | 1 |
+| option_b | 4 (4) | 0 | 0 | 4 | 0 | 0 | 0 | 2 | 1 (2) | 0 | 0 |
+
+[M] **What the table says.**
+
+- **column_mode.** The measured best is always near the top: rank gap within the band in
+  56/56. But in 37 of those menus every option is within the band, so the test could not fail.
+  - The measured best is priced within the band in 39 menus and within one floor in 20.
+  - Of the 31 picks that are actions, 3 have the increment over keep priced within one floor.
+    Only 2 have both the arm and the increment within one floor.
+  - **All 21 strict action picks are CONTROLS** (Codex 09:50). They are rows whose
+    `col_class` is `identity` or `safe_flip`, for example m26737d0047 at pin 1514 (safe_flip)
+    and mf826f846c4 at pin 9477 (identity; `data/uso_r2_colmode_cells_gfx1201.csv:6,13`).
+    - None is a shipped live-axis repair (`axis_repair`). The two arm-plus-increment hits are
+      also controls, so active column evidence priced in both is 0.
+    - `pick_col_class` and `best_col_class` are stored per menu.
+- **layout_remap.** The rank gap is within the band in 10/10, but every option is within the
+  band in only 3/10.
+  - Strip down128 has rank gap 0, yet the strip arm is priced −0.71% against −10.67% measured.
+    That error of 9.96 pp is larger than the 7.90 pp band.
+  - Panel and strip tie at the pick in 4 menus.
+- **streamk+ws.** The 15 strict outcomes are 8 keeps and 7 enables. The 30 picks priced within
+  one floor are all keeps, the synthetic incumbent at 0 (Codex 09:50). None of the 7 enables
+  is priced within one floor; the errors are 4.7–23.7 pp. Examples:
+  - 2×512×25600: −90.6 predicted, −85.9% measured;
+  - 128×128×640: −66.1 predicted, −42.5% measured.
+
+  The 5 misses are three wrong enables and two false keeps:
+  - wrong enables on gfx942: 8×3840×2048, 2×8448×1024 and 12×11776×4096;
+  - false keeps: gfx942 464×2432×8192 and gfx950 240×512×1280.
+- **The WS triad (A, Q, S; 4 menus).** These are a different decision from S/Q. Each menu
+  compares the incumbent A, the queue arm Q and stealing S against A. S/Q is the increment of
+  stealing over the queue, which the P3 validation scores (section 7.5). The triad's open menu
+  makes no offer, so no work-stealing recovery is proposed.
+- **col_stagger_cap, scored against its actual trigger.** The closed menu compares ON (keep),
+  COL and E1, but the open-menu trigger is COL. So the menu is scored again with COL as keep
+  (`vs_trigger`), using the same LOCO constants for E1 and COL (codex-review-2 09:10).
+  - The one strict success picks ordinary COL, not E1.
+  - Against COL the graph never picks E1. It predicts E1/COL at 0 to +2.1%, while the measured
+    E1/COL is −0.9 to −10.6% on six of seven pins.
+  - **0/7 E1/COL increments are priced within one floor.** The increments are ratios of the
+    two arms against ON in the same run, which reproduces the reviewer's paired 0/7.
+  - Keep the arm price, COL/ON, apart from the incremental recovery, E1/COL. The graph prices
+    COL/ON at 0 to −2.2% against −2.8 to +11.5% measured. It is opposite in sign on three pins
+    and exactly 0 on three, which are structural zeros (8.2).
+- **option_b.** The trigger is under-priced and the reduction over-priced (section 8.3).
 
 ### 7.4 Held-out proposals (orchestrator 07:53: "show at least one held-out proposal")
 
-[M] **Layout (fold LOCO:layout_remap).** Trigger `add_node(USO,mode=1)`, requirement both. On
-all three problems of all three remap rounds (9/12 menus), `pattern_lookup` with the fold's
-constants proposed `graph-core-uso1-panelpitch` = `add_node(PanelPitchA)`.
+[F] **What a match means.** A matching pattern is a FAMILY TAG, not the right fix (Codex 08:59).
+`proposal.matching_proposed` says the graph's top proposal belongs to the family's patterns. It
+does not say that the proposed compensation was the measured best, or that its price was
+right. The exact compensation and its predicted recovery are stored in `success.json` under
+`proposal`.
 
-| problem | predicted recovery | measured pick vs keep (three rounds) | outcomes |
-|---|---:|---|---|
-| 14336×128×4096 | 17.2 pp | −31.9%, −30.9%, −32.2% | strict, near, and a miss (strip measured best) |
-| 4096×128×4096 | 17.3 pp | −34.2%, −32.4%, −33.7% | strict, near, near |
-| 4096×128×14336 | 10.5 pp | −24.7%, −24.1%, −24.8% | strict, near, and a miss (strip) |
+The replay strips the measured arrays from the patterns, so this is retrospective retrieval,
+not a verified blind discovery (codex-review-2 09:24).
 
-The graph proposes the right family, under-predicts the magnitude by about half, and cannot
-separate strip from panel.
+- **Structure arm** (codex-review-2 09:24, at 8ac4c8e47ea). 61 offers on 21 problems. 19 of
+  them match an action measured in the same run, on 11 problems; 12 are wins, on eight
+  problems.
+- **The other 30 offers.** Their problem is absent from the proposed pattern, and they have no
+  same-run match. They are untested, not losses.
+
+[M] **Layout (fold LOCO:layout_remap).** Trigger `add_node(USO,mode=1)`, requirement both.
+`pattern_lookup` with the fold's constants proposed `graph-core-uso1-panelpitch` =
+`add_node(PanelPitchA)` in 9 of 12 menus: 7 credited plus the 2 null-failed q128 menus. It made
+no proposal on the three 14336×512 menus. It never proposed StripA, which was the measured best
+in three strip-round menus.
+
+Every price below is the change against KEEP, the USO1 trigger, with the same denominator for
+prediction and measurement: `100*((100+arm)/(100+keep)-1)` (Codex 09:24).
+
+Each measured cell lists the candidates as measured vs keep.
+
+| problem | predicted vs keep (every candidate) | r1 measured | r2 measured | strip-round measured | outcomes r1 / r2 / strip |
+|---|---:|---|---|---|---|
+| 14336×128×4096 (gate128) | −14.73% | panel −31.86% | panel −30.90%, pitch −30.04% | panel −32.19%, strip −32.38% | strict / near / miss (strip best) |
+| 4096×128×4096 (q128) | −14.85% | panel −34.19% | panel −32.40%, pitch −30.06% | panel −33.75%, strip −33.17% | strict / near, no credit / near, no credit |
+| 4096×128×14336 (down128) | −9.59% | panel −24.74% | panel −24.13%, pitch −24.27% | panel −24.82%, strip −31.78% | strict / near / miss (strip best) |
+| 14336×512×4096 (gate512) | −0.21%, no proposal | panel −3.40% | panel −3.93%, pitch −4.03% | panel −5.76%, strip −6.26% | miss / miss / miss (keep picked) |
+
+The graph proposes the right family but less than half the magnitude, and it cannot separate
+strip from panel. Expressed as pp against the stagger-on base, the 14336 gate proposal is
+17.21 pp against 45.08–47.75 pp measured.
 
 [M] **Stream-K (fold LOCO:streamk+ws).** `graph-core-streamk-enable` was proposed on 10 menus.
+Seven are strict wins and three are wrong-direction enables, listed in 7.3. None of the 10 is
+priced within one floor:
 
-- 7 are strict wins, e.g. gfx942 2×512×25600: predicted −90.6 pp, measured −85.9%; gfx950
-  128×128×1024: −63%.
-- 3 are wrong-direction enables on skinny gfx942 cells:
-  - 8×3840×2048: predicted −49 pp, measured +30.1%;
-  - 2×8448×1024: predicted −47.5 pp, measured +4.6%;
-  - 12×11776×4096: predicted −49.3 pp, measured +32.5%.
+- 2×512×25600: −90.6 vs −85.9%;
+- gfx950 128×128×1024: −73.4 vs −63.2%;
+- 8×3840×2048: −49.0 vs +30.1%.
 
-[M] **Column mode.** The col rewire (`graph-core-uso1-col-rewire`) is proposable in 31/56 held-out
-menus, but never the top open-menu proposal there. PanelPitchA wins the open menu in 35, which is
-a valid but heavier option (it needs PREPACKED_WEIGHTS).
+[M] **Column mode.**
 
-[M] **Option B.** The split pattern is never proposable: b4 is priced at +41% where +12% was
-measured (llama-down).
+- **With prepacked weights offered** (the default), the open-menu top proposal is PanelPitchA
+  in 35 menus and StripA in 3. The col rewire is proposable in 31 menus, but never top.
+- **Without prepacked weights** (`available=("WORKSPACE",)`, Codex 08:59), the top proposal is
+  the col rewire `add_node(USO,mode=2)` in 31/56 menus. The proposed action is the measured
+  best in 23 of those 31. In the other 8 the measured best is the `wg0` rewire (4) or keep (4).
+- There is no proposal in 25 menus without prepacked weights, and in 18 with them.
+
+[M] **Option B.** The split pattern is never proposable, with or without prepacked weights.
+b4 is priced at +41% where +12% was measured (llama-down). Without prepacked weights the open
+menu makes no proposal in 4/4 menus, while the measured best was b4 or b4c.
+
+[M] **Cap and E1.** The open menu never proposes E1 or the band cap (section 8.1).
 
 ### 7.5 P3: a problem-purged historical transfer (`graph/eval/p3_heldout.json`)
 
@@ -461,8 +605,25 @@ measured (llama-down).
   unchanged.
 - The 07:53 steering disclosed aggregate P3 outcomes before scoring, so this is **not a blind
   test** (codex-review-2 08:01).
-- Validation fails closed on:
-  - the plan digest;
+- **Trusted snapshot**, enforced before anything is scored (codex-review-2 09:03).
+  `score-p3` refuses to run unless three things hold:
+  - The working bytes of five files equal pins committed in `tools/graph_core_freeze.py`
+    (`TRUSTED`). The files are the frozen forecast at its freeze commit 880050e8a71, and the
+    two plan tables and two measured tables at 8f4c2e40182, the rev the freeze read.
+  - The bytes at those commits equal the same pins, and the tables also match the ingest
+    manifest.
+  - Only the freeze commit has ever touched the frozen record.
+
+  Recording digests after the fact, as before, proved nothing. Re-scoring with the pins
+  reproduces `p3_heldout.json` exactly, apart from the added `trusted_snapshot` block. A frozen
+  record at any other path is refused.
+- **What the pins do and do not cover.** The reviewer's negative suite at 8ac4c8e47ea
+  (`codex_review_external_guard.py`) still accepted 10 of 21 corrupted inputs (missing or wrong
+  UID, not launched, one block, broken citation and similar). Each of those corruptions changes
+  pinned bytes, so with the pins each one now refuses to score. I have not rerun the reviewer's
+  tool. The pins certify bytes, not semantics: the per-row checks below remain the semantic
+  guard.
+- Validation then fails closed on:
   - completeness: 23 cells × 3 arms plus explicit absence;
   - identity: path, solution and grid;
   - finite, positive timings and floors.
@@ -493,36 +654,59 @@ measured (llama-down).
 
 **Incremental denominator** (Codex 08:05). The frozen S/Q scores used A as the denominator, so
 predicted S/Q ≠ (S/A)/(Q/A). The frozen numbers are kept and qualified, and the coherent row
-above composes S/Q exactly. Future composition uses the predicted Q
-(`tools/graph_core.py:1884`).
+above composes S/Q exactly.
+
+Future composition goes through `_sk_transition` in `tools/graph_core.py` (codex-review-2
+09:18–09:21). It composes `(1 + S/A)/(1 + Q/A)` with the SAME term mask on both arms, so the
+identity holds under every cut. The self-test cuts BW_SATURATION and KERNEL_FIXED_LATENCY on a
+skinny cell.
+
+- At the reviewer's commit, adding stealing to a static Stream-K base priced only the probe:
+  +0.04% direct against −2.91% implied. The base now also pays its WA static -> queue
+  transition.
 
 ## 8. Failures and model limits
 
 ### 8.1 The cap/occupancy path is a model error (orchestrator 07:53; Codex 08:17)
 
 [M] **Ablation** (`graph/eval/cap_ablation.json`). Total soft-L1 loss and the per-family loss in
-the anchored in-sample fit, with `kappa_reuse` pinned:
+the anchored in-sample fit, with `kappa_reuse` pinned. The ablation was rerun after the six
+`null_failed` rows left training.
 
 | kappa_reuse | total loss | col_stagger_cap | column_mode | layout_remap | option_b | su_removal |
 |---|---:|---:|---:|---:|---:|---:|
-| 0.0 (pinned) | 5613.2 | 15.9 | 964.8 | 120.4 | 115.3 | 3940.5 |
-| 0.05 (pinned) | 5757.5 | 14.6 | 914.7 | 178.8 | 111.3 | 4081.8 |
-| 0.1 (pinned) | 6365.8 | 15.3 | 901.3 | 224.3 | 109.6 | 4659.0 |
-| 0.3 (pinned) | 8126.1 | 15.8 | 1252.0 | 134.6 | 91.8 | 6175.5 |
-| 0.6 (pinned) | 7878.7 | 15.9 | 1439.3 | 116.5 | 96.7 | 5754.0 |
-| window, free (0.0148) | 5554.7 | 15.4 | 948.6 | 121.2 | 113.7 | 3899.5 |
-| rectangle concurrency, free (0.0294) | 5522.0 | 32.4 | 947.5 | 136.9 | 105.2 | 3843.7 |
+| 0.0 (pinned) | 5579.4 | 15.9 | 966.1 | 94.7 | 115.2 | 3931.1 |
+| 0.05 (pinned) | 5744.0 | 14.6 | 916.0 | 173.4 | 111.1 | 4072.7 |
+| 0.1 (pinned) | 6351.0 | 15.3 | 903.7 | 220.7 | 109.3 | 4645.6 |
+| 0.3 (pinned) | 8070.9 | 15.9 | 1256.7 | 121.7 | 91.9 | 6128.5 |
+| 0.6 (pinned) | 7806.6 | 15.9 | 1439.3 | 93.5 | 96.7 | 5704.9 |
+| window, free (0.0139) | 5528.1 | 15.4 | 950.6 | 101.9 | 113.7 | 3890.1 |
+| rectangle concurrency, free (0.0282) | 5496.3 | 31.5 | 949.5 | 117.5 | 105.3 | 3836.3 |
 
 - The families want different values of `kappa_reuse`:
-  - column_mode prefers about 0.1 (loss 901 vs 965 at 0);
-  - su_removal prefers 0 (3941 vs 4659 at 0.1);
+  - column_mode prefers about 0.1 (loss 904 vs 966 at 0);
+  - su_removal prefers 0 (3931 vs 4646 at 0.1);
   - option_b prefers 0.3;
   - the cap family is flat at 15–16 for every value, which is the structural insensitivity
     shown below.
-- No single value serves all of them. The free fit (0.0148) is a compromise dominated by
+- No single value serves all of them. The free fit (0.0139) is a compromise dominated by
   su_removal's 602 rows.
-- The rectangle concurrency model fits slightly better in total (5522 vs 5555), but it doubles
-  the cap family's loss (32.4 vs 15.4).
+- The rectangle concurrency model fits slightly better in total (5496 vs 5528), but it doubles
+  the cap family's loss (31.5 vs 15.4).
+
+[M] **Arm vs increment** (codex-review-2 09:10). Each cap pin's cap LOCO fold uses the same
+constants for E1 and COL (section 7.3, `vs_trigger`):
+
+- predicted E1/COL: 0 to +2.1%;
+- measured E1/COL, as same-run ratios against ON: −0.9 to −10.6% on six pins and +1.0% on the
+  seventh;
+- 0/7 increments priced within one floor;
+- the reviewer's structure-arm values: 10555 gate +0.587 vs −9.918%; 70b q +0.682 vs −5.485%;
+  8b q +1.024 vs −3.442%.
+
+The −9.918% E1/COL for the 70b gate is the median of 9x9 cross-library ratios, not rep-matched
+pairs and not paired in time (codex-review-2 09:29; `dd1c03e7ec3:tools/uso_col_parity.py:932`).
+The same-run ratio of the two arms against ON gives −10.55% for that pin.
 
 [F] **Structural bound.** With the current window, the three fp8 kv512 E1/COL changes are
 predicted **0 for every `kappa_reuse`** (tried 0–2):
@@ -571,6 +755,18 @@ Examples:
 
 These are retrospective model limits, not evidence of a particular hardware mechanism.
 
+[M] **Floor kinds** (Codex 09:28, `7e32cac024c:tools/codex_graph_zeros.py`). The peer proves
+all 134 of the 832 RDNA structural zeros analytically, with no constant draws. Equal
+concurrency ratio R, rho, iterations, reuse and alias/split/pack inputs give equal `log_cost`
+for every admissible coefficient. Of the 27 actionable zeros above (non-identity, not
+ring-only, over max(1 pp, the reported noise)):
+
+- 18 have measured floors;
+- 7 use the treatment SD;
+- 1 uses a proxy;
+- 1 has no floor: mfbc40f7a7c, +44.974% with zero STRICT repetitions. It is not a qualified
+  effect.
+
 ### 8.3 Other failures
 
 - **[M] Option B.** The USO1 trigger is badly under-predicted: qwen K=18944 is priced at +0.84%
@@ -583,6 +779,13 @@ These are retrospective model limits, not evidence of a particular hardware mech
 - **[M] su_removal |log|.** Worse than zero held out: 0.0295 vs 0.0246.
 - **[F] I0 at its upper bound, kappa_local and launch_us at 0.** These parts of the model are not
   identified (section 6).
+- **[F] F/A (codex-col-band band arm) is calibration data, not an external test** (Codex 09:11).
+  - The nine `ccp_band_FA` rows (`tools/graph_core_ingest.py:src_codex_col_band`) enter the
+    full calibration and the bands.
+  - They also enter the LOCO training of every fold except col_stagger_cap, which holds them
+    out with no same-problem overlap.
+  - No forecast was frozen before they were read. Unlike the 92 P3 rows, F/A is not an
+    untouched external test across fits, and it is not reported as one.
 
 ## 9. Recovery patterns and the handoff inventory
 
@@ -592,8 +795,10 @@ These are retrospective model limits, not evidence of a particular hardware mech
 - a trigger edit, and compensation edit(s) with node and edge ids;
 - applicability predicates, plus a handoff guard where a patch exists;
 - costs and limits;
-- same-run measured evidence. That evidence uses a paired measurement when the row carries one
-  (E1/COL); otherwise it is a labelled derived ratio, not a paired price (codex-review-2 08:25).
+- same-run measured evidence. Where the row carries a direct ratio (E1/COL), the evidence uses
+  it. That ratio is the median of 9x9 cross-library ratios, not rep-matched pairs and not
+  paired in time (Codex 09:05). Otherwise the evidence is a labelled derived ratio, not a paired
+  price (codex-review-2 08:25).
 
 Patterns from other sessions stay in place as catalogue entries in their own schemas:
 `col-band-cap.json`, `feature-enable-p3-*.json`. Their P3 fields are fractions, not pp
@@ -602,17 +807,17 @@ Patterns from other sessions stay in place as catalogue entries in their own sch
 | pattern | trigger -> compensation | same-run evidence vs trigger [M] | handoff status and gaps |
 |---|---|---|---|
 | uso1-col-rewire | USO1 -> USO2 (replaces) | n=30 med −16.6% (22 faster, 3 slower); R2 n=23 −6.1%; ucp n=10 +1.0% | USO=2 is in PT at 2f5fb23f55e; no patch series, no note |
-| uso1-panelpitch | USO1 -> + PanelPitchA (needs PREPACKED_WEIGHTS) | about −28% in all three rounds, 4/4 faster each | private prototype; no handoff |
+| uso1-panelpitch | USO1 -> + PanelPitchA (needs PREPACKED_WEIGHTS) | about −28% in all three rounds, 4/4 faster each; the per-call cost +60.6..185.3% is StripA plus a pack, a PROXY (notes/codex-remap-r2.md:648-662) | private prototype; no handoff |
 | uso1-strip | USO1 -> + StripA (needs PREPACKED_WEIGHTS) | −32.1% (4/4) | private prototype; no handoff |
 | uso1-split | USO1 -> + SummationSplit(g) (needs WORKSPACE) | b4 −24.5% (4/4); b8 +31%; b16 +48%; b4c −23.6% | measured only; no note, no parity statement |
 | **col-band-cap** (adapter) | USO2 -> set(StaggerU=b), b by the graph; handoff word b=2 | **no paired F/C** (the F/A and C/A panels are separate) | c2208e89851, 63e38335903 on pt/handoff-col-band-cap (6a55be3ebd7); qualified pins only: M14336/K4096, M8192/K8192, M28672/K8192 at N512 |
-| **uso2-keep-start-count** (E1g adapter) | USO2 -> set(StaggerU=$E1_SU) | n=7 paired E1/COL, med −1.10% (6 faster, 1 slower) | 29e8fa4d23b, f827c2749b4 on pt/handoff-uso2-start-count (4280dfdf3f8); single problems only (shared_node_rule, de541ef3806); note only on pt/uso-col-parity |
+| **uso2-keep-start-count** (E1g adapter) | USO2 -> set(StaggerU=$E1_SU) | n=7 direct E1/COL ratios (9x9 cross-library medians, not paired in time), med −1.10% (6 faster, 1 slower) | note `423a131c1c6:handoff/uso2-start-count.md`; grouped fix and test 125838c1b7b / af099456dec; also 29e8fa4d23b, f827c2749b4 on pt/handoff-uso2-start-count. The host rule `423a131c1c6:ContractionSolution.cpp:1734-1765` applies across arch, but the evidence is gfx1201 only; ≤8 clamp steps; an ABI change. Single problems only (shared_node_rule, de541ef3806) |
 | streamk-enable | + StreamK | P2 sk3 n=37, med +1.73% (9 faster, 15 slower) | edit record only (S1/S4) |
 | streamk-ws | + WorkQueueStealing on the queue arm | n=4, +0.87% (0 faster) | complete negative (handoff/feature-enable-p3-work-stealing.md) |
 | kernel-substitution | baseline only (inadmissible, unpriced) | V2 picks: −22% and −18% on picks 2 and 3 | NO KERNEL SUBSTITUTION directive |
 | uso-preference-reset | correctness (never priced) | — | 6cc68261afc; no branch, no note |
 
-[F] **The E1 rule.** `e1_start_count` (`tools/graph_core.py:2204`) sets
+[F] **The E1 rule.** `e1_start_count` (`tools/graph_core.py:2296`) sets
 `StaggerU := ceil_pow2(S_ship)` when `S_ship ≥ 2` and `ceil_pow2(S_ship) < S_col`, where
 `S_ship = min(SU_eff, tiles of the incumbent driver)` and `S_col = min(SU_eff, tiles0)`.
 
@@ -634,9 +839,49 @@ Patterns from other sessions stay in place as catalogue entries in their own sch
 - E1's recovered pp vs OFF is not a paired incremental price: 70b gate +11.77 pp against the
   measured E1/COL −9.918%.
 
-The graph can propose every performance pattern on an unseen cell through `pattern_lookup`.
-Section 7.4 shows actual held-out proposals for panelpitch and streamk-enable. The cap adapters
-are proposable, but the graph does not price them above the 1 pp threshold (section 8.1).
+**What the lookup can propose.** `pattern_lookup` can propose the ADMISSIBLE performance
+patterns on an unseen cell (Codex 09:24). Three kinds never come out as a proposal:
+
+- **Kernel substitution.** It is inadmissible and unpriced, a baseline only.
+- **Stealing on the queue (`streamk-ws`).** Its only price is the probe `ws_probe_us`. The fit
+  bound allows −5 to 20 µs, but every fit so far lands at or above 0: the in-sample fits give
+  0.451 (anchored) and 0.019 (structure), and the streamk+ws fold uses the 0.5 prior. So it
+  never beats its trigger.
+- **The cap adapters.** They are proposable, but the graph never prices them above the 1 pp
+  threshold (section 8.1).
+
+Section 7.4 shows actual held-out proposals for panelpitch, the col rewire (without prepacked
+weights) and streamk-enable. Those are family tags, with the misses cited there.
+
+**Handoff guards are partial shape matches** (Codex 09:05; codex-review-2 09:09).
+
+- `handoff_guard_shape_match` is true only when two things hold:
+  - the guard's shape clauses hold;
+  - the pattern's own applicability holds.
+- **Example.** The band-cap guard now checks:
+  - dtypeB equal to dtypeA;
+  - TN;
+  - DU 32 and WGM 8;
+  - a single problem.
+
+  So grouped, NN, DU64, WGM4 and mixed-B cells are no longer matches.
+- **E1 guard.**
+  - There is no arch clause, because the host rule is arch-agnostic.
+  - It needs batch 1.
+  - `$E1_SU` is always derived and never read from cell metadata.
+- **Unverified clauses.** Host-identity clauses the cell cannot carry are listed in
+  `handoff_guard_unverified`, so a match never claims that the host patch fires. They include
+  the solution UID, beta, bias, the leading dimensions, explicit overrides, fused A2A and
+  persistent kernels.
+
+**Trigger spelling and signs** (Codex 09:05).
+
+- `pattern_lookup` matches the trigger EDIT as written. `add_node(USO,mode=1)` finds the USO1
+  patterns, but `remove_node(StaggerU)` finds none.
+- `compensate` works from the trigger's EFFECT, the duties lost and added, so it serves both
+  spellings.
+- `pred_recovery_ratio_pct` and `pred_recovery_pp` are positive when the compensation is
+  faster. The stored `recovery_vs_trigger_pct` is negative when faster.
 
 **Other handoff items.**
 
@@ -669,8 +914,39 @@ are proposable, but the graph does not price them above the 1 pp threshold (sect
 | 08:45 | structural zeros | done (8.2) |
 | 08:55 | occupancy convention | labelled (section 4; the CONCURRENCY_WINDOW node) |
 | 08:57 | fairpair coverage, singleton arms, historical prior | done (sections 5 and 6) |
+| 08:59 Codex | rank gap vs price error; q128 null-failed credit; family tag vs the right fix; no-prepack open menu; cap trigger is COL; WS S/Q vs the A/Q/S menu | done: price fields, no credit for null_failed, misses cited, `proposal_no_prepack`, `vs_trigger` (7.3, 7.4) |
+| 09:00 | fold audit; su_removal and streamk+ws are prior transfers | agreed and labelled (7.1) |
+| 09:03 | P3 negatives; enforce trusted digests including the frozen forecast | done: `TRUSTED` pins enforced before scoring (7.5); the reviewer's tool was not rerun |
+| 09:05 review-2 | open-menu decision quality (strict includes keeps; no E1 or WS recovery; SK3 942:14/16/19 regress; no action priced in both arm and increment) | agreed; reproduced in 7.3 (2 of 31 column actions price both) |
+| 09:05 Codex | guard overclaims "would fire"; derived `$E1_SU` overridable; E1 note exists at 423a131c1c6; E1/COL is a 9x9 cross-median; PanelPitchA per-call cost is a proxy; split traffic is a positive cost; SK workspace is allocation, not 2x traffic; column uniformity definition; trigger spelling; signs | done: `handoff_guard_shape_match` and `_unverified`; `_bind` derives; pattern text and evidence basis fixed; schema and section 9 |
+| 09:07 | 334 paired prices agree; B subtype; stream magnitude .148 vs .058 | B subtype fixed in e6bef3f4fed; magnitude reported (7.1) |
+| 09:09 | guards are shape proxies; fusedA2A; `sub:StreamK~GlobalSplitU` proposal | done: renamed; fused A2A listed as unverified; proposal added |
+| 09:10 | same cap LOCO constants for E1 and COL; arm vs increment | done: `vs_trigger`, 0/7 increments within floor (7.3, 8.1) |
+| 09:11 | offer denominators; F/A is calibration data | agreed; F/A stated as not external (8.3) |
+| 09:15 | null_failed rows scored and trained; quality-screened LOCO loses to zero | done: `trainable` excludes them (LOCO unchanged to 4 d.p.); the screen result is reported, not reproduced (section 0) |
+| 09:16 | atomic or unresolved split earns false axis credit | done: `ACCUMULATION` and `START_*_INVARIANT`; the USO gate refuses an unresolved accumulation (self-test) |
+| 09:18 | S/Q ignores the term mask | done: composition under one mask (self-test with two cuts) |
+| 09:20 | reverse SK/WQS edits silently 0; stale WA | done: `remove_node(StreamK)` clears WA; reverse transitions priced by composition or refused when anchored (self-test) |
+| 09:21 | WQS on static SK ignores the WA transition; the requires edge is not live | done: priced by composition; the requires edge is read from the supplied graph (self-test) |
+| 09:23 | an incompatible wildcard candidate aborts the lookup | done: recorded as a refusal on that pattern (self-test) |
+| 09:24 review-2 | unseen-problem scope | agreed: retrospective retrieval, no verified blind discovery (7.4) |
+| 09:24 Codex | "met" overclaims; down128 strip; static misses; denominators in 7.4; "every pattern"; peer SHAs | done: rank proximity only (0, 7.3); 7.4 uses one denominator; section 9 qualified; peer below |
+| 09:27 | gate sidecar not bound; absent manifest repins silently | done: `remap_gate_faults` and the manifest guard (schema "Evidence binding") |
+| 09:28 | zeros proved analytically; floor kinds | agreed (8.2) |
+| 09:29 | a band hit is not decision success; E1/COL is a cross-median; 14336 gate comparison | done: band-vacuity and tie counters (7.3); evidence basis (9); 7.4 |
 
-**pt-codex-graph** (peer, read-only at ac5559ce58d earlier today; not re-read at 7161a530afa).
+**pt-codex-graph** (peer, read-only). The independent design is at 1106cdc70c9, updated at
+db85dccb638 (`notes/codex-graph.md`). Figures below come from the peer's reviews (Codex 09:11,
+09:24, 09:28); I did not re-read the peer branch at those commits.
+
+- The peer prices 1 of 39 strict active opportunities to ±1 pp against both native and
+  trigger. Its oracle shared-exposure bound is ≤ 2/39.
+- This graph's eight harmful P2 selections all exceed +1 pp. Seven of them also exceed the
+  peer's floor; cell36 is the exception.
+- Raw case wins (4/8 here, 1/6 for the peer) are not matched tests and are not compared.
+- The peer confirms all 134 of the 832 RDNA structural zeros analytically (8.2).
+
+Earlier reading, at ac5559ce58d:
 
 The peer's graph uses `codex.delta/1` with one scale α:
 

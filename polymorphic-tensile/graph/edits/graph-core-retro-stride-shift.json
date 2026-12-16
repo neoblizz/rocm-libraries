@@ -62,6 +62,8 @@
    "predictions": [
     {
      "mid": "mfbd46a0fd2",
+     "edit": "set(strideShift=0)",
+     "base_edit": "set(StaggerU=32)",
      "shape": "e3_4096x4096",
      "N": "4096",
      "dtype": "f16",
@@ -96,6 +98,8 @@
    "predictions": [
     {
      "mid": "m1f0adbe6b0",
+     "edit": "set(strideShift=2)",
+     "base_edit": "set(StaggerU=32)",
      "shape": "e3_4096x4096",
      "N": "4096",
      "dtype": "f16",
@@ -130,6 +134,8 @@
    "predictions": [
     {
      "mid": "m965d366e51",
+     "edit": "set(strideShift=3)",
+     "base_edit": "set(StaggerU=32)",
      "shape": "e3_4096x4096",
      "N": "4096",
      "dtype": "f16",

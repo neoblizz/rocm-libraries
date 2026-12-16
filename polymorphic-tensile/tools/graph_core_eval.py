@@ -487,6 +487,19 @@ def _decide(opts, band):
             "pick_measured_recovery_vs_keep_pct": round(gc.ratio_pct(pick[3], keep[3]), 3)}
 
 
+CONTROL_CLASSES = ("identity", "safe_flip")     # column controls, not shipped live-axis repairs
+
+
+def _col_class(x):
+    """The row's column class (axis_repair, identity, safe_flip) or None (Codex 09:50)."""
+    if x is None:
+        return None
+    for t in str(x.r.get("tags", "")).split(";"):
+        if t.startswith("col_class="):
+            return t.split("=", 1)[1]
+    return None
+
+
 def score_menu(menu, k, arm, band):
     """The graph's pick among the admissible measured candidates (keep included).  A menu whose
     rows carry a null_failed tag (the run's null arm failed parity) is scored but marked, and
@@ -521,6 +534,8 @@ def score_menu(menu, k, arm, band):
                         "pred_pct": round(o[2], 3), "meas_pct": round(o[3], 3),
                         "floor_pct": round(o[4], 3)} for o in opts]}
     out.update(_decide(opts, band))
+    cls = {o[0]: _col_class(o[1]) for o in opts}
+    out["pick_col_class"], out["best_col_class"] = cls[out["graph_pick"]], cls[out["measured_best"]]
     base_id = INCREMENT_BASE.get(menu["family"])
     base = next((o for o in opts if o[0] == base_id), None)
     if base is not None and len(opts) > 2:
@@ -612,12 +627,17 @@ def summarize_success(scored):
         if s["outcome"] == "strict":
             c["strict_keep"] += int(s["graph_pick"] == "keep")
             c["strict_action"] += int(s["graph_pick"] != "keep")
+        action = s["graph_pick"] != "keep"
+        control = s.get("pick_col_class") in CONTROL_CLASSES
+        c["pick_action_price_within_floor"] += int(action and bool(s["pick_price_within_floor"]))
+        c["strict_action_control"] += int(s["outcome"] == "strict" and action and control)
         inc = s.get("pick_increment_vs_keep")
         if inc:
+            both = inc["within_floor"] and bool(s["pick_price_within_floor"])
             c["pick_action_measured"] += 1
             c["pick_increment_within_floor"] += int(inc["within_floor"])
-            c["pick_arm_and_increment_within_floor"] += int(
-                inc["within_floor"] and bool(s["pick_price_within_floor"]))
+            c["pick_arm_and_increment_within_floor"] += int(both)
+            c["pick_arm_and_increment_within_floor_active"] += int(both and not control)
         vt = s.get("vs_trigger")
         if vt:
             c["vs_trigger_menus"] += 1

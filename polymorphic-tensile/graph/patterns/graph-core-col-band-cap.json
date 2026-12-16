@@ -73,7 +73,13 @@
    ],
    "DU_eq": 32,
    "WGM_eq": 8,
+   "SU_eq": 32,
+   "shift_eq": 2,
+   "mapping_in": [
+    1
+   ],
    "single_problem": true,
+   "fusedA2A_ne": true,
    "MK_in": [
     [
      14336,

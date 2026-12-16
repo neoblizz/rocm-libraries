@@ -277,10 +277,13 @@ Lookup rules:
   met, no gate refuses, the needed contracts are offered, the pattern is priced and admissible,
   and it beats the trigger by more than the caller's decision threshold.
 - **Measured data.** `measured_recovery` never enters the ranking. Every `trigger_mid` and
-  `compensation_mid` resolves in `graph/measurements.csv`. When the compensation row carries a
-  paired measurement against the trigger (`e1_vs_col`), the recovery uses it. Otherwise the
-  recovery is derived as a ratio of two deltas against a shared base, labelled
-  `recovery_basis: derived`, which is not a paired price.
+  `compensation_mid` resolves in `graph/measurements.csv`.
+  - When the compensation row carries a direct ratio against the trigger (`e1_vs_col`), the
+    recovery uses it. The field is `paired_vs_trigger_pct`, and `recovery_basis` states what
+    the ratio is. For E1/COL it is the median of 9x9 cross-library ratios. It is not
+    rep-matched pairs, and it is not paired in time (Codex 09:05; codex-review-2 09:29).
+  - Otherwise the recovery is derived as a ratio of two deltas against a shared base. It is
+    labelled `recovery_basis: derived` and is not a paired price.
 - **Catalogue only.** Correctness patterns (`kind: correctness`) and foreign-schema patterns
   are never priced.
 
@@ -296,6 +299,27 @@ Lookup rules:
 A retrodiction (a prediction made after the data existed) is labelled as one. The P3 record
 (`graph-core-p3-frozen.json`) is a problem-purged historical transfer with prior aggregate
 disclosure; see `notes/graph-core.md`.
+
+**Retrodiction records** (`graph-core-retro-<family>.json`, written by
+`tools/graph_core_records.py`) are nested. Each record holds:
+
+- the fold and its constants;
+- `edits`, one entry per CONCRETE action `(edit_id, base_edit, edit)`. Each entry carries its
+  node and edge ids and its `predictions`.
+
+Every prediction repeats its MID's own `edit` and `base_edit`. A label such as `ucp_E1` or
+`ws_QA` therefore never assigns the first row's operations to unlike actions (codex-review-2
+09:48).
+
+```json
+{"schema": "polymorphic-tensile/graph-v2-edit-record/1", "id": "graph-core-retro-<family>",
+ "fold": "LOCO:<family>", "constants": {"anchored": {...}, "structure": {...}},
+ "edits": [{"edit_id", "edit", "base_edit", "node_ids", "edge_ids", "base_node_ids",
+            "base_edge_ids", "n",
+            "predictions": [{"mid", "edit", "base_edit", "shape", "N", "dtype",
+                             "pred_anchored_pct", "pred_structure_pct", "meas_pct",
+                             "noise_pct", "noise_is_floor"}]}]}
+```
 
 ## `measurements.csv`
 

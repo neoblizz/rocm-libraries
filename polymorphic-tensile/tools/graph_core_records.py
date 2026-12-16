@@ -60,18 +60,22 @@ def main():
     for r in csv.DictReader(open(os.path.join(a.eval_dir, "predictions.csv"))):
         if r["usable"] != "1" or not r.get("loco_anchored_pct"):
             continue
-        by[r["family"]][r["edit_id"]].append(r)
+        m = meas[r["mid"]]               # group on the CONCRETE action, not the label alone
+        by[r["family"]][(r["edit_id"], m["base_edit"], m["edit"])].append(r)
     for fam, edits in sorted(by.items()):
         fold = folds.get(f"LOCO:{fam}", {})
         recs = []
-        for eid, rs in sorted(edits.items()):
-            m0 = meas[rs[0]["mid"]]
-            nodes, edges = touched(m0["edit"], g)
-            bnodes, bedges = touched(m0["base_edit"], g) if m0["base_edit"] else ([], [])
-            recs.append({"edit_id": eid, "edit": m0["edit"], "base_edit": m0["base_edit"],
+        for (eid, base_edit, edit), rs in sorted(edits.items()):
+            assert all((meas[r["mid"]]["edit"], meas[r["mid"]]["base_edit"]) == (edit, base_edit)
+                       for r in rs)          # every MID in a record carries the record's ops
+            nodes, edges = touched(edit, g)
+            bnodes, bedges = touched(base_edit, g) if base_edit else ([], [])
+            recs.append({"edit_id": eid, "edit": edit, "base_edit": base_edit,
                          "node_ids": nodes, "edge_ids": edges,
                          "base_node_ids": bnodes, "base_edge_ids": bedges, "n": len(rs),
-                         "predictions": [{"mid": r["mid"], "shape": r["shape"], "N": r["N"],
+                         "predictions": [{"mid": r["mid"], "edit": meas[r["mid"]]["edit"],
+                                          "base_edit": meas[r["mid"]]["base_edit"],
+                                          "shape": r["shape"], "N": r["N"],
                                           "dtype": r["dtype"],
                                           "pred_anchored_pct": float(r["loco_anchored_pct"]),
                                           "pred_structure_pct": float(r["loco_structure_pct"]),

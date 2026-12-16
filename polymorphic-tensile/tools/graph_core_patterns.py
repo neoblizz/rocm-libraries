@@ -192,7 +192,8 @@ PATTERNS = [
             "predicates": {"arch_in": ["gfx1201"], "dtype_in": ["f16"], "dtypeB_same": True,
                            "trans_eq": ["T", "N"], "N_in": [512], "batch_eq": 1, "GSU_eq": 1,
                            "MT_eq": [128, 256], "DU_eq": 32, "WGM_eq": 8,
-                           "single_problem": True,
+                           "SU_eq": 32, "shift_eq": 2, "mapping_in": [1],
+                           "single_problem": True, "fusedA2A_ne": True,
                            "MK_in": [[14336, 4096], [8192, 8192], [28672, 8192]]},
             "unverified": ["solution UID 366143595390346780 (the cell carries an index only)",
                            "beta zero", "no bias / fused epilogue", "dense leading dimensions",
@@ -260,9 +261,9 @@ PATTERNS = [
                      "(handoff/uso2-start-count.md; grouped fix/test 125838c1b7b, af099456dec; "
                      "earlier 29e8fa4d23b, f827c2749b4); E1g single-problem limit de541ef3806",
             "predicates": {"single_problem": True, "batch_eq": 1, "GSU_eq": 1,
-                           "TPS_ne": "SK", "K_mod_DU_eq": 0},
-            "unverified": ["no fused A2A", "one summation index", "not persistent",
-                           "default controls (no explicit StaggerU override)"],
+                           "TPS_ne": "SK", "K_mod_DU_eq": 0, "mapping_in": [1], "SU_gt": 1,
+                           "fusedA2A_ne": True, "persistent_ne": True, "sum_idx_eq": 1},
+            "unverified": ["default controls (no explicit StaggerU override)"],
             "note": "the host rule (423a131c1c6:ContractionSolution.cpp:1734-1765) applies "
                     "across arch, but the evidence is gfx1201 only; <= 8 clamp steps; an ABI "
                     "change; grouped launches keep the merged re-aim (shared_node_rule; grouped "
@@ -278,7 +279,8 @@ PATTERNS = [
                          "channel phases the column driver added",
             "regime": {"requirement": "column uniformity", "class": "over"}},
         "costs": {"device_instructions_added": 0, "workspace_bytes": 0, "extra_launches": 0,
-                  "host": "one calculateGrid and a <= 7-step clamp loop per launch",
+                  "host": "one calculateGrid and a clamp loop of at most 8 steps per "
+                          "launch (423a131c1c6:handoff/uso2-start-count.md Costs)",
                   "numerics": "column-only uniform"},
         "evidence": [("ucp_COL", "ucp_E1", "pt/uso-col-parity in-process (E1 vs COL); the "
                       "direct E1/COL ratio is used where the row carries it", "e1_vs_col")],
@@ -295,7 +297,10 @@ PATTERNS = [
                     "note": ["423a131c1c6:handoff/uso2-start-count.md"],
                     "conflicts": "423a131c1c6 and 6a55be3ebd7 conflict at "
                                  "ContractionSolution.cpp:1607 (see graph-core-col-band-cap)",
-                    "gaps": ["the recovery pattern is only on pt/uso-col-parity",
+                    "gaps": ["the recovery pattern graph/patterns/uso2-keep-start-count.json "
+                             "reached polymorphic-tensile with the pt/uso-col-parity merge "
+                             "(0b9ed7ad655); the host patch is still only on "
+                             "pt/handoff-uso2-start-count",
                              "gfx1201 evidence only, though the host rule applies across arch"]},
         "derived_from": ["pt/uso-col-parity de541ef3806 "
                          "graph/patterns/uso2-keep-start-count.json (recovery-pattern/1)"],

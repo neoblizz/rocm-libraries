@@ -57,6 +57,8 @@
    "predictions": [
     {
      "mid": "m108f745fa1",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-8b-kv",
      "N": "512",
      "dtype": "bf8",
@@ -68,6 +70,8 @@
     },
     {
      "mid": "m5f9ffd0669",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-8b-kv",
      "N": "512",
      "dtype": "fp8",
@@ -79,6 +83,8 @@
     },
     {
      "mid": "m9c9955f121",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-8b-kv",
      "N": "512",
      "dtype": "fp8",
@@ -90,6 +96,8 @@
     },
     {
      "mid": "mb1cc78b0a8",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-8b-kv",
      "N": "2048",
      "dtype": "f16",
@@ -101,6 +109,8 @@
     },
     {
      "mid": "m2b3ba5a18c",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-8b-kv",
      "N": "8192",
      "dtype": "f16",
@@ -112,6 +122,8 @@
     },
     {
      "mid": "m64911592c6",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-8b-q",
      "N": "512",
      "dtype": "f16",
@@ -123,6 +135,8 @@
     },
     {
      "mid": "mbf17fd7b02",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-8b-gateup",
      "N": "512",
      "dtype": "f16",
@@ -134,6 +148,8 @@
     },
     {
      "mid": "mdc1cdcd6e1",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-70b-q",
      "N": "512",
      "dtype": "f16",
@@ -145,6 +161,8 @@
     },
     {
      "mid": "mf33dd38a05",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-70b-gateup",
      "N": "512",
      "dtype": "f16",
@@ -156,6 +174,8 @@
     },
     {
      "mid": "mc055545692",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-8b-gateup",
      "N": "128",
      "dtype": "f16",
@@ -186,6 +206,8 @@
    "predictions": [
     {
      "mid": "m1fee12bc97",
+     "edit": "rewire_edge(StaggerUMapping,wg0)",
+     "base_edit": "",
      "shape": "llama3-70b-gateup",
      "N": "128",
      "dtype": "f16",
@@ -197,6 +219,8 @@
     },
     {
      "mid": "m8c5c2cf1c8",
+     "edit": "rewire_edge(StaggerUMapping,wg0)",
+     "base_edit": "",
      "shape": "llama3-70b-gateup",
      "N": "512",
      "dtype": "f16",
@@ -208,6 +232,8 @@
     },
     {
      "mid": "m6595838e68",
+     "edit": "rewire_edge(StaggerUMapping,wg0)",
+     "base_edit": "",
      "shape": "llama3-70b-q",
      "N": "128",
      "dtype": "f16",
@@ -219,6 +245,8 @@
     },
     {
      "mid": "m25c2e4a50c",
+     "edit": "rewire_edge(StaggerUMapping,wg0)",
+     "base_edit": "",
      "shape": "llama3-70b-q",
      "N": "512",
      "dtype": "f16",
@@ -230,6 +258,8 @@
     },
     {
      "mid": "ma09c3d8906",
+     "edit": "rewire_edge(StaggerUMapping,wg0)",
+     "base_edit": "",
      "shape": "llama3-8b-down",
      "N": "128",
      "dtype": "f16",
@@ -241,6 +271,8 @@
     },
     {
      "mid": "m2e4b15ec59",
+     "edit": "rewire_edge(StaggerUMapping,wg0)",
+     "base_edit": "",
      "shape": "llama3-8b-down",
      "N": "512",
      "dtype": "f16",
@@ -252,6 +284,8 @@
     },
     {
      "mid": "m112a3a1646",
+     "edit": "rewire_edge(StaggerUMapping,wg0)",
+     "base_edit": "",
      "shape": "llama3-8b-gateup",
      "N": "128",
      "dtype": "f16",
@@ -263,6 +297,8 @@
     },
     {
      "mid": "m4181a73379",
+     "edit": "rewire_edge(StaggerUMapping,wg0)",
+     "base_edit": "",
      "shape": "llama3-8b-gateup",
      "N": "512",
      "dtype": "f16",
@@ -274,6 +310,8 @@
     },
     {
      "mid": "m480afe5841",
+     "edit": "rewire_edge(StaggerUMapping,wg0)",
+     "base_edit": "",
      "shape": "llama3-8b-kv",
      "N": "128",
      "dtype": "f16",
@@ -285,6 +323,8 @@
     },
     {
      "mid": "m73e241bcef",
+     "edit": "rewire_edge(StaggerUMapping,wg0)",
+     "base_edit": "",
      "shape": "llama3-8b-q",
      "N": "128",
      "dtype": "f16",
@@ -296,6 +336,8 @@
     },
     {
      "mid": "mb3ee48353f",
+     "edit": "rewire_edge(StaggerUMapping,wg0)",
+     "base_edit": "",
      "shape": "llama3-8b-q",
      "N": "512",
      "dtype": "f16",
@@ -307,6 +349,8 @@
     },
     {
      "mid": "m4aadb70516",
+     "edit": "rewire_edge(StaggerUMapping,wg0)",
+     "base_edit": "",
      "shape": "qwen2.5-7b-down",
      "N": "128",
      "dtype": "f16",
@@ -318,6 +362,8 @@
     },
     {
      "mid": "me78fb3771a",
+     "edit": "rewire_edge(StaggerUMapping,wg0)",
+     "base_edit": "",
      "shape": "qwen2.5-7b-down",
      "N": "512",
      "dtype": "f16",
@@ -329,6 +375,8 @@
     },
     {
      "mid": "m08d77f4be3",
+     "edit": "rewire_edge(StaggerUMapping,wg0)",
+     "base_edit": "",
      "shape": "qwen2.5-7b-gateup",
      "N": "128",
      "dtype": "f16",
@@ -340,6 +388,8 @@
     },
     {
      "mid": "m44a6fb90be",
+     "edit": "rewire_edge(StaggerUMapping,wg0)",
+     "base_edit": "",
      "shape": "qwen2.5-7b-gateup",
      "N": "512",
      "dtype": "f16",
@@ -351,6 +401,8 @@
     },
     {
      "mid": "mba5c433399",
+     "edit": "rewire_edge(StaggerUMapping,wg0)",
+     "base_edit": "",
      "shape": "llama3-70b-gateup",
      "N": "512",
      "dtype": "f16",
@@ -362,6 +414,8 @@
     },
     {
      "mid": "m31bd8b5f2b",
+     "edit": "rewire_edge(StaggerUMapping,wg0)",
+     "base_edit": "",
      "shape": "llama3-70b-q",
      "N": "128",
      "dtype": "f16",
@@ -373,6 +427,8 @@
     },
     {
      "mid": "me894cf66de",
+     "edit": "rewire_edge(StaggerUMapping,wg0)",
+     "base_edit": "",
      "shape": "llama3-70b-q",
      "N": "512",
      "dtype": "f16",
@@ -384,6 +440,8 @@
     },
     {
      "mid": "mff10169253",
+     "edit": "rewire_edge(StaggerUMapping,wg0)",
+     "base_edit": "",
      "shape": "llama3-8b-down",
      "N": "128",
      "dtype": "f16",
@@ -395,6 +453,8 @@
     },
     {
      "mid": "m9522a5a6d6",
+     "edit": "rewire_edge(StaggerUMapping,wg0)",
+     "base_edit": "",
      "shape": "llama3-8b-down",
      "N": "512",
      "dtype": "f16",
@@ -406,6 +466,8 @@
     },
     {
      "mid": "mfc4f724fda",
+     "edit": "rewire_edge(StaggerUMapping,wg0)",
+     "base_edit": "",
      "shape": "llama3-8b-gateup",
      "N": "128",
      "dtype": "f16",
@@ -417,6 +479,8 @@
     },
     {
      "mid": "m3c038999fa",
+     "edit": "rewire_edge(StaggerUMapping,wg0)",
+     "base_edit": "",
      "shape": "llama3-8b-gateup",
      "N": "512",
      "dtype": "f16",
@@ -428,6 +492,8 @@
     },
     {
      "mid": "m572c4dcf84",
+     "edit": "rewire_edge(StaggerUMapping,wg0)",
+     "base_edit": "",
      "shape": "llama3-8b-kv",
      "N": "512",
      "dtype": "f16",
@@ -439,6 +505,8 @@
     },
     {
      "mid": "m1e36c54954",
+     "edit": "rewire_edge(StaggerUMapping,wg0)",
+     "base_edit": "",
      "shape": "llama3-8b-q",
      "N": "128",
      "dtype": "f16",
@@ -450,6 +518,8 @@
     },
     {
      "mid": "ma9d849b889",
+     "edit": "rewire_edge(StaggerUMapping,wg0)",
+     "base_edit": "",
      "shape": "llama3-8b-q",
      "N": "512",
      "dtype": "f16",
@@ -480,6 +550,8 @@
    "predictions": [
     {
      "mid": "mf4ac62042f",
+     "edit": "rewire_edge(StaggerUMapping,wg1)",
+     "base_edit": "",
      "shape": "llama3-70b-gateup",
      "N": "128",
      "dtype": "f16",
@@ -491,6 +563,8 @@
     },
     {
      "mid": "m6d76e9459a",
+     "edit": "rewire_edge(StaggerUMapping,wg1)",
+     "base_edit": "",
      "shape": "llama3-70b-gateup",
      "N": "512",
      "dtype": "f16",
@@ -502,6 +576,8 @@
     },
     {
      "mid": "ma9cfac18be",
+     "edit": "rewire_edge(StaggerUMapping,wg1)",
+     "base_edit": "",
      "shape": "llama3-70b-q",
      "N": "128",
      "dtype": "f16",
@@ -513,6 +589,8 @@
     },
     {
      "mid": "m457cdc23fc",
+     "edit": "rewire_edge(StaggerUMapping,wg1)",
+     "base_edit": "",
      "shape": "llama3-70b-q",
      "N": "512",
      "dtype": "f16",
@@ -524,6 +602,8 @@
     },
     {
      "mid": "m75a79a42b0",
+     "edit": "rewire_edge(StaggerUMapping,wg1)",
+     "base_edit": "",
      "shape": "llama3-8b-down",
      "N": "128",
      "dtype": "f16",
@@ -535,6 +615,8 @@
     },
     {
      "mid": "m0112b46939",
+     "edit": "rewire_edge(StaggerUMapping,wg1)",
+     "base_edit": "",
      "shape": "llama3-8b-down",
      "N": "512",
      "dtype": "f16",
@@ -546,6 +628,8 @@
     },
     {
      "mid": "ma09c674ce1",
+     "edit": "rewire_edge(StaggerUMapping,wg1)",
+     "base_edit": "",
      "shape": "llama3-8b-gateup",
      "N": "128",
      "dtype": "f16",
@@ -557,6 +641,8 @@
     },
     {
      "mid": "m88ec96ef26",
+     "edit": "rewire_edge(StaggerUMapping,wg1)",
+     "base_edit": "",
      "shape": "llama3-8b-gateup",
      "N": "512",
      "dtype": "f16",
@@ -568,6 +654,8 @@
     },
     {
      "mid": "mb0a9277d0b",
+     "edit": "rewire_edge(StaggerUMapping,wg1)",
+     "base_edit": "",
      "shape": "llama3-8b-kv",
      "N": "128",
      "dtype": "f16",
@@ -579,6 +667,8 @@
     },
     {
      "mid": "m523941e81e",
+     "edit": "rewire_edge(StaggerUMapping,wg1)",
+     "base_edit": "",
      "shape": "llama3-8b-q",
      "N": "128",
      "dtype": "f16",
@@ -590,6 +680,8 @@
     },
     {
      "mid": "m8124eb7801",
+     "edit": "rewire_edge(StaggerUMapping,wg1)",
+     "base_edit": "",
      "shape": "llama3-8b-q",
      "N": "512",
      "dtype": "f16",
@@ -601,6 +693,8 @@
     },
     {
      "mid": "m9cb0ca698b",
+     "edit": "rewire_edge(StaggerUMapping,wg1)",
+     "base_edit": "",
      "shape": "qwen2.5-7b-down",
      "N": "128",
      "dtype": "f16",
@@ -612,6 +706,8 @@
     },
     {
      "mid": "m34c3a8cc1e",
+     "edit": "rewire_edge(StaggerUMapping,wg1)",
+     "base_edit": "",
      "shape": "qwen2.5-7b-down",
      "N": "512",
      "dtype": "f16",
@@ -623,6 +719,8 @@
     },
     {
      "mid": "m4a79da6b11",
+     "edit": "rewire_edge(StaggerUMapping,wg1)",
+     "base_edit": "",
      "shape": "qwen2.5-7b-gateup",
      "N": "128",
      "dtype": "f16",
@@ -634,6 +732,8 @@
     },
     {
      "mid": "m86c4362f2d",
+     "edit": "rewire_edge(StaggerUMapping,wg1)",
+     "base_edit": "",
      "shape": "qwen2.5-7b-gateup",
      "N": "512",
      "dtype": "f16",
@@ -645,6 +745,8 @@
     },
     {
      "mid": "m6c709700ed",
+     "edit": "rewire_edge(StaggerUMapping,wg1)",
+     "base_edit": "",
      "shape": "llama3-70b-gateup",
      "N": "512",
      "dtype": "f16",
@@ -656,6 +758,8 @@
     },
     {
      "mid": "mbec8919f93",
+     "edit": "rewire_edge(StaggerUMapping,wg1)",
+     "base_edit": "",
      "shape": "llama3-70b-q",
      "N": "128",
      "dtype": "f16",
@@ -667,6 +771,8 @@
     },
     {
      "mid": "m8877e0c158",
+     "edit": "rewire_edge(StaggerUMapping,wg1)",
+     "base_edit": "",
      "shape": "llama3-70b-q",
      "N": "512",
      "dtype": "f16",
@@ -678,6 +784,8 @@
     },
     {
      "mid": "ma55b18f967",
+     "edit": "rewire_edge(StaggerUMapping,wg1)",
+     "base_edit": "",
      "shape": "llama3-8b-down",
      "N": "128",
      "dtype": "f16",
@@ -689,6 +797,8 @@
     },
     {
      "mid": "m24af3419d0",
+     "edit": "rewire_edge(StaggerUMapping,wg1)",
+     "base_edit": "",
      "shape": "llama3-8b-down",
      "N": "512",
      "dtype": "f16",
@@ -700,6 +810,8 @@
     },
     {
      "mid": "m5459134eec",
+     "edit": "rewire_edge(StaggerUMapping,wg1)",
+     "base_edit": "",
      "shape": "llama3-8b-gateup",
      "N": "128",
      "dtype": "f16",
@@ -711,6 +823,8 @@
     },
     {
      "mid": "m63666b2c47",
+     "edit": "rewire_edge(StaggerUMapping,wg1)",
+     "base_edit": "",
      "shape": "llama3-8b-gateup",
      "N": "512",
      "dtype": "f16",
@@ -722,6 +836,8 @@
     },
     {
      "mid": "m890acc42e3",
+     "edit": "rewire_edge(StaggerUMapping,wg1)",
+     "base_edit": "",
      "shape": "llama3-8b-kv",
      "N": "512",
      "dtype": "f16",
@@ -733,6 +849,8 @@
     },
     {
      "mid": "m0273612126",
+     "edit": "rewire_edge(StaggerUMapping,wg1)",
+     "base_edit": "",
      "shape": "llama3-8b-q",
      "N": "128",
      "dtype": "f16",
@@ -744,6 +862,8 @@
     },
     {
      "mid": "mea359f1c94",
+     "edit": "rewire_edge(StaggerUMapping,wg1)",
+     "base_edit": "",
      "shape": "llama3-8b-q",
      "N": "512",
      "dtype": "f16",
@@ -779,6 +899,8 @@
    "predictions": [
     {
      "mid": "m9841459e66",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-8b-kv",
      "N": "512",
      "dtype": "fp8",
@@ -790,6 +912,8 @@
     },
     {
      "mid": "mf6ef6a4945",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-8b-kv",
      "N": "512",
      "dtype": "bf8",
@@ -801,6 +925,8 @@
     },
     {
      "mid": "m90a9ff1909",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-8b-kv",
      "N": "512",
      "dtype": "fp8",
@@ -812,6 +938,8 @@
     },
     {
      "mid": "mf69b6ffb1a",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-8b-kv",
      "N": "2048",
      "dtype": "f16",
@@ -823,6 +951,8 @@
     },
     {
      "mid": "mdc0bfef172",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-8b-kv",
      "N": "8192",
      "dtype": "f16",
@@ -834,6 +964,8 @@
     },
     {
      "mid": "mce59ec1c65",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-8b-gateup",
      "N": "128",
      "dtype": "f16",
@@ -845,6 +977,8 @@
     },
     {
      "mid": "m4883e9d4c7",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-70b-gateup",
      "N": "512",
      "dtype": "f16",
@@ -856,6 +990,8 @@
     },
     {
      "mid": "ma3d57469a8",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-70b-q",
      "N": "512",
      "dtype": "f16",
@@ -867,6 +1003,8 @@
     },
     {
      "mid": "mbe4b966f68",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-8b-q",
      "N": "512",
      "dtype": "f16",
@@ -878,6 +1016,8 @@
     },
     {
      "mid": "m3cd5b5c8f0",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-8b-kv",
      "N": "512",
      "dtype": "f16",
@@ -913,6 +1053,8 @@
    "predictions": [
     {
      "mid": "m333ba7a903",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-8b-down",
      "N": "64",
      "dtype": "bf8",
@@ -924,6 +1066,8 @@
     },
     {
      "mid": "mc58fa823be",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-8b-kv",
      "N": "512",
      "dtype": "bf8",
@@ -935,6 +1079,8 @@
     },
     {
      "mid": "mcc7d740c3e",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-8b-q",
      "N": "64",
      "dtype": "bf8",
@@ -946,6 +1092,8 @@
     },
     {
      "mid": "m416019382f",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "qwen2.5-7b-down",
      "N": "64",
      "dtype": "bf8",
@@ -957,6 +1105,8 @@
     },
     {
      "mid": "m26737d0047",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "qwen2.5-7b-gateup",
      "N": "64",
      "dtype": "bf8",
@@ -968,6 +1118,8 @@
     },
     {
      "mid": "m6360e4a338",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-8b-kv",
      "N": "2048",
      "dtype": "f16",
@@ -979,6 +1131,8 @@
     },
     {
      "mid": "m227f8e5fac",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-8b-kv",
      "N": "8192",
      "dtype": "f16",
@@ -990,6 +1144,8 @@
     },
     {
      "mid": "m3b44b15223",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-8b-down",
      "N": "64",
      "dtype": "fp8",
@@ -1001,6 +1157,8 @@
     },
     {
      "mid": "meb7ffcdc17",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-8b-kv",
      "N": "512",
      "dtype": "fp8",
@@ -1012,6 +1170,8 @@
     },
     {
      "mid": "m1d241414f8",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-8b-q",
      "N": "64",
      "dtype": "fp8",
@@ -1023,6 +1183,8 @@
     },
     {
      "mid": "ma77670c403",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "qwen2.5-7b-gateup",
      "N": "64",
      "dtype": "fp8",
@@ -1034,6 +1196,8 @@
     },
     {
      "mid": "mf826f846c4",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-70b-q",
      "N": "128",
      "dtype": "fp8",
@@ -1045,6 +1209,8 @@
     },
     {
      "mid": "ma2ca0ed954",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-8b-down",
      "N": "128",
      "dtype": "fp8",
@@ -1056,6 +1222,8 @@
     },
     {
      "mid": "m89a94bbed3",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-8b-down",
      "N": "64",
      "dtype": "fp8",
@@ -1067,6 +1235,8 @@
     },
     {
      "mid": "m2aef45712f",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-8b-gateup",
      "N": "128",
      "dtype": "fp8",
@@ -1078,6 +1248,8 @@
     },
     {
      "mid": "m83a5b851ef",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-8b-kv",
      "N": "128",
      "dtype": "fp8",
@@ -1089,6 +1261,8 @@
     },
     {
      "mid": "mebc9ad09e5",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-8b-kv",
      "N": "512",
      "dtype": "fp8",
@@ -1100,6 +1274,8 @@
     },
     {
      "mid": "mf3ba4b29cb",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-8b-q",
      "N": "128",
      "dtype": "fp8",
@@ -1111,6 +1287,8 @@
     },
     {
      "mid": "mf135292223",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-8b-q",
      "N": "64",
      "dtype": "fp8",
@@ -1122,6 +1300,8 @@
     },
     {
      "mid": "m32a629b9f7",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "qwen2.5-7b-down",
      "N": "128",
      "dtype": "fp8",
@@ -1133,6 +1313,8 @@
     },
     {
      "mid": "m72781754fa",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "qwen2.5-7b-down",
      "N": "64",
      "dtype": "fp8",
@@ -1144,6 +1326,8 @@
     },
     {
      "mid": "m631c923141",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "qwen2.5-7b-gateup",
      "N": "128",
      "dtype": "fp8",
@@ -1155,6 +1339,8 @@
     },
     {
      "mid": "mb70f186be4",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "qwen2.5-7b-gateup",
      "N": "64",
      "dtype": "fp8",
@@ -1190,6 +1376,8 @@
    "predictions": [
     {
      "mid": "m0deaeecf3d",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-70b-gateup",
      "N": "128",
      "dtype": "f16",
@@ -1201,6 +1389,8 @@
     },
     {
      "mid": "mffea9e7f41",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-70b-gateup",
      "N": "512",
      "dtype": "f16",
@@ -1212,6 +1402,8 @@
     },
     {
      "mid": "m3fe2de1c6b",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-70b-q",
      "N": "128",
      "dtype": "f16",
@@ -1223,6 +1415,8 @@
     },
     {
      "mid": "m5eca42b2f2",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-70b-q",
      "N": "512",
      "dtype": "f16",
@@ -1234,6 +1428,8 @@
     },
     {
      "mid": "m7bbcd2a148",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-8b-down",
      "N": "128",
      "dtype": "f16",
@@ -1245,6 +1441,8 @@
     },
     {
      "mid": "mf4455cb33a",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-8b-down",
      "N": "512",
      "dtype": "f16",
@@ -1256,6 +1454,8 @@
     },
     {
      "mid": "mf5afd23c0d",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-8b-gateup",
      "N": "128",
      "dtype": "f16",
@@ -1267,6 +1467,8 @@
     },
     {
      "mid": "m50727fe4cc",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-8b-gateup",
      "N": "512",
      "dtype": "f16",
@@ -1278,6 +1480,8 @@
     },
     {
      "mid": "mefef066b4e",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-8b-kv",
      "N": "128",
      "dtype": "f16",
@@ -1289,6 +1493,8 @@
     },
     {
      "mid": "mb07f4f814f",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-8b-kv",
      "N": "512",
      "dtype": "f16",
@@ -1300,6 +1506,8 @@
     },
     {
      "mid": "m6109388500",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-8b-q",
      "N": "128",
      "dtype": "f16",
@@ -1311,6 +1519,8 @@
     },
     {
      "mid": "m59dd550ae3",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-8b-q",
      "N": "512",
      "dtype": "f16",
@@ -1322,6 +1532,8 @@
     },
     {
      "mid": "m3d81aa41a1",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "qwen2.5-7b-down",
      "N": "128",
      "dtype": "f16",
@@ -1333,6 +1545,8 @@
     },
     {
      "mid": "mdf55a6ba6b",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "qwen2.5-7b-down",
      "N": "512",
      "dtype": "f16",
@@ -1344,6 +1558,8 @@
     },
     {
      "mid": "m807f6adca0",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "qwen2.5-7b-gateup",
      "N": "128",
      "dtype": "f16",
@@ -1355,6 +1571,8 @@
     },
     {
      "mid": "ma3c1fb02c8",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "qwen2.5-7b-gateup",
      "N": "512",
      "dtype": "f16",
@@ -1366,6 +1584,8 @@
     },
     {
      "mid": "m923c07f5dd",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-8b-kv",
      "N": "128",
      "dtype": "f16",
@@ -1377,6 +1597,8 @@
     },
     {
      "mid": "m67f42f4406",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-8b-kv",
      "N": "512",
      "dtype": "f16",
@@ -1388,6 +1610,8 @@
     },
     {
      "mid": "m94c0d082a6",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-70b-gateup",
      "N": "128",
      "dtype": "f16",
@@ -1399,6 +1623,8 @@
     },
     {
      "mid": "m6a900ddc7d",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-70b-gateup",
      "N": "512",
      "dtype": "f16",
@@ -1410,6 +1636,8 @@
     },
     {
      "mid": "m6e3adb1fcb",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-70b-q",
      "N": "128",
      "dtype": "f16",
@@ -1421,6 +1649,8 @@
     },
     {
      "mid": "md94e72e969",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-70b-q",
      "N": "512",
      "dtype": "f16",
@@ -1432,6 +1662,8 @@
     },
     {
      "mid": "mca30dedae9",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-8b-down",
      "N": "128",
      "dtype": "f16",
@@ -1443,6 +1675,8 @@
     },
     {
      "mid": "m9be16508d8",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-8b-down",
      "N": "512",
      "dtype": "f16",
@@ -1454,6 +1688,8 @@
     },
     {
      "mid": "mbb57bd48ce",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-8b-gateup",
      "N": "128",
      "dtype": "f16",
@@ -1465,6 +1701,8 @@
     },
     {
      "mid": "ma8b4a946c5",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-8b-gateup",
      "N": "512",
      "dtype": "f16",
@@ -1476,6 +1714,8 @@
     },
     {
      "mid": "m251e5b4f40",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-8b-kv",
      "N": "128",
      "dtype": "f16",
@@ -1487,6 +1727,8 @@
     },
     {
      "mid": "mf17ea7fba7",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-8b-kv",
      "N": "512",
      "dtype": "f16",
@@ -1498,6 +1740,8 @@
     },
     {
      "mid": "m91319dd7fe",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-8b-q",
      "N": "128",
      "dtype": "f16",
@@ -1509,6 +1753,8 @@
     },
     {
      "mid": "mf621d33c4e",
+     "edit": "add_node(USO,mode=2)",
+     "base_edit": "",
      "shape": "llama3-8b-q",
      "N": "512",
      "dtype": "f16",
@@ -1539,6 +1785,8 @@
    "predictions": [
     {
      "mid": "m4c7fc5141a",
+     "edit": "rewire_edge(StaggerUMapping,wg0)",
+     "base_edit": "",
      "shape": "llama3-70b-gateup",
      "N": "128",
      "dtype": "f16",
@@ -1550,6 +1798,8 @@
     },
     {
      "mid": "m3541ee8ce5",
+     "edit": "rewire_edge(StaggerUMapping,wg0)",
+     "base_edit": "",
      "shape": "llama3-70b-gateup",
      "N": "512",
      "dtype": "f16",
@@ -1561,6 +1811,8 @@
     },
     {
      "mid": "m92685e90be",
+     "edit": "rewire_edge(StaggerUMapping,wg0)",
+     "base_edit": "",
      "shape": "llama3-70b-q",
      "N": "128",
      "dtype": "f16",
@@ -1572,6 +1824,8 @@
     },
     {
      "mid": "md5e47b334f",
+     "edit": "rewire_edge(StaggerUMapping,wg0)",
+     "base_edit": "",
      "shape": "llama3-70b-q",
      "N": "512",
      "dtype": "f16",
@@ -1583,6 +1837,8 @@
     },
     {
      "mid": "m529386c09e",
+     "edit": "rewire_edge(StaggerUMapping,wg0)",
+     "base_edit": "",
      "shape": "llama3-8b-down",
      "N": "128",
      "dtype": "f16",
@@ -1594,6 +1850,8 @@
     },
     {
      "mid": "m6c31f518c0",
+     "edit": "rewire_edge(StaggerUMapping,wg0)",
+     "base_edit": "",
      "shape": "llama3-8b-down",
      "N": "512",
      "dtype": "f16",
@@ -1605,6 +1863,8 @@
     },
     {
      "mid": "md0e497fa57",
+     "edit": "rewire_edge(StaggerUMapping,wg0)",
+     "base_edit": "",
      "shape": "llama3-8b-gateup",
      "N": "128",
      "dtype": "f16",
@@ -1616,6 +1876,8 @@
     },
     {
      "mid": "m4ef0d4d166",
+     "edit": "rewire_edge(StaggerUMapping,wg0)",
+     "base_edit": "",
      "shape": "llama3-8b-gateup",
      "N": "512",
      "dtype": "f16",
@@ -1627,6 +1889,8 @@
     },
     {
      "mid": "m6619fa2022",
+     "edit": "rewire_edge(StaggerUMapping,wg0)",
+     "base_edit": "",
      "shape": "llama3-8b-kv",
      "N": "128",
      "dtype": "f16",
@@ -1638,6 +1902,8 @@
     },
     {
      "mid": "m2ffcb37ffb",
+     "edit": "rewire_edge(StaggerUMapping,wg0)",
+     "base_edit": "",
      "shape": "llama3-8b-kv",
      "N": "512",
      "dtype": "f16",
@@ -1649,6 +1915,8 @@
     },
     {
      "mid": "m6f6c507a4d",
+     "edit": "rewire_edge(StaggerUMapping,wg0)",
+     "base_edit": "",
      "shape": "llama3-8b-q",
      "N": "128",
      "dtype": "f16",
@@ -1660,6 +1928,8 @@
     },
     {
      "mid": "mea427d9ce0",
+     "edit": "rewire_edge(StaggerUMapping,wg0)",
+     "base_edit": "",
      "shape": "llama3-8b-q",
      "N": "512",
      "dtype": "f16",
