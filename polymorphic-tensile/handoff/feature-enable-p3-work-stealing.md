@@ -101,7 +101,7 @@ equals the incumbent's (S0):
 This is +2% to +17% on 8–20 µs kernels. Source: `data/feature_enable_p3_devtime_gfx950.csv`.
 
 Workspace: dynamic partial-tile slots appear only when tiles split
-(`ContractionSolution.cpp:8208-8213`, `idealWorkspace = partialTileSize(slots)`).
+(`ContractionSolution.cpp:8208-8213`, `idealWorkspace = partialTileSize(dyn.partialSlots())`).
 
 ## Limitations
 

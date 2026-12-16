@@ -9,10 +9,10 @@ incumbents' own tuned kernels and measure it against predictions frozen first.
 The graph edit. Phase 2 requested stealing as WorkAssignment=Hybrid + WQS=1;
 the host resolved it to StaticGrid because the Hybrid -> dynamic edge is a
 per-call API node (streamk_tile_scheduling, default OFF:
-ContractionSolution.cpp:6287-6291), never a logic node. Phase 3 rewires the
+ContractionSolution.cpp:6308-6311), never a logic node. Phase 3 rewires the
 assignment node instead: WorkAssignment StaticGrid -> DynamicWorkQueue (sk4),
 plus WorkQueueStealing=1 (sk4_ws). A DynamicWorkQueue kernel always launches
-dynamic (ContractionSolution.cpp:6705-6706); nothing else in the state changes.
+dynamic (ContractionSolution.cpp:6725-6726); nothing else in the state changes.
 
   select       Phase-3 cell table: the phase-2 frozen rows of the chosen cells,
                unchanged, for `feature_enable_p2.py mklogic --variant sk3

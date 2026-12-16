@@ -1095,3 +1095,401 @@ python3 $P/tools/feature_enable_p2.py analyze --frozen $P/data/feature_enable_p2
 
 gfx942: `--files-from $D/checks942_rerun.csv` at freeze, `--variant sk3` only, and
 `HIP_VISIBLE_DEVICES=<idle GPU> python3 fe2_run.py ... --max-validate 3e11` instead of Slurm.
+
+
+## 12. Phase 3: work stealing on the incumbents (session `feature-enable-p3`)
+
+Hardware:
+- an MI300X node: gfx942, 304 CUs, 8 XCDs, ROCm 7.2.0;
+- an MI355X node under Slurm: gfx950, 256 CUs, 8 XCDs.
+
+hipBLASLt is 100501 in every log. All predictions were frozen at `445f17d9415` before any phase-3
+timing (`data/feature_enable_p3_frozen_gfx9{42,50}.csv`,
+`data/feature_enable_p3_fingerprint_pred.csv`).
+
+Each cell's incumbent tuned kernel gets four arms:
+
+| arm | what it is |
+|---|---|
+| `inc` | the incumbent |
+| `sk3` | static Stream-K (the phase-2 edit) |
+| `sk4` ("Q") | WorkAssignment = DynamicWorkQueue |
+| `sk4_ws` ("S") | sk4 + WorkQueueStealing = 1 |
+
+Labels: [V] read from the code at HEAD, [M] measured, [G] graph inference, [H] hypothesis. Code
+paths are relative to `projects/hipblaslt/`; `ContractionSolution.cpp` and `StreamK.cpp` are in
+`tensilelite/src/`.
+
+### 12.1 Task 1: why every phase-2 stealing request ran StaticGrid
+
+**[V] What happened.** Phase 2 asked for stealing as WorkAssignment = Hybrid +
+WorkQueueStealing = 1. The host resolves Hybrid per call:
+- `streamK5EffectiveDynamic` (`tensilelite/src/ContractionSolution.cpp:6278-6330`) chooses
+  dynamic only from a debug force, the API tile-scheduling mode, or an SM-count target.
+- The mode defaults to OFF:
+  - `tensilelite/include/Tensile/ContractionProblem.hpp:272`, `m_streamKTileSchedulingMode = 0`;
+  - `library/src/amd_detail/rocblaslt/src/include/handle.h:467`, `streamk_tile_scheduling_ext = 0`.
+- OFF with no SM-count target returns static, reason `"api-off-static"` (`:6308-6311`).
+- `:6717-6726` then sets `effectiveWorkAssignment = hasDynamicAssignment() || effectiveDynamic ?
+  DynamicWorkQueue : StaticGrid`.
+
+So every Hybrid arm ran StaticGrid, with no queue and nothing to steal. §11.5 (the 8th mode)
+recorded the effect; this is its cause.
+
+**[G] As a graph edge.** Phase 2's graph had a wrong edge, `Hybrid + WQS=1 → stealing`. Hybrid's
+real edge into the effective assignment passes through a per-call API node that defaults to OFF,
+never through a logic node.
+
+**The edit: no host or codegen change.** On the incumbent's Stream-K variant:
+- sk4: WorkAssignment StaticGrid → DynamicWorkQueue;
+- sk4_ws: the same, plus WorkQueueStealing = 1.
+
+A DynamicWorkQueue kernel is dynamic by construction (`hasDynamicAssignment`). [M] Every sk4 and
+sk4_ws launch summary reports `EffectiveWorkAssignment = DynamicWorkQueue`. §12.4 shows the
+stealing itself running.
+
+**[G] Which incumbents would steal.** Stealing changes the schedule only when one per-XCD queue
+runs dry while another still holds items at the tail of the launch. The frozen queue model
+(`queue_makespan`, transcribing §12.2) gives 0 stolen items for sk4_ws on every production cell,
+on both architectures (`sk4_ws_dyn_stolen` in `data/feature_enable_p3_frozen_gfx9{42,50}.csv`).
+It therefore predicts S/Q = 0 there, and stealing only on the capped synthetic fingerprint
+(§12.4).
+
+### 12.2 The dynamic decomposition behind the predictions [V]
+
+- **Split and reduction.** `allowSplit = arrivalFixup && splittable` (`ContractionSolution.cpp:8014-8017`).
+  `allowParallel` needs Hybrid (`:8025-8026`), so a DynamicWorkQueue split tile is reduced by
+  arrival fixup.
+- **Grid** (`StreamK.cpp:336-344`).
+  - grid = min(totalItems, gridBound).
+  - gridBound = min(residentGrid, flagSlots) when tiles are split.
+  - residentGrid = CUs × max(1, occupancy), capped by `persistentMaxCUs` (`StreamK.cpp:423-430`).
+  - The cap comes from `TENSILE_PERSISTENT_MAX_CUS`, else `TENSILE_STREAMK_MAX_CUS`
+    (`tensilelite/include/Tensile/AMDGPU.hpp:349`).
+- **Queues.**
+  - `bakedQueueCount` (`StreamK.cpp:155-173`).
+  - NumXCD = 8 on gfx942 and gfx950 (`tensilelite/rocisa/rocisa/include/hardware_caps.hpp:621`).
+  - With stealing, a queue whose home fetch is empty steals once from its next neighbour,
+    (q + 1) & mask (`tensilelite/tensilelite/Components/StreamK.py:735-739`).
+- **Split lengths.** `evenSplitBase` (`tensilelite/include/Tensile/StreamK.hpp:675-678`).
+- **Workspace.** One partial tile per part of a split tile, none for whole tiles
+  (`ContractionSolution.cpp:8208-8213`).
+
+These are transcribed in `tools/feature_enable_p3.py` (`dynamic_split`, `queue_makespan`) for
+`predict` and `fingerprint`.
+
+### 12.3 Task 2: measured vs predicted [M]
+
+**Protocol.**
+- **Producer.** `bench/remote/fe2_run.py` fail-closed-v5:
+  - ABBA blocks, 6 repeats;
+  - 512 MiB rotating buffer;
+  - `--verify_strict` on every arm up to the size limit.
+- **Reduction.** `tools/feature_enable_p2.py analyze --ids`, with the compiled library's own
+  identity tables. identity_binding = compiled on every row.
+- **Verdict floor.** The incumbent's A/A spread, at least 1%.
+- **Enable guard.** A win must also clear the edit's own S/S null, on mean, min-call, every block
+  and the matched-position estimate.
+
+**gfx942, MI300X** (`data/feature_enable_p3_measured_gfx942.csv`, one row per cell and arm; identity_binding = compiled on every row):
+
+| cell | stratum | arm | effective | grid | inc mean us | measured mean / min | A/A floor | predicted [lo, hi] | verdict | guard | S/Q (sk4_ws) |
+|---:|---|---|---|---:|---:|---|---:|---|---|---|---|
+| 3 | S0a | sk3 | StaticGrid | 1240 | 78.0 | -0.1% / -0.1% | 1.0% | [+0.0%, +0.0%] | inert confirmed | keep incumbent |  |
+| 3 | S0a | sk4 | DynamicWorkQueue | 912 | 78.0 | +1.2% / +1.0% | 1.0% | [+0.0%, +0.0%] | INERT FALSIFIED | keep incumbent |  |
+| 3 | S0a | sk4_ws | DynamicWorkQueue | 912 | 78.0 | +1.5% / +1.2% | 1.0% | [+0.0%, +0.0%] | INERT FALSIFIED | keep incumbent | +0.3% (as predicted) |
+| 6 | S4 | sk3 | StaticGrid | 288 | 425.4 | -7.5% / -7.2% | 5.0% | [-19.5%, +29.7%] | inside bound | keep incumbent |  |
+| 6 | S4 | sk4 | DynamicWorkQueue | 256 | 425.4 | -0.5% / -0.9% | 5.0% | [-10.0%, +13.8%] | inside bound | keep incumbent |  |
+| 6 | S4 | sk4_ws | DynamicWorkQueue | 256 | 425.4 | +0.1% / -0.9% | 5.0% | [-10.0%, +13.8%] | inside bound | keep incumbent | +0.5% (as predicted) |
+| 8 | S0c | sk3 | StaticGrid | 304 | 110.5 | -0.3% / -0.0% | 6.1% | [+0.0%, +0.0%] | inert confirmed | keep incumbent |  |
+| 8 | S0c | sk4 | DynamicWorkQueue | 304 | 110.5 | +1.3% / +1.1% | 6.1% | [+0.0%, +0.0%] | inert confirmed | keep incumbent |  |
+| 8 | S0c | sk4_ws | DynamicWorkQueue | 304 | 110.5 | +0.8% / +1.1% | 6.1% | [+0.0%, +0.0%] | inert confirmed | keep incumbent | -0.5% (as predicted) |
+| 11 | S1 | sk3 | StaticGrid | 96 | 152.8 | -86.0% / -86.1% | 2.3% | [-90.6%, +5.2%] | inside bound | enable |  |
+| 11 | S1 | sk4 | DynamicWorkQueue | 96 | 152.8 | -83.6% / -83.6% | 2.3% | [-90.6%, -85.8%] | inside bound | enable |  |
+| 11 | S1 | sk4_ws | DynamicWorkQueue | 96 | 152.8 | -83.3% / -83.2% | 2.3% | [-90.6%, -85.8%] | worse than bound | enable | +2.2% (as predicted) |
+| 12 | S1 | sk3 | StaticGrid | 64 | 20.3 | -42.1% / -43.0% | 1.0% | [-67.0%, +40.0%] | inside bound | enable |  |
+| 12 | S1 | sk4 | DynamicWorkQueue | 64 | 20.3 | -39.6% / -40.3% | 1.0% | [-59.0%, +5.0%] | inside bound | enable |  |
+| 12 | S1 | sk4_ws | DynamicWorkQueue | 64 | 20.3 | -37.7% / -38.0% | 1.0% | [-59.0%, +5.0%] | inside bound | enable | +3.1% (as predicted) |
+| 14 | S1 | sk3 | StaticGrid | 240 | 13.6 | +29.3% / +30.1% | 2.2% | [-49.0%, +3.1%] | worse than bound | keep incumbent |  |
+| 14 | S1 | sk4 | DynamicWorkQueue | 240 | 13.6 | +30.9% / +31.7% | 2.2% | [-49.0%, -46.9%] | worse than bound | keep incumbent |  |
+| 14 | S1 | sk4_ws | DynamicWorkQueue | 240 | 13.6 | +33.6% / +34.4% | 2.2% | [-49.0%, -46.9%] | worse than bound | keep incumbent | +2.1% (unresolved) |
+| 15 | S1 | sk3 | StaticGrid | 4 | 16.4 | -26.2% / -27.2% | 1.0% | [-42.0%, +24.0%] | inside bound | enable |  |
+| 15 | S1 | sk4 | DynamicWorkQueue | 4 | 16.4 | -23.0% / -24.6% | 1.0% | [-42.0%, -26.0%] | worse than bound | enable |  |
+| 15 | S1 | sk4_ws | DynamicWorkQueue | 4 | 16.4 | -21.6% / -22.9% | 1.0% | [-42.0%, -26.0%] | worse than bound | enable | +1.8% (as predicted) |
+| 19 | S1 | sk3 | StaticGrid | 246 | 56.7 | +34.2% / +31.1% | 1.9% | [-49.3%, +2.0%] | worse than bound | keep incumbent |  |
+| 19 | S1 | sk4 | DynamicWorkQueue | 246 | 56.7 | +33.3% / +32.1% | 1.9% | [-49.3%, -48.0%] | worse than bound | keep incumbent |  |
+| 19 | S1 | sk4_ws | DynamicWorkQueue | 246 | 56.7 | +34.3% / +32.5% | 1.9% | [-49.3%, -48.0%] | worse than bound | keep incumbent | +0.7% (as predicted) |
+| 20 | S2 |  | – | – | – | – / – | – | [–, –] | not measured |  |  |
+| 22 | S2w | sk3 | StaticGrid | 304 | 487.1 | -0.7% / -0.3% | 2.6% | [+0.0%, +0.0%] | inside bound | keep incumbent |  |
+| 22 | S2w | sk4 | DynamicWorkQueue | 304 | 487.1 | +12.3% / +12.8% | 2.6% | [+0.0%, +0.0%] | worse than bound | keep incumbent |  |
+| 22 | S2w | sk4_ws | DynamicWorkQueue | 304 | 487.1 | +12.2% / +12.8% | 2.6% | [+0.0%, +0.0%] | worse than bound | keep incumbent | -0.1% (as predicted) |
+| 26 | S2 | sk3 | StaticGrid | 299 | 212.2 | +7.7% / +4.2% | 3.4% | [+0.0%, +75.0%] | inside bound | keep incumbent |  |
+| 26 | S2 | sk4 | DynamicWorkQueue | 304 | 212.2 | -0.4% / +0.4% | 3.4% | [+0.0%, +0.0%] | inside bound | keep incumbent |  |
+| 26 | S2 | sk4_ws | DynamicWorkQueue | 304 | 212.2 | +0.5% / +1.2% | 3.4% | [+0.0%, +0.0%] | inside bound | keep incumbent | +0.9% (as predicted) |
+| 38 | S4 | sk3 | StaticGrid | 232 | 272.7 | +1.7% / +2.0% | 2.4% | [+0.2%, +0.5%] | inside bound | keep incumbent |  |
+| 38 | S4 | sk4 | DynamicWorkQueue | 232 | 272.7 | +0.2% / +0.1% | 2.4% | [+0.2%, +0.5%] | inside bound | keep incumbent |  |
+| 38 | S4 | sk4_ws | DynamicWorkQueue | 232 | 272.7 | +0.4% / -0.0% | 2.4% | [+0.2%, +0.5%] | inside bound | keep incumbent | +0.2% (as predicted) |
+| 41 | S4 | sk3 | StaticGrid | 304 | 20.2 | +3.6% / +3.0% | 1.8% | [+4.2%, +12.5%] | inside bound | keep incumbent |  |
+| 41 | S4 | sk4 | DynamicWorkQueue | 304 | 20.2 | +8.2% / +7.8% | 1.8% | [+4.2%, +12.5%] | inside bound | keep incumbent |  |
+| 41 | S4 | sk4_ws | DynamicWorkQueue | 304 | 20.2 | +9.9% / +9.3% | 1.8% | [+4.2%, +12.5%] | inside bound | keep incumbent | +1.6% (as predicted) |
+| 42 | S4 | sk3 | StaticGrid | 304 | 42.7 | -3.1% / -3.5% | 2.0% | [+8.3%, +25.0%] | better than bound | keep incumbent |  |
+| 42 | S4 | sk4 | DynamicWorkQueue | 304 | 42.7 | +4.2% / +1.6% | 2.0% | [+8.3%, +25.0%] | better than bound | keep incumbent |  |
+| 42 | S4 | sk4_ws | DynamicWorkQueue | 304 | 42.7 | +6.1% / +3.4% | 2.0% | [+8.3%, +25.0%] | better than bound | keep incumbent | +1.9% (as predicted) |
+
+**gfx950, MI355X** (`data/feature_enable_p3_measured_gfx950.csv`, one row per cell and arm; identity_binding = compiled on every row):
+
+| cell | stratum | arm | effective | grid | inc mean us | measured mean / min | A/A floor | predicted [lo, hi] | verdict | guard | S/Q (sk4_ws) |
+|---:|---|---|---|---:|---:|---|---:|---|---|---|---|
+| 2 | S0a | sk3 | StaticGrid | 1330 | 167.0 | +0.9% / +0.4% | 1.0% | [+0.0%, +0.0%] | inert confirmed | keep incumbent |  |
+| 2 | S0a | sk4 | DynamicWorkQueue | 256 | 167.0 | +2.0% / +1.4% | 1.0% | [+0.0%, +0.0%] | INERT FALSIFIED | keep incumbent |  |
+| 2 | S0a | sk4_ws | DynamicWorkQueue | 256 | 167.0 | +2.5% / +2.1% | 1.0% | [+0.0%, +0.0%] | INERT FALSIFIED | keep incumbent | +0.6% (as predicted) |
+| 5 | S0b | sk3 | StaticGrid | 120 | 13.3 | +5.6% / +5.8% | 1.0% | [+0.0%, +0.0%] | INERT FALSIFIED | keep incumbent |  |
+| 5 | S0b | sk4 | DynamicWorkQueue | 120 | 13.3 | +11.5% / +11.8% | 1.0% | [+0.0%, +0.0%] | INERT FALSIFIED | keep incumbent |  |
+| 5 | S0b | sk4_ws | DynamicWorkQueue | 120 | 13.3 | +13.9% / +13.9% | 1.0% | [+0.0%, +0.0%] | INERT FALSIFIED | keep incumbent | +2.2% (S slower) |
+| 8 | S0c | sk3 | StaticGrid | 256 | 8.2 | -0.9% / -0.8% | 1.0% | [+0.0%, +0.0%] | inert confirmed | keep incumbent |  |
+| 8 | S0c | sk4 | DynamicWorkQueue | 256 | 8.2 | +8.8% / +9.0% | 1.0% | [+0.0%, +0.0%] | INERT FALSIFIED | keep incumbent |  |
+| 8 | S0c | sk4_ws | DynamicWorkQueue | 256 | 8.2 | +17.2% / +17.2% | 1.0% | [+0.0%, +0.0%] | INERT FALSIFIED | keep incumbent | +7.7% (S slower) |
+| 9 | S0c | sk3 | StaticGrid | 256 | 17.5 | +5.4% / +5.9% | 1.0% | [+0.0%, +0.0%] | INERT FALSIFIED | keep incumbent |  |
+| 9 | S0c | sk4 | DynamicWorkQueue | 256 | 17.5 | +8.1% / +8.2% | 1.0% | [+0.0%, +0.0%] | INERT FALSIFIED | keep incumbent |  |
+| 9 | S0c | sk4_ws | DynamicWorkQueue | 256 | 17.5 | +11.2% / +11.6% | 1.0% | [+0.0%, +0.0%] | INERT FALSIFIED | keep incumbent | +2.9% (S slower) |
+| 10 | S0c | sk3 | StaticGrid | 256 | 11.4 | +7.7% / +7.7% | 1.0% | [+0.0%, +0.0%] | INERT FALSIFIED | keep incumbent |  |
+| 10 | S0c | sk4 | DynamicWorkQueue | 256 | 11.4 | +10.7% / +10.7% | 1.0% | [+0.0%, +0.0%] | INERT FALSIFIED | keep incumbent |  |
+| 10 | S0c | sk4_ws | DynamicWorkQueue | 256 | 11.4 | +13.7% / +13.6% | 1.0% | [+0.0%, +0.0%] | INERT FALSIFIED | keep incumbent | +2.6% (S slower) |
+| 11 | S1 | sk3 | StaticGrid | 256 | 41.9 | -63.4% / -63.4% | 1.0% | [-73.4%, +7.8%] | inside bound | enable |  |
+| 11 | S1 | sk4 | DynamicWorkQueue | 256 | 41.9 | -62.4% / -63.1% | 1.0% | [-73.4%, -67.2%] | worse than bound | enable |  |
+| 11 | S1 | sk4_ws | DynamicWorkQueue | 256 | 41.9 | -61.3% / -62.0% | 1.0% | [-73.4%, -67.2%] | worse than bound | enable | +2.8% (as predicted) |
+| 25 | S4 | sk3 | StaticGrid | 256 | 24.6 | -38.1% / -38.1% | 1.0% | [-46.9%, +15.6%] | inside bound | enable |  |
+| 25 | S4 | sk4 | DynamicWorkQueue | 256 | 24.6 | -36.3% / -37.9% | 1.0% | [-46.9%, -34.4%] | inside bound | enable |  |
+| 25 | S4 | sk4_ws | DynamicWorkQueue | 256 | 24.6 | -35.2% / -36.2% | 1.0% | [-46.9%, -34.4%] | inside bound | enable | +1.8% (as predicted) |
+| 26 | S4 | sk3 | StaticGrid | 256 | 24.8 | -38.7% / -38.8% | 1.0% | [-46.9%, +15.6%] | inside bound | enable |  |
+| 26 | S4 | sk4 | DynamicWorkQueue | 256 | 24.8 | -37.4% / -38.0% | 1.0% | [-46.9%, -34.4%] | inside bound | enable |  |
+| 26 | S4 | sk4_ws | DynamicWorkQueue | 256 | 24.8 | -35.6% / -36.4% | 1.0% | [-46.9%, -34.4%] | inside bound | enable | +2.9% (as predicted) |
+| 28 | S4 | sk3 | StaticGrid | 80 | 10.6 | +47.6% / +46.5% | 1.0% | [+50.0%, +183.3%] | better than bound | keep incumbent |  |
+| 28 | S4 | sk4 | DynamicWorkQueue | 80 | 10.6 | +46.8% / +46.7% | 1.0% | [+183.3%, +216.7%] | better than bound | keep incumbent |  |
+| 28 | S4 | sk4_ws | DynamicWorkQueue | 80 | 10.6 | +50.9% / +50.6% | 1.0% | [+183.3%, +216.7%] | better than bound | keep incumbent | +2.8% (S slower) |
+| 30 | S4 | sk3 | StaticGrid | 256 | 21.6 | +10.8% / +9.7% | 1.0% | [+50.0%, +500.0%] | better than bound | keep incumbent |  |
+| 30 | S4 | sk4 | DynamicWorkQueue | 256 | 21.6 | +10.3% / +10.1% | 1.0% | [+50.0%, +450.0%] | better than bound | keep incumbent |  |
+| 30 | S4 | sk4_ws | DynamicWorkQueue | 256 | 21.6 | +12.3% / +11.8% | 1.0% | [+50.0%, +450.0%] | better than bound | keep incumbent | +1.8% (S slower) |
+
+**Summary [M].**
+- **Enabled per cell** (`cell_enable`): `sk3` only. On gfx942, cells 11, 12 and 15 at −86.0%, −42.1%
+  and −26.2%; on gfx950, cells 11, 25 and 26 at −63.4%, −38.1% and −38.7%. No dynamic arm is enabled:
+  - where sk4 or sk4_ws passes the guard, sk3 is faster;
+  - sk4_ws is admitted only when its increment over sk4 is shown.
+- **S/Q.** 0 wins out of 23. S is slower than Q on every metric on gfx950 cells 5, 8, 9, 10, 28 and
+  30, by +1.8% to +7.7%. Elsewhere S/Q is within the floor, as predicted (0); gfx942 cell 14 is
+  unresolved.
+- **Cell 20.** gfx942 cell 20 has no v5 measurement.
+
+**Corrections made after the data.** Each is labelled; none changes a frozen value.
+- [M] The S0 "inert" controls are not free on gfx950 (§12.5).
+- [M] On gfx942 cell 3, the dynamic arms launched 912 workgroups, not the frozen 304:
+  residentGrid multiplies the CUs by the kernel's occupancy, 3 here (`StreamK.cpp:423-430`), while
+  the frozen table took occupancy 1. The delta prediction (0) is unaffected; the planned grid was
+  wrong.
+- [M] Stealing counts beyond the G = 14 lower bound depend on placement (§12.4).
+
+### 12.4 Stealing observed: fingerprint and per-XCC counters [M]
+
+**Fingerprint.** A synthetic tail-imbalance case: cell 11's kernels at M = 304, N = 1024,
+K = 16384, f8, 304 whole tiles. The persistent grid is capped at G (`TENSILE_PERSISTENT_MAX_CUS`),
+and the predictions were frozen first. Sources: `data/feature_enable_p3_fingerprint_{pred,measured}.csv`.
+
+| G | predicted S/Q | measured S/Q mean / min-call / matched | floor | faster blocks |
+|---:|---:|---|---:|---:|
+| 14 | −15.79% | −15.94% / −16.41% / −16.00% | 1.04% | 6/6 |
+| 15 | −31.58% | −31.58% / −31.50% / −31.38% | 1.0% | 6/6 |
+| 16 | 0 | −0.11% / −0.10% / −0.24% | 1.0% | 0/6 |
+
+**Per-XCC work.** One rocprofv3 dispatch per (cap, arm) with SQ_INSTS_MFMA per XCC plus
+SQ_WAVES per XCC. Every frame is certified offline by the v8 drivers (§12.7); totals are
+conserved across arms. Source: `data/feature_enable_p3_xcc_gfx942.csv`.
+
+Values separated by "/" are repeats of the same cap. Without stealing (Q), every XCC does 38
+tiles at every cap. The modelled steals are `feature_enable_p3.py fingerprint --items 304`.
+
+| cap G | tiles net moved by S | ring steals if XCC q runs queue q | modelled steals |
+|---:|---|---|---:|
+| 14 | 14 / 13 / 14 | 21 / 19 / 21 | 20 |
+| 15 | 13 / 14 / 13 | 13 / 18 / 13 | 13 |
+| 16 | 2 / 0 / 0 | 2 / 0 / 0 | 0 |
+| 100 | 6 / 4 | 7 / 7 | 5 |
+| 152 | 0 / 0 | 0 / 0 | 0 |
+| 200 | 30 / 24 | 30 / 24 | 0 (the lock-step model fails here) |
+| 300 | 2 / 1 | 2 / 1 | 4 |
+| 304 | 0 / 0 / 0 | 0 / 0 / 0 | 0 |
+
+- **What is placement-free.** The ring counts assume that XCC q runs queue q. Only G = 14 gives a
+  placement-free positive lower bound, 7/6/7 (codex-review-2 round 48), and the G = 15 range of
+  13–18 stays conditional.
+- **Production cells at cap 304.**
+  - S equals Q per XCC on 6, 8, 11, 12, 14, 15, 19, 22, 38, 41 and 42.
+  - On 3 and 26, Q itself is not equal per queue. Cell 3 has 152–162 tiles per XCC against an
+    equal share of 155. Cell 26 has 68, 38, 76, 38, 76, 38, 76 and 38 against 56. So their S−Q
+    differences are not counted as transfer evidence, and why Q is unequal there is open.
+- **Cell 20** has no certified profile.
+
+### 12.5 Task 3: why the gfx950 inert controls cost time [M]/[G]
+
+The S0 cells keep the incumbent's decomposition (grid = tiles). Phase 2 called them inert,
+predicting 0. [M] On gfx950, 13 of the 15 S0 arms are slower beyond the 1% floor, by +2.0% to
++17.2%: sk3 on 5, 9 and 10, and sk4 and sk4_ws on 2, 5, 8, 9 and 10. On gfx942 only cell 3
+(sk4 and sk4_ws) is.
+
+**Device time** comes from certified rocprofv3 kernel traces: 160 calls, 88,000 GEMM dispatches
+(`data/feature_enable_p3_devtime_gfx950.csv`, `tools/feature_enable_p3.py devreport`). It is the
+mean of the 500 hot dispatches of the main GEMM, as a change from the incumbent:
+
+| S0 cell | inc device us | sk3 | sk4 | sk4_ws |
+|---:|---:|---:|---:|---:|
+| 2 | 163.45 | +2.05 | +2.80 | +3.61 |
+| 5 | 12.38 | +0.61 | +1.39 | +1.73 |
+| 8 | 8.28 | +0.16 | +0.71 | +1.38 |
+| 9 | 18.62 | +0.80 | +1.31 | +1.89 |
+| 10 | 11.62 | +0.86 | +1.20 | +1.54 |
+
+- [M] The cost lies **inside the edited kernel** and is ordered sk3 < sk4 < sk4_ws in every cell.
+  On 8–20 µs kernels, +0.16 to +1.89 µs is 2–17%.
+- [M] The profiled host-minus-device gap moves by only −0.075 to +0.026 µs on these cells: small,
+  but not constant (codex-review-2 round 64).
+- [M] Outside S0, an added or removed PostGSU kernel moves that gap:
+  - cell 11 sk3: +4.71 µs;
+  - cells 25 and 26 sk4/sk4_ws: −4.71 µs;
+  - cells 28 and 30, every arm: −5.11 to −5.22 µs.
+- Profiled gaps are not subtracted from the separate unprofiled panel.
+
+[G] **Correction to the inertness claim.** "Inert" means the same decomposition, not zero cost. The
+edit adds a node, the persistent-loop fixed cost: the loop prologue, the work-item decode and, for
+the dynamic arms, the queue pops (atomics) and, with stealing, neighbour probes. Its magnitude
+shows directly on short kernels. That is why it is largest on gfx950 cells 5, 8, 9 and 10
+(8–19 µs incumbents), and mostly invisible on the gfx942 S0 cells (78 and 110 µs incumbents).
+Record: `graph/edits/feature-enable-p3-persistent-fixed-cost.json`.
+
+[H] The per-item decode and queue cost scales with items per workgroup. This is untested beyond
+the ordering above.
+
+### 12.6 Task 4: cell 38 wrong results, root cause and fix [V]/[M]
+
+- **The case.** gfx942 cell 38: `BBS_STA`, M = 16, N = 7424, K = 65536, TN, `--swizzleA`,
+  auto-GSU 2. Its Stream-K edit (sk3, the only gfx942 arm in phase 2) returned norm error 1.00
+  (§11.5, the 7th mode); in phase 3 so did sk4 and sk4_ws, before the fix.
+- **[V] The cause.** A host-swizzled A read through the classic DirectToVgpr path is stored as MI-row
+  blocks along K (`clients/common/include/testing_matmul.hpp:440-468`), so one DepthU step is
+  MI × DepthU elements. `GSUOn.graIncrements` applies the factor. Two GSU = 0 paths did not:
+  - `GSUOff.graIncrements`, which every persistent and Stream-K kernel uses;
+  - `StreamK._preShuffleRows`, which returned 1 off the subtile path.
+- **[V] The fix**, session commit `7b38f497b2a`. Only the classic swizzle of a plain A or B
+  changes; subtile, swizzled-TDM and MX-scaled operands keep their step and start. Shipped kernels
+  are byte-identical. Each edited Stream-K kernel differs in two immediates: start 256 → 4096
+  elements per iteration, A increment 512 → 8192 bytes.
+- **[V] The tests.** 5 new characterization tests fail without the fix; all 53 tests in the two
+  files pass with it.
+- **[M] The K sweep, MI300X** (`~/pt-data/feature-enable-p3/remote942v5/cell38/k38{pre,post}`):
+  - pre-fix, K = 256 passes. K = 512, 1024 and 65536 fail on all three SK arms, with norm 0.71339,
+    0.918258 and 1.00372.
+  - At 512 and 1024 no tile is split (116 items for 116 tiles), so the wrong per-iteration advance
+    alone breaks them.
+  - Post-fix, every arm passes at every K with the incumbent's norm: 6.20859e-07, 1.55083e-06,
+    8.42918e-07 and 0.00019338.
+- **Independent check.** codex-review-2 rounds 53–54 rebound both builds to their compiled machine
+  code: reverting the two A immediates reproduces the pre-fix objects.
+- **Handoff.** `handoff/feature-enable-p3-cell38-dtv-swizzle.md`, branch
+  `pt/handoff-cell38-dtv-swizzle`.
+
+### 12.7 Task 5: the guard contract
+
+Every evidence tool fails closed. The reviewer's mock frames are tests in
+`tools/test_fe_guard.py` (13 pass).
+
+| component | version | refuses |
+|---|---|---|
+| `bench/remote/fe2_run.py` | fail-closed-v6 (the v5 recording was made with v5; the reducer accepts v3–v6) | missing or mismatched UID or index; failed validation; wrong grid or path; partial repeats; malformed records (rounds 13–40) |
+| `tools/feature_enable_p2.py analyze` | v8 (rounds 37, 56, 64, 65) | framing errors (text before the first section or after the last slot, timing bodies); discovery rows that do not replay as the cell's problem; wrong device arch; summary fields unlike meta; `--cells` unlike the embedded args; a repeated frozen row; unknown producer versions. With `--ids`, identities that are not entries of a well-formed, one-to-one compiled table. Without `--ids` (identity log-only), no arm is enabled |
+| `bench/remote/fe3_xcc.py`, `fe3_devtime.py` | profiler contract v8 (rounds 50, 65) | wrong pins, symbol, UID, shape, rc or failure text; counters missing, repeated or non-finite; dispatch counts other than expected; unexpected kernels (Cijk or not; only known side kernels and one PostGSU helper per GEMM are allowed); mixed agents, queues or streams; a workgroup that is not the symbol's `_WG` product; non-1-D launches; blank or repeated Dispatch_Ids; out-of-order or overlapping dispatches; grids other than the bound grid. A frame prints nothing unless all of it verifies |
+
+**Reviewer harness results.**
+- Round 56 anchor: 0/25 accepted with compiled IDs.
+- Round 65: 0/8 malformed `--ids` tables accepted.
+- Profiler: 0/23 + 0/11 frames accepted.
+- Positives are kept every time.
+
+**Real data still verifies.** Every real frame re-certifies byte for byte under v8: 94 counter
+frames and 160 traces. Both measured tables reproduce byte for byte, also when the pre-fix
+library table and the reviewer's independent table are added as further `--ids` files.
+
+**Remaining limitations.**
+- An order-by-arm interaction, a drift inside a block or a clock change is not controlled.
+- `--ids` binds the logged identity to a compiled library table. It does not attest the image the
+  device loaded at run time.
+
+### 12.8 Comparison with `pt/codex-ws` (designed independently)
+
+[V] Both sessions land on the same graph edit: SK4 (DynamicWorkQueue) generated from the incumbent,
+with and without WorkQueueStealing, and no host change (`notes/codex-ws.md` on `pt/codex-ws`).
+
+The two differ in method:
+
+| | this session | codex-ws |
+|---|---|---|
+| Proof of stealing | unmodified kernels: certified per-XCC MFMA counts, conserved totals, a capped synthetic grid | an instrumented observer probe that records home and stolen tickets per queue; on production cell 3 it stole one item per launch (q5, then q7) |
+| Timing | hipblaslt-bench ABBA blocks, the guard above | in-process HIP events |
+| Coverage | 13 gfx942 + 10 gfx950 cells | 4 MI300X cells |
+
+The results agree [M]: no incremental stealing win.
+- Cell 12 S/Q: +3.85% (codex-ws) vs +3.1% here, inside a 6.3% floor.
+- The other codex-ws cells are unresolved.
+
+[G] The probe shows that stealing occurs on a production cell at cap 304 (one item). The counters
+here cannot resolve a single-tile transfer on 3 because Q itself is unequal per queue there
+(§12.4).
+
+### 12.9 Reproducing phase 3
+
+```bash
+P=polymorphic-tensile; D=~/pt-data/feature-enable-p3
+# cells, frozen predictions and fingerprint (commit these BEFORE timing)
+python3 $P/tools/feature_enable_p3.py select --frozen $P/data/feature_enable_p2_frozen_gfx942.csv \
+    --cells 3,6,8,11,12,14,15,19,20,22,26,38,41,42 --out $P/data/feature_enable_p3_cells_gfx942.csv
+python3 $P/tools/feature_enable_p3.py predict --cells-table $P/data/feature_enable_p3_cells_gfx942.csv \
+    --logic-dir $D/logic942 --cu 304 --out $P/data/feature_enable_p3_frozen_gfx942.csv
+python3 $P/tools/feature_enable_p3.py fingerprint --items 304 --grids 8,12,14,15,16
+# edited logic, build and run as in 11.7 with --variant sk3 --variant sk4 --variant sk4_ws
+# compiled identity tables (one per build), then the reduction
+python3 $P/tools/feature_enable_p3.py ids --lib <build>/library --out $D/ids942_compiled.csv
+python3 $P/tools/feature_enable_p2.py analyze --frozen $P/data/feature_enable_p3_frozen_gfx942.csv \
+    --run $D/remote942v5/v5a --run $D/remote942v5/v5b --run $D/remote942v5/v5c --run $D/remote942v5/v5d \
+    --logic-dir $D/logic942 --names $D/names942.csv --cells $D/cells942.txt \
+    --ids $D/ids942_compiled.csv --out $P/data/feature_enable_p3_measured_gfx942.csv
+# profiles (on the GPU node), then offline certification and reports
+python3 $P/bench/remote/fe3_xcc.py --bench <bench> --args "<cell args>" --meta RUN/meta.csv --cell C \
+    --arm inc:I:U --arm sk4:I:U --arm sk4_ws:I:U --cap 14 --cap 304 --out-dir OUT --counter SQ_INSTS_MFMA --cus 304
+python3 $P/bench/remote/fe3_devtime.py --bench <bench> --cells cells950.txt --meta RUN/meta.csv \
+    --out-dir OUT --arms inc,sk3,sk4,sk4_ws --hot 500 --cold 50 --rounds 2
+python3 $P/tools/feature_enable_p3.py profverify --out-xcc $P/data/feature_enable_p3_xcc_gfx942.csv \
+    --out-dev $P/data/feature_enable_p3_devtime_gfx950.csv
+python3 $P/tools/feature_enable_p3.py xccreport --csv $P/data/feature_enable_p3_xcc_gfx942.csv
+python3 $P/tools/feature_enable_p3.py devreport --csv $P/data/feature_enable_p3_devtime_gfx950.csv
+python3 $P/tools/fe3_graph_records.py --check     # graph records match the committed data
+python3 -m pytest $P/tools/test_fe_guard.py -q     # 13 tests
+```
+
+gfx950 uses the same steps with its own frozen table, the Slurm runner of §11.7 and `--cu 256`.
+
+### 12.10 Graph records, recovery patterns and handoffs
+
+`tools/fe3_graph_records.py` generates the records from the committed data; `--check` verifies
+them.
+
+| record | content |
+|---|---|
+| `graph/edits/feature-enable-p3-ws-dynamic-rewire.json` | Task 1 edit; per-cell S/Q; fingerprint; per-XCC transfers |
+| `graph/edits/feature-enable-p3-sk3-static-streamk.json` | the static edit; the six enables |
+| `graph/edits/feature-enable-p3-persistent-fixed-cost.json` | Task 3 node; device time |
+| `graph/edits/feature-enable-p3-cell38-dtv-swizzle.json` | Task 4 codegen edge |
+| `graph/patterns/feature-enable-p3-ws-enable.json` | recovery pattern |
+| `graph/patterns/feature-enable-p3-cell38-dtv-swizzle.json` | recovery pattern |
+
+**Handoffs.**
+- `handoff/feature-enable-p3-cell38-dtv-swizzle.md`: patch series on `pt/handoff-cell38-dtv-swizzle`.
+- `handoff/feature-enable-p3-work-stealing.md`: no library patch, and a recommendation not to ship
+  stealing on these entries.
