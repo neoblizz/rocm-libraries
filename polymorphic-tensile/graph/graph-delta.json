@@ -45,7 +45,9 @@
       "driver": "GSUSumIdx, the split-K index",
       "driver_kind": "summation",
       "src": [
-        "KernelWriterAssembly.py:6198-6212 ('gsuOffset = DepthU*GSUSumIdx' on the GSUC==0 branch; the GSUC==1 branch instead uses DepthU*accumulatedNumOfLoopCounterL, i.e. contiguous blocks)",
+        "Components/GSU.py:434-465 (the A/B path: 'gsuOffset = DepthU*GSUSumIdx' on the GSUC==0 branch, accumulated into tileStart; the GSUC==1 branch instead uses DepthU*accumulatedNumOfLoopCounterL, i.e. contiguous blocks)",
+        "Components/GL2Prefetch.py:18-25 (the semantics stated: GSUC==0 groups interleave every DepthU, group g starts at iteration g and steps GSU iterations at a time)",
+        "KernelWriterAssembly.py:6198-6214 (the same branch for the sparse-metadata SRD)",
         "Common/ValidParameters.py:783-786 (GlobalSplitUCoalesced semantics)",
         "SolutionStructs/Naming.py:81-91 (GlobalSplitUCoalesced is an internal arg)"
       ],
@@ -91,7 +93,7 @@
       "supply": true,
       "sign": "+",
       "magnitude": "S = min(GSU, C/gcd(DepthU*bpe/G, C)) on the GSUC=0 branch; additionally multiplies the resident workgroup count by GSU",
-      "src": "KernelWriterAssembly.py:6198-6212; Naming.py:115-118 (GSU masked to 'M' for >1); KernelWriterAssembly.py:807 (runtime GSU for GlobalSplitU > 0 or -1)",
+      "src": "Components/GSU.py:434-465; Naming.py:115-118 (GSU masked to 'M' for >1); KernelWriterAssembly.py:807 (runtime GSU for GlobalSplitU > 0 or -1)",
       "uso": "safe iff resolved GlobalAccumulation in {2,3,4} (ContractionSolution.cpp:7316-7327)"
     },
     {
@@ -101,8 +103,9 @@
       "supply": false,
       "sign": "+ at 0, 0 at 1",
       "magnitude": "gates WHICH GSU offset form is used: 0 -> DepthU*GSUSumIdx (one click per split, spread); 1 -> contiguous K blocks of ~K/GSU (a power-of-two-aligned offset on these shapes, so no channel diversity)",
-      "src": "KernelWriterAssembly.py:6198-6212; Common/ValidParameters.py:783-786",
-      "arg_src": "SolutionStructs/Naming.py:81-91"
+      "src": "Components/GSU.py:434-465; Components/GL2Prefetch.py:18-25; Common/ValidParameters.py:783-786",
+      "arg_src": "SolutionStructs/Naming.py:81-91",
+      "caveat": "GSUC=0 also strides each group's own K traversal by GSU*DepthU (Components/GSU.py graIncrements), so it buys channel diversity at the cost of stream contiguity -- a cost StaggerU does not pay, since a staggered workgroup still reads a contiguous run, merely rotated. UNMEASURED here."
     },
     {
       "param": "WorkGroupMapping",
