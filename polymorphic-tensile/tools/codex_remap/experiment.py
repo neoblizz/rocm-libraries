@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: run.sh verify|bench [case ...]. Offline analysis: experiment.py report [case]."""
+"""Usage: run.sh verify|bench|confirm [case ...]. Offline analysis: experiment.py report [case]."""
 
 import argparse
 import csv
@@ -20,6 +20,14 @@ from panels import BUILD, CASES, DATA, DENSE, GAP, PANEL, solutions
 ARMS = ("on", "off", "panel")
 CLIENT = BUILD / "validate_remap"
 ITERATIONS = 96
+CONFIRM = ("q128", "gate128")
+
+
+def protocol(confirm):
+    if confirm:
+        pair = ("on", "panel")
+        return "confirm.csv", 4 * ITERATIONS, pair, [pair, pair[::-1]] * 3
+    return "times.csv", ITERATIONS, ARMS, list(itertools.permutations(ARMS))
 
 
 def invocation(action, arm, case, folder):
@@ -78,24 +86,25 @@ def read_until(worker, prefix):
     raise RuntimeError(f"worker terminated before {prefix}")
 
 
-def bench(case, folder):
+def bench(case, folder, confirm):
     assert (folder / "verified").read_text() == fingerprint(case), "validate the current binaries first"
+    filename, iterations, arms, orders = protocol(confirm)
     with ExitStack() as stack:
         workers = {}
-        for arm in ARMS:
+        for arm in arms:
             worker = stack.enter_context(subprocess.Popen(
                 **invocation("bench", arm, case, folder), stdin=subprocess.PIPE, bufsize=1))
             workers[arm] = worker
             print(read_until(worker, "CONFIG "), flush=True)
             read_until(worker, "READY")
-        with (folder / "times.csv").open("x") as output:
+        with (folder / filename).open("x") as output:
             writer = csv.writer(output, lineterminator="\n")
             writer.writerow(("repeat", "slot", "arm", "us"))
-            for repeat, order in enumerate(itertools.permutations(ARMS), 1):
+            for repeat, order in enumerate(orders, 1):
                 for slot, arm in enumerate(order + order[::-1], 1):
                     time.sleep(0.05)
                     worker = workers[arm]
-                    print(ITERATIONS, file=worker.stdin, flush=True)
+                    print(iterations, file=worker.stdin, flush=True)
                     elapsed = float(read_until(worker, "TIME ").split()[1])
                     assert math.isfinite(elapsed) and elapsed > 0
                     writer.writerow((repeat, slot, arm, elapsed))
@@ -105,23 +114,27 @@ def bench(case, folder):
             assert worker.wait(timeout=20) == 0
 
 
-def report(folder):
-    with (folder / "times.csv").open() as source:
+def report(folder, confirm=False):
+    filename, iterations, arms, orders = protocol(confirm)
+    print(f"{filename}: {iterations} launches/slot")
+    with (folder / filename).open() as source:
         rows = list(csv.DictReader(source))
-    assert len(rows) == 36
-    pairs = {arm: [] for arm in ARMS}
-    noise = {arm: [] for arm in ARMS}
-    for repeat, order in enumerate(itertools.permutations(ARMS), 1):
+    assert len(rows) == 2 * len(orders) * len(arms)
+    pairs = {arm: [] for arm in arms}
+    noise = {arm: [] for arm in arms}
+    for repeat, order in enumerate(orders, 1):
         block = [row for row in rows if int(row["repeat"]) == repeat]
         assert tuple(row["arm"] for row in block) == order + order[::-1]
-        for arm in ARMS:
+        for arm in arms:
             first, second = [float(row["us"]) for row in block if row["arm"] == arm]
             pairs[arm].append((first + second) / 2)
             noise[arm].append(100 * math.log(first / second) / math.sqrt(2))
-    for arm in ARMS:
+    for arm in arms:
         print(f"{arm} {statistics.mean(pairs[arm]):.3f} us SD {statistics.stdev(pairs[arm]):.3f}; "
               f"duplicate SD {statistics.stdev(noise[arm]):.2f}%")
     for test, base in (("off", "on"), ("panel", "on"), ("panel", "off")):
+        if test not in arms or base not in arms:
+            continue
         ratios = [100 * (candidate / reference - 1) for candidate, reference in zip(pairs[test], pairs[base])]
         print(f"{test}/{base}: {statistics.mean(ratios):+.2f}% SD {statistics.stdev(ratios):.2f} pp; "
               f"median {statistics.median(ratios):+.2f}%, blocks", " ".join(f"{delta:+.1f}" for delta in ratios))
@@ -129,7 +142,7 @@ def report(folder):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("verify", "bench", "report"))
+    parser.add_argument("action", choices=("verify", "bench", "confirm", "report"))
     parser.add_argument("name", choices=CASES, nargs="?")
     options = parser.parse_args()
     for name in ([options.name] if options.name else CASES):
@@ -142,5 +155,12 @@ if __name__ == "__main__":
             if options.action == "verify":
                 verify(CASES[name], target)
                 continue
-            bench(CASES[name], target)
-        report(target)
+            confirm = options.action == "confirm"
+            if confirm and name not in CONFIRM:
+                parser.error("confirmation only for the two high-noise contrasts")
+            bench(CASES[name], target, confirm)
+            report(target, confirm)
+        else:
+            report(target)
+            if (target / "confirm.csv").exists():
+                report(target, True)

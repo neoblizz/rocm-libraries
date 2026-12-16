@@ -226,3 +226,37 @@ four fills, not just the replicated inputs (`experiment.py:verify`).
 Every integer test passed the full CPU reference. The panel arm matched dense USO on
 40,894,464 FP16 outputs. The row failure with stagger on is a positive control for
 order sensitivity. It is **not** evidence of run-to-run randomness.
+
+## Timing [M]
+
+Targeted phase 1, `run.sh bench`, December 16, 2026, 00:01–00:02 PST. Product source
+`5219c8286c3`, scratch generator `b020c86a9d0`, validation and timing client
+`b6b06ab0da2`; same device, runtime, clocks and pattern check as above. Times in µs
+(mean ± run-to-run SD). Percentages are **latency changes**, negative is faster, SD
+in percentage points. `on` = incumbent; `off` = USO; `panel` = USO plus placement edit.
+
+|case|on µs|off µs|panel µs|off/on %|panel/on %|panel/off %|
+|---|---:|---:|---:|---:|---:|---:|
+|q128|45.38 ± 3.15|70.15 ± 3.10|45.08 ± 1.86|+55.43 ± 15.60|−0.35 ± 6.31|−35.53 ± 5.75|
+|down128|248.59 ± 1.23|384.08 ± 143.13|247.27 ± 3.22|+54.43 ± 57.21|−0.53 ± 1.40|−30.57 ± 16.29|
+|gate128|220.04 ± 10.51|319.25 ± 1.59|217.00 ± 0.69|+45.35 ± 6.61|−1.20 ± 4.68|−32.03 ± 0.36|
+|gate512|507.13 ± 10.85|518.89 ± 2.89|501.02 ± 1.37|+2.36 ± 2.33|−1.17 ± 2.01|−3.44 ± 0.53|
+
+|case|duplicate noise % on / off / panel|median off/on %|median panel/on %|median panel/off %|
+|---|---:|---:|---:|---:|
+|q128|8.12 / 1.10 / 3.07|+54.40|+1.61|−37.39|
+|down128|0.93 / 33.15 / 1.97|+31.50|−1.04|−24.64|
+|gate128|6.66 / 0.68 / 0.22|+48.21|+0.99|−31.94|
+|gate512|2.51 / 0.45 / 0.31|+3.20|−0.30|−3.31|
+
+Every panel/off pair of block means favored the edit (24/24). An off slot at 1026.62 µs
+in down128 block 4 inflated its mean; the other eleven were 320–330 µs. The panel/on
+mean changes were smaller than one paired SD for every problem, but means and medians
+disagree in sign on q128 and gate128. In particular, one 267.99 µs on slot in gate128
+influences the result. Do **not** infer a win over the incumbent from the negative means.
+
+**Precision check specified before a second measurement.** Repeat only the two ambiguous
+panel/on comparisons (paired SD >4 points and opposite signs of mean and median):
+q128 and gate128, **no** parameter, binary, alignment or data changes. Use six alternating
+ABBA/BAAB blocks, 384 instead of 96 launches per slot. Keep all original blocks and report
+this check separately. The prediction remains 0% for both.
