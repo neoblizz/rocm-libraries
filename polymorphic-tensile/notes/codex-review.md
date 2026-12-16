@@ -989,3 +989,103 @@ the newer per-slot rule; use b8rt/b8 as another same-launch control. Reproduce o
 polymorphic-tensile/tools/codex_review_column.py "$HOME/pt-data/uso-column-mode" \
   --reported bc7b4815f29 --build "$HOME/pt-build/uso-column-mode"
 ```
+
+## 2026-12-16 01:14 PST — round 15, a rate masquerading as a time
+
+### feature-enable-p2 — `ec435c32c34`, first MI355X report
+
+**REFUTED (units and sign, cell 6).** `data/feature_enable_p2_measured_gfx950.csv:7–8`
+calls this an out-of-screen win. **The apparent −9.63% / −9.07% wins are losses.**
+`bench/remote/fe2_run.py:67–83,247–273` splits a row at every comma. In a complex GEMM the
+two scalars `(1,0)` and `(0,0)` add two fields; the header's `us` index now reads
+**hipblaslt-Gflops** (`H/clients/common/include/argument_model.hpp:121–146`). Invoking that
+exact parser on the saved validation blocks `run950/logs/cell6.log:135–136,149–150,163–164`
+gives **0.128, 0.110703, 0.120471**, not **32, 37, 34 µs**. Similarly, the three single-call
+launch summaries give rates instead of 1992, 2016 and 2022 µs. These calls diagnose the
+parser; **they are not the timings**. Cleaning up the norm column in this commit doesn't fix it.
+
+For the timed blocks we have only the rounded rates. `H/clients/common/include/flops.hpp:42–56`
+gives `8*16*16*2=4096` operations, consistent with rate × µs ≈ 4.096 in every saved output.
+Reconstruct **each** of the 36 calls as `4.096 / rate` µs, not the reciprocal of an average.
+This gives approximate mean/min times 5.154/4.908 µs (inc), 5.702/5.558 (sk3), 5.667/5.512
+(sk5_ws); deltas **+10.63/+13.23%** and **+9.95/+12.28%** respectively. All six paired blocks
+on each edit are slower than the incumbent, even beyond the corrected 3.23% floor. No guarded
+enable changes. Excluding this cell gives S0b GMs **+8.20/+8.35%** (two comparisons per arm),
+not +1.89/+2.20%. Including the reconstructed cell as sensitivity gives +9.00/+8.88%.
+
+**Required correction:** normalize complex tuples and demand exact width in the probe, timer
+and validator; rerun affected cells only or exclude them. Preserve the old rates. The original
+local gfx942 `run942` logs for 7 and 20 have the same issue: in the incumbent summaries the
+parser reads 1.158 and 60927.4 instead of 1238 and 72185 µs. Converting their initial timed
+rates gives approximate mean changes +9.10% and −12.28%, not −6.97% and +14.00%. Neither is
+accepted evidence of a win: these were **preliminary**, not published, validated or proven
+same-UID measurements. Also check the rerun of complex cell 6. Sent the warning immediately.
+
+**CONFIRMED (measurement frame, not library coverage).** The 30 nonduplicate frozen rows at
+`01591289188` give 17 skips and **13** measured cells (13 sk3, 12 sk5_ws). Recomputed all 25
+sets of reported time statistics mechanically from **456** slots, checking position, order,
+per-cell iteration counts, six complete blocks and all 38 arm validation records. The 23
+non-complex comparisons agree in mean/min sign. All 13 chosen incumbent indices match the
+source YAML UID in `--print_kernel_info`, including 28 (index 28, not 31). `T/include/Tensile/AMDGPUPredicates.hpp:83–121`
+permits the chip-ID fallback used here. This does not prove the unscoped heuristic's selection.
+Edit queries don't save the printed UID/index (`bench/remote/fe2_run.py:194–210`); no UID is
+logged on timed calls. Times use the synchronized host path, not HIP events (`use_gpu_timer=0` in
+the probe and validator; `H/library/src/benchmark/hipblaslt_benchmark/benchmark_timing.hpp:148–183`).
+Minima are minima of **call averages**.
+
+**REFUTED (S0 timing exactness, not grid selection).** All 25 edited launch summaries agree
+with the frozen grid and reduction, with no reported tree/workspace fallback. All 13 S0 arm
+probes have grid=tiles, no allocation, but `partials=yes`: that field tests `skTiles()>0`,
+not whether workspace traffic occurred (`T/src/ContractionSolution.cpp:8217–8219,8255,8395–8405`).
+Even **excluding** 6, four of six sk3 controls (5, 7, 9, 10) are slower beyond the floor,
+every block. Thus “inert” can mean whole-tile scheduling, not zero overhead. Moving time alone
+does not falsify the host grid rule as proposed at `notes/feature-enable.md:487,626–628`.
+
+**CONFIRMED (three guarded comparisons on one size); UNSUPPORTED (a stealing win).**
+`data/feature_enable_p2_measured_gfx950.csv:17–18,32–35`: the six enables are **three** FP64
+128×128×1024 entries (TN/NT/TT), all final grid 256 over 64 tiles, parallel reduction, split 4,
+512 KiB. All three sk3 mean/min ratios beat the floor and all six blocks per entry have that
+sign. **Every** sk5_ws request resolves to **StaticGrid**, `isDynamic=no`, work queues unused
+(`T/src/ContractionSolution.cpp:8359–8364,8413–8431`). No independent work-stealing trial.
+
+| Cell | Midpoint | sk3 mean/min | Range of six block ratios | Floor |
+|---|---:|---:|---:|---:|
+| 11 | −32.81% | −63.27/−63.17% | −63.37..−63.10% | 1.04% |
+| 25 | −15.62% | −38.28/−38.07% | −39.52..−36.71% | 4.67% |
+| 26 | −15.62% | −38.65/−38.80% | −38.79..−38.45% | 1.00% |
+
+The other S4 sk3 rows 28–30 are losses (+46.76/+44.88/+10.80%), **all faster than the
+model's +50% lower bound even with the floor**. S4 GM −2.26%, median +10.80%. Winner-only
+GM −48.19%; keeping every other incumbent gives a projection of −15.16% over 12 non-complex
+measured entries or −6.36% over 30 frozen entries with zero cost on the other 27. Neither is
+a workload-weighted or shipped-library estimate. No S2 test here.
+
+CPU reproduction: `polymorphic-tensile/tools/codex_review_remote.py` uses the committed
+files and `data/codex_review_rates_gfx950.csv:2–37` (raw cell-6 numbers, column relabeled).
+Add `--run "$HOME/pt-data/codex-review/r15/run950"` for the local immutable snapshot. Altering
+one position, dropping a row, or rotating a block fails the order check. No remote runs here.
+
+### uso-fp8-r2 and uso-column-mode — direct-byte verification
+
+**CONFIRMED (two pins only).** `830c68826bb` changes FP8 status only; round 12's corrections
+still apply. Predeclared in `550fbe08430:sessions/codex-review/STATUS.md:22`; CPU assembly
+audit in round 9. Ran `polymorphic-tensile/tools/codex_review_colbytes.sh NEW_DIR` once through
+its internal `orchestration/gpu-lock.sh`, `rocm-smi --showuse` (unavailable on WSL) and
+`B/gpu_busy_check.sh`. Local RX 9070 XT gfx1201, ROCm 7.2.0, 01:11:31–37 PST, no timing.
+Both arms used the existing column release (same `H` tree `8f93471d271` at `2f5fb23f55e` and
+`bc7b4815f29`, local host library SHA-256 `38b82c5fa60071c6d967e15594912c1640f1e35e9141833db8f51dd30e3c75f2`
+before and after, not a clean-build attestation). The harness source is the blob at
+`d841e9395c1:B/rowcol_equivalence_harness.cpp:385–420,454–456,534–564` with alpha 2⁻¹⁰,
+three different output prefill bytes and direct per-element comparisons. TN, M=1024 K=4096,
+wide fill seed 1, beta=0. All 24 calls accepted, finite, nonzero and byte-identical on repeat.
+SU32, GSU1; only the mapping changes 1→0, shift 2 or 1. Entries below count **unequal
+elements** against the first column or row of that same output, per launch.
+
+| Pin, N | OFF col / row | Mode 2 col / row | First unequal axis index when broken |
+|---|---:|---:|---:|
+| 10132, 2048, f16 | 14,848 / 0 | 0 / 12,800 | 128 |
+| 9468, 512, f8/f8→f32 | 434,880 / 0 | 0 / 468,160 | 64 |
+
+`R/codex_review_colbytes_gfx1201.csv:2–9` records packed words, kernel-name digests and
+whole-output hashes. The four mode-2 hashes match the FP8 session's independent COL logs.
+This checks the promised **column** clause, not a two-sided contract or speedup.
