@@ -885,3 +885,33 @@ different archived reductions and their tolerances. Test the shared
 reuse edge by a nonnegative polynomial inequality on the two K8192
 pins. `handoff/col-band-cap.md:34–42` explicitly disallows claiming
 that its separate panels are a paired F/C experiment.
+
+## Round 27 — improving the camping triple does not rescue cap pricing
+
+[R] `OPENBLAS_NUM_THREADS=1 tools/codex_review_cap2.py 46a7d98a2c9`
+replays `989e3bfb236`'s test. `observations,assess` check each of the
+ten pins' two × nine summaries of 15 rounds and reproduce the two
+reductions and the guards within .002 pp from rounded run data
+(`data/uso_col_parity_inproc_{runs,summary,intervals}_gfx1201.csv`,
+`tools/codex_review_inproc.py:reduce_runs`). Seven changed words, not
+ten active edits. Cost is E1/OFF and recovery is E1/COL, with the
+**cap fold** on both arms (`graph/eval/graph-mag-predictions.json:88–150`).
+Both vectors price E1/OFF at zero to saved precision: 4/7 within the
+recorded floor. But E1/COL: **0/7** either using the 9×9 cross-median
+or the nine matching repeat IDs (not paired in time). One price is
+inside the matched order-statistic interval. Three eight-bit contrasts
+have exactly the same reuse polynomial and non-reuse cost before and
+after, hence no incremental prediction at any coefficient.
+
+[D] For each arm set `P(k)=1+(rho/rho0)^4(1+k*reuse_excess)^4`.
+At fixed other terms the gate/q ratio of E1/COL latency factors is
+`exp(other_gate−other_q) × (P_gate,E1 P_q,COL / (P_gate,COL P_q,E1))^.25`.
+The polynomial ratio is a weighted mean of the coefficient ratios
+with nonnegative weights for every k≥0 (`polynomial,product,certificate`).
+On both vectors this gives **≥.99991219**, whereas the most favorable
+matched endpoints including rounding give **≤.98496966**
+(`data/uso_col_parity_inproc_intervals_gfx1201.csv:8–9`, gate high
+−8.059%, q low −6.655%). ID predicts +.05036%, +.05915%; matched
+medians −9.583%, −5.419% (`graph/measurements.csv:1016–1020` for
+the corresponding arm labels). This falsifies a shared scalar repair
+on the fixed path, not a new reuse mechanism, hardware or USO claim.

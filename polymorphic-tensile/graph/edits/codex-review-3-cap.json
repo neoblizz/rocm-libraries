@@ -19,6 +19,16 @@
     "retained_price_change_pp": 0,
     "latency_pct": null
   },
-  "measured_delta": null,
-  "evidence": ["d41ad64c59a:notes/graph-core.md:8.1", "5f3004ab67b:graph/eval/graph-mag-predictions.json:LOCO:col_stagger_cap", "5f3004ab67b:tools/graph_core.py:roof_log,log_cost", "data/uso_col_parity_inproc_runs_gfx1201.csv", "tools/codex_review_inproc.py:reduce_runs"]
+  "measured_delta": {
+    "kind": "CPU contrasts on the fixed archive; not a new timing or paired F/C evidence",
+    "latency_pct": null,
+    "retained_price_change_pp": 0,
+    "both_arms": {"active": 7, "E1_over_OFF_within_floor": 4, "increment_cross_within_floor": 0, "increment_matched_within_floor": 0, "eight_bit_invariant": 3},
+    "order": {"model_factor_min_bound": 0.99991219, "archive_factor_max_bound_with_rounding": 0.98496966},
+    "examples": [
+      {"mid": "m8aeb547056", "increment_predicted_pct": 0.050362, "cross_pct": -9.918, "matched_pct": -9.583, "floor_pp": 1.437},
+      {"mid": "m58ef794166", "increment_predicted_pct": 0.059147, "cross_pct": -5.485, "matched_pct": -5.419, "floor_pp": 1.239}
+    ]
+  },
+  "evidence": ["989e3bfb236:graph/edits/codex-review-3-cap.json", "d41ad64c59a:notes/graph-core.md:8.1", "5f3004ab67b:graph/eval/graph-mag-predictions.json:LOCO:col_stagger_cap", "5f3004ab67b:tools/graph_core.py:roof_log,log_cost", "data/uso_col_parity_inproc_runs_gfx1201.csv", "data/uso_col_parity_inproc_intervals_gfx1201.csv:8-9", "tools/codex_review_inproc.py:reduce_runs", "tools/codex_review_cap2.py:observations,assess,certificate", "notes/codex-review-3.md:Round 27"]
 }
