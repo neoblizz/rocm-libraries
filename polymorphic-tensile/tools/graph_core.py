@@ -1667,7 +1667,15 @@ def _mechanism_state(cell):
         # first-CUs proxy: RDNA CUOccupancy metadata counts workgroups per WGP (two CUs,
         # KernelWriterAssembly.py:394,3104), so 32 x metadata would be the metadata set on
         # gfx1201; neither is the measured concurrent set (codex-review-2 08:55).
-        res3 = resident_pairs(t0, t1, g, wgm, a["cu"] * occ, int(cell.get("GSUWGMRR", 0) or 0))
+        # `resident_wg` (optional, graph-mag): an explicit resident-window size, e.g. 32 x the
+        # probed OCCUPANCY on gfx1201 (notes/graph-mag.md 1.4); absent = the proxy above.
+        n_res = a["cu"] * occ
+        rw = cell.get("resident_wg")
+        if rw not in (None, ""):
+            if not str(rw).isdigit() or int(rw) < 1:
+                raise ValueError(f"resident_wg must be a positive integer, got {rw!r}")
+            n_res = int(rw)
+        res3 = resident_pairs(t0, t1, g, wgm, n_res, int(cell.get("GSUWGMRR", 0) or 0))
         koffs_a, koffs_b = {}, {}
         for x, y, z in res3:
             j = stagger_j(x, y, mapping, mask, t0, 0, t1)
@@ -3056,6 +3064,20 @@ def cmd_check(a):
     rep("integer guard fields are exact: 0, 1.5 and True fail; '1' is an integer string; a "
         "blank field is unknown, never defaulted; persistent fails the band guard", got,
         ["pass", "fail", "fail", "fail", "fail", "fail", "pass", "unknown", "unknown", "fail"])
+    # graph-mag: an explicit resident window; absent = the cu x occupancy proxy, unchanged
+    rw = parse_cell("arch=gfx1201 dtype=f16 M=8192 N=16 K=4096 MT0=32 MT1=32 DU=64 SU=32 "
+                    "shift=1 mapping=0")
+    got = [mechanism_state(rw)["n_resident"],
+           mechanism_state(dict(rw, resident_wg=64))["n_resident"],
+           mechanism_state(dict(rw, resident_wg=128))["n_resident"]]
+    for bad in (0, -3, "x", 1.5):
+        try:
+            mechanism_state(dict(rw, resident_wg=bad))
+            got.append("accepted")
+        except ValueError:
+            got.append("refused")
+    rep("resident_wg: absent = 64-CU proxy, explicit size honoured, malformed refused", got,
+        [64, 64, 128, "refused", "refused", "refused", "refused"])
     print("all checks passed" if ok else "CHECKS FAILED")
     return 0 if ok else 1
 
