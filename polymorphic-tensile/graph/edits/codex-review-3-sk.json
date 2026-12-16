@@ -29,6 +29,9 @@
   "admission": {
     "probe_log_root_sha256": "74615f756db60ee94e4fcbca5c57d90b7f24812cc1a7ec29dfd7b46e97647f4a",
     "time_log_root_sha256": "1b32de0a23c8ae042a0b97d8e9c42a95ca1150c7a1e455948fcf5c872a653a68",
+    "manifest_sha256": "72df02bc5029ec96fc8f5ea1a1f624d9a3ea0d8a72605b852bd610ce1744edde",
+    "holdout_freeze_sha256": "230e3ae3ab5cda48eba2b424fe77913e9256994d46ebc094a2571810bb4d76d7",
+    "substitution_test": {"reader": "939aa02960f", "raw_admitted_of_28": 0, "refreshed_manifest_admitted_of_28": 19, "ledger_admitted_of_13": 13, "score_admitted_of_11": 6, "evidence": "tools/codex_review_skfaults3.py:audit; notes/codex-review-3.md:Round 52"},
     "time_meta_sha256": "ded26b6e8c3436f4eed144d7dc5e529f2a32951283233b5699c42a51dcfe7441",
     "timing_sha256": "e0a7dbfe055096a009beec118f8928c5b293be84036fd46deddc1fcf8003dd69",
     "freeze_sha256": "9cb3e4f1b7feb3e711583e9d1edef898fae1be59558b9603ec038a881f87381a",

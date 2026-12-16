@@ -36,7 +36,7 @@
   "measured_delta": {
     "kind": "CPU contrasts of fixed published parameters; no new kernel latency measurement",
     "latency_pct": null,
-    "evidence_guard": {"reader": "5fc2b5c7090", "direct_admitted_of_75": 0, "pipeline_admitted_of_22": 10, "unmodified_panels_reproduced": 4, "observed_corruption": false},
+    "evidence_guard": {"reader": "5fc2b5c7090", "direct_admitted_of_75": 0, "pipeline_admitted_of_22": 10, "unmodified_panels_reproduced": 4, "observed_corruption": false, "retest": {"reader": "939aa02960f", "admitted_of_97": 0, "wrong_anchored_fields": 0, "evidence": "notes/codex-review-3.md:Round 52"}},
     "historical_cost": {"frozen": "07645f67d7e", "report": "e9a9944fe9b", "n": 12, "problems": 2, "anchored_log_error": 0.161059, "zero": 0.357113, "true_rank": 0.861172, "emitted_rank": 0.866219, "wrong_anchored_fields": 6, "split_price_corrections_pct": {"m2fd9e8d811": 33.848604, "m8ad848399a": 22.581771}, "post_hoc_row_log_error": 0.023411, "original": 0.023268, "replay": "tools/codex_review_tierback.py:backtest,independent_folds"},
     "recovery_bound": {
       "predeclared": "eeb0432122f",

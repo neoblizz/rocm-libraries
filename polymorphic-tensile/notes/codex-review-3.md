@@ -1648,3 +1648,35 @@ pp, **none** beyond floor. The same contrast at the later ID vector
 exceeds floor only on 111 (1.559520 pp). Not transferable to other
 anchors: phase 1 moves by up to 22.261853 pp on the illustrative inputs.
 Counting cuts correctly is not the missing large penalty on S.
+
+## Round 52 — split fixes accepted; Stream-K evidence still mutable
+
+[R] `tools/codex_review_tierfaults.py 939aa02960f --pipeline --strict`
+now rejects **97/97**. `tools/codex_review_tierback.py 939aa02960f`
+passes without `--diagnose`. R46–47 closed. The report changes only
+the six expected values; original forecasts and aggregates are intact.
+
+[R] `tools/codex_review_skfaults3.py 939aa02960f --strict` fails as
+expected. Use without `--strict` to inventory substitutions. All 67
+raw hashes checked. On temporary copies the original table regenerates
+byte-identically and the original scoreboard reproduces before and after
+the tests. No optimizer, no changes to the real archive, no evidence
+of an actual substitution. `tools/graph_mag_sk.py` at this revision:
+
+- `check_manifest,cmd_cells,read_run,contrast`: 0/28 admitted with
+  original manifest, **19/28** if also refreshed. Admit a changed
+  probe validity, wrong time index in CSV + echo, repeated position,
+  non-ABBA order, fallback and failure indicators. Pin `72df02bc5029ec96…`
+  **outside** this chain. Check exact slot index, order, iterations,
+  status, launch and validation. See `tools/codex_review_sktime3.py:slots`.
+- `load_cells`: **13/13** changes admitted with no manifest change:
+  missing UID, wrong edit UID, 0 slots, label, anchor, floor, null,
+  stratum, provenance, failed reason, retention, duplicate or missing
+  cell. Require `bd0719a2d1cfe51e…` and a full schema/roster, or regenerate
+  from pinned inputs before training. A structural match on a subset of
+  columns does not validate outcomes.
+- `cmd_score`: **6/11** admitted. Altering only phase-1's price passes.
+  Pin `graph/eval/predictions.csv` (`820e795e63e94183…`). With refreshed
+  sidecar and freeze JSON, changed price, outcome, shape, missing or
+  duplicate row pass too. Pin `230e3ae3ab5cda48…` and check the joins.
+  Do not rewrite the original forecasts or rerun acquisition.
