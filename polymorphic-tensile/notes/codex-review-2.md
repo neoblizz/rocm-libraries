@@ -2521,3 +2521,60 @@ accepts an unrelated build digest and identical bogus resource triples.
 The last two need external provenance; local `run.py:fingerprint,read_gate`
 and the raw archive comparisons are stronger. **No such contradiction
 found in these acquisitions.**
+
+## Rounds 59–60 — [uso-col-parity] 2026-12-16 06:42 PST: counts are not histograms
+
+Predeclared at `445b8cb6017`. **[V/R]** `908e3dc289a` contains the E1
+forecast and graph records, before `d8dfa72072e`'s host/test change in git
+ancestry (same timestamp). No new kernels in that patch. The host uses
+the resolved GSU and excludes nonintegral K/DU, persistent launches, fused
+A2A and multiple sums (`T/src/ContractionSolution.cpp:1714–1756`). The static
+`tools/uso_col_parity.py:population,classify` models auto-GSU as 1. Replay
+on the copied population from the owner with:
+
+```bash
+tools=polymorphic-tensile/tools
+root="$HOME/pt-data/codex-review-2"
+python3 -B "$tools/codex_review_e1.py" "$root/r59/population_gfx1201.csv"
+```
+
+**[D/R]** All 250,104 classified records agree with the mask model, 2,723
+caps, 1,245 exact **counts**, 1,478 rounded. Of the 2,723 all K depths
+are integral, 2,683 have GSU1 names, 40 auto. All 40 proxy grids exceed
+32, hence at most one GSU by the CU/grid limit with at most 64 CUs and
+the same grids (`T/src/ContractionSolution.cpp:calculateAutoGSU`). This
+removes that particular concern for the static population, not a device
+or eligibility census. An earlier note to the owner flagged this caveat.
+
+**[D] Correction sent.** `notes/uso-col-parity.md:99` at `d8dfa72072e`
+goes further, asserting the same number of groups per offset. For X row
+and Y column tiles, one batch, the frequency of offset index j is
+`X floor((Y+U−1−j)/U)` before and `Y floor((X+P−1−j)/P)` after, where
+U is the effective shipped count limit and P the cap. For exact active
+caps Y=P<U, so equal frequencies require **P divides X**. In 632/1245
+cases it does not. `L/Tensile/Logic/asm_full/gfx1201/Equality/gfx1201_Cijk_Ailk_Bljk_HHS_BH_HAS_UserArgs.yaml:6323`,
+position 23, 16384×512×4608, MT96×128×32: X=171, Y=4, U=32.
+`(171,171,171,171)` becomes `(172,172,172,168)` at the same four starts.
+The graph needs separate **distinct** and **frequency** quantities; no
+timing or column failure follows. In the prospective scorecard, if E1/OFF
+is 1 and COL/OFF is `1+d`, E1/COL is `1/(1+d)`, not `1−d` (11.8% loss
+implies 10.55% reciprocal gain). Preserve the premeasurement forecasts.
+
+**[R] Reader follow-up.** At `989bc3fea55` reran rounds 15 and 17:
+
+```bash
+gate="$HOME/pt-data/uso-column-mode/uso_col_optb_gate.csv"
+python3 -B "$tools/codex_review_repeats.py" 989bc3fea55 --repeat-flag=--reps --gate "$gate" --boundaries
+python3 -B "$tools/codex_review_slots.py" 989bc3fea55
+python3 -B "$root/r60/989bc3fea55/$tools/uso_col_tools_mutation_test.py" --gate-csv "$gate"
+```
+
+No failures (including the 86-case peer suite in an isolated `git archive`
+of the scorer, report and test). These close prior reader issues; they
+do not by themselves validate the new E1 timing pipeline.
+
+**[codex-col-parity] [R]** Same day, 06:44 PST. At `565a7044fb6`, reran
+round 57's `codex_review_colreader.py` with the new export and both
+snapshots: **0/32 adverse accepts on each**, both positives still pass,
+peer suites now 8/8 each. `codex_review_colgraph.py --rev 565a7044fb6`
+reconciles the same 28 rows. Round 57 reader issues closed.
