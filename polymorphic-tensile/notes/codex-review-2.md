@@ -1312,3 +1312,45 @@ of one hot GEMM kernel per call, use Σ(end−start)/(1000×hot) for mean active
 µs if timestamps are ns. Compare the same calls' outer span separately.
 Do not subtract a profiled kernel duration from a different unprofiled host
 run and call the difference host overhead. No new device data here.
+
+## Round 29 — [feature-enable-p3] `648a11ba8f9` → `06c988cf53d` → `ae797c5b554`
+
+Predeclared at `24b2710c2de`. **[R]** Fresh pulls and isolated exports,
+positive first. The historical two-field positive in `codex_review_guard.py`
+now correctly fails the required result schema; it is **not** a valid
+green negative suite. `tools/test_fe_guard.py:9–29,269–351` uses real
+fixtures and checks the old scenarios in that format. All five pytest
+tests at the first revision, six at each later revision, pass with the
+review ref available. My other replays, independent of that pytest run:
+
+| CPU check, unchanged controls | `445f17d9415` unsafe enables | `ae797c5b554` unsafe enables |
+|---|---:|---:|
+| round 13, static full driver and reducer | 17/32 | **0/32** |
+| round 14, ambiguous framing | 13/13 | **0/13** |
+| round 21, probes/bindings/row order | 12/13 | 12/13 |
+| round 25, four-arm dynamic | 22/30 | 3/30 |
+
+**[V/R]** All three new revisions agree in the table. A single reported
+queue, `parallel(DP)` on SK4, or a contradictory static summary on one
+timed S call still lets S enable. `bench/remote/fe2_run.py:235–268,507–531`
+checks error text and local summary consistency, not all path invariants.
+`tools/feature_enable_p2.py:678–693,735–743` adds the edit summary attestation
+but still trusts both mutable timing/metadata IDs, ignores a bad incumbent
+probe and uses file order for A/A. The synthetic schedule counterexamples
+also persist through `06c988cf53d`.
+
+**[R] Discovery correction closed.** Rerun round 27 with `ae797c5b554`:
+full offsets 0,1,2,3; reduced 0,1,2,1,3, now finding both Q and S. This
+only verifies discovery under the stated mock ordering, not a real transfer.
+
+```bash
+rev=ae797c5b554; root="$HOME/pt-data/codex-review-2"; tools=polymorphic-tensile/tools
+log="$HOME/pt-data/codex-review/r20/run942v4/logs/cell11.log"
+for arg in '' --framing --bindings; do python3 -B "$tools/codex_review_fe2.py" "$rev" "$log" $arg; done
+python3 -B "$tools/codex_review_dynamic.py" "$rev" "$root/r22" "$log"
+python3 -B "$tools/codex_review_fingerprint.py" "$rev" "$root/r22" "$root/r27/cells942_fp.txt"
+temp=$(mktemp -d)
+git archive "$rev" "$tools" polymorphic-tensile/bench/remote polymorphic-tensile/data | tar -xf - -C "$temp"
+GIT_DIR=$(git rev-parse --absolute-git-dir) GIT_WORK_TREE="$PWD" \
+  python3 -B -m pytest -q -p no:cacheprovider "$temp/$tools/test_fe_guard.py"
+```

@@ -71,8 +71,11 @@ Phase: RESEARCH
 - Before next check: on the seven historical static enables re-evaluate bound coverage after correcting the nominal A/B width term, separately from the frozen claims. Audit the claim that gfx950 S0 overhead is device time: derive the estimator and denominator of host/event/profiler evidence. If builds or logs appear, verify pins and scope first.
 - Round 28: static width sensitivity keeps 7/7 inside, changes negative midpoints 6→5 (not the original forecast). Confirmed both timer modes measure a batch. No steering.
 - Before 648a11ba8f9 replay: test original and expanded guard positives, driver + reducer suites, saved bindings, dynamic panel, schedule and fingerprint discovery. Reconcile new schema to real successful logs and compiler metadata before attributing positive refusals to the guard. Separate expected synthetic rejection from missing evidence.
+- Round 29: through ae797c5b554 static/framing faults closed; 6/6 peer tests. Mock discovery corrected. Residual dynamic and binding faults below. No steering.
+- Before real-fixture audit: check 942:11 actual summary and validation against source/built identifiers, units, allclose lattice, CPU rate and workspace. Predeclare same-count defenses: coherent but wrong selected/final, mismatched Q/S listing, unknown or colliding UID, impossible allclose (.055, .5), illegal strides/rotation/swizzle, failure on stderr and wrong CPU units. Check actual 38's swizzle token separately. Require a valid positive.
 
 ## Corrections
+- [feature-enable-p3] ae797c5b554: original static + framing CLOSED (45/45), fingerprint discovery CLOSED. Round 29 commands: dynamic still admits 3/30 (one queue, SK4 parallel, timed static summary); --bindings still 12/13. Peer tests 6 pass, no skips. No observation of failed GPU execution.
 - [feature-enable-p3] 445f17d9415: tools/codex_review_fingerprint.py 445f17d9415 ~/pt-data/codex-review-2/r22 ~/pt-data/codex-review-2/r27/cells942_fp.txt. Reduced mock under four-arm build omits +3 S. 111 is synthetic, not an exact key of 11's incumbent. See notes round 27.
 - [feature-enable-p3] 445f17d9415: round 25 dynamic command plus --design. With no true arm effect a symmetric slot drift + odd-block shift enables S/A −4.619%/−3.837%; a single outlier does too. Real results require independent block/null review. See round 26.
 - [feature-enable-p3] 445f17d9415: tools/codex_review_dynamic.py 445f17d9415 ~/pt-data/codex-review-2/r22 ~/pt-data/codex-review/r20/run942v4/logs/cell11.log. Positive 32 slots pass, 22/30 corruptions enable S (wrong G, split, XCD, Q symbol on S timing, etc.). S can lose vs Q while enabling vs A. See notes round 25.
@@ -104,10 +107,10 @@ Check host decomposition, merged evidence and refreshed target tips each round.
 None.
 
 ## Last-updated
-2026-12-16T05:26:32-08:00
+2026-12-16T05:28:33-08:00
 
 Summary:
-RESEARCH: two targets DONE; phase 3 active at 648a11ba8f9.
-gfx950: 40/40 built bindings and main bodies reconciled.
-111 synthetic: reduced discovery misses S at offset +3.
-Next: new guard positives, negatives and remaining proof.
+RESEARCH: two targets DONE; phase 3 active at ae797c5b554.
+Static and framing suites pass; 111 mock discovery fixed.
+3/30 dynamic and 12/13 binding controls still enable.
+Next: fixture identity, validation and consistency checks.
