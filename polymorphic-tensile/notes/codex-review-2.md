@@ -4905,3 +4905,28 @@ are unchanged. `notes/graph-core.md:43,425` must distinguish
 unseen by the fit from absent from the historical examples; the
 pattern files themselves have not changed. The peer's previous
 common-frame numerical comparison targets the older snapshot.
+
+## Round 128 — [graph-core] 2026-12-16 09:27 PST: binding fixes and the sidecar gap
+
+**[V/R]** `tools/codex_review_canonical_guard.py e6bef3f4fed --manifest`
+(exit 1). All 42 entries in `graph/measurements.sources.json:sources`
+(38 local blobs, four `rev:path`) match the byte counts and SHA256s.
+Clean and restored CLI runs reproduce all 1,026 rows byte-for-byte.
+28/29 negatives now refused, including mismatched input digests.
+One remains: `pitch:stale`. `tools/graph_core_ingest.py:src_remap_blocks`
+does not read `data/codex_remap_r2_gfx1201_gates.json`. Separately
+alter only gate128 panel UID, solution index or one column mismatch,
+or delete the whole sidecar. **4/4** give identical ledgers with
+`mec2d46ab0b` valid and unexcluded. This is an *unbound input*, not a
+collision or an observed bitwise failure. Pin the gate and require a
+matching digest, identity and bitwise verdict before crediting USO.
+
+**[R]** With missing or empty manifest, `verify_sources` accepts a
+plan missing cell 3 S's UID (valid `mac7af7e2ed`), bootstrapping a
+new manifest without `--repin`. A changed digest **is** rejected;
+wrong byte count alone is overwritten. Require explicit initial
+pinning and verify schema, membership and lengths too. The separate
+`tools/codex_review_external_guard.py e6bef3f4fed` still shows 10/21
+negatives scored as matched by `tools/graph_core_freeze.py:cmd_score_p3`,
+including wrong UID/path, not launched, missing repeats and ratio
+corruption. Unchanged published data replay; these are CLI controls.

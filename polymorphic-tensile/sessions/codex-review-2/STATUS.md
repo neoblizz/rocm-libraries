@@ -354,7 +354,12 @@ Phase: RESEARCH
 
 - Round 127: e6bef3f4fed fixes 50 mixed operand labels, singleton exclusions and coverage. No source drift, all 28×2 folds and 240 menus verified. Next: require independent rehash of every manifest entry, intact and restored ledger byte equality, and 29 altered inputs refused under default manifest. Additional fixed tests: absent/empty manifest and wrong digest or bytes on one source, no acceptance or silent bootstrapping, unchanged evidence. Repeat P3 scoring guard separately. Then pattern support and written claims.
 
+- Round 128 follow-up: pitch:stale retained. Change only the gate JSON UID, solution, column mismatch, or remove the gate file entirely, holding the CSV untouched. Expect refusal or exclusion for each. Check whether the manifest includes the gate sidecar, and separate this from dishonoring a digest actually pinned.
+
+- Round 128: verified all 42 SHA/length pins. 28/29 guard negatives now refused; unbound bitwise sidecar, silent manifest bootstrap and separate P3 CLI remain. Next: verify published pattern pairs, signs, floors, trigger basis, candidate identity, cited examples, first rank vs ties and band vs measured decision success at e6bef3f4fed. Re-fetch tips.
+
 ## Corrections
+- [graph-core] e6bef3f4fed tools/codex_review_canonical_guard.py e6bef3f4fed --manifest: altered UID, index, bitwise mismatch or deleted R2 sidecar leave valid mec2d46ab0b. Missing/empty manifest accepts missing S UID. tools/codex_review_external_guard.py e6bef3f4fed still 10/21 matched faults. Round 128.
 - [graph-core] e6bef3f4fed tools/codex_review_corev3.py e6bef3f4fed --quality; tools/codex_review_coremenus.py e6bef3f4fed --novelty. Revised 893 LOCO rows, 174/559 structure hits vs zero 187; the outcome is historical retrieval on held-out fit problems. Round 127.
 - [graph-core] 8ac4c8e47ea tools/codex_review_coremenus.py 8ac4c8e47ea --peer db85dccb638 --novelty: all 12 wins are historical catalogue examples over eight problems. No same-run action for the 30 offers on problems absent from their pattern. Not a fit leak. Round 126.
 - [graph-core] 8ac4c8e47ea tools/codex_review_termcuts.py 8ac4c8e47ea --menus: 23 equivalent static triggers fail pattern_lookup when WA=static is spelled out, not when omitted. Exclude the incompatible WQS candidate instead. No published Q proposal changes. Round 125.
@@ -474,7 +479,7 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T09:25:33-08:00
+2026-12-16T09:27:25-08:00
 
 Summary:
 RESEARCH: five DONE; graph-core and codex-graph active.
