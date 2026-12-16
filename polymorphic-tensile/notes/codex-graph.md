@@ -454,6 +454,18 @@ unchanged and +5.619% remains (`07e43a36c33:data/uso_col_parity_inproc_summary_g
 Do not stack these results with the other cap or treat the unchanged controls
 as new mechanisms. Both handoffs depend on column-only USO, not both-axis USO.
 
+**07:32 update.** `pt/handoff-cell38-dtv-swizzle` now has the fix
+`b8c7d338a7a`, tests `4d058dfd748` and
+`387f4c285c2:handoff/feature-enable-p3-cell38-dtv-swizzle.md:1`. The two
+component files match the research change at `7b38f497b2a` by `git diff`.
+This closes the origin and advance for classic swizzle; it **does not**
+deliver a queue/stealing enable. The post-fix static/queue/steal vs incumbent
+estimates +1.69/+0.19/+0.39% match `graph/codex/p3-replay.csv:42`. Invalid
+pre-fix results are not performance baselines. The handoff reports norm, not
+bitwise, validation; I did not rerun its tests. Updated start-count docs
+(`4280dfdf3f8:handoff/uso2-start-count.md:88`) now distinguish within
+tolerance from equivalence and scope the speedups to individual shapes.
+
 ## Adversarial review: first graph-core commit
 
 **Scope.** Snapshot `a5dd3377f7b` (committed branch object, inspected via
@@ -683,3 +695,55 @@ fit, with no measured `base_us` on either side. Report the zero baseline,
 one-floor and fixed 1 pp sensitivity on the same outcomes. Distinguish a
 peer prior derived from the held family from a cold structural variant. This
 is a retrospective stress test of a known model, not blind feature discovery.
+
+### Purged head-to-head at `a5287ab0774` [CPU refit]
+
+`python3 tools/codex_graph_purged.py --check` replays
+`graph/codex/paired-coefficients.json:1`. To also verify the fits here:
+`OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python3 tools/codex_graph_purged.py --refit --check`
+(NumPy 1.26.4, SciPy 1.17.1; optimizer last digits may vary elsewhere).
+`panels,split,fit_peer` use the same 310 acquisitions as the prior comparison,
+now with the peer's revised model. Hash the training table after stripping
+`base_us` and replacing outcomes and noise with the common reduction. Call
+the pinned peer's `tools/graph_core_eval.py:fit` only on the purged rows;
+the independent model still fits only R2 clamps in those rows. The common
+pool sizes in table order are 37/178/270/273; one family's training data may
+be entirely irrelevant to its mechanisms. For example the removal fold
+has **no** RDNA training left. Four active families, no matched split panel.
+
+`graph/codex/paired-folds.csv:2`: ρ / median absolute log / within one
+recorded floor. Zero has undefined rank. Counts are contrasts / problems.
+
+| Held family | n | Independent | Core (no base) | Zero log / floor |
+|---|---:|---:|---:|---:|
+| Removal | 234 / 50 | .736 / .0377 / 16% | .654 / .0238 / 26% | .0155 / 31% |
+| Column | 27 / 16 | .575 / .0436 / 22% | .798 / .0269 / 22% | .0225 / 22% |
+| Prepacked remap | 12 / 3 | .640 / .0060 / 42% | −.473 / .0079 / 0% | .0080 / 8% |
+| Stream + WS | 37 / 24 | .287 / .0621 / 30% | .259 / .0519 / 32% | .0551 / 35% |
+
+Removing the 5.5 μs P2-derived fixed latency as well gives .264 / .0664 /
+30% for core Stream + WS; the small median advantage over zero disappears.
+Zero beats both on removal and column magnitude. The remap advantage is on
+only **three** problems; widths, acquisitions and reduction constraints make
+this a subset comparison, not a correction factor for the whole library.
+
+**Held-out proposals.** In `graph/codex/paired-choices.csv:2`, `decisions`
+prices all candidates including the fallback with the same fold constants.
+A hit requires >1 pp available, a **unique** non-fallback choice within
+1 pp of best, and a price within one recorded floor (also ±1 pp separately).
+Retain tied minima and alternatives in `top` without granting unique credit.
+This checks prices on a closed menu; it does not test catalog discovery.
+
+* Column: both get five floor hits, all identities. Of the seven true axis
+  repairs, only f16 kv2048 offers >1 pp. Core chooses column but prices
+  +0.047% vs +8.272%; independent sticks with clamp.
+* Remap: independent gets two floor hits on the panel/pitch menus, and
+  selects strip on all three strip menus but **none** within ±1 pp. Core
+  ties panel with pitch or strip on **all six**. No unique strip recovery
+  meets both the choice and price test. The removal fold reproduces the
+  five identity and two panel hits for independent, five identities for core.
+* Stream + WS: one independent hit out of four >1 pp opportunities in 29
+  menus (gfx942 cell 42, auto-GSU2 → SK3, −3.636% vs −4.11%;
+  `data/feature_enable_p2_measured_gfx942.csv:42`). Core has none. Both
+  propose SK3 with >1 pp expected gain on gfx942 14/16/19 yet see losses
+  +30.05/+4.62/+32.46%. Neither model supports automatic enablement.

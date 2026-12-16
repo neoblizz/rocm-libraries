@@ -1,0 +1,220 @@
+fold,model,study,cell,requirement,context,top,price_pct,observed_pct,measured_best,best_pct,gain_pp,hit_1pp,hit_floor
+column,independent,graph_delta_ab,llama3-8b-q:512,column,mapping identity,map0,0.0,-1.45,map0,-1.45,3.13,False,True
+column,independent,graph_delta_ab,llama3-8b-q:512,row,axis repair,clamp,1.06370677,1.68,clamp,1.68,0.0,False,False
+column,independent,graph_delta_pin,llama3-70b-gateup:512,column,axis repair,map0,-23.65903458,17.34,clamp,2.69,0.0,False,False
+column,independent,graph_delta_pin,llama3-70b-gateup:512,row,mapping identity,clamp,-11.67664151,2.69,clamp,2.69,0.0,False,False
+column,independent,r2-col,bf8/bf8->f32:llama3-8b-down:64,column,previously safe flip,column,-13.79877361,-37.098,column,-37.098,37.095,False,False
+column,independent,r2-col,bf8/bf8->f32:llama3-8b-kv:512,column,axis repair,clamp,-9.38449685,-0.946,clamp,-0.946,0.0,False,False
+column,independent,r2-col,bf8/bf8->f32:llama3-8b-q:64,column,previously safe flip,column,-25.62657211,-43.64,column,-43.64,46.846,False,False
+column,independent,r2-col,bf8/bf8->f32:qwen2.5-7b-down:64,column,previously safe flip,column,-2.87609745,-10.988,column,-10.988,10.708,False,False
+column,independent,r2-col,bf8/bf8->f32:qwen2.5-7b-gateup:64,column,previously safe flip,column,-3.41363452,-1.872,column,-1.872,1.352,False,False
+column,independent,r2-col,f16/f16->f16:llama3-8b-kv:2048,column,axis repair,clamp,-10.3738095,12.394,column,8.272,4.122,False,False
+column,independent,r2-col,f16/f16->f16:llama3-8b-kv:8192,column,axis repair,clamp,1.79614069,6.315,clamp,6.315,0.0,False,False
+column,independent,r2-col,f8/bf8->f32:llama3-8b-down:64,column,previously safe flip,column,-13.79877361,-9.961,column,-9.961,10.173,False,False
+column,independent,r2-col,f8/bf8->f32:llama3-8b-kv:512,column,axis repair,clamp,-9.38449685,-0.916,clamp,-0.916,0.0,False,False
+column,independent,r2-col,f8/bf8->f32:llama3-8b-q:64,column,previously safe flip,column,-25.62657211,-22.106,column,-22.106,21.424,False,False
+column,independent,r2-col,f8/bf8->f32:qwen2.5-7b-gateup:64,column,previously safe flip,column,-3.41363452,-2.225,column,-2.225,1.896,False,False
+column,independent,r2-col,f8/f8->f32:llama3-70b-q:128,column,mapping identity,column,0.0,-0.109,column,-0.109,12.999,True,True
+column,independent,r2-col,f8/f8->f32:llama3-8b-down:128,column,mapping identity,column,0.0,-0.526,column,-0.526,16.57,True,True
+column,independent,r2-col,f8/f8->f32:llama3-8b-down:64,column,previously safe flip,column,-13.79877361,-36.917,column,-36.917,36.937,False,False
+column,independent,r2-col,f8/f8->f32:llama3-8b-gateup:128,column,mapping identity,column,0.0,-0.001,column,-0.001,6.463,True,True
+column,independent,r2-col,f8/f8->f32:llama3-8b-kv:128,column,mapping identity,column,0.0,-0.042,column,-0.042,5.761,True,True
+column,independent,r2-col,f8/f8->f32:llama3-8b-kv:512,column,axis repair,clamp,-9.38449685,-0.674,clamp,-0.674,0.0,False,False
+column,independent,r2-col,f8/f8->f32:llama3-8b-q:128,column,mapping identity,column,0.0,0.449,column,0.449,37.475,True,False
+column,independent,r2-col,f8/f8->f32:llama3-8b-q:64,column,previously safe flip,column,-25.62657211,-45.429,column,-45.429,47.636,False,False
+column,independent,r2-col,f8/f8->f32:qwen2.5-7b-down:128,column,mapping identity,clamp,-1.3033783,-0.192,clamp,-0.192,0.0,False,False
+column,independent,r2-col,f8/f8->f32:qwen2.5-7b-down:64,column,previously safe flip,column,-2.87609745,-14.067,column,-14.067,13.886,False,False
+column,independent,r2-col,f8/f8->f32:qwen2.5-7b-gateup:128,column,mapping identity,column,0.0,-0.281,clamp,-1.529,0.0,False,False
+column,independent,r2-col,f8/f8->f32:qwen2.5-7b-gateup:64,column,previously safe flip,column,-3.41363452,-1.287,column,-1.287,1.017,False,False
+column,core,graph_delta_ab,llama3-8b-q:512,column,mapping identity,map0,0.0,-1.45,map0,-1.45,3.13,False,True
+column,core,graph_delta_ab,llama3-8b-q:512,row,axis repair,map1,0.35112571,10.25,clamp,1.68,0.0,False,False
+column,core,graph_delta_pin,llama3-70b-gateup:512,column,axis repair,map0,-0.74399657,17.34,clamp,2.69,0.0,False,False
+column,core,graph_delta_pin,llama3-70b-gateup:512,row,mapping identity,map1,0.0,3.88,clamp,2.69,0.0,False,False
+column,core,r2-col,bf8/bf8->f32:llama3-8b-down:64,column,previously safe flip,column,-15.47186036,-37.098,column,-37.098,37.095,False,False
+column,core,r2-col,bf8/bf8->f32:llama3-8b-kv:512,column,axis repair,column,-1.00256435,1.134,clamp,-0.946,0.0,False,False
+column,core,r2-col,bf8/bf8->f32:llama3-8b-q:64,column,previously safe flip,column,-30.88408958,-43.64,column,-43.64,46.846,False,False
+column,core,r2-col,bf8/bf8->f32:qwen2.5-7b-down:64,column,previously safe flip,column,-2.41718789,-10.988,column,-10.988,10.708,False,False
+column,core,r2-col,bf8/bf8->f32:qwen2.5-7b-gateup:64,column,previously safe flip,column,-2.90645991,-1.872,column,-1.872,1.352,False,False
+column,core,r2-col,f16/f16->f16:llama3-8b-kv:2048,column,axis repair,column,0.04706029,8.272,column,8.272,4.122,False,False
+column,core,r2-col,f16/f16->f16:llama3-8b-kv:8192,column,axis repair,column,0.01814146,6.847,clamp,6.315,0.0,False,False
+column,core,r2-col,f8/bf8->f32:llama3-8b-down:64,column,previously safe flip,column,-15.47186036,-9.961,column,-9.961,10.173,False,False
+column,core,r2-col,f8/bf8->f32:llama3-8b-kv:512,column,axis repair,column,-1.00256435,1.089,clamp,-0.916,0.0,False,False
+column,core,r2-col,f8/bf8->f32:llama3-8b-q:64,column,previously safe flip,column,-30.88408958,-22.106,column,-22.106,21.424,False,False
+column,core,r2-col,f8/bf8->f32:qwen2.5-7b-gateup:64,column,previously safe flip,column,-2.90645991,-2.225,column,-2.225,1.896,True,False
+column,core,r2-col,f8/f8->f32:llama3-70b-q:128,column,mapping identity,column,0.0,-0.109,column,-0.109,12.999,True,True
+column,core,r2-col,f8/f8->f32:llama3-8b-down:128,column,mapping identity,column,0.0,-0.526,column,-0.526,16.57,True,True
+column,core,r2-col,f8/f8->f32:llama3-8b-down:64,column,previously safe flip,column,-15.47186036,-36.917,column,-36.917,36.937,False,False
+column,core,r2-col,f8/f8->f32:llama3-8b-gateup:128,column,mapping identity,column,0.0,-0.001,column,-0.001,6.463,True,True
+column,core,r2-col,f8/f8->f32:llama3-8b-kv:128,column,mapping identity,column,0.0,-0.042,column,-0.042,5.761,True,True
+column,core,r2-col,f8/f8->f32:llama3-8b-kv:512,column,axis repair,column,-1.00256435,1.692,clamp,-0.674,0.0,False,False
+column,core,r2-col,f8/f8->f32:llama3-8b-q:128,column,mapping identity,column,0.0,0.449,column,0.449,37.475,True,False
+column,core,r2-col,f8/f8->f32:llama3-8b-q:64,column,previously safe flip,column,-30.88408958,-45.429,column,-45.429,47.636,False,False
+column,core,r2-col,f8/f8->f32:qwen2.5-7b-down:128,column,mapping identity,column,0.0,0.14,clamp,-0.192,0.0,False,False
+column,core,r2-col,f8/f8->f32:qwen2.5-7b-down:64,column,previously safe flip,column,-2.41718789,-14.067,column,-14.067,13.886,False,False
+column,core,r2-col,f8/f8->f32:qwen2.5-7b-gateup:128,column,mapping identity,column,0.0,-0.281,clamp,-1.529,0.0,False,False
+column,core,r2-col,f8/f8->f32:qwen2.5-7b-gateup:64,column,previously safe flip,column,-2.90645991,-1.287,column,-1.287,1.017,False,False
+remap,independent,pitch-bench,down128,both,prepacked,panel,-1.28171247,-0.89492234,pitch,-1.08984891,31.70671682,True,True
+remap,independent,pitch-bench,gate128,both,prepacked,panel,0.59956456,0.81204092,panel,0.81204092,45.08259485,True,True
+remap,independent,pitch-bench,gate512,both,prepacked,panel,-1.36126894,-0.67489177,pitch,-0.77815414,4.1665829,True,False
+remap,independent,strip-bench,down128,both,prepacked,strip,-1.70454545,-10.67069716,strip,-10.67069716,41.61306997,False,False
+remap,independent,strip-bench,gate128,both,prepacked,strip,-0.9010216,0.30284418,strip,0.30284418,48.02830669,False,False
+remap,independent,strip-bench,gate512,both,prepacked,strip,-2.02414773,-0.78436409,strip,-0.78436409,6.62093347,False,False
+remap,core,pitch-bench,down128,both,prepacked,panel|pitch,0.23817924,,pitch,-1.08984891,31.70671682,False,False
+remap,core,pitch-bench,gate128,both,prepacked,panel|pitch,0.10560185,,panel,0.81204092,45.08259485,False,False
+remap,core,pitch-bench,gate512,both,prepacked,panel|pitch,0.00294937,,pitch,-0.77815414,4.1665829,False,False
+remap,core,strip-bench,down128,both,prepacked,panel|strip,0.23817924,,strip,-10.67069716,41.61306997,False,False
+remap,core,strip-bench,gate128,both,prepacked,panel|strip,0.10560185,,strip,0.30284418,48.02830669,False,False
+remap,core,strip-bench,gate512,both,prepacked,panel|strip,0.00294937,,strip,-0.78436409,6.62093347,False,False
+removal,independent,graph_delta_ab,llama3-8b-q:512,column,mapping identity,map0,0.0,-1.45,map0,-1.45,3.13,False,True
+removal,independent,graph_delta_ab,llama3-8b-q:512,row,axis repair,clamp,3.22349503,1.68,clamp,1.68,0.0,False,False
+removal,independent,graph_delta_pin,llama3-70b-gateup:512,column,axis repair,map0,-28.97801213,17.34,clamp,2.69,0.0,False,False
+removal,independent,graph_delta_pin,llama3-70b-gateup:512,row,mapping identity,clamp,-11.67557345,2.69,clamp,2.69,0.0,False,False
+removal,independent,pitch-bench,down128,both,prepacked,panel,-1.28171247,-0.89492234,pitch,-1.08984891,31.70671682,True,True
+removal,independent,pitch-bench,gate128,both,prepacked,panel,0.59956456,0.81204092,panel,0.81204092,45.08259485,True,True
+removal,independent,pitch-bench,gate512,both,prepacked,panel,-1.36126894,-0.67489177,pitch,-0.77815414,4.1665829,True,False
+removal,independent,r2-col,bf8/bf8->f32:llama3-8b-down:64,column,previously safe flip,column,-20.06802642,-37.098,column,-37.098,37.095,False,False
+removal,independent,r2-col,bf8/bf8->f32:llama3-8b-kv:512,column,axis repair,clamp,-9.15217152,-0.946,clamp,-0.946,0.0,False,False
+removal,independent,r2-col,bf8/bf8->f32:llama3-8b-q:64,column,previously safe flip,column,-35.65011863,-43.64,column,-43.64,46.846,False,False
+removal,independent,r2-col,bf8/bf8->f32:qwen2.5-7b-down:64,column,previously safe flip,column,-4.6976422,-10.988,column,-10.988,10.708,False,False
+removal,independent,r2-col,bf8/bf8->f32:qwen2.5-7b-gateup:64,column,previously safe flip,column,-5.03614383,-1.872,column,-1.872,1.352,False,False
+removal,independent,r2-col,f16/f16->f16:llama3-8b-kv:2048,column,axis repair,clamp,-9.31852613,12.394,column,8.272,4.122,False,False
+removal,independent,r2-col,f16/f16->f16:llama3-8b-kv:8192,column,axis repair,clamp,3.25076841,6.315,clamp,6.315,0.0,False,False
+removal,independent,r2-col,f8/bf8->f32:llama3-8b-down:64,column,previously safe flip,column,-20.06802642,-9.961,column,-9.961,10.173,False,False
+removal,independent,r2-col,f8/bf8->f32:llama3-8b-kv:512,column,axis repair,clamp,-9.15217152,-0.916,clamp,-0.916,0.0,False,False
+removal,independent,r2-col,f8/bf8->f32:llama3-8b-q:64,column,previously safe flip,column,-35.65011863,-22.106,column,-22.106,21.424,False,False
+removal,independent,r2-col,f8/bf8->f32:qwen2.5-7b-gateup:64,column,previously safe flip,column,-5.03614383,-2.225,column,-2.225,1.896,False,False
+removal,independent,r2-col,f8/f8->f32:llama3-70b-q:128,column,mapping identity,column,0.0,-0.109,column,-0.109,12.999,True,True
+removal,independent,r2-col,f8/f8->f32:llama3-8b-down:128,column,mapping identity,column,0.0,-0.526,column,-0.526,16.57,True,True
+removal,independent,r2-col,f8/f8->f32:llama3-8b-down:64,column,previously safe flip,column,-20.06802642,-36.917,column,-36.917,36.937,False,False
+removal,independent,r2-col,f8/f8->f32:llama3-8b-gateup:128,column,mapping identity,column,0.0,-0.001,column,-0.001,6.463,True,True
+removal,independent,r2-col,f8/f8->f32:llama3-8b-kv:128,column,mapping identity,column,0.0,-0.042,column,-0.042,5.761,True,True
+removal,independent,r2-col,f8/f8->f32:llama3-8b-kv:512,column,axis repair,clamp,-9.15217152,-0.674,clamp,-0.674,0.0,False,False
+removal,independent,r2-col,f8/f8->f32:llama3-8b-q:128,column,mapping identity,column,0.0,0.449,column,0.449,37.475,True,False
+removal,independent,r2-col,f8/f8->f32:llama3-8b-q:64,column,previously safe flip,column,-35.65011863,-45.429,column,-45.429,47.636,False,False
+removal,independent,r2-col,f8/f8->f32:qwen2.5-7b-down:128,column,mapping identity,clamp,-0.37806278,-0.192,clamp,-0.192,0.0,False,False
+removal,independent,r2-col,f8/f8->f32:qwen2.5-7b-down:64,column,previously safe flip,column,-4.6976422,-14.067,column,-14.067,13.886,False,False
+removal,independent,r2-col,f8/f8->f32:qwen2.5-7b-gateup:128,column,mapping identity,column,0.0,-0.281,clamp,-1.529,0.0,False,False
+removal,independent,r2-col,f8/f8->f32:qwen2.5-7b-gateup:64,column,previously safe flip,column,-5.03614383,-1.287,column,-1.287,1.017,False,False
+removal,independent,strip-bench,down128,both,prepacked,strip,-1.70454545,-10.67069716,strip,-10.67069716,41.61306997,False,False
+removal,independent,strip-bench,gate128,both,prepacked,strip,-0.9010216,0.30284418,strip,0.30284418,48.02830669,False,False
+removal,independent,strip-bench,gate512,both,prepacked,strip,-2.02414773,-0.78436409,strip,-0.78436409,6.62093347,False,False
+removal,core,graph_delta_ab,llama3-8b-q:512,column,mapping identity,map0,0.0,-1.45,map0,-1.45,3.13,False,True
+removal,core,graph_delta_ab,llama3-8b-q:512,row,axis repair,map1,0.11246351,10.25,clamp,1.68,0.0,False,False
+removal,core,graph_delta_pin,llama3-70b-gateup:512,column,axis repair,map0,-0.11228794,17.34,clamp,2.69,0.0,False,False
+removal,core,graph_delta_pin,llama3-70b-gateup:512,row,mapping identity,map1,0.0,3.88,clamp,2.69,0.0,False,False
+removal,core,pitch-bench,down128,both,prepacked,panel|pitch,0.47287709,,pitch,-1.08984891,31.70671682,False,False
+removal,core,pitch-bench,gate128,both,prepacked,panel|pitch,0.31039958,,panel,0.81204092,45.08259485,False,False
+removal,core,pitch-bench,gate512,both,prepacked,panel|pitch,0.01630057,,pitch,-0.77815414,4.1665829,False,False
+removal,core,r2-col,bf8/bf8->f32:llama3-8b-down:64,column,previously safe flip,column,-14.23922893,-37.098,column,-37.098,37.095,False,False
+removal,core,r2-col,bf8/bf8->f32:llama3-8b-kv:512,column,axis repair,column,-0.51910303,1.134,clamp,-0.946,0.0,False,False
+removal,core,r2-col,bf8/bf8->f32:llama3-8b-q:64,column,previously safe flip,column,-39.70000429,-43.64,column,-43.64,46.846,False,False
+removal,core,r2-col,bf8/bf8->f32:qwen2.5-7b-down:64,column,previously safe flip,column,-1.92215759,-10.988,column,-10.988,10.708,False,False
+removal,core,r2-col,bf8/bf8->f32:qwen2.5-7b-gateup:64,column,previously safe flip,column,-4.34090777,-1.872,column,-1.872,1.352,False,False
+removal,core,r2-col,f16/f16->f16:llama3-8b-kv:2048,column,axis repair,column,0.01044158,8.272,column,8.272,4.122,False,False
+removal,core,r2-col,f16/f16->f16:llama3-8b-kv:8192,column,axis repair,column,0.00399108,6.847,clamp,6.315,0.0,False,False
+removal,core,r2-col,f8/bf8->f32:llama3-8b-down:64,column,previously safe flip,column,-14.23922893,-9.961,column,-9.961,10.173,False,False
+removal,core,r2-col,f8/bf8->f32:llama3-8b-kv:512,column,axis repair,column,-0.51910303,1.089,clamp,-0.916,0.0,False,False
+removal,core,r2-col,f8/bf8->f32:llama3-8b-q:64,column,previously safe flip,column,-39.70000429,-22.106,column,-22.106,21.424,False,False
+removal,core,r2-col,f8/bf8->f32:qwen2.5-7b-gateup:64,column,previously safe flip,column,-4.34090777,-2.225,column,-2.225,1.896,False,False
+removal,core,r2-col,f8/f8->f32:llama3-70b-q:128,column,mapping identity,column,0.0,-0.109,column,-0.109,12.999,True,True
+removal,core,r2-col,f8/f8->f32:llama3-8b-down:128,column,mapping identity,column,0.0,-0.526,column,-0.526,16.57,True,True
+removal,core,r2-col,f8/f8->f32:llama3-8b-down:64,column,previously safe flip,column,-14.23922893,-36.917,column,-36.917,36.937,False,False
+removal,core,r2-col,f8/f8->f32:llama3-8b-gateup:128,column,mapping identity,column,0.0,-0.001,column,-0.001,6.463,True,True
+removal,core,r2-col,f8/f8->f32:llama3-8b-kv:128,column,mapping identity,column,0.0,-0.042,column,-0.042,5.761,True,True
+removal,core,r2-col,f8/f8->f32:llama3-8b-kv:512,column,axis repair,column,-0.51910303,1.692,clamp,-0.674,0.0,False,False
+removal,core,r2-col,f8/f8->f32:llama3-8b-q:128,column,mapping identity,column,0.0,0.449,column,0.449,37.475,True,False
+removal,core,r2-col,f8/f8->f32:llama3-8b-q:64,column,previously safe flip,column,-39.70000429,-45.429,column,-45.429,47.636,False,False
+removal,core,r2-col,f8/f8->f32:qwen2.5-7b-down:128,column,mapping identity,column,0.0,0.14,clamp,-0.192,0.0,False,False
+removal,core,r2-col,f8/f8->f32:qwen2.5-7b-down:64,column,previously safe flip,column,-1.92215759,-14.067,column,-14.067,13.886,False,False
+removal,core,r2-col,f8/f8->f32:qwen2.5-7b-gateup:128,column,mapping identity,column,0.0,-0.281,clamp,-1.529,0.0,False,False
+removal,core,r2-col,f8/f8->f32:qwen2.5-7b-gateup:64,column,previously safe flip,column,-4.34090777,-1.287,column,-1.287,1.017,False,False
+removal,core,strip-bench,down128,both,prepacked,panel|strip,0.47287709,,strip,-10.67069716,41.61306997,False,False
+removal,core,strip-bench,gate128,both,prepacked,panel|strip,0.31039958,,strip,0.30284418,48.02830669,False,False
+removal,core,strip-bench,gate512,both,prepacked,panel|strip,0.01630057,,strip,-0.78436409,6.62093347,False,False
+stream,independent,p2-gfx942,11,optional,unsplit DP,sk3,-89.35532234,-85.9,sk3,-85.9,85.9,False,False
+stream,independent,p2-gfx942,14,optional,unsplit DP,sk3,-48.70466321,30.05,keep,0.0,0.0,False,False
+stream,independent,p2-gfx942,16,optional,unsplit DP,sk3,-46.91358025,4.62,keep,0.0,0.0,False,False
+stream,independent,p2-gfx942,19,optional,unsplit DP,sk3,-49.16573971,32.46,keep,0.0,0.0,False,False
+stream,independent,p2-gfx942,22,optional,unsplit DP,keep|sk3,0.0,,sk3,-0.6,0.6,False,False
+stream,independent,p2-gfx942,24,optional,unsplit DP,keep|sk3,0.0,,sk3,-0.42,0.42,False,False
+stream,independent,p2-gfx942,26,optional,unsplit DP,keep,0.0,0.0,keep,0.0,0.0,False,False
+stream,independent,p2-gfx942,3,optional,unsplit DP,keep|sk3,0.0,,sk3,-0.22,0.22,False,False
+stream,independent,p2-gfx942,30,optional,auto/explicit GSU,sk3,-1.0,5.98,keep,0.0,0.0,False,False
+stream,independent,p2-gfx942,31,optional,auto/explicit GSU,sk3,-2.94117647,1.73,keep,0.0,0.0,False,False
+stream,independent,p2-gfx942,40,optional,auto/explicit GSU,sk3,-1.20863309,0.85,keep,0.0,0.0,False,False
+stream,independent,p2-gfx942,41,optional,auto/explicit GSU,sk3,-1.94174757,1.9,keep,0.0,0.0,False,False
+stream,independent,p2-gfx942,42,optional,auto/explicit GSU,sk3,-3.63636364,-4.11,sk3,-4.11,4.11,True,True
+stream,independent,p2-gfx942,43,optional,auto/explicit GSU,keep,0.0,0.0,keep,0.0,0.0,False,False
+stream,independent,p2-gfx942,44,optional,auto/explicit GSU,keep,0.0,0.0,sk3,-21.09,21.09,False,False
+stream,independent,p2-gfx942,45,optional,auto/explicit GSU,sk3,-72.98156389,0.95,keep,0.0,0.0,False,False
+stream,independent,p2-gfx942,46,optional,auto/explicit GSU,sk3,-0.74906367,10.2,keep,0.0,0.0,False,False
+stream,independent,p2-gfx942,8,optional,unsplit DP,keep|sk3,0.0,,keep,0.0,0.0,False,False
+stream,independent,p2-gfx950,10,optional,unsplit DP,hybrid_static|keep|sk3,0.0,,keep,0.0,0.0,False,False
+stream,independent,p2-gfx950,2,optional,unsplit DP,keep|sk3,0.0,,keep,0.0,0.0,False,False
+stream,independent,p2-gfx950,28,optional,auto/explicit GSU,keep,0.0,0.0,keep,0.0,0.0,False,False
+stream,independent,p2-gfx950,29,optional,auto/explicit GSU,keep,0.0,0.0,keep,0.0,0.0,False,False
+stream,independent,p2-gfx950,5,optional,unsplit DP,hybrid_static|keep|sk3,0.0,,keep,0.0,0.0,False,False
+stream,independent,p2-gfx950,7,optional,unsplit DP,hybrid_static|keep|sk3,0.0,,keep,0.0,0.0,False,False
+stream,independent,p2-gfx950,8,optional,unsplit DP,hybrid_static|keep|sk3,0.0,,sk3,-1.3,1.3,False,False
+stream,independent,ws,24,optional,queue vs DP,keep,0.0,0.0,keep,0.0,0.0,False,False
+stream,independent,ws,24,increment,steal vs queue,keep,0.0,0.0,steal_increment,-0.0776633,0.0776633,False,False
+stream,independent,ws,3,optional,queue vs DP,keep,0.0,0.0,keep,0.0,0.0,False,False
+stream,independent,ws,3,increment,steal vs queue,keep,0.0,0.0,keep,0.0,0.0,False,False
+stream,core,p2-gfx942,11,optional,unsplit DP,sk3,-28.22078153,-85.9,sk3,-85.9,85.9,False,False
+stream,core,p2-gfx942,14,optional,unsplit DP,sk3,-29.76560646,30.05,keep,0.0,0.0,False,False
+stream,core,p2-gfx942,16,optional,unsplit DP,sk3,-29.90430432,4.62,keep,0.0,0.0,False,False
+stream,core,p2-gfx942,19,optional,unsplit DP,sk3,-44.62898777,32.46,keep,0.0,0.0,False,False
+stream,core,p2-gfx942,22,optional,unsplit DP,keep|sk3,0.0,,sk3,-0.6,0.6,False,False
+stream,core,p2-gfx942,24,optional,unsplit DP,keep|sk3,0.0,,sk3,-0.42,0.42,False,False
+stream,core,p2-gfx942,26,optional,unsplit DP,keep|sk3,0.0,,keep,0.0,0.0,False,False
+stream,core,p2-gfx942,3,optional,unsplit DP,keep|sk3,0.0,,sk3,-0.22,0.22,False,False
+stream,core,p2-gfx942,30,optional,auto/explicit GSU,keep,0.0,0.0,keep,0.0,0.0,False,False
+stream,core,p2-gfx942,31,optional,auto/explicit GSU,keep,0.0,0.0,keep,0.0,0.0,False,False
+stream,core,p2-gfx942,40,optional,auto/explicit GSU,keep,0.0,0.0,keep,0.0,0.0,False,False
+stream,core,p2-gfx942,41,optional,auto/explicit GSU,keep,0.0,0.0,keep,0.0,0.0,False,False
+stream,core,p2-gfx942,42,optional,auto/explicit GSU,keep,0.0,0.0,sk3,-4.11,4.11,False,False
+stream,core,p2-gfx942,43,optional,auto/explicit GSU,keep,0.0,0.0,keep,0.0,0.0,False,False
+stream,core,p2-gfx942,44,optional,auto/explicit GSU,keep,0.0,0.0,sk3,-21.09,21.09,False,False
+stream,core,p2-gfx942,45,optional,auto/explicit GSU,keep,0.0,0.0,keep,0.0,0.0,False,False
+stream,core,p2-gfx942,46,optional,auto/explicit GSU,keep,0.0,0.0,keep,0.0,0.0,False,False
+stream,core,p2-gfx942,8,optional,unsplit DP,keep|sk3,0.0,,keep,0.0,0.0,False,False
+stream,core,p2-gfx950,10,optional,unsplit DP,hybrid_static|keep|sk3,0.0,,keep,0.0,0.0,False,False
+stream,core,p2-gfx950,2,optional,unsplit DP,keep|sk3,0.0,,keep,0.0,0.0,False,False
+stream,core,p2-gfx950,28,optional,auto/explicit GSU,keep,0.0,0.0,keep,0.0,0.0,False,False
+stream,core,p2-gfx950,29,optional,auto/explicit GSU,keep,0.0,0.0,keep,0.0,0.0,False,False
+stream,core,p2-gfx950,5,optional,unsplit DP,hybrid_static|keep|sk3,0.0,,keep,0.0,0.0,False,False
+stream,core,p2-gfx950,7,optional,unsplit DP,hybrid_static|keep|sk3,0.0,,keep,0.0,0.0,False,False
+stream,core,p2-gfx950,8,optional,unsplit DP,hybrid_static|keep|sk3,0.0,,sk3,-1.3,1.3,False,False
+stream,core,ws,24,optional,queue vs DP,keep|queue|steal,0.0,,keep,0.0,0.0,False,False
+stream,core,ws,24,increment,steal vs queue,keep|steal_increment,0.0,,steal_increment,-0.0776633,0.0776633,False,False
+stream,core,ws,3,optional,queue vs DP,keep|queue|steal,0.0,,keep,0.0,0.0,False,False
+stream,core,ws,3,increment,steal vs queue,keep|steal_increment,0.0,,keep,0.0,0.0,False,False
+stream,core-cold,p2-gfx942,11,optional,unsplit DP,sk3,-71.96970629,-85.9,sk3,-85.9,85.9,False,False
+stream,core-cold,p2-gfx942,14,optional,unsplit DP,sk3,-48.95833333,30.05,keep,0.0,0.0,False,False
+stream,core-cold,p2-gfx942,16,optional,unsplit DP,sk3,-47.5,4.62,keep,0.0,0.0,False,False
+stream,core-cold,p2-gfx942,19,optional,unsplit DP,sk3,-49.33035714,32.46,keep,0.0,0.0,False,False
+stream,core-cold,p2-gfx942,22,optional,unsplit DP,keep|sk3,0.0,,sk3,-0.6,0.6,False,False
+stream,core-cold,p2-gfx942,24,optional,unsplit DP,keep|sk3,0.0,,sk3,-0.42,0.42,False,False
+stream,core-cold,p2-gfx942,26,optional,unsplit DP,keep|sk3,0.0,,keep,0.0,0.0,False,False
+stream,core-cold,p2-gfx942,3,optional,unsplit DP,keep|sk3,0.0,,sk3,-0.22,0.22,False,False
+stream,core-cold,p2-gfx942,30,optional,auto/explicit GSU,keep,0.0,0.0,keep,0.0,0.0,False,False
+stream,core-cold,p2-gfx942,31,optional,auto/explicit GSU,keep,0.0,0.0,keep,0.0,0.0,False,False
+stream,core-cold,p2-gfx942,40,optional,auto/explicit GSU,keep,0.0,0.0,keep,0.0,0.0,False,False
+stream,core-cold,p2-gfx942,41,optional,auto/explicit GSU,keep,0.0,0.0,keep,0.0,0.0,False,False
+stream,core-cold,p2-gfx942,42,optional,auto/explicit GSU,keep,0.0,0.0,sk3,-4.11,4.11,False,False
+stream,core-cold,p2-gfx942,43,optional,auto/explicit GSU,keep,0.0,0.0,keep,0.0,0.0,False,False
+stream,core-cold,p2-gfx942,44,optional,auto/explicit GSU,keep,0.0,0.0,sk3,-21.09,21.09,False,False
+stream,core-cold,p2-gfx942,45,optional,auto/explicit GSU,keep,0.0,0.0,keep,0.0,0.0,False,False
+stream,core-cold,p2-gfx942,46,optional,auto/explicit GSU,keep,0.0,0.0,keep,0.0,0.0,False,False
+stream,core-cold,p2-gfx942,8,optional,unsplit DP,keep|sk3,0.0,,keep,0.0,0.0,False,False
+stream,core-cold,p2-gfx950,10,optional,unsplit DP,hybrid_static|keep|sk3,0.0,,keep,0.0,0.0,False,False
+stream,core-cold,p2-gfx950,2,optional,unsplit DP,keep|sk3,0.0,,keep,0.0,0.0,False,False
+stream,core-cold,p2-gfx950,28,optional,auto/explicit GSU,keep,0.0,0.0,keep,0.0,0.0,False,False
+stream,core-cold,p2-gfx950,29,optional,auto/explicit GSU,keep,0.0,0.0,keep,0.0,0.0,False,False
+stream,core-cold,p2-gfx950,5,optional,unsplit DP,hybrid_static|keep|sk3,0.0,,keep,0.0,0.0,False,False
+stream,core-cold,p2-gfx950,7,optional,unsplit DP,hybrid_static|keep|sk3,0.0,,keep,0.0,0.0,False,False
+stream,core-cold,p2-gfx950,8,optional,unsplit DP,hybrid_static|keep|sk3,0.0,,sk3,-1.3,1.3,False,False
+stream,core-cold,ws,24,optional,queue vs DP,keep|queue|steal,0.0,,keep,0.0,0.0,False,False
+stream,core-cold,ws,24,increment,steal vs queue,keep|steal_increment,0.0,,steal_increment,-0.0776633,0.0776633,False,False
+stream,core-cold,ws,3,optional,queue vs DP,keep|queue|steal,0.0,,keep,0.0,0.0,False,False
+stream,core-cold,ws,3,increment,steal vs queue,keep|steal_increment,0.0,,keep,0.0,0.0,False,False
