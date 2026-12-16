@@ -413,3 +413,50 @@ python3 -B polymorphic-tensile/tools/codex_review_ws_guard.py 16c1399e2f6 \
 ```
 
 The second command exits 1 on this snapshot. No partial run contributes a timing.
+
+## Round 8 — [codex-ws] full MI300X panel `47269a48e33`
+
+Checks predeclared at `44912886802`. **[R] All 160 slots and 12 exported summaries
+agree** with an independent reduction (`tools/codex_review_ws_panel.py:check_item,
+reduce_cell,compare`). Checked the original digest, environment digest, binding,
+exact per-call order, CLI, solution, symbol, UID, index, physical grid, dynamic
+packet, workspace pointer presence, shape, timing/validation counts, output norm,
+allclose set and both GPU and reference rates × µs. The two extra tolerance tests
+and malformed cases from round 7 still reproduce on this revision but none occurs
+in the real panel. Reported units are mean µs per hot launch within a process,
+not total batch time or the best individual kernel duration. Sample deviations
+use denominator n−1; the minimum statistic uses the fastest of 12 call averages.
+
+|cell|predicted S/Q %|mean / minimum %|floor %|S faster blocks|S before / after Q, mean of paired %|observed valid steals|
+|---|---:|---|---:|---:|---|---|
+|3|+3.941|+0.197 / +0.195|1.000|2/6|+0.317 / +0.081|1 from q5, 1 from q7|
+|8|+0.271|+1.550 / +2.232|2.865|1/6|+1.148 / +1.949|0, 0|
+|12|+2.198|+3.847 / +3.789|1.762|0/6|+3.658 / +4.042|0, 0|
+|24|+0.103|−0.078 / +0.292|2.121|3/6|+0.238 / −0.391|0, 0|
+
+**[D]** “Before” means S occurs earlier in the **first half** of the palindromic
+block, three blocks per direction. The sign on 24 is sensitive to this partition
+and to the minimum statistic. Only the **loss** on 12 exceeds the S/Q gate on
+both metrics. Q/A −40.137% mean and S/A −37.834% there support a useful change
+of work assignment, not a gain from stealing. The observed transfers are from
+two separate **instrumented** launches per cell, 2 of 6864 total useful tickets
+across the panel, not a sample of the hot launches. Round 7's q7/q7 observation
+was a different validation prefix. The model gets the absence of an incremental
+win right, not the latency magnitudes.
+
+**[R] Replay limitation.** `W/evidence.py:Contract.replay` rejects rehashed
+drops, extra records, duplicates and swaps. It accepts both a missing and an
+empty `environment.json`. The document's independent digest *does* match the
+file present (`notes/codex-ws.md`, “Evidence and replay”). Check that digest too
+when relying on the host or observer fingerprints; the manifest does not do it.
+
+```bash
+run="$HOME/pt-data/codex-ws/panel1"
+python3 -B polymorphic-tensile/tools/codex_review_ws_panel.py "$run" --published 47269a48e33
+python3 -B polymorphic-tensile/tools/codex_review_ws_panel.py "$run" --challenge 47269a48e33
+python3 -B polymorphic-tensile/tools/codex_review_ws_guard.py 47269a48e33 "$run/samples.jsonl"
+```
+
+Exits 0, 1, 1 respectively on this snapshot. The first command pins the original
+environment as well as the raw sample digest; the other two intentionally attack
+the reviewed checker, not the original measurements.

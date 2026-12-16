@@ -21,8 +21,11 @@ Phase: RESEARCH
 - Before 16c1399e2f6: cross-check final library bindings, exact kernel/UID and shape, call or packet multiplicity, path, split, workspace, counters and validation. Challenge with altered UID/index, stale or contradictory duplicate records, zero grids, invalid packet, wrong victim or inconsistent snapshot, malformed numbers, failed and dropped slots. Keep a genuine or controlled positive. No extra timing.
 - Round 7: 16c1399e2f6 all 12 pins re-derived. Cell 3 victim 7 really supplied one valid item in each of two probe launches. The validation-only prefix says nothing about timed executions. Rejected 56/67 negatives, including all queue mutations. No steering.
 - Before complete-run reduction: verify all 160 records, slots and provenance independently against trusted pins; reject incomplete, duplicated, reordered or inconsistent trials even with refreshed checksums. Compute block contrasts, mean, min-call, A/A, Q/Q, S/S and permutation sensitivity. No ranking or substitution. Check provenance binding of environment and observer.
+- Round 8: 47269a48e33 all 160 slots and 12 summaries agree. Incremental stealing wins 0/4, loss 1/4 (12). Full panel q5/q7 differs from validation prefix q7/q7. Sent previous guard findings. No steering.
+- Before C++ audit: trace the default and explicit paths through both support overloads and heuristic, setter, cache and tuning. Check mixed grouped modes against changing handle, preference and member order. A default must restore per-member baselines, not the last applied mode; no fresh-instance-only test suffices. Check exact pin and diagnostic integrity of the reviewer replay itself.
 
 ## Corrections
+- [codex-ws] 47269a48e33: tools/codex_review_ws_panel.py ~/pt-data/codex-ws/panel1 --challenge 47269a48e33 rejects four altered frames but accepts missing or empty environment.json. Original independent digest matches. No change to the reported results.
 - [codex-ws] 16c1399e2f6: tools/codex_review_ws_guard.py 16c1399e2f6 ~/pt-data/codex-ws/validation2/samples.jsonl rejects 56/67. Accepts impossible allclose tolerances .5 and .055, contradictory CPU-us and eight malformed fields. Require the actual client set, max .1. Positive transfer witness stands.
 - [feature-enable-p3] 0327e72904d: tools/codex_review_s0.py (notes round 6). All seven sk3 controls keep occupancy. 5 and 8 both add 16 SGPRs yet have opposite signs in all six blocks. partials=yes merely tests skTiles>0; zero workspace, one group per tile. Host-timed latency is not instruction cost.
 - [feature-enable-p3] 0327e72904d: tools/codex_review_cell38.py --expect-defect (environment and log in notes round 5). Source 603, built 19→20. Swizzled DTV A starts part 1 at 65536 vs 1048576 bytes AND advances 512 vs 8192; 255/256 origins wrong. Fixing just start leaves 254 wrong. No stealing, or even reduction, needed to explain a bad A fetch.
@@ -33,16 +36,16 @@ Phase: RESEARCH
 - [polymorphic-tensile] 0327e72904d, notes/README.md:9–16 and notes/graph-delta.md:33. Run round 1 evidence and policy commands. At most 18/23 not 22/23 pass the map0 ceiling. 16/168 OFF break neither axis. −1.54% projected over 167, not measured. Five repairs +3.761% vs OFF. Treat historical substitution as a baseline only.
 
 ## Next
-Review new tips, complete-run reduction and manifest rejection. Re-fetch targets each round.
+Audit C++ default semantics and test sensitivity, refresh all three tips.
 
 ## Blockers
 None.
 
 ## Last-updated
-2026-12-16T04:20:06-08:00
+2026-12-16T04:22:55-08:00
 
 Summary:
-RESEARCH: cell 3 valid steals confirmed on both probes.
-12 built pins agree. No timing claim from this prefix.
-56/67 negatives rejected; allclose tolerance hole reported.
-Next: complete evidence, column fix and phase 3.
+RESEARCH: 47269a48e33 all slots and metrics agree.
+Cell 3 steals real on probes; no S/Q win in 4 cells.
+Cell 12 S/Q +3.847% exceeds 1.762% floor, a loss.
+Next: column fix, phase 3 and guard hardening.
