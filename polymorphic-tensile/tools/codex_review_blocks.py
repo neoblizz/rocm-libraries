@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_blocks.py ~/pt-data/uso-column-mode [--detail]
+"""Usage: codex_review_blocks.py ~/pt-data/uso-column-mode [--detail] [--reported REV] [--retest BUILD]
 
 Audit four mirrored repeats in each of the three column-mode
 experiments. Match adaptive results to the original bench output before
 any filtering; keep slot deletion and complete-block exclusion separate.
 Optional report_{ab_heur,ab_pin,optb_ab}.csv files are uso_col_report.py
 outputs at CV <= .20 for cross-checking the original reduction.
+--retest uses the column build root to verify all eight KV repeats per band.
 """
 
 import argparse
@@ -14,8 +15,9 @@ import math
 from pathlib import Path
 import re
 from statistics import mean, median, stdev
+import zlib
 
-from codex_review_column import KEY, OPT_B, SHAPES_COL, SPLITS, design, read
+from codex_review_column import KEY, OPT_B, POST, SHAPES_COL, SPLITS, design, read
 from codex_review_evidence import RESULTS, geo, groups, table
 from codex_review_fp8 import require
 
@@ -57,19 +59,77 @@ def validate_block(key, rows, log, arms):
         require(int(record['hot_iters']) == int(record['batch']) * int(record['samples']) > 0, key)
 
 
-def load(root, name):
-    expected = OPT_B if name == 'optb_ab' else design(name == 'ab_pin')
+def load(root, name, arms, expected, repeats=4):
     rows = read(root / f'uso_col_{name}.csv')
     blocks = groups(rows, *KEY, 'rep')
-    require(set(blocks) == {cell + (str(rep),) for cell in expected for rep in range(1, 5)}, name)
+    require(set(blocks) == {cell + (str(rep),) for cell in expected for rep in range(1, repeats + 1)}, name)
     raw = (root / f'uso_col_{name}.raw.log').read_text()
     sections = re.split(r'(?m)(?=^cell )', raw)
     require(len(sections) == len(blocks) + 1 and not sections[0], name)
     for (key, frame), log in zip(blocks.items(), sections[1:]):
-        validate_block(key, frame, log, ARMS[name])
+        validate_block(key, frame, log, arms)
     print(name, len(rows), 'slots', Counter(row['status'] for row in rows),
           'CV > .20', Counter(row['slot'] for row in rows if float(row['cv']) > .20))
     return blocks
+
+
+def check_retest(root, build):
+    import msgpack
+
+    name = 'ab_heur_kv'
+    expected = {('llama3-8b-kv', tokens, '-1') for tokens in ('128', '512')}
+    arms = ARMS['ab_heur']
+    blocks = load(root, name, arms, expected, 8)
+    prefix = root / f'uso_col_{name}'
+    require(prefix.with_suffix('.attempts').read_text().splitlines() == [','.join(key) for key in blocks], 'attempts')
+    timings = [row for block in blocks.values() for row in block]
+    sidecar = read(prefix.with_suffix('.kernels.csv'))
+    log = prefix.with_suffix('.raw.log').read_text()
+    details = re.findall(r'^    --Solution index: +(\d+)\n    --Solution UID: +(0u[0-9A-Za-z]+)\n'
+                         r'    --Solution name: +(\S+)\n    --kernel name: +(\S+)$', log, re.M)
+    require(len(details) == log.count('--Solution index:') == log.count('--kernel name:') ==
+            log.count('--Solution UID:') == len(sidecar) == len(timings), 'printed identities')
+    directory = build / 'release/Tensile/library/gfx1201'
+    path, = directory.glob('*HH_HH_HA_Bias_SAB_SCD_SAV_UA_Type_HH_HPA*Alik_Bljk*dat.zlib')
+    entries = msgpack.unpackb(zlib.decompress(path.read_bytes()), strict_map_key=False)['solutions']
+    pins = {str(entry['index']): entry for entry in entries}
+    gated = groups(read(root / 'uso_col_gate_heur.csv'), *KEY, 'arm')
+    probes = groups(read(root / 'uso_col_args_heur.csv'), *KEY, 'arm')
+    alphabet = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'
+    found = Counter()
+    for timing, meta, (index, uid, solution, kernel) in zip(timings, sidecar, details, strict=True):
+        key = tuple(timing[field] for field in (*KEY, 'arm'))
+        require(all(timing[field] == meta[field] for field in (*KEY, 'rep', 'slot', 'arm')), key)
+        require((uid, kernel) == (meta['uid'], meta['kernel']), (key, 'sidecar'))
+        gate_pin, = {(row['algo'], row['kernel']) for row in gated[key]}
+        probe, = probes[key]
+        require(gate_pin == (index, kernel) and kernel == probe['kernel'], (key, 'prior gate'))
+        value = 0
+        for symbol in uid[2:]:
+            value = value * 62 + alphabet.index(symbol)
+        entry = pins[index]
+        require((value, solution, kernel) == (entry['solutionUid'], entry['name'], entry['kernelName']),
+                (key, 'device library'))
+        found[timing['tokens'], index, uid] += 1
+    print('retest identities', found)
+    for rule in ('all', 'strict', 'slot20'):
+        records = [record for key, frame in blocks.items()
+                   if (record := reduce_block(key, frame, arms, rule)) is not None]
+        for (tokens,), rows in groups(records, 'tokens').items():
+            nulls = [row['null_pct'] for row in rows if row['null_pct'] is not None]
+            print('KV', rule, tokens, 'blocks', len(rows), 'singletons', sum(row['singles'] for row in rows),
+                  'null n/medabs/SD', len(nulls), round(median(map(abs, nulls)), 3), round(stdev(nulls), 3),
+                  pricing(rows, 'col'), pricing(rows, 'uso1'))
+    return records
+
+
+def check_runtime(root, revision):
+    expected = [dict(shape=shape, arm=arm, check=axis, rep=rep, result='pass', kernel=POST.format(8))
+                for shape, _, _ in sorted(OPT_B) for arm in ('b8', 'b8rt')
+                for axis in ('row', 'column') for rep in ('1', '2', '3')]
+    published = table(revision, RESULTS + 'uso_col_optb_rtgate_gfx1201.csv')
+    require(read(root / 'uso_col_optb_rtgate.csv') == published == expected, 'runtime gate')
+    print('runtime gate', len(published))
 
 
 def reduce_block(key, frame, arms, rule):
@@ -102,10 +162,10 @@ def reduce_block(key, frame, arms, rule):
     return out
 
 
-def compare(records, path):
+def compare(records, rows, label):
     expected = groups(records, *KEY, 'rep')
-    actual = groups(read(path), *KEY, 'rep')
-    require(set(actual) == set(expected), path.name)
+    actual = groups(rows, *KEY, 'rep')
+    require(set(actual) == set(expected), label)
     for key, entries in actual.items():
         record, = entries
         source, = expected[key]
@@ -113,7 +173,7 @@ def compare(records, path):
             if field not in (*KEY, 'rep'):
                 require((value == '' and source[field] is None) or
                         (value != '' and float(value) == round(source[field], 3)), (key, field))
-    print('matched', path.name, len(actual))
+    print('matched', label, len(actual))
 
 
 def pricing(rows, arm):
@@ -205,11 +265,23 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('root', type=Path)
     parser.add_argument('--detail', action='store_true')
+    parser.add_argument('--reported', help='compare committed round 19 tables at this revision')
+    parser.add_argument('--retest', type=Path, help='column build root for the two-cell identity audit')
     args = parser.parse_args()
     print('GM % of slot means/minima/medians; cell = equal-cell GM of median repeat deltas of means;',
           'sign = repeats agreeing in mean/min sign')
+    def published(name, records):
+        if args.reported:
+            path = RESULTS + f'uso_col_{name}_summary_gfx1201.csv'
+            compare(records, table(args.reported, path), path)
+
+    if args.retest:
+        published('ab_heur_kv_retest', check_retest(args.root, args.retest))
+    if args.reported:
+        check_runtime(args.root, args.reported)
     for name, arms in ARMS.items():
-        blocks = load(args.root, name)
+        expected = OPT_B if name == 'optb_ab' else design(name == 'ab_pin')
+        blocks = load(args.root, name, arms, expected)
         if name == 'optb_ab':
             for cutoff in (.05, .20):
                 pairwise_splits(blocks, cutoff)
@@ -218,7 +290,9 @@ def main():
                        if (record := reduce_block(key, frame, arms, rule)) is not None]
             report = args.root / f'report_{name}.csv'
             if rule == 'slot20' and report.exists():
-                compare(records, report)
+                compare(records, read(report), report.name)
+            if rule == 'slot20':
+                published(name, records)
             if rule == 'slot20' and name == 'ab_pin':
                 reuse_flags(records)
             describe(name, rule, records, arms, args.detail)

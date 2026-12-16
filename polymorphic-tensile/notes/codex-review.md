@@ -1280,3 +1280,70 @@ the preceding report still invokes `ADD_FAILURE()` under gtest (`client_reportin
 The local `unit3.log` reports 162 passes but skips both `UsoOffFailsSomeSolution` cases and the
 grouped custom-kernel smoke test. None of these risks changes the earlier fixed-pin measurements.
 Sent steering. Other reviewed refs unchanged. CPU checks only; no GPU or remote use this round.
+
+## 2026-12-16 01:36 PST — round 19, actual heuristic identities and a local noise check
+
+### uso-column-mode — `b9cc4fcb71e` through `b531acd3b17`
+
+**CONFIRMED (reported rows, not all prose).** Matched `R/uso_col_{ab_heur,ab_pin,ab_heur_kv_retest,optb_ab}_summary_gfx1201.csv`
+to the corresponding raw adaptive records, including retention, nulls and deltas: 64, 45, 15,
+7 retained blocks, **1,232** unfiltered slots including the re-test. All 24 `R/uso_col_optb_rtgate_gfx1201.csv`
+checks report pass. The printed kernel is the **conversion**, not a main GEMM identity.
+`B/uso_col_optb_rtgate.sh:17–31` does not compare outputs, check exit status or save the packed
+argument. The main-kernel evidence comes from the separate launch probes (round 14).
+
+**CONFIRMED (KV retest identity).** For all 128 slots verified exact attempts, mirror positions,
+kernel and UID sidecar, `--Solution index`, solution and kernel names in the raw text against
+the gate and `.dat.zlib` entries. Decoded the UIDs per `H/clients/common/include/argument_model.hpp:42–75`.
+64/64 slots at N=128 select 10541 (`0uR2wNK59ct9`); 64/64 at N=512 select 10430 (`0uR2wNKAdhan`).
+Includes the two extra base calls per block. Separate probes give identical base/COL words
+`0x00200001` and `0x01200001`, respectively, USO1 word 1 on both. This rules out UID reselection
+in the retest; the timing CSV alone would not. The raw text doesn't directly attest the mode.
+
+**REFUTED (local null and filter, `notes/uso-column-mode.md:337–366`).** 6.74/14.2% is the
+**pooled** SLOT median absolute null / sample SD, not the N128 cell's. The strict classification
+even changes sign relative to the pooled diagnostic boundary: +9.73% exceeds max(6.74%, 8.03%)
+but not the actual local 20.16%. The two tiny-kernel null distributions differ substantially:
+
+| N, CV ≤ .20 | Blocks | Paired nulls | Median abs / SD % | COL mean / min % | USO1 mean / min % |
+|---|---:|---:|---:|---:|---:|
+| 128 STRICT | 5/8 | 5 | 20.16 / 21.87 | +9.73 / +2.13 | +81.95 / +58.74 |
+| 128 SLOT | 8/8 | 6 | 15.08 / 19.77 | +1.94 / −0.39 | +91.03 / +72.41 |
+| 512 STRICT | 4/8 | 4 | 0.72 / 1.44 | +0.27 / +0.44 | +66.16 / +9.99 |
+| 512 SLOT | 7/8 | 5 | 1.31 / 1.96 | −1.08 / −0.62 | +72.64 / +11.27 |
+
+STRICT uses CV ≤ **.20**, as does `7eda4f8f55a:B/graph_delta_report.py:25,52` and the actual
+`B/uso_col_report.py:29,55–75`. At the stated .05 plus convergence the original heuristic and
+pin panels would retain **19/64 and 6/48** (8 and 4 cells) instead of **39 and 18**. The null
+rewire predicts zero device change; these data do not establish zero elapsed-time cost.
+
+**REFUTED (pin exceptions, `:389–406`).** KV128 retains 3 reps (2–4); KV512 retains 2 (2–3).
+KV512 is a second >1 point COL−map0 exception: −28.877 minus −27.710 = −1.167 points;
+direct paired ratio −1.613%. For this pin (10614) MT64×256, M=1024 and N=512 imply **2→16**
+starts, not 1→8. The five 10660 gains and three 10555 losses, including both previously
+disputed signs, stand. The proposed cap at `:422–430` is representable at 2 on these targets,
+not for arbitrary extent: e.g. three N tiles and effective SU32 would request SU3. That fails
+`T/src/ContractionSolution.cpp:1725–1726`; `(3−1) & wg0` yields 0 or 2, not three starts
+(`T/tensilelite/KernelWriterAssembly.py:calculateStagger`). Constrain and price legal caps only.
+
+**CONFIRMED (corrected split frame, one exception).** Recomputed all twelve STRICT/SLOT g4,
+g8 and g16 GMs vs USO1 in `:487–499`, including −16.18/−11.83% on Llama g4. The paired b8rt/b8
+GMs in the same frame are **−0.269/−0.085%** STRICT and **+0.366/+0.199%** SLOT (Llama/Qwen).
+The quoted +0.22% is not either Qwen estimate. **UNSUPPORTED** to translate a small time gap
+into bitwise equality. Predeclare direct host-byte comparison: two down shapes, TN f16 N128,
+index 729 in each scoped build, USO1, regenerated g8 vs runtime g8 on control. Predict identical
+main/post names, word 8, same workspace, uniform row and column results and identical D bytes
+between arms and across three launches per axis, narrow seed 1, alpha 1, beta 0. No timings.
+
+**P6 arithmetic before reviewing measurements (`:578–601`).** For DU64, g=4, two bytes per K,
+the split-start offsets modulo 4096 are `[0,128,256,384]` (interleaved), `[0,3072,2048,1024]`
+(contiguous, Llama) and `[0,1280,2560,3840]` (contiguous, Qwen). At a corresponding aligned
+origin, 2→4 classes gives `100*((1+3p/15)/(1+7p/15)−1)` = **−8.10/−13.05%** for p=.354/.634.
+This **confirms a model calculation only**. Over the 64 row or column origins in a tile, count
+`floor(((2*K*i + offset) mod 4096)/256)` for i=0..63. Llama gives 1/2/4 classes for USO1/b4/b4c;
+Qwen gives **4/8/16**, since `2*K mod 4096 = 1024`. Neither count establishes co-residency or
+physical channel use. Keep prediction and observation separate.
+
+CPU reproduction: `tools/codex_review_blocks.py "$HOME/pt-data/uso-column-mode" --reported b531acd3b17 --retest "$HOME/pt-build/uso-column-mode" --detail`.
+Six independent mutations (missing sidecar UID, wrong raw UID, index or solution name, duplicate
+attempt, changed slot) failed the check. Other reviewed refs unchanged; steering sent.
