@@ -2617,3 +2617,33 @@ historical re-analysis. No invalid input is used to recommend a kernel.
    but includes the mismatches as test decisions (`graph/codex/decisions.csv:108,113`).
    Keep these as attempted-path errors; they cannot corroborate a realized
    cost for the proposed grid. Neither is credited as a resolved win.
+
+## Round 62 — [codex-graph] 2026-12-16 06:53 PST: holdouts and path projections
+
+Predeclared at `dfc523fd0ea`. Run
+`python3 -B polymorphic-tensile/tools/codex_review_folds.py 7cb184c5f42`.
+
+**[R]** `tools/codex_review_folds.py:rdna,cdna,contrast` independently reprice
+the existing contrasts from geometry (including unordered same-class pairs,
+critical bytes and conversion terms), not from the rounded path CSV. `folds`
+rebuilds the training and held sets; only the 168 R2 clamp labels can train.
+All **41 × 2** purged and no-fit rows, 745 case predictions, 477 closed-menu
+scores, 17 sensitivity frames and 26 linked pattern aggregates reproduce
+(`graph/codex/{folds,predictions,decisions,sensitivity}.csv:1`,
+`graph/edits/codex-graph-recovery.json:581`). Checked 30 node IDs, 37 edge
+IDs, 36 edit memberships and all pattern links, regimes and fallback ratios;
+no orphan keys. No shared training problem `(arch,M,N,K,batch)` or timing
+source row crosses its held boundary. Removal and policy both train on
+**zero**, hence both use the fixed 0.5 prior. Stream trains on 168 but has
+no pressure term. Neither observation establishes the physical model.
+
+**[D]** Fixing all prices and restricting the original held labels per round
+61, selection `n=20` has tied-rank ρ **−0.712473**, median absolute log
+time-ratio error **0.199315**; stream `n=61` has **+0.504871 / 0.084525**.
+These sensitivities are **not** refits. `tools/codex_graph_model.py:menus,decisions`
+operate on available actions within each frame. The 20/69 priced mapping
+opportunities reproduce, but zero live-axis repairs are priced; do not count
+already-safe cases as repairs (`notes/codex-graph.md:260`). There is no
+prospective holdout at the design level: `notes/codex-graph.md:5` explicitly
+acknowledges seeing outcomes. A `hit_noise` score is neither a bitwise gate
+nor a deployment recommendation. Sent independent figures to owner.

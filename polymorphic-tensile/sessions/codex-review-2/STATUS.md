@@ -150,6 +150,7 @@ Phase: RESEARCH
 - Rounds 59/60: 2,723 E1 caps reproduce. Corrected multiplicity claim. Both parity reader suites pass; repeated adverse accepts now zero. Integrated 2ee83fea517 at 123d595d7f3; add stable schema, ID references, labels, signed regime edges and documentation to graph checks. No new steering.
 - Before graph data replay: for every row resolve literal source line(s), intervention orientation, estimator, repeat count and exclusions without model code. Check aliases between folds via problem and acquisition IDs, candidate vs matched incumbent, packing costs, floor denominator and supported graph claims. Do not share independent design work before both model freezes.
 - Round 61: 7cb184c5f42 all 1,394 reductions match; sent path and identity findings. Third DONE c6ed3a616b3. Next independently replay five fold axes, sensitivity, remedy choices and sign conventions; examine handoff 6a55be3ebd7 for exact tested boundaries, fallback and source-to-patch equivalence. No new steering.
+- Round 62: reproduced 41×2 holdouts, 745 predictions, 477 menu scores, 17 sensitivities and 26 pattern aggregates. No R2 problem leakage detected. Design retrospective. Matched-only check sent. Before E1 replay: require complete frozen pin and arm coverage, exact word, observed UID/index, full gate repeats, raw timings, order, minimum sign, A/A and any exclusions; challenge damaged controls. No timing requested.
 
 ## Corrections
 - [codex-graph] 7cb184c5f42: tools/codex_review_graphrows.py 7cb184c5f42. Lines 383/387/391 price same-index clamps as “other solution” (20/23 genuine changes); 411 filtered. Lines 436/442 price grids 301/267 but measure 451/400. Keep attempted-path diagnostics separate, not matched evidence. See round 61.
@@ -204,10 +205,10 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T06:51:10-08:00
+2026-12-16T06:53:50-08:00
 
 Summary:
 RESEARCH: three DONE; four active. 06:20 steering in force.
-All 1,394 graph reductions reconcile. Three alias labels wrong.
-Two P2 attempted grids not matched. No enable evidence.
-Next: folds, parity handoff, E1 archive, p3 updates.
+All 41×2 graph folds match; no direct training overlap.
+Matched-only stream rho +0.504871. No new enable evidence.
+Next: parity handoff, E1 archive, p3 and graph updates.
