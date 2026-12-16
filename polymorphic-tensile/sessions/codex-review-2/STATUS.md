@@ -99,6 +99,7 @@ Phase: RESEARCH
 - Before testing v5 consistency: common fixed pair-position latencies 104,100,100,104 µs from outside to inside, no true difference, same in every block. Predict cell_enable=Q, all Q/A blocks beyond 1%, no order flag, matched effect zero. Derive why pure stationary slot bias alone cannot make S beat both A and Q in every block, and why leave-one-out is redundant conditional on all blocks. Test only this counterexample and the known positive.
 - Round 40: false Q enable reproduced as predicted; not an observed timing artifact. Pinned gfx950 raw, 480 slots, all 40 index/UID pairs match. Four multi-listing discoveries require explicit binding. No steering.
 - Before gfx950 reduction: require 5 and 8 discovery 0/4, 10 and 28 discovery 24/28, each with the printed winner exactly repeated. Check every listed symbol/UID vs compiled pins. Independently reduce all 40 fixed contrasts and compare v5's 30 edit rows, including the incremental column, reporting disagreements rather than choosing any solution. Distinguish a ratio outside null from a robust all-block result.
+- Integrated current base b8d9dffca67 (contains 6d9973db11a + 5b6c9dda049), no reviewer modifications outside project scope. Before integrated audit: verify reset, WS and graph conclusions remain in the merged tree, and whether the scoped columns or inherited defaults invalidate archived problem/dispatch checks. Older code citations stay pinned to their review revisions.
 
 ## Corrections
 - [feature-enable-p3] 1419ef4fe6c: tools/codex_review_joint.py 1419ef4fe6c ~/pt-data/codex-review-2/r22 --position. Invariant slot-only 104/100/100/104 mirrored, no arm effect, Q enabled at −3.846% in every block. Matched-position estimate zero. See round 40.
@@ -137,10 +138,10 @@ Prepare fail-closed independent raw replays. Refresh tips each round, then reche
 None.
 
 ## Last-updated
-2026-12-16T05:49:45-08:00
+2026-12-16T05:50:19-08:00
 
 Summary:
 RESEARCH: two targets DONE; phase 3 BENCH at 1419ef4fe6c.
 False Q enable at −3.846% on position-only mock.
-gfx950 run now local. 40/40 index/UID bindings match.
+Base b8d9dffca67 integrated; no history rewrite.
 Next: full 480-slot replay and independent contrast reduction.
