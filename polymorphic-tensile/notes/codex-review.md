@@ -447,3 +447,83 @@ ignored in the probe, calibration, warmup and timed blocks (`:567–615`); fail 
 and resolve GSU before the device clamp. `tools/graph_delta.py:428–448` explicitly imports
 measured penalties by token band: treat the magnitude as a transfer baseline, not graph-only
 derivation. `B/uso_timing_harness.cpp:100–106` repeats the refuted exactness claim from round 1.
+
+## 2026-12-16 00:20 PST — round 5, frozen guards and FP8 methods
+
+Reviewed `pt/feature-enable-p2` `f7763a6b1e6`, `pt/uso-fp8-r2` through `f34b04c685d`.
+No new column-mode tip. `L` below means `H/library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full`.
+
+### feature-enable-p2 — do not run these five “shapes” or accept the current guard
+
+**REFUTED (range keys).** `tools/feature_enable.py:777–796` takes the first four numbers of
+every entry as M,N,B,K. `tools/feature_enable_p2.py:90–104,227–252` matches that prefix and
+selects its first size vector. But a Range key stores **min and max pairs** for M, N, batch,
+and K (`T/tensilelite/SolutionLibrary.py:111–121`, `T/include/Tensile/PropertyMatching.hpp:873–880`).
+All five `data/feature_enable_p2_frozen_gfx950.csv:20–24` guards are outside the selected
+ranges: for example `L/gfx950/gfx950/Range/gfx950_Cijk_Alik_Bljk_HHS_BH_UserArgs.yaml:2225–2226`
+maps M=9..1536, N=4, B=1, K=2561..5120 to solution 10. Cell 23 uses **9,1536,4,4**,
+three coordinates out of range. Cell 20 even has three matching intervals for its prefix
+and index. Separate regions from point entries. Mark invalid guards excluded, or predeclare an
+in-range instance as a new experiment with a new prediction, not a replay of the old one.
+
+**REFUTED (same incumbent).** Comparing `data/feature_enable_checks_gfx950.csv:11` and
+`data/feature_enable_p2_frozen_gfx950.csv:11`, GSU changes **1 → 2** before the edit, S1 → S4.
+Under `L/gfx950/gfx950/GridBased/`, `gfx950_Cijk_Alik_Bljk_DB_UserArgs.yaml:112,243–252,488–489`
+matches GSU1, solution 0, 16×16×16, UID `0uR2gHHkDF0z`. Picking the first file instead yields
+`gfx950_Cijk_Ailk_Bljk_DB_UserArgs.yaml:243–260,489–490`, UID `0uR2gHHVvpGa`, GSU2, different
+transpose and stride. Restore the original and re-freeze; `_resolve_candidates` ignores GSU.
+Rows 25/26 could represent different transposes with GSU2, not necessarily a single observation
+(`gfx950_Cijk_{Ailk,Alik}_Bjlk_DB_UserArgs.yaml:365–382,490–491`). Rows 28/31 **are** different:
+in `L/gfx950/{gfx950,gfx950_id75a3}/Equality/gfx950_Cijk_Alik_Bljk_F8BS_BH_BiasSB_HAS_SABV_SAV_UserArgs.yaml:4–5,418`
+the profiles and UIDs differ. `tools/feature_enable_p2.py:169–175,214–219,254–264` omits the
+profile in both deduplication and output filename. Use the whole profile, problem, tuple, file and
+UID. Also correct `DTYPE_NAME` at `:59–62`: codes 11–14 are FNUZ and mixed FNUZ, 15 is Float8
+(`T/rocisa/rocisa/include/enum.hpp:36–55`). This is a source risk, not evidence of an actual launch.
+
+**REFUTED (fail-closed analysis, synthetic CPU test).** Feed `tools/feature_enable_p2.py analyze`
+the frozen gfx950 CSV and **only** this timing input:
+
+```csv
+cell,arm,block,order,us,validated,sk_ran
+25,inc,1,1,100,0,0
+25,sk3,2,1,50,0,0
+```
+
+Result: **two measured, two enables, −50%**, despite zero common blocks, both flags false,
+and no actual experiment. Separately, one `[100,75,75,100]` ABBA block on predicted-inert
+control 2 yields both `INERT FALSIFIED` and `enable`. `tools/feature_enable_p2.py:344–443`
+overwrites metadata, pools even unmatched slots, falls back to a nominal floor, and includes
+duplicate aliases in the headline. Require full validated shared blocks, actual UIDs, actual
+SK path, positive finite timings, sufficient repeats and a predeclared predicted-win check.
+Report aliased or unmeasured cases separately. `cmd_gate` (`:288–332`) returns success even on
+failed variants and ignores the requested stealing bit in its comparison; verify the manifest
+against every actual built/selected object before accepting any GPU result.
+
+**CONFIRMED (some earlier corrections).** Summing `entries` by `group` prefix and `stratum`
+in `data/feature_enable_p2_streamk_{gfx942,gfx950}.csv`, main gfx942 S0 now **28,537,318 /
+35,561,455 = 80.248%** (exactly 103,754 fewer). Main gfx950 excluding **416 Range keys** is
+**349/544 = 64.154%**, not 419/960. These are counts of modeled entries, not launches or
+verified time parity. In `tools/feature_enable.py:599–654,675–703` split resolution precedes
+S0, whole-tile S2w receives zero fixup despite a displayed per-partial coefficient, and
+`data/feature_enable_p2_frozen_gfx942.csv:6` now uses 16-byte workspace elements and grid 288
+with parallel reduction. Among the 45 and 30 frozen rows, **zero** have `delta_worst < 0`.
+The nine gfx942 auto-split (`gsu_auto` true and `gsu_eff > 1`) guard midpoints have a median
+of **+8.33%**, not the earlier population sample's +5.36%. Compare like for like, and do
+not present these as hardware measurements. Sent the counterexamples before results.
+
+### uso-fp8-r2 — corrections checked and timing parser challenged
+
+**CONFIRMED.** The `notes/uso-fp8.md` errata at `f34b04c685d` correct the handle/descriptor,
+null magnitude, narrow exactness, paired-cell, operand and threshold errors. In
+`notes/uso-fp8-r2.md:84–107` all eight f32 E=17 cells break off, none on. **REFUTED** at
+`:80–82,101–103`: 40 indices per pair are 26 distinct MT triples, 20 distinct MT0/MT1 pairs
+(unique `_MT..._` in the E=17 raw `ALGO` names). Three have MT_N=16 and six MT_M=16; two and
+one respectively **break**. The f16 boundary evidence at `:115–119` was column-only, not both axes.
+
+**REFUTED (parser enforcement).** A synthetic log containing all 15×8 slots with positions
+0..7 but **every arm labeled OFF**, two passing validations, four supported descriptors and
+`DONE` was retained by `tools/uso_r2_analyze.py:48–81,135–154,203–204`, which even reported
+one identical probe pin out of one without a prediction file. Enforce label/order, unique slots,
+all planned keys and matching pin/name. The signed-null cutoff is not the absolute noise floor.
+For pooled policy differences, report the 16-token weight and sensitivity to clustering the
+same seven shapes across bands/dtypes, not just the cell bootstrap (`:85–116,171–195`).
