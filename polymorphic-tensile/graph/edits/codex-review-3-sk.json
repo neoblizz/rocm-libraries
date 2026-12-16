@@ -28,6 +28,9 @@
   },
   "admission": {
     "probe_log_root_sha256": "74615f756db60ee94e4fcbca5c57d90b7f24812cc1a7ec29dfd7b46e97647f4a",
+    "time_log_root_sha256": "1b32de0a23c8ae042a0b97d8e9c42a95ca1150c7a1e455948fcf5c872a653a68",
+    "time_meta_sha256": "ded26b6e8c3436f4eed144d7dc5e529f2a32951283233b5699c42a51dcfe7441",
+    "timing_sha256": "e0a7dbfe055096a009beec118f8928c5b293be84036fd46deddc1fcf8003dd69",
     "freeze_sha256": "9cb3e4f1b7feb3e711583e9d1edef898fae1be59558b9603ec038a881f87381a",
     "probe_positive_us_fields": {"discovery": 50, "summary": 60, "verify": 42},
     "verified_both_arms": 21,
@@ -35,6 +38,13 @@
     "constraint": "Only a dedicated ABBA comparison can score the frozen edit. A validation on another size of this kernel and stratum is not a per-shape or bitwise guarantee."
   },
   "design_replay": {"paths": 30, "prices": 240, "disjoint_both_orders": true, "internal_operand_pairs_shared_by_cells": [[103,104],[108,109],[109,110],[112,116]], "W_floor_eligible": [102,103,104,105,107,108,109,110], "parallel_reduction": [126,127,129,130]},
-  "measured_delta": null,
-  "evidence": ["e62129940a2:notes/graph-mag-sk.md:1.3-1.8", "e62129940a2:graph/edits/graph-mag-sk-frozen.json", "e62129940a2:tools/graph_core.py:streamk_from_structure", "e62129940a2:tools/graph_core_eval.py:BOUNDS,predict_row", "tools/codex_review_skprobe3.py:audit", "tools/codex_review_skdesign3.py:history,replay", "notes/codex-review-3.md:Rounds 43-45"]
+  "measured_delta": {
+    "source": "time1 accepted-slot echoes; not individual raw benchmark stdout or new measurements",
+    "contrast": "100*(mean(sk3_us)/mean(inc_us)-1); median of rounded cell contrasts by design stratum; positive slower",
+    "slots": 720, "blocks": 180, "retained": 30, "floor_at_one_percent": 15,
+    "median_pct": {"W": -0.7296, "P": 2.80385, "C": 4.2167, "S": -34.9304},
+    "edit_null_over_5_pct": {"121": 6.6928, "130": 5.8628},
+    "note": "Incumbent-only null defines retention. Do not change the mask. Check sign and interval resolution separately under max of both within-arm nulls."
+  },
+  "evidence": ["e62129940a2:notes/graph-mag-sk.md:1.3-1.8", "e62129940a2:graph/edits/graph-mag-sk-frozen.json", "e62129940a2:tools/graph_core.py:streamk_from_structure", "e62129940a2:tools/graph_core_eval.py:BOUNDS,predict_row", "tools/codex_review_skprobe3.py:audit", "tools/codex_review_skdesign3.py:history,replay", "tools/codex_review_sktime3.py:archive,reduce_cell", "notes/codex-review-3.md:Rounds 43-49"]
 }

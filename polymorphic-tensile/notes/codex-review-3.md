@@ -1552,3 +1552,35 @@ only the three split penalties, even per row, is insufficient on this
 background. This is retrospective, not a new LOCO fit, and a gain vs
 the clamp is not parity vs on. `17423e34fef:notes/graph-mag.md:§2`
 also clarifies macro-only overlap, occupancy metadata and bootstrap order.
+
+## Round 49 — ABBA archive and limits of an accepted-slot echo
+
+[R] `tools/codex_review_sktime3.py e62129940a2` uses the local `time1`
+copy, not yet a tracked table at `17423e34fef`. Meta, timing and the
+30-log root digests are in the SK record. Six blocks per cell alternate
+inc/sk3/sk3/inc and sk3/inc/inc/sk3. All 720 `us` fields are finite,
+positive, uniquely positioned and identical to their log echoes with
+the **expected** index and UID. Iterations 38–2000, consistent within
+cell. Summary, identity, common args and problem match `probe1`;
+timing-run verification skipped by design. No missing blocks. Local log
+mtimes 13:46:33–41 PST follow the 13:35:52 freeze, but these date the
+copies, not the first benchmark or any private observation.
+
+[V] `bench/remote/fe2_run.py:969-1004` checks individual process output
+and writes **only the accepted-slot line** on success. Thus the CSV and
+log agree, not two independent listings. No independent decoding of
+each timed launch, warmup, timer, GPU reservation or host from those
+echoes. `tools/graph_mag_sk.py:cmd_cells` takes provenance as an argument.
+The runner hash and probe binding are verified, not wrapper execution.
+
+[R] No incumbent A/A failures. Of 30 retained, 15 use the minimum 1%
+floor. Median latency deltas W −.7296%, P +2.80385%, C +4.2167%, S
+−34.9304% (medians of the rounded cell ratios of means). **Edit** nulls
+121=6.6928%, 130=5.8628% exceed 5%, not a reason to revise the declared
+mask. The R43 sign/envelope replay will add a labelled sensitivity at
+max(both nulls, 1%). No new measurements.
+
+[H] Test `cmd_cells` and `load_cells` with temporary single- and
+paired-copy changes to slot identity, ordering, repeat coverage, logs,
+metadata, summary/launch flags, verification, stale digests and ledger.
+Require rejection before fitting. Compare to the unmutated controls.
