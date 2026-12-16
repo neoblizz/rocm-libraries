@@ -3823,3 +3823,46 @@ matches, three keeps) and one queue (static actually wins on 942:11).
 This reviewer replays fixed prices without fitting, not a new prospective
 test. Do not confuse 22 menus with 23 observed static arms or count
 incrementals as independent. Sent to the owner.
+
+## Round 91 — [uso-col-parity] 2026-12-16 08:19 PST: reopened grouped cap CLOSED
+
+Predeclared `a1bbfcb6b86`, `47f577dc28e`, `2ab50c45e4e` and API check
+in STATUS before inspection. **[V]** Prediction `0742984cbb6` precedes
+research fix `3cf4e8a8820` and report `eb3d273f6c6`; `de541ef3806` is
+DONE. Product `423a131c1c6` includes fix `125838c1b7b` and tests
+`af099456dec`. `git diff --exit-code 423a131c1c6 de541ef3806 --` on
+`projects/hipblaslt/{tensilelite/include/Tensile/ContractionSolution.hpp,
+tensilelite/src/ContractionSolution.cpp,clients/tests/src/row_uniformity_gtest.cpp}`
+and `polymorphic-tensile/handoff/uso2-start-count.md` passes (unrelated
+merged P3 files differ). The only grouped packing call at
+`ContractionSolution.cpp:3984` routes through `:1786–1812`, resolving strict
+before column and passing `singleProblem=false`. Non-group callers keep
+the default. Existing guards now have targeted controls in
+`row_uniformity_gtest.cpp:UsoColumnOnlyKeepsTheShippedStartCount`.
+
+**[R]** `BUILD=~/pt-build/uso-col-parity/release OUT=~/pt-data/codex-review-2/r91
+tools/codex_review_grouped.sh 423a131c1c6 --caps` exits 0 (prior round 86
+exit 1). All ten order/assignment rows match: individual N128 and N512
+cap 2 and 8, both grouped orders share (0,32,1) including the single
+column member cases, strict gives all zero, off/off (1,32,1). Same host
+probe without `--caps`: all nine mixed modes safe. Archived
+`e1g/gtest_rowuniformity.txt` confirms the three named tests, 26 in this
+suite, 112 pass and 45 skipped overall. The three grouped bench attempt
+logs say no solution. No grouped device or performance conclusion.
+
+**[R]** Repeat round 63 `tools/codex_review_e1raw.py` with
+`--reprobe ~/pt-data/codex-review-2/r91` (private copy of E1g CSV and
+raw packet log): 40/40 traces, 120/120 packets, table SHA256 prefix
+`bef9537d4884` matches. The distinct **old** 30 × three gates still
+verify column equivalence; the new probe alone isn't a new bitwise gate.
+
+**[V/R] Integration caveat, disclosed** (`handoff/uso2-start-count.md:
+145–146`). Run `readelf -d` and `readelf -W --dyn-syms | c++filt` on
+`~/pt-build/{gfx1201,uso-col-parity}/release/tensilelite/libtensilelite-host.so`.
+Both have SONAME `libtensilelite-host.so.1`, but the exported four-argument
+`calculateAutoStaggerU` is replaced by the five-argument version. The
+default preserves source calls, not old binaries (`ContractionSolution.hpp:
+523,1218–1222`). For a compatibility-preserving handoff keep the four-arg
+wrapper and use a distinct internal implementation. Not evidence of a
+break to the public hipBLASLt C API. No further correction to grouped
+behavior requested.

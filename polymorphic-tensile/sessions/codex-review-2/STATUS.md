@@ -228,7 +228,13 @@ Phase: RESEARCH
 - Round 90: 7161a530afa protects public snapshots 21/21. c4acb277f4c all 26 paired scorecards and 23 menu records match. Four DONE. No review steering changes.
 - Before deeper trace: check whether the proposed cap and exposure edges are identifiable from the committed historical contrasts or actually executable on new shapes, whether controls and floor labels justify outcome language, and whether generated graph IDs, current source links and exported patterns agree in both directions. Re-run exact grouped and peer guards when updated. No action selection or fitting.
 
+- Before 423a131c1c6 API audit: a new defaulted C++ argument preserves source calls, not an old mangled symbol. Trace all grouped/single call sites, export visibility and whether this is a public ABI change before classifying. Check guard toggles and argument order against actual product header and host object. Re-run on research push if different.
+
+- Round 91: de541ef3806 DONE; product 423a131c1c6 matches all relevant files. Exact ten packed controls, 3×3 mixed grid and 40 single-problem probes pass. Same-SONAME internal ABI change disclosed. Five DONE; graph-core and codex-graph remain active.
+- Next: verify actual pattern routing on 10555 plus the same synthetic shape, fail closed on wrong requirements, foreign architecture or absent contracts. Compare 79c8c8c60de analytical reuse bound, exact inputs and support before interpreting.
+
 ## Corrections
+- [uso-col-parity] CLOSED de541ef3806 / 423a131c1c6: tools/codex_review_grouped.sh 423a131c1c6 --caps now passes all ten order/mode rows, 40/40 single probes intact. readelf confirms disclosed helper ABI change under same SONAME. No grouped device inference. Round 91.
 - [codex-graph] CLOSED 7161a530afa tools/codex_review_external_guard.py 7161a530afa --peer rejects 21/21 public mutations; tools/codex_review_external.py --peer c4acb277f4c matches all 26 scorecards. Round 90.
 - [graph-core] 33466f469a0 tools/codex_review_window.py 33466f469a0: 32 WGs all fit; GSUC0+stagger yields 32 offsets, 8 residue classes vs model 18/9. GSUC1 control passes. Split budget also exceeded. Round 89.
 - [graph-core] 33466f469a0 tools/codex_review_core.py 33466f469a0 ~/pt-data/codex-review-2/r51 --square ~/pt-data/codex-review-2/r57/square: 23 S/Q bases are A times, 12 wrong dynamic plan tags, ten pooled counts. tools/codex_review_overlay.py 33466f469a0: duplicate SHARED_OPERAND_REUSE. Round 88.
@@ -317,10 +323,10 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T08:15:37-08:00
+2026-12-16T08:19:38-08:00
 
 Summary:
-RESEARCH: four DONE; both graphs active, uso-col-parity reopened.
+RESEARCH: five DONE; graph-core and codex-graph active.
 8f4c2e40182 reviewed; G14 evidence limited, column scope stands.
 P3 guard hits /67: core 14, independent 23, zero 19; 20/21 guard faults.
-Peer 21/21 attacks rejected; next: unseen pattern routing, grouped fix.
+Grouped fix passes; disclosed helper ABI change. Next: pattern routing.

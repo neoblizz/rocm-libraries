@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_e1raw.py ARCHIVE BASE_GFX1201 E1_GFX1201 (CPU-only log replay)."""
+"""Usage: codex_review_e1raw.py ARCHIVE BASE_GFX1201 E1_GFX1201 [--reprobe E1G] (CPU-only log replay)."""
 
 import argparse
 from collections import Counter, defaultdict
@@ -107,7 +107,7 @@ def gate(root, cell, arm, symbol):
     return digest
 
 
-def probes(root, plan, library):
+def probes(root, plan, library, packet_only=False):
     raw = (root / (BASE + 'args.raw.log')).read_text()
     segments = re.split(r'(?m)^=== ', raw)
     rows = read(root / (BASE + 'args.csv'))
@@ -134,8 +134,11 @@ def probes(root, plan, library):
         shape = tuple(cell[key] for key in 'MNK')
         _, off, column = packets(text, expected, shape, (mode,) * 3)
         require(int(word, 0) == (column if mode == 2 else off), 'wrong probe field')
-        if arm != 'OFFc':
+        if arm != 'OFFc' and not packet_only:
             digests[name, arm] = gate(root, cell, arm, symbol)
+    if packet_only:
+        print('re-probe: 40/40 single-problem logs and 120 packets agree; not new bitwise gates')
+        return None
     for name, cell in plan.items():
         hashes = {digests[name, arm] for arm in ORDER[:3]}
         require(len(hashes) == {'null': 1, 'under': 2, 'over': 3}[cell['cls']], (name, 'digest contrast'))
@@ -240,11 +243,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ('archive', 'merged', 'e1'):
         parser.add_argument(key, type=Path)
+    parser.add_argument('--reprobe', type=Path)
     args = parser.parse_args()
     library = identities(args.merged, PANEL)
     require(library == identities(args.e1, PANEL), 'compiled library metadata changed')
     plan = planned()
     digests = probes(args.archive, plan, library)
+    if args.reprobe:
+        require((args.archive / (BASE + 'args.csv')).read_bytes() ==
+                (args.reprobe / (BASE + 'args.csv')).read_bytes(), 'changed argument table')
+        probes(args.reprobe, plan, library, packet_only=True)
     frames = timings(args.archive, plan, library)
     score(args.archive, plan, frames, digests)
 
