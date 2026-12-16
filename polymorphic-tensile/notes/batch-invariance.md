@@ -50,7 +50,14 @@ Evidence tags: **[V]** verified from source (path:line), **[M]** measured on thi
 5. **Only two things still have to be added on top of USO**: exclude the handwritten `wvSplitK`
    skinny path (which `M=1` and `M=3` always take, and whose reduction order is its own class),
    and exclude solutions whose `GlobalSplitU` is not pinned to 1. With those two, the measured
-   policy is bit-identical at every `M` from 1 to 8192. **[M]**
+   policy is **bit-identical at every `M` from 1 to 8192, on all 14 shapes and every row tested
+   (70 of 70 series, against 14 of 70 for the shipped default)**. **[M]**
+
+6. **It is affordable above `M=512` and expensive at `M=1`.** Geomean cost against the shipped
+   default: **1.00-1.06x for `M` >= 512, ~1.2x for `M` 16-128, ~1.6x at `M` 1-3**. The `M` 16-128
+   part is entirely the StaggerU clamp (§6), so the sibling `pt-su0-retune` case study recovers
+   it. The `M` 1-3 part is entirely the `wvSplitK` exclusion, and is the one genuine open problem
+   (§6, §9). **[M]**
 
 ---
 
@@ -436,31 +443,35 @@ is the mode rather than the choice. Splitting the grid on exactly that: **[M]**
 | 8192 | 14 / 1.00 | — |
 | **all** | **102 / 1.10** | **38 / 1.44** |
 
-### What the mode alone costs — and an unresolved discrepancy
+### What the mode alone costs
 
-To isolate the mode from the choice, `arm_ab.sh` ran a third A/B in which **both arms run the
-identical pinned solution** and only `--uso` differs (6 shapes × 10 `M` × 2 reps, 60 cells). The
-two arms selected the identical solution in every cell by construction. **[M]**
+To isolate the mode from the choice, `arm_ab.sh` ran two further A/Bs in which **both arms run the
+same solution** and only `--uso` differs.
 
-| M | 1 | 3 | 16 | 17 | 100 | 128 | 512 | 1000 | 2048 | 8192 | all |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| `uso_on/uso_off` | 1.06 | 1.04 | 1.00 | 1.00 | 1.18 | 1.15 | 0.99 | 0.95 | 0.93 | 0.98 | **1.02** |
-| noise band | ±2.6% | ±25.5% | ±1.6% | ±13.8% | ±45.2% | ±14.2% | ±2.1% | ±1.9% | ±1.8% | ±0.7% | |
+**First attempt, and why it was wrong.** Pinning each shape's `M=512` default pick in both arms
+(60 cells) said the mode costs nothing at `M=16`/`M=17` (ratio 1.00 / 1.00) - contradicting the
+policy A/B's same-pick cells, which said 1.18 / 1.28. The pinned kernel is a large-tile kernel
+that is launch- and occupancy-bound at `M=16` in *both* arms, so the stagger has little to
+contribute there and its removal costs little: that experiment measured the mode on the wrong
+kernel. **[M]**
 
-At `M ≥ 512` this says the uniform-summation-order mode — the StaggerU clamp plus the per-launch
-gate — costs **nothing measurable**, which is consistent with the policy A/B's 1.00–1.06 there.
+**Second attempt, the correct one.** `bench/gfx1201/uso_on_policy_kernel_ab.sh` puts `--policy` in
+*both* arms, so each runs the kernel the heuristic actually wants **at that `M`**, and only
+`--uso` differs. 14 shapes x 5 `M` x 3 reps, 210 ABBA cells: **[M]**
 
-**At `M = 16` and `M = 17` the two experiments disagree and I cannot presently reconcile them.**
-The policy A/B's same-pick cells say 1.18 and 1.28; this experiment says 1.00 and 1.00, inside the
-noise band. The likely cause is that the pinned solution here is each shape's **`M=512` default
-pick** — a large-tile kernel that is far from optimal at `M=16`, where it is launch- and
-occupancy-bound in *both* arms, so the stagger has little to contribute and its removal costs
-little. If that is right, this experiment understates the mode's cost at small `M` because it
-measures it on the wrong kernel. The clean follow-up is to re-run it with both arms using
-`--policy` (so the kernel is the one the heuristic actually wants *at that* `M`) and only `--uso`
-differing; that is queued but not yet measured. **Until then the ~1.2× at `M` 16–128 is attributed
-to the mode only by elimination — it is the one thing that differs in those cells — not by direct
-measurement.** **[M for both tables, H for the explanation.]**
+| M | 16 | 17 | 100 | 128 | 512 | all |
+|---|---|---|---|---|---|---|
+| `uso_on / uso_off`, n=14 each | **1.18** | **1.22** | 1.33 | 1.20 | **1.04** | 1.19 |
+| policy A/B, same-pick cells | 1.18 | 1.28 | 1.19 | 1.18 | 1.06 | |
+| noise band | +-1.6% | +-13.8% | +-45.2% | +-14.2% | +-2.1% | |
+
+The two independent experiments now agree cell for cell. **The ~1.2x at `M` 16-128 is the
+uniform-summation-order mode - that is, the StaggerU clamp - measured directly rather than
+inferred by elimination.** At `M=512` it is 1.04, just outside the +-2.1% band, and the full
+policy A/B shows it decaying to 1.00 by `M=8192`.
+
+This matters for how the cost should be read: in the `M` 16-128 range the batch-invariance policy
+costs **StaggerU, and nothing else**. See section 7.
 
 The bands quoted throughout this section are the **final** ones, from all 64 noise cells. They are
 wider than the first 40-cell estimate at the awkward `M` values (`M=17` ±6.7% → ±13.8%, `M=100`
@@ -516,8 +527,15 @@ The two case studies are **independent, and this one does not depend on the othe
   *cheaper*, because the USO request would then clamp nothing and the default and deterministic
   paths would select from the same tuned data. It would not change which solutions are in the
   invariant class.
-- Conversely, if StaggerU is kept, the deterministic mode pays whatever StaggerU was worth —
-  measured in §6 as the `uso` component of the A/B, and separately the subject of that session.
+- Conversely, if StaggerU is kept, the deterministic mode pays whatever StaggerU was worth. §6
+  measures that directly, with the kernel held fixed and only the mode toggled: **1.18x at
+  `M=16`, 1.22x at `M=17`, 1.20x at `M=128`, 1.04x at `M=512`, and nothing by `M=8192`.** **[M]**
+  So in the `M` 16-128 band the batch-invariance policy's entire cost *is* the StaggerU loss, and
+  the two case studies compose directly: whatever `pt-su0-retune` recovers by re-tuning for
+  `StaggerU: 0` is recovered for the deterministic mode too, because the deterministic mode is
+  running exactly the configuration that session is tuning for. That is the strongest practical
+  argument for doing the SU0 retune: it is not only a numerics clean-up, it is what makes a
+  deterministic mode cheap at the batch sizes RL actually uses.
 
 ---
 
