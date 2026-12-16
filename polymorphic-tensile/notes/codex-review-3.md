@@ -1150,3 +1150,38 @@ constant sets and all slot cv's. Test the score reader on isolated duplicate,
 missing, mismatched and nonfinite ledger rows. For any later 12-row
 forecast trace **all** fitted constants back to their training support,
 not just the three new coefficients. No fit or tuning here.
+
+## Round 36 — split acquisition and the time being measured
+
+[R] `OPENBLAS_NUM_THREADS=1 tools/codex_review_tierraw.py 7d228fe86a7 --times`:
+`identities,packet,result` checked release hashes and the inverse compiled
+UID map, full launch bytes, names, shapes, grids, post workspace pointers
+and strict verification rows. 35 main and 21 post packets, 35 checks,
+77 probe listings. The four indices map to 10434 `0uR2wNKAtUGk`, 10435
+`0uR2wNKB2exK`, 10472 `0uR2wNK975T9`, 10514 `0uR2wNK5z22U`. Every split
+solution name has the matching custom GSU suffix. The 10514 stored GSU
+is −1, launched as 1 unsplit. No test of uniform rows/columns: strict
+compares the first D against a CPU reference, **not** the timed launches
+or bitwise equivalence (`0fa366b43fb:projects/hipblaslt/clients/bench/README.md:95,134-157`).
+
+[R] `timings,parse_time,sample`: all 28 adaptive headers **after** the
+13:14:56 freeze (13:15:10–13:23:36 PST). S1 `7d228fe86a7` at 13:18:06
+falls during rep 1. Neither timestamps nor Git prove private read order.
+Combined SHA256 as R34, `time_sp-*`:
+`c5ad92c55445cc5411fd6d015ee4bfdb38b553147af095a0ed3a22411ec8f91e`.
+27 successful frames, 1 terminal failure: `time_sp-f16-9216x128x12800_rep2.txt:95-97`
+slot 5 s8 RC/EXIT 139. No attribution of cause. Quarantine the entire
+problem; **no** onset-2 observation remains. All 329 available result
+rows match UID, index, solution names, split, problem, adaptive settings,
+sample arithmetic and median/throughput units. Of 288 in the six complete
+problems, 276 converged, five stable, seven noisy; 12 cv > .20 (four
+base, three uso1, two s2, one s4, two s8). No slot deletion.
+
+[V] All report `use_gpu_timer=0`: **synchronized wall time** per iteration
+of a batch, not isolated event time (`0fa366b43fb:projects/hipblaslt/clients/common/include/testing_matmul.hpp:8017-8021`,
+`benchmark_hooks.hpp:31-33`, `projects/hipblaslt/library/src/benchmark/hipblaslt_benchmark/benchmark_timing.hpp:151-183,390-409`).
+`bench/gfx1201/graph_mag_split.sh:84-90,117-126` assigns USO, but the
+adaptive result does not print it. Base vs uso1 is **driver/marker**
+evidence, not independently decoded from each timed launch. The same
+limitation applies to the `nA,nB` controls. R34 regeneration passed again
+after extracting `tools/codex_review_mag_raw.py:deployment` for reuse.

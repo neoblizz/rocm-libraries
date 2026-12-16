@@ -54,6 +54,10 @@ def inputs(snapshot):
 
 
 def provenance(raw, release):
+    return deployment(release, raw.parent / 'uso_timing_harness', PROVENANCE)
+
+
+def deployment(release, executable, expected):
     def fingerprint(path):
         return sha256(path.read_bytes()).hexdigest()
 
@@ -62,12 +66,12 @@ def provenance(raw, release):
     for path in sorted(directory.rglob('*'), key=lambda item: item.as_posix()):
         if path.is_file() and not path.is_symlink():
             aggregate.update(f'{fingerprint(path)}  ./{path.relative_to(directory)}\n'.encode())
-    files = [raw.parent / 'uso_timing_harness']
+    files = [executable]
     for library in ('libhipblaslt.so', 'libtensilelite-host.so'):
         path, = release.rglob(library)
         files.append(path)
     hashes = [fingerprint(path)[:16] for path in files] + [aggregate.hexdigest()[:16]]
-    require(hashes == re.findall('=([0-9a-f]{16})', PROVENANCE), 'local deployment drift')
+    require(hashes == re.findall('=([0-9a-f]{16})', expected), 'local deployment drift')
     return directory / 'gfx1201'
 
 
