@@ -172,14 +172,7 @@ function wire(edge, path, impact, label, tip) {
   return group;
 }
 
-function drawNeighbors(edges, impact) {
-  const links = edges.filter(edge => edge.source === state.node || edge.target === state.node);
-  const rank = edge => edge.id === state.edge ? 0 : impact.forced.has(edge.id) ? 1
-    : impact.direct.has(edge.id) ? 2 : edge.layer !== "v1" ? 3 : impact.edges.has(edge.id) ? 4
-    : edge.type === "empirical" ? 6 : 5;
-  links.sort((first, second) => rank(first) - rank(second));
-  const narrow = network.clientWidth < 590;
-  const limit = narrow ? 5 : 10;
+function linkPage(links, limit) {
   const pages = Math.max(1, Math.ceil(links.length / limit));
   state.page = Math.min(state.page, pages - 1);
   const offset = state.page * limit;
@@ -194,7 +187,49 @@ function drawNeighbors(edges, impact) {
     prev.disabled = !state.page;
     next.disabled = state.page + 1 === pages;
     pager.append(prev, el("span", `${offset + 1}–${offset + page.length} of ${links.length} edges`), next);
-  } else pager.append(el("span", `${links.length} adjacent edges`));
+  } else pager.append(el("span", `${links.length} visible edges`));
+  return page;
+}
+
+function drawPatternLinks(impact) {
+  const links = [...impact.edges].map(id => graph.edges.get(id)).filter(edge => visibleTypes.has(family(edge)));
+  const narrow = network.clientWidth < 590;
+  const width = narrow ? 138 : 202;
+  const gap = narrow ? 91 : 191;
+  const page = linkPage(links, narrow ? 4 : 7);
+  const span = 86 * page.length;
+  const position = (index, total) => span * ((index + .5) / total - .5);
+  const vertices = [];
+  function column(field, direction) {
+    const keys = [...new Set(page.map(edge => edge[field]))];
+    const ports = new Map();
+    keys.forEach((key, index) => {
+      const top = position(index, keys.length);
+      const group = page.filter(edge => edge[field] === key);
+      vertices.push(vertex(graph.nodes.get(key), {left: direction * (gap + width / 2), top, width, height: 60}, impact));
+      group.forEach((edge, order) => ports.set(edge.id, top + 48 * ((order + .5) / group.length - .5)));
+    });
+    return ports;
+  }
+  const starts = column("source", -1), ends = column("target", 1);
+  page.forEach((edge, index) => {
+    const start = starts.get(edge.id), end = ends.get(edge.id), top = position(index, page.length);
+    const bend = (gap + 67) / 2;
+    const path = `M${-gap} ${start} C${-bend} ${start} ${-bend} ${top} -67 ${top}H67 C${bend} ${top} ${bend} ${end} ${gap} ${end}`;
+    drawing.append(wire(edge, path, impact, {left: 0, top}, {left: gap, top: end, direction: 1}));
+  });
+  drawing.append(...vertices);
+  return {width: 2 * (width + gap) + 24, height: Math.max(150, span), middle: 0};
+}
+
+function drawNeighbors(edges, impact) {
+  const links = edges.filter(edge => edge.source === state.node || edge.target === state.node);
+  const rank = edge => edge.id === state.edge ? 0 : impact.forced.has(edge.id) ? 1
+    : edge.type === "substitution" && impact.edges.has(edge.id) ? 2 : impact.direct.has(edge.id) ? 3
+    : edge.layer !== "v1" ? 4 : impact.edges.has(edge.id) ? 5 : edge.type === "empirical" ? 7 : 6;
+  links.sort((first, second) => rank(first) - rank(second));
+  const narrow = network.clientWidth < 590;
+  const page = linkPage(links, narrow ? 5 : 10);
 
   const groups = new Map();
   for (const edge of page) {
@@ -308,7 +343,7 @@ function drawGraph() {
   const edges = [...graph.edges.values()].filter(edge => visibleTypes.has(family(edge)));
   byId("caption").textContent = impact.caption;
   drawing.replaceChildren();
-  bounds = state.all ? drawAll(edges, impact) : drawNeighbors(edges, impact);
+  bounds = state.all ? drawAll(edges, impact) : state.links ? drawPatternLinks(impact) : drawNeighbors(edges, impact);
   fit();
 }
 
@@ -355,7 +390,14 @@ function diagramEvents() {
   byId("in").onclick = () => zoom(1.25);
   byId("out").onclick = () => zoom(.8);
   byId("fit").onclick = fit;
-  byId("focus").onclick = () => { state.all = false; render(); };
-  byId("all").onclick = () => { state.all = true; render(); };
+  for (const mode of ["links", "focus", "all"]) {
+    byId(mode).onclick = () => {
+      state.all = mode === "all";
+      state.links = mode === "links";
+      state.page = 0;
+      if (state.links) state.edge = null;
+      render();
+    };
+  }
   new ResizeObserver(drawGraph).observe(network);
 }

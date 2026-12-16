@@ -116,6 +116,9 @@ function edgePanel(edge) {
   inspector.append(endpoints, pair("Confidence", confidence(edge)));
   if (edge.sign != null) inspector.append(pair("Component sign", edge.sign));
   if (magnitude(edge)) inspector.append(el("h3", "Magnitude"), el("pre", magnitude(edge)));
+  if (magnitude(edge) === "unpriced") {
+    inspector.append(el("p", "No stand-alone magnitude on this edge. Graph-core may still price a whole edit through its mechanism paths.", "hint"));
+  }
   if (edge.admissible === false) inspector.append(el("p", "Baseline only · not admissible", "caution"));
   if (edge.regime) inspector.append(el("h3", "Regime"), el("pre", pretty(edge.regime)));
   if (edge.duty) inspector.append(pair("Duty", edge.duty));
@@ -128,7 +131,6 @@ function edgePanel(edge) {
 function heldOut(item) {
   const row = item.row;
   const forecast = data.held[row.mid];
-  inspector.append(el("h3", "Held-out accuracy"));
   if (!forecast || item.abstain) {
     inspector.append(el("p", item.abstain ? "No complete price to score." : "No matched held-out forecast."));
     return;
@@ -148,12 +150,14 @@ function heldOut(item) {
     inspector.append(pair(arm === "anchored" ? "Anchored" : "Structure only", shown));
   }
   inspector.append(el("p", `Anchored fold · ${stat.n} rows · Spearman ${number(stat.spearman)} · median |log error| ${number(stat.med_abs_log, 4)}`, "hint"));
-  if (stat.within_one_floor != null) inspector.append(el("p", `Within one floor: ${number(stat.within_one_floor * 100, 1)}% of ${stat.n_floor ?? stat.n} rows`, "hint"));
+  if (stat.within_one_floor != null) {
+    const floor = forecast.fold.startsWith("P3:") ? "verdict floor (not guard floor)" : "measured floor";
+    inspector.append(el("p", `Within one ${floor}: ${number(stat.within_one_floor * 100, 1)}% of ${stat.n_floor ?? stat.n} rows`, "hint"));
+  }
   inspector.append(details("Historical record and control", forecast));
 }
 
 function recoveryMenu(menu) {
-  inspector.append(el("h3", "Compensating changes"));
   if (!menu) {
     inspector.append(el("p", "Withheld: no actionable price or no qualified comparison."));
     return;
@@ -200,8 +204,7 @@ function editPanel(item) {
   const effect = data.impacts[row.edit];
   const queue = base.TPS === "SK" && base.WA === "queue";
   inspector.dataset.mid = row.mid;
-  const title = row.edit === "add_node(USO,mode=2)" ? "USO · column mode" :
-    row.edit === "add_node(USO,mode=1)" ? "USO · both axes" : effect.roots.join(" + ");
+  const title = commonActions.get(row.edit) ?? effect.roots.join(" + ");
   inspector.append(el("div", `${opNames[effect.op]} · ${row.edit_id}`, "eyebrow"),
     el("h2", title), el("pre", row.edit),
     el("p", caseName(row)), el("p", `Base: ${row.base_edit || "Incumbent"} · ${row.selection} ${row.solution || "(no pin)"}`, "hint"));
@@ -216,7 +219,24 @@ function editPanel(item) {
   if (row.noise_pct) inspector.append(el("p", `Noise ${row.noise_pct}% · ${row.noise_kind}`, "hint"));
   inspector.append(el("p", `Grid occupancy ${number(item.occupancy, 2)} WG/CU · batch ${row.batch}`, "hint"),
     details("Ledger and control · " + row.mid, row));
-  inspector.append(el("h3", "Forced closure"));
+  const menu = item.menus[state.requirement];
+  const first = menu?.ranked[0];
+  const navigation = el("div", null, "row");
+  const closure = el("h3", "Forced closure");
+  const accuracy = el("h3", "Held-out accuracy");
+  const recovery = el("h3", "Compensating changes");
+  for (const [label, section] of [["Closure", closure], ["Accuracy", accuracy], ["Recovery", recovery]]) {
+    navigation.append(button(label, () => section.scrollIntoView({block: "start"})));
+  }
+  inspector.append(navigation);
+  if (first) {
+    const preview = el("div", null, "group");
+    preview.append(el("span", "Top structural check", "eyebrow"), el("strong", first.edit));
+    if (first.edge) preview.append(pair("Saving vs trigger", pct(first.recovery_ratio_pct)));
+    preview.append(el("p", "Model rank, not a verified win.", "hint"));
+    inspector.append(preview);
+  }
+  inspector.append(closure);
   for (const [step, values] of prediction.closure) {
     const box = el("div", null, "group");
     if (graph.edges.has(step)) box.append(button(step, () => inspectEdge(step), "link"));
@@ -229,9 +249,11 @@ function editPanel(item) {
   reach.append(el("summary", "Explore possible reach"), nodeLinks(effect.reach));
   inspector.append(reach, details("Python paths · log contributions", prediction.paths),
     details("Graph inputs and raw result", {base, base_closure: item.base_closure, constants: data.constants, prediction}));
+  inspector.append(accuracy);
   heldOut(item);
-  recoveryMenu(item.menus[state.requirement]);
-  inspector.append(el("h3", "Measurement source"), el("p", row.source));
+  inspector.append(recovery);
+  recoveryMenu(menu);
+  inspector.append(el("h3", row.control_mid ? "Control source" : "Measurement source"), el("p", row.source));
 }
 
 function measuredGroups(pattern) {
@@ -246,7 +268,7 @@ function measuredGroups(pattern) {
     for (const item of pairs) {
       const trigger = byMid.get(item.trigger_mid), comp = byMid.get(item.compensation_mid);
       const entry = el("details");
-      entry.append(el("summary", `${item.shape} · N=${comp.row.N} · ${comp.row.dtype} · ${pct(item.recovery_vs_trigger_pct)}`),
+      entry.append(el("summary", `${item.shape} · N=${comp.row.N} · ${dtypeLabel(comp.row)} · ${pct(item.recovery_vs_trigger_pct)}`),
         el("p", item.recovery_basis), el("p", `Trigger: ${trigger?.row.edit ?? "Incumbent"}`),
         el("p", `Compensation: ${comp.row.edit}`));
       for (const warning of new Set([...(trigger?.flags ?? []), ...comp.flags])) entry.append(el("p", warning, "caution"));
@@ -273,7 +295,7 @@ function patternPanel(pattern) {
       el("h3", "Costs"), el("pre", pretty(pattern.costs)), details("Independent edit and keys", info.edit));
   } else if (pattern.schema !== nativeSchema) {
     inspector.append(el("p", "Foreign pattern schema · catalogue only. Graph-core does not price this record.", "caution"));
-    for (const key of ["rule", "trigger", "compensation", "measured_recovery", "costs", "handoff"]) {
+    for (const key of ["rule", "trigger", "compensation", "measured_recovery", "costs", "handoff_guard", "handoff"]) {
       if (pattern[key] != null) inspector.append(el("h3", key.replaceAll("_", " ")), el("pre", pretty(pattern[key])));
     }
   } else {

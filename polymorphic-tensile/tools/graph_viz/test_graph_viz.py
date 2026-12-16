@@ -135,7 +135,8 @@ class SnapshotTests(unittest.TestCase):
             mid = row["mid"]
             if "control_mid" in row:
                 control = ledger[row["control_mid"]]
-                self.assertEqual(row["meas_pct"], "")
+                for key in ("meas_pct", "meas_min_pct", "n", "coverage", "noise_pct"):
+                    self.assertEqual(row[key], "", key)
             else:
                 remaining.remove(mid)
                 control = ledger[mid]
@@ -182,6 +183,29 @@ class SnapshotTests(unittest.TestCase):
             self.assertIn(edit, actions)
         for impact in self.payload["impacts"].values():
             self.assertEqual(impact["reach"], sorted(graph.reach(impact["roots"])))
+
+    def test_live_term_cut_reprices_without_rewriting_history(self):
+        graph = read("graph-v2.json")
+        term = "REDUCTION_TRAFFIC"
+        target = f"perf:{term}->TIME"
+        graph["edges"] = [edge for edge in graph["edges"] if edge["id"] != target]
+        graph["counts"]["edge:perf"] -= 1
+        with tempfile.TemporaryDirectory() as directory:
+            snapshot = Path(directory)
+            for name in {Path(key).parts[0] for key in self.payload["sha256"]}:
+                if name != "graph-v2.json":
+                    (snapshot / name).symlink_to(ROOT / name)
+            (snapshot / "graph-v2.json").write_text(json.dumps(graph), encoding="utf-8")
+            cut = generate.build_payload(snapshot)
+        self.assertEqual(cut["held"], self.payload["held"])
+        self.assertEqual(cut["folds"], self.payload["folds"])
+        changed = 0
+        for before, after in zip(self.payload["cases"], cut["cases"], strict=True):
+            self.assertEqual(before["row"], after["row"])
+            if before["prediction"]["delta_pct"] != after["prediction"]["delta_pct"]:
+                self.assertIn(term, after["prediction"]["cut_terms"])
+                changed += 1
+        self.assertGreater(changed, 0)
 
     def test_historical_identity_and_abstentions(self):
         held = self.payload["held"]

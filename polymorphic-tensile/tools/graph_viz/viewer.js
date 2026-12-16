@@ -6,7 +6,7 @@ const inspector = byId("inspector");
 const visibleTypes = new Set(Object.keys(families));
 const byMid = new Map(data.cases.map(item => [item.row.mid, item]));
 const state = {
-  mode: "explore", source: "core", node: "StaggerU", edge: null, page: 0, all: false,
+  mode: "explore", source: "core", node: "StaggerU", edge: null, page: 0, all: false, links: false,
   pattern: "graph-core-uso1-col-rewire", mid: null, requirement: "both", filters: {}, showFilters: false,
 };
 
@@ -55,9 +55,10 @@ const graphs = {
 };
 let graph = graphs.core;
 
+const dtypeLabel = row => row.dtypeB && row.dtypeB !== row.dtype ? `${row.dtype}/${row.dtypeB}` : row.dtype;
 const regime = [
   ["arch", "Arch", item => item.row.arch],
-  ["dtype", "Data type", item => item.row.dtype],
+  ["dtype", "Dtype", item => dtypeLabel(item.row)],
   ["occupancy", "Occupancy", item => item.occupancy < 1 ? "< 1" : item.occupancy < 4 ? "1 – <4" : item.occupancy < 16 ? "4 – <16" : "≥ 16"],
   ["depth", "K depth", item => item.row.K],
   ["tokens", "Tokens · N", item => item.row.N],
@@ -114,6 +115,7 @@ function focusOn(id) {
   state.edge = null;
   state.page = 0;
   state.all = false;
+  state.links = false;
 }
 
 function inspectNode(id, explore = false) {
@@ -129,6 +131,7 @@ function inspectEdge(id) {
   state.edge = id;
   state.page = 0;
   state.all = false;
+  state.links = false;
   render();
 }
 
@@ -151,7 +154,14 @@ function crosswalk(type, id) {
 
 const opNames = {remove_node: "Remove node", add_node: "Add node", rewire_edge: "Rewire edge", set: "Set value"};
 const opFor = item => data.impacts[item.row.edit].op;
-const caseName = row => `${row.arch} · ${row.dtype}${row.dtypeB && row.dtypeB !== row.dtype ? "/" + row.dtypeB : ""} · ${row.M}×${row.N}×${row.K} · ${row.mid}`;
+const caseName = row => `${row.arch} · ${dtypeLabel(row)} · ${row.M}×${row.N}×${row.K} · ${row.mid}`;
+const commonActions = new Map([
+  ["add_node(USO,mode=1)", "USO · both axes"],
+  ["add_node(USO,mode=2)", "USO · column mode"],
+  ["add_node(WorkQueueStealing)", "Work stealing · queue control"],
+  ["add_node(StreamK)", "Stream-K · host grid"],
+  ["remove_node(StreamK)", "Stream-K · refusal example"],
+]);
 
 function defaultCase() {
   const available = matchingCases();
@@ -161,9 +171,8 @@ function defaultCase() {
 
 function selectCase(item) {
   state.mid = item?.row.mid ?? null;
+  focusOn(item ? data.impacts[item.row.edit].roots[0] : "StaggerU");
   if (!item) return;
-  const impact = data.impacts[item.row.edit];
-  focusOn(impact.roots[0]);
   if (!Object.hasOwn(item.menus, state.requirement)) state.requirement = Object.keys(item.menus)[0] ?? "both";
 }
 
@@ -187,10 +196,11 @@ function editControls() {
   const choices = Object.entries(opNames).filter(([key]) => available.some(item => opFor(item) === key));
   const sameOp = available.filter(item => opFor(item) === opFor(current));
   const actions = [...new Set(sameOp.map(item => item.row.edit))];
+  actions.sort((first, second) => Number(commonActions.has(second)) - Number(commonActions.has(first)));
   const cells = sameOp.filter(item => item.row.edit === current.row.edit);
   controller.append(
     selector("operation", "Operation", choices, opFor(current), value => applyCase(available.find(item => opFor(item) === value))),
-    selector("action", "Action", actions.map(edit => [edit, edit.includes("KernelSubstitution") ? `Baseline only · ${edit}` : edit]),
+    selector("action", "Action", actions.map(edit => [edit, edit.includes("KernelSubstitution") ? `Baseline only · ${edit}` : commonActions.get(edit) ?? edit]),
       current.row.edit, value => applyCase(sameOp.find(item => item.row.edit === value)), "wide"),
     selector("cell", `Case · ${cells.length}`, cells.map(item => [item.row.mid, caseName(item.row)]),
       state.mid, value => applyCase(byMid.get(value)), "wide"),
@@ -220,7 +230,9 @@ function showPattern(id) {
   state.pattern = id;
   state.mode = "patterns";
   const item = catalogue().find(pattern => pattern.id === id);
-  focusOn(patternInfo(item).first);
+  const info = patternInfo(item);
+  focusOn(info.first);
+  state.links = info.edges.length > 0;
   render();
 }
 
@@ -245,6 +257,9 @@ function currentImpact() {
     const impact = data.impacts[current.row.edit];
     effect.nodes = new Set(impact.reach);
     effect.roots = new Set(impact.roots);
+    for (const entry of current.menus[state.requirement]?.ranked ?? []) {
+      if (entry.edge) effect.edges.add(entry.edge);
+    }
     for (const [id] of current.prediction.closure) {
       const edge = graph.edges.get(id);
       if (!edge) continue;
@@ -262,7 +277,7 @@ function currentImpact() {
     const info = patternInfo(catalogue().find(item => item.id === state.pattern));
     effect.nodes = new Set(info.nodes);
     effect.direct = effect.edges = new Set(info.edges);
-    effect.caption = info.edges.length ? `${effect.edges.size} pattern links · ${effect.nodes.size} nodes` : "Catalogue entry · no mapped edges";
+    effect.caption = info.edges.length ? `${effect.edges.size} declared links · not a timing trace` : "No declared links · background graph only";
   } else {
     effect.caption = state.source === "codex" ? "Independent projection · concept links only" :
       state.all ? "Grouped by kind or tuning subsystem · select a node to focus" : "Select a node to explore · hover an edge for evidence";
@@ -275,9 +290,14 @@ function render() {
   byId("results").hidden = true;
   byId("source").value = state.source;
   byId("counts").textContent = `${graph.nodes.size} nodes · ${graph.edges.size.toLocaleString()} edges`;
+  if (state.source === "core" && Object.values(state.filters).some(Boolean)) {
+    byId("counts").textContent += ` · ${matchingCases().length} replays`;
+  }
   for (const item of document.querySelectorAll("nav button")) item.setAttribute("aria-pressed", item.dataset.mode === state.mode);
   byId("all").setAttribute("aria-pressed", state.all);
-  byId("focus").setAttribute("aria-pressed", !state.all);
+  byId("links").hidden = state.mode !== "patterns" || !currentImpact().edges.size;
+  byId("links").setAttribute("aria-pressed", state.links);
+  byId("focus").setAttribute("aria-pressed", !state.all && !state.links);
   filters();
   controller.replaceChildren();
   controller.hidden = state.mode === "explore";
@@ -348,7 +368,7 @@ for (const tab of document.querySelectorAll("nav button")) {
   tab.onclick = () => {
     if (tab.dataset.mode === "edit") applyCase(byMid.get(state.mid) && matches(byMid.get(state.mid)) ? byMid.get(state.mid) : defaultCase());
     else if (tab.dataset.mode === "patterns") showPattern(state.pattern);
-    else { state.mode = "explore"; state.edge = null; render(); }
+    else { state.mode = "explore"; state.links = false; state.edge = null; render(); }
   };
 }
 byId("source").onchange = event => switchGraph(event.target.value);

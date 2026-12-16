@@ -37,7 +37,7 @@
         <option value="core">Graph v2</option><option value="codex">Codex δ</option>
       </select>
       <span id="counts"></span>
-      <div class="switch"><button id="focus">Neighbors</button><button id="all">Full map</button></div>
+      <div class="switch"><button id="links" hidden>Pattern links</button><button id="focus">Neighbors</button><button id="all">Full map</button></div>
       <button id="filter-toggle" aria-controls="filters">
         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5h5m4 0h7M2 14h10m4 0h2"/><circle cx="9" cy="5" r="2"/><circle cx="14" cy="14" r="2"/></svg>
         <span id="regime-label">Regime</span>
@@ -63,13 +63,14 @@
 <dialog id="guide">
   <button id="close" aria-label="Close guide">×</button>
   <h2>Reading the graph</h2>
-  <p>Select nodes to follow a connection. Hover or focus an edge for its formula, confidence and evidence. Drag to pan, scroll to zoom, or use Fit. Press / to search the active graph.</p>
+  <p>Select nodes to follow a connection. Hover or focus an edge for its formula, confidence and evidence. Toggle edge families in the legend. Drag to pan, scroll to zoom, or use Fit. Press / to search the active graph.</p>
   <h3>Which graph?</h3>
   <p>Graph v2 overlays the parameter graph. Codex δ is a separate retrospective projection, not a second price for the same edit. Crosswalk buttons connect related concepts, not identical formulas.</p>
   <h3>What does the edit change?</h3>
   <p>Apply edit replays a recorded control and action. Colored paths show potential structural reach, not necessarily changed values. Check the forced closure for the actual operations. Regime filters select recorded cells, not structural edges or new forecasts.</p>
+  <p>Pattern links show declared sources on the left and targets on the right. A node can occur in both columns. Follow a measured pair to compare the actual actions and controls.</p>
   <h3>How to read the numbers</h3>
-  <p>Latency change compares time with the named control: negative is faster. Predicted recovery is a saving against the trigger: positive is faster. Historical ratios retain their original sign. A missing price is not zero.</p>
+  <p>Latency change compares time with the named control: negative is faster. Predicted recovery is a saving against the trigger: positive is faster. Historical ratios retain their original sign. Edge signs describe components, not a whole edit. A missing price is not zero.</p>
   <p>Prices, ranks and structural guards come from graph-core, not from a browser estimator. A proposal is a check to run, not a recommendation to ship, dispatch proof or bitwise evidence.</p>
   <div id="hashes"></div>
 </dialog>

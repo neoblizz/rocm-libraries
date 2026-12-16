@@ -193,6 +193,10 @@ def export_cases(rows, graph, constants, pattern_dir, overlay):
         edit_id="remove_streamk",
         edit="remove_node(StreamK)",
         meas_pct="",
+        meas_min_pct="",
+        n="",
+        coverage="",
+        mid_a5dd3377f7b="",
         noise_pct="",
         noise_kind="",
         note="Illustration only. Control from "

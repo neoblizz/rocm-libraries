@@ -54,20 +54,49 @@ def check_patterns(page, source):
         "items => items.map(item => item.value)"
     )
     if source == "core":
-        expected = {
-            read(path)["id"] for path in (GRAPH_DIR / "patterns").glob("*.json")
-        }
+        records = [read(path) for path in (GRAPH_DIR / "patterns").glob("*.json")]
     else:
-        expected = {
-            item["id"] for item in read("edits/codex-graph-recovery.json")["patterns"]
-        }
-    require(set(options) == expected, "incomplete pattern list")
-    for key in options:
+        records = read("edits/codex-graph-recovery.json")["patterns"]
+    require({item["id"] for item in records} == set(options), "incomplete pattern list")
+    for record in records:
+        key = record["id"]
         select.select_option(key)
         text = page.locator("#inspector").text_content()
         require(key in text and "Pattern record" in text, f"could not inspect {key}")
+        expected = set(record.get("edge_ids", []))
+        for role in ("trigger", "compensation"):
+            if isinstance(record.get(role), dict):
+                expected.update(record[role].get("edge_ids", []))
+        links = page.locator("#links")
+        require(links.is_visible() == bool(expected), f"wrong link mode: {key}")
+        if not expected:
+            continue
+        actual = set()
+        while True:
+            visible = page.locator("#drawing [data-edge-id]").evaluate_all(
+                "items => items.map(item => item.dataset.edgeId)"
+            )
+            require(visible and not actual.intersection(visible), f"stale page: {key}")
+            actual.update(visible)
+            next_page = page.locator('[aria-label="Next connections"]')
+            if not next_page.count() or next_page.is_disabled():
+                break
+            next_page.click()
+        require(actual == expected, f"wrong pattern links: {key}")
+    if source == "core":
+        select.select_option("graph-core-uso1-strip")
+        require(page.locator("#drawing .edge").count() == 3, "missing strip links")
+        page.locator("#drawing .edge text").first.click()
+        page.get_by_role("button", name="← Back to pattern").click()
+        page.click("#links")
+        require(
+            page.locator("#inspector h3", has_text="Measured recovery").is_visible(),
+            "lost recovery",
+        )
     print(f"{source} patterns: {len(options)}")
     page.click('[data-mode="explore"]')
+    require(page.is_hidden("#links"), "pattern mode leaked into explore")
+    require(page.get_attribute("#focus", "aria-pressed") == "true", "lost focus mode")
 
 
 def search(page, query):
@@ -110,6 +139,25 @@ def check_controls(page):
         page.locator('[data-type="derivation"][data-impact="possible"]').count(),
         "derivation reach not shown",
     )
+    require(
+        page.locator('[data-type="substitution"][data-impact="possible"]').count(),
+        "ranked compensations not highlighted",
+    )
+    for jump, title in (
+        ("Recovery", "Compensating changes"),
+        ("Accuracy", "Held-out accuracy"),
+        ("Closure", "Forced closure"),
+    ):
+        page.get_by_role("button", name=jump, exact=True).click()
+        heading = page.locator("#inspector h3", has_text=title)
+        require(
+            heading.evaluate("""item => {
+                  const box = item.parentElement.getBoundingClientRect();
+                  const label = item.getBoundingClientRect();
+                  return label.top >= box.top - 1 && label.bottom <= box.bottom;
+                }"""),
+            f"missed section: {title}",
+        )
     page.select_option("#operation", "rewire_edge")
     page.select_option("#action", "rewire_edge(StaggerUMapping,wg1)")
     page.select_option("#operation", "add_node")
@@ -136,6 +184,15 @@ def check_controls(page):
     require(
         "No matching cases" in page.locator("#inspector").inner_text(),
         "stale price on empty regime",
+    )
+    page.select_option("#source", "codex")
+    page.click('[data-mode="patterns"]')
+    page.click('[data-mode="edit"]')
+    require(
+        page.is_hidden("#links")
+        and not page.locator(".metric").count()
+        and page.locator('[data-node-id="StaggerU"]').count(),
+        "stale graph or price after switching to an empty regime",
     )
     page.click("#filters button")
     page.select_option("#operation", "remove_node")

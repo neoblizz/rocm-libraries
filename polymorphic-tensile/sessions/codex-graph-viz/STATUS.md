@@ -1,4 +1,4 @@
-Phase: BUILD
+Phase: WRITEUP
 
 ## Done
 - Confirmed the worktree at 83c929fb84d, read the session spec and coordination statuses (review R51; graph-mag 939aa02960f). No steering file yet.
@@ -11,9 +11,12 @@ Phase: BUILD
 - Eight standard-library tests passed twice. Every raw prediction, 2,092 menus and 3,975 projected pattern rows replayed against Python. CPU browser checks exercise both SVG maps, all 41 pattern views, interactions, refusals, mobile width and zero secondary requests. tools/graph_core.py check passed. No steering file present.
 - History preflight: pt/codex-graph-viz tip=22603511ba5 contains_old_base=no host_hits_in_history=0
 - R62/63 acknowledged and fixed: tools/graph_viz/evidence.sha256 pins all 30 historical and calibration inputs independently to 83c929fb84d. V1 and V2 remain live with the overlay digest check (graph-mag has same-version metadata updates). Full 32-input digest on this build matches a0c34bf1a4879a3a… . In-memory R63 preflight with the reviewer's faults rejected 30/30, both positives passed. No steering file.
+- R66 closed R62/63 independently. Added paginated pattern links, recovery preview, mixed-dtype filters and inspector jumps. No stale control observations in the unmeasured refusal. Usage and evidence limits in notes/graph-viz.md. No steering file.
+- Ten CPU tests passed, including tools/graph_viz/test_graph_viz.py:SnapshotTests.test_live_term_cut_reprices_without_rewriting_history. Cutting REDUCTION_TRAFFIC → TIME in a temporary overlay changes live Python prices but not history. Existing tools/graph_core.py:Graph.__init__ emits ResourceWarnings (not changed).
+- Offline Chromium passed both map ID checks, all 41 pattern views and every page of their declared links, navigation, empty filters, control identities, abstentions and mobile width. No other requests, no page errors. Reviewer static scanner: flags {}. Ruff, Black and node --check passed.
 
 ## Next
-- Review corrections and legibility; write notes, rerun tests and finalize against the current merged branch.
+- Confirm the latest merged base, check steering and review, run final history validation and report.
 
 ## Blockers
 - None.
@@ -21,10 +24,10 @@ Phase: BUILD
 - Schema request: add an explicit version to graph/edits/graph-core-p3-frozen.json (currently pinned via graph/eval/p3_heldout.json:trusted_snapshot). Expose a structured partial/unpriced flag and mechanism edge IDs from tools/graph_core.py:predict instead of only path text for KRing.
 
 ## Last-updated
-2026-12-16T14:25:51-08:00
+2026-12-16T14:33:59-08:00
 
 Summary:
-R62/63 historical price substitution fixed. Independent evidence manifest.
-0/30 reviewer mutations admitted; original positive controls still pass.
-Live graph inputs remain rebuildable across graph-mag metadata updates.
-Next: pattern view polish, notes, full rebuild and finalization.
+Viewer and usage ready. Rebuild with tools/graph_viz/generate.py -o graph.html.
+10 CPU tests passed; all rendered IDs and 41 pattern views checked offline.
+R66 closes evidence pins; live term cut changes prices but not history.
+Next: current-base check, history validation and final status.
