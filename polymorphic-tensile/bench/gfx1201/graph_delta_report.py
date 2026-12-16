@@ -112,6 +112,17 @@ def main():
               + " ".join(f"{geo([r[f'{arm}_mean_pct'] for r in grp]):>7.2f}%"
                          for arm in ("su0", "map0", "map1")))
 
+    print("\nper-cell dispersion (mean_us delta vs base; parity is a claim about the WHOLE")
+    print("distribution, not just its geomean):")
+    print(f"  {'arm':>5}  {'min':>8} {'p10':>8} {'median':>8} {'p90':>8} {'max':>8}  "
+          f"{'|d|<=floor':>10}")
+    for arm in ("su0", "map0", "map1"):
+        v = sorted(r[f"{arm}_mean_pct"] for r in per_cell)
+        q = lambda f: v[min(len(v) - 1, int(f * len(v)))]
+        within = sum(1 for x in v if abs(x) <= max(st.median(noise), 1.0))
+        print(f"  {arm:>5}  {v[0]:>7.2f}% {q(.1):>7.2f}% {st.median(v):>7.2f}% "
+              f"{q(.9):>7.2f}% {v[-1]:>7.2f}%  {within:>4}/{len(v)}")
+
     print("\nverdicts (geomean over all usable cells, mean_us):")
     g_su0 = geo([r["su0_mean_pct"] for r in per_cell])
     g_map0 = geo([r["map0_mean_pct"] for r in per_cell])
