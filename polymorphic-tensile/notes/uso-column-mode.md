@@ -20,6 +20,18 @@ before the measurement it is tested by (the commit that adds a `[P]` precedes th
 3. **Predeclared checks** (reviewer, M/N/K = free0/tokens/K): 14336/128/4096 idx 10660 (more
    distinct K starts, expect a gain); 28672/512/8192 idx 10555 (flagged reuse risk, retest the
    reported loss); 4096/512/4096 idx 10555 (near-neutral). Reported against in §4.
+4. **Further graph-delta corrections** (pt/codex-review second pass, 2026-12-16T01:06-08:00; recorded here, the
+   graph-delta conclusions that depend on them are narrowed accordingly, not re-derived):
+   - Only **135 of 175** ordinary mapping flips preserve the global start count `S`
+     (28 grow, 12 shrink); graph-delta's "flip keeps S" statement holds for 135/175, not all.
+   - `tools/graph_delta.py:462` defaults a missing `su_stride` to 0; that gives a wrong stride
+     shift on **483 rows** of the 550-row table. Click sizes in that table are unreliable where
+     `su_stride` was absent; the mapping/driver columns are unaffected.
+   - **4096/512/4096 idx 10555 is not evidence of parity**: its null spread SD is 23.22%, so a
+     near-zero mean there is uninformative. It is reported in §4 with its null, not counted.
+   - Codex's independent replay of `map0` (the configuration `col` reproduces on pins):
+     -34.28/-29.99% (14336/128/4096 idx 10660), +12.64/+13.02% (28672/512/8192 idx 10555),
+     +7.70/+7.63% (4096/512/4096 idx 10555), mean/min vs base.
 
 ## 1. The edit, as a graph rewire
 
@@ -60,8 +72,13 @@ atomics, Stream-K splits, grouped GEMM, the softwarePredicate selection filter).
 guard summation order along both axes for reasons unrelated to the stagger, so relaxing them is
 not needed for the column clause and would widen the change. Consequence: the heuristic under
 mode 2 filters exactly as under mode 1 except that stagger solutions keep their stagger.
-Known gap: the tuning-cache key (`TuningCacheStore.cpp`) stores USO as a bool, so modes 1 and 2
-share entries; this is safe because the launch clamp runs per launch either way.
+Follow-ups after review (second commit): the tuning-cache key (`TuningCacheStore`) now stores the
+int mode (was a bool, so modes 1 and 2 shared entries; a legacy `true` loads as 1); the grouped
+path packs one stagger triple per group, so `calculateGroupedAutoStaggerU` now resolves the
+group from its most restrictive member (any mode other than 0/2 wins, then 2, then the first
+problem) — before, `[2,1]` resolved from member 0 and launched a mode-2 stagger on a mode-1
+member (`UsoGroupedMixedModesTwoSidedDominates`); `testing_matmul` counts a strict USO failure
+only on the axes the mode promises (rows and columns for 1, columns for 2).
 
 ## 2. Predictions, written before measuring `[P]`
 
@@ -97,6 +114,21 @@ min(SU_eff, 14336/MT0)); 28672/512/8192 idx 10555 -> flagged, a loss is possible
 +17.3% is to be retested; 4096/512/4096 idx 10555 -> near-neutral.
 
 **P5 (option B, §5).** Written in §5 before its build.
+
+### 2.1 Reviewer corrections to the wording of §2 (2026-12-16T01:06-08:00; P1-P4 text above kept as written)
+
+- **P2, the ratio is not a time delta.** "delta(col vs base) = the spread gain `S(0)/S(1)`" mixes
+  a dimensionless count of distinct K starts with a time ratio. The graph predicts only the
+  **sign** (no loss where the flip keeps or adds K starts); `S(0)/S(1)` is a structural count and
+  is reported beside the measured delta, never converted into one.
+- **P2 scope.** The sign prediction is limited to the cells actually timed here. It is not a
+  general law: `pt/uso-fp8-r2` has an FP8 counterexample. Also, under `WorkGroupMapping` 8 the
+  global count `S` is not the spread among co-resident workgroups (the local spread inside a WGM
+  group can be smaller), so `S` can rise while local spread does not.
+- **P4, row break.** "row clause non-uniform wherever `ceil(M/MT0) >= 2` and `SU_eff >= 2`" is
+  a **possible, not guaranteed** break: whether different K-start rotations produce different
+  fp32 sums depends on the data (an order-insensitive input gives equal D; see §3.2,
+  `llama3-8b-kv128`/10614 and `qwen2.5-7b-gateup128`). The measurable claim is the column clause.
 
 ## 5. Option B (two-sided-safe): GSU with GlobalSplitUCoalesced=0 — predictions `[P]`
 
@@ -323,3 +355,83 @@ qwen2.5-7b-down at 128 tokens, `b4`, `b8`, `b16` are **column-uniform 2/2, row-u
 run-to-run identical 2/2 at every G**, and every `bG` output differs from `uso1`'s (the split really
 reorders the sum; the pass is not a no-op). `base` breaks rows (16 and 29 distinct row groups),
 as the shipped mapping-0 stagger must. P5(a) holds.
+
+### 5.4 Option B timing (measured) `[M]`
+
+Run: `uso_col_optb_ab.sh -r 4` under `gpu-lock`, gfx1201, mirrored slots
+`base uso1 b4 b8 b16 b8rt b8rt b16 b8 b4 uso1 base` plus a null pair (`nA`/`nB`, both `base`), adaptive
+timing (150 ms target, 800 ms cap), 128 tokens. Raw CSV in `~/pt-data/uso-column-mode/`
+(`uso_col_optb_ab.csv`), reduced by `uso_col_report.py ab --arms uso1,b4,b8,b16,b8rt`.
+Read only after the §5.2 correction was committed (`c1574705419`).
+
+Retention: SLOT rule 7 of 8 rep-cells (a slot is dropped if cv > 0.05), STRICT rule 4 of 8.
+Null (`nB` vs `nA`): median |.| 2.25%, SD 3.41% (SLOT); 2.42% / 3.44% (STRICT).
+Per-cell median of slot means (us, cv <= 0.05):
+
+| cell | base | uso1 | b4 | b8 | b16 | b8rt |
+|---|---|---|---|---|---|---|
+| llama3-8b-down 128 | 241.0 | 335.3 | 276.6 | 514.0 | 565.3 | 516.3 |
+| qwen2.5-7b-down 128 | 265.1 | 439.2 | 297.7 | 476.7 | 549.4 | 477.7 |
+
+Deltas (SLOT rule, geomean over reps; vs `uso1` = paired per rep, mean of reps):
+
+| cell | arm | vs `base` mean (min) | predicted vs `base` (corrected §5.2) | vs `uso1` measured | predicted vs `uso1` |
+|---|---|---|---|---|---|
+| llama3-8b-down | uso1 | +38.4% (+34.7%) | +35.4% | 0 | 0 |
+| llama3-8b-down | b4 | +22.0% ±15.3 (+18.5%); STRICT +14.8% | +32.5% | **-16.9%** | -2.1% |
+| llama3-8b-down | b8 | +110.8% (+109.5%) | +36.5% | +52.4% | +0.8% |
+| llama3-8b-down | b16 | +133.6% (+136.1%) | +58.6% | +68.5% | +17.1% |
+| qwen2.5-7b-down | uso1 | +65.4% (+66.7%) | +63.4% | 0 | 0 |
+| qwen2.5-7b-down | b4 | +11.5% (+10.6%) | +43.0% | **-32.6%** | -12.5% |
+| qwen2.5-7b-down | b8 | +78.8% (+80.1%) | +36.1% | +8.5% | -16.7% |
+| qwen2.5-7b-down | b16 | +106.7% (+105.6%) | +47.5% | +25.3% | -9.8% |
+
+`b8rt` vs `b8`: +0.19% (llama, 4 reps) and +0.37% (qwen, 4 reps), inside the null.
+
+Against P5 (as corrected):
+- (a) both-axis and run-to-run bitwise: **holds** (§5.3).
+- (b) no g reaches parity with stagger-on: **holds** on both cells. The best point, g=4, stays
+  +11.5% (qwen) and +15 to +22% (llama) above `base`, well outside the 2.25% floor.
+- (c) better than `uso1`: **holds at g=4 only**, and by much more than predicted (-17%, -33%).
+  It **fails at g=8 and g=16** on both cells, which the model did not predict.
+- (d) regenerated GSU=8 equals runtime `--splitk 8`: **holds** (same kernels and arguments,
+  same bits, timing within +0.4%).
+- **The model has the wrong shape.** It predicts a shallow optimum across g=4..8, from a linear
+  reduction term against a saturating spread term. The measurement shows g=4 much better than
+  predicted and a cliff between g=4 and g=8. Both errors are much larger than the null.
+
+Where the cliff sits, inferred `[D]` (not measured; **no per-kernel split is possible on this host**:
+`rocprofv3` segfaults under WSL, and `bench/gfx1201/uso_col_optb_trace.sh` is kept for a host with
+`/dev/kfd`). If the PostGSU reduction runs at the effective bandwidth the `base` launch reaches
+(122.2 MB / 241 us ~ 0.5 TB/s), it costs about 34/68/137 us at g=4/8/16 on llama. Subtracting that
+leaves a GEMM kernel of about **243 us at g=4, the same as stagger-on (241)**, but about
+**446 us at g=8, slower than the unsplit `uso1` kernel (335)**. Qwen gives the same picture
+(about 268 vs 265 at g=4; about 417 vs 439 at g=8). Unless the reduction kernel is several times
+slower than bandwidth-bound, the cliff is in the main kernel. So at g=4 the split's start spread
+recovers essentially all of the stagger's benefit, and something that switches on between g=4
+and g=8 costs more than the spread gains. `[H]` candidates, not tested:
+(i) GSUC=0 interleaves K, so each workgroup's K stride is `g*DepthU*bpe` = 512 B at g=4,
+1024 B at g=8 and 2048 B at g=16, and the per-workgroup DRAM page locality degrades;
+(ii) the grid grows from 512 to 1024 workgroups at g=8, past the resident capacity, and with
+`WorkGroupMapping` 8 the second wave re-reads A panels.
+Telling (i) from (ii) needs counters, so the cause is left open here.
+
+**Next minimal edit (proposed, not run; no retuning):** keep g=4 and flip one field,
+`GlobalSplitUCoalesced 0 -> 1`. Each split then reads a contiguous `K/g` range, which removes the
+interleaved stride of (i) and gives `g` split starts `K/g*bpe` bytes apart. For llama-down that
+is 7168 B (mod 4096 = 3072, so distinct 256-B classes), not 128 B apart. Unlike §5.1, GSUC is a
+compile-time parameter, so this is a real one-solution codegen edit through
+`uso_col_optb_build.sh` with the code-object diff as its CPU gate. `[P]` for that edit, if run:
+both-axis bitwise uniform as at GSUC=0; vs `base` at most the measured g=4 point (spread no
+smaller, stride no worse). It is not run in this session.
+
+**Comparison with `pt/codex-remap` (panel remap, `PanelPitchA`), design only, not duplicated.**
+Both restore K-start spread without breaking either axis. Remap moves the spread into the **data
+layout**: weights are packed with 256-byte gaps between panels, the same three kernels run, and
+the order is fixed (two-sided, needs pre-packed weights; packing excluded from its timing). It
+reports 3.3 to 37.4% below dense USO, and on gate128 it is +1.14% vs stagger-on, so not at parity.
+Option B moves the spread into the **schedule**: no layout change and the same code object
+(§5.3), at the cost of a reduction pass and `g`x workgroups. It is -17 / -33% vs dense USO at g=4
+here, and no closer to stagger-on parity than remap (+11.5% to +22%). Neither design reaches
+parity on these cells. Remap is the better choice where weights can be packed offline; option B
+needs no layout contract, but its g must be held at 4 until the g>=8 cliff is explained.
