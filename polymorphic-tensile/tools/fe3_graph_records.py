@@ -64,7 +64,9 @@ def cell_entries(arms):
                 "measured_delta_mean": num(r["meas_delta_mean"]),
                 "measured_delta_mincall": num(r["meas_delta_mincall"]),
                 "matched_delta": num(r["matched_delta"]),
-                "noise_floor": num(r["guard_floor"]),
+                # the verdict's floor (incumbent A/A, at least 1%) and the enable guard's
+                # (also the edit's own S/S null) differ: keep both
+                "noise_floor": num(r["floor_used"]), "guard_floor": num(r["guard_floor"]),
                 "verdict": r["verdict"], "guard": r["guard"].split(" (")[0],
                 "cell_enable": r["cell_enable"], "identity_binding": r["identity_binding"],
                 "ws_vs_q_mean": num(r["ws_vs_q_mean"]), "ws_vs_q_floor": num(r["ws_vs_q_floor"]),
