@@ -31,7 +31,7 @@ def core_summary(peer, rows, held, *, gated=False):
     prices = held | {'zero': dict.fromkeys(rows, 0.)}
     for arm in (() if gated else ARMS):
         prices[arm + '-printed'] = {
-            mid: log1p(float(row['forecast']['loco_' + arm + '_pct']) / 100) for mid, row in rows.items()}
+            mid: log1p(float(f'{100 * expm1(held[arm][mid]):.3f}') / 100) for mid in rows}
     for family, members in groups.items():
         for model, estimates in prices.items():
             saved = expected.pop(family + '/' + model)
@@ -50,6 +50,14 @@ def core_summary(peer, rows, held, *, gated=False):
             if family in ('all', 'null-clean'):
                 print(family, model, saved['rho'], saved['med_abs_log'], saved['problem_log'], saved['hits'])
     require(not expected, 'extra core scores')
+    if not gated and all(row['decimals'] == 6 for row in rows.values()):
+        for arm in ARMS:
+            for family, members in groups.items():
+                raw = rank([(float(rows[mid]['meas_pct']), 100 * expm1(held[arm][mid])) for mid in members])
+                stored = rank([(float(rows[mid]['meas_pct']), float(rows[mid]['forecast']['loco_' + arm + '_pct']))
+                               for mid in members])
+                if family == 'all' or raw != stored:
+                    print('six decimals', arm, family, raw, stored)
 
 
 def common_summary(peer, rows, held, gated=None):

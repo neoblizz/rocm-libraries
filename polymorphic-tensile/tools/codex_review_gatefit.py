@@ -52,8 +52,9 @@ def validate(label, column, constants, arm, training, test, detail, saved, gated
         retained = {key: value for key, value in parts.items() if key in support}
         estimate = sum(retained.values())
         ordinary = sum(parts.values())
-        published = float(row['forecast'][f'{column}_gated_{arm}_pct'])
-        require(abs(100 * expm1(estimate) - published) <= .000500001, (row['mid'], column, arm))
+        text = row['forecast'][f'{column}_gated_{arm}_pct']
+        require(text == f"{100 * expm1(estimate):.{row['decimals']}f}", (row['mid'], column, arm, text))
+        published = float(text)
         if not row['usable']:
             continue
         estimates.append(estimate)
@@ -116,7 +117,10 @@ def peer_tables(snapshot, peer, prior, rows, frames):
     masks = indexed(peer, 'gates-selection', 'axis arm mask')
     require((len(training), len(masks)) == (685, 96), 'training or selection cardinality')
     ledger = read(peer, 'edits/codex-graph-gates')
-    require(ledger['peer_revision'] == snapshot.rev, 'gate evidence pin')
+    pinned = Snapshot('92b1072857a')
+    require(ledger['peer_revision'] == pinned.rev, 'gate evidence pin')
+    for path in ('graph/eval/folds.json', 'graph/measurements.csv', 'graph/graph-v2.json'):
+        require(snapshot.text(path) == pinned.text(path), ('gate snapshot drift', path))
     graph = read(snapshot, 'graph-v2')
     edges = index(graph['edges'])
     nodes = read(snapshot, 'param-graph')['nodes'] | index(graph['nodes'])
@@ -151,7 +155,8 @@ def peer_tables(snapshot, peer, prior, rows, frames):
         for mask in ('all', 'any_raw', 'any_live', 'active', 'printed', 'above_display', 'active_same', 'eligible'):
             selected = []
             for entry in frame.values():
-                row, _, _, display, _, active, raw, live = entry
+                row, predicted, _, _, _, active, raw, live = entry
+                display = float(f'{100 * expm1(predicted):.3f}')
                 same = row['family'] != 'kernel_substitution'
                 conditions = dict(all=True, any_raw=raw, any_live=live, active=bool(active), printed=bool(display),
                                   above_display=abs(display) > .001, active_same=same and bool(active),

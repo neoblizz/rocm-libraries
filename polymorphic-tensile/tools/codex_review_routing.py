@@ -129,6 +129,10 @@ def handoff(model, eligibility, prior):
     ternary = 'handoff_guard_unknown' in qualified[1]
     if ternary:
         exceptions.update(persistent=True, n_sum_idx=2, mapping=0, SU=1)
+    if hasattr(model, '_host_int'):
+        for field, value in [('persistent', True), ('fusedA2A', True), ('batch', True), ('mapping', True),
+                             ('GSU', 1.5), ('SU', 32.5), ('shift', 2.5), ('M', 28672.5), ('WGM', -8)]:
+            require(not match(check(dict(case, **{field: value}))[narrow]), ('contradictory cap', field))
     broad = [key for key, value in exceptions.items()
              if match(check(dict(case, **{key: value}))[global_rule])]
     print('3 paired cell controls same action; shape only', partial, 'host negatives matched', len(invalid), invalid)
@@ -164,6 +168,12 @@ def derived(model, eligibility, prior):
     uncertain = {f'no-{key}': {field: value for field, value in anchor.items() if field != key}
                  for key in fields}
     uncertain['auto'] = dict(anchor, GSU=0)
+    if hasattr(model, '_host_int'):
+        for field in ('GSU', 'batch', 'n_sum_idx', 'mapping'):
+            blocked['bool-' + field] = dict(anchor, **{field: True})
+        uncertain['space-sums'] = dict(anchor, n_sum_idx=' ')
+        uncertain['space-gsu'] = dict(anchor, GSU=' ')
+        uncertain['space-batch'] = dict(anchor, batch=' ')
     failures = Counter()
     for label, case in {**blocked, **uncertain}.items():
         try:
@@ -185,7 +195,12 @@ def derived(model, eligibility, prior):
             failures['unresolved' if label in uncertain else 'contradiction'] += incorrect
         if partial and label == 'stale':
             require(qualified and action == positive['handoff_final_action'], 'derived override')
-        print(label, 'derived', model.e1_start_count(case), 'qualified', qualified,
+        try:
+            derived_count = model.e1_start_count(case)
+        except ValueError:
+            require(not qualified, (label, 'malformed input qualified'))
+            derived_count = 'refused'
+        print(label, 'derived', derived_count, 'qualified', qualified,
               'host word', action and action[:3], 'quoted', result['compensation'])
     print('remaining host negatives matched', dict(failures))
     return int(bool(failures['unresolved'] or failures['contradiction']))

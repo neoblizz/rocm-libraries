@@ -117,7 +117,9 @@ def replay(graph, row):
 
 
 def prepare(snapshot, graph):
-    quarantine = 'def trainable(' in snapshot.text('tools/graph_core_eval.py')
+    evaluator = snapshot.text('tools/graph_core_eval.py')
+    quarantine = 'def trainable(' in evaluator
+    decimals = 6 if 'pred_table[i][c]):.6f' in evaluator else 3
     rows = identifiers(snapshot, 'measurements')
     predictions = identifiers(snapshot, 'eval/predictions')
     ledger = identifiers(snapshot, 'eval/ledger')
@@ -140,7 +142,7 @@ def prepare(snapshot, graph):
         problem = tuple(row[field] for field in ('arch', 'M', 'N', 'K', 'batch'))
         trainable = usable and row['case'] not in EXCLUDED and not (quarantine and 'null_failed' in row['tags'])
         row.update(family=family, price=price, legacy=legacy, fill_band=fill, usable=usable, trainable=trainable,
-                   floor=has_floor,
+                   floor=has_floor, decimals=decimals,
                    problem=problem, refs=sources(row), y=log1p(float(row['meas_pct']) / 100), forecast=forecast)
     require(not ledger, 'extra excluded IDs')
     return rows
@@ -233,8 +235,9 @@ def audit(snapshot, graph, gated=None):
             estimates = {mid: row['price'](current, arm) for mid, row in test.items()}
             for mid, prediction in estimates.items():
                 field = column + '_' + arm + '_pct'
-                saved = float(test[mid]['forecast'][field])
-                require(abs(100 * expm1(prediction) - saved) <= .000500001, (mid, field, saved, prediction))
+                saved = test[mid]['forecast'][field]
+                expected = f"{100 * expm1(prediction):.{test[mid]['decimals']}f}"
+                require(saved == expected, (mid, field, saved, expected))
                 counts['prices'] += 1
             outcomes = scores(eligible, [estimates[row['mid']] for row in eligible])
             verify(detail['model'], outcomes, (label, arm, 'model'))

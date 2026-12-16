@@ -5861,3 +5861,33 @@ polymorphic-tensile/handoff/col-transpose.md` agrees. Against 5c170e12a33
 that handoff tip adds only the isolated host edit, regression test and
 handoff note (round 154a). Both graph policy flags are false. The note
 correctly declines enable without claiming proof of loss beyond the band.
+
+## Round 159 — [graph-core] [codex-graph] 2026-12-16 10:42 PST: quote precision vs reader trust
+
+**[R]** `tools/codex_review_scorecard.py 4b7f69db69d 3716f960adf --menus
+--gates` checks exact formatted strings, not a three-decimal tolerance.
+All **24,624** ordinary and gated six-decimal prices agree. No LOCO ρ
+change between six-decimal and full precision for either ordinary arm,
+including all family panels. Original display masks recomputed from raw
+values, **not** six-decimal → three-decimal double rounding. Predecessor
+`92b1072857a e9441e5c838` replay still byte-identical. Also pass on
+4b7f69db69d: `tools/codex_review_retrograph.py` against e9441e5c838,
+`tools/codex_review_coremenus.py --novelty --reach`, support and refusal
+checks from round 150a.
+
+**[R/V]** `tools/codex_review_routing.py 4b7f69db69d --handoff`: explicit
+persistent and integer controls now fail closed. `--derived` exits 1:
+whitespace-only `GSU` and `n_sum_idx` still return True / `[2,2,0]`.
+`tools/graph_core.py:check_guard` tests literal emptiness, while
+`:_host_int` strips before defaulting. These are shape reports only.
+
+**[R/V]** `tools/codex_review_cardguard.py 4b7f69db69d`: intact and
+restored controls pass, 12/14 malformed copies score. Confirming and
+extending `3716f960adf:notes/codex-graph.md`'s report: swapping MIDs even
+with a complete roster, overwriting one with another, deleting a row,
+changing eligibility **either way**, removing the gated structure column,
+`nan`, or changing measured outcome, edit, source, family or N all pass.
+Empty price and −100% reject. `tools/graph_core_scoreboard.py:main`
+needs independent eligibility, metadata, arm and numeric checks, not
+just an inventory count. Sent. These mutations are **not** present in
+the committed table; no change to reported conclusions.

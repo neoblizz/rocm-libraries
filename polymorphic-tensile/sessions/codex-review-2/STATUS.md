@@ -480,7 +480,12 @@ Phase: RESEARCH
 
 - Round 160: 5f7fb92f5c8 DONE reviewed. All 34 sensitivities, 23 primary graph citations, 5 recovery pairs, no library diff. 159a initial guard controls pass. Next strict precision, reader mutations and final graph tips.
 
+- Round 159: full six-decimal and three-decimal replays agree; sent whitespace and scoreboard damage reproducers. Next 161: re-audit current merged claims against the exact six completed tips, status of isolated handoffs, index and baseline definitions. Check graph guard repairs when published. Final review waits for both remaining tips to be DONE.
+
 ## Corrections
+
+- [graph-core] 4b7f69db69d tools/codex_review_cardguard.py 4b7f69db69d: 12/14 synthetic invalid tables score, including swapped MID and reactivated failure. tools/codex_review_routing.py 4b7f69db69d --derived accepts whitespace GSU and summation count. Numeric and persistent fixes confirmed. Sent. Round 159.
+- [codex-graph] 3716f960adf tools/codex_review_scorecard.py 4b7f69db69d 3716f960adf --gates --menus: all 24,624 six-decimal quotes exact; all previous comparisons reproduce. No change to magnitude verdict. Round 159.
 
 - [codex-graph] e9441e5c838 tools/codex_review_scorecard.py 92b1072857a e9441e5c838 --menus --gates: 308/333 tie zero, 37/40 active menus tie at minimum, no active recovery hit. Reproduces training and coverage masks. Round 158.
 
@@ -647,10 +652,10 @@ Audit both graph models, transpose, parity evidence and p3. Recheck all eight ti
 None.
 
 ## Last-updated
-2026-12-16T10:39:43-08:00
+2026-12-16T10:42:53-08:00
 
 Summary:
 RESEARCH: six DONE, graph-core and codex-graph in WRITEUP.
 b6ef2b61077: 160 locks, P/A +.562% [.308,.786] fails ±.479 pp. No enable.
-e9441e5c838: all gated cards agree; 37/40 active menus tie, 0/14 hits.
+4b7f69db69d: all six-decimal quotes verified; 12/14 bad tables admitted.
 No device or remote use. All evidence replays are CPU-only.
