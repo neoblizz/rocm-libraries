@@ -4,7 +4,7 @@
 import argparse
 from collections import Counter
 import json
-from math import isfinite
+from math import expm1, isfinite
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -17,14 +17,20 @@ TERMS = ('QUEUE_ATOMIC', 'TAIL_WAVE_FILL', 'PARTIAL_TILE_FIXUP', 'BW_SATURATION'
          'KERNEL_FIXED_LATENCY', 'SK_SETUP_COST', 'PERSISTENT_TILE_OVERHEAD')
 
 
-def read_graph(model, graph, folder, term):
+def without_edge(model, graph, folder, cut):
     selected = graph['edges']
-    if term:
-        selected = [edge for edge in selected if edge['id'] != f'perf:{term}->TIME']
-        require(len(selected) + 1 == len(graph['edges']), term)
+    if cut:
+        selected = [edge for edge in selected if edge['id'] != cut]
+        require(len(selected) + 1 == len(graph['edges']), cut)
     path = Path(folder) / 'local.json'
     path.write_text(json.dumps(dict(graph, edges=selected), allow_nan=False))
     supplied = model.Graph(v2_path=str(path), with_v1=False)
+    require(set(edge['id'] for edge in supplied.edges) == set(edge['id'] for edge in selected), cut)
+    return supplied
+
+
+def read_graph(model, graph, folder, term):
+    supplied = without_edge(model, graph, folder, f'perf:{term}->TIME' if term else None)
     require(model.time_terms(supplied).intersection(TERMS) == set(TERMS) - {term}, term)
     return supplied
 
@@ -131,7 +137,60 @@ def reverse(model, rows, constants):
     return int(any(failures.values()))
 
 
-def audit(snapshot, model, folder, intact, undo):
+def requires(model, rows, constants, graph, folder):
+    intact = without_edge(model, graph, folder, None)
+    unclamped = without_edge(model, graph, folder, 'clamp:StreamK->GlobalSplitU')
+    ungated = without_edge(model, graph, folder, 'gate:USO->GATE_STREAMK')
+    edge = 'req:WorkQueueStealing->StreamK'
+    try:
+        cut = without_edge(model, graph, folder, edge)
+    except ValueError:
+        cut = None
+        print(edge, 'graph refused')
+
+    def apply(base, edit, supplied=intact):
+        return model.apply_edit(base, model.parse_edit(edit), supplied)
+
+    def price(base, edit):
+        reply = model.predict(base, model.parse_edit(edit), constants, graph=intact)
+        require(not reply['refusals'] and isfinite(reply['dlog']), edit)
+        return reply['edited'], reply['dlog']
+
+    failures = Counter()
+    for identity in ('ws-cell3', 'ws-cell8', 'ws-cell12', 'ws-cell24'):
+        queue = rows[identity, 'ws_QA']
+        steal = rows[identity, 'ws_SQ']['edit']
+        base = cell_of(queue, False)
+        static_edit = queue['edit'].replace('WA=queue', 'WA=static')
+        static, static_price = price(base, static_edit)
+        require(static['WA'] == 'static' and static['GA'] == 'PartialsBuffer', identity)
+        require(apply(base, static_edit, unclamped)[0].get('GA') != 'PartialsBuffer', identity)
+        require('gate:USO->GATE_STREAMK' in apply(static, TRIGGER)[2], identity)
+        require('gate:USO->GATE_STREAMK' not in apply(static, TRIGGER, ungated)[2], identity)
+        direct, direct_price = price(base, rows[identity, 'ws_SA']['edit'])
+        staged, increment = price(static, steal)
+        require(model.final_action(direct) == model.final_action(staged), identity)
+        implied = direct_price - static_price
+        failures['price'] += abs(implied - increment) > 1e-10
+        restored, _, errors = apply(staged, 'remove_node(WorkQueueStealing)')
+        print(identity, 'implied vs staged S/static', round(100 * expm1(implied), 6),
+              round(100 * expm1(increment), 6), 'WA after removal', restored.get('WA'), errors)
+        if cut is None:
+            continue
+        for label, state in [('DP', base), ('static', static)]:
+            original = apply(state, steal)
+            require(original[0]['WA'] == 'queue' and original[0]['TPS'] == 'SK' and not original[2], identity)
+            try:
+                modified = apply(state, steal, cut)
+            except ValueError:
+                print(identity, label, 'cut refused')
+                continue
+            failures['unchanged ' + label] += original[0] == modified[0] and not modified[2]
+    print('clamp and gate controls passed; failures', dict(failures))
+    return int(any(failures.values()))
+
+
+def audit(snapshot, model, folder, intact, undo, dependencies):
     graph = json.loads(snapshot.text('graph/graph-v2.json'), object_pairs_hook=unique)
     saved = json.loads(snapshot.text('graph/constants-v2.json'), object_pairs_hook=unique)
     if intact:
@@ -140,6 +199,8 @@ def audit(snapshot, model, folder, intact, undo):
     source = [row for row in identifiers(snapshot, 'measurements').values() if row['edit_id'].startswith('ws_')]
     require(len(source) == 12 and all(row['valid'] == 'yes' and not row['exclude'] for row in source), 'triads')
     rows = keyed(source, 'solution', 'edit_id')
+    if dependencies:
+        return requires(model, rows, constants, graph, folder)
     if undo:
         return reverse(model, rows, constants)
     failed = []
@@ -162,8 +223,10 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('core')
     parser.add_argument('--intact', action='store_true', help='also check uncut raw prices for clipping')
-    parser.add_argument('--reverse', action='store_true', help='check inverse prices and state on uncut triads')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--reverse', action='store_true', help='check inverse prices and state on uncut triads')
+    mode.add_argument('--requires', action='store_true', help='test WQS requirement and S/static composition')
     args = parser.parse_args()
     source = Snapshot(args.core)
     with TemporaryDirectory() as temporary, load(source) as exported:
-        raise SystemExit(audit(source, exported, temporary, args.intact, args.reverse))
+        raise SystemExit(audit(source, exported, temporary, args.intact, args.reverse, args.requires))

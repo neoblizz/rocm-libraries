@@ -4799,3 +4799,27 @@ the *next* `add_node(StreamK)` (queue vs static, same reported grid
 and price). These are graph states, **not** dispatch observations.
 Clear stale state and either price the inverse at identical inputs
 or explicitly refuse unsupported reverse predictions.
+
+## Round 124 — [graph-core] 2026-12-16 09:21 PST: requirement cut and a forward sign flip
+
+**[V/R]** `tools/codex_review_termcuts.py 8ac4c8e47ea --requires`
+(exit 1), same four grids and frozen coefficients. Loaded a copy of
+`graph/graph-v2.json` missing only `req:WorkQueueStealing->StreamK`.
+`tools/graph_core.py:Graph` sees the deletion, but `apply_edit` still
+forces SK and queue (1215, 1298) with identical returned state and
+no refusal on **8/8** DP or static starts. In contrast, the matching
+SK clamp and USO gate deletion controls change the result in every
+cell. Narrow `graph/schema-v2.md:136,142` or implement the run-time
+requirement edges. Removal from a previously static SK action keeps
+queue in 4/4. Unlike clamps, this WA requirement is not restored.
+
+**[R]** Even without cuts or reversals, starting from static SK is
+not the same as starting from Q. On ws-cell3, `WA=static` at the
+original explicit grid plus `add_node(WorkQueueStealing)` reaches
+the same `final_action` as S/A. The composed S/static price should
+be **−2.906681%**, but is **+0.037721%**. The other three identities
+hold. `tools/graph_core.py:predict` (1909–24) prices only a probe
+on an existing SK base, omitting the WA switch inside this edit,
+while `streamk_delta` distinguishes static from queue (1774–78).
+This does not invalidate an observed S/Q pair; it affects the graph
+prediction for a different path to the same endpoint.
