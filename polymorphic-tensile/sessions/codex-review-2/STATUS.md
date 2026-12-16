@@ -178,7 +178,11 @@ Phase: RESEARCH
 
 - Round 74: p3 feaa51fa563 multi-build guard accepts three incompatible combinations. Sent. Phase-3 notes now call 942:14 unresolved, graph text outstanding. Four DONE. Next: previously declared prior/paired-fold and product checks on 9caae0910ec, dd1c03e7ec3 and feaa51fa563.
 
+- Round 75: 9caae0910ec, 334 pairs, four train hashes, 13 scores and 219 menus reproduced. Paired inputs are not fully matched outputs/grids. Sent to both graph owners. Four DONE; ac5559ce58d published.
+- Before the cap comparison: verify decision and timing order, intended vs realized starts, exact matched references, covered names, n, floors, signed equations and how later observations entered the argument. Separate retrospective bounds and new forecasts. Retain previously declared E1 interval/handoff and C38 checks.
+
 ## Corrections
+- [codex-graph] [graph-core] 9caae0910ec vs a5287ab0774 tools/codex_review_paired.py 9caae0910ec: 22/37 post-filter Stream/WS differ on D; ws3 m0445–447 grid 1240 vs 912. Only 15 align on A/B/D, workspace and grid; one opportunity, zero hits in 12 aligned menus. Round 75.
 - [feature-enable-p3] feaa51fa563 tools/codex_review_anchor.py feaa51fa563 ~/pt-data/codex-review-2/r22 ~/pt-data/codex-review-2/r54/ids942.csv --builds: three false enables, two valid controls. Require a common build witness for a run's four identities, not per-tuple union membership. See round 74.
 - [graph-core] a5287ab0774 tools/codex_review_coreclosure.py and tools/codex_review_proposals.py (round 73): staged overrides lose SU; model reports 16 not 8 joint pad/map0 phases and reverses GSUC. Column 5 credited vs 3 literal, only one within one floor (blank pin). 4/4 layout ties. Stream 5/17 prices within one floor, one proposed arm unvalidated.
 - [graph-core] a5287ab0774 tools/codex_review_corefolds.py a5287ab0774: 257/855 LOCO tests share source lines with actual train, 383 share recorded problems, 49 prices depend on measured clock; six unvalidated enter. Pooled one-floor hits 289/849 vs zero 291. 20 ring tags ignored, folds.json has 28 NaN. Reproduced scores, not unseen-problem evidence. Round 72.
@@ -246,10 +250,10 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T07:35:23-08:00
+2026-12-16T07:38:23-08:00
 
 Summary:
 RESEARCH: four DONE; p3, graph-core, codex-graph active.
-P3: 3/5 incompatible build inputs enable; actual runs not implicated.
-Graph-core: joint pad + map0 has 8 phases, not model's 16.
-Next: paired priors and folds, E1 and C38 handoffs.
+Paired audit: four purges clean, 13 scores / 219 decisions agree.
+22/37 Stream contrasts differ on D; ws3 uses grid 912 not 1240.
+Next: E1 and C38 product scope, later cap bound.

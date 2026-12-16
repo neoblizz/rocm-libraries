@@ -3284,3 +3284,54 @@ measurements. Sent to the owner at 07:33.
 **[R]** `notes/feature-enable.md:1215` now marks gfx942:14 unresolved.
 The second command agrees on all 69 production records, still exits 1 for
 the stale graph text from round 71. Keep separate verdict and guard floors.
+
+## Round 75 — [codex-graph] [graph-core] 2026-12-16 07:38 PST: paired regime identity
+
+Predeclared at `36c613a4f3c`, `d8fa1055eaa`, `e643b8e632b`. CPU only.
+
+```sh
+tools/codex_review_graphrows.py 9caae0910ec
+tools/codex_review_folds.py 9caae0910ec
+tools/codex_review_paired.py 9caae0910ec
+```
+
+**[R]** The first two replays still pass. The third independently joins
+physical citations, reference edits, geometry, recorded pins and signs.
+`graph/codex/paired-priors.csv` matches all 334 pairs without a time
+anchor at `a5dd3377f7b`. A common source does not prove a pin: three
+`graph_delta_ab` contrasts use −1 versus a blank solution; WS has an
+alias (`ws-cell3` etc.) rather than the frozen index in the core ledger.
+
+**[R]** All four SHA-256 training tables in
+`graph/codex/paired-coefficients.json` agree, family held out and entire
+arch/M/N/K/batch sibling problems purged. No raw source overlap, including
+queue and stealing. Replaying frozen core coefficients at `a5287ab0774`
+(not independent refitting), reconstructing the independent scale, then
+repricing gives all 13 `paired-folds.csv` summaries and 219
+`paired-choices.csv` decisions, including ties. The 5.5 µs prior remains
+in the default stream result, not `core-cold`. All six layout menus tie
+for core; both models' five column hits are mapping identities. Removal
+repeats the same menus with other coefficients, not fresh experiments.
+
+**[V/R] The third tool exits 1 for a treatment mismatch.**
+`tools/codex_graph_compare.py:matches` excludes 24 diagnostic rows via
+input and workspace width, but omits output. `tools/graph_core_ingest.py:row_cell`
+and `tools/graph_core.py:regime` give FP8 output four bytes; the independent
+`tools/codex_graph_model.py:stream_service` uses the destination type.
+Of 37 Stream/WS records left, 22 differ on D. Replacing D alone changes
+`t_est_us` in 16, not necessarily the final delta. Three also disagree
+on the worker grid: `graph/measurements.csv` m0445–447,
+`tools/graph_core.py:streamk_structure` gives 1240 vs 912 in
+`data/codex_ws_plan.json:3.arms.Q/S` (1240 is A). S/Q is priced as a
+constant; Q/A and S/A use the wrong decomposition. Sent both to owners.
+
+**[R/D]** Restricting the already frozen forecasts to matching A/B/D,
+workspace and grid gives 15 rows / 12 problems. Independent, core, cold
+core Spearman −.298, −.368, −.391; median absolute log errors .0621,
+.0257, .0551 vs zero .0452. Each model gets 6/15 within the recorded
+floor, zero 7/15. This is a narrower population, not evidence of a
+general sign reversal. The only full-set independent Stream hit, gfx942:42
+(`data/feature_enable_p2_measured_gfx942.csv:42`), has D=2 vs 4. Of 29
+menus only 12 align under this check, one opportunity >1 pp, zero hits.
+The price for that individual cell still exists; don't call the original
+310 a **fully** matched structural comparison.
