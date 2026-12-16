@@ -99,7 +99,7 @@
       "after_e1_vs_off": -0.52
     },
     "summary": "On the over class the pattern recovers the cost of the rewire (GM +2.72% -> -0.52% vs StaggerU-on): parity within the declared tolerance, not equivalence. fp8 point estimates +0.28..+0.47% (intervals exclude 0 on two of three cells: a small residual likely remains); 10555 pins past parity (70b-q, 8b-q faster; 70b-gateup includes 0). Where the rewire itself gained (10614, MT64x256) E1 stays faster than StaggerU-on; how much it gives back is unresolved (order-dependent). It does not apply to the under class (E1 = COL there; 10132 kv8192 +5.6%).",
-    "regime_signal": "the gain beyond parity appears on MT x 256 kernels at tiles1 = 2 (N = 512): at equal start count, driving the stagger by the M tile beats the N tile there [M]; mechanism (lockstep reads of the shared A panel) [H]",
+    "regime_signal": "at equal start count (tiles1 = 2, N = 512), driving the stagger by the M tile was faster than by the N tile on 70b-q, 8b-q and 10614 and tied on 70b-gateup (same kernel as 70b-q) [M, point estimates on this workstation]; mechanism (lockstep reads of the shared A panel) [H]",
     "bounds": "polymorphic-tensile/data/uso_col_parity_inproc_intervals_gfx1201.csv:2-11 (ranks 2..8 of 9 processes, nominal 96.09% iid, not corrected for the post-hoc extension; added after codex-review-2 07:12)"
   },
   "costs": {

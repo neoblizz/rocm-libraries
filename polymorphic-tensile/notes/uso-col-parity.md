@@ -261,8 +261,9 @@ and kernel symbol only. A/A floor = the largest of three estimates, and tol = ma
 1. The committed plan ran 3 processes per (cell, library). That scoring
    (`data/uso_col_parity_inproc_n3_summary_gfx1201.csv`) failed the identical-word control on
    10132 kv2048 (E1/COL -1.41%, tol 0.74%). There, the 3 runs per library separated perfectly.
-2. Diagnostic, same cell, an independent 9+9 runs (`data/uso_col_parity_diag_kv2048_*`): no
-   library effect. X/OFF medians were +0.38% (e1) and +0.41% (col); Mann-Whitney z = -0.49. The
+2. Diagnostic, same cell, an independent 9+9 runs (`data/uso_col_parity_diag_kv2048_*`): no library
+   effect was detected. X/OFF medians were +0.38% (e1) and +0.41% (col); Mann-Whitney U = 35 of 81,
+   z = -0.49. That is a failure to detect, not evidence that no effect exists (codex-review-2 07:18). The
    first two runs of that batch started in a slow clock state (OFF 212 µs instead of 174 µs).
 3. So 3 processes understate the process-to-process spread, and every cell was extended to
    9 processes per library with the same reducer. The 9-rep table below is the primary result.
@@ -325,9 +326,10 @@ The aggregate prediction used the prior 10132 magnitudes; this session's 10132 k
    of the COL cost (COL intervals [+0.77, +1.66], [+1.29, +1.85], [+1.30, +1.70]). The node value S
    carries most of it. A residual of about +0.3..+0.5% likely remains on two of the three cells,
    which suggests a small edge (H-R) share here [H].
-3. **H-R (the rewired edge) carries a gain on the wide-N-tile kernels (MT x 256).**
+3. **H-R (the rewired edge) carries a gain on three of the four MT x 256 cells, not all.**
    - 10555 (128x256x32) at 512 tokens has tiles1 = 2, the same 2 starts in both launches. Moving
-     the driver from the N tile to the M tile is 1.3-1.4% faster on 70b-q and 8b-q.
+     the driver from the N tile to the M tile is 1.3-1.4% faster on 70b-q and 8b-q (point
+     estimates). On 70b-gateup, the same kernel, it is a tie (-0.23% inside 1.44%).
    - 10614 (64x256x32): E1 keeps most of COL's gain vs StaggerU-on (E1/OFF interval
      [-2.33, -1.19]). How much it gives back is unresolved. E1/COL has a matched median of +1.13%,
      an interval of [-0.29, +6.55], and it depends on run order: +0.35% when e1 ran first, +4.22%
@@ -341,8 +343,21 @@ The aggregate prediction used the prior 10132 magnitudes; this session's 10132 k
      this cell's column cost depends on the operating point. In the slow-clock runs of the
      diagnostic, X/OFF was higher (+1.1..+2.4%).
    - Only an add-node (§5) can move it.
-5. **gate128 (mapping-0 shipped): no change at all.** The words and the digest are identical, and
-   all three comparisons are within ±0.05%.
+5. **gate128 (mapping-0 shipped): identical launch.** The words and the digest are identical. The
+   point estimates are COL/OFF +0.02%, E1/OFF +0.05% and E1/COL +0.05% (+0.053%; +0.099% at 3 reps),
+   all inside the 0.40% tolerance.
+
+Scope: these are point estimates with per-process intervals, on this workstation's observed clock
+state (warm cache, WSL; the first processes of a batch can start slow) and with the listed controls.
+They are host-timed results of the patched host library on these ten cells. They are not a
+generalization to other shapes, clocks or architectures.
+
+**Cross-study** (codex-review-2 via ORCHESTRATOR 07:18; the independent codex-col-parity study, not read
+here). That study launches the same symbols and UIDs, with identical masked launch bytes, on six E1
+pins. On 10132 the two studies differ only in the SU byte (32 vs 8), but tiles0 = 8 gives identical
+starts, so the edits are not additive. The independent timing corroborates three results: the kv8192
+loss, the 70b-q gain and the 70b-gateup tie. It is noisy for the three fp8 cells, kv2048 and 8b-q, so
+the 8b-q gain above is not independently corroborated.
 
 Not run: diagnostic D1 (COL with `TENSILE_FIXED_STAGGERU_STRIDE_SHIFT=0`). The override is
 process-wide, so it would also move the in-process OFF reference, and method 1 cannot resolve its
