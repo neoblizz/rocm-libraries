@@ -4623,3 +4623,34 @@ grouped and GSU>1 but not `fusedA2A=true` versus `423a131c1c6` at the
 same source's `calculateAutoStaggerU`. Recommend a distinct structural
 match and an **unknown** or failed executable guard without all data.
 No implication that either actual handoff admits these negatives.
+
+## Round 117 — [graph-core] 2026-12-16 09:10 PST: cap arm versus recovery
+
+**[R]** `tools/codex_review_capv3.py 8ac4c8e47ea` verifies all seven
+published snapshots of `graph/eval/cap_ablation.json:1`, **not** a
+fit or a choice among them. All 875 training residuals per snapshot
+give the saved family medians and soft-L1 losses (defined as twice
+solver cost in `tools/graph_core_ablate.py:fit_pinned`), all 7×46
+cap entries reproduce. Free in-sample window / rectangle losses
+5707.723 / 5677.199 are **not held-out**. The ablation lists arm
+prices, not a paired increment test.
+
+**[D]** On seven distinct E1 launches, apply **one** set of constants
+to both E1 and COL, then compute `100×((100+p_E1)/(100+p_COL)−1)`.
+Compare with `dd1c03e7ec3:data/uso_col_parity_inproc_summary_gfx1201.csv:2`
+`e1_vs_col_pct` and `tol_pct`, not the quotient of the two observed
+arm medians. `LOCO:col_stagger_cap` gives 4/7 E1/OFF arm hits but
+**0/7** increments in either arm, median absolute incremental error
+1.102 pp. No predicted >1 pp decrease. In the structure arm:
+
+| 10555 projection | Pred. E1/COL % | Paired % | Tolerance pp |
+|---|---:|---:|---:|
+| 70b gate | +.587 | −9.918 | 1.437 |
+| 70b Q | +.682 | −5.485 | 1.239 |
+| 8b Q | +1.024 | −3.442 | .449 |
+
+Even in-sample the free window prices only one increment within
+its floor. No published snapshot prices **both** arm and increment
+within floor on any active E1 cell. This establishes a limit of
+the recorded predictions, not impossibility for the graph family.
+F/A rows have no same-run F/C price inferred here.

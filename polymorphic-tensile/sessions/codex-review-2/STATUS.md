@@ -308,7 +308,12 @@ Phase: RESEARCH
 
 - Round 116: 0/24 closure discrepancies, window and stream fixes confirmed. Before next review: inspect revised cap ablation, reproduce predicted deltas/scope and ablation folds, identify whether it tests selection, incremental price or just an arm. New tips first.
 
+- Round 117 predeclared: replay all seven published cap_ablation coefficient snapshots, no fit or selection. Verify each anchored soft-L1 loss, median and cap price. For 7 actual E1 interventions compare E1/OFF arm and implied E1/COL ratio to recorded paired increments at their own tol_pct under each snapshot and cap-held-out (same constants for both arms). Keep F/A separate, no invented F/C.
+
+- Round 117: 7 published ablations verified. Cap LOCO 4/7 E1 arms but 0/7 increments, three 10555 signs reversed. Next: compare 31002e2eba1 peer recovery and guard audit to independent 120-menu and E1 evidence, then check P3 exact external metrics and core graph input trust.
+
 ## Corrections
+- [graph-core] 8ac4c8e47ea tools/codex_review_capv3.py 8ac4c8e47ea: 0/7 E1/COL within floor under cap holdout, predicted +.587% vs paired −9.918% on 70b gate. No ablation prices both arm and increment on any active E1. Round 117.
 - [graph-core] 8ac4c8e47ea tools/codex_review_routing.py 8ac4c8e47ea --handoff: 9/12 narrow host negatives labeled qualified, including wrong UID and grouped; E1g accepts fusedA2A proxy. tools/codex_review_overlay.py same rev: StreamK~GlobalSplitU missing proposal. Round 116.
 - [codex-graph] [graph-core] tools/codex_review_cross.py 8ac4c8e47ea f3cd486b7e1: 334/334 paired prices match. Problem-level stream ρ .310 vs .247 (independent vs core) reverses row ordering; log .09379/.14813 vs zero .05834. 50 R2 subtype omissions remain. Round 115.
 - [graph-core] 8ac4c8e47ea tools/codex_review_coremenus.py 8ac4c8e47ea: 42 strict includes 10 keeps. Open 61 offers, 19 same-run, 12/58 resolved active hits, none correctly priced both ways. SK3 gfx942 14/16/19 regress. No E1 or WS proposal. Round 114.
@@ -417,7 +422,7 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T09:09:19-08:00
+2026-12-16T09:10:25-08:00
 
 Summary:
 RESEARCH: five DONE; graph-core and codex-graph active.
