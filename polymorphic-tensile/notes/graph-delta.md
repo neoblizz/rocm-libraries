@@ -716,6 +716,26 @@ StaggerU-on baseline, which is a stronger claim than +5.35% against shipped. `[M
 
 ---
 
+## 10. Scorecard
+
+What was predicted from the graph before measuring, and what the hardware said.
+
+| # | Prediction, from structure | Verdict |
+|---|---|---|
+| 1 | The kernel has exactly two per-workgroup K-start offset sources, and only StaggerU's driver is a free index | **confirmed by source** (§1.3), nothing else writes a workgroup-dependent term into `tileStart` |
+| 2 | `StaggerU=0` costs most in the token-skinny band | **confirmed**, +27.4% at 128 tokens, +16.1% overall, worst cell +63.9% (§6.2) |
+| 3 | A stagger aimed at an axis spanning few macro-tiles is worth nothing — `map1 ≈ su0` | **confirmed**, +17.5% vs +16.1% (§6.2); and on pinned mapping-1 solutions `su0` = +0.18%, i.e. exactly nothing (§6.3) |
+| 4 | Aiming the driver at the other free axis keeps column (token) uniformity with the stagger on | **confirmed**, 80/80 solutions across 4 strata, against 76/80 non-uniform shipped (§6.4) |
+| 5 | The one-axis configuration is unreachable through the shipped USO attribute | **confirmed**, the `uso1` arm launches all three stagger fields at 0 (§6.1) |
+| 6 | The column clause breaks iff mapping 1 and `ceil(N/MT_N) ≥ 2` | **confirmed again**, the 4-of-20 split at 128 tokens predicted with no measurement (§6.4) |
+| 7 | Flipping the driver never costs where it keeps or adds spread | **partly falsified**: free-or-better on 22 of 23 pinned cells and −23.7% at 128 tokens, but +17.3% on one cell where added spread passed the MALL. The model now flags that case instead of claiming it (§6.3) |
+| 8 | GSU with `GlobalSplitUCoalesced=0` is the only two-sided-safe spread source | **derived, not measured.** The attempt failed as a controlled test and the probe shows no split-K ever occurred (§7) |
+
+Six of eight hold, one is partly falsified in a way that improved the model, and one is unmeasured
+and labelled as such.
+
+---
+
 ## 9. Reproducing
 
 ```bash
