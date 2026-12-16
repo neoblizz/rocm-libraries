@@ -29,6 +29,14 @@ Arms, ABBA, all on the same binary and library:
     su0  : incumbent, TENSILE_FIXED_STAGGERU=0           (the uso:mandatory cost)
     gsuB : candidate, TENSILE_FIXED_STAGGERU=0           (option B)
 
+KNOWN DEFECT, found by running it (notes/graph-delta.md section 7): the "same macro-tile,
+different GSU" pairing is too loose. Admissible solutions that share a macro-tile routinely
+differ in MIWT / StoreVectorWidth / CLR / EPS / PGR as well, so the pair is a different KERNEL,
+not the same kernel with GSU changed -- and the candidates it picks carry GlobalSplitU=-1, whose
+resolved GSU is not recorded and may well be 1. Its output is NOT a measurement of option B.
+Fixing it needs either a build with one solution regenerated at GSU>1 (everything else held), or
+at minimum TENSILE_AUTO_GSU_ALGO=1 to record the resolved GSU per arm.
+
 MUST be run through orchestration/gpu-lock.sh.
 """
 import argparse
