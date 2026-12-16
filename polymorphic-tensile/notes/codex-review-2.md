@@ -907,3 +907,40 @@ has none among 20 (`data/feature_enable_p2_frozen_gfx{942,950}.csv`, columns
 32 for a synthetic MI dimension (`P/Tests/unit/characterization/_codegen/test_r9_preshuffled_char.py:489–494`)
 does not establish client layout compatibility there. No B-swizzled, TDM, MX,
 subtile or 32-row device proof follows from this case.
+
+## Round 19 — [feature-enable-p3] SK4 on the seven static wins, conditional
+
+Predeclared at `e2526169e74`. **[D/R]** Run `tools/codex_review_static.sh`.
+These are **packet checks**, not kernel selections or a forecast from Origami.
+Assume the generated incumbent edit is admitted with arrival fixup, uneven
+parts, unit K granularity, eight XCDs, full device, no debug overrides, default
+K-split-aware host routing, non-atomic strided GEMM and sufficient workspace.
+For a supported SK4 launch the host requests the **tree** grid, even when the
+former SK3 control used parallel reduction (`T/src/ContractionSolution.cpp:7986–8038`,
+`P/SolutionStructs/Solution.py:607–636`). For these underfilled grids the shipped
+host's discrete tree factors and minimum eight K iterations give the F below
+(`shared/origami/src/origami/streamk.cpp:498–525`,
+`shared/origami/include/origami/streamk.hpp:MIN_ITERS_PER_CU`, dispatch trace only).
+The CPU probe passes those factors to the linked `T/src/StreamK.cpp:Dynamic::computeSplit,partIterRange`
+and verifies exact iteration coverage and the one-byte-short branch. It does not
+execute the policy, the admission checks or a GPU kernel.
+
+| gfx:cell | former SK3 grid/F | SK4 G=U / F | iterations per part | partial bytes | G if short |
+|---|---|---|---|---:|---:|
+| 942:6 | 288/9 | 256/8 | 128 | 25165824 | 32 |
+| 942:11 | 96/12 | 96/12 | 4×9 + 8×8 | 393216 | 8 |
+| 942:12 | 64/4 | 64/4 | 10 | 262144 | 16 |
+| 942:15 | 4/2 | 4/2 | 10 | 16384 | 2 |
+| 950:11,25,26 | 256/4 | 256/4 | 16 | 524288 | 64 |
+
+**[D]** For every row, the default edit has one item per worker on average.
+Lockstep home claims leave **zero** valid steals. Any useful transfer requires
+some worker exhausting home before all of the next queue's initial useful
+claims; dynamic assignment or many misses alone prove neither a transfer nor a
+benefit. In particular 942:15 has only four items: homes 0–3, neighbor attempts
+at victims 1–4, no thief for victim 0. Zero to three valid transfers are possible
+in the abstract schedule. Do not require a worker on each **empty** queue
+(`T/src/ContractionSolution.cpp:7777–7797`). A shortfall retains dynamic assignment
+but packs zero split tiles, wire split 2. The arrival flag budget here is 1792
+words, separate from partial bytes (`T/include/Tensile/ContractionSolution.hpp:123`,
+`T/src/ContractionSolution.cpp:8004–8009`).

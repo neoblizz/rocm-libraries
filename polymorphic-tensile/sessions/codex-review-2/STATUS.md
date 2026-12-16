@@ -45,6 +45,8 @@ Phase: RESEARCH
 - Round 18: before GPU evidence, inverse layout replay gives A coverage 256/272/4336→256/512/65536 per row. Classic swizzle scoped to this 16-row client layout; no TDM/MX/32-row device inference. No steering.
 - Before cross-checking frozen static controls: derive SK4 decomposition inputs from the actual host, compare static parallel vs tree grid, work units, workspace and queue coverage on the seven historical enables. No extrapolation across policy. For merged evidence check claimed analytical vs projected effects, specifically physical channel mapping, timing support and same-incumbent identity in the leading notes.
 
+- Round 19: conditional SK4 packing and exact-fit / one-byte-short CPU checks on all seven historical enables. All G=U assuming support, lockstep implies no steals. 942:6 changes 288→256. No steering.
+
 ## Corrections
 - [uso-column-mode] 6d9973db11a: tools/codex_review_slots.py 6d9973db11a. STRICT accepts one/three col slots, wrong order, negative CV, impossible minima, wrong arm or K. tools/codex_review_blocks.py --retest and --gsuc on the actual archives pass (round 17).
 - [uso-column-mode] 6d9973db11a: tools/codex_review_repeats.py 6d9973db11a --repeat-flag=--reps --gate ~/pt-data/uso-column-mode/uso_col_optb_gate.csv --boundaries. Seven damaged triples including hash=failed pass 1/1/1 even under exact names; three impossible ALGO logs yield tables. Separate from the closed preference reset. Actual summaries agree; see round 15.
@@ -71,10 +73,10 @@ Check host decomposition, merged evidence and refreshed target tips each round.
 None.
 
 ## Last-updated
-2026-12-16T04:50:19-08:00
+2026-12-16T04:52:37-08:00
 
 Summary:
 RESEARCH: two targets DONE; phase 3 active at 0e181bdc57c.
 Column re-set verified, active key and grouped modes restore correctly.
 Guard passed 26 originals, enabled 17/32 richer + 13/13 framing faults.
-Cell 38 CPU: full K coverage after repair. Next: phase 3 proofs.
+SK4 conditional: seven G=U; next verify observed packets and claims.
