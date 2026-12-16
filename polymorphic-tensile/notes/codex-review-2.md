@@ -4677,5 +4677,30 @@ all have same-run actions. 21+7 uniquely win, but only two of those
 4+3 offers lose beyond the comparison floor. This is a retrospective
 contract diagnostic, not a recommendation to choose capabilities
 after seeing outcomes. Clarified round 117's E1 statistic as the
-9×9 cross-median (already distinguished in round 81), not 81
+9×9 cross-median (already distinguished in round 80), not 81
 independent samples or nine time-matched pairs.
+
+## Round 119 — [graph-core] [codex-graph] 2026-12-16 09:13 PST: P3 transfer and thresholds
+
+**[R]** `tools/codex_review_external.py --score 8ac4c8e47ea --peer
+db85dccb638` verifies `graph/eval/p3_heldout.json:1` against the
+frozen `880050e8a71` (model `59a75479b6f`), four input blob digests,
+the 96-intent roster and all 92 observed citations. The absent cell
+is gfx942:20. G304→G912 at gfx942:3 affects Q, S and S/Q only.
+All **88** metric blocks and **16** point-decision cards reproduce.
+The revised title correctly says historical transfer with earlier
+aggregate disclosure. The core point-decision cards use `floor_pct`
+even when `guard_floor_pct` differs (31 contrasts). At matched grids
+20 of 67 arms look faster by the verdict floor, 19 by guard floor;
+the fixed −1 pp price threshold would propose 22 structure-only
+(14 gains, six losses) or 25 anchored (18 gains, five losses) by
+**either** floor. Neither constitutes a guard or per-cell enable.
+
+**[D]** On 22 matched S/Q records, direct core and composition from
+S/A and Q/A are now separately labeled (`tools/graph_core_freeze.py:cmd_score_p3`).
+Structure ρ .73961 → .77184, median |log| .08681 → .08343, both
+8/22 floor hits. Anchored ρ .72296 → .81446 but median |log| .12835
+→ .16454 and hits 8 → 6. Zero gives .01823 and 15 hits. The 7/7
+resolved sign result for the model is **not** evidence for speedups
+from stealing; no incremental enable follows. Peer `db85dccb638`
+corrects the 61 versus 58 denominator from round 118.

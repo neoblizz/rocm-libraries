@@ -3,9 +3,11 @@
 
 import argparse
 from collections import Counter
+from hashlib import sha256
 import json
 from math import isfinite, log1p
 from statistics import correlation, mean, median
+import subprocess
 
 from codex_review_corefolds import load, ranks
 from codex_review_folds import contrast, predict
@@ -95,6 +97,16 @@ def evidence(archive, plans):
 def external(score):
     core, peer, production = Snapshot(CORE), Snapshot(PEER), Snapshot(BASE)
     saved = json.loads(score.text(SCORES), object_pairs_hook=unique)
+    revised = 'input_sha256' in saved
+    if revised:
+        exact(saved, frozen_record=FROZEN, frozen_record_commit=CORE)
+        require(len(saved['input_sha256']) == 4, 'P3 hash coverage')
+        for name, digest in saved['input_sha256'].items():
+            require(name.startswith('data/feature_enable_p3_'), name)
+            for source in (production, score):
+                blob = subprocess.check_output(['git', 'show', f'{source.rev}:polymorphic-tensile/{name}'])
+                require(sha256(blob).hexdigest() == digest, (source.rev, name))
+        require(sorted(saved['absent']) == sorted('gfx942:20:' + arm for arm in ARMS), 'unscored cells')
     require(score.text(FROZEN) == core.text(FROZEN), 'mutated prices')
     locked = json.loads(core.text(FROZEN), object_pairs_hook=unique)
     require(locked['model_commit'] == saved['frozen_model_commit'] == '59a75479b6f', 'frozen model')
@@ -149,9 +161,15 @@ def external(score):
                 misses.append(key)
             check = records.pop(key)
             require(all(check[field] == value for field, value in earlier.items()), (key, 'changed after freeze'))
-            require(check['valid'] and check['meas_pct'] == actual and check['floor_pct'] == verdict and
-                    check['final_grid'] == row['edit_final'] and check['grid_realized_as_planned'] == match and
-                    check['src'] == row['src'], (key, 'measured join'))
+            require(check['valid'] and check['meas_pct'] == actual and check['floor_pct'] == verdict, (key, 'delta'))
+            if revised:
+                refs = f"{queue['src']} (Q); {row['src']} (S)" if increment else row['src']
+                exact(check, measured_src=refs, planned_grid=intended, priced_grid=intended,
+                      launched_grid=row['edit_final'], verdict=row['ws_vs_q_verdict' if increment else 'verdict'])
+                require(check['guard_floor_pct'] == floor and check['intent_miss'] is not match, key)
+            else:
+                require(check['final_grid'] == row['edit_final'] and check['grid_realized_as_planned'] == match and
+                        check['src'] == row['src'], (key, 'measured join'))
             comparison = old.pop((arch, cell, PEER_ARMS[arm]))
             exact(comparison, pin=plan['solution'], grid=intended, realized_grid=row['edit_final'],
                   scope='test' if match else 'intent', predicted_pct=competitor['predicted_pct'])
@@ -161,6 +179,20 @@ def external(score):
                                chosen=competitor['proposal'], enabled=NAMES[row['cell_enable']], peer=price, zero=0.,
                                **{name: earlier[field] for name, field in PRICES.items()}))
     require(not (submission or records or independent or old), 'unmatched prediction')
+    if revised:
+        book = {row['key']: row for row in result}
+        require(set(saved['intent_misses']) == {':'.join(miss) + ' priced 304 launched 912' for miss in misses},
+                'unexpected grid miss')
+        for item in saved['rows']:
+            if item['arm'] != 'S/Q':
+                require(item['coherent_sq_pct'] is None, item['arm'])
+                continue
+            target = book[item['arch'], item['cell'], item['arm']]
+            for arm in ('core', 'anchor'):
+                steal, queue = [book[item['arch'], item['cell'], option][arm] for option in ('sk4_ws', 'sk4')]
+                implied = delta(100 + steal, 100 + queue)
+                require(abs(item['coherent_sq_pct'][PRICES[arm]] - implied) < 1e-10, 'S/Q coherence')
+                target['composed_' + arm] = implied
     print('mismatched', misses, 'different verdict/guard floors', sum(row['guard'] != row['verdict'] for row in result))
     return result, saved['by']
 
@@ -272,7 +304,57 @@ def paired(rows, peer):
     print('23 composition records and 26 scorecards reproduce; matched menus', dict(choices))
 
 
+def decisions(rows, method, floor):
+    proposed = [row for row in rows if row[method] < -1]
+    wins = [row for row in rows if row['actual'] < -row[floor]]
+    return dict(point_enables=len(proposed), enabled_and_gain=sum(row in wins for row in proposed),
+                enabled_clear_loss=sum(row['actual'] > row[floor] for row in proposed),
+                missed_gains=sum(row not in proposed for row in wins), measured_gains=len(wins))
+
+
+def revised_audit(result, reported):
+    names = {'graph structure-only': 'core', 'graph anchored': 'anchor', 'zero': 'zero', 'P3 session frozen': 'session'}
+    fields = {'n', 'spearman', 'med_abs_log', 'within_one_floor', 'n_resolved', 'sign_acc_resolved'}
+    checked = 0
+    for group in (*ARMS, 'all arms'):
+        base = [row for row in result if (row['arm'] != 'S/Q' if group == 'all arms' else row['arm'] == group)]
+        methods = dict(names)
+        if group == 'S/Q':
+            methods.update({'coherent structure-only': 'composed_core', 'coherent anchored': 'composed_anchor'})
+        for subset in ('all valid', 'matched grid'):
+            frame = base if subset == 'all valid' else [row for row in base if row['match']]
+            card = reported.pop(group + ' / ' + subset)
+            require(len(frame) == card['n'] and set(card['metrics']) == {'floor_pct', 'guard_floor_pct'}, group)
+            for label, floor in [('floor_pct', 'verdict'), ('guard_floor_pct', 'guard')]:
+                records = card['metrics'][label]
+                require(records.keys() == methods.keys(), group)
+                for name, method in methods.items():
+                    usable = [row for row in frame if row[method] is not None]
+                    scores = metrics(usable, method, floor) if usable else {'n': 0}
+                    saved = records[name]
+                    require(set(saved) == (fields if usable else {'n'}), name)
+                    for key, value in saved.items():
+                        require(scores[key] == value or (value is not None and scores[key] is not None and
+                                abs(scores[key] - value) < 1e-10), (name, key, value, scores[key]))
+                    checked += 1
+                    if usable and group == 'S/Q' and subset == 'matched grid' and floor == 'guard':
+                        display(group + '/' + method, scores)
+            expected = {} if group == 'S/Q' else {label: decisions(frame, method, 'verdict')
+                        for label, method in [('structure-only', 'core'), ('anchored', 'anchor')]}
+            require(card['decisions'] == expected, (group, subset, 'point decisions'))
+            if group == 'all arms' and subset == 'matched grid':
+                for method in ('core', 'anchor'):
+                    print(method, 'matched decisions verdict then guard', decisions(frame, method, 'verdict'),
+                          decisions(frame, method, 'guard'))
+                for method in ('core', 'anchor', 'peer', 'zero'):
+                    display(group + '/' + method, metrics(frame, method, 'guard'))
+    require(not reported and checked == 88, 'revised score coverage')
+    print('verified', checked, 'metric blocks and 16 point-decision cards')
+
+
 def audit(result, reported):
+    if 'all arms / all valid' in reported:
+        return revised_audit(result, dict(reported))
     for arm in (*ARMS, 'all arms'):
         raw = [row for row in result if (row['arm'] != 'S/Q' if arm == 'all arms' else row['arm'] == arm)]
         matched = [row for row in raw if row['match']]

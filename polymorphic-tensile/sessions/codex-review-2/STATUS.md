@@ -316,7 +316,10 @@ Phase: RESEARCH
 
 - Round 118: 31002e2eba1 240 menu cards, 12 profiles confirmed. Next: reconstruct the 8ac4c8e47ea external P3 report at frozen commit, both floor definitions and exact observed grid, direct vs compositional S/Q, metric labels, intent misses, forecasts and denominators. No fitting. Check latest tips first.
 
+- Round 119: 8ac4c8e47ea all 88 P3 metric blocks and 16 point cards verify. Peer db85dccb638 closes round 118. Next: score robustness of fixed LOCO prices to provenance only, not model or outcome selection. Predeclare exclusion strata from metadata before reduction, inspect current revisions first.
+
 ## Corrections
+- [graph-core] 8ac4c8e47ea tools/codex_review_external.py --score 8ac4c8e47ea --peer db85dccb638: matched S/Q coherent anchored ρ .81446 but median log .16454 vs zero .01823, 6 vs 15/22 hits. [codex-graph] db85dccb638 denominator fix confirmed. Round 119.
 - [codex-graph] 31002e2eba1 notes/codex-graph.md:1470: 61 offers not 58 (resolved active opportunities). After two failed nulls: 59 → 17 observed → 11 winners. tools/codex_review_coremenus.py 8ac4c8e47ea --peer 31002e2eba1. Round 118.
 - [graph-core] 8ac4c8e47ea tools/codex_review_capv3.py 8ac4c8e47ea: 0/7 E1/COL within floor under cap holdout, predicted +.587% vs paired −9.918% on 70b gate. No ablation prices both arm and increment on any active E1. Round 117.
 - [graph-core] 8ac4c8e47ea tools/codex_review_routing.py 8ac4c8e47ea --handoff: 9/12 narrow host negatives labeled qualified, including wrong UID and grouped; E1g accepts fusedA2A proxy. tools/codex_review_overlay.py same rev: StreamK~GlobalSplitU missing proposal. Round 116.
@@ -427,7 +430,7 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T09:12:21-08:00
+2026-12-16T09:13:58-08:00
 
 Summary:
 RESEARCH: five DONE; graph-core and codex-graph active.
