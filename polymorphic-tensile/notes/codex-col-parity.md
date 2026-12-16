@@ -310,3 +310,65 @@ bad identities, validation/extent contradictions, impossible first differences,
 wrong paths or grids, truncated or reordered slots, and malformed timings. Without
 `--local` it uses only the published panel. Reader: `evidence.py:Trace` before
 `report.py:validate,contrast`; no partial-block sensitivity path.
+
+## Independent follow-up: preserve the *sequence* of starts [P]
+
+Frozen after `86d25580d3a`, before coding or running the placement edit. Peer
+still at the shared base when deriving this. The first edit removed address work
+but almost none of the penalty. Hold the **original** inner loop fixed now. Test
+the `WGM → issue cohort` edge, not another instruction variant or search.
+
+[D] WGM 8 generates a run of `b = min(Y,8)` consecutive groups at fixed x,
+varying y. Here b is 2 or 8 and divides both X and Y (`KWA:graWorkGroup`,
+`G/Components/WorkGroupMappingAlgos.py:DefaultWGM`). For a complete b×b square
+write `(x,y)=(bx₀+i, by₀+j)` with j varying first. Ordinary A's click is
+`(by₀+j) mod U`; the current column mode C has `(bx₀+i) mod U`. The same phase
+now repeats b times in a row. The cap idea in `uso-column-mode.md:449–462`
+alone leaves that run intact. The following cap instead follows the **local**
+WGM band; it is deliberately smaller than global Y for 10132.
+
+* **F**, matched-order reference: set U to b on mapping 0. This yields click i.
+  Use the fixed-argument hook only to supply this host word in the experiment
+  (`TL/include/Tensile/AMDGPU.hpp:434`, `TL/src/ContractionSolution.cpp:1689–1715`).
+* **T**, graph edit: exchange the low `log₂ b` bits of the two workgroup
+  coordinates just after `DefaultWGM`, using `delta=(x xor y)&(b−1)` and XORing
+  it into both, leaving the same b-click word as F. This is an involution:
+  same output tiles, no aliases or holes, no input transpose. Click j is now a
+  function of **destination x only**. Therefore T and F must agree in every D
+  byte. T restores A's exact ordered click stream when Y=b and a common
+  translation modulo U per square otherwise. Neither preserves which operand
+  gets temporal reuse. No address-ring edit, packing or solution substitution.
+  The y=1 gate128 **bypasses** the edit; it is already safe. Predict A=C=T
+  exactly there and do not retime an unchanged launch.
+
+[H] Model the local loss as equal log-time cost per displaced phase bit.
+`D=min(X,U)` distinct M phases span `log₂ D` bits: `log₂(D/b)` excess high bits
+and `log₂ b` displaced lane bits. F removes the former; T also restores the
+latter. For measured primary C/A ratio `r`, **F/A = r^(log b / log D)** and
+**T/A = 1**, T/F the reciprocal of F/A. This is a structural partition of
+the previous measured penalty, not a fit or a new observation. T/A is a pure
+prediction that matching local issue sequences is sufficient. No price for
+four setup instructions, changed simultaneous B reuse, or variation of absolute
+phase across different squares. A persistent loss refutes sufficiency.
+
+|cell|prior C/A %|b / D|pred F/A %|pred T/F %|pred T/A %|
+|---|---:|---|---:|---:|---:|
+|bb512|+2.727|8/16|+2.038|−1.998|0|
+|fb512|+2.169|8/16|+1.623|−1.597|0|
+|ff512|+2.088|8/16|+1.562|−1.538|0|
+|kv2048|+0.325|8/8|+0.325|−0.324|0|
+|kv8192|+6.312|8/8|+6.312|−5.937|0|
+|q512|+4.374|2/32|+0.860|−0.853|0|
+|gate512|−1.079|2/32|−0.217|+0.217|0|
+|bigq512|+4.872|2/32|+0.956|−0.947|0|
+|biggate512|+10.454|2/32|+2.009|−1.969|0|
+
+Protocol: fresh A, F, null A, T (same four physical slot labels `A,C,N,R`
+in the reused client; in this panel only, **C means F, R means T**). Exact
+assembly scope of five pins, no hot-loop change. Same per-cell gates, three
+eight-block locks each and frozen analysis as above. Double the number of
+launches per sub-batch uniformly to reduce short-event noise. F is the same
+summation-order control required for direct byte verification of T, not a
+winner selected from tested settings. Only T vs F and A are contemporary;
+comparison to uncapped C outside 10132 must remain historical. No further
+knob trials contingent on the outcome.
