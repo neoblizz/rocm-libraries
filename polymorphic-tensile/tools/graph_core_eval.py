@@ -40,11 +40,13 @@ Success.  Closed menus of admissible candidates measured in the SAME run on the 
   - Open menu: the recovery pattern the graph proposes on its own (graph_core.pattern_lookup
     with the fold's constants) is reported for the same problem.
 Writes graph/constants-v2.json and graph/eval/{folds.csv,folds.json,predictions.csv,
-  success.json,ledger.csv}. No GPU.
+  predictions.csv.sha256,success.json,ledger.csv}. No GPU.  predictions.csv.sha256 binds the
+  generated predictions (graph_core_scoreboard.py refuses a file that does not match it).
 """
 import argparse
 import collections
 import csv
+import hashlib
 import json
 import math
 import os
@@ -908,6 +910,12 @@ def write_outputs(a, rows, ledger, folds, pred_table, success, full, flag_table)
                        [f"{100 * math.expm1(pred_table[i][c]):.6f}" if c in pred_table[i]
                         else "" for c in cols] +
                        [flag_table[i].get(c, "") for c in fcols] + [x.r["source"]])
+    # bind the generated artifact (codex-review-2 10:49): the activity flags cannot be
+    # recomputed from the stored prices, so the scoreboard trusts only this exact file
+    with open(os.path.join(a.out_dir, "predictions.csv"), "rb") as fh:
+        digest = hashlib.sha256(fh.read()).hexdigest()
+    with open(os.path.join(a.out_dir, "predictions.csv.sha256"), "w") as fh:
+        fh.write(f"{digest}  predictions.csv\n")
     with open(os.path.join(a.out_dir, "ledger.csv"), "w", newline="") as fh:
         w = csv.writer(fh)
         w.writerow(["mid", "case", "edit_id", "reason", "source"])

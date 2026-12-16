@@ -26,8 +26,10 @@ Phase: WRITEUP
   predictions.csv stores 6-decimal prices, so rho is full precision (structure 0.549).
 - Selective view from the gates' own activity flag (|term dlog| > 1e-6), not a display cut. The
   rows and problems it covers are reported, and n_problems is reported per gate.
-- The scoreboard refuses corrupted input: a MID join to measurements, the exact schema and
-  finite prices are checked. Guards share one missing-field test.
+- The scoreboard refuses corrupted input. It checks a MID join to measurements, the exact schema
+  and finite prices. Guards share one missing-field test.
+- predictions.csv is bound by the sha256 the eval writes (graph/eval/predictions.csv.sha256).
+  The scoreboard refuses any other bytes, because flags cannot be recomputed from prices.
 
 ## Held-out scoreboard (orchestrator 09:52; tools/graph_core_scoreboard.py; LOCO, every usable row)
 | family (LOCO) | n | rho structure | rho anchored | rho gated structure | rho gated anchored | med abs log structure | med abs log anchored | med abs log gated structure | med abs log gated anchored | med abs log zero | graph arms below zero |
@@ -69,11 +71,34 @@ Reading:
   - 95 of 440 retained gates rest on fewer than five problems.
   - It is not a fix (notes section 7.6; `graph_core_scoreboard.py --selective`).
 
+## Verdict
+- **Structure: delivered.**
+  - The graph of optimizations exists: 80 nodes and 208 edges, each with sign, magnitude,
+    regime, provenance and confidence.
+  - Every optimization is an edit. The edit algebra fails closed and has 62 self-tests.
+  - The compensation search and pattern lookup read the predicted delta off the graph.
+- **Held-out ranking: real but moderate.**
+  - LOCO rho is 0.549 (structure) and 0.552 (anchored), pooled over 893 rows.
+  - LOSO rho is 0.47 to 0.61.
+- **Held-out magnitude: does not beat predicting zero, pooled.**
+  - LOCO median |log| is 0.0312 (structure) and 0.0309 (anchored), against zero's 0.0257.
+  - The graph wins in 4 families: cap, column, option B and K-ring.
+  - It also wins on the 20 problems where out-of-family support exists: 0.0452 against
+    0.0775.
+  - Identification is one cause. The su_removal fold prices camping with its priors.
+  - The post-hoc edge-regime gate does not fix it. It abstains on 757 of 893 rows.
+- **Success criterion: rank proximity only, not decision quality.**
+  - The measured best is within the band of the graph's top in all 56 column menus. But the
+    band test is often vacuous.
+  - All 21 strict column actions are controls.
+  - No Stream-K enable or E1/COL increment is priced within one floor.
+- **gfx1260 without retuning: not demonstrated.** The structure carries over. The magnitudes
+  need the disjoint identification set in notes section 11, step 5, which needs a GPU.
+
 ## Next
-- Record the finalize-history output (no --fix), then Phase DONE.
-- Beyond this session (notes section 11, step 5): identify the camping constants on problems no
-  evaluation menu uses, then score su_removal against zero again. That needs new measurements,
-  and this session uses no GPU.
+- None in this session.
+- Beyond it (notes section 11, step 5): identify the camping constants on problems that no
+  evaluation menu uses, then score su_removal against zero again. That needs new measurements.
 
 ## Blockers
 - None. No GPU is used; this session ingests other sessions' measurements read-only.
@@ -133,6 +158,11 @@ Reading:
   0.025656).
 - 10:19 Codex common menus: noted in notes section 10. Gates and prices, and active and control
   results, are reported separately.
+- 10:48 codex-review-2 (fill selective subset, problem sensitivity): corrected. On the 647
+  active fill rows, the ordinary arm narrowly beats zero and the gated arm does not. The
+  sensitivity figures are cited (notes section 7.6).
+- 10:49 codex-review-2 (selective-mode corruptions): done. The eval writes
+  predictions.csv.sha256, and the scoreboard refuses any other bytes before validating.
 - 10:35 Codex and 10:42 codex-review-2 (reader robustness): done.
   - The scoreboard validates predictions.csv against measurements.csv before scoring: unique
     MIDs, exact MID set, usable flag recomputed, metadata join, exact arm schema, finite
@@ -146,7 +176,7 @@ Reading:
   gates rest on fewer than five problems; the claim is qualified (notes section 7.6).
 
 ## Last-updated
-2026-12-16T10:46:39-08:00
+2026-12-16T10:56:56-08:00
 
 Summary:
 - Phase WRITEUP: the graph, algebra (62 self-tests), 1026 pinned measurements, 10 patterns and the held-out eval are committed; base merged at 0b9ed7ad655.

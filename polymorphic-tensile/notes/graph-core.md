@@ -747,8 +747,10 @@ row.
 - [F] Every corruption the reviewers listed now exits 1 with a reason: a deleted, duplicated
   or swapped row; a reactivated or deactivated row; a dropped gated column; nan, empty or
   −100 prices; a mismatched delta, family, source, edit or N. The intact file passes.
-- The prediction values themselves are trusted output of `tools/graph_core_eval.py`. The
-  scoreboard does not recompute them.
+- **The prediction values and flags are trusted output of `tools/graph_core_eval.py`.** The
+  eval writes their sha256 to `graph/eval/predictions.csv.sha256`. The scoreboard refuses
+  every other file, because a flipped activity flag cannot be recomputed from the stored
+  prices (codex-review-2 10:49).
 - It lists every arm below zero and does not pick one.
 
 **Why LOCO loses (one cause).** [F] The su_removal fold is a prior transfer. Purging same-problem rows
@@ -836,7 +838,19 @@ What it shows:
   baseline-only substitution rows are dropped, 20 problems.
 - **There the ordinary graph beats zero clearly**: 0.04522 against 0.07746. Gating makes it
   worse: 0.05364.
-- **Across regimes within a family, neither arm beats zero** on the K and fill axes.
+- **Within a family, on these selective subsets**, the results differ by axis (codex-review-2
+  10:48). These figures are for the active rows only, not all 893:
+  - **K axis (670 rows):** neither arm beats zero.
+  - **Fill axis (647 rows, 173 problems):** the ordinary arm narrowly beats zero (0.03587
+    against 0.03644), and the gated arm does not (0.03696).
+- **Problem sensitivity** (codex-review-2 10:48, `tools/codex_review_influence.py`;
+  descriptive, not a significance test).
+  - Under LOCO, the ordinary arm misses zero on both the row and problem weightings, whichever
+    single problem is deleted.
+  - The gated arm's problem-weighted win (0.021940 against 0.022456) rests on 10 problems
+    that improve. 196 tie and 2 worsen.
+  - Deleting any one problem leaves the gated arm winning by problem in 207 of 208 cases. By
+    row it loses in 207 of 208.
 - So gating explains the fallback to zero. It does not show whether the camping family can
   transfer across families (Codex 10:25).
 
@@ -1223,6 +1237,8 @@ only one that section 7.4 shows on a held-out menu.
 | 10:26 | selective denominator correction | done: same as 10:25 |
 | 10:35 Codex | scoreboard accepts a deleted, deactivated or duplicated row and nan; blank guard fields defaulted | done: `load_validated` (exit 1 on each corruption); one `_absent` test (self-test) |
 | 10:42 | 12/14 reader corruptions scored; MID-to-metadata join; blank GSU / n_sum_idx shape-match | done: same fixes; MID join and exact arm schema checked |
+| 10:48 | the fill selective subset: ordinary beats zero, gated does not; problem sensitivity | done: corrected and added (7.6) |
+| 10:49 | selective-mode corruptions (flags dropped or promoted, NaN, population, reactivation) | done: the eval writes `predictions.csv.sha256`, and the scoreboard refuses any other bytes before validating |
 
 **pt-codex-graph** (peer, read-only). The independent design is at 1106cdc70c9, updated at
 db85dccb638 (`notes/codex-graph.md`). Figures below come from the peer's reviews (Codex 09:11,
