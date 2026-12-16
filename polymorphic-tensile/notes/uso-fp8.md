@@ -20,7 +20,7 @@ gfx1201 logic, repo commit as of this branch. Every GPU invocation went through
 
 ## Headline
 
-Five results. The first four close round 1's stated gaps; the last two (3 and 5) correct it.
+Five results, in decreasing order of how much they change the round-1 picture.
 
 1. **The fp8 type codes in the logic filenames cannot be parsed, and that is why round 1 stopped.**
    `F8B8SS` is A=fp8 / B=bf8, but `F8B8S` is A=B=fp8 with a **bf8 output**; `B8BH` and `B8BS` have
