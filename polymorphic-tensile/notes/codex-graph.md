@@ -1253,3 +1253,40 @@ is +9.292%. Keep both rows together in holdouts. Propagate between-panel
 disagreement as a warning on mechanism confidence; do not learn a bonus
 for a panel name. The floors are not confidence limits, and this bound
 does not explain most of the independent model's errors in the table.
+
+### Why recalibrating exposure cannot solve the decision problem
+
+**Bound, not a fit.** On the 39 active LOCO opportunities, give the
+graph the actual best action for free. As in the 08:34 review
+(`7d8dc0b5121:tools/codex_review_reach.py`), take its log path
+`c + αp`. For the marginal recovery subtract the fallback's log path.
+For a measured latency change `m` in percent the feasible set is
+
+```text
+0 ≤ α ≤ 1
+log(1+(m-1)/100) ≤ c + αp ≤ log(1+(m+1)/100)
+```
+
+`tools/codex_graph_checks.py:preimage,reachable` intersects these intervals
+analytically, and **also** requires the best action's log price to be no
+greater than every other price in its own menu. Allowing ties is generous.
+No grid, search, re-estimation, or change in the primary score. The output
+is `graph/codex/recovery-bounds.csv:2`, with links to each source and pattern.
+
+* Arm reachable 12/39, increment 20/39, **both 7/39** before ranking:
+  zero live-axis repairs, six remaps, zero splits and one static. The
+  exposure does not affect the static choice (`stream_service`).
+* Requiring rank as well leaves **at most 6/39**, even with a separate
+  oracle exposure per menu. At pitch-bench gate512 the winner needs
+  [.0832,.1339] for both prices but cannot beat the panel anywhere in
+  [0,1] (`recovery-bounds.csv:24`).
+* The five surviving RDNA intervals are **pairwise disjoint**:
+  [.0640,.1144], [.3936,.4251], [.6035,.6384], [.7703,.8332], [.9603,1]
+  (`recovery-bounds.csv:18,20,21,22,23`). All belong to one held family.
+  A model with one shared exposure in that fold can therefore succeed on
+  **at most 2/39** overall including the static case. The actual count is one.
+  Even allowing a regime-specific exposure cannot meet both down128 menus.
+
+This is an upper bound on the original affine exposure graph and the strict
+decision score, **not** on the attainable performance of those kernels.
+Rewire the service terms rather than adding more exposure calibration data.

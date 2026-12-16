@@ -10,7 +10,8 @@
     "rankings": "graph/codex/decisions.csv",
     "derivation": "tools/codex_graph_model.py:trace",
     "recovery": "graph/codex/recovery-prices.csv; decision_line -> rankings; pattern -> patterns.id",
-    "recovery_folds": "graph/codex/recovery-folds.csv; axis,fold -> folds.csv (purged)"
+    "recovery_folds": "graph/codex/recovery-folds.csv; axis,fold -> folds.csv (purged)",
+    "reachability": "graph/codex/recovery-bounds.csv; necessary exposure intervals, not estimates"
   },
   "admissible_edit_templates": {
     "both": [

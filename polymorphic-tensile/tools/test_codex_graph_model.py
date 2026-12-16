@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 import codex_graph_model as model
 from codex_graph_cap import forecast, path_nodes, ratios, validate_case
-from codex_graph_checks import recovery_cards
+from codex_graph_checks import preimage, recovery_cards
 from codex_graph_evidence import HISTORICAL_SHA256, P3_PLAN_SHA256, ROOT, Regime, collect, csv_rows, snapshot_bytes
 from codex_graph_external import cyclic_lag, issue, manifest, rdna_prices
 from codex_graph_external_score import validate_arms, validate_snapshot
@@ -242,7 +242,7 @@ class GraphTest(unittest.TestCase):
         self.assertEqual(cases['cx.steal_increment.steal_increment']['baseline'], 'queue')
 
     def test_recovery_pricing_uses_matched_reference(self):
-        cards, summary = recovery_cards(self.rows)
+        cards, summary, bounds = recovery_cards(self.rows)
         self.assertEqual(len(summary), 41)
         self.assertEqual(len({(card['axis'], card['decision_line']) for card in cards}), len(cards))
         path = 'graph/codex/decisions.csv'
@@ -263,6 +263,19 @@ class GraphTest(unittest.TestCase):
                 self.assertEqual(row.vs_clamp_pct, card['observed_increment_pct'])
         active = [decisions[card['decision_line']] for card in cards if card['axis'] == 'case' and card['active_hits']]
         self.assertEqual([(menu['study'], menu['cell']) for menu in active], [('p2-gfx942', '42')])
+        self.assertEqual(len(bounds), 39)
+        self.assertEqual([sum(bool(row[key]) for row in bounds) for key in ('arm', 'increment', 'both')], [12, 20, 7])
+        possible = [row for row in bounds if row['viable_min'] is not None]
+        self.assertEqual(Counter(row['fold'] for row in possible), {'remap': 5, 'stream': 1})
+        regions = sorted((row['viable_min'], row['viable_max']) for row in possible if row['fold'] == 'remap')
+        self.assertTrue(all(left[1] < right[0] for left, right in zip(regions, regions[1:])))
+
+    def test_exposure_preimage(self):
+        self.assertEqual(preimage(model.Path()), (0, 1))
+        self.assertIsNone(preimage(model.Path(), 1.1))
+        self.assertEqual(preimage(model.Path(pressure=-1, reuse=.5)), (.5, 1))
+        self.assertEqual(preimage(model.Path(pressure=1, reuse=-.5)), (0, .5))
+        self.assertEqual(preimage(model.Path(pressure=1), 0), (0, math.log1p(.01)))
 
 
 if __name__ == '__main__':

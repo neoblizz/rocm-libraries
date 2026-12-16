@@ -91,6 +91,13 @@ exact unique winner and both errors ≤1 pp on a >1 pp opportunity without
 a recorded null failure. `active_hits` excludes the two policy and the
 identity/already-safe mapping contexts. No new measurements or model choice.
 
+`evidence.reachability` joins the same decision lines and the **observed**
+winner's pattern and measurement key. No forecasts are changed. `arm`,
+`increment`, `both`, `ranking` encode necessary closed intervals for the
+exposure as JSON pairs, blank for the empty set. `ranking` allows ties.
+`viable_min,max` delimit the intersection of all requirements. This is
+an impossibility diagnostic using the outcome, not a new action policy.
+
 ## Concrete overlay crosswalk
 
 `a5dd3377f7b:graph/graph-v2.json` (`polymorphic-tensile/graph-v2/1`) calls
