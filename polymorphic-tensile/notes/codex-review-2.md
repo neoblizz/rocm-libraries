@@ -5442,3 +5442,47 @@ floor in either direction. Eight math-side prices survive because of
 serialized charges. The data check the two limiting branches, not the
 crossover. The scenario is a model partition, not measured occupancy
 or an instruction to select kernels. Sent to both owners.
+
+## Round 147 — [codex-graph] 2026-12-16 10:01 PST: every stratum at published precision
+
+**[V/R]** `tools/codex_review_overlap_scores.py 75f9ffcb964` uses
+`tools/codex_review_graphrows.py:audit` for all 1,394 historical row
+reductions and `tools/codex_review_folds.py:contrast,partitions` for
+the independent terms. It checks the 8-place frozen prices against the
+equations before using them for exact ties. All fields of all **172**
+rows of `graph/codex/overlap-scores.csv` agree (four models by 34
+strata, six cases, three pools), including mean ranks for ties,
+per-problem medians and problem-level rank correlations. Null-clean
+712: ρ .64071, log .01945 vs zero .01674. Large token: 162, ρ −.07162,
+**0/161/1** better/equal/worse. Counts agree with the caution in
+`75f9ffcb964:notes/codex-graph.md` under Overlap results.
+
+## Round 148 — [codex-graph] 2026-12-16 10:02 PST: two price hits, not two enables
+
+**[R]** Same replay, `tools/codex_review_overlap_scores.py:menus` and
+`tools/codex_review_recovery.py:opportunities,replay_card`. Independently
+rebuild candidate membership and baseline-first tie order. All **344**
+non-duplicate decisions reconcile. 207 tied minima, four failed nulls,
+104 offers, 12 harms. Of 105 active menus, **31 offers, eight harms**,
+39 opportunities, 17 unique winners, five priced arms and two priced
+both ways (±1 pp). Active offer increments only: ρ .37814, median log
+.13345 vs .28354 zero; conditioning on the offer is not a whole-panel
+accuracy statement. Control: `tools/codex_review_recovery.py 75f9ffcb964`.
+
+- `graph/codex/decisions.csv:118`, `data/feature_enable_p2_measured_gfx942.csv:42`:
+  source 184, GSU 2, StaticGrid 304, six blocks, both validations passed;
+  SK3 −3.636% predicted vs −4.11% observed. Historical P2 only. It is
+  not one of the six later P3 enables and has no UID column in this table.
+- `graph/codex/decisions.csv:149`, `data/codex_remap_r2_gfx1201.csv:1402`:
+  30 blocks. Full/scoped 10475/601, UID 366143595458132998. Check
+  `data/codex_remap_r2_gfx1201_gates.json:gate128.arms` with
+  `tools/codex_review_graphrows.py:check_gate`; integer, row, column and
+  general mismatch pairs all `[0,0]` for OFF, panel and pitch. Prepacked
+  panel prediction/measurement +.602/+.812% vs ON, −30.431/−30.765%
+  paired vs clamp. The **+.812%** exceeds the .344 pp median absolute
+  null. A well-priced recovery is not parity or a per-call pack win.
+
+**[R]** Separate retest `tools/codex_review_cap.py a539657d4cf` with
+`--handoff` and `--challenge`: `tools/codex_graph_cap.py:handoff_cap`
+now blocks all ten malformed geometry cases. Existing controls stay
+positive and the 14 source corruptions still fail. Round 145 closed.

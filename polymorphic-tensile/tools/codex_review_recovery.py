@@ -54,9 +54,9 @@ def links(snapshot):
     return result
 
 
-def replay_card(row, arms, keys, patterns, data, observed, terms, scale):
+def replay_card(row, arms, keys, patterns, data, observed, terms, scale, fixed=None):
     fallback = arms[0]
-    projections = {arm: predict(terms[key], scale) for arm, key in keys.items()}
+    projections = {arm: (predict(terms[key], scale) if fixed is None else fixed[key]) for arm, key in keys.items()}
     truth = {arm: observed[key] for arm, key in keys.items()}
     if fallback == 'keep':
         projections['keep'] = truth['keep'] = 0

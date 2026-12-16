@@ -436,7 +436,13 @@ Phase: RESEARCH
 
 - Round 146: verified peer overlap freeze and pooled metrics; no nominal RDNA crossover. Round 147: reproduce 172 score rows incl 34 strata and equal-problem medians at committed precision; reconcile ties with raw sources, no refit. Round 148: reconstruct 344 decision menus, policy on ties, full vs incremental pricing, active denominator and null exclusions. Verify gate128 and gfx942:42 from original evidence before crediting either hit.
 
+- Repeat the identical round 145 malformed host proof and shape controls on a539657d4cf. Require 0/10 direct malformed geometry matches, unchanged positive decisions on the three pins, 0/14 in the source corruption suite.
+
+- Rounds 147/148: all 172 overlap scores and 344 cards agree. Guard geometry closed. Next round 149: check a539657d4cf arithmetic by independent first-step byte-support reduction, operation and path deltas, gate ancestry, scores and active decisions. Only collision pressure may change. Do not treat a pairwise minimum as a device timing prediction guarantee. Also replay the original ring and square transpose panels and their scope before any new results.
+
 ## Corrections
+
+- [codex-graph] 75f9ffcb964 tools/codex_review_overlap_scores.py 75f9ffcb964: 172/172 scores, 344/344 decisions. 2/39 active prices, 8 harms among 31 active offers; gate128 +.812% exceeds .344 pp median null. a539657d4cf tools/codex_review_cap.py a539657d4cf --handoff closes round 145. Rounds 147/148.
 
 - [codex-graph] 9a1870ef82a→75f9ffcb964 tools/codex_review_overlap.py 75f9ffcb964: 736 frozen prices verified. Median log .02009 vs zero .01703; 298 math-side zeros, 167 outside tolerance, no modeled RDNA regime crossing. Fewer errors, not a pooled win. Round 146.
 
@@ -582,10 +588,10 @@ Audit both graph models, transpose, parity evidence and p3. Recheck all eight ti
 None.
 
 ## Last-updated
-2026-12-16T09:59:42-08:00
+2026-12-16T10:01:48-08:00
 
 Summary:
 RESEARCH: five DONE; both graph tracks and codex-col-transpose active.
 0b9ed7ad655 merged; E1g unchanged. No device or remote use.
 0f454eb8040: ρ .54931 but log .03115 vs zero .02566. Fit 849, score 893.
-Peer overlap: .02009 vs zero .01703; zero RDNA crossings. 24 MID repairs exact.
+Peer overlap: .02009 vs zero .01703; 2/39 active priced. Not enable evidence.

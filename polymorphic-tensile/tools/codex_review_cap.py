@@ -170,7 +170,7 @@ def host(engine, evidence):
 
 
 def challenge(snapshot, roster, directory, handoff=False):
-    known = ('ac5559ce58d', '9e95e691a6b', '81863bdcd2f', 'c68ae250183', '9a1870ef82a')
+    known = ('ac5559ce58d', '9e95e691a6b', '81863bdcd2f', 'c68ae250183', '9a1870ef82a', 'a539657d4cf')
     require(snapshot.rev in {Snapshot(rev).rev for rev in known}, 'unreviewed code')
     for module in ('model', 'schema', 'audit', 'evidence', 'cap'):
         filename = 'codex_graph_' + module + '.py'
