@@ -253,7 +253,7 @@ def parse_time(text, row, probe, record, repeat):
     return stamp, calls, True
 
 
-def timings(freeze, plan, probes, raw, devices):
+def timings(freeze, plan, probes, raw, devices, *, s2=False):
     files = {path.name: path.read_bytes() for path in raw.glob('time_sp-*')}
     require(set(files) == {f'time_{key}_rep{repeat}.txt' for key in plan for repeat in range(4)}, 'repeat files')
     receipt(files, TIME_HASH)
@@ -271,13 +271,15 @@ def timings(freeze, plan, probes, raw, devices):
                 failures.append((key, repeat, len(calls)))
     require(stamps == sorted(set(stamps)) and committed(freeze) < stamps[0], 'timing sequence')
     require(failures == [(REFUSED, 2, 5)] and len(all_calls) == 329, 'incomplete time frame')
-    del valid[REFUSED]
-    require(all(len(frames) == 4 for frames in valid.values()), 'partial repeat')
+    partial = valid.pop(REFUSED)
+    require(len(partial) == 3 and all(len(frames) == 4 for frames in valid.values()), 'partial repeat')
     print('timing headers', stamps[0].isoformat(), stamps[-1].isoformat(), 'quarantined', failures)
     for label, calls in [('read', all_calls), ('complete problems', [slot for runs in valid.values() for run in runs
                                                                    for slot in run])]:
         print(label, len(calls), dict(Counter(slot['status'] for slot in calls)),
               'cv > .20', dict(Counter(slot['arm'] for slot in calls if slot['cv'] > .2)))
+    if s2:
+        valid[REFUSED] = partial
     return valid
 
 

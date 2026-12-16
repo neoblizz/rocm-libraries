@@ -1254,3 +1254,46 @@ semantics at read time. The time-only fields already allow checking
 batch × samples, reported median vs throughput, status vs relative SE
 and the declared budget; see `tools/codex_review_tierraw.py:sample`.
 Use `--strict` on the negative controls as a regression check.
+
+## Round 40 — the hard gate misses its criterion
+
+[R] `OPENBLAS_NUM_THREADS=1 tools/codex_review_tierscore.py 6a80d3a64f0 --detail`.
+All 35 raw hashes in `data/graph_mag_split_raw_manifest.txt` agree.
+Independent ledger, 12 price series including the median anchor, Spearman,
+by-arm and per-problem scores and matched increments agree with running
+`cmd_cells,cmd_score` on isolated copies, **not** yet a check of published
+scores. Five reductions; all entries below are split-only anchored median
+absolute log errors. S1 uses slot medians, S2 adds only the three intact
+9216 repeats, L uses the old log center and scatter, not the old anchor.
+
+| Reduction | Problems / splits / gate-active | Zero | Phase 1 E0 / E1 | ID E0 / E1 | H-tier / H-g8 hits |
+|---|---|---:|---:|---:|---:|
+| Primary | 5 / 15 / 9 | .279849 | .164553 / .164553 | .123990 / .123990 | 2 / 4 |
+| S1 | 6 / 18 / 10 | .253435 | .155746 / .165334 | .110525 / .145429 | 2 / 5 |
+| S2 | 6 / 18 / 9 | .257628 | .155470 / .155470 | .129671 / .129671 | 2 / 5 |
+| S1 + S2 | 7 / 21 / 10 | .227031 | .148297 / .163195 | .095148 / .125901 | 2 / 6 |
+| L | 5 / 15 / 9 | .279873 | .164589 / .164589 | .123999 / .123999 | 2 / 4 |
+
+[R] On nine changed primary splits ID E0/E1 .325936/.272634 **both lose**
+to .235407 zero. On all splits by problem .055437/.066799 vs .165746.
+On 6144x128 the median absolute null 3.0347% fails the 3% cutoff; S1's
+2.1633% passes. S1 therefore changes the population, not just the slot
+statistic. Median primary floor 1.9047 pp; median sample SD across four
+repeats 5.8735 pp (all 20 cells). Changing percent to log scatter moves
+a floor by up to 4.2612 pp. No tie on any matched cliff. At fixed pin
+10434 both K cases peak at 8 rather than 4, absolute increment ratio
+1.8479; the only primary 6144 case peaks at 2. No unconfounded N test.
+
+[V] `6a80d3a64f0:notes/graph-mag.md:5.3-5.7` corrects R33–35 and S3
+clarifies timing reduction **after acquisition**. `tools/graph_mag_split.py:base_vectors`
+now starts from priors and purged vectors and `cmd_fit` groups by weight.
+But `base_vectors` still calls `constants()` to check the triple (reads
+the file, not the offending reuse coefficient). More importantly,
+`cmd_fit` still takes `choose_model(a.score)` from §5.5, whose decision
+inputs include the in-sample background. A purged fit **conditional** on
+that decision does not by itself certify an independent model choice.
+
+[H] Next test: the one purged LOCO vector in `choice_check`, not another
+fit. Also separate the R39 direct reader from end-to-end admission:
+challenge rehashed ledger, manifest, option sidecars, score routing and
+the proposed held-out joins. Check the actual published blobs once present.

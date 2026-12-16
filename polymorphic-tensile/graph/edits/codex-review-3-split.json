@@ -25,13 +25,20 @@
     "unchanged_unsplit_cells": 7,
     "doublings": {"smaller": 10, "larger": 5, "unchanged": 6},
     "background_sensitivity": {"regime": "12 historical option_b rows, anchored, not a prospective acquisition", "hypothesis": "price rises where USO plus split reduces redundant panel traffic and falls for increased traffic; no change for equal excess", "path": "prior all-row fit -> positive reuse coefficient -> differential panel excess -> log price vs same edit with near-zero purged coefficient", "new_kernel_latency_change_pct": 0},
+    "choice_check": {"regime": "15 primary split observations, fixed pre-split LOCO:option_b anchored background and its untrained split defaults, never select another price", "path": "prior split defaults -> workspace gate -> nonpositive log shift on nine rows only -> paired losses vs the original gate rule", "hypothesis": "an unchanged order statistic can still tie; a strict E1 win on the purged vector would contradict blanket transfer of the tie"},
     "hypothesis": "Only exits from active gate raise the doubling gap. The 2x onset with no active predecessor cannot distinguish E0/E1. A pooled median tie does not imply unchanged predictions."
   },
   "measured_delta": {
     "kind": "CPU contrasts of fixed published parameters; no new kernel latency measurement",
     "latency_pct": null,
     "structure": {"prices_replayed": 112, "largest_relative_E1_cut_pct": -17.159116, "doubling_gaps_smaller_equal_larger": [10, 6, 5]},
-    "background_sensitivity": {"changed": 12, "relative_price_increase_pct": {"llama3-8b-down": 1.450913, "qwen2.5-7b-down": 1.456352}, "new_kernel_latency_change_pct": 0}
+    "background_sensitivity": {"changed": 12, "relative_price_increase_pct": {"llama3-8b-down": 1.450913, "qwen2.5-7b-down": 1.456352}, "new_kernel_latency_change_pct": 0},
+    "split_cost_diagnostics": {
+      "units": "median absolute log error vs base on the same retained split observations",
+      "primary": {"n": 15, "zero": 0.279849, "phase1_E0_E1": [0.164553, 0.164553], "ID_E0_E1": [0.123990, 0.123990], "active_n": 9, "active_zero": 0.235407, "active_ID_E0_E1": [0.325936, 0.272634], "tier_hits": 2, "g8_hits": 4, "resolved_problems": 5},
+      "S1": {"n": 18, "zero": 0.253435, "phase1_E0_E1": [0.155746, 0.165334], "ID_E0_E1": [0.110525, 0.145429]},
+      "exclusion": "9216 incomplete, 6144x128 primary null 3.0347%; no partial repeats in primary"
+    }
   },
-  "evidence": ["84bb8edaeb7:graph/edits/codex-review-3-split.json", "ab306ea49d7:graph/edits/codex-review-3-split.json", "960f6e755f4:notes/graph-mag.md:5", "960f6e755f4:graph/edits/graph-mag-split-frozen.json", "960f6e755f4:tools/graph_mag_split.py:terms,price", "960f6e755f4:tools/graph_core.py:1784-1795", "5f3004ab67b:graph/eval/graph-mag-predictions.json:LOCO:option_b", "tools/codex_review_tier3.py:profile,background", "notes/codex-review-3.md:Rounds 33-38"]
+  "evidence": ["84bb8edaeb7:graph/edits/codex-review-3-split.json", "ab306ea49d7:graph/edits/codex-review-3-split.json", "960f6e755f4:notes/graph-mag.md:5", "960f6e755f4:graph/edits/graph-mag-split-frozen.json", "960f6e755f4:tools/graph_mag_split.py:terms,price", "960f6e755f4:tools/graph_core.py:1784-1795", "5f3004ab67b:graph/eval/graph-mag-predictions.json:LOCO:option_b", "6a80d3a64f0:data/graph_mag_split_raw_manifest.txt", "tools/codex_review_tier3.py:profile,background", "tools/codex_review_tierscore.py:audit", "notes/codex-review-3.md:Rounds 33-40"]
 }
