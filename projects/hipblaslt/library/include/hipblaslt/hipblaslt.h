@@ -439,7 +439,7 @@ typedef enum {
   HIPBLASLT_MATMUL_DESC_EPILOGUE_ACT_ARG0_EXT,              /**<First extra argument for the activation function. Data type: ``float``. */
   HIPBLASLT_MATMUL_DESC_EPILOGUE_ACT_ARG1_EXT,              /**<Second extra argument for the activation function. Data type: ``float``. */
   HIPBLASLT_MATMUL_DESC_STREAMK_TILE_SCHEDULING_EXT = 104,      /**<Select the hipBLASLt StreamK tile scheduling mode for kernels compiled with TileProcessingStrategy=StreamK and WorkAssignment=Hybrid. Provided as an ``_EXT`` attribute. Accepts values from ``hipblasLtStreamKTileSchedulingMode_t``: ``0`` (``OFF``, default) uses the SK3 static sub-path; when ``HIPBLASLT_MATMUL_DESC_SM_COUNT_TARGET`` is set to a positive value the library heuristic still runs per launch to pick SK4 when appropriate; ``1`` (``ON``) always requests the SK4 dynamic work-queue sub-path when the selected kernel supports it; ``2`` (``AUTO``) always lets the library's heuristic pick between static and dynamic per launch, judging all CUs as possibly shared when no positive ``HIPBLASLT_MATMUL_DESC_SM_COUNT_TARGET`` is set. Values outside ``{0, 1, 2}`` are rejected with ``HIPBLAS_STATUS_INVALID_VALUE``. Data type: ``int32_t``. */
-  HIPBLASLT_MATMUL_DESC_UNIFORM_SUMMATION_ORDER_EXT = 105, /**<Request a uniform summation order across the M and N dimensions. Provided as an ``_EXT`` attribute. When enabled, hipBLASLt guarantees that if every row of op(A) is the identical vector, every row of the output matrix D is bitwise identical, and that if every column of op(B) is the identical vector, every column of D is bitwise identical (provided C, any bias or scale vectors, any block scales of op(A) (for rows) or op(B) (for columns), and the auxiliary buffer a gradient epilogue reads are uniform along the same dimension). This is uniformity within a single run; it is **not** run-to-run determinism. ``-1`` (default) inherits the handle-level request (``hipblasLtSetUniformSummationOrder``); ``0`` disables this GEMM; ``1`` enables this GEMM. Other values are rejected with ``HIPBLAS_STATUS_INVALID_VALUE``. Enabling the mode restricts kernel selection and the launch configuration, so it can reduce performance, and hipblasLtMatmul() returns ``HIPBLAS_STATUS_INVALID_VALUE`` when no uniform-safe configuration exists for the resolved launch rather than silently producing a non-uniform result. Data type: ``int32_t``. */
+  HIPBLASLT_MATMUL_DESC_UNIFORM_SUMMATION_ORDER_EXT = 105, /**<Request a uniform summation order across the M and N dimensions. Provided as an ``_EXT`` attribute. When enabled, hipBLASLt guarantees that if every row of op(A) is the identical vector, every row of the output matrix D is bitwise identical, and that if every column of op(B) is the identical vector, every column of D is bitwise identical (provided C, any bias or scale vectors, any block scales of op(A) (for rows) or op(B) (for columns), and the auxiliary buffer a gradient epilogue reads are uniform along the same dimension). This is uniformity within a single run; it is **not** run-to-run determinism. ``-1`` (default) inherits the handle-level request (``hipblasLtSetUniformSummationOrder``); ``0`` disables this GEMM; ``1`` enables this GEMM; ``2`` enables only the column half of the guarantee (if every column of op(B) is the identical vector, every column of D is bitwise identical; rows are not guaranteed), which lets a StaggerU kernel keep its stagger with the stagger driven by the M tile index. Other values are rejected with ``HIPBLAS_STATUS_INVALID_VALUE``. Enabling the mode restricts kernel selection and the launch configuration, so it can reduce performance, and hipblasLtMatmul() returns ``HIPBLAS_STATUS_INVALID_VALUE`` when no uniform-safe configuration exists for the resolved launch rather than silently producing a non-uniform result. Data type: ``int32_t``. */
   HIPBLASLT_MATMUL_DESC_A_INT4_ENCODING_EXT = 107, /**<Encoding of the int4 weights in matrix A. Provided as an ``_EXT`` attribute. Accepts values from ``hipblasLtInt4Encoding_t``, default ``HIPBLASLT_INT4_ENCODING_SIGNED_EXT``; others are rejected with ``HIPBLAS_STATUS_INVALID_VALUE``. Only used when A is ``HIP_R_4I`` with a w4a16 ``VEC*_16BF``/``VEC*_16F`` scale mode. Data type: ``int32_t``. */
   HIPBLASLT_MATMUL_DESC_EMULATION_DESCRIPTOR = 109, /**<Attach an emulation descriptor to this matmul. The value is a ``hipblasLtEmulationDesc_t`` built with ``hipblasLtEmulationDescCreate`` / ``...SetAttribute``. The descriptor is referenced, not copied, so it must outlive every matmul call that uses this matmul descriptor. Set to NULL to detach. Data type: ``hipblasLtEmulationDesc_t``. */
   HIPBLASLT_MATMUL_DESC_MAX,
@@ -825,7 +825,8 @@ hipblasStatus_t hipblasLtGetSmCountTarget(hipblasLtHandle_t handle,
  *
  *  \details
  *  Enables or disables uniform summation order for subsequent GEMMs on
- *  this handle. ``0`` off, ``1`` on. The default is ``1``, except on gfx11,
+ *  this handle. ``0`` off, ``1`` on, ``2`` column-only (see
+ *  ``HIPBLASLT_MATMUL_DESC_UNIFORM_SUMMATION_ORDER_EXT``). The default is ``1``, except on gfx11,
  *  gfx120x, and gfx942, where it is ``0``. See
  *  ``HIPBLASLT_MATMUL_DESC_UNIFORM_SUMMATION_ORDER_EXT``. In a build without
  *  rocRoller, a routed Stream-K kernel is rejected when this request is on
@@ -835,11 +836,11 @@ hipblasStatus_t hipblasLtGetSmCountTarget(hipblasLtHandle_t handle,
  *  @param[in]
  *  handle                     hipBLASLt library context.
  *  @param[in]
- *  uniformSummationOrder      ``0`` (off) or ``1`` (on).
+ *  uniformSummationOrder      ``0`` (off), ``1`` (on) or ``2`` (column-only).
  *
  *  \retval HIPBLAS_STATUS_SUCCESS         value stored.
  *  \retval HIPBLAS_STATUS_NOT_INITIALIZED \p handle is null / uninitialized.
- *  \retval HIPBLAS_STATUS_INVALID_VALUE   \p uniformSummationOrder is not ``0`` or ``1``.
+ *  \retval HIPBLAS_STATUS_INVALID_VALUE   \p uniformSummationOrder is not ``0``, ``1`` or ``2``.
  */
 HIPBLASLT_EXPORT
 hipblasStatus_t hipblasLtSetUniformSummationOrder(hipblasLtHandle_t handle,

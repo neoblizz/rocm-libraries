@@ -319,12 +319,18 @@ namespace TensileLite
                                                      "scaleAlphaVec",
                                                      "amaxD",
                                                      "swizzle_a",
-                                                     "swizzle_b",
-                                                     "uniform_summation_order"};
+                                                     "swizzle_b"};
             for(const char* name : boolFields)
             {
                 const auto value = exactNum(row, name);
                 if(!value || (*value != 0 && *value != 1))
+                    return false;
+            }
+
+            // The uniform summation order mode: 0 off, 1 rows and columns, 2 columns only.
+            {
+                const auto value = exactNum(row, "uniform_summation_order");
+                if(!value || *value < 0 || *value > 2)
                     return false;
             }
 
@@ -486,7 +492,11 @@ namespace TensileLite
         po.swizzleB              = flag(row, "swizzle_b");
         po.streamkTileScheduling = static_cast<int32_t>(num(row, "streamk_tile_scheduling"));
         po.smCountTarget         = static_cast<int32_t>(num(row, "sm_count_target"));
-        po.uniformSummationOrder = flag(row, "uniform_summation_order");
+        // 0/1/2; a textual true/false (older hand-written files) reads as 1/0.
+        po.uniformSummationOrder
+            = flag(row, "uniform_summation_order")
+                  ? std::max<int32_t>(1, static_cast<int32_t>(num(row, "uniform_summation_order", 1)))
+                  : 0;
 
         // The full gcnArchName, sramecc and xnack included, since those can
         // change which kernels apply.
@@ -608,7 +618,7 @@ namespace TensileLite
         column("swizzle_b", key.swizzleB ? 1 : 0);
         column("streamk_tile_scheduling", key.streamkTileScheduling);
         column("sm_count_target", key.smCountTarget);
-        column("uniform_summation_order", key.uniformSummationOrder ? 1 : 0);
+        column("uniform_summation_order", key.uniformSummationOrder);
 
         column("gcnArchName", key.archName);
         column("CUs", key.cuCount);

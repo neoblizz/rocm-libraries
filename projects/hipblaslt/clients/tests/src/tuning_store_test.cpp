@@ -274,7 +274,7 @@ namespace
         key.swizzleA              = true;
         key.streamkTileScheduling = 1;
         key.smCountTarget         = 80;
-        key.uniformSummationOrder = true;
+        key.uniformSummationOrder = 2; // column-only must round-trip as 2, not collapse to 1
 
         TunedEntry written = tunedEntry(4321, "Cijk_Alik_Bljk_HHS_MT64x32x64", false, 1000);
         written.requiredWorkspaceBytes = 4096;

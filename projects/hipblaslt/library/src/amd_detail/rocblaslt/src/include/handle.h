@@ -613,10 +613,10 @@ inline bool adaptive_sm_count_applies(const _rocblaslt_handle*      handle,
                handle->sm_count_target);
 }
 
-// Resolve the effective uniform-summation-order request for a matmul launch
-// using first-on-wins precedence (C++ preference true, then desc==1, then
-// handle==1). 0 on desc/pref means inherit. There is no per-GEMM opt-out
-// when the handle is on.
+// Resolve the effective uniform-summation-order mode for a matmul launch (0 off, 1 rows and
+// columns, 2 columns only). Precedence: a C++ GemmPreference value other than -1, then a
+// descriptor value other than -1, then the handle. -1 means inherit; an explicit 0 on the
+// preference or descriptor turns the mode off for that GEMM.
 inline int32_t effective_uniform_summation_order(const _rocblaslt_handle*      handle,
                                                  const _rocblaslt_matmul_desc* desc,
                                                  int32_t                       pref_uso = -1)
