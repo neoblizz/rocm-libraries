@@ -1513,3 +1513,42 @@ error .023268 → .023411; rank .543204 still misses .551626. By problem
 
 [R] R19 closed: `tools/codex_review_mag_guard.py f08bcb6f74a --comparison 6891f2fc2c8 --strict`
 detects all seven faults and preserves the unmodified join.
+
+## Round 48 — the split penalties cannot express the observed recovery
+
+[R] `tools/codex_review_tierrecovery.py 17423e34fef 6891f2fc2c8 --detail`
+tests the R42 prediction. `tools/graph_core.py:log_cost` adds three
+nonnegative split penalties to the log cost, zero at g=1. At fixed
+background, subtracting all three gives the minimum feasible ratio to
+the same-pin USO clamp for both E0 and E1. Compare to **the largest**
+per-repeat split/clamp ratio times `(1+max|nB/nA−1|)`, not the smaller
+median floor. This is an observed sensitivity, not a confidence band.
+
+| 1792×128×12800 G | minimum ratio | primary point | matched median | expanded max | S1 expanded max |
+|---:|---:|---:|---:|---:|---:|
+| 2 | 1.000245 | 1.076939 | .784621 | .914030 | .898176 |
+| 4 | .986764 | 1.196906 | .694496 | .959350 | .872269 |
+| 8 | .986784 | 1.479241 | .721583 | .960286 | .879617 |
+
+[R] These are the only three lower-bound violations among 15 primary
+and the same three among 18 S1 splits (`data/graph_mag_split_cells*_gfx1201.csv`,
+`tools/codex_review_tierscore.py:ledger`). The fitted point predicts
+no gains against the clamp on either panel; each has four measured.
+
+[R] Historical split prices match the R47 **mid** join. Reprice the
+corresponding `optb_run_uso1` on the same `LOCO:option_b` background,
+same split coefficients and same anchor, not an unrelated removal fold.
+Match `6891f2fc2c8:graph/codex-2/recovery.csv:2-13` to its strict repeat
+citations and `graph/measurements.csv` (729 source index, 10613 graph
+pin; crosswalk R16). **All six g4 gains** violate the lower bound even
+after this null allowance: minimum across them .987699, largest expanded
+observation .932940. The model predicts no gains, 6/12 signs right.
+Median absolute recovery log error anchored .345494 vs zero .309949,
+by problem .408809 vs .307232; structure .344830 vs .309949. Using
+geometric means of within-repeat ratios: anchored .345645 vs .309894.
+
+[D] The R47 cost improvement does not identify **recovery**. Changing
+only the three split penalties, even per row, is insufficient on this
+background. This is retrospective, not a new LOCO fit, and a gain vs
+the clamp is not parity vs on. `17423e34fef:notes/graph-mag.md:§2`
+also clarifies macro-only overlap, occupancy metadata and bootstrap order.

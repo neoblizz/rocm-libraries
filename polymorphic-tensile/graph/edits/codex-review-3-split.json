@@ -38,6 +38,15 @@
     "latency_pct": null,
     "evidence_guard": {"reader": "5fc2b5c7090", "direct_admitted_of_75": 0, "pipeline_admitted_of_22": 10, "unmodified_panels_reproduced": 4, "observed_corruption": false},
     "historical_cost": {"frozen": "07645f67d7e", "report": "e9a9944fe9b", "n": 12, "problems": 2, "anchored_log_error": 0.161059, "zero": 0.357113, "true_rank": 0.861172, "emitted_rank": 0.866219, "wrong_anchored_fields": 6, "split_price_corrections_pct": {"m2fd9e8d811": 33.848604, "m8ad848399a": 22.581771}, "post_hoc_row_log_error": 0.023411, "original": 0.023268, "replay": "tools/codex_review_tierback.py:backtest,independent_folds"},
+    "recovery_bound": {
+      "predeclared": "eeb0432122f",
+      "units": "T(split) / T(uso1) at same pin; upper comparison = max matched repeat ratio times one plus max absolute null. Not a confidence interval.",
+      "primary": {"n": 15, "incompatible": 3, "problem": [1792,128,12800], "split": [2,4,8], "minimum_ratio": [1.0002446,0.9867636,0.9867841], "expanded_observed_max": [0.9140296,0.9593495,0.9602858], "median_matched_ratio": [0.7846205,0.6944958,0.7215825]},
+      "S1": {"n": 18, "incompatible": 3, "same_cases": true},
+      "historical": {"n": 12, "problems": 2, "incompatible": 6, "all_six_g4": true, "minimum_ratio_across_g4": 0.9876985, "largest_expanded_observed_max_g4": 0.9329403, "anchored_predicted_gains": 0, "observed_gains": 6, "anchored_log_error_vs_zero": [0.3454941,0.3099486], "structure_log_error_vs_zero": [0.3448302,0.3099486], "anchored_matched_log_error_vs_zero": [0.3456447,0.3098939]},
+      "scope": "Retrospective same-vector contrast. No nonnegative penalty-only repair at this background. Does not imply parity vs on, product enable or statistical significance.",
+      "evidence": ["6891f2fc2c8:graph/codex-2/recovery.csv", "07645f67d7e:graph/graph-mag-split-constants.json", "tools/codex_review_tierrecovery.py:design,historical", "notes/codex-review-3.md:Round 48"]
+    },
     "structure": {"prices_replayed": 112, "largest_relative_E1_cut_pct": -17.159116, "doubling_gaps_smaller_equal_larger": [10, 6, 5]},
     "background_sensitivity": {"changed": 12, "relative_price_increase_pct": {"llama3-8b-down": 1.450913, "qwen2.5-7b-down": 1.456352}, "new_kernel_latency_change_pct": 0},
     "choice_check": {"preregistered": "c578d91ba38", "n": 15, "purged_median_abs_log_E0_E1": [0.218425, 0.218425], "zero": 0.279849, "inference": "Tie replicated under a purged reference. Does not change or certify the original selection protocol."},
