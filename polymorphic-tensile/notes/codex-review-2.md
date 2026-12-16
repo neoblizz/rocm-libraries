@@ -1547,3 +1547,34 @@ for case, uses in [('q128', 8), ('down128', 15), ('gate128', 309), ('gate512', 4
           sum(strip < 1.01*min(on, null) for time, on, null, strip in scores), 100*(median(ratios)-1))
 PY
 ```
+
+## Round 35 — [feature-enable-p3] fixed-position crossover diagnostic
+
+Predeclared at `16d25f615fb`. **[D]** The phase 3 layout at
+`468838684b5:bench/remote/fe2_run.py:774–801` is ABQSSQBA for even and
+BQSAASQB for odd blocks. Each arm has two slots equidistant
+from the center. Suppose log time is the sum of an arm effect, a block
+level, a common slot effect and noise. At each position pair, subtract
+the even block's average log time from the next odd block's. The slot
+effect cancels. Subtract the mean of those four differences: the arm
+terms around the rotation sum to zero, so this removes the block shift.
+The four resulting contrasts estimate log(B/A), log(Q/B), log(S/Q),
+log(A/S). Average over intact even/odd pairs and exponentiate once. The
+same construction on raw times targets **additive µs**. The last two
+edges also work on the three-arm A/Q/S rotation, not on a different six-
+permutation schedule (`tools/codex_review_ws_panel.py:ORDERS`).
+
+**[R]** Rerun round 33. `tools/codex_review_panel3.py:order_checks,aligned`
+on the predeclared round 26 controls, S/Q then S/A:
+
+| no true arm effect | ordinary mean ratios % | matched log ratios % | matched differences µs |
+|---|---|---|---|
+| flat or linear | 0, 0 | 0, 0 | 0, 0 |
+| quadratic | −2.878, −4.706 | 0, 0 | 0, 0 |
+| quadratic plus odd shift | −2.824, −4.619 | +0.101, −0.176 | 0, 0 |
+| one low S | −2.500, −2.500 | −1.385, −4.098 | −1.25, −3.75 |
+
+With known multiplicative arm effects and shared slot drift, both layouts
+recover 0.77/0.75−1 and 0.77/1−1 to 1e−12. This is sensitivity analysis,
+not an alternative enable gate: log and additive assumptions differ, and
+neither controls an order-by-arm interaction or a single low outlier.

@@ -5,7 +5,7 @@ import argparse
 from contextlib import redirect_stdout
 import csv
 from io import StringIO
-from math import isfinite
+from math import expm1, isclose, isfinite, log
 from pathlib import Path
 import re
 from statistics import mean
@@ -13,6 +13,7 @@ import sys
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
+from codex_review_dynamic import DESIGNS, synthetic_us
 from codex_review_guard import load, write_rows
 from codex_review_phase3 import ARMS, keyed
 from codex_review_queue import require
@@ -67,6 +68,53 @@ def contrasts(samples):
                      faster=sum(ratio < 0 for ratio in blocks), block_mean=mean(blocks),
                      even_mean=mean(blocks[::2]), odd_mean=mean(blocks[1::2]))
         yield reference, edit, stats, blocks
+
+
+def aligned(samples, multiplicative=True):
+    arms = list(samples)
+    require(tuple(arms) in (ARMS, ('inc', 'sk4', 'sk4_ws')), 'unsupported crossover')
+    size, = {len(values) for values in samples.values()}
+    require(size >= 8 and size % 4 == 0, 'unmatched block')
+    require(all(0 < value and isfinite(value) for values in samples.values() for value in values), 'bad time')
+
+    def center(arm, start):
+        pair = samples[arm][start:start + 2]
+        return mean(map(log, pair)) if multiplicative else mean(pair)
+
+    effects = []
+    for start in range(0, size, 4):
+        differences = [center(odd, start + 2) - center(even, start)
+                       for even, odd in zip(arms, arms[1:] + arms[:1], strict=True)]
+        level = mean(differences)
+        effects.append((differences[-2] - level, level - differences[-1]))
+    return tuple(expm1(mean(values)) if multiplicative else mean(values) for values in zip(*effects, strict=True))
+
+
+def order_checks():
+    for case in DESIGNS:
+        samples = {arm: [] for arm in ARMS}
+        for index in range(32):
+            block, slot = divmod(index, 8)
+            rank = (min(slot, 7 - slot) + block % 2) % 4
+            samples[ARMS[rank]].append(synthetic_us(case, index))
+        raw = tuple(mean(samples['sk4_ws']) / mean(samples[arm]) - 1 for arm in ('sk4', 'inc'))
+        adjusted, additive = aligned(samples), aligned(samples, False)
+        if case != 'outlier':
+            require(all(abs(value) < 1e-12 for value in additive), (case, 'additive cancellation'))
+        if case not in ('outlier', 'shifted'):
+            require(all(abs(value) < 1e-12 for value in adjusted), (case, 'multiplicative cancellation'))
+        print(case, 'S/Q, S/A raw %, aligned %, aligned us',
+              *(round(100 * value, 5) for value in raw + adjusted), *(round(value, 4) for value in additive))
+    multipliers = dict(inc=1, sk3=.91, sk4=.75, sk4_ws=.77)
+    for arms in (ARMS, ('inc', 'sk4', 'sk4_ws')):
+        samples = {arm: [] for arm in arms}
+        for block in range(4):
+            forward = arms if block % 2 == 0 else arms[1:] + arms[:1]
+            for slot, arm in enumerate(forward + forward[::-1]):
+                samples[arm].append((100 + slot**2) * (1.05 if block % 2 else 1) * multipliers[arm])
+        require(all(isclose(observed, expected, abs_tol=1e-12) for observed, expected in
+                    zip(aligned(samples), (.77 / .75 - 1, -.23), strict=True)), 'known effects')
+    print('3- and 4-arm separable controls recovered exact S/Q and S/A within 1e-12')
 
 
 def replay(meta, times, text, arch, cell, data, pins, repeats, *, cap=None, env='', common=COMMON):
@@ -191,6 +239,7 @@ def main():
     args = parser.parse_args()
     with TemporaryDirectory() as folder:
         controls(args.root, Path(folder))
+    order_checks()
 
 
 if __name__ == '__main__':

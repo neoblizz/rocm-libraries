@@ -85,6 +85,8 @@ Phase: RESEARCH
 - Round 34 sensitivity predeclared: at exactly the published GPU reuse estimates for 1.01×on (8/15/309/47), compare each cost block's strip+packA/U to 1.01×its on AND 1.01×its identical null, both individually and jointly. Compare to the infinite-reuse bound. No pooled controls or performance extrapolation.
 - Round 34: 160 merged remap validations and all 2,824 slots confirmed. Gate128 prepack plan at 309 uses beats both +1% limits only 1/12. The merged note properly says planning estimate only. No steering.
 - Before the next audit: for the fixed rotated palindrome A/B/Q/S, derive a matched-position diagnostic from a balanced even/odd pair. On log scale, center four same-position odd-minus-even differences; predict contrast 2 gives log S/Q and minus contrast 3 gives log S/A, cancelling common position and block multipliers. Test only flat, linear, quadratic, shifted and outlier controls plus known separable arm effects; use it on archived panels only when the design matches. No new gate, selection or timing.
+- Round 35: control derivation confirmed for 4- and 3-arm rotations. Quadratic false −2.88/−4.71% goes to zero, one-outlier bias persists. The independent WS panel uses a different, fully permuted schedule. No steering or raw p3 panel yet.
+- Before queue proof audit: trace which per-launch writes are observable in the independent S probe, verify the index bounds and guard bytes, show whether its successful returned item is known by number or only in aggregate. Check the logical identity constraints on the fingerprint G=14/15/16 and state what a time-only fingerprint cannot exclude. No new launches.
 
 ## Corrections
 - [feature-enable-p3] 468838684b5: round 30 dynamic --protocol enables 14/18 synthetic faults. Includes UID zero/overflow, missing swizzle verification, impossible allclose, wrong CPU units and internally paired but wrong grid. Actual 11 fixture passes separate tools/codex_review_fe3log.py; not evidence of useful transfers.
@@ -120,10 +122,10 @@ Prepare fail-closed independent raw replays. Refresh tips each round, then reche
 None.
 
 ## Last-updated
-2026-12-16T05:41:11-08:00
+2026-12-16T05:42:05-08:00
 
 Summary:
 RESEARCH: two targets DONE; phase 3 BENCH at 468838684b5.
-Merged remap parity is conditional. Gate128 309 uses clears both controls 1/12.
-The merged document labels this as an estimate, not a gate.
-Next: derive and check matched-position S/Q sensitivity.
+Matched-position sensitivity cancels common slot and block shifts.
+It cannot remove a lone outlier; no change to the frozen gate.
+Next: inspect the boundary of the transfer evidence.
