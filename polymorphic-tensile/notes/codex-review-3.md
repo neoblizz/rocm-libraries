@@ -1321,3 +1321,36 @@ prices under `graph/edits/graph-mag-split-heldout-frozen.json` before
 testing the 12-row joins and zero/rank/per-problem scores. Also check
 the same-incumbent recovery comparison against the USO clamp, not just
 split cost against on. R16's control and roster remain fixed.
+
+## Round 42 — what the new fit identifies
+
+[R] `OPENBLAS_NUM_THREADS=1 tools/codex_review_tierfit.py 07645f67d7e --routing`:
+all 24 prices in `graph/eval/graph-mag-split-heldout.csv` reproduce
+using the respective purged vector plus only the three split terms, as
+do the 14 recorded sensitivity traces. `freeze_at` binds the forecasts,
+sidecar, code, coefficients, original 12 IDs and S3 primary. The exact
+costs at the published vectors are 82.843428 anchored and 83.098971
+structure. For features `(g-1, 1/T, 2W/(640000 T))`, coefficients `x`
+and standardized residual `r`, use derivatives `f/(1+fx)` divided by
+the residual scale, then weight each Jacobian row by `(1+r²)^(-3/4)`
+for soft-L1. `evidence` reproduces the nominal local uncertainties
+without numerical differentiation. Both launch terms are at the lower
+bound, SEs 5.73 and 6.11 µs. Cost/reduction absolute correlations
+.90222/.90691. A narrow SE **relative to a wide box** is not a resolved
+launch penalty.
+
+[R] The two stored leave-one-weight-out score reductions each give
+.170487 vs .279849 zero on 15 splits. `routing` exercises the original
+`tools/graph_mag_split.py:cmd_fit,fit_split` with optimizer interception:
+two full and ten held-weight designs, 150 training residuals per start.
+Both starts receive the expected rows and residuals at the stored **full**
+vector. The optimizer never runs. No claimed replication of unpublished
+fold vectors. The held-out menus were already historical at forecast time.
+
+[H] `recovery_bound` in the review split record: because the three explicit
+penalties are nonnegative, deleting them gives a pointwise lower bound
+for either tier rule at the frozen purged background. Compare it to the
+largest matched split/uso1 ratio over complete repeats times one plus
+the largest absolute null, and separately to R41's two chosen vector
+prices and historical clamp contrasts. A **retrospective** structural
+check motivated by R40, not independent confirmation on unseen labels.
