@@ -275,7 +275,7 @@ e7b7c0a19a3442b1, harness 9c81300f3fbdfb3e), under gpu-lock, 2026-12-16 12:21-12
 ### 2.4 Held-out pricing of the existing evaluation (frozen in 5f3004ab67b, then scored) [M]
 
 `graph/eval/graph-mag-scoreboard.json` (`tools/graph_mag_eval.py score`). Phase 1's LOCO over
-families and purge; kappa_camp, rho0 and I0 pinned to 2.3 in every fold.
+families and purge; kappa_camp, rho0 and I0 pinned to the ID fit of section 2.3 in every fold.
 
 | family (LOCO) | n | rho id | rho p1 | id anch | id struct | id_gated | gated priced n | p1 anch | zero |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -342,3 +342,35 @@ model on the same rows against the same canonical observation, joins failing clo
 - The two models fail differently: this graph wins the removal rows and the problem vote; the
   peer's identified model is far better on option B (it identifies the split cost) and its prior
   is the only model that beats zero on Stream-K rows.
+
+## 3. Recovery-pattern catalogue re-priced (deliverable 5)
+
+`tools/graph_mag_patterns.py` -> `graph/eval/graph-mag-patterns.json`. Every graph-v2 pattern on
+the trigger rows of its measured pairs, priced by `graph_core.pattern_lookup` under phase 1's
+calibration and under the same constants with the ID triple; the ID-triple price is left unset
+(rank only) outside the identified memory band. [F] Not a held-out test: only the camping triple
+is held out from these rows; every other constant is phase 1's full-data fit.
+
+| pattern | pairs | zero | phase 1 | ID triple, priced (n) | zero on those | rank-only sign agrees | proposable p1 / ID | handoff guard |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| uso1-col-rewire | 63 | 0.0871 | 0.0952 | 0.1676 (34) | 0.2595 | 46/57 | 62 / 61 | none |
+| uso1-panelpitch | 12 | 0.3274 | 0.0752 | 0.2853 (9) | 0.3836 | 12/12 | 12 / 12 | none |
+| uso1-strip | 4 | 0.3868 | 0.1346 | 0.2929 (3) | 0.3913 | 4/4 | 4 / 4 | none |
+| uso1-split | 12 | 0.3099 | 0.3045 | 0.3045 (12) | 0.3099 | 6/12 | 0 / 0 | none |
+| uso2-keep-start-count | 7 | 0.0111 | 0.0111 | unset (0: transition) | — | 1/4 | 0 / 0 | shape match unknown on all 7 |
+| streamk-ws | 4 | 0.0087 | 0.0063 | 0.0095 (2) | 0.0199 | 2/2 | 0 / 0 | none |
+| kernel-substitution | 20 | 0.2370 | unpriced (inadmissible) | unpriced | — | — | 0 / 0 | none |
+| col-band-cap, streamk-enable, uso-preference-reset | 0 measured pairs in the record | | | | | | | see below |
+
+- The handoff guards are evaluated per pattern and do not depend on the constants. On its three
+  qualified pins (M14336/K4096, M8192/K8192, M28672/K8192 at N512, MT 128x256, DU32, WGM8, SU32,
+  shift 2, mapping 1) `col-band-cap`'s guard is a shape match `unknown`: the cell cannot state
+  dtypeB, grouped, fusedA2A or persistent. Phase 1 picks b=16 (+0.11..0.14 pp), the ID triple
+  b=8, both proposable; the handoff word is b=2. All three pins are transition-band, so under
+  the ID triple the cap is rank only. [F] The graph does not reproduce the handoff's b, and its
+  price there (about 0.1 pp) is below any measured floor.
+- [M] Re-pricing with the ID triple makes the layout patterns (panelpitch, strip) worse than
+  phase 1's in-sample price, but still better than zero. That matches section 2.5: camping
+  magnitude identified on stagger removal does not carry the layout edits.
+- uso1-split is not identified by either constant set (section 4): launch_us and split_wg_cost
+  are WEAK.

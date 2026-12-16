@@ -18,7 +18,10 @@ graph/measurements.csv), on the TRIGGER row's base cell (graph_core_ingest.row_c
     graph-mag-constants.json); elsewhere it is reported as rank-only (the sign of the predicted
     change) and its price is left unset, as the id_gated arm does for su_removal;
   * the handoff guard of the pattern on the same cell (shape match, failed clauses, unverified
-    host clauses), evaluated separately for every pattern; the constants never change it.
+    host clauses), evaluated separately for every pattern; the constants never change it;
+  * where a guard names its qualified pins (MK_in x N_in with the pinned kernel fields), the
+    pattern on those pins too: guard shape match, chosen compensation and predicted recovery
+    under both constant sets (rank only outside identified bands).
 
 Not a held-out test: only the camping triple is held out from these rows (it was fitted on the
 disjoint ID set); every other constant is phase 1's full-data calibration.  No fitting, no GPU.
@@ -139,7 +142,46 @@ def main():
         summ["guard_shape_match"] = dict(g)
         summ["proposable_phase1"] = sum(r["proposable_phase1"] for r in recs)
         summ["proposable_mag"] = sum(r["proposable_mag"] for r in recs)
-        res["patterns"][pat["id"]] = {"summary": summ, "pairs": recs}
+        pins = []
+        gp = (guard or {}).get("predicates") or {}
+        if gp.get("MK_in") and gp.get("N_in"):        # the guard's own qualified pins
+            for (M, K) in gp["MK_in"]:
+                for N in gp["N_in"]:
+                    cell = {"arch": gp.get("arch_in", ["gfx1201"])[0],
+                            "dtype": gp.get("dtype_in", ["f16"])[0], "M": M, "N": N, "K": K,
+                            "batch": gp.get("batch_eq", 1), "transA": "T", "transB": "N",
+                            "GSU": gp.get("GSU_eq", 1)}
+                    if gp.get("MT_eq"):
+                        cell["MT0"], cell["MT1"] = gp["MT_eq"]
+                    for src, dst in (("DU_eq", "DU"), ("WGM_eq", "WGM"), ("SU_eq", "SU"),
+                                     ("shift_eq", "shift")):
+                        if src in gp:
+                            cell[dst] = gp[src]
+                    if gp.get("mapping_in"):
+                        cell["mapping"] = gp["mapping_in"][0]
+                    band = gc.rho_band(gc.regime(cell)["rho"])
+                    got = {}
+                    for name, k in (("phase1", k1), ("mag", km)):
+                        try:
+                            got[name] = one(cell, pat, k)
+                        except ValueError as ex:
+                            got[name] = {"error": str(ex)}
+                    r1, rm = got["phase1"], got["mag"]
+                    pins.append({
+                        "M": M, "N": N, "K": K, "rho_band": band,
+                        "handoff_guard_shape_match": (r1 or {}).get("handoff_guard_shape_match"),
+                        "handoff_guard_fails": (r1 or {}).get("handoff_guard_fails"),
+                        "handoff_guard_unknown": (r1 or {}).get("handoff_guard_unknown"),
+                        "compensation_phase1": (r1 or {}).get("compensation"),
+                        "compensation_mag": (rm or {}).get("compensation"),
+                        "pred_recovery_pp_phase1": (r1 or {}).get("pred_recovery_pp"),
+                        "pred_recovery_pp_mag": ((rm or {}).get("pred_recovery_pp")
+                                                 if band in identified else None),
+                        "mag_rank_only": band not in identified,
+                        "proposable_phase1": bool((r1 or {}).get("proposable")),
+                        "proposable_mag": bool((rm or {}).get("proposable"))})
+        summ["guard_pins"] = len(pins)
+        res["patterns"][pat["id"]] = {"summary": summ, "pairs": recs, "guard_pins": pins}
     with open(a.out, "w") as fh:
         json.dump(res, fh, indent=1)
         fh.write("\n")
@@ -161,6 +203,14 @@ def main():
               f"{f(s.get('mag_priced_med_abs_log'))} ({s.get('mag_priced_n')}) | "
               f"{f(s.get('zero_on_mag_priced'))} | {s.get('mag_sign_agree')}/{s.get('mag_sign_n')} | "
               f"{s['proposable_phase1']}/{s['proposable_mag']} | {s['guard_shape_match']} |")
+    for pid, d in res["patterns"].items():
+        for pin in d["guard_pins"]:
+            print(f"  guard pin {pid} M{pin['M']} N{pin['N']} K{pin['K']} ({pin['rho_band']}): "
+                  f"shape match {pin['handoff_guard_shape_match']}; phase-1 "
+                  f"{pin['compensation_phase1']} {pin['pred_recovery_pp_phase1']} pp "
+                  f"proposable {pin['proposable_phase1']}; mag {pin['compensation_mag']} "
+                  f"{'rank only' if pin['mag_rank_only'] else pin['pred_recovery_pp_mag']} "
+                  f"proposable {pin['proposable_mag']}")
     print(f"wrote {os.path.relpath(a.out, gc.PT)}")
     return 0
 
