@@ -59,3 +59,5 @@ WorkAssignment StaticGrid -> StreamK/Hybrid, derive the forced closure: new code
 constraints). Predict the per-entry delta from structure; enable only where a guarded short check confirms the predicted
 win; keep the incumbent elsewhere. No flags, no stale-kernel selection, no retuning, no brute force.
 This is consistent with the 22:16 decision rejecting kernel substitution.
+
+- 2026-12-15 ~22:45 PST (clarification of the 18:05 scope): the column-only (one-axis) USO variant is in scope, since the target is row-wise OR column-wise equivalence; it is a defined graph edit (a one-sided USO mode that clamps only the StaggerU fields breaking the column axis and keeps the stagger and mapping that preserve it), it differs from upstream's two-sided USO contract and would need a new mode or flag in hipBLASLt, its gate is bitwise column equivalence on the exact launch config across the strata, and a two-sided-safe same-kernel edit (deterministic remap with fixed K order) is pursued in parallel.
