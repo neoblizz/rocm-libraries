@@ -14,6 +14,7 @@ from codex_graph2 import (IDENTIFY, PRIOR, Services, identify_rdna, predict, que
 from codex_graph2_archive import bind, joined, verify_ws
 from codex_graph2_common import roster, verify_pair, verify_split
 from codex_graph2_dispatch import diagnostic, endpoints, launch_counts, price, report
+from codex_graph2_exposure import certificate, diagnose, split_floor
 from codex_graph2_freeze import OUT, ROOT, check_disjoint, digest, records, snapshot, table
 from codex_graph2_identify import ARTIFACTS, admitted, bound, elasticity, estimate
 from codex_graph2_probe import read_local, read_service
@@ -275,6 +276,20 @@ class Graph(unittest.TestCase):
             if option['gsu'] == 4:
                 self.assertLess(option['measured_vs_clamp'], 0)
                 self.assertGreater(option['predicted_vs_clamp'], 0)
+
+    def test_structurally_zero_clamp(self):
+        counts, proofs = diagnose(self.panel)
+        self.assertEqual(table(counts), (OUT / 'exposure.csv').read_text())
+        self.assertEqual(table(proofs), (OUT / 'split-bounds.csv').read_text())
+        self.assertEqual(len(proofs), 3)
+        for proof in proofs:
+            cell = self.panel[proof['scored_line'] - 2][0].geometry
+            self.assertEqual(certificate(cell, 'clamp'), 'always-overlap')
+            self.assertGreaterEqual(proof['min_pct'], 10)
+            self.assertLess(proof['measured_vs_clamp_pct'], -32)
+            self.assertAlmostEqual(proof['min_pct'], 100 * proof['extra'])
+        with self.assertRaises(ValueError):
+            split_floor(IDENTIFY['collision'][0], 'b4')
 
     def test_comparison_frame(self):
         pairs = roster()

@@ -404,6 +404,41 @@ contrast. Being inside the bounds does **not** establish a common D.
   See `graph/edits/codex-graph-2-dispatch.json`. Correct the dependency,
   not just its price. Do **not** use this diagnostic for a headline score.
 
+### When no nonnegative calibration can fix the recovery sign [F, M]
+
+**[F]** A projected zero is not necessarily an identity. Consider two
+address states with the same issue floor and no extra layout work. Their
+read intervals before the floor are `[1+c f, 1+c p+reload]`, for forced
+and possible debt f, p and nonnegative c. If `f_on ≤ p_off` **and**
+`f_off ≤ p_on`, they overlap for **every** c≥0, even after taking the
+maximum with the same issue floor. The resulting ratio interval always
+contains 1. This is a limitation of the graph's conservative projection,
+not of the hardware. See `tools/codex_graph2.py:address_terms,address_price`,
+`tools/codex_graph2_exposure.py:certificate` and
+`graph/edits/codex-graph-2-overlap.json`.
+
+**[M]** Of 110 removal and 14 column contrasts with this certificate
+(excluding structural identities), 61 and 13 have observed magnitudes
+above both 1 pp and the recorded source floor. Median absolute column
+effect is 9.90% in that group (`graph/codex-2/exposure.csv:2-10`).
+The certificate is about the **model**, not an assertion the source
+floors are statistically equivalent. `identity` here means the model
+finds no change, not an instruction-level trace proving equal time.
+
+**[F→M]** At 3584×128×18944 both forced clamp-path terms are zero.
+Meanwhile g=4 has no replay term and its issue floor is inactive.
+The frozen split/clamp forecast ratio is therefore
+`(1 + extra + c*debt)/(1 + c*base)`, bounded below by
+`min(1 + extra, debt/base) = 1.103704` for both interleaved and coalesced
+parts. Observed −33.58%, −33.00%, −32.79%: even perfect calibration of c
+cannot match **the sign**. See `graph/codex-2/split-bounds.csv:2-4` and
+`tools/codex_graph2_exposure.py:split_floor` (`--check`). The split and
+address branches use different row-phase assumptions; independent bounds
+lose the correlation of the two arms. Next graph edit should carry a
+shared row/issue-phase constraint across the two arms before dividing.
+Until then label this zero **unpriced**, not safe to deploy. The zero
+still counts against the forecast score.
+
 ### Admission correction and peer protocol [F, P]
 
 **R7 correction.** The identification work deliberately exercises the

@@ -1,0 +1,10 @@
+family,certificate,n,problems,zero_id,known_floor,outside_floor_and_1pp,median_abs_observed_pct
+column,always-overlap,14,9,14,14,13,9.89814334
+column,identity,50,16,50,50,11,0.85713267
+column,priceable,51,15,31,47,38,12.89732955
+policy,always-overlap,54,18,54,54,16,0.454
+policy,identity,40,11,40,40,1,0.0695
+policy,priceable,74,25,52,74,42,1.45
+removal,always-overlap,110,31,110,110,61,1.425
+removal,identity,34,11,34,33,5,0.4245
+removal,priceable,186,37,122,185,131,5.69837341
