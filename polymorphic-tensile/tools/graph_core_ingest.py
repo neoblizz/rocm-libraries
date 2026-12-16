@@ -857,6 +857,8 @@ def src_codex_col_parity(sink, kt):
         ca = num(m.group(4))
         rc = num(m.group(5).split("\u2192")[1])
         ra = num(m.group(6).split("\u2192")[1].split("[")[0])
+        rc_pred = num(m.group(5).split("\u2192")[0])
+        ra_pred = num(m.group(6).split("\u2192")[0])
         kc = {"MT0": mt[0], "MT1": mt[1], "DU": mt[2], "SU": su, "shift": sh, "mapping": mp}
         src = f"origin/pt/codex-col-parity@{rev}:{path}:{ln}"
         base = dict(dtype=dt, shape=shape, M=M, N=N, K=K, selection="pinned", solution=pin,
@@ -869,10 +871,11 @@ def src_codex_col_parity(sink, kt):
                  (["null_edit"] if mp == 0 else []), **base)
         sink.add(case="codegen_kring", edit_id="ccp_RC", edit="add_node(KRing)", base_edit=E_USO2,
                  meas_pct=rc, tags=["running_session=pt/codex-col-parity", f"cell={cell}",
-                                    "frozen_pred_RC=see note"], **base)
+                                    f"frozen_pred={rc_pred}"], **base)
         sink.add(case="codegen_kring", edit_id="ccp_RA", edit=f"{E_USO2};add_node(KRing)",
                  base_edit="", meas_pct=ra, tags=["running_session=pt/codex-col-parity",
-                                                  f"cell={cell}"], **base)
+                                                  f"cell={cell}", f"frozen_pred={ra_pred}"],
+                 **base)
 
 
 def main():

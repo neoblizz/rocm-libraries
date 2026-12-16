@@ -51,7 +51,10 @@
    "granule": 256,
    "xcd": 8,
    "cu_fill_bytes_per_clk": 64,
-   "provenance": "AMD MI300X data sheet (dense TFLOPs, 5.3 TB/s HBM3, 256 MB Infinity Cache, 304 CUs, 8 XCDs; 8 stacks x 16 channels); granule = hypothesis"
+   "l2_mb_per_xcd": 4,
+   "l2_tbs": 34.4,
+   "mall_tbs": 17.2,
+   "provenance": "AMD MI300X data sheet (dense TFLOPs, 5.3 TB/s HBM3, 256 MB Infinity Cache, 304 CUs, 8 XCDs; 8 stacks x 16 channels); CDNA3 white paper (L2 and Infinity Cache bandwidth); granule = hypothesis"
   },
   "gfx950": {
    "label": "CDNA4, MI355X class",
@@ -72,7 +75,10 @@
    "granule": 256,
    "xcd": 8,
    "cu_fill_bytes_per_clk": 64,
-   "provenance": "AMD MI355X data sheet (dense TFLOPs, 8 TB/s HBM3E, 256 MB Infinity Cache, 256 CUs, 8 XCDs); granule = hypothesis"
+   "l2_mb_per_xcd": 4,
+   "l2_tbs": 39.3,
+   "mall_tbs": 17.2,
+   "provenance": "AMD MI355X data sheet (dense TFLOPs, 8 TB/s HBM3E, 256 MB Infinity Cache, 256 CUs, 8 XCDs); L2/MALL bandwidths = hypothesis (CDNA3 values); granule = hypothesis"
   },
   "gfx1260": {
    "label": "TEMPLATE: numbers unknown until public; fill from the spec sheet",
@@ -99,7 +105,7 @@
   "rho0": {
    "value": 2.0,
    "unit": "T_mem/T_comp",
-   "meaning": "memory-boundness balance point of phi(rho)=rho^2/(rho^2+rho0^2)",
+   "meaning": "roofline knee: camping inflates T_mem only, r = rho/rho0 = achieved T_mem/T_comp (rho from public peaks)",
    "provenance": "prior: roofline knee (rho=1) scaled by the peak-vs-achieved gap"
   },
   "I0": {
@@ -132,11 +138,17 @@
    "meaning": "per-split overhead of a K-split (prologue/epilogue, partial store) as a fraction of base time per extra split",
    "provenance": "prior: 0"
   },
-  "sk_overhead": {
+  "sk_fixed_us": {
    "value": 0.0,
-   "unit": "fraction",
-   "meaning": "fixed relative overhead of the persistent Stream-K kernel",
+   "unit": "us",
+   "meaning": "fixed per-launch cost of the Stream-K kernel over the data-parallel one (flag/partials setup, persistent loop)",
    "provenance": "prior: 0"
+  },
+  "t_fixed_us": {
+   "value": 5.5,
+   "unit": "us",
+   "meaning": "part of a measured kernel time that does not scale with the critical path (launch, first-load and store latency)",
+   "provenance": "prior: measured single-tile single-iteration kernels on gfx950 (cells 6 and 7: 5.5 and 5.6 us, notes/feature-enable.md section 11.4)"
   },
   "ws_atomic": {
    "value": 0.0,
@@ -164,14 +176,14 @@
   "node:contract": 2,
   "node:correctness": 3,
   "node:gate_clause": 5,
-  "node:mechanism": 23,
+  "node:mechanism": 25,
   "node:regime": 14,
   "edge:clamp": 5,
   "edge:gate": 5,
   "edge:derivation": 24,
   "edge:breaks": 5,
   "edge:requires": 5,
-  "edge:perf": 34,
+  "edge:perf": 36,
   "edge:substitution": 7,
   "edge:policy_constraint": 80,
   "edge:policy_derivation": 16,
@@ -477,13 +489,13 @@
   {
    "id": "CHANNEL_CAMPING",
    "kind": "mechanism",
-   "expr": "dlnT = ln(1 + kappa_camp * phi * sigma * h(D_g)), h(D)=(C/D-1)/(C-1)",
+   "expr": "dlnT = ln(smax(r*(1 + kappa_camp*sigma*h(D_g)), 1)/smax(r, 1)), r = rho/rho0, h(D)=(C/D-1)/(C-1), smax = 4-norm",
    "in_v1": false
   },
   {
    "id": "WG_SPAN_PENALTY",
    "kind": "mechanism",
-   "expr": "dlnT = ln(1 + kappa_local * phi * h(D_l))",
+   "expr": "dlnT = ln(smax(r*(1 + kappa_local*h(D_l)), 1)/smax(r, 1))",
    "in_v1": false
   },
   {
@@ -525,7 +537,19 @@
   {
    "id": "BW_SATURATION",
    "kind": "mechanism",
-   "expr": "theta = 1 - min(1, active_wg/cu_sat), cu_sat = DRAM BW/(fill B/clk * clk)",
+   "expr": "floor: t_work_edit >= traffic_edit / BW_tier; tier = smallest of L2 (per XCD), MALL, DRAM holding the A+B working set; traffic = tile panel bytes (L2/MALL) or compulsory bytes (DRAM)",
+   "in_v1": false
+  },
+  {
+   "id": "KERNEL_FIXED_LATENCY",
+   "kind": "mechanism",
+   "expr": "t_work = T_base - t_fixed_us: only the work part scales with the critical path",
+   "in_v1": false
+  },
+  {
+   "id": "SK_SETUP_COST",
+   "kind": "mechanism",
+   "expr": "dT = sk_fixed_us per launch",
    "in_v1": false
   },
   {
@@ -1149,7 +1173,7 @@
     ]
    },
    "regime": {
-    "memory_bound": "phi(rho) > 0"
+    "memory_bound": "r = rho/rho0 near or above 1"
    },
    "provenance": [
     {
@@ -1166,7 +1190,7 @@
    "kind": "perf",
    "sign": "+",
    "magnitude": {
-    "form": "phi(rho) = rho^2/(rho^2+rho0^2)",
+    "form": "ln(smax(r*(1+x),1)/smax(r,1)), r = rho/rho0 (roofline max, 4-norm)",
     "params": [
      "rho0"
     ]
@@ -1326,7 +1350,7 @@
    "kind": "perf",
    "sign": "-",
    "magnitude": {
-    "form": "d_scaled = (sk_path + c_fix)/dp_path - 1"
+    "form": "path_ratio = (sk_path + fix)/dp_path, sk_path = ceil(T*I/G), dp_path = ceil(T*gsu/slots)*ceil(I/gsu)"
    },
    "provenance": [
     {
@@ -1343,7 +1367,7 @@
    "kind": "perf",
    "sign": "+",
    "magnitude": {
-    "form": "d_saturated = (f_split+1)*c_fix/dp_path"
+    "form": "fix = c_fix iterations if a workgroup boundary falls inside a tile; traffic + 2*MT0*MT1*ws_bpe per inside boundary"
    },
    "provenance": [
     {
@@ -1359,12 +1383,54 @@
    "kind": "perf",
    "sign": "+",
    "magnitude": {
-    "form": "dT/T = theta*d_scaled + (1-theta)*d_saturated + sk_overhead",
+    "form": "t_work_sk = max(t_work*(sk_path+fix)/dp_path, traffic_sk/BW_tier); dT/T = (t_work_sk - t_work)/T_base",
     "params": [
-     "sk_overhead"
+     "t_fixed_us"
     ]
    },
-   "confidence": "low"
+   "provenance": [
+    {
+     "type": "derivation",
+     "at": "tools/graph_core.py:streamk_structure"
+    },
+    {
+     "type": "measurement",
+     "at": "data/feature_enable_p2_measured_gfx942.csv, data/feature_enable_p2_measured_gfx950.csv"
+    }
+   ],
+   "confidence": "medium"
+  },
+  {
+   "id": "perf:KERNEL_FIXED_LATENCY->TIME",
+   "src": "KERNEL_FIXED_LATENCY",
+   "dst": "TIME",
+   "kind": "perf",
+   "sign": "0",
+   "magnitude": {
+    "form": "dilutes every critical-path change by t_work/T_base",
+    "params": [
+     "t_fixed_us"
+    ]
+   }
+  },
+  {
+   "id": "perf:StreamK->SK_SETUP_COST",
+   "src": "StreamK",
+   "dst": "SK_SETUP_COST",
+   "kind": "perf",
+   "sign": "+",
+   "magnitude": {
+    "form": "ln(1 + sk_fixed_us/T_base)",
+    "params": [
+     "sk_fixed_us"
+    ]
+   },
+   "provenance": [
+    {
+     "type": "measurement",
+     "at": "notes/feature-enable.md 11.4 (gfx950 inert S0b/S0c +5..+8%: INERT FALSIFIED)"
+    }
+   ]
   },
   {
    "id": "perf:WorkQueueStealing->STEAL_BOUND",
@@ -1598,7 +1664,7 @@
     "r_ratio_gt": 1.0
    },
    "cost": {
-    "time": "PARTIAL_TILE_FIXUP + sk_overhead",
+    "time": "PARTIAL_TILE_FIXUP + SK_SETUP_COST",
     "contract": "WORKSPACE",
     "breaks": "ROW_UNIFORM, COL_UNIFORM (USO gate refuses)"
    },

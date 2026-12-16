@@ -70,8 +70,13 @@ ARCH = {
         "dram_gbs": 5300.0, "bus_bits": 8192, "mall_mb": 256, "l2_mb": 32,
         "channels": 128, "granule": 256, "xcd": 8,
         "cu_fill_bytes_per_clk": 64,
+        # Cache tiers (Stream-K BW_SATURATION floor): L2 4 MB per XCD at 128 B/clk x 16
+        # channels per XCD (CDNA3 white paper) -> 8 x 2 KB x 2.1 GHz = 34.4 TB/s; Infinity
+        # Cache peak 17.2 TB/s (CDNA3 white paper).
+        "l2_mb_per_xcd": 4, "l2_tbs": 34.4, "mall_tbs": 17.2,
         "provenance": "AMD MI300X data sheet (dense TFLOPs, 5.3 TB/s HBM3, 256 MB Infinity "
-                      "Cache, 304 CUs, 8 XCDs; 8 stacks x 16 channels); granule = hypothesis",
+                      "Cache, 304 CUs, 8 XCDs; 8 stacks x 16 channels); CDNA3 white paper "
+                      "(L2 and Infinity Cache bandwidth); granule = hypothesis",
     },
     "gfx950": {
         "label": "CDNA4, MI355X class",
@@ -81,8 +86,12 @@ ARCH = {
         "dram_gbs": 8000.0, "bus_bits": 8192, "mall_mb": 256, "l2_mb": 32,
         "channels": 128, "granule": 256, "xcd": 8,
         "cu_fill_bytes_per_clk": 64,
+        # HYPOTHESIS: CDNA3 per-XCD L2 width and Infinity Cache peak carried over (4 MB L2 per
+        # XCD is public; the two bandwidths are not confirmed for CDNA4).
+        "l2_mb_per_xcd": 4, "l2_tbs": 39.3, "mall_tbs": 17.2,
         "provenance": "AMD MI355X data sheet (dense TFLOPs, 8 TB/s HBM3E, 256 MB Infinity "
-                      "Cache, 256 CUs, 8 XCDs); granule = hypothesis",
+                      "Cache, 256 CUs, 8 XCDs); L2/MALL bandwidths = hypothesis (CDNA3 "
+                      "values); granule = hypothesis",
     },
     "gfx1260": {
         "label": "TEMPLATE: numbers unknown until public; fill from the spec sheet",
@@ -105,7 +114,8 @@ PRIOR_CONSTANTS = {
                               "phase-locked)", "provenance": "prior: order of magnitude of the "
                    "su0 cost at decode tokens (notes/su0-retune.md Task 4b)"},
     "rho0": {"value": 2.0, "unit": "T_mem/T_comp",
-             "meaning": "memory-boundness balance point of phi(rho)=rho^2/(rho^2+rho0^2)",
+             "meaning": "roofline knee: camping inflates T_mem only, r = rho/rho0 = achieved "
+                        "T_mem/T_comp (rho from public peaks)",
              "provenance": "prior: roofline knee (rho=1) scaled by the peak-vs-achieved gap"},
     "I0": {"value": 64.0, "unit": "mainloop iterations",
            "meaning": "phase-lock decay: sigma(I)=I0/(I0+I) is the fraction of the loop in which "
@@ -125,9 +135,16 @@ PRIOR_CONSTANTS = {
                       "meaning": "per-split overhead of a K-split (prologue/epilogue, partial "
                                  "store) as a fraction of base time per extra split",
                       "provenance": "prior: 0"},
-    "sk_overhead": {"value": 0.0, "unit": "fraction",
-                    "meaning": "fixed relative overhead of the persistent Stream-K kernel",
+    "sk_fixed_us": {"value": 0.0, "unit": "us",
+                    "meaning": "fixed per-launch cost of the Stream-K kernel over the "
+                               "data-parallel one (flag/partials setup, persistent loop)",
                     "provenance": "prior: 0"},
+    "t_fixed_us": {"value": 5.5, "unit": "us",
+                   "meaning": "part of a measured kernel time that does not scale with the "
+                              "critical path (launch, first-load and store latency)",
+                   "provenance": "prior: measured single-tile single-iteration kernels on "
+                                 "gfx950 (cells 6 and 7: 5.5 and 5.6 us, notes/feature-enable.md "
+                                 "section 11.4)"},
     "ws_atomic": {"value": 0.0, "unit": "fraction",
                   "meaning": "queue/steal atomic cost of WorkQueueStealing",
                   "provenance": "prior: 0 (notes/streamk-graph-edit.md section 5 bound)"},
@@ -382,8 +399,10 @@ V2_NODES = [
     _node("PHASE_LOCK", "mechanism", symbol="sigma", expr="sigma = I0/(I0 + iters_per_wg)"),
     _node("MEMORY_BOUNDNESS", "mechanism", symbol="phi", expr="phi = rho^2/(rho^2+rho0^2)"),
     _node("CHANNEL_CAMPING", "mechanism",
-          expr="dlnT = ln(1 + kappa_camp * phi * sigma * h(D_g)), h(D)=(C/D-1)/(C-1)"),
-    _node("WG_SPAN_PENALTY", "mechanism", expr="dlnT = ln(1 + kappa_local * phi * h(D_l))"),
+          expr="dlnT = ln(smax(r*(1 + kappa_camp*sigma*h(D_g)), 1)/smax(r, 1)), r = rho/rho0, "
+               "h(D)=(C/D-1)/(C-1), smax = 4-norm"),
+    _node("WG_SPAN_PENALTY", "mechanism",
+          expr="dlnT = ln(smax(r*(1 + kappa_local*h(D_l)), 1)/smax(r, 1))"),
     _node("REDUCTION_TRAFFIC", "mechanism",
           expr="bytes = 2*g*M*N*acc_bpe; dlnT = ln(1 + reduce_eff*bytes/BW/T_base)"),
     _node("EXTRA_LAUNCH", "mechanism", expr="dlnT = ln(1 + launch_us/T_base)"),
@@ -394,7 +413,12 @@ V2_NODES = [
     _node("PARTIAL_TILE_FIXUP", "mechanism",
           expr="c_fix = 2*MT0*MT1*ws_bpe/((MT0+MT1)*DU*bpe) per split tile"),
     _node("BW_SATURATION", "mechanism",
-          expr="theta = 1 - min(1, active_wg/cu_sat), cu_sat = DRAM BW/(fill B/clk * clk)"),
+          expr="floor: t_work_edit >= traffic_edit / BW_tier; tier = smallest of L2 (per XCD), "
+               "MALL, DRAM holding the A+B working set; traffic = tile panel bytes (L2/MALL) or "
+               "compulsory bytes (DRAM)"),
+    _node("KERNEL_FIXED_LATENCY", "mechanism",
+          expr="t_work = T_base - t_fixed_us: only the work part scales with the critical path"),
+    _node("SK_SETUP_COST", "mechanism", expr="dT = sk_fixed_us per launch"),
     _node("QUEUE_ATOMIC", "mechanism", expr="ws_atomic per launch"),
     _node("STEAL_BOUND", "mechanism", expr="|gain| <= 1/ceil(T/G) (notes/streamk-graph-edit.md 5)"),
     _node("POW2_K_ALIAS", "mechanism", empirical=True,
@@ -524,11 +548,12 @@ V2_EDGES = [
           confidence="high"),
     _edge("perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING", "CHANNEL_DIVERSITY", "CHANNEL_CAMPING", "perf",
           sign="-", magnitude={"form": "h(D_g) = (C/D_g - 1)/(C - 1)", "params": ["channels"]},
-          regime={"memory_bound": "phi(rho) > 0"},
+          regime={"memory_bound": "r = rho/rho0 near or above 1"},
           provenance=[{"type": "derivation", "at": "notes/graph-core.md section 3"}],
           confidence="medium"),
     _edge("perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING", "MEMORY_BOUNDNESS", "CHANNEL_CAMPING", "perf",
-          sign="+", magnitude={"form": "phi(rho) = rho^2/(rho^2+rho0^2)", "params": ["rho0"]},
+          sign="+", magnitude={"form": "ln(smax(r*(1+x),1)/smax(r,1)), r = rho/rho0 (roofline max, "
+                                       "4-norm)", "params": ["rho0"]},
           provenance=[{"type": "derivation", "at": "public roofline"}], confidence="medium"),
     _edge("perf:PHASE_LOCK->CHANNEL_CAMPING", "PHASE_LOCK", "CHANNEL_CAMPING", "perf", sign="+",
           magnitude={"form": "sigma(I) = I0/(I0+I)", "params": ["I0"]},
@@ -558,15 +583,29 @@ V2_EDGES = [
     _edge("perf:EXTRA_LAUNCH->TIME", "EXTRA_LAUNCH", "TIME", "perf", sign="+"),
     _edge("perf:SPLIT_OVERHEAD->TIME", "SPLIT_OVERHEAD", "TIME", "perf", sign="+"),
     _edge("perf:StreamK->TAIL_WAVE_FILL", "StreamK", "TAIL_WAVE_FILL", "perf", sign="-",
-          magnitude={"form": "d_scaled = (sk_path + c_fix)/dp_path - 1"},
+          magnitude={"form": "path_ratio = (sk_path + fix)/dp_path, sk_path = ceil(T*I/G), "
+                             "dp_path = ceil(T*gsu/slots)*ceil(I/gsu)"},
           provenance=[{"type": "derivation", "at": "tools/feature_enable.py:578-715"}],
           confidence="medium"),
     _edge("perf:StreamK->PARTIAL_TILE_FIXUP", "StreamK", "PARTIAL_TILE_FIXUP", "perf", sign="+",
-          magnitude={"form": "d_saturated = (f_split+1)*c_fix/dp_path"},
+          magnitude={"form": "fix = c_fix iterations if a workgroup boundary falls inside a "
+                             "tile; traffic + 2*MT0*MT1*ws_bpe per inside boundary"},
           provenance=[{"type": "derivation", "at": "tools/feature_enable.py:677-690"}]),
     _edge("perf:BW_SATURATION->TIME", "BW_SATURATION", "TIME", "perf", sign="+",
-          magnitude={"form": "dT/T = theta*d_scaled + (1-theta)*d_saturated + sk_overhead",
-                     "params": ["sk_overhead"]}, confidence="low"),
+          magnitude={"form": "t_work_sk = max(t_work*(sk_path+fix)/dp_path, traffic_sk/BW_tier);"
+                             " dT/T = (t_work_sk - t_work)/T_base",
+                     "params": ["t_fixed_us"]},
+          provenance=[{"type": "derivation", "at": "tools/graph_core.py:streamk_structure"},
+                      {"type": "measurement", "at": "data/feature_enable_p2_measured_gfx942.csv, "
+                                                    "data/feature_enable_p2_measured_gfx950.csv"}],
+          confidence="medium"),
+    _edge("perf:KERNEL_FIXED_LATENCY->TIME", "KERNEL_FIXED_LATENCY", "TIME", "perf", sign="0",
+          magnitude={"form": "dilutes every critical-path change by t_work/T_base",
+                     "params": ["t_fixed_us"]}),
+    _edge("perf:StreamK->SK_SETUP_COST", "StreamK", "SK_SETUP_COST", "perf", sign="+",
+          magnitude={"form": "ln(1 + sk_fixed_us/T_base)", "params": ["sk_fixed_us"]},
+          provenance=[{"type": "measurement", "at": "notes/feature-enable.md 11.4 (gfx950 inert "
+                                                    "S0b/S0c +5..+8%: INERT FALSIFIED)"}]),
     _edge("perf:WorkQueueStealing->STEAL_BOUND", "WorkQueueStealing", "STEAL_BOUND", "perf",
           sign="-", magnitude={"form": "|gain| <= 1/ceil(T/G); 0 on an idle machine"},
           provenance=[{"type": "derivation", "at": "notes/streamk-graph-edit.md section 5"}]),
@@ -631,7 +670,7 @@ V2_EDGES = [
     _edge("sub:StreamK~GlobalSplitU", "StreamK", "GlobalSplitU", "substitution",
           duty="TAIL_WAVE_FILL", edit="add_node(StreamK)",
           regime={"r_ratio_gt": 1.0},
-          cost={"time": "PARTIAL_TILE_FIXUP + sk_overhead", "contract": "WORKSPACE",
+          cost={"time": "PARTIAL_TILE_FIXUP + SK_SETUP_COST", "contract": "WORKSPACE",
                 "breaks": "ROW_UNIFORM, COL_UNIFORM (USO gate refuses)"},
           admissible=True,
           provenance=[{"type": "measurement", "at": "notes/feature-enable.md section 11 S4 r table"}],
@@ -810,10 +849,12 @@ def apply_edit(cell, ops, graph=None):
             node = args[0]
             if node == "USO":
                 c["uso"] = int(kw.get("mode", 1))
-            elif node in ("StripA", "PanelPitchA", "PanelPitchB"):
+            elif node in ("StripA", "PanelPitchA"):
                 c["layoutA"] = node
                 if "pitch" in kw:
                     c["panel_pitch"] = kw["pitch"]
+            elif node == "PanelPitchB":
+                c["layoutB"] = node              # B (activation) pitch pad; A layout untouched
             elif node == "SummationSplit":
                 c["GSU"] = int(kw.get("g", kw.get("GSU", 4)))
                 c["GSUC"] = int(kw.get("GSUC", 0))
@@ -840,8 +881,10 @@ def apply_edit(cell, ops, graph=None):
                 c["SU"] = 0
             elif node == "USO":
                 c["uso"] = 0
-            elif node in ("StripA", "PanelPitchA", "PanelPitchB"):
+            elif node in ("StripA", "PanelPitchA"):
                 c["layoutA"] = "natural"
+            elif node == "PanelPitchB":
+                c["layoutB"] = "natural"
             elif node == "StreamK":
                 c["TPS"] = "DP"
             elif node == "WorkQueueStealing":
@@ -1054,28 +1097,47 @@ def mechanism_state(cell, k):
 
 
 def phi(rho, rho0):
+    """Legacy smooth memory-boundness weight (kept for reference; not used by log_cost)."""
     return rho * rho / (rho * rho + rho0 * rho0) if rho > 0 else 0.0
+
+
+SMAX_P = 4.0          # smoothness of the roofline max (fixed, not fitted)
+
+
+def _smax(a, b, p=SMAX_P):
+    return (a ** p + b ** p) ** (1.0 / p)
+
+
+def roof_log(r, x):
+    """ln of the roofline time ratio when the memory time grows by (1+x): r = T_mem/T_comp."""
+    if r <= 0 or x == 0:
+        return 0.0
+    return math.log(_smax(r * (1.0 + x), 1.0) / _smax(r, 1.0))
 
 
 def sigma(iters, I0):
     return I0 / (I0 + iters) if I0 > 0 else 1.0
 
 
-def log_cost(cell, k, base_us=None):
+def log_cost(cell, k, base_us=None, st=None):
     """Sum of mechanism log-time contributions for a cell: {mechanism: dlnT, ...}.
 
     Only mechanisms that DIFFER between two cells matter for a delta, so absolute levels are
     irrelevant; each term is the mechanism's inflation over its ideal (no camping, no split...).
+    `st` (mechanism_state) may be precomputed: it depends on structure only, never on k.
     """
-    st = mechanism_state(cell, k)
+    if st is None:
+        st = mechanism_state(cell, k)
     rg = st["regime"]
-    ph = phi(rg["rho"], k["rho0"])
+    r = rg["rho"] / k["rho0"]
     sg = sigma(st["iters_per_wg"], k["I0"])
     out = {}
     hg = st["w_A"] * h_camp(st["D_g"], st["C"]) + (1 - st["w_A"]) * h_camp(st["D_g_B"], st["C"])
     hl = st["w_A"] * h_camp(st["D_l"], st["C"]) + (1 - st["w_A"]) * h_camp(st["D_l_B"], st["C"])
-    out["CHANNEL_CAMPING"] = math.log1p(k["kappa_camp"] * ph * sg * hg)
-    out["WG_SPAN_PENALTY"] = math.log1p(max(0.0, k["kappa_local"]) * ph * hl)
+    # Roofline form: camping inflates only the memory time, T = smax(T_mem*(1+x), T_comp);
+    # r = rho/rho0 places the knee (rho from public peaks; rho0 absorbs achievable-vs-peak).
+    out["CHANNEL_CAMPING"] = roof_log(r, k["kappa_camp"] * sg * hg)
+    out["WG_SPAN_PENALTY"] = roof_log(r, max(0.0, k["kappa_local"]) * hl)
     t_base = base_us or cell.get("base_us") or rg["t_est_us"]
     g = st["g"]
     a = arch_of(cell)
@@ -1098,36 +1160,97 @@ def log_cost(cell, k, base_us=None):
         out["PACKING_COST"] = math.log1p(2.0 * rg["a_bytes"] / (a["dram_gbs"] * 1e3) / t_base)
     else:
         out["PACKING_COST"] = 0.0
-    if cell.get("layoutA") == "PanelPitchB":
+    if cell.get("layoutB") == "PanelPitchB":
         out["PANEL_B"] = 0.0      # falsified node: no structural gain modeled
     return out, st
 
 
-def streamk_delta(cell, k):
-    """Stream-K (and work-queue / stealing) delta from the feature-enable structural model."""
+def _tier(cell, working_set_bytes):
+    """Smallest memory tier that holds the A+B working set: (name, bandwidth in B/us)."""
+    a = arch_of(cell)
+    l2 = a.get("l2_mb_per_xcd")
+    if l2 and a.get("l2_tbs") and working_set_bytes <= l2 * 2 ** 20:
+        return "L2", a["l2_tbs"] * 1e6
+    if a.get("mall_tbs") and working_set_bytes <= (a.get("mall_mb") or 0) * 2 ** 20:
+        return "MALL", a["mall_tbs"] * 1e6
+    return "DRAM", a["dram_gbs"] * 1e3
+
+
+def streamk_structure(cell):
+    """Structural Stream-K quantities (no constants).
+
+    Decomposition from feature_enable.predict_entry (tiles, iters, resolved incumbent GSU
+    including auto-GSU, the host grid rule, c_fix); then the graph-v2 pieces:
+      * dp_path / sk_path: per-workgroup critical paths in mainloop iterations;
+      * fix: c_fix iterations on the critical path only when a workgroup boundary falls INSIDE
+        a tile (j*L mod iters != 0); with iters == 1 nothing is split;
+      * traffic: tile-panel bytes T*I*(MT0+MT1)*DU*bpe from an L2/MALL tier, compulsory A+B
+        bytes from DRAM; Stream-K adds 2*MT0*MT1*ws_bpe per split boundary, the incumbent's
+        GSU split pays 2*T*g*MT0*MT1*acc_bpe that the StreamK clamp (GSU := 1) removes.
+    """
     sys.path.insert(0, HERE)
     import feature_enable as fe                                # noqa: E402  (tools/)
     a = arch_of(cell)
     M, N, K = int(cell["M"]), int(cell["N"]), int(cell["K"])
     B = int(cell.get("batch", 1) or 1)
-    sol = {"mt0": int(cell["MT0"]), "mt1": int(cell["MT1"]), "depthu": int(cell["DU"]),
-           "gsu": cell.get("GSU_inc", 1), "occupancy": cell.get("occupancy", 1)}
+    mt0, mt1, du = int(cell["MT0"]), int(cell["MT1"]), int(cell["DU"])
+    sol = {"mt0": mt0, "mt1": mt1, "depthu": du,
+           "gsu": cell.get("GSU_inc", cell.get("GSU", 1)) or 1,
+           "occupancy": cell.get("occupancy", 1)}
     bpe = BPE.get(dtype_of(cell), 2)
     pe = fe.predict_entry(M, N, B, K, sol, a["cu"], bpe, 4, 1 << 40, 0.01, bpe_compute=4)
     if pe is None:
         return None
-    ds, dsat = pe["delta_scaled"], pe["delta_saturated"]
-    clk = a["clock_ghz"]
-    cu_sat = a["dram_gbs"] / (a["cu_fill_bytes_per_clk"] * clk)
-    active = min(a["cu"], pe["tiles"] * max(1, pe["gsu_eff"]))
-    theta = 1.0 - min(1.0, active / cu_sat)
-    d = theta * ds + (1.0 - theta) * dsat
-    if pe["stratum"].startswith("S0"):
-        d = 0.0
-    d += k["sk_overhead"]
-    if cell.get("WQS"):
+    T, I, G = pe["tiles"], pe["iters"], pe["sk_grid"]
+    g_inc = max(1, int(pe["gsu_eff"]))
+    slots = a["cu"] * max(1, int(sol["occupancy"] or 1))
+    dp_path = math.ceil(T * g_inc / slots) * math.ceil(I / g_inc)
+    whole = pe["stratum"].startswith(("S0", "S4w")) or G == T
+    ws_bpe = pe.get("ws_bpe", 4)
+    c_fix = (2.0 * mt0 * mt1 * ws_bpe) / ((mt0 + mt1) * du * bpe)
+    if whole:
+        sk_path, n_inside, fix = math.ceil(T / slots) * I, 0, 0.0
+    else:
+        L = math.ceil(T * I / G)
+        sk_path = L
+        n_inside = sum(1 for j in range(1, G) if j * L < T * I and (j * L) % I)
+        fix = c_fix if n_inside else 0.0
+    ws = (M * K + N * K) * bpe * B
+    tier, bw = _tier(cell, ws)
+    panel = T * I * (mt0 + mt1) * du * bpe
+    fix_bytes = n_inside * 2.0 * mt0 * mt1 * ws_bpe
+    red_inc = 2.0 * T * g_inc * mt0 * mt1 * 4 if g_inc > 1 else 0.0
+    traffic_sk = (ws if tier == "DRAM" else panel) + fix_bytes
+    traffic_inc = (ws if tier == "DRAM" else panel) + red_inc
+    return {"dp_path": dp_path, "sk_path": sk_path, "fix": fix, "n_inside": n_inside,
+            "whole": whole, "tier": tier, "bw_tier_Bpus": bw, "traffic_sk": traffic_sk,
+            "traffic_inc": traffic_inc, "path_ratio": (sk_path + fix) / dp_path,
+            "t_est_us": regime(cell)["t_est_us"], **pe}
+
+
+def streamk_from_structure(sk, k, wqs=False, base_us=None):
+    """Relative time change of the Stream-K edit from its structure and the measured base.
+
+    t_work = T_base - t_fixed_us scales with the critical path, floored by the tier bandwidth
+    (BW_SATURATION); the Stream-K launch adds sk_fixed_us; stealing adds ws_atomic."""
+    t_base = base_us or (sk["t_est_us"] + k["t_fixed_us"])
+    work = max(0.05 * t_base, t_base - k["t_fixed_us"])
+    t_sk = max(work * sk["path_ratio"], sk["traffic_sk"] / sk["bw_tier_Bpus"])
+    if sk["whole"] and sk["dp_path"] == sk["sk_path"]:
+        t_sk = work                                      # same decomposition: inert
+    d = (t_sk - work + k["sk_fixed_us"]) / t_base
+    if wqs:
         d += k["ws_atomic"]
-    return {"delta": d, "theta": theta, "cu_sat": cu_sat, "active": active, **pe}
+    return d
+
+
+def streamk_delta(cell, k, base_us=None):
+    """Stream-K (and work-queue / stealing) delta from the graph-v2 structural model."""
+    sk = streamk_structure(cell)
+    if sk is None:
+        return None
+    return {"delta": streamk_from_structure(sk, k, bool(cell.get("WQS")),
+                                            base_us or cell.get("base_us")), **sk}
 
 
 def predict(base_cell, ops, k=None, base_us=None, graph=None):
@@ -1140,13 +1263,14 @@ def predict(base_cell, ops, k=None, base_us=None, graph=None):
     edited, trace, refusals = apply_edit(base_cell, ops, graph)
     paths = []
     if edited.get("TPS") == "SK" and base_cell.get("TPS", "DP") != "SK":
-        sk = streamk_delta(edited, k)
+        sk = streamk_delta(edited, k, base_us)
         if sk is None:
             return {"delta_pct": None, "error": "streamk model undefined", "closure": trace}
         d = sk["delta"]
-        paths.append(("add_node(StreamK) -> TAIL_WAVE_FILL/PARTIAL_TILE_FIXUP -> BW_SATURATION "
-                      f"-> TIME (theta={sk['theta']:.2f}, scaled={sk['delta_scaled']:+.3f}, "
-                      f"saturated={sk['delta_saturated']:+.3f}, stratum={sk['stratum'][:3]})",
+        paths.append(("add_node(StreamK) -> [clamp GSU:=1] -> TAIL_WAVE_FILL (path "
+                      f"{sk['dp_path']}->{sk['sk_path']}) + PARTIAL_TILE_FIXUP ({sk['n_inside']} "
+                      f"split boundaries) -> BW_SATURATION ({sk['tier']} floor) -> "
+                      f"KERNEL_FIXED_LATENCY -> TIME (stratum={sk['stratum'][:3]})",
                       math.log1p(max(-0.99, d))))
         dlog = math.log1p(max(-0.99, d))
         return {"delta_pct": 100 * math.expm1(dlog), "dlog": dlog, "paths": paths,
@@ -1184,7 +1308,7 @@ def _path_text(m, sb, se, ops):
         chain = (f"S {sb['S']}->{se['S']}, S_p {sb['S_panel']}->{se['S_panel']}, "
                  f"R {sb['R']}, G {sb['G']}->{se['G']} => D_g {sb['D_g']}->{se['D_g']}")
         return (f"[{opstr}] -> K_START_SPREAD/TILE_PHASE_SPREAD/ROW_CHUNK_SPAN -> CHANNEL_DIVERSITY"
-                f" ({chain}) -> CHANNEL_CAMPING (x phi(rho={sb['rho']:.2f}) x sigma(I="
+                f" ({chain}) -> CHANNEL_CAMPING (roofline rho={sb['rho']:.2f}, sigma(I="
                 f"{se['iters_per_wg']})) -> TIME")
     if m == "WG_SPAN_PENALTY":
         return f"[{opstr}] -> ROW_CHUNK_SPAN -> WG_CHANNEL_SPAN (D_l {sb['D_l']}->{se['D_l']}) -> TIME"

@@ -1,0 +1,178 @@
+{
+ "schema": "polymorphic-tensile/graph-v2-constants/1",
+ "generated_by": "tools/graph_core_eval.py (all-data fit)",
+ "tau": 0.01,
+ "loss": "soft_l1 on (pred-meas)/sqrt(noise^2+tau^2), log time ratio",
+ "n_rows": 855,
+ "constants": {
+  "kappa_camp": {
+   "value": 0.29171859732506145,
+   "fitted": true,
+   "informed_by_cases": [
+    "column_mode",
+    "layout_remap",
+    "option_b",
+    "stride_shift",
+    "su_removal"
+   ],
+   "bounds": [
+    0.0,
+    5.0
+   ],
+   "unit": "fractional slowdown",
+   "meaning": "max time inflation from channel camping (D=1, fully memory-bound, phase-locked)",
+   "provenance": "prior: order of magnitude of the su0 cost at decode tokens (notes/su0-retune.md Task 4b)"
+  },
+  "rho0": {
+   "value": 1.469907265250564,
+   "fitted": true,
+   "informed_by_cases": [
+    "column_mode",
+    "layout_remap",
+    "option_b",
+    "su_removal"
+   ],
+   "bounds": [
+    0.05,
+    50.0
+   ],
+   "unit": "T_mem/T_comp",
+   "meaning": "roofline knee: camping inflates T_mem only, r = rho/rho0 = achieved T_mem/T_comp (rho from public peaks)",
+   "provenance": "prior: roofline knee (rho=1) scaled by the peak-vs-achieved gap"
+  },
+  "I0": {
+   "value": 8191.999998444657,
+   "fitted": true,
+   "informed_by_cases": [
+    "column_mode",
+    "layout_remap",
+    "option_b",
+    "su_removal"
+   ],
+   "bounds": [
+    1.0,
+    8192.0
+   ],
+   "unit": "mainloop iterations",
+   "meaning": "phase-lock decay: sigma(I)=I0/(I0+I) is the fraction of the loop in which workgroups launched together stay K-aligned",
+   "provenance": "prior: one DepthU-64 sweep of K=4096"
+  },
+  "kappa_local": {
+   "value": 0.12283620696530667,
+   "fitted": true,
+   "informed_by_cases": [
+    "layout_remap"
+   ],
+   "bounds": [
+    0.0,
+    2.0
+   ],
+   "unit": "fractional slowdown",
+   "meaning": "per-workgroup channel-span penalty (a workgroup whose per-iteration A chunk sits on few channels)",
+   "provenance": "prior: 0 (identifiable only from layout edits)"
+  },
+  "launch_us": {
+   "value": 3.6282094796140644e-10,
+   "fitted": true,
+   "informed_by_cases": [
+    "option_b"
+   ],
+   "bounds": [
+    0.0,
+    200.0
+   ],
+   "unit": "us",
+   "meaning": "cost of one extra kernel launch (option B post-GSU reduction)",
+   "provenance": "prior: typical HIP launch gap"
+  },
+  "reduce_eff": {
+   "value": 1.0,
+   "fitted": false,
+   "informed_by_cases": [],
+   "bounds": null,
+   "unit": "x DRAM time",
+   "meaning": "multiplier on the structural partials traffic 2*g*M*N*acc_bpe/BW",
+   "provenance": "prior: 1 (pure bytes)"
+  },
+  "split_wg_cost": {
+   "value": 0.03955426293241572,
+   "fitted": true,
+   "informed_by_cases": [
+    "option_b"
+   ],
+   "bounds": [
+    0.0,
+    2.0
+   ],
+   "unit": "fraction per extra split",
+   "meaning": "per-split overhead of a K-split (prologue/epilogue, partial store) as a fraction of base time per extra split",
+   "provenance": "prior: 0"
+  },
+  "sk_fixed_us": {
+   "value": 0.09393502252142782,
+   "fitted": true,
+   "informed_by_cases": [
+    "streamk"
+   ],
+   "bounds": [
+    -2.0,
+    10.0
+   ],
+   "unit": "us",
+   "meaning": "fixed per-launch cost of the Stream-K kernel over the data-parallel one (flag/partials setup, persistent loop)",
+   "provenance": "prior: 0"
+  },
+  "t_fixed_us": {
+   "value": 8.175237575098128,
+   "fitted": true,
+   "informed_by_cases": [
+    "streamk"
+   ],
+   "bounds": [
+    0.0,
+    9.0
+   ],
+   "unit": "us",
+   "meaning": "part of a measured kernel time that does not scale with the critical path (launch, first-load and store latency)",
+   "provenance": "prior: measured single-tile single-iteration kernels on gfx950 (cells 6 and 7: 5.5 and 5.6 us, notes/feature-enable.md section 11.4)"
+  },
+  "ws_atomic": {
+   "value": 0.010100961740376837,
+   "fitted": true,
+   "informed_by_cases": [
+    "work_stealing"
+   ],
+   "bounds": [
+    -0.2,
+    0.3
+   ],
+   "unit": "fraction",
+   "meaning": "queue/steal atomic cost of WorkQueueStealing",
+   "provenance": "prior: 0 (notes/streamk-graph-edit.md section 5 bound)"
+  },
+  "pow2_alias": {
+   "value": 0.004729138143729545,
+   "fitted": true,
+   "informed_by_cases": [
+    "stride_shift",
+    "su_removal"
+   ],
+   "bounds": [
+    -0.3,
+    0.6
+   ],
+   "unit": "fraction",
+   "meaning": "empirical stagger cost at compute-bound power-of-two K*bpe",
+   "provenance": "empirical edge; magnitude only from measurements in the training fold (notes/su0-retune.md E3a)"
+  },
+  "eff_est": {
+   "value": 0.7,
+   "fitted": false,
+   "informed_by_cases": [],
+   "bounds": null,
+   "unit": "fraction of roofline",
+   "meaning": "only used to estimate a base time when none is measured",
+   "provenance": "prior"
+  }
+ }
+}

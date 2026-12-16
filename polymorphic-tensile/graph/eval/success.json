@@ -1,0 +1,4518 @@
+{
+ "column_mode": {
+  "constants": {
+   "kappa_camp": 0.2832907481364789,
+   "rho0": 1.4782741798716197,
+   "I0": 8191.999999360816,
+   "kappa_local": 0.12281071519222053,
+   "launch_us": 1.2236049905186282e-08,
+   "split_wg_cost": 0.03955768544345001,
+   "sk_fixed_us": 0.09393500835305901,
+   "t_fixed_us": 8.175237569870683,
+   "ws_atomic": 0.010100961806828663,
+   "pow2_alias": 0.004721768372518335
+  },
+  "result": [
+   {
+    "cell": "llama3-70b-gateup/128/f16/",
+    "requirement": "col",
+    "trigger_pred": 11.787217623586145,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -4.767727746770448
+     ],
+     [
+      "add_node(USO,mode=2)",
+      0.0
+     ],
+     [
+      "add_node(PanelPitchA)",
+      0.05135750471039202
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      23.005998351979677
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 1.41,
+     "add_node(USO,mode=2)": 2.983
+    },
+    "measured_best": "none(USO only)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": 0.0,
+    "meas_rewire": 2.983
+   },
+   {
+    "cell": "llama3-70b-gateup/128/f16/10660",
+    "requirement": "col",
+    "trigger_pred": 0.0,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -27.810161908698394
+     ],
+     [
+      "add_node(USO,mode=2)",
+      -19.99703175556814
+     ],
+     [
+      "add_node(PanelPitchA)",
+      -19.911197006162563
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      10.045778750957101
+     ]
+    ],
+    "measured": {
+     "none(USO only)": -1.261,
+     "add_node(USO,mode=2)": -32.633
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": -19.99703175556814,
+    "meas_rewire": -32.633
+   },
+   {
+    "cell": "llama3-70b-gateup/512/f16/",
+    "requirement": "col",
+    "trigger_pred": 1.3791406594953148,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -0.47563928607101247
+     ],
+     [
+      "add_node(USO,mode=2)",
+      0.0
+     ],
+     [
+      "add_node(PanelPitchA)",
+      0.0166633839213004
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      25.627314527228673
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 3.267,
+     "add_node(USO,mode=2)": 0.976
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": false,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": 0.0,
+    "meas_rewire": 0.976
+   },
+   {
+    "cell": "llama3-70b-gateup/512/f16/10555",
+    "requirement": "col",
+    "trigger_pred": 0.846596328593628,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -0.9984404633154882
+     ],
+     [
+      "add_node(USO,mode=2)",
+      -0.5252997090302403
+     ],
+     [
+      "add_node(PanelPitchA)",
+      -0.5087238578161931
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      21.07639088276753
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 3.4130000000000003,
+     "add_node(USO,mode=2)": 12.83
+    },
+    "measured_best": "none(USO only)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": -0.5252997090302403,
+    "meas_rewire": 12.83
+   },
+   {
+    "cell": "llama3-70b-q/128/f16/",
+    "requirement": "col",
+    "trigger_pred": 11.839433729417582,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -4.615865394680481
+     ],
+     [
+      "add_node(USO,mode=2)",
+      0.0
+     ],
+     [
+      "add_node(PanelPitchA)",
+      0.1787444258890325
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      22.33104627579869
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 9.613,
+     "add_node(USO,mode=2)": 0.22799999999999998
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": 0.0,
+    "meas_rewire": 0.22799999999999998
+   },
+   {
+    "cell": "llama3-70b-q/128/f16/10660",
+    "requirement": "col",
+    "trigger_pred": 0.0,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -27.619694789577547
+     ],
+     [
+      "add_node(USO,mode=2)",
+      -20.058300253945326
+     ],
+     [
+      "add_node(PanelPitchA)",
+      -19.75971044904126
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      9.686094818514928
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 0.356,
+     "add_node(USO,mode=2)": -37.737
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": -20.058300253945326,
+    "meas_rewire": -37.737
+   },
+   {
+    "cell": "llama3-70b-q/128/fp8/9477",
+    "requirement": "col",
+    "trigger_pred": 25.845971610904584,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -9.592949469398631
+     ],
+     [
+      "add_node(USO,mode=2)",
+      0.0
+     ],
+     [
+      "add_node(PanelPitchA)",
+      0.3865382867576317
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      63.57123180009238
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 12.89,
+     "add_node(USO,mode=2)": -0.109
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": 0.0,
+    "meas_rewire": -0.109
+   },
+   {
+    "cell": "llama3-70b-q/512/f16/",
+    "requirement": "col",
+    "trigger_pred": 1.6064180565943387,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -0.48757385921237945
+     ],
+     [
+      "add_node(USO,mode=2)",
+      0.0
+     ],
+     [
+      "add_node(PanelPitchA)",
+      0.0663691498438368
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      23.97503223724679
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 3.42,
+     "add_node(USO,mode=2)": -5.175
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": false,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": 0.0,
+    "meas_rewire": -5.175
+   },
+   {
+    "cell": "llama3-70b-q/512/f16/10555",
+    "requirement": "col",
+    "trigger_pred": 0.9839757236384633,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -1.0971883685110966
+     ],
+     [
+      "add_node(USO,mode=2)",
+      -0.6126013935548614
+     ],
+     [
+      "add_node(PanelPitchA)",
+      -0.5466388220478586
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      19.2063964120648
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 5.491,
+     "add_node(USO,mode=2)": 6.41
+    },
+    "measured_best": "none(USO only)",
+    "resolved": false,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": -0.6126013935548614,
+    "meas_rewire": 6.41
+   },
+   {
+    "cell": "llama3-8b-down/128/f16/",
+    "requirement": "col",
+    "trigger_pred": 25.26250229165774,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -9.009142277151579
+     ],
+     [
+      "add_node(USO,mode=2)",
+      0.0
+     ],
+     [
+      "add_node(PanelPitchA)",
+      0.7419294917262231
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      22.360612459673725
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 37.013,
+     "add_node(USO,mode=2)": -0.007000000000000001
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": 0.0,
+    "meas_rewire": -0.007000000000000001
+   },
+   {
+    "cell": "llama3-8b-down/128/f16/10660",
+    "requirement": "col",
+    "trigger_pred": 0.0,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -26.983567292932655
+     ],
+     [
+      "add_node(USO,mode=2)",
+      -19.73875457380019
+     ],
+     [
+      "add_node(PanelPitchA)",
+      -19.158731991316795
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      -4.976419356207073
+     ]
+    ],
+    "measured": {
+     "none(USO only)": -1.551,
+     "add_node(USO,mode=2)": -40.912
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": -19.73875457380019,
+    "meas_rewire": -40.912
+   },
+   {
+    "cell": "llama3-8b-down/128/fp8/9478",
+    "requirement": "col",
+    "trigger_pred": 11.889392839204005,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -4.438895245502973
+     ],
+     [
+      "add_node(USO,mode=2)",
+      0.0
+     ],
+     [
+      "add_node(PanelPitchA)",
+      0.3544737210894988
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      23.030614744536813
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 16.044,
+     "add_node(USO,mode=2)": -0.526
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": 0.0,
+    "meas_rewire": -0.526
+   },
+   {
+    "cell": "llama3-8b-down/512/f16/",
+    "requirement": "col",
+    "trigger_pred": 1.8145602219591384,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -0.4491370157053425
+     ],
+     [
+      "add_node(USO,mode=2)",
+      0.0
+     ],
+     [
+      "add_node(PanelPitchA)",
+      0.14477098216298945
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      13.675523793828216
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 3.1950000000000007,
+     "add_node(USO,mode=2)": -2.89
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": 0.0,
+    "meas_rewire": -2.89
+   },
+   {
+    "cell": "llama3-8b-down/512/f16/10555",
+    "requirement": "col",
+    "trigger_pred": 1.0683237429828825,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -1.1213217958390633
+     ],
+     [
+      "add_node(USO,mode=2)",
+      -0.6713372124926344
+     ],
+     [
+      "add_node(PanelPitchA)",
+      -0.5314239682997395
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      13.48615280114652
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 3.7159999999999997,
+     "add_node(USO,mode=2)": 0.893
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": false,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": -0.6713372124926344,
+    "meas_rewire": 0.893
+   },
+   {
+    "cell": "llama3-8b-down/64/bf8/1514",
+    "requirement": "col",
+    "trigger_pred": 0.0,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -15.99204256018852
+     ],
+     [
+      "add_node(USO,mode=2)",
+      -11.467326198777169
+     ],
+     [
+      "add_node(PanelPitchA)",
+      -11.291131627139897
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      0.48120066496705904
+     ]
+    ],
+    "measured": {
+     "none(USO only)": -0.003,
+     "add_node(USO,mode=2)": -37.098
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": -11.467326198777169,
+    "meas_rewire": -37.098
+   },
+   {
+    "cell": "llama3-8b-down/64/fp8/7886",
+    "requirement": "col",
+    "trigger_pred": 0.0,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -15.99204256018852
+     ],
+     [
+      "add_node(USO,mode=2)",
+      -11.467326198777169
+     ],
+     [
+      "add_node(PanelPitchA)",
+      -11.291131627139897
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      7.47512439840434
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 0.212,
+     "add_node(USO,mode=2)": -9.961
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": -11.467326198777169,
+    "meas_rewire": -9.961
+   },
+   {
+    "cell": "llama3-8b-down/64/fp8/9468",
+    "requirement": "col",
+    "trigger_pred": 0.0,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -15.99204256018852
+     ],
+     [
+      "add_node(USO,mode=2)",
+      -11.467326198777169
+     ],
+     [
+      "add_node(PanelPitchA)",
+      -11.291131627139897
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      0.4878738034259991
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 0.02,
+     "add_node(USO,mode=2)": -36.917
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": -11.467326198777169,
+    "meas_rewire": -36.917
+   },
+   {
+    "cell": "llama3-8b-gateup/128/f16/",
+    "requirement": "col",
+    "trigger_pred": 25.763200935644747,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -9.690899922226244
+     ],
+     [
+      "add_node(USO,mode=2)",
+      0.0
+     ],
+     [
+      "add_node(PanelPitchA)",
+      0.22065193255200732
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      57.833714469686726
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 46.987,
+     "add_node(USO,mode=2)": -0.22899999999999998
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": 0.0,
+    "meas_rewire": -0.22899999999999998
+   },
+   {
+    "cell": "llama3-8b-gateup/128/f16/10475",
+    "requirement": "col",
+    "trigger_pred": 25.763200935644747,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -9.690899922226244
+     ],
+     [
+      "add_node(USO,mode=2)",
+      0.0
+     ],
+     [
+      "add_node(PanelPitchA)",
+      0.22065193255200732
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      58.61228541349236
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 47.50299999999999,
+     "add_node(USO,mode=2)": 0.037
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": 0.0,
+    "meas_rewire": 0.037
+   },
+   {
+    "cell": "llama3-8b-gateup/128/f16/10660",
+    "requirement": "col",
+    "trigger_pred": 0.0,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -28.076492774617268
+     ],
+     [
+      "add_node(USO,mode=2)",
+      -20.357166910357154
+     ],
+     [
+      "add_node(PanelPitchA)",
+      -20.182785818972974
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      16.950018972501972
+     ]
+    ],
+    "measured": {
+     "none(USO only)": -0.976,
+     "add_node(USO,mode=2)": -35.1
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": -20.357166910357154,
+    "meas_rewire": -35.1
+   },
+   {
+    "cell": "llama3-8b-gateup/128/fp8/9477",
+    "requirement": "col",
+    "trigger_pred": 26.40248338111826,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -9.943772802568192
+     ],
+     [
+      "add_node(USO,mode=2)",
+      0.0
+     ],
+     [
+      "add_node(PanelPitchA)",
+      0.22815777764759737
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      73.96659502611953
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 6.462,
+     "add_node(USO,mode=2)": -0.001
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": 0.0,
+    "meas_rewire": -0.001
+   },
+   {
+    "cell": "llama3-8b-gateup/512/f16/",
+    "requirement": "col",
+    "trigger_pred": 1.8429667584720422,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -0.5926014496326616
+     ],
+     [
+      "add_node(USO,mode=2)",
+      0.0
+     ],
+     [
+      "add_node(PanelPitchA)",
+      0.044108044244994815
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      44.11891362988525
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 1.147,
+     "add_node(USO,mode=2)": -0.011
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": false,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": 0.0,
+    "meas_rewire": -0.011
+   },
+   {
+    "cell": "llama3-8b-gateup/512/f16/10555",
+    "requirement": "col",
+    "trigger_pred": 1.1284812722951658,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -1.2900000598997696
+     ],
+     [
+      "add_node(USO,mode=2)",
+      -0.7015560415392552
+     ],
+     [
+      "add_node(PanelPitchA)",
+      -0.657757439943466
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      43.23683134621296
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 0.799,
+     "add_node(USO,mode=2)": -3.612
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": -0.7015560415392552,
+    "meas_rewire": -3.612
+   },
+   {
+    "cell": "llama3-8b-kv/128/f16/",
+    "requirement": "col",
+    "trigger_pred": 26.62916971121716,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -6.519465474692754
+     ],
+     [
+      "add_node(USO,mode=2)",
+      0.0
+     ],
+     [
+      "add_node(PanelPitchA)",
+      2.903208967395332
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      48.16756364063458
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 75.49999999999999,
+     "add_node(USO,mode=2)": 13.309999999999999
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": 0.0,
+    "meas_rewire": 13.309999999999999
+   },
+   {
+    "cell": "llama3-8b-kv/128/f16/9950",
+    "requirement": "col",
+    "trigger_pred": 0.0,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -21.145187778486356
+     ],
+     [
+      "add_node(USO,mode=2)",
+      -20.8342822379028
+     ],
+     [
+      "add_node(PanelPitchA)",
+      -18.562542024129396
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      11.092754324484314
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 44.974,
+     "add_node(USO,mode=2)": -1.225
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": -20.8342822379028,
+    "meas_rewire": -1.225
+   },
+   {
+    "cell": "llama3-8b-kv/128/fp8/9491",
+    "requirement": "col",
+    "trigger_pred": 12.561764380360874,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -3.254920459762482
+     ],
+     [
+      "add_node(USO,mode=2)",
+      0.0
+     ],
+     [
+      "add_node(PanelPitchA)",
+      1.384357034703232
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      31.418309463865917
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 5.719,
+     "add_node(USO,mode=2)": -0.042
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": 0.0,
+    "meas_rewire": -0.042
+   },
+   {
+    "cell": "llama3-8b-kv/2048/f16/10132",
+    "requirement": "col",
+    "trigger_pred": 0.6252765952329487,
+    "ranked": [
+     [
+      "add_node(USO,mode=2)",
+      0.028800303029696828
+     ],
+     [
+      "add_node(StripA)",
+      0.2841611380931404
+     ],
+     [
+      "add_node(PanelPitchA)",
+      0.3820229564501121
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      36.571083644777836
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 12.394,
+     "add_node(USO,mode=2)": 8.272
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(USO,mode=2)",
+    "top_is_measured_best": true,
+    "pred_rewire": 0.028800303029696828,
+    "meas_rewire": 8.272
+   },
+   {
+    "cell": "llama3-8b-kv/512/bf8/1514",
+    "requirement": "col",
+    "trigger_pred": 10.069422292637682,
+    "ranked": [
+     [
+      "add_node(USO,mode=2)",
+      -0.5616354993697596
+     ],
+     [
+      "add_node(StripA)",
+      -0.31543952549256493
+     ],
+     [
+      "add_node(PanelPitchA)",
+      2.464230405358065
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      49.43917951568191
+     ]
+    ],
+    "measured": {
+     "none(USO only)": -0.946,
+     "add_node(USO,mode=2)": 1.134
+    },
+    "measured_best": "none(USO only)",
+    "resolved": true,
+    "graph_top": "add_node(USO,mode=2)",
+    "top_is_measured_best": false,
+    "pred_rewire": -0.5616354993697596,
+    "meas_rewire": 1.134
+   },
+   {
+    "cell": "llama3-8b-kv/512/f16/",
+    "requirement": "col",
+    "trigger_pred": 5.963930318385069,
+    "ranked": [
+     [
+      "add_node(USO,mode=2)",
+      0.0
+     ],
+     [
+      "add_node(StripA)",
+      0.0954652317663299
+     ],
+     [
+      "add_node(PanelPitchA)",
+      1.6186927529627582
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      37.63391628508677
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 58.382,
+     "add_node(USO,mode=2)": 0.602
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(USO,mode=2)",
+    "top_is_measured_best": true,
+    "pred_rewire": 0.0,
+    "meas_rewire": 0.602
+   },
+   {
+    "cell": "llama3-8b-kv/512/f16/10614",
+    "requirement": "col",
+    "trigger_pred": 3.4768827567072167,
+    "ranked": [
+     [
+      "add_node(USO,mode=2)",
+      -2.292913461720305
+     ],
+     [
+      "add_node(StripA)",
+      -2.212942571307414
+     ],
+     [
+      "add_node(PanelPitchA)",
+      -0.7248438173098279
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      17.15768899392639
+     ]
+    ],
+    "measured": {
+     "none(USO only)": -1.28,
+     "add_node(USO,mode=2)": -28.872999999999998
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(USO,mode=2)",
+    "top_is_measured_best": true,
+    "pred_rewire": -2.292913461720305,
+    "meas_rewire": -28.872999999999998
+   },
+   {
+    "cell": "llama3-8b-kv/512/fp8/7886",
+    "requirement": "col",
+    "trigger_pred": 10.069422292637682,
+    "ranked": [
+     [
+      "add_node(USO,mode=2)",
+      -0.5616354993697596
+     ],
+     [
+      "add_node(StripA)",
+      -0.31543952549256493
+     ],
+     [
+      "add_node(PanelPitchA)",
+      2.464230405358065
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      49.774143076007945
+     ]
+    ],
+    "measured": {
+     "none(USO only)": -0.9159999999999999,
+     "add_node(USO,mode=2)": 1.089
+    },
+    "measured_best": "none(USO only)",
+    "resolved": true,
+    "graph_top": "add_node(USO,mode=2)",
+    "top_is_measured_best": false,
+    "pred_rewire": -0.5616354993697596,
+    "meas_rewire": 1.089
+   },
+   {
+    "cell": "llama3-8b-kv/512/fp8/9468",
+    "requirement": "col",
+    "trigger_pred": 10.069422292637682,
+    "ranked": [
+     [
+      "add_node(USO,mode=2)",
+      -0.5616354993697596
+     ],
+     [
+      "add_node(StripA)",
+      -0.31543952549256493
+     ],
+     [
+      "add_node(PanelPitchA)",
+      2.464230405358065
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      49.946778454997244
+     ]
+    ],
+    "measured": {
+     "none(USO only)": -0.674,
+     "add_node(USO,mode=2)": 1.6920000000000002
+    },
+    "measured_best": "none(USO only)",
+    "resolved": true,
+    "graph_top": "add_node(USO,mode=2)",
+    "top_is_measured_best": false,
+    "pred_rewire": -0.5616354993697596,
+    "meas_rewire": 1.6920000000000002
+   },
+   {
+    "cell": "llama3-8b-kv/8192/f16/10132",
+    "requirement": "col",
+    "trigger_pred": 0.24193316204166315,
+    "ranked": [
+     [
+      "add_node(USO,mode=2)",
+      0.011082564334796707
+     ],
+     [
+      "add_node(StripA)",
+      0.19495323517789429
+     ],
+     [
+      "add_node(PanelPitchA)",
+      0.2082544527157948
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      38.559207229817375
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 6.3149999999999995,
+     "add_node(USO,mode=2)": 6.847
+    },
+    "measured_best": "none(USO only)",
+    "resolved": false,
+    "graph_top": "add_node(USO,mode=2)",
+    "top_is_measured_best": true,
+    "pred_rewire": 0.011082564334796707,
+    "meas_rewire": 6.847
+   },
+   {
+    "cell": "llama3-8b-q/128/f16/",
+    "requirement": "col",
+    "trigger_pred": 25.938639310600497,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -9.059671175536192
+     ],
+     [
+      "add_node(USO,mode=2)",
+      0.0
+     ],
+     [
+      "add_node(PanelPitchA)",
+      0.7632941902173229
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      65.29413441583996
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 29.364,
+     "add_node(USO,mode=2)": -1.8349999999999997
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": 0.0,
+    "meas_rewire": -1.8349999999999997
+   },
+   {
+    "cell": "llama3-8b-q/128/f16/10660",
+    "requirement": "col",
+    "trigger_pred": 0.0,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -27.677227216324425
+     ],
+     [
+      "add_node(USO,mode=2)",
+      -20.467636636774742
+     ],
+     [
+      "add_node(PanelPitchA)",
+      -19.865246531928708
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      21.54890179663865
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 0.341,
+     "add_node(USO,mode=2)": -18.225
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": -20.467636636774742,
+    "meas_rewire": -18.225
+   },
+   {
+    "cell": "llama3-8b-q/128/fp8/9478",
+    "requirement": "col",
+    "trigger_pred": 26.627633429393406,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -9.26842165889143
+     ],
+     [
+      "add_node(USO,mode=2)",
+      0.0
+     ],
+     [
+      "add_node(PanelPitchA)",
+      0.7897556689077989
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      61.457910002542334
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 37.924,
+     "add_node(USO,mode=2)": 0.449
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": 0.0,
+    "meas_rewire": 0.449
+   },
+   {
+    "cell": "llama3-8b-q/512/f16/",
+    "requirement": "col",
+    "trigger_pred": 2.4451129719565756,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -0.587119799729013
+     ],
+     [
+      "add_node(USO,mode=2)",
+      0.0
+     ],
+     [
+      "add_node(PanelPitchA)",
+      0.19547221500173517
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      36.95446455250672
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 11.119,
+     "add_node(USO,mode=2)": 9.229
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": false,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": 0.0,
+    "meas_rewire": 9.229
+   },
+   {
+    "cell": "llama3-8b-q/512/f16/10555",
+    "requirement": "col",
+    "trigger_pred": 1.4735668119178627,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -1.5071509030051218
+     ],
+     [
+      "add_node(USO,mode=2)",
+      -0.9239136315568802
+     ],
+     [
+      "add_node(PanelPitchA)",
+      -0.7318015010351882
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      40.06462052839409
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 2.169,
+     "add_node(USO,mode=2)": 2.668
+    },
+    "measured_best": "none(USO only)",
+    "resolved": false,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": -0.9239136315568802,
+    "meas_rewire": 2.668
+   },
+   {
+    "cell": "llama3-8b-q/64/bf8/1514",
+    "requirement": "col",
+    "trigger_pred": 0.0,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -29.987828205031963
+     ],
+     [
+      "add_node(USO,mode=2)",
+      -21.92356709600415
+     ],
+     [
+      "add_node(PanelPitchA)",
+      -21.586927138547267
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      5.630306995041855
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 3.206,
+     "add_node(USO,mode=2)": -43.64
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": -21.92356709600415,
+    "meas_rewire": -43.64
+   },
+   {
+    "cell": "llama3-8b-q/64/fp8/7886",
+    "requirement": "col",
+    "trigger_pred": 0.0,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -29.987828205031963
+     ],
+     [
+      "add_node(USO,mode=2)",
+      -21.92356709600415
+     ],
+     [
+      "add_node(PanelPitchA)",
+      -21.586927138547267
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      7.014543459796944
+     ]
+    ],
+    "measured": {
+     "none(USO only)": -0.682,
+     "add_node(USO,mode=2)": -22.106
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": -21.92356709600415,
+    "meas_rewire": -22.106
+   },
+   {
+    "cell": "llama3-8b-q/64/fp8/9468",
+    "requirement": "col",
+    "trigger_pred": 0.0,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -29.987828205031963
+     ],
+     [
+      "add_node(USO,mode=2)",
+      -21.92356709600415
+     ],
+     [
+      "add_node(PanelPitchA)",
+      -21.586927138547267
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      2.2703905234149406
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 2.207,
+     "add_node(USO,mode=2)": -45.429
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": -21.92356709600415,
+    "meas_rewire": -45.429
+   },
+   {
+    "cell": "qwen2.5-7b-down/128/f16/",
+    "requirement": "col",
+    "trigger_pred": 4.894750618442223,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -1.9042985422766632
+     ],
+     [
+      "add_node(USO,mode=2)",
+      0.0
+     ],
+     [
+      "add_node(PanelPitchA)",
+      0.16740524680267654
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      10.263383800736236
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 62.13000000000001,
+     "add_node(USO,mode=2)": -0.567
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": 0.0,
+    "meas_rewire": -0.567
+   },
+   {
+    "cell": "qwen2.5-7b-down/128/fp8/9478",
+    "requirement": "col",
+    "trigger_pred": 1.664840694885994,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -0.6463461252787012
+     ],
+     [
+      "add_node(USO,mode=2)",
+      0.0
+     ],
+     [
+      "add_node(PanelPitchA)",
+      0.05725096448270239
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      13.596093592426243
+     ]
+    ],
+    "measured": {
+     "none(USO only)": -0.192,
+     "add_node(USO,mode=2)": 0.14
+    },
+    "measured_best": "none(USO only)",
+    "resolved": false,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": 0.0,
+    "meas_rewire": 0.14
+   },
+   {
+    "cell": "qwen2.5-7b-down/512/f16/",
+    "requirement": "col",
+    "trigger_pred": 0.27541689272700953,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -0.07192643602929161
+     ],
+     [
+      "add_node(USO,mode=2)",
+      0.0
+     ],
+     [
+      "add_node(PanelPitchA)",
+      0.032172399719465616
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      11.816854852603065
+     ]
+    ],
+    "measured": {
+     "none(USO only)": -0.996,
+     "add_node(USO,mode=2)": 0.197
+    },
+    "measured_best": "none(USO only)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": true,
+    "pred_rewire": 0.0,
+    "meas_rewire": 0.197
+   },
+   {
+    "cell": "qwen2.5-7b-down/64/bf8/1514",
+    "requirement": "col",
+    "trigger_pred": 0.0,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -2.552698890641064
+     ],
+     [
+      "add_node(USO,mode=2)",
+      -1.8070183954992478
+     ],
+     [
+      "add_node(PanelPitchA)",
+      -1.7753232146820594
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      8.895419581291117
+     ]
+    ],
+    "measured": {
+     "none(USO only)": -0.28,
+     "add_node(USO,mode=2)": -10.988
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": -1.8070183954992478,
+    "meas_rewire": -10.988
+   },
+   {
+    "cell": "qwen2.5-7b-down/64/fp8/9468",
+    "requirement": "col",
+    "trigger_pred": 0.0,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -2.552698890641064
+     ],
+     [
+      "add_node(USO,mode=2)",
+      -1.8070183954992478
+     ],
+     [
+      "add_node(PanelPitchA)",
+      -1.7753232146820594
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      8.493560552013314
+     ]
+    ],
+    "measured": {
+     "none(USO only)": -0.181,
+     "add_node(USO,mode=2)": -14.066999999999998
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": -1.8070183954992478,
+    "meas_rewire": -14.066999999999998
+   },
+   {
+    "cell": "qwen2.5-7b-gateup/128/f16/",
+    "requirement": "col",
+    "trigger_pred": 5.038328227673627,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -2.09468669110048
+     ],
+     [
+      "add_node(USO,mode=2)",
+      0.0
+     ],
+     [
+      "add_node(PanelPitchA)",
+      0.0335218054723363
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      30.88433386303725
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 17.688,
+     "add_node(USO,mode=2)": 0.434
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": 0.0,
+    "meas_rewire": 0.434
+   },
+   {
+    "cell": "qwen2.5-7b-gateup/128/fp8/9477",
+    "requirement": "col",
+    "trigger_pred": 1.731335342610385,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -0.7325966738233733
+     ],
+     [
+      "add_node(USO,mode=2)",
+      0.0
+     ],
+     [
+      "add_node(PanelPitchA)",
+      0.011594801542935684
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      55.87566980801384
+     ]
+    ],
+    "measured": {
+     "none(USO only)": -1.529,
+     "add_node(USO,mode=2)": -0.281
+    },
+    "measured_best": "none(USO only)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": 0.0,
+    "meas_rewire": -0.281
+   },
+   {
+    "cell": "qwen2.5-7b-gateup/512/f16/",
+    "requirement": "col",
+    "trigger_pred": 0.2819987794327128,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -0.10854756650656033
+     ],
+     [
+      "add_node(USO,mode=2)",
+      0.0
+     ],
+     [
+      "add_node(PanelPitchA)",
+      0.006870376599321659
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      46.913898116077235
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 7.779,
+     "add_node(USO,mode=2)": 0.2
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": 0.0,
+    "meas_rewire": 0.2
+   },
+   {
+    "cell": "qwen2.5-7b-gateup/64/bf8/1514",
+    "requirement": "col",
+    "trigger_pred": 0.0,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -2.618057884721899
+     ],
+     [
+      "add_node(USO,mode=2)",
+      -1.8351083325081678
+     ],
+     [
+      "add_node(PanelPitchA)",
+      -1.8289306909818497
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      34.56646819847556
+     ]
+    ],
+    "measured": {
+     "none(USO only)": -0.52,
+     "add_node(USO,mode=2)": -1.872
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": false,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": -1.8351083325081678,
+    "meas_rewire": -1.872
+   },
+   {
+    "cell": "qwen2.5-7b-gateup/64/fp8/7886",
+    "requirement": "col",
+    "trigger_pred": 0.0,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -2.618057884721899
+     ],
+     [
+      "add_node(USO,mode=2)",
+      -1.8351083325081678
+     ],
+     [
+      "add_node(PanelPitchA)",
+      -1.8289306909818497
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      32.48884415303074
+     ]
+    ],
+    "measured": {
+     "none(USO only)": -0.329,
+     "add_node(USO,mode=2)": -2.225
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": -1.8351083325081678,
+    "meas_rewire": -2.225
+   },
+   {
+    "cell": "qwen2.5-7b-gateup/64/fp8/9468",
+    "requirement": "col",
+    "trigger_pred": 0.0,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -2.618057884721899
+     ],
+     [
+      "add_node(USO,mode=2)",
+      -1.8351083325081678
+     ],
+     [
+      "add_node(PanelPitchA)",
+      -1.8289306909818497
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      34.410641718380234
+     ]
+    ],
+    "measured": {
+     "none(USO only)": -0.27,
+     "add_node(USO,mode=2)": -1.287
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": -1.8351083325081678,
+    "meas_rewire": -1.287
+   }
+  ]
+ },
+ "kernel_substitution": {
+  "constants": {
+   "kappa_camp": 0.29171859732506145,
+   "rho0": 1.469907265250564,
+   "I0": 8191.999998444657,
+   "kappa_local": 0.12283620696530667,
+   "launch_us": 3.6282094796140644e-10,
+   "split_wg_cost": 0.03955426293241572,
+   "sk_fixed_us": 0.09393502252142782,
+   "t_fixed_us": 8.175237575098128,
+   "ws_atomic": 0.010100961740376837,
+   "pow2_alias": 0.004729138143729545
+  },
+  "result": [
+   {
+    "cell": "llama3-70b-q/512/bf16",
+    "picks": [
+     [
+      1.7076351036204196,
+      14.745,
+      "v2_su0_pick1"
+     ],
+     [
+      0.32886478744408676,
+      105.16499999999999,
+      "v2_su0_pick2"
+     ],
+     [
+      1.7076351036204196,
+      15.06,
+      "v2_su0_pick3"
+     ]
+    ],
+    "graph_best": "v2_su0_pick2",
+    "meas_best": "v2_su0_pick1",
+    "agree": false,
+    "admissible": false
+   },
+   {
+    "cell": "llama3-8b-down/128/bf16",
+    "picks": [
+     [
+      26.07972917251568,
+      26.668999999999997,
+      "v2_su0_pick1"
+     ],
+     [
+      6.216098651883923,
+      -1.035,
+      "v2_su0_pick2"
+     ]
+    ],
+    "graph_best": "v2_su0_pick2",
+    "meas_best": "v2_su0_pick2",
+    "agree": true,
+    "admissible": false
+   },
+   {
+    "cell": "llama3-8b-down/128/f16",
+    "picks": [
+     [
+      26.07972917251568,
+      31.283000000000005,
+      "v2_su0_pick1"
+     ],
+     [
+      6.216098651883923,
+      -0.116,
+      "v2_su0_pick2"
+     ],
+     [
+      6.189058515981819,
+      -2.61,
+      "v2_su0_pick3"
+     ]
+    ],
+    "graph_best": "v2_su0_pick3",
+    "meas_best": "v2_su0_pick3",
+    "agree": true,
+    "admissible": false
+   },
+   {
+    "cell": "llama3-8b-gateup/128/bf16",
+    "picks": [
+     [
+      26.387366386141785,
+      304.96200000000005,
+      "v2_su0_pick1"
+     ],
+     [
+      6.27343958752166,
+      12.427,
+      "v2_su0_pick2"
+     ],
+     [
+      6.264802398442678,
+      10.53,
+      "v2_su0_pick3"
+     ]
+    ],
+    "graph_best": "v2_su0_pick3",
+    "meas_best": "v2_su0_pick3",
+    "agree": true,
+    "admissible": false
+   },
+   {
+    "cell": "llama3-8b-gateup/128/f16",
+    "picks": [
+     [
+      26.387366386141785,
+      315.14699999999993,
+      "v2_su0_pick1"
+     ],
+     [
+      6.27343958752166,
+      15.603,
+      "v2_su0_pick2"
+     ],
+     [
+      6.264802398442678,
+      11.812,
+      "v2_su0_pick3"
+     ]
+    ],
+    "graph_best": "v2_su0_pick3",
+    "meas_best": "v2_su0_pick3",
+    "agree": true,
+    "admissible": false
+   },
+   {
+    "cell": "llama3-8b-gateup/16/bf16",
+    "picks": [
+     [
+      29.05762815342574,
+      16.418,
+      "v2_su0_pick1"
+     ],
+     [
+      6.9594729994010995,
+      2.493,
+      "v2_su0_pick2"
+     ],
+     [
+      29.05762815342574,
+      15.048999999999998,
+      "v2_su0_pick3"
+     ]
+    ],
+    "graph_best": "v2_su0_pick2",
+    "meas_best": "v2_su0_pick2",
+    "agree": true,
+    "admissible": false
+   },
+   {
+    "cell": "llama3-8b-gateup/16/f16",
+    "picks": [
+     [
+      29.05762815342574,
+      19.593,
+      "v2_su0_pick1"
+     ],
+     [
+      6.9594729994010995,
+      3.7379999999999995,
+      "v2_su0_pick2"
+     ],
+     [
+      29.05762815342574,
+      14.919000000000002,
+      "v2_su0_pick3"
+     ]
+    ],
+    "graph_best": "v2_su0_pick2",
+    "meas_best": "v2_su0_pick2",
+    "agree": true,
+    "admissible": false
+   },
+   {
+    "cell": "llama3-8b-q/128/f16",
+    "picks": [
+     [
+      26.772541157640163,
+      29.812,
+      "v2_su0_pick1"
+     ],
+     [
+      6.324132686083596,
+      40.947,
+      "v2_su0_pick2"
+     ]
+    ],
+    "graph_best": "v2_su0_pick2",
+    "meas_best": "v2_su0_pick1",
+    "agree": false,
+    "admissible": false
+   }
+  ]
+ },
+ "layout_remap": {
+  "constants": {
+   "kappa_camp": 0.29188547436944784,
+   "rho0": 1.4677482361947214,
+   "I0": 8191.999999389076,
+   "launch_us": 1.5416276180971454e-10,
+   "split_wg_cost": 0.03955413630714231,
+   "sk_fixed_us": 0.09393503250334179,
+   "t_fixed_us": 8.175237581168714,
+   "ws_atomic": 0.010100961657407722,
+   "pow2_alias": 0.004729939131288757
+  },
+  "result": [
+   {
+    "cell": "llama3-8b-down/128",
+    "requirement": "both",
+    "trigger_pred": 26.107394142891984,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      0.7668928003693454
+     ],
+     [
+      "add_node(PanelPitchA)",
+      0.7668928003693454
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      22.74557029997303
+     ],
+     [
+      "add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+      30.066269535666002
+     ],
+     [
+      "add_node(SummationSplit,g=8,GSUC=0,GA=2)",
+      57.225286578653964
+     ],
+     [
+      "add_node(SummationSplit,g=16,GSUC=0,GA=2)",
+      126.3717162962944
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 30.942000000000004,
+     "add_node(PanelPitchA)": -1.555,
+     "add_node(StripA)": -10.671,
+     "add_node(SummationSplit,g=4,GSUC=0,GA=2)": 12.064000000000002,
+     "add_node(SummationSplit,g=8,GSUC=0,GA=2)": 111.667,
+     "add_node(SummationSplit,g=16,GSUC=0,GA=2)": 134.276
+    },
+    "measured_best": "add_node(StripA)",
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": true,
+    "top2_contains_best": true,
+    "pred_best": 0.7668928003693454,
+    "meas_best_value": -10.671,
+    "pattern_top": null
+   },
+   {
+    "cell": "llama3-8b-gateup/128",
+    "requirement": "both",
+    "trigger_pred": 26.624643504252397,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      0.22807520094298983
+     ],
+     [
+      "add_node(PanelPitchA)",
+      0.22807520094298983
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      59.72441499504053
+     ],
+     [
+      "add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+      79.02122913664662
+     ],
+     [
+      "add_node(SummationSplit,g=8,GSUC=0,GA=2)",
+      148.52772075606424
+     ],
+     [
+      "add_node(SummationSplit,g=16,GSUC=0,GA=2)",
+      337.5193678873793
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 48.331,
+     "add_node(PanelPitchA)": 0.583,
+     "add_node(StripA)": 0.303
+    },
+    "measured_best": "add_node(StripA)",
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": true,
+    "top2_contains_best": true,
+    "pred_best": 0.22807520094298983,
+    "meas_best_value": 0.303,
+    "pattern_top": null
+   },
+   {
+    "cell": "llama3-8b-gateup/512",
+    "requirement": "both",
+    "trigger_pred": 1.9709897605503013,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      0.04672132269223361
+     ],
+     [
+      "add_node(PanelPitchA)",
+      0.04672132269223361
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      43.16851035393372
+     ],
+     [
+      "add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+      91.69309613060052
+     ],
+     [
+      "add_node(SummationSplit,g=8,GSUC=0,GA=2)",
+      207.51320366380867
+     ],
+     [
+      "add_node(SummationSplit,g=16,GSUC=0,GA=2)",
+      506.4218343942718
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 5.837,
+     "add_node(PanelPitchA)": -0.263,
+     "add_node(StripA)": -0.784
+    },
+    "measured_best": "add_node(StripA)",
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": true,
+    "top2_contains_best": true,
+    "pred_best": 0.04672132269223361,
+    "meas_best_value": -0.784,
+    "pattern_top": null
+   },
+   {
+    "cell": "llama3-8b-q/128",
+    "requirement": "both",
+    "trigger_pred": 26.79990729548671,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      0.7887916647425719
+     ],
+     [
+      "add_node(PanelPitchA)",
+      0.7887916647425719
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      67.55675942638517
+     ],
+     [
+      "add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+      93.68154815022169
+     ],
+     [
+      "add_node(SummationSplit,g=8,GSUC=0,GA=2)",
+      179.6521299423658
+     ],
+     [
+      "add_node(SummationSplit,g=16,GSUC=0,GA=2)",
+      412.4072541109336
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 35.035,
+     "add_node(PanelPitchA)": -10.533,
+     "add_node(StripA)": -9.753
+    },
+    "measured_best": "add_node(PanelPitchA)",
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "top2_contains_best": true,
+    "pred_best": 0.7887916647425719,
+    "meas_best_value": -10.533,
+    "pattern_top": null
+   }
+  ]
+ },
+ "option_b": {
+  "constants": {
+   "kappa_camp": 0.2920248280176027,
+   "rho0": 1.4667798895002897,
+   "I0": 8191.999999959933,
+   "kappa_local": 0.12275242656846992,
+   "sk_fixed_us": 0.09393503511160854,
+   "t_fixed_us": 8.175237584108842,
+   "ws_atomic": 0.010100961640089884,
+   "pow2_alias": 0.0047303378659533145
+  },
+  "result": [
+   {
+    "cell": "llama3-8b-down/128",
+    "pred_uso1": 26.125689996824587,
+    "meas_uso1": 30.108999999999998,
+    "pred_g": {
+     "4": 18.885814957588998,
+     "8": 26.102680684461134,
+     "16": 45.86486100970767
+    },
+    "meas_g": {
+     "4": 12.064000000000002,
+     "8": 111.667,
+     "16": 134.276
+    },
+    "graph_best_g": 4,
+    "meas_best_g": 4,
+    "graph_says_b4_recovers": true,
+    "meas_b4_recovers": true
+   },
+   {
+    "cell": "qwen2.5-7b-down/128",
+    "pred_uso1": 5.063164763235406,
+    "meas_uso1": 69.30100000000002,
+    "pred_g": {
+     "4": 10.549075377330725,
+     "8": 19.238571317147038,
+     "16": 36.61756319677966
+    },
+    "meas_g": {
+     "4": 12.399,
+     "8": 78.07,
+     "16": 106.25899999999999
+    },
+    "graph_best_g": 4,
+    "meas_best_g": 4,
+    "graph_says_b4_recovers": false,
+    "meas_b4_recovers": true
+   }
+  ]
+ },
+ "streamk": {
+  "constants": {
+   "kappa_camp": 0.29171866860297324,
+   "rho0": 1.4699097973137967,
+   "I0": 8191.999996115477,
+   "kappa_local": 0.12283627639862559,
+   "launch_us": 1.7170961290838818e-15,
+   "split_wg_cost": 0.03955426297509638,
+   "ws_atomic": 0.03718593938374635,
+   "pow2_alias": 0.0047291373595659955
+  },
+  "result": {
+   "cells": [
+    {
+     "cell": "gfx942-cell2",
+     "edit": "sk_sk3",
+     "pred": 0.0,
+     "meas": 0.68,
+     "graph_enables": false,
+     "measured_gain": false,
+     "measured_loss": false
+    },
+    {
+     "cell": "gfx942-cell3",
+     "edit": "sk_sk3",
+     "pred": 0.0,
+     "meas": -0.22,
+     "graph_enables": false,
+     "measured_gain": false,
+     "measured_loss": false
+    },
+    {
+     "cell": "gfx942-cell5",
+     "edit": "sk_sk3",
+     "pred": 0.0,
+     "meas": -0.07,
+     "graph_enables": false,
+     "measured_gain": false,
+     "measured_loss": false
+    },
+    {
+     "cell": "gfx942-cell6",
+     "edit": "sk_sk3",
+     "pred": -19.223985122872968,
+     "meas": -6.909999999999999,
+     "graph_enables": true,
+     "measured_gain": true,
+     "measured_loss": false
+    },
+    {
+     "cell": "gfx942-cell7",
+     "edit": "sk_sk3",
+     "pred": 0.0,
+     "meas": 25.82,
+     "graph_enables": false,
+     "measured_gain": false,
+     "measured_loss": false
+    },
+    {
+     "cell": "gfx942-cell8",
+     "edit": "sk_sk3",
+     "pred": 0.0,
+     "meas": 0.65,
+     "graph_enables": false,
+     "measured_gain": false,
+     "measured_loss": false
+    },
+    {
+     "cell": "gfx942-cell11",
+     "edit": "sk_sk3",
+     "pred": -87.31758591387862,
+     "meas": -85.9,
+     "graph_enables": true,
+     "measured_gain": true,
+     "measured_loss": false
+    },
+    {
+     "cell": "gfx942-cell12",
+     "edit": "sk_sk3",
+     "pred": -43.01320327125826,
+     "meas": -42.45000000000001,
+     "graph_enables": true,
+     "measured_gain": true,
+     "measured_loss": false
+    },
+    {
+     "cell": "gfx942-cell14",
+     "edit": "sk_sk3",
+     "pred": -29.018253850710906,
+     "meas": 30.049999999999997,
+     "graph_enables": true,
+     "measured_gain": false,
+     "measured_loss": true
+    },
+    {
+     "cell": "gfx942-cell15",
+     "edit": "sk_sk3",
+     "pred": -22.62945397057036,
+     "meas": -26.33,
+     "graph_enables": true,
+     "measured_gain": true,
+     "measured_loss": false
+    },
+    {
+     "cell": "gfx942-cell16",
+     "edit": "sk_sk3",
+     "pred": -29.99463950683463,
+     "meas": 4.62,
+     "graph_enables": true,
+     "measured_gain": false,
+     "measured_loss": true
+    },
+    {
+     "cell": "gfx942-cell19",
+     "edit": "sk_sk3",
+     "pred": -44.540832988681984,
+     "meas": 32.46,
+     "graph_enables": true,
+     "measured_gain": false,
+     "measured_loss": true
+    },
+    {
+     "cell": "gfx942-cell20",
+     "edit": "sk_sk3",
+     "pred": -24.964282319554968,
+     "meas": -12.65,
+     "graph_enables": true,
+     "measured_gain": true,
+     "measured_loss": false
+    },
+    {
+     "cell": "gfx942-cell21",
+     "edit": "sk_sk3",
+     "pred": 82.23987068249383,
+     "meas": 0.8,
+     "graph_enables": false,
+     "measured_gain": false,
+     "measured_loss": false
+    },
+    {
+     "cell": "gfx942-cell22",
+     "edit": "sk_sk3",
+     "pred": 0.0,
+     "meas": -0.6,
+     "graph_enables": false,
+     "measured_gain": false,
+     "measured_loss": false
+    },
+    {
+     "cell": "gfx942-cell23",
+     "edit": "sk_sk3",
+     "pred": 0.0,
+     "meas": -3.72,
+     "graph_enables": false,
+     "measured_gain": true,
+     "measured_loss": false
+    },
+    {
+     "cell": "gfx942-cell24",
+     "edit": "sk_sk3",
+     "pred": 0.0,
+     "meas": -0.42,
+     "graph_enables": false,
+     "measured_gain": false,
+     "measured_loss": false
+    },
+    {
+     "cell": "gfx942-cell25",
+     "edit": "sk_sk3",
+     "pred": 0.0,
+     "meas": -0.75,
+     "graph_enables": false,
+     "measured_gain": false,
+     "measured_loss": false
+    },
+    {
+     "cell": "gfx942-cell26",
+     "edit": "sk_sk3",
+     "pred": 0.0,
+     "meas": 5.21,
+     "graph_enables": false,
+     "measured_gain": false,
+     "measured_loss": false
+    },
+    {
+     "cell": "gfx942-cell27",
+     "edit": "sk_sk3",
+     "pred": 0.0,
+     "meas": 1.16,
+     "graph_enables": false,
+     "measured_gain": false,
+     "measured_loss": false
+    },
+    {
+     "cell": "gfx942-cell28",
+     "edit": "sk_sk3",
+     "pred": 0.0,
+     "meas": 0.2,
+     "graph_enables": false,
+     "measured_gain": false,
+     "measured_loss": false
+    },
+    {
+     "cell": "gfx942-cell30",
+     "edit": "sk_sk3",
+     "pred": 1.19274314731333,
+     "meas": 5.98,
+     "graph_enables": false,
+     "measured_gain": false,
+     "measured_loss": true
+    },
+    {
+     "cell": "gfx942-cell31",
+     "edit": "sk_sk3",
+     "pred": 3.931368892204396,
+     "meas": 1.73,
+     "graph_enables": false,
+     "measured_gain": false,
+     "measured_loss": false
+    },
+    {
+     "cell": "gfx942-cell36",
+     "edit": "sk_sk3",
+     "pred": 355.02080968596283,
+     "meas": 4.21,
+     "graph_enables": false,
+     "measured_gain": false,
+     "measured_loss": false
+    },
+    {
+     "cell": "gfx942-cell39",
+     "edit": "sk_sk3",
+     "pred": 1.269903057591461,
+     "meas": 0.13,
+     "graph_enables": false,
+     "measured_gain": false,
+     "measured_loss": false
+    },
+    {
+     "cell": "gfx942-cell40",
+     "edit": "sk_sk3",
+     "pred": 2.5068334451932444,
+     "meas": 0.8500000000000001,
+     "graph_enables": false,
+     "measured_gain": false,
+     "measured_loss": false
+    },
+    {
+     "cell": "gfx942-cell41",
+     "edit": "sk_sk3",
+     "pred": 3.022435257306442,
+     "meas": 1.9,
+     "graph_enables": false,
+     "measured_gain": false,
+     "measured_loss": false
+    },
+    {
+     "cell": "gfx942-cell42",
+     "edit": "sk_sk3",
+     "pred": 7.261133334892889,
+     "meas": -4.11,
+     "graph_enables": false,
+     "measured_gain": true,
+     "measured_loss": false
+    },
+    {
+     "cell": "gfx942-cell43",
+     "edit": "sk_sk3",
+     "pred": 40.31990050433066,
+     "meas": 33.58,
+     "graph_enables": false,
+     "measured_gain": false,
+     "measured_loss": false
+    },
+    {
+     "cell": "gfx942-cell44",
+     "edit": "sk_sk3",
+     "pred": 59.5933133732535,
+     "meas": -21.09,
+     "graph_enables": false,
+     "measured_gain": false,
+     "measured_loss": false
+    },
+    {
+     "cell": "gfx942-cell45",
+     "edit": "sk_sk3",
+     "pred": 2.212188061572469,
+     "meas": 0.95,
+     "graph_enables": false,
+     "measured_gain": false,
+     "measured_loss": false
+    },
+    {
+     "cell": "gfx942-cell46",
+     "edit": "sk_sk3",
+     "pred": 1.0726322464800782,
+     "meas": 10.2,
+     "graph_enables": false,
+     "measured_gain": false,
+     "measured_loss": true
+    },
+    {
+     "cell": "gfx950-cell2",
+     "edit": "sk_sk3",
+     "pred": 0.0,
+     "meas": 0.35,
+     "graph_enables": false,
+     "measured_gain": false,
+     "measured_loss": false
+    },
+    {
+     "cell": "gfx950-cell5",
+     "edit": "sk_sk3",
+     "pred": 0.0,
+     "meas": 5.66,
+     "graph_enables": false,
+     "measured_gain": false,
+     "measured_loss": true
+    },
+    {
+     "cell": "gfx950-cell5",
+     "edit": "sk_sk5_ws",
+     "pred": 0.0,
+     "meas": 6.41,
+     "graph_enables": false,
+     "measured_gain": false,
+     "measured_loss": true
+    },
+    {
+     "cell": "gfx950-cell6",
+     "edit": "sk_sk3",
+     "pred": 0.0,
+     "meas": 5.63,
+     "graph_enables": false,
+     "measured_gain": false,
+     "measured_loss": false
+    },
+    {
+     "cell": "gfx950-cell6",
+     "edit": "sk_sk5_ws",
+     "pred": 0.0,
+     "meas": 10.86,
+     "graph_enables": false,
+     "measured_gain": false,
+     "measured_loss": false
+    },
+    {
+     "cell": "gfx950-cell7",
+     "edit": "sk_sk3",
+     "pred": 0.0,
+     "meas": 8.820000000000002,
+     "graph_enables": false,
+     "measured_gain": false,
+     "measured_loss": false
+    },
+    {
+     "cell": "gfx950-cell7",
+     "edit": "sk_sk5_ws",
+     "pred": 0.0,
+     "meas": 10.64,
+     "graph_enables": false,
+     "measured_gain": false,
+     "measured_loss": false
+    },
+    {
+     "cell": "gfx950-cell8",
+     "edit": "sk_sk3",
+     "pred": 0.0,
+     "meas": -1.3,
+     "graph_enables": false,
+     "measured_gain": false,
+     "measured_loss": false
+    },
+    {
+     "cell": "gfx950-cell8",
+     "edit": "sk_sk5_ws",
+     "pred": 0.0,
+     "meas": 0.9000000000000001,
+     "graph_enables": false,
+     "measured_gain": false,
+     "measured_loss": false
+    },
+    {
+     "cell": "gfx950-cell9",
+     "edit": "sk_sk3",
+     "pred": 0.0,
+     "meas": 5.14,
+     "graph_enables": false,
+     "measured_gain": false,
+     "measured_loss": true
+    },
+    {
+     "cell": "gfx950-cell9",
+     "edit": "sk_sk5_ws",
+     "pred": 0.0,
+     "meas": 5.48,
+     "graph_enables": false,
+     "measured_gain": false,
+     "measured_loss": true
+    },
+    {
+     "cell": "gfx950-cell10",
+     "edit": "sk_sk3",
+     "pred": 0.0,
+     "meas": 7.539999999999999,
+     "graph_enables": false,
+     "measured_gain": false,
+     "measured_loss": true
+    },
+    {
+     "cell": "gfx950-cell10",
+     "edit": "sk_sk5_ws",
+     "pred": 0.0,
+     "meas": 8.05,
+     "graph_enables": false,
+     "measured_gain": false,
+     "measured_loss": true
+    },
+    {
+     "cell": "gfx950-cell11",
+     "edit": "sk_sk3",
+     "pred": -63.83371822764343,
+     "meas": -63.14999999999999,
+     "graph_enables": true,
+     "measured_gain": true,
+     "measured_loss": false
+    },
+    {
+     "cell": "gfx950-cell11",
+     "edit": "sk_sk5_ws",
+     "pred": -63.83371822764343,
+     "meas": -63.1,
+     "graph_enables": true,
+     "measured_gain": true,
+     "measured_loss": false
+    },
+    {
+     "cell": "gfx950-cell25",
+     "edit": "sk_sk3",
+     "pred": -36.5273178807947,
+     "meas": -37.82,
+     "graph_enables": true,
+     "measured_gain": true,
+     "measured_loss": false
+    },
+    {
+     "cell": "gfx950-cell25",
+     "edit": "sk_sk5_ws",
+     "pred": -36.5273178807947,
+     "meas": -37.95,
+     "graph_enables": true,
+     "measured_gain": true,
+     "measured_loss": false
+    },
+    {
+     "cell": "gfx950-cell26",
+     "edit": "sk_sk3",
+     "pred": -36.516508296837955,
+     "meas": -38.65,
+     "graph_enables": true,
+     "measured_gain": true,
+     "measured_loss": false
+    },
+    {
+     "cell": "gfx950-cell26",
+     "edit": "sk_sk5_ws",
+     "pred": -36.516508296837955,
+     "meas": -38.51,
+     "graph_enables": true,
+     "measured_gain": true,
+     "measured_loss": false
+    },
+    {
+     "cell": "gfx950-cell28",
+     "edit": "sk_sk3",
+     "pred": 90.15032498536797,
+     "meas": 44.28,
+     "graph_enables": false,
+     "measured_gain": false,
+     "measured_loss": true
+    },
+    {
+     "cell": "gfx950-cell28",
+     "edit": "sk_sk5_ws",
+     "pred": 90.15032498536797,
+     "meas": 45.69,
+     "graph_enables": false,
+     "measured_gain": false,
+     "measured_loss": true
+    },
+    {
+     "cell": "gfx950-cell29",
+     "edit": "sk_sk3",
+     "pred": 90.21916458891249,
+     "meas": 44.3,
+     "graph_enables": false,
+     "measured_gain": false,
+     "measured_loss": true
+    },
+    {
+     "cell": "gfx950-cell29",
+     "edit": "sk_sk5_ws",
+     "pred": 90.21916458891249,
+     "meas": 44.440000000000005,
+     "graph_enables": false,
+     "measured_gain": false,
+     "measured_loss": true
+    },
+    {
+     "cell": "gfx950-cell30",
+     "edit": "sk_sk3",
+     "pred": -18.647787120022173,
+     "meas": 9.86,
+     "graph_enables": true,
+     "measured_gain": false,
+     "measured_loss": true
+    },
+    {
+     "cell": "gfx950-cell30",
+     "edit": "sk_sk5_ws",
+     "pred": -18.647787120022173,
+     "meas": 10.02,
+     "graph_enables": true,
+     "measured_gain": false,
+     "measured_loss": true
+    },
+    {
+     "cell": "gfx942-ws-cell3",
+     "edit": "ws_QA",
+     "pred": 0.0,
+     "meas": 1.3654498,
+     "graph_enables": false,
+     "measured_gain": false,
+     "measured_loss": false
+    },
+    {
+     "cell": "gfx942-ws-cell8",
+     "edit": "ws_QA",
+     "pred": 0.0,
+     "meas": 2.4132761,
+     "graph_enables": false,
+     "measured_gain": false,
+     "measured_loss": false
+    },
+    {
+     "cell": "gfx942-ws-cell12",
+     "edit": "ws_QA",
+     "pred": -43.3355900703571,
+     "meas": -40.137134,
+     "graph_enables": true,
+     "measured_gain": true,
+     "measured_loss": false
+    },
+    {
+     "cell": "gfx942-ws-cell24",
+     "edit": "ws_QA",
+     "pred": 0.0,
+     "meas": 6.866201600000001,
+     "graph_enables": false,
+     "measured_gain": false,
+     "measured_loss": true
+    }
+   ],
+   "enable_tp": 12,
+   "enable_fp": 5,
+   "missed_gains": 2,
+   "enabled_but_slower": 5
+  }
+ },
+ "su_removal": {
+  "constants": {
+   "kappa_camp": 0.8129151420207502,
+   "rho0": 2.7001817591289567,
+   "I0": 8190.266841198677,
+   "kappa_local": 0.22788234432975402,
+   "launch_us": 0.0001958774759637314,
+   "split_wg_cost": 0.039517576981442294,
+   "sk_fixed_us": 0.09391242695077151,
+   "t_fixed_us": 8.175155863774696,
+   "ws_atomic": 0.010101018913066168,
+   "pow2_alias": 0.0
+  },
+  "result": [
+   {
+    "cell": "llama3-70b-gateup/128/f16/",
+    "requirement": "col",
+    "trigger_pred": 19.274590380198433,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -4.299692273358749
+     ],
+     [
+      "add_node(USO,mode=2)",
+      0.0
+     ],
+     [
+      "add_node(PanelPitchA)",
+      0.06617117668628048
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      27.32635789408604
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 1.41,
+     "add_node(USO,mode=2)": 2.983
+    },
+    "measured_best": "none(USO only)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": 0.0,
+    "meas_rewire": 2.983
+   },
+   {
+    "cell": "llama3-70b-gateup/128/f16/10660",
+    "requirement": "col",
+    "trigger_pred": 0.0,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -38.321007137380086
+     ],
+     [
+      "add_node(USO,mode=2)",
+      -31.845282004051334
+     ],
+     [
+      "add_node(PanelPitchA)",
+      -31.7509229050885
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      10.343476189314526
+     ]
+    ],
+    "measured": {
+     "none(USO only)": -1.261,
+     "add_node(USO,mode=2)": -32.633
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": -31.845282004051334,
+    "meas_rewire": -32.633
+   },
+   {
+    "cell": "llama3-70b-gateup/512/f16/",
+    "requirement": "col",
+    "trigger_pred": 0.7265011343917216,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -0.09531709635178023
+     ],
+     [
+      "add_node(USO,mode=2)",
+      0.0
+     ],
+     [
+      "add_node(PanelPitchA)",
+      0.004495202978715973
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      24.805144652639495
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 3.267,
+     "add_node(USO,mode=2)": 0.976
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": false,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": 0.0,
+    "meas_rewire": 0.976
+   },
+   {
+    "cell": "llama3-70b-gateup/512/f16/10555",
+    "requirement": "col",
+    "trigger_pred": 0.526980242531039,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -0.2932101156615585
+     ],
+     [
+      "add_node(USO,mode=2)",
+      -0.19808182515391565
+     ],
+     [
+      "add_node(PanelPitchA)",
+      -0.1935955263553043
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      20.679671431352737
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 3.4130000000000003,
+     "add_node(USO,mode=2)": 12.83
+    },
+    "measured_best": "none(USO only)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": true,
+    "pred_rewire": -0.19808182515391565,
+    "meas_rewire": 12.83
+   },
+   {
+    "cell": "llama3-70b-q/128/f16/",
+    "requirement": "col",
+    "trigger_pred": 19.67233500564902,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -4.195589333784962
+     ],
+     [
+      "add_node(USO,mode=2)",
+      0.0
+     ],
+     [
+      "add_node(PanelPitchA)",
+      0.23598159959830056
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      26.87351659472054
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 9.613,
+     "add_node(USO,mode=2)": 0.22799999999999998
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": 0.0,
+    "meas_rewire": 0.22799999999999998
+   },
+   {
+    "cell": "llama3-70b-q/128/f16/10660",
+    "requirement": "col",
+    "trigger_pred": 0.0,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -38.49113322836268
+     ],
+     [
+      "add_node(USO,mode=2)",
+      -32.19483130780129
+     ],
+     [
+      "add_node(PanelPitchA)",
+      -31.858735833047824
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      9.98570224247135
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 0.356,
+     "add_node(USO,mode=2)": -37.737
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": -32.19483130780129,
+    "meas_rewire": -37.737
+   },
+   {
+    "cell": "llama3-70b-q/128/fp8/9477",
+    "requirement": "col",
+    "trigger_pred": 51.405795768306064,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -10.022795708052747
+     ],
+     [
+      "add_node(USO,mode=2)",
+      0.0
+     ],
+     [
+      "add_node(PanelPitchA)",
+      0.5567172788575103
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      97.0733599114886
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 12.89,
+     "add_node(USO,mode=2)": -0.109
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": 0.0,
+    "meas_rewire": -0.109
+   },
+   {
+    "cell": "llama3-70b-q/512/f16/",
+    "requirement": "col",
+    "trigger_pred": 0.8521508754378626,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -0.0950617843510464
+     ],
+     [
+      "add_node(USO,mode=2)",
+      0.0
+     ],
+     [
+      "add_node(PanelPitchA)",
+      0.018589488882403415
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      23.040447737491732
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 3.42,
+     "add_node(USO,mode=2)": -5.175
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": false,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": 0.0,
+    "meas_rewire": -5.175
+   },
+   {
+    "cell": "llama3-70b-q/512/f16/10555",
+    "requirement": "col",
+    "trigger_pred": 0.6175920928148716,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -0.32741756935389155
+     ],
+     [
+      "add_node(USO,mode=2)",
+      -0.23257687673185434
+     ],
+     [
+      "add_node(PanelPitchA)",
+      -0.21403062270209405
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      18.76012147246992
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 5.491,
+     "add_node(USO,mode=2)": 6.41
+    },
+    "measured_best": "none(USO only)",
+    "resolved": false,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": true,
+    "pred_rewire": -0.23257687673185434,
+    "meas_rewire": 6.41
+   },
+   {
+    "cell": "llama3-8b-down/128/f16/",
+    "requirement": "col",
+    "trigger_pred": 48.29488288746935,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -8.84891977966086
+     ],
+     [
+      "add_node(USO,mode=2)",
+      0.0
+     ],
+     [
+      "add_node(PanelPitchA)",
+      1.0103073629757153
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      31.12617247703572
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 37.013,
+     "add_node(USO,mode=2)": -0.007000000000000001
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": 0.0,
+    "meas_rewire": -0.007000000000000001
+   },
+   {
+    "cell": "llama3-8b-down/128/f16/10660",
+    "requirement": "col",
+    "trigger_pred": 0.0,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -37.92679696891656
+     ],
+     [
+      "add_node(USO,mode=2)",
+      -31.88273090480366
+     ],
+     [
+      "add_node(PanelPitchA)",
+      -31.21273711712898
+     ],
+     [
+      "add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+      -14.763598744023914
+     ]
+    ],
+    "measured": {
+     "none(USO only)": -1.551,
+     "add_node(USO,mode=2)": -40.912
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": -31.88273090480366,
+    "meas_rewire": -40.912
+   },
+   {
+    "cell": "llama3-8b-down/128/fp8/9478",
+    "requirement": "col",
+    "trigger_pred": 20.69911771247781,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -4.195940976976276
+     ],
+     [
+      "add_node(USO,mode=2)",
+      0.0
+     ],
+     [
+      "add_node(PanelPitchA)",
+      0.5006450508791227
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      26.3932065491976
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 16.044,
+     "add_node(USO,mode=2)": -0.526
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": 0.0,
+    "meas_rewire": -0.526
+   },
+   {
+    "cell": "llama3-8b-down/512/f16/",
+    "requirement": "col",
+    "trigger_pred": 0.9706101843526715,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -0.08091696815030863
+     ],
+     [
+      "add_node(USO,mode=2)",
+      0.0
+     ],
+     [
+      "add_node(PanelPitchA)",
+      0.042440212596583926
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      13.177590680990548
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 3.1950000000000007,
+     "add_node(USO,mode=2)": -2.89
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": 0.0,
+    "meas_rewire": -2.89
+   },
+   {
+    "cell": "llama3-8b-down/512/f16/10555",
+    "requirement": "col",
+    "trigger_pred": 0.6659668183133612,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -0.33648223844525454
+     ],
+     [
+      "add_node(USO,mode=2)",
+      -0.2545372996293747
+     ],
+     [
+      "add_node(PanelPitchA)",
+      -0.21344057111465659
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      13.469538702592793
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 3.7159999999999997,
+     "add_node(USO,mode=2)": 0.893
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": false,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": -0.2545372996293747,
+    "meas_rewire": 0.893
+   },
+   {
+    "cell": "llama3-8b-down/64/bf8/1514",
+    "requirement": "col",
+    "trigger_pred": 0.0,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -32.26783618279415
+     ],
+     [
+      "add_node(USO,mode=2)",
+      -26.093470803315483
+     ],
+     [
+      "add_node(PanelPitchA)",
+      -25.703291856349463
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      -8.613401110266354
+     ]
+    ],
+    "measured": {
+     "none(USO only)": -0.003,
+     "add_node(USO,mode=2)": -37.098
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": -26.093470803315483,
+    "meas_rewire": -37.098
+   },
+   {
+    "cell": "llama3-8b-down/64/fp8/7886",
+    "requirement": "col",
+    "trigger_pred": 0.0,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -32.26783618279415
+     ],
+     [
+      "add_node(USO,mode=2)",
+      -26.093470803315483
+     ],
+     [
+      "add_node(PanelPitchA)",
+      -25.703291856349463
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      -2.2522905197637453
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 0.212,
+     "add_node(USO,mode=2)": -9.961
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": -26.093470803315483,
+    "meas_rewire": -9.961
+   },
+   {
+    "cell": "llama3-8b-down/64/fp8/9468",
+    "requirement": "col",
+    "trigger_pred": 0.0,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -32.26783618279415
+     ],
+     [
+      "add_node(USO,mode=2)",
+      -26.093470803315483
+     ],
+     [
+      "add_node(PanelPitchA)",
+      -25.703291856349463
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      -8.607331773206996
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 0.02,
+     "add_node(USO,mode=2)": -36.917
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": -26.093470803315483,
+    "meas_rewire": -36.917
+   },
+   {
+    "cell": "llama3-8b-gateup/128/f16/",
+    "requirement": "col",
+    "trigger_pred": 49.41219162185324,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -9.67662604107856
+     ],
+     [
+      "add_node(USO,mode=2)",
+      0.0
+     ],
+     [
+      "add_node(PanelPitchA)",
+      0.2964361126780668
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      87.64085467217714
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 46.987,
+     "add_node(USO,mode=2)": -0.22899999999999998
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": 0.0,
+    "meas_rewire": -0.22899999999999998
+   },
+   {
+    "cell": "llama3-8b-gateup/128/f16/10475",
+    "requirement": "col",
+    "trigger_pred": 49.41219162185324,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -9.67662604107856
+     ],
+     [
+      "add_node(USO,mode=2)",
+      0.0
+     ],
+     [
+      "add_node(PanelPitchA)",
+      0.2964361126780668
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      88.56646472906642
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 47.50299999999999,
+     "add_node(USO,mode=2)": 0.037
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": 0.0,
+    "meas_rewire": 0.037
+   },
+   {
+    "cell": "llama3-8b-gateup/128/f16/10660",
+    "requirement": "col",
+    "trigger_pred": 0.0,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -39.365272631742485
+     ],
+     [
+      "add_node(USO,mode=2)",
+      -32.867748294810404
+     ],
+     [
+      "add_node(PanelPitchA)",
+      -32.67028463234888
+     ],
+     [
+      "add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+      12.326800855923423
+     ]
+    ],
+    "measured": {
+     "none(USO only)": -0.976,
+     "add_node(USO,mode=2)": -35.1
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": -32.867748294810404,
+    "meas_rewire": -35.1
+   },
+   {
+    "cell": "llama3-8b-gateup/128/fp8/9477",
+    "requirement": "col",
+    "trigger_pred": 55.223666198676156,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -11.144362596993194
+     ],
+     [
+      "add_node(USO,mode=2)",
+      0.0
+     ],
+     [
+      "add_node(PanelPitchA)",
+      0.35726231166302025
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      90.79862489211217
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 6.462,
+     "add_node(USO,mode=2)": -0.001
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": 0.0,
+    "meas_rewire": -0.001
+   },
+   {
+    "cell": "llama3-8b-gateup/512/f16/",
+    "requirement": "col",
+    "trigger_pred": 0.9923769962534967,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -0.11889635304459249
+     ],
+     [
+      "add_node(USO,mode=2)",
+      0.0
+     ],
+     [
+      "add_node(PanelPitchA)",
+      0.012187635965776877
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      42.9037281722337
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 1.147,
+     "add_node(USO,mode=2)": -0.011
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": false,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": 0.0,
+    "meas_rewire": -0.011
+   },
+   {
+    "cell": "llama3-8b-gateup/512/f16/10555",
+    "requirement": "col",
+    "trigger_pred": 0.7203953133466772,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -0.3878852754609564
+     ],
+     [
+      "add_node(USO,mode=2)",
+      -0.26930912113981564
+     ],
+     [
+      "add_node(PanelPitchA)",
+      -0.2571543075893459
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      42.64733737451852
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 0.799,
+     "add_node(USO,mode=2)": -3.612
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": -0.26930912113981564,
+    "meas_rewire": -3.612
+   },
+   {
+    "cell": "llama3-8b-kv/128/f16/",
+    "requirement": "col",
+    "trigger_pred": 56.7322647520365,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -6.295880614567537
+     ],
+     [
+      "add_node(USO,mode=2)",
+      0.0
+     ],
+     [
+      "add_node(PanelPitchA)",
+      4.944735229710462
+     ],
+     [
+      "add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+      73.21712007714989
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 75.49999999999999,
+     "add_node(USO,mode=2)": 13.309999999999999
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": 0.0,
+    "meas_rewire": 13.309999999999999
+   },
+   {
+    "cell": "llama3-8b-kv/128/f16/9950",
+    "requirement": "col",
+    "trigger_pred": 0.0,
+    "ranked": [
+     [
+      "add_node(USO,mode=2)",
+      -35.89254384733087
+     ],
+     [
+      "add_node(StripA)",
+      -33.47946479510024
+     ],
+     [
+      "add_node(PanelPitchA)",
+      -32.76117832009724
+     ],
+     [
+      "add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+      0.6429513441155508
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 44.974,
+     "add_node(USO,mode=2)": -1.225
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(USO,mode=2)",
+    "top_is_measured_best": true,
+    "pred_rewire": -35.89254384733087,
+    "meas_rewire": -1.225
+   },
+   {
+    "cell": "llama3-8b-kv/128/fp8/9491",
+    "requirement": "col",
+    "trigger_pred": 26.421508189633048,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -3.193353605899354
+     ],
+     [
+      "add_node(USO,mode=2)",
+      0.0
+     ],
+     [
+      "add_node(PanelPitchA)",
+      2.5641555622885948
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      37.827534006798786
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 5.719,
+     "add_node(USO,mode=2)": -0.042
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": 0.0,
+    "meas_rewire": -0.042
+   },
+   {
+    "cell": "llama3-8b-kv/2048/f16/10132",
+    "requirement": "col",
+    "trigger_pred": 0.3246389179568876,
+    "ranked": [
+     [
+      "add_node(USO,mode=2)",
+      0.007930380618881294
+     ],
+     [
+      "add_node(StripA)",
+      0.13755147542075816
+     ],
+     [
+      "add_node(PanelPitchA)",
+      0.16405301489896829
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      36.15559422360575
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 12.394,
+     "add_node(USO,mode=2)": 8.272
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(USO,mode=2)",
+    "top_is_measured_best": true,
+    "pred_rewire": 0.007930380618881294,
+    "meas_rewire": 8.272
+   },
+   {
+    "cell": "llama3-8b-kv/512/bf8/1514",
+    "requirement": "col",
+    "trigger_pred": 7.59184746071041,
+    "ranked": [
+     [
+      "add_node(USO,mode=2)",
+      -0.210262587772268
+     ],
+     [
+      "add_node(StripA)",
+      0.3768986984061222
+     ],
+     [
+      "add_node(PanelPitchA)",
+      1.202056095575705
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      46.88778984342013
+     ]
+    ],
+    "measured": {
+     "none(USO only)": -0.946,
+     "add_node(USO,mode=2)": 1.134
+    },
+    "measured_best": "none(USO only)",
+    "resolved": true,
+    "graph_top": "add_node(USO,mode=2)",
+    "top_is_measured_best": false,
+    "pred_rewire": -0.210262587772268,
+    "meas_rewire": 1.134
+   },
+   {
+    "cell": "llama3-8b-kv/512/f16/",
+    "requirement": "col",
+    "trigger_pred": 3.674433372754282,
+    "ranked": [
+     [
+      "add_node(USO,mode=2)",
+      0.0
+     ],
+     [
+      "add_node(StripA)",
+      0.2622305996515842
+     ],
+     [
+      "add_node(PanelPitchA)",
+      0.6342668307700583
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      34.652385952631505
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 58.382,
+     "add_node(USO,mode=2)": 0.602
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(USO,mode=2)",
+    "top_is_measured_best": true,
+    "pred_rewire": 0.0,
+    "meas_rewire": 0.602
+   },
+   {
+    "cell": "llama3-8b-kv/512/f16/10614",
+    "requirement": "col",
+    "trigger_pred": 2.581995287659296,
+    "ranked": [
+     [
+      "add_node(USO,mode=2)",
+      -1.0034978141526243
+     ],
+     [
+      "add_node(StripA)",
+      -0.7504625592549852
+     ],
+     [
+      "add_node(PanelPitchA)",
+      -0.382184059675753
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      16.134702854616435
+     ]
+    ],
+    "measured": {
+     "none(USO only)": -1.28,
+     "add_node(USO,mode=2)": -28.872999999999998
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(USO,mode=2)",
+    "top_is_measured_best": true,
+    "pred_rewire": -1.0034978141526243,
+    "meas_rewire": -28.872999999999998
+   },
+   {
+    "cell": "llama3-8b-kv/512/fp8/7886",
+    "requirement": "col",
+    "trigger_pred": 7.59184746071041,
+    "ranked": [
+     [
+      "add_node(USO,mode=2)",
+      -0.210262587772268
+     ],
+     [
+      "add_node(StripA)",
+      0.3768986984061222
+     ],
+     [
+      "add_node(PanelPitchA)",
+      1.202056095575705
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      47.2170413649498
+     ]
+    ],
+    "measured": {
+     "none(USO only)": -0.9159999999999999,
+     "add_node(USO,mode=2)": 1.089
+    },
+    "measured_best": "none(USO only)",
+    "resolved": true,
+    "graph_top": "add_node(USO,mode=2)",
+    "top_is_measured_best": false,
+    "pred_rewire": -0.210262587772268,
+    "meas_rewire": 1.089
+   },
+   {
+    "cell": "llama3-8b-kv/512/fp8/9468",
+    "requirement": "col",
+    "trigger_pred": 7.59184746071041,
+    "ranked": [
+     [
+      "add_node(USO,mode=2)",
+      -0.210262587772268
+     ],
+     [
+      "add_node(StripA)",
+      0.3768986984061222
+     ],
+     [
+      "add_node(PanelPitchA)",
+      1.202056095575705
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      47.38673285360278
+     ]
+    ],
+    "measured": {
+     "none(USO only)": -0.674,
+     "add_node(USO,mode=2)": 1.6920000000000002
+    },
+    "measured_best": "none(USO only)",
+    "resolved": true,
+    "graph_top": "add_node(USO,mode=2)",
+    "top_is_measured_best": false,
+    "pred_rewire": -0.210262587772268,
+    "meas_rewire": 1.6920000000000002
+   },
+   {
+    "cell": "llama3-8b-kv/8192/f16/10132",
+    "requirement": "col",
+    "trigger_pred": 0.12420339793755009,
+    "ranked": [
+     [
+      "add_node(USO,mode=2)",
+      0.0030251969275862933
+     ],
+     [
+      "add_node(StripA)",
+      0.0966826542793992
+     ],
+     [
+      "add_node(PanelPitchA)",
+      0.10062229101730491
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      38.39020014929818
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 6.3149999999999995,
+     "add_node(USO,mode=2)": 6.847
+    },
+    "measured_best": "none(USO only)",
+    "resolved": false,
+    "graph_top": "add_node(USO,mode=2)",
+    "top_is_measured_best": true,
+    "pred_rewire": 0.0030251969275862933,
+    "meas_rewire": 6.847
+   },
+   {
+    "cell": "llama3-8b-q/128/f16/",
+    "requirement": "col",
+    "trigger_pred": 50.889637815687294,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -9.162208153162545
+     ],
+     [
+      "add_node(USO,mode=2)",
+      0.0
+     ],
+     [
+      "add_node(PanelPitchA)",
+      1.0812162893902633
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      98.17983692928945
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 29.364,
+     "add_node(USO,mode=2)": -1.8349999999999997
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": 0.0,
+    "meas_rewire": -1.8349999999999997
+   },
+   {
+    "cell": "llama3-8b-q/128/f16/10660",
+    "requirement": "col",
+    "trigger_pred": 0.0,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -39.61893192159336
+     ],
+     [
+      "add_node(USO,mode=2)",
+      -33.523112869293904
+     ],
+     [
+      "add_node(PanelPitchA)",
+      -32.809993746778744
+     ],
+     [
+      "add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+      19.87983017401054
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 0.341,
+     "add_node(USO,mode=2)": -18.225
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": -33.523112869293904,
+    "meas_rewire": -18.225
+   },
+   {
+    "cell": "llama3-8b-q/128/fp8/9478",
+    "requirement": "col",
+    "trigger_pred": 56.71606012503978,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -10.423645371965069
+     ],
+     [
+      "add_node(USO,mode=2)",
+      0.0
+     ],
+     [
+      "add_node(PanelPitchA)",
+      1.2916357634555675
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      77.98472864404337
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 37.924,
+     "add_node(USO,mode=2)": 0.449
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": 0.0,
+    "meas_rewire": 0.449
+   },
+   {
+    "cell": "llama3-8b-q/512/f16/",
+    "requirement": "col",
+    "trigger_pred": 1.3461168288459113,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -0.10726731718923546
+     ],
+     [
+      "add_node(USO,mode=2)",
+      0.0
+     ],
+     [
+      "add_node(PanelPitchA)",
+      0.05823825578965547
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      35.476782475687294
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 11.119,
+     "add_node(USO,mode=2)": 9.229
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": false,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": 0.0,
+    "meas_rewire": 9.229
+   },
+   {
+    "cell": "llama3-8b-q/512/f16/10555",
+    "requirement": "col",
+    "trigger_pred": 0.9605436879573878,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -0.4682585489015546
+     ],
+     [
+      "add_node(USO,mode=2)",
+      -0.36087460504506247
+     ],
+     [
+      "add_node(PanelPitchA)",
+      -0.30335107809726947
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      39.34428287163899
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 2.169,
+     "add_node(USO,mode=2)": 2.668
+    },
+    "measured_best": "none(USO only)",
+    "resolved": false,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": -0.36087460504506247,
+    "meas_rewire": 2.668
+   },
+   {
+    "cell": "llama3-8b-q/64/bf8/1514",
+    "requirement": "col",
+    "trigger_pred": 0.0,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -53.07845067427625
+     ],
+     [
+      "add_node(USO,mode=2)",
+      -43.808354529103035
+     ],
+     [
+      "add_node(PanelPitchA)",
+      -43.157617694972714
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      -8.575349398642745
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 3.206,
+     "add_node(USO,mode=2)": -43.64
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": -43.808354529103035,
+    "meas_rewire": -43.64
+   },
+   {
+    "cell": "llama3-8b-q/64/fp8/7886",
+    "requirement": "col",
+    "trigger_pred": 0.0,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -53.07845067427625
+     ],
+     [
+      "add_node(USO,mode=2)",
+      -43.808354529103035
+     ],
+     [
+      "add_node(PanelPitchA)",
+      -43.157617694972714
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      -7.377229775231132
+     ]
+    ],
+    "measured": {
+     "none(USO only)": -0.682,
+     "add_node(USO,mode=2)": -22.106
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": -43.808354529103035,
+    "meas_rewire": -22.106
+   },
+   {
+    "cell": "llama3-8b-q/64/fp8/9468",
+    "requirement": "col",
+    "trigger_pred": 0.0,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -53.07845067427625
+     ],
+     [
+      "add_node(USO,mode=2)",
+      -43.808354529103035
+     ],
+     [
+      "add_node(PanelPitchA)",
+      -43.157617694972714
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      -11.483505442548893
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 2.207,
+     "add_node(USO,mode=2)": -45.429
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": -43.808354529103035,
+    "meas_rewire": -45.429
+   },
+   {
+    "cell": "qwen2.5-7b-down/128/f16/",
+    "requirement": "col",
+    "trigger_pred": 7.355674469851592,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -1.641963907535641
+     ],
+     [
+      "add_node(USO,mode=2)",
+      0.0
+     ],
+     [
+      "add_node(PanelPitchA)",
+      0.22551895324833815
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      10.973128365629853
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 62.13000000000001,
+     "add_node(USO,mode=2)": -0.567
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": 0.0,
+    "meas_rewire": -0.567
+   },
+   {
+    "cell": "qwen2.5-7b-down/128/fp8/9478",
+    "requirement": "col",
+    "trigger_pred": 2.4093979633220686,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -0.5607215986478931
+     ],
+     [
+      "add_node(USO,mode=2)",
+      0.0
+     ],
+     [
+      "add_node(PanelPitchA)",
+      0.07967728394198126
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      13.591890700061192
+     ]
+    ],
+    "measured": {
+     "none(USO only)": -0.192,
+     "add_node(USO,mode=2)": 0.14
+    },
+    "measured_best": "none(USO only)",
+    "resolved": false,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": 0.0,
+    "meas_rewire": 0.14
+   },
+   {
+    "cell": "qwen2.5-7b-down/512/f16/",
+    "requirement": "col",
+    "trigger_pred": 0.086407961099777,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -0.009981087961713382
+     ],
+     [
+      "add_node(USO,mode=2)",
+      0.0
+     ],
+     [
+      "add_node(PanelPitchA)",
+      0.008831316299962033
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      11.741536426078877
+     ]
+    ],
+    "measured": {
+     "none(USO only)": -0.996,
+     "add_node(USO,mode=2)": 0.197
+    },
+    "measured_best": "none(USO only)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": true,
+    "pred_rewire": 0.0,
+    "meas_rewire": 0.197
+   },
+   {
+    "cell": "qwen2.5-7b-down/64/bf8/1514",
+    "requirement": "col",
+    "trigger_pred": 0.0,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -5.882255076204027
+     ],
+     [
+      "add_node(USO,mode=2)",
+      -4.675354156030957
+     ],
+     [
+      "add_node(PanelPitchA)",
+      -4.593829489197217
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      5.710615133021864
+     ]
+    ],
+    "measured": {
+     "none(USO only)": -0.28,
+     "add_node(USO,mode=2)": -10.988
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": -4.675354156030957,
+    "meas_rewire": -10.988
+   },
+   {
+    "cell": "qwen2.5-7b-down/64/fp8/9468",
+    "requirement": "col",
+    "trigger_pred": 0.0,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -5.882255076204027
+     ],
+     [
+      "add_node(USO,mode=2)",
+      -4.675354156030957
+     ],
+     [
+      "add_node(PanelPitchA)",
+      -4.593829489197217
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      5.320494891719546
+     ]
+    ],
+    "measured": {
+     "none(USO only)": -0.181,
+     "add_node(USO,mode=2)": -14.066999999999998
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": -4.675354156030957,
+    "meas_rewire": -14.066999999999998
+   },
+   {
+    "cell": "qwen2.5-7b-gateup/128/f16/",
+    "requirement": "col",
+    "trigger_pred": 7.5933777619001,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -1.8707212242572702
+     ],
+     [
+      "add_node(USO,mode=2)",
+      0.0
+     ],
+     [
+      "add_node(PanelPitchA)",
+      0.045000001021944236
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      31.740795425790587
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 17.688,
+     "add_node(USO,mode=2)": 0.434
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": 0.0,
+    "meas_rewire": 0.434
+   },
+   {
+    "cell": "qwen2.5-7b-gateup/128/fp8/9477",
+    "requirement": "col",
+    "trigger_pred": 2.859009144775704,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -0.7561143785386264
+     ],
+     [
+      "add_node(USO,mode=2)",
+      0.0
+     ],
+     [
+      "add_node(PanelPitchA)",
+      0.018485193709416592
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      55.86990730163098
+     ]
+    ],
+    "measured": {
+     "none(USO only)": -1.529,
+     "add_node(USO,mode=2)": -0.281
+    },
+    "measured_best": "none(USO only)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": 0.0,
+    "meas_rewire": -0.281
+   },
+   {
+    "cell": "qwen2.5-7b-gateup/512/f16/",
+    "requirement": "col",
+    "trigger_pred": 0.08876711439749219,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -0.018940455169272993
+     ],
+     [
+      "add_node(USO,mode=2)",
+      0.0
+     ],
+     [
+      "add_node(PanelPitchA)",
+      0.001857333005816919
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      46.81389481835404
+     ]
+    ],
+    "measured": {
+     "none(USO only)": 7.779,
+     "add_node(USO,mode=2)": 0.2
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": 0.0,
+    "meas_rewire": 0.2
+   },
+   {
+    "cell": "qwen2.5-7b-gateup/64/bf8/1514",
+    "requirement": "col",
+    "trigger_pred": 0.0,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -6.100091202252903
+     ],
+     [
+      "add_node(USO,mode=2)",
+      -4.795337032948842
+     ],
+     [
+      "add_node(PanelPitchA)",
+      -4.779277920780556
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      30.50375875472046
+     ]
+    ],
+    "measured": {
+     "none(USO only)": -0.52,
+     "add_node(USO,mode=2)": -1.872
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": false,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": -4.795337032948842,
+    "meas_rewire": -1.872
+   },
+   {
+    "cell": "qwen2.5-7b-gateup/64/fp8/7886",
+    "requirement": "col",
+    "trigger_pred": 0.0,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -6.100091202252903
+     ],
+     [
+      "add_node(USO,mode=2)",
+      -4.795337032948842
+     ],
+     [
+      "add_node(PanelPitchA)",
+      -4.779277920780556
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      28.488843556552375
+     ]
+    ],
+    "measured": {
+     "none(USO only)": -0.329,
+     "add_node(USO,mode=2)": -2.225
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": -4.795337032948842,
+    "meas_rewire": -2.225
+   },
+   {
+    "cell": "qwen2.5-7b-gateup/64/fp8/9468",
+    "requirement": "col",
+    "trigger_pred": 0.0,
+    "ranked": [
+     [
+      "add_node(StripA)",
+      -6.100091202252903
+     ],
+     [
+      "add_node(USO,mode=2)",
+      -4.795337032948842
+     ],
+     [
+      "add_node(PanelPitchA)",
+      -4.779277920780556
+     ],
+     [
+      "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      30.3526355609366
+     ]
+    ],
+    "measured": {
+     "none(USO only)": -0.27,
+     "add_node(USO,mode=2)": -1.287
+    },
+    "measured_best": "add_node(USO,mode=2)",
+    "resolved": true,
+    "graph_top": "add_node(StripA)",
+    "top_is_measured_best": false,
+    "pred_rewire": -4.795337032948842,
+    "meas_rewire": -1.287
+   }
+  ]
+ },
+ "work_stealing": {
+  "constants": {
+   "kappa_camp": 0.2917189437532154,
+   "rho0": 1.4699193252371,
+   "I0": 8191.999983482348,
+   "kappa_local": 0.12283652461253995,
+   "launch_us": 8.065316629373122e-11,
+   "split_wg_cost": 0.039554263158096896,
+   "sk_fixed_us": 0.1392577065940268,
+   "t_fixed_us": 8.21843717218304,
+   "pow2_alias": 0.004729134416481158
+  },
+  "result": [
+   {
+    "cell": "gfx942-ws-cell3",
+    "pred": 0.0,
+    "meas": 0.1969387,
+    "graph_proposes_stealing": false,
+    "result_tag": "result=unresolved;frozen_pred=3.94055;grid_A=1240"
+   },
+   {
+    "cell": "gfx942-ws-cell8",
+    "pred": 0.0,
+    "meas": 1.549754,
+    "graph_proposes_stealing": false,
+    "result_tag": "result=unresolved;frozen_pred=0.27089;grid_A=304"
+   },
+   {
+    "cell": "gfx942-ws-cell12",
+    "pred": 0.0,
+    "meas": 3.8473247,
+    "graph_proposes_stealing": false,
+    "result_tag": "result=slower;frozen_pred=2.1978;grid_A=16"
+   },
+   {
+    "cell": "gfx942-ws-cell24",
+    "pred": 0.0,
+    "meas": -0.0776633,
+    "graph_proposes_stealing": false,
+    "result_tag": "result=unresolved;frozen_pred=0.10341;grid_A=1824"
+   }
+  ]
+ }
+}
