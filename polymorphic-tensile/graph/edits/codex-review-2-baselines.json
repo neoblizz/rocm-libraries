@@ -1,0 +1,23 @@
+{
+  "id": "codex-review-2.historical-strata",
+  "role": "audit annotation only; link existing observations, do not add samples",
+  "edit_ops": [{"op": "rewire_edge", "from": "StaggerU", "to": "K_START_SPREAD", "override": 0}],
+  "nodes": ["StaggerU", "K_START_SPREAD", "effective_SU", "min(M,N)", "K/DepthU", "latency"],
+  "edges": [{"kind": "performance", "path": ["StaggerU", "K_START_SPREAD", "latency"], "regime_key": "first matching predicate"}],
+  "regime": {"arch": "gfx1201", "units": "100*(time_SU0/time_stagger-1)", "positive": "loss"},
+  "predicted_delta": {
+    "source": "8ff90a3ea20:polymorphic-tensile/tools/graph_edit.py:REGIME_MODEL",
+    "predicates": ["effective_SU=0", "min(M,N)<256", "min(M,N)<1024", "K/DepthU>64", "otherwise"],
+    "pct": [0, 15, 3.4, -12.8, 0.4], "band_pp": [0.7, 14, 6.8, 6, 0.8],
+    "prior_calibration_only": ["inert", "otherwise"]
+  },
+  "measured_delta": {
+    "e3_inert_mean_min_pct": [-0.5975, 0.3905], "v1_low_median_pct": 27.2574,
+    "v1_low_inside_band": "3/6", "v1_transition_pct": [6.553, 6.278],
+    "v1b_mean_pct_range": [-8.296, 3.302], "v1b_complete_after_cv": "4/16",
+    "e2_all_geomean_pct": 0.4207, "e2_otherwise_geomean_pct": -0.1367,
+    "e2_otherwise_count": 29, "e2_total_count": 111,
+    "warning": "Historical aggregates, not held-out samples or measured noise floors. V1/V1b share two identical problems. E2 and E3 informed constants."
+  },
+  "evidence": ["tools/codex_review_baselines.py:calibration,contrast", "notes/codex-review-2.md:round 55"]
+}

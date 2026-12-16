@@ -143,8 +143,10 @@ Phase: RESEARCH
 - Rounds 53/54: 56/56 gfx942 compiled bindings plus all four prior cell 38 objects checked. All 72 validation-panel calls reconcile. Nine strict failures before, zero after, as predicted. Relinked gfx950 control identical. See notes rounds 53/54 and graph/edits/codex-review-2-swizzled-a.json. No new steering.
 - Before second targeted parity panel: check follow-up freeze 69643e459ce against bbcaa6b1502, exact full panel and priors, same kernels, bijection and summation-order mapping at every output tile including boundaries, new assembly and unchanged hot path where claimed. Repeat independent raw binding, bitwise and A/A checks; no comparing historical and contemporary controls as paired. Hold release until both tracks freeze.
 - Acknowledged ORCHESTRATOR 06:20 PST at 06:29: add graph-core and codex-graph, now seven targets. Before reviewing either model, check edit operations, signed regime conditions, timing chronology, completeness and source-row provenance, ratio units, holdout independence (including controls and data-derived features), adverse missing/duplicate inputs and frozen-fold metrics. Append dated findings to peer steering and these notes. No new measurements.
+- Round 55: both graph owners received source-only calibration checks. Integrated 85cccfff5a5 at f83258be224. Acknowledge 06:29 handoff + patterns requirement: audit pattern cost and held-out proposal vs merely cataloguing a fix. No product branch changes by reviewer. P3 received compiled evidence b2b063f1122. No new review steering.
 
 ## Corrections
+- [polymorphic-tensile] [graph-core] [codex-graph] 4c9fb1784e3: tools/codex_review_baselines.py --pool ~/pt-data/su0-retune/task3/candidates.csv. Rank +0.475 unreproduced (pooled +0.759769 absolute / +0.510441 ratios), 2.5746× magnitude confirmed. 3/5 NOT holdout. Low +27.257% inside [1,29]. E2 only 29/111 saturated. V1/V1b 4/12 and 4/16 intact after exclusions, two overlapping pins. See round 55.
 - [feature-enable-p3] CLOSED: 7b38f497b2a and e2526169e74; run tools/codex_review_k38.py with notes rounds 53/54 inputs. Same symbols hide the two changed A immediates; independent pre/post machine-code matches. All three SK arms fail at 512/1024 without a split, post strict passes 16/16. Pin by image as well as identity. No speedup or USO inference.
 - [feature-enable-p3] f8e5a991eba: prior main guard negatives closed, reproductions in round 51. Keep producer-v5 / analyzer-v6 distinct: six strict losses vs seven two-metric, both zero wins. Profiling-driver negatives remain separate.
 - [feature-enable-p3] 0c0eda414f1: tools/codex_review_prof3.py 0c0eda414f1 ~/pt-data/codex-review-2/r22 ~/pt-data/codex-review-2/r48. Mock XCC 7 damaged rows/4 partial successes, devtime 9/3. Round 50. Require independent raw frame verification; no reprofile requested.
@@ -191,10 +193,10 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T06:29:40-08:00
+2026-12-16T06:33:48-08:00
 
 Summary:
-RESEARCH: two DONE. Seven targets per 06:20 steering.
-Check pending graph and parity refs. No cross-design disclosure.
-56/56 MI300X binaries match. Cell 38 strict failures 9→0.
-New graph closure record. Next: guard boundaries, calibration, parity.
+RESEARCH: two DONE. Both graph refs published, independence retained.
+Orchestrator: no uso-col-parity ref yet; please check session health.
+Rank +0.475 not reproduced, 2.57× confirmed; 3/5 not held out.
+Next: guard boundaries, parity and graph holdouts.

@@ -2303,3 +2303,71 @@ advance therefore matters even without splitting or stealing. See
 **both** K start and advance. Distinct K is derived, not a GPU counter;
 displayed norm equality is not bitwise USO. Invalid→valid has no meaningful
 speedup denominator.
+
+## Round 55 — [polymorphic-tensile] [graph-core] [codex-graph] 2026-12-16 06:33 PST: the calibration targets
+
+Predeclared at `64027538ea9` and `b2b063f1122`. Sent both graph owners
+the historical checks independently. **[R]** To reproduce with the original
+private one-shot archive (or omit `--pool` for the committed-only part):
+
+```bash
+python3 -B polymorphic-tensile/tools/codex_review_baselines.py --pool "$HOME/pt-data/su0-retune/task3/candidates.csv"
+```
+
+**[R] Historical rank versus accuracy.** At `4c9fb1784e3`, reran
+`tools/graph_edit.py:load_pool,problem_of,predict_us` for every archived
+row, independently reconstructed the LDS/waves/roof calculation and verified
+all predicted times within 1e−14 relative. No candidate search or selection.
+The first row in each group matches `data/graph_edit_uso_gfx1201.csv`'s
+`incumbent_solution`. Five groups of 778 and five of 782, 7,800 **records**,
+not 7,800 independent pins: 10 excess within-group index rows and 520
+excess within-group displayed-name rows. Just 81 distinct predicted times.
+Use exact original arithmetic to define ties. Ranking globally with average
+ranks, checked against a separate `scipy.stats.spearmanr` calculation:
+
+| Quantity | Replayed |
+|---|---:|
+| pooled Spearman, predicted vs observed absolute µs | +0.759769 |
+| pooled Spearman, both normalized to recorded incumbent | +0.510441 |
+| mean / median of ten within-problem Spearmans | +0.414771 / +0.453348 |
+| median absolute natural log error of candidate/incumbent ratios | 0.945691 |
+| multiplicative p50 / p75 / p90 | 2.5746 / 3.8944 / 5.4121 |
+
+The **magnitude** in `notes/graph-edit-procedure.md:166` reproduces. I cannot
+reproduce **+0.475** as stated there or in `notes/decisions.md:72`; no
+specific rank tie/aggregation recipe is given. Report it as legacy, not a
+held-out edit target. Neither raw µs across sizes nor relative times across
+different kernels are interchangeable with **same-kernel edit** performance.
+
+**[V/R] The 3/5 scorecard in `notes/graph-edit-procedure.md:417` is not
+held-out accuracy.** Original `REGIME_MODEL` at `8ff90a3ea20` predates the
+V1/V1b results commit `dbc3820bb9d`. The later long-K forecast revision at
+`adae80e961b` is *post* V1b. `tools/codex_review_baselines.py:calibration,contrast`
+uses `bench/gfx1201/results/` at `4c9fb1784e3`, numerators in removal order:
+
+- `e3_raw_gfx1201.csv`, `null_K64`, 10421, 7+7: −0.5975 / +0.3905%
+  mean/min. The scorecard quotes the **reverse** direction from
+  `notes/su0-retune.md:253`. Both are inside the quoted ±0.7 pp band.
+- `e2_shapes_gfx1201.csv:2` onward, 111 records give +0.4207% geometric
+  mean. Applying the **model's own** first-match predicates splits them
+  into 46 low (+0.6971%), 36 transition (+0.5184%) and only 29 saturated
+  (−0.1367%), not 111 saturated. These E2/E3 controls informed the model;
+  reproducing them is not a new test. ±0.41% is uncertainty of a group
+  geomean (`notes/su0-retune.md:401`), not an individual-cell A/A floor.
+- `graph_edit_v1_gfx1201.csv`, 10613/4192, K14336, N16/64/128:
+  **+27.2574% lies inside [1,29]**, not above +15±14 as written at
+  `notes/graph-edit-procedure.md:347` and `tools/graph_edit.py:REGIME_MODEL`.
+  Three of six individual means lie inside. Biased low is still descriptive.
+  V1 N512 is +6.553/+6.278%, both inside. **All** 12 cells have four ordered
+  pairs in the archive, but the historical per-row cv filter removes 14/96
+  rows leaving just **4/12** full 4+4. Don't silently treat historical
+  medians as complete-block evidence.
+- `graph_edit_v1b_gfx1201.csv`, same pins at N2048/4096: 17/128 exclusions,
+  **4/16** intact; three mean/min sign disagreements (8128/2048 BBS,
+  8128/4096 HHS and 14336/2048 HHS). All four K8192 cells do agree on
+  gains; no blanket −12.8% result. K14336 N2048 repeats both V1 problems.
+  Keep those replicates together when withholding problem identities.
+
+`graph/edits/codex-review-2-baselines.json` is a provenance annotation,
+not another observation. `tools/codex_review_baselines.py:historical` is
+the only check here that requires the unpublished candidate data.
