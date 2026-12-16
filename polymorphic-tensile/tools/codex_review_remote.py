@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_remote.py [--run ~/pt-data/codex-review/r15/run950]
+"""Usage: codex_review_remote.py [--v4] [--run ~/pt-data/codex-review/r15/run950]
 
 Reconcile the first MI355X guard report with the frozen set. With --run,
 recompute every paired statistic, check the launch/validation logs and
 show how the complex scalar parsing error changes the apparent speedup.
+--v4 checks the replacement publication and takes run950v4 instead.
 """
 
 import argparse
@@ -19,6 +20,7 @@ from codex_review_fp8 import require
 
 
 REVISION = 'ec435c32c34cfdd71a0c32c9a2ad4a576c8f19bf'
+RETIME = '9bd30492f8213e95cba24545390c0098f56ffde9'
 LOGIC = ROOT / 'projects/hipblaslt/library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full'
 
 
@@ -41,18 +43,28 @@ def bench_row(section):
     return result, naive
 
 
-def verify_log(path, source, meta, edits):
-    logs = path.read_text().split('## ')[1:]
-    sections = dict(item.split('\n', 1) for item in logs)
-    arms = ['inc'] + list(edits)
-    expected = {f'{action} {arm} rc=0' for arm in arms for action in ('summary', 'validate')}
-    require(len(logs) == len(sections) and set(sections) == expected | {'discover rc=0'}, path.name)
+def source_uid(source):
     logic = LOGIC / source['arch'] / source['group'] / source['file']
     marker = rf"^(?:- |  )SolutionIndex: {source['solution']}$"
     text = logic.read_text()
     start, = re.finditer(marker, text, re.M)
     state = text[start.end():].split('\n- ', 1)[0]
     uid, = re.findall(r'^  SolutionUID: (\w+)$', state, re.M)
+    return uid
+
+
+def comparable(name):
+    dispatch = r'(?:WGM\d+|WGMXCCGn?\d+|SU\d+|SUM\d+|SUS\d+|GSUC\d+|GSUWGMRR\d+|K\d)'
+    return tuple(token for token in name.split('_') if not re.fullmatch(dispatch, token))
+
+
+def verify_log(path, source, meta, edits):
+    logs = path.read_text().split('## ')[1:]
+    sections = dict(item.split('\n', 1) for item in logs)
+    arms = ['inc'] + list(edits)
+    expected = {f'{action} {arm} rc=0' for arm in arms for action in ('summary', 'validate')}
+    require(len(logs) == len(sections) and set(sections) == expected | {'discover rc=0'}, path.name)
+    uid = source_uid(source)
     discovery = sections['discover rc=0']
     hits = re.findall(r'--Solution index:\s*(\d+)\s+--Solution UID:\s*(\w+)\s+--Solution name:\s*(\w+)', discovery)
     clean = lambda name: re.sub(r'_K\d_', '_', name)
@@ -80,6 +92,9 @@ def verify_log(path, source, meta, edits):
         require(meta[arm + '_valid'] == 'pass' and math.isfinite(float(result['norm_error'])), path.name)
         if arm == 'inc':
             continue
+        symbol, = re.findall(r"StreamK LAUNCH SUMMARY\s+kernel='([^']+)'", probe)
+        require(comparable(symbol) == comparable(meta[arm + '_kernel']) and '_TPSSK_' in symbol,
+                (path.name, arm, 'symbol'))
         fields = dict(re.findall(r'^    (\w+) += (.+)$', probe, re.M))
         expect = 'Hybrid' if arm == 'sk5_ws' else 'StaticGrid'
         require(f'WorkAssignment={expect} EffectiveWorkAssignment=StaticGrid' in probe and
@@ -135,7 +150,7 @@ def rate_check(report):
     return rates
 
 
-def raw_check(root, frozen, measured):
+def raw_check(root, frozen, measured, retimed=False):
     meta = keyed(read(root / 'meta.csv'), 'cell')
     rows = groups(read(root / 'timing.csv'), 'cell')
     require(set(meta) == set(frozen) and set(rows) == {(entry['cell'],) for entry in measured}, 'population')
@@ -152,16 +167,24 @@ def raw_check(root, frozen, measured):
         verify_log(root / 'logs' / f'cell{cell}.log', source, record, edits)
         for arm, row in edits.items():
             require(row['inc_kernel'] == record['inc_kernel'] and row['edit_kernel'] == record[arm + '_kernel'], key)
+            if retimed:
+                require(record['parser'] == 'paren-aware-v2' and row['edit_launched_ok'] == '1', (key, arm))
+                count['stored launch ok', record[arm + '_launched_ok']] += 1
+                require(row['inc_norm_error'] == record['inc_norm_error'] and
+                        row['edit_norm_error'] == record[arm + '_norm_error'], key)
             values, ratios = paired(times['inc'], times[arm])
             values['pred_error_mid'] = values['meas_delta_mean'] - float(row['predicted_delta'])
             for field, value in values.items():
-                require(round(value, 3 if field.endswith('_us') else 4) == float(row[field]), (key, arm, field))
-            if source['pt_DataType'] == '2':
+                output = field.replace('_min', '_mincall') if retimed else field
+                require(round(value, 3 if field.endswith('_us') else 4) == float(row[output]), (key, arm, field))
+            if not retimed and source['pt_DataType'] == '2':
                 values, ratios = paired(*([4.096 / rate for rate in times[name]] for name in ('inc', arm)))
                 print(cell, arm, 'approximate corrected times', values)
             delta = values['meas_delta_mean']
             floor = values['floor_used']
             win = max(delta, values['meas_delta_min']) < -floor and source['decision'] == 'candidate'
+            if retimed:
+                win = win and arm == 'sk3' and int(row['tiles']) % int(row['edit_final']) != 0
             require(win == (row['guard'] == 'enable'), (cell, arm, 'guard'))
             count[arm, 'all block signs agree'] += all(value * delta > 0 for value in ratios)
             if win or source['stratum'].startswith('S0'):
@@ -170,13 +193,38 @@ def raw_check(root, frozen, measured):
     print('raw slots', sum(map(len, rows.values())), count)
 
 
+def compare_retime(measured):
+    previous = keyed(table(REVISION, 'data/feature_enable_p2_measured_gfx950.csv'), 'cell', 'arm')
+    current = keyed(measured, 'cell', 'arm')
+    shifts = []
+    for key, row in current.items():
+        old = previous[key]
+        for field in ('inc_kernel', 'edit_kernel', 'edit_final', 'edit_effective', 'edit_required',
+                      'edit_tiles', 'edit_skTiles', 'decision', 'predicted_delta'):
+            require(row[field] == old[field], (key, field))
+        if row['arm'] == 'sk5_ws':
+            base = current[row['cell'], 'sk3']
+            shifts.append(100 * (float(row['meas_delta_mean']) - float(base['meas_delta_mean'])))
+        if row['cell'] == '6' or row['guard'] == 'enable':
+            print(key, 'mean/min/floor %', *(round(100 * float(row[field]), 3) for field in
+                                            ('meas_delta_mean', 'meas_delta_mincall', 'floor_used')))
+    print('SK5_WS minus SK3 pp min/median/max', *(round(value, 3) for value in
+                                                  (min(shifts), median(shifts), max(shifts))))
+    print('guard decisions', Counter(row['guard'] for row in measured))
+    controls = [row for row in measured if row['arm'] == 'sk3' and row['stratum'].startswith('S0')]
+    print('S0 outside floor', [row['cell'] for row in controls if abs(float(row['meas_delta_mean'])) >
+                               float(row['floor_used'])])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--run', type=Path)
+    parser.add_argument('--v4', action='store_true')
     args = parser.parse_args()
-    frozen = keyed(table(REVISION, 'data/feature_enable_p2_frozen_gfx950.csv'), 'cell')
-    gate = keyed(table(REVISION, 'data/feature_enable_p2_gate_gfx950.csv'), 'cell')
-    report = table(REVISION, 'data/feature_enable_p2_measured_gfx950.csv')
+    revision = RETIME if args.v4 else REVISION
+    frozen = keyed(table(revision, 'data/feature_enable_p2_frozen_gfx950.csv'), 'cell')
+    gate = keyed(table(revision, 'data/feature_enable_p2_gate_gfx950.csv'), 'cell')
+    report = table(revision, 'data/feature_enable_p2_measured_gfx950.csv')
     require(set(frozen) == set(gate) == set(groups(report, 'cell')), 'missing frozen rows')
     keyed(report, 'cell', 'arm')
     measured = [row for row in report if row['blocks']]
@@ -192,16 +240,20 @@ def main():
         require(row['edit_effective'] == 'StaticGrid' and row['edit_dpOnly'] == 'no', key)
         require(row['edit_final'] == row['sk_grid'] and row['edit_tiles'] == row['tiles'], key)
     print('measurements', Counter(row['arm'] for row in measured))
-    rate_check(measured)
-    print('timing only, excluding complex: stratum, arm, n, GM %, median %, sign matches (mean/min)')
-    clean = [dict(row, kind=row['stratum'].split()[0]) for row in measured if row['cell'] != '6']
+    if args.v4:
+        compare_retime(measured)
+    else:
+        rate_check(measured)
+    print('timing only: stratum, arm, n, GM %, median %, sign matches (mean/min)')
+    minimum = 'meas_delta_mincall' if args.v4 else 'meas_delta_min'
+    clean = [dict(row, kind=row['stratum'].split()[0]) for row in measured if args.v4 or row['cell'] != '6']
     for key, cells in sorted(groups(clean, 'kind', 'arm').items()):
         deltas = [float(row['meas_delta_mean']) for row in cells]
         print(key, len(cells), round(100 * (geometric_mean(1 + delta for delta in deltas) - 1), 3),
-              round(100 * median(deltas), 3), sum(delta * float(row['meas_delta_min']) > 0
+              round(100 * median(deltas), 3), sum(delta * float(row[minimum]) > 0
                                                 for row, delta in zip(cells, deltas)))
     if args.run:
-        raw_check(args.run, frozen, measured)
+        raw_check(args.run, frozen, measured, args.v4)
 
 
 if __name__ == '__main__':

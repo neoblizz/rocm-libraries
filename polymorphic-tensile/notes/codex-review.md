@@ -1535,3 +1535,92 @@ same proxy. Keep causality hypothetical. Correct §5.5's stale g8 caveat (round 
 All earlier committed gates, launch tables and 131 timing blocks still reconcile. Sent corrections.
 Acknowledged 09:51 UTC steering: generated-prompt item closed without rewriting history. New
 `codex-remap-r2` setup `736720fa6e1`, FP8 correction merge `f8d73c0e524`, **not** final evidence.
+
+## 2026-12-16 01:59 PST — round 24, audit both guarded timing panels
+
+### feature-enable-p2 — gfx942 at `1ce3b5689cf`
+
+**CONFIRMED (inventory, arithmetic, not units).** Independent `tools/codex_review_mi300.py`
+uses `data/feature_enable_p2_{frozen,gate,measured}_gfx942.csv`. With `--runs "$HOME/pt-data/codex-review/r20"`
+also checks the local copies of all four run directories. 45 cells, 11 skipped by the gate;
+28 initial timing cells, **27 retained** (20 replaced), then 6/11/12/15 and 20/36/38. All 840
+original slots, including 24 superseded, were in alternating ABBA/BAAB order. All 816 retained
+slots reproduce the 34 rows including min of call averages, A/A maximum, population SD of block
+ratios, and the published guard at `tools/feature_enable_p2.py:550–593`. All 69 paired probes have
+the right incumbent source UID in discovery; in 11 retained pairs both indices move by +2 across
+rebuild, not on the three enables. Matching metadata names are not timed UID records
+(`bench/remote/fe2_run.py:193–224,263–267`). All 69 edit summaries report static assignment,
+the frozen reduction family and exactly the expected workspace at the **actual** grid. Round 22's
+independent rebuild from shipped YAML also reproduced the pruned-scope occupancies and symbols.
+
+**CONFIRMED (limited validation).** In the first run, all 44 attempted validations exit 255.
+The separate `val942` pass gives **25** pairs passing, 6 size exclusions, 7 and 38 failing only
+on the edit, 37 failing both. For 37 the two norm errors are 0.000627382 vs 0.000627383, close
+but not identical; this alone cannot prove a threshold problem. Cell 7: NaN norm and 4,480/4,480
+failed scalar checks on the edit, not a per-component NaN count; see symbol collision above.
+Cell 38: 117,079/118,784 outside tolerance. All 206 parseable summary/validation rows match
+dimensions, transposes, types, swizzles and packed pitches. All disable bias, activation and
+scales, including the three winners whose source profiles support them. `tools/feature_enable_p2.py:766–806`
+does not exercise all epilogues. No USO gate, no independent successful timed stdout here.
+
+**REFUTED (complex units and displayed signs).** `data/codex_review_rates_gfx942.csv:2–73` preserves
+the original 72 records with corrected header. On all 20 complex non-timing results,
+`rate * us ≈ 8*M*N*K*B/1000`. Divide this numerator by **each** rounded rate before aggregating;
+these reconstructions only diagnose the old parser and are **not** replacements for a proper retime.
+
+| Cell | Reconstructed mean µs inc → SK3 | Mean / mincall % | A/A floor % | Faster blocks | Validation |
+|---|---:|---:|---:|---:|---|
+| 6 | 480.08 → 432.22 | −9.97 / −13.28 | 1.82 | 6/6 | pass; midpoint predicted loss |
+| 7 | 6.08 → 6.63 | +9.10 / +7.02 | 6.29 | 0/6 | edit fails |
+| 20 | 71489.40 → 62908.13 | −12.00 / −12.27 | 1.00 | 6/6 | size skipped |
+
+**CONFIRMED (three static wins).** Six paired blocks per cell, all beyond the 1% floor:
+
+| Cell | Grid / tiles | Mean / mincall % | Range of paired block ratios % |
+|---|---:|---:|---:|
+| 11 | 96 / 8 | −86.11 / −86.17 | −86.17 … −85.95 |
+| 12 | 64 / 16 | −42.07 / −42.60 | −42.42 … −41.05 |
+| 15 | 4 / 2 | −26.64 / −27.00 | −26.94 … −26.22 |
+
+Three of seven candidates win among 24 validated noncomplex cells; 42 wins outside the predicted
+set and is not enabled. Geometric mean **−61.06% on the three winners**. If all others are held at
+zero and entries equally weighted, −11.12% over 24, −7.99% over 34 or −6.10% over 45. **Projections**,
+not measured dispatch results. Cell 15 disproves the claimed 4–12 split range. Split 2 alone
+does not distinguish this win from 14/16/19 losses (`notes/feature-enable.md:958–966`).
+
+**REFUTED (denominators, `:940,949–957,989–994`).** Only 3 and 8 are validated S0, not four.
+Seven validated auto-S4 rows include noisy 44; 39 skipped, 38 failed. Removing 44 leaves six
+with median +1.515%. The non-S0 29 include five zero-midpoint S2w and the bad complex units.
+19/29 matches only the **positive vs nonpositive** classification, crediting four negative
+measurements against zero. Compare signs via strictly positive product; coverage includes the
+reported floor. Units below are percentage points of absolute prediction error.
+
+| Frame | Strict sign matches | Median error | Inside / below / above | Mean-min signs agree |
+|---|---:|---:|---:|---:|
+| Published non-S0, contaminated | 15/29 | 16.03 | 17 / 9 / 3 | 28/29 |
+| Validated noncomplex non-S0 | 13/22 | 18.85 | 13 / 7 / 2 | 21/22 |
+| Same, excluding zero predictions | 13/19 | 24.39 | 10 / 7 / 2 | 19/19 |
+
+### feature-enable-p2 — gfx950 v4 at `9bd30492f82`
+
+**CONFIRMED (retime).** `tools/codex_review_remote.py --v4 --run "$HOME/pt-data/codex-review/r20/run950v4"`:
+rechecked 456 slots, 13 incumbent UIDs, 38 validations and 25 comparisons against the revised CSV.
+25/25 raw metadata flags were 0 before the launch-name fix; the normalized log comparison at
+`tools/feature_enable_p2.py:461–480` now correctly returns 1 for all 25, with the same names,
+paths and workspace as the first publication. Complex cell 6 SK3 **+5.63/+12.85%**, SK5_WS
+**+10.86/+12.47%**, floor 12.41%. For SK3, four of seven S0 means exceed the absolute floor
+(5,8,9,10); 8 is faster but −1.30/−0.97% does not clear 1% on both. SK5_WS minus SK3 in points:
+−0.13 to +5.23, median +0.425. All 12 SK5_WS resolved StaticGrid; the new path check at
+`:626–633` correctly holds back three apparent wins. No measured work-stealing cost or gain.
+
+| SK3 enabled | Mean / mincall % | Floor % | Six-block range % |
+|---|---:|---:|---:|
+| 11 | −63.15 / −63.31 | 1.00 | −63.34 … −63.03 |
+| 25 | −37.82 / −37.92 | 5.29 | −39.55 … −36.60 |
+| 26 | −38.65 / −38.77 | 1.00 | −38.94 … −38.37 |
+
+**REFUTED (fail closed).** `tools/codex_review_guard.py 9bd30492f82` now accepts a legitimate
+symbol without SU/WGM, but six synthetic unsafe enables remain out of 19 challenges: changed
+timed UID, missing launch name (`:480,575`, empty string differs from 0), rc=0 empty validation,
+whole-tile multiple, truncated declared run and mismatched iterations. No evidence of those
+mutations in the available v4 rows. Sent corrections. New FP8 correction `15ba8c041b0` to check.

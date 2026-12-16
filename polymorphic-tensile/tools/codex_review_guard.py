@@ -105,8 +105,8 @@ def exact_bench(command, env=None, timeout=900, *, scenario):
     incumbent = 'all' in command or command[command.index('--solution_index') + 1] == '99'
     timed = command[command.index('-i') + 1] not in ('1', '20')
     index = 99 if incumbent else 100
-    name = 'mock_inc' if incumbent else 'mock_sk3'
-    kernel = 'mock_K1' if scenario == 'distinct kernel symbol' and not incumbent else name
+    name = 'mock_inc' if incumbent else 'mock_sk3_SU32_WGM8'
+    kernel = 'mock_sk3_K1' if scenario == 'distinct kernel symbol' and not incumbent else name
     uid = f'uid{index}'
     if not incumbent:
         if scenario == 'wrong returned index' or (timed and scenario == 'wrong timed index'):
@@ -153,13 +153,13 @@ def exact_cases(driver, reducer, root, revision):
     write_rows(root / 'frozen.csv', [frozen])
     write_rows(root / 'manifest.csv', [dict(cell=11, out_file='mock.yaml', inc_built_index=0, sk3_built_index=1)])
     write_rows(root / 'names.csv', [dict(file='mock.yaml', index_in_file=index, name=name)
-                                    for index, name in enumerate(['mock_inc', 'mock_sk3'])])
+                                    for index, name in enumerate(['mock_inc', 'mock_sk3_SU32_WGM8'])])
     arguments, reason = reducer.bench_args(frozen)
     if reason:
         raise ValueError(reason)
     tile = 'MT{mt0}x{mt1}x{depthu}'.format(**frozen)
     cells = root / 'cells.txt'
-    cells.write_text(f"11|{' '.join(arguments)}||mock_inc|{tile}|mock_sk3|\n")
+    cells.write_text(f"11|{' '.join(arguments)}||mock_inc|{tile}|mock_sk3_SU32_WGM8|\n")
     scenarios = ['positive control', 'failed validation', 'timing failure', 'no summary',
                  'wrong returned index', 'DP fallback', 'duplicate positions']
     if hasattr(driver, 'parse_rows'):

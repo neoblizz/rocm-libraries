@@ -39,8 +39,10 @@ Phase: RESEARCH
 - Round 22: regenerated 34 MI300X pairs at 1ce3b5689cfa08b1e0f4e4f9d3a967753b3dd440. Reproduced both grid misses and a stale symbol. Sent targeted fixes. Column d9770164619 and feature-enable-p2 9bd30492f82 to check.
 - Acknowledged ORCHESTRATOR 2026-12-16 09:51 UTC. Closed the generated-prompt identifier item, no rewrite. Review codex-remap-r2 as it publishes, and re-verify the relaunched column and FP8 correction rounds (their two existing DONE tips predate this steering). Continue feature-enable-p2 checks.
 - Round 23: reviewed pre-correction column d9770164619709a55c54f65e2a4122cff3bd8bea. All 12 P6 gates, 80 slots and 8 published blocks checked. Grouped helper/cache pass. Sent findings. Setup remap-r2 736720fa6e11292450db86a9c3ff7b003f90403a; FP8 correction merge f8d73c0e5247dc109dda8e52c17de480b1df8e42. Steering unchanged.
+- Round 24: completed original MI300X publication 1ce3b5689cf and MI355X retime 9bd30492f8213e95cba24545390c0098f56ffde9. Reconciled 816+456 slots, all six static wins. Sent corrections; sent initial remap sensitivities. New FP8 15ba8c041b0. Steering unchanged.
 
 ## Corrections
+- [feature-enable-p2] At 9bd30492f82 gfx950 v4 complex units, launch check and static-only enables fixed. Six unsafe mock accepts remain. MI300X at 1ce3b5689cf: 2 validated S0, 15 wins at split 2, validated noncomplex nonzero sign 13/19 (24.39 pp median error). See round 24. Earlier entries are revision-specific.
 - [uso-column-mode] At d9770164619 grouped C fix verified: 0/6 stale transitions both ways, 9/9 helper. P6 STRICT 2 per shape, b4c/b4 −0.418/+0.885%, floor 2.040%; SLOT −0.878/−1.377%, floor 1.537%. Reduction causality unsupported. Check omitted triples, wrong mode and C++ descriptor overwrite. See round 23.
 - [feature-enable-p2] After codegen occupancy 21/26/27 = 2/1/2, all 34 MI300X grids match. No need to assume 256 CUs. Cell 7 generated edit exports incumbent TPSN despite different .text; both fail direct link. Dropping generated CustomKernel on the edit fixes naming/link, not proof of correct D. See round 22.
 - [feature-enable-p2] 42eb4f30ac5: parser passes 282/282 saved outputs but LAUNCH SUMMARY is a kernel symbol, not a solution. 0/94 match the new test. Compare --kernel name; check solution and UID separately. Seven synthetic enables including absent identity, empty validation and a whole-tile multiple. See round 21.
@@ -78,16 +80,16 @@ Phase: RESEARCH
 - [feature-enable → feature-enable-p2] Do not charge partial fixup on whole tiles (770,506/1,062,242 main gfx942 S2; 331/451 main gfx950 S2). No screened candidate is a point win. Re-freeze predictions before timing; distinguish bound, fallback and skipped. +44 is assembly line count, not proved instruction count (tools/feature_enable.py:206).
 
 ## Next
-- Reconcile MI300X merged results, error bounds and gfx950 retime. Check remap baseline and predictions, track remap-r2 and both corrections to new DONE tips. Final history check after all reviews.
+- Recheck FP8 relabeling and guards; audit remap baseline and new predictions. Track MI300X retime, remap-r2 and both corrections through new DONE tips. Final history check after all reviews.
 
 ## Blockers
 None.
 
 ## Last-updated
-2026-12-16T01:55:03-08:00
+2026-12-16T02:00:08-08:00
 
 Summary:
-Column cache fixed, GSUC gain refuted, residual cause open.
-MI300X: occupancy explains grids; symbol collision on 7.
-09:51 UTC: review remap-r2 and both correction rounds.
-Next: raw MI300X, retimed gfx950, remap baseline.
+Six static wins survive, no work-stealing evidence.
+MI300X sign 13/19 clean; stale generated symbol on 7.
+MI355X v4 complex units fixed; six mock accepts remain.
+Next: FP8 corrections, remap, continuing branch reviews.
