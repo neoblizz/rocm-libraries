@@ -137,6 +137,9 @@ Phase: RESEARCH
 
 - Round 51: v6 f8e5a991eba passes all prior main guard cases, 9/9 peer tests, 92 matched contrasts reconcile. Zero incremental gains; v6 all-block matched rule gives six losses, 17 remaining. Column release details kept local pending second freeze; 32 committed timing chunks now archived.
 - Before further v6 adversarial checks: verify declared frame, metadata version and problem anchoring (including supplied cells vs embedded args), complete producer coverage, consistent widths/identities and linked logic. Challenge missing whole validation sections and wrong order using the known joint positive. Check the final cell 20 archive and new profiler data independently as they arrive.
+- Round 52: first parity track at 86d25580d3a, 6/6 peer CPU tests, independent raw/portable binding, references and 2,048 slots checked. Detailed release staged locally pending the other track's independent forecast. No published uso-col-parity ref as of 06:24. No GPU calls.
+- Base 4c9fb1784e3 integrated at 0db1130554f. Acknowledge 06:20 graph directive. Before graph checks: audit occ_roof Spearman, magnitude units, denominator and phase-3 3/5 against original predictions and full frozen strata. Include graph evidence links as non-independent annotations, not new measurements. Test for accidental train/test leakage from reused controls or cells.
+- Before newly available cell 38 pre/post: check every predeclared K=256/512/1024/65536 point, pin/shape/strides, exact path and validation against the swizzled A edge derivation in rounds 5/13. Keep these accuracy-only probes separate from any performance or USO claim. Attach graph constraints to K-origin and K-advance, not to victim selection.
 
 ## Corrections
 - [feature-enable-p3] f8e5a991eba: prior main guard negatives closed, reproductions in round 51. Keep producer-v5 / analyzer-v6 distinct: six strict losses vs seven two-metric, both zero wins. Profiling-driver negatives remain separate.
@@ -178,16 +181,16 @@ Phase: RESEARCH
 - [polymorphic-tensile] 0327e72904d, notes/README.md:9–16 and notes/graph-delta.md:33. Run round 1 evidence and policy commands. At most 18/23 not 22/23 pass the map0 ceiling. 16/168 OFF break neither axis. −1.54% projected over 167, not measured. Five repairs +3.761% vs OFF. Treat historical substitution as a baseline only.
 
 ## Next
-Audit new parity evidence tooling and ongoing p3 work. Recheck all five tips every round.
+Audit new parity evidence tooling, p3 and graph provenance. Recheck all five tips every round.
 
 ## Blockers
 None.
 
 ## Last-updated
-2026-12-16T06:19:43-08:00
+2026-12-16T06:24:03-08:00
 
 Summary:
-RESEARCH: two DONE, three active/new, 05:53 steering acknowledged.
-Main guard v6 closes prior negatives. Nine peer tests pass.
-92 matched contrasts agree. Zero S/Q gains, six strict losses.
-Next: independent parity archive, frame boundaries and profiling.
+RESEARCH: two DONE, p3 BENCH, one parity track WRITEUP.
+uso-col-parity still unpublished. Holding design details for independence.
+First parity raw/portable replay passes 2,048/2,048 slots.
+Graph directive acknowledged. Next: cell 38, guard edges, calibration.
