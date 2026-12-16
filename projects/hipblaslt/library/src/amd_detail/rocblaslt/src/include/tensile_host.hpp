@@ -442,9 +442,9 @@ void applyStreamKTileSchedulingMode(std::shared_ptr<void>  gemmData,
                                 rocblaslt::RocGemmType gemmType,
                                 int32_t                mode);
 
-// Likewise for the uniform-summation-order request. ORs into any value
-// already on the problem so a default-false preference cannot clear a
-// desc- or handle-level enable.
+// Likewise for the uniform-summation-order mode: 0, 1 or 2 overwrites every problem's
+// mode and the tuning key's; -1 puts back the modes they had when last created or set
+// (descriptor, else handle; per grouped problem), undoing an earlier explicit request.
 void applyUniformSummationOrder(std::shared_ptr<void>  gemmData,
                                 rocblaslt::RocGemmType gemmType,
                                 int32_t                value);

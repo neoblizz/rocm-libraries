@@ -3,6 +3,8 @@
 
 // Grouped GEMM through hipblasLtMatmul (HIPBLASLT_BATCH_MODE_GROUPED layouts).
 
+#include "../../../library/src/amd_detail/rocblaslt/src/include/gemm_scheduling_for_test.hpp"
+#include "scoped_env.hpp"
 #include <gtest/gtest.h>
 #include <hip/hip_bfloat16.h>
 #include <hip/hip_fp16.h>
@@ -14,6 +16,7 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 #include <iostream>
 #include <limits>
@@ -23,6 +26,8 @@
 #include <string>
 #include <utility>
 #include <vector>
+
+extern "C" void hipblaslt_tuning_reset_for_test();
 
 namespace
 {
@@ -2668,5 +2673,292 @@ namespace
                   << " cases discriminate (the handle's mode launches different bytes)"
                   << std::endl;
         RecordProperty("uso_ext_discriminating", discriminating);
+    }
+
+    // A pointer to the protected base member reads a C++ instance's GEMM data for the test hooks.
+    struct UsoGemmDataAccess : hipblaslt_ext::GemmInstance
+    {
+        static const std::shared_ptr<void>& data(hipblaslt_ext::GemmInstance& gemm)
+        {
+            return gemm.*(&UsoGemmDataAccess::m_data);
+        }
+    };
+
+    // Elements of a column-major m x n output that differ from row 0 of their column.
+    size_t usoRowMismatches(const std::vector<uint16_t>& out, int64_t m, int64_t n)
+    {
+        size_t unequal = 0;
+        for(int64_t j = 0; j < n; j++)
+            for(int64_t i = 0; i < m; i++)
+                unequal += out[size_t(j * m + i)] != out[size_t(j * m)];
+        return unequal;
+    }
+
+    // Uniform summation order on ONE C++ Gemm across preferences. setProblem resolves the
+    // problem's mode (the descriptor's value, else the handle's). An explicit GemmPreference
+    // overrides it for the calls that follow; a later default (-1) on the same instance must put
+    // back what setProblem resolved, on the problem and on its tuning key, so the launch is the
+    // fresh one again. Stages [-1, X, -1, 1] for X = 0 and 2, on one instance set up from
+    // descriptor 1 with handle 1, descriptor 1 with handle 0 (the handle is not what a default
+    // restores), and descriptor -1 with handle 1. Each runs without and with a tuning file in play
+    // (setProblem builds the tuning key only then). Every stage runs the heuristic, which is what
+    // hands the preference to the instance, then a pinned isAlgoSupported, initialize and run with
+    // the fresh stage's pick. Every row of op(A) and every column of op(B) is one vector, so the
+    // output's rows and columns are bitwise checks of the mode that launched.
+    TEST_F(GroupedMatmul, smoke_UsoExtDefaultPreferenceRestoresSetProblemMode)
+    {
+        const int64_t m = 512, n = 512, k = 4096;
+        const auto    type = HIP_R_16F;
+        std::mt19937  rng(2027);
+        const auto [va, vb] = usoVectors(rng, k);
+        std::vector<uint16_t> a(size_t(k * m)), b(size_t(k * n));
+        for(int64_t p = 0; p < k; p++)
+        {
+            for(int64_t i = 0; i < m; i++)
+                a[size_t(i * k + p)] = va[size_t(p)];
+            for(int64_t j = 0; j < n; j++)
+                b[size_t(j * k + p)] = vb[size_t(p)];
+        }
+        void* dA = keep(upload(a));
+        void* dB = keep(upload(b));
+        void* dD = keep(upload(std::vector<uint16_t>(size_t(m * n), kUnwritten)));
+        void* ws = allocWorkspace();
+
+        hipblasLtMatrixLayout_t layA = nullptr, layB = nullptr, layD = nullptr;
+        ASSERT_EQ(hipblasLtMatrixLayoutCreate(&layA, type, k, m, k), HIPBLAS_STATUS_SUCCESS);
+        ASSERT_EQ(hipblasLtMatrixLayoutCreate(&layB, type, k, n, k), HIPBLAS_STATUS_SUCCESS);
+        ASSERT_EQ(hipblasLtMatrixLayoutCreate(&layD, type, m, n, m), HIPBLAS_STATUS_SUCCESS);
+        std::vector<hipblasLtMatmulDesc_t> descs;
+        hipStream_t                        stream = nullptr;
+        ScopeExit                          cleanup{[&] {
+            if(stream)
+                static_cast<void>(hipStreamDestroy(stream));
+            for(auto d : descs)
+                hipblasLtMatmulDescDestroy(d);
+            for(auto l : {layA, layB, layD})
+                hipblasLtMatrixLayoutDestroy(l);
+            static_cast<void>(hipblasLtSetUniformSummationOrder(handle, 0));
+        }};
+        ASSERT_EQ(hipStreamCreate(&stream), hipSuccess);
+        const float alpha = 1.f, beta = 0.f;
+
+        struct Stage
+        {
+            int32_t               problemMode = -9, keyMode = -9;
+            std::vector<uint16_t> out;
+        };
+        const std::vector<size_t> origin{0};
+        const std::string         missingFile = ::testing::TempDir() + "hipblaslt_uso_reset_"
+                                        + std::to_string(hipblaslt_clients::processId())
+                                        + ".tuning";
+        int discriminating = 0, cases = 0;
+        for(bool tuningFile : {false, true})
+        {
+            // Declared first, so it reloads the tuning settings after the variables are restored.
+            ScopeExit resetTuning{[] { hipblaslt_tuning_reset_for_test(); }};
+            // A legacy override file in play makes setProblem build the tuning key; it need not
+            // exist, it only has to be named.
+            std::remove(missingFile.c_str());
+            test_env::ScopedEnv file("HIPBLASLT_TUNING_OVERRIDE_FILE",
+                                     tuningFile ? missingFile.c_str() : nullptr);
+            test_env::ScopedEnv tuningMode("HIPBLASLT_TUNING_MODE", nullptr);
+            test_env::ScopedEnv cachePath("HIPBLASLT_TUNING_CACHE_PATH", nullptr);
+            hipblaslt_tuning_reset_for_test();
+
+            for(auto [handleMode, descMode] : {std::pair{1, 1}, std::pair{0, 1}, std::pair{1, -1}})
+                for(int32_t override : {0, 2})
+                {
+                    SCOPED_TRACE(testing::Message()
+                                 << "handle " << handleMode << ", descriptor " << descMode
+                                 << ", override " << override
+                                 << (tuningFile ? ", tuning file" : ", no tuning file"));
+                    ASSERT_EQ(hipblasLtSetUniformSummationOrder(handle, handleMode),
+                              HIPBLAS_STATUS_SUCCESS);
+                    hipblasLtMatmulDesc_t desc = nullptr;
+                    ASSERT_EQ(hipblasLtMatmulDescCreate(&desc, HIPBLAS_COMPUTE_32F, HIP_R_32F),
+                              HIPBLAS_STATUS_SUCCESS);
+                    descs.push_back(desc);
+                    hipblasOperation_t opA = HIPBLAS_OP_T, opB = HIPBLAS_OP_N;
+                    int32_t            onDesc = descMode;
+                    ASSERT_EQ(hipblasLtMatmulDescSetAttribute(
+                                  desc, HIPBLASLT_MATMUL_DESC_TRANSA, &opA, sizeof(opA)),
+                              HIPBLAS_STATUS_SUCCESS);
+                    ASSERT_EQ(hipblasLtMatmulDescSetAttribute(
+                                  desc, HIPBLASLT_MATMUL_DESC_TRANSB, &opB, sizeof(opB)),
+                              HIPBLAS_STATUS_SUCCESS);
+                    ASSERT_EQ(hipblasLtMatmulDescSetAttribute(
+                                  desc,
+                                  HIPBLASLT_MATMUL_DESC_UNIFORM_SUMMATION_ORDER_EXT,
+                                  &onDesc,
+                                  sizeof(onDesc)),
+                              HIPBLAS_STATUS_SUCCESS);
+                    hipblaslt_ext::Gemm gemm(
+                        handle, desc, &alpha, dA, layA, dB, layB, &beta, dD, layD, dD, layD);
+
+                    hipblasLtMatmulAlgo_t algo{};
+                    const int32_t         prefs[] = {-1, override, -1, 1};
+                    std::array<Stage, 4>  stages;
+                    for(size_t s = 0; s < stages.size(); s++)
+                    {
+                        SCOPED_TRACE(testing::Message()
+                                     << "stage " << s << ", preference " << prefs[s]);
+                        hipblaslt_ext::GemmPreference pref;
+                        pref.setMaxWorkspaceBytes(kWorkspace);
+                        if(prefs[s] != -1)
+                            pref.setUniformSummationOrder(prefs[s]);
+                        std::vector<hipblasLtMatmulHeuristicResult_t> results;
+                        ASSERT_EQ(gemm.algoGetHeuristic(1, pref, results), HIPBLAS_STATUS_SUCCESS);
+                        if(s == 0)
+                        {
+                            if(results.empty())
+                                GTEST_SKIP() << "No solution in the loaded library";
+                            algo = results[0].algo;
+                        }
+                        size_t wsBytes = 0;
+                        ASSERT_EQ(gemm.isAlgoSupported(algo, wsBytes), HIPBLAS_STATUS_SUCCESS);
+                        ASSERT_LE(wsBytes, kWorkspace);
+                        auto& stage = stages[s];
+                        ASSERT_TRUE(hipblaslt_gemm_uniform_summation_order_for_test(
+                            UsoGemmDataAccess::data(gemm),
+                            false,
+                            0,
+                            &stage.problemMode,
+                            &stage.keyMode));
+                        ASSERT_EQ(hipMemsetD16(dD, kUnwritten, size_t(m * n)), hipSuccess);
+                        ASSERT_EQ(gemm.initialize(algo, ws), HIPBLAS_STATUS_SUCCESS);
+                        ASSERT_EQ(gemm.run(stream), HIPBLAS_STATUS_SUCCESS);
+                        ASSERT_EQ(hipStreamSynchronize(stream), hipSuccess);
+                        stage.out.resize(size_t(m * n));
+                        ASSERT_EQ(hipMemcpy(stage.out.data(),
+                                            dD,
+                                            stage.out.size() * sizeof(uint16_t),
+                                            hipMemcpyDeviceToHost),
+                                  hipSuccess);
+                    }
+
+                    const auto& [fresh, over, reset, explicitOne] = stages;
+                    // Every setup resolves 1, from the descriptor or, for descriptor -1, the handle.
+                    EXPECT_EQ(fresh.problemMode, 1);
+                    EXPECT_EQ(over.problemMode, override);
+                    EXPECT_EQ(reset.problemMode, 1)
+                        << "the default preference kept the earlier override";
+                    EXPECT_EQ(explicitOne.problemMode, 1);
+                    EXPECT_EQ(over.keyMode, override);
+                    EXPECT_EQ(reset.keyMode, fresh.keyMode)
+                        << "the tuning key kept the earlier override";
+                    if(tuningFile)
+                        EXPECT_EQ(fresh.keyMode, 1) << "setProblem built the tuning key";
+                    const auto freshAxes = usoAxes(fresh.out, origin, m, n);
+                    EXPECT_TRUE(usoPromiseHolds(1, freshAxes))
+                        << "rows uniform " << freshAxes.rows << ", columns uniform "
+                        << freshAxes.cols;
+                    const auto overAxes = usoAxes(over.out, origin, m, n);
+                    EXPECT_TRUE(usoPromiseHolds(override, overAxes))
+                        << "rows uniform " << overAxes.rows << ", columns uniform "
+                        << overAxes.cols;
+                    const auto resetAxes = usoAxes(reset.out, origin, m, n);
+                    EXPECT_TRUE(usoPromiseHolds(1, resetAxes))
+                        << "rows uniform " << resetAxes.rows << ", columns uniform "
+                        << resetAxes.cols << "; " << usoRowMismatches(reset.out, m, n)
+                        << " elements differ from row 0 of their column";
+                    EXPECT_TRUE(reset.out == fresh.out)
+                        << "the default after the override launched unlike the fresh default";
+                    EXPECT_TRUE(explicitOne.out == fresh.out)
+                        << "an explicit 1 launched unlike the fresh default";
+                    ++cases;
+                    discriminating += over.out != fresh.out;
+                }
+        }
+        std::cout << "[ USO reset ] " << discriminating << "/" << cases
+                  << " cases discriminate (the override launches different bytes from the fresh "
+                     "default)"
+                  << std::endl;
+        RecordProperty("uso_reset_discriminating", discriminating);
+    }
+
+    // The same restore for a C++ GroupedGemm, per member. Members set up from descriptors 1 and
+    // 2 with handle 0 must return to [1, 2] after an explicit preference: not to the override, and
+    // not to the handle's 0. This reads the problems' state through the test hook, so it also runs
+    // where the loaded library has no grouped solution (the heuristic writes the mode before it
+    // searches, and its status is not checked).
+    TEST_F(GroupedMatmul, smoke_UsoExtGroupedDefaultPreferenceRestoresEachMember)
+    {
+        const int64_t      m = 64, n = 64, k = 64;
+        const auto         type = HIP_R_16F;
+        void*              dA   = keep(upload(std::vector<uint16_t>(size_t(k * m), 0)));
+        void*              dB   = keep(upload(std::vector<uint16_t>(size_t(k * n), 0)));
+        std::vector<void*> dD{keep(upload(std::vector<uint16_t>(size_t(m * n), 0))),
+                              keep(upload(std::vector<uint16_t>(size_t(m * n), 0)))};
+
+        hipblasLtMatrixLayout_t layA = nullptr, layB = nullptr, layD = nullptr;
+        ASSERT_EQ(hipblasLtMatrixLayoutCreate(&layA, type, k, m, k), HIPBLAS_STATUS_SUCCESS);
+        ASSERT_EQ(hipblasLtMatrixLayoutCreate(&layB, type, k, n, k), HIPBLAS_STATUS_SUCCESS);
+        ASSERT_EQ(hipblasLtMatrixLayoutCreate(&layD, type, m, n, m), HIPBLAS_STATUS_SUCCESS);
+        std::vector<hipblasLtMatmulDesc_t> descs;
+        ScopeExit                          cleanup{[&] {
+            for(auto d : descs)
+                hipblasLtMatmulDescDestroy(d);
+            for(auto l : {layA, layB, layD})
+                hipblasLtMatrixLayoutDestroy(l);
+        }};
+        ASSERT_EQ(hipblasLtSetUniformSummationOrder(handle, 0), HIPBLAS_STATUS_SUCCESS);
+        const std::vector<int32_t> memberModes{1, 2};
+        for(int32_t mode : memberModes)
+        {
+            hipblasLtMatmulDesc_t desc = nullptr;
+            ASSERT_EQ(hipblasLtMatmulDescCreate(&desc, HIPBLAS_COMPUTE_32F, HIP_R_32F),
+                      HIPBLAS_STATUS_SUCCESS);
+            descs.push_back(desc);
+            hipblasOperation_t opA = HIPBLAS_OP_T, opB = HIPBLAS_OP_N;
+            ASSERT_EQ(hipblasLtMatmulDescSetAttribute(
+                          desc, HIPBLASLT_MATMUL_DESC_TRANSA, &opA, sizeof(opA)),
+                      HIPBLAS_STATUS_SUCCESS);
+            ASSERT_EQ(hipblasLtMatmulDescSetAttribute(
+                          desc, HIPBLASLT_MATMUL_DESC_TRANSB, &opB, sizeof(opB)),
+                      HIPBLAS_STATUS_SUCCESS);
+            ASSERT_EQ(
+                hipblasLtMatmulDescSetAttribute(
+                    desc, HIPBLASLT_MATMUL_DESC_UNIFORM_SUMMATION_ORDER_EXT, &mode, sizeof(mode)),
+                HIPBLAS_STATUS_SUCCESS);
+        }
+        float                                alpha = 1.f, beta = 0.f;
+        std::vector<void*>                   alphas(2, &alpha), betas(2, &beta);
+        std::vector<void*>                   as(2, dA), bs(2, dB), cs = dD, ds = dD;
+        std::vector<hipblasLtMatrixLayout_t> layAs(2, layA), layBs(2, layB), layCs(2, layD),
+            layDs(2, layD);
+        hipblaslt_ext::GroupedGemm grouped(
+            handle, descs, alphas, as, layAs, bs, layBs, betas, cs, layCs, ds, layDs);
+        ASSERT_EQ(grouped.getGemmCount(), memberModes.size());
+
+        auto modes = [&] {
+            std::vector<int32_t> found;
+            for(size_t i = 0; i < memberModes.size(); i++)
+            {
+                int32_t mode = -9;
+                EXPECT_TRUE(hipblaslt_gemm_uniform_summation_order_for_test(
+                    UsoGemmDataAccess::data(grouped), true, i, &mode, nullptr));
+                found.push_back(mode);
+            }
+            return found;
+        };
+        auto handOver = [&](int32_t preference) {
+            hipblaslt_ext::GemmPreference pref;
+            pref.setMaxWorkspaceBytes(kWorkspace);
+            if(preference != -1)
+                pref.setUniformSummationOrder(preference);
+            std::vector<hipblasLtMatmulHeuristicResult_t> results;
+            static_cast<void>(grouped.algoGetHeuristic(1, pref, results));
+        };
+        EXPECT_EQ(modes(), memberModes) << "after setProblem";
+        for(int32_t override : {0, 2, 1})
+        {
+            SCOPED_TRACE(testing::Message() << "override " << override);
+            handOver(-1);
+            EXPECT_EQ(modes(), memberModes) << "a default before the override";
+            handOver(override);
+            EXPECT_EQ(modes(), std::vector<int32_t>(memberModes.size(), override));
+            handOver(-1);
+            EXPECT_EQ(modes(), memberModes) << "the default preference kept the override";
+        }
     }
 } // namespace
