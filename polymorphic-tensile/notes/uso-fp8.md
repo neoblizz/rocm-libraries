@@ -165,8 +165,13 @@ nothing, so no summation order is observable.
 Confirmed two ways:
 
 - **CPU** `[M]`: quantize a K=2048 pair to E4M3, form the products, sum them in f32 under 200
-  random permutations → **1 distinct result** (exponent spread 16 binades). The same test on E5M2
-  → **4 distinct results** (spread 17 binades). This is also why bf8 broke where fp8 did not.
+  random permutations → **1 distinct result**. The same test on E5M2 → **4 distinct results**.
+  So under this fill the E4M3 accumulation really is order-independent and the E5M2 one is not,
+  which is also the direction of the GPU result (narrow fill: bf8/bf8 broke, f8/f8 did not).
+  The product exponent spreads are close (16 vs 17 binades), so the spread alone does not account
+  for the difference; the likelier cause is that E5M2's wider exponent field keeps small magnitudes
+  that E4M3 flushes toward zero, leaving more distinct small addends for the order to act on.
+  That mechanism is a `[H]` — the measurement it explains is not, and nothing below depends on it.
 - **GPU** `[M]`: the same cell (M=4096 K=2048 N=4096, f8/f8→f32, TN, column clause, mode off,
   20 algos) gives **0/20 non-uniform with the narrow fill and 11/20 with a wide fill**. The
   refusal count is **741 in both**, so nothing about admissibility changed.
