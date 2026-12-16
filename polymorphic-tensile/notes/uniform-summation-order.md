@@ -446,6 +446,38 @@ is row/column equivalent is decidable from the parameter graph, with zero benchm
 
 ---
 
+### Q3 consolidated — per-parameter verdicts
+
+Each parameter the spec asks about, with which axis it breaks, why, and whether USO fixes it.
+"Fixed by USO" means the gate refuses the configuration, or the mode changes the launch so the
+configuration becomes uniform.
+
+| Parameter | Breaks rows | Breaks cols | Mechanism | Fixed by USO? |
+|---|---|---|---|---|
+| **StaggerU** (with mapping 0) | **yes** | no | per-M-macro-tile K-loop offset | **yes** — clamped to 0 (`:1705-1710`) `[M]` |
+| **StaggerU** (with mapping 1) | no | **yes** | per-N-macro-tile K-loop offset | **yes** — same clamp `[M]` |
+| **StaggerUMapping** | — | — | selects *which* axis the above breaks | yes — zeroed with the stagger `[M]` |
+| **StaggerUStrideShift** | no | no | scales the offset's stride; does not change which WG gets which offset | zeroed too `[V]` |
+| **GSU / split-K with GA ∈ {2,3,4}** | no | no | each K-partition has its own buffer, summed in fixed part order | n/a — already uniform `[V]` |
+| **GSU / split-K with GA ∈ {0,1}, GSU > 1** | **yes** | **yes** | **atomic** accumulation, order = arrival order | **yes** — refused (`GlobalAccumulation`, `:7326`) `[V]` |
+| **Stream-K, atomic fixup** | yes | yes | partial tiles accumulate in arrival order | yes — refused (`StreamKAtomic`) `[V]` |
+| **Stream-K, tree/parallel reduction** | depends on the split | depends | uniform iff every tile splits alike | yes — refused unless proven row-uniform (`StaticSplitNotRowUniform`, `ParallelReductionNotRowUniform`, `DynamicQueueSKTiles`) `[V]` |
+| **Stream-K grid** | — | — | — | the mode also **steers** the grid to a uniform one where it can (`StreamK.cpp:266,295`) `[V]` |
+| **DepthU (MT_K)** | no | no | changes the order *within* a tile, identically for every row and column of that tile | n/a — no clause, and none needed `[V]`+`[M]` |
+| **Tile size MT_M / MT_N** | no | no | same: order is a function of the tile | n/a — but MT_M/MT_N set the *threshold* at which a stagger becomes visible (`ceil(N/MT_N) ≥ 2`) `[M]` |
+| **Workgroup mapping (WGM)** | no | no | reorders which WG does which tile, not the K order within one | n/a — but feeds origami's L2 tile and so the stagger choice `[V]` |
+| **LocalSplitU** | no | no | fixed intra-workgroup reduction tree | n/a `[V]` |
+| **WaveSplitK** (WG[2]>1, LocalSplitU≤1) | yes | yes | redundant lanes unmasked on the Stream-K partials store | yes — refused, **but only inside the Stream-K scope** (`:6932`); every shipped gfx1201 WaveSplitK solution has StreamK=0, and the comment at `:6925-6931` says refusing those "would buy nothing" `[V]` |
+| **Handwritten custom kernels** (incl. M=1 paths) | unknown per kernel | unknown | frozen assembly | yes — refused unless the kernel declares `customKernel.uniformSummationOrder` (`:7170`), plus a separate refusal for a compiled-in stagger (`:7363`) `[V]` |
+| **Epilogue / accumulation dtype** | no | no | applied elementwise after the reduction | n/a — no clause. The API instead makes it the **caller's** obligation that C, bias, scale and gradient-aux buffers are uniform along the tested axis (`hipblaslt.h:442`) `[V]` |
+| **Batching (batch > 1)** | no | no | origami returns no stagger at all when `batch != 1` | n/a — already uniform `[V]` |
+
+The short version: **on gfx1201 only StaggerU actually breaks equivalence** (confirmed by the
+control experiment), and the rest of the taxonomy is the gate being correct about configurations
+gfx1201 does not currently ship — but which gfx942 Stream-K work (case study 2) will.
+
+---
+
 ## Open — Q4 (perf), Q5 (combined policy)
 
 In progress. Established by prior phases: removing StaggerU costs 7-20% on small-batch shapes,
