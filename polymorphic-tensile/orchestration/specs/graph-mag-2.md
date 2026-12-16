@@ -1,0 +1,25 @@
+# Spec: @NAME@ - graph-core phase 3: kernel-disjoint magnitude and the four named mechanisms (2026-12-16)
+
+## Why
+Phase 2 (pt/graph-mag, merged; read notes/graph-mag.md esp. section 6 and sessions/graph-mag/STATUS.md) froze every forecast before measurement and identified kappa_camp 0.169 / rho0 2.316 (memory band only; other bands abstain), split_wg_cost, reduce_eff, sk_fixed_us, sk_tile_us. But the success criterion was NOT met: pooled rows 0.0233 vs zero 0.0257 (bootstrap CI includes 0), per problem 0.022758 vs zero 0.022456, rank 0.543 < 0.549, and the held-out win is carried by rows sharing a kernel key with the ID set (rows with neither key lose 0.0258 vs 0.0254). The final reviewer verdict: use the graph to prioritize guarded same-kernel checks; no magnitude guarantee yet.
+
+## Deliverables
+0. Housekeeping first: tools/graph_mag_design.py (around line 172) looks up superseded base 6b6fb711d5e (reviewer R71-72); repin to d41ad64c59a with MANIFEST_SHA verification. Address the viewer's schema requests (notes/graph-viz.md, sessions/codex-graph-viz/STATUS.md): stable edge IDs and explicit confidence in graph/param-graph.json, an explicit schema version in graph/edits/graph-core-p3-frozen.json, and a structured partial/unpriced flag plus mechanism edge IDs in the pricing tool output. Document in graph/schema-v2.md; rebuild the viewer with tools/graph_viz and keep its tests passing.
+1. Make the evaluation kernel-disjoint: predeclare a held-out split where no kernel key is shared with any identification set, and report every arm on it (rows AND per problem, with bootstrap CIs) vs zero.
+2. The four mechanisms named in notes/graph-mag.md "Next session", each as a graph edit with a frozen prediction before measurement: (1) a structural USO-clamp cost on skinny-N pins, checked on the option_b pins first; (2) a fill/occupancy gain for splits on under-filled grids (e.g. 1792x128); (3) Stream-K per-split cost on S and partial-tile path ratio on P on the MI300X ID set (allowed MI300X hosts only); (4) measurements on the cap pins so the cap/reuse edit has data.
+3. Success: per-problem median |log| below zero on the kernel-disjoint split with a CI excluding 0 for at least the priced bands, rank >= 0.549, honest abstention elsewhere. An honest negative is acceptable; state it.
+
+## Coordination
+pt-codex-mech (Codex) independently models mechanisms (2) and (3) in parallel; freeze yours before reading its predictions, then cross-compare. pt-codex-review-4 is the adversarial reviewer.
+
+## Standing directives (non-negotiable)
+- The GRAPH of optimizations is the core deliverable. Parameters are nodes; besides constraint/derivation/codegen edges, performance/substitution edges carry sign, magnitude and regime conditions. Every optimization is a graph edit (remove/add a node, rewire edges) whose predicted delta and compensating changes are read off the graph and frozen (committed) BEFORE measuring.
+- No retuning and no brute-force search. No kernel substitution as the deliverable: fix the same incumbent kernel through its own parameters or a minimal in-kernel/host codegen change; target is parity with StaggerU-on within noise.
+- New features (Stream-K, work stealing) are enabled on each entry's incumbent tuned kernel, never by selecting stale experimental kernels. Origami is a reference only.
+- Batch-size invariance is out of scope. Determinism target: USO row-wise OR column-wise equivalence (column-only mode in scope); gate every such claim with bitwise checks.
+- Case-study fixes land in two forms: (a) a clean upstream-style patch series on its own pt/handoff-* branch with a short handoff note for the hipBLASLt/TensileLite teams (change, bitwise + perf evidence, costs, limitations, tests), kept current; (b) a "remove X => add/modify Y" recovery pattern ingested into the graph.
+- Compute: the local gfx1201 machine (always via orchestration/gpu-lock.sh, short batches) and the allowed remote hosts in untracked ~/pt-local/compute.md. NEVER use the forbidden cluster named there. Keep machine names, host names and ssh aliases out of ALL tracked files, STATUS.md and commit messages included (finalize-history.sh checks the whole history).
+- Never touch develop or upstream; push only to pt/@NAME@. Never commit sessions/*/PROMPT.md, ORCHESTRATOR.md or STOP. Never print secrets or config files containing keys.
+- Evidence tooling fails closed (missing/mismatched UID or index, failed validation, wrong path, partial repeats, malformed records are rejected). Pin evidence to commits that exist on origin/polymorphic-tensile (6b6fb711d5e was rewritten to faae7cef967 and no longer exists on origin; use d41ad64c59a or later for data pins).
+- Read sessions/@NAME@/ORCHESTRATOR.md each round if present and acknowledge it in STATUS.md. Read the adversarial reviewer each round: git fetch origin && git show origin/pt/codex-review-4:polymorphic-tensile/sessions/codex-review-4/STATUS.md (when it exists) and address its concrete corrections.
+- Done: STATUS.md canonical "Phase: DONE" with an honest verdict, every claim backed by committed data, and orchestration/finalize-history.sh @NAME@ clean.
