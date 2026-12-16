@@ -23,14 +23,19 @@ against a different baseline and do not compare with the actively tuned grid-bas
    a graph edit to the *same* solution the library already selects. **[M]** On gfx942 this works:
    converting a shipped data-parallel incumbent to Stream-K changes 8 derived parameters and leaves
    MacroTile, DepthU, ThreadTile, WorkGroup, MIWaveTile, the LDS layout, PrefetchGlobalRead and
-   GlobalReadVectorWidth **untouched** — and leaves VGPR and LDS, hence occupancy, untouched too
-   (§3). The edit is local in the parameter graph; that locality is what makes it affordable.
+   GlobalReadVectorWidth **untouched**; LDS is byte-for-byte identical and VGPR never rises, so the
+   edit cannot cost occupancy (§3). The edit is local in the parameter graph, and that locality is
+   what makes it affordable.
 2. **Most entries are provably inert, and the proof is free.** **[V]** The shipped host itself
    refuses to run Stream-K on most shapes: `correct_sk_grid_for_partial_tiles` returns the
-   data-parallel grid whenever DP already fills its waves to 80 %
-   (`shared/origami/src/origami/streamk.cpp:351-362`), and the grid ladder collapses to
-   `grid == tiles` whenever K is too short to split. On gfx942 that accounts for **72.4 %** of
-   default-reachable size entries, with a delta of exactly zero and no measurement needed (§4).
+   data-parallel grid whenever data-parallel already fills its waves to 80 % *and* some workgroup
+   would straddle a tile boundary (`shared/origami/src/origami/streamk.cpp:351-362`), and the
+   grid ladder collapses to
+   `grid == tiles` whenever K is too short to split. On gfx942 that accounts for **80.5 %** of
+   default-reachable size entries, with a delta of exactly zero and no measurement needed (§4.1).
+   A further **15.9 %** fall to the incumbent's own auto-GSU, which already performs Stream-K's
+   k-split wherever the grid under-fills the device (§4.2). **231 802 entries — 0.65 % — survive
+   as candidates.**
 3. **What is left is a bound, not a prediction, and the bound is what you measure.** The structural
    model gives two ends — the gain if the added parallelism is realised, the loss if the device was
    already saturated — and it carries no memory-bandwidth term, which is exactly the physics that
@@ -38,10 +43,16 @@ against a different baseline and do not compare with the actively tuned grid-bas
    collapses them (§5, §6).
 
 **The saving this buys, stated plainly.** Not "we predicted the speedups". It is: of 38.5 M shipped
-gfx942 size entries, the procedure retires **the overwhelming majority with arithmetic** and hands
-back a check set of **~60 cells** (§6). That is the same split that `notes/graph-edit-procedure.md`
-§0 found for the StaggerU edit — stratification is reliable, magnitude prediction is not — and this
-session reproduces it on an *add-a-node* edit rather than a remove-a-node one.
+gfx942 size entries, the procedure retires **99.35 % with arithmetic** and hands back a check set of
+**45 cells** (§6). That is the same split that `notes/graph-edit-procedure.md` §0 found for the
+StaggerU edit — stratification is reliable, magnitude prediction is not — reproduced here on an
+*add-a-node* edit rather than a remove-a-node one.
+
+**And the answer phase 1 actually gives for Stream-K on gfx942 is mostly "no".** The regime where
+Stream-K was expected to win (`notes/streamk-graph-edit.md` §5.2: low tiles/CU, long K) is the
+regime where the shipped library's auto-GSU is already splitting K, and the model predicts Stream-K
+*loses* there by a median +3.12 %. That is a result, not a failure to find one, and it was reached
+without a single GPU run.
 
 ---
 

@@ -570,6 +570,10 @@ def predict_entry(M, N, B, K, sol, cu, bpe_ab, bpe_c, workspace, noise):
     the entry's shape. No fitted constant appears.
     """
     mt0, mt1, du = sol["mt0"], sol["mt1"], sol["depthu"]
+    # The partials buffer holds ACCUMULATORS, not output elements: for an fp8
+    # output with fp32 accumulate they differ by 4x. Prefer the solution's own
+    # _WorkspaceSizePerElemC, which is what the host hands origami.
+    bpe_c = sol.get("ws_per_elem_c") or bpe_c
     gsu_recorded = sol.get("gsu")
     gsu = 1 if gsu_recorded in (None, 0) else int(gsu_recorded)
     occ = max(1, sol.get("occupancy") or 1)
@@ -737,7 +741,7 @@ def _predict_file(job):
     bpe_ab, bpe_c = _problem_bytes(path)
     cu = _cu_for(path, arch, cu_override)
     group = skc.group_label(path, arch, logic_root)
-    occ_by_idx = _occupancy_map(path)
+    occ_by_idx, wsc_by_idx = _solution_scalar_maps(path)
     out = {"n_entries": 0, "skipped": 0, "strata": Counter(), "decisions": Counter(),
            "candidates": Counter(), "agg": defaultdict(
                lambda: {"n": 0, "cand": 0, "sample": []}), "rows": []}
@@ -758,6 +762,7 @@ def _predict_file(job):
         M, N, B, K = sizes[0], sizes[1], sizes[2], sizes[3]
         s = dict(sol)
         s["occupancy"] = occ_by_idx.get(idx, occ_default)
+        s["ws_per_elem_c"] = wsc_by_idx.get(idx)
         p = predict_entry(M, N, B, K, s, cu, bpe_ab, bpe_c, workspace, noise)
         if p is None:
             out["skipped"] += 1
@@ -900,17 +905,22 @@ def cmd_predict(args):
 
 
 _OCC_RE = re.compile(r"^\s*(?:- )?CUOccupancy:\s*(-?\d+)")
+_WSC_RE = re.compile(r"^\s*(?:- )?_WorkspaceSizePerElemC:\s*(-?\d+)")
 _IDX_RE = re.compile(r"^\s*(?:- )?SolutionIndex:\s*(-?\d+)")
 
 
-def _occupancy_map(path):
-    """SolutionIndex -> CUOccupancy, scanned cheaply.
+def _solution_scalar_maps(path):
+    """(SolutionIndex -> CUOccupancy, SolutionIndex -> _WorkspaceSizePerElemC).
 
-    CUOccupancy is the resident-workgroups-per-CU the tuner recorded and is what
-    the host feeds origami as `config.occupancy`
+    `CUOccupancy` is the resident-workgroups-per-CU the tuner recorded and is
+    what the host feeds origami as `config.occupancy`
     (ContractionSolution.cpp:6332, UtilsOrigami.hpp:122).
+    `_WorkspaceSizePerElemC` is the bytes one accumulator element of C occupies
+    in the partials buffer -- origami's `workspace_size_per_elem_c`
+    (origami/streamk.hpp:309). It is the accumulate width, not the output width,
+    so it is the right size for the fixup term of section 5.1.
     """
-    out, cur_idx, default = {}, None, None
+    occ, wsc, cur_idx = {}, {}, None
     try:
         with open(path, errors="replace") as fh:
             for line in fh:
@@ -919,16 +929,15 @@ def _occupancy_map(path):
                     cur_idx = int(m.group(1))
                     continue
                 m = _OCC_RE.match(line)
-                if m:
-                    if cur_idx is None:
-                        default = int(m.group(1))
-                    else:
-                        out[cur_idx] = int(m.group(1))
+                if m and cur_idx is not None:
+                    occ[cur_idx] = int(m.group(1))
+                    continue
+                m = _WSC_RE.match(line)
+                if m and cur_idx is not None:
+                    wsc[cur_idx] = int(m.group(1))
     except OSError:
-        return {}
-    if default:
-        out.setdefault(-1, default)
-    return out
+        return {}, {}
+    return occ, wsc
 
 
 # ---------------------------------------------------------------------------
