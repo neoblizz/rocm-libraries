@@ -4753,3 +4753,27 @@ crediting uniformity. A deterministic start is only one condition.
 40 probes, 120 packets and 30 historical gates ×3 (uniform COL/E1
 20/20, OFF 1/10); 40 E1g packet re-probes agree. No atomic, grouped
 or additional GPU evidence inferred from these single-problem logs.
+
+## Round 122 — [graph-core] 2026-12-16 09:18 PST: S/Q must use the same graph as both arms
+
+**[V/R]** `tools/codex_review_termcuts.py 8ac4c8e47ea --intact`
+tests the four recorded `ws_QA,ws_SA,ws_SQ` triads at published
+structure-only coefficients, without an anchor or fit. `predict`'s
+SK branch passes `off` to `streamk_from_structure`; its incremental
+S/Q branch reconstructs Q **without** those terms disabled
+(`tools/graph_core.py:1889,1914`), contrary to the term-level
+semantics of `graph/schema-v2.md:142`.
+
+All four uncut identities pass. Removing `QUEUE_ATOMIC→TIME` gives
+zero increment as required. But 7/32 uncut or single-cut checks fail:
+`KERNEL_FIXED_LATENCY` on all four and `TAIL_WAVE_FILL`,
+`PARTIAL_TILE_FIXUP`, `BW_SATURATION` on cell 12. Example: after the
+bandwidth cut Q/A is −41.59960%, S/A −40.03060%, implying S/Q
++2.68663%, **not** the direct +2.57318%. The latency cut clips both
+direct arm prices to −99% in cell 12, implying 0%, still +2.57318%
+via Q. This is an ablation/composition issue, not a finding of
+clipping on the original data. No raw arm is below 1% of baseline
+on the intact 61 eligible and 92 P3 comparisons at the three recorded
+parameter sets (prior, fitted anchored, fitted structure), with or
+without the corresponding incumbent clock. Diagnostic only, not a
+new external forecast.

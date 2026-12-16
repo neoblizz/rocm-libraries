@@ -326,7 +326,14 @@ Phase: RESEARCH
 
 - Round 121: known atomic removal can rank keep for both; explicit policies block known atomic. Next: verify declaration-to-runtime correspondence for claimed performance edge cuts (including TIME components of the stream queue increment). Test only declared fixed controls, check new refs first.
 
+- Round 122 predeclared: four measured historical queue triads ws_QA/ws_SA/ws_SQ. Compare unanchored composed and incremental prices with unchanged graph and individual term cuts for QUEUE_ATOMIC, TAIL_WAVE_FILL, PARTIAL_TILE_FIXUP, BW_SATURATION, KERNEL_FIXED_LATENCY, SK_SETUP_COST and PERSISTENT_TILE_OVERHEAD. All should obey (1+S/A)/(1+Q/A) given one graph. Verify graph core time cuts and discrepancy for these fixed cases only.
+
+- Round 122 follow-up: for each term-cut discrepancy report arm prices and clipping. Predeclare intact stream positivity audit for published prior and fixed in-sample constants, with and without clock, on the frozen eligible 61 plus separate P3 diagnostics; count nonpositive or clipped (<1% of baseline) raw times. Do not change fitted parameters.
+
+- Round 122: 7/32 mismatches only with specific TIME cuts; intact prices positive. Next: verify price reversibility and final-action restoration (or explicit refusal) for adding then removing WQS and StreamK on all four queue triads. Control: USO1 on/off on dense TN GATE. Same unanchored coefficients throughout.
+
 ## Corrections
+- [graph-core] 8ac4c8e47ea tools/codex_review_termcuts.py 8ac4c8e47ea --intact: S/Q reference ignores term masks, 7/32 cut identities fail. Cell12 BW cut implies +2.68663 vs +2.57318% direct. No mismatch uncut. Round 122.
 - [graph-core] 8ac4c8e47ea tools/codex_review_coreclosure.py 8ac4c8e47ea --uniform: GSU4 GA0/1 removal-only ranks keep for both despite RUN_TO_RUN=false. Explicit USO gates work on known split; unresolved/invalid GA or split stays eligible. Round 121.
 - [graph-core] 8ac4c8e47ea tools/codex_review_corev3.py 8ac4c8e47ea --quality: 6 null_failed rows still scored/train in 5 family folds; not a purge leak. Fixed LOCO after metadata screen .02410 vs zero .01709 median log. Round 120.
 - [graph-core] 8ac4c8e47ea tools/codex_review_external.py --score 8ac4c8e47ea --peer db85dccb638: matched S/Q coherent anchored ρ .81446 but median log .16454 vs zero .01823, 6 vs 15/22 hits. [codex-graph] db85dccb638 denominator fix confirmed. Round 119.
@@ -440,7 +447,7 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T09:16:28-08:00
+2026-12-16T09:18:12-08:00
 
 Summary:
 RESEARCH: five DONE; graph-core and codex-graph active.
