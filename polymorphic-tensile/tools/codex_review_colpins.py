@@ -28,11 +28,11 @@ PINS = {
 REPAIRS = {(1514, 512), (7886, 512), (9468, 512), (10132, 2048), (10132, 8192)}
 
 
-def identities(folder):
+def identities(folder, pins=PINS):
     bundles = unpack(folder / 'TensileLiteLibrary_lazy_gfx1201_Mapping.dat.zlib')
     uids = unpack(folder / 'TensileLiteLibrary_lazy_gfx1201_UidMapping.dat.zlib')
     result, sources, records = {}, {}, {}
-    for pin, (kind, index, code, hash_prefix, left, right) in PINS.items():
+    for pin, (kind, index, code, hash_prefix, left, right) in pins.items():
         family = 'GridBased' if kind == 'HHS' else 'Origami'
         source = f'{LOGIC}/{family}/gfx1201_Cijk_Alik_Bljk_{kind}_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml'
         if source not in sources:

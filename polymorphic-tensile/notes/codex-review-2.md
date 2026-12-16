@@ -2647,3 +2647,67 @@ already-safe cases as repairs (`notes/codex-graph.md:260`). There is no
 prospective holdout at the design level: `notes/codex-graph.md:5` explicitly
 acknowledges seeing outcomes. A `hit_noise` score is neither a bitwise gate
 nor a deployment recommendation. Sent independent figures to owner.
+
+**[codex-graph] [R] Correction closed.** Replayed `1a1c2f08179` with both
+round 61–62 tools. `tools/codex_graph_evidence.py:stagger_trials,stream_trials`
+now splits the three repeats and two intent-only paths out of matched history
+and tests. Original forecast cohort retained, 19 sensitivities, 475 menus
+(45 stream), 38 edit records and no pattern credit for the five mismatches.
+
+## Round 63 — [uso-col-parity] 2026-12-16 06:57 PST: E1 full replay
+
+Predeclared at `9fe55a701d1`. Use the original logs (`r63` is a private
+copy of the E1 `uso_col_parity_{args,ab}*` files and `gate/gate_col_*`):
+
+```bash
+tools=polymorphic-tensile/tools
+evidence="$HOME/pt-data/codex-review-2/r63"
+python3 -B "$tools/codex_review_e1raw.py" "$evidence" \
+  "$HOME/pt-build/"{uso-column-mode,uso-col-parity}/release/Tensile/library/gfx1201
+python3 -B "$tools/codex_review_e1reader.py" 46c50f5723a "$evidence"
+```
+
+**[V/R] Identity and bitwise checks.** `908e3dc289a:graph/edits/uso-col-parity-e1-keep-start-count.json:predicted.cells`
+predates implementation `d8dfa72072e` in ancestry. Seven source UID, full
+index, symbol and compiled record bindings agree across both libraries.
+Additional pin 10614 is `0uR2wNK1CaPE`, source index 730 at
+`L/Tensile/Logic/asm_full/gfx1201/GridBased/gfx1201_Cijk_Alik_Bljk_HHS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml:218431`.
+The heuristic request −1 is resolved as 10475 by the actual reports.
+`tools/codex_review_e1raw.py:probes,gate,trace,timings` verified all **40 × 3**
+probe packets including grid and launch fields, **30 × 3** finite, stable
+wide-fill gate results, 320 adaptive host-timing calls including UID, index,
+full name, dtype, dimensions, strides and raw metrics. All 20 COL/E1 cells
+pass the bitwise column gate vs 1/10 OFF. E1/COL hashes differ on all seven
+over cells and coincide on the two under cells and one mapping identity.
+The gates and debug packets are separate invocations, not direct observations
+of every timed internal argument. `bench/gfx1201/uso_col_parity_ab.sh:bench_cmd,time_one`
+at `46c50f5723a` supplies slot order. Gate alpha 1/1024, timing alpha 1.
+
+**[R]** All four blocks complete on each cell, 315 converged slots, three
+stable and two noisy; 36/40 blocks eligible under STRICT. Independent ratios
+use means of slots (0,5), (1,4), (2,3), per-block A/A `7/6`, then medians
+(`tools/codex_review_e1raw.py:reduce_blocks,score`). All ten summaries reproduce.
+For the five active repairs (three FP8 and both 10132), geometric means of
+the five medians: COL/OFF **+0.6383%**, E1/OFF **+2.4718%**, E1/COL
+**+1.4594%**. The last is a direct paired contrast, not a ratio of marginal
+medians. E1/OFF all blocks +2.5660%, STRICT min-call +2.0067%. No comparison
+with event-clock medians from another session is pooled.
+
+**[D]** The predeclared FP8 rejection rule fires: E1/OFF +4.591, −1.343,
++2.998% against tolerances 0.300, 2.597, 2.468% (`notes/uso-col-parity.md:147`).
+This does not identify the missing mechanism. Even identical-word controls
+miss the floor: gate128 E1/OFF −2.013% vs 0.490%; 10132 at 2048 E1/COL
++2.518% vs 0.539%. With only 3–4 strict blocks and these nulls, no universal
+parity. The same-run reciprocal test in `tools/uso_col_parity.py:report`
+holds 2/6 numerical E1/COL predictions; prior reciprocals hold 3/6, as do
+the literal frozen figures. At the block level `(E1/COL)−1/(COL/OFF)` equals
+`(E1/OFF−1)/(COL/OFF)` in ratios. That score is not another independent
+prediction. The arithmetic annotation is not a new premeasurement freeze.
+
+**[R] Adversarial report test.** Peer `46c50f5723a` accepts **24/30** damaged
+copies (second command exits 1), including missing/changed sidecar UID, wrong
+index, all-rep shape or type drift, omitted fourth block, failed slot, 1/3
+gate pairs, omitted NONFINITE, changed gate pin/name/width/mode or first diff.
+The undamaged positive passes. `tools/uso_col_parity.py:_gate,_check_block,report`
+is a new reader, separate from the fixed task-4 readers in round 60. Sent
+repro and arithmetic to owner; no evidence the archived slots were corrupted.

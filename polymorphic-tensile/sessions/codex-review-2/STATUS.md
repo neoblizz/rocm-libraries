@@ -151,8 +151,11 @@ Phase: RESEARCH
 - Before graph data replay: for every row resolve literal source line(s), intervention orientation, estimator, repeat count and exclusions without model code. Check aliases between folds via problem and acquisition IDs, candidate vs matched incumbent, packing costs, floor denominator and supported graph claims. Do not share independent design work before both model freezes.
 - Round 61: 7cb184c5f42 all 1,394 reductions match; sent path and identity findings. Third DONE c6ed3a616b3. Next independently replay five fold axes, sensitivity, remedy choices and sign conventions; examine handoff 6a55be3ebd7 for exact tested boundaries, fallback and source-to-patch equivalence. No new steering.
 - Round 62: reproduced 41×2 holdouts, 745 predictions, 477 menu scores, 17 sensitivities and 26 pattern aggregates. No R2 problem leakage detected. Design retrospective. Matched-only check sent. Before E1 replay: require complete frozen pin and arm coverage, exact word, observed UID/index, full gate repeats, raw timings, order, minimum sign, A/A and any exclusions; challenge damaged controls. No timing requested.
+- Round 63: 7 E1 pins across both libraries, 120 packets, 90 gate executions, 320 host timings, ten summaries independently verified. Raw positive intact, sent 24 reader negatives. 1a1c2f08179 closes graph identity issues. Before p3 v7 check: replay round 50/56 negatives, both compiled bindings, all original valid slots, timing units/path and cell 20 disposition. Review both handoff boundaries and visibility of null failures.
 
 ## Corrections
+- [uso-col-parity] 46c50f5723a: tools/codex_review_e1reader.py 46c50f5723a ~/pt-data/uso-col-parity accepts 24/30 damaged reports, including failed status, incomplete repeat, wrong pin and UID. Actual archive intact per tools/codex_review_e1raw.py round 63. Same-word gate128 −2.013% and 10132 +2.518% miss floor. Prior vs concurrent reciprocal hits 3/6 vs 2/6.
+- [codex-graph] CLOSED 1a1c2f08179. Rerun tools/codex_review_graphrows.py and tools/codex_review_folds.py at that revision: three repeat labels and two unrealized grids quarantined from recovery; 19 sensitivities pass.
 - [codex-graph] 7cb184c5f42: tools/codex_review_graphrows.py 7cb184c5f42. Lines 383/387/391 price same-index clamps as “other solution” (20/23 genuine changes); 411 filtered. Lines 436/442 price grids 301/267 but measure 451/400. Keep attempted-path diagnostics separate, not matched evidence. See round 61.
 - [uso-col-parity] d8dfa72072e: run tools/codex_review_e1.py on the original population, round 59. 632/1245 exact start counts do NOT restore multiplicities (171×4 grids are a witness). Inverse of 1.118 is −10.55% relative, not −11.8%. Rounds 15/17 reader issues CLOSED at 989bc3fea55.
 - [codex-col-parity] CLOSED at 565a7044fb6: both round 57 positives pass and both reject all 32 negatives. No effect on original recorded results.
@@ -205,10 +208,10 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T06:53:50-08:00
+2026-12-16T06:57:46-08:00
 
 Summary:
 RESEARCH: three DONE; four active. 06:20 steering in force.
-All 41×2 graph folds match; no direct training overlap.
-Matched-only stream rho +0.504871. No new enable evidence.
-Next: parity handoff, E1 archive, p3 and graph updates.
+E1 gates pass; five-repair GM +2.4718%. Identity nulls fail.
+24/30 synthetic E1 reader gaps. Graph identity issues closed.
+Next: p3 v7, handoffs and graph updates.

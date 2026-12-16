@@ -156,10 +156,10 @@ def indexed(snapshot, table, fields):
 def folds(snapshot, data, observed, terms):
     splits = defaultdict(list)
     for key, row in data.items():
-        if row['scope'] == 'test':
+        if row['scope'] in ('test', 'intent'):
             for axis, label in partitions(row).items():
                 splits[axis, label].append(key)
-        elif row['scope'] == 'history' and row['alternative_mt']:
+        elif row['scope'] in ('history', 'repeat') and row['alternative_mt']:
             splits['case', row['case']].append(key)
     scores = indexed(snapshot, 'folds', 'axis fold model')
     predictions = indexed(snapshot, 'predictions', 'key')
@@ -238,6 +238,12 @@ def decisions(snapshot, data, observed, terms, scales):
 
 def role(row):
     edit, axis = row['edit'], int(row['mapping'])
+    if row['scope'] == 'repeat':
+        require(re.fullmatch(r'(\d+)>\1', row['pin']), row['pin'])
+        return 'repeat clamp'
+    if row['scope'] == 'intent':
+        require(row['realized_grid'] and row['realized_grid'] != row['grid'], row['cell'])
+        return 'grid mismatch'
     active = starts(row, axis, int(row['shift'])) > 1
     if edit == 'clamp':
         return 'live removal' if active else 'inert removal'
@@ -254,9 +260,16 @@ def role(row):
 
 def sensitivity(snapshot, data, observed, prices):
     subsets = defaultdict(list)
+    revised = any(row['scope'] == 'repeat' for row in data.values())
     for key, row in data.items():
-        if row['scope'] != 'test':
+        if key not in prices:
             continue
+        if revised and row['scope'] == 'history':
+            require(not re.fullmatch(r'(\d+)>\1', row['pin']), row['pin'])
+            subsets['genuine-selection'].append(key)
+        if revised and row['scope'] == 'test' and row['case'] == 'stream':
+            require(row['realized_grid'] in ('', row['grid']), row['cell'])
+            subsets['stream-as-proposed'].append(key)
         study, edit = row['study'], row['edit']
         label = role(row)
         if edit == 'clamp':
@@ -327,7 +340,10 @@ def projection(snapshot, data, observed, terms, scales):
                              ('median_standalone_pack_us', [float(data[key]['pack_us']) for key in keys
                                                             if data[key]['pack_us']])]:
             require(not values or abs(entry[name] - median(values)) <= .00005001, (entry['id'], name))
-        if data[keys[0]]['case'] in ('removal', 'selection') or entry['edit'] == 'b8rt':
+        if 'scope' in entry:
+            require({data[key]['scope'] for key in keys} == {entry['scope']}, entry['id'])
+        if (data[keys[0]]['case'] in ('removal', 'selection') or entry['edit'] == 'b8rt'
+                or data[keys[0]]['scope'] == 'intent'):
             continue
         pattern = patterns.pop(entry['id'])
         require(pattern['trigger_edge_id'] in collections['edges'], entry['id'])
@@ -366,8 +382,8 @@ def main():
     snapshot = Snapshot(parser.parse_args().rev)
     observed = audit(snapshot)
     data = indexed(snapshot, 'measurements', 'study cell edit')
-    terms = {key: contrast(row) for key, row in data.items() if row['scope'] in ('test', 'control')
-             or (row['scope'] == 'history' and row['alternative_mt'])}
+    terms = {key: contrast(row) for key, row in data.items() if row['scope'] in ('test', 'control', 'intent')
+             or (row['scope'] in ('history', 'repeat') and row['alternative_mt'])}
     scales = folds(snapshot, data, observed, terms)
     decisions(snapshot, data, observed, terms, scales)
     projection(snapshot, data, observed, terms, scales)
