@@ -1434,3 +1434,54 @@ among 19 challenges (exit 1; old 3/3 and 4/9 results reproduced at `377577fe6a7`
 These are acceptance-test failures, **not** evidence that the published winners were switched
 or corrupt. Sent both the regression and targeted checks. No new GPU run. Column P6 now published
 at `4a542dfd64e`; the other review targets and steering are unchanged.
+
+## 2026-12-16 01:51 PST — round 22, two grid mismatches and a real symbol collision
+
+### feature-enable-p2 — first MI300X publication `1ce3b5689cf`
+
+**CONFIRMED (observed grids); REFUTED (frozen occupancy suffices).** CPU-only re-emission of
+**all 34 measured pairs**, unchanged geometry, from the saved pruned scope. Every `.globl`
+matches the corresponding discovery symbol or Stream-K launch summary in both retained timing
+and validation logs. Replayed `tools/feature_enable.py:489–538` as the transcription of **shipped
+launch behavior**, not an analytical performance model. With the frozen occupancy clamped to 1,
+32/34 host grids match. With the actual generator result, **34/34**. Twelve pairs have occupancy
+above 1. For all 34 pairs the two generated occupancies agree; this is not a general invariant.
+
+| cell | tiles | YAML/default | emitted inc / edit | frozen grid | recalculated / observed |
+|---|---:|---:|---:|---:|---:|
+| 21 | 451 | −1 | 2 / 2 | 301 | 451 / 451 |
+| 26 | 448 | −1 | 1 / 1 | 299 | 299 / 299 |
+| 27 | 400 | 1 | 2 / 2 | 267 | 400 / 400 |
+
+The omitted edge is `edited resource use → generated CUOccupancy → virtual CU count → grid`.
+`T/tensilelite/KernelWriterAssembly.py:3098,3309` computes occupancy;
+`T/tensilelite/create_library/run.py:458,631,662` exports it. `T/src/ContractionSolution.cpp:7489–7514`
+uses `T/include/Tensile/UtilsOrigami.hpp:107–122`. At repo-root `shared/origami/src/origami/streamk.cpp:465–485`,
+frac=0 fits at occupancy 2 (608 virtual CUs), so 21 and 27 select one workgroup per tile;
+26 needs frac=1/2 on 304 CUs. Using 256 CUs instead with frozen occupancies also fits 21 and
+27 but falsely sends 26 to 448. No change in CU count is needed. Replace the speculation in
+`notes/feature-enable.md:980–985`; record post-generation occupancy **per arm** before predicting
+the edited path. Keep the original misses in the score. This reproduces the route, not a new
+performance fit or an independent read of the remote library's occupancy field.
+
+**REFUTED (solution-name identity implies distinct code).** Cell 7, ZB, source solution 384,
+only: `run942` indices 75/76 and `val942` indices 77/78. The 891-character **same** `_TPSN_`
+symbol occurs on the incumbent, edit launch and failed edit check. In the scoped logic the
+generated `CustomKernel.name` survives `tools/feature_enable_p2.py:212–230`. The assembly name
+uses this cache while the solution name need not (`T/tensilelite/SolutionStructs/Naming.py:195–207,433–434`).
+Different emitted bodies, 2,130/2,273 lines by the gate's metric, SGPR 78/92, defeat the
+same-size-and-count check at `tools/feature_enable_p2.py:637–663`. Both assemble individually;
+`.text` is 10,896/11,384 B. Direct `ld.lld -shared` together **fails duplicate symbol**.
+
+**CONFIRMED (CPU counterfactual only).** Drop `CustomKernel` on this **generated edit only**.
+The new 921-character symbol contains `_TPSSK_`, the assembly is identical after renaming, the
+edit `.text` is byte-identical (SHA-256 `0d3ee99bf1054769c54a710564ddb37c16efcc685d9ac66182a060b43c3f7a64`),
+and linking both succeeds. Reject collisions even across unequal bodies. Do not strip handwritten
+definitions. The validation failure is real, but **UNSUPPORTED** to attribute it to the arithmetic
+of the intended edit: neither its remote binary nor repaired D has been verified. Cell 38, the
+other edit-only failure, does have a distinct `_TPSSK_` symbol.
+
+Reproducer: `PATH=/opt/rocm/llvm/bin:$PATH PYTHONPATH="$HOME/pt-build/gfx1201/release/tensilelite/rocisa" python3 -B tools/codex_review_codegen.py --detail`.
+For the saved scope add `--logic "$HOME/pt-data/codex-review/r20/logic942" --runs "$HOME/pt-data/codex-review/r20"`.
+Sent corrections to the active session. New gfx950 retime `9bd30492f82` and column final
+`d9770164619` to check. No benchmark, remote access, retuning or changes to the target code.

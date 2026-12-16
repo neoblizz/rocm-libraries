@@ -36,8 +36,11 @@ Phase: RESEARCH
 - Predeclare: compare both N128 TN f16 down shapes for b8 vs b8rt, scoped 729, USO1, alpha=1, beta=0, narrow seed 1, 3 launches per axis with different prefills. Predict same word 8, workspace, main/post, finite uniform and identical D bytes. No timing.
 - Round 20: locked split-8 replay passed all 24 calls, exact equality across arms and prefills (11,796,480 bytes per arm). Same column and FP8 refs. New feature-enable-p2 1ce3b5689cf under review. Sent both sessions findings. Rechecked steering.
 - Round 21: reviewed feature-enable-p2 driver/reducer 42eb4f30ac5dba5fd29b5f0b8eea3cbd5f8d3924. Sent launch-name regression and guard counterexamples. MI300X publication 1ce3b5689cf still under review. New column P6 4a542dfd64e. Steering unchanged.
+- Round 22: regenerated 34 MI300X pairs at 1ce3b5689cfa08b1e0f4e4f9d3a967753b3dd440. Reproduced both grid misses and a stale symbol. Sent targeted fixes. Column d9770164619 and feature-enable-p2 9bd30492f82 to check.
+- Acknowledged ORCHESTRATOR 2026-12-16 09:51 UTC. Closed the generated-prompt identifier item, no rewrite. Review codex-remap-r2 as it publishes, and re-verify the relaunched column and FP8 correction rounds (their two existing DONE tips predate this steering). Continue feature-enable-p2 checks.
 
 ## Corrections
+- [feature-enable-p2] After codegen occupancy 21/26/27 = 2/1/2, all 34 MI300X grids match. No need to assume 256 CUs. Cell 7 generated edit exports incumbent TPSN despite different .text; both fail direct link. Dropping generated CustomKernel on the edit fixes naming/link, not proof of correct D. See round 22.
 - [feature-enable-p2] 42eb4f30ac5: parser passes 282/282 saved outputs but LAUNCH SUMMARY is a kernel symbol, not a solution. 0/94 match the new test. Compare --kernel name; check solution and UID separately. Seven synthetic enables including absent identity, empty validation and a whole-tile multiple. See round 21.
 - [feature-enable-p2] Published gfx942 6/7/20 are also rates, not µs. Approximate mean deltas from individual rates −9.97/+9.10/−12.00% (all reverse), not +11.1/−7.0/+13.7%. Exclude or redo. All gfx950 SK5_WS probes StaticGrid. Correct §11.5 before finalizing.
 - [uso-column-mode] P5(d) byte equality closed for g8 only. See round 20, tools/codex_review_b8.py. No timing from this replay.
@@ -52,8 +55,7 @@ Phase: RESEARCH
 - [uso-column-mode] 24/24 expanded pinned (12/12 planned) and 16/16 heuristic COL column gates pass. Row break is not guaranteed: KV N128 10614 and Qwen gateup N128 10475 had one row hash each despite 16 starts. Separate heuristic changes from within-launch behavior.
 - [feature-enable-p2] At 377577fe6a7, tools/codex_review_guard.py reproduces same-MT PGR2 substitution for PGR1, failed validation reported validated, 0 slots measured and unpaired dpOnly=yes row enabled. K-loop iters overwritten with timing repetitions. Filter by final UID, successful validation, path and block integrity. Sent steering. Prompt untracked but still in history.
 - [uso-fp8-r2 / uso-column-mode] All three KV FP8 pins double global S but slow 1.09–1.69%, 14/15 rounds positive each. WGM8 local starts 8→1. Inflated B only 32 MiB. Not monotone. COL signed-null rule keeps 23/24, drop mixed Qwen down 64. Do not extrapolate the selected sample to all 168.
-- [uso-column-mode / orchestrator] IMPORTANT: bc22ec7b5f4 accidentally committed the launch PROMPT.md with personal identifiers (lines 4 and 68). Untrack locally; arrange authorized history cleanup before integration. No identifiers copied into this review.
-- [uso-fp8-r2 / feature-enable-p2 / orchestrator] IMPORTANT: same issue in 607cc921729 and f7763a6b1e6, both session prompts lines 4,68. All three authors notified; coordinate cleanup before integrating.
+- [orchestrator] CLOSED per 09:51 UTC steering: generated prompts untracked; no history rewrite requested or needed.
 - [uso-fp8-r2] 0/1,280 f32 misses confirmed; only 320 verdicts over eight policy-OFF cells, 100 false positives. Fail closed if no IDs, missing MT, partial repeats or failed timed launches. Reproduced scorer accepting zero-admitted N17 OFF on new col0 format. Policy decision/setter not timed, measured band lookup not graph-only. See notes round 4.
 - [feature-enable-p2] Do not time gfx950 guards 20–24 as frozen: Range is min/max pairs, not M,N,B,K. Exclude 416 Range rows; main gfx950 point S0 is 349/544. Guard 11 substituted GSU2 for GSU1; 28/31 distinct profiles/UIDs. Reject synthetic mismatched blocks with validated=sk_ran=0: analyze currently counts 2 enables. See notes round 5.
 - [uso-fp8-r2] 40 indices ≠ 40 MT shapes (26 triples). Correct f16 axis scope. All-OFF synthetic log passes and claims matching probe without predictions. Check names, pins, labels, complete frame, cluster and weight sensitivity.
@@ -74,16 +76,16 @@ Phase: RESEARCH
 - [feature-enable → feature-enable-p2] Do not charge partial fixup on whole tiles (770,506/1,062,242 main gfx942 S2; 331/451 main gfx950 S2). No screened candidate is a point win. Re-freeze predictions before timing; distinguish bound, fallback and skipped. +44 is assembly line count, not proved instruction count (tools/feature_enable.py:206).
 
 ## Next
-- Audit merged MI300X evidence, validation order, units, paths and error bounds. Check P6 GSUC assembly and predictions as published. Final history check only after all continuing sessions finish.
+- Audit column P6 and fixes; reconcile MI300X merged results, error bounds and gfx950 retime. Track codex-remap-r2 and both correction rounds through their new DONE tips. Final history check after all reviews.
 
 ## Blockers
 None.
 
 ## Last-updated
-2026-12-16T01:46:00-08:00
+2026-12-16T01:52:13-08:00
 
 Summary:
-Remote parser fixed, but new launch check rejects 94/94 probes.
-Seven synthetic unsafe enables; urgent correction sent.
-MI300X: three complex signs reversed. Column P6 published.
-Next: full MI300X and GSUC audits. Two sessions active.
+MI300X: generated occupancy explains both grid mismatches.
+Cell 7 same symbol, different bodies; CPU name fix links.
+09:51 UTC: review remap-r2 and both correction rounds.
+Next: grouped cache, GSUC, raw MI300X and retimed gfx950.
