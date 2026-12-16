@@ -35,6 +35,11 @@ polymorphic-tensile.
    than the MI300X library. Relevant shipped logic lives under
    projects/hipblaslt/library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full/
    (e.g. gfx1103, gfx1150-gfx1153, gfx1170, gfx1171, gfx1200, gfx1201, gfx1250).
+
+   Scope clarification (2026-12-15, user decision): batch-size (across-M) invariance is
+   EXPLICITLY OUT OF SCOPE. The determinism target for "zero logP difference" is row-wise or
+   column-wise equivalence via USO (uniform summation order). See notes/decisions.md. The
+   pt/batch-invariance branch and notes/batch-invariance.md are kept for reference only.
 2. (Harder) Add work-stealing / Stream-K-style optimization to the MI300X (gfx942)
    library as a feature, without negative performance impact. TensileLite has
    Stream-K related code (e.g. projects/hipblaslt/tensilelite/src/StreamK.cpp); the

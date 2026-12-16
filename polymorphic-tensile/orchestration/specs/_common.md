@@ -80,3 +80,9 @@ measurement.
 STATUS.md must contain, near the top, exactly one line of the form `Phase: <VALUE>`
 (for example `Phase: RESEARCH`). When finished set it to `Phase: DONE` (or `Phase: BLOCKED` with the reason under Blockers).
 Do not set DONE while deliverables are missing or unpushed; the runner stops the session as soon as it sees DONE/BLOCKED.
+
+## Scope decision (2026-12-15, user)
+Batch-size (across-M) invariance is EXPLICITLY OUT OF SCOPE. Do not spend effort on it. The determinism target for the
+RL "zero logP difference" goal is row-wise or column-wise equivalence via USO (uniform summation order) in the
+hipBLASLt/TensileLite kernels: identical rows/columns of the inputs give bitwise identical output rows/columns.
+See notes/decisions.md. notes/batch-invariance.md (branch pt/batch-invariance) is reference material only.
