@@ -426,8 +426,14 @@ One mainloop iteration of that tile moves `(MT0+MT1)*DepthU` elements of A and B
 iteration-equivalents:
 
 ```
-c_fix = 2 * MT0 * MT1 * bytes(C)  /  ( (MT0+MT1) * DepthU * bytes(A/B) )
+c_fix = 2 * MT0 * MT1 * wsPerElemC  /  ( (MT0+MT1) * DepthU * bytes(A/B) )
 ```
+
+`wsPerElemC` is the solution's own `_WorkspaceSizePerElemC` — origami's
+`workspace_size_per_elem_c` (`origami/streamk.hpp:309`), i.e. the **accumulator** width, not the
+output width. For an fp8-output kernel with fp32 accumulate the two differ by 4x, so using the
+output width would understate the fixup fourfold; that correction raised the gfx942 S4 median
+`delta_best` from +3.12 % to +5.36 %.
 
 Every quantity in `c_fix` comes from the incumbent's own tuned parameters and the problem's element
 sizes. **Nothing in it is fitted.** The number of pieces one tile is cut into on the critical path
@@ -573,9 +579,16 @@ construction*, in exactly the S2 streaming stratum where the model predicts the 
   established. If that behaviour is widespread rather than particular to the
   `MultipleBufferSingleKernel` + `GSU = -1` combination, the share of entries the edit can reach is
   smaller than §4 says.
-- **Stealing is out of reach on the shipped gfx942 library** and this note does not change that:
-  `WorkQueueStealing` needs a dynamic or hybrid assignment, which gfx942 ships nowhere
-  (`notes/streamk-graph-edit.md` §3.1).
+- **Work stealing stays dead code even after the edit.** The edit *can* generate Hybrid kernels
+  with `WorkQueueStealing = 1` (26 of them, §3), but **[V]** `origami::select_hybrid_mode` returns
+  `static_` for every architecture that is not gfx950 (`origami/streamk.cpp:579-580`), so a Hybrid
+  gfx942 kernel runs its SK3 arm and every stealing instruction is unreachable. Enabling stealing
+  needs a host-heuristic change on top of this edit, which is out of scope here and is step 5 of
+  `notes/streamk-graph-edit.md` §2.3.
+- **The validity step rests on 34 incumbents** (24 gfx942, 10 gfx950) drawn from catalogues of
+  10⁵ solutions. It spans the geometry range deliberately, but a 1-in-24 failure rate measured on
+  24 samples has a wide interval; the two silent failure modes of §3.2 could be much commoner or
+  much rarer than the sample suggests.
 
 ---
 
