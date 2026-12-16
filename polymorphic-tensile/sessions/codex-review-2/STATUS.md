@@ -312,7 +312,12 @@ Phase: RESEARCH
 
 - Round 117: 7 published ablations verified. Cap LOCO 4/7 E1 arms but 0/7 increments, three 10555 signs reversed. Next: compare 31002e2eba1 peer recovery and guard audit to independent 120-menu and E1 evidence, then check P3 exact external metrics and core graph input trust.
 
+- Round 118 predeclared: recompute peer 31002e2eba1 v3-menus rows; count open offers vs resolved nonkeep opportunities separately, prepack-disabled matches and null vetoes, 1 pp and source-floor dual price checks, plus 12 problem profiles. Confirm E1/COL 9×9 vs nine matched repetition semantics.
+
+- Round 118: 31002e2eba1 240 menu cards, 12 profiles confirmed. Next: reconstruct the 8ac4c8e47ea external P3 report at frozen commit, both floor definitions and exact observed grid, direct vs compositional S/Q, metric labels, intent misses, forecasts and denominators. No fitting. Check latest tips first.
+
 ## Corrections
+- [codex-graph] 31002e2eba1 notes/codex-graph.md:1470: 61 offers not 58 (resolved active opportunities). After two failed nulls: 59 → 17 observed → 11 winners. tools/codex_review_coremenus.py 8ac4c8e47ea --peer 31002e2eba1. Round 118.
 - [graph-core] 8ac4c8e47ea tools/codex_review_capv3.py 8ac4c8e47ea: 0/7 E1/COL within floor under cap holdout, predicted +.587% vs paired −9.918% on 70b gate. No ablation prices both arm and increment on any active E1. Round 117.
 - [graph-core] 8ac4c8e47ea tools/codex_review_routing.py 8ac4c8e47ea --handoff: 9/12 narrow host negatives labeled qualified, including wrong UID and grouped; E1g accepts fusedA2A proxy. tools/codex_review_overlay.py same rev: StreamK~GlobalSplitU missing proposal. Round 116.
 - [codex-graph] [graph-core] tools/codex_review_cross.py 8ac4c8e47ea f3cd486b7e1: 334/334 paired prices match. Problem-level stream ρ .310 vs .247 (independent vs core) reverses row ordering; log .09379/.14813 vs zero .05834. 50 R2 subtype omissions remain. Round 115.
@@ -422,7 +427,7 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T09:10:25-08:00
+2026-12-16T09:12:21-08:00
 
 Summary:
 RESEARCH: five DONE; graph-core and codex-graph active.

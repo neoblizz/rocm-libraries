@@ -62,7 +62,7 @@ def rank(frame):
     return correlation(ranks(measured), ranks(predicted))
 
 
-def balanced(keys, data, observed, estimates):
+def balanced(keys, data, observed, estimates, profile):
     groups = defaultdict(list)
     for key in keys:
         groups[shape(data[key])].append((log1p(observed[key] / 100), log1p(estimates[key] / 100)))
@@ -71,6 +71,9 @@ def balanced(keys, data, observed, estimates):
     reduced = [rank(center[:pos] + center[pos + 1:]) for pos in range(len(center))]
     defined = [value for value in reduced if value is not None]
     result = (rank(center), median(errors), min(defined, default=None), max(defined, default=None))
+    if profile is not None:
+        match(profile, rho=result[0], median_abs_log=result[1], omit_one_min=result[2], omit_one_max=result[3],
+              omit_one_defined=len(defined), n=len(keys), problems=len(groups))
     return tuple(round(value, 5) if value is not None else None for value in result), len(defined)
 
 
@@ -87,6 +90,7 @@ def compare(core, peer, model):
     prior = indexed(peer, 'predictions', 'key')
     scales = indexed(peer, 'folds', 'axis fold model')
     scores = indexed(peer, 'v3-common', 'case model')
+    profiles = indexed(peer, 'v3-profiles', 'case model') if 'v3-profiles.csv' in peer.text('graph/codex/schema.md') else None
     forecasts = {'independent': {}, 'core': {}, 'zero': {}}
     cases = defaultdict(list)
     require(len(panel) == len({row['mid'] for row in panel.values()}), 'MID collision')
@@ -114,8 +118,9 @@ def compare(core, peer, model):
             card = scores.pop(case + '/' + label)
             actual = metrics(keys, data, observed, [values[key] for key in keys])
             match(card, **actual)
-            print(case, label, len(keys), actual['groups'], *balanced(keys, data, observed, values))
-    require(not scores, 'unmatched scorecards')
+            profile = profiles.pop(case + '/' + label) if profiles is not None else None
+            print(case, label, len(keys), actual['groups'], *balanced(keys, data, observed, values, profile))
+    require(not scores and not profiles, 'unmatched scorecards')
     return panel, forecasts, data, observed
 
 

@@ -10,6 +10,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 from codex_review_corefolds import cell_of, load
+from codex_review_graphrows import exact, match
 from codex_review_corev3 import ARMS, Snapshot, keyed, partitions, prepare, require, split, strict_json
 
 
@@ -141,7 +142,50 @@ def open_action(graph, folder, rows, menu, baseline, members, constants):
     return reference, selected
 
 
-def evaluate(snapshot, graph, folder):
+def peer_check(graph, folder, peer, rows, menu, members, reference, selected, actual, active, constants,
+               actions, prices, measurements, floors, band, tally):
+    ids = [mid for mid in members.values() if mid]
+    first, arm = rows[ids[0]], menu['arm']
+    card = peer.pop((arm, ';'.join(ids)))
+    clock = float(first['base_us']) if arm == 'anchored' and first['base_us'] else None
+    restricted = graph.pattern_lookup(cell_of(first, False), menu['proposal']['trigger'], menu['requirement'], constants,
+                                      base_us=clock, threshold_pp=1, available=('WORKSPACE',), pdir=folder)
+    offer = next((item for item in restricted if item['proposable']), None)
+    observed = [name for name in actions if offer and actions[name] == tuple(offer['final_action'])]
+    require(len(observed) <= 1, menu['problem'])
+    failed = any('null_failed' in rows[mid]['tags'] for mid in ids)
+    best, pick = menu['measured_best'], menu['graph_pick']
+    exact(card, fold=menu['fold'], problem=menu['problem'], pin=menu['solution'], source=first['source'],
+          trigger=reference, best=best, pick=pick, outcome=menu['outcome'], failed_null=failed,
+          family_match=menu['proposal']['matching_proposed'], proposed=selected['pattern'] if selected else '',
+          no_prepack=offer['pattern'] if offer else '', observed_action=actual or '', exact_winner=active and actual == best)
+    match(card, rank_gap_pp=prices[best] - min(prices.values()), band_pp=band,
+          best_price_error_pp=abs(measurements[best] - prices[best]),
+          pick_price_error_pp=abs(measurements[pick] - prices[pick]), pick_floor_pp=floors[pick],
+          proposal_pred_pct=selected and selected['pred_delta_vs_base_pct'],
+          proposal_meas_pct=actual and measurements[actual],
+          pred_vs_trigger_pct=actual and ratio(prices[actual], prices[reference]),
+          meas_vs_trigger_pct=actual and ratio(measurements[actual], measurements[reference]))
+    tally['no-prepack'] += bool(offer)
+    tally['no-prepack-matched'] += bool(observed)
+    tally['no-prepack-best'] += active and best in observed
+    if actual:
+        tally['both-1pp'] += abs(prices[actual] - measurements[actual]) <= 1 and abs(
+            ratio(prices[actual], prices[reference]) - ratio(measurements[actual], measurements[reference])) <= 1
+    if not failed:
+        tally['clean-offers'] += bool(selected)
+        tally['clean-observed'] += bool(actual)
+        tally['clean-best'] += active and best == actual
+    if observed:
+        name, = observed
+        increment = ratio(measurements[name], measurements[reference])
+        priced = abs(prices[name] - measurements[name]) <= floors[name] and abs(
+            ratio(prices[name], prices[reference]) - increment) <= max(floors[name], floors[reference])
+        tally['no-prepack-dual'] += priced and active and name == best
+        tally['no-prepack-loss'] += increment > max(floors[name], floors[reference])
+
+
+def evaluate(snapshot, graph, folder, comparison=None):
     rows = prepare(snapshot, graph)
     scores = strict_json(snapshot, 'success')
     require(scores['decision_threshold_pp'] == 1, 'decision rule')
@@ -152,6 +196,7 @@ def evaluate(snapshot, graph, folder):
     require(len(roster) == 120, ('menus', len(roster)))
     prior = graph.load_constants(None)
     results = []
+    peer = keyed(comparison.csv('graph/codex/v3-menus.csv').values(), 'arm', 'arm_mids') if comparison else None
     for arm in ARMS:
         counts = defaultdict(Counter)
         todo = dict(roster)
@@ -172,6 +217,9 @@ def evaluate(snapshot, graph, folder):
             actual = names[0] if names else None
             best = menu['measured_best']
             tally = counts[family]
+            if peer is not None:
+                peer_check(graph, folder, peer, rows, menu, members, reference, selected, actual, active, constants,
+                           actions, prices, measurements, floors, detail['band_pp'], tally)
             tally['menus'] += 1
             tally[menu['outcome']] += 1
             tally['resolved-active'] += active
@@ -203,14 +251,16 @@ def evaluate(snapshot, graph, folder):
             if arm == 'structure':
                 print(family, dict(count))
         print(arm, dict(total))
+    require(not peer, 'extra peer decisions')
     return results
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('core')
+    parser.add_argument('--peer')
     args = parser.parse_args()
     source = Snapshot(args.core)
     with TemporaryDirectory() as directory, load(source) as model:
         patterns(source, directory)
-        evaluate(source, model, directory)
+        evaluate(source, model, directory, Snapshot(args.peer) if args.peer else None)

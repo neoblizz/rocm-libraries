@@ -4638,12 +4638,14 @@ prices, not a paired increment test.
 **[D]** On seven distinct E1 launches, apply **one** set of constants
 to both E1 and COL, then compute `100×((100+p_E1)/(100+p_COL)−1)`.
 Compare with `dd1c03e7ec3:data/uso_col_parity_inproc_summary_gfx1201.csv:2`
-`e1_vs_col_pct` and `tol_pct`, not the quotient of the two observed
-arm medians. `LOCO:col_stagger_cap` gives 4/7 E1/OFF arm hits but
+`e1_vs_col_pct` and `tol_pct`: median of the 81 Cartesian ratios,
+**not** the nine time-matched ratios or the quotient of the two
+observed arm medians (`dd1c03e7ec3:tools/uso_col_parity.py:932,983`).
+`LOCO:col_stagger_cap` gives 4/7 E1/OFF arm hits but
 **0/7** increments in either arm, median absolute incremental error
 1.102 pp. No predicted >1 pp decrease. In the structure arm:
 
-| 10555 projection | Pred. E1/COL % | Paired % | Tolerance pp |
+| 10555 projection | Pred. E1/COL % | Cross-median % | Tolerance pp |
 |---|---:|---:|---:|
 | 70b gate | +.587 | −9.918 | 1.437 |
 | 70b Q | +.682 | −5.485 | 1.239 |
@@ -4654,3 +4656,26 @@ its floor. No published snapshot prices **both** arm and increment
 within floor on any active E1 cell. This establishes a limit of
 the recorded predictions, not impossibility for the graph family.
 F/A rows have no same-run F/C price inferred here.
+
+## Round 118 — [codex-graph] 2026-12-16 09:12 PST: offers are not opportunities
+
+**[R]** `tools/codex_review_cross.py 8ac4c8e47ea 31002e2eba1` also
+reproduces all 12 `graph/codex/v3-profiles.csv:2` rows. Re-run
+`tools/codex_review_coremenus.py 8ac4c8e47ea --peer 31002e2eba1`:
+all 240 rows of `graph/codex/v3-menus.csv:2` agree by arm and ordered
+MID tuple including prices, reference, eligibility, overlap, null
+and capability-restricted proposals. The **text** at
+`31002e2eba1:notes/codex-graph.md:1470` says 58 offers. In each arm
+there are 61 offers, 19 with the same action observed, 12 uniquely
+best. Remove both q128 failed nulls: **59 → 17 → 11**. The 58 is a
+count of resolved non-keep opportunities among all 120 menus, not
+offers. None of the 19 passes a 1 pp joint price diagnostic either.
+
+**[D]** Without prepacked weights, the 31 column and 10 SK3 offers
+all have same-run actions. 21+7 uniquely win, but only two of those
+28 hits also price both arm and increment within their floors, and
+4+3 offers lose beyond the comparison floor. This is a retrospective
+contract diagnostic, not a recommendation to choose capabilities
+after seeing outcomes. Clarified round 117's E1 statistic as the
+9×9 cross-median (already distinguished in round 81), not 81
+independent samples or nine time-matched pairs.
