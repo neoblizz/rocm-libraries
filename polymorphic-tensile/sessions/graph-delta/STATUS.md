@@ -1,12 +1,15 @@
-# graph-delta (round 2)
+# graph-delta (round 2, revised spec 2026-12-15 22:16)
 
-Phase: SETUP
+Phase: RESEARCH
 
 ## Done
 - Session dir created.
+- Read ORCHESTRATOR.md (22:20 restart; substitution rejected, same-kernel recovery only). Acknowledged.
+- Read notes/decisions.md and the notes index.
 
 ## Next
-- Read notes/decisions.md, graph-edit-procedure.md, uniform-summation-order.md, su0-retune.md, param-graph.md.
+- Read staggeru.md §1/§5 (mechanism), su0-retune E3 + Task 4(b), uso Q4, graph-edit-procedure §6.
+- Build the mechanism node + performance edges (graph/graph-delta.json, tools/graph_delta.py).
 
 ## Blockers
 - none
@@ -15,4 +18,6 @@ Phase: SETUP
 2026-12-15
 
 Summary:
-- Phase SETUP; reading prior notes.
+- Phase RESEARCH. Orchestrator steering acknowledged: kernel substitution is a baseline only.
+- Deliverable is same-kernel parameter recovery of StaggerU's spread, predicted from graph structure.
+- Reading the prior notes for the mechanism and the recorded data to validate against offline.
