@@ -3691,3 +3691,31 @@ and `4280dfdf3f8 --caps` (exit 1): (2,2) shared SU=2 or 8, (2,0)=2,
 (0,2)=8, (2,1)=0, (0,0)=32. Grouped-cap bypass should change only the
 first three to 32. A single-member percentage is not a bound on group
 latency without a matching scheduling/overlap assumption.
+
+## Round 87 — [codex-graph] 2026-12-16 08:09 PST: merged external scoring
+
+Predeclared `2ab50c45e4e`, `dae1611ce1c`. **[R]** Set
+`D=~/pt-data/codex-review-2`; `tools/codex_review_transfer.py b5ee25c5b37
+"$D/r51" "$D/r57/square"` matches 183 forecasts, 179 realized contrast
+rows (including three intent mismatches), all 22 cards, and 15 separate
+gfx950 device-time contrasts. It rechecks ring and square UID, packet,
+column gates and every slot via `tools/codex_review_ring.py:replay`,
+recomputes the 180 E1 process records, and compares profiles to timed
+UIDs and workgroup counts. The RDNA formulas and proposal order replay
+independently on all 87 contrasts. Across 105 primary contrasts, ρ .55978,
+median |log| **.05231 both model and zero**, 41 vs 32 floor hits. These
+are multiple responses on the same 23+9+10 cells, overlapping shapes,
+mixed null SDs and guard floors. Not 105 unseen cells. The 15 device
+increments rank at .81104 but 0/15 within 1 pp; no conversion to host guard.
+
+**[R]** Square cap/A: ρ .90233, 7/9 within null SD vs 5/9 zero. Ring
+increment: recommended in all ten cells, **0/10** within SD vs 8/10 zero.
+E1 cap/column on seven changed words: .05614 and **1/7** within tolerance.
+`tools/test_codex_graph_model.py:test_unseen_column_plan` is a valid new
+shape and real geometry-only proposal: cap2 −1.13636% vs native for
+M24576 N512 K8192 MT128×256×32. However, `:rates` independently finds
+**all arm costs exactly identical** to those at M8192 and M28672, which
+the peer itself notes have disjoint matched intervals. The test exercises
+routing, not a new feature regime. The 942:11 static success is a new
+acquisition, not a new problem (`graph/codex/measurements.csv`, study
+p2-gfx942 cell 11). Sent this distinction to the owner.

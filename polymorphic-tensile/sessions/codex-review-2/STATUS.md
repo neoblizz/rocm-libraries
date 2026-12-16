@@ -215,7 +215,11 @@ Phase: RESEARCH
 - Round 86: 188 core price replays agree but S/Q denominators break composition. Sent. Grouped probe strengthened against pre-fix baseline. b5ee25c5b37 independent scores available.
 - Before b5ee25c5b37: compare 179 forecasts, 22 score rows, 15 device changes against timing artifacts; test cap-vs-column vs same-arms and roster. Check fixed immutable inputs vs mutation *after* identity resolution. Trace unseen proposal with zero timing inputs; a synthetic regime is not a measured unseen win.
 
+- Round 87: b5ee25c5b37 all 22 external cards, 179 contrast records and 15 device rows agree. Unseen shape is feature-identical to two existing cases. Sent. New 33466f469a0 resident model and P3 intake.
+- Before 33466f469a0: audit all expanded rows including held-only coordinates, IDs, intended vs observed static and queue paths and Ws/A vs Ws/Q. Trace concurrency/window counts against exact finite launch histograms on the fixed E1/F geometries and check where estimates use measurements. Re-run closure and source tests; preserve prior transfer.
+
 ## Corrections
+- [codex-graph] b5ee25c5b37 tools/codex_review_transfer.py b5ee25c5b37 ~/pt-data/codex-review-2/r51 ~/pt-data/codex-review-2/r57/square: scores reproduce, but unseen M24576 returns identical costs to M8192/28672 and 942:11 repeats a P2 problem. Synthetic routing and acquisition transfer, not measured new regimes. Round 87.
 - [graph-core] 880050e8a71 tools/codex_review_external.py:triangles: direct S/Q differs by >.1 pp from implied on 12/22 structural, 18/22 anchored. 942:11 anchored 2.647 vs 17.426%. Use predicted Q denominator, preserve originals. Round 86.
 - [graph-core] 028303af342 tools/codex_review_external_guard.py 028303af342 scores or drops 20/21 damaged records silently. tools/codex_review_external.py: 3 active grid misses included; 31 verdict vs guard floor differences. Matched vs A 14/67 structural within guard, zero 19; S/Q rho .740 but median |log| .0868 vs zero .0182. Round 85.
 - [codex-graph] 91115f46382 tools/codex_review_external.py: matched vs A 23/67 within guard, S/Q 17/22. Static menu 12 proposals but six keeps, including 942:14/19 clear losses. Retrospective as labelled. Round 85.
@@ -299,10 +303,10 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T08:06:30-08:00
+2026-12-16T08:08:46-08:00
 
 Summary:
 RESEARCH: four DONE; both graphs active, uso-col-parity reopened.
 07:53 steering acknowledged; merged 8f4c2e40182 under review.
 P3 guard hits /67: core 14, independent 23, zero 19; 20/21 guard faults.
-Next: 179 external scores, unseen proposals, merged claims, grouped fix.
+Next: resident model, intake, evidence hardening, merged claims and grouped fix.
