@@ -6,7 +6,7 @@ Phase: WRITEUP
 - The graph is built and committed:
   - graph/graph-v2.json (80 nodes, 208 edges) and graph/schema-v2.md;
   - the edit algebra in tools/graph_core.py: forced closure, gates, live requires, the per-regime
-    delta, compensation search, pattern lookup and 61 self-tests;
+    delta, compensation search, pattern lookup and 62 self-tests;
   - 1026 measured rows with file and row citations in graph/measurements.csv, every source byte
     pinned in graph/measurements.sources.json;
   - 10 native recovery patterns;
@@ -19,6 +19,11 @@ Phase: WRITEUP
   reason and never form a ratio against an undefined trigger (codex-review-2 09:53; self-test).
 - Magnitude vs zero: scoreboard per family and pooled, LOSO tables, the evidence-gated
   edge-regime arm and its selective view (notes section 7.6).
+- Guards read integer fields exactly. Malformed values fail; absent ones are unknown. The band
+  guard rejects persistent launches. The E1g gaps text says the host patch is on
+  polymorphic-tensile (identical blobs at 423a131c1c6 and 0b9ed7ad655). 62 self-tests pass.
+- The scoreboard fails closed on a missing prediction and lists every arm below zero.
+  predictions.csv stores 6-decimal prices, so rho is full precision (structure 0.549).
 
 ## Held-out scoreboard (orchestrator 09:52; tools/graph_core_scoreboard.py; LOCO, every usable row)
 | family (LOCO) | n | rho structure | rho anchored | rho gated structure | rho gated anchored | med abs log structure | med abs log anchored | med abs log gated structure | med abs log gated anchored | med abs log zero | graph arms below zero |
@@ -31,8 +36,8 @@ Phase: WRITEUP
 | option_b | 12 | 0.598 | 0.721 | 0.598 | 0.598 | 0.2451 | 0.2333 | 0.3254 | 0.3254 | 0.3571 | structure, anchored, gated_structure, gated_anchored |
 | streamk+ws | 61 | 0.512 | 0.549 | — | — | 0.1011 | 0.0774 | 0.0656 | 0.0656 | 0.0656 | none (zero wins) |
 | stride_shift | 3 | -0.866 | -0.866 | — | — | 0.0556 | 0.0556 | 0.0556 | 0.0556 | 0.0556 | none (zero wins) |
-| su_removal | 602 | 0.587 | 0.587 | — | — | 0.0295 | 0.0295 | 0.0246 | 0.0246 | 0.0246 | none (zero wins) |
-| **pooled (rows)** | 893 | 0.551 | 0.553 | 0.241 | 0.241 | 0.0312 | 0.0309 | 0.0258 | 0.0258 | 0.0257 | none (zero wins) |
+| su_removal | 602 | 0.589 | 0.589 | — | — | 0.0295 | 0.0295 | 0.0246 | 0.0246 | 0.0246 | none (zero wins) |
+| **pooled (rows)** | 893 | 0.549 | 0.552 | 0.241 | 0.241 | 0.0312 | 0.0309 | 0.0258 | 0.0258 | 0.0257 | none (zero wins) |
 | **pooled (problems, n=208)** | 893 | | | | | 0.0315 | 0.0304 | 0.0219 | 0.0219 | 0.0225 | gated_structure, gated_anchored |
 
 Reading:
@@ -108,13 +113,25 @@ Reading:
 - 09:56 null-clean LOCO vs zero: both frames reported (train 849 / score 893; the reviewer's
   n=887 frame cited).
 - 09:59 overlap regime support: noted as historical; not a gate and not knob selection.
+- 10:07 Codex:
+  - full-precision rho (0.54931, not 0.55058);
+  - the scoreboard fails closed on a missing MID and selects no arm post hoc;
+  - E1g gaps corrected (host patch on polymorphic-tensile);
+  - band guard `persistent_ne`;
+  - `sum_idx_eq` exact.
+- 10:09 interval replay (peer): noted; not comparable denominators.
+- 10:14 malformed integer guard inputs: fixed (`_host_int`); self-test added.
+- 10:18 scorecards reproduced: same figures (LOCO structure 0.031154, anchored 0.030906, zero
+  0.025656).
+- 10:19 Codex common menus: noted in notes section 10. Gates and prices, and active and control
+  results, are reported separately.
 
 ## Last-updated
 2026-12-16T10:23:12-08:00
 
 Summary:
-- Phase WRITEUP: the graph, algebra (61 self-tests), 1026 pinned measurements, 10 patterns and the held-out eval are committed; base merged at 0b9ed7ad655.
-- Held-out LOCO: rho 0.551 pooled. Magnitude loses to zero pooled (0.0309 anchored vs 0.0257); it wins in 4 families (cap, column, option B, K-ring).
+- Phase WRITEUP: the graph, algebra (62 self-tests), 1026 pinned measurements, 10 patterns and the held-out eval are committed; base merged at 0b9ed7ad655.
+- Held-out LOCO: rho 0.549 structure / 0.552 anchored pooled. Magnitude loses to zero pooled (0.0309 anchored vs 0.0257); it wins in 4 families (cap, column, option B, K-ring).
 - Cause: identification. The su_removal fold prices camping with its priors (kappa_camp 1.0 vs 0.321 fitted). The gated edge-regime arm only ties zero by abstaining (0.0258 vs 0.0257; rho 0.241).
 - Success is rank proximity only: all 21 strict column actions are controls; no Stream-K enable or E1/COL increment is priced within one floor.
 - P3 (frozen, trusted digests enforced): anchored rho 0.641, |log| 0.101 vs zero 0.106; S/Q loses to zero.

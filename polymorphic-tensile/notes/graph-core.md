@@ -55,7 +55,7 @@ What it does well, and where it fails:
     table was seen. Each fold keeps a term in a roofline band only if the fold's own training
     rows support it; the constants are unchanged. It reaches zero's error by abstaining:
     pooled rows 0.0258 against 0.0257, problems 0.0219 against 0.0225. It prices nothing in
-    su_removal or streamk+ws, so pooled ρ falls from 0.553 to 0.241. On the 136 LOCO rows it
+    su_removal or streamk+ws, so pooled ρ falls from 0.552 to 0.241. On the 136 LOCO rows it
     does price, it scores 0.0721 against zero's 0.0985.
 - **Success criterion: met as RANK PROXIMITY only, not as decision quality or pricing.** [M]
   These are anchored LOCO results on closed same-run menus (section 7.3).
@@ -712,7 +712,7 @@ against 0.02566). With the six left out of scoring as well (n=887), the reviewer
 
 | family (LOCO) | n | ρ structure | ρ anchored | ρ gated | med abs log structure | anchored | gated | zero |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| su_removal | 602 | 0.587 | 0.587 | — | 0.0295 | 0.0295 | 0.0246 | 0.0246 |
+| su_removal | 602 | 0.589 | 0.589 | — | 0.0295 | 0.0295 | 0.0246 | 0.0246 |
 | column_mode | 135 | 0.521 | 0.521 | 0.475 | 0.0260 | 0.0260 | 0.0265 | 0.0269 |
 | streamk+ws | 61 | 0.512 | 0.549 | — | 0.1011 | 0.0774 | 0.0656 | 0.0656 |
 | layout_remap | 26 | 0.678 | 0.678 | 0.324 | 0.0135 | 0.0135 | 0.0135 | 0.0133 |
@@ -720,13 +720,20 @@ against 0.02566). With the six left out of scoring as well (n=887), the reviewer
 | kernel_substitution | 18 | 0.615 | 0.615 | 0.212 | 0.1937 | 0.1932 | 0.1318 | 0.1396 |
 | col_stagger_cap | 16 | 0.887 | 0.887 | 0.887 | 0.0110 | 0.0110 | 0.0110 | 0.0120 |
 | option_b | 12 | 0.598 | 0.721 | 0.598 | 0.2451 | 0.2333 | 0.3254 | 0.3571 |
-| stride_shift | 3 | — | — | — | 0.0556 | 0.0556 | 0.0556 | 0.0556 |
-| **pooled (rows)** | 893 | 0.551 | 0.553 | 0.241 | 0.0312 | 0.0309 | 0.0258 | 0.0257 |
+| stride_shift | 3 | −0.866 | −0.866 | — | 0.0556 | 0.0556 | 0.0556 | 0.0556 |
+| **pooled (rows)** | 893 | 0.549 | 0.552 | 0.241 | 0.0312 | 0.0309 | 0.0258 | 0.0257 |
 | **pooled (208 problems)** | 893 | | | | 0.0315 | 0.0304 | 0.0219 | 0.0225 |
 
 The gated column is the gated anchored arm. Gated structure gives the same figures in every
-row. ρ is not defined (—) when a prediction or the measurement is constant: three rows in
-stride_shift, and the gated arm where it abstains.
+row.
+
+- ρ is not defined (—) where the gated arm abstains, because a constant prediction has no rank.
+- stride_shift's ρ rests on three rows.
+- ρ is computed from full-precision prices. `predictions.csv` now stores 6 decimals in pp.
+  At 3 decimals, the pooled structure ρ read 0.55058 against the full-precision 0.54931; only
+  ties changed (Codex 10:07).
+- The scoreboard refuses to score if any usable MID lacks a prediction in any arm. It lists
+  every arm below zero and does not pick one.
 
 **Why LOCO loses.** [F] The su_removal fold is a prior transfer. Purging same-problem rows
 removes every non-Stream-K training row, because each column, layout, cap and ring cell sits
@@ -771,7 +778,7 @@ improve through edge regimes, not by refitting.
 
 - It matches zero's error by abstaining: pooled rows 0.0258 against 0.0257.
 - With no in-fold support for camping or Stream-K, it prices nothing in su_removal or
-  streamk+ws. Its pooled ρ is 0.241, against 0.553.
+  streamk+ws. Its pooled ρ is 0.241, against 0.552.
 - It does help kernel_substitution (0.1318 against zero's 0.1396; ungated 0.1932).
 - It hurts codegen_kring (0.0125 against 0.0081 ungated) and option_b (0.3254 against
   0.2333).
@@ -793,7 +800,7 @@ Where the graph has out-of-family evidence for an edge (the LOCO rows), it beats
 magnitude. Across regimes within a family, it does not.
 
 **Verdict on magnitude.** [M] The graph's held-out ranking is real: LOCO ρ 0.55 and LOSO ρ
-0.45–0.61 (anchored, pooled). Its held-out magnitudes are not better than predicting zero. Making them better
+0.47–0.61 (anchored, pooled). Its held-out magnitudes are not better than predicting zero. Making them better
 needs the camping constants identified on problems disjoint from those being predicted.
 Every camping family shares its problems with su_removal, so that identification is not
 possible from the ingested measurements without leakage. No GPU was used in this session, so
@@ -1047,6 +1054,11 @@ only one that section 7.4 shows on a held-out menu.
 - **E1 guard.** It follows the complete handoff branch, pt/handoff-uso2-start-count at
   423a131c1c6 (`handoff/uso2-start-count.md`; grouped fix and test 125838c1b7b and
   af099456dec), not the early 4280dfdf3f8.
+  - [F] The host patch and its test are on polymorphic-tensile since the pt/uso-col-parity
+    merge (0b9ed7ad655). `ContractionSolution.cpp` (blob fbfd355ac9a) and
+    `row_uniformity_gtest.cpp` (blob c4c880b1281) are identical at 423a131c1c6, 0b9ed7ad655
+    and this branch (Codex 10:07).
+  - The patch is not in develop.
   - There is no arch clause, because the host rule is arch-agnostic.
   - It needs a single problem, batch 1, GSU 1, no Stream-K, K divisible by DU, StaggerU
     mapping 1 and SU > 1.
@@ -1056,8 +1068,19 @@ only one that section 7.4 shows on a held-out menu.
     with two batches now fail the guard (codex-review-2 09:42).
   - The host cost is a clamp loop of at most 8 steps per launch, from the handoff's Costs
     section.
-- **Band-cap guard.** Besides the clauses above, it now requires SU 32, shift 2, mapping 1,
-  and no fused A2A (Codex 09:50).
+- **Band-cap guard.** Besides the clauses above, it requires SU 32, shift 2, mapping 1, no
+  fused A2A (Codex 09:50) and no persistent launch. `useTwoTileColumnBand` rejects
+  `mapping.isPersistent()` (Codex 10:07).
+- **Integer fields are read exactly** (`_host_int` in `tools/graph_core.py`; codex-review-2
+  10:14, Codex 10:07).
+  - The reviewers found that `n_sum_idx` 0 or 1.5, batch 0 or GSU 0 each still matched the
+    E1g shape. The cause was `or 1` and `int()` truncation.
+  - Now the value must be an int that is not a bool, or a decimal-integer string. 0 stays 0;
+    1.5, True or text fail the clause as malformed.
+  - An absent field is "unknown" in a guard. In applicability it takes the host default the
+    clause names: batch 1, GSU 1, mapping 0, SU 0, shift 0, one summation index.
+  - The E1 derivation reads mapping and batch the same way.
+  - These are CPU tests of malformed inputs. No such cell was measured.
 - **Three values.** `handoff_guard_shape_match` is True, False or "unknown" (Codex 09:50).
   - A clause whose field the cell does not state is "unknown" and goes in
     `handoff_guard_unknown`. An absent host field is never taken as proof of dispatch.
@@ -1141,6 +1164,11 @@ only one that section 7.4 shows on a held-out menu.
 | 09:53 | compensate ranked an unpriced keep (anchored refusal not propagated) | done: unpriced triggers are excluded with their reason; no ratio against an undefined trigger (self-test) |
 | 09:56 | null-clean LOCO vs zero frames | reported with both frames (7.6) |
 | 09:59 | overlap regime support (historical) | noted; not a gate and not knob selection |
+| 10:07 Codex | scoreboard rho from 3-decimal prices; missing MIDs; post-hoc arm choice; E1g gaps text; band guard persistent; `sum_idx_eq` coercion | done: 6-decimal prices, fail-closed scoreboard listing every arm, gaps corrected, `persistent_ne`, exact integers (self-test) |
+| 10:09 | byte-class replay of the interval variant (peer) | noted; peer figures below |
+| 10:14 | malformed integer guard inputs (n_sum_idx 0/1.5, batch 0, GSU 0) | done: `_host_int`; malformed fails, absent is unknown (self-test) |
+| 10:18 | both scorecards reproduced (893 LOCO structure .031154, anchored .030906, zero .025656) | agreed; same figures in 7.6 |
+| 10:19 Codex | common-menu comparison on 58 identical closed menus | noted below; different denominators, not compared with 7.3 |
 
 **pt-codex-graph** (peer, read-only). The independent design is at 1106cdc70c9, updated at
 db85dccb638 (`notes/codex-graph.md`). Figures below come from the peer's reviews (Codex 09:11,
@@ -1152,6 +1180,25 @@ db85dccb638 (`notes/codex-graph.md`). Figures below come from the peer's reviews
   peer's floor; cell36 is the exception.
 - Raw case wins (4/8 here, 1/6 for the peer) are not matched tests and are not compared.
 - The peer confirms all 134 of the 832 RDNA structural zeros analytically (8.2).
+- **Common menus** (Codex 10:19, `tools/codex_graph_scorecard.py:common_menus` on
+  pt/codex-graph; reported, not rerun here).
+  - The 333 aligned MIDs form exactly 58 identical closed menus: 23 column, 6 prepacked and 29
+    DP or queue. Every keep is repriced with each menu's LOCO constants.
+  - The rule is the same for every model: exact ties are ineligible, an opportunity must
+    exceed 1 pp, and both the arm and the normalized or paired increment must be within ±1 pp.
+  - Under that rule there are 18 controls and 40 active menus, with 14 opportunities.
+  - This graph's structure arm gets 5 unique active bests and 0 priced on both. All four joint
+    hits over the 58 menus are controls.
+  - The peer's original model gets 10 unique and 1 jointly priced; its later interval variant
+    gets 9 unique and 2.
+  - Every model causes harms over 1 pp: 6, 8 and 8 active.
+  - These denominators are not those of 7.3, and this is not an open-menu or blind claim.
+- **Interval variant** (codex-review-2 10:09; Codex 10:07). This is the peer's adaptive
+  analysis of failures, with no fit.
+  - Row-weighted, its median |log| is 0.016905 against zero's 0.017027. Equal-problem, it is
+    0.020624 against 0.019742.
+  - It covers 78 of 659 RDNA rows.
+  - Not comparable with this graph's denominators, and not a prospective win.
 
 Earlier reading, at ac5559ce58d:
 

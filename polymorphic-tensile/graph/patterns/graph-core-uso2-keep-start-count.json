@@ -82,7 +82,7 @@
   "R2 round 77 grouped-GEMM counterexample"
  ],
  "handoff": {
-  "status": "handoff branch, not in develop",
+  "status": "on polymorphic-tensile since the pt/uso-col-parity merge (0b9ed7ad655); not in develop",
   "commits": [
    "423a131c1c6",
    "125838c1b7b",
@@ -98,7 +98,7 @@
   ],
   "conflicts": "423a131c1c6 and 6a55be3ebd7 conflict at ContractionSolution.cpp:1607 (see graph-core-col-band-cap)",
   "gaps": [
-   "the recovery pattern graph/patterns/uso2-keep-start-count.json reached polymorphic-tensile with the pt/uso-col-parity merge (0b9ed7ad655); the host patch is still only on pt/handoff-uso2-start-count",
+   "the host patch and its test reached polymorphic-tensile with the pt/uso-col-parity merge (0b9ed7ad655): ContractionSolution.cpp blob fbfd355ac9a and row_uniformity_gtest.cpp blob c4c880b1281 are identical at 423a131c1c6 and 0b9ed7ad655 (Codex 10:07); it is not in develop",
    "gfx1201 evidence only, though the host rule applies across arch"
   ]
  },

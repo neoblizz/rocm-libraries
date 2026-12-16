@@ -67,8 +67,8 @@
      "shape": "e3_4096x4096",
      "N": "4096",
      "dtype": "f16",
-     "pred_anchored_pct": 0.001,
-     "pred_structure_pct": 0.001,
+     "pred_anchored_pct": 0.001421,
+     "pred_structure_pct": 0.001421,
      "meas_pct": -5.407,
      "noise_pct": "0.7",
      "noise_is_floor": false
@@ -139,8 +139,8 @@
      "shape": "e3_4096x4096",
      "N": "4096",
      "dtype": "f16",
-     "pred_anchored_pct": 0.001,
-     "pred_structure_pct": 0.001,
+     "pred_anchored_pct": 0.001421,
+     "pred_structure_pct": 0.001421,
      "meas_pct": -0.216,
      "noise_pct": "0.7",
      "noise_is_floor": false

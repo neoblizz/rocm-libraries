@@ -135,8 +135,8 @@
      "shape": "llama3-8b-q",
      "N": "512",
      "dtype": "f16",
-     "pred_anchored_pct": -1.188,
-     "pred_structure_pct": -1.188,
+     "pred_anchored_pct": -1.187972,
+     "pred_structure_pct": -1.187707,
      "meas_pct": 4.017,
      "noise_pct": "1.292",
      "noise_is_floor": false
@@ -148,8 +148,8 @@
      "shape": "llama3-8b-gateup",
      "N": "512",
      "dtype": "f16",
-     "pred_anchored_pct": -0.913,
-     "pred_structure_pct": -0.913,
+     "pred_anchored_pct": -0.913449,
+     "pred_structure_pct": -0.913238,
      "meas_pct": -1.173,
      "noise_pct": "1.058",
      "noise_is_floor": false
@@ -161,8 +161,8 @@
      "shape": "llama3-70b-q",
      "N": "512",
      "dtype": "f16",
-     "pred_anchored_pct": -0.797,
-     "pred_structure_pct": -0.797,
+     "pred_anchored_pct": -0.79701,
+     "pred_structure_pct": -0.796824,
      "meas_pct": 4.286,
      "noise_pct": "2.667",
      "noise_is_floor": false
@@ -174,8 +174,8 @@
      "shape": "llama3-70b-gateup",
      "N": "512",
      "dtype": "f16",
-     "pred_anchored_pct": -0.687,
-     "pred_structure_pct": -0.687,
+     "pred_anchored_pct": -0.686893,
+     "pred_structure_pct": -0.686731,
      "meas_pct": 10.88,
      "noise_pct": "2.297",
      "noise_is_floor": false

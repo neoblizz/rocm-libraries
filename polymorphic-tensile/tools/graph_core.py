@@ -2311,9 +2311,8 @@ def e1_start_count(cell):
     words of all 10 in-process cells (check)."""
     su_eff = mechanism_state(cell)["SU_eff"]
     r = regime(cell)
-    mp = int(cell.get("mapping", 0) or 0)
-    drv = {0: r["tiles0"], 1: r["tiles1"], 2: int(cell.get("batch", 1) or 1)}.get(
-        mp, r["tiles0"] * r["tiles1"] * int(cell.get("batch", 1) or 1))
+    mp, nb = _host_int(cell, "mapping", 0), _host_int(cell, "batch", 1)   # exact (10:14)
+    drv = {0: r["tiles0"], 1: r["tiles1"], 2: nb}.get(mp, r["tiles0"] * r["tiles1"] * nb)
     s_ship, s_col = min(su_eff, drv), min(su_eff, r["tiles0"])
     if s_ship >= 2 and _pow2ceil(s_ship) < s_col:
         return _pow2ceil(s_ship)
@@ -2341,85 +2340,124 @@ def _bind(text, cell):
     return _PLACEHOLDER.sub(sub, text)
 
 
+class MalformedField(ValueError):
+    """A host integer field that is not an integer (bool, fraction, text)."""
+
+
+def _host_int(cell, field, default=None):
+    """A host integer field read exactly (codex-review-2 10:14, Codex 10:07): an int that is not a
+    bool, or a decimal-integer string.  No `or 1` and no truncation: 0 stays 0, and 1.5, True or
+    "x" is malformed, which fails the clause.  An absent field takes the documented host
+    default when one is given; a handoff guard never reaches this for an absent field
+    (check_guard reports it as unknown first)."""
+    v = cell.get(field)
+    if v is None or (isinstance(v, str) and v.strip() == ""):
+        if default is None:
+            raise MalformedField(f"{field} is absent")
+        return default
+    if isinstance(v, bool):
+        raise MalformedField(f"{field}={v!r} is not an integer")
+    if isinstance(v, int):
+        return v
+    if isinstance(v, str) and re.fullmatch(r"-?\d+", v.strip()):
+        return int(v)
+    raise MalformedField(f"{field}={v!r} is not an integer")
+
+
 def check_predicates(preds, cell):
     """Machine-checkable applicability / handoff-guard predicates of a pattern on a cell.
     Returns the failed clauses (empty: holds).  Unknown keys fail closed; keys starting with
-    'note' are documentation."""
+    'note' are documentation.  Integer fields are read exactly (`_host_int`): a malformed value
+    fails its clause, and an absent one takes the host default named in the clause (batch 1,
+    GSU 1, mapping 0, SU 0, shift 0, one summation index)."""
     fails = []
     r = regime(cell)
     for key, want in (preds or {}).items():
         if key.startswith("note"):
             continue
-        if key == "single_problem":
-            if want and cell.get("grouped"):
-                fails.append("grouped launch: single problems only (shared_node_rule)")
-        elif key == "arch_in":
-            if cell.get("arch") not in want:
-                fails.append(f"arch {cell.get('arch')} not in {want}")
-        elif key == "dtype_in":
-            if dtype_of(cell) not in want:
-                fails.append(f"dtype {dtype_of(cell)} not in {want}")
-        elif key == "N_in":
-            if int(cell["N"]) not in want:
-                fails.append(f"N {cell['N']} not in {want}")
-        elif key == "batch_eq":
-            if int(cell.get("batch", 1) or 1) != want:
-                fails.append(f"batch {cell.get('batch', 1)} != {want}")
-        elif key == "GSU_eq":
-            if (cell.get("GSU", 1) or 1) != want:
-                fails.append(f"GSU {cell.get('GSU', 1)} != {want}")
-        elif key == "TPS_ne":
-            if cell.get("TPS", "DP") == want:
-                fails.append(f"TPS {want} (persistent / Stream-K launch)")
-        elif key == "K_mod_DU_eq":
-            if int(cell["K"]) % int(cell["DU"]) != want:
-                fails.append(f"K % DepthU = {int(cell['K']) % int(cell['DU'])} != {want}")
-        elif key == "MT_eq":
-            if [int(cell["MT0"]), int(cell["MT1"])] != list(want):
-                fails.append(f"MT {cell['MT0']}x{cell['MT1']} != {want[0]}x{want[1]}")
-        elif key == "MK_in":
-            if [int(cell["M"]), int(cell["K"])] not in [list(x) for x in want]:
-                fails.append(f"(M, K) = ({cell['M']}, {cell['K']}) not in the qualified pins")
-        elif key == "tiles1_eq":
-            if r["tiles1"] != want:
-                fails.append(f"tiles1 {r['tiles1']} != {want}")
-        elif key == "trans_eq":
-            got = [cell.get("transA", "T"), cell.get("transB", "N")]
-            if got != list(want):
-                fails.append(f"layout {''.join(got)} != {''.join(want)}")
-        elif key == "dtypeB_same":
-            if want and cell.get("dtypeB") not in (None, "", dtype_of(cell)):
-                fails.append(f"B type {cell.get('dtypeB')} differs from A")
-        elif key == "DU_eq":
-            if int(cell.get("DU") or 0) != want:
-                fails.append(f"DepthU {cell.get('DU')} != {want}")
-        elif key == "WGM_eq":
-            if str(cell.get("WGM", "")) != str(want):
-                fails.append(f"WGM {cell.get('WGM')} != {want}")
-        elif key == "mapping_in":
-            if int(cell.get("mapping", 0) or 0) not in want:
-                fails.append(f"incumbent StaggerUMapping {cell.get('mapping', 0)} not in {want}")
-        elif key == "SU_eq":
-            if int(cell.get("SU") or 0) != want:
-                fails.append(f"shipped StaggerU {cell.get('SU')} != {want}")
-        elif key == "SU_gt":
-            if int(cell.get("SU") or 0) <= want:
-                fails.append(f"shipped StaggerU {cell.get('SU')} <= {want}")
-        elif key == "shift_eq":
-            if int(cell.get("shift") or 0) != want:
-                fails.append(f"stride shift {cell.get('shift')} != {want}")
-        elif key == "fusedA2A_ne":
-            if want and cell.get("fusedA2A") not in (None, "", 0, False, "0"):
-                fails.append("fused A2A launch")
-        elif key == "persistent_ne":
-            if want and (cell.get("persistent") not in (None, "", 0, False, "0") or
-                         cell.get("TPS") == "SK"):
-                fails.append("persistent launch")
-        elif key == "sum_idx_eq":
-            if int(cell.get("n_sum_idx") or 1) != want:
-                fails.append(f"{cell.get('n_sum_idx')} summation indices != {want}")
-        else:
-            fails.append(f"unknown predicate {key!r} (fail closed)")
+        try:
+            fails += _check_one(key, want, cell, r)
+        except MalformedField as ex:
+            fails.append(f"{key}={want!r}: malformed cell field ({ex})")
+    return fails
+
+
+def _check_one(key, want, cell, r):
+    """One predicate clause; raises MalformedField on a malformed integer field."""
+    fails = []
+    if key == "single_problem":
+        if want and cell.get("grouped"):
+            fails.append("grouped launch: single problems only (shared_node_rule)")
+    elif key == "arch_in":
+        if cell.get("arch") not in want:
+            fails.append(f"arch {cell.get('arch')} not in {want}")
+    elif key == "dtype_in":
+        if dtype_of(cell) not in want:
+            fails.append(f"dtype {dtype_of(cell)} not in {want}")
+    elif key == "N_in":
+        if _host_int(cell, "N") not in want:
+            fails.append(f"N {cell['N']} not in {want}")
+    elif key == "batch_eq":
+        if _host_int(cell, "batch", 1) != want:
+            fails.append(f"batch {cell.get('batch', 1)} != {want}")
+    elif key == "GSU_eq":
+        if _host_int(cell, "GSU", 1) != want:
+            fails.append(f"GSU {cell.get('GSU', 1)} != {want}")
+    elif key == "TPS_ne":
+        if cell.get("TPS", "DP") == want:
+            fails.append(f"TPS {want} (persistent / Stream-K launch)")
+    elif key == "K_mod_DU_eq":
+        kk, du = _host_int(cell, "K"), _host_int(cell, "DU")
+        if du <= 0:
+            raise MalformedField(f"DU={du} is not a positive depth")
+        if kk % du != want:
+            fails.append(f"K % DepthU = {kk % du} != {want}")
+    elif key == "MT_eq":
+        if [_host_int(cell, "MT0"), _host_int(cell, "MT1")] != list(want):
+            fails.append(f"MT {cell['MT0']}x{cell['MT1']} != {want[0]}x{want[1]}")
+    elif key == "MK_in":
+        if [_host_int(cell, "M"), _host_int(cell, "K")] not in [list(x) for x in want]:
+            fails.append(f"(M, K) = ({cell['M']}, {cell['K']}) not in the qualified pins")
+    elif key == "tiles1_eq":
+        if r["tiles1"] != want:
+            fails.append(f"tiles1 {r['tiles1']} != {want}")
+    elif key == "trans_eq":
+        got = [cell.get("transA", "T"), cell.get("transB", "N")]
+        if got != list(want):
+            fails.append(f"layout {''.join(got)} != {''.join(want)}")
+    elif key == "dtypeB_same":
+        if want and cell.get("dtypeB") not in (None, "", dtype_of(cell)):
+            fails.append(f"B type {cell.get('dtypeB')} differs from A")
+    elif key == "DU_eq":
+        if _host_int(cell, "DU", 0) != want:
+            fails.append(f"DepthU {cell.get('DU')} != {want}")
+    elif key == "WGM_eq":
+        if str(cell.get("WGM", "")) != str(want):
+            fails.append(f"WGM {cell.get('WGM')} != {want}")
+    elif key == "mapping_in":
+        if _host_int(cell, "mapping", 0) not in want:
+            fails.append(f"incumbent StaggerUMapping {cell.get('mapping', 0)} not in {want}")
+    elif key == "SU_eq":
+        if _host_int(cell, "SU", 0) != want:
+            fails.append(f"shipped StaggerU {cell.get('SU')} != {want}")
+    elif key == "SU_gt":
+        if _host_int(cell, "SU", 0) <= want:
+            fails.append(f"shipped StaggerU {cell.get('SU')} <= {want}")
+    elif key == "shift_eq":
+        if _host_int(cell, "shift", 0) != want:
+            fails.append(f"stride shift {cell.get('shift')} != {want}")
+    elif key == "fusedA2A_ne":
+        if want and cell.get("fusedA2A") not in (None, "", 0, False, "0"):
+            fails.append("fused A2A launch")
+    elif key == "persistent_ne":
+        if want and (cell.get("persistent") not in (None, "", 0, False, "0") or
+                     cell.get("TPS") == "SK"):
+            fails.append("persistent launch")
+    elif key == "sum_idx_eq":
+        if _host_int(cell, "n_sum_idx", 1) != want:
+            fails.append(f"{cell.get('n_sum_idx')} summation indices != {want}")
+    else:
+        fails.append(f"unknown predicate {key!r} (fail closed)")
     return fails
 
 
@@ -2999,6 +3037,19 @@ def cmd_check(a):
          all(r["recovery_ratio_pct"] is None for r in ur["ranked"] + ur["excluded"]),
          all(x["pred_recovery_ratio_pct"] is None and not x["proposable"] for x in upl)),
         (None, True, 0, True, True, True))
+    # codex-review-2 10:14, Codex 10:07: integer guard fields are read exactly
+    e1p = {"single_problem": True, "batch_eq": 1, "GSU_eq": 1, "sum_idx_eq": 1}
+    full = dict(gw, grouped=False, batch=1, GSU=1, n_sum_idx=1)
+    got = []
+    for bad in ({}, {"n_sum_idx": 0}, {"n_sum_idx": 1.5}, {"batch": 0}, {"GSU": 0},
+                {"batch": True}, {"GSU": "1"}):
+        f, u = check_guard(e1p, dict(full, **bad))
+        got.append("pass" if not f and not u else "fail" if f else "unknown")
+    f, u = check_guard({"persistent_ne": True}, dict(full, persistent=1))
+    got.append("fail" if f else "pass")
+    rep("integer guard fields are exact: 0, 1.5 and True fail; '1' is an integer string; "
+        "persistent fails the band guard", got,
+        ["pass", "fail", "fail", "fail", "fail", "fail", "pass", "fail"])
     print("all checks passed" if ok else "CHECKS FAILED")
     return 0 if ok else 1
 

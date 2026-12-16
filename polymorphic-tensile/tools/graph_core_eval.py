@@ -889,7 +889,7 @@ def write_outputs(a, rows, ledger, folds, pred_table, success, full):
             w.writerow([x.r["mid"], x.case, x.fam, x.r["edit_id"], x.r["shape"], x.r["N"],
                         x.r["dtype"], x.kind, x.r["meas_pct"], x.r["noise_pct"], int(x.floor),
                         int(x.ok), f"{100 * math.expm1(x.legacy):.3f}"] +
-                       [f"{100 * math.expm1(pred_table[i][c]):.3f}" if c in pred_table[i]
+                       [f"{100 * math.expm1(pred_table[i][c]):.6f}" if c in pred_table[i]
                         else "" for c in cols] + [x.r["source"]])
     with open(os.path.join(a.out_dir, "ledger.csv"), "w", newline="") as fh:
         w = csv.writer(fh)

@@ -10,8 +10,10 @@ family and pooled over all usable rows, Spearman of prediction vs measurement an
 |log((100+p)/(100+m))| of the structure-only arm, the anchored arm and the zero predictor.
 Pooled rows weight every row once; a second pooled line weights every problem once.  No fitting.
 When the evidence-gated arms are present (graph_core_eval.py, `<prefix>_gated_<arm>_pct`), their
-median |log| is printed too; the last column lists every graph arm whose error is below zero's
-(no arm is selected after the fact).
+rho and median |log| are printed too; the last column lists every graph arm whose error is below
+zero's (no arm is selected after the fact; Codex 10:07).  A usable MID without a prediction in
+some arm stops the scoreboard (exit 1) instead of being dropped.  Prices are read at the
+precision predictions.csv stores (6 decimals in pp), so rho matches folds.json.
 """
 import argparse
 import collections
@@ -46,15 +48,21 @@ def main():
     a = ap.parse_args()
     meas = {r["mid"]: r for r in csv.DictReader(open(os.path.join(gc.GRAPH_DIR,
                                                                   "measurements.csv")))}
-    rows = [r for r in csv.DictReader(open(a.pred))
-            if r["usable"] == "1" and r.get(f"{a.prefix}_structure_pct")]
+    usable = [r for r in csv.DictReader(open(a.pred)) if r["usable"] == "1"]
+    gated = bool(usable) and f"{a.prefix}_gated_structure_pct" in usable[0]
+    arms = ["structure", "anchored"] + (["gated_structure", "gated_anchored"] if gated else [])
+    # fail closed: a usable MID without a prediction in any arm is never dropped silently
+    missing = [r["mid"] for r in usable if any(not r.get(f"{a.prefix}_{arm}_pct") for arm in arms)]
+    if missing:
+        print(f"ERROR: {len(missing)} usable MIDs have no {a.prefix} prediction in some arm "
+              f"(first: {', '.join(missing[:5])}); refusing to score a subset", file=sys.stderr)
+        return 1
+    rows = usable
     by = collections.defaultdict(list)
     for r in rows:
         by[r["family"]].append(r)
     fmt = lambda v, nd=4: "—" if v is None else f"{v:.{nd}f}"
 
-    gated = bool(rows) and f"{a.prefix}_gated_structure_pct" in rows[0]
-    arms = ["structure", "anchored"] + (["gated_structure", "gated_anchored"] if gated else [])
 
     def line(name, rs):
         m = [float(r["meas_pct"]) for r in rs]

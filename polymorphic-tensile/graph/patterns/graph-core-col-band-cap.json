@@ -80,6 +80,7 @@
    ],
    "single_problem": true,
    "fusedA2A_ne": true,
+   "persistent_ne": true,
    "MK_in": [
     [
      14336,

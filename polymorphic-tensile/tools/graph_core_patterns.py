@@ -194,6 +194,7 @@ PATTERNS = [
                            "MT_eq": [128, 256], "DU_eq": 32, "WGM_eq": 8,
                            "SU_eq": 32, "shift_eq": 2, "mapping_in": [1],
                            "single_problem": True, "fusedA2A_ne": True,
+                           "persistent_ne": True,   # useTwoTileColumnBand rejects persistent
                            "MK_in": [[14336, 4096], [8192, 8192], [28672, 8192]]},
             "unverified": ["solution UID 366143595390346780 (the cell carries an index only)",
                            "beta zero", "no bias / fused epilogue", "dense leading dimensions",
@@ -290,17 +291,19 @@ PATTERNS = [
                    "E1 recovered pp vs OFF is not a paired incremental price: 70b gate "
                    "+11.77 pp vs the measured E1/COL -9.918% (codex-review-2 08:25)",
                    "R2 round 77 grouped-GEMM counterexample"],
-        "handoff": {"status": "handoff branch, not in develop",
+        "handoff": {"status": "on polymorphic-tensile since the pt/uso-col-parity merge "
+                              "(0b9ed7ad655); not in develop",
                     "commits": ["423a131c1c6", "125838c1b7b", "af099456dec", "29e8fa4d23b",
                                 "f827c2749b4"],
                     "patch_series": ["pt/handoff-uso2-start-count"],
                     "note": ["423a131c1c6:handoff/uso2-start-count.md"],
                     "conflicts": "423a131c1c6 and 6a55be3ebd7 conflict at "
                                  "ContractionSolution.cpp:1607 (see graph-core-col-band-cap)",
-                    "gaps": ["the recovery pattern graph/patterns/uso2-keep-start-count.json "
-                             "reached polymorphic-tensile with the pt/uso-col-parity merge "
-                             "(0b9ed7ad655); the host patch is still only on "
-                             "pt/handoff-uso2-start-count",
+                    "gaps": ["the host patch and its test reached polymorphic-tensile with the "
+                             "pt/uso-col-parity merge (0b9ed7ad655): ContractionSolution.cpp "
+                             "blob fbfd355ac9a and row_uniformity_gtest.cpp blob c4c880b1281 "
+                             "are identical at 423a131c1c6 and 0b9ed7ad655 (Codex 10:07); "
+                             "it is not in develop",
                              "gfx1201 evidence only, though the host rule applies across arch"]},
         "derived_from": ["pt/uso-col-parity de541ef3806 "
                          "graph/patterns/uso2-keep-start-count.json (recovery-pattern/1)"],
