@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_b8.py NEW_DIR [--check] (gfx1201, internal GPU lock; --check reads existing logs).
+"""Usage: codex_review_b8.py NEW_DIR [--check [--reported REV]] (gfx1201, internal GPU lock).
 
 Compare the scoped GSU8 default with the GSU1 incumbent + splitK=8, byte for
 byte, with the same pinned C++ calls, inputs, two axes and three prefills.
+--check reads existing logs only. With --reported, audit the column-mode
+session's optb_bytes directory at all three splits instead of our g8 replay.
 """
 
 import argparse
@@ -104,6 +106,65 @@ date -Is
                     'bash', '-euo', 'pipefail', '-s', PROJECT, BUILD, out], input=script, text=True, check=True)
 
 
+def plane(stem, height, axis, expected_hash):
+    raw = stem.with_suffix('.bin').read_bytes()
+    stride = height * 2
+    first = raw[:stride * 128]
+    require(len(first) == stride * 128 and raw == first * 3, (stem.name, 'prefills'))
+    replicated = (first[:stride] * 128 if axis == 'col' else
+                  b''.join(first[offset:offset + 2] * height for offset in range(0, len(first), stride)))
+    require(first == replicated, (stem.name, 'nonuniform'))
+    bits = array('H', first)
+    require(not any(value & 0x7c00 == 0x7c00 for value in bits) and
+            any(value & 0x7fff for value in bits), (stem.name, 'nonfinite or all zero'))
+    fingerprint = 1469598103934665603
+    for value in first:
+        fingerprint = ((fingerprint ^ value) * 1099511628211) & 0xffffffffffffffff
+    require(f'{fingerprint:016x}' == expected_hash, (stem.name, 'saved output vs gate'))
+    return first
+
+
+def published(out, kernel, revision):
+    rows = table(revision, RESULTS + 'uso_col_optb_bytes_gfx1201.csv')
+    gates = table(revision, RESULTS + 'uso_col_optb_gate_summary_gfx1201.csv')
+    require(len(rows) == 24, 'expected two arms per split, shape and axis')
+    mismatches, pairs, total = [], {}, 0
+    for shape, _, pin in sorted(OPT_B):
+        height, depth = SHAPES_COL[shape]
+        for axis in ('row', 'col'):
+            for split in (4, 8, 16):
+                gate, = [row for row in gates if (row['shape'], row['arm'], row['clause']) ==
+                         (shape, f'b{split}', axis)]
+                key = shape, axis, split
+                for arm in ('regen', 'runtime'):
+                    record, = [row for row in rows if (row['shape'], row['axis'], int(row['g']), row['arm']) ==
+                               (*key, arm)]
+                    stem = out / f'g{split}_{height}_{axis}_{arm}'
+                    log = stem.with_suffix('.log').read_text()
+                    variant = 'control' if arm == 'runtime' else f'gsu{split}'
+                    frames = split_launches(log, stem.name, variant, kernel, height, depth, split, split)
+                    total += len(frames)
+                    workspace = height * 128 * split * 4
+                    override = split if arm == 'runtime' else 0
+                    require(re.findall(r'^CONFIG .+$', log, re.M) == [f'CONFIG {pin} {override} {workspace}'], stem.name)
+                    saved = plane(stem, height, axis, gate['hash'])
+                    fields = dict(M=height, N=128, K=depth, index=pin, split=override, workspace=workspace,
+                                  harness_hash=gate['hash'], d_sha256_16=hashlib.sha256(saved).hexdigest()[:16])
+                    require(all(record[field] == str(value) for field, value in fields.items()), stem.name)
+                    require((saved, frames) == pairs.setdefault(key, (saved, frames)), (stem.name, 'unequal arms'))
+                    count = height if axis == 'row' else 128
+                    evidence = re.findall(r'^ALGO (\d+) (\d+) of (\d+) first_diff=(-?\d+) hash=(\w+)', log, re.M)
+                    require(evidence == [(pin, '1', str(count), '-1', gate['hash'])] * 3 and
+                            'ALGO_REFUSED' not in log and 'ran=1 uniform=1 nonuniform=0 refused=0' in log, stem.name)
+                    if int(record['kernel_launches']) != len(frames):
+                        mismatches.append((record['kernel_launches'], len(frames)))
+    equal = [(shape, axis) for shape, axis, split in pairs if split == 8 and
+             pairs[shape, axis, 8][0] == pairs[shape, axis, 16][0]]
+    print('equal arm pairs', len(pairs), 'actual kernel launches', total, 'same D for 8 and 16', equal)
+    if mismatches:
+        raise SystemExit(f'Wrong kernel counts in {len(mismatches)} rows, (reported, observed): {set(mismatches)}')
+
+
 def check(out, kernel, offline=False):
     previous = (out / 'host.sha256').read_text().strip()
     if previous != digest():
@@ -127,22 +188,9 @@ def check(out, kernel, offline=False):
                 launches = re.findall(r'^ALGO (\d+) (\d+) of (\d+) first_diff=(-?\d+) hash=(\w+)', log, re.M)
                 require(launches == [(pin, '1', str(count), '-1', gate['hash'])] * 3 and
                         'ALGO_REFUSED' not in log and 'ran=1 uniform=1 nonuniform=0 refused=0' in log, stem.name)
-                raw = stem.with_suffix('.bin').read_bytes()
-                stride = height * 2
-                first = raw[:stride * 128]
-                require(len(first) == stride * 128 and raw == first * 3, (stem.name, 'prefills'))
-                replicated = (first[:stride] * 128 if axis == 'col' else
-                              b''.join(first[offset:offset + 2] * height for offset in range(0, len(first), stride)))
-                require(first == replicated, (stem.name, 'nonuniform'))
-                bits = array('H', first)
-                require(not any(value & 0x7c00 == 0x7c00 for value in bits) and
-                        any(value & 0x7fff for value in bits), (stem.name, 'nonfinite or all zero'))
+                first = plane(stem, height, axis, gate['hash'])
                 result = (first, config[2:], frames)
                 if reference is None:
-                    fingerprint = 1469598103934665603
-                    for value in first:
-                        fingerprint = ((fingerprint ^ value) * 1099511628211) & 0xffffffffffffffff
-                    require(f'{fingerprint:016x}' == gate['hash'], (stem.name, 'saved output vs gate'))
                     reference = result
                 else:
                     require(result == reference, (stem.name, 'arms differ'))
@@ -158,8 +206,13 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('out', type=Path)
     parser.add_argument('--check', action='store_true')
+    parser.add_argument('--reported')
     args = parser.parse_args()
+    if args.reported and not args.check:
+        parser.error('--reported requires --check')
     main_kernel = verify_build(BUILD)
+    if args.reported:
+        raise SystemExit(published(args.out, main_kernel, args.reported))
     if not args.check:
         args.out.mkdir()
         (args.out / 'host.sha256').write_text(digest() + '\n')

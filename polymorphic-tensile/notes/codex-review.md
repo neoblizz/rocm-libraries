@@ -1789,3 +1789,87 @@ Check the same FP16 TN q128 pin 10613 (4096×128×4096; narrow seed 1; alpha 1, 
 handle and descriptor 1. Predict fresh default: argument 1, uniform rows; explicit preference
 0 or 2: `0x01200001`, columns uniform, rows not guaranteed; **then default on the same instance**
 should restore argument 1 but may retain stagger. Same incumbent, no optimization or timing.
+
+## 2026-12-16 02:16 PST — round 28, final uso-column-mode correction audit
+
+`b12a66e7470` (new DONE, including fixes `3a99fa088af`, `d4e9e1c4188`, `6589816e8b2`).
+
+### C++ reset: REFUTED — a previous override defeats a later two-sided request
+
+**[M]** Reproduced on the local RX 9070 XT (gfx1201, ROCm 7.2.0, WSL), 02:14:39–43 PST,
+predeclared at `af97bc3ea54`. `python3 -B polymorphic-tensile/tools/codex_review_preference.py
+"$HOME/pt-data/codex-review/r28/reset"` (use a new output path to run, `--check` for CPU-only
+replay). The tool first verifies 718 assemblies per build, scoped/full metadata and code, then
+takes `orchestration/gpu-lock.sh` and checks `rocm-smi` (unavailable), workload processes and
+device users. Host library SHA-256 prefix `dc66922a19505e60`; no timing. **Exit 1**, all four
+reset cases fail. These are within-call axis differences, not variation between repeats.
+
+Same `hipblaslt_ext::Gemm`, handle **1** and descriptor **1**. New preference each stage,
+`algoGetHeuristic` → pinned `isAlgoSupported` → `initialize`, three different D prefills per
+stage. Each stage's pick **and** used index 10613, UID 366143595342083825, no workspace, same
+launched symbol and input hashes across the two schedules. 48 accepted calls including both
+axes. All D finite and every triplet byte-identical. `tools/codex_review_preference.py:prepare,check`
+checks the two controls against `bench/gfx1201/results/uso_col_gate_heur_summary_gfx1201.csv`.
+
+| Stage (same result after either override) | Argument 0 | Row-fill unequal elements | Row-fill D hash | Column-fill unequal elements |
+|---|---|---:|---|---:|
+| Fresh default −1 | `0x00000001` | 0 | `1fa8b23e042da383` | 0 |
+| Explicit 0 or 2 | `0x01200001` | 384 | `16248c5df5b1cf83` | 0 |
+| **New default −1** | **`0x01200001`** | **384** | `16248c5df5b1cf83` | 0 |
+| Explicit 1 | `0x00000001` | 0 | `1fa8b23e042da383` | 0 |
+
+First row difference 1,344. Reset D equals the preceding override byte for byte on **both**
+fills; explicit 1 restores the fresh bytes. This violates even handle-only inheritance, since
+both sources request 1. The -1 branch in the three functions cited in round 27 skips an update;
+it does not restore state. Save the descriptor/handle-resolved baseline separately at `setProblem`,
+restore it on inherited requests (including the tuning key and **each** grouped member); test
+override → default on one instance. The new test creates a fresh instance on every call. This
+replay demonstrates the regular C++ failure, not a measured grouped GPU failure. Sent urgent steering.
+
+### Other corrections at this DONE revision
+
+**CONFIRMED.** CPU `tools/codex_review_{cache,grouped}.sh b12a66e7470`: both descriptor and
+handle routes reuse 3/3 same modes, 0/6 changed modes, 0/9 changed indices; 9/9 helper cases
+correct. `projects/hipblaslt/clients/tests/src/grouped_matmul_gtest.cpp:2388–2550` includes
+2→1 and 0→2 without a fresh heuristic. Saved `fix/{prefix_gtest2,postfix_gtest,postfix_gtest_ext}.log`
+confirm the formerly failing *fresh* C++ cases now discriminate 2/2 and pass, 153 + 66 tests
+passed; the grouped cache test skipped on this architecture. Same scope as round 23 for gtest
+row diagnostics, device identity and legacy parser. No claim of a grouped GPU pass.
+
+**CONFIRMED (split identity); REFUTED (kernel count).** `tools/codex_review_b8.py
+"$HOME/pt-data/uso-column-mode/optb_bytes" --check --reported b12a66e7470` verifies all 12
+regenerated/runtime pairs, 72 GEMMs across two axes, both down cells, G=4/8/16. Finite nonzero
+byte-identical D with three prefills, first-plane hashes match earlier gates. All grids, packed
+words, normalized argument frames and workspace (`4*M*128*G` bytes) agree. Only Llama row
+has identical g8 and g16 D. Old g8 replay still passes. **Exit 1** for `kernel_launches`: all 24
+rows in `bench/gfx1201/results/uso_col_optb_bytes_gfx1201.csv` say 9, actually 6 (three main
+and three PostGSU), 144 total not 216. `bench/gfx1201/uso_col_optb_bytes.py:100–103,133–149`
+counts `Running kernel:` and `Kernel` for each main. Count only actual launch frames, check
+the requested split, complete arguments and workspace, not just matching name/word lists.
+
+**CONFIRMED (reported frames).** Reran `tools/codex_review_column.py` with `--build`, and
+`tools/codex_review_blocks.py` with `--retest` and separately `--gsuc` against this tip, raw
+`uso-column-mode` evidence and build. All old published rows unchanged. `notes/uso-column-mode.md`
+§§2–5 and the correction table now reflect the two row exceptions, 6/12 warnings, 26 singletons,
+KV nulls/starts and sign exception, S-cap condition, doubled traffic, two shape regimes, common
+.20 frame and .05 sensitivity (6/8 SLOT, Llama b4 +15.053%), b8rt/b8 and P6 STRICT two per
+shape (−0.418/+0.885% vs b4). The GSUC and reduction claims now distinguish address arithmetic
+from co-residency and timing. Evidence in rounds 14, 17, 19, 20, 23 still applies.
+
+**REFUTED (whole-cell rejection).** `bench/gfx1201/uso_col_gate_mutation_check.sh` passes its
+original and six negatives, including wrong USO and a missing entire triple. But removing all
+Qwen rows from `uso_col_optb_gate.csv` and specifying `gate --expect-cells 2 --expect-arms
+base,uso1,b4,b8,b16` prints a warning then exits 0, **10/10 complete** in the summary; b16 row
+1/1. `uso_col_report.py:169–184,219–232,264` builds its set from observed cells. Fail the
+declared frame explicitly or supply a fixed manifest. No such omissions in the measured set.
+
+### codex-remap-r2 — premeasurement `b74969f889f`
+
+**CONFIRMED (conditional arithmetic).** `notes/codex-remap-r2.md:358–412` and the three
+generated prologues cited there: the A strip permutation gives consecutive lane vectors. Odd x
+starts 256 mod 512, so aligned to **256** bytes, still two classes. Reproduced strip/panel
+−1.429/−0.417/−1.464/−0.653%. **UNSUPPORTED as a unique boundary cost:** the p proxy charges
+60/60/210/52 shifted panels. Instead union the 4 KiB regions intersecting each cohort's A
+payloads before subtracting dense counts: adjacent tiles can touch the same region. Only
+4/4/14/4 additional regions, p +0.0446/+0.0130/+0.0458/+0.0117%, not +0.670/+0.195/+0.686/
++0.152%. Neither service assumption is established. Sent sensitivity; retain the frozen model.

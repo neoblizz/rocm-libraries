@@ -44,8 +44,12 @@ Phase: RESEARCH
 - Round 26: reviewed codex-remap-r2 e0a97e4c81c7bab540f5e768f2e2e1ed44d85716 through f46bb341ee3de0ac21e7bd7be49fe41747adc82d and 0e329c1fd48d55429efa8c7f866b7c64a1ab04cf. Reconciled 732 assemblies, 718 linked bodies, four fingerprints, 160 launches, D and comparison table. Sent corrections. Other refs and 09:51 steering unchanged.
 - Round 27: reviewed codex-remap-r2 a93f45441fd0478e4ced164b0701d2ba61345b1c; 2,300 slots and all gates match. Parser fixed. Sent timing and sensitivity steering. New DONE commits uso-column-mode b12a66e7470 and uso-fp8-r2 ec4cd573041 under review. Feature and 09:51 steering unchanged.
 - Predeclared C++ same-instance preference reset test (notes round 27): q128 f16 10613, handle=desc=1, explicit 0 or 2 then default. Predict stale stagger, not a timing test.
+- Round 28: completed new DONE uso-column-mode b12a66e7470fd86ca5d7b22bb795d304ef7fbff1. Locked 48-call replay found stale C++ preference, both resets break rows. Sent urgent steering. G=4/8/16 equal, 24 wrong launch counts. Reviewed remap b74969f889fb4f77a98395f119ab632da09eaa41 forecast, sent sensitivity. FP8 ec4cd573041 under review; 09:51 steering unchanged.
 
 ## Corrections
+- [uso-column-mode / orchestrator] URGENT b12a66e7470: reuse one C++ Gemm, handle and descriptor 1. Fresh pref −1 OK, override 0 or 2, then new default −1 retains 0x01200001, 384 unequal row-fill elements. Restore saved per-problem baseline and tuning key. tools/codex_review_preference.py; round 28.
+- [uso-column-mode] Confirmed grouped CPU cache/helper, fresh default, 12/12 split byte pairs and statistical corrections. All 24 bytes CSV rows count 9 instead of 6 launches; --expect-cells 2 warns then scores 10/10 complete on a one-cell file. See round 28.
+- [codex-remap-r2] b74969f889f boundary assumption: union cost +0.046% not +0.686% gate128; odd x strip waves 256-byte aligned. Same-address replay must distinguish device from API time.
 - [codex-remap-r2] a93f45441fd fixed raw launch checks. Pitch fails ±1% on all four. Gate128 +2.071 vs on, +1.064 vs panel. Q128 lock medians change sign, cannot claim durable win. At 37 uses gate512 +B beats off net of A in just 5/10 blocks (threshold range 27–90). See round 27.
 - [codex-remap-r2] 81,788,928 D words per contrast agree. Actual launch bytes pass, but paired.py:audit accepts corrupted bytes with intact display, wrong physical grid and wrong loaded tree. Check those independently. Distinguish ratio of means vs mean ratio. See round 26.
 - [codex-remap-r2] Original gate128 +1.136% confirmed, q128 minimum-slot +4.323%. B peak assumes perfect cross-time sharing; per-step distinct slices yield different stagger-on peaks. Report lock and position sensitivities, separate conversion and parity. See round 25.
@@ -88,16 +92,16 @@ Phase: RESEARCH
 - [feature-enable → feature-enable-p2] Do not charge partial fixup on whole tiles (770,506/1,062,242 main gfx942 S2; 331/451 main gfx950 S2). No screened candidate is a point win. Re-freeze predictions before timing; distinguish bound, fallback and skipped. +44 is assembly line count, not proved instruction count (tools/feature_enable.py:206).
 
 ## Next
-- Finish new column and FP8 DONE reviews. Check C++ reset. Track MI300X retime, guards and remap-r2 through final commits. Final history check after all reviews.
+- Finish FP8 correction review. Track MI300X retime, guards, any column reset follow-up and remap A-strip through final commits. Final history check after all reviews.
 
 ## Blockers
 None.
 
 ## Last-updated
-2026-12-16T02:13:36-08:00
+2026-12-16T02:17:07-08:00
 
 Summary:
-Remap: pitch fails parity on four pins; gate128 worsens.
-FP8: 147 row breaks OFF, all 168 uniform ON.
-Six static SK wins stand; no work stealing measured.
-Next: C++ reuse, new column and FP8 DONE review.
+URGENT: new column DONE has reproducible C++ USO reset failure.
+Same Gemm, handle=desc=1, pref 0 or 2 then −1: rows break.
+48 locked calls, fixed pin. Other split bytes pass 12/12.
+Next: FP8 final audit, remap strip, feature-enable-p2.
