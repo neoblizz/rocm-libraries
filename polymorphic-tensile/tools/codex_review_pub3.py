@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_pub3.py MAG_REV SERVICE_REV [--extended] — publication order, not wall-clock execution."""
+"""Usage: codex_review_pub3.py MAG_REV SERVICE_REV [--extended] [--guide] — publication order and replay pins."""
 
 import argparse
 from hashlib import sha256
@@ -47,6 +47,14 @@ EXTENSIONS = (
 )
 ARCHIVE = ('graph/measurements.csv', 'graph/eval/predictions.csv', 'graph/codex/measurements.csv',
            'graph/codex/p3-replay.csv', 'graph/codex/v3-prices.csv')
+GUIDE = (
+    ('d2d1e99a1d7', 'graph/edits/graph-mag-id-frozen.json', 'd6ae55fd911618444ca7abc812b4f2077fbebf5a857c8dc6f2f61d9f3abc6c2b'),
+    ('4c85216db80', 'graph/eval/graph-mag-patterns.json', '88d57818aa093a5b732ed3a5db57537713b30c359cf1aeee9e5b10a9262f88a4'),
+    ('46a7d98a2c9', 'graph/eval/graph-mag-lopo-supplement.json', '17c998f421fa597878f3c7938fff48bb6d9aa5af149803f8a4a8efc0fb37a561'),
+    ('7681cdafd90', 'notes/graph-mag.md', '6dddd80c8e525b1e68137408aea1096621cb2a23fc6298d77ac32e7f4ace117f'),
+    ('633e770ca98', 'tools/graph_mag_sk.py', '58c3d4ed77fd11c0413ceb7add7dea249d3bba67586125d8694ccd5a3a06877c'),
+    ('908344ac276', 'tools/graph_mag_patterns.py', '7ec5f5af48e9a1f8431bf594f0eecec240e358c007dd9243f4df5366abd6d5f1'),
+)
 
 
 def changes(snapshot, paths):
@@ -65,6 +73,22 @@ def introduced(snapshot, path):
 def before(left, right):
     require(left.rev != right.rev, ('not strictly earlier', left.rev))
     subprocess.run(['git', 'merge-base', '--is-ancestor', left.rev, right.rev], cwd=ROOT, check=True)
+
+
+def guide(snapshot):
+    previous = Snapshot(HISTORY)
+    for original, path, expected in GUIDE:
+        name = 'polymorphic-tensile/' + path
+        revisions = subprocess.check_output(['git', 'log', '--no-merges', '--no-renames', '--diff-filter=AM',
+                                             '--format=%H', f'{HISTORY}..{snapshot.rev}', '--', name],
+                                            cwd=ROOT, text=True).splitlines()
+        matches = [rev for rev in revisions if sha256(subprocess.check_output(
+            ['git', 'cat-file', 'blob', f'{rev}:{name}'], cwd=ROOT)).hexdigest() == expected]
+        require(len(matches) == 1, (original, path, 'missing or ambiguous replay anchor'))
+        current = Snapshot(matches[0])
+        before(previous, current)
+        print('guide', original, '->', current.rev[:11], path)
+        previous = current
 
 
 def chain(snapshot, prefix, groups, expected):
@@ -108,8 +132,11 @@ if __name__ == '__main__':
     parser.add_argument('magnitude')
     parser.add_argument('service')
     parser.add_argument('--extended', action='store_true')
+    parser.add_argument('--guide', action='store_true')
     args = parser.parse_args()
     chain(Snapshot(args.magnitude), '', MAGNITUDE, 'bc38a4689a4ad44ad8a43081fe016948a7b19a0dc1ba2f9c2ca05ca834cda158')
     chain(Snapshot(args.service), 'graph/codex-2/', SERVICE, '37c615736909f065e2cf32c6eb503001b7a1f597c26b904f2bbbd04a3a8034d0')
     if args.extended:
         extensions(Snapshot(args.magnitude))
+    if args.guide:
+        guide(Snapshot(args.magnitude))

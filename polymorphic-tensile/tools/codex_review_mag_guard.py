@@ -18,6 +18,7 @@ import sys
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
+from codex_review_disjoint import HISTORY
 from codex_review_graphrows import ROOT, Snapshot
 from codex_review_mag import DESIGN, FREEZE, PROBES, by_id
 from codex_review_queue import require
@@ -26,6 +27,17 @@ from codex_review_queue import require
 RAW = Path.home() / 'pt-data/graph-mag/raw2'
 CELL = 'id-f16-8960x16x1536'
 TOOLS = ('graph_core', 'graph_core_ingest', 'graph_core_eval', 'graph_mag_id')
+MANIFEST = '53a310956a8a906631e5b21690451c69332dccb5de296f2944231bfc259c4d77'
+
+
+def baseline_csvs(design):
+    design.PT = str(ROOT / 'polymorphic-tensile')
+    if design.BASE_REF == '6b6fb711d5e985ab14e7c54e0b82518558bfdc0a':
+        design.BASE_REF = HISTORY
+    files = design.pinned_csvs()
+    require(len(files) == 185 and design.manifest_sha(files) == design.MANIFEST_SHA == MANIFEST, 'history drift')
+    print('baseline', design.BASE_REF[:11], 'files', len(files), 'manifest', MANIFEST)
+    return files
 
 
 @contextmanager
@@ -127,16 +139,13 @@ def audit(snapshot, raw, strict):
 def amendments(snapshot, strict):
     amend = 'data/graph_mag_idset_amendments.csv'
     with reader(snapshot, ('graph_core', 'graph_mag_design'), (DESIGN, amend)) as (module, root):
-        module.PT = str(ROOT / 'polymorphic-tensile')
         path = root / amend
         original = path.read_text()
         rows = original.splitlines(keepends=True)
         cases = {'original': original, 'missing': None, 'partial': ''.join(rows[:-1]),
                  'duplicate': original + rows[1], 'extra': original + f'{CELL},A1,now,exclude\n',
                  'wrong-id': original + 'other,A1,now,exclude\n', 'wrong-reason': original.replace('weight', 'noise')}
-        files = module.pinned_csvs()
-        print('baseline files', len(files), 'manifest', module.manifest_sha(files))
-        require(len(files) == 185 and module.manifest_sha(files) == module.MANIFEST_SHA, 'history drift')
+        files = baseline_csvs(module)
         with patch.object(module, 'pinned_csvs', return_value=files), patch.object(sys, 'argv', ['design', '--check']):
             for name, method in [('amendment reader', module.amendments), ('full design', module.main)]:
                 accepted = []

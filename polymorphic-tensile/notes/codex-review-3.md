@@ -28,22 +28,27 @@ general bitwise USO.
 | Can the graph justify a compensating action? | R10, R17–18, R21–22, R27, R57 |
 | Does the new split rule generalize or recover the clamp? | R33–42, R46–48, R52, R58, R60, R66 |
 | Are the Stream-K anchors, signs and magnitudes supported? | R43–45, R49–54 |
-| Which milestones are immutable? | R32, R47, R52, R56 |
+| Which milestones are immutable? | R32, R47, R52, R56, R71–72 |
 | Does the viewer preserve Python prices and work offline? | R50, R55, R59, R61–68, R70 |
-| Which corrections are still needed? | Current `sessions/codex-review-3/STATUS.md:Next`; original counterexamples kept below |
+| What was corrected? | `sessions/codex-review-3/STATUS.md:Done`; original counterexamples kept below, portability note R71 |
 
 [V] All commands run from `polymorphic-tensile/` using Python 3.12,
 NumPy and SciPy. Review trusted Git snapshots only; some scripts load
 historical graph code or parsers. `--compare --regenerate` additionally
 requires the local release and v2 timing archive described in R8/R12.
-The pre-rewrite historical commands below are the R32 positive suite.
-`codex_review_pub3.py` prints the corresponding immutable milestones
-from fetched refs; use those IDs after coordinated history cleanup.
+The historical commands below start with the R32 positive suite. Use
+the merged service revision `5343069f177` in place of `6891f2fc2c8`.
+After coordinated history cleanup, first run
+`tools/codex_review_pub3.py origin/pt/graph-mag 5343069f177 --extended --guide`.
+Substitute the six `guide OLD -> NEW` revisions in these commands (R72).
+If the branch was removed, use its final commit **before** the merge,
+not the merge commit. Discovery maps individual evidence markers; it
+does not confer trust on arbitrary code at a new revision.
 
 ```sh
 export OPENBLAS_NUM_THREADS=1
 mag=46a7d98a2c9
-service=6891f2fc2c8
+service=5343069f177
 tools/codex_review_pub3.py "$mag" "$service"
 tools/codex_review_disjoint.py gfx1201:4352:128:16384:1:10613 gfx1201:3968:128:15872:1:10613
 tools/codex_review_mag.py d2d1e99a1d7
@@ -2367,3 +2372,47 @@ with and without the known service additions; reject any unaccounted
 change. Verify authored freeze time against the original published
 timestamp rather than moving the cut to a later rewrite time. Test the
 affected CPU checks with these pins, retaining all strict controls.
+
+## Round 72 — durable replay and terminal target check
+
+[V/R] `d66d78d2c69` changes only `sessions/graph-mag/STATUS.md`
+since R71. Both targets are finished. `tools/codex_review_pub3.py d66d78d2c69 5343069f177 --extended --guide`
+passes the R56 content and order checks and finds a unique ordered
+SHA-256 marker for each of the guide's six graph-mag revisions. Each
+maps to itself on the original branch. The six R32 commands that take
+the service revision also pass at `5343069f177` (including the 18 raw
+and 11 peer/roster refusals). No historical receipt was edited.
+
+- `tools/codex_review_mag_guard.py:baseline_csvs` redirects only the
+  superseded base in the review's temporary import, and verifies all 185
+  files against an independent digest. `--amendments --strict` at the
+  final graph-mag tip accepts only the original in both paths.
+  `tools/codex_review_mag_raw.py 46a7d98a2c9 --compare --regenerate`
+  reproduces the cells and blind score byte-for-byte. This does not
+  change the peer's direct CLI; R71 remains relevant in a fresh clone.
+- `tools/codex_review_skdesign3.py:csv_additions,study_csvs` checks the
+  exact path and content inventories of the 12 study CSVs and, if
+  present, all 12 merged service CSVs. The union of the additions from
+  `e62129940a2^` and `83c929fb84d` yields the same study set as the
+  former alone. An extra file, one changed digest and one missing entry
+  in either inventory were all rejected (5/5). Service reservations
+  remain separately checked against the raw bindings in `history`.
+  `tools/codex_review_skdesign3.py d66d78d2c69 5343069f177` reproduces
+  240 prices and 30 disjoint designs.
+- `tools/codex_review_tier3.py:committed` binds the split freeze bytes
+  and the original timestamp `2026-12-16T13:14:56-08:00` (author and
+  committer on `960f6e755f4`; also `908344ac276:tools/graph_mag_split.py:FREEZE_TS`).
+  A replay must descend from the sanitized base and retain that author
+  time; a later committer date is not a new timing boundary. At the
+  final tip `tools/codex_review_tier3.py`, `tools/codex_review_tierraw.py --times`
+  and `tools/codex_review_tierfaults.py --pipeline --strict` pass with
+  the same quarantine and 0/97 admissions. These are checks of recorded
+  chronology, not independent physical timestamps.
+
+[V] `git log -p --format=` with the finalization checker over session
+patches only: zero hits here, in the merged service and in the viewer;
+two patch lines in graph-mag (the addition and removal in R4/R31).
+Zero hits in all four tip additions. The five inherited matches are
+separate. ORCHESTRATOR.md assigns history cleanup to the orchestrator.
+No extra command indicating prohibited compute was found in the final
+target changes. The audit cannot attest to unrecorded commands.

@@ -3,6 +3,7 @@
 
 import argparse
 from collections import Counter, defaultdict
+from hashlib import sha256
 from importlib import import_module
 from itertools import combinations
 import json
@@ -14,12 +15,12 @@ from codex_review_corefolds import load
 from codex_review_disjoint import HISTORY
 from codex_review_graphrows import ROOT, Snapshot, exact
 from codex_review_mag import DESIGN, PEER, digest, dimensions, pair, project
-from codex_review_mag_guard import reader
+from codex_review_mag_guard import MANIFEST, reader
 from codex_review_mag_id import close
 from codex_review_serial import bounds, interval
 from codex_review_skprobe3 import inputs
 from codex_review_queue import require
-from codex_review_tier3 import MANIFEST, PLAN, PRIOR, REMOTE
+from codex_review_tier3 import PLAN, PRIOR, REMOTE
 
 
 P3 = 'data/feature_enable_p3_cells_gfx942.csv'
@@ -27,6 +28,8 @@ TYPES = {'0': ('f32', 4), '7': ('bf16', 2), '11': ('fp8', 1)}
 ARM = 'add_node(StreamK)'
 FIELDS = 'tiles iters grid_used whole segs dp_path sk_path fix fix_bytes n_inside traffic_sk bw_tier_Bpus tier'.split()
 FIELDS += ['t_est_us', 'degraded', 'stratum']
+STUDY_CSVS = '88e558aa434a262e8b0c8ed7cf0f52a27e06c62c7b90b084302e76112737d120'
+SERVICE_CSVS = '79bc00ab546ef2304f294b74f2716dd74d19564798effa53a750defb12d026af'
 
 
 def orientations(shapes):
@@ -35,6 +38,26 @@ def orientations(shapes):
 
 def operands(shapes):
     return {(side, depth) for side, _, depth in orientations(shapes)}
+
+
+def csv_additions(snapshot):
+    revisions = subprocess.check_output(['git', 'diff', '--no-renames', '--name-status', HISTORY, snapshot.rev, '--',
+                                         'polymorphic-tensile/*.csv'], text=True, cwd=ROOT).splitlines()
+    require(all(line.startswith('A\tpolymorphic-tensile/') for line in revisions), 'modified history')
+    paths = [line.split('/', 1)[1] for line in revisions]
+    return {path: digest(snapshot, path) for path in paths}
+
+
+def study_csvs(files):
+    service = {path for path in files if path.startswith('graph/codex-2/')}
+    study = files.keys() - service
+    frames = [(study, STUDY_CSVS)]
+    if service:
+        frames.append((service, SERVICE_CSVS))
+    for paths, expected in frames:
+        inventory = ''.join(f'{files[path]}  {path}\n' for path in sorted(paths))
+        require(len(paths) == 12 and sha256(inventory.encode()).hexdigest() == expected, 'unexpected CSV roster')
+    return sorted(study)
 
 
 def history(source, service, plan):
@@ -46,13 +69,10 @@ def history(source, service, plan):
         require(manifest == MANIFEST and count == 185 and explicit <= problems, 'base frame')
         require(problems == orientations(problems) and reserved == operands(problems), 'axis reservations')
     parent = Snapshot(source.rev + '^')
-    revisions = subprocess.check_output(['git', 'diff', '--name-status', HISTORY, parent.rev, '--',
-                                         'polymorphic-tensile/*.csv'], text=True, cwd=ROOT).splitlines()
-    require(len(revisions) == 12 and all(line.startswith('A\tpolymorphic-tensile/') for line in revisions), 'new files')
+    revisions = study_csvs(csv_additions(parent))
     additions = {dimensions(row, 'MNK') for path in (DESIGN, PLAN) for row in parent.csv(path).values()}
     current = problems | orientations(additions)
-    for change in revisions:
-        name = change.split('/', 1)[1]
+    for name in revisions:
         for row in parent.csv(name).values():
             if 'problem' in row:
                 _, height, width, depth, _ = row['problem'].split('|')

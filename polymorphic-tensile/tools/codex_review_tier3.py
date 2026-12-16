@@ -12,7 +12,7 @@ from codex_review_corefolds import cell_of, load, prices
 from codex_review_disjoint import HISTORY
 from codex_review_graphrows import ROOT, Snapshot, exact
 from codex_review_mag import DESIGN, PEER, PROBES, TRIPLE, digest, dimensions, pair, project, weights
-from codex_review_mag_guard import reader
+from codex_review_mag_guard import MANIFEST, reader
 from codex_review_mag_id import FIT, binding, close
 from codex_review_mag_raw import INPUTS
 from codex_review_pub3 import before, introduced
@@ -27,7 +27,7 @@ DRIVER = 'bench/gfx1201/graph_mag_split.sh'
 PRIOR = 'graph/constants-v2.json'
 CORE = 'tools/graph_core.py'
 LOCK = '597b71776385ec200b7317c69b1ece49571324523664e198c895c62f92552910'
-MANIFEST = '53a310956a8a906631e5b21690451c69332dccb5de296f2944231bfc259c4d77'
+FREEZE_TIME = '2026-12-16T13:14:56-08:00'
 REMOTE = {'measure': '2077b5ef50ddb1a0846e6e2b30714b041e1b25d209a7204ef99a10b2bf437230',
           'gate': 'a4012e7ca131a52153ca1ef9df2e42c18f34c2a3c3ae5aa3455da261c3840216',
           'service': 'ba26d8eb35199299494c3836008c15a09d006c25f825e4251c892529951e7f28'}
@@ -36,8 +36,15 @@ LIMIT = 8 * 2**20
 
 
 def committed(snapshot):
-    return datetime.fromisoformat(subprocess.check_output(
-        ['git', 'show', '-s', '--format=%cI', snapshot.rev], cwd=ROOT, text=True).strip())
+    authored, recorded = subprocess.check_output(
+        ['git', 'show', '-s', '--format=%aI %cI', snapshot.rev], cwd=ROOT, text=True).split()
+    require(authored == FREEZE_TIME and digest(snapshot, FREEZE) == LOCK, 'split freeze identity')
+    if snapshot.rev == '960f6e755f451e0f833a8d82a48a20ce9134c58c':
+        require(recorded == FREEZE_TIME, 'original split publication time')
+    else:
+        before(Snapshot('faae7cef967'), snapshot)
+        require(datetime.fromisoformat(recorded) >= datetime.fromisoformat(authored), 'invalid replay date')
+    return datetime.fromisoformat(FREEZE_TIME)
 
 
 def archive(snapshot):

@@ -18,9 +18,9 @@ import re
 from statistics import mean, median
 from types import SimpleNamespace
 
-from codex_review_graphrows import ROOT, Snapshot, exact
+from codex_review_graphrows import Snapshot, exact
 from codex_review_mag import DESIGN, FREEZE, PROBES, by_id, digest, dimensions
-from codex_review_mag_guard import CELL, RAW, TOOLS, faults, reader
+from codex_review_mag_guard import CELL, RAW, TOOLS, baseline_csvs, faults, reader
 from codex_review_queue import require
 from codex_review_r2pins import metadata
 
@@ -218,7 +218,7 @@ def regenerate(snapshot, raw):
     design, _ = inputs(snapshot)
     modules = (*TOOLS[:-1], 'graph_mag_design', 'graph_mag_id')
     with reader(snapshot, modules, (*INPUTS, 'graph/constants-v2.json')) as (module, root):
-        import_module('graph_mag_design').PT = str(ROOT / 'polymorphic-tensile')
+        baseline_csvs(import_module('graph_mag_design'))
         frames = root / 'raw2'
         frames.mkdir()
         collected = sha256()
