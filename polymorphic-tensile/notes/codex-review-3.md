@@ -1230,3 +1230,27 @@ terms enter this contrast (`tools/graph_core.py:1752-1756,1770-1795`).
 No substitution in the peer's files or reinterpretation as a clean score.
 The effect is not a causal estimate of including the 12 labels: other
 rows were purged and the camping triple was constrained in the LOCO fold.
+
+## Round 39 — negative controls for the second acquisition
+
+[R] `OPENBLAS_NUM_THREADS=1 tools/codex_review_tierfaults.py 7cb4ffc7f0e`:
+`faults,challenge` on isolated copies of 1792 probe/rep0. Intact controls
+pass before and after. The peer accepts 34/39 probe mutations and 21/31
+time mutations; the independent reader refuses all 70. Examples:
+
+- [R] Change only `--Solution UID` to `0u1`, remove it or add a second
+  one. Both entry points accept all three. Also accepted: `b_type=bf16_r`,
+  `beta=1` or `use_gpu_timer=1` (`tools/graph_mag_split.py:result_row`).
+- [R] ARGS s2: set `internalArgs` to `02 00 20 01 (18874370)`, reverse
+  launch order, change the workspace pointer or change post geometry
+  from 224 groups to one while multiplying out. VERIFY s2: `atol=failed`,
+  `norm_error=1` or `splitK=8`. Each passes alone (`parse_dump,parse_probe`).
+- [R] SLOT 2: `samples=0`, `us=1` below `min_us` or `rel_iqr=nan` passes
+  `parse_time`. S2 `crashed_call` accepts 4/5 damaged frames, including
+  a bare `RC 00`/`EXIT 00` pair. This is not evidence of real corruption.
+
+[D] Bind the exact archived input digests **in addition to** checking
+semantics at read time. The time-only fields already allow checking
+batch × samples, reported median vs throughput, status vs relative SE
+and the declared budget; see `tools/codex_review_tierraw.py:sample`.
+Use `--strict` on the negative controls as a regression check.

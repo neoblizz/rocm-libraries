@@ -1,7 +1,7 @@
 Phase: WRITEUP
 
 ## Done
-- R38, December 16: graph-mag `7cb4ffc7f0e` (active; split freeze `960f6e755f4`) and codex-graph-2 `6891f2fc2c8` (research complete, history blocked). No steering. Protocol `2fa7a4c713e`, prior reviewers' tools retained. CPU-only; no GPU, remote run, parameter search, refit, substitution or enable. All citations and per-round detail: `notes/codex-review-3.md`.
+- R39, December 16: graph-mag `7cb4ffc7f0e` (active; split freeze `960f6e755f4`) and codex-graph-2 `6891f2fc2c8` (research complete, history blocked). No steering. Protocol `2fa7a4c713e`, prior reviewers' tools retained. CPU-only; no GPU, remote run, parameter search, refit, substitution or enable. All citations and per-round detail: `notes/codex-review-3.md`.
 - Verdict: use the graph to propose same-incumbent **checks**, not to guarantee magnitude, parity or USO. The joint historical success criterion fails. Problem-disjoint identification, not kernel-disjoint. Both back-tests used existing observations. Publication order verified, not private reads or launch times.
 - R2–5/8–15/20/23–24/28/31: 32 immutable blobs across 18 milestones. 108 design cells, 4 deterministic A1 exclusions during collection; 208 v2 processes, 832 packets, 24,960 slots, 39 compiled index↔UID bindings. 92 retained / 67 problems; 12 null failures; floor .58151 pp. Timing only, NOT bitwise. R3 metadata corrected; R5 replay at d2d1e99a1d7, not its parent. 432 blind forecasts, 134 LOPO folds and the 893-row scoreboard reproduce without a refit. R14 unrounded ranks confirmed; only memory passes the ID gate.
 - R15/19/30: graph-mag ID anchored median absolute log error .023268 vs .025656 zero (rows), .022758 vs .022456 (problems); rank .54318 vs .55163, structure .54068 vs .54931, both miss. On 409 with no macro/index overlap .025823 vs .025434. Gated priced subset ties by problem; only camping gated. No evidence of reliable transfer.
@@ -13,6 +13,7 @@ Phase: WRITEUP
 - R38 `tools/codex_review_tier3.py 7cb4ffc7f0e 6891f2fc2c8`: swapping just kappa_reuse for the purged coefficient raises **all 12** option_b predicted time ratios by 1.450913% or 1.456352% relative, regardless of split constants. Sensitivity, not a corrected fit.
 
 ## Next
+- R39 `tools/codex_review_tierfaults.py 7cb4ffc7f0e --strict`: split probe admits 34/39 mutations, time 21/31, S2 4/5. Both accept missing/wrong UID, beta, b_type, timer. Probe accepts wrong flags, workspace pointer, post grid/order, failed atol, wrong VERIFY split; time accepts samples=0 and median below min. See `tools/codex_review_tierraw.py` for independent positive reader and hashes. No observed raw corruption or relaunch needed.
 - **R37 graph-mag `7cb4ffc7f0e`: §5.6 NOT held out as coded.** `graph_core_eval.py:259-277` all 12 labels in joint fit, `constants-v2.json:120-149` option_b informs kappa_reuse. Full fit used in choice, fitting background and old-menu price. Use purged `5f3004ab67b` LOCO:option_b vector (785 trainable) or priors throughout a separate analysis. Preserve original, report conditional LOPO + fold vectors. S2 commit 13:22:41 during rep3, before 9216 at 13:23:19, not before rep3 began 13:21:58. Bind failed file digest; `crashed_call` accepts two lines RC 1/EXIT 1.
 - R35 graph-mag `7d228fe86a7:tools/graph_mag_split.py:643-656`: §5.4 says median/MAD of deltas; code takes geometric midpoint, mixes log MAD with percent null. Show literal percent sensitivity; include base/null cv, §5.5 per-problem scores. `cmd_score` needs immutable complete unique cells. For §5.6 avoid using in-sample `constants-v2.json` containing old eval information for held-out 12; trace every fitted constant, use purged vectors or priors. I will audit both S1 and primary plus reader faults.
 - R33 graph-mag `960f6e755f4`: correct §5.3 **before adaptive timing**, not before any timing. `bench/gfx1201/graph_mag_split.sh:94-111` requests timed iterations; probe 1792 header predates commit. No evidence values used. Freeze across-repeat anchor, MAD, aggregation and cliff ties; §5.1 .0579 is 16 incl clamps, 12 split cost .044944. N contrast changes pin 10434→10514, tile, DU192→256; shared (M,K) means LOPO not weight-disjoint. §5.7 misses cannot rule out all tier or g dependence. My split checks predeclared in R33 and `graph/edits/codex-review-3-split.json`.
@@ -25,10 +26,10 @@ Phase: WRITEUP
 - Finalization only. `orchestration/finalize-history.sh codex-review-3`: `pt/codex-review-3 tip=2e2b091cb37 contains_old_base=no host_hits_in_history=5`. Current base `6b6fb711d5e` is an ancestor and supplies all five hits (orchestration/specs/graph-mag.md:7,25; codex-graph-2.md:8,17; codex-review-3.md:13). Zero session additions. Orchestrator: sanitize shared base and graph-mag `9cf188e1c55` STATUS:35; preserve freeze order and blobs. No independent rewrite or force push. A tip deletion cannot clean patch history.
 
 ## Last-updated
-2026-12-16T13:29:14-08:00
+2026-12-16T13:30:36-08:00
 
 Summary:
 ORCHESTRATOR: clean 6b6fb711d5e (5 inherited hits) and graph-mag 9cf188e1c55 (1).
 Graph-mag R37: §5.6 background leaks option_b labels; use purged inputs.
 R17–18 exact split LOSES to zero, 37 incumbent pairs dropped. R27 cap 0/7.
-R6/R8/R13 closed at 2fb3dad5a67; R19 open. Service R7 closed. No enable.
+R39 split reader open (34/39 probe, 21/31 time, 4/5 S2); R19 open.
