@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_paired.py 9caae0910ec. Replay paired forecasts, purges and closed menus; no fit."""
+"""Usage: codex_review_paired.py 9caae0910ec (or 9e95e691a6b --exact). Replay saved forecasts; no fit."""
 
 import argparse
 from collections import Counter, defaultdict
@@ -79,7 +79,7 @@ def check_priors(local, data, observed, terms):
     return saved
 
 
-def regimes(model, data, peer, saved):
+def regimes(model, data, peer, saved, catalog):
     keep, mismatch, clock, grids = {}, set(), [], []
     require(saved.keys() == peer.keys(), 'first vs calibrated intersection')
     for name, record in peer.items():
@@ -88,23 +88,37 @@ def regimes(model, data, peer, saved):
         base = cell_of(record, False)
         widths = bytes_per(row)
         regime = model.regime(base)
-        excluded = widths[:2] != [regime['bpe']] * 2 or row['ws_bytes'] != '4'
+        stream = row['case'] == 'stream'
+        if stream:
+            edited = base
+            for field in ('base_edit', 'edit'):
+                edited, _, refused = model.apply_edit(edited, model.parse_edit(record[field]))
+                require(not refused, name)
+            structure = model.streamk_structure(edited)
+            predicted = structure['sk_grid']
+            workspace = structure['ws_bpe']
+        else:
+            workspace = 4
+        excluded = widths[:2] != [regime['bpe']] * 2 or int(row['ws_bytes']) != workspace
         require(excluded == ('diagnostic' in saved[name]['panel']), name)
+        affects_clock = model.regime(dict(base, bpe_d=widths[-1]))['t_est_us'] != regime['t_est_us']
+        if stream and catalog is not None:
+            complete = not excluded and regime['bpe_d'] == widths[-1] and int(row['grid']) == predicted
+            exact(catalog.pop(name), mid=record['mid'], source=row['source'], workspace=row['ws_bytes'],
+                  grid=row['grid'], peer_ab=regime['bpe'], peer_d=regime['bpe_d'], peer_workspace=workspace,
+                  peer_grid=predicted, output_affects_clock=affects_clock, input_matched=not excluded,
+                  exact=complete, **dict(zip(('a', 'b', 'd'), widths, strict=True)))
         if excluded:
             continue
         keep[name] = record
         if widths[-1] != regime['bpe_d']:
             mismatch.add(name)
-            if model.regime(dict(base, bpe_d=widths[-1]))['t_est_us'] != regime['t_est_us']:
+            if affects_clock:
                 clock.append(name)
-        if row['case'] == 'stream':
-            for field in ('base_edit', 'edit'):
-                base, _, refused = model.apply_edit(base, model.parse_edit(record[field]))
-                require(not refused, name)
-            predicted = model.streamk_structure(base)['sk_grid']
-            if int(row['grid']) != predicted:
-                grids.append((name, row['grid'], predicted))
-                mismatch.add(name)
+        if stream and int(row['grid']) != predicted:
+            grids.append((name, row['grid'], predicted))
+            mismatch.add(name)
+    require(not catalog, 'unmatched regime rows')
     print(len(keep), 'input matched;', len(mismatch), 'D or grid mismatches;', len(clock), 'clock differences')
     print('grid disagreements:', grids)
     return keep, mismatch
@@ -169,14 +183,16 @@ def decisions(fold, label, records, data, observed, eligible, pool, held, estima
     print(fold, label, dict(outcomes))
 
 
-def evaluate(local, data, observed, terms, saved):
+def evaluate(local, data, observed, terms, saved, corrected):
     snapshot = Snapshot(CALIBRATED)
     config = json.loads(local.text(PREFIX + 'paired-coefficients.json'))
     require(config['revision'] == snapshot.rev, 'different calibration revision')
     cards = indexed(local, 'paired-folds', 'fold model')
     choices = indexed(local, 'paired-choices', 'fold model study cell requirement')
+    catalog = indexed(local, 'paired-regimes', 'key') if corrected else None
+    revised = indexed(local, 'paired-exact', 'model') if corrected else None
     with load(snapshot) as model:
-        pool, mismatch = regimes(model, data, aligned(snapshot, data, observed), saved)
+        pool, mismatch = regimes(model, data, aligned(snapshot, data, observed), saved, catalog)
         cost = {name: prices(model, record, False) for name, record in pool.items()}
         require({data[name]['case'] for name in pool} == set(config['folds']), 'families')
         for fold, fit in config['folds'].items():
@@ -207,24 +223,30 @@ def evaluate(local, data, observed, terms, saved):
                 if fold == 'stream':
                     strict = [name for name in held if name not in mismatch]
                     summary = metrics(strict, data, observed, [estimates[name] for name in strict])
+                    if corrected:
+                        match(revised.pop(label), **summary)
+                        retained_frames = {(data[name]['study'], data[name]['cell']) for name in strict}
+                        require(not any((data[name]['study'], data[name]['cell']) in retained_frames
+                                        for name in mismatch), 'partial stream frame')
                     print(label, 'matched A/B/D, workspace, grid', {key: summary[key] for key in
                           ('n', 'groups', 'rho', 'med_abs_log', 'within_noise')})
                 if label != 'zero':
                     decisions(fold, label, choices, data, observed, set(train), pool, set(held), estimates, mismatch)
-    require(not cards and not choices, ('coverage', len(cards), len(choices)))
-    return bool(mismatch)
+    require(not cards and not choices and not revised, ('coverage', len(cards), len(choices)))
+    return bool(mismatch) and not corrected
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('revision')
+    parser.add_argument('--exact', action='store_true', help='require corrected regime and exact subset tables')
     args = parser.parse_args()
     local = Snapshot(args.revision)
     data = indexed(local, 'measurements', 'study cell edit')
     observed = audit(local)
     terms = {key: contrast(row) for key, row in data.items() if row['scope'] == 'test'}
     saved = check_priors(local, data, observed, terms)
-    return evaluate(local, data, observed, terms, saved)
+    return evaluate(local, data, observed, terms, saved, args.exact)
 
 
 if __name__ == '__main__':

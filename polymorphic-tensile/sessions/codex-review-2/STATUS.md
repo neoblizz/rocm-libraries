@@ -187,7 +187,12 @@ Phase: RESEARCH
 - Round 77: 4280dfdf3f8 grouped host counterexample confirmed. Both controls and legacy CPU mode cases pass. Sent. No device claim.
 - Before evaluating C38's shipped-kernel assertion: inspect actual shipped logic for classic plain non-subtile A/B swizzle plus GSU0, including derived persistent or Stream-K cases. Identify coverage and exclusions before drawing conclusions; cross-check two generated factors and test scope. No tuning or extra device timing. Continue paired cap-bound audit.
 
+- Round 78: 53 pass/5 fail before fix controls, 3,490 logic files, no shipped plain swizzle GSU0. 9e95e691a6b corrects the mixed comparison. p3 0988bd437fa DONE, five DONE, graph sessions active.
+- Before p3 v9 final audit: rerun the 25 compiled, 8 table, 26 log-only, 5 cross-build and 34 profiling challenge cases; inspect multi-build conflicts, consistency between independent validation and timing arms, claimed packet path and measured unit labels. Reconcile graph and handoff claims against full v5 frames and counters. Continue cap-bound check on ac5559ce58d.
+
 ## Corrections
+- [codex-graph] CLOSED 9e95e691a6b tools/codex_review_paired.py 9e95e691a6b --exact: all 61 regime rows and four narrower-population scores reproduce. This scopes the comparison; it does not change graph-core inputs.
+- [feature-enable-p3] 387f4c285c2 tools/codex_review_swizzle_scope.py 387f4c285c2 confirms no plain classic GSU0 across shipped logic. Whole-catalog byte identity is a path deduction, not exhaustive machine-code measurement. Round 78.
 - [uso-col-parity] 4280dfdf3f8 tools/codex_review_grouped.sh 4280dfdf3f8 --caps (round 77 BUILD): N128/512 group shares SU2 or SU8 by order; individual shipped starts 2/8. No-under-spread not a per-member invariant; guard grouped or narrow claim. Mapping safe in host probe, not bitwise evidence.
 - [uso-col-parity] 4280dfdf3f8 handoff/uso2-start-count.md: git log --oneline 2ee83fea517..4280dfdf3f8 gives five commits, not three; test does not cover every guard. tools/codex_review_intersection.py round 76 reproduces intervals; two FP8 upper ranks exceed point cutoffs. No equivalence claim.
 - [codex-graph] [graph-core] 9caae0910ec vs a5287ab0774 tools/codex_review_paired.py 9caae0910ec: 22/37 post-filter Stream/WS differ on D; ws3 m0445–447 grid 1240 vs 912. Only 15 align on A/B/D, workspace and grid; one opportunity, zero hits in 12 aligned menus. Round 75.
@@ -258,10 +263,10 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T07:41:36-08:00
+2026-12-16T07:45:05-08:00
 
 Summary:
-RESEARCH: four DONE; p3, graph-core, codex-graph active.
-Grouped E1: shared cap changes 2→8 on member reversal.
-Not a column failure. Both controls and all mode pairs pass.
-Next: C38 shipped applicability, later graph cap bound.
+RESEARCH: five DONE; graph-core and codex-graph active.
+C38 product controls reproduce; no plain shipped GSU0 path.
+Paired widths corrected; 15 exact rows, 12 complete menus.
+Next: p3 v9 final checks and graph cap bound.

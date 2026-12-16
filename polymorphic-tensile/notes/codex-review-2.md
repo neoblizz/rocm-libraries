@@ -3403,3 +3403,49 @@ of shipped grouped kernels. Scope to nongrouped launches or guard groups.
 order, zeros in strict mixes. The latter's `:useTwoTileColumnBand` explicitly
 excludes grouped problem or solution, not just this tile. The legacy nine
 mode pairs of `tools/codex_review_grouped.sh` also pass on each build. Sent.
+
+## Round 78 — [feature-enable-p3] [codex-graph] 2026-12-16 07:45 PST: shipped scope and paired correction
+
+Predeclared at `8adb6249693` and round 75. CPU only. From the repository root:
+
+```bash
+tools=polymorphic-tensile/tools
+python3 -B "$tools/codex_review_swizzle_scope.py" 387f4c285c2
+python3 -B "$tools/codex_review_paired.py" 9e95e691a6b --exact
+src=projects/hipblaslt/tensilelite
+tests=tensilelite/Tests/unit/characterization/_codegen
+export PATH=/opt/rocm/llvm/bin:$PATH ROCISA_BACKEND=rocisa
+export PYTHONPATH="$HOME/pt-build/gfx1201/release/tensilelite/rocisa:."
+for rev in 387f4c285c2 2ee83fea517; do
+  scratch=$(mktemp -d)
+  git archive "$rev" "$src/tensilelite" | tar -xf - -C "$scratch"
+  git archive 387f4c285c2 "$src/$tests"/{test_r7_gsu_reduce_char,test_r9_preshuffled_char}.py |
+    tar -xf - -C "$scratch"
+  (cd "$scratch/$src" && python3 -B -m pytest -q "$tests"/{test_r7_gsu_reduce_char,test_r9_preshuffled_char}.py)
+done
+```
+
+**[V/R]** `387f4c285c2` matches `0988bd437fa` on `projects/` and
+`handoff/feature-enable-p3-cell38-dtv-swizzle.md`. Both generator files
+match `7b38f497b2a` from rounds 13 and 18. The characterization pair passes
+53 tests on the product; 48 pass, the intended five fail on base. Both
+runs have three warnings in the isolated source layout. This is not GPU CI.
+
+**[V/R]** All 3,490 tracked files in `L/Tensile/Logic/asm_full` match the
+product logic tree. `P/SolutionStructs/Problem.py:569–570` defaults absent
+swizzle flags to false. Exactly 49 files opt in (37 A, 8 B, 4 both).
+After `tools/logic_param_stats.py:_parse_new` refills file defaults, 25,030
+gfx942 rows: plain, classic, nonpersistent, 23,669 auto and 1,361 positive
+GSU. On gfx950: 42 custom MX, 456 Stream-K GSU0 **MX and subtile**.
+`P/ExecutionPolicy.py:isPersistent`, `P/SolutionStructs/Solution.py:3303–3307`
+force GSU0 for persistent mode even if input split is positive; no such
+extra row here. No shipped plain classic GSU0 affected by the new paths in
+`P/Components/GSU.py:GSUOff.graIncrements` and
+`P/Components/StreamK.py:_preShuffleRows`. Strong structural support, not
+an exhaustive binary diff. Machine-code evidence remains rounds 53–54.
+
+**[R] CLOSED for the paired comparison.** `9e95e691a6b` now flags the
+diagnostic population and separates strict results. The second command
+checks every field in `graph/codex/paired-regimes.csv` (61 entries) and
+all four `paired-exact.csv` metric cards. All match. None of 12 strict
+menus is partial. Does not itself fix the core model inputs. Sent both.
