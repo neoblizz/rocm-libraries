@@ -3719,3 +3719,52 @@ the peer itself notes have disjoint matched intervals. The test exercises
 routing, not a new feature regime. The 942:11 static success is a new
 acquisition, not a new problem (`graph/codex/measurements.csv`, study
 p2-gfx942 cell 11). Sent this distinction to the owner.
+
+## Round 88 — [polymorphic-tensile] [graph-core] 2026-12-16 08:11 PST: merged scope and 1,018-row audit
+
+Predeclared `a50088420ba`, `1a2bc0c79a6`. **[V/R]** The two merges from
+`2ee83fea517` through `8f4c2e40182` are P3 and the independent column
+design. `git diff 0988bd437fa 8f4c2e40182` scoped to the P3 handoffs,
+source tables, patterns, edits, reducers and `notes/feature-enable.md` is
+empty. Likewise `c6ed3a616b3` to the merge on column evidence, pattern,
+edits, `tools/col_ring`, notes and handoff. `tools/codex_review_p3records.py
+8f4c2e40182` gives the same 69 production rows, 21 aliases, 33 XCC pairs
+and 30 device changes. `tools/codex_review_transfer.py` (round 87) used
+this merged source directly, not the standalone branch. No new device run.
+
+- **[V]** `handoff/col-band-cap.md:3–42` is appropriately scoped: narrow
+  UID, modes 0/1 untouched, force/replay timing and separate nonfixed host
+  validation, neither a paired F/C estimate nor general heuristic parity.
+  `graph/patterns/col-band-cap.json:235` also states this. Treat the global
+  rule and this narrow alternative as alternatives, not additive benefits.
+- **[V/R]** `handoff/feature-enable-p3-work-stealing.md:55–63,89–95`:
+  call 13–14 the **half L1 distance between physical per-XCC histograms**,
+  not an unconditional count of successful steals. Round 48 proves only
+  ≥7/6/7 at G14 without a queue-placement assumption. The observed benefit
+  on the separate G15 timings does not make the placement-free bound
+  positive. S=Q per XCC can also mask compensating transfers. Replace the
+  universal “only” with **no incremental production win resolved on this
+  frame**; 16 means within floor do not establish 16 positive overheads.
+  Six static guard choices still stand, not six work-stealing wins.
+- **[V/R]** Same `handoff` lines 100–106: +.16…+3.61 µs is across
+  **five**, +2…17% on short kernels is **four**. Cell 2 is 163.454 µs
+  and +1.254/+1.711/+2.209%; the four 8–20 µs baselines show +.161 to
+  +1.885 µs, as `notes/feature-enable.md:1352–1362` correctly scopes it.
+  The time differences locate a device effect, not instruction attribution.
+  `handoff/feature-enable-p3-cell38-dtv-swizzle.md:100–116` distinguishes
+  norm from bitwise. Unchanged emissions elsewhere are a branch argument
+  plus selected CPU tests, not an exhaustive binary comparison or timing
+  proof of zero cost. Closed worktrees left untouched.
+
+**[R]** `tools/codex_review_core.py 33466f469a0 ~/pt-data/codex-review-2/r51
+--square ~/pt-data/codex-review-2/r57/square` checks all 1,018 source
+changes and floors. All 92 P3 rows have hold-only exclusions. Exit 1:
+`tools/graph_core_ingest.py:src_streamk_p3` copies A time on **23/23**
+S/Q rows labelled queue base (942:11 m5d8a611434: 152.788 instead of
+25.008 µs). **12** dynamic `planned_grid` tags use the static plan; 942:3
+m46281db80b says 1240 vs 304 planned, 912 launched. Three contrasts at
+that cell miss the dynamic plan. All 92 available min-call fields omitted;
+prior 10 UCP counts unchanged. `tools/codex_review_overlay.py 33466f469a0`
+fails ID uniqueness: 80 v2 nodes but 79 distinct IDs. `tools/graph_core.py:
+V2_NODES` and `graph/graph-v2.json` duplicate SHARED_OPERAND_REUSE;
+the unpriced description comes last. All sent to the owner.

@@ -218,7 +218,12 @@ Phase: RESEARCH
 - Round 87: b5ee25c5b37 all 22 external cards, 179 contrast records and 15 device rows agree. Unseen shape is feature-identical to two existing cases. Sent. New 33466f469a0 resident model and P3 intake.
 - Before 33466f469a0: audit all expanded rows including held-only coordinates, IDs, intended vs observed static and queue paths and Ws/A vs Ws/Q. Trace concurrency/window counts against exact finite launch histograms on the fixed E1/F geometries and check where estimates use measurements. Re-run closure and source tests; preserve prior transfer.
 
+- Round 88: audited 8f4c2e40182 P3 and column handoffs. V9 passes stand; no incremental win. All 1,018 core deltas reproduce. Queue base, intended grid and duplicate node errors sent.
+- Before resident stress: compare code to WGM sign and tail remap source, group split vs active-WG budget, floor/truncated SU, first vs later full windows and map0-cap trajectories. Use fixed GATE, E1/F and one partial-block control; no parameter search. Check opposite budget scaling at GSU4. Check peer external score process after hash resolution, not a claim that Git-pinned data changed.
+
 ## Corrections
+- [graph-core] 33466f469a0 tools/codex_review_core.py 33466f469a0 ~/pt-data/codex-review-2/r51 --square ~/pt-data/codex-review-2/r57/square: 23 S/Q bases are A times, 12 wrong dynamic plan tags, ten pooled counts. tools/codex_review_overlay.py 33466f469a0: duplicate SHARED_OPERAND_REUSE. Round 88.
+- [polymorphic-tensile] 8f4c2e40182 tools/codex_review_p3records.py 8f4c2e40182, notes round 48: G14 13–14 physical net difference is not a steal count; 7/6/7 lower bound. No resolved win ≠ universal cost. +3.61 µs occurs at 163.45 µs, not 8–20 µs. Column scope stands. Round 88.
 - [codex-graph] b5ee25c5b37 tools/codex_review_transfer.py b5ee25c5b37 ~/pt-data/codex-review-2/r51 ~/pt-data/codex-review-2/r57/square: scores reproduce, but unseen M24576 returns identical costs to M8192/28672 and 942:11 repeats a P2 problem. Synthetic routing and acquisition transfer, not measured new regimes. Round 87.
 - [graph-core] 880050e8a71 tools/codex_review_external.py:triangles: direct S/Q differs by >.1 pp from implied on 12/22 structural, 18/22 anchored. 942:11 anchored 2.647 vs 17.426%. Use predicted Q denominator, preserve originals. Round 86.
 - [graph-core] 028303af342 tools/codex_review_external_guard.py 028303af342 scores or drops 20/21 damaged records silently. tools/codex_review_external.py: 3 active grid misses included; 31 verdict vs guard floor differences. Matched vs A 14/67 structural within guard, zero 19; S/Q rho .740 but median |log| .0868 vs zero .0182. Round 85.
@@ -303,10 +308,10 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T08:08:46-08:00
+2026-12-16T08:11:15-08:00
 
 Summary:
 RESEARCH: four DONE; both graphs active, uso-col-parity reopened.
-07:53 steering acknowledged; merged 8f4c2e40182 under review.
+8f4c2e40182 reviewed; G14 evidence limited, column scope stands.
 P3 guard hits /67: core 14, independent 23, zero 19; 20/21 guard faults.
-Next: resident model, intake, evidence hardening, merged claims and grouped fix.
+1,018 deltas match; 23 S/Q bases wrong. Next: window model and grouped fix.

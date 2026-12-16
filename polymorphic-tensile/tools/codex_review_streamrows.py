@@ -17,7 +17,7 @@ NAMES = dict(f8n='fp8', f8='fp8', bf8n='bf8', c32='c64', c64='c128')
 
 def audit(core, peer, model):
     primary = [row for row in core.csv('graph/measurements.csv').values()
-               if row['case'] in ('streamk', 'work_stealing')]
+               if row['case'] in ('streamk', 'work_stealing') and not row['edit_id'].startswith('p3_')]
     secondary = keyed([row for row in peer.csv('graph/codex/measurements.csv').values()
                        if row['case'] == 'stream'], 'source')
     require(len(secondary) == len(primary) == 71, 'CDNA roster')

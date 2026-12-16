@@ -11,6 +11,7 @@ import re
 from statistics import mean, median
 
 from codex_review_e1raw import pin_of, planned
+from codex_review_external import BASE, evidence
 from codex_review_graphrows import Snapshot, delta, exact, groups, positive, unique
 from codex_review_library import unique as object_keys
 from codex_review_queue import require
@@ -276,6 +277,60 @@ def fingerprint(entry):
     require(entry['mid'] == 'm' + sha1(identifier.encode()).hexdigest()[:10], entry['mid'])
 
 
+def held_frame(snapshot):
+    plans = {}
+    archive = Snapshot(BASE)
+    for arch in ('gfx942', 'gfx950'):
+        for stage in ('measured', 'frozen'):
+            path = f'data/feature_enable_p3_{stage}_{arch}.csv'
+            require(snapshot.text(path) == archive.text(path), path)
+            if stage == 'frozen':
+                for line, row in archive.csv(path).items():
+                    plans[arch, row['cell']] = f'{path}:{line}', row
+    frames = evidence(archive, plans)
+    return plans, frames, set(frames) | {(arch, cell, 'SQ') for arch, cell, arm in frames if arm == 'sk4_ws'}
+
+
+def held_p3(entry, source, issues, failures):
+    plans, frames, unseen = source
+    arch = entry['arch']
+    arm = entry['edit_id'].removeprefix('p3_')
+    cell = entry['shape'].removeprefix(arch + '-cell')
+    unseen.remove((arch, cell, arm))
+    plan_ref, plan = plans[arch, cell]
+    increment = arm == 'SQ'
+    origin = 'sk4_ws' if increment else arm
+    row, queue = frames[arch, cell, origin], frames[arch, cell, 'sk4']
+    refs = entry['source'].split('; ')
+    require(row['src'] in refs and plan_ref in refs and 'held-out' in entry['exclude'], entry['mid'])
+    exact(entry, arch=arch, solution=plan['solution'], M=plan['M'], N=plan['N'], K=plan['K'], batch=plan['B'],
+          MT0=plan['mt0'], MT1=plan['mt1'], DU=plan['depthu'], GSU_inc=plan['gsu_eff'], ws_bpe=plan['ws_bpe'],
+          valid='yes')
+    tags = dict(item.split('=', 1) for item in entry['tags'].split(';') if '=' in item)
+    exact(tags, final_grid=row['edit_final'])
+    target = plan['sk_grid' if origin == 'sk3' else origin + '_dyn_grid']
+    if tags['planned_grid'] != target:
+        failures['P3 grid tag'].append((entry['mid'], tags['planned_grid'], target))
+    if target != row['edit_final']:
+        issues['P3 intent only'].append(entry['mid'])
+    if origin != 'sk3':
+        parts, remainder = divmod(int(plan[origin + '_dyn_items']), int(plan['tiles']))
+        require(not remainder and f"grid={row['edit_final']},parts={parts}" in (entry['base_edit'] or entry['edit']),
+                entry['mid'])
+    if increment:
+        exact(row, edit_final=queue['edit_final'])
+        require('queue' in entry['base_ref'], entry['mid'])
+        base, rate, floor, minimum = queue['edit_mean_us'], 'ws_vs_q_mean', 'ws_vs_q_floor', 'ws_vs_q_mincall'
+    else:
+        base, rate, floor, minimum = row['inc_mean_us'], 'meas_delta_mean', 'floor_used', 'meas_delta_mincall'
+    value = 100 * float(row[rate])
+    require(abs(delta(row['edit_mean_us'], base) - value) < .05, entry['mid'])
+    if not entry['meas_min_pct']:
+        issues['P3 omitted available minima'].append(entry['mid'])
+    return expected(value, 100 * float(row[floor]), base, row['n_edit'],
+                    100 * float(row[minimum]) if entry['meas_min_pct'] else None)
+
+
 def audit(snapshot, root, peer=None, square=None):
     records = snapshot.csv('graph/measurements.csv')
     prior = peer.csv('graph/codex/core-replay.csv') if peer else None
@@ -285,6 +340,7 @@ def audit(snapshot, root, peer=None, square=None):
     noise, observed, fields = Counter(), [], Counter()
     ring_value = rings(root)
     revised = 'mid_a5dd3377f7b' in records[2]
+    held = held_frame(snapshot) if any(row['edit_id'].startswith('p3_') for row in records.values()) else None
     if revised:
         require(square, 'pass --square R57/square for new parity data')
         bands, plans, events = band_values(square), planned(), Snapshot('dd1c03e7ec3')
@@ -292,7 +348,9 @@ def audit(snapshot, root, peer=None, square=None):
         name, edit = entry['mid'], entry['edit_id']
         if revised:
             fingerprint(entry)
-        if edit == 'ccp_band_FA':
+        if edit.startswith('p3_'):
+            result = held_p3(entry, held, issues, failures)
+        elif edit == 'ccp_band_FA':
             binding, result = bands.pop(entry['source'])
             exact(entry, **binding)
         elif edit.startswith('ucp_'):
@@ -329,7 +387,9 @@ def audit(snapshot, root, peer=None, square=None):
         observed.append(result['meas_pct'])
     require(len(observed) == len({row['mid'] for row in records.values()}), 'roster')
     if revised:
-        require(not bands and len(records) == 926, 'incomplete expanded ledger')
+        require(not bands and len(records) == (1018 if held else 926), 'incomplete expanded ledger')
+    if held:
+        require(not held[2], 'missing P3 arm')
     print(snapshot.rev[:11], len(records), 'rows; peer checked:', bool(peer), 'fields:', dict(fields))
     print('noise attribution:', dict(noise))
     for label, names in issues.items():
