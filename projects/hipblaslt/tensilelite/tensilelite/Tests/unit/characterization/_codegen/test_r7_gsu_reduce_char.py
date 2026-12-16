@@ -507,6 +507,51 @@ class TestGSUOnGraIncrementsSwizzlePath:
         )
 
 
+class TestGSUOffGraIncrementsSwizzlePath:
+    """GSUOff.graIncrements SGPR path for a host-swizzled A/B.
+
+    GSU=0 kernels (persistent, Stream-K) take GSUOff. A classic (DTV) swizzled
+    operand is a run of MI_{M|N}-row blocks along K, so one DepthU step is
+    MI * DepthU * bpe bytes, the factor GSUOn.graIncrements applies; the subtile
+    read keeps its own K step and the GSUOff increment stays unscaled for it.
+    """
+
+    def setup_method(self):
+        _init_rocisa_gfx942()
+
+    @staticmethod
+    def _incr(tc, *, swizzled, subtile=False, mx=False, mi=16, depthU=256):
+        import re
+
+        kernel = {
+            **_KERNEL_GSU_OFF,
+            "ProblemType": {**_KERNEL_GSU_OFF["ProblemType"],
+                            "SwizzleTensor%s" % tc: swizzled,
+                            "MXBlock%s" % tc: 32 if mx else 0},
+            "DepthU": depthU, "_DepthU": depthU, "_DepthUA": depthU, "_DepthUB": depthU,
+            "MatrixInstM": mi, "MatrixInstN": mi,
+        }
+        if subtile:
+            kernel["UseSubtileImpl"] = True
+        tP = {**(_TP_A if tc == "A" else _TP_B), "isSwizzled": swizzled}
+        kwa = _build_kwa(kernel, globalReadIncsUseVgpr=False)
+        text = str(_get_gsu_off().graIncrements(kwa, kernel, 0, tP))
+        vals = re.findall(r"GlobalReadIncs%s\+0\], (?:s\[\w+\], )?(\d+)" % tc, text)
+        assert len(vals) == 1, text
+        return int(vals[0])
+
+    @pytest.mark.parametrize("tc", ["A", "B"])
+    @pytest.mark.parametrize("mi", [16, 32])
+    def test_classic_swizzle_steps_mi_rows(self, tc, mi):
+        assert self._incr(tc, swizzled=True, mi=mi) == 256 * 2 * mi
+
+    @pytest.mark.parametrize("tc", ["A", "B"])
+    def test_unswizzled_subtile_and_mx_step_one_row(self, tc):
+        assert self._incr(tc, swizzled=False) == 256 * 2
+        assert self._incr(tc, swizzled=True, subtile=True) == 256 * 2
+        assert self._incr(tc, swizzled=True, mx=True) == 256 * 2
+
+
 # ---------------------------------------------------------------------------
 # Tests: GSUOn — graIncrements MirrorIdx path (line 507)
 # ---------------------------------------------------------------------------

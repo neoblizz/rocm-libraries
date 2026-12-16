@@ -1,0 +1,66 @@
+{
+ "schema": "polymorphic-tensile/graph-edit-record/1",
+ "id": "feature-enable-p3-cell38-dtv-swizzle",
+ "units": {
+  "delta": "fraction of the reference time: -0.1594 means -15.94%. Edit vs incumbent for *_delta*; S vs Q for ws_vs_q_* and *S_over_Q*",
+  "floor": "fraction, as delta (noise_floor, guard_floor, ws_vs_q_floor)",
+  "time": "microseconds: every field ending in _us, including device_delta_us",
+  "count": "per_xcc_transfers entries name their own unit (whole tiles or SQ_INSTS_MFMA counts); workgroups, inc_workgroups and cap_G count workgroups; items counts work items",
+  "size": "M, N, K and B are problem dimensions in elements",
+  "text": "percentages written inside text fields carry a % sign"
+ },
+ "session": "feature-enable-p3",
+ "title": "Codegen edge: classic swizzled A (DirectToVgprA) needs the MI factor in the GSU=0 K step and the Stream-K start offset",
+ "overlay_of": "polymorphic-tensile/graph/param-graph.json",
+ "generated_by": "polymorphic-tensile/tools/fe3_graph_records.py",
+ "edit_ops": [
+  {
+   "op": "add_edge",
+   "src": "DirectToVgprA & swizzled A (classic MI-block layout)",
+   "dst": "GlobalReadIncrement A (GSU=0) and Stream-K partial-tile start",
+   "kind": "codegen",
+   "fix": "7b38f497b2a"
+  }
+ ],
+ "nodes": [
+  {
+   "id": "DirectToVgprA",
+   "kind": "tuning-parameter"
+  },
+  {
+   "id": "SwizzleTensorA (host pre-shuffle)",
+   "kind": "runtime/internal arg",
+   "at": "projects/hipblaslt/clients/common/include/testing_matmul.hpp:440-468 (whole 16-row MI block per K window)"
+  }
+ ],
+ "edges": [
+  {
+   "src": "DirectToVgprA & swizzled A",
+   "dst": "A K-step bytes",
+   "kind": "codegen",
+   "rule": "K step and start scale by the MI block (16 rows) like the GSU>1 path does",
+   "at": "projects/hipblaslt/tensilelite/tensilelite/Components/GSU.py GSUOff.graIncrements; Components/StreamK.py _preShuffleRows",
+   "status": "was MISSING for GSU=0 and Stream-K starts; added by 7b38f497b2a [V]"
+  }
+ ],
+ "regime": {
+  "arch": "gfx942",
+  "cell": 38,
+  "dtype": "bf16",
+  "condition": "more than one K iteration per tile (K > DepthU = 256) breaks the A advance; the start offset matters once tiles split (K = 65536)"
+ },
+ "prediction": {
+  "basis": "[V] CPU codegen tests in 7b38f497b2a (test_r7_gsu_reduce_char.py, test_r9_preshuffled_char.py) before the GPU sweep",
+  "value": "after the fix the Stream-K arms match the incumbent's offsets: --verify_strict passes at every K, norm equal to the incumbent's"
+ },
+ "measurement": {
+  "before_fix": "[M] all three SK arms FAIL --verify_strict at K = 512 / 1024 / 65536 (norm 0.71339 / 0.918258 / 1.00372) and pass at K = 256 (one K iteration). At 512 and 1024 no tile is split (skTiles = 0, 116 items for 116 tiles): the wrong per-iteration A advance alone fails them",
+  "after_fix": "[M] every arm passes at every K with the incumbent's norm: 6.20859e-07 / 1.55083e-06 / 8.42918e-07 / 0.00019338 at K = 256 / 512 / 1024 / 65536",
+  "data": "untracked K sweep logs (cell38/k38pre, k38post) with matching compiled identity tables; independently rebound by codex-review-2 rounds 53/54"
+ },
+ "verdict": "correctness defect independent of stealing; fixed",
+ "evidence": [
+  "notes/feature-enable.md section 12",
+  "commit 7b38f497b2a"
+ ]
+}
