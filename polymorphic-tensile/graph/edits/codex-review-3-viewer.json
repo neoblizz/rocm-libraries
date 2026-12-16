@@ -48,6 +48,7 @@
     "historical_receipts": {"revision": "a9d56feeaaf", "loco": 893, "p3_matched": 89, "p3_grid_miss": 3, "summaries": 26, "mismatches": 0, "evidence": "tools/codex_review_vizheld.py:check_history"},
     "historical_negative_control": {"mid": "mf202b41990", "changed_price_admitted": true, "original_pct": 11.010509, "test_pct": 999.125},
     "historical_retest": {"revision": "0ddf003481a", "admitted_of_30": 0, "document_unchanged": true, "evidence": ["tools/codex_review_vizfaults.py:audit", "notes/codex-review-3.md:Round 66"]},
+    "topology_control": {"predeclared": "0de822f1ef9", "revision": "0ddf003481a", "changed_live_prices": 54, "zeroed_increments": 27, "example_change_pp": -2.532384, "coefficient_control_disagreements": 0, "historical_changes": 0, "evidence": ["tools/codex_review_viz3.py:cut_queue", "notes/codex-review-3.md:Round 68"]},
     "latency_pct": null
   },
   "evidence": ["83c929fb84d:orchestration/specs/codex-graph-viz.md:Deliverables", "tools/codex_review_offline3.py:inspect,self_test", "tools/codex_review_vizcases.py:audit,evidence", "tools/codex_review_viz3.py:parse,bind,receipts,replay_menu", "notes/codex-review-3.md:Rounds 50,55,59,62"]

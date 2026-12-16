@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_viz3.py TRUSTED_VIEWER_REV [--menus] — build from Git and audit the emitted document."""
+"""Usage: codex_review_viz3.py TRUSTED_VIEWER_REV [--menus] [--cut] — audit a temporary build from Git."""
 
 import argparse
 from base64 import b64encode
@@ -216,17 +216,56 @@ def receipts(snapshot, root, data, model, graph, constants, menus):
     return counts
 
 
-def audit(snapshot, menus):
+def cut_queue(root, model, graph, constants, original):
+    target = root / CANONICAL
+    overlay = json.loads(target.read_bytes(), object_pairs_hook=unique)
+    edge, = [item for item in overlay['edges'] if item['id'] == 'perf:QUEUE_ATOMIC->TIME']
+    require((edge['source'], edge['target'], edge['type']) == ('QUEUE_ATOMIC', 'TIME', 'perf'), 'edge identity')
+    overlay['edges'].remove(edge)
+    target.write_text(json.dumps(overlay, allow_nan=False))
+    altered = parse(generate(root), root)
+    equal(altered['graph'], overlay, 'live topology')
+    hashes = original['sha256'] | {'graph-v2.json': sha256(target.read_bytes()).hexdigest()}
+    equal(altered['sha256'], hashes, 'only topology changes')
+    for key in ('held', 'folds', 'base', 'codex', 'constants', 'patterns', 'evaluator'):
+        equal(altered[key], original[key], ('immutable evidence', key))
+    changed = Counter()
+    suppressed = constants | {'ws_probe_us': 0.}
+    require(constants['ws_probe_us'] > 0, 'no active queue term')
+    for first, second in zip(original['cases'], altered['cases'], strict=True):
+        row = first['row']
+        mid = row['mid']
+        for key in ('row', 'base', 'base_closure', 'base_refusals', 'flags', 'abstain'):
+            equal(second[key], first[key], (mid, key))
+        direct = model.predict(first['base'], model.parse_edit(row['edit']), suppressed, graph=graph)
+        new = second['prediction']['delta_pct']
+        old = first['prediction']['delta_pct']
+        require(new == direct['delta_pct'], (mid, 'edge cut vs zeroed coefficient'))
+        if row['edit_id'] in ('ws_SQ', 'p3_SQ'):
+            require(new == 0 and old > 0, (mid, 'queue increment not removed'))
+        if mid == 'mdb59259d62':
+            require(abs(new - old + 2.532384) < 5e-7, 'declared queue price')
+        if new != old:
+            require('QUEUE_ATOMIC' in second['prediction']['cut_terms'] and new < old, (mid, 'undeclared shift'))
+            changed[row['edit_id']] += 1
+    require(changed['ws_SQ'] + changed['p3_SQ'] == 27, 'queue control coverage')
+    print('cut vs original', dict(changed), 'historical changes 0; all equal intact graph with zero probe')
+
+
+def audit(snapshot, menus, cut=False):
     with workspace(snapshot) as root, load(snapshot) as model:
         document = generate(root)
         data = parse(document, root)
         graph, constants = bind(root, data, model)
         receipts(snapshot, root, data, model, graph, constants, menus)
+        if cut:
+            cut_queue(root, model, graph, constants, data)
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('viewer')
     parser.add_argument('--menus', action='store_true')
+    parser.add_argument('--cut', action='store_true')
     args = parser.parse_args()
-    audit(Snapshot(args.viewer), args.menus)
+    audit(Snapshot(args.viewer), args.menus, args.cut)

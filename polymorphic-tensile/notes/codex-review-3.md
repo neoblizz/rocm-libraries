@@ -29,7 +29,7 @@ general bitwise USO.
 | Does the new split rule generalize or recover the clamp? | R33–42, R46–48, R52, R58, R60, R66 |
 | Are the Stream-K anchors, signs and magnitudes supported? | R43–45, R49–54 |
 | Which milestones are immutable? | R32, R47, R52, R56 |
-| Does the viewer preserve Python prices and work offline? | R50, R55, R59, R61–65 |
+| Does the viewer preserve Python prices and work offline? | R50, R55, R59, R61–68 |
 | Which corrections are still needed? | Current `sessions/codex-review-3/STATUS.md:Next`; original counterexamples kept below |
 
 [V] All commands run from `polymorphic-tensile/` using Python 3.12,
@@ -96,6 +96,32 @@ tools/codex_review_skback3.py "$mag"
 tools/codex_review_vizcases.py 9963a3679ea
 tools/codex_review_offline3.py --self-test
 tools/codex_review_skfaults3.py "$mag"
+```
+
+[V] Corrected targets and viewer controls. Start from the same working
+directory. `--cut` changes a temporary copy only. The browser checks
+require Playwright and a local Chromium executable (R61). R58's
+`catfaults` is diagnostic here; use `--strict` to gate admission.
+
+```sh
+export OPENBLAS_NUM_THREADS=1
+mag=633e770ca98
+viewer=0ddf003481a
+tools/codex_review_pub3.py "$mag" 5343069f177 --extended
+tools/codex_review_catalog2.py "$mag"
+tools/codex_review_catfaults.py "$mag"
+tools/codex_review_tierrecovery.py "$mag" 5343069f177 --published
+tools/codex_review_tiershape.py "$mag"
+tools/codex_review_skfaults3.py "$mag" --strict
+tools/codex_review_skfit3.py "$mag" --routing
+tools/codex_review_skback3.py "$mag"
+tools/codex_review_vizcases.py "$viewer" --support
+tools/codex_review_offline3.py --self-test
+tools/codex_review_browser3.py --self-test
+tools/codex_review_vizfaults.py "$viewer" --strict
+tools/codex_review_viz3.py "$viewer" --menus --cut
+tools/codex_review_vizheld.py "$viewer"
+tools/codex_review_vizdom.py "$viewer"
 ```
 
 ## Round 1 — December 16, 2026
@@ -2210,3 +2236,22 @@ become zero (`mdb59259d62` −2.532384 pp), every other live price
 equals the intact Python graph with only that coefficient zeroed,
 and no historical receipt or fold changes. Check emitted document, not
 just an in-memory result. A diagnostic, not a proposed hardware change.
+
+## Round 68 — direct sensitivity to live graph structure
+
+[R] `tools/codex_review_viz3.py 0ddf003481a --cut` passes the
+`0de822f1ef9` prediction. In a second HTML build after a temporary
+terminal-edge cut, 54 prices decrease: 4 `ws_SA`, 4 `ws_SQ`, 23
+`p3_sk4_ws` and 23 `p3_SQ`. All 27 increments are now exactly zero;
+`mdb59259d62` moves −2.532384 pp. **Every** new price matches the
+intact graph with only the probe term zeroed. The changed document
+was also static-offline clean. No change to base states, flags,
+abstentions, source constants, patterns, independent projection,
+historical predictions, measurements or fold summaries. This tests
+`tools/graph_core.py:time_terms` semantics for one actual edge, not
+arbitrary edits to the formulas inside a mechanism.
+
+[H] Re-run the combined replay guide including pinned historical
+diagnostics and strict corrected versions. Check all tracked session
+records for syntax, role, evidence, executable entry points, path and
+history hygiene, inspect final peer changes and retest any reader changes.
