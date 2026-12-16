@@ -383,14 +383,25 @@ int main(int argc, char** argv)
             std::vector<uint64_t> h((size_t)axisCount);
             if(rowMode)
             {
-                // Row i: d[j*M + i] for j in 0..N-1. Gather into a scratch buffer first so the
-                // hash covers exactly the row's elements in a fixed order.
-                std::vector<uint16_t> scratch((size_t)N);
-                for(int64_t i = 0; i < M; ++i)
+                // Row i of the column-major D is d[j*M + i] for j = 0..N-1 -- strided, so a
+                // per-row gather would read the whole buffer M times with no locality. Instead
+                // keep M running FNV-1a states and advance all of them while scanning D once in
+                // its natural (contiguous) order. FNV-1a is a left fold over bytes, so feeding
+                // row i's elements in increasing j is exactly the same hash the gather produced.
+                std::fill(h.begin(), h.end(), 1469598103934665603ULL);
+                for(int64_t j = 0; j < N; ++j)
                 {
-                    for(int64_t j = 0; j < N; ++j)
-                        scratch[(size_t)j] = hD[(size_t)j * (size_t)M + (size_t)i];
-                    h[(size_t)i] = fnv1a(scratch.data(), scratch.size() * 2);
+                    const uint16_t* colBase = hD.data() + (size_t)j * (size_t)M;
+                    for(int64_t i = 0; i < M; ++i)
+                    {
+                        const unsigned char* p = (const unsigned char*)(colBase + i);
+                        uint64_t             s = h[(size_t)i];
+                        s ^= p[0];
+                        s *= 1099511628211ULL;
+                        s ^= p[1];
+                        s *= 1099511628211ULL;
+                        h[(size_t)i] = s;
+                    }
                 }
             }
             else
