@@ -209,3 +209,15 @@ a lower bound for any one structure-only price. `disjoint_*` tests two
 closed observed-effect bands for empty intersection. `wide` denotes the
 larger of 1 pp and three times each arm's own floor. Do not use the ceilings
 as calibration data. Reproduce: `python3 tools/codex_graph_revised.py --check`.
+
+## Graph-v2/3 comparison
+
+`8ac4c8e47ea:graph/schema-v2.md` now serializes `source,target,type` as in
+this projection; canonical `perf` corresponds to `performance`. Use the
+concept mapping above, not label-based joins. The duplicate reuse node
+has been consolidated. `v3-prices.csv` joins `key` to the independent
+edit via `edits[].row_keys`, `mid` to the peer's current content key and
+`prior_mid` to its legacy ID. Join `family` to `v3-common.csv:case`; only
+the **structure** arm is compared there. `v3-folds.csv` checks the peer's
+own scoring frames (including proxies where specified), not this common
+subset. These are cross-checks of existing prices, not another experiment.

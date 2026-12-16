@@ -64,7 +64,7 @@ def phase_three(row, frame, flags):
     check(row['exclude'] and row['valid'] == 'yes', 'missing P3 holdout gate')
     edit = row['edit_id']
     action = {'p3_sk3': 'sk3', 'p3_sk4': 'queue', 'p3_sk4_ws': 'steal', 'p3_SQ': 'steal_increment'}[edit]
-    source, plan = row['source'].split('; ')
+    source, plan = row['source'].rsplit('; ', 1)
     path, line = plan.split(':')
     probe = records(BASE, path)[int(line)]
     stream_geometry(row, stream_regime(probe, row['arch']))
@@ -80,6 +80,15 @@ def phase_three(row, frame, flags):
         check(f"grid={item['actual_grid']}," in row['base_edit'] + row['edit'], 'realized queue grid')
     if edit == 'p3_SQ':
         gate = item['noise_pct']
+        if source.endswith(' (S)'):
+            queue, steal = source.removesuffix(' (S)').split(' (Q); ')
+            path, first = queue.rsplit(':', 1)
+            other, last = steal.rsplit(':', 1)
+            check(path == other and int(first) + 1 == int(last), 'nonadjacent Q and S references')
+            source = f'{path}:{first}-{last}'
+            anchor = float(records(BASE, path)[int(last)]['inc_mean_us'])
+            anchors = [float(part.split('=')[1]) for part in row['tags'].split(';') if part.startswith('anchor_A_us=')]
+            check(anchors == [anchor], 'S/Q forecast anchor')
         if source != item['evidence']:
             flags.add('P3-Q-uncited')
     else:
@@ -88,6 +97,9 @@ def phase_three(row, frame, flags):
         gate = 100 * float(records(BASE, path)[int(line)]['floor_used'])
         if abs(gate - item['noise_pct']) > 0.00051:
             flags.add('P3-floor-not-guard')
+        if 'guard_floor_pct=' in row['tags']:
+            guard, = [float(part.split('=')[1]) for part in row['tags'].split(';') if part.startswith('guard_floor_pct=')]
+            check(abs(guard - item['noise_pct']) <= 0.00051, 'P3 guard threshold')
     return item['observed_pct'], gate, item['noise_pct'], item['evidence']
 
 
@@ -116,7 +128,7 @@ def external(row, name, flags):
         option, reference = edit.split('_')[-1]
     values = contrast(blocks, option, reference)
     null = stdev(contrast(blocks, 'N', 'A'))
-    arm_sd = 'N/A' not in row['noise_kind']
+    arm_sd = 'N/A' not in row['noise_kind'] or row['noise_kind'].startswith('treatment SD:')
     if arm_sd:
         flags.add('arm-sd-not-null')
     if null > 1:
@@ -194,6 +206,7 @@ def audit(peer):
     independent = collect()
     direct = {item.source: item for item in independent if item.case == 'stream'}
     costs = {item.cell: item for item in independent if item.study == 'strip-cost' and item.edit == 'strip+withA'}
+    pitch = {(item.cell, item.edit): item for item in independent if item.study == 'pitch-cost'}
     caps = {cell['id'].removeprefix('cx.cap.'): cell for cell in replay()}
     p3 = {(item['arch'], item['cell'], item['option']): item for item in score_rows() if item['panel'] == 'p3'}
     for line, row in records(peer, LEDGER).items():
@@ -211,6 +224,15 @@ def audit(peer):
                 effect, floor, gate, raw = process(row, name, caps[name], flags)
         elif edit == 'remap_strip_percall':
             effect, floor, gate, raw = cost(peer, row, costs, flags)
+            tolerance = 0.00501
+        elif edit.startswith('remap_pitch_percall'):
+            path, note_line = raw.rsplit(':', 1)
+            name = text(peer, path).splitlines()[int(note_line) - 1].split('|')[1]
+            item = pitch[name, 'pitch+with' + edit.removeprefix('remap_pitch_percall')]
+            geometry(row, item.regime)
+            check(row['exclude'] and not row['noise_pct'] and item.noise_pct is None, 'unverified pack price')
+            effect, floor, gate, raw = item.delta_pct, None, None, item.source
+            flags.add('unvalidated-combined')
             tolerance = 0.00501
         else:
             path, ranges = raw.rsplit(':', 1)

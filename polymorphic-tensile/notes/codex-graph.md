@@ -1335,3 +1335,63 @@ protocols, **not identical training sets**. Report overlap or unavailable
 prices explicitly. Check the peer's full calibration and scoring separately
 from this restricted comparison. Earlier common-refit and exposure bounds
 remain tests of their named versions, not of the revised model.
+
+## Revised graph-core comparison at 8ac4c8e47ea [graph-v2/3]
+
+`python3 tools/codex_graph_final.py --check` after fetching the pinned
+objects. `load` calls `tools/codex_graph_revised.py:audit,validate_ids`:
+**1,026/1,026** deltas and keys reconcile, including the eight additional
+pitch conversions reconstructed from the raw cost windows. All 23 S/Q
+citations now bind both Q and S, A is the tagged anchor, the planned dynamic
+grids and Q clocks agree, and E2 output widths are repaired. The guard
+tags preserve the 31 different P3 thresholds, q128 is tagged on both remap
+panels and ON counts are 18. Treatment SD is distinct from null SD.
+
+**Calibration and leakage.** `Sample,split,replay_folds` execute the pinned
+price primitives but **not** the peer evaluator or optimizer. From the
+published coefficients I reproduce the two arms of all 28 splits (in-sample,
+nine LOCO and 18 LOSO), all printed point forecasts, training 80th-percentile
+bands, and full-precision model, prior and zero scores, including the 559
+recorded-floor subset (`graph/codex/v3-folds.csv:2`). There are 913 scored
+and 875 fitting rows in-sample; the exclusion ledger covers 92 P3, ten P2,
+three unchanged E1 words and eight combined conversions. No held-out problem
+or raw timing overlap with the reconstructed training sets. P3 is never
+fitted. The nine F/A comparisons are **not** a separate external holdout
+in the peer's general calibration; they enter in-sample and appropriate
+training folds (`8ac4c8e47ea:tools/graph_core_ingest.py:src_codex_col_band`,
+`tools/graph_core_eval.py:prepare,fit`). My separate external score remains
+unfitted. Constant replay is not a proof of optimizer convergence.
+
+Two caveats for `8ac4c8e47ea:tools/graph_core_eval.py:CASE_CONSTANTS,BOUNDS`:
+
+* Among the structure-only held-out fits, `sk_tile_us` is within 10⁻⁵ of
+  the box width of an endpoint 18/26 times active, `kappa_local` 17/23,
+  `launch_us` 16/19 and `I0` 15/26. These are overlapping training sets;
+  boundary estimates suggest weak identification, not overfitting by proof.
+* The P2 fixed-latency prior is now zero. But the removal holdout has only
+  61 training rows, all CDNA. `8ac4c8e47ea:tools/graph_core.py:PRIOR_CONSTANTS`
+  still motivates `kappa_camp=1` by historical SU0 decode costs. Setting it
+  to zero changes 514/622 prices and collapses this fold to zero (the other
+  nontrivial RDNA coefficients are inactive). Call this a retrospective
+  physically motivated prior, not independent discovery of the mechanism.
+
+**All 334 locked rows now pass** the aligned input, output and workspace
+widths and grid checks. `tools/codex_graph_final.py:common` checks the
+original mid links against `11692bb7c61:graph/codex/paired-priors.csv`,
+including the former width mismatches. Compare the two published purged
+LOCO protocols (not equal training frames), pooled within each matched
+family, same independent observation and recorded floor in both columns.
+ρ / median absolute log / count within one floor from
+`graph/codex/v3-common.csv:2`; line joins in `graph/codex/v3-prices.csv:2`:
+
+| Family | n / problems | Independent | Core, structure only | Zero log / count |
+|---|---:|---|---|---|
+| Removal | 234 / 50 | .736 / .0377 / 37 | .653 / .0238 / 61 | .0155 / 72 |
+| Column | 27 / 16 | .575 / .0451 / 6 | .624 / .0168 / 7 | .0225 / 6 |
+| Prepacked | 12 / 3 | .640 / .0060 / 5 | .473 / .0078 / 2 | .0080 / 1 |
+| Stream-K + WS | 61 / 34 | .505 / .0845 / 17 | .512 / .1011 / 16 | .0656 / 19 |
+
+The revised core is better on matched column prices. The independent model
+is better on just three prepacked problems. Neither beats zero on removal
+or Stream-K median magnitude. Do not transfer rank on these subsets to
+launch decisions or average the four ranks.
