@@ -4356,11 +4356,11 @@ void applyStreamKTileSchedulingMode(std::shared_ptr<void>  gemmData,
     }
 }
 
-// Likewise for the uniform-summation-order request, applied before solution
+// Likewise for the uniform-summation-order mode (0, 1 or 2), applied before solution
 // ranking and before each isAlgoSupported query so the selection-time filter
-// and the launch gate see the same value. OR into any value already on the
-// problem so a default-false preference cannot clear a desc- or handle-level
-// enable.
+// and the launch gate see the same value. It overwrites every problem's mode, so
+// callers apply it only for an explicit override (a C++ GemmPreference value other
+// than -1, or the grouped C path's effective mode), never for -1.
 void applyUniformSummationOrder(std::shared_ptr<void>  gemmData,
                                 rocblaslt::RocGemmType gemmType,
                                 int32_t                value)

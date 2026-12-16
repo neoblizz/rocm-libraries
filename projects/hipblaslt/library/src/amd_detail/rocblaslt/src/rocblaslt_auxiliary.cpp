@@ -3921,10 +3921,11 @@ rocblaslt_status
     // tensile_host.cpp (its body needs the TensileDataGemm /
     // TensileDataGroupedGemm types).
     applyStreamKTileSchedulingMode(gemmData, gemmType, streamKTileSchedulingMode);
-    int32_t uniformSummationOrderEnabled = handle ? handle->uniform_summation_order : 1;
+    // -1 keeps each problem's own mode, which setProblem resolved from its descriptor and then
+    // the handle; any other value (a C++ GemmPreference, or the grouped C path's effective mode)
+    // overrides every problem.
     if(uniformSummationOrder != -1)
-        uniformSummationOrderEnabled = uniformSummationOrder;
-    applyUniformSummationOrder(gemmData, gemmType, uniformSummationOrderEnabled);
+        applyUniformSummationOrder(gemmData, gemmType, uniformSummationOrder);
     rocblaslt_status status = rocblaslt_status_success;
     try
     {
