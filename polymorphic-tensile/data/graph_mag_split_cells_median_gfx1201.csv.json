@@ -1,0 +1,15 @@
+{
+ "options": {
+  "stat": "median",
+  "s2": false,
+  "reduction": "pct"
+ },
+ "manifest": {
+  "path": "data/graph_mag_split_raw_manifest.txt",
+  "sha256": "5293b8ecda9c305585fa392c7b9df0218a5b1e3eac94b4662196edde1de843b9"
+ },
+ "cells": {
+  "path": "data/graph_mag_split_cells_median_gfx1201.csv",
+  "sha256": "3a495366294956bf04f1b359615477be054e4265c0553399aa4719d263a29b2f"
+ }
+}

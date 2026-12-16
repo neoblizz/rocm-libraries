@@ -1,0 +1,13 @@
+{
+ "schema": "polymorphic-tensile/graph-edit/1",
+ "session": "graph-mag",
+ "name": "graph-mag-split-tier",
+ "kind": "model edit (graph-v2 mechanism node), not a kernel edit",
+ "node": "REDUCTION_TRAFFIC",
+ "before": "dlnT = ln(1 + reduce_eff * 2*g*M*N*acc_bpe*batch / DRAM_BW / T_base) whenever g > 1 (tools/graph_core.py:1786-1792)",
+ "after": "the same, gated by the tier holding the split workspace W = g*M*N*acc_bpe*batch: 0 while W <= L2 capacity (gfx1201: 8 MiB, graph-v2 arch table l2_mb), unchanged (DRAM-priced) when W > L2",
+ "status": "[H] blind spot of notes/graph-core.md section 11 ('the option-B reduction tier')",
+ "frozen_prediction": "graph/edits/graph-mag-split-frozen.json (models E0 and E1; frozen before any timing of the split set)",
+ "protocol": "notes/graph-mag.md section 5",
+ "implementation": "tools/graph_mag_split.py terms(model='E1'); graph_core.py is unchanged until the edit is accepted"
+}

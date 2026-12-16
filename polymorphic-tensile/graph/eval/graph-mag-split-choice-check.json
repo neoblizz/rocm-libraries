@@ -1,0 +1,34 @@
+{
+ "vector": "section-2 LOCO:option_b anchored fold, split constants at priors",
+ "split_constants": {
+  "split_wg_cost": 0.0,
+  "launch_us": 5.0,
+  "reduce_eff": 1.0
+ },
+ "cells": {
+  "path": "data/graph_mag_split_cells_gfx1201.csv",
+  "sha256": "137d8ed06f0cbfaacde6f29de2bd00abdb817854d69658a3e8e06e086da5b427",
+  "options": {
+   "stat": "mean",
+   "s2": false,
+   "reduction": "pct"
+  }
+ },
+ "models": {
+  "E0": {
+   "n": 15,
+   "med_abs_log": 0.21842472833512008,
+   "zero": 0.2798488325401324,
+   "spearman": 0.13928571428571426,
+   "median_signed_log": 0.00989903287620965
+  },
+  "E1": {
+   "n": 15,
+   "med_abs_log": 0.21842472833512008,
+   "zero": 0.2798488325401324,
+   "spearman": 0.3428571428571428,
+   "median_signed_log": -0.04418055447237253
+  }
+ },
+ "E1_strictly_better": false
+}

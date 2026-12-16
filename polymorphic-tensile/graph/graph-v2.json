@@ -547,8 +547,8 @@
   {
    "id": "MEMORY_BOUNDNESS",
    "kind": "mechanism",
-   "symbol": "phi",
-   "expr": "phi = rho^2/(rho^2+rho0^2)",
+   "symbol": "r",
+   "expr": "r = rho/rho0; memory-side inflation x enters as the roofline ratio smax(r*(1+x),1)/smax(r,1), smax = 4-norm (roof_log; the legacy weight phi = rho^2/(rho^2+rho0^2) is not used by log_cost)",
    "in_v1": false,
    "label": "MEMORY_BOUNDNESS"
   },
@@ -1501,7 +1501,7 @@
    "type": "perf",
    "sign": "+",
    "magnitude": {
-    "form": "ln(1 + kappa_camp*phi*sigma*h(D_g))",
+    "form": "roof_log(r, kappa_camp*sigma(I)*h_g) = ln(smax(r*(1+kappa_camp*sigma(I)*h_g),1)/smax(r,1)), h_g = w_A*h(D_g)+(1-w_A)*h(D_g_B), r = rho/rho0, smax = 4-norm",
     "params": [
      "kappa_camp"
     ]
@@ -1575,7 +1575,7 @@
    "type": "perf",
    "sign": "+",
    "magnitude": {
-    "form": "ln(smax(r(1+kappa_reuse*reuse_excess),1)/smax(r,1))",
+    "form": "roof_log(r, max(0,kappa_reuse)*reuse_excess) = ln(smax(r*(1+max(0,kappa_reuse)*reuse_excess),1)/smax(r,1))",
     "params": [
      "kappa_reuse"
     ]
@@ -1618,7 +1618,7 @@
    "type": "perf",
    "sign": "+",
    "magnitude": {
-    "form": "ln(1 + kappa_local*phi*h(D_l))",
+    "form": "roof_log(r, max(0,kappa_local)*h_l) = ln(smax(r*(1+max(0,kappa_local)*h_l),1)/smax(r,1)), h_l = w_A*h(D_l)+(1-w_A)*h(D_l_B)",
     "params": [
      "kappa_local"
     ]
@@ -1709,19 +1709,22 @@
    "target": "TIME",
    "type": "perf",
    "sign": "+",
+   "magnitude": {
+    "form": "ln(1 + t_red/T_base) when g > 1, t_red = 2*g*M*N*4 B*batch / DRAM BW * reduce_eff (log_cost)",
+    "params": [
+     "reduce_eff"
+    ]
+   },
+   "confidence": "medium",
    "regime": {
     "unconditional": true
-   },
-   "magnitude": {
-    "form": "unpriced"
    },
    "provenance": [
     {
      "type": "derivation",
      "at": "tools/graph_core.py (graph-core model; see notes/graph-core.md)"
     }
-   ],
-   "confidence": "unrated"
+   ]
   },
   {
    "id": "perf:EXTRA_LAUNCH->TIME",
@@ -1729,19 +1732,22 @@
    "target": "TIME",
    "type": "perf",
    "sign": "+",
+   "magnitude": {
+    "form": "ln(1 + launch_us/T_base) when g > 1 (log_cost)",
+    "params": [
+     "launch_us"
+    ]
+   },
+   "confidence": "medium",
    "regime": {
     "unconditional": true
-   },
-   "magnitude": {
-    "form": "unpriced"
    },
    "provenance": [
     {
      "type": "derivation",
      "at": "tools/graph_core.py (graph-core model; see notes/graph-core.md)"
     }
-   ],
-   "confidence": "unrated"
+   ]
   },
   {
    "id": "perf:SPLIT_OVERHEAD->TIME",
@@ -1749,19 +1755,22 @@
    "target": "TIME",
    "type": "perf",
    "sign": "+",
+   "magnitude": {
+    "form": "ln(1 + max(0,split_wg_cost)*(g-1)) when g > 1 (log_cost)",
+    "params": [
+     "split_wg_cost"
+    ]
+   },
+   "confidence": "low",
    "regime": {
     "unconditional": true
-   },
-   "magnitude": {
-    "form": "unpriced"
    },
    "provenance": [
     {
      "type": "derivation",
      "at": "tools/graph_core.py (graph-core model; see notes/graph-core.md)"
     }
-   ],
-   "confidence": "unrated"
+   ]
   },
   {
    "id": "perf:StreamK->TAIL_WAVE_FILL",

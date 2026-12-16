@@ -1,0 +1,454 @@
+{
+ "schema": "polymorphic-tensile/graph-mag-split-constants/1",
+ "model": "E0",
+ "model_rule": "E1 only if it beats E0 on the split cells, anchored, under both constant sets (notes 5.5); read from the score, not the fit",
+ "base_vector": "per arm, the section-2 LOCO:option_b fold (amendment S3)",
+ "cells": {
+  "path": "data/graph_mag_split_cells_gfx1201.csv",
+  "sha256": "137d8ed06f0cbfaacde6f29de2bd00abdb817854d69658a3e8e06e086da5b427",
+  "options": {
+   "stat": "mean",
+   "s2": false,
+   "reduction": "pct"
+  }
+ },
+ "score": {
+  "path": "graph/eval/graph-mag-split-score.json",
+  "sha256": "2978e9ee0c81f9b71ce15e8696aef1cc27b122d0b495be51c51daecbcc5f8ec2"
+ },
+ "section2_folds": {
+  "path": "graph/eval/graph-mag-predictions.json",
+  "sha256": "d6050caf81912a9b15d9c675c9fa69efe5e7a516549b287a2db9542fa2a87a7c"
+ },
+ "code_commit": "6a80d3a64f0c96de4614b90882845f3893eb3eb4",
+ "bounds": {
+  "split_wg_cost": [
+   0.0,
+   2.0
+  ],
+  "launch_us": [
+   0.0,
+   200.0
+  ],
+  "reduce_eff": [
+   0.0,
+   20.0
+  ]
+ },
+ "tau": 0.01,
+ "lopo": "leave one weight (M, K) out; the two 6144 x 10752 problems leave together",
+ "arms": {
+  "anchored": {
+   "constants": {
+    "split_wg_cost": 0.05510469788583203,
+    "launch_us": 2.0544132343414956e-30,
+    "reduce_eff": 0.37341821088332894
+   },
+   "cost": 82.84342807111288,
+   "n_cells": 15,
+   "n_weights": 5,
+   "identification_local_nominal": {
+    "split_wg_cost": {
+     "value": 0.05510469788583203,
+     "se_local_nominal": 0.013334123285894634,
+     "se_over_bound_width": 0.006667061642947317,
+     "max_abs_corr": 0.9022233942068119,
+     "corr_partner": "reduce_eff",
+     "at_bound": ""
+    },
+    "launch_us": {
+     "value": 2.0544132343414956e-30,
+     "se_local_nominal": 5.734743079037316,
+     "se_over_bound_width": 0.02867371539518658,
+     "max_abs_corr": 0.6483177654356982,
+     "corr_partner": "reduce_eff",
+     "at_bound": "lower"
+    },
+    "reduce_eff": {
+     "value": 0.37341821088332894,
+     "se_local_nominal": 0.3372889199257904,
+     "se_over_bound_width": 0.016864445996289522,
+     "max_abs_corr": 0.9022233942068144,
+     "corr_partner": "split_wg_cost",
+     "at_bound": ""
+    }
+   },
+   "in_sample": {
+    "n": 15,
+    "med_abs_log": 0.13546814805511498,
+    "zero": 0.2798488325401324,
+    "spearman": 0.35357142857142854,
+    "median_signed_log": 0.02521545569936672
+   },
+   "lowo": {
+    "n": 15,
+    "med_abs_log": 0.17048737158537267,
+    "zero": 0.2798488325401324,
+    "spearman": 0.30357142857142855,
+    "median_signed_log": 0.06216560719612098
+   },
+   "lowo_per_problem": {
+    "n_problems": 5,
+    "med_abs_log": 0.07338342785583786,
+    "zero": 0.16574576765112015
+   },
+   "base_vector_unfitted": {
+    "n": 15,
+    "med_abs_log": 0.21842472833512008,
+    "zero": 0.2798488325401324,
+    "spearman": 0.13928571428571426,
+    "median_signed_log": 0.00989903287620965
+   },
+   "trace_heldout": {
+    "I0": {
+     "value": 8191.99999999998,
+     "max_dlog_at_perturbation": 6.293003380164475e-05,
+     "source": "ID triple: graph/graph-mag-constants.json (ID set only, other constants at priors)"
+    },
+    "kappa_camp": {
+     "value": 0.1694312557797646,
+     "max_dlog_at_perturbation": 0.0163143903043923,
+     "source": "ID triple: graph/graph-mag-constants.json (ID set only, other constants at priors)"
+    },
+    "kappa_reuse": {
+     "value": 1.283897930252062e-23,
+     "max_dlog_at_perturbation": 0.01040475662125906,
+     "source": "section-2 LOCO:option_b fold (graph/eval/graph-mag-predictions.json): refit with the triple pinned on the other families, option_b problems purged"
+    },
+    "launch_us": {
+     "value": 2.0544132343414956e-30,
+     "max_dlog_at_perturbation": 4.118505889016966e-05,
+     "source": "split fit on the split cells (this step)"
+    },
+    "reduce_eff": {
+     "value": 0.37341821088332894,
+     "max_dlog_at_perturbation": 0.017452846817566092,
+     "source": "split fit on the split cells (this step)"
+    },
+    "rho0": {
+     "value": 2.31631982559553,
+     "max_dlog_at_perturbation": 0.01482350630906304,
+     "source": "ID triple: graph/graph-mag-constants.json (ID set only, other constants at priors)"
+    },
+    "split_wg_cost": {
+     "value": 0.05510469788583203,
+     "max_dlog_at_perturbation": 0.11989077225335243,
+     "source": "split fit on the split cells (this step)"
+    }
+   },
+   "rows": [
+    {
+     "cell_id": "sp-f16-1792x128x12800",
+     "arm": "s2",
+     "meas_pct": -20.9751,
+     "fit_pct": 9.881645787747424,
+     "lowo_pct": 10.030687113435906
+    },
+    {
+     "cell_id": "sp-f16-1792x128x12800",
+     "arm": "s4",
+     "meas_pct": -27.1442,
+     "fit_pct": 22.122125700153383,
+     "lowo_pct": 22.81727061781769
+    },
+    {
+     "cell_id": "sp-f16-1792x128x12800",
+     "arm": "s8",
+     "meas_pct": -24.4102,
+     "fit_pct": 50.92918174439163,
+     "lowo_pct": 52.62910601449733
+    },
+    {
+     "cell_id": "sp-f16-3072x128x15360",
+     "arm": "s2",
+     "meas_pct": 5.6108,
+     "fit_pct": 12.431767546263742,
+     "lowo_pct": 12.384524541570622
+    },
+    {
+     "cell_id": "sp-f16-3072x128x15360",
+     "arm": "s4",
+     "meas_pct": 18.0273,
+     "fit_pct": 26.404610077307556,
+     "lowo_pct": 25.941061157939338
+    },
+    {
+     "cell_id": "sp-f16-3072x128x15360",
+     "arm": "s8",
+     "meas_pct": 95.7256,
+     "fit_pct": 55.54158666383818,
+     "lowo_pct": 54.37402137313021
+    },
+    {
+     "cell_id": "sp-f16-4608x128x9216",
+     "arm": "s2",
+     "meas_pct": 9.4934,
+     "fit_pct": 10.833964613576956,
+     "lowo_pct": 8.07184283895442
+    },
+    {
+     "cell_id": "sp-f16-4608x128x9216",
+     "arm": "s4",
+     "meas_pct": 11.7982,
+     "fit_pct": 26.017031380974476,
+     "lowo_pct": 20.31085940421694
+    },
+    {
+     "cell_id": "sp-f16-4608x128x9216",
+     "arm": "s8",
+     "meas_pct": 60.9028,
+     "fit_pct": 58.423367241505545,
+     "lowo_pct": 44.78478412507915
+    },
+    {
+     "cell_id": "sp-f16-4608x128x18432",
+     "arm": "s2",
+     "meas_pct": 9.2594,
+     "fit_pct": 12.04945397235011,
+     "lowo_pct": 13.101411164754918
+    },
+    {
+     "cell_id": "sp-f16-4608x128x18432",
+     "arm": "s4",
+     "meas_pct": 9.6993,
+     "fit_pct": 25.613676102991352,
+     "lowo_pct": 30.09049944164539
+    },
+    {
+     "cell_id": "sp-f16-4608x128x18432",
+     "arm": "s8",
+     "meas_pct": 53.3424,
+     "fit_pct": 53.768496501400996,
+     "lowo_pct": 64.04931375081406
+    },
+    {
+     "cell_id": "sp-f16-6144x64x10752",
+     "arm": "s2",
+     "meas_pct": 82.7481,
+     "fit_pct": 8.247022566521679,
+     "lowo_pct": 8.04333845314161
+    },
+    {
+     "cell_id": "sp-f16-6144x64x10752",
+     "arm": "s4",
+     "meas_pct": 84.1232,
+     "fit_pct": 21.329873333828047,
+     "lowo_pct": 20.492247464719615
+    },
+    {
+     "cell_id": "sp-f16-6144x64x10752",
+     "arm": "s8",
+     "meas_pct": 98.8851,
+     "fit_pct": 48.500321135823654,
+     "lowo_pct": 46.46071618905994
+    }
+   ]
+  },
+  "structure": {
+   "constants": {
+    "split_wg_cost": 0.05634284188226399,
+    "launch_us": 7.711979334701233e-28,
+    "reduce_eff": 0.37542163336395384
+   },
+   "cost": 83.09897132319242,
+   "n_cells": 15,
+   "n_weights": 5,
+   "identification_local_nominal": {
+    "split_wg_cost": {
+     "value": 0.05634284188226399,
+     "se_local_nominal": 0.01398378303987996,
+     "se_over_bound_width": 0.00699189151993998,
+     "max_abs_corr": 0.9069066509637325,
+     "corr_partner": "reduce_eff",
+     "at_bound": ""
+    },
+    "launch_us": {
+     "value": 7.711979334701233e-28,
+     "se_local_nominal": 6.114782414870503,
+     "se_over_bound_width": 0.030573912074352515,
+     "max_abs_corr": 0.6630970520186676,
+     "corr_partner": "reduce_eff",
+     "at_bound": "lower"
+    },
+    "reduce_eff": {
+     "value": 0.37542163336395384,
+     "se_local_nominal": 0.3875014339550786,
+     "se_over_bound_width": 0.019375071697753928,
+     "max_abs_corr": 0.9069066509637379,
+     "corr_partner": "split_wg_cost",
+     "at_bound": ""
+    }
+   },
+   "in_sample": {
+    "n": 15,
+    "med_abs_log": 0.1366863895104103,
+    "zero": 0.2798488325401324,
+    "spearman": 0.35357142857142854,
+    "median_signed_log": 0.025392009222562954
+   },
+   "lowo": {
+    "n": 15,
+    "med_abs_log": 0.17048737156238167,
+    "zero": 0.2798488325401324,
+    "spearman": 0.28571428571428564,
+    "median_signed_log": 0.06209856556382861
+   },
+   "lowo_per_problem": {
+    "n_problems": 5,
+    "med_abs_log": 0.07338343448671465,
+    "zero": 0.16574576765112015
+   },
+   "base_vector_unfitted": {
+    "n": 15,
+    "med_abs_log": 0.2294609213342636,
+    "zero": 0.2798488325401324,
+    "spearman": 0.08928571428571427,
+    "median_signed_log": 0.0061264378892693155
+   },
+   "trace_heldout": {
+    "I0": {
+     "value": 8191.99999999998,
+     "max_dlog_at_perturbation": 6.293003380164475e-05,
+     "source": "ID triple: graph/graph-mag-constants.json (ID set only, other constants at priors)"
+    },
+    "kappa_camp": {
+     "value": 0.1694312557797646,
+     "max_dlog_at_perturbation": 0.01631439030439219,
+     "source": "ID triple: graph/graph-mag-constants.json (ID set only, other constants at priors)"
+    },
+    "kappa_reuse": {
+     "value": 5.265317889528001e-48,
+     "max_dlog_at_perturbation": 0.01040475662125906,
+     "source": "section-2 LOCO:option_b fold (graph/eval/graph-mag-predictions.json): refit with the triple pinned on the other families, option_b problems purged"
+    },
+    "launch_us": {
+     "value": 7.711979334701233e-28,
+     "max_dlog_at_perturbation": 3.667281198627137e-05,
+     "source": "split fit on the split cells (this step)"
+    },
+    "reduce_eff": {
+     "value": 0.37542163336395384,
+     "max_dlog_at_perturbation": 0.01584962600976003,
+     "source": "split fit on the split cells (this step)"
+    },
+    "rho0": {
+     "value": 2.31631982559553,
+     "max_dlog_at_perturbation": 0.01482350630906304,
+     "source": "ID triple: graph/graph-mag-constants.json (ID set only, other constants at priors)"
+    },
+    "split_wg_cost": {
+     "value": 0.05634284188226399,
+     "max_dlog_at_perturbation": 0.11964634410357688,
+     "source": "split fit on the split cells (this step)"
+    }
+   },
+   "rows": [
+    {
+     "cell_id": "sp-f16-1792x128x12800",
+     "arm": "s2",
+     "meas_pct": -20.9751,
+     "fit_pct": 9.90241535674639,
+     "lowo_pct": 10.075739351933853
+    },
+    {
+     "cell_id": "sp-f16-1792x128x12800",
+     "arm": "s4",
+     "meas_pct": -27.1442,
+     "fit_pct": 22.27518850815223,
+     "lowo_pct": 23.01707218190505
+    },
+    {
+     "cell_id": "sp-f16-1792x128x12800",
+     "arm": "s8",
+     "meas_pct": -24.4102,
+     "fit_pct": 51.309676738299046,
+     "lowo_pct": 53.11176451654529
+    },
+    {
+     "cell_id": "sp-f16-3072x128x15360",
+     "arm": "s2",
+     "meas_pct": 5.6108,
+     "fit_pct": 12.42715716045538,
+     "lowo_pct": 12.376990352155968
+    },
+    {
+     "cell_id": "sp-f16-3072x128x15360",
+     "arm": "s4",
+     "meas_pct": 18.0273,
+     "fit_pct": 26.505195597052673,
+     "lowo_pct": 26.051580865509987
+    },
+    {
+     "cell_id": "sp-f16-3072x128x15360",
+     "arm": "s8",
+     "meas_pct": 95.7256,
+     "fit_pct": 55.793065488553076,
+     "lowo_pct": 54.66480799720526
+    },
+    {
+     "cell_id": "sp-f16-4608x128x9216",
+     "arm": "s2",
+     "meas_pct": 9.4934,
+     "fit_pct": 10.717383678993645,
+     "lowo_pct": 8.071843104868947
+    },
+    {
+     "cell_id": "sp-f16-4608x128x9216",
+     "arm": "s4",
+     "meas_pct": 11.7982,
+     "fit_pct": 25.87278834107304,
+     "lowo_pct": 20.310860201983445
+    },
+    {
+     "cell_id": "sp-f16-4608x128x9216",
+     "arm": "s8",
+     "meas_pct": 60.9028,
+     "fit_pct": 58.111866456252024,
+     "lowo_pct": 44.784785986561
+    },
+    {
+     "cell_id": "sp-f16-4608x128x18432",
+     "arm": "s2",
+     "meas_pct": 9.2594,
+     "fit_pct": 12.069238444678895,
+     "lowo_pct": 13.101411163758215
+    },
+    {
+     "cell_id": "sp-f16-4608x128x18432",
+     "arm": "s4",
+     "meas_pct": 9.6993,
+     "fit_pct": 25.76679714083263,
+     "lowo_pct": 30.090499438654483
+    },
+    {
+     "cell_id": "sp-f16-4608x128x18432",
+     "arm": "s8",
+     "meas_pct": 53.3424,
+     "fit_pct": 54.14031084843912,
+     "lowo_pct": 64.04931374383504
+    },
+    {
+     "cell_id": "sp-f16-6144x64x10752",
+     "arm": "s2",
+     "meas_pct": 82.7481,
+     "fit_pct": 8.080181154341524,
+     "lowo_pct": 7.825396705152523
+    },
+    {
+     "cell_id": "sp-f16-6144x64x10752",
+     "arm": "s4",
+     "meas_pct": 84.1232,
+     "fit_pct": 21.06617143674087,
+     "lowo_pct": 20.04309290666407
+    },
+    {
+     "cell_id": "sp-f16-6144x64x10752",
+     "arm": "s8",
+     "meas_pct": 98.8851,
+     "fit_pct": 47.87742930157183,
+     "lowo_pct": 45.40960967833858
+    }
+   ]
+  }
+ }
+}

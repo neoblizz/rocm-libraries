@@ -1,0 +1,1052 @@
+{
+ "schema": "polymorphic-tensile/graph-mag-split-frozen/1",
+ "session": "graph-mag",
+ "model_commit_parent": "46a7d98a2c91422efe593f042f9989ef2cb1e2aa",
+ "inputs": {
+  "split_set": {
+   "path": "data/graph_mag_split_set_gfx1201.csv",
+   "sha256": "4378a248f08a74beb0eb3ffb0dee8af5e648f149f893550260a804ceebdf4c45"
+  },
+  "probe": {
+   "path": "data/graph_mag_split_probe_gfx1201.csv",
+   "sha256": "cf935a3342d73a8742a2b790f6ba30693ddb09135196ccd072337958cba33ec2"
+  },
+  "constants_v2": {
+   "path": "graph/constants-v2.json",
+   "sha256": "dc3b469b4916b78edb65e606aa04bde34e221b439a43405665e2d7bf4d89272e"
+  },
+  "id_constants": {
+   "path": "graph/graph-mag-constants.json",
+   "sha256": "bc4df1a6c453af0950875faa41295d8af9bed62b0328b17063e04f64a3a84c80"
+  },
+  "graph_core": {
+   "path": "tools/graph_core.py",
+   "sha256": "61c1f1ba0f7abad7347a42c94328b5e57d371c35d326a90832730c0ceffcb8d9"
+  },
+  "graph_mag_split": {
+   "path": "tools/graph_mag_split.py",
+   "sha256": "f1ab20c5d84ef749997622f2d57c2caf62c2ca3d65a932c8a123e6e5a7708e25"
+  }
+ },
+ "edits": {
+  "uso1": "add_node(USO,mode=1)",
+  "s2": "add_node(USO,mode=1);add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+  "s4": "add_node(USO,mode=1);add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+  "s8": "add_node(USO,mode=1);add_node(SummationSplit,g=8,GSUC=0,GA=2)"
+ },
+ "models": {
+  "E0": "graph-v2 as is (REDUCTION_TRAFFIC = 2*g*M*N*4 B at DRAM bandwidth)",
+  "E1": "reduction-tier edit [H]: REDUCTION_TRAFFIC = 0 while the split workspace g*M*N*4*batch <= L2 (8 MiB on gfx1201), DRAM-priced beyond (graph/edits/graph-mag-split-tier.json)"
+ },
+ "anchored_rule": "the anchored price is price(base, edited, k, base_us=T_base) with T_base = the measured base-arm mean (graph_mag_split.py score), this code and these constants; frozen here as a function",
+ "hypotheses": {
+  "H-tier": "the largest per-doubling log increment of T(sG) over T(sG/2) (s1 = uso1) is at l2_onset_g; with no onset (1792x128) no doubling adds more than 10%",
+  "H-g8": "the largest per-doubling increment is at G = 8 for every problem (the phase-1 rows' g=4 -> 8 step is a property of g)",
+  "K-scaling": "4608x128 at K = 18432 vs 9216: the cliff increment in us is equal under H-tier (a workspace cost) and doubles under a main-loop cost",
+  "N-halving": "6144x64 vs 6144x128: H-tier moves the onset from 4 to 8; H-g8 keeps 8"
+ },
+ "cells": [
+  {
+   "cell_id": "sp-f16-1792x128x12800",
+   "M": 1792,
+   "N": 128,
+   "K": 12800,
+   "pin": 10435,
+   "l2_onset_g": 0,
+   "arms": {
+    "uso1": {
+     "edit": "add_node(USO,mode=1)",
+     "structure_pct": {
+      "phase1_calibrated/E0": 3.415707,
+      "phase1_calibrated/E1": 3.415707,
+      "id_triple/E0": 0.498331,
+      "id_triple/E1": 0.498331
+     },
+     "terms": {
+      "phase1_calibrated/E0": {
+       "CHANNEL_CAMPING": 0.056259,
+       "SHARED_OPERAND_REUSE": -0.022672
+      },
+      "phase1_calibrated/E1": {
+       "CHANNEL_CAMPING": 0.056259,
+       "SHARED_OPERAND_REUSE": -0.022672
+      },
+      "id_triple/E0": {
+       "CHANNEL_CAMPING": 0.020111,
+       "SHARED_OPERAND_REUSE": -0.01514
+      },
+      "id_triple/E1": {
+       "CHANNEL_CAMPING": 0.020111,
+       "SHARED_OPERAND_REUSE": -0.01514
+      }
+     },
+     "t_est_us": 110.738
+    },
+    "s2": {
+     "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+     "structure_pct": {
+      "phase1_calibrated/E0": 12.383772,
+      "phase1_calibrated/E1": 6.850685,
+      "id_triple/E0": 9.16762,
+      "id_triple/E1": 3.792876
+     },
+     "terms": {
+      "phase1_calibrated/E0": {
+       "CHANNEL_CAMPING": 0.056923,
+       "SHARED_OPERAND_REUSE": -0.022672,
+       "REDUCTION_TRAFFIC": 0.050487,
+       "SPLIT_OVERHEAD": 0.032012
+      },
+      "phase1_calibrated/E1": {
+       "CHANNEL_CAMPING": 0.056923,
+       "SHARED_OPERAND_REUSE": -0.022672,
+       "SPLIT_OVERHEAD": 0.032012
+      },
+      "id_triple/E0": {
+       "CHANNEL_CAMPING": 0.020356,
+       "SHARED_OPERAND_REUSE": -0.01514,
+       "REDUCTION_TRAFFIC": 0.050487,
+       "SPLIT_OVERHEAD": 0.032012
+      },
+      "id_triple/E1": {
+       "CHANNEL_CAMPING": 0.020356,
+       "SHARED_OPERAND_REUSE": -0.01514,
+       "SPLIT_OVERHEAD": 0.032012
+      }
+     },
+     "t_est_us": 110.738
+    },
+    "s4": {
+     "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+     "structure_pct": {
+      "phase1_calibrated/E0": 20.72606,
+      "phase1_calibrated/E1": 9.39625,
+      "id_triple/E0": 20.118579,
+      "id_triple/E1": 8.84578
+     },
+     "terms": {
+      "phase1_calibrated/E0": {
+       "CHANNEL_CAMPING": 0.019363,
+       "SHARED_OPERAND_REUSE": -0.022672,
+       "REDUCTION_TRAFFIC": 0.098547,
+       "SPLIT_OVERHEAD": 0.093116
+      },
+      "phase1_calibrated/E1": {
+       "CHANNEL_CAMPING": 0.019363,
+       "SHARED_OPERAND_REUSE": -0.022672,
+       "SPLIT_OVERHEAD": 0.093116
+      },
+      "id_triple/E0": {
+       "CHANNEL_CAMPING": 0.006787,
+       "SHARED_OPERAND_REUSE": -0.01514,
+       "REDUCTION_TRAFFIC": 0.098547,
+       "SPLIT_OVERHEAD": 0.093116
+      },
+      "id_triple/E1": {
+       "CHANNEL_CAMPING": 0.006787,
+       "SHARED_OPERAND_REUSE": -0.01514,
+       "SPLIT_OVERHEAD": 0.093116
+      }
+     },
+     "t_est_us": 110.738
+    },
+    "s8": {
+     "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=8,GSUC=0,GA=2)",
+     "structure_pct": {
+      "phase1_calibrated/E0": 47.719619,
+      "phase1_calibrated/E1": 22.372239,
+      "id_triple/E0": 46.970758,
+      "id_triple/E1": 21.751875
+     },
+     "terms": {
+      "phase1_calibrated/E0": {
+       "CHANNEL_CAMPING": 0.019421,
+       "SHARED_OPERAND_REUSE": -0.022672,
+       "REDUCTION_TRAFFIC": 0.188248,
+       "SPLIT_OVERHEAD": 0.205148
+      },
+      "phase1_calibrated/E1": {
+       "CHANNEL_CAMPING": 0.019421,
+       "SHARED_OPERAND_REUSE": -0.022672,
+       "SPLIT_OVERHEAD": 0.205148
+      },
+      "id_triple/E0": {
+       "CHANNEL_CAMPING": 0.006807,
+       "SHARED_OPERAND_REUSE": -0.01514,
+       "REDUCTION_TRAFFIC": 0.188248,
+       "SPLIT_OVERHEAD": 0.205148
+      },
+      "id_triple/E1": {
+       "CHANNEL_CAMPING": 0.006807,
+       "SHARED_OPERAND_REUSE": -0.01514,
+       "SPLIT_OVERHEAD": 0.205148
+      }
+     },
+     "t_est_us": 110.738
+    }
+   }
+  },
+  {
+   "cell_id": "sp-f16-3072x128x15360",
+   "M": 3072,
+   "N": 128,
+   "K": 15360,
+   "pin": 10472,
+   "l2_onset_g": 8,
+   "arms": {
+    "uso1": {
+     "edit": "add_node(USO,mode=1)",
+     "structure_pct": {
+      "phase1_calibrated/E0": 10.875587,
+      "phase1_calibrated/E1": 10.875587,
+      "id_triple/E0": 3.094708,
+      "id_triple/E1": 3.094708
+     },
+     "terms": {
+      "phase1_calibrated/E0": {
+       "CHANNEL_CAMPING": 0.125976,
+       "SHARED_OPERAND_REUSE": -0.022738
+      },
+      "phase1_calibrated/E1": {
+       "CHANNEL_CAMPING": 0.125976,
+       "SHARED_OPERAND_REUSE": -0.022738
+      },
+      "id_triple/E0": {
+       "CHANNEL_CAMPING": 0.045111,
+       "SHARED_OPERAND_REUSE": -0.014633
+      },
+      "id_triple/E1": {
+       "CHANNEL_CAMPING": 0.045111,
+       "SHARED_OPERAND_REUSE": -0.014633
+      }
+     },
+     "t_est_us": 221.184
+    },
+    "s2": {
+     "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+     "structure_pct": {
+      "phase1_calibrated/E0": 19.777526,
+      "phase1_calibrated/E1": 14.68061,
+      "id_triple/E0": 11.253186,
+      "id_triple/E1": 6.519008
+     },
+     "terms": {
+      "phase1_calibrated/E0": {
+       "CHANNEL_CAMPING": 0.127707,
+       "SHARED_OPERAND_REUSE": -0.022738,
+       "REDUCTION_TRAFFIC": 0.043485,
+       "SPLIT_OVERHEAD": 0.032012
+      },
+      "phase1_calibrated/E1": {
+       "CHANNEL_CAMPING": 0.127707,
+       "SHARED_OPERAND_REUSE": -0.022738,
+       "SPLIT_OVERHEAD": 0.032012
+      },
+      "id_triple/E0": {
+       "CHANNEL_CAMPING": 0.045775,
+       "SHARED_OPERAND_REUSE": -0.014633,
+       "REDUCTION_TRAFFIC": 0.043485,
+       "SPLIT_OVERHEAD": 0.032012
+      },
+      "id_triple/E1": {
+       "CHANNEL_CAMPING": 0.045775,
+       "SHARED_OPERAND_REUSE": -0.014633,
+       "SPLIT_OVERHEAD": 0.032012
+      }
+     },
+     "t_est_us": 221.184
+    },
+    "s4": {
+     "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+     "structure_pct": {
+      "phase1_calibrated/E0": 32.860001,
+      "phase1_calibrated/E1": 22.014286,
+      "id_triple/E0": 23.337492,
+      "id_triple/E1": 13.269125
+     },
+     "terms": {
+      "phase1_calibrated/E0": {
+       "CHANNEL_CAMPING": 0.12859,
+       "SHARED_OPERAND_REUSE": -0.022738,
+       "REDUCTION_TRAFFIC": 0.085158,
+       "SPLIT_OVERHEAD": 0.093116
+      },
+      "phase1_calibrated/E1": {
+       "CHANNEL_CAMPING": 0.12859,
+       "SHARED_OPERAND_REUSE": -0.022738,
+       "SPLIT_OVERHEAD": 0.093116
+      },
+      "id_triple/E0": {
+       "CHANNEL_CAMPING": 0.046114,
+       "SHARED_OPERAND_REUSE": -0.014633,
+       "REDUCTION_TRAFFIC": 0.085158,
+       "SPLIT_OVERHEAD": 0.093116
+      },
+      "id_triple/E1": {
+       "CHANNEL_CAMPING": 0.046114,
+       "SHARED_OPERAND_REUSE": -0.014633,
+       "SPLIT_OVERHEAD": 0.093116
+      }
+     },
+     "t_est_us": 221.184
+    },
+    "s8": {
+     "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=8,GSUC=0,GA=2)",
+     "structure_pct": {
+      "phase1_calibrated/E0": 60.813642,
+      "phase1_calibrated/E1": 60.813642,
+      "id_triple/E0": 49.246601,
+      "id_triple/E1": 49.246601
+     },
+     "terms": {
+      "phase1_calibrated/E0": {
+       "CHANNEL_CAMPING": 0.129036,
+       "SHARED_OPERAND_REUSE": -0.022738,
+       "REDUCTION_TRAFFIC": 0.163629,
+       "SPLIT_OVERHEAD": 0.205148
+      },
+      "phase1_calibrated/E1": {
+       "CHANNEL_CAMPING": 0.129036,
+       "SHARED_OPERAND_REUSE": -0.022738,
+       "REDUCTION_TRAFFIC": 0.163629,
+       "SPLIT_OVERHEAD": 0.205148
+      },
+      "id_triple/E0": {
+       "CHANNEL_CAMPING": 0.046286,
+       "SHARED_OPERAND_REUSE": -0.014633,
+       "REDUCTION_TRAFFIC": 0.163629,
+       "SPLIT_OVERHEAD": 0.205148
+      },
+      "id_triple/E1": {
+       "CHANNEL_CAMPING": 0.046286,
+       "SHARED_OPERAND_REUSE": -0.014633,
+       "REDUCTION_TRAFFIC": 0.163629,
+       "SPLIT_OVERHEAD": 0.205148
+      }
+     },
+     "t_est_us": 221.184
+    }
+   }
+  },
+  {
+   "cell_id": "sp-f16-4608x128x9216",
+   "M": 4608,
+   "N": 128,
+   "K": 9216,
+   "pin": 10434,
+   "l2_onset_g": 4,
+   "arms": {
+    "uso1": {
+     "edit": "add_node(USO,mode=1)",
+     "structure_pct": {
+      "phase1_calibrated/E0": 1.416446,
+      "phase1_calibrated/E1": 1.416446,
+      "id_triple/E0": -0.814006,
+      "id_triple/E1": -0.814006
+     },
+     "terms": {
+      "phase1_calibrated/E0": {
+       "CHANNEL_CAMPING": 0.056589,
+       "SHARED_OPERAND_REUSE": -0.042523
+      },
+      "phase1_calibrated/E1": {
+       "CHANNEL_CAMPING": 0.056589,
+       "SHARED_OPERAND_REUSE": -0.042523
+      },
+      "id_triple/E0": {
+       "CHANNEL_CAMPING": 0.019295,
+       "SHARED_OPERAND_REUSE": -0.027468
+      },
+      "id_triple/E1": {
+       "CHANNEL_CAMPING": 0.019295,
+       "SHARED_OPERAND_REUSE": -0.027468
+      }
+     },
+     "t_est_us": 197.486
+    },
+    "s2": {
+     "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+     "structure_pct": {
+      "phase1_calibrated/E0": 12.552457,
+      "phase1_calibrated/E1": 4.732435,
+      "id_triple/E0": 10.065538,
+      "id_triple/E1": 2.418304
+     },
+     "terms": {
+      "phase1_calibrated/E0": {
+       "CHANNEL_CAMPING": 0.05675,
+       "SHARED_OPERAND_REUSE": -0.042523,
+       "REDUCTION_TRAFFIC": 0.072011,
+       "SPLIT_OVERHEAD": 0.032012
+      },
+      "phase1_calibrated/E1": {
+       "CHANNEL_CAMPING": 0.05675,
+       "SHARED_OPERAND_REUSE": -0.042523,
+       "SPLIT_OVERHEAD": 0.032012
+      },
+      "id_triple/E0": {
+       "CHANNEL_CAMPING": 0.019352,
+       "SHARED_OPERAND_REUSE": -0.027468,
+       "REDUCTION_TRAFFIC": 0.072011,
+       "SPLIT_OVERHEAD": 0.032012
+      },
+      "id_triple/E1": {
+       "CHANNEL_CAMPING": 0.019352,
+       "SHARED_OPERAND_REUSE": -0.027468,
+       "SPLIT_OVERHEAD": 0.032012
+      }
+     },
+     "t_est_us": 197.486
+    },
+    "s4": {
+     "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+     "structure_pct": {
+      "phase1_calibrated/E0": 27.967484,
+      "phase1_calibrated/E1": 27.967484,
+      "id_triple/E0": 25.133365,
+      "id_triple/E1": 25.133365
+     },
+     "terms": {
+      "phase1_calibrated/E0": {
+       "CHANNEL_CAMPING": 0.056832,
+       "SHARED_OPERAND_REUSE": -0.042523,
+       "REDUCTION_TRAFFIC": 0.139182,
+       "SPLIT_OVERHEAD": 0.093116
+      },
+      "phase1_calibrated/E1": {
+       "CHANNEL_CAMPING": 0.056832,
+       "SHARED_OPERAND_REUSE": -0.042523,
+       "REDUCTION_TRAFFIC": 0.139182,
+       "SPLIT_OVERHEAD": 0.093116
+      },
+      "id_triple/E0": {
+       "CHANNEL_CAMPING": 0.019381,
+       "SHARED_OPERAND_REUSE": -0.027468,
+       "REDUCTION_TRAFFIC": 0.139182,
+       "SPLIT_OVERHEAD": 0.093116
+      },
+      "id_triple/E1": {
+       "CHANNEL_CAMPING": 0.019381,
+       "SHARED_OPERAND_REUSE": -0.027468,
+       "REDUCTION_TRAFFIC": 0.139182,
+       "SPLIT_OVERHEAD": 0.093116
+      }
+     },
+     "t_est_us": 197.486
+    },
+    "s8": {
+     "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=8,GSUC=0,GA=2)",
+     "structure_pct": {
+      "phase1_calibrated/E0": 61.742476,
+      "phase1_calibrated/E1": 61.742476,
+      "id_triple/E0": 58.15616,
+      "id_triple/E1": 58.15616
+     },
+     "terms": {
+      "phase1_calibrated/E0": {
+       "CHANNEL_CAMPING": 0.056873,
+       "SHARED_OPERAND_REUSE": -0.042523,
+       "REDUCTION_TRAFFIC": 0.261338,
+       "SPLIT_OVERHEAD": 0.205148
+      },
+      "phase1_calibrated/E1": {
+       "CHANNEL_CAMPING": 0.056873,
+       "SHARED_OPERAND_REUSE": -0.042523,
+       "REDUCTION_TRAFFIC": 0.261338,
+       "SPLIT_OVERHEAD": 0.205148
+      },
+      "id_triple/E0": {
+       "CHANNEL_CAMPING": 0.019395,
+       "SHARED_OPERAND_REUSE": -0.027468,
+       "REDUCTION_TRAFFIC": 0.261338,
+       "SPLIT_OVERHEAD": 0.205148
+      },
+      "id_triple/E1": {
+       "CHANNEL_CAMPING": 0.019395,
+       "SHARED_OPERAND_REUSE": -0.027468,
+       "REDUCTION_TRAFFIC": 0.261338,
+       "SPLIT_OVERHEAD": 0.205148
+      }
+     },
+     "t_est_us": 197.486
+    }
+   }
+  },
+  {
+   "cell_id": "sp-f16-4608x128x18432",
+   "M": 4608,
+   "N": 128,
+   "K": 18432,
+   "pin": 10434,
+   "l2_onset_g": 4,
+   "arms": {
+    "uso1": {
+     "edit": "add_node(USO,mode=1)",
+     "structure_pct": {
+      "phase1_calibrated/E0": 8.879818,
+      "phase1_calibrated/E1": 8.879818,
+      "id_triple/E0": 1.784741,
+      "id_triple/E1": 1.784741
+     },
+     "terms": {
+      "phase1_calibrated/E0": {
+       "CHANNEL_CAMPING": 0.127496,
+       "SHARED_OPERAND_REUSE": -0.042422
+      },
+      "phase1_calibrated/E1": {
+       "CHANNEL_CAMPING": 0.127496,
+       "SHARED_OPERAND_REUSE": -0.042422
+      },
+      "id_triple/E0": {
+       "CHANNEL_CAMPING": 0.044856,
+       "SHARED_OPERAND_REUSE": -0.027166
+      },
+      "id_triple/E1": {
+       "CHANNEL_CAMPING": 0.044856,
+       "SHARED_OPERAND_REUSE": -0.027166
+      }
+     },
+     "t_est_us": 392.338
+    },
+    "s2": {
+     "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+     "structure_pct": {
+      "phase1_calibrated/E0": 16.729383,
+      "phase1_calibrated/E1": 12.501151,
+      "id_triple/E0": 9.074763,
+      "id_triple/E1": 5.123802
+     },
+     "terms": {
+      "phase1_calibrated/E0": {
+       "CHANNEL_CAMPING": 0.128203,
+       "SHARED_OPERAND_REUSE": -0.042422,
+       "REDUCTION_TRAFFIC": 0.036895,
+       "SPLIT_OVERHEAD": 0.032012
+      },
+      "phase1_calibrated/E1": {
+       "CHANNEL_CAMPING": 0.128203,
+       "SHARED_OPERAND_REUSE": -0.042422,
+       "SPLIT_OVERHEAD": 0.032012
+      },
+      "id_triple/E0": {
+       "CHANNEL_CAMPING": 0.045123,
+       "SHARED_OPERAND_REUSE": -0.027166,
+       "REDUCTION_TRAFFIC": 0.036895,
+       "SPLIT_OVERHEAD": 0.032012
+      },
+      "id_triple/E1": {
+       "CHANNEL_CAMPING": 0.045123,
+       "SHARED_OPERAND_REUSE": -0.027166,
+       "SPLIT_OVERHEAD": 0.032012
+      }
+     },
+     "t_est_us": 392.338
+    },
+    "s4": {
+     "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+     "structure_pct": {
+      "phase1_calibrated/E0": 28.62493,
+      "phase1_calibrated/E1": 28.62493,
+      "id_triple/E0": 20.163587,
+      "id_triple/E1": 20.163587
+     },
+     "terms": {
+      "phase1_calibrated/E0": {
+       "CHANNEL_CAMPING": 0.12856,
+       "SHARED_OPERAND_REUSE": -0.042422,
+       "REDUCTION_TRAFFIC": 0.072477,
+       "SPLIT_OVERHEAD": 0.093116
+      },
+      "phase1_calibrated/E1": {
+       "CHANNEL_CAMPING": 0.12856,
+       "SHARED_OPERAND_REUSE": -0.042422,
+       "REDUCTION_TRAFFIC": 0.072477,
+       "SPLIT_OVERHEAD": 0.093116
+      },
+      "id_triple/E0": {
+       "CHANNEL_CAMPING": 0.045257,
+       "SHARED_OPERAND_REUSE": -0.027166,
+       "REDUCTION_TRAFFIC": 0.072477,
+       "SPLIT_OVERHEAD": 0.093116
+      },
+      "id_triple/E1": {
+       "CHANNEL_CAMPING": 0.045257,
+       "SHARED_OPERAND_REUSE": -0.027166,
+       "REDUCTION_TRAFFIC": 0.072477,
+       "SPLIT_OVERHEAD": 0.093116
+      }
+     },
+     "t_est_us": 392.338
+    },
+    "s8": {
+     "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=8,GSUC=0,GA=2)",
+     "structure_pct": {
+      "phase1_calibrated/E0": 53.959418,
+      "phase1_calibrated/E1": 53.959418,
+      "id_triple/E0": 43.815475,
+      "id_triple/E1": 43.815475
+     },
+     "terms": {
+      "phase1_calibrated/E0": {
+       "CHANNEL_CAMPING": 0.128739,
+       "SHARED_OPERAND_REUSE": -0.042422,
+       "REDUCTION_TRAFFIC": 0.140054,
+       "SPLIT_OVERHEAD": 0.205148
+      },
+      "phase1_calibrated/E1": {
+       "CHANNEL_CAMPING": 0.128739,
+       "SHARED_OPERAND_REUSE": -0.042422,
+       "REDUCTION_TRAFFIC": 0.140054,
+       "SPLIT_OVERHEAD": 0.205148
+      },
+      "id_triple/E0": {
+       "CHANNEL_CAMPING": 0.045325,
+       "SHARED_OPERAND_REUSE": -0.027166,
+       "REDUCTION_TRAFFIC": 0.140054,
+       "SPLIT_OVERHEAD": 0.205148
+      },
+      "id_triple/E1": {
+       "CHANNEL_CAMPING": 0.045325,
+       "SHARED_OPERAND_REUSE": -0.027166,
+       "REDUCTION_TRAFFIC": 0.140054,
+       "SPLIT_OVERHEAD": 0.205148
+      }
+     },
+     "t_est_us": 392.338
+    }
+   }
+  },
+  {
+   "cell_id": "sp-f16-6144x128x10752",
+   "M": 6144,
+   "N": 128,
+   "K": 10752,
+   "pin": 10434,
+   "l2_onset_g": 4,
+   "arms": {
+    "uso1": {
+     "edit": "add_node(USO,mode=1)",
+     "structure_pct": {
+      "phase1_calibrated/E0": -2.308363,
+      "phase1_calibrated/E1": -2.308363,
+      "id_triple/E0": -2.058095,
+      "id_triple/E1": -2.058095
+     },
+     "terms": {
+      "phase1_calibrated/E0": {
+       "CHANNEL_CAMPING": 0.019038,
+       "SHARED_OPERAND_REUSE": -0.042392
+      },
+      "phase1_calibrated/E1": {
+       "CHANNEL_CAMPING": 0.019038,
+       "SHARED_OPERAND_REUSE": -0.042392
+      },
+      "id_triple/E0": {
+       "CHANNEL_CAMPING": 0.006283,
+       "SHARED_OPERAND_REUSE": -0.027079
+      },
+      "id_triple/E1": {
+       "CHANNEL_CAMPING": 0.006283,
+       "SHARED_OPERAND_REUSE": -0.027079
+      }
+     },
+     "t_est_us": 304.567
+    },
+    "s2": {
+     "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+     "structure_pct": {
+      "phase1_calibrated/E0": 7.387881,
+      "phase1_calibrated/E1": 0.876001,
+      "id_triple/E0": 7.658367,
+      "id_triple/E1": 1.130084
+     },
+     "terms": {
+      "phase1_calibrated/E0": {
+       "CHANNEL_CAMPING": 0.019102,
+       "SHARED_OPERAND_REUSE": -0.042392,
+       "REDUCTION_TRAFFIC": 0.062555,
+       "SPLIT_OVERHEAD": 0.032012
+      },
+      "phase1_calibrated/E1": {
+       "CHANNEL_CAMPING": 0.019102,
+       "SHARED_OPERAND_REUSE": -0.042392,
+       "SPLIT_OVERHEAD": 0.032012
+      },
+      "id_triple/E0": {
+       "CHANNEL_CAMPING": 0.006305,
+       "SHARED_OPERAND_REUSE": -0.027079,
+       "REDUCTION_TRAFFIC": 0.062555,
+       "SPLIT_OVERHEAD": 0.032012
+      },
+      "id_triple/E1": {
+       "CHANNEL_CAMPING": 0.006305,
+       "SHARED_OPERAND_REUSE": -0.027079,
+       "SPLIT_OVERHEAD": 0.032012
+      }
+     },
+     "t_est_us": 304.567
+    },
+    "s4": {
+     "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+     "structure_pct": {
+      "phase1_calibrated/E0": 21.08044,
+      "phase1_calibrated/E1": 21.08044,
+      "id_triple/E0": 21.382795,
+      "id_triple/E1": 21.382795
+     },
+     "terms": {
+      "phase1_calibrated/E0": {
+       "CHANNEL_CAMPING": 0.019135,
+       "SHARED_OPERAND_REUSE": -0.042392,
+       "REDUCTION_TRAFFIC": 0.121427,
+       "SPLIT_OVERHEAD": 0.093116
+      },
+      "phase1_calibrated/E1": {
+       "CHANNEL_CAMPING": 0.019135,
+       "SHARED_OPERAND_REUSE": -0.042392,
+       "REDUCTION_TRAFFIC": 0.121427,
+       "SPLIT_OVERHEAD": 0.093116
+      },
+      "id_triple/E0": {
+       "CHANNEL_CAMPING": 0.006315,
+       "SHARED_OPERAND_REUSE": -0.027079,
+       "REDUCTION_TRAFFIC": 0.121427,
+       "SPLIT_OVERHEAD": 0.093116
+      },
+      "id_triple/E1": {
+       "CHANNEL_CAMPING": 0.006315,
+       "SHARED_OPERAND_REUSE": -0.027079,
+       "REDUCTION_TRAFFIC": 0.121427,
+       "SPLIT_OVERHEAD": 0.093116
+      }
+     },
+     "t_est_us": 304.567
+    },
+    "s8": {
+     "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=8,GSUC=0,GA=2)",
+     "structure_pct": {
+      "phase1_calibrated/E0": 50.922992,
+      "phase1_calibrated/E1": 50.922992,
+      "id_triple/E0": 51.298232,
+      "id_triple/E1": 51.298232
+     },
+     "terms": {
+      "phase1_calibrated/E0": {
+       "CHANNEL_CAMPING": 0.019151,
+       "SHARED_OPERAND_REUSE": -0.042392,
+       "REDUCTION_TRAFFIC": 0.229693,
+       "SPLIT_OVERHEAD": 0.205148
+      },
+      "phase1_calibrated/E1": {
+       "CHANNEL_CAMPING": 0.019151,
+       "SHARED_OPERAND_REUSE": -0.042392,
+       "REDUCTION_TRAFFIC": 0.229693,
+       "SPLIT_OVERHEAD": 0.205148
+      },
+      "id_triple/E0": {
+       "CHANNEL_CAMPING": 0.006321,
+       "SHARED_OPERAND_REUSE": -0.027079,
+       "REDUCTION_TRAFFIC": 0.229693,
+       "SPLIT_OVERHEAD": 0.205148
+      },
+      "id_triple/E1": {
+       "CHANNEL_CAMPING": 0.006321,
+       "SHARED_OPERAND_REUSE": -0.027079,
+       "REDUCTION_TRAFFIC": 0.229693,
+       "SPLIT_OVERHEAD": 0.205148
+      }
+     },
+     "t_est_us": 304.567
+    }
+   }
+  },
+  {
+   "cell_id": "sp-f16-9216x128x12800",
+   "M": 9216,
+   "N": 128,
+   "K": 12800,
+   "pin": 10434,
+   "l2_onset_g": 2,
+   "arms": {
+    "uso1": {
+     "edit": "add_node(USO,mode=1)",
+     "structure_pct": {
+      "phase1_calibrated/E0": -2.30383,
+      "phase1_calibrated/E1": -2.30383,
+      "id_triple/E0": -2.029801,
+      "id_triple/E1": -2.029801
+     },
+     "terms": {
+      "phase1_calibrated/E0": {
+       "CHANNEL_CAMPING": 0.018949,
+       "SHARED_OPERAND_REUSE": -0.042257
+      },
+      "phase1_calibrated/E1": {
+       "CHANNEL_CAMPING": 0.018949,
+       "SHARED_OPERAND_REUSE": -0.042257
+      },
+      "id_triple/E0": {
+       "CHANNEL_CAMPING": 0.00618,
+       "SHARED_OPERAND_REUSE": -0.026687
+      },
+      "id_triple/E1": {
+       "CHANNEL_CAMPING": 0.00618,
+       "SHARED_OPERAND_REUSE": -0.026687
+      }
+     },
+     "t_est_us": 539.209
+    },
+    "s2": {
+     "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+     "structure_pct": {
+      "phase1_calibrated/E0": 6.399619,
+      "phase1_calibrated/E1": 6.399619,
+      "id_triple/E0": 6.692493,
+      "id_triple/E1": 6.692493
+     },
+     "terms": {
+      "phase1_calibrated/E0": {
+       "CHANNEL_CAMPING": 0.019027,
+       "SHARED_OPERAND_REUSE": -0.042257,
+       "REDUCTION_TRAFFIC": 0.05325,
+       "SPLIT_OVERHEAD": 0.032012
+      },
+      "phase1_calibrated/E1": {
+       "CHANNEL_CAMPING": 0.019027,
+       "SHARED_OPERAND_REUSE": -0.042257,
+       "REDUCTION_TRAFFIC": 0.05325,
+       "SPLIT_OVERHEAD": 0.032012
+      },
+      "id_triple/E0": {
+       "CHANNEL_CAMPING": 0.006206,
+       "SHARED_OPERAND_REUSE": -0.026687,
+       "REDUCTION_TRAFFIC": 0.05325,
+       "SPLIT_OVERHEAD": 0.032012
+      },
+      "id_triple/E1": {
+       "CHANNEL_CAMPING": 0.006206,
+       "SHARED_OPERAND_REUSE": -0.026687,
+       "REDUCTION_TRAFFIC": 0.05325,
+       "SPLIT_OVERHEAD": 0.032012
+      }
+     },
+     "t_est_us": 539.209
+    },
+    "s4": {
+     "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+     "structure_pct": {
+      "phase1_calibrated/E0": 18.973701,
+      "phase1_calibrated/E1": 18.973701,
+      "id_triple/E0": 19.298056,
+      "id_triple/E1": 19.298056
+     },
+     "terms": {
+      "phase1_calibrated/E0": {
+       "CHANNEL_CAMPING": 0.019066,
+       "SHARED_OPERAND_REUSE": -0.042257,
+       "REDUCTION_TRAFFIC": 0.103807,
+       "SPLIT_OVERHEAD": 0.093116
+      },
+      "phase1_calibrated/E1": {
+       "CHANNEL_CAMPING": 0.019066,
+       "SHARED_OPERAND_REUSE": -0.042257,
+       "REDUCTION_TRAFFIC": 0.103807,
+       "SPLIT_OVERHEAD": 0.093116
+      },
+      "id_triple/E0": {
+       "CHANNEL_CAMPING": 0.006219,
+       "SHARED_OPERAND_REUSE": -0.026687,
+       "REDUCTION_TRAFFIC": 0.103807,
+       "SPLIT_OVERHEAD": 0.093116
+      },
+      "id_triple/E1": {
+       "CHANNEL_CAMPING": 0.006219,
+       "SHARED_OPERAND_REUSE": -0.026687,
+       "REDUCTION_TRAFFIC": 0.103807,
+       "SPLIT_OVERHEAD": 0.093116
+      }
+     },
+     "t_est_us": 539.209
+    },
+    "s8": {
+     "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=8,GSUC=0,GA=2)",
+     "structure_pct": {
+      "phase1_calibrated/E0": 46.202276,
+      "phase1_calibrated/E1": 46.202276,
+      "id_triple/E0": 46.599047,
+      "id_triple/E1": 46.599047
+     },
+     "terms": {
+      "phase1_calibrated/E0": {
+       "CHANNEL_CAMPING": 0.019085,
+       "SHARED_OPERAND_REUSE": -0.042257,
+       "REDUCTION_TRAFFIC": 0.197845,
+       "SPLIT_OVERHEAD": 0.205148
+      },
+      "phase1_calibrated/E1": {
+       "CHANNEL_CAMPING": 0.019085,
+       "SHARED_OPERAND_REUSE": -0.042257,
+       "REDUCTION_TRAFFIC": 0.197845,
+       "SPLIT_OVERHEAD": 0.205148
+      },
+      "id_triple/E0": {
+       "CHANNEL_CAMPING": 0.006225,
+       "SHARED_OPERAND_REUSE": -0.026687,
+       "REDUCTION_TRAFFIC": 0.197845,
+       "SPLIT_OVERHEAD": 0.205148
+      },
+      "id_triple/E1": {
+       "CHANNEL_CAMPING": 0.006225,
+       "SHARED_OPERAND_REUSE": -0.026687,
+       "REDUCTION_TRAFFIC": 0.197845,
+       "SPLIT_OVERHEAD": 0.205148
+      }
+     },
+     "t_est_us": 539.209
+    }
+   }
+  },
+  {
+   "cell_id": "sp-f16-6144x64x10752",
+   "M": 6144,
+   "N": 64,
+   "K": 10752,
+   "pin": 10514,
+   "l2_onset_g": 8,
+   "arms": {
+    "uso1": {
+     "edit": "add_node(USO,mode=1)",
+     "structure_pct": {
+      "phase1_calibrated/E0": -2.508151,
+      "phase1_calibrated/E1": -2.508151,
+      "id_triple/E0": -3.330835,
+      "id_triple/E1": -3.330835
+     },
+     "terms": {
+      "phase1_calibrated/E0": {
+       "CHANNEL_CAMPING": 0.020935,
+       "SHARED_OPERAND_REUSE": -0.046337
+      },
+      "phase1_calibrated/E1": {
+       "CHANNEL_CAMPING": 0.020935,
+       "SHARED_OPERAND_REUSE": -0.046337
+      },
+      "id_triple/E0": {
+       "CHANNEL_CAMPING": 0.010626,
+       "SHARED_OPERAND_REUSE": -0.044502
+      },
+      "id_triple/E1": {
+       "CHANNEL_CAMPING": 0.010626,
+       "SHARED_OPERAND_REUSE": -0.044502
+      }
+     },
+     "t_est_us": 299.739
+    },
+    "s2": {
+     "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+     "structure_pct": {
+      "phase1_calibrated/E0": 3.970123,
+      "phase1_calibrated/E1": 0.668548,
+      "id_triple/E0": 3.090099,
+      "id_triple/E1": -0.183531
+     },
+     "terms": {
+      "phase1_calibrated/E0": {
+       "CHANNEL_CAMPING": 0.020988,
+       "SHARED_OPERAND_REUSE": -0.046337,
+       "REDUCTION_TRAFFIC": 0.03227,
+       "SPLIT_OVERHEAD": 0.032012
+      },
+      "phase1_calibrated/E1": {
+       "CHANNEL_CAMPING": 0.020988,
+       "SHARED_OPERAND_REUSE": -0.046337,
+       "SPLIT_OVERHEAD": 0.032012
+      },
+      "id_triple/E0": {
+       "CHANNEL_CAMPING": 0.010653,
+       "SHARED_OPERAND_REUSE": -0.044502,
+       "REDUCTION_TRAFFIC": 0.03227,
+       "SPLIT_OVERHEAD": 0.032012
+      },
+      "id_triple/E1": {
+       "CHANNEL_CAMPING": 0.010653,
+       "SHARED_OPERAND_REUSE": -0.044502,
+       "SPLIT_OVERHEAD": 0.032012
+      }
+     },
+     "t_est_us": 299.739
+    },
+    "s4": {
+     "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+     "structure_pct": {
+      "phase1_calibrated/E0": 14.034003,
+      "phase1_calibrated/E1": 7.014597,
+      "id_triple/E0": 13.067254,
+      "id_triple/E1": 6.107357
+     },
+     "terms": {
+      "phase1_calibrated/E0": {
+       "CHANNEL_CAMPING": 0.021016,
+       "SHARED_OPERAND_REUSE": -0.046337,
+       "REDUCTION_TRAFFIC": 0.063531,
+       "SPLIT_OVERHEAD": 0.093116
+      },
+      "phase1_calibrated/E1": {
+       "CHANNEL_CAMPING": 0.021016,
+       "SHARED_OPERAND_REUSE": -0.046337,
+       "SPLIT_OVERHEAD": 0.093116
+      },
+      "id_triple/E0": {
+       "CHANNEL_CAMPING": 0.010667,
+       "SHARED_OPERAND_REUSE": -0.044502,
+       "REDUCTION_TRAFFIC": 0.063531,
+       "SPLIT_OVERHEAD": 0.093116
+      },
+      "id_triple/E1": {
+       "CHANNEL_CAMPING": 0.010667,
+       "SHARED_OPERAND_REUSE": -0.044502,
+       "SPLIT_OVERHEAD": 0.093116
+      }
+     },
+     "t_est_us": 299.739
+    },
+    "s8": {
+     "edit": "add_node(USO,mode=1);add_node(SummationSplit,g=8,GSUC=0,GA=2)",
+     "structure_pct": {
+      "phase1_calibrated/E0": 35.405904,
+      "phase1_calibrated/E1": 35.405904,
+      "id_triple/E0": 34.257136,
+      "id_triple/E1": 34.257136
+     },
+     "terms": {
+      "phase1_calibrated/E0": {
+       "CHANNEL_CAMPING": 0.021029,
+       "SHARED_OPERAND_REUSE": -0.046337,
+       "REDUCTION_TRAFFIC": 0.123267,
+       "SPLIT_OVERHEAD": 0.205148
+      },
+      "phase1_calibrated/E1": {
+       "CHANNEL_CAMPING": 0.021029,
+       "SHARED_OPERAND_REUSE": -0.046337,
+       "REDUCTION_TRAFFIC": 0.123267,
+       "SPLIT_OVERHEAD": 0.205148
+      },
+      "id_triple/E0": {
+       "CHANNEL_CAMPING": 0.010674,
+       "SHARED_OPERAND_REUSE": -0.044502,
+       "REDUCTION_TRAFFIC": 0.123267,
+       "SPLIT_OVERHEAD": 0.205148
+      },
+      "id_triple/E1": {
+       "CHANNEL_CAMPING": 0.010674,
+       "SHARED_OPERAND_REUSE": -0.044502,
+       "REDUCTION_TRAFFIC": 0.123267,
+       "SPLIT_OVERHEAD": 0.205148
+      }
+     },
+     "t_est_us": 299.739
+    }
+   }
+  }
+ ]
+}

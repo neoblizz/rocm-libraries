@@ -1,0 +1,668 @@
+{
+ "frozen": {
+  "path": "graph/edits/graph-mag-id-frozen.json",
+  "sha256": "d6ae55fd911618444ca7abc812b4f2077fbebf5a857c8dc6f2f61d9f3abc6c2b"
+ },
+ "cells": {
+  "path": "data/graph_mag_id_cells_gfx1201.csv",
+  "sha256": "cd8db31749c87407a27c22bada710b1365cd6c6a50a2fc3a80173305e05b5fde"
+ },
+ "arms": {
+  "phase1_calibrated/primary": {
+   "all": {
+    "n": 92,
+    "problems": 67,
+    "med_abs_log": 0.02448976011961476,
+    "zero_med_abs_log": 0.019543741684181482,
+    "within_one_floor": 0.22826086956521738,
+    "zero_within_one_floor": 0.31521739130434784,
+    "n_resolved": 43,
+    "sign_acc": 0.9534883720930233,
+    "median_signed_log_error": 0.003596881037240846,
+    "spearman": 0.4328864881631082
+   },
+   "rho_band": {
+    "compute": {
+     "n": 8,
+     "problems": 8,
+     "med_abs_log": 0.0035968810372408455,
+     "zero_med_abs_log": 0.0035478095596664675,
+     "within_one_floor": 1.0,
+     "zero_within_one_floor": 1.0,
+     "n_resolved": 0,
+     "sign_acc": null,
+     "median_signed_log_error": -0.0010817232249803776,
+     "spearman": 0.5952380952380953
+    },
+    "memory": {
+     "n": 51,
+     "problems": 32,
+     "med_abs_log": 0.04024160685166624,
+     "zero_med_abs_log": 0.03591139724893214,
+     "within_one_floor": 0.0784313725490196,
+     "zero_within_one_floor": 0.17647058823529413,
+     "n_resolved": 30,
+     "sign_acc": 0.9333333333333333,
+     "median_signed_log_error": 0.00831803543390603,
+     "spearman": 0.330791344462954
+    },
+    "transition": {
+     "n": 33,
+     "problems": 27,
+     "med_abs_log": 0.012004466713870728,
+     "zero_med_abs_log": 0.013345550664776913,
+     "within_one_floor": 0.2727272727272727,
+     "zero_within_one_floor": 0.36363636363636365,
+     "n_resolved": 13,
+     "sign_acc": 1.0,
+     "median_signed_log_error": 0.006395786867528903,
+     "spearman": 0.36296791443850274
+    }
+   },
+   "token_band": {
+    "t128": {
+     "n": 36,
+     "problems": 27,
+     "med_abs_log": 0.04502934390645716,
+     "zero_med_abs_log": 0.019587705211833156,
+     "within_one_floor": 0.08333333333333333,
+     "zero_within_one_floor": 0.2777777777777778,
+     "n_resolved": 17,
+     "sign_acc": 0.9411764705882353,
+     "median_signed_log_error": 0.022102723023624912,
+     "spearman": 0.1932037601279798
+    },
+    "t16": {
+     "n": 24,
+     "problems": 14,
+     "med_abs_log": 0.03541937696981842,
+     "zero_med_abs_log": 0.04982518466402325,
+     "within_one_floor": 0.08333333333333333,
+     "zero_within_one_floor": 0.125,
+     "n_resolved": 16,
+     "sign_acc": 0.9375,
+     "median_signed_log_error": -0.0025048300684601607,
+     "spearman": 0.6357507927773859
+    },
+    "t2048": {
+     "n": 8,
+     "problems": 8,
+     "med_abs_log": 0.0035968810372408455,
+     "zero_med_abs_log": 0.0035478095596664675,
+     "within_one_floor": 1.0,
+     "zero_within_one_floor": 1.0,
+     "n_resolved": 0,
+     "sign_acc": null,
+     "median_signed_log_error": -0.0010817232249803776,
+     "spearman": 0.5952380952380953
+    },
+    "t512": {
+     "n": 21,
+     "problems": 15,
+     "med_abs_log": 0.008992814403553817,
+     "zero_med_abs_log": 0.007687473048154142,
+     "within_one_floor": 0.38095238095238093,
+     "zero_within_one_floor": 0.38095238095238093,
+     "n_resolved": 9,
+     "sign_acc": 1.0,
+     "median_signed_log_error": 0.0009372790356175332,
+     "spearman": 0.5103896103896104
+    },
+    "t64": {
+     "n": 3,
+     "problems": 3,
+     "med_abs_log": 0.10363661689159702,
+     "zero_med_abs_log": 0.012194345820661145,
+     "within_one_floor": 0.0,
+     "zero_within_one_floor": 0.0,
+     "n_resolved": 1,
+     "sign_acc": 1.0,
+     "median_signed_log_error": 0.10363661689159703,
+     "spearman": null
+    }
+   },
+   "dtype": {
+    "bf16": {
+     "n": 5,
+     "problems": 5,
+     "med_abs_log": 0.04238225616638136,
+     "zero_med_abs_log": 0.019501932509388652,
+     "within_one_floor": 0.2,
+     "zero_within_one_floor": 0.2,
+     "n_resolved": 2,
+     "sign_acc": 1.0,
+     "median_signed_log_error": 0.04238225616638136,
+     "spearman": 0.09999999999999999
+    },
+    "bf8": {
+     "n": 4,
+     "problems": 4,
+     "med_abs_log": 0.08771437340812505,
+     "zero_med_abs_log": 0.06383687151125722,
+     "within_one_floor": 0.25,
+     "zero_within_one_floor": 0.25,
+     "n_resolved": 1,
+     "sign_acc": 0.0,
+     "median_signed_log_error": 0.008322186409294097,
+     "spearman": null
+    },
+    "f16": {
+     "n": 66,
+     "problems": 66,
+     "med_abs_log": 0.027695897421767222,
+     "zero_med_abs_log": 0.018890201919640373,
+     "within_one_floor": 0.21212121212121213,
+     "zero_within_one_floor": 0.30303030303030304,
+     "n_resolved": 33,
+     "sign_acc": 1.0,
+     "median_signed_log_error": 0.003596881037240846,
+     "spearman": 0.46060390988741934
+    },
+    "fp8": {
+     "n": 17,
+     "problems": 17,
+     "med_abs_log": 0.014954077213363334,
+     "zero_med_abs_log": 0.01377567814106516,
+     "within_one_floor": 0.29411764705882354,
+     "zero_within_one_floor": 0.4117647058823529,
+     "n_resolved": 7,
+     "sign_acc": 0.8571428571428571,
+     "median_signed_log_error": 0.0009372790356175332,
+     "spearman": 0.5612745098039216
+    }
+   }
+  },
+  "priors/primary": {
+   "all": {
+    "n": 92,
+    "problems": 67,
+    "med_abs_log": 0.03293762760719912,
+    "zero_med_abs_log": 0.019543741684181482,
+    "within_one_floor": 0.2608695652173913,
+    "zero_within_one_floor": 0.31521739130434784,
+    "n_resolved": 43,
+    "sign_acc": 0.9069767441860465,
+    "median_signed_log_error": 0.007659388644214357,
+    "spearman": 0.4151523791745177
+   },
+   "rho_band": {
+    "compute": {
+     "n": 8,
+     "problems": 8,
+     "med_abs_log": 0.0036368329697990423,
+     "zero_med_abs_log": 0.0035478095596664675,
+     "within_one_floor": 1.0,
+     "zero_within_one_floor": 1.0,
+     "n_resolved": 0,
+     "sign_acc": null,
+     "median_signed_log_error": -0.0011229161353811593,
+     "spearman": -0.07142857142857144
+    },
+    "memory": {
+     "n": 51,
+     "problems": 32,
+     "med_abs_log": 0.07875168491565075,
+     "zero_med_abs_log": 0.03591139724893214,
+     "within_one_floor": 0.17647058823529413,
+     "zero_within_one_floor": 0.17647058823529413,
+     "n_resolved": 30,
+     "sign_acc": 0.9,
+     "median_signed_log_error": 0.04294178149669747,
+     "spearman": 0.2502265519268713
+    },
+    "transition": {
+     "n": 33,
+     "problems": 27,
+     "med_abs_log": 0.019049384571166346,
+     "zero_med_abs_log": 0.013345550664776913,
+     "within_one_floor": 0.21212121212121213,
+     "zero_within_one_floor": 0.36363636363636365,
+     "n_resolved": 13,
+     "sign_acc": 0.9230769230769231,
+     "median_signed_log_error": 0.005266544446112841,
+     "spearman": 0.056149732620320865
+    }
+   },
+   "token_band": {
+    "t128": {
+     "n": 36,
+     "problems": 27,
+     "med_abs_log": 0.06886817756710231,
+     "zero_med_abs_log": 0.019587705211833156,
+     "within_one_floor": 0.1111111111111111,
+     "zero_within_one_floor": 0.2777777777777778,
+     "n_resolved": 17,
+     "sign_acc": 0.8235294117647058,
+     "median_signed_log_error": 0.040960016818865685,
+     "spearman": 0.25576007420006386
+    },
+    "t16": {
+     "n": 24,
+     "problems": 14,
+     "med_abs_log": 0.07277600367360137,
+     "zero_med_abs_log": 0.04982518466402325,
+     "within_one_floor": 0.25,
+     "zero_within_one_floor": 0.125,
+     "n_resolved": 16,
+     "sign_acc": 0.9375,
+     "median_signed_log_error": 0.010506246624178067,
+     "spearman": 0.490283664661233
+    },
+    "t2048": {
+     "n": 8,
+     "problems": 8,
+     "med_abs_log": 0.0036368329697990423,
+     "zero_med_abs_log": 0.0035478095596664675,
+     "within_one_floor": 1.0,
+     "zero_within_one_floor": 1.0,
+     "n_resolved": 0,
+     "sign_acc": null,
+     "median_signed_log_error": -0.0011229161353811593,
+     "spearman": -0.07142857142857144
+    },
+    "t512": {
+     "n": 21,
+     "problems": 15,
+     "med_abs_log": 0.012361754034862222,
+     "zero_med_abs_log": 0.007687473048154142,
+     "within_one_floor": 0.2857142857142857,
+     "zero_within_one_floor": 0.38095238095238093,
+     "n_resolved": 9,
+     "sign_acc": 1.0,
+     "median_signed_log_error": -0.0007376266482432188,
+     "spearman": 0.13246753246753248
+    },
+    "t64": {
+     "n": 3,
+     "problems": 3,
+     "med_abs_log": 0.1747070176698925,
+     "zero_med_abs_log": 0.012194345820661145,
+     "within_one_floor": 0.0,
+     "zero_within_one_floor": 0.0,
+     "n_resolved": 1,
+     "sign_acc": 1.0,
+     "median_signed_log_error": 0.1747070176698925,
+     "spearman": null
+    }
+   },
+   "dtype": {
+    "bf16": {
+     "n": 5,
+     "problems": 5,
+     "med_abs_log": 0.0971911030322346,
+     "zero_med_abs_log": 0.019501932509388652,
+     "within_one_floor": 0.0,
+     "zero_within_one_floor": 0.2,
+     "n_resolved": 2,
+     "sign_acc": 1.0,
+     "median_signed_log_error": 0.09719110303223462,
+     "spearman": 0.0
+    },
+    "bf8": {
+     "n": 4,
+     "problems": 4,
+     "med_abs_log": 0.1589863182725386,
+     "zero_med_abs_log": 0.06383687151125722,
+     "within_one_floor": 0.25,
+     "zero_within_one_floor": 0.25,
+     "n_resolved": 1,
+     "sign_acc": 0.0,
+     "median_signed_log_error": 0.07513268692403803,
+     "spearman": null
+    },
+    "f16": {
+     "n": 66,
+     "problems": 66,
+     "med_abs_log": 0.03293762760719912,
+     "zero_med_abs_log": 0.018890201919640373,
+     "within_one_floor": 0.2727272727272727,
+     "zero_within_one_floor": 0.30303030303030304,
+     "n_resolved": 33,
+     "sign_acc": 0.9696969696969697,
+     "median_signed_log_error": 0.004968482061778613,
+     "spearman": 0.4571756601607349
+    },
+    "fp8": {
+     "n": 17,
+     "problems": 17,
+     "med_abs_log": 0.012481205077701516,
+     "zero_med_abs_log": 0.01377567814106516,
+     "within_one_floor": 0.29411764705882354,
+     "zero_within_one_floor": 0.4117647058823529,
+     "n_resolved": 7,
+     "sign_acc": 0.7142857142857143,
+     "median_signed_log_error": 0.006787489117774094,
+     "spearman": 0.5707635341560959
+    }
+   }
+  },
+  "phase1_calibrated/probe": {
+   "all": {
+    "n": 92,
+    "problems": 67,
+    "med_abs_log": 0.02448976011961476,
+    "zero_med_abs_log": 0.019543741684181482,
+    "within_one_floor": 0.22826086956521738,
+    "zero_within_one_floor": 0.31521739130434784,
+    "n_resolved": 43,
+    "sign_acc": 0.9534883720930233,
+    "median_signed_log_error": 0.00363113855946434,
+    "spearman": 0.4302613226799693
+   },
+   "rho_band": {
+    "compute": {
+     "n": 8,
+     "problems": 8,
+     "med_abs_log": 0.00363113855946434,
+     "zero_med_abs_log": 0.0035478095596664675,
+     "within_one_floor": 1.0,
+     "zero_within_one_floor": 1.0,
+     "n_resolved": 0,
+     "sign_acc": null,
+     "median_signed_log_error": -0.0010813282480055257,
+     "spearman": 0.5952380952380953
+    },
+    "memory": {
+     "n": 51,
+     "problems": 32,
+     "med_abs_log": 0.04024160685166624,
+     "zero_med_abs_log": 0.03591139724893214,
+     "within_one_floor": 0.0784313725490196,
+     "zero_within_one_floor": 0.17647058823529413,
+     "n_resolved": 30,
+     "sign_acc": 0.9333333333333333,
+     "median_signed_log_error": 0.00831803543390603,
+     "spearman": 0.3276010348334683
+    },
+    "transition": {
+     "n": 33,
+     "problems": 27,
+     "med_abs_log": 0.011825998469235738,
+     "zero_med_abs_log": 0.013345550664776913,
+     "within_one_floor": 0.2727272727272727,
+     "zero_within_one_floor": 0.36363636363636365,
+     "n_resolved": 13,
+     "sign_acc": 1.0,
+     "median_signed_log_error": 0.006558579910881138,
+     "spearman": 0.3683155080213904
+    }
+   },
+   "token_band": {
+    "t128": {
+     "n": 36,
+     "problems": 27,
+     "med_abs_log": 0.04502934390645716,
+     "zero_med_abs_log": 0.019587705211833156,
+     "within_one_floor": 0.08333333333333333,
+     "zero_within_one_floor": 0.2777777777777778,
+     "n_resolved": 17,
+     "sign_acc": 0.9411764705882353,
+     "median_signed_log_error": 0.022102723023624912,
+     "spearman": 0.1932037601279798
+    },
+    "t16": {
+     "n": 24,
+     "problems": 14,
+     "med_abs_log": 0.03524649161463835,
+     "zero_med_abs_log": 0.04982518466402325,
+     "within_one_floor": 0.08333333333333333,
+     "zero_within_one_floor": 0.125,
+     "n_resolved": 16,
+     "sign_acc": 0.9375,
+     "median_signed_log_error": -0.0025048300684601607,
+     "spearman": 0.6266320911104483
+    },
+    "t2048": {
+     "n": 8,
+     "problems": 8,
+     "med_abs_log": 0.00363113855946434,
+     "zero_med_abs_log": 0.0035478095596664675,
+     "within_one_floor": 1.0,
+     "zero_within_one_floor": 1.0,
+     "n_resolved": 0,
+     "sign_acc": null,
+     "median_signed_log_error": -0.0010813282480055257,
+     "spearman": 0.5952380952380953
+    },
+    "t512": {
+     "n": 21,
+     "problems": 15,
+     "med_abs_log": 0.008813672040194573,
+     "zero_med_abs_log": 0.007687473048154142,
+     "within_one_floor": 0.38095238095238093,
+     "zero_within_one_floor": 0.38095238095238093,
+     "n_resolved": 9,
+     "sign_acc": 1.0,
+     "median_signed_log_error": 0.0009372790356175332,
+     "spearman": 0.5285714285714286
+    },
+    "t64": {
+     "n": 3,
+     "problems": 3,
+     "med_abs_log": 0.10363661689159702,
+     "zero_med_abs_log": 0.012194345820661145,
+     "within_one_floor": 0.0,
+     "zero_within_one_floor": 0.0,
+     "n_resolved": 1,
+     "sign_acc": 1.0,
+     "median_signed_log_error": 0.10363661689159703,
+     "spearman": null
+    }
+   },
+   "dtype": {
+    "bf16": {
+     "n": 5,
+     "problems": 5,
+     "med_abs_log": 0.04238225616638136,
+     "zero_med_abs_log": 0.019501932509388652,
+     "within_one_floor": 0.2,
+     "zero_within_one_floor": 0.2,
+     "n_resolved": 2,
+     "sign_acc": 1.0,
+     "median_signed_log_error": 0.04238225616638136,
+     "spearman": 0.09999999999999999
+    },
+    "bf8": {
+     "n": 4,
+     "problems": 4,
+     "med_abs_log": 0.08771437340812505,
+     "zero_med_abs_log": 0.06383687151125722,
+     "within_one_floor": 0.25,
+     "zero_within_one_floor": 0.25,
+     "n_resolved": 1,
+     "sign_acc": 0.0,
+     "median_signed_log_error": 0.008322186409294097,
+     "spearman": null
+    },
+    "f16": {
+     "n": 66,
+     "problems": 66,
+     "med_abs_log": 0.02760446632650035,
+     "zero_med_abs_log": 0.018890201919640373,
+     "within_one_floor": 0.21212121212121213,
+     "zero_within_one_floor": 0.30303030303030304,
+     "n_resolved": 33,
+     "sign_acc": 1.0,
+     "median_signed_log_error": 0.00363113855946434,
+     "spearman": 0.4574679052290993
+    },
+    "fp8": {
+     "n": 17,
+     "problems": 17,
+     "med_abs_log": 0.014954077213363334,
+     "zero_med_abs_log": 0.01377567814106516,
+     "within_one_floor": 0.29411764705882354,
+     "zero_within_one_floor": 0.4117647058823529,
+     "n_resolved": 7,
+     "sign_acc": 0.8571428571428571,
+     "median_signed_log_error": 0.0009372790356175332,
+     "spearman": 0.5710784313725491
+    }
+   }
+  },
+  "priors/probe": {
+   "all": {
+    "n": 92,
+    "problems": 67,
+    "med_abs_log": 0.03293762760719912,
+    "zero_med_abs_log": 0.019543741684181482,
+    "within_one_floor": 0.2608695652173913,
+    "zero_within_one_floor": 0.31521739130434784,
+    "n_resolved": 43,
+    "sign_acc": 0.9069767441860465,
+    "median_signed_log_error": 0.007659388644214357,
+    "spearman": 0.4151523791745177
+   },
+   "rho_band": {
+    "compute": {
+     "n": 8,
+     "problems": 8,
+     "med_abs_log": 0.0036368329697990423,
+     "zero_med_abs_log": 0.0035478095596664675,
+     "within_one_floor": 1.0,
+     "zero_within_one_floor": 1.0,
+     "n_resolved": 0,
+     "sign_acc": null,
+     "median_signed_log_error": -0.0011237661245692915,
+     "spearman": -0.07142857142857144
+    },
+    "memory": {
+     "n": 51,
+     "problems": 32,
+     "med_abs_log": 0.07875168491565075,
+     "zero_med_abs_log": 0.03591139724893214,
+     "within_one_floor": 0.17647058823529413,
+     "zero_within_one_floor": 0.17647058823529413,
+     "n_resolved": 30,
+     "sign_acc": 0.9,
+     "median_signed_log_error": 0.04294178149669747,
+     "spearman": 0.2502265519268713
+    },
+    "transition": {
+     "n": 33,
+     "problems": 27,
+     "med_abs_log": 0.019049384571166346,
+     "zero_med_abs_log": 0.013345550664776913,
+     "within_one_floor": 0.21212121212121213,
+     "zero_within_one_floor": 0.36363636363636365,
+     "n_resolved": 13,
+     "sign_acc": 0.9230769230769231,
+     "median_signed_log_error": 0.005266544446112841,
+     "spearman": 0.056149732620320865
+    }
+   },
+   "token_band": {
+    "t128": {
+     "n": 36,
+     "problems": 27,
+     "med_abs_log": 0.06886817756710231,
+     "zero_med_abs_log": 0.019587705211833156,
+     "within_one_floor": 0.1111111111111111,
+     "zero_within_one_floor": 0.2777777777777778,
+     "n_resolved": 17,
+     "sign_acc": 0.8235294117647058,
+     "median_signed_log_error": 0.040960016818865685,
+     "spearman": 0.25576007420006386
+    },
+    "t16": {
+     "n": 24,
+     "problems": 14,
+     "med_abs_log": 0.07277600367360137,
+     "zero_med_abs_log": 0.04982518466402325,
+     "within_one_floor": 0.25,
+     "zero_within_one_floor": 0.125,
+     "n_resolved": 16,
+     "sign_acc": 0.9375,
+     "median_signed_log_error": 0.010506246624178067,
+     "spearman": 0.490283664661233
+    },
+    "t2048": {
+     "n": 8,
+     "problems": 8,
+     "med_abs_log": 0.0036368329697990423,
+     "zero_med_abs_log": 0.0035478095596664675,
+     "within_one_floor": 1.0,
+     "zero_within_one_floor": 1.0,
+     "n_resolved": 0,
+     "sign_acc": null,
+     "median_signed_log_error": -0.0011237661245692915,
+     "spearman": -0.07142857142857144
+    },
+    "t512": {
+     "n": 21,
+     "problems": 15,
+     "med_abs_log": 0.012361754034862222,
+     "zero_med_abs_log": 0.007687473048154142,
+     "within_one_floor": 0.2857142857142857,
+     "zero_within_one_floor": 0.38095238095238093,
+     "n_resolved": 9,
+     "sign_acc": 1.0,
+     "median_signed_log_error": -0.0007376266482432188,
+     "spearman": 0.13246753246753248
+    },
+    "t64": {
+     "n": 3,
+     "problems": 3,
+     "med_abs_log": 0.1747070176698925,
+     "zero_med_abs_log": 0.012194345820661145,
+     "within_one_floor": 0.0,
+     "zero_within_one_floor": 0.0,
+     "n_resolved": 1,
+     "sign_acc": 1.0,
+     "median_signed_log_error": 0.1747070176698925,
+     "spearman": null
+    }
+   },
+   "dtype": {
+    "bf16": {
+     "n": 5,
+     "problems": 5,
+     "med_abs_log": 0.0971911030322346,
+     "zero_med_abs_log": 0.019501932509388652,
+     "within_one_floor": 0.0,
+     "zero_within_one_floor": 0.2,
+     "n_resolved": 2,
+     "sign_acc": 1.0,
+     "median_signed_log_error": 0.09719110303223462,
+     "spearman": 0.0
+    },
+    "bf8": {
+     "n": 4,
+     "problems": 4,
+     "med_abs_log": 0.1589863182725386,
+     "zero_med_abs_log": 0.06383687151125722,
+     "within_one_floor": 0.25,
+     "zero_within_one_floor": 0.25,
+     "n_resolved": 1,
+     "sign_acc": 0.0,
+     "median_signed_log_error": 0.07513268692403803,
+     "spearman": null
+    },
+    "f16": {
+     "n": 66,
+     "problems": 66,
+     "med_abs_log": 0.03293762760719912,
+     "zero_med_abs_log": 0.018890201919640373,
+     "within_one_floor": 0.2727272727272727,
+     "zero_within_one_floor": 0.30303030303030304,
+     "n_resolved": 33,
+     "sign_acc": 0.9696969696969697,
+     "median_signed_log_error": 0.004968482061778613,
+     "spearman": 0.4571756601607349
+    },
+    "fp8": {
+     "n": 17,
+     "problems": 17,
+     "med_abs_log": 0.012481205077701516,
+     "zero_med_abs_log": 0.01377567814106516,
+     "within_one_floor": 0.29411764705882354,
+     "zero_within_one_floor": 0.4117647058823529,
+     "n_resolved": 7,
+     "sign_acc": 0.7142857142857143,
+     "median_signed_log_error": 0.006787489117774094,
+     "spearman": 0.5707635341560959
+    }
+   }
+  }
+ }
+}

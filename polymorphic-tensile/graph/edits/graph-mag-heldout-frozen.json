@@ -1,0 +1,40 @@
+{
+ "schema": "polymorphic-tensile/graph-edit-frozen/1",
+ "session": "graph-mag",
+ "edit": "su_removal family: remove_node(StaggerU) / add_node(USO,mode=1), priced with the camping triple identified on the disjoint set",
+ "frozen_before": "graph_mag_eval.py score (no held-out score of these predictions computed before this commit)",
+ "model_commit": "1cd187f13c291dd981095dcc61354464750b5b4d",
+ "inputs": {
+  "constants": {
+   "path": "graph/graph-mag-constants.json",
+   "sha256": "bc4df1a6c453af0950875faa41295d8af9bed62b0328b17063e04f64a3a84c80"
+  },
+  "measurements": {
+   "path": "graph/measurements.csv",
+   "sha256": "29ce0ee56410c112a1d93adf4d3224b53035b1907f555d8dc23c0f85ef82cb85"
+  },
+  "tools": {
+   "tools/graph_mag_eval.py": "f85c1165886ec272d39f0526fea4d1c6b454c5f99d6f1453f40c7ac931c36dbc",
+   "tools/graph_core.py": "61c1f1ba0f7abad7347a42c94328b5e57d371c35d326a90832730c0ceffcb8d9",
+   "tools/graph_core_eval.py": "dde2e42a9589e74076154561e8d60efbfa6b1ad0995bbaa5081f516a3d9cc808"
+  }
+ },
+ "triple": {
+  "kappa_camp": 0.1694312557797646,
+  "rho0": 2.31631982559553,
+  "I0": 8191.99999999998
+ },
+ "identified_rho_bands": [
+  "memory"
+ ],
+ "arms": {
+  "id_<arm>": "phase-1 LOCO over families (purge as phase 1); kappa_camp, rho0, I0 pinned to the ID fit in every fold; every other constant refit on the fold",
+  "id_gated_<arm>": "id with the CHANNEL_CAMPING term cut outside identified rho bands; a row whose remaining |dlog| <= 1e-6 is abstained (rank only, price unset)"
+ },
+ "predictions": {
+  "path": "graph/eval/graph-mag-predictions.csv",
+  "sha256": "d0b00ace74e0b87285b46524435d26d7db0667597fb40dea796d1768eeed1d68",
+  "rows": 893
+ },
+ "protocol": "notes/graph-mag.md sections 1.7 and 1.10"
+}

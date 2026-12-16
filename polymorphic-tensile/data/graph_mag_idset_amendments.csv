@@ -1,0 +1,5 @@
+cell_id,amendment,decided,reason
+id-f16-3072x16x8192,A1,2026-12-16 before any timing file was parsed,"weight (3072,8192) is the (N,K) pair of gfx950 feature-enable cell 1024x3072x8192 (data/feature_enable_*_gfx950.csv; not an evaluation row): fails the pinned both-orientation weight check of codex-review-3 R4"
+id-f16-3072x128x8192,A1,2026-12-16 before any timing file was parsed,"weight (3072,8192) is the (N,K) pair of gfx950 feature-enable cell 1024x3072x8192 (data/feature_enable_*_gfx950.csv; not an evaluation row): fails the pinned both-orientation weight check of codex-review-3 R4"
+id-f16-3072x224x8192,A1,2026-12-16 before any timing file was parsed,"weight (3072,8192) is the (N,K) pair of gfx950 feature-enable cell 1024x3072x8192 (data/feature_enable_*_gfx950.csv; not an evaluation row): fails the pinned both-orientation weight check of codex-review-3 R4"
+id-f16-3072x448x8192,A1,2026-12-16 before any timing file was parsed,"weight (3072,8192) is the (N,K) pair of gfx950 feature-enable cell 1024x3072x8192 (data/feature_enable_*_gfx950.csv; not an evaluation row): fails the pinned both-orientation weight check of codex-review-3 R4"

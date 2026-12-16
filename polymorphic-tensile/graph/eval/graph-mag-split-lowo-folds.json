@@ -1,0 +1,185 @@
+{
+ "schema": "polymorphic-tensile/graph-mag-split-lowo-folds/1",
+ "reproduces": {
+  "path": "graph/graph-mag-split-constants.json",
+  "sha256": "1ebeb3c07cbc97fbe5eec6af4c3914cbf473c366a087b070a4014f8d6d942e1a"
+ },
+ "model": "E0",
+ "code_commit": "f1b66c3acacb47f35d4d601c617e72992fbdf149",
+ "folds": {
+  "anchored": [
+   {
+    "held_out_weight": {
+     "M": "1792",
+     "K": "12800"
+    },
+    "held_out_cells": [
+     "sp-f16-1792x128x12800/s2",
+     "sp-f16-1792x128x12800/s4",
+     "sp-f16-1792x128x12800/s8"
+    ],
+    "constants": {
+     "split_wg_cost": 0.05939124036732753,
+     "launch_us": 3.2284423137029388e-15,
+     "reduce_eff": 0.3231802264084855
+    },
+    "cost": 54.06570243938858
+   },
+   {
+    "held_out_weight": {
+     "M": "3072",
+     "K": "15360"
+    },
+    "held_out_cells": [
+     "sp-f16-3072x128x15360/s2",
+     "sp-f16-3072x128x15360/s4",
+     "sp-f16-3072x128x15360/s8"
+    ],
+    "constants": {
+     "split_wg_cost": 0.051170831428469496,
+     "launch_us": 1.7092897225561039e-12,
+     "reduce_eff": 0.4438523072384265
+    },
+    "cost": 65.87100417773684
+   },
+   {
+    "held_out_weight": {
+     "M": "4608",
+     "K": "18432"
+    },
+    "held_out_cells": [
+     "sp-f16-4608x128x18432/s2",
+     "sp-f16-4608x128x18432/s4",
+     "sp-f16-4608x128x18432/s8"
+    ],
+    "constants": {
+     "split_wg_cost": 0.08111396924908171,
+     "launch_us": 1.7309607872744618e-19,
+     "reduce_eff": 6.189789672856325e-15
+    },
+    "cost": 76.11456856502232
+   },
+   {
+    "held_out_weight": {
+     "M": "4608",
+     "K": "9216"
+    },
+    "held_out_cells": [
+     "sp-f16-4608x128x9216/s2",
+     "sp-f16-4608x128x9216/s4",
+     "sp-f16-4608x128x9216/s8"
+    ],
+    "constants": {
+     "split_wg_cost": 0.060005334248074006,
+     "launch_us": 3.209881666234695e-18,
+     "reduce_eff": 1.5504440761696164e-14
+    },
+    "cost": 72.13991002530538
+   },
+   {
+    "held_out_weight": {
+     "M": "6144",
+     "K": "10752"
+    },
+    "held_out_cells": [
+     "sp-f16-6144x64x10752/s2",
+     "sp-f16-6144x64x10752/s4",
+     "sp-f16-6144x64x10752/s8"
+    ],
+    "constants": {
+     "split_wg_cost": 0.05063045671020028,
+     "launch_us": 3.602495258100146e-21,
+     "reduce_eff": 0.4330224990029747
+    },
+    "cost": 60.34965800001041
+   }
+  ],
+  "structure": [
+   {
+    "held_out_weight": {
+     "M": "1792",
+     "K": "12800"
+    },
+    "held_out_cells": [
+     "sp-f16-1792x128x12800/s2",
+     "sp-f16-1792x128x12800/s4",
+     "sp-f16-1792x128x12800/s8"
+    ],
+    "constants": {
+     "split_wg_cost": 0.06058511241868541,
+     "launch_us": 3.48383394082667e-26,
+     "reduce_eff": 0.3275994132111315
+    },
+    "cost": 54.23043454807425
+   },
+   {
+    "held_out_weight": {
+     "M": "3072",
+     "K": "15360"
+    },
+    "held_out_cells": [
+     "sp-f16-3072x128x15360/s2",
+     "sp-f16-3072x128x15360/s4",
+     "sp-f16-3072x128x15360/s8"
+    ],
+    "constants": {
+     "split_wg_cost": 0.05254808508569343,
+     "launch_us": 3.5907154408797607e-19,
+     "reduce_eff": 0.44765032138319333
+    },
+    "cost": 66.17008886205626
+   },
+   {
+    "held_out_weight": {
+     "M": "4608",
+     "K": "18432"
+    },
+    "held_out_cells": [
+     "sp-f16-4608x128x18432/s2",
+     "sp-f16-4608x128x18432/s4",
+     "sp-f16-4608x128x18432/s8"
+    ],
+    "constants": {
+     "split_wg_cost": 0.08111396923954901,
+     "launch_us": 1.3702284257880473e-19,
+     "reduce_eff": 1.3997063462003037e-13
+    },
+    "cost": 76.11456856502252
+   },
+   {
+    "held_out_weight": {
+     "M": "4608",
+     "K": "9216"
+    },
+    "held_out_cells": [
+     "sp-f16-4608x128x9216/s2",
+     "sp-f16-4608x128x9216/s4",
+     "sp-f16-4608x128x9216/s8"
+    ],
+    "constants": {
+     "split_wg_cost": 0.06000533685625525,
+     "launch_us": 3.819098704271011e-19,
+     "reduce_eff": 9.580681028627641e-16
+    },
+    "cost": 72.13991002530527
+   },
+   {
+    "held_out_weight": {
+     "M": "6144",
+     "K": "10752"
+    },
+    "held_out_cells": [
+     "sp-f16-6144x64x10752/s2",
+     "sp-f16-6144x64x10752/s4",
+     "sp-f16-6144x64x10752/s8"
+    ],
+    "constants": {
+     "split_wg_cost": 0.05095936647594692,
+     "launch_us": 3.7595971168695454e-18,
+     "reduce_eff": 0.46039704472231846
+    },
+    "cost": 60.44522451220186
+   }
+  ]
+ }
+}

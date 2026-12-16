@@ -1,0 +1,40 @@
+{
+ "label": "post hoc composite of two frozen parts (not predeclared)",
+ "section2": {
+  "path": "graph/eval/graph-mag-predictions.csv",
+  "sha256": "d0b00ace74e0b87285b46524435d26d7db0667597fb40dea796d1768eeed1d68"
+ },
+ "split_heldout": {
+  "path": "graph/eval/graph-mag-split-heldout.csv",
+  "sha256": "bd855da7f4aaab7419cc6eda467b2d60ec02b24096a00326be740b01f5bc0638"
+ },
+ "pooled_rows": {
+  "n": 893,
+  "zero": 0.02565632681378544,
+  "id_anchored": 0.023411121434092196,
+  "id_structure": 0.023488943174068726,
+  "rho_id_anchored": 0.5432044301388783,
+  "rho_id_structure": 0.5407215618227771,
+  "p1_loco_anchored": 0.030906002090381305,
+  "rho_p1_loco_anchored": 0.5516264082435277,
+  "rho_p1_loco_structure": 0.5493124637698508
+ },
+ "pooled_rows_section2_only": {
+  "n": 893,
+  "zero": 0.02565632681378544,
+  "id_anchored": 0.023268454922188,
+  "id_structure": 0.023488943174068726,
+  "rho_id_anchored": 0.5431831381070404,
+  "rho_id_structure": 0.5406829588455107,
+  "p1_loco_anchored": 0.030906002090381305,
+  "rho_p1_loco_anchored": 0.5516264082435277,
+  "rho_p1_loco_structure": 0.5493124637698508
+ },
+ "pooled_problems": {
+  "problems": 208,
+  "zero": 0.022456416564843925,
+  "id_anchored": 0.02275758832905601,
+  "id_structure": 0.022920524663678443,
+  "p1_loco_anchored": 0.03037452150204018
+ }
+}

@@ -1,0 +1,6865 @@
+{
+ "schema": "polymorphic-tensile/graph-mag-frozen/1",
+ "session": "graph-mag",
+ "edit": "add_node(USO,mode=1)",
+ "model_commit": "9cf188e1c55313ec548e16671149949b89f84136",
+ "inputs": {
+  "id_set": {
+   "path": "data/graph_mag_idset_gfx1201.csv",
+   "sha256": "db90561d74c93cafe3d6b7624a8f9c3eb639eca77ecf8d686605567ab37ef3ec"
+  },
+  "probe": {
+   "path": "data/graph_mag_probe_gfx1201.csv",
+   "sha256": "5afe98bb640fe6cc5935a24f762e521641600b5f9b5c868d124fc9f40d99c423"
+  },
+  "constants_v2": {
+   "path": "graph/constants-v2.json",
+   "sha256": "dc3b469b4916b78edb65e606aa04bde34e221b439a43405665e2d7bf4d89272e"
+  },
+  "graph_core": {
+   "path": "tools/graph_core.py",
+   "sha256": "2c6d02f0d8fd76644f37537a59fcc797b95b7f92f82b81f10d37028ae0ad6c32"
+  }
+ },
+ "constants": {
+  "phase1_calibrated": {
+   "I0": 8191.999999832211,
+   "eff_est": 0.7,
+   "kappa_camp": 0.32123239761597255,
+   "kappa_local": 2.392139998579845e-27,
+   "kappa_reuse": 0.013863377925316552,
+   "launch_us": 1.5535350415120483e-12,
+   "pow2_alias": 0.004643607971649518,
+   "reduce_eff": 1.0,
+   "rho0": 1.4136885817237226,
+   "sk_fixed_us": -0.380634575351828,
+   "sk_tile_us": 0.42255333814948864,
+   "split_wg_cost": 0.032529547715707284,
+   "t_fixed_us": 8.169936181228913,
+   "ws_probe_us": 0.4507390513589509
+  },
+  "priors": {
+   "I0": 64.0,
+   "eff_est": 0.7,
+   "kappa_camp": 1.0,
+   "kappa_local": 0.0,
+   "kappa_reuse": 0.0,
+   "launch_us": 5.0,
+   "pow2_alias": 0.0,
+   "reduce_eff": 1.0,
+   "rho0": 2.0,
+   "sk_fixed_us": 0.0,
+   "sk_tile_us": 0.0,
+   "split_wg_cost": 0.0,
+   "t_fixed_us": 0.0,
+   "ws_probe_us": 0.0
+  }
+ },
+ "note": "frozen before the timing phase (notes/graph-mag.md 1.5); camping prices do not read a base time, so anchored = structure",
+ "cells": [
+  {
+   "cell_id": "id-f16-8960x16x1536",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t16",
+   "k_band": "K<2k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 6.24709,
+    "priors/primary": 14.544055,
+    "phase1_calibrated/probe": 6.24709,
+    "priors/probe": 14.544055
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 8,
+      "S_stagger": 8,
+      "S": 8,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.10769230769230775,
+      "n_resident": 64,
+      "iters_per_wg": 24,
+      "rho": 19.2457
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 24,
+      "rho": 19.2457
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 8,
+      "S_stagger": 8,
+      "S": 8,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.10769230769230775,
+      "n_resident": 64,
+      "iters_per_wg": 24,
+      "rho": 19.2457
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 24,
+      "rho": 19.2457
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-8960x128x1536",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t128",
+   "k_band": "K<2k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 5.652215,
+    "priors/primary": 11.330966,
+    "phase1_calibrated/probe": 5.652215,
+    "priors/probe": 11.330966
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 8,
+      "S_stagger": 8,
+      "S": 8,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.21212121212121215,
+      "n_resident": 64,
+      "iters_per_wg": 24,
+      "rho": 2.6087
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 24,
+      "rho": 2.6087
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 8,
+      "S_stagger": 8,
+      "S": 8,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.21212121212121215,
+      "n_resident": 64,
+      "iters_per_wg": 24,
+      "rho": 2.6087
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 24,
+      "rho": 2.6087
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-8960x224x1536",
+   "priced": true,
+   "rho_band": "transition",
+   "token_band": "t128",
+   "k_band": "K<2k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 3.896416,
+    "priors/primary": 3.660188,
+    "phase1_calibrated/probe": 3.880723,
+    "priors/probe": 3.660188
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 8,
+      "S_stagger": 8,
+      "S": 8,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.19444444444444442,
+      "n_resident": 35,
+      "iters_per_wg": 48,
+      "rho": 1.5901
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 0.0,
+      "n_resident": 35,
+      "iters_per_wg": 48,
+      "rho": 1.5901
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 8,
+      "S_stagger": 8,
+      "S": 8,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.21212121212121215,
+      "n_resident": 32,
+      "iters_per_wg": 48,
+      "rho": 1.5901
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 0.0,
+      "n_resident": 32,
+      "iters_per_wg": 48,
+      "rho": 1.5901
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-8960x448x1536",
+   "priced": true,
+   "rho_band": "transition",
+   "token_band": "t512",
+   "k_band": "K<2k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 0.522794,
+    "priors/primary": 0.736499,
+    "phase1_calibrated/probe": 0.522794,
+    "priors/probe": 0.736499
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 8,
+      "S_stagger": 8,
+      "S": 8,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 2.3333333333333335,
+      "n_resident": 64,
+      "iters_per_wg": 24,
+      "rho": 0.9111
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 24,
+      "rho": 0.9111
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 8,
+      "S_stagger": 8,
+      "S": 8,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 2.3333333333333335,
+      "n_resident": 64,
+      "iters_per_wg": 24,
+      "rho": 0.9111
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 24,
+      "rho": 0.9111
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-8960x2048x1536",
+   "priced": true,
+   "rho_band": "compute",
+   "token_band": "t2048",
+   "k_band": "K<2k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 0.005343,
+    "priors/primary": 0.023606,
+    "phase1_calibrated/probe": 0.005343,
+    "priors/probe": 0.023606
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 8,
+      "S_stagger": 8,
+      "S": 8,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 4.0,
+      "n_resident": 64,
+      "iters_per_wg": 24,
+      "rho": 0.3806
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 24,
+      "rho": 0.3806
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 8,
+      "S_stagger": 8,
+      "S": 8,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 4.0,
+      "n_resident": 64,
+      "iters_per_wg": 24,
+      "rho": 0.3806
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 24,
+      "rho": 0.3806
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-10240x16x2560",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t16",
+   "k_band": "K2-4k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 6.053975,
+    "priors/primary": 12.306455,
+    "phase1_calibrated/probe": 6.053975,
+    "priors/probe": 12.306455
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 16,
+      "S_stagger": 16,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.23076923076923084,
+      "n_resident": 64,
+      "iters_per_wg": 40,
+      "rho": 19.1622
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 40,
+      "rho": 19.1622
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 16,
+      "S_stagger": 16,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.23076923076923084,
+      "n_resident": 64,
+      "iters_per_wg": 40,
+      "rho": 19.1622
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 40,
+      "rho": 19.1622
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-10240x128x2560",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t128",
+   "k_band": "K2-4k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 5.262752,
+    "priors/primary": 9.239706,
+    "phase1_calibrated/probe": 5.262752,
+    "priors/probe": 9.239706
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 16,
+      "S_stagger": 16,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.4545454545454546,
+      "n_resident": 64,
+      "iters_per_wg": 40,
+      "rho": 2.5253
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 40,
+      "rho": 2.5253
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 16,
+      "S_stagger": 16,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.4545454545454546,
+      "n_resident": 64,
+      "iters_per_wg": 40,
+      "rho": 2.5253
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 40,
+      "rho": 2.5253
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-10240x224x2560",
+   "priced": true,
+   "rho_band": "transition",
+   "token_band": "t128",
+   "k_band": "K2-4k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 3.431008,
+    "priors/primary": 2.384934,
+    "phase1_calibrated/probe": 3.359089,
+    "priors/probe": 2.384934
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 16,
+      "S_stagger": 16,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.36585365853658547,
+      "n_resident": 40,
+      "iters_per_wg": 80,
+      "rho": 1.5067
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 0.0,
+      "n_resident": 40,
+      "iters_per_wg": 80,
+      "rho": 1.5067
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 16,
+      "S_stagger": 16,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.4545454545454546,
+      "n_resident": 32,
+      "iters_per_wg": 80,
+      "rho": 1.5067
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 0.0,
+      "n_resident": 32,
+      "iters_per_wg": 80,
+      "rho": 1.5067
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-10240x448x2560",
+   "priced": true,
+   "rho_band": "transition",
+   "token_band": "t512",
+   "k_band": "K2-4k",
+   "pred_pct": {
+    "phase1_calibrated/primary": -0.066573,
+    "priors/primary": 0.418155,
+    "phase1_calibrated/probe": -0.066573,
+    "priors/probe": 0.418155
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 16,
+      "S_stagger": 16,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 5.0,
+      "n_resident": 64,
+      "iters_per_wg": 40,
+      "rho": 0.8276
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 40,
+      "rho": 0.8276
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 16,
+      "S_stagger": 16,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 5.0,
+      "n_resident": 64,
+      "iters_per_wg": 40,
+      "rho": 0.8276
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 40,
+      "rho": 0.8276
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-10240x64x2560",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t64",
+   "k_band": "K2-4k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 6.016436,
+    "priors/primary": 12.025452,
+    "phase1_calibrated/probe": 6.016436,
+    "priors/probe": 12.025452
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 16,
+      "S_stagger": 16,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.23076923076923084,
+      "n_resident": 64,
+      "iters_per_wg": 40,
+      "rho": 4.902
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 40,
+      "rho": 4.902
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 16,
+      "S_stagger": 16,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.23076923076923084,
+      "n_resident": 64,
+      "iters_per_wg": 40,
+      "rho": 4.902
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 40,
+      "rho": 4.902
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-8192x16x3072",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t16",
+   "k_band": "K2-4k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 14.810261,
+    "priors/primary": 26.664363,
+    "phase1_calibrated/probe": 14.810261,
+    "priors/probe": 26.664363
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 16,
+      "S_stagger": 16,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.05836575875486383,
+      "n_resident": 64,
+      "iters_per_wg": 48,
+      "rho": 19.1498
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 48,
+      "rho": 19.1498
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 16,
+      "S_stagger": 16,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.05836575875486383,
+      "n_resident": 64,
+      "iters_per_wg": 48,
+      "rho": 19.1498
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 48,
+      "rho": 19.1498
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-8192x128x3072",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t128",
+   "k_band": "K2-4k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 13.123385,
+    "priors/primary": 20.714647,
+    "phase1_calibrated/probe": 13.123385,
+    "priors/probe": 20.714647
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 16,
+      "S_stagger": 16,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.4545454545454546,
+      "n_resident": 64,
+      "iters_per_wg": 48,
+      "rho": 2.5129
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 48,
+      "rho": 2.5129
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 16,
+      "S_stagger": 16,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.4545454545454546,
+      "n_resident": 64,
+      "iters_per_wg": 48,
+      "rho": 2.5129
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 48,
+      "rho": 2.5129
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-8192x224x3072",
+   "priced": true,
+   "rho_band": "transition",
+   "token_band": "t128",
+   "k_band": "K2-4k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 7.618237,
+    "priors/primary": 8.267287,
+    "phase1_calibrated/probe": 7.618237,
+    "priors/probe": 8.267287
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 16,
+      "S_stagger": 16,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 1.6666666666666665,
+      "n_resident": 64,
+      "iters_per_wg": 48,
+      "rho": 1.4943
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 48,
+      "rho": 1.4943
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 16,
+      "S_stagger": 16,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 1.6666666666666665,
+      "n_resident": 64,
+      "iters_per_wg": 48,
+      "rho": 1.4943
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 48,
+      "rho": 1.4943
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-8192x448x3072",
+   "priced": true,
+   "rho_band": "transition",
+   "token_band": "t512",
+   "k_band": "K2-4k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 1.662482,
+    "priors/primary": 0.653711,
+    "phase1_calibrated/probe": 1.547371,
+    "priors/probe": 0.653711
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 16,
+      "S_stagger": 16,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.8823529411764706,
+      "n_resident": 64,
+      "iters_per_wg": 96,
+      "rho": 0.8152
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 96,
+      "rho": 0.8152
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 16,
+      "S_stagger": 16,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 1.6666666666666665,
+      "n_resident": 32,
+      "iters_per_wg": 96,
+      "rho": 0.8152
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 32,
+      "iters_per_wg": 96,
+      "rho": 0.8152
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-8192x2048x3072",
+   "priced": true,
+   "rho_band": "compute",
+   "token_band": "t2048",
+   "k_band": "K2-4k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 0.020605,
+    "priors/primary": 0.016152,
+    "phase1_calibrated/probe": 0.020605,
+    "priors/probe": 0.016152
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 16,
+      "S_stagger": 16,
+      "S": 8,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 4.0,
+      "n_resident": 64,
+      "iters_per_wg": 48,
+      "rho": 0.2847
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 48,
+      "rho": 0.2847
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 16,
+      "S_stagger": 16,
+      "S": 8,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 4.0,
+      "n_resident": 64,
+      "iters_per_wg": 48,
+      "rho": 0.2847
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 48,
+      "rho": 0.2847
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-14336x16x3584",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t16",
+   "k_band": "K2-4k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 6.294848,
+    "priors/primary": 10.665563,
+    "phase1_calibrated/probe": 6.331608,
+    "priors/probe": 10.665563
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 16,
+      "S_stagger": 16,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.05836575875486383,
+      "n_resident": 64,
+      "iters_per_wg": 56,
+      "rho": 19.1198
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 56,
+      "rho": 19.1198
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 16,
+      "S_stagger": 16,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.03340757238307357,
+      "n_resident": 112,
+      "iters_per_wg": 56,
+      "rho": 19.1198
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 0.0,
+      "n_resident": 112,
+      "iters_per_wg": 56,
+      "rho": 19.1198
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-14336x128x3584",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t128",
+   "k_band": "K2-4k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 5.221656,
+    "priors/primary": 7.82698,
+    "phase1_calibrated/probe": 5.221656,
+    "priors/probe": 7.82698
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 16,
+      "S_stagger": 16,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.4545454545454546,
+      "n_resident": 64,
+      "iters_per_wg": 56,
+      "rho": 2.4828
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 56,
+      "rho": 2.4828
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 16,
+      "S_stagger": 16,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.4545454545454546,
+      "n_resident": 64,
+      "iters_per_wg": 56,
+      "rho": 2.4828
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 56,
+      "rho": 2.4828
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-14336x224x3584",
+   "priced": true,
+   "rho_band": "transition",
+   "token_band": "t128",
+   "k_band": "K2-4k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 2.275937,
+    "priors/primary": 2.679522,
+    "phase1_calibrated/probe": 2.275937,
+    "priors/probe": 2.679522
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 16,
+      "S_stagger": 16,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 1.6666666666666665,
+      "n_resident": 64,
+      "iters_per_wg": 56,
+      "rho": 1.4642
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 56,
+      "rho": 1.4642
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 16,
+      "S_stagger": 16,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 1.6666666666666665,
+      "n_resident": 64,
+      "iters_per_wg": 56,
+      "rho": 1.4642
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 56,
+      "rho": 1.4642
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-14336x448x3584",
+   "priced": true,
+   "rho_band": "transition",
+   "token_band": "t512",
+   "k_band": "K2-4k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 0.491259,
+    "priors/primary": 0.18753,
+    "phase1_calibrated/probe": 0.391875,
+    "priors/probe": 0.18753
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 16,
+      "S_stagger": 16,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.8823529411764706,
+      "n_resident": 64,
+      "iters_per_wg": 112,
+      "rho": 0.7852
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 112,
+      "rho": 0.7852
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 16,
+      "S_stagger": 16,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 1.6666666666666665,
+      "n_resident": 32,
+      "iters_per_wg": 112,
+      "rho": 0.7852
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 0.0,
+      "n_resident": 32,
+      "iters_per_wg": 112,
+      "rho": 0.7852
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-11008x16x4096",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t16",
+   "k_band": "K2-4k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 31.653413,
+    "priors/primary": 49.996394,
+    "phase1_calibrated/probe": 31.709497,
+    "priors/probe": 49.996394
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.12062256809338523,
+      "n_resident": 64,
+      "iters_per_wg": 64,
+      "rho": 19.1156
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 1,
+      "D_g_B": 1,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 64,
+      "rho": 19.1156
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.08985507246376812,
+      "n_resident": 86,
+      "iters_per_wg": 64,
+      "rho": 19.1156
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 1,
+      "D_g_B": 1,
+      "reuse_excess": 0.0,
+      "n_resident": 86,
+      "iters_per_wg": 64,
+      "rho": 19.1156
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-11008x128x4096",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t128",
+   "k_band": "K2-4k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 28.197195,
+    "priors/primary": 40.104139,
+    "phase1_calibrated/probe": 28.197195,
+    "priors/probe": 40.104139
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.9393939393939394,
+      "n_resident": 64,
+      "iters_per_wg": 64,
+      "rho": 2.4786
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 1,
+      "D_g_B": 1,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 64,
+      "rho": 2.4786
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.9393939393939394,
+      "n_resident": 64,
+      "iters_per_wg": 64,
+      "rho": 2.4786
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 1,
+      "D_g_B": 1,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 64,
+      "rho": 2.4786
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-11008x224x4096",
+   "priced": true,
+   "rho_band": "transition",
+   "token_band": "t128",
+   "k_band": "K2-4k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 16.985118,
+    "priors/primary": 17.383376,
+    "phase1_calibrated/probe": 16.985118,
+    "priors/probe": 17.383376
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 3.4444444444444446,
+      "n_resident": 64,
+      "iters_per_wg": 64,
+      "rho": 1.46
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 1,
+      "D_g_B": 1,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 64,
+      "rho": 1.46
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 3.4444444444444446,
+      "n_resident": 64,
+      "iters_per_wg": 64,
+      "rho": 1.46
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 1,
+      "D_g_B": 1,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 64,
+      "rho": 1.46
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-11008x448x4096",
+   "priced": true,
+   "rho_band": "transition",
+   "token_band": "t512",
+   "k_band": "K2-4k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 3.784416,
+    "priors/primary": 1.205261,
+    "phase1_calibrated/probe": 3.804902,
+    "priors/probe": 1.205261
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 1.823529411764706,
+      "n_resident": 64,
+      "iters_per_wg": 128,
+      "rho": 0.781
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 1,
+      "D_g_B": 1,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 128,
+      "rho": 0.781
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 1.6666666666666665,
+      "n_resident": 32,
+      "iters_per_wg": 128,
+      "rho": 0.781
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 1,
+      "D_g_B": 1,
+      "reuse_excess": 0.0,
+      "n_resident": 32,
+      "iters_per_wg": 128,
+      "rho": 0.781
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-11008x2048x4096",
+   "priced": true,
+   "rho_band": "compute",
+   "token_band": "t2048",
+   "k_band": "K2-4k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 0.04168,
+    "priors/primary": 0.024098,
+    "phase1_calibrated/probe": 0.04168,
+    "priors/probe": 0.024098
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 8,
+      "D_g": 8,
+      "D_g_B": 8,
+      "reuse_excess": 4.0,
+      "n_resident": 64,
+      "iters_per_wg": 64,
+      "rho": 0.2505
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 1,
+      "D_g_B": 1,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 64,
+      "rho": 0.2505
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 8,
+      "D_g": 8,
+      "D_g_B": 8,
+      "reuse_excess": 4.0,
+      "n_resident": 64,
+      "iters_per_wg": 64,
+      "rho": 0.2505
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 1,
+      "D_g_B": 1,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 64,
+      "rho": 0.2505
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-5120x16x5120",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t16",
+   "k_band": "K4-8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 14.539765,
+    "priors/primary": 20.738833,
+    "phase1_calibrated/probe": 14.539765,
+    "priors/probe": 20.738833
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.1925465838509317,
+      "n_resident": 40,
+      "iters_per_wg": 80,
+      "rho": 19.1325
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 40,
+      "iters_per_wg": 80,
+      "rho": 19.1325
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.1925465838509317,
+      "n_resident": 40,
+      "iters_per_wg": 80,
+      "rho": 19.1325
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 40,
+      "iters_per_wg": 80,
+      "rho": 19.1325
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-5120x128x5120",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t128",
+   "k_band": "K4-8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 12.359722,
+    "priors/primary": 15.775078,
+    "phase1_calibrated/probe": 12.359722,
+    "priors/probe": 15.775078
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.9393939393939394,
+      "n_resident": 64,
+      "iters_per_wg": 80,
+      "rho": 2.4955
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 80,
+      "rho": 2.4955
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.9393939393939394,
+      "n_resident": 64,
+      "iters_per_wg": 80,
+      "rho": 2.4955
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 80,
+      "rho": 2.4955
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-5120x224x5120",
+   "priced": true,
+   "rho_band": "transition",
+   "token_band": "t128",
+   "k_band": "K4-8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 5.978327,
+    "priors/primary": 5.904808,
+    "phase1_calibrated/probe": 5.978327,
+    "priors/probe": 5.904808
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 3.4444444444444446,
+      "n_resident": 64,
+      "iters_per_wg": 80,
+      "rho": 1.477
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 80,
+      "rho": 1.477
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 3.4444444444444446,
+      "n_resident": 64,
+      "iters_per_wg": 80,
+      "rho": 1.477
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 80,
+      "rho": 1.477
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-5120x448x5120",
+   "priced": true,
+   "rho_band": "transition",
+   "token_band": "t512",
+   "k_band": "K4-8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 1.41173,
+    "priors/primary": 0.39895,
+    "phase1_calibrated/probe": 1.420072,
+    "priors/probe": 0.39895
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 20,
+      "S": 20,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 1.727272727272727,
+      "n_resident": 40,
+      "iters_per_wg": 160,
+      "rho": 0.7979
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 40,
+      "iters_per_wg": 160,
+      "rho": 0.7979
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 20,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 1.6666666666666665,
+      "n_resident": 32,
+      "iters_per_wg": 160,
+      "rho": 0.7979
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 32,
+      "iters_per_wg": 160,
+      "rho": 0.7979
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-5120x64x5120",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t64",
+   "k_band": "K4-8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 14.011296,
+    "priors/primary": 20.297057,
+    "phase1_calibrated/probe": 14.158394,
+    "priors/probe": 20.297057
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.476923076923077,
+      "n_resident": 64,
+      "iters_per_wg": 80,
+      "rho": 4.8723
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 80,
+      "rho": 4.8723
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.382716049382716,
+      "n_resident": 80,
+      "iters_per_wg": 80,
+      "rho": 4.8723
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 80,
+      "iters_per_wg": 80,
+      "rho": 4.8723
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-13824x16x5120",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t16",
+   "k_band": "K4-8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 14.653777,
+    "priors/primary": 20.738818,
+    "phase1_calibrated/probe": 14.731628,
+    "priors/probe": 20.738818
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.12062256809338523,
+      "n_resident": 64,
+      "iters_per_wg": 80,
+      "rho": 19.0951
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 80,
+      "rho": 19.0951
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.07159353348729791,
+      "n_resident": 108,
+      "iters_per_wg": 80,
+      "rho": 19.0951
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 108,
+      "iters_per_wg": 80,
+      "rho": 19.0951
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-13824x128x5120",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t128",
+   "k_band": "K4-8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 12.301937,
+    "priors/primary": 15.545125,
+    "phase1_calibrated/probe": 12.301937,
+    "priors/probe": 15.545125
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.9393939393939394,
+      "n_resident": 64,
+      "iters_per_wg": 80,
+      "rho": 2.4581
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 80,
+      "rho": 2.4581
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.9393939393939394,
+      "n_resident": 64,
+      "iters_per_wg": 80,
+      "rho": 2.4581
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 80,
+      "rho": 2.4581
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-13824x224x5120",
+   "priced": true,
+   "rho_band": "transition",
+   "token_band": "t128",
+   "k_band": "K4-8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 5.744258,
+    "priors/primary": 5.484843,
+    "phase1_calibrated/probe": 5.744258,
+    "priors/probe": 5.484843
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 3.4444444444444446,
+      "n_resident": 64,
+      "iters_per_wg": 80,
+      "rho": 1.4395
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 80,
+      "rho": 1.4395
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 3.4444444444444446,
+      "n_resident": 64,
+      "iters_per_wg": 80,
+      "rho": 1.4395
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 80,
+      "rho": 1.4395
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-13824x448x5120",
+   "priced": true,
+   "rho_band": "transition",
+   "token_band": "t512",
+   "k_band": "K4-8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 1.178616,
+    "priors/primary": 0.330992,
+    "phase1_calibrated/probe": 1.196743,
+    "priors/probe": 0.330992
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 1.823529411764706,
+      "n_resident": 64,
+      "iters_per_wg": 160,
+      "rho": 0.7605
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 160,
+      "rho": 0.7605
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 1.6666666666666665,
+      "n_resident": 32,
+      "iters_per_wg": 160,
+      "rho": 0.7605
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 32,
+      "iters_per_wg": 160,
+      "rho": 0.7605
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-13824x2048x5120",
+   "priced": true,
+   "rho_band": "compute",
+   "token_band": "t2048",
+   "k_band": "K4-8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 0.008722,
+    "priors/primary": 0.004916,
+    "phase1_calibrated/probe": 0.008722,
+    "priors/probe": 0.004916
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 8,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 4.0,
+      "n_resident": 64,
+      "iters_per_wg": 80,
+      "rho": 0.23
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 80,
+      "rho": 0.23
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 8,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 4.0,
+      "n_resident": 64,
+      "iters_per_wg": 80,
+      "rho": 0.23
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 80,
+      "rho": 0.23
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-14336x16x5120",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t16",
+   "k_band": "K4-8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 14.653777,
+    "priors/primary": 20.738817,
+    "phase1_calibrated/probe": 14.735682,
+    "priors/probe": 20.738817
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.12062256809338523,
+      "n_resident": 64,
+      "iters_per_wg": 80,
+      "rho": 19.0943
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 80,
+      "rho": 19.0943
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.069042316258352,
+      "n_resident": 112,
+      "iters_per_wg": 80,
+      "rho": 19.0943
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 112,
+      "iters_per_wg": 80,
+      "rho": 19.0943
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-14336x128x5120",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t128",
+   "k_band": "K4-8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 12.300681,
+    "priors/primary": 15.540182,
+    "phase1_calibrated/probe": 12.300681,
+    "priors/probe": 15.540182
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.9393939393939394,
+      "n_resident": 64,
+      "iters_per_wg": 80,
+      "rho": 2.4573
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 80,
+      "rho": 2.4573
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.9393939393939394,
+      "n_resident": 64,
+      "iters_per_wg": 80,
+      "rho": 2.4573
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 80,
+      "rho": 2.4573
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-14336x224x5120",
+   "priced": true,
+   "rho_band": "transition",
+   "token_band": "t128",
+   "k_band": "K4-8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 5.739221,
+    "priors/primary": 5.476113,
+    "phase1_calibrated/probe": 5.739221,
+    "priors/probe": 5.476113
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 3.4444444444444446,
+      "n_resident": 64,
+      "iters_per_wg": 80,
+      "rho": 1.4388
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 80,
+      "rho": 1.4388
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 3.4444444444444446,
+      "n_resident": 64,
+      "iters_per_wg": 80,
+      "rho": 1.4388
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 80,
+      "rho": 1.4388
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-14336x448x5120",
+   "priced": true,
+   "rho_band": "transition",
+   "token_band": "t512",
+   "k_band": "K4-8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 1.174238,
+    "priors/primary": 0.32966,
+    "phase1_calibrated/probe": 1.192296,
+    "priors/probe": 0.32966
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 1.823529411764706,
+      "n_resident": 64,
+      "iters_per_wg": 160,
+      "rho": 0.7597
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 160,
+      "rho": 0.7597
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 1.6666666666666665,
+      "n_resident": 32,
+      "iters_per_wg": 160,
+      "rho": 0.7597
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 32,
+      "iters_per_wg": 160,
+      "rho": 0.7597
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-6144x16x6144",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t16",
+   "k_band": "K4-8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 14.226904,
+    "priors/primary": 33.936627,
+    "phase1_calibrated/probe": 14.226904,
+    "priors/probe": 33.936627
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 16,
+      "S_stagger": 16,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.4545454545454546,
+      "n_resident": 64,
+      "iters_per_wg": 24,
+      "rho": 19.1127
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 24,
+      "rho": 19.1127
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 16,
+      "S_stagger": 16,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.4545454545454546,
+      "n_resident": 64,
+      "iters_per_wg": 24,
+      "rho": 19.1127
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 24,
+      "rho": 19.1127
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-6144x128x6144",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t128",
+   "k_band": "K4-8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 9.000142,
+    "priors/primary": 24.089838,
+    "phase1_calibrated/probe": 9.000142,
+    "priors/probe": 24.089838
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 3.4444444444444446,
+      "n_resident": 64,
+      "iters_per_wg": 32,
+      "rho": 2.4757
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 32,
+      "rho": 2.4757
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 3.4444444444444446,
+      "n_resident": 64,
+      "iters_per_wg": 32,
+      "rho": 2.4757
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 32,
+      "rho": 2.4757
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-6144x224x6144",
+   "priced": true,
+   "rho_band": "transition",
+   "token_band": "t128",
+   "k_band": "K4-8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 16.8553,
+    "priors/primary": 12.899255,
+    "phase1_calibrated/probe": 16.8553,
+    "priors/probe": 12.899255
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 3.4444444444444446,
+      "n_resident": 64,
+      "iters_per_wg": 96,
+      "rho": 1.4571
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 1,
+      "D_g_B": 1,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 96,
+      "rho": 1.4571
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 3.4444444444444446,
+      "n_resident": 64,
+      "iters_per_wg": 96,
+      "rho": 1.4571
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 1,
+      "D_g_B": 1,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 96,
+      "rho": 1.4571
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-6144x448x6144",
+   "priced": true,
+   "rho_band": "transition",
+   "token_band": "t512",
+   "k_band": "K4-8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 3.702683,
+    "priors/primary": 0.797436,
+    "phase1_calibrated/probe": 3.715875,
+    "priors/probe": 0.797436
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 24,
+      "S": 24,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 1.7692307692307692,
+      "n_resident": 48,
+      "iters_per_wg": 192,
+      "rho": 0.7781
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 1,
+      "D_g_B": 1,
+      "reuse_excess": 0.0,
+      "n_resident": 48,
+      "iters_per_wg": 192,
+      "rho": 0.7781
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 24,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 1.6666666666666665,
+      "n_resident": 32,
+      "iters_per_wg": 192,
+      "rho": 0.7781
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 1,
+      "D_g_B": 1,
+      "reuse_excess": 0.0,
+      "n_resident": 32,
+      "iters_per_wg": 192,
+      "rho": 0.7781
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-6144x2048x6144",
+   "priced": true,
+   "rho_band": "compute",
+   "token_band": "t2048",
+   "k_band": "K4-8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 0.03955,
+    "priors/primary": 0.008057,
+    "phase1_calibrated/probe": 0.037287,
+    "priors/probe": 0.007193
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 24,
+      "S": 8,
+      "D_g": 8,
+      "D_g_B": 8,
+      "reuse_excess": 3.5,
+      "n_resident": 64,
+      "iters_per_wg": 192,
+      "rho": 0.2476
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 1,
+      "D_g_B": 1,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 192,
+      "rho": 0.2476
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 24,
+      "S": 4,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 2.0,
+      "n_resident": 32,
+      "iters_per_wg": 192,
+      "rho": 0.2476
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 1,
+      "D_g_B": 1,
+      "reuse_excess": 0.0,
+      "n_resident": 32,
+      "iters_per_wg": 192,
+      "rho": 0.2476
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-24576x16x6144",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t16",
+   "k_band": "K4-8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 14.226901,
+    "priors/primary": 33.936605,
+    "phase1_calibrated/probe": 14.226901,
+    "priors/probe": 33.936605
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 16,
+      "S_stagger": 16,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.4545454545454546,
+      "n_resident": 64,
+      "iters_per_wg": 24,
+      "rho": 19.0756
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 24,
+      "rho": 19.0756
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 16,
+      "S_stagger": 16,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.4545454545454546,
+      "n_resident": 64,
+      "iters_per_wg": 24,
+      "rho": 19.0756
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 24,
+      "rho": 19.0756
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-24576x128x6144",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t128",
+   "k_band": "K4-8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 8.96018,
+    "priors/primary": 23.760723,
+    "phase1_calibrated/probe": 8.96018,
+    "priors/probe": 23.760723
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 3.4444444444444446,
+      "n_resident": 64,
+      "iters_per_wg": 32,
+      "rho": 2.4386
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 32,
+      "rho": 2.4386
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 3.4444444444444446,
+      "n_resident": 64,
+      "iters_per_wg": 32,
+      "rho": 2.4386
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 32,
+      "rho": 2.4386
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-24576x224x6144",
+   "priced": true,
+   "rho_band": "transition",
+   "token_band": "t128",
+   "k_band": "K4-8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 16.253838,
+    "priors/primary": 12.040543,
+    "phase1_calibrated/probe": 16.253838,
+    "priors/probe": 12.040543
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 3.4444444444444446,
+      "n_resident": 64,
+      "iters_per_wg": 96,
+      "rho": 1.42
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 1,
+      "D_g_B": 1,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 96,
+      "rho": 1.42
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 3.4444444444444446,
+      "n_resident": 64,
+      "iters_per_wg": 96,
+      "rho": 1.42
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 1,
+      "D_g_B": 1,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 96,
+      "rho": 1.42
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-24576x448x6144",
+   "priced": true,
+   "rho_band": "transition",
+   "token_band": "t512",
+   "k_band": "K4-8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 3.116406,
+    "priors/primary": 0.659734,
+    "phase1_calibrated/probe": 3.133194,
+    "priors/probe": 0.659734
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 1.823529411764706,
+      "n_resident": 64,
+      "iters_per_wg": 192,
+      "rho": 0.741
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 1,
+      "D_g_B": 1,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 192,
+      "rho": 0.741
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 1.6666666666666665,
+      "n_resident": 32,
+      "iters_per_wg": 192,
+      "rho": 0.741
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 1,
+      "D_g_B": 1,
+      "reuse_excess": 0.0,
+      "n_resident": 32,
+      "iters_per_wg": 192,
+      "rho": 0.741
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-24576x64x6144",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t64",
+   "k_band": "K4-8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 12.280606,
+    "priors/primary": 33.267343,
+    "phase1_calibrated/probe": 12.280606,
+    "priors/probe": 33.267343
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 16,
+      "S_stagger": 16,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 1.6666666666666665,
+      "n_resident": 64,
+      "iters_per_wg": 24,
+      "rho": 4.8153
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 24,
+      "rho": 4.8153
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 16,
+      "S_stagger": 16,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 1.6666666666666665,
+      "n_resident": 64,
+      "iters_per_wg": 24,
+      "rho": 4.8153
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 24,
+      "rho": 4.8153
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-20480x16x7168",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t16",
+   "k_band": "K4-8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 5.736306,
+    "priors/primary": 13.911645,
+    "phase1_calibrated/probe": 5.736306,
+    "priors/probe": 13.911645
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 16,
+      "S_stagger": 16,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.4545454545454546,
+      "n_resident": 64,
+      "iters_per_wg": 28,
+      "rho": 19.071
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 28,
+      "rho": 19.071
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 16,
+      "S_stagger": 16,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.4545454545454546,
+      "n_resident": 64,
+      "iters_per_wg": 28,
+      "rho": 19.071
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 28,
+      "rho": 19.071
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-20480x128x7168",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t128",
+   "k_band": "K4-8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 1.415372,
+    "priors/primary": 9.071451,
+    "phase1_calibrated/probe": 1.415372,
+    "priors/probe": 9.071451
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 3.4444444444444446,
+      "n_resident": 64,
+      "iters_per_wg": 38,
+      "rho": 2.434
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 38,
+      "rho": 2.434
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 3.4444444444444446,
+      "n_resident": 64,
+      "iters_per_wg": 38,
+      "rho": 2.434
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 38,
+      "rho": 2.434
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-20480x224x7168",
+   "priced": true,
+   "rho_band": "transition",
+   "token_band": "t128",
+   "k_band": "K4-8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 5.553953,
+    "priors/primary": 4.111061,
+    "phase1_calibrated/probe": 5.553953,
+    "priors/probe": 4.111061
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 3.4444444444444446,
+      "n_resident": 64,
+      "iters_per_wg": 112,
+      "rho": 1.4154
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 112,
+      "rho": 1.4154
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 3.4444444444444446,
+      "n_resident": 64,
+      "iters_per_wg": 112,
+      "rho": 1.4154
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 112,
+      "rho": 1.4154
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-20480x448x7168",
+   "priced": true,
+   "rho_band": "transition",
+   "token_band": "t512",
+   "k_band": "K4-8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 1.03765,
+    "priors/primary": 0.217579,
+    "phase1_calibrated/probe": 1.053726,
+    "priors/probe": 0.217579
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 1.823529411764706,
+      "n_resident": 64,
+      "iters_per_wg": 224,
+      "rho": 0.7364
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 224,
+      "rho": 0.7364
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 1.6666666666666665,
+      "n_resident": 32,
+      "iters_per_wg": 224,
+      "rho": 0.7364
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 32,
+      "iters_per_wg": 224,
+      "rho": 0.7364
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-20480x2048x7168",
+   "priced": true,
+   "rho_band": "compute",
+   "token_band": "t2048",
+   "k_band": "K4-8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 0.00579,
+    "priors/primary": 0.001357,
+    "phase1_calibrated/probe": 0.005869,
+    "priors/probe": 0.001187
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 8,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 3.5,
+      "n_resident": 64,
+      "iters_per_wg": 224,
+      "rho": 0.2058
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 224,
+      "rho": 0.2058
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 4,
+      "D_g": 8,
+      "D_g_B": 8,
+      "reuse_excess": 2.0,
+      "n_resident": 32,
+      "iters_per_wg": 224,
+      "rho": 0.2058
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 32,
+      "iters_per_wg": 224,
+      "rho": 0.2058
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-3072x16x8192",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t16",
+   "k_band": "K4-8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 14.17726,
+    "priors/primary": 31.108531,
+    "phase1_calibrated/probe": 14.17726,
+    "priors/probe": 31.108531
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.476923076923077,
+      "n_resident": 64,
+      "iters_per_wg": 32,
+      "rho": 19.1498
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 32,
+      "rho": 19.1498
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.476923076923077,
+      "n_resident": 64,
+      "iters_per_wg": 32,
+      "rho": 19.1498
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 32,
+      "rho": 19.1498
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-3072x128x8192",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t128",
+   "k_band": "K4-8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 26.663531,
+    "priors/primary": 26.265826,
+    "phase1_calibrated/probe": 27.585622,
+    "priors/probe": 26.265826
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 1.823529411764706,
+      "n_resident": 64,
+      "iters_per_wg": 128,
+      "rho": 2.5129
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 1,
+      "D_g_B": 1,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 128,
+      "rho": 2.5129
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 1.2400000000000002,
+      "n_resident": 96,
+      "iters_per_wg": 128,
+      "rho": 2.5129
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 1,
+      "D_g_B": 1,
+      "reuse_excess": 0.0,
+      "n_resident": 96,
+      "iters_per_wg": 128,
+      "rho": 2.5129
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-3072x224x8192",
+   "priced": true,
+   "rho_band": "transition",
+   "token_band": "t128",
+   "k_band": "K4-8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 17.338039,
+    "priors/primary": 10.912484,
+    "phase1_calibrated/probe": 17.338039,
+    "priors/probe": 10.912484
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 3.4444444444444446,
+      "n_resident": 64,
+      "iters_per_wg": 128,
+      "rho": 1.4943
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 1,
+      "D_g_B": 1,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 128,
+      "rho": 1.4943
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 3.4444444444444446,
+      "n_resident": 64,
+      "iters_per_wg": 128,
+      "rho": 1.4943
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 1,
+      "D_g_B": 1,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 128,
+      "rho": 1.4943
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-3072x448x8192",
+   "priced": true,
+   "rho_band": "transition",
+   "token_band": "t512",
+   "k_band": "K4-8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 3.496225,
+    "priors/primary": 0.598787,
+    "phase1_calibrated/probe": 3.496225,
+    "priors/probe": 0.598787
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 4,
+      "S": 4,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 2.4,
+      "n_resident": 64,
+      "iters_per_wg": 256,
+      "rho": 0.8152
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 1,
+      "D_g_B": 1,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 256,
+      "rho": 0.8152
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 4,
+      "S": 4,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 2.4,
+      "n_resident": 64,
+      "iters_per_wg": 256,
+      "rho": 0.8152
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 1,
+      "D_g_B": 1,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 256,
+      "rho": 0.8152
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-1536x16x8960",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t16",
+   "k_band": "K>8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": -2.465627,
+    "priors/primary": 0.0,
+    "phase1_calibrated/probe": -1.689959,
+    "priors/probe": 0.0
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 1.823529411764706,
+      "n_resident": 64,
+      "iters_per_wg": 47,
+      "rho": 19.2457
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 47,
+      "rho": 19.2457
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 1.2400000000000002,
+      "n_resident": 96,
+      "iters_per_wg": 47,
+      "rho": 19.2457
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.0,
+      "n_resident": 96,
+      "iters_per_wg": 47,
+      "rho": 19.2457
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-1536x128x8960",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t128",
+   "k_band": "K>8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": -1.062759,
+    "priors/primary": 2.394575,
+    "phase1_calibrated/probe": -1.062759,
+    "priors/probe": 2.394575
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 2.3846153846153846,
+      "n_resident": 48,
+      "iters_per_wg": 70,
+      "rho": 2.6087
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 8,
+      "D_g_B": 8,
+      "reuse_excess": 0.0,
+      "n_resident": 48,
+      "iters_per_wg": 70,
+      "rho": 2.6087
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 2.3846153846153846,
+      "n_resident": 48,
+      "iters_per_wg": 70,
+      "rho": 2.6087
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 8,
+      "D_g_B": 8,
+      "reuse_excess": 0.0,
+      "n_resident": 48,
+      "iters_per_wg": 70,
+      "rho": 2.6087
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-1536x224x8960",
+   "priced": true,
+   "rho_band": "transition",
+   "token_band": "t128",
+   "k_band": "K>8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": -3.99186,
+    "priors/primary": 0.940075,
+    "phase1_calibrated/probe": -3.99186,
+    "priors/probe": 0.940075
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 6.2,
+      "n_resident": 64,
+      "iters_per_wg": 70,
+      "rho": 1.5901
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 8,
+      "D_g_B": 8,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 70,
+      "rho": 1.5901
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 6.2,
+      "n_resident": 64,
+      "iters_per_wg": 70,
+      "rho": 1.5901
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 8,
+      "D_g_B": 8,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 70,
+      "rho": 1.5901
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-1536x448x8960",
+   "priced": true,
+   "rho_band": "transition",
+   "token_band": "t512",
+   "k_band": "K>8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": -0.128108,
+    "priors/primary": 0.088973,
+    "phase1_calibrated/probe": -0.128108,
+    "priors/probe": 0.088973
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 12,
+      "S": 10,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 2.111111111111111,
+      "n_resident": 64,
+      "iters_per_wg": 140,
+      "rho": 0.9111
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 8,
+      "D_g_B": 8,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 140,
+      "rho": 0.9111
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 12,
+      "S": 10,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 2.111111111111111,
+      "n_resident": 64,
+      "iters_per_wg": 140,
+      "rho": 0.9111
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 8,
+      "D_g_B": 8,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 140,
+      "rho": 0.9111
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-1536x2048x8960",
+   "priced": true,
+   "rho_band": "compute",
+   "token_band": "t2048",
+   "k_band": "K>8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": -0.010788,
+    "priors/primary": 0.001654,
+    "phase1_calibrated/probe": -0.003937,
+    "priors/probe": 0.001654
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 6,
+      "S": 6,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 2.857142857142857,
+      "n_resident": 48,
+      "iters_per_wg": 280,
+      "rho": 0.3806
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 8,
+      "D_g_B": 8,
+      "reuse_excess": 0.0,
+      "n_resident": 48,
+      "iters_per_wg": 280,
+      "rho": 0.3806
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 6,
+      "S": 4,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 2.0,
+      "n_resident": 32,
+      "iters_per_wg": 280,
+      "rho": 0.3806
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 8,
+      "D_g_B": 8,
+      "reuse_excess": 0.0,
+      "n_resident": 32,
+      "iters_per_wg": 280,
+      "rho": 0.3806
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-4096x16x11008",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t16",
+   "k_band": "K>8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 1.75845,
+    "priors/primary": 1.807699,
+    "phase1_calibrated/probe": 1.75845,
+    "priors/probe": 1.807699
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.24031007751937983,
+      "n_resident": 32,
+      "iters_per_wg": 172,
+      "rho": 19.1156
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 8,
+      "D_g_B": 8,
+      "reuse_excess": 0.0,
+      "n_resident": 32,
+      "iters_per_wg": 172,
+      "rho": 19.1156
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.24031007751937983,
+      "n_resident": 32,
+      "iters_per_wg": 172,
+      "rho": 19.1156
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 8,
+      "D_g_B": 8,
+      "reuse_excess": 0.0,
+      "n_resident": 32,
+      "iters_per_wg": 172,
+      "rho": 19.1156
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-4096x128x11008",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t128",
+   "k_band": "K>8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": -0.382993,
+    "priors/primary": 1.279745,
+    "phase1_calibrated/probe": -0.382993,
+    "priors/probe": 1.279745
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 1.823529411764706,
+      "n_resident": 64,
+      "iters_per_wg": 172,
+      "rho": 2.4786
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 8,
+      "D_g_B": 8,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 172,
+      "rho": 2.4786
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 1.823529411764706,
+      "n_resident": 64,
+      "iters_per_wg": 172,
+      "rho": 2.4786
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 8,
+      "D_g_B": 8,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 172,
+      "rho": 2.4786
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-4096x224x11008",
+   "priced": true,
+   "rho_band": "transition",
+   "token_band": "t128",
+   "k_band": "K>8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": -1.11849,
+    "priors/primary": 0.408352,
+    "phase1_calibrated/probe": -1.11849,
+    "priors/probe": 0.408352
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 3.0,
+      "n_resident": 64,
+      "iters_per_wg": 172,
+      "rho": 1.46
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 8,
+      "D_g_B": 8,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 172,
+      "rho": 1.46
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 3.0,
+      "n_resident": 64,
+      "iters_per_wg": 172,
+      "rho": 1.46
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 8,
+      "D_g_B": 8,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 172,
+      "rho": 1.46
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-4096x448x11008",
+   "priced": true,
+   "rho_band": "transition",
+   "token_band": "t512",
+   "k_band": "K>8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": -0.143614,
+    "priors/primary": 0.042179,
+    "phase1_calibrated/probe": -0.046559,
+    "priors/probe": 0.042179
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 13,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 2.6417910447761193,
+      "n_resident": 64,
+      "iters_per_wg": 172,
+      "rho": 0.781
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 8,
+      "D_g_B": 8,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 172,
+      "rho": 0.781
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 7,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 1.883720930232558,
+      "n_resident": 32,
+      "iters_per_wg": 172,
+      "rho": 0.781
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 8,
+      "D_g_B": 8,
+      "reuse_excess": 0.0,
+      "n_resident": 32,
+      "iters_per_wg": 172,
+      "rho": 0.781
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-4096x64x11008",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t64",
+   "k_band": "K>8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 1.417186,
+    "priors/primary": 1.758612,
+    "phase1_calibrated/probe": 1.417186,
+    "priors/probe": 1.758612
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.476923076923077,
+      "n_resident": 64,
+      "iters_per_wg": 172,
+      "rho": 4.8553
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 8,
+      "D_g_B": 8,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 172,
+      "rho": 4.8553
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.476923076923077,
+      "n_resident": 64,
+      "iters_per_wg": 172,
+      "rho": 4.8553
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 8,
+      "D_g_B": 8,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 172,
+      "rho": 4.8553
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-5120x16x13824",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t16",
+   "k_band": "K>8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 0.814576,
+    "priors/primary": 3.615406,
+    "phase1_calibrated/probe": 0.814576,
+    "priors/probe": 3.615406
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.9393939393939394,
+      "n_resident": 64,
+      "iters_per_wg": 54,
+      "rho": 19.0951
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 8,
+      "D_g_B": 8,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 54,
+      "rho": 19.0951
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.9393939393939394,
+      "n_resident": 64,
+      "iters_per_wg": 54,
+      "rho": 19.0951
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 8,
+      "D_g_B": 8,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 54,
+      "rho": 19.0951
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-5120x128x13824",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t128",
+   "k_band": "K>8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": -2.313117,
+    "priors/primary": 2.21169,
+    "phase1_calibrated/probe": -2.313117,
+    "priors/probe": 2.21169
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 3.4444444444444446,
+      "n_resident": 64,
+      "iters_per_wg": 72,
+      "rho": 2.4581
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 8,
+      "D_g_B": 8,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 72,
+      "rho": 2.4581
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 3.4444444444444446,
+      "n_resident": 64,
+      "iters_per_wg": 72,
+      "rho": 2.4581
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 8,
+      "D_g_B": 8,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 72,
+      "rho": 2.4581
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-5120x224x13824",
+   "priced": true,
+   "rho_band": "transition",
+   "token_band": "t128",
+   "k_band": "K>8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 0.806981,
+    "priors/primary": 1.019996,
+    "phase1_calibrated/probe": 0.806981,
+    "priors/probe": 1.019996
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 3.4444444444444446,
+      "n_resident": 64,
+      "iters_per_wg": 216,
+      "rho": 1.4395
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 216,
+      "rho": 1.4395
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 3.4444444444444446,
+      "n_resident": 64,
+      "iters_per_wg": 216,
+      "rho": 1.4395
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 216,
+      "rho": 1.4395
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-5120x448x13824",
+   "priced": true,
+   "rho_band": "transition",
+   "token_band": "t512",
+   "k_band": "K>8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 0.320722,
+    "priors/primary": 0.054878,
+    "phase1_calibrated/probe": 0.327653,
+    "priors/probe": 0.054878
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 20,
+      "S": 20,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 1.727272727272727,
+      "n_resident": 40,
+      "iters_per_wg": 432,
+      "rho": 0.7605
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 0.0,
+      "n_resident": 40,
+      "iters_per_wg": 432,
+      "rho": 0.7605
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 20,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 1.6666666666666665,
+      "n_resident": 32,
+      "iters_per_wg": 432,
+      "rho": 0.7605
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 0.0,
+      "n_resident": 32,
+      "iters_per_wg": 432,
+      "rho": 0.7605
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-5120x2048x13824",
+   "priced": true,
+   "rho_band": "compute",
+   "token_band": "t2048",
+   "k_band": "K>8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 0.001027,
+    "priors/primary": 0.000469,
+    "phase1_calibrated/probe": 0.002655,
+    "priors/probe": 0.000469
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 20,
+      "S": 8,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 3.5,
+      "n_resident": 64,
+      "iters_per_wg": 432,
+      "rho": 0.23
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 432,
+      "rho": 0.23
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 20,
+      "S": 4,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 2.0,
+      "n_resident": 32,
+      "iters_per_wg": 432,
+      "rho": 0.23
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 0.0,
+      "n_resident": 32,
+      "iters_per_wg": 432,
+      "rho": 0.23
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-5120x16x27648",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t16",
+   "k_band": "K>8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 4.973824,
+    "priors/primary": 7.441052,
+    "phase1_calibrated/probe": 4.973824,
+    "priors/probe": 7.441052
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.9393939393939394,
+      "n_resident": 64,
+      "iters_per_wg": 108,
+      "rho": 19.0841
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 108,
+      "rho": 19.0841
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.9393939393939394,
+      "n_resident": 64,
+      "iters_per_wg": 108,
+      "rho": 19.0841
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 108,
+      "rho": 19.0841
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-5120x128x27648",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t128",
+   "k_band": "K>8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 1.346612,
+    "priors/primary": 4.369619,
+    "phase1_calibrated/probe": 1.346612,
+    "priors/probe": 4.369619
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 3.4444444444444446,
+      "n_resident": 64,
+      "iters_per_wg": 144,
+      "rho": 2.4471
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 144,
+      "rho": 2.4471
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 3.4444444444444446,
+      "n_resident": 64,
+      "iters_per_wg": 144,
+      "rho": 2.4471
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 144,
+      "rho": 2.4471
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-5120x224x27648",
+   "priced": true,
+   "rho_band": "transition",
+   "token_band": "t128",
+   "k_band": "K>8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 5.314892,
+    "priors/primary": 1.333604,
+    "phase1_calibrated/probe": 5.314892,
+    "priors/probe": 1.333604
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 3.4444444444444446,
+      "n_resident": 64,
+      "iters_per_wg": 432,
+      "rho": 1.4285
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 432,
+      "rho": 1.4285
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 3.4444444444444446,
+      "n_resident": 64,
+      "iters_per_wg": 432,
+      "rho": 1.4285
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 432,
+      "rho": 1.4285
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-f16-5120x448x27648",
+   "priced": true,
+   "rho_band": "transition",
+   "token_band": "t512",
+   "k_band": "K>8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 1.00914,
+    "priors/primary": 0.065247,
+    "phase1_calibrated/probe": 1.015756,
+    "priors/probe": 0.065247
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 20,
+      "S": 20,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 1.727272727272727,
+      "n_resident": 40,
+      "iters_per_wg": 864,
+      "rho": 0.7495
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 40,
+      "iters_per_wg": 864,
+      "rho": 0.7495
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 20,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 1.6666666666666665,
+      "n_resident": 32,
+      "iters_per_wg": 864,
+      "rho": 0.7495
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 32,
+      "iters_per_wg": 864,
+      "rho": 0.7495
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-fp8-8960x16x1536",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t16",
+   "k_band": "K<2k",
+   "pred_pct": {
+    "phase1_calibrated/primary": -0.021323,
+    "priors/primary": 0.0,
+    "phase1_calibrated/probe": -0.021323,
+    "priors/probe": 0.0
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 2,
+      "S_stagger": 2,
+      "S": 2,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.01538461538461533,
+      "n_resident": 64,
+      "iters_per_wg": 3,
+      "rho": 19.8348
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 3,
+      "rho": 19.8348
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 2,
+      "S_stagger": 2,
+      "S": 2,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.01538461538461533,
+      "n_resident": 64,
+      "iters_per_wg": 3,
+      "rho": 19.8348
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 3,
+      "rho": 19.8348
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-fp8-8960x128x1536",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t128",
+   "k_band": "K<2k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 1.996596,
+    "priors/primary": 4.245946,
+    "phase1_calibrated/probe": 1.996596,
+    "priors/probe": 4.245946
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 4,
+      "S_stagger": 4,
+      "S": 4,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.04615384615384621,
+      "n_resident": 64,
+      "iters_per_wg": 24,
+      "rho": 3.2021
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 8,
+      "D_g_B": 8,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 24,
+      "rho": 3.2021
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 4,
+      "S_stagger": 4,
+      "S": 4,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.04615384615384621,
+      "n_resident": 64,
+      "iters_per_wg": 24,
+      "rho": 3.2021
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 8,
+      "D_g_B": 8,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 24,
+      "rho": 3.2021
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-fp8-8960x448x1536",
+   "priced": true,
+   "rho_band": "transition",
+   "token_band": "t512",
+   "k_band": "K<2k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 0.953951,
+    "priors/primary": 1.241924,
+    "phase1_calibrated/probe": 0.953951,
+    "priors/probe": 1.241924
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 4,
+      "S_stagger": 4,
+      "S": 4,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.33333333333333326,
+      "n_resident": 64,
+      "iters_per_wg": 24,
+      "rho": 1.5049
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 8,
+      "D_g_B": 8,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 24,
+      "rho": 1.5049
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 4,
+      "S_stagger": 4,
+      "S": 4,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.33333333333333326,
+      "n_resident": 64,
+      "iters_per_wg": 24,
+      "rho": 1.5049
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 8,
+      "D_g_B": 8,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 24,
+      "rho": 1.5049
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-fp8-14336x16x3584",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t16",
+   "k_band": "K2-4k",
+   "pred_pct": {
+    "phase1_calibrated/primary": -0.063942,
+    "priors/primary": 0.0,
+    "phase1_calibrated/probe": -0.063942,
+    "priors/probe": 0.0
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 4,
+      "S_stagger": 4,
+      "S": 4,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.04615384615384621,
+      "n_resident": 64,
+      "iters_per_wg": 7,
+      "rho": 19.3694
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 7,
+      "rho": 19.3694
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 4,
+      "S_stagger": 4,
+      "S": 4,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.04615384615384621,
+      "n_resident": 64,
+      "iters_per_wg": 7,
+      "rho": 19.3694
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 7,
+      "rho": 19.3694
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-fp8-14336x128x3584",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t128",
+   "k_band": "K2-4k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 1.847743,
+    "priors/primary": 2.797944,
+    "phase1_calibrated/probe": 1.847743,
+    "priors/probe": 2.797944
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 8,
+      "S_stagger": 8,
+      "S": 8,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.10769230769230775,
+      "n_resident": 64,
+      "iters_per_wg": 56,
+      "rho": 2.7368
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 8,
+      "D_g_B": 8,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 56,
+      "rho": 2.7368
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 8,
+      "S_stagger": 8,
+      "S": 8,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.10769230769230775,
+      "n_resident": 64,
+      "iters_per_wg": 56,
+      "rho": 2.7368
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 8,
+      "D_g_B": 8,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 56,
+      "rho": 2.7368
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-fp8-14336x448x3584",
+   "priced": true,
+   "rho_band": "transition",
+   "token_band": "t512",
+   "k_band": "K2-4k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 0.245514,
+    "priors/primary": 0.254097,
+    "phase1_calibrated/probe": 0.245514,
+    "priors/probe": 0.254097
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 8,
+      "S_stagger": 8,
+      "S": 8,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.7777777777777777,
+      "n_resident": 64,
+      "iters_per_wg": 56,
+      "rho": 1.0395
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 8,
+      "D_g_B": 8,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 56,
+      "rho": 1.0395
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 8,
+      "S_stagger": 8,
+      "S": 8,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.7777777777777777,
+      "n_resident": 64,
+      "iters_per_wg": 56,
+      "rho": 1.0395
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 8,
+      "D_g_B": 8,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 56,
+      "rho": 1.0395
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-fp8-13824x16x5120",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t16",
+   "k_band": "K4-8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 1.986619,
+    "priors/primary": 5.765149,
+    "phase1_calibrated/probe": 1.986619,
+    "priors/probe": 5.765149
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 8,
+      "S_stagger": 8,
+      "S": 8,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.10769230769230775,
+      "n_resident": 64,
+      "iters_per_wg": 10,
+      "rho": 19.2684
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 8,
+      "D_g_B": 8,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 10,
+      "rho": 19.2684
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 8,
+      "S_stagger": 8,
+      "S": 8,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.10769230769230775,
+      "n_resident": 64,
+      "iters_per_wg": 10,
+      "rho": 19.2684
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 8,
+      "D_g_B": 8,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 10,
+      "rho": 19.2684
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-fp8-13824x128x5120",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t128",
+   "k_band": "K4-8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 5.603165,
+    "priors/primary": 6.877161,
+    "phase1_calibrated/probe": 5.603165,
+    "priors/probe": 6.877161
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 16,
+      "S_stagger": 16,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.23076923076923084,
+      "n_resident": 64,
+      "iters_per_wg": 80,
+      "rho": 2.6357
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 80,
+      "rho": 2.6357
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 16,
+      "S_stagger": 16,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.23076923076923084,
+      "n_resident": 64,
+      "iters_per_wg": 80,
+      "rho": 2.6357
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 80,
+      "rho": 2.6357
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-fp8-13824x448x5120",
+   "priced": true,
+   "rho_band": "transition",
+   "token_band": "t512",
+   "k_band": "K4-8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 0.729307,
+    "priors/primary": 0.465911,
+    "phase1_calibrated/probe": 0.729307,
+    "priors/probe": 0.465911
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 16,
+      "S_stagger": 16,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 1.6666666666666665,
+      "n_resident": 64,
+      "iters_per_wg": 80,
+      "rho": 0.9385
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 80,
+      "rho": 0.9385
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 16,
+      "S_stagger": 16,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 1.6666666666666665,
+      "n_resident": 64,
+      "iters_per_wg": 80,
+      "rho": 0.9385
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 80,
+      "rho": 0.9385
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-fp8-24576x16x6144",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t16",
+   "k_band": "K4-8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 6.256445,
+    "priors/primary": 16.840518,
+    "phase1_calibrated/probe": 6.256445,
+    "priors/probe": 16.840518
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 8,
+      "S_stagger": 8,
+      "S": 8,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.10769230769230775,
+      "n_resident": 64,
+      "iters_per_wg": 12,
+      "rho": 19.2192
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 12,
+      "rho": 19.2192
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 8,
+      "S_stagger": 8,
+      "S": 8,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.10769230769230775,
+      "n_resident": 64,
+      "iters_per_wg": 12,
+      "rho": 19.2192
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 12,
+      "rho": 19.2192
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-fp8-24576x128x6144",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t128",
+   "k_band": "K4-8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 13.471933,
+    "priors/primary": 14.588333,
+    "phase1_calibrated/probe": 13.471933,
+    "priors/probe": 14.588333
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 16,
+      "S_stagger": 16,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.23076923076923084,
+      "n_resident": 64,
+      "iters_per_wg": 96,
+      "rho": 2.5865
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 96,
+      "rho": 2.5865
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 16,
+      "S_stagger": 16,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.23076923076923084,
+      "n_resident": 64,
+      "iters_per_wg": 96,
+      "rho": 2.5865
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 96,
+      "rho": 2.5865
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-fp8-24576x448x6144",
+   "priced": true,
+   "rho_band": "transition",
+   "token_band": "t512",
+   "k_band": "K4-8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 2.080008,
+    "priors/primary": 0.91181,
+    "phase1_calibrated/probe": 2.080008,
+    "priors/probe": 0.91181
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 16,
+      "S_stagger": 16,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 1.6666666666666665,
+      "n_resident": 64,
+      "iters_per_wg": 96,
+      "rho": 0.8893
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 96,
+      "rho": 0.8893
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 16,
+      "S_stagger": 16,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 1.6666666666666665,
+      "n_resident": 64,
+      "iters_per_wg": 96,
+      "rho": 0.8893
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 96,
+      "rho": 0.8893
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-fp8-1536x16x8960",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t16",
+   "k_band": "K>8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": -0.422584,
+    "priors/primary": 0.0,
+    "phase1_calibrated/probe": -0.62619,
+    "priors/probe": 0.0
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 16,
+      "S_stagger": 16,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.30612244897959173,
+      "n_resident": 48,
+      "iters_per_wg": 18,
+      "rho": 19.3426
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.0,
+      "n_resident": 48,
+      "iters_per_wg": 18,
+      "rho": 19.3426
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 16,
+      "S_stagger": 16,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.4545454545454546,
+      "n_resident": 32,
+      "iters_per_wg": 18,
+      "rho": 19.3426
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.0,
+      "n_resident": 32,
+      "iters_per_wg": 18,
+      "rho": 19.3426
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-fp8-1536x128x8960",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t128",
+   "k_band": "K>8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": -2.995442,
+    "priors/primary": 0.0,
+    "phase1_calibrated/probe": -2.995442,
+    "priors/probe": 0.0
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 2.3846153846153846,
+      "n_resident": 64,
+      "iters_per_wg": 70,
+      "rho": 2.7099
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 70,
+      "rho": 2.7099
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 2.3846153846153846,
+      "n_resident": 64,
+      "iters_per_wg": 70,
+      "rho": 2.7099
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 70,
+      "rho": 2.7099
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-fp8-1536x448x8960",
+   "priced": true,
+   "rho_band": "transition",
+   "token_band": "t512",
+   "k_band": "K>8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": -0.956922,
+    "priors/primary": 0.0,
+    "phase1_calibrated/probe": -0.956922,
+    "priors/probe": 0.0
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 7,
+      "S": 7,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 3.1764705882352944,
+      "n_resident": 64,
+      "iters_per_wg": 70,
+      "rho": 1.0127
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 70,
+      "rho": 1.0127
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 7,
+      "S": 7,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 3.1764705882352944,
+      "n_resident": 64,
+      "iters_per_wg": 70,
+      "rho": 1.0127
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 70,
+      "rho": 1.0127
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-fp8-5120x16x27648",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t16",
+   "k_band": "K>8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 0.814576,
+    "priors/primary": 3.615408,
+    "phase1_calibrated/probe": 0.814576,
+    "priors/probe": 3.615408
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.9393939393939394,
+      "n_resident": 64,
+      "iters_per_wg": 54,
+      "rho": 19.1122
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 8,
+      "D_g_B": 8,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 54,
+      "rho": 19.1122
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.9393939393939394,
+      "n_resident": 64,
+      "iters_per_wg": 54,
+      "rho": 19.1122
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 8,
+      "D_g_B": 8,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 54,
+      "rho": 19.1122
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-fp8-5120x128x27648",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t128",
+   "k_band": "K>8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 4.571059,
+    "priors/primary": 1.833482,
+    "phase1_calibrated/probe": 4.571059,
+    "priors/probe": 1.833482
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.7560975609756098,
+      "n_resident": 40,
+      "iters_per_wg": 432,
+      "rho": 2.4795
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 0.0,
+      "n_resident": 40,
+      "iters_per_wg": 432,
+      "rho": 2.4795
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.7560975609756098,
+      "n_resident": 40,
+      "iters_per_wg": 432,
+      "rho": 2.4795
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 0.0,
+      "n_resident": 40,
+      "iters_per_wg": 432,
+      "rho": 2.4795
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-fp8-5120x448x27648",
+   "priced": true,
+   "rho_band": "transition",
+   "token_band": "t512",
+   "k_band": "K>8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 0.261451,
+    "priors/primary": 0.061292,
+    "phase1_calibrated/probe": 0.210292,
+    "priors/probe": 0.061292
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 11,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 2.457627118644068,
+      "n_resident": 64,
+      "iters_per_wg": 432,
+      "rho": 0.7823
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 432,
+      "rho": 0.7823
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 2.848101265822785,
+      "n_resident": 96,
+      "iters_per_wg": 432,
+      "rho": 0.7823
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 0.0,
+      "n_resident": 96,
+      "iters_per_wg": 432,
+      "rho": 0.7823
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-bf16-8192x16x3072",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t16",
+   "k_band": "K2-4k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 14.810261,
+    "priors/primary": 26.664363,
+    "phase1_calibrated/probe": 14.810261,
+    "priors/probe": 26.664363
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 16,
+      "S_stagger": 16,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.05836575875486383,
+      "n_resident": 64,
+      "iters_per_wg": 48,
+      "rho": 19.1498
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 48,
+      "rho": 19.1498
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 16,
+      "S_stagger": 16,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.05836575875486383,
+      "n_resident": 64,
+      "iters_per_wg": 48,
+      "rho": 19.1498
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 48,
+      "rho": 19.1498
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-bf16-8192x128x3072",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t128",
+   "k_band": "K2-4k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 13.123385,
+    "priors/primary": 20.714647,
+    "phase1_calibrated/probe": 13.123385,
+    "priors/probe": 20.714647
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 16,
+      "S_stagger": 16,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.4545454545454546,
+      "n_resident": 64,
+      "iters_per_wg": 48,
+      "rho": 2.5129
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 48,
+      "rho": 2.5129
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 16,
+      "S_stagger": 16,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.4545454545454546,
+      "n_resident": 64,
+      "iters_per_wg": 48,
+      "rho": 2.5129
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 48,
+      "rho": 2.5129
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-bf16-14336x16x5120",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t16",
+   "k_band": "K4-8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 14.653777,
+    "priors/primary": 20.738817,
+    "phase1_calibrated/probe": 14.735682,
+    "priors/probe": 20.738817
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.12062256809338523,
+      "n_resident": 64,
+      "iters_per_wg": 80,
+      "rho": 19.0943
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 80,
+      "rho": 19.0943
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.069042316258352,
+      "n_resident": 112,
+      "iters_per_wg": 80,
+      "rho": 19.0943
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 112,
+      "iters_per_wg": 80,
+      "rho": 19.0943
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-bf16-14336x128x5120",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t128",
+   "k_band": "K4-8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 12.300681,
+    "priors/primary": 15.540182,
+    "phase1_calibrated/probe": 12.300681,
+    "priors/probe": 15.540182
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.9393939393939394,
+      "n_resident": 64,
+      "iters_per_wg": 80,
+      "rho": 2.4573
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 80,
+      "rho": 2.4573
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.9393939393939394,
+      "n_resident": 64,
+      "iters_per_wg": 80,
+      "rho": 2.4573
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 80,
+      "rho": 2.4573
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-bf16-20480x16x7168",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t16",
+   "k_band": "K4-8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 5.736306,
+    "priors/primary": 13.911645,
+    "phase1_calibrated/probe": 5.736306,
+    "priors/probe": 13.911645
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 16,
+      "S_stagger": 16,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.4545454545454546,
+      "n_resident": 64,
+      "iters_per_wg": 28,
+      "rho": 19.071
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 28,
+      "rho": 19.071
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 16,
+      "S_stagger": 16,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.4545454545454546,
+      "n_resident": 64,
+      "iters_per_wg": 28,
+      "rho": 19.071
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 28,
+      "rho": 19.071
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-bf16-20480x128x7168",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t128",
+   "k_band": "K4-8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 1.415372,
+    "priors/primary": 9.071451,
+    "phase1_calibrated/probe": 1.415372,
+    "priors/probe": 9.071451
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 3.4444444444444446,
+      "n_resident": 64,
+      "iters_per_wg": 38,
+      "rho": 2.434
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 38,
+      "rho": 2.434
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 3.4444444444444446,
+      "n_resident": 64,
+      "iters_per_wg": 38,
+      "rho": 2.434
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 38,
+      "rho": 2.434
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-bf16-4096x16x11008",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t16",
+   "k_band": "K>8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 1.75845,
+    "priors/primary": 1.807699,
+    "phase1_calibrated/probe": 1.75845,
+    "priors/probe": 1.807699
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.24031007751937983,
+      "n_resident": 32,
+      "iters_per_wg": 172,
+      "rho": 19.1156
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 8,
+      "D_g_B": 8,
+      "reuse_excess": 0.0,
+      "n_resident": 32,
+      "iters_per_wg": 172,
+      "rho": 19.1156
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.24031007751937983,
+      "n_resident": 32,
+      "iters_per_wg": 172,
+      "rho": 19.1156
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 8,
+      "D_g_B": 8,
+      "reuse_excess": 0.0,
+      "n_resident": 32,
+      "iters_per_wg": 172,
+      "rho": 19.1156
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-bf16-4096x128x11008",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t128",
+   "k_band": "K>8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": -0.382993,
+    "priors/primary": 1.279745,
+    "phase1_calibrated/probe": -0.382993,
+    "priors/probe": 1.279745
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 1.823529411764706,
+      "n_resident": 64,
+      "iters_per_wg": 172,
+      "rho": 2.4786
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 8,
+      "D_g_B": 8,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 172,
+      "rho": 2.4786
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 1.823529411764706,
+      "n_resident": 64,
+      "iters_per_wg": 172,
+      "rho": 2.4786
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 8,
+      "D_g_B": 8,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 172,
+      "rho": 2.4786
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-bf8-11008x16x4096",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t16",
+   "k_band": "K2-4k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 14.804473,
+    "priors/primary": 41.478442,
+    "phase1_calibrated/probe": 14.804473,
+    "priors/probe": 41.478442
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 8,
+      "S_stagger": 8,
+      "S": 8,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.10769230769230775,
+      "n_resident": 64,
+      "iters_per_wg": 8,
+      "rho": 19.3334
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 8,
+      "rho": 19.3334
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 8,
+      "S_stagger": 8,
+      "S": 8,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.10769230769230775,
+      "n_resident": 64,
+      "iters_per_wg": 8,
+      "rho": 19.3334
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 8,
+      "rho": 19.3334
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-bf8-11008x128x4096",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t128",
+   "k_band": "K2-4k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 29.918703,
+    "priors/primary": 42.49817,
+    "phase1_calibrated/probe": 29.918703,
+    "priors/probe": 42.49817
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 16,
+      "S_stagger": 16,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.23076923076923084,
+      "n_resident": 64,
+      "iters_per_wg": 64,
+      "rho": 2.7007
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 1,
+      "D_g_B": 1,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 64,
+      "rho": 2.7007
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 16,
+      "S_stagger": 16,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.23076923076923084,
+      "n_resident": 64,
+      "iters_per_wg": 64,
+      "rho": 2.7007
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 1,
+      "D_g_B": 1,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 64,
+      "rho": 2.7007
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-bf8-6144x16x6144",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t16",
+   "k_band": "K4-8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 6.256446,
+    "priors/primary": 16.84053,
+    "phase1_calibrated/probe": 6.256446,
+    "priors/probe": 16.84053
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 8,
+      "S_stagger": 8,
+      "S": 8,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.10769230769230775,
+      "n_resident": 64,
+      "iters_per_wg": 12,
+      "rho": 19.2563
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 12,
+      "rho": 19.2563
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 8,
+      "S_stagger": 8,
+      "S": 8,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.10769230769230775,
+      "n_resident": 64,
+      "iters_per_wg": 12,
+      "rho": 19.2563
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 4,
+      "D_g_B": 4,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 12,
+      "rho": 19.2563
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-bf8-6144x128x6144",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t128",
+   "k_band": "K4-8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 13.4136,
+    "priors/primary": 14.766098,
+    "phase1_calibrated/probe": 13.4136,
+    "priors/probe": 14.766098
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 16,
+      "S_stagger": 16,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.30612244897959173,
+      "n_resident": 48,
+      "iters_per_wg": 96,
+      "rho": 2.6236
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 48,
+      "iters_per_wg": 96,
+      "rho": 2.6236
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 16,
+      "S_stagger": 16,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.30612244897959173,
+      "n_resident": 48,
+      "iters_per_wg": 96,
+      "rho": 2.6236
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 2,
+      "D_g_B": 2,
+      "reuse_excess": 0.0,
+      "n_resident": 48,
+      "iters_per_wg": 96,
+      "rho": 2.6236
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-bf8-5120x16x13824",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t16",
+   "k_band": "K>8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": -0.626189,
+    "priors/primary": 0.0,
+    "phase1_calibrated/probe": -0.626189,
+    "priors/probe": 0.0
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 16,
+      "S_stagger": 16,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.4545454545454546,
+      "n_resident": 64,
+      "iters_per_wg": 27,
+      "rho": 19.1562
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 27,
+      "rho": 19.1562
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 16,
+      "S_stagger": 16,
+      "S": 16,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.4545454545454546,
+      "n_resident": 64,
+      "iters_per_wg": 27,
+      "rho": 19.1562
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.0,
+      "n_resident": 64,
+      "iters_per_wg": 27,
+      "rho": 19.1562
+     }
+    }
+   }
+  },
+  {
+   "cell_id": "id-bf8-5120x128x13824",
+   "priced": true,
+   "rho_band": "memory",
+   "token_band": "t128",
+   "k_band": "K>8k",
+   "pred_pct": {
+    "phase1_calibrated/primary": 0.940094,
+    "priors/primary": 1.099647,
+    "phase1_calibrated/probe": 0.940094,
+    "priors/probe": 1.099647
+   },
+   "state": {
+    "primary": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.7560975609756098,
+      "n_resident": 40,
+      "iters_per_wg": 216,
+      "rho": 2.5235
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 8,
+      "D_g_B": 8,
+      "reuse_excess": 0.0,
+      "n_resident": 40,
+      "iters_per_wg": 216,
+      "rho": 2.5235
+     }
+    },
+    "probe": {
+     "base": {
+      "SU_eff": 32,
+      "S_stagger": 32,
+      "S": 32,
+      "D_g": 16,
+      "D_g_B": 16,
+      "reuse_excess": 0.7560975609756098,
+      "n_resident": 40,
+      "iters_per_wg": 216,
+      "rho": 2.5235
+     },
+     "edited": {
+      "SU_eff": 0,
+      "S_stagger": 1,
+      "S": 1,
+      "D_g": 8,
+      "D_g_B": 8,
+      "reuse_excess": 0.0,
+      "n_resident": 40,
+      "iters_per_wg": 216,
+      "rho": 2.5235
+     }
+    }
+   }
+  }
+ ]
+}
