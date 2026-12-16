@@ -473,18 +473,41 @@ def test_r9_stream_k_start_offset_scales_by_rows_per_block():
     assert StreamK._preShuffleRows(_streamk_kernel(), "A") == 1
 
 
-def test_r9_stream_k_start_offset_is_unscaled_off_the_subtile_path():
-    """Classic swizzle steps one row per K window, so its start is not scaled.
+def test_r9_stream_k_start_offset_scales_classic_swizzle_by_mi_rows():
+    """The classic (DTV) swizzle walks MI-row blocks along K too, so its start scales.
 
-    gfx942 ships f16 and f8 swizzle-A solutions that are not subtile kernels;
-    scaling their StreamK start would move them off their own range.
+    graUnrollOffsets places one MI_{M|N}-row swizzle block per swizzleK, and
+    GSUOn/GSUOff.graIncrements step MI * DepthU per window; a StreamK start of
+    StreamKLocalStart * DepthU lands MI x too close to the tile start. No shipped
+    classic swizzle solution is a StreamK kernel (gfx942 swizzle logic is all
+    GSU >= 1 or -1), so the unscaled start only showed once one was enabled.
     """
     from tensilelite.Components.StreamK import StreamK
 
-    for off in ("UseSubtileImpl", "TransposeA", "DataTypeA"):
+    kernel = _streamk_kernel(swizzleA=True)
+    kernel.pop("UseSubtileImpl")
+    assert StreamK._preShuffleRows(kernel, "A") == 16
+    assert StreamK._preShuffleRows(dict(kernel, MatrixInstM=32), "A") == 32
+    assert StreamK._preShuffleRows(kernel, "B") == 1
+    kernelB = _streamk_kernel(swizzleB=True)
+    kernelB.pop("UseSubtileImpl")
+    assert StreamK._preShuffleRows(dict(kernelB, MatrixInstN=32), "B") == 32
+    # Swizzled TDM carries the factor in GlobalReadIncs, not in this start.
+    assert StreamK._preShuffleRows(kernel, "A", {"isSwizzledTDM": True}) == 1
+    assert StreamK._preShuffleRows(kernel, "A", {"isSwizzledTDM": False}) == 16
+    assert StreamK._preShuffleRows(dict(kernel, TDMInst=0x01), "A") == 1
+    # Operands with MX scales keep their unscaled start (not measured here).
+    mx = dict(kernel, ProblemType=dict(kernel["ProblemType"], MXBlockA=32))
+    assert StreamK._preShuffleRows(mx, "A") == 1
+
+
+def test_r9_stream_k_start_offset_is_unscaled_off_the_subtile_gate():
+    """A subtile kernel outside the MXF4 TN gate keeps the unscaled start."""
+    from tensilelite.Components.StreamK import StreamK
+
+    for off in ("TransposeA", "DataTypeA"):
         kernel = _streamk_kernel(swizzleA=True)
         kernel["ProblemType"].pop(off, None)
-        kernel.pop(off, None)
         assert StreamK._preShuffleRows(kernel, "A") == 1, off
 
 

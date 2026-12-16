@@ -1,0 +1,534 @@
+{
+ "edit_id": "codex-col-parity-square",
+ "session": "codex-col-parity",
+ "baseline": "F: uso=2, mapping 0, local band cap",
+ "candidate": "T: F with low tile bits exchanged",
+ "ops": [
+  {
+   "op": "add_node",
+   "node": "WGMExchange"
+  },
+  {
+   "op": "rewire_edge",
+   "dst": "TileCoordinates",
+   "cut": "DefaultWGM",
+   "connect": "WGMExchange"
+  }
+ ],
+ "guards": [
+  "F guards",
+  "complete b*b squares only",
+  "no gate128: mapping 0 bypasses edit"
+ ],
+ "edges": [
+  [
+   "DefaultWGM",
+   "WGMExchange",
+   "codegen",
+   "swap low log2(b) bits of mapped x,y"
+  ],
+  [
+   "WGMExchange",
+   "TileCoordinates",
+   "derivation",
+   "bijective involution"
+  ],
+  [
+   "TileCoordinates",
+   "ColumnEquivalent",
+   "constraint",
+   "click=destination x mod b, identical to F"
+  ],
+  [
+   "WGMExchange",
+   "LOCAL_K_PHASE_SEQUENCE",
+   "substitution",
+   "supply mapping-1 issue order up to band translation; not absolute addresses or panel reuse"
+  ],
+  [
+   "LOCAL_K_PHASE_SEQUENCE",
+   "Latency",
+   "performance",
+   "cancel F/A log cost, ignore setup and reuse"
+  ]
+ ],
+ "prediction": {
+  "commit": "69643e459ce",
+  "source": "notes/codex-col-parity.md:314-374",
+  "path": [
+   "WGMExchange",
+   "LOCAL_K_PHASE_SEQUENCE",
+   "Latency"
+  ],
+  "ratio": "T/F=1/predicted_F_over_A; T/A=1",
+  "anchor": "Same frozen model as band, not measured F/A.",
+  "confidence": "Sequence sufficiency refuted at kv8192; biggate512 sensitive to null arm."
+ },
+ "implementation": "tools/col_ring/square.py:stage,check_map,check",
+ "edge_fields": [
+  "src",
+  "dst",
+  "kind",
+  "effect"
+ ],
+ "regime": {
+  "arch": "gfx1201",
+  "HIP_multiprocessors": 32,
+  "CUOccupancy": 2,
+  "batch": 1,
+  "layout": "dense TN",
+  "GSU_resolved": 1,
+  "WorkGroupMapping": 8,
+  "DirectToVgprB": true,
+  "full_tiles": true,
+  "scope": "Listed pins and shapes only. CUOccupancy is metadata, not live residency."
+ },
+ "arms": "A=SU-on, N=A; physical C=F, R=T",
+ "metric": "100*(candidate/reference-1), median of mirrored block latency ratios; positive slower",
+ "noise": "SD of N/A block deltas in pp; above 1 pp cannot qualify. CI: two-sided sign interval.",
+ "sampling": "Paired module replay. Contrasts sharing an evidence span are NOT independent samples.",
+ "build": "c788853b7e94dff5846936725946686a375d0707ec352c37e9f4586515f66e82",
+ "measurements": [
+  {
+   "cell": "bb512",
+   "index": 1514,
+   "uid": "497460179227107863",
+   "dtype": "bf8/bf8/f32",
+   "M": 1024,
+   "N": 512,
+   "K": 4096,
+   "tokens": 512,
+   "MT": [
+    64,
+    64
+   ],
+   "DU": 128,
+   "steps": 32,
+   "PGR": 2,
+   "I": 122,
+   "X": 16,
+   "Y": 8,
+   "U_before_cap": 16,
+   "D": 16,
+   "b": 8,
+   "incumbent_mapping": 1,
+   "prior_C_over_A_pct": 2.72715965,
+   "predicted_delta_pct": -1.997752,
+   "measured_delta_pct": 0.09582773,
+   "ci95_pct": [
+    -0.414779,
+    0.740013
+   ],
+   "paired_sd_pp": 1.587666,
+   "verdict": "noisy",
+   "blocks": 24,
+   "noise_floor_pp": 1.892025,
+   "null_pct": 0.054456,
+   "incumbent_column_errors": 427840,
+   "edited_column_errors": 0,
+   "evidence": "data/codex_col_square_gfx1201.json:4-315",
+   "vs_SU_on": {
+    "predicted_delta_pct": 0,
+    "measured_delta_pct": 1.28418763,
+    "ci95_pct": [
+     0.659597,
+     2.077452
+    ],
+    "paired_sd_pp": 2.015239,
+    "verdict": "noisy"
+   }
+  },
+  {
+   "cell": "fb512",
+   "index": 7886,
+   "uid": "497459763579087223",
+   "dtype": "f8/bf8/f32",
+   "M": 1024,
+   "N": 512,
+   "K": 4096,
+   "tokens": 512,
+   "MT": [
+    64,
+    64
+   ],
+   "DU": 128,
+   "steps": 32,
+   "PGR": 2,
+   "I": 122,
+   "X": 16,
+   "Y": 8,
+   "U_before_cap": 16,
+   "D": 16,
+   "b": 8,
+   "incumbent_mapping": 1,
+   "prior_C_over_A_pct": 2.16933878,
+   "predicted_delta_pct": -1.596723,
+   "measured_delta_pct": 0.22091143,
+   "ci95_pct": [
+    -0.498627,
+    0.649991
+   ],
+   "paired_sd_pp": 1.120984,
+   "verdict": "noisy",
+   "blocks": 24,
+   "noise_floor_pp": 2.120575,
+   "null_pct": 0.466968,
+   "incumbent_column_errors": 431104,
+   "edited_column_errors": 0,
+   "evidence": "data/codex_col_square_gfx1201.json:316-627",
+   "vs_SU_on": {
+    "predicted_delta_pct": 0,
+    "measured_delta_pct": 1.02265131,
+    "ci95_pct": [
+     -1.127715,
+     1.9161
+    ],
+    "paired_sd_pp": 1.963767,
+    "verdict": "noisy"
+   }
+  },
+  {
+   "cell": "ff512",
+   "index": 9468,
+   "uid": "497459868911618024",
+   "dtype": "f8/f8/f32",
+   "M": 1024,
+   "N": 512,
+   "K": 4096,
+   "tokens": 512,
+   "MT": [
+    64,
+    64
+   ],
+   "DU": 128,
+   "steps": 32,
+   "PGR": 2,
+   "I": 122,
+   "X": 16,
+   "Y": 8,
+   "U_before_cap": 16,
+   "D": 16,
+   "b": 8,
+   "incumbent_mapping": 1,
+   "prior_C_over_A_pct": 2.08813724,
+   "predicted_delta_pct": -1.538026,
+   "measured_delta_pct": -0.02845758,
+   "ci95_pct": [
+    -0.427032,
+    0.604509
+   ],
+   "paired_sd_pp": 1.607308,
+   "verdict": "noisy",
+   "blocks": 24,
+   "noise_floor_pp": 1.699394,
+   "null_pct": -0.117867,
+   "incumbent_column_errors": 436160,
+   "edited_column_errors": 0,
+   "evidence": "data/codex_col_square_gfx1201.json:628-939",
+   "vs_SU_on": {
+    "predicted_delta_pct": 0,
+    "measured_delta_pct": 0.7086729,
+    "ci95_pct": [
+     -0.441654,
+     1.588256
+    ],
+    "paired_sd_pp": 1.766517,
+    "verdict": "noisy"
+   }
+  },
+  {
+   "cell": "kv2048",
+   "index": 10132,
+   "uid": "366143595750346751",
+   "dtype": "f16/f16/f16",
+   "M": 1024,
+   "N": 2048,
+   "K": 4096,
+   "tokens": 2048,
+   "MT": [
+    128,
+    128
+   ],
+   "DU": 32,
+   "steps": 128,
+   "PGR": 2,
+   "I": 110,
+   "X": 8,
+   "Y": 16,
+   "U_before_cap": 32,
+   "D": 8,
+   "b": 8,
+   "incumbent_mapping": 1,
+   "prior_C_over_A_pct": 0.32477735,
+   "predicted_delta_pct": -0.323726,
+   "measured_delta_pct": -1.1617582,
+   "ci95_pct": [
+    -2.00113,
+    -0.514281
+   ],
+   "paired_sd_pp": 2.087049,
+   "verdict": "noisy",
+   "blocks": 24,
+   "noise_floor_pp": 3.656883,
+   "null_pct": -0.040788,
+   "incumbent_column_errors": 30720,
+   "edited_column_errors": 0,
+   "evidence": "data/codex_col_square_gfx1201.json:940-1251",
+   "vs_SU_on": {
+    "predicted_delta_pct": 0,
+    "measured_delta_pct": 0.47312611,
+    "ci95_pct": [
+     -0.869838,
+     1.919966
+    ],
+    "paired_sd_pp": 2.601589,
+    "verdict": "noisy"
+   }
+  },
+  {
+   "cell": "kv8192",
+   "index": 10132,
+   "uid": "366143595750346751",
+   "dtype": "f16/f16/f16",
+   "M": 1024,
+   "N": 8192,
+   "K": 4096,
+   "tokens": 8192,
+   "MT": [
+    128,
+    128
+   ],
+   "DU": 32,
+   "steps": 128,
+   "PGR": 2,
+   "I": 110,
+   "X": 8,
+   "Y": 64,
+   "U_before_cap": 32,
+   "D": 8,
+   "b": 8,
+   "incumbent_mapping": 1,
+   "prior_C_over_A_pct": 6.31222723,
+   "predicted_delta_pct": -5.937442,
+   "measured_delta_pct": -2.89482938,
+   "ci95_pct": [
+    -3.082707,
+    -2.413947
+   ],
+   "paired_sd_pp": 0.707794,
+   "verdict": "gain",
+   "blocks": 24,
+   "noise_floor_pp": 0.773695,
+   "null_pct": -0.035772,
+   "incumbent_column_errors": 137472,
+   "edited_column_errors": 0,
+   "evidence": "data/codex_col_square_gfx1201.json:1252-1563",
+   "vs_SU_on": {
+    "predicted_delta_pct": 0,
+    "measured_delta_pct": 3.45331054,
+    "ci95_pct": [
+     3.100234,
+     3.975201
+    ],
+    "paired_sd_pp": 0.741689,
+    "verdict": "loss"
+   }
+  },
+  {
+   "cell": "q512",
+   "index": 10555,
+   "uid": "366143595390346780",
+   "dtype": "f16/f16/f16",
+   "M": 4096,
+   "N": 512,
+   "K": 4096,
+   "tokens": 512,
+   "MT": [
+    128,
+    256
+   ],
+   "DU": 32,
+   "steps": 128,
+   "PGR": 1,
+   "I": 94,
+   "X": 32,
+   "Y": 2,
+   "U_before_cap": 32,
+   "D": 32,
+   "b": 2,
+   "incumbent_mapping": 1,
+   "prior_C_over_A_pct": 4.37448364,
+   "predicted_delta_pct": -0.852645,
+   "measured_delta_pct": 0.01282423,
+   "ci95_pct": [
+    -0.445268,
+    0.556335
+   ],
+   "paired_sd_pp": 0.634966,
+   "verdict": "noisy",
+   "blocks": 24,
+   "noise_floor_pp": 1.058341,
+   "null_pct": 0.08157,
+   "incumbent_column_errors": 8192,
+   "edited_column_errors": 0,
+   "evidence": "data/codex_col_square_gfx1201_controls.json:940-1251",
+   "vs_SU_on": {
+    "predicted_delta_pct": 0,
+    "measured_delta_pct": -1.11944233,
+    "ci95_pct": [
+     -1.574277,
+     -0.293597
+    ],
+    "paired_sd_pp": 0.955535,
+    "verdict": "noisy"
+   }
+  },
+  {
+   "cell": "gate512",
+   "index": 10555,
+   "uid": "366143595390346780",
+   "dtype": "f16/f16/f16",
+   "M": 14336,
+   "N": 512,
+   "K": 4096,
+   "tokens": 512,
+   "MT": [
+    128,
+    256
+   ],
+   "DU": 32,
+   "steps": 128,
+   "PGR": 1,
+   "I": 94,
+   "X": 112,
+   "Y": 2,
+   "U_before_cap": 32,
+   "D": 32,
+   "b": 2,
+   "incumbent_mapping": 1,
+   "prior_C_over_A_pct": -1.07915269,
+   "predicted_delta_pct": 0.217239,
+   "measured_delta_pct": 0.00602954,
+   "ci95_pct": [
+    -0.219798,
+    0.3163
+   ],
+   "paired_sd_pp": 0.528852,
+   "verdict": "tie",
+   "blocks": 24,
+   "noise_floor_pp": 0.95591,
+   "null_pct": 0.243393,
+   "incumbent_column_errors": 26880,
+   "edited_column_errors": 0,
+   "evidence": "data/codex_col_square_gfx1201_controls.json:628-939",
+   "vs_SU_on": {
+    "predicted_delta_pct": 0,
+    "measured_delta_pct": -1.44945208,
+    "ci95_pct": [
+     -2.253364,
+     -1.176403
+    ],
+    "paired_sd_pp": 0.853835,
+    "verdict": "gain"
+   }
+  },
+  {
+   "cell": "bigq512",
+   "index": 10555,
+   "uid": "366143595390346780",
+   "dtype": "f16/f16/f16",
+   "M": 8192,
+   "N": 512,
+   "K": 8192,
+   "tokens": 512,
+   "MT": [
+    128,
+    256
+   ],
+   "DU": 32,
+   "steps": 256,
+   "PGR": 1,
+   "I": 94,
+   "X": 64,
+   "Y": 2,
+   "U_before_cap": 32,
+   "D": 32,
+   "b": 2,
+   "incumbent_mapping": 1,
+   "prior_C_over_A_pct": 4.87174278,
+   "predicted_delta_pct": -0.946847,
+   "measured_delta_pct": -0.3181021,
+   "ci95_pct": [
+    -0.644777,
+    0.020148
+   ],
+   "paired_sd_pp": 0.914755,
+   "verdict": "tie",
+   "blocks": 24,
+   "noise_floor_pp": 0.703191,
+   "null_pct": 0.142717,
+   "incumbent_column_errors": 19456,
+   "edited_column_errors": 0,
+   "evidence": "data/codex_col_square_gfx1201_controls.json:316-627",
+   "vs_SU_on": {
+    "predicted_delta_pct": 0,
+    "measured_delta_pct": -1.4709308,
+    "ci95_pct": [
+     -1.741789,
+     -1.305203
+    ],
+    "paired_sd_pp": 0.82659,
+    "verdict": "gain"
+   }
+  },
+  {
+   "cell": "biggate512",
+   "index": 10555,
+   "uid": "366143595390346780",
+   "dtype": "f16/f16/f16",
+   "M": 28672,
+   "N": 512,
+   "K": 8192,
+   "tokens": 512,
+   "MT": [
+    128,
+    256
+   ],
+   "DU": 32,
+   "steps": 256,
+   "PGR": 1,
+   "I": 94,
+   "X": 224,
+   "Y": 2,
+   "U_before_cap": 32,
+   "D": 32,
+   "b": 2,
+   "incumbent_mapping": 1,
+   "prior_C_over_A_pct": 10.45413021,
+   "predicted_delta_pct": -1.96896,
+   "measured_delta_pct": 0.4838612,
+   "ci95_pct": [
+    0.007555,
+    1.167925
+   ],
+   "paired_sd_pp": 0.753993,
+   "verdict": "loss",
+   "blocks": 24,
+   "noise_floor_pp": 0.862085,
+   "null_pct": 0.081438,
+   "incumbent_column_errors": 61184,
+   "edited_column_errors": 0,
+   "evidence": "data/codex_col_square_gfx1201_controls.json:4-315",
+   "vs_SU_on": {
+    "predicted_delta_pct": 0,
+    "measured_delta_pct": 0.54923753,
+    "ci95_pct": [
+     0.180182,
+     1.064987
+    ],
+    "paired_sd_pp": 1.061081,
+    "verdict": "loss"
+   }
+  }
+ ]
+}

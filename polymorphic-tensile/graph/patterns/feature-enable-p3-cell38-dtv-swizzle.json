@@ -1,0 +1,26 @@
+{
+ "schema": "polymorphic-tensile/graph-recovery-pattern/1",
+ "id": "feature-enable-p3-cell38-dtv-swizzle",
+ "units": {
+  "delta": "fraction of the reference time: -0.1594 means -15.94%. Edit vs incumbent for *_delta*; S vs Q for ws_vs_q_* and *S_over_Q*",
+  "floor": "fraction, as delta (noise_floor, guard_floor, ws_vs_q_floor)",
+  "time": "microseconds: every field ending in _us, including device_delta_us",
+  "count": "per_xcc_transfers entries name their own unit (whole tiles or SQ_INSTS_MFMA counts); workgroups, inc_workgroups and cap_G count workgroups; items counts work items",
+  "size": "M, N, K and B are problem dimensions in elements",
+  "text": "percentages written inside text fields carry a % sign"
+ },
+ "session": "feature-enable-p3",
+ "rule": "set GSU=0 (every persistent or Stream-K kernel) on a DirectToVgprA kernel with classic swizzled A => scale the A K-step, and the Stream-K start offset, by the MI block factor",
+ "recovers": "correct results (the GSU>1 path already had the factor)",
+ "regime_conditions": [
+  "DirectToVgprA=1",
+  "host pre-shuffled (swizzled) A, classic MI-block layout",
+  "more than one K iteration per tile (the advance); tiles split across workgroups (the start offset)"
+ ],
+ "measured_recovery": "norm 0.71339 / 0.918258 / 1.00372 (FAIL) -> the incumbent's norm at K = 512 / 1024 / 65536 (all three SK arms)",
+ "costs": [
+  "none measured: two immediates change"
+ ],
+ "edit_record": "graph/edits/feature-enable-p3-cell38-dtv-swizzle.json",
+ "handoff": "handoff/feature-enable-p3-cell38-dtv-swizzle.md"
+}
