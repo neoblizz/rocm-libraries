@@ -34,8 +34,11 @@ Phase: RESEARCH
 - Round 18: reviewed uso-column-mode 4ab8978b482bedaafccd7d018e080d3ff8f9ce08. Grouped helper 9/9 and versioned tuning keys fixed. Separate grouped C launch reuse accepts changed modes. Sent steering. Other tips and 07:56 UTC steering unchanged.
 - Round 19: reviewed uso-column-mode b531acd3b17adf65c716eb15b7ec0a0761b1481f. 131 published blocks and 24 rtgate rows match. Verified all 128 KV UIDs. Recomputed P6 proxy before reviewing results. Other refs and steering unchanged. Sent corrections.
 - Predeclare: compare both N128 TN f16 down shapes for b8 vs b8rt, scoped 729, USO1, alpha=1, beta=0, narrow seed 1, 3 launches per axis with different prefills. Predict same word 8, workspace, main/post, finite uniform and identical D bytes. No timing.
+- Round 20: locked split-8 replay passed all 24 calls, exact equality across arms and prefills (11,796,480 bytes per arm). Same column and FP8 refs. New feature-enable-p2 1ce3b5689cf under review. Sent both sessions findings. Rechecked steering.
 
 ## Corrections
+- [feature-enable-p2] Published gfx942 6/7/20 are also rates, not µs. Approximate mean deltas from individual rates −9.97/+9.10/−12.00% (all reverse), not +11.1/−7.0/+13.7%. Exclude or redo. All gfx950 SK5_WS probes StaticGrid. Correct §11.5 before finalizing.
+- [uso-column-mode] P5(d) byte equality closed for g8 only. See round 20, tools/codex_review_b8.py. No timing from this replay.
 - [uso-column-mode] §4 still says CV .05, actually .20. KV128 own SLOT null 15.08/19.77%, not pooled 6.74/14.2. KV512 pin S=2→16, COL/map0 −1.61%. b8rt/b8 STRICT −0.269/−0.085%, SLOT +0.366/+0.199%. Proposed SU cap not valid at non-power-of-two counts. See round 19.
 - [uso-column-mode] Grouped C reuse omits effective USO. tools/codex_review_cache.sh 4ab8978b482 exits 1: reuse accepts all six transitions via descriptor or handle. In rocblaslt_grouped_matmul.cpp:814,926 pass the integer to heuristic and cache key. Test 2→1, 0→2 without heuristic. Check C++ mixed-mode overwrite and gtest row failure, round 18.
 - [uso-column-mode] §5.4 mixes SLOT CV .20 (7/8) with pairwise .05 and medians. At .05 only 6/8 common; Llama g4 +15.05% not +22.02%. GSUC already packed bit 15 with both ASM paths; wg1 adjacency ≠ co-residency. Warning fires 6/12, not 1. Pin 10555 N512 Q and 70B Q +3.22/+6.55%. 26 singleton arms on 45 pin blocks. Duplicate repeat still scored 2/2. See round 17.
@@ -69,16 +72,16 @@ Phase: RESEARCH
 - [feature-enable → feature-enable-p2] Do not charge partial fixup on whole tiles (770,506/1,062,242 main gfx942 S2; 331/451 main gfx950 S2). No screened candidate is a point win. Re-freeze predictions before timing; distinguish bound, fallback and skipped. +44 is assembly line count, not proved instruction count (tools/feature_enable.py:206).
 
 ## Next
-- Verify b8rt bytes under lock if available, P6 assembly/price and MI300X units/assignment as published. Final history check only after all continuing sessions finish.
+- Audit merged MI300X evidence, validation order, units, paths and error bounds. Check P6 GSUC assembly and predictions as published. Final history check only after all continuing sessions finish.
 
 ## Blockers
 None.
 
 ## Last-updated
-2026-12-16T01:36:46-08:00
+2026-12-16T01:41:02-08:00
 
 Summary:
-KV: 128/128 timed UIDs match. Local N128 null much larger than pooled.
-Column: 131 published blocks matched; three 10555 losses stand.
-FP8 final: five repairs +3.76%. Stream-K: check complex units.
-Next: b8rt bytes, P6 and MI300X. Two sessions active.
+Split-8: all four b8rt/b8 byte comparisons and 24 calls pass.
+MI300X: all three published complex signs reversed. Warning sent.
+Column: three 10555 losses. FP8 final: five repairs +3.76%.
+Next: full MI300X and GSUC audit. Two sessions active.

@@ -225,6 +225,34 @@ def verify_build(build):
     return incumbent['kernelName']
 
 
+def split_launches(log, header, variant, kernel, height, depth, split, packed, repeats=3):
+    require(re.findall(r'^loaded code object .*/optb/(\w+)/', log, re.M) == [variant] * 2, header)
+    names = [kernel] + ([POST.format(split)] if split > 1 else [])
+    require(re.findall(r'^Kernel (\S+)', log, re.M) == names * repeats, header)
+    groups_main = height // 64 * 2 * split
+    grids = [(128, groups_main)] + ([(256, height // 8)] if split > 1 else [])
+    dims = re.findall(r'^ l\((\d+), 1, 1\) x g\((\d+), 1, 1\)', log, re.M)
+    require([(int(local), int(grid)) for local, grid in dims] == grids * repeats, (header, 'grids'))
+    parts = log.split('\nKernel ')[1:]
+    require(len(parts) == len(names) * repeats, (header, 'frames'))
+    frames = []
+    for position, part in enumerate(parts):
+        post = position % len(names) == 1
+        required = {'size_0': height, 'size_1': 128, 'size_2': 1, 'alpha': 0x3f800000, 'beta': 0}
+        if post:
+            required['gsu'] = split
+        else:
+            required.update(internalArgs=packed, internalArgs1=0x08010008, numWorkGroups=groups_main, size_3=depth)
+        fields = re.findall(r'^\[\d+\.\.\d+\] (\w+): ([0-9a-f ]+) \(', part, re.M)
+        words = {name: int.from_bytes(bytes.fromhex(raw), 'little') for name, raw in fields}
+        require(len(words) == len(fields) and required.items() <= words.items(), (header, 'arguments', position))
+        if post:
+            require(words['WS'] == frames[-1]['ws_c'] == frames[-1]['ws_d'] != 0, (header, 'workspace'))
+        frames.append(words)
+    return [{name: val for name, val in frame.items()
+             if name not in {'a', 'b', 'ws_d', 'ws_c', 'C', 'D', 'WS'}} for frame in frames]
+
+
 def option_b(root, revision, kernel):
     sections = (root / 'uso_col_optb_ab.args.log').read_text().split('=== ')[1:]
     wanted = {(key[0], arm) for key in OPT_B for arm in SPLITS}
@@ -237,31 +265,8 @@ def option_b(root, revision, kernel):
         height, depth = SHAPES_COL[shape]
         split = SPLITS[arm]
         variant = f'gsu{split}' if split != 1 and arm != 'b8rt' else 'control'
-        require(re.findall(r'^loaded code object .*/optb/(\w+)/', log, re.M) == [variant] * 2, header)
-        names = [kernel] + ([POST.format(split)] if split > 1 else [])
-        require(re.findall(r'^Kernel (\S+)', log, re.M) == names * 3, header)
-        groups_main = height // 64 * 2 * split
-        grids = [(128, groups_main)] + ([(256, height // 8)] if split > 1 else [])
-        dims = re.findall(r'^ l\((\d+), 1, 1\) x g\((\d+), 1, 1\)', log, re.M)
-        require([(int(local), int(grid)) for local, grid in dims] == grids * 3, header)
         packed = 0x01200001 if arm == 'base' else split
-        parts = log.split('\nKernel ')[1:]
-        frames = []
-        for position, part in enumerate(parts):
-            post = position % len(names) == 1
-            required = {'size_0': height, 'size_1': 128, 'size_2': 1, 'alpha': 0x3f800000, 'beta': 0}
-            if post:
-                required['gsu'] = split
-            else:
-                required.update(internalArgs=packed, internalArgs1=0x08010008, numWorkGroups=groups_main, size_3=depth)
-            fields = re.findall(r'^\[\d+\.\.\d+\] (\w+): ([0-9a-f ]+) \(', part, re.M)
-            words = {name: int.from_bytes(bytes.fromhex(raw), 'little') for name, raw in fields}
-            require(len(words) == len(fields) and required.items() <= words.items(), header)
-            if post:
-                require(words['WS'] == frames[-1]['ws_c'] == frames[-1]['ws_d'] != 0, header)
-            frames.append(words)
-        launches[shape, arm] = [{name: val for name, val in frame.items()
-                                 if name not in {'a', 'b', 'ws_d', 'ws_c', 'C', 'D', 'WS'}} for frame in frames]
+        launches[shape, arm] = split_launches(log, header, variant, kernel, height, depth, split, packed)
     require(not wanted, wanted)
     rows = read(root / 'uso_col_optb_gate.csv')
     by_key = groups(rows, *KEY, 'arm', 'clause')

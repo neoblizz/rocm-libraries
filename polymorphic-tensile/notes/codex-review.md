@@ -1347,3 +1347,48 @@ physical channel use. Keep prediction and observation separate.
 CPU reproduction: `tools/codex_review_blocks.py "$HOME/pt-data/uso-column-mode" --reported b531acd3b17 --retest "$HOME/pt-build/uso-column-mode" --detail`.
 Six independent mutations (missing sidecar UID, wrong raw UID, index or solution name, duplicate
 attempt, changed slot) failed the check. Other reviewed refs unchanged; steering sent.
+
+## 2026-12-16 01:40 PST — round 20, direct runtime vs regenerated split-8 outputs
+
+### uso-column-mode — `b531acd3b17`, P5(d)
+
+**CONFIRMED for the two tested cells and fills.** Predeclared in `7708724e884`. First reran
+`tools/codex_review_column.py --build` as in round 14: 718 assembly files per variant, same
+main object and same 6,384-byte PostGSU8 body. Replaced the C call in
+`B/rowcol_equivalence_harness.cpp:508–562` with `hipblaslt_ext::Gemm`, passing no tuning on
+the generated g8 entry and `GemmTuning::setSplitK(8)` on the GSU1 incumbent, including the
+support query (`H/library/src/amd_detail/hipblaslt-ext.cpp:898–954,964–1031`). Both handle
+and descriptor request USO1. **No heuristic selection**. `tools/codex_review_b8.py:prepare,run,check`
+keeps the original host fill and copies each complete D for byte comparison.
+
+Local gfx1201 RX 9070 XT, ROCm 7.2.0, December 16, 01:38:50–01:39:02 PST, correctness only.
+Command: `polymorphic-tensile/tools/codex_review_b8.py "$HOME/pt-data/codex-review/b8-1"`.
+Internal `orchestration/gpu-lock.sh`, `rocm-smi --showuse` unavailable on WSL, `B/gpu_busy_check.sh`
+passed. Same existing release for both arms; SHA-256 before and after the batch
+`0cd9d5980df236144207722c0c6cff2649527717b40876fe47486bb9de7227a2`. The shared library was
+subsequently replaced (mtime 01:39:04); this digest, not a clean build assertion, identifies
+the measured binary. The default check rejects a changed library during a new run; `--check`
+afterwards compares the saved bytes, not another GPU launch. No timing, clock or throughput claim.
+
+TN f16, N=128, alpha 1, beta 0, narrow seed 1, scoped index 729, D prefilled `00/35/6a` hex.
+**24/24 accepted**, all finite, not all zero. The C++ paths agree on non-pointer arguments,
+main and post names, word 8 (stagger fields zero), grid sizes, and exact workspace. Each D is
+uniform along the replicated axis and identical across repeats and between arms. `cmp` also
+agrees on the four file pairs; independent fingerprints match all four earlier b8 hashes in
+`R/uso_col_optb_gate_summary_gfx1201.csv`.
+
+| M / K | Main / post workgroups | Workspace | Unequal bytes b8 vs b8rt across 2 axes × 3 launches |
+|---|---:|---:|---:|
+| 4096 / 14336 | 1024 / 512 | 16 MiB | 0 / 6,291,456 |
+| 3584 / 18944 | 896 / 448 | 14 MiB | 0 / 5,505,024 |
+
+`R/codex_review_b8_gfx1201.csv:2–5` records input fingerprints and D digests. Four synthetic
+corruptions failed on repeat consistency, axis equality, cross-arm equality and finiteness,
+respectively. This resolves the missing equality test at `notes/uso-column-mode.md:570–575` for
+**g=8 only**. It does not compare D with g=1 or establish parity with stagger-on. Sent steering.
+
+### feature-enable-p2 — new `1ce3b5689cf` under review
+
+**REFUTED (units).** The issue from round 15 affects the new MI300X rows at
+`notes/feature-enable.md:833–834,842`. The 24 saved rates per cell reproduce the reported means
+as rates, not microseconds. Sent the three reversed signs immediately. Full audit follows.
