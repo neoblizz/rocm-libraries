@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_mag_score.py REV [--uncertainty] — check frozen LOCO and gated forecasts, no refitting."""
+"""Usage: codex_review_mag_score.py REV [--uncertainty] [--routing] — check frozen LOCO, no refitting."""
 
 import argparse
 from collections import Counter, defaultdict
+from contextlib import redirect_stdout
+from io import StringIO
 import json
 import math
 from statistics import median
+from types import SimpleNamespace
+from unittest.mock import patch
 
 import numpy as np
 
@@ -16,6 +20,7 @@ from codex_review_disjoint import HISTORY
 from codex_review_graphrows import Snapshot, exact
 from codex_review_library import unique
 from codex_review_mag import TRIPLE, digest
+from codex_review_mag_guard import TOOLS, reader
 from codex_review_mag_id import FIT, binding, close, partition, support
 from codex_review_pub3 import introduced
 from codex_review_queue import require
@@ -218,12 +223,80 @@ def uncertainty(rows):
     print('post-hoc removal-only splice, not frozen', {key: mixed[key] for key in ('med_abs_log', 'rho', 'problem_log')})
 
 
+def routing(snapshot):
+    """Inspect the original residual inputs at saved vectors. Never run the optimizer."""
+    model, metadata, base = freeze(snapshot)
+    modules = (*TOOLS[:-1], 'graph_mag_eval')
+    with reader(model, modules, (LEDGER, FIT, 'graph/constants-v2.json')) as (target, root):
+        census = prepare(base, target.gc)
+        folds = keyed(metadata['folds'], 'fold')
+        purge, fit = target.ge.purge, target.fit_pinned
+        masked = []
+        visited = {}
+        current = {}
+
+        def partition(rows, train_indices, test_indices):
+            for record, label, noise in masked:
+                record.y, record.noise = label, noise
+            masked.clear()
+            name = 'LOCO:' + rows[test_indices[0]].fam
+            expected = {mid: row for mid, row in census.items() if 'LOCO:' + row['family'] == name}
+            require([rows[index].r['mid'] for index in test_indices] == list(expected), (name, 'held support'))
+            remaining, problems, sources = split(census, name, expected)
+            for index in test_indices:
+                record = rows[index]
+                masked.append((record, record.y, record.noise))
+                record.y = record.noise = math.nan
+            kept, count, citations = purge(rows, train_indices, test_indices)
+            require((count, citations) == (problems, sources) and
+                    [rows[index].r['mid'] for index in kept] == [row['mid'] for row in remaining], (name, 'purge'))
+            current.update(name=name, training=[row for row in remaining if row['trainable']])
+            return kept, count, citations
+
+        def intercept(train, arm, triple):
+            name, training = current['name'], current['training']
+            saved = folds[name,]['arms'][arm]
+            require((name, arm) not in visited and triple == metadata['triple'], (name, arm))
+            require([item.r['mid'] for item in train if target.ge.trainable(item)] == [row['mid'] for row in training], name)
+            params = target.gc.load_constants(None) | saved['constants']
+            expected = [(row['price'](params, arm) - row['y']) / math.hypot(float(row['noise_pct'] or 1)/100, .01)
+                        for row in training]
+            vector = [params[key] for key in saved['fitted']]
+            require(not set(saved['fitted']) & target.ge.LOG_PARAMS and len(training) == saved['n_fit'], name)
+
+            def inspect(residuals, start, *, bounds, loss, f_scale, max_nfev):
+                require(loss == 'soft_l1' and f_scale == 1 and max_nfev == 200 and len(start) == len(vector), name)
+                require(all(low <= val <= high for low, val, high in zip(bounds[0], vector, bounds[1], strict=True)), name)
+                actual = residuals(vector)
+                require(len(actual) == len(expected) and np.allclose(actual, expected, rtol=1e-12, atol=1e-12), name)
+                return SimpleNamespace(x=vector, cost=math.fsum(math.hypot(1, value)-1 for value in actual))
+
+            with patch.object(target, 'least_squares', side_effect=inspect) as mock:
+                result = fit(train, arm, triple)
+            require(mock.call_count == (2 if vector else 0), name)
+            visited[name, arm] = len(training)
+            return result
+
+        output = root / PRICES
+        output.parent.mkdir(parents=True)
+        with patch.object(target.ge, 'purge', side_effect=partition), patch.object(target, 'fit_pinned', side_effect=intercept), \
+                redirect_stdout(StringIO()):
+            status = target.cmd_run(SimpleNamespace(consts=str(root / FIT), window='primary', out=str(output)))
+        require(status == 0 and len(visited) == 18 and output.read_text() == snapshot.text(PRICES) and
+                json.loads(output.with_suffix('.json').read_text(), object_pairs_hook=unique) == metadata, 'routing drift')
+        print('masked held-out outcomes and noise: identical forecast table and metadata, fold arms / training residuals',
+              len(visited), sum(visited.values()))
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('revision')
     parser.add_argument('--uncertainty', action='store_true')
+    parser.add_argument('--routing', action='store_true')
     options = parser.parse_args()
     target = Snapshot(options.revision)
+    if options.routing:
+        routing(target)
     records, overlap = replay(target)
     compare(target, records, overlap)
     if options.uncertainty:

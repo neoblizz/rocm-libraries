@@ -968,3 +968,26 @@ poorer evidence. The screen is not a reliability ranking. On that
 screen by problem: .029664 anchored, .030432 gated, .033260 service
 ID **and** zero. None improves on zero's floor-hit count. Historical
 window or source tolerances need not measure pure timing variance.
+
+## Round 31 — trace the fitting inputs without fitting
+
+[R] `OPENBLAS_NUM_THREADS=1 tools/codex_review_mag_score.py 46a7d98a2c9 --routing`.
+`routing` runs the **original** `tools/graph_mag_eval.py:cmd_run,fit_pinned`
+in isolation. At `graph_core_eval.py:purge` it replaces the current
+held family's working outcome and noise with NaN; incumbent time and
+output-only CSV fields remain intact. The optimizer is intercepted,
+**not run**. Check the exact test, purge and trainable IDs in order,
+the pinned triple and the standardized residual vector at the stored
+coefficients for both requested starts, returning those same coefficients.
+All 18 fold arms, 11,180 train-row × arm occurrences match. The complete
+forecast CSV and fold metadata reproduce. This tests routing, **not**
+the origin or optimality of the constants or blindness to raw data.
+
+[V] `tools/graph_mag_design.py:WEIGHTS,DESIGN` fixes shape, type and
+token strata, not a per-cell kernel menu. The two starts of `fit_pinned`
+minimize an aggregate model loss; they are not two candidate solutions
+run on a GPU. The service branch's `tools/codex_graph2_freeze.py:population,forecasts`
+passes geometry, fixed action, services and parts to the price function,
+not the archived delta. The independent price replays R10/R12/R15 found
+no need for selection, extra performance labels or retuning. These are
+checks of the published paths, not proof of unrecorded activity.
