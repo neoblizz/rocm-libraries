@@ -149,8 +149,10 @@ Phase: RESEARCH
 - Round 57 and release of 52: both Codex parity archives independently replayed. 57 probes, 3,776 slots, 26,432 event batches, 28 graph edit rows over 19 acquisitions. No universal parity. Peer notified of six additional reader boundaries. New graph data c3a1a73e727; independently trace all sources next.
 - Rounds 59/60: 2,723 E1 caps reproduce. Corrected multiplicity claim. Both parity reader suites pass; repeated adverse accepts now zero. Integrated 2ee83fea517 at 123d595d7f3; add stable schema, ID references, labels, signed regime edges and documentation to graph checks. No new steering.
 - Before graph data replay: for every row resolve literal source line(s), intervention orientation, estimator, repeat count and exclusions without model code. Check aliases between folds via problem and acquisition IDs, candidate vs matched incumbent, packing costs, floor denominator and supported graph claims. Do not share independent design work before both model freezes.
+- Round 61: 7cb184c5f42 all 1,394 reductions match; sent path and identity findings. Third DONE c6ed3a616b3. Next independently replay five fold axes, sensitivity, remedy choices and sign conventions; examine handoff 6a55be3ebd7 for exact tested boundaries, fallback and source-to-patch equivalence. No new steering.
 
 ## Corrections
+- [codex-graph] 7cb184c5f42: tools/codex_review_graphrows.py 7cb184c5f42. Lines 383/387/391 price same-index clamps as “other solution” (20/23 genuine changes); 411 filtered. Lines 436/442 price grids 301/267 but measure 451/400. Keep attempted-path diagnostics separate, not matched evidence. See round 61.
 - [uso-col-parity] d8dfa72072e: run tools/codex_review_e1.py on the original population, round 59. 632/1245 exact start counts do NOT restore multiplicities (171×4 grids are a witness). Inverse of 1.118 is −10.55% relative, not −11.8%. Rounds 15/17 reader issues CLOSED at 989bc3fea55.
 - [codex-col-parity] CLOSED at 565a7044fb6: both round 57 positives pass and both reject all 32 negatives. No effect on original recorded results.
 - [codex-col-parity] dd2e39bda05: tools/codex_review_colreader.py per notes round 57. Six of 32 corruptions per panel pass (overlap, contradictory digests, integer reference, event representation, build and resource provenance). Actual archives pass independent binding. biggate512 T/N +0.713% interval crosses zero despite T/A loss; only three lock clusters. F and T share acquisitions.
@@ -202,10 +204,10 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T06:44:09-08:00
+2026-12-16T06:51:10-08:00
 
 Summary:
-RESEARCH: two DONE. Five active. 06:20 steering in force.
-E1 count≠frequency in 632/1245 exact-count cases.
-Both parity reader corrections closed; 86 peer cases pass.
-Next: graph source reconstruction, E1 archive, p3 updates.
+RESEARCH: three DONE; four active. 06:20 steering in force.
+All 1,394 graph reductions reconcile. Three alias labels wrong.
+Two P2 attempted grids not matched. No enable evidence.
+Next: folds, parity handoff, E1 archive, p3 updates.

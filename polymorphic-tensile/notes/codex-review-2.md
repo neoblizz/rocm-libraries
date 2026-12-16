@@ -2578,3 +2578,42 @@ round 57's `codex_review_colreader.py` with the new export and both
 snapshots: **0/32 adverse accepts on each**, both positives still pass,
 peer suites now 8/8 each. `codex_review_colgraph.py --rev 565a7044fb6`
 reconciles the same 28 rows. Round 57 reader issues closed.
+
+## Round 61 — [codex-graph] 2026-12-16 06:51 PST: evidence identity
+
+Predeclared at `e390151a453`. Peer `7cb184c5f42`. No model imports or GPU calls.
+
+```bash
+python3 -B polymorphic-tensile/tools/codex_review_graphrows.py 7cb184c5f42
+```
+
+**[R]** All **1,394** `graph/codex/measurements.csv` rows across 31 studies
+resolve and reproduce their reported time change, unit, count, floor, paired
+clamp comparison and pack cost where applicable (within the last published
+decimal). `tools/codex_review_graphrows.py:Snapshot.lines,reduce_row` dereference
+physical CSV lines including ranges and JSON plan keys; `cv_pair` checks entire
+retained frames, not just cited winners; `remap,check_gate` check mirror slots,
+incumbent/full-to-scoped indices (`notes/codex-remap.md:132`), UID and saved
+off-equivalence. These are **summary** replays where only summary rows were
+cited, not proof of all underlying binaries, independent samples or of USO.
+Role counts: 722 test, 597 proxy, 27 history, 24 filtered, 8 invalid, 16 control.
+
+**[V/R] Two corrections sent.** The command intentionally exits nonzero on
+semantic mismatches; `--allow-diagnostics` prints them without stopping a
+historical re-analysis. No invalid input is used to recommend a kernel.
+
+1. `graph/codex/measurements.csv:383,387,391,411`: four historical pick1 arms
+   have their original incumbent indices **and names**. The environment changes
+   to disable SU, just as for the separately timed incumbent clamp. See
+   `bench/gfx1201/results/graph_edit_v2_raw_gfx1201.csv:2,4,7,9,12,14,37,39`.
+   `tools/codex_graph_evidence.py:stagger_trials` classified by arm spelling;
+   4237→4237, 4192→4192 and 10613→10613 enter historical scoring as “other
+   solution”. The fourth (also 10613→10613) was filtered. Thus only 20/23
+   priced selections are **changes of index**. Retain the repeats as such;
+   no selection is a deliverable or a prospective graph edit here.
+2. `graph/codex/measurements.csv:436,442`, `data/feature_enable_p2_measured_gfx942.csv:21,27`:
+   two proposed StaticGrid paths (301 and 267) actually used 451 and 400.
+   The peer records both and provides a matched subset (`graph/codex/sensitivity.csv:15`),
+   but includes the mismatches as test decisions (`graph/codex/decisions.csv:108,113`).
+   Keep these as attempted-path errors; they cannot corroborate a realized
+   cost for the proposed grid. Neither is credited as a resolved win.
