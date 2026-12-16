@@ -24,6 +24,12 @@ CASES = {
              'rate-units', 'nonzero-beta', 'wrong-type', 'duplicate-identity'],
     'saved': ['wrong-index', 'bad-rc', 'nonfinite', 'duplicate-position', 'missing-last', 'swapped-arms'],
 }
+FRAMING = {
+    'summary': ['conflicting-grid', 'conflicting-path'],
+    'validate': ['extra-uid', 'extra-name', 'extra-kernel', 'index-suffix'],
+    'time': ['extra-uid', 'extra-name', 'extra-kernel', 'index-suffix', 'short-second', 'bare-header',
+             'duplicate-unit'],
+}
 
 
 def replace_once(text, pattern, replacement):
@@ -71,6 +77,10 @@ def scenario(runner, analyzer, root, log, frozen, names, test):
             if phase == 'summary':
                 if case == 'duplicate':
                     error += error
+                elif case == 'conflicting-grid':
+                    error += '    final = 0\n'
+                elif case == 'conflicting-path':
+                    error += '    EffectiveWorkAssignment=DynamicWorkQueue\n'
                 else:
                     pattern, replacement = {
                         'skTiles': (r'skTiles\s+= 12', 'skTiles = 0'),
@@ -88,6 +98,18 @@ def scenario(runner, analyzer, root, log, frozen, names, test):
                 error = 'norm check failed for D of gemm 0\n'
             elif case == 'duplicate-identity':
                 lines.extend(identity.replace('index: 38', 'index: 9').splitlines())
+            elif case in ('extra-uid', 'extra-name', 'extra-kernel'):
+                lines.append('    --' + {'extra-uid': 'Solution UID:   0u1', 'extra-name': 'Solution name:  stale',
+                                         'extra-kernel': 'kernel name:    stale'}[case])
+            elif case == 'index-suffix':
+                lines = replace_once('\n'.join(lines), 'index: 38', 'index: 38.5').splitlines()
+            elif case in ('short-second', 'bare-header'):
+                lines.append(lines[header].replace('[0]', '[1]'))
+                if case == 'short-second':
+                    lines.append('    N,T,broken')
+            elif case == 'duplicate-unit':
+                lines[header] = lines[header].replace('hipblaslt-GB/s', 'us')
+                row['hipblaslt-GB/s'] = '-1'
             elif case in ('wrong-index', 'wrong-uid', 'missing-uid', 'wrong-kernel'):
                 pattern, replacement = {'wrong-index': ('index: 38', 'index: 9'), 'wrong-uid': (uid, '0u1'),
                                         'missing-uid': (r'    --Solution UID:.*\n', ''),
@@ -139,7 +161,7 @@ def scenario(runner, analyzer, root, log, frozen, names, test):
     return result.get('guard') == 'enable'
 
 
-def exercise(root, revision, log):
+def exercise(root, revision, log, cases=CASES):
     runner = load(root, revision, 'bench/remote/fe2_run.py')
     for dependency in ('logic_param_stats', 'streamk_corpus', 'feature_enable', 'feature_enable_p2'):
         analyzer = load(root, revision, f'tools/{dependency}.py')
@@ -155,7 +177,7 @@ def exercise(root, revision, log):
     (root / 'cells.txt').write_text(f"11|{' '.join(args)}||{names[0]}|MT16x64x256|{names[1]}|\n")
     scenario(runner, analyzer, root, log, frozen, names, ('positive', 'pass'))
     failures = 0
-    for source, tests in CASES.items():
+    for source, tests in cases.items():
         enabled = [case for case in tests if scenario(runner, analyzer, root, log, frozen, names, (source, case))]
         print(source, f'{len(enabled)}/{len(tests)} unsafe enables:', ', '.join(enabled) or 'none')
         failures += len(enabled)
@@ -166,9 +188,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('revision')
     parser.add_argument('log', type=Path)
+    parser.add_argument('--framing', action='store_true', help='Test contradictory fields within a single listing')
     args = parser.parse_args()
     with TemporaryDirectory() as folder:
-        return exercise(Path(folder), args.revision, args.log.read_text())
+        return exercise(Path(folder), args.revision, args.log.read_text(), FRAMING if args.framing else CASES)
 
 
 if __name__ == '__main__':

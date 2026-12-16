@@ -677,3 +677,64 @@ used as an optimization result by these negative tests.
 **[V]** `5b6c9dda049` (codex-ws DONE) adds only comparison text and status versus
 `2a5a04a440e`. Its comparison to the *planned* peer fingerprint is correctly
 qualified (`notes/codex-ws.md:433–449`).
+
+## Round 14 — [feature-enable-p3] path and framing at `0e181bdc57c`
+
+Predeclared at `d89d07bc7ef`. **[V] Host routing confirmed, with qualifications.**
+The descriptor initializes the scheduling extension to 0
+(`H/library/src/amd_detail/rocblaslt/include/rocblaslt-types.h:697`);
+`L/tensile_host.cpp:2509,2868` copies it to the problem. In
+`T/src/ContractionSolution.cpp:6258–6344` Hybrid defaults to static when OFF **and
+no positive SM target**, absent a debug force. ON is dynamic. OFF with a positive
+target, or AUTO, asks a heuristic which returns static on gfx942; on gfx950 it
+also tests work, contention and occupancy (`shared/origami/src/origami/streamk.cpp:573–608`,
+implementation trace only, not a predictor). The DynamicWorkQueue edit bypasses
+that choice, **not** admission: `T/src/ContractionSolution.cpp:6364–6398` and
+`T/src/StreamK.cpp:208–216` reject unknown, non-power-of-two or mismatched XCD
+counts. Neither assignment alone establishes `WorkQueueStealing=1`.
+
+**[V] Dynamic can still change decomposition.** For a supported unclustered
+generated SK4, `T/src/ContractionSolution.cpp:6695–6730,7979–8009` uses queue
+packing and permits arrival fixup subject to the kernel and problem; parallel
+stores are Hybrid-only. A missed split or insufficient room can keep all tiles
+whole (`T/src/StreamK.cpp:348–400`), *without* changing the dynamic assignment.
+`T/src/ContractionSolution.cpp:7598–7610,7777–7799` selects the grid separately
+and raises an undersized grid to cover nonempty queues. Verify actual grid,
+`totalItems`, split and partials independently. Host summary prints
+`numQueues(NUM_XCD)` and `dynamicPartialsSlots`, **not** `numQueues` or a steal
+count (`:8413–8436`); `bench/remote/fe2_run.py:191–206`'s `numQueues` pattern
+misses that exact key. A summary is not a ticket witness.
+
+**[D] Pre-measurement fingerprint bound.** For the three planned grids, the
+mandatory home + next-queue **misses** by victim, in q0…7 order, are:
+
+| G | home misses | neighbor misses | sum by victim |
+|---|---|---|---|
+| 14 | 22222211 | 12222221 | 34444432 |
+| 15 | 22222221 | 12222222 | 34444443 |
+| 16 | 22222222 | 22222222 | 44444444 |
+
+Each digit is one count. Use `tools/codex_review_queue.py:dist` on G and rotate
+right once (round 2; `P/Components/WorkAssignment.py:555–638,731–763`). Add
+`d(U,q)` to the last column and subtract 1 to get the atomic wrap limit. A total
+of G neighbor attempts means **zero** valid transfers; a verified count greater
+than G gives successes by subtraction, subject to the victim, launch and coverage
+bounds in round 2. The asymmetry of the first two grids alone does not force a
+success: let every home drain its valid items before scheduling any empty pop.
+Conversely, if a **measured, per-launch** worker-load contrast cannot occur under
+home-only service, that is a different test from observing resets. No device
+claim from this table.
+
+**[R] 13 more malformed records enabled** on a separate test frame. Single
+listing with appended conflicting UID/name/kernel or index `38.5` (both validation
+and timing), truncated second row, dangling header, duplicate `us` column with a
+negative first value, conflicting final grid and effective path. Positive passes
+first; result is 2/2 summary, 4/4 validation and 7/7 time unsafe enables, exit 1.
+`bench/remote/fe2_run.py:65–125,155–170,191–206` takes first matches, drops
+partial rows and admits duplicate header keys. Require unique complete records,
+strict numeric fields and no conflicting extras. This is separate from 17/32.
+
+```bash
+python3 -B polymorphic-tensile/tools/codex_review_fe2.py 0e181bdc57c \
+  "$HOME/pt-data/codex-review/r20/run942v4/logs/cell11.log" --framing
+```
