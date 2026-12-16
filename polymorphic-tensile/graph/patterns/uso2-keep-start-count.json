@@ -1,0 +1,141 @@
+{
+  "schema": "recovery-pattern/1",
+  "id": "uso2-rewire-stagger-driver=>keep-start-count",
+  "session": "uso-col-parity",
+  "arch": "gfx1201",
+  "status": "measured (gfx1201, in-process, 9 processes per library)",
+  "trigger": {
+    "op": "rewire_edge",
+    "edge": "StaggerUMapping -> K_START_SPREAD.driver",
+    "from": "WorkGroup1",
+    "to": "WorkGroup0",
+    "cause": "USO column clause (uso=2): the K order may depend on the M tile only"
+  },
+  "side_effect": "K_START_SPREAD moves from min(SU_eff, tiles1) to min(SU_eff, tiles0)",
+  "compensation": [
+    {
+      "op": "modify_node",
+      "node": "StaggerU",
+      "value": "ceil_pow2(S_ship)",
+      "guard": "S_ship >= 2 and ceil_pow2(S_ship) < S_col, single problem (not a grouped launch), host-exact loop count (GSU 1, not persistent, one summation index, K % DepthU == 0, no fused A2A)"
+    }
+  ],
+  "expected_recovery": "the over-class share of the rewire cost: E1/OFF within the A/A floor where H-S holds (fp8 kv-512: from +1.1..+1.7%; pin 10555@512: from +3.2..+11.8%)",
+  "measured_recovery": {
+    "cells": {
+      "fp8-kv512-f8f8": {
+        "cost_of_trigger_col_vs_off_pct": 1.425,
+        "after_compensation_e1_vs_off_pct": 0.28,
+        "recovered_pp": 1.15,
+        "tol_pct": 0.709,
+        "evidence": "polymorphic-tensile/data/uso_col_parity_inproc_summary_gfx1201.csv:2"
+      },
+      "fp8-kv512-bf8bf8": {
+        "cost_of_trigger_col_vs_off_pct": 1.473,
+        "after_compensation_e1_vs_off_pct": 0.373,
+        "recovered_pp": 1.1,
+        "tol_pct": 0.665,
+        "evidence": "polymorphic-tensile/data/uso_col_parity_inproc_summary_gfx1201.csv:3"
+      },
+      "fp8-kv512-f8bf8": {
+        "cost_of_trigger_col_vs_off_pct": 1.368,
+        "after_compensation_e1_vs_off_pct": 0.468,
+        "recovered_pp": 0.9,
+        "tol_pct": 0.595,
+        "evidence": "polymorphic-tensile/data/uso_col_parity_inproc_summary_gfx1201.csv:4"
+      },
+      "pin10555-70b-gateup-512": {
+        "cost_of_trigger_col_vs_off_pct": 11.543,
+        "after_compensation_e1_vs_off_pct": -0.227,
+        "recovered_pp": 11.77,
+        "tol_pct": 1.437,
+        "evidence": "polymorphic-tensile/data/uso_col_parity_inproc_summary_gfx1201.csv:8"
+      },
+      "pin10555-70b-q-512": {
+        "cost_of_trigger_col_vs_off_pct": 4.381,
+        "after_compensation_e1_vs_off_pct": -1.369,
+        "recovered_pp": 5.75,
+        "tol_pct": 1.239,
+        "evidence": "polymorphic-tensile/data/uso_col_parity_inproc_summary_gfx1201.csv:9"
+      },
+      "pin10555-8b-q-512": {
+        "cost_of_trigger_col_vs_off_pct": 2.251,
+        "after_compensation_e1_vs_off_pct": -1.29,
+        "recovered_pp": 3.54,
+        "tol_pct": 0.449,
+        "evidence": "polymorphic-tensile/data/uso_col_parity_inproc_summary_gfx1201.csv:10"
+      },
+      "pin10614-kv512": {
+        "cost_of_trigger_col_vs_off_pct": -2.848,
+        "after_compensation_e1_vs_off_pct": -1.852,
+        "recovered_pp": -1.0,
+        "tol_pct": 0.738,
+        "evidence": "polymorphic-tensile/data/uso_col_parity_inproc_summary_gfx1201.csv:11"
+      },
+      "h10132-kv2048": {
+        "cost_of_trigger_col_vs_off_pct": 0.896,
+        "after_compensation_e1_vs_off_pct": 0.089,
+        "recovered_pp": 0.81,
+        "tol_pct": 0.66,
+        "evidence": "polymorphic-tensile/data/uso_col_parity_inproc_summary_gfx1201.csv:5"
+      },
+      "h10132-kv8192": {
+        "cost_of_trigger_col_vs_off_pct": 6.16,
+        "after_compensation_e1_vs_off_pct": 5.619,
+        "recovered_pp": 0.54,
+        "tol_pct": 0.625,
+        "evidence": "polymorphic-tensile/data/uso_col_parity_inproc_summary_gfx1201.csv:6"
+      },
+      "gate128": {
+        "cost_of_trigger_col_vs_off_pct": 0.023,
+        "after_compensation_e1_vs_off_pct": 0.046,
+        "recovered_pp": -0.02,
+        "tol_pct": 0.401,
+        "evidence": "polymorphic-tensile/data/uso_col_parity_inproc_summary_gfx1201.csv:7"
+      }
+    },
+    "over_class_gm_pct": {
+      "trigger_col_vs_off": 2.72,
+      "after_e1_vs_off": -0.52
+    },
+    "summary": "On the over class the pattern recovers the cost of the rewire (GM +2.72% -> -0.52% vs StaggerU-on): parity within the declared tolerance, not equivalence. fp8 point estimates +0.28..+0.47% (intervals exclude 0 on two of three cells: a small residual likely remains); 10555 pins past parity (70b-q, 8b-q faster; 70b-gateup includes 0). Where the rewire itself gained (10614, MT64x256) E1 stays faster than StaggerU-on; how much it gives back is unresolved (order-dependent). It does not apply to the under class (E1 = COL there; 10132 kv8192 +5.6%).",
+    "regime_signal": "at equal start count (tiles1 = 2, N = 512), driving the stagger by the M tile was faster than by the N tile on 70b-q, 8b-q and 10614 and tied on 70b-gateup (same kernel as 70b-q) [M, point estimates on this workstation]; mechanism (lockstep reads of the shared A panel) [H]",
+    "bounds": "polymorphic-tensile/data/uso_col_parity_inproc_intervals_gfx1201.csv:2-11 (ranks 2..8 of 9 processes, nominal 96.09% iid, not corrected for the post-hoc extension; added after codex-review-2 07:12)"
+  },
+  "costs": {
+    "device": "none: same kernel, same code path, one different internal-arg byte",
+    "packing": "none",
+    "memory": "none",
+    "host": "one calculateGrid and a <= 7-step clamp loop in calculateAutoStaggerU (already called per launch), single-problem launches only; grouped launches skip it",
+    "lost_gains": "measured: on 10614 kv512 E1 gives back 1.0 pp of COL's -2.85% (E1 still -1.85% vs StaggerU-on); the predicted full give-back did not happen",
+    "lost_gains_grouped": "grouped column launches keep the merged re-aim, so their over-class members do not get this recovery (not timed; single-problem COL vs E1 gap bounds it, e.g. fp8 kv-512 +1.37..+1.47% vs +0.28..+0.47%, 10555 70b gate/up +11.54% vs -0.23%, all vs StaggerU-on)"
+  },
+  "regime": "see graph/edits/uso-col-parity-e1-keep-start-count.json regime; single problems only (graph/edits/uso-col-parity-e1g-grouped-single-problem.json): a group-level StaggerU node shared by several members must not take a value derived from one member's sizes",
+  "not_recoverable_by_this_pattern": "under class (S_col < S_ship), e.g. 10132 kv2048/kv8192: needs an add_node (e.g. a two-phase K walk in the kernel; notes/uso-col-parity.md section 5)",
+  "handoff": {
+    "branch": "pt/handoff-uso2-start-count",
+    "doc": "polymorphic-tensile/handoff/uso2-start-count.md"
+  },
+  "graph_refs": {
+    "schema_note": "node ids of the canonical schema-1 graphs (graph-core has no schema-v2 yet); USO mode 2 is a runtime descriptor mode with no canonical node: proposed node id 'UniformSummationOrder'",
+    "nodes": {
+      "StaggerU": "graph/param-graph.json nodes.StaggerU",
+      "StaggerUMapping": "graph/param-graph.json nodes.StaggerUMapping",
+      "_staggerStrideShift": "graph/param-graph.json nodes._staggerStrideShift",
+      "K_START_SPREAD": "graph/graph-delta.json mechanism.id",
+      "UniformSummationOrder": "proposed (not in the canonical graph)"
+    },
+    "edges": {
+      "StaggerU->K_START_SPREAD": "graph/graph-delta.json edges[param=StaggerU] (supply)",
+      "StaggerUMapping->K_START_SPREAD": "graph/graph-delta.json edges[param=StaggerUMapping] (driver select)",
+      "UniformSummationOrder(2)->StaggerUMapping": "proposed constraint edge: column clause pins the driver to WorkGroup0",
+      "K_START_SPREAD(shipped)->StaggerU": "proposed derivation edge added by this edit (under uso=2)"
+    },
+    "related_edit": "graph/graph-delta.json edit.id 'uso:mandatory, same-kernel recovery'"
+  },
+  "shared_node_rule": {
+    "rule": "when a per-problem derivation edge (here K_START_SPREAD(shipped) -> StaggerU) targets a node that a grouped launch shares across members, drop the edge in that regime and keep the unlowered value: the device start count is non-decreasing in StaggerU, so no member gets fewer starts than the rule would give it alone",
+    "why_not_max": "a max over members is order-free but trusts host member sizes, which device user arguments can change after packing (fixed-MK grouped client)",
+    "source": "codex-review-2 07:41 counterexample; notes/uso-col-parity.md section 8"
+  }
+}

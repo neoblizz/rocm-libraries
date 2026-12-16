@@ -11,13 +11,18 @@ Self-test of `uso_predictor.py score` on real harness logs (pt/codex-review-2 ro
     3-repeat col0 log of this session's gate (~/pt-data/uso-column-mode/gate_logs) must score the
     same with col0 removed. All eight legacy uso0 logs must be accepted.
   * Declared repeats. The 3-repeat log is accepted with --reps 3 and rejected with the default 1.
-  * Completeness. 17 corruptions of the real logs must be rejected: exit 1, no table, no
-    traceback, a REJECTED line.
+  * Completeness. 22 corruptions of the real logs must be rejected: exit 1, no table, no
+    traceback, a REJECTED line. Five of them are impossible logs (pt/codex-review-2 round 15):
+    3 distinct columns with the first difference at the last column (at most 2 are possible), a
+    full 3-repeat block plus a launch refusal of the same index, a refusal with status 0, one
+    solution refused twice, a solution refused by the support check that also ran.
+  * Boundaries that must stay accepted with the same table: 2 distinct with the first difference
+    at the last column (exactly the bound), and a launch refusal of a solution that did not run.
   * Late-only break. The last repeat of a uniform solution made non-uniform must be accepted and
     scored as one more actual break (a miss where the rule predicted uniform): every repeat is
     scored, not just the first.
 
-Exit 0 iff every case behaves so.
+Exit 0 iff every case behaves so (35 cases).
 """
 
 import argparse
@@ -129,6 +134,8 @@ def main():
         summary = next(i for i, l in enumerate(b) if l.startswith("SUMMARY"))
         solution = b[last].split()[1]
         extent = b[last].split()[4]
+        head = re.search(r" \d+ of \d+ first_diff=-?\d+ ", b[last]).group(0)
+        n = int(extent)
         corrupt = {
             "missing-last": b[:last] + b[last + 1:],
             "extra-repeat": b[:last + 1] + [b[last]] + b[last + 1:],
@@ -143,9 +150,17 @@ def main():
             "missing-summary": b[:summary] + b[summary + 1:],
             "extra-summary": b + [b[summary]],
             "record-after-summary": b[:last] + b[last + 1:] + [b[last]],
+            # Impossible logs (pt/codex-review-2 round 15): columns 0..n-2 agree, so 3 distinct
+            # cannot be; the harness stops a solution's repeats at a refused launch.
+            "impossible-cardinality": edit(b, last, head, f" 3 of {n} first_diff={n - 1} "),
+            "launch-also-refused": edit(b[:summary] + [f"ALGO_REFUSED {solution} launch_status=6"] + b[summary:],
+                                        summary + 1, " refused=0", " refused=1"),
         }
         for label, lines in corrupt.items():
             case(label, br, lines, None, "--reps", "3")
+        # The largest possible spread for that first difference stays accepted (still one break).
+        case("cardinality-at-bound", br, edit(b, last, head, f" 2 of {n} first_diff={n - 1} "), br_rows,
+             "--reps", "3")
 
         # Completeness: corruptions of the real multi-solution legacy log (1 repeat).
         lidx = algo_lines(legacy)
@@ -155,6 +170,16 @@ def main():
         case("legacy-missing-refusal", LEGACY, legacy[:refused] + legacy[refused + 1:], None)
         case("legacy-split-block", LEGACY, legacy[:lsum] + [legacy[lidx[0]]] + legacy[lsum:], None)
         case("legacy-wrong-file-N", LEGACY.replace("_N32_", "_N64_"), legacy, None)
+        # Refusals: a success status, the same solution refused twice (SUMMARY count kept true), a
+        # refused solution that also ran. A launch refusal of a solution that never ran is valid.
+        status = re.search(r" status=\d+$", legacy[refused]).group(0)
+        ran = legacy[lidx[0]].split()[1]
+        count = re.search(r" refused=(\d+)$", legacy[lsum])
+        case("refused-success", LEGACY, edit(legacy, refused, status, " status=0"), None)
+        case("refused-twice", LEGACY, edit(legacy[:refused + 1] + legacy[refused:], lsum + 1, count.group(0),
+                                           f" refused={int(count.group(1)) + 1}"), None)
+        case("refused-and-run", LEGACY, edit(legacy, refused, legacy[refused].split()[1] + " ", ran + " "), None)
+        case("launch-refusal-accepted", LEGACY, edit(legacy, refused, status, " launch_status=6"), [LEGACY_ROW])
 
         # Late-only break: the last repeat of a uniform solution becomes non-uniform. On the s-1 log
         # (MT_N 64 < N 128) the rule predicts a break, so one false positive becomes an actual
