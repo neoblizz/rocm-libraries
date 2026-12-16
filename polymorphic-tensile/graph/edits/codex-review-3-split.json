@@ -18,7 +18,7 @@
     {"kind": "constraint", "source": "SHARED_OPERAND_REUSE", "target": "BackgroundProvenance", "rule": "Hold out all option_b rows and shared problems/sources from every stage including nuisance terms, model choice and estimation inputs"},
     {"kind": "performance", "source": "BackgroundProvenance", "target": "HeldOutSplitCost", "form": "At fixed ID triple and split terms, replace only kappa_reuse=.013863377925316552 with the LOCO:option_b anchored 1.283897930252062e-23. Delta log price = difference of edited-minus-base roof logs under new minus old reuse. Identical for E0/E1 and any split triple. A diagnostic, not decontamination of earlier stages."},
     {"kind": "performance", "source": "SummationSplit", "target": "SplitRecoveryBound", "form": "For any nonnegative split_wg_cost, launch_us and reduce_eff, T(split)/T(uso1) >= exp(non-split log terms of split minus those of uso1), same method, pin, background and time anchor. Gate can only remove a nonnegative penalty."},
-    {"kind": "constraint", "source": "BackgroundProvenance", "target": "HeldOutSplitCost", "rule": "Bind raw manifest, primary cells, selection score and held-out freeze outside the mutable receipt chain. No latency change; reject unauthenticated evidence before fitting or scoring."}
+    {"kind": "constraint", "source": "BackgroundProvenance", "target": "HeldOutSplitCost", "rule": "Bind raw manifest, primary cells, selection score and held-out freeze outside the mutable receipt chain. Require unique mid and matching anchor, not just problem + edit. No latency change; reject unauthenticated evidence before fitting or scoring."}
   ],
   "regime": "Seven fixed gfx1201 f16 TN problems in the graph-mag split freeze, two fixed coefficient sets, structure and anchored, no inference across pins. Arithmetic mean of four geometric base times as primary anchor; median as sensitivity. Matched repeat medians for measured doubling gaps.",
   "predicted_delta": {
@@ -37,6 +37,7 @@
     "kind": "CPU contrasts of fixed published parameters; no new kernel latency measurement",
     "latency_pct": null,
     "evidence_guard": {"reader": "5fc2b5c7090", "direct_admitted_of_75": 0, "pipeline_admitted_of_22": 10, "unmodified_panels_reproduced": 4, "observed_corruption": false},
+    "historical_cost": {"frozen": "07645f67d7e", "report": "e9a9944fe9b", "n": 12, "problems": 2, "anchored_log_error": 0.161059, "zero": 0.357113, "true_rank": 0.861172, "emitted_rank": 0.866219, "wrong_anchored_fields": 6, "split_price_corrections_pct": {"m2fd9e8d811": 33.848604, "m8ad848399a": 22.581771}, "post_hoc_row_log_error": 0.023411, "original": 0.023268, "replay": "tools/codex_review_tierback.py:backtest,independent_folds"},
     "structure": {"prices_replayed": 112, "largest_relative_E1_cut_pct": -17.159116, "doubling_gaps_smaller_equal_larger": [10, 6, 5]},
     "background_sensitivity": {"changed": 12, "relative_price_increase_pct": {"llama3-8b-down": 1.450913, "qwen2.5-7b-down": 1.456352}, "new_kernel_latency_change_pct": 0},
     "choice_check": {"preregistered": "c578d91ba38", "n": 15, "purged_median_abs_log_E0_E1": [0.218425, 0.218425], "zero": 0.279849, "inference": "Tie replicated under a purged reference. Does not change or certify the original selection protocol."},

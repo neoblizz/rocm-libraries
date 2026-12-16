@@ -1477,3 +1477,39 @@ or device call, and no evidence that the recorded results were changed.
 are different risks from changing the score **alone**. For historical
 reproduction use the original Git objects; the externally bound controls
 in `tools/codex_review_tierfit.py:freeze_at` require the original freeze.
+
+## Round 47 — correct split aggregate, six wrong published prices
+
+[R] `tools/codex_review_tierback.py f08bcb6f74a --diagnose` requires the
+exact six historical errors. Omit `--diagnose` for a fail-closed reader.
+`graph/eval/graph-mag-split-heldout-score.json:by_row` mislabels these
+second `optb_b4` occurrences. All numbers in percent, printed → frozen:
+
+| mid | split anchored | §2 anchored | phase-1 LOCO anchored |
+|---|---:|---:|---:|
+| m2fd9e8d811 | 33.878433 → 33.848604 | 24.876649 → 24.792210 | 40.939386 → 40.844086 |
+| m8ad848399a | 22.606035 → 22.581771 | 12.768723 → 12.698726 | 13.357545 → 13.287182 |
+
+[V] `e9a9944fe9b:tools/graph_mag_split.py:1233-1266` builds the correct
+aggregate lists by mid but emits the **first** price matching edit_id and
+problem. `graph/measurements.csv` has distinct anchors per experiment:
+242.8015 vs 244.2055 µs and 267.165 vs 268.878 µs. Join by unique **mid**,
+not even by `(problem, solution, edit)`; all 12 pins are 10613. Regenerate
+the report only, not the freeze. Recompute summary from the emitted table
+as an invariant. Its wrong anchored prices give ranks .866219, .704243,
+.725370; the **reported aggregates are correct** at .861172, .699482,
+.720572 respectively. Row and problem medians also reproduce for all
+six arms and zero. All six get all 12 **cost** signs (all slowdowns).
+
+[R] `independent_folds` reproduces all ten published objectives and 30
+held-out prices from `c6ff583f449:graph/eval/graph-mag-split-lowo-folds.json`,
+and both purged choice summaries. LOWO ranks .303571 and .285714. The
+old-menu freeze `07645f67d7e` precedes `e9a9944fe9b`. Median anchored
+error .161059 vs §2 .241754 and zero .357113; by problem .136368 vs
+.220582 and .396752. `graph/eval/graph-mag-split-composite.json` matches
+all reported fields. Post hoc replacing those 12 **worsens** pooled row
+error .023268 → .023411; rank .543204 still misses .551626. By problem
+.022758 still loses to .022456. This does not score recovery vs clamp.
+
+[R] R19 closed: `tools/codex_review_mag_guard.py f08bcb6f74a --comparison 6891f2fc2c8 --strict`
+detects all seven faults and preserves the unmodified join.
