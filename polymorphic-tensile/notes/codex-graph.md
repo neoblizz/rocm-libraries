@@ -1946,3 +1946,76 @@ hits only the prior static gfx942:42 binary offer dominates
 (`graph/codex/interval-decisions.csv:68,94`, `tools/codex_graph_overlap_score.py:menus`).
 Keep the physical interval as a way to prioritize validation, not a claim
 of end-to-end prediction or automatic enablement.
+
+## Peer magnitude scoreboard at ba543d92523 [09:50 and 10:07 reviews]
+
+**Verified by CPU replay.** `python3 tools/codex_graph_scorecard.py --check`
+revalidates all 44 Git source digests, 1,026 reductions, 893 eligible actions
+and their reference operations, 56 fold arms, 159 catalogue pairs and 240
+decisions. No remaining grouped-header error (`tools/codex_graph_bindings.py:bind`);
+the earlier 24 repairs are historical. P3 results match `e6bef3f4fed` after
+removing the new `trusted_snapshot` metadata. In-sample training now uses
+849 rather than 855 rows, excluding the six failed nulls; 893 still score.
+`tools/codex_graph_final.py:split,replay_folds` find no held problem or
+raw timing overlap, and reproduce point forecasts and training bands from
+published constants. No new fit. This does not address prior design leakage.
+
+**Full precision vs displayed prices** (`graph/codex/scorecard-core.csv:2`).
+On 893 rows core structure yields ρ .54931, median absolute log .03115,
+174/559 within reported floors; anchored .55163 / .03091 / 173; zero
+.02566 / 187. Removing failed nulls at scoring too, structure gives
+n887, .54199 / .03034 vs .02542. The displayed .551 and .553 ranks use
+prices rounded to .001 pp before ranking. `ba543d92523:tools/graph_core_scoreboard.py:main`
+uses the better of two errors by family to label the winner. That's a
+description, not a model one can pick without labels. Keep both arms.
+
+**Same 333 observations and floors.** Of the locked 334, only `m23298ba0c4`
+retired (4+1 after filtering, `ba543d92523:graph/measurements.csv:m23298ba0c4`).
+No other change to the intersection rule. Original independent and core
+structure prices are purged LOCO under their own protocols. Interval is
+the later no-fit, outcome-informed diagnostic, **not** a new blind trial.
+Entries are ρ / median absolute log / within one independent floor;
+`graph/codex/scorecard-common.csv:2`, `tools/codex_graph_scorecard.py:matched`.
+
+| Family | n | Original | Interval | Core | Zero log / count |
+|---|---:|---|---|---|---|
+| Removal | 233 | .736 / .03933 / 37 | .628 / .01490 / 73 | .652 / .02383 / 61 | .01541 / 72 |
+| Column | 27 | .575 / .04509 / 6 | .514 / .02250 / 6 | .624 / .01678 / 7 | .02250 / 6 |
+| Prepacked | 12 | .640 / .00602 / 5 | .764 / .00866 / 3 | .473 / .00777 / 2 | .00798 / 1 |
+| Stream-K/WS | 61 | .505 / .08452 / 17 | .505 / .08452 / 17 | .512 / .10111 / 16 | .06563 / 19 |
+| All | 333 | .688 / .04324 / 65 | .542 / .01982 / 99 | .587 / .03200 / 86 | .02050 / 98 |
+
+The interval also narrowly wins here under equal problem weighting
+(.03566 vs .03649 zero on 84 problems), unlike on all 720. But it ties
+zero on 237/333 individual errors, and gets 126 within 1 pp vs zero's 128.
+Core wins the column comparison; no arm here beats zero on Stream-K/WS.
+Do not select the best family arm in hindsight.
+
+**What survives the decision audit?** After stripping all measured arrays,
+the same open and no-prepack top actions reproduce. Per arm the default
+offers still go 61 → 19 observed → 12 resolved winners, 59 → 17 → 11 after
+null vetoes; zero jointly priced to ±1 pp. In the closed menus, 21 strict
+non-keep column actions are 12 identities and nine safe flips. Of picks
+with a measured keep, the only two getting both the arm and increment
+within one floor are 1514 (safe flip) and 9477 (identity), not active
+axis repairs (`data/uso_r2_colmode_cells_gfx1201.csv:6,13`). All 30
+within-floor Stream-K/WS picks are synthetic keeps. On the seven E1/COL
+increment menus, one strict keep and six misses. This uses the ratio of
+the reduced ON-relative prices, not the catalogue's cross-library 9×9
+estimate (`tools/codex_graph_patterns.py:audit_group,verify_prices,decide`,
+`tools/codex_graph_scorecard.py:decisions`). These are not the independent
+39 active opportunities.
+
+**Launch and handoff corrections sent at 10:07.** At this snapshot,
+`tools/codex_graph_scorecard.py:guard_witnesses` verifies both cap shape
+checks now report unknown on the incomplete M8192 E1 cell, reject explicit
+grouped and fused A2A launches and reject mapping overrides. However,
+`ba543d92523:tools/graph_core.py:check_predicates,check_guard` still defaults
+explicit zero batch and zero summation-index count to one; `persistent=1`
+with `TPS=DP` still passes band shape. Reject contradictory inputs; never
+use partial shape match as dispatch proof. These are synthetic probes, not
+evidence of a bad actual launch. Also `graph/patterns/graph-core-uso2-keep-start-count.json:handoff.gaps`
+incorrectly calls the host patch handoff-only: `423a131c1c6` and merged
+`0b9ed7ad655` have identical `../projects/hipblaslt/tensilelite/src/ContractionSolution.cpp`
+(blob `fbfd355ac9a`) and `../projects/hipblaslt/clients/tests/src/row_uniformity_gtest.cpp`
+(`c4c880b1281`). The grouped fix is included.

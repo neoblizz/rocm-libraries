@@ -15,7 +15,7 @@ from tempfile import TemporaryDirectory
 
 from codex_graph_audit import text
 from codex_graph_cap import replay
-from codex_graph_compare import V3, load_peer
+from codex_graph_compare import SCORECARD, V3, load_peer
 from codex_graph_evidence import OUT, ROOT, check, publish, table
 from codex_graph_final import load, observed, read_json
 
@@ -99,7 +99,8 @@ def catalogue(directory, samples, revision=V3):
             pairs += audit_group(group, index, cross)
             groups += 1
         (Path(directory) / path).write_text(json.dumps(pattern))
-    check((len(paths), len(list(patterns.glob('*.json'))), groups, pairs) == (13, 10, 19, 159), 'catalogue')
+    total = 14 if revision == SCORECARD else 13
+    check((len(paths), len(list(patterns.glob('*.json'))), groups, pairs) == (total, 10, 19, 159), 'catalogue')
 
 
 def menu_prices(menu, samples, constants):
@@ -137,6 +138,41 @@ def lookup(core, menu, active, constants, threshold, contracts):
     return next((offer for offer in offers if offer['proposable']), {})
 
 
+def verify_prices(menu, active, estimates, actual, floors, band, threshold):
+    """Audit the decision revision's arm vs base, pick vs keep and E1 vs COL separately."""
+    check(menu['null_failed'] == any('null_failed' in item.row['tags'] for item in active.values()), 'null credit')
+    pick = menu['graph_pick']
+    for label, action in [('best', menu['measured_best']), ('pick', pick)]:
+        error = abs(estimates[action] - actual[action])
+        key = label + '_price_'
+        check(abs(error - menu[key + 'err_pp']) < .000501 and
+              (error <= band) == menu[key + 'within_band'] and
+              (error <= floors[action]) == menu[key + 'within_floor'], 'arm price ' + action)
+    check(abs(change(actual[pick], actual['keep']) - menu['pick_measured_recovery_vs_keep_pct']) < .000501,
+          'observed recovery')
+    increment = menu['pick_increment_vs_keep']
+    if pick != 'keep' and 'keep' in active:
+        predicted = change(estimates[pick], estimates['keep'])
+        measured = change(actual[pick], actual['keep'])
+        error = abs(predicted - measured)
+        check(abs(predicted - increment['pred_pct']) < .000501 and abs(measured - increment['meas_pct']) < .000501
+              and abs(error - increment['err_pp']) < .000501 and
+              (error <= max(floors[pick], floors['keep'])) == increment['within_floor'], 'increment price')
+    else:
+        check(increment is None, 'increment against synthetic zero or itself')
+    if 'ucp_E1' in active:
+        trigger = menu['vs_trigger']
+        check(trigger['trigger'] == 'ucp_COL', 'wrong incremental reference')
+        option = trigger['options'][1]
+        price = change(estimates['ucp_E1'], estimates['ucp_COL'])
+        effect = change(actual['ucp_E1'], actual['ucp_COL'])
+        noise = max(floors['ucp_COL'], floors['ucp_E1'])
+        check(option['id'] == 'ucp_E1' and abs(option['pred_pct'] - price) < .000501 and
+              abs(option['meas_pct'] - effect) < .000501 and abs(option['floor_pct'] - noise) < .000501 and
+              (trigger['graph_pick'] == 'ucp_E1') == (price < -threshold) and
+              (trigger['measured_best'] == 'ucp_E1') == (effect < 0), 'cap increment')
+
+
 def decide(core, menu, samples, fold, threshold):
     arm = menu['arm']
     constants = {**core.load_constants(None), **fold['constants']}
@@ -152,12 +188,17 @@ def decide(core, menu, samples, fold, threshold):
     check(tied == menu['graph_ties_with_pick'] and result == menu['outcome'], 'tie or observed margin')
     band = fold['band_pp']
     rank_gap = estimates[best] - estimates[order[0]]
-    check((rank_gap <= band) == menu['measured_best_within_band_of_top'], 'rank gap')
+    check((rank_gap <= band) == menu.get('measured_best_rank_gap_within_band',
+                                        menu.get('measured_best_within_band_of_top')), 'rank gap')
+    if 'best_price_err_pp' in menu:
+        verify_prices(menu, active, estimates, actual, floors, band, threshold)
     default = lookup(core, menu, active, constants, threshold, ('PREPACKED_WEIGHTS', 'WORKSPACE'))
     restricted = lookup(core, menu, active, constants, threshold, ('WORKSPACE',))
     proposal = menu['proposal']
     for name, field in [('pattern', 'proposed'), ('compensation', 'proposed_compensation')]:
         check(default.get(name) == proposal[field], 'open ranking ' + menu['problem'])
+        if 'proposal_no_prepack' in menu:
+            check(restricted.get(name) == menu['proposal_no_prepack'][field], 'no-prepack ranking ' + menu['problem'])
     if default:
         check(abs(default['pred_recovery_pp'] - proposal['pred_recovery_pp']) < .000501, 'open price')
     mapped = [key for key, item in active.items() if list(core.final_action(item.edit)) == default.get('final_action')]

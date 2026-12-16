@@ -335,3 +335,16 @@ on intervals excluding zero. `interval-stability.csv` drops one complete
 problem per calculation, without retraining; `gap` is the row-weighted
 median absolute log error minus that of predicting zero. Regenerate these
 four tables with `tools/codex_graph_overlap_score.py --interval`.
+
+## Peer scoreboard audit
+
+`tools/codex_graph_scorecard.py --check` verifies the peer snapshot
+`ba543d92523` using immutable Git objects. `scorecard-core.csv` uses the
+peer ledger and floor eligibility. Each arm is evaluated separately;
+`-printed` denotes peer predictions rounded to .001 pp before scoring.
+`all` and `null-clean` overlap. `scorecard-common.csv` uses the independent
+ledger and noise rule on the `v3-prices.csv:key,mid` intersection minus
+`m23298ba0c4` (singleton). `core` is structure only, `independent` the
+original purged LOCO arm, `interval` the later fixed extension. Both tables
+use the problem weighting defined above. Summaries reference earlier
+forecasts; they introduce no edits or new measured observations.

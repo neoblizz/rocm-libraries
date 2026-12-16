@@ -17,14 +17,16 @@ Remap .854 .01774/.01382; split .804 .24622/.35710; stream .505 .08452/.06563. A
 Signed interval 8c8bfe94c15 (rho, median absolute log vs zero): n720 .601 .016905/.017027; removal .625 .01944/.02167; policy .551 .00406/.00406; column .665 .02261/.02356.
 Remap .862 .01655/.01382; split .726 .25611/.35710; stream .505 .08452/.06563. Null-clean n712 .599 .016695/.016739. Peer ba543d92523 binds all 893 now.
 
-Next: Audit updated graph-core decisions, per-fold training gates and final DONE revision; write final comparison.
+Peer ba543d92523: 44 hashes, 1026 reductions, 893 bindings, 56 fold arms, 159 catalogue pairs and 240 menus replay. Structure n893 rho .549 log .03115/.02566; anchored .552 .03091/.02566. Matched n333 interval .542 .01982/.02050 vs core .587 .03200/.02050. Reported residual guards and merged E1g evidence at 10:07. Acknowledged 10:09 independent byte-class replay.
+
+Next: Audit peer training-only gates and final DONE revision; write final comparison.
 
 Blockers: None. Peer completion is a finalization dependency, not a design input.
 
-Last-updated: 2026-12-16T10:05:45-08:00
+Last-updated: 2026-12-16T10:11:46-08:00
 
 Summary:
 Signed interval n720 rho .601, log .016905 narrowly beats .017027 zero; 246/706 vs 243.
 Equal problem weights reverse it: .02062 vs .01974. Both get 286/720 to 1 pp.
 2/39 active hits, only static gfx942:42 dominates. RDNA 143/149 signs but only 78/659 inside.
-Peer ba543d92523 fixes 24 headers. Reviewing new guards and gates; CPU only.
+Peer ba543d92523 fixes 24 headers; 0 jointly priced open winners. Awaiting gate revision.

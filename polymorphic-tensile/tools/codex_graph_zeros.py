@@ -22,13 +22,17 @@ from codex_graph_patterns import catalogue, replay_menus
 from codex_graph_revised import LEDGER
 
 
-def verify_coverage():
-    sources = read_json('measurements.sources', COVERAGE)['sources']
-    check(len(sources) == 42, 'source count')
+def verify_sources(revision, count):
+    sources = read_json('measurements.sources', revision)['sources']
+    check(len(sources) == count, 'source count')
     for key, expected in sources.items():
-        ref = key if ':' in key else f'{COVERAGE}:polymorphic-tensile/{key}'
+        ref = key if ':' in key else f'{revision}:polymorphic-tensile/{key}'
         raw = subprocess.check_output(['git', 'cat-file', 'blob', ref], cwd=ROOT)
         check(expected == {'sha256': hashlib.sha256(raw).hexdigest(), 'bytes': len(raw)}, key)
+
+
+def verify_coverage():
+    verify_sources(COVERAGE, 42)
     before = records(V3, LEDGER)
     fields = Counter()
     removed = Counter()

@@ -38,11 +38,12 @@ def bind(revision, ledger):
                       all(float(price[f'loco_{arm}_pct']) == point[f'pred_{arm}_pct']
                           for arm in ('anchored', 'structure')), 'wrong estimate ' + key)
                 bound[key] = (row['edit_id'], row['base_edit'], row['edit'])
-                header = point if 'edit' in point or 'base_edit' in point else group
-                if (header['base_edit'], header['edit']) == bound[key][1:]:
+                if 'edit' in point or 'base_edit' in point:
+                    check((point['base_edit'], point['edit']) == bound[key][1:], 'misbound price ' + key)
+                if (group['base_edit'], group['edit']) == bound[key][1:]:
                     continue
                 counts[row['edit_id']] += 1
-                corrections.append(dict(mid=key, edit_id=row['edit_id'], old=[header['base_edit'], header['edit']],
+                corrections.append(dict(mid=key, edit_id=row['edit_id'], old=[group['base_edit'], group['edit']],
                                         base_edit=row['base_edit'], ops=row['edit'].split(';'),
                                         node_ids=sorted(set(group['base_node_ids'] + group['node_ids'])),
                                         edge_ids=sorted(set(group['base_edge_ids'] + group['edge_ids'])),

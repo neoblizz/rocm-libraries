@@ -157,14 +157,15 @@ def percentile80(errors):
     return ordered[index] + remainder / 5 * (ordered[index + 1] - ordered[index])
 
 
-def replay_folds(samples, prior, revision=V3):
+def replay_folds(samples, prior, revision=V3, *, exclude_null=False):
     results = []
     bounds = {key: meta['bounds'] for key, meta in read_json('constants-v2', revision)['constants'].items()}
     held_prices = {}
     for fold in read_json('eval/folds', revision):
         label = fold['fold']
         column, pool, held = split(list(samples.values()), fold)
-        train = [item for item in pool if item.ok and item.family not in UNTRAINED]
+        train = [item for item in pool if item.ok and item.family not in UNTRAINED and
+                 not (exclude_null and 'null_failed' in item.row['tags'])]
         test = [item for item in held if item.ok]
         check(len(test) == fold['n_test'] and len(train) == fold['n_train_usable'], label)
         zero = score(test, [0] * len(test))
