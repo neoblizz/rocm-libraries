@@ -8,7 +8,7 @@ from hashlib import sha256
 from io import StringIO
 from math import isclose
 from pathlib import Path
-from statistics import mean
+from statistics import mean, median
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 
@@ -195,6 +195,42 @@ def display(results):
               *[counts[pair, outcome] for outcome in ('win', 'loss', 'unclear', 'robust')])
 
 
+def calibration(results, predictions):
+    for reference, edit in next(iter(results.values())):
+        counts = Counter()
+        misses, errors, both, consistent, sensitive = [], [], [], [], []
+        for cell, entries in results.items():
+            record = predictions[str(cell),]
+            stats = entries[reference, edit]
+            delta = stats['meas_delta_mean']
+            fields = ('delta_best_', 'predicted_delta_', 'delta_worst_')
+            lower, center, upper = (float(record[key + edit]) for key in fields)
+            limit = stats['both_floor']
+            if reference == 'sk4':
+                require(all(record[key + edit] == record[key + reference] for key in fields), 'different forecasts')
+                lower = center = upper = 0.0
+                floor = limit
+            else:
+                floor = stats['floor_used']
+                counts['candidate'] += record['decision_' + edit] == 'candidate'
+            require(lower <= center <= upper, 'malformed forecast')
+            counts['inside'] += lower <= delta <= upper
+            counts['point'] += lower - floor <= delta <= upper + floor
+            errors.append(abs(delta - center))
+            if not lower - floor <= delta <= upper + floor:
+                misses.append(f'{cell}{"+" if delta > upper else "-"}')
+            if stats['direction'] != 'unclear':
+                both.append(cell)
+                if min(stats['blocks']) > limit or max(stats['blocks']) < -limit:
+                    consistent.append(cell)
+            even, odd = stats['delta_even_blocks'], stats['delta_odd_blocks']
+            if abs(even - odd) > 2 * limit or (even < -limit) != (odd < -limit):
+                sensitive.append(cell)
+        print('calibration', edit, '/', reference, 'n, candidate, exact, expanded, medAE pp', len(errors),
+              counts['candidate'], counts['inside'], counts['point'], round(100 * median(errors), 4),
+              'miss', ','.join(misses), 'resolved/all-block', len(both), len(consistent), 'orders', sensitive)
+
+
 def compare_row(row, stats, incremental):
     if incremental:
         mapping = {'ws_vs_q_mean': 'meas_delta_mean', 'ws_vs_q_mincall': 'meas_delta_min',
@@ -217,8 +253,14 @@ def compare_row(row, stats, incremental):
 def compare(results, predictions, rows):
     require(set(rows) == {(str(cell), arm) for cell in results for arm in ARMS[1:]}, 'peer coverage')
     verified = Counter()
+    decisions = {}
     for cell, measured in results.items():
         forecast = predictions[str(cell),]
+        decision, = {rows[str(cell), arm]['cell_enable'] for arm in ARMS[1:]}
+        if decision != 'inc':
+            require(decision in ARMS[1:] and rows[str(cell), decision]['guard'] == 'enable', 'ungated decision')
+            require(decision != 'sk4_ws' or measured['sk4', decision]['robust'], 'no independent increment')
+            decisions[cell] = decision
         for arm in ARMS[1:]:
             row = rows[str(cell), arm]
             status = 'skipped(size)' if cell == 20 else 'pass'
@@ -228,6 +270,8 @@ def compare(results, predictions, rows):
             for observed, key in [('pred_lo', 'delta_best'), ('pred_mid', 'predicted_delta'), ('pred_hi', 'delta_worst')]:
                 require(isclose(float(row[observed]), float(forecast[key + '_' + arm])), (cell, arm, key))
             candidate = forecast['decision_' + arm] == 'candidate'
+            require(row['pred_decision'] == forecast['decision_' + arm] and float(row['pred_error_mid']) ==
+                    round(stats['meas_delta_mean'] - float(row['pred_mid']), 4), (cell, arm, 'prediction error'))
             whole = (arm == 'sk3' and int(forecast['tiles']) % int(forecast['sk_grid']) == 0)
             eligible = status == 'pass' and candidate and not whole and stats['robust']
             require((row['guard'] == 'enable') == eligible, (cell, arm, 'guard'))
@@ -238,6 +282,7 @@ def compare(results, predictions, rows):
             if row['guard'] == 'enable':
                 verified[arm] += 1
     print('peer rows reconciled', len(rows), 'S/Q contrasts', len(results), 'row guard counts', dict(verified))
+    print('reported peer cell decisions other than inc', decisions)
 
 
 def peer(root, revision, directories, arch, results, predictions):
@@ -304,7 +349,9 @@ def main():
         verified = check950(args.run, data, pins)
         directories = [args.run]
     results = {cell: analyze(frame) for cell, frame in verified.items()}
-    display({cell: frame for cell, frame in results.items() if cell != 20})
+    validated = {cell: frame for cell, frame in results.items() if cell != 20}
+    display(validated)
+    calibration(validated, data[1])
     if 20 in results:
         print('20 UNVALIDATED: diagnostic mean ratios only, no gate or win count',
               [round(100 * entry['meas_delta_mean'], 4) for entry in results[20].values()])

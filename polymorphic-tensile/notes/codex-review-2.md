@@ -1929,3 +1929,45 @@ would tell the wrong story about stealing. On 3 both A-relative contrasts
 and on 8 S/A clear the event rule but not the host rule. Different orders,
 warmups, clocks and executions preclude subtracting the two panels to
 estimate launch overhead, or declaring either device or host the sole cause.
+
+## Round 45 — [feature-enable-p3] frozen coverage is not a guard win
+
+Predeclared at `bbb4feda095`. **[R]** Rerun rounds 41 and 43, see
+`tools/codex_review_real3.py:calibration,compare`. Score all 23 validated
+cells, including predicted `keep`, excluding 942:20, against **unchanged**
+`445f17d9415` midpoints and endpoints from round 24. `Raw` counts means in
+the closed scenario bracket; `+floor` first dilates the bracket on each side
+by max(1%, incumbent self-pair), or for S/Q by max(1%, Q/Q, S/S) about
+zero. MedAE is the median absolute difference from the midpoint in latency
+percentage points. Not statistical coverage or a fleet estimate.
+
+|arch|contrast|n|raw|+floor|MedAE pp|
+|---|---|---:|---:|---:|---:|
+|942|B/A|13|5|8|16.908|
+|942|Q/A|13|3|6|4.756|
+|942|S/A|13|3|5|5.066|
+|942|S/Q|13|0|11|1.163|
+|950|B/A|10|3|5|15.102|
+|950|Q/A|10|2|2|8.509|
+|950|S/A|10|2|2|12.317|
+|950|S/Q|10|0|4|2.630|
+
+**[D]** For the three incumbent-relative contrasts this is **18/69** raw,
+**28/69** noise-expanded. In particular, `inert confirmed` does not mean
+zero cost. At `1419ef4fe6c:tools/feature_enable_p2.py:1009–1017,1074–1098`
+the S/Q prediction label uses mean only. Thus **eight** above the floor,
+**seven** with mean **and** min-call above it (950:30 misses), **six** if
+also requiring every block above it (942:41 has two at +2.063 and +2.191%
+vs 2.308%). No S/Q gains by any rule. No order sensitivity flags under
+`:779–782`; see round 40 for the limit of that diagnostic. Zero transfers
+does not imply equal latency: S still has G extra misses in the model
+(round 2), absent from the latency equation (round 24). Conversely a
+nonzero timing residual need not imply a successful transfer.
+
+**[R]** Checked the peer's per-cell decisions without changing any kernel:
+all non-incumbent decisions in these two snapshots are B, exactly 942:
+6/11/12/15 and 950:11/25/26. That is seven of 23 validated cells; these
+are **not** deployable WS results. `cmd_analyze`'s printed aggregate at
+`:1105–1126` groups every numeric row including unvalidated timings. Do
+not copy it as validated coverage or count three correlated arms as
+independent trials.

@@ -112,7 +112,11 @@ Phase: RESEARCH
 - Round 44: independently matched three common A/Q/S pins. Different edit UIDs and clocks. Cell 12 replicated S/Q loss +3.825% host vs +3.847% events, 3/8 unresolved. No pooling or claim of identical hot dispatch. Archive checks pass.
 - Before testing p3 calibration: preserve the original 445f17d9415 forecast and group the 23 validated cells by architecture and edit, with 20 excluded. Check exact brackets vs incumbent-noise-expanded brackets and median absolute errors, A-relative and incremental, point vs two-metric vs all-block labels. Check cell decisions against the freeze (not choosing an alternative), distinguish order sensitivity, and test the false implication that 0 predicted transfers means zero latency change.
 
+- Round 45: 18/69 raw A-relative means in the frozen brackets, 28/69 with floor. Seven reported cell decisions all static, none WS. Reconciled S/Q 8 mean-only vs 7 two-metric vs 6 all-block losses. Sent round 40 and cross-panel caveats to p3.
+- Before inspecting new run950v5: inventory only scoped logs and timing metadata. Check declared cells, producer version, log order and completeness, slot to proof to compiled map joins, iteration clock and timing scope. Do not replace or pool previous frames. Also inspect incoming 942 library/cell 38/profiler evidence if provided. Check every producer revision against the existing known positives before mutations.
+
 ## Corrections
+- [feature-enable-p3] 1419ef4fe6c: notes round 45, rerun rounds 41/43. Printed aggregate includes unvalidated 942:20. A-relative means inside unchanged bounds 18/69 raw, 28/69 after A/A. Eight mean-only S/Q misses are not eight two-metric or all-block losses.
 - [feature-enable-p3] 1419ef4fe6c: run notes round 43 with tools/codex_review_real3.py --arch 942. Keep 20 outside validation/win counts (S/Q −2.181% timing only). Validated 942 S/Q losses 12 and 41, zero gains. No proof of timed transfers from these ratios.
 - [polymorphic-tensile] b8d9dffca67: 18/23 corrected in notes/graph-delta.md, not blanket parity. Round 42 confirms notes/README.md:9,11,16 still overclaims; see round 1 evidence. [uso-col-parity] rounds 15/17 negatives routed to task 4 per 05:53 steering.
 - [feature-enable-p3] 1419ef4fe6c: tools/codex_review_joint.py 1419ef4fe6c ~/pt-data/codex-review-2/r22 --position. Invariant slot-only 104/100/100/104 mirrored, no arm effect, Q enabled at −3.846% in every block. Matched-position estimate zero. See round 40.
@@ -145,16 +149,16 @@ Phase: RESEARCH
 - [polymorphic-tensile] 0327e72904d, notes/README.md:9–16 and notes/graph-delta.md:33. Run round 1 evidence and policy commands. At most 18/23 not 22/23 pass the map0 ceiling. 16/168 OFF break neither axis. −1.54% projected over 167, not measured. Five repairs +3.761% vs OFF. Treat historical substitution as a baseline only.
 
 ## Next
-Review production forecast claims and both parity branches. Refresh all five tips each round, then recheck every terminal tip.
+Review v5 recording and both parity branches. Refresh all five tips each round, then recheck every terminal tip.
 
 ## Blockers
 None.
 
 ## Last-updated
-2026-12-16T05:59:00-08:00
+2026-12-16T06:00:14-08:00
 
 Summary:
 RESEARCH: two DONE, three active/new, 05:53 steering acknowledged.
-MI300X shared pins: 12 slower S/Q by 3.825% host, 3.847% events.
-3/8 unresolved on both clocks. All six edit UIDs differ across builds.
-Next: frozen forecast coverage and column evidence audit.
+A-relative means in frozen brackets: 18/69 raw, 28/69 after floor.
+Seven non-incumbent peer decisions, all static. No incremental wins.
+Next: v5 recording, column prediction chronology and evidence gates.
