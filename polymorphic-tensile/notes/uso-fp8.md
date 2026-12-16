@@ -496,11 +496,12 @@ policy:
 Two uncomfortable readings, both of which qualify round 1's conclusion:
 
 1. **The per-GEMM policy recovers about one percentage point of the 5.87%, not the bulk of it.**
-   Round 1's argument was that "USO is most expensive exactly where it buys nothing". That is true
-   of the 16-token band (+9.45% cost, 0/60 solutions broken) — but the band that dominates the
-   geomean is 128 tokens at **+24.06%**, and round 1 itself measured 43/60 solutions breaking
-   there. USO is expensive *and* needed at 128 tokens, so no correctness-preserving policy can
-   switch it off. The expensive band and the necessary band are the same band.
+   Round 1's argument was that "USO is most expensive exactly where it buys nothing". That holds
+   for the 16-token band — it costs +9.45% and this session measured **0 of 782** admissible f16
+   solutions breaking there — but the band that dominates the geomean is 128 tokens at **+24.06%**,
+   where **315 of 782** break. USO is expensive *and* necessary at 128 tokens, so no
+   correctness-preserving policy can switch it off. The expensive band and the necessary band are
+   the same band.
 2. **Round 1's token grid cannot distinguish the two thresholds at all.** The sampled counts are
    {1, 16, 128, 512, 2048, 8192}; nothing lies in [17, 127], so `tokens >= 128` and
    `tokens >= 17` make identical decisions on every measured cell. The threshold question P8 raises
