@@ -162,11 +162,21 @@ a blind test of the phase-1 model on problems it has never seen.
   in-sample win (0.0217 against 0.0246 on su_removal) is close to what held-out identification
   can give; a much different triple means the in-sample fit absorbed problem-specific effects.
 
-### 1.9 Amendments made before any timing file was parsed
+### 1.9 Amendments made during acquisition, before any timing file was parsed
 
 Both follow codex-review-3 R4 (`origin/pt/codex-review-3:polymorphic-tensile/sessions/codex-review-3/STATUS.md`).
 Neither depends on a timing result: the only timing numbers seen before them were the bring-up
 smoke test of one cell (`id-f16-5120x16x5120`, rep 0), which is re-measured like every other cell.
+
+**Timeline (corrected after codex-review-3 R12/R15; commit times and file headers) [F].** The ID
+set was committed at 12:08:00 (`9cf188e1c55`) and the frozen phase-1 predictions at 12:13:04
+(`d2d1e99a1d7`), both before any timing header. v1 timing headers span 12:13:14-12:18:17 (set
+aside unparsed, A0). v2 timing headers span 12:21:32-12:42:07. So the amendments were made
+**during acquisition**, not before it: driver v2 (A0) was in use from 12:21:32 and committed at
+12:24:51 (`565becef833`); A1 was committed at 12:31:03 (`00eec6548bf`) and section 1.10 at
+12:33:25 (`f827f3b0c6a`), both while v2 timing was running. The parsed outputs were committed at
+12:43:00 (`1cd187f13c2`), after the last header. My record is that no timing file was parsed
+before 12:43; git shows publication order only, not when a file was read.
 
 - **A0, measurement driver v2** (`bench/gfx1201/graph_mag_id.sh`, tag `graph_mag_id.sh/2`). The v1
   driver resumed on any file whose last line began with DONE, waited once (20 s) on a busy GPU and
@@ -204,7 +214,7 @@ smoke test of one cell (`id-f16-5120x16x5120`, rep 0), which is re-measured like
   (`data/graph_mag_idset_amendments.csv`); they are still timed, and their files are not parsed.
   The ID set used below is 104 cells on 72 problems.
 
-### 1.10 Declared secondary analyses (added after 1.1-1.8, before any timing file was parsed)
+### 1.10 Declared secondary analyses (added after 1.1-1.8 during acquisition, before any timing file was parsed)
 
 - **Kernel overlap (codex-review-3 R2).** Problem-disjoint is not kernel-disjoint: an ID cell can
   run the same incumbent kernel as evaluated cells. Report, for the retained ID cells, which
@@ -224,16 +234,26 @@ e7b7c0a19a3442b1, harness 9c81300f3fbdfb3e), under gpu-lock, 2026-12-16 12:21-12
 
 ### 2.1 The identification set as measured [M]
 
-- 216 timing processes (2 per cell), every one `EXIT 0` with a complete frame and a same-hold
-  probe that reproduced the frozen probe row (`data/graph_mag_id_cells_gfx1201.csv`).
+- 216 timing processes (2 per cell, 108 cells) are terminal with `EXIT 0` (driver check). The 8
+  processes of the 4 A1 cells are terminal but were **excluded before parsing**. The other 208
+  (104 eligible cells) were parsed, each with a complete frame and a same-hold probe that
+  reproduced the frozen probe row (`data/graph_mag_id_cells_gfx1201.csv`; independently
+  replayed by codex-review-3 R12: 208 processes, 832 packets, 24,960 slots).
 - 92 of the 104 eligible cells retained (67 problems): 12 failed the predeclared null bound
-  (|median NUL| or |median POL| > 1% in one process), 4 were removed by amendment A1.
+  (|median NUL| or |median POL| > 1% in one process).
 - Retained: memory 51 (t16 24, t64 3, t128 24), transition 33, compute 8; f16 66, fp8 17,
   bf16 5, bf8 4.
 
 ### 2.2 Blind test: the phase-1 model on new problems (frozen in d2d1e99a1d7) [M]
 
-`graph/eval/graph-mag-id-blind.json`. Median |log((100+p)/(100+m))| on the 92 cells:
+`graph/eval/graph-mag-id-blind.json`. Median |log((100+p)/(100+m))| on the 92 cells.
+
+**Replay point (codex-review-3 R5) [F].** `graph/edits/graph-mag-id-frozen.json:model_commit`
+names `9cf188e1c55`, the parent, because the freeze ran before its own commit. That parent's
+`tools/graph_core.py` lacks the `resident_wg` input, and replaying with it changes 28 calibrated
+and 2 prior probe-window prices. The code that produced the freeze is the one the record pins
+in `inputs.graph_core.sha256` (2c6d02f0d8fd7664...), i.e. `tools/graph_core.py` at
+`d2d1e99a1d7`; replay there and all 432 prices reproduce exactly. The freeze is not altered.
 
 | arm (frozen before timing) | rho | median abs log | zero | sign (resolved) |
 |---|---:|---:|---:|---:|
@@ -266,6 +286,26 @@ e7b7c0a19a3442b1, harness 9c81300f3fbdfb3e), under gpu-lock, 2026-12-16 12:21-12
 - In sample 0.0175, LOPO 0.0193 vs zero 0.0195 (rho 0.436). LOPO by band: memory 0.0249 vs zero
   0.0359; transition 0.0154 vs 0.0133; compute 0.0036 vs 0.0035. By tokens: t16 0.0244 vs 0.0498;
   t128 0.0217 vs 0.0196.
+- **The pooled LOPO result is a tie, not a win (codex-review-3 R14) [M].** Over rows, LOPO minus
+  zero is -0.000264. Per problem (each problem's mean |log|, median over the 67 problems), the
+  difference of medians is +0.001756 (0.019946 vs 0.018191): a loss. The median paired gap is
+  -0.000213. Deleting one problem flips the sign (reviewer). Only the memory band's LOPO win
+  (0.0249 vs 0.0359, 32 problems) is clear of that.
+- **Unrounded supplement (R14).** `graph/eval/graph-mag-lopo-supplement.json`
+  (`tools/graph_mag_lopo_supp.py`) publishes every LOPO fold's constants and every row's
+  in-sample and LOPO prediction at full precision. It refuses to write unless the published
+  constants, rounded percentages and summaries reproduce exactly. It is a supplement, not a
+  replacement freeze. Across the 67 folds, kappa_camp spans 0.144-0.180 and rho0 2.18-2.42, and
+  I0 sits at its upper bound (8192) in all 67. The compute-band LOPO rho of 0.214 comes from the
+  unrounded predictions. Two of them differ by 2.4e-5 pp, so the 4-decimal values published in
+  the constants file give 0.132 instead. Treat that rho as a near-tie, not evidence.
+- **Standard errors are local and nominal, not inferential (R11).**
+  `graph/eval/graph-mag-identification.json` reports Fisher-information SEs at one point of a
+  bounded, soft-L1 fit. They describe local curvature, not sampling uncertainty. With each
+  problem weighted once, the log-I0 SE goes from 0.484 to 1.904 (reviewer). I0 is at its bound,
+  and the identification step moves past it. Moving I0 inward by 1% changes no ID price by more
+  than 0.003751 of the cell's floor (reviewer), so the bound does not drive any price. It also
+  means I0 is not identified by these data, whatever the row counts in the first bullet say.
 - **Gate (1.7):** memory identified (32 problems, LOPO beats zero); transition and compute NOT
   identified. The `id_gated` arm therefore prices camping only in the memory band.
 - [H] The hypothesis of 1.8 is half confirmed: the triple is far from the phase-1 su_removal
@@ -291,23 +331,34 @@ families and purge; kappa_camp, rho0 and I0 pinned to the ID fit of section 2.3 
 | **pooled (rows)** | 893 | 0.543 | 0.549 | **0.0233** | 0.0235 | 0.0235 | 488 | 0.0309 | 0.0257 |
 | **pooled (problems, 208)** | | | | 0.0228 | 0.0229 | 0.0227 | | 0.0304 | 0.0225 |
 
-(rho p1 = phase 1's LOCO structure arm; phase 1's anchored arm had pooled rho 0.552.)
+(The rho p1 column is phase 1's LOCO structure arm. Phase 1's anchored arm had pooled rho 0.552.
+The pooled row's 0.543 vs 0.549 compares this session's anchored arm with phase 1's structure
+arm. That pairing is not like-for-like; see the success criterion below.)
 
 - su_removal: the identified triple beats zero held out (0.0224 vs 0.0246) where phase 1 lost
   (0.0295); memory band 0.0480 vs zero 0.0845 (phase-1 LOCO 0.0923; phase-1 in-sample 0.0447);
   t16 0.0414 vs 0.1027; t128 0.0826 vs 0.1392; t64 0.0300 vs 0.0246 (loss).
 - id_gated: priced on 488 rows, median |log| 0.0504 against zero's 0.0740 on the same rows;
-  abstained on 405 (their price is left unset, the rank is the id arm's).
-- **Success criterion, stated plainly.** Pooled over rows the graph is below zero (0.0233 vs
-  0.0257, both arms) and the abstaining arm beats zero where it prices. Pooled over problems it
-  ties zero (0.0228 vs 0.0225). Rank is slightly below phase 1 (0.543 vs 0.549). So the
-  criterion is met on rows and on the abstention clause, missed on rank by 0.006, and the
-  problem-weighted score is a tie.
-- **Kernel overlap (1.10, declared before timing).** 484 of the 893 rows run an incumbent macro
-  key (dtype, MT0, MT1, DU) or solution of a retained ID cell. On those rows: 0.0213 vs zero
-  0.0269 (rho 0.659). On the 409 kernel-disjoint rows: 0.0258 vs zero 0.0254 (rho 0.400);
-  su_removal kernel-disjoint 0.0221 vs 0.0214. [F] The held-out win is carried by rows that
-  share incumbent kernels with the ID set; transfer to other kernels is not shown.
+  abstained on 405 (their price is left unset, the rank is the id arm's). **What "priced" means
+  (codex-review-3 R15, recomputed here) [F]:** the gate covers only the camping terms, which it
+  restricts to the memory band. A row is priced whenever any term prices it, so the 488 rows
+  include 63 outside the memory band (47 transition and 16 compute; 33 column_mode and 28
+  streamk+ws among them), and 134 of the 488 have a price of exactly 0. **Per problem, on its
+  priced subset, the gated arm ties zero exactly: 0.043586 vs 0.043586 on 127 problems.** Its
+  row-level advantage is not a problem-level one.
+- **Success criterion, stated plainly (corrected after R15).** Pooled over rows the graph is below
+  zero (0.0233 vs 0.0257), but the problem-cluster bootstrap interval includes 0 (2.5). Pooled
+  over problems it **loses narrowly** (0.022758 vs 0.022456), so it is not a tie. Rank, like for
+  like: anchored 0.54318 vs phase 1's anchored 0.55163, and structure 0.54068 vs phase 1's
+  structure 0.54931. **Both arms fail** "rho not worse than 0.549". The abstention clause holds
+  at row level (0.0504 vs 0.0740 where it prices) and ties per problem. The criterion is met
+  only on pooled rows, not decisively, and is missed on rank and on problems.
+- **Kernel overlap (1.10, declared during acquisition, before parsing).** 484 of the 893 rows run
+  an incumbent of a retained ID cell: 286 match on both macro key (dtype, MT0, MT1, DU) and
+  solution index, 198 on macro key only, and none on solution index only. On those rows: 0.0213
+  vs zero 0.0269 (rho 0.659). On the 409 kernel-disjoint rows: 0.0258 vs zero 0.0254 (rho
+  0.400); su_removal kernel-disjoint 0.0221 vs 0.0214. [F] The held-out win is carried by rows
+  that share incumbent kernels with the ID set; transfer to other kernels is not shown.
 
 ### 2.5 Post-hoc diagnostics (labelled; none changes a reported score)
 
