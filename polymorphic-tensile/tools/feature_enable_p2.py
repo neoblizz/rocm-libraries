@@ -206,7 +206,16 @@ def cmd_freeze(args):
 # ---------------------------------------------------------------------------
 
 #: Keys of the edited variant that identify it; every other key is the incumbent's.
-EDIT_TAG = {"sk3": "TPSSK_WASG", "sk5_ws": "TPSSK_WAH_WQS1"}
+EDIT_TAG = {"sk3": "TPSSK_WASG", "sk5_ws": "TPSSK_WAH_WQS1",
+            # phase 3: the dynamic work queue the host always runs dynamic
+            # (ContractionSolution.cpp:6705-6706), without and with stealing
+            "sk4": "TPSSK_WADWQ", "sk4_ws": "TPSSK_WADWQ_WQS1"}
+
+
+def _edit_variants(row):
+    """Edited arms a manifest row carries (`<v>_index_in_file` columns), in order."""
+    return [k[:-len("_index_in_file")] for k in row
+            if k.endswith("_index_in_file") and k != "inc_index_in_file"]
 
 
 def edited_state(state, variant):
@@ -843,7 +852,7 @@ def _mark_inert_edits(d, gate):
         rows = list(csv.DictReader(fh))
     for r in rows:
         gi = gate.get((r["out_file"], int(r[_cur(r, "inc")])), {})
-        for v in ("sk3", "sk5_ws"):
+        for v in _edit_variants(r):
             k = _cur(r, v)
             if r.get(k, "") == "":
                 continue
@@ -917,7 +926,7 @@ def cmd_prune(args):
     with open(man, newline="") as fh:
         rows = list(csv.DictReader(fh))
     for r in rows:
-        for v in ("sk3", "sk5_ws"):
+        for v in _edit_variants(r):
             k = _cur(r, v)
             if k in r and r[k] != "":
                 g = gate.get((r["out_file"], int(r[k])), {})
@@ -927,7 +936,7 @@ def cmd_prune(args):
         g = gate.get((r["out_file"], int(r[_cur(r, "inc")])), {})
         r["gate_inc"] = g.get("status", "missing")
         rm = renum.get(r["out_file"], {})
-        for v in ("inc", "sk3", "sk5_ws"):
+        for v in ("inc", *_edit_variants(r)):
             k = _cur(r, v)
             if r.get(k, "") != "":
                 r[f"{v}_built_index"] = rm.get(int(r[k]), "")
@@ -1006,11 +1015,13 @@ def bench_args(r):
 
 
 def cmd_benchargs(args):
-    """One line per cell: cell|args|skip reason|inc name|MT token|sk3 name|sk5_ws name.
+    """One line per cell: cell|args|skip reason|inc name|MT token|sk3 name|sk5_ws name
+    [|arm=name ...] (sk4, sk4_ws, ...).
 
     Names come from the `names` table of the pruned, built logic (exact identity
-    for fe2_run.py); a cell is skipped when its sk3 edit failed the gate or its
-    manifest row has no built index. Duplicate cells (duplicate_of) are skipped.
+    for fe2_run.py); an arm whose edit failed the gate is left out, and a cell is
+    skipped when every edit failed or its manifest row has no built index.
+    Duplicate cells (duplicate_of) are skipped.
     """
     with open(args.frozen, newline="") as fh:
         rows = list(csv.DictReader(fh))
@@ -1030,11 +1041,16 @@ def cmd_benchargs(args):
             mr = man.get(r["cell"])
             if a and not mr:
                 a, why = None, "no manifest row"
-            if a and mr.get("gate_sk3") != "ok":
-                a, why = None, (f"edit failed CPU gate: {mr.get('gate_sk3')} "
-                                f"{mr.get('gate_sk3_note', '')[:120]}")
+            variants = _edit_variants(mr) if mr else []
+            passed = [v for v in variants if mr.get(f"gate_{v}") == "ok"]
+            if a and not passed:
+                a, why = None, ("every edit failed the CPU gate: " + "; ".join(
+                    f"{v} {mr.get(f'gate_{v}')} {mr.get(f'gate_{v}_note', '')[:80]}"
+                    for v in variants))
 
             def nm(arm):
+                if arm != "inc" and arm not in passed:
+                    return ""
                 bi = (mr or {}).get(f"{arm}_built_index", "")
                 return names.get((mr["out_file"], int(bi)), "") if bi != "" else ""
             inc = nm("inc") if mr else ""
@@ -1048,8 +1064,10 @@ def cmd_benchargs(args):
                 seen_inc[inc] = r["cell"]
             mt = f"MT{r['mt0']}x{r['mt1']}x{r['depthu']}"
             why = why.replace("|", "/")
+            extra = "".join(f"|{v}={nm(v)}" for v in variants
+                            if v not in ("sk3", "sk5_ws") and a and nm(v))
             fh.write(f"{r['cell']}|{' '.join(a) if a else ''}|{why}|{inc}|{mt}|"
-                     f"{nm('sk3') if a else ''}|{nm('sk5_ws') if a else ''}\n")
+                     f"{nm('sk3') if a else ''}|{nm('sk5_ws') if a else ''}{extra}\n")
     print(f"wrote {args.out}")
     return 0
 
