@@ -446,6 +446,95 @@ is held out from these rows; every other constant is phase 1's full-data fit.
 - uso1-split is not identified by either constant set (section 4): launch_us and split_wg_cost
   are WEAK.
 
+## 4. Stream-K re-anchoring (deliverable 3) and skinny Stream-K (deliverable 4) [M]
+
+Protocol, tables and every number below: `notes/graph-mag-sk.md`. The history:
+
+- e62129940a2: protocol and frozen prices, committed before any timing of the set;
+- 9a3303156a0: timings, fit and LOPO folds;
+- b0eff0eb0c6: held-out prices frozen;
+- ff05ee23631: held-out score.
+
+The set was timed on one GPU of an MI300X node with the shipped incumbents only (no
+substitution). A forked agent of this session did the work.
+
+**Identification check first.** Phase 1's identification table (`notes/graph-core.md:368-380`):
+
+- `ws_probe_us`: 8 rows, 4 problems, 1 source, so weak. It is **not** re-anchored here: the set
+  times only the StreamK=3 arm (`notes/graph-mag-sk.md:126`). The held-out prices keep phase 1's
+  0.4507, with a declared sensitivity at its prior of 0.
+- `launch_us` and `split_wg_cost`: 12 rows, 2 problems, 2 sources, so weak. Section 5 re-fits
+  them on a disjoint gfx1201 split set:
+  - `split_wg_cost` (with `reduce_eff`) is identified in the declared sense;
+  - `launch_us` sits at its lower bound and is not.
+- `t_fixed_us`, `sk_fixed_us`, `sk_tile_us`: 46 of phase 1's 61 Stream-K rows have one tile
+  segment per workgroup. There only the sum sk_fixed + sk_tile enters, at corr -0.988 over both
+  archs (`notes/graph-mag-sk.md` 1.1). `kappa_camp` is re-anchored in section 2 (the ID triple).
+
+**Set.** 30 cells on five shipped gfx942 incumbents:
+
+- 10 whole-tile cells (W);
+- 10 partial-tile cells (P);
+- 3 short-K controls (C);
+- 7 skinny k-split cells (S).
+
+No problem or weight pair is shared with the 1,936 recorded problems. The kernels are shared,
+so the set is not kernel-disjoint. The probe passed 30/30, all 30 cells were retained, and the
+A/A null was 0.03-4.43%.
+
+**Fit** (W + P + C, 23 cells; phase 1's objective and bounds; median |log|):
+
+| constant | ID fit | nominal SE | phase 1 |
+|---|---:|---:|---:|
+| t_fixed_us | 9.0, at its upper bound, not identified | 1.77 | 8.17 |
+| sk_fixed_us | +1.425 | 0.285 | -0.381 |
+| sk_tile_us | -0.907 | 0.181 | +0.423 |
+
+- The max |corr| is 0.79.
+- LOPO beats zero pooled, 0.0227 vs 0.0299, but only on C. It loses on W (0.0089 vs 0.0073)
+  and on P (0.110 vs 0.070).
+- Phase 1's frozen Stream-K prices score 0.0455 on the set: they do not transfer (criterion 1).
+
+**Held out** (frozen, then scored):
+
+| panel | rows / problems | ID: rows | zero: rows | section-2 frozen: rows | ID: problems | zero: problems |
+|---|---:|---:|---:|---:|---:|---:|
+| eval_gfx942 (primary) | 36 / 24 | **0.0361** | 0.0416 | 0.0491 | 0.0589 | **0.0480** |
+| eval_gfx942, pure Stream-K | 28 / 24 | 0.0589 | **0.0480** | 0.0740 | 0.0589 | **0.0480** |
+| eval_gfx950 (transfer) | 25 / 10 | **0.0610** | 0.0955 | 0.1031 | **0.0275** | 0.0770 |
+| pooled, section 2.4's support | 61 / 34 | **0.0519** | 0.0656 | 0.0774 | **0.0523** | 0.0583 |
+
+- **Criterion 4 is triggered on the primary panel.** The ID prices win by rows and lose by
+  problems.
+  - The row win comes from the 8 stealing rows.
+  - With ws_probe_us at its prior it survives only narrowly: 0.0397 vs 0.0416.
+- The ID constants beat the section-2 frozen Stream-K prices (= phase 1's LOCO prices) on every
+  gfx942 panel.
+- The pooled win is carried by the gfx950 transfer rows. They see only sk_fixed + sk_tile:
+  0.52 us under the ID fit, 0.04 us under phase 1.
+
+**Skinny Stream-K (deliverable 4).**
+
+- The frozen sign is right on all 6 resolved cells.
+- The magnitude is over-optimistic at every split factor and in both reduction modes: 0.646
+  vs zero's 0.430. The fitted constants do not help (0.650).
+- The evaluation rows' +30% at f = 2 did not reproduce: +2.1% (K19) and -33.6% (K11).
+
+**Reading [M] -> [H].**
+
+- The three constants fix the overhead level: they halve phase 1's W and C error, and they give
+  sk_fixed and sk_tile the opposite signs to phase 1's.
+- The rest of the gfx942 loss is structural:
+  - The partial-tile path ratio: the measured P effect is 20-80% of the priced one on both
+    sides of ratio 1, with one wrong sign.
+  - The skinny k-split price.
+- [H] The next edit is to the fixup count and a per-split cost, not to constants.
+- t_fixed_us and ws_probe_us stay unidentified.
+
+[M] Reproduced at 939aa02960f: `graph_mag_sk.py score` rewrites
+`graph/eval/graph-mag-sk-scoreboard.json` byte for byte. `fit` reproduces
+`graph/graph-mag-sk-constants.json` except `model_commit`.
+
 ## 5. Option-B reduction tier (deliverable 4): protocol, fixed before the adaptive timing
 
 ### 5.1 Question
