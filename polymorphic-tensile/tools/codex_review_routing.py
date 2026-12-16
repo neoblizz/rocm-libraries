@@ -112,7 +112,43 @@ def handoff(model, eligibility, prior):
     return int(bool(invalid or unresolved or broad))
 
 
-def routing(snapshot, model, guards):
+def derived(model, eligibility, prior):
+    anchor = dict(eligibility, grouped=False, TPS='DP', persistent=False, fusedA2A=False, boundIndices=1)
+    name = 'graph-core-uso2-keep-start-count'
+
+    def check(cell):
+        matches = keyed(model.pattern_lookup(cell, COLUMN, 'col', k=prior, available=()), 'pattern')
+        return matches[name,]
+
+    positive = check(anchor)
+    require(model.e1_start_count(anchor) == 2 and positive['handoff_guard_qualified']
+            and positive['handoff_final_action'][:3] == [2, 2, 0], 'positive E1g control')
+    blocked = {'stale': dict(anchor, E1_SU=8), 'same-driver': dict(anchor, mapping=0),
+               'stale-same-driver': dict(anchor, mapping=0, E1_SU=2),
+               'batch-driver': dict(anchor, mapping=2, batch=2), 'grouped': dict(anchor, grouped=True),
+               'exchange': dict(anchor, fusedA2A=True), 'two-sums': dict(anchor, boundIndices=2),
+               'persistent': dict(anchor, persistent=True, TPS='Persistent')}
+    uncertain = {f'no-{key}': {field: value for field, value in anchor.items() if field != key}
+                 for key in ('grouped', 'GSU')}
+    uncertain['auto'] = dict(anchor, GSU=0)
+    failures = Counter()
+    for label, case in {**blocked, **uncertain}.items():
+        try:
+            result = check(case)
+        except ValueError as error:
+            print(label, 'refused', str(error)[:90])
+            continue
+        action = result.get('handoff_final_action')
+        qualified = result['handoff_guard_qualified']
+        incorrect = bool(qualified and not (label == 'stale' and action == positive['handoff_final_action']))
+        failures['unresolved' if label in uncertain else 'contradiction'] += incorrect
+        print(label, 'derived', model.e1_start_count(case), 'qualified', qualified,
+              'host word', action and action[:3], 'quoted', result['compensation'])
+    print('qualified incorrectly', dict(failures))
+    return int(any(failures.values()))
+
+
+def routing(snapshot, model, guards, binding=False):
     catalog = patterns(snapshot, model)
     require(len(keyed(catalog, 'id')) > 0, 'catalog')
     print('loaded', len(catalog), 'trigger forms', dict(Counter(tuple(sorted(item.get('trigger', {}))) for item in catalog)))
@@ -121,6 +157,8 @@ def routing(snapshot, model, guards):
                        solution=10555, solution_uid='366143595390346780', beta=0)
     if guards:
         return handoff(model, eligibility, prior)
+    if binding:
+        return derived(model, eligibility, prior)
     reports = []
     for name, cell, requirement in [('gate512', eligibility, 'col'),
                                     ('unseen', dict(eligibility, M=24576, K=8192), 'col'),
@@ -155,10 +193,12 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('core')
     parser.add_argument('--bound')
-    parser.add_argument('--handoff', action='store_true')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--handoff', action='store_true')
+    mode.add_argument('--derived', action='store_true', help='test E1g derived bindings and host predicates')
     args = parser.parse_args()
     if args.bound:
         verify_bound(Snapshot(args.bound))
     revision = Snapshot(args.core)
     with load(revision) as exported:
-        raise SystemExit(routing(revision, exported, args.handoff))
+        raise SystemExit(routing(revision, exported, args.handoff, args.derived))

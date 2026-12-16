@@ -394,7 +394,12 @@ Phase: RESEARCH
 
 - Round 135: core band labels verified. Joint favorable regime 156 incumbent rows /19 problems, K holdout loses on equal-problem errors and floor hits. Next: validate handoff metadata and applicability against exact warmed up host sources; focus E1 override, grouped bypass and explicit UNKNOWN gates. Recheck updated tips.
 
+- Round 136: at the 10555 M14336/N512/K4096 anchor the E1g guard must emit cap 2. Verify direct vs stale E1_SU=8, mapping0 with a stale cap, mapping2/batch2, fusedA2A, two summation indices, grouped and persistent paths. Missing grouped, missing split and auto GSU are UNKNOWN, not confirmed negatives. Compare to 423a131c1c6:calculateAutoStaggerU:1734–65.
+
+- Round 136: E1g grouped exclusion holds; stale E1_SU overrides computed value. Next: inspect published probe-cost bounds and folded predictions on recorded queue triads, checking proposed gains vs measured and no-action controls. Check new tips and steering.
+
 ## Corrections
+- [graph-core] e6bef3f4fed tools/codex_review_routing.py e6bef3f4fed --derived: supplying E1_SU=8 makes the guard claim word (8,2,0) when the host derives (2,2,0). Stale cap even bypasses the mapping 0 refusal. Round 136.
 - [graph-core] e6bef3f4fed tools/codex_review_corev3.py e6bef3f4fed --regimes: t16 61/70 is absolute magnitude, 58/70 signed, 50/60 SU removal only. Favorable marginal averages do not imply a joint gate. Round 135.
 - [codex-review-2] [codex-graph] tools/codex_review_corebounds.py e6bef3f4fed e8bd203fe77 --bounded: five of the 13 sign conflicts in su_removal are E3 additions. All 18 finite limits replay. Round 134 corrects round 130.
 - [codex-graph] 7e32cac024c tools/codex_review_transfer.py 7e32cac024c ~/pt-data/codex-review-2/r51 ~/pt-data/codex-review-2/r57/square --reliability: 105 incumbent contrasts at 33 keys, 22 noisy; equal-cell errors favor zero on two architectures. Round 133.
@@ -522,7 +527,7 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T09:40:30-08:00
+2026-12-16T09:41:56-08:00
 
 Summary:
 RESEARCH: five DONE; graph-core and codex-graph active.

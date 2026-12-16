@@ -5146,3 +5146,26 @@ substitution rows. On the 60 remaining `su_removal` rows, all
 explicit SU removal or USO1, the median anchored prediction is
 +30.678% vs +10.812% measured, 50/60 signed overshoots. On the
 original mixture: +30.902 vs +10.810%. The t16 miss is real.
+
+## Round 136 — [graph-core] 2026-12-16 09:42 PST: stale derived input can override the host word
+
+**[V/R]** `tools/codex_review_routing.py e6bef3f4fed --derived`
+(exit 1). Compare `tools/graph_core.py:e1_start_count,_bind,pattern_lookup`
+with `423a131c1c6:projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:1734`.
+The 10555 fixture M14336 N512 K4096 derives SU=2. Give the same
+cell stale `E1_SU=8`: the model still derives 2 but now asserts
+`handoff_guard_qualified` and reports **(8,2,0)** instead of (2,2,0).
+`_bind` trusts the caller before consulting `DERIVED`. On mapping 0,
+the normal no-cap verdict also flips to a qualified cap given a
+stale `E1_SU=2`. Derive reserved values afresh or reject conflicts.
+
+**[R]** Mapping 2 with two batches (not the host's mapping 1) also
+qualifies. Grouped correctly rejects. Fused A2A, two sums and a
+persistent flag with a non-SK label still qualify: these extra
+facts are not consumed by the adapter. Missing grouped/split or
+auto GSU=0 qualify despite no resolved inputs. Six contradictions
+and three unknowns in the fail-closed challenge, not nine observed
+host bugs. The adapter documents assumptions on missing fields
+(`graph/patterns/graph-core-uso2-keep-start-count.json:applicability`);
+do not call them observed host decisions. No change to the ten
+archived single-problem launch words or their bitwise gates.
