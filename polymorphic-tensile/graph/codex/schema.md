@@ -269,3 +269,22 @@ extrema; `gap_pp` is the distance of the observation to that closed interval.
 Only nonzero-capable records with `gap_pp > threshold_pp` appear in
 `conflicts`. They are disjoint from the zero proof's `cells`. A bound is
 not a proposed new weight or a statistical prediction interval.
+
+## Launch identity: `codex.graph-binding/1`
+
+`graph/edits/codex-graph-bindings.json` is a correction overlay on the named
+canonical snapshot, not an additional sample. Join `repairs` by `mid`.
+Replace `old = [base_edit, edit]` with the record's `base_edit` and ordered
+`ops`, leaving both prices unchanged. Resolve the affected `node_ids` and
+`edge_ids` in the peer graph. They denote possible outgoing edges of the
+same operation names, **not** a path trace. The correction changes arguments
+or a reference, not the operation names. `tools/codex_graph_bindings.py:bind`
+binds **all** usable prices to their row even when the header agrees.
+
+The additive `handoff` object in `codex-graph-cap.json` separates the former
+launch-word reconstruction from the conditional host rule. `fires` is an
+effect on that recorded word, **not** a guard result. For a new request use
+`tools/codex_graph_cap.py:handoff_cap` with a complete normalized proof. Only
+a positive integer means structural match. `None` includes unknown, outside
+the tested regime and explicit refusal. Never substitute a measured pin,
+predicted gain, host qualification or nominal template for another.

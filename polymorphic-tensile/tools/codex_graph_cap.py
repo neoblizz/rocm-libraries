@@ -27,7 +27,32 @@ INTERVALS = PREFIX + 'intervals_gfx1201.csv'
 BASE = 'graph/edits/codex-graph-recovery.json'
 
 
+def handoff_cap(native, patch, proof):
+    """Conservative structural match, not dispatch authority. Unknown host facts never qualify."""
+    required = dict(uso=2, grouped=False, persistent=False, fusedA2A=False, summations=1, defaultControls=True)
+    if patch == 'band':
+        required.update(uid=366143595390346780, WGM=8, WGMXCC=1, internalStagger=True, strided=True,
+                        dense=True, betaZero=True, noEpilogue=True, deviceScalarAlpha=False)
+    if (patch not in ('band', 'E1g') or not isinstance(proof, dict) or proof.keys() != required.keys() or
+            any(type(proof[key]) is not type(value) or proof[key] != value for key, value in required.items())):
+        return None
+    if (native.arch != 'gfx1201' or native.layout != 'TN' or native.batch != 1 or native.gsu != 1 or
+            native.mapping != 1 or native.stagger not in (2, 4, 8, 16, 32, 64) or
+            min(native.rows, native.cols, native.depth, *native.tile) <= 0 or not 0 <= native.shift <= 31 or
+            native.depth % native.tile[2]):
+        return None
+    if patch == 'band':
+        match = (native.dtype in ('f16', 'f16/f16->f16') and native.tile == (128, 256, 32) and
+                 native.stagger == 32 and native.shift == 2 and native.cols == 512 and
+                 (native.rows, native.depth) in ((14336, 4096), (8192, 8192), (28672, 8192)))
+        return 2 if match else None
+    shipped = span(native)
+    ceiling = 1 << (shipped - 1).bit_length()
+    return ceiling if shipped >= 2 and ceiling < span(replace(native, mapping=0)) else None
+
+
 def forecast(native):
+    """Retrospective word reconstruction only. Use handoff_cap for a guarded proposal."""
     column = replace(native, mapping=0)
     shipped = span(native)
     ceiling = 1 << (shipped - 1).bit_length()
@@ -142,6 +167,10 @@ def main():
                        dict(op='rewire_edge', edge_id='mask', parameter='StaggerU',
                             value='ceil_pow2(S_ship)', guard='native map1; 2 <= S_ship <= value < S_col')],
                   graph_path='tools/codex_graph_cap.py:forecast; 100*expm1(log_pressure + log_reuse)',
+                  handoff=dict(rule='tools/codex_graph_cap.py:handoff_cap', revision='423a131c1c6',
+                               scope='geometry replay only; host facts absent from these plans, no dispatch credit',
+                               guard='require explicit single problem, nonpersistent, fusedA2A=false, one summation, '
+                                     'resolved GSU1, exact K/DU, mapping 1, default controls, column-only USO'),
                   alpha=PRIOR, envelope='analytic min/max over 0 <= alpha <= 1; monotone in alpha',
                   unit='latency percent; E1=capped, COL=ordinary column, OFF=shipped; E1/COL is incremental',
                   costs='no pack or new device kernel; host overhead unpriced', cells=cells)

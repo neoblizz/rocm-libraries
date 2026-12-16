@@ -9,7 +9,7 @@ from dataclasses import replace
 from unittest.mock import patch
 
 import codex_graph_model as model
-from codex_graph_cap import forecast, path_nodes, ratios, validate_case
+from codex_graph_cap import forecast, handoff_cap, path_nodes, ratios, validate_case
 from codex_graph_checks import preimage, recovery_cards
 from codex_graph_evidence import HISTORICAL_SHA256, P3_PLAN_SHA256, ROOT, Regime, collect, csv_rows, snapshot_bytes
 from codex_graph_external import cyclic_lag, issue, manifest, rdna_prices
@@ -86,6 +86,24 @@ class GraphTest(unittest.TestCase):
             self.assertFalse(estimates['fires'])
             self.assertEqual(variants[1], variants[2])
             self.assertEqual(estimates['e1_col_envelope_pct'], [0, 0])
+
+    def test_handoff_requires_positive_host_evidence(self):
+        native = Regime(8192, 512, 8192, 'f16', '128x256x32', mapping=1, shift=2)
+        host = dict(uso=2, grouped=False, persistent=False, fusedA2A=False, summations=1, defaultControls=True)
+        band = dict(host, uid=366143595390346780, WGM=8, WGMXCC=1, internalStagger=True, strided=True,
+                    dense=True, betaZero=True, noEpilogue=True, deviceScalarAlpha=False)
+        for patch_name, proof in [('E1g', host), ('band', band)]:
+            self.assertEqual(handoff_cap(native, patch_name, proof), 2)
+            for field, value in proof.items():
+                missing = {key: item for key, item in proof.items() if key != field}
+                self.assertIsNone(handoff_cap(native, patch_name, missing), field)
+                changed = not value if isinstance(value, bool) else value + 1
+                self.assertIsNone(handoff_cap(native, patch_name, {**proof, field: changed}), field)
+            self.assertIsNone(handoff_cap(native, patch_name, dict(proof, E1_SU=2)))
+            for field, value in [('gsu', 2), ('mapping', 0), ('mapping', 2), ('batch', 2), ('depth', 8193)]:
+                self.assertIsNone(handoff_cap(replace(native, **{field: value}), patch_name, proof), field)
+        for field, value in [('stagger', 16), ('shift', 1), ('dtype', 'f16/bf16->f16'), ('mt', '128x256x64')]:
+            self.assertIsNone(handoff_cap(replace(native, **{field: value}), 'band', band), field)
 
     def test_unseen_column_plan(self):
         native = Regime(24576, 512, 8192, 'f16', '128x256x32', mapping=1, shift=2)

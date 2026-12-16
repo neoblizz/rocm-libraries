@@ -1664,3 +1664,30 @@ is −5..20 µs. Four of 54 exposed fits have negative `ws_probe_us` (all
 structure-only, minimum −1.949 µs in K>8k; `e6bef3f4fed:graph/eval/folds.json:arms`,
 `tools/graph_core_eval.py:BOUNDS`). These fits are not the Stream-K holdout
 and do not establish a stealing win.
+
+## Row and launch binding before magnitude work [09:52 steering]
+
+**Verified.** At `0f454eb8040:tools/graph_core_records.py:main`, using the
+first member of an edit family to fill the header still mislabels **24 of
+893** usable rows. `python3 tools/codex_graph_bindings.py --check` repairs
+the audit view by resolving **both** base and edit from the row's own MID.
+`graph/edits/codex-graph-bindings.json:repairs` lists eight cap arguments,
+nine queue grids (three in the denominator), and seven historical-only
+substitutions. The estimates themselves agree. This independently confirms
+`b8ed262ce3c:notes/codex-review-2.md:5257`. All 745 independent keys agree
+with their templates and scopes. The steering concerns the canonical
+writer; I sent the corrections rather than editing the other session's code.
+
+The merged base `0b9ed7ad655` includes the grouped bypass. Use the complete
+`423a131c1c6:handoff/uso2-start-count.md:6` series. The E1g host rule
+requires a single, nonpersistent launch, no fused A2A, one summation index,
+resolved GSU ≤1 and exact K/DU on mapping 1. The band patch has additional
+UID, shape, launch word, control, layout and epilogue checks. See
+`423a131c1c6:../projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:1734,1801`
+and `6a55be3ebd7:../projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:useTwoTileColumnBand`.
+`tools/codex_graph_cap.py:handoff_cap` deliberately narrows both to the
+studied single-batch TN setting and explicit positive host facts. It rejects
+missing or contradictory proof, including `fusedA2A=true`; negative tests
+in `tools/test_codex_graph_model.py:test_handoff_requires_positive_host_evidence`.
+The original cap and external plans do **not** carry that whole proof. They
+remain retrospective geometry/price tests only, no host eligibility credit.

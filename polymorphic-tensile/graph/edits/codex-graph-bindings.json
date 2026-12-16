@@ -1,0 +1,920 @@
+{
+  "schema_version": "codex.graph-binding/1",
+  "id": "cx.binding",
+  "session": "codex-graph",
+  "peer_revision": "0f454eb8040e338aa2beab89e3c2b0ec8664231e",
+  "graph": "graph/graph-v2.json",
+  "scope": "retrospective display repair only; no change to graph prices or measured times",
+  "graph_path": "ledger mid -> base_edit -> edit -> graph/eval/predictions.csv:loco_structure_pct",
+  "unit": "latency percent vs base_edit, positive slower",
+  "bound": 893,
+  "repairs": [
+    {
+      "mid": "mab267e3ae4",
+      "edit_id": "ccp_band_FA",
+      "old": [
+        "",
+        "add_node(USO,mode=2);set(StaggerU=8)"
+      ],
+      "base_edit": "",
+      "ops": [
+        "add_node(USO,mode=2)",
+        "set(StaggerU=2)"
+      ],
+      "node_ids": [
+        "StaggerU",
+        "USO"
+      ],
+      "edge_ids": [
+        "clamp:USO1->StaggerU",
+        "clamp:USO1->StaggerUMapping",
+        "clamp:USO1->strideShift",
+        "clamp:USO2->StaggerUMapping",
+        "der:StaggerU->SU_eff",
+        "gate:USO->GATE_ATOMIC_GSU",
+        "gate:USO->GATE_HANDWRITTEN",
+        "gate:USO->GATE_MX",
+        "gate:USO->GATE_PACKED_INDEX",
+        "gate:USO->GATE_STREAMK",
+        "gd:0:StaggerU->K_START_SPREAD",
+        "perf:StaggerU->K_START_SPREAD",
+        "perf:StaggerU->POW2_K_ALIAS"
+      ],
+      "regime": "gfx1201|f16|T|N|4096|512|4096|1",
+      "solution": "10555",
+      "predicted_pct": -0.098,
+      "measured_pct": -1.0918,
+      "evidence": [
+        "graph/edits/graph-core-retro-col-stagger-cap.json#mab267e3ae4",
+        "graph/measurements.csv:994",
+        "origin/pt/codex-col-parity@c6ed3a616b3:polymorphic-tensile/graph/edits/codex-col-parity-band.json#measurements[5] (data/codex_col_square_gfx1201_controls.json:940-1251)"
+      ]
+    },
+    {
+      "mid": "m620f18bc9b",
+      "edit_id": "ccp_band_FA",
+      "old": [
+        "",
+        "add_node(USO,mode=2);set(StaggerU=8)"
+      ],
+      "base_edit": "",
+      "ops": [
+        "add_node(USO,mode=2)",
+        "set(StaggerU=2)"
+      ],
+      "node_ids": [
+        "StaggerU",
+        "USO"
+      ],
+      "edge_ids": [
+        "clamp:USO1->StaggerU",
+        "clamp:USO1->StaggerUMapping",
+        "clamp:USO1->strideShift",
+        "clamp:USO2->StaggerUMapping",
+        "der:StaggerU->SU_eff",
+        "gate:USO->GATE_ATOMIC_GSU",
+        "gate:USO->GATE_HANDWRITTEN",
+        "gate:USO->GATE_MX",
+        "gate:USO->GATE_PACKED_INDEX",
+        "gate:USO->GATE_STREAMK",
+        "gd:0:StaggerU->K_START_SPREAD",
+        "perf:StaggerU->K_START_SPREAD",
+        "perf:StaggerU->POW2_K_ALIAS"
+      ],
+      "regime": "gfx1201|f16|T|N|14336|512|4096|1",
+      "solution": "10555",
+      "predicted_pct": -0.075,
+      "measured_pct": -1.48,
+      "evidence": [
+        "graph/edits/graph-core-retro-col-stagger-cap.json#m620f18bc9b",
+        "graph/measurements.csv:995",
+        "origin/pt/codex-col-parity@c6ed3a616b3:polymorphic-tensile/graph/edits/codex-col-parity-band.json#measurements[6] (data/codex_col_square_gfx1201_controls.json:628-939)"
+      ]
+    },
+    {
+      "mid": "mf83f99abce",
+      "edit_id": "ccp_band_FA",
+      "old": [
+        "",
+        "add_node(USO,mode=2);set(StaggerU=8)"
+      ],
+      "base_edit": "",
+      "ops": [
+        "add_node(USO,mode=2)",
+        "set(StaggerU=2)"
+      ],
+      "node_ids": [
+        "StaggerU",
+        "USO"
+      ],
+      "edge_ids": [
+        "clamp:USO1->StaggerU",
+        "clamp:USO1->StaggerUMapping",
+        "clamp:USO1->strideShift",
+        "clamp:USO2->StaggerUMapping",
+        "der:StaggerU->SU_eff",
+        "gate:USO->GATE_ATOMIC_GSU",
+        "gate:USO->GATE_HANDWRITTEN",
+        "gate:USO->GATE_MX",
+        "gate:USO->GATE_PACKED_INDEX",
+        "gate:USO->GATE_STREAMK",
+        "gd:0:StaggerU->K_START_SPREAD",
+        "perf:StaggerU->K_START_SPREAD",
+        "perf:StaggerU->POW2_K_ALIAS"
+      ],
+      "regime": "gfx1201|f16|T|N|8192|512|8192|1",
+      "solution": "10555",
+      "predicted_pct": -0.067,
+      "measured_pct": -1.2966,
+      "evidence": [
+        "graph/edits/graph-core-retro-col-stagger-cap.json#mf83f99abce",
+        "graph/measurements.csv:996",
+        "origin/pt/codex-col-parity@c6ed3a616b3:polymorphic-tensile/graph/edits/codex-col-parity-band.json#measurements[7] (data/codex_col_square_gfx1201_controls.json:316-627)"
+      ]
+    },
+    {
+      "mid": "mb107fb33b2",
+      "edit_id": "ccp_band_FA",
+      "old": [
+        "",
+        "add_node(USO,mode=2);set(StaggerU=8)"
+      ],
+      "base_edit": "",
+      "ops": [
+        "add_node(USO,mode=2)",
+        "set(StaggerU=2)"
+      ],
+      "node_ids": [
+        "StaggerU",
+        "USO"
+      ],
+      "edge_ids": [
+        "clamp:USO1->StaggerU",
+        "clamp:USO1->StaggerUMapping",
+        "clamp:USO1->strideShift",
+        "clamp:USO2->StaggerUMapping",
+        "der:StaggerU->SU_eff",
+        "gate:USO->GATE_ATOMIC_GSU",
+        "gate:USO->GATE_HANDWRITTEN",
+        "gate:USO->GATE_MX",
+        "gate:USO->GATE_PACKED_INDEX",
+        "gate:USO->GATE_STREAMK",
+        "gd:0:StaggerU->K_START_SPREAD",
+        "perf:StaggerU->K_START_SPREAD",
+        "perf:StaggerU->POW2_K_ALIAS"
+      ],
+      "regime": "gfx1201|f16|T|N|28672|512|8192|1",
+      "solution": "10555",
+      "predicted_pct": -0.057,
+      "measured_pct": 0.0338,
+      "evidence": [
+        "graph/edits/graph-core-retro-col-stagger-cap.json#mb107fb33b2",
+        "graph/measurements.csv:997",
+        "origin/pt/codex-col-parity@c6ed3a616b3:polymorphic-tensile/graph/edits/codex-col-parity-band.json#measurements[8] (data/codex_col_square_gfx1201_controls.json:4-315)"
+      ]
+    },
+    {
+      "mid": "m8aeb547056",
+      "edit_id": "ucp_E1",
+      "old": [
+        "",
+        "add_node(USO,mode=2);set(StaggerU=8)"
+      ],
+      "base_edit": "",
+      "ops": [
+        "add_node(USO,mode=2)",
+        "set(StaggerU=2)"
+      ],
+      "node_ids": [
+        "StaggerU",
+        "USO"
+      ],
+      "edge_ids": [
+        "clamp:USO1->StaggerU",
+        "clamp:USO1->StaggerUMapping",
+        "clamp:USO1->strideShift",
+        "clamp:USO2->StaggerUMapping",
+        "der:StaggerU->SU_eff",
+        "gate:USO->GATE_ATOMIC_GSU",
+        "gate:USO->GATE_HANDWRITTEN",
+        "gate:USO->GATE_MX",
+        "gate:USO->GATE_PACKED_INDEX",
+        "gate:USO->GATE_STREAMK",
+        "gd:0:StaggerU->K_START_SPREAD",
+        "perf:StaggerU->K_START_SPREAD",
+        "perf:StaggerU->POW2_K_ALIAS"
+      ],
+      "regime": "gfx1201|f16|T|N|28672|512|8192|1",
+      "solution": "10555",
+      "predicted_pct": -0.057,
+      "measured_pct": -0.227,
+      "evidence": [
+        "graph/edits/graph-core-retro-col-stagger-cap.json#m8aeb547056",
+        "graph/measurements.csv:1017",
+        "origin/pt/uso-col-parity@dd1c03e7ec3:polymorphic-tensile/data/uso_col_parity_inproc_summary_gfx1201.csv:8"
+      ]
+    },
+    {
+      "mid": "m58ef794166",
+      "edit_id": "ucp_E1",
+      "old": [
+        "",
+        "add_node(USO,mode=2);set(StaggerU=8)"
+      ],
+      "base_edit": "",
+      "ops": [
+        "add_node(USO,mode=2)",
+        "set(StaggerU=2)"
+      ],
+      "node_ids": [
+        "StaggerU",
+        "USO"
+      ],
+      "edge_ids": [
+        "clamp:USO1->StaggerU",
+        "clamp:USO1->StaggerUMapping",
+        "clamp:USO1->strideShift",
+        "clamp:USO2->StaggerUMapping",
+        "der:StaggerU->SU_eff",
+        "gate:USO->GATE_ATOMIC_GSU",
+        "gate:USO->GATE_HANDWRITTEN",
+        "gate:USO->GATE_MX",
+        "gate:USO->GATE_PACKED_INDEX",
+        "gate:USO->GATE_STREAMK",
+        "gd:0:StaggerU->K_START_SPREAD",
+        "perf:StaggerU->K_START_SPREAD",
+        "perf:StaggerU->POW2_K_ALIAS"
+      ],
+      "regime": "gfx1201|f16|T|N|8192|512|8192|1",
+      "solution": "10555",
+      "predicted_pct": -0.067,
+      "measured_pct": -1.369,
+      "evidence": [
+        "graph/edits/graph-core-retro-col-stagger-cap.json#m58ef794166",
+        "graph/measurements.csv:1020",
+        "origin/pt/uso-col-parity@dd1c03e7ec3:polymorphic-tensile/data/uso_col_parity_inproc_summary_gfx1201.csv:9"
+      ]
+    },
+    {
+      "mid": "m9716e1f795",
+      "edit_id": "ucp_E1",
+      "old": [
+        "",
+        "add_node(USO,mode=2);set(StaggerU=8)"
+      ],
+      "base_edit": "",
+      "ops": [
+        "add_node(USO,mode=2)",
+        "set(StaggerU=2)"
+      ],
+      "node_ids": [
+        "StaggerU",
+        "USO"
+      ],
+      "edge_ids": [
+        "clamp:USO1->StaggerU",
+        "clamp:USO1->StaggerUMapping",
+        "clamp:USO1->strideShift",
+        "clamp:USO2->StaggerUMapping",
+        "der:StaggerU->SU_eff",
+        "gate:USO->GATE_ATOMIC_GSU",
+        "gate:USO->GATE_HANDWRITTEN",
+        "gate:USO->GATE_MX",
+        "gate:USO->GATE_PACKED_INDEX",
+        "gate:USO->GATE_STREAMK",
+        "gd:0:StaggerU->K_START_SPREAD",
+        "perf:StaggerU->K_START_SPREAD",
+        "perf:StaggerU->POW2_K_ALIAS"
+      ],
+      "regime": "gfx1201|f16|T|N|4096|512|4096|1",
+      "solution": "10555",
+      "predicted_pct": -0.098,
+      "measured_pct": -1.29,
+      "evidence": [
+        "graph/edits/graph-core-retro-col-stagger-cap.json#m9716e1f795",
+        "graph/measurements.csv:1023",
+        "origin/pt/uso-col-parity@dd1c03e7ec3:polymorphic-tensile/data/uso_col_parity_inproc_summary_gfx1201.csv:10"
+      ]
+    },
+    {
+      "mid": "mc974527809",
+      "edit_id": "ucp_E1",
+      "old": [
+        "",
+        "add_node(USO,mode=2);set(StaggerU=8)"
+      ],
+      "base_edit": "",
+      "ops": [
+        "add_node(USO,mode=2)",
+        "set(StaggerU=2)"
+      ],
+      "node_ids": [
+        "StaggerU",
+        "USO"
+      ],
+      "edge_ids": [
+        "clamp:USO1->StaggerU",
+        "clamp:USO1->StaggerUMapping",
+        "clamp:USO1->strideShift",
+        "clamp:USO2->StaggerUMapping",
+        "der:StaggerU->SU_eff",
+        "gate:USO->GATE_ATOMIC_GSU",
+        "gate:USO->GATE_HANDWRITTEN",
+        "gate:USO->GATE_MX",
+        "gate:USO->GATE_PACKED_INDEX",
+        "gate:USO->GATE_STREAMK",
+        "gd:0:StaggerU->K_START_SPREAD",
+        "perf:StaggerU->K_START_SPREAD",
+        "perf:StaggerU->POW2_K_ALIAS"
+      ],
+      "regime": "gfx1201|f16|T|N|1024|512|4096|1",
+      "solution": "10614",
+      "predicted_pct": -0.102,
+      "measured_pct": -1.852,
+      "evidence": [
+        "graph/edits/graph-core-retro-col-stagger-cap.json#mc974527809",
+        "graph/measurements.csv:1026",
+        "origin/pt/uso-col-parity@dd1c03e7ec3:polymorphic-tensile/data/uso_col_parity_inproc_summary_gfx1201.csv:11"
+      ]
+    },
+    {
+      "mid": "m913e683f99",
+      "edit_id": "v2_su0_pick1",
+      "old": [
+        "",
+        "remove_node(StaggerU);add_node(KernelSubstitution,MT0=128,MT1=16,DU=32)"
+      ],
+      "base_edit": "",
+      "ops": [
+        "remove_node(StaggerU)",
+        "add_node(KernelSubstitution,MT0=32,MT1=16,DU=128)"
+      ],
+      "node_ids": [
+        "KernelSubstitution",
+        "StaggerU"
+      ],
+      "edge_ids": [
+        "der:StaggerU->SU_eff",
+        "gd:0:StaggerU->K_START_SPREAD",
+        "perf:StaggerU->K_START_SPREAD",
+        "perf:StaggerU->POW2_K_ALIAS",
+        "sub:KernelSubstitution~StaggerU"
+      ],
+      "regime": "gfx1201|bf16|T|N|14336|16|4096|1",
+      "solution": "4030",
+      "predicted_pct": 35.345,
+      "measured_pct": 16.418,
+      "evidence": [
+        "graph/edits/graph-core-retro-kernel-substitution.json#m913e683f99",
+        "graph/measurements.csv:950",
+        "bench/gfx1201/results/graph_edit_v2_raw_gfx1201.csv:74,76,127,129,174,176"
+      ]
+    },
+    {
+      "mid": "m4431fa78c6",
+      "edit_id": "v2_su0_pick1",
+      "old": [
+        "",
+        "remove_node(StaggerU);add_node(KernelSubstitution,MT0=128,MT1=16,DU=32)"
+      ],
+      "base_edit": "",
+      "ops": [
+        "remove_node(StaggerU)",
+        "add_node(KernelSubstitution,MT0=32,MT1=16,DU=128)"
+      ],
+      "node_ids": [
+        "KernelSubstitution",
+        "StaggerU"
+      ],
+      "edge_ids": [
+        "der:StaggerU->SU_eff",
+        "gd:0:StaggerU->K_START_SPREAD",
+        "perf:StaggerU->K_START_SPREAD",
+        "perf:StaggerU->POW2_K_ALIAS",
+        "sub:KernelSubstitution~StaggerU"
+      ],
+      "regime": "gfx1201|f16|T|N|14336|16|4096|1",
+      "solution": "10451",
+      "predicted_pct": 35.345,
+      "measured_pct": 19.593,
+      "evidence": [
+        "graph/edits/graph-core-retro-kernel-substitution.json#m4431fa78c6",
+        "graph/measurements.csv:954",
+        "bench/gfx1201/results/graph_edit_v2_raw_gfx1201.csv:34,69,71,132,134,169,171"
+      ]
+    },
+    {
+      "mid": "m2052f44efc",
+      "edit_id": "v2_su0_pick3",
+      "old": [
+        "",
+        "remove_node(StaggerU);add_node(KernelSubstitution,MT0=256,MT1=256,DU=32)"
+      ],
+      "base_edit": "",
+      "ops": [
+        "remove_node(StaggerU)",
+        "add_node(KernelSubstitution,MT0=32,MT1=64,DU=192)"
+      ],
+      "node_ids": [
+        "KernelSubstitution",
+        "StaggerU"
+      ],
+      "edge_ids": [
+        "der:StaggerU->SU_eff",
+        "gd:0:StaggerU->K_START_SPREAD",
+        "perf:StaggerU->K_START_SPREAD",
+        "perf:StaggerU->POW2_K_ALIAS",
+        "sub:KernelSubstitution~StaggerU"
+      ],
+      "regime": "gfx1201|f16|T|N|4096|128|14336|1",
+      "solution": "10613",
+      "predicted_pct": -18.54,
+      "measured_pct": -2.61,
+      "evidence": [
+        "graph/edits/graph-core-retro-kernel-substitution.json#m2052f44efc",
+        "graph/measurements.csv:940",
+        "bench/gfx1201/results/graph_edit_v2_raw_gfx1201.csv:12,16,87,91,112,116,187,191"
+      ]
+    },
+    {
+      "mid": "md39b7a257b",
+      "edit_id": "v2_su0_pick3",
+      "old": [
+        "",
+        "remove_node(StaggerU);add_node(KernelSubstitution,MT0=256,MT1=256,DU=32)"
+      ],
+      "base_edit": "",
+      "ops": [
+        "remove_node(StaggerU)",
+        "add_node(KernelSubstitution,MT0=32,MT1=64,DU=192)"
+      ],
+      "node_ids": [
+        "KernelSubstitution",
+        "StaggerU"
+      ],
+      "edge_ids": [
+        "der:StaggerU->SU_eff",
+        "gd:0:StaggerU->K_START_SPREAD",
+        "perf:StaggerU->K_START_SPREAD",
+        "perf:StaggerU->POW2_K_ALIAS",
+        "sub:KernelSubstitution~StaggerU"
+      ],
+      "regime": "gfx1201|bf16|T|N|14336|128|4096|1",
+      "solution": "4054",
+      "predicted_pct": -16.457,
+      "measured_pct": 10.53,
+      "evidence": [
+        "graph/edits/graph-core-retro-kernel-substitution.json#md39b7a257b",
+        "graph/measurements.csv:944",
+        "bench/gfx1201/results/graph_edit_v2_raw_gfx1201.csv:21,82,86,117,121,182,186"
+      ]
+    },
+    {
+      "mid": "m53caa47d99",
+      "edit_id": "v2_su0_pick3",
+      "old": [
+        "",
+        "remove_node(StaggerU);add_node(KernelSubstitution,MT0=256,MT1=256,DU=32)"
+      ],
+      "base_edit": "",
+      "ops": [
+        "remove_node(StaggerU)",
+        "add_node(KernelSubstitution,MT0=32,MT1=64,DU=192)"
+      ],
+      "node_ids": [
+        "KernelSubstitution",
+        "StaggerU"
+      ],
+      "edge_ids": [
+        "der:StaggerU->SU_eff",
+        "gd:0:StaggerU->K_START_SPREAD",
+        "perf:StaggerU->K_START_SPREAD",
+        "perf:StaggerU->POW2_K_ALIAS",
+        "sub:KernelSubstitution~StaggerU"
+      ],
+      "regime": "gfx1201|f16|T|N|14336|128|4096|1",
+      "solution": "10475",
+      "predicted_pct": -16.457,
+      "measured_pct": 11.812,
+      "evidence": [
+        "graph/edits/graph-core-retro-kernel-substitution.json#m53caa47d99",
+        "graph/measurements.csv:948",
+        "bench/gfx1201/results/graph_edit_v2_raw_gfx1201.csv:22,26,81,126,181"
+      ]
+    },
+    {
+      "mid": "mde627de945",
+      "edit_id": "v2_su0_pick3",
+      "old": [
+        "",
+        "remove_node(StaggerU);add_node(KernelSubstitution,MT0=256,MT1=256,DU=32)"
+      ],
+      "base_edit": "",
+      "ops": [
+        "remove_node(StaggerU)",
+        "add_node(KernelSubstitution,MT0=32,MT1=16,DU=128)"
+      ],
+      "node_ids": [
+        "KernelSubstitution",
+        "StaggerU"
+      ],
+      "edge_ids": [
+        "der:StaggerU->SU_eff",
+        "gd:0:StaggerU->K_START_SPREAD",
+        "perf:StaggerU->K_START_SPREAD",
+        "perf:StaggerU->POW2_K_ALIAS",
+        "sub:KernelSubstitution~StaggerU"
+      ],
+      "regime": "gfx1201|bf16|T|N|14336|16|4096|1",
+      "solution": "4030",
+      "predicted_pct": 35.345,
+      "measured_pct": 15.049,
+      "evidence": [
+        "graph/edits/graph-core-retro-kernel-substitution.json#mde627de945",
+        "graph/measurements.csv:952",
+        "bench/gfx1201/results/graph_edit_v2_raw_gfx1201.csv:31,72,76,127,131,172,176"
+      ]
+    },
+    {
+      "mid": "m3c256ecc43",
+      "edit_id": "v2_su0_pick3",
+      "old": [
+        "",
+        "remove_node(StaggerU);add_node(KernelSubstitution,MT0=256,MT1=256,DU=32)"
+      ],
+      "base_edit": "",
+      "ops": [
+        "remove_node(StaggerU)",
+        "add_node(KernelSubstitution,MT0=32,MT1=16,DU=128)"
+      ],
+      "node_ids": [
+        "KernelSubstitution",
+        "StaggerU"
+      ],
+      "edge_ids": [
+        "der:StaggerU->SU_eff",
+        "gd:0:StaggerU->K_START_SPREAD",
+        "perf:StaggerU->K_START_SPREAD",
+        "perf:StaggerU->POW2_K_ALIAS",
+        "sub:KernelSubstitution~StaggerU"
+      ],
+      "regime": "gfx1201|f16|T|N|14336|16|4096|1",
+      "solution": "10451",
+      "predicted_pct": 35.345,
+      "measured_pct": 14.919,
+      "evidence": [
+        "graph/edits/graph-core-retro-kernel-substitution.json#m3c256ecc43",
+        "graph/measurements.csv:956",
+        "bench/gfx1201/results/graph_edit_v2_raw_gfx1201.csv:36,67,71,132,136,167,171"
+      ]
+    },
+    {
+      "mid": "mb10032c93b",
+      "edit_id": "ws_QA",
+      "old": [
+        "",
+        "add_node(StreamK,WA=queue,grid=912,parts=1)"
+      ],
+      "base_edit": "",
+      "ops": [
+        "add_node(StreamK,WA=queue,grid=304,parts=1)"
+      ],
+      "node_ids": [
+        "StreamK"
+      ],
+      "edge_ids": [
+        "breaks:streamk",
+        "breaks:streamk_col",
+        "clamp:StreamK->GlobalSplitU",
+        "perf:StreamK->PARTIAL_TILE_FIXUP",
+        "perf:StreamK->PERSISTENT_TILE_OVERHEAD",
+        "perf:StreamK->SK_SETUP_COST",
+        "perf:StreamK->TAIL_WAVE_FILL",
+        "req:StreamK->WORKSPACE",
+        "sub:StreamK~GlobalSplitU"
+      ],
+      "regime": "gfx942|bf16|N|T|6048|2048|2048|1",
+      "solution": "ws-cell8",
+      "predicted_pct": 0.0,
+      "measured_pct": 2.4132761,
+      "evidence": [
+        "graph/edits/graph-core-retro-streamk-ws.json#mb10032c93b",
+        "graph/measurements.csv:487",
+        "data/codex_ws_measured.csv:5; data/codex_ws_plan.json#8"
+      ]
+    },
+    {
+      "mid": "m0e6ae03eb4",
+      "edit_id": "ws_QA",
+      "old": [
+        "",
+        "add_node(StreamK,WA=queue,grid=912,parts=1)"
+      ],
+      "base_edit": "",
+      "ops": [
+        "add_node(StreamK,WA=queue,grid=64,parts=4)"
+      ],
+      "node_ids": [
+        "StreamK"
+      ],
+      "edge_ids": [
+        "breaks:streamk",
+        "breaks:streamk_col",
+        "clamp:StreamK->GlobalSplitU",
+        "perf:StreamK->PARTIAL_TILE_FIXUP",
+        "perf:StreamK->PERSISTENT_TILE_OVERHEAD",
+        "perf:StreamK->SK_SETUP_COST",
+        "perf:StreamK->TAIL_WAVE_FILL",
+        "req:StreamK->WORKSPACE",
+        "sub:StreamK~GlobalSplitU"
+      ],
+      "regime": "gfx942|fp8/f16|N|T|128|128|640|1",
+      "solution": "ws-cell12",
+      "predicted_pct": -23.158,
+      "measured_pct": -40.137134,
+      "evidence": [
+        "graph/edits/graph-core-retro-streamk-ws.json#m0e6ae03eb4",
+        "graph/measurements.csv:490",
+        "data/codex_ws_measured.csv:8; data/codex_ws_plan.json#12"
+      ]
+    },
+    {
+      "mid": "m033e0f9117",
+      "edit_id": "ws_QA",
+      "old": [
+        "",
+        "add_node(StreamK,WA=queue,grid=912,parts=1)"
+      ],
+      "base_edit": "",
+      "ops": [
+        "add_node(StreamK,WA=queue,grid=304,parts=1)"
+      ],
+      "node_ids": [
+        "StreamK"
+      ],
+      "edge_ids": [
+        "breaks:streamk",
+        "breaks:streamk_col",
+        "clamp:StreamK->GlobalSplitU",
+        "perf:StreamK->PARTIAL_TILE_FIXUP",
+        "perf:StreamK->PERSISTENT_TILE_OVERHEAD",
+        "perf:StreamK->SK_SETUP_COST",
+        "perf:StreamK->TAIL_WAVE_FILL",
+        "req:StreamK->WORKSPACE",
+        "sub:StreamK~GlobalSplitU"
+      ],
+      "regime": "gfx942|fp8/bf8|T|N|2432|21504|2048|1",
+      "solution": "ws-cell24",
+      "predicted_pct": 0.0,
+      "measured_pct": 6.8662016,
+      "evidence": [
+        "graph/edits/graph-core-retro-streamk-ws.json#m033e0f9117",
+        "graph/measurements.csv:493",
+        "data/codex_ws_measured.csv:11; data/codex_ws_plan.json#24"
+      ]
+    },
+    {
+      "mid": "m950b5b745d",
+      "edit_id": "ws_SA",
+      "old": [
+        "",
+        "add_node(StreamK,WA=queue,grid=912,parts=1);add_node(WorkQueueStealing)"
+      ],
+      "base_edit": "",
+      "ops": [
+        "add_node(StreamK,WA=queue,grid=304,parts=1)",
+        "add_node(WorkQueueStealing)"
+      ],
+      "node_ids": [
+        "StreamK",
+        "WorkQueueStealing"
+      ],
+      "edge_ids": [
+        "breaks:streamk",
+        "breaks:streamk_col",
+        "clamp:StreamK->GlobalSplitU",
+        "perf:StreamK->PARTIAL_TILE_FIXUP",
+        "perf:StreamK->PERSISTENT_TILE_OVERHEAD",
+        "perf:StreamK->SK_SETUP_COST",
+        "perf:StreamK->TAIL_WAVE_FILL",
+        "perf:WorkQueueStealing->QUEUE_ATOMIC",
+        "perf:WorkQueueStealing->STEAL_BOUND",
+        "req:StreamK->WORKSPACE",
+        "req:WorkQueueStealing->StreamK",
+        "sub:StreamK~GlobalSplitU",
+        "sub:WorkQueueStealing~StaticGrid"
+      ],
+      "regime": "gfx942|bf16|N|T|6048|2048|2048|1",
+      "solution": "ws-cell8",
+      "predicted_pct": 0.0,
+      "measured_pct": 4.0004299,
+      "evidence": [
+        "graph/edits/graph-core-retro-streamk-ws.json#m950b5b745d",
+        "graph/measurements.csv:488",
+        "data/codex_ws_measured.csv:6; data/codex_ws_plan.json#8"
+      ]
+    },
+    {
+      "mid": "ma296b9935e",
+      "edit_id": "ws_SA",
+      "old": [
+        "",
+        "add_node(StreamK,WA=queue,grid=912,parts=1);add_node(WorkQueueStealing)"
+      ],
+      "base_edit": "",
+      "ops": [
+        "add_node(StreamK,WA=queue,grid=64,parts=4)",
+        "add_node(WorkQueueStealing)"
+      ],
+      "node_ids": [
+        "StreamK",
+        "WorkQueueStealing"
+      ],
+      "edge_ids": [
+        "breaks:streamk",
+        "breaks:streamk_col",
+        "clamp:StreamK->GlobalSplitU",
+        "perf:StreamK->PARTIAL_TILE_FIXUP",
+        "perf:StreamK->PERSISTENT_TILE_OVERHEAD",
+        "perf:StreamK->SK_SETUP_COST",
+        "perf:StreamK->TAIL_WAVE_FILL",
+        "perf:WorkQueueStealing->QUEUE_ATOMIC",
+        "perf:WorkQueueStealing->STEAL_BOUND",
+        "req:StreamK->WORKSPACE",
+        "req:WorkQueueStealing->StreamK",
+        "sub:StreamK~GlobalSplitU",
+        "sub:WorkQueueStealing~StaticGrid"
+      ],
+      "regime": "gfx942|fp8/f16|N|T|128|128|640|1",
+      "solution": "ws-cell12",
+      "predicted_pct": -23.158,
+      "measured_pct": -37.8340152,
+      "evidence": [
+        "graph/edits/graph-core-retro-streamk-ws.json#ma296b9935e",
+        "graph/measurements.csv:491",
+        "data/codex_ws_measured.csv:9; data/codex_ws_plan.json#12"
+      ]
+    },
+    {
+      "mid": "m75bdf86288",
+      "edit_id": "ws_SA",
+      "old": [
+        "",
+        "add_node(StreamK,WA=queue,grid=912,parts=1);add_node(WorkQueueStealing)"
+      ],
+      "base_edit": "",
+      "ops": [
+        "add_node(StreamK,WA=queue,grid=304,parts=1)",
+        "add_node(WorkQueueStealing)"
+      ],
+      "node_ids": [
+        "StreamK",
+        "WorkQueueStealing"
+      ],
+      "edge_ids": [
+        "breaks:streamk",
+        "breaks:streamk_col",
+        "clamp:StreamK->GlobalSplitU",
+        "perf:StreamK->PARTIAL_TILE_FIXUP",
+        "perf:StreamK->PERSISTENT_TILE_OVERHEAD",
+        "perf:StreamK->SK_SETUP_COST",
+        "perf:StreamK->TAIL_WAVE_FILL",
+        "perf:WorkQueueStealing->QUEUE_ATOMIC",
+        "perf:WorkQueueStealing->STEAL_BOUND",
+        "req:StreamK->WORKSPACE",
+        "req:WorkQueueStealing->StreamK",
+        "sub:StreamK~GlobalSplitU",
+        "sub:WorkQueueStealing~StaticGrid"
+      ],
+      "regime": "gfx942|fp8/bf8|T|N|2432|21504|2048|1",
+      "solution": "ws-cell24",
+      "predicted_pct": 0.0,
+      "measured_pct": 6.7832058,
+      "evidence": [
+        "graph/edits/graph-core-retro-streamk-ws.json#m75bdf86288",
+        "graph/measurements.csv:494",
+        "data/codex_ws_measured.csv:12; data/codex_ws_plan.json#24"
+      ]
+    },
+    {
+      "mid": "mc258621f5f",
+      "edit_id": "ws_SQ",
+      "old": [
+        "add_node(StreamK,WA=queue,grid=912,parts=1)",
+        "add_node(WorkQueueStealing)"
+      ],
+      "base_edit": "add_node(StreamK,WA=queue,grid=304,parts=1)",
+      "ops": [
+        "add_node(WorkQueueStealing)"
+      ],
+      "node_ids": [
+        "StreamK",
+        "WorkQueueStealing"
+      ],
+      "edge_ids": [
+        "breaks:streamk",
+        "breaks:streamk_col",
+        "clamp:StreamK->GlobalSplitU",
+        "perf:StreamK->PARTIAL_TILE_FIXUP",
+        "perf:StreamK->PERSISTENT_TILE_OVERHEAD",
+        "perf:StreamK->SK_SETUP_COST",
+        "perf:StreamK->TAIL_WAVE_FILL",
+        "perf:WorkQueueStealing->QUEUE_ATOMIC",
+        "perf:WorkQueueStealing->STEAL_BOUND",
+        "req:StreamK->WORKSPACE",
+        "req:WorkQueueStealing->StreamK",
+        "sub:StreamK~GlobalSplitU",
+        "sub:WorkQueueStealing~StaticGrid"
+      ],
+      "regime": "gfx942|bf16|N|T|6048|2048|2048|1",
+      "solution": "ws-cell8",
+      "predicted_pct": 0.0,
+      "measured_pct": 1.549754,
+      "evidence": [
+        "graph/edits/graph-core-retro-streamk-ws.json#mc258621f5f",
+        "graph/measurements.csv:489",
+        "data/codex_ws_measured.csv:7; data/codex_ws_plan.json#8"
+      ]
+    },
+    {
+      "mid": "mcf75b74273",
+      "edit_id": "ws_SQ",
+      "old": [
+        "add_node(StreamK,WA=queue,grid=912,parts=1)",
+        "add_node(WorkQueueStealing)"
+      ],
+      "base_edit": "add_node(StreamK,WA=queue,grid=64,parts=4)",
+      "ops": [
+        "add_node(WorkQueueStealing)"
+      ],
+      "node_ids": [
+        "StreamK",
+        "WorkQueueStealing"
+      ],
+      "edge_ids": [
+        "breaks:streamk",
+        "breaks:streamk_col",
+        "clamp:StreamK->GlobalSplitU",
+        "perf:StreamK->PARTIAL_TILE_FIXUP",
+        "perf:StreamK->PERSISTENT_TILE_OVERHEAD",
+        "perf:StreamK->SK_SETUP_COST",
+        "perf:StreamK->TAIL_WAVE_FILL",
+        "perf:WorkQueueStealing->QUEUE_ATOMIC",
+        "perf:WorkQueueStealing->STEAL_BOUND",
+        "req:StreamK->WORKSPACE",
+        "req:WorkQueueStealing->StreamK",
+        "sub:StreamK~GlobalSplitU",
+        "sub:WorkQueueStealing~StaticGrid"
+      ],
+      "regime": "gfx942|fp8/f16|N|T|128|128|640|1",
+      "solution": "ws-cell12",
+      "predicted_pct": 0.0,
+      "measured_pct": 3.8473247,
+      "evidence": [
+        "graph/edits/graph-core-retro-streamk-ws.json#mcf75b74273",
+        "graph/measurements.csv:492",
+        "data/codex_ws_measured.csv:10; data/codex_ws_plan.json#12"
+      ]
+    },
+    {
+      "mid": "m01683b15b5",
+      "edit_id": "ws_SQ",
+      "old": [
+        "add_node(StreamK,WA=queue,grid=912,parts=1)",
+        "add_node(WorkQueueStealing)"
+      ],
+      "base_edit": "add_node(StreamK,WA=queue,grid=304,parts=1)",
+      "ops": [
+        "add_node(WorkQueueStealing)"
+      ],
+      "node_ids": [
+        "StreamK",
+        "WorkQueueStealing"
+      ],
+      "edge_ids": [
+        "breaks:streamk",
+        "breaks:streamk_col",
+        "clamp:StreamK->GlobalSplitU",
+        "perf:StreamK->PARTIAL_TILE_FIXUP",
+        "perf:StreamK->PERSISTENT_TILE_OVERHEAD",
+        "perf:StreamK->SK_SETUP_COST",
+        "perf:StreamK->TAIL_WAVE_FILL",
+        "perf:WorkQueueStealing->QUEUE_ATOMIC",
+        "perf:WorkQueueStealing->STEAL_BOUND",
+        "req:StreamK->WORKSPACE",
+        "req:WorkQueueStealing->StreamK",
+        "sub:StreamK~GlobalSplitU",
+        "sub:WorkQueueStealing~StaticGrid"
+      ],
+      "regime": "gfx942|fp8/bf8|T|N|2432|21504|2048|1",
+      "solution": "ws-cell24",
+      "predicted_pct": 0.0,
+      "measured_pct": -0.0776633,
+      "evidence": [
+        "graph/edits/graph-core-retro-streamk-ws.json#m01683b15b5",
+        "graph/measurements.csv:495",
+        "data/codex_ws_measured.csv:13; data/codex_ws_plan.json#24"
+      ]
+    }
+  ]
+}

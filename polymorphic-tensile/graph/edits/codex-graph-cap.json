@@ -66,6 +66,12 @@
     }
   ],
   "graph_path": "tools/codex_graph_cap.py:forecast; 100*expm1(log_pressure + log_reuse)",
+  "handoff": {
+    "rule": "tools/codex_graph_cap.py:handoff_cap",
+    "revision": "423a131c1c6",
+    "scope": "geometry replay only; host facts absent from these plans, no dispatch credit",
+    "guard": "require explicit single problem, nonpersistent, fusedA2A=false, one summation, resolved GSU1, exact K/DU, mapping 1, default controls, column-only USO"
+  },
   "alpha": 0.5,
   "envelope": "analytic min/max over 0 <= alpha <= 1; monotone in alpha",
   "unit": "latency percent; E1=capped, COL=ordinary column, OFF=shipped; E1/COL is incremental",
