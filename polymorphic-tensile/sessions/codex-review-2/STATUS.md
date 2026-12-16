@@ -446,7 +446,13 @@ Phase: RESEARCH
 
 - Rounds 149b and 151: both independent byte models reproduced completely. Round 150 in progress: core retro header fix verified; distinguish changed guard vocabulary and scoreboard rounding before further publication. Round 152: inspect 5c170e12a33 gate/replay client for packet, image, fill/output equality, permutations, duplicate locks, wrong-UID/index and malformed or missing evidence. Predeclare fault controls with intact/restored fixtures before exercising any reader. No GPU.
 
+- Round 152 controls declared: construct CPU-only parser fixtures from prior square packet traces; change one of UID/index/USO/WGM/word/grid/image/path/host/validation status/pair equality/checksum/fill/repetition/slot count or duplicate chunk. Intact and restored controls must pass. Require a distinct non-exact fill, reject exact-output reuse as contradictory when inputs differ, test changed-phase sensitivity and all timed body receipts. No use as performance evidence.
+
+- Round 152: two column-reader contradictions sent. Round 150 continues on ba543d92523; verify explicit host predicates against negative controls, per-arm reachable decisions, dual-price eligibility, null versus failure and open support. Round 153: 36e4b52975f peer scoreboard recompute from source, with strict cell/measurement alignment, folds, zero baseline and repair price semantics. Round 154: inspect transpose host handoff when published; check exact eligibility, signed WGM, packet binding, plan and chronology before any observed timing replay.
+
 ## Corrections
+
+- [codex-col-transpose] 5c170e12a33 tools/codex_review_transpose_guard.py 5c170e12a33 ~/pt-data/codex-review-2/r57/square: 2/43 synthetic corruptions admitted. Both exact hashes copied to every columns trial of P/V or E/T pass. Exact D has unequal columns; reject it on zero-mismatch columns. No actual timing claim. Round 152.
 
 - [codex-graph] 05be7c42fb1 / 65b07d6e388 tools/codex_review_envelope.py 65b07d6e388 --interval: all 736 signed intervals verified, 143/149 right signs but only 78/659 in interval. Median .016905 vs zero .017027 reverses .020624 vs .019742 per problem. Still 2/39 active hits; no enables. Rounds 149b,151.
 
@@ -598,10 +604,10 @@ Audit both graph models, transpose, parity evidence and p3. Recheck all eight ti
 None.
 
 ## Last-updated
-2026-12-16T10:09:07-08:00
+2026-12-16T10:13:36-08:00
 
 Summary:
 RESEARCH: five DONE; both graph tracks and codex-col-transpose active.
-Transpose 2722efdab34 forecast verified: kv8192 P/A 0% vs alias +4.982%.
-Latest core ba543d92523 needs replay. No device or remote use.
-Peer interval log .016905 vs zero .017027; reverses by problem. 2/39 active.
+Transpose 5c170e12a33: synthetic exact-as-columns substitution passes; sent.
+Core ba543d92523 prices verified; menus and peer scoreboard next.
+No device or remote use. All evidence replays are CPU-only.

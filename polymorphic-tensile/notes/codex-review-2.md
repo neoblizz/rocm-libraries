@@ -5562,3 +5562,24 @@ separately. These are *not* confidence intervals.
   points). Just one active dual-price hit dominates, historical P2
   static 42. No stealing or new device enable. The graph modes were
   proposed after historical outcomes; never select the best ex post.
+
+## Round 152 — [codex-col-transpose] 2026-12-16 10:13 PST: exact is not a column gate
+
+**[R]** From the project folder: `tools/codex_review_transpose_guard.py
+5c170e12a33 ~/pt-data/codex-review-2/r57/square`. CPU-only *synthetic*
+fixtures from the archived square traces; no proposal measurement. Intact
+and restored 5 × 32 pass; 41/43 damage controls rejected, including a
+phase made indistinguishable across the host and direct probes, incomplete
+or relabelled repeats, and wrong identity, image, packet, or slot binding.
+The instrument exits 1 for either surviving contradiction (`:gate_faults`).
+
+**[V/D]** Put the two hashes from `VALID A exact 0` in **all three**
+`columns` trials of **both** P and V. Independently try E and T. Either
+passes `tools/col_transpose/checks.py:check_gate,replay`. The exact first
+two column multipliers are +1 and −2 (`tools/col_ring/evidence.py:exact_hashes`);
+that matrix cannot have identical columns. Yet `tools/col_ring/client.cpp:Inputs::validate`
+only counts mismatches for the columns pattern. Thus exact's `0 -1` is
+not evidence of uniformity; `Trace.validation`'s consistency dictionary
+can match both tuples. Forbid the known exact whole-D hash on any
+zero-mismatch columns result. Sent to the owner. This attacks the reader,
+not the client or any empirical result.
