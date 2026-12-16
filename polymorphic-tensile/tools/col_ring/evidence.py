@@ -64,7 +64,7 @@ def mode(arm):
 def binding(case, item, arm):
     packet = case.packet(arm)
     word = int.from_bytes(packet[4:8], 'little')
-    return f"{arm} {mode(arm)} {item['scoped']} {case.pin.uid} {case.pin.symbol} {item['images'][arm == 'R']} {digest(packet)} {word} {case.groups} {case.threads}"
+    return f"{arm} {mode(arm)} {item['scoped']} {case.pin.uid} {case.pin.symbol} {item['images'][arm in ('R', 'T')]} {digest(packet)} {word} {case.groups} {case.threads}"
 
 
 @cache
@@ -132,15 +132,17 @@ class Trace:
         ensure(self.outputs.setdefault(match[3], summary) == summary, 'contradictory whole-D hash')
         return match.groups()
 
-    def probe(self, arm, fill='general'):
+    def probe(self, arm, fill='general', *, root=None):
         case, item = self.case, self.item
-        root = BUILD / (EDIT if arm == 'R' else 'base') / 'library/gfx1201'
+        if root is None:
+            root = BUILD / (EDIT if arm == 'R' else 'base') / 'library/gfx1201'
         self.expect(f'loaded code object {root}/Kernels.so-000-gfx1201.hsaco')
         self.expect(f"OBS {arm} {mode(arm)} {item['scoped']} {case.pin.uid} {case.pin.symbol} 0")
         self.expect(f"Running kernel: {item['symbol']} [MatchingTag: ContractionSolution::MatchingTag::Others]")
         self.expect('OCCUPANCY: 2')
-        self.expect('WGM: 8, WGMXCC: 1, WGMXCCCHUNK: 0, WGMXCCSPLITK: 0')
         packet = case.packet(arm)
+        wgm = int.from_bytes(packet[8:10], 'little', signed=True)
+        self.expect(f'WGM: {wgm}, WGMXCC: 1, WGMXCCCHUNK: 0, WGMXCCSPLITK: 0')
         self.expect(f'StaggerUMapping: {packet[7] >> 5}, StaggerU: {packet[6]}, StaggerUStrideShift: {packet[7] & 31}')
         self.expect('PureGemmArgBit: 0 (capability 0)')
         self.expect(f"loaded code object {root}/{item['bundle']}")

@@ -1,0 +1,158 @@
+{
+  "schema": "recovery-pattern/1",
+  "id": "col-transpose-issue-lag",
+  "session": "codex-col-transpose",
+  "arch": "gfx1201",
+  "kind": "performance",
+  "status": "Partial recovery. The primary and clustered P/A intervals both fail containment in the A/A band. Do not enable.",
+  "enable": false,
+  "admissible_for_parity": false,
+  "requirement": ["col"],
+  "trigger": {
+    "edit": "add_node(USO,mode=2)",
+    "cut": "WorkGroup1 -> KStartDriver",
+    "connect": "WorkGroup0 -> KStartDriver",
+    "node_ids": ["USO", "StaggerUMapping", "K_START_SPREAD", "SHARED_OPERAND_REUSE"],
+    "edge_ids": ["der:StaggerUMapping->K_START_SPREAD", "perf:StaggerUMapping->SHARED_OPERAND_REUSE"]
+  },
+  "substitution": "Remove the y-dependent start. When X=8 cannot supply the shipped start count, remove the private 8x8 exchange by using WGM1 and halve x phase spacing to balance the B issue lag. Keep the incumbent.",
+  "compensation": {
+    "edit": "set(WorkGroupMapping=1,strideShift=1)",
+    "replaces_trigger": false,
+    "from": "E1g (E); the alternative private T image is not required",
+    "node_ids": ["WorkGroupMapping", "strideShift", "CONCURRENCY_WINDOW", "SHARED_OPERAND_REUSE", "TIME"],
+    "edge_ids": ["der:WorkGroupMapping->CONCURRENCY_WINDOW", "der:CONCURRENCY_WINDOW->SHARED_OPERAND_REUSE", "der:strideShift->SU_eff", "perf:SHARED_OPERAND_REUSE->TIME"],
+    "proposed_node": "ISSUE_WEIGHTED_K_LAG",
+    "new_edges": "graph/edits/codex-col-transpose-issue-lag.json#new_edges"
+  },
+  "regime": {
+    "equals": {
+      "arch": "gfx1201",
+      "dtype": "f16",
+      "layout": "TN",
+      "dense": true,
+      "single_problem": true,
+      "workAssignment": "StaticGrid",
+      "batch": 1,
+      "GSU": 1,
+      "beta": 0,
+      "epilogue": "none",
+      "overrides": false,
+      "MT0": 128,
+      "MT1": 128,
+      "DU": 32,
+      "PGR": 2,
+      "DirectToVgprA": false,
+      "DirectToVgprB": true,
+      "threads": 128,
+      "GRVW_A": 8,
+      "GRVW_B": 8,
+      "loads_A": 4,
+      "loads_B": 8,
+      "SU": 32,
+      "mapping": 1,
+      "shift": 2,
+      "WGM": 8,
+      "WGMXCC": 1
+    },
+    "variable": ["M", "N", "K"],
+    "requires": ["full tiles and integral unrolls", "X=M/MT0=8", "Y=N/MT1 divisible by 8", "min(Y,device-clamped SU)>8", "2*N*K>=67108864"],
+    "window_groups": 64,
+    "capacity_B": 67108864,
+    "matcher": "tools/col_transpose/pattern.py:propose"
+  },
+  "expected_recovery": {
+    "frozen_at": "2722efdab34",
+    "units": "device time ratio minus one, percent; negative is faster",
+    "mechanism": "A loses simultaneous A reuse, E loses B reuse. B issues twice the bytes per step. Shift 2 to 1 halves relative B span from 28 to 14 steps. WGM1 interleaves rather than grouping equal starts.",
+    "price": "Multiply log((volume+lag)/(volume+lag_A)) by (1+r)/2. r_E=56/63, r_P=0. Equal weighted lag predicts P/A=0. Not a cache or DRAM measurement.",
+    "kv8192_pct": {"P/A": 0.0, "P/E": -5.612068, "P/T": -3.038991},
+    "conflicting_alias_P_A_pct": 4.981952,
+    "source": "tools/col_transpose/forecast.py:compensation,load_pressure,price"
+  },
+  "handoff_guard": {
+    "shape": [1024, 8192, 4096],
+    "uid": "366143595750346751",
+    "patch": "pt/handoff-col-transpose",
+    "source": "243b930cca9:projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:useShortColumnStagger,generateSingleCall",
+    "test": "d02580920be:projects/hipblaslt/tensilelite/tests/ContractionSolutionCoverage_test.cpp:ShortColumnStaggerIsLocalToOneLaunch",
+    "note": "handoff/col-transpose.md",
+    "shape_match_is_host_eligibility": false
+  },
+  "costs": {
+    "extra_packing_bytes": 0,
+    "extra_workspace_bytes": 0,
+    "extra_lds_bytes": 0,
+    "extra_device_code_bytes": 0,
+    "extra_launches": 0,
+    "host_text_bytes_delta": 1552,
+    "host_runtime": "conditional launch checks and two existing argument fields; latency unmeasured",
+    "numerical": "column-safe, not bitwise equivalent to E on arbitrary data",
+    "evidence": "notes/codex-col-transpose.md#CPU preflight; data/codex_col_transpose_gates.csv:22-27"
+  },
+  "measured_recovery_use": "paired device evidence only, never fit or extrapolate to held-out shapes",
+  "limits": [
+    "Post-hoc adjacent-lock pairing gives P/A +0.477% [-0.108,0.785]. Sign uncertain, not proof of exceeding the floor. See data/codex_col_transpose_sensitivity.csv:29.",
+    "Prediction missed the residual and the direction of T/A at kv2048. The matcher is diagnostic, not a recommendation.",
+    "Tested only one changed shape; paired P/T measures both argument and private-image differences, not shift alone.",
+    "No priced compensator remains in this model at eight starts and at least two steps between phases. This is not a hardware impossibility result."
+  ],
+  "measured_recovery": {
+    "cell": "kv8192",
+    "n_locks": 32,
+    "recovery_basis": "direct paired ratios, negative is faster",
+    "parity": false,
+    "null_sd_pp": 0.479227,
+    "trigger_vs_on": {
+      "median_pct": 5.941238,
+      "interval_pct": [
+        5.315652,
+        6.117716
+      ],
+      "sign": "slower",
+      "band": "outside",
+      "source": "data/codex_col_transpose_summary.csv:39"
+    },
+    "private_vs_on": {
+      "median_pct": 3.902314,
+      "interval_pct": [
+        3.723534,
+        4.156016
+      ],
+      "sign": "slower",
+      "band": "outside",
+      "source": "data/codex_col_transpose_summary.csv:40"
+    },
+    "paired_vs_trigger": {
+      "median_pct": -5.061257,
+      "interval_pct": [
+        -5.245298,
+        -4.837419
+      ],
+      "sign": "faster",
+      "band": "outside",
+      "source": "data/codex_col_transpose_summary.csv:43"
+    },
+    "paired_vs_private": {
+      "median_pct": -3.299687,
+      "interval_pct": [
+        -3.457282,
+        -3.15243
+      ],
+      "sign": "faster",
+      "band": "outside",
+      "source": "data/codex_col_transpose_summary.csv:42"
+    },
+    "compensation_vs_on": {
+      "median_pct": 0.561974,
+      "interval_pct": [
+        0.307805,
+        0.786306
+      ],
+      "sign": "slower",
+      "band": "outside",
+      "source": "data/codex_col_transpose_summary.csv:41"
+    },
+    "gate": "data/codex_col_transpose_gates.csv:22-27"
+  }
+}
