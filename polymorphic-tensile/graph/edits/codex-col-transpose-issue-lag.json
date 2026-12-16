@@ -473,5 +473,301 @@
     "notes/codex-col-transpose.md",
     "tools/col_transpose/forecast.py:price"
   ],
-  "measured": null
+  "measured": {
+    "date": "2026-12-16",
+    "arch": "gfx1201",
+    "baseline": "2722efdab34",
+    "candidate": "243b930cca9",
+    "forecast": "2722efdab34",
+    "evidence_commit": "b6ef2b61077",
+    "build": "data/codex_col_transpose_build.json:2-9",
+    "evidence": "data/codex_col_transpose_gfx1201.json",
+    "sha256": "8d2a7eab45b56938168e9f672379a12584db6abfef3afcd5c33e738f914c35d3",
+    "method": "device packet replay; median of lock geometric ratios; N/A sample SD; sign ranks 10,23",
+    "n_locks_per_cell": 32,
+    "band": "inside iff full interval within +/- null SD. Outside means not contained; noisy if SD > 1 pp or abs(null median) > SD. Sign reported independently.",
+    "aliases": "If P_is_E, use E/A for P/A. P/E is identity, not a paired trial.",
+    "cells": {
+      "bb512": {
+        "A_us": 33.385236,
+        "null_sd_pp": 0.200075,
+        "A_unequal": 427840,
+        "P_unequal": 0,
+        "column_and_path": "data/codex_col_transpose_gates.csv:2-6",
+        "P_is_E": true,
+        "paired": {
+          "N/A": {
+            "median_pct": -0.110136,
+            "interval_pct": [
+              -0.159647,
+              -0.008204
+            ],
+            "sign": "faster",
+            "band": "inside",
+            "source": "data/codex_col_transpose_summary.csv:2"
+          },
+          "E/A": {
+            "median_pct": 0.480399,
+            "interval_pct": [
+              0.425401,
+              0.564032
+            ],
+            "sign": "slower",
+            "band": "outside",
+            "source": "data/codex_col_transpose_summary.csv:3"
+          },
+          "T/A": {
+            "median_pct": 0.641739,
+            "interval_pct": [
+              0.436781,
+              0.810497
+            ],
+            "sign": "slower",
+            "band": "outside",
+            "source": "data/codex_col_transpose_summary.csv:4"
+          },
+          "T/E": {
+            "median_pct": 0.086162,
+            "interval_pct": [
+              -0.049627,
+              0.354075
+            ],
+            "sign": "unresolved",
+            "band": "outside",
+            "source": "data/codex_col_transpose_summary.csv:7"
+          }
+        }
+      },
+      "fb512": {
+        "A_us": 33.440648,
+        "null_sd_pp": 0.195837,
+        "A_unequal": 431104,
+        "P_unequal": 0,
+        "column_and_path": "data/codex_col_transpose_gates.csv:7-11",
+        "P_is_E": true,
+        "paired": {
+          "N/A": {
+            "median_pct": -0.13439,
+            "interval_pct": [
+              -0.21112,
+              -0.072002
+            ],
+            "sign": "faster",
+            "band": "outside",
+            "source": "data/codex_col_transpose_summary.csv:11"
+          },
+          "E/A": {
+            "median_pct": 0.338893,
+            "interval_pct": [
+              0.217518,
+              0.422833
+            ],
+            "sign": "slower",
+            "band": "outside",
+            "source": "data/codex_col_transpose_summary.csv:12"
+          },
+          "T/A": {
+            "median_pct": 0.641859,
+            "interval_pct": [
+              0.486357,
+              0.795561
+            ],
+            "sign": "slower",
+            "band": "outside",
+            "source": "data/codex_col_transpose_summary.csv:13"
+          },
+          "T/E": {
+            "median_pct": 0.312192,
+            "interval_pct": [
+              0.125146,
+              0.389622
+            ],
+            "sign": "slower",
+            "band": "outside",
+            "source": "data/codex_col_transpose_summary.csv:16"
+          }
+        }
+      },
+      "ff512": {
+        "A_us": 33.458656,
+        "null_sd_pp": 0.169272,
+        "A_unequal": 436160,
+        "P_unequal": 0,
+        "column_and_path": "data/codex_col_transpose_gates.csv:12-16",
+        "P_is_E": true,
+        "paired": {
+          "N/A": {
+            "median_pct": -0.108319,
+            "interval_pct": [
+              -0.148541,
+              -0.052617
+            ],
+            "sign": "faster",
+            "band": "inside",
+            "source": "data/codex_col_transpose_summary.csv:20"
+          },
+          "E/A": {
+            "median_pct": 0.521714,
+            "interval_pct": [
+              0.470844,
+              0.586159
+            ],
+            "sign": "slower",
+            "band": "outside",
+            "source": "data/codex_col_transpose_summary.csv:21"
+          },
+          "T/A": {
+            "median_pct": 0.635164,
+            "interval_pct": [
+              0.397856,
+              0.832132
+            ],
+            "sign": "slower",
+            "band": "outside",
+            "source": "data/codex_col_transpose_summary.csv:22"
+          },
+          "T/E": {
+            "median_pct": 0.017198,
+            "interval_pct": [
+              -0.100104,
+              0.297541
+            ],
+            "sign": "unresolved",
+            "band": "outside",
+            "source": "data/codex_col_transpose_summary.csv:25"
+          }
+        }
+      },
+      "kv2048": {
+        "A_us": 175.878117,
+        "null_sd_pp": 0.684607,
+        "A_unequal": 30720,
+        "P_unequal": 0,
+        "column_and_path": "data/codex_col_transpose_gates.csv:17-21",
+        "P_is_E": true,
+        "paired": {
+          "N/A": {
+            "median_pct": -0.234248,
+            "interval_pct": [
+              -0.30384,
+              -0.031577
+            ],
+            "sign": "faster",
+            "band": "inside",
+            "source": "data/codex_col_transpose_summary.csv:29"
+          },
+          "E/A": {
+            "median_pct": 0.192436,
+            "interval_pct": [
+              -0.004555,
+              0.962311
+            ],
+            "sign": "unresolved",
+            "band": "outside",
+            "source": "data/codex_col_transpose_summary.csv:30"
+          },
+          "T/A": {
+            "median_pct": -2.936254,
+            "interval_pct": [
+              -3.228588,
+              -2.232912
+            ],
+            "sign": "faster",
+            "band": "outside",
+            "source": "data/codex_col_transpose_summary.csv:31"
+          },
+          "T/E": {
+            "median_pct": -3.180884,
+            "interval_pct": [
+              -3.481051,
+              -2.47184
+            ],
+            "sign": "faster",
+            "band": "outside",
+            "source": "data/codex_col_transpose_summary.csv:34"
+          }
+        }
+      },
+      "kv8192": {
+        "A_us": 644.60212,
+        "null_sd_pp": 0.479227,
+        "A_unequal": 137472,
+        "P_unequal": 0,
+        "column_and_path": "data/codex_col_transpose_gates.csv:22-27",
+        "P_is_E": false,
+        "paired": {
+          "N/A": {
+            "median_pct": 0.004775,
+            "interval_pct": [
+              -0.153156,
+              0.107008
+            ],
+            "sign": "unresolved",
+            "band": "inside",
+            "source": "data/codex_col_transpose_summary.csv:38"
+          },
+          "E/A": {
+            "median_pct": 5.941238,
+            "interval_pct": [
+              5.315652,
+              6.117716
+            ],
+            "sign": "slower",
+            "band": "outside",
+            "source": "data/codex_col_transpose_summary.csv:39"
+          },
+          "T/A": {
+            "median_pct": 3.902314,
+            "interval_pct": [
+              3.723534,
+              4.156016
+            ],
+            "sign": "slower",
+            "band": "outside",
+            "source": "data/codex_col_transpose_summary.csv:40"
+          },
+          "P/A": {
+            "median_pct": 0.561974,
+            "interval_pct": [
+              0.307805,
+              0.786306
+            ],
+            "sign": "slower",
+            "band": "outside",
+            "source": "data/codex_col_transpose_summary.csv:41"
+          },
+          "P/T": {
+            "median_pct": -3.299687,
+            "interval_pct": [
+              -3.457282,
+              -3.15243
+            ],
+            "sign": "faster",
+            "band": "outside",
+            "source": "data/codex_col_transpose_summary.csv:42"
+          },
+          "P/E": {
+            "median_pct": -5.061257,
+            "interval_pct": [
+              -5.245298,
+              -4.837419
+            ],
+            "sign": "faster",
+            "band": "outside",
+            "source": "data/codex_col_transpose_summary.csv:43"
+          },
+          "T/E": {
+            "median_pct": -1.840194,
+            "interval_pct": [
+              -1.922945,
+              -1.534163
+            ],
+            "sign": "faster",
+            "band": "outside",
+            "source": "data/codex_col_transpose_summary.csv:44"
+          }
+        }
+      }
+    }
+  }
 }

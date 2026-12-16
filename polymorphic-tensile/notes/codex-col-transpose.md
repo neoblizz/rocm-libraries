@@ -1,5 +1,13 @@
 # Does a shorter B reuse distance close the column-only transpose gap?
 
+**Not completely. Do not enable the patch.** On the same kv8192 kernel
+it reduced device time by 5.061% against merged column mode and 3.300%
+against the previous private transpose. It still took **0.562% longer**
+than stagger-on, interval [0.308, 0.786], A/A SD 0.479 percentage points.
+All column gates passed. See `data/codex_col_transpose_summary.csv:38–47`
+and `data/codex_col_transpose_gates.csv:22–27`. Predictions below are the
+original `2722efdab34` predictions, not a fit to this run.
+
 ## Forecast freeze, before implementation or any new device observation
 
 One test on the **same** 10132 kernel: replace the 8×8 workgroup exchange by
@@ -248,3 +256,131 @@ is a CPU structural test only. Neither it nor a shape match asserts host
 eligibility or device performance. `enable` is always false. Reviewer
 round 154a (`88727d31db6:polymorphic-tensile/notes/codex-review-2.md:5660`)
 also reproduced the host guard and 0/43 admitted synthetic corruptions.
+
+## Predicted versus measured, December 16 [P → M]
+
+`b6ef2b61077:data/codex_col_transpose_summary.csv` (paths relative to
+`polymorphic-tensile/`), percentages of **device time**, positive = slower.
+**A** shipped stagger, **N** second A, **E** merged column-only E1g,
+**T** private transpose plus SU8, **P** proposed host change.
+`A µs` is the median of the A slot medians. Each cell has its own fresh
+N/A median and SD in percentage points. All intervals below are order
+statistics 10 and 23 of 32 complete locks (nominal 97.994% if independent,
+per contrast, no simultaneous coverage claim).
+
+|cell|CSV lines|A µs|N/A; SD|E/A predicted → measured|T/A predicted → measured [interval]|P/A predicted → measured [interval]|
+|---|---:|---:|---:|---:|---:|---:|
+|bb512|2–10|33.39|−0.110; 0.200|0 → +0.480|+0.102 → +0.642 [0.437,0.810]|0 → +0.480 [0.425,0.564]|
+|fb512|11–19|33.44|−0.134; 0.196|0 → +0.339|+0.102 → +0.642 [0.486,0.796]|0 → +0.339 [0.218,0.423]|
+|ff512|20–28|33.46|−0.108; 0.169|0 → +0.522|+0.102 → +0.635 [0.398,0.832]|0 → +0.522 [0.471,0.586]|
+|kv2048|29–37|175.88|−0.234; 0.685|0 → +0.192|+0.028 → −2.936 [−3.229,−2.233]|0 → +0.192 [−0.005,0.962]|
+|kv8192|38–47|644.60|+0.005; 0.479|+5.946 → +5.941|+3.134 → +3.902 [3.724,4.156]|0 → +0.562 [0.308,0.786]|
+
+|cell|P/T predicted → measured|P/E predicted → measured|T/E predicted → measured|T/N measured [interval]|
+|---|---:|---:|---:|---:|
+|bb512|−0.102 → −0.086|0 → alias|+0.102 → +0.086|+0.715 [0.571,0.959]|
+|fb512|−0.102 → −0.311|0 → alias|+0.102 → +0.312|+0.744 [0.623,0.888]|
+|ff512|−0.102 → −0.017|0 → alias|+0.102 → +0.017|+0.653 [0.527,0.920]|
+|kv2048|−0.028 → +3.285|0 → alias|+0.028 → −3.181|−2.518 [−2.888,−2.190]|
+|kv8192|−3.039 → −3.300|−5.612 → −5.061|−2.654 → −1.840|+3.957 [3.734,4.364]|
+
+**What recovered.** The prior +3.453% was a different T/A experiment.
+In the new run T/A is +3.902%. P beat T and E in every complete kv8192
+lock. Direct P/T **−3.300%** [−3.457,−3.152], P/E **−5.061%**
+[−5.245,−4.837] (CSV 42–43); these are paired ratios, not differences
+of medians. Off target P and E are the same packet and image, so P/A and
+P/T reuse the E/A and E/T observations; there is no independent P/E trial.
+
+**Why not parity.** P was slower than A in 26/32 kv8192 locks. Its interval
+excludes zero but overlaps the upper noise boundary; it is **not contained**
+in [−0.479,+0.479]. This fails the frozen parity rule without proving that
+the entire residual exceeds one SD. P/N +0.591% [0.419,0.839] also misses.
+Replacing the seven-event median with the mean gives P/A +0.577%; putting
+P on the outside versus inside of its mirrored pair gives +0.805% versus
++0.393%. Even the mean of the lock deltas (+0.371%) is lower than the
+primary median. The sign is more reliable than the exact residual size
+(CSV 38, 41, 47). Do not substitute a more favorable statistic or widen
+the floor.
+
+**Four former noisy T/A repairs.** All four intervals now exclude zero and
+lie wholly beyond their respective one-SD bands. Each sign survives using
+N, event means, and each order separately (CSV 4, 9, 13, 18, 22, 27, 31,
+36). But the first four A/A medians, though within the frozen one-SD
+centering test, are all **negative with intervals excluding zero**. For
+example on fb512, N/A [−0.211,−0.072], outside/inside +0.281/−0.545%
+(CSV 11). That position sensitivity limits precision. The conclusions are
+bounded to this balanced protocol, not universal slowdowns or a new enable.
+In particular the kv2048 gain belongs to **T**, not to the patch; E/A
+there neither resolves a sign nor establishes parity. Relative to E the
+transpose costs on bb512 and ff512 are unresolved (CSV 7, 25); fb512 is
+slower (16), kv2048 faster (34).
+
+## What the graph learned [D, H]
+
+1. **Keep** the WGM1 coordinate identity and the column-safe rewire. The
+   observed equivalence of E/T and P/V outputs tests the intended K orders;
+   it does not make the timestamps interchangeable. P/T changes the
+   implementation of the permutation **and** phase spacing. P/E changes
+   two fields. V was never timed. There is no speed attribution to either
+   field in isolation.
+2. **Reject** the exact-recovery price. On kv8192, E/A landed within
+   0.005 pp of the issue-lag estimate, but T/A, P/A, P/E and P/T all missed
+   their intervals. Core's +0.009%, weighted lag's 0% and the competing
+   alias +4.982% are all outside P/A's interval. Neither pure lag balance
+   nor that alias charge explains the residual. The capacity cutoff also
+   wrongly predicted negligible T/E at kv2048. Its sign and magnitude
+   contradict the model. One changed cell cannot identify a cache threshold,
+   a physical channel mapping or the true scheduling window.
+3. **Stop here.** In this model `X=8` caps starts at eight. At fixed fanout,
+   eight distinct phases spaced at least the assumed two prefetch steps need
+   span ≥`(8−1)×2=14`. P already attains 14 with no adjacent equal starts;
+   changing the mask from 32 to 8 cannot alter any of those phases. Shift
+   zero violates the model's spacing assumption, not a hardware validity
+   rule. More starts are unavailable, and fewer starts sacrifice spread
+   without a validated price. There is **no further supported parameter
+   edit** for the remaining 0.562% on this path. This is not a proof that
+   no kernel change could work. No search, substitute kernel or post-hoc
+   adjustment. Keep E1g, and record P as a partial-recovery counterexample.
+
+## Reproduction and evidence boundaries [V, M]
+
+Panel `b6ef2b61077`, local gfx1201, December 16, 2026, 10:17–10:26 PST.
+`python3 -B tools/col_transpose/run.py bench` completed all 160 separate
+locks with no discarded slots or retries. `tools/col_transpose/client.cpp:
+Dispatch::launch,replay` times module launches on a common set of buffers,
+not host selection, packing or public API latency. Exact same procedure
+per lock, fixed cyclic/reversed mirrors: 1,344 blocks, 11,392 slots,
+79,744 HIP event intervals, 3,014,144 timed launches. Blocks and events
+are **not** independent replicates. `tools/col_transpose/score.py:contrast,
+decision` implements the frozen reduction; `outer_pct` means the numerator
+appeared first in the mirror, `inner_pct` the denominator first.
+
+`data/codex_col_transpose_gfx1201.json` contains the complete portable
+probe/validation/timing transcripts, by cell at lines 13–2999, 3000–5986,
+5987–8973, 8974–11960 and 11961–16232. In particular 12141–12199 is
+the patched kv8192 probe, 12319–12389 its gate alongside the five other
+arms, and 12390 onward the 32 acquisitions. Build prefixes are replaced
+by `$BUILD`. All 191 invocations exited successfully but emitted the same
+two-signal `SharedSignalPool` warning. The only allowed nonempty stderr
+is this exact string (`tools/col_transpose/checks.py:WARNING,trace`);
+its cause and impact were not established. Reviewer 154b independently
+checked all 26 arm records, 234 preflight validations and eight build fields
+(`326ce67c307:polymorphic-tensile/notes/codex-review-2.md:5679`).
+
+Offline checks from `tools/col_transpose/` (fetch both frozen model commits
+for `forecast.py`):
+
+```bash
+python3 -B forecast.py
+python3 -B score.py
+python3 -B test_checks.py
+python3 -B pattern.py
+python3 -B results.py
+```
+
+`score.py` pins SHA-256 and regenerates the gates and all 46 CSV contrasts,
+including aliases and sensitivities. Seven positive and corruption suites
+passed, as did the existing ring and square readers (eight each). These are
+integrity checks, not a cryptographic attestation of the GPU. `results.py`
+checks the measured section of the frozen edit and the paired record in
+the pattern. For integration scope see `handoff/col-transpose.md`.

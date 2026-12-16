@@ -12,18 +12,19 @@ Locked gates passed 5/5 before timing. kv8192 P observed 01200001/08010001, 365/
 Reviewer 154a confirmed 0/43 corruptions admitted. Structural pattern and CPU-only matcher validated against merged graph IDs and exact forecasts, with an extra clamp-boundary exclusion for unseen shapes.
 Completed 160/160 short timing locks (11,392 mirrored slots), zero retries or discarded slots. Portable archive 8d2a7eab45b5, CSV and 7/7 evidence suites. Reviewer 154b independently matched the five gates.
 kv8192 measured P/A +0.562% [0.308,0.786], N/A SD 0.479 pp. P/T -3.300%, P/E -5.061%: partial recovery, not parity. Do not enable. T/A on the four other pins: +0.642/+0.642/+0.635/-2.936%; all signs survive the N denominator, but those nulls are shifted.
+Panel b6ef2b61077 pushed. Independently recomputed all 46 contrasts. The edit and pattern reproduce from the same sealed rows. Notes separate T from E1g, report order sensitivity, and explain why the graph has no further priced edit here.
 
 ## Next
-Write the measured graph edit, limitations and both handoff copies; recheck reviewer, history and branch tips. No knob search.
+Mirror the product note on the handoff series, recheck steering, validate both tips and finalize history.
 
 ## Blockers
 None.
 
 ## Last-updated
-2026-12-16T10:27:50-08:00
+2026-12-16T10:31:31-08:00
 
 Summary:
 WRITEUP: 160/160 locks, 5/5 column gates. Partial recovery; DO NOT ENABLE.
 kv8192 P/A +0.562% [0.308,0.786], null SD 0.479 pp; predicted 0%.
 P/T -3.300%, P/E -5.061%. Four T/A controls +0.642/+0.642/+0.635/-2.936%.
-Sealed evidence passes 7 suites. Next: graph results, product note and history gate.
+Measured graph and negative decision recorded. Next: mirror product note, history gate.

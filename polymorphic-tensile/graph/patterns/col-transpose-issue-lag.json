@@ -4,7 +4,9 @@
   "session": "codex-col-transpose",
   "arch": "gfx1201",
   "kind": "performance",
-  "status": "Experimental structural proposal only. No automatic enable.",
+  "status": "Partial recovery. Reject for parity: P/A is slower, its interval is not contained inside the A/A floor. Do not enable.",
+  "enable": false,
+  "admissible_for_parity": false,
   "requirement": ["col"],
   "trigger": {
     "edit": "add_node(USO,mode=2)",
@@ -89,5 +91,67 @@
     "evidence": "notes/codex-col-transpose.md#CPU preflight; data/codex_col_transpose_gates.csv:22-27"
   },
   "measured_recovery_use": "paired device evidence only, never fit or extrapolate to held-out shapes",
-  "measured_recovery": null
+  "limits": [
+    "Prediction missed the residual and the direction of T/A at kv2048. The matcher is diagnostic, not a recommendation.",
+    "Tested only one changed shape; paired P/T measures both argument and private-image differences, not shift alone.",
+    "No priced compensator remains in this model at eight starts and at least two steps between phases. This is not a hardware impossibility result."
+  ],
+  "measured_recovery": {
+    "cell": "kv8192",
+    "n_locks": 32,
+    "recovery_basis": "direct paired ratios, negative is faster",
+    "parity": false,
+    "null_sd_pp": 0.479227,
+    "trigger_vs_on": {
+      "median_pct": 5.941238,
+      "interval_pct": [
+        5.315652,
+        6.117716
+      ],
+      "sign": "slower",
+      "band": "outside",
+      "source": "data/codex_col_transpose_summary.csv:39"
+    },
+    "private_vs_on": {
+      "median_pct": 3.902314,
+      "interval_pct": [
+        3.723534,
+        4.156016
+      ],
+      "sign": "slower",
+      "band": "outside",
+      "source": "data/codex_col_transpose_summary.csv:40"
+    },
+    "paired_vs_trigger": {
+      "median_pct": -5.061257,
+      "interval_pct": [
+        -5.245298,
+        -4.837419
+      ],
+      "sign": "faster",
+      "band": "outside",
+      "source": "data/codex_col_transpose_summary.csv:43"
+    },
+    "paired_vs_private": {
+      "median_pct": -3.299687,
+      "interval_pct": [
+        -3.457282,
+        -3.15243
+      ],
+      "sign": "faster",
+      "band": "outside",
+      "source": "data/codex_col_transpose_summary.csv:42"
+    },
+    "compensation_vs_on": {
+      "median_pct": 0.561974,
+      "interval_pct": [
+        0.307805,
+        0.786306
+      ],
+      "sign": "slower",
+      "band": "outside",
+      "source": "data/codex_col_transpose_summary.csv:41"
+    },
+    "gate": "data/codex_col_transpose_gates.csv:22-27"
+  }
 }
