@@ -170,6 +170,9 @@ def main():
         ks = parse_kernels(so)
         m["n_solutions_listed"] = len(ks)
         hits = sorted({i for i, k in ks if k == inc_name})
+        if rc != 0:
+            refuse(f"not run: discovery failed rc={rc} ({(se.strip().splitlines() or [''])[-1][:120]})")
+            continue
         if len(hits) != 1:
             refuse(f"invalid: incumbent name matched {len(hits)} of {len(ks)} listed solutions")
             continue

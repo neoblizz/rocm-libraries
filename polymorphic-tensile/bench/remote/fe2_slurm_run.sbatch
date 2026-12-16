@@ -13,5 +13,11 @@ set -euo pipefail
 ROOT=$1; ARCH=$2; CELLS=$3; OUT=$4; shift 4
 echo "node GPU visible: ROCR=${ROCR_VISIBLE_DEVICES:-} HIP=${HIP_VISIBLE_DEVICES:-}"
 /opt/rocm/bin/rocm-smi --showuse --showpids 2>/dev/null | head -40 || true
+# The build host's ROCm minor version can differ from the node's: its RUNPATH
+# entry for libomp may not exist here, so name the node's LLVM lib dirs.
+export LD_LIBRARY_PATH=/opt/rocm/lib/llvm/lib:/opt/rocm/llvm/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
+if ldd "$ROOT/build-$ARCH/clients/hipblaslt-bench" | grep "not found"; then
+  echo "missing shared libraries on this node"; exit 3
+fi
 python3 "$ROOT/fe2_run.py" --bench "$ROOT/build-$ARCH/clients/hipblaslt-bench" \
   --cells "$CELLS" --out-dir "$OUT" "$@"

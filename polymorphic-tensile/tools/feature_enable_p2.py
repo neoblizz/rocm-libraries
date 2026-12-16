@@ -789,6 +789,9 @@ def bench_args(r):
          "--compute_type", comp]
     if cin:
         a += ["--compute_input_typeA", cin, "--compute_input_typeB", cin]
+    for ab in ("A", "B"):
+        if r.get(f"pt_SwizzleTensor{ab}") == "True":    # the _STA / _STB problem types
+            a.append(f"--swizzle{ab}")
     if "_MXA" in fname:
         a += ["--scaleA", "3", "--scaleB", "3"]
     return a, ""
