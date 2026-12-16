@@ -456,6 +456,8 @@ void applyStreamKTileSchedulingMode(std::shared_ptr<void>  gemmData,
                                     rocblaslt::RocGemmType gemmType,
                                     int32_t                mode);
 
+// 0, 1 or 2 overrides every problem's uniform summation order mode; -1 restores the
+// modes setProblem resolved (descriptor, else handle), after any earlier override.
 void applyUniformSummationOrder(std::shared_ptr<void>  gemmData,
                                 rocblaslt::RocGemmType gemmType,
                                 int32_t                value);
