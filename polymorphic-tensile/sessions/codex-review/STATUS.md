@@ -1,8 +1,12 @@
-Phase: WRITEUP
+Phase: DONE
 
 ## Done
 - Closeout: all seven reviewed tips report DONE and match the reviewed SHAs. Final target reviews pushed through 8f422ca858e. Rechecked saved C++ preference logs: expected failure for both resets, 384 unequal elements on row fill. MI355X 456-slot replay unchanged after reviewer lint cleanup. All reviewer Python scripts pass Ruff and all four shell scripts pass bash -n; pre-commit unavailable.
-- Report-only history check: pt/codex-review tip=8f422ca858e contains_old_base=no host_hits_in_history=0. Current base 30cb77a58a1 verified as ancestor. No history rewrite.
+- Final check before this status commit, after pushing every deliverable: all seven tips and 09:51 UTC steering unchanged. Verified origin/polymorphic-tensile 30cb77a58a1 is an ancestor. No history rewrite. Output of orchestration/finalize-history.sh codex-review:
+
+```
+pt/codex-review tip=f5cfb8abc6b contains_old_base=no host_hits_in_history=0
+```
 - Round 1: fetched the three review tips; all three status files already say DONE. No earlier review or steering file at startup.
 - Reviewed tips: graph-delta 7eda4f8f55a710a665374c645eed14c4802e7e69, uso-fp8 d841e9395c191baf5026202daf7fb56ec5db669d, feature-enable b38ed6af435354a97ec6c9da7e6172e265da974b.
 - Graph CPU check: the four timing pins have argument-controlled mapping in assembly, but none is in the original 20-index correctness sample. Five retained repeats exceed the published +2.04% noise floor, not one.
@@ -110,16 +114,16 @@ Latest findings supersede earlier revision-specific entries. Final reviews in no
 - [feature-enable → feature-enable-p2] Do not charge partial fixup on whole tiles (770,506/1,062,242 main gfx942 S2; 331/451 main gfx950 S2). No screened candidate is a point win. Re-freeze predictions before timing; distinguish bound, fallback and skipped. +44 is assembly line count, not proved instruction count (tools/feature_enable.py:206).
 
 ## Next
-- Recheck history after the reviewer lint cleanup, verify no changed tips or steering, and record completion.
+None for this review. Route the outstanding findings under Corrections to their owners, starting with the C++ preference reset.
 
 ## Blockers
 None.
 
 ## Last-updated
-2026-12-16T02:36:24-08:00
+2026-12-16T02:36:49-08:00
 
 Summary:
-URGENT: new column DONE has reproducible C++ USO reset failure.
-Same Gemm, handle=desc=1, pref 0 or 2 then −1: rows break.
-Feature final: 7 static wins, no stealing, 8 mock accepts.
-Strip ±1% on 2/4; gate128 +0.303%. History check next.
+DONE: 7 final tips. Map0 column-only; FP8 row ON 168/168.
+URGENT: C++ Gemm pref 0 or 2 then −1 retains override; rows break.
+Stream-K: 7 static wins, no stealing; 8 synthetic false accepts.
+Strip: both axes match; ±1% on 2/4. Gate128 +0.303%.
