@@ -476,7 +476,29 @@ Worst individual shapes at 128 tokens (geomean over reps): `qwen2.5-7b-down` `su
 
 ### 6.3 The rewire itself, on a pinned shipped-mapping-1 solution
 
-<!-- PIN -->
+§6.2 cannot test the flip, because the heuristic already picks mapping 0 (§6.1). This run removes
+that confound by **pinning** a solution whose shipped `StaggerUMapping` is 1
+(`--algo_method index`), so `base` *is* a mapping-1 launch and `map0` is a real rewire of the
+driver from free1 to free0.
+
+`bench/gfx1201/graph_delta_pick_pins.py` enumerates the admissible solutions per shape and picks,
+among those with `SUM=1` and a live stagger after the device clamp, the one with the largest
+predicted spread gain `S(map0)/S(map1) = min(SU_eff, tiles_free0) / min(SU_eff, tiles_free1)`.
+All twelve picks are `SU32 SUM1 SUS256` solutions with a predicted gain of **x8 to x32**
+(`bench/gfx1201/results/graph_delta_pins_gfx1201.csv`). `bench/gfx1201/graph_delta_pin_ab.sh`
+then runs the same four arms, ABBA, 4 repeats, same cv/convergence rules.
+
+The predictions here are **different from §6.2's**, and the report prints them as such
+(`graph_delta_report.py --pin`):
+
+- **Q1 `map0` ≤ `base`** — the flip raises the spread from `min(SU_eff, tiles_free1)` (1 or 2 on
+  these shapes) to `min(SU_eff, tiles_free0)` (16 to 224), so it should never cost and may gain.
+- **Q2 `base` ≈ `su0`** — a mapping-1 stagger on a token-skinny shape has `S = 1` or `2`, i.e. it
+  spreads essentially nothing, so keeping it should be worth no more than removing it. This is
+  the §4.3 "second inert class" tested directly.
+- **Q3 `map1` ≈ `base`** — forcing the value the launch already had.
+
+<!-- PINRESULT -->
 
 ### 6.4 Numerics: does the rewire deliver the uniformity it claims?
 
