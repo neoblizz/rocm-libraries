@@ -17,7 +17,7 @@
       "op": "modify_node",
       "node": "StaggerU",
       "value": "ceil_pow2(S_ship)",
-      "guard": "S_ship >= 2 and ceil_pow2(S_ship) < S_col"
+      "guard": "S_ship >= 2 and ceil_pow2(S_ship) < S_col, single problem (not a grouped launch), host-exact loop count (GSU 1, not persistent, one summation index, K % DepthU == 0, no fused A2A)"
     }
   ],
   "expected_recovery": "the over-class share of the rewire cost: E1/OFF within the A/A floor where H-S holds (fp8 kv-512: from +1.1..+1.7%; pin 10555@512: from +3.2..+11.8%)",
@@ -106,10 +106,11 @@
     "device": "none: same kernel, same code path, one different internal-arg byte",
     "packing": "none",
     "memory": "none",
-    "host": "one calculateGrid and a <= 7-step clamp loop in calculateAutoStaggerU (already called per launch)",
-    "lost_gains": "measured: on 10614 kv512 E1 gives back 1.0 pp of COL's -2.85% (E1 still -1.85% vs StaggerU-on); the predicted full give-back did not happen"
+    "host": "one calculateGrid and a <= 7-step clamp loop in calculateAutoStaggerU (already called per launch), single-problem launches only; grouped launches skip it",
+    "lost_gains": "measured: on 10614 kv512 E1 gives back 1.0 pp of COL's -2.85% (E1 still -1.85% vs StaggerU-on); the predicted full give-back did not happen",
+    "lost_gains_grouped": "grouped column launches keep the merged re-aim, so their over-class members do not get this recovery (not timed; single-problem COL vs E1 gap bounds it, e.g. fp8 kv-512 +1.37..+1.47% vs +0.28..+0.47%, 10555 70b gate/up +11.54% vs -0.23%, all vs StaggerU-on)"
   },
-  "regime": "see graph/edits/uso-col-parity-e1-keep-start-count.json regime",
+  "regime": "see graph/edits/uso-col-parity-e1-keep-start-count.json regime; single problems only (graph/edits/uso-col-parity-e1g-grouped-single-problem.json): a group-level StaggerU node shared by several members must not take a value derived from one member's sizes",
   "not_recoverable_by_this_pattern": "under class (S_col < S_ship), e.g. 10132 kv2048/kv8192: needs an add_node (e.g. a two-phase K walk in the kernel; notes/uso-col-parity.md section 5)",
   "handoff": {
     "branch": "pt/handoff-uso2-start-count",
@@ -131,5 +132,10 @@
       "K_START_SPREAD(shipped)->StaggerU": "proposed derivation edge added by this edit (under uso=2)"
     },
     "related_edit": "graph/graph-delta.json edit.id 'uso:mandatory, same-kernel recovery'"
+  },
+  "shared_node_rule": {
+    "rule": "when a per-problem derivation edge (here K_START_SPREAD(shipped) -> StaggerU) targets a node that a grouped launch shares across members, drop the edge in that regime and keep the unlowered value: the device start count is non-decreasing in StaggerU, so no member gets fewer starts than the rule would give it alone",
+    "why_not_max": "a max over members is order-free but trusts host member sizes, which device user arguments can change after packing (fixed-MK grouped client)",
+    "source": "codex-review-2 07:41 counterexample; notes/uso-col-parity.md section 8"
   }
 }

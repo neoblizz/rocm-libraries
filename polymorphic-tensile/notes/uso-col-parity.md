@@ -541,3 +541,48 @@ Checks (CPU unless noted):
   grid;
 - all RowUniformity tests;
 - under gpu-lock, a launch-word re-probe of the ten timed cells for P-g1.
+
+### 8.4 Results: measured vs predicted [V] (host-only; launch words under gpu-lock)
+
+The change is `3cf4e8a8820`, committed after the predictions (`0742984cbb6`). Line numbers at that
+commit:
+- `ContractionSolution.cpp:1734`: the E1 condition now starts with `singleProblem`;
+- `:1786-1813`: `calculateGroupedAutoStaggerU`, which passes `/*singleProblem=*/false` at `:1812`;
+- `ContractionSolution.hpp:1216-1232`: the declarations;
+- `row_uniformity_gtest.cpp:3942` and `:4051`: the tests.
+
+| id | predicted | measured | source |
+|---|---|---|---|
+| P-g1 | single-problem words byte-identical | 40/40 words (10 cells x OFF/COL/E1/OFFc) byte-identical to the committed E1 probe; both CSVs sha256 `bef9537d...` | `~/pt-data/uso-col-parity/e1g/uso_col_parity_args.csv` vs `../uso_col_parity_args.csv` |
+| P-g2 | (0, 32, 1) in both orders | reviewer `codex_review_grouped.sh 3cf4e8a8820 --caps`: rows `128,512,...,0,32,1` and `512,128,...,0,32,1`, exit 0; at `4280dfdf3f8` the same tool prints SU 2 and 8, exit 1 | `~/pt-data/uso-col-parity/e1g/codex_review_grouped.txt` |
+| P-g3 | (0, 0, 0) in both orders | reviewer rows 3-4 `...,0,0,0`; gtest | same |
+| P-g4 | (0, 32, 1) in both orders | gtest `UsoGroupedColumnStaggerIgnoresMemberOrder` | `e1g/gtest_rowuniformity.txt` |
+| P-g5 | existing tests unchanged | `RowUniformityStreamKRejection_pre_checkin` 26/26 pass; `RowUniformity*` 112 passed, 45 skipped (MX FP6 selection, not on gfx1201), 0 failed; reviewer 3x3 mode grid all safe and identical before and after | same |
+| P-g6 | grouped column launches lose E1's recovery [H] | not measured. On this library, `hipblaslt-bench --grouped_gemm` finds no solution for f8 or f16 at M1024 K4096 N128/N512, even at uso 0, so no grouped launch could be probed or timed on the GPU | `e1g/g_f16_uso{0,2}_new_128_512.txt`, `e1g/grouped_try_new_128_512.txt` |
+
+Every host-checkable prediction matched exactly. The E1 host libraries were copied to
+`~/pt-data/uso-col-parity/e1snap/library` (with `SHA256SUMS`) before the rebuild, so the E1 timing
+evidence can still be replayed against the exact binaries that produced it. `libhipblaslt.so.1.5`
+is byte-identical to the merged snapshot; only `libtensilelite-host` differs.
+
+Per-guard coverage (codex-review-2 07:40). `UsoColumnOnlyKeepsTheShippedStartCount` now starts
+from the firing case. It changes one input at a time, checks that the plain re-aim comes back,
+and re-asserts the firing value before the next change. The inputs are:
+- shipped mapping 0;
+- persistent (DataParallel);
+- fused A2A;
+- automatic GSU resolving to 2 (explicit GSU 1 still exact);
+- two summation indices (`Contraction_lm_Ailmk_Bljmk_Cijk_Dijk`, l = 4096, m = 2);
+- `singleProblem = false`.
+
+The earlier cases (modes 0 and 1, rounding, under, inert, clamp, explicit GSU 2, K % DepthU)
+are kept.
+
+Scope after E1g:
+- The host rule lives in the shared host path, so it applies on every architecture. All
+  evidence is gfx1201.
+- The no-under-spread claim holds per single problem.
+- For grouped launches it holds per member, against the count that member gets alone.
+- No parity claim is made for grouped launches.
+- The graph pattern: a per-problem derivation edge must not set a node that a grouped launch
+  shares across members (`graph/patterns/uso2-keep-start-count.json` `shared_node_rule`).

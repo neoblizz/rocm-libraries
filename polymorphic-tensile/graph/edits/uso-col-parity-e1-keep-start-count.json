@@ -41,14 +41,15 @@
     "constraint (column clause): K_START_SPREAD <= tiles0 (any M-tile-only K order has at most tiles0 rotations)"
   ],
   "code": {
-    "host": "projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:1712-1758 (calculateAutoStaggerU)",
-    "test": "projects/hipblaslt/clients/tests/src/row_uniformity_gtest.cpp UsoColumnOnlyKeepsTheShippedStartCount",
+    "host": "projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:1718-1768 (calculateAutoStaggerU; E1 condition :1734 includes singleProblem since 3cf4e8a8820; was :1712-1758 at d8dfa72072e)",
+    "test": "projects/hipblaslt/clients/tests/src/row_uniformity_gtest.cpp UsoColumnOnlyKeepsTheShippedStartCount (each guard toggled on its own since 3cf4e8a8820)",
     "device_mirror": "tensilelite/tensilelite/KernelWriterAssembly.py:8508-8517 (clamp), :8523-8555 (driver), :8557-8561 (offset)",
     "offline_model": "polymorphic-tensile/tools/uso_col_parity.py (rule, population, selfcheck)"
   },
   "regime": {
     "applies_when": [
       "uniformSummationOrder == 2",
+      "single problem (not a grouped launch; edit E1g)",
       "shipped StaggerUMapping == 1",
       "GSU 1",
       "not persistent",
@@ -61,7 +62,8 @@
     "does_not_apply": {
       "under (S_col < S_ship)": "the column constraint K_START_SPREAD <= tiles0 binds; no StaggerU/shift/WGM value restores S (structural wall)",
       "inert-flip (S_ship = 1)": "left on the merged re-aim: adding starts there measured -22% (11 cells)",
-      "equal / null / inert": "S unchanged by the rewire"
+      "equal / null / inert": "S unchanged by the rewire",
+      "grouped launch (E1g)": "one StaggerU is shared by all members and device user arguments can change member sizes after packing; a column group keeps the merged re-aim (graph/edits/uso-col-parity-e1g-grouped-single-problem.json)"
     },
     "population_gfx1201": {
       "entries": 250104,
@@ -883,6 +885,15 @@
     {
       "at": "2026-12-16T07:23-08:00",
       "text": "codex-review-2 via ORCHESTRATOR 07:18 applied: diagnostic is a failure to detect (not evidence of no library effect); MT x 256 gain scoped (70b-gateup ties); gate128 stated as point estimates; scope statement; cross-study corroboration noted in the note."
+    },
+    {
+      "when": "2026-12-16T08:14:59-08:00",
+      "source": "codex-review-2 07:40 and 07:41 via ORCHESTRATOR 07:58",
+      "items": [
+        "scope: the host rule is in the shared host path and applies on every architecture; the evidence is gfx1201 only",
+        "scope: single problems only; grouped launches keep the merged re-aim (edit E1g); the no-under-spread claim is per single problem, and per grouped member against its own single-problem count",
+        "tests: each guard (mapping 0, persistent, fused A2A, automatic GSU, two summation indices, singleProblem) is now toggled on its own"
+      ]
     }
   ],
   "graph_refs": {
