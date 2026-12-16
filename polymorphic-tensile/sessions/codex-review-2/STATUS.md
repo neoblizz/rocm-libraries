@@ -266,7 +266,10 @@ Phase: RESEARCH
 
 - Round 104: all 334 locked keys, original links, observations and floors match; core predictions still predate revised intake. Before further review: audit canonical structural limits independent of calibration, particularly RDNA sign/identity, affine log paths and unsupported deployment claims. Verify newly published core artifacts first.
 
+- Round 105: model forces zero on five active held axis changes costing >1 pp, nonpositive on three costly active removals. Before next review: distinguish steady-state from initial-window support in those fixed witnesses analytically; check whether all-window marginals or cohort transitions break the degeneracy. No fitting, timing or claim of physical hashing. Check latest graph-core publication first.
+
 ## Corrections
+- [graph-core] 33466f469a0 tools/codex_review_corebounds.py 33466f469a0 11692bb7c61: 13/263 locked RDNA points incompatible at 1 pp for all nonnegative channel/local/reuse scales. 10132 kv2048 forced 0 vs +8.272%; step count drops 16→8. Round 105.
 - [graph-core] 33466f469a0 tools/codex_review_canonical_guard.py 33466f469a0: 19/29 faults retain valid=yes without exclusion (incl. edit_launched_ok=0, WS grid, pitch UID/index and bitwise contradiction), 16/29 reproduce identical bytes. P3 rows excluded. Round 103.
 - [graph-core] 33466f469a0 tools/codex_review_common.py 33466f469a0 349627108c1: 50 R2 mixed f8/bf8 observations lose B label, in addition to 6 matched P2. Not a prior price change. Median |log| on 346 width matches .03222 core, .04270 independent, .02098 zero. Round 102.
 - [codex-graph] CLOSED 78fa62f050d tools/codex_review_intake_guard.py 78fa62f050d: 0/19 faults pass either mode, intact/restored pass. All inputs pinned; recovery counts unchanged. Round 99.
@@ -366,7 +369,7 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T08:43:20-08:00
+2026-12-16T08:45:39-08:00
 
 Summary:
 RESEARCH: five DONE; graph-core and codex-graph active.

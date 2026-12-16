@@ -4240,3 +4240,33 @@ still identifies `a5287ab0774`, as do `folds.csv` and
 `tools/graph_core_eval.py`. No inference from the old scores about the
 new ingest or new mechanisms. `11692bb7c61` declares a future protocol
 in `notes/codex-graph.md:Revised comparison protocol`, not a result.
+
+## Round 105 — [graph-core] 2026-12-16 08:45 PST: impossible signs on actual edits
+
+**[V/D]** `tools/codex_review_corebounds.py 33466f469a0 11692bb7c61`.
+`tools/graph_core.py:roof_log,log_cost` has three comparable channel,
+local-span and reuse terms when GSU, rho and steps stay fixed. For
+nonnegative features `u→v`, coefficient `k≥0`, common memory ratio
+`r>0`, the time factor is the fourth root of
+`(1+r⁴(1+kv)⁴)/(1+r⁴(1+ku)⁴)`. This lies between 1 and `v/u` for
+positive `u`; allow infinity for `u=0<v`, zero if both are zero in
+log units. Multiply these loose intervals. The script checks all shared
+inputs, uses only prepacked edits and does not bound the 10 changes to
+the signed empirical pow2 term. No fitting. Restricted to these exact
+features; a different mechanism can change the bound.
+
+**[R]** Of the 273 locked RDNA rows, 263 get a bound. Even allowing
+independent nonnegative coefficients, 13 miss by >1 pp, 18 outside
+the source tolerance. Of 27 column records **14 are fixed at zero**;
+seven miss by >1 pp, including two mapping identities but also five
+live axis changes. For `graph/measurements.csv:m6360e4a338` 10132
+1024×2048×4096, `:mechanism_state` changes `S_stagger` 16→8; with 64
+resident groups both have S=8, Dg A/B 8/8, Dl 1/1, reuse excess 3.5.
+Thus exactly 0 vs `data/uso_r2_colmode_cells_gfx1201.csv:7` +8.272%,
+floor .388. At 8192 `:8` +6.847%. The other three are FP8 `:3,10,18`.
+Six removal misses: three inert controls and three live 18944×16×3584
+removals where both camping terms stay zero, reuse can only decrease
+but time increased by 2.512–3.414% (`data/uso_r2_cells_gfx1201.csv:39,123,165`).
+Zero exclusions by this loose inequality on 12 prepacked rows does
+not mean any one model fits them. Reported to owner; no inference
+from these signs to a hardware explanation.
