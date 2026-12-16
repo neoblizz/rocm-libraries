@@ -829,3 +829,41 @@ after a new set. No change to the reset verdict.
 ```bash
 polymorphic-tensile/tools/codex_review_set_state.sh "$HOME/pt-data/codex-review-2/new-state"
 ```
+
+## Round 17 — [uso-column-mode] a strict slot is not a complete block
+
+Predeclared at `84f297c4dd5`. **[R]** At `6d9973db11a` the original raw schedules
+and published reductions still reconcile. `tools/codex_review_blocks.py:validate_block,load,check_retest,check_gsuc`
+checks ordered slots and timing data against the raw problems. Counts below are
+**slots** before filtering and **rep-blocks** after, not GEMM counts. The main
+bench records do not pin a UID per timed slot; do not infer same-kernel timing
+from the other argument probes. The KV recheck has a separate identity sidecar.
+
+| source | slots | strict blocks | median absolute same-arm null (%) |
+|---|---:|---:|---:|
+| heuristic | 512 | 39 | 0.967 |
+| pin | 480 | 18 | 2.333 |
+| KV recheck (128 / 512) | 128 combined | 5 / 4 | 20.155 / 0.715 |
+| option B | 112 | 4 | 2.415 |
+| option B4c | 80 | 4 | 2.04 |
+
+**[R/V] Isolated reducer, not actual data:** `bench/gfx1201/uso_col_report.py:51–85`
+groups by slot and tests the number of accepted rows against the number *present*.
+It does not enforce the schedule in `bench/gfx1201/uso_col_bench.sh:119–123,180–185`
+or `bench/gfx1201/uso_col_optb_ab.sh:66–72`. The CPU mock preserves the −5%
+positive, correctly excludes noisy and CV 0.21 controls, but marks eight bad
+frames strict: one or three col slots, swapped slots, negative CV, negative
+minimum, minimum above mean, wrong arm, or wrong K in a single slot. Validate the
+ordered tuple before applying strict vs sensitivity retention. The historical
+panels passed that separate structural check.
+
+```bash
+art="$HOME/pt-data/uso-column-mode"
+for check in --retest --gsuc; do
+  python3 -B polymorphic-tensile/tools/codex_review_blocks.py "$art" \
+    --reported 6d9973db11a "$check" "$HOME/pt-build/uso-column-mode"
+done
+python3 -B polymorphic-tensile/tools/codex_review_slots.py 6d9973db11a
+```
+
+Only the final, synthetic test exits 1.

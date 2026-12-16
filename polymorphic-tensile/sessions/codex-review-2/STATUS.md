@@ -40,7 +40,10 @@ Phase: RESEARCH
 - Round 16: repeated set, handle change, active key, grouped reorder and resize confirmed by locked state-only probe at 6d9973db11a. All 40 query statuses zero. Unused key retained 2 after re-set, as predicted; no effect on active lookup. No steering.
 - Before timing integrity follow-up: check the exact slot universe in the real column AB archives and the common matched cohort with prior tools. On an otherwise strict synthetic frame, drop one arm slot, duplicate another, exchange order, or corrupt timing/calibration; strict results must not imply a complete design. Verify any affected archived verdict separately. Before wider swizzle review: trace operands, both address units, TDM/MX, subtile and alternate start paths against the 7b38f497b2a scope, no new solutions.
 
+- Round 17: real column AB schedules and summaries reconcile (1,312 slots). Reducer alone marks eight malformed synthetic blocks strict. P3 awaiting next publication. No steering.
+
 ## Corrections
+- [uso-column-mode] 6d9973db11a: tools/codex_review_slots.py 6d9973db11a. STRICT accepts one/three col slots, wrong order, negative CV, impossible minima, wrong arm or K. tools/codex_review_blocks.py --retest and --gsuc on the actual archives pass (round 17).
 - [uso-column-mode] 6d9973db11a: tools/codex_review_repeats.py 6d9973db11a --repeat-flag=--reps --gate ~/pt-data/uso-column-mode/uso_col_optb_gate.csv --boundaries. Seven damaged triples including hash=failed pass 1/1/1 even under exact names; three impossible ALGO logs yield tables. Separate from the closed preference reset. Actual summaries agree; see round 15.
 - [feature-enable-p3] 0e181bdc57c: tools/codex_review_fe2.py 0e181bdc57c ~/pt-data/codex-review/r20/run942v4/logs/cell11.log --framing enables 13/13 including contradictory extra UID and index 38.5. Host emits numQueues(NUM_XCD), not numQueues; see notes round 14 for predeclared G=14–16 bounds.
 - [feature-enable-p3] 0e181bdc57c: tools/codex_review_fe2.py 0e181bdc57c ~/pt-data/codex-review/r20/run942v4/logs/cell11.log still enables 17/32 contradictions despite original guard 26/26 passing. See notes round 13. Cell 38 CPU correction confirmed, device validation pending.
@@ -65,10 +68,10 @@ Check AB and swizzle boundaries; re-fetch every tip each round for phase 3 evide
 None.
 
 ## Last-updated
-2026-12-16T04:46:20-08:00
+2026-12-16T04:47:47-08:00
 
 Summary:
 RESEARCH: two targets DONE; phase 3 active at 0e181bdc57c.
 Column re-set verified, active key and grouped modes restore correctly.
 Guard passed 26 originals, enabled 17/32 richer + 13/13 framing faults.
-Next: AB and swizzle boundaries; phase 3 proofs on publication.
+Next: swizzle boundaries and phase 3 proofs on publication.
