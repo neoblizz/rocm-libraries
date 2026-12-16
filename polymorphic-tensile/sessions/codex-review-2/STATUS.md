@@ -504,6 +504,10 @@ Phase: WRITEUP
 
 - Rounds 168–169: graph-core DONE 35924204c7c, reader revisions closed. Seven DONE. Next 170: pre-final review rubric for every exact latest tip (repeat after the last DONE): verify eight phases, pending steering, base ancestry/merged tree equivalence, empty library diff on this branch, definition/identity and exact guarded replay per case, graph price and provenance, gates, menus and all independent validation controls. Confirm branch-only scope, lint and history before closure.
 
+- Round 170 final check starts with all eight DONE: 6d9973db11a, 0988bd437fa, 5b6c9dda049, de541ef3806, c6ed3a616b3, 35924204c7c, 5e91e25c6a3, 5f7fb92f5c8. Repeat controls and guard attacks from rounds 9/39/66/79/91/150a/160/164/166/167/168/169; cross-check current origin/polymorphic-tensile, all four separate handoffs and final score citations before history guard. CPU only.
+
+- Round 170 resumed: re-fetched all eight DONE tips and four handoffs, base 0b9ed7ad655. Steering unchanged through 09:52 and the compute restriction. Two interrupted-run checks stopped before scoring (object binding and unreviewed peer modules); neither counts as a pass. Retry the round 67 archive with the actual logged COL snapshot, test that a different path still fails, and inspect the entire module delta vs the trusted revisions before allowing the exact final peer set. Require intact and restored controls, all 21 damaged inputs rejected and any unreviewed set refused. Replay the shared menu and floor denominators with explicit exit checks. CPU only.
+
 ## Corrections
 
 - [graph-core] CLOSED 35924204c7c (only STATUS beyond 854725f7d02). tools/codex_review_cardguard.py 854725f7d02 with neither, either or both --selective and --binding: 0/14, 0/23 and twice 0/6 accepted; direct loader rejects duplicate headers and ragged rows. Fill claim fixed. Round 169.
@@ -681,16 +685,16 @@ Phase: WRITEUP
 - [polymorphic-tensile] 0327e72904d, notes/README.md:9–16 and notes/graph-delta.md:33. Run round 1 evidence and policy commands. At most 18/23 not 22/23 pass the map0 ceiling. 16/168 OFF break neither axis. −1.54% projected over 167, not measured. Five repairs +3.761% vs OFF. Treat historical substitution as a baseline only.
 
 ## Next
-Recheck all eight tips every round and run final review after all eight are DONE.
+Finish the final eight-tip review, verify current base and history, then publish the final record.
 
 ## Blockers
 None.
 
 ## Last-updated
-2026-12-16T11:00:02-08:00
+2026-12-16T11:10:21-08:00
 
 Summary:
-WRITEUP: seven DONE, codex-graph in WRITEUP.
-35924204c7c: graph-core digest, schema and all reader failures closed.
-Common measured floors: peer interval 91 vs 91 zero; core 79 vs 91.
-No device or remote use. All evidence replays are CPU-only.
+WRITEUP: all eight DONE, final review at base 0b9ed7ad655.
+Two reviewer checks need exact archive and module bindings before closure.
+Verify 35924204c7c vs 5e91e25c6a3 on the common actions and floors.
+CPU only; no new measurements or changes to target branches.
