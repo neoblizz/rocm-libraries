@@ -944,3 +944,47 @@ in the abstract schedule. Do not require a worker on each **empty** queue
 but packs zero split tiles, wire split 2. The arrival flag budget here is 1792
 words, separate from partial bytes (`T/include/Tensile/ContractionSolution.hpp:123`,
 `T/src/ContractionSolution.cpp:8004–8009`).
+
+## Round 20 — [polymorphic-tensile] the merged channel argument at `0327e72904d`
+
+Predeclared at `e2526169e74`. **[R]** Run
+`python3 -B polymorphic-tensile/tools/codex_review_spread.py "$HOME/pt-data/graph-delta"`.
+All 640 original heuristic AB slots have the stated f16 TN layout, lda=ldb=K,
+and host timing. All 36 retained ten-slot blocks and their mean/min percentage
+contrasts reconcile to `bench/gfx1201/results/graph_delta_ab_summary_gfx1201.csv`.
+There are no per-slot UID/index listings. The separate argument snapshot covers
+eight shape/token pairs, not all sixteen (`graph_delta_args_gfx1201.csv` in
+that directory). Do not upgrade this to per-iteration same-solution evidence.
+
+**[V/R] Incorrect premise.** `notes/graph-delta.md:74–83,128–139` and
+`tools/graph_delta.py:96–106,126–133` say the pitches are powers of two ≥8192 B
+and divisible by every candidate period. The benchmark declares its eight shapes
+at `bench/gfx1201/graph_delta_ab.sh:71–78`. Three have non-power-of-two pitches
+(12/36 retained blocks); two fail the stated condition even at the *specified*
+4096-byte endpoint (7/36). No assumptions about actual channel hashing are needed.
+
+| f16 projection | pitch (bytes) | pitch mod 4096 | row-start classes mod 4096 | blocks |
+|---|---:|---:|---:|---:|
+| llama3-8b-down | 28672 | 0 | 1 | 5 |
+| qwen2.5-7b-down | 37888 | 1024 | 4 | 5 |
+| qwen2.5-7b-gateup | 7168 | 3072 | 4 | 2 |
+
+**[D] Correct the graph node, not the measured result.** Row addresses cycle
+through `P/gcd(P,pitch)` classes mod P; *tile* bases use MT×pitch instead.
+Thus a failed row predicate does not prove tile bases differ or predict the
+opposite performance sign. `tools/graph_delta.py:404–425` computes a count of
+**logical offsets over the whole driver domain**, not the concurrent physical
+channels in `notes/graph-delta.md:70–72`. E.g. llama3-8b-q, 128, recorded word
+`0x01200001`, MT64×64×64: 32 offsets spaced by 256 B. Even with the same aligned
+base and no hash, hypothetical 256-byte stripes with periods 2048 and 4096 give
+eight and sixteen classes respectively, not 32. Concurrent subsets and lane
+offsets are another input. `P/Common/ValidParameters.py:752–770` describes older
+architectures, not a gfx1201 measurement. A logical count is useful as an upper
+bound for the stagger component at a fixed base, not an identity for all traffic.
+
+**[R/D]** Direct paired map1/su0 geomeans are +1.199% on slot means and +1.114%
+on minima; block ranges −7.694…+8.863% and −7.116…+9.219%. Similar aggregate
+loss is compatible with loss of spread; it does **not** establish the exclusive
+mechanism or exact equality suggested by `notes/graph-delta.md:475–480`. Likewise
+an order difference removes a guarantee, not every possibility of bitwise equality
+(`:152–165`): equal exact terms are a simple counterexample; see also round 15.

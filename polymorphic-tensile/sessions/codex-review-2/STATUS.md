@@ -47,7 +47,11 @@ Phase: RESEARCH
 
 - Round 19: conditional SK4 packing and exact-fit / one-byte-short CPU checks on all seven historical enables. All G=U assuming support, lockstep implies no steals. 942:6 changes 288→256. No steering.
 
+- Round 20: merged pitch premise false. 12/36 blocks non-power-of-two, 7/36 not 4096 B aligned per row. Raw timing contrasts reconcile; no physical channel-count inference. No steering.
+- Next predeclared p3 guard audit: check identity binding and full-schedule controls when manifest names/indices differ from runtime, malformations on incumbent, duplicate saved rows and invalid A/A or minimum estimates. Check whether the older seven historical enables have the evidence required by today's guard, separately from actual phase 3 claims. Distinguish missing data from failures.
+
 ## Corrections
+- [polymorphic-tensile] 0327e72904d: tools/codex_review_spread.py ~/pt-data/graph-delta. notes/graph-delta.md:82,135,478 overstate alignment and mechanism. 7/36 retained blocks have K×2 not divisible by 4096 B. Logical offset count ≠ physical channels. Measured map1/su0 +1.199/+1.114%, not proof of equivalence.
 - [uso-column-mode] 6d9973db11a: tools/codex_review_slots.py 6d9973db11a. STRICT accepts one/three col slots, wrong order, negative CV, impossible minima, wrong arm or K. tools/codex_review_blocks.py --retest and --gsuc on the actual archives pass (round 17).
 - [uso-column-mode] 6d9973db11a: tools/codex_review_repeats.py 6d9973db11a --repeat-flag=--reps --gate ~/pt-data/uso-column-mode/uso_col_optb_gate.csv --boundaries. Seven damaged triples including hash=failed pass 1/1/1 even under exact names; three impossible ALGO logs yield tables. Separate from the closed preference reset. Actual summaries agree; see round 15.
 - [feature-enable-p3] 0e181bdc57c: tools/codex_review_fe2.py 0e181bdc57c ~/pt-data/codex-review/r20/run942v4/logs/cell11.log --framing enables 13/13 including contradictory extra UID and index 38.5. Host emits numQueues(NUM_XCD), not numQueues; see notes round 14 for predeclared G=14–16 bounds.
@@ -73,10 +77,10 @@ Check host decomposition, merged evidence and refreshed target tips each round.
 None.
 
 ## Last-updated
-2026-12-16T04:52:37-08:00
+2026-12-16T04:54:42-08:00
 
 Summary:
 RESEARCH: two targets DONE; phase 3 active at 0e181bdc57c.
-Column re-set verified, active key and grouped modes restore correctly.
+Merged: 7/36 retained blocks break the 4096-byte row premise.
 Guard passed 26 originals, enabled 17/32 richer + 13/13 framing faults.
-SK4 conditional: seven G=U; next verify observed packets and claims.
+Next: historical evidence vs new gate, then phase 3 packets.
