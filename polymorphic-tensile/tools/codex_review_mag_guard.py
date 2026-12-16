@@ -6,13 +6,15 @@ frame. Report synthetic false accepts separately from the original control.
 """
 
 import argparse
-from contextlib import contextmanager
+from contextlib import contextmanager, redirect_stdout
 from importlib import import_module
+from io import StringIO
 from pathlib import Path
 import re
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from codex_review_graphrows import ROOT, Snapshot
 from codex_review_mag import DESIGN, FREEZE, PROBES, by_id
@@ -120,10 +122,46 @@ def audit(snapshot, raw, strict):
         require(not strict or not accepted, 'false accepts remain')
 
 
+def amendments(snapshot, strict):
+    amend = 'data/graph_mag_idset_amendments.csv'
+    with reader(snapshot, ('graph_core', 'graph_mag_design'), (DESIGN, amend)) as (module, root):
+        module.PT = str(ROOT / 'polymorphic-tensile')
+        path = root / amend
+        original = path.read_text()
+        rows = original.splitlines(keepends=True)
+        cases = {'original': original, 'missing': None, 'partial': ''.join(rows[:-1]),
+                 'duplicate': original + rows[1], 'extra': original + f'{CELL},A1,now,exclude\n',
+                 'wrong-id': original + 'other,A1,now,exclude\n', 'wrong-reason': original.replace('weight', 'noise')}
+        files = module.pinned_csvs()
+        print('baseline files', len(files), 'manifest', module.manifest_sha(files))
+        require(len(files) == 185 and module.manifest_sha(files) == module.MANIFEST_SHA, 'history drift')
+        with patch.object(module, 'pinned_csvs', return_value=files), patch.object(sys, 'argv', ['design', '--check']):
+            for name, method in [('amendment reader', module.amendments), ('full design', module.main)]:
+                accepted = []
+                for label, payload in cases.items():
+                    if payload is None:
+                        path.unlink()
+                    else:
+                        path.write_text(payload)
+                    try:
+                        with redirect_stdout(StringIO()):
+                            method()
+                    except (SystemExit, module.NotDisjoint, ValueError):
+                        require(label != 'original', 'positive control failed')
+                        continue
+                    accepted.append(label)
+                print(name, 'accepted', accepted)
+                require('original' in accepted and (not strict or len(accepted) == 1), name)
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('revision')
     parser.add_argument('--raw', type=Path, default=RAW)
     parser.add_argument('--strict', action='store_true')
+    parser.add_argument('--amendments', action='store_true')
     options = parser.parse_args()
-    audit(Snapshot(options.revision), options.raw, options.strict)
+    if options.amendments:
+        amendments(Snapshot(options.revision), options.strict)
+    else:
+        audit(Snapshot(options.revision), options.raw, options.strict)

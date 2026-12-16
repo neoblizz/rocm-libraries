@@ -255,3 +255,44 @@ row (the origin). Require the exact digest and these necessary count
 bounds. The actual recordings pass. `tools/codex_graph2_identify.py:admitted`
 also checks the original bytes by hash: these are **not** bypasses of
 that post-publication check. Recheck with `--strict` after correction.
+
+## Round 8 — cross-operand amendment and first complete pass
+
+[V/R] `00eec6548bf:data/graph_mag_idset_amendments.csv:2–5` excludes
+exactly the four cells predicted by the cross-operand test in round 5.
+`data/feature_enable_p2_frozen_gfx950.csv:27` and
+`data/feature_enable_p2_measured_gfx950.csv:36` have M,N,K = 1024,3072,8192,
+not a matching GEMM and not a scored core or independent problem. The
+stricter weight rule leaves 104/108, 72/76 problems. This **was** an
+amendment during collection, not part of the initial design. It follows
+deterministically from the pinned pre-experiment data. `notes/graph-mag.md`
+§1.9 discloses the smoke read, repeat and discarded v1 frames; §1.10
+at `f827f3b0c6a` adds overlap and paired-support diagnostics. No evidence
+of a performance-dependent exclusion. Git cannot verify non-access.
+
+[R] `tools/codex_review_mag_guard.py f827f3b0c6a --amendments` confirms
+`tools/graph_mag_design.py:used_problems`' 185-file manifest
+`53a310956a8a9066…`. On isolated copies `main --check` refuses a missing,
+partial, duplicate or out-of-design A1 but accepts an extra **valid** ID
+or changed reason. `amendments()` itself refuses only the duplicate of
+those six corruptions. `tools/graph_mag_id.py:cmd_cells` calls that reader,
+not the design check. Pin the amendment digest **and** require equality of
+amendment IDs and the mechanically excluded set, not just containment.
+
+[R] `OPENBLAS_NUM_THREADS=1 tools/codex_review_mag_raw.py f827f3b0c6a --first`
+uses the local release metadata and completed v2 process-0 files only.
+`provenance,identities` reproduce the recorded harness, both libraries and
+device-tree hashes; the compiled index→UID→index round trip succeeds for
+39 unique UIDs on all 108 probe pins (`tools/codex_review_r2pins.py:metadata`).
+Stored GSU 1 on 84 and **−1** on 24; the launch word, not that stored
+sentinel, gives the effective split. See
+`../projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:693–694,2144–2163`.
+
+[R] `packet,decode,audit` check all 416 full configuration/validation
+packets on 104 included processes (12,480 timing slots), exact first-pass
+order, calibration, mirrored block schema, provenance and exit. They
+reject all 30 faults from round 6. Process headers span 12:21:32–12:31:50
+PST; ordered timing/probe/stderr file-hash digest
+`958c5982b60139d7c125ff0d1833e72b64683d7b942e641c1f4cb9f724ec4f9f`.
+This is a control, **not** a single-repeat result. The compiled UID check
+is external to the timing stdout; paired reduction still needs process 1.
