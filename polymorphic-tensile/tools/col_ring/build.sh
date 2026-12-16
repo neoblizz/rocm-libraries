@@ -3,9 +3,9 @@
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 project=$(cd "$here/../../../projects/hipblaslt" && pwd)
-root=$HOME/pt-build/codex-col-parity
+root=${COL_BUILD_ROOT:-$HOME/pt-build/codex-col-parity}
 release=$root/release
-data=$HOME/pt-data/codex-col-parity
+data=${COL_DATA_ROOT:-$HOME/pt-data/codex-col-parity}
 export PATH="$HOME/.local/bin:/usr/local/bin:/opt/rocm/bin:/usr/bin:/bin" ROCM_PATH=/opt/rocm
 export ROCISA_BACKEND=rocisa PYTHONDONTWRITEBYTECODE=1 CMAKE_BUILD_PARALLEL_LEVEL=4
 mkdir -p "$data" "$root"

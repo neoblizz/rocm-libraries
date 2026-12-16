@@ -2,13 +2,14 @@
 
 from dataclasses import dataclass
 from hashlib import sha256
+import os
 from pathlib import Path
 import struct
 
 
 HOME = Path.home()
-BUILD = HOME / 'pt-build/codex-col-parity'
-DATA = HOME / 'pt-data/codex-col-parity'
+BUILD = Path(os.environ.get('COL_BUILD_ROOT', HOME / 'pt-build/codex-col-parity'))
+DATA = Path(os.environ.get('COL_DATA_ROOT', HOME / 'pt-data/codex-col-parity'))
 TOOLS = Path(__file__).resolve().parent
 SHIPPED = HOME / 'pt-build/gfx1201/release/Tensile'
 ARMS = 'ACNR'
