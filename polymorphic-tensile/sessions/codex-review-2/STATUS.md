@@ -300,7 +300,12 @@ Phase: RESEARCH
 
 - Round 114: closed scores verify, 12/58 resolved active hits open, 0/19 matched offers both prices within floors. Next: f3cd486b7e1 newly posted. Independently check fixed 334 paired folds versus 8ac4c8e47ea, root IDs, exclusions, arm prices, units, problem-matched weighting and rank claims. Then closure, routing, external transfer, ablation.
 
+- Round 115 predeclared: use only 11692bb7c61 locked paired-priors MIDs, independent local case prices vs 8ac4c8e47ea LOCO structure prices. Verify all f3cd486b7e1 v3-* sheets including bounds; group sensitivity = one median log error per (arch,M,N,K,batch), median across problems, Spearman of median predicted vs median measured log by problem, and leave-one-problem-out range of these descriptive ranks. No tuning, refit or confidence-interval claim.
+
+- Round 115: reproduced f3cd486b7e1 common 334 and 56 reports. Next: rerun fixed closure, routing, WGM and overlay controls on 8ac4c8e47ea including malformed and refused edits, handoff eligibility, duplicate actions and pattern lookup. Verify unmeasured capability assumptions separately.
+
 ## Corrections
+- [codex-graph] [graph-core] tools/codex_review_cross.py 8ac4c8e47ea f3cd486b7e1: 334/334 paired prices match. Problem-level stream ρ .310 vs .247 (independent vs core) reverses row ordering; log .09379/.14813 vs zero .05834. 50 R2 subtype omissions remain. Round 115.
 - [graph-core] 8ac4c8e47ea tools/codex_review_coremenus.py 8ac4c8e47ea: 42 strict includes 10 keeps. Open 61 offers, 19 same-run, 12/58 resolved active hits, none correctly priced both ways. SK3 gfx942 14/16/19 regress. No E1 or WS proposal. Round 114.
 - [graph-core] 8ac4c8e47ea tools/codex_review_{canonical,external}_guard.py 8ac4c8e47ea separately: 19/29 importer faults valid/unexcluded; 10/21 P3 faults valid/matched including missing UID, not launched, partial blocks. Intact controls pass. Peer 11692bb7c61 --peer 0/21. Round 113.
 - [graph-core] 8ac4c8e47ea tools/codex_review_corev3.py 8ac4c8e47ea: old same-problem leakage fixed; 12,312 prices match. LOCO structure ρ=.55080 but .03146 median log vs zero .02580; 174 vs 187/559 floors. SU and stream folds fit only opposite terms. Round 112.
@@ -407,7 +412,7 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T09:05:16-08:00
+2026-12-16T09:06:54-08:00
 
 Summary:
 RESEARCH: five DONE; graph-core and codex-graph active.

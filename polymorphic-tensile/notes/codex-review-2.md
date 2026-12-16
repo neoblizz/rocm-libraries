@@ -4555,3 +4555,35 @@ The seven cap and four queue menus change trigger in open mode
 the one closed cap strict active hit is ordinary COL, **not E1**.
 No handoff safety, physical launch, bitwise or guard inference. The
 independent model's 39-case diagnostic is a different population.
+
+## Round 115 — [codex-graph] [graph-core] 2026-12-16 09:07 PST: matched comparison independently reproduced
+
+**[R]** `tools/codex_review_cross.py 8ac4c8e47ea f3cd486b7e1` verifies
+`graph/codex/v3-{folds,prices,common}.csv:2` against core mechanisms,
+coefficients and independent predictions, locked to `11692bb7c61`.
+All 56 arm reports, 334 interventions and 12 scorecards agree. In
+particular, 514/622 SU prices depend on the prior: nulling the
+camping coefficient makes the whole fold zero. Parameters within
+10⁻⁵ box-width of a bound reproduce exactly. `tools/codex_review_common.py
+8ac4c8e47ea f3cd486b7e1 --locked` separately confirms equal byte
+widths but still 50 mixed R2 subtype omissions (round 102). These do
+not affect byte-based prices. Scores compare the same **test** rows
+and local reference/floor, not the same training frames.
+
+**[D]** One vote per (arch,M,N,K,batch). First take median absolute
+log error within each problem, then median across problems. ρ below
+compares within-problem median predicted and measured log ratios, not
+ordering of choices within a menu. Brackets are the range on removing
+each problem once, not intervals for future data.
+
+| Cases / problems | Independent ρ [range], error | Core structure ρ [range], error | Zero error |
+|---|---|---|---:|
+| Removal 234 / 50 | .674 [.654,.709], .03192 | .559 [.532,.592], .01812 | .01563 |
+| Column 27 / 16 | .534 [.429,.772], .02728 | .515 [.393,.780], .00828 | .01509 |
+| Prepacked 12 / 3 | .500 [−1,1], .00709 | .500 [−1,1], .00721 | .00729 |
+| Stream + WS 61 / 34 | .310 [.244,.381], .09379 | .247 [.173,.336], .14813 | .05834 |
+
+The removal and stream **magnitude** caution survives reweighting.
+The row-level stream ρ ordering (.505 independent vs .512 core) does
+not. Column's magnitude improvement is descriptive; prepacked rank
+rests on only three problems. No refit, model selection or new timing.
