@@ -13,12 +13,13 @@ from tempfile import TemporaryDirectory
 
 from codex_graph_audit import records
 from codex_graph_bindings import bind
+from codex_graph_checks import recovery
 from codex_graph_compare import COVERAGE, SCORECARD, load_peer
 from codex_graph_evidence import OUT, check, collect, publish, table
 from codex_graph_final import common, load, observed, read_json, replay_folds, score
-from codex_graph_model import metrics, spearman
+from codex_graph_model import SUBSTITUTIONS, decisions as local_menus, folds, graph_record, metrics, spearman
 from codex_graph_overlap_score import balanced, read_plan
-from codex_graph_patterns import COLUMN, catalogue, replay_menus
+from codex_graph_patterns import COLUMN, catalogue, menu_prices, replay_menus
 from codex_graph_zeros import verify_sources
 
 
@@ -74,6 +75,62 @@ def matched(outcomes, additional=None):
         for label in ('independent', 'interval', 'core', *(additional or {}), 'zero'):
             estimates = [point[label + '_pct'] if label != 'zero' else 0 for point in panel]
             yield dict(family=family, model=label, **metrics(group, estimates), **balanced(group, estimates))
+
+
+def common_menus(samples, outcomes, prior):
+    """Compare complete menus only. Price even the fallback with the intervention's held fold."""
+    rows = collect()
+    interval, _ = read_plan(rows, interval=True)
+    scores, predictions = folds(rows)
+    original = list(local_menus(rows, scores))
+    publish(OUT / 'decisions.csv', table(original), True)
+    scales = {entry['fold']: entry['exposure'] for entry in scores
+              if entry['axis'] == 'case' and entry['model'] == 'purged'}
+    graph = graph_record(rows, predictions)
+    links = {item['compensation_edit_id']: item['id'] for item in graph['patterns']}
+    patterns = {key: links[item['id']] for item in graph['edits'] if item['id'] in links for key in item['row_keys']}
+    mids = {point['key']: point['mid'] for point in outcomes}
+    frames = defaultdict(dict)
+    for row in rows:
+        if row.key in mids:
+            frames[row.study, row.cell][row.edit] = row
+    menus = {frozenset(option['mid'] for option in menu['options']): menu
+             for menu in read_json('eval/success', SCORECARD)['menus'] if menu['arm'] == 'structure'}
+    check(len(menus) == 120, 'non-unique peer menu')
+    coefficients = {fold['fold']: {**prior, **fold['arms']['structure']['constants']}
+                    for fold in read_json('eval/folds', SCORECARD)}
+    complete, matched_counts = Counter(), Counter()
+    for line, menu in enumerate(original, 2):
+        if menu['fold'] == 'removal':
+            continue
+        frame = frames[menu['study'], menu['cell']]
+        actions = menu['ranked'].split('>')
+        if set(actions) - {'keep'} - frame.keys():
+            continue
+        complete[menu['fold']] += 1
+        mapping = {action: None if action == 'keep' else mids[frame[action].key] for action in actions}
+        peer = menus.pop(frozenset(mapping.values()), None)
+        if peer is None:
+            continue
+        role = {'column': 'col', 'both': 'both', 'optional': 'none'}[menu['requirement']]
+        check(role == peer['requirement'] and not menu['null_failed'] and not peer['null_failed'], 'eligibility')
+        names = {option['mid']: option['id'] for option in peer['options']}
+        check(names[mapping[menu['baseline']]] == 'keep', 'different fallback')
+        matched_counts[menu['fold']] += 1
+        _, prices, _, _ = menu_prices(peer, samples, coefficients[peer['fold']])
+        model_prices = dict(independent=None, interval={action: interval[frame[action].key] if key else 0
+                                                       for action, key in mapping.items()},
+                            core={action: prices[names[key]] for action, key in mapping.items()})
+        for model, estimates in model_prices.items():
+            ranking = None
+            if estimates:
+                allowed = SUBSTITUTIONS[menu['requirement']]
+                ranking = sorted(((arm, estimates[arm]) for arm in allowed if arm in actions), key=lambda pair: pair[1])
+            card = recovery(menu, frame, scales[menu['fold']], patterns, ranking=ranking)
+            yield dict(decision_line=line, family=menu['fold'], context=menu['context'], model=model,
+                       core_fold=peer['fold'], mids=';'.join(sorted(key for key in mapping.values() if key)), **card)
+    check(complete == {'column': 27, 'remap': 6, 'stream': 45}, 'complete independent frames')
+    check(matched_counts == {'column': 23, 'remap': 6, 'stream': 29}, 'identical menus')
 
 
 def guard_witnesses(core, samples):
@@ -134,8 +191,10 @@ def main():
         menus = replay_menus(core, samples, SCORECARD)
         decisions(SCORECARD)
         guard_witnesses(core, samples)
+        paired = list(common_menus(samples, outcomes, prior))
     publish(OUT / 'scorecard-core.csv', table(cards), args.check)
     publish(OUT / 'scorecard-common.csv', table(list(matched(outcomes))), args.check)
+    publish(OUT / 'scorecard-menus.csv', table(paired), args.check)
     print(len(samples), 'ledger rows;', len(results), 'fold arms;', len(menus), 'menus;', len(outcomes), 'aligned')
 
 

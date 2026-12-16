@@ -2019,3 +2019,41 @@ incorrectly calls the host patch handoff-only: `423a131c1c6` and merged
 `0b9ed7ad655` have identical `../projects/hipblaslt/tensilelite/src/ContractionSolution.cpp`
 (blob `fbfd355ac9a`) and `../projects/hipblaslt/clients/tests/src/row_uniformity_gtest.cpp`
 (`c4c880b1281`). The grouped fix is included.
+
+### Like-for-like recovery decisions at ba543d92523 [10:19 review]
+
+**Can we compare the two models on actual repairs?** Yes, on fewer menus.
+`tools/codex_graph_scorecard.py:common_menus` takes all 344 independent
+non-repeat menus. On 78 every measured arm is among the 333 aligned rows.
+Exactly **58** have a peer menu with identical MIDs, fallback and requirement:
+23 column, six prepacked and 29 optional assignment. The other 20 are four
+environment overrides, four isolated S/Q decisions, and 12 gfx950 menus
+whose additional hybrid arm is not on the peer's binary SK3 menu
+(`ba543d92523:tools/graph_core_eval.py:MENU_SPEC,build_menus`). No arm was
+dropped to make menus match. This number 58 is unrelated to the peer's
+count of resolved opportunities. No failed nulls enter.
+
+**Rule:** compare structure-only rankings, not deployment policies. Even
+the fallback is priced with the intervention's held fold (**not** by
+looking up its individual removal-fold price). Apply `tools/codex_graph_checks.py:recovery`
+to all three price sets: minimum latency, same tie order, exact ties ineligible
+for a hit. Use the independent observed prices, >1 pp opportunity over the
+fallback, unique measured best, and ±1 pp on the arm and paired or normalized
+increment. This deliberately differs from core's 1 pp switch policy and
+.05 pp tie tolerance. For optional assignment the two prices coincide.
+No catalogue expansion or per-call packs. The 18 identities or already-safe
+flips supply 16 opportunities, the 40 active menus **14** (one axis repair,
+six layout, seven assignment). `graph/codex/scorecard-menus.csv:2`:
+
+| Model | Active offers / harms >1 pp | Unique active best | Arm priced | Both priced | Both priced on controls |
+|---|---:|---:|---:|---:|---:|
+| Original independent | 22 / 8 | 10 / 14 | 2 | 1 | 1 / 16 |
+| Later interval | 21 / 8 | 9 / 14 | 4 | 2 | 0 / 16 |
+| Core structure | 19 / 6 | 5 / 14 | 0 | 0 | 4 / 16 |
+
+All six core prepacked minima are tied. Its one ranked axis win is not
+priced; three other axis offers harm. Counting controls would reverse the
+joint-price comparison. Both independent arms price static gfx942:42, and
+only interval also prices the prepacked gate128 panel (`scorecard-menus.csv:50,51,81`).
+This subset makes the two successes comparable, not stronger: it is the
+same historical evidence, not independent validation or generalization.

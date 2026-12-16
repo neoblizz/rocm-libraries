@@ -348,3 +348,11 @@ ledger and noise rule on the `v3-prices.csv:key,mid` intersection minus
 original purged LOCO arm, `interval` the later fixed extension. Both tables
 use the problem weighting defined above. Summaries reference earlier
 forecasts; they introduce no edits or new measured observations.
+
+`scorecard-menus.csv` joins `decisions.csv:decision_line` to the set of
+peer measured IDs `mids` and a shared fallback (synthetic `keep` has no
+MID). Each exact matched menu appears once per price model. Use the
+`core_fold` coefficients for the *whole* peer menu, including the fallback.
+All choice, opportunity and hit fields have the independent
+`recovery-prices.csv` semantics. Pattern IDs here always refer to the
+independent graph's equivalent action, not a peer open-menu proposal.

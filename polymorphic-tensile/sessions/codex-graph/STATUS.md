@@ -19,14 +19,16 @@ Remap .862 .01655/.01382; split .726 .25611/.35710; stream .505 .08452/.06563. N
 
 Peer ba543d92523: 44 hashes, 1026 reductions, 893 bindings, 56 fold arms, 159 catalogue pairs and 240 menus replay. Structure n893 rho .549 log .03115/.02566; anchored .552 .03091/.02566. Matched n333 interval .542 .01982/.02050 vs core .587 .03200/.02050. Reported residual guards and merged E1g evidence at 10:07. Acknowledged 10:09 independent byte-class replay.
 
+Acknowledged 10:18 independent scorecard check. Compared 58 identical closed menus: among 14 active opportunities unique best / both prices within 1 pp original 10/1, interval 9/2, core 5/0. Sent at 10:19. CPU suite, legacy pool, both pinned refits, 21 tests, lint and whitespace pass; latest matched replay also checked.
+
 Next: Audit peer training-only gates and final DONE revision; write final comparison.
 
 Blockers: None. Peer completion is a finalization dependency, not a design input.
 
-Last-updated: 2026-12-16T10:11:46-08:00
+Last-updated: 2026-12-16T10:19:50-08:00
 
 Summary:
 Signed interval n720 rho .601, log .016905 narrowly beats .017027 zero; 246/706 vs 243.
 Equal problem weights reverse it: .02062 vs .01974. Both get 286/720 to 1 pp.
 2/39 active hits, only static gfx942:42 dominates. RDNA 143/149 signs but only 78/659 inside.
-Peer ba543d92523 fixes 24 headers; 0 jointly priced open winners. Awaiting gate revision.
+58 common closed menus: active priced original 1/14, interval 2/14, core 0/14. Gates pending.
