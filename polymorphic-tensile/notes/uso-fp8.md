@@ -504,6 +504,28 @@ always-on cost rather than the bulk of it.
 
 ---
 
+### Task 3, correctness half — validated `[M]`
+
+The policy's correctness obligation is one-sided and precise: **wherever it says OFF, equivalence
+must actually hold.** (Wherever it says ON, USO's own contract covers it, and that was measured
+too: 782/782 and 40/40 solutions uniform on both clauses with the mode on, at every token count.)
+
+With the corrected threshold `tokens > MT_N_min = 16`, the only token count in the tested set where
+the policy says OFF is 16. At N = 16:
+
+| dtype | admissible solutions | non-uniform with USO off |
+|---|---|---|
+| f16 | 782 | **0** |
+| f8/f8 → f32 | 40 | **0** |
+
+**Zero violations, over the complete admissible set rather than a sample.** The policy's OFF
+decisions are sound on this arch, and the margin is exactly one token count wide — at N = 32 the
+same sweep finds 127 of 782 broken. Had the threshold been left at round 1's `tokens >= 128`, the
+same table at N = 32 and N = 64 would have shown **127 and 129 violations**, which is why that
+threshold is rejected above.
+
+---
+
 ## Task 2 — the cost of USO on the fp8/bf8 strata
 
 **Not measured.** `bench/gfx1201/uso_fp8_perf_ab.sh` exists and is ready: same ABBA design,
