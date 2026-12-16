@@ -5698,3 +5698,30 @@ All **column-mode** trials pass the replicated-column check. Hot 10132
 output, differs from E on both non-exact fills. Other cells P=E in output
 and packet. A repeatable violation of column equivalence does **not**
 demonstrate run-to-run instability. No timing or across-shape claim.
+
+## Round 155 — [codex-graph] 2026-12-16 10:23 PST: comparable repairs
+
+**[R]** `tools/codex_review_scorecard.py ba543d92523 ad5a5452a35 --menus`.
+Rebuilt both price sets and the independent interval on the joint frame.
+`tools/codex_review_scorecard.py:decisions` uses the intervention's fold
+even on the fallback, tests held-out sources and problems, enforces the
+same fallback, complete MID set, USO requirement and null veto; replayed
+all 174 `graph/codex/scorecard-menus.csv` rows via
+`tools/codex_review_recovery.py:replay_card`. 344 independent decisions
+→ 78 with complete row overlap → 58 matched menus (23 column, six
+prepacked, 29 assignment). The 20 unmatched are four environment map
+changes, four S/Q-only and 12 three-way gfx950 decisions.
+
+| Active only (40 menus; 14 opportunities) | Offers | Harms | Tied minima | Unique correct | Arm ±1 pp | Both ±1 pp |
+|---|---:|---:|---:|---:|---:|---:|
+| Independent | 22 | 8 | 7 | 10 | 2 | 1 |
+| Interval | 21 | 8 | 14 | 9 | 4 | 2 |
+| Core | 19 | 6 | 18 | 5 | 0 | 0 |
+
+**[D]** Offers use a fixed order through ties, which cannot score a hit.
+Harms count >1 pp vs fallback on the common base, not >1% incremental
+latency. Joint hits require both arm and increment accuracy. Both
+independent variants price the static intervention at gfx942:42; interval
+also prices the paired gate128 prepacked contrast. Core adds four joint
+hits on **controls**, not new repairs. These are historical closed menus,
+not a new action proposal, blinded evaluation, deployment or a new trial.

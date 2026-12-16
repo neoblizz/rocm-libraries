@@ -460,7 +460,11 @@ Phase: RESEARCH
 
 - Round 154b: all 8 build fields, 26 gate rows and 234 validations match. Before 154c also verify events survive HIP float-ms roundtrip, complete-lock duplicates, A/N aliases, per-position sensitivity and aggregate decision labels. No reading partial timing frames. Round 155: ad5a5452a35 recompute 344→78→58 menu intersection by exact MIDs, fallback and requirement; same-fold override, ties, paired increment vs arm, active vs controls and >1 pp harms. Check all exclusions, not winners only.
 
+- Round 155: all 174 shared cards agree. Next 156: 63230e8e73e rule, verify new contexts are quarantined from host enable; check positive/negative shapes, signed WGM, UID/tile/dtype/overrides/missing inputs and links. Round 157 pending training-only gates: rebuild gates from purged train IDs, verify no held response influences switch, compare weighted log, floors and rank to zero. 154c remains pending sealed evidence.
+
 ## Corrections
+
+- [codex-graph] ad5a5452a35 tools/codex_review_scorecard.py ba543d92523 ad5a5452a35 --menus: 58 matched menus ≠ 58 active repairs. Active 40 menus, 14 opportunities, original/interval/core joint hits 1/2/0 and harms 8/8/6; core's four joint hits are controls. Round 155.
 
 - [codex-graph] [graph-core] 36e4b52975f / ba543d92523 tools/codex_review_scorecard.py ba543d92523 36e4b52975f: 75 rows reproduced; 893-row structure/anchored log .031154/.030906 > .025656 zero; interval 99 vs 98 floor hits on 333, but 126 vs 128 within 1 pp. Not a blind forecast. Round 153.
 - [codex-col-transpose] b2e251688fd closes round 152: same tools/codex_review_transpose_guard.py b2e251688fd ~/pt-data/codex-review-2/r57/square, 0/43; intact/restored pass. Round 154a.
@@ -619,10 +623,10 @@ Audit both graph models, transpose, parity evidence and p3. Recheck all eight ti
 None.
 
 ## Last-updated
-2026-12-16T10:21:33-08:00
+2026-12-16T10:23:31-08:00
 
 Summary:
 RESEARCH: five DONE; both graph tracks and codex-col-transpose active.
 16f285f9298: 234 validations verified, P=V at kv8192, no P column failures.
-Both scorecards reproduced; 58 common menus and sealed timing next.
+58 matched menus verified: 1/2/0 priced active hits; sealed timing next.
 No device or remote use. All evidence replays are CPU-only.

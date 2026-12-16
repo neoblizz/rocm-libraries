@@ -2,19 +2,20 @@
 """Usage: codex_review_scorecard.py ba543d92523 36e4b52975f. Replay the locked panels, no refits."""
 
 import argparse
-from collections import defaultdict
+from collections import Counter, defaultdict
 from contextlib import redirect_stdout
 import io
 from math import expm1, log1p
 from statistics import median
 
 from codex_review_corefolds import load
-from codex_review_corev3 import ARMS, Snapshot, audit, require
+from codex_review_corev3 import ARMS, Snapshot, audit, keyed, require, strict_json
 from codex_review_cross import compare, rank
 from codex_review_envelope import plan
-from codex_review_folds import indexed
-from codex_review_graphrows import match
-from codex_review_overlap_scores import statistics
+from codex_review_folds import contrast, folds, indexed, shape
+from codex_review_graphrows import PREFIX, exact, match
+from codex_review_overlap_scores import context_of, statistics
+from codex_review_recovery import links, opportunities, replay_card
 
 
 def core_summary(peer, rows, held):
@@ -84,15 +85,84 @@ def common_summary(peer, rows, held):
                   round(result['within_noise'] * len(members)), round(result['within_1pp'] * len(members)),
                   'vs zero', result['better'], result['equal'], result['worse'])
     require(not expected, 'extra common scores')
+    return {key: panel[key]['mid'] for key in cases['all']}, data, observed, interval
+
+
+def decisions(core, peer, rows, prior, binding, data, observed, interval):
+    terms = {key: contrast(row) for key, row in data.items() if row['scope'] in ('test', 'control', 'intent')
+             or (row['scope'] in ('history', 'repeat') and row['alternative_mt'])}
+    replay = {}
+    with redirect_stdout(io.StringIO()):
+        scales = folds(peer, data, observed, terms, replay)
+    coefficients = keyed(strict_json(core, 'folds'), 'fold')
+    full = [menu for menu in strict_json(core, 'success')['menus'] if menu['arm'] == 'structure']
+    available = {frozenset(arm['mid'] for arm in menu['options']): menu for menu in full}
+    require(len(available) == len(full) == 120, 'core menu inventory')
+    expected = dict(opportunities(data))
+    results = indexed(peer, 'scorecard-menus', 'decision_line model')
+    patterns = links(peer)
+    counts, missed = Counter(), Counter()
+    profiles = defaultdict(Counter)
+    for line, saved in peer.csv(PREFIX + 'decisions.csv').items():
+        family, study, cell, requirement = (saved[key] for key in ('fold', 'study', 'cell', 'requirement'))
+        arms = expected.pop((family, study, cell, requirement, frozenset(saved['ranked'].split('>'))))
+        require(saved['baseline'] == arms[0] and len(arms) == len(saved['ranked'].split('>')), line)
+        if family == 'removal':
+            continue
+        counts['frames'] += 1
+        keys = {arm: f'{study}/{cell}/{arm}' for arm in arms if arm != 'keep'}
+        if set(keys.values()) - binding.keys():
+            continue
+        counts['complete'] += 1
+        mids = {arm: binding[key] for arm, key in keys.items()}
+        mapping = frozenset(mids.get(arm) for arm in arms)
+        require(len(arms) == len(mapping), line)
+        reference = available.pop(mapping, None)
+        if reference is None:
+            missed[family, study, tuple(arms)] += 1
+            continue
+        context = context_of(data[keys[arms[1]]], arms)
+        exact(saved, context=context, null_failed=False)
+        require(not reference['null_failed'] and not reference['contaminated'], line)
+        require(reference['requirement'] == {'column': 'col', 'both': 'both', 'optional': 'none'}[requirement], line)
+        require(reference['options'][0]['id'] == 'keep' and reference['options'][0]['mid'] == mids.get(arms[0]), line)
+        require(len({(shape(data[key]), data[key]['pin']) for key in keys.values()}) == 1, line)
+        _, train = replay['case', family]
+        for key in keys.values():
+            require(all(data[key]['source'] != data[fit]['source'] and shape(data[key]) != shape(data[fit])
+                        for fit in train), key)
+        fold = 'LOCO:' + reference['family']
+        require(reference['fold'] == fold, line)
+        constants = prior | coefficients[fold,]['arms']['structure']['constants']
+        estimates = {keys[arm]: 100 * expm1(rows[mid]['price'](constants, 'structure')) for arm, mid in mids.items()}
+        counts[family] += 1
+        for label, vector in [('core', estimates), ('independent', None), ('interval', interval)]:
+            report = results.pop(f'{line}/{label}')
+            exact(report, family=family, context=context, core_fold=fold, mids=';'.join(sorted(mids.values())))
+            flags, active, measured, prediction = replay_card(report, arms, keys, patterns, data, observed, terms,
+                                                             scales[family], fixed=vector)
+            profiles[label, active].update(menus=1, ties=report['tie'] == 'True', **flags)
+            if flags['active_hits']:
+                print('active joint hit', label, line, cell, report['choice'], report['increment'],
+                      round(prediction, 5), round(measured, 5))
+    require(not expected and not results and counts == {'frames': 344, 'complete': 78, 'column': 23,
+                                                      'remap': 6, 'stream': 29}, counts)
+    print('matched', dict(counts), 'excluded', dict(missed))
+    for label, tally in sorted(profiles.items()):
+        print('decisions', *label, dict(tally))
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('core')
     parser.add_argument('peer')
+    parser.add_argument('--menus', action='store_true', help='compare only the complete exact menu intersection')
     args = parser.parse_args()
     core, peer = Snapshot(args.core), Snapshot(args.peer)
     with load(core) as model:
         rows, held = audit(core, model)
+        prior = model.load_constants(None)
     core_summary(peer, rows, held)
-    common_summary(peer, rows, held)
+    intersection = common_summary(peer, rows, held)
+    if args.menus:
+        decisions(core, peer, rows, prior, *intersection)
