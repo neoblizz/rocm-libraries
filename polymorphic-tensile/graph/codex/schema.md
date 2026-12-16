@@ -76,6 +76,29 @@ guard choice, repeated on every row of a menu. Count one per `(study,cell)`.
 External revision and physical lines are recorded per row; do not add these
 to the fitted ledger or count the graph and the source as separate trials.
 
+## Concrete overlay crosswalk
+
+`a5dd3377f7b:graph/graph-v2.json` (`polymorphic-tensile/graph-v2/1`) calls
+the edge endpoints `src,dst`, classification `kind`, and performance `perf`.
+Independent names are local; use the following **concept** joins. Never import
+our constants as calibrated canonical coefficients.
+
+| Independent ID(s) | V2 ID or relationship |
+|---|---|
+| StaggerU, StaggerUMapping, strideShift, GlobalSplitU, GlobalSplitUCoalesced | same IDs; v2 `runtime_arg` takes precedence over parameter categorization |
+| USO, StripA, PanelPitchA, StreamK, WorkQueueStealing, K_START_SPREAD | same IDs, even where feature vs tunable classification differs |
+| DepthU, MacroTile0, MacroTile1, WorkAssignment | look up the corresponding base parameter, not a new optimized kernel |
+| PitchB, Pack, DynamicWorkQueue | PanelPitchB; PACKING_COST / PREPACKED_WEIGHTS; WorkAssignment value, not an additional stealing arm |
+| Extent, K, Dtype, CU, Grid | N_out / tokens / batch; Ksize; dtype_bpe; cu_count; proposed workers, not a CU count |
+| Coincidence, Reuse, Locality | CHANNEL_DIVERSITY → CHANNEL_CAMPING; SHARED_OPERAND_REUSE; WG_CHANNEL_SPAN → WG_SPAN_PENALTY. Related paths, **different formulas** |
+| Traffic, Critical, Tickets, Latency | PACKING_COST or REDUCTION_TRAFFIC; TAIL_WAVE_FILL with PARTIAL_TILE_FIXUP; QUEUE_ATOMIC; TIME |
+| edges `clamp`, `driver`, `pitchA`, `strip`, `split` | `clamp:USO1->StaggerU`, `sub:StaggerUMapping(free0)~StaggerU` (column direction only), `sub:PanelPitchA~StaggerU`, `sub:StripA~StaggerU`, `sub:SummationSplit~StaggerU` |
+| edges `tail`, `steal` | `sub:StreamK~GlobalSplitU`, `sub:WorkQueueStealing~StaticGrid` as conceptual links only. The independent increment uses **queue**, not StaticGrid, as baseline |
+
+For other components follow `node_ids` and the cost path. There is no exact
+one-to-one correspondence for critical bytes, stall exposure or strip layout.
+V2's `sub:KernelSubstitution~StaggerU` has **no admissible analogue** here.
+
 ## Version history
 
 `codex.delta/1` (2026-12-16) replaces the unversioned catalogue at

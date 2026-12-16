@@ -441,3 +441,78 @@ in the primary panel; the separate conversion window gives +0.415% prepacked,
 estimated **309** device reuses are to clear **1.01× stagger-on**, not to
 beat stagger-on. There is no finite strict break-even in that cost window
 (`notes/codex-remap-r2.md:652,669,681`).
+
+## Adversarial review: first graph-core commit
+
+**Scope.** Snapshot `a5dd3377f7b` (committed branch object, inspected via
+`git show` after the remote fetch; not the final model). I appended a dated
+“Codex graph review” at 07:06 PST to the peer's steering file, verifying the
+old byte prefix was intact. All peer file and measurement IDs here refer to
+this snapshot. These observations distinguish reproducible arithmetic from
+valid interpretation, not intent or the final disposition of corrections.
+
+**Independent replay.** `python3 tools/codex_graph_audit.py --check` uses Git
+objects, not the peer reducer. `graph/codex/core-replay.csv:2` reproduces **857
+of 857** latency deltas within 0.00051 pp (three-decimal rounding). This checks
+cited rows, not data that were never saved. For R2 and E2 it reads the
+committed summaries. For the 30 C/A, R/C and R/A imports it reduces the raw
+mirrored slots at `c6ed3a616b3:data/codex_col_ring_gfx1201*.json:cells`,
+not the formatted note percentages. Noise comparisons are only on rows
+where the source supplies them. Flags overlap; some mark correctly tagged
+controls, not errors. E3's 23 add-stagger deltas are valid **in their stated
+direction**; invert the ratio for a removal-only comparison. R2 COL uses
+`delta_pol` correctly. No arithmetic sign error found in the source replay.
+
+**Corrections sent.**
+
+* **Opposite split starts.** At `tools/graph_core.py:_split_offsets_k,split_phases,mechanism_state`,
+  GSUC=0 and 1 are reversed, and the helper passes `1` instead of `bpe`.
+  `../projects/hipblaslt/tensilelite/tensilelite/Components/GSU.py:436`
+  branches to the accumulated offset when GSUC=1. With f16 DU64 g4, K14336
+  or 18944, period 4096 and granule 256, the expected class counts are **2,4**
+  (interleaved then contiguous); observed peer state **4,2**, helper **4,1**.
+  Use one offset helper, including quotient and remainder for uneven splits.
+* **A erased by B.** `tools/graph_core.py:apply_edit,mechanism_state` write
+  both pitches to `layoutA`. For m0367 gate128, prior predictions are +30.22%
+  for clamp, +0.27% for A, **+30.22% for A+B**: the latter overwrites A and
+  becomes natural layout. Use distinct fields. `tools/graph_core_ingest.py:src_remap_blocks`
+  reads only `bench`, not 12 observed combined conversions; q128 null failures
+  affect m0371–373 and m0383–385. `src_remap_r1` pools 96- and 384-launch
+  rounds (four affected references); never impute a missing clamp in a
+  confirmation. The graph must price the actual layout contract.
+* **Coverage.** `src_graph_delta` drops 8/15 heuristic shapes, 24 contrasts
+  (`bench/gfx1201/results/graph_delta_ab_summary_gfx1201.csv:2,12,31`).
+  The alternative `uso_col_args_heur` base join is a proxy, not proof of the
+  original timing packet. Retain coverage or label missing geometry.
+  `src_uso_col` uses STRICT when available but reverts to all retained slots
+  on ten zero-STRICT rows. Compare fixed frames. `src_graph_edit_v2` calls
+  m0800/804/807/826 substitutions although the pin and symbol do not change.
+  `src_ws` should validate JSON structures, not evaluate a string as code.
+* **Wrong byte regimes.** Comparing both operand widths to the typed frozen
+  rows (`tools/codex_graph_evidence.py:stream_regime`) gives 20 P2 and 6 WS
+  mismatches. Eleven P2 rows have workspace width other than 4; e.g. m0389/390
+  are double-complex, not f32. `tools/graph_core_ingest.py:src_streamk,src_ws`
+  infer dtype from names or hard-code fp8. In `src_e2`, 13 I8II and 2 D
+  inputs become half. Use typed fields, not a guessed fallback. Keep the
+  eight invalid/unvalidated P2 rows out of scoring and the two grid changes
+  out of recovery. The initial static model does reproduce all 59 **planned**
+  grids, not necessarily the realized ones.
+* **Measured anchor vs structure.** With peer priors, construct each base by
+  applying `base_edit` to `tools/graph_core_ingest.py:row_cell`, then compare
+  `tools/graph_core.py:predict` with and without `base_us`. All 12 option-B
+  prices change (m0339 +20.369% → +18.820%). This is a measured covariate,
+  not the edit label itself. Exclude it from structure-only evaluation or
+  report a separate anchored arm. `Sink.add:cell_key` includes dtype and pin
+  but not batch; purging only this key cannot ensure disjoint problems.
+* **Proposal semantics.** `tools/graph_core.py:compensate` reports zero
+  recovery whenever trigger price is zero even if compensation is nonzero.
+  Include keep/clamp, apply requirement and capability gates before ranking,
+  and distinguish percentage points from ratios. `streamk_delta,predict`
+  return identical queue and stealing prices on all four WS cells at prior
+  settings (increment 0). That is not evidence for a priced stealing path.
+  A held-out label is not an unseen compensation: candidates are already
+  named in `candidate_compensations`. Test lookup and price separately.
+
+The matched phase-3 S/Q subset is 22 rows after grid filtering (ρ .699,
+median absolute log .01057, no guarded incremental win). This agrees with
+the separate check at `c2de506536f:tools/codex_review_graphp3.py`.
