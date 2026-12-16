@@ -2371,3 +2371,51 @@ uses `bench/gfx1201/results/` at `4c9fb1784e3`, numerators in removal order:
 `graph/edits/codex-review-2-baselines.json` is a provenance annotation,
 not another observation. `tools/codex_review_baselines.py:historical` is
 the only check here that requires the unpublished candidate data.
+
+## Round 56 — [feature-enable-p3] 2026-12-16 06:36 PST: what v6 actually binds
+
+Predeclared at `62d45924fe3`. **[R]** `f8e5a991eba`, using the compiled
+MI300X identities from round 54 and the same mocked producer as round 37.
+See `tools/codex_review_anchor.py:challenge,trials`. Positive one-cell
+control: 32 ordered slots with synthetic A/B/Q/S times 100/85/80/60 µs,
+real discovery/probe/validation text and bindings. S/Q −25%, S enabled.
+Modified memory copies and temporary files only. Expected exit 1:
+
+```bash
+root="$HOME/pt-data/codex-review-2"
+python3 -B polymorphic-tensile/tools/codex_review_anchor.py f8e5a991eba "$root/r22" "$root/r54/ids942.csv"
+```
+
+**[V/R]** 19/25 variants retain the S recommendation. Split them by
+the evidence needed, not 19 claims of production corruption. Paths below
+are in `tools/feature_enable_p2.py` at the reviewed commit:
+
+* **Seven direct record contradictions.** `_log_sections:587` ignores
+  failure text before the first section. `_bind_log:780` replays the
+  discovery *listing*, not its problem row: deleting the row or changing
+  only its K passes. An extra failure line under the last accepted timing
+  header passes. `_SUMMARY_META:684` omits `ideal`, `forceDPOnly` and
+  `source`: each contradictory copy passes despite raw summary checks.
+* **Nine external/protocol cases.** `_cell_problem:648` explicitly prefers
+  embedded args even when the supplied `--cells` disagrees on K, transpose,
+  input type or swizzle. A coordinated change to all A-type rows and the
+  embedded args also passes with unchanged external arguments.
+  `cmd_analyze:1068` accepts an extra conflicting frozen row preceding the
+  correct row (last key wins) and a wrong frozen architecture.
+  `_guard_version:614` accepts v999 and v0006 by numeric lower bound. This
+  last pair is a protocol-version policy gap, not a reproduced bad timing.
+* **Three coordinated bindings.** Replace A UID or S UID throughout the
+  transcript, meta and slots with a different valid UID from the same
+  build, or rebind S's index throughout to 13. The log remains internally
+  consistent and still enables S. These need a separate compiled map or
+  pinned evidence digest; more comparisons *within* the log won't suffice.
+* No S selection on the other six (including missing all validations,
+  universal size skip, validation order, wrong embedded K). The new
+  negatives do **not** reverse round 51's fixes or round 54's successful
+  checks of the archived real records.
+
+Graph interpretation: the eligibility edge to `cell_enable` must be a
+conjunction of the independent edit identity, complete declared problem,
+validated observed path and frame, **before** applying performance edges.
+On contradiction the predicted action is refusal, not a zero-latency gain.
+Sent the reproducer and boundary distinctions to the owner.
