@@ -857,6 +857,10 @@ def crashed_call(path):
 
 
 MANIFEST = os.path.join(PT, "data", "graph_mag_split_raw_manifest.txt")
+# codex-review-3 R46: pinned outside the chain (committed in 6a80d3a64f0), so that changing a
+# raw file and rewriting the manifest, the cells and their receipt together is refused.
+MANIFEST_SHA = "5293b8ecda9c305585fa392c7b9df0218a5b1e3eac94b4662196edde1de843b9"
+PRIMARY_OPTS = {"stat": "mean", "s2": False, "reduction": "pct"}     # 5.4 / amendment S3
 
 
 def manifest_text(raw):
@@ -869,6 +873,9 @@ def check_manifest(raw):
     after acquisition and before any delta)."""
     if not os.path.exists(MANIFEST):
         raise Refused("no committed raw manifest")
+    if sha256(MANIFEST) != MANIFEST_SHA:
+        raise Refused(f"{os.path.relpath(MANIFEST, PT)} is not the committed manifest "
+                      f"(sha256 {MANIFEST_SHA[:16]}...)")
     if manifest_text(raw) != open(MANIFEST).read():
         raise Refused(f"raw files differ from {os.path.relpath(MANIFEST, PT)}")
 
@@ -975,8 +982,18 @@ def load_cells(path, raw):
     """Amendment S3: score only a cells file that the reader regenerates byte for byte from the
     manifest-pinned raw files with its recorded options, one row per (problem, arm)."""
     side = json.load(open(path + ".json"))
-    o = side["options"]
-    if set(o) != {"stat", "s2", "reduction"} or side["cells"]["sha256"] != sha256(path):
+    o = side.get("options") if isinstance(side, dict) else None
+    if not isinstance(o, dict) or set(side) != {"options", "manifest", "cells"} or \
+            set(o) != {"stat", "s2", "reduction"}:
+        raise Refused("cells sidecar is not an options/manifest/cells record")
+    # codex-review-3 R46: exact types and both full bindings, not just the cells digest
+    if o["stat"] not in ("mean", "median") or type(o["s2"]) is not bool or \
+            o["reduction"] not in ("pct", "log") or type(o["stat"]) is not str or \
+            type(o["reduction"]) is not str:
+        raise Refused(f"cells sidecar options {o} are not of the cells command")
+    if side["manifest"] != {"path": os.path.relpath(MANIFEST, PT), "sha256": MANIFEST_SHA}:
+        raise Refused("cells sidecar does not bind the committed raw manifest")
+    if side["cells"] != {"path": os.path.relpath(path, PT), "sha256": sha256(path)}:
         raise Refused("cells sidecar does not describe this file")
     text = cells_text(cells_table(raw, o["stat"], o["s2"], o["reduction"]))
     if text != open(path).read():
@@ -1265,8 +1282,22 @@ def fit_split(rows, k0, model):
     return k, float(best.cost), info
 
 
-def choose_model(score_json):
-    sc = json.load(open(score_json))["arms"]
+SCORE_SHA = "2978e9ee0c81f9b71ce15e8696aef1cc27b122d0b495be51c51daecbcc5f8ec2"   # 07645f67d7e
+
+
+def choose_model(score_json, cells):
+    """5.5's E0/E1 choice, read from the primary score only (codex-review-3 R46): the score file
+    is the one published in 07645f67d7e (pinned outside the chain) and it must bind the primary
+    cells file being fitted, with the primary options."""
+    if sha256(score_json) != SCORE_SHA:
+        raise Refused(f"{score_json} is not the published primary score "
+                      f"(sha256 {SCORE_SHA[:16]}...)")
+    full = json.load(open(score_json))
+    if full["cells"] != {"path": os.path.relpath(cells, PT), "sha256": sha256(cells),
+                         "options": PRIMARY_OPTS} or \
+            full["manifest"] != {"path": os.path.relpath(MANIFEST, PT), "sha256": MANIFEST_SHA}:
+        raise Refused("the primary score does not bind these cells and the committed manifest")
+    sc = full["arms"]
     wins = [sc[f"anchored/{kn}/E1"]["split"]["med_abs_log"]
             < sc[f"anchored/{kn}/E0"]["split"]["med_abs_log"]
             for kn in ("phase1_calibrated", "id_triple")]
@@ -1371,8 +1402,10 @@ def fit_record(a, model, rows, opts, bv):
 
 
 def cmd_fit(a):
-    model = choose_model(a.score)
     rows, opts = load_cells(a.cells, a.raw)
+    if opts != PRIMARY_OPTS:                     # codex-review-3 R46: never a sensitivity panel
+        raise Refused(f"5.6 fits the primary cells only, not options {opts}")
+    model = choose_model(a.score, a.cells)
     res, _ = fit_record(a, model, rows, opts, base_vectors())
     for arm, f in res["arms"].items():
         print(f"[{arm}/{model}] {({n: round(v, 4) for n, v in f['constants'].items()})} "
@@ -1411,6 +1444,8 @@ def cmd_fit_folds(a):
     if sha256(a.cells) != pub["cells"]["sha256"] or sha256(a.score) != pub["score"]["sha256"]:
         raise Refused("published fit inputs changed")
     rows, opts = load_cells(a.cells, a.raw)
+    if opts != PRIMARY_OPTS or choose_model(a.score, a.cells) != pub["model"]:
+        raise Refused("published fit is not the primary-cell fit with the score's model")
     res, folds = fit_record(a, pub["model"], rows, opts, base_vectors())
     res["code_commit"] = pub["code_commit"]
     if json.loads(json.dumps(res)) != pub:
@@ -1437,6 +1472,8 @@ def cmd_choice_check(a):
     comparison repeated on the purged section-2 LOCO:option_b anchored vector with the split
     constants at their priors (graph_core priors), so that no in-sample background enters."""
     rows, opts = load_cells(a.cells, a.raw)
+    if opts != PRIMARY_OPTS:
+        raise Refused(f"the choice check uses the primary cells only, not options {opts}")
     k0, _ = base_vectors()["anchored"]
     xs = split_rows(rows, "anchored")
     out = {"vector": "section-2 LOCO:option_b anchored fold, split constants at priors",
@@ -1498,40 +1535,83 @@ def cmd_heldout_freeze(a):
     return 0
 
 
+HELDOUT_EDIT_SHA = "7b57c5a3a4178531d568ab810a2837f68f64f5077c6711e95d39976a79ad9560"  # 07645f67d7e
+HELDOUT_COLS = ["mid", "problem", "split_anchored_pct", "split_structure_pct"]
+
+
+def frozen_heldout(pred, rows):
+    """codex-review-3 R46/R47: the frozen 5.6 prices as published.  The held-out edit record is
+    the one committed in 07645f67d7e (pinned outside the chain); the predictions file matches
+    its digest, path and receipt; the raw file has exactly the frozen columns and 12 rows with
+    unique mids that are the usable option_b rows, and every row names that evaluation row's
+    problem.  Only then a dict, keyed by mid."""
+    if sha256(HELDOUT_EDIT) != HELDOUT_EDIT_SHA:
+        raise Refused(f"{os.path.relpath(HELDOUT_EDIT, PT)} is not the published held-out edit "
+                      f"(sha256 {HELDOUT_EDIT_SHA[:16]}...)")
+    want = json.load(open(HELDOUT_EDIT))["predictions"]
+    if want["path"] != os.path.relpath(pred, PT) or sha256(pred) != want["sha256"] or \
+            open(pred + ".sha256").read() != f"{want['sha256']}  {os.path.basename(pred)}\n":
+        raise Refused("held-out predictions differ from the frozen record")
+    with open(pred, newline="") as fh:
+        rd = csv.DictReader(fh)
+        if rd.fieldnames != HELDOUT_COLS:
+            raise Refused(f"held-out schema {rd.fieldnames} != {HELDOUT_COLS}")
+        raw = list(rd)
+    mids, prob = [r["mid"] for r in raw], {x.r["mid"]: x.prob for x in rows}
+    if len(raw) != 12 or len(set(mids)) != len(mids) or set(mids) != set(prob):
+        raise Refused("held-out rows are not the 12 usable option_b rows, once each")
+    for r in raw:
+        if set(r) != set(HELDOUT_COLS) or None in r.values() or \
+                r["problem"] != prob[r["mid"]] or \
+                not all(math.isfinite(float(r[c])) for c in HELDOUT_COLS[2:]):
+            raise Refused(f"{r['mid']}: held-out row does not match its evaluation row")
+    return {r["mid"]: r for r in raw}
+
+
+def unique_mids(path, mids):
+    """{mid: row} of a pinned prediction file, refusing a duplicate of any wanted mid."""
+    got = collections.defaultdict(list)
+    for r in csv.DictReader(open(path)):
+        got[r["mid"]].append(r)
+    if any(len(got[m]) != 1 for m in mids):
+        raise Refused(f"{os.path.relpath(path, PT)}: a wanted mid is missing or repeated")
+    return {m: got[m][0] for m in mids}
+
+
 def cmd_heldout_score(a):
     import graph_mag_eval as gme
-    rec = json.load(open(HELDOUT_EDIT))
-    if sha256(a.pred) != rec["predictions"]["sha256"] or \
-            open(a.pred + ".sha256").read().split()[0] != rec["predictions"]["sha256"]:
-        raise Refused("held-out predictions differ from the frozen record")
+    rows = option_b_rows()
+    pred = frozen_heldout(a.pred, rows)
     if sha256(gme.P1) != gme.P1_SHA:
         raise Refused("phase-1 predictions are not the pinned file")
     s2p = os.path.join(PT, "graph", "eval", "graph-mag-predictions.csv")
     if sha256(s2p) not in gme.FROZEN_PREDICTIONS:
         raise Refused("section-2 predictions are not the pinned file")
-    pred = {r["mid"]: r for r in csv.DictReader(open(a.pred))}
-    s2 = {r["mid"]: r for r in csv.DictReader(open(s2p))}
-    p1 = {r["mid"]: r for r in csv.DictReader(open(gme.P1))}
-    rows = option_b_rows()
-    if {x.r["mid"] for x in rows} != set(pred) or len(pred) != 12:
-        raise Refused("held-out rows differ from the usable option_b rows")
+    mids = [x.r["mid"] for x in rows]
+    s2, p1 = unique_mids(s2p, mids), unique_mids(gme.P1, mids)
     cols = {f"split_{arm}": ("pred", f"split_{arm}_pct") for arm in FIT_ARMS}
     cols.update({f"section2_id_{arm}": ("s2", f"id_{arm}_pct") for arm in FIT_ARMS})
     cols.update({f"phase1_loco_{arm}": ("p1", f"loco_{arm}_pct") for arm in FIT_ARMS})
     src = {"pred": pred, "s2": s2, "p1": p1}
     arms = collections.defaultdict(list)
-    for x in rows:
+    for x in rows:          # quads (price, measured, mid, problem): joined by the unique mid
         m, mid = 100 * math.expm1(x.y), x.r["mid"]
         for name, (s, col) in cols.items():
-            arms[name].append((float(src[s][mid][col]), m, x.r["edit_id"], x.prob))
-        arms["zero"].append((0.0, m, x.r["edit_id"], x.prob))
+            arms[name].append((float(src[s][mid][col]), m, mid, x.prob))
+        arms["zero"].append((0.0, m, mid, x.prob))
+    by_mid = {k_: {q[2]: q[0] for q in v} for k_, v in arms.items()}
     res = {"frozen": {"path": os.path.relpath(HELDOUT_EDIT, PT), "sha256": sha256(HELDOUT_EDIT)},
            "rows": {k_: summary([(p, m) for p, m, _, _ in v]) for k_, v in arms.items()},
            "per_problem": {k_: per_problem(v) for k_, v in arms.items()},
            "by_row": [{"mid": x.r["mid"], "edit_id": x.r["edit_id"], "problem": x.prob,
                        "meas_pct": 100 * math.expm1(x.y),
-                       **{k_: [p for p, _, e, q in v if e == x.r["edit_id"] and q == x.prob][0]
-                          for k_, v in arms.items()}} for x in rows]}
+                       **{k_: by_mid[k_][x.r["mid"]] for k_ in arms}} for x in rows]}
+    # codex-review-3 R47: the summary must follow from the emitted table
+    for k_ in arms:
+        quads = [(r[k_], r["meas_pct"], r["mid"], r["problem"]) for r in res["by_row"]]
+        if summary([(p, m) for p, m, _, _ in quads]) != res["rows"][k_] or \
+                per_problem(quads) != res["per_problem"][k_]:
+            raise Refused(f"{k_}: the summary does not follow from by_row")
     with open(a.out, "w") as fh:
         json.dump(res, fh, indent=1)
         fh.write("\n")
@@ -1552,12 +1632,11 @@ def cmd_composite(a):
     scoreboard with only the 12 option_b rows replaced by the frozen 5.6 prices.  Both parts
     were frozen before their own scoring; the assembly rule was not predeclared."""
     import graph_mag_eval as gme
-    rec = json.load(open(HELDOUT_EDIT))
-    if sha256(HELDOUT) != rec["predictions"]["sha256"]:
-        raise Refused("held-out predictions differ from the frozen record")
+    split = frozen_heldout(HELDOUT, option_b_rows())       # R46: the same binding as the score
     s2p = os.path.join(PT, "graph", "eval", "graph-mag-predictions.csv")
+    if sha256(s2p) not in gme.FROZEN_PREDICTIONS:
+        raise Refused("section-2 predictions are not the pinned file")
     rows = gme.load(s2p)
-    split = {r["mid"]: r for r in csv.DictReader(open(HELDOUT))}
     hit = 0
     for r in rows:
         if r["mid"] in split:

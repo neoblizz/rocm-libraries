@@ -752,6 +752,25 @@ leaving one weight out at a time, on the section-2 LOCO:option_b vector.
   - kappa_reuse (≈ 0 in the LOCO:option_b fold);
   - the three split constants.
 
+**Readers since codex-review-3 R46 (the published numbers are unchanged).** A caller who
+rewrites a local receipt along with the data could still pass the readers. Now:
+
+- The code pins three files outside that receipt chain:
+  - the raw manifest (`5293b8ec...`, 6a80d3a64f0);
+  - the primary score (`2978e9ee...`, 07645f67d7e);
+  - the held-out edit record (`7b57c5a3...`, 07645f67d7e).
+- `load_cells` checks the sidecar's full manifest and cells bindings and the option types
+  (`s2` must be a boolean).
+- `fit`, `fit-folds` and `choice-check` refuse any cells file but the primary options. The E0/E1
+  choice reads only the pinned score, and that score must bind the cells being fitted.
+- `heldout-score` and `composite` check the raw prediction file before building a dict: the
+  schema, 12 rows, unique mids that are the usable option_b rows, and each row's exact problem.
+
+[M] After the change, every cells panel, score, fit, fold file, choice check and the composite
+regenerates byte for byte (fit and folds except `code_commit`). The reviewer's
+`codex_review_tierfaults.py --pipeline --strict` admits 0 of 22 faults (was 10 of 22) and 0 of
+the 39 probe, 31 time and 5 S2 faults.
+
 **Held-out: the 12 option_b rows** (`graph/eval/graph-mag-split-heldout-score.json`; prices
 frozen in 07645f67d7e before scoring):
 
@@ -770,6 +789,17 @@ frozen in 07645f67d7e before scoring):
   - g = 16 is about right: +134.4% vs +134.3% and +110.1% vs +106.3%.
 - codex-graph-2's split cost scores 0.044944 on these 12 rows (codex-review-3 R33), far better
   than either.
+- [F] Correction (codex-review-3 R47). Two optb_b4 problems each appear in two experiments with
+  different anchors (242.80 vs 244.21 us and 267.17 vs 268.88 us). The `by_row` table published
+  in e9a9944fe9b took the first price matching (problem, edit_id), so it printed the other
+  experiment's price for three anchored columns of m2fd9e8d811 and m8ad848399a (six fields):
+  - split anchored: 33.878433 -> 33.848604 and 22.606035 -> 22.581771;
+  - section 2: 24.876649 -> 24.792210 and 12.768723 -> 12.698726;
+  - phase-1 LOCO: 40.939386 -> 40.844086 and 13.357545 -> 13.287182.
+
+  The aggregates were computed by mid and were correct; the ranks recomputed from the corrected
+  table match them (0.861172, 0.699482, 0.720572). The report now joins by mid and refuses
+  unless its summaries follow from `by_row`. Only the report was regenerated, not the freeze.
 
 **Post hoc composite (labelled; `graph_mag_split.py composite`).** This replaces only the 12
 option_b rows of the section-2 scoreboard with the frozen 5.6 prices. Both parts were frozen
