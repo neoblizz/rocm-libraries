@@ -180,3 +180,18 @@ give identical code objects, identical bits and timing within noise. The test ru
 regenerated solution) and g = 4, 16 (runtime override only) — three predeclared points, not a
 sweep. Falsifiers: (b) fails if any g is within the noise floor of `base`; (c) fails if every g
 is slower than `uso1`.
+
+**P5 addendum (written before the option B timing; after the CPU build of §5.3).** The same
+incumbent (10613) is also the heuristic pick for **qwen2.5-7b-down at 128 tokens**
+(M=3584, N=128, K=18944; `bench/gfx1201/results/uso_col_gate_heur_summary_gfx1201.csv`), so it is
+timed as a second cell of the same controlled test at no extra build. Its stagger is worth +63.4%
+(graph-delta §6.2). Base traffic 141.5 MB, `r(g) = 2.6% * g`. Same model:
+
+| g | `r(g)` | residual camping (x 63.4%) | predicted vs `base` | predicted vs `uso1` |
+|---|---|---|---|---|
+| 4 | +10.4% | +29.6% | +43% | -12% |
+| 8 | +20.7% | +12.7% | +36% | -17% |
+| 16 | +41.5% | +4.2% | +47% | -10% |
+
+Arms: `base`, `uso1`, `b4`/`b8`/`b16` (the regenerated GSU=g solution under uso 1) and `b8rt`
+(`--splitk 8` on the unmodified GSU-1 solution under uso 1; predicted equal to `b8` within noise).

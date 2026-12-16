@@ -44,9 +44,12 @@ case "$MODE" in args|ab) ;; *) sed -n 5,5p "$0"; exit 2 ;; esac
 [ -n "$CSV" ] || CSV="$OUTDIR/uso_col_${MODE}_${SET}.csv"
 RAW="${CSV%.csv}.raw.log"
 
-# shellcheck source=/dev/null
-source "$SCRIPT_DIR/gpu_busy_check.sh"
-gpu_busy_check || { echo "GPU busy, refusing to start" >&2; exit 1; }
+# Local GPU workload check by exact process name (pgrep -x), not by command line: the shared
+# gpu_busy_check.sh matches any command line that mentions hipblaslt-bench, including ssh
+# commands other sessions send to remote hosts. Mutual exclusion is the gpu-lock flock.
+if pgrep -x 'hipblaslt-bench|hipblaslt-test|rowcol_equivale|determinism_har|hipblaslt-seque' >/dev/null; then
+  echo "GPU busy (local hipblaslt workload running), refusing to start" >&2; exit 1
+fi
 [ -x "$BENCH_BIN" ] || { echo "hipblaslt-bench not found at $BENCH_BIN" >&2; exit 1; }
 mkdir -p "$(dirname "$CSV")"
 
