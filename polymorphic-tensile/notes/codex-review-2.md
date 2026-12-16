@@ -165,3 +165,41 @@ a sensitivity, not a fitted correction. On whole tiles the logical factor 1 is *
 the SK4 argument: `T/src/StreamK.cpp:304–348,391–400` packs zero split tiles, split 2
 and half the even iteration count. Instrumenting a different symbol can verify only
 the instrumented launch. Require the unmodified Q/S packet and actual identity too.
+
+## Round 3 — [uso-column-mode] `b12a66e7470` and `e11426ea53a`
+
+Predeclared at `65f99f8110d`. The latter commit changes the plan, not either scorer.
+
+**[R] The reported format problem is already fixed on this branch.** The original
+N=32 wide TN f16 log still gives 782 algorithms, minimum MTn 16, 168 predicted
+breaks, 127 actual, 0 misses and 41 false positives. Old, new (`col0=`) and mixed
+records parse. Changing only the last repeat of the second test solution from one
+to two distinct columns produces one miss even though the summary still says zero.
+The summary legitimately counts only first repeats
+(`bench/gfx1201/rowcol_equivalence_harness.cpp:612–651`). Distinct values here are
+hash counts, not a direct byte comparison (`:570–611`).
+
+**[V/R] Counting parsed lines does not establish a complete experiment.**
+`tools/uso_predictor.py:48–76,87–101` rejects `ALGO noise` but accepts 12 other
+corruptions. Six expected observations can become five, three or seven. Changing
+the last repeat's index, kernel, extent, first differing column or hash also
+passes. A mismatched K or first-repeat count, missing summary or extra summary does
+not affect the score. Require an external expected repeat count, one consistent
+kernel per index, valid result fields and exactly one matching summary. Test
+completeness separately from policy misses; a reporting tool can print a miss.
+
+**[R] `bench/gfx1201/uso_col_report.py:169–184,219–264`** still prints a warning but
+returns success and marks 10/10 groups complete after loss of all Qwen rows. The
+original has all 20 triples, 60 records. Reject an unexpected frame before emitting
+an apparently complete subset, even when each surviving triple is internally valid.
+
+```bash
+git show e11426ea53a:polymorphic-tensile/tools/uso_predictor.py | python3 -B - score \
+  --raw-glob "$HOME/pt-data/uso-fp8/raw/thr_f16_f16_f16_wide_N32_uso0_TN_4096x4096.txt"
+polymorphic-tensile/tools/codex_review_repeats.py e11426ea53a \
+  --gate "$HOME/pt-data/uso-column-mode/uso_col_optb_gate.csv"
+```
+
+Expected at these snapshots: exit 1, 13 failed checks including the missing cell.
+The four scorer positive controls and original gate must pass. The test uses
+synthetic syntax fixtures except for the optional gate. No new GPU calls.

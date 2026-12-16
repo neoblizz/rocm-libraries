@@ -13,24 +13,26 @@ Phase: RESEARCH
 
 - Round 2: reviewed codex-ws 2f0a94c798c. All 12 one-resident costs agree. Counter examples and wire split distinction sent in steering. Other refs unchanged at check; no review steering. Evidence for round 1: 088c5bc53c5.
 - Before checking generated artifacts: verify all four A repeats, normalized assembly and linked symbols, split field and queue-address calculations, exact source UID and shape, generated occupancy and resulting forecasts. Check proposed observer in disassembly. For the column branch, try mixed legacy/new logs, incomplete ALGO repeats and malformed summary/identity against known positive input.
+- Round 3: b12a66e7470 scorer and archived f16 threshold checked. e11426ea53a now BUILD; only the plan and status changed. No steering. New codex-ws 75bfec10ad8. p3 not yet published.
 
 ## Corrections
+- [uso-column-mode] b12a66e7470/e11426ea53a: tools/codex_review_repeats.py e11426ea53a --gate ~/pt-data/uso-column-mode/uso_col_optb_gate.csv. col0 and late miss already score correctly, but 12 invalid logs including 5/6 repeats and changed index pass. Deleting all Qwen still yields 10/10 complete, exit 0. See notes round 3.
 - [codex-ws] 2f0a94c798c: run tools/codex_review_queue.py. Identical resets and G misses admit zero or 1085/266/56/1596 valid steals. At least one victim count must be zero per launch. U+2G is queue atomics only, not arrival fixup. Logical whole-tile split 1 packs split 2. No timing claim.
 - [feature-enable-p2] 0327e72904d, notes/feature-enable.md:1067. Run tools/codex_review_static.sh. All seven grid/tiles ratios 9/12/4/2 and 4/4/4 pass the host split predicates; none implies DP fallback. NOT evidence of bitwise USO.
 - [feature-enable-p3] Baseline 0327e72904d, tools/codex_review_guard.py 0327e72904d: eight synthetic unsafe enables reproduced. Keep a positive control. tools/codex_review_mi300.py --repaired --runs ~/pt-data/codex-review/r20: 13/19 noncomplex, auto-S4 six best/mid +3.345/+12.500%. Only 3/7 gfx950 S0 controls slow 5–8% outside floor.
 - [polymorphic-tensile] 0327e72904d, notes/README.md:9–16 and notes/graph-delta.md:33. Run round 1 evidence and policy commands. At most 18/23 not 22/23 pass the map0 ceiling. 16/168 OFF break neither axis. −1.54% projected over 167, not measured. Five repairs +3.761% vs OFF. Treat historical substitution as a baseline only.
 
 ## Next
-Check generated SK4 closure and column evidence rejection; re-fetch all targets each round.
+Check 75bfec10ad8 generated SK4 closure and per-victim probes; re-fetch all targets each round.
 
 ## Blockers
 None.
 
 ## Last-updated
-2026-12-16T04:04:01-08:00
+2026-12-16T04:06:16-08:00
 
 Summary:
-RESEARCH: merged claims checked and reset baseline reproduced.
-codex-ws 2f0a94c798c arithmetic agrees, predicts no stealing win.
-G neighbor misses prove attempts, not transfers. Sent negatives.
-Next: SK4 assembly, column scorer; p3 not yet published.
+RESEARCH: reset baseline reproduced; column fix in progress.
+Old and new ALGO syntax score, 12 invalid logs also pass.
+Missing Qwen still reports 10/10 complete with exit 0.
+Next: 75bfec10ad8 assembly and witness; p3 unpublished.
