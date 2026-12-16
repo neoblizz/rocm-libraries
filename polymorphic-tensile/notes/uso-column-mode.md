@@ -65,6 +65,8 @@ Nothing else in the graph moves: same solution, same code object (`StaggerU`,
 | `library/src/amd_detail/rocblaslt/src/rocblaslt_auxiliary.cpp`, `hipblaslt-ext.cpp` | accept 2 at desc, handle and GemmPreference level; ext no longer collapses the handle value to a bool |
 | `library/include/hipblaslt/hipblaslt.h` | document value 2 |
 | `clients/bench/src/client.cpp` | `--uniform_summation_order col|2` |
+| `rocblaslt_grouped_matmul.cpp` (`251ea463083`) | cached grouped launch keyed on the effective mode; average-problem heuristic gets the int mode |
+| `hipblaslt-ext.cpp`, `rocblaslt_auxiliary.cpp` (`3a99fa088af`) | a default (-1) GemmPreference keeps the descriptor-resolved mode instead of overwriting it with the handle's (§5.8) |
 | `clients/tests/...` | aux tests accept 2 (3 is the new out-of-range probe); `UsoColumnOnlyKeepsStaggerOnMappingZero` |
 
 Design choice: **mode 2 keeps every other restriction of the two-sided mode** (GlobalAccumulation
@@ -412,7 +414,8 @@ geomean over the 6 cells of the band), `col` vs `base` is -28.6% at 128 and **-2
 Neither aggregate is a parity statement; the per-cell table is the result. SLOT also keeps
 rep-cells in which an arm retained only one of its two mirrored slots, so those cells are not
 full ABBA blocks. Only 32 of the 45 SLOT pin rep-cells (57 of 64 heuristic) have a complete null
-pair. Heuristic band geomeans barely move under one-vote weighting (`col` +2.5% / -0.2%; `uso1`
+pair. Counted per arm: in those 45 blocks there are **26 singleton arm-pairs**, where an arm kept
+only one of its two mirrored slots (`base` 7, `uso1` 9, `map0` 6, `col` 4). Heuristic band geomeans barely move under one-vote weighting (`col` +2.5% / -0.2%; `uso1`
 +36.8% / +11.7%).
 
 **Predeclared checks** (reviewer; per rep, mean/min with that rep's null):
@@ -524,8 +527,15 @@ primary column, SLOT in parentheses where it differs; vs `uso1` is the report's 
 | qwen2.5-7b-down | b8 | +78.07% | +7.86% (+8.07%) |
 | qwen2.5-7b-down | b16 | +106.23% | +24.92% (+24.96%) |
 
-`b8rt` vs `b8` (`--ref b8`): STRICT -0.27% (llama) / -0.09% (qwen); SLOT +0.37% / +0.20%.
+`b8rt` vs `b8` (`--ref b8`): STRICT -0.269% (llama) / -0.085% (qwen); SLOT +0.366% / +0.199%.
 All in-noise (corrected: the first version mixed rules).
+
+**Sensitivity frame cv <= 0.05** (`USO_COL_CV_MAX=0.05 uso_col_report.py ab ...`, recomputed here
+and agreeing with the reviewer). SLOT keeps 6 of 8 rep-cells (not 7), and the null median |.| is
+2.42% (SD 3.73%). `b4` vs `base` is **+15.05%** on llama (3 reps, min +15.11%) instead of
++22.02%, and +11.49% on qwen. The +22.02% SLOT figure at cv <= 0.20 is pulled up by one rep
+(rep 4) whose only surviving `b4` slot has cv 0.099 and reads +45.5%. The published frame stays
+cv <= 0.20. At either cutoff, STRICT (+14.81% llama, +10.97% qwen) is the better b4 estimate.
 
 Superseded first-version table (kept for the record; its vs-`uso1` column is the cv <= 0.05 population):
 
@@ -551,15 +561,15 @@ Against P5 (as corrected):
   and +71%). For qwen the sign is wrong as well: -17%/-10% predicted, +8%/+25% measured.
 - (d) regenerated GSU=8 equals runtime `--splitk 8`: **holds for launch and timing** (the probes
   show the same kernel pair with the same arguments in all six launches per cell, and timing is
-  within +0.4%). The bitwise half of (d) is **not tested by this session**: the harness gate
-  cannot launch the runtime override, so `b8rt` here has only the per-axis `--uniform_check` gate
-  (`uso_col_optb_rtgate.sh`, §5.5). **Independently closed by `pt/codex-review` round 20**
+  within +0.4%). The bitwise half of (d) needed a separate replay: the harness gate cannot
+  launch the runtime override, so in the timing run `b8rt` had only the per-axis
+  `--uniform_check` gate (`uso_col_optb_rtgate.sh`, §5.5). **Independently closed by `pt/codex-review` round 20**
   (`tools/codex_review_b8.py`, predeclared in `7708724e884`). Through the C++ API
   (`GemmTuning::setSplitK(8)` on the control build vs the regenerated g=8 solution; USO 1, f16 TN,
   N=128, both down shapes), all 24 calls give D bytes identical within axes, across repeats and
   between b8 and b8rt, and the four D hashes match this session's b8 gate. That holds for g=8 on
   these builds only.
-  **Prediction for g=4 and g=16 `[P]` (2026-12-16T02:20-08:00, committed before the run).**
+  **Prediction for g=4 and g=16 `[P]` (2026-12-16T02:04-08:00, commit `191ba2c6617`, before the run).**
   `bench/gfx1201/uso_col_optb_bytes.py` repeats that comparison for g = 4 and 16 (and g = 8 as a
   cross-check of round 20): regenerated `gsuG` default vs `control` + `GemmTuning::setSplitK(G)`,
   same pinned index 729, USO 1, narrow seed 1, both down shapes, both axes, 3 prefills. Predicted
@@ -567,6 +577,16 @@ Against P5 (as corrected):
   predicates): the same kernel pair and `internalArg0` words in both arms, the same workspace,
   and **equal D bytes** in every (G, shape, axis), axis-uniform, finite and nonzero. Falsifier: any
   byte difference between the two arms.
+  **Result `[M]` (2026-12-16T02:05-08:00, under gpu-lock, 24 processes x 3 launches): holds at
+  g = 4, 8 and 16.** In all 12 (G, shape, axis) cases the regenerated default and the runtime
+  split give **equal D bytes**, the same kernel sequence (GEMM + `PostGSU{G}_VW4`) and the same
+  `internalArg0` words, and the same workspace (8/16/32 MiB llama, 7/14/28 MiB qwen). Every
+  launch is axis-uniform with first_diff -1, prefill-independent (saved D = first launch x 3),
+  finite and nonzero, and all 12 harness hashes equal the `b4`/`b8`/`b16` hashes of the earlier
+  gate (`uso_col_optb_gate_summary_gfx1201.csv`). The g=8 half reproduces round 20. Caveat: on
+  llama row mode, g=8 and g=16 give the same D (hash `5ba4a11f...`), so on that one axis and fill
+  the input does not tell those two G apart. The other 10 (G, shape, axis) hashes are distinct
+  across G. `bench/gfx1201/results/uso_col_optb_bytes_gfx1201.csv`. No timing.
 - **The model has the wrong shape.** It predicts a shallow optimum across g=4..8, from a linear
   reduction term against a saturating spread term. The measurement shows g=4 much better than
   predicted and a cliff between g=4 and g=8. Both errors are much larger than the null.
@@ -614,7 +634,8 @@ needs no layout contract, but its g must be held at 4 until the g>=8 cliff is ex
 `bench/gfx1201/results/uso_col_optb_rtgate_gfx1201.csv`): `b8` and `b8rt` **pass both axes in 3/3
 repeats on both cells** (24/24 checks). Negative control: the same check on `base` (uso 0, shipped
 stagger) reports `row_uniform FAIL` (5 bad columns on llama3-8b-down), so the check is sensitive.
-Bitwise `b8rt == b8` remains untested (§5.4 (d)).
+This gate checks axes only. The bitwise runtime-vs-regenerated comparison is in §5.4 (d): g=8 in
+`pt/codex-review` round 20, and g=4, 8 and 16 in `uso_col_optb_bytes.py`, all equal.
 
 ### 5.6 Next edit: GSUC 0 -> 1 at g=4 — correction and prediction `[P]` (2026-12-16T01:32-08:00, before building)
 
@@ -678,13 +699,40 @@ model is now known to be unreliable, so no magnitude is predicted: `[P]` sign on
 ### 5.8 Scope notes for the library change (review items, recorded)
 
 - Grouped C API: the cached `GroupedLaunch` now keys on the effective mode, and the
-  average-problem heuristic receives the int mode (commit `251ea463083`). This is a CPU code-path
-  fix; there is no GPU reproduction of the stale-reuse case on gfx1201.
-- API precedence: a GemmPreference value other than -1 overrides the descriptor, which overrides
-  the handle (`handle.h` `effective_uniform_summation_order`). The C++ ext path
-  (`hipblaslt-ext.cpp` GemmPreference, `rocblaslt_auxiliary.cpp` `rocblaslt_algo_get_heuristic_cpp`)
-  writes the resolved mode onto every problem before selection (`tensile_host.cpp`
-  `applyUniformSummationOrder`). Mixed per-problem modes therefore reach
-  `calculateGroupedAutoStaggerU` only through the grouped paths that keep per-problem values;
-  the ext path makes them uniform first. Intended as-is; not changed here.
+  average-problem heuristic receives the int mode (commit `251ea463083`). `[V]` CPU:
+  `tools/uso_col_cache_probe.sh` compiles the real reuse predicate, the effective-mode line and
+  the store line from the source at a given commit. It drives all nine (first, second) mode
+  pairs, including 2 -> 1 and 0 -> 2, through the descriptor and through the handle, with the
+  same algo, workspace and stream and no new heuristic. At `4ab8978b482` it reuses the stale
+  launch on 6/6 mode changes on each route and exits 1, reproducing `pt/codex-review` round 18.
+  From `251ea463083` on it reuses 0/6, still reuses 3/3 same-mode launches, refuses 0/9 changed
+  indices, and exits 0. `[M]` GPU: `GroupedMatmul.smoke_UsoModeChangeRebuildsCachedLaunch`
+  checks 2->1, 0->2, 1->2 and 1->0 on both routes, comparing the bytes after the change with a
+  fresh launch. It **skips on gfx1201**, because this library ships no grouped solutions (0
+  grouped logic files; every `GroupedMatmul` launch test skips here). So on this GPU the evidence
+  is the CPU probe, and the stale reuse was never a reachable GPU failure here.
+- API precedence (pref other than -1, then descriptor, then handle; `handle.h`
+  `effective_uniform_summation_order`). **Correction: the first version of this bullet said the ext
+  path's behaviour was intended. It was a bug, now fixed (`3a99fa088af`).** With a default
+  GemmPreference (-1), `GemmInstance::algoGetHeuristic` passed the *handle's* mode, and
+  `rocblaslt_algo_get_heuristic_cpp` wrote it onto every problem. That overwrote the mode
+  `setProblem` had resolved from the matmul descriptor. `[M]` on gfx1201, before the fix:
+  descriptor 1 with handle 0, and descriptor 1 with handle 2, both launched with **rows not
+  uniform** (`GroupedMatmul.smoke_UsoExtDescriptorModeOutranksHandle` failed 2/2; 512x512x4096 f16
+  TN, inputs with one +H/-H pair so the result depends on summation order). Now -1 keeps each
+  problem's own mode, as `isAlgoSupported` already did, and an explicit preference or the grouped
+  C path's effective mode still overrides. After the fix the test passes and both cases
+  discriminate (the handle's mode launches different bytes from mode 1). Regression run:
+  153 passed / 0 failed in the USO, aux, tuning and grouped suites, and 66 / 0 in the ext-adjacent
+  suites (the rest skip). Logs are in `~/pt-data/uso-column-mode/fix/`. Consequence: mixed
+  per-descriptor modes in an ext `GroupedGemm` now reach `calculateGroupedAutoStaggerU` per
+  problem, where the strictest mode wins (`UsoGroupedMixedModesTwoSidedDominates`).
+- Gate integrity: `bench/gfx1201/uso_col_gate_mutation_check.sh` makes the reviewer's four edits to
+  the raw option B gate CSV: drop the last qwen b16 row repeat, set rep 3 to 2, set rep 3 to 4, and
+  set algo 729 to 730. Each now scores that (cell, arm, clause) incomplete (0/0/0), and the
+  original scores 1/1/1 (exit 0).
+- Harness/scorer: `tools/uso_predictor.py` accepts ALGO lines with and without `col0` and scores
+  every repeat's ALGO line. It now also exits if any file has an ALGO line it cannot parse, so
+  the 782 -> 0 drift fails loudly. The harness `SUMMARY` counts solutions on their first repeat
+  only (now commented in the source). No gate uses it; the gates read every repeat's ALGO line.
 

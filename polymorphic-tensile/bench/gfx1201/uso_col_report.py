@@ -23,10 +23,12 @@ import argparse
 import collections
 import csv
 import math
+import os
 import statistics as st
 import sys
 
-CV_MAX = 0.20
+# 0.20 is the published frame; USO_COL_CV_MAX=0.05 reproduces the reviewer's sensitivity frame.
+CV_MAX = float(os.environ.get("USO_COL_CV_MAX", "0.20"))
 
 
 def geo(vals):
