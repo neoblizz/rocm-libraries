@@ -210,6 +210,15 @@ def probes(core, samples):
     check(refusal['infeasible'] and not refusal['ranked'], 'gate refusal bypass')
 
 
+def proposal_counts(rows):
+    offers = [row for row in rows if row['proposed']]
+    measured = [row for row in offers if row['observed_action']]
+    winners = [row for row in measured if row['exact_winner']]
+    priced = [row for row in winners if abs(row['proposal_pred_pct'] - row['proposal_meas_pct']) <= 1 and
+              abs(row['pred_vs_trigger_pct'] - row['meas_vs_trigger_pct']) <= 1]
+    return tuple(map(len, (offers, measured, winners, priced)))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check', action='store_true')
@@ -223,9 +232,14 @@ def main():
         results = read_json('eval/success')
         check(results['decision_threshold_pp'] == 1 and len(results['menus']) == 240, 'decision frame')
         rows = [decide(core, menu, samples, folds[menu['fold']][menu['arm']], 1) for menu in results['menus']]
-    publish(OUT / 'v3-menus.csv', table(rows), args.check)
     for arm in ('structure', 'anchored'):
-        print(arm, Counter((row['fold'], row['proposed']) for row in rows if row['arm'] == arm))
+        panel = [row for row in rows if row['arm'] == arm]
+        counts = proposal_counts(panel)
+        qualified = proposal_counts(row for row in panel if not row['failed_null'])
+        check(counts == (61, 19, 12, 0) and qualified == (59, 17, 11, 0), 'offer denominator ' + arm)
+        print(arm, Counter(row['fold'] for row in panel if row['proposed']))
+        print('Offered, observed, resolved best, both priced:', counts, 'after null veto:', qualified)
+    publish(OUT / 'v3-menus.csv', table(rows), args.check)
 
 
 if __name__ == '__main__':

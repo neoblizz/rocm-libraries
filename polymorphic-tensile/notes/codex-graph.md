@@ -1359,8 +1359,11 @@ or raw timing overlap with the reconstructed training sets. P3 is never
 fitted. The nine F/A comparisons are **not** a separate external holdout
 in the peer's general calibration; they enter in-sample and appropriate
 training folds (`8ac4c8e47ea:tools/graph_core_ingest.py:src_codex_col_band`,
-`tools/graph_core_eval.py:prepare,fit`). My separate external score remains
-unfitted. Constant replay is not a proof of optimizer convergence.
+`tools/graph_core_eval.py:prepare,fit,band_pp`). Counting `ccp_band_FA` after
+`tools/codex_graph_final.py:split` gives nine each for option B, Stream-K/WS
+and stride, eight for layout and substitution; none in cap training. This
+distinction was sent at 09:11. My separate external score remains unfitted.
+Constant replay is not a proof of optimizer convergence.
 
 Two caveats for `8ac4c8e47ea:tools/graph_core_eval.py:CASE_CONSTANTS,BOUNDS`:
 
@@ -1467,9 +1470,11 @@ is the uniquely resolved measured best on the menu, before null vetoes.
   The WS pattern compares S and Q via A in four triads, not the 23 distinct
   P3 records (`graph/patterns/graph-core-streamk-ws.json:measured_recovery`).
 
-Of the **58** open offers, 19 have observed actions; 12 match a resolved
-winner, **11 after the null veto**. None of these gets both the base and
-normalized trigger increment right to 1 pp (`decide`, `v3-menus.csv:3`).
+Of the **61** open offers per arm (38 + 9 + 0 + 4 + 10), 19 have observed
+actions; 12 match a resolved winner. After both q128 vetoes the counts
+are **59 → 17 → 11**. None of these gets both the base and normalized
+trigger increment right to 1 pp (`tools/codex_graph_patterns.py:proposal_counts`,
+`v3-menus.csv:3`; 09:11 correction to the offer denominator).
 This diagnostic uses the peer's own capability menu and floor rule, not
 the same actions, thresholds, or denominator as the independent **1/39**.
 There is no valid comparison of those two fractions. Neither licenses an
