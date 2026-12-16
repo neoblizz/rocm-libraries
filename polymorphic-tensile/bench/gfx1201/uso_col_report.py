@@ -23,6 +23,7 @@ import argparse
 import collections
 import csv
 import math
+import re
 import os
 import statistics as st
 import sys
@@ -154,20 +155,50 @@ def ab(path, out, arms, ref="base"):
     return 0
 
 
-def gate(path, out, want_reps):
+# The mode each gate arm must have launched with (option B arms b<G>, b<G>c, b<G>rt run under 1).
+EXPECTED_USO = {"base": "0", "map0": "0", "col": "2", "uso1": "1"}
+
+
+def expected_uso(arm):
+    if arm in EXPECTED_USO:
+        return EXPECTED_USO[arm]
+    return "1" if re.fullmatch(r"b\d+(c|rt)?", arm) else None
+
+
+def gate(path, out, want_reps, expect_arms=None, expect_cells=None):
     rows = [r for r in csv.DictReader(open(path)) if r["rep"] != "0"]
     norun = [r for r in csv.DictReader(open(path)) if r["rep"] == "0"]
     by = collections.defaultdict(list)
     for r in rows:
         by[(r["shape"], int(r["tokens"]), r["solution_index"], r["arm"], r["clause"])].append(r)
+    # The declared set: every cell seen x every expected arm x both clauses. A (cell, arm, clause)
+    # with no record at all (every repeat deleted) is counted as an incomplete fail, not skipped.
+    cells = sorted({k[:3] for k in by} | {(r["shape"], int(r["tokens"]), r["solution_index"]) for r in norun})
+    arms = expect_arms or sorted({k[3] for k in by})
+    if expect_cells is not None and len(cells) != expect_cells:
+        print(f"INCOMPLETE: {len(cells)} cells in the CSV, {expect_cells} declared (counted as fail)")
+    for c in cells:
+        for arm in arms:
+            for clause in ("row", "col"):
+                by.setdefault(c + (arm, clause), [])
     summary = []
     for (shape, tok, si, arm, clause), g in sorted(by.items()):
+        if not g:
+            summary.append({"shape": shape, "tokens": tok, "solution_index": si, "arm": arm,
+                            "clause": clause, "algo": "", "reps": 0, "complete": 0,
+                            "uniform_all_reps": 0, "max_distinct": "", "of": "", "first_diff": "",
+                            "run_to_run_identical": 0, "hash": "", "col0": "", "kernel_mt": ""})
+            continue
         algos = {r["algo"] for r in g}
         hashes = {r["hash"] for r in g}
         # Both verdicts need the exact repeat IDs 1..reps, and a pinned row must have run the
         # pinned algo (a stray repeat 4 or algo 730 must not score as a pass).
+        # It must also have run under the arm's mode (a row relabelled uso 0 must not count).
+        want_uso = expected_uso(arm)
+        modes = {r["uso"] for r in g}
         complete = (sorted((r["rep"] for r in g), key=int) == [str(i) for i in range(1, want_reps + 1)]
-                    and (si == "-1" or all(r["algo"] == si for r in g)))
+                    and (si == "-1" or all(r["algo"] == si for r in g))
+                    and (modes == {want_uso} if want_uso is not None else len(modes) == 1))
         summary.append({"shape": shape, "tokens": tok, "solution_index": si, "arm": arm,
                         "clause": clause, "algo": "/".join(sorted(algos)), "reps": len(g),
                         # A (cell, arm, clause) passes only with every expected repeat present:
@@ -266,11 +297,14 @@ def main():
     ap.add_argument("--arms", default="col,uso1")
     ap.add_argument("--ref", default="base", help="ab: reference slot the arms are compared with")
     ap.add_argument("--reps", type=int, default=3, help="gate: expected repeats per (cell, arm, clause)")
+    ap.add_argument("--expect-arms", help="gate: comma list of arms every cell must have (default: all seen)")
+    ap.add_argument("--expect-cells", type=int, help="gate: number of cells the run declared")
     a = ap.parse_args()
     if a.what == "ab":
         return ab(a.csv, a.out, a.arms.split(","), a.ref)
     if a.what == "gate":
-        return gate(a.csv, a.out, a.reps)
+        return gate(a.csv, a.out, a.reps,
+                    a.expect_arms.split(",") if a.expect_arms else None, a.expect_cells)
     return args(a.csv)
 
 
