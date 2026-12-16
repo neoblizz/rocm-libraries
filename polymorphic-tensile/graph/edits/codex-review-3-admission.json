@@ -12,6 +12,14 @@
     {"kind": "constraint", "source": "AxisEvidence", "target": "EvidenceAdmission", "when": "USO claim", "requires": ["exact_launch", "finite", "bitwise_axis_match"]}
   ],
   "regime": "phase 2 same-incumbent magnitude validation; distinguish historical replay from new identification",
+  "archive_sensitivity": {
+    "role": "Post-score diagnostic, not a change to eligibility of either frozen test",
+    "path": "archived labels -> published core floor present -> metadata screen -> report paired errors on identical surviving rows; do not select an arm",
+    "screen": ["core floor present", "core trainable (excludes substitution, kring and flagged failed nulls)", "pinned selection and numeric solution", "no partial x strict of y flag"],
+    "panels": ["all 893", "matched historical indexed 330"],
+    "predicted_delta": {"retained_price_change_pp": 0, "hypothesis": "A claim on all archive rows need not carry over to observations with a recorded floor and a pin. Missing a floor is not zero noise."},
+    "limits": "Even the screened rows need not have bitwise, complete repeat or UID proof. Do not call them release-qualified."
+  },
   "predicted_delta": {
     "path": "FrozenPrice -> EvidenceAdmission -> MagnitudeEvidence; removing an invalid observation cannot alter any retained price",
     "retained_price_change_pp": 0,

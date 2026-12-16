@@ -927,3 +927,16 @@ recreates **both** committed outputs byte-for-byte (cells `cd8db317…`,
 blind summary `b0dcde2a…`). `--first` on `f827f3b0c6a` still matches.
 This protects against false rejections or silent changes during fixes;
 it does not close the independent negative controls in R6/R8/R13.
+
+## Round 29 — specify an archive sensitivity before calculating it
+
+[H] The support counts in R15–18 leave a question about the pooled
+margin. Keep the published scores. Split all 893 and the common
+historical indexed 330 on presence/absence of the **core** floor
+(`tools/codex_review_corev3.py:FLOOR,prepare`). Within the former
+also report the subset marked trainable, explicitly pinned to a numeric
+solution, with no partial `x strict of y` flag
+(`tools/codex_review_support.py:partial`). Apply the same rule to both
+panels, same labels for every arm. This is a diagnostic on metadata, not
+a certification of complete records or a new primary metric. The screen
+is in `graph/edits/codex-review-3-admission.json:archive_sensitivity`.
