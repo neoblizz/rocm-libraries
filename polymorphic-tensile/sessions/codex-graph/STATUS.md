@@ -1,15 +1,15 @@
-Phase: RESEARCH
+Phase: BUILD
 
-Done: Checked guidance, specs, prior notes, public references and evidence sources. Fixed scoring protocol in notes/codex-graph.md. No steering file present.
+Done: Guidance, independent scoring protocol and evidence ledger complete. Acknowledged 06:29 recovery/handoff and 06:33 baseline steering. Reconstructed E3 inversion, E2 mix and V1/V1b coverage; historical ranks are not edit correlations.
 
-Next: Reconstruct cell-level evidence including the committed bench results. Implement and freeze an independent model and holdouts, then record the SHA before reading the peer branch.
+Next: Freeze independent model, ranked proposals and problem-purged folds, then record design SHA before fetching peer.
 
 Blockers: None. Peer completion is a finalization dependency, not a design input.
 
-Last-updated: 2026-12-16T06:32:06-08:00
+Last-updated: 2026-12-16T06:37:21-08:00
 
 Summary:
-Independent CPU-only graph analysis; no new measurements.
-Base 4c9fb1784e3. Peer model not accessed.
-Separate selection baselines, no-op controls, actual repairs and effective queue modes.
+Independent ledger: 1,394 cells; 722 main, 27 historical, other controls/proxies retained.
+CPU-only. Peer branch not fetched or inspected. Design commit next.
+06:29 and 06:33 steering acknowledged; 8 P2 invalid/unvalidated rows quarantined.
 Final comparison waits for peer completion.
