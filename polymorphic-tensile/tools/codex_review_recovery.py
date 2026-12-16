@@ -131,7 +131,8 @@ def check(snapshot):
             if active and events['offers']:
                 increments[axis].append((measured, projected))
                 diagnostics[axis].update(offers=1, positive=measured > 1, negative=measured < -1,
-                                         multi=len(actions) > 2, priced=abs(measured - projected) <= 1,
+                                         multi=len(actions) > 2, multi_hit=len(actions) > 2 and events['active_hits'],
+                                         priced=abs(measured - projected) <= 1,
                                          zero=abs(measured) <= 1)
             if events['active_hits']:
                 print('active', axis, label, study, cell, row['choice'], row['increment'])

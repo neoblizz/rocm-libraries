@@ -3978,3 +3978,37 @@ This is conditional on each model's proposals; offer sets differ. The
 evidence is for scoring given menus, not autonomous action synthesis
 (`tools/codex_graph_model.py:menus,propose`); 33/43 active case offers
 have only one nonfallback action available. No refit or new timing.
+
+## Round 95 — [codex-graph] 2026-12-16 08:29 PST: not every forecast has a deployment gate
+
+**[R]** Same round 94 command, now with independent signed null
+intervals in `tools/codex_review_graphrows.py:remap` and explicit P2
+arm, 6-block, 12+12 count, kernel names and minimum-call checks in
+`:stream`. Replays pass at `b3813c84368` and the intake at `9e95e691a6b`.
+Of 16 pitch/strip case-stage panels, 8 pass, 4 fail, 4 pitch-cost have
+**no** separate null. Failed median intervals (%): q128 pitch-bench
+[−1.370,+0.494], q128 strip-bench [−0.376,+1.024], gate512 strip-cost
+[−0.288,+1.088], q128 strip-cost [−2.727,+3.670]. They match
+`graph/codex/recovery-prices.csv:529,1579,1597,1603`; four failures were
+not credited. No null is not a passed null. Rank 31 of 80 or 3 of 12
+from the lower tail using the exact two-sided 95% order interval;
+each block is a ratio of means of two mirrored seven-time medians.
+
+**[V/R]** Join `graph/codex/recovery-prices.csv:2` by `decision_line`
+to `decisions.csv:2`, then `study,cell,choice` to `measurements.csv:2`.
+Of 43 case-held active offers: 6 pitch/strip bench have live nulls and
+4 pitch-cost have no separate null; all ten have linked arm gates
+(`tools/codex_review_graphrows.py:check_gate`, same scoped UID/index,
+shape, off-output equality and zero row/column mismatches). Four
+`data/codex_remap_gfx1201.csv:1` panel offers have no gate digest in
+that CSV, not a refutation of `notes/codex-remap.md:227` correctness
+tests. Ten `bench/gfx1201/results/{graph_delta_pin,uso_col_ab_pin}_summary_gfx1201.csv:1`
+axis offers have separate launch metadata, not a bitwise witness in the
+summary. One queue offer uses the WS records (rounds on `codex-ws`).
+All 18 P2 offers are validated StaticGrid on the forecast grid; timed
+indices and names, **not** per-call UIDs, per `notes/feature-enable.md:839`.
+`data/feature_enable_p2_measured_gfx942.csv:45` mean +0.95% vs minimum
+−0.04% is inside 1.10%; `:42` −4.11/−4.36% is a historical score,
+explicitly **keep**. No enablement. Among active offers with multiple
+nonfallback actions, both-price hits are 0/10 case, 0/10 occupancy,
+0/11 depth, 1/11 token, 0/11 joint. Sole hit is prepacked gate128.

@@ -183,9 +183,18 @@ def remap(snapshot, row, source, geometry):
             require(order == order[::-1] and all(len(pair) == 2 for pair in times.values()), name)
             block = {key: mean(pair) for key, pair in times.items()}
             if 'null' in block:
-                nulls.append(abs(delta(block['null'], block['on'])))
+                nulls.append(delta(block['null'], block['on']))
             blocks.append(block)
-        floor, reduce = median(nulls) if nulls else None, median
+        require(len(nulls) == (0 if variant == 'pitch' and mode == 'cost' else count), (variant, mode, name))
+        failed = False
+        if nulls:
+            rank = max(index for index in range(1, count // 2 + 1)
+                       if 40 * sum(math.comb(count, tail) for tail in range(index)) <= 2**count)
+            ordered = sorted(nulls)
+            failed = ordered[rank - 1] < -1 or ordered[-rank] > 1
+        exact(row, detail='null CI fails 1pp' if failed else 'paired median',
+              scope='control' if mode == 'cost' and not arm.startswith('with') else 'test')
+        floor, reduce = median(map(abs, nulls)) if nulls else None, median
     packs = [median(block['pack' + side] for block in blocks) for side in 'AB'
              if arm.startswith('with') and side in arm]
     def contrast(ref):
@@ -218,8 +227,12 @@ def stream(row, item, geometry):
         require(abs(value - delta(item['edit_us'], item['base_us'])) < .001, row['cell'])
         return value, float(item['floor_pct']), 6
     exact(row, grid=frozen['sk_grid'], realized_grid=item['edit_final'])
-    exact(item, edit_effective='StaticGrid', **{key: frozen[key] for key in
+    exact(item, edit_effective='StaticGrid', blocks=6, n_inc=12, n_edit=12,
+          arm={'hybrid_static': 'sk5_ws', 'sk3': 'sk3'}[row['edit']], **{key: frozen[key] for key in
           ['M', 'N', 'B', 'K', 'file', 'solution', 'sk_grid', 'gsu_eff', 'tiles', 'iters']})
+    require(item['inc_kernel'] and item['edit_kernel'], row['cell'])
+    require(abs(delta(item['edit_mincall_us'], item['inc_mincall_us']) -
+                100 * float(item['meas_delta_mincall'])) < .05, row['cell'])
     valid = item['inc_valid'] == item['edit_valid'] == 'pass' and item['edit_launched_ok'] == '1'
     if not valid:
         require(row['scope'] == 'invalid', row['cell'])

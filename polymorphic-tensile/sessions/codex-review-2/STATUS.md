@@ -242,7 +242,11 @@ Phase: RESEARCH
 - Round 94: b3813c84368 all 1,851 prices and 41 summaries reproduced; 1/39 active case hits (static gfx942:42), no RDNA. Only 10/43 active offers have multiple nonfallback alternatives.
 - Before further review: verify control inclusion, failed-null source lineage, sign and identity of active offers; distinguish evidence without verified USO/UID from hard correctness guarantees, identify exact multi-option hits, and recheck revised core when published.
 
+- Round 95: 4/16 pitch/strip acquisition panels fail the null interval, 8 pass, 4 lack a separate null. All four failures correctly excluded. The single active LOCO hit is historical and kept, lacking per-call UID.
+- Before further review: attack the historical intake at the public re-generation vs verification boundary using fixed integrity negatives (partial repeats, nonfinite, invalid P2, wrong arm/path, mismatched pin and gates); separate deterministic file-diff defenses from semantic guards. Check core updates first if published.
+
 ## Corrections
+- [codex-graph] b3813c84368 tools/codex_review_recovery.py b3813c84368: 0/10 case-held active multi-action offers price both. Four accepted pitch-cost offers have no separate null, not positive null evidence. P2:42 was kept; notes/feature-enable.md:839 per-call UID unavailable. Round 95.
 - [codex-graph] b3813c84368 tools/codex_review_recovery.py b3813c84368 passes. On all 43 active case offers, incremental ρ .404 but median |log| .12563 vs zero .09670, 2 vs 4 within 1 pp. Zero wins on both magnitude measures for each axis. Conditional diagnostic, not a defect in the reported counts. Round 94.
 - [uso-col-parity] de541ef3806 graph/patterns/uso2-keep-start-count.json:111 vs graph/edits/uso-col-parity-e1g-grouped-single-problem.json:51: no measured or proven bound on grouped latency from single-problem gaps. Keep P-g6 hypothetical. Round 93.
 - [graph-core] 423a131c1c6 and 6a55be3ebd7: git apply --check of either ContractionSolution.cpp diff from 85cccfff5a5 on the other fails at :1607. Deduplicate on action, not ID. Two qualified pins coincide; E1/COL is not recovered pp. Round 93.
@@ -336,10 +340,10 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T08:27:34-08:00
+2026-12-16T08:29:32-08:00
 
 Summary:
 RESEARCH: five DONE; graph-core and codex-graph active.
 8f4c2e40182 reviewed; G14 evidence limited, column scope stands.
 P3 guard hits /67: core 14, independent 23, zero 19; 20/21 guard faults.
-41 peer folds reproduced. 1/39 active case hits; no RDNA. Next: gates.
+41 folds reproduced. 1/39 active case hits; 0/10 multi-action offers.
