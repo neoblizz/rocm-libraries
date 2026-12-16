@@ -144,3 +144,33 @@ hipBLASLt tree as the previous study. Private CMake native bindings, `ROCISA_BAC
 including byte-identical unbundled target code, and just the three expected five-instruction
 insertions already [shown in round one](codex-remap.md#cpu-gate-and-test-protocol).
 No extra assembly variant for B. Pattern check skipped: no harness database.
+
+## Exact-launch gate [M]
+
+December 16, 2026, 02:03–02:04 PST, `paired.sh verify`, revision `e0a97e4c81c`.
+Local RX 9070 XT (gfx1201), WSL Ubuntu 24.04.2, ROCm 7.2.0, HIP runtime/driver
+70226015/70226015, reported maximum 2520 MHz, clocks not controllable or observed.
+`locked.sh` acquired `orchestration/gpu-lock.sh` per case. `rocm-smi --showuse`
+unavailable on WSL; checked workload processes and open GPU device handles before
+launch. No claim of visibility into other activity outside WSL.
+
+All 160 validation launches used the expected supported pin, zero workspace and
+the same heuristic index even with a pitched B. `internalArgs1=0x08010008`,
+`internalArgs=0x01200001` on/null (`0x02200001` for gate512), `0x00000001` for
+off/panel/pitch. The debug dumps confirm `strideA1=K` throughout; `strideB1=K`
+except pitch, where it is the predicted `ldb`. Counts below are unequal FP16
+elements **per launch** relative to the first row/column. Two different NaN
+prefills gave identical bytes on repeat. The integer CPU oracle and independent
+host/device pack comparison (including poisoned holes) passed.
+
+|case|incumbent UID|on and null row/col|off, panel and pitch row/col|FP16 compared per layout to off|
+|---|---:|---:|---:|---:|
+|q128|366143595342083825|3840/0|0/0|4,194,304|
+|down128|366143595342083825|14208/0|0/0|4,194,304|
+|gate128|366143595458132998|13440/0|0/0|14,680,064|
+|gate512|366143595311864168|60160/0|0/0|58,720,256|
+
+`paired.py:verify` directly compared each packed arm to dense USO on **81,788,928**
+finite outputs, including the nonreplicated general fill: zero byte differences.
+On and null were also identical, but both fail the row test. That is a violation
+within a launch, not run-to-run randomness. No inference about other pins or strides.
