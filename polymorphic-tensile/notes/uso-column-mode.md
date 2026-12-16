@@ -398,6 +398,16 @@ the two are the same launch (identical `internalArg0`, bitwise D 24/24). Their d
 within 1 pp on every cell except the noisy kv/128, so the timing harness does not create a
 `col`/`map0` difference. Geomean of `col` vs `base`: -31.3% at 128 tokens, +0.4% at 512.
 
+**Weighting and missing mirrors (reviewer).** The token-band geomeans above pool rep-cells, so a
+cell with more retained reps weighs more. With one vote per cell (median over its reps, then
+geomean over the 6 cells of the band), `col` vs `base` is -28.6% at 128 and **-2.4%** at 512, not
++0.4%. The sign at 512 flips because the one-vote mean is dominated by kv/512 (-28.9%, 2 reps).
+Neither aggregate is a parity statement; the per-cell table is the result. SLOT also keeps
+rep-cells in which an arm retained only one of its two mirrored slots, so those cells are not
+full ABBA blocks. Only 32 of the 45 SLOT pin rep-cells (57 of 64 heuristic) have a complete null
+pair. Heuristic band geomeans barely move under one-vote weighting (`col` +2.5% / -0.2%; `uso1`
++36.8% / +11.7%).
+
 **Predeclared checks** (reviewer; per rep, mean/min with that rep's null):
 
 | check | prediction (§2) | `col` per rep (mean/min) | sign (mean, min) | Codex replay of `map0` | result |
