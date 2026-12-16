@@ -1,0 +1,477 @@
+{
+  "id": "codex-col-transpose-issue-lag",
+  "base": "0b9ed7ad655",
+  "models": {
+    "core": "0f454eb8040e338aa2beab89e3c2b0ec8664231e",
+    "peer": "5184050d3c3b5ab8171341185d28a15591bdadcf"
+  },
+  "regime": "Single full dense TN gfx1201, static GSU1, no epilogue, DTVB, WGM8, PGR2; see forecast.py:compensation",
+  "ops": [
+    "add_node(USO,mode=2)",
+    "add_node(ISSUE_WEIGHTED_K_LAG)",
+    "rewire_edge(SHARED_OPERAND_REUSE,ISSUE_WEIGHTED_K_LAG)",
+    "remove_node(SquareTranspose)",
+    "set(WorkGroupMapping=1,strideShift=1)"
+  ],
+  "nodes": [
+    "StaggerUMapping",
+    "WorkGroupMapping",
+    "K_START_SPREAD",
+    "CONCURRENCY_WINDOW",
+    "SHARED_OPERAND_REUSE",
+    "DirectToVgprB",
+    "strideShift",
+    "ISSUE_WEIGHTED_K_LAG",
+    "TIME"
+  ],
+  "graph_path": [
+    "der:StaggerUMapping->K_START_SPREAD",
+    "der:WorkGroupMapping->CONCURRENCY_WINDOW",
+    "der:CONCURRENCY_WINDOW->SHARED_OPERAND_REUSE",
+    "perf:SHARED_OPERAND_REUSE->TIME"
+  ],
+  "new_edges": [
+    [
+      "CONCURRENCY_WINDOW",
+      "ISSUE_WEIGHTED_K_LAG",
+      "ordered phase repeats"
+    ],
+    [
+      "SHARED_OPERAND_REUSE",
+      "ISSUE_WEIGHTED_K_LAG",
+      "cyclic span per panel"
+    ],
+    [
+      "DirectToVgprB",
+      "ISSUE_WEIGHTED_K_LAG",
+      "load fanout from issued vector bytes"
+    ],
+    [
+      "ISSUE_WEIGHTED_K_LAG",
+      "strideShift",
+      "halve step for doubled fanout"
+    ],
+    [
+      "ISSUE_WEIGHTED_K_LAG",
+      "TIME",
+      "positive, cache-capacity gated log ratio"
+    ]
+  ],
+  "arms": {
+    "A": "SU-on",
+    "N": "second A",
+    "E": "E1g",
+    "T": "historical square + band cap",
+    "P": "proposal; aliases E outside treatment"
+  },
+  "window_fields": [
+    "S_stagger",
+    "S",
+    "D_g",
+    "D_g_B",
+    "reuse_excess"
+  ],
+  "units": "100*(device time ratio - 1); positive is slower",
+  "predicted": {
+    "bb512": {
+      "full_index": 1514,
+      "scoped_index": 13,
+      "source_index": 13,
+      "uid": "497460179227107863",
+      "symbol_sha256": "bb5c56f54b50e0f5c7980be48ad0ff2425081a833515258185424f6315084445",
+      "dtype": "bf8/bf8->f32",
+      "geometry": [
+        1024,
+        512,
+        4096
+      ],
+      "tile": [
+        64,
+        64,
+        128
+      ],
+      "groups": 128,
+      "edit": "add_node(USO,mode=2);set(StaggerU=8)",
+      "changes_E": false,
+      "window": {
+        "A": [
+          8,
+          8,
+          8,
+          8,
+          3.5
+        ],
+        "E": [
+          8,
+          8,
+          8,
+          8,
+          3.5
+        ],
+        "P": [
+          8,
+          8,
+          8,
+          8,
+          3.5
+        ]
+      },
+      "lag_and_equal": {
+        "A": [
+          0.125,
+          0.0
+        ],
+        "E": [
+          0.25,
+          0.8888888888888888
+        ],
+        "T": [
+          0.25,
+          0.0
+        ],
+        "P": [
+          0.25,
+          0.8888888888888888
+        ]
+      },
+      "core_pct": {
+        "E/A": 0.0,
+        "P/A": 0.0
+      },
+      "peer_pct": {
+        "E/A": 0.0,
+        "T/A": 0.102459,
+        "P/A": 0.0
+      },
+      "predicted_pct": {
+        "E/A": 0.0,
+        "T/A": 0.102459,
+        "P/A": 0.0,
+        "P/T": -0.102354,
+        "P/E": 0.0,
+        "T/E": 0.102459
+      }
+    },
+    "fb512": {
+      "full_index": 7886,
+      "scoped_index": 52,
+      "source_index": 13,
+      "uid": "497459763579087223",
+      "symbol_sha256": "07c7bdc7cc8549fecf99c8ce7e4070a53e8c62b7eded622c3e3a34857bdec9b0",
+      "dtype": "f8/bf8->f32",
+      "geometry": [
+        1024,
+        512,
+        4096
+      ],
+      "tile": [
+        64,
+        64,
+        128
+      ],
+      "groups": 128,
+      "edit": "add_node(USO,mode=2);set(StaggerU=8)",
+      "changes_E": false,
+      "window": {
+        "A": [
+          8,
+          8,
+          8,
+          8,
+          3.5
+        ],
+        "E": [
+          8,
+          8,
+          8,
+          8,
+          3.5
+        ],
+        "P": [
+          8,
+          8,
+          8,
+          8,
+          3.5
+        ]
+      },
+      "lag_and_equal": {
+        "A": [
+          0.125,
+          0.0
+        ],
+        "E": [
+          0.25,
+          0.8888888888888888
+        ],
+        "T": [
+          0.25,
+          0.0
+        ],
+        "P": [
+          0.25,
+          0.8888888888888888
+        ]
+      },
+      "core_pct": {
+        "E/A": 0.0,
+        "P/A": 0.0
+      },
+      "peer_pct": {
+        "E/A": 0.0,
+        "T/A": 0.102459,
+        "P/A": 0.0
+      },
+      "predicted_pct": {
+        "E/A": 0.0,
+        "T/A": 0.102459,
+        "P/A": 0.0,
+        "P/T": -0.102354,
+        "P/E": 0.0,
+        "T/E": 0.102459
+      }
+    },
+    "ff512": {
+      "full_index": 9468,
+      "scoped_index": 91,
+      "source_index": 13,
+      "uid": "497459868911618024",
+      "symbol_sha256": "9da55dc095a93497a347fbf890685daa082f1aa04c64de2d54b0d7b4017fb35e",
+      "dtype": "f8/f8->f32",
+      "geometry": [
+        1024,
+        512,
+        4096
+      ],
+      "tile": [
+        64,
+        64,
+        128
+      ],
+      "groups": 128,
+      "edit": "add_node(USO,mode=2);set(StaggerU=8)",
+      "changes_E": false,
+      "window": {
+        "A": [
+          8,
+          8,
+          8,
+          8,
+          3.5
+        ],
+        "E": [
+          8,
+          8,
+          8,
+          8,
+          3.5
+        ],
+        "P": [
+          8,
+          8,
+          8,
+          8,
+          3.5
+        ]
+      },
+      "lag_and_equal": {
+        "A": [
+          0.125,
+          0.0
+        ],
+        "E": [
+          0.25,
+          0.8888888888888888
+        ],
+        "T": [
+          0.25,
+          0.0
+        ],
+        "P": [
+          0.25,
+          0.8888888888888888
+        ]
+      },
+      "core_pct": {
+        "E/A": 0.0,
+        "P/A": 0.0
+      },
+      "peer_pct": {
+        "E/A": 0.0,
+        "T/A": 0.102459,
+        "P/A": 0.0
+      },
+      "predicted_pct": {
+        "E/A": 0.0,
+        "T/A": 0.102459,
+        "P/A": 0.0,
+        "P/T": -0.102354,
+        "P/E": 0.0,
+        "T/E": 0.102459
+      }
+    },
+    "kv2048": {
+      "full_index": 10132,
+      "scoped_index": 365,
+      "source_index": 248,
+      "uid": "366143595750346751",
+      "symbol_sha256": "f54a9d29e400c28619b7af73f075d7f6f93e43dce639e805c331948ba7fa34b0",
+      "dtype": "f16",
+      "geometry": [
+        1024,
+        2048,
+        4096
+      ],
+      "tile": [
+        128,
+        128,
+        32
+      ],
+      "groups": 128,
+      "edit": "add_node(USO,mode=2)",
+      "changes_E": false,
+      "window": {
+        "A": [
+          16,
+          8,
+          8,
+          8,
+          3.5
+        ],
+        "E": [
+          8,
+          8,
+          8,
+          8,
+          3.5
+        ],
+        "P": [
+          8,
+          8,
+          8,
+          8,
+          3.5
+        ]
+      },
+      "lag_and_equal": {
+        "A": [
+          0.0673076923076923,
+          0.0
+        ],
+        "E": [
+          0.1346153846153846,
+          0.8888888888888888
+        ],
+        "T": [
+          0.1346153846153846,
+          0.0
+        ],
+        "P": [
+          0.1346153846153846,
+          0.8888888888888888
+        ]
+      },
+      "core_pct": {
+        "E/A": 0.0,
+        "P/A": 0.0
+      },
+      "peer_pct": {
+        "E/A": 3.199731,
+        "T/A": 3.229049,
+        "P/A": 3.199731
+      },
+      "predicted_pct": {
+        "E/A": 0.0,
+        "T/A": 0.028409,
+        "P/A": 0.0,
+        "P/T": -0.028401,
+        "P/E": 0.0,
+        "T/E": 0.028409
+      }
+    },
+    "kv8192": {
+      "full_index": 10132,
+      "scoped_index": 365,
+      "source_index": 248,
+      "uid": "366143595750346751",
+      "symbol_sha256": "f54a9d29e400c28619b7af73f075d7f6f93e43dce639e805c331948ba7fa34b0",
+      "dtype": "f16",
+      "geometry": [
+        1024,
+        8192,
+        4096
+      ],
+      "tile": [
+        128,
+        128,
+        32
+      ],
+      "groups": 512,
+      "edit": "add_node(USO,mode=2);set(WorkGroupMapping=1,strideShift=1)",
+      "changes_E": true,
+      "window": {
+        "A": [
+          32,
+          8,
+          8,
+          8,
+          3.5
+        ],
+        "E": [
+          8,
+          8,
+          8,
+          8,
+          3.5
+        ],
+        "P": [
+          8,
+          8,
+          4,
+          4,
+          3.5
+        ]
+      },
+      "lag_and_equal": {
+        "A": [
+          0.0673076923076923,
+          0.0
+        ],
+        "E": [
+          0.1346153846153846,
+          0.8888888888888888
+        ],
+        "T": [
+          0.1346153846153846,
+          0.0
+        ],
+        "P": [
+          0.0673076923076923,
+          0.0
+        ]
+      },
+      "core_pct": {
+        "E/A": 0.0,
+        "P/A": 0.00879879403923354
+      },
+      "peer_pct": {
+        "E/A": 3.180651,
+        "T/A": 3.209963,
+        "P/A": 4.981952
+      },
+      "predicted_pct": {
+        "E/A": 5.945747,
+        "T/A": 3.134241,
+        "P/A": 0.0,
+        "P/T": -3.038991,
+        "P/E": -5.612068,
+        "T/E": -2.653722
+      }
+    }
+  },
+  "evidence": [
+    "notes/codex-col-transpose.md",
+    "tools/col_transpose/forecast.py:price"
+  ],
+  "measured": null
+}
