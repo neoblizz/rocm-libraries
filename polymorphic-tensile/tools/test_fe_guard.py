@@ -506,6 +506,49 @@ def test_reviewer_dynamic_faults_and_designs_refused():
 # unit checks of the parsers
 # ---------------------------------------------------------------------------
 
+R48 = Path.home() / "pt-data" / "codex-review-2" / "r48"
+
+
+def test_reviewer_profiler_frames_refused():
+    """codex-review-2 round 50 (tools/codex_review_prof3.py): the profiling drivers
+    bench/remote/fe3_xcc.py and fe3_devtime.py, fed a mock rocprofv3 that replays
+    real synthetic-111 logs and counters, must exit nonzero on all 23 damaged
+    frames: wrong grid, a mutually matching but wrong symbol, missing pin, wrong
+    UID, nonzero return, failure text, wrong shape; for xcc a missing, repeated or
+    non-finite counter and a second GEMM; for devtime a missing or extra hot
+    dispatch, a negative duration, a repeated dispatch, a NaN host time. The
+    positive frames still print the full arm order with the right units.
+    Two local changes to the harness, both forced by the v7 contract: fe3_xcc.py
+    now needs --meta (the symbol pin; the harness passes its meta row), and the
+    devtime positive replays the cap-14 sample, because the cap-14 meta's timed
+    launch had 14 workgroups and v7 refuses the 304-workgroup sample as a
+    different launch."""
+    def adapt(src):
+        old = "        args += ['--args', request, '--cap', '14', '--counter', 'SQ_INSTS_MFMA']\n"
+        assert old in src
+        src = src.replace(old, old + "        write_rows(directory / 'meta_xcc.csv', [meta])\n"
+                                     "        args += ['--meta', str(directory / 'meta_xcc.csv')]\n")
+        old = "    prefix = 'G14' if profile == 'xcc' else 'G304'\n"
+        assert old in src
+        return src.replace(old, "    prefix = 'G14'\n")
+    with _review_tools("codex_review_prof3.py", patch_source={"codex_review_prof3.py": adapt}) as tools:
+        if tools is None or not R48.exists():
+            return _skip("review branch, codex_review_prof3.py or the reviewer's r22/r48 data not available")
+        prof3 = importlib.import_module("codex_review_prof3")
+        if prof3.digest(R48 / "xcc1") != prof3.ARCHIVE or prof3.digest(R48 / "caps") != prof3.CAPS_V5:
+            return _skip("the reviewer's r48 archive changed")
+        request = prof3.inputs(R22, 942)[2][11].replace("-m 2 -n 512 -k 25600 ", "-m 304 -n 1024 -k 16384 ")
+        accepted = []
+        with tempfile.TemporaryDirectory() as d, patch.object(prof3, "load", _working_tree):
+            folder = Path(d)
+            for key, tests in prof3.TESTS.items():
+                driver = prof3.load(folder, "WORKTREE", f"bench/remote/fe3_{key}.py")
+                params = driver, key, folder, R48, request
+                prof3.run(*params, "positive")  # raises unless the full positive frame prints
+                accepted += [f"{key}:{t}" for t in tests if not prof3.run(*params, t)[0]]
+    assert sum(len(v) for v in prof3.TESTS.values()) == 23 and not accepted, accepted
+
+
 def test_cells_file_rejects_malformed_edit_columns():
     for line, err in (("11|-m 1||inc|MT|sk3||bad column", "malformed"),
                       ("11|-m 1||inc|MT|sk3||sk3=other", "duplicate"),

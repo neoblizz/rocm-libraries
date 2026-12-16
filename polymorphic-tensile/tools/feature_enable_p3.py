@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
-"""Usage: feature_enable_p3.py <select|predict|fingerprint> [options]
+"""Usage: feature_enable_p3.py <select|predict|fingerprint|fpreport|profverify|xccreport|devreport> [options]
 
 Phase 3 of notes/feature-enable.md (section 12): make work stealing run on the
 incumbents' own tuned kernels and measure it against predictions frozen first.
@@ -28,6 +28,13 @@ dynamic (ContractionSolution.cpp:6705-6706); nothing else in the state changes.
   fingerprint  Stealing fingerprint: predicted makespan (in work items) of WQS0
                and WQS1 for `items` whole tiles on a grid capped at G
                (TENSILE_PERSISTENT_MAX_CUS), and their ratio.
+  fpreport     Measured fingerprint runs (fe2_run.py, one cap per run) through
+               the analyze replay, S/Q S/A Q/A contrasts next to the frozen ratio.
+  profverify   Re-verify every profiled frame (per-XCC counters, gfx950 device
+               time) with the v7 fail-closed drivers offline; certified CSVs.
+  xccreport    Per-XCC tile equivalents, S - Q, net items moved, conditional
+               ring-steal counts from the certified counter CSV.
+  devreport    Device vs host time per cell and arm from the certified trace CSV.
 
 Examples:
   ./feature_enable_p3.py select --frozen ../data/feature_enable_p2_frozen_gfx942.csv \\
@@ -36,6 +43,10 @@ Examples:
       --logic-dir ~/pt-data/feature-enable-p3/logic942 --cu 304 \\
       --out ../data/feature_enable_p3_frozen_gfx942.csv
   ./feature_enable_p3.py fingerprint --items 304 --grids 8,12,14,15,16
+  ./feature_enable_p3.py fpreport --run RUN/fp14v5 --run RUN/fp15v5 --run RUN/fp16v5 \\
+      --frozen ../data/feature_enable_p3_frozen_gfx942.csv --logic-dir LOGIC942 \\
+      --names NAMES942.csv --cells cells942_fp.txt \\
+      --pred ../data/feature_enable_p3_fingerprint_pred.csv --out fp.csv
 """
 
 import argparse
@@ -347,6 +358,235 @@ def cmd_fingerprint(args):
     return 0
 
 
+def cmd_fpreport(args):
+    """Fingerprint runs (synthetic case 111: cell 11's names on a 304 x 1024 x
+    16384 problem, grid capped by TENSILE_PERSISTENT_MAX_CUS) through the
+    analyze replay (feature_enable_p2._bind_log / _validation_problems, every
+    logged call re-checked), then S/Q, S/A and Q/A on per-call host us: mean,
+    min-call, floor max(1%, both arms' own pair nulls), per block and the
+    matched-position estimate, next to the frozen ratio for that cap."""
+    import feature_enable_p2 as p2
+    with open(args.frozen, newline="") as fh:
+        base = {r["cell"]: r for r in csv.DictReader(fh)}[str(args.names_cell)]
+    exp = p2._expected_names(args.logic_dir, args.names).get(int(args.names_cell), {})
+    with open(args.pred, newline="") as fh:
+        pred = {int(r["grid"]): r for r in csv.DictReader(fh)}
+    cells_args = {}
+    for line in open(args.cells):
+        f_ = line.rstrip("\n").split("|")
+        if len(f_) > 1 and f_[1].strip():
+            cells_args[int(f_[0])] = f_[1]
+    out = []
+    for d in args.run:
+        meta, t, pos, raw = p2._load_run(d)
+        for cell, mm in sorted(meta.items()):
+            pargs = cells_args.get(cell, "").split()
+            val = lambda f: pargs[pargs.index(f) + 1] if f in pargs else ""  # noqa: E731
+            fr = dict(base, M=val("-m"), N=val("-n"), K=val("-k"), B=val("--batch_count") or "1")
+            arm_list = (mm.get("arms") or "").split()
+            bind, bad, probes, problem = p2._bind_log(mm["_dir"], cell, mm, arm_list, exp,
+                                                      raw.get(cell, []), fr, args.min_guard,
+                                                      cells_args)
+            bad += p2._validation_problems(mm["_dir"], cell, mm, arm_list, bind, probes, problem)
+            bad += [(None, x) for x in p2._slot_problems(mm, arm_list, raw.get(cell, []),
+                                                          p2._int(mm.get("repeats")) or 0)]
+            env = dict(kv.split("=", 1) for kv in (mm.get("env") or "").split() if "=" in kv)
+            cap = int(env.get("TENSILE_PERSISTENT_MAX_CUS", "0") or 0)
+            valid = all(mm.get(f"{a}_valid") == "pass" for a in arm_list)
+            row = dict(run=Path(d).name, cell=cell, cap=cap, status=mm.get("status", ""),
+                       guard_version=mm.get("guard", ""), all_validated=int(valid),
+                       problems="; ".join(sorted({m for _, m in bad})))
+            for a in ("sk4", "sk4_ws"):
+                row[f"{a}_final"] = mm.get(f"{a}_final", "")
+                row[f"{a}_totalItems"] = mm.get(f"{a}_totalItems", "")
+                row[f"{a}_numQueues"] = mm.get(f"{a}_numQueues", "")
+            nb = p2._int(mm.get("repeats")) or 0
+            arms = t.get(cell, {})
+            matched = p2._matched(arms, arm_list, nb) if not bad else None
+            for num, den in (("sk4_ws", "sk4"), ("sk4_ws", "inc"), ("sk4", "inc")):
+                if bad or num not in arm_list or den not in arm_list:
+                    continue
+                c = p2._contrast(arms[den], arms[num], nb, 0.01)
+                k = f"{num}_vs_{den}"
+                row.update({f"{k}_mean": round(c["mean_d"], 5), f"{k}_mincall": round(c["min_d"], 5),
+                            f"{k}_floor": round(c["gfloor"], 5),
+                            f"{k}_faster_blocks": sum(x < -c["gfloor"] for x in c["blocks"]),
+                            f"{k}_matched": round(math.exp(matched[num] - matched[den]) - 1, 5)
+                            if matched else ""})
+            for a in arm_list:
+                us = [u for b in range(nb) for u in arms.get(a, {}).get(b, [])]
+                row[f"{a}_mean_us"] = round(sum(us) / len(us), 3) if us else ""
+            pr = pred.get(cap)
+            row["pred_S_over_Q"] = round(float(pr["ratio_wqs1_wqs0"]) - 1, 5) if pr else ""
+            row["pred_stolen_items"] = pr["stolen_items"] if pr else ""
+            out.append(row)
+            print({k: row[k] for k in row if k in ("run", "cap", "status", "problems",
+                                                   "sk4_ws_vs_sk4_mean", "sk4_ws_vs_sk4_mincall",
+                                                   "sk4_ws_vs_sk4_floor", "sk4_ws_vs_sk4_matched",
+                                                   "pred_S_over_Q")})
+    if args.out and out:
+        cols = []
+        for r in out:
+            cols += [k for k in r if k not in cols]
+        with open(args.out, "w", newline="") as fh:
+            w = csv.DictWriter(fh, fieldnames=cols)
+            w.writeheader()
+            w.writerows(out)
+        print(f"wrote {args.out}")
+    return 0
+
+
+#: The profiled frames of phase 3 under DATA_ROOT (untracked; see notes section 12.9):
+#: (frame, driver, cells file, cell, meta, arms, caps, out dir). Pins come from the timed
+#: run's meta; caps other than the meta's need the MI300X CU count (304).
+PROF_FRAMES = (
+    [(f"fp_rep{i}", "xcc", "cells942_fp.txt", "111", "remote942v5/fp14v5/meta.csv",
+      "inc,sk4,sk4_ws", "14,15,16,304", f"remote942v5/xcc1/fp_rep{i}") for i in (1, 2, 3)]
+    + [(f"cap_rep{i}", "xcc", "cells942_fp.txt", "111", "remote942v5/fp14v5/meta.csv",
+        "sk4,sk4_ws", "100,152,200,300", f"remote942v5/xcc2/rep{i}") for i in (1, 2)]
+    + [(f"cell{c}", "xcc", "cells942.txt", str(c), f"remote942v5/{run}/meta.csv", "inc,sk4,sk4_ws", "304",
+        f"remote942v5/xcc1/cell{c}")
+       for run, cells in (("v5a", (3, 8, 11, 12)), ("v5b", (14, 15, 19, 22)), ("v5c", (26, 38, 41, 42)),
+                          ("v5d", (6,))) for c in cells]
+    + [("dev950", "devtime", "cells950.txt", "2,5,8,9,10,11,25,26,28,30", "remote950/run950v5/meta.csv",
+        "inc,sk3,sk4,sk4_ws", "", "remote950/dev950")])
+
+
+def cmd_profverify(args):
+    """Re-verify every profiled frame offline with the v7 fail-closed drivers
+    (bench/remote/fe3_xcc.py, fe3_devtime.py --offline --legacy) and merge the certified
+    rows, with a frame column, into two CSVs. Any refused frame fails the command."""
+    import subprocess
+    root, remote = Path(args.data_root).expanduser(), HERE.parent / "bench" / "remote"
+    xcc_rows, dev_rows, failed = [], [], []
+    for frame, kind, cells_file, cell, meta, arms, caps, out in PROF_FRAMES:
+        cells_args = {}
+        for line in open(root / cells_file):
+            f_ = line.rstrip("\n").split("|")
+            if len(f_) > 1:
+                cells_args[f_[0]] = f_[1]
+        cmd = [sys.executable, "-I"]
+        if kind == "xcc":
+            with open(root / meta, newline="") as fh:
+                row = {r["cell"]: r for r in csv.DictReader(fh)}[cell]
+            cmd += [str(remote / "fe3_xcc.py"), "--bench", "-", "--args", cells_args[cell],
+                    "--meta", str(root / meta), "--cell", cell, "--cus", "304",
+                    "--counter", "SQ_INSTS_MFMA"]
+            cmd += [x for a in arms.split(",") for x in ("--arm", f"{a}:{row[a + '_index']}:{row[a + '_uid']}")]
+            cmd += [x for g in caps.split(",") for x in ("--cap", g)]
+        else:
+            cmd += [str(remote / "fe3_devtime.py"), "--bench", "-", "--cells", str(root / cells_file),
+                    "--meta", str(root / meta), "--only", cell, "--arms", arms,
+                    "--hot", "500", "--cold", "50", "--rounds", "2"]
+        cmd += ["--out-dir", str(root / out), "--offline", "--legacy"]
+        p = subprocess.run(cmd, capture_output=True, text=True)
+        if p.returncode:
+            failed.append(frame)
+            print(f"{frame}: REFUSED\n{p.stderr.strip()[:2000]}")
+            continue
+        rows = list(csv.DictReader(p.stdout.splitlines()))
+        for r in rows:
+            r.pop("symbol", None)
+            r.update(frame=frame, cell=r.get("cell", cell))
+        (xcc_rows if kind == "xcc" else dev_rows).extend(rows)
+        print(f"{frame}: certified, {len(rows)} rows")
+    for path, rows in ((args.out_xcc, xcc_rows), (args.out_dev, dev_rows)):
+        if path and rows:
+            cols = ["frame", "cell"] + [k for k in rows[0] if k not in ("frame", "cell")]
+            with open(path, "w", newline="") as fh:
+                w = csv.DictWriter(fh, fieldnames=cols)
+                w.writeheader()
+                w.writerows(rows)
+            print(f"wrote {path}")
+    return 1 if failed else 0
+
+
+def _ring_steals(delta):
+    """Conditional on XCC q running exactly queue q's home workers: work[q] =
+    home[q] - x[q] + x[q+1] (x = items taken from victim q by its ring neighbour),
+    solved with min(x) = 0; returns sum(x) or None when the deltas do not close."""
+    n, x = len(delta), [0.0]
+    for q in range(n - 1):
+        x.append(x[-1] + delta[q])
+    if abs(x[-1] + delta[n - 1] - x[0]) > 1e-6:
+        return None
+    lo = min(x)
+    return round(sum(v - lo for v in x), 2)
+
+
+def cmd_xccreport(args):
+    """Per-XCC work of the certified profiles (profverify --out-xcc): tile equivalents
+    (counter / counter per tile, the per-tile count being the conserved total over the
+    tiles), S - Q per XCC, the net items moved sum(max(0, S - Q)) and the ring-steal
+    count that the S - Q deltas imply IF XCC q runs queue q (conditional; codex-review-2
+    round 48 gives the placement-free lower bound). Separate profiler dispatches, not
+    the timed calls."""
+    rows = list(csv.DictReader(open(args.csv, newline="")))
+    by = {}
+    for r in rows:
+        by.setdefault((r["frame"], r["cell"], int(r["cap"])), {})[r["arm"]] = [int(r[f"PT_C_X{q}"]) for q in range(8)]
+    out = []
+    for (frame, cell, cap), arms in sorted(by.items(), key=lambda kv: (kv[0][1] != "111", kv[0])):
+        total = sum(next(iter(arms.values())))
+        items = int(args.items) if cell == "111" else None
+        per = total / items if items else None
+        rec = dict(frame=frame, cell=cell, cap=cap, total=total)
+        if "sk4" in arms and "sk4_ws" in arms:
+            unit = per or 1
+            q = [v / unit for v in arms["sk4"]]
+            s_ = [v / unit for v in arms["sk4_ws"]]
+            d = [b - a for a, b in zip(q, s_)]
+            rec.update(Q_xcc=" ".join(f"{v:g}" for v in q), S_xcc=" ".join(f"{v:g}" for v in s_),
+                       unit="tiles" if per else "counts",
+                       net_moved=round(sum(max(0.0, v) for v in d), 2),
+                       ring_steals_if_identified=_ring_steals(d))
+        out.append(rec)
+        print(rec)
+    if args.out:
+        cols = []
+        for r in out:
+            cols += [k for k in r if k not in cols]
+        with open(args.out, "w", newline="") as fh:
+            w = csv.DictWriter(fh, fieldnames=cols)
+            w.writeheader()
+            w.writerows(out)
+        print(f"wrote {args.out}")
+    return 0
+
+
+def cmd_devreport(args):
+    """Device vs host time of the certified gfx950 frame (profverify --out-dev): per cell
+    and arm the mean over its calls (2 rounds x 2 positions) of the per-call hot-dispatch
+    mean, its delta to the incumbent in us and %, the host - device gap, and the other
+    kernels launched per call. Under the profiler; the timed host numbers are the v5 runs."""
+    rows = list(csv.DictReader(open(args.csv, newline="")))
+    by = {}
+    for r in rows:
+        by.setdefault(r["cell"], {}).setdefault(r["arm"], []).append(r)
+    out = []
+    for cell in sorted(by, key=int):
+        inc = by[cell]["inc"]
+        dinc = sum(float(r["dev_mean_us"]) for r in inc) / len(inc)
+        for arm, rs in by[cell].items():
+            dev = sum(float(r["dev_mean_us"]) for r in rs) / len(rs)
+            host = sum(float(r["host_us"]) for r in rs) / len(rs)
+            others = sorted({r["other_kernels"] for r in rs})
+            rec = dict(cell=cell, arm=arm, calls=len(rs), wgs=rs[0]["wgs"], dev_us=round(dev, 3),
+                       dev_delta_us=round(dev - dinc, 3), dev_delta=round(dev / dinc - 1, 4),
+                       host_minus_dev_us=round(host - dev, 3),
+                       overlap_pairs=sum(int(r["overlap_pairs"]) for r in rs),
+                       other_kernels=others[0] if len(others) == 1 else "VARIES: " + " | ".join(others))
+            out.append(rec)
+            print({k: rec[k] for k in rec if k != "other_kernels"})
+    if args.out:
+        with open(args.out, "w", newline="") as fh:
+            w = csv.DictWriter(fh, fieldnames=list(out[0]))
+            w.writeheader()
+            w.writerows(out)
+        print(f"wrote {args.out}")
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -370,6 +610,31 @@ def main():
     f.add_argument("--queues", type=int, default=8)
     f.add_argument("--out")
     f.set_defaults(fn=cmd_fingerprint)
+    r = sub.add_parser("fpreport")
+    r.add_argument("--run", action="append", required=True, help="fe2_run.py fingerprint run dir")
+    r.add_argument("--frozen", required=True, help="frozen table holding the names cell's row")
+    r.add_argument("--names-cell", type=int, default=11)
+    r.add_argument("--logic-dir", required=True)
+    r.add_argument("--names", required=True)
+    r.add_argument("--cells", required=True, help="the fingerprint cells file (exact args)")
+    r.add_argument("--pred", required=True, help="data/feature_enable_p3_fingerprint_pred.csv")
+    r.add_argument("--min-guard", type=int, default=5)
+    r.add_argument("--out")
+    r.set_defaults(fn=cmd_fpreport)
+    v = sub.add_parser("profverify")
+    v.add_argument("--data-root", default="~/pt-data/feature-enable-p3")
+    v.add_argument("--out-xcc")
+    v.add_argument("--out-dev")
+    v.set_defaults(fn=cmd_profverify)
+    x = sub.add_parser("xccreport")
+    x.add_argument("--csv", required=True)
+    x.add_argument("--items", type=int, default=304, help="whole tiles of synthetic case 111")
+    x.add_argument("--out")
+    x.set_defaults(fn=cmd_xccreport)
+    d = sub.add_parser("devreport")
+    d.add_argument("--csv", required=True)
+    d.add_argument("--out")
+    d.set_defaults(fn=cmd_devreport)
     a = ap.parse_args()
     return a.fn(a)
 
