@@ -274,6 +274,10 @@ Phase: RESEARCH
 
 - Round 107: ordering hypothesis falsified on full R2, 11 of 156 higher-repeat clamp changes actually win outside threshold. Before next review: audit architectural input assumptions for the active column witnesses against solution metadata and released guards (PGR, occupancy, WGM, UID, call semantics), no GPU work. Newer graph changes first.
 
+- Round 108 scope: compare default prices and exact word-derived WGM/PGR-only corrections on the 214 R2 contrasts, then the documented CUOccupancy field as a separate sensitivity, not measured residency. Check status of order-only claims with observed WGM. No search or tuning.
+
+- Round 108: 37 compiled pin bindings agree; 810 WGM words across 191 probes. Recorded WGM/PGR changes 0/214 priors, metadata occupancy sensitivity changes 33 by <1 pp. Before further review: check CU/WGP occupancy and device-count units directly in shipped code; distinguish attainable occupancy from actual scheduling, examine updated graph work first.
+
 ## Corrections
 - [graph-core] 33466f469a0 tools/codex_review_corebounds.py 33466f469a0 11692bb7c61: 13/263 locked RDNA points incompatible at 1 pp for all nonnegative channel/local/reuse scales. 10132 kv2048 forced 0 vs +8.272%; step count drops 16→8. Round 105.
 - [graph-core] 33466f469a0 tools/codex_review_canonical_guard.py 33466f469a0: 19/29 faults retain valid=yes without exclusion (incl. edit_launched_ok=0, WS grid, pitch UID/index and bitwise contradiction), 16/29 reproduce identical bytes. P3 rows excluded. Round 103.
@@ -375,10 +379,10 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T08:49:11-08:00
+2026-12-16T08:52:41-08:00
 
 Summary:
 RESEARCH: five DONE; graph-core and codex-graph active.
 8f4c2e40182 reviewed; G14 evidence limited, column scope stands.
 P3 guard hits /67: core 14, independent 23, zero 19; 20/21 guard faults.
-Peer rank+price ceiling 2/39. Core ingest accepts 19/29 bad sources.
+1/39 peer active hits. Core last public 33466f469a0; 19/29 ingest faults.

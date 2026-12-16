@@ -4322,3 +4322,34 @@ round 105 live failures have more equal adjacent starts; the eleven
 with fewer are a **descriptive** contrast, not a predeclared gain
 forecast. Counts within tolerance are unresolved. No evidence that
 serialization is physical time order or of an effective compensation.
+
+## Round 108 — [graph-core] 2026-12-16 08:52 PST: recorded packets versus generic R2 defaults
+
+**[V/R]** CPU replay of existing compiled metadata and probe logs:
+
+```bash
+python3 -B polymorphic-tensile/tools/codex_review_r2pins.py 33466f469a0 \
+  "$HOME/pt-data/uso-fp8-r2" "$HOME/pt-build/"{uso-column-mode,uso-col-parity}/release/Tensile/library/gfx1201
+```
+
+`tools/codex_review_r2pins.py:metadata,packet` resolves 37/37 pins
+via the lazy bundle and UID→index maps, same compiled records in both
+builds, exact symbol, input/output types, tile, shift and mapping in
+the archived probes. The type cross-check confirms 42 FP8/BF8 R2
+input pairs. 168 base and 23 column probes include 672 + 138 validation
+and explicit probe words. `internalArgs1` is `0x08010001` on 36 + 6
+and `0x08010008` on 132 + 17, always matching stored WGM. WGM is
+the low field in this encoding (`projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:2047`);
+GSU resolves to one even when the solution carries auto (`−1`). This
+binds **probes** to compiled metadata, not timed packets by UID.
+
+**[D]** `33466f469a0` `tools/graph_core_ingest.py:src_uso_r2,src_uso_r2_col`
+omit WGM, PGR and occupancy. Substituting observed WGM, symbol PGR
+and resolved GSU for defaults changes **0/214** unanchored prior prices
+and none of round 107's order categories. Separately feeding stored
+CUOccupancy (1, 2, 4 or 5) as `:mechanism_state`'s occupancy changes
+26/168 clamp, 2/23 repeated clamp and 5/23 column prices; **none** by
+1 pp, max .51910 pp. This last calculation is a model-input
+sensitivity, **not** a measurement of concurrent workgroups. It is
+not the fixed-window bound of round 105. No timing, fitting or kernel
+substitution.
