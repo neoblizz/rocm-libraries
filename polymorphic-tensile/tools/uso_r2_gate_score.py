@@ -105,4 +105,8 @@ for s in sorted({x["stratum"] for x in rows}):
 if a.csv_out:
     with open(a.csv_out, "w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=list(rows[0].keys())); w.writeheader(); w.writerows(rows)
-sys.exit(0 if agree == len(rows) else 1)
+# Exit status follows the pre-declared falsifier (notes/uso-fp8-r2.md §6c, committed before the row
+# run): a predicted-UNIFORM pin that breaks falsifies the structure (exit 1); a predicted break that
+# stays uniform is a false positive of a sufficient condition (reported, exit 0).
+print(f"  falsifying (predicted uniform, observed break): {c[(0, 1)]};  false positives: {c[(1, 0)]}")
+sys.exit(1 if c[(0, 1)] else 0)

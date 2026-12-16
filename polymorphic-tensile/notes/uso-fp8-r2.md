@@ -443,6 +443,30 @@ fail-closed by `tools/uso_r2_gate_score.py`:
   "predicted uniform, observed break" would falsify the structure.
 - **USO on (`--uso 1`):** the row clause holds on **168/168** (stagger clamped).
 
+**Result `[M]`** (`data/uso_r2_gate_row_uso0_gfx1201.csv`, `data/uso_r2_gate_row_uso1_gfx1201.csv`;
+all 168 logs per run complete, 2 repeats agreeing on verdict and hash, alpha stamped in every
+SUMMARY, gated index = pin, 0 non-finite):
+
+| USO off, row clause | observed break | observed uniform |
+|---|---|---|
+| predicted break (mapping 0, S ≥ 2) | **147** | **4** |
+| predicted uniform | **0** | **17** |
+
+- **No falsifier:** 0 of the 17 predicted-uniform pins break (12 inert + 5 mapping-1 live).
+- **The point count missed by 4:** 147, not 151, breaks. The 4 predicted breaks that stayed uniform
+  are all **f16→f16 at 16 tokens with K ≤ 4096** (llama3-8b q/gateup pin 10451, kv pin 10446,
+  qwen2.5-7b gateup pin 10451). The *same* pin 10451 breaks at K = 14336/18944 (llama3-8b down,
+  qwen2.5-7b down), and every fp8→f32 cell at K = 4096 breaks. `[H]`, untested: rounding the f32
+  accumulator to the 16-bit output hides the reorder difference when K (and so the rounding error
+  of the reordered sum) is small; fp8 cells write f32 and cannot mask. As pre-declared, this is a
+  false positive of a sufficient condition, not a soundness failure, but "S ≥ 2 on the axis ⇒
+  observed break" does not hold for narrow outputs.
+- **USO on:** row clause uniform on **168/168**. With §6b, the 168 shipped pins under USO off keep
+  the column clause on 163 and the row clause on 21; USO on keeps both everywhere.
+
+Gate verdicts remain within-run per-axis 64-bit hashes on one wide fill (§8), not proofs for all
+inputs.
+
 ## 7. Prediction scorecard
 
 | # | result |
