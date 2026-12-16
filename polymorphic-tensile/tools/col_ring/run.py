@@ -15,6 +15,7 @@ from panel import BUILD, CELLS, DATA, TOOLS, digest, ensure
 
 CLIENT = BUILD / 'client'
 RAW = DATA / 'raw'
+TEARDOWN = 'Warning: Resource leak detected by SharedSignalPool, 2 Signals leaked.\n'
 
 
 def fingerprint():
@@ -49,10 +50,14 @@ def invoke(name, item, stage, suffix, *extra):
     result = subprocess.run(list(map(str, args)), env=env, capture_output=True, text=True, timeout=90)
     path = RAW / name / f'{suffix}.log'
     path.write_text(result.stdout)
-    if result.returncode or result.stderr:
+    if result.returncode or result.stderr not in ('', TEARDOWN):
         (RAW / name / f'{suffix}.error').write_text(f'exit={result.returncode}\n{result.stderr}')
         raise RuntimeError(f'client failure {name}/{suffix}: {result.returncode}, see raw error')
     ensure(not path.with_suffix('.error').exists(), 'unresolved failed invocation')
+    if result.stderr:
+        warning = DATA / 'warnings' / name / suffix
+        warning.parent.mkdir(parents=True, exist_ok=True)
+        warning.write_text(result.stderr)
     return result.stdout
 
 

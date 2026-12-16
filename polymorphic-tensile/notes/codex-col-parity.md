@@ -198,3 +198,39 @@ instructions, not just the −28 address operations. All six retain 64 WMMA and
 in five loops (`asm.diff`, compare the `buffer_`, `ds_`, `v_wmma` subsequence
 between `label_LoopBeginL` and restart). Do not attribute time to SALU alone.
 Keep the frozen forecasts unchanged.
+
+## Runtime gate [M]
+
+December 16, 2026, 06:13–06:14 PST, local RX 9070 XT gfx1201, WSL, ROCm 7.2,
+runtime/driver both 70226015. HIP reports 32 multiprocessors, nominal 2520000
+kHz; no clock control or live telemetry. `python3 -B run.py verify` (gate128
+first), client built at `6a62488a359`, runner `846b2af35db` plus the strict
+MatchingTag and teardown adaptations at this checkpoint. `run.py:main` invokes
+`../codex_remap/locked.sh` for each batch, which calls `gpu-lock.sh`, tries
+`rocm-smi --showuse` (unavailable with this driver) and checks for workload and
+open `/dev/dxg` processes before work. The first gate128 probe was quarantined:
+exit 0, but stderr reported two signals leaked by SharedSignalPool. The evaluator
+now allows **only** that exact warning or empty stderr plus zero exit and a
+complete successful trace. It retains any such warning locally. Reacquired the
+whole gate. No timing had run.
+
+[V/M] `client.cpp:probe`, `evidence.py:Trace.probe`: 30/30 pinned library
+probes (A, C, R) with support and workspace zero, resolved UID/index, actual
+`Kernel` and `Running kernel` symbols, loaded bundle, physical grid and all
+204/208 argument bytes checked. Suffix `MatchingTag::Others` is part of the
+expected trace, not part of the symbol (`TL/src/ContractionSolution.cpp:5245`).
+Each uses the same single GEMM, no split or fixup. With shift 1, A→C/R is
+`21200001→01200001` hex; with shift 2 `22200001→02200001`; gate128 retains
+`01200001`. WGM word `08010008`. `N` is a second A in module replay, not a
+fourth independent library probe.
+
+`client.cpp:Image,Dispatch,replay,Inputs::validate` then loads the two
+unbundled images, checks the runtime function name, replays the observed packets
+(only four pointers rebound to the common aligned buffers), and compares the
+actual full outputs, not just column hashes. All 10 × 3 fills × 4 arms × 3
+repeats finite and repeatable, all exact integer-reference checks pass; R and
+C byte-identical including general and replicated-column wide fills. Replay
+general D hashes match the corresponding library calls. Inputs are dense with
+alpha 2⁻¹⁰; no conversion in timing. A fails column equality on all nine
+mapping-1 cells, succeeds on gate128. **C and R pass on all ten**. No row,
+cross-shape or general finite-input guarantee inferred from these samples.

@@ -95,7 +95,7 @@ class Trace:
         root = BUILD / ('ring' if arm == 'R' else 'base') / 'library/gfx1201'
         self.expect(f'loaded code object {root}/Kernels.so-000-gfx1201.hsaco')
         self.expect(f"OBS {arm} {mode(arm)} {item['scoped']} {case.pin.uid} {case.pin.symbol} 0")
-        self.expect(f"Running kernel: {item['symbol']}")
+        self.expect(f"Running kernel: {item['symbol']} [MatchingTag: ContractionSolution::MatchingTag::Others]")
         self.expect('OCCUPANCY: 2')
         self.expect('WGM: 8, WGMXCC: 1, WGMXCCCHUNK: 0, WGMXCCSPLITK: 0')
         packet = case.packet(arm)
