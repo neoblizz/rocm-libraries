@@ -74,3 +74,21 @@ under graph/edits/ from running sessions.
 Schema + edit algebra + ingestion + calibrated model + held-out evaluation written, committed and pushed to pt/graph-core;
 STATUS.md canonical "Phase: DONE" with the held-out results summarized and an honest verdict on whether the graph points to
 the fix for held-out cases.
+
+
+## Addition (2026-12-16 06:29 PST, user): product-team deliverable + recovery patterns
+The case-study engineering (PanelPitchA/strip remap, uso=2 column mode, the preference-reset fix, work-stealing enablement)
+is also a deliverable for the hipBLASLt/TensileLite product teams. Every fix lands in two forms, kept current as it improves:
+(a) a clean, reviewable, upstream-style patch series on its own pt/* branch with a short handoff note
+    (polymorphic-tensile/handoff/<fix>.md: what it changes, bitwise and perf evidence, costs, limitations, tests);
+(b) a RECOVERY PATTERN in the graph: "remove X => add/modify Y" (e.g. remove StaggerU => add remap node), with measured
+    recovery and packing cost.
+graph-core specifics:
+- Represent recovery patterns formally in graph v2: a pattern = trigger edit (e.g. remove_node(StaggerU)) -> compensation
+  edits (add_node(remap) / rewire_edge(StaggerUMapping)) + expected recovery (sign, magnitude, regime) + costs. Store in
+  graph/patterns/*.json and implement pattern lookup in tools/graph_core.py.
+- Ingest the existing fix branches as patterns and list their handoff status: which pt/* branches hold each fix, whether an
+  upstream-style series and handoff note exist, and what is missing (report gaps; other sessions own their fixes' series).
+- Held-out success is extended: for a held-out case the graph should PROPOSE the matching "remove X => add/modify Y" pattern
+  (compensation + predicted recovery and cost) on its own, not just rank candidates; report whether it does per fold.
+- Include a section in notes/graph-core.md on recovery patterns and the product-team handoff inventory.

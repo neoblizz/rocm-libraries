@@ -26,3 +26,13 @@ your design commit in STATUS.md. Only then git fetch origin pt/graph-core and co
 ## Done criteria
 Committed and pushed to pt/codex-graph; STATUS.md canonical "Phase: DONE" once pt-graph-core is DONE and your final
 comparison is written. No GPU needed; if used, only via gpu-lock briefly.
+
+
+## Addition (2026-12-16 06:29 PST, user): product-team deliverable + recovery patterns
+Every fix lands in two forms: (a) a clean, reviewable, upstream-style patch series on its own pt/* branch with a short
+handoff note (what it changes, bitwise and perf evidence, costs, limitations, tests), kept current as the fix improves;
+(b) a "remove X => add/modify Y" recovery pattern in the graph (e.g. remove StaggerU => add remap node, with measured
+recovery and packing cost) that the graph should later propose on its own for held-out cases.
+codex-graph specifics: extract recovery patterns independently from the committed data; in the held-out back-test report
+whether the model proposes the correct pattern per held-out case; in the adversarial check, verify graph-core's patterns
+against the measured recoveries/costs and note gaps in the handoff inventory. Same independence rule as before.
