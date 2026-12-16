@@ -9,6 +9,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from codex_review_corefolds import cell_of, load
+from codex_review_coreclosure import GATE, TRIGGER
 from codex_review_corev3 import Snapshot, identifiers, keyed, require, unique
 
 
@@ -83,7 +84,54 @@ def positivity(model, snapshot, saved):
             print('below 1% of reference', label, 'clock', include_clock, dict(counts))
 
 
-def audit(snapshot, model, folder, intact):
+def reverse(model, rows, constants):
+    requests = [('USO-control', GATE, TRIGGER, 'USO')]
+    for identity in ('ws-cell3', 'ws-cell8', 'ws-cell12', 'ws-cell24'):
+        for role, node in (('ws_QA', 'StreamK'), ('ws_SQ', 'WorkQueueStealing')):
+            row = rows[identity, role]
+            state, _, errors = model.apply_edit(cell_of(row, False), model.parse_edit(row['base_edit']))
+            require(not errors, row['mid'])
+            requests.append((identity, state, row['edit'], node))
+
+    def price(base, edit):
+        return model.predict(base, model.parse_edit(edit), constants)
+
+    failures = Counter()
+    for case, base, edit, node in requests:
+        forward = price(base, edit)
+        require(not forward['refusals'] and isfinite(forward['dlog']), case)
+        try:
+            removed = price(forward['edited'], 'remove_node(' + node + ')')
+        except ValueError:
+            require(node != 'USO', 'control refused')
+            print(case, node, 'explicit refusal')
+            continue
+        if removed.get('refusals') or removed.get('delta_pct') is None:
+            require(node != 'USO', 'control refused')
+            print(case, node, 'refused or unpriced')
+            continue
+        restored = removed['edited']
+        same = model.final_action(base) == model.final_action(restored)
+        closed = abs(forward['dlog'] + removed['dlog']) < 1e-10
+        require(node != 'USO' or (closed and same), 'positive control failed')
+        failures['endpoint'] += not same
+        failures['price'] += not closed
+        print(case, node, 'same', same, 'forward/reverse', round(forward['delta_pct'], 5),
+              round(removed['delta_pct'], 5))
+        if node == 'StreamK':
+            def addition(state):
+                result = price(state, 'add_node(StreamK)')
+                require(not result['refusals'], case)
+                return result['edited'].get('WA'), result['streamk']['grid_used'], round(result['delta_pct'], 5)
+
+            clean, repeated = addition(base), addition(restored)
+            failures['next edit'] += clean != repeated
+            print(case, 'bare add from original, restored', clean, repeated)
+    print('failures', dict(failures))
+    return int(any(failures.values()))
+
+
+def audit(snapshot, model, folder, intact, undo):
     graph = json.loads(snapshot.text('graph/graph-v2.json'), object_pairs_hook=unique)
     saved = json.loads(snapshot.text('graph/constants-v2.json'), object_pairs_hook=unique)
     if intact:
@@ -92,6 +140,8 @@ def audit(snapshot, model, folder, intact):
     source = [row for row in identifiers(snapshot, 'measurements').values() if row['edit_id'].startswith('ws_')]
     require(len(source) == 12 and all(row['valid'] == 'yes' and not row['exclude'] for row in source), 'triads')
     rows = keyed(source, 'solution', 'edit_id')
+    if undo:
+        return reverse(model, rows, constants)
     failed = []
     for term in (None, *TERMS):
         supplied = read_graph(model, graph, folder, term)
@@ -112,7 +162,8 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('core')
     parser.add_argument('--intact', action='store_true', help='also check uncut raw prices for clipping')
+    parser.add_argument('--reverse', action='store_true', help='check inverse prices and state on uncut triads')
     args = parser.parse_args()
     source = Snapshot(args.core)
     with TemporaryDirectory() as temporary, load(source) as exported:
-        raise SystemExit(audit(source, exported, temporary, args.intact))
+        raise SystemExit(audit(source, exported, temporary, args.intact, args.reverse))

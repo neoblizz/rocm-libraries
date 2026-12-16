@@ -332,7 +332,12 @@ Phase: RESEARCH
 
 - Round 122: 7/32 mismatches only with specific TIME cuts; intact prices positive. Next: verify price reversibility and final-action restoration (or explicit refusal) for adding then removing WQS and StreamK on all four queue triads. Control: USO1 on/off on dense TN GATE. Same unanchored coefficients throughout.
 
+- Round 123 follow-up: removal retained WA=queue on four DP states. Compare bare add_node(StreamK) after removal to the same edit from the original DP incumbent (queue path and grid, numeric delta). Any state difference is a graph closure issue, not observed dispatch.
+
+- Round 123: USO round trip closes; all eight reverse SK/WQS prices zero, stale WA on four DP actions. Next: cut the declared WQS requires edges one at a time on the same four cells; compare queue/static closure against intact and confirm whether the loaded graph controls the stated effect. Check static→stealing→removal separately; do not assume removal restores a forced earlier choice. Recheck changed target tips against the existing controls.
+
 ## Corrections
+- [graph-core] 8ac4c8e47ea tools/codex_review_termcuts.py 8ac4c8e47ea --reverse: 8/8 nonzero forward prices return 0 unrefused. Removing StreamK leaves DP WA=queue and a subsequent bare add differs from clean DP. Round 123.
 - [graph-core] 8ac4c8e47ea tools/codex_review_termcuts.py 8ac4c8e47ea --intact: S/Q reference ignores term masks, 7/32 cut identities fail. Cell12 BW cut implies +2.68663 vs +2.57318% direct. No mismatch uncut. Round 122.
 - [graph-core] 8ac4c8e47ea tools/codex_review_coreclosure.py 8ac4c8e47ea --uniform: GSU4 GA0/1 removal-only ranks keep for both despite RUN_TO_RUN=false. Explicit USO gates work on known split; unresolved/invalid GA or split stays eligible. Round 121.
 - [graph-core] 8ac4c8e47ea tools/codex_review_corev3.py 8ac4c8e47ea --quality: 6 null_failed rows still scored/train in 5 family folds; not a purge leak. Fixed LOCO after metadata screen .02410 vs zero .01709 median log. Round 120.
@@ -447,7 +452,7 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T09:18:12-08:00
+2026-12-16T09:20:27-08:00
 
 Summary:
 RESEARCH: five DONE; graph-core and codex-graph active.

@@ -4777,3 +4777,25 @@ on the intact 61 eligible and 92 P3 comparisons at the three recorded
 parameter sets (prior, fitted anchored, fitted structure), with or
 without the corresponding incumbent clock. Diagnostic only, not a
 new external forecast.
+
+## Round 123 — [graph-core] 2026-12-16 09:20 PST: removal is not an inverse
+
+**[V/R]** Run `tools/codex_review_termcuts.py 8ac4c8e47ea --reverse`
+(exit 1). Fixed `graph/constants-v2.json:structure_only_constants`,
+no clock, the same four queue triads as round 122. The dense TN
+GATE USO1 control round trips to the same `final_action` and zero
+log sum (+28.26099% then −22.03397%). In contrast, on ws-cell
+3/8/12/24, the explicit-grid Q/A prices are −2.94440, −0.78460,
+−39.02483 and −4.60795%, and S/Q +0.03887, +0.03297, +2.57318 and
++0.01641%. **All eight** removals report 0% without refusal, even
+when removing WorkQueueStealing restores exactly the Q endpoint.
+
+`tools/graph_core.py:predict` (1889, 1909) uses the structural
+price for forward edits but falls through to generic `log_cost`
+for removal. `apply_edit` (1258) clears StreamK and stealing, not
+WA. All four restored DP actions carry `WA=queue` instead of the
+original unset WA, a difference observed by `final_action` and by
+the *next* `add_node(StreamK)` (queue vs static, same reported grid
+and price). These are graph states, **not** dispatch observations.
+Clear stale state and either price the inverse at identical inputs
+or explicitly refuse unsupported reverse predictions.
