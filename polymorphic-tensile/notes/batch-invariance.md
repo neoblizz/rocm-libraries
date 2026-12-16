@@ -683,3 +683,21 @@ python3 -I bench/gfx1201/report_policy.py --data ~/pt-data/batch-invariance
 ./orchestration/gpu-lock.sh bash bench/gfx1201/policy_hipblaslt_bench.sh \
   -t ~/pt-data/batch-invariance/policy_table.csv
 ```
+
+---
+
+## 11. Hypothesis ledger (the spec's H1-H4)
+
+| | claim as the spec stated it | verdict | where |
+|---|---|---|---|
+| **H1** | row *r*'s bits do not depend on `M` if the K-summation order for that row does not depend on `M`; with stagger, the order also depends on the workgroup id | **VERIFIED, and the stagger clause is wrong**: the stagger depends on the element's *own* tile coordinate, which is M-free for all five `StaggerUMapping` values. A pinned solution is invariant at every `M` from 1 to 8192 with `StaggerU=32` live. | §3 |
+| **H2** | two different solutions give identical row bits if they share a "summation-order signature"; find which parameters enter it | **VERIFIED**. The signature is given in §4. **Macro-tile and `DepthU` are not in it** (`DepthU` enters only through the stagger clamp, so it drops out once the stagger is 0). 33 experiments spanning `DepthU` 16-256 and tiles 16x16-256x256 give one hash. | §4 |
+| **H3** | Split-K/GSU>1 and Stream-K are excluded from any invariant policy; verify which shipped solutions fall in each group | **VERIFIED for GSU, VACUOUS for Stream-K on this arch.** gfx1201 f16 ships no StreamK and no `LocalSplitU` at all (782/782 are `TPSN`, LSU 1). `GlobalSplitU = -1` (auto) is the live hazard and is *not* excluded by uniform summation order: measured, three pinned auto-GSU solutions flip their bits exactly where the resolved GSU flips. | §5 |
+| **H4** | `wvSplitK` has a different reduction order, so `M=1` invariance needs either disabling it or matching its signature; quantify the cost | **VERIFIED**, and it is the only remaining break once USO is on. Cost of excluding it: **~1.6x geomean at `M` 1-3, worst case 2.9x**. No matching-signature Cijk alternative exists — `wvSplitK` is its own class. | §5, §6 |
+
+**Net answer to the session's question.** What makes a gfx1201 result `M`-dependent is (a) the
+library selecting a different *solution* per `M`, and (b) auto-GSU re-resolving the K split per
+launch. It is **not** StaggerU. A selection policy that fixes both — uniform summation order plus
+a `GlobalSplitU == 1`, generated-kernel-only filter — is bit-identical across the whole `M` range
+on every shape tested, needs no per-shape table, costs nothing above `M=512`, costs the StaggerU
+clamp (~1.2x) in the middle, and costs ~1.6x at `M=1` where it must give up the skinny-GEMM path.
