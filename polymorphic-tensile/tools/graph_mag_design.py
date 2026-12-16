@@ -23,6 +23,9 @@ Disjointness (fails closed, exit 1, on any overlap or any unclassified input):
     matrix with a recorded cell, whichever axis carried it); no ID shape name was used;
   * cells listed in data/graph_mag_idset_amendments.csv (each removed by a mechanical rule
     before any timing file was parsed) are reported and excluded from every ID statistic.
+    That file is pinned (AMEND_SHA; a missing or changed file is refused, never read as
+    empty) and must list EXACTLY the cells the rule removes, with the A1 text: an extra valid
+    ID, a dropped row or a changed reason is refused (codex-review-3 R8).
 Bands use the graph's own regime() (tools/graph_core.py): public-peak roofline rho, the token
 band of N and the K band; nothing measured is read.
 
@@ -91,19 +94,72 @@ for name, M, K in [WEIGHTS[i] for i in (4, 8, 14)]:
     DESIGN += [(name, M, K, n, "bf8") for n in (16, 128)]
 
 AMEND = os.path.join(PT, "data", "graph_mag_idset_amendments.csv")
+# The amendment file is PINNED (codex-review-3 R8): its full sha256 at commit 00eec6548bf.  Any
+# change (an extra valid ID, a dropped row, a changed reason) is refused by the reader itself.
+AMEND_SHA = "3d63734870fb2ac89497bbae51de754bfcb01c2c94d207d359ad84d7c4cded6e"
+AMEND_COLS = ["cell_id", "amendment", "decided", "reason"]
+# A1 is mechanical: exactly the design cells that fail the pinned both-orientation weight check
+# (used_problems), each with this reason.  verified_amendments() recomputes that set.
+A1_REASON = ("weight (3072,8192) is the (N,K) pair of gfx950 feature-enable cell 1024x3072x8192 "
+             "(data/feature_enable_*_gfx950.csv; not an evaluation row): fails the pinned "
+             "both-orientation weight check of codex-review-3 R4")
+A1_DECIDED = "2026-12-16 before any timing file was parsed"
+
+
+class AmendmentRefused(ValueError):
+    pass
 
 
 def amendments():
     """cell_id -> (amendment, reason): cells removed from every ID statistic after the
-    predeclaration, each by a mechanical rule decided before any timing file was parsed."""
+    predeclaration, each by a mechanical rule decided before any timing file was parsed.
+    Fails closed: a missing file, a digest other than AMEND_SHA, a header other than
+    AMEND_COLS, a duplicate or an empty field is refused (AmendmentRefused), never {}."""
     if not os.path.exists(AMEND):
-        return {}
+        raise AmendmentRefused(f"{AMEND}: amendment file missing (it is pinned, not optional)")
+    with open(AMEND, "rb") as fh:
+        raw = fh.read()
+    got = hashlib.sha256(raw).hexdigest()
+    if got != AMEND_SHA:
+        raise AmendmentRefused(f"amendment file sha256 {got[:16]} is not the pinned "
+                               f"{AMEND_SHA[:16]}")
+    rd = csv.DictReader(io.StringIO(raw.decode()), strict=True)
+    if rd.fieldnames != AMEND_COLS:
+        raise AmendmentRefused(f"amendment header {rd.fieldnames} != {AMEND_COLS}")
     out = {}
-    for r in csv.DictReader(open(AMEND)):
-        if r["cell_id"] in out or not r["amendment"] or not r["reason"]:
-            sys.exit(f"REFUSED: malformed amendment row {r}")
+    for r in rd:
+        if None in r or None in r.values() or r["cell_id"] in out or \
+                not all(r[c] for c in AMEND_COLS):
+            raise AmendmentRefused(f"malformed amendment row {r}")
         out[r["cell_id"]] = (r["amendment"], r["reason"])
     return out
+
+
+def mechanical_amendments(rs=None, used=None):
+    """The cells the pinned disjointness rule removes (A1), recomputed: the design cells whose
+    problem, weight pair or shape name occurs in the pinned history."""
+    probs, weights, names, *_ = used if used is not None else used_problems()
+    return {r["cell_id"] for r in (rs if rs is not None else rows())
+            if (r["M"], r["N"], r["K"]) in probs or (r["M"], r["K"]) in weights or
+            r["shape"] in names}
+
+
+def verified_amendments(rs=None, used=None):
+    """amendments() (pinned digest) AND equality with the recomputed mechanical set: the
+    amended IDs must be exactly the cells the rule removes (not a superset, not a subset), each
+    with amendment A1, the A1 decision note and the exact A1 reason."""
+    amend = amendments()
+    mech = mechanical_amendments(rs, used)
+    if set(amend) != mech:
+        raise AmendmentRefused(f"amended cells {sorted(set(amend) ^ mech)} differ from the "
+                               f"mechanical set ({len(amend)} amended vs {len(mech)} removed)")
+    bad = [c for c, (am, why) in amend.items() if am != "A1" or why != A1_REASON]
+    if bad:
+        raise AmendmentRefused(f"amendment or reason differs from A1 for {bad}")
+    with open(AMEND) as fh:
+        if any(r["decided"] != A1_DECIDED for r in csv.DictReader(fh)):
+            raise AmendmentRefused("amendment decision note differs from A1")
+    return amend
 
 
 COLS = ["cell_id", "shape", "M", "N", "K", "batch", "a_type", "b_type", "d_type", "dtype",
@@ -313,8 +369,75 @@ def selftest():
             print(f"  {'ok ' if ok else 'BAD'} {name}: {got or 'accepted (both orientations)'}")
     finally:
         pinned_csvs = real
+    bad += selftest_amendments()
     print("selftest:", "all checks passed" if not bad else f"{bad} FAILED")
     sys.exit(1 if bad else 0)
+
+
+def selftest_amendments():
+    """amendments() and verified_amendments() on temporary copies of the pinned amendment file
+    (codex-review-3 R8): only the pinned original passes; the real file is never written."""
+    import shutil
+    import tempfile
+    global AMEND
+    real = AMEND
+    with open(real) as fh:
+        original = fh.read()
+    lines = original.splitlines(keepends=True)
+    extra_valid = rows()[0]["cell_id"]
+    cases = [
+        ("original", original, None),
+        ("missing file", None, "missing"),
+        ("extra valid ID", original + f"{extra_valid},A1,{A1_DECIDED},\"{A1_REASON}\"\n", "pinned"),
+        ("dropped row", "".join(lines[:-1]), "pinned"),
+        ("duplicate row", original + lines[1], "pinned"),
+        ("changed reason", original.replace("weight", "noise", 1), "pinned"),
+        ("changed amendment", original.replace(",A1,", ",A2,", 1), "pinned"),
+    ]
+    used = used_problems()
+    tmp = tempfile.mkdtemp(prefix="graph_mag_amend_selftest_")
+    bad = 0
+    try:
+        AMEND = os.path.join(tmp, "graph_mag_idset_amendments.csv")
+        for name, body, expect in cases:
+            if os.path.exists(AMEND):
+                os.remove(AMEND)
+            if body is not None:
+                with open(AMEND, "w") as fh:
+                    fh.write(body)
+            for fn in (amendments, lambda: verified_amendments(used=used)):
+                try:
+                    got = None if len(fn()) == 4 else "wrong count"
+                except AmendmentRefused as ex:
+                    got = str(ex)
+                ok = (got is None) if expect is None else (got is not None and expect in got)
+                bad += not ok
+                print(f"  {'ok ' if ok else 'BAD'} amendments {name}: "
+                      f"{got or 'accepted (4 cells, exact mechanical set)'}")
+        # the structural layer alone (digest pin lifted): a superset, a subset or another
+        # reason is still refused against the recomputed mechanical set
+        global AMEND_SHA
+        real_sha = AMEND_SHA
+        try:
+            for name, body, expect in cases[2:4] + cases[5:6]:
+                with open(AMEND, "w") as fh:
+                    fh.write(body)
+                AMEND_SHA = hashlib.sha256(body.encode()).hexdigest()
+                try:
+                    verified_amendments(used=used)
+                    got = None
+                except AmendmentRefused as ex:
+                    got = str(ex)
+                ok = got is not None and ("mechanical" in got or "differs from A1" in got)
+                bad += not ok
+                print(f"  {'ok ' if ok else 'BAD'} amendments {name} (pin lifted): "
+                      f"{got or 'ACCEPTED'}")
+        finally:
+            AMEND_SHA = real_sha
+    finally:
+        AMEND = real
+        shutil.rmtree(tmp)
+    return bad
 
 
 def main():
@@ -335,13 +458,19 @@ def main():
             raise NotDisjoint(f"pinned inputs changed: manifest {man} != {MANIFEST_SHA}")
     except (NotDisjoint, subprocess.CalledProcessError) as ex:
         sys.exit(f"REFUSED: {ex}")
-    bad = [r["cell_id"] for r in rs if (r["M"], r["N"], r["K"]) in probs or
-           (r["M"], r["K"]) in weights or r["shape"] in names]
-    amend = amendments()
+    bad = sorted(mechanical_amendments(rs, (probs, weights, names)), key=ids.index)
+    try:
+        amend = amendments()
+    except AmendmentRefused as ex:
+        sys.exit(f"REFUSED: {ex}")
     if set(amend) - set(ids):
         sys.exit(f"REFUSED: amendments name cells outside the design: {sorted(set(amend) - set(ids))}")
     if set(bad) - set(amend):
         sys.exit(f"NOT DISJOINT: {sorted(set(bad) - set(amend))}")
+    try:                    # exact mechanical set and exact A1 text, not containment (R8)
+        verified_amendments(rs, (probs, weights, names))
+    except AmendmentRefused as ex:
+        sys.exit(f"REFUSED: {ex}")
     for cid in bad:
         print(f"amended out ({amend[cid][0]}): {cid}")
     n_probs = len({tuple(sorted(p[:2])) + (p[2],) for p in probs})
