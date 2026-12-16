@@ -1,0 +1,136 @@
+# Making work stealing observable on the incumbent (gfx942)
+
+## Independent design, frozen before implementation or GPU work
+
+Base `0327e72904d`. [V] = source or input data, [H] = prediction, [M] = measurement.
+Paths below: `T` = `projects/hipblaslt/tensilelite`, `C` = `T/src/ContractionSolution.cpp`,
+`P` = `T/tensilelite`, `R` = `projects/hipblaslt/library/src/amd_detail/rocblaslt`.
+No peer-track design consulted. This is a targeted experiment, not a library-wide switch.
+
+**Decision [H].** Remove the *choice* between static and dynamic from the edited kernel.
+Generate `StreamK/DynamicWorkQueue` (SK4) from the original solution, with and without
+`WorkQueueStealing`. No host change, force flag, stale solution or selector model. Compare
+both to the unchanged incumbent. Only the on/off pair isolates the stealing edge. I predict
+no incremental stealing win on an idle MI300X, even where splitting K helps substantially.
+
+### Why Hybrid is not this experiment [V]
+
+1. `P/ExecutionPolicy.py:245–297` translates legacy 3/4/5 to StaticGrid/DynamicWorkQueue/Hybrid
+   and normalizes aliases. `T/src/msgpack/SolutionState.cpp:590–641` reads the policy.
+   The descriptor defaults to OFF (`R/src/include/handle.h:467`), accepts 0/1/2
+   (`R/src/rocblaslt_auxiliary.cpp:2397–2410`) and forwards to the problem
+   (`R/src/tensile_host.cpp:2504–2509,2866–2868`).
+2. **Only Hybrid** asks `streamK5EffectiveDynamic` (`C:6258–6362,6697–6711,8121–8126`).
+   The debug override wins (`T/src/Debug.cpp:324–332`); otherwise ON is dynamic, OFF
+   without a positive CU hint is static. AUTO and OFF with a positive hint reach the
+   existing host rule, always static off gfx950 (`shared/origami/src/origami/streamk.cpp:573–580`,
+   dispatch reference only). Hybrid packs bit 30 of slot 2 (`C:980–986`;
+   `P/Components/WorkAssignment.py:122–148`). A compiled steal branch is not proof of use.
+3. `T/src/StreamK.cpp:480–484`: `usesQueue = SK4 || (Hybrid && effectiveDynamic)`.
+   A false **Hybrid** decision bit for SK4 does **not** mean static. An unsupported chiplet
+   count excludes the queue route and forced launch throws (`T/src/StreamK.cpp:208–217`,
+   `C:6364–6398,5358–5380`). Require eight queues, 304 compute units (CUs), no partition.
+4. `C:7960–8038,7598–7606` and `T/src/StreamK.cpp:304–400,423–429`: without overrides,
+   SK4 splits **all** tiles only for an eligible integer multiple of tiles on the reference
+   tree grid, with arrival fixup and sufficient flags and workspace. Parallel reduction
+   needs Hybrid. Otherwise SK4 queues **whole** tiles. For `Tn` output tiles, `s` parts
+   each and `U=Tn*s` items, expect `G=min(U,304*max(1,generated CUOccupancy))` here.
+   Grid/flag safeguards: `C:7777–7796,7891–7928`. SK4 packs iters, items, split tiles,
+   split, iters per item, grid (`C:965–978`). **Zero split tiles can still mean active
+   queues**: `C:8215–8232,8356–8434`. Check the actual launch as well as this summary.
+
+### Graph edit [V, proposed application]
+
+For each file + original index + exact size, keep its problem, macro/thread tiles, matrix
+instruction, workgroup, DepthU, reads, layout and schedule. A = incumbent. Q adds persistence
+and rewires `assignment → eight atomic queues` (SK4, stealing 0). S adds the directed edge
+`empty(q) → pop((q+1) mod 8)` (same SK4, stealing 1). Recompute derived state, invalidate
+cached generated names, retain A's identity and give each edit a distinct UID and symbol
+(`polymorphic-tensile/tools/feature_enable_p2.py:edited_state`, `P/SolutionStructs/Naming.py:195–205,233–237`).
+`P/SolutionStructs/Solution.py:3303–3313,3413–3449,3467–3474` forces GSU=0, user GSU off,
+MultipleBuffer, adaptive GSU off and compute-width partials; require scalar atomics, no
+debug, no atomic accumulation or spatial cluster. Arrival fixup needs no prefetch across
+persistent iterations (`P/ExecutionPolicy.py:115–120`). Recheck resources after assembly.
+`C:6723–6729,8186–8190` sizes partials only; counters are separate in the flags prefix
+(`P/Components/StreamK.py:730–736`, `T/rocisa/rocisa/include/hardware_caps.hpp:621–624`).
+
+`P/Components/WorkAssignment.py:555–638,683–771,1198–1202` is the mechanism: wave zero
+claims an item and broadcasts it. A workgroup latches home empty, then only tries its
+successor, until it too misses. For count `x` write `d(x,q)=floor(x/8)+[q<x mod 8]`.
+Queue q must serve `d(U,q)` valid items and `d(G,q)` terminal home misses. S adds exactly
+`d(G,q−1)` terminal neighbour misses (indices wrap). The increment wraps at that sum minus
+one. Across all queues Q costs `U+G` atomics, S `U+2G`, **not** one extra atomic per tile.
+An item stolen successfully changes the claimant, not the number of valid tickets.
+
+### Frozen tests and predictions [H]
+
+Cell numbers are physical CSV lines (header = 1) of `data/feature_enable_checks_gfx942.csv`;
+use exactly the file and index on the matching line of `data/feature_enable_p2_frozen_gfx942.csv`.
+Unfused, packed, batch 1, alpha 1 beta 0, default summation mode. These four have effective
+incumbent GSU 1. No determinism claim; this is not a bitwise USO test.
+
+|cell|M × N × K|index|tile / DepthU|regime|Tn|s|G (occupancy 1)|partial bytes|
+|---:|---|---:|---|---|---:|---:|---:|---:|
+|3|48 × 317440 × 512|5|48 × 256 / 64|shallow, 24 extra tiles above four waves|1240|1|304|0|
+|8|6048 × 2048 × 2048|6|160 × 256 / 32|one full wave, drain control|304|1|304|0|
+|12|128 × 128 × 640|1|16 × 64 / 16|underfilled; four equal parts, arrival fixup|16|4|64|262144|
+|24|2432 × 21504 × 2048|416|128 × 224 / 128|six full waves, repeated claims|1824|1|304|0|
+
+The test of the split on 12 uses the already observed 64-worker static tree launch
+(`data/feature_enable_p2_measured_gfx942.csv`, cell 12) as a **host contract**, not a
+performance predictor. The other three need no split. Freeze generated occupancy and
+the resulting physical grids by CPU before timing. Reject a different decomposition.
+
+**Magnitude model, not a bound.** At equal item duration, all four have
+`max_q ceil(d(U,q)/d(G,q)) = ceil(U/G)`: the global lower bound already holds without
+stealing. Idle workers cannot help a neighbour already computing its last item. A gain
+requires service-time skew while *unclaimed* work remains. Predict the cost without skew
+in line-equivalent service units: panel traffic per iteration `P0=DepthU*(MT0*bA+MT1*bB)/128`,
+output `D=MT0*MT1*bD/128`, partial `F=MT0*MT1*4/128` (b = bytes). Use full tiles even
+on edges. Each serialized counter access costs one line service on the busiest queue.
+Charge one concurrent partial store and s reads on the critical split tile
+(`P/Components/StreamK.py:2796–2845` for last arrival). This assumes no overlap of ticket
+service, no cache reuse, equal service for atomic and panel lines and no launch cost. It
+does not model actual bandwidth, register stalls, contention or clock skew.
+
+```
+I = ceil(K/DepthU); R = ceil(U/G); GA = min(Tn,304*max(1,occA))
+A = ceil(Tn/GA)*(I*P0+D)
+body = R*(ceil(I/s)*P0+D+[s>1]*(s+1)*F)
+Q = body + max_q(d(U,q)+d(G,q))
+S = body + max_q(d(U,q)+d(G,q)+d(G,q-1))
+delta(X/Y) = 100*(X/Y-1) in latency percent; negative is faster
+```
+
+|cell|A|Q|S|Q/A|S/A|S/Q (stealing only)|
+|---:|---:|---:|---:|---:|---:|---:|
+|3|6560|6753|6791|+2.942%|+3.521%|+0.563%|
+|8|13952|14028|14066|+0.545%|+0.817%|+0.271%|
+|12|728|364|372|−50.000%|−48.901%|+2.198%|
+|24|36480|36746|36784|+0.729%|+0.833%|+0.103%|
+
+These are the one-resident points. If generated occupancies differ, use the same equations
+with generated counts, publish both before GPU, and do not attribute an occupancy change
+to queue balance. No search for a positive cell.
+
+### Predeclared evidence gate [H]
+
+- Compare actual emitted assembly on CPU, repeat A for stability, assemble and check identity
+  and policy before any GPU work. No harness database configured (pattern check skipped).
+- On one idle MI300X verify the exact index, UID, solution, kernel, dimensions, actual grid,
+  dynamic arguments, workspace and path. Require strict numerical validation before timing.
+  A separate **untimed** device witness will count neighbour misses **and valid claims**
+  in unused queue-line padding. Require G terminal misses, counters reset and valid outputs.
+  Report measured steals only for the instrumented launch, not inferred from a name or reset.
+  If all successes are zero, allow a labelled diagnostic with delayed home workers only to
+  test the mechanism, never as evidence for a natural transfer or speedup.
+- Six blocks per cell: each permutation of A,Q,S once in lexicographic order, followed
+  immediately by its reverse (nested ABBA for every contrast). Same positive iteration count
+  for all arms of each cell. Validation off during timing. Record fresh sample SD of slot
+  times per arm and of six paired block deltas. For X/Y use the maximum of 1%, largest
+  absolute within-block Y/Y deviation, both arms' relative SD and block-delta SD as floor.
+  Compare ratios of arithmetic means and of minimum call times. Never discard outliers.
+- Missing or conflicting identity, paths, numerical pass, non-finite metrics, malformed,
+  extra or incomplete slots invalidate the result. No automatic deployment. A stealing
+  recommendation would need a predicted and measured win over **both** A and Q beyond
+  noise on mean and minimum, confirmed transfers and review. Otherwise keep the incumbent.
