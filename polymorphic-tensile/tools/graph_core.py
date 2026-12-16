@@ -1480,12 +1480,15 @@ def streamk_structure(cell):
     dp_path = math.ceil(T * g_inc / slots) * math.ceil(I / g_inc)
     c_fix = (2.0 * mt0 * mt1 * ws_bpe) / ((mt0 * bpe + mt1 * bpe_b) * du)
     grid_src = "host rule (feature_enable.sk_grid)"
-    if cell.get("sk_grid"):
-        # the REALIZED decomposition, carried explicitly by the edit (e.g. the work-queue arm
-        # of codex-ws cell 3 runs G = 912 queue workers over U = T*s items, not the T-tile grid)
+    explicit = bool(cell.get("sk_grid"))
+    degraded = pe["stratum"].startswith("S0a") and not (explicit and cell.get("WA") == "queue")
+    if explicit:
         G = int(cell["sk_grid"])
-        s = int(cell.get("sk_parts") or 1)
         grid_src = "explicit (edit)"
+    if explicit and cell.get("WA") == "queue":
+        # the REALIZED queue decomposition, carried explicitly by the edit (e.g. the work-queue
+        # arm of codex-ws cell 3 runs G = 912 queue workers over U = T*s items, not T tiles)
+        s = int(cell.get("sk_parts") or 1)
         if s <= 1:
             segs = math.ceil(T / max(1, min(G, slots)))
             sk_path, n_inside, fix = segs * I, 0, 0.0
@@ -1496,7 +1499,10 @@ def streamk_structure(cell):
             fix = c_fix
         whole = s <= 1
     else:
-        whole = pe["stratum"].startswith(("S0", "S4w")) or G == T
+        if explicit and G != pe["sk_grid"]:
+            whole = G <= T and T % G == 0           # static grid: whole tiles iff T % G == 0
+        else:
+            whole = pe["stratum"].startswith(("S0", "S4w")) or G == T
         if whole:
             segs = math.ceil(T / max(1, min(G, slots)))
             sk_path, n_inside, fix = math.ceil(T / slots) * I, 0, 0.0
@@ -1513,11 +1519,11 @@ def streamk_structure(cell):
     red_inc = 2.0 * T * g_inc * mt0 * mt1 * ws_bpe if g_inc > 1 else 0.0
     traffic_sk = (ws if tier == "DRAM" else panel) + fix_bytes
     traffic_inc = (ws if tier == "DRAM" else panel) + red_inc
-    return {"dp_path": dp_path, "sk_path": sk_path, "fix": fix, "n_inside": n_inside,
+    return {**pe, "dp_path": dp_path, "sk_path": sk_path, "fix": fix, "n_inside": n_inside,
             "whole": whole, "tier": tier, "grid_used": G, "grid_source": grid_src, "segs": segs,
-            "bw_tier_Bpus": bw, "traffic_sk": traffic_sk,
+            "degraded": degraded, "bw_tier_Bpus": bw, "traffic_sk": traffic_sk,
             "traffic_inc": traffic_inc, "path_ratio": (sk_path + fix) / dp_path,
-            "t_est_us": regime(cell)["t_est_us"], **pe}
+            "t_est_us": regime(cell)["t_est_us"]}
 
 
 def streamk_from_structure(sk, k, wqs=False, base_us=None):
@@ -1526,6 +1532,8 @@ def streamk_from_structure(sk, k, wqs=False, base_us=None):
     t_work = T_base - t_fixed_us scales with the critical path, floored by the tier bandwidth
     (BW_SATURATION); the Stream-K launch adds sk_fixed_us, every tile segment on a worker's
     critical path sk_tile_us, and stealing one probe per worker (ws_probe_us)."""
+    if sk.get("degraded"):
+        return 0.0                  # the host degrades Stream-K to data-parallel (S0a): no-op
     t_base = base_us or (sk["t_est_us"] + k["t_fixed_us"])
     work = max(0.05 * t_base, t_base - k["t_fixed_us"])
     t_sk = max(work * sk["path_ratio"], sk["traffic_sk"] / sk["bw_tier_Bpus"])
