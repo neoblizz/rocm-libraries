@@ -120,12 +120,16 @@ def prepare(snapshot, graph):
     evaluator = snapshot.text('tools/graph_core_eval.py')
     quarantine = 'def trainable(' in evaluator
     decimals = 6 if 'pred_table[i][c]):.6f' in evaluator else 3
+    activity = 'ACTIVE_DLOG' in evaluator
+    axes = ['in_sample', 'loco'] + ['loso_' + key for key in SUBSETS]
+    flags = {f'{axis}_gated_{arm}_active' for axis in axes for arm in ARMS} if activity else set()
     rows = identifiers(snapshot, 'measurements')
     predictions = identifiers(snapshot, 'eval/predictions')
     ledger = identifiers(snapshot, 'eval/ledger')
     require(rows.keys() == predictions.keys(), 'prediction coverage')
     for mid, row in rows.items():
         forecast = predictions[mid]
+        require({key for key in forecast if key.endswith('_active')} == flags, (mid, 'activity fields'))
         exact(forecast, **{key: row[key] for key in ('case', 'edit_id', 'shape', 'N', 'dtype', 'meas_pct',
                                                     'noise_pct', 'source')})
         require(isfinite(float(row['meas_pct'])) and float(row['meas_pct']) > -100, mid)
@@ -142,7 +146,7 @@ def prepare(snapshot, graph):
         problem = tuple(row[field] for field in ('arch', 'M', 'N', 'K', 'batch'))
         trainable = usable and row['case'] not in EXCLUDED and not (quarantine and 'null_failed' in row['tags'])
         row.update(family=family, price=price, legacy=legacy, fill_band=fill, usable=usable, trainable=trainable,
-                   floor=has_floor, decimals=decimals,
+                   floor=has_floor, decimals=decimals, activity=activity,
                    problem=problem, refs=sources(row), y=log1p(float(row['meas_pct']) / 100), forecast=forecast)
     require(not ledger, 'extra excluded IDs')
     return rows

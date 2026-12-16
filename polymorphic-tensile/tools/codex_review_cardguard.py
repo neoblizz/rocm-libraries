@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_cardguard.py 4b7f69db69d. CPU-only malformed-table controls on a trusted revision."""
+"""Usage: codex_review_cardguard.py d1899bc5606 [--selective]. Offline damage checks on a trusted revision."""
 
 import argparse
 from contextlib import redirect_stderr, redirect_stdout
@@ -15,7 +15,7 @@ from codex_review_graphrows import Snapshot
 from codex_review_queue import require
 
 
-def faults(records):
+def faults(records, selective):
     first, second = [index for index, row in enumerate(records) if row['usable'] == '1'][:2]
     rejected = next(index for index, row in enumerate(records) if row['usable'] == '0')
     require(records[first]['mid'] == 'm8919c08dd6', 'control MID')
@@ -38,9 +38,25 @@ def faults(records):
         changed = list(records)
         changed[position] = records[position] | {field: value}
         yield label, changed
+    if selective:
+        flag = 'loco_gated_anchored_active'
+        live = next(index for index, row in enumerate(records) if row['usable'] == row[flag] == '1')
+        silent = next(index for index, row in enumerate(records) if row['usable'] == '1' and row[flag] == '0')
+        for label, position, field, value in [
+            ('empty-flag', live, flag, ''), ('bad-flag', live, flag, '2'), ('loose-flag', live, flag, '01'),
+            ('discard-live', live, flag, '0'), ('promote-silent', silent, flag, '1'),
+            ('bad-live-price', live, 'loco_gated_anchored_pct', 'nan'),
+            ('empty-live-price', live, 'loco_gated_anchored_pct', ''),
+            ('bad-live-time', live, 'loco_gated_anchored_pct', '-100'),
+            ('bad-live-outcome', live, 'meas_pct', 'inf'),
+        ]:
+            require(records[position][field] != value, label)
+            changed = list(records)
+            changed[position] = records[position] | {field: value}
+            yield label, changed
 
 
-def run(snapshot, core):
+def run(snapshot, core, selective):
     graph = Path(core.GRAPH_DIR)
     graph.mkdir(parents=True, exist_ok=True)
     measurements = graph / 'measurements.csv'
@@ -59,7 +75,8 @@ def run(snapshot, core):
             writer.writeheader()
             writer.writerows(rows)
         output = StringIO()
-        with patch.object(sys, 'argv', [str(script), '--pred', str(file)]), redirect_stdout(output), redirect_stderr(StringIO()):
+        arguments = [str(script), '--pred', str(file)] + (['--selective'] if selective else [])
+        with patch.object(sys, 'argv', arguments), redirect_stdout(output), redirect_stderr(StringIO()):
             try:
                 status = reader.main()
             except SystemExit as error:
@@ -70,20 +87,27 @@ def run(snapshot, core):
 
     records = list(snapshot.csv('graph/eval/predictions.csv').values())
     positive = call(records)
-    require(positive and '893' in positive, 'intact control')
+    markers = ('136', '118', '647', '757') if selective else ('893', '208')
+    require(positive and all(marker in positive for marker in markers), 'intact control')
     accepted = []
-    for count, (label, damaged) in enumerate(faults(records), 1):
+    altered = []
+    for count, (label, damaged) in enumerate(faults(records, selective), 1):
         result = call(damaged)
         if result is not None:
             accepted.append(label)
+            if result != positive:
+                altered.append(label)
     require(call(records) == positive, 'restored control')
     print('intact/restored pass; accepted', len(accepted), '/', count, accepted)
+    print('changed output', len(altered), altered)
     return int(bool(accepted))
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('revision')
-    source = Snapshot(parser.parse_args().revision)
+    parser.add_argument('--selective', action='store_true')
+    args = parser.parse_args()
+    source = Snapshot(args.revision)
     with load(source) as model:
-        raise SystemExit(run(source, model))
+        raise SystemExit(run(source, model, args.selective))

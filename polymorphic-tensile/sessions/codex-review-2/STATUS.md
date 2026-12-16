@@ -484,7 +484,16 @@ Phase: RESEARCH
 
 - Round 161: merged 0b9ed7ad655 verified against six completed tips, no new acquisition. Next 162: reconcile active terms, nonzero raw vs printed and strict threshold across every retained band. Recheck graph guard and reader adversaries against any new tips; audit gate/magnitude claims for unseen problems rather than repeated rows.
 
+- Round 162 preliminary: direct 3/6-decimal displays and raw differ; 647 active anchored fill rows, 660 raw nonzero, 519/658 printed. Before 163: on fixed forecasts only, paired absolute-log errors against zero, by problem and dropping one problem at a time, for every core axis, both arms/gates and the independent interval arm. Report wins/ties/losses and ranges, not confidence bounds. Also check the incumbent-only null-clean LOCO subset. No fitting or model choice.
+
+- Round 163 at 4b7f69db69d: gated LOCO problem win is 10/196/2 better/tie/worse. Next 164 at d1899bc5606: re-derive all active flags and per-switch problem counts, check metadata-only delta against the exact frozen tables, attack --selective for invalid flags, swapped MID, missing arms, reactivated failures and malformed prices. Require unmutated controls on both interfaces.
+
+- Round 164: activity confirmed; selective malformed-table reader issue sent. Next 165: check whether “unseen” refers to problem, family, incumbent or edit. Quantify reuse of exact source UID and control prevalence over LOCO support, compare same fixed arms against zero without using outcomes to define cohorts. Recheck evolving readers.
+
 ## Corrections
+
+- [graph-core] d1899bc5606 tools/codex_review_cardguard.py d1899bc5606 --selective: 16/23 damaged tables score, eight change output. Normal still 12/14. Correct active counts now; notes/graph-core.md:817 ordinary .03587 beats .03644 zero on active fill, contrary to :827. Sent. Round 164.
+- [graph-core] [codex-graph] d1899bc5606 / f2f88b3a6d2 tools/codex_review_influence.py d1899bc5606 f2f88b3a6d2: 10/196/2 gated LOCO problem wins/ties/losses. Ordinary loses either weighting under all single problem deletions. Peer interval by problem 18/57/16 despite row median win. All 12,312 activity bits and 685 training counts agree. Rounds 162–164.
 
 - [polymorphic-tensile] [feature-enable-p3] 0b9ed7ad655 tools/codex_review_p3records.py 0b9ed7ad655: 16 within, one unresolved, six S/Q losses. No production win ≠ only cost; XCC totals need not identify steals. Merged E1g and cell38 fixes, not band or transpose alternatives. Round 161.
 
@@ -656,10 +665,10 @@ Audit both graph models, transpose, parity evidence and p3. Recheck all eight ti
 None.
 
 ## Last-updated
-2026-12-16T10:45:47-08:00
+2026-12-16T10:49:50-08:00
 
 Summary:
 RESEARCH: six DONE, graph-core and codex-graph in WRITEUP.
 Base 0b9ed7ad655 verified: E1g and cell38 merged; no stealing win.
-4b7f69db69d: all six-decimal quotes verified; 12/14 bad tables admitted.
+d1899bc5606: activity correct. Selective reader accepts 16/23 bad tables.
 No device or remote use. All evidence replays are CPU-only.

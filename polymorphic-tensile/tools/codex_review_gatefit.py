@@ -36,6 +36,8 @@ def switches(training, constants, arm):
         expected[key] = dict(n_active=len(values), med_err_with=round(on, 5), med_err_without=round(off, 5),
                              priced=priced)
         counts[key] = len(set(problems))
+        if training[0]['activity']:
+            expected[key]['n_problems'] = counts[key]
         if priced:
             support[key] = counts[key]
     return expected, support, counts
@@ -54,6 +56,10 @@ def validate(label, column, constants, arm, training, test, detail, saved, gated
         ordinary = sum(parts.values())
         text = row['forecast'][f'{column}_gated_{arm}_pct']
         require(text == f"{100 * expm1(estimate):.{row['decimals']}f}", (row['mid'], column, arm, text))
+        active = {key: support[key] for key, value in retained.items() if abs(value) > 1e-6}
+        if row['activity']:
+            flag = row['forecast'][f'{column}_gated_{arm}_active']
+            require(flag == str(int(bool(active))), (row['mid'], column, arm, flag, active))
         published = float(text)
         if not row['usable']:
             continue
@@ -62,7 +68,6 @@ def validate(label, column, constants, arm, training, test, detail, saved, gated
         if gated is not None:
             frame = gated[column, arm]
             require(row['mid'] not in frame, (row['mid'], label, arm))
-            active = {key: support[key] for key, value in retained.items() if abs(value) > 1e-6}
             frame[row['mid']] = (row, estimate, ordinary, published, bool(retained), active,
                                  any(parts.values()), any(retained.values()))
     measured = scores(eligible, estimates)
@@ -119,8 +124,15 @@ def peer_tables(snapshot, peer, prior, rows, frames):
     ledger = read(peer, 'edits/codex-graph-gates')
     pinned = Snapshot('92b1072857a')
     require(ledger['peer_revision'] == pinned.rev, 'gate evidence pin')
-    for path in ('graph/eval/folds.json', 'graph/measurements.csv', 'graph/graph-v2.json'):
+    for path in ('graph/measurements.csv', 'graph/graph-v2.json'):
         require(snapshot.text(path) == pinned.text(path), ('gate snapshot drift', path))
+    frozen = strict_json(snapshot, 'folds')
+    if all(row['activity'] for row in rows.values()):
+        for fold in frozen:
+            for arm in ARMS:
+                for details in fold['arms'][arm]['gates'].values():
+                    details.pop('n_problems')
+    require(frozen == strict_json(pinned, 'folds'), 'non-support change to frozen folds')
     graph = read(snapshot, 'graph-v2')
     edges = index(graph['edges'])
     nodes = read(snapshot, 'param-graph')['nodes'] | index(graph['nodes'])

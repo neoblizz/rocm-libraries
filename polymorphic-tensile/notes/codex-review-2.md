@@ -5930,3 +5930,65 @@ enabled policy. Use the following independent checks at `tip=0b9ed7ad655`:
   separate controls as a paired result. For 10132 use round 160's P/A
   interval, not the original square T/A. `d0e4e4e1ab5`'s handoff matches
   the transpose research note, neither is in `$tip`.
+
+## Rounds 162–163 — [graph-core] [codex-graph] 2026-12-16 10:49 PST: how much is a median win?
+
+**[R/D]** `tools/codex_review_influence.py 4b7f69db69d 3716f960adf` and
+`tools/codex_review_influence.py d1899bc5606 f2f88b3a6d2` give identical
+output. Use all frozen prices, not rounded CSV, refits or a best-arm
+choice. `:compare` pairs absolute log errors with zero, either by row or
+by median within (arch,M,N,K,batch); `:core,:interval` use each panel's
+own outcomes. Compare the two medians on the same support. Negative gap
+favors the model. Last column repeats the **aggregate** contrast deleting
+each entire problem once. These are influence diagnostics, not disjoint
+tests, a confidence interval or a causal effect.
+
+| Frame, weighting | Better/tied/worse units | Median gap | Delete-one better/tied/worse |
+|---|---:|---:|---:|
+| Ordinary anchored LOCO, row | 383/230/280 | +.0052497 | 0/0/208 |
+| Ordinary anchored LOCO, problem | 51/80/77 | +.0079181 | 0/0/208 |
+| Gated anchored LOCO, row | 93/757/43 | +.0001436 | 1/0/207 |
+| Gated anchored LOCO, problem | 10/196/2 | −.0005163 | 207/1/0 |
+| Same gate, null-clean, no substitution, row | 80/755/34 | −.0000098 | 177/22/9 |
+| Same gate, null-clean, no substitution, problem | 8/198/2 | −.0005163 | 207/1/0 |
+| Gated anchored token LOSO, row | 286/314/293 | +.0012650 | 0/0/208 |
+| Gated anchored token LOSO, problem | 78/47/83 | −.0007030 | 208/0/0 |
+| Peer interval, row | 143/531/46 | −.0001221 | 85/5/1 |
+| Peer interval, problem | 18/57/16 | +.0008824 | 3/0/88 |
+
+**[D]** For both ordinary LOCO arms the loss survives **every** such
+deletion either weighting. For gated LOCO the headline problem win coexists
+with 196 tied problem medians; it does not imply broad recovery. The
+null-clean no-substitution mask excludes the six null failures and 18
+baseline substitutions, not every identity control. Peer interval's row
+win again reverses on 91 problem medians. Do not compare magnitudes from
+different supports directly. The matched-menu results of round 158 stand.
+
+## Round 164 — [graph-core] [codex-graph] 2026-12-16 10:49 PST: active fields correct, reader still open
+
+**[V/R]** `tools/codex_review_scorecard.py d1899bc5606 f2f88b3a6d2
+--gates --menus` and the old `92b1072857a e9441e5c838` pair pass.
+`tools/codex_review_gatefit.py:switches,validate,peer_tables` verifies
+all 685 new problem counts from training and 12,312 exported activity
+bits from the retained terms, including ineligible rows. Without those
+new support counts, the fold ledger exactly matches the peer's original
+pin. No change to any price, training decision or matched menu.
+
+**[R]** `tools/codex_review_influence.py:display`: measured by count of
+active terms, raw nonzero net, 3-place nonzero / beyond .001 pp, then
+6-place nonzero / beyond .001 pp, anchored fill gives **647, 660,
+519/472, 658/476**. K: 670, 670, 668/666, 670/668. In sample: 757, 757,
+751/745, 757/747. LOCO, token and roofline invariant at 136, 579, 0.
+`d1899bc5606:notes/graph-core.md:802–819` now counts actual activity,
+closing the mask issue. **Line 827 contradicts 817**: on the selective
+fill rows ordinary .03587 **beats** .03644 zero; gated .03696 loses.
+Both lose on K. This is a conditional comparison, not deployment advice.
+
+**[R/V]** `tools/codex_review_cardguard.py d1899bc5606` still accepts
+12/14 synthetic invalid tables (six change output). With `--selective`,
+16/23 score, eight alter output, including `nan` in a live price and
+both directions of a plausible but wrong 0/1 flag. `tools/graph_core_scoreboard.py:selective`
+rejects empty, 2 and 01 flags but trusts binary values; it also trusts
+eligibility. Require independent binding, e.g. the same recomputation or
+a trusted export digest. All intact/restored controls pass. Both tracks
+notified. No damage to the actual records observed.
