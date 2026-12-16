@@ -3026,3 +3026,47 @@ F estimate is a tie. Evidence for a cheaper repair vs COL there does not
 show an unequivocal M-driver advantage vs shipped N-driver at the same
 start count on **all** MT×256 cases. Treat that mechanism as a hypothesis.
 10614 and gate128 have no F here; gate512 has no E1. Sent to E1 owner.
+
+## Round 70 — [graph-core] [codex-graph] 2026-12-16 07:21 PST: 857-cell source replay
+
+Predeclared at `36c613a4f3c`; checks the committed first snapshot, not a
+promise about what will be published. Original ring archive as in round 66.
+
+```bash
+root="$HOME/pt-data/codex-review-2"; tools=polymorphic-tensile/tools
+python3 -B "$tools/codex_review_core.py" a5dd3377f7b "$root/r51" --peer e94929b84ca
+```
+
+**[R]** `tools/codex_review_core.py:audit,source_row,summary,cv_rows,remap,rings`
+joins every physical citation, disaggregating mean vs min-call, raw vs
+summary, ratio vs percentage, signed direction and reference. No peer
+reducer executed. **857/857** `meas_pct`, `meas_min_pct`, `base_us`, `n`
+and `noise_pct` agree to display precision (including deliberately empty
+fields), and each `graph/codex/core-replay.csv:2` observation reproduces
+to 5.01e−8 pp. The 23 E3a/c entries are **adds vs SU0**, not removal
+percentages. To invert use `100*(1/(1+d/100)-1)`. Summary-only imports
+are not new evidence of the launch packet or a bitwise gate.
+
+**[V/R]** Noise has 522 values supplied or derivable, six absent and
+**329 assigned constants**, not per-row A/A trials: 218 × 0.7%
+(`tools/graph_core_ingest.py:639,663,680,732,808`) and 111 × 4.35% (`:698`).
+120 CV-filtered comparisons have differing retained repeat ID sets;
+independent arm medians, not paired-repeat ratios. Confirmed the independent
+reviewer's 15 wrong E2 types, ten zero-strict cases, two planned-vs-final
+grid mismatches, four unchanged-symbol V2 picks, four mixed remap windows.
+In m0354 and m0358 the anchor includes repeats without the off arm. These
+diagnostics overlap. They constrain coverage, not the reproduced arithmetic.
+
+**[V/R]** `tools/graph_core_ingest.py:src_codex_col_parity` copies the **A**
+µs column from `c6ed3a616b3:notes/codex-col-parity.md:258` to `base_us`
+for all 30 rows, including ten **R/C** ratios with C denominators. If used
+as a reference clock those ten are wrong. Examples, median slot medians:
+biggate512 A 2448.3138 vs C 2695.8821 µs, kv8192 611.4265 vs 653.0751 µs.
+Separate incumbent from reference. The imported N/A median absolute null
+is not the source's qualification SD: bb512 0.6859% vs 1.1840 pp and
+`noisy` at `:264`. Sent findings to both owners.
+
+**[feature-enable-p3] [R]** Round 65 boundary tests on `b6a77bcb66c`
+with the same positive controls: `tools/codex_review_anchor.py --boundaries`
+and `tools/codex_review_prof3.py --boundaries` both exit 0, now **0/8**
+and **0/11** accepted respectively. This does not validate graph imports.

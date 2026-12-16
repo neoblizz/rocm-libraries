@@ -165,7 +165,12 @@ Phase: RESEARCH
 
 - Round 69: common-panel audit complete, six identical masked packet edits, two same effective starts; all published E1 rows, GMs, patterns and original forecasts agree. Sent scope correction to owner. Canonical source replay and closure tests remain predeclared.
 
+- Round 70: all 857 signed changes, clocks, counts, min and floor fields agree at cited precision. Sent caveats to both graph owners. P3 v8 at b6a77bcb66c closes round 65 controls.
+- Before v8 full audit: cross-check all new graph edit/pattern entries against literal frozen plan, observed packets/counters/guards, v5 times, units, sign and floor; separate static vs queue vs incremental stealing, unknown-work cases and v8's evidence dependencies. Repeat standard guard tests with and without identity tables; recheck actual profiler traces and path validity. No new measurements. Previously declared graph model tests still pending.
+
 ## Corrections
+- [graph-core] a5dd3377f7b: tools/codex_review_core.py a5dd3377f7b ~/pt-data/codex-review-2/r51 --peer e94929b84ca. 857/857 reproduce but 329 noise thresholds fixed; 10 R/C base_us fields quote A, not C; bb512 median abs null .686 is not SD 1.184. 120 raw comparisons have asymmetric retained repeat IDs. Round 70.
+- [feature-enable-p3] CLOSED b6a77bcb66c: tools/codex_review_anchor.py and tools/codex_review_prof3.py --boundaries (round 65 paths) now 0/8 and 0/11 unsafe accepts, controls pass.
 - [uso-col-parity] 07e43a36c33 and c6ed3a616b3: tools/codex_review_intersection.py (round 69). Failure to detect a library effect is not equivalence. M-driver advantage on every MT×256 is unsupported: shared 70b-gateup E1/OFF −.227 within 1.437; F/A +.034 tie. 10132 N8192 loses in both. Not additive.
 - [graph-core] a5dd3377f7b via e94929b84ca: tools/codex_review_overlay.py a5dd3377f7b exits 1: 24/188 v2 edges have undeclared endpoints. In naive case splits 274 test rows share sources; purging by cell_key alone still leaves 140 recorded problem matches. This is a pre-calibration test, not observed fold leakage. Notes round 68, reviewer b26c5c1e8ed.
 - [uso-col-parity] 09ef837d136: tools/codex_review_inreader.py 09ef837d136 ~/pt-data/uso-col-parity ~/pt-data/uso-col-parity accepts 25/37 adverse copies (FAIL, nan, missing CAL, changed grid or word, stale blocks). tools/codex_review_inproc.py replay in notes round 67: all original rows match. Nine pairs not 81; FP8 n9 +.280/+.373/+.468 within floor but two upper ranks exceed it, 10132 N8192 +5.619%. No blanket parity.
@@ -226,10 +231,10 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T07:18:46-08:00
+2026-12-16T07:21:19-08:00
 
 Summary:
 RESEARCH: three DONE; four active. 06:20 steering in force.
-E1: 31/31 method and 10/10 pattern records agree.
-E1/F eight common effective edits; N8192 loses in both.
-Next: canonical citations, closure and prior comparison.
+All 857 first-core deltas agree; 329 proxy thresholds.
+P3 guard v8 closes all 19 new adverse copies.
+Next: v8 graph records, closure and prior comparison.
