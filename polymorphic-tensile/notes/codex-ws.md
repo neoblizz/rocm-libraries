@@ -244,7 +244,27 @@ validation and timing, KFD processes between calls and idle again at release.
 No GPU remains reserved. These are short, single-device results, not fleet estimates.
 
 All 16 strict validations passed, then all 144 timing slots passed with the predicted
-physical grids. No discarded repeats. In this panel, **not** the earlier diagnostic,
+physical grids. No discarded repeats. The following values come from `panel1/samples.jsonl`,
+fields `trace.launch`, `trace.packet` and `trace.bytes` (`tools/codex_ws/launch.cpp:hipExtModuleLaunchKernel`,
+`evidence.py:Contract.check`). Q and S passed the **same** six words to different,
+byte-verified bodies. A has no SK4 packet. Global X is in threads, not workgroups;
+Y and Z are 1. The last column is **derived**, not a hardware performance counter.
+
+|cell|local X|global X A → Q/S|arg bytes A → Q/S|Q and S: I, U, split tiles, wire split, iters per item, G|queue pops Q → S|
+|---:|---:|---:|---:|---|---:|
+|3|256|317440 → 233472|204 → 244|8, 1240, 0, 2, 4, 912|2152 → 3064|
+|8|256|77824 → 77824|172 → 212|64, 304, 0, 2, 32, 304|608 → 912|
+|12|64|1024 → 4096|204 → 244|40, 64, 16, 4, 10, 64|128 → 192|
+|24|256|466944 → 77824|208 → 228|16, 1824, 0, 2, 8, 304|2128 → 2432|
+
+**[V]** On this non-PAP path the queue body loops back after each item
+(`P/Components/WorkAssignment.py:1209–1213,1251–1256`). A valid home ticket skips
+the steal, a home miss cannot exit before the neighbour pop, and an already empty
+home supplies a sentinel that also forces the neighbour pop (`:599–600,627–638,736–769`).
+Thus a completed S drain requires **attempts**, not successful transfers. Neither
+the packet nor a runtime “dynamic” label by itself distinguishes Q from S.
+
+**[M]** In this panel, **not** the earlier diagnostic,
 the two observer launches on 3 stole one item each, from q5 then q7: in each victim
 154 home + 1 stolen, elsewhere 155 home. The three other cells took the neighbour
 path but made no successful transfers. Each row's miss counts below apply separately
@@ -409,3 +429,22 @@ stop on differences, do not substitute an index. Place the verified
 library and confines the private BLAS to strict runs. `evidence.py:Contract.command`
 constructs each exact bench invocation. Replaying the existing data needs none of
 this node setup or a GPU allocation.
+
+## Comparison with feature-enable-p3
+
+**[V] Same enablement, different tests.** My edit and forecasts were committed at
+`2f0a94c798c` and `75bfec10ad8` before consulting the peer branch. The peer's
+`0e181bdc57c:polymorphic-tensile/sessions/feature-enable-p3/STATUS.md:11,15`
+independently identifies Hybrid's default OFF decision and chooses the same
+`DynamicWorkQueue + WorkQueueStealing=1` edit on the incumbent. No global override
+is needed. Its G=14/15/16 fingerprint is **planned** at that revision, not a peer
+measurement. Here, the observed packets establish dispatch; the two-launch device
+counts distinguish unsuccessful neighbour attempts from valid transfers.
+
+**[V/M] Different decision questions.** The peer reducer at `0e181bdc57c`,
+`polymorphic-tensile/tools/feature_enable_p2.py:681–698,726–744,757–784`, checks
+dynamic dispatch and compares each predicted candidate with the incumbent using
+mean and minimum against an incumbent self-noise floor. This panel also compares
+S directly to Q, includes sample deviations in the floor and requires both wins
+for a stealing recommendation. Cell 12 illustrates why: S beats A by 37.83%, yet
+loses to Q by 3.85%. An incumbent win alone would misattribute the benefit to stealing.
