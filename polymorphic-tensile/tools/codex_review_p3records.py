@@ -63,7 +63,8 @@ def host(snapshot, static, dynamic, fixed, summary):
     by_arm = keyed(candidates, 'arch', 'cell', 'arm')
     controls = keyed(fixed['measurement']['per_cell_host_timing'], 'arch', 'cell', 'arm')
     require(len(by_arm) == 69 and len(controls) == 21, 'host coverage')
-    enables, outcomes, missed_grids = set(), {}, []
+    enables, outcomes, missed_grids, mixed = set(), {}, [], set()
+    revised = 'as_predicted_by_mean' in summary
     for arch in ('gfx942', 'gfx950'):
         planned = keyed(data(snapshot, 'frozen_' + arch, True), 'cell')
         observed = keyed(data(snapshot, 'measured_' + arch), 'cell', 'arm')
@@ -105,12 +106,21 @@ def host(snapshot, static, dynamic, fixed, summary):
             require(abs(delta(row['edit_mean_us'], row['inc_mean_us']) - 100 * item['measured_delta_mean']) <= .05,
                     'fraction vs percent')
             name = f'{arch}:{cell}'
+            if revised:
+                for field in ('ws_vs_q_mincall', 'ws_vs_q_matched'):
+                    same(item[field], row[field])
+                for entry, expected in zip(item['ws_vs_q_blocks'], row['ws_vs_q_blocks'].split(), strict=True):
+                    same(entry, expected)
             if item['cell_enable'] != 'inc':
                 require(item['cell_enable'] == 'sk3', 'unexpected dynamic enable')
                 enables.add(name)
             if arm == 'sk4_ws':
                 outcomes[name] = contrast(row)
                 require((outcomes[name] == 'within') == (item['ws_vs_q_verdict'] == 'as predicted'), name)
+                if revised and outcomes[name] == 'within':
+                    other = [item['ws_vs_q_mincall'], item['ws_vs_q_matched'], *item['ws_vs_q_blocks']]
+                    if any(abs(value) > item['ws_vs_q_floor'] for value in other):
+                        mixed.add(name)
             if row['stratum'].startswith('S0'):
                 require(item == controls.pop(key), 'S0 overlap')
     require(not by_arm and not controls and len(enables) == 6 and sorted(enables) == sorted(static['verdict']['enabled']),
@@ -118,6 +128,13 @@ def host(snapshot, static, dynamic, fixed, summary):
     require(len(outcomes) == summary['cells'] == 23 and not summary['wins'] and 'win' not in outcomes.values(), 'S/Q')
     require(sorted(name for name, outcome in outcomes.items() if outcome == 'loss') ==
             sorted(summary['losses_on_every_metric']), 'S/Q losses')
+    if revised:
+        require(summary['as_predicted_by_mean'] == sum(outcome == 'within' for outcome in outcomes.values()),
+                'within count')
+        require(sorted(summary['unresolved']) == sorted(name for name, outcome in outcomes.items()
+                                                       if outcome == 'unresolved'), 'unresolved')
+        require(sorted(mixed) == sorted(summary['as_predicted_with_other_metrics_outside']), 'mixed verdicts')
+        print('mean within, other metrics outside:', sorted(mixed))
     print('69 production, 21 S0 aliases, statics', sorted(enables), 'S/Q', dict(Counter(outcomes.values())))
     print('unresolved', [name for name, outcome in outcomes.items() if outcome == 'unresolved'], 'intent', missed_grids)
     return 'within the floor elsewhere' in dynamic['verdict']['stealing_helps_production'] and 'unresolved' in outcomes.values()
@@ -202,7 +219,15 @@ def main():
     snapshot = Snapshot(parser.parse_args().revision)
     static, dynamic, fixed = [record(snapshot, label) for label in (STATIC, QUEUES, FIXED)]
     require(all(doc['prediction']['committed'] == FREEZE.rev[:11] for doc in [static, dynamic, fixed]), 'freeze')
-    pattern = record(snapshot, 'ws-enable', 'patterns')['measured_recovery']
+    pattern_record = record(snapshot, 'ws-enable', 'patterns')
+    pattern = pattern_record['measured_recovery']
+    if 'as_predicted_by_mean' in pattern['production_S_over_Q']:
+        units = pattern_record['units']
+        require(units['delta'].startswith('fraction') and units['floor'].startswith('fraction')
+                and units['time'].startswith('microseconds'), 'fraction and time units')
+        swizzle = 'cell38-dtv-swizzle'
+        for document in (static, dynamic, fixed, record(snapshot, swizzle), record(snapshot, swizzle, 'patterns')):
+            require(document['units'] == units, 'inconsistent units')
     problem = host(snapshot, static, dynamic, fixed, pattern['production_S_over_Q'])
     fingerprints(snapshot, dynamic, pattern['fingerprint_S_over_Q'])
     transfers(snapshot, dynamic)

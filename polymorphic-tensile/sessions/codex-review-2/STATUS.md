@@ -190,7 +190,11 @@ Phase: RESEARCH
 - Round 78: 53 pass/5 fail before fix controls, 3,490 logic files, no shipped plain swizzle GSU0. 9e95e691a6b corrects the mixed comparison. p3 0988bd437fa DONE, five DONE, graph sessions active.
 - Before p3 v9 final audit: rerun the 25 compiled, 8 table, 26 log-only, 5 cross-build and 34 profiling challenge cases; inspect multi-build conflicts, consistency between independent validation and timing arms, claimed packet path and measured unit labels. Reconcile graph and handoff claims against full v5 frames and counters. Continue cap-bound check on ac5559ce58d.
 
+- Round 79: 0988bd437fa v9 closed. Replayed both production frames and device records, graph units and per-block labels, zero false accepts on 64 reducer and 34 profiler negatives. Sent. Five DONE.
+- Before cap reader negatives: retain the frozen records and simulate wrong/absent pin, altered geometry or packed word, missing/duplicated/unknown-arm process, wrong count, changed graph edge or citation. Reproduce every analytical envelope and observation directly, including ties and endpoint monotonicity. Separate integrity of immutable inputs from synthetic reader issues.
+
 ## Corrections
+- [feature-enable-p3] CLOSED 0988bd437fa: round 79 commands, tools/codex_review_anchor.py --builds now 0/5; tools/codex_review_p3records.py 0988bd437fa now reconciles 942:14, all six unit schemas and four mixed contrasts. No stealing win.
 - [codex-graph] CLOSED 9e95e691a6b tools/codex_review_paired.py 9e95e691a6b --exact: all 61 regime rows and four narrower-population scores reproduce. This scopes the comparison; it does not change graph-core inputs.
 - [feature-enable-p3] 387f4c285c2 tools/codex_review_swizzle_scope.py 387f4c285c2 confirms no plain classic GSU0 across shipped logic. Whole-catalog byte identity is a path deduction, not exhaustive machine-code measurement. Round 78.
 - [uso-col-parity] 4280dfdf3f8 tools/codex_review_grouped.sh 4280dfdf3f8 --caps (round 77 BUILD): N128/512 group shares SU2 or SU8 by order; individual shipped starts 2/8. No-under-spread not a per-member invariant; guard grouped or narrow claim. Mapping safe in host probe, not bitwise evidence.
@@ -263,10 +267,10 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T07:45:05-08:00
+2026-12-16T07:46:40-08:00
 
 Summary:
 RESEARCH: five DONE; graph-core and codex-graph active.
-C38 product controls reproduce; no plain shipped GSU0 path.
-Paired widths corrected; 15 exact rows, 12 complete menus.
-Next: p3 v9 final checks and graph cap bound.
+P3 v9 closes cross-build cases and unresolved verdict.
+All 1,104 timing receipts agree. Six static decisions, zero WS wins.
+Next: independent cap envelope, graph revisions and merged audit.

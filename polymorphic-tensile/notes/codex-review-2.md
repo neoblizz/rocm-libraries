@@ -3449,3 +3449,28 @@ diagnostic population and separates strict results. The second command
 checks every field in `graph/codex/paired-regimes.csv` (61 entries) and
 all four `paired-exact.csv` metric cards. All match. None of 12 strict
 menus is partial. Does not itself fix the core model inputs. Sent both.
+
+## Round 79 — [feature-enable-p3] 2026-12-16 07:46 PST: v9 closes cross-build and score findings
+
+Predeclared `6c2c230be1c`. **[V/R]** Repeat round 64's five commands at
+`rev=0988bd437fa`, both `--boundaries` cases of round 65, the `--log-only`
+command of round 71, round 74's `--builds`, `tools/codex_review_p3records.py
+0988bd437fa` and `tools/codex_review_graphp3.py 9e95e691a6b --production
+0988bd437fa`. No new acquisition. All exit 0. Regular 0/25, table 0/8,
+unbound 0/26 and multi-build 0/5 unsafe decisions; valid controls retained.
+No accepted damage or partial success on the 34 profiler negatives.
+`tools/feature_enable_p2.py:_load_ids,_id_witnesses` retains each file's
+support and requires a common witness. `:1264–1297` compares separately
+supplied validation identities, names and results with the same run. A
+trusted table is still an input, not device image attestation.
+
+**[R]** Replayed the 624+480 host receipts, 88,000 profiled dispatches,
+all 69 production rows and six graph objects. Root units agree, fractional
+S/Q deltas, all matched, min-call and block terms, 21 overlapping S0 aliases.
+`graph/patterns/feature-enable-p3-ws-enable.json:production_S_over_Q` now
+matches: 0 wins, 6 losses, 16 mean-only within (942:41, 950:11/25/26
+have other metrics outside), 942:14 unresolved. Only 942:11/12/15 and
+950:11/25/26 select **static** Stream-K in the recorded guard. No new
+evidence of per-timed-block steals. The 92-row independent comparison
+still separates three intent-only rows, including the 304 vs 912 worker
+discrepancy. Sent closure to the owner.
