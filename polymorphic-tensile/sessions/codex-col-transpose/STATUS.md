@@ -1,4 +1,4 @@
-Phase: BENCH
+Phase: WRITEUP
 
 ## Done
 Started from 0b9ed7ad655. Checked prior notes, parity specs, both handoffs, graph-core 0f454eb8040, codex-graph 5184050d3c3 and reviewer through round 141. No steering.
@@ -10,18 +10,20 @@ Acknowledged 10:13 PST steering (review round 152): exact's 0/-1 is not a column
 Handoff 243b930cca9 + d02580920be pushed. 31/31 CPU tests, new test red on baseline. Bound the two hosts, client and device images before gates; reducer smoke passed 5/5 synthetic ratios.
 Locked gates passed 5/5 before timing. kv8192 P observed 01200001/08010001, 365/366143595750346751, 512x128. All column arms bitwise; A/N sensitive and repeatable. Both coordinated exact-as-columns mutations now fail closed on actual gates.
 Reviewer 154a confirmed 0/43 corruptions admitted. Structural pattern and CPU-only matcher validated against merged graph IDs and exact forecasts, with an extra clamp-boundary exclusion for unseen shapes.
+Completed 160/160 short timing locks (11,392 mirrored slots), zero retries or discarded slots. Portable archive 8d2a7eab45b5, CSV and 7/7 evidence suites. Reviewer 154b independently matched the five gates.
+kv8192 measured P/A +0.562% [0.308,0.786], N/A SD 0.479 pp. P/T -3.300%, P/E -5.061%: partial recovery, not parity. Do not enable. T/A on the four other pins: +0.642/+0.642/+0.635/-2.936%; all signs survive the N denominator, but those nulls are shifted.
 
 ## Next
-Finish all 160 interleaved short timing acquisitions before scoring. Challenge sealed evidence and write the pattern and handoff.
+Write the measured graph edit, limitations and both handoff copies; recheck reviewer, history and branch tips. No knob search.
 
 ## Blockers
 None.
 
 ## Last-updated
-2026-12-16T10:21:51-08:00
+2026-12-16T10:27:50-08:00
 
 Summary:
-BENCH: 5/5 locked bitwise gates passed. Forecast 2722efdab34, candidate 243b930cca9.
-kv8192: observed P 01200001/08010001, P=V, E=T, A/N 137472 differences.
-10:13 steering addressed: both whole-group negatives rejected on real gates.
-Fixed panel 77/160 acquired at checkpoint; structural rule committed, timing not scored.
+WRITEUP: 160/160 locks, 5/5 column gates. Partial recovery; DO NOT ENABLE.
+kv8192 P/A +0.562% [0.308,0.786], null SD 0.479 pp; predicted 0%.
+P/T -3.300%, P/E -5.061%. Four T/A controls +0.642/+0.642/+0.635/-2.936%.
+Sealed evidence passes 7 suites. Next: graph results, product note and history gate.

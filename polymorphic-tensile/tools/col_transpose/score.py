@@ -15,7 +15,7 @@ from report import interval
 EDIT = PROJECT / 'graph/edits/codex-col-transpose-issue-lag.json'
 SUMMARY = PROJECT / 'data/codex_col_transpose_summary.csv'
 GATES = PROJECT / 'data/codex_col_transpose_gates.csv'
-PUBLISHED = None
+PUBLISHED = '8d2a7eab45b56938168e9f672379a12584db6abfef3afcd5c33e738f914c35d3'
 PAIRS = ('N/A', 'E/A', 'T/A', 'P/A', 'P/T', 'P/E', 'T/E', 'E/N', 'T/N', 'P/N')
 
 
