@@ -34,6 +34,16 @@
       "scope": "Same-problem support only. No bitwise, qualification or exact launch claim."
     }
   },
-  "measured_delta": null,
-  "evidence": ["83c929fb84d:orchestration/specs/codex-graph-viz.md:Deliverables", "tools/codex_review_offline3.py:inspect,self_test", "tools/codex_review_vizcases.py:audit,evidence", "notes/codex-review-3.md:Rounds 50,55,59"]
+  "measured_delta": {
+    "kind": "CPU projection checks, not new kernel measurements",
+    "source": "22603511ba5",
+    "sha256": "1f7219f318df9b3b47126d200953ae7ba0bfc801769a2c86c6a8cbfc74e8b2d4",
+    "export_minus_python_pp": 0,
+    "complete_prices": 1006, "partial_abstentions": 20, "synthetic_refusals": 1,
+    "menus": 2092, "ranked": 13046, "excluded": 1772, "patterns": 3975, "savings_checked": 16110,
+    "static_external_flags": 0,
+    "historical_negative_control": {"mid": "mf202b41990", "changed_price_admitted": true, "original_pct": 11.010509, "test_pct": 999.125},
+    "latency_pct": null
+  },
+  "evidence": ["83c929fb84d:orchestration/specs/codex-graph-viz.md:Deliverables", "tools/codex_review_offline3.py:inspect,self_test", "tools/codex_review_vizcases.py:audit,evidence", "tools/codex_review_viz3.py:parse,bind,receipts,replay_menu", "notes/codex-review-3.md:Rounds 50,55,59,62"]
 }

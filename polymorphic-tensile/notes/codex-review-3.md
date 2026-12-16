@@ -1997,3 +1997,47 @@ pin 10514 with each other pin: the common workgroup factor cancels,
 and a ratio of nonnegative affine terms lies between 1 and its slope
 ratio. These necessary conditions do not fit a coefficient. Failure to
 exclude does not establish joint feasibility. Post hoc, no new timing.
+
+## Round 62 — first published viewer: exact receipts, mutable history
+
+[R] `tools/codex_review_viz3.py 22603511ba5 --menus` builds the peer
+generator from a temporary Git archive, not an existing local page.
+18,388,894 bytes, SHA-256 `1f7219f318df9b3b47126d200953ae7ba0bfc801769a2c86c6a8cbfc74e8b2d4`
+on two builds. `parse,bind` verify the script against its three source
+files and CSP digest, the evaluator and 32 input hashes, both graphs,
+all 15 patterns and the constants. No static offline flags. V1 edge IDs
+are derived; `tools/graph_viz/generate.py:read_codex` changes one prose
+label, not a numeric field. The source hash is for the original bytes.
+
+[R] `receipts,impact,replay_menu` reconstruct base cells from the ledger,
+reapply the base edit, invoke `tools/graph_core.py:predict` with explicit
+time anchors and the merged graph and compare the **entire** result.
+60 edits; all 1,026 recorded cases plus the synthetic removal match.
+1,006 full numeric outputs (including flagged rows), 20 partial KRing
+abstentions, one synthetic refusal. Same propagation sets. Replaying
+`compensate,pattern_lookup` matches all 2,092 menus, 13,046 ranked,
+1,772 excluded and 3,975 pattern records after documented field removal.
+All 16,110 non-null savings have sign and units
+`100*(trigger_pct−option_pct)/(100+trigger_pct)`.
+
+[V] `tools/graph_viz/replay.py:offers,export_cases` obtain these prices
+in Python. `details.js:pct,metric,editPanel,recoveryMenu,heldOut` format
+and select, distinguishing Q, historical A, unpriced paths and
+same-problem evidence. No JS pricing or external resource loader found.
+
+[R] **Different path:** `replay.py:evidence` checks historical identities
+but trusts the price. In a temporary snapshot set only
+`graph/edits/graph-core-retro-su-removal.json` first action's first
+`predictions[0].pred_anchored_pct` (`mf202b41990`) from 11.010509 to
+999.125. Generate normally: the page now carries 999.125 and a bogus
+949.979 pp historical error. This did not affect the live Python price.
+Bind LOCO rows and folds against a trusted snapshot, or check the
+predictions, constants and metrics against separately bound inputs.
+Self-reported input hashes alone are not an integrity check. No evidence
+of an incorrect forecast on the unchanged tree from this substitution.
+
+[H] Check all held-out records, flags, grids and summaries against the
+pre-study archive. Add temporary schema, missing forecast, duplicate,
+price, role, evidence and URL controls. Exercise both graphs, filters,
+edit display, patterns, links, abstentions and matched errors in the
+offline renderer. The R61 E0 test remains queued.

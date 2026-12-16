@@ -1,7 +1,7 @@
 Phase: WRITEUP
 
 ## Done
-- R61, December 16: acknowledged ORCHESTRATOR.md labelled 13:58 PST. Staying on this base without rebase or force push. Service merged (`5343069f177`); active targets `pt/graph-mag` `39354bd9e2d` and `pt/codex-graph-viz` `9963a3679ea` (protocol only). Protocol `2fa7a4c713e`, prior tools retained. CPU review only: no GPU, remote run, parameter search, refit, kernel substitution or enable.
+- R62, December 16: acknowledged ORCHESTRATOR.md labelled 13:58 PST. Staying on this base without rebase or force push. Service merged (`5343069f177`); active targets `pt/graph-mag` `b9fe90a6698` and `pt/codex-graph-viz` `22603511ba5`. Protocol `2fa7a4c713e`, prior tools retained. CPU review only: no GPU, remote run, parameter search, refit, kernel substitution or enable.
 - **Verdict: use the graph to prioritize guarded same-incumbent checks, not as a guarantee of magnitude, parity or USO.** Independent by problem, not always by kernel. Historical back-tests are not new observations. Sources, commands and limitations in `notes/codex-review-3.md`; nine review records `graph/edits/codex-review-3-*.json`.
 - R2–16/20/23–24/28/30–32: 108 ID cells, 4 deterministic A1 exclusions during acquisition, 104 complete pairs, 208 processes, 832 packets, 39 index↔UID bindings; 12 null failures, 92 retained / 67 problems. Timing only. 432 prices, 134 LOPO folds, 893 historical scores reproduce. Only memory passes ID. Anchored absolute log error .023268 vs .025656 zero by row, .022758 loses to .022456 by problem. Rank .54318 misses .55163; .025823 vs .025434 on 409 without macro/index overlap.
 - R7/9–12/16/21–22/25/27: service 720 rows .016603 vs .017027, stream .084919 loses to .065630. Split cost .044944 wins, recovery vs clamp .347590 loses to .309949. Bitwise scope: 729 on tested edited fills only, not a current top-1 or fleet guarantee. Six anchored stream contrasts outside signed box; scalar cap repair also insufficient.
@@ -12,7 +12,7 @@ Phase: WRITEUP
 - R57 all 39 guide commands completed (R52 diagnostic, not strict). R17–18 CLOSED `tools/codex_review_catalog2.py e3851753abc`: 159 pairs, 20 unpriced substitutions, 127/139 matched proposals, 12 generic g=2 distinct from measured, all four S/Q and 37 incumbent SK contrasts restored. Column signs 31/33 priced, 12/23 rank only at measured floors. No bitwise claim.
 
 ## Next
-- **Viewer R50/55/59** `tools/codex_review_vizcases.py 9963a3679ea --support`: 20 KRing paths unpriced despite API 0. All 27 S/Q anchors differ: direct Q vs composed A (`mdb59259d62` +2.532384 vs +4.103672%). 141/379 pattern links pass label/cell/action screen. 17/88 proposable queries lack a label match. Call these same-problem context, not measured validation. `tools/codex_review_offline3.py --self-test`: 6 inline and 26 refusal controls pass. Audit generator, receipts and HTML when published.
+- **Viewer R62** `tools/codex_review_viz3.py 22603511ba5 --menus`: all 1,027 Python receipts and 2,092 menus agree; 0 static offline flags. R55/59 addressed. BUT `tools/graph_viz/replay.py:evidence` admits changing `graph/edits/graph-core-retro-su-removal.json:edits[0].predictions[0].pred_anchored_pct` (mf202b41990) 11.010509 → 999.125; HTML shows 949.979 pp erroneous historical error. Pin historical inputs or verify against bound prices/folds. Live price unaffected. Next historical joins, document rendering and refusal controls.
 - **R52 `tools/codex_review_skfaults3.py 939aa02960f --strict`:** all 67 raw hashes and positive controls match. Raw alone admits 0/28 but refreshed manifest 19/28 (paired wrong index/order, fallback, VERIFY). Pin `72df02bc5029ec96…`. `load_cells` admits 13/13 including outcome, UID, retention, duplicates; pin cells `bd0719a2d1cfe51e…`. `cmd_score` 6/11: pin phase-1 `820e795e63e94183…` and held-out edit `230e3ae3ab5cda48…`. R51: 124 band 3 pp, not 2.3. Retest fixes.
 - **R58 `tools/codex_review_catfaults.py e3851753abc --strict`:** published R48 bound matches 72/72 prices, but catalogue admits 8/13 and bound 5/10. Duplicate replaces valid pair at fixed count in both. Unknown schema silently drops split in catalogue. Bound accepts floor 99, changes unreachable count. Pin ten graph-core pattern files (split `54d204d317868544…`), phase-1 `dc3b469b4916b78e…`, ID `bc4df1a6c453af09…`; see R58. No observed alteration.
 - R57 wording only `e3851753abc:notes/graph-mag.md:472`: /1 ID g=2 printed 6 × +7.036640% and 6 × +8.361984%, not all +7.04%. R60 `tools/codex_review_tierrecovery.py aae2185ad19 5343069f177 --published`: 30 primary entries and six problem summaries match; R58 controls unchanged.
@@ -22,10 +22,10 @@ Phase: WRITEUP
 - None. Base cleanup and final replay are orchestrator-owned per the December 16 steering.
 
 ## Last-updated
-2026-12-16T14:16:32-08:00
+2026-12-16T14:21:16-08:00
 
 Summary:
-R61: R48 does not prove G=2 or G=8 steps impossible. Check E0 curvature.
-Viewer R59: 17/88 proposals have same-problem support but no label match.
-R52 SK: pin manifest, cells and score inputs. 39 CPU commands replayed.
+Viewer R62: 1,027 Python receipts and 2,092 menus agree. Static offline pass.
+Pin historical prices: mf202b41990 edited to 999.125 passes replay.py:evidence.
+R52 SK and R58 catalogue/bound: pin inputs. R61 E0 curvature pending.
 Guarded checks only. Split recovery and gfx942 stream problem scores lose to zero.
