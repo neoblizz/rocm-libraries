@@ -1687,3 +1687,51 @@ Different clicks can share a residue without sharing bytes. This is a sensitivit
 performance model. It leaves the proposed B pitch uniform over 16 residue classes; whether that
 is enough for parity is a test, not a deduction. Sent both baseline and pre-measurement steering.
 Implementation `e0a97e4c81c` just published. No new GPU work by the reviewer.
+
+## 2026-12-16 02:09 PST — round 26, codex-remap-r2 linked binaries and repeated outputs
+
+Revisions `e0a97e4c81c` (implementation), `f46bb341ee3` (gates), `0e329c1fd48` (contract).
+CPU check: `OPENBLAS_NUM_THREADS=1 python3 -B polymorphic-tensile/tools/codex_review_pitch.py
+"$HOME/pt-build/codex-remap-r2" "$HOME/pt-data/codex-remap-r2"`. No GPU rerun. Paths under
+`tools/codex_remap/` unless stated. Same order as round 25: q128, down128, gate128, gate512.
+
+**CONFIRMED (scope and execution).** `codex_review_pitch.py:build_check,functions,build_id`
+in `tools/` reproduced all four client/library fingerprints. Dense and control agree byte for
+byte, including all 732 assembly sources. Exactly the three advertised prologues gain five
+instructions; no label normalization needed. All runtime files in `library/gfx1201` are unchanged
+except the SAB code bundle. Independently unbundled it and split `.text` at exported function
+addresses (including alignment to the next entry). Just **3/718** bodies differ, the expected
+symbols at 739, 601 and 784. No B-specific code edit. UIDs are metadata identities, not layout
+tags (`panels.py:57–71,123–137`; `experiment.py:36–59`; `client.cpp:232–273`).
+
+Checked all **160** actual launch records against the loaded bundle, full symbol, heuristic and
+pin, UID, physical grid and raw argument bytes. Local × grid = 128×128, 128×128, 128×224,
+512×112. Argument records are 208 bytes except 784 (204, no optional ESM word;
+`projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:1242–1257`). On/null packed
+`0x01200001` or `0x02200001` on 784; all USO arms `1`; second word `0x08010008`. Only pitch
+changes B stride, and all 20 heuristic lookups also picked the pinned solution.
+
+**CONFIRMED (not random variation).** Rebuilt the exact integer oracle for all arms. Every
+output finite; each pair of D prefills identical. Off/panel, off/pitch and on/null each agree on
+**81,788,928 FP16 words** including both repeats (`client.cpp:296–355`; reviewer
+`codex_review_pitch.py:check_log,check_case`). On/null row disagreements exactly reproduce
+round 25. All other tested axes pass. On vs off general fill differs on **4,059 / 12,613 /
+13,804 / 56,029** words per launch. Neither equality nor error relative to the exact mathematical
+sum follows from comparing these two orders. No model-level claim.
+
+**REFUTED (strict launch audit, not the saved results).** `paired.py:74–95` reads parenthesized
+values rather than decoding raw bytes. On q128 pitch, independently replacing strideB1 bytes
+`80 10 00 00` by `00 10 00 00` keeping `(4224)`, changing alpha by one bit keeping `(1)`,
+changing `g(128, 1, 1)` to `g(127, 1, 1)` or swapping the loaded tree `/panel/` for
+`/release/Tensile/` **returns the original audit dictionary**. Correcting the displayed stride too
+does reject. Validate the bytes, tree and grid per launch. No evidence of such mutations in the
+actual logs. Sent steering including the distinction between mean ratios and pooled-event ratios.
+
+**CONFIRMED (layout and comparisons).** `client.cpp:71–125,275–285` skips the last hole, copies
+only payload, poisons holes before validation. Two gate A packs together require 234,952,192
+bytes before alignment. Dense B requires a per-use copy unless reused or natively pitched; the
+producer's stride cost is unknown. Recomputed `notes/codex-remap-r2.md:233–248` from
+`d9770164619:polymorphic-tensile/bench/gfx1201/results/uso_col_{args_heur,gate_heur_summary,ab_heur_summary,optb_ab_summary}_gfx1201.csv`:
+COL STRICT mean/min GM changes −0.832/−0.882%, −0.223/**+0.075**%, no records, −0.012/−0.476%.
+All four base and COL argument words and picks agree; all pass columns and fail rows. GSU4 on
+the two down cells +14.805/+15.543% and +10.966/+10.805%. No pooling across experiments.

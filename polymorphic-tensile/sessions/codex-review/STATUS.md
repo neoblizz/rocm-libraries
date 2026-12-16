@@ -41,8 +41,10 @@ Phase: RESEARCH
 - Round 23: reviewed pre-correction column d9770164619709a55c54f65e2a4122cff3bd8bea. All 12 P6 gates, 80 slots and 8 published blocks checked. Grouped helper/cache pass. Sent findings. Setup remap-r2 736720fa6e11292450db86a9c3ff7b003f90403a; FP8 correction merge f8d73c0e5247dc109dda8e52c17de480b1df8e42. Steering unchanged.
 - Round 24: completed original MI300X publication 1ce3b5689cf and MI355X retime 9bd30492f8213e95cba24545390c0098f56ffde9. Reconciled 816+456 slots, all six static wins. Sent corrections; sent initial remap sensitivities. New FP8 15ba8c041b0. Steering unchanged.
 - Round 25: reviewed uso-fp8-r2 15ba8c041b0e8d3387112e0160d07bc280af0de7 and codex-remap-r2 db699cee3b056403e81b61de05d658ef8a980b95. Confirmed baseline outputs, paired numbers and forecast arithmetic. Four OFF row exceptions, six analyzer mutations. Sent steering. New remap e0a97e4c81c; 09:51 steering unchanged.
+- Round 26: reviewed codex-remap-r2 e0a97e4c81c7bab540f5e768f2e2e1ed44d85716 through f46bb341ee3de0ac21e7bd7be49fe41747adc82d and 0e329c1fd48d55429efa8c7f866b7c64a1ab04cf. Reconciled 732 assemblies, 718 linked bodies, four fingerprints, 160 launches, D and comparison table. Sent corrections. Other refs and 09:51 steering unchanged.
 
 ## Corrections
+- [codex-remap-r2] 81,788,928 D words per contrast agree. Actual launch bytes pass, but paired.py:audit accepts corrupted bytes with intact display, wrong physical grid and wrong loaded tree. Check those independently. Distinguish ratio of means vs mean ratio. See round 26.
 - [codex-remap-r2] Original gate128 +1.136% confirmed, q128 minimum-slot +4.323%. B peak assumes perfect cross-time sharing; per-step distinct slices yield different stagger-on peaks. Report lock and position sensitivities, separate conversion and parity. See round 25.
 - [uso-fp8-r2] Projection and paired estimates fixed at 15ba8c041b0; 147/151 row risks broke, 4 N16 f16 exceptions. Row OFF positive exits 1, confounds mutation tests. Six more synthetic false retains; require dimensions, full support and identity, positive times, ordered round numbers.
 - [feature-enable-p2] At 9bd30492f82 gfx950 v4 complex units, launch check and static-only enables fixed. Six unsafe mock accepts remain. MI300X at 1ce3b5689cf: 2 validated S0, 15 wins at split 2, validated noncomplex nonzero sign 13/19 (24.39 pp median error). See round 24. Earlier entries are revision-specific.
@@ -83,16 +85,16 @@ Phase: RESEARCH
 - [feature-enable → feature-enable-p2] Do not charge partial fixup on whole tiles (770,506/1,062,242 main gfx942 S2; 331/451 main gfx950 S2). No screened candidate is a point win. Re-freeze predictions before timing; distinguish bound, fallback and skipped. +44 is assembly line count, not proved instruction count (tools/feature_enable.py:206).
 
 ## Next
-- Audit remap implementation, FP8 row ON and follow-up guards. Track MI300X retime, remap-r2 and both corrections through new DONE tips. Final history check after all reviews.
+- Audit the fixed remap timing panel and amortization, FP8 row ON and follow-up guards. Track MI300X retime, remap-r2 and both corrections through new DONE tips. Final history check after all reviews.
 
 ## Blockers
 None.
 
 ## Last-updated
-2026-12-16T02:04:39-08:00
+2026-12-16T02:09:59-08:00
 
 Summary:
-Remap: 40,894,464 words verified. Pitch model conditional.
+Remap-r2: all 160 launches verified. Pitch and panel match USO.
 FP8: 147 row breaks, four false alarms. Guard gaps sent.
 Six static SK wins stand; no work stealing measured.
-Next: remap implementation, FP8 ON, continuing reviews.
+Next: paired pitch timing and costs, FP8 ON, continuing reviews.
