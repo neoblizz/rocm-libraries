@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: evidence.py TRUSTED_DATA_DIR RUN_DIR (replay the strict checks without a GPU)."""
+"""Usage: evidence.py TRUSTED_DATA_DIR RUN_DIR [--expect-run ID] (default: published panel)."""
 
 import argparse
 import hashlib
@@ -12,6 +12,9 @@ from pathlib import Path
 CELLS = ('3', '8', '12', '24')
 ITERS = {'3': 512, '8': 384, '12': 2000, '24': 192}
 ARG_BYTES = {'3': (204, 244), '8': (172, 212), '12': (204, 244), '24': (208, 228)}
+PANEL_ID = 'b352d67104a5921b083f06dc07e6d6ff8d897eaaec07c704cf015d4df85d06da'
+WIDTH = {'f8_fnuz_r': 1, 'bf8_fnuz_r': 1, 'f16_r': 2, 'bf16_r': 2}
+TOLERANCES = {1e-6, 1e-5, 1e-4, 1e-3, 1e-2, 1e-1}
 HEADER = ('transA,transB,grouped_gemm,batch_count,m,n,k,alpha,lda,stride_a,beta,ldb,stride_b,'
           'ldc,stride_c,ldd,stride_d,a_type,b_type,c_type,d_type,compute_type,scaleA,scaleB,'
           'scaleC,scaleD,amaxD,swizzle_a,swizzle_b,activation_type,bias_vector,bias_type,aux_type,'
@@ -43,6 +46,31 @@ def decode(text):
 
 def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def run_id(root):
+    manifest = decode((root / 'complete.json').read_text())
+    canonical = json.dumps(manifest, sort_keys=True, separators=(',', ':')).encode('ascii')
+    return hashlib.sha256(canonical + bytes.fromhex(sha(root / 'environment.json'))).hexdigest()
+
+
+def environment(record):
+    require(isinstance(record, dict) and set(record) == {'device', 'clocks', 'driver', 'bench', 'host', 'observer'},
+            'environment keys')
+    device = record['device']
+    require(isinstance(device, int) and not isinstance(device, bool) and 0 <= device < 8, 'unexpected device')
+    exact(record['driver'], {'system': {'Driver version': '6.16.13'}}, 'driver')
+    hashes = [record[key] for key in ('bench', 'host', 'observer')]
+    require(all(isinstance(value, str) and re.fullmatch('[0-9a-f]{64}', value) for value in hashes)
+            and len(set(hashes)) == 3, 'invalid binary digests')
+    clocks = record['clocks']
+    require(isinstance(clocks, list) and len(clocks) == 2 * len(CELLS) + 1, 'missing idle checks')
+    for idle in clocks:
+        require(isinstance(idle, dict) and len(idle) == 8, 'invalid clock fields')
+        for clock in ('sclk', 'mclk', 'fclk', 'socclk'):
+            speed, level = (idle.get(f'{clock} clock {key}:') for key in ('speed', 'level'))
+            require(isinstance(speed, str) and re.fullmatch(r'\([1-9][0-9]*Mhz\)', speed) and
+                    isinstance(level, str) and re.fullmatch(r'S|[0-9]+', level), 'invalid clock')
 
 
 def protocol():
@@ -103,7 +131,8 @@ def summary(variant):
 
 
 def number(value):
-    require(re.fullmatch(r'\d+(?:\.\d+)?(?:[eE][+-]?\d+)?', value) and math.isfinite(float(value)),
+    require(re.fullmatch(r'[0-9]+(?:\.[0-9]+)?(?:e[+-]?[0-9]+)?', value) and math.isfinite(float(value))
+            and format(float(value), '.6g') == value,
             f'bad number {value!r}')
     return float(value)
 
@@ -118,6 +147,10 @@ class Contract:
         require(self.build['plan'] == sha(plan) and set(self.plan) == set(CELLS), 'unexpected panel')
         expected = {cell + arm for cell in CELLS for arm in 'AQS'}
         require(set(self.build['pins']) == expected, 'missing metadata')
+        require(set(self.build['probes']) == set(CELLS), 'missing probe')
+        uids = [self.plan[cell]['arms'][arm]['uid'] for cell in CELLS for arm in 'AQS']
+        require(all(isinstance(uid, str) and re.fullmatch('0u[1-9A-Za-z][0-9A-Za-z]{0,10}', uid)
+                    for uid in uids) and len(set(uids)) == 12, 'invalid or repeated UID')
         indices = [entry['index'] for entry in self.build['pins'].values()]
         require(all(isinstance(index, int) and not isinstance(index, bool) and index >= 0 for index in indices)
                 and len(set(indices)) == 12,
@@ -140,10 +173,9 @@ class Contract:
         require(len(lines) == 14 and lines[0] == 'hipBLASLt version: 100501' and
                 lines[1] == 'hipBLASLt git version:' and
                 lines[2] == 'Query device success: there are 1 devices. (Target device ID is 0)' and
-                re.fullmatch(r'Device ID 0 : AMD Radeon Graphics gfx942:sramecc\+:xnack- \(PCI Chip ID: \(not available\)\)', lines[3]) and
-                re.fullmatch(r'with [0-9.]+ GB memory, max\. SCLK \d+ MHz, max\. MCLK \d+ MHz, compute capability 9\.4', lines[4]) and
-                re.fullmatch(r'maxGridDimX \d+, sharedMemPerBlock [0-9.]+ KB, maxThreadsPerBlock \d+, warpSize 64', lines[5]) and
-                re.fullmatch(r'Rotating buffer 512 MiB\. Needed Size: \d+ MiB\. Needed block count: [1-9]\d*(?: \(Capped to max iters: [1-9]\d*\))?', lines[6]) and
+                lines[3] == 'Device ID 0 : AMD Radeon Graphics gfx942:sramecc+:xnack- (PCI Chip ID: (not available))' and
+                lines[4] == 'with 206.1 GB memory, max. SCLK 2100 MHz, max. MCLK 1300 MHz, compute capability 9.4' and
+                lines[5] == 'maxGridDimX 2147483647, sharedMemPerBlock 65.5 KB, maxThreadsPerBlock 1024, warpSize 64' and
                 lines[7] == 'Is supported 1 / Total solutions: 1', 'unexpected bench output')
         header = HEADER + (VALIDATION if validating else '')
         exact(lines[8], '[0]:' + header, 'result header')
@@ -165,24 +197,40 @@ class Contract:
                         activation_type='none', bias_vector=0, rotating_buffer=512, flush=0, use_gpu_timer=1)
         for field in ('a_type', 'b_type', 'c_type', 'd_type', 'compute_type'):
             expected[field] = request['--' + field]
+        both_fp8 = all(WIDTH[expected[field]] == 1 for field in ('a_type', 'b_type'))
+        expected['bias_type'] = 'f16_r' if both_fp8 else expected['d_type']
+        expected['aux_type'] = expected['d_type']
         for field, value in expected.items():
             exact(row[field], str(value), field)
+        size = sum(expected['stride_' + name] * WIDTH[expected[name + '_type']] for name in 'abd')
+        blocks = math.ceil(512 * 2**20 / size)
+        cap = 1 if validating else ITERS[cell]
+        rotation = (f'Rotating buffer 512 MiB. Needed Size: {size // 2**20} MiB. '
+                    f'Needed block count: {min(blocks, cap)}')
+        if blocks > cap:
+            rotation += f' (Capped to max iters: {cap})'
+        exact(lines[6], rotation, 'rotating buffer')
         latency = number(row['us'])
-        require(latency > 0 and number(row['hipblaslt-GB/s']) > 0 and
-                math.isclose(number(row['hipblaslt-Gflops']) * latency, 2 * rows * cols * depth / 1000,
-                             rel_tol=2e-5), 'invalid latency or rate')
+        operations = 2 * rows * cols * depth / 1000
+        require(latency > 0 and math.isclose(number(row['hipblaslt-GB/s']) * latency, 1e6 * size / 2**30,
+                                             rel_tol=2e-5) and
+                math.isclose(number(row['hipblaslt-Gflops']) * latency, operations, rel_tol=2e-5),
+                'invalid latency or rate')
         if validating:
             limit = {'3': 0.25, '8': 0.1, '12': 0.125, '24': 0.25}[cell]
-            require(number(row['norm_error']) < limit and number(row['atol']) < 1 and
-                    number(row['rtol']) < 1 and number(row['CPU-us']) > 0 and
-                    number(row['CPU-Gflops']) > 0, 'failed strict validation')
+            require(number(row['norm_error']) < limit and number(row['atol']) in TOLERANCES and
+                    number(row['rtol']) in TOLERANCES and
+                    math.isclose(number(row['CPU-us']) * number(row['CPU-Gflops']), operations, rel_tol=2e-5),
+                    'failed strict validation')
             return {'norm': number(row['norm_error'])}
         return {'us': latency}
 
     def check(self, slot, record):
         cell, arm, phase, _, _ = slot
         variant = self.plan[cell]['arms'][arm]
-        require(set(record) == {'slot', 'command', 'rc', 'trace', 'stdout', 'stderr', 'probe'}, 'record keys')
+        require(isinstance(record, dict) and
+                set(record) == {'slot', 'command', 'rc', 'trace', 'stdout', 'stderr', 'probe'}, 'record keys')
+        require(isinstance(record['stdout'], str) and isinstance(record['stderr'], str), 'malformed client log')
         exact(record['slot'], list(slot), 'slot')
         exact(record['rc'], 0, 'exit status')
         exact(record['command'], self.command(slot), 'arguments')
@@ -202,7 +250,7 @@ class Contract:
         wire = max(2, variant['parts'])
         packet = [variant['iters'], variant['items'], variant['tiles'] if variant['parts'] > 1 else 0,
                   wire, variant['iters'] // wire, grid]
-        require(isinstance(record['trace'], dict), 'missing or malformed launch packet')
+        require(isinstance(record['trace'], dict) and 'snapshots' in record['trace'], 'missing or malformed trace')
         trace = record['trace'].copy()
         snapshots = trace.pop('snapshots')
         expected = dict(kernel=variant['kernel'], calls=ITERS[cell] + 10 if phase == 'time' else 2,
@@ -218,7 +266,8 @@ class Contract:
             exact(snapshots, [], 'instrumentation on uninstrumented arm')
         return result
 
-    def replay(self, root):
+    def replay(self, root, expected_run=PANEL_ID):
+        environment(decode((root / 'environment.json').read_text()))
         manifest = decode((root / 'complete.json').read_text())
         path = root / 'samples.jsonl'
         schedule = list(protocol())
@@ -227,12 +276,15 @@ class Contract:
         exact(manifest, expected, 'completion')
         lines = path.read_text().splitlines()
         require(len(lines) == len(schedule), 'incomplete or extra samples')
-        return {slot: self.check(slot, decode(line)) for slot, line in zip(schedule, lines, strict=True)}
+        records = {slot: self.check(slot, decode(line)) for slot, line in zip(schedule, lines, strict=True)}
+        exact(run_id(root), expected_run, 'untrusted run or environment')
+        return records
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('data', type=Path)
     parser.add_argument('run', type=Path)
+    parser.add_argument('--expect-run', default=PANEL_ID)
     options = parser.parse_args()
-    print(len(Contract(options.data).replay(options.run)), 'verified records')
+    print(len(Contract(options.data).replay(options.run, options.expect_run)), 'verified records')

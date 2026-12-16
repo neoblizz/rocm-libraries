@@ -9,7 +9,7 @@ import subprocess
 import time
 from pathlib import Path
 
-from evidence import Contract, decode, exact, protocol, require, sha
+from evidence import Contract, decode, exact, protocol, require, run_id, sha
 
 
 def smi(*args):
@@ -107,7 +107,9 @@ def run(root, gpu, out, validate_only):
         manifest = dict(**contract.identity, repeats=6, declared=len(schedule), completed=completed,
                         digest=sha(samples))
         (out / 'complete.json').write_text(json.dumps(manifest, indent=2) + '\n')
-        contract.replay(out)
+        identifier = run_id(out)
+        contract.replay(out, identifier)
+        print('Retain this run ID separately for replay:', identifier)
 
 
 if __name__ == '__main__':
