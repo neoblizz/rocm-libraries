@@ -684,3 +684,59 @@ exceed `max(1%,3×floor)`. Fifty cells have at least one slot with sample CV >0.
 For f16 Qwen gateup at 128, −5.38% by pooled mean becomes +18.36% by minimum and +19.07% by
 paired median. Keep the predeclared robust analysis rather than substituting individual minima.
 Corrections and diagnostics sent to the FP8 session.
+
+## 2026-12-16 00:39 PST — round 9, more K starts can still lose
+
+### uso-fp8-r2 and uso-column-mode — P6 vs the mapping rewire
+
+**CONFIRMED (sample only).** Same three tips as round 8. Independently joined the local
+`uso-fp8-r2/colmode/{time,gate_col,gate_row}_*.txt` to the original probes and frozen design
+at `d8c269810d7:data/uso_r2_predictions_gfx1201.csv`, not a glob of successful timings.
+`tools/codex_review_policy.py TIMING --colmode COLMODE` checks those four sources, plus
+complete `probe_*.txt` when present. Measured local gfx1201, ROCm 7.2, driver at
+`ae6b6f077cd:B/uso_r2_colmode.sh:36–63`. All 24 pinned names match across gates, timer and
+original probes. All 2,880 slots present in order, all three sampled validations per cell
+passed. **24 uniform columns, 24 nonuniform rows** by single-launch hashes; not direct byte
+comparisons or a repeatability test. Only eight COL probes complete at this snapshot; those
+eight retain SU, shift, low 16 bits = 1 and the rest of the launch with mapping 0. A ninth
+file had just a header and is not counted. No claim of full argument coverage yet.
+
+Using the frozen §2 signed-null rule (`notes/uso-fp8-r2.md:133–142`) drops one of 24:
+f8/bf8 Qwen down, 64, pin 7886 (null −1.248%, floor 1.454%, COL −11.094%). All percentages
+below compare COL with OFF. The last column applies P2's screen descriptively, not as a new
+P6 test or a confidence interval.
+
+| Original driver | All n / GM % | Kept n / GM % | Kept range % | Median floor % | Beyond max(1%,3×floor) |
+|---|---:|---:|---:|---:|---:|
+| mapping 1, one start | 12 / −21.456 | 11 / −22.335 | −45.429..−1.287 | 0.410 | 10/11 |
+| mapping 1, active | 5 / +3.761 | 5 / +3.761 | +1.089..+8.272 | 0.265 | 5/5 |
+| mapping 0 controls | 7 / −0.053 | 7 / −0.053 | −0.526..+0.449 | 0.447 | 0/7 |
+
+**REFUTED (per-cell price and monotone sign).** At M=1024 K=4096 N=512 on KV, FP8 pins
+9468, 1514 and 7886 go **8 → 16** starts but take **+1.692%, +1.134%, +1.089%** longer
+(floors 0.134, 0.265, 0.181%). Each is slower in **14/15** rounds vs OFF and **15/15** vs
+the inner NUL. Both pooled mean and minimum-block ratios have this sign. Even the proposed
+inflated footprint `N*K*1*16` is just 32 MiB, below the 64 MiB guard in
+`15dee51d14e:notes/graph-delta.md:536–553`. For f16 pin 10132 at N=2048/8192, 16/32 → 8
+starts, the forecast was 0/+0.46%, observed +8.272/+6.847%. The N=2048 result is sensitive:
+pooled mean +6.121%, minimum −2.133%, successive five-round medians ≈0, +8.578, +9.373%.
+The N=8192 result has 15/15 positive rounds and all five-round medians above +6.5%.
+Five of seven controls flip mean/min sign inside the noisy control stratum. Do not infer a
+168-cell geomean from this sample or transfer the sign in `notes/uso-column-mode.md:79–85`.
+
+**Structural counterexample, not a hardware diagnosis.** With WGM=+8, no cluster, GSU1,
+16×8 tiles and local serial ID `s` in the full band, `(wg0,wg1)=(s div 8,s mod 8)`
+(`T/tensilelite/Components/WorkGroupMappingAlgos.py:375–438`; runtime driver at
+`T/tensilelite/KernelWriterAssembly.py:8518–8536`). In each aligned eight-ID window the
+number of different starts goes **8 → 1**, the opposite of the global trend. This is a
+reason to represent order and local reuse in the graph, not evidence that the scheduler
+co-issues eight consecutive workgroups or that particular channels collide. Sent to both
+sessions. **UNSUPPORTED:** a new parity guarantee based on this window alone.
+
+**CPU before replay.** Compared same-basename gfx1201 objects under each local release's
+`Tensile/library/gfx1201` with `filecmp.cmpfiles(..., shallow=False)`: 152/152 `.co` and
+2/2 `.hsaco` byte-identical. Unbundled the TN F8F8_SF8 and HH_HH SAB/SCD objects with
+`clang-offload-bundler`; located the full names from pins 9468 and 10132 with `readelf -Ws`.
+`llvm-objdump -d` shows signed WGM compare to 1 at offsets 0xd1a04 / 0x71841c followed by
+mapping mask 0xe000 at 0xd22f4 / 0x718d3c and compare 0x2000 at 0xd2344 / 0x718d8c.
+This checks the available artifacts, not their build provenance.

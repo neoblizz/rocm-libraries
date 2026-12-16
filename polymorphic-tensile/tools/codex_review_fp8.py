@@ -120,30 +120,36 @@ def filename(row, prefix):
     return f"{prefix}_{dtype}_{row['shape']}_t{row['tokens']}.txt"
 
 
-def read_probe(root, row):
+def read_probe(root, row, column=False):
     path = root / filename(row, 'probe')
     text = path.read_text()
     pin, = re.findall(r'^PIN idx=(\d+) ws=\d+ name=(\S+)', text, re.M)
     require(pin[0] == row['pin'] and f"_MT{row['mt']}_" in pin[1], path.name)
     require(f'HEUR off={pin[0]} on={pin[0]} same=1' in text, path.name)
     require('SUPPORTED off=0 on=0 pol=0 nul=0' in text, path.name)
-    require(re.findall(r'^VALID uso=(\d).*?pass=(\d)', text, re.M) == [('0', '1'), ('1', '1')], path.name)
-    _, probes = text.split('PROBE_OFF\n')
-    off, rest = probes.split('PROBE_ON\n')
-    on, _ = rest.split('DONE\n')
+    arms = ['OFF', 'ON']
+    if column:
+        arms.append('COL')
+        require(f'HEUR2 uso=2 idx={pin[0]} same_as_off=1' in text, path.name)
+    passed = re.findall(r'^VALID uso=(\d).*?pass=(\d)', text, re.M)
+    require(passed == [(str(mode), '1') for mode in range(len(arms))], path.name)
+    require(text.count('DONE\n') == 1 and text.endswith('DONE\n'), path.name)
+    probes = re.split(r'^PROBE_(\w+)\n', text[:-5], flags=re.M)[1:]
+    require(probes[::2] == arms, path.name)
     config = []
-    for arm, block in [('OFF', off), ('ON', on)]:
+    for arm, block in zip(arms, probes[1::2]):
         kernel, = re.findall(r'^Kernel (\S+)', block, re.M)
         require(kernel == pin[1], path.name)
         word, = re.findall(r'internalArgs: (.*?) \((\d+)\)', block)
         packed = int.from_bytes(bytes.fromhex(word[0]), 'little')
         require(packed == int(word[1]) and packed & 65535 == 1, path.name)
         triple = packed >> 29, (packed >> 16) & 255, (packed >> 24) & 31
-        require(triple == (int(row['map_' + arm]), int(row['su_' + arm]),
-                           int(row['shift_OFF']) if arm == 'OFF' else 0), path.name)
+        require(triple == (int(row['map_OFF']) if arm == 'OFF' else 0,
+                           int(row['su_OFF']) if arm != 'ON' else 0,
+                           int(row['shift_OFF']) if arm != 'ON' else 0), path.name)
         config.append([line for line in block.splitlines() if 'internalArgs:' not in line
                        and not line.startswith(('StaggerUMapping:', 'Warning: Resource leak detected'))])
-    require(config[0] == config[1], path.name)
+    require(all(block == config[0] for block in config), path.name)
     return pin[1]
 
 

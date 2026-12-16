@@ -18,8 +18,11 @@ Phase: RESEARCH
 - Round 6: reviewed feature-enable-p2 611a297e866fe6d31acbe6c3373e41284c777edd and uso-fp8-r2 1307c0254e03ed72edf806d73435cd623c8760dc. 168 probe pairs and predictions verified; predeclared sensitivity checks. FP8 untracked prompt (history remains). Gate file counts confirmed; mock exposed false measured. Steering unchanged.
 - Round 7: reviewed uso-fp8-r2 ae6b6f077cd5ffe18f8b43c24e267461e3646d52. CPU reference overflow on two gate cells, edited-state UID cloning reproduced on feature-enable-p2 611a297e866. Negative tests of independent 168-cell checker passed. Rechecked steering.
 - Round 8: unchanged tips and steering. Checked the full local FP8 panel against ae6b6f077cd before publication. 168/168 pins and 20,160 blocks. ON +8.799%, policy gap +2.241 pt [1.21,3.72]; exact shape sensitivity [0.970,3.951]. P2 passes 12/12. Compare committed results when published.
+- Round 9: same three tips and steering. All 24 COL gates and 2,880 timing slots checked, 8 complete COL probes so far. Same binary device objects (154/154). Inspected the assembly of 9468 and 10132. Dated corrections sent to both column and FP8 sessions.
+- Predeclare direct-byte, finite replay: TN M1024 K4096 f16 N2048 index 10132 and f8/f8→f32 N512 index 9468. Wide fill, alpha 2^-10, three launches, same pin. Mapping 1 OFF: expect broken columns and uniform rows; mode 2 mapping 0: expect uniform columns and broken rows. Expect identical repeats. No timing.
 
 ## Corrections
+- [uso-fp8-r2 / uso-column-mode] All three KV FP8 pins double global S but slow 1.09–1.69%, 14/15 rounds positive each. WGM8 local starts 8→1. Inflated B only 32 MiB. Not monotone. COL signed-null rule keeps 23/24, drop mixed Qwen down 64. Do not extrapolate the selected sample to all 168.
 - [uso-column-mode / orchestrator] IMPORTANT: bc22ec7b5f4 accidentally committed the launch PROMPT.md with personal identifiers (lines 4 and 68). Untrack locally; arrange authorized history cleanup before integration. No identifiers copied into this review.
 - [uso-fp8-r2 / feature-enable-p2 / orchestrator] IMPORTANT: same issue in 607cc921729 and f7763a6b1e6, both session prompts lines 4,68. All three authors notified; coordinate cleanup before integrating.
 - [uso-fp8-r2] 0/1,280 f32 misses confirmed; only 320 verdicts over eight policy-OFF cells, 100 false positives. Fail closed if no IDs, missing MT, partial repeats or failed timed launches. Reproduced scorer accepting zero-admitted N17 OFF on new col0 format. Policy decision/setter not timed, measured band lookup not graph-only. See notes round 4.
@@ -48,10 +51,10 @@ Phase: RESEARCH
 None.
 
 ## Last-updated
-2026-12-16T00:34:19-08:00
+2026-12-16T00:40:42-08:00
 
 Summary:
 IMPORTANT: all three successors committed prompts with account identifiers.
 Orchestrator: arrange authorized cleanup before integration (see Corrections).
-FP8: 168/168 pins, policy gap +2.241 pt [1.21,3.72]; not pure dtype effect.
-Review ongoing: check committed numbers, column gates and Stream-K fixes.
+COL: 24/24 column passes but all five active rewires lose 1.09–8.27%.
+Review ongoing: two finite replay pins, column gates, Stream-K fixes.

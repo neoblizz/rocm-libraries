@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_policy.py ~/pt-data/uso-fp8-r2/timing [--reported COMMIT:CSV]
+"""Usage: codex_review_policy.py ~/pt-data/uso-fp8-r2/timing [--reported COMMIT:CSV] [--colmode DIR]
 
 Check the frozen panel, not a glob of whichever cells survived. The optional
 CSV path is relative to polymorphic-tensile/. All deltas are percentages.
@@ -20,7 +20,7 @@ ORDER = 'OFF ON POL NUL NUL POL ON OFF'.split()
 ROUNDS = 15
 
 
-def parse(root, row):
+def parse(root, row, baseline=None):
     name = filename(row, 'time')
     lines = (root / name).read_text().splitlines()
     require(lines[-1] == 'DONE' and lines.count('DONE') == 1, name)
@@ -31,19 +31,23 @@ def parse(root, row):
     require('SUPPORTED off=0 on=0 pol=0 nul=0' in lines, name)
     require(f"HEUR off={row['pin']} on={row['pin']} same=1" in lines, name)
     pin, = [line for line in lines if line.startswith('PIN ')]
-    kernel = read_probe(root, row)
+    column = baseline is not None
+    if column:
+        require(meta['colmode'] == '2' and meta['pin'] == row['pin'], name)
+    kernel = read_probe(baseline or root, row)
     require(pin.startswith(f"PIN idx={row['pin']} ") and pin.endswith('name=' + kernel), name)
     checks = [line for line in lines if line.startswith('VALID ')]
-    require(len(checks) == 2 and all(line.startswith(f'VALID uso={mode} ') and line.endswith(' pass=1')
-                                     for mode, line in enumerate(checks)), name)
+    require(len(checks) == 2 + column and all(line.startswith(f'VALID uso={mode} ') and line.endswith(' pass=1')
+                                              for mode, line in enumerate(checks)), name)
+    order = [label.replace('POL', 'COL') for label in ORDER] if column else ORDER
     values, host = [], []
     for line in lines:
         require(not line.startswith('ABORT'), name)
         if not line.startswith('BLK '):
             continue
         _, batch, slot, arm, micros, *extra = line.split()
-        expected = divmod(len(values), len(ORDER))
-        require((int(batch), int(slot)) == expected and arm == ORDER[expected[1]], (name, line))
+        expected = divmod(len(values), len(order))
+        require((int(batch), int(slot)) == expected and arm == order[expected[1]], (name, line))
         values.append(float(micros))
         require(math.isfinite(values[-1]) and values[-1] > 0, (name, line))
         if extra:
@@ -154,10 +158,70 @@ def active_contrast(rows, stratum):
           sum(item['same_mt'] for item in pairs), sum(item['same_driver'] for item in pairs))
 
 
+def axis_gate(root, row, kernel, axis):
+    path = root / filename(row, 'gate_' + axis)
+    header, result, summary = path.read_text().splitlines()
+    require(header == '# pin=' + row['pin'], path.name)
+    label, index, count, of, extent, *rest = result.split()
+    size = row['tokens'] if axis == 'col' else row['N_out']
+    require((label, index, of, extent) == ('ALGO', row['pin'], 'of', size), path.name)
+    fields = dict(field.split('=', 1) for field in rest)
+    first = int(fields['first_diff'])
+    uniform = int(count) == 1
+    require(fields['name'] == kernel and 1 <= int(count) <= int(size), path.name)
+    require(first == -1 if uniform else 0 < first < int(size), path.name)
+    expected = dict(mode=axis, dtype=row['stratum'].replace('->', '/'), layout='TN', uso='2', fill='wide',
+                    M=row['N_out'], K=row['K'], N=row['tokens'], ran='1', uniform=str(int(uniform)),
+                    nonuniform=str(int(not uniform)), refused='0')
+    require(summary.startswith('SUMMARY ') and dict(field.split('=', 1) for field in summary.split()[1:])
+            == expected, path.name)
+    return uniform
+
+
+def column_panel(root, baseline, design):
+    rows = []
+    for row in design:
+        if row['map_OFF'] == '0' and (row['stratum'], row['tokens']) != (DTYPES[1], '128'):
+            continue
+        kernel = read_probe(baseline, row)
+        probed = (root / filename(row, 'probe')).exists()
+        if probed:
+            require(read_probe(root, row, column=True) == kernel, row['pin'])
+        axes = {axis: axis_gate(root, row, kernel, axis) for axis in ('col', 'row')}
+        blocks, host = parse(root, row, baseline)
+        reduced = reduce_cell(row, blocks, host)
+        off, column = ([block[pos] for block in blocks for pos in pair] for pair in ((0, 7), (2, 5)))
+        label = 'control' if row['map_OFF'] == '0' else ('active' if reduced['active'] else 'inert')
+        record = dict(row, **axes, probed=probed, label=label, delta=reduced['delta_pol'],
+                      null=reduced['null'], floor=reduced['floor'], kept=reduced['kept'],
+                      average=ratio(mean(column), mean(off)), minimum=ratio(min(column), min(off)))
+        rows.append(record)
+        if label == 'active' or not record['kept']:
+            print('COL', label, row['pin'], row['shape'], row['tokens'], record['kept'], 'S', row['s_now'],
+                  row['s_map0'], 'median, floor, null, mean, minimum',
+                  *(f'{record[key]:+.3f}' for key in ('delta', 'floor', 'null', 'average', 'minimum')))
+            contrasts = [[ratio(block[2] + block[5], block[pos] + block[7 - pos]) for block in blocks]
+                         for pos in (0, 3)]
+            print('slower rounds vs OFF, NUL, chronological OFF medians by thirds',
+                  *(sum(value > 0 for value in series) for series in contrasts),
+                  *(f'{median(contrasts[0][start:start + 5]):+.3f}' for start in range(0, ROUNDS, 5)))
+    require(len(rows) == 24, 'column panel')
+    print('COL column/row uniform, probed', Counter((row['col'], row['row'], row['probed']) for row in rows))
+    for label, sample in [('full', rows), ('kept', [row for row in rows if row['kept']])]:
+        for (group,), subset in groups(sample, 'label').items():
+            deltas = [row['delta'] for row in subset]
+            print('COL', label, group, len(subset), 'GM, min, max, median floor, mean/min conflicts, >screen',
+                  *(f'{value:+.3f}' for value in (geo(deltas), min(deltas), max(deltas),
+                                                 median(row['floor'] for row in subset))),
+                  sum(row['average'] * row['minimum'] < 0 for row in subset),
+                  sum(abs(row['delta']) > max(1., 3 * row['floor']) for row in subset))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('timing', type=Path)
     parser.add_argument('--reported')
+    parser.add_argument('--colmode', type=Path)
     args = parser.parse_args()
     design = table(FORECAST, 'data/uso_r2_predictions_gfx1201.csv')
     require(len(design) == len(groups(design, 'stratum', 'shape', 'tokens')) == 168, 'panel')
@@ -165,6 +229,8 @@ def main():
     kept = [row for row in rows if row['kept']]
     if args.reported:
         compare(args.reported, kept)
+    if args.colmode:
+        column_panel(args.colmode, args.timing, design)
     print('host fields (present, kept)', Counter((row['host'] is not None, row['kept']) for row in rows),
           'max host/GPU', max((row['host'] for row in rows if row['host'] is not None), default=None))
     print('inert (retained, violates P2)', Counter((row['kept'], row['violation']) for row in rows if not row['active']))
