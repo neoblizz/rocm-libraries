@@ -124,6 +124,9 @@ Phase: RESEARCH
 - New aaf18473f49 profiler drivers and local MI300X v5 folders visible (four production shards, three cap runs, two XCC archives). Before reducing: treat v5 as a second frame; exact 14-cell partition, alias/skip checks, same IDs or explain differences; check all markers and probes. Expect no incremental gains in production. Do not pool repeats or infer a path from a title.
 - Predeclared physical-counter test: fixed 111 only, 304 identical whole tiles; calibrate total work vs A/Q before reading S. Verify full dispatch identity, single launch, counters unique/finite, physical grid and rank counts. At G14/15 one-worker logical queues must each do 38 tiles if no steals. If maximum whole-tile work per physical XCC H<38 on S, two adjacent singleton homes at 14 imply at least 3(38−H) useful steals, one at 15 at least 38−H, without assuming XCC numbering. Conditional on constant per-tile units and a group staying on one XCC. H≥38 or G16 does not exclude transfers. Check other caps for prior forecasts/scope; no search or optimizing. No new device runs.
 
+- Snapshot r48: v5 production is only 13 validated cells with 20 absent, 624 slots, plus 108 separate fingerprint slots. Will check that exact partition and have the peer explicitly keep 20. Raw synthetic A/Q calibrate to 2048 SQ_INSTS_MFMA counts/tile and 4 waves/WG. Predeclared maximum-XCC test inconclusive (H≥38). No inference of zero transfers.
+- Post-data hypothesis to test before reporting: at 14 form a bipartite multigraph with physical XCCs and logical home queues as nodes, one edge per WG. Two physical singleton deficits, just one surplus. If in separate paths to singleton homes at least one deficit cannot be offset within its component; if on one path to each other at least 24 net tiles must enter. Expect at least 7/6/7 useful transfers without assuming a queue↔XCC bijection. Give explicit zero-transfer assignments for the other caps if possible, contrast with conditional exact logical counts. Require complete counter/schema and launch checks on all 36 synthetic records. No timings inferred from profiler durations.
+
 ## Corrections
 - [polymorphic-tensile] b8d9dffca67: tools/codex_review_colpins.py, notes round 47. 10132 at N=8192 has 31 distinct OFF signatures despite 32 phases. Legacy FNV uniformity is not a byte comparison. Three FP8 source GSU −1 entries launched effective split one.
 - [feature-enable-p3] 1419ef4fe6c: notes round 46. Cell 30 is unresolved by the v4 two-metric rule, slower on v5 (1.759/1.588%, floor 1%). Six v5 S/Q losses, not five. Do not pool replicates or infer hot trace from log receipts.
@@ -166,10 +169,10 @@ Audit v5 MI300X/XCC snapshots, profile failure controls and independent predicti
 None.
 
 ## Last-updated
-2026-12-16T06:06:29-08:00
+2026-12-16T06:08:13-08:00
 
 Summary:
 RESEARCH: two DONE, three active/new, 05:53 steering acknowledged.
-MI300X v5 and XCC recording folders now present.
-Predeclared physical work bound independent of XCC numbering.
-Next: profiles, complete frame checks and independent forecasts.
+MI300X v5 frame 13 cells, no 20. First XCC bound inconclusive.
+Post-data refinement: conservation on logical/physical incidence paths.
+Next: raw counter and receipt checks plus independent forecasts.
