@@ -48,17 +48,20 @@ def ab(path, out, arms):
     recs = []
     for key, slots in sorted(cells.items()):
         need = ["base", "nA", "nB"] + arms
-        if not all(s in slots and all(v is not None for v in slots[s]) for s in need):
+        # SLOT rule (sensitivity): drop individual slots with cv > CV_MAX or no value; keep the
+        # rep-cell if base and every arm keep at least one slot. CELL rule (graph-delta's): the
+        # rep-cell is kept only if every slot is valid, cv <= CV_MAX (and, STRICT, converged).
+        ok = {s: [v for v in slots.get(s, []) if v is not None and v[2] <= CV_MAX] for s in need}
+        if not all(ok[s] for s in ["base"] + arms):
             continue
-        allv = [v for s in need for v in slots[s]]
-        if any(v[2] > CV_MAX for v in allv):
-            continue
-        strict = all(v[3] == "converged" for v in allv)
-        med = lambda s, i: st.median(v[i] for v in slots[s])
+        whole = all(s in slots and len(ok[s]) == len(slots[s]) for s in need)
+        strict = whole and all(v[3] == "converged" for s in need for v in slots[s])
+        med = lambda s, i: st.median(v[i] for v in ok[s])
         bm, bn = med("base", 0), med("base", 1)
+        null = round(100.0 * (med("nB", 0) - med("nA", 0)) / bm, 3) if ok["nA"] and ok["nB"] else None
         rec = {"shape": key[0], "tokens": key[1], "solution_index": key[2], "rep": key[3],
-               "strict": int(strict), "base_mean_us": round(bm, 3), "base_min_us": round(bn, 3),
-               "null_pct": round(100.0 * (med("nB", 0) - med("nA", 0)) / bm, 3)}
+               "strict": int(strict), "whole": int(whole),
+               "base_mean_us": round(bm, 3), "base_min_us": round(bn, 3), "null_pct": null}
         for arm in arms:
             rec[f"{arm}_mean_pct"] = round(100.0 * (med(arm, 0) - bm) / bm, 3)
             rec[f"{arm}_min_pct"] = round(100.0 * (med(arm, 1) - bn) / bn, 3)
@@ -75,11 +78,12 @@ def ab(path, out, arms):
 
     total = len({(r["shape"], r["tokens"], r["solution_index"], r["rep"]) for r in [
         dict(shape=k[0], tokens=k[1], solution_index=k[2], rep=k[3]) for k in cells]})
-    for label, sel in (("STRICT", [r for r in recs if r["strict"]]), ("ALL(cv<=.2)", recs)):
+    for label, sel in (("STRICT (graph-delta rule)", [r for r in recs if r["strict"]]),
+                       ("SLOT (drop bad slots only)", recs)):
         if not sel:
             print(f"\n== {label}: none")
             continue
-        nulls = [r["null_pct"] for r in sel]
+        nulls = [r["null_pct"] for r in sel if r["null_pct"] is not None]
         fmed = st.median(abs(x) for x in nulls)
         fsd = st.stdev(nulls) if len(nulls) > 1 else float("nan")
         print(f"\n== {label}: {len(sel)} of {total} rep-cells retained; null delta: median |.| "
