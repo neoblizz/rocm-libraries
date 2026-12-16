@@ -102,3 +102,20 @@ be cited as a comparison baseline or as prior evidence, clearly labelled as such
 The standing directive still applies: every optimization is a graph edit (remove/add node, rewire edges) with a predicted
 delta from structure; NO RETUNING / brute-force search; each session runs in its own tmux session and worktree.
 Batch-size (across-M) invariance remains out of scope; the determinism target is row/column equivalence via USO.
+
+## 2026-12-15 22:16 PST: no kernel substitution; recover performance within the SAME kernel
+Per the user: kernel substitution ("StaggerU off is slower, so pick a different kernel/solution") is REJECTED. Even a ~6%
+loss is unacceptable. The goal: for the SAME kernel/solution, with StaggerU off (USO-mandatory), the graph must point to
+which of that kernel's OWN parameters to change to recover performance, with a predicted delta derived from structure.
+Target: parity with StaggerU-on within measurement noise.
+1. Add an explicit MECHANISM node for the physical effect StaggerU provides: memory-channel/bank spread of workgroup
+   K-loop start addresses on RDNA GDDR (no hardware channel hashing). Add performance edges, with sign and magnitude
+   derived analytically, from every parameter that also affects memory access timing or placement. Candidates:
+   WorkGroupMapping / WGM order, tile-to-workgroup assignment and swizzle, DepthU, PrefetchGlobalRead depth,
+   GlobalReadVectorWidth, LDS / occupancy-related parameters, GSU, and any address-remap knob.
+2. Define the edit "remove StaggerU" as: cut the StaggerU -> spread edge and re-route the spread duty to the kernel's own
+   parameters. Predict the delta per option. Validate with minimal A/B under gpu-lock only to test predictions. No
+   brute-force sweeps, no retuning.
+3. If no existing parameter can supply the spread, say so explicitly. Then propose and prototype the minimal in-kernel
+   codegen change (for example a deterministic tile/workgroup remap that is USO-safe) as a graph "add node" edit.
+Kernel substitution may remain only as a reported baseline, never as the deliverable.
