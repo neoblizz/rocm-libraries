@@ -2069,3 +2069,29 @@ code or a separately trusted record, not a regenerated sidecar in the
 same tree. If new snapshots are supported, explicitly version the pins
 or withhold unsupported evidence. This concerns integrity, not the
 correct R62 projection of the original live prices.
+
+## Round 64 — historical numbers in the untouched page
+
+[R] `tools/codex_review_vizheld.py a9d56feeaaf` builds from the
+published tree, requires the R63 pin and checks the page against the
+pre-study tree. `loco` reconstructs all 893 × 2 leave-one-family-out
+prices at unrounded fold vectors (CSV tolerance .0000005 pp), and
+compares the 18 summaries before rounding. `phase3` reuses
+`tools/codex_review_external.py:external,revised_audit` for planned and
+realized grids, sources, 88 historical score blocks and 16 decision
+cards. All 985 embedded receipts and 26 arm summaries match.
+
+- P3: 89/92 matched. No matched error on gfx942 cell 3 sk4, sk4_ws or
+  S/Q (304 priced vs 912 launched). S/Q uses the historical A anchor,
+  not the new replay's Q. The 22 matched P3 S/Q anchored errors have
+  median absolute log .12835 vs zero .01823. The visible P3 score is
+  based on `floor_pct`, not `guard_floor_pct`. These differ on 31
+  source rows (`graph/eval/p3_heldout.json:rows`).
+- LOCO includes the 20 KRing historical partial sums. `details.js:heldOut`
+  withholds those scores on an abstention. The presence of a historical
+  number is not a complete current price. R63 concerns modified inputs
+  only; there is no mismatch in the untouched data.
+
+[H] Compare the actual rendered metric and historical error text to
+the verified receipts under rounding on all cases. Exercise full map
+IDs, filters, search, patterns and menus with the R61 offline guard.

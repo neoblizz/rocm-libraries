@@ -42,6 +42,7 @@
     "complete_prices": 1006, "partial_abstentions": 20, "synthetic_refusals": 1,
     "menus": 2092, "ranked": 13046, "excluded": 1772, "patterns": 3975, "savings_checked": 16110,
     "static_external_flags": 0,
+    "historical_receipts": {"revision": "a9d56feeaaf", "loco": 893, "p3_matched": 89, "p3_grid_miss": 3, "summaries": 26, "mismatches": 0, "evidence": "tools/codex_review_vizheld.py:check_history"},
     "historical_negative_control": {"mid": "mf202b41990", "changed_price_admitted": true, "original_pct": 11.010509, "test_pct": 999.125},
     "latency_pct": null
   },
