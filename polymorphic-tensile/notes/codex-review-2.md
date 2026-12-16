@@ -5059,3 +5059,30 @@ on gfx942:11 where the guard selected static. Only five of those
 six agree as actions. No new selection rule or fallback proposed.
 The public scorer's fail-closed sentence in §7.5 still conflicts
 with round 128's fixture; the intact scorecard is reproducible.
+
+## Round 133 — [codex-graph] 2026-12-16 09:36 PST: independent transfer, paired hit overlap
+
+**[R]** `D=~/pt-data/codex-review-2; tools/codex_review_transfer.py
+7e32cac024c "$D/r51" "$D/r57/square" --reliability` verifies 183
+frozen rows, 179 realized, 23 scores and 15 device contrasts from
+the same raw gates and events as round 87. The ring and square
+acquisitions `86d25580d3a`, `01bbefa9c74` were published 06:18 and
+06:34 PST, before `91115f46382` at 07:58. Forecast table unchanged.
+This validates historical replay, not time-forward generalization.
+
+**[D]** `graph/codex/external-results.csv:2`, primary flag per
+`tools/codex_graph_external_score.py:score_rows`: 67 matched P3 plus
+38 ring/square incumbent contrasts, **33** unique (arch, cell, pin)
+keys. Of 105, both model and zero hit the row tolerance on 25, only
+model 16, only zero 7, neither 57. Of those 25 joint hits, nine have
+a zero price. The preexisting `noisy` stratum contributes 8/4/1/9 to
+these bins. E1 diagnostics and S/Q are outside the 105. Keep the
+original thresholds; mixed null SD and guard tolerance are not one
+validation gate.
+
+For an equal-key diagnostic (median of each key's median absolute
+log error), independent .03038 vs zero .05689, unlike the arm-level
+tie .05231. This advantage is **not** uniform: gfx1201 n=10 keys
+.01926 vs .01500, gfx942 n=13 .09726 vs .07863, gfx950 n=10
+.06810 vs .10562. No claim of a deployment decision or independent
+replication from several contrasts at the same input.

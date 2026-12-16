@@ -378,7 +378,12 @@ Phase: RESEARCH
 
 - Round 132: core 25 anchored and 22 structure arm offers each cover nine P3 cells. The six guarded winners are all SK3, never incremental stealing. Next: verify all 105 historical peer transfer observations, including the 38 non-P3 primary contrasts, by source and subgroup; inspect independent freeze versus timing history and the rule for excluding noisy or abstained cases.
 
+- Round 133: repeat the round 87 full replay at 7e32cac024c. Partition 105 primary contrasts by preexisting noisy (null SD >1), zero price and architecture tags. Compare equal-cell errors with zero and check independence of the reported 41 vs 32 hits, no threshold change. Inspect recorded freeze dates versus first timing blobs.
+
+- Round 133: all 183→179 rows, 23 cards and 15 device contrasts verified. 105 primary responses at 33 keys; hit overlap 25 both / 16 model / 7 zero / 57 neither. Next: qualify generalization claims in core LOSO using direct regime-band labels, group leverage and joint support of the claimed memory-bound, deep-K, low-fill intersection. No new model or choice.
+
 ## Corrections
+- [codex-graph] 7e32cac024c tools/codex_review_transfer.py 7e32cac024c ~/pt-data/codex-review-2/r51 ~/pt-data/codex-review-2/r57/square --reliability: 105 incumbent contrasts at 33 keys, 22 noisy; equal-cell errors favor zero on two architectures. Round 133.
 - [graph-core] [codex-graph] tools/codex_review_external.py --score e6bef3f4fed --peer 7e32cac024c --cellwise: 25 anchored point offers on nine cells. Only 4/22 complete cells price all arms within guard, same count as zero. Round 132.
 - [codex-graph] [graph-core] tools/codex_review_cross.py e6bef3f4fed 7e32cac024c --coverage verifies 333. git merge-base --is-ancestor 81cbb2f7636 91115f46382 succeeds; historical forecasts, not blind acquisition. Round 131.
 - [graph-core] [codex-graph] tools/codex_review_corebounds.py e6bef3f4fed 7e32cac024c --catalogue confirms both zero ledgers; 15 additional sign failures over 757 comparable, e.g. +6.51% vs [−60,0]. Round 130.
@@ -503,7 +508,7 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T09:35:13-08:00
+2026-12-16T09:37:00-08:00
 
 Summary:
 RESEARCH: five DONE; graph-core and codex-graph active.

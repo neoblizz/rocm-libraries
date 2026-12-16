@@ -206,7 +206,29 @@ def devices(archive, scored, table):
           'within 1pp', device['pp_hits'])
 
 
-def cards(scored, table):
+def reliability(rows):
+    groups = defaultdict(list)
+    for row in rows:
+        key = row['arch'], row['cell'], row['pin']
+        value, price, noise = [float(row[field]) for field in ('observed_pct', 'predicted_pct', 'noise_pct')]
+        error = abs(log1p(value / 100) - log1p(price / 100))
+        zero = abs(log1p(value / 100))
+        for category in ('all', row['arch'], row['scope'], 'zero price' if price == 0 else 'nonzero price'):
+            groups[category].append((key, error, zero, abs(value - price) <= noise, abs(value) <= noise))
+    require(len(groups['all']) == 105 and len(groups['noisy']) == 22, 'primary composition')
+    for label, observations in sorted(groups.items()):
+        cells = defaultdict(list)
+        hit = Counter()
+        for key, model, zero, inside, baseline in observations:
+            cells[key].append((model, zero))
+            hit[inside, baseline] += 1
+        pairs = [(median(item[0] for item in cell), median(item[1] for item in cell)) for cell in cells.values()]
+        print('transfer', label, len(observations), len(pairs), 'cell medians',
+              round(median(pair[0] for pair in pairs), 6), round(median(pair[1] for pair in pairs), 6),
+              'both/model/zero/neither', hit[True, True], hit[True, False], hit[False, True], hit[False, False])
+
+
+def cards(scored, table, breakdown=False):
     results = defaultdict(list)
     records = keyed(list(scored.csv(ROOT + 'scores.csv').values()), 'panel')
     extended = not scored.rev.startswith('b5ee25c5b37')
@@ -245,6 +267,8 @@ def cards(scored, table):
         if name in ('external primary', 'square:cap/native', 'e1:cap/column', 'ring:ring/column'):
             print(name, len(slots), 'rho', card['rho'], 'abs log model/zero', card['med_abs_log'], card['zero_log'],
                   'floor hits', stats['hits'], reference['hits'], 'proposals', dict(Counter(slot['proposal'] for slot in slots)))
+    if breakdown:
+        reliability(results['external primary'])
     return len(results)
 
 
@@ -253,6 +277,7 @@ def main():
     parser.add_argument('revision')
     parser.add_argument('ring', type=Path)
     parser.add_argument('square', type=Path)
+    parser.add_argument('--reliability', action='store_true', help='primary hit overlap and within-cell medians')
     args = parser.parse_args()
     scored, archive = Snapshot(args.revision), Snapshot(BASE)
     lock = Snapshot(PEER)
@@ -269,7 +294,7 @@ def main():
     structural(results)
     panels(results)
     devices(archive, scored, results)
-    count = cards(scored, results)
+    count = cards(scored, results, args.reliability)
     print('matched 183 forecasts, 179 results,', count, 'scorecards and 15 device contrasts')
 
 
