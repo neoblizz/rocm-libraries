@@ -638,28 +638,40 @@ class StreamK(TileProcessingStrategy):
         return kernel["DepthU"]
 
     @staticmethod
-    def _preShuffleRows(kernel, tc):
+    def _preShuffleRows(kernel, tc, tP=None):
         """Rows a host pre-swizzled block interleaves into one K step, else 1.
 
-        A pre-shuffled tensor stores a whole 16-row block before moving along K,
-        so stepping one DepthU window consumes that many rows' worth of K.  The
-        unroll loop already advances the SRD by the scaled amount; a workgroup
-        whose StreamK range starts mid-tile has to start from the same scale or
-        it reads a K position 16x too close to the tile.
+        A pre-shuffled tensor stores a whole MI_{M|N}-row block before moving
+        along K (swizzleGeometry), so stepping one DepthU window consumes that
+        many rows' worth of K.  The unroll loop already advances the SRD by the
+        scaled amount -- the subtile read through its own K step, the classic
+        (DTV) read through GlobalReadIncs (GSUOn/GSUOff.graIncrements, whose
+        swizzled offsets graUnrollOffsets places one block per swizzleK).  A
+        workgroup whose StreamK range starts mid-tile has to start from the same
+        scale or it reads a K position MI x too close to the tile.
 
-        Only the subtile global read walks blocks this way.  The classic (DTV)
-        swizzle path steps one row per K window, so scaling its start would move
-        the workgroup off its own range.  Swizzled-TDM needs no scaling here
-        either: its StreamKLocalStart * GlobalReadIncs K offset is applied to the
-        TDM descriptor address, and GlobalReadIncs already carries the MI factor.
+        Swizzled-TDM needs no scaling here: its StreamKLocalStart *
+        GlobalReadIncs K offset is applied to the TDM descriptor address, and
+        GlobalReadIncs already carries the factor.  ``tP`` identifies it; without
+        one, the operand's TDMInst bit stands in.  Operands with MX scales are
+        left unscaled as before.
         """
         if tc not in ("A", "B"):
             return 1
         if not kernel["ProblemType"].get("SwizzleTensor%s" % tc):
             return 1
-        if not isSubtileSwizzledTensor(kernel):
+        rows = kernel["MatrixInstM"] if tc == "A" else kernel["MatrixInstN"]
+        if isSubtileSwizzledTensor(kernel):
+            return rows
+        if kernel.get("UseSubtileImpl"):
             return 1
-        return kernel["MatrixInstM"] if tc == "A" else kernel["MatrixInstN"]
+        isTDM = tP.get("isSwizzledTDM") if tP is not None \
+            else kernel.get("TDMInst", 0) & (0x01 if tc == "A" else 0x02)
+        # Classic (DTV) swizzle of a plain A/B. TDM and MX-scaled operands keep
+        # their existing start; neither has a Stream-K kernel measured here.
+        if isTDM or kernel["ProblemType"].get("MXBlock%s" % tc):
+            return 1
+        return rows
 
     def shiftSrd(self, writer, srdIdx) -> Module:
       module = Module("shiftSrd")
@@ -1198,7 +1210,7 @@ class StreamK(TileProcessingStrategy):
         depthU = self._depthUForTc(kernel, tc)
         # StreamK partial tile - offset to tile start index
         module.add(SMulI32(dst=sgpr(sTmp), src0=sgpr("StreamKLocalStart"),
-                           src1=depthU * self._preShuffleRows(kernel, tc),
+                           src1=depthU * self._preShuffleRows(kernel, tc, tP),
                            comment="StreamK tile start offset"))
         strideL = self._summationStride(writer, kernel, tc)
         module.add(writer.s_mul_u64_u32(sgpr(sTmp), sgpr(sTmp+1), sgpr(sTmp), strideL, comment="StreamK tile start offset"))
@@ -1319,7 +1331,7 @@ class StreamK(TileProcessingStrategy):
         # StreamK partial tile - offset to tile start index
         tmpOffset = writer.sgprPool.checkOut(2, "skStartOffset")
         module.add(SMulI32(dst=sgpr(tmpOffset), src0=sgpr("StreamKLocalStart"),
-                           src1=int(depthU * tP["bpe"]) * self._preShuffleRows(kernel, tc),
+                           src1=int(depthU * tP["bpe"]) * self._preShuffleRows(kernel, tc, tP),
                            comment="StreamK tile start offset"))
         strideL = self._summationStride(writer, kernel, tc)
         module.add(writer.s_mul_u64_u32(sgpr(tmpOffset), sgpr(tmpOffset+1), sgpr(tmpOffset), strideL, comment="StreamK tile start offset"))

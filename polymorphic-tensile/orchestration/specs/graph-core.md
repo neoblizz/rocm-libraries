@@ -74,3 +74,40 @@ under graph/edits/ from running sessions.
 Schema + edit algebra + ingestion + calibrated model + held-out evaluation written, committed and pushed to pt/graph-core;
 STATUS.md canonical "Phase: DONE" with the held-out results summarized and an honest verdict on whether the graph points to
 the fix for held-out cases.
+
+
+## Addition (2026-12-16 06:29 PST, user): product-team deliverable + recovery patterns
+The case-study engineering (PanelPitchA/strip remap, uso=2 column mode, the preference-reset fix, work-stealing enablement)
+is also a deliverable for the hipBLASLt/TensileLite product teams. Every fix lands in two forms, kept current as it improves:
+(a) a clean, reviewable, upstream-style patch series on its own pt/* branch with a short handoff note
+    (polymorphic-tensile/handoff/<fix>.md: what it changes, bitwise and perf evidence, costs, limitations, tests);
+(b) a RECOVERY PATTERN in the graph: "remove X => add/modify Y" (e.g. remove StaggerU => add remap node), with measured
+    recovery and packing cost.
+graph-core specifics:
+- Represent recovery patterns formally in graph v2: a pattern = trigger edit (e.g. remove_node(StaggerU)) -> compensation
+  edits (add_node(remap) / rewire_edge(StaggerUMapping)) + expected recovery (sign, magnitude, regime) + costs. Store in
+  graph/patterns/*.json and implement pattern lookup in tools/graph_core.py.
+- Ingest the existing fix branches as patterns and list their handoff status: which pt/* branches hold each fix, whether an
+  upstream-style series and handoff note exist, and what is missing (report gaps; other sessions own their fixes' series).
+- Held-out success is extended: for a held-out case the graph should PROPOSE the matching "remove X => add/modify Y" pattern
+  (compensation + predicted recovery and cost) on its own, not just rank candidates; report whether it does per fold.
+- Include a section in notes/graph-core.md on recovery patterns and the product-team handoff inventory.
+
+
+## Future phase: visualization (2026-12-16 06:38 PST, user)
+FUTURE goal, not to be built in this session and no visualization session is launched yet: an interactive, self-contained
+graph viewer built in the repo (e.g. tools/graph_viz/) that produces a static HTML file opened locally on the compute
+machine or the user's laptop. No internal data leaves AMD machines: no external CDNs, remote fonts, hosted services or
+uploads; all libraries are vendored or inline.
+The viewer should show:
+- nodes coloured/shaped by kind (tuning parameter, runtime/internal arg, feature/mode, mechanism, regime variable);
+- edges by type: constraint, derivation, codegen, and performance/substitution edges labelled with sign and magnitude;
+- recovery patterns ("remove X => add/modify Y") with measured recovery and costs;
+- regime filters (occupancy, K depth, batch/token count, dtype, arch);
+- an "apply edit" mode: choose remove node / add node / rewire edge (e.g. remove StaggerU) and highlight the propagation
+  over constraint/derivation edges, the predicted delta, and the proposed compensating changes / recovery pattern.
+Requirement NOW for pt-graph-core and pt-codex-graph: keep the graph in a STABLE, DOCUMENTED, visualization-ready JSON
+schema. Every node has a stable id, kind and label; every edge has a stable id, source, target, type, and for
+performance/substitution edges sign, magnitude, regime conditions and provenance; recovery patterns and edit records
+reference node/edge ids; schema version is recorded; changes to the schema are documented in graph/schema-v2.md. codex-graph
+may keep its own files but must document their mapping to the canonical schema.

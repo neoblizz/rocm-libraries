@@ -72,3 +72,20 @@ adversarial check); _common.md gains "THE GRAPH IS THE DELIVERABLE"; running ses
 graph-derived predicted delta committed before measurement, recorded under graph/edits/. Calibration baseline: occ_roof
 (Spearman 0.475, ~2.6x magnitude error), phase-3 strata 3/5 held; evaluated by leave-one-case-study-out and
 leave-one-stratum-out; success = the graph points to the fix for a held-out case.
+
+## 2026-12-16 06:29 PST - case-study engineering is also a product-team deliverable; every fix lands in two forms (user)
+PanelPitchA/strip remap, uso=2 column mode, the preference-reset fix, work-stealing enablement (and later fixes) are
+deliverables for the hipBLASLt/TensileLite product teams as well as graph content. Every fix is kept in two forms, current
+as the fix improves: (a) a clean, reviewable, upstream-style patch series on its own pt/* branch with a short handoff note
+(what it changes, bitwise and perf evidence, costs, limitations, tests); (b) a "remove X => add/modify Y" recovery pattern
+in the graph (e.g. remove StaggerU => add remap node, with measured recovery and packing cost) that the graph should later
+propose on its own for held-out cases. Recorded in _common.md and specs/graph-core.md; steered to pt-graph-core,
+pt-codex-graph, pt-uso-col-parity, pt-codex-col-parity and pt-feature-enable-p3 via ORCHESTRATOR.md.
+
+## 2026-12-16 06:38 PST - future phase: visualize the graph space (user)
+Future goal: an interactive, self-contained viewer built in the repo (e.g. tools/graph_viz/) producing a static HTML file
+opened locally, with no internal data leaving AMD machines. It shows nodes by kind, edges by type (constraint, derivation,
+codegen, performance/substitution with sign and magnitude), recovery patterns, regime filters, and an "apply edit" mode
+highlighting propagation and predicted delta for remove/add/rewire (e.g. removing StaggerU). For now, graph-core and
+codex-graph must keep the graph in a stable, documented, visualization-ready JSON schema. No visualization session launched.
+Recorded in specs/graph-core.md "Future phase: visualization".
