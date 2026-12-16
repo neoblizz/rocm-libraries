@@ -21,6 +21,7 @@ V3 = '8ac4c8e47ea5952de6a5328bb739a71811569bb8'
 COVERAGE = 'e6bef3f4fed7fce376ba1bab4360a8239438c675'
 DECISIONS = '0f454eb8040e338aa2beab89e3c2b0ec8664231e'
 SCORECARD = 'ba543d92523a7c00558cca0d6e22a8b1fffada06'
+GATED = '92b1072857a258166a4909a34e51ea2e15bcf3b3'
 ACTIONS = {
     'uso1': 'clamp', 'uso2_col': 'column', 'v1_su0': 'clamp', 'v1b_su0': 'clamp',
     'v2_su0_incumbent': 'clamp', 'env_su0': 'clamp', 'env_map0': 'map0', 'env_map1': 'map1',
@@ -72,7 +73,7 @@ def matches(revision):
 
 
 def load_peer(directory, revision):
-    check(revision in (FIRST, EVALUATION, '59a75479b6f', '33466f469a0', V3, COVERAGE, DECISIONS, SCORECARD),
+    check(revision in (FIRST, EVALUATION, '59a75479b6f', '33466f469a0', V3, COVERAGE, DECISIONS, SCORECARD, GATED),
           'unreviewed model revision')
     tools = Path(directory) / 'tools'
     tools.mkdir()

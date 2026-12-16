@@ -2057,3 +2057,76 @@ joint-price comparison. Both independent arms price static gfx942:42, and
 only interval also prices the prepacked gate128 panel (`scorecard-menus.csv:50,51,81`).
 This subset makes the two successes comparable, not stronger: it is the
 same historical evidence, not independent validation or generalization.
+
+## Edge-gate audit at 92b1072857a [10:25 review]
+
+**Graph edit under review, not my training rule.** In each training fold
+and roofline band, cut a time edge unless at least five eligible rows
+activate it (`|Δlog| > 10⁻⁶`) and median absolute log error on those rows
+is lower with the edge than without it. Test each edge against the full
+model, then apply the surviving set together. Stream-K/WS is one composite
+output, not seven independent gates. See `92b1072857a:tools/graph_core_eval.py:term_deltas,learn_gates,predict_gated`
+and `graph/edits/codex-graph-gates.json:ops`. This is a post-hoc model
+choice on historical failures, not a new measurement. A local ablation
+does not guarantee that simultaneous cuts reduce error.
+
+**Replay.** `python3 tools/codex_graph_gates.py --check` independently
+reconstructs the roofline bands, fold training membership, term differences,
+gate decisions and scores from pinned price primitives, not the evaluator.
+All 685 recorded decisions, 56 fold arms, 12,312 ordinary and 12,312 gated
+prices reconcile. Ordinary constants and fold reports match `ba543d92523`.
+No held response or overlapping problem or timing found in gate learning.
+But five rows need not be five problems: **95/440** retained gate cells
+span fewer than five. Of 128 retained LOCO cells across both arms, 24
+traffic/overhead gates have just one or two problems (six or twelve rows;
+`graph/codex/gates-training.csv:2`, `tools/codex_graph_gates.py:ablate`).
+These are overlapping folds and arms, not 440 independent estimates.
+
+**Magnitude versus zero.** On 893 rows, gated structure and gated anchored
+both yield ρ .241, **.025800 vs .025656** (slightly worse), 191/559 vs
+187 within one floor. Equal problem weights reverse this to .021940 vs
+.022456. After removing six failed nulls it still loses by row (.025533
+vs .025424); also removing 18 substitution baselines yields .024634 vs
+.024644, a tiny reversal. No gated removal or Stream-K/WS prices differ
+from zero (`graph/codex/gates-core.csv:2`, `gates-selection.csv:loco`).
+On the locked 333 it narrowly wins (.019631 vs .020502; ρ .253), but
+**308** individual errors equal zero's, including every removal and
+assignment. All 84 within-problem median predictions are constant, so
+that rank is undefined (`graph/codex/gates-common.csv:2`).
+
+**Selective denominator correction sent at 10:25.** `92b1072857a:notes/graph-core.md:782`
+describes a retained term. Its counts instead reproduce when requiring
+absolute **printed** gated anchored price **above .001 pp**. The distinction
+can change the winner (`tools/codex_graph_gates.py:selection`,
+`graph/codex/gates-selection.csv:2`; full precision errors):
+
+| Anchored subset | Retained active term | Nonzero printed | Above .001 pp printed |
+|---|---:|---:|---:|
+| LOCO | 136 | 136 | 136 |
+| LOSO token | 579 | 579 | 579 |
+| LOSO K | 670 | 668 | 666 |
+| LOSO fill | 647 | 519 | 472 |
+| LOSO roofline | 0 | 0 | 0 |
+| In sample | 757 | 751 | 745 |
+
+On fill the gated/zero medians are .03696/.03644, .05289/.05335 and
+.06259/.06235 respectively. Roofline LOSO is identically zero **by
+construction**: the key requires the very band held out. LOCO's 136
+nonzero prices cover **21 problems**. Of the 757 other rows, 230 had
+no nonzero term to start with in the anchored arm. Reproduced the 10:25
+reviewer's restriction: remove the 18 historical substitutions from
+136 and on 118 rows / 20 problems gated anchored .05364 beats zero
+.07746 but loses to ordinary anchored .04522 (ordinary structure .04823).
+The selective advantage over the ordinary model depends on inadmissible
+substitutions. Gaps in training support explain a prior or a gate closure;
+they do **not** establish identification as the sole cause of failed transfer.
+
+**Closed-menu stress test, not a published peer policy.** Applying these
+gates on the same 58 menus with the intervention fold throughout gives
+**37 ties in 40 active menus**, including all 29 assignment and six
+prepacked. Four nonfallback choices (all tied prepacked) and zero >1 pp
+harms, but **0/14** uniquely best and priced active recoveries. Four
+joint hits remain on controls (`graph/codex/gates-menus.csv:2`,
+`tools/codex_graph_scorecard.py:common_menus`). The cheaper error metric
+comes with little useful action coverage. Don't turn a cut price into
+a performance-parity claim.

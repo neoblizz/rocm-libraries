@@ -77,7 +77,7 @@ def matched(outcomes, additional=None):
             yield dict(family=family, model=label, **metrics(group, estimates), **balanced(group, estimates))
 
 
-def common_menus(samples, outcomes, prior):
+def common_menus(samples, outcomes, prior, *, gated_price=None):
     """Compare complete menus only. Price even the fallback with the intervention's held fold."""
     rows = collect()
     interval, _ = read_plan(rows, interval=True)
@@ -121,6 +121,9 @@ def common_menus(samples, outcomes, prior):
         model_prices = dict(independent=None, interval={action: interval[frame[action].key] if key else 0
                                                        for action, key in mapping.items()},
                             core={action: prices[names[key]] for action, key in mapping.items()})
+        if gated_price:
+            model_prices['gated'] = {action: gated_price(peer['fold'], samples[key]) if key else 0
+                                     for action, key in mapping.items()}
         for model, estimates in model_prices.items():
             ranking = None
             if estimates:

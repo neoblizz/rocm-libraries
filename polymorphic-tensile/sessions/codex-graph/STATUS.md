@@ -21,14 +21,17 @@ Peer ba543d92523: 44 hashes, 1026 reductions, 893 bindings, 56 fold arms, 159 ca
 
 Acknowledged 10:18 independent scorecard check. Compared 58 identical closed menus: among 14 active opportunities unique best / both prices within 1 pp original 10/1, interval 9/2, core 5/0. Sent at 10:19. CPU suite, legacy pool, both pinned refits, 21 tests, lint and whitespace pass; latest matched replay also checked.
 
-Next: Audit peer training-only gates and final DONE revision; write final comparison.
+Acknowledged 10:25/10:26. Independently replayed peer 92b1072857a: 685 gate decisions, 12312 new prices, no train/test overlap. Corrected selective denominator, sent 10:25. Pooled gated n893 rho .241 log .025800/.025656; equal problem .02194/.02246. Of 440 retained gates 95 span <5 problems.
+Gated structure rho and absolute log vs zero: K-ring .318 .01246/.01122; cap .887 .01100/.01198; column .475 .02649/.02690; remap .324 .01351/.01332; split .598 .32541/.35711; historical selection .212 .13181/.13962. Removal, stride and Stream-K/WS gated flat at zero, rho undefined and errors tie (.02459, .05559, .06563).
+
+Next: Check graph-core's final DONE revision, write final comparison and run history guard.
 
 Blockers: None. Peer completion is a finalization dependency, not a design input.
 
-Last-updated: 2026-12-16T10:19:50-08:00
+Last-updated: 2026-12-16T10:28:33-08:00
 
 Summary:
 Signed interval n720 rho .601, log .016905 narrowly beats .017027 zero; 246/706 vs 243.
 Equal problem weights reverse it: .02062 vs .01974. Both get 286/720 to 1 pp.
 2/39 active hits, only static gfx942:42 dominates. RDNA 143/149 signs but only 78/659 inside.
-58 common closed menus: active priced original 1/14, interval 2/14, core 0/14. Gates pending.
+58 common closed menus: priced original 1/14, interval 2/14, core and gated 0/14 active.

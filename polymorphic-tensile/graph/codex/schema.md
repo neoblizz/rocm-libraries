@@ -356,3 +356,24 @@ MID). Each exact matched menu appears once per price model. Use the
 All choice, opportunity and hit fields have the independent
 `recovery-prices.csv` semantics. Pattern IDs here always refer to the
 independent graph's equivalent action, not a peer open-menu proposal.
+
+## Peer gate audit (`codex.peer-gate/1`)
+
+`graph/edits/codex-graph-gates.json` references the pinned **peer** graph's
+node and edge IDs. Each op is a conditional multiplier on an already
+computed log delta. `STREAMK` names a group, **not** a new node: multiply
+the composed result once, not the inputs to its critical-path max. Resolve
+`gates-training.csv` by `(fold,arm,term,regime)`; `regime` is `rho_band`,
+`n_active` counts rows and `problems` counts distinct training problems.
+Missing support cuts the term. `gates-core.csv`, `gates-common.csv` and
+`gates-menus.csv` extend their corresponding scorecard tables with these
+diagnostic prices. No gated deployment policy is implied.
+
+In `gates-selection.csv` each axis is pooled over disjoint tests except
+`in_sample`. Masks are overlapping: `any_raw` / `any_live` any nonzero term
+before / after gates, `active` any surviving term exceeding 1e-6 in absolute
+log, `printed` a nonzero rounded net price, `above_display` a rounded net
+magnitude strictly over .001 pp. `active_same` omits historical selection
+controls from `active`; `eligible` omits those controls and failed nulls
+from `all`. Scores use unrounded forecasts on the stated subset. Check all
+tables with `python3 tools/codex_graph_gates.py --check`.
