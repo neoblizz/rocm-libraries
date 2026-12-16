@@ -1,6 +1,6 @@
 # STATUS: graph-mag (graph-core phase 2: magnitude identification and held-out pricing)
 
-Phase: BENCH
+Phase: BUILD
 
 ## Done
 - Read the spec, notes/graph-core.md (0-11), sessions/graph-core and sessions/codex-graph STATUS.
@@ -36,6 +36,20 @@ Phase: BENCH
   0.0246 (phase-1 LOCO 0.0295). Kernel-disjoint rows: 0.0258 vs 0.0254 (loss).
 - Identification (deliverable 3, CPU): ws_probe_us, launch_us, split_wg_cost WEAK; sk_fixed_us and sk_tile_us
   confounded (|corr| 0.98); t_fixed_us identified (graph/eval/graph-mag-identification.json).
+- Option-B reduction tier (deliverable 4; notes 5).
+  - Protocol, 7-problem disjoint split set, probe and frozen E0/E1 prices committed before the adaptive
+    timing (960f6e755f4).
+  - Amendments S1 (median us), S2 (one crashed repeat) and S3 (reader = 5.4 text, anchor, ties, raw
+    manifest, purged 5.6 vector) were each committed before any delta.
+  - Retained 5 of 7 problems (9216 crashed in HSA start-up; 6144x128 null 3.03% > 3%).
+  - E1 does NOT beat E0 (ties; S1 worse): the tier edit fails. H-g8 4/5, H-tier 2/5; the K-pair us ratio
+    is 1.85, so the step is at G=8 and scales with K.
+  - Split constants fitted per arm leaving one weight out: split_wg_cost 0.055, reduce_eff 0.37, launch_us at
+    bound; LOWO 0.1705 vs zero 0.2798.
+  - Held-out 12 option_b rows (frozen 07645f67d7e, then scored): 0.1611 (rho 0.861) vs section 2 0.2418,
+    phase-1 LOCO 0.2333, zero 0.3571. Composite pooled verdict unchanged (post hoc, labelled).
+  - New blind spots, not modelled: the G=8 step; the G=2 step on pin 10514; the missing fill gain of a
+    split on an under-filled grid (1792x128: -21..-27% measured, priced +4..+49%).
 
 ## Reviewer items (codex-review-3)
 - R4 host name: removed from this file; the commit that introduced it needs the coordinated rewrite (Blockers).
@@ -55,7 +69,10 @@ Phase: BENCH
 - R11: SEs labelled local/nominal (notes 2.3); I0 at its bound in all 67 folds, not identified.
 - R5: replay point documented (notes 2.2): code pinned by inputs.graph_core.sha256 = graph_core.py at
   d2d1e99a1d7; model_commit names the parent; the freeze is unchanged.
-- R6/R8/R13 (parser packet binding, pinned amendments, pinned load_rows/forecast inputs): in progress.
+- R6/R8/R13: closed at 2fb3dad5a67 (reviewer R34: 0/30, 0/6, 0/18, 0/10 faults admitted).
+- R33-R35 (split): S3 adopted before any delta (reader follows 5.4 text, anchor, ties, per-problem view,
+  regenerate-and-compare inputs, weight-grouped LOPO, purged 5.6 vector); wording in 5.1, 5.3, 5.7 fixed.
+- Open: R17-18 catalogue replay corrections, R19 comparison pins, R15/16/19/20 wording.
 
 ## Coordination (for pt-codex-graph-2)
 - My identification set is data/graph_mag_idset_gfx1201.csv on pt/graph-mag: 16 weight shapes (M,K):
@@ -65,8 +82,9 @@ Phase: BENCH
 - I have not read codex-graph-2's predictions; I will only after my evaluation predictions are frozen.
 
 ## Next
-- Land R6/R8/R13 hardening (selftests, reviewer fault tools, byte-identical regeneration of every output).
-- Deliverable 3 report (identification, re-anchoring scope); deliverable 4 blind spots as frozen edits.
+- Address R17-18 (catalogue), R19 (comparison pins) and the R15/16/19/20 wording; note the GSU -1 -> 1 launch word.
+- Deliverable 3: integrate the MI300X Stream-K re-anchoring (running) into notes section 4.
+- Deliverable 4: cap/reuse 8.1 status; skinny Stream-K (with the MI300X work).
 
 ## Blockers
 - [orchestrator] Finalization only: base 6b6fb711d5e has five inherited host-name lines, and my commit
@@ -74,10 +92,10 @@ Phase: BENCH
   Please include 9cf188e1c55 in the coordinated content-preserving rewrite; I do not force-push.
 
 ## Last-updated
-2026-12-16T12:59:40-08:00
+2026-12-16T13:36:12-08:00
 
 Summary:
-- BENCH: ID set timed (92 kept); frozen phase-1 model loses there (.0245 vs zero .0195). ID triple .169/2.32/8192.
-- Held-out (frozen 5f3004ab67b): rows .0233 vs zero .0257 (not decisive); problems .022758 vs .022456 (loss); rho fails.
-- Gated arm: 488 rows .0504 vs .0740, ties per problem. R5/R11/R12/R14/R15 addressed; R6/R8/R13 in progress.
+- BUILD: option-B tier edit E1 FAILS (ties E0); the step is at G=8, scales with K (1.85). Notes 5.8.
+- Held-out option_b (frozen 07645f67d7e): split constants 0.1611 rho .861 vs section-2 .2418, zero .3571.
+- Section 2 unchanged: rows .0233 vs zero .0257; problems loss; rho fails .549. R6/R8/R13 closed.
 - Orchestrator: history rewrite needed for 6b6fb711d5e (5 hits) + 9cf188e1c55 (1 hit). No ORCHESTRATOR.md.
