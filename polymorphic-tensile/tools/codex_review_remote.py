@@ -67,7 +67,10 @@ def verify_log(path, source, meta, edits):
     uid = source_uid(source)
     discovery = sections['discover rc=0']
     hits = re.findall(r'--Solution index:\s*(\d+)\s+--Solution UID:\s*(\w+)\s+--Solution name:\s*(\w+)', discovery)
-    clean = lambda name: re.sub(r'_K\d_', '_', name)
+
+    def clean(name):
+        return re.sub(r'_K\d_', '_', name)
+
     actual = {(index, token) for index, token, name in hits if clean(name) == clean(meta['inc_kernel'])}
     require((meta['inc_index'], uid) in actual and len(actual) == int(meta['inc_listings']), path.name)
     dims = [source[key] for key in ('M', 'N', 'B', 'K')]

@@ -1,6 +1,8 @@
-Phase: RESEARCH
+Phase: WRITEUP
 
 ## Done
+- Closeout: all seven reviewed tips report DONE and match the reviewed SHAs. Final target reviews pushed through 8f422ca858e. Rechecked saved C++ preference logs: expected failure for both resets, 384 unequal elements on row fill. MI355X 456-slot replay unchanged after reviewer lint cleanup. All reviewer Python scripts pass Ruff and all four shell scripts pass bash -n; pre-commit unavailable.
+- Report-only history check: pt/codex-review tip=8f422ca858e contains_old_base=no host_hits_in_history=0. Current base 30cb77a58a1 verified as ancestor. No history rewrite.
 - Round 1: fetched the three review tips; all three status files already say DONE. No earlier review or steering file at startup.
 - Reviewed tips: graph-delta 7eda4f8f55a710a665374c645eed14c4802e7e69, uso-fp8 d841e9395c191baf5026202daf7fb56ec5db669d, feature-enable b38ed6af435354a97ec6c9da7e6172e265da974b.
 - Graph CPU check: the four timing pins have argument-controlled mapping in assembly, but none is in the original 20-index correctness sample. Five retained repeats exceed the published +2.04% noise floor, not one.
@@ -55,6 +57,8 @@ Phase: RESEARCH
 - Round 34: completed DONE codex-remap-r2 56dfaf60901aea1bee4d395761a29cb54a257c26 through 6c0d064932fa6fc5d1b432c5b5be8c06bfa309c7, 032040dd71a79f848fcbad157a2f8f04d2aa03ff and df348fb23ade94b44458381ccc84f849ed4f2899. All 2,824 slots agree, five gate negatives fixed. Sent steering. All seven targets DONE. 09:51 steering unchanged.
 
 ## Corrections
+Latest findings supersede earlier revision-specific entries. Final reviews in notes/codex-review.md: round 1 (original three), 28 (column), 29 (FP8), 33 (Stream-K), 34 (remap). The remaining defects are findings for the target owners, not blockers for this review.
+
 - [codex-remap-r2] Final gate contradictions fixed. Strip ±1% passes 2/4, upper-margin 3/4. Gate128 +0.303% (slower 77/80); prepack 309 uses clears 6/12 at +1%. Gate512 three cost blocks never clear +1%. No general recovery claim. Round 34.
 - [feature-enable-p2] Final f116f905870: seven static wins verified. Cell 7 validates, time unresolved. 13/20 includes complex; excluding it gives 13/19, 24.617 pp. Auto-S4 six predict +3.345/+12.50%, not +2.52/+8.33%. Five guard fixes, but eight mock accepts including UID, grid 0 and extra result. Round 33.
 - [codex-remap-r2] 47132aae31f: 784 padding addressed. 81,788,928 strip words agree and 160 module MATCH records present. Gate accepts inconsistent on/null mismatch and row hashes plus bad device configuration. See round 32.
@@ -106,13 +110,13 @@ Phase: RESEARCH
 - [feature-enable → feature-enable-p2] Do not charge partial fixup on whole tiles (770,506/1,062,242 main gfx942 S2; 331/451 main gfx950 S2). No screened candidate is a point win. Re-freeze predictions before timing; distinguish bound, fallback and skipped. +44 is assembly line count, not proved instruction count (tools/feature_enable.py:206).
 
 ## Next
-- Push the final review. Recheck all tips, steering and base; audit history and set the final status.
+- Recheck history after the reviewer lint cleanup, verify no changed tips or steering, and record completion.
 
 ## Blockers
 None.
 
 ## Last-updated
-2026-12-16T02:35:20-08:00
+2026-12-16T02:36:24-08:00
 
 Summary:
 URGENT: new column DONE has reproducible C++ USO reset failure.
