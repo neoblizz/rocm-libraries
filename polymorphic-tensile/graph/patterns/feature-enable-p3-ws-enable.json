@@ -1,0 +1,56 @@
+{
+ "schema": "polymorphic-tensile/graph-recovery-pattern/1",
+ "id": "feature-enable-p3-ws-enable",
+ "units": {
+  "delta": "fraction of the reference time: -0.1594 means -15.94%. Edit vs incumbent for *_delta*; S vs Q for ws_vs_q_* and *S_over_Q*",
+  "floor": "fraction, as delta (noise_floor, guard_floor, ws_vs_q_floor)",
+  "time": "microseconds: every field ending in _us, including device_delta_us",
+  "count": "per_xcc_transfers entries name their own unit (whole tiles or SQ_INSTS_MFMA counts); workgroups, inc_workgroups and cap_G count workgroups; items counts work items",
+  "size": "M, N, K and B are problem dimensions in elements",
+  "text": "percentages written inside text fields carry a % sign"
+ },
+ "session": "feature-enable-p3",
+ "rule": "remove the Hybrid-gated dynamic request (WorkAssignment=Hybrid, which needs a per-call mode that defaults OFF) => set WorkAssignment=DynamicWorkQueue (+ WorkQueueStealing=1)",
+ "recovers": "the dynamic queue launch, and with stealing the tail-wave queue balance",
+ "regime_conditions": [
+  "per-XCD queue tails differ (items vs grid leaves uneven final rounds)",
+  "the kernel is long enough that the persistent fixed cost is small"
+ ],
+ "measured_recovery": {
+  "fingerprint_S_over_Q": {
+   "14": -0.1594,
+   "15": -0.3158,
+   "16": -0.0011
+  },
+  "production_S_over_Q": {
+   "cells": 23,
+   "wins": 0,
+   "losses_on_every_metric": [
+    "gfx950:5",
+    "gfx950:8",
+    "gfx950:9",
+    "gfx950:10",
+    "gfx950:28",
+    "gfx950:30"
+   ],
+   "rest": "within the floor or unresolved",
+   "as_predicted_by_mean": 16,
+   "as_predicted_with_other_metrics_outside": [
+    "gfx942:41",
+    "gfx950:11",
+    "gfx950:25",
+    "gfx950:26"
+   ],
+   "unresolved": [
+    "gfx942:14"
+   ]
+  }
+ },
+ "costs": [
+  "persistent-loop fixed cost: gfx950 S0 device time +0.7 to +3.6 us per launch (sk4/sk4_ws)",
+  "loss of the incumbent's tile order on streaming cells [H] (gfx942 cell 22: +12%)",
+  "no extra workspace on whole-tile launches; dynamic partials when tiles split"
+ ],
+ "edit_record": "graph/edits/feature-enable-p3-ws-dynamic-rewire.json",
+ "predicted_before_measurement": "445f17d9415"
+}

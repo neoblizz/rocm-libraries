@@ -1,0 +1,257 @@
+{
+ "schema": "recovery-pattern/1",
+ "id": "col-band-cap",
+ "session": "codex-col-parity",
+ "arch": "gfx1201",
+ "status": "Scoped review candidate; not a blanket enable. No F/C paired measurement.",
+ "trigger": {
+  "op": "rewire_edge",
+  "edge": "StaggerUMapping -> KStartDriver",
+  "cut": "WorkGroup1",
+  "connect": "WorkGroup0",
+  "cause": "Column equivalence under USO=2"
+ },
+ "side_effect": "More distinct B addresses per output column: 1->D=min(X,U_eff).",
+ "compensation": [
+  {
+   "op": "rewire_edge",
+   "dst": "StaggerU",
+   "cut": "SolutionDefault",
+   "connect": "WGMBandWidth"
+  }
+ ],
+ "substitution": "Remove excess x-phase bits; WGMBandWidth supplies the StaggerU mask width.",
+ "regime": {
+  "arch": "gfx1201",
+  "HIP_multiprocessors": 32,
+  "CUOccupancy": 2,
+  "batch": 1,
+  "layout": "dense TN",
+  "GSU_resolved": 1,
+  "WorkGroupMapping": 8,
+  "DirectToVgprB": true,
+  "full_tiles": true,
+  "scope": "Listed pins and shapes only. CUOccupancy is metadata, not live residency.",
+  "dtype": "f16/f16/f16",
+  "solution_uid": "366143595390346780",
+  "MT": [
+   128,
+   256
+  ],
+  "DU": 32,
+  "Y": 2,
+  "D": 32,
+  "b": 2,
+  "tokens": 512,
+  "measured_handoff_M_K": [
+   [
+    14336,
+    4096
+   ],
+   [
+    8192,
+    8192
+   ],
+   [
+    28672,
+    8192
+   ]
+  ]
+ },
+ "expected_recovery": "69643e459ce: r=C/A; 100*(r-r**(log2(b)/log2(D))) pp. Sign follows r-1.",
+ "measured_recovery": [
+  {
+   "cell": "bb512",
+   "handoff": false,
+   "C_A_pct": 2.72715965,
+   "C_A_null_sd_pp": 1.183993,
+   "predicted_recovery_pp": 0.688685,
+   "historical_recovery_pp": 1.256599,
+   "F_A_pct": 1.47056085,
+   "F_A_ci95_pct": [
+    0.597683,
+    2.310131
+   ],
+   "F_A_null_sd_pp": 1.892025,
+   "F_A_verdict": "noisy",
+   "evidence": [
+    "data/codex_col_ring_gfx1201.json:4-315",
+    "data/codex_col_square_gfx1201.json:4-315"
+   ]
+  },
+  {
+   "cell": "fb512",
+   "handoff": false,
+   "C_A_pct": 2.16933878,
+   "C_A_null_sd_pp": 0.963554,
+   "predicted_recovery_pp": 0.546707,
+   "historical_recovery_pp": 1.487158,
+   "F_A_pct": 0.68218034,
+   "F_A_ci95_pct": [
+    -0.558735,
+    1.859504
+   ],
+   "F_A_null_sd_pp": 2.120575,
+   "F_A_verdict": "noisy",
+   "evidence": [
+    "data/codex_col_ring_gfx1201.json:316-627",
+    "data/codex_col_square_gfx1201.json:316-627"
+   ]
+  },
+  {
+   "cell": "ff512",
+   "handoff": false,
+   "C_A_pct": 2.08813724,
+   "C_A_null_sd_pp": 0.831462,
+   "predicted_recovery_pp": 0.526087,
+   "historical_recovery_pp": 1.524136,
+   "F_A_pct": 0.56400093,
+   "F_A_ci95_pct": [
+    -0.298518,
+    1.402609
+   ],
+   "F_A_null_sd_pp": 1.699394,
+   "F_A_verdict": "noisy",
+   "evidence": [
+    "data/codex_col_ring_gfx1201.json:628-939",
+    "data/codex_col_square_gfx1201.json:628-939"
+   ]
+  },
+  {
+   "cell": "kv2048",
+   "handoff": false,
+   "C_A_pct": 0.32477735,
+   "C_A_null_sd_pp": 1.306386,
+   "predicted_recovery_pp": 0.0,
+   "historical_recovery_pp": -1.526336,
+   "F_A_pct": 1.85111382,
+   "F_A_ci95_pct": [
+    1.007803,
+    2.608413
+   ],
+   "F_A_null_sd_pp": 3.656883,
+   "F_A_verdict": "noisy",
+   "evidence": [
+    "data/codex_col_ring_gfx1201.json:940-1251",
+    "data/codex_col_square_gfx1201.json:940-1251"
+   ]
+  },
+  {
+   "cell": "kv8192",
+   "handoff": false,
+   "C_A_pct": 6.31222723,
+   "C_A_null_sd_pp": 1.599898,
+   "predicted_recovery_pp": 0.0,
+   "historical_recovery_pp": -0.279285,
+   "F_A_pct": 6.5915126,
+   "F_A_ci95_pct": [
+    5.968072,
+    7.049515
+   ],
+   "F_A_null_sd_pp": 0.773695,
+   "F_A_verdict": "loss",
+   "evidence": [
+    "data/codex_col_ring_gfx1201.json:1252-1563",
+    "data/codex_col_square_gfx1201.json:1252-1563"
+   ]
+  },
+  {
+   "cell": "q512",
+   "handoff": false,
+   "C_A_pct": 4.37448364,
+   "C_A_null_sd_pp": 0.915285,
+   "predicted_recovery_pp": 3.514506,
+   "historical_recovery_pp": 5.466267,
+   "F_A_pct": -1.09178384,
+   "F_A_ci95_pct": [
+    -1.478125,
+    -0.55324
+   ],
+   "F_A_null_sd_pp": 1.058341,
+   "F_A_verdict": "noisy",
+   "evidence": [
+    "data/codex_col_ring_gfx1201_controls.json:1406-1717",
+    "data/codex_col_square_gfx1201_controls.json:940-1251"
+   ]
+  },
+  {
+   "cell": "gate512",
+   "handoff": true,
+   "C_A_pct": -1.07915269,
+   "C_A_null_sd_pp": 1.037405,
+   "predicted_recovery_pp": -0.862385,
+   "historical_recovery_pp": 0.400802,
+   "F_A_pct": -1.47995503,
+   "F_A_ci95_pct": [
+    -2.045466,
+    -1.062467
+   ],
+   "F_A_null_sd_pp": 0.95591,
+   "F_A_verdict": "gain",
+   "evidence": [
+    "data/codex_col_ring_gfx1201_controls.json:1094-1405",
+    "data/codex_col_square_gfx1201_controls.json:628-939"
+   ]
+  },
+  {
+   "cell": "bigq512",
+   "handoff": true,
+   "C_A_pct": 4.87174278,
+   "C_A_null_sd_pp": 1.643495,
+   "predicted_recovery_pp": 3.915845,
+   "historical_recovery_pp": 6.168306,
+   "F_A_pct": -1.29656317,
+   "F_A_ci95_pct": [
+    -1.675769,
+    -1.122756
+   ],
+   "F_A_null_sd_pp": 0.703191,
+   "F_A_verdict": "gain",
+   "evidence": [
+    "data/codex_col_ring_gfx1201_controls.json:316-627",
+    "data/codex_col_square_gfx1201_controls.json:316-627"
+   ]
+  },
+  {
+   "cell": "biggate512",
+   "handoff": true,
+   "C_A_pct": 10.45413021,
+   "C_A_null_sd_pp": 2.698113,
+   "predicted_recovery_pp": 8.445623,
+   "historical_recovery_pp": 10.420376,
+   "F_A_pct": 0.03375398,
+   "F_A_ci95_pct": [
+    -0.695215,
+    0.435214
+   ],
+   "F_A_null_sd_pp": 0.862085,
+   "F_A_verdict": "tie",
+   "evidence": [
+    "data/codex_col_ring_gfx1201_controls.json:4-315",
+    "data/codex_col_square_gfx1201_controls.json:4-315"
+   ]
+  }
+ ],
+ "interpretation": "Positive recovery is faster. C/A minus F/A is descriptive across panels, not F/C. Only F/A is paired in the cap experiment. A noisy verdict is not parity.",
+ "costs": {
+  "device_instructions_added": 0,
+  "packing_bytes": 0,
+  "workspace_bytes_added": 0,
+  "extra_launches": 0,
+  "host": "guard and one field change; API cost not measured",
+  "numerics": "Different summation order from uncapped C; column equality only."
+ },
+ "invalid_transfer": [
+  "No new phases when X<b or D=b; 10132 retains a loss at kv8192.",
+  "Do not infer a win for a different UID, input type, K, or tail.",
+  "Do not compose with another launch mask cap or add its gain twice."
+ ],
+ "edits": [
+  "graph/edits/codex-col-parity-band.json",
+  "graph/edits/codex-col-parity-ring.json"
+ ],
+ "handoff": {
+  "branch": "pt/handoff-col-band-cap",
+  "note": "polymorphic-tensile/handoff/col-band-cap.md"
+ }
+}

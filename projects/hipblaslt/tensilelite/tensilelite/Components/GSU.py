@@ -240,6 +240,15 @@ class GSUOff(GSU):
         # wrong data.
         if tP.get("isSwizzledTDM"):
           m *= SWIZZLE_BLOCK_ROWS     # the host swizzle blocks 16 rows whatever the WMMA shape
+        # Host-swizzled A/B on the DTV (non-subtile) read: the tensor is a run of swizzle blocks
+        # of MI_{M|N} rows along K (swizzleGeometry; graUnrollOffsets' swzBlkOffset), so one
+        # DepthU step advances MI * DepthU elements -- the factor GSUOn.graIncrements applies.
+        # GSU=0 kernels (persistent, Stream-K) come here; without it every K step after the
+        # first reads the wrong block. The subtile read keeps its own K step; operands with
+        # MX scales are left as they were.
+        elif tP.get("isSwizzled") and not kernel.get("UseSubtileImpl") \
+            and not kernel["ProblemType"].get("MXBlock%s" % tc):
+          m *= kernel["MatrixInstM"] if tc == "A" else kernel["MatrixInstN"]
         if isMirrorIdx:
           m = -m
 
