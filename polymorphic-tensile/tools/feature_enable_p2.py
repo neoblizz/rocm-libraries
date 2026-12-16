@@ -532,8 +532,11 @@ def cmd_analyze(args):
                 row[f"edit_{k}"] = mm.get(f"{arm}_{k}", "")
             row["inc_valid"] = vm.get("inc_valid", "not validated")
             row["edit_valid"] = vm.get(f"{arm}_valid", "not validated")
-            row["inc_norm_error"] = vm.get("inc_norm_error", "")
-            row["edit_norm_error"] = vm.get(f"{arm}_norm_error", "")
+            # fe2_run.parse_norm can catch a whole result row on complex types;
+            # the pass/FAIL verdict comes from --verify_strict's exit code anyway.
+            for k, v in (("inc_norm_error", vm.get("inc_norm_error", "")),
+                         ("edit_norm_error", vm.get(f"{arm}_norm_error", ""))):
+                row[k] = v if "," not in v else "unparsed (see log)"
             ident = id_inc and _ident(mm.get(f"{arm}_kernel")) == _ident(exp.get(arm)) and (
                 vm is mm or (_ident(vm.get("inc_kernel")) == _ident(exp.get("inc"))
                              and _ident(vm.get(f"{arm}_kernel")) == _ident(exp.get(arm))))

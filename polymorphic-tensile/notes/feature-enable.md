@@ -238,7 +238,7 @@ rows: `data/feature_enable_codegen_gfx942.csv`, `data/feature_enable_codegen_gfx
 | d(SGPR), `sk3` | +9 … +29, median +17 | +14 … +26, median +20 |
 | d(instructions), `sk3` | -45.8 % … +9.7 %, median **-3.4 %** | -8.2 % … +5.6 %, median **-4.5 %** |
 | Hybrid over `sk3` | +2.3 % … +15.4 %, median +9.4 % | +2.8 % … +14.9 %, median +8.9 % |
-| WorkQueueStealing over Hybrid | **exactly +44 instructions on all 18** | **exactly +44 on all 8** |
+| WorkQueueStealing over Hybrid | **exactly +44 filtered asm source lines on all 18** | **exactly +44 on all 8** |
 
 ### 3.1 Readings
 
@@ -255,7 +255,9 @@ rows: `data/feature_enable_codegen_gfx942.csv`, `data/feature_enable_codegen_gfx
    different edit: it *removes* the GSU accumulation path at the same time as it adds the Stream-K
    one. The instruction count is not a runtime claim either way; it is reported because it is the
    only cost this step can measure without a GPU.
-3. **[M] WorkQueueStealing costs exactly +44 instructions**, on all 26 kernels where it applied,
+3. **[M] WorkQueueStealing adds exactly +44 assembly source lines** (lines left after dropping
+   directives, comments and labels — `feature_enable.kernel_cost`; a line count, not a proven
+   count of executed or encoded instructions; corrected in phase 2, §11), on all 26 kernels where it applied,
    across both architectures and over a 28x range of kernel size. This reproduces
    `notes/streamk-graph-edit.md` §4's constant on a disjoint sample — there, kernels that already
    shipped as Stream-K; here, converted data-parallel incumbents.
@@ -480,7 +482,7 @@ Committed sets: `data/feature_enable_checks_gfx942.csv` (45 cells),
 
 | stratum | entries behind it | cells | what a "no" looks like |
 |---|---:|---:|---|
-| S0a / S0b / S0c (inert) | 28 640 192 | 9 **controls** | a control cell that moves by more than the noise floor falsifies the inert class — i.e. the transcription of the host grid rule, which is the load-bearing claim of §4 |
+| S0a / S0b / S0c (inert) | 28 641 072 (phase-1 table said 28 640 192: an addition slip; corrected in §11) | 9 **controls** | a control cell that moves by more than the noise floor falsifies the inert class — i.e. the transcription of the host grid rule, which is the load-bearing claim of §4 |
 | S1 k-split | 2 174 | 9 | measured delta has the opposite sign, or falls outside `predicted_delta ± band` on more than half the cells |
 | S2 streaming | 1 062 242 | 9 | as above; the `confidence = point` stratum, so the one the model can actually be wrong about |
 | S4 GSU incumbent (explicit) | 215 534 | 9 | as above |
@@ -611,7 +613,9 @@ agents of 304 compute units each**, i.e. unpartitioned SPX. That matters for two
 
 1. **Build.** One build per architecture with `--logic-filter` scoped to the affected logic
    directory, containing the incumbent and its Stream-K variant for the §6 cells only. The variants
-   come from `feature_enable.py codegen`, which already proved they generate.
+   come from `feature_enable.py codegen`, which already proved they generate. **Corrected in
+   phase 2 (§11):** the codegen sample and the guard set share no solution, so each guard
+   variant had to be generated and gated on its own; 11/45 gfx942 and 16/30 gfx950 guards cannot be measured.
 2. **Host.** One unpartitioned MI300X (8 XCD) and one MI355X, named only in the untracked
    `~/pt-local/compute.md`. Check GPU usage before starting; use Slurm where present; exclusive
    access for the timed runs.
