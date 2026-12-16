@@ -11,8 +11,8 @@
 # change; same device code objects). Cells: every mapping-1 cell (where the mode changes the
 # launch) + the 7 f8/f8 t=128 cells as mapping-0 controls (launch identical to OFF, predicted 0).
 #
-#   gate : rowcol_equivalence_harness --solution <pinned idx> --uso 2, column AND row clause,
-#          wide fill (bitwise column gate on exactly the timed solution; row status recorded).
+#   gate : uso_r2_gate_harness --solution <pinned idx> --uso 2, column AND row clause, wide fill,
+#          alpha 2^-10 (as timed; keeps f16 D finite), 3 repeats, NONFINITE counted (bitwise column gate on exactly the timed solution; row status recorded).
 #   time : uso_timing_harness --arm2-uso 2 (arms OFF ON COL NUL, ABBA, in-process).
 # One gpu-lock acquisition per invocation.
 set -uo pipefail
@@ -21,7 +21,7 @@ ROOT="$SCRIPT_DIR/../.."
 LOCK="$ROOT/orchestration/gpu-lock.sh"
 CMLIB="$HOME/pt-build/uso-column-mode/release/library"
 TIMER="${TIMER:-$HOME/pt-data/uso-fp8-r2/uso_timing_harness_col}"
-GATE="${GATE:-$HOME/pt-data/uso-fp8/rowcol_harness_v2}"
+GATE="${GATE:-$HOME/pt-data/uso-fp8-r2/uso_r2_gate_harness}"   # alpha + NONFINITE variant
 OUT="$HOME/pt-data/uso-fp8-r2/colmode"
 ROUNDS=15; PHASE=both
 while [ $# -gt 0 ]; do
@@ -48,7 +48,8 @@ while read -r name K NOUT T A B D PIN; do
       [ -s "$g" ] && grep -q '^SUMMARY' "$g" && continue
       echo "# pin=$PIN" > "$g"
       LD_LIBRARY_PATH="$CMLIB" "$LOCK" -w 7200 "$GATE" "$NOUT" "$K" "$T" --mode "$mode" --a-type "$A" \
-        --b-type "$B" --d-type "$D" --layout TN --uso 2 --solution "$PIN" --fill wide >> "$g" 2>"$g.err"
+        --b-type "$B" --d-type "$D" --layout TN --uso 2 --solution "$PIN" --fill wide \
+        --alpha 0.0009765625 --repeat 3 >> "$g" 2>"$g.err"
       echo "$(basename "$g"): $(grep '^SUMMARY' "$g" | sed 's/.*ran=/ran=/')"
     done
   fi

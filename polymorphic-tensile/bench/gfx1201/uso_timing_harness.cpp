@@ -452,9 +452,9 @@ int main(int argc, char** argv)
     uint64_t maxWorkspace = 128ull * 1024 * 1024;
     CHECK_HIPBLASLT(hipblasLtMatmulPreferenceSetAttribute(
         pref, HIPBLASLT_MATMUL_PREF_MAX_WORKSPACE_BYTES, &maxWorkspace, sizeof(maxWorkspace)));
-    hipblasLtMatmulHeuristicResult_t heur[2];
-    int                              heurIdx[2] = {-1, -1};
-    for(int a = 0; a < 2; ++a)
+    hipblasLtMatmulHeuristicResult_t heur[3];
+    int                              heurIdx[3] = {-1, -1, -1};
+    for(int a = 0; a < (colArm ? 3 : 2); ++a)
     {
         int returned = 0;
         CHECK_HIPBLASLT(hipblasLtMatmulAlgoGetHeuristic(
@@ -463,6 +463,8 @@ int main(int argc, char** argv)
             heurIdx[a] = hipblaslt_ext::getIndexFromAlgo(heur[a].algo);
     }
     printf("HEUR off=%d on=%d same=%d\n", heurIdx[0], heurIdx[1], heurIdx[0] == heurIdx[1]);
+    if(colArm) // selection under the fixed arm-2 mode (e.g. uso=2) must equal the OFF pick too
+        printf("HEUR2 uso=%d idx=%d same_as_off=%d\n", arm2Uso, heurIdx[2], heurIdx[2] == heurIdx[0]);
 
     hipblasLtMatmulAlgo_t algo;
     if(wantSolution >= 0)
