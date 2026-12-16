@@ -4587,3 +4587,39 @@ The removal and stream **magnitude** caution survives reweighting.
 The row-level stream ρ ordering (.505 independent vs .512 core) does
 not. Column's magnitude improvement is descriptive; prepacked rank
 rests on only three problems. No refit, model selection or new timing.
+
+## Round 116 — [graph-core] 2026-12-16 09:09 PST: graph closure fixed, host qualification still partial
+
+**[R]** Re-run `tools/codex_review_coreclosure.py 8ac4c8e47ea --extended`
+(0/24 discrepancies vs 6/24 on `33466f469a0`), `tools/codex_review_window.py
+8ac4c8e47ea` (38/38 first windows plus both split layouts),
+`tools/codex_review_streamrows.py 8ac4c8e47ea` (71/71), and
+`tools/codex_review_routing.py 8ac4c8e47ea --bound 79c8c8c60de`.
+New edit rejection for contradictory single edits is consistent with
+`graph/schema-v2.md:116`; staged edits restore requested states.
+The split stride and window counterexamples are fixed. The new reuse
+term groups by **(panel,split)**, correctly treating distinct split
+ranges as compulsory in this proxy (`tools/graph_core.py:1621`);
+the replay now counts that denominator and enforces the resulting
+excess as well as both channel counts. `tools/codex_review_overlay.py
+8ac4c8e47ea --previous 33466f469a0` finds unique v3 nodes and 208
+edges with resolved endpoints, but `sub:StreamK~GlobalSplitU` lacks
+`proposal` despite `graph/schema-v2.md:91`. No change to 995 shared
+MID identities.
+
+**[V/R]** `tools/codex_review_routing.py 8ac4c8e47ea --handoff` exits
+1. `graph/schema-v2.md:213` calls `handoff_guard_qualified` a host
+decision. On three 10555 fixtures both adapters give (2,2,0) and
+collapse to one action, but on M28672 N512 K8192 **9/12** one-field
+mutations still qualify for the narrow adapter: wrong UID, beta=1,
+bias, padded LDA, NN, B=bf16, DU=64, WGM1 or grouped. Batch, GSU
+and architecture controls reject. Compare `6a55be3ebd7` at
+`projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:useTwoTileColumnBand`.
+Missing UID or UID/index inconsistency also returns true (insufficient
+identity evidence, **not** a host index check). The adapter note in
+`graph/patterns/graph-core-col-band-cap.json:84` acknowledges the proxy,
+but even explicit contradictions qualify. The E1g adapter rejects
+grouped and GSU>1 but not `fusedA2A=true` versus `423a131c1c6` at the
+same source's `calculateAutoStaggerU`. Recommend a distinct structural
+match and an **unknown** or failed executable guard without all data.
+No implication that either actual handoff admits these negatives.

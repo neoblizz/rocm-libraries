@@ -53,7 +53,8 @@ def exact_window(cell, frame):
     for axis, extent in enumerate((cell['MT0'], cell['MT1'])):
         groups = defaultdict(set)
         for item in frame:
-            groups[item[axis]].add(item[2])
+            split = item[2] // (cell['K'] // cell['GSU']) if cell.get('GSUC') else item[2] // cell['DU'] % cell['GSU']
+            groups[item[axis], split].add(item[2])
         totals += sum(map(len, groups.values())) * extent
         ideal += len(groups) * extent
         require(cell['K'] * width % 4096 == 0, 'aligned test cases only')
@@ -185,7 +186,7 @@ def audit(snapshot, model):
         observed = core(model, cell)
         print(label, len(issued), len({item[:2] for item in issued}), 'resident tiles',
               model.mechanism_state(cell)['n_resident'], observed, 'vs', exact)
-        failures += observed[:3] != exact[:3]
+        failures += observed != exact
     return int(bool(failures))
 
 

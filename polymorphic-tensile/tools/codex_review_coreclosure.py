@@ -38,9 +38,11 @@ def paths(snapshot, model, folder):
         try:
             together = assignments(model, base, TRIGGER + ';' + operation)
         except ValueError as error:
-            require(operation == COLUMN and 'twice' in str(error), str(error))
-            together = assignments(model, base, TRIGGER + ';remove_node(USO)')
-            together = assignments(model, together, COLUMN)
+            if 'contradictory assignments in one edit:' in str(error):
+                together = base if operation.startswith('remove') else col
+            else:
+                require(operation == COLUMN and 'twice' in str(error), str(error))
+                together = col
         separate = assignments(model, full, operation)
         require(effective(together) == effective(base if operation.startswith('remove') else col), 'batch closure')
         yield 'staged ' + operation, effective(separate), effective(together)

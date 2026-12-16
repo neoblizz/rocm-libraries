@@ -24,6 +24,11 @@ def unique(rows, field):
 
 def schema(snapshot):
     graph = json.loads(snapshot.text('graph/graph-v2.json'))
+    current = graph['schema'] == 'polymorphic-tensile/graph-v2/3'
+    if current:
+        for edge in graph['edges']:
+            require(not {'src', 'dst', 'kind'} & edge.keys(), 'ambiguous edge')
+            edge.update(src=edge['source'], dst=edge['target'], kind=edge['type'])
     base = snapshot.text(graph['overlay_of']['path'])
     prior = json.loads(base)
     require(sha256(base.encode()).hexdigest().startswith(graph['overlay_of']['sha256_16']) and
@@ -33,6 +38,8 @@ def schema(snapshot):
     dangling, missing = defaultdict(list), defaultdict(list)
     perf = {'sign', 'magnitude', 'regime', 'confidence', 'provenance'}
     substitution = {'duty', 'cost', 'regime', 'edit', 'confidence', 'provenance'}
+    if current:
+        substitution.update(perf | {'proposal', 'admissible'})
     for edge in graph['edges']:
         for key in ('src', 'dst'):
             if edge[key] not in nodes:

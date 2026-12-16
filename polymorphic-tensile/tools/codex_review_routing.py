@@ -80,13 +80,47 @@ def patterns(snapshot, model):
     return model.load_patterns()
 
 
-def routing(snapshot, model):
+def handoff(model, eligibility, prior):
+    narrow = 'graph-core-col-band-cap'
+    global_rule = 'graph-core-uso2-keep-start-count'
+
+    def check(cell):
+        result = model.pattern_lookup(cell, COLUMN, 'col', k=prior, available=())
+        found = {item['pattern']: item for item in result}
+        require(len(result) == len(found) and {narrow, global_rule} <= found.keys(), 'route coverage')
+        return found
+
+    for rows, depth in [(14336, 4096), (8192, 8192), (28672, 8192)]:
+        case = dict(eligibility, M=rows, K=depth, lda=depth, ldb=depth, ldd=rows, dtypeB='f16', dtypeD='f16',
+                    grouped=False, stridedBatched=True, useBias=False, activation='none', fusedA2A=False)
+        found = check(case)
+        qualified = [found[name] for name in (narrow, global_rule)]
+        require(all(item['handoff_guard_qualified'] for item in qualified), (rows, depth))
+        require(all(item['handoff_final_action'][:3] == [2, 2, 0] for item in qualified), (rows, depth))
+        require(sum(item['handoff_same_final_action_as'] is not None for item in qualified) == 1, (rows, depth))
+    missing = dict(case)
+    missing.pop('solution_uid')
+    malformed = {'missing-uid': missing, 'inconsistent-index': dict(case, solution=10132)}
+    changes = {'solution_uid': '366143595390346781', 'beta': 1, 'useBias': True, 'lda': 8193, 'batch': 2,
+               'GSU': 2, 'arch': 'gfx942', 'transA': 'N', 'dtypeB': 'bf16', 'DU': 64, 'WGM': 1, 'grouped': True}
+    invalid = [key for key, value in changes.items() if check(dict(case, **{key: value}))[narrow]['handoff_guard_qualified']]
+    unresolved = [name for name, cell in malformed.items() if check(cell)[narrow]['handoff_guard_qualified']]
+    broad = [key for key, value in {'grouped': True, 'fusedA2A': True, 'GSU': 2}.items()
+             if check(dict(case, **{key: value}))[global_rule]['handoff_guard_qualified']]
+    print('3 paired cell controls same action; narrow false-qualified', len(invalid), '/', len(changes), invalid)
+    print('narrow insufficient identity', unresolved, 'broad host exceptions', broad)
+    return int(bool(invalid or unresolved or broad))
+
+
+def routing(snapshot, model, guards):
     catalog = patterns(snapshot, model)
     require(len(keyed(catalog, 'id')) > 0, 'catalog')
     print('loaded', len(catalog), 'trigger forms', dict(Counter(tuple(sorted(item.get('trigger', {}))) for item in catalog)))
     prior = model.load_constants(None)
     eligibility = dict(GATE, M=14336, N=512, K=4096, MT0=128, MT1=256, DU=32, shift=2, mapping=1, PGR=1,
                        solution=10555, solution_uid='366143595390346780', beta=0)
+    if guards:
+        return handoff(model, eligibility, prior)
     reports = []
     for name, cell, requirement in [('gate512', eligibility, 'col'),
                                     ('unseen', dict(eligibility, M=24576, K=8192), 'col'),
@@ -104,7 +138,7 @@ def routing(snapshot, model):
               [(entry['edit'], entry['pred_delta_vs_base_pct']) for entry in menu['ranked']])
         if name == 'gate512' and not result:
             reports.append('no eligible lookup')
-        if name in ('strict', 'other arch') and 'col-band-cap' in offered:
+        if name in ('strict', 'other arch') and any(pattern.endswith('col-band-cap') for pattern in offered):
             reports.append('unsafe cap: ' + name)
     refused = model.compensate(dict(GATE, handwritten=True), TRIGGER, 'both', k=prior, available=())
     if any(not entry['admissible'] for entry in refused['ranked']):
@@ -121,9 +155,10 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('core')
     parser.add_argument('--bound')
+    parser.add_argument('--handoff', action='store_true')
     args = parser.parse_args()
     if args.bound:
         verify_bound(Snapshot(args.bound))
     revision = Snapshot(args.core)
     with load(revision) as exported:
-        raise SystemExit(routing(revision, exported))
+        raise SystemExit(routing(revision, exported, args.handoff))
