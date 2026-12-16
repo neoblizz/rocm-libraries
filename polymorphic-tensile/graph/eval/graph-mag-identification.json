@@ -1,0 +1,528 @@
+{
+ "schema": "polymorphic-tensile/graph-mag-identification/1",
+ "constants": {
+  "path": "graph/constants-v2.json"
+ },
+ "rule": "IDENTIFIED iff >=3 problems, >=2 sources, SE < bound width/4 (fit space), max |corr| < 0.95",
+ "n_trainable": 849,
+ "arms": {
+  "anchored": {
+   "condition_number": 46358296.66237726,
+   "constants": {
+    "I0": {
+     "value": 8191.999999832211,
+     "fit_space_value": 9.010913347258807,
+     "bounds": [
+      1.0,
+      8192.0
+     ],
+     "rows": 387,
+     "problems": 64,
+     "sources": 21,
+     "families": [
+      "column_mode",
+      "layout_remap",
+      "option_b",
+      "su_removal"
+     ],
+     "se_fit_space": 0.48398276604284746,
+     "se_over_width": 0.05371073357274919,
+     "max_abs_corr": 0.690129509999582,
+     "corr_partner": "kappa_camp",
+     "info_diag": 11.097088153535138,
+     "verdict": "IDENTIFIED"
+    },
+    "kappa_camp": {
+     "value": 0.32123239761597255,
+     "fit_space_value": 0.32123239761597255,
+     "bounds": [
+      0.0,
+      5.0
+     ],
+     "rows": 547,
+     "problems": 108,
+     "sources": 23,
+     "families": [
+      "column_mode",
+      "layout_remap",
+      "option_b",
+      "su_removal"
+     ],
+     "se_fit_space": 0.0027681965685688033,
+     "se_over_width": 0.0005536393137137607,
+     "max_abs_corr": 0.6901295099995763,
+     "corr_partner": "I0",
+     "info_diag": 465865.99647052516,
+     "verdict": "IDENTIFIED"
+    },
+    "kappa_local": {
+     "value": 2.392139998579845e-27,
+     "fit_space_value": 2.392139998579845e-27,
+     "bounds": [
+      0.0,
+      2.0
+     ],
+     "rows": 7,
+     "problems": 4,
+     "sources": 2,
+     "families": [
+      "layout_remap"
+     ],
+     "se_fit_space": 0.005878158718291669,
+     "se_over_width": 0.0029390793591458344,
+     "max_abs_corr": 0.1882662350505938,
+     "corr_partner": "kappa_reuse",
+     "info_diag": 30010.40777419769,
+     "verdict": "IDENTIFIED"
+    },
+    "kappa_reuse": {
+     "value": 0.013863377925316552,
+     "fit_space_value": 0.013863377925316552,
+     "bounds": [
+      0.0,
+      2.0
+     ],
+     "rows": 553,
+     "problems": 152,
+     "sources": 22,
+     "families": [
+      "col_stagger_cap",
+      "column_mode",
+      "layout_remap",
+      "option_b",
+      "su_removal"
+     ],
+     "se_fit_space": 0.0008155699461874401,
+     "se_over_width": 0.00040778497309372003,
+     "max_abs_corr": 0.4240430406838094,
+     "corr_partner": "kappa_camp",
+     "info_diag": 2764430.781775061,
+     "verdict": "IDENTIFIED"
+    },
+    "launch_us": {
+     "value": 1.5535350415120483e-12,
+     "fit_space_value": 1.5535350415120483e-12,
+     "bounds": [
+      0.0,
+      200.0
+     ],
+     "rows": 12,
+     "problems": 2,
+     "sources": 2,
+     "families": [
+      "option_b"
+     ],
+     "se_fit_space": 3.9368794969991994,
+     "se_over_width": 0.019684397484995998,
+     "max_abs_corr": 0.8870344668237836,
+     "corr_partner": "split_wg_cost",
+     "info_diag": 0.31030332024540486,
+     "verdict": "WEAK"
+    },
+    "pow2_alias": {
+     "value": 0.004643607971649518,
+     "fit_space_value": 0.004643607971649518,
+     "bounds": [
+      -0.3,
+      0.6
+     ],
+     "rows": 42,
+     "problems": 8,
+     "sources": 6,
+     "families": [
+      "su_removal"
+     ],
+     "se_fit_space": 0.0018490680807790759,
+     "se_over_width": 0.002054520089754529,
+     "max_abs_corr": 0.0031643095029636175,
+     "corr_partner": "rho0",
+     "info_diag": 292481.9260276476,
+     "verdict": "IDENTIFIED"
+    },
+    "rho0": {
+     "value": 1.4136885817237226,
+     "fit_space_value": 0.34620230398458285,
+     "bounds": [
+      0.05,
+      50.0
+     ],
+     "rows": 560,
+     "problems": 138,
+     "sources": 23,
+     "families": [
+      "col_stagger_cap",
+      "column_mode",
+      "layout_remap",
+      "option_b",
+      "su_removal"
+     ],
+     "se_fit_space": 0.011409100643058808,
+     "se_over_width": 0.0016516364842530942,
+     "max_abs_corr": 0.22159304897216053,
+     "corr_partner": "kappa_camp",
+     "info_diag": 10255.368353554415,
+     "verdict": "IDENTIFIED"
+    },
+    "sk_fixed_us": {
+     "value": -0.380634575351828,
+     "fit_space_value": -0.380634575351828,
+     "bounds": [
+      -2.0,
+      10.0
+     ],
+     "rows": 56,
+     "problems": 33,
+     "sources": 3,
+     "families": [
+      "streamk+ws"
+     ],
+     "se_fit_space": 0.2395903540972918,
+     "se_over_width": 0.019965862841440984,
+     "max_abs_corr": 0.9875558284957798,
+     "corr_partner": "sk_tile_us",
+     "info_diag": 726.9973218955953,
+     "verdict": "CONFOUNDED"
+    },
+    "sk_tile_us": {
+     "value": 0.42255333814948864,
+     "fit_space_value": 0.42255333814948864,
+     "bounds": [
+      -1.0,
+      5.0
+     ],
+     "rows": 56,
+     "problems": 33,
+     "sources": 3,
+     "families": [
+      "streamk+ws"
+     ],
+     "se_fit_space": 0.2326998446094432,
+     "se_over_width": 0.038783307434907204,
+     "max_abs_corr": 0.9875558284957798,
+     "corr_partner": "sk_fixed_us",
+     "info_diag": 772.7941505632151,
+     "verdict": "CONFOUNDED"
+    },
+    "split_wg_cost": {
+     "value": 0.032529547715707284,
+     "fit_space_value": 0.032529547715707284,
+     "bounds": [
+      0.0,
+      2.0
+     ],
+     "rows": 12,
+     "problems": 2,
+     "sources": 2,
+     "families": [
+      "option_b"
+     ],
+     "se_fit_space": 0.0025382662806761372,
+     "se_over_width": 0.0012691331403380686,
+     "max_abs_corr": 0.8870344668238173,
+     "corr_partner": "launch_us",
+     "info_diag": 742993.9930146774,
+     "verdict": "WEAK"
+    },
+    "t_fixed_us": {
+     "value": 8.169936181228913,
+     "fit_space_value": 8.169936181228913,
+     "bounds": [
+      0.0,
+      9.0
+     ],
+     "rows": 32,
+     "problems": 20,
+     "sources": 3,
+     "families": [
+      "streamk+ws"
+     ],
+     "se_fit_space": 0.05520693950833741,
+     "se_over_width": 0.006134104389815268,
+     "max_abs_corr": 0.14127295880486923,
+     "corr_partner": "ws_probe_us",
+     "info_diag": 341.1649969303063,
+     "verdict": "IDENTIFIED"
+    },
+    "ws_probe_us": {
+     "value": 0.4507390513589509,
+     "fit_space_value": 0.4507390513589509,
+     "bounds": [
+      -5.0,
+      20.0
+     ],
+     "rows": 8,
+     "problems": 4,
+     "sources": 1,
+     "families": [
+      "streamk+ws"
+     ],
+     "se_fit_space": 0.15035785474859548,
+     "se_over_width": 0.006014314189943819,
+     "max_abs_corr": 0.14127295880486912,
+     "corr_partner": "t_fixed_us",
+     "info_diag": 46.42932491114395,
+     "verdict": "WEAK"
+    }
+   }
+  },
+  "structure": {
+   "condition_number": 62013011.407901935,
+   "constants": {
+    "I0": {
+     "value": 8191.999999832211,
+     "fit_space_value": 9.010913347258807,
+     "bounds": [
+      1.0,
+      8192.0
+     ],
+     "rows": 387,
+     "problems": 64,
+     "sources": 21,
+     "families": [
+      "column_mode",
+      "layout_remap",
+      "option_b",
+      "su_removal"
+     ],
+     "se_fit_space": 0.48399078038930515,
+     "se_over_width": 0.053711622977202306,
+     "max_abs_corr": 0.6901481155238839,
+     "corr_partner": "kappa_camp",
+     "info_diag": 11.097088153534841,
+     "verdict": "IDENTIFIED"
+    },
+    "kappa_camp": {
+     "value": 0.32123239761597255,
+     "fit_space_value": 0.32123239761597255,
+     "bounds": [
+      0.0,
+      5.0
+     ],
+     "rows": 547,
+     "problems": 108,
+     "sources": 23,
+     "families": [
+      "column_mode",
+      "layout_remap",
+      "option_b",
+      "su_removal"
+     ],
+     "se_fit_space": 0.0027681833037939557,
+     "se_over_width": 0.0005536366607587911,
+     "max_abs_corr": 0.6901481155238112,
+     "corr_partner": "I0",
+     "info_diag": 465865.9964705255,
+     "verdict": "IDENTIFIED"
+    },
+    "kappa_local": {
+     "value": 2.392139998579845e-27,
+     "fit_space_value": 2.392139998579845e-27,
+     "bounds": [
+      0.0,
+      2.0
+     ],
+     "rows": 7,
+     "problems": 4,
+     "sources": 2,
+     "families": [
+      "layout_remap"
+     ],
+     "se_fit_space": 0.005878128625402567,
+     "se_over_width": 0.0029390643127012836,
+     "max_abs_corr": 0.18824000394869567,
+     "corr_partner": "kappa_reuse",
+     "info_diag": 30010.40777419769,
+     "verdict": "IDENTIFIED"
+    },
+    "kappa_reuse": {
+     "value": 0.013863377925316552,
+     "fit_space_value": 0.013863377925316552,
+     "bounds": [
+      0.0,
+      2.0
+     ],
+     "rows": 553,
+     "problems": 152,
+     "sources": 22,
+     "families": [
+      "col_stagger_cap",
+      "column_mode",
+      "layout_remap",
+      "option_b",
+      "su_removal"
+     ],
+     "se_fit_space": 0.0008154530863037026,
+     "se_over_width": 0.0004077265431518513,
+     "max_abs_corr": 0.42390255940893523,
+     "corr_partner": "kappa_camp",
+     "info_diag": 2764430.7817750676,
+     "verdict": "IDENTIFIED"
+    },
+    "launch_us": {
+     "value": 1.5535350415120483e-12,
+     "fit_space_value": 1.5535350415120483e-12,
+     "bounds": [
+      0.0,
+      200.0
+     ],
+     "rows": 12,
+     "problems": 2,
+     "sources": 2,
+     "families": [
+      "option_b"
+     ],
+     "se_fit_space": 4.553336952832319,
+     "se_over_width": 0.022766684764161594,
+     "max_abs_corr": 0.8849884866342876,
+     "corr_partner": "split_wg_cost",
+     "info_diag": 0.2280627176774859,
+     "verdict": "WEAK"
+    },
+    "pow2_alias": {
+     "value": 0.004643607971649518,
+     "fit_space_value": 0.004643607971649518,
+     "bounds": [
+      -0.3,
+      0.6
+     ],
+     "rows": 42,
+     "problems": 8,
+     "sources": 6,
+     "families": [
+      "su_removal"
+     ],
+     "se_fit_space": 0.001849068080743398,
+     "se_over_width": 0.0020545200897148868,
+     "max_abs_corr": 0.0031643069298088935,
+     "corr_partner": "rho0",
+     "info_diag": 292481.9260276476,
+     "verdict": "IDENTIFIED"
+    },
+    "rho0": {
+     "value": 1.4136885817237226,
+     "fit_space_value": 0.34620230398458285,
+     "bounds": [
+      0.05,
+      50.0
+     ],
+     "rows": 560,
+     "problems": 138,
+     "sources": 23,
+     "families": [
+      "col_stagger_cap",
+      "column_mode",
+      "layout_remap",
+      "option_b",
+      "su_removal"
+     ],
+     "se_fit_space": 0.011409032450249478,
+     "se_over_width": 0.0016516266123328283,
+     "max_abs_corr": 0.22163468546456225,
+     "corr_partner": "kappa_camp",
+     "info_diag": 10255.368353554408,
+     "verdict": "IDENTIFIED"
+    },
+    "sk_fixed_us": {
+     "value": -0.380634575351828,
+     "fit_space_value": -0.380634575351828,
+     "bounds": [
+      -2.0,
+      10.0
+     ],
+     "rows": 56,
+     "problems": 33,
+     "sources": 3,
+     "families": [
+      "streamk+ws"
+     ],
+     "se_fit_space": 0.12857913983847738,
+     "se_over_width": 0.010714928319873114,
+     "max_abs_corr": 0.9758013320715876,
+     "corr_partner": "sk_tile_us",
+     "info_diag": 1340.633907165272,
+     "verdict": "CONFOUNDED"
+    },
+    "sk_tile_us": {
+     "value": 0.42255333814948864,
+     "fit_space_value": 0.42255333814948864,
+     "bounds": [
+      -1.0,
+      5.0
+     ],
+     "rows": 57,
+     "problems": 33,
+     "sources": 3,
+     "families": [
+      "streamk+ws"
+     ],
+     "se_fit_space": 0.11870013114257463,
+     "se_over_width": 0.019783355190429106,
+     "max_abs_corr": 0.9758013320715878,
+     "corr_partner": "sk_fixed_us",
+     "info_diag": 1544.879773945261,
+     "verdict": "CONFOUNDED"
+    },
+    "split_wg_cost": {
+     "value": 0.032529547715707284,
+     "fit_space_value": 0.032529547715707284,
+     "bounds": [
+      0.0,
+      2.0
+     ],
+     "rows": 12,
+     "problems": 2,
+     "sources": 2,
+     "families": [
+      "option_b"
+     ],
+     "se_fit_space": 0.0025169527631771654,
+     "se_over_width": 0.0012584763815885827,
+     "max_abs_corr": 0.8849884866344588,
+     "corr_partner": "launch_us",
+     "info_diag": 742993.99301466,
+     "verdict": "WEAK"
+    },
+    "t_fixed_us": {
+     "value": 8.169936181228913,
+     "fit_space_value": 8.169936181228913,
+     "bounds": [
+      0.0,
+      9.0
+     ],
+     "rows": 56,
+     "problems": 32,
+     "sources": 3,
+     "families": [
+      "streamk+ws"
+     ],
+     "se_fit_space": 0.2376112264394741,
+     "se_over_width": 0.02640124738216379,
+     "max_abs_corr": 0.3057138972613377,
+     "corr_partner": "sk_fixed_us",
+     "info_diag": 20.023835317301756,
+     "verdict": "IDENTIFIED"
+    },
+    "ws_probe_us": {
+     "value": 0.4507390513589509,
+     "fit_space_value": 0.4507390513589509,
+     "bounds": [
+      -5.0,
+      20.0
+     ],
+     "rows": 8,
+     "problems": 4,
+     "sources": 1,
+     "families": [
+      "streamk+ws"
+     ],
+     "se_fit_space": 0.09848782347771709,
+     "se_over_width": 0.003939512939108683,
+     "max_abs_corr": 0.10578290919419794,
+     "corr_partner": "t_fixed_us",
+     "info_diag": 107.92110839416284,
+     "verdict": "WEAK"
+    }
+   }
+  }
+ }
+}
