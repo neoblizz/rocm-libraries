@@ -628,8 +628,10 @@ def test_ids_table_one_to_one_per_file():
             return REDUCER._load_ids(paths)
         assert REDUCER._load_ids([]) is None
         # another build may reuse index 24 for another UID (pre/post-fix libraries)
-        assert table(good, head + "24,0uC3,nC,kC\n") == {
-            ("24", "0uA1"): ("kA", "nA"), ("27", "0uB2"): ("kB", "nB"), ("24", "0uC3"): ("kC", "nC")}
+        assert [t for _, t in table(good, head + "24,0uC3,nC,kC\n")] == [
+            {("24", "0uA1"): ("kA", "nA"), ("27", "0uB2"): ("kB", "nB")}, {("24", "0uC3"): ("kC", "nC")}]
+        # a name given by one build applies to the pair in a build without names
+        assert [t for _, t in table(good, "index,uid,kernel\n27,0uB2,kB\n")][1] == {("27", "0uB2"): ("kB", "nB")}
         accepted = []
         for label, text in [*bad.items(), ("cross-file kernel conflict", None)]:
             try:
@@ -638,6 +640,44 @@ def test_ids_table_one_to_one_per_file():
                 continue
             accepted.append(label)
     assert not accepted, accepted
+
+
+def test_one_build_witnesses_a_run():
+    """analyze --ids (codex-review-2 round 71), self-contained: every arm of one run must be
+    in ONE build table. Complementary fragments, or two builds that each swap a different
+    pair of indices, hold every identity only as a union and are refused; a full build
+    next to an overlapping or a scoped other build still witnesses the run."""
+    arms = {"inc": ("24", "0uA1", "kA", "nA"), "sk3": ("25", "0uB2", "kB", "nB"),
+            "sk4": ("26", "0uC3", "kC", "nC"), "sk4_ws": ("27", "0uD4", "kD", "nD")}
+    bind = {a: dict(zip(("index", "uid", "kernel", "name"), v)) for a, v in arms.items()}
+
+    def text(rows):
+        return "index,uid,kernel,name\n" + "".join(",".join(r) + "\n" for r in rows)
+
+    def swap(x, y):
+        ix, iy = arms[x][0], arms[y][0]
+        return [(dict([(ix, iy), (iy, ix)]).get(r[0], r[0]),) + r[1:] for r in arms.values()]
+
+    full, other = list(arms.values()), [("40", "0uE5", "kE", "nE")]
+    cases = {"one build": ([full, other], True),
+             "full build next to an overlapping swapped one": ([full, swap("inc", "sk3")], True),
+             "complementary fragments": ([full[:2], full[2:]], False),
+             "disjoint index swaps": ([swap("sk4", "sk4_ws"), swap("inc", "sk3")], False),
+             "reverse index swaps": ([swap("inc", "sk3"), swap("sk4", "sk4_ws")], False),
+             "one build without S": ([swap("sk4", "sk4_ws"), other], False)}
+    wrong = []
+    with tempfile.TemporaryDirectory() as d:
+        for label, (tables, ok) in cases.items():
+            paths = []
+            for i, rows in enumerate(tables):
+                paths.append(Path(d) / f"{i}.csv")
+                paths[-1].write_text(text(rows))
+            witnesses, bad = REDUCER._id_witnesses(REDUCER._load_ids(paths), bind)
+            if (bool(witnesses) and not bad) != ok:
+                wrong.append((label, witnesses, bad))
+            if ok and witnesses != [str(paths[0])]:
+                wrong.append((label, "witness", witnesses))
+    assert not wrong, wrong
 
 
 def _frame_rows(kind, mutation=None):

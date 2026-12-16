@@ -1047,24 +1047,26 @@ _IDS_UID = re.compile(r"0u[1-9A-Za-z][0-9A-Za-z]{0,10}")
 
 
 def _load_ids(paths):
-    """Trusted compiled identities for analyze --ids: {(index, uid): (kernel, name or None)}, or
-    None without files. One file per library build (feature_enable_p3.py ids, or any table with
-    index, uid and kernel columns; name optional). Each file must be well formed and one to one
-    on its own (codex-review-2 round 65): unique header names, every row the header's width, a
-    decimal index, a base62 UID, a non-empty kernel (and name where the column exists), and in
-    that file an index names one UID and a UID one index; a repeated pair repeats its kernel and
-    name. Files are scoped builds and may overlap (pre- and post-fix libraries): across files
-    only a pair naming two kernels or two names is a conflict."""
+    """Trusted compiled identities for analyze --ids: one (path, {(index, uid): (kernel, name or
+    None)}) per file, in order, or None without files. One file per library build
+    (feature_enable_p3.py ids, or any table with index, uid and kernel columns; name optional).
+    Each file must be well formed and one to one on its own (codex-review-2 round 65): unique
+    header names, every row the header's width, a decimal index, a base62 UID, a non-empty
+    kernel (and name where the column exists), and in that file an index names one UID and a
+    UID one index; a repeated pair repeats its kernel and name. Files are scoped builds and may
+    overlap (pre- and post-fix libraries): across files only a pair naming two kernels or two
+    names is a conflict, and a name given by any file applies to the pair in every file. The
+    files stay separate: one of them must witness a whole run (_id_witnesses)."""
     if not paths:
         return None
-    table = {}
+    table, files = {}, []
     for path in paths:
         with open(path, newline="") as fh:
             rows = list(csv.reader(fh))
         head = rows[0] if rows else []
         if len(set(head)) != len(head) or any(c not in head for c in ("index", "uid", "kernel")):
             raise SystemExit(f"--ids {path}: the header repeats a column or lacks index, uid or kernel")
-        by_index, by_uid = {}, {}
+        by_index, by_uid, own = {}, {}, set()
         for n, r in enumerate(rows[1:], 2):
             if len(r) != len(head):
                 raise SystemExit(f"--ids {path}:{n}: {len(r)} fields, the header has {len(head)}")
@@ -1080,7 +1082,26 @@ def _load_ids(paths):
             if old_k != kern or (old_n is not None and name is not None and old_n != name):
                 raise SystemExit(f"--ids: index/UID ({idx}, {uid}) names two kernels or two names")
             table[(idx, uid)] = (kern, name if name is not None else old_n)
-    return table
+            own.add((idx, uid))
+        files.append((str(path), own))
+    return [(path, {pair: table[pair] for pair in sorted(own)}) for path, own in files]
+
+
+def _id_witnesses(compiled, bind):
+    """The --ids files that contain EVERY arm's logged (index, UID, kernel, name) of one run, and
+    the arms no file contains (codex-review-2 round 71). One build must witness the whole run:
+    a union of builds, complementary fragments of one, or two builds that each swap a different
+    pair of indices are not a witness, while separate runs may bind to separate builds."""
+    def holds(table, b_):
+        kern, name = table.get((str(b_["index"]), b_["uid"]), (None, None))
+        return kern == b_["kernel"] and (name is None or name == b_.get("name"))
+    bad = [(a_, f"{a_}: index/UID/kernel/name is not an entry of the compiled library")
+           for a_, b_ in bind.items() if not any(holds(t, b_) for _, t in compiled)]
+    witnesses = [path for path, t in compiled if all(holds(t, b_) for b_ in bind.values())]
+    if bind and not bad and not witnesses:
+        bad.append((None, "no single --ids build contains every arm's index/UID/kernel/name "
+                    "(a union of builds is not a witness)"))
+    return witnesses, bad
 
 
 def cmd_analyze(args):
@@ -1135,13 +1156,14 @@ def cmd_analyze(args):
     must equal the run's embedded args; one frozen row per cell; the producer
     version must be a known canonical one (fail-closed-v3..v6).
 
-    Identity (rounds 56, 64, 65): --ids binds every logged (index, UID, kernel,
-    name) to the compiled library's own table (feature_enable_p3.py ids),
+    Identity (rounds 56, 64, 65, 71): --ids binds every logged (index, UID,
+    kernel, name) to the compiled library's own table (feature_enable_p3.py ids),
     identity_binding = compiled; each --ids file must be well formed and one to
-    one (_load_ids). Without it identity_binding = log-only: a swap to another
-    valid build entry made consistently through transcript, meta and slots cannot
-    be detected from the run alone, so no arm is enabled (guard "keep incumbent
-    (faster, but identity is log-only: pass --ids)").
+    one (_load_ids), and ONE file must hold every arm of the run (_id_witnesses;
+    a union of builds is not a witness). Without it identity_binding = log-only:
+    a swap to another valid build entry made consistently through transcript,
+    meta and slots cannot be detected from the run alone, so no arm is enabled
+    (guard "keep incumbent (faster, but identity is log-only: pass --ids)").
 
     Measured delta = mean(edit)/mean(inc) - 1 over all calls (also on min). Floor =
     max(--min-floor, max |A/A| of the incumbent's two calls per block). S0 cells:
@@ -1236,13 +1258,10 @@ def cmd_analyze(args):
             bind_bad.append(("inc", "incumbent probe failed or printed another identity"))
         # a transcript can be consistent with itself and still name the wrong build
         # entry: --ids binds every logged identity to the compiled library's own
-        # (index, UID, kernel) table (codex-review-2 round 56)
+        # (index, UID, kernel) table (codex-review-2 round 56), every arm of the run to
+        # one build (round 71)
         if compiled is not None:
-            for a_, b_ in bind.items():
-                kern, name = compiled.get((str(b_["index"]), b_["uid"]), (None, None))
-                if kern != b_["kernel"] or (name is not None and name != b_.get("name")):
-                    bind_bad.append((a_, f"{a_}: index/UID/kernel/name is not an entry of the "
-                                     "compiled library"))
+            bind_bad += _id_witnesses(compiled, bind)[1]
         base["identity_binding"] = "compiled" if compiled is not None else "log-only"
         # validation: the timing run's own, or exactly one --validate record whose
         # identities and log bind to the same arms; conflicting results reject
@@ -1829,9 +1848,9 @@ def main():
                         "both given must agree)")
     a.add_argument("--ids", action="append",
                    help="trusted (index, uid, kernel, name) table of a compiled library the "
-                        "runs used (feature_enable_p3.py ids), one file per build; every logged "
-                        "identity must be an entry. Without it identity_binding is log-only "
-                        "and no arm is enabled")
+                        "runs used (feature_enable_p3.py ids), one file per build; one file "
+                        "must hold every logged identity of a run. Without it identity_binding "
+                        "is log-only and no arm is enabled")
     a.add_argument("--out", required=True)
     a.set_defaults(fn=cmd_analyze)
     args = ap.parse_args()
