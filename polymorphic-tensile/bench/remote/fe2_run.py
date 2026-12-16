@@ -45,7 +45,7 @@ codex-review-2 rounds 13-14's summary / validation / timing / framing corruption
   * a timing slot failing any check is dropped (logged), so the cell is
     'incomplete', never 'measured'.
 Cells file: `cell|args|skip reason|inc name|MT|sk3 name|sk5_ws name[|arm=name ...]`;
-extra edits (e.g. sk4=..., sk4_ws=...) are probed at inc+1 .. inc+N by exact name.
+extra edits (e.g. sk4=..., sk4_ws=...) are probed at inc+1 .. inc+max(4, N+2) by exact name.
 --env K=V (repeatable) is set for every bench call and recorded in meta.csv.
 """
 
@@ -703,7 +703,11 @@ def main():
         used = {ii}
         for arm, want in edits:
             got = None
-            for off in range(1, max(2, len(edits)) + 1):
+            # mklogic writes the incumbent then every variant it emitted, so an
+            # edit sits within inc+1 .. inc+span even when the cells line omits a
+            # variant (an exact name match decides; the span only bounds probing)
+            span = max(4, len(edits) + 2)
+            for off in range(1, span + 1):
                 if ii + off in used:
                     continue
                 rc2, so2, _, _ = bench(ii + off, "--print_kernel_info", "-i", "1", "-j", "0")
@@ -715,7 +719,7 @@ def main():
                            "kernel": kk[0]["kernel"]}
                     break
             if got is None:
-                m[f"{arm}_missing"] = f"expected edit not found at inc+1..inc+{max(2, len(edits))}"
+                m[f"{arm}_missing"] = f"expected edit not found at inc+1..inc+{span}"
                 continue
             used.add(got["index"])
             arms[arm] = got
