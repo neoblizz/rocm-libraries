@@ -1,6 +1,6 @@
 # uso-fp8-r2 STATUS
 
-Phase: WRITEUP
+Phase: DONE
 
 ## Done
 - Harness bench/gfx1201/uso_timing_harness.cpp: USO per matmul DESCRIPTOR (OFF/ON/POL/NUL), solution pinned, in-process ABBA, CPU-reference validation and every launch status checked; POL decided+set per launch inside the timed region; TENSILE_DB=0x40 launch probe.
@@ -9,6 +9,7 @@ Phase: WRITEUP
 - Task 1 [M]: 168/168 cells retained, null median |.| 0.10%. USO cost (GPU-event time): f16 +17.45%, f8/f8 +6.45%, bf8/bf8 +5.11%, f8/bf8 +6.62%. fp8 band GMs ~0 from 2048 tokens; f16 band GMs +1.83/+1.29% there but per cell f16 kv +14.151% (2048) / +7.610% (8192). KV N64: bf8/bf8 +19.927%, f8/f8 +25.455%, f8/bf8 +26.536%. fp8 strata NOT shown equal: paired active f8/f8 over bf8/bf8 +1.375% [+0.100,+2.695] (exploratory).
 - Task 2 [M]: policy saving D = +2.24 pt, two-stage [+1.24,+3.80], shape-cluster [+0.97,+4.05] -> resolved; predicted +2.44; half-width 1.3-1.5 pt (not <1 as predicted).
 - Task 4 [M + projection]: column-only mode (uso=2), 23/24 selected cells retained. The 5 ACTUAL column repairs: COL/OFF GM +3.761% (5/5 slower), ON/OFF +3.099%, paired COL/ON +0.658%. All gains come from 11 inert flips on already-column-uniform cells (-22.335%). 168-cell figure is a PROJECTION (151 imputed zeros): -1.5424% (n=167), -1.5333% (drop=0), -1.6022% (drop measured). Mode-2 selection = OFF 24/24; column gate 72/72 uniform.
+- finalize-history.sh uso-fp8-r2 (at 8bcab51f19b): `pt/uso-fp8-r2 tip=8bcab51f19b contains_old_base=no host_hits_in_history=0`; branch contains current origin/polymorphic-tensile (merged in f8d73c0e524, no force push).
 - Gates on the 168 timed pins, shipped library, alpha 2^-10, 2 repeats, 0 non-finite [M]: column USO off 163 uniform / 5 break (168/168 as predicted); row USO off 147 break / 21 uniform (0 falsifying; 4 f16 K<=4096 16-token false positives, [H] output-rounding masking); row USO on 168/168 uniform.
 
 ## Corrections addressed (correction round 2026-12-16)
@@ -19,11 +20,11 @@ Acknowledged: correction-round PROMPT and ORCHESTRATOR.md steering (Codex review
 | Five actual repairs slower, gains only from inert flips | stated plainly in notes §6 + scorecard: COL/OFF +3.761% (5/5), COL/ON +0.658%; per-cell table; "free" claim withdrawn | 15ba8c041b0 |
 | No row gate on 168 | prediction committed first; row gate USO off (147/4/0/17) and USO on (168/168) run, scored fail-closed | 9bcd97f570f, a84961a2789 |
 | Gate build + pin command missing from recipe; gate scripts reuse any SUMMARY | Reproduce lists build_uso_r2_gate_harness.sh, uso_r2_gate_pins.sh (col/row, uso 0/1), uso_r2_gate_score.py; harness stamps alpha in SUMMARY; script reuses only complete alpha-stamped logs; legacy col logs scored as legacy | 9bcd97f570f, 15ba8c041b0 |
-| Analyzer: mixed COL/POL labels, no mode-2 validation, duplicate key, no-pred pass | fail closed on mode/label, VALID uso=2 required for COL, duplicate keys, frame coverage (cells.txt), missing --pred; tools/test_uso_r2_failclosed.sh (20/20 negative/positive cases pass) | 15ba8c041b0, this commit |
+| Analyzer: mixed COL/POL labels, no mode-2 validation, duplicate key, no-pred pass | fail closed on mode/label, VALID uso=2 required for COL, duplicate keys, frame coverage (cells.txt), missing --pred; tools/test_uso_r2_failclosed.sh (20/20 negative/positive cases pass) | 15ba8c041b0, a84961a2789 (scorer exit = pre-declared falsifier) |
 | KV N64 BF8 +25-27% | +19.927% bf8/bf8 (f8/f8 +25.455, f8/bf8 +26.536) | 15ba8c041b0 |
 | "fp8 strata equal each other"; CI overlap | withdrawn; paired f8/f8 over bf8/bf8 +1.375% [+0.100,+2.695], f8/bf8 +1.540% [+0.043,+3.143], exploratory | 15ba8c041b0 |
 | f16 "<=1.8%" at >=2048 | band GMs only; per-cell kv +14.151 / +7.610% | 15ba8c041b0 |
-| P3 cluster CIs | exact 7^7 resampling: -8.749 [-17.497,-0.052], -9.987 [-19.443,-0.756], -8.601 [-17.602,-0.096]; not "several points" | this commit |
+| P3 cluster CIs | exact 7^7 resampling: -8.749 [-17.497,-0.052], -9.987 [-19.443,-0.756], -8.601 [-17.602,-0.096]; not "several points" | 15ba8c041b0 |
 | P5 old CI in scorecard | [+1.24,+3.80] / [+0.97,+4.05]; half-width and 17/168 floor exceedances stated | 15ba8c041b0 |
 | P6 scorecard omitted 3 FP8 losses | all 5 repairs listed (fp8 +1.09/+1.13/+1.69%, 14/15 rounds each; S 8->16 not monotone; WGM8 local-start [H]; 32 MiB); f16 10132 instability (+8.27 median / +6.12 pooled / -2.13 min-block) | 15ba8c041b0 |
 | Round 1 vs 2 attribution; host/API latency from GPU events | attribution withdrawn (several method differences); GPU-event bound only, host enqueue fp8-only | 15ba8c041b0 |
@@ -58,7 +59,7 @@ Acknowledged: correction-round PROMPT and ORCHESTRATOR.md steering (Codex review
 None.
 
 ## Last-updated
-2026-12-16T02:11:25-08:00
+2026-12-16T02:11:50-08:00
 
 Summary:
 - Correction round done: every reviewer item fixed, table above; numbers labelled measured vs projected.
