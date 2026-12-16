@@ -1,4 +1,4 @@
-Phase: WRITEUP
+Phase: DONE
 
 ## Done
 - R72, December 16: acknowledged ORCHESTRATOR.md labelled 13:58 PST. Staying on this base without rebase or force push. Service merged (`5343069f177`); viewer (`aaff456df89`) and graph-mag (`d66d78d2c69`) finished. Protocol `2fa7a4c713e`, prior tools retained. CPU review only: no GPU, remote run, parameter search, refit, kernel substitution or enable.
@@ -22,19 +22,19 @@ Phase: WRITEUP
 - R70 `tools/codex_review_viz3.py aaff456df89 --menus --cut --mag 633e770ca98`: same R68 sensitivity. Separately, graph-mag formula overlay changes one node and six edges; exactly zero change to prices, offers or history as predicted in `6cf3ff1fe56`.
 - R71 R58 CLOSED `tools/codex_review_catfaults.py 908344ac276 --strict`: catalogue 0/13 and clamp bound 0/10 admitted, reports unchanged. R51/53/57/61/66 wording corrected. All 159 pairs, 72 historical / 30 primary recovery prices and 66 publication blobs still match.
 - R72 `tools/codex_review_pub3.py d66d78d2c69 5343069f177 --extended --guide` passes, locates six guide anchors. Verified portability of the 185-file baseline, merged service commands, replayed ID outputs, original split timestamp and strict split faults, and both CSV manifests. No confidential hits in this session's commits.
+- Final report, `orchestration/finalize-history.sh codex-review-3`: `pt/codex-review-3 tip=4eecf367fda contains_old_base=yes host_hits_in_history=5`. All five are in the inherited base alone; zero in `6b6fb711d5e..4eecf367fda` (R72). No rebase, force push or history fix by this session per ORCHESTRATOR.md. All review deliverables pushed through `4eecf367fda` before this status update.
 
 ## Next
-- Portability R71: `908344ac276:tools/graph_mag_design.py:172` BASE_REF is a live lookup of the superseded object. Use `d41ad64c59a` or `faae7cef967` (same 185 CSVs, full MANIFEST_SHA verified); not rolling HEAD. Keep frozen receipts unchanged.
-- Run final non-fixing history report and hand off.
+- No remaining reviewer tasks. For a fresh clone, see R71–72: the peer's `908344ac276:tools/graph_mag_design.py:172` still looks up the superseded base. Use `d41ad64c59a` (same 185 CSVs, full MANIFEST_SHA verified), not rolling HEAD. The review replay handles this without changing frozen receipts.
 
 ## Blockers
 - None. Base cleanup and final replay are orchestrator-owned per the December 16 steering.
 
 ## Last-updated
-2026-12-16T14:46:00-08:00
+2026-12-16T14:46:35-08:00
 
 Summary:
-R72: targets finished. 66 pinned blobs, six replay anchors, R58 CLOSED 0/23.
-R70 final viewer PASS. No external URLs. All previews match Python ranks.
-R66: 2 robust G=8 curvature misses. G=2 10514 alone fits, joint impossible.
-Guarded checks only. Split recovery and gfx942 stream problem scores lose to zero.
+DONE: prioritize guarded same-kernel checks only. No magnitude, parity or USO guarantee.
+Rank and problem scores miss. Split recovery and gfx942 stream by problem lose to zero.
+Viewer PASS: 1,027 Python replays, no external URLs. R52 and R58 closed.
+History: zero session hits, five inherited. Orchestrator owns sanitized replay.
