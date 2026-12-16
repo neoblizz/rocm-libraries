@@ -8,7 +8,7 @@ from hashlib import sha256
 from io import StringIO
 from math import isclose
 from pathlib import Path
-from statistics import mean, median
+from statistics import geometric_mean, mean, median
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 
@@ -201,6 +201,12 @@ def analyze(samples):
     ordered['sk4', 'sk4_ws']['matched'] = matched_queue
     ordered['inc', 'sk4_ws']['matched'] = matched_inc
     ordered['inc', 'sk4']['matched'] = (1 + matched_inc) / (1 + matched_queue) - 1
+    levels = [[value for arm in samples.values() for index, value in enumerate(arm) if index // 2 % 2 == parity]
+              for parity in (0, 1)]
+    trend = geometric_mean(levels[1]) / geometric_mean(levels[0])
+    baseline = geometric_mean(value for index, value in enumerate(samples['inc']) if index % 4 < 2)
+    static = geometric_mean(value for index, value in enumerate(samples['sk3']) if index % 4 >= 2)
+    ordered['inc', 'sk3']['matched'] = static / baseline / trend - 1
     return ordered
 
 
@@ -263,13 +269,24 @@ def compare_row(row, stats, incremental):
         mapping = {'ws_vs_q_mean': 'meas_delta_mean', 'ws_vs_q_mincall': 'meas_delta_min',
                    'ws_vs_q_floor': 'both_floor'}
         field = 'ws_vs_q_blocks'
-        require(row['ws_increment'] == ('shown' if stats['robust'] else 'not shown'), 'increment verdict')
+        shown = stats['robust']
+        if 'ws_vs_q_matched' in row:
+            mapping['ws_vs_q_matched'] = 'matched'
+            limit = stats['both_floor']
+            shown = shown and stats['matched'] < -limit
+            slower = stats['direction'] == 'loss' and min(stats['blocks']) > limit and stats['matched'] > limit
+            expected = ('S faster' if shown else 'S slower' if slower else
+                        'as predicted' if abs(stats['meas_delta_mean']) <= limit else 'unresolved')
+            require(row['ws_vs_q_verdict'].startswith(expected), (row['cell'], 'increment label'))
+        require(row['ws_increment'] == ('shown' if shown else 'not shown'), 'increment verdict')
     else:
         mapping = {key: key for key in ('inc_mean_us', 'edit_mean_us', 'meas_delta_mean', 'block_ratio_sd',
                                         'aa_noise_maxabs', 'floor_used', 'loo_worst', 'delta_even_blocks',
                                         'delta_odd_blocks')}
         mapping.update(inc_mincall_us='inc_min_us', edit_mincall_us='edit_min_us', meas_delta_mincall='meas_delta_min',
                        guard_floor='both_floor', edit_null_maxabs='edit_noise')
+        if 'matched_delta' in row:
+            mapping['matched_delta'] = 'matched'
         field = 'block_deltas'
     for column, key in mapping.items():
         require(float(row[column]) == round(stats[key], 3 if column.endswith('_us') else 4),
@@ -306,6 +323,8 @@ def compare(results, predictions, rows):
                     round(stats['meas_delta_mean'] - float(row['pred_mid']), 4), (cell, arm, 'prediction error'))
             whole = (arm == 'sk3' and int(forecast['tiles']) % int(forecast['sk_grid']) == 0)
             eligible = status == 'pass' and candidate and not whole and stats['robust']
+            if 'matched_delta' in row:
+                eligible = eligible and stats['matched'] < stats['both_floor'] * -1
             require((row['guard'] == 'enable') == eligible, (cell, arm, 'guard'))
             if status != 'pass':
                 require(row['cell_enable'] == 'inc' and row['verdict'].startswith('UNVALIDATED'), 'size skip accepted')
@@ -325,7 +344,7 @@ def peer(root, revision, directories, arch, results, predictions):
         write_rows(folder / 'frozen.csv', table(FREEZE, f'data/feature_enable_p3_frozen_gfx{arch}.csv'))
         options = SimpleNamespace(frozen=folder / 'frozen.csv', run=directories, validate=[], out=folder / 'result.csv',
                                   names=root / f'panel/names{arch}.csv', logic_dir=root / f'panel/logic{arch}',
-                                  min_floor=.01, min_blocks=4)
+                                  cells=[root / f'panel/cells{arch}.txt'], min_floor=.01, min_blocks=4)
         with redirect_stdout(StringIO()):
             analyzer.cmd_analyze(options)
         compare(results, predictions, keyed(csv_rows(options.out), 'cell', 'arm'))

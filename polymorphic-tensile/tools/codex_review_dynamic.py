@@ -109,6 +109,10 @@ def run_case(root, panel, driver, reducer, blocks, pins, case):
     def bench(command, env=None, timeout=900):
         nonlocal applied, position
         index = 37 if 'all' in command else int(command[command.index('--solution_index') + 1])
+        if index in (41, 42):
+            require(command[0] == 'mock' and command[command.index('-i') + 1] == '1'
+                    and '--print_kernel_info' in command, 'not a bounded identity probe')
+            return 1, '', 'index not present in scoped fixture', 0
         require(37 <= index <= 40 and command[0] == 'mock', 'not a bound mock call')
         arm = ARMS[index - 37]
         if arm == 'sk4_ws' and case in ('zero-uid', 'overflow-uid', 'collision'):

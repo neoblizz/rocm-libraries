@@ -1313,6 +1313,41 @@ of one hot GEMM kernel per call, use Σ(end−start)/(1000×hot) for mean active
 Do not subtract a profiled kernel duration from a different unprofiled host
 run and call the difference host overhead. No new device data here.
 
+## Round 51 — [feature-enable-p3] v6 closes the published guard cases
+
+Predeclared in rounds 43 and 45. **[R]** Target `f8e5a991eba`, code
+`6f0f7786f2f`. Rerun the round 29 shell block at that target, plus:
+
+```bash
+rev=f8e5a991eba; root="$HOME/pt-data/codex-review-2"; tools=polymorphic-tensile/tools
+log="$HOME/pt-data/codex-review/r20/run942v4/logs/cell11.log"
+for arg in --design --protocol; do python3 -B "$tools/codex_review_dynamic.py" "$rev" "$root/r22" "$log" $arg; done
+for arg in '' --position; do python3 -B "$tools/codex_review_joint.py" "$rev" "$root/r22" $arg; done
+```
+
+**[R/V]** Positive guards preserved, 9/9 peer tests pass with no skips.
+Zero unsafe enables on static 32, framing 13, bindings 13, dynamic 30,
+protocol 18, joint 30; also the five position designs and position-only
+counterexample now refuse. The original standalone protocol fixture
+stopped on an unmodeled index after the bad UID was rejected. Updated
+`tools/codex_review_dynamic.py:run_case` to model 41/42 as nonmembers
+**only on bounded mock identity probes**, as `bench/remote/fe2_run.py:876–894`
+can check through inc+5. The cases and positive remain unchanged. `tools/test_fe_guard.py:436–455`
+had its own adaptor for this. The prior round 37 conclusion on failed Q
+is closed: `tools/feature_enable_p2.py:1344–1375` requires Q and S both
+validated on the requested path before evaluating S/Q.
+
+**[R]** Rerun rounds 46 and 49 with `--peer f8e5a991eba` and original
+cell arguments. Verified all **92** position estimates and the same six
+static decisions. `tools/codex_review_real3.py:analyze,compare_row` uses
+the adjacent Q→S and S→A slot differences plus a direct geometric-mean
+identity for B/A, versus `tools/feature_enable_p2.py:_matched,cmd_analyze`.
+The **v6** increment verdict also requires every block and the matched
+contrast outside the joint floor: zero gains, six losses (all 950), 17
+remaining including 942:14. This is not the round 49 two-metric count.
+These are **v5 recordings** with v6 analysis, not new v6 device runs.
+Round 50's separate profiler-driver tests are not covered by this closure.
+
 ## Round 29 — [feature-enable-p3] `648a11ba8f9` → `06c988cf53d` → `ae797c5b554`
 
 Predeclared at `24b2710c2de`. **[R]** Fresh pulls and isolated exports,

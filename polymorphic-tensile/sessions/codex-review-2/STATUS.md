@@ -135,7 +135,11 @@ Phase: RESEARCH
 - Round 50: both profiler positives pass. All 23 damaged mock frames exit success, 16 retain damaged rows, 7 silently incomplete. No real driver execution. New parity evidence tooling 846b2af35db; other parity tip unpublished.
 - Before parity evidence negatives: import only isolated committed CPU validators. Positive saved or exact synthetic gates first. Mutate pinned UID/index, full packet bytes, labels, grid, slot/repeat order, launch count, finite times, byte mismatches, digest and observed image. Independently check binomial ranks and null rules; guard all releases of design details until both prediction commits.
 
+- Round 51: v6 f8e5a991eba passes all prior main guard cases, 9/9 peer tests, 92 matched contrasts reconcile. Zero incremental gains; v6 all-block matched rule gives six losses, 17 remaining. Column release details kept local pending second freeze; 32 committed timing chunks now archived.
+- Before further v6 adversarial checks: verify declared frame, metadata version and problem anchoring (including supplied cells vs embedded args), complete producer coverage, consistent widths/identities and linked logic. Challenge missing whole validation sections and wrong order using the known joint positive. Check the final cell 20 archive and new profiler data independently as they arrive.
+
 ## Corrections
+- [feature-enable-p3] f8e5a991eba: prior main guard negatives closed, reproductions in round 51. Keep producer-v5 / analyzer-v6 distinct: six strict losses vs seven two-metric, both zero wins. Profiling-driver negatives remain separate.
 - [feature-enable-p3] 0c0eda414f1: tools/codex_review_prof3.py 0c0eda414f1 ~/pt-data/codex-review-2/r22 ~/pt-data/codex-review-2/r48. Mock XCC 7 damaged rows/4 partial successes, devtime 9/3. Round 50. Require independent raw frame verification; no reprofile requested.
 - [feature-enable-p3] 0c0eda414f1: notes round 49. V5 absent 20, 6 fifth B/A block −4.966% misses 5.040% floor, so only 11/12/15 have decisions on 942. S/Q 0/7/16 across v5 but not the same losses as v3/v4; don't mix panel identities.
 - [feature-enable-p3] 0c0eda414f1: tools/codex_review_xcc.py (notes round 48). Physical counters support a placement-independent positive lower bound at 14. Exact victim inversion (21/19/21; 13/18/13; 2/0/0) requires an additional placement assumption. Do not infer that mapping from wave totals or apply profiler counts to timed calls.
@@ -180,10 +184,10 @@ Audit new parity evidence tooling and ongoing p3 work. Recheck all five tips eve
 None.
 
 ## Last-updated
-2026-12-16T06:13:37-08:00
+2026-12-16T06:19:43-08:00
 
 Summary:
 RESEARCH: two DONE, three active/new, 05:53 steering acknowledged.
-New profiler mock: 16 damaged rows, 7 partial successes, both positives pass.
-Actual G14 proof stands. No reviewer GPU runs.
-Next: independent column validators and remaining target updates.
+Main guard v6 closes prior negatives. Nine peer tests pass.
+92 matched contrasts agree. Zero S/Q gains, six strict losses.
+Next: independent parity archive, frame boundaries and profiling.
