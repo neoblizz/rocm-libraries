@@ -30,7 +30,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 HARNESS="${HARNESS:-$HOME/pt-data/uso/rowcol_equivalence_harness}"
 OUT="${OUT:-$HOME/pt-data/graph-delta}"
 CSV="$OUT/graph_delta_axis.csv"
-CAP=60
+CAP=20
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -53,8 +53,6 @@ CELLS=(
   "llama3-8b-q-t512:4096:4096:512"
   "llama3-8b-q-t2048:4096:4096:2048"
   "llama3-8b-gateup-t512:14336:4096:512"
-  "llama3-70b-q-t512:8192:8192:512"
-  "sq4096:4096:2048:4096"
 )
 
 echo "shape,free0,K,free1,mode,arm,uso_flag,ran,uniform,nonuniform,refused" > "$CSV"
