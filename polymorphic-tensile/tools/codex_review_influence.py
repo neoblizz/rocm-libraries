@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_influence.py CORE_REV PEER_REV. Paired loss, no refit or model choice."""
+"""Usage: codex_review_influence.py CORE_REV PEER_REV [--floors]. Paired loss, no refit or model choice."""
 
 import argparse
-from collections import defaultdict
+from collections import Counter, defaultdict
 from contextlib import redirect_stdout
 import io
 from math import expm1, isfinite, log1p
@@ -48,6 +48,58 @@ def display(name, frame):
     print('display', name, 'active/net/3dp/3dp>.001/6dp/6dp>.001', *counts)
 
 
+def floor_table(label, records):
+    buckets = defaultdict(Counter)
+    for key, measured, estimate, noise in records:
+        require(all(map(isfinite, (measured, estimate))), label)
+        for group in ('all', key):
+            table = buckets[group]
+            table.update(n=1, one=abs(estimate - measured) <= 1, zero_one=abs(measured) <= 1)
+            if noise is not None:
+                require(isfinite(noise) and noise >= 0, (label, noise))
+                hit, null = abs(estimate - measured) <= noise, abs(measured) <= noise
+                table.update(known=1, model=hit, zero=null, gained=hit and not null, lost=null and not hit)
+    for group, counts in sorted(buckets.items()):
+        require(counts['model'] - counts['zero'] == counts['gained'] - counts['lost'], (label, group))
+        print(label, group, 'n/known/model/zero/gained/lost/1pp/zero1pp',
+              *(counts[key] for key in ('n', 'known', 'model', 'zero', 'gained', 'lost', 'one', 'zero_one')))
+    return buckets['all']
+
+
+def floors(snapshot, peer):
+    from codex_review_scorecard import common_summary
+
+    frames = defaultdict(dict)
+    with redirect_stdout(io.StringIO()), load(snapshot) as model:
+        rows, held = audit(snapshot, model, frames)
+        binding, data, observed, prices = common_summary(peer, rows, held)
+    members = [key for key, row in data.items() if row['scope'] == 'test']
+    independent = floor_table('interval', ((data[key]['noise_kind'], observed[key], prices[key],
+                                           float(data[key]['noise_pct']) if data[key]['noise_pct'] else None)
+                                          for key in members))
+    require((independent['n'], independent['known']) == (720, 706), 'peer noise support')
+    methods = held | {'gated': {mid: entry[1] for mid, entry in frames['loco', 'anchored'].items()}}
+    for arm, estimates in methods.items():
+        table = floor_table(arm, ((row['noise_kind'] if row['floor'] else 'not-floor',
+                                   float(row['meas_pct']), 100 * expm1(estimates[mid]),
+                                   float(row['noise_pct']) if row['floor'] else None)
+                                  for mid, row in rows.items() if row['usable']))
+        require((table['n'], table['known']) == (893, 559), 'core noise support')
+    availability, shared = Counter(), []
+    for key, mid in binding.items():
+        row = rows[mid]
+        have = bool(data[key]['noise_pct']), row['floor']
+        availability[have] += 1
+        if all(have):
+            shared.append((key, mid))
+    print('common noise availability (peer,core)', dict(availability))
+    for label, estimates in [('interval', prices), ('structure', held['structure'])]:
+        for ruler in ('peer', 'core'):
+            floor_table(label + '-common-' + ruler, (
+                ('paired', observed[key], estimates[key] if label == 'interval' else 100 * expm1(estimates[mid]),
+                 float((data[key] if ruler == 'peer' else rows[mid])['noise_pct'])) for key, mid in shared))
+
+
 def core(snapshot):
     frames = defaultdict(dict)
     with redirect_stdout(io.StringIO()), load(snapshot) as model:
@@ -85,6 +137,10 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('core')
     parser.add_argument('peer')
+    parser.add_argument('--floors', action='store_true', help='audit existing tolerances rather than influence')
     args = parser.parse_args()
-    core(Snapshot(args.core))
-    interval(Snapshot(args.peer))
+    if args.floors:
+        floors(Snapshot(args.core), Snapshot(args.peer))
+    else:
+        core(Snapshot(args.core))
+        interval(Snapshot(args.peer))

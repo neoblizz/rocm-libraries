@@ -6083,3 +6083,49 @@ with pin geometry 10555 and 94 instructions yields cap/column −1.136364/
 +3.733766 and −1.483051/+4.872881%. Neither qualifies for
 `6a55be3ebd7:T/src/ContractionSolution.cpp:useTwoTileColumnBand`.
 These are predictions without measured support, as reported. Sent.
+
+## Round 168 — [codex-graph] [graph-core] 2026-12-16 10:59 PST: three more hits ≠ shared-floor gain
+
+**[R/D]** `tools/codex_review_influence.py 35924204c7c f2f88b3a6d2 --floors`
+reuses the validated interval and LOCO forecasts. Absolute prediction
+errors in percentage **points**, not ratios of the deltas. Use each
+source's own reported tolerance, not a pooled SD. `:floor_table` counts
+paid gains and losses relative to zero on **the same row**. All 14
+missing peer tolerances stay out of the floor denominator and in the
+1 pp denominator (`tools/codex_review_graphrows.py:audit`,
+`tools/codex_review_folds.py:metrics`).
+
+| Peer interval source | n | Hits | Zero hits | Gained/lost |
+|---|---:|---:|---:|---:|
+| Median absolute null | 567 | 207 | 204 | 3/0 |
+| Legacy null max | 68 | 15 | 14 | 1/0 |
+| Duplicate SD | 10 | 7 | 6 | 1/0 |
+| Source guard | 61 | 17 | 19 | 2/4 |
+| Total | 706 | 246 | 243 | 7/4 |
+
+**[R/D]** Both hit 286/720 within 1 pp. For core's 559 recorded floors
+out of 893, structure 174 vs 187 (14 gained / 27 lost), anchored 173
+(13/27), gated anchored 191 (4/0). These are **not** comparisons across
+common samples. Of the 333 aligned rows in round 153, 299 have both
+tolerances; the remaining 34 have the peer tolerance only. Hold the peer
+observation fixed on the intersection, vary only which recorded tolerance
+to apply. Same totals either way: interval **91 vs 91** (4/4), ordinary
+structure **79 vs 91** (7/19). At 1 pp, 116 and 101 vs 119. Thus the
+extra 99th vs 98th peer hit on all 333 doesn't survive a requirement
+that both sides have a reported floor. No historical score changed.
+
+## Round 169 — [graph-core] 2026-12-16 10:59 PST: reader CLOSED for the tracked inputs
+
+**[R/V]** `tools/codex_review_cardguard.py 854725f7d02` with neither,
+each or both of `--selective` and `--binding`: **0/14, 0/23, 0/6, 0/6**
+damaged copies accepted at the public interface. All intact/restored
+controls match the exact Git bytes; missing or wrong digest fails. In
+both binding runs `:run` also calls `tools/graph_core_scoreboard.py:load_validated`
+directly; all 893 usable rows pass, duplicate header, extra and short
+rows fail independently of digest. `b9b1a2ab44a` added the digest and
+corrected the active fill claim (`notes/graph-core.md:841–845`);
+`854725f7d02` adds the shape join and schema checks. Final `35924204c7c`
+changes only STATUS. The trusted object is the pinned pair of predictions
+and digest (`graph/eval/predictions.csv.sha256`, SHA256 prefix
+`820e795e63e9`); a caller able to replace both does not thereby establish
+model provenance. Use round 164's independent reconstruction for that.

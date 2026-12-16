@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_cardguard.py 1d3d531a408 [--selective] [--binding]. Offline damage checks."""
+"""Usage: codex_review_cardguard.py b9b1a2ab44a [--selective] [--binding]. Offline damage checks."""
 
 import argparse
 from contextlib import redirect_stderr, redirect_stdout
 import csv
+from hashlib import sha256
 from importlib.util import module_from_spec, spec_from_file_location
 from io import StringIO
 from pathlib import Path
+import subprocess
 import sys
 from unittest.mock import patch
 
 from codex_review_corefolds import load
-from codex_review_graphrows import Snapshot
+from codex_review_graphrows import ROOT, Snapshot
 from codex_review_queue import require
 
 
@@ -90,16 +92,28 @@ def run(snapshot, core, selective, binding):
     spec = spec_from_file_location('checked_scoreboard', script)
     reader = module_from_spec(spec)
     spec.loader.exec_module(reader)
+    blob = subprocess.check_output(['git', 'show', f'{snapshot.rev}:polymorphic-tensile/graph/eval/predictions.csv'],
+                                   cwd=ROOT)
+    sidecar = file.with_suffix('.csv.sha256')
+    if hasattr(reader, 'verify_digest'):
+        sealed = snapshot.text('graph/eval/predictions.csv.sha256')
+        require(sealed == sha256(blob).hexdigest() + '  predictions.csv\n', 'published digest')
+        sidecar.write_text(sealed)
 
-    def call(rows, damage=''):
+    def write(rows, damage):
         with file.open('w', newline='') as stream:
-            writer = csv.writer(stream)
+            writer = csv.writer(stream, lineterminator='\r\n' if b'\r\n' in blob else '\n')
             columns = list(rows[0])
             duplicate = damage == 'duplicate-header'
             writer.writerow(columns + (['loco_gated_anchored_pct'] if duplicate else []))
-            for row in rows:
+            for index, row in enumerate(rows):
                 suffix = ['12.345678'] if duplicate or damage == 'extra-column' else []
-                writer.writerow([row[key] for key in columns] + suffix)
+                fields = columns[:-1] if damage == 'short-row' and index == 0 else columns
+                writer.writerow([row[key] for key in fields] + suffix)
+        require((file.read_bytes() == blob) == (not damage), ('control bytes', damage))
+
+    def call(rows, damage=''):
+        write(rows, damage)
         output = StringIO()
         arguments = [str(script), '--pred', str(file)] + (['--selective'] if selective else [])
         with patch.object(sys, 'argv', arguments), redirect_stdout(output), redirect_stderr(StringIO()):
@@ -115,6 +129,13 @@ def run(snapshot, core, selective, binding):
     positive = call(records)
     markers = ('136', '118', '647', '757') if selective else ('893', '208')
     require(positive and all(marker in positive for marker in markers), 'intact control')
+    if hasattr(reader, 'verify_digest'):
+        sidecar.unlink()
+        require(call(records) is None, 'missing digest')
+        sidecar.write_text('0' * 64 + '  predictions.csv\n')
+        require(call(records) is None, 'incorrect digest')
+        sidecar.write_text(sealed)
+        print('correct digest; missing and incorrect digests rejected')
     accepted = []
     altered = []
     cases = bindings(records) if binding else faults(records, selective)
@@ -124,6 +145,18 @@ def run(snapshot, core, selective, binding):
             accepted.append(label)
             if result != positive:
                 altered.append(label)
+    if binding and hasattr(reader, 'verify_digest'):
+        frames = reader.FRAMES if selective else ('loco',)
+        write(records, '')
+        require(len(reader.load_validated(file, frames)[1]) == 893, 'loader control')
+        for label in ('duplicate-header', 'extra-column', 'short-row'):
+            write(records, label)
+            try:
+                reader.load_validated(file, frames)
+            except reader.Invalid:
+                continue
+            accepted.append('loader:' + label)
+        print('direct schema checks, accepted', [label for label in accepted if label.startswith('loader:')])
     require(call(records) == positive, 'restored control')
     print('intact/restored pass; accepted', len(accepted), '/', count, accepted)
     print('changed output', len(altered), altered)

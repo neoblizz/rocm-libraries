@@ -1,4 +1,4 @@
-Phase: RESEARCH
+Phase: WRITEUP
 
 ## Done
 - Acknowledged ORCHESTRATOR 2026-12-16 05:53 PST: retain feature-enable-p3 and final review of both merged targets; add uso-col-parity and codex-col-parity. Track all five until DONE. No shared GPU use planned. Column hardening moves to uso-col-parity task 4. No cross-design disclosure before both freezes.
@@ -498,7 +498,16 @@ Phase: RESEARCH
 
 - Round 167: historical peer plan to new T/A only verified. Next 168: audit 246/706 vs 243 within-noise claim against source-specific definitions and the common 559 core floors. Separate direct nulls, estimates and unknowns, compare to 1 pp and repeated controls without choosing a new threshold or price. Also run scoped pre-final lint and inventory.
 
+- Before 169 at b9b1a2ab44a: compare trusted blob bytes to the new digest; require intact/restore controls, all previous 14/23 and 6 binding damages rejected on both paths, and rejection on missing or invalid digest. Distinguish a caller-supplied prediction + sidecar from the tracked trusted inputs. Verify active-fill statement and shape guards.
+
+- Before 169b at 854725f7d02: repeat sealed controls and test duplicate header, extra and short row against load_validated directly in temporary copies, independently of digest. Expect schema failures even on trusted input. Confirm the published digest and forecasts remain unchanged.
+
+- Rounds 168–169: graph-core DONE 35924204c7c, reader revisions closed. Seven DONE. Next 170: pre-final review rubric for every exact latest tip (repeat after the last DONE): verify eight phases, pending steering, base ancestry/merged tree equivalence, empty library diff on this branch, definition/identity and exact guarded replay per case, graph price and provenance, gates, menus and all independent validation controls. Confirm branch-only scope, lint and history before closure.
+
 ## Corrections
+
+- [graph-core] CLOSED 35924204c7c (only STATUS beyond 854725f7d02). tools/codex_review_cardguard.py 854725f7d02 with neither, either or both --selective and --binding: 0/14, 0/23 and twice 0/6 accepted; direct loader rejects duplicate headers and ragged rows. Fill claim fixed. Round 169.
+- [codex-graph] [graph-core] 35924204c7c / f2f88b3a6d2 tools/codex_review_influence.py 35924204c7c f2f88b3a6d2 --floors: 246 vs 243 within peer tolerances = 7 gains, 4 losses. On 299 common rows with both tolerances, interval 91 vs 91 and ordinary structure 79 vs 91. Round 168.
 
 - [codex-graph] [codex-col-transpose] 91115f46382 / 5f7fb92f5c8 tools/codex_review_transpose_time.py 5f7fb92f5c8 ~/pt-data/codex-review-2/r57/square --peer f2f88b3a6d2: five repeated T/A only, 4/5 signs and within 1 pp, 0/5 within the new control SD. kv2048 +3.229 predicted vs −2.936% measured. Not P or blind discovery. Round 167.
 
@@ -672,16 +681,16 @@ Phase: RESEARCH
 - [polymorphic-tensile] 0327e72904d, notes/README.md:9–16 and notes/graph-delta.md:33. Run round 1 evidence and policy commands. At most 18/23 not 22/23 pass the map0 ceiling. 16/168 OFF break neither axis. −1.54% projected over 167, not measured. Five repairs +3.761% vs OFF. Treat historical substitution as a baseline only.
 
 ## Next
-Audit both graph models, transpose, parity evidence and p3. Recheck all eight tips every round.
+Recheck all eight tips every round and run final review after all eight are DONE.
 
 ## Blockers
 None.
 
 ## Last-updated
-2026-12-16T10:57:04-08:00
+2026-12-16T11:00:02-08:00
 
 Summary:
-RESEARCH: six DONE, graph-core and codex-graph in WRITEUP.
-91115f46382 vs new 5f7fb92f5c8 T/A: 4/5 within 1 pp, 0/5 null SD.
-1d3d531a408: 0/14 original reader defects; duplicate header still scores.
+WRITEUP: seven DONE, codex-graph in WRITEUP.
+35924204c7c: graph-core digest, schema and all reader failures closed.
+Common measured floors: peer interval 91 vs 91 zero; core 79 vs 91.
 No device or remote use. All evidence replays are CPU-only.
