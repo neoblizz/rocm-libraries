@@ -349,6 +349,24 @@ Two consequences:
    +7–8%. The graph predicted 0 because its imported band value V is 0 at ≥ 2048 tokens — the
    transfer constant, not the structure, failed there.
 
+### 6b. Column clause on all 168 shipped launches, USO off `[M]`
+
+`bench/gfx1201/uso_r2_gate_pins.sh`: the gate harness on **exactly the 168 timed pins**, shipped
+library, descriptor USO = 0, wide fill, alpha 2^-10, 2 repeats, non-finite counted. Prediction (the
+committed per-pin `axis_at_risk` column, written before any gate): the column clause can break only
+where the resolved mapping is 1 **and** the spread S ≥ 2.
+
+| | observed break | observed uniform |
+|---|---|---|
+| predicted column break (mapping 1, S ≥ 2) | **5** | 0 |
+| predicted column-uniform | 0 | **163** |
+
+**168/168 agree**, 0 non-finite outputs, gated index = timed pin in 168/168. The five breaks are
+llama3-8b-kv at 512 tokens (three fp8 strata) and at 2048/8192 tokens (f16). So on these strata
+**the shipped launch already keeps the token (column) clause on 163 of 168 GEMMs with USO off**;
+two-sided USO's cost there buys only the row clause. This upgrades the "151 already-uniform" claim
+of §3 from a stagger-only prediction to a gated result (163 includes the 12 inert mapping-1 cells).
+
 ## 7. Prediction scorecard
 
 | # | result |
@@ -372,8 +390,7 @@ the launch's stagger triple.
 3. **Column mode was measured on the 24 cells where it matters**, not on all 168; the projection
    uses 0 for the 144 unmeasured mapping-0 cells. That rests on a *prediction* (mode 2 leaves a
    mapping-0 launch unchanged), verified on 7 controls for selection, arguments and time, not on
-   all 144. Likewise "the column clause already holds on the 151 mapping-0 launches" is a
-   stagger-only prediction until gated on those pins (§6b).
+   all 144. (The column clause itself on all 168 shipped launches *is* gated, §6b.)
 5. **Means vs medians.** Per-round mean-block ratios and min-block ratios disagree in sign on 44/168
    cells (7 beyond max(1%, 3×floor) on both, reviewer); every number here is the pre-declared
    median of per-round ratios, and no isolated mean is used.
