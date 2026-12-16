@@ -3370,3 +3370,36 @@ stagger field on internal argument support and debug enablement.
 exercises mode, tile counts, loop clamp, GSU2 and a partial K; it does not
 toggle every guard (e.g. fused A2A, persistent, multiple summations).
 25 passing tests is the owner's report, not an independent CI run. Sent.
+
+## Round 77 — [uso-col-parity] 2026-12-16 07:41 PST: one triple for two problems
+
+Predeclared at `2197cf9d95b`. CPU-only `--offload-host-only` compilation against
+the same release headers and libraries, compiling the named revision's
+`T/src/ContractionSolution.cpp` and fixtures from
+`H/clients/tests/src/row_uniformity_gtest.cpp:probeSolution,probeHardware`.
+
+```bash
+export OUT=~/pt-data/codex-review-2/r77
+BUILD=~/pt-build/uso-col-parity/release tools/codex_review_grouped.sh 4280dfdf3f8 --caps
+BUILD=~/pt-build/uso-column-mode/release tools/codex_review_grouped.sh 2ee83fea517 --caps
+BUILD=~/pt-build/uso-column-mode/release tools/codex_review_grouped.sh 6a55be3ebd7 --caps
+```
+
+**[V/R]** The first exits 1. Two synthetic grouped problems, both admitted by
+`T/src/ContractionSolution.cpp:uniformSummationOrderSupported`, uso=2, GSU1,
+M1024 K4096 N128 and 512, MT64×64×128, SU32 shift1 mapping1. Device clamp
+16, shipped 2 and 8 starts. `:calculateAutoStaggerU` returns individual caps
+2 and 8 as predicted. **The group shares 2 when N128 is first, 8 when N512
+is first** (`:1776–1793,3962–3990`). With the smaller member first, the
+larger gets two starts, fewer than its eight shipped starts. The helper
+returns mapping 0 both ways; both mixed stricter controls yield all zeros.
+No failure of column uniformity inferred. This contradicts the unqualified
+no-under-spread property in `notes/uso-col-parity.md:94–102` and
+`handoff/uso2-start-count.md:49`, not the ten measured nongrouped cells.
+This is a reachable host-helper counterexample, not a GPU run or a census
+of shipped grouped kernels. Scope to nongrouped launches or guard groups.
+
+**[R]** Controls `2ee83fea517`, `6a55be3ebd7` give SU32 in either column-only
+order, zeros in strict mixes. The latter's `:useTwoTileColumnBand` explicitly
+excludes grouped problem or solution, not just this tile. The legacy nine
+mode pairs of `tools/codex_review_grouped.sh` also pass on each build. Sent.

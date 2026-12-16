@@ -184,7 +184,11 @@ Phase: RESEARCH
 - Round 76: dd1c03e7ec3 all intervals and 67 negative cases pass. 4280dfdf3f8 exact product diff verified; sent scope corrections. No new GPU work.
 - Before grouped probe: for two synthetic supported uso=2 members MT64×64×128, M1024 K4096 SU32 shift1 mapping1, N128 and N512, GSU1, expect shipped 2 and 8 starts; per-member caps 2/8. Test both orders, common packed triple and a stricter mixed-mode control. If E1 shares 2 with the second, the start-count guarantee is per picked member only, not a column failure. Check product F's guard separately. C38 and graph cap audits remain predeclared.
 
+- Round 77: 4280dfdf3f8 grouped host counterexample confirmed. Both controls and legacy CPU mode cases pass. Sent. No device claim.
+- Before evaluating C38's shipped-kernel assertion: inspect actual shipped logic for classic plain non-subtile A/B swizzle plus GSU0, including derived persistent or Stream-K cases. Identify coverage and exclusions before drawing conclusions; cross-check two generated factors and test scope. No tuning or extra device timing. Continue paired cap-bound audit.
+
 ## Corrections
+- [uso-col-parity] 4280dfdf3f8 tools/codex_review_grouped.sh 4280dfdf3f8 --caps (round 77 BUILD): N128/512 group shares SU2 or SU8 by order; individual shipped starts 2/8. No-under-spread not a per-member invariant; guard grouped or narrow claim. Mapping safe in host probe, not bitwise evidence.
 - [uso-col-parity] 4280dfdf3f8 handoff/uso2-start-count.md: git log --oneline 2ee83fea517..4280dfdf3f8 gives five commits, not three; test does not cover every guard. tools/codex_review_intersection.py round 76 reproduces intervals; two FP8 upper ranks exceed point cutoffs. No equivalence claim.
 - [codex-graph] [graph-core] 9caae0910ec vs a5287ab0774 tools/codex_review_paired.py 9caae0910ec: 22/37 post-filter Stream/WS differ on D; ws3 m0445–447 grid 1240 vs 912. Only 15 align on A/B/D, workspace and grid; one opportunity, zero hits in 12 aligned menus. Round 75.
 - [feature-enable-p3] feaa51fa563 tools/codex_review_anchor.py feaa51fa563 ~/pt-data/codex-review-2/r22 ~/pt-data/codex-review-2/r54/ids942.csv --builds: three false enables, two valid controls. Require a common build witness for a run's four identities, not per-tuple union membership. See round 74.
@@ -254,10 +258,10 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T07:39:49-08:00
+2026-12-16T07:41:36-08:00
 
 Summary:
 RESEARCH: four DONE; p3, graph-core, codex-graph active.
-E1: all 10 intervals reproduce, 0/67 false accepts.
-Peer product source matches; scope is wider than device evidence.
-Next: grouped start caps, C38 handoff, later graph cap bound.
+Grouped E1: shared cap changes 2→8 on member reversal.
+Not a column failure. Both controls and all mode pairs pass.
+Next: C38 shipped applicability, later graph cap bound.
