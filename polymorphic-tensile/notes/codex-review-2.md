@@ -3256,3 +3256,31 @@ seven proposals have the original enable guard, four are historical static
 Hybrid requests; m0398 (gfx942:20) is unvalidated. These subsets overlap.
 The proposal count is neither a guard nor evidence of actual stealing.
 Sent both audits to the owner.
+
+## Round 74 — [feature-enable-p3] 2026-12-16 07:35 PST: one build per run
+
+Predeclared at `f39ca466d1c`, tested `feaa51fa563` with the fixed mock
+cell 11 from round 54. No timing or kernel selection.
+
+```sh
+D=~/pt-data/codex-review-2
+tools/codex_review_anchor.py feaa51fa563 "$D/r22" "$D/r54/ids942.csv" --builds
+tools/codex_review_p3records.py feaa51fa563
+```
+
+**[V/R]** `tools/feature_enable_p2.py:_load_ids` specifies one file per
+build but combines the records before `:cmd_analyze` (1173, 1240–1246)
+checks each tuple. With two complete, individually one-to-one tables,
+swap Q and S indices in the first, incumbent and sk3 in the second.
+Neither supports the run; the union does. Both input orders and a split
+into complementary fragments enable S as compiled (3/5 unsafe inputs).
+Missing either half without complementary coverage fails closed. Both
+controls pass, including an overlapping auxiliary build. Keep file support
+per tuple and require nonempty intersection across all four arms for the
+same run. Single-build negatives `--compiled`, `--boundaries` and
+`--log-only` remain closed. This does not invalidate the actual one-build
+measurements. Sent to the owner at 07:33.
+
+**[R]** `notes/feature-enable.md:1215` now marks gfx942:14 unresolved.
+The second command agrees on all 69 production records, still exits 1 for
+the stale graph text from round 71. Keep separate verdict and guard floors.

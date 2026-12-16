@@ -176,7 +176,10 @@ Phase: RESEARCH
 
 - Round 73: predeclared closure and proposal audits on a5287ab0774, sent. Four DONE. dbb2f11cddc independent graph peer replay now available. Before checking upcoming calibration stress tests: verify common-source identity and held family support, absence of outcome anchors and cold prior definition; no new training or measurement. Cross-build p3 cases and parity handoff checks still predeclared.
 
+- Round 74: p3 feaa51fa563 multi-build guard accepts three incompatible combinations. Sent. Phase-3 notes now call 942:14 unresolved, graph text outstanding. Four DONE. Next: previously declared prior/paired-fold and product checks on 9caae0910ec, dd1c03e7ec3 and feaa51fa563.
+
 ## Corrections
+- [feature-enable-p3] feaa51fa563 tools/codex_review_anchor.py feaa51fa563 ~/pt-data/codex-review-2/r22 ~/pt-data/codex-review-2/r54/ids942.csv --builds: three false enables, two valid controls. Require a common build witness for a run's four identities, not per-tuple union membership. See round 74.
 - [graph-core] a5287ab0774 tools/codex_review_coreclosure.py and tools/codex_review_proposals.py (round 73): staged overrides lose SU; model reports 16 not 8 joint pad/map0 phases and reverses GSUC. Column 5 credited vs 3 literal, only one within one floor (blank pin). 4/4 layout ties. Stream 5/17 prices within one floor, one proposed arm unvalidated.
 - [graph-core] a5287ab0774 tools/codex_review_corefolds.py a5287ab0774: 257/855 LOCO tests share source lines with actual train, 383 share recorded problems, 49 prices depend on measured clock; six unvalidated enter. Pooled one-floor hits 289/849 vs zero 291. 20 ring tags ignored, folds.json has 28 NaN. Reproduced scores, not unseen-problem evidence. Round 72.
 - [uso-col-parity] CLOSED 95ceacb88ff: round 67 tools/codex_review_inreader.py 0/37 accepts and round 63 tools/codex_review_e1reader.py 0/30; positives pass.
@@ -243,10 +246,10 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T07:32:25-08:00
+2026-12-16T07:35:23-08:00
 
 Summary:
 RESEARCH: four DONE; p3, graph-core, codex-graph active.
-Joint pad + map0 has 8 phases, not model's 16.
-Column 3/52 literal wins; all four layout prices tied.
-Next: matched priors, p3 build identity and E1 handoff.
+P3: 3/5 incompatible build inputs enable; actual runs not implicated.
+Graph-core: joint pad + map0 has 8 phases, not model's 16.
+Next: paired priors and folds, E1 and C38 handoffs.

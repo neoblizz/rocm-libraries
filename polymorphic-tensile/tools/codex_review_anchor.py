@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_anchor.py TRUSTED_REV R22 IDS942.csv [--compiled|--boundaries|--log-only]."""
+"""Usage: codex_review_anchor.py TRUSTED_REV R22 IDS942.csv [--compiled|--boundaries|--log-only|--builds]."""
 
 import argparse
 from contextlib import redirect_stdout
@@ -93,7 +93,41 @@ def id_trials(cases, ids, path):
         yield label, *valid
 
 
-def challenge(folder, root, revision, ids, compiled=False, boundaries=False, log_only=False):
+def builds_trials(cases, ids, options, folder):
+    rows = read(ids)
+    identity = keyed([row for row in rows if row['cell'] == '11'], 'arm')
+    require(len(identity) == 4, 'cell 11 full build')
+    first, second = [folder / (stem + '.csv') for stem in ('alpha', 'beta')]
+    valid = cases[0][1:]
+    def swap(left, right):
+        before, after = identity[left,]['index'], identity[right,]['index']
+        new_index = {before: after, after: before}
+        updated = [dict(row, index=new_index.get(row['index'], row['index'])) for row in rows]
+        require(sorted(row['index'] for row in updated) == sorted(row['index'] for row in rows), 'index roster')
+        return updated
+    def tuples(frame):
+        return {tuple(row[key] for key in ('index', 'uid', 'kernel', 'name')) for row in frame}
+    expected = tuples(identity.values())
+    other = [row for row in rows if row['cell'] != '11']
+    primary = [row for row in rows if row['cell'] == '11']
+    no_steal = swap('sk4', 'sk4_ws')
+    no_static = swap('inc', 'sk3')
+    for label, left, right in [
+            ('positive', primary, other), ('positive-overlapping', rows, no_static),
+            ('complementary-fragments', primary[:2], primary[2:]),
+            ('disjoint-index-swaps', no_steal, no_static), ('reverse-index-swaps', no_static, no_steal),
+            ('single-build-no-S', no_steal, other), ('single-build-no-A', no_static, other)]:
+        joint = expected <= tuples(left) or expected <= tuples(right)
+        require(joint == label.startswith('positive'), label)
+        if not joint and not label.startswith('single-build'):
+            require(expected <= tuples(left) | tuples(right), 'not a union-only witness')
+        write_rows(first, left)
+        write_rows(second, right)
+        options.ids = [first, second]
+        yield label, *valid
+
+
+def challenge(folder, root, revision, ids, compiled=False, boundaries=False, log_only=False, builds=False):
     data = inputs(root, 942)
     run, _ = mock(folder, root, data, revision, TIMES)
     pins = build(ids, 942)[11]
@@ -119,8 +153,10 @@ def challenge(folder, root, revision, ids, compiled=False, boundaries=False, log
     if boundaries:
         options.ids = [folder / 'bindings.csv']
         cases = id_trials(cases, ids, options.ids[0])
+    elif builds:
+        cases = builds_trials(cases, ids, options, folder)
     for label, changed, log, timing, args, frame in cases:
-        require(boundaries or label == 'positive' or
+        require(boundaries or builds or label == 'positive' or
                 (changed, log, timing, args, frame) != (meta, raw, slots, command, [frozen]),
                 (label, 'no change'))
         write_rows(options.frozen, frame)
@@ -133,7 +169,7 @@ def challenge(folder, root, revision, ids, compiled=False, boundaries=False, log
             with redirect_stdout(StringIO()):
                 analyzer.cmd_analyze(options)
         except (SystemExit, ValueError) as error:
-            require(label != 'positive' and not options.out.exists(), (label, str(error)[:90]))
+            require(not label.startswith('positive') and not options.out.exists(), (label, str(error)[:90]))
             refused.append(label)
             continue
         report = keyed(csv_rows(options.out), 'arm')
@@ -148,8 +184,8 @@ def challenge(folder, root, revision, ids, compiled=False, boundaries=False, log
                           for row in report.values())
             (accepted if enabled else refused).append(label)
             continue
-        if label == 'positive':
-            if compiled or boundaries:
+        if label.startswith('positive'):
+            if compiled or boundaries or builds:
                 require(steal['identity_binding'] == 'compiled', 'unbound positive')
             require(selected and steal['guard'] == 'enable' and steal['ws_increment'] == 'shown'
                     and float(steal['ws_vs_q_mean']) == -.25, 'positive decision')
@@ -168,9 +204,10 @@ if __name__ == '__main__':
     parser.add_argument('ids', type=Path)
     parser.add_argument('--compiled', action='store_true', help='also pass the independent IDs to the peer reducer')
     parser.add_argument('--log-only', action='store_true', help='require no enable without the compiled table')
+    parser.add_argument('--builds', action='store_true', help='test per-run consistency across two compiled ID tables')
     parser.add_argument('--boundaries', action='store_true', help='mutate a private supplied ID table')
     args = parser.parse_args()
     with TemporaryDirectory() as directory:
-        require(not args.log_only or not (args.compiled or args.boundaries), 'conflicting identity requirements')
+        require(sum((args.log_only, args.compiled, args.boundaries, args.builds)) <= 1, 'conflicting identity requirements')
         raise SystemExit(challenge(Path(directory), args.root, args.revision, args.ids, args.compiled, args.boundaries,
-                                   args.log_only))
+                                   args.log_only, args.builds))
