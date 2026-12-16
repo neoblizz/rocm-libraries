@@ -21,3 +21,8 @@ gateway configured in ~/.claude/settings.json. Nothing here contains secrets.
 - Commit + push branch pt/NAME at every checkpoint (at least every ~30 min of work).
 - Research sessions do not run benchmarks; build/benchmark sessions own GPU time via gpu-lock.sh.
 - The orchestrator merges finished pt/* branches into polymorphic-tensile.
+
+## Agents and models
+- `launch.sh NAME SPEC [MODEL] [MAX_ROUNDS]` runs Claude Code; `AGENT=codex launch.sh NAME SPEC [MODEL] [MAX_ROUNDS]` runs the Codex CLI.
+- Defaults: Claude `claude-opus-5-5[1m]` with `--effort max`; Codex `gpt-6.3-astra` with `model_reasoning_effort=max`.
+- Codex rounds are fresh `codex exec` runs (the gateway rejects resumed Codex sessions); state carries over through STATUS.md, notes and git.
