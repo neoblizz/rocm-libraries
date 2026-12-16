@@ -77,3 +77,80 @@ paired observations with both recorded tolerances, the signed interval
 ties zero on hits (91 each, 4 gained and 4 lost). This is not an equivalence
 test. Keep native-panel scores distinct from the common comparison. Neither
 the studies nor different arms on one problem are independent replications.
+
+## Rounds 3–4 — admission before timing
+
+[V] `92ba39c99cd:graph/edits/codex-review-3-roof.json` froze the isolated
+roof comparison and `a89227f6512:sessions/codex-review-3/STATUS.md` flagged
+the driver, probe and exclusion issues. `9cf188e1c55:bench/gfx1201/graph_mag_id.sh:62–75`
+allowed an arbitrary DONE prefix on resume. In `565becef833` the same
+driver's `cellrun,terminal` now check completion, occupancy of the shared
+device by named processes and harness exit; the lock covers a separate
+configuration process followed by timing. That is stronger evidence, not a
+packet capture of timed launches. `bench/gfx1201/uso_timing_harness.cpp:516–617`
+validates twice then probes twice; VALID is sampled, not a bitwise test.
+`565becef833:sessions/graph-mag/STATUS.md` limits its claim accordingly and
+records setting aside the original timing files. A machine identifier added
+in `9cf188e1c55:sessions/graph-mag/STATUS.md:35` is gone at the new tip but
+was still in history. No inference of compute use from a textual hit.
+
+## Round 5 — replay the ID freeze, not the fit
+
+[V] Each arrow below passes `git merge-base --is-ancestor LEFT RIGHT`;
+`git diff --stat` shows no intervening change to the listed frozen prices.
+These are publication-order checks only; neither Git nor file timestamps
+can prove the absence of earlier launches, reads, or unreported attempts.
+
+* `9cf188e1c55` design → `d2d1e99a1d7` probes and
+  `graph/edits/graph-mag-id-frozen.json` → `565becef833` v2 timing driver;
+  no committed ID timings at this tip.
+* `168ce826162` model and `graph/codex-2/prior.{csv,json}` → `f0f097719a4`
+  gate → `e74c8632d24` local timings and remote guard → `ec576e6a2fc`
+  remote timings and `graph/codex-2/identified.{csv,json}`. No scored
+  historical output in this range. The historical labels already existed.
+
+[R] Run `OPENBLAS_NUM_THREADS=1 tools/codex_review_mag.py d2d1e99a1d7`.
+`project,disjoint` enforce the pre-spec 61-file, 1,029-triple, 398-weight
+frame, explicitly exempting only nine aggregate records. All 580 distinct
+triples from the extended 584 problems in round 2 are included (also
+checks the `rows,cols,depth` ledger). The two peer problems and all 76 ID
+problems are disjoint from history and each other even swapping M/N; no
+same-role (M,K) reuse. One (M,K)=(3072,8192) does occur as historical
+**(N,K)**. Of 39 ID indices, 23 occur in the core ledger (79/108 ID cells).
+This is index overlap, not proof of binary or UID identity.
+
+[R] `launch,frozen` reproduce all 432 percentages at six decimals from the
+four input hashes, including the actual `tools/graph_core.py` hash
+`2c6d02f0d8fd7664…` and `graph/constants-v2.json`. The field `model_commit`
+is the **parent HEAD**, not a sufficient replay pin (`tools/graph_mag_id.py:cmd_freeze`).
+`git show 9cf188e1c55:polymorphic-tensile/tools/graph_core.py | sha256sum`
+starts `85bd6a92b362d0a7`, identical to `d41ad64c59a`. It lacks the explicit
+`resident_wg` input (`d2d1e99a1d7:tools/graph_core.py:_mechanism_state`).
+Using that parent instead changes 28 calibrated and 2 prior probe-window
+prices, no primary prices. Keep the frozen file untouched; bind the replay
+to the containing tree and hashes. All probes have split 1; WGM is 1 on
+eight, 8 otherwise. Occupancy is metadata, not observed concurrency.
+
+[R] `roof,level,derivative,report`: with common operand weights, the isolated
+contrast at r=1 is +31.948798%, not +25%. At priors the two camping-only
+formulas differ by >1e−6 pp on 494/602 historical removal rows (median
+absolute difference .53816 pp; largest +14.49798 pp, `m2358af064b`). This
+is a **description** discrepancy, not a change to prices or GPU measurements.
+
+For `r=rho/rho0`, `f=I0/(I0+iters)`, `x=kappa_camp*f*imbalance`, let
+`a(z)=z^4/(1+z^4)` and `g=a(r*(1+x))*x/(1+x)`. The camping log-level
+gradient in log parameters `(kappa_camp,rho0,I0)` is
+`(g, a(r)-a(r*(1+x)), g*(1-f))`. Subtract base from edited. The last
+column is proportional to the first within a fixed iteration count (all
+28 historical groups have rank ≤2). On the ID design, maximum discrepancy
+vs centered differences at step 1e−5 is 4.36e−11 or less. Primary, 101/108
+moving, rank three at tolerance 1e−10:
+
+| Constants | Singular values | Condition number |
+|---|---|---:|
+| priors | 1.49702, .65888, .14764 | 10.14 |
+| phase-1 calibration | 1.03895, .47664, .00503 | 206.72 |
+
+[D] Numerical rank doesn't establish a resolved phase decay. Near the old
+upper bound `I0=8192`, `1-f` is small. Compare sensitivity to observed
+noise and report bounds, not just a count of nonconstant prices.

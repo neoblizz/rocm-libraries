@@ -20,6 +20,12 @@
     "latency_pct": null,
     "reason": "Display must agree with the existing model; no kernel or execution change."
   },
-  "measured_delta": null,
-  "evidence": ["d41ad64c59a:graph/graph-v2.json:perf:CHANNEL_CAMPING->TIME,perf:WG_SPAN_PENALTY->TIME", "d41ad64c59a:tools/graph_core.py:phi,roof_log,log_cost,time_terms"]
+  "measured_delta": {
+    "kind": "CPU equation replay, no GPU timing",
+    "display_change_pp": 6.94879820021155,
+    "compiled_change_pp": 0,
+    "historical_camping_only": {"rows": 602, "changed_above_1e-6_pp": 494, "median_abs_change_pp": 0.53815967656665},
+    "latency_pct": null
+  },
+  "evidence": ["d41ad64c59a:graph/graph-v2.json:perf:CHANNEL_CAMPING->TIME,perf:WG_SPAN_PENALTY->TIME", "d41ad64c59a:tools/graph_core.py:phi,roof_log,log_cost,time_terms", "tools/codex_review_mag.py:roof", "notes/codex-review-3.md:Round 5"]
 }
