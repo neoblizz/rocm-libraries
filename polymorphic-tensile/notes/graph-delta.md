@@ -3,6 +3,13 @@
 Session `graph-delta`, branch `pt/graph-delta`, round 2 (spec revised 2026-12-15 22:16).
 Labels: `[V]` verified from source, `[M]` measured here or in a cited note, `[H]` hypothesis.
 
+> **Later corrections (session uso-column-mode, `notes/uso-column-mode.md` §0 and §4).** 18/23, not
+> 22/23, within the floor. Only 135 of 175 ordinary flips keep the global start count (28 grow,
+> 12 shrink). `tools/graph_delta.py:462` defaults a missing `su_stride` to 0, so 483 of the 550
+> rows have unreliable stride shifts. 4096/512/4096 idx 10555 is not parity evidence: re-measured,
+> it is a consistent +3.2% loss under mapping 0. The mapping-0 flip is not loss-free at 512 tokens:
+> it is +3% to +12% on 3 of 5 idx-10555 pins.
+
 ## The one-paragraph answer
 
 The parameter that recovers StaggerU's performance inside the same kernel is **`StaggerUMapping`**,
