@@ -478,10 +478,139 @@ gfx1201 does not currently ship — but which gfx942 Stream-K work (case study 2
 
 ---
 
-## Open — Q4 (perf), Q5 (combined policy)
+## Q4 — What USO costs on gfx1201
 
-In progress. Established by prior phases: removing StaggerU costs 7-20% on small-batch shapes,
-recoverable via selection (`su0-retune.md`). Since USO's only effective action on gfx1201 is the
-StaggerU clamp (it refuses nothing — measured above), **USO's performance cost on gfx1201 should be
-exactly the SU=0 cost**, which makes the su0-retune compensation work directly reusable. Measuring
-that equivalence is the remaining task.
+`bench/gfx1201/uso_perf_ab.sh` + `analyze_uso_perf.py`. Same binary, same library, same shipped
+logic — the only difference between arms is `--uniform_summation_order off|on`. 8 LLM projection
+shapes × 6 token counts × 3 repeats, f16 TN, **ABBA interleaved** (`off, on, on, off`) so the two
+arms sit symmetrically about each cell's midpoint and monotonic drift cancels. Timing is
+`--adaptive`, which samples until the mean's relative standard error converges and reports a
+convergence status.
+
+**The noise floor is measured, not assumed:** each cell also runs two *extra* OFF measurements
+(`N1`, `N2`) through the same interleaving, and `|N1−N2|` is that cell's floor. Median floor:
+**0.80%**. Cells whose own floor exceeded 5%, and runs the adaptive timer reported as
+non-converged, are dropped rather than averaged in — 87 of 144 cells survived. That attrition is
+itself a result: WSL has no clock pinning, and the small-token shapes are intrinsically hard to
+measure here.
+
+Positive = USO is slower. `bench/gfx1201/results/uso_perf_cells.csv`. `[M]`
+
+| tokens | n | geomean | median | worst | best |
+|---|---|---|---|---|---|
+| 1 | 9 | **−2.88%** | −0.18% | +1.58% | −19.81% |
+| 16 | 12 | **+9.45%** | +5.07% | +37.24% | −0.29% |
+| **128** | 15 | **+24.06%** | +18.85% | **+65.51%** | −1.38% |
+| 512 | 16 | **+4.09%** | +4.48% | +12.94% | −1.63% |
+| 2048 | 18 | **+0.56%** | −0.07% | +10.51% | −2.12% |
+| 8192 | 17 | **+1.01%** | +0.31% | +7.56% | −0.72% |
+| **all** | 87 | **+5.87%** | +0.82% | +65.51% | −19.81% |
+
+Worst individual cells are all at 128 tokens: `qwen2.5-7b-down` **+65.5%** and **+62.7%** (two
+repeats, floors 1.1% and 3.6%), `llama3-8b-gateup` **+46.7%** and **+42.2%**.
+
+**The cost is strongly non-monotonic in token count**, peaking at 128 and falling to roughly the
+noise floor by 2048. At 1 token it is zero or slightly negative — that shape takes the skinny
+`wvSplitK` path, which carries no stagger for USO to remove.
+
+### Cross-check against su0-retune `[M]`
+
+The control experiment showed USO ≡ "StaggerU removed" *numerically*. The perf data says the same
+thing *independently*: this session's overall geomean is **+5.87%**, against `su0-retune.md`'s
+**+6.81%** (two-library fairpair) and **+7.92%** (same binary, `TENSILE_DISABLE_STAGGERU=1`) on its
+LLM set. Three measurements, three different mechanisms — a runtime matmul-descriptor flag, an
+environment lever, and a rebuilt library with converted logic files — agreeing to about one point.
+
+The per-bucket shapes also agree, with one divergence worth stating rather than smoothing over:
+
+| tokens | this session (USO flag) | su0-retune (two-library) | su0-retune (env lever) |
+|---|---|---|---|
+| 16 | +9.45% | +14.77% | +16.95% |
+| 128 | **+24.06%** | **+14.18%** | **+19.97%** |
+| 512 | +4.09% | +8.50% | +6.84% |
+| 2048 | +0.56% | +0.01% | −0.33% |
+| 8192 | +1.01% | +0.64% | +1.40% |
+
+Same shape, same sign everywhere, same collapse to ~0 by 2048. The 128-token bucket is the one
+where they differ most (+24% vs +14%), which is also the bucket with the largest spread in both
+studies. Different shape sets and timing methods; not reconciled here.
+
+---
+
+## Q5 — The combined policy
+
+### The finding the policy rests on
+
+Putting Q2 and Q4 side by side gives the result this phase was really looking for:
+
+| tokens | solutions breaking equivalence without USO | USO cost (geomean) |
+|---|---|---|
+| 1 | 0 / 60 | −2.9% |
+| 16 | 0 / 60 | **+9.5%** |
+| 32, 64 | 0 / 60 | — |
+| **128** | **43 / 60** | **+24.1%** |
+| 256 | 60 / 60 | — |
+| 512 | 60 / 60 | +4.1% |
+| 2048 | (all) | +0.6% |
+| 8192 | (all) | +1.0% |
+
+**USO is most expensive exactly where it buys nothing, and nearly free exactly where it is
+indispensable.** Below 128 tokens gfx1201 is already row- and column-uniform — origami issues no
+stagger at all (condition 8: `out_staggerU ≤ 2`) — yet turning the mode on still costs up to 9.5%
+geomean and 37% worst-case, because the clamp also suppresses staggers that *were* helping
+performance on shapes where they were harmless. From 512 tokens up the defect is universal and the
+mode costs 0.6–4%.
+
+The crossover at 128 tokens is the worst of both: the defect has just appeared (on 43 of 60
+solutions) and the cost is at its maximum (+24% geomean, +65% worst).
+
+### Proposed policy
+
+1. **Do not enable USO globally, and do not remove StaggerU from the shipped gfx1201 logic.** Both
+   are the same intervention (control experiment), and both pay the full ~5.9% geomean — including
+   ~9.5% on the small-token shapes that never needed it. The case-study-1 framing of "remove
+   StaggerU from the RDNA libraries" is, on this evidence, the more expensive way to get a property
+   that a per-GEMM runtime flag already provides.
+
+2. **Enable USO per-GEMM, from the predictor, not from a global switch.** The mode is a
+   matmul-descriptor attribute (`HIPBLASLT_MATMUL_DESC_UNIFORM_SUMMATION_ORDER_EXT`), so a framework
+   can set it per call. The closed-form rule from Q3 decides when it is needed with no benchmarking:
+
+   > needed ⟺ origami would issue a stagger (its 8 conditions) **and** the resolved
+   > `StaggerUMapping` picks the axis the caller cares about **and** that axis spans ≥ 2 macro-tiles.
+
+   For a PyTorch `nn.Linear` (TN, token axis = hipBLASLt N) this reduces, on the measured data, to
+   roughly *tokens ≥ 128*. Below that, leave it off and keep the performance.
+
+3. **Spend the retuning effort on the 128–512 token band only.** That is where the cost
+   concentrates (+24% and +4.1%) and where it is also recoverable: `su0-retune.md` Task 3 showed the
+   SU0 loss is a *selection* problem, not a kernel problem, and that re-selecting among existing
+   solutions recovers most of it. Because USO refuses nothing on gfx1201 (measured), **the whole
+   solution space stays available to that compensation** — the su0-retune compensation candidates
+   can be reused unchanged under USO, which is the cheapest possible version of this work.
+
+4. **Do not use USO as a determinism story beyond what it claims.** It is within-run uniformity, not
+   run-to-run determinism (`hipblaslt.h:442`), and gfx1201 was already run-to-run deterministic with
+   the stagger on (`su0-retune.md` E1(a)). The honest claim upstream is row/column equivalence.
+
+### What this means for case study 1
+
+The premise of case study 1 — "remove StaggerU from the RDNA libraries for deterministic RL" — is
+answered, but not in the way it was posed. The property wanted already has a supported
+implementation; the work is not to remove a parameter from the logic files but to decide, per call,
+when to ask for it, and to retune the narrow band where asking is expensive. The analytical model
+(Q3) does the deciding, and `shared/origami` already contains the function it extends.
+
+### Residual gaps, stated plainly
+
+- **fp8 / int8 / mixed-precision strata are unmeasured for numerics.** The harness encodes f16/bf16
+  only; 262 of 550 benchset rows are expressible by `hipblaslt-bench`'s unambiguous dtype mapping
+  and the rest are the mixed fp8 codes `su0-retune.md` also declined to guess at.
+  `bench/gfx1201/uso_gate_coverage.py` covers the *gate* question for the expressible strata.
+- **57 of 144 perf cells were dropped** for non-convergence or an in-cell noise floor above 5%,
+  concentrated at small token counts. The surviving per-bucket n (9-18) is adequate for the shape of
+  the curve but not for a tight per-shape claim.
+- **The 128-token cost divergence from su0-retune** (+24% vs +14%) is unreconciled.
+- Two shape-grid cells (`llama3-70b-q-t4096`, `qwen2.5-7b-down-t4096`) were not run.
+- The policy in this section is a **proposal argued from the measurements**, not a validated
+  configuration: no USO-gated library or framework integration was built or benchmarked end to end.
