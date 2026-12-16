@@ -1,0 +1,41 @@
+{
+ "schema": "polymorphic-tensile/graph-edit-frozen/1",
+ "session": "graph-mag",
+ "what": "the 12 option_b evaluation rows priced with the split constants fitted on the split cells only (notes 5.6, amendment S3); frozen before scoring",
+ "model": "E0",
+ "constants": {
+  "anchored": {
+   "split_wg_cost": 0.05510469788583203,
+   "launch_us": 2.0544132343414956e-30,
+   "reduce_eff": 0.37341821088332894
+  },
+  "structure": {
+   "split_wg_cost": 0.05634284188226399,
+   "launch_us": 7.711979334701233e-28,
+   "reduce_eff": 0.37542163336395384
+  }
+ },
+ "inputs": {
+  "split_constants": {
+   "path": "graph/graph-mag-split-constants.json",
+   "sha256": "1ebeb3c07cbc97fbe5eec6af4c3914cbf473c366a087b070a4014f8d6d942e1a"
+  },
+  "section2_folds": {
+   "path": "graph/eval/graph-mag-predictions.json",
+   "sha256": "d6050caf81912a9b15d9c675c9fa69efe5e7a516549b287a2db9542fa2a87a7c"
+  },
+  "graph_core": {
+   "path": "tools/graph_core.py",
+   "sha256": "61c1f1ba0f7abad7347a42c94328b5e57d371c35d326a90832730c0ceffcb8d9"
+  },
+  "graph_mag_split": {
+   "path": "tools/graph_mag_split.py",
+   "sha256": "c30782514f5252f8e81c578c60d43f723eca75a682fcc4d0d7f106af2b6bf0df"
+  }
+ },
+ "predictions": {
+  "path": "graph/eval/graph-mag-split-heldout.csv",
+  "sha256": "bd855da7f4aaab7419cc6eda467b2d60ec02b24096a00326be740b01f5bc0638"
+ },
+ "model_commit_parent": "6a80d3a64f0c96de4614b90882845f3893eb3eb4"
+}
