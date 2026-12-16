@@ -78,6 +78,7 @@ def unbundle(path, arch, work):
 def validate_solution(arch, root, work, raw, pin, frozen, binding, actual):
     cell, arm = pin['cell'], pin['arm']
     tag = (arch, cell, arm)
+    require(raw['customKernel']['name'] == raw['kernelName'], (tag, 'custom kernel identity'))
     local = int(binding[arm + '_built_index'])
     require(raw['libraryLogicIndex'] == local and raw['name'].replace('_K1_', '_') == pin['name'].replace('_K1_', '_'),
             (tag, 'solution identity'))
@@ -106,6 +107,53 @@ def validate_solution(arch, root, work, raw, pin, frozen, binding, actual):
                 occupancy=info['CUOccupancy'], code_sha=sha256(reference).hexdigest())
 
 
+def changed(left, right):
+    return (left.keys() ^ right.keys()) | {key for key in left.keys() & right.keys() if left[key] != right[key]}
+
+
+def arguments(before, after, removed, added, tag):
+    left, right = (row['customKernel']['args'] for row in (before, after))
+    require([arg['semantic'] for arg in left if arg not in right] == removed and
+            [arg['semantic'] for arg in right if arg not in left] == added, (tag, 'argument delta'))
+    require([arg for arg in left if arg in right] == [arg for arg in right if arg in left], (tag, 'argument order'))
+
+
+def closure(arch, cell, entries):
+    tag = (arch, cell)
+    incumbent, static, queue, steal = (entries[str(cell), arm] for arm in ARMS)
+    identity = {'index', 'solutionUid', 'libraryLogicIndex', 'name', 'kernelName', 'customKernel'}
+    schedule = identity | {'internalArgsSupport', 'sizeMapping'}
+    require(changed(queue, steal) == identity and changed(queue['customKernel'], steal['customKernel']) == {'name'},
+            (tag, 'queue vs stealing'))
+    require(changed(static, queue) == schedule and changed(static['sizeMapping'], queue['sizeMapping']) ==
+            {'workAssignment'} and changed(static['internalArgsSupport'], queue['internalArgsSupport']) ==
+            {'arrivalFixup', 'dynamicUnevenParts', 'perTileExtraIters'} and
+            changed(static['customKernel'], queue['customKernel']) == {'name', 'args'}, (tag, 'static vs dynamic'))
+    arguments(static, queue, ['MagicNumberItersPerTile', 'MagicShiftItersPerTile', 'SKItersPerWG', 'SKTilesAndSplit'],
+              ['TotalItems', 'SKTiles', 'SKSplit', 'SKItersPerWI'], tag)
+    require(incumbent['hardwarePredicate'] == static['hardwarePredicate'], (tag, 'hardware'))
+    if arch == 950:
+        require(changed(incumbent, static) == schedule | {'taskPredicate', 'problemPredicate'} and
+                changed(incumbent['internalArgsSupport'], static['internalArgsSupport']) == {'gsu', 'perTileExtraIters'}
+                and changed(incumbent['sizeMapping'], static['sizeMapping']) ==
+                {'globalAccumulation', 'globalSplitU', 'tileProcessingStrategy'}, (tag, 'incumbent vs static'))
+        require([entry['sizeMapping']['globalAccumulation'] for entry in (incumbent, static)] == [2, 4], tag)
+        require(incumbent['taskPredicate'] == dict(type='And', value=[dict(type='WorkspaceCheck'),
+                                                                      dict(type='LaunchLimits')]) and
+                static['taskPredicate'] == dict(type='WorkspaceCheck'), (tag, 'task'))
+        previous = incumbent['problemPredicate']['value']
+        drops = ['WorkgroupNumberCheck', 'GlobalSplitUCheckMinK']
+        require([item['type'] for item in previous if item['type'] in drops] == drops and
+                static['problemPredicate'] == dict(type='And', value=[item for item in previous
+                                                                      if item['type'] not in drops]), (tag, 'problem'))
+        require(changed(incumbent['customKernel'], static['customKernel']) == {'name', 'args', 'grid'} and
+                incumbent['customKernel']['grid'] == ['TilesXYBatchGSU', 'One', 'One'] and
+                static['customKernel']['grid'] == ['PersistentWithBatch', 'One', 'One'], (tag, 'grid'))
+        arguments(incumbent, static, [], ['AddressWorkspace', 'AddressFlags', 'ItersPerTile',
+                                        'MagicNumberItersPerTile', 'MagicShiftItersPerTile', 'SKItersPerWG',
+                                        'SKGrid', 'SKTilesAndSplit'], tag)
+
+
 def verify(root, folder, arch, work):
     report = root / 'replay/report.csv'
     check_snapshot(root / 'panel', report)
@@ -120,7 +168,7 @@ def verify(root, folder, arch, work):
     require(set(uid_map.values()) == set(range(total)) and len(uid_map) == total, 'UID map coverage')
     require({name + '.co' for name in index_map.values()} == {path.name for path in folder.glob('TensileLibrary_*.co')},
             'code object coverage')
-    results = []
+    results, entries = [], {}
     for base, bundle in sorted(index_map.items()):
         library = read(folder / (bundle + '.dat.zlib'))
         raw_rows = library['solutions']
@@ -141,12 +189,15 @@ def verify(root, folder, arch, work):
             require(uid_map.pop(raw['solutionUid']) == raw['index'], 'UID map mismatch')
             result = validate_solution(arch, root, work, raw, pin, frozen[pin['cell'],], binding, actual[pin['symbol']])
             results.append(result)
+            entries[pin['cell'], pin['arm']] = raw
         require(exact == required, ('unexpected dispatch', exact, required))
     require(not pins and not uid_map and len(results) == total, 'incomplete bindings')
     print(arch, 'bundles', len(index_map), 'UID/index and machine-code matches', total)
     by_arm = keyed(results, 'cell', 'arm')
     for cell in CELLS[arch]:
+        closure(arch, cell, entries)
         print(arch, cell, 'indices', *(by_arm[str(cell), arm]['index'] for arm in ARMS))
+    print(arch, 'verified static-to-queue ABI and queue-to-steal identity-only host changes', len(CELLS[arch]))
     return results
 
 

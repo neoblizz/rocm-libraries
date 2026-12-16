@@ -75,6 +75,8 @@ Phase: RESEARCH
 - Before real-fixture audit: check 942:11 actual summary and validation against source/built identifiers, units, allclose lattice, CPU rate and workspace. Predeclare same-count defenses: coherent but wrong selected/final, mismatched Q/S listing, unknown or colliding UID, impossible allclose (.055, .5), illegal strides/rotation/swizzle, failure on stderr and wrong CPU units. Check actual 38's swizzle token separately. Require a valid positive.
 - Round 30: cell 11 committed fixture 9/9 rows, four validation passes and Q/S path summaries confirmed. 38 GPU K contrasts reported but raw not yet reviewed. New --protocol 14/18 faults enable. No steering.
 - Before the next build audit: diff compiled task, hardware, problem, capabilities and schedule fields by arm. Predict Q and S have equal exposed host fields except identity, since the transferable work edge is in code. Check actual byte matches, hardware fallback and UID scope. Trace the worker/queue decoding on a capped fingerprint; reject missing per-call binding and distinguish a logical rank from a physical XCD observation.
+- Round 31: gfx950 40 main bodies, 10/10 Q→S identity-only metadata changes. Capped fingerprint rank is logical, not a physical XCD observation. Still no local phase 3 run archive. No steering.
+- Before panel replay: require fixed 942:3/6/8/11/12/14/15/19/20/22/26/38/41/42 and 950:2/5/8/9/10/11/25/26/28/30, separately identified supersession for complex 6/20. For 38 check K=256/512/1024/65536 pre/post source 603, layout, status, units, UID/index and all four arms, not a USO claim. Require discovery, probes, actual kernel, geometry, split, workspace, validation lattice and complete ordered blocks. Recompute mean and min-call, same-arm nulls, signs, floors and S/Q separately from S/A. For synthetic 111 check cap vs forced grid, 304 whole tiles and expected rounds 38/32,38/26,19/19; require a separate successful claim witness.
 
 ## Corrections
 - [feature-enable-p3] 468838684b5: round 30 dynamic --protocol enables 14/18 synthetic faults. Includes UID zero/overflow, missing swizzle verification, impossible allclose, wrong CPU units and internally paired but wrong grid. Actual 11 fixture passes separate tools/codex_review_fe3log.py; not evidence of useful transfers.
@@ -104,16 +106,16 @@ Phase: RESEARCH
 - [polymorphic-tensile] 0327e72904d, notes/README.md:9–16 and notes/graph-delta.md:33. Run round 1 evidence and policy commands. At most 18/23 not 22/23 pass the map0 ceiling. 16/168 OFF break neither axis. −1.54% projected over 167, not measured. Five repairs +3.761% vs OFF. Treat historical substitution as a baseline only.
 
 ## Next
-Check host decomposition, merged evidence and refreshed target tips each round.
+Prepare fail-closed independent raw replays. Refresh tips each round, then recheck every terminal tip.
 
 ## Blockers
 None.
 
 ## Last-updated
-2026-12-16T05:32:01-08:00
+2026-12-16T05:34:52-08:00
 
 Summary:
 RESEARCH: two targets DONE; phase 3 BENCH at 468838684b5.
-Cell 11 actual Q/S summaries and all four validations pass.
-14/18 new synthetic controls enable; 38 raw not seen yet.
-Next: built closure and measured transfer evidence.
+gfx950 10/10 Q→S metadata pairs differ only by identity.
+Cell 11 logical rank ≠ physical placement or valid steals.
+Next: audit original phase 3 logs and paired statistics.

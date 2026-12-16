@@ -1400,3 +1400,44 @@ consistency but not all these constraints. In particular removing `--swizzleA`
 from **38** does not change `problem_from_args` at all. Confirm the actual
 `swizzle_a` column before attributing its pass to the layout repair. These
 mock weaknesses do **not** invalidate the actual 11 fixture.
+
+## Round 31 — [feature-enable-p3] what the library and queue index certify
+
+Predeclared at `592cc3e2fcb`; target `468838684b5`. **[R/V]** Rerun the
+first command of round 27 with the expanded
+`tools/codex_review_library.py:closure,arguments`: 40/40 main kernels still
+match, **10/10** compiled gfx950 quadruples have the following exact changes.
+Hardware predicate unchanged at every transition. No evidence yet about a
+remote installation.
+
+* Incumbent → SK3: GSU 1/2/6 (6/3/1 cells) → 0, accumulation code 2 → 4,
+  tile processing None → StreamK. GSU support off, per-tile extra iterations
+  on. Grid `TilesXYBatchGSU` → `PersistentWithBatch`, eight additional
+  argument semantics (two addresses and six scheduler fields). Task keeps
+  `WorkspaceCheck`, loses `LaunchLimits`; problem drops only
+  `WorkgroupNumberCheck` and `GlobalSplitUCheckMinK`. This matches the
+  persistent exclusions at `P/Contractions.py:577–581,700–706,786–788`;
+  do not assume the incumbent predicates attest to the new grid.
+* SK3 → Q: only size-mapping change is `workAssignment`; per-tile extra
+  iteration support off, arrival fixup and dynamic uneven parts on. Four
+  scheduler arguments replaced by `TotalItems, SKTiles, SKSplit, SKItersPerWI`.
+* Q → S: **identity only** in the decoded host records (indices, UID, names,
+  custom kernel name). Identical arguments, task, problem, capabilities,
+  grid and size mapping. A dynamic summary without the bound UID, index
+  and actual code symbol does not distinguish them. The added neighbor
+  atomic is in the code, not a different host packet schema.
+
+**[V/D] Fingerprint rank.** For the synthetic case using 942:11, the pin
+is WGMXCC1, PXCCM0. Absent fixed overrides, WGMXCC defaults to 1
+(`T/src/ContractionSolution.cpp:1562–1583`), bypassing the prologue remap.
+In `r22/replay/942_11_sk4_ws.s:628–639,1391,1413–1416,1443–1493` the saved
+rank gives home `rank mod 8`; the wrapped next queue returns `8*old+q`;
+only an item **below** TotalItems survives. No contiguous renumbering for
+this pin (`P/Components/StreamK.py:_contiguousQueueItem`). The special raw
+snapshot under `P/KernelWriterAssembly.py:4528–4533` and
+`P/Components/WorkAssignment.py:441–537` is not needed here. Thus at
+G=14/15/16 the last two/last one/no queues have one instead of two home
+workers. This is **logical** workgroup incidence. Neither the modulo nor the
+rank comments give a physical XCD trace or count any successful transfer.
+See round 24 for two arrival orders with the same rounds but different
+valid-claim counts.
