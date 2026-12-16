@@ -42,6 +42,9 @@ def predict():
                                                            for value in (panel, ratio, panel * ratio)))
         print(f'  shifted tiles {shifted}, extra regions in union {extra}, '
               f'union panel/on {100 * extra * (PERIOD // 2) / total:+.4f}%')
+        for granularity in (64, 128, 256):
+            counts = [len({offset // granularity for offset in layout}) for layout in (dense, strip)]
+            print(f'  {granularity}B aligned chunks per A wave: {counts[0]} -> {counts[1]}')
 
 
 def stage():

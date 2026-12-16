@@ -486,3 +486,23 @@ a cold-cache test.
   repacks A from dense into working A each iteration. The standalone and combined
   copy tasks use 16 iterations/section on q128, 6 on the others. Each worker
   must match the general-fill API outputs again before it can time anything.
+
+**[D/H] Granularity sensitivity before timing (review round 30).** Counting distinct
+aligned chunks covering the 32 vectors, not the number of class hits, `strips.py:predict`
+gives 8→8 at 64 bytes everywhere, 4→4 at 128 bytes except gate512 (8→4), and
+4→2 at 256 bytes except gate512 (8→2). Thus even though the new addresses are
+contiguous, fewer physical requests do **not** follow. At a 128-byte granularity
+the simple chunk-count hypothesis forecasts no savings for gate128. The frozen
+class-service model above is a separate hypothesis; no counter evidence selects it.
+
+**[M] Correctness, 02:22 PST, December 16, 2026.** Same local environment and lock
+checks as above. `strip.sh verify` at `0a95f345909` ran 32 new hipBLASLt calls with
+the three strip objects. Same UID, zero workspace and actual off packet on each
+shape. All row and column mismatch counts **0** on both prefills. Integer oracle,
+finite outputs, and independent CPU/GPU packs (including poison gaps) passed.
+`strip_replay.py:read_evidence` compared all **81,788,928 FP16 words** against the
+original dense USO buffers, including the nonreplicated fill, without a difference.
+Then the **160** module replay launches (five arms × four fills × two prefills ×
+four problems) matched their respective hipBLASLt buffers byte for byte. This
+includes reproducing the stagger-on **row failures**; uniformity is not being
+inferred from hashes. Device timing was still disabled for these checks.
