@@ -222,3 +222,29 @@ repeatable, even A. This is evidence of column differences, not run-to-run
 randomness. Four real-gate mutation suites passed before timing, including
 both coordinated hash substitutions (`tools/col_transpose/test_checks.py:
 test_exact_cannot_be_replicated_columns`).
+
+## Reusable graph rule [D, H]
+
+`graph/patterns/col-transpose-issue-lag.json` is a `recovery-pattern/1`
+catalogue entry, **not** a new canonical price or a policy change. Graph-core
+reserves priced entries for its own schema (`ba543d92523:polymorphic-tensile/
+tools/graph_core.py:load_patterns,pattern_lookup`). Remove the y-dependent
+start to require column uniformity. Where the eight x tiles cannot replace
+the original starts, first recognize that the private permutation already
+exists as WGM1; then compensate the doubled B request count with a half
+interval. This substitutes **time separation**, not the number of starts.
+
+`python3 -B tools/col_transpose/pattern.py [CELL.json]` takes the pattern's
+`regime.equals` fields plus integer M, N, K. It derives the fanout from
+actual load counts, checks full tiles, the **halving** clamp, the window
+and the capacity gate, calls the frozen `forecast.py:compensation`, and
+prices A, E, P for that geometry without reading measured deltas. The
+catalogue deliberately narrows the general forecast to a 128² profile.
+One extra eligibility check matters outside the panel: `K/DU=40` gives
+`floor(40/4)=10` but SU_eff=8, so the lost-start premise fails. The
+standalone check rejects that case and the kv2048 geometry, reproduces
+the kv8192 prices, and recognizes a synthetic N=16384 shape. The latter
+is a CPU structural test only. Neither it nor a shape match asserts host
+eligibility or device performance. `enable` is always false. Reviewer
+round 154a (`88727d31db6:polymorphic-tensile/notes/codex-review-2.md:5660`)
+also reproduced the host guard and 0/43 admitted synthetic corruptions.
