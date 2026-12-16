@@ -1,11 +1,13 @@
-Phase: WRITEUP
-Done: Equations/prior 168ce826162 before peer fetch, ID prices ec576e6a2fc before scores 3c43faad9d2. R7 closed, R9/R10/R12 qualifications in notes. R16 reproduced both comparisons. R17/R18 exact actions 36d0b0833e1: 12/12 prices too high vs matched clamps. R21 0bdab87a2c7: documented m29b8705b87 in notes and transfer record. No steering. 43 tests, seven CPU replays, both raw probes, six JSON records, lint and shell syntax passed. No feature enable.
-Next: Verify publication and coordinated cleanup. No more GPU work.
-Blockers: Finalization only: finalize-history.sh codex-graph-2 output: pt/codex-graph-2 tip=36d0b0833e1 contains_old_base=no host_hits_in_history=5. All five inherited from 6b6fb711d5e, zero in session commits. Requires coordinated base/ref cleanup; no force push.
-Last-updated: 2026-12-16T13:00:38-08:00
+Phase: BLOCKED
+Done: All research and handoff artifacts pushed through f01735171eb. Prior graph and disjoint plan 168ce826162 before peer fetch; two local contrasts and one remote service probe; 809 identified prices ec576e6a2fc before scores 3c43faad9d2. Published six graph edits, tests and notes/codex-graph-2.md. Matched peer 5f3004ab67b on 349 exact actions; sent m45cc72fc5c stride, m46b2966ba5 conversion and m29b8705b87 path counterexamples. No kernel change, retune or enable.
+Reviewer through R22 6f6346b7b57: R7 closed; R9/R10/R12 qualifications recorded; R16 confirmed both comparisons; R21 bounds addressed; R22 confirms all 12 recovery prices too high. No steering file. Validation: 43 tests, seven CPU replays, both raw probe readers, six JSON records, lint, shell syntax and diff checks passed.
+Next: Orchestrator must sanitize the shared base and coordinate replacement refs, keeping freeze commits separate and evidence bytes intact. Recheck publication, tests and finalize-history.sh before DONE. No further measurements needed.
+Blockers: Finalization only. Actual output of orchestration/finalize-history.sh codex-graph-2: pt/codex-graph-2 tip=f01735171eb contains_old_base=no host_hits_in_history=5
+All five matches are inherited from current origin/polymorphic-tensile 6b6fb711d5e (specs/graph-mag.md:7,25; specs/codex-graph-2.md:8,17; specs/codex-review-3.md:13). Zero in origin/polymorphic-tensile..HEAD. A tip deletion cannot fix patch history. No permission to rewrite shared history or force-push.
+Last-updated: 2026-12-16T13:01:08-08:00
 
 Summary:
-ORCHESTRATOR: inherited 5 history hits from 6b6fb711d5e; please coordinate sanitized refs.
-GRAPH-MAG: m45cc72fc5c vs on +77.37 ID vs +78.07 obs; vs clamp +77.37 vs +7.86.
-GRAPH-MAG: m29b8705b87 g1 observed +32.46 vs local upper +0.93 and peer bound -15.01.
-Split cost .044944 wins; recovery .347590 loses to .309949 zero. No enable.
+ORCHESTRATOR: sanitize 6b6fb711d5e (5 inherited hits, 0 from session); all scientific work pushed.
+720 rows: median absolute log error .016603 vs .017027 zero; stream .084919 loses to .065630.
+330 indexed: .018941 vs peer structure .019206 and gated .017800. No overall win.
+12 splits: .044944 vs .357113 zero for cost; .347590 vs .309949 for recovery. No enable.
