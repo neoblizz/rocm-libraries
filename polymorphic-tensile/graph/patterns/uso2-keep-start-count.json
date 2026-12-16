@@ -1,0 +1,38 @@
+{
+ "schema": "recovery-pattern/1",
+ "id": "uso2-rewire-stagger-driver=>keep-start-count",
+ "session": "uso-col-parity",
+ "arch": "gfx1201",
+ "status": "predicted; measured recovery pending",
+ "trigger": {
+  "op": "rewire_edge",
+  "edge": "StaggerUMapping -> K_START_SPREAD.driver",
+  "from": "WorkGroup1",
+  "to": "WorkGroup0",
+  "cause": "USO column clause (uso=2): the K order may depend on the M tile only"
+ },
+ "side_effect": "K_START_SPREAD moves from min(SU_eff, tiles1) to min(SU_eff, tiles0)",
+ "compensation": [
+  {
+   "op": "modify_node",
+   "node": "StaggerU",
+   "value": "ceil_pow2(S_ship)",
+   "guard": "S_ship >= 2 and ceil_pow2(S_ship) < S_col"
+  }
+ ],
+ "expected_recovery": "the over-class share of the rewire cost: E1/OFF within the A/A floor where H-S holds (fp8 kv-512: from +1.1..+1.7%; pin 10555@512: from +3.2..+11.8%)",
+ "measured_recovery": null,
+ "costs": {
+  "device": "none: same kernel, same code path, one different internal-arg byte",
+  "packing": "none",
+  "memory": "none",
+  "host": "one calculateGrid and a <= 7-step clamp loop in calculateAutoStaggerU (already called per launch)",
+  "lost_gains": "where extra starts helped (pin 10614 kv512: COL -28.9%), E1 gives that back (predicted)"
+ },
+ "regime": "see graph/edits/uso-col-parity-e1-keep-start-count.json regime",
+ "not_recoverable_by_this_pattern": "under class (S_col < S_ship), e.g. 10132 kv2048/kv8192: needs an add_node (e.g. a two-phase K walk in the kernel; notes/uso-col-parity.md section 5)",
+ "handoff": {
+  "branch": "pt/handoff-uso2-start-count (to be created after measurement)",
+  "note": "polymorphic-tensile/handoff/uso2-start-count.md"
+ }
+}
