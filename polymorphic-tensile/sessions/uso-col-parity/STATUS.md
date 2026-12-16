@@ -1,6 +1,6 @@
 # STATUS: uso-col-parity
 
-Phase: BENCH
+Phase: WRITEUP
 
 ## Done
 - Read spec, project notes (uso-column-mode, uso-fp8-r2 §6, graph-delta, codex-remap-r2), reviewer `pt/codex-review-2` rounds 15 and 17.
@@ -13,21 +13,26 @@ Phase: BENCH
 - Task 4 done (`989bc3fea55`): reviewer `codex_review_repeats --boundaries` 0 failed (10 at base), `codex_review_slots` 0 malformed strict (8 at base); mutation test 86/86, predictor 35/35, gate mutations 20/20; published summaries byte-identical.
 - ORCHESTRATOR 06:42 (codex-review-2: S counts vs multiplicities, static population, E1/COL arithmetic) acknowledged and applied as annotations before scoring (note §3-§4, record `annotations`).
 - Process-per-slot ABBA (hipblaslt-bench, 4 reps) scored: identical-launch controls miss their floor (gate128 E1/OFF -2.01%, 10132 kv2048 E1/COL +2.52%), so this method cannot resolve 1-2% effects; the predeclared fp8 rejection rule fires on it (recorded, not discarded).
-- In-process method (uso-fp8-r2 harness; OFF ON X NUL palindromes inside one process, e1 and col libraries, alternating order): runner + fail-closed reducer committed before scoring (`16ae5b23a78`); probes: all 20 (cell, library) launch words equal the predictions. 3-rep scoring done; a 9+9-rep diagnostic on 10132 kv2048 showed the 3-rep A/A underestimates process-to-process spread (no library effect, z = -0.49), so all cells are being extended to 9 reps (decided after the 3-rep scoring; both reported).
-- Reviewer round 63 (`[uso-col-parity] 46c50f5723a`: report accepted 24/30 damaged archives) fixed at `c74c061e9c1`: reviewer `codex_review_e1reader.py` now 0/30 accepted, positive passes; summary byte-identical; inproc test 55/55.
+- In-process method (uso-fp8-r2 harness; OFF ON X NUL palindromes inside one process, e1 and col libraries, alternating order): runner + fail-closed reducer committed before scoring (`16ae5b23a78`, after the first acquisition, before reading it); probes: all 20 (cell, library) launch words equal the predictions. A 9+9-run diagnostic on 10132 kv2048 showed 3 reps underestimate process-to-process spread; it detected no library effect (U = 35 of 81, z = -0.49: a failure to detect, not evidence of absence). All cells were then extended to 9 reps, decided after the 3-rep scoring; both are reported.
+- Reviewer round 63 (`[uso-col-parity] 46c50f5723a`: report accepted 24/30 damaged archives) fixed at `c74c061e9c1`: reviewer `codex_review_e1reader.py` now 0/30 accepted, positive passes; summary byte-identical.
+- ORCHESTRATOR 06:57 acknowledged: the process-per-slot identical-launch controls miss their floors, so no equivalence or unique-mechanism inference is drawn from that method; both E1/COL forecast scorings (prior reciprocal, same-run transform) are preserved; report reader fixed (round 63 above).
+- ORCHESTRATOR 07:12 acknowledged: in-process reader hardened at `baa3bb8e873` (reviewer `codex_review_inreader.py` 0/37 adverse copies accepted, was 25/37; `codex_review_e1reader.py` still 0/30; `tools/uso_col_parity_inproc_test.py` 87/87); real summaries byte-identical. Claim bounded with per-process rank intervals (`data/uso_col_parity_inproc_intervals_gfx1201.csv`); the post-hoc extension, the initial 3 reps and the process-per-slot ABBA are preserved; the timer prints no UID (binding is by compiled index + symbol).
+- ORCHESTRATOR 07:18 acknowledged (`1ba4d1e110b`): diagnostic stated as a failure to detect; MT x 256 gain scoped to 70b-q, 8b-q and 10614 (70b-gateup, same kernel, ties); gate128 given as point estimates; results scoped to this workstation's observed clocks and controls; reviewer cross-study corroboration kept separate from generalization.
+- Measured (notes §6, `data/uso_col_parity_inproc_summary_gfx1201.csv` rows 2-11, 9 processes per library): over-class GM vs StaggerU-on +2.72% (merged uso=2) -> -0.52% (E1). fp8 point estimates +0.28/+0.37/+0.47% inside tolerances 0.709/0.665/0.595% (parity within the declared tolerance, not equivalence). 70b-q, 8b-q and 10614 run faster than StaggerU-on (rank intervals below 0); 70b-gateup ties. 10132 under class unchanged by design (S <= tiles0 wall). gate128 point estimates +0.02/+0.05%. Five-repair GM +2.25% -> +1.34% (predicted +2.96% from the prior 10132 magnitudes). Column gates bitwise on all 10 timed solutions.
+- Graph records: `graph/edits/uso-col-parity-e1-keep-start-count.json` (status measured; a stray 07:23 stamp on the 06:55 annotation removed, superseded wording flagged) and `graph/patterns/uso2-keep-start-count.json`.
+- Handoff: `pt/handoff-uso2-start-count` at `4280dfdf3f8` on origin (feat + test + 3 docs commits on `2ee83fea517`), note `handoff/uso2-start-count.md`; its projects/ tree is identical to this branch.
 
 ## Next
-- Score the 9-rep in-process run; notes §6 measured-vs-predicted with both methods and floors; fill the graph records (edit + pattern).
-- Patch series `pt/handoff-uso2-start-count` + handoff note; finalize.
+- Merge origin/polymorphic-tensile, fast-forward push, run `orchestration/finalize-history.sh uso-col-parity` (read-only), record its output, Phase DONE.
 
 ## Blockers
 - None.
 
 ## Last-updated
-2026-12-16T07:17:31-08:00
+2026-12-16T07:26:56-08:00
 
 Summary:
-Phase BENCH: predictions committed (908e3dc289a) before E1 (d8dfa72072e); all launch words and column gates match predictions.
-In-process timing (method committed 16ae5b23a78 before scoring) extending to 9 reps/library after a diagnostic showed 3 reps underestimate the A/A floor.
-Reviewer round 63 fixed (c74c061e9c1): report now rejects 30/30 damaged archives (was 24/30 accepted). Task 4 done (989bc3fea55).
-Next: score 9-rep run, notes §6 + graph records, handoff series pt/handoff-uso2-start-count, finalize.
+Phase WRITEUP: E1 (keep the shipped StaggerU start count under uso=2) predicted (908e3dc289a) before the host rule (d8dfa72072e) and timing.
+In-process, 9 procs/library: over-class GM vs StaggerU-on +2.72% -> -0.52%; fp8 within tolerance (not equivalence); 10132 wall unchanged.
+Readers fail closed (reviewer e1reader 0/30, inreader 0/37 accepted); handoff pt/handoff-uso2-start-count at 4280dfdf3f8.
+Next: merge base, finalize-history check, Phase DONE.
