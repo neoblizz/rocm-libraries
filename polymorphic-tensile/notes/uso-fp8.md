@@ -375,21 +375,6 @@ stagger is plausible there: `numMT_N = 4`, so `L2Tile_N = min(|WGM|, 4)` can be 
 included, scored per solution by `tools/uso_predictor.py score` (the number that decides safety is
 **misses** — predicted uniform but actually non-uniform).
 
-### Cross-link to `pt/graph-delta` (read-only; not duplicated here)
-
-The `graph-delta` session reached the same mechanism from the other side — "the stagger IS the
-mechanism, and its driver indexes only one output axis, so the other axis keeps bitwise
-uniformity" — and is pricing a **rewire** of the `StaggerUMapping` node (pin it rather than clamp
-`StaggerU` to 0) as a cheaper alternative to USO. Their A/B has `StaggerU=0` at **+16.1%**
-(+27.4% at 128 tokens) and a token-axis-aimed stagger (map1) at **+17.5%**, with map0 ≤ base.
-
-This note's per-solution result is the input that work needs from the fp8 side: on these strata
-the *resolved* mapping is split **21 / 19** across the admissible set rather than being uniformly
-1, so pinning the mapping is not a no-op — it changes the launch for roughly half the admissible
-solutions, and that is precisely why it can buy one-axis uniformity at a cost below USO's. The
-compensation itself is `pt/graph-delta`'s and `pt/staggeru`'s; it is deliberately not repeated
-here.
-
 ### What the policy can actually save — projection onto round 1's measured costs `[M]` + projection
 
 Before any new timing run, the policy's value can be bounded from data already on disk. A GEMM
@@ -447,3 +432,144 @@ equally part of the contract, that over-triggering is the correct behaviour rath
 What this does **not** yet settle is P8: all of the above is at N = 4096, far above any candidate
 threshold. The miss count at N = 32 and N = 64, where the rule starts saying "uniform", is the
 measurement that decides whether `tokens >= 128` is safe.
+
+---
+
+### P8 resolved: the `tokens >= 128` threshold is UNSAFE `[M]`
+
+`bench/gfx1201/uso_fp8_threshold_sweep.sh -f wide`, M=4096 K=4096 TN, column clause, **no algo
+cap** so small-tile solutions are actually included. `data/uso_fp8_threshold_wide_gfx1201.csv`.
+
+| dtype | tokens (N) | admissible | non-uniform, USO **off** | non-uniform, USO **on** | refused off → on |
+|---|---|---|---|---|---|
+| f16 | 16 | 782 | **0** | 0 | 825 → 825 |
+| f16 | **32** | 782 | **127** | 0 | 825 → 825 |
+| f16 | **64** | 782 | **129** | 0 | 825 → 825 |
+| f16 | 128 | 782 | 315 | 0 | 825 → 825 |
+| f8/f8 → f32 | 16 | 40 | **0** | 0 | 767 → 767 |
+| f8/f8 → f32 | **32** | 40 | **2** | 0 | 767 → 767 |
+| f8/f8 → f32 | **64** | 40 | **2** | 0 | 767 → 767 |
+| f8/f8 → f32 | 128 | 40 | 9 | 0 | 767 → 767 |
+
+**P8 is confirmed, and it is not an fp8-specific problem — it bites round 1's own dtype.** At
+**32 tokens**, a quarter of the proposed threshold, **127 of 782 admissible f16 solutions break the
+column clause**. Round 1 reported 0/60 non-uniform at 32 and 64 tokens and concluded the regime was
+safe; that conclusion was an artifact of capping the sweep at the first 60 algos, which excluded
+every small-`MT_N` solution. With the full admissible set the defect is plainly there.
+
+**A policy using `tokens >= 128` would therefore leave USO off on GEMMs whose equivalence breaks**
+— the exact failure mode a determinism policy must not have. It is unsafe and should not be used.
+
+Two supporting results from the same runs:
+
+- **USO repairs all of it, at every token count**: 782/782 and 40/40 uniform with the mode on. `[M]`
+- **USO still refuses nothing**: identical refusal counts off and on in all 12 cells. `[M]`
+
+### The conservative rule scored per solution `[M]`
+
+`tools/uso_predictor.py score` over the same runs, applying
+`breaks ⟺ ceil(N / MT_N) >= 2` to each solution individually:
+
+| dtype | tokens | algos | `MT_N` min | predicted break | actually broke | **misses** | false positives |
+|---|---|---|---|---|---|---|---|
+| f16 | 16 | 782 | 16 | **0** | **0** | **0** | **0** |
+| f16 | 32 | 782 | 16 | 168 | 127 | **0** | 41 |
+| f16 | 64 | 782 | 16 | 203 | 129 | **0** | 74 |
+| f16 | 128 | 782 | 16 | 445 | 315 | **0** | 130 |
+| f8/f8 → f32 | 16 | 40 | 16 | **0** | **0** | **0** | **0** |
+| f8/f8 → f32 | 32 | 40 | 16 | 3 | 2 | **0** | 1 |
+| f8/f8 → f32 | 64 | 40 | 16 | 9 | 2 | **0** | 7 |
+| f8/f8 → f32 | 128 | 40 | 16 | 22 | 9 | **0** | 13 |
+
+**Zero misses in all eight cells — 3 288 solution-verdicts in total** (782 + 40 solutions at each
+of N ∈ {16, 32, 64, 128}, plus the 40 at N=4096 scored earlier). The rule never declares a solution
+uniform that actually broke, so it is sound as the basis for a policy. Its false positives are the
+solutions whose resolved mapping is 0 — they break the *row* clause instead, which the
+column-clause rule does not model and which the contract requires anyway.
+
+**The boundary is exact.** At N = 16, which is `MT_N_min` itself, the rule predicts 0 breaks and
+**0 solutions break** — 0 misses *and* 0 false positives, on 782 f16 and 40 fp8 solutions. One
+token count higher the defect is on 127 of 782. The conservative threshold is not merely safe; it
+is tight, landing exactly where the behaviour changes.
+
+**The corrected policy.** Use the conservative form, evaluated against the admissible set rather
+than a sample:
+
+> enable USO ⟺ `axis_extent > MT_min_along_that_axis`, over the solutions the library may pick.
+
+On gfx1201 `MT_N_min = 16`, so for a TN `nn.Linear` this is **`tokens >= 17`**, not
+`tokens >= 128`. Combined with the cost projection above, that is the honest bottom line: the
+safe policy switches USO off only below 17 tokens, and recovers about **one** point of the 5.87%
+always-on cost rather than the bulk of it.
+
+---
+
+## Task 2 — the cost of USO on the fp8/bf8 strata
+
+**Not measured.** `bench/gfx1201/uso_fp8_perf_ab.sh` exists and is ready: same ABBA design,
+measured noise floor and `--adaptive` convergence filtering as round 1's `uso_perf_ab.sh`, with
+A, B and D types set independently so the mixed kernels are actually reached, plus f16 carried as
+a cross-check against round 1. `analyze_uso_fp8_perf.py` reports per dtype combination and per
+token band.
+
+It did not run because the shared gfx1201 GPU was held for the whole session by the
+`pt-graph-delta` session's multi-hour locked runs (`graph_delta_pin_ab.sh`,
+`graph_delta_optionb.py`). Every GPU attempt here went through `orchestration/gpu-lock.sh` and
+queued behind it; the correctness sweeps that did complete ran in the slots available before that
+work started. This is correct etiquette on a shared machine, not a failure, but it means **no fp8
+cost numbers are claimed**.
+
+What can be said without the run, from the structure: USO's only effective action on gfx1201 is
+the StaggerU clamp (round 1's control experiment), and the fp8 solutions ship live effective
+StaggerU in the same 2..32 range as the f16 ones (`data/benchset_gfx1201.csv`), so there is no
+structural reason to expect the fp8 cost curve to differ in kind from the f16 one. That is a
+`[H]`, not a measurement, and it is exactly what the run would test.
+
+---
+
+## Remaining gaps, stated plainly
+
+1. **Task 2 is unmeasured** (above): no fp8/bf8 cost-by-token-band numbers.
+2. **Task 3's end-to-end run is unmeasured.** The policy's cost is *projected* from round 1's
+   per-cell data (+4.88% vs +5.87% always-on), not measured through `uso_policy_ab.sh`'s three
+   arms. The projection's conclusion — that the policy recovers ~1 point, because the expensive
+   band and the necessary band coincide — follows from round 1's own numbers and does not depend
+   on the new run, but the number itself is a projection.
+3. **P8 is unresolved.** Whether the proposed `tokens >= 128` threshold is safe once small-`MT_N`
+   solutions are admitted is the one open correctness question. The argument that it is unsafe is
+   structural (smallest admissible `MT_N` is 16, not 64, so `ceil(64/16) = 4 >= 2`) and the test
+   is written and queued (`uso_fp8_threshold_sweep.sh` at N ∈ {32, 64, 128}), but the GPU never
+   freed. **Until it is settled, the conservative threshold `tokens > MT_N_min` should be used,
+   not `tokens >= 128`.**
+4. **Wide-fill coverage is partial.** Complete for `f8/f8` (→ f32 and → bf16). `bf8/bf8` and the
+   two mixed pairs have wide-fill data only from the one N=4096 spot check; their complete numbers
+   are narrow-fill only. Given that the narrow fill is the *harder* case for fp8 and they already
+   break there, the wide-fill result should be at least as strong — but it is not measured.
+5. **One fill, one shape family.** Both fills are synthetic. Real fp8 LLM activations are
+   block-scaled and have their own dynamic range; the `wide` fill is an argued stand-in, not a
+   trace. The scaling path (`--scaleA/--scaleB`) was deliberately left at `none`, which is sound
+   for axis-uniform scales but untested for block scales — and gfx1201 ships no MX logic to test
+   against anyway.
+6. **The `MO40`/`MO64` observation is not followed up.** Among the five `MT128x128x64` solutions,
+   the single row-clause breaker was also the only one carrying `MO64` rather than `MO40`. One
+   sample, no mechanism established — recorded only as a lead for anyone chasing the mapping
+   predictor further. `[H]`
+
+---
+
+## Coordination
+
+### `pt/graph-delta` (read-only; not duplicated here)
+
+The `graph-delta` session reached the same mechanism from the other side — "the stagger IS the
+mechanism, and its driver indexes only one output axis, so the other axis keeps bitwise
+uniformity" — and is pricing a **rewire** of the `StaggerUMapping` node (pin it rather than clamp
+`StaggerU` to 0) as a cheaper alternative to USO. Their A/B has `StaggerU=0` at **+16.1%**
+(+27.4% at 128 tokens) and a token-axis-aimed stagger (map1) at **+17.5%**, with map0 ≤ base.
+
+This note's per-solution result is the input that work needs from the fp8 side: on these strata
+the *resolved* mapping is split **21 / 19** across the admissible set rather than being uniformly
+1, so pinning the mapping is not a no-op — it changes the launch for roughly half the admissible
+solutions, and that is precisely why it can buy one-axis uniformity at a cost below USO's. The
+compensation itself is `pt/graph-delta`'s and `pt/staggeru`'s; it is deliberately not repeated
+here.
