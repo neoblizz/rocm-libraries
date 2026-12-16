@@ -454,9 +454,10 @@ def _expected_names(logic_dir, names_csv):
         names = {(r["file"], int(r["index_in_file"])): r["name"] for r in csv.DictReader(fh)}
     out = {}
     for r in man:
+        arms = [k[:-len("_built_index")] for k in r if k.endswith("_built_index")]
         out[int(r["cell"])] = {
             v: names[(r["out_file"], int(r[f"{v}_built_index"]))]
-            for v in ("inc", "sk3", "sk5_ws") if r.get(f"{v}_built_index", "") != ""
+            for v in arms if (r.get(f"{v}_built_index") or "") != ""
             and (r["out_file"], int(r[f"{v}_built_index"])) in names}
     return out
 
@@ -491,20 +492,80 @@ def _launched_ok(run_dir, cell, arm, expected):
 
 
 def _load_run(d):
+    """(meta by cell, times[cell][arm][block] -> [us], positions, raw rows by cell).
+
+    Malformed timing rows (non-integer cell/block/pos, non-finite us) are kept in
+    the raw rows with `_bad` set, so the cell is rejected instead of the row being
+    silently skipped."""
     d = Path(d)
+    meta = {}
     with open(d / "meta.csv", newline="") as fh:
-        meta = {int(r["cell"]): r for r in csv.DictReader(fh)}
+        for r in csv.DictReader(fh):
+            c = _int(r.get("cell"))
+            if c is None:
+                continue
+            if c in meta:      # two records for one cell: neither is trusted
+                r = dict(r, status="invalid: duplicate meta records")
+            meta[c] = r
     t = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
     pos = defaultdict(dict)
+    raw = defaultdict(list)
     with open(d / "timing.csv", newline="") as fh:
         for r in csv.DictReader(fh):
-            c, b = int(r["cell"]), int(r["block"])
-            t[c][r["arm"]][b].append(float(r["us"]))
-            pos[c][(b, int(r["pos"]))] = r["arm"]
+            try:
+                c, b, p_ = int(r["cell"]), int(r["block"]), int(r["pos"])
+                u = float(r["us"])
+            except (KeyError, TypeError, ValueError):
+                c = _int(r.get("cell"))
+                if c is not None:
+                    raw[c].append(dict(r, _bad="malformed row"))
+                continue
+            raw[c].append(r)
+            t[c][r["arm"]][b].append(u)
+            if (b, p_) in pos[c]:
+                raw[c].append(dict(r, _bad=f"duplicate slot block {b} pos {p_}"))
+            pos[c][(b, p_)] = r["arm"]
             pos[c].setdefault(("iters", b), []).append(r.get("iters", ""))
     for c, mm in meta.items():
         mm["_dir"] = str(d)
-    return meta, t, pos
+    return meta, t, pos, raw
+
+
+#: Effective work assignment the host must report for each edited arm
+#: (ContractionSolution.cpp:6705-6706 reports only StaticGrid / DynamicWorkQueue).
+WANT_EFFECTIVE = {"sk3": "StaticGrid", "sk4": "DynamicWorkQueue",
+                  "sk4_ws": "DynamicWorkQueue", "sk5_ws": "DynamicWorkQueue"}
+
+
+def _slot_problems(mm, arm_list, raw, repeats):
+    """Reasons the cell's timing slots do not form exactly the declared run
+    (fail closed): every row well formed, with the arm's index and UID, one
+    positive bench iteration count equal to meta's, blocks exactly 0..R-1 with
+    two calls per arm, and counts equal to meta's and to 2 x arms x R."""
+    bad = sorted({r["_bad"] for r in raw if r.get("_bad")})
+    want_n = 2 * len(arm_list) * repeats
+    n_meta, n_exp = _int(mm.get("n_timings")), _int(mm.get("n_timings_expected"))
+    if n_meta != want_n or n_exp != want_n or len(raw) != want_n:
+        bad.append(f"slot counts meta {mm.get('n_timings')}/{mm.get('n_timings_expected')}, "
+                   f"rows {len(raw)}, expected {want_n}")
+    it = _int(mm.get("iters"))
+    if it is None or it <= 0 or any(_int(r.get("iters")) != it for r in raw if not r.get("_bad")):
+        bad.append("bench iteration count not one positive value equal to meta")
+    blocks = defaultdict(lambda: defaultdict(int))
+    for r in raw:
+        if r.get("_bad"):
+            continue
+        if r["arm"] not in arm_list:
+            bad.append(f"unexpected arm {r['arm']}")
+            continue
+        if (r.get("index", "") != mm.get(f"{r['arm']}_index", "")
+                or not r.get("uid") or r.get("uid") != mm.get(f"{r['arm']}_uid")):
+            bad.append(f"{r['arm']} slot index/UID differs from the identity step")
+        blocks[int(r["block"])][r["arm"]] += 1
+    if set(blocks) != set(range(repeats)) or any(
+            blocks[b][a_] != 2 for b in blocks for a_ in arm_list):
+        bad.append("blocks are not exactly 0..R-1 with two calls per arm")
+    return sorted(set(bad))
 
 
 def cmd_analyze(args):
@@ -518,8 +579,18 @@ def cmd_analyze(args):
                   positive finite times for the incumbent and for the edit;
       validated   both arms passed --verify_strict (--validate DIR meta, or the
                   timing run's own); skipped(size) is reported as UNVALIDATED.
-    Timing comes from ONE run per cell (the last --run listing it as measured);
-    runs are never mixed. Duplicate cells are not re-counted.
+    Timing comes from ONE run per cell; a cell measured in two --run directories
+    is rejected (no choosing between measurements), runs are never mixed, and
+    duplicate meta records for a cell reject it. Duplicate cells are not re-counted.
+
+    Fail closed (phase 3): the timing slots must be exactly the declared run
+    (_slot_problems: arm index + UID per slot, one positive bench iteration count,
+    blocks 0..R-1 with two calls per arm, counts = meta = 2 x arms x R); the
+    launch summary must be the only one in a call carrying the arm's UID, with a
+    final grid > 0, an explicit dpOnly and the frozen tile count; a missing name
+    never equals another missing name. Edited arms other than sk3 / sk5_ws need
+    their own frozen prediction (delta_best_<arm>, delta_worst_<arm>,
+    predicted_delta_<arm>, decision_<arm>) or they cannot be enabled.
 
     Measured delta = mean(edit)/mean(inc) - 1 over all calls (also on min). Floor =
     max(--min-floor, max |A/A| of the incumbent's two calls per block). S0 cells:
@@ -533,8 +604,8 @@ def cmd_analyze(args):
     expect = _expected_names(args.logic_dir, args.names)
     runs = [_load_run(d) for d in args.run]
     val_meta = {}
-    for d in args.validate or []:
-        m, _, _ = _load_run(d)
+    for d in getattr(args, "validate", None) or []:
+        m, _, _, _ = _load_run(d)
         val_meta.update(m)
     dups = defaultdict(list)
     for c, fr in frozen.items():
@@ -550,27 +621,43 @@ def cmd_analyze(args):
                                            "reduction", "delta_best", "delta_worst",
                                            "predicted_delta", "confidence", "decision")}
         base["duplicates"] = " ".join(map(str, dups.get(cell, [])))
-        mm, arms, pos_of = {}, {}, {}
-        for meta, t, pos in runs:
+        mm, arms, pos_of, raw = {}, {}, {}, []
+        measured_in = [str(d_) for d_, (meta, _, _, _) in zip(args.run, runs)
+                       if meta.get(cell, {}).get("status") == "measured"]
+        if len(measured_in) > 1:
+            # two measurements of one cell: choosing one would be a selection
+            base["verdict"] = ("invalid: measured in more than one run ("
+                               + ", ".join(measured_in) + "); pass one run per cell")
+            out.append(base)
+            continue
+        for meta, t, pos, rw in runs:
             if meta.get(cell, {}).get("status") == "measured":
-                mm, arms, pos_of = meta[cell], t.get(cell, {}), pos.get(cell, {})
+                mm, arms, pos_of, raw = meta[cell], t.get(cell, {}), pos.get(cell, {}), rw.get(cell, [])
         if not mm:
-            st_ = [m_[cell]["status"] for m_, _, _ in runs if cell in m_]
+            st_ = [m_[cell]["status"] for m_, _, _, _ in runs if cell in m_]
             vm = val_meta.get(cell, {})
             base["verdict"] = (st_[-1] if st_ else vm.get("status", "") or "not measured")
             out.append(base)
             continue
         vm = val_meta.get(cell, mm)
         exp = expect.get(cell, {})
-        id_inc = _ident(mm.get("inc_kernel")) == _ident(exp.get("inc"))
+        def same(a_, b_):
+            """Exact identity; two missing names are NOT the same name."""
+            return bool(_ident(a_)) and _ident(a_) == _ident(b_)
+        id_inc = same(mm.get("inc_kernel"), exp.get("inc"))
         inc_blocks = arms.get("inc", {})
-        iters_of = {k[1]: v for k, v in pos_of.items() if k[0] == "iters"}
         pos_of = {k: v for k, v in pos_of.items() if k[0] != "iters"}
-        for arm in [a for a in ("sk3", "sk5_ws") if a in arms]:
+        arm_list = (mm.get("arms") or "").split()
+        repeats = _int(mm.get("repeats")) or 0
+        slot_bad = (["meta lists no arms"] if not arm_list or arm_list[0] != "inc"
+                    else _slot_problems(mm, arm_list, raw, repeats))
+        edit_arms = [a for a in arm_list[1:]] if arm_list else [a for a in arms if a != "inc"]
+        for arm in edit_arms:
             row = dict(base, arm=arm, inc_kernel=mm.get("inc_kernel", ""),
                        edit_kernel=mm.get(f"{arm}_kernel", ""))
             for k in ("selected", "final", "tiles", "skTiles", "partials", "dpOnly",
-                      "changedBy", "effective", "given", "required"):
+                      "changedBy", "effective", "given", "required", "isDynamic",
+                      "n_summaries", "sk_ran", "probe_ok", "uid"):
                 row[f"edit_{k}"] = mm.get(f"{arm}_{k}", "")
             row["inc_valid"] = vm.get("inc_valid", "not validated")
             row["edit_valid"] = vm.get(f"{arm}_valid", "not validated")
@@ -579,24 +666,30 @@ def cmd_analyze(args):
             for k, v in (("inc_norm_error", vm.get("inc_norm_error", "")),
                          ("edit_norm_error", vm.get(f"{arm}_norm_error", ""))):
                 row[k] = v if "," not in v else "unparsed (see log)"
-            ident = id_inc and _ident(mm.get(f"{arm}_kernel")) == _ident(exp.get(arm)) and (
-                vm is mm or (_ident(vm.get("inc_kernel")) == _ident(exp.get("inc"))
-                             and _ident(vm.get(f"{arm}_kernel")) == _ident(exp.get(arm))))
-            ran = mm.get(f"{arm}_final", "") != "" and mm.get(f"{arm}_rc", "0") == "0"
+            ident = id_inc and same(mm.get(f"{arm}_kernel"), exp.get(arm)) and (
+                vm is mm or (same(vm.get("inc_kernel"), exp.get("inc"))
+                             and same(vm.get(f"{arm}_kernel"), exp.get(arm))))
+            # the launch summary: exactly one, from a call whose single listing was
+            # the arm's index/name/UID, a positive final grid, an explicit dpOnly
+            # and the frozen tile count (fail closed on anything else)
+            fin, til = _int(row["edit_final"]), _int(row["edit_tiles"])
+            ran = (mm.get(f"{arm}_rc", "") == "0" and row["edit_sk_ran"] == "1"
+                   and row["edit_probe_ok"] == "1" and row["edit_n_summaries"] == "1"
+                   and fin is not None and fin > 0
+                   and row["edit_dpOnly"] in ("yes", "no"))
+            tiles_ok = til is not None and til == _int(fr.get("tiles"))
             lk = _launched_ok(mm["_dir"], cell, arm, exp.get(arm, ""))
             row["edit_launched_ok"] = lk
             launched = lk == 1                    # a missing launch name is a failure
-            eb = arms[arm]
-            nb = max(list(inc_blocks) + list(eb)) + 1
-            rep = mm.get("repeats", "")
-            iters_set = {it for b in range(nb) for it in iters_of.get(b, [])}
-            complete = nb >= args.min_blocks and (rep == "" or int(rep) == nb) and \
-                len(iters_set) <= 1 and all(
+            eb = arms.get(arm, {})
+            nb = repeats
+            complete = (nb >= args.min_blocks and not slot_bad and all(
                 len(inc_blocks.get(b, [])) == 2 and len(eb.get(b, [])) == 2
                 and all(0 < u < float("inf") for u in inc_blocks[b] + eb[b])
-                for b in range(nb))
+                for b in range(nb)))
+            row["slot_problems"] = "; ".join(slot_bad)
             # exact (block, position) -> arm layout of the interleave
-            names = ["inc"] + [x for x in ("sk3", "sk5_ws") if x in arms]
+            names = arm_list or ["inc"] + edit_arms
             layout_ok = True
             for b in range(nb):
                 want = (names + names[::-1] if b % 2 == 0
@@ -616,14 +709,18 @@ def cmd_analyze(args):
             # is not a validation)
             validated = (row["inc_valid"] == "pass" and row["edit_valid"] == "pass"
                          and _num(row["inc_norm_error"]) and _num(row["edit_norm_error"]))
-            bad = [n for n, ok in (("identity", ident), ("no SK launch summary", ran),
+            bad = [n for n, ok in (("identity", ident),
+                                   ("no valid SK launch summary (final grid > 0, explicit "
+                                    "dpOnly, one summary, matching UID)", ran),
+                                   ("tile count differs from the frozen cell", tiles_ok),
                                    ("launched kernel differs", launched),
                                    ("incomplete ABBA", complete),
                                    ("interleave layout", layout_ok),
                                    ("complex timing read by the old parser", parser_ok))
                    if not ok]
             if bad:
-                row["verdict"] = "invalid: " + ", ".join(bad)
+                row["verdict"] = "invalid: " + ", ".join(bad) + (
+                    f" [{row['slot_problems']}]" if row["slot_problems"] else "")
                 out.append(row)
                 continue
             inc = [u for b in range(nb) for u in inc_blocks[b]]
@@ -634,35 +731,52 @@ def cmd_analyze(args):
             ratios = [st.mean(eb[b]) / st.mean(inc_blocks[b]) - 1.0 for b in range(nb)]
             mean_d = st.mean(sk) / st.mean(inc) - 1.0
             min_d = min(sk) / min(inc) - 1.0      # min over per-call means (not bench min_us)
-            lo, hi = float(fr["delta_best"] or 0), float(fr["delta_worst"] or 0)
+            # per-arm frozen prediction (phase 3); sk3 / sk5_ws fall back to the
+            # cell's phase-2 columns. No frozen prediction -> no enable.
+            pk = [f"{k}_{arm}" for k in ("delta_best", "delta_worst", "predicted_delta", "decision")]
+            has_pred = all(fr.get(k, "") != "" for k in pk)
+            if not has_pred and arm in ("sk3", "sk5_ws"):
+                pk = ["delta_best", "delta_worst", "predicted_delta", "decision"]
+                has_pred = all(fr.get(k, "") != "" for k in pk[:3])
+            lo = float(fr.get(pk[0]) or 0)
+            hi = float(fr.get(pk[1]) or 0)
+            pred_mid = float(fr.get(pk[2]) or 0)
+            decision = fr.get(pk[3], "") if has_pred else "no frozen prediction"
             # whole tiles: DP fallback, or a grid that is an exact divisor of the
             # tiles (every workgroup owns whole tiles; e.g. 8 tiles on 4 WGs)
-            fin, til = int(row["edit_final"] or 0), int(row["edit_tiles"] or 0)
             whole = (row["edit_dpOnly"].startswith("y")
                      or (0 < fin <= til and til % fin == 0))
-            if fr["stratum"].startswith("S0"):
+            if not has_pred:
+                verdict = "no frozen prediction for this arm"
+            elif fr["stratum"].startswith("S0") and lo == 0 and hi == 0:
                 verdict = "inert confirmed" if abs(mean_d) <= floor else "INERT FALSIFIED"
             elif (lo - floor) <= mean_d <= (hi + floor):
                 verdict = "inside bound"
             else:
                 verdict = "better than bound" if mean_d < lo else "worse than bound"
-            if whole and not fr["stratum"].startswith(("S0", "S2w", "S4w")):
+            dynamic = WANT_EFFECTIVE.get(arm) == "DynamicWorkQueue"
+            if whole and not dynamic and not fr["stratum"].startswith(("S0", "S2w", "S4w")):
                 verdict += " (edit ran whole tiles)"
-            # sk5_ws asks for Hybrid + work stealing; the host may resolve it to
-            # StaticGrid, and then no dynamic allocation or stealing ran at all.
-            want_wa = {"sk3": "StaticGrid", "sk5_ws": "Hybrid"}[arm]
+            # The host reports only StaticGrid / DynamicWorkQueue. A Hybrid
+            # (sk5_ws) edit runs dynamic only when the call asks for it
+            # (ContractionSolution.cpp:6287-6297); a DynamicWorkQueue edit always
+            # does (6705-6706). Dynamic queues hand out whole tiles by design.
+            want_wa = WANT_EFFECTIVE.get(arm, "unknown arm")
             eff = row["edit_effective"]
-            path_ok = (not whole) and eff == want_wa and int(row["edit_skTiles"] or 0) > 0
-            if eff and eff != want_wa:
-                verdict += f" (host ran {eff}, not {want_wa})"
+            if dynamic:
+                path_ok = eff == want_wa and row["edit_isDynamic"] == "yes"
+            else:
+                path_ok = (not whole) and eff == want_wa and (_int(row["edit_skTiles"]) or 0) > 0
+            if eff != want_wa:
+                verdict += f" (host ran {eff or 'unknown'}, not {want_wa})"
             if not validated:
                 verdict = "UNVALIDATED " + verdict
             faster = mean_d < -floor and min_d < -floor
-            if validated and faster and fr.get("decision") == "candidate" and not path_ok:
+            if validated and faster and decision == "candidate" and not path_ok:
                 guard = "keep incumbent (faster, but the requested Stream-K path did not run)"
-            elif validated and faster and fr.get("decision") == "candidate":
+            elif validated and faster and decision == "candidate":
                 guard = "enable"
-            elif faster and fr.get("decision") != "candidate":
+            elif faster and decision != "candidate":
                 guard = "keep incumbent (measured win outside the predicted candidates)"
             elif faster and not validated:
                 guard = "keep incumbent (faster but not validated)"
@@ -674,7 +788,8 @@ def cmd_analyze(args):
                        meas_delta_mean=round(mean_d, 4), meas_delta_mincall=round(min_d, 4),
                        block_ratio_sd=round(st.pstdev(ratios), 4),
                        aa_noise_maxabs=round(noise_abs, 4), floor_used=round(floor, 4),
-                       pred_error_mid=round(mean_d - float(fr["predicted_delta"] or 0), 4),
+                       pred_lo=lo, pred_hi=hi, pred_mid=pred_mid, pred_decision=decision,
+                       pred_error_mid=round(mean_d - pred_mid, 4),
                        verdict=verdict, guard=guard)
             out.append(row)
     cols = []
@@ -702,7 +817,7 @@ def cmd_analyze(args):
             vd[r["verdict"]] += 1
         print(f"| {s_} | {arm} | {len(rs)} | {gm:+.2%} | "
               f"{st.median(r['meas_delta_mean'] for r in rs):+.2%} | "
-              f"{st.median(float(r['predicted_delta'] or 0) for r in rs):+.2%} | "
+              f"{st.median(r['pred_mid'] for r in rs):+.2%} | "
               f"{st.median(abs(r['pred_error_mid']) for r in rs):.2%} | "
               f"{dict(vd)} | {sum(r['guard'] == 'enable' for r in rs)} |")
     print(f"wrote {args.out}")
