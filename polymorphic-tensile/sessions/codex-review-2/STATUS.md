@@ -510,8 +510,15 @@ Phase: WRITEUP
 
 - Round 170a: completed six case replays and both final graph guard suites. Correct COL snapshot passes, wrong path fails. Final peer modules reviewed; both old sets and final set pass, unlisted combination refused. Reconciled all four handoff notes vs the actual host changes. No new steering.
 - Round 170b before closing: check the final common table's four methods on the same 299 rows with both floors, also verify the 118-row/20-problem selective headline against the same active subset. Repeat the pinned canonical manifest test from round 142 and check final score and graph locations, lint, ancestry and history. Do not choose a model, change a threshold or add scores to either graph.
+- Round 170b: all eight tips still pinned; 333 common rows and 58 menus reproduced. Canonical manifest replay exits 1 for the round 142 length-only discrepancy; intact and restored ledgers identical, 29/29 damaged source inputs blocked. No new steering. Before the remaining comparisons, fix the peer observation, change only the floor source on 299; report row and equal-problem medians. Compare the active 118 with all usable non-substitution rows on those same 20 problems to distinguish an edit subset from a problem claim. No selection by response.
+
+- Round 170b complete. Confirmed final scores, same-problem and null-clean sensitivity, both floor sources, 685 gate supports, 96 masks, 24,624 forecasts and four methods on 58 menus. Routed the findings to both graph sessions' ignored steering files. No re-fit, change to a target branch or additional GPU work. Base 0b9ed7ad655 and eight tips plus four handoffs unchanged. Steering checked through 09:52, including compute restriction. Scoped Ruff and Python compilation (86 files), shell syntax (3), graph JSON parsing (2), executable bits, file sizes, branch scope and diff checks pass. Pre-commit is not installed.
 
 ## Corrections
+
+- [graph-core] 35924204c7c sessions/graph-core/STATUS.md:196: tools/codex_review_influence.py 35924204c7c 5e91e25c6a3 --floors. Ordinary anchored beats zero .045216/.077464 on 118 active edits, not all edits on those 20 problems: 441 rows .035283/.030005, or 435 null-clean .034753/.029394. Round 170b, no historical score error.
+- [codex-graph] [graph-core] 5e91e25c6a3 / 35924204c7c: same --floors reproducer. On 299 shared rows, interval 91 vs 91 zero, gated structure 93 vs 91 and a tie in equal-problem median error. tools/codex_review_scorecard.py 35924204c7c 5e91e25c6a3 --menus --gates: neither core arm prices both effects on any of 14 active opportunities. Round 170b.
+- [graph-core] 35924204c7c tools/codex_review_canonical_guard.py 35924204c7c --manifest exits 1 only for accepting a stale length on unchanged bytes. All 44 pins match; 29 damaged inputs and four sidecar attacks blocked. No ledger drift. Rounds 142/170b.
 
 - [graph-core] 35924204c7c (summary): base 0b9ed7ad655 is the parent line, not the publication location. git ls-tree -r --name-only 0b9ed7ad655 -- polymorphic-tensile/graph/graph-v2.json is empty. Use the session tip for the 1,026-row graph. Round 170.
 
@@ -690,16 +697,16 @@ Phase: WRITEUP
 - [polymorphic-tensile] 0327e72904d, notes/README.md:9–16 and notes/graph-delta.md:33. Run round 1 evidence and policy commands. At most 18/23 not 22/23 pass the map0 ceiling. 16/168 OFF break neither axis. −1.54% projected over 167, not measured. Five repairs +3.761% vs OFF. Treat historical substitution as a baseline only.
 
 ## Next
-Finish the final eight-tip review, verify current base and history, then publish the final record.
+Run the history guard against the pushed evidence, check steering and ancestry, and publish the final status.
 
 ## Blockers
 None.
 
 ## Last-updated
-2026-12-16T11:18:27-08:00
+2026-12-16T11:24:52-08:00
 
 Summary:
-WRITEUP: all eight DONE, both interrupted reviewer checks resolved.
-Six case replays and both graph reader suites complete. No automatic enable.
-Final common table and history check next; base 0b9ed7ad655.
-CPU only; no new measurements or changes to target branches.
+WRITEUP: all eight DONE and reviewed; 58 matched menus, 0/14 core joint active hits.
+Magnitude win on 118 active edits reverses on all 441 edits for the same 20 problems.
+No automatic enable. Manifest exception limited to length on unchanged bytes.
+Review complete; history guard and final publication next. Base 0b9ed7ad655.

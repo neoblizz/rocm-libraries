@@ -100,10 +100,10 @@ def common_summary(peer, rows, held, gated=None):
                   round(result['within_noise'] * len(members)), round(result['within_1pp'] * len(members)),
                   'vs zero', result['better'], result['equal'], result['worse'])
     require(not expected, 'extra common scores')
-    return {key: panel[key]['mid'] for key in cases['all']}, data, observed, interval
+    return {key: panel[key]['mid'] for key in cases['all']}, data, observed, prices
 
 
-def decisions(core, peer, rows, prior, binding, data, observed, interval, *, gated=False):
+def decisions(core, peer, rows, prior, binding, data, observed, prices, *, gated=False):
     from codex_review_gatefit import terms as contributions
 
     terms = {key: contrast(row) for key, row in data.items() if row['scope'] in ('test', 'control', 'intent')
@@ -157,7 +157,7 @@ def decisions(core, peer, rows, prior, binding, data, observed, interval, *, gat
         constants = prior | coefficients[fold,]['arms']['structure']['constants']
         estimates = {keys[arm]: 100 * expm1(rows[mid]['price'](constants, 'structure')) for arm, mid in mids.items()}
         counts[family] += 1
-        vectors = {'core': estimates, 'independent': None, 'interval': interval}
+        vectors = {'core': estimates, 'independent': None, 'interval': prices['interval']}
         if gated:
             detail = coefficients[fold,]['arms']['structure']
             enabled = {key for key, switch in detail['gates'].items() if switch['priced']}

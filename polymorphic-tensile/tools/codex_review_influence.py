@@ -66,18 +66,37 @@ def floor_table(label, records):
     return buckets['all']
 
 
+def selective(frame):
+    from codex_review_gatefit import losses
+
+    same = [entry for entry in frame.values() if entry[0]['family'] != 'kernel_substitution']
+    active = [entry for entry in same if entry[5]]
+    problems = {entry[0]['problem'] for entry in active}
+    require((len(frame), len(same), len(active), len(problems)) == (893, 875, 118, 20), 'LOCO active support')
+    expanded = [entry for entry in same if entry[0]['problem'] in problems]
+    print('anchored rows/problems, gated/ordinary/zero by row and by problem')
+    for label, entries in [('active', active), ('all on same problems', expanded)]:
+        clean = [entry for entry in entries if 'null_failed' not in entry[0]['tags']]
+        require({entry[0]['problem'] for entry in clean} == problems, (label, 'null-clean support'))
+        print(label, *losses(entries))
+        print(label, 'null-clean', *losses(clean))
+
+
 def floors(snapshot, peer):
+    from codex_review_overlap_scores import statistics
     from codex_review_scorecard import common_summary
 
     frames = defaultdict(dict)
     with redirect_stdout(io.StringIO()), load(snapshot) as model:
         rows, held = audit(snapshot, model, frames)
-        binding, data, observed, prices = common_summary(peer, rows, held)
+        gated = {'gated_structure': {mid: entry[1] for mid, entry in frames['loco', 'structure'].items()}}
+        binding, data, observed, prices = common_summary(peer, rows, held, gated)
+    selective(frames['loco', 'anchored'])
     members = [key for key, row in data.items() if row['scope'] == 'test']
-    independent = floor_table('interval', ((data[key]['noise_kind'], observed[key], prices[key],
-                                           float(data[key]['noise_pct']) if data[key]['noise_pct'] else None)
-                                          for key in members))
-    require((independent['n'], independent['known']) == (720, 706), 'peer noise support')
+    interval = floor_table('interval', ((data[key]['noise_kind'], observed[key], prices['interval'][key],
+                                        float(data[key]['noise_pct']) if data[key]['noise_pct'] else None)
+                                       for key in members))
+    require((interval['n'], interval['known']) == (720, 706), 'peer noise support')
     methods = held | {'gated': {mid: entry[1] for mid, entry in frames['loco', 'anchored'].items()}}
     for arm, estimates in methods.items():
         table = floor_table(arm, ((row['noise_kind'] if row['floor'] else 'not-floor',
@@ -91,13 +110,20 @@ def floors(snapshot, peer):
         have = bool(data[key]['noise_pct']), row['floor']
         availability[have] += 1
         if all(have):
-            shared.append((key, mid))
+            shared.append(key)
+    require(availability == {(True, True): 299, (True, False): 34}, availability)
     print('common noise availability (peer,core)', dict(availability))
-    for label, estimates in [('interval', prices), ('structure', held['structure'])]:
+    for label, estimates in prices.items():
+        result = statistics(shared, data, observed, [estimates[key] for key in shared])
+        print(label, 'shared rows/problems/rho/row log/problem log',
+              *(result[field] for field in ('n', 'groups', 'rho', 'med_abs_log', 'problem_log')))
+        if label == 'zero':
+            continue
         for ruler in ('peer', 'core'):
-            floor_table(label + '-common-' + ruler, (
-                ('paired', observed[key], estimates[key] if label == 'interval' else 100 * expm1(estimates[mid]),
-                 float((data[key] if ruler == 'peer' else rows[mid])['noise_pct'])) for key, mid in shared))
+            table = floor_table(label + '-common-' + ruler, (
+                ('paired', observed[key], estimates[key],
+                 float((data[key] if ruler == 'peer' else rows[binding[key]])['noise_pct'])) for key in shared))
+            require(table['known'] == table['n'] == len(shared), (label, ruler))
 
 
 def core(snapshot):

@@ -6200,3 +6200,96 @@ after** the attacks, with 0/21 damaged public inputs accepted. The two
 post-decoding diagnostics in round 90 are unchanged. Intake rejects all
 19 negatives. **[graph-core]** Both P3 controls reproduce 92 rows, 0/21
 admitted; the four scoreboard runs repeat round 169's zero acceptances.
+
+## Round 170b — [graph-core] [codex-graph] final comparison, December 16, 2026
+
+**Verdict.** Use the graph to prioritize validation, not to enable a change.
+The ordinary anchored model beats a prediction of no change on **118 active
+edits**, not on the full set of edits for those 20 problems. Neither core
+method gets both prices right on any of the 14 active recovery opportunities.
+Round 170a gives the six case verdicts and the separate handoff locations.
+
+**[R]** Predeclared in `a61e5db55d3` and the round 170b status entry. From
+`polymorphic-tensile/tools/`, using Git objects and CPU only:
+
+```sh
+./codex_review_scorecard.py 35924204c7c 5e91e25c6a3 --menus --gates
+./codex_review_influence.py 35924204c7c 5e91e25c6a3 --floors
+./codex_review_canonical_guard.py 35924204c7c --manifest  # exits 1: length only
+```
+
+### Which edits have support?
+
+**[R/D]** `35924204c7c:notes/graph-core.md` §7.6 gives the right selective
+table. Its summary (`sessions/graph-core/STATUS.md:196`) needs the edit
+qualifier. `codex_review_gatefit.py:validate,losses` and
+`codex_review_influence.py:selective` use the retained-term flag, not a
+cut on the rounded prediction. Start with 893 usable held-out rows, exclude
+18 historical substitutions. Of the remaining 875, take the 118 with an
+active retained term. Freeze their `(arch,M,N,K,batch)` keys. Compare
+with **all** remaining rows on those keys, without selecting on outcomes.
+Each cell is median absolute log error **by row / by problem** (median of
+within-problem medians); all four populations contain the same 20 problems.
+
+| Anchored LOCO population | Rows | Ordinary | Gated | Predict zero |
+|---|---:|---:|---:|---:|
+| Active | 118 | .045216 / .095800 | .053636 / .095070 | .077464 / .102949 |
+| Active, failed nulls removed | 114 | .042934 / .095800 | .044210 / .095070 | .072953 / .118639 |
+| All edits on those keys | 441 | .035283 / .027861 | .030257 / .021851 | .030005 / .024648 |
+| All on those keys, failed nulls removed | 435 | .034753 / .027861 | .029405 / .021851 | .029394 / .024648 |
+
+The ordinary advantage reverses with either weighting when all eligible
+edits on those problems count. The gate beats zero by problem but not by
+row on that wider set. A separate calculation from the six-decimal
+`graph/eval/predictions.csv` joined to `graph/measurements.csv` by MID
+agrees to the precision shown. The wider set adds 244 `su_removal` rows
+where the gate abstains (round 157). This is a support diagnostic, not a
+new split, prospective result or test of significance.
+
+### Same observations, both recorded tolerances
+
+**[R/D]** `5e91e25c6a3:notes/codex-graph.md:2186` reproduces on its stated
+333 rows. `codex_review_scorecard.py:common_summary` verifies every
+`scorecard-common.csv` and `gates-common.csv` row under `graph/codex/`.
+`codex_review_influence.py:floors,floor_table` keeps the peer observation
+fixed, excludes 34 with no core floor, and applies each recorded tolerance
+separately. Totals below agree under either ruler. Gains/losses are paired
+changes in tolerance hits vs zero. The 1 pp test is separate.
+
+| Method, 299 rows / 77 problems | Spearman | Median absolute log, row / problem | Hits | Gained / lost | Within 1 pp |
+|---|---:|---:|---:|---:|---:|
+| Original independent | .671 | .053110 / .062150 | 60 | 13 / 44 | 69 |
+| Signed interval | .500 | .018897 / .038066 | 91 | 4 / 4 | 116 |
+| Core structure | .570 | .031557 / .050788 | 79 | 7 / 19 | 101 |
+| Core gated structure | .265 | .017152 / .034920 | 93 | 2 / 0 | 123 |
+| Predict zero | undefined | .018822 / .034920 | 91 | — | 119 |
+
+**[R]** The gated row advantage over zero becomes a tie by problem.
+`codex_review_scorecard.py:decisions` independently verifies all four
+methods on 58 identical menus (18 controls, 40 active), not a subset
+picked for floor availability. Joint hits on 14 active opportunities are
+1/2/0/0 in table order; >1 pp harms on 40 active menus are 8/8/6/0.
+Gated structure ties on 37 of the 40. The interval's two hits are static
+SK3 on gfx942:42 and the gate128 prepacked panel, not a stealing win or
+general USO fix (rounds 148, 155, 158). The older ungated replay at
+`ba543d92523 ad5a5452a35 --menus` still agrees.
+
+### Provenance and remaining guard exception
+
+**[V/R]** At this review `0b9ed7ad655` is the common base, not the
+publication tip claimed in `35924204c7c:sessions/graph-core/STATUS.md:194`.
+`git ls-tree -r --name-only 0b9ed7ad655 -- polymorphic-tensile/graph/graph-v2.json`
+returns nothing. Use `35924204c7c:polymorphic-tensile/graph/graph-v2.json`
+(80 nodes, 208 edges in the overlay), its sibling `measurements.csv` and
+`eval/`, and `5e91e25c6a3:polymorphic-tensile/graph/codex/` for the paired
+comparison. These tips are respectively 23 and 76 commits ahead of that base.
+
+The manifest replay verifies all 44 source lengths and SHA-256 digests,
+including four Git objects. Intact and restored ledgers match all 1,026
+rows byte for byte. No ledger from 29 damaged inputs; missing, empty or
+wrong-digest manifests and the four gate-sidecar attacks also fail closed.
+The round 142 **metadata-only** exception remains: changing only `bytes`
+on unchanged input passes and the importer restores the length. See
+`35924204c7c:tools/graph_core_ingest.py:_pin,verify_sources` and
+`codex_review_canonical_guard.py:binding`. No mismatched input digest
+passed. This negative test is intentionally still red.
