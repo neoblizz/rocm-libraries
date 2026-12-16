@@ -1,0 +1,137 @@
+# Pricing an incumbent edit from exposed work
+
+## Before measurements or peer fetch, 16 December 2026
+
+**[H]** Splitting a tile can shorten one worker's chain without reducing
+the service demanded from the whole chip. Conversely, an interleaved
+split can break locality even though it spreads the starts. These are
+different edges. Price both; do not infer a win from worker count alone.
+This is an overlay, not a new kernel or an enable recommendation. Paths
+are relative to `polymorphic-tensile/`; `T/` means
+`../projects/hipblaslt/tensilelite/`. Symbols below refer to
+`tools/codex_graph2.py` unless qualified.
+
+**[F] Freeze protocol.** Base `6b6fb711d5e`. The experiments in the notes
+and their failures were already known. This is a retrospective holdout
+from **identification**, not a blind choice of hypotheses. The first
+commit of `graph/codex-2/prior.csv` freezes the equations, constants,
+calibration transform and 809 predictions before fetching either peer.
+`tools/codex_graph2_freeze.py:population` reads the historical manifests
+by digest and projects descriptors, not times, into `predict`. Its
+`check_disjoint` compares reserved `(M,N,K)` against **both** ledgers
+and the transfer archive irrespective of architecture, pin, dtype or edit.
+No validation/test geometry is used to set a service. No curve search,
+substitute solutions, Origami estimates, measured grids as predictors or
+elapsed incumbent times. The reference is always the denominator of the
+recorded comparison, not necessarily the unmodified incumbent.
+
+### Frozen service graph [H]
+
+* **Stream-K.** `schedule,stream_terms,peak`: for T output tiles, I K
+  iterations, C compute units (CUs), resolved incumbent split g, worker
+  grid G, compare `ceil(Tg/C) ceil(I/g)` with `ceil(G/C) ceil(TI/G)`
+  steps. These are approximations, not a replay of scheduling. Per-step
+  work is the maximum of padded operations at CU peak, both input panels
+  at the lesser of 64 B/clock or L2/C, and half a dependent load (two
+  in flight). Add one output service per critical segment. Never go below
+  the larger of compulsory bytes/HBM and all panel bytes/L2. A thin output
+  can hit this shared floor before filling the chip. Use chip constants
+  from `tools/graph_core.py:ARCH` as scenarios, not its cost model; four
+  real products for complex, slower input type for mixed. Do not transfer
+  cache rates as hardware facts (`:ARCH` labels assumptions for gfx950).
+* **Serial work.** Pay one dispatch on either path. The incumbent with
+  g>1 also pays one dispatch and two partial-buffer passes at the last
+  cache tier. A static cut pays a read latency and two partial transfers
+  per tree level. A queue pays `parts-1` levels for last arrival. These
+  idealizations omit overlap and special reduction algorithms. Charge
+  218 issue cycles per persistent segment: one per extra instruction in
+  the 16-branch + 202-instruction example in
+  `graph/edits/feature-enable-p3-persistent-fixed-cost.json:nodes[0]`,
+  **not** an instruction count for each kernel. The edit also incurs
+  workspace and correctness gates (`notes/feature-enable.md` §§2, 12.7).
+* **Stealing.** `queue_path`: eight home banks. For round-robin counts
+  `d(n,q)=n//8+[q<n%8]`, charge `d(items,q)+d(G,q)` tickets plus
+  `d(G,q-1 mod 8)` only on the stealing path. The terminal miss is per
+  worker, not per item (`T/tensilelite/Components/WorkAssignment.py:555-638,683-771`;
+  `notes/codex-ws.md` §Frozen tests). Use the greater of busiest-bank
+  service and the dependent chain of pops. Assume equal jobs and no
+  credit for unobserved skew. The stealing increment is S/Q, **not**
+  S/A. Price effective static Hybrid arms as static, not as stealing.
+  The item count, not the nominal split field on whole-tile launches,
+  determines parts (`tools/codex_graph2_freeze.py:dynamic_parts`;
+  `T/src/StreamK.cpp:334-348`).
+* **Removal/column.** `address_terms,address_price` extend the earlier
+  signed interval (`tools/codex_graph_model.py:rdna_service,coincidence_bounds,overlap`).
+  Keep mandatory vs possible 256-byte class coincidences over a 4 KiB
+  period, opposite-tile sharing and the lag-limited reload window. Expose
+  a fraction `min(1,largest_input/64 MiB)` of that pressure for repeated
+  calls. Take the maximum with the padded issue floor, add serial layout
+  work multiplicatively and project the unit ratio onto the resulting
+  interval. Structural identities remain exactly one. These are scenario
+  intervals, not confidence intervals or measurements of channel hashing.
+* **Split.** `split_terms,split_price`: assume a common row phase for the
+  calibrated 64×64×64 f16 kernel. Charge row-origin coincidence of all
+  tile/part starts. The driver after removing StaggerU becomes split index
+  times DepthU, or a chunk for coalesced splits (`T/tensilelite/Components/GSU.py:492-499,551-565`;
+  `notes/uso-column-mode.md` §§5.2, 5.6). For each operand with a second
+  consumer, an interleaved stride **strictly above** two 256-byte granules
+  exposes up to another pass in the unit prior. The two-granule horizon
+  is a hypothesis motivated by prefetch depth 2 (`graph/kernels_gfx1201.csv:26`)
+  and the known 4→8 cliff (`notes/uso-column-mode.md:597-614`). It is
+  not a claim of a cache threshold. Add `2gMN*4` bytes for partials,
+  no extra fitted launch or short-loop tax. Replay is an *effective*
+  residual including any omitted post-kernel work, not a hardware counter.
+
+See `graph/edits/codex-graph-2-service.json:edges` for signs, magnitudes
+and regime conditions. `python3 tools/codex_graph2_freeze.py --check`
+reproduces the points without scoring.
+
+### Disjoint service identification [P]
+
+**Exactly two local problems**, both TN f16, batch one, incumbent from
+`graph/kernels_gfx1201.csv:26` (10613, scoped index 729; correspondence
+in `notes/uso-column-mode.md` §5.3). Measure only this same solution
+under the runtime launch edits. No codegen change; the runtime split
+control and new invocation change arguments, not assembly
+(`notes/uso-column-mode.md` §§5.1, 5.4). Pre-measurement forecasts from
+`graph/codex-2/prior.json:pre_measurement`:
+
+| M×N×K | edit vs on | prior latency | parameter |
+| --- | --- | ---: | --- |
+| 4352×128×16384 | USO1, GSU1 | +21.863% | excess read service per exposed collision |
+| 3968×128×15872 | USO1, runtime GSU8, interleaved | +127.350% | extra pass-equivalents per at-risk byte |
+
+Use nine mirrored blocks per problem, with both controls and the edit in
+each block. Reduce by the median of the nine block ratios of arithmetic
+mean times. Report run-to-run SD and control-pair noise. Validate before
+timing; check exact kernel identity, split, axes and call count. Do not
+interpret a timed result as a uniformity test. `identify_rdna` solves the
+two linear equations in that order on the active memory branch. Require
+positive exposure, positive residuals, each signal above its own control
+noise and complete evidence. Otherwise the branch stays at the declared
+prior and is labelled unidentified. The starting values mean half a
+service per colliding pair (preceding interval prior) and one extra read.
+
+**One MI300X service test**, no GEMM search. Nine complete blocks of a
+minimal dispatch, dependent reads and return-valued atomics. Compare
+128 to 64 steps in the same kernel per mechanism. Eight independent
+counter lines, 304 workers total. Predeclare 2 µs dispatch, 256 cycles per
+dependent read and 256 + 2×38 cycles per bank round (one 128-byte line
+per worker at 64 B/clock) as order-of-magnitude scenarios. Predicted
+128/64 deltas +79.596% reads, +83.496% tickets (`probe_predictions`).
+`identify_cdna` takes median empty time and median paired differences
+divided by 64. Require complete positive, resolved differences; otherwise
+report priors, not inferred hardware. Transfer dependency and bank costs
+to gfx950 **only as a cycle-scaled hypothesis**, not a device calibration.
+
+### Fixed report [P]
+
+Freeze identified forecasts **before scoring**. Report prior and identified
+median absolute `log((100+pred)/(100+obs))` vs zero and midrank Spearman
+per family and pooled, equal-problem sensitivity and ±1 percentage point.
+Preserve the predecessor's n=720 as a compatibility statistic only. Mark
+the `pin=-1` heuristic archive separately and exclude it from indexed
+evidence. Report P3 separately (89 grid-matched, three intent-only rows
+not scored). Do not count a queue win as a stealing win or imply 12 split
+measurements are 12 independent problems. Compare the other model only
+after both freezes, on matching actions, references and problems.
