@@ -292,3 +292,57 @@ for arch in gfx950 gfx942; do
     nice "$tools/codex_review_split.py" "$out/phase1.py" --arch "$arch"
 done
 ```
+
+## 2026-12-16 00:10 PST — round 2, first column-mode commit
+
+Reviewed `pt/uso-column-mode` `2f5fb23f55e` against `4f60f5508e7`. The two other successors had
+no pushed branch at this checkpoint. Path shorthand is as in round 1, now at the stated commit.
+
+### uso-column-mode — a mixed group can weaken an existing request
+
+**REFUTED (host correctness).** The claim that two-sided restrictions survive the new mode
+(`notes/uso-column-mode.md:58–64`) fails for a group ordered **[column-only, two-sided]**.
+`H/library/src/amd_detail/rocblaslt/src/rocblaslt_mat.cpp:948` can supply per-member modes.
+`T/src/ContractionSolution.cpp:5592,5679,7345–7357` checks stagger individually, but `:1733–1740`
+selects the **first nonzero** member and `:3911–3935` packs one stagger for the whole group.
+Mode 2 only clears mapping; mode 1 clears all three fields (`:1705–1721`). The first-match rule
+is order-dependent now that nonzero values do not all mean the same thing.
+
+**CPU measurement:** `tools/codex_review_grouped.sh 2f5fb23f55e` rebuilt the reviewed host source
+and changed headers, reusing matching release host dependencies and the mock probes from
+`H/clients/tests/src/row_uniformity_gtest.cpp:3588–3639`. Plain static-grid, 1024³, 128×128 tile,
+DU32, shipped mapping 1 / SU16 / shift 1. All nine ordered combinations of modes 0/1/2 admitted
+both members individually. The helper returned `(mapping,SU,shift)=(0,16,1)` for `[2,1]` but
+`(0,0,0)` for `[1,2]`. **One failing case, exit 1 as expected on this revision**. This tests real
+host functions, not a device launch or proof of a GPU row difference. Make the strongest request
+win independent of order (two-sided, then columns, then off); gate both permutations and `[0,2]`.
+
+**CONFIRMED (limited scope).** `notes/graph-delta.md:33,555,731` now says 18/23. A single mode-2
+request reaches the mapping clamp through the uncollapsed integer setter
+(`H/library/src/amd_detail/rocblaslt/src/tensile_host.cpp:2513,2872`, `T/include/Tensile/ContractionProblem.hpp:189–211`).
+**UNSUPPORTED:** same-UID selection and time parity are still predictions here. The bool tuning key
+aliases 1 and 2 (`H/library/src/amd_detail/rocblaslt/src/{include/TuningCacheStore.hpp:205,TuningCacheStore.cpp:489,611}`);
+per-launch clamping is not evidence that the performance choice is interchangeable. Check warm-cache
+order and UID, and distinguish `S(0)/S(1)` (start-count ratio) from a time delta. The incorrect 175
+equal flips remain at `notes/graph-delta.md:552,691`.
+
+**REFUTED (tool compatibility).** `B/rowcol_equivalence_harness.cpp:612–629` inserts `col0=` between
+`hash=` and `name=` and increments summary counters on the first repeat only. Substituting just that
+extra field into the f16 N=32 threshold log takes `tools/uso_predictor.py:48–49,62–95` from **782
+parsed / 127 broken** to **zero parsed, exit 1**; mixed directories can silently lose those files.
+Append the new field after `name` or accept both schemas, require full parse counts and inspect each
+repeat. `H/clients/common/include/testing_matmul.hpp:7437–7451` still counts a row-only mismatch under
+mode 2 as a strict USO failure; preserve the row diagnostic but enforce only the requested axes.
+Align `H/library/include/hipblaslt/hipblaslt-ext.hpp:128–129` and `H/clients/bench/src/client.cpp:771–778`
+with accepted values. Sent the concrete issues to the column-mode and FP8 follow-ups.
+
+### feature-enable — additional guard check for phase 2
+
+**REFUTED (prior generation coverage).** The assertion that codegen already proved the guard
+variants generate (`b38ed6af435:notes/feature-enable.md:612–614`) fails even a loose committed-only
+join. Compare `data/feature_enable_checks_{gfx942,gfx950}.csv` with `data/feature_enable_codegen_{gfx942,gfx950}.csv`
+by `(group,solution,mt0,mt1,depthu,gsu)` using `arch/group` and `gsu_in` for codegen: **zero matching
+keys on both architectures**, even including failures. The two samples are selected separately
+(`tools/feature_enable.py:350–397,947–1010`). The full saved gfx950 entry list also gives multiple
+files on 11/30 guard rows. Revalidate each exact incumbent and edited object; don't transfer success
+from the sampled kernels. Sent to phase 2 before reviewing its results.

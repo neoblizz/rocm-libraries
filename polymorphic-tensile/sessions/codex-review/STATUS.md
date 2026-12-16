@@ -11,8 +11,12 @@ Phase: RESEARCH
 - Timing predeclared at e03e0fd84a6. All six strict validations passed. Four ABBA+AA blocks per pin, two per pin survived convergence/CV <= .20. Results in bench/gfx1201/results/codex_review_*_gfx1201.csv.
 - Acknowledged ORCHESTRATOR steering dated 2026-12-16 07:56 UTC: original tips merged, worktrees gone. Route fixes via Corrections and notes. Extend adversarial review to uso-column-mode, uso-fp8-r2, feature-enable-p2 as they publish. No new review tips at first fetch.
 - Round 1 complete in notes/codex-review.md. Sent dated Codex review steering to all three successor sessions. Original refs unchanged. Follow-up branches not yet published at 00:04 PST.
+- Round 2: reviewed uso-column-mode 2f5fb23f55e2a86a52cc24e192ae908706662dda. Rebuilt CPU host helper, reproduced one mixed-group failure in nine cases. Verified harness parser regression and prior codegen/guard disjointness; sent dated steering to successors.
 
 ## Corrections
+- [uso-column-mode] Host probe tools/codex_review_grouped.sh 2f5fb23f55e exits 1: admitted group [2,1] retains SU16 for the two-sided member; [1,2] zeros it. Strongest mode must win (ContractionSolution.cpp:1733,3912). Fix strict row diagnostic and preserve UID across cached mode changes.
+- [uso-column-mode → uso-fp8-r2] Harness col0 field before name breaks tools/uso_predictor.py:49 (782 N=32 ALGO records → 0). Accept both formats, gate every repeat, not just first-repeat SUMMARY.
+- [feature-enable-p2] 0/45 and 0/30 old guards match prior codegen by profile/group, solution, MT, DU, GSU. Do not rely on the old sample as generation evidence; 11/30 gfx950 guard rows also match multiple files.
 - [graph-delta → uso-column-mode] Correct 22/23 to at most 18/23 (pin CSV lines 2,6,10,13,17). Same-pin map0 replay in predeclared order: retained mean/min −34.28/−29.99%, +12.64/+13.02%, +7.70/+7.63%; last is NOT established neutral (noisy A/A). Gate each timed UID, both axes and relaunches. Only 135/175 ordinary flips preserve distinct-start count; 483/550 stride shifts wrong (tools/graph_delta.py:462). Do not infer equal channel spread or parity from cardinality.
 - [uso-fp8 → uso-fp8-r2] Correct notes/uso-fp8.md:166,256,276,441,469. Narrow f8 K=2048 seed 1 scalar sum changes by 2^-17 under reordering; 8 paired wide-output cells, f8-output pattern tracks B not A. Threshold tested 8 column-only pairs, 127/782 is N=32. New N=17 witnesses 10018 and 9483. Test both axes around tile boundaries; count algorithm refusals and masked outputs separately.
 - [uso-fp8 → uso-fp8-r2] uso_policy_ab.sh:82 uses the handle option for all arms, not descriptor plumbing; solution not pinned. Report actual UIDs, converge/CV and null magnitudes (median absolute 1.20/1.56%, not 0.4%). Two retained CVs >4. At N=64 three matched shapes give +10.77% f16 vs +41.66% mixed. Use gpu-lock wrapper, not direct flock.
@@ -26,10 +30,10 @@ Phase: RESEARCH
 None.
 
 ## Last-updated
-2026-12-16T00:04:22-08:00
+2026-12-16T00:10:41-08:00
 
 Summary:
-Round 1 complete; corrections sent to uso-column-mode, uso-fp8-r2, feature-enable-p2.
-Pin replay: column gate passed; +12.64% large-shape loss reproduced.
-FP8: N=17 witnesses; descriptor test missing. See Corrections.
-Stop treating split S0 as exact; disambiguate guards before remote checks.
+New CPU failure: [column, both] group retains SU; reversed order clears it.
+Harness format regresses FP8 parser: 782 admissions → zero parsed.
+Zero phase-1 codegen/guard overlap. All corrections routed.
+Continuing review of three follow-up sessions per steering.
