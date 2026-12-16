@@ -68,6 +68,14 @@ Do not ratio the two medians, subtract percentages, or impute a pack from a
 different run. The standalone pack estimate is in microseconds; `+withA`,
 `+withB`, `+withAB` already include conversion in the observed latency.
 
+`evidence.replication` links the optional external phase-3 replay. Its
+`edit_id` references the **planned** edit path. Exclude `intent` from
+matched-path claims. `proposed`/`enabled` are the graph minimum and the source
+guard choice, repeated on every row of a menu. Count one per `(study,cell)`.
+`steal_increment` uses queue as denominator; the other three use the incumbent.
+External revision and physical lines are recorded per row; do not add these
+to the fitted ledger or count the graph and the source as separate trials.
+
 ## Version history
 
 `codex.delta/1` (2026-12-16) replaces the unversioned catalogue at

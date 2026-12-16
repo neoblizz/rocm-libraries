@@ -375,3 +375,36 @@ The sign reversal for `b4` is a failure of the mechanism model, not an
 argument for a learned exception. Prepacked strip recovers time relative to
 clamp; that is not by itself evidence of parity with stagger-on. A measured
 queue win cannot validate the neighbour-probe edge.
+
+## Transfer to another acquisition: phase 3 [post-design replay]
+
+`tools/codex_graph_p3.py:predict,transfer` applies the frozen CDNA terms to
+`772a96a6b38:data/feature_enable_p3_frozen_gfx{942,950}.csv` before joining
+the measured results at that same revision. This is a **retrospective** test:
+the source timings predate this design. Of 21 problem keys, 20 already appear
+in the primary CDNA studies. Keep this distinct from both the main folds and
+any later revision of phase 3. `git fetch origin pt/feature-enable-p3` then
+`python3 tools/codex_graph_p3.py --check` reproduces the table.
+
+The graph prices each action with **its own planned grid**. 23 menus ×
+(static, queue, stealing vs incumbent; stealing vs queue) = 92 contrasts
+(`graph/codex/p3-replay.csv:2`, `source` and `geometry` per row). There is
+no timing for gfx942:20 at this revision. Gfx942:3 queue/stealing use 912
+workers, not 304: three rows are `intent` only. Guard thresholds are the
+source `guard_floor` or `ws_vs_q_floor`, not measurement uncertainties
+(`772a96a6b38:tools/feature_enable_p2.py:1327,1362`).
+
+| Forecast, including intent | ρ | median abs log | within guard | within 1 pp |
+|---|---:|---:|---:|---:|
+| Static vs incumbent | .577 | .1026 | 9/23 | 6/23 |
+| Queue vs incumbent | .550 | .0736 | 6/23 | 4/23 |
+| Stealing vs incumbent | .598 | .0834 | 8/23 | 5/23 |
+| Stealing vs queue | .690 | .0092 | 18/23 | 12/23 |
+
+The graph proposes static in 12 menus, keep in 11, and finds all **six**
+guarded static wins. Only gfx942:11 of the six is priced inside its guard,
+none within 1 pp. The other six proposals fail the enable gate; two are
+large losses (gfx942:14 −48.70% predicted, +29.32% measured; gfx942:19
+−49.17%, +34.15%). The graph does not predict a stealing increment win;
+the source guard shows none. This is evidence for a proposal filter, not
+automatic activation or six new independent wins.

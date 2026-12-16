@@ -456,6 +456,7 @@ def graph_record(rows, predictions):
         'unit': 'latency percent vs declared reference, negative faster; medians are not paired effects',
         'evidence': {'measurements': 'graph/codex/measurements.csv', 'predictions': 'graph/codex/predictions.csv',
                      'join': 'key=study/cell/edit; source contains raw file:lines; regime_filter=pattern(row)',
+                     'replication': 'graph/codex/p3-replay.csv; edit_id -> edits.id; separate panel, never pool',
                      'rankings': 'graph/codex/decisions.csv', 'derivation': 'tools/codex_graph_model.py:trace'},
         'admissible_edit_templates': SUBSTITUTIONS,
         'caution': 'Proposal only. Keep failed nulls visible. Historical selection is not a substitution.',
