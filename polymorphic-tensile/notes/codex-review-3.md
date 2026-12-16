@@ -2255,3 +2255,37 @@ arbitrary edits to the formulas inside a mechanism.
 diagnostics and strict corrected versions. Check all tracked session
 records for syntax, role, evidence, executable entry points, path and
 history hygiene, inspect final peer changes and retest any reader changes.
+
+## Round 69 — combined replay and final viewer protocol
+
+[R] All 54 commands in the three replay blocks completed at the indicated
+pins. This includes the two **diagnostics**, not two silent passes of
+their strict gates: R52 reproduced on the old tree, closed on `633e770ca98`;
+R58 still admits 8/13 catalogue and 5/10 bound faults there. On the same
+tree `notes/graph-mag.md:485,519,1091,1129` and
+`notes/graph-mag-sk.md:490` retain the wording issues in R51, R57 and R66.
+
+[V] Checked the nine `graph/edits/codex-review-3-*.json` records for
+unique IDs, evidence and results, and explicit endpoints for all 34
+edges (including the temporary queue cut). New tools have executable
+usage headers and pass Ruff. No disallowed paths or new confidential
+matches in this session's changes. Tracked changes up to `633e770ca98`,
+`5343069f177` and `0ddf003481a` show no new compute or history issues
+beyond R31. This cannot certify private activity.
+
+[V/H] `aaff456df89:tools/graph_viz/replay.py:export_cases` now removes
+the remaining four observed fields from the unmeasured example.
+Require these blanks in the final viewer, not a loose partial match.
+Recheck R62–68 on that snapshot and the new top-action previews in
+`tools/graph_viz/details.js:editPanel` against the first Python rank
+for each requirement, including missing previews and signs.
+
+[H] Integration control: of the viewer graph inputs and evaluator modules
+only `graph/graph-v2.json` and `tools/graph_core.py` differ on `633e770ca98`.
+Update those two in a temporary build. Predict different formula text for
+`MEMORY_BOUNDNESS` and six performance edges but **zero** change to every
+receipt, proposal and historical number: same topology and `log_cost`,
+and `_mechanism_state` uses the old proxy when `resident_wg` is absent.
+Verify the separate pins in `graph/edits/codex-review-3-viewer.json:predicted_delta.metadata_control`.
+This is not a prediction for a recalibrated vector, or a claim about
+hardware. Do not modify either peer's checkout or the canonical graph.

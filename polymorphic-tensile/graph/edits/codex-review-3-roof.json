@@ -7,8 +7,8 @@
   ],
   "nodes": ["MEMORY_BOUNDNESS", "PHASE_LOCK", "CHANNEL_CAMPING", "WG_SPAN_PENALTY", "TIME"],
   "edges": [
-    {"id": "perf:CHANNEL_CAMPING->TIME", "kind": "performance", "sign": "+", "exposure": "x = kappa_camp*sigma*(w_A*h(D_g)+(1-w_A)*h(D_g_B))"},
-    {"id": "perf:WG_SPAN_PENALTY->TIME", "kind": "performance", "sign": "+", "exposure": "x = max(0,kappa_local)*(w_A*h(D_l)+(1-w_A)*h(D_l_B))"}
+    {"id": "perf:CHANNEL_CAMPING->TIME", "kind": "performance", "source": "CHANNEL_CAMPING", "target": "TIME", "sign": "+", "exposure": "x = kappa_camp*sigma*(w_A*h(D_g)+(1-w_A)*h(D_g_B))"},
+    {"id": "perf:WG_SPAN_PENALTY->TIME", "kind": "performance", "source": "WG_SPAN_PENALTY", "target": "TIME", "sign": "+", "exposure": "x = max(0,kappa_local)*(w_A*h(D_l)+(1-w_A)*h(D_l_B))"}
   ],
   "regime": "d41ad64c59a graph only; r=rho/rho0, x>=0; compare one isolated term, x=0 to 0.5 at r=1",
   "predicted_delta": {

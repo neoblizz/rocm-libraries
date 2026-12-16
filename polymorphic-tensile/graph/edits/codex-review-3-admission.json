@@ -7,7 +7,7 @@
   ],
   "nodes": ["FrozenPrice", "EvidenceAdmission", "MagnitudeEvidence", "AxisEvidence"],
   "edges": [
-    {"kind": "constraint", "target": "EvidenceAdmission", "requires": ["distinct_problem", "fixed_support", "complete_pairs", "matched_identity", "validated_path", "measured_noise"]},
+    {"kind": "constraint", "source": "FrozenPrice", "target": "EvidenceAdmission", "requires": ["distinct_problem", "fixed_support", "complete_pairs", "matched_identity", "validated_path", "measured_noise"]},
     {"kind": "derivation", "source": "EvidenceAdmission", "target": "MagnitudeEvidence", "rule": "pass through fixed price and matched observation or abstain; never impute a missing price as 0"},
     {"kind": "constraint", "source": "AxisEvidence", "target": "EvidenceAdmission", "when": "USO claim", "requires": ["exact_launch", "finite", "bitwise_axis_match"]}
   ],
