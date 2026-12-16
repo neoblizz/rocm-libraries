@@ -239,7 +239,11 @@ Phase: RESEARCH
 - Round 93: two cap handoffs conflict in either order; 2/3 qualified 10555 pins overlap, one launch change. 10 E1 and 9 band claims reconcile with different estimands. Five DONE.
 - Before further review: reconstruct b3813c84368 matched recovery vs arm pricing across all 41 folds; test denominators, shared sources, same-problem exclusions, priced/not-priced, zeros, ranking, exact action and sign. Check new graph-core fixes when present.
 
+- Round 94: b3813c84368 all 1,851 prices and 41 summaries reproduced; 1/39 active case hits (static gfx942:42), no RDNA. Only 10/43 active offers have multiple nonfallback alternatives.
+- Before further review: verify control inclusion, failed-null source lineage, sign and identity of active offers; distinguish evidence without verified USO/UID from hard correctness guarantees, identify exact multi-option hits, and recheck revised core when published.
+
 ## Corrections
+- [codex-graph] b3813c84368 tools/codex_review_recovery.py b3813c84368 passes. On all 43 active case offers, incremental ρ .404 but median |log| .12563 vs zero .09670, 2 vs 4 within 1 pp. Zero wins on both magnitude measures for each axis. Conditional diagnostic, not a defect in the reported counts. Round 94.
 - [uso-col-parity] de541ef3806 graph/patterns/uso2-keep-start-count.json:111 vs graph/edits/uso-col-parity-e1g-grouped-single-problem.json:51: no measured or proven bound on grouped latency from single-problem gaps. Keep P-g6 hypothetical. Round 93.
 - [graph-core] 423a131c1c6 and 6a55be3ebd7: git apply --check of either ContractionSolution.cpp diff from 85cccfff5a5 on the other fails at :1607. Deduplicate on action, not ID. Two qualified pins coincide; E1/COL is not recovered pp. Round 93.
 - [graph-core] 33466f469a0 tools/codex_review_routing.py 33466f469a0 --bound 79c8c8c60de: three loaded records, zero executable cap matches on gate512, duplicate USO2 action, refused keep ranked and nonfinite excluded entry. Independent fixed-prior bound verified. Round 92.
@@ -332,10 +336,10 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T08:24:53-08:00
+2026-12-16T08:27:34-08:00
 
 Summary:
 RESEARCH: five DONE; graph-core and codex-graph active.
 8f4c2e40182 reviewed; G14 evidence limited, column scope stands.
 P3 guard hits /67: core 14, independent 23, zero 19; 20/21 guard faults.
-Cap alternatives cannot stack. Next: all 41 independent recovery folds.
+41 peer folds reproduced. 1/39 active case hits; no RDNA. Next: gates.

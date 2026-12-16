@@ -153,7 +153,7 @@ def indexed(snapshot, table, fields):
     return result
 
 
-def folds(snapshot, data, observed, terms):
+def folds(snapshot, data, observed, terms, replay=None):
     splits = defaultdict(list)
     for key, row in data.items():
         if row['scope'] in ('test', 'intent'):
@@ -175,6 +175,8 @@ def folds(snapshot, data, observed, terms):
         norm = sum(terms[key][0] ** 2 for key in train)
         cross = sum(terms[key][0] * (log1p(observed[key] / 100) - sum(terms[key][1:])) for key in train)
         fitted = max(0, min(1, cross / norm)) if norm else .5
+        if replay is not None:
+            replay[axis, label] = (fitted, train)
         for model, scale in [('no-fit', .5), ('purged', fitted)]:
             frame = scores.pop(f'{axis}/{label}/{model}')
             predicted = [predict(terms[key], scale) for key in held]

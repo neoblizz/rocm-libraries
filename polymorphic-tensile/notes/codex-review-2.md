@@ -3936,3 +3936,45 @@ says the single-problem gap *bounds* the grouped loss. There is no
 grouped timing or scheduling argument to justify a numeric upper bound.
 Preserve the explicit hypothesis status of `graph/edits/uso-col-parity-e1g-grouped-single-problem.json:51`
 instead. The monotonic start-count statement is not a time inequality.
+
+## Round 94 — [codex-graph] 2026-12-16 08:27 PST: all 41 matched recovery folds
+
+**[V/R]** `python3 -B tools/codex_review_recovery.py b3813c84368`.
+`tools/codex_review_graphrows.py:audit` checks input reductions;
+`tools/codex_review_folds.py:folds` reconstructs each purged exposure,
+also checked against no-fit. `tools/codex_review_recovery.py:opportunities,
+replay_card,check` uses source protocols, not a saved choice, to construct
+and reprice the menu, including ties and failed-null rows. No eligible
+menu arm shares a problem or citation with its training set. Reproduced
+**1,851** rows of `graph/codex/recovery-prices.csv:2`, pattern IDs and
+all 41 `graph/codex/recovery-folds.csv:2` summaries, including empty
+selection. Excluding the 131 repeated removal menus from pooling: per
+axis 344 menus, 4 failed nulls, 125 opportunities, 39 active. The
+case-held 100 exact winners shrink to 50 priced arms, **2** also
+priced against fallback, **1** active. This is static gfx942:42 vs
+keep at `graph/codex/decisions.csv:118` (both prices are the same
+quantity), not stealing or an RDNA success. Its repeats over other axes
+are not independent corroboration. Only token also hits prepacked
+gate128 (`graph/codex/recovery-prices.csv:520`).
+
+**[D]** Additional diagnostic: only valid, active **offers**, not
+fallback choices or only observed opportunities. Compare signed
+incremental price and observation (paired when available; otherwise
+normalized or direct per `graph/codex/schema.md:79`). Positive time
+delta means slower. `multi` counts menus with >1 nonfallback action;
+±1 pp here is a price check, not a confidence interval.
+
+| Hold | Offers / multi | Faster / slower by >1% | ρ | Median absolute log error / zero | ±1 pp / zero |
+|---|---:|---:|---:|---:|---:|
+| Case | 43 / 10 | 27 / 12 | .404 | .12563 / .09670 | 2 / 4 |
+| Occupancy | 39 / 10 | 25 / 11 | .288 | .20245 / .13336 | 2 / 3 |
+| Depth | 44 / 11 | 28 / 12 | .393 | .12708 / .09691 | 3 / 4 |
+| Token | 44 / 11 | 28 / 12 | .408 | .11890 / .09691 | 3 / 4 |
+| Joint | 44 / 11 | 28 / 12 | .345 | .14432 / .09691 | 1 / 4 |
+
+**[D]** Better ordering than a constant can provide, but worse median
+magnitude and fewer hits than zero on the same offers for every axis.
+This is conditional on each model's proposals; offer sets differ. The
+evidence is for scoring given menus, not autonomous action synthesis
+(`tools/codex_graph_model.py:menus,propose`); 33/43 active case offers
+have only one nonfallback action available. No refit or new timing.
