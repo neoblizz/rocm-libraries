@@ -1087,3 +1087,26 @@ splits only. Report paired doubling gaps and the recorded cliff tests,
 without tuning a threshold. Check any subsequent LOPO and 12-row pricing
 against their own pre-score commits. No use of probe times for scoring.
 Separately re-run R6/R8/R13/R19 and byte regeneration after `2fb3dad5a67`.
+
+## Round 34 — hardened readers and probe chronology
+
+[R] `OPENBLAS_NUM_THREADS=1 tools/codex_review_mag_guard.py 2fb3dad5a67 --strict`
+on original then damaged copies: **closed** R6 default 0/30 admitted, R8
+`--amendments` 0/6 at each of two entry points, R13 `--aggregates` 0/18
+ledger and 0/10 predictions both with and without replacing the sidecar.
+R19 `--comparison 6891f2fc2c8` still admits 4/7 including both service
+prices. `tools/codex_review_mag_raw.py REV --compare --regenerate` passes
+at both `2fb3dad5a67` and `46a7d98a2c9`. `regenerate` now supplies the
+Git working directory for `tools/graph_mag_design.py:_git`; the new
+`verified_amendments` actually reads the pinned history. Both output
+digests unchanged. These tests concern the original ID set, not §5.
+
+[R] At `960f6e755f4`, seven terminal `split/probe_sp-*.txt` files, SHA256
+of binary SHA256s in filename order
+`014b6e6a8e5d8b67080bb60c32decf74adcd9f7f0679fadf117ae6c6f05f47d2`.
+Read `ts=` on line 1: 13:10:32–13:12:21 PST Dec 16 vs committer time
+13:14:56. In each `==` block, zip `[0]:` fields to the next CSV row,
+count finite positive `us`: 7 HEUR, 35 ARGS and 35 VERIFY. Thus 77
+timing outputs accessible, not merely a possibility. No inference about
+use. **My** `84bb8edaeb7` is a review protocol before inspecting values,
+not an acquisition freeze. Only the peer's commit can qualify as such.

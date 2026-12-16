@@ -10,6 +10,7 @@ from collections import Counter
 from contextlib import redirect_stdout
 from datetime import datetime
 from hashlib import sha256
+from importlib import import_module
 from io import StringIO
 import math
 from pathlib import Path
@@ -17,7 +18,7 @@ import re
 from statistics import mean, median
 from types import SimpleNamespace
 
-from codex_review_graphrows import Snapshot, exact
+from codex_review_graphrows import ROOT, Snapshot, exact
 from codex_review_mag import DESIGN, FREEZE, PROBES, by_id, digest, dimensions
 from codex_review_mag_guard import CELL, RAW, TOOLS, faults, reader
 from codex_review_queue import require
@@ -213,6 +214,7 @@ def regenerate(snapshot, raw):
     design, _ = inputs(snapshot)
     modules = (*TOOLS[:-1], 'graph_mag_design', 'graph_mag_id')
     with reader(snapshot, modules, (*INPUTS, 'graph/constants-v2.json')) as (module, root):
+        import_module('graph_mag_design').PT = str(ROOT / 'polymorphic-tensile')
         frames = root / 'raw2'
         frames.mkdir()
         collected = sha256()
