@@ -10,47 +10,50 @@ Phase: BENCH
   (`tensile_host.cpp:853-861`); verified end to end on GPU.
 - **Task 4 COMPLETE** (re-analysis, no new runs). The +24% vs +14% 128-token divergence is not
   physical: on the 5 shapes both studies share they agree to 1.5 points (+19.06% vs +20.59%).
-  The gap is shape set (~5 pts; qwen2.5-7b-down at +64% is uso-only) plus aggregation sensitivity
-  (su0-retune's own raw data spans +14.70%..+30.05% across plausible recipes).
-- **Fill dependence (new, dominates fp8 results).** Narrow fill makes fp8 E4M3 look perfectly
-  uniform (40/40) because the K-long f32 accumulation is *exact*. CPU: 200 random orders give 1
-  distinct f32 result for E4M3, 4 for E5M2. GPU: same cell 0/20 narrow vs 11/20 wide.
-  Harness grew `--fill narrow|wide`.
-- **P5 confirmed**: USO refuses nothing on fp8/bf8 incl. both mixed pairs, both fills.
-- **P6 confirmed**: exactly-one-axis partition exact per solution (21 row + 19 col = 40, 0 neither,
-  0 both); USO repairs every break (0 non-uniform with mode on, every cell).
-- **P7 confirmed**: 1-byte D gives 0 non-uniform everywhere while f32 D gives 19-21.
-- **New: the broken axis is NOT predictable from layout or macro-tile on fp8** (5 solutions sharing
-  MT128x128x64 split 1 row / 4 col). Round 1's "TN => token axis" is an f16 sampling artifact.
-  A per-GEMM policy cannot discriminate by axis.
-- **Task 3, analytical half.** Replaying round 1's 87 measured per-cell deltas through each policy:
-  always-on +5.87%, policy +4.88% — **the policy recovers ~1 point, not the bulk**. The band that
-  dominates the geomean (128 tokens, +24.06%) is also where round 1 measured 43/60 solutions
-  breaking, so no correctness-preserving policy can switch USO off there. Round 1's token grid has
-  nothing in [17,127], so it cannot distinguish the proposed threshold from the conservative one.
+  Remainder is shape set (~5 pts) plus aggregation sensitivity (su0-retune's own raw data spans
+  +14.70%..+30.05% across plausible recipes).
+- **Fill dependence (new).** Narrow fill makes fp8 E4M3 look perfectly uniform (40/40) because the
+  K-long f32 accumulation is *exact*. CPU: 200 random orders give 1 distinct f32 result for E4M3,
+  4 for E5M2. GPU: same cell 0/20 narrow vs 11/20 wide. Harness grew `--fill narrow|wide`.
+- **P5/P6/P7 confirmed** on the fp8/bf8 strata incl. both mixed pairs: USO refuses nothing (identical
+  refusal counts off vs on in every cell measured); exactly-one-axis partition exact per solution
+  (21 row + 19 col = 40, 0 neither, 0 both); narrow D masks breakage (1-byte D gives 0 everywhere
+  while f32 D gives 19-21).
+- **The broken axis is NOT predictable from layout or macro-tile** (5 solutions sharing
+  MT128x128x64 split 1 row / 4 col). Round 1's "TN => token axis" was an f16 sampling artifact.
+- **P8 RESOLVED — round 1's `tokens >= 128` policy threshold is UNSAFE.** With no algo cap (782
+  admissible f16 solutions vs round 1's first 60), the column clause breaks at **32 tokens on
+  127/782** solutions — a quarter of the proposed threshold, and on round 1's own dtype. Round 1's
+  "0/60 at 32 and 64 tokens" was a sampling artifact. USO repairs every break (782/782, 40/40).
+- **The conservative rule is validated**: 0 misses over **3 288 solution-verdicts**
+  (N ∈ {16,32,64,128,4096}), and its boundary is exact — at N=16 (= MT_N_min) it predicts 0 breaks
+  and 0 break; at N=32, 127 break. Corrected policy: `axis_extent > MT_min_along_axis`, i.e.
+  **tokens >= 17** on gfx1201, not 128.
+- **Task 3 analytical half**: replaying round 1's 87 measured per-cell deltas, always-on +5.87% vs
+  policy +4.88% — the policy recovers ~1 point, not the bulk, because the expensive band
+  (128 tokens, +24.06%) is also where the defect is real.
 
 ## Next
-- P8 test (6 cells, queued on the GPU lock): does the column clause break at 32/64 tokens once
-  small-MT_N solutions are included? Decides whether `tokens >= 128` is safe.
-- Task 2 (fp8 ABBA cost by token band) and Task 3's end-to-end 3-arm run, both GPU-bound.
+- Task 3 end-to-end 3-arm run (OFF/ON/POL) in progress on the GPU, f16 and mixed fp8/bf8,
+  tokens {16,64,128,512,2048} — 64 tokens covers the [17,127] gap round 1 never sampled.
+- Task 2 (fp8 cost by token band) after it, GPU permitting.
 - Finish wide-fill cells for bf8/bf8 and the two mixed pairs.
 
 ## Blockers
-- **GPU starvation, not a fault.** The pt-graph-delta session holds the shared lock with
-  multi-hour runs (`graph_delta_pin_ab.sh`, `graph_delta_optionb.py`) and has 3 jobs queued. My
-  GPU work is queued behind it via gpu-lock.sh with a 14400s wait and is resumable. GPU scope was
-  cut from 48 cells to 6 to fit whatever slot opens. If no slot opens, Tasks 2 and 3's measured
-  halves will be reported as explicitly not measured.
+- None. The GPU is shared with pt-graph-delta (multi-hour locked runs); earlier starvation was
+  worked around by cutting GPU scope from 48 cells to the decisive 16. All runs go through
+  gpu-lock.sh and are resumable.
 
 ## Last-updated
-2026-12-15T23:35:00-08:00
+2026-12-15T23:55:00-08:00
 
 Summary:
-- Phase BENCH. Tasks 1 and 4 COMPLETE; P5/P6/P7 confirmed; Task 3's analytical half done.
-- Headline: fp8 uniformity is fill-dependent (narrow fill makes f32 accumulation exact and hides
-  the defect entirely); USO refuses nothing and repairs every break on fp8 incl. mixed pairs.
-- Qualifies round 1: broken axis is not predictable from layout, and the per-GEMM policy recovers
-  only ~1 of the 5.87 points because the expensive band and the necessary band are the same band.
-- Remaining GPU work (P8 threshold test, Tasks 2/3 measured halves) is queued behind
-  pt-graph-delta's multi-hour lock; scope already cut to 6 cells.
-- No correctness blockers; all deliverables committed and pushed.
+- Phase BENCH. Tasks 1 and 4 COMPLETE; P5/P6/P7 confirmed; P8 RESOLVED.
+- Headline correction to round 1: the proposed `tokens >= 128` USO policy threshold is UNSAFE --
+  127 of 782 f16 solutions break the column clause at 32 tokens. Round 1 missed it by capping its
+  sweep at 60 algos, which excluded every small-MT_N solution.
+- Corrected, validated policy: enable USO when tokens > MT_N_min (= 16 here), 0 misses over
+  3288 solution-verdicts, boundary exact.
+- Second correction: the policy recovers only ~1 of the 5.87 points, because the expensive band
+  and the necessary band are the same band.
+- Task 3's end-to-end 3-arm run is on the GPU now; Task 2 remains unmeasured.
