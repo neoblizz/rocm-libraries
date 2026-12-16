@@ -20,7 +20,7 @@ gfx1201 logic, repo commit as of this branch. Every GPU invocation went through
 
 ## Headline
 
-Three results, in decreasing order of how much they change the round-1 picture.
+Five results. The first four close round 1's stated gaps; the last two (3 and 5) correct it.
 
 1. **The fp8 type codes in the logic filenames cannot be parsed, and that is why round 1 stopped.**
    `F8B8SS` is A=fp8 / B=bf8, but `F8B8S` is A=B=fp8 with a **bf8 output**; `B8BH` and `B8BS` have
@@ -44,7 +44,16 @@ Three results, in decreasing order of how much they change the round-1 picture.
    both fills — confirming round 1's P2 on the 288 rows it could not reach. And where there is a
    break, USO repairs it: 0 non-uniform solutions with the mode on, in every cell measured.
 
-Result 3 feeds directly into the per-GEMM policy's safety, which is Task 3 below.
+5. **Round 1's proposed policy threshold is unsafe, and the policy saves far less than it looked.**
+   With the full admissible set instead of a 60-algo sample, the column clause already breaks at
+   **32 tokens on 127 of 782 f16 solutions** — a quarter of the proposed `tokens >= 128` threshold,
+   and on round 1's own dtype. The corrected rule (`tokens > MT_N_min`, i.e. **17** here) scores
+   **0 misses over 3 288 solution-verdicts** with an exact boundary. And because the band that
+   dominates USO's cost (128 tokens, +24%) is also a band where the defect is real, the policy can
+   only switch USO off below 17 tokens — recovering about **1 point** of the 5.87% always-on cost,
+   not the bulk of it.
+
+Results 3 and 5 are corrections to round 1; results 1, 2 and 4 close its stated gaps.
 
 ---
 
