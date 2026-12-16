@@ -1,0 +1,200 @@
+#!/usr/bin/env python3
+"""Usage: codex_review_external.py [--score 028303af342]. Score the two fixed external P3 forecasts, no fit."""
+
+import argparse
+from collections import Counter
+import json
+from math import isfinite, log1p
+from statistics import correlation, mean, median
+
+from codex_review_corefolds import ranks
+from codex_review_folds import contrast, predict
+from codex_review_graphp3 import NAMES
+from codex_review_graphrows import Snapshot, delta, exact, positive
+from codex_review_library import unique
+from codex_review_phase3 import CELLS, keyed
+from codex_review_queue import require
+
+
+BASE, CORE, PEER = '8f4c2e40182', '880050e8a71', '91115f46382'
+FROZEN = 'graph/edits/graph-core-p3-frozen.json'
+SCORES = 'graph/eval/p3_heldout.json'
+PEER_ARMS = {**NAMES, 'S/Q': 'steal_increment'}
+ARMS = ('sk3', 'sk4', 'sk4_ws', 'S/Q')
+PRICES = {'core': 'pred_structure_only_pct', 'anchor': 'pred_anchored_pct', 'session': 'p3_session_frozen_pct'}
+
+
+def summary(measured, predicted, floors):
+    require(len(measured) == len(predicted) == len(floors) > 0, 'frame')
+    require(all(isfinite(value) and value > -100 for value in measured + predicted), 'invalid latency ratio')
+    require(all(isfinite(value) and value >= 0 for value in floors), 'invalid floor')
+    rho = None
+    if min(len(set(measured)), len(set(predicted))) > 1:
+        rho = correlation(ranks(measured), ranks(predicted))
+    gaps = [abs(obs - price) for obs, price in zip(measured, predicted, strict=True)]
+    logs = [abs(log1p(obs / 100) - log1p(price / 100)) for obs, price in zip(measured, predicted, strict=True)]
+    signs = [price * obs > 0 for obs, price, limit in zip(measured, predicted, floors, strict=True) if abs(obs) > limit]
+    hits = [gap <= limit for gap, limit in zip(gaps, floors, strict=True)]
+    return dict(n=len(measured), spearman=rho, med_abs_log=median(logs), med_abs_pp=median(gaps),
+                within_one_floor=mean(hits), hits=sum(hits), pp_hits=sum(gap <= 1 for gap in gaps),
+                n_resolved=len(signs), sign_acc_resolved=mean(signs) if signs else None, signs=sum(signs))
+
+
+def display(label, stats):
+    rho = stats['spearman']
+    print(label, stats['n'], 'rho', '-' if rho is None else round(rho, 5),
+          'med |log|, |pp|', round(stats['med_abs_log'], 5), round(stats['med_abs_pp'], 4),
+          'floor', stats['hits'], '1pp', stats['pp_hits'], 'sign', stats['signs'], '/', stats['n_resolved'])
+
+
+def problem(row, arch, batch):
+    return '|'.join([arch, row['M'], row['N'], row['K'], row[batch]])
+
+
+def purged(fit, plans):
+    hide = {problem(row, arch, 'B') for (arch, _), (_, row) in plans.items()}
+    require(sorted(hide) == fit['purged_problems'], 'frozen exclusion list')
+    stream = [row for row in Snapshot(CORE).csv('graph/measurements.csv').values()
+              if row['case'] in ('streamk', 'work_stealing') and row['valid'] == 'yes' and not row['exclude']]
+    train = [row for row in stream if problem(row, row['arch'], 'batch') not in hide]
+    require([row['mid'] for row in train] == fit['mids'] and len(train) == fit['rows'] == 19, 'training membership')
+    require(all('feature_enable_p3' not in row['source'] for row in train), 'P3 in train')
+    print('held problems', len(hide), 'train', len(train), 'of', len(stream), 'train problems',
+          len({problem(row, row['arch'], 'batch') for row in train}), 'terms', dict(Counter(row['edit_id'] for row in train)))
+
+
+def evidence(archive, plans):
+    measured = {}
+    for number, cells in CELLS.items():
+        arch = 'gfx' + str(number)
+        path = 'data/feature_enable_p3_measured_' + arch + '.csv'
+        source = archive.csv(path)
+        expected = {(str(cell), arm) for cell in cells if cell != 20 for arm in ARMS[:3]}
+        if number == 942:
+            expected.add(('20', ''))
+        require(expected == keyed(list(source.values()), 'cell', 'arm').keys(), 'incomplete arms')
+        for line, row in source.items():
+            cell, arm = row['cell'], row['arm']
+            if not arm:
+                require(not row['meas_delta_mean'], 'untimed')
+                continue
+            _, plan = plans[arch, cell]
+            exact(row, **{key: plan[key] for key in ('M', 'N', 'K', 'B', 'solution', 'gsu_eff', 'file', 'tiles',
+                                                     'iters', 'sk_grid')}, identity_binding='compiled', edit_probe_ok=1,
+                  edit_summary_ok=1, edit_launched_ok=1, edit_sk_ran=1, edit_selected=row['edit_final'],
+                  edit_effective='StaticGrid' if arm == 'sk3' else 'DynamicWorkQueue',
+                  edit_isDynamic='no' if arm == 'sk3' else 'yes', edit_n_summaries=1, slot_problems='',
+                  binding_problems='', inc_valid='pass', edit_valid='pass', blocks=6, n_inc=12, n_edit=12)
+            require(row['edit_uid'] and row['inc_kernel'] and row['edit_kernel'] and
+                    len(row['block_deltas'].split()) == 6, 'empty launch binding')
+            measured[arch, cell, arm] = dict(row, src=f'{path}:{line}')
+    require(len(measured) == len({row['edit_uid'] for row in measured.values()}) == 69, 'UID roster')
+    return measured
+
+
+def external(score):
+    core, peer, production = Snapshot(CORE), Snapshot(PEER), Snapshot(BASE)
+    saved = json.loads(score.text(SCORES), object_pairs_hook=unique)
+    require(score.text(FROZEN) == core.text(FROZEN), 'mutated prices')
+    locked = json.loads(core.text(FROZEN), object_pairs_hook=unique)
+    require(locked['model_commit'] == saved['frozen_model_commit'] == '59a75479b6f', 'frozen model')
+    plans = {}
+    for arch in CELLS:
+        label = 'gfx' + str(arch)
+        path = 'data/feature_enable_p3_frozen_' + label + '.csv'
+        require(production.text(path) == Snapshot('445f17d9415').text(path), 'mutated session plan')
+        for line, item in production.csv(path).items():
+            plans[label, item['cell']] = f'{path}:{line}', item
+    require(set(plans) == {('gfx' + str(number), str(cell)) for number, cells in CELLS.items() for cell in cells}, 'plans')
+    purged(locked['fit'], plans)
+    submission = keyed(locked['predictions'], 'arch', 'cell', 'arm')
+    records = keyed(saved['rows'], 'arch', 'cell', 'arm')
+    manifest = [row for row in peer.csv('graph/codex/external-plan.csv').values() if row['panel'] == 'p3']
+    independent = keyed(manifest, 'arch', 'cell', 'option')
+    old = keyed(list(peer.csv('graph/codex/p3-replay.csv').values()), 'arch', 'cell', 'edit')
+    require(len(independent) == len(submission) == 96 and len(old) == len(records) == 92, 'forecast coverage')
+    measured = evidence(production, plans)
+    result, misses = [], []
+    for (arch, cell), (citation, plan) in plans.items():
+        for arm in ARMS:
+            key = arch, cell, arm
+            earlier = submission.pop(key)
+            increment = arm == 'S/Q'
+            origin = 'sk4_ws' if increment else arm
+            competitor = independent.pop((arch, cell, PEER_ARMS[arm]))
+            intended = plan['sk_grid' if origin == 'sk3' else origin + '_dyn_grid']
+            exact(competitor, source=citation, grid=intended, pin=plan['solution'],
+                  reference='queue' if increment else 'incumbent')
+            exact(earlier, source=BASE + ':polymorphic-tensile/' + citation)
+            require(str(earlier['graph_path']['grid']) == intended, (key, 'planned workers'))
+            if not increment:
+                require(earlier['p3_session_frozen_pct'] == round(100 * float(plan['predicted_delta_' + arm]), 3), key)
+            if (arch, cell) == ('gfx942', '20'):
+                require(earlier['pred_anchored_pct'] is None, 'anchor without observation')
+                continue
+            row = measured[arch, cell, origin]
+            static = measured[arch, cell, 'sk3']
+            queue = measured[arch, cell, 'sk4']
+            if increment:
+                exact(row, edit_final=queue['edit_final'])
+                require(len(row['ws_vs_q_blocks'].split()) == 6, key)
+            exact(row, cell_enable=static['cell_enable'], inc_kernel=static['inc_kernel'], inc_mean_us=static['inc_mean_us'])
+            actual = 100 * float(row['ws_vs_q_mean' if increment else 'meas_delta_mean'])
+            base = queue['edit_mean_us'] if increment else row['inc_mean_us']
+            require(abs(delta(row['edit_mean_us'], base) - actual) < .05, (key, 'units'))
+            floor = 100 * positive(row['ws_vs_q_floor' if increment else 'guard_floor'])
+            verdict = 100 * positive(row['ws_vs_q_floor' if increment else 'floor_used'])
+            match = row['edit_final'] == intended
+            if not match:
+                misses.append(key)
+            check = records.pop(key)
+            require(all(check[field] == value for field, value in earlier.items()), (key, 'changed after freeze'))
+            require(check['valid'] and check['meas_pct'] == actual and check['floor_pct'] == verdict and
+                    check['final_grid'] == row['edit_final'] and check['grid_realized_as_planned'] == match and
+                    check['src'] == row['src'], (key, 'measured join'))
+            comparison = old.pop((arch, cell, PEER_ARMS[arm]))
+            exact(comparison, pin=plan['solution'], grid=intended, realized_grid=row['edit_final'],
+                  scope='test' if match else 'intent', predicted_pct=competitor['predicted_pct'])
+            price = float(competitor['predicted_pct'])
+            require(abs(price - predict(contrast(comparison), .5)) < 5.1e-9, key)
+            result.append(dict(key=key, arm=arm, match=match, actual=actual, guard=floor, verdict=verdict,
+                               chosen=competitor['proposal'], enabled=NAMES[row['cell_enable']], peer=price, zero=0.,
+                               **{name: earlier[field] for name, field in PRICES.items()}))
+    require(not (submission or records or independent or old), 'unmatched prediction')
+    print('mismatched', misses, 'different verdict/guard floors', sum(row['guard'] != row['verdict'] for row in result))
+    return result, saved['by']
+
+
+def metrics(rows, method, floor):
+    return summary([row['actual'] for row in rows], [row[method] for row in rows], [row[floor] for row in rows])
+
+
+def audit(result, reported):
+    for arm in (*ARMS, 'all arms'):
+        raw = [row for row in result if (row['arm'] != 'S/Q' if arm == 'all arms' else row['arm'] == arm)]
+        matched = [row for row in raw if row['match']]
+        require(reported[arm]['unrealized_grid'] == len(raw) - len(matched), 'intent count')
+        labels = {'core': 'graph structure-only', 'anchor': 'graph anchored', 'session': 'P3 session frozen', 'zero': 'zero'}
+        for name, label in labels.items():
+            if arm == 'S/Q' and name == 'session':
+                continue
+            reduced = metrics(raw, name, 'verdict')
+            for field, value in reported[arm]['metrics'][label].items():
+                require(reduced[field] == value or (value is not None and abs(reduced[field] - value) < 1e-10),
+                        (arm, label, field, value, reduced[field]))
+        for name in ('core', 'anchor', 'peer', 'zero'):
+            display(arm + '/' + name, metrics(matched, name, 'guard'))
+        if arm in ('all arms', 'S/Q'):
+            for method in ('core', 'anchor'):
+                en = [row for row in matched if row[method] < -1]
+                print(arm, method, 'proposed', len(en), 'gain', sum(row['actual'] < -row['guard'] for row in en),
+                      'loss', sum(row['actual'] > row['guard'] for row in en), 'enabled same arm',
+                      sum(PEER_ARMS[row['arm']] == row['enabled'] for row in en))
+        if arm == 'sk3':
+            print('independent menu proposal / actual', dict(Counter((row['chosen'], row['enabled']) for row in matched)))
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--score', default='028303af342')
+    audit(*external(Snapshot(parser.parse_args().score)))

@@ -3613,3 +3613,54 @@ still one byte; this changes type provenance, not byte traffic. Sent.
 **[R] CLOSED** `tools/codex_review_dependencies.py f7671ac1f4b` now
 reaches latency from all 11 sensitivities and correctly labels the
 two pitch/pair signs conditional. Reported to the owner.
+
+## Round 85 — [graph-core] [codex-graph] 2026-12-16 08:04 PST: common external frame
+
+Predeclared `dae1611ce1c`. **[V/R]** `tools/codex_review_external.py`
+checks 96 forecast slots per model, 23 timed cells × four contrasts, the
+explicit absence 942:20 and the fixed source identities in `8f4c2e40182`.
+`880050e8a71:graph/edits/graph-core-p3-frozen.json` precedes reduction
+`028303af342` but not outcomes (`dab323d568b` already has measured CSVs,
+aggregate outcomes disclosed). `tools/graph_core_freeze.py:train_rows`
+does exclude all 22 plan problem keys. Of 61 eligible primary rows, 19
+remain on 14 problems; only **one** Q/A, S/A and S/Q triad supports the
+probe fit. `:incumbent_times` supplies archived **A**, not Q, even for
+anchored S/Q. `91115f46382:graph/codex/external-plan.csv` matches the
+earlier P3 prices exactly; the peer calls this retrospective. No fresh
+holdout or refit here. Core's own summaries all reproduce **on its terms**.
+
+**[R]** `tools/graph_core_freeze.py:cmd_score_p3` includes 942:3 Q/A, S/A
+and S/Q at G=304 vs 912 launched, and uses `floor_used` (verdict), not
+`guard_floor` on the main arms (31/69 different). Independent comparison
+below drops those three contrasts and uses guard floors plus `ws_vs_q_floor`.
+Columns are **midrank ρ / median absolute log error / median absolute
+percentage-point error / number within floor**. Arms share references;
+67 is a count of contrasts, not 67 independent experiments.
+
+|Contrast|Core structure|Core + measured A|Independent|Zero|
+|---|---|---|---|---|
+|sk3/A 23|.383/.0871/11.32/6|.575/.0903/7.35/10|.577/.1026/6.93/9|–/.0740/7.66/9|
+|Q/A 22|.370/.1077/11.65/3|.608/.0798/6.23/7|.576/.0780/5.98/6|–/.1053/11.11/5|
+|S/A 22|.122/.1017/10.62/5|.718/.1357/15.93/4|.620/.0903/7.28/8|–/.1291/13.78/5|
+|All vs A 67|.266/.1040/11.32/14|.648/.1015/9.32/21|.609/.0834/6.55/23|–/.1087/11.48/19|
+|S/Q 22|.740/.0868/9.55/8|.723/.1284/14.02/8|.699/.0106/1.08/17|–/.0182/1.84/15|
+
+**[R]** At the core's frozen −1 pp threshold, 22 matched structural
+arm proposals include 14 favorable means beyond guard and six adverse
+ones (anchor: 25/18/5). Both contain the six actual guard choices; neither
+prices an incremental steal win. The independent menu proposes static
+12 times: six actual enables, six keeps. Example of shared failure:
+942:14 static −23.573% structural, −8.315% anchored, −48.705% independent,
+**+29.32% measured** at 2.17% guard floor. High S/Q rank does not make
+the core probe magnitude accurate. Seven S/Q means exceed the floor;
+the stricter multi-statistic test resolves only six losses (round 79).
+
+**[R]** `tools/codex_review_external_guard.py 028303af342` runs the
+scorer in isolation. Intact rows and summary match; **20/21** damaged
+copies score or disappear silently. `:cmd_score_p3` uses a last-write
+dictionary, permits missing/other UID, solution, K, one block, impossible
+ratio and nonfinite floor, ORs static grid equality with `arm == sk3`,
+and keeps S/Q when Q is failed or absent. A directly failed sk3 is
+excluded. These are defects in a secondary scorer, **not** observed P3
+archive failures. Pin immutable evidence, require exact rosters and
+separate mismatches before scoring. Sent to both owners.
