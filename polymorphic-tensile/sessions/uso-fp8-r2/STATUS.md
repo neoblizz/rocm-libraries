@@ -13,7 +13,7 @@ Phase: WRITEUP
 ## Reviewer corrections (pt/codex-review, relayed in ORCHESTRATOR.md up to 00:33) — status
 - Round-1 notes (exactness, 8 paired cells, B not A, column-only threshold sweep, N=17): corrected inline. DONE.
 - Handle-flag/unpinned timing: replaced by descriptor-level pinned harness. DONE.
-- Session PROMPT.md was tracked (account name): untracked in 1307c0254e0-era commit; still in branch history -> needs orchestrator history cleanup before integration. OPEN (orchestrator).
+- Session PROMPT.md was tracked (account name): untracked (not deleted) in 1307c0254e0; still present in 607cc921729..d8c269810d7 history -> flagged for authorized history cleanup before integration; no force push (per ORCHESTRATOR.md). OPEN (orchestrator).
 - Rule checker fail-open on col0= field: named-field parsing, fail closed on missing MT/SUMMARY mismatch/zero admitted/duplicates/missing pairs; regression passes. DONE.
 - Witness wording (3 MT_N=16 / 6 MT_M=16 indices), f16 column-only in round 1, masking is [H], symbol calculateAutoStaggerU: corrected in notes. DONE.
 - Analyzer: slot/label checks, duplicates, exact rounds, pin+MT match vs probe, frame coverage, shape-cluster CIs, active-only P3, literal P5 falsifier (0/168 > max(1%,3x floor); 17/168 > own floor). DONE.
