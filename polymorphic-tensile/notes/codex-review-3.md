@@ -26,7 +26,7 @@ general bitwise USO.
 | Were the actual launches, units and controls checked? | R6–9, R12, R28; bitwise scope in R7 |
 | Do the frozen magnitudes and scores reproduce? | R9–16, R19, R23, R30–31 |
 | Can the graph justify a compensating action? | R10, R17–18, R21–22, R27, R57 |
-| Does the new split rule generalize or recover the clamp? | R33–42, R46–48, R52 |
+| Does the new split rule generalize or recover the clamp? | R33–42, R46–48, R52, R58, R60, R66 |
 | Are the Stream-K anchors, signs and magnitudes supported? | R43–45, R49–54 |
 | Which milestones are immutable? | R32, R47, R52, R56 |
 | Does the viewer preserve Python prices and work offline? | R50, R55, R59, R61–65 |
@@ -2118,3 +2118,73 @@ roster and read the resulting DOM; not thousands of manual clicks.
   static review, source inspection and offline trace agree. **Pass**
   on Python provenance and offline delivery of this snapshot. R63 is a
   separate issue with accepting changed historical inputs.
+
+## Round 66 — which jumps are outside E0? Viewer trust retest
+
+[V/R] R61 precommit `3d64c4f9848`. Run
+`tools/codex_review_tiershape.py b9fe90a6698`. Same five complete
+primary problems, both backgrounds, no optimizer. The key is problem
+**and** pin (10434 occurs twice). For each split g>1 divide its
+split/clamp time ratio by the corresponding penalty-free graph factor.
+From `tools/graph_core.py:1787–1795` the remaining factor must be
+
+`P_g = (1 + launch_us/T) (1 + a(g−1)) (1 + bg)`
+
+where `a=split_wg_cost`, `b=8MN reduce_eff/(640000 T)` and T is the
+common base duration in µs at this problem and arm. The code verifies
+this identity on the published vectors. All three costs nonnegative.
+P is convex in g. Its square root is concave: the geometric mean of the
+two positive affine factors, times a constant. Thus
+
+`3 P4 ≤ 2 P2 + P8` and `2 sqrt(P2) + sqrt(P8) ≤ 3 sqrt(P4)`.
+
+[R] All five central matched medians violate the second inequality.
+For a more permissive test let each split choose **any** repeat. For
+split, clamp and base times S, C, B and split/clamp floors s,c in
+fractions of B, allow `(S−sB)/(C+cB)` through `(S+sB)/(C−cB)`.
+Union the extremes across all four repeats before normalization.
+Use minima for P2 and P8, maximum for P4. The resulting minimum
+left-minus-right root gaps (dimensionless) agree on both backgrounds:
+
+| M×N×K | root gap, central | root gap, widened |
+|---|---:|---:|
+| 1792×128×12800 | .109685 | −.507301 |
+| 3072×128×15360 | .188706 | **+.057042** |
+| 4608×128×9216 | .181073 | **+.081805** |
+| 4608×128×18432 | .186467 | −.256952 |
+| 6144×64×10752 | .043017 | −.643401 |
+
+The linear inequality excludes none. **Two** G=8 jumps remain too
+sharp even allowing pin-specific nonnegative terms and arbitrary common
+positive scaling of the normalized curve. Nonpositive gaps are not a
+joint fit. This test is not a confidence interval and does not cover a
+new discontinuous mechanism or the E1 gate.
+
+[R/D] The 10514 G=2 step alone **is attainable**. P2 = 1.813506;
+the continuous product over the published coefficient box spans
+[1,9.869774] anchored and [1,8.282528] structure. But at fixed G=2
+the common `(1+a)` cancels between problems. Against 3072×128×15360
+the area MN is identical, and both other slopes for 10514 are smaller.
+The model ratio is therefore ≤1, whereas the most favorable widened
+ratio is ≥1.472061 (central 1.817390). No common vector on either
+background fits those two. The exclusion survives against 1792 and
+4608×128×9216 too. For 4608×128×18432 it survives only on structure.
+This narrows the broad reading of `notes/graph-mag.md:1126–1129`:
+failure to express the **joint** pattern is different from inability
+to express an individual gain or cost. No unique physical cause follows.
+
+[R] **R62–63 closed** at `0ddf003481a`.
+`tools/codex_review_vizfaults.py 0ddf003481a --strict` now rejects all
+30 before live export. `tools/graph_viz/generate.py:Inputs.verify_evidence`
+binds 30 historical files against `tools/graph_viz/evidence.sha256`;
+the v1/v2 topology remains live. `tools/codex_review_viz3.py 0ddf003481a --menus`
+reproduces the original document byte-for-byte; all 1,027 live receipts
+and 2,092 menus still match. No claim that the two live topology files
+can change without review.
+
+[H] On subsequent target changes retest evidence admission and rendered
+HTML against the new tips. Independently check that an isolated *live*
+topology change reaches the Python result, not a cached price, while
+historical measurements and errors remain pinned. Use a temporary copy,
+one dependency cut and no new kernel or timing. Review final tracked
+deltas for compute, confidentiality and order, including rewritten refs.

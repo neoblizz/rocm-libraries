@@ -38,6 +38,14 @@
   },
   "measured_delta": {
     "kind": "CPU contrasts of fixed published parameters; no new kernel latency measurement",
+    "split_shape": {
+      "predeclared": "3d64c4f9848", "checked": "b9fe90a6698", "model": "E0",
+      "widened_min_root_gap": {"1792x128x12800": -0.507301, "3072x128x15360": 0.057042, "4608x128x9216": 0.081805, "4608x128x18432": -0.256952, "6144x64x10752": -0.643401},
+      "interpretation": "Positive excludes smooth nonnegative penalties even per problem. Nonpositive does not certify feasibility.",
+      "g2_10514_central": 1.813506, "g2_10514_single_point_attainable": true,
+      "g2_10514_over_3072_model_max": 1, "g2_10514_over_3072_widened_min": 1.472061,
+      "evidence": ["tools/codex_review_tiershape.py:interval,curvature,compare", "notes/codex-review-3.md:Round 66"]
+    },
     "latency_pct": null,
     "evidence_guard": {"reader": "5fc2b5c7090", "direct_admitted_of_75": 0, "pipeline_admitted_of_22": 10, "unmodified_panels_reproduced": 4, "observed_corruption": false, "retest": {"reader": "939aa02960f", "admitted_of_97": 0, "wrong_anchored_fields": 0, "evidence": "notes/codex-review-3.md:Round 52"}},
     "historical_cost": {"frozen": "07645f67d7e", "report": "e9a9944fe9b", "n": 12, "problems": 2, "anchored_log_error": 0.161059, "zero": 0.357113, "true_rank": 0.861172, "emitted_rank": 0.866219, "wrong_anchored_fields": 6, "split_price_corrections_pct": {"m2fd9e8d811": 33.848604, "m8ad848399a": 22.581771}, "post_hoc_row_log_error": 0.023411, "original": 0.023268, "replay": "tools/codex_review_tierback.py:backtest,independent_folds"},
