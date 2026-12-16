@@ -2,7 +2,8 @@
 # Resolves the section-6 discrepancy: both arms use the POLICY filter (so each runs the kernel the
 # heuristic actually wants at that M, not a kernel pinned from M=512), and only --uso differs.
 set -uo pipefail
-cd /home/neoblizz/pt-worktrees/batch-invariance/polymorphic-tensile
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$SCRIPT_DIR/../.."
 LOCK=orchestration/gpu-lock.sh
 D=$HOME/pt-data/batch-invariance
 export HARNESS=$D/invariance_harness_v2
