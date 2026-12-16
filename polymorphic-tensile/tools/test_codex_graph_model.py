@@ -9,6 +9,7 @@ from dataclasses import replace
 
 import codex_graph_model as model
 from codex_graph_cap import forecast, path_nodes, ratios, validate_case
+from codex_graph_checks import recovery_cards
 from codex_graph_evidence import ROOT, Regime, collect, read
 from codex_graph_external import cyclic_lag, issue, manifest, rdna_prices
 from codex_graph_external_score import validate_arms, validate_snapshot
@@ -226,6 +227,28 @@ class GraphTest(unittest.TestCase):
         self.assertLess(cases['cx.strip.strip']['paired_vs_clamp_pct'], -30)
         self.assertGreater(cases['cx.strip+withA.strip+withA']['paired_vs_clamp_pct'], 80)
         self.assertEqual(cases['cx.steal_increment.steal_increment']['baseline'], 'queue')
+
+    def test_recovery_pricing_uses_matched_reference(self):
+        cards, summary = recovery_cards(self.rows)
+        self.assertEqual(len(summary), 41)
+        self.assertEqual(len({(card['axis'], card['decision_line']) for card in cards}), len(cards))
+        decisions = {row['_line']: row for row in read('graph/codex/decisions.csv')}
+        for card in cards:
+            menu = decisions[card['decision_line']]
+            if menu['fold'] == 'removal':
+                self.assertEqual(card['axis'], 'case')
+            if card['choice'] == menu['baseline']:
+                self.assertFalse(card['pattern'])
+                self.assertEqual(card['observed_increment_pct'], 0)
+            else:
+                self.assertTrue(card['pattern'])
+            if card['failed_null'] or card['tie']:
+                self.assertFalse(card['priced_both'])
+            if card['increment'] == 'paired':
+                row = self.by_key['/'.join((menu['study'], menu['cell'], card['choice']))]
+                self.assertEqual(row.vs_clamp_pct, card['observed_increment_pct'])
+        active = [decisions[card['decision_line']] for card in cards if card['axis'] == 'case' and card['active_hits']]
+        self.assertEqual([(menu['study'], menu['cell']) for menu in active], [('p2-gfx942', '42')])
 
 
 if __name__ == '__main__':

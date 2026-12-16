@@ -8,7 +8,9 @@
     "join": "key=study/cell/edit; source contains raw file:lines; regime_filter=pattern(row)",
     "replication": "graph/codex/p3-replay.csv; edit_id -> edits.id; separate panel, never pool",
     "rankings": "graph/codex/decisions.csv",
-    "derivation": "tools/codex_graph_model.py:trace"
+    "derivation": "tools/codex_graph_model.py:trace",
+    "recovery": "graph/codex/recovery-prices.csv; decision_line -> rankings; pattern -> patterns.id",
+    "recovery_folds": "graph/codex/recovery-folds.csv; axis,fold -> folds.csv (purged)"
   },
   "admissible_edit_templates": {
     "both": [

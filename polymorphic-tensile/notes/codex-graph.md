@@ -1160,3 +1160,44 @@ The two matched process intervals require at most `.919409/.933449 = .984959`
 no single nonnegative reuse coefficient repairs both. This is a deterministic
 compatibility test of the two intervals, not a joint-confidence calculation
 or a theorem about a different model. No search or fit performed.
+
+## Does the graph also price the recovery? [post-design sensitivity]
+
+The original decision score asks if the **arm vs native** is priced.
+It need not price the **same arm vs the mandatory fallback**. In
+`tools/codex_graph_checks.py:recovery,recovery_cards` I replay the same
+menus with the frozen purged exposure for each case and stratum. The stricter
+test keeps the original >1 pp opportunity definition and failed-null veto,
+requires the unique predicted minimum to be the unique measured minimum,
+and checks **both** prices to ±1 pp. For the second, compose the predicted
+ratios, then compare against the recorded paired ratio where available,
+otherwise the ratio of estimates from the same menu. For optional features
+the two denominators coincide. This is a retrospective sensitivity, not a
+new significance test or a change to the forecast. `harms` counts choices
+>1 pp worse than fallback, both expressed relative to the original reference.
+
+`graph/codex/recovery-folds.csv:2` scores all 41 folds, even ones without
+admissible menus. For each axis pool the 344 menus **once**, excluding
+the overlapping removal replay (131 menus), with four failed-null records
+ineligible. Active opportunities exclude mapping identities, flips already
+safe on the requested axis, and the repeated-clamp or bypass policy.
+
+| Held axis | Offers / harms | Unique best / 125 opportunities | Also arm priced | Both priced | Both on 39 active |
+|---|---:|---:|---:|---:|---:|
+| Case | 127 / 16 | 100 | 50 | 2 | 1 |
+| Occupancy | 119 / 15 | 94 | 49 | 3 | 1 |
+| K depth | 128 / 16 | 101 | 50 | 6 | 1 |
+| Token | 128 / 16 | 101 | 51 | 4 | 2 |
+| Joint | 128 / 16 | 101 | 50 | 5 | 1 |
+
+The lone active case hit is **static SK3**, not stealing: gfx942:42
+−3.636% vs −4.11% (`graph/codex/recovery-prices.csv:382`, *one* observation
+under five splits). The source P2 guard kept the incumbent because the win
+was outside its own forecast candidates (`data/feature_enable_p2_measured_gfx942.csv:42`).
+The other case hit is a map identity (`graph/codex/decisions.csv:369`).
+Only the token split additionally prices gate128's prepacked panel vs
+clamp, −30.400% vs −30.765%, and vs native, +0.600% vs +0.812%
+(`graph/codex/recovery-prices.csv:520`). Do not infer conversion-inclusive
+parity. By contrast the **strip** in the remap holdout is ranked first
+there but its paired increment is −32.320% vs −26.731% predicted
+(`graph/codex/recovery-prices.csv:1567`). No active RDNA case passes both.

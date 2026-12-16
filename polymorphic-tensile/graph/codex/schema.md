@@ -76,6 +76,21 @@ guard choice, repeated on every row of a menu. Count one per `(study,cell)`.
 External revision and physical lines are recorded per row; do not add these
 to the fitted ledger or count the graph and the source as separate trials.
 
+`evidence.recovery` and `evidence.recovery_folds` are additive decision views.
+Reproduce with `python3 tools/codex_graph_checks.py --check`. Resolve
+`decision_line` as a physical line in `evidence.rankings`. For a stratum use
+the **set** of actions on that line, not the ranking or fitted price from
+its case fold. `pattern` and `best_pattern` reference `patterns[].id`; blank
+for the menu fallback, semicolon-separated for multiple observed winners.
+`predicted_pct` and `observed_pct` are the chosen action vs the declared
+reference. The `*_increment_pct` pair instead uses the fallback as divisor:
+`paired` is a measured within-block or within-repeat ratio, `normalized` a
+ratio of reduced arm estimates, `direct` already uses the fallback, and
+`identity` means the fallback was chosen. For `priced_both` require the
+exact unique winner and both errors ≤1 pp on a >1 pp opportunity without
+a recorded null failure. `active_hits` excludes the two policy and the
+identity/already-safe mapping contexts. No new measurements or model choice.
+
 ## Concrete overlay crosswalk
 
 `a5dd3377f7b:graph/graph-v2.json` (`polymorphic-tensile/graph-v2/1`) calls
