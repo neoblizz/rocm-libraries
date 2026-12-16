@@ -18,6 +18,7 @@
        graph_mag_split.py composite       [--out graph/eval/graph-mag-split-composite.json]
        graph_mag_split.py fit-folds       [--out graph/eval/graph-mag-split-lowo-folds.json]
        graph_mag_split.py choice-check    [--out graph/eval/graph-mag-split-choice-check.json]
+       graph_mag_split.py recovery-bound  [--out graph/eval/graph-mag-split-recovery-bound.json]
 
 Session graph-mag, deliverable 4: the option-B reduction-tier blind spot (notes/graph-mag.md
 section 5; protocol fixed there before any timing).  Option B = add_node(USO,mode=1) plus
@@ -43,6 +44,8 @@ heldout-score   those frozen prices against zero, phase 1's LOCO and the section
 composite POST HOC (labelled): the section-2 scoreboard with the 12 option_b rows replaced.
 fit-folds       the published 5.6 fit re-run (must reproduce exactly) to publish fold coefficients.
 choice-check    the 5.5 E0/E1 comparison on the purged vector with split priors (a check only).
+recovery-bound  POST HOC (labelled): recovery vs the USO clamp on the archived uso1-split pairs
+        at 5.6's frozen constants, and the lower bound with the three split penalties at 0.
 """
 import argparse
 import collections
@@ -1670,6 +1673,104 @@ def cmd_composite(a):
     return 0
 
 
+RECOVERY_OUT = os.path.join(PT, "graph", "eval", "graph-mag-split-recovery-bound.json")
+SPLIT_PATTERN = "graph-core-uso1-split"
+
+
+def clamp_pairs():
+    """The archived graph-core-uso1-split pairs (split row vs its USO-clamp row), bound to the
+    pinned graph/measurements.csv: both rows usable, on one base cell, and the stored recovery
+    following from the rows."""
+    import graph_core_eval as ge
+    import graph_mag_eval as gme
+    meas = os.path.join(PT, "graph", "measurements.csv")
+    if sha256(meas) != gme.MEAS_SHA:
+        raise Refused("graph/measurements.csv is not the pinned evaluation")
+    rows, _ = ge.prepare(meas)
+    by = {x.r["mid"]: x for x in rows}
+    pat, = [p for p in gc.load_patterns() if p["id"] == SPLIT_PATTERN]
+    out = []
+    for mr in pat["measured_recovery"]:
+        for pr in mr["pairs"]:
+            T, C = by.get(pr["trigger_mid"]), by.get(pr["compensation_mid"])
+            if T is None or C is None or not (T.ok and C.ok) or T.cb != C.cb or \
+                    T.r["edit_id"] != "optb_run_uso1" or not C.r["edit_id"].startswith("optb_b"):
+                raise Refused(f"{pr['compensation_mid']}: not a usable split/clamp pair")
+            if abs(100 * math.expm1(C.y - T.y) - pr["recovery_vs_trigger_pct"]) > 5.0001e-4:
+                raise Refused(f"{pr['compensation_mid']}: stored recovery does not follow")
+            out.append((T, C, pr["recovery_vs_trigger_pct"], pr["floor_pct"]))
+    if len(out) != 12:
+        raise Refused(f"{len(out)} split/clamp pairs (expected 12)")
+    return out
+
+
+def cmd_recovery_bound(a):
+    """POST HOC, labelled (codex-review-3 R41/R42; not predeclared, the clamp rows were in the
+    catalogue): the same-incumbent recovery of a split against the USO clamp, i.e. each archived
+    graph-core-uso1-split pair (split row vs its optb_run_uso1 row, one base cell), priced as a
+    latency ratio on the purged section-2 LOCO:option_b background (base_vectors) with
+      * 5.6's frozen split constants (the published fit, pinned by the held-out edit),
+      * section 2's split constants (the fold vector as is), and
+      * the three split penalties at 0.  REDUCTION_TRAFFIC, EXTRA_LAUNCH and SPLIT_OVERHEAD are
+        log1p of a nonnegative multiple of reduce_eff, launch_us and max(0, split_wg_cost) and
+        vanish at g = 1 (graph_core.log_cost), so on this background no nonnegative split
+        constants price a split below this bound (checked against both priced vectors).
+    A pair is UNREACHABLE when the bound exceeds the measured recovery by more than its floor."""
+    if sha256(HELDOUT_EDIT) != HELDOUT_EDIT_SHA:
+        raise Refused("the held-out edit is not the published one")
+    rec = json.load(open(HELDOUT_EDIT))
+    if sha256(CONST_OUT) != rec["inputs"]["split_constants"]["sha256"]:
+        raise Refused("graph/graph-mag-split-constants.json is not the frozen fit")
+    import graph_core_eval as ge
+    const, bv, pairs = json.load(open(CONST_OUT)), base_vectors(), clamp_pairs()
+    if const["model"] != "E0":
+        raise Refused("the bound is stated for E0 (graph_core.log_cost as is)")
+    res = {"label": "post hoc, retrospective structural check (codex-review-3 R42 "
+                    "recovery_bound); not a forecast",
+           "split_constants": {"path": os.path.relpath(CONST_OUT, PT),
+                               "sha256": sha256(CONST_OUT)},
+           "section2_folds": {"path": os.path.relpath(S2_FOLDS, PT), "sha256": S2_FOLDS_SHA},
+           "arms": {}}
+    for arm in FIT_ARMS:
+        k0 = bv[arm][0]
+        ks = {"split_5_6": dict(k0, **const["arms"][arm]["constants"]), "section2": dict(k0),
+              "bound_penalties_0": dict(k0, **{n: 0.0 for n in SPLIT3})}
+        rows_out = []
+        for T, C, m, floor in pairs:
+            p = {n: 100 * math.expm1(ge.predict_row(C, k, arm) - ge.predict_row(T, k, arm))
+                 for n, k in ks.items()}
+            if p["bound_penalties_0"] > min(p["split_5_6"], p["section2"]) + 1e-9:
+                raise Refused(f"{C.r['mid']}: the bound is above a priced vector")
+            rows_out.append({"trigger_mid": T.r["mid"], "compensation_mid": C.r["mid"],
+                             "edit_id": C.r["edit_id"], "edit": C.r["edit"], "problem": C.prob,
+                             "measured_vs_clamp_pct": m, "floor_pct": floor, **p,
+                             "unreachable": p["bound_penalties_0"] > m + floor})
+        summ = {n: summary([(r[n], r["measured_vs_clamp_pct"]) for r in rows_out]) for n in ks}
+        for n in ks:
+            sg = [r for r in rows_out if abs(r["measured_vs_clamp_pct"]) > r["floor_pct"]]
+            summ[n]["sign_agree"] = sum((r[n] > 0) == (r["measured_vs_clamp_pct"] > 0)
+                                        for r in sg)
+            summ[n]["sign_n"] = len(sg)
+        res["arms"][arm] = {"summary": summ, "unreachable": sum(r["unreachable"] for r in rows_out),
+                            "rows": rows_out}
+    with open(a.out, "w") as fh:
+        json.dump(res, fh, indent=1)
+        fh.write("\n")
+    for arm, v in res["arms"].items():
+        for n, s_ in v["summary"].items():
+            print(f"{arm:9s} {n:18s} med|log| {s_['med_abs_log']:.6f} zero {s_['zero']:.6f} "
+                  f"signs {s_['sign_agree']}/{s_['sign_n']}")
+        print(f"{arm:9s} unreachable by any nonnegative split penalties: {v['unreachable']}/12")
+        for r in v["rows"]:
+            print(f"   {r['compensation_mid']} {r['edit_id']:9s} meas "
+                  f"{r['measured_vs_clamp_pct']:+8.3f} (floor {r['floor_pct']:.3f}) 5.6 "
+                  f"{r['split_5_6']:+8.3f} s2 "
+                  f"{r['section2']:+8.3f} bound {r['bound_penalties_0']:+7.3f}"
+                  f"{'  UNREACHABLE' if r['unreachable'] else ''}")
+    print(f"wrote {a.out}")
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -1717,12 +1818,15 @@ def main():
     p.add_argument("--out", default=CHOICE_OUT)
     p = sub.add_parser("composite")
     p.add_argument("--out", default=COMPOSITE)
+    p = sub.add_parser("recovery-bound")
+    p.add_argument("--out", default=RECOVERY_OUT)
     a = ap.parse_args()
     try:
         return {"design": cmd_design, "probe": cmd_probe, "freeze": cmd_freeze,
                 "manifest": cmd_manifest, "cells": cmd_cells, "score": cmd_score, "fit": cmd_fit,
                 "heldout-freeze": cmd_heldout_freeze, "heldout-score": cmd_heldout_score,
                 "composite": cmd_composite, "fit-folds": cmd_fit_folds,
+                "recovery-bound": cmd_recovery_bound,
                 "choice-check": cmd_choice_check}[
             a.cmd](a)
     except Refused as ex:

@@ -5,58 +5,299 @@
                               [--out graph/eval/graph-mag-patterns.json]
 
 Session graph-mag, deliverable 5: the recovery-pattern catalogue re-priced with the camping
-constants identified on the disjoint set.  For every graph-v2 pattern (graph_core.load_patterns)
-and every measured pair it carries (trigger_mid / compensation_mid rows of
-graph/measurements.csv), on the TRIGGER row's base cell (graph_core_ingest.row_cell):
+constants identified on the disjoint set.  Schema /2 (codex-review-3 R17-R18) replaces /1
+(4c85216db80), which priced the pattern's best REPRESENTATIVE on the trigger cell instead of the
+action that was measured.  For every graph-v2 pattern (graph_core.load_patterns) and every
+archived pair it carries (trigger_mid / compensation_mid rows of graph/measurements.csv), four
+things are reported separately:
 
-  * graph_core.pattern_lookup(cell, the pattern's trigger, its first requirement) under
-    (a) phase 1's calibration (graph/constants-v2.json) and (b) the same constants with
-    kappa_camp, rho0 and I0 replaced by the identification fit (--consts, --window);
-  * the pattern's predicted change vs the trigger, ratio_pct(compensation, trigger), next to the
-    pair's measured recovery_vs_trigger_pct, and whether the pattern is proposable;
-  * (b) is PRICED only where the cell's rho band is identified by the ID set (the gate of
-    graph-mag-constants.json); elsewhere it is reported as rank-only (the sign of the predicted
-    change) and its price is left unset, as the id_gated arm does for su_removal;
-  * the handoff guard of the pattern on the same cell (shape match, failed clauses, unverified
-    host clauses), evaluated separately for every pattern; the constants never change it;
-  * where a guard names its qualified pins (MK_in x N_in with the pinned kernel fields), the
-    pattern on those pins too: guard shape match, chosen compensation and predicted recovery
-    under both constant sets (rank only outside identified bands).
+  1. EXACT REPLAY (the score).  The measured trigger row and the measured compensation row
+     (graph_core_eval.prepare), each priced by graph_core_eval.predict_row on its own edit, with
+     the structure arm (no base-time anchor), and their latency ratio
+     100 * expm1(pred(compensation) - pred(trigger)) against the pair's recovery_vs_trigger_pct.
+     A pair with no trigger row (streamk-enable's sk_sk3, measured against the incumbent) is
+     priced against level 0.  Two constant vectors: phase 1's calibration
+     (graph/constants-v2.json) and the same with kappa_camp, rho0 and I0 replaced by the
+     identification fit (--consts, --window).  The ID price is PRICED where the triple does not
+     change it (no camping term moves: it equals phase 1's) or where the trigger row's rho band
+     is identified by the ID gate; elsewhere it is RANK ONLY (its sign).  Sign agreement counts
+     only pairs whose measured |change| exceeds the pair's measured floor, priced and rank-only
+     separately.
+  2. STRUCTURAL PROPOSAL.  graph_core.pattern_lookup on the trigger row's base cell with the
+     measured trigger edit (so a queue grid and parts stay in the trigger), over copies of the
+     patterns stripped of their measured outcomes.  Reported: the representative it picks,
+     whether it is the measured action (same final_action), its predicted change vs the trigger
+     and whether it is proposable.  A proposal is a graph price, not a host match.
+  3. HANDOFF GUARD.  The pattern's guard on the same cell (shape clauses only; host-identity
+     clauses are unverified) and on the guard's qualified pins.  The constants never change it.
+  4. EVIDENCE FLAGS per pair: no solution label on the compensation row, a failed null on either
+     row, partial strict coverage on either row.  "Qualified" pairs carry none of the three;
+     the exact replay is also scored on them alone.
 
-Not a held-out test: only the camping triple is held out from these rows (it was fitted on the
-disjoint ID set); every other constant is phase 1's full-data calibration.  No fitting, no GPU.
+No row here is a bitwise check: this catalogue makes no determinism or USO claim.  Not a
+held-out test: only the camping triple is held out from these rows (it was fitted on the
+disjoint ID set); every other constant is phase 1's full-data calibration.  Fails closed on
+any pair whose rows are missing, unusable, on different base cells, or whose stored recovery or
+floor does not follow from the rows.  No fitting, no GPU.
 """
 import argparse
 import collections
 import csv
+import glob
+import hashlib
 import json
 import math
 import os
+import re
+import shutil
 import statistics as st
 import sys
+import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import graph_core as gc  # noqa: E402
-import graph_core_ingest as gi  # noqa: E402
+import graph_core_eval as ge  # noqa: E402
+import graph_mag_eval as gme  # noqa: E402
 
 CONSTS = os.path.join(gc.GRAPH_DIR, "graph-mag-constants.json")
 OUT = os.path.join(gc.GRAPH_DIR, "eval", "graph-mag-patterns.json")
 MEAS = os.path.join(gc.GRAPH_DIR, "measurements.csv")
 CAMP3 = ("kappa_camp", "rho0", "I0")
+ARM = "structure"                    # no base-time anchors (R18)
+FLOOR_TOL = 6e-4                     # the patterns store floors and recoveries to 3 decimals
+REC_TOL = 5.0001e-4
+SIGN_EPS = 1e-9
+
+
+class Refused(Exception):
+    pass
+
+
+def sha256(path):
+    with open(path, "rb") as fh:
+        return hashlib.sha256(fh.read()).hexdigest()
 
 
 def mlog(p, m):
     return abs(math.log((100.0 + p) / (100.0 + m)))
 
 
-def one(cell, pat, k):
+def med(pairs):
+    return st.median(mlog(p, m) for p, m in pairs) if pairs else None
+
+
+def sign(v):
+    return 0 if abs(v) < SIGN_EPS else (1 if v > 0 else -1)
+
+
+def partial(r):
+    m = re.match(r"(\d+) strict of (\d+)", r["coverage"])
+    return bool(m and int(m[1]) < int(m[2]))
+
+
+def tag(r, name):
+    for tok in r["tags"].split(";"):
+        if tok.startswith(name + "="):
+            return tok.split("=", 1)[1]
+    return None
+
+
+def stripped_patterns(tmp):
+    """Copies of every pattern file without its measured outcomes, for the proposals."""
+    for p in glob.glob(os.path.join(gc.PATTERN_DIR, "*.json")):
+        d = json.load(open(p))
+        d.pop("measured_recovery", None)
+        with open(os.path.join(tmp, os.path.basename(p)), "w") as fh:
+            json.dump(d, fh)
+    return tmp
+
+
+def lookup(cell, trigger, pat, k, pdir):
     req = (pat.get("requirement") or ["both"])[0]
     req = "both" if req == "any" else req
-    for r in gc.pattern_lookup(cell, pat["trigger"]["edit"], req, k):
-        if r["pattern"] == pat["id"]:
-            return r
-    return None
+    got = [r for r in gc.pattern_lookup(cell, trigger, req, k, pdir=pdir)
+           if r["pattern"] == pat["id"]]
+    if len(got) != 1:
+        raise Refused(f"{pat['id']}: {len(got)} lookups for trigger {trigger!r}")
+    if got[0]["measured_support"]:
+        raise Refused(f"{pat['id']}: the proposal saw measured outcomes")
+    return got[0]
+
+
+def bind(pat, pr, by, raw):
+    """The archived pair, checked against graph/measurements.csv (fail closed)."""
+    cm, tm = pr.get("compensation_mid"), pr.get("trigger_mid")
+    C = by.get(cm)
+    if C is None or not C.ok:
+        raise Refused(f"{pat['id']}: compensation {cm} missing or unusable")
+    if tm is None:
+        if pat["trigger"].get("edit") != "" or C.r["edit_id"] != "sk_sk3":
+            raise Refused(f"{pat['id']}: {cm} has no trigger row outside streamk-enable/sk_sk3")
+        T = None
+    else:
+        T = by.get(tm)
+        if T is None or not T.ok:
+            raise Refused(f"{pat['id']}: trigger {tm} missing or unusable")
+        if T.cb != C.cb or T.prob != C.prob:
+            raise Refused(f"{pat['id']}: {tm} and {cm} are not on one base cell")
+    if pr.get("problem") != C.prob:
+        raise Refused(f"{pat['id']}: {cm} problem {pr.get('problem')} != {C.prob}")
+    m = pr["recovery_vs_trigger_pct"]
+    if C.r["edit_id"] == "ucp_E1":
+        derived = float(tag(C.r, "e1_vs_col"))     # the direct paired E1-vs-COL contrast
+    else:
+        derived = 100 * math.expm1(C.y - (T.y if T else 0.0))
+    if abs(m - derived) > REC_TOL:
+        raise Refused(f"{pat['id']}: {cm} stored recovery {m} != rows {derived:.6f}")
+    rs = [raw[cm]] + ([raw[tm]] if T else [])
+    floor = max(float(r["noise_pct"] or 0) for r in rs)
+    if abs(floor - pr["floor_pct"]) > FLOOR_TOL:
+        raise Refused(f"{pat['id']}: {cm} stored floor {pr['floor_pct']} != rows {floor}")
+    flags = {"no_label": not raw[cm]["solution"],
+             "failed_null": any("null_failed" in r["tags"] for r in rs),
+             "partial_strict": any(partial(r) for r in rs)}
+    return T, C, m, pr["floor_pct"], flags
+
+
+def score_pattern(pat, by, raw, k1, km, identified, pdir):
+    priced_pat = pat.get("admissible", True) and not pat.get("unpriced")
+    recs = []
+    for mr in pat.get("measured_recovery") or []:
+        if not isinstance(mr, dict):
+            continue
+        for pr in mr.get("pairs", []):
+            T, C, m, floor, flags = bind(pat, pr, by, raw)
+            band = (T or C).r["rho_band"]
+            rec = {"trigger_mid": T.r["mid"] if T else None, "compensation_mid": C.r["mid"],
+                   "trigger_edit": T.r["edit"] if T else "", "compensation_edit": C.r["edit"],
+                   "problem": C.prob, "rho_band": band, "measured_vs_trigger_pct": m,
+                   "floor_pct": floor, "resolved": abs(m) > floor,
+                   "recovery_basis": pr.get("recovery_basis"), "evidence_flags": flags,
+                   "qualified": not any(flags.values())}
+            if not priced_pat:
+                rec["exact"] = rec["proposal"] = None
+                rec["unpriced_reason"] = "pattern inadmissible/unpriced (kernel substitution)"
+                recs.append(rec)
+                continue
+            lp1, lid = (ge.predict_row(C, k, ARM) - (ge.predict_row(T, k, ARM) if T else 0.0)
+                        for k in (k1, km))
+            indep = abs(lid - lp1) < SIGN_EPS
+            id_priced = indep or band in identified
+            rec["exact"] = {"phase1_vs_trigger_pct": 100 * math.expm1(lp1),
+                            "id_vs_trigger_pct": 100 * math.expm1(lid),
+                            "triple_independent": indep, "id_priced": id_priced,
+                            "id_sign": sign(lid)}
+            prop = {}
+            cell = dict((T or C).cb)
+            trig = T.r["edit"] if T else ""
+            for name, k in (("phase1", k1), ("id", km)):
+                r = lookup(cell, trig, pat, k, pdir)
+                same = (r["final_action"] is not None and
+                        tuple(r["final_action"]) == gc.final_action(C.ce))
+                prop[name] = {"compensation": r["compensation"], "same_action_as_measured": same,
+                              "pred_vs_trigger_pct": (None if r["pred_recovery_ratio_pct"] is None
+                                                      else -r["pred_recovery_ratio_pct"]),
+                              "proposable": bool(r["proposable"])}
+                if name == "phase1":
+                    prop["handoff_guard_shape_match"] = r["handoff_guard_shape_match"]
+                    prop["handoff_guard_fails"] = r["handoff_guard_fails"]
+                    prop["handoff_guard_unknown"] = r["handoff_guard_unknown"]
+            rec["proposal"] = prop
+            recs.append(rec)
+    return recs
+
+
+def summarize(recs, guard):
+    s = {"pairs": len(recs), "has_handoff_guard": guard is not None,
+         "evidence_flags": dict(sum((collections.Counter({k: int(v) for k, v in
+                                                            r["evidence_flags"].items()})
+                                     for r in recs), collections.Counter())),
+         "qualified_pairs": sum(r["qualified"] for r in recs)}
+    if not recs:
+        return s
+    s["zero_med_abs_log"] = med([(0.0, r["measured_vs_trigger_pct"]) for r in recs])
+    px = [r for r in recs if r["exact"]]
+    s["unpriced_pairs"] = len(recs) - len(px)
+    if not px:
+        return s
+
+    def pm(rs, col):
+        return [(r["exact"][col], r["measured_vs_trigger_pct"]) for r in rs]
+
+    def zero(rs):
+        return med([(0.0, r["measured_vs_trigger_pct"]) for r in rs])
+    idp = [r for r in px if r["exact"]["id_priced"]]
+    q = [r for r in px if r["qualified"]]
+    s["exact"] = {
+        "n": len(px), "zero": zero(px), "phase1": med(pm(px, "phase1_vs_trigger_pct")),
+        "id_priced_n": len(idp), "id_priced": med(pm(idp, "id_vs_trigger_pct")),
+        "zero_on_id_priced": zero(idp),
+        "phase1_on_id_priced": med(pm(idp, "phase1_vs_trigger_pct")),
+        "id_priced_triple_independent": sum(r["exact"]["triple_independent"] for r in idp),
+        "id_rank_only_n": len(px) - len(idp),
+        "qualified_n": len(q), "qualified_zero": zero(q),
+        "qualified_phase1": med(pm(q, "phase1_vs_trigger_pct"))}
+    for lab, keep in (("priced", True), ("rank_only", False)):
+        sg = [r for r in px if r["exact"]["id_priced"] == keep and r["resolved"] and
+              r["exact"]["id_sign"]]
+        s["exact"][f"sign_{lab}_n"] = len(sg)
+        s["exact"][f"sign_{lab}_agree"] = sum(
+            (r["exact"]["id_sign"] > 0) == (r["measured_vs_trigger_pct"] > 0) for r in sg)
+    pr = [r for r in px if r["proposal"]]
+    s["proposal"] = {
+        "n": len(pr),
+        **{f"same_action_{n}": sum(r["proposal"][n]["same_action_as_measured"] for r in pr)
+           for n in ("phase1", "id")},
+        **{f"proposable_{n}": sum(r["proposal"][n]["proposable"] for r in pr)
+           for n in ("phase1", "id")},
+        "representatives": dict(collections.Counter(r["proposal"]["id"]["compensation"]
+                                                    for r in pr)),
+        "representative_phase1_med_abs_log": med(
+            [(r["proposal"]["phase1"]["pred_vs_trigger_pct"], r["measured_vs_trigger_pct"])
+             for r in pr if r["proposal"]["phase1"]["pred_vs_trigger_pct"] is not None]),
+        "guard_shape_match": dict(collections.Counter(
+            str(r["proposal"]["handoff_guard_shape_match"]) for r in pr))}
+    return s
+
+
+def guard_pins(pat, k1, km, identified, pdir):
+    """The pattern on the guard's own qualified pins (MK_in x N_in with the pinned fields)."""
+    gp = (pat.get("handoff_guard") or {}).get("predicates") or {}
+    pins = []
+    if not (gp.get("MK_in") and gp.get("N_in")):
+        return pins
+    for (M, K) in gp["MK_in"]:
+        for N in gp["N_in"]:
+            cell = {"arch": gp.get("arch_in", ["gfx1201"])[0],
+                    "dtype": gp.get("dtype_in", ["f16"])[0], "M": M, "N": N, "K": K,
+                    "batch": gp.get("batch_eq", 1), "transA": "T", "transB": "N",
+                    "GSU": gp.get("GSU_eq", 1)}
+            if gp.get("MT_eq"):
+                cell["MT0"], cell["MT1"] = gp["MT_eq"]
+            for src, dst in (("DU_eq", "DU"), ("WGM_eq", "WGM"), ("SU_eq", "SU"),
+                             ("shift_eq", "shift")):
+                if src in gp:
+                    cell[dst] = gp[src]
+            if gp.get("mapping_in"):
+                cell["mapping"] = gp["mapping_in"][0]
+            band = gc.rho_band(gc.regime(cell)["rho"])
+            r1 = lookup(cell, pat["trigger"]["edit"], pat, k1, pdir)
+            rm = lookup(cell, pat["trigger"]["edit"], pat, km, pdir)
+            indep = r1["pred_recovery_pp"] == rm["pred_recovery_pp"]
+            pins.append({
+                "M": M, "N": N, "K": K, "rho_band": band,
+                "handoff_guard_shape_match": r1["handoff_guard_shape_match"],
+                "handoff_guard_fails": r1["handoff_guard_fails"],
+                "handoff_guard_unknown": r1["handoff_guard_unknown"],
+                "compensation_phase1": r1["compensation"], "compensation_id": rm["compensation"],
+                "pred_recovery_pp_phase1": r1["pred_recovery_pp"],
+                "pred_recovery_pp_id": (rm["pred_recovery_pp"]
+                                        if band in identified or indep else None),
+                "id_rank_only": not (band in identified or indep),
+                "proposable_phase1": bool(r1["proposable"]),
+                "proposable_id": bool(rm["proposable"])})
+    return pins
 
 
 def main():
@@ -65,155 +306,91 @@ def main():
     ap.add_argument("--window", default="primary", choices=("primary", "probe"))
     ap.add_argument("--out", default=OUT)
     a = ap.parse_args()
+    if sha256(MEAS) != gme.MEAS_SHA:
+        raise Refused("graph/measurements.csv is not the pinned evaluation")
     c = json.load(open(a.consts))
     w = c["windows"][a.window]
     identified = {b for b, g in w["gate"].items() if g["identified"]}
     k1 = gc.load_constants(gc.CONSTANTS_PATH)
     km = dict(k1, **{n: float(w["constants"][n]) for n in CAMP3})
-    meas = {r["mid"]: r for r in csv.DictReader(open(MEAS))}
-    res = {"schema": "polymorphic-tensile/graph-mag-patterns/1",
-           "consts": os.path.relpath(a.consts, gc.PT), "window": a.window,
-           "identified_rho_bands": sorted(identified),
-           "camping_triple": {n: km[n] for n in CAMP3}, "patterns": {}}
-    for pat in gc.load_patterns():
-        pairs = [p for mr in (pat.get("measured_recovery") or []) if isinstance(mr, dict)
-                 for p in mr.get("pairs", []) if p.get("trigger_mid") in meas]
-        guard = pat.get("handoff_guard")
-        recs = []
-        for p in pairs:
-            row = meas[p["trigger_mid"]]
-            cell = dict(gi.row_cell(row))
-            cell.pop("base_us", None)
-            band = row["rho_band"]
-            got = {}
-            for name, k in (("phase1", k1), ("mag", km)):
-                try:
-                    r = one(cell, pat, k)
-                except ValueError as ex:
-                    r = {"error": str(ex)}
-                got[name] = r
-            r1, rm = got["phase1"], got["mag"]
-
-            def chg(r):
-                if not r or r.get("error") or r.get("pred_delta_vs_base_pct") is None or \
-                        r.get("pred_recovery_pp") is None:
-                    return None
-                trig = r["pred_delta_vs_base_pct"] + r["pred_recovery_pp"]
-                return gc.ratio_pct(r["pred_delta_vs_base_pct"], trig)
-            c1, cm = chg(r1), chg(rm)
-            priced = cm is not None and band in identified
-            recs.append({
-                "trigger_mid": p["trigger_mid"], "compensation_mid": p.get("compensation_mid"),
-                "problem": p.get("problem"), "rho_band": band,
-                "measured_vs_trigger_pct": p.get("recovery_vs_trigger_pct"),
-                "recovery_basis": p.get("recovery_basis"),
-                "phase1_pred_vs_trigger_pct": c1,
-                "mag_pred_vs_trigger_pct": cm if priced else None,
-                "mag_rank_only_sign": (None if cm is None else
-                                       (0 if abs(cm) < 1e-9 else (1 if cm > 0 else -1))),
-                "mag_priced": priced,
-                "proposable_phase1": bool(r1 and r1.get("proposable")),
-                "proposable_mag": bool(rm and rm.get("proposable")),
-                "handoff_guard_shape_match": (r1 or {}).get("handoff_guard_shape_match"),
-                "handoff_guard_fails": (r1 or {}).get("handoff_guard_fails"),
-                "errors": [x.get("error") for x in (r1, rm) if x and x.get("error")]})
-        summ = {"pairs": len(recs), "has_handoff_guard": guard is not None}
-        ok = [r for r in recs if r["measured_vs_trigger_pct"] is not None]
-        if ok:
-            m = [r["measured_vs_trigger_pct"] for r in ok]
-            summ["zero_med_abs_log"] = st.median(mlog(0.0, y) for y in m)
-            p1 = [(r["phase1_pred_vs_trigger_pct"], r["measured_vs_trigger_pct"]) for r in ok
-                  if r["phase1_pred_vs_trigger_pct"] is not None]
-            summ["phase1_n"] = len(p1)
-            summ["phase1_med_abs_log"] = st.median(mlog(a_, b_) for a_, b_ in p1) if p1 else None
-            pm = [(r["mag_pred_vs_trigger_pct"], r["measured_vs_trigger_pct"]) for r in ok
-                  if r["mag_priced"]]
-            summ["mag_priced_n"] = len(pm)
-            summ["mag_priced_med_abs_log"] = (st.median(mlog(a_, b_) for a_, b_ in pm)
-                                              if pm else None)
-            summ["zero_on_mag_priced"] = (st.median(mlog(0.0, b_) for _, b_ in pm)
-                                          if pm else None)
-            sg = [(r["mag_rank_only_sign"], r["measured_vs_trigger_pct"]) for r in ok
-                  if r["mag_rank_only_sign"] not in (None, 0) and
-                  abs(r["measured_vs_trigger_pct"]) > 1.0]
-            summ["mag_sign_n"] = len(sg)
-            summ["mag_sign_agree"] = sum((s > 0) == (y > 0) for s, y in sg)
-        g = collections.Counter(str(r["handoff_guard_shape_match"]) for r in recs)
-        summ["guard_shape_match"] = dict(g)
-        summ["proposable_phase1"] = sum(r["proposable_phase1"] for r in recs)
-        summ["proposable_mag"] = sum(r["proposable_mag"] for r in recs)
-        pins = []
-        gp = (guard or {}).get("predicates") or {}
-        if gp.get("MK_in") and gp.get("N_in"):        # the guard's own qualified pins
-            for (M, K) in gp["MK_in"]:
-                for N in gp["N_in"]:
-                    cell = {"arch": gp.get("arch_in", ["gfx1201"])[0],
-                            "dtype": gp.get("dtype_in", ["f16"])[0], "M": M, "N": N, "K": K,
-                            "batch": gp.get("batch_eq", 1), "transA": "T", "transB": "N",
-                            "GSU": gp.get("GSU_eq", 1)}
-                    if gp.get("MT_eq"):
-                        cell["MT0"], cell["MT1"] = gp["MT_eq"]
-                    for src, dst in (("DU_eq", "DU"), ("WGM_eq", "WGM"), ("SU_eq", "SU"),
-                                     ("shift_eq", "shift")):
-                        if src in gp:
-                            cell[dst] = gp[src]
-                    if gp.get("mapping_in"):
-                        cell["mapping"] = gp["mapping_in"][0]
-                    band = gc.rho_band(gc.regime(cell)["rho"])
-                    got = {}
-                    for name, k in (("phase1", k1), ("mag", km)):
-                        try:
-                            got[name] = one(cell, pat, k)
-                        except ValueError as ex:
-                            got[name] = {"error": str(ex)}
-                    r1, rm = got["phase1"], got["mag"]
-                    pins.append({
-                        "M": M, "N": N, "K": K, "rho_band": band,
-                        "handoff_guard_shape_match": (r1 or {}).get("handoff_guard_shape_match"),
-                        "handoff_guard_fails": (r1 or {}).get("handoff_guard_fails"),
-                        "handoff_guard_unknown": (r1 or {}).get("handoff_guard_unknown"),
-                        "compensation_phase1": (r1 or {}).get("compensation"),
-                        "compensation_mag": (rm or {}).get("compensation"),
-                        "pred_recovery_pp_phase1": (r1 or {}).get("pred_recovery_pp"),
-                        "pred_recovery_pp_mag": ((rm or {}).get("pred_recovery_pp")
-                                                 if band in identified else None),
-                        "mag_rank_only": band not in identified,
-                        "proposable_phase1": bool((r1 or {}).get("proposable")),
-                        "proposable_mag": bool((rm or {}).get("proposable"))})
-        summ["guard_pins"] = len(pins)
-        res["patterns"][pat["id"]] = {"summary": summ, "pairs": recs, "guard_pins": pins}
+    rows, _ = ge.prepare(MEAS)
+    by = {x.r["mid"]: x for x in rows}
+    raw = {r["mid"]: r for r in csv.DictReader(open(MEAS))}
+    res = {"schema": "polymorphic-tensile/graph-mag-patterns/2",
+           "supersedes": "4c85216db80 (schema /1: best representative on the trigger cell)",
+           "consts": {"path": os.path.relpath(a.consts, gc.PT), "sha256": sha256(a.consts)},
+           "measurements": {"path": os.path.relpath(MEAS, gc.PT), "sha256": gme.MEAS_SHA},
+           "window": a.window, "arm": ARM, "identified_rho_bands": sorted(identified),
+           "camping_triple": {n: km[n] for n in CAMP3},
+           "bitwise_evidence": "none: no row of this catalogue is a bitwise check; a structural "
+                               "proposal is not a host match, and a column-only rewire is not "
+                               "a both-axes USO proof (codex-review-3 R18)",
+           "patterns": {}}
+    tmp = tempfile.mkdtemp(prefix="graph-mag-patterns-")
+    try:
+        pdir = stripped_patterns(tmp)
+        for pat in gc.load_patterns():
+            recs = score_pattern(pat, by, raw, k1, km, identified, pdir)
+            guard = pat.get("handoff_guard")
+            res["patterns"][pat["id"]] = {
+                "handoff_status": (pat.get("handoff") or {}).get("status"),
+                "summary": summarize(recs, guard), "pairs": recs,
+                "guard_pins": guard_pins(pat, k1, km, identified, pdir)}
+    finally:
+        shutil.rmtree(tmp)
     with open(a.out, "w") as fh:
         json.dump(res, fh, indent=1)
         fh.write("\n")
-    print(f"identified rho bands: {sorted(identified)}; triple "
-          f"{ {n: round(km[n], 4) for n in CAMP3} }")
-    print("| pattern | pairs | zero | phase-1 (n) | mag priced (n) | zero on priced | "
-          "rank-only sign agree | proposable p1/mag | guard shape match |")
-    print("|---|---:|---:|---:|---:|---:|---:|---:|---|")
-
-    def f(v):
-        return "—" if v is None else f"{v:.4f}"
-    for pid, d in res["patterns"].items():
-        s = d["summary"]
-        if not s["pairs"]:
-            print(f"| {pid} | 0 | | | | | | | {s['guard_shape_match']} |")
-            continue
-        print(f"| {pid} | {s['pairs']} | {f(s.get('zero_med_abs_log'))} | "
-              f"{f(s.get('phase1_med_abs_log'))} ({s.get('phase1_n')}) | "
-              f"{f(s.get('mag_priced_med_abs_log'))} ({s.get('mag_priced_n')}) | "
-              f"{f(s.get('zero_on_mag_priced'))} | {s.get('mag_sign_agree')}/{s.get('mag_sign_n')} | "
-              f"{s['proposable_phase1']}/{s['proposable_mag']} | {s['guard_shape_match']} |")
-    for pid, d in res["patterns"].items():
-        for pin in d["guard_pins"]:
-            print(f"  guard pin {pid} M{pin['M']} N{pin['N']} K{pin['K']} ({pin['rho_band']}): "
-                  f"shape match {pin['handoff_guard_shape_match']}; phase-1 "
-                  f"{pin['compensation_phase1']} {pin['pred_recovery_pp_phase1']} pp "
-                  f"proposable {pin['proposable_phase1']}; mag {pin['compensation_mag']} "
-                  f"{'rank only' if pin['mag_rank_only'] else pin['pred_recovery_pp_mag']} "
-                  f"proposable {pin['proposable_mag']}")
+    report(res)
     print(f"wrote {os.path.relpath(a.out, gc.PT)}")
     return 0
 
 
+def report(res):
+    def f(v):
+        return "-" if v is None else f"{v:.4f}"
+    print(f"identified rho bands: {res['identified_rho_bands']}; triple "
+          f"{ {n: round(v, 4) for n, v in res['camping_triple'].items()} }")
+    print("| pattern | pairs | zero | exact phase 1 | exact ID, priced (n) | zero on those | "
+          "ID sign, priced | ID sign, rank only | qualified: zero / phase 1 (n) | "
+          "representative = measured | proposable p1/ID | guard shape |")
+    print("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|")
+    for pid, d in res["patterns"].items():
+        s = d["summary"]
+        if not s["pairs"]:
+            print(f"| {pid} | 0 | | | | | | | | | | |")
+            continue
+        e, p = s.get("exact"), s.get("proposal")
+        if not e:
+            print(f"| {pid} | {s['pairs']} | {f(s['zero_med_abs_log'])} | unpriced | | | | | | "
+                  f"| | |")
+            continue
+        print(f"| {pid} | {s['pairs']} | {f(e['zero'])} | {f(e['phase1'])} | "
+              f"{f(e['id_priced'])} ({e['id_priced_n']}) | {f(e['zero_on_id_priced'])} | "
+              f"{e['sign_priced_agree']}/{e['sign_priced_n']} | "
+              f"{e['sign_rank_only_agree']}/{e['sign_rank_only_n']} | "
+              f"{f(e['qualified_zero'])} / {f(e['qualified_phase1'])} ({e['qualified_n']}) | "
+              f"{p['same_action_phase1']}/{p['n']} | {p['proposable_phase1']}/{p['proposable_id']}"
+              f" | {p['guard_shape_match']} |")
+    for pid, d in res["patterns"].items():
+        s = d["summary"]
+        if s["pairs"]:
+            print(f"  {pid}: flags {s['evidence_flags']} qualified {s['qualified_pairs']}"
+                  + (f"; representatives {s['proposal']['representatives']}; representative "
+                     f"phase-1 |log| {f(s['proposal']['representative_phase1_med_abs_log'])}"
+                     if s.get("proposal") else ""))
+        for pin in d["guard_pins"]:
+            print(f"  guard pin {pid} M{pin['M']} N{pin['N']} K{pin['K']} ({pin['rho_band']}): "
+                  f"shape {pin['handoff_guard_shape_match']}; phase 1 "
+                  f"{pin['compensation_phase1']} {pin['pred_recovery_pp_phase1']} pp proposable "
+                  f"{pin['proposable_phase1']}; ID {pin['compensation_id']} "
+                  f"{'rank only' if pin['id_rank_only'] else pin['pred_recovery_pp_id']} "
+                  f"proposable {pin['proposable_id']}")
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except Refused as ex:
+        print("REFUSED:", ex, file=sys.stderr)
+        sys.exit(1)

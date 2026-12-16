@@ -416,35 +416,104 @@ model on the same rows against the same canonical observation, joins failing clo
 
 ## 3. Recovery-pattern catalogue re-priced (deliverable 5)
 
-`tools/graph_mag_patterns.py` -> `graph/eval/graph-mag-patterns.json`. Every graph-v2 pattern on
-the trigger rows of its measured pairs, priced by `graph_core.pattern_lookup` under phase 1's
-calibration and under the same constants with the ID triple; the ID-triple price is left unset
-(rank only) outside the identified memory band. [F] Not a held-out test: only the camping triple
-is held out from these rows; every other constant is phase 1's full-data fit.
+`tools/graph_mag_patterns.py` -> `graph/eval/graph-mag-patterns.json`, schema /2 (codex-review-3
+R17-R18). For every graph-v2 pattern and every archived pair it carries, four things are
+reported separately:
 
-| pattern | pairs | zero | phase 1 | ID triple, priced (n) | zero on those | rank-only sign agrees | proposable p1 / ID | handoff guard |
-|---|---:|---:|---:|---:|---:|---:|---:|---|
-| uso1-col-rewire | 63 | 0.0871 | 0.0952 | 0.1676 (34) | 0.2595 | 46/57 | 62 / 61 | none |
-| uso1-panelpitch | 12 | 0.3274 | 0.0752 | 0.2853 (9) | 0.3836 | 12/12 | 12 / 12 | none |
-| uso1-strip | 4 | 0.3868 | 0.1346 | 0.2929 (3) | 0.3913 | 4/4 | 4 / 4 | none |
-| uso1-split | 12 | 0.3099 | 0.3045 | 0.3045 (12) | 0.3099 | 6/12 | 0 / 0 | none |
-| uso2-keep-start-count | 7 | 0.0111 | 0.0111 | unset (0: transition) | — | 1/4 | 0 / 0 | shape match unknown on all 7 |
-| streamk-ws | 4 | 0.0087 | 0.0063 | 0.0095 (2) | 0.0199 | 2/2 | 0 / 0 | none |
-| kernel-substitution | 20 | 0.2370 | unpriced (inadmissible) | unpriced | — | — | 0 / 0 | none |
-| col-band-cap, streamk-enable, uso-preference-reset | 0 measured pairs in the record | | | | | | | see below |
+1. **Exact replay (the score).** The measured trigger row and the measured compensation row of
+   `graph/measurements.csv`, each priced on its own edit (structure arm, no base-time anchor).
+   The score is their latency ratio against the pair's measured recovery vs the trigger.
+   - The 37 `sk_sk3` pairs have no trigger row: they are priced against the incumbent (level 0).
+   - Two constant vectors: phase 1's calibration, and the same with the ID triple.
+   - The ID price is *priced* where the triple does not move it (stream costs: it equals phase
+     1's) or where the trigger row is in the identified memory band. Elsewhere it is rank only.
+2. **Structural proposal.** `graph_core.pattern_lookup` on the trigger row's base cell, with the
+   measured trigger edit, over copies of the patterns stripped of their outcomes. The question
+   is whether its representative is the measured action. A proposal is a graph price, not a
+   host match.
+3. **Handoff guard.** Shape clauses only; host-identity clauses stay unverified.
+4. **Evidence flags.** Per pair: the compensation row has no solution label; either row has a
+   failed null; either row has partial strict coverage. "Qualified" pairs carry none of these.
 
-- The handoff guards are evaluated per pattern and do not depend on the constants. On its three
-  qualified pins (M14336/K4096, M8192/K8192, M28672/K8192 at N512, MT 128x256, DU32, WGM8, SU32,
-  shift 2, mapping 1) `col-band-cap`'s guard is a shape match `unknown`: the cell cannot state
-  dtypeB, grouped, fusedA2A or persistent. Phase 1 picks b=16 (+0.11..0.14 pp), the ID triple
-  b=8, both proposable; the handoff word is b=2. All three pins are transition-band, so under
-  the ID triple the cap is rank only. [F] The graph does not reproduce the handoff's b, and its
-  price there (about 0.1 pp) is below any measured floor.
-- [M] Re-pricing with the ID triple makes the layout patterns (panelpitch, strip) worse than
-  phase 1's in-sample price, but still better than zero. That matches section 2.5: camping
+[F] This is not a held-out test. Only the camping triple is held out; every other constant is
+phase 1's full-data fit, which saw these rows. No row is a bitwise check, so the catalogue makes
+no determinism or USO claim. A column-only rewire is not a both-axes USO proof.
+
+[M] Median |log| below. Signs count only the pairs whose measured |change| exceeds the pair's
+measured floor.
+
+| pattern | pairs | zero | exact, phase 1 | exact, ID priced (n) | zero on those | ID sign: priced / rank only | qualified: zero / phase 1 (n) | representative = measured | proposable p1 / ID | handoff guard |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| uso1-col-rewire | 63 | 0.0871 | 0.0952 | 0.1676 (34) | 0.2595 | 31/33 / 12/23 | 0.0374 / 0.0952 (33) | 63/63 | 62 / 61 | none |
+| uso1-panelpitch | 12 | 0.3274 | 0.0752 | 0.2853 (9) | 0.3836 | 9/9 / 3/3 | 0.2847 / 0.0378 (10) | 12/12 | 12 / 12 | none |
+| uso1-strip | 4 | 0.3868 | 0.1346 | 0.2929 (3) | 0.3913 | 3/3 / 1/1 | 0.3824 / 0.1338 (3) | 4/4 | 4 / 4 | none |
+| uso1-split | 12 | **0.3099** | 0.3407 | 0.3381 (12) | 0.3099 | 6/12 / - | none qualified | **0/12** | 0 / 0 | none |
+| uso2-keep-start-count | 7 | 0.0111 | 0.0111 | 0.0101 (3, triple-free) | 0.0101 | - / 1/4 | 0.0111 / 0.0111 (7) | 7/7 | 0 / 0 | shape `unknown` on all 7 |
+| streamk-enable (`sk_sk3` vs incumbent) | 37 | 0.0581 | 0.0532 | = phase 1 (37) | 0.0581 | 19/24 / - | 0.0581 / 0.0532 (37) | 37/37 | 10 / 10 | none |
+| streamk-ws (S vs the measured queue Q) | 4 | 0.0087 | 0.0071 | = phase 1 (4) | 0.0087 | 1/1 / - | 0.0087 / 0.0071 (4) | 4/4 | 0 / 0 | none |
+| kernel-substitution | 20 | 0.2370 | unpriced (inadmissible) | | | | | | | none |
+| col-band-cap, uso-preference-reset | 0 pairs in the record | | | | | | | | | see below |
+
+Evidence flags:
+
+- uso1-col-rewire: 18 pairs whose compensation row has no solution label (unpinned) and 27 with
+  partial strict coverage.
+- uso1-panelpitch and uso1-strip: three pairs with a failed null (2 + 1).
+- uso1-split: all 12 have partial strict coverage, so none is qualified.
+
+That makes 18 unpinned, 3 null failures and 39 partial pairs in all.
+
+**Corrections to schema /1 (4c85216db80), codex-review-3 R17-R18 [F]:**
+
+- /1 scored `pattern_lookup`'s best representative on the trigger cell, not the measured
+  compensation.
+  - All 12 uso1-split representatives are g = 2, which was never measured on these problems.
+    The measured actions are g = 4, 8 and 16, the runtime g = 8, and a GSUC = 1 variant;
+    /1 printed +7.04% for every one of them.
+  - The exact replay **loses to zero**: 0.3407 (phase 1) and 0.3381 (ID) against 0.3099.
+    /1's apparent 0.3045 does not hold.
+  - For example m45cc72fc5c (g 8) is +40.68% under the ID triple, against +7.86% measured.
+- streamk-ws: /1 used the pattern's own trigger (`add_node(StreamK)`, the default static
+  assignment). The measured trigger is a queue with an explicit grid and parts.
+  - mac7af7e2ed's S/Q price changes from 0 to +0.797%; +0.197% was measured.
+  - Exact phase 1 scores 0.0071 (/1: 0.0063); zero scores 0.0087.
+  - /1's memory-only ID price (0.0115 on 2 pairs) applied a catalogue-wide band filter. The
+    triple does not enter stream costs, so the term-specific gate prices all 4 at phase 1's
+    value.
+- streamk-enable: /1 dropped all 37 `sk_sk3` pairs, because a null trigger is not a MID. They
+  are back, against the incumbent: phase 1 scores 0.0532 vs zero's 0.0581. This is in-sample
+  (phase 1 trained on these rows). No substitute solution is involved.
+- Sign agreement:
+  - /1's 46/57 for uso1-col-rewire pooled priced and rank-only rows and used |observed| > 1 pp.
+  - With measured floors: 31/33 priced and 12/23 rank only (15/24 at 1 pp).
+  - Rank-only agreement on column rewires is a coin flip.
+- On the 33 qualified column pairs, phase 1 (0.0952) loses to zero (0.0374).
+- Substitutions stay unpriced (20).
+- The seven uso2-keep-start-count E1 checks are shape `unknown`, as are the three col-band-cap
+  pins.
+
+**col-band-cap guard pins.**
+
+- The three qualified pins are M14336/K4096, M8192/K8192 and M28672/K8192, all at N512 with MT
+  128x256, DU32, WGM8, SU32, shift 2 and mapping 1.
+- On all three the guard's shape match is `unknown`: the cell cannot state dtypeB, grouped,
+  fusedA2A or persistent.
+- Phase 1 picks b = 16 (+0.11 to +0.14 pp) and the ID triple picks b = 8; both are proposable.
+  The handoff word is b = 2.
+- All three pins are in the transition band, so under the ID triple the cap is rank only.
+- [F] The graph does not reproduce the handoff's b, and its price there (about 0.1 pp) is below
+  any measured floor.
+- Reviewer R27: a cap with any common nonnegative reuse coefficient fails on the ID cap cells.
+  Section 8.1's cap/reuse blind spot stays open.
+
+**Readings [M].**
+
+- Re-pricing with the ID triple makes the layout patterns (panelpitch, strip) worse than phase
+  1's in-sample price, though still better than zero. That matches section 2.5: camping
   magnitude identified on stagger removal does not carry the layout edits.
-- uso1-split is not identified by either constant set (section 4): launch_us and split_wg_cost
-  are WEAK.
+- uso1-split's recovery against the USO clamp is structurally out of reach on these pins.
+  Section 5.8 (post hoc) shows that no nonnegative split constants reach the six g = 4
+  recoveries.
 
 ## 4. Stream-K re-anchoring (deliverable 3) and skinny Stream-K (deliverable 4) [M]
 
@@ -897,6 +966,38 @@ before their own scoring, but the assembly was not predeclared.
 - Pooled rows, anchored: 0.023411 vs 0.023268 before; zero scores 0.025656.
 - Spearman: 0.54320 vs 0.54318; phase 1 scores 0.55163.
 - The option-B gain is local to its family and does not change the section-2 verdict.
+
+**Recovery against the USO clamp (post hoc, labelled; `graph_mag_split.py recovery-bound` ->
+`graph/eval/graph-mag-split-recovery-bound.json`; codex-review-3 R41/R42).** The 12 rows above
+are scored against the base, the incumbent with stagger. The catalogue's uso1-split pairs score
+the same 12 split rows against their USO-clamp rows (`optb_run_uso1`) on the same base cell.
+This was not predeclared, and the clamp rows were in the catalogue.
+
+All prices use the purged section-2 LOCO:option_b background (median |log|; zero scores
+0.3099):
+
+| split constants | anchored | structure | signs (beyond floor) |
+|---|---:|---:|---:|
+| 5.6's frozen fit | 0.3455 | 0.3448 | 6/12 |
+| section 2's (split constants at their priors) | 0.2453 | 0.2501 | 6/12 |
+| all three split penalties at 0 (the lower bound) | 0.3052 | 0.3052 | 7/12 |
+
+- [F] REDUCTION_TRAFFIC, EXTRA_LAUNCH and SPLIT_OVERHEAD are log1p of nonnegative multiples of
+  reduce_eff, launch_us and max(0, split_wg_cost), and they vanish at g = 1
+  (`tools/graph_core.py:1787-1795`). So on this background, no nonnegative split constants
+  price a split below the penalty-free row. The tool also checks this per pair against both
+  priced vectors.
+- [M] The bound prices the six g = 4 pairs (four b4, two b4c) at -1.2% to +0.2% against the
+  clamp. They measured -13.9% to -33.6%, beyond the floor. Those six recoveries are
+  **unreachable** by any nonnegative split constants: they are a structure gap, not a constant.
+- [M] The clamp itself is badly under-priced on this background. The 3584x128x18944 clamp rows
+  are priced at +1.9% where +65.1% and +69.3% were measured; the 4096x128x14336 rows at +10.2%
+  where +30.1% and +37.0% were measured (phase 1: `notes/graph-core.md:1008-1009`).
+- [H] So the gap is upstream of the split. A split that undoes part of the clamp's real cost
+  cannot be priced while the clamp's cost is missing.
+- [M] 5.6's fit moves split-vs-base toward the measurements (0.1611 against 0.2418 held out),
+  but split-vs-clamp gets worse (0.3455 against 0.2453). The fitted split costs absorb part of
+  the clamp cost the graph misses, which is consistent with the [H] above.
 
 **Against 5.7:**
 
