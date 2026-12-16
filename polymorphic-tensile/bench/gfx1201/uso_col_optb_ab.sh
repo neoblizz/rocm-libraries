@@ -11,6 +11,7 @@
 #   uso1   control lib, uso 1                     (shipped two-sided mode: stagger off, GSU 1)
 #   b4/b8/b16  gsuG lib (solution regenerated at GSU=G), uso 1   (option B, both axes)
 #   b8rt   control lib, uso 1, --splitk 8         (runtime GSU on the GSU-1 solution; must equal b8)
+# Every arm uses --api_method cpp, because hipblaslt-bench accepts --splitk only on that path.
 # ABBA order with a same-arm noise pair. TENSILE_AUTO_GSU_ALGO is not used; the resolved GSU per
 # arm is recorded with TENSILE_DB=0x8040 in a separate args pass (-A).
 #
@@ -43,7 +44,7 @@ bench() {  # arm m n k [extra...]
   esac
   HIPBLASLT_TENSILE_LIBPATH="$LIBS/$lib/library/gfx1201" "$@" "$BENCH_BIN" -m "$m" -n "$n" -k "$k" \
     --transA T --transB N --precision f16_r --compute_type f32_r --uniform_summation_order "$uso" \
-    --algo_method index --solution_index "$SI" "${sk[@]}" "${EXTRA[@]}"
+    --algo_method index --solution_index "$SI" --api_method cpp "${sk[@]}" "${EXTRA[@]}"
 }
 
 if [ "$ARGS_ONLY" = 1 ]; then
