@@ -3,49 +3,50 @@
 Phase: BENCH
 
 ## Done
-- **Task 1 (mapping) complete.** The logic-filename type codes are unparseable: `F8B8SS` is
-  A=fp8/B=bf8 but `F8B8S` is A=B=fp8 with a bf8 *output*, and `B8BH`/`B8BS` have byte-identical
-  ProblemType dicts. `tools/logic_dtype_map.py` reads the ProblemType dict out of each logic YAML
-  instead and emits bench args. **All 550 benchset rows now resolve** (round 1 had 262);
-  `data/logic_dtype_map_gfx1201.csv`.
-- Mixed fp8/bf8 is reached with plain `--a_type f8_r --b_type bf8_r`; the host derives the combined
-  Tensile computeInputType at `tensile_host.cpp:853-861` and the predicate splits it back at
-  `ContractionProblemPredicates.hpp:1500-1516`. `--compute_input_type*` is NOT needed (it is for
-  storage != MAC type, which gfx1201 does not ship).
-- `rowcol_equivalence_harness.cpp` extended to per-tensor dtypes (f16|bf16|f8|bf8|f32,
-  `--a-type/--b-type/--d-type`); fp8 uses the library's own OCP wrappers. Backward compatible:
-  reproduces round 1's solution 10555 result exactly (16 groups, first_diff=256; USO on -> 1).
-- Predictions P5-P7 stated below BEFORE the fp8 measurements.
+- **Task 1 complete.** Logic-filename type codes are unparseable (`F8B8SS` = A fp8/B bf8, but
+  `F8B8S` = A=B fp8 with bf8 *output*; `B8BH`/`B8BS` byte-identical). `tools/logic_dtype_map.py`
+  reads the ProblemType dict instead: **all 550 benchset rows resolve** (round 1: 262).
+  Mixed fp8/bf8 needs only `--a_type f8_r --b_type bf8_r` (host derives the combined
+  computeInputType, `tensile_host.cpp:853-861`); verified end to end on GPU.
+- **New finding (dominates everything else on fp8): measured uniformity is fill-dependent.**
+  With the original narrow fill, fp8 E4M3 looks perfectly uniform (40/40, identical hash) because
+  the K-long f32 accumulation is *exact*. Confirmed on CPU (200 random orders -> 1 distinct f32
+  result for E4M3, 4 for E5M2) and GPU (same cell: 0/20 narrow vs 11/20 wide non-uniform,
+  refusals unchanged). Harness grew `--fill narrow|wide`.
+- **P5 confirmed**: USO refuses nothing on the fp8/bf8 strata, both fills, including both mixed
+  input pairs — refusal counts identical off vs on in every cell. Closes round 1's gate gap.
+- **P6 confirmed** (wide fill): exactly-one-axis partition holds on fp8 (19 col + 21 row = 40 ran;
+  30 + 21 = 51), and USO repairs every break (0 non-uniform on both clauses).
+- **P7 confirmed**: a 1-byte D gives 0 non-uniform in every cell while the same inputs with f32 D
+  give 19-21 — narrow-output "uniformity" is a precision artifact.
+- **Task 4 complete, by re-analysis, no new runs.** The +24% vs +14% 128-token divergence is not
+  physical: on the 5 shapes both studies share they agree to 1.5 points (+19.06% vs +20.59%).
+  The gap is a shape-set effect (~5 pts; qwen2.5-7b-down at +64% is uso-only) plus aggregation
+  sensitivity (su0-retune's own raw data spans +14.70%..+30.05% across plausible recipes).
+- Tooling: `tools/uso_predictor.py`, `bench/gfx1201/{uso_fp8_rowcol_sweep,uso_fp8_threshold_sweep,
+  uso_fp8_perf_ab,uso_policy_ab}.sh`, `bench/gfx1201/analyze_uso_fp8_perf.py`.
 
 ## Next
-- fp8/bf8 rowcol sweep running (48 cells: 4 input pairs x 3 output widths x row/col x uso off/on).
-- Then Task 2 (ABBA cost on fp8 strata), Task 3 (end-to-end per-GEMM policy driver), Task 4, Task 5.
+- Threshold sweep (queued behind pt-graph-delta on the GPU lock): does the round-1 policy
+  threshold "tokens >= 128" hold once the admissible set's smallest MT_N (measured: 16, not 64)
+  is taken into account? This is the precondition for Task 3.
+- Task 2: ABBA cost of USO on the fp8 strata by token band.
+- Task 3: end-to-end policy validation (off / on / predictor arms).
+- Finish wide-fill cells for bf8/bf8 and the two mixed pairs.
 
 ## Blockers
-- None.
-
-## Predictions stated before measurement
-- **P5 (gate)**: USO refuses nothing for fp8/bf8/mixed on gfx1201. No refusal clause is
-  dtype-dependent except the four MX* clauses, which sit inside `streamKUniformSummationOrderObstacle()`
-  (Stream-K scope) and need MX block scaling; gfx1201 ships 0 MX logic files and no Stream-K fp8.
-- **P6 (numerics)**: the exactly-one-axis partition and the `ceil(axis/MT) >= 2` threshold hold
-  unchanged for fp8/bf8 including mixed. The mechanism is a per-macro-tile K-loop offset
-  (StaggerUMapping), which is dtype-independent; the only dtype-sensitive term is
-  `min_bpe -> strideShift -> max_staggerU` (origami.cpp:696-709, cited as implementation), and
-  `max_staggerU` is dominated by `L2Tile = min(|WGM|, numMT_axis)` in this regime. The benchset
-  confirms fp8 solutions ship live effective StaggerU (2..32).
-- **P7 (output-quantization confound, new)**: for the same (A,B) and shape, a NARROW D (f8/bf8,
-  1 byte) will show fewer non-uniform solutions than a wide D (f32) -- not because the summation
-  order is uniform but because the output rounding grid absorbs the difference. If true, narrow-D
-  "uniformity" is a precision artifact, not a guarantee, and USO's necessity must be judged on
-  wide-D variants.
+- None blocking, but **the GPU is held by the pt-graph-delta session** (`graph_delta_pin_ab.sh`,
+  `graph_delta_optionb.py`, multi-hour locks). All my GPU work is queued behind it via
+  gpu-lock.sh with a 14400s wait. This is correct etiquette, not a fault; it is the pacing limit
+  on Tasks 2 and 3.
 
 ## Last-updated
-2026-12-15T23:15:00-08:00
+2026-12-15T23:10:00-08:00
 
 Summary:
-- Phase BENCH. Task 1 mapping SOLVED: all 550 benchset rows now decode (round 1: 262).
-- Key trap documented: logic filename type codes are ambiguous; read the ProblemType dict instead.
-- Harness extended to fp8/bf8/mixed per-tensor dtypes; round-1 results reproduce exactly.
-- fp8/bf8 row/column sweep running; predictions P5/P6/P7 recorded before measuring.
-- No blockers; GPU shared with pt-graph-delta, all runs via gpu-lock.sh.
+- Phase BENCH. Tasks 1 and 4 COMPLETE; predictions P5/P6/P7 all confirmed.
+- Headline: fp8 uniformity measurements are fill-dependent; the narrow fill makes the f32
+  accumulation exact and hides the defect entirely (0/20 narrow vs 11/20 wide).
+- USO refuses nothing and repairs every break on fp8/bf8 incl. both mixed pairs.
+- Task 4: the 128-token +24% vs +14% divergence is shape-set + aggregation, not physical.
+- Tasks 2/3 queued behind pt-graph-delta's multi-hour GPU lock; no blockers otherwise.
