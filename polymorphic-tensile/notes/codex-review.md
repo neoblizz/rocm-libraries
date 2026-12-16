@@ -1231,3 +1231,52 @@ now gives 1/2. Changing rep 3 to 2 prints `INCOMPLETE` **but still scores 2/2**;
 to 4 or changing algo 729 to 730 silently scores 2/2. Removing the entire arm/axis gives 1/1.
 All return 0 (`B/uso_col_report.py:153–192`). Check the exact planned set, repeat IDs and
 pin identity, and use that same check in the verdict. No such anomaly in the real logs.
+
+## 2026-12-16 01:31 PST — round 18, two different caches
+
+### uso-column-mode — `4ab8978b482`
+
+**CONFIRMED (host fixes).** `tools/codex_review_grouped.sh 4ab8978b482` recompiled the host
+helper and passed **9/9** ordered pairs. Both `[2,1]` and `[1,2]` now return `(map,SU,shift) =
+(0,0,0)`; `[0,2]`, `[2,0]`, `[2,2]` return `(0,16,1)` and `[0,0]` returns `(1,16,1)`. All nine
+were admitted. This closes the round 2 counterexample **at the helper**
+(`T/src/ContractionSolution.cpp:1733–1749,3921`).
+
+`tools/codex_review_cache.sh REV` builds the actual tuning store with the host test fixtures
+(`H/clients/tests/src/tuning_store_test.cpp:halfKey,tunedEntry,loadInto,legacyRow`). Write
+identical shapes with distinct synthetic indices 100–103 for modes 0–3 in both insertion
+orders. At `3945be3aaaf` even 3 converts to true *before* writing, and mode 1 and 2 lookups
+each return all three nonzero entries, newest first. At `4ab8978b482`, 3 is rejected on read;
+0, 1, 2 each find **only** 100, 101, 102 respectively, in both orders. This tests versioned
+storage, not which entry ultimately executes. The legacy index 900 is still visible to all
+three via `findLegacy` by design. Here `L = H/library/src/amd_detail/rocblaslt/src`:
+`L/include/TuningCacheStore.hpp:205–207,267,281–296,545–550`, `L/TuningCacheStore.cpp:330–334,496–499,621`,
+`L/rocblaslt_auxiliary.cpp:380–386`, `L/tensile_host.cpp:4243,4378`.
+
+**REFUTED (mode-safe reuse of grouped C launches).** This is *not* the tuning store. The same
+script compiles the actual `GroupedLaunch`, `Placeholders`, mode resolver and reuse expression
+against stand-in data types, holding all other fields fixed. In both revisions, separately
+for an explicit descriptor and an inherited handle, it accepts 3/3 unchanged modes **and 6/6
+changed modes**, versus 0/9 with a changed index. Expected script exit **1**. A caller retaining
+the same algorithm, workspace and stream without repeating the heuristic can go 2→1 without
+repacking. This is a host-side counterexample, **not** an observed grouped GPU failure.
+
+- `L/include/handle.h:535,620–630` resolves the integer. Neither setter at
+  `L/rocblaslt_auxiliary.cpp:1248–1254,2437–2450` invalidates a cached grouped launch.
+- `L/rocblaslt_grouped_matmul.cpp:422–445,484–499,729–745,924–938,970–1005,1072` builds from
+  a descriptor copy on a miss, but never compares the mode on a hit. A fresh heuristic **does**
+  clear the cache (`:781`), though it still passes `mode != 0` instead of 2 at `:814–815`.
+- `L/rocblaslt_mat.cpp:948,1866–1873` and `L/tensile_host.cpp:7914–7919,8254–8277` show the
+  distinction: solve once, then patch user arguments and launch cached kernels. Key reuse on
+  the effective integer, including inherited handle changes. Test 2→1 and 0→2 without requery.
+
+**UNSUPPORTED (all entry points preserve per-member requests).** `H/library/src/amd_detail/hipblaslt-ext.cpp:46–51,870–884`
+passes the handle when preference is −1. `L/rocblaslt_auxiliary.cpp:3924–3927` and
+`L/tensile_host.cpp:4364–4391` then apply one value to all members; in contrast `isAlgoSupported`
+at `hipblaslt-ext.cpp:905–908` leaves the existing value alone when preference is −1. Test a
+two-sided descriptor with a column-only handle through both paths and document precedence.
+The CLI's strict counter is now axis-specific (`H/clients/common/include/testing_matmul.hpp:7437–7454`);
+the preceding report still invokes `ADD_FAILURE()` under gtest (`client_reporting.hpp:7–21`).
+The local `unit3.log` reports 162 passes but skips both `UsoOffFailsSomeSolution` cases and the
+grouped custom-kernel smoke test. None of these risks changes the earlier fixed-pin measurements.
+Sent steering. Other reviewed refs unchanged. CPU checks only; no GPU or remote use this round.
