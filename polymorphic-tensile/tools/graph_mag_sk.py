@@ -33,7 +33,8 @@ freeze    BEFORE timing: the current graph's price of add_node(StreamK) per prob
           and the anchored arm as its closed form (graph_core.streamk_from_structure with the
           measured incumbent time as the only input), graph/edits/graph-mag-sk-frozen.json.
 cells     AFTER timing: per-cell delta (pooled mean ratio - 1, feature_enable_p2._contrast),
-          A/A floor, retention -> data/graph_mag_sk_cells_gfx942.csv.
+          A/A floor, retention -> data/graph_mag_sk_cells_gfx942.csv (written only when it is
+          the pinned table byte for byte).
 fit       ONLY t_fixed_us, sk_fixed_us, sk_tile_us on the retained cells (anchored arm, phase 1's
           objective and bounds); identification; leave-one-problem-out -> graph/graph-mag-sk-
           constants.json.
@@ -43,11 +44,17 @@ heldout-freeze  the gfx942 (and, as transfer, gfx950) Stream-K evaluation rows p
           heldout-frozen.json.  Commit BEFORE score.
 score     rows and problems vs zero on identical support; phase 1's LOCO stream prices and the
           frozen graph-mag held-out prices alongside -> graph/eval/graph-mag-sk-scoreboard.json.
+
+Pins (codex-review-3 R52): the raw manifest, the reduced cells table, the frozen ID record,
+phase 1's predictions and the held-out freeze record are pinned by full sha256 in this file,
+outside any receipt a local rerun could refresh.  cells, fit (load_cells) and score refuse
+anything else, and they validate content and joins as well (see each function).
 """
 import argparse
 import collections
 import csv
 import hashlib
+import io
 import json
 import math
 import os
@@ -78,6 +85,12 @@ MEAS = os.path.join(PT, "graph", "measurements.csv")
 GM_PRED = os.path.join(PT, "graph", "eval", "graph-mag-predictions.csv")
 GM_PRED_SHA = "d0b00ace74e0b87285b46524435d26d7db0667597fb40dea796d1768eeed1d68"
 P1_PRED = os.path.join(PT, "graph", "eval", "predictions.csv")
+# codex-review-3 R52: full sha256 of the committed records, pinned here (not in a receipt)
+RAW_MANIFEST_SHA = "72df02bc5029ec96fc8f5ea1a1f624d9a3ea0d8a72605b852bd610ce1744edde"
+CELLS_SHA = "bd0719a2d1cfe51e55b98695e457440f61a21e568265c79879623c5658c6c2b7"
+FROZEN_SHA = "9cb3e4f1b7feb3e711583e9d1edef898fae1be59558b9603ec038a881f87381a"
+P1_PRED_SHA = "820e795e63e9418370731c165516122b06ea1b2f0b48099921583d363b9d560c"
+HELD_EDIT_SHA = "230e3ae3ab5cda48eba2b424fe77913e9256994d46ebc094a2571810bb4d76d7"
 GFX1201_IDSET = os.path.join(DATA, "graph_mag_idset_gfx1201.csv")
 SRC_CELLS = os.path.expanduser("~/pt-data/feature-enable-p3/cells942.txt")
 SRC_CELLS_SHA = "2f3fe8a32b4f3467"          # prefix; identical to the node's pt-fe3 copy
@@ -164,6 +177,32 @@ class Refused(Exception):
 def sha256(path):
     with open(path, "rb") as fh:
         return hashlib.sha256(fh.read()).hexdigest()
+
+
+def pinned(path, digest, what):
+    """Refuse unless the file holds exactly the pinned bytes."""
+    if not os.path.isfile(path) or sha256(path) != digest:
+        raise Refused(f"{what} is not the pinned one (sha256 {digest[:16]}...)")
+
+
+def table(path, cols=None, what=None):
+    """A CSV read strictly: a header of unique names (exactly cols when given) and every row
+    exactly as wide as the header."""
+    what = what or os.path.basename(path)
+    if not os.path.isfile(path):
+        raise Refused(f"{what}: missing")
+    with open(path, newline="") as fh:
+        rd = csv.DictReader(fh, strict=True)
+        try:
+            rows = list(rd)
+        except csv.Error as ex:
+            raise Refused(f"{what}: {ex}")
+        head = rd.fieldnames or []
+    if not head or len(set(head)) != len(head) or (cols is not None and head != list(cols)):
+        raise Refused(f"{what}: unexpected header")
+    if any(None in r or None in r.values() for r in rows):
+        raise Refused(f"{what}: a row is not as wide as the header")
+    return rows
 
 
 def git_head():
@@ -577,8 +616,11 @@ def manifest_text(raw):
 
 
 def check_manifest(raw):
+    """The raw files must be the manifest's and the manifest the pinned one (codex-review-3 R52:
+    a manifest refreshed next to changed raw files is refused)."""
     if not os.path.exists(RAW_MANIFEST):
         raise Refused("no committed raw manifest")
+    pinned(RAW_MANIFEST, RAW_MANIFEST_SHA, os.path.relpath(RAW_MANIFEST, PT))
     if manifest_text(raw) != open(RAW_MANIFEST).read():
         raise Refused(f"raw files differ from {os.path.relpath(RAW_MANIFEST, PT)}")
 
@@ -596,109 +638,187 @@ def cmd_manifest(a):
 CELL_COLS = ["cell", "kernel", "M", "N", "K", "stratum", "declared", "retained", "why",
              "base_us", "meas_pct", "min_pct", "aa_null_pct", "sk_null_pct", "noise_pct",
              "n_timings", "n_expected", "inc_uid", "sk3_uid", "prov", "run"]
-LOG_OK = re.compile(r"^## time (inc|sk3) b(\d+) p(\d+) ok index=(\d+) uid=(\S+) us=(\S+)$")
+# The runs of record and fe2_run's contract for them (bench/remote/fe2_run.py:960-1004), checked
+# slot by slot after tools/codex_review_sktime3.py:slots (codex-review-3 R52)
+PROBE_RUN, TIME_RUN = RAW_DIRS
+TIME_COLS = ["cell", "arm", "block", "pos", "us", "iters", "index", "uid"]
+ABBA = (("inc", "sk3", "sk3", "inc"), ("sk3", "inc", "inc", "sk3"))   # even, odd blocks
+N_SLOTS = 4 * REPEATS                    # two arms, two calls per arm per block
+ITERS = (10, 2000)                       # fe2_run clamps every call's iterations to this range
+PROBE_STATUS = "checked (see *_valid per arm)"
+LOG_STAGES = ["## discover rc=0", "## summary inc rc=0", "## summary sk3 rc=0"]
+RUNNER = {"common": "--rotating 512 --workspace 134217728", "parser": "paren-aware-v2",
+          "guard": "fail-closed-v6", "env": ""}           # the runner settings of record
+# the only meta fields a timing run may change from its probe; the rest (args, identity, launch
+# summary, fallbacks, environment) must be the probe's.  These take exactly these values
+# (validation skipped: timed with --max-validate 0), and iters lies in ITERS.
+TIMED_EXACT = {"status": "measured", "arms": "inc sk3", "repeats": str(REPEATS),
+               "n_timings": str(N_SLOTS), "n_timings_expected": str(N_SLOTS),
+               "inc_valid": "skipped(size)", "sk3_valid": "skipped(size)",
+               "inc_norm_error": None, "sk3_norm_error": None}
+TIMED = set(TIMED_EXACT) | {"iters"}
+# launch, process and fallback flags of a clean Stream-K probe (no failure or fallback indicator)
+LAUNCH_OK = {"inc_rc": "0", "sk3_rc": "0", "inc_probe_ok": "1", "sk3_probe_ok": "1",
+             "inc_n_summaries": "0", "sk3_n_summaries": "1", "sk3_sk_ran": "1",
+             "sk3_summary_ok": "1", "sk3_launched_ok": "1", "sk3_dpOnly": "no",
+             "sk3_forceDPOnly": "no", "sk3_source": "none", "sk3_effective": "StaticGrid",
+             "sk3_changedBy": "none", "sk3_fixedGrid": "no", "sk3_workspaceDPFallback": "no",
+             "sk3_treeBoundsFallback": "no", "sk3_clusterDPMulticast": "no"}
+# probe meta field -> the set column cmd_probe copied it to
+PROBE_COPY = (("inc_index", "inc_index"), ("inc_uid", "inc_uid"), ("sk3_index", "sk3_index"),
+              ("sk3_uid", "sk3_uid"), ("sk3_final", "probe_final"), ("sk3_tiles", "probe_tiles"),
+              ("sk3_skTiles", "probe_skTiles"), ("sk3_skSplit", "probe_skSplit"),
+              ("sk3_reduction", "probe_reduction"), ("sk3_given", "probe_workspace"),
+              ("inc_valid", "inc_valid"), ("sk3_valid", "sk3_valid"))
 
 
-def read_run(run, want_cells):
-    meta = {}
-    for m in csv.DictReader(open(os.path.join(run, "meta.csv"))):
-        if m["cell"] in meta:
-            raise Refused(f"{run}: duplicate meta row {m['cell']}")
-        meta[m["cell"]] = m
-    tim = collections.defaultdict(list)
-    for t in csv.DictReader(open(os.path.join(run, "timing.csv"))):
-        tim[t["cell"]].append(t)
-    out = {}
-    for cid in want_cells:
-        if cid not in meta:
-            continue
-        m = meta[cid]
-        logp = os.path.join(run, "logs", f"cell{cid}.log")
-        logged = []
-        if os.path.exists(logp):
-            for line in open(logp):
-                mm = LOG_OK.match(line.rstrip("\n"))
-                if mm:
-                    logged.append(mm.groups())
-        out[cid] = (m, tim.get(cid, []), logged)
-    return out
+def read_run(raw, run, plan):
+    """One run of record, read strictly: meta.csv is the DESIGN roster in order (one row per
+    cell); timing.csv is N_SLOTS rows per cell in roster order (none for the probe run, which
+    timed nothing); logs/ holds exactly one log per cell.  Returns (meta rows, timing rows)."""
+    meta = table(os.path.join(raw, run, "meta.csv"), what=f"{run}/meta.csv")
+    if [m["cell"] for m in meta] != [p["cell"] for p in plan]:
+        raise Refused(f"{run}/meta.csv is not the DESIGN roster in order, one row per cell")
+    calls = table(os.path.join(raw, run, "timing.csv"), TIME_COLS, f"{run}/timing.csv")
+    want = [p["cell"] for p in plan for _ in range(N_SLOTS)] if run == TIME_RUN else []
+    if [t["cell"] for t in calls] != want:
+        raise Refused(f"{run}/timing.csv is not {len(want)} rows, {N_SLOTS if want else 0} per "
+                      "cell in roster order")
+    logs = os.path.join(raw, run, "logs")
+    if not os.path.isdir(logs) or \
+            sorted(os.listdir(logs)) != sorted(f"cell{p['cell']}.log" for p in plan):
+        raise Refused(f"{run}/logs/ is not one log per cell")
+    return meta, calls
 
 
-def contrast(ts, repeats):
-    """feature_enable_p2._contrast on one cell: blocks 0..R-1, two calls per arm per block."""
-    ref = collections.defaultdict(list)
-    ed = collections.defaultdict(list)
-    for t in sorted(ts, key=lambda t: (int(t["block"]), int(t["pos"]))):
-        (ref if t["arm"] == "inc" else ed)[int(t["block"])].append(float(t["us"]))
-    if set(ref) != set(range(repeats)) or set(ed) != set(range(repeats)) or any(
-            len(ref[b]) != 2 or len(ed[b]) != 2 for b in range(repeats)):
-        raise Refused("blocks are not exactly 0..R-1 with two calls per arm")
-    r = [u for b in range(repeats) for u in ref[b]]
-    e = [u for b in range(repeats) for u in ed[b]]
+def probe_problems(p, pm):
+    """The probe row of record against the set's probe columns (cmd_probe copied them from it)
+    and a clean Stream-K launch; [] for a complete probe."""
+    why = []
+    if pm.get("status") != PROBE_STATUS:
+        why.append(f"probe status {str(pm.get('status'))[:60]!r}")
+    if not pm.get("args", "").startswith(f"-m {p['M']} -n {p['N']} -k {p['K']} "):
+        why.append("probe args are not the cell's problem")
+    for f, v in (*RUNNER.items(), *LAUNCH_OK.items()):
+        if pm.get(f) != v:
+            why.append(f"probe {f}={pm.get(f)!r}")
+    if pm.get("sk3_launched") != pm.get("sk3_symbol"):
+        why.append("the launched kernel is not the edit's")
+    for f, g in PROBE_COPY:
+        if pm.get(f) != p[g]:
+            why.append(f"probe {f}={pm.get(f)!r} is not the set's {g}={p[g]!r}")
+    for arm in ("inc", "sk3"):
+        if pm.get(f"{arm}_valid") not in ("pass", "skipped(size)"):
+            why.append(f"probe {arm} validation {pm.get(f'{arm}_valid')!r}")
+    if p["probe_final"] != p["grid"] or p["probe_tiles"] != p["tiles"]:
+        why.append("the probed grid or tiles are not the structure's")
+    if p["probe_complete"] != "1" or p["probe_why"]:
+        why.append("not probe-complete (never timed)")
+    return why
+
+
+def timed_problems(pm, m):
+    """The timing run's meta row against its probe: only TIMED fields may differ, with exactly
+    TIMED_EXACT's values and iters in ITERS; [] when it is."""
+    moved = sorted(f for f in set(pm) | set(m) if pm.get(f) != m.get(f) and f not in TIMED)
+    why = [f"timing record differs from the probe's in {', '.join(moved)}"] if moved else []
+    why += [f"timing {f}={m.get(f)!r}, not {v!r}" for f, v in TIMED_EXACT.items()
+            if m.get(f) != v]
+    it = m.get("iters") or ""
+    if not re.fullmatch(r"[1-9][0-9]{0,5}", it) or not ITERS[0] <= int(it) <= ITERS[1]:
+        why.append(f"iterations {it!r} outside {list(ITERS)}")
+    return why
+
+
+def slots(p, m, calls, tail):
+    """One cell's timing rows (file order) and log lines from the first '## time ': exactly the
+    N_SLOTS ABBA slots, block b position q arm ABBA[b % 2][q], each with the probe's index and
+    UID, the run's iterations, a canonical positive time, and its exact log echo; no rejected
+    call, no repeated or missing position.  Returns each arm's times in slot order."""
+    if len(calls) != N_SLOTS or len(tail) != N_SLOTS:
+        raise Refused(f"{len(calls)} timing rows and {len(tail)} log slot lines, not {N_SLOTS}")
+    series = {"inc": [], "sk3": []}
+    for i, (t, line) in enumerate(zip(calls, tail)):
+        b, q = divmod(i, 4)
+        arm = ABBA[b % 2][q]
+        try:
+            us = float(t["us"])
+        except ValueError:
+            raise Refused(f"slot b{b} p{q}: time {t['us']!r}")
+        if not (math.isfinite(us) and us > 0):
+            raise Refused(f"slot b{b} p{q}: time {t['us']!r}")
+        want = {"cell": p["cell"], "arm": arm, "block": str(b), "pos": str(q), "us": repr(us),
+                "iters": m["iters"], "index": p[arm + "_index"], "uid": p[arm + "_uid"]}
+        if t != want:
+            raise Refused(f"slot b{b} p{q}: timing row is not the {arm} slot of the probed "
+                          "kernel at the run's iterations")
+        if line != (f"## time {arm} b{b} p{q} ok index={want['index']} uid={want['uid']} "
+                    f"us={want['us']}"):
+            raise Refused(f"slot b{b} p{q}: log line is not the slot's echo")
+        series[arm].append(us)
+    return series
+
+
+def contrast(series):
+    """feature_enable_p2._contrast on one cell's validated slots: each arm's 2 * REPEATS times
+    in slot order, two per block (A/A and edit nulls pair the two calls of a block)."""
+    r, e = series["inc"], series["sk3"]
+    if len(r) != 2 * REPEATS or len(e) != 2 * REPEATS:
+        raise Refused("not two calls per arm in each of the REPEATS blocks")
     if min(r + e) <= 0 or not all(math.isfinite(u) for u in r + e):
         raise Refused("non-positive or non-finite time")
     return {"mean_d": st.mean(e) / st.mean(r) - 1.0, "min_d": min(e) / min(r) - 1.0,
-            "ref_null": max(abs(ref[b][1] / ref[b][0] - 1.0) for b in range(repeats)),
-            "edit_null": max(abs(ed[b][1] / ed[b][0] - 1.0) for b in range(repeats)),
+            "ref_null": max(abs(r[2 * b + 1] / r[2 * b] - 1.0) for b in range(REPEATS)),
+            "edit_null": max(abs(e[2 * b + 1] / e[2 * b] - 1.0) for b in range(REPEATS)),
             "base_us": st.median(r)}
 
 
 def cmd_cells(a):
+    """Reduce the run of record (codex-review-3 R52).  Refused unless the raw files are the
+    pinned manifest's, the cells file and probe meta are the frozen record's, and both runs
+    have the full roster; a cell is dropped with its reason when its probe, its timing record
+    or any of its slots breaks fe2_run's contract, or its A/A null exceeds AA_MAX.  The table
+    is written only when it is the pinned one byte for byte."""
     if not PROV_RX.match(a.prov):
         raise Refused("malformed PROV line")
+    prov = a.prov.split(" ", 1)[1]
+    frozen = load_frozen()
     rows = load_set()
-    if {r["probe_prov"] for r in rows if r["probe_prov"]} != {a.prov.split(" ", 1)[1]}:
+    if {r["probe_prov"] for r in rows} != {prov} or frozen["probe_prov"] != [prov]:
         raise Refused("timing provenance differs from the probe's (not the same build/runner)")
-    check_frozen_inputs(json.load(open(FROZEN)))
-    for run in a.run:
-        if os.path.dirname(os.path.abspath(run)) != os.path.abspath(a.raw) or \
-                os.path.basename(os.path.normpath(run)) not in RAW_DIRS:
-            raise Refused(f"{run} is not a run of record under {a.raw}")
+    if [os.path.abspath(run) for run in a.run] != [os.path.join(os.path.abspath(a.raw),
+                                                                 TIME_RUN)]:
+        raise Refused(f"the run of record is {TIME_RUN} under {a.raw}, alone")
     check_manifest(a.raw)
-    want = [r["cell"] for r in rows]
-    seen = {}
-    for run in a.run:
-        for cid, v in read_run(run, want).items():
-            if cid in seen:
-                raise Refused(f"cell {cid} appears in two runs")
-            seen[cid] = (run, v)
+    for name, key in (("cells_sk.txt", "cells_file_sha256"),
+                      (os.path.join(PROBE_RUN, "meta.csv"), "probe_meta_sha256")):
+        if sha256(os.path.join(a.raw, name)) != frozen[key]:
+            raise Refused(f"{name} is not the frozen record's")
+    probe, _ = read_run(a.raw, PROBE_RUN, rows)
+    meta, calls = read_run(a.raw, TIME_RUN, rows)
     out = []
-    for r in rows:
+    for i, (r, pm, m) in enumerate(zip(rows, probe, meta)):
         cid = r["cell"]
         row = {f: r[f] for f in ("cell", "kernel", "M", "N", "K", "stratum", "declared")}
-        row["prov"] = a.prov.split(" ", 1)[1]
+        row["prov"], row["run"] = prov, TIME_RUN
         try:
-            if not int(r["probe_complete"] or 0):
-                raise Refused("not probe-complete (never timed)")
-            if cid not in seen:
-                raise Refused("no timing run")
-            run, (m, ts, logged) = seen[cid]
-            row["run"] = os.path.basename(os.path.normpath(run))
-            if not m["status"].startswith("measured"):
-                raise Refused(f"status {m['status'][:60]}")
-            for f in ("inc_uid", "sk3_uid", "inc_index", "sk3_index"):
-                if m.get(f) != r[f]:
-                    raise Refused(f"{f} {m.get(f)!r} differs from the probe {r[f]!r}")
-            if m.get("sk3_final") != r["grid"] or m.get("sk3_sk_ran") != "1":
-                raise Refused("timed launch summary differs from the probe")
-            if not m.get("args", "").startswith(f"-m {r['M']} -n {r['N']} -k {r['K']} "):
-                raise Refused("timed args are not the cell's problem")
-            n_ok, n_exp = int(m.get("n_timings") or -1), int(m.get("n_timings_expected") or -2)
-            row["n_timings"], row["n_expected"] = n_ok, n_exp
-            if n_ok != n_exp or n_exp != 4 * REPEATS or len(ts) != n_exp:
-                raise Refused(f"incomplete timing {n_ok}/{n_exp} (rows {len(ts)})")
-            # every timing row must be bound to its log line (fe2_run v5+ contract)
-            lk = collections.Counter((g[0], g[1], g[2], g[3], g[4], repr(float(g[5])))
-                                     for g in logged)
-            tk = collections.Counter((t["arm"], t["block"], t["pos"], t["index"], t["uid"],
-                                      repr(float(t["us"]))) for t in ts)
-            if lk != tk:
-                raise Refused("timing.csv rows are not exactly the log's accepted slots")
-            for t in ts:
-                want_uid = r["inc_uid"] if t["arm"] == "inc" else r["sk3_uid"]
-                if t["uid"] != want_uid:
-                    raise Refused("a timing row carries another solution's UID")
-            c = contrast(ts, REPEATS)
+            why = probe_problems(r, pm) or timed_problems(pm, m)
+            if why:
+                raise Refused("; ".join(why))
+            row["n_timings"], row["n_expected"] = int(m["n_timings"]), int(m["n_timings_expected"])
+            try:
+                with open(os.path.join(a.raw, TIME_RUN, "logs", f"cell{cid}.log"), "rb") as fh:
+                    text = fh.read().decode()
+            except UnicodeDecodeError:
+                raise Refused("log is not text")
+            if "## time " not in text or not text.endswith("\n"):
+                raise Refused("log has no timing slots or ends in a partial line")
+            head, tail = text[:text.index("## time ")], text[text.index("## time "):]
+            if not head.startswith(LOG_STAGES[0] + "\n") or \
+                    [ln for ln in head.splitlines() if ln.startswith("## ")] != LOG_STAGES:
+                raise Refused("log stages before timing are not discover, summary inc, summary "
+                              "sk3 with rc=0")
+            c = contrast(slots(r, m, calls[N_SLOTS * i:N_SLOTS * (i + 1)], tail.splitlines()))
             row["base_us"] = round(c["base_us"], 4)
             row["meas_pct"] = round(100 * c["mean_d"], 4)
             row["min_pct"] = round(100 * c["min_d"], 4)
@@ -712,11 +832,18 @@ def cmd_cells(a):
         except Refused as ex:
             row["retained"], row["why"] = 0, str(ex)
         out.append(row)
+    buf = io.StringIO()
+    w = csv.DictWriter(buf, fieldnames=CELL_COLS, lineterminator="\n", extrasaction="ignore")
+    w.writeheader()
+    for r in out:
+        w.writerow(r)
+    dg = hashlib.sha256(buf.getvalue().encode()).hexdigest()
+    if dg != CELLS_SHA:
+        dropped = "; ".join(f"{r['cell']} {r['why']}" for r in out if not r["retained"])
+        raise Refused(f"the reduction is not the pinned cells table (sha256 {dg[:16]}...), not "
+                      f"written; dropped: {dropped or 'none'}")
     with open(CELLS, "w", newline="") as fh:
-        w = csv.DictWriter(fh, fieldnames=CELL_COLS, lineterminator="\n", extrasaction="ignore")
-        w.writeheader()
-        for r in out:
-            w.writerow(r)
+        fh.write(buf.getvalue())
     kept = [r for r in out if r["retained"]]
     print(f"wrote {CELLS}: {len(kept)}/{len(out)} retained; sha256 {sha256(CELLS)}")
     for r in out:
@@ -742,20 +869,65 @@ def check_frozen_inputs(frozen):
             raise Refused(f"{rec['path']} changed after the freeze")
 
 
-def load_cells():
+def load_frozen():
+    """The frozen ID record (pinned) and the inputs it froze: the set, the constants and the
+    price code."""
+    pinned(FROZEN, FROZEN_SHA, os.path.relpath(FROZEN, PT))
     frozen = json.load(open(FROZEN))
     check_frozen_inputs(frozen)
+    return frozen
+
+
+def number(r, f, lo=-math.inf):
+    """A finite float field of the cells table, at least lo."""
+    try:
+        v = float(r[f])
+    except ValueError:
+        v = math.nan
+    if not (math.isfinite(v) and v >= lo):
+        raise Refused(f"{r['cell']}: {f}={r[f]!r}")
+    return v
+
+
+def load_cells():
+    """The retained cells for training (codex-review-3 R52): only the pinned table, read with
+    its full schema and the DESIGN roster in order; every row is the set's cell with the
+    probe's UIDs and provenance, and every retained row has complete timing, no reason, a
+    positive anchor and the declared floor and A/A rule."""
+    frozen = load_frozen()
+    pinned(CELLS, CELLS_SHA, os.path.relpath(CELLS, PT))
+    rows = table(CELLS, CELL_COLS, os.path.relpath(CELLS, PT))
+    plan = load_set()
+    if [r["cell"] for r in rows] != [p["cell"] for p in plan]:
+        raise Refused("the cells table is not the DESIGN roster in order, one row per cell")
     fz = {c["cell"]: c for c in frozen["cells"]}
     out = []
-    for r in csv.DictReader(open(CELLS)):
+    for r, p in zip(rows, plan):
+        cid = int(r["cell"])
+        for f, g in (("kernel", "kernel"), ("M", "M"), ("N", "N"), ("K", "K"),
+                     ("stratum", "stratum"), ("declared", "declared"), ("prov", "probe_prov")):
+            if r[f] != p[g]:
+                raise Refused(f"{cid}: {f}={r[f]!r} is not the set's {p[g]!r}")
+        if r["run"] != TIME_RUN or r["retained"] not in ("0", "1") or \
+                (r["retained"] == "1") != (r["why"] == ""):
+            raise Refused(f"{cid}: run, retention and reason disagree")
         if r["retained"] != "1":
             continue
-        cid = int(r["cell"])
         if not fz.get(cid, {}).get("priced"):
             raise Refused(f"{cid}: retained but not frozen")
+        if (r["n_timings"], r["n_expected"]) != (str(N_SLOTS), str(N_SLOTS)) or \
+                (r["inc_uid"], r["sk3_uid"]) != (p["inc_uid"], p["sk3_uid"]):
+            raise Refused(f"{cid}: incomplete timing or not the probe's UIDs")
+        aa = number(r, "aa_null_pct", 0.0)
+        number(r, "sk_null_pct", 0.0)
+        if aa > AA_MAX or number(r, "noise_pct") != max(MIN_FLOOR, aa) or \
+                number(r, "base_us") <= 0:
+            raise Refused(f"{cid}: anchor, A/A null or floor breaks the declared rule")
         x = SkRow()
         x.cid, x.prob = cid, (int(r["M"]), int(r["N"]), int(r["K"]))
-        x.meas, x.base_us = float(r["meas_pct"]), float(r["base_us"])
+        x.meas, x.base_us = number(r, "meas_pct"), float(r["base_us"])
+        if x.meas <= -100 or number(r, "min_pct") <= -100:
+            raise Refused(f"{cid}: a delta at or below -100%")
         x.y = math.log1p(x.meas / 100)
         x.noise = float(r["noise_pct"]) / 100
         x.stratum, x.declared = r["stratum"], r["declared"]
@@ -1226,16 +1398,62 @@ def panel_scores(sel, arms):
     return d
 
 
-def cmd_score(a):
-    side = open(PRED + ".sha256").read().split()[0]
+def score_inputs():
+    """The scorer's inputs, validated before any lookup is built (codex-review-3 R52): the
+    pinned held-out freeze record, its predictions (digest, sidecar, schema, unique mids, the
+    frozen row count and panels), the pinned graph-mag and phase-1 predictions, and every
+    joined row's arch, problem, shape and labels against graph/measurements.csv and the
+    comparators.  graph-mag support must be exactly the evaluation panels; phase 1 must cover
+    every row.  Returns (rows, graph-mag by mid, phase 1 by mid)."""
+    pinned(HELD_EDIT, HELD_EDIT_SHA, os.path.relpath(HELD_EDIT, PT))
+    pinned(GM_PRED, GM_PRED_SHA, os.path.relpath(GM_PRED, PT))
+    pinned(P1_PRED, P1_PRED_SHA, os.path.relpath(P1_PRED, PT))
     rec = json.load(open(HELD_EDIT))
-    if not (sha256(PRED) == side == rec["predictions"]["sha256"]):
+    dg = rec["predictions"]["sha256"]
+    side = open(PRED + ".sha256").read() if os.path.isfile(PRED + ".sha256") else ""
+    if not os.path.isfile(PRED) or sha256(PRED) != dg or \
+            side != f"{dg}  {os.path.basename(PRED)}\n":
         raise Refused("held-out predictions do not match their frozen digest")
-    if sha256(GM_PRED) != GM_PRED_SHA:
-        raise Refused("graph-mag held-out predictions are not the frozen ones")
-    gm = {r["mid"]: r for r in csv.DictReader(open(GM_PRED))}
-    p1 = {r["mid"]: r for r in csv.DictReader(open(P1_PRED))}
-    rows = list(csv.DictReader(open(PRED)))
+    rows = table(PRED, PRED_COLS, os.path.relpath(PRED, PT))
+    tables = {"pred": rows, "graph_mag": table(GM_PRED), "phase1": table(P1_PRED),
+              "meas": table(MEAS)}
+    for name, rs in tables.items():
+        if not rs or "mid" not in rs[0] or len({r["mid"] for r in rs}) != len(rs):
+            raise Refused(f"{name}: mids are not unique")
+    if len(rows) != rec["predictions"]["rows"] or \
+            dict(collections.Counter(r["panel"] for r in rows)) != rec["predictions"]["panels"]:
+        raise Refused("held-out predictions are not the frozen rows and panels")
+    meas, gm, p1 = ({r["mid"]: r for r in tables[n]} for n in ("meas", "graph_mag", "phase1"))
+    try:
+        for r in rows:
+            join_row(r, meas.get(r["mid"]), gm.get(r["mid"]), p1.get(r["mid"]))
+    except KeyError as ex:
+        raise Refused(f"a joined table lacks column {ex}")
+    return rows, gm, p1
+
+
+def join_row(r, x, g, q):
+    """One held-out row against its measurement (x), graph-mag row (g) and phase-1 row (q):
+    the same arch, problem (shape), family, kind and labels in every table."""
+    own = (r["family"], r["kind"], r["meas_pct"], r["noise_pct"])
+    if x is None or (r["arch"], r["problem"], r["meas_pct"], r["noise_pct"]) != (
+            x["arch"], "|".join(x[f] for f in ("arch", "M", "N", "K", "batch")),
+            x["meas_pct"], x["noise_pct"]):
+        raise Refused(f"{r['mid']}: arch, problem or label is not the measurement's")
+    if q is None or (q["family"], q["kind"], q["meas_pct"], q["noise_pct"]) != own or \
+            tuple(q[f] for f in ("case", "edit_id", "shape", "N", "dtype")) != \
+            tuple(x[f] for f in ("case", "edit_id", "shape", "N", "dtype")):
+        raise Refused(f"{r['mid']}: phase-1 row is not the same measurement")
+    if (g is not None) != r["panel"].startswith("eval_") or g is not None and (
+            g["problem"], g["family"], g["kind"], g["meas_pct"], g["noise_pct"]) != (
+            r["problem"], *own):
+        raise Refused(f"{r['mid']}: graph-mag row is not the same measurement, or graph-mag "
+                      "support is not exactly the evaluation panels")
+
+
+def cmd_score(a):
+    rows, gm, p1 = score_inputs()
+    side = sha256(PRED)
     own = ("sk_anchored", "sk_structure", "sk_anchored_ws0", "sk_structure_ws0",
            "p1cal_anchored")
     out = {"pred": {"path": os.path.relpath(PRED, PT), "sha256": side},
@@ -1267,7 +1485,8 @@ def cmd_score(a):
         out["panels"][panel] = res
         al = res["all"]
         print(f"{panel:18s} n={al['n']} problems={al['problems']}")
-        print(f"   rows    : zero {al['rows']['zero']:.4f}  ID-anchored {al['rows']['sk_anchored']:.4f}"
+        print(f"   rows    : zero {al['rows']['zero']:.4f}  ID-anchored "
+              f"{al['rows']['sk_anchored']:.4f}"
               f"  ID-structure {al['rows']['sk_structure']:.4f}  ID-anchored ws0 "
               f"{al['rows']['sk_anchored_ws0']:.4f}  phase-1 cal (in-sample) "
               f"{al['rows']['p1cal_anchored']:.4f}")
