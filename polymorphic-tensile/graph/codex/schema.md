@@ -110,3 +110,19 @@ Additive `scope` field (same day): `intent` marks a grid mismatch, `repeat`
 a historical pick equal to the incumbent, `history` an actual cross-kernel
 control. Only `test` records may contribute to patterns. Preserve the priced
 controls for auditing but exclude grid mismatches from recovery menus.
+
+## Linked extension: `codex.delta/1:extension/1`
+
+`graph/edits/codex-graph-cap.json` is an out-of-ledger replay, not a second
+measurement of the source session. Resolve `node_ids`, `edge_ids` and the
+`ops[].edge_id` references against `base`. `cells[].id` is stable; `shape`
+is M,N,K and `starts` is native/column/capped. Evidence paths other than the
+independent pin geometry refer to `source_revision`. `predicted_pct` and
+`measured_pct` have explicit treatment/reference suffixes: `off` = native,
+`col` = ordinary column-only mode, `e1` = capped variant. `log_pressure`
+already includes `alpha`; the two log terms give the incremental E1/COL
+price. `e1_col_envelope_pct` is its image over the allowed scalar domain,
+**not** a confidence interval. `disjoint_matched_interval` compares this
+range with ranks 2 and 8 of the nine matched-process ratios, not the median
+of 81 pairings shown as `e1_vs_col_pct`. `propose` uses only the incremental
+price, never a timing threshold. Reproduce with `python3 tools/codex_graph_cap.py --check`.

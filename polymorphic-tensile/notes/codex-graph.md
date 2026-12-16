@@ -465,6 +465,40 @@ pre-fix results are not performance baselines. The handoff reports norm, not
 bitwise, validation; I did not rerun its tests. Updated start-count docs
 (`4280dfdf3f8:handoff/uso2-start-count.md:88`) now distinguish within
 tolerance from equivalence and scope the speedups to individual shapes.
+`feaa51fa563:handoff/feature-enable-p3-work-stealing.md:5` is a negative
+handoff: the incumbent edit needs a logic change, not a library-code patch;
+the absence of an enabling series is intentional. No incremental win.
+
+### Can the independent graph price the later start-count fix?
+
+**Retrospective falsification, no fit.** Given the externally proposed E1
+edit, `tools/codex_graph_cap.py:forecast` first rewires the column driver,
+then sets StaggerU to the next power of two covering the native start count
+if that count is ≥2 and the cap lowers actual column starts. It reuses the
+original `rdna_service` unchanged. `replay` binds all ten launch geometries
+to prior pin metadata, checks the 30 words and, separately, `ratios`
+reconstructs the three contrasts and tolerance from 180 process estimates
+at `dd1c03e7ec3:data/uso_col_parity_inproc_runs_gfx1201.csv:2` (rounding
+tolerance .002 pp). E1/COL is the median of all 9×9 ratios of X/OFF, **not**
+the ratio of marginal medians. Do not treat these as 81 independent runs.
+
+`graph/edits/codex-graph-cap.json:cells` records seven changed words and
+three same-word controls. On the seven, the unfitted E1/COL model gets
+**3/7 signs, 0/7 prices within tolerance**, ρ −.964, median absolute log
+.0363. It proposes the cap on the three fp8 cells and 10614; it misses all
+three 10555 wins. This is not a basis for rejecting the measured host fix.
+
+**Why fitting cannot repair it.** The incremental path is affine in α in log
+space. Its monotone exponential has extrema at α=0 and α=1; no search is
+needed. For **six of seven** changes even this entire range misses ranks
+2–8 of nine rep-matched E1/COL ratios (`dd1c03e7ec3:data/uso_col_parity_inproc_intervals_gfx1201.csv:2`).
+For 10555 70B gate/up the envelope is [−0.206,+22.584]% vs [−11.214,−8.059]%:
+the collision term can only charge the cap, and eliminating all of it saves
+almost nothing. For 10614 the predicted range [−20.896,−8.681]% misses
+[−0.287,+6.551]%; the latter spans zero, so do not infer a resolved loss.
+**Hypothesis:** the missing edge concerns timing and reuse across the two
+tile axes, not a larger universal collision coefficient. A corrected path
+must at least distinguish the same 10555 launch rule on gate/up and Q.
 
 ## Adversarial review: first graph-core commit
 

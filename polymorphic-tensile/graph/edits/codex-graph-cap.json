@@ -1,0 +1,526 @@
+{
+  "schema_version": "codex.delta/1:extension/1",
+  "id": "cx.cap",
+  "session": "codex-graph",
+  "base": "graph/edits/codex-graph-recovery.json",
+  "source_revision": "dd1c03e7ec3aef072dc079465230156a60e5a48f",
+  "scope": "retrospective; no new measurements or fit",
+  "node_ids": [
+    "Coincidence",
+    "DepthU",
+    "Dtype",
+    "K",
+    "K_START_SPREAD",
+    "Latency",
+    "Reuse",
+    "StaggerU",
+    "StaggerUMapping",
+    "USO",
+    "strideShift"
+  ],
+  "edge_ids": [
+    "axis",
+    "driver",
+    "mask",
+    "step",
+    "depth",
+    "shift",
+    "bytes",
+    "pairs",
+    "pressure",
+    "reuse",
+    "rtime"
+  ],
+  "regime": "gfx1201 TN, dense, GSU1, batch1, column USO",
+  "ops": [
+    {
+      "op": "rewire_edge",
+      "edge_id": "driver",
+      "mapping": 0
+    },
+    {
+      "op": "rewire_edge",
+      "edge_id": "mask",
+      "parameter": "StaggerU",
+      "value": "ceil_pow2(S_ship)",
+      "guard": "native map1; 2 <= S_ship <= value < S_col"
+    }
+  ],
+  "graph_path": "tools/codex_graph_cap.py:forecast; 100*expm1(log_pressure + log_reuse)",
+  "alpha": 0.5,
+  "envelope": "analytic min/max over 0 <= alpha <= 1; monotone in alpha",
+  "unit": "latency percent; E1=capped, COL=ordinary column, OFF=shipped; E1/COL is incremental",
+  "costs": "no pack or new device kernel; host overhead unpriced",
+  "cells": [
+    {
+      "id": "cx.cap.fp8-kv512-f8f8",
+      "pin": "9468",
+      "shape": [
+        1024,
+        512,
+        4096
+      ],
+      "dtype": "f8/f8->f32",
+      "tile": "64x64x128",
+      "shift": 1,
+      "starts": [
+        8,
+        16,
+        8
+      ],
+      "fires": true,
+      "predicted_pct": {
+        "col_off": -6.787925,
+        "e1_off": -9.350918,
+        "e1_col": -2.749635
+      },
+      "e1_col_envelope_pct": [
+        -2.95203,
+        -2.546819
+      ],
+      "log_pressure": 0.002083333,
+      "log_reuse": -0.029964789,
+      "propose": "cap",
+      "disjoint_matched_interval": true,
+      "measured_pct": {
+        "col_vs_off_pct": 1.425,
+        "e1_vs_off_pct": 0.28,
+        "e1_vs_col_pct": -1.004211,
+        "tol_pct": 0.709,
+        "e1_vs_col_matched_median": -0.777401,
+        "e1_vs_col_matched_lo": -2.125897,
+        "e1_vs_col_matched_hi": -0.451658
+      },
+      "evidence": [
+        "bench/gfx1201/results/uso_col_parity_cells_gfx1201.csv:2",
+        "data/uso_r2_predictions_gfx1201.csv:138",
+        "data/uso_col_parity_inproc_runs_gfx1201.csv:2-19",
+        "data/uso_col_parity_inproc_summary_gfx1201.csv:2",
+        "data/uso_col_parity_inproc_intervals_gfx1201.csv:2"
+      ]
+    },
+    {
+      "id": "cx.cap.fp8-kv512-bf8bf8",
+      "pin": "1514",
+      "shape": [
+        1024,
+        512,
+        4096
+      ],
+      "dtype": "bf8/bf8->f32",
+      "tile": "64x64x128",
+      "shift": 1,
+      "starts": [
+        8,
+        16,
+        8
+      ],
+      "fires": true,
+      "predicted_pct": {
+        "col_off": -6.787925,
+        "e1_off": -9.350918,
+        "e1_col": -2.749635
+      },
+      "e1_col_envelope_pct": [
+        -2.95203,
+        -2.546819
+      ],
+      "log_pressure": 0.002083333,
+      "log_reuse": -0.029964789,
+      "propose": "cap",
+      "disjoint_matched_interval": true,
+      "measured_pct": {
+        "col_vs_off_pct": 1.473,
+        "e1_vs_off_pct": 0.373,
+        "e1_vs_col_pct": -1.101771,
+        "tol_pct": 0.665,
+        "e1_vs_col_matched_median": -1.084032,
+        "e1_vs_col_matched_lo": -1.190311,
+        "e1_vs_col_matched_hi": -0.892181
+      },
+      "evidence": [
+        "bench/gfx1201/results/uso_col_parity_cells_gfx1201.csv:3",
+        "data/uso_r2_predictions_gfx1201.csv:12",
+        "data/uso_col_parity_inproc_runs_gfx1201.csv:20-37",
+        "data/uso_col_parity_inproc_summary_gfx1201.csv:3",
+        "data/uso_col_parity_inproc_intervals_gfx1201.csv:3"
+      ]
+    },
+    {
+      "id": "cx.cap.fp8-kv512-f8bf8",
+      "pin": "7886",
+      "shape": [
+        1024,
+        512,
+        4096
+      ],
+      "dtype": "f8/bf8->f32",
+      "tile": "64x64x128",
+      "shift": 1,
+      "starts": [
+        8,
+        16,
+        8
+      ],
+      "fires": true,
+      "predicted_pct": {
+        "col_off": -6.787925,
+        "e1_off": -9.350918,
+        "e1_col": -2.749635
+      },
+      "e1_col_envelope_pct": [
+        -2.95203,
+        -2.546819
+      ],
+      "log_pressure": 0.002083333,
+      "log_reuse": -0.029964789,
+      "propose": "cap",
+      "disjoint_matched_interval": true,
+      "measured_pct": {
+        "col_vs_off_pct": 1.368,
+        "e1_vs_off_pct": 0.468,
+        "e1_vs_col_pct": -0.901754,
+        "tol_pct": 0.5955,
+        "e1_vs_col_matched_median": -0.898836,
+        "e1_vs_col_matched_lo": -1.081076,
+        "e1_vs_col_matched_hi": -0.695932
+      },
+      "evidence": [
+        "bench/gfx1201/results/uso_col_parity_cells_gfx1201.csv:4",
+        "data/uso_r2_predictions_gfx1201.csv:96",
+        "data/uso_col_parity_inproc_runs_gfx1201.csv:38-55",
+        "data/uso_col_parity_inproc_summary_gfx1201.csv:4",
+        "data/uso_col_parity_inproc_intervals_gfx1201.csv:4"
+      ]
+    },
+    {
+      "id": "cx.cap.h10132-kv2048",
+      "pin": "10132",
+      "shape": [
+        1024,
+        2048,
+        4096
+      ],
+      "dtype": "f16/f16->f16",
+      "tile": "128x128x32",
+      "shift": 2,
+      "starts": [
+        16,
+        8,
+        8
+      ],
+      "fires": false,
+      "predicted_pct": {
+        "col_off": 15.554114,
+        "e1_off": 15.554114,
+        "e1_col": 0.0
+      },
+      "e1_col_envelope_pct": [
+        0.0,
+        0.0
+      ],
+      "log_pressure": 0.0,
+      "log_reuse": 0.0,
+      "propose": "keep_column",
+      "disjoint_matched_interval": false,
+      "measured_pct": {
+        "col_vs_off_pct": 0.896,
+        "e1_vs_off_pct": 0.089,
+        "e1_vs_col_pct": -0.448037,
+        "tol_pct": 0.660135,
+        "e1_vs_col_matched_median": -0.172034,
+        "e1_vs_col_matched_lo": -1.488057,
+        "e1_vs_col_matched_hi": 0.204039
+      },
+      "evidence": [
+        "bench/gfx1201/results/uso_col_parity_cells_gfx1201.csv:5",
+        "data/uso_r2_predictions_gfx1201.csv:64",
+        "data/uso_col_parity_inproc_runs_gfx1201.csv:56-73",
+        "data/uso_col_parity_inproc_summary_gfx1201.csv:5",
+        "data/uso_col_parity_inproc_intervals_gfx1201.csv:5"
+      ]
+    },
+    {
+      "id": "cx.cap.h10132-kv8192",
+      "pin": "10132",
+      "shape": [
+        1024,
+        8192,
+        4096
+      ],
+      "dtype": "f16/f16->f16",
+      "tile": "128x128x32",
+      "shift": 2,
+      "starts": [
+        32,
+        8,
+        8
+      ],
+      "fires": false,
+      "predicted_pct": {
+        "col_off": 12.557232,
+        "e1_off": 12.557232,
+        "e1_col": 0.0
+      },
+      "e1_col_envelope_pct": [
+        0.0,
+        0.0
+      ],
+      "log_pressure": 0.0,
+      "log_reuse": 0.0,
+      "propose": "keep_column",
+      "disjoint_matched_interval": false,
+      "measured_pct": {
+        "col_vs_off_pct": 6.16,
+        "e1_vs_off_pct": 5.619,
+        "e1_vs_col_pct": -0.130488,
+        "tol_pct": 0.624696,
+        "e1_vs_col_matched_median": 0.034115,
+        "e1_vs_col_matched_lo": -0.698215,
+        "e1_vs_col_matched_hi": 0.213458
+      },
+      "evidence": [
+        "bench/gfx1201/results/uso_col_parity_cells_gfx1201.csv:6",
+        "data/uso_r2_predictions_gfx1201.csv:64",
+        "data/uso_col_parity_inproc_runs_gfx1201.csv:74-91",
+        "data/uso_col_parity_inproc_summary_gfx1201.csv:6",
+        "data/uso_col_parity_inproc_intervals_gfx1201.csv:6"
+      ]
+    },
+    {
+      "id": "cx.cap.gate128",
+      "pin": "10475",
+      "shape": [
+        14336,
+        128,
+        4096
+      ],
+      "dtype": "f16/f16->f16",
+      "tile": "64x128x64",
+      "shift": 1,
+      "starts": [
+        32,
+        32,
+        32
+      ],
+      "fires": false,
+      "predicted_pct": {
+        "col_off": 0.0,
+        "e1_off": 0.0,
+        "e1_col": 0.0
+      },
+      "e1_col_envelope_pct": [
+        0.0,
+        0.0
+      ],
+      "log_pressure": 0.0,
+      "log_reuse": 0.0,
+      "propose": "keep_column",
+      "disjoint_matched_interval": false,
+      "measured_pct": {
+        "col_vs_off_pct": 0.023,
+        "e1_vs_off_pct": 0.046,
+        "e1_vs_col_pct": 0.053028,
+        "tol_pct": 0.401413,
+        "e1_vs_col_matched_median": 0.099052,
+        "e1_vs_col_matched_lo": -0.10991,
+        "e1_vs_col_matched_hi": 0.250388
+      },
+      "evidence": [
+        "bench/gfx1201/results/uso_col_parity_cells_gfx1201.csv:7",
+        "bench/gfx1201/results/solution_sigs_k4096_n4096.csv:593",
+        "data/uso_col_parity_inproc_runs_gfx1201.csv:92-109",
+        "data/uso_col_parity_inproc_summary_gfx1201.csv:7",
+        "data/uso_col_parity_inproc_intervals_gfx1201.csv:7"
+      ]
+    },
+    {
+      "id": "cx.cap.pin10555-70b-gateup-512",
+      "pin": "10555",
+      "shape": [
+        28672,
+        512,
+        8192
+      ],
+      "dtype": "f16/f16->f16",
+      "tile": "128x256x32",
+      "shift": 2,
+      "starts": [
+        2,
+        32,
+        2
+      ],
+      "fires": true,
+      "predicted_pct": {
+        "col_off": -28.978012,
+        "e1_off": -21.44706,
+        "e1_col": 10.603691
+      },
+      "e1_col_envelope_pct": [
+        -0.206125,
+        22.584441
+      ],
+      "log_pressure": 0.102846648,
+      "log_reuse": -0.002063376,
+      "propose": "keep_column",
+      "disjoint_matched_interval": true,
+      "measured_pct": {
+        "col_vs_off_pct": 11.543,
+        "e1_vs_off_pct": -0.227,
+        "e1_vs_col_pct": -9.918911,
+        "tol_pct": 1.4365,
+        "e1_vs_col_matched_median": -9.583123,
+        "e1_vs_col_matched_lo": -11.214195,
+        "e1_vs_col_matched_hi": -8.059115
+      },
+      "evidence": [
+        "bench/gfx1201/results/uso_col_parity_cells_gfx1201.csv:8",
+        "bench/gfx1201/results/uso_col_args_pin_gfx1201.csv:46",
+        "data/uso_col_parity_inproc_runs_gfx1201.csv:110-127",
+        "data/uso_col_parity_inproc_summary_gfx1201.csv:8",
+        "data/uso_col_parity_inproc_intervals_gfx1201.csv:8"
+      ]
+    },
+    {
+      "id": "cx.cap.pin10555-70b-q-512",
+      "pin": "10555",
+      "shape": [
+        8192,
+        512,
+        8192
+      ],
+      "dtype": "f16/f16->f16",
+      "tile": "128x256x32",
+      "shift": 2,
+      "starts": [
+        2,
+        32,
+        2
+      ],
+      "fires": true,
+      "predicted_pct": {
+        "col_off": -42.393339,
+        "e1_off": -37.917083,
+        "e1_col": 7.77038
+      },
+      "e1_col_envelope_pct": [
+        -2.364865,
+        18.957738
+      ],
+      "log_pressure": 0.098765432,
+      "log_reuse": -0.023932766,
+      "propose": "keep_column",
+      "disjoint_matched_interval": true,
+      "measured_pct": {
+        "col_vs_off_pct": 4.381,
+        "e1_vs_off_pct": -1.369,
+        "e1_vs_col_pct": -5.485055,
+        "tol_pct": 1.23966,
+        "e1_vs_col_matched_median": -5.418633,
+        "e1_vs_col_matched_lo": -6.655121,
+        "e1_vs_col_matched_hi": -2.616634
+      },
+      "evidence": [
+        "bench/gfx1201/results/uso_col_parity_cells_gfx1201.csv:9",
+        "bench/gfx1201/results/uso_col_args_pin_gfx1201.csv:46",
+        "data/uso_col_parity_inproc_runs_gfx1201.csv:128-145",
+        "data/uso_col_parity_inproc_summary_gfx1201.csv:9",
+        "data/uso_col_parity_inproc_intervals_gfx1201.csv:9"
+      ]
+    },
+    {
+      "id": "cx.cap.pin10555-8b-q-512",
+      "pin": "10555",
+      "shape": [
+        4096,
+        512,
+        4096
+      ],
+      "dtype": "f16/f16->f16",
+      "tile": "128x256x32",
+      "shift": 2,
+      "starts": [
+        2,
+        32,
+        2
+      ],
+      "fires": true,
+      "predicted_pct": {
+        "col_off": -35.153545,
+        "e1_off": -35.072894,
+        "e1_col": 0.124372
+      },
+      "e1_col_envelope_pct": [
+        -8.522727,
+        9.588859
+      ],
+      "log_pressure": 0.090322581,
+      "log_reuse": -0.08907963,
+      "propose": "keep_column",
+      "disjoint_matched_interval": false,
+      "measured_pct": {
+        "col_vs_off_pct": 2.251,
+        "e1_vs_off_pct": -1.29,
+        "e1_vs_col_pct": -3.442207,
+        "tol_pct": 0.4485,
+        "e1_vs_col_matched_median": -3.362639,
+        "e1_vs_col_matched_lo": -3.934304,
+        "e1_vs_col_matched_hi": -2.794538
+      },
+      "evidence": [
+        "bench/gfx1201/results/uso_col_parity_cells_gfx1201.csv:10",
+        "bench/gfx1201/results/uso_col_args_pin_gfx1201.csv:46",
+        "data/uso_col_parity_inproc_runs_gfx1201.csv:146-163",
+        "data/uso_col_parity_inproc_summary_gfx1201.csv:10",
+        "data/uso_col_parity_inproc_intervals_gfx1201.csv:10"
+      ]
+    },
+    {
+      "id": "cx.cap.pin10614-kv512",
+      "pin": "10614",
+      "shape": [
+        1024,
+        512,
+        4096
+      ],
+      "dtype": "f16/f16->f16",
+      "tile": "64x256x32",
+      "shift": 2,
+      "starts": [
+        2,
+        16,
+        2
+      ],
+      "fires": true,
+      "predicted_pct": {
+        "col_off": 3.57338,
+        "e1_off": -11.970278,
+        "e1_col": -15.007387
+      },
+      "e1_col_envelope_pct": [
+        -20.895522,
+        -8.680968
+      ],
+      "log_pressure": 0.071794872,
+      "log_reuse": -0.234400706,
+      "propose": "cap",
+      "disjoint_matched_interval": true,
+      "measured_pct": {
+        "col_vs_off_pct": -2.848,
+        "e1_vs_off_pct": -1.852,
+        "e1_vs_col_pct": 1.029568,
+        "tol_pct": 0.7375,
+        "e1_vs_col_matched_median": 1.131601,
+        "e1_vs_col_matched_lo": -0.286881,
+        "e1_vs_col_matched_hi": 6.55134
+      },
+      "evidence": [
+        "bench/gfx1201/results/uso_col_parity_cells_gfx1201.csv:11",
+        "bench/gfx1201/results/uso_col_args_pin_gfx1201.csv:14",
+        "data/uso_col_parity_inproc_runs_gfx1201.csv:164-181",
+        "data/uso_col_parity_inproc_summary_gfx1201.csv:11",
+        "data/uso_col_parity_inproc_intervals_gfx1201.csv:11"
+      ]
+    }
+  ]
+}

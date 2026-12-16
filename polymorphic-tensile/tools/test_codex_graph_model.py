@@ -7,6 +7,7 @@ from collections import Counter
 from dataclasses import replace
 
 import codex_graph_model as model
+from codex_graph_cap import forecast
 from codex_graph_evidence import Regime, collect
 
 
@@ -65,6 +66,20 @@ class GraphTest(unittest.TestCase):
                 self.assertGreater(increment, 0)
             if row.edit == 'hybrid_static':
                 self.assertEqual(model.trace(row.regime, 'sk3'), model.trace(row.regime, row.edit))
+
+    def test_cap_guard_and_price_envelope(self):
+        native = Regime(28672, 512, 8192, 'f16', '128x256x32', mapping=1, shift=2)
+        variants, estimates = forecast(native)
+        self.assertEqual(estimates['starts'], [2, 32, 2])
+        self.assertEqual(variants[-1], replace(native, stagger=2, mapping=0))
+        lower, upper = estimates['e1_col_envelope_pct']
+        self.assertLess(lower, estimates['predicted_pct']['e1_col'])
+        self.assertLess(estimates['predicted_pct']['e1_col'], upper)
+        for control in (replace(native, cols=128), replace(native, mapping=0), replace(native, rows=128)):
+            variants, estimates = forecast(control)
+            self.assertFalse(estimates['fires'])
+            self.assertEqual(variants[1], variants[2])
+            self.assertEqual(estimates['e1_col_envelope_pct'], [0, 0])
 
     def test_independent_reduction(self):
         strip = self.by_key['strip-bench/gate128/strip']
