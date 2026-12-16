@@ -863,3 +863,14 @@ service probe, not independent proof of its location. No remote run here.
 inherited history only. `46a7d98a2c9:tools/graph_mag_design.py:BASE_REF`
 still names `6b6fb711d5e`; if that object disappears, use the matching
 pre-spec CSV tree and retain the full `MANIFEST_SHA` test.
+
+## Round 25 — comparison checks in the service direction
+
+[R] `OPENBLAS_NUM_THREADS=1 tools/codex_review_service.py 6891f2fc2c8 --strict --peer 46a7d98a2c9`.
+`comparison` tests the service branch's `tools/codex_graph2_compare.py:peer_revision,peer_files,read_peer,comparisons`.
+With the old ID made unavailable to the reader, Git rediscovery finds
+the same unique freeze as R24. All 893 original controls match before
+and after changing one temporary input at a time. Even appending just a
+newline is rejected for each of the five primary blobs, three tools,
+ledger, constants and service roster (11/11). R7 also stays closed
+(18/18). This is **not** a retest of the opposite reader in R19.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_service.py TRUSTED_REV [--strict]
+"""Usage: codex_review_service.py TRUSTED_REV [--strict] [--peer MAG_REV]
 
 Offline audit of the two pinned controls and the synthetic queue test. No
 candidate code on the reduction path. Only the mutation test imports a reader.
@@ -13,13 +13,15 @@ import math
 import re
 from statistics import mean, median, stdev
 import struct
+from unittest.mock import patch
 
 import numpy as np
 
-from codex_review_graphrows import Snapshot
+from codex_review_graphrows import ROOT, Snapshot
 from codex_review_library import unique
 from codex_review_mag import digest
 from codex_review_mag_guard import reader, sub
+from codex_review_pub3 import introduced
 from codex_review_queue import require
 
 
@@ -298,12 +300,60 @@ def challenge(snapshot, raw, strict):
         require(not strict or not accepted, 'raw reader false accepts remain')
 
 
+def comparison(snapshot, mag):
+    modules = ('codex_graph_evidence', 'codex_graph_schema', 'codex_graph_model', 'codex_graph2', 'codex_graph2_freeze',
+               'codex_graph2_probe', 'codex_graph2_identify', 'codex_graph2_archive', 'codex_graph2_common',
+               'codex_graph2_score', 'codex_graph2_compare')
+    roster = OUT + 'common-roster.csv'
+    with reader(snapshot, modules, ('graph/measurements.csv', roster)) as (module, root), \
+            patch.object(module, 'ROOT', ROOT / 'polymorphic-tensile'):
+        source = introduced(mag, module.FREEZE)
+        with patch.object(module, 'PEER', '0' * 40):
+            require(module.peer_revision() == source.rev, 'freeze discovery')
+        blobs = {}
+        git_blob = module.git_blob
+
+        def capture(revision, path):
+            require(revision == source.rev, path)
+            blobs[path] = git_blob(revision, path)
+            return blobs[path]
+
+        with patch.object(module, 'git_blob', side_effect=capture):
+            original = module.read_peer(source.rev)
+        require(len(original) == 893 and len(blobs) == 10, 'peer control')
+        for path in blobs:
+            with patch.dict(blobs, {path: blobs[path] + b'\n'}), \
+                    patch.object(module, 'git_blob', side_effect=lambda revision, key: blobs[key]):
+                try:
+                    module.read_peer(source.rev)
+                except ValueError as exc:
+                    require(str(exc) in ('unpublished peer bytes', 'peer tool drift', 'peer input drift'), path)
+                else:
+                    raise ValueError(('peer blob not bound', path))
+        path = root / roster
+        approved = path.read_bytes()
+        require(module.digest(approved) == module.ROSTER, 'roster control')
+        path.write_bytes(approved + b'\n')
+        try:
+            next(module.comparisons(source.rev))
+        except ValueError as exc:
+            require(str(exc) == 'changed comparison roster', 'wrong roster rejection')
+        else:
+            raise ValueError('mutable roster')
+        path.write_bytes(approved)
+        require(original == module.read_peer(source.rev), 'peer control drift')
+        print('service peer discovery and 893 controls pass; rejected', len(blobs), 'changed blobs and local roster')
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('revision')
     parser.add_argument('--strict', action='store_true')
+    parser.add_argument('--peer', metavar='MAG_REV')
     options = parser.parse_args()
     target = Snapshot(options.revision)
     records, report = publication(target)
     verify(records, report)
     challenge(target, records, options.strict)
+    if options.peer:
+        comparison(target, Snapshot(options.peer))
