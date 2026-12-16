@@ -269,6 +269,32 @@ the two mappings are complementary. Note the resolved mapping is chosen per laun
 `origami::select_staggerU` for persistent kernels (`ContractionSolution.cpp:1626-1660`), so it is
 not simply a property of the shipped solution record.
 
+### Across the LLM projection shapes, by token count `[M]`
+
+`bench/gfx1201/results/uso_rowcol_shape_grid.csv`, f16 TN, first 150 admissible algos per cell.
+Shapes are the `shapes.sh` LLM projections; `tokens` is the PyTorch batch/token count
+(= hipBLASLt N). Counts are **non**-uniform solutions out of 150.
+
+| tokens | row clause, USO off | column clause, USO off | both clauses, USO on |
+|---|---|---|---|
+| 16 | 0 / 150 on all 6 shapes | **0 / 150 on all 6 shapes** | 0 |
+| 512 | 0 (one shape: 1) | **150 / 150 on all 6 shapes** | 0 |
+| 4096 | 0 | **150 / 150 on all 4 shapes run** | 0 |
+
+**The defect is token-count dependent, and small token counts are already safe.** At 16 tokens
+every solution is uniform on both axes *without* the mode; from 512 tokens up, the column clause
+fails on every solution tested, on every projection shape. Two mutually reinforcing reasons: with
+N=16 the whole column axis fits inside one macro-tile along N, so all columns share one stagger
+offset, and there are only 16 columns to disagree. `[M]` + `[H]` for the mechanism.
+
+Practical reading: **decode-style inference (1-16 tokens) is already row/column uniform on gfx1201;
+prefill and training batches are not.** An RL workload that scores long sequences or batches
+prompts is squarely in the failing regime.
+
+Two cells (`llama3-70b-q-t4096`, `qwen2.5-7b-down-t4096`) were not run: the sweep was stopped to
+release the shared GPU. Every completed cell at tokens ≥ 512 agrees, so this is a breadth gap, not
+a contested result.
+
 ### What this means for the RL "zero logP difference" goal
 
 For a PyTorch `nn.Linear` (TN), the axis that breaks is the **column** axis of hipBLASLt's D —
