@@ -426,15 +426,16 @@ is held out from these rows; every other constant is phase 1's full-data fit.
 - uso1-split is not identified by either constant set (section 4): launch_us and split_wg_cost
   are WEAK.
 
-## 5. Option-B reduction tier (deliverable 4): protocol, fixed before timing
+## 5. Option-B reduction tier (deliverable 4): protocol, fixed before the adaptive timing
 
 ### 5.1 Question
 
 The 12 option_b rows (`notes/uso-column-mode.md` 5.4) step sharply between g=4 and g=8 (llama-down
 +14.8% -> +111.7% vs stagger-on). The graph prices option B as smooth in g: SPLIT_OVERHEAD grows
 with g-1 and REDUCTION_TRAFFIC with g, at DRAM bandwidth (`tools/graph_core.py:1786-1795`). Held
-out it scores 0.2418 against zero's 0.3571 there; codex-graph-2's identified model scores 0.0579
-(section 2.6). `notes/graph-core.md` section 11 names "the option-B reduction tier" as a blind
+out it scores 0.2418 against zero's 0.3571 there. codex-graph-2's 0.0579 (section 2.6) is over 16
+rows, clamp rows included; on the 12 split rows its split cost scores 0.044944 (codex-review-3
+R33). `notes/graph-core.md` section 11 names "the option-B reduction tier" as a blind
 spot. [H] The reduction is priced at DRAM bandwidth even when the split workspace (g x M x N x 4 B
 fp32 partials, MultipleBuffer) fits in the 8 MiB L2. On llama-down the g=4 workspace is exactly
 8 MiB and the g=8 workspace 16 MiB, so the step coincides with the L2 crossing.
@@ -476,8 +477,12 @@ arms are:
   with `--api_method cpp`). The runtime split launches and times like the regenerated GSU
   solution (`notes/uso-column-mode.md` 5.4(d)).
 
-Probe, configuration only, no timing (`bench/gfx1201/graph_mag_split.sh --phase probe`, parsed
-fail closed into `data/graph_mag_split_probe_gfx1201.csv`):
+Probe (`bench/gfx1201/graph_mag_split.sh --phase probe`, parsed fail closed into
+`data/graph_mag_split_probe_gfx1201.csv`). It reads configuration and CPU verification only. Its
+calls run one or two timed iterations (`graph_mag_split.sh:94-111`), so their output carries a
+`us` column; no tool reads it (`parse_probe`). The probe ran 13:10:32-13:12:21 and the freeze
+was committed at 13:14:56, so this protocol was fixed before the adaptive timing, not before
+every timed call (codex-review-3 R33, R34). The probe checks that:
 
 - every arm launches the pinned GEMM with split word = G and its sizes and strides equal to the
   problem;
@@ -531,6 +536,54 @@ problem from its three complete repeats when exactly one repeat ended in a crash
 like the primary. It never replaces the primary and cannot change a primary verdict; it is
 reported next to it.
 
+**Amendment S3 (after acquisition, before any delta was computed; codex-review-3 R33-R35).**
+Nothing below was chosen from data: the four repeats were complete and no reduction had been
+run. `tools/graph_mag_split.py` implements each point.
+
+1. *The reader follows the 5.4 text.* The reader committed in 7d228fe86a7 took the median of
+   ln(1 + d) and a MAD in log units, mixed with a percent null. Now the cell delta is the median
+   of the per-repeat percent deltas (the mean of the middle two of four), and the MAD is the
+   unscaled median |d_r - delta|, in percent. The floor is max(median |null|, MAD), in percent
+   (`reduce_cell`). The 7d228fe86a7 reduction is a reported sensitivity, L
+   (`cells --reduction log`).
+2. *Anchor.* The anchored price uses T_base = the arithmetic mean over repeats of the
+   per-repeat base time. The per-repeat base time is the geometric mean of slots 0 and 9; the
+   null slots are not in it. The median over repeats is a reported sensitivity
+   (`anchored_median_anchor`).
+3. *Doubling gaps.* d_G = the median over repeats of the matched per-repeat
+   ln(T_sG / T_sG/2), with s1 = uso1. The us increments of the K pair use arm times averaged
+   arithmetically over repeats.
+4. *Ties.* The largest d_G is resolved only if it beats the second by more than ln(1 + f/100),
+   where f is the problem's median |null|. A tie counts as neither hit nor miss for the argmax
+   rules of H-tier and H-g8 and is reported. The no-onset clause of H-tier (1792x128: no
+   doubling above 10%) has no tie rule. Each hypothesis is reported as hits, misses and ties.
+5. *Per-problem view (5.5).* For each priced arm: per problem, the median |log| over its cells;
+   then the median over problems; zero the same way.
+6. *cv.* cells reports each problem's largest base-slot and null-slot cv, as information only.
+7. *Inputs.* A manifest of the 35 raw files is committed before any delta
+   (`data/graph_mag_split_raw_manifest.txt`, `manifest`), and `cells` refuses any other
+   bytes. `score` and `fit` regenerate the cells file from those raw files with its recorded
+   options. They refuse unless the result is byte-identical, there is exactly one row per
+   (problem, arm) of the 7 x 4 design, and every retained row is finite.
+8. *Contrasts.* The N pair changes the pin: 10434 (MT32x64x192, DU 192) at N = 128, 10514
+   (MT16x32x256, DU 256) at N = 64. It is therefore reported as descriptive, not as a test of
+   N.
+9. *5.6 fit.*
+   - The two 6144 x 10752 problems share a weight, so LOPO leaves one weight (M, K) out.
+   - The 12 held-out option_b rows are priced with the section-2 LOCO:option_b fold vector,
+     per arm (`graph/eval/graph-mag-predictions.json`, sha256 pinned). That vector is the
+     graph_core priors, the ID triple pinned, and the constants that fold refit with the triple
+     pinned, on the other families with the option_b problems purged. Only split_wg_cost,
+     launch_us and reduce_eff replace it.
+   - The in-sample `graph/constants-v2.json` saw the 12 rows, so 5.6 never reads it.
+   - The fit runs per arm: anchored on the measured T_base, structure on t_est.
+   - Fit settings: soft-L1; residual scale sqrt(floor^2 + 0.01^2), as in phase 1; bounds
+     split_wg_cost (0, 2) and launch_us (0, 200), as in phase 1, and reduce_eff (0, 20).
+     Starts are the fold vector clipped into the bounds and (0.1, 5, 1); the lower cost wins.
+   - Only the chosen model is fitted.
+   - The record lists every constant that moves a held-out price, with where its value came
+     from (`trace`).
+
 ### 5.5 Scoring (predeclared)
 
 - **Primary.** For each frozen arm (E0 or E1, by constant set, structure or anchored): the
@@ -554,13 +607,17 @@ This is the identification step that deliverable 3 asks for: launch_us and split
 WEAK on two problems.
 
 1. Choose the model, E0 or E1, by the 5.5 result, not by the fit.
-2. Fit split_wg_cost, launch_us and reduce_eff on these cells only, with LOPO over problems.
+2. Fit split_wg_cost, launch_us and reduce_eff on these cells only, with LOPO over problems
+   (amendment S3: over weights, and on the section-2 LOCO:option_b base vector).
 3. Freeze held-out prices for the 12 option_b evaluation rows before scoring them against zero,
    phase 1's LOCO and the frozen section-2 prices.
 
 ### 5.7 What counts against the graph
 
-- If E1 is not better than E0, the reduction tier is not where the option-B error lives.
-- If both cliff hypotheses fail, the step is neither a tier crossing nor a property of g.
+- If E1 is not better than E0, this edit (no reduction cost while the workspace fits in the
+  L2) does not fix the option-B error. Other tier- or g-dependent costs are not ruled out
+  (codex-review-3 R33).
+- If both cliff hypotheses fail, the step is neither at the L2 crossing nor at G = 8 on these
+  problems. That alone does not rule out every tier or g dependence.
 - If the fit's LOPO does not beat zero, the split constants stay unidentified and option-B
   prices stay rank only.
