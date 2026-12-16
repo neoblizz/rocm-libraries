@@ -112,9 +112,12 @@ within the declared tolerance, not equivalence. Per-process rank intervals (rank
   the operating point (+8.27% in an earlier session, +0.4..+0.9% here). The process-per-slot
   hipblaslt-bench A/B is too noisy for 1-2% effects on this machine: its identical-launch controls
   missed their floor.
-- **10555/10614 run faster than StaggerU-on with this change.** The data indicate that the axis
-  driving the stagger matters at equal start count on MT x 256 tiles (measured). The mechanism is
-  not established (hypothesis: lockstep reads of the shared A panel).
+- **Some cells run faster than StaggerU-on with this change, but not all.** At equal start count,
+  driving the stagger by the M tile instead of the N tile was faster on 70b-q, 8b-q and 10614 (point
+  estimates, this workstation's clocks). It tied on 70b-gateup, the same kernel as 70b-q. An
+  independent study corroborates the 70b-q gain and the 70b-gateup tie, but is noisy on 8b-q. The
+  mechanism is not established (hypothesis: lockstep reads of the shared A panel). Treat these
+  numbers as host-timed results on these cells, not as a generalization.
 
 ## Tests
 

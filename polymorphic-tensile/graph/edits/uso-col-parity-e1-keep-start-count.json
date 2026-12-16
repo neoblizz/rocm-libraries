@@ -717,7 +717,7 @@
           "tol_pct": 0.797,
           "verdict_e1_vs_off": "HELD",
           "verdict_e1_vs_col": "HELD",
-          "note": "independent 9+9-run frame on this cell, run after the 3-rep scoring; no library effect (Mann-Whitney z = -0.49)",
+          "note": "independent 9+9-run frame on this cell, run after the 3-rep scoring; no library effect detected (Mann-Whitney U = 35 of 81, z = -0.49): failure to detect, not evidence of absence",
           "evidence": "polymorphic-tensile/data/uso_col_parity_diag_kv2048_summary_gfx1201.csv:2"
         }
       },
@@ -822,9 +822,9 @@
     "summary": [
       "over class (7 cells): none slower than StaggerU-on beyond its floor; 4 within (fp8 x3, 70b-gateup), 3 faster beyond the floor (70b-q -1.37%, 8b-q -1.29%, 10614 -1.85%): the 'within the floor' forecast is falsified in the favourable direction",
       "fp8 (MT64x64x128): E1 recovers 66-80% of the COL cost, residual inside the floor: node S carries the cost (H-S)",
-      "MT x 256 kernels (10555, 10614): at equal S the M-tile driver is faster than the N-tile driver (rewired edge carries a gain, H-R); 10614 keeps 1.85 of COL's 2.85% gain under E1",
+      "MT x 256 cells: at equal S the M-tile driver was faster on 70b-q, 8b-q (10555) and 10614 (point estimates; the edge carries a gain there, H-R), and tied on 70b-gateup (10555, -0.23% inside 1.44%); independent study corroborates 70b-q gain and 70b-gateup tie, noisy on 8b-q",
       "under class: E1 = COL by construction (identical words and digests); kv8192 wall +5.6%; kv2048 +0.1..+0.9% this session (+8.27% in uso-fp8-r2: operating-point dependent)",
-      "gate128 (shipped mapping 0): identical words and digests, all comparisons within +-0.05%",
+      "gate128 (shipped mapping 0): identical words and digests; point estimates COL/OFF +0.02%, E1/OFF +0.05%, E1/COL +0.053% (3-rep +0.099%), all inside tol 0.40%",
       "process-per-slot method: predeclared fp8 falsifier fires there (E1/OFF +4.59%, +3.00%) but its identical-launch controls fail (gate128 -2.01%, 10132 kv2048 E1/COL +2.52%); it cannot resolve 1-2% effects"
     ],
     "bitwise": "COL and E1 column-uniform on all 10 timed solutions (3 repeats, wide fill, no non-finite); digests gate128 OFF=COL=E1, 10132 COL=E1, over cells E1 != COL",
@@ -838,7 +838,8 @@
         "10614 E1/COL unresolved: matched median +1.13%, interval [-0.29,+6.55], +0.35% e1-first vs +4.22% col-first",
         "E1/COL medians are over 81 cross-process pairs of 9+9 processes, not 81 replicates"
       ]
-    }
+    },
+    "scope": "point estimates with per-process intervals on this workstation's observed clock state (warm, WSL) and listed controls; host-timed results of the patched library on these ten cells, not a generalization"
   },
   "noise_floor": {
     "inproc": "per cell, the largest of f_in (median |NUL/OFF-1| in-process), f_rep (same-library process-to-process spread of X/OFF) and f_x (cross-library spread of ON/OFF); tol = max(floor, 0.3%)",
@@ -868,7 +869,8 @@
         "E1/COL arithmetic: with E1/OFF = 0, E1/COL = 100*(1/(1+COL_OFF/100)-1), not -COL_OFF; scored with this run's COL/OFF. Original pred_e1_vs_col_pct kept as committed.",
         "Exact S restoration keeps the offset SET, not per-offset workgroup counts: those are equal only when tiles0 and tiles1 are multiples of S (613 of the 1245 power-of-two restorations; 632 unequal). All measured over cells are divisible.",
         "Population counts are a static estimate from the logic files (auto GSU scored as 1); the C++ rule resolves GSU at launch and skips E1 when GSU > 1."
-      ]
+      ],
+      "at": "2026-12-16T07:23-08:00"
     },
     {
       "at": "2026-12-16T07:11-08:00",
@@ -877,6 +879,10 @@
     {
       "at": "2026-12-16T07:21-08:00",
       "text": "Bounds added after codex-review-2 via ORCHESTRATOR 07:12: scorer committed after the first acquisition but before reading it; harness prints no UID (binding by index + symbol); readers hardened at baa3bb8e873 (reviewer inreader 0/37, e1reader 0/30)."
+    },
+    {
+      "at": "2026-12-16T07:23-08:00",
+      "text": "codex-review-2 via ORCHESTRATOR 07:18 applied: diagnostic is a failure to detect (not evidence of no library effect); MT x 256 gain scoped (70b-gateup ties); gate128 stated as point estimates; scope statement; cross-study corroboration noted in the note."
     }
   ],
   "graph_refs": {
