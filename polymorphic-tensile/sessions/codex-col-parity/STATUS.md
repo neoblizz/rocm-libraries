@@ -1,20 +1,21 @@
-Phase: RESEARCH
+Phase: BUILD
 
 Done:
 - Confirmed clean session branch and read both parity specs and project decisions.
 - Read guidance, merged evidence, review and upstream context. No review correction tagged to this session. Fold rounds 15/17 into new gates.
 - Froze a full-tile K-address ring on six pins; predictions and strict protocol in notes/codex-col-parity.md. No peer design read.
+- Pushed prediction freeze 7bbfe913e27 before implementation. Added tools/col_ring generator overlay, manifest, build and client. Guard math passed 7104 phase/limit transitions. Host and client compile.
 
 Next:
-- Rebuild and diff generated assembly. Bind linked images, UID/index, grids and mode words before bitwise checks and ABBA.
+- Finish private native binding, scoped device build, assembly and linked checks, then gate observed mode packets and bytes before ABBA.
 
 Blockers:
 - None. No steering file present.
 
-Last-updated: 2026-12-16T06:00:31-08:00
+Last-updated: 2026-12-16T06:06:22-08:00
 
 Summary:
-- Frozen graph edit: replace 18 scalar descriptor operations per step by four on aligned, full-tile inputs.
-- Five real repairs, four stress pins/cells, gate128; no tuning or packing.
-- Gate128 already maps by M; predict zero current cost and −5.216% for the ring there.
-- No GPU observations yet. Next: scoped codegen and CPU checks.
+- Prediction 7bbfe913e27: fold 18 scalar descriptor operations into four on guarded full tiles.
+- Five real repairs, four stress cells and gate128; host and client compiled.
+- 7104 offset/limit transitions checked. No new GPU observations yet.
+- Next: duplicate baseline, scoped assembly, linked and launch proof.
