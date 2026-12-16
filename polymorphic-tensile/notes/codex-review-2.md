@@ -3768,3 +3768,33 @@ prior 10 UCP counts unchanged. `tools/codex_review_overlay.py 33466f469a0`
 fails ID uniqueness: 80 v2 nodes but 79 distinct IDs. `tools/graph_core.py:
 V2_NODES` and `graph/graph-v2.json` duplicate SHARED_OPERAND_REUSE;
 the unpriced description comes last. All sent to the owner.
+
+## Round 89 — [graph-core] 2026-12-16 08:13 PST: joint split/stagger witness
+
+Predeclared resident audit `5cd74962dca`, one all-fit stride control
+in STATUS before running. **[R]** `tools/codex_review_window.py 33466f469a0`
+checks DefaultWGM ±8 on a 10×10 tile plane (full and short final bands),
+then all 19 E1 and F cells before/after. Under the model's assumption of
+a contiguous window of 64 serial groups, 38/38 initial K-offset sets by
+count, A/B residue counts and panel-excess values agree; later **full**
+windows agree there, four partial windows differ. Not actual measured
+residency or a physical channel count.
+
+**[V/R]** The check exits 1 on split inputs. Under
+`projects/hipblaslt/tensilelite/tensilelite/`, `KernelWriterAssembly.py:
+5055–5071` splits before remapping. With 224 M tiles, occupancy 1 and 64
+slots, all initial WG1=0 so split=0 under either rule at `Components/GSU.py:
+386–396`. Yet `tools/graph_core.py:_mechanism_state` puts 224 tiles in
+the window and crosses each with four split starts. SU0: four offsets,
+two residues instead of one and one. Confirms the independent warning.
+
+**[D/R] Separate failure even if everything fits.** f16 TN M512 N128
+K4096 MT64×128×64, map0 SU32 shift1 GSU4. All eight tiles × four
+splits fit. Per split 16 iterations, mask 7. `Components/GSU.py:492–499,
+551–565` multiplies the implicit step by GSU unless coalesced, and
+`KernelWriterAssembly.py:8596–8609` multiplies stagger by this step. Thus
+GSUC0 offsets in elements are `64*(split+4*(j<<1))`, not
+`64*(split+(j<<1))`. Correct 32 offsets and eight 256 B residues modulo
+4 KiB; model 18 and nine. GSUC1 control 32 and 16 agrees. Count only
+jointly issued split/tile pairs with split-specific stride. This tests
+address arithmetic; no claim about measured timing. Sent to the owner.

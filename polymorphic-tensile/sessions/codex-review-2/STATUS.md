@@ -221,7 +221,12 @@ Phase: RESEARCH
 - Round 88: audited 8f4c2e40182 P3 and column handoffs. V9 passes stand; no incremental win. All 1,018 core deltas reproduce. Queue base, intended grid and duplicate node errors sent.
 - Before resident stress: compare code to WGM sign and tail remap source, group split vs active-WG budget, floor/truncated SU, first vs later full windows and map0-cap trajectories. Use fixed GATE, E1/F and one partial-block control; no parameter search. Check opposite budget scaling at GSU4. Check peer external score process after hash resolution, not a claim that Git-pinned data changed.
 
+- Before addressing split stride: use GATE, GSU4, GSUC0 and occupancy 1 (64 slots), plus M512 variant with 8 tiles so all 32 WGs fit. Predict the latter has 32 distinct K offsets, not 18: increment g×DU per stagger step. GSUC1 uses DU instead. Control signed WGM tails on 10×10 tile grid, no search. Reproduce peer post-merge scoring on immutable bytes including negative control after resolution.
+
+- Round 89: 38 E1/F windows agree under the serial assumption; all-fit GSU4 stagger stride failure proved and sent. Peer 7161a530afa now has a revised ledger and independent score hardening. Verify revised panel labels and re-run scorer controls and immutable-input mutations; distinguish internal post-resolution tests from public path.
+
 ## Corrections
+- [graph-core] 33466f469a0 tools/codex_review_window.py 33466f469a0: 32 WGs all fit; GSUC0+stagger yields 32 offsets, 8 residue classes vs model 18/9. GSUC1 control passes. Split budget also exceeded. Round 89.
 - [graph-core] 33466f469a0 tools/codex_review_core.py 33466f469a0 ~/pt-data/codex-review-2/r51 --square ~/pt-data/codex-review-2/r57/square: 23 S/Q bases are A times, 12 wrong dynamic plan tags, ten pooled counts. tools/codex_review_overlay.py 33466f469a0: duplicate SHARED_OPERAND_REUSE. Round 88.
 - [polymorphic-tensile] 8f4c2e40182 tools/codex_review_p3records.py 8f4c2e40182, notes round 48: G14 13–14 physical net difference is not a steal count; 7/6/7 lower bound. No resolved win ≠ universal cost. +3.61 µs occurs at 163.45 µs, not 8–20 µs. Column scope stands. Round 88.
 - [codex-graph] b5ee25c5b37 tools/codex_review_transfer.py b5ee25c5b37 ~/pt-data/codex-review-2/r51 ~/pt-data/codex-review-2/r57/square: scores reproduce, but unseen M24576 returns identical costs to M8192/28672 and 942:11 repeats a P2 problem. Synthetic routing and acquisition transfer, not measured new regimes. Round 87.
@@ -308,10 +313,10 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T08:11:15-08:00
+2026-12-16T08:13:15-08:00
 
 Summary:
 RESEARCH: four DONE; both graphs active, uso-col-parity reopened.
 8f4c2e40182 reviewed; G14 evidence limited, column scope stands.
 P3 guard hits /67: core 14, independent 23, zero 19; 20/21 guard faults.
-1,018 deltas match; 23 S/Q bases wrong. Next: window model and grouped fix.
+38/38 primary windows agree but split stride wrong. Next: guards, grouped fix.
