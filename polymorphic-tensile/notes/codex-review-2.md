@@ -4930,3 +4930,37 @@ pinning and verify schema, membership and lengths too. The separate
 negatives scored as matched by `tools/graph_core_freeze.py:cmd_score_p3`,
 including wrong UID/path, not launched, missing repeats and ratio
 corruption. Unchanged published data replay; these are CLI controls.
+
+## Round 129 — [graph-core] 2026-12-16 09:29 PST: support and the limits of the band
+
+**[R]** `tools/codex_review_support.py e6bef3f4fed` independently
+reconstructs all 139 stored performance examples in `graph/patterns/graph-core-*.json:measured_recovery`.
+Join trigger and compensation by source, architecture, dimensions,
+batch, solution label, both input types, transpose and MT/DU. All
+IDs, ratios, recovery summaries, stored max-arm floors and counts
+reproduce. But 18 column comparisons have no solution label, 39
+total have partial strict coverage, three layout examples have a
+failed null. On 3/4 WS pairs the stored max-arm floor differs from
+the S/Q-specific floor (verdict unchanged). E1's seven values use
+the right tags but are still the cross-medians of round 117, not
+time-matched pairs. `notes/graph-core.md:405,604,609` needs these
+qualifications before claiming same-pin or paired support.
+
+**[D]** On `graph/eval/success.json:menus`, the anchored training
+band covers **every option** in 37/56 column and 3/12 layout menus
+(structure 42/56 and 3/12). Of 40 column measured winners ranked
+first, 10 have another price within 0.05 pp. In 26/56 the actual
+thresholded pick differs from the measured best, **19/56** by more
+than the floor; all 19 are still in-band. Layout has five such
+misses, all in-band. `notes/graph-core.md:38,419` reproduces the
+band counts, not universal decision success. Anchored band hits
+also include three cap and two stream misses. The band is training
+error, not a demonstrated guard or parity criterion.
+
+**[R]** Compare like units in `notes/graph-core.md:431`. For the
+three 14336×128×4096 panel offers the 17.21 pp prediction is
+−14.73% vs trigger. Observed 45.08–47.75 pp is −30.90 to −32.19%
+vs trigger. The corresponding 4096×128×4096 prices are 17.34 pp
+(−14.85%) vs 44.36–52.79 pp, and 4096×128×14336 gives 10.53 pp
+(−9.59%) vs 31.51–32.53 pp. All nine are the closed panel picks;
+the discrepancy is not caused by comparing against a different arm.
