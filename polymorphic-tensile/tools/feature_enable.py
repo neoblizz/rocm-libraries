@@ -563,17 +563,43 @@ def auto_gsu(tiles, M, N, B, K, mt0, mt1, du, cu):
     return max(1, g)
 
 
-def predict_entry(M, N, B, K, sol, cu, bpe_ab, bpe_c, workspace, noise):
+#: origami/streamk.cpp:161-167 (select_reduction) -- parallel reduction is chosen
+#: for k_split_aware when tiles < CU, iters >= 64 and tiles <= CU/4.
+MIN_ITERS_FOR_PARALLEL = 64
+
+
+def host_reduction(tiles, iters, cu):
+    """origami::streamk::select_reduction, transcribed (streamk.cpp:149-172)."""
+    if tiles < cu and iters >= MIN_ITERS_FOR_PARALLEL and tiles <= cu // 4:
+        return "parallel"
+    return "tree"
+
+
+def predict_entry(M, N, B, K, sol, cu, bpe_ab, bpe_c, workspace, noise,
+                  bpe_compute=None):
     """Structural prediction for applying Stream-K to one entry's incumbent.
 
     Everything below is arithmetic over the incumbent's own tuned parameters and
     the entry's shape. No fitted constant appears.
+
+    Phase-2 corrections (codex-review findings on phase 1, notes/feature-enable.md
+    section 11):
+      * the incumbent's K-split (fixed GSU > 1 or resolved auto-GSU > 1) is
+        resolved BEFORE the inert tests: an edited kernel that runs whole tiles
+        while the incumbent split K is NOT inert, it loses the split;
+      * the edited kernel's partials width is the COMPUTE type width
+        (Solution.py:3466-3473), not the incumbent's cached
+        _WorkspaceSizePerElemC (0 / GSU-specific for a data-parallel incumbent);
+      * the host reduction (tree / parallel) is reproduced (streamk.cpp:149-172)
+        and feeds the k-split grid ladder (streamk.cpp:498-509);
+      * no fixup is charged when every workgroup owns whole tiles (tiles % grid
+        == 0 on a streaming grid).
     """
     mt0, mt1, du = sol["mt0"], sol["mt1"], sol["depthu"]
-    # The partials buffer holds ACCUMULATORS, not output elements: for an fp8
-    # output with fp32 accumulate they differ by 4x. Prefer the solution's own
-    # _WorkspaceSizePerElemC, which is what the host hands origami.
-    bpe_c = sol.get("ws_per_elem_c") or bpe_c
+    # Partials buffer width of the EDITED kernel = compute-type bytes
+    # (Solution.py:3472-3473); the incumbent's cached value describes its own
+    # GSU buffer and is 0 for a data-parallel one. Fallback: cached, then output.
+    bpe_c = bpe_compute or sol.get("ws_per_elem_c") or bpe_c
     gsu_recorded = sol.get("gsu")
     gsu = 1 if gsu_recorded in (None, 0) else int(gsu_recorded)
     occ = max(1, sol.get("occupancy") or 1)
@@ -594,92 +620,93 @@ def predict_entry(M, N, B, K, sol, cu, bpe_ab, bpe_c, workspace, noise):
         gsu_auto = False
 
     # --- incumbent (data-parallel, possibly GSU-split) critical path ---------
-    # The incumbent launches tiles*GSU workgroups; the device runs them in waves
-    # of cu*occupancy. Critical path = waves * iterations each workgroup owns.
     dp_grid = tiles * gsu
     slots = cu * occ
     dp_waves = math.ceil(dp_grid / slots)
     dp_fill = dp_grid / (dp_waves * slots)
     dp_path = dp_waves * math.ceil(iters / gsu)
 
-    # --- edited (Stream-K) critical path -------------------------------------
+    # --- edited (Stream-K) grid, from the host rule ---------------------------
     tile_size = mt0 * mt1 * bpe_c
-    g, note = sk_grid(tiles, iters, cu, occ, tile_size, workspace, max(1, B or 1))
-    if note.startswith("host-degrades-to-DP"):
-        # The host's own partial-tile correction keeps data-parallel: structurally
-        # inert, delta 0 with no band. Nothing here is worth a measurement.
-        return {"tiles": tiles, "iters": iters, "dp_waves": dp_waves,
-                "dp_fill": round(dp_fill, 4), "sk_grid": g, "c_fix": 0.0,
-                "stratum": "S0a inert: host degrades Stream-K to data-parallel",
-                "predicted_delta": 0.0, "band": 0.0, "delta_best": 0.0,
-                "delta_worst": 0.0, "delta_scaled": 0.0, "delta_saturated": 0.0,
-                "confidence": "exact", "f_split": 1.0,
-                "sk_path": dp_path, "dp_path": dp_path,
-                "decision": "keep", "reason": note}
-    if g == tiles:
-        # One workgroup per tile: no tile is ever split, so the Stream-K kernel
-        # does exactly the data-parallel decomposition. No fixup, no gain.
-        stratum = ("S0b inert: grid == tiles (K too short to split)"
-                   if tiles < cu else "S0c inert: grid == tiles (streaming grid "
-                                      "collapses to data-parallel)")
-        return {"tiles": tiles, "iters": iters, "dp_waves": dp_waves,
-                "dp_fill": round(dp_fill, 4), "sk_grid": g, "c_fix": 0.0,
-                "stratum": stratum, "predicted_delta": 0.0, "band": 0.0,
-                "delta_best": 0.0, "delta_worst": 0.0, "delta_scaled": 0.0,
-                "delta_saturated": 0.0, "confidence": "exact", "f_split": 1.0, "sk_path": dp_path, "dp_path": dp_path,
-                "decision": "keep", "reason": "sk_grid == tiles"}
+    reduction = host_reduction(tiles, iters, cu)
+    g, note = sk_grid(tiles, iters, cu, occ, tile_size, workspace,
+                      max(1, B or 1), reduction_parallel=(reduction == "parallel"))
+    if reduction == "parallel" and (g // max(1, tiles)) < 2:
+        reduction = "tree"                          # streamk.cpp:758-761
+    base = {"tiles": tiles, "iters": iters, "dp_waves": dp_waves,
+            "dp_fill": round(dp_fill, 4), "sk_grid": g, "gsu_eff": gsu,
+            "gsu_auto": gsu_auto, "reduction": reduction, "ws_bpe": bpe_c,
+            "dp_path": dp_path}
+    whole = note.startswith("host-degrades-to-DP") or g == tiles
+    if whole and gsu <= 1:
+        # Same decomposition for both arms: structurally inert.
+        if note.startswith("host-degrades-to-DP"):
+            stratum = "S0a inert: host degrades Stream-K to data-parallel"
+        elif tiles < cu:
+            stratum = "S0b inert: grid == tiles (K too short to split)"
+        else:
+            stratum = ("S0c inert: grid == tiles (streaming grid collapses to "
+                       "data-parallel)")
+        return {**base, "c_fix": 0.0, "stratum": stratum, "predicted_delta": 0.0,
+                "band": 0.0, "delta_best": 0.0, "delta_worst": 0.0,
+                "delta_scaled": 0.0, "delta_saturated": 0.0,
+                "confidence": "exact", "f_split": 1.0, "sk_path": dp_path,
+                "decision": "keep", "reason": note or "sk_grid == tiles"}
+    if whole:
+        # The incumbent splits K (gsu > 1) but the edited kernel runs whole
+        # tiles: the edit REMOVES a split and adds none. Not inert.
+        sk_waves = math.ceil(tiles / slots)
+        sk_path = sk_waves * iters
+        d_scaled = sk_path / dp_path - 1.0     # the split's parallelism was real
+        d_saturated = 0.0                      # device saturated: same work
+        d_best, d_worst = min(d_scaled, d_saturated), max(d_scaled, d_saturated)
+        d_mid, band = 0.5 * (d_best + d_worst), 0.5 * (d_worst - d_best)
+        return {**base, "c_fix": 0.0, "f_split": 1.0, "sk_path": sk_path,
+                "stratum": ("S4w GSU incumbent: edit collapses to whole tiles, "
+                            "split removed" + (" (auto GSU)" if gsu_auto else "")),
+                "predicted_delta": round(d_mid, 4), "band": round(band, 4),
+                "delta_best": round(d_best, 4), "delta_worst": round(d_worst, 4),
+                "delta_scaled": round(d_scaled, 4),
+                "delta_saturated": round(d_saturated, 4),
+                "confidence": "point" if band <= abs(d_mid) + 1e-12 else "bound",
+                "decision": "candidate" if d_best < -noise else "keep",
+                "reason": note or "sk_grid == tiles"}
     sk_path = math.ceil(tiles * iters / g)
 
     # --- fixup / partials overhead, in mainloop-iteration equivalents ---------
-    # One partial tile costs writing and re-reading MT0*MT1 accumulator elements.
-    # One mainloop iteration of that tile moves (MT0+MT1)*DepthU elements of A/B.
-    # c_fix is that ratio: dimensionless, derived from the incumbent's own tuned
-    # MacroTile and DepthU and the problem's element sizes. No fitted constant.
     c_fix = (2.0 * mt0 * mt1 * bpe_c) / ((mt0 + mt1) * du * bpe_ab)
-    # How many partial pieces one tile is cut into, on the critical path:
-    #   k-split (g > tiles): f = g/tiles pieces, the last arrival reduces f-1.
-    #   streaming (g < tiles): a workgroup straddles at most two tile boundaries.
-    f_split = max(2.0, g / tiles) if g > tiles else 2.0
-    fix_hi, fix_lo = (f_split + 1.0) * c_fix, c_fix
+    if g > tiles:
+        f_split = max(2.0, g / tiles)
+    elif tiles % g == 0:
+        # Every workgroup owns whole tiles: no partial tile, no fixup.
+        f_split = 0.0
+    else:
+        f_split = 2.0
+    if f_split == 0.0:
+        fix_hi = fix_lo = 0.0
+    else:
+        fix_hi, fix_lo = (f_split + 1.0) * c_fix, c_fix
 
-    # Two explicit bounds, not one point estimate:
-    #   best  -- the added parallelism/rebalancing is fully realised (the kernel
-    #            was latency- or occupancy-limited at the incumbent grid) and the
-    #            fixup is on the cheap end.
-    #   worst -- the device was already saturated, so Stream-K buys no throughput
-    #            at all and only the fixup is paid.
-    # The model has no memory-bandwidth term, which is exactly the physics that
-    # decides between the two; the spread is therefore reported, not hidden.
     d_scaled = (sk_path + fix_lo) / dp_path - 1.0
     d_saturated = fix_hi / dp_path
-    # The two ends are not ordered a priori: when the Stream-K critical path is
-    # longer than the incumbent's (S4, and short-K streaming), full scaling is
-    # the WORSE end. Order them explicitly rather than assume.
     d_best, d_worst = min(d_scaled, d_saturated), max(d_scaled, d_saturated)
     d_mid = 0.5 * (d_best + d_worst)
     band = 0.5 * (d_worst - d_best)
     confidence = "point" if band <= abs(d_mid) + 1e-12 else "bound"
 
-    # --- stratum: read off the grid the host will actually launch -------------
     if gsu > 1:
-        # The edit forces GSU=0 (Solution.py:3304-3308), so the comparison is
-        # against an incumbent that is itself already K-splitting. Its own split
-        # is replaced, not added to.
         stratum = ("S4 GSU incumbent: edit removes the incumbent's own K-split"
                    + (" (auto GSU)" if gsu_auto else ""))
     elif g > tiles:
         stratum = "S1 k-split: tiles < CU, Stream-K splits K to fill the device"
+    elif f_split == 0.0:
+        stratum = "S2w streaming, whole tiles per workgroup (no fixup)"
     else:
         stratum = "S2 streaming: grid < tiles, Stream-K removes tail-wave loss"
 
-    # Screening rule. A win must be POSSIBLE by more than the noise floor for the
-    # entry to be worth a guarded check; nothing is enabled without one.
     candidate = d_best < -noise
-    return {"tiles": tiles, "iters": iters, "dp_waves": dp_waves,
-            "dp_fill": round(dp_fill, 4), "sk_grid": g, "sk_path": sk_path,
-            "dp_path": dp_path, "c_fix": round(c_fix, 4),
-            "f_split": round(f_split, 2), "gsu_eff": gsu, "gsu_auto": gsu_auto,
-            "stratum": stratum,
+    return {**base, "sk_path": sk_path, "c_fix": round(c_fix, 4),
+            "f_split": round(f_split, 2), "stratum": stratum,
             "predicted_delta": round(d_mid, 4), "band": round(band, 4),
             "delta_best": round(d_best, 4), "delta_worst": round(d_worst, 4),
             "delta_scaled": round(d_scaled, 4),
@@ -689,7 +716,7 @@ def predict_entry(M, N, B, K, sol, cu, bpe_ab, bpe_c, workspace, noise):
 
 def _problem_bytes(path):
     """(bpe of A/B, bpe of C/D accumulate) from a logic file's ProblemType."""
-    dt = dest = None
+    dt = dest = comp = None
     with open(path, errors="replace") as fh:
         for line in fh:
             s = line.strip()
@@ -697,6 +724,8 @@ def _problem_bytes(path):
                 dt = s.split(":", 1)[1].strip()
             elif s.startswith("DestDataType:") and dest is None:
                 dest = s.split(":", 1)[1].strip()
+            elif s.startswith("ComputeDataType:") and comp is None:
+                comp = s.split(":", 1)[1].strip()
             elif s.startswith("Solutions:") or s.startswith("- "):
                 break
     def b(v, default):
@@ -704,7 +733,7 @@ def _problem_bytes(path):
             return DTYPE_BYTES.get(int(v), default)
         except (TypeError, ValueError):
             return default
-    return b(dt, 2), b(dest, 2)
+    return b(dt, 2), b(dest, 2), b(comp, 4)
 
 
 def _cu_for(path, arch, override):
@@ -738,7 +767,7 @@ def _predict_file(job):
         return None
     if not include_experimental and not skc.default_selectable(rec["perf_metric"]):
         return None
-    bpe_ab, bpe_c = _problem_bytes(path)
+    bpe_ab, bpe_c, bpe_comp = _problem_bytes(path)
     cu = _cu_for(path, arch, cu_override)
     group = skc.group_label(path, arch, logic_root)
     occ_by_idx, wsc_by_idx = _solution_scalar_maps(path)
@@ -763,7 +792,8 @@ def _predict_file(job):
         s = dict(sol)
         s["occupancy"] = occ_by_idx.get(idx, occ_default)
         s["ws_per_elem_c"] = wsc_by_idx.get(idx)
-        p = predict_entry(M, N, B, K, s, cu, bpe_ab, bpe_c, workspace, noise)
+        p = predict_entry(M, N, B, K, s, cu, bpe_ab, bpe_c, workspace, noise,
+                          bpe_compute=bpe_comp)
         if p is None:
             out["skipped"] += 1
             continue
@@ -858,7 +888,7 @@ def cmd_predict(args):
     if args.csv and rows:
         cols = ["arch", "group", "file", "cu", "M", "N", "B", "K", "solution",
                 "mt0", "mt1", "depthu", "gsu", "gsu_eff", "gsu_auto",
-                "occupancy", "tiles", "iters",
+                "occupancy", "tiles", "iters", "reduction", "ws_bpe",
                 "dp_waves", "dp_fill", "dp_path", "sk_grid", "sk_path", "c_fix",
                 "f_split", "stratum", "delta_scaled", "delta_saturated",
                 "delta_best", "delta_worst",
@@ -999,8 +1029,8 @@ def cmd_checks(args):
         print(f"| {st} | {len(rs)} | {len(sample)} | {fail} |")
 
     if args.out:
-        cols = ["arch", "group", "M", "N", "B", "K", "solution", "mt0", "mt1",
-                "depthu", "gsu", "gsu_eff", "gsu_auto", "occupancy", "tiles",
+        cols = ["arch", "group", "file", "cu", "M", "N", "B", "K", "solution",
+                "mt0", "mt1", "depthu", "gsu", "gsu_eff", "gsu_auto", "occupancy", "tiles",
                 "iters", "sk_grid",
                 "stratum", "delta_best", "delta_worst", "predicted_delta",
                 "band", "confidence", "decision", "role"]

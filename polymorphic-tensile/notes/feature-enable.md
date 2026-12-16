@@ -44,6 +44,16 @@ against a different baseline and do not compare with the actively tuned grid-bas
    decides between them. Reporting both ends is the honest output; the guarded short check is what
    collapses them (§5, §6).
 
+**Phase 2 (§11) measured this on an MI300X and an MI355X.** Short version: the stratification
+held (the host's grid matched the transcription on every inert control), "inert" turned out to
+mean "same decomposition", not "same time" (+5–9 % on four of seven gfx950 controls), the
+auto-GSU loss is mostly real but smaller than predicted (median +1.4 % over the six validated
+low-noise cells against a predicted +2.5 % best case, with one validated −4.1 % exception), seven
+cells enable with 7–86 % gains, all inside their frozen bounds, and validity needs an assembler
+run, a handwritten-kernel check, a symbol-collision check, a launched-kernel check and a GPU
+correctness check that phase 1 did not have. All of it is for the unfused packed frame (bias,
+activation and scaling disabled in every run).
+
 **The saving this buys, stated plainly.** Not "we predicted the speedups". It is: of 38.5 M shipped
 gfx942 size entries, the procedure retires **99.4 % with arithmetic** and hands back a check set of
 **45 cells** (§6). That is the same split that `notes/graph-edit-procedure.md` §0 found for the
@@ -238,7 +248,7 @@ rows: `data/feature_enable_codegen_gfx942.csv`, `data/feature_enable_codegen_gfx
 | d(SGPR), `sk3` | +9 … +29, median +17 | +14 … +26, median +20 |
 | d(instructions), `sk3` | -45.8 % … +9.7 %, median **-3.4 %** | -8.2 % … +5.6 %, median **-4.5 %** |
 | Hybrid over `sk3` | +2.3 % … +15.4 %, median +9.4 % | +2.8 % … +14.9 %, median +8.9 % |
-| WorkQueueStealing over Hybrid | **exactly +44 instructions on all 18** | **exactly +44 on all 8** |
+| WorkQueueStealing over Hybrid | **exactly +44 filtered asm source lines on all 18** | **exactly +44 on all 8** |
 
 ### 3.1 Readings
 
@@ -255,7 +265,9 @@ rows: `data/feature_enable_codegen_gfx942.csv`, `data/feature_enable_codegen_gfx
    different edit: it *removes* the GSU accumulation path at the same time as it adds the Stream-K
    one. The instruction count is not a runtime claim either way; it is reported because it is the
    only cost this step can measure without a GPU.
-3. **[M] WorkQueueStealing costs exactly +44 instructions**, on all 26 kernels where it applied,
+3. **[M] WorkQueueStealing adds exactly +44 assembly source lines** (lines left after dropping
+   directives, comments and labels — `feature_enable.kernel_cost`; a line count, not a proven
+   count of executed or encoded instructions; corrected in phase 2, §11), on all 26 kernels where it applied,
    across both architectures and over a 28x range of kernel size. This reproduces
    `notes/streamk-graph-edit.md` §4's constant on a disjoint sample — there, kernels that already
    shipped as Stream-K; here, converted data-parallel incumbents.
@@ -480,7 +492,7 @@ Committed sets: `data/feature_enable_checks_gfx942.csv` (45 cells),
 
 | stratum | entries behind it | cells | what a "no" looks like |
 |---|---:|---:|---|
-| S0a / S0b / S0c (inert) | 28 640 192 | 9 **controls** | a control cell that moves by more than the noise floor falsifies the inert class — i.e. the transcription of the host grid rule, which is the load-bearing claim of §4 |
+| S0a / S0b / S0c (inert) | 28 641 072 (phase-1 table said 28 640 192: an addition slip; corrected in §11) | 9 **controls** | a control cell that moves by more than the noise floor falsifies the inert class — i.e. the transcription of the host grid rule, which is the load-bearing claim of §4 |
 | S1 k-split | 2 174 | 9 | measured delta has the opposite sign, or falls outside `predicted_delta ± band` on more than half the cells |
 | S2 streaming | 1 062 242 | 9 | as above; the `confidence = point` stratum, so the one the model can actually be wrong about |
 | S4 GSU incumbent (explicit) | 215 534 | 9 | as above |
@@ -611,7 +623,9 @@ agents of 304 compute units each**, i.e. unpartitioned SPX. That matters for two
 
 1. **Build.** One build per architecture with `--logic-filter` scoped to the affected logic
    directory, containing the incumbent and its Stream-K variant for the §6 cells only. The variants
-   come from `feature_enable.py codegen`, which already proved they generate.
+   come from `feature_enable.py codegen`, which already proved they generate. **Corrected in
+   phase 2 (§11):** the codegen sample and the guard set share no solution, so each guard
+   variant had to be generated and gated on its own; 11/45 gfx942 and 16/30 gfx950 guards cannot be measured.
 2. **Host.** One unpartitioned MI300X (8 XCD) and one MI355X, named only in the untracked
    `~/pt-local/compute.md`. Check GPU usage before starting; use Slurm where present; exclusive
    access for the timed runs.
@@ -677,3 +691,407 @@ python3 $P/tools/feature_enable.py checks \
 
 Large intermediates live under `~/pt-data/feature-enable/`; only the per-regime tables and the
 check set are committed.
+
+---
+
+## 11. Phase 2: the guarded checks on an MI300X and an MI355X (session `feature-enable-p2`)
+
+Branch `pt/feature-enable-p2`. Labels as above, plus **[G]** = measured on a GPU. Hosts are named
+only in the untracked `~/pt-local/compute.md`: one unpartitioned MI300X (gfx942, 304 CU, 8 XCD),
+one GPU used, idle (`rocm-smi` showed 0 % use and no KFD processes before each run); one MI355X
+(gfx950, device 0x75a3, 256 CU) taken as a single GPU through a Slurm job. ROCm 7.2 on the
+MI300X node, 7.2.2 on the MI355X node; the gfx950 library was cross-built on the MI300X node's
+CPUs and run with the scoped hipBLASLt forced first on the library path (the job asserts it).
+
+Implementation: `tools/feature_enable_p2.py` (freeze, mklogic, gate, prune, names, benchargs,
+analyze), `bench/remote/fe2_build.sh`, `bench/remote/fe2_run.py`,
+`bench/remote/fe2_slurm_run.sbatch`. Committed data:
+`data/feature_enable_p2_frozen_gfx{942,950}.csv` (the predictions, frozen before any timing),
+`data/feature_enable_p2_gate_gfx{942,950}.csv` (what happened to every cell before the GPU),
+`data/feature_enable_p2_measured_gfx{942,950}.csv` (measured vs predicted, per cell and arm),
+`data/feature_enable_p2_streamk_gfx{942,950}.csv` (the corrected whole-library strata).
+
+### 11.1 What phase 1 got wrong before any GPU was used (reviewer corrections)
+
+All from the codex review of `pt/feature-enable` (session ORCHESTRATOR.md); each is fixed in
+`tools/feature_enable.py` `predict_entry` and re-run over both libraries.
+
+1. **The split must be resolved before the inert test.** Phase 1 tested `grid == tiles` first and
+   called the entry inert even when the incumbent itself splits K (`GlobalSplitU > 1`, or `-1`
+   resolved by `calculateAutoGSU`, `ContractionSolution.cpp:1732-1806`). Removing that split is not
+   inert: the edit replaces `tiles × GSU` workgroups by `tiles`. New stratum **S4w** ("edit
+   collapses to whole tiles, split removed"); the gfx942 check cell 6 (32 tiles × GSU7) moves from
+   S0b to S4.
+2. **No partial-tile fixup on whole tiles.** When the streaming grid divides the tiles
+   (`tiles % grid == 0`) every workgroup owns whole tiles and there are no partials; phase 1
+   charged a fixup there. New stratum **S2w**; 770 506 of the 1 062 242 phase-1 S2 entries on
+   gfx942 (main profile) and 331 of 451 on gfx950 move into it, with delta 0.
+3. **Partials width is the compute type**, not the output type: `_WorkspaceSizePerElemC` is
+   `computeBytes` for a non-atomic Stream-K kernel (`Solution.py:3466-3473`); the YAML's stored
+   value is the incumbent's (e.g. 112 B/elem = GSU7 × 16 on cell 6) and is stale after the edit.
+4. **Reduction is the host's**, tree or parallel (`select_reduction`, `streamk.cpp:149-172`,
+   reconciled at `:758-761`), and the grid ladder depends on it.
+5. **Arithmetic and wording:** the S0 total in §6 is 28 641 072 (13 932 333 + 12 499 349 +
+   2 209 390), not 28 640 192; "+44 instructions" in §3 is +44 filtered assembly source lines.
+6. **The guards had lost their identity.** 28/45 gfx942 and 11/30 gfx950 check rows match several
+   logic files; phase 2 resolves each cell to one file (gfx942: re-running phase-1 `checks`
+   reproduces the 45 rows with the file; gfx950: a logic scan that also matches the phase-1 GSU,
+   identical rows taking successive files). This **restored three gfx950 cells** that a first
+   freeze had substituted or merged (11: the GSU1 `Alik_Bljk_DB` S1 incumbent, not a GSU2 S4 one;
+   26: the `Alik_Bjlk_DB` variant; 31: the `gfx950_id75a3` file). That re-freeze happened before
+   any gfx950 timing; the superseded freeze is in git history.
+7. **gfx950 rows 20-24 are Range-library rows** (`SolutionLibrary.py:111`,
+   `PropertyMatching.hpp:828`): their "sizes" are range bounds, not one GEMM shape. They are not
+   measured, and they must not be counted in an exact-entry census.
+
+**Corrected gfx942 main profile** (304 CU, 35 561 455 default-reachable entries whose incumbent is
+data-parallel; `data/feature_enable_p2_streamk_gfx942.csv`) **[V]** for the stratum, **[H]** for
+the delta:
+
+| stratum | entries | share | candidates |
+|---|---:|---:|---:|
+| S0b inert: K too short to split | 13 828 714 | 38.89 % | 0 |
+| S0c inert: streaming grid collapses to DP | 12 499 281 | 35.15 % | 0 |
+| S4 GSU incumbent (auto GSU) | 5 640 433 | 15.86 % | 0 |
+| S0a inert: host degrades to DP | 2 209 323 | 6.21 % | 0 |
+| S2w streaming, whole tiles (no fixup) | 770 506 | 2.17 % | 0 |
+| S2 streaming | 291 736 | 0.82 % | 183 436 |
+| S4 GSU incumbent (explicit GSU) | 216 414 | 0.61 % | 24 709 |
+| S4w auto GSU, edit collapses to whole tiles | 96 244 | 0.27 % | 0 |
+| S4w explicit GSU, edit collapses to whole tiles | 6 630 | 0.02 % | 16 |
+| S1 k-split | 2 174 | 0.01 % | 2 152 |
+
+S0 is 28 537 318 entries = **80.25 %** (phase 1: 80.54 %); candidates 210 313 = **0.59 %**. gfx950
+main profile (960 entries): S2w 331, S0b 269, S2 120, S0c 104, S0a 46, S1 42, S4w 39, S4 9;
+S0 = 43.65 %, 45 candidates.
+
+### 11.2 Validity before stratification: six ways an edit fails without saying so
+
+The per-cell CPU gate (`feature_enable_p2.py gate`) runs before anything is built, on the actual
+edited state of every cell (the phase-1 codegen sample shares no solution with the guard set, so
+phase 1's "the variants already proved they generate" did not hold). Two of the failure modes are
+the phase-1 ones (§3.2); four are new.
+
+| failure | how it shows up | found on | caught by |
+|---|---|---|---|
+| 1. edit dropped | resolved TPS/WA/WQS differ from the request, `Valid=True` | (phase 1); none in this set | compare resolved policy, incl. WQS |
+| 2. empty assembly | SGPR overflow, "error 2", empty string, `Valid=True` | gfx942 cells 9, 29; gfx950 cell 4, cell 2's `sk5_ws` | treat empty asm as failure |
+| 3. **edit inert on a handwritten kernel** **[M]** | the policy keys resolve to Stream-K but the emitted kernel is the incumbent's own code: same name, same asm line count, same SGPRs. The host would launch it as Stream-K | gfx950 cells 3, 19-24 (vLLM `wvSplitK`, hand-written MX GEMM) | compare edited vs incumbent name + asm size + SGPR |
+| 4. **assembly that does not assemble** **[M]** | the generator emits text with `Valid=True`, but after `GlobalSplitU -> 0` it still references `s[sgprGSU]`; the assembler rejects "expected absolute expression" | gfx942 cell 18; gfx950 cells 12, 14, 15, 16, 27 (HHS/BBS `BiasSrcA/B` kernels) | assemble every edit (`amdclang++ -x assembler`) |
+| 5. **scoped-library name collision** **[M]** | two groups ship a logic file with the same base name (Equality vs GridBased; `gfx950/` vs `gfx950_id75a3/`); one scoped file overwrote the other, so one cell silently measured another cell's kernel | gfx942 cells 11 & 26 (cell 11 benched 26's kernel); gfx950 cells 2 & 4 (cell 2 falsely failed the gate) | scoped file name carries the group; exact-name identity at run time |
+| 6. **kernel symbol collision** **[M]** | a *generated* incumbent caches its assembly symbol in `CustomKernel.name` (`generated: true`); `Naming._getName` returns that cached name (`SolutionStructs/Naming.py:195-205,433`), so the edit is emitted under the **incumbent's** symbol although its solution name, size and SGPRs differ; the loader resolves the symbol to the incumbent's code and the host launches the data-parallel body with Stream-K arguments | gfx942 cell 7 (`ZB`; found on the GPU as a NaN result, then reproduced on the CPU) | drop a generated `CustomKernel` in the edited state (`feature_enable_p2.py edited_state`); check that every built `.globl` symbol is unique |
+
+Plus generator rejects of complex-type Stream-K (gfx942 cells 4, 10, 13, 17, 32-35) and fused
+all-to-all GEMMs (gfx950 13, 17, 18; they also need a multi-GPU partition). Every reject is pruned
+before the build: create-library raises on any rejected solution in a file, and `ExactLogic`
+indexes solutions by position (`SolutionLibrary.py:145`), so the survivors are renumbered.
+
+**Identity at run time.** `feature_enable_p2.py names` computes every built solution's name from
+its re-derived state; `fe2_run.py` accepts an arm only if the bench lists exactly that name, never
+a token match. One wrinkle **[M]**: create-library sets a transient `state["Kernel"] = True`
+(`CompactSolution.getKernels`, `CompactSolution.py:274-276`) that leaks into some solution names
+as a `K1` token, so a stored or re-derived name and the run-time name can differ by that token
+alone; identity ignores it and nothing else. The same solution shipped in `gfx950/` and
+`gfx950_id75a3/` is listed once per library (cells 28 and 31 are one kernel; measured once).
+
+**What reached the GPU:** gfx942 34 of 45 cells, gfx950 13 of 30 (plus 31 = 28). Failure 6 was
+first seen on the GPU and is CPU-detectable once known; two more showed up only on the GPU (§11.5
+item 1). Every one was caught by the run-time checks and is excluded, re-run after the fix, or
+flagged in the measured tables.
+
+**Generated occupancy.** The host's Stream-K grid uses the kernel's `CUOccupancy` *after*
+emission, propagated by create-library (`tensilelite/create_library/run.py:458,631,662`) and used
+as occupancy × CUs virtual CUs (`ContractionSolution.cpp:7489`, `streamk.cpp:465-485`), not the
+YAML value the frozen prediction read. Re-emitting the 34 gfx942 `sk3` edits on the CPU
+reproduces all 34 host grids (reviewer; cells 21/26/27 emit occupancy 2/1/2 against frozen
+−1/−1/1). The gate should record generated occupancy and recompute the grid from it; the frozen
+scores are kept as frozen.
+
+### 11.3 Protocol
+
+Per cell (`bench/remote/fe2_run.py`; one GPU, `--rotating 512 --workspace 134217728`):
+
+1. identity by exact name (§11.2);
+2. one launch per arm with `TENSILE_DB=0x200000`, recording the Stream-K launch summary (grid
+   selected / final, tiles, skTiles, partials, workspace given / required, dpOnly, effective work
+   assignment) and **the kernel name the host actually launched**;
+3. `--verify_strict` on every arm, when M·N·K·B ≤ 3·10¹¹ (gfx942; a CPU reference for a 5·10¹¹
+   complex-double GEMM runs for hours) or ≤ 2·10¹² (gfx950). Larger cells are UNVALIDATED and
+   can never be enabled;
+4. `iters` sized to ~60 ms per call; 6 interleaved blocks, alternately
+   `inc sk3 [sk5_ws sk5_ws] sk3 inc` and `sk3 [sk5_ws] inc inc [sk5_ws] sk3` (the incumbent twice
+   per block); every timed call re-checks the solution index and name it ran;
+5. noise floor = max(1 %, largest |A/A| between the incumbent's two calls in a block).
+
+`feature_enable_p2.py analyze` accepts an arm only if identity, launched kernel (the summary's
+kernel name equals the expected solution's kernel name, i.e. without the run-time dispatch tokens
+WGM/SU/SUM/SUS/GSUC/GSUWGMRR/WGMXCCG), launch summary, the exact (block, position) → arm layout
+and complete blocks (2 + 2 positive finite times in each of ≥ 4 blocks, as many blocks as the run
+declared, one `iters` value for all calls) all hold, and a launch summary with no kernel name is a
+failure; one run per cell, duplicates counted once. A validation counts only with rc 0 **and** a
+parsed finite norm error on both arms. `min` in the tables is the minimum over per-call means, not
+hipblaslt-bench's own min. The guard enables an arm only for a frozen candidate (screened by its
+best case `delta_best < 0`, **not** by a predicted point win: gfx942 cells 6 and 37 are candidates
+with positive midpoints +5.1 % and +65 %) that is validated, that actually ran the requested path
+(not whole tiles: no DP fallback and the final grid is not a divisor of the tile count; skTiles >
+0; effective work assignment as requested), and that is faster than the floor on both mean and
+min. A measured win outside the candidates is reported, never enabled. Limitation: every timed
+call re-checks the solution index and name, not the solution UID; the UID is not recorded per
+call.
+
+**Two measurement errors found by review and corrected before these tables [M].** (i) The first
+driver split result rows on every comma; complex types print `alpha`/`beta` as `(1,0)`, so on
+gfx942 cells 6, 7, 20 and gfx950 cell 6 the "us" column was hipblaslt-Gflops (e.g. 0.128 instead
+of 32 µs). The parser now splits outside parentheses and requires an exact column count. (ii) The
+first token-matching driver could accept a same-MT neighbour. **Every number below is from a
+complete rerun of both architectures with the corrected driver** (gfx942 cell 7 re-run once more
+after the failure-6 fix, `run942c7`); the earlier runs are kept
+untracked under `~/pt-data/feature-enable-p2/` and are not used.
+
+### 11.4 Measured vs predicted
+
+**gfx942, MI300X, `sk3`** **[G]** (`data/feature_enable_p2_measured_gfx942.csv`):
+
+| cell | stratum | GSU | tiles | SK grid pred / host | arm | inc mean us | measured mean / min | A/A floor | predicted [best, worst] (mid) | pred error (mid) | verdict | guard |
+|---:|---|---:|---:|---|---|---:|---|---:|---|---:|---|---|
+| 2 | S0a | 1 | 44592 | 44592 / 44592 | sk3 | 2515.7 | +0.7% / +0.4% | 1.0% | [+0.0%, +0.0%] (+0.0%) | +0.7% | UNVALIDATED inert confirmed | keep incumbent |
+| 3 | S0a | 1 | 1240 | 1240 / 1240 | sk3 | 78.3 | -0.2% / -0.2% | 1.0% | [+0.0%, +0.0%] (+0.0%) | -0.2% | inert confirmed | keep incumbent |
+| 5 | S0b | 1 | 256 | 256 / 256 | sk3 | 1335.6 | -0.1% / -0.3% | 1.0% | [+0.0%, +0.0%] (+0.0%) | -0.1% | UNVALIDATED inert confirmed | keep incumbent |
+| 6 | S4 | 7 | 32 | 288 / 288 | sk3 | 417.7 | -6.9% / -6.9% | 1.0% | [-19.5%, +29.7%] (+5.1%) | -12.0% | inside bound | enable |
+| 7 | S0b | 1 | 140 | 140 / 140 | sk3 | 6.5 | +25.8% / +8.0% | 53.3% | [+0.0%, +0.0%] (+0.0%) | +25.8% | inert confirmed | keep incumbent |
+| 8 | S0c | 1 | 304 | 304 / 304 | sk3 | 107.8 | +0.7% / +0.6% | 2.0% | [+0.0%, +0.0%] (+0.0%) | +0.7% | inert confirmed | keep incumbent |
+| 11 | S1 | 1 | 8 | 96 / 96 | sk3 | 151.8 | -85.9% / -86.1% | 1.0% | [-90.6%, +5.2%] (-42.7%) | -43.2% | inside bound | enable |
+| 12 | S1 | 1 | 16 | 64 / 64 | sk3 | 20.3 | -42.4% / -42.9% | 1.0% | [-67.0%, +40.0%] (-13.5%) | -28.9% | inside bound | enable |
+| 14 | S1 | 1 | 120 | 240 / 240 | sk3 | 13.5 | +30.0% / +30.7% | 1.2% | [-49.0%, +3.1%] (-22.9%) | +53.0% | worse than bound | keep incumbent |
+| 15 | S1 | 1 | 2 | 4 / 4 | sk3 | 16.4 | -26.3% / -27.1% | 1.0% | [-42.0%, +24.0%] (-9.0%) | -17.3% | inside bound | enable |
+| 16 | S1 | 1 | 132 | 264 / 264 | sk3 | 14.9 | +4.6% / +4.0% | 1.4% | [-47.5%, +7.5%] (-20.0%) | +24.6% | inside bound | keep incumbent |
+| 19 | S1 | 1 | 123 | 246 / 246 | sk3 | 56.6 | +32.5% / +32.0% | 1.0% | [-49.3%, +2.0%] (-23.7%) | +56.1% | worse than bound | keep incumbent |
+| 20 | S2 | 1 | 456 | 304 / 304 | sk3 | 71757.2 | -12.7% / -12.7% | 1.9% | [-25.0%, +0.1%] (-12.4%) | -0.2% | UNVALIDATED inside bound | keep incumbent (faster but not validated) |
+| 21 | S2 | 1 | 451 | 301 / 451 | sk3 | 77.2 | +0.8% / +0.5% | 5.9% | [-21.2%, +11.2%] (-5.0%) | +5.8% | inside bound (edit ran whole tiles) | keep incumbent |
+| 22 | S2w | 1 | 608 | 304 / 304 | sk3 | 480.7 | -0.6% / -0.4% | 1.8% | [+0.0%, +0.0%] (+0.0%) | -0.6% | inside bound | keep incumbent |
+| 23 | S2w | 1 | 2736 | 304 / 304 | sk3 | 1588.2 | -3.7% / -3.9% | 1.1% | [+0.0%, +0.0%] (+0.0%) | -3.7% | UNVALIDATED better than bound | keep incumbent (measured win outside the predicted candidates) |
+| 24 | S2w | 1 | 1824 | 304 / 304 | sk3 | 226.2 | -0.4% / +0.1% | 1.2% | [+0.0%, +0.0%] (+0.0%) | -0.4% | inside bound | keep incumbent |
+| 25 | S2w | 1 | 608 | 304 / 304 | sk3 | 283.7 | -0.8% / -0.6% | 1.0% | [+0.0%, +0.0%] (+0.0%) | -0.8% | inside bound | keep incumbent |
+| 26 | S2 | 1 | 448 | 299 / 299 | sk3 | 205.9 | +5.2% / +3.7% | 1.8% | [+0.0%, +75.0%] (+37.5%) | -32.3% | inside bound | keep incumbent |
+| 27 | S2 | 1 | 400 | 267 / 400 | sk3 | 11.8 | +1.2% / +1.2% | 1.0% | [+1066.7%, +3200.0%] (+2133.3%) | -2132.2% | better than bound (edit ran whole tiles) | keep incumbent |
+| 28 | S2w | 1 | 608 | 304 / 304 | sk3 | 2646.6 | +0.2% / +0.2% | 1.0% | [+0.0%, +0.0%] (+0.0%) | +0.2% | UNVALIDATED inside bound | keep incumbent |
+| 30 | S4 | 2 | 152 | 304 / 304 | sk3 | 12.9 | +6.0% / +7.0% | 1.2% | [+2.1%, +6.2%] (+4.2%) | +1.8% | inside bound | keep incumbent |
+| 31 | S4 | 2 | 100 | 200 / 200 | sk3 | 13.4 | +1.7% / +1.8% | 1.0% | [+6.7%, +20.0%] (+13.3%) | -11.6% | better than bound | keep incumbent |
+| 36 | S4 | 65 | 1 | 8 / 8 | sk3 | 10.6 | +4.2% / +9.6% | 36.6% | [+360.0%, +740.0%] (+550.0%) | -545.8% | better than bound | keep incumbent |
+| 37 | S4 | 8 | 16 | 256 / 256 | sk3 | 15.6 | -4.8% / -5.1% | 1.0% | [-40.0%, +170.0%] (+65.0%) | -69.8% | UNVALIDATED inside bound | keep incumbent (faster but not validated) |
+| 38 | S4 | 2 | 116 | 232 / 232 | sk3 | 263.8 | -1.1% / -1.1% | 1.0% | [+0.2%, +0.5%] (+0.3%) | -1.4% | UNVALIDATED better than bound | keep incumbent (measured win outside the predicted candidates) |
+| 39 | S4 | 2 | 152 | 304 / 304 | sk3 | 2157.8 | +0.1% / -0.7% | 1.0% | [+1.3%, +3.8%] (+2.5%) | -2.4% | UNVALIDATED better than bound | keep incumbent |
+| 40 | S4 | 2 | 152 | 304 / 304 | sk3 | 806.9 | +0.9% / +0.8% | 2.3% | [+2.5%, +7.6%] (+5.1%) | -4.2% | inside bound | keep incumbent |
+| 41 | S4 | 2 | 152 | 304 / 304 | sk3 | 20.0 | +1.9% / +2.5% | 1.5% | [+4.2%, +12.5%] (+8.3%) | -6.4% | better than bound | keep incumbent |
+| 42 | S4 | 2 | 152 | 304 / 304 | sk3 | 42.7 | -4.1% / -4.4% | 1.0% | [+8.3%, +25.0%] (+16.7%) | -20.8% | better than bound | keep incumbent (measured win outside the predicted candidates) |
+| 43 | S4 | 5 | 14 | 28 / 28 | sk3 | 9.1 | +33.6% / +39.2% | 16.6% | [+4.7%, +101.6%] (+53.1%) | -19.5% | inside bound | keep incumbent |
+| 44 | S4 | 5 | 14 | 28 / 28 | sk3 | 12.5 | -21.1% / -4.0% | 57.4% | [+18.8%, +106.2%] (+62.5%) | -83.6% | inside bound | keep incumbent |
+| 45 | S4 | 304 | 1 | 304 / 304 | sk3 | 187.1 | +0.9% / -0.0% | 1.1% | [+2.3%, +695.2%] (+348.7%) | -347.8% | better than bound | keep incumbent |
+| 46 | S4 | 4 | 64 | 256 / 256 | sk3 | 17.5 | +10.2% / +10.5% | 2.4% | [+1.6%, +7.8%] (+4.7%) | +5.5% | inside bound | keep incumbent |
+
+**gfx950, MI355X, `sk3` and `sk5_ws`** **[G]** (`data/feature_enable_p2_measured_gfx950.csv`):
+
+| cell | stratum | GSU | tiles | SK grid pred / host | arm | inc mean us | measured mean / min | A/A floor | predicted [best, worst] (mid) | pred error (mid) | verdict | guard |
+|---:|---|---:|---:|---|---|---:|---|---:|---|---:|---|---|
+| 2 | S0a | 1 | 1330 | 1330 / 1330 | sk3 | 167.9 | +0.4% / +0.5% | 1.0% | [+0.0%, +0.0%] (+0.0%) | +0.4% | inert confirmed | keep incumbent |
+| 5 | S0b | 1 | 120 | 120 / 120 | sk3 | 13.4 | +5.7% / +5.7% | 1.0% | [+0.0%, +0.0%] (+0.0%) | +5.7% | INERT FALSIFIED | keep incumbent |
+| 5 | S0b | 1 | 120 | 120 / 120 | sk5_ws | 13.4 | +6.4% / +6.4% | 1.0% | [+0.0%, +0.0%] (+0.0%) | +6.4% | INERT FALSIFIED (host ran StaticGrid, not Hybrid) | keep incumbent |
+| 6 | S0b | 1 | 1 | 1 / 1 | sk3 | 5.5 | +5.6% / +12.8% | 12.4% | [+0.0%, +0.0%] (+0.0%) | +5.6% | inert confirmed | keep incumbent |
+| 6 | S0b | 1 | 1 | 1 / 1 | sk5_ws | 5.5 | +10.9% / +12.5% | 12.4% | [+0.0%, +0.0%] (+0.0%) | +10.9% | inert confirmed (host ran StaticGrid, not Hybrid) | keep incumbent |
+| 7 | S0b | 1 | 1 | 1 / 1 | sk3 | 5.6 | +8.8% / +8.6% | 11.1% | [+0.0%, +0.0%] (+0.0%) | +8.8% | inert confirmed | keep incumbent |
+| 7 | S0b | 1 | 1 | 1 / 1 | sk5_ws | 5.6 | +10.6% / +10.8% | 11.1% | [+0.0%, +0.0%] (+0.0%) | +10.6% | inert confirmed (host ran StaticGrid, not Hybrid) | keep incumbent |
+| 8 | S0c | 1 | 256 | 256 / 256 | sk3 | 8.3 | -1.3% / -1.0% | 1.0% | [+0.0%, +0.0%] (+0.0%) | -1.3% | INERT FALSIFIED | keep incumbent |
+| 8 | S0c | 1 | 256 | 256 / 256 | sk5_ws | 8.3 | +0.9% / +0.5% | 1.0% | [+0.0%, +0.0%] (+0.0%) | +0.9% | inert confirmed (host ran StaticGrid, not Hybrid) | keep incumbent |
+| 9 | S0c | 1 | 256 | 256 / 256 | sk3 | 17.5 | +5.1% / +5.3% | 1.0% | [+0.0%, +0.0%] (+0.0%) | +5.1% | INERT FALSIFIED | keep incumbent |
+| 9 | S0c | 1 | 256 | 256 / 256 | sk5_ws | 17.5 | +5.5% / +5.6% | 1.0% | [+0.0%, +0.0%] (+0.0%) | +5.5% | INERT FALSIFIED (host ran StaticGrid, not Hybrid) | keep incumbent |
+| 10 | S0c | 1 | 256 | 256 / 256 | sk3 | 11.4 | +7.5% / +7.7% | 1.0% | [+0.0%, +0.0%] (+0.0%) | +7.5% | INERT FALSIFIED | keep incumbent |
+| 10 | S0c | 1 | 256 | 256 / 256 | sk5_ws | 11.4 | +8.1% / +8.2% | 1.0% | [+0.0%, +0.0%] (+0.0%) | +8.1% | INERT FALSIFIED (host ran StaticGrid, not Hybrid) | keep incumbent |
+| 11 | S1 | 1 | 64 | 256 / 256 | sk3 | 42.1 | -63.1% / -63.3% | 1.0% | [-73.4%, +7.8%] (-32.8%) | -30.3% | inside bound | enable |
+| 11 | S1 | 1 | 64 | 256 / 256 | sk5_ws | 42.1 | -63.1% / -63.2% | 1.0% | [-73.4%, +7.8%] (-32.8%) | -30.3% | inside bound (host ran StaticGrid, not Hybrid) | keep incumbent (faster, but the requested Stream-K path did not run) |
+| 25 | S4 | 2 | 64 | 256 / 256 | sk3 | 24.9 | -37.8% / -37.9% | 5.3% | [-46.9%, +15.6%] (-15.6%) | -22.2% | inside bound | enable |
+| 25 | S4 | 2 | 64 | 256 / 256 | sk5_ws | 24.9 | -38.0% / -37.9% | 5.3% | [-46.9%, +15.6%] (-15.6%) | -22.3% | inside bound (host ran StaticGrid, not Hybrid) | keep incumbent (faster, but the requested Stream-K path did not run) |
+| 26 | S4 | 2 | 64 | 256 / 256 | sk3 | 24.9 | -38.6% / -38.8% | 1.0% | [-46.9%, +15.6%] (-15.6%) | -23.0% | inside bound | enable |
+| 26 | S4 | 2 | 64 | 256 / 256 | sk5_ws | 24.9 | -38.5% / -38.6% | 1.0% | [-46.9%, +15.6%] (-15.6%) | -22.9% | inside bound (host ran StaticGrid, not Hybrid) | keep incumbent (faster, but the requested Stream-K path did not run) |
+| 28 | S4 | 6 | 40 | 80 / 80 | sk3 | 10.8 | +44.3% / +43.3% | 1.5% | [+50.0%, +183.3%] (+116.7%) | -72.4% | better than bound | keep incumbent |
+| 28 | S4 | 6 | 40 | 80 / 80 | sk5_ws | 10.8 | +45.7% / +45.4% | 1.5% | [+50.0%, +183.3%] (+116.7%) | -71.0% | better than bound (host ran StaticGrid, not Hybrid) | keep incumbent |
+| 29 | S4 | 6 | 40 | 80 / 80 | sk3 | 10.8 | +44.3% / +43.3% | 1.0% | [+50.0%, +183.3%] (+116.7%) | -72.4% | better than bound | keep incumbent |
+| 29 | S4 | 6 | 40 | 80 / 80 | sk5_ws | 10.8 | +44.4% / +44.5% | 1.0% | [+50.0%, +183.3%] (+116.7%) | -72.2% | better than bound (host ran StaticGrid, not Hybrid) | keep incumbent |
+| 30 | S4 | 2 | 64 | 256 / 256 | sk3 | 21.6 | +9.9% / +9.1% | 1.0% | [+50.0%, +500.0%] (+275.0%) | -265.1% | better than bound | keep incumbent |
+| 30 | S4 | 2 | 64 | 256 / 256 | sk5_ws | 21.6 | +10.0% / +9.5% | 1.0% | [+50.0%, +500.0%] (+275.0%) | -265.0% | better than bound (host ran StaticGrid, not Hybrid) | keep incumbent |
+
+Summary by stratum (`analyze` output; gmean of edit/incumbent over `mean_us`):
+
+gfx942:
+
+| stratum | arm | cells | gmean edit/inc (mean_us) | median measured | median predicted mid | median abs pred error | verdicts | guard enables |
+|---|---|---:|---:|---:|---:|---:|---|---:|
+| S0a | sk3 | 2 | +0.23% | +0.23% | +0.00% | 0.45% | {'UNVALIDATED inert confirmed': 1, 'inert confirmed': 1} | 0 |
+| S0b | sk3 | 2 | +12.13% | +12.88% | +0.00% | 12.94% | {'UNVALIDATED inert confirmed': 1, 'inert confirmed': 1} | 0 |
+| S0c | sk3 | 1 | +0.65% | +0.65% | +0.00% | 0.65% | {'inert confirmed': 1} | 0 |
+| S1 | sk3 | 6 | -31.02% | -10.85% | -21.46% | 36.08% | {'inside bound': 4, 'worse than bound': 2} | 3 |
+| S2 | sk3 | 4 | -1.61% | +0.98% | +16.25% | 19.05% | {'UNVALIDATED inside bound': 1, 'inside bound (edit ran whole tiles)': 1, 'inside bound': 1, 'better than bound (edit ran whole tiles)': 1} | 0 |
+| S2w | sk3 | 5 | -1.07% | -0.60% | +0.00% | 0.60% | {'inside bound': 3, 'UNVALIDATED better than bound': 1, 'UNVALIDATED inside bound': 1} | 0 |
+| S4 | sk3 | 14 | +0.94% | +0.90% | +10.83% | 11.80% | {'inside bound': 6, 'better than bound': 5, 'UNVALIDATED inside bound': 1, 'UNVALIDATED better than bound': 2} | 1 |
+
+gfx950:
+
+| stratum | arm | cells | gmean edit/inc (mean_us) | median measured | median predicted mid | median abs pred error | verdicts | guard enables |
+|---|---|---:|---:|---:|---:|---:|---|---:|
+| S0a | sk3 | 1 | +0.35% | +0.35% | +0.00% | 0.35% | {'inert confirmed': 1} | 0 |
+| S0b | sk3 | 3 | +6.69% | +5.66% | +0.00% | 5.66% | {'INERT FALSIFIED': 1, 'inert confirmed': 2} | 0 |
+| S0b | sk5_ws | 3 | +9.28% | +10.64% | +0.00% | 10.64% | {'INERT FALSIFIED (host ran StaticGrid, not Hybrid)': 1, 'inert confirmed (host ran StaticGrid, not Hybrid)': 2} | 0 |
+| S0c | sk3 | 3 | +3.73% | +5.14% | +0.00% | 5.14% | {'INERT FALSIFIED': 3} | 0 |
+| S0c | sk5_ws | 3 | +4.77% | +5.48% | +0.00% | 5.48% | {'inert confirmed (host ran StaticGrid, not Hybrid)': 1, 'INERT FALSIFIED (host ran StaticGrid, not Hybrid)': 2} | 0 |
+| S1 | sk3 | 1 | -63.15% | -63.15% | -32.81% | 30.34% | {'inside bound': 1} | 1 |
+| S1 | sk5_ws | 1 | -63.10% | -63.10% | -32.81% | 30.29% | {'inside bound (host ran StaticGrid, not Hybrid)': 1} | 0 |
+| S4 | sk3 | 5 | -2.69% | +9.86% | +116.67% | 72.37% | {'inside bound': 2, 'better than bound': 3} | 2 |
+| S4 | sk5_ws | 5 | -2.45% | +10.02% | +116.67% | 70.98% | {'inside bound (host ran StaticGrid, not Hybrid)': 2, 'better than bound (host ran StaticGrid, not Hybrid)': 3} | 0 |
+
+### 11.5 What the measurements confirm and refute
+
+1. **[G] Two more silent failures, only visible on the GPU, and one that the GPU exposed.**
+   - **Wrong results (7th mode).** gfx942 cell 38 (`BBS_STA`, swizzled A, auto-GSU 2): the edit
+     passes every CPU check, launches the expected Stream-K kernel (`TPSSK` in the launch
+     summary), and returns norm error 1.00 (117 079 / 118 784 elements out of tolerance; incumbent
+     1.9·10⁻⁴). **The cause is not established.**
+   - **The host ignores the work-assignment request (8th mode).** Every gfx950 `sk5_ws` arm
+     (Hybrid + WorkQueueStealing) ran with `EffectiveWorkAssignment=StaticGrid`: no dynamic queue
+     and no stealing executed. `sk5_ws` − `sk3` ranges −0.13 … +5.23 pp (median ≈ +0.4 pp) over
+     the 12 pairs: a second static-grid kernel, and no work-stealing claim follows from it.
+   - **Symbol collision (failure 6, §11.2).** gfx942 cell 7 (`ZB`, 2 240 complex outputs):
+     the first runs launched a kernel whose name equals the incumbent's exactly (`TPSN`), with a
+     NaN result. On the CPU both emitted objects carry the incumbent's cached symbol (gate sizes
+     2 130 / 2 273 lines, 78 / 92 SGPRs, different `.text`); only cell 7 of the 68 built symbols
+     collides. After dropping the generated `CustomKernel` from the edited state the edit emits
+     a distinct `TPSSK` symbol; rebuilt and re-run, it launches `TPSSK`, passes `--verify_strict`
+     (norm 3.6·10⁻¹⁶) and measures as an inert control (below). The earlier "−7 % inert-control
+     win" and the NaN were both the wrong kernel.
+
+   Cell 37 (`xf32`) fails `--verify_strict` for the incumbent as well, with a similar (not
+   identical) norm error (6.27382·10⁻⁴ vs 6.27383·10⁻⁴ against a 10⁻⁵ limit); it stays
+   UNVALIDATED, and the cause is not attributed. Every gfx950 arm passed.
+2. **[G] The inert class: the decomposition claim holds; "zero delta" holds on gfx942 and fails
+   on gfx950.** On all 12 accepted S0 controls the host's final grid equals the tile count, as
+   transcribed. Time: gfx942, **three** validated controls (3, 7, 8) plus two too large to
+   validate (2, 5); 3, 8 and the unvalidated 2, 5 are within ±0.7 %, and 7 (6.5 µs) is +25.8 %
+   mean / +8.0 % min-of-calls against a 53 % A/A floor, i.e. unresolved. gfx950 `sk3`: 3 of 7
+   within the floor (2, and 6, 7 inside their 11–12 % floors); 4 of 7 outside it, +5.1 … +7.5 %
+   (5, 9, 10) and −1.3 % mean on cell 8 (its min-of-calls −1.0 % is within the 1 % floor). The
+   edited kernel is a different code object even when it runs whole tiles (GSU0, the Stream-K
+   loop, +9 to +29 SGPRs, §3). Restated: S0 (80.25 % of gfx942) is **"nothing to gain"**, not
+   "nothing to lose"; enabling Stream-K wholesale would slow most gfx950 S0 entries by ~5–8 %.
+3. **[G] The phase-1 key prediction — Stream-K loses where the incumbent already auto-splits — is
+   confirmed in direction for most cells and over-stated in size.** gfx942 S4 with auto GSU,
+   cells 38–46: 38 computes wrong results, 39 is too large to validate, 44 has a 57 % floor. The
+   six validated low-noise cells (40–43, 45, 46) have median **+1.4 %** (+0.9 % including 44);
+   three are slower beyond their floor (41, 43, 46), two within it (40, 45), and one is a
+   validated beyond-floor **win**: cell 42, −4.1 % (all blocks −4.8 … −3.2 %), outside the
+   candidates and so not enabled. Predicted for these cells: median best case +2.5 %, midpoint
+   +8.3 % (stratum median best case +5.36 %, §4.2). The loss is mostly real and usually smaller
+   than the model's minimum; cell 42 shows it is not universal.
+4. **[G] Where Stream-K wins, it wins big.** Seven enables:
+   - gfx942 S1 cells 11 (−86 %, 8 tiles → grid 96), 12 (−42 %, 16 → 64), 15 (−26 %, 2 → 4);
+   - gfx942 S4 cell 6 (−6.9 %): `ZB`, 32 tiles × GSU7 = 224 workgroups replaced by a 288-workgroup
+     Stream-K grid. Cell 6 was a candidate by its best case only; its predicted midpoint is +5.1 %;
+   - gfx950 S1 cell 11 (−63 %) and S4 cells 25, 26 (−38 %, GSU2 on 64 tiles vs a 256 grid) —
+     three cells of one FP64 shape, 128×128×1024, with different transposes and solutions.
+
+   All seven are inside their frozen bounds and faster than their predicted midpoint; six of the
+   seven had a negative midpoint. gfx942 cell 20 (S2, `Z`, −12.7 %, inside its bound) is too
+   large to validate and is not enabled. The S1 cells that lose (gfx942 14, 16, 19: +30, +5,
+   +33 %) have 120–132 tiles and a split factor of 2 at 13–57 µs. **Split factor 2 alone does not
+   explain the losses:** cell 15 is also split 2 (2 tiles on 4 workgroups) and wins 26 %. **[H]**
+   A fixed Stream-K cost (partial tiles, fixup, workspace synchronisation) that the model lacks,
+   relative to a near-full device of tiles, is the candidate term; it is not measured here.
+5. **[G] Structural reading for S4 (hypothesis from 19 cells).** Let r = SK grid / (tiles ×
+   incumbent GSU), Stream-K's parallelism over the incumbent split's:
+
+   | r | cells | measured delta |
+   |---|---|---|
+   | r < 1 | gfx942 43 (r 0.4); gfx950 28, 29 (r 0.33) | loss, +34 … +44 % (36 and 44 have floors ≥ 37 %) |
+   | r = 1 | gfx942 30, 31, 39-42, 45, 46 (38 excluded) | median +0.9 %, −4.1 … +10.2 % |
+   | r > 1 | gfx942 6 (1.29, −6.9 %), 37 (2, −4.8 %, unvalidated); gfx950 25, 26 (2, −38 %), 30 (2, int8, +9.9 %) | 4 of 5 faster |
+
+   **[H]** r comes free from the frozen table and is a candidate term for the S4 bound, but
+   "r ≤ 1 → no gain" is **refuted** as a rule by cell 42 (r = 1, validated −4.1 %), and r does
+   not explain gfx950 cell 30 (r = 2, +9.9 %) or gfx942 cell 46 (+10.2 % against a +4.7 %
+   midpoint).
+6. **[V] Two host grids differ from the transcription, and the cause is codegen occupancy.**
+   gfx942 cells 21 and 27: the host launched grid = tiles (451, 400) where the transcription
+   predicted a streaming grid (301, 267); cell 26 matched (299). The emitted kernels have
+   `CUOccupancy` 2 / 1 / 2 (cells 21 / 26 / 27) where the frozen YAML said −1 / −1 / 1; at
+   occupancy 2 the host's budget is 608 virtual CUs, so 451 and 400 tiles fit in one wave and the
+   grid is the tile count (§11.2, "Generated occupancy"). Re-emitting all 34 `sk3` edits
+   reproduces all 34 host grids. Both cells are flagged "edit ran whole tiles"; their frozen
+   scores are kept, and the error is charged to the transcription.
+7. **Prediction error (gfx942, 29 non-inert rows, five of them S2w with a zero prediction).**
+   Bound coverage 18 inside / 9 better / 2 worse; median |measured − midpoint| **12.0 pp**. Strict
+   sign agreement (product > 0) **15/29**; 19/29 only if a zero prediction counts as agreeing with
+   any non-positive result. Restricted to validated, non-complex rows with a non-zero midpoint
+   (20 rows): signs 13/20, median |error| **22.7 pp**, 12 inside / 6 better / 2 worse, and six
+   errors are positive (measured slower than the midpoint). gfx950, 6 rows: median 51 pp (wide
+   S4 bounds), signs 6/6, 3 inside / 3 better. The errors are **not one-sided**: the model
+   over-predicts most S4 losses, but under-predicts the S1 losses of 14, 16 and 19 (two beyond
+   the bound) and cell 46's S4 loss.
+8. **Eligibility, not measurement.** Of the guard set, 34/45 gfx942 and 13/30 gfx950 cells were
+   eligible to run; none of the eligible gfx950 cells is an S2 cell (they all failed the gate or
+   are Range rows). The device library is the scoped one by construction: the edited names
+   (`TPSSK` on these incumbents) exist only there.
+
+### 11.6 Procedure update
+
+The five steps of §1 stand, with these changes:
+
+- **Validity has three CPU parts and three GPU parts, and they come before anything is counted.**
+  CPU: (a) resolved policy = request (TPS / WA / WQS); (b) non-empty assembly that **assembles**;
+  (c) the edit is not inert on a handwritten custom kernel. GPU: (d) the host's launch summary
+  names the edited kernel and the requested path (grid, skTiles, effective work assignment);
+  (e) `--verify_strict` passes on the cell's own shape; (f) every timed call ran the expected
+  index and name. (b) stopped 9 cells, (c) 7, (d) caught cell 7 and every `sk5_ws` arm, (e)
+  caught cell 38 — each of which (a)–(c) passed. Add (g), CPU, learned from cell 7: every built
+  kernel symbol is unique (the edited state drops a generated incumbent's cached
+  `CustomKernel.name`), and (h), CPU: recompute the predicted grid from the **generated**
+  `CUOccupancy`, not the YAML value (§11.5 item 6).
+- **Identity is the exact built name**, never tokens or a file base name; the scoped library
+  names files by group (§11.2, failure 5).
+- **Parse benchmark output by header, with an exact column count** (complex scalars contain
+  commas).
+- **Inert means "same decomposition", free to prove; it does not mean "same time".** Inert entries
+  keep the incumbent because the guard never enables them.
+- **The S4 bound is a candidate for the parallelism ratio r, and the S1 bound for a fixed
+  Stream-K cost** (§11.5 items 4–5); neither is a rule yet (cell 42 and cell 15 are direct
+  exceptions). Without them the bound is wide and right in sign for 13 of 20 validated rows.
+- **Scope of the conclusions.** Every bench row ran with bias, activation and scaling disabled;
+  the results are for the unfused packed frame. A problem type that supports an epilogue is not
+  a test of that epilogue under the edit.
+- **USO / determinism.** **[H]** The winning edits (S1, S4) split K across workgroups, so a
+  tile's summation order depends on its place in the grid, and the USO path forces data-parallel
+  whole tiles (`uniformOrderDataParallel`, §6). Under the project's determinism target (USO row or
+  column equivalence) the seven enables are not admissible as measured; the S0 / S2w entries that
+  never split a tile are admissible and have nothing to gain. Not measured here (no
+  `--uniform_check` runs).
+
+### 11.7 Reproducing phase 2
+
+```bash
+P=polymorphic-tensile; D=~/pt-data/feature-enable-p2
+E="env PATH=/opt/rocm/llvm/bin:$PATH PYTHONPATH=<build>/tensilelite/rocisa"
+python3 $P/tools/feature_enable_p2.py freeze --arch gfx950 \
+    --checks $P/data/feature_enable_checks_gfx950.csv --out $P/data/feature_enable_p2_frozen_gfx950.csv
+$E python3 $P/tools/feature_enable_p2.py mklogic --frozen $P/data/feature_enable_p2_frozen_gfx950.csv \
+    --out-dir $D/logic950 --variant sk3 --variant sk5_ws
+$E python3 $P/tools/feature_enable_p2.py gate  --logic-dir $D/logic950 --out $D/gate950.csv
+$E python3 $P/tools/feature_enable_p2.py prune --logic-dir $D/logic950 --gate $D/gate950.csv
+$E python3 $P/tools/feature_enable_p2.py names --logic-dir $D/logic950 --out $D/names950.csv
+python3 $P/tools/feature_enable_p2.py benchargs --frozen $P/data/feature_enable_p2_frozen_gfx950.csv \
+    --logic-dir $D/logic950 --names $D/names950.csv --out $D/cells950_v3.txt
+# remote: logic into Logic/asm_full/ptfe950, then build and run on one GPU
+bench/remote/fe2_build.sh <ROOT> gfx950 ptfe950 48
+sbatch -p <partition> bench/remote/fe2_slurm_run.sbatch <ROOT> gfx950 <ROOT>/cells950_v3.txt <ROOT>/run950v4 --repeats 6
+python3 $P/tools/feature_enable_p2.py analyze --frozen $P/data/feature_enable_p2_frozen_gfx950.csv \
+    --run $D/run950v4 --logic-dir $D/logic950 --names $D/names950.csv \
+    --out $P/data/feature_enable_p2_measured_gfx950.csv
+```
+
+gfx942: `--files-from $D/checks942_rerun.csv` at freeze, `--variant sk3` only, and
+`HIP_VISIBLE_DEVICES=<idle GPU> python3 fe2_run.py ... --max-validate 3e11` instead of Slurm.
