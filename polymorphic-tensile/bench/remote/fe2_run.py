@@ -25,12 +25,23 @@ Outputs (DIR must be fresh): DIR/timing.csv (cell,arm,block,pos,us,iters,index,u
 DIR/meta.csv (one row per cell: identity, SK summary, validation, timing counts;
 status measured only when every ABBA call produced a time), DIR/logs/. Pin the GPU with HIP_VISIBLE_DEVICES before calling; check it is idle.
 
-Fail closed (feature-enable phase 3; codex-review round 33's eight accepted mocks):
-  * every call whose output is used must print exactly ONE result row and exactly
-    ONE solution listing whose index, name and UID equal the ones the identity
-    step recorded for that arm; a UID is required (hipblaslt-bench prints it);
-  * the Stream-K launch summary must be the only one in the call and report an
-    explicit dpOnly (yes/no) and integer grids; sk_ran needs final > 0;
+Fail closed (feature-enable phase 3; codex-review round 33's eight accepted mocks,
+codex-review-2 rounds 13-14's summary / validation / timing / framing corruptions):
+  * every call whose output is used must exit 0, print exactly ONE result header
+    (unique columns) and ONE row right after it, and exactly ONE well-formed
+    listing (index, UID, name, kernel, once each; the index an integer) equal to
+    the identity recorded for the arm, kernel symbol included; no failure text
+    ("check failed", errors, exceptions) on stdout or stderr;
+  * the row must be the requested problem (m, n, k, batch, transposes, types,
+    alpha, beta, activation) and its Gflops must agree with its `us`;
+  * validation passes only with norm_error in [0, limit) (the bench's own
+    norm_tolerance), a numeric allclose pair, rc 0 (rc 2 = FAIL);
+  * the Stream-K launch summary must be the only one, every field once and
+    inside it, and free of contradictions (summary_problems: grid vs fallback
+    flags, split vs grid/tiles, items vs split, workspace vs partials, dpOnly vs
+    its sources, isDynamic vs EffectiveWorkAssignment and the kernel's own
+    WorkAssignment, work-queue fields only on dynamic launches); the launched
+    kernel must be the listed one; sk_ran needs all of it and final > 0;
   * a timing slot failing any check is dropped (logged), so the cell is
     'incomplete', never 'measured'.
 Cells file: `cell|args|skip reason|inc name|MT|sk3 name|sk5_ws name[|arm=name ...]`;
@@ -62,25 +73,52 @@ def run(cmd, env=None, timeout=900):
     return p.returncode, p.stdout, p.stderr, time.time() - t0
 
 
+#: hipblaslt-bench --print_kernel_info identity lines (argument_model.hpp), one each
+#: per listing, in this order. Anything else that mentions --Solution/--kernel is
+#: malformed and rejects the call (a decimal index, a second UID, ...).
+IDENT_LINE = {
+    "index": re.compile(r"^\s*--Solution index:\s*(\d+)\s*$"),
+    "uid": re.compile(r"^\s*--Solution UID:\s*(\S+)\s*$"),
+    "name": re.compile(r"^\s*--Solution name:\s*(\S+)\s*$"),
+    "kernel": re.compile(r"^\s*--kernel name:\s*(\S+)\s*$"),
+}
+IDENT_ANY = re.compile(r"--\s*(?:solution|kernel)\b", re.I)
+
+
+def parse_listings_strict(out):
+    """([{index, uid, name, kernel}], problems) for every solution listing."""
+    res, problems, cur = [], [], None
+    for line in out.splitlines():
+        if not IDENT_ANY.search(line):
+            continue
+        key = m = None
+        for k, pat in IDENT_LINE.items():
+            m = pat.match(line)
+            if m:
+                key = k
+                break
+        if key is None:
+            problems.append(f"malformed identity line {line.strip()[:60]!r}")
+        elif key == "index":
+            cur = {"index": int(m.group(1)), "uid": "", "name": "", "kernel": ""}
+            res.append(cur)
+        elif cur is None:
+            problems.append(f"{key} line before any solution index")
+        elif cur[key]:
+            problems.append(f"second {key} line in one listing")
+        else:
+            cur[key] = m.group(1)
+    for r in res:
+        missing = [k for k in ("uid", "name", "kernel") if not r[k]]
+        if missing:
+            problems.append(f"listing {r['index']} lacks {'/'.join(missing)}")
+    return res, problems
+
+
 def parse_listings(out):
     """[{index, uid, name, kernel}] for every solution listing of --print_kernel_info
     output (argument_model.hpp prints index, UID when nonzero, name, kernel name)."""
-    res, cur = [], None
-    for line in out.splitlines():
-        m = re.search(r"[Ss]olution [Ii]ndex:?\s*(-?\d+)", line)
-        if m:
-            cur = {"index": int(m.group(1)), "uid": "", "name": "", "kernel": ""}
-            res.append(cur)
-            continue
-        if cur is None:
-            continue
-        for key, pat in (("uid", r"--Solution UID:?\s*(\S+)"),
-                         ("name", r"--Solution name:?\s*(\S+)"),
-                         ("kernel", r"--kernel name:?\s*(\S+)")):
-            m = re.search(pat, line)
-            if m and not cur[key]:
-                cur[key] = m.group(1)
-    return res
+    return parse_listings_strict(out)[0]
 
 
 def parse_kernels(out):
@@ -88,12 +126,22 @@ def parse_kernels(out):
     return [(r["index"], r["name"]) for r in parse_listings(out) if r["name"]]
 
 
+def kernel_matches(kernel, name):
+    """The kernel symbol is the solution name minus its run-time dispatch tokens
+    (GSU<n>, SU/SUM/SUS, WGM, ...): its _-tokens must be a subsequence of the
+    name's. A stale or foreign symbol fails."""
+    toks = iter(ident(name).split("_"))
+    return bool(kernel) and all(t in toks for t in ident(kernel).split("_"))
+
+
 def check_listing(rc, out, want):
-    """'' when the call exited 0 and printed exactly one solution listing equal to
-    want = {index, name, uid} (a UID is required); else the reason."""
+    """'' when the call exited 0 and printed exactly one well-formed solution listing
+    equal to want = {index, name, uid[, kernel]} (a UID is required); else the reason."""
     if rc != 0:
         return f"rc={rc}"
-    ls = parse_listings(out)
+    ls, problems = parse_listings_strict(out)
+    if problems:
+        return problems[0]
     if len(ls) != 1:
         return f"{len(ls)} solution listings"
     got = ls[0]
@@ -103,27 +151,187 @@ def check_listing(rc, out, want):
         return "solution name differs"
     if not want.get("uid") or got["uid"] != want["uid"]:
         return f"UID {got['uid'] or 'missing'} != {want.get('uid') or 'missing'}"
+    if want.get("kernel") and got["kernel"] != want["kernel"]:
+        return "kernel symbol differs from the one recorded for this arm"
+    if not kernel_matches(got["kernel"], want["name"]):
+        return "kernel symbol is not the solution's"
     return ""
 
 
-def check_call(rc, out, want):
-    """(us, '') when the call printed exactly one result row with a positive finite
-    `us` and exactly one listing equal to want = {index, name, uid}; else
-    (None, reason). Fail closed: a missing UID, a second row or listing, another
-    index, name or UID all reject the call."""
+# --- the result row -----------------------------------------------------------
+HEADER_LINE = re.compile(r"^\s*\[(\d+)\]:(.*)$")
+REQUIRED_COLS = ("transA", "transB", "grouped_gemm", "batch_count", "m", "n", "k", "alpha",
+                 "beta", "a_type", "b_type", "c_type", "d_type", "compute_type",
+                 "activation_type", "hipblaslt-Gflops", "us")
+VALIDATE_COLS = ("norm_error", "atol", "rtol")
+#: words that make a call's output unusable even at exit 0 ("norm check failed",
+#: "allclose check failed", exceptions, ...). Header, row and identity lines are
+#: not scanned (norm_error is a column name).
+ERROR_TEXT = re.compile(r"(?i)\b(?:fail\w*|error\w*|exception\w*|abort\w*|mismatch\w*|invalid|"
+                        r"segmentation|core dumped|not supported|unsupported|nan)\b")
+#: norm.hpp norm_tolerance(hipDataType), by hipblaslt-bench type name (auxiliary.hpp).
+NORM_TOL = {"f32_r": 1e-5, "f64_r": 1e-12, "f32_c": 1e-5, "f64_c": 1e-12, "f16_r": 0.01,
+            "bf16_r": 0.1, "f8_fnuz_r": 0.125, "f8_r": 0.125, "bf8_fnuz_r": 0.25,
+            "bf8_r": 0.25, "i32_r": 1e-4, "i8_r": 0.01, "f4_r": 0.3, "f6_r": 0.5, "bf6_r": 0.5}
+
+
+def norm_limit(problem):
+    """norm.hpp norm_tolerance(outputType, compute_type, A, B): the per-batch limit
+    hipblaslt-bench -v holds D's norm_error to; 0 = no limit (cannot pass)."""
+    tol = max(NORM_TOL.get(problem.get(t) or "", 0.0) for t in ("d_type", "a_type", "b_type"))
+    if problem.get("compute_type") == "f32_bf16_r" and problem.get("d_type") == "f32_r":
+        tol = max(tol, 0.5)
+    return tol
+
+
+def problem_from_args(pargs):
+    """(the result-row values the cell's own arguments imply, missing flags)."""
+    def val(flag, default=None):
+        if flag in pargs:
+            i = pargs.index(flag)
+            return pargs[i + 1] if i + 1 < len(pargs) else None
+        return default
+    want = {"m": val("-m"), "n": val("-n"), "k": val("-k"),
+            "batch_count": val("--batch_count", "1"), "transA": val("--transA", "N"),
+            "transB": val("--transB", "N"), "a_type": val("--a_type"), "b_type": val("--b_type"),
+            "c_type": val("--c_type"), "d_type": val("--d_type"),
+            "compute_type": val("--compute_type"), "alpha": val("--alpha", "1"),
+            "beta": val("--beta", "0"), "activation_type": val("--activation_type", "none"),
+            "grouped_gemm": "0"}
+    return want, [k for k, v in want.items() if v is None]
+
+
+def _num(v):
+    """float or complex value of a printed scalar ('1', '(1,0)'); None if neither."""
+    v = str(v).strip()
+    try:
+        return float(v)
+    except ValueError:
+        pass
+    m = re.fullmatch(r"\(\s*([^,()]+)\s*,\s*([^,()]+)\s*\)", v)
+    if m:
+        try:
+            return complex(float(m.group(1)), float(m.group(2)))
+        except ValueError:
+            return None
+    return None
+
+
+def _same(got, want):
+    a, b = _num(got), _num(want)
+    if a is not None and b is not None:
+        return a == b
+    return str(got).strip() == str(want).strip()
+
+
+def parse_result(out, err=""):
+    """(row, problems) for a single-solution call: exactly one result header with
+    unique columns (all of REQUIRED_COLS), exactly one row of as many fields right
+    after it, no other row-like line, no failure text in stdout or stderr."""
+    lines = out.splitlines()
+    heads = [i for i, line in enumerate(lines) if HEADER_LINE.match(line)]
+    if len(heads) != 1:
+        return None, [f"{len(heads)} result headers"]
+    i = heads[0]
+    m = HEADER_LINE.match(lines[i])
+    problems = [] if m.group(1) == "0" else [f"result header [{m.group(1)}]"]
+    hdr = [c.strip() for c in m.group(2).split(",")]
+    if len(set(hdr)) != len(hdr):
+        problems.append("duplicate result columns")
+    missing = [c for c in REQUIRED_COLS if c not in hdr]
+    if missing:
+        problems.append("result lacks " + ",".join(missing))
+    if i + 1 >= len(lines):
+        return None, problems + ["no result row"]
+    cols = split_csv(lines[i + 1].strip())
+    if len(cols) != len(hdr):
+        problems.append(f"result row has {len(cols)} fields for {len(hdr)} columns")
+    row = dict(zip(hdr, cols))
+    for j, line in enumerate(lines):
+        if j in (i, i + 1) or IDENT_ANY.search(line):
+            continue
+        if line.count(",") >= 8:
+            problems.append("a second result-like row")
+        elif ERROR_TEXT.search(line):
+            problems.append(f"failure text: {line.strip()[:80]!r}")
+    for line in err.splitlines():
+        if ERROR_TEXT.search(line):
+            problems.append(f"failure text on stderr: {line.strip()[:80]!r}")
+    return row, problems
+
+
+def row_problems(row, problem, validate=False):
+    """Contradictions between a result row and the requested problem: m, n, k,
+    batch, transposes, types, alpha, beta, activation; a rate whose sign or units
+    disagree with `us` (Gflops = flops * batch / us / 1e3, testing_matmul.hpp and
+    argument_model.hpp); with validate, a missing, negative, non-finite or
+    over-limit norm_error and a failed or non-numeric allclose pair."""
+    p = []
+    for key, want in problem.items():
+        if key not in row:
+            p.append(f"no {key} column")
+        elif not _same(row[key], want):
+            p.append(f"{key}={row[key]!r} but the call asked {want!r}")
+    if p:
+        return p
+    try:
+        us, gflops = float(row["us"]), float(row["hipblaslt-Gflops"])
+        m, n, k, b = (int(problem[x]) for x in ("m", "n", "k", "batch_count"))
+    except (KeyError, ValueError):
+        return ["unparsed us/Gflops/size"]
+    if not (0 < us < float("inf")):
+        return [f"us={row['us']}"]
+    mult = 8 if str(problem["a_type"]).endswith("_c") else 2
+    expect = mult * m * n * max(k, 1) * b / (us * 1e3)
+    if not (0 < gflops < float("inf")) or abs(gflops - expect) > 0.01 * expect:
+        p.append(f"Gflops {row['hipblaslt-Gflops']} disagrees with us {row['us']} "
+                 f"(expected {expect:.6g})")
+    if "hipblaslt-GB/s" in row:
+        try:
+            gbs = float(row["hipblaslt-GB/s"])
+        except ValueError:
+            gbs = -1.0
+        if not (0 < gbs < float("inf")):
+            p.append(f"GB/s={row['hipblaslt-GB/s']!r}")
+    if validate:
+        missing = [c for c in VALIDATE_COLS if c not in row]
+        if missing:
+            return p + ["validation lacks " + ",".join(missing)]
+        try:
+            norm = float(row["norm_error"])
+        except ValueError:
+            norm = float("nan")
+        limit = norm_limit(problem) * max(b, 1)
+        if not (0 <= norm < limit):
+            p.append(f"norm_error {row['norm_error']} outside [0, {limit:g})")
+        for c in ("atol", "rtol"):
+            try:
+                v = float(row[c])
+            except ValueError:
+                v = float("nan")
+            if not (0 <= v < float("inf")):
+                p.append(f"{c}={row[c]!r} (allclose failed)")
+    return p
+
+
+def check_call(rc, out, want, err="", problem=None, validate=False):
+    """(us, '') when the call exited 0 and printed exactly one well-formed result row
+    for the requested problem (rate consistent with `us`) and exactly one listing
+    equal to want = {index, name, uid[, kernel]}, with no failure text; else
+    (None, reason). Fail closed: anything missing, duplicated or contradictory
+    rejects the call."""
     if rc != 0:
         return None, f"rc={rc}"
-    rows = parse_rows(out)
-    if len(rows) != 1:
-        return None, f"{len(rows)} result rows"
-    try:
-        us = float(rows[0]["us"])
-    except (KeyError, ValueError):
-        return None, "unparsed us"
-    if not (0 < us < float("inf")):
-        return None, f"us={us}"
+    row, problems = parse_result(out, err)
+    if problems:
+        return None, problems[0]
+    if problem is None:
+        return None, "no requested problem to check the row against"
+    p = row_problems(row, problem, validate)
+    if p:
+        return None, p[0]
     why = check_listing(rc, out, want)
-    return (None, why) if why else (us, "")
+    return (None, why) if why else (float(row["us"]), "")
 
 
 def _int(v):
@@ -188,22 +396,156 @@ def parse_norm(out):
     return "?"
 
 
-def parse_sk_summary(err):
-    d = {}
-    for key in ("selected", "final", "changedBy", "tiles", "skTiles", "skSplit",
-                "partials", "dpOnly", "source", "given", "required", "reduction",
-                "isDynamic", "totalItems", "numQueues", "workQueues", "stealing"):
-        m = re.search(rf"^\s+{key}\s*=\s*(.+)$", err, re.M)
+SUMMARY_HEAD = re.compile(r"^TensileLite::StreamK LAUNCH SUMMARY\s+kernel='([^']*)'\s*$")
+STRATEGY_LINE = re.compile(r"^  TileProcessingStrategy=(\w+) WorkAssignment=(\w+) "
+                           r"EffectiveWorkAssignment=(\w+)\s*$")
+SECTION_LINE = re.compile(r"^  [A-Za-z][\w -]*(?: \([\w=]+\))?:\s*$")
+FIELD_LINE = re.compile(r"^    (\S+) *= (.*?)\s*$")
+NA_LINE = re.compile(r"^    NA \(work-queues not used\)\s*$")
+#: ContractionSolution::printStreamKLaunchSummary prints every one of these on
+#: every non-cluster launch (ContractionSolution.cpp, "LAUNCH SUMMARY").
+SUMMARY_KEYS = ("kernel", "strategy", "requested", "effective", "reduction", "isDynamic",
+                "selected", "final", "changedBy", "tiles", "skTiles", "skSplit", "totalItems",
+                "partials", "allocated", "required", "ideal", "given", "dpOnly", "source",
+                "forceDPOnly", "streamKDP", "fixedGrid", "workspaceDPFallback",
+                "treeBoundsFallback", "clusterDPMulticast")
+YES_NO = ("isDynamic", "partials", "allocated", "dpOnly", "forceDPOnly", "streamKDP",
+          "fixedGrid", "workspaceDPFallback", "treeBoundsFallback", "clusterDPMulticast")
+
+
+def parse_sk_summary_strict(err):
+    """(fields, problems) of the Stream-K launch summary on stderr. Every field must
+    sit inside the one summary block, once; numQueues(NUM_XCD) is read as
+    numQueues. A second summary, a repeated or stray field, or a line the printer
+    never emits is a problem."""
+    d, problems = {}, []
+    lines = err.splitlines()
+    heads = [i for i, line in enumerate(lines) if "LAUNCH SUMMARY" in line]
+    d["n_summaries"] = len(heads)
+    if not heads:
+        stray = [line for line in lines if "WorkAssignment=" in line or FIELD_LINE.match(line)]
+        return d, (["summary fields without a summary header"] if stray else [])
+    if len(heads) > 1:
+        problems.append(f"{len(heads)} launch summaries")
+    i = heads[0]
+    m = SUMMARY_HEAD.match(lines[i])
+    if m:
+        d["kernel"] = m.group(1)
+    else:
+        problems.append("malformed summary header")
+    j = i + 1
+    while j < len(lines) and lines[j].startswith("  "):
+        line = lines[j]
+        st, f = STRATEGY_LINE.match(line), FIELD_LINE.match(line)
+        if st:
+            if "effective" in d:
+                problems.append("second assignment line")
+            d["strategy"], d["requested"], d["effective"] = st.groups()
+        elif f:
+            key = "numQueues" if f.group(1) == "numQueues(NUM_XCD)" else f.group(1)
+            if key in d:
+                problems.append(f"summary key {key} repeated")
+            d[key] = f.group(2)
+        elif not (SECTION_LINE.match(line) or NA_LINE.match(line)):
+            problems.append(f"unexpected summary line {line.strip()[:50]!r}")
+        j += 1
+    for k, line in enumerate(lines):
+        if i <= k < j:
+            continue
+        if "WorkAssignment=" in line or "TileProcessingStrategy=" in line or FIELD_LINE.match(line):
+            problems.append(f"summary field outside the summary: {line.strip()[:50]!r}")
+    return d, problems
+
+
+def summary_problems(d):
+    """Contradictions inside one launch summary (printStreamKLaunchSummary and
+    StreamK::Decisions): fields that cannot all hold for one launch. Spatial-cluster
+    launches are out of scope and rejected."""
+    p = [f"summary lacks {k}" for k in SUMMARY_KEYS if k not in d]
+    if p:
+        return p
+    if any(k in d for k in ("physicalWGs", "logicalClusters", "spatialBlocks")):
+        return ["spatial-cluster launch (not covered)"]
+    n = {}
+    for k in ("selected", "final", "tiles", "skTiles", "skSplit", "totalItems", "preFallback",
+              "numQueues", "dynamicPartialsSlots"):
+        if k in d:
+            if not re.fullmatch(r"\d+", d[k]):
+                p.append(f"{k}={d[k]!r} is not a count")
+            else:
+                n[k] = int(d[k])
+    p += [f"{k}={d[k]!r} is not yes/no" for k in YES_NO if d[k] not in ("yes", "no")]
+    b = {}
+    for k in ("required", "ideal", "given"):
+        m = re.fullmatch(r"(\d+) \((?:\d+ B|\d+\.\d\d [KMGT]iB)\)", d[k])
         if m:
-            d[key] = m.group(1).strip()
-    m = re.search(r"EffectiveWorkAssignment=(\w+)", err)
-    if m:
-        d["effective"] = m.group(1)
-    m = re.search(r"\bWorkAssignment=(\w+)", err)
-    if m:
-        d["requested"] = m.group(1)
-    d["n_summaries"] = len(re.findall(r"LAUNCH SUMMARY", err))
-    return d
+            b[k] = int(m.group(1))
+        elif k == "given" and d[k] == "unbounded":
+            b[k] = float("inf")
+        else:
+            p.append(f"{k}={d[k]!r} is not a byte count")
+    if p:
+        return p
+    yes = lambda k: d[k] == "yes"  # noqa: E731
+    if d["strategy"] != "StreamK":
+        p.append("TileProcessingStrategy is not StreamK")
+    if d["effective"] not in ("StaticGrid", "DynamicWorkQueue"):
+        p.append(f"EffectiveWorkAssignment={d['effective']}")
+    dyn = yes("isDynamic")
+    if dyn != (d["effective"] == "DynamicWorkQueue"):
+        p.append("isDynamic contradicts EffectiveWorkAssignment")
+    if (d["requested"] == "DynamicWorkQueue" and not dyn) or (d["requested"] == "StaticGrid" and dyn):
+        p.append(f"a {d['requested']} kernel reported isDynamic={d['isDynamic']}")
+    if d["reduction"] not in ("tree", "parallel(DP)"):
+        p.append(f"reduction={d['reduction']!r}")
+    ladder = ("workspaceDP" if yes("workspaceDPFallback") else "clusterDPMulticast"
+              if yes("clusterDPMulticast") else "treeBounds" if yes("treeBoundsFallback")
+              else "fixedGrid" if yes("fixedGrid") else "none")
+    if d["changedBy"] != ladder:
+        p.append(f"changedBy={d['changedBy']} but the fallback flags give {ladder}")
+    if n["final"] <= 0 or n["tiles"] <= 0:
+        p.append("empty grid or no tiles")
+    if ladder in ("none", "fixedGrid") and n["final"] != n["selected"]:
+        p.append(f"final {n['final']} != selected {n['selected']} with no grid fallback")
+    if "preFallback" in d and not yes("treeBoundsFallback"):
+        p.append("preFallback printed without a tree-bounds fallback")
+    if dyn:
+        if "numQueues" not in n or n["numQueues"] <= 0 or "dynamicPartialsSlots" not in n:
+            p.append("dynamic launch without its work-queue fields")
+        elif n["dynamicPartialsSlots"] != n["skTiles"] * n["skSplit"]:
+            p.append("dynamicPartialsSlots != skTiles * skSplit")
+        if n["skTiles"] > n["tiles"]:
+            p.append("more split tiles than tiles")
+        if n["totalItems"] != n["tiles"] - n["skTiles"] + n["skTiles"] * n["skSplit"]:
+            p.append("totalItems contradicts tiles, skTiles and skSplit")
+        if "numQueues" in n and n["final"] < min(n["totalItems"], n["numQueues"]):
+            p.append("grid leaves a work queue without a home workgroup")
+    else:
+        if "numQueues" in d or "dynamicPartialsSlots" in d:
+            p.append("work-queue fields on a static launch")
+        if n["totalItems"] != n["tiles"]:
+            p.append("static totalItems != tiles")
+        want = n["final"] // n["tiles"] if d["reduction"] == "parallel(DP)" and n["tiles"] else 1
+        if n["skSplit"] != want:
+            p.append(f"skSplit {n['skSplit']} contradicts grid/tiles ({want})")
+    if yes("partials") != (n["skTiles"] > 0):
+        p.append("partials contradicts skTiles")
+    if yes("allocated") != (b["required"] > 0):
+        p.append("allocated contradicts required")
+    if b["required"] not in (0, b["ideal"]):
+        p.append("required is neither 0 nor ideal")
+    if b["given"] < b["required"]:
+        p.append("given workspace below required")
+    if yes("dpOnly") != (yes("forceDPOnly") or yes("streamKDP") or yes("workspaceDPFallback")):
+        p.append("dpOnly contradicts its sources")
+    if (d["source"] == "none") == yes("dpOnly"):
+        p.append("dpOnly source contradicts dpOnly")
+    return p
+
+
+def parse_sk_summary(err):
+    """Fields of the launch summary (parse_sk_summary_strict), for meta.csv."""
+    return parse_sk_summary_strict(err)[0]
 
 
 def write_meta(out, meta_rows):
@@ -281,7 +623,7 @@ def main():
         cell, args, why, inc_name, mt_tok, edits, perr = parse_cell_line(line)
         if only and cell not in only:
             continue
-        m = {"cell": cell, "status": "", "parser": "paren-aware-v2", "guard": "fail-closed-v3",
+        m = {"cell": cell, "status": "", "parser": "paren-aware-v2", "guard": "fail-closed-v4",
              "env": " ".join(f"{k}={v}" for k, v in sorted(extra_env.items())),
              "common": a.common}
         meta_rows.append(m)
@@ -294,6 +636,11 @@ def main():
             write_meta(out, meta_rows)
             continue
         pargs = args.split()
+        problem, pmissing = problem_from_args(pargs)
+        if pmissing:
+            m["status"] = "invalid: cell args lack " + ",".join(pmissing)
+            write_meta(out, meta_rows)
+            continue
         log = open(out / "logs" / f"cell{cell}.log", "w")
 
         def refuse(msg):
@@ -317,10 +664,13 @@ def main():
         rc, so, se, _ = run([a.bench, *pargs, *common, "--algo_method", "all",
                              "--print_kernel_info", "-i", "1", "-j", "0"], env=base_env)
         log.write(f"## discover rc={rc}\n{so}\n{se}\n")
-        ls = parse_listings(so)
+        ls, lprob = parse_listings_strict(so)
         m["n_solutions_listed"] = len(ls)
         if rc != 0:
             refuse(f"not run: discovery failed rc={rc} ({(se.strip().splitlines() or [''])[-1][:120]})")
+            continue
+        if lprob:
+            refuse(f"invalid: malformed discovery listing ({lprob[0]})")
             continue
         hits = [x for x in ls if ident(x["name"]) == ident(inc_name)]
         if not inc_name or not hits:
@@ -332,11 +682,16 @@ def main():
         m["inc_listings"] = len(hits)
         ii = min(x["index"] for x in hits)
         uids = {x["uid"] for x in hits if x["index"] == ii}
+        syms = {x["kernel"] for x in hits if x["index"] == ii}
         if len(uids) != 1 or "" in uids:
             refuse("invalid: incumbent UID missing or inconsistent")
             continue
-        arms = {"inc": {"index": ii, "name": inc_name, "uid": uids.pop()}}
-        m.update(inc_index=ii, inc_kernel=inc_name, inc_uid=arms["inc"]["uid"])
+        if len(syms) != 1 or not kernel_matches(next(iter(syms)), inc_name):
+            refuse("invalid: incumbent kernel symbol missing, inconsistent or not the solution's")
+            continue
+        arms = {"inc": {"index": ii, "name": inc_name, "uid": uids.pop(), "kernel": syms.pop()}}
+        m.update(inc_index=ii, inc_kernel=inc_name, inc_uid=arms["inc"]["uid"],
+                 inc_symbol=arms["inc"]["kernel"])
         used = {ii}
         for arm, want in edits:
             got = None
@@ -344,10 +699,12 @@ def main():
                 if ii + off in used:
                     continue
                 rc2, so2, _, _ = bench(ii + off, "--print_kernel_info", "-i", "1", "-j", "0")
-                kk = parse_listings(so2)
-                if (rc2 == 0 and len(kk) == 1 and kk[0]["index"] == ii + off
-                        and ident(kk[0]["name"]) == ident(want) and kk[0]["uid"]):
-                    got = {"index": ii + off, "name": want, "uid": kk[0]["uid"]}
+                kk, kprob = parse_listings_strict(so2)
+                if (rc2 == 0 and not kprob and len(kk) == 1 and kk[0]["index"] == ii + off
+                        and ident(kk[0]["name"]) == ident(want) and kk[0]["uid"]
+                        and kernel_matches(kk[0]["kernel"], want)):
+                    got = {"index": ii + off, "name": want, "uid": kk[0]["uid"],
+                           "kernel": kk[0]["kernel"]}
                     break
             if got is None:
                 m[f"{arm}_missing"] = f"expected edit not found at inc+1..inc+{max(2, len(edits))}"
@@ -355,7 +712,7 @@ def main():
             used.add(got["index"])
             arms[arm] = got
             m.update({f"{arm}_index": got["index"], f"{arm}_kernel": want,
-                      f"{arm}_uid": got["uid"]})
+                      f"{arm}_uid": got["uid"], f"{arm}_symbol": got["kernel"]})
         if len(arms) == 1 or (any(e == "sk3" for e, _ in edits) and "sk3" not in arms):
             refuse("invalid: an edit was not found by exact name")
             continue
@@ -368,24 +725,29 @@ def main():
             env = dict(base_env or os.environ, TENSILE_DB="0x200000")
             rc, so, se, _ = bench(rec["index"], "--print_kernel_info", "-i", "1", "-j", "0", env=env)
             log.write(f"## summary {arm} rc={rc}\n{so}\n{se}\n")
-            why = check_listing(rc, so, rec)
+            _, why = check_call(rc, so, rec, err=se, problem=problem)
             m[f"{arm}_probe_ok"] = int(not why)
             if why:
                 m[f"{arm}_probe_why"] = why
-            for k, v in parse_sk_summary(se).items():
-                m[f"{arm}_{k}"] = v
+            fields, sprob = parse_sk_summary_strict(se)
+            for k, v in fields.items():
+                if k != "kernel":
+                    m[f"{arm}_{k}"] = v
             m[f"{arm}_rc"] = rc
-            km = re.findall(r"LAUNCH SUMMARY\s+kernel='([^']+)'", se)
-            if len(km) == 1:
+            if fields["n_summaries"] == 1 and "kernel" in fields:
                 # the kernel the host actually launched for this index
-                # the kernel name omits the run-time dispatch tokens of the solution name
-                disp = re.compile(r"^(WGM\d+|WGMXCCGn?\d+|SU\d+|SUM\d+|SUS\d+|GSUC\d+|GSUWGMRR\d+)$")
-                kn = lambda n: "_".join(t for t in ident(n).split("_") if not disp.match(t))
-                m[f"{arm}_launched_ok"] = int(kn(km[0]) == kn(rec["name"]))
+                m[f"{arm}_launched"] = fields["kernel"]
+                m[f"{arm}_launched_ok"] = int(fields["kernel"] == rec["kernel"])
             if arm != "inc":
+                sprob = sprob + (summary_problems(fields) if fields["n_summaries"] == 1
+                                 else ["no launch summary"])
+                if fields.get("kernel") != rec["kernel"]:
+                    sprob.append("launched kernel is not the listed one")
+                m[f"{arm}_summary_ok"] = int(not sprob)
+                if sprob:
+                    m[f"{arm}_summary_why"] = "; ".join(sprob)[:300]
                 fin = _int(m.get(f"{arm}_final"))
-                m[f"{arm}_sk_ran"] = int(rc == 0 and not why and len(km) == 1
-                                         and m.get(f"{arm}_n_summaries") == 1
+                m[f"{arm}_sk_ran"] = int(rc == 0 and not why and not sprob
                                          and fin is not None and fin > 0
                                          and m.get(f"{arm}_dpOnly") in ("yes", "no"))
         # 3. validate: --verify_strict exits 2 when D fails its norm/allclose check.
@@ -400,17 +762,14 @@ def main():
                                   "--print_kernel_info", timeout=3600)
             log.write(f"## validate {arm} rc={rc}\n{so}\n{se}\n")
             m[f"{arm}_norm_error"] = parse_norm(so)
-            us, why = check_call(0 if rc in (0, 2) else rc, so, rec)
-            try:
-                finite = math.isfinite(float(m[f"{arm}_norm_error"]))
-            except ValueError:
-                finite = False
             if rc == 2:
                 m[f"{arm}_valid"] = "FAIL"
-            elif rc == 0 and us is not None and finite:
-                m[f"{arm}_valid"] = "pass"
-            else:
-                m[f"{arm}_valid"] = f"rc={rc}" if rc else f"invalid output ({why or 'norm'})"
+                continue
+            if rc != 0:
+                m[f"{arm}_valid"] = f"rc={rc}"
+                continue
+            _, why = check_call(rc, so, rec, err=se, problem=problem, validate=True)
+            m[f"{arm}_valid"] = "pass" if not why else f"invalid output ({why})"[:200]
         if a.no_time:
             m["status"] = "checked (see *_valid per arm)"
             log.close()
@@ -420,7 +779,7 @@ def main():
             continue
         # 4. time: size iters from a probe
         rc, so, se, _ = bench(ii, "-i", "20", "-j", "5", "--print_kernel_info")
-        us, why = check_call(rc, so, arms["inc"])
+        us, why = check_call(rc, so, arms["inc"], err=se, problem=problem)
         if us is None:
             log.write(f"## probe rc={rc} ({why})\n{so}\n{se}\n")
             refuse(f"not run: probe failed ({why})")
@@ -438,7 +797,7 @@ def main():
                 n_exp += 1
                 rc, so, se, _ = bench(arms[arm]["index"], "-i", str(iters),
                                       "-j", str(max(5, iters // 10)), "--print_kernel_info")
-                u, why = check_call(rc, so, arms[arm])
+                u, why = check_call(rc, so, arms[arm], err=se, problem=problem)
                 if u is None:
                     log.write(f"## time {arm} b{b} p{pos} rejected: {why}\n{so}\n{se}\n")
                     continue

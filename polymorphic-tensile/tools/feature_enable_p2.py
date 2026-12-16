@@ -666,7 +666,7 @@ def cmd_analyze(args):
                        edit_kernel=mm.get(f"{arm}_kernel", ""))
             for k in ("selected", "final", "tiles", "skTiles", "partials", "dpOnly",
                       "changedBy", "effective", "given", "required", "isDynamic",
-                      "n_summaries", "sk_ran", "probe_ok", "uid"):
+                      "n_summaries", "sk_ran", "probe_ok", "summary_ok", "uid"):
                 row[f"edit_{k}"] = mm.get(f"{arm}_{k}", "")
             row["inc_valid"] = vm.get("inc_valid", "not validated")
             row["edit_valid"] = vm.get(f"{arm}_valid", "not validated")
@@ -684,6 +684,7 @@ def cmd_analyze(args):
             fin, til = _int(row["edit_final"]), _int(row["edit_tiles"])
             ran = (mm.get(f"{arm}_rc", "") == "0" and row["edit_sk_ran"] == "1"
                    and row["edit_probe_ok"] == "1" and row["edit_n_summaries"] == "1"
+                   and row["edit_summary_ok"] == "1"
                    and fin is not None and fin > 0
                    and row["edit_dpOnly"] in ("yes", "no"))
             tiles_ok = til is not None and til == _int(fr.get("tiles"))
