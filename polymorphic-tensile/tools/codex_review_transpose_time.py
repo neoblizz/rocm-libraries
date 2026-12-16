@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_transpose_time.py b6ef2b61077 R57/square [--local ~/pt-data/codex-col-transpose]. No GPU."""
+"""Usage: codex_review_transpose_time.py 5f7fb92f5c8 R57/square [--local ARCHIVE] [--peer REV]. No GPU."""
 
 import argparse
 from collections import Counter
-from math import comb, isfinite
+from math import comb, expm1, isfinite, log1p
 from pathlib import Path
 import re
 from statistics import correlation, fmean, geometric_mean, median, stdev
@@ -195,6 +195,48 @@ def chronology(root):
           'strict round robin', all(left < right for left, right in zip(timings[:-1], timings[1:], strict=True)))
 
 
+def transfer(snapshot, square, peer):
+    from codex_review_ring import panel, replay
+    from codex_review_transfer import PINS, rates
+
+    plan = 'graph/codex/external-plan.csv'
+    require(peer.text(plan) == Snapshot('91115f46382').text(plan), 'forecast drift')
+    quoted = keyed([row for row in peer.csv(plan).values() if row['panel'] == 'square'
+                    and row['option'] == 'transpose' and row['reference'] == 'native'], 'cell')
+    require(len(quoted) == 9, 'original square roster')
+    summaries = keyed(snapshot.csv(SUMMARY).values(), 'cell', 'pair')
+    images, cells = panel(square, '0b9ed7ad655', True)
+    errors, zero, counts, identities = [], [], Counter(), set()
+    for name in CASES5:
+        pin, _, rows, columns, depth, _ = CASES[name]
+        item, cell = images[pin], cells[name]
+        replay(square, name, item, cell, True)
+        for new, old in [('A', 'A'), ('T', 'R')]:
+            fields, payload, _ = packet(name, new, item)
+            archived = cell['probes'][old]
+            require(archived['packet'] == payload.hex() and archived['binding'] == old + ' '.join(map(str, fields))[1:],
+                    (name, new, 'non-equivalent packet'))
+        identities.add((pin, SCOPED[pin], item['uid']))
+        row = quoted.pop((name,))
+        exact(row, arch='gfx1201', pin=pin, grid=fields[-2], source='tools/col_ring/panel.py:CELLS.' + name)
+        expected = rates(rows, columns, depth, pin, PINS[pin].instructions)['transpose']
+        price = 100 * expm1(expected)
+        require(abs(float(row['predicted_pct']) - price) < 5.1e-9, name)
+        measured = summaries[name, 'T/A']
+        exact(measured, timed_pair='T/A', locks=32)
+        observed, floor = (float(measured[key]) for key in ('median_pct', 'null_sd_pp'))
+        require(isfinite(observed) and observed > -100 and 0 < floor < float('inf'), name)
+        truth = log1p(observed / 100)
+        errors.append(abs(expected - truth))
+        zero.append(abs(truth))
+        counts.update(sign=price * observed > 0, floor=abs(price - observed) <= floor, pp=abs(price - observed) <= 1,
+                      zero_floor=abs(observed) <= floor, zero_pp=abs(observed) <= 1)
+        print(name, 'T/A only: peer/observed/null SD/absolute pp', round(price, 6), observed, floor,
+              round(abs(price - observed), 6))
+    require(len(identities) == 4 and len(quoted) == 4, 'matched identity support')
+    print('T/A diagnostic', dict(counts), 'median log vs zero', median(errors), median(zero))
+
+
 def audit(snapshot, square, root, folder):
     for base, head in [(SEALED, FIRST), (FIRST, snapshot.rev)]:
         subprocess.run(['git', 'merge-base', '--is-ancestor', base, head], check=True)
@@ -251,6 +293,10 @@ if __name__ == '__main__':
     parser.add_argument('revision')
     parser.add_argument('square', type=Path)
     parser.add_argument('--local', type=Path, help='also check original build and every acquisition commitment')
+    parser.add_argument('--peer', help='also compare five pre-existing transpose/native prices; never P')
     args = parser.parse_args()
     with TemporaryDirectory() as directory:
-        audit(Snapshot(args.revision), args.square, args.local, Path(directory))
+        current = Snapshot(args.revision)
+        audit(current, args.square, args.local, Path(directory))
+        if args.peer:
+            transfer(current, args.square, Snapshot(args.peer))

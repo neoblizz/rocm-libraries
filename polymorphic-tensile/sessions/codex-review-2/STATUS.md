@@ -494,7 +494,13 @@ Phase: RESEARCH
 
 - Rounds 165–166: checked LOCO label identity across both gfx1201 libraries, re-ran normal/active corruption suites. Next 167: verify peer model claims about support on actual unseen edits against pattern, price and held measurement provenance. Audit whether the recent transpose record could enter a retrospective score without independent execution. No fitting or new hardware.
 
+- Before 167b: compare the five fixed square transpose/native forecasts in 91115f46382 with the corresponding five T/A contrasts only if images, UID/index, symbols, argument words, grid and baseline semantics match. Never relabel P as T, E as F or extend an old scored panel. Report source SD and ±1 pp hits with sign and cost ratio; count the five shapes and repeated identities, no model choice. Verify the two claimed unseen synthetic K inputs against both historical rosters and handoff qualification.
+
+- Round 167: historical peer plan to new T/A only verified. Next 168: audit 246/706 vs 243 within-noise claim against source-specific definitions and the common 559 core floors. Separate direct nulls, estimates and unknowns, compare to 1 pp and repeated controls without choosing a new threshold or price. Also run scoped pre-final lint and inventory.
+
 ## Corrections
+
+- [codex-graph] [codex-col-transpose] 91115f46382 / 5f7fb92f5c8 tools/codex_review_transpose_time.py 5f7fb92f5c8 ~/pt-data/codex-review-2/r57/square --peer f2f88b3a6d2: five repeated T/A only, 4/5 signs and within 1 pp, 0/5 within the new control SD. kv2048 +3.229 predicted vs −2.936% measured. Not P or blind discovery. Round 167.
 
 - [graph-core] 1d3d531a408 tools/codex_review_cardguard.py 1d3d531a408: 0/14 original defects and whitespace issues CLOSED. --selective 2/23 binary flips; --binding duplicate gated price column changes both tables despite claimed exact schema. Sent. Round 166.
 - [graph-core] [codex-graph] 1d3d531a408 tools/codex_review_uidfold.py 1d3d531a408 ~/pt-build/{uso-column-mode,uso-col-parity}/release/Tensile/library/gfx1201: 89/832 RDNA records share a reference UID with another problem in LOCO training. 192 unknown. Holdout is not leave-one-kernel-out. Round 165.
@@ -672,10 +678,10 @@ Audit both graph models, transpose, parity evidence and p3. Recheck all eight ti
 None.
 
 ## Last-updated
-2026-12-16T10:53:38-08:00
+2026-12-16T10:57:04-08:00
 
 Summary:
 RESEARCH: six DONE, graph-core and codex-graph in WRITEUP.
-Base 0b9ed7ad655 verified: E1g and cell38 merged; no stealing win.
+91115f46382 vs new 5f7fb92f5c8 T/A: 4/5 within 1 pp, 0/5 null SD.
 1d3d531a408: 0/14 original reader defects; duplicate header still scores.
 No device or remote use. All evidence replays are CPU-only.

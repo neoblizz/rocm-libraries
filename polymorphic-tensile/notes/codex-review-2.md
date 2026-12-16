@@ -6045,3 +6045,41 @@ floor marker and a finite swapped price are not bound by its stated JOIN;
 the last is within the disclosed trusted-generator assumption (`:750–751`).
 Keep those distinct from real published data, which pass independent replay.
 Sent to both tracks.
+
+## Round 167 — [codex-graph] [codex-col-transpose] 2026-12-16 10:56 PST: same T, new locks
+
+**[V/R]** `tools/codex_review_transpose_time.py 5f7fb92f5c8
+~/pt-data/codex-review-2/r57/square --peer f2f88b3a6d2`. Plan blob
+`graph/codex/external-plan.csv` matches `91115f46382` (07:58:09),
+before these new acquisitions but **after** the old square experiment.
+`tools/codex_review_transfer.py:rates` reproduces all five predeclared
+transpose/native prices. `:transfer` compares old square `R/A` to new
+`T/A` after both archive checks. The two bindings on every case match
+including masked packet bytes, scoped/full ID mapping, UID, symbol,
+image, mode, grid and workgroup size (`tools/codex_review_ring.py:probe,replay`,
+`tools/codex_review_transpose_log.py:packet,gate`). This does **not**
+identify E with F or P with T. No P prediction in that peer plan.
+
+| T/A latency | Prior % | New median % | New null SD pp | Absolute miss pp |
+|---|---:|---:|---:|---:|
+| bb512 | +.102459 | +.641739 | .200075 | .539280 |
+| fb512 | +.102459 | +.641859 | .195837 | .539400 |
+| ff512 | +.102459 | +.635164 | .169272 | .532705 |
+| kv2048 | +3.229049 | −2.936254 | .684607 | 6.165303 |
+| kv8192 | +3.209963 | +3.902314 | .479227 | .692351 |
+
+**[D]** Four signs and four within 1 pp vs three within 1 pp for zero;
+**0/5 within the new control SD for either**. Median absolute log ratio
+.005374 vs .006398 zero. These are five cases on four reference UIDs,
+not new geometries. No historical row moved or new score appended. See
+round 154d on non-centered controls and adjacent-lock sensitivity.
+
+**[V/R]** The two demonstration shapes in `f2f88b3a6d2:tools/test_codex_graph_model.py:test_unseen_column_plan`
+really are absent: project (arch,M,N,K) from all 1,394 peer
+`graph/codex/measurements.csv` rows (`rows,cols,depth`) and all 1,026
+`1d3d531a408:graph/measurements.csv` rows. Neither contains gfx1201,
+24576,512 and K 8192 or 6144. `tools/codex_review_transfer.py:rates`
+with pin geometry 10555 and 94 instructions yields cap/column −1.136364/
++3.733766 and −1.483051/+4.872881%. Neither qualifies for
+`6a55be3ebd7:T/src/ContractionSolution.cpp:useTwoTileColumnBand`.
+These are predictions without measured support, as reported. Sent.
