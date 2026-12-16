@@ -444,7 +444,45 @@ Compared **732** normalized assembly files against panel. Only the same three
 symbols changed. Each adds exactly `s_mov_b32` to `sgprStrideA0I` (64/64/32 for
 indices 739/601/784) and to `sgprGlobalReadIncsA+0` (8192/8192/16384). The selected
 solution records match and the linked payloads differ. This is a private format,
-not an available hipBLASLt leading dimension. For the device replay, verify all 208
+not an available hipBLASLt leading dimension. For the device replay, verify all live
 argument bytes including inactive fields. To check for a transient after restoring
 A, report first versus later event sections after the two warmups; this is not
 a cold-cache test.
+
+### Strip implementation and exact device replay [V]
+
+* `client.cpp:copyStrips,Packing::host` implements the new storage map by copying
+  16-byte vectors on the device and D-element strips on the host. The poison and
+  full-buffer comparison in `Packing::upload` include the gaps. The ordinary
+  activation layout returns to `ldb=K`. Register a **different** private version
+  tag from panel, include D as well as Tm in the contract above, and retain the
+  same A extents. Neither version works with the other's data. No B copy or
+  special B producer is needed. `client.sh --strip` builds a separate client.
+* `paired.py:audit_launch` verifies live field names, offsets, displays and bytes;
+  `strip_replay.py:read_evidence,expected_packet` also compare the whole packet with
+  an independent construction after zeroing just A, B, D, C at 32, 40, 72, 80.
+  `TL/src/ContractionSolution.cpp:1242-1257` conditionally adds an ESM word. The
+  logs have 208 live bytes on 739 and 601 (ESM at 104); **204** on 784 (scaleA
+  at 104, batchOffsetB at 196). All three assemblies declare a 208-byte segment
+  (`strip/build_tmp/STRIP/assembly/*HyA0Bd*.s:249-256`, `*O1nEbg*.s:254-261`,
+  `*w0K2Jw*.s:254-261`). `replay.hpp:Arguments` zero-initializes the full array,
+  relocates the four pointers, and supplies the live length. The four padding
+  bytes on 784 are **not observed** in the debug log. This addresses the 02:20
+  review and was checked on all 160 prior launches before strip verification.
+* `panels.py:unbundle`, `strip_replay.py:artifacts,confirm`, `replay.hpp:Module,Arguments`:
+  unbundle the exact gfx1201 payloads from the audited bundles. Check SHA-256 of
+  the bytes supplied to `hipModuleLoadData`, full symbol, grid, block and argument
+  buffers before permitting replay. Use `hipExtModuleLaunchKernel` with the packed
+  argument buffer as in `TL/src/hip/HipSolutionAdapter.cpp:1398-1410,1452-1463`.
+  On and null share a function and argument array, off uses the same dense function
+  with the USO packet, panel and strip use that packet with their own functions.
+  This is a device comparison, **not** timing the API or a production dispatcher.
+* `replay.hpp:replay`, `client.cpp:timeSlot`, `paired.py:schedule`: within a lock
+  hold one working A, one B and one D. Before **every** GPU slot, even between
+  identical arms, copy the same byte count (whole packed extent including dense
+  tail slack) device-to-device from the appropriate prepared buffer to working A.
+  On the same stream run two warmup batches, then seven event sections. The
+  restore is outside the events; the measured per-call variant additionally
+  repacks A from dense into working A each iteration. The standalone and combined
+  copy tasks use 16 iterations/section on q128, 6 on the others. Each worker
+  must match the general-fill API outputs again before it can time anything.

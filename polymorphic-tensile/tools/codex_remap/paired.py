@@ -20,6 +20,7 @@ from pitch import leading_b
 
 
 ARMS = ('on', 'null', 'off', 'panel', 'pitch')
+STRIP_ARMS = ('on', 'null', 'off', 'panel', 'strip')
 MODES = ('integer', 'row', 'col', 'general')
 UIDS = {739: 366143595342083825, 601: 366143595458132998, 784: 366143595311864168}
 LAUNCHES = {'q128': 64, 'down128': 12, 'gate128': 12, 'gate512': 6}
@@ -27,29 +28,36 @@ FIELDS = ['case', 'stage', 'repeat', 'slot', 'arm', 'task', 'launches', 'gate',
           *(f'us{index}' for index in range(1, 8))]
 
 
-def chunks(name, stage):
-    return {'verify': 1, 'bench': 8 if name == 'q128' else 3, 'cost': 1}[stage]
+def chunks(name, stage, strip=False):
+    extended = name == 'q128' or (strip and name == 'gate128')
+    return {'verify': 1, 'bench': 8 if extended else 3, 'cost': 1}[stage]
 
 
-def schedule(name, stage, chunk):
-    assert 0 <= chunk < chunks(name, stage) and stage in ('bench', 'cost')
-    for offset in range(10):
-        repeat = 10 * chunk + offset + 1
+def schedule(name, stage, chunk, strip=False):
+    assert 0 <= chunk < chunks(name, stage, strip) and stage in ('bench', 'cost')
+    arms = STRIP_ARMS if strip else ARMS
+    count = 12 if strip and stage == 'cost' else 10
+    for offset in range(count):
+        repeat = count * chunk + offset + 1
         if stage == 'bench':
-            first = [(ARMS[(pos + offset // 2) % 5], 'gemm') for pos in (0, 1, 4, 2, 3)]
+            first = [(arms[(pos + offset // 2) % 5], 'gemm') for pos in (0, 1, 4, 2, 3)]
         else:
-            first = [('on', 'gemm'), ('off', 'gemm'), ('pitch', 'gemm'), ('pitch', 'packA'),
-                     ('pitch', 'packB'), ('pitch', 'withB'), ('pitch', 'withAB')]
+            if strip:
+                first = [('on', 'gemm'), ('null', 'gemm'), ('off', 'gemm'), ('strip', 'gemm'),
+                         ('strip', 'packA'), ('strip', 'withA')]
+            else:
+                first = [('on', 'gemm'), ('off', 'gemm'), ('pitch', 'gemm'), ('pitch', 'packA'),
+                         ('pitch', 'packB'), ('pitch', 'withB'), ('pitch', 'withAB')]
             rotation = offset // 2
             first = first[rotation:] + first[:rotation]
         if offset % 2:
             first.reverse()
         order = first + first[::-1]
         if stage == 'cost':
-            order.append(('pitch', 'host'))
+            order.append((arms[-1], 'host'))
         for slot, (arm, task) in enumerate(order, 1):
             long_copy = 16 if name == 'q128' else 6
-            launches = {'packA': long_copy, 'packB': 128, 'withAB': long_copy,
+            launches = {'packA': long_copy, 'packB': 128, 'withA': long_copy, 'withAB': long_copy,
                         'host': 1}.get(task, LAUNCHES[name])
             yield repeat, slot, arm, task, launches
 
@@ -72,7 +80,7 @@ def command(stage, arm, case, folder):
     return cmd
 
 
-def audit(log, case, arm, symbol):
+def audit(log, case, arm, symbol, packets=None):
     count = 2 * len(MODES)
     config, = re.findall(r'^CONFIG (.+)$', log, re.M)
     fields = dict(pair.split('=') for pair in config.split())
@@ -80,7 +88,7 @@ def audit(log, case, arm, symbol):
     assert int(fields['uid']) == UIDS[case.index] and int(fields['uso']) == (arm not in ('on', 'null'))
     assert int(fields['ldb']) == expected(case, arm)['strideB1']
     assert arm == 'pitch' or int(fields['heuristic']) == case.index
-    root = PANEL if arm in ('panel', 'pitch') else DENSE
+    root = BUILD / 'strip' if arm == 'strip' else PANEL if arm in ('panel', 'pitch') else DENSE
     library = root / 'library/gfx1201'
     bundle, = library.glob('*SAB*.co')
     objects = re.findall(r'^loaded code object (.+)$', log, re.M)
@@ -88,7 +96,7 @@ def audit(log, case, arm, symbol):
     launches = re.split(r'^Kernel ', log, flags=re.M)[1:]
     assert len(launches) == count, 'wrong launch count'
     for launch in launches:
-        actual = audit_launch(launch, case, arm, symbol)
+        actual = audit_launch(launch, case, arm, symbol, packets)
     checks = re.findall(r'^CHECK mode=(\w+) mismatches=(\d+) trial=(\d+)$', log, re.M)
     assert [(mode, int(trial)) for mode, _, trial in checks] == [(mode, trial) for mode in MODES for trial in range(2)]
     results = {mode: [int(bad) for tag, bad, _ in checks if tag == mode] for mode in MODES}
@@ -96,7 +104,7 @@ def audit(log, case, arm, symbol):
             'symbol_sha256': hashlib.sha256(symbol.encode()).hexdigest()}
 
 
-def audit_launch(launch, case, arm, symbol):
+def audit_launch(launch, case, arm, symbol, packets=None):
     args = expected(case, arm)
     threads = 512 if case.height == 256 else 128
     groups = args['numWorkGroups']
@@ -104,34 +112,43 @@ def audit_launch(launch, case, arm, symbol):
     assert launch.splitlines()[:2] == [symbol, geometry], 'wrong symbol or physical grid'
     offsets = ('gemm_count', 'internalArgs', 'internalArgs1', 'numWorkGroups', 'size_0', 'size_1', 'size_2',
                'size_3', 'a', 'b', 'strideA1', 'strideA2', 'strideB1', 'strideB2', 'alpha', 'beta', 'd', 'c',
-               'strideD1', 'strideD2', 'strideC1', 'strideC2')
+               'strideD1', 'strideD2', 'strideC1', 'strideC2',
+               *(('ESMRuntimeSupported',) if case.index != 784 else ()), 'scaleA', 'scaleB',
+               'scaleC', 'scaleD', 'scaleAlphaVec', 'bias', 'bias_type', 'strideBias', 'activation_0',
+               'activation_1', 'activationType', 'batchOffsetD', 'batchOffsetC', 'batchOffsetA', 'batchOffsetB')
     raw = re.findall(r'^\[(\d+)\.\.(\d+)\] (\w+): ((?:[\da-fA-F]{2} )+)\(([^)]+)\)', launch, re.M)
     actual = {}
     offset = 0
-    for key, (first, last, field, data, display) in zip(offsets, raw[:len(offsets)], strict=True):
+    packet = bytearray()
+    for key, (first, last, field, data, display) in zip(offsets, raw, strict=True):
         pointer = key in ('a', 'b', 'c', 'd')
-        width = 8 if pointer else 4
+        width = 8 if pointer or key == 'bias' or key.startswith(('scale', 'batchOffset')) else 4
         assert field == key and int(first) == offset and int(last) == offset + width - 1
         offset += width
         payload = bytes.fromhex(data)
         assert len(payload) == width
+        packet.extend(bytes(width) if pointer else payload)
         if pointer:
             value = int.from_bytes(payload, 'little')
             assert value == int(display, 16) and value and value % 8192 == 0
         else:
             value = int(display)
-            encoding = '<f' if key in ('alpha', 'beta') else '<I'
+            encoding = '<f' if key in ('alpha', 'beta') else '<Q' if width == 8 else '<I'
             assert payload == struct.pack(encoding, value) and value == args.get(key, 0), key
         actual[key] = value
     assert actual['c'] == actual['d'] and len({actual['a'], actual['b'], actual['d']}) == 3
+    assert len(packet) == (204 if case.index == 784 else 208)
+    if packets is not None:
+        packets.append(bytes(packet))
     return {key: actual[key] for key in args}
 
 
-def validate_gate(case, gate):
-    assert set(gate['arms']) == set(ARMS) and re.fullmatch('[a-f0-9]{64}', gate['build'])
+def validate_gate(case, gate, arms=ARMS):
+    assert set(gate['arms']) == set(arms) and re.fullmatch('[a-f0-9]{64}', gate['build'])
     for arm, info in gate['arms'].items():
         config = info['config']
         assert config['arm'] == arm and int(config['solution']) == case.index and int(config['uid']) == UIDS[case.index]
+        assert arm == 'pitch' or int(config['heuristic']) == case.index
         assert int(config['uso']) == (arm not in ('on', 'null')) and config['gpu'].startswith('gfx1201')
         assert info['args'] == expected(case, arm) and int(config['ldb']) == info['args']['strideB1']
         assert info['symbol_sha256'].startswith(case.symbol_hash)
@@ -190,8 +207,8 @@ def timing_file(folder, stage, chunk):
     return folder / f'{stage}-{chunk}.csv'
 
 
-def read_chunk(rows, name, stage, chunk, gate):
-    for row, spec in zip(rows, schedule(name, stage, chunk), strict=True):
+def read_chunk(rows, name, stage, chunk, gate, strip=False):
+    for row, spec in zip(rows, schedule(name, stage, chunk, strip), strict=True):
         repeat, slot, arm, task, launches = spec
         prefix = (name, stage, repeat, slot, arm, task, launches, gate_id(gate))
         assert tuple(row) == tuple(FIELDS) and tuple(row.values())[:8] == tuple(map(str, prefix)), spec

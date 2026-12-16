@@ -1,4 +1,4 @@
-// Usage: run.sh verify|bench or paired.sh verify|bench|cost (private layouts only).
+// Usage: run.sh verify|bench or {paired,strip}.sh verify|bench|cost (private layouts only).
 #include <hip/hip_runtime.h>
 #include <hipblaslt/hipblaslt-ext.hpp>
 #include <hipblaslt/hipblaslt.h>
@@ -68,11 +68,45 @@ static bool different(Half left, Half right)
     return std::memcmp(&left, &right, sizeof(Half)) != 0;
 }
 
+static std::vector<std::array<int, 9>> fillInputs(const std::string& mode, int rows, int tokens,
+                                                   int depth, std::vector<Half>& weights,
+                                                   std::vector<Half>& activations)
+{
+    std::vector<std::array<int, 9>> partial(rows);
+    for(int row = 0; row < rows; ++row)
+        for(int inner = 0; inner < depth; ++inner)
+        {
+            Half value = sample(mode == "row" ? 0 : row, inner, 0xa5a5a5a5);
+            if(mode == "integer")
+            {
+                int sign = value < 0 ? -1 : 1;
+                partial[row][inner % 9] += sign;
+                value = Half(sign);
+            }
+            weights[size_t(row) * depth + inner] = value;
+        }
+    for(int column = 0; column < tokens; ++column)
+        for(int inner = 0; inner < depth; ++inner)
+            activations[size_t(column) * depth + inner] = mode == "integer"
+                ? Half((column >> (inner % 9)) & 1 ? 1 : -1)
+                : sample(mode == "col" ? 0 : column, inner, 0x5a5a5a5a);
+    return partial;
+}
+
 static __global__ void copyPanels(const uint4* source, uint4* destination, unsigned int width,
                                   unsigned int pitch)
 {
     unsigned int offset = blockIdx.x * blockDim.x + threadIdx.x;
     destination[blockIdx.y * pitch + offset] = source[blockIdx.y * width + offset];
+}
+
+static __global__ void copyStrips(const uint4* source, uint4* destination, unsigned int height,
+                                  unsigned int rowPitch, unsigned int step, unsigned int panelPitch)
+{
+    const unsigned int offset = blockIdx.x * blockDim.x + threadIdx.x;
+    const unsigned int row = blockIdx.z * height + offset / step;
+    destination[blockIdx.z * panelPitch + blockIdx.y * height * step + offset]
+        = source[row * rowPitch + blockIdx.y * step + offset % step];
 }
 
 struct Packing
@@ -81,14 +115,29 @@ struct Packing
     size_t width, padding;
     Buffer& dense;
     Buffer& packed;
+    size_t height = 0, unroll = 0;
 
     size_t extent() const { return panels * width + (panels - 1) * padding; }
 
     void host(const Half* source, Half* destination) const
     {
         for(int panel = 0; panel < panels; ++panel)
-            std::memcpy(destination + panel * (width + padding), source + panel * width,
-                        width * sizeof(Half));
+        {
+            auto* output = destination + panel * (width + padding);
+            const auto* input = source + panel * width;
+            if(!unroll)
+            {
+                std::memcpy(output, input, width * sizeof(Half));
+                continue;
+            }
+            const size_t depth = width / height;
+            for(size_t inner = 0; inner < depth; inner += unroll)
+                for(size_t row = 0; row < height; ++row)
+                {
+                    std::memcpy(output, input + row * depth + inner, unroll * sizeof(Half));
+                    output += unroll;
+                }
+        }
     }
 
     void device(hipStream_t stream) const
@@ -96,9 +145,19 @@ struct Packing
         constexpr int vectors = 256;
         constexpr int elements = sizeof(uint4) / sizeof(Half);
         require(width % (vectors * elements) == 0 && padding % elements == 0, "invalid copy shape");
-        copyPanels<<<dim3(width / (vectors * elements), panels), vectors, 0, stream>>>(
-            reinterpret_cast<const uint4*>(dense.data), reinterpret_cast<uint4*>(packed.data),
-            width / elements, (width + padding) / elements);
+        const auto* input = reinterpret_cast<const uint4*>(dense.data);
+        auto* output = reinterpret_cast<uint4*>(packed.data);
+        if(unroll)
+        {
+            require(height && width % (height * unroll) == 0 && unroll % elements == 0
+                        && height * unroll % (vectors * elements) == 0, "invalid strip shape");
+            dim3 grid(height * unroll / (vectors * elements), width / (height * unroll), panels);
+            copyStrips<<<grid, vectors, 0, stream>>>(input, output, height, width / height / elements,
+                                                   unroll / elements, (width + padding) / elements);
+        }
+        else
+            copyPanels<<<dim3(width / (vectors * elements), panels), vectors, 0, stream>>>(
+                input, output, width / elements, (width + padding) / elements);
         check(hipGetLastError());
     }
 
@@ -123,6 +182,29 @@ struct Packing
         }
     }
 };
+
+template <typename Batch>
+static void timeSlot(const std::array<hipEvent_t, 8>& events, hipStream_t stream, int iterations,
+                     const std::string& label, Batch batch)
+{
+    batch();
+    batch();
+    check(hipEventRecord(events.front(), stream));
+    for(size_t section = 1; section < events.size(); ++section)
+    {
+        batch();
+        check(hipEventRecord(events[section], stream));
+    }
+    check(hipEventSynchronize(events.back()));
+    std::cout << "TIME " << label << ' ' << iterations;
+    for(size_t section = 1; section < events.size(); ++section)
+    {
+        float elapsed;
+        check(hipEventElapsedTime(&elapsed, events[section - 1], events[section]));
+        std::cout << ' ' << 1000.0 * elapsed / iterations;
+    }
+    std::cout << std::endl;
+}
 
 template <typename Launch>
 static void pairedTimes(hipStream_t stream, Launch launch, const Packing& weights,
@@ -167,27 +249,15 @@ static void pairedTimes(hipStream_t stream, Launch launch, const Packing& weight
                     launch();
             }
         };
-        batch();
-        batch();
-        check(hipEventRecord(events.front(), stream));
-        for(size_t section = 1; section < events.size(); ++section)
-        {
-            batch();
-            check(hipEventRecord(events[section], stream));
-        }
-        check(hipEventSynchronize(events.back()));
-        std::cout << "TIME " << task << ' ' << iterations;
-        for(size_t section = 1; section < events.size(); ++section)
-        {
-            float elapsed;
-            check(hipEventElapsedTime(&elapsed, events[section - 1], events[section]));
-            std::cout << ' ' << 1000.0 * elapsed / iterations;
-        }
-        std::cout << std::endl;
+        timeSlot(events, stream, iterations, task, batch);
     }
     for(auto event : events)
         check(hipEventDestroy(event));
 }
+
+#ifdef REMAP_STRIP
+#include "replay.hpp"
+#endif
 
 static int run(int argc, char** argv)
 {
@@ -197,12 +267,11 @@ static int run(int argc, char** argv)
     const int rows = std::stoi(argv[3]), tokens = std::stoi(argv[4]), depth = std::stoi(argv[5]);
     const int height = std::stoi(argv[6]), index = std::stoi(argv[7]), gap = std::stoi(argv[8]);
     const bool pitch = paired && arm == "pitch";
-    const bool panel = arm == "panel" || pitch;
+    const bool strip = paired && arm == "strip" && action == "verify";
+    const bool panel = arm == "panel" || pitch || strip;
     const bool stagger = arm == "on" || (paired && arm == "null");
     const bool verify = action == "verify";
-    const int leadingB = paired ? std::stoi(argv[12]) : depth;
-    require(panel || arm == "off" || stagger, "unknown arm");
-    require(verify || action == "bench" || (paired && action == "cost"), "unknown action");
+    const int leadingB = paired && action != "replay" ? std::stoi(argv[12]) : depth;
     require(gap == 256 && leadingB == depth + (pitch ? 128 : 0)
                 && ((rows == 4096 && tokens == 128 && (depth == 4096 || depth == 14336)
                       && index == 739 && height == 64)
@@ -210,10 +279,6 @@ static int run(int argc, char** argv)
                         && ((tokens == 128 && index == 601 && height == 64)
                             || (tokens == 512 && index == 784 && height == 256)))),
             "unsupported panel geometry");
-    const char* library = std::getenv("HIPBLASLT_TENSILE_LIBPATH");
-    require(library && std::string(library).ends_with(panel ? "/panel/library/gfx1201" : "/release/Tensile/library/gfx1201"),
-            "layout does not match library");
-
     hipDeviceProp_t props;
     check(hipGetDeviceProperties(&props, 0));
     int runtime = 0, driver = 0;
@@ -226,6 +291,21 @@ static int run(int argc, char** argv)
             "unexpected GPU: " + std::string(props.gcnArchName) + " units=" + std::to_string(units));
     hipStream_t stream;
     check(hipStreamCreate(&stream));
+    const size_t unroll = height == 256 ? 32 : 64;
+#ifdef REMAP_STRIP
+    if(action == "replay" && paired)
+    {
+        replay(stream, arm, rows, tokens, depth, height, unroll, symbol, argv[10], argv[11], argv[12]);
+        check(hipStreamDestroy(stream));
+        return 0;
+    }
+#endif
+    require(panel || arm == "off" || stagger, "unknown arm");
+    require(verify || action == "bench" || (paired && action == "cost"), "unknown action");
+    const char* library = std::getenv("HIPBLASLT_TENSILE_LIBPATH");
+    const char* suffix = strip ? "/strip/library/gfx1201"
+                               : panel ? "/panel/library/gfx1201" : "/release/Tensile/library/gfx1201";
+    require(library && std::string(library).ends_with(suffix), "layout does not match library");
     hipblasLtHandle_t handle;
     check(hipblasLtCreate(&handle));
     hipblasLtMatrixLayout_t weights, activations, output;
@@ -278,7 +358,8 @@ static int run(int argc, char** argv)
     std::vector<Half> hostA(size_t(rows) * depth), hostB(size_t(tokens) * depth), hostD(outputSize);
     Buffer deviceA(weightSize), deviceB(hostB.size() + (tokens - 1) * padding), deviceD(outputSize);
     Buffer denseA(hostA.size()), denseB(hostB.size());
-    const Packing packA{rows / height, size_t(height) * depth, padding, denseA, deviceA};
+    const Packing packA{rows / height, size_t(height) * depth, padding, denseA, deviceA,
+                        size_t(height), strip ? unroll : 0};
     const Packing packB{tokens, size_t(depth), padding, denseB, deviceB};
     auto launch = [&] {
         check(hipblasLtMatmul(handle, operation, &alpha, deviceA.data, weights, deviceB.data,
@@ -297,27 +378,7 @@ static int run(int argc, char** argv)
     {
         if(!verify && mode != "general")
             continue;
-        std::vector<std::array<int, 9>> partial(rows);
-        for(int row = 0; row < rows; ++row)
-        {
-            size_t base = size_t(row) * depth;
-            for(int inner = 0; inner < depth; ++inner)
-            {
-                Half value = sample(mode == "row" ? 0 : row, inner, 0xa5a5a5a5);
-                if(mode == "integer")
-                {
-                    int sign = value < 0 ? -1 : 1;
-                    partial[row][inner % 9] += sign;
-                    value = Half(sign);
-                }
-                hostA[base + inner] = value;
-            }
-        }
-        for(int column = 0; column < tokens; ++column)
-            for(int inner = 0; inner < depth; ++inner)
-                hostB[size_t(column) * depth + inner] = mode == "integer"
-                    ? Half((column >> (inner % 9)) & 1 ? 1 : -1)
-                    : sample(mode == "col" ? 0 : column, inner, 0x5a5a5a5a);
+        auto partial = fillInputs(mode, rows, tokens, depth, hostA, hostB);
         packA.upload(hostA, panel, verify, stream);
         packB.upload(hostB, pitch, verify, stream);
         if(!verify)
