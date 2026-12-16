@@ -1,0 +1,57 @@
+{
+ "schema": "polymorphic-tensile/graph-v2-pattern/1",
+ "id": "graph-core-uso-preference-reset",
+ "kind": "correctness",
+ "label": "USO preference returns to -1 -> restore the setProblem USO mode",
+ "trigger": {
+  "edit": null,
+  "event": "a C++ USO preference returns to -1 after setProblem chose a mode",
+  "node_ids": [
+   "USO"
+  ],
+  "edge_ids": []
+ },
+ "requirement": [
+  "any"
+ ],
+ "compensation": {
+  "edit": null,
+  "rule": "restore the USO mode setProblem selected",
+  "node_ids": [
+   "USO",
+   "ROW_UNIFORM",
+   "COL_UNIFORM"
+  ],
+  "edge_ids": []
+ },
+ "needs": [],
+ "unpriced": true,
+ "expected_recovery": {
+  "sign": "0 (correctness: the requested uniformity is honoured)",
+  "magnitude": "none",
+  "regime": {
+   "unconditional": true
+  }
+ },
+ "costs": {
+  "host": "one field restore"
+ },
+ "handoff": {
+  "status": "in polymorphic-tensile, not in develop",
+  "commits": [
+   "6cc68261afc"
+  ],
+  "patch_series": null,
+  "note": null,
+  "gaps": [
+   "no branch",
+   "no handoff note"
+  ]
+ },
+ "derived_from": [
+  "6cc68261afc (fix(hipblaslt): restore the setProblem USO mode when a C++ preference returns to -1)"
+ ],
+ "measured_recovery": [],
+ "measured_recovery_use": "reported only; pattern_lookup ranks by the graph's own prediction on the cell",
+ "generated_by": "tools/graph_core_patterns.py"
+}

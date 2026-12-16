@@ -615,6 +615,35 @@ def src_remap_costs(sink, kt):
                  "per-call conversion lost to both controls in all 48 blocks", **kc)
 
 
+def src_remap_combined(sink, kt):
+    """notes/codex-remap-r2.md:355-363: pitch with per-call B (+B) and A+B (+AB) conversion AND
+    GEMM in one stream vs stagger on.  Five of seven rotations and no separate A/A: the primary
+    parity intervals do not apply, so the eight rows are LEDGERED, never scored."""
+    path = "notes/codex-remap-r2.md"
+    for ln, line in enumerate(open(P(path)).read().splitlines(), 1):
+        m = re.match(r"\|(q128|down128|gate128|gate512)\|[^|]+\|[^|]+\|[^|]+\|[^|]+\|[^|]+\|"
+                     r"[^|]+\|([+\-\u2212][\d.]+) / ([+\-\u2212][\d.]+)\|$", line.strip())
+        if not m:
+            continue
+        case = m.group(1)
+        shape, tok, sol, kc = _remap_kc(kt, case)
+        K, nout = LLM[shape]
+        for arm, val, extra in (("B", m.group(2), ""), ("AB", m.group(3), ";set(prepacked=0)")):
+            sink.add(case="layout_remap", edit_id=f"remap_pitch_percall{arm}",
+                     edit=f"add_node(USO,mode=1);add_node(PanelPitchA);add_node(PanelPitchB)"
+                          f"{extra}", base_edit="", dtype="f16", shape=shape, M=nout, N=tok,
+                     K=K, selection="pinned", solution=sol,
+                     meas_pct=float(val.replace("\u2212", "-")), noise_pct="",
+                     noise_kind="none (no A/A for the combined path)", n="5 of 7 rotations",
+                     base_us="", base_ref="stagger on", coverage="5 of 7 rotations, no A/A",
+                     valid="unvalidated",
+                     exclude="combined per-call conversion + GEMM path without A/A "
+                             "(notes/codex-remap-r2.md:355-356); per-call B conversion is not "
+                             "modeled: ledgered, unscored",
+                     tags=["remap_round=pitch-costs", f"per_call_pack({arm})"],
+                     source=f"{path}:{ln}", note="+B/+AB paired median vs on", **kc)
+
+
 def src_remap_blocks(sink, kt, rel, arms, round_tag, note):
     """codex-remap r2/strip: median over blocks of 100*(test/ref-1), arm value per block =
     mean of its two slot medians, slot median = median of the seven sub-means
@@ -653,7 +682,10 @@ def src_remap_blocks(sink, kt, rel, arms, round_tag, note):
                      tags=[f"remap_round={round_tag}", "prepacked",
                            f"null_median={med(nulls):+.3f}"] +
                      (["null_failed: no parity credit (notes/codex-remap-r2.md:14,628)"]
-                      if round_tag == "strip" and case == "q128" else []),
+                      if round_tag == "strip" and case == "q128" else []) +
+                     (["null_failed: no parity credit (null/on [-1.37,+0.49], "
+                       "notes/codex-remap-r2.md:307)"]
+                      if round_tag == "r2" and case == "q128" else []),
                      source=refs(rel, idx[case]), note=note, **kc)
 
 
@@ -669,6 +701,30 @@ def _dt(code):
         return DT_ENUM[int(code)]
     except (ValueError, KeyError, TypeError):
         return None
+
+
+DTYPE_MIXED = {13: (11, 12), 14: (12, 11), 17: (15, 16), 18: (16, 15)}   # code -> (A, B)
+
+
+def _dt_abd(f):
+    """(A, B, D) types of a frozen-plan row as feature_enable_p2.py:1703-1715 resolves them:
+    blank A/B fall back to pt_DataType and a mixed 8-bit code names BOTH inputs (13 = fp8 A
+    with bf8 B), so B is not a copy of A."""
+    def code(x):
+        try:
+            return int(x)
+        except (TypeError, ValueError):
+            return None
+    dt = code(f.get("pt_DataType"))
+    ca = code(f.get("pt_DataTypeA"))
+    cb = code(f.get("pt_DataTypeB"))
+    ca = dt if ca is None else ca
+    cb = dt if cb is None else cb
+    if ca in DTYPE_MIXED:
+        ca, cb = DTYPE_MIXED[ca]
+    da, db = _dt(ca), _dt(cb)
+    dd = _dt(f.get("pt_DestDataType")) or da
+    return da, db or da, dd
 
 
 def src_streamk(sink):
@@ -688,9 +744,7 @@ def src_streamk(sink):
             mism = [k for k in ("M", "N", "B", "K", "file", "solution") if f[k] != r[k]]
             if mism:
                 raise ValueError(f"{rel}:{i + 2} does not match {frel}:{fi + 2} on {mism}")
-            da = _dt(f["pt_DataTypeA"]) or _dt(f["pt_DataType"])
-            db = _dt(f["pt_DataTypeB"]) or da
-            dd = _dt(f["pt_DestDataType"]) or da
+            da, db, dd = _dt_abd(f)
             ta = "N" if "_Ailk_" in r["inc_kernel"] else "T"
             tb = "T" if "_Bjlk_" in r["inc_kernel"] else "N"
             valid = "yes" if r["edit_valid"] == "pass" and r["inc_valid"] == "pass" else \
@@ -740,7 +794,9 @@ def src_streamk_p3(sink):
         if not os.path.exists(P(rel)):
             continue
         frozen = {r["cell"]: (i, r) for i, r in enumerate(read(frel))}
-        for i, r in enumerate(read(rel)):
+        mrows = read(rel)
+        q_row = {r["cell"]: (i, r) for i, r in enumerate(mrows) if r.get("arm") == "sk4"}
+        for i, r in enumerate(mrows):
             if not r.get("arm") or r.get("meas_delta_mean") in ("", None):
                 continue
             fi, f = frozen[r["cell"]]
@@ -748,9 +804,7 @@ def src_streamk_p3(sink):
             if mism:
                 raise ValueError(f"{rel}:{i + 2} does not match {frel}:{fi + 2} on {mism}")
             pk = gc.parse_kernel_name(r["inc_kernel"])
-            da = _dt(f["pt_DataTypeA"]) or _dt(f["pt_DataType"])
-            db = _dt(f["pt_DataTypeB"]) or da
-            dd = _dt(f["pt_DestDataType"]) or da
+            da, db, dd = _dt_abd(f)
             T = int(f["tiles"])
             if r["arm"] == "sk3":
                 edit = "add_node(StreamK)"
@@ -774,26 +828,47 @@ def src_streamk_p3(sink):
                           GSU_inc=r["gsu_eff"], valid=valid, exclude=hold,
                           base_us=r["inc_mean_us"], coverage=r["blocks"],
                           source=ref(rel, i) + "; " + ref(frel, fi))
+            planned = {"sk3": f["sk_grid"], "sk4": f["sk4_dyn_grid"],
+                       "sk4_ws": f["sk4_ws_dyn_grid"]}[r["arm"]]
             tags = ["phase=P3", f"arm={r['arm']}", f"verdict={r['verdict']}",
-                    f"planned_grid={f['sk_grid']}", f"final_grid={r['edit_final']}"]
+                    f"planned_grid={planned}", f"final_grid={r['edit_final']}",
+                    f"guard_floor_pct={round(100 * float(r['guard_floor']), 3)}"
+                    if r.get("guard_floor") else "guard_floor_pct="]
+            if str(planned) != str(r["edit_final"]):
+                tags.append("intent_miss: launched grid differs from the plan")
             sink.add(case="streamk", edit_id=f"p3_{r['arm']}", edit=edit, base_edit="",
                      meas_pct=round(100 * float(r["meas_delta_mean"]), 3),
+                     meas_min_pct=round(100 * float(r["meas_delta_mincall"]), 3)
+                     if r.get("meas_delta_mincall") else "",
                      noise_pct=round(100 * float(r["floor_used"]), 3),
                      noise_kind="measured A/A floor (max of 1% and the A/A spread)",
                      n=r.get("n_edit", ""), base_ref="incumbent", tags=tags,
-                     note="notes/feature-enable.md section 12 (phase 3)", **common)
+                     note="notes/feature-enable.md section 12 (phase 3); noise = floor_used, "
+                          "the verdict floor; guard_floor tagged separately", **common)
             if r["arm"] == "sk4_ws" and r.get("ws_vs_q_mean"):
+                qi, q = q_row.get(r["cell"], (None, None))
+                q_ok = (q is not None and q["edit_final"] == r["edit_final"]
+                        and q["edit_valid"] == "pass")
                 q_items = int(f["sk4_dyn_items"])
+                sq = dict(common, base_us=q["edit_mean_us"] if q_ok else "",
+                          source=f"{ref(rel, qi) if q is not None else 'Q row missing'} (Q); "
+                                 f"{ref(rel, i)} (S); {ref(frel, fi)}")
                 sink.add(case="work_stealing", edit_id="p3_SQ",
                          edit="add_node(WorkQueueStealing)",
                          base_edit=(f"add_node(StreamK,WA=queue,grid={r['edit_final']},"
                                     f"parts={max(1, q_items // T)})"),
                          meas_pct=round(100 * float(r["ws_vs_q_mean"]), 3),
+                         meas_min_pct=round(100 * float(r["ws_vs_q_mincall"]), 3)
+                         if r.get("ws_vs_q_mincall") else "",
                          noise_pct=round(100 * float(r["ws_vs_q_floor"]), 3),
                          noise_kind="measured S/Q floor", n=r.get("n_edit", ""),
-                         base_ref="queue arm sk4 (S/Q)",
-                         tags=tags + [f"sq_verdict={r['ws_vs_q_verdict']}"],
-                         note="notes/feature-enable.md section 12 (S/Q)", **common)
+                         base_ref="queue arm Q (sk4, same grid) -- ledger only",
+                         tags=tags + [f"sq_verdict={r['ws_vs_q_verdict']}",
+                                      f"anchor_A_us={r['inc_mean_us']}"] +
+                         ([] if q_ok else ["Q_unmatched: no valid sk4 row at this grid"]),
+                         note="notes/feature-enable.md section 12 (S/Q); base_us = measured Q "
+                              "(ledger); a forecast composes S/Q from A, never from observed Q",
+                         **{k: v for k, v in sq.items()})
 
 
 WS_TYPES = {"f8_fnuz_r": "fp8", "bf8_fnuz_r": "bf8", "f8_r": "fp8", "bf8_r": "bf8",
@@ -808,6 +883,7 @@ def src_ws(sink):
     rel = "data/codex_ws_measured.csv"
     prel = "data/codex_ws_plan.json"
     plan = json.load(open(P(prel)))
+    a_time = {r["cell"]: r["base_us"] for r in read(rel) if r["pair"] == "QA"}
     for i, r in enumerate(read(rel)):
         cell = plan[r["cell"]]
         args, arms = cell["args"], cell["arms"]            # JSON lists/dicts (no eval)
@@ -840,6 +916,8 @@ def src_ws(sink):
             tags.append("frozen_forecast_intent_only: planned G=304 at occupancy 1, ran G=912")
         else:
             tags.append(f"frozen_pred={r['predicted_pct']}")
+        if pair == "SQ":
+            tags.append(f"anchor_A_us={a_time.get(r['cell'], '')}")
         sink.add(case="work_stealing" if pair != "QA" else "streamk", edit_id=f"ws_{pair}",
                  edit=edit, base_edit=base, arch="gfx942", dtype=da,
                  dtypeB=db if db != da else "", bpe_d=gc.BPE[dd], transA=ta, transB=tb,
@@ -955,7 +1033,7 @@ def src_e2(sink, kt):
         tr = r["transpose"]
         sink.add(case="su_removal", edit_id="e2_su0", edit=E_SU0, base_edit="", dtype=dt,
                  transA=tr[0], transB=tr[1], shape=r["group"], M=r["M"], N=r["N"], K=r["K"],
-                 selection="heuristic", solution="", MT0=mt0, MT1=mt1, DU=du,
+                 selection="heuristic", solution="", MT0=mt0, MT1=mt1, DU=du, bpe_d=bpe_d,
                  SU=r["effective_SU"], SU_eff_override=r["effective_SU"], shift=0,
                  mapping=mapping, meas_pct=r["delta_pct"], noise_pct=4.35,
                  n=f"{r['n_base']}+{r['n_su0']}", base_us=r["base_us"],
@@ -1179,8 +1257,10 @@ def src_codex_col_parity(sink, kt):
                  tags=tg + [f"frozen_pred={rc_pred}"], **common)
         sink.add(case="codegen_kring", edit_id="ccp_RA", edit=f"{E_USO2};add_node(KRing)",
                  base_edit="", meas_pct=ra, noise_pct=ra_sd, base_us=a_us,
-                 base_ref="A (incumbent, stagger on)", tags=tg + [f"frozen_pred={ra_pred}"],
-                 **dict(common, noise_kind="source R/A block SD"))
+                 base_ref="A (incumbent, stagger on)",
+                 tags=tg + [f"frozen_pred={ra_pred}", f"na_sd_gate_pp={na[2]}"],
+                 **dict(common, noise_kind="treatment SD: R/A paired block SD (not the N/A "
+                                           "qualification SD, tagged na_sd_gate_pp)"))
 
 
 def src_codex_col_band(sink, kt):
@@ -1199,7 +1279,8 @@ def src_codex_col_band(sink, kt):
                  edit=f"{E_USO2};set(StaggerU={b})", base_edit="",
                  meas_pct=round(float(m["measured_delta_pct"]), 4),
                  noise_pct=round(float(m["paired_sd_pp"]), 4),
-                 noise_kind="source paired SD of block deltas (pp)", n=f"{m['blocks']} blocks",
+                 noise_kind="treatment SD: F/A paired SD of block deltas (pp), not the N/A "
+                            "qualification SD", n=f"{m['blocks']} blocks",
                  coverage="paired module replay", valid="yes", base_ref="A (incumbent uso=0)",
                  tags=["running_session=pt/codex-col-parity", f"cell={cell}",
                        f"verdict={m['verdict']}", f"band_b={b}", f"D={m['D']}",
@@ -1233,7 +1314,8 @@ def src_uso_col_parity(sink, kt):
                       coverage=f"{r['runs_col']} in-process runs",
                       note="notes/uso-col-parity.md (read-only)", **kc)
         tg = ["running_session=pt/uso-col-parity", f"cell={r['cell']}", f"class={r['cls']}",
-              f"words={r['word_off']}/{r['word_col']}/{r['word_e1']}"]
+              f"words={r['word_off']}/{r['word_col']}/{r['word_e1']}",
+              f"shared_off_base=ucp:{r['cell']} (ON, COL and E1 share one pooled OFF)"]
         sink.add(case="column_mode", edit_id="ucp_COL", edit=E_USO2, base_edit="",
                  meas_pct=float(r["col_vs_off_pct"]), n=r["runs_col"],
                  tags=tg + [f"reps={r['col_vs_off_reps']}"] +
@@ -1254,8 +1336,13 @@ def src_uso_col_parity(sink, kt):
                                 f"verdict={r['verdict_e1_vs_off']}",
                                 f"e1_vs_col={r['e1_vs_col_pct']}",
                                 f"verdict_e1_vs_col={r['verdict_e1_vs_col']}"], **common)
+        n_on = int(r["runs_e1"]) + int(r["runs_col"])
         sink.add(case="su_removal", edit_id="ucp_ON", edit=E_USO1, base_edit="",
-                 meas_pct=float(r["on_vs_off_pct"]), n=r["runs_col"], tags=tg, **common)
+                 meas_pct=float(r["on_vs_off_pct"]), n=n_on,
+                 tags=tg + [f"pooled_processes={n_on} (E1 + COL runs; not independent pairs, "
+                            f"{UCP_REV}:tools/uso_col_parity.py:934)"],
+                 **dict(common, coverage=f"{n_on} in-process runs pooled from the E1 and COL "
+                                         f"arms"))
 
 
 LEGACY_REV = "a5dd3377f7b"   # positional mids m0001.. used by the reviews of a5dd3377f7b/a5287ab0774
@@ -1306,6 +1393,7 @@ def main():
     src_optb(sink, kt)
     src_remap_r1(sink, kt)
     src_remap_costs(sink, kt)
+    src_remap_combined(sink, kt)
     src_remap_blocks(sink, kt, "data/codex_remap_r2_gfx1201.csv", ("off", "panel", "pitch"), "r2",
                      "notes/codex-remap-r2.md (pitch/panel round; block-median reduction)")
     src_remap_blocks(sink, kt, "data/codex_remap_strip_gfx1201.csv", ("off", "panel", "strip"),

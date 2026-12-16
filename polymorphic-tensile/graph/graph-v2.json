@@ -1,5 +1,5 @@
 {
- "schema": "polymorphic-tensile/graph-v2/2",
+ "schema": "polymorphic-tensile/graph-v2/3",
  "schema_doc": "graph/schema-v2.md",
  "generated_by": "tools/graph_core.py build",
  "overlay_of": {
@@ -191,11 +191,11 @@
  "counts": {
   "node:runtime_arg": 5,
   "node:derived_runtime": 2,
-  "node:feature": 9,
+  "node:feature": 10,
   "node:contract": 2,
   "node:correctness": 3,
   "node:gate_clause": 5,
-  "node:mechanism": 27,
+  "node:mechanism": 26,
   "node:regime": 14,
   "node:external": 13,
   "edge:clamp": 5,
@@ -203,8 +203,8 @@
   "edge:derivation": 28,
   "edge:breaks": 5,
   "edge:requires": 5,
-  "edge:perf": 40,
-  "edge:substitution": 7,
+  "edge:perf": 49,
+  "edge:substitution": 8,
   "edge:policy_constraint": 80,
   "edge:policy_derivation": 16,
   "edge:dispatch_reachability": 2,
@@ -373,6 +373,16 @@
    ],
    "in_v1": true,
    "label": "WorkQueueStealing"
+  },
+  {
+   "id": "StreamKDynamicQueue",
+   "kind": "feature",
+   "label": "Stream-K dynamic work queue (WA=queue)",
+   "at": [
+    "notes/codex-ws.md",
+    "notes/feature-enable-p3.md (sk4_dyn arm)"
+   ],
+   "in_v1": false
   },
   {
    "id": "KRing",
@@ -556,7 +566,7 @@
   {
    "id": "SHARED_OPERAND_REUSE",
    "kind": "mechanism",
-   "expr": "sum over resident panel groups of distinct K starts x panel bytes / (groups x panel bytes) - 1",
+   "expr": "reuse_excess = sum over resident panel groups of distinct K starts x panel bytes / (groups x panel bytes) - 1 (A grouped by t0, B by t1); priced since graph-v2/3, previously an unpriced empirical node (WGM NMI)",
    "in_v1": false,
    "label": "SHARED_OPERAND_REUSE"
   },
@@ -662,14 +672,6 @@
    ],
    "in_v1": false,
    "label": "POW2_K_ALIAS"
-  },
-  {
-   "id": "SHARED_OPERAND_REUSE",
-   "kind": "mechanism",
-   "empirical": true,
-   "expr": "spread delays reuse of the operand shared along the driver axis (unpriced)",
-   "in_v1": false,
-   "label": "SHARED_OPERAND_REUSE"
   },
   {
    "id": "SCALAR_LOOP_OVERHEAD",
@@ -929,9 +931,9 @@
  "edges": [
   {
    "id": "clamp:USO1->StaggerU",
-   "src": "USO",
-   "dst": "StaggerU",
-   "kind": "clamp",
+   "source": "USO",
+   "target": "StaggerU",
+   "type": "clamp",
    "when": {
     "uso": 1
    },
@@ -947,9 +949,9 @@
   },
   {
    "id": "clamp:USO1->StaggerUMapping",
-   "src": "USO",
-   "dst": "StaggerUMapping",
-   "kind": "clamp",
+   "source": "USO",
+   "target": "StaggerUMapping",
+   "type": "clamp",
    "when": {
     "uso": 1
    },
@@ -965,9 +967,9 @@
   },
   {
    "id": "clamp:USO1->strideShift",
-   "src": "USO",
-   "dst": "strideShift",
-   "kind": "clamp",
+   "source": "USO",
+   "target": "strideShift",
+   "type": "clamp",
    "when": {
     "uso": 1
    },
@@ -983,9 +985,9 @@
   },
   {
    "id": "clamp:USO2->StaggerUMapping",
-   "src": "USO",
-   "dst": "StaggerUMapping",
-   "kind": "clamp",
+   "source": "USO",
+   "target": "StaggerUMapping",
+   "type": "clamp",
    "when": {
     "uso": 2
    },
@@ -1001,9 +1003,9 @@
   },
   {
    "id": "clamp:StreamK->GlobalSplitU",
-   "src": "StreamK",
-   "dst": "GlobalSplitU",
-   "kind": "clamp",
+   "source": "StreamK",
+   "target": "GlobalSplitU",
+   "type": "clamp",
    "when": {
     "TPS": "SK"
    },
@@ -1020,9 +1022,9 @@
   },
   {
    "id": "gate:USO->GATE_ATOMIC_GSU",
-   "src": "USO",
-   "dst": "GATE_ATOMIC_GSU",
-   "kind": "gate",
+   "source": "USO",
+   "target": "GATE_ATOMIC_GSU",
+   "type": "gate",
    "refuse_if": {
     "GSU_gt": 1,
     "GA_in": [
@@ -1044,9 +1046,9 @@
   },
   {
    "id": "gate:USO->GATE_STREAMK",
-   "src": "USO",
-   "dst": "GATE_STREAMK",
-   "kind": "gate",
+   "source": "USO",
+   "target": "GATE_STREAMK",
+   "type": "gate",
    "refuse_if": {
     "TPS": "SK"
    },
@@ -1061,9 +1063,9 @@
   },
   {
    "id": "gate:USO->GATE_PACKED_INDEX",
-   "src": "USO",
-   "dst": "GATE_PACKED_INDEX",
-   "kind": "gate",
+   "source": "USO",
+   "target": "GATE_PACKED_INDEX",
+   "type": "gate",
    "refuse_if": {
     "packed_index": true
    },
@@ -1078,9 +1080,9 @@
   },
   {
    "id": "gate:USO->GATE_MX",
-   "src": "USO",
-   "dst": "GATE_MX",
-   "kind": "gate",
+   "source": "USO",
+   "target": "GATE_MX",
+   "type": "gate",
    "refuse_if": {
     "mx": true
    },
@@ -1095,9 +1097,9 @@
   },
   {
    "id": "gate:USO->GATE_HANDWRITTEN",
-   "src": "USO",
-   "dst": "GATE_HANDWRITTEN",
-   "kind": "gate",
+   "source": "USO",
+   "target": "GATE_HANDWRITTEN",
+   "type": "gate",
    "refuse_if": {
     "handwritten": true
    },
@@ -1112,9 +1114,9 @@
   },
   {
    "id": "der:StaggerU->SU_eff",
-   "src": "StaggerU",
-   "dst": "SU_eff",
-   "kind": "derivation",
+   "source": "StaggerU",
+   "target": "SU_eff",
+   "type": "derivation",
    "provenance": [
     {
      "type": "code",
@@ -1124,9 +1126,9 @@
   },
   {
    "id": "der:strideShift->SU_eff",
-   "src": "strideShift",
-   "dst": "SU_eff",
-   "kind": "derivation",
+   "source": "strideShift",
+   "target": "SU_eff",
+   "type": "derivation",
    "provenance": [
     {
      "type": "code",
@@ -1136,9 +1138,9 @@
   },
   {
    "id": "der:DepthU->SU_eff",
-   "src": "DepthU",
-   "dst": "SU_eff",
-   "kind": "derivation",
+   "source": "DepthU",
+   "target": "SU_eff",
+   "type": "derivation",
    "provenance": [
     {
      "type": "code",
@@ -1148,9 +1150,9 @@
   },
   {
    "id": "der:GlobalSplitU->SU_eff",
-   "src": "GlobalSplitU",
-   "dst": "SU_eff",
-   "kind": "derivation",
+   "source": "GlobalSplitU",
+   "target": "SU_eff",
+   "type": "derivation",
    "provenance": [
     {
      "type": "code",
@@ -1160,9 +1162,9 @@
   },
   {
    "id": "der:StaggerUStride->strideShift",
-   "src": "StaggerUStride",
-   "dst": "strideShift",
-   "kind": "derivation",
+   "source": "StaggerUStride",
+   "target": "strideShift",
+   "type": "derivation",
    "provenance": [
     {
      "type": "code",
@@ -1172,9 +1174,9 @@
   },
   {
    "id": "der:SU_eff->K_START_SPREAD",
-   "src": "SU_eff",
-   "dst": "K_START_SPREAD",
-   "kind": "derivation",
+   "source": "SU_eff",
+   "target": "K_START_SPREAD",
+   "type": "derivation",
    "provenance": [
     {
      "type": "code",
@@ -1184,9 +1186,9 @@
   },
   {
    "id": "der:StaggerUMapping->K_START_SPREAD",
-   "src": "StaggerUMapping",
-   "dst": "K_START_SPREAD",
-   "kind": "derivation",
+   "source": "StaggerUMapping",
+   "target": "K_START_SPREAD",
+   "type": "derivation",
    "role": "selects the driver axis (rewire target)",
    "provenance": [
     {
@@ -1197,21 +1199,21 @@
   },
   {
    "id": "der:tiles0->K_START_SPREAD",
-   "src": "tiles0",
-   "dst": "K_START_SPREAD",
-   "kind": "derivation"
+   "source": "tiles0",
+   "target": "K_START_SPREAD",
+   "type": "derivation"
   },
   {
    "id": "der:tiles1->K_START_SPREAD",
-   "src": "tiles1",
-   "dst": "K_START_SPREAD",
-   "kind": "derivation"
+   "source": "tiles1",
+   "target": "K_START_SPREAD",
+   "type": "derivation"
   },
   {
    "id": "der:SummationSplit->K_START_SPREAD",
-   "src": "SummationSplit",
-   "dst": "K_START_SPREAD",
-   "kind": "derivation",
+   "source": "SummationSplit",
+   "target": "K_START_SPREAD",
+   "type": "derivation",
    "role": "summation-index driver: split j starts at j*ceil(I/g)*DU",
    "provenance": [
     {
@@ -1222,9 +1224,9 @@
   },
   {
    "id": "der:PanelPitchA->TILE_PHASE_SPREAD",
-   "src": "PanelPitchA",
-   "dst": "TILE_PHASE_SPREAD",
-   "kind": "derivation",
+   "source": "PanelPitchA",
+   "target": "TILE_PHASE_SPREAD",
+   "type": "derivation",
    "provenance": [
     {
      "type": "derivation",
@@ -1234,33 +1236,33 @@
   },
   {
    "id": "der:Ksize->ROW_PHASE_DIVERSITY",
-   "src": "Ksize",
-   "dst": "ROW_PHASE_DIVERSITY",
-   "kind": "derivation"
+   "source": "Ksize",
+   "target": "ROW_PHASE_DIVERSITY",
+   "type": "derivation"
   },
   {
    "id": "der:dtype_bpe->ROW_PHASE_DIVERSITY",
-   "src": "dtype_bpe",
-   "dst": "ROW_PHASE_DIVERSITY",
-   "kind": "derivation"
+   "source": "dtype_bpe",
+   "target": "ROW_PHASE_DIVERSITY",
+   "type": "derivation"
   },
   {
    "id": "der:granule->ROW_PHASE_DIVERSITY",
-   "src": "granule",
-   "dst": "ROW_PHASE_DIVERSITY",
-   "kind": "derivation"
+   "source": "granule",
+   "target": "ROW_PHASE_DIVERSITY",
+   "type": "derivation"
   },
   {
    "id": "der:DepthU->ROW_CHUNK_SPAN",
-   "src": "DepthU",
-   "dst": "ROW_CHUNK_SPAN",
-   "kind": "derivation"
+   "source": "DepthU",
+   "target": "ROW_CHUNK_SPAN",
+   "type": "derivation"
   },
   {
    "id": "der:StripA->ROW_CHUNK_SPAN",
-   "src": "StripA",
-   "dst": "ROW_CHUNK_SPAN",
-   "kind": "derivation",
+   "source": "StripA",
+   "target": "ROW_CHUNK_SPAN",
+   "type": "derivation",
    "role": "strip layout makes the per-iteration A chunk MT0*DU*bpe contiguous",
    "provenance": [
     {
@@ -1271,57 +1273,57 @@
   },
   {
    "id": "der:K_START_SPREAD->CHANNEL_DIVERSITY",
-   "src": "K_START_SPREAD",
-   "dst": "CHANNEL_DIVERSITY",
-   "kind": "derivation"
+   "source": "K_START_SPREAD",
+   "target": "CHANNEL_DIVERSITY",
+   "type": "derivation"
   },
   {
    "id": "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
-   "src": "TILE_PHASE_SPREAD",
-   "dst": "CHANNEL_DIVERSITY",
-   "kind": "derivation"
+   "source": "TILE_PHASE_SPREAD",
+   "target": "CHANNEL_DIVERSITY",
+   "type": "derivation"
   },
   {
    "id": "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
-   "src": "ROW_PHASE_DIVERSITY",
-   "dst": "CHANNEL_DIVERSITY",
-   "kind": "derivation"
+   "source": "ROW_PHASE_DIVERSITY",
+   "target": "CHANNEL_DIVERSITY",
+   "type": "derivation"
   },
   {
    "id": "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
-   "src": "ROW_CHUNK_SPAN",
-   "dst": "CHANNEL_DIVERSITY",
-   "kind": "derivation"
+   "source": "ROW_CHUNK_SPAN",
+   "target": "CHANNEL_DIVERSITY",
+   "type": "derivation"
   },
   {
    "id": "der:ROW_PHASE_DIVERSITY->WG_CHANNEL_SPAN",
-   "src": "ROW_PHASE_DIVERSITY",
-   "dst": "WG_CHANNEL_SPAN",
-   "kind": "derivation"
+   "source": "ROW_PHASE_DIVERSITY",
+   "target": "WG_CHANNEL_SPAN",
+   "type": "derivation"
   },
   {
    "id": "der:ROW_CHUNK_SPAN->WG_CHANNEL_SPAN",
-   "src": "ROW_CHUNK_SPAN",
-   "dst": "WG_CHANNEL_SPAN",
-   "kind": "derivation"
+   "source": "ROW_CHUNK_SPAN",
+   "target": "WG_CHANNEL_SPAN",
+   "type": "derivation"
   },
   {
    "id": "der:rho->MEMORY_BOUNDNESS",
-   "src": "rho",
-   "dst": "MEMORY_BOUNDNESS",
-   "kind": "derivation"
+   "source": "rho",
+   "target": "MEMORY_BOUNDNESS",
+   "type": "derivation"
   },
   {
    "id": "der:iters_per_wg->PHASE_LOCK",
-   "src": "iters_per_wg",
-   "dst": "PHASE_LOCK",
-   "kind": "derivation"
+   "source": "iters_per_wg",
+   "target": "PHASE_LOCK",
+   "type": "derivation"
   },
   {
    "id": "breaks:row",
-   "src": "K_START_SPREAD",
-   "dst": "ROW_UNIFORM",
-   "kind": "breaks",
+   "source": "K_START_SPREAD",
+   "target": "ROW_UNIFORM",
+   "type": "breaks",
    "predicate": "SU_eff>=2 and mapping in {0,3} and tiles0>=2",
    "provenance": [
     {
@@ -1332,9 +1334,9 @@
   },
   {
    "id": "breaks:col",
-   "src": "K_START_SPREAD",
-   "dst": "COL_UNIFORM",
-   "kind": "breaks",
+   "source": "K_START_SPREAD",
+   "target": "COL_UNIFORM",
+   "type": "breaks",
    "predicate": "SU_eff>=2 and mapping in {1,3} and tiles1>=2",
    "provenance": [
     {
@@ -1345,62 +1347,62 @@
   },
   {
    "id": "breaks:streamk",
-   "src": "StreamK",
-   "dst": "ROW_UNIFORM",
-   "kind": "breaks",
+   "source": "StreamK",
+   "target": "ROW_UNIFORM",
+   "type": "breaks",
    "predicate": "Stream-K splits a tile"
   },
   {
    "id": "breaks:streamk_col",
-   "src": "StreamK",
-   "dst": "COL_UNIFORM",
-   "kind": "breaks",
+   "source": "StreamK",
+   "target": "COL_UNIFORM",
+   "type": "breaks",
    "predicate": "Stream-K splits a tile"
   },
   {
    "id": "breaks:atomic_gsu",
-   "src": "GlobalSplitU",
-   "dst": "RUN_TO_RUN",
-   "kind": "breaks",
+   "source": "GlobalSplitU",
+   "target": "RUN_TO_RUN",
+   "type": "breaks",
    "predicate": "GSU>1 and GA atomic"
   },
   {
    "id": "req:StripA->PREPACKED_WEIGHTS",
-   "src": "StripA",
-   "dst": "PREPACKED_WEIGHTS",
-   "kind": "requires"
+   "source": "StripA",
+   "target": "PREPACKED_WEIGHTS",
+   "type": "requires"
   },
   {
    "id": "req:PanelPitchA->PREPACKED_WEIGHTS",
-   "src": "PanelPitchA",
-   "dst": "PREPACKED_WEIGHTS",
-   "kind": "requires"
+   "source": "PanelPitchA",
+   "target": "PREPACKED_WEIGHTS",
+   "type": "requires"
   },
   {
    "id": "req:SummationSplit->WORKSPACE",
-   "src": "SummationSplit",
-   "dst": "WORKSPACE",
-   "kind": "requires",
+   "source": "SummationSplit",
+   "target": "WORKSPACE",
+   "type": "requires",
    "also": "GA in {2,3,4} (deterministic MultipleBuffer)"
   },
   {
    "id": "req:StreamK->WORKSPACE",
-   "src": "StreamK",
-   "dst": "WORKSPACE",
-   "kind": "requires"
+   "source": "StreamK",
+   "target": "WORKSPACE",
+   "type": "requires"
   },
   {
    "id": "req:WorkQueueStealing->StreamK",
-   "src": "WorkQueueStealing",
-   "dst": "StreamK",
-   "kind": "requires",
+   "source": "WorkQueueStealing",
+   "target": "StreamK",
+   "type": "requires",
    "also": "SK4 DynamicWorkQueue"
   },
   {
    "id": "perf:StaggerU->K_START_SPREAD",
-   "src": "StaggerU",
-   "dst": "K_START_SPREAD",
-   "kind": "perf",
+   "source": "StaggerU",
+   "target": "K_START_SPREAD",
+   "type": "perf",
    "sign": "+",
    "magnitude": {
     "form": "S = min(SU_eff, tiles_along(mapping))"
@@ -1422,9 +1424,9 @@
   },
   {
    "id": "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
-   "src": "CHANNEL_DIVERSITY",
-   "dst": "CHANNEL_CAMPING",
-   "kind": "perf",
+   "source": "CHANNEL_DIVERSITY",
+   "target": "CHANNEL_CAMPING",
+   "type": "perf",
    "sign": "-",
    "magnitude": {
     "form": "h(D_g) = (C/D_g - 1)/(C - 1)",
@@ -1445,9 +1447,9 @@
   },
   {
    "id": "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING",
-   "src": "MEMORY_BOUNDNESS",
-   "dst": "CHANNEL_CAMPING",
-   "kind": "perf",
+   "source": "MEMORY_BOUNDNESS",
+   "target": "CHANNEL_CAMPING",
+   "type": "perf",
    "sign": "+",
    "magnitude": {
     "form": "ln(smax(r*(1+x),1)/smax(r,1)), r = rho/rho0 (roofline max, 4-norm)",
@@ -1468,9 +1470,9 @@
   },
   {
    "id": "perf:PHASE_LOCK->CHANNEL_CAMPING",
-   "src": "PHASE_LOCK",
-   "dst": "CHANNEL_CAMPING",
-   "kind": "perf",
+   "source": "PHASE_LOCK",
+   "target": "CHANNEL_CAMPING",
+   "type": "perf",
    "sign": "+",
    "magnitude": {
     "form": "sigma(I) = I0/(I0+I)",
@@ -1491,9 +1493,9 @@
   },
   {
    "id": "perf:CHANNEL_CAMPING->TIME",
-   "src": "CHANNEL_CAMPING",
-   "dst": "TIME",
-   "kind": "perf",
+   "source": "CHANNEL_CAMPING",
+   "target": "TIME",
+   "type": "perf",
    "sign": "+",
    "magnitude": {
     "form": "ln(1 + kappa_camp*phi*sigma*h(D_g))",
@@ -1514,9 +1516,9 @@
   },
   {
    "id": "der:WorkGroupMapping->CONCURRENCY_WINDOW",
-   "src": "WorkGroupMapping",
-   "dst": "CONCURRENCY_WINDOW",
-   "kind": "derivation",
+   "source": "WorkGroupMapping",
+   "target": "CONCURRENCY_WINDOW",
+   "type": "derivation",
    "provenance": [
     {
      "type": "code",
@@ -1526,28 +1528,28 @@
   },
   {
    "id": "der:archCaps.CUCount->CONCURRENCY_WINDOW",
-   "src": "archCaps.CUCount",
-   "dst": "CONCURRENCY_WINDOW",
-   "kind": "derivation"
+   "source": "archCaps.CUCount",
+   "target": "CONCURRENCY_WINDOW",
+   "type": "derivation"
   },
   {
    "id": "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
-   "src": "CONCURRENCY_WINDOW",
-   "dst": "CHANNEL_CAMPING",
-   "kind": "derivation",
+   "source": "CONCURRENCY_WINDOW",
+   "target": "CHANNEL_CAMPING",
+   "type": "derivation",
    "note": "K-start phases are counted over the RESIDENT tiles only"
   },
   {
    "id": "der:CONCURRENCY_WINDOW->SHARED_OPERAND_REUSE",
-   "src": "CONCURRENCY_WINDOW",
-   "dst": "SHARED_OPERAND_REUSE",
-   "kind": "derivation"
+   "source": "CONCURRENCY_WINDOW",
+   "target": "SHARED_OPERAND_REUSE",
+   "type": "derivation"
   },
   {
    "id": "perf:StaggerUMapping->SHARED_OPERAND_REUSE",
-   "src": "StaggerUMapping",
-   "dst": "SHARED_OPERAND_REUSE",
-   "kind": "perf",
+   "source": "StaggerUMapping",
+   "target": "SHARED_OPERAND_REUSE",
+   "type": "perf",
    "sign": "+/-",
    "magnitude": {
     "form": "reuse_excess(mapping, SU_eff, window)"
@@ -1565,9 +1567,9 @@
   },
   {
    "id": "perf:SHARED_OPERAND_REUSE->TIME",
-   "src": "SHARED_OPERAND_REUSE",
-   "dst": "TIME",
-   "kind": "perf",
+   "source": "SHARED_OPERAND_REUSE",
+   "target": "TIME",
+   "type": "perf",
    "sign": "+",
    "magnitude": {
     "form": "ln(smax(r(1+kappa_reuse*reuse_excess),1)/smax(r,1))",
@@ -1588,9 +1590,9 @@
   },
   {
    "id": "perf:WG_CHANNEL_SPAN->WG_SPAN_PENALTY",
-   "src": "WG_CHANNEL_SPAN",
-   "dst": "WG_SPAN_PENALTY",
-   "kind": "perf",
+   "source": "WG_CHANNEL_SPAN",
+   "target": "WG_SPAN_PENALTY",
+   "type": "perf",
    "sign": "-",
    "magnitude": {
     "form": "h(D_l)"
@@ -1608,9 +1610,9 @@
   },
   {
    "id": "perf:WG_SPAN_PENALTY->TIME",
-   "src": "WG_SPAN_PENALTY",
-   "dst": "TIME",
-   "kind": "perf",
+   "source": "WG_SPAN_PENALTY",
+   "target": "TIME",
+   "type": "perf",
    "sign": "+",
    "magnitude": {
     "form": "ln(1 + kappa_local*phi*h(D_l))",
@@ -1631,9 +1633,9 @@
   },
   {
    "id": "perf:SummationSplit->REDUCTION_TRAFFIC",
-   "src": "SummationSplit",
-   "dst": "REDUCTION_TRAFFIC",
-   "kind": "perf",
+   "source": "SummationSplit",
+   "target": "REDUCTION_TRAFFIC",
+   "type": "perf",
    "sign": "+",
    "magnitude": {
     "form": "2*g*M*N*acc_bpe bytes / DRAM BW",
@@ -1654,9 +1656,9 @@
   },
   {
    "id": "perf:SummationSplit->EXTRA_LAUNCH",
-   "src": "SummationSplit",
-   "dst": "EXTRA_LAUNCH",
-   "kind": "perf",
+   "source": "SummationSplit",
+   "target": "EXTRA_LAUNCH",
+   "type": "perf",
    "sign": "+",
    "magnitude": {
     "form": "launch_us / T_base",
@@ -1677,9 +1679,9 @@
   },
   {
    "id": "perf:SummationSplit->SPLIT_OVERHEAD",
-   "src": "SummationSplit",
-   "dst": "SPLIT_OVERHEAD",
-   "kind": "perf",
+   "source": "SummationSplit",
+   "target": "SPLIT_OVERHEAD",
+   "type": "perf",
    "sign": "+",
    "magnitude": {
     "form": "split_wg_cost*(g-1)",
@@ -1700,9 +1702,9 @@
   },
   {
    "id": "perf:REDUCTION_TRAFFIC->TIME",
-   "src": "REDUCTION_TRAFFIC",
-   "dst": "TIME",
-   "kind": "perf",
+   "source": "REDUCTION_TRAFFIC",
+   "target": "TIME",
+   "type": "perf",
    "sign": "+",
    "regime": {
     "unconditional": true
@@ -1720,9 +1722,9 @@
   },
   {
    "id": "perf:EXTRA_LAUNCH->TIME",
-   "src": "EXTRA_LAUNCH",
-   "dst": "TIME",
-   "kind": "perf",
+   "source": "EXTRA_LAUNCH",
+   "target": "TIME",
+   "type": "perf",
    "sign": "+",
    "regime": {
     "unconditional": true
@@ -1740,9 +1742,9 @@
   },
   {
    "id": "perf:SPLIT_OVERHEAD->TIME",
-   "src": "SPLIT_OVERHEAD",
-   "dst": "TIME",
-   "kind": "perf",
+   "source": "SPLIT_OVERHEAD",
+   "target": "TIME",
+   "type": "perf",
    "sign": "+",
    "regime": {
     "unconditional": true
@@ -1760,9 +1762,9 @@
   },
   {
    "id": "perf:StreamK->TAIL_WAVE_FILL",
-   "src": "StreamK",
-   "dst": "TAIL_WAVE_FILL",
-   "kind": "perf",
+   "source": "StreamK",
+   "target": "TAIL_WAVE_FILL",
+   "type": "perf",
    "sign": "-",
    "magnitude": {
     "form": "path_ratio = (sk_path + fix)/dp_path, sk_path = ceil(T*I/G), dp_path = ceil(T*gsu/slots)*ceil(I/gsu)"
@@ -1780,9 +1782,9 @@
   },
   {
    "id": "perf:StreamK->PARTIAL_TILE_FIXUP",
-   "src": "StreamK",
-   "dst": "PARTIAL_TILE_FIXUP",
-   "kind": "perf",
+   "source": "StreamK",
+   "target": "PARTIAL_TILE_FIXUP",
+   "type": "perf",
    "sign": "+",
    "magnitude": {
     "form": "fix = c_fix iterations if a workgroup boundary falls inside a tile; traffic + 2*MT0*MT1*ws_bpe per inside boundary"
@@ -1800,9 +1802,9 @@
   },
   {
    "id": "perf:BW_SATURATION->TIME",
-   "src": "BW_SATURATION",
-   "dst": "TIME",
-   "kind": "perf",
+   "source": "BW_SATURATION",
+   "target": "TIME",
+   "type": "perf",
    "sign": "+",
    "magnitude": {
     "form": "t_work_sk = max(t_work*(sk_path+fix)/dp_path, traffic_sk/BW_tier); dT/T = (t_work_sk - t_work)/T_base",
@@ -1827,9 +1829,9 @@
   },
   {
    "id": "perf:KERNEL_FIXED_LATENCY->TIME",
-   "src": "KERNEL_FIXED_LATENCY",
-   "dst": "TIME",
-   "kind": "perf",
+   "source": "KERNEL_FIXED_LATENCY",
+   "target": "TIME",
+   "type": "perf",
    "sign": "0",
    "magnitude": {
     "form": "dilutes every critical-path change by t_work/T_base",
@@ -1850,9 +1852,9 @@
   },
   {
    "id": "perf:StreamK->PERSISTENT_TILE_OVERHEAD",
-   "src": "StreamK",
-   "dst": "PERSISTENT_TILE_OVERHEAD",
-   "kind": "perf",
+   "source": "StreamK",
+   "target": "PERSISTENT_TILE_OVERHEAD",
+   "type": "perf",
    "sign": "+",
    "magnitude": {
     "form": "sk_tile_us x segments / T_base",
@@ -1873,9 +1875,9 @@
   },
   {
    "id": "perf:PERSISTENT_TILE_OVERHEAD->TIME",
-   "src": "PERSISTENT_TILE_OVERHEAD",
-   "dst": "TIME",
-   "kind": "perf",
+   "source": "PERSISTENT_TILE_OVERHEAD",
+   "target": "TIME",
+   "type": "perf",
    "sign": "+",
    "magnitude": {
     "form": "additive us"
@@ -1893,9 +1895,9 @@
   },
   {
    "id": "perf:StreamK->SK_SETUP_COST",
-   "src": "StreamK",
-   "dst": "SK_SETUP_COST",
-   "kind": "perf",
+   "source": "StreamK",
+   "target": "SK_SETUP_COST",
+   "type": "perf",
    "sign": "+",
    "magnitude": {
     "form": "ln(1 + sk_fixed_us/T_base)",
@@ -1916,9 +1918,9 @@
   },
   {
    "id": "perf:WorkQueueStealing->STEAL_BOUND",
-   "src": "WorkQueueStealing",
-   "dst": "STEAL_BOUND",
-   "kind": "perf",
+   "source": "WorkQueueStealing",
+   "target": "STEAL_BOUND",
+   "type": "perf",
    "sign": "-",
    "magnitude": {
     "form": "|gain| <= 1/ceil(T/G); 0 on an idle machine"
@@ -1936,9 +1938,9 @@
   },
   {
    "id": "perf:WorkQueueStealing->QUEUE_ATOMIC",
-   "src": "WorkQueueStealing",
-   "dst": "QUEUE_ATOMIC",
-   "kind": "perf",
+   "source": "WorkQueueStealing",
+   "target": "QUEUE_ATOMIC",
+   "type": "perf",
    "sign": "+",
    "magnitude": {
     "form": "ws_probe_us / T_base",
@@ -1958,10 +1960,207 @@
    "confidence": "unrated"
   },
   {
+   "id": "perf:TAIL_WAVE_FILL->TIME",
+   "source": "TAIL_WAVE_FILL",
+   "target": "TIME",
+   "type": "perf",
+   "sign": "-",
+   "magnitude": {
+    "form": "critical path t_work*sk_path/dp_path, max'ed with the BW floor",
+    "params": [
+     "t_fixed_us"
+    ]
+   },
+   "provenance": [
+    {
+     "type": "derivation",
+     "at": "tools/graph_core.py:streamk_from_structure"
+    }
+   ],
+   "confidence": "medium",
+   "regime": {
+    "unconditional": true
+   }
+  },
+  {
+   "id": "perf:PARTIAL_TILE_FIXUP->TIME",
+   "source": "PARTIAL_TILE_FIXUP",
+   "target": "TIME",
+   "type": "perf",
+   "sign": "+",
+   "magnitude": {
+    "form": "c_fix iterations on the critical path; 2*MT0*MT1*ws_bpe bytes per inside boundary in the BW floor"
+   },
+   "provenance": [
+    {
+     "type": "derivation",
+     "at": "tools/feature_enable.py:677-690"
+    }
+   ],
+   "confidence": "medium",
+   "regime": {
+    "unconditional": true
+   }
+  },
+  {
+   "id": "perf:SK_SETUP_COST->TIME",
+   "source": "SK_SETUP_COST",
+   "target": "TIME",
+   "type": "perf",
+   "sign": "+",
+   "magnitude": {
+    "form": "additive sk_fixed_us",
+    "params": [
+     "sk_fixed_us"
+    ]
+   },
+   "provenance": [
+    {
+     "type": "measurement",
+     "at": "notes/feature-enable.md 11.4"
+    }
+   ],
+   "confidence": "low",
+   "regime": {
+    "unconditional": true
+   }
+  },
+  {
+   "id": "perf:QUEUE_ATOMIC->TIME",
+   "source": "QUEUE_ATOMIC",
+   "target": "TIME",
+   "type": "perf",
+   "sign": "+",
+   "magnitude": {
+    "form": "additive ws_probe_us (identified on ONE training problem, WS24)",
+    "params": [
+     "ws_probe_us"
+    ]
+   },
+   "provenance": [
+    {
+     "type": "measurement",
+     "at": "data/codex_ws_measured.csv"
+    }
+   ],
+   "confidence": "low",
+   "regime": {
+    "unconditional": true
+   }
+  },
+  {
+   "id": "perf:STEAL_BOUND->TIME",
+   "source": "STEAL_BOUND",
+   "target": "TIME",
+   "type": "perf",
+   "sign": "-",
+   "magnitude": {
+    "form": "bound only: |gain| <= 1/ceil(T/G); unpriced (0) on an idle machine"
+   },
+   "regime": {
+    "machine": "skewed / non-idle"
+   },
+   "provenance": [
+    {
+     "type": "derivation",
+     "at": "notes/streamk-graph-edit.md section 5"
+    }
+   ],
+   "confidence": "low"
+  },
+  {
+   "id": "perf:POW2_K_ALIAS->TIME",
+   "source": "POW2_K_ALIAS",
+   "target": "TIME",
+   "type": "perf",
+   "sign": "+",
+   "empirical": true,
+   "magnitude": {
+    "form": "ln(1 + pow2_alias)",
+    "params": [
+     "pow2_alias"
+    ]
+   },
+   "regime": {
+    "rho_lt": 0.5,
+    "k_bytes_in": [
+     16384,
+     32768
+    ]
+   },
+   "provenance": [
+    {
+     "type": "measurement",
+     "at": "notes/su0-retune.md E3a"
+    }
+   ],
+   "confidence": "low"
+  },
+  {
+   "id": "perf:StripA->PACKING_COST",
+   "source": "StripA",
+   "target": "PACKING_COST",
+   "type": "perf",
+   "sign": "+",
+   "magnitude": {
+    "form": "per-call repack 2*|A|/BW unless PREPACKED_WEIGHTS"
+   },
+   "regime": {
+    "contract_absent": "PREPACKED_WEIGHTS"
+   },
+   "provenance": [
+    {
+     "type": "measurement",
+     "at": "notes/codex-remap-r2.md:360-363"
+    }
+   ],
+   "confidence": "medium"
+  },
+  {
+   "id": "perf:PanelPitchA->PACKING_COST",
+   "source": "PanelPitchA",
+   "target": "PACKING_COST",
+   "type": "perf",
+   "sign": "+",
+   "magnitude": {
+    "form": "per-call repack 2*|A|/BW unless PREPACKED_WEIGHTS"
+   },
+   "regime": {
+    "contract_absent": "PREPACKED_WEIGHTS"
+   },
+   "provenance": [
+    {
+     "type": "measurement",
+     "at": "notes/codex-remap-r2.md:360-363"
+    }
+   ],
+   "confidence": "medium"
+  },
+  {
+   "id": "perf:PACKING_COST->TIME",
+   "source": "PACKING_COST",
+   "target": "TIME",
+   "type": "perf",
+   "sign": "+",
+   "magnitude": {
+    "form": "ln(1 + 2*|A|/(BW*T_base))"
+   },
+   "regime": {
+    "contract_absent": "PREPACKED_WEIGHTS"
+   },
+   "provenance": [
+    {
+     "type": "derivation",
+     "at": "tools/graph_core.py:log_cost"
+    }
+   ],
+   "confidence": "medium"
+  },
+  {
    "id": "perf:StaggerU->POW2_K_ALIAS",
-   "src": "StaggerU",
-   "dst": "POW2_K_ALIAS",
-   "kind": "perf",
+   "source": "StaggerU",
+   "target": "POW2_K_ALIAS",
+   "type": "perf",
    "sign": "+",
    "empirical": true,
    "magnitude": {
@@ -1987,9 +2186,9 @@
   },
   {
    "id": "perf:WorkGroupMapping->SHARED_OPERAND_REUSE",
-   "src": "WorkGroupMapping",
-   "dst": "SHARED_OPERAND_REUSE",
-   "kind": "perf",
+   "source": "WorkGroupMapping",
+   "target": "SHARED_OPERAND_REUSE",
+   "type": "perf",
    "sign": "+-",
    "empirical": true,
    "provenance": [
@@ -2008,9 +2207,9 @@
   },
   {
    "id": "perf:KRing->SCALAR_LOOP_OVERHEAD",
-   "src": "KRing",
-   "dst": "SCALAR_LOOP_OVERHEAD",
-   "kind": "perf",
+   "source": "KRing",
+   "target": "SCALAR_LOOP_OVERHEAD",
+   "type": "perf",
    "sign": "-",
    "magnitude": {
     "form": "-30 scalar instr/iteration; measured -0.15..-1.7% vs predicted -5..-7%"
@@ -2028,9 +2227,9 @@
   },
   {
    "id": "sub:StaggerUMapping(free0)~StaggerU",
-   "src": "StaggerUMapping",
-   "dst": "StaggerU",
-   "kind": "substitution",
+   "source": "StaggerUMapping",
+   "target": "StaggerU",
+   "type": "substitution",
    "duty": "CHANNEL_DIVERSITY",
    "edit": "rewire_edge(StaggerUMapping,wg0)",
    "proposal": {
@@ -2068,9 +2267,9 @@
   },
   {
    "id": "sub:StripA~StaggerU",
-   "src": "StripA",
-   "dst": "StaggerU",
-   "kind": "substitution",
+   "source": "StripA",
+   "target": "StaggerU",
+   "type": "substitution",
    "duty": "CHANNEL_DIVERSITY",
    "edit": "add_node(StripA)",
    "proposal": {
@@ -2106,9 +2305,9 @@
   },
   {
    "id": "sub:PanelPitchA~StaggerU",
-   "src": "PanelPitchA",
-   "dst": "StaggerU",
-   "kind": "substitution",
+   "source": "PanelPitchA",
+   "target": "StaggerU",
+   "type": "substitution",
    "duty": "CHANNEL_DIVERSITY",
    "edit": "add_node(PanelPitchA)",
    "proposal": {
@@ -2144,9 +2343,9 @@
   },
   {
    "id": "sub:SummationSplit~StaggerU",
-   "src": "SummationSplit",
-   "dst": "StaggerU",
-   "kind": "substitution",
+   "source": "SummationSplit",
+   "target": "StaggerU",
+   "type": "substitution",
    "duty": "K_START_SPREAD",
    "edit": "set(GlobalSplitU=g,GlobalSplitUCoalesced=0,GA=2)",
    "proposal": {
@@ -2190,9 +2389,9 @@
   },
   {
    "id": "sub:KernelSubstitution~StaggerU",
-   "src": "KernelSubstitution",
-   "dst": "StaggerU",
-   "kind": "substitution",
+   "source": "KernelSubstitution",
+   "target": "StaggerU",
+   "type": "substitution",
    "duty": "CHANNEL_DIVERSITY",
    "edit": "kernel substitution (DepthU 64->128 / MT0 96->24)",
    "proposal": {
@@ -2221,9 +2420,9 @@
   },
   {
    "id": "sub:StreamK~GlobalSplitU",
-   "src": "StreamK",
-   "dst": "GlobalSplitU",
-   "kind": "substitution",
+   "source": "StreamK",
+   "target": "GlobalSplitU",
+   "type": "substitution",
    "duty": "TAIL_WAVE_FILL",
    "edit": "add_node(StreamK)",
    "regime": {
@@ -2249,11 +2448,16 @@
   },
   {
    "id": "sub:WorkQueueStealing~StaticGrid",
-   "src": "WorkQueueStealing",
-   "dst": "StreamK",
-   "kind": "substitution",
+   "source": "WorkQueueStealing",
+   "target": "StreamK",
+   "type": "substitution",
    "duty": "LOAD_BALANCE",
    "edit": "add_node(WorkQueueStealing)",
+   "proposal": {
+    "ops": "add_node(WorkQueueStealing)",
+    "replaces_trigger": false,
+    "why": "stealing on top of the Stream-K trigger (requires WA=queue)"
+   },
    "regime": {
     "machine": "skewed / non-idle"
    },
@@ -2274,10 +2478,46 @@
    }
   },
   {
+   "id": "sub:StreamKDynamicQueue~StaticGrid",
+   "source": "StreamKDynamicQueue",
+   "target": "StreamK",
+   "type": "substitution",
+   "duty": "LOAD_BALANCE",
+   "edit": "add_node(StreamK,WA=queue)",
+   "proposal": {
+    "ops": "add_node(StreamK,WA=queue)",
+    "replaces_trigger": true,
+    "why": "queue template: the dynamic work queue in place of the static grid (the Q arm of codex-ws and feature-enable-p3)"
+   },
+   "regime": {
+    "unconditional": true
+   },
+   "cost": {
+    "time": "QUEUE_ATOMIC per item",
+    "contract": "WORKSPACE"
+   },
+   "admissible": true,
+   "provenance": [
+    {
+     "type": "measurement",
+     "at": "data/codex_ws_measured.csv (Q vs A)"
+    },
+    {
+     "type": "measurement",
+     "at": "feature-enable-p3 sk4_dyn arm (held out)"
+    }
+   ],
+   "confidence": "low",
+   "sign": "-",
+   "magnitude": {
+    "form": "unpriced"
+   }
+  },
+  {
    "id": "gd:0:StaggerU->K_START_SPREAD",
-   "src": "StaggerU",
-   "dst": "K_START_SPREAD",
-   "kind": "perf",
+   "source": "StaggerU",
+   "target": "K_START_SPREAD",
+   "type": "perf",
    "sign": "+",
    "supply": true,
    "magnitude": {
@@ -2301,9 +2541,9 @@
   },
   {
    "id": "gd:1:StaggerUMapping->K_START_SPREAD",
-   "src": "StaggerUMapping",
-   "dst": "K_START_SPREAD",
-   "kind": "perf",
+   "source": "StaggerUMapping",
+   "target": "K_START_SPREAD",
+   "type": "perf",
    "sign": "0 (re-aims, does not create)",
    "supply": false,
    "magnitude": {
@@ -2327,9 +2567,9 @@
   },
   {
    "id": "gd:2:StaggerUStride->K_START_SPREAD",
-   "src": "StaggerUStride",
-   "dst": "K_START_SPREAD",
-   "kind": "perf",
+   "source": "StaggerUStride",
+   "target": "K_START_SPREAD",
+   "type": "perf",
    "sign": "+/-",
    "supply": false,
    "magnitude": {
@@ -2353,9 +2593,9 @@
   },
   {
    "id": "gd:3:GlobalSplitU->K_START_SPREAD",
-   "src": "GlobalSplitU",
-   "dst": "K_START_SPREAD",
-   "kind": "perf",
+   "source": "GlobalSplitU",
+   "target": "K_START_SPREAD",
+   "type": "perf",
    "sign": "+",
    "supply": true,
    "magnitude": {
@@ -2379,9 +2619,9 @@
   },
   {
    "id": "gd:4:GlobalSplitUCoalesced->K_START_SPREAD",
-   "src": "GlobalSplitUCoalesced",
-   "dst": "K_START_SPREAD",
-   "kind": "perf",
+   "source": "GlobalSplitUCoalesced",
+   "target": "K_START_SPREAD",
+   "type": "perf",
    "sign": "+ at 0, 0 at 1",
    "supply": false,
    "magnitude": {
@@ -2405,9 +2645,9 @@
   },
   {
    "id": "gd:5:WorkGroupMapping->K_START_SPREAD",
-   "src": "WorkGroupMapping",
-   "dst": "K_START_SPREAD",
-   "kind": "perf",
+   "source": "WorkGroupMapping",
+   "target": "K_START_SPREAD",
+   "type": "perf",
    "sign": "0 on spread, +/- on reuse",
    "supply": false,
    "magnitude": {
@@ -2431,9 +2671,9 @@
   },
   {
    "id": "gd:6:GlobalSplitUWorkGroupMappingRoundRobin->K_START_SPREAD",
-   "src": "GlobalSplitUWorkGroupMappingRoundRobin",
-   "dst": "K_START_SPREAD",
-   "kind": "perf",
+   "source": "GlobalSplitUWorkGroupMappingRoundRobin",
+   "target": "K_START_SPREAD",
+   "type": "perf",
    "sign": "0 on spread",
    "supply": false,
    "magnitude": {
@@ -2457,9 +2697,9 @@
   },
   {
    "id": "gd:7:DepthU->K_START_SPREAD",
-   "src": "DepthU",
-   "dst": "K_START_SPREAD",
-   "kind": "perf",
+   "source": "DepthU",
+   "target": "K_START_SPREAD",
+   "type": "perf",
    "sign": "0 on spread",
    "supply": false,
    "magnitude": {
@@ -2483,9 +2723,9 @@
   },
   {
    "id": "gd:8:PrefetchGlobalRead->K_START_SPREAD",
-   "src": "PrefetchGlobalRead",
-   "dst": "K_START_SPREAD",
-   "kind": "perf",
+   "source": "PrefetchGlobalRead",
+   "target": "K_START_SPREAD",
+   "type": "perf",
    "sign": "0 on spread, + on latency tolerance",
    "supply": false,
    "magnitude": {
@@ -2509,9 +2749,9 @@
   },
   {
    "id": "gd:9:GlobalReadVectorWidth->K_START_SPREAD",
-   "src": "GlobalReadVectorWidth",
-   "dst": "K_START_SPREAD",
-   "kind": "perf",
+   "source": "GlobalReadVectorWidth",
+   "target": "K_START_SPREAD",
+   "type": "perf",
    "sign": "0 on spread",
    "supply": false,
    "magnitude": {
@@ -2535,9 +2775,9 @@
   },
   {
    "id": "gd:10:NonTemporal* / cache hints->K_START_SPREAD",
-   "src": "NonTemporal* / cache hints",
-   "dst": "K_START_SPREAD",
-   "kind": "perf",
+   "source": "NonTemporal* / cache hints",
+   "target": "K_START_SPREAD",
+   "type": "perf",
    "sign": "0 on spread, + on the reuse cost",
    "supply": false,
    "magnitude": {
@@ -2561,9 +2801,9 @@
   },
   {
    "id": "gd:11:LDS / occupancy parameters (LdsPadA/B, 1LDSBuffer, ...)->K_START_SPREAD",
-   "src": "LDS / occupancy parameters (LdsPadA/B, 1LDSBuffer, ...)",
-   "dst": "K_START_SPREAD",
-   "kind": "perf",
+   "source": "LDS / occupancy parameters (LdsPadA/B, 1LDSBuffer, ...)",
+   "target": "K_START_SPREAD",
+   "type": "perf",
    "sign": "0 on spread, +/- on waves",
    "supply": false,
    "magnitude": {
@@ -2587,9 +2827,9 @@
   },
   {
    "id": "gd:12:WorkGroupMappingXCC->K_START_SPREAD",
-   "src": "WorkGroupMappingXCC",
-   "dst": "K_START_SPREAD",
-   "kind": "perf",
+   "source": "WorkGroupMappingXCC",
+   "target": "K_START_SPREAD",
+   "type": "perf",
    "sign": "0 on RDNA",
    "supply": false,
    "magnitude": {
@@ -2613,9 +2853,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:0",
-   "src": "TileProcessingStrategy",
-   "dst": "(policy-only)",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "(policy-only)",
+   "type": "policy_constraint",
    "reason": "Persistent spatial clustering requires WorkAssignment=StaticGrid",
    "provenance": [
     {
@@ -2627,9 +2867,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:1",
-   "src": "WorkAssignment",
-   "dst": "(policy-only)",
-   "kind": "policy_constraint",
+   "source": "WorkAssignment",
+   "target": "(policy-only)",
+   "type": "policy_constraint",
    "reason": "Persistent spatial clustering requires WorkAssignment=StaticGrid",
    "provenance": [
     {
@@ -2641,9 +2881,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:2",
-   "src": "StreamKAtomic",
-   "dst": "_GlobalAccumulation",
-   "kind": "policy_derivation",
+   "source": "StreamKAtomic",
+   "target": "_GlobalAccumulation",
+   "type": "policy_derivation",
    "reason": "forced to 'PartialsBuffer' under the policy guard",
    "provenance": [
     {
@@ -2655,9 +2895,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:3",
-   "src": "TileProcessingStrategy",
-   "dst": "_GlobalAccumulation",
-   "kind": "policy_derivation",
+   "source": "TileProcessingStrategy",
+   "target": "_GlobalAccumulation",
+   "type": "policy_derivation",
    "reason": "forced to 'PartialsBuffer' under the policy guard",
    "provenance": [
     {
@@ -2669,9 +2909,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:4",
-   "src": "StreamKAtomic",
-   "dst": "_GlobalAccumulation",
-   "kind": "policy_derivation",
+   "source": "StreamKAtomic",
+   "target": "_GlobalAccumulation",
+   "type": "policy_derivation",
    "reason": "forced to 'PartialsBuffer' under the policy guard",
    "provenance": [
     {
@@ -2683,9 +2923,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:5",
-   "src": "TileProcessingStrategy",
-   "dst": "_GlobalAccumulation",
-   "kind": "policy_derivation",
+   "source": "TileProcessingStrategy",
+   "target": "_GlobalAccumulation",
+   "type": "policy_derivation",
    "reason": "forced to 'PartialsBuffer' under the policy guard",
    "provenance": [
     {
@@ -2697,9 +2937,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:6",
-   "src": "TileProcessingStrategy",
-   "dst": "GlobalSplitU",
-   "kind": "policy_derivation",
+   "source": "TileProcessingStrategy",
+   "target": "GlobalSplitU",
+   "type": "policy_derivation",
    "reason": "forced to 0 under the policy guard",
    "provenance": [
     {
@@ -2711,9 +2951,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:7",
-   "src": "TileProcessingStrategy",
-   "dst": "InternalSupportParams",
-   "kind": "policy_derivation",
+   "source": "TileProcessingStrategy",
+   "target": "InternalSupportParams",
+   "type": "policy_derivation",
    "reason": "forced to False under the policy guard",
    "provenance": [
     {
@@ -2725,9 +2965,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:8",
-   "src": "TileProcessingStrategy",
-   "dst": "GlobalSplitUAlgorithm",
-   "kind": "policy_derivation",
+   "source": "TileProcessingStrategy",
+   "target": "GlobalSplitUAlgorithm",
+   "type": "policy_derivation",
    "reason": "forced to 'MultipleBuffer' if isStreamK(state) else 'SingleBuffer' under the policy guard",
    "provenance": [
     {
@@ -2739,9 +2979,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:9",
-   "src": "TileProcessingStrategy",
-   "dst": "AdaptiveGemmGSUA",
-   "kind": "policy_derivation",
+   "source": "TileProcessingStrategy",
+   "target": "AdaptiveGemmGSUA",
+   "type": "policy_derivation",
    "reason": "forced to 0 under the policy guard",
    "provenance": [
     {
@@ -2753,9 +2993,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:10",
-   "src": "TileProcessingStrategy",
-   "dst": "InternalSupportParams",
-   "kind": "policy_derivation",
+   "source": "TileProcessingStrategy",
+   "target": "InternalSupportParams",
+   "type": "policy_derivation",
    "reason": "forced to False under the policy guard",
    "provenance": [
     {
@@ -2767,9 +3007,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:11",
-   "src": "TileProcessingStrategy",
-   "dst": "ProblemType",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "ProblemType",
+   "type": "policy_constraint",
    "reason": "StreamK with OutputAmaxD is unsupported: amax reduction requires one final-output tile per workgroup, not persistent or partial StreamK tiles",
    "provenance": [
     {
@@ -2781,9 +3021,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:12",
-   "src": "TileProcessingStrategy",
-   "dst": "_GlobalAccumulation",
-   "kind": "policy_derivation",
+   "source": "TileProcessingStrategy",
+   "target": "_GlobalAccumulation",
+   "type": "policy_derivation",
    "reason": "forced to None under the policy guard",
    "provenance": [
     {
@@ -2795,9 +3035,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:13",
-   "src": "TileProcessingStrategy",
-   "dst": "GlobalSplitU",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "GlobalSplitU",
+   "type": "policy_constraint",
    "reason": "Either GlobalSplitU or a persistent TileProcessingStrategy must be enabled",
    "provenance": [
     {
@@ -2809,9 +3049,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:14",
-   "src": "TileProcessingStrategy",
-   "dst": "PersistentXCCMapping",
-   "kind": "policy_derivation",
+   "source": "TileProcessingStrategy",
+   "target": "PersistentXCCMapping",
+   "type": "policy_derivation",
    "reason": "forced to 0 under the policy guard",
    "provenance": [
     {
@@ -2823,9 +3063,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:15",
-   "src": "TileProcessingStrategy",
-   "dst": "WorkGroupMappingXCC",
-   "kind": "policy_derivation",
+   "source": "TileProcessingStrategy",
+   "target": "WorkGroupMappingXCC",
+   "type": "policy_derivation",
    "reason": "forced to 1 under the policy guard",
    "provenance": [
     {
@@ -2837,9 +3077,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:16",
-   "src": "TileProcessingStrategy",
-   "dst": "LDSSegInterleaveOffsets",
-   "kind": "policy_derivation",
+   "source": "TileProcessingStrategy",
+   "target": "LDSSegInterleaveOffsets",
+   "type": "policy_derivation",
    "reason": "forced to _pairedOffsets under the policy guard",
    "provenance": [
     {
@@ -2851,9 +3091,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:17",
-   "src": "TileProcessingStrategy",
-   "dst": "StoreSwapAddr",
-   "kind": "policy_derivation",
+   "source": "TileProcessingStrategy",
+   "target": "StoreSwapAddr",
+   "type": "policy_derivation",
    "reason": "forced to True under the policy guard",
    "provenance": [
     {
@@ -2865,9 +3105,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:18",
-   "src": "ClusterDim",
-   "dst": "(policy-only)",
-   "kind": "policy_constraint",
+   "source": "ClusterDim",
+   "target": "(policy-only)",
+   "type": "policy_constraint",
    "reason": "StreamK spatial clustering requires ",
    "provenance": [
     {
@@ -2879,9 +3119,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:19",
-   "src": "TileProcessingStrategy",
-   "dst": "(policy-only)",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "(policy-only)",
+   "type": "policy_constraint",
    "reason": "StreamK spatial clustering requires ",
    "provenance": [
     {
@@ -2893,9 +3133,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:20",
-   "src": "WorkAssignment",
-   "dst": "(policy-only)",
-   "kind": "policy_constraint",
+   "source": "WorkAssignment",
+   "target": "(policy-only)",
+   "type": "policy_constraint",
    "reason": "StreamK spatial clustering requires ",
    "provenance": [
     {
@@ -2907,9 +3147,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:21",
-   "src": "TileProcessingStrategy",
-   "dst": "(policy-only)",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "(policy-only)",
+   "type": "policy_constraint",
    "reason": "SwInstructionPrefetch=2 (Absolute) is not supported on Stream-K kernels; use Auto(-1) or Relative(1)",
    "provenance": [
     {
@@ -2921,9 +3161,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:22",
-   "src": "TileProcessingStrategy",
-   "dst": "GlobalSplitUAlgorithm",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "GlobalSplitUAlgorithm",
+   "type": "policy_constraint",
    "reason": "AtomicDest does not support persistent execution (its partials buffer is sized from _WorkspaceSizePerElemC)",
    "provenance": [
     {
@@ -2935,9 +3175,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:23",
-   "src": "TileProcessingStrategy",
-   "dst": "(policy-only)",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "(policy-only)",
+   "type": "policy_constraint",
    "reason": "FusedA2A=%s requires TileProcessingStrategy=None",
    "provenance": [
     {
@@ -2949,9 +3189,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:24",
-   "src": "TileProcessingStrategy",
-   "dst": "ProblemType",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "ProblemType",
+   "type": "policy_constraint",
    "reason": "General batch is not supported with persistent execution",
    "provenance": [
     {
@@ -2963,9 +3203,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:25",
-   "src": "TileProcessingStrategy",
-   "dst": "ProblemType",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "ProblemType",
+   "type": "policy_constraint",
    "reason": "Grouped GEMM is not supported with persistent execution",
    "provenance": [
     {
@@ -2977,9 +3217,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:26",
-   "src": "TileProcessingStrategy",
-   "dst": "ScheduleGlobalRead",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "ScheduleGlobalRead",
+   "type": "policy_constraint",
    "reason": "ScheduleGlobalRead not supported with Stream-K",
    "provenance": [
     {
@@ -2991,9 +3231,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:27",
-   "src": "TileProcessingStrategy",
-   "dst": "ScheduleLocalWrite",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "ScheduleLocalWrite",
+   "type": "policy_constraint",
    "reason": "ScheduleLocalWrite not supported with Stream-K",
    "provenance": [
     {
@@ -3005,9 +3245,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:28",
-   "src": "TileProcessingStrategy",
-   "dst": "_ScheduleIterAlg",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "_ScheduleIterAlg",
+   "type": "policy_constraint",
    "reason": "ScheduleIterAlg not supported with Stream-K",
    "provenance": [
     {
@@ -3019,9 +3259,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:29",
-   "src": "TileProcessingStrategy",
-   "dst": "PrefetchGlobalRead",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "PrefetchGlobalRead",
+   "type": "policy_constraint",
    "reason": "Stream-K + TDMInst=3 requires PrefetchGlobalRead in (1, 2)",
    "provenance": [
     {
@@ -3033,9 +3273,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:30",
-   "src": "TileProcessingStrategy",
-   "dst": "TDMInst",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "TDMInst",
+   "type": "policy_constraint",
    "reason": "Stream-K + TDMInst=3 requires PrefetchGlobalRead in (1, 2)",
    "provenance": [
     {
@@ -3047,9 +3287,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:31",
-   "src": "TileProcessingStrategy",
-   "dst": "UseSubtileImpl",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "UseSubtileImpl",
+   "type": "policy_constraint",
    "reason": "Stream-K + TDMInst=3 requires PrefetchGlobalRead in (1, 2)",
    "provenance": [
     {
@@ -3061,9 +3301,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:32",
-   "src": "TileProcessingStrategy",
-   "dst": "BufferStore",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "BufferStore",
+   "type": "policy_constraint",
    "reason": "Persistent execution requires BufferStore",
    "provenance": [
     {
@@ -3075,9 +3315,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:33",
-   "src": "TileProcessingStrategy",
-   "dst": "DebugPersistentKernelLoopForever",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "DebugPersistentKernelLoopForever",
+   "type": "policy_constraint",
    "reason": "DebugPersistentKernelLoopForever requires WorkAssignment=StaticGrid",
    "provenance": [
     {
@@ -3089,9 +3329,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:34",
-   "src": "WorkAssignment",
-   "dst": "DebugPersistentKernelLoopForever",
-   "kind": "policy_constraint",
+   "source": "WorkAssignment",
+   "target": "DebugPersistentKernelLoopForever",
+   "type": "policy_constraint",
    "reason": "DebugPersistentKernelLoopForever requires WorkAssignment=StaticGrid",
    "provenance": [
     {
@@ -3103,9 +3343,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:35",
-   "src": "TileProcessingStrategy",
-   "dst": "WorkGroupMappingXCC",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "WorkGroupMappingXCC",
+   "type": "policy_constraint",
    "reason": "Auto WGMXCC requires persistent execution.",
    "provenance": [
     {
@@ -3117,9 +3357,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:36",
-   "src": "TileProcessingStrategy",
-   "dst": "MIArchVgpr",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "MIArchVgpr",
+   "type": "policy_constraint",
    "reason": "Complex datatype kernel does not support StreamK with MIArchVgpr yet.",
    "provenance": [
     {
@@ -3131,9 +3371,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:37",
-   "src": "TileProcessingStrategy",
-   "dst": "ProblemType",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "ProblemType",
+   "type": "policy_constraint",
    "reason": "Complex datatype kernel does not support StreamK with MIArchVgpr yet.",
    "provenance": [
     {
@@ -3145,9 +3385,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:38",
-   "src": "TileProcessingStrategy",
-   "dst": "enableTDMA",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "enableTDMA",
+   "type": "policy_constraint",
    "reason": "TDM + PrefetchAcrossPersistent requires WorkAssignment=StaticGrid",
    "provenance": [
     {
@@ -3159,9 +3399,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:39",
-   "src": "TileProcessingStrategy",
-   "dst": "enableTDMB",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "enableTDMB",
+   "type": "policy_constraint",
    "reason": "TDM + PrefetchAcrossPersistent requires WorkAssignment=StaticGrid",
    "provenance": [
     {
@@ -3173,9 +3413,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:40",
-   "src": "WorkAssignment",
-   "dst": "enableTDMA",
-   "kind": "policy_constraint",
+   "source": "WorkAssignment",
+   "target": "enableTDMA",
+   "type": "policy_constraint",
    "reason": "TDM + PrefetchAcrossPersistent requires WorkAssignment=StaticGrid",
    "provenance": [
     {
@@ -3187,9 +3427,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:41",
-   "src": "WorkAssignment",
-   "dst": "enableTDMB",
-   "kind": "policy_constraint",
+   "source": "WorkAssignment",
+   "target": "enableTDMB",
+   "type": "policy_constraint",
    "reason": "TDM + PrefetchAcrossPersistent requires WorkAssignment=StaticGrid",
    "provenance": [
     {
@@ -3201,9 +3441,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:42",
-   "src": "TileProcessingStrategy",
-   "dst": "PrefetchGL2",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "PrefetchGL2",
+   "type": "policy_constraint",
    "reason": "PrefetchGL2 with persistent execution requires WorkAssignment=StaticGrid",
    "provenance": [
     {
@@ -3215,9 +3455,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:43",
-   "src": "WorkAssignment",
-   "dst": "PrefetchGL2",
-   "kind": "policy_constraint",
+   "source": "WorkAssignment",
+   "target": "PrefetchGL2",
+   "type": "policy_constraint",
    "reason": "PrefetchGL2 with persistent execution requires WorkAssignment=StaticGrid",
    "provenance": [
     {
@@ -3229,9 +3469,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:44",
-   "src": "TileProcessingStrategy",
-   "dst": "HalfPLR",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "HalfPLR",
+   "type": "policy_constraint",
    "reason": "HalfPLR with persistence requires ScheduleIterAlg = 4 (StinkyTofu)",
    "provenance": [
     {
@@ -3243,9 +3483,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:45",
-   "src": "TileProcessingStrategy",
-   "dst": "ScheduleIterAlg",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "ScheduleIterAlg",
+   "type": "policy_constraint",
    "reason": "HalfPLR with persistence requires ScheduleIterAlg = 4 (StinkyTofu)",
    "provenance": [
     {
@@ -3257,9 +3497,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:46",
-   "src": "TileProcessingStrategy",
-   "dst": "GlobalSplitU",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "GlobalSplitU",
+   "type": "policy_constraint",
    "reason": "Use E does not support StoreRemapVectorWidth if GSU == 1 or with a persistent TileProcessingStrategy.",
    "provenance": [
     {
@@ -3271,9 +3511,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:47",
-   "src": "TileProcessingStrategy",
-   "dst": "ProblemType",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "ProblemType",
+   "type": "policy_constraint",
    "reason": "Use E does not support StoreRemapVectorWidth if GSU == 1 or with a persistent TileProcessingStrategy.",
    "provenance": [
     {
@@ -3285,9 +3525,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:48",
-   "src": "TileProcessingStrategy",
-   "dst": "StoreRemapVectorWidth",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "StoreRemapVectorWidth",
+   "type": "policy_constraint",
    "reason": "Use E does not support StoreRemapVectorWidth if GSU == 1 or with a persistent TileProcessingStrategy.",
    "provenance": [
     {
@@ -3299,9 +3539,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:49",
-   "src": "TileProcessingStrategy",
-   "dst": "ReuseAcrossPersistent",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "ReuseAcrossPersistent",
+   "type": "policy_constraint",
    "reason": "ReuseAcrossPersistent requires DataParallel/StaticGrid",
    "provenance": [
     {
@@ -3313,9 +3553,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:50",
-   "src": "TileProcessingStrategy",
-   "dst": "GlobalSplitU",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "GlobalSplitU",
+   "type": "policy_constraint",
    "reason": "UseSubtileImpl=1 without persistence requires GlobalSplitU=1 (no GSU reduction support)",
    "provenance": [
     {
@@ -3327,9 +3567,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:51",
-   "src": "TileProcessingStrategy",
-   "dst": "UseSubtileImpl",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "UseSubtileImpl",
+   "type": "policy_constraint",
    "reason": "UseSubtileImpl=1 without persistence requires GlobalSplitU=1 (no GSU reduction support)",
    "provenance": [
     {
@@ -3341,9 +3581,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:52",
-   "src": "TileProcessingStrategy",
-   "dst": "(policy-only)",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "(policy-only)",
+   "type": "policy_constraint",
    "reason": "%s are not implemented with %s=%s on a persistent kernel: the persistent descriptor refresh, the PAP tail reset and the RAP null handle MX scales only as a pair. Put MX scales on both tensors or on neither, or use %s=0",
    "provenance": [
     {
@@ -3355,9 +3595,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:53",
-   "src": "TileProcessingStrategy",
-   "dst": "ClusterDim",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "ClusterDim",
+   "type": "policy_constraint",
    "reason": "StreamK dynamic/hybrid (SK4/SK5) do not support ClusterDim (cluster support is SK3-only)",
    "provenance": [
     {
@@ -3369,9 +3609,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:54",
-   "src": "WorkAssignment",
-   "dst": "ClusterDim",
-   "kind": "policy_constraint",
+   "source": "WorkAssignment",
+   "target": "ClusterDim",
+   "type": "policy_constraint",
    "reason": "StreamK dynamic/hybrid (SK4/SK5) do not support ClusterDim (cluster support is SK3-only)",
    "provenance": [
     {
@@ -3383,9 +3623,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:55",
-   "src": "ClusterDim",
-   "dst": "(policy-only)",
-   "kind": "policy_constraint",
+   "source": "ClusterDim",
+   "target": "(policy-only)",
+   "type": "policy_constraint",
    "reason": "Persistent ClusterDim Y-extent > 1 requires DataParallel or StreamK/StaticGrid with a spatial cluster; got %s",
    "provenance": [
     {
@@ -3397,9 +3637,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:56",
-   "src": "TileProcessingStrategy",
-   "dst": "(policy-only)",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "(policy-only)",
+   "type": "policy_constraint",
    "reason": "Persistent ClusterDim Y-extent > 1 requires DataParallel or StreamK/StaticGrid with a spatial cluster; got %s",
    "provenance": [
     {
@@ -3411,9 +3651,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:57",
-   "src": "WorkAssignment",
-   "dst": "(policy-only)",
-   "kind": "policy_constraint",
+   "source": "WorkAssignment",
+   "target": "(policy-only)",
+   "type": "policy_constraint",
    "reason": "Persistent ClusterDim Y-extent > 1 requires DataParallel or StreamK/StaticGrid with a spatial cluster; got %s",
    "provenance": [
     {
@@ -3425,9 +3665,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:58",
-   "src": "TileProcessingStrategy",
-   "dst": "EnableMatrixInstruction",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "EnableMatrixInstruction",
+   "type": "policy_constraint",
    "reason": "Stream-K (non-MatrixInstruction) requires Assembly source kernels",
    "provenance": [
     {
@@ -3439,9 +3679,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:59",
-   "src": "TileProcessingStrategy",
-   "dst": "KernelLanguage",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "KernelLanguage",
+   "type": "policy_constraint",
    "reason": "Stream-K (non-MatrixInstruction) requires Assembly source kernels",
    "provenance": [
     {
@@ -3453,9 +3693,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:60",
-   "src": "TileProcessingStrategy",
-   "dst": "StreamKAtomic",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "StreamKAtomic",
+   "type": "policy_constraint",
    "reason": "Atomic Stream-K is not supported with dynamic work queue mode",
    "provenance": [
     {
@@ -3467,9 +3707,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:61",
-   "src": "WorkAssignment",
-   "dst": "StreamKAtomic",
-   "kind": "policy_constraint",
+   "source": "WorkAssignment",
+   "target": "StreamKAtomic",
+   "type": "policy_constraint",
    "reason": "Atomic Stream-K is not supported with dynamic work queue mode",
    "provenance": [
     {
@@ -3481,9 +3721,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:62",
-   "src": "TileProcessingStrategy",
-   "dst": "StreamKAtomic",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "StreamKAtomic",
+   "type": "policy_constraint",
    "reason": "Atomic Stream-K is not supported with hybrid mode (StreamK=5)",
    "provenance": [
     {
@@ -3495,9 +3735,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:63",
-   "src": "WorkAssignment",
-   "dst": "StreamKAtomic",
-   "kind": "policy_constraint",
+   "source": "WorkAssignment",
+   "target": "StreamKAtomic",
+   "type": "policy_constraint",
    "reason": "Atomic Stream-K is not supported with hybrid mode (StreamK=5)",
    "provenance": [
     {
@@ -3509,9 +3749,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:64",
-   "src": "TileProcessingStrategy",
-   "dst": "ProblemType",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "ProblemType",
+   "type": "policy_constraint",
    "reason": "Atomic Stream-K currently only tested for SGEMM",
    "provenance": [
     {
@@ -3523,9 +3763,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:65",
-   "src": "TileProcessingStrategy",
-   "dst": "StreamKAtomic",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "StreamKAtomic",
+   "type": "policy_constraint",
    "reason": "Atomic Stream-K currently only tested for SGEMM",
    "provenance": [
     {
@@ -3537,9 +3777,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:66",
-   "src": "TileProcessingStrategy",
-   "dst": "LocalSplitU",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "LocalSplitU",
+   "type": "policy_constraint",
    "reason": "Atomic Stream-K not working with LocalSplitU",
    "provenance": [
     {
@@ -3551,9 +3791,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:67",
-   "src": "TileProcessingStrategy",
-   "dst": "StreamKAtomic",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "StreamKAtomic",
+   "type": "policy_constraint",
    "reason": "Atomic Stream-K not working with LocalSplitU",
    "provenance": [
     {
@@ -3565,9 +3805,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:68",
-   "src": "TileProcessingStrategy",
-   "dst": "(policy-only)",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "(policy-only)",
+   "type": "policy_constraint",
    "reason": "PrefetchAcrossPersistent requires a persistent TileProcessingStrategy",
    "provenance": [
     {
@@ -3579,9 +3819,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:69",
-   "src": "TileProcessingStrategy",
-   "dst": "BufferLoad",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "BufferLoad",
+   "type": "policy_constraint",
    "reason": "PrefetchAcrossPersistent requires BufferLoad",
    "provenance": [
     {
@@ -3593,9 +3833,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:70",
-   "src": "TileProcessingStrategy",
-   "dst": "PrefetchGlobalRead",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "PrefetchGlobalRead",
+   "type": "policy_constraint",
    "reason": "PrefetchAcrossPersistent requires PGR >= 1",
    "provenance": [
     {
@@ -3607,9 +3847,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:71",
-   "src": "TileProcessingStrategy",
-   "dst": "PrefetchGlobalRead",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "PrefetchGlobalRead",
+   "type": "policy_constraint",
    "reason": "PrefetchAcrossPersistent requires PrefetchGlobalRead in [1, 2]",
    "provenance": [
     {
@@ -3621,9 +3861,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:72",
-   "src": "TileProcessingStrategy",
-   "dst": "1LDSBuffer",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "1LDSBuffer",
+   "type": "policy_constraint",
    "reason": "PrefetchAcrossPersistent requires 1LDSBuffer != 1 (double LDS buffer)",
    "provenance": [
     {
@@ -3635,9 +3875,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:73",
-   "src": "TileProcessingStrategy",
-   "dst": "DirectToVgprA",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "DirectToVgprA",
+   "type": "policy_constraint",
    "reason": "PrefetchAcrossPersistent not supported with DirectToVgpr",
    "provenance": [
     {
@@ -3649,9 +3889,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:74",
-   "src": "TileProcessingStrategy",
-   "dst": "DirectToVgprB",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "DirectToVgprB",
+   "type": "policy_constraint",
    "reason": "PrefetchAcrossPersistent not supported with DirectToVgpr",
    "provenance": [
     {
@@ -3663,9 +3903,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:75",
-   "src": "TileProcessingStrategy",
-   "dst": "ProblemType",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "ProblemType",
+   "type": "policy_constraint",
    "reason": "PrefetchAcrossPersistent not supported with multiple summation indices",
    "provenance": [
     {
@@ -3677,9 +3917,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:76",
-   "src": "TileProcessingStrategy",
-   "dst": "BufferStore",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "BufferStore",
+   "type": "policy_constraint",
    "reason": "PrefetchAcrossPersistent NLL path requires BufferStore",
    "provenance": [
     {
@@ -3691,9 +3931,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:77",
-   "src": "TileProcessingStrategy",
-   "dst": "HalfPLR",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "HalfPLR",
+   "type": "policy_constraint",
    "reason": "PrefetchAcrossPersistent NLL path requires NoLoadLoop if not using HalfPLR",
    "provenance": [
     {
@@ -3705,9 +3945,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:78",
-   "src": "TileProcessingStrategy",
-   "dst": "ProblemType",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "ProblemType",
+   "type": "policy_constraint",
    "reason": "PrefetchAcrossPersistent NLL path not supported with sparse",
    "provenance": [
     {
@@ -3719,9 +3959,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:79",
-   "src": "TileProcessingStrategy",
-   "dst": "StoreRemapVectorWidth",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "StoreRemapVectorWidth",
+   "type": "policy_constraint",
    "reason": "PrefetchAcrossPersistent NLL path not supported with StoreRemap",
    "provenance": [
     {
@@ -3733,9 +3973,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:80",
-   "src": "TileProcessingStrategy",
-   "dst": "WorkQueueStealing",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "WorkQueueStealing",
+   "type": "policy_constraint",
    "reason": "WorkQueueStealing requires StreamK with DynamicWorkQueue or Hybrid",
    "provenance": [
     {
@@ -3747,9 +3987,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:81",
-   "src": "WorkAssignment",
-   "dst": "WorkQueueStealing",
-   "kind": "policy_constraint",
+   "source": "WorkAssignment",
+   "target": "WorkQueueStealing",
+   "type": "policy_constraint",
    "reason": "WorkQueueStealing requires StreamK with DynamicWorkQueue or Hybrid",
    "provenance": [
     {
@@ -3761,9 +4001,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:82",
-   "src": "TileProcessingStrategy",
-   "dst": "StreamKAtomic",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "StreamKAtomic",
+   "type": "policy_constraint",
    "reason": "StreamKWorkStealing is not supported with StreamKAtomic",
    "provenance": [
     {
@@ -3775,9 +4015,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:83",
-   "src": "TileProcessingStrategy",
-   "dst": "WorkQueueStealing",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "WorkQueueStealing",
+   "type": "policy_constraint",
    "reason": "StreamKWorkStealing is not supported with StreamKAtomic",
    "provenance": [
     {
@@ -3789,9 +4029,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:84",
-   "src": "TileProcessingStrategy",
-   "dst": "DebugStreamK",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "DebugStreamK",
+   "type": "policy_constraint",
    "reason": "StreamKWorkStealing requires DebugStreamK=0 (the per-queue auto-reset relies on W_q>=1 whenever tiles_q>=1); got %d",
    "provenance": [
     {
@@ -3803,9 +4043,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:85",
-   "src": "TileProcessingStrategy",
-   "dst": "WorkQueueStealing",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "WorkQueueStealing",
+   "type": "policy_constraint",
    "reason": "StreamKWorkStealing requires DebugStreamK=0 (the per-queue auto-reset relies on W_q>=1 whenever tiles_q>=1); got %d",
    "provenance": [
     {
@@ -3817,9 +4057,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:86",
-   "src": "TileProcessingStrategy",
-   "dst": "WorkQueueStealing",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "WorkQueueStealing",
+   "type": "policy_constraint",
    "reason": "StreamKWorkStealing requires scalar atomics (HasSAtomic); the work-stealing steal path emits s_atomic_inc with no vector fallback (e.g. gfx1250 has HasSAtomic=false)",
    "provenance": [
     {
@@ -3831,9 +4071,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:87",
-   "src": "TileProcessingStrategy",
-   "dst": "WorkGroupMapping",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "WorkGroupMapping",
+   "type": "policy_constraint",
    "reason": "Auto WGM requires persistent execution.",
    "provenance": [
     {
@@ -3845,9 +4085,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:88",
-   "src": "TileProcessingStrategy",
-   "dst": "WorkGroupMappingXCC",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "WorkGroupMappingXCC",
+   "type": "policy_constraint",
    "reason": "Auto WGM requires persistent execution.",
    "provenance": [
     {
@@ -3859,9 +4099,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:89",
-   "src": "TileProcessingStrategy",
-   "dst": "(policy-only)",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "(policy-only)",
+   "type": "policy_constraint",
    "reason": "PrefetchGlobalReadA/B: divergent LDS blocks (A=%u, B=%u) give the two groups different strides, so the persistent tail cannot normalize LDS to buffer 0",
    "provenance": [
     {
@@ -3873,9 +4113,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:90",
-   "src": "TileProcessingStrategy",
-   "dst": "ValidDepthU",
-   "kind": "policy_derivation",
+   "source": "TileProcessingStrategy",
+   "target": "ValidDepthU",
+   "type": "policy_derivation",
    "reason": "forced to False under the policy guard",
    "provenance": [
     {
@@ -3887,9 +4127,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:91",
-   "src": "TileProcessingStrategy",
-   "dst": "LDSSegmentBRotate",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "LDSSegmentBRotate",
+   "type": "policy_constraint",
    "reason": "%s requires paired LDS placement: %s",
    "provenance": [
     {
@@ -3901,9 +4141,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:92",
-   "src": "TileProcessingStrategy",
-   "dst": "LDSSegmentInterleave",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "LDSSegmentInterleave",
+   "type": "policy_constraint",
    "reason": "%s requires paired LDS placement: %s",
    "provenance": [
     {
@@ -3915,9 +4155,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:93",
-   "src": "TileProcessingStrategy",
-   "dst": "TDMSplit",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "TDMSplit",
+   "type": "policy_constraint",
    "reason": "%s requires paired LDS placement: %s",
    "provenance": [
     {
@@ -3929,9 +4169,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:94",
-   "src": "TileProcessingStrategy",
-   "dst": "LDSSegmentInterleave",
-   "kind": "policy_derivation",
+   "source": "TileProcessingStrategy",
+   "target": "LDSSegmentInterleave",
+   "type": "policy_derivation",
    "reason": "forced to 0 under the policy guard",
    "provenance": [
     {
@@ -3943,9 +4183,9 @@
   },
   {
    "id": "sk:recovered_policy_edges:95",
-   "src": "TileProcessingStrategy",
-   "dst": "HalfPLR",
-   "kind": "policy_constraint",
+   "source": "TileProcessingStrategy",
+   "target": "HalfPLR",
+   "type": "policy_constraint",
    "reason": "HalfPLR + PrefetchAcrossPersistent requires DataParallel/StaticGrid",
    "provenance": [
     {
@@ -3957,9 +4197,9 @@
   },
   {
    "id": "sk:dispatch_edges:0",
-   "src": "LogicRow.PerfMetric",
-   "dst": "TileProcessingStrategy",
-   "kind": "dispatch_reachability",
+   "source": "LogicRow.PerfMetric",
+   "target": "TileProcessingStrategy",
+   "type": "dispatch_reachability",
    "reason": "gfx942 ships every Stream-K solution in rows whose PerfMetric is ExperimentalStreamK; gfx950 ships them under DeviceEfficiency.",
    "provenance": [
     {
@@ -3971,9 +4211,9 @@
   },
   {
    "id": "sk:dispatch_edges:1",
-   "src": "origami.select_hybrid_mode",
-   "dst": "WorkAssignment",
-   "kind": "dispatch_reachability",
+   "source": "origami.select_hybrid_mode",
+   "target": "WorkAssignment",
+   "type": "dispatch_reachability",
    "reason": "Only reached for WorkAssignment=Hybrid; returns static_ on every arch but gfx950.",
    "provenance": [
     {
@@ -3985,9 +4225,9 @@
   },
   {
    "id": "sk:dispatch_edges:2",
-   "src": "api.streamKTileSchedulingMode",
-   "dst": "origami.select_hybrid_mode",
-   "kind": "dispatch_control",
+   "source": "api.streamKTileSchedulingMode",
+   "target": "origami.select_hybrid_mode",
+   "type": "dispatch_control",
    "reason": "ON bypasses the heuristic; OFF+smCountTarget<=0 bypasses it the other way.",
    "provenance": [
     {
@@ -3999,9 +4239,9 @@
   },
   {
    "id": "sk:dispatch_edges:3",
-   "src": "device.NUM_XCD",
-   "dst": "WorkAssignment",
-   "kind": "dispatch_validity",
+   "source": "device.NUM_XCD",
+   "target": "WorkAssignment",
+   "type": "dispatch_validity",
    "reason": "DynamicWorkQueue/Hybrid-dynamic solutions are excluded when NUM_XCD != baked count.",
    "provenance": [
     {
@@ -4013,9 +4253,9 @@
   },
   {
    "id": "sk:dispatch_edges:4",
-   "src": "archCaps.NumXCD",
-   "dst": "WorkQueueStealing",
-   "kind": "dispatch_codegen",
+   "source": "archCaps.NumXCD",
+   "target": "WorkQueueStealing",
+   "type": "dispatch_codegen",
    "reason": "Queue count and the steal topology; 1 queue makes the steal a self-steal.",
    "provenance": [
     {
@@ -4027,9 +4267,9 @@
   },
   {
    "id": "sk:dispatch_edges:5",
-   "src": "asmCaps.HasSAtomic",
-   "dst": "WorkQueueStealing",
-   "kind": "dispatch_validity",
+   "source": "asmCaps.HasSAtomic",
+   "target": "WorkQueueStealing",
+   "type": "dispatch_validity",
    "reason": "Rejection at codegen time without scalar atomics.",
    "provenance": [
     {
@@ -4041,9 +4281,9 @@
   },
   {
    "id": "sk:dispatch_edges:6",
-   "src": "InternalArgsSupport.arrivalFixup",
-   "dst": "WorkAssignment",
-   "kind": "dispatch_capability",
+   "source": "InternalArgsSupport.arrivalFixup",
+   "target": "WorkAssignment",
+   "type": "dispatch_capability",
    "reason": "Decides whether the dynamic path may split tiles at all.",
    "provenance": [
     {

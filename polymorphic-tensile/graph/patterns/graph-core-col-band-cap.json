@@ -1,0 +1,144 @@
+{
+ "schema": "polymorphic-tensile/graph-v2-pattern/1",
+ "id": "graph-core-col-band-cap",
+ "label": "Column-only USO -> cap StaggerU to the WGM band (native adapter of col-band-cap)",
+ "trigger": {
+  "edit": "add_node(USO,mode=2)",
+  "node_ids": [
+   "USO",
+   "StaggerUMapping"
+  ],
+  "edge_ids": [
+   "clamp:USO2->StaggerUMapping"
+  ],
+  "side_effect": "the M-tile driver turns the shipped K starts (2 on the 10555 pins) into up to SU_eff (32) per shared B panel"
+ },
+ "requirement": [
+  "col"
+ ],
+ "compensation": {
+  "edit": "set(StaggerU={b})",
+  "params": {
+   "b": [
+    2,
+    4,
+    8,
+    16
+   ]
+  },
+  "replaces_trigger": false,
+  "node_ids": [
+   "StaggerU",
+   "SHARED_OPERAND_REUSE",
+   "CHANNEL_CAMPING"
+  ],
+  "edge_ids": [
+   "perf:StaggerU->K_START_SPREAD",
+   "perf:StaggerUMapping->SHARED_OPERAND_REUSE",
+   "perf:SHARED_OPERAND_REUSE->TIME",
+   "perf:CHANNEL_CAMPING->TIME"
+  ]
+ },
+ "needs": [],
+ "applicability": {
+  "single_problem": true,
+  "GSU_eq": 1,
+  "TPS_ne": "SK",
+  "note": "structural: any single-problem USO=2 launch; the graph picks b by its own price"
+ },
+ "handoff_guard": {
+  "patch": "c2208e89851 (host), 63e38335903 (test) on pt/handoff-col-band-cap (tip 6a55be3ebd7, handoff/col-band-cap.md)",
+  "word": "02200001 -> 02020001 (StaggerU 32 -> 2)",
+  "edit": "set(StaggerU=2)",
+  "predicates": {
+   "arch_in": [
+    "gfx1201"
+   ],
+   "dtype_in": [
+    "f16"
+   ],
+   "N_in": [
+    512
+   ],
+   "batch_eq": 1,
+   "GSU_eq": 1,
+   "MT_eq": [
+    128,
+    256
+   ],
+   "MK_in": [
+    [
+     14336,
+     4096
+    ],
+    [
+     8192,
+     8192
+    ],
+    [
+     28672,
+     8192
+    ]
+   ]
+  },
+  "note": "exact UID 366143595390346780 (index 10555), dense half TN, beta zero, default controls, no fused epilogue; the cell carries no UID, so the guard is checked as MT 128x256 + the three qualified (M, K) pins"
+ },
+ "expected_recovery": {
+  "sign": "- where the reuse excess of the uncapped column stagger exceeds the channel diversity it buys; 0 where b >= SU_eff",
+  "magnitude": "graph path: fewer distinct K starts per shared B panel (reuse_excess down, kappa_reuse) against fewer channel phases (D_g down, kappa_camp); b chosen by the graph's own prediction",
+  "regime": {
+   "requirement": "column uniformity",
+   "occupancy": "resident window holds several M tiles per B panel"
+  }
+ },
+ "costs": {
+  "device_instructions_added": 0,
+  "workspace_bytes": 0,
+  "extra_launches": 0,
+  "host": "+672 B .text (handoff/col-band-cap.md)",
+  "numerics": "column-only uniform; a different summation order from the uncapped column mode"
+ },
+ "limits": [
+  "no paired F/C measurement (handoff/col-band-cap.md): the F/A and C/A panels are separate",
+  "stress pins, not heuristic coverage: do not extrapolate to q512, FP8 or 10132 (handoff/col-band-cap.md)",
+  "the window model cannot price this cap on the fp8 E1/COL cells nor fit both 10555 K8192 F/C intervals with one nonnegative kappa_reuse (Codex 08:17; notes/graph-core.md section 7)"
+ ],
+ "handoff": {
+  "status": "review candidate on a handoff branch, not in develop",
+  "commits": [
+   "c2208e89851",
+   "63e38335903",
+   "6a55be3ebd7"
+  ],
+  "patch_series": [
+   "pt/handoff-col-band-cap"
+  ],
+  "note": [
+   "handoff/col-band-cap.md"
+  ],
+  "conflicts": "423a131c1c6 and 6a55be3ebd7 (common base 85cccfff5a5) conflict at ContractionSolution.cpp:1607 in either order; on the overlapping qualified pins (M8192 K8192, M28672 K8192) both give the same final word: one action, not two gains (codex-review-2 08:25)",
+  "gaps": [
+   "needs USO=2 (graph-core-uso1-col-rewire) first",
+   "M14336 K4096 is a band-cap input but not in the measured E1 panel; M4096 K4096 the reverse"
+  ]
+ },
+ "derived_from": [
+  "graph/patterns/col-band-cap.json (recovery-pattern/1)"
+ ],
+ "measured_recovery": [
+  {
+   "trigger": "ccp_CA",
+   "compensation": "ccp_band_FA",
+   "label": "codex-col-parity band arm F/A against C/A (separate panels: NOT a paired F/C)",
+   "n": 0,
+   "n_paired": 0,
+   "median_recovery_vs_trigger_pct": null,
+   "range_pct": null,
+   "faster_than_trigger": 0,
+   "slower_than_trigger": 0,
+   "pairs": []
+  }
+ ],
+ "measured_recovery_use": "reported only; pattern_lookup ranks by the graph's own prediction on the cell",
+ "generated_by": "tools/graph_core_patterns.py"
+}

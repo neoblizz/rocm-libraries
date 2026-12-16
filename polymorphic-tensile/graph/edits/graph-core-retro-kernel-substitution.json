@@ -1,0 +1,304 @@
+{
+ "schema": "polymorphic-tensile/graph-v2-edit-record/1",
+ "id": "graph-core-retro-kernel-substitution",
+ "session": "graph-core",
+ "status": "retrodiction: leave-one-case-family-out fold; the measurements existed before the model, so this is not a pre-registered prediction",
+ "model": "tools/graph_core.py at the commit that adds this record",
+ "fold": "LOCO:kernel_substitution",
+ "n_test": 18,
+ "purged_same_problem": 170,
+ "purged_shared_source": 0,
+ "constants": {
+  "anchored": {
+   "kappa_camp": 0.4136152632182282,
+   "rho0": 2.528206357924794,
+   "I0": 199.02890479599424,
+   "kappa_reuse": 0.016797276178868645,
+   "kappa_local": 0.9425870982754134,
+   "launch_us": 1.4356887858202993e-06,
+   "split_wg_cost": 0.0343157493461201,
+   "sk_fixed_us": -0.38062877816851204,
+   "t_fixed_us": 8.169935993132121,
+   "sk_tile_us": 0.42254750721574,
+   "ws_probe_us": 0.45073932459001975,
+   "pow2_alias": 0.004615103739538125
+  },
+  "structure": {
+   "kappa_camp": 0.41360416785433635,
+   "rho0": 2.5280534172288633,
+   "I0": 199.05889997649444,
+   "kappa_reuse": 0.016802464259240556,
+   "kappa_local": 0.9431447233107303,
+   "launch_us": 5.603557316811523e-06,
+   "split_wg_cost": 0.038469656812620635,
+   "sk_fixed_us": 0.5563536613742148,
+   "t_fixed_us": 1.1081016058434396,
+   "sk_tile_us": -0.9999999999999999,
+   "ws_probe_us": 0.018494753129047095,
+   "pow2_alias": 0.0046151048602475295
+  }
+ },
+ "edits": [
+  {
+   "edit_id": "v2_su0_pick1",
+   "edit": "remove_node(StaggerU);add_node(KernelSubstitution,MT0=128,MT1=16,DU=32)",
+   "base_edit": "",
+   "node_ids": [
+    "KernelSubstitution",
+    "StaggerU"
+   ],
+   "edge_ids": [
+    "der:StaggerU->SU_eff",
+    "gd:0:StaggerU->K_START_SPREAD",
+    "perf:StaggerU->K_START_SPREAD",
+    "perf:StaggerU->POW2_K_ALIAS",
+    "sub:KernelSubstitution~StaggerU"
+   ],
+   "base_node_ids": [],
+   "base_edge_ids": [],
+   "n": 4,
+   "predictions": [
+    {
+     "mid": "m66e8949452",
+     "shape": "llama3-8b-gateup",
+     "N": "128",
+     "dtype": "bf16",
+     "pred_anchored_pct": 13.236,
+     "pred_structure_pct": 13.238,
+     "meas_pct": 304.962,
+     "noise_pct": "0.7",
+     "noise_is_floor": false
+    },
+    {
+     "mid": "ma9a2eb82c8",
+     "shape": "llama3-8b-gateup",
+     "N": "128",
+     "dtype": "f16",
+     "pred_anchored_pct": 13.236,
+     "pred_structure_pct": 13.238,
+     "meas_pct": 315.147,
+     "noise_pct": "0.7",
+     "noise_is_floor": false
+    },
+    {
+     "mid": "m913e683f99",
+     "shape": "llama3-8b-gateup",
+     "N": "16",
+     "dtype": "bf16",
+     "pred_anchored_pct": 35.351,
+     "pred_structure_pct": 35.351,
+     "meas_pct": 16.418,
+     "noise_pct": "0.7",
+     "noise_is_floor": false
+    },
+    {
+     "mid": "m4431fa78c6",
+     "shape": "llama3-8b-gateup",
+     "N": "16",
+     "dtype": "f16",
+     "pred_anchored_pct": 35.351,
+     "pred_structure_pct": 35.351,
+     "meas_pct": 19.593,
+     "noise_pct": "0.7",
+     "noise_is_floor": false
+    }
+   ]
+  },
+  {
+   "edit_id": "v2_su0_pick2",
+   "edit": "remove_node(StaggerU);add_node(KernelSubstitution,MT0=16,MT1=32,DU=256)",
+   "base_edit": "",
+   "node_ids": [
+    "KernelSubstitution",
+    "StaggerU"
+   ],
+   "edge_ids": [
+    "der:StaggerU->SU_eff",
+    "gd:0:StaggerU->K_START_SPREAD",
+    "perf:StaggerU->K_START_SPREAD",
+    "perf:StaggerU->POW2_K_ALIAS",
+    "sub:KernelSubstitution~StaggerU"
+   ],
+   "base_node_ids": [],
+   "base_edge_ids": [],
+   "n": 8,
+   "predictions": [
+    {
+     "mid": "m8ae8c3390f",
+     "shape": "llama3-70b-q",
+     "N": "512",
+     "dtype": "bf16",
+     "pred_anchored_pct": -1.069,
+     "pred_structure_pct": -1.071,
+     "meas_pct": 105.165,
+     "noise_pct": "0.7",
+     "noise_is_floor": false
+    },
+    {
+     "mid": "mf30f657cce",
+     "shape": "llama3-8b-down",
+     "N": "128",
+     "dtype": "bf16",
+     "pred_anchored_pct": -18.074,
+     "pred_structure_pct": -18.085,
+     "meas_pct": -1.035,
+     "noise_pct": "0.7",
+     "noise_is_floor": false
+    },
+    {
+     "mid": "mcded53998a",
+     "shape": "llama3-8b-down",
+     "N": "128",
+     "dtype": "f16",
+     "pred_anchored_pct": -18.074,
+     "pred_structure_pct": -18.085,
+     "meas_pct": -0.116,
+     "noise_pct": "0.7",
+     "noise_is_floor": false
+    },
+    {
+     "mid": "mc8dfca7d37",
+     "shape": "llama3-8b-gateup",
+     "N": "128",
+     "dtype": "bf16",
+     "pred_anchored_pct": -16.222,
+     "pred_structure_pct": -16.233,
+     "meas_pct": 12.427,
+     "noise_pct": "0.7",
+     "noise_is_floor": false
+    },
+    {
+     "mid": "mda7101c81d",
+     "shape": "llama3-8b-gateup",
+     "N": "128",
+     "dtype": "f16",
+     "pred_anchored_pct": -16.222,
+     "pred_structure_pct": -16.233,
+     "meas_pct": 15.603,
+     "noise_pct": "0.7",
+     "noise_is_floor": false
+    },
+    {
+     "mid": "me66370283b",
+     "shape": "llama3-8b-gateup",
+     "N": "16",
+     "dtype": "bf16",
+     "pred_anchored_pct": -12.815,
+     "pred_structure_pct": -12.824,
+     "meas_pct": 2.493,
+     "noise_pct": "0.7",
+     "noise_is_floor": false
+    },
+    {
+     "mid": "m0f22880501",
+     "shape": "llama3-8b-gateup",
+     "N": "16",
+     "dtype": "f16",
+     "pred_anchored_pct": -12.815,
+     "pred_structure_pct": -12.824,
+     "meas_pct": 3.738,
+     "noise_pct": "0.7",
+     "noise_is_floor": false
+    },
+    {
+     "mid": "m01db50b714",
+     "shape": "llama3-8b-q",
+     "N": "128",
+     "dtype": "f16",
+     "pred_anchored_pct": -16.825,
+     "pred_structure_pct": -16.836,
+     "meas_pct": 40.947,
+     "noise_pct": "0.7",
+     "noise_is_floor": false
+    }
+   ]
+  },
+  {
+   "edit_id": "v2_su0_pick3",
+   "edit": "remove_node(StaggerU);add_node(KernelSubstitution,MT0=256,MT1=256,DU=32)",
+   "base_edit": "",
+   "node_ids": [
+    "KernelSubstitution",
+    "StaggerU"
+   ],
+   "edge_ids": [
+    "der:StaggerU->SU_eff",
+    "gd:0:StaggerU->K_START_SPREAD",
+    "perf:StaggerU->K_START_SPREAD",
+    "perf:StaggerU->POW2_K_ALIAS",
+    "sub:KernelSubstitution~StaggerU"
+   ],
+   "base_node_ids": [],
+   "base_edge_ids": [],
+   "n": 6,
+   "predictions": [
+    {
+     "mid": "m8f4044ccfa",
+     "shape": "llama3-70b-q",
+     "N": "512",
+     "dtype": "bf16",
+     "pred_anchored_pct": 0.099,
+     "pred_structure_pct": 0.099,
+     "meas_pct": 15.06,
+     "noise_pct": "0.7",
+     "noise_is_floor": false
+    },
+    {
+     "mid": "m2052f44efc",
+     "shape": "llama3-8b-down",
+     "N": "128",
+     "dtype": "f16",
+     "pred_anchored_pct": -18.53,
+     "pred_structure_pct": -18.54,
+     "meas_pct": -2.61,
+     "noise_pct": "0.7",
+     "noise_is_floor": false
+    },
+    {
+     "mid": "md39b7a257b",
+     "shape": "llama3-8b-gateup",
+     "N": "128",
+     "dtype": "bf16",
+     "pred_anchored_pct": -16.442,
+     "pred_structure_pct": -16.452,
+     "meas_pct": 10.53,
+     "noise_pct": "0.7",
+     "noise_is_floor": false
+    },
+    {
+     "mid": "m53caa47d99",
+     "shape": "llama3-8b-gateup",
+     "N": "128",
+     "dtype": "f16",
+     "pred_anchored_pct": -16.442,
+     "pred_structure_pct": -16.452,
+     "meas_pct": 11.812,
+     "noise_pct": "0.7",
+     "noise_is_floor": false
+    },
+    {
+     "mid": "mde627de945",
+     "shape": "llama3-8b-gateup",
+     "N": "16",
+     "dtype": "bf16",
+     "pred_anchored_pct": 35.351,
+     "pred_structure_pct": 35.351,
+     "meas_pct": 15.049,
+     "noise_pct": "0.7",
+     "noise_is_floor": false
+    },
+    {
+     "mid": "m3c256ecc43",
+     "shape": "llama3-8b-gateup",
+     "N": "16",
+     "dtype": "f16",
+     "pred_anchored_pct": 35.351,
+     "pred_structure_pct": 35.351,
+     "meas_pct": 14.919,
+     "noise_pct": "0.7",
+     "noise_is_floor": false
+    }
+   ]
+  }
+ ]
+}

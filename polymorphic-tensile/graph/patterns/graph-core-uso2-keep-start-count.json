@@ -1,0 +1,213 @@
+{
+ "schema": "polymorphic-tensile/graph-v2-pattern/1",
+ "id": "graph-core-uso2-keep-start-count",
+ "label": "Column-only USO -> keep the shipped K start count (E1g, native adapter)",
+ "trigger": {
+  "edit": "add_node(USO,mode=2)",
+  "node_ids": [
+   "USO",
+   "StaggerUMapping"
+  ],
+  "edge_ids": [
+   "clamp:USO2->StaggerUMapping"
+  ],
+  "side_effect": "K_START_SPREAD moves from min(SU_eff, tiles1) to min(SU_eff, tiles0)"
+ },
+ "requirement": [
+  "col"
+ ],
+ "compensation": {
+  "edit": "set(StaggerU=$E1_SU)",
+  "replaces_trigger": false,
+  "node_ids": [
+   "StaggerU",
+   "K_START_SPREAD",
+   "SHARED_OPERAND_REUSE"
+  ],
+  "edge_ids": [
+   "perf:StaggerU->K_START_SPREAD",
+   "perf:SHARED_OPERAND_REUSE->TIME",
+   "perf:CHANNEL_CAMPING->TIME"
+  ]
+ },
+ "needs": [],
+ "applicability": {
+  "single_problem": true,
+  "GSU_eq": 1,
+  "TPS_ne": "SK",
+  "K_mod_DU_eq": 0,
+  "note": "E1 guard S_ship >= 2 and ceil_pow2(S_ship) < S_col is graph_core.e1_start_count (binds $E1_SU, fails closed); one summation index and no fused A2A are not visible in a cell (assumed)"
+ },
+ "handoff_guard": {
+  "patch": "29e8fa4d23b, f827c2749b4 on pt/handoff-uso2-start-count (tip 4280dfdf3f8); E1g single-problem limit de541ef3806",
+  "predicates": {
+   "arch_in": [
+    "gfx1201"
+   ],
+   "single_problem": true,
+   "GSU_eq": 1,
+   "TPS_ne": "SK",
+   "K_mod_DU_eq": 0
+  },
+  "note": "a global host rule on gfx1201 single-problem launches; grouped launches keep the merged re-aim (shared_node_rule)"
+ },
+ "shared_node_rule": "when a per-problem derivation edge (K_START_SPREAD(shipped) -> StaggerU) targets a node a grouped launch shares, drop the edge in that regime and keep the unlowered value (de541ef3806 graph/patterns/uso2-keep-start-count.json shared_node_rule)",
+ "expected_recovery": {
+  "sign": "- on the over class (S_col > ceil_pow2(S_ship)); not applicable on the under class",
+  "magnitude": "graph path: K starts back to S_ship (reuse_excess down) against the channel phases the column driver added",
+  "regime": {
+   "requirement": "column uniformity",
+   "class": "over"
+  }
+ },
+ "costs": {
+  "device_instructions_added": 0,
+  "workspace_bytes": 0,
+  "extra_launches": 0,
+  "host": "one calculateGrid and a <= 7-step clamp loop per launch",
+  "numerics": "column-only uniform"
+ },
+ "limits": [
+  "single problems only: the grouped latency bound in de541ef3806 graph/patterns/uso2-keep-start-count.json:111 is an untested hypothesis, not a timing guarantee (codex-review-2 08:25)",
+  "E1 recovered pp vs OFF is not a paired incremental price: 70b gate +11.77 pp vs the measured E1/COL -9.918% (codex-review-2 08:25)",
+  "R2 round 77 grouped-GEMM counterexample"
+ ],
+ "handoff": {
+  "status": "handoff branch, not in develop",
+  "commits": [
+   "29e8fa4d23b",
+   "f827c2749b4"
+  ],
+  "patch_series": [
+   "pt/handoff-uso2-start-count"
+  ],
+  "note": [
+   "uso2-start-count.md (on pt/uso-col-parity only)"
+  ],
+  "conflicts": "423a131c1c6 and 6a55be3ebd7 conflict at ContractionSolution.cpp:1607 (see graph-core-col-band-cap)",
+  "gaps": [
+   "the note and the pattern are only on pt/uso-col-parity"
+  ]
+ },
+ "derived_from": [
+  "pt/uso-col-parity de541ef3806 graph/patterns/uso2-keep-start-count.json (recovery-pattern/1)"
+ ],
+ "measured_recovery": [
+  {
+   "trigger": "ucp_COL",
+   "compensation": "ucp_E1",
+   "label": "pt/uso-col-parity in-process (E1 vs COL); the paired E1/COL is used where the row carries it",
+   "n": 7,
+   "n_paired": 7,
+   "median_recovery_vs_trigger_pct": -1.102,
+   "range_pct": [
+    -9.918,
+    1.029
+   ],
+   "faster_than_trigger": 6,
+   "slower_than_trigger": 1,
+   "pairs": [
+    {
+     "shape": "llama3-8b-kv",
+     "problem": "gfx1201|1024|512|4096|1",
+     "solution": "10614",
+     "trigger_mid": "m3cd5b5c8f0",
+     "compensation_mid": "mc974527809",
+     "trigger_vs_base_pct": -2.848,
+     "compensation_vs_base_pct": -1.852,
+     "derived_vs_trigger_pct": 1.025,
+     "paired_vs_trigger_pct": 1.029,
+     "recovery_vs_trigger_pct": 1.029,
+     "recovery_basis": "paired (e1_vs_col)",
+     "floor_pct": 0.738
+    },
+    {
+     "shape": "llama3-8b-kv",
+     "problem": "gfx1201|1024|512|4096|1",
+     "solution": "1514",
+     "trigger_mid": "mf6ef6a4945",
+     "compensation_mid": "m9923fbf716",
+     "trigger_vs_base_pct": 1.473,
+     "compensation_vs_base_pct": 0.373,
+     "derived_vs_trigger_pct": -1.084,
+     "paired_vs_trigger_pct": -1.102,
+     "recovery_vs_trigger_pct": -1.102,
+     "recovery_basis": "paired (e1_vs_col)",
+     "floor_pct": 0.665
+    },
+    {
+     "shape": "llama3-8b-kv",
+     "problem": "gfx1201|1024|512|4096|1",
+     "solution": "7886",
+     "trigger_mid": "m90a9ff1909",
+     "compensation_mid": "m7de4b29590",
+     "trigger_vs_base_pct": 1.368,
+     "compensation_vs_base_pct": 0.468,
+     "derived_vs_trigger_pct": -0.888,
+     "paired_vs_trigger_pct": -0.901,
+     "recovery_vs_trigger_pct": -0.901,
+     "recovery_basis": "paired (e1_vs_col)",
+     "floor_pct": 0.595
+    },
+    {
+     "shape": "llama3-8b-kv",
+     "problem": "gfx1201|1024|512|4096|1",
+     "solution": "9468",
+     "trigger_mid": "m9841459e66",
+     "compensation_mid": "m8667e32d88",
+     "trigger_vs_base_pct": 1.425,
+     "compensation_vs_base_pct": 0.28,
+     "derived_vs_trigger_pct": -1.129,
+     "paired_vs_trigger_pct": -1.004,
+     "recovery_vs_trigger_pct": -1.004,
+     "recovery_basis": "paired (e1_vs_col)",
+     "floor_pct": 0.709
+    },
+    {
+     "shape": "llama3-70b-gateup",
+     "problem": "gfx1201|28672|512|8192|1",
+     "solution": "10555",
+     "trigger_mid": "m4883e9d4c7",
+     "compensation_mid": "m8aeb547056",
+     "trigger_vs_base_pct": 11.543,
+     "compensation_vs_base_pct": -0.227,
+     "derived_vs_trigger_pct": -10.552,
+     "paired_vs_trigger_pct": -9.918,
+     "recovery_vs_trigger_pct": -9.918,
+     "recovery_basis": "paired (e1_vs_col)",
+     "floor_pct": 1.437
+    },
+    {
+     "shape": "llama3-8b-q",
+     "problem": "gfx1201|4096|512|4096|1",
+     "solution": "10555",
+     "trigger_mid": "mbe4b966f68",
+     "compensation_mid": "m9716e1f795",
+     "trigger_vs_base_pct": 2.251,
+     "compensation_vs_base_pct": -1.29,
+     "derived_vs_trigger_pct": -3.463,
+     "paired_vs_trigger_pct": -3.442,
+     "recovery_vs_trigger_pct": -3.442,
+     "recovery_basis": "paired (e1_vs_col)",
+     "floor_pct": 0.449
+    },
+    {
+     "shape": "llama3-70b-q",
+     "problem": "gfx1201|8192|512|8192|1",
+     "solution": "10555",
+     "trigger_mid": "ma3d57469a8",
+     "compensation_mid": "m58ef794166",
+     "trigger_vs_base_pct": 4.381,
+     "compensation_vs_base_pct": -1.369,
+     "derived_vs_trigger_pct": -5.509,
+     "paired_vs_trigger_pct": -5.485,
+     "recovery_vs_trigger_pct": -5.485,
+     "recovery_basis": "paired (e1_vs_col)",
+     "floor_pct": 1.239
+    }
+   ]
+  }
+ ],
+ "measured_recovery_use": "reported only; pattern_lookup ranks by the graph's own prediction on the cell",
+ "generated_by": "tools/graph_core_patterns.py"
+}

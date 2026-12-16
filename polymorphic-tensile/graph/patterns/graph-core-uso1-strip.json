@@ -1,0 +1,141 @@
+{
+ "schema": "polymorphic-tensile/graph-v2-pattern/1",
+ "id": "graph-core-uso1-strip",
+ "label": "Row-wise USO -> StripA (strip-major prepacked A)",
+ "trigger": {
+  "edit": "add_node(USO,mode=1)",
+  "node_ids": [
+   "USO",
+   "StaggerU"
+  ],
+  "edge_ids": [
+   "clamp:USO1->StaggerU"
+  ],
+  "removes_duty": "K_START_SPREAD -> CHANNEL_DIVERSITY"
+ },
+ "requirement": [
+  "any"
+ ],
+ "compensation": {
+  "edit": "add_node(StripA)",
+  "replaces_trigger": false,
+  "node_ids": [
+   "StripA",
+   "PREPACKED_WEIGHTS",
+   "TILE_PHASE_SPREAD"
+  ],
+  "edge_ids": [
+   "sub:StripA~StaggerU",
+   "req:StripA->PREPACKED_WEIGHTS"
+  ]
+ },
+ "needs": [
+  "PREPACKED_WEIGHTS"
+ ],
+ "expected_recovery": {
+  "sign": "- where tiles along M supply the phases (same duty as PanelPitchA)",
+  "magnitude": "graph path: TILE_PHASE_SPREAD -> CHANNEL_DIVERSITY -> CHANNEL_CAMPING",
+  "regime": {
+   "memory_bound": "rho > rho0",
+   "tiles0": ">= 2",
+   "contract": "weights packed once (PREPACKED_WEIGHTS)"
+  }
+ },
+ "costs": {
+  "contract": "PREPACKED_WEIGHTS",
+  "per_call_pack": "+60.6..+185.3% vs stagger on (rejected)",
+  "workspace_bytes": 0,
+  "extra_launches": 0,
+  "numerics": "unchanged summation order (USO=1 kept)"
+ },
+ "handoff": {
+  "status": "private prepacked prototype (codex-remap)",
+  "commits": [],
+  "patch_series": null,
+  "note": null,
+  "gaps": [
+   "no commits in hipBLASLt",
+   "no handoff note",
+   "needs a prepacked-weights API contract"
+  ]
+ },
+ "derived_from": [
+  "notes/codex-remap-r2.md (strip round)"
+ ],
+ "measured_recovery": [
+  {
+   "trigger": "remap_strip_off",
+   "compensation": "remap_strip_strip",
+   "label": "codex-remap strip round",
+   "n": 4,
+   "n_paired": 0,
+   "median_recovery_vs_trigger_pct": -32.079,
+   "range_pct": [
+    -33.168,
+    -6.256
+   ],
+   "faster_than_trigger": 4,
+   "slower_than_trigger": 0,
+   "pairs": [
+    {
+     "shape": "llama3-8b-gateup",
+     "problem": "gfx1201|14336|128|4096|1",
+     "solution": "10475",
+     "trigger_mid": "ma08f0d6b73",
+     "compensation_mid": "m8e883cb925",
+     "trigger_vs_base_pct": 48.331,
+     "compensation_vs_base_pct": 0.303,
+     "derived_vs_trigger_pct": -32.379,
+     "paired_vs_trigger_pct": null,
+     "recovery_vs_trigger_pct": -32.379,
+     "recovery_basis": "derived: ratio of two deltas vs a shared base (not a paired measurement)",
+     "floor_pct": 0.076
+    },
+    {
+     "shape": "llama3-8b-gateup",
+     "problem": "gfx1201|14336|512|4096|1",
+     "solution": "10658",
+     "trigger_mid": "m060b4f65a5",
+     "compensation_mid": "maae443d3b0",
+     "trigger_vs_base_pct": 5.837,
+     "compensation_vs_base_pct": -0.784,
+     "derived_vs_trigger_pct": -6.256,
+     "paired_vs_trigger_pct": null,
+     "recovery_vs_trigger_pct": -6.256,
+     "recovery_basis": "derived: ratio of two deltas vs a shared base (not a paired measurement)",
+     "floor_pct": 0.218
+    },
+    {
+     "shape": "llama3-8b-down",
+     "problem": "gfx1201|4096|128|14336|1",
+     "solution": "10613",
+     "trigger_mid": "m3a2dbe02cf",
+     "compensation_mid": "m6dbc2506b7",
+     "trigger_vs_base_pct": 30.942,
+     "compensation_vs_base_pct": -10.671,
+     "derived_vs_trigger_pct": -31.78,
+     "paired_vs_trigger_pct": null,
+     "recovery_vs_trigger_pct": -31.78,
+     "recovery_basis": "derived: ratio of two deltas vs a shared base (not a paired measurement)",
+     "floor_pct": 0.29
+    },
+    {
+     "shape": "llama3-8b-q",
+     "problem": "gfx1201|4096|128|4096|1",
+     "solution": "10613",
+     "trigger_mid": "m00c6827bf1",
+     "compensation_mid": "ma6efccaab0",
+     "trigger_vs_base_pct": 35.035,
+     "compensation_vs_base_pct": -9.753,
+     "derived_vs_trigger_pct": -33.168,
+     "paired_vs_trigger_pct": null,
+     "recovery_vs_trigger_pct": -33.168,
+     "recovery_basis": "derived: ratio of two deltas vs a shared base (not a paired measurement)",
+     "floor_pct": 1.83
+    }
+   ]
+  }
+ ],
+ "measured_recovery_use": "reported only; pattern_lookup ranks by the graph's own prediction on the cell",
+ "generated_by": "tools/graph_core_patterns.py"
+}

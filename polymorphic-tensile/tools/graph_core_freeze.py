@@ -15,9 +15,13 @@ Freeze the graph's predictions for NEW held-out cells before their measurements 
        else from the measured table.
   score-p3  AFTER the freeze is committed: join the frozen predictions to
        data/feature_enable_p3_measured_<arch>.csv (arm deltas vs the incumbent, S/Q from the
-       ws_vs_q columns) and report rank correlation, magnitude error, within-one-floor, sign
-       accuracy and the enable decisions, next to the zero predictor and the P3 session's own
-       frozen predictions.  Held-out only: these rows never enter a calibration.
+       ws_vs_q columns) with fail-closed validation (identity, completeness, positive finite
+       timings and floors, Q present for S/Q, input digests) and report rank correlation,
+       magnitude error, within-one-floor (verdict and guard floors), sign accuracy and the
+       point-prediction enables, for all rows and the matched-grid subset, next to the zero
+       predictor, the P3 session's frozen predictions and a coherent S/Q composition.  This is
+       a problem-purged historical transfer with prior aggregate disclosure, not a blind test.
+       Held-out only: these rows never enter a calibration.
 The Stream-K/WS constants (t_fixed_us, sk_fixed_us, sk_tile_us, ws_probe_us) are fitted on the
 committed measurements with every row of the SAME problems (arch, M, N, K, batch) purged, in
 two arms: structure-only (no measured time anywhere) and anchored (training and test rows use
@@ -252,74 +256,170 @@ def _metrics(pairs):
     return out
 
 
+def _sha256(path):
+    import hashlib
+    with open(path, "rb") as f:
+        return hashlib.sha256(f.read()).hexdigest()
+
+
+def _pos(r, key):
+    """A finite positive number from a table cell, else None."""
+    try:
+        v = float(r.get(key, ""))
+    except (TypeError, ValueError):
+        return None
+    return v if math.isfinite(v) and v > 0 else None
+
+
 def cmd_score_p3(a):
+    """Score the frozen P3 predictions.  Fails closed: every frozen prediction must join exactly
+    one measured row with the same identity (M, N, B, K, file, solution vs the frozen plan),
+    finite positive timings and floors, and (S/Q) a valid queue row at the same launched grid;
+    otherwise the problem is reported and nothing is scored.  Absent rows are listed, never
+    dropped silently; planned-vs-launched grid misses are reported separately and the metrics
+    are given for all rows and for the matched-grid subset, with the verdict floor (floor_used)
+    and the guard floor (guard_floor) side by side."""
     rec = json.load(open(a.frozen))
-    meas = {}
+    frel = os.path.relpath(a.frozen, gc.PT)
+    frozen_commit = git("log", "-1", "--format=%h", "--", a.frozen).strip()
+    problems, tables, digests = [], {}, {}
     for arch in ("gfx942", "gfx950"):
         rel = f"data/feature_enable_p3_measured_{arch}.csv"
-        for i, r in enumerate(csv.DictReader(open(os.path.join(gc.PT, rel)))):
-            if not r.get("arm") or not r.get("meas_delta_mean"):
+        prel = f"data/feature_enable_p3_frozen_{arch}.csv"
+        for x in (rel, prel):
+            digests[x] = _sha256(os.path.join(gc.PT, x))
+        mrows = list(csv.DictReader(open(os.path.join(gc.PT, rel))))
+        plan = {r["cell"]: r for r in csv.DictReader(open(os.path.join(gc.PT, prel)))}
+        tables[arch] = {}
+        for i, r in enumerate(mrows):
+            if not r.get("arm"):
                 continue
-            ok = r["inc_valid"] == "pass" and r["edit_valid"] == "pass"
-            mism = r["edit_final"] != {"sk3": r["sk_grid"]}.get(r["arm"], r["edit_final"])
-            meas[(arch, r["cell"], r["arm"])] = {
-                "meas_pct": 100 * float(r["meas_delta_mean"]),
-                "floor_pct": 100 * float(r["floor_used"]), "valid": ok,
-                "final_grid": r["edit_final"], "verdict": r["verdict"],
-                "src": f"{rel}:{i + 2}"}
-            if r["arm"] == "sk4_ws" and r.get("ws_vs_q_mean"):
-                meas[(arch, r["cell"], "S/Q")] = {
-                    "meas_pct": 100 * float(r["ws_vs_q_mean"]),
-                    "floor_pct": 100 * float(r["ws_vs_q_floor"]), "valid": ok,
-                    "final_grid": r["edit_final"], "verdict": r["ws_vs_q_verdict"],
-                    "src": f"{rel}:{i + 2}"}
-    rows = []
+            key = (r["cell"], r["arm"])
+            if key in tables[arch]:
+                problems.append(f"{rel}:{i + 2}: duplicate row for {arch}:{key}")
+            f = plan.get(r["cell"])
+            if f is None:
+                problems.append(f"{rel}:{i + 2}: cell {r['cell']} not in {prel}")
+                continue
+            mism = [c for c in ("M", "N", "B", "K", "file", "solution") if f[c] != r[c]]
+            if mism:
+                problems.append(f"{rel}:{i + 2}: identity differs from {prel} on {mism}")
+            tables[arch][key] = (f"{rel}:{i + 2}", r, f)
+    plan_grid = {"sk3": "sk_grid", "sk4": "sk4_dyn_grid", "sk4_ws": "sk4_ws_dyn_grid"}
+    rows, absent = [], []
+    preds = {(p["arch"], p["cell"], p["arm"]): p for p in rec["predictions"]}
     for p in rec["predictions"]:
-        m = meas.get((p["arch"], p["cell"], p["arm"]))
-        if not m:
+        arm = "sk4_ws" if p["arm"] == "S/Q" else p["arm"]
+        hit = tables.get(p["arch"], {}).get((p["cell"], arm))
+        if hit is None:
+            absent.append(f"{p['arch']}:{p['cell']}:{p['arm']}")
             continue
-        planned = p["graph_path"]["grid"]
-        rows.append({**p, **m, "grid_realized_as_planned":
-                     str(planned) == str(m["final_grid"]) or p["arm"] == "sk3"})
-    out = {"frozen_record": os.path.relpath(a.frozen, gc.PT),
-           "frozen_model_commit": rec["model_commit"],
-           "decision_threshold_pp": -1.0, "rows": rows, "by": {}}
+        src, r, f = hit
+        valid = r["inc_valid"] == "pass" and r["edit_valid"] == "pass"
+        for key in ("inc_mean_us", "edit_mean_us"):
+            if _pos(r, key) is None:
+                problems.append(f"{src}: {key} is not a finite positive time")
+        if p["arm"] == "S/Q":
+            qsrc, q, _ = tables[p["arch"]].get((p["cell"], "sk4"), (None, None, None))
+            q_ok = q is not None and q["edit_final"] == r["edit_final"] and \
+                q["edit_valid"] == "pass"
+            if not r.get("ws_vs_q_mean"):
+                problems.append(f"{src}: S/Q has no ws_vs_q_mean")
+                continue
+            if _pos(r, "ws_vs_q_floor") is None:
+                problems.append(f"{src}: S/Q floor is not finite positive")
+            meas = 100 * float(r["ws_vs_q_mean"])
+            floor = guard = 100 * float(r["ws_vs_q_floor"] or "nan")
+            valid = valid and q_ok
+            sq = (preds.get((p["arch"], p["cell"], "sk4")),
+                  preds.get((p["arch"], p["cell"], "sk4_ws")))
+            coh = {}
+            for arm_key in ("pred_structure_only_pct", "pred_anchored_pct"):
+                qa, sa = (x.get(arm_key) if x else None for x in sq)
+                coh[arm_key] = (None if qa is None or sa is None else
+                                100 * ((100 + sa) / (100 + qa) - 1))
+            srcs = f"{qsrc} (Q); {src} (S)"
+        else:
+            for key in ("floor_used", "guard_floor"):
+                if _pos(r, key) is None:
+                    problems.append(f"{src}: {key} is not finite positive")
+            meas = 100 * float(r["meas_delta_mean"])
+            floor, guard = 100 * float(r["floor_used"]), 100 * float(r["guard_floor"])
+            coh, srcs = {}, src
+        planned = str(f.get(plan_grid[arm], ""))
+        priced = str(p["graph_path"].get("grid", ""))
+        launched = str(r["edit_final"])
+        rows.append({**p, "meas_pct": meas, "floor_pct": floor, "guard_floor_pct": guard,
+                     "valid": valid, "planned_grid": planned, "priced_grid": priced,
+                     "launched_grid": launched, "intent_miss": priced != launched,
+                     "verdict": r["ws_vs_q_verdict"] if p["arm"] == "S/Q" else r["verdict"],
+                     "coherent_sq_pct": coh or None, "measured_src": srcs})
+    if problems:
+        for x in problems:
+            print("PROBLEM", x)
+        print(f"{len(problems)} validation problems: nothing scored (fail closed)")
+        return 1
+    out = {"label": "problem-purged historical transfer with prior aggregate disclosure "
+                    "(the 07:53 steering reported aggregate P3 outcomes and three band "
+                    "estimates before this scoring; the predictions were frozen at "
+                    f"{frozen_commit} before the measured rows were read, and are unchanged)",
+           "frozen_record": frel, "frozen_record_commit": frozen_commit,
+           "frozen_model_commit": rec["model_commit"], "input_sha256": digests,
+           "decision_rule": "point-prediction enable iff pred < -1 pp (not a guard enable)",
+           "absent": absent,
+           "intent_misses": [f"{r['arch']}:{r['cell']}:{r['arm']} priced {r['priced_grid']} "
+                             f"launched {r['launched_grid']}" for r in rows if r["intent_miss"]],
+           "anchor_note": "anchored predictions use the measured incumbent time A, also for "
+                          "S/Q (A, not Q, is the denominator: see coherent_sq)",
+           "rows": rows, "by": {}}
     groups = {"all arms": lambda r: r["arm"] != "S/Q", "S/Q": lambda r: r["arm"] == "S/Q",
               "sk3": lambda r: r["arm"] == "sk3", "sk4": lambda r: r["arm"] == "sk4",
               "sk4_ws": lambda r: r["arm"] == "sk4_ws"}
     for g, sel in groups.items():
-        rs = [r for r in rows if sel(r) and r["valid"]]
-        res = {}
-        for lab, key in (("graph structure-only", "pred_structure_only_pct"),
-                         ("graph anchored", "pred_anchored_pct"),
-                         ("P3 session frozen", "p3_session_frozen_pct"),
-                         ("zero", None)):
-            res[lab] = _metrics([((r[key] if key else 0.0), r["meas_pct"], r["floor_pct"])
-                                 for r in rs])
-        dec = {}
-        if g != "S/Q":
-            for lab, key in (("structure-only", "pred_structure_only_pct"),
-                             ("anchored", "pred_anchored_pct")):
-                en = [r for r in rs if r[key] is not None and r[key] < -1.0]
-                gain = [r for r in rs if r["meas_pct"] < -r["floor_pct"]]
-                dec[lab] = {"enabled": len(en),
-                            "enabled_and_gain": sum(1 for r in en if r["meas_pct"] <
-                                                    -r["floor_pct"]),
-                            "enabled_but_slower": sum(1 for r in en if r["meas_pct"] >
-                                                      r["floor_pct"]),
-                            "missed_gains": sum(1 for r in gain if r not in en),
-                            "measured_gains": len(gain)}
-        out["by"][g] = {"n": len(rs), "metrics": res, "decisions": dec,
-                        "unrealized_grid": sum(1 for r in rs if not r["grid_realized_as_planned"])}
+        for subset, keep in (("all valid", lambda r: True),
+                             ("matched grid", lambda r: not r["intent_miss"])):
+            rs = [r for r in rows if sel(r) and r["valid"] and keep(r)]
+            res = {}
+            for floor_key in ("floor_pct", "guard_floor_pct"):
+                preds_g = [("graph structure-only", "pred_structure_only_pct"),
+                           ("graph anchored", "pred_anchored_pct"),
+                           ("P3 session frozen", "p3_session_frozen_pct"), ("zero", None)]
+                block = {}
+                for lab, key in preds_g:
+                    block[lab] = _metrics([((r[key] if key else 0.0), r["meas_pct"],
+                                            r[floor_key]) for r in rs])
+                if g == "S/Q":
+                    for lab, key in (("coherent structure-only", "pred_structure_only_pct"),
+                                     ("coherent anchored", "pred_anchored_pct")):
+                        block[lab] = _metrics([((r["coherent_sq_pct"] or {}).get(key),
+                                                r["meas_pct"], r[floor_key]) for r in rs])
+                res[floor_key] = block
+            dec = {}
+            if g != "S/Q":
+                for lab, key in (("structure-only", "pred_structure_only_pct"),
+                                 ("anchored", "pred_anchored_pct")):
+                    en = [r for r in rs if r[key] is not None and r[key] < -1.0]
+                    gain = [r for r in rs if r["meas_pct"] < -r["floor_pct"]]
+                    dec[lab] = {"point_enables": len(en),
+                                "enabled_and_gain": sum(1 for r in en if r["meas_pct"] <
+                                                        -r["floor_pct"]),
+                                "enabled_clear_loss": sum(1 for r in en if r["meas_pct"] >
+                                                          r["floor_pct"]),
+                                "missed_gains": sum(1 for r in gain if r not in en),
+                                "measured_gains": len(gain)}
+            out["by"][f"{g} / {subset}"] = {"n": len(rs), "metrics": res, "decisions": dec}
     os.makedirs(os.path.dirname(a.out), exist_ok=True)
     with open(a.out, "w") as fh:
         json.dump(out, fh, indent=1)
         fh.write("\n")
+    print(out["label"])
+    print("absent:", absent, "intent misses:", out["intent_misses"])
     for g, v in out["by"].items():
-        print(f"{g:<9} n={v['n']} unrealized_grid={v['unrealized_grid']}")
-        for lab, m in v["metrics"].items():
-            print(f"   {lab:<22} " + " ".join(f"{k}={round(x, 3) if isinstance(x, float) else x}"
-                                             for k, x in m.items()))
+        print(f"{g:<26} n={v['n']}")
+        for fk, block in v["metrics"].items():
+            for lab, m in block.items():
+                print(f"   [{fk:<15}] {lab:<24} " + " ".join(
+                    f"{k}={round(x, 3) if isinstance(x, float) else x}" for k, x in m.items()))
         for lab, d in v["decisions"].items():
             print(f"   decisions {lab:<15} {d}")
     return 0
