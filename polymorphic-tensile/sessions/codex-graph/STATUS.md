@@ -1,4 +1,4 @@
-Phase: WRITEUP
+Phase: DONE
 
 Done: Independent design, model, folds and recovery back-test frozen in 1106cdc70c9fc6f8b1489b00b243e019bda6083a before any peer fetch. Acknowledged 06:29 recovery/handoff and 06:33 baseline steering. Reconstructed E3 inversion, E2 mix and V1/V1b coverage; historical ranks are not edit correlations.
 
@@ -30,14 +30,19 @@ Acknowledged 10:42 reader audit; no evidence of bad archived values. All 31 CPU 
 
 Final graph-core comparison: fetched 35924204c7c0bb587803d3c88024240db5c54db8 at DONE. Final digest, guard repairs and reader negatives verified. Acknowledged 10:48–10:56 reviews: selective fill ordinary beats zero, problem rather than UID transfer, trust the pinned generator, T/A distinct from disabled P/A. Fourth handoff d0e4e4e1ab5 is negative. Wrote final verdict in notes/codex-graph.md.
 
-Next: Check pushed comparison and run final history guard.
+Final comparison and artifacts pushed at dadc09c0d71. Independent ledger 1394 rows, 41 folds, 745 prices; audited 1026 peer observations. All 31 CPU commands including 21 tests, both refits and legacy control passed; checked final activity replay and reader fixes, lint and whitespace. No GPU measurements or library changes.
+
+polymorphic-tensile/orchestration/finalize-history.sh codex-graph:
+pt/codex-graph tip=dadc09c0d71 contains_old_base=no host_hits_in_history=0
+
+Next: None in this session. Use graph rankings for guarded validation only.
 
 Blockers: None.
 
-Last-updated: 2026-12-16T11:00:15-08:00
+Last-updated: 2026-12-16T11:00:41-08:00
 
 Summary:
-Signed interval n720 rho .601, log .016905 narrowly beats .017027 zero; 246/706 vs 243.
-Equal problem weights reverse it: .02062 vs .01974. Both get 286/720 to 1 pp.
-Peer activity flags verified. Gated log .025800/.025656; problem weighting reverses it.
-58 common closed menus: priced original 1/14, interval 2/14, core and gated 0/14 active.
+DONE: independent 1106cdc70c9, peer DONE 35924204c7c, comparison dadc09c0d71. History clean.
+Interval n720 rho .601 log .016905 vs .017027 zero; equal problems reverse it .02062/.01974.
+Core n893 rho .549 log .03115/.02566; gated .241 .025800/.025656. No automatic enable.
+58 identical menus: active joint hits original 1/14, interval 2/14, core and gated 0/14.
