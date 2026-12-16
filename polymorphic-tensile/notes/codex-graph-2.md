@@ -135,3 +135,52 @@ evidence. Report P3 separately (89 grid-matched, three intent-only rows
 not scored). Do not count a queue win as a stealing win or imply 12 split
 measurements are 12 independent problems. Compare the other model only
 after both freezes, on matching actions, references and problems.
+
+### Admission before timing [F, M]
+
+Baseline and candidate use the same host rebuilt at `ad61d3d8344` (no
+hipBLASLt diff from `6b6fb711d5e`). Commands from this directory:
+`bash tools/codex_graph2_device/build.sh`, then
+`python3 tools/codex_graph2_probe.py local gate`. The first device check
+stopped before launches: HIP reports 32 processors here (not 64 CUs;
+`graph/codex-2/gate.txt:9`, also `tools/col_ring/evidence.py:Trace`).
+Corrected this runtime check, rebuilt the client only (`build.sh client`);
+**no** change to the graph, jobs, geometry or prior. WSL `rocm-smi`
+could not initialize; the launcher holds `orchestration/gpu-lock.sh`,
+requires no device opener and runs the process check before launch
+(`tools/codex_graph2_probe.py:locked_run`). Clock control unavailable.
+Private pattern database unset; pattern lookup skipped, not a pass.
+
+* CPU: `tools/codex_review_column.py:verify_build` passed on the
+  existing scoped option-B control: renumbering 729 to 10613 matches
+  full metadata, main object and post bodies identical to full; 718
+  assembly sources checked against split builds. The tested **runtime**
+  change uses only the control library (digests `graph/codex-2/gate.txt:1-7`),
+  not those variants. No device-code patch. The predicted difference is
+  in the packed word and induced work: from `0x01200001` to `1` or `8`
+  with no coalescing, an extra reduction only on 8. See
+  `tools/codex_review_column.py:split_launches` and
+  `tools/codex_graph2_device/incumbent.cpp:Arm,hipExtModuleLaunchKernel`.
+  Check index, UID, symbol, alpha/beta, pointers, geometry, stream,
+  offsets, grid and post dispatch **on the actual route**, not UID alone.
+* GPU: `graph/codex-2/gate.txt:10-39`. GSU8: 992 groups, 16,252,928
+  scratch bytes and PostGSU8/VW4; clamp: 136 groups, zero scratch.
+  Exact integer-scaled outer products passed on every output. Of
+  557,056 and 507,904 outputs, respectively 6,464 and 4,224 differed
+  bitwise from the first row under replicated rows on the **on** arms;
+  zero under both edits. Replicated columns: zero differences in every
+  arm. Two different output prefills gave identical hashes per arm and
+  pattern (`incumbent.cpp:Problem::fill,Arm::gate`). This witnesses
+  within-call row inequivalence, **not** stochastic run-to-run drift or
+  proof of universal USO. The gate process exited zero with a HIP
+  shutdown warning about two leaked signals; no timing in that process.
+
+Timing admission fixed before acquisition: `tools/codex_graph2_probe.py:contrast`
+requires the median relative signal to exceed **both** the median absolute
+control/control difference and the SD of nine block ratios. No trimming,
+no retry for noise. The local timing process must repeat all checks with
+matching hashes. The MI300X service probe has no GEMM binding: validate
+dependent-chain output, each counter and the sum of returned tickets
+per bank (`tools/codex_graph2_device/service.cpp:main`). Its zero-step
+case includes one result store. Its clock readings bracket the run at
+idle; do not infer locked boost rates.
