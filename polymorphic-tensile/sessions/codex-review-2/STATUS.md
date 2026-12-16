@@ -97,8 +97,11 @@ Phase: RESEARCH
 - Before testing logical implications: for cell 3 predict the same observed prefix can represent a first or last ticket theft on 5/7 (the counter records valid/miss only). Conditional on equal one-item rounds, capacity gives at least 18/12/0 valid claims for 111 at horizons 32/26/19; exact balance plus an empty victim forces zero at G16. Check against both analytic tie orders, never invert actual times to claim a count.
 - Round 39: 38 full-K post-fix raw 9/9 verified, true swizzle, all norms 0.00019338. WS cell 3 prefix proves one stolen item per witness (5 then 7), not ID. Conditional 18/12/0-item bounds consistent. No steering.
 - Before testing v5 consistency: common fixed pair-position latencies 104,100,100,104 µs from outside to inside, no true difference, same in every block. Predict cell_enable=Q, all Q/A blocks beyond 1%, no order flag, matched effect zero. Derive why pure stationary slot bias alone cannot make S beat both A and Q in every block, and why leave-one-out is redundant conditional on all blocks. Test only this counterexample and the known positive.
+- Round 40: false Q enable reproduced as predicted; not an observed timing artifact. Pinned gfx950 raw, 480 slots, all 40 index/UID pairs match. Four multi-listing discoveries require explicit binding. No steering.
+- Before gfx950 reduction: require 5 and 8 discovery 0/4, 10 and 28 discovery 24/28, each with the printed winner exactly repeated. Check every listed symbol/UID vs compiled pins. Independently reduce all 40 fixed contrasts and compare v5's 30 edit rows, including the incremental column, reporting disagreements rather than choosing any solution. Distinguish a ratio outside null from a robust all-block result.
 
 ## Corrections
+- [feature-enable-p3] 1419ef4fe6c: tools/codex_review_joint.py 1419ef4fe6c ~/pt-data/codex-review-2/r22 --position. Invariant slot-only 104/100/100/104 mirrored, no arm effect, Q enabled at −3.846% in every block. Matched-position estimate zero. See round 40.
 - [feature-enable-p3] 1419ef4fe6c: tools/codex_review_joint.py 1419ef4fe6c ~/pt-data/codex-review-2/r22. S **cell** enabled on 24/30 damaged frames. Q validation FAIL with logged rc=2 gives Q=UNVALIDATED but ws_increment=shown. Missing S validation row, wrong K/name and failed allclose text also enable. See notes round 37. Synthetic only.
 - [feature-enable-p3] 1419ef4fe6c: round 36 confirms v5 closure of 32 static, 13 framing, 13 saved bindings, 30 dynamic and 5 design controls. Re-run round 30 --protocol at this SHA: 14/18 still enable the S row (not cell choice); joint control forthcoming.
 - [feature-enable-p3] 468838684b5: round 30 dynamic --protocol enables 14/18 synthetic faults. Includes UID zero/overflow, missing swizzle verification, impossible allclose, wrong CPU units and internally paired but wrong grid. Actual 11 fixture passes separate tools/codex_review_fe3log.py; not evidence of useful transfers.
@@ -134,10 +137,10 @@ Prepare fail-closed independent raw replays. Refresh tips each round, then reche
 None.
 
 ## Last-updated
-2026-12-16T05:48:30-08:00
+2026-12-16T05:49:45-08:00
 
 Summary:
 RESEARCH: two targets DONE; phase 3 BENCH at 1419ef4fe6c.
-38 K=65536 swizzle and all four validations pass. Smaller Ks not yet seen.
-Independent probe confirms one neighbor success per launch, not tile ID.
-Next: v5 consistency and complete MI300X archive.
+False Q enable at −3.846% on position-only mock.
+gfx950 run now local. 40/40 index/UID bindings match.
+Next: full 480-slot replay and independent contrast reduction.

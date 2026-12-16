@@ -194,7 +194,10 @@ def mock(folder, root, data, revision=REVISION, hot_times=None):
         item = data[0]['11', arm]
         pins[arm] = dict(index=str(24 + offset), uid=code, name=item['name'], kernel=item['symbol'])
 
+    timed = 0
+
     def bench(command, env=None, timeout=0):
+        nonlocal timed
         require(command[0] == 'mock', 'unmocked command')
         if 'all' in command:
             action = 'discover'
@@ -204,7 +207,8 @@ def mock(folder, root, data, revision=REVISION, hot_times=None):
         block = fixture.split(f'## {action} rc=0\n')[1].split('## ')[0]
         output, token, err = block.partition(PREFIX)
         if hot_times and int(command[command.index('-i') + 1]) not in (1, 20):
-            duration = hot_times[arm]
+            duration = hot_times(timed) if callable(hot_times) else hot_times[arm]
+            timed += 1
             result = f'{52428.8 / duration},{13159424 * 1e6 / 2**30 / duration},{duration}'
             output, changes = re.subn(r'(?m)^(    N,T,.*),[^,\n]+,[^,\n]+,[^,\n]+$',
                                       rf'\g<1>,{result}', output)

@@ -1731,3 +1731,33 @@ one zero (round 2), so none. `tools/codex_review_forecast.py:play` gives
 20/19, 13/13, 0/0 across the two predeclared tie orders, consistent.
 These are **not** bounds derived from timing alone; they require exact
 integer horizons and equal service. No such assumption in the count proof.
+
+## Round 40 — [feature-enable-p3] a positional Q win without any arm effect
+
+Predeclared at `cdfc0b0daad`. **[R]**
+`tools/codex_review_joint.py 1419ef4fe6c "$HOME/pt-data/codex-review-2/r22" --position`
+exits 1. Same real 11 fixture and v5 mocked driver as round 37, timing
+depends **only** on slot: `(104,100,100,104,104,100,100,104)` µs in every
+block. Every recorded row is consistent. In both block orders Q sees 100
+and A sees 104. Hence all four Q/A deltas −3.846%, both nulls zero, floor
+1%, leave-one-out −3.846%, `guard=enable`, `cell_enable=sk4`. Matched
+position effects (round 35) are all zero, as are the true arm effects.
+Not evidence that real timings follow this pattern.
+
+**[D/V]** `tools/feature_enable_p2.py:_contrast` calls the block, both
+order and leave-one-out checks. For positive denominator times, every
+pooled ratio is a weighted average of block ratios with the corresponding
+reference sums as weights. Passing **every block** already implies every
+nonempty subset clears the same floor. These checks are not independent
+safeguards. The min-call test is a distinct statistic. Conversely, a
+*stationary* slot effect alone cannot make S beat **both** A and Q in
+every block: S beats Q on even blocks only if pair 3 is faster than
+pair 2, but S beats A on odd blocks only if pair 2 is faster than pair 3.
+This protection needs a valid Q comparison. Neither result rules out
+interactions, time trends or changing clocks.
+
+**[R] First gfx950 snapshot:** all 40 reported index/UID pairs equal the
+round 27 compiled map. The first one-listing replay correctly stops at
+discovery for 5/8 and 10/28: those logs list 0,4 or 24,28 respectively,
+then repeat the second as `Winner:`. Recheck the exact two-name frames
+before using any aggregate.

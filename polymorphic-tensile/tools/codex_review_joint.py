@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_joint.py TRUSTED_REV R22 (synthetic v5 cell decisions; no GPU)."""
+"""Usage: codex_review_joint.py TRUSTED_REV R22 [--position] (synthetic v5 cell decisions; no GPU)."""
 
 import argparse
 from contextlib import redirect_stdout
@@ -11,7 +11,7 @@ from types import SimpleNamespace
 
 from codex_review_forecast import FREEZE
 from codex_review_guard import csv_rows, load, table, write_rows
-from codex_review_panel3 import TIME_KEYS, inputs, mock, read, replay
+from codex_review_panel3 import TIME_KEYS, aligned, inputs, mock, read, replay
 from codex_review_phase3 import keyed
 from codex_review_queue import require
 from codex_review_records import HEAD, IDS
@@ -68,16 +68,24 @@ def cases(meta, timings, raw):
     yield 'duplicate-uid-column', {}, duplicated, raw
 
 
-def challenge(root, revision, folder):
+def positions(index):
+    return (104, 100, 100, 104, 104, 100, 100, 104)[index % 8]
+
+
+def challenge(root, revision, folder, position=False):
     data = inputs(root, 942)
-    run, pins = mock(folder, root, data, revision, TIMES)
+    run, pins = mock(folder, root, data, revision, positions if position else TIMES)
     meta, = read(run / 'meta.csv')
     timings = (run / 'timing.csv').read_text()
     path = run / 'logs/cell11.log'
     raw = path.read_text()
     prefix = raw.partition('## time ')[0]
     checked = replay(meta, read(run / 'timing.csv', TIME_KEYS), prefix, 942, 11, data, pins, 4)
-    require(all(checked[arm] == [duration] * 8 for arm, duration in TIMES.items()), 'invalid positive')
+    if position:
+        require(checked['inc'] == [104] * 8 and checked['sk4'] == [100] * 8, 'slot cost')
+        require(all(abs(value) < 1e-12 for value in aligned(checked)), 'not an aligned null')
+    else:
+        require(all(checked[arm] == [duration] * 8 for arm, duration in TIMES.items()), 'invalid positive')
     analyzer = load(folder, revision, 'tools/feature_enable_p2.py')
     frozen = [row for row in table(FREEZE, 'data/feature_enable_p3_frozen_gfx942.csv') if row['cell'] == '11']
     write_rows(folder / 'frozen.csv', frozen)
@@ -93,6 +101,12 @@ def challenge(root, revision, folder):
         with redirect_stdout(StringIO()):
             analyzer.cmd_analyze(options)
         report = keyed(csv_rows(options.out), 'arm')
+        if position:
+            queue = report['sk4',]
+            print('position-only Q/A', {field: queue.get(field) for field in
+                                        ('block_deltas', 'loo_worst', 'guard_floor', 'guard', 'cell_enable')})
+            print('position-adjusted effects zero; true latency depends only on slot')
+            return queue.get('cell_enable') != 'inc'
         steal = report['sk4_ws',]
         selected = steal.get('cell_enable') == 'sk4_ws'
         if label == 'positive':
@@ -115,9 +129,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('revision')
     parser.add_argument('root', type=Path)
+    parser.add_argument('--position', action='store_true')
     args = parser.parse_args()
     with TemporaryDirectory() as folder:
-        raise SystemExit(int(challenge(args.root, args.revision, Path(folder))))
+        raise SystemExit(int(challenge(args.root, args.revision, Path(folder), args.position)))
 
 
 if __name__ == '__main__':
