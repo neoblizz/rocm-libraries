@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_external_guard.py TRUSTED_SCORE_REV. Challenge score-p3 on isolated copies only."""
+"""Usage: codex_review_external_guard.py TRUSTED_SCORE_REV [--peer]. Isolated P3 score inputs, CPU only."""
 
 import argparse
 from contextlib import redirect_stdout
@@ -12,9 +12,10 @@ from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
+from unittest.mock import patch
 
 from codex_review_corefolds import load
-from codex_review_external import FROZEN, SCORES
+from codex_review_external import BASE, FROZEN, PEER, SCORES
 from codex_review_graphrows import Snapshot
 from codex_review_queue import require
 
@@ -102,10 +103,81 @@ def challenge(snapshot, folder, module):
     return int(bool(accepted))
 
 
+def independent(snapshot, folder):
+    trusted = Snapshot('7161a530afa')
+    for tag in ('audit', 'cap', 'model', 'schema', 'evidence', 'p3', 'external', 'external_score'):
+        name = 'codex_graph_' + tag + '.py'
+        content = snapshot.text('tools/' + name)
+        require(content == trusted.text('tools/' + name), 'review new module before running ' + name)
+        (folder / name).write_text(content)
+    sys.path.insert(0, str(folder))
+    module = import_module('codex_graph_external_score')
+    registry = import_module('codex_graph_audit')
+    require(module.BASE == BASE and module.FREEZE == Snapshot(PEER).rev, 'wrong public guard commit')
+    project = Path(__file__).resolve().parents[1]
+    source = list(Snapshot(BASE).csv(MEASURED.format(942)).values())
+    original = (project / MEASURED.format(942)).read_bytes()
+    forecast = folder / 'prices.csv'
+    forecast.write_text(snapshot.text(module.PLAN))
+    caps = json.loads(snapshot.text('graph/edits/codex-graph-cap.json'))['cells']
+    failures, diagnostic = [], []
+    with patch.object(module, 'ROOT', project), patch.object(registry, 'ROOT', project), \
+            patch.object(module, 'FORECAST', forecast), patch.object(module, 'replay', return_value=caps):
+        module.validate_snapshot(MEASURED.format(942), original)
+        positive = list(module.score_rows())
+        require(len(positive) == 179 and sum(row['primary'] for row in positive) == 105, 'positive')
+        print('intact peer control', len(positive), 'including', sum(row['panel'] == 'p3' for row in positive), 'P3')
+        for case in CHANGES:
+            name, field, value = case
+            if name == 'bad-plan-link':
+                forecast.write_text(snapshot.text(module.PLAN).replace('frozen_gfx942.csv:2,', 'missing.csv:2,', 1))
+                try:
+                    list(module.score_rows())
+                    failures.append(name)
+                except ValueError:
+                    pass
+                finally:
+                    forecast.write_text(snapshot.text(module.PLAN))
+                continue
+            if field == 'floor_used':
+                case = name, 'guard_floor', value
+            rows, _ = damaged(case, source, {})
+            buffer = io.StringIO()
+            writer = csv.DictWriter(buffer, fieldnames=list(source[0]), lineterminator='\r\n' if b'\r\n' in original else '\n')
+            writer.writeheader()
+            writer.writerows(rows)
+            altered = buffer.getvalue().encode()
+            require(altered != original, name)
+            try:
+                module.validate_snapshot(MEASURED.format(942), altered)
+                failures.append(name)
+            except ValueError:
+                pass
+            def decoded(revision, path):
+                return dict(enumerate(rows, 2)) if path == MEASURED.format(942) else registry.records(revision, path)
+            with patch.object(module, 'records', side_effect=decoded):
+                try:
+                    output = list(module.score_rows())
+                except (ValueError, KeyError):
+                    continue
+                target = 'steal_increment' if name.endswith('in-S/Q') else 'sk3'
+                if any((row['arch'], row['cell'], row['option'], row['scope']) == ('gfx942', '11', target, 'matched')
+                       for row in output):
+                    diagnostic.append(name)
+    print('mutated public inputs accepted', len(failures), '/', len(CHANGES), failures)
+    print('post-resolution in-memory diagnostic only:', diagnostic)
+    return int(bool(failures))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('revision')
-    snapshot = Snapshot(parser.parse_args().revision)
+    parser.add_argument('--peer', action='store_true')
+    args = parser.parse_args()
+    snapshot = Snapshot(args.revision)
+    if args.peer:
+        with TemporaryDirectory() as scratch:
+            return independent(snapshot, Path(scratch))
     with TemporaryDirectory() as scratch, load(snapshot) as model:
         folder = Path(scratch)
         model.PT = str(folder)

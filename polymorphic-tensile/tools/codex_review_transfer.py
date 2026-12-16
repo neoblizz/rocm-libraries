@@ -208,6 +208,8 @@ def devices(archive, scored, table):
 
 def cards(scored, table):
     results = defaultdict(list)
+    records = keyed(list(scored.csv(ROOT + 'scores.csv').values()), 'panel')
+    extended = not scored.rev.startswith('b5ee25c5b37')
     for row in table:
         primary = row['scope'] in ('matched', 'noisy') and row['reference'] in ('native', 'incumbent')
         price, measured, noise = [float(row[key]) for key in ('predicted_pct', 'observed_pct', 'noise_pct')]
@@ -216,6 +218,8 @@ def cards(scored, table):
         exact(row, primary=primary, within_floor=error <= noise, within_1pp=error <= 1.)
         if primary:
             results['external primary'].append(row)
+            if extended and row['panel'] == 'p3':
+                results['p3:all_matched/incumbent'].append(row)
         group = row['panel'] + ':' + row['option'] + '/' + row['reference']
         if row['scope'] not in ('control', 'intent'):
             results[group].append(row)
@@ -225,8 +229,7 @@ def cards(scored, table):
             results[group + ':all_grids'].append(row)
         if primary and row['arch'] == 'gfx950' and row['cell'] in S0:
             results['p3:gfx950:S0'].append(row)
-    records = keyed(list(scored.csv(ROOT + 'scores.csv').values()), 'panel')
-    require(len(records) == len(results) == 22, 'scorecard count')
+    require(len(records) == len(results) == 22 + extended, 'scorecard count')
     for name, slots in results.items():
         values, prices, floors = [[float(slot[key]) for slot in slots]
                                   for key in ('observed_pct', 'predicted_pct', 'noise_pct')]
@@ -235,13 +238,14 @@ def cards(scored, table):
         card = records.pop((name,))
         exact(card, n=len(slots), noisy=sum(slot['scope'] == 'noisy' for slot in slots),
               same_sign=sum(price * value > 0 for price, value in zip(prices, values, strict=True)),
-              zero_prices=prices.count(0))
+                  zero_prices=prices.count(0))
         near(card, rho=stats['spearman'], med_abs_log=stats['med_abs_log'], within_noise=stats['within_one_floor'],
              within_1pp=stats['pp_hits'] / len(slots), zero_log=reference['med_abs_log'],
              zero_within_noise=reference['within_one_floor'])
         if name in ('external primary', 'square:cap/native', 'e1:cap/column', 'ring:ring/column'):
             print(name, len(slots), 'rho', card['rho'], 'abs log model/zero', card['med_abs_log'], card['zero_log'],
                   'floor hits', stats['hits'], reference['hits'], 'proposals', dict(Counter(slot['proposal'] for slot in slots)))
+    return len(results)
 
 
 def main():
@@ -265,8 +269,8 @@ def main():
     structural(results)
     panels(results)
     devices(archive, scored, results)
-    cards(scored, results)
-    print('matched 183 forecasts, 179 results, 22 scorecards and 15 device contrasts')
+    count = cards(scored, results)
+    print('matched 183 forecasts, 179 results,', count, 'scorecards and 15 device contrasts')
 
 
 if __name__ == '__main__':

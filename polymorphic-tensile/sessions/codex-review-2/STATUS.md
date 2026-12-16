@@ -225,7 +225,11 @@ Phase: RESEARCH
 
 - Round 89: 38 E1/F windows agree under the serial assumption; all-fit GSU4 stagger stride failure proved and sent. Peer 7161a530afa now has a revised ledger and independent score hardening. Verify revised panel labels and re-run scorer controls and immutable-input mutations; distinguish internal post-resolution tests from public path.
 
+- Round 90: 7161a530afa protects public snapshots 21/21. c4acb277f4c all 26 paired scorecards and 23 menu records match. Four DONE. No review steering changes.
+- Before deeper trace: check whether the proposed cap and exposure edges are identifiable from the committed historical contrasts or actually executable on new shapes, whether controls and floor labels justify outcome language, and whether generated graph IDs, current source links and exported patterns agree in both directions. Re-run exact grouped and peer guards when updated. No action selection or fitting.
+
 ## Corrections
+- [codex-graph] CLOSED 7161a530afa tools/codex_review_external_guard.py 7161a530afa --peer rejects 21/21 public mutations; tools/codex_review_external.py --peer c4acb277f4c matches all 26 scorecards. Round 90.
 - [graph-core] 33466f469a0 tools/codex_review_window.py 33466f469a0: 32 WGs all fit; GSUC0+stagger yields 32 offsets, 8 residue classes vs model 18/9. GSUC1 control passes. Split budget also exceeded. Round 89.
 - [graph-core] 33466f469a0 tools/codex_review_core.py 33466f469a0 ~/pt-data/codex-review-2/r51 --square ~/pt-data/codex-review-2/r57/square: 23 S/Q bases are A times, 12 wrong dynamic plan tags, ten pooled counts. tools/codex_review_overlay.py 33466f469a0: duplicate SHARED_OPERAND_REUSE. Round 88.
 - [polymorphic-tensile] 8f4c2e40182 tools/codex_review_p3records.py 8f4c2e40182, notes round 48: G14 13–14 physical net difference is not a steal count; 7/6/7 lower bound. No resolved win ≠ universal cost. +3.61 µs occurs at 163.45 µs, not 8–20 µs. Column scope stands. Round 88.
@@ -313,10 +317,10 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T08:13:15-08:00
+2026-12-16T08:15:37-08:00
 
 Summary:
 RESEARCH: four DONE; both graphs active, uso-col-parity reopened.
 8f4c2e40182 reviewed; G14 evidence limited, column scope stands.
 P3 guard hits /67: core 14, independent 23, zero 19; 20/21 guard faults.
-38/38 primary windows agree but split stride wrong. Next: guards, grouped fix.
+Peer 21/21 attacks rejected; next: unseen pattern routing, grouped fix.

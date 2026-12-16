@@ -333,13 +333,14 @@ def held_p3(entry, source, issues, failures):
 
 def audit(snapshot, root, peer=None, square=None):
     records = snapshot.csv('graph/measurements.csv')
-    prior = peer.csv('graph/codex/core-replay.csv') if peer else None
+    revised = 'mid_a5dd3377f7b' in records[2]
+    peer_path = 'graph/codex/core-revised.csv' if revised else 'graph/codex/core-replay.csv'
+    prior = peer.csv(peer_path) if peer else None
     if prior:
         require(len(prior) == len(records), 'replay length')
     issues, failures = defaultdict(list), defaultdict(list)
     noise, observed, fields = Counter(), [], Counter()
     ring_value = rings(root)
-    revised = 'mid_a5dd3377f7b' in records[2]
     held = held_frame(snapshot) if any(row['edit_id'].startswith('p3_') for row in records.values()) else None
     if revised:
         require(square, 'pass --square R57/square for new parity data')
@@ -378,8 +379,18 @@ def audit(snapshot, root, peer=None, square=None):
                 failures[key].append((name, entry[key], value))
         if prior:
             reference = prior[index]
-            exact(reference, mid=name, peer=snapshot.rev[:11], line=index, edit=edit, source=entry['source'])
-            require(abs(float(reference['reconstructed_pct']) - result['meas_pct']) < 5.01e-8, name)
+            exact(reference, mid=name, peer=snapshot.rev[:11], line=index, edit=edit)
+            if revised:
+                exact(reference, prior_mid=entry['mid_a5dd3377f7b'], peer_noise=entry['noise_pct'])
+                require(float(reference['peer_pct']) == float(entry['meas_pct']), name)
+            else:
+                exact(reference, source=entry['source'])
+            discrepancy = abs(float(reference['reconstructed_pct']) - result['meas_pct'])
+            if discrepancy >= 5.01e-8:
+                require(revised, name)
+                issues['peer precision ' + edit].append((name, discrepancy))
+                if discrepancy > (.00501 if edit == 'remap_strip_percall' else .00051):
+                    failures['independent price reduction'].append((name, discrepancy))
         if edit.startswith(('e3', 'v1', 'v2', 'fairpair_')) or edit == 'e2_su0':
             noise['fixed ' + entry['noise_pct']] += 1
         else:

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_external.py [--score 028303af342]. Score the two fixed external P3 forecasts, no fit."""
+"""Usage: codex_review_external.py [--score 028303af342] [--peer c4acb277f4c]. Fixed P3 forecasts, no fit."""
 
 import argparse
 from collections import Counter
@@ -224,6 +224,54 @@ def triangles(rows):
               'over 0.1pp', sum(item[0] > .1 for item in gaps), 'max, id, implied, direct', max(gaps))
 
 
+def paired(rows, peer):
+    saved = keyed(list(peer.csv('graph/codex/core-p3-composition.csv').values()), 'arch', 'cell')
+    entries = keyed(rows, 'key')
+    methods = dict(core='core', anchor='anchor', independent='peer', source='session', observed_pct='actual')
+    choices = Counter()
+    names = {value: name for name, value in NAMES.items()}
+    for row in rows:
+        if row['arm'] != 'S/Q':
+            continue
+        arch, cell, _ = row['key']
+        result = saved.pop((arch, cell))
+        enabled = names[row['enabled']]
+        exact(result, guarded=enabled, scope='matched' if row['match'] else 'intent')
+        for label, method in methods.items():
+            arms = {arm: entries[(arch, cell, arm),][method] for arm in ARMS[:3]}
+            if method != 'session':
+                direct = row[method]
+                chained = delta(100 + arms['sk4_ws'], 100 + arms['sk4'])
+                row[method + '_composed'] = chained
+                for key, value in [('direct', direct), ('composed', chained), ('gap', chained - direct)]:
+                    require(abs(float(result[label + '_' + key]) - value) <= 5.1e-9, (label, cell, key))
+            if method != 'actual':
+                action = min(arms, key=arms.get) if min(arms.values()) < -1 else 'inc'
+                exact(result, **{label + '_choice': action})
+                if row['match']:
+                    choices[label, action, enabled] += 1
+    require(not saved, 'unexpected decision')
+    cards = list(peer.csv('graph/codex/core-p3-scores.csv').values())
+    require(len(keyed(cards, 'panel', 'model')) == 26, 'comparison frame')
+    for card in cards:
+        label, key = card['panel'], card['model']
+        method = methods.get(key, key)
+        frame = [row for row in rows if row['match'] and
+                 (row['arm'] != 'S/Q' if label == 'all arms' else row['arm'] == label)]
+        results = metrics(frame, method, 'guard')
+        for field in ('n', 'spearman', 'med_abs_log', 'within_one_floor', 'n_resolved', 'sign_acc_resolved'):
+            expected = results[field]
+            require((card[field] == '' if expected is None else abs(float(card[field]) - expected) <= 5.1e-9),
+                    (label, key, field, expected, card[field]))
+        gains = [row for row in frame if row['actual'] < -row['guard']]
+        predicted = [row for row in frame if row[method] < -1.]
+        exact(card, enabled=len(predicted), measured_gains=len(gains),
+              enabled_and_gain=sum(row in gains for row in predicted),
+              enabled_but_slower=sum(row['actual'] > row['guard'] for row in predicted),
+              missed_gains=sum(row not in predicted for row in gains))
+    print('23 composition records and 26 scorecards reproduce; matched menus', dict(choices))
+
+
 def audit(result, reported):
     for arm in (*ARMS, 'all arms'):
         raw = [row for row in result if (row['arm'] != 'S/Q' if arm == 'all arms' else row['arm'] == arm)]
@@ -252,7 +300,11 @@ def audit(result, reported):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--score', default='028303af342')
-    panel, report = external(Snapshot(parser.parse_args().score))
+    parser.add_argument('--peer')
+    arguments = parser.parse_args()
+    panel, report = external(Snapshot(arguments.score))
     audit(panel, report)
     reprice()
     triangles(panel)
+    if arguments.peer:
+        paired(panel, Snapshot(arguments.peer))

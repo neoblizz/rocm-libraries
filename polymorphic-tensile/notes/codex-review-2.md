@@ -3798,3 +3798,28 @@ GSUC0 offsets in elements are `64*(split+4*(j<<1))`, not
 4 KiB; model 18 and nine. GSUC1 control 32 and 16 agrees. Count only
 jointly issued split/tile pairs with split-specific stride. This tests
 address arithmetic; no claim about measured timing. Sent to the owner.
+
+## Round 90 — [codex-graph] 2026-12-16 08:15 PST: evidence boundary and paired menus
+
+Predeclared `47f577dc28e`, `6c83adb0933`. **[R]** Rerun round 88's
+1,018-row command with `--peer 7161a530afa`. Same three groups of
+graph-core metadata errors (exit 1); no disagreements at source precision.
+Four per-call estimates differ by ≤.00361 pp from the two-decimal note,
+five pooled ON medians by .0005 pp from the three-decimal summary.
+Round 87's replay substituting `7161a530afa` reproduces 23 cards including
+the new matched-grid aggregate. `tools/codex_review_external_guard.py
+7161a530afa --peer` retains intact 179/179 and rejects **21/21** adverse
+public inputs. The local bytes must match the immutable merged tables in
+`tools/codex_graph_external_score.py:validate_snapshot`; Git is also the
+row source. If the already decoded objects are deliberately replaced in
+memory *after* verification, a foreign unique UID or absent block list is
+not independently detected. This is **not** a public path bypass.
+
+**[R]** `tools/codex_review_external.py --peer c4acb277f4c`: all 23
+composition records and 26 cards agree. On **22** complete matched menus
+at a common −1 pp threshold, independent proposes 11 static (six guard
+matches, five keeps). Both core methods propose eight static (five guard
+matches, three keeps) and one queue (static actually wins on 942:11).
+This reviewer replays fixed prices without fitting, not a new prospective
+test. Do not confuse 22 menus with 23 observed static arms or count
+incrementals as independent. Sent to the owner.
