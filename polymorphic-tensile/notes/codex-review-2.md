@@ -867,3 +867,43 @@ python3 -B polymorphic-tensile/tools/codex_review_slots.py 6d9973db11a
 ```
 
 Only the final, synthetic test exits 1.
+
+## Round 18 — [feature-enable-p3] K coverage before device proof
+
+**[D/R]** Fixed design, not a sweep. On cell 38 the BF16 permutation is
+`[K/32,4,16,8]` within one 16-row block (`H/clients/common/include/testing_matmul.hpp:191–195,221,437–467`).
+Every consecutive group of eight K values per row takes 256 bytes across rows.
+An old 512-byte advance moves only 16 K positions. For an otherwise correct
+256-wide local read the covered prefix is `256+16*(K/256−1)`. The old offset
+does not scramble rows: it repeatedly addresses the beginning of K. Inverting
+the permutation at every source position gives the following predictions:
+
+| K | old distinct positions / row | fixed | expected pre → post validation |
+|---|---:|---:|---|
+| 256 | 256 | 256 | pass → pass (negative control) |
+| 512 | 272 | 512 | fail → pass |
+| 65536 | 4336 | 65536 | fail → pass |
+
+`tools/codex_review_cell38.py:check_k_coverage` uses **emitted** immediate values
+from rounds 5 and 13. Repeat each round's command, or replay its assemblies via
+`--assembly DIR --expect-defect` and `--assembly FIXED --against DIR`. One
+part and two equal parts where possible give identical coverage because the
+start and increment agree, wrongly before and correctly after. The last column
+assumes varying data, admitted shapes and no independent defects. It is not a
+measurement or an assertion that two parts launch on the smaller problems.
+
+**[V] Scope at `7b38f497b2a`.** `P/KernelWriter.py:12103–12104,12154–12164`
+distinguishes classic A/B from TDM and other tensors. `P/Components/GSU.py:235–265,523–533`
+keeps TDM at 16 and excludes subtile and the same operand's MX block from the
+new multiplier; the VGPR increment path does **not** consume this immediate,
+but the standard classic DTV operand requires BufferLoad
+(`P/SolutionStructs/Solution.py:3876–3881,6555–6560,6599–6604`,
+`P/KernelWriter.py:9048`). `P/Components/StreamK.py:614–675,1212–1216,1330–1337`
+handles element and byte starts separately. The existing subtile-swizzled gate
+precedes the MX exclusion and retains its own factor. The frozen gfx942 file has
+only this one explicit swizzle among 37 rows with both flags populated; gfx950
+has none among 20 (`data/feature_enable_p2_frozen_gfx{942,950}.csv`, columns
+`pt_SwizzleTensorA/B`; blank flags are not negatives). A unit-test factor of
+32 for a synthetic MI dimension (`P/Tests/unit/characterization/_codegen/test_r9_preshuffled_char.py:489–494`)
+does not establish client layout compatibility there. No B-swizzled, TDM, MX,
+subtile or 32-row device proof follows from this case.

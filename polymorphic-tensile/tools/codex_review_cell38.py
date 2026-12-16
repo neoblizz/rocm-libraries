@@ -67,6 +67,33 @@ def incorrect(start_bytes, step_bytes):
             if (iteration // 128 * 128 * start_bytes + iteration % 128 * step_bytes) != 8192 * iteration]
 
 
+def check_k_coverage(start_bytes, step_bytes, defective):
+    """Invert the client's [K/32,4,16,8] BF16 layout for each logical A read."""
+    for depth, old_extent in ((256, 256), (512, 272), (65536, 4336)):
+        extents = []
+        for part_size in sorted({depth, max(256, depth // 2)}):
+            seen = [bytearray(depth) for _ in range(16)]
+            wrong = 0
+            for logical in range(depth):
+                part, within = divmod(logical, part_size)
+                iteration, local = divmod(within, 256)
+                origin = part * (part_size // 256) * start_bytes + iteration * step_bytes
+                block, lane = divmod(local, 8)
+                for row, touched in enumerate(seen):
+                    address = origin + 2 * ((block * 16 + row) * 8 + lane)
+                    group, offset = divmod(address, 256)
+                    actual_row, byte = divmod(offset, 16)
+                    actual = group * 8 + byte // 2
+                    require(actual_row == row and byte % 2 == 0 and actual < depth, 'A row or bounds')
+                    touched[actual] = 1
+                    wrong += actual != logical
+            extent = old_extent if defective else depth
+            require(all(touched == b'\1' * extent + b'\0' * (depth - extent) for touched in seen), 'K coverage')
+            require(wrong == (16 * (depth - 256) if defective else 0), 'wrong source positions')
+            extents.append(extent)
+        print(f'K={depth} distinct A positions per row={extents[0]} (one or two equal parts where possible)')
+
+
 def check(root, args):
     incumbent = (root / 'inc.s').read_text()
     edit = (root / 'edit.s').read_text()
@@ -104,6 +131,7 @@ def check(root, args):
         require((start_a, step_a) == (512, 512) and bad == list(range(1, 256)), 'not the archived defect')
     else:
         require(not bad, 'bad swizzled A origins')
+    check_k_coverage(start_a, step_a, args.expect_defect)
 
 
 def main():

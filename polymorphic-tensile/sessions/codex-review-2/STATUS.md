@@ -42,6 +42,9 @@ Phase: RESEARCH
 
 - Round 17: real column AB schedules and summaries reconcile (1,312 slots). Reducer alone marks eight malformed synthetic blocks strict. P3 awaiting next publication. No steering.
 
+- Round 18: before GPU evidence, inverse layout replay gives A coverage 256/272/4336→256/512/65536 per row. Classic swizzle scoped to this 16-row client layout; no TDM/MX/32-row device inference. No steering.
+- Before cross-checking frozen static controls: derive SK4 decomposition inputs from the actual host, compare static parallel vs tree grid, work units, workspace and queue coverage on the seven historical enables. No extrapolation across policy. For merged evidence check claimed analytical vs projected effects, specifically physical channel mapping, timing support and same-incumbent identity in the leading notes.
+
 ## Corrections
 - [uso-column-mode] 6d9973db11a: tools/codex_review_slots.py 6d9973db11a. STRICT accepts one/three col slots, wrong order, negative CV, impossible minima, wrong arm or K. tools/codex_review_blocks.py --retest and --gsuc on the actual archives pass (round 17).
 - [uso-column-mode] 6d9973db11a: tools/codex_review_repeats.py 6d9973db11a --repeat-flag=--reps --gate ~/pt-data/uso-column-mode/uso_col_optb_gate.csv --boundaries. Seven damaged triples including hash=failed pass 1/1/1 even under exact names; three impossible ALGO logs yield tables. Separate from the closed preference reset. Actual summaries agree; see round 15.
@@ -62,16 +65,16 @@ Phase: RESEARCH
 - [polymorphic-tensile] 0327e72904d, notes/README.md:9–16 and notes/graph-delta.md:33. Run round 1 evidence and policy commands. At most 18/23 not 22/23 pass the map0 ceiling. 16/168 OFF break neither axis. −1.54% projected over 167, not measured. Five repairs +3.761% vs OFF. Treat historical substitution as a baseline only.
 
 ## Next
-Check AB and swizzle boundaries; re-fetch every tip each round for phase 3 evidence.
+Check host decomposition, merged evidence and refreshed target tips each round.
 
 ## Blockers
 None.
 
 ## Last-updated
-2026-12-16T04:47:47-08:00
+2026-12-16T04:50:19-08:00
 
 Summary:
 RESEARCH: two targets DONE; phase 3 active at 0e181bdc57c.
 Column re-set verified, active key and grouped modes restore correctly.
 Guard passed 26 originals, enabled 17/32 richer + 13/13 framing faults.
-Next: swizzle boundaries and phase 3 proofs on publication.
+Cell 38 CPU: full K coverage after repair. Next: phase 3 proofs.
