@@ -24,6 +24,10 @@ Phase: BENCH
   sources (StaggerU, free driver; GSU with `GlobalSplitUCoalesced=0`, summation driver).
 - AXIS THEOREM, with every clause already measured in this repo before this session.
 - 13 performance edges with sign, magnitude, internal-arg vs codegen status; 16/16 offline checks.
+- Deliverable CSV written: data/graph_delta_samekernel_gfx1201.csv (550 entries: spread under
+  each mapping, axis broken, chosen option, predicted delta, guard, measured regime deltas).
+- Numerics gate PASSED across 4 strata: with the stagger still on and the driver on free0,
+  0/80 enumerated solutions are column(token)-non-uniform, against 76/80 for the shipped launch.
 - Population over the 550-entry risk set: with the token axis critical, 99.1% reach the target at
   a predicted delta of 0; with both axes, 66.9% need GSU and 26.9% have no zero-cost option.
 - GPU A/B complete, 36/64 cells usable (28 dropped: an arm's adaptive timer did not converge
@@ -36,10 +40,11 @@ Phase: BENCH
   itself is being measured on a PINNED shipped-mapping-1 solution instead.
 
 ## Next
-- Running now: pinned shipped-mapping-1 A/B (the load-bearing rewire test) and
-  `graph_delta_axis.sh` (column/row equivalence across strata, with a uso1 arm).
-- Then: option B measurement (`graph_delta_optionb.py`), the deliverable CSV, note sections 6.3-6.4.
-- Write `data/graph_delta_samekernel_gfx1201.csv` and finish `notes/graph-delta.md` sections 6-7.
+- Running: pinned shipped-mapping-1 A/B (the load-bearing rewire test, 12 pinned SU32/SUM1
+  solutions x 4 reps); option B (GSU with GlobalSplitUCoalesced=0) queued behind it.
+- Then: note section 6.3, and the final summary.
+- `finalize-history.sh graph-delta` already reports `contains_old_base=no host_hits_in_history=0`,
+  so no rebase is needed.
 
 ## Blockers
 - none
