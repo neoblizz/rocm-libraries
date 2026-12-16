@@ -245,7 +245,10 @@ def main():
             km = re.search(r"LAUNCH SUMMARY\s+kernel='([^']+)'", se)
             if km:
                 # the kernel the host actually launched for this index
-                m[f"{arm}_launched_ok"] = int(ident(km.group(1)) == ident(m[f"{arm}_kernel"]))
+                # the kernel name omits the run-time dispatch tokens of the solution name
+                disp = re.compile(r"^(WGM\d+|WGMXCCGn?\d+|SU\d+|SUM\d+|SUS\d+|GSUC\d+|GSUWGMRR\d+)$")
+                kn = lambda n: "_".join(t for t in ident(n).split("_") if not disp.match(t))
+                m[f"{arm}_launched_ok"] = int(kn(km.group(1)) == kn(m[f"{arm}_kernel"]))
             if arm != "inc":
                 m[f"{arm}_sk_ran"] = int(rc == 0 and bool(m.get(f"{arm}_final")))
         # 3. validate: --verify_strict exits 2 when D fails its norm/allclose check.

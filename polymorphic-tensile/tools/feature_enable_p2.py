@@ -456,6 +456,30 @@ def _ident(name):
     return "_".join(t for t in (name or "").split("_") if not re.fullmatch(r"K\d", t))
 
 
+#: Solution-name tokens that are run-time dispatch arguments, not kernel code:
+#: the kernel name omits them (Naming.py _getName, ignoreInternalArgs).
+_DISPATCH_TOKENS = re.compile(r"^(WGM\d+|WGMXCCGn?\d+|SU\d+|SUM\d+|SUS\d+|GSUC\d+|"
+                              r"GSUWGMRR\d+)$")
+
+
+def _kernel_ident(name):
+    return "_".join(t for t in _ident(name).split("_") if not _DISPATCH_TOKENS.match(t))
+
+
+def _launched_ok(run_dir, cell, arm, expected):
+    """1/0: the kernel the Stream-K launch summary names for `arm` is the expected
+    solution's kernel; '' when the log has no summary for that arm."""
+    f = Path(run_dir) / "logs" / f"cell{cell}.log"
+    if not f.exists():
+        return ""
+    txt = f.read_text(errors="replace")
+    m = re.search(rf"## summary {arm} rc=\S+\n(.*?)(?=\n## |\Z)", txt, re.S)
+    if not m:
+        return ""
+    k = re.search(r"LAUNCH SUMMARY\s+kernel='([^']+)'", m.group(1))
+    return "" if not k else int(_kernel_ident(k.group(1)) == _kernel_ident(expected))
+
+
 def _load_run(d):
     d = Path(d)
     with open(d / "meta.csv", newline="") as fh:
@@ -467,6 +491,8 @@ def _load_run(d):
             c, b = int(r["cell"]), int(r["block"])
             t[c][r["arm"]][b].append(float(r["us"]))
             pos[c][(b, int(r["pos"]))] = r["arm"]
+    for c, mm in meta.items():
+        mm["_dir"] = str(d)
     return meta, t, pos
 
 
@@ -544,7 +570,9 @@ def cmd_analyze(args):
                 vm is mm or (_ident(vm.get("inc_kernel")) == _ident(exp.get("inc"))
                              and _ident(vm.get(f"{arm}_kernel")) == _ident(exp.get(arm))))
             ran = mm.get(f"{arm}_final", "") != "" and mm.get(f"{arm}_rc", "0") == "0"
-            launched = mm.get(f"{arm}_launched_ok", "1") != "0"
+            lk = _launched_ok(mm["_dir"], cell, arm, exp.get(arm, ""))
+            row["edit_launched_ok"] = lk
+            launched = lk != 0
             eb = arms[arm]
             nb = max(list(inc_blocks) + list(eb)) + 1
             complete = nb >= args.min_blocks and all(
