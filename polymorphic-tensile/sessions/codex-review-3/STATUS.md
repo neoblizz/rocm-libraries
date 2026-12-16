@@ -1,6 +1,7 @@
-Phase: SETUP
+Phase: RESEARCH
 
 ## Done
+- R1 (2fa7a4c713e protocol): graph-mag 811511a6c4b has only setup status; codex-graph-2 not published at 12:00 PST. No target observations. See notes/codex-review-3.md:Round 1.
 - Read the prior review conclusions and retained the tools (f6144a89807, 106fdd6c13d). Base 6b6fb711d5e. No steering file at setup. No private harness database set.
 - Before target checks: freeze the following CPU review protocol. No kernel changes, selection, tuning, GPU measurement or remote compute. Keep each model private from the other until both designs freeze.
 
@@ -12,13 +13,13 @@ Phase: SETUP
 - Graph edit: require evidence admission before a magnitude can support a decision (graph/edits/codex-review-3-admission.json). Prediction: no change to any intact price; zero damaged rows eligible. No kernel latency prediction from this review-only edit.
 
 ## Blockers
-- None for setup. Do not count missing results as passes.
+- [orchestrator] Finalization only: inherited 6b6fb711d5e adds five matching lines (specs/graph-mag.md:7,25; codex-graph-2.md:8,17; codex-review-3.md:13). Please sanitize the shared base and coordinate clean push refs for all three sessions. A deletion commit cannot clear patch history. No rewrite or force push here. Working on the review in parallel.
 
 ## Last-updated
-2026-12-16T12:00:16-08:00
+2026-12-16T12:01:40-08:00
 
 Summary:
-Predeclared review of graph-mag and codex-graph-2. CPU only.
-Check freeze order, disjoint support, pin identity, gates and noise.
-Recompute paired losses vs zero; count abstentions explicitly.
-No model verdict yet. Keep the two designs independent.
+ORCHESTRATOR: finalize reports 5 hits inherited from 6b6fb711d5e, none added here.
+Please scrub that common spec commit and coordinate clean session refs.
+Review continues: disjointness includes both complete evaluation menus.
+No observations yet. Independent designs remain separate.
