@@ -1,0 +1,65 @@
+{
+ "rev": "e62129940a211f2207a546c94d365ff84b4c0dc0",
+ "pinned_base_files": 185,
+ "tree_files_with_dimensions": 73,
+ "tree_rows": 16332,
+ "problems_both_orders": 1936,
+ "weight_pairs": 571,
+ "skipped_rows": 9,
+ "skipped_by_file": {
+  "data/graph_edit_uso_gfx1201.csv": 5,
+  "data/su0_decisions_gfx1201.csv": 4
+ },
+ "skipped_examples": [
+  [
+   "data/graph_edit_uso_gfx1201.csv",
+   2,
+   "ValueError: could not convert string to float: ''"
+  ],
+  [
+   "data/graph_edit_uso_gfx1201.csv",
+   3,
+   "ValueError: could not convert string to float: ''"
+  ],
+  [
+   "data/graph_edit_uso_gfx1201.csv",
+   4,
+   "ValueError: could not convert string to float: ''"
+  ],
+  [
+   "data/graph_edit_uso_gfx1201.csv",
+   5,
+   "ValueError: could not convert string to float: ''"
+  ],
+  [
+   "data/graph_edit_uso_gfx1201.csv",
+   6,
+   "ValueError: could not convert string to float: ''"
+  ],
+  [
+   "data/su0_decisions_gfx1201.csv",
+   2,
+   "ValueError: could not convert string to float: '*'"
+  ],
+  [
+   "data/su0_decisions_gfx1201.csv",
+   3,
+   "ValueError: could not convert string to float: '*'"
+  ],
+  [
+   "data/su0_decisions_gfx1201.csv",
+   4,
+   "ValueError: could not convert string to float: '*'"
+  ],
+  [
+   "data/su0_decisions_gfx1201.csv",
+   5,
+   "ValueError: could not convert string to float: '*'"
+  ]
+ ],
+ "collisions": [],
+ "set": {
+  "path": "data/graph_mag_sk_idset_gfx942.csv",
+  "sha256": "e080a4c685a2806dda022bc8312119afb45afc82c95687658eef9b6716a66124"
+ }
+}

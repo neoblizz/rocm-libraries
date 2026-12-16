@@ -5,8 +5,11 @@
        graph_mag_sk.py design   [--cells-out ~/pt-data/graph-mag/sk/cells_sk.txt]
        graph_mag_sk.py probe    --meta RUN/meta.csv --prov "PROV ..."
        graph_mag_sk.py freeze
-       graph_mag_sk.py cells    --run RUN [--run RUN2 ...] --prov "PROV ..."
+       graph_mag_sk.py manifest [--raw ~/pt-data/graph-mag/sk]
+       graph_mag_sk.py cells    --run RAW/time1 --prov "PROV ..." [--raw RAW]
        graph_mag_sk.py fit
+       graph_mag_sk.py lopo-folds
+       graph_mag_sk.py disjoint-recheck [--rev REV]
        graph_mag_sk.py heldout-freeze
        graph_mag_sk.py score
 
@@ -557,6 +560,39 @@ def cmd_freeze(a):
 # ---------------------------------------------------------------------------
 # cells: timing -> per-cell delta, floor, retention
 # ---------------------------------------------------------------------------
+RAW = os.path.expanduser("~/pt-data/graph-mag/sk")        # untracked raw copies (workstation)
+RAW_MANIFEST = os.path.join(DATA, "graph_mag_sk_raw_manifest.txt")
+RAW_TOP = ("cells_sk.txt", "probe1.out", "time1.out")
+RAW_DIRS = ("probe1", "time1")
+
+
+def manifest_text(raw):
+    """sha256 of every raw file of record: the cells file, the two runs' console output and
+    every file under probe1/ and time1/ (meta.csv, timing.csv, logs/cell*.log), sorted."""
+    names = [n for n in RAW_TOP]
+    for d in RAW_DIRS:
+        for root, _, files in os.walk(os.path.join(raw, d)):
+            names += [os.path.relpath(os.path.join(root, f), raw) for f in files]
+    return "".join(f"{sha256(os.path.join(raw, n))}  {n}\n" for n in sorted(names))
+
+
+def check_manifest(raw):
+    if not os.path.exists(RAW_MANIFEST):
+        raise Refused("no committed raw manifest")
+    if manifest_text(raw) != open(RAW_MANIFEST).read():
+        raise Refused(f"raw files differ from {os.path.relpath(RAW_MANIFEST, PT)}")
+
+
+def cmd_manifest(a):
+    if os.path.exists(RAW_MANIFEST):
+        raise Refused(f"{RAW_MANIFEST} exists: the manifest is written once")
+    text = manifest_text(a.raw)
+    with open(RAW_MANIFEST, "w") as fh:
+        fh.write(text)
+    print(f"wrote {RAW_MANIFEST}: {text.count(chr(10))} files, sha256 {sha256(RAW_MANIFEST)}")
+    return 0
+
+
 CELL_COLS = ["cell", "kernel", "M", "N", "K", "stratum", "declared", "retained", "why",
              "base_us", "meas_pct", "min_pct", "aa_null_pct", "sk_null_pct", "noise_pct",
              "n_timings", "n_expected", "inc_uid", "sk3_uid", "prov", "run"]
@@ -614,6 +650,11 @@ def cmd_cells(a):
     if {r["probe_prov"] for r in rows if r["probe_prov"]} != {a.prov.split(" ", 1)[1]}:
         raise Refused("timing provenance differs from the probe's (not the same build/runner)")
     check_frozen_inputs(json.load(open(FROZEN)))
+    for run in a.run:
+        if os.path.dirname(os.path.abspath(run)) != os.path.abspath(a.raw) or \
+                os.path.basename(os.path.normpath(run)) not in RAW_DIRS:
+            raise Refused(f"{run} is not a run of record under {a.raw}")
+    check_manifest(a.raw)
     want = [r["cell"] for r in rows]
     seen = {}
     for run in a.run:
@@ -689,7 +730,8 @@ def cmd_cells(a):
 # fit
 # ---------------------------------------------------------------------------
 class SkRow:
-    __slots__ = ("cid", "prob", "y", "noise", "meas", "base_us", "sk", "stratum", "declared")
+    __slots__ = ("cid", "prob", "y", "noise", "meas", "base_us", "sk", "stratum", "declared",
+                 "reduction")
 
 
 def check_frozen_inputs(frozen):
@@ -717,6 +759,7 @@ def load_cells():
         x.y = math.log1p(x.meas / 100)
         x.noise = float(r["noise_pct"]) / 100
         x.stratum, x.declared = r["stratum"], r["declared"]
+        x.reduction = fz[cid]["probe"]["probe_reduction"]
         _, _, x.sk = structure(r["kernel"], *x.prob)
         if {f: x.sk[f] for f in ("tiles", "grid_used", "segs", "dp_path", "sk_path")} != \
                 {f: fz[cid]["structure"][f] for f in ("tiles", "grid_used", "segs", "dp_path",
@@ -763,6 +806,23 @@ def fit_sk(rows, k_base, names=SK3):
     return kk, float(best.cost), at
 
 
+def floors_at(sk, k, base_us):
+    """Which floor of graph_core.streamk_from_structure is active at this anchor: 'tier' when
+    the bandwidth floor exceeds work * ratio (not on the inert same-decomposition branch),
+    'work' when T_base - t_fixed falls below 0.05 * T_base, 'degraded' for S0a."""
+    if sk.get("degraded"):
+        return "degraded"
+    t_base = base_us or (sk["t_est_us"] + k["t_fixed_us"])
+    act = []
+    if t_base - k["t_fixed_us"] < 0.05 * t_base:
+        act.append("work")
+    work = max(0.05 * t_base, t_base - k["t_fixed_us"])
+    inert = sk["whole"] and sk["dp_path"] == sk["sk_path"]
+    if not inert and sk["traffic_sk"] / sk["bw_tier_Bpus"] > work * sk["path_ratio"]:
+        act.append("tier")
+    return "+".join(act)
+
+
 def mlog(p, m):
     return abs(math.log((100.0 + p) / (100.0 + m)))
 
@@ -786,7 +846,8 @@ def lenient(x):
 def row_out(x, preds):
     d = {"cell": x.cid, "stratum": x.stratum, "declared": x.declared, "meas_pct": x.meas,
          "noise_pct": round(100 * x.noise, 4), "lenient_pp": round(lenient(x), 4),
-         "base_us": x.base_us, "segs": x.sk["segs"], "path_ratio": round(x.sk["path_ratio"], 6)}
+         "base_us": x.base_us, "segs": x.sk["segs"], "path_ratio": round(x.sk["path_ratio"], 6),
+         "reduction": x.reduction}
     for n, p in preds.items():
         d[n + "_pct"] = round(100 * math.expm1(p), 4)
     return d
@@ -807,9 +868,19 @@ def cmd_fit(a):
         tr = [z for z in rows if z.prob != x.prob]
         kf, cf, af = fit_sk(tr, k1)
         lopo.append(pred_sk(x, kf))
-        folds.append({"left_out": x.cid, "constants": {n: kf[n] for n in SK3}, "at_bound": af})
+        folds.append({"left_out": x.cid, "problem": list(x.prob), "n_train": len(tr),
+                      "constants": {n: kf[n] for n in SK3}, "at_bound": af, "cost": cf,
+                      "left_out_pred_log": lopo[-1],
+                      "left_out_pred_pct": 100 * math.expm1(lopo[-1]),
+                      "left_out_meas_pct": x.meas})
     J = jac(rows, k, list(SK3), lambda x, kk: pred_sk(x, kk))
     rep = ident_report(J, list(SK3))
+    sv = np.linalg.svd(J, compute_uv=False)
+    rep["jacobian_rank"] = int(np.linalg.matrix_rank(J))
+    rep["jacobian_singular_values"] = [float(v) for v in sv]
+    act = {"fit": collections.Counter(floors_at(x.sk, k, x.base_us) or "none" for x in rows),
+           "phase1": collections.Counter(floors_at(x.sk, k1, x.base_us) or "none"
+                                         for x in rows)}
     moved = {}
     for i, n in enumerate(SK3):
         hit = [x for x, v in zip(rows, J[:, i]) if abs(v) > 1e-9]
@@ -834,10 +905,13 @@ def cmd_fit(a):
            "constants": {n: k[n] for n in SK3}, "at_bound": at, "cost": cost,
            "phase1_values": {n: k1[n] for n in SK3}, "prior_values": {n: k0[n] for n in SK3},
            "identification": {**rep, "moved": moved},
+           "active_floors_at_measured_anchors": {kn: dict(v) for kn, v in act.items()},
            "in_sample": sc(p_fit), "lopo": sc(lopo),
            "frozen_phase1_anchored": sc(p_p1), "frozen_priors_anchored": sc(p_pri),
            "by_stratum": {}, "folds": folds,
-           "rows": [row_out(x, {"phase1": pp, "priors": pq, "fit": pf, "lopo": pl})
+           "rows": [dict(row_out(x, {"phase1": pp, "priors": pq, "fit": pf, "lopo": pl}),
+                         floors_fit=floors_at(x.sk, k, x.base_us),
+                         floors_phase1=floors_at(x.sk, k1, x.base_us))
                     for x, pp, pq, pf, pl in zip(rows, p_p1, p_pri, p_fit, lopo)]}
     for s_ in PRIMARY:
         idx = [i for i, x in enumerate(rows) if x.stratum == s_]
@@ -881,7 +955,9 @@ def cmd_fit(a):
         fh.write("\n")
     print(f"primary fit on {len(rows)} cells ({res['n_primary_problems']} problems): "
           + ", ".join(f"{n}={k[n]:.4g}{'(' + at[n] + ')' if at[n] else ''}" for n in SK3))
-    print(f"   condition {rep['condition_number']:.3g}")
+    print(f"   condition {rep['condition_number']:.3g}  Jacobian rank {rep['jacobian_rank']} "
+          f"singular values {[round(v, 3) for v in rep['jacobian_singular_values']]}")
+    print(f"   active floors at the measured anchors: {res['active_floors_at_measured_anchors']}")
     for n, v in rep["constants"].items():
         print(f"   {n:12s} nominal SE {v['nominal_se_us']:.4g} us  max|corr| "
               f"{v['max_abs_corr']:.3f} ({v['corr_partner']})  moved {moved[n]}")
@@ -908,11 +984,135 @@ def cmd_fit(a):
     return 0
 
 
+FOLDS_OUT = os.path.join(PT, "graph", "eval", "graph-mag-sk-lopo-folds.json")
+
+
+def cmd_lopo_folds(a):
+    """codex-review-3 R43: publish the LOPO fold vectors.  Re-runs the primary fit and refuses
+    unless every published field reproduces exactly (except model_commit)."""
+    pub = json.load(open(CONST_OUT))
+    if sha256(CELLS) != pub["cells"]["sha256"] or sha256(FROZEN) != pub["frozen"]["sha256"]:
+        raise Refused("published fit inputs changed")
+    keep = CONST_OUT
+    tmp = CONST_OUT + ".reproduce"
+    globals()["CONST_OUT"] = tmp
+    try:
+        with open(os.devnull, "w") as dn:
+            old = sys.stdout
+            sys.stdout = dn
+            try:
+                cmd_fit(a)
+            finally:
+                sys.stdout = old
+        rep = json.load(open(tmp))
+    finally:
+        globals()["CONST_OUT"] = keep
+        if os.path.exists(tmp):
+            os.remove(tmp)
+    rep["model_commit"] = pub["model_commit"]
+    if rep != pub:
+        raise Refused("re-running the fit does not reproduce the published constants")
+    out = {"schema": "polymorphic-tensile/graph-mag-sk-lopo-folds/1",
+           "reproduces": {"path": os.path.relpath(CONST_OUT, PT), "sha256": sha256(CONST_OUT)},
+           "unit": "problem (every primary cell is its own problem; the folds are not weight- "
+                   "or kernel-disjoint)",
+           "fitted": list(SK3), "code_commit": git_head(), "folds": pub["folds"]}
+    with open(FOLDS_OUT, "w") as fh:
+        json.dump(out, fh, indent=1)
+        fh.write("\n")
+    for f in pub["folds"]:
+        print(f"  hold {f['left_out']} {f['problem']} "
+              f"{ {n: round(v, 4) for n, v in f['constants'].items()} } bound {f['at_bound']} "
+              f"pred {f['left_out_pred_pct']:+.2f}% meas {f['left_out_meas_pct']:+.2f}%")
+    print(f"wrote {FOLDS_OUT}")
+    return 0
+
+
+# ---------------------------------------------------------------------------
+# strict disjointness recheck (codex-review-3 R43)
+# ---------------------------------------------------------------------------
+RECHECK_OUT = os.path.join(PT, "graph", "eval", "graph-mag-sk-disjoint-recheck.json")
+
+
+def cmd_disjoint_recheck(a):
+    """The design's supplemental working-tree scan skipped unreadable files and unparseable
+    rows silently.  Re-run it at a given commit (blobs via git show, never the working tree),
+    count and list every skip, and re-test the committed set; refuse on any collision."""
+    import graph_mag_design as gd
+    import io
+    probs, weights, _, _, msha, nfiles = gd.used_problems()
+    if msha != gd.MANIFEST_SHA:
+        raise Refused("pinned manifest differs")
+    for r in csv.DictReader(open(GFX1201_IDSET)):
+        M, N, K = int(r["M"]), int(r["N"]), int(r["K"])
+        probs.update({(M, N, K), (N, M, K)})
+        weights.update({(M, K), (N, K)})
+    ls = subprocess.run(["git", "ls-tree", "-r", "--name-only", a.rev, "--", "."],
+                        capture_output=True, text=True, cwd=PT, check=True).stdout.split()
+    own = {os.path.relpath(SET, PT), os.path.relpath(CELLS, PT)}
+    skipped, n_rows, n_files = [], 0, 0
+    for rel in sorted(x for x in ls if x.endswith(".csv")):
+        if rel in own:
+            continue
+        txt = subprocess.run(["git", "show", f"{a.rev}:./{rel}"], capture_output=True,
+                             cwd=PT).stdout
+        try:
+            rd = csv.DictReader(io.StringIO(txt.decode()))
+            cols = rd.fieldnames or []
+        except (UnicodeDecodeError, csv.Error) as ex:
+            skipped.append([rel, 0, f"unreadable: {type(ex).__name__}"])
+            continue
+        trip = next((t for t in gd.TRIPLES if all(c in cols for c in t)), None)
+        if not trip and "problem" not in cols:
+            continue
+        n_files += 1
+        for i, r in enumerate(rd, start=2):
+            try:
+                if trip:
+                    M, N, K = (int(float(r[c])) for c in trip)
+                else:
+                    f = str(r["problem"]).split("|")
+                    if len(f) != 5:
+                        raise ValueError("problem key is not arch|M|N|K|batch")
+                    M, N, K = (int(float(v)) for v in f[1:4])
+            except (TypeError, ValueError, KeyError) as ex:
+                skipped.append([rel, i, f"{type(ex).__name__}: {str(ex)[:60]}"])
+                continue
+            probs.update({(M, N, K), (N, M, K)})
+            weights.update({(M, K), (N, K)})
+            n_rows += 1
+    bad = []
+    for r in load_set():
+        M, N, K = int(r["M"]), int(r["N"]), int(r["K"])
+        if (M, N, K) in probs:
+            bad.append(f"{r['cell']}: problem")
+        if (M, K) in weights or (N, K) in weights:
+            bad.append(f"{r['cell']}: weight pair")
+    by_file = collections.Counter(x[0] for x in skipped)
+    out = {"rev": subprocess.run(["git", "rev-parse", a.rev], capture_output=True, text=True,
+                                 cwd=PT, check=True).stdout.strip(),
+           "pinned_base_files": nfiles, "tree_files_with_dimensions": n_files,
+           "tree_rows": n_rows, "problems_both_orders": len(probs), "weight_pairs": len(weights),
+           "skipped_rows": len(skipped), "skipped_by_file": dict(by_file),
+           "skipped_examples": skipped[:20], "collisions": bad,
+           "set": {"path": os.path.relpath(SET, PT), "sha256": sha256(SET)}}
+    with open(RECHECK_OUT, "w") as fh:
+        json.dump(out, fh, indent=1)
+        fh.write("\n")
+    print(f"rev {out['rev'][:11]}: {n_files} csv files with dimensions, {n_rows} rows, "
+          f"{len(probs)} problems, {len(weights)} weight pairs; skipped rows {len(skipped)} "
+          f"{dict(by_file)}; collisions {bad or 'none'}")
+    if bad:
+        raise Refused("collision: " + "; ".join(bad))
+    return 0
+
+
 # ---------------------------------------------------------------------------
 # held-out: freeze, then score
 # ---------------------------------------------------------------------------
-PRED_COLS = ["mid", "arch", "panel", "family", "kind", "problem", "meas_pct", "noise_pct",
-             "sk_anchored_pct", "sk_structure_pct", "p1cal_anchored_pct"]
+PRED_COLS = ["mid", "arch", "panel", "family", "kind", "pure_sk", "problem", "meas_pct",
+             "noise_pct", "sk_anchored_pct", "sk_structure_pct", "sk_anchored_ws0_pct",
+             "sk_structure_ws0_pct", "p1cal_anchored_pct"]
 
 
 def heldout_rows():
@@ -938,18 +1138,27 @@ def cmd_heldout_freeze(a):
     if os.path.exists(PRED):
         raise Refused(f"{PRED} exists: the held-out freeze is written once")
     cst = json.load(open(CONST_OUT))
+    if sha256(CELLS) != cst["cells"]["sha256"] or sha256(FROZEN) != cst["frozen"]["sha256"]:
+        raise Refused("the ID constants were not fitted on the committed cells")
     k1 = phase1_k()
     k = dict(k1, **cst["constants"])
+    # codex-review-3 R43 sensitivity: ws_probe_us at its prior instead of phase 1's value,
+    # which was fitted on the historical rows (stealing paths only; pure Stream-K unaffected)
+    k_ws0 = dict(k, ws_probe_us=prior_k()["ws_probe_us"])
+
+    def pct(x, kk, arm):
+        return round(100 * math.expm1(ge.predict_row(x, kk, arm)), 6)
     out = []
     for x, panel in heldout_rows():
         out.append({"mid": x.r["mid"], "arch": x.r["arch"], "panel": panel, "family": x.fam,
-                    "kind": x.kind, "problem": x.prob, "meas_pct": x.r["meas_pct"],
+                    "kind": x.kind, "pure_sk": int(x.kind == "sk" and not x.wqs),
+                    "problem": x.prob, "meas_pct": x.r["meas_pct"],
                     "noise_pct": x.r["noise_pct"],
-                    "sk_anchored_pct": round(100 * math.expm1(ge.predict_row(x, k, "anchored")), 6),
-                    "sk_structure_pct": round(100 * math.expm1(ge.predict_row(x, k, "structure")),
-                                              6),
-                    "p1cal_anchored_pct": round(100 * math.expm1(ge.predict_row(x, k1,
-                                                                               "anchored")), 6)})
+                    "sk_anchored_pct": pct(x, k, "anchored"),
+                    "sk_structure_pct": pct(x, k, "structure"),
+                    "sk_anchored_ws0_pct": pct(x, k_ws0, "anchored"),
+                    "sk_structure_ws0_pct": pct(x, k_ws0, "structure"),
+                    "p1cal_anchored_pct": pct(x, k1, "anchored")})
     with open(PRED, "w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=PRED_COLS, lineterminator="\n")
         w.writeheader()
@@ -965,9 +1174,26 @@ def cmd_heldout_freeze(a):
                          "values": cst["constants"]},
            "predictions": {"path": os.path.relpath(PRED, PT), "sha256": dg, "rows": len(out),
                            "panels": dict(collections.Counter(r["panel"] for r in out))},
-           "graph_core_sha256": sha256(os.path.join(HERE, "graph_core.py")),
-           "note": "frozen before score; prices only, no measurement read beyond the rows' "
-                   "recorded base times (anchored arm)"}
+           "ws_probe_us": {"primary": k["ws_probe_us"], "sensitivity_ws0": k_ws0["ws_probe_us"],
+                           "note": "primary carries phase 1's ws_probe_us, fitted on the "
+                                   "historical rows themselves: the mixed (stealing) rows are "
+                                   "not fully held out under it; *_ws0 columns are the declared "
+                                   "prior sensitivity; pure_sk rows do not use ws_probe_us"},
+           "inputs": {"measurements": {"path": os.path.relpath(MEAS, PT), "sha256": sha256(MEAS)},
+                      "constants_v2": {"path": os.path.relpath(gc.CONSTANTS_PATH, PT),
+                                       "sha256": sha256(gc.CONSTANTS_PATH)},
+                      "graph_core": {"path": "tools/graph_core.py",
+                                     "sha256": sha256(os.path.join(HERE, "graph_core.py"))},
+                      "graph_core_eval": {"path": "tools/graph_core_eval.py",
+                                          "sha256": sha256(os.path.join(HERE,
+                                                                        "graph_core_eval.py"))},
+                      "this_tool": {"path": "tools/graph_mag_sk.py",
+                                    "sha256": sha256(os.path.abspath(__file__))}},
+           "note": "frozen before score. The prices are computed from each row's structure, the "
+                   "constants above and the row's recorded base time (anchored arm) only. The "
+                   "file also copies each row's meas_pct and noise_pct from "
+                   "graph/measurements.csv for the scorer: those labels are read and written "
+                   "here, but not used for pricing."}
     with open(HELD_EDIT, "w") as fh:
         json.dump(rec, fh, indent=1)
         fh.write("\n")
@@ -1010,28 +1236,40 @@ def cmd_score(a):
     gm = {r["mid"]: r for r in csv.DictReader(open(GM_PRED))}
     p1 = {r["mid"]: r for r in csv.DictReader(open(P1_PRED))}
     rows = list(csv.DictReader(open(PRED)))
-    own = ("sk_anchored", "sk_structure", "p1cal_anchored")
+    own = ("sk_anchored", "sk_structure", "sk_anchored_ws0", "sk_structure_ws0",
+           "p1cal_anchored")
     out = {"pred": {"path": os.path.relpath(PRED, PT), "sha256": side},
            "graph_mag_pred": {"path": os.path.relpath(GM_PRED, PT), "sha256": GM_PRED_SHA},
            "phase1_pred": {"path": os.path.relpath(P1_PRED, PT), "sha256": sha256(P1_PRED)},
            "metric": "median |log((100 + pred) / (100 + meas))| by rows, and by problems "
                      "(median within a problem, then over problems); zero = predict 0",
            "panels": {}}
-    for panel in sorted({r["panel"] for r in rows}):
-        rs = [r for r in rows if r["panel"] == panel]
+    groups = {p: [r for r in rows if r["panel"] == p] for p in sorted({r["panel"] for r in rows})}
+    # the parent's streamk+ws family pools both archs (notes/graph-mag.md 2.4): same support
+    groups["eval_pooled_gfx942_gfx950"] = [r for r in rows if r["panel"].startswith("eval_")]
+    # codex-review-3 R43: the pure Stream-K rows (no stealing path, no ws_probe_us) separately
+    for g in list(groups):
+        groups[g + "__pure_sk"] = [r for r in groups[g] if r["pure_sk"] == "1"]
+    for panel, rs in groups.items():
+        if not rs:
+            continue
         res = {"all": panel_scores([(r, {an: float(r[an + "_pct"]) for an in own})
                                     for r in rs], own)}
+        if not rs:
+            continue
         for name, src, col in (("vs_graph_mag_frozen", gm, "id_anchored_pct"),
                                ("vs_phase1_loco", p1, "loco_anchored_pct")):
             sel = [(r, {"sk_anchored": float(r["sk_anchored_pct"]),
+                        "sk_anchored_ws0": float(r["sk_anchored_ws0_pct"]),
                         "other": float(src[r["mid"]][col])}) for r in rs if r["mid"] in src]
             if sel:
-                res[name] = panel_scores(sel, ("sk_anchored", "other"))
+                res[name] = panel_scores(sel, ("sk_anchored", "sk_anchored_ws0", "other"))
         out["panels"][panel] = res
         al = res["all"]
         print(f"{panel:18s} n={al['n']} problems={al['problems']}")
         print(f"   rows    : zero {al['rows']['zero']:.4f}  ID-anchored {al['rows']['sk_anchored']:.4f}"
-              f"  ID-structure {al['rows']['sk_structure']:.4f}  phase-1 cal (in-sample) "
+              f"  ID-structure {al['rows']['sk_structure']:.4f}  ID-anchored ws0 "
+              f"{al['rows']['sk_anchored_ws0']:.4f}  phase-1 cal (in-sample) "
               f"{al['rows']['p1cal_anchored']:.4f}")
         print(f"   problems: zero {al['problems_vote']['zero']:.4f}  ID-anchored "
               f"{al['problems_vote']['sk_anchored']:.4f}  ID-structure "
@@ -1063,6 +1301,12 @@ def main():
     p = sub.add_parser("cells")
     p.add_argument("--run", action="append", required=True)
     p.add_argument("--prov", required=True)
+    p.add_argument("--raw", default=RAW)
+    p = sub.add_parser("manifest")
+    p.add_argument("--raw", default=RAW)
+    sub.add_parser("lopo-folds")
+    p = sub.add_parser("disjoint-recheck")
+    p.add_argument("--rev", default="HEAD")
     sub.add_parser("fit")
     sub.add_parser("heldout-freeze")
     sub.add_parser("score")
@@ -1071,6 +1315,8 @@ def main():
         return {"diagnose": lambda: (cmd_diagnose(a), 0)[1], "design": lambda: cmd_design(a),
                 "probe": lambda: cmd_probe(a), "freeze": lambda: cmd_freeze(a),
                 "cells": lambda: cmd_cells(a), "fit": lambda: cmd_fit(a),
+                "manifest": lambda: cmd_manifest(a), "lopo-folds": lambda: cmd_lopo_folds(a),
+                "disjoint-recheck": lambda: cmd_disjoint_recheck(a),
                 "heldout-freeze": lambda: cmd_heldout_freeze(a),
                 "score": lambda: cmd_score(a)}[a.cmd]()
     except Refused as ex:

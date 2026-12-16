@@ -9,8 +9,9 @@ Paths are relative to `polymorphic-tensile/`.
 ## 1. Predeclared protocol (committed before any timing of the set)
 
 Everything in this section is fixed by the commit that adds it. Before it, only
-configuration-only probes ran (`--no-time`: identity, launch summary, validation; no time was
-recorded). After it, nothing here changes. Any later analysis not described here is labelled
+configuration-only probes ran (`--no-time`: identity, launch summary, validation; ~~no time was
+recorded~~ no ABBA timing ran; the probe's single-iteration bench calls do print times into
+their logs, see the correction in 1.3). After it, nothing here changes. Any later analysis not described here is labelled
 post hoc.
 
 ### 1.1 Why: the three constants are confounded on phase 1's rows
@@ -23,6 +24,19 @@ measured incumbent time T_base, when not floor-bound and not degraded, is
 Here ratio = (sk_path + fix) / dp_path, and for the same whole-tile decomposition ratio = 1 and
 the last term is 0. So sk_fixed_us and sk_tile_us separate only when segs varies at comparable
 T_base. t_fixed_us enters only through cells with ratio != 1.
+
+**Correction (codex-review-3 R43-R45; written after the timing and the ID fit, before any held-out freeze or score; the decisions of section 1 are unchanged).** The equation above, and "t_fixed cancels" for W in 1.2, hold only while
+no floor is active. `graph_core.streamk_structure` sets whole = False on the S2w cells (no
+interior cut, so fix = 0), so on those cells the tier floor can bind:
+
+- When traffic / bandwidth exceeds work x ratio, t_sk = floor and t_fixed re-enters.
+- When T_base - t_fixed < 0.05 x T_base, the work floor applies.
+
+At the frozen illustrative anchors of 0.5x T_est the tier floor does bind. For example, cell
+102 under phase 1 prices +30.42% at 18.89 us, not the overhead-only +2.46% (R45). At the
+measured anchors no floor is active in any of the 23 primary cells, under either the fitted
+or the phase-1 constants (`graph/graph-mag-sk-constants.json`,
+`active_floors_at_measured_anchors` and per-row `floors_*`). The primary Jacobian has rank 3.
 
 [M] CPU, `python3 tools/graph_mag_sk.py diagnose`, anchored Jacobian of phase 1's trainable
 Stream-K rows (`graph/measurements.csv`) at the phase-1 calibration:
@@ -59,7 +73,7 @@ one):
 
 - **W**, 10 cells, the whole-tile ladder. T = n x 304 tiles with n = 1, 2, 4, 8, 16 per kernel
   (K8, K26). The grid is 304 and segs = n. The path ratio is 1, so delta x T_base =
-  sk_fixed + n x sk_tile and t_fixed cancels. K is chosen with I >= 8 so that T_base(est) is
+  sk_fixed + n x sk_tile and t_fixed cancels (while no floor is active; correction in 1.1). K is chosen with I >= 8 so that T_base(est) is
   about 30 us at small n; at n = 16 the C write sets the floor (est 110-200 us).
 - **P**, 10 cells, partial-tile streaming (S2, host grid < tiles). The path ratio runs from 0.77
   to 1.81, on both sides of 1. segs is 3 to 4. T_base(est) runs from 16 to 613 us. These are the
@@ -81,6 +95,22 @@ one):
 
 Together these are 1936 problems and 571 weight pairs. No cell shares a problem or a weight
 pair with any of them.
+
+**Correction (codex-review-3 R43-R45; written after the timing and the ID fit, before any held-out freeze or score; the decisions of section 1 are unchanged).**
+
+- **Which tree the count describes.** The 192-file count is of the tracked tree at
+  6a80d3a64f0, the HEAD when `design` ran, not of the freeze parent.
+- **Skips are now counted.** The supplemental working-tree scan skipped unreadable files and
+  unparseable rows silently. `graph_mag_sk.py disjoint-recheck --rev e62129940a2` re-runs it
+  on git blobs at the freeze commit and counts every skip:
+  - It finds 73 csv files with dimensions, 16,332 rows, 1,936 problems and 571 weight pairs.
+  - It skips 9 rows, all aggregate rows with placeholder dimensions: 5 blank rows in
+    `data/graph_edit_uso_gfx1201.csv` and 4 `*` rows in `data/su0_decisions_gfx1201.csv`.
+    These are the files that `graph_mag_design.AGGREGATE_ROWS` exempts.
+  - It finds no collision (`graph/eval/graph-mag-sk-disjoint-recheck.json`).
+- **Weight pairs shared inside the set (R45).** Cells 103:104, 108:109, 109:110 and 112:116
+  share a weight pair, and each kernel serves several cells. LOPO is therefore leave-one-problem
+  out, not weight- or kernel-disjoint.
 
 **Sizes [F].** The sizes were chosen on the CPU before any timing, by a fixed enumeration. The
 rule was the first disjoint candidates that give the declared stratum, with a target
@@ -115,8 +145,26 @@ T_base(est) and a path-ratio side.
 - **Probe** (configuration only, before the freeze): `fe2_run.py --no-time --max-validate 3e10`.
   It binds identity by exact kernel name and reads the Stream-K launch summary
   (TENSILE_DB=0x200000: final grid, tiles, sk_ran, dpOnly). It runs `--verify_strict`
-  validation of both arms when M x N x K <= 3e10. Larger cells (12 of 30) are recorded as
-  skipped(size); each of them shares its kernel and stratum with a validated cell.
+  validation of both arms when M x N x K <= 3e10. Larger cells (~~12~~ **9** of 30: 105,
+  108-110, 114-115, 118-120; R44) are recorded as skipped(size), and 21 cells are validated
+  per arm. Each skipped cell shares its kernel and stratum with a validated cell, but that is
+  not validation of the skipped shape.
+
+  **Correction (codex-review-3 R43-R45; written after the timing and the ID fit, before any held-out freeze or score; the decisions of section 1 are unchanged).**
+  - **What the probe logs hold.** `--no-time` does not stop the bench from timing. The probe's
+    discovery, launch-summary and validation calls run hipblaslt-bench with `-i 1 -j 0`: one
+    cold iteration, no warm-up. `fe2_run.py` writes their full stdout to `probe1/logs/cell*.log`
+    before it checks `--no-time` (`bench/remote/fe2_run.py:844-846, 911-913, 947-960`). That
+    stdout includes the bench's printed us and Gflops columns. R44 counts 152 positive us fields
+    (50 discovery, 60 summary, 42 validation); these are printed rows, not 152 independent
+    timings.
+  - **Nothing reads those times.** `graph_mag_sk.py probe` reads only `meta.csv` (identity,
+    launch summary, validation), and no step used a printed probe time.
+  - **One time seen.** While checking the pipeline I saw one such time, for smoke cell 901
+    (3040x4096x512, cell 8's kernel). That cell is not in the set.
+  - **What ABBA means here.** The timing phase is the dedicated six-block interleave of the run
+    `time1`. Each call is its own process, sized to about 60 ms with warm-up. Only accepted,
+    log-bound calls enter the reduction of 1.4.
 - **Timing** (after this commit): `fe2_run.py --repeats 6 --max-validate 0`. The validation of
   record is the probe's, on the same digests and solution UIDs.
   - ABBA blocks: even blocks run inc, sk3, sk3, inc and odd blocks run sk3, inc, inc, sk3.
@@ -207,6 +255,27 @@ T_base(est) and a path-ratio side.
   - The phase-1 in-sample price (`p1cal_anchored`) is shown only as a reference. It was fit on
     these rows.
 
+**Correction (codex-review-3 R43-R45; written after the timing and the ID fit, before any held-out freeze or score; the decisions of section 1 are unchanged).**
+
+- **Labels are copied (wording fix).** `cmd_heldout_freeze` copies each row's meas_pct and
+  noise_pct from `graph/measurements.csv` into the frozen predictions file for the scorer. So
+  it does read labels, although no price uses them. The edit record's note now says so.
+- **ws_probe_us sensitivity.** The primary prices keep phase 1's ws_probe_us = 0.4507. That
+  value was fitted on the historical rows themselves (`graph/constants-v2.json`) and is used on
+  the stealing paths (`tools/graph_core_eval.py:239-246`). The mixed panel is therefore not
+  fully held out under the primary price. The freeze adds the declared sensitivity
+  `*_ws0_pct`, with ws_probe_us at its prior of 0.
+- **Pure Stream-K rows are reported separately.** These are the kind-sk rows without stealing,
+  which use only the three ID constants:
+
+  | panel | pure Stream-K rows | all rows | problems |
+  |---|---:|---:|---:|
+  | eval_gfx942 | 28 | 36 | 24 |
+  | eval_gfx950 | 25 | 25 | 10 |
+  | p3_heldout_gfx942 | 26 | 52 | 13 |
+
+- **Unchanged.** The primary columns, panels and metric of 1.7 are as frozen.
+
 ### 1.8 What counts against the graph (decided now)
 
 1. **The phase-1 constants do not transfer.** This holds if the frozen phase-1 anchored prices
@@ -219,8 +288,13 @@ T_base(est) and a path-ratio side.
    prices do not beat zero both by rows and by problems. The remaining loss is then structural,
    not a constant.
 5. **The skinny blind spot is confirmed.** This holds if, on the S stratum, the frozen phase-1
-   sign is wrong on at least half of the resolved cells (|meas| > max(1, 3 x floor) pp). The
-   S1 k-split structure is then wrong, and the three constants cannot fix it.
+   sign is wrong on at least half of the resolved cells (|meas| > max(1, 3 x floor) pp). ~~The
+   S1 k-split structure is then wrong, and the three constants cannot fix it.~~
+   **Softened (codex-review-3 R43, before any held-out score):** this tests the frozen sign at
+   one constant vector, phase 1's. A wrong sign shows that the frozen price is wrong there; on
+   its own it cannot prove that no constant vector works. Whether the three constants can
+   carry the S stratum is read from the declared secondary (i), the all-strata fit, and from
+   the S prices under the primary fit (2.3). Neither test proves a structural cause.
 
 ### 1.9 Probe facts and frozen numbers (summary of 1.5)
 
@@ -284,3 +358,153 @@ time; at T_base = T_est + t_fixed it equals the structure arm under phase 1.
 In the W and C cells the priors price 0% exactly: all three constants are 0 in the priors and
 the path ratio is 1. Under phase 1, the W price at n = 1 is +0.11%, because sk_fixed + sk_tile
 = 0.042 us; it then grows with segs through sk_tile = 0.42 us.
+
+## 2. Results (after the freeze commit e62129940a2)
+
+### 2.1 Measurement [M]
+
+- **Run.** One timing run, `time1`, on one GPU of an MI300X node, 13:36-13:46 PST, after the
+  freeze push. Its PROV line is identical to the probe's (same five digests).
+- **Retention.** All 30 of 30 cells are retained:
+  - 24 of 24 accepted calls each, every timing row bound to its log line;
+  - UIDs and indices equal the probe's;
+  - A/A null between 0.03% and 4.43% (cell 121; median about 1%).
+- **Raw files.** `data/graph_mag_sk_raw_manifest.txt` gives the sha256 of all 67 raw files:
+  the cells file, two console logs, and `probe1/` and `time1/` (meta, timing, 60 logs).
+  Following the split experiment's convention, it was written **after** the reduction and the
+  ID fit, and before any held-out freeze or score. `cells` now refuses raw files that differ
+  from the manifest, and it reproduces `data/graph_mag_sk_cells_gfx942.csv` byte for byte
+  (sha256 bd0719a2…).
+- **Labels.** The anchored prices use the measured T_base. "phase 1" and "priors" are the
+  frozen constant vectors; "ID fit" and "LOPO" are 2.2.
+
+| cell | stratum | T_base us | meas | floor | phase 1 (frozen) | priors (frozen) | ID fit | LOPO |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| 101 | W n=1 S0c | 59.89 | -0.46% | 1.00 | +0.07% | +0.00% | +0.87% | +0.92% |
+| 102 | W n=2 S2w | 72.40 | -1.82% | 1.68 | +0.64% | +0.00% | -0.54% | -0.49% |
+| 103 | W n=4 S2w | 97.53 | -2.58% | 2.83 | +1.34% | +0.00% | -2.26% | -2.24% |
+| 104 | W n=8 S2w | 191.23 | -2.95% | 1.00 | +1.57% | +0.00% | -3.05% | -3.10% |
+| 105 | W n=16 S2w | 363.80 | -3.64% | 1.00 | +1.75% | +0.00% | -3.60% | -3.56% |
+| 106 | W n=1 S0c | 66.88 | +0.35% | 1.35 | +0.06% | +0.00% | +0.78% | +0.79% |
+| 107 | W n=2 S2w | 84.64 | -0.73% | 1.02 | +0.55% | +0.00% | -0.46% | -0.44% |
+| 108 | W n=4 S2w | 140.25 | -0.16% | 1.48 | +0.93% | +0.00% | -1.57% | -1.65% |
+| 109 | W n=8 S2w | 284.95 | -0.73% | 1.70 | +1.05% | +0.00% | -2.04% | -2.13% |
+| 110 | W n=16 S2w | 558.93 | -0.08% | 1.95 | +1.14% | +0.00% | -2.34% | -2.46% |
+| 111 | P ratio>1 | 58.13 | +2.57% | 1.00 | +13.10% | +13.46% | +9.15% | +9.54% |
+| 112 | P ratio>1 | 93.83 | +7.90% | 1.00 | +9.59% | +8.97% | +5.77% | +5.48% |
+| 113 | P ratio<1 | 130.10 | +3.88% | 2.12 | -9.76% | -11.14% | -11.36% | -11.42% |
+| 114 | P ratio<1 | 296.13 | -7.15% | 1.00 | -19.34% | -20.19% | -20.02% | -20.04% |
+| 115 | P ratio<1 | 902.62 | -6.30% | 1.09 | -14.78% | -15.06% | -15.16% | -15.16% |
+| 116 | P ratio>1 | 62.39 | +23.54% | 1.17 | +72.03% | +81.25% | +67.46% | +67.66% |
+| 117 | P ratio>1 | 79.31 | +5.47% | 1.00 | +42.23% | +45.83% | +39.00% | +39.17% |
+| 118 | P ratio>1 | 152.28 | +3.04% | 1.35 | +18.60% | +18.75% | +16.20% | +16.29% |
+| 119 | P ratio<1 | 330.71 | -7.16% | 1.00 | -11.92% | -12.50% | -12.55% | -12.57% |
+| 120 | P ratio<1 | 1551.03 | -15.08% | 1.69 | -22.41% | -22.59% | -22.54% | -22.54% |
+| 121 | C S0b | 14.17 | +5.55% | 4.43 | +0.30% | +0.00% | +3.66% | +3.46% |
+| 122 | C S0b | 15.07 | +4.22% | 1.01 | +0.28% | +0.00% | +3.44% | +1.68% |
+| 123 | C S0b | 28.37 | +1.49% | 1.35 | +0.15% | +0.00% | +1.83% | +1.90% |
+
+**What the cells show [M]:**
+
+- **W, K8: whole-tile Stream-K is faster than data-parallel.** It beats the incumbent by 0.5% to
+  3.6%, more as segs grows. delta x T_base runs from -0.28 us (n = 1) to -13.2 us (n = 16),
+  about -0.8 us per extra tile per workgroup.
+- **W, K26: flat.** delta runs from -0.73% to +0.35%, with no trend in segs. The per-segment
+  term depends on the kernel, so one sk_tile_us cannot carry both kernels.
+- **C: a positive inert-launch overhead.** delta is +1.5% to +5.5% at T_base of 14-28 us, which
+  is delta x T_base of +0.42 to +0.79 us on the three 16-row kernels.
+- **P: the structural ratio overstates both loss and gain.** Every P cell is shrunk toward 0
+  relative to its frozen structural price, on both sides of ratio 1:
+  - cell 117: +5.5% measured against +42.2% priced;
+  - cell 116: +23.5% against +72.0%;
+  - cell 114: -7.2% against -19.3%;
+  - cell 113 has the wrong sign: +3.9% against -9.8%.
+
+  This holds at every T_base from 58 to 1551 us, so a constant t_fixed cannot absorb it. The
+  tail-fill plus c_fix path ratio is the term that is off.
+
+### 2.2 Identification fit [M] (`graph/graph-mag-sk-constants.json`; folds in `graph/eval/graph-mag-sk-lopo-folds.json`)
+
+**Primary fit** (W + P + C, 23 cells and 23 problems; phase 1's objective and bounds; every
+other constant at phase 1's value):
+
+| constant | value | nominal SE | max abs corr | moved by | phase 1 |
+|---|---:|---:|---:|---|---:|
+| t_fixed_us | **9.0, at its upper bound** | 1.77 us | 0.35 | 10 P cells | 8.17 |
+| sk_fixed_us | **+1.425 us** (bounds -2..10; not bounded at 0) | 0.285 us | 0.79 (sk_tile) | 23 cells, 23 problems | -0.381 |
+| sk_tile_us | **-0.907 us** (bounds -1..5; interior, near the lower bound) | 0.181 us | 0.79 (sk_fixed) | 23 cells, 23 problems | +0.423 |
+
+- **Identification.**
+  - corr(sk_fixed, sk_tile) is -0.79, against -0.918 on phase 1's gfx942 rows and -0.988
+    over both archs.
+  - The Jacobian has rank 3, singular values 10.8 / 3.2 / 0.57, condition number 363.
+  - No floor is active at the measured anchors.
+  - The SEs are local curvature, not sampling error.
+- **Secondary (ii), W + C with t_fixed at phase 1:** sk_fixed = 1.374 (SE 0.30) and
+  sk_tile = -0.822 (SE 0.21), corr -0.80. This agrees with the primary fit.
+- **Secondary (i), all strata including S:** t_fixed = 9 (upper bound), sk_fixed = 5.27 and
+  sk_tile = -1.0 (lower bound). Adding the skinny cells drives two of the three constants to
+  their bounds.
+- **Descriptive check, not the fit.** An OLS of delta x T_base on segs over W + C gives an
+  intercept of 0.52 ± 1.12 us and a slope of -0.48 ± 0.15 us per segment.
+
+**Scores** (median |log|, 23 cells; zero = 0.0299):
+
+| prices | all | W (10) | P (10) | C (3) |
+|---|---:|---:|---:|---:|
+| ID fit, in sample | 0.0181 | 0.0086 | 0.1098 | 0.0075 |
+| **ID fit, LOPO** | **0.0227** | 0.0089 | 0.1102 | 0.0200 |
+| frozen phase 1 (anchored) | 0.0455 | 0.0153 | 0.1192 | 0.0385 |
+| frozen priors (anchored) | 0.0371 | | | |
+| zero | 0.0299 | 0.0073 | 0.0696 | 0.0413 |
+
+**Criteria of 1.8 (ID part):**
+
+1. **Triggered.** The frozen phase-1 Stream-K constants lose to zero on the disjoint set
+   (0.0455 against 0.0299). They do not transfer.
+2. **Not triggered on the pooled LOPO** (0.0227 against 0.0299), but read it by stratum:
+   - The LOPO beats zero only on C (3 cells).
+   - It loses to zero on W (0.0089 against 0.0073) and on P (0.110 against 0.070).
+   - The pooled median wins because the W cells have small errors and P has large ones.
+
+   The three constants fix the overhead level: they halve phase 1's error on W and C. They
+   do not fix the P structure.
+3. **Triggered for t_fixed_us,** which sits at its upper bound and so is not identified. Its
+   value is reported, not claimed. sk_fixed_us and sk_tile_us are interior with max |corr|
+   0.79 < 0.9, so they are identified in the declared sense. Their signs, +1.43 and -0.91 us,
+   are opposite to phase 1's -0.38 and +0.42 us.
+
+### 2.3 The skinny stratum [M]
+
+| cell | f | T_base us | meas | floor | phase 1 (frozen) | priors (frozen) | ID fit | structure arm, phase 1 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| 124 | f=2 | 66.00 | +2.09% | 1.00 | -43.12% | -49.29% | -41.78% | -43.38% |
+| 125 | f=4 | 77.19 | -11.08% | 1.00 | -66.69% | -74.64% | -65.27% | -65.72% |
+| 126 | f=8 | 108.45 | -34.93% | 1.00 | -77.94% | -85.90% | -77.96% | -65.03% |
+| 127 | f=16 | 208.31 | -65.75% | 1.00 | -88.58% | -92.72% | -88.59% | -65.07% |
+| 128 | f=2 | 149.45 | -33.56% | 1.00 | -46.82% | -49.56% | -46.22% | -43.59% |
+| 129 | f=4 | 192.00 | -45.09% | 1.00 | -71.22% | -74.64% | -71.34% | -63.42% |
+| 130 | f=16 | 516.22 | -88.00% | 1.00 | -92.18% | -93.67% | -91.94% | -61.07% |
+
+- **Criterion 5 (softened): not triggered as a sign failure.**
+  - Six cells are resolved; cell 124, at +2.1%, is inside its band of 2.3 pp.
+  - The frozen phase-1 sign is right on all six.
+- **The magnitude is wrong, always in the same direction.**
+  - The frozen phase-1 anchored prices score 0.646 against zero's 0.430, and the primary fit's
+    prices are no better (0.650).
+  - The graph is over-optimistic at every f, most at small f on K19: cell 124 measured +2.1%
+    against -43% priced, and cell 125 measured -11% against -67%.
+  - The error hits both reductions: the tree cells (124, 125, 128) and the parallel(DP) cells
+    (126, 127, 129, 130).
+- **The three constants do not move it.** The S1 price is dominated by its structure, a ratio
+  of about 1/f + c_fix/I, which the constants cannot shift. Secondary (i) can absorb the S
+  cells only by driving two constants to their bounds.
+- **On the eval-row blind spot.** The evaluation rows' slowdown of about +30% at f = 2 (cells
+  14 and 19) is **not** reproduced at this set's f = 2 sizes: +2.1% on K19, and -33.6% on K11.
+- **The 1.9 hypothesis.** [H] A per-split cost is missing. That is consistent with these
+  results, but nothing here tests it.
+
+### 2.4 Held out
+
+Pending: the ID-anchored prices are frozen in the next commit, then scored (1.7 with the
+correction above).
