@@ -42,6 +42,11 @@ OUT = os.path.join(gc.GRAPH_DIR, "eval", "graph-mag-vs-codex-graph-2.json")
 ROSTER = "polymorphic-tensile/graph/codex-2/common-roster.csv"
 SCORED = "polymorphic-tensile/graph/codex-2/scored.csv"
 ROSTER_SHA = "0fba287aab89eb15aab932b66d2f009048088b82d6daa4a77286ad0d18aa8147"
+# codex-review-3 R19: the peer's scored table and the local phase-1 and section-2 prices are
+# pinned too, and every roster row must agree with the scored line it names.
+SCORED_SHA = "e14e4cfbadd5f8f63a624eabbcf61d3651297baa54df49b1cbdf4e541de7ba56"
+P1_SHA = "820e795e63e9418370731c165516122b06ea1b2f0b48099921583d363b9d560c"
+PRED_SHA = "d0b00ace74e0b87285b46524435d26d7db0667597fb40dea796d1768eeed1d68"   # 5f3004ab67b
 MINE = ("id_anchored", "id_structure", "id_gated_anchored")
 PEER = ("prior", "identified", "interval")
 
@@ -64,10 +69,15 @@ def load(rev):
     if hashlib.sha256(raw).hexdigest() != ROSTER_SHA:
         raise Invalid("common roster digest differs from the one codex-graph-2 published")
     roster = list(csv.DictReader(io.StringIO(raw.decode())))
-    scored = list(csv.DictReader(io.StringIO(git_blob(rev, SCORED).decode())))
+    sraw = git_blob(rev, SCORED)
+    if hashlib.sha256(sraw).hexdigest() != SCORED_SHA:
+        raise Invalid("peer scored table digest differs from the pinned one")
+    scored = list(csv.DictReader(io.StringIO(sraw.decode())))
     side = open(PRED + ".sha256").read().split()[0]
-    if hashlib.sha256(open(PRED, "rb").read()).hexdigest() != side:
-        raise Invalid(f"{PRED} does not match its sha256 sidecar")
+    if hashlib.sha256(open(PRED, "rb").read()).hexdigest() != side or side != PRED_SHA:
+        raise Invalid(f"{PRED} is not the frozen section-2 predictions")
+    if hashlib.sha256(open(P1, "rb").read()).hexdigest() != P1_SHA:
+        raise Invalid(f"{P1} is not the pinned phase-1 predictions")
     mine = {r["mid"]: r for r in csv.DictReader(open(PRED))}
     p1 = {r["mid"]: r for r in csv.DictReader(open(P1))}
     rows = []
@@ -81,6 +91,11 @@ def load(rev):
         i = int(r["scored_line"]) - 2              # 1-based file line, header on line 1
         if not (0 <= i < len(scored)) or scored[i]["key"] != r["key"]:
             raise Invalid(f"{mid}: scored_line {r['scored_line']} does not hold key {r['key']}")
+        if scored[i]["family"] != r["family"] or \
+                float(scored[i]["identified_pct"]) != float(r["local_prediction"]) or \
+                abs(float(scored[i]["observed_pct"]) - float(r["local_pct"])) > 1e-6:
+            raise Invalid(f"{mid}: scored line disagrees with the roster (family, identified "
+                          f"price or observation)")
         x = {"mid": mid, "panel": r["panel"], "scope": r["scope"], "family": r["family"],
              "problem": mine[mid]["problem"], "meas": m}
         for a in MINE:
