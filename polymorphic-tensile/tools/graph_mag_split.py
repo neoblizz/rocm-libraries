@@ -15,6 +15,7 @@
                                  [--out graph/graph-mag-split-constants.json]
        graph_mag_split.py heldout-freeze  [--out graph/eval/graph-mag-split-heldout.csv]
        graph_mag_split.py heldout-score   [--out graph/eval/graph-mag-split-heldout-score.json]
+       graph_mag_split.py composite       [--out graph/eval/graph-mag-split-composite.json]
 
 Session graph-mag, deliverable 4: the option-B reduction-tier blind spot (notes/graph-mag.md
 section 5; protocol fixed there before any timing).  Option B = add_node(USO,mode=1) plus
@@ -37,6 +38,7 @@ fit     5.6: split_wg_cost, launch_us, reduce_eff on the split cells only (model
 heldout-freeze  the 12 option_b evaluation rows priced with the fitted split constants (frozen
         and committed before heldout-score).
 heldout-score   those frozen prices against zero, phase 1's LOCO and the section-2 prices.
+composite POST HOC (labelled): the section-2 scoreboard with the 12 option_b rows replaced.
 """
 import argparse
 import collections
@@ -1274,6 +1276,53 @@ def cmd_heldout_score(a):
     return 0
 
 
+COMPOSITE = os.path.join(PT, "graph", "eval", "graph-mag-split-composite.json")
+
+
+def cmd_composite(a):
+    """POST HOC, labelled (assembled after both parts were scored): the section-2 frozen
+    scoreboard with only the 12 option_b rows replaced by the frozen 5.6 prices.  Both parts
+    were frozen before their own scoring; the assembly rule was not predeclared."""
+    import graph_mag_eval as gme
+    rec = json.load(open(HELDOUT_EDIT))
+    if sha256(HELDOUT) != rec["predictions"]["sha256"]:
+        raise Refused("held-out predictions differ from the frozen record")
+    s2p = os.path.join(PT, "graph", "eval", "graph-mag-predictions.csv")
+    rows = gme.load(s2p)
+    split = {r["mid"]: r for r in csv.DictReader(open(HELDOUT))}
+    hit = 0
+    for r in rows:
+        if r["mid"] in split:
+            hit += 1
+            for arm in FIT_ARMS:
+                r[f"id_{arm}_pct"] = split[r["mid"]][f"split_{arm}_pct"]
+    if hit != 12:
+        raise Refused(f"{hit} option_b rows replaced (expected 12)")
+    pooled, probs = gme.summary(rows), gme.problem_weighted(rows)
+    base = gme.summary(gme.load(s2p))
+    keys = ("n", "zero", "id_anchored", "id_structure", "rho_id_anchored", "rho_id_structure",
+            "p1_loco_anchored", "rho_p1_loco_anchored", "rho_p1_loco_structure")
+    res = {"label": "post hoc composite of two frozen parts (not predeclared)",
+           "section2": {"path": os.path.relpath(s2p, PT), "sha256": sha256(s2p)},
+           "split_heldout": {"path": os.path.relpath(HELDOUT, PT), "sha256": sha256(HELDOUT)},
+           "pooled_rows": {k: pooled[k] for k in keys},
+           "pooled_rows_section2_only": {k: base[k] for k in keys},
+           "pooled_problems": {k: probs[k] for k in ("problems", "zero", "id_anchored",
+                                                      "id_structure", "p1_loco_anchored")}}
+    with open(a.out, "w") as fh:
+        json.dump(res, fh, indent=1)
+        fh.write("\n")
+    for k_ in ("pooled_rows_section2_only", "pooled_rows"):
+        v = res[k_]
+        print(f"{k_:26s} n={v['n']} id anch {v['id_anchored']:.6f} struct {v['id_structure']:.6f}"
+              f" zero {v['zero']:.6f} rho anch {v['rho_id_anchored']:.5f} struct "
+              f"{v['rho_id_structure']:.5f} | p1 loco anch {v['p1_loco_anchored']:.6f} rho "
+              f"{v['rho_p1_loco_anchored']:.5f} struct rho {v['rho_p1_loco_structure']:.5f}")
+    print("pooled problems", {k: round(v, 6) for k, v in res["pooled_problems"].items()})
+    print(f"wrote {a.out}")
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -1312,11 +1361,14 @@ def main():
     p = sub.add_parser("heldout-score")
     p.add_argument("--pred", default=HELDOUT)
     p.add_argument("--out", default=HELDOUT_SCORE)
+    p = sub.add_parser("composite")
+    p.add_argument("--out", default=COMPOSITE)
     a = ap.parse_args()
     try:
         return {"design": cmd_design, "probe": cmd_probe, "freeze": cmd_freeze,
                 "manifest": cmd_manifest, "cells": cmd_cells, "score": cmd_score, "fit": cmd_fit,
-                "heldout-freeze": cmd_heldout_freeze, "heldout-score": cmd_heldout_score}[
+                "heldout-freeze": cmd_heldout_freeze, "heldout-score": cmd_heldout_score,
+                "composite": cmd_composite}[
             a.cmd](a)
     except Refused as ex:
         print("REFUSED:", ex, file=sys.stderr)

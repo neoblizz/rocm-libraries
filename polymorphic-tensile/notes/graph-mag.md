@@ -621,3 +621,132 @@ WEAK on two problems.
   problems. That alone does not rule out every tier or g dependence.
 - If the fit's LOPO does not beat zero, the split constants stay unidentified and option-B
   prices stay rank only.
+
+### 5.8 Results [M] (cells, scores, fit and held-out freeze in 07645f67d7e; held-out scored after)
+
+**Acquisition.** All 28 repeat files exist, plus 7 probe files, pinned by
+`data/graph_mag_split_raw_manifest.txt`. Two problems fail the predeclared 5.4 retention:
+
+- 9216x128x12800: the repeat-2 crash of amendment S2.
+- 6144x128x10752: median |null| 3.03% > 3%.
+
+The primary keeps 5 problems: 20 cells, 15 of them split cells
+(`data/graph_mag_split_cells_gfx1201.csv`).
+
+Measured deltas (primary; % vs base = USO 0; floor in parentheses):
+
+| problem | L2 onset | pin | uso1 | s2 | s4 | s8 |
+|---|---:|---|---:|---:|---:|---:|
+| 1792x128x12800 | none | 10435 | +6.8 (1.4) | -21.0 (3.7) | -27.1 (4.9) | -24.4 (5.4) |
+| 3072x128x15360 | 8 | 10472 | +4.6 (1.5) | +5.6 (1.4) | +18.0 (1.4) | +95.7 (1.7) |
+| 4608x128x9216 | 4 | 10434 | +4.6 (0.5) | +9.5 (1.2) | +11.8 (0.8) | +60.9 (0.4) |
+| 4608x128x18432 | 4 | 10434 | +5.1 (1.9) | +9.3 (1.9) | +9.7 (2.0) | +53.3 (2.7) |
+| 6144x64x10752 | 8 | 10514 | +4.8 (4.0) | +82.8 (3.2) | +84.1 (6.5) | +98.9 (9.0) |
+
+**5.5 scores.** Median |log| over the 15 split cells; zero scores 0.2798 on the same cells.
+`graph/eval/graph-mag-split-score.json`:
+
+| arm | E0 | E1 | per problem E0 / E1 (zero 0.1657) |
+|---|---:|---:|---:|
+| anchored, ID triple | 0.1240 | 0.1240 | 0.0554 / 0.0668 |
+| anchored, phase-1 calibration | 0.1646 | 0.1646 | 0.1293 / 0.0824 |
+| structure, ID triple | 0.1127 | 0.1127 | 0.0641 / 0.0668 |
+
+- **E1 does not beat E0.** On the split cells, anchored, E1 ties E0 under both constant sets.
+  By the 5.5 rule, the reduction-tier edit does not fix the option-B error, and 5.6 uses
+  E0.
+  - The tie is in the median. E1 changes 9 of the 15 priced split cells, so the predictions
+    are not unchanged (codex-review-3 R35).
+  - Per problem, E1 is worse under the ID triple and better under the phase-1 calibration.
+- **Sensitivities.** None reverses the conclusion:
+  - S1 (median us; 6 problems retained, 18 split cells): E1 is worse, 0.1454 vs 0.1105 (ID
+    triple) and 0.1653 vs 0.1557 (phase-1).
+  - L (log reduction): identical to the primary to 4 decimals.
+  - S2 (9216 from 3 repeats; 18 split cells): E1 ties E0 again (0.1297 / 0.1555).
+- **Against zero.** Every frozen arm beats zero on the split cells, 0.11-0.16 against 0.28.
+
+**Cliff hypotheses (S3 rules; no ties occurred).**
+
+- Primary: H-g8 scores 4 hits and 1 miss; H-tier scores 2 hits and 3 misses.
+  - H-tier's hits are 1792x128 (the no-onset 10% clause) and 3072x128, whose onset is 8.
+  - Both 4608 problems (onset 4) step at G = 8, not at 4.
+  - The miss for both hypotheses is 6144x64 (pin 10514), whose largest step is at G = 2
+    (d_2 = 0.595).
+- S1 and S2 each add a problem that steps at G = 8: 6144x128 under S1, and 9216x128 (onset
+  2) under S2. Both then score H-g8 5 / 1 and H-tier 2 / 4.
+- K pair: the G = 8 increment is 86.8 us at K = 9216 and 160.3 us at K = 18432, a ratio of
+  1.85 (S1: 1.81). That is close to the 2 a main-loop cost predicts, not the 1 a workspace cost
+  predicts. The same pin and the same workspace sizes fall on both sides of the step.
+- N pair: descriptive only (S3 point 8).
+
+[H] So on pins 10434 and 10472 the option-B step is a property of G = 8 that scales with K, not
+the L2 crossing; the phase-1 rows (pin 10613) step at 4 -> 8 too. This session did not test a
+mechanism.
+
+**Two further misses that the edits above do not address [M]:**
+
+- *1792x128.* Its incumbent fills 28 workgroups on 64 CUs, and splitting K speeds it up by
+  21-27%. Every frozen arm prices a slowdown of +4% to +49%: the graph prices only the costs of
+  a split (REDUCTION_TRAFFIC, EXTRA_LAUNCH, SPLIT_OVERHEAD), never the fill a split adds to an
+  under-filled grid. This is the gfx1201 split-K counterpart of the skinny Stream-K blind spot.
+- *6144x64 (10514, MT16x32x256).* It steps by +83% already at G = 2; the graph prices +4%.
+
+**5.6 fit (E0; `graph/graph-mag-split-constants.json`).** It fits 15 split cells on 5 weights,
+leaving one weight out at a time, on the section-2 LOCO:option_b vector.
+
+| arm | split_wg_cost | launch_us | reduce_eff | in-sample | LOWO | zero | LOWO per problem (zero) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| anchored | 0.0551 | 0 (lower bound) | 0.373 | 0.1355 | 0.1705 | 0.2798 | 0.0734 (0.1657) |
+| structure | 0.0563 | 0 (lower bound) | 0.375 | 0.1367 | 0.1705 | 0.2798 | 0.0734 (0.1657) |
+
+- Local/nominal: split_wg_cost and reduce_eff correlate at |0.90|. Below the 0.95 confounding
+  line, but one source and five weights.
+- launch_us sits at its lower bound and is not identified.
+- LOWO beats zero, so by 5.7 split_wg_cost and reduce_eff count as identified in the declared
+  sense. The LOWO Spearman is only 0.30, so they do not rank these cells well.
+- `trace` shows that the held-out prices depend only on:
+  - the ID triple;
+  - kappa_reuse (≈ 0 in the LOCO:option_b fold);
+  - the three split constants.
+
+**Held-out: the 12 option_b rows** (`graph/eval/graph-mag-split-heldout-score.json`; prices
+frozen in 07645f67d7e before scoring):
+
+| predictor | median abs log | Spearman | per problem (2) |
+|---|---:|---:|---:|
+| 5.6 split fit, anchored | **0.1611** | **0.861** | 0.1364 |
+| 5.6 split fit, structure | 0.1620 | 0.853 | 0.1353 |
+| section 2 (ID triple, LOCO fold, split constants at priors), anchored | 0.2418 | 0.699 | 0.2206 |
+| phase-1 LOCO, anchored | 0.2333 | 0.721 | 0.2182 |
+| zero | 0.3571 | - | 0.3968 |
+
+- The split constants identified on disjoint problems improve both the held-out magnitude and
+  the rank of the option-B rows. The smooth E0 still misses the step:
+  - g = 4 is over-priced: +33.9% vs +14.8% (llama-down) and +22.6% vs +11.0% (qwen-down);
+  - g = 8 is under-priced: +65.4% vs +111.7% and +50.3% vs +78.1%;
+  - g = 16 is about right: +134.4% vs +134.3% and +110.1% vs +106.3%.
+- codex-graph-2's split cost scores 0.044944 on these 12 rows (codex-review-3 R33), far better
+  than either.
+
+**Post hoc composite (labelled; `graph_mag_split.py composite`).** This replaces only the 12
+option_b rows of the section-2 scoreboard with the frozen 5.6 prices. Both parts were frozen
+before their own scoring, but the assembly was not predeclared.
+
+- Pooled rows, anchored: 0.023411 vs 0.023268 before; zero scores 0.025656.
+- Spearman: 0.54320 vs 0.54318; phase 1 scores 0.55163.
+- The option-B gain is local to its family and does not change the section-2 verdict.
+
+**Against 5.7:**
+
+1. E1 is not better than E0, so this tier edit does not fix the option-B error.
+2. H-g8 holds on 4 of 5 problems (5 of 6 under S1 and S2), and the K pair points to a
+   main-loop cost at G = 8. The step is a property of G on these pins, not of the L2 tier;
+   pin 10514 steps at G = 2.
+3. The fit's LOWO beats zero: split_wg_cost and reduce_eff are identified on this one source,
+   and launch_us is not.
+
+The open option-B blind spots are now:
+
+- the G = 8 step;
+- the 10514 G = 2 step;
+- the missing fill gain of a split on an under-filled grid.
