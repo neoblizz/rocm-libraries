@@ -90,10 +90,13 @@ def verify_sources(repin=False, partial=False):
     if os.path.exists(MANIFEST):
         with open(MANIFEST) as f:
             old = json.load(f).get("sources", {})
+    if not old and not repin:           # absent or empty manifest: never pin silently (09:27)
+        raise SystemExit(f"{os.path.relpath(MANIFEST, PT)} is absent or empty: nothing to "
+                         f"verify against; inspect the sources, then rerun with --repin")
     changed = sorted(k for k in SOURCES if k in old and old[k]["sha256"] != SOURCES[k]["sha256"])
     new = sorted(k for k in SOURCES if k not in old)
     gone = [] if partial else sorted(k for k in old if k not in SOURCES)
-    if (changed or (old and (new or gone))) and not repin:
+    if (changed or new or gone) and not repin:
         raise SystemExit(f"source bytes differ from {os.path.relpath(MANIFEST, PT)}: "
                          f"changed {changed}, new {new}, missing {gone}; inspect them, then "
                          f"rerun with --repin to accept")
@@ -704,11 +707,61 @@ def src_remap_combined(sink, kt):
                      source=f"{path}:{ln}", note="+B/+AB paired median vs on", **kc)
 
 
+REMAP_INDEX = {"q128": "739", "down128": "739", "gate128": "601", "gate512": "784"}
+# scoped library index per case (notes/codex-remap-r2.md:89-92, "full -> scoped")
+
+
+def remap_gate_faults(rel, rows, arms):
+    """Bind each remap round to its CPU gate sidecar (codex-review-2 09:27).  The sidecar is
+    pinned like every other source; each bench row's `gate` must equal the first 20 hex digits
+    of sha256(json.dumps(record, sort_keys=True)) of its case's record; the `on` arm must run
+    the scoped index of REMAP_INDEX; every scored arm must exist, run USO (uso=1) on the SAME
+    kernel (uid and index of `on`) and pass bitwise (all four mismatch counts zero).  Returns
+    {(case, arm or None): [faults]}; a faulted row is ingested invalid, never scored."""
+    grel = rel[:-4] + "_gates.json"
+    gates = json.loads(read_text(grel))
+    faults = collections.defaultdict(list)
+    cited = collections.defaultdict(set)
+    for r in rows:
+        if r["stage"] == "bench":
+            cited[r["case"]].add(r.get("gate", ""))
+    for case in sorted(cited):
+        g = gates.get(case)
+        if not isinstance(g, dict) or not isinstance(g.get("arms"), dict):
+            faults[(case, None)].append(f"{grel}: no gate record for {case}")
+            continue
+        h = hashlib.sha256(json.dumps(g, sort_keys=True).encode()).hexdigest()[:20]
+        if cited[case] != {h}:
+            faults[(case, None)].append(f"bench rows cite gate {sorted(cited[case])}, the "
+                                        f"{grel} record hashes to {h}")
+        on = (g["arms"].get("on") or {}).get("config", {})
+        if on.get("solution") != REMAP_INDEX.get(case):
+            faults[(case, None)].append(f"on arm index {on.get('solution')} != scoped "
+                                        f"{REMAP_INDEX.get(case)}")
+        for arm in arms:
+            a = g["arms"].get(arm)
+            if not isinstance(a, dict):
+                faults[(case, arm)].append(f"no gate for arm {arm}")
+                continue
+            c = a.get("config", {})
+            if str(c.get("uso")) != "1":
+                faults[(case, arm)].append(f"uso={c.get('uso')} (USO arm needs 1)")
+            if (c.get("uid"), c.get("solution")) != (on.get("uid"), on.get("solution")):
+                faults[(case, arm)].append(f"kernel {c.get('uid')}/{c.get('solution')} != on "
+                                           f"{on.get('uid')}/{on.get('solution')}")
+            mm = a.get("mismatches") or {}
+            if set(mm) != {"integer", "row", "col", "general"} or \
+                    any(any(v) for v in mm.values()):
+                faults[(case, arm)].append(f"not a bitwise pass: mismatches {mm}")
+    return faults
+
+
 def src_remap_blocks(sink, kt, rel, arms, round_tag, note):
     """codex-remap r2/strip: median over blocks of 100*(test/ref-1), arm value per block =
     mean of its two slot medians, slot median = median of the seven sub-means
     (notes/codex-remap-r2.md lines 125-136)."""
     rows = read(rel)
+    gate_faults = remap_gate_faults(rel, rows, arms)
     slots = collections.defaultdict(lambda: collections.defaultdict(list))
     idx = collections.defaultdict(list)
     for i, r in enumerate(rows):
@@ -733,12 +786,15 @@ def src_remap_blocks(sink, kt, rel, arms, round_tag, note):
             if not d:
                 continue
             edit, ecase = REMAP_EDITS[arm]
+            gf = gate_faults.get((case, None), []) + gate_faults.get((case, arm), [])
             sink.add(case=ecase, edit_id=f"remap_{round_tag}_{arm}", edit=edit, base_edit="",
                      dtype="f16", shape=shape, M=nout, N=tok, K=K, selection="pinned",
                      solution=sol, meas_pct=round(med(d), 3),
                      noise_pct=round(med([abs(x) for x in nulls]), 3),
                      noise_kind="median |null/on| over blocks", n=len(d), base_us=base_us,
-                     base_ref="stagger on", coverage=f"{len(d)} blocks", valid="yes",
+                     base_ref="stagger on", coverage=f"{len(d)} blocks",
+                     valid="no" if gf else "yes",
+                     exclude=("CPU gate not bound: " + "; ".join(gf)) if gf else "",
                      tags=[f"remap_round={round_tag}", "prepacked",
                            f"null_median={med(nulls):+.3f}"] +
                      (["null_failed: no parity credit (notes/codex-remap-r2.md:14,628)"]

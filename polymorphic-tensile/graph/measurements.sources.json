@@ -102,9 +102,17 @@
    "sha256": "8abc51f9c9c6455ed7e03b92c6a78772b6b4801a0c870377ff499de6fdcc52c7",
    "bytes": 306469
   },
+  "data/codex_remap_r2_gfx1201_gates.json": {
+   "sha256": "67d3380f14048ac04f0f5c9e3a0260b29907ea16bb744af51e0dc82c2be56b07",
+   "bytes": 32618
+  },
   "data/codex_remap_strip_gfx1201.csv": {
    "sha256": "30e7736058f6ca122176eea364a7a141dade95d71509b15f12e05fe106b13aba",
    "bytes": 376769
+  },
+  "data/codex_remap_strip_gfx1201_gates.json": {
+   "sha256": "369becc24dd60be8132af60bc9da42d2b8bd451c871912ebdd8393e989ea4926",
+   "bytes": 42114
   },
   "data/codex_ws_measured.csv": {
    "sha256": "ec693555f9ca8d42ce7644065422af4bff84752c21d80a949b49c236d0591143",

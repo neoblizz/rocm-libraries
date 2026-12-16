@@ -3,24 +3,24 @@
  "generated_by": "tools/graph_core_eval.py (in-sample fit on every usable row, anchored arm; held-out folds refit without their test rows)",
  "tau": 0.01,
  "loss": "soft_l1 on (pred-meas)/sqrt(noise^2+tau^2), log time ratio",
- "n_fit": 855,
+ "n_fit": 849,
  "structure_only_constants": {
-  "kappa_camp": 0.32455817355662775,
-  "rho0": 1.4093069358246648,
-  "I0": 8191.999999989008,
-  "kappa_reuse": 0.014780119031108683,
-  "kappa_local": 3.3959118332701794e-28,
-  "launch_us": 1.685442132596705e-16,
-  "split_wg_cost": 0.03669121394450956,
-  "sk_fixed_us": 0.5563536600214116,
-  "t_fixed_us": 1.1081016075879844,
-  "sk_tile_us": -0.9999999999999999,
-  "ws_probe_us": 0.018494753624305187,
-  "pow2_alias": 0.004646564122823921
+  "kappa_camp": 0.32122559073613954,
+  "rho0": 1.4136959179083504,
+  "I0": 8191.99998505119,
+  "kappa_reuse": 0.013861615122162666,
+  "kappa_local": 1.0525649495104902e-22,
+  "launch_us": 9.613072752512969e-11,
+  "split_wg_cost": 0.03660069695839577,
+  "sk_fixed_us": 0.5563536625920359,
+  "t_fixed_us": 1.1081016036895204,
+  "sk_tile_us": -0.9999999999901651,
+  "ws_probe_us": 0.01849475278150739,
+  "pow2_alias": 0.004643602487908557
  },
  "constants": {
   "kappa_camp": {
-   "value": 0.32456570691962716,
+   "value": 0.32123239761597255,
    "fitted": true,
    "informed_by_families": [
     "col_stagger_cap",
@@ -36,7 +36,7 @@
    ],
    "at_bound": false,
    "identification": {
-    "rows": 553,
+    "rows": 547,
     "problems": 108,
     "sources": 23,
     "families": [
@@ -53,7 +53,7 @@
    "prior_kind": "historical"
   },
   "rho0": {
-   "value": 1.4093003973686042,
+   "value": 1.4136885817237226,
    "fitted": true,
    "informed_by_families": [
     "col_stagger_cap",
@@ -68,7 +68,7 @@
    ],
    "at_bound": false,
    "identification": {
-    "rows": 566,
+    "rows": 560,
     "problems": 138,
     "sources": 23,
     "families": [
@@ -86,7 +86,7 @@
    "prior_kind": "hardware (public peaks)"
   },
   "I0": {
-   "value": 8191.999999976973,
+   "value": 8191.999999832211,
    "fitted": true,
    "informed_by_families": [
     "col_stagger_cap",
@@ -101,7 +101,7 @@
    ],
    "at_bound": true,
    "identification": {
-    "rows": 389,
+    "rows": 387,
     "problems": 64,
     "sources": 21,
     "families": [
@@ -118,7 +118,7 @@
    "prior_kind": "historical"
   },
   "kappa_reuse": {
-   "value": 0.014782034319607895,
+   "value": 0.013863377925316552,
    "fitted": true,
    "informed_by_families": [
     "col_stagger_cap",
@@ -131,7 +131,7 @@
    ],
    "at_bound": false,
    "identification": {
-    "rows": 559,
+    "rows": 553,
     "problems": 152,
     "sources": 22,
     "families": [
@@ -148,7 +148,7 @@
    "provenance": "untrained prior 0"
   },
   "kappa_local": {
-   "value": 7.63873112076927e-27,
+   "value": 2.392139998579845e-27,
    "fitted": true,
    "informed_by_families": [
     "layout_remap"
@@ -159,7 +159,7 @@
    ],
    "at_bound": true,
    "identification": {
-    "rows": 8,
+    "rows": 7,
     "problems": 4,
     "sources": 2,
     "families": [
@@ -172,7 +172,7 @@
    "provenance": "prior: 0 (identifiable only from layout edits)"
   },
   "launch_us": {
-   "value": 1.7541253247560621e-16,
+   "value": 1.5535350415120483e-12,
    "fitted": true,
    "informed_by_families": [
     "option_b"
@@ -207,7 +207,7 @@
    "provenance": "prior: 1 (pure bytes)"
   },
   "split_wg_cost": {
-   "value": 0.03261650097387289,
+   "value": 0.032529547715707284,
    "fitted": true,
    "informed_by_families": [
     "option_b"
@@ -231,7 +231,7 @@
    "provenance": "prior: 0"
   },
   "sk_fixed_us": {
-   "value": -0.38063396870886645,
+   "value": -0.380634575351828,
    "fitted": true,
    "informed_by_families": [
     "streamk+ws"
@@ -255,7 +255,7 @@
    "provenance": "prior: 0"
   },
   "t_fixed_us": {
-   "value": 8.169936153901281,
+   "value": 8.169936181228913,
    "fitted": true,
    "informed_by_families": [
     "streamk+ws"
@@ -279,7 +279,7 @@
    "provenance": "untrained prior 0.  NOT the 5.5/5.6 us single-tile kernels of notes/feature-enable.md 11.4: those are Stream-K P2 cells and would leak into the held-out Stream-K fold (Codex 07:28)"
   },
   "sk_tile_us": {
-   "value": 0.42255271388892884,
+   "value": 0.42255333814948864,
    "fitted": true,
    "informed_by_families": [
     "streamk+ws"
@@ -303,7 +303,7 @@
    "provenance": "untrained prior 0"
   },
   "ws_probe_us": {
-   "value": 0.45073908719683187,
+   "value": 0.4507390513589509,
    "fitted": true,
    "informed_by_families": [
     "streamk+ws"
@@ -327,7 +327,7 @@
    "provenance": "untrained prior 0"
   },
   "pow2_alias": {
-   "value": 0.004646569724205383,
+   "value": 0.004643607971649518,
    "fitted": true,
    "informed_by_families": [
     "stride_shift",

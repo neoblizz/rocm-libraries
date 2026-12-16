@@ -57,6 +57,11 @@
    "dtype_in": [
     "f16"
    ],
+   "dtypeB_same": true,
+   "trans_eq": [
+    "T",
+    "N"
+   ],
    "N_in": [
     512
    ],
@@ -66,6 +71,9 @@
     128,
     256
    ],
+   "DU_eq": 32,
+   "WGM_eq": 8,
+   "single_problem": true,
    "MK_in": [
     [
      14336,
@@ -81,6 +89,13 @@
     ]
    ]
   },
+  "unverified": [
+   "solution UID 366143595390346780 (the cell carries an index only)",
+   "beta zero",
+   "no bias / fused epilogue",
+   "dense leading dimensions",
+   "default controls (no explicit StaggerU / mapping overrides)"
+  ],
   "note": "exact UID 366143595390346780 (index 10555), dense half TN, beta zero, default controls, no fused epilogue; the cell carries no UID, so the guard is checked as MT 128x256 + the three qualified (M, K) pins"
  },
  "expected_recovery": {
@@ -131,7 +146,7 @@
    "compensation": "ccp_band_FA",
    "label": "codex-col-parity band arm F/A against C/A (separate panels: NOT a paired F/C)",
    "n": 0,
-   "n_paired": 0,
+   "n_direct": 0,
    "median_recovery_vs_trigger_pct": null,
    "range_pct": null,
    "faster_than_trigger": 0,

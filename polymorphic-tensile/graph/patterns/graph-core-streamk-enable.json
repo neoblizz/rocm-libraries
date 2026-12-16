@@ -49,7 +49,7 @@
   }
  },
  "costs": {
-  "workspace_bytes": "partials per split tile (2 x MT0 x MT1 x ws_bpe)",
+  "workspace_bytes": "allocation follows the host's partialTileSize(grid) and path (static, parallel GSU and dynamic differ; ContractionSolution.cpp:6793-6799,7973), e.g. one tile on 304 workers allocates 9961472 B (data/feature_enable_p2_measured_gfx942.csv:45); the model's 2 x MT0 x MT1 x ws_bpe per inside boundary is TRAFFIC, not allocation (Codex 09:05)",
   "extra_launches": 0,
   "numerics": "split tiles reduce in a different order; not row/column uniform"
  },
@@ -75,7 +75,7 @@
    "compensation": "sk_sk3",
    "label": "feature-enable P2 static Stream-K vs incumbent",
    "n": 37,
-   "n_paired": 0,
+   "n_direct": 0,
    "median_recovery_vs_trigger_pct": 1.73,
    "range_pct": [
     -85.9,

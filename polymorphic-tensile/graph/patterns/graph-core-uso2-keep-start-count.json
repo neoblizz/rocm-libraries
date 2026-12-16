@@ -33,23 +33,28 @@
  "needs": [],
  "applicability": {
   "single_problem": true,
+  "batch_eq": 1,
   "GSU_eq": 1,
   "TPS_ne": "SK",
   "K_mod_DU_eq": 0,
   "note": "E1 guard S_ship >= 2 and ceil_pow2(S_ship) < S_col is graph_core.e1_start_count (binds $E1_SU, fails closed); one summation index and no fused A2A are not visible in a cell (assumed)"
  },
  "handoff_guard": {
-  "patch": "29e8fa4d23b, f827c2749b4 on pt/handoff-uso2-start-count (tip 4280dfdf3f8); E1g single-problem limit de541ef3806",
+  "patch": "pt/handoff-uso2-start-count at 423a131c1c6 (handoff/uso2-start-count.md; grouped fix/test 125838c1b7b, af099456dec; earlier 29e8fa4d23b, f827c2749b4); E1g single-problem limit de541ef3806",
   "predicates": {
-   "arch_in": [
-    "gfx1201"
-   ],
    "single_problem": true,
+   "batch_eq": 1,
    "GSU_eq": 1,
    "TPS_ne": "SK",
    "K_mod_DU_eq": 0
   },
-  "note": "a global host rule on gfx1201 single-problem launches; grouped launches keep the merged re-aim (shared_node_rule)"
+  "unverified": [
+   "no fused A2A",
+   "one summation index",
+   "not persistent",
+   "default controls (no explicit StaggerU override)"
+  ],
+  "note": "the host rule (423a131c1c6:ContractionSolution.cpp:1734-1765) applies across arch, but the evidence is gfx1201 only; <= 8 clamp steps; an ABI change; grouped launches keep the merged re-aim (shared_node_rule; grouped fix/test 125838c1b7b, af099456dec) (Codex 09:05)"
  },
  "shared_node_rule": "when a per-problem derivation edge (K_START_SPREAD(shipped) -> StaggerU) targets a node a grouped launch shares, drop the edge in that regime and keep the unlowered value (de541ef3806 graph/patterns/uso2-keep-start-count.json shared_node_rule)",
  "expected_recovery": {
@@ -75,6 +80,9 @@
  "handoff": {
   "status": "handoff branch, not in develop",
   "commits": [
+   "423a131c1c6",
+   "125838c1b7b",
+   "af099456dec",
    "29e8fa4d23b",
    "f827c2749b4"
   ],
@@ -82,11 +90,12 @@
    "pt/handoff-uso2-start-count"
   ],
   "note": [
-   "uso2-start-count.md (on pt/uso-col-parity only)"
+   "423a131c1c6:handoff/uso2-start-count.md"
   ],
   "conflicts": "423a131c1c6 and 6a55be3ebd7 conflict at ContractionSolution.cpp:1607 (see graph-core-col-band-cap)",
   "gaps": [
-   "the note and the pattern are only on pt/uso-col-parity"
+   "the recovery pattern is only on pt/uso-col-parity",
+   "gfx1201 evidence only, though the host rule applies across arch"
   ]
  },
  "derived_from": [
@@ -96,9 +105,9 @@
   {
    "trigger": "ucp_COL",
    "compensation": "ucp_E1",
-   "label": "pt/uso-col-parity in-process (E1 vs COL); the paired E1/COL is used where the row carries it",
+   "label": "pt/uso-col-parity in-process (E1 vs COL); the direct E1/COL ratio is used where the row carries it",
    "n": 7,
-   "n_paired": 7,
+   "n_direct": 7,
    "median_recovery_vs_trigger_pct": -1.102,
    "range_pct": [
     -9.918,
@@ -118,7 +127,7 @@
      "derived_vs_trigger_pct": 1.025,
      "paired_vs_trigger_pct": 1.029,
      "recovery_vs_trigger_pct": 1.029,
-     "recovery_basis": "paired (e1_vs_col)",
+     "recovery_basis": "direct E1/COL ratio: the median of 9x9 cross-library ratios (dd1c03e7ec3:tools/uso_col_parity.py:932), NOT nine rep-matched pairs (those are at :983-995) (Codex 09:05)",
      "floor_pct": 0.738
     },
     {
@@ -132,7 +141,7 @@
      "derived_vs_trigger_pct": -1.084,
      "paired_vs_trigger_pct": -1.102,
      "recovery_vs_trigger_pct": -1.102,
-     "recovery_basis": "paired (e1_vs_col)",
+     "recovery_basis": "direct E1/COL ratio: the median of 9x9 cross-library ratios (dd1c03e7ec3:tools/uso_col_parity.py:932), NOT nine rep-matched pairs (those are at :983-995) (Codex 09:05)",
      "floor_pct": 0.665
     },
     {
@@ -146,7 +155,7 @@
      "derived_vs_trigger_pct": -0.888,
      "paired_vs_trigger_pct": -0.901,
      "recovery_vs_trigger_pct": -0.901,
-     "recovery_basis": "paired (e1_vs_col)",
+     "recovery_basis": "direct E1/COL ratio: the median of 9x9 cross-library ratios (dd1c03e7ec3:tools/uso_col_parity.py:932), NOT nine rep-matched pairs (those are at :983-995) (Codex 09:05)",
      "floor_pct": 0.595
     },
     {
@@ -160,7 +169,7 @@
      "derived_vs_trigger_pct": -1.129,
      "paired_vs_trigger_pct": -1.004,
      "recovery_vs_trigger_pct": -1.004,
-     "recovery_basis": "paired (e1_vs_col)",
+     "recovery_basis": "direct E1/COL ratio: the median of 9x9 cross-library ratios (dd1c03e7ec3:tools/uso_col_parity.py:932), NOT nine rep-matched pairs (those are at :983-995) (Codex 09:05)",
      "floor_pct": 0.709
     },
     {
@@ -174,7 +183,7 @@
      "derived_vs_trigger_pct": -10.552,
      "paired_vs_trigger_pct": -9.918,
      "recovery_vs_trigger_pct": -9.918,
-     "recovery_basis": "paired (e1_vs_col)",
+     "recovery_basis": "direct E1/COL ratio: the median of 9x9 cross-library ratios (dd1c03e7ec3:tools/uso_col_parity.py:932), NOT nine rep-matched pairs (those are at :983-995) (Codex 09:05)",
      "floor_pct": 1.437
     },
     {
@@ -188,7 +197,7 @@
      "derived_vs_trigger_pct": -3.463,
      "paired_vs_trigger_pct": -3.442,
      "recovery_vs_trigger_pct": -3.442,
-     "recovery_basis": "paired (e1_vs_col)",
+     "recovery_basis": "direct E1/COL ratio: the median of 9x9 cross-library ratios (dd1c03e7ec3:tools/uso_col_parity.py:932), NOT nine rep-matched pairs (those are at :983-995) (Codex 09:05)",
      "floor_pct": 0.449
     },
     {
@@ -202,7 +211,7 @@
      "derived_vs_trigger_pct": -5.509,
      "paired_vs_trigger_pct": -5.485,
      "recovery_vs_trigger_pct": -5.485,
-     "recovery_basis": "paired (e1_vs_col)",
+     "recovery_basis": "direct E1/COL ratio: the median of 9x9 cross-library ratios (dd1c03e7ec3:tools/uso_col_parity.py:932), NOT nine rep-matched pairs (those are at :983-995) (Codex 09:05)",
      "floor_pct": 1.239
     }
    ]

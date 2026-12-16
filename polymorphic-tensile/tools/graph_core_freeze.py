@@ -16,7 +16,8 @@ Freeze the graph's predictions for NEW held-out cells before their measurements 
   score-p3  AFTER the freeze is committed: join the frozen predictions to
        data/feature_enable_p3_measured_<arch>.csv (arm deltas vs the incumbent, S/Q from the
        ws_vs_q columns) with fail-closed validation (identity, completeness, positive finite
-       timings and floors, Q present for S/Q, input digests) and report rank correlation,
+       timings and floors, Q present for S/Q, trusted digests of the frozen forecast and both
+       tables enforced before scoring) and report rank correlation,
        magnitude error, within-one-floor (verdict and guard floors), sign accuracy and the
        point-prediction enables, for all rows and the matched-grid subset, next to the zero
        predictor, the P3 session's frozen predictions and a coherent S/Q composition.  This is
@@ -271,6 +272,55 @@ def _pos(r, key):
     return v if math.isfinite(v) and v > 0 else None
 
 
+FREEZE_COMMIT = "880050e8a711630a38af5279de837ebac33709a7"
+TRUSTED = {  # path -> (commit, sha256), pinned before any re-scoring (codex-review-2 09:03):
+            # the frozen forecast at its freeze commit; the plan and measured P3 tables at the
+            # rev the freeze read.  score-p3 refuses to run unless the working bytes, the bytes
+            # at that commit and (tables) the ingest manifest all equal the pin.
+    "graph/edits/graph-core-p3-frozen.json":
+        ("880050e8a71", "6b3f88e1293e75a8db6192a0b83ebe207a0f00dbabf9c2afa6739c947bb97f40"),
+    "data/feature_enable_p3_frozen_gfx942.csv":
+        ("8f4c2e40182", "1b196af47b2c7886d39a9fbf9272b2e2a40937d3f4d1064fd166395ddeb40026"),
+    "data/feature_enable_p3_frozen_gfx950.csv":
+        ("8f4c2e40182", "8ac957414a88f084bb64d50b1ef9480145f488ff829d8dc29648a4b0c5499a16"),
+    "data/feature_enable_p3_measured_gfx942.csv":
+        ("8f4c2e40182", "415b1699714a64db834e9005040b2488749eed4a2496e471a0b3dbe10cbd6db1"),
+    "data/feature_enable_p3_measured_gfx950.csv":
+        ("8f4c2e40182", "e5e9251e4230abe3a203d57f431f52d79b59bb01ea87c21b5b63be4ef533f304"),
+}
+
+
+def verify_trusted(frozen_rel):
+    """Fail-closed check of the trusted snapshot; returns (problems, verified pins)."""
+    import hashlib
+    bad, ok = [], {}
+    if frozen_rel not in TRUSTED:
+        bad.append(f"{frozen_rel}: not the trusted frozen record (pinned: "
+                   f"{sorted(r for r in TRUSTED if r.startswith('graph/'))})")
+    man = json.load(open(os.path.join(gc.GRAPH_DIR, "measurements.sources.json")))["sources"]
+    for rel, (rev, want) in TRUSTED.items():
+        cur = _sha256(os.path.join(gc.PT, rel))
+        blob = subprocess.run(["git", "show", f"{rev}:./{rel}"], capture_output=True,
+                              cwd=gc.PT)
+        hist = hashlib.sha256(blob.stdout).hexdigest() if blob.returncode == 0 else None
+        pin = (man.get(rel) or {}).get("sha256") if rel.startswith("data/") else want
+        for what, got in (("working file", cur), (f"bytes at {rev}", hist),
+                          ("ingest manifest pin", pin)):
+            if got != want:
+                bad.append(f"{rel}: {what} sha256 {(got or 'missing')[:12]} != trusted "
+                           f"{want[:12]}")
+        ok[rel] = {"commit": rev, "sha256": want}
+    if subprocess.run(["git", "merge-base", "--is-ancestor", FREEZE_COMMIT, "HEAD"],
+                      cwd=gc.PT).returncode != 0:
+        bad.append(f"freeze commit {FREEZE_COMMIT[:11]} is not an ancestor of HEAD")
+    touched = git("log", "--format=%H", "--", frozen_rel).split() \
+        if frozen_rel in TRUSTED else [FREEZE_COMMIT]
+    if touched != [FREEZE_COMMIT]:
+        bad.append(f"{frozen_rel} changed after the freeze: commits "
+                   f"{[c[:11] for c in touched]}")
+    return bad, ok
+
+
 def cmd_score_p3(a):
     """Score the frozen P3 predictions.  Fails closed: every frozen prediction must join exactly
     one measured row with the same identity (M, N, B, K, file, solution vs the frozen plan),
@@ -279,9 +329,15 @@ def cmd_score_p3(a):
     dropped silently; planned-vs-launched grid misses are reported separately and the metrics
     are given for all rows and for the matched-grid subset, with the verdict floor (floor_used)
     and the guard floor (guard_floor) side by side."""
-    rec = json.load(open(a.frozen))
     frel = os.path.relpath(a.frozen, gc.PT)
-    frozen_commit = git("log", "-1", "--format=%h", "--", a.frozen).strip()
+    untrusted, trusted = verify_trusted(frel)
+    if untrusted:
+        for x in untrusted:
+            print("UNTRUSTED", x)
+        print(f"{len(untrusted)} trusted-snapshot failures: nothing scored (fail closed)")
+        return 1
+    rec = json.load(open(a.frozen))
+    frozen_commit = FREEZE_COMMIT[:11]
     problems, tables, digests = [], {}, {}
     for arch in ("gfx942", "gfx950"):
         rel = f"data/feature_enable_p3_measured_{arch}.csv"
@@ -365,6 +421,11 @@ def cmd_score_p3(a):
                     f"{frozen_commit} before the measured rows were read, and are unchanged)",
            "frozen_record": frel, "frozen_record_commit": frozen_commit,
            "frozen_model_commit": rec["model_commit"], "input_sha256": digests,
+           "trusted_snapshot": {"rule": "working bytes == bytes at the pinned commit == pin "
+                                        "(tables also == graph/measurements.sources.json); "
+                                        "the frozen record is touched only by the freeze "
+                                        "commit; enforced before scoring",
+                                "pins": trusted},
            "decision_rule": "point-prediction enable iff pred < -1 pp (not a guard enable)",
            "absent": absent,
            "intent_misses": [f"{r['arch']}:{r['cell']}:{r['arm']} priced {r['priced_grid']} "

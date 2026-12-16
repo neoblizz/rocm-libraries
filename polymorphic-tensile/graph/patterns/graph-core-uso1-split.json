@@ -46,7 +46,7 @@
  ],
  "expected_recovery": {
   "sign": "- for small g on skinny memory-bound shapes; + once the partials traffic and the extra launch exceed the camping gain",
-  "magnitude": "graph path: split starts -> K_START_SPREAD (S_split) -> CHANNEL_CAMPING minus REDUCTION_TRAFFIC(2 g M N acc_bpe / BW) + EXTRA_LAUNCH + SPLIT_OVERHEAD",
+  "magnitude": "graph path: split starts -> K_START_SPREAD (S_split) -> CHANNEL_CAMPING (gain), plus the positive costs REDUCTION_TRAFFIC(2 g M N acc_bpe / BW) + EXTRA_LAUNCH + SPLIT_OVERHEAD (log_cost)",
   "regime": {
    "memory_bound": "rho > rho0",
    "tokens": "small N (decode)",
@@ -78,7 +78,7 @@
    "compensation": "optb_b4",
    "label": "option-B run (g=4)",
    "n": 4,
-   "n_paired": 0,
+   "n_direct": 0,
    "median_recovery_vs_trigger_pct": -24.48,
    "range_pct": [
     -33.61,
@@ -150,7 +150,7 @@
    "compensation": "optb_b8",
    "label": "option-B run (g=8)",
    "n": 2,
-   "n_paired": 0,
+   "n_direct": 0,
    "median_recovery_vs_trigger_pct": 31.203,
    "range_pct": [
     7.86,
@@ -194,7 +194,7 @@
    "compensation": "optb_b16",
    "label": "option-B run (g=16)",
    "n": 2,
-   "n_paired": 0,
+   "n_direct": 0,
    "median_recovery_vs_trigger_pct": 47.995,
    "range_pct": [
     24.935,
@@ -238,7 +238,7 @@
    "compensation": "optb_b8rt",
    "label": "option-B run (runtime g=8)",
    "n": 2,
-   "n_paired": 0,
+   "n_direct": 0,
    "median_recovery_vs_trigger_pct": 30.945,
    "range_pct": [
     7.768,
@@ -282,7 +282,7 @@
    "compensation": "optb_b4c",
    "label": "option-B run (g=4, GSUC=1)",
    "n": 2,
-   "n_paired": 0,
+   "n_direct": 0,
    "median_recovery_vs_trigger_pct": -23.607,
    "range_pct": [
     -33.023,

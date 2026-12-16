@@ -35,7 +35,7 @@ CAP_IDS = ("ccp_CA", "ccp_band_FA", "ucp_COL", "ucp_E1", "ucp_ON", "uso_col_col"
 def fit_pinned(rows, pinned, arm="anchored"):
     k = ge.untrained()
     k.update(pinned)
-    tr = [x for x in rows if x.ok and x.case not in ge.NO_TRAIN]
+    tr = [x for x in rows if ge.trainable(x)]
     fams = {x.fam for x in tr}
     names = [c for c, cs in ge.CASE_CONSTANTS.items() if fams & cs and c not in pinned]
     s = np.array([math.sqrt(x.noise ** 2 + ge.TAU ** 2) for x in tr])

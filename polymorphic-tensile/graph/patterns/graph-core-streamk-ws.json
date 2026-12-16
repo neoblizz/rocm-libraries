@@ -62,7 +62,7 @@
    "compensation": "ws_SA",
    "label": "codex-ws triads (S vs Q through A)",
    "n": 4,
-   "n_paired": 0,
+   "n_direct": 0,
    "median_recovery_vs_trigger_pct": 0.874,
    "range_pct": [
     -0.078,

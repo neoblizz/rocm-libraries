@@ -68,7 +68,7 @@
    "compensation": "remap_strip_strip",
    "label": "codex-remap strip round",
    "n": 4,
-   "n_paired": 0,
+   "n_direct": 0,
    "median_recovery_vs_trigger_pct": -32.079,
    "range_pct": [
     -33.168,

@@ -48,7 +48,7 @@
   "device_instructions_added": 0,
   "workspace_bytes": 0,
   "extra_launches": 0,
-  "numerics": "column-only uniform summation order; rows of one column agree, rows of different tiles may not"
+  "numerics": "column-only uniform summation order: identical input columns give identical output columns; identical rows need not"
  },
  "handoff": {
   "status": "in polymorphic-tensile, not in develop",
@@ -71,7 +71,7 @@
    "compensation": "uso_col_col",
    "label": "pt/uso-column-mode heuristic run",
    "n": 30,
-   "n_paired": 0,
+   "n_direct": 0,
    "median_recovery_vs_trigger_pct": -16.582,
    "range_pct": [
     -43.845,
@@ -507,7 +507,7 @@
    "compensation": "uso2_col",
    "label": "pt/uso-fp8-r2 column-mode run",
    "n": 23,
-   "n_paired": 0,
+   "n_direct": 0,
    "median_recovery_vs_trigger_pct": -6.071,
    "range_pct": [
     -46.607,
@@ -845,7 +845,7 @@
    "compensation": "ucp_COL",
    "label": "pt/uso-col-parity in-process run",
    "n": 10,
-   "n_paired": 0,
+   "n_direct": 0,
    "median_recovery_vs_trigger_pct": 1.011,
    "range_pct": [
     -31.316,

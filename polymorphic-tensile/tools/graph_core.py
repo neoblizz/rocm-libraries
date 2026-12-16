@@ -834,6 +834,9 @@ V2_EDGES = [
           confidence="medium"),
     _edge("sub:StreamK~GlobalSplitU", "StreamK", "GlobalSplitU", "substitution",
           duty="TAIL_WAVE_FILL", edit="add_node(StreamK)",
+          proposal={"ops": "add_node(StreamK)", "replaces_trigger": False,
+                    "needs": ["WORKSPACE"],
+                    "why": "Stream-K supplies the tail fill a removed split supplied"},
           regime={"r_ratio_gt": 1.0},
           cost={"time": "PARTIAL_TILE_FIXUP + SK_SETUP_COST", "contract": "WORKSPACE",
                 "breaks": "ROW_UNIFORM, COL_UNIFORM (USO gate refuses)"},
@@ -1220,8 +1223,8 @@ def apply_edit(cell, ops, graph=None):
             elif node in ("StreamK", "WorkQueueStealing"):
                 # the incumbent's split, read from the requested layer (never the clamped GSU)
                 c.setdefault("GSU_inc", c.get("GSU", 1))
-                put("TPS", "SK", why)            # requires-edge WorkQueueStealing -> StreamK
                 if node == "StreamK":
+                    put("TPS", "SK", why)
                     if "WA" in kw:
                         if kw["WA"] not in WA_VALUES:
                             _fail(f"unknown StreamK work assignment {kw['WA']!r}")
@@ -1233,7 +1236,7 @@ def apply_edit(cell, ops, graph=None):
                     if "parts" in kw:
                         put("sk_parts", pos_int(node, "parts", kw["parts"]), why)
                 else:
-                    put("WQS", 1, why)           # WA := queue below (requires, fixed point)
+                    put("WQS", 1, why)           # TPS := SK, WA := queue below (requires)
             elif node == "KRing":
                 put("kring", 1, why)
             elif node == "KernelSubstitution":
@@ -1266,7 +1269,7 @@ def apply_edit(cell, ops, graph=None):
             elif node == "StreamK":
                 put("TPS", "DP", why)
                 put("WQS", 0, why)
-                for f in ("sk_grid", "sk_parts"):
+                for f in ("WA", "sk_grid", "sk_parts"):
                     if f in assigned:
                         _fail(f"contradictory assignments in one edit: {f} set by "
                               f"{assigned[f][1]} and removed by {why}")
@@ -1303,12 +1306,30 @@ def apply_edit(cell, ops, graph=None):
             trace.append(("op:set", dict(kw)))
         else:
             _fail(f"unknown edit op {op!r}")
-    # requires-edges to a fixed point: stealing needs the dynamic queue (WA=queue)
+    # requires-edges to a fixed point, read from the SUPPLIED graph (codex-review-2 09:21):
+    # stealing needs Stream-K with the dynamic queue (WA=queue).  With the edge cut the closure
+    # cannot supply them, so stealing on anything but a queue Stream-K cell is refused.
     if c.get("WQS"):
-        if "WA" in assigned and assigned["WA"][0] != "queue":
-            _fail(f"WorkQueueStealing requires the dynamic queue (WA=queue); this edit asks "
-                  f"for WA={assigned['WA'][0]} (contradiction)")
-        c["WA"] = "queue"
+        live = any(e["src"] == "WorkQueueStealing" and e["dst"] == "StreamK"
+                   for e in _edges_of_kind(graph, "requires"))
+        if not live:
+            if c.get("TPS") != "SK" or c.get("WA") != "queue":
+                _fail("WorkQueueStealing needs Stream-K with WA=queue, and the supplied graph "
+                      "cuts req:WorkQueueStealing->StreamK, so the closure cannot supply them")
+        else:
+            if "TPS" in assigned and assigned["TPS"][0] != "SK":
+                _fail(f"WorkQueueStealing requires StreamK; this edit also asks for "
+                      f"{assigned['TPS'][1]} (contradiction)")
+            if "WA" in assigned and assigned["WA"][0] != "queue":
+                _fail(f"WorkQueueStealing requires the dynamic queue (WA=queue); this edit "
+                      f"asks for WA={assigned['WA'][0]} (contradiction)")
+            if c.get("TPS") != "SK":
+                c.setdefault("GSU_inc", c.get("GSU", 1))
+                c["TPS"] = "SK"
+                trace.append(("req:WorkQueueStealing->StreamK", {"TPS": "SK"}))
+            if c.get("WA") != "queue":
+                c["WA"] = "queue"
+                trace.append(("req:WorkQueueStealing->StreamK", {"WA": "queue"}))
     # remember the requested layer, then derive the effective one (forced closure)
     c[REQ] = {f: c.get(f) for f in fields}
     for _ in range(4):
@@ -1326,9 +1347,10 @@ def apply_edit(cell, ops, graph=None):
     if c.get("uso"):
         for e in _edges_of_kind(graph, "gate"):
             r = e["refuse_if"]
-            if "GSU_gt" in r:
-                g = c.get("GSU", 1)
-                hit = isinstance(g, int) and g > r["GSU_gt"] and c.get("GA") in r["GA_in"]
+            if "GSU_gt" in r:           # atomic, or unresolved (fail closed, 09:16)
+                g, acc = c.get("GSU", 1), accumulation(c)
+                hit = acc == "unresolved" or (isinstance(g, int) and g > r["GSU_gt"] and
+                                              c.get("GA") in r["GA_in"])
             elif "TPS" in r:
                 hit = c.get("TPS") == r["TPS"]
             else:
@@ -1363,9 +1385,35 @@ def correctness(cell):
                  for a in range(n0))
     if cell.get("TPS") == "SK":
         row_ok = col_ok = False                 # splits vary with tile position
+    acc = accumulation(cell)
+    r2r = acc in ("single", "deterministic")
+    # validated uniformity = structural start invariance AND a resolved deterministic
+    # accumulation (codex-review-2 09:16: an atomic or unresolved split must not earn the axis)
+    return {"ROW_UNIFORM": row_ok and r2r, "COL_UNIFORM": col_ok and r2r, "RUN_TO_RUN": r2r,
+            "START_ROW_INVARIANT": row_ok, "START_COL_INVARIANT": col_ok, "ACCUMULATION": acc}
+
+
+DETERMINISTIC_GA = (2, 3, 4, "2", "3", "4", "PartialsBuffer")
+ATOMIC_GA = (0, 1, "0", "1", "atomic")
+
+
+def accumulation(cell):
+    """How the summation split accumulates: 'single' (one split), 'deterministic' (resolved
+    GA 2/3/4 or the Stream-K partials buffer), 'atomic' (GA 0/1 with a split > 1) or
+    'unresolved' (split not a positive integer, e.g. -1 = auto, or GA absent/unknown with a split
+    > 1).  The host refuses uniform order unless GA resolves to 2/3/4, or 0/1 at an effective
+    split <= 1 (ContractionSolution.cpp:7341); unresolved fails closed (codex-review-2 09:16)."""
     g = cell.get("GSU", 1)
-    r2r = not (isinstance(g, int) and g > 1 and cell.get("GA") in (0, 1, "0", "1", "atomic"))
-    return {"ROW_UNIFORM": row_ok, "COL_UNIFORM": col_ok, "RUN_TO_RUN": r2r}
+    if not isinstance(g, int) or isinstance(g, bool) or g < 1:
+        return "unresolved"
+    if g == 1:
+        return "single"
+    ga = cell.get("GA")
+    if ga in DETERMINISTIC_GA:
+        return "deterministic"
+    if ga in ATOMIC_GA:
+        return "atomic"
+    return "unresolved"
 
 
 def requirement_ok(cell, requirement):
@@ -1881,6 +1929,65 @@ def time_terms(graph):
     return {e["src"] for e in _edges_of_kind(graph, "perf") if e["dst"] == "TIME"}
 
 
+def _sk_key(c):
+    """The Stream-K part of a cell's effective state (work assignment, geometry, stealing)."""
+    sk = c.get("TPS", "DP") == "SK"
+    return (sk, c.get("WA", "static") if sk else None, c.get("sk_grid") if sk else None,
+            c.get("sk_parts") if sk else None, bool(c.get("WQS")) if sk else False)
+
+
+def _sk_rel(cell, k, off):
+    """Stream-K time relative to the data-parallel incumbent, structural reference time."""
+    if cell.get("TPS", "DP") != "SK":
+        return 0.0
+    sk = streamk_structure(cell)
+    return None if sk is None else streamk_from_structure(sk, k, bool(cell.get("WQS")), None, off)
+
+
+def _sk_transition(base_cell, edited, k, base_us, off, sk_cut, trace, refusals):
+    """An edit that starts FROM a Stream-K cell (adding or removing stealing, changing the work
+    assignment or geometry, or removing Stream-K).  Probe-only changes at the same work
+    assignment and geometry are anchored on the base configuration's time when given; every
+    other transition is the composition (1 + edited/A)/(1 + base/A) - 1 of the two Stream-K
+    prices under the SAME term mask (codex-review-2 09:18, 09:20, 09:21), which needs the
+    structural reference time: an anchored call is refused rather than silently priced at 0."""
+    kb, ke = _sk_key(base_cell), _sk_key(edited)
+    probe_only = kb[:4] == ke[:4] and kb[4] != ke[4]
+    t_base = base_us or base_cell.get("base_us")
+    cut = [t for t in sk_cut if t == "QUEUE_ATOMIC"] + sorted(off or ())
+
+    def refuse(why):
+        return {"delta_pct": None, "dlog": None, "error": why, "paths": [], "closure": trace,
+                "refusals": refusals, "edited": edited, "cut_terms": cut}
+    if probe_only and t_base:
+        sign = 1.0 if ke[4] else -1.0
+        x = sign * k["ws_probe_us"] / t_base
+        if x <= -0.99:
+            return refuse("stealing-probe removal exceeds the base time")
+        dlog = math.log1p(x)
+        what = "add_node(WorkQueueStealing)" if ke[4] else "remove_node(WorkQueueStealing)"
+        return {"delta_pct": 100 * math.expm1(dlog), "dlog": dlog,
+                "paths": [(f"{what} -> STEAL_BOUND (0 on idle) + QUEUE_ATOMIC -> TIME "
+                           f"(anchored on the base configuration)", dlog)],
+                "closure": trace, "refusals": refusals, "edited": edited,
+                "cut_terms": [t for t in sk_cut if t == "QUEUE_ATOMIC"]}
+    if t_base:
+        return refuse("anchored Stream-K transition from a Stream-K base (work assignment, "
+                      "geometry or Stream-K removal) is not priced: give the data-parallel "
+                      "incumbent as the base, or call without base_us for the structural price")
+    de, db = _sk_rel(edited, k, off), _sk_rel(base_cell, k, off)
+    if de is None or db is None:
+        return refuse("streamk model undefined")
+    if de <= -0.99 or db <= -0.99:
+        return refuse(f"Stream-K price clips at -99% under the supplied cuts "
+                      f"(edited {100 * de:+.1f}%, base {100 * db:+.1f}% vs the incumbent)")
+    dlog = math.log1p(de) - math.log1p(db)
+    return {"delta_pct": 100 * math.expm1(dlog), "dlog": dlog,
+            "paths": [(f"Stream-K {kb} -> {ke}: (1 + {100 * de:+.3f}%)/(1 + {100 * db:+.3f}%) "
+                       f"vs the data-parallel incumbent, same term mask", dlog)],
+            "closure": trace, "refusals": refusals, "edited": edited, "cut_terms": cut}
+
+
 def predict(base_cell, ops, k=None, base_us=None, graph=None):
     """Predicted delta of an edit (ops) applied to base_cell.
 
@@ -1897,13 +2004,12 @@ def predict(base_cell, ops, k=None, base_us=None, graph=None):
             if term not in on:
                 k = dict(k, **{const: 0.0})
                 sk_cut.append(term)
-    if edited.get("TPS") == "SK" and base_cell.get("TPS", "DP") != "SK":
-        sk = streamk_delta(edited, k, base_us,
-                           off=None if on is None else {t for t in ("TAIL_WAVE_FILL",
-                                                                    "PARTIAL_TILE_FIXUP",
-                                                                    "BW_SATURATION",
-                                                                    "KERNEL_FIXED_LATENCY")
-                                                        if t not in on})
+    off = None if on is None else {t for t in ("TAIL_WAVE_FILL", "PARTIAL_TILE_FIXUP",
+                                               "BW_SATURATION", "KERNEL_FIXED_LATENCY")
+                                   if t not in on}
+    base_sk = base_cell.get("TPS", "DP") == "SK"
+    if edited.get("TPS") == "SK" and not base_sk:
+        sk = streamk_delta(edited, k, base_us, off=off)
         if sk is None:
             return {"delta_pct": None, "error": "streamk model undefined", "closure": trace}
         cut += sk_cut + sk.get("cut_terms", [])
@@ -1917,22 +2023,8 @@ def predict(base_cell, ops, k=None, base_us=None, graph=None):
         return {"delta_pct": 100 * math.expm1(dlog), "dlog": dlog, "paths": paths,
                 "closure": trace, "refusals": refusals, "edited": edited, "streamk": sk,
                 "cut_terms": cut}
-    if edited.get("WQS") and base_cell.get("WQS", 0) == 0 and base_cell.get("TPS") == "SK":
-        # base_us here is the time of the BASE configuration (the queue arm Q).  Without it the
-        # reference is the predicted Q time t_A x (1 + Q/A), so S/Q composes exactly as
-        # (1 + S/A)/(1 + Q/A) - 1 and never consumes an observed Q (Codex 08:05).
-        t_base = base_us or base_cell.get("base_us")
-        if not t_base:
-            t_a = regime(base_cell)["t_est_us"] + k["t_fixed_us"]
-            skq = streamk_structure(base_cell)
-            dq = streamk_from_structure(skq, k, False, t_a) if skq else 0.0
-            t_base = t_a * (1.0 + dq)
-        dlog = math.log1p(k["ws_probe_us"] / t_base)
-        paths.append(("add_node(WorkQueueStealing) -> STEAL_BOUND (0 on idle) + QUEUE_ATOMIC -> TIME",
-                      dlog))
-        return {"delta_pct": 100 * math.expm1(dlog), "dlog": dlog, "paths": paths,
-                "closure": trace, "refusals": refusals, "edited": edited,
-                "cut_terms": [t for t in sk_cut if t == "QUEUE_ATOMIC"]}
+    if base_sk and _sk_key(base_cell) != _sk_key(edited):
+        return _sk_transition(base_cell, edited, k, base_us, off, sk_cut, trace, refusals)
     cb, sb = log_cost(base_cell, k, base_us)
     ce, se = log_cost(edited, k, base_us)
     dlog = 0.0
@@ -2223,15 +2315,17 @@ DERIVED = {"E1_SU": e1_start_count}
 
 
 def _bind(text, cell):
-    """Substitute $FIELD placeholders from the cell, or from a derived rule (DERIVED); an
-    unbound placeholder, or a derived rule whose guard does not hold, fails closed."""
+    """Substitute $NAME placeholders: a derived rule (DERIVED) is ALWAYS computed from the cell's
+    structure, never taken from cell metadata (Codex 09:05); any other name binds a cell field.
+    An unbound placeholder, or a derived rule whose guard does not hold, fails closed."""
     def sub(m):
         name = m.group(1)
-        v = cell.get(name)
-        if v in (None, "") and name in DERIVED:
+        if name in DERIVED:              # derived rules are never read from cell metadata
             v = DERIVED[name](cell)
             if v is None:
                 raise ValueError(f"guard of ${name} does not hold on this cell")
+            return str(v)
+        v = cell.get(name)
         if v in (None, ""):
             raise ValueError(f"pattern placeholder ${name} is not bound by the cell")
         return str(v)
@@ -2280,6 +2374,22 @@ def check_predicates(preds, cell):
         elif key == "tiles1_eq":
             if r["tiles1"] != want:
                 fails.append(f"tiles1 {r['tiles1']} != {want}")
+        elif key == "trans_eq":
+            got = [cell.get("transA", "T"), cell.get("transB", "N")]
+            if got != list(want):
+                fails.append(f"layout {''.join(got)} != {''.join(want)}")
+        elif key == "dtypeB_same":
+            if want and cell.get("dtypeB") not in (None, "", dtype_of(cell)):
+                fails.append(f"B type {cell.get('dtypeB')} differs from A")
+        elif key == "DU_eq":
+            if int(cell.get("DU") or 0) != want:
+                fails.append(f"DepthU {cell.get('DU')} != {want}")
+        elif key == "WGM_eq":
+            if str(cell.get("WGM", "")) != str(want):
+                fails.append(f"WGM {cell.get('WGM')} != {want}")
+        elif key == "mapping_in":
+            if int(cell.get("mapping", 0) or 0) not in want:
+                fails.append(f"incumbent StaggerUMapping {cell.get('mapping', 0)} not in {want}")
         else:
             fails.append(f"unknown predicate {key!r} (fail closed)")
     return fails
@@ -2332,9 +2442,12 @@ def pattern_lookup(base_cell, trigger, requirement="both", k=None, exclude=(),
     compensation meets the requirement, passes the gates, needs only offered contracts, is
     priced and admissible, and beats keeping the trigger by more than `threshold_pp` (a
     decision threshold fixed before any test).  Three things are reported separately
-    (codex-review-2 08:25): the STRUCTURAL proposal (the graph's price), whether a HANDOFF
-    guard qualifies the cell (the host patch would fire there), and same-problem MEASURED
-    support.  Proposals with the same final action (final_action) are one action: the later
+    (codex-review-2 08:25): the STRUCTURAL proposal (the graph's price), whether the cell
+    matches the SHAPE clauses of a handoff guard intersected with the pattern's applicability
+    (`handoff_guard_shape_match`: a partial shape match, NOT a claim that the host patch fires;
+    host-identity clauses the cell cannot carry, such as the solution UID, beta, bias, leading
+    dimensions and explicit overrides, are listed in `handoff_guard_unverified`; Codex 09:05,
+    codex-review-2 09:09), and same-problem MEASURED support.  Proposals with the same final action (final_action) are one action: the later
     ones carry `same_final_action_as` and are not proposable on their own.
     """
     k = k or load_constants()
@@ -2354,7 +2467,10 @@ def pattern_lookup(base_cell, trigger, requirement="both", k=None, exclude=(),
         unpriced = bool(pat.get("unpriced"))
         not_applicable = check_predicates(pat.get("applicability"), base_cell)
         guard = pat.get("handoff_guard")
-        guard_fails = check_predicates(guard.get("predicates"), base_cell) if guard else None
+        guard_fails = None
+        if guard:                        # shape clauses AND the pattern's own applicability
+            guard_fails = check_predicates(guard.get("predicates"), base_cell) + \
+                [f"not applicable: {x}" for x in not_applicable]
         handoff_fa = None
         if guard and not guard_fails:
             gedit = guard.get("edit") or (pat["compensation"]["edit"]
@@ -2368,8 +2484,9 @@ def pattern_lookup(base_cell, trigger, requirement="both", k=None, exclude=(),
                     guard_fails = [f"handoff action not defined here: {ex}"]
         common = {"pattern": pat["id"], "needs": needs, "costs": pat.get("costs"),
                   "not_applicable": not_applicable,
-                  "handoff_guard_qualified": (None if guard is None else not guard_fails),
+                  "handoff_guard_shape_match": (None if guard is None else not guard_fails),
                   "handoff_guard_fails": guard_fails,
+                  "handoff_guard_unverified": (guard or {}).get("unverified", []),
                   "handoff_final_action": handoff_fa, "handoff_same_final_action_as": None,
                   "measured_support": _measured_support(pat, base_cell),
                   "measured": pat.get("measured_recovery"), "path": pat["_path"]}
@@ -2388,7 +2505,10 @@ def pattern_lookup(base_cell, trigger, requirement="both", k=None, exclude=(),
         for comp in variants:
             ops = parse_edit(comp) if pat["compensation"].get("replaces_trigger") else \
                 tops + parse_edit(comp)
-            p = predict(cell, ops, k, base_us=base_us, graph=graph)
+            try:
+                p = predict(cell, ops, k, base_us=base_us, graph=graph)
+            except ValueError as ex:     # candidate-local: record it, keep the other patterns
+                p = {"delta_pct": None, "refusals": [f"{comp}: {ex}"]}   # (codex-review-2 09:23)
             pd = p.get("delta_pct")
             req_ok = requirement_ok(p["edited"], requirement) if "edited" in p else False
             ok = (pd is not None and req_ok and not p["refusals"] and not unpriced
@@ -2712,10 +2832,80 @@ def cmd_check(a):
     rep("E1g start count on 70b gate512 (S_ship 2 < S_col 32) and the two handoff words are "
         "one action", (e1_start_count(g70), e1.get("handoff_same_final_action_as")),
         (2, "graph-core-col-band-cap"))
+    neg = []
+    for kw in ({"grouped": True}, {"transA": "N"}, {"DU": 64}, {"WGM": 4}, {"dtypeB": "bf16"}):
+        r = {x["pattern"]: x for x in pattern_lookup(dict(g70, **kw), "add_node(USO,mode=2)",
+                                                      "col", kk, available=())}
+        neg.append(r["graph-core-col-band-cap"]["handoff_guard_shape_match"])
+    rep("band-cap guard: grouped / NN / DU64 / WGM4 / mixed B are not shape matches", neg,
+        [False] * 5)
+    e1x = {x["pattern"]: x for x in pattern_lookup(dict(g70, mapping=0, E1_SU=2),
+                                                    "add_node(USO,mode=2)", "col", kk,
+                                                    available=())}["graph-core-uso2-keep-start-count"]
+    e1b = {x["pattern"]: x for x in pattern_lookup(dict(g70, batch=2), "add_node(USO,mode=2)",
+                                                    "col", kk, available=())}["graph-core-uso2-keep-start-count"]
+    rep("derived $E1_SU ignores cell metadata (mapping 0: guard fails); batch 2 not applicable",
+        (e1x["compensation"], bool(e1b["not_applicable"])), ("set(StaggerU=$E1_SU)", True))
     rep("E1g guard fails closed on the under class (tiles0 8 < tiles1 16)",
         e1_start_count(dict(g70, M=1024, N=2048, MT0=128, MT1=128)), None)
     rep("USO2 trigger: the column rewire is not repeated as its own compensation",
         any(r["edit"] == "add_node(USO,mode=2)" for r in u2["ranked"] + u2["excluded"]), False)
+    # codex-review-2 09:16: atomic / unresolved accumulation earns no uniformity axis
+    accs = []
+    for kw in ({"GSU": 4, "GA": 0}, {"GSU": 4}, {"GSU": -1, "GA": 0}, {"GSU": 4, "GA": 9},
+               {"GSU": 4, "GA": 2}):
+        ce = apply_edit(dict(gw, **kw), parse_edit("remove_node(StaggerU)"))[0]
+        cr = correctness(ce)
+        ref = apply_edit(dict(gw, **kw), parse_edit("add_node(USO,mode=1)"))[2]
+        accs.append((cr["ACCUMULATION"], cr["ROW_UNIFORM"] or cr["COL_UNIFORM"], bool(ref)))
+    rep("atomic / missing GA / auto split / unknown GA: no axis credit and the USO gate refuses",
+        accs, [("atomic", False, True), ("unresolved", False, True), ("unresolved", False, True),
+               ("unresolved", False, True), ("deterministic", True, False)])
+    # codex-review-2 09:18-09:23: Stream-K transitions from a Stream-K base
+    skc = parse_cell("arch=gfx942 dtype=f16 M=2 N=512 K=25600 MT0=16 MT1=16 DU=256")
+    qe, se = ("add_node(StreamK,WA=queue,grid=304,parts=2)",
+              "add_node(StreamK,WA=queue,grid=304,parts=2);add_node(WorkQueueStealing)")
+    qcell = predict(skc, parse_edit(qe), kk)["edited"]
+    ident = []
+    for cutid in ("perf:BW_SATURATION->TIME", "perf:KERNEL_FIXED_LATENCY->TIME"):
+        gc_ = dict(gfull, edges=[e for e in gfull["edges"] if e["id"] != cutid])
+        dq = predict(skc, parse_edit(qe), kk, graph=gc_)["delta_pct"]
+        ds = predict(skc, parse_edit(se), kk, graph=gc_)["delta_pct"]
+        dd = predict(qcell, parse_edit("add_node(WorkQueueStealing)"), kk, graph=gc_)["delta_pct"]
+        ident.append(abs(dd - ratio_pct(ds, dq)) < 1e-9)
+    rep("S/Q under a term cut equals the composition of S/A and Q/A (same mask)", ident,
+        [True, True])
+    scell = predict(skc, parse_edit(se), kk)["edited"]
+    da = predict(qcell, parse_edit("add_node(WorkQueueStealing)"), kk)["delta_pct"]
+    dr = predict(scell, parse_edit("remove_node(WorkQueueStealing)"), kk)["delta_pct"]
+    rk = predict(qcell, parse_edit("remove_node(StreamK)"), kk)
+    rka = predict(qcell, parse_edit("remove_node(StreamK)"), kk, base_us=100.0)
+    dqa = predict(skc, parse_edit(qe), kk)["delta_pct"]
+    rep("reverse edits: stealing removal inverts its addition; StreamK removal clears WA and "
+        "inverts Q/A (anchored: refused, not 0)",
+        (abs((1 + da / 100) * (1 + dr / 100) - 1) < 1e-12, rk["edited"].get("WA"),
+         abs((1 + dqa / 100) * (1 + rk["delta_pct"] / 100) - 1) < 1e-12, rka["delta_pct"]),
+        (True, None, True, None))
+    stc = predict(skc, parse_edit("add_node(StreamK,WA=static)"), kk)
+    sdf = predict(skc, parse_edit("add_node(StreamK,WA=queue);add_node(WorkQueueStealing)"), kk)
+    fw = predict(stc["edited"], parse_edit("add_node(WorkQueueStealing)"), kk)
+    rep("stealing on a static Stream-K base prices the WA transition (direct == implied)",
+        abs(fw["delta_pct"] - ratio_pct(sdf["delta_pct"], stc["delta_pct"])) < 1e-9, True)
+    gnoreq = dict(gfull, edges=[e for e in gfull["edges"]
+                                if e["id"] != "req:WorkQueueStealing->StreamK"])
+    live = []
+    for b in (skc, stc["edited"], qcell):
+        try:
+            live.append(apply_edit(b, parse_edit("add_node(WorkQueueStealing)"), gnoreq)[0]["WQS"])
+        except ValueError:
+            live.append("refused")
+    rep("requires edge is live: cut -> stealing refused on DP and static, kept on queue", live,
+        ["refused", "refused", 1])
+    pl = pattern_lookup(skc, "add_node(StreamK,WA=static)", "none", kk)
+    rep("an incompatible wildcard candidate is recorded, not fatal, under an explicit static "
+        "trigger", [(x["pattern"], x["proposable"], bool(x["refusals"])) for x in pl
+                    if x["pattern"] == "graph-core-streamk-ws"],
+        [("graph-core-streamk-ws", False, True)])
     print("all checks passed" if ok else "CHECKS FAILED")
     return 0 if ok else 1
 

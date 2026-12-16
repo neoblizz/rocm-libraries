@@ -43,7 +43,7 @@
  },
  "costs": {
   "contract": "PREPACKED_WEIGHTS",
-  "per_call_pack": "+60.6..+185.3% vs stagger on (remap_strip_percall; rejected)",
+  "per_call_pack": "PROXY only: +60.6..+185.3% vs stagger on was measured for StripA + per-call pack (+A), not PanelPitchA (notes/codex-remap-r2.md:648-662); rejected",
   "workspace_bytes": 0,
   "extra_launches": 0,
   "numerics": "unchanged summation order (USO=1 kept)"
@@ -68,7 +68,7 @@
    "compensation": "remap_strip_panel",
    "label": "codex-remap strip round",
    "n": 4,
-   "n_paired": 0,
+   "n_direct": 0,
    "median_recovery_vs_trigger_pct": -28.504,
    "range_pct": [
     -33.745,
@@ -140,7 +140,7 @@
    "compensation": "remap_r2_panel",
    "label": "codex-remap r2 round",
    "n": 4,
-   "n_paired": 0,
+   "n_direct": 0,
    "median_recovery_vs_trigger_pct": -27.513,
    "range_pct": [
     -32.399,
@@ -212,7 +212,7 @@
    "compensation": "remap_r1_panel",
    "label": "codex-remap r1 primary sample",
    "n": 4,
-   "n_paired": 0,
+   "n_direct": 0,
    "median_recovery_vs_trigger_pct": -28.301,
    "range_pct": [
     -34.192,

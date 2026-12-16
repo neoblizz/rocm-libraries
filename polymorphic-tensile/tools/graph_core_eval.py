@@ -83,6 +83,12 @@ LOG_PARAMS = {"rho0", "I0"}
 ALT_START = {"kappa_camp": 0.3, "rho0": math.log(1.0), "I0": math.log(16.0),
              "kappa_reuse": 0.2, "t_fixed_us": 3.0, "sk_tile_us": 0.5, "ws_probe_us": 0.5}
 NO_TRAIN = {"kernel_substitution", "codegen_kring"}       # unpriced codegen mechanisms
+
+
+def trainable(x):
+    """A row may enter a fit or a band: valid, priced family, and not from a run whose null arm
+    failed parity (null_failed: scored as a test row, never trained on; codex-review-2 09:15)."""
+    return x.ok and x.case not in NO_TRAIN and "null_failed" not in str(x.r.get("tags", ""))
 ARMS = ("anchored", "structure")
 FLOOR_PREFIX = ("measured", "median |null", "cost-window null", "source SD of N/A")
 SPAN_RE = re.compile(r"([A-Za-z0-9_.\-/]+\.(?:csv|json|md|py))(?::([0-9][0-9,\-]*)|#([\w\[\]]+))?")
@@ -250,7 +256,7 @@ def untrained():
 
 def fit(train, arm):
     k = untrained()
-    tr = [x for x in train if x.ok and x.case not in NO_TRAIN]
+    tr = [x for x in train if trainable(x)]
     fams = {x.fam for x in tr}
     names = [c for c, cs in CASE_CONSTANTS.items() if fams & cs]
     if not names or not tr:
@@ -319,7 +325,7 @@ def metrics(test, preds):
 
 def band_pp(train, k, arm):
     """Pre-action band: 80th percentile of |pred - meas| (pp) on the fold's training rows."""
-    tr = [x for x in train if x.ok and x.case not in NO_TRAIN]
+    tr = [x for x in train if trainable(x)]
     if not tr:
         return None
     e = [abs(100 * math.expm1(predict_row(x, k, arm)) - 100 * math.expm1(x.y)) for x in tr]
@@ -353,7 +359,7 @@ def fold_eval(rows, train_idx, test_idx, label, do_purge=True):
     train = [rows[i] for i in train_idx]
     test = [rows[i] for i in test_idx]
     out = {"fold": label, "n_test": sum(1 for x in test if x.ok),
-           "n_train_usable": sum(1 for x in train if x.ok and x.case not in NO_TRAIN),
+           "n_train_usable": sum(1 for x in train if trainable(x)),
            "purged_same_problem": n_prob, "purged_shared_source": n_src, "arms": {}}
     preds, ks = {}, {}
     k_u = untrained()
@@ -434,8 +440,60 @@ def build_menus(rows):
     return menus
 
 
+INCREMENT_BASE = {"col_stagger_cap": "ucp_COL"}   # the open-menu trigger inside a closed menu
+
+
+def _decide(opts, band):
+    """Graph pick vs measured best over opts = [(id, row, pred %, meas %, floor %)], opts[0] the
+    keep.  The rank gap (pred(measured best) - pred(graph top)) is a RANKING statistic; the
+    price error |pred - meas| of the measured-best and picked options is reported separately
+    (Codex 08:59: a small gap with a large price error is a lucky order, not a forecast)."""
+    keep = opts[0]
+    order = sorted(opts, key=lambda o: o[2])
+    best_other = min(opts[1:], key=lambda o: o[2])
+    pick = best_other if best_other[2] < keep[2] - DECIDE_PP else keep
+    tie = [o[0] for o in opts if abs(o[2] - pick[2]) < 0.05 and o[0] != pick[0]]
+    mb = min(opts, key=lambda o: o[3])
+    floor = lambda a, b: max(a[4], b[4], 1e-9)
+    near = abs(pick[3] - mb[3]) <= floor(pick, mb)
+    strict = pick[0] == mb[0] and not tie and \
+        all(o[3] - mb[3] > floor(o, mb) for o in opts if o[0] != mb[0])
+    gap = mb[2] - order[0][2]
+    spread = order[-1][2] - order[0][2]
+
+    def price(o):
+        err = abs(o[2] - o[3])
+        return (round(err, 3), None if band is None else bool(err <= band),
+                bool(err <= max(o[4], 1e-9)))
+    be, bb, bf = price(mb)
+    pe, pb, pf = price(pick)
+    inc = None
+    if pick[0] != keep[0] and keep[1] is not None:
+        ip, im = gc.ratio_pct(pick[2], keep[2]), gc.ratio_pct(pick[3], keep[3])
+        inc = {"pred_pct": round(ip, 3), "meas_pct": round(im, 3),
+               "err_pp": round(abs(ip - im), 3),
+               "within_floor": bool(abs(ip - im) <= floor(pick, keep))}
+    return {"graph_pick": pick[0], "graph_ties_with_pick": tie, "measured_best": mb[0],
+            "outcome": "strict" if strict else ("near" if near else "miss"),
+            "measured_best_rank_in_graph_order": [o[0] for o in order].index(mb[0]) + 1,
+            "measured_best_rank_gap_pp": round(gap, 3),
+            "band_pp": None if band is None else round(band, 3),
+            "measured_best_rank_gap_within_band": bool(band is not None and gap <= band),
+            "all_options_within_band_of_top": bool(band is not None and spread <= band),
+            "top_tied_within_0p05": sum(1 for o in opts if o[2] - order[0][2] < 0.05) > 1,
+            "best_price_err_pp": be, "best_price_within_band": bb, "best_price_within_floor": bf,
+            "pick_price_err_pp": pe, "pick_price_within_band": pb, "pick_price_within_floor": pf,
+            "pick_increment_vs_keep": inc,
+            "pick_measured_recovery_vs_keep_pct": round(gc.ratio_pct(pick[3], keep[3]), 3)}
+
+
 def score_menu(menu, k, arm, band):
-    """The graph's pick among the admissible measured candidates (keep included)."""
+    """The graph's pick among the admissible measured candidates (keep included).  A menu whose
+    rows carry a null_failed tag (the run's null arm failed parity) is scored but marked, and
+    summarize_success gives it no credit (Codex 08:59).  Where the open-menu trigger is itself
+    a menu option (the cap run: keep = ON, trigger = COL), the decision is ALSO scored relative
+    to that trigger, so the arm price and the incremental recovery stay separate (Codex 08:59,
+    codex-review-2 09:10)."""
     t = menu["trigger"]
     opts = []
     if t is not None:
@@ -453,36 +511,39 @@ def score_menu(menu, k, arm, band):
                      100 * x.noise))
     if len(opts) < 2:
         return None
-    keep = opts[0]
-    order = sorted(opts, key=lambda o: o[2])
-    best_other = min(opts[1:], key=lambda o: o[2])
-    pick = best_other if best_other[2] < keep[2] - DECIDE_PP else keep
-    tie = [o[0] for o in opts if abs(o[2] - pick[2]) < 0.05 and o[0] != pick[0]]
-    mb = min(opts, key=lambda o: o[3])
-    floor = lambda a, b: max(a[4], b[4], 1e-9)
-    near = abs(pick[3] - mb[3]) <= floor(pick, mb)
-    strict = pick[0] == mb[0] and not tie and \
-        all(o[3] - mb[3] > floor(o, mb) for o in opts if o[0] != mb[0])
-    rank_best = [o[0] for o in order].index(mb[0]) + 1
-    gap = next(o[2] for o in opts if o[0] == mb[0]) - order[0][2]
-    return {"label": menu["label"], "family": menu["family"], "problem": menu["problem"],
-            "solution": menu["solution"], "file": menu["file"],
-            "requirement": menu["requirement"], "inadmissible": inadmissible,
-            "options": [{"id": o[0], "mid": o[1].r["mid"] if o[1] else None,
-                         "pred_pct": round(o[2], 3), "meas_pct": round(o[3], 3),
-                         "floor_pct": round(o[4], 3)} for o in opts],
-            "graph_pick": pick[0], "graph_ties_with_pick": tie, "measured_best": mb[0],
-            "outcome": "strict" if strict else ("near" if near else "miss"),
-            "measured_best_rank_in_graph_order": rank_best,
-            "measured_best_pred_gap_pp": round(gap, 3),
-            "band_pp": None if band is None else round(band, 3),
-            "measured_best_within_band_of_top": (band is not None and gap <= band),
-            "pick_measured_recovery_vs_keep_pct": round(gc.ratio_pct(pick[3], keep[3]), 3)}
+    rows_m = [o[1] for o in opts if o[1] is not None]
+    out = {"label": menu["label"], "family": menu["family"], "problem": menu["problem"],
+           "solution": menu["solution"], "file": menu["file"],
+           "requirement": menu["requirement"], "inadmissible": inadmissible,
+           "keep_edit_id": t.r["edit_id"] if t is not None else "incumbent",
+           "null_failed": any("null_failed" in str(x.r.get("tags", "")) for x in rows_m),
+           "options": [{"id": o[0], "mid": o[1].r["mid"] if o[1] else None,
+                        "pred_pct": round(o[2], 3), "meas_pct": round(o[3], 3),
+                        "floor_pct": round(o[4], 3)} for o in opts]}
+    out.update(_decide(opts, band))
+    base_id = INCREMENT_BASE.get(menu["family"])
+    base = next((o for o in opts if o[0] == base_id), None)
+    if base is not None and len(opts) > 2:
+        sub = [("keep", base[1], 0.0, 0.0, base[4])] + \
+            [(o[0], o[1], gc.ratio_pct(o[2], base[2]), gc.ratio_pct(o[3], base[3]),
+              max(o[4], base[4])) for o in opts[1:] if o[0] != base_id]
+        d = _decide(sub, band)
+        d["trigger"] = base_id
+        d["options"] = [{"id": o[0] if o[0] != "keep" else base_id, "pred_pct": round(o[2], 3),
+                         "meas_pct": round(o[3], 3), "floor_pct": round(o[4], 3)}
+                        for o in sub]
+        out["vs_trigger"] = d
+    return out
 
 
-def propose(menu, k, arm):
+NO_PREPACK = ("WORKSPACE",)            # the contracts offered when weights are not prepacked
+
+
+def propose(menu, k, arm, available=("PREPACKED_WEIGHTS", "WORKSPACE")):
     """Open menu: what the graph proposes on its own for this problem (pattern_lookup with the
-    fold's constants; measured recoveries stored in the patterns are never read)."""
+    fold's constants; measured recoveries stored in the patterns are never read).  A proposal
+    that matches the family's patterns is a FAMILY TAG, not evidence that the measured best
+    action was proposed (Codex 08:59): the exact compensation and its price are reported."""
     fam = menu["family"]
     x = menu["trigger"] or next(iter(menu["cands"].values()))
     base = dict(gi.row_cell(x.r))
@@ -499,12 +560,13 @@ def propose(menu, k, arm):
     else:
         trig, req, key = "", "none", "streamk+ws"
     try:
-        pats = gc.pattern_lookup(base, trig, req, k, base_us=bu, threshold_pp=DECIDE_PP)
+        pats = gc.pattern_lookup(base, trig, req, k, base_us=bu, threshold_pp=DECIDE_PP,
+                                 available=available)
     except Exception as ex:
         return {"trigger": trig, "error": f"{type(ex).__name__}: {ex}"}
     prop = [p for p in pats if p["proposable"]]
     match = MATCHING.get(key, set())
-    return {"trigger": trig, "requirement": req,
+    return {"trigger": trig, "requirement": req, "available": list(available),
             "proposed": prop[0]["pattern"] if prop else None,
             "proposed_compensation": prop[0]["compensation"] if prop else None,
             "pred_recovery_pp": (round(prop[0]["pred_recovery_pp"], 3) if prop else None),
@@ -514,7 +576,7 @@ def propose(menu, k, arm):
             "considered": [{"pattern": p["pattern"], "compensation": p["compensation"],
                             "proposable": p["proposable"],
                             "not_applicable": p.get("not_applicable"),
-                            "handoff_guard_qualified": p.get("handoff_guard_qualified"),
+                            "handoff_guard_shape_match": p.get("handoff_guard_shape_match"),
                             "same_final_action_as": p.get("same_final_action_as"),
                             "pred_recovery_pp": (None if p["pred_recovery_pp"] is None
                                                  else round(p["pred_recovery_pp"], 3))}
@@ -522,20 +584,54 @@ def propose(menu, k, arm):
 
 
 def summarize_success(scored):
+    """Counts per family.  Menus tagged null_failed are counted but get NO credit: their
+    outcomes are reported under null_failed_* (Codex 08:59).  Ranking (rank gap within band)
+    and pricing (price error within band / floor) are separate counters."""
     out = collections.defaultdict(collections.Counter)
     for s in scored:
         c = out[s["family"]]
         c["menus"] += 1
+        if s.get("null_failed"):
+            c["null_failed_menus"] += 1
+            c[f"null_failed_{s['outcome']}"] += 1
+            continue
+        c["credited_menus"] += 1
         c[s["outcome"]] += 1
         c["graph_tie_at_pick"] += int(bool(s["graph_ties_with_pick"]))
         c["best_ranked_first"] += int(s["measured_best_rank_in_graph_order"] == 1)
-        c["best_within_band_of_top"] += int(s["measured_best_within_band_of_top"])
+        c["best_rank_gap_within_band"] += int(s["measured_best_rank_gap_within_band"])
+        c["all_options_within_band_of_top"] += int(s["all_options_within_band_of_top"])
+        c["best_ranked_first_but_top_tied"] += int(
+            s["measured_best_rank_in_graph_order"] == 1 and s["top_tied_within_0p05"])
+        c["best_price_within_band"] += int(bool(s["best_price_within_band"]))
+        c["best_price_within_floor"] += int(bool(s["best_price_within_floor"]))
+        c["pick_price_within_band"] += int(bool(s["pick_price_within_band"]))
+        c["pick_price_within_floor"] += int(bool(s["pick_price_within_floor"]))
         c["pick_is_keep"] += int(s["graph_pick"] == "keep")
         c["measured_best_is_keep"] += int(s["measured_best"] == "keep")
-        pr = s.get("proposal") or {}
-        c["open_menu_proposed_any"] += int(bool(pr.get("proposed")))
-        c["open_menu_matching_proposed"] += int(bool(pr.get("matching_proposed")))
-        c["open_menu_matching_proposable"] += int(bool(pr.get("matching_proposable")))
+        if s["outcome"] == "strict":
+            c["strict_keep"] += int(s["graph_pick"] == "keep")
+            c["strict_action"] += int(s["graph_pick"] != "keep")
+        inc = s.get("pick_increment_vs_keep")
+        if inc:
+            c["pick_action_measured"] += 1
+            c["pick_increment_within_floor"] += int(inc["within_floor"])
+            c["pick_arm_and_increment_within_floor"] += int(
+                inc["within_floor"] and bool(s["pick_price_within_floor"]))
+        vt = s.get("vs_trigger")
+        if vt:
+            c["vs_trigger_menus"] += 1
+            c[f"vs_trigger_{vt['outcome']}"] += 1
+            c["vs_trigger_best_price_within_floor"] += int(bool(vt["best_price_within_floor"]))
+            c["vs_trigger_best_price_within_band"] += int(bool(vt["best_price_within_band"]))
+        for key in ("proposal", "proposal_no_prepack"):
+            pr = s.get(key)
+            if pr is None:
+                continue
+            tag = "open_menu" if key == "proposal" else "open_menu_no_prepack"
+            c[f"{tag}_proposed_any"] += int(bool(pr.get("proposed")))
+            c[f"{tag}_matching_proposed"] += int(bool(pr.get("matching_proposed")))
+            c[f"{tag}_matching_proposable"] += int(bool(pr.get("matching_proposable")))
         c["contaminated"] += int(bool(s.get("contaminated")))
     return {f: dict(c) for f, c in out.items()}
 
@@ -623,6 +719,8 @@ def main():
                 s["arm"], s["fold"] = arm, f["fold"]
                 s["contaminated"] = leak
                 s["proposal"] = propose(menu, ks[arm], arm)
+                if menu["family"] in ("column_mode", "option_b", "col_stagger_cap"):
+                    s["proposal_no_prepack"] = propose(menu, ks[arm], arm, NO_PREPACK)
                 success["menus"].append(s)
         for arm in ARMS:
             success["by_family"][arm] = summarize_success(
@@ -652,7 +750,7 @@ def main():
 
 def identification(rows, k, arm):
     """Which training rows and problems expose each fitted constant (local sensitivity)."""
-    tr = [x for x in rows if x.ok and x.case not in NO_TRAIN]
+    tr = [x for x in rows if trainable(x)]
     base = [predict_row(x, k, arm) for x in tr]
     out = {}
     for n in sorted({c for c in CASE_CONSTANTS}):

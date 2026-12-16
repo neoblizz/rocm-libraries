@@ -57,8 +57,8 @@ PATTERNS = [
             "regime": {"memory_bound": "rho > rho0", "tiles0": ">= 2",
                        "requirement": "column uniformity only (rows may differ)"}},
         "costs": {"device_instructions_added": 0, "workspace_bytes": 0, "extra_launches": 0,
-                  "numerics": "column-only uniform summation order; rows of one column agree, "
-                              "rows of different tiles may not"},
+                  "numerics": "column-only uniform summation order: identical input columns "
+                              "give identical output columns; identical rows need not"},
         "evidence": [("uso_col_uso1", "uso_col_col", "pt/uso-column-mode heuristic run"),
                      ("uso1", "uso2_col", "pt/uso-fp8-r2 column-mode run"),
                      ("ucp_ON", "ucp_COL", "pt/uso-col-parity in-process run")],
@@ -86,8 +86,10 @@ PATTERNS = [
             "regime": {"memory_bound": "rho > rho0", "tiles0": ">= 2",
                        "contract": "weights packed once (PREPACKED_WEIGHTS)"}},
         "costs": {"contract": "PREPACKED_WEIGHTS",
-                  "per_call_pack": "+60.6..+185.3% vs stagger on (remap_strip_percall; "
-                                   "rejected)", "workspace_bytes": 0, "extra_launches": 0,
+                  "per_call_pack": "PROXY only: +60.6..+185.3% vs stagger on was measured for "
+                                   "StripA + per-call pack (+A), not PanelPitchA "
+                                   "(notes/codex-remap-r2.md:648-662); rejected",
+                  "workspace_bytes": 0, "extra_launches": 0,
                   "numerics": "unchanged summation order (USO=1 kept)"},
         "evidence": [("remap_strip_off", "remap_strip_panel", "codex-remap strip round"),
                      ("remap_r2_off", "remap_r2_panel", "codex-remap r2 round"),
@@ -145,9 +147,9 @@ PATTERNS = [
         "expected_recovery": {
             "sign": "- for small g on skinny memory-bound shapes; + once the partials traffic "
                     "and the extra launch exceed the camping gain",
-            "magnitude": "graph path: split starts -> K_START_SPREAD (S_split) -> CHANNEL_CAMPING"
-                         " minus REDUCTION_TRAFFIC(2 g M N acc_bpe / BW) + EXTRA_LAUNCH + "
-                         "SPLIT_OVERHEAD",
+            "magnitude": "graph path: split starts -> K_START_SPREAD (S_split) -> "
+                         "CHANNEL_CAMPING (gain), plus the positive costs REDUCTION_TRAFFIC"
+                         "(2 g M N acc_bpe / BW) + EXTRA_LAUNCH + SPLIT_OVERHEAD (log_cost)",
             "regime": {"memory_bound": "rho > rho0", "tokens": "small N (decode)",
                        "contract": "WORKSPACE for g partial tiles"}},
         "costs": {"workspace_bytes": "g x M x N x 4", "extra_launches": 1,
@@ -187,9 +189,14 @@ PATTERNS = [
                      "(tip 6a55be3ebd7, handoff/col-band-cap.md)",
             "word": "02200001 -> 02020001 (StaggerU 32 -> 2)",
             "edit": "set(StaggerU=2)",
-            "predicates": {"arch_in": ["gfx1201"], "dtype_in": ["f16"], "N_in": [512],
-                           "batch_eq": 1, "GSU_eq": 1, "MT_eq": [128, 256],
+            "predicates": {"arch_in": ["gfx1201"], "dtype_in": ["f16"], "dtypeB_same": True,
+                           "trans_eq": ["T", "N"], "N_in": [512], "batch_eq": 1, "GSU_eq": 1,
+                           "MT_eq": [128, 256], "DU_eq": 32, "WGM_eq": 8,
+                           "single_problem": True,
                            "MK_in": [[14336, 4096], [8192, 8192], [28672, 8192]]},
+            "unverified": ["solution UID 366143595390346780 (the cell carries an index only)",
+                           "beta zero", "no bias / fused epilogue", "dense leading dimensions",
+                           "default controls (no explicit StaggerU / mapping overrides)"],
             "note": "exact UID 366143595390346780 (index 10555), dense half TN, beta zero, "
                     "default controls, no fused epilogue; the cell carries no UID, so the "
                     "guard is checked as MT 128x256 + the three qualified (M, K) pins"},
@@ -242,19 +249,24 @@ PATTERNS = [
                                       "perf:SHARED_OPERAND_REUSE->TIME",
                                       "perf:CHANNEL_CAMPING->TIME"]},
         "needs": [],
-        "applicability": {"single_problem": True, "GSU_eq": 1, "TPS_ne": "SK",
+        "applicability": {"single_problem": True, "batch_eq": 1, "GSU_eq": 1, "TPS_ne": "SK",
                           "K_mod_DU_eq": 0,
                           "note": "E1 guard S_ship >= 2 and ceil_pow2(S_ship) < S_col is "
                                   "graph_core.e1_start_count (binds $E1_SU, fails closed); one "
                                   "summation index and no fused A2A are not visible in a cell "
                                   "(assumed)"},
         "handoff_guard": {
-            "patch": "29e8fa4d23b, f827c2749b4 on pt/handoff-uso2-start-count (tip "
-                     "4280dfdf3f8); E1g single-problem limit de541ef3806",
-            "predicates": {"arch_in": ["gfx1201"], "single_problem": True, "GSU_eq": 1,
+            "patch": "pt/handoff-uso2-start-count at 423a131c1c6 "
+                     "(handoff/uso2-start-count.md; grouped fix/test 125838c1b7b, af099456dec; "
+                     "earlier 29e8fa4d23b, f827c2749b4); E1g single-problem limit de541ef3806",
+            "predicates": {"single_problem": True, "batch_eq": 1, "GSU_eq": 1,
                            "TPS_ne": "SK", "K_mod_DU_eq": 0},
-            "note": "a global host rule on gfx1201 single-problem launches; grouped launches "
-                    "keep the merged re-aim (shared_node_rule)"},
+            "unverified": ["no fused A2A", "one summation index", "not persistent",
+                           "default controls (no explicit StaggerU override)"],
+            "note": "the host rule (423a131c1c6:ContractionSolution.cpp:1734-1765) applies "
+                    "across arch, but the evidence is gfx1201 only; <= 8 clamp steps; an ABI "
+                    "change; grouped launches keep the merged re-aim (shared_node_rule; grouped "
+                    "fix/test 125838c1b7b, af099456dec) (Codex 09:05)"},
         "shared_node_rule": "when a per-problem derivation edge (K_START_SPREAD(shipped) -> "
                             "StaggerU) targets a node a grouped launch shares, drop the edge in "
                             "that regime and keep the unlowered value (de541ef3806 "
@@ -269,7 +281,7 @@ PATTERNS = [
                   "host": "one calculateGrid and a <= 7-step clamp loop per launch",
                   "numerics": "column-only uniform"},
         "evidence": [("ucp_COL", "ucp_E1", "pt/uso-col-parity in-process (E1 vs COL); the "
-                      "paired E1/COL is used where the row carries it", "e1_vs_col")],
+                      "direct E1/COL ratio is used where the row carries it", "e1_vs_col")],
         "limits": ["single problems only: the grouped latency bound in de541ef3806 "
                    "graph/patterns/uso2-keep-start-count.json:111 is an untested hypothesis, "
                    "not a timing guarantee (codex-review-2 08:25)",
@@ -277,12 +289,14 @@ PATTERNS = [
                    "+11.77 pp vs the measured E1/COL -9.918% (codex-review-2 08:25)",
                    "R2 round 77 grouped-GEMM counterexample"],
         "handoff": {"status": "handoff branch, not in develop",
-                    "commits": ["29e8fa4d23b", "f827c2749b4"],
+                    "commits": ["423a131c1c6", "125838c1b7b", "af099456dec", "29e8fa4d23b",
+                                "f827c2749b4"],
                     "patch_series": ["pt/handoff-uso2-start-count"],
-                    "note": ["uso2-start-count.md (on pt/uso-col-parity only)"],
+                    "note": ["423a131c1c6:handoff/uso2-start-count.md"],
                     "conflicts": "423a131c1c6 and 6a55be3ebd7 conflict at "
                                  "ContractionSolution.cpp:1607 (see graph-core-col-band-cap)",
-                    "gaps": ["the note and the pattern are only on pt/uso-col-parity"]},
+                    "gaps": ["the recovery pattern is only on pt/uso-col-parity",
+                             "gfx1201 evidence only, though the host rule applies across arch"]},
         "derived_from": ["pt/uso-col-parity de541ef3806 "
                          "graph/patterns/uso2-keep-start-count.json (recovery-pattern/1)"],
     },
@@ -309,7 +323,13 @@ PATTERNS = [
                          "segs - work + sk_fixed_us)/T_base",
             "regime": {"fill": "partial last wave", "kernel_time": "long enough that the "
                        "persistent fixed cost is small"}},
-        "costs": {"workspace_bytes": "partials per split tile (2 x MT0 x MT1 x ws_bpe)",
+        "costs": {"workspace_bytes": "allocation follows the host's partialTileSize(grid) and "
+                                     "path (static, parallel GSU and dynamic differ; "
+                                     "ContractionSolution.cpp:6793-6799,7973), e.g. one tile on "
+                                     "304 workers allocates 9961472 B "
+                                     "(data/feature_enable_p2_measured_gfx942.csv:45); the model's "
+                                     "2 x MT0 x MT1 x ws_bpe per inside boundary is TRAFFIC, not "
+                                     "allocation (Codex 09:05)",
                   "extra_launches": 0,
                   "numerics": "split tiles reduce in a different order; not row/column uniform"},
         "evidence": [(None, "sk_sk3", "feature-enable P2 static Stream-K vs incumbent")],
@@ -390,6 +410,11 @@ PATTERNS = [
 ]
 
 
+DIRECT_BASIS = {"e1_vs_col": "direct E1/COL ratio: the median of 9x9 cross-library ratios "
+                             "(dd1c03e7ec3:tools/uso_col_parity.py:932), NOT nine rep-matched "
+                             "pairs (those are at :983-995) (Codex 09:05)"}
+
+
 def fnum(x):
     try:
         return float(x)
@@ -437,17 +462,17 @@ def evidence(rows, spec):
                               "compensation_mid": c["mid"],
                               "trigger_vs_base_pct": mt, "compensation_vs_base_pct": mc,
                               "derived_vs_trigger_pct": round(rec, 3),
-                              "paired_vs_trigger_pct": paired,
+                              "paired_vs_trigger_pct": paired,   # direct ratio (see basis)
                               "recovery_vs_trigger_pct": round(paired if paired is not None
                                                                else rec, 3),
-                              "recovery_basis": ("paired (" + paired_tag + ")"
+                              "recovery_basis": (DIRECT_BASIS.get(paired_tag, paired_tag)
                                                  if paired is not None else
                                                  "derived: ratio of two deltas vs a shared "
                                                  "base (not a paired measurement)"),
                               "floor_pct": round(max(nt, nc), 3)})
         recs = [p["recovery_vs_trigger_pct"] for p in pairs]
         out.append({"trigger": trig, "compensation": comp, "label": label, "n": len(pairs),
-                    "n_paired": sum(1 for p in pairs if p["paired_vs_trigger_pct"] is not None),
+                    "n_direct": sum(1 for p in pairs if p["paired_vs_trigger_pct"] is not None),
                     "median_recovery_vs_trigger_pct": (round(statistics.median(recs), 3)
                                                        if recs else None),
                     "range_pct": [min(recs), max(recs)] if recs else None,

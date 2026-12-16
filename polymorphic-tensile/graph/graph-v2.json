@@ -2428,6 +2428,14 @@
    "type": "substitution",
    "duty": "TAIL_WAVE_FILL",
    "edit": "add_node(StreamK)",
+   "proposal": {
+    "ops": "add_node(StreamK)",
+    "replaces_trigger": false,
+    "needs": [
+     "WORKSPACE"
+    ],
+    "why": "Stream-K supplies the tail fill a removed split supplied"
+   },
    "regime": {
     "r_ratio_gt": 1.0
    },

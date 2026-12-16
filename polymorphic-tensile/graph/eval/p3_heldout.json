@@ -9,6 +9,31 @@
   "data/feature_enable_p3_measured_gfx950.csv": "e5e9251e4230abe3a203d57f431f52d79b59bb01ea87c21b5b63be4ef533f304",
   "data/feature_enable_p3_frozen_gfx950.csv": "8ac957414a88f084bb64d50b1ef9480145f488ff829d8dc29648a4b0c5499a16"
  },
+ "trusted_snapshot": {
+  "rule": "working bytes == bytes at the pinned commit == pin (tables also == graph/measurements.sources.json); the frozen record is touched only by the freeze commit; enforced before scoring",
+  "pins": {
+   "graph/edits/graph-core-p3-frozen.json": {
+    "commit": "880050e8a71",
+    "sha256": "6b3f88e1293e75a8db6192a0b83ebe207a0f00dbabf9c2afa6739c947bb97f40"
+   },
+   "data/feature_enable_p3_frozen_gfx942.csv": {
+    "commit": "8f4c2e40182",
+    "sha256": "1b196af47b2c7886d39a9fbf9272b2e2a40937d3f4d1064fd166395ddeb40026"
+   },
+   "data/feature_enable_p3_frozen_gfx950.csv": {
+    "commit": "8f4c2e40182",
+    "sha256": "8ac957414a88f084bb64d50b1ef9480145f488ff829d8dc29648a4b0c5499a16"
+   },
+   "data/feature_enable_p3_measured_gfx942.csv": {
+    "commit": "8f4c2e40182",
+    "sha256": "415b1699714a64db834e9005040b2488749eed4a2496e471a0b3dbe10cbd6db1"
+   },
+   "data/feature_enable_p3_measured_gfx950.csv": {
+    "commit": "8f4c2e40182",
+    "sha256": "e5e9251e4230abe3a203d57f431f52d79b59bb01ea87c21b5b63be4ef533f304"
+   }
+  }
+ },
  "decision_rule": "point-prediction enable iff pred < -1 pp (not a guard enable)",
  "absent": [
   "gfx942:20:sk3",

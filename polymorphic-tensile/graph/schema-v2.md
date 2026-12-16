@@ -49,7 +49,7 @@ Every node has `id` (stable and unique; the build rejects duplicates), `kind`, `
 | `derived_runtime` | 2 | quantities the device or host derives from others | SU_eff (device clamp), CONCURRENCY_WINDOW |
 | `feature` | 10 | nodes an edit may add or remove, plus the Stream-K dynamic queue mode | USO, StripA, PanelPitchA, PanelPitchB, SummationSplit, StreamK, StreamKDynamicQueue, WorkQueueStealing, KRing, KernelSubstitution |
 | `contract` | 2 | caller obligations a compensation may need | PREPACKED_WEIGHTS, WORKSPACE |
-| `correctness` | 3 | uniformity clauses | ROW_UNIFORM, COL_UNIFORM, RUN_TO_RUN |
+| `correctness` | 3 | uniformity clauses | ROW_UNIFORM, COL_UNIFORM, RUN_TO_RUN (see below) |
 | `gate_clause` | 5 | host refusals of USO | GATE_ATOMIC_GSU, GATE_STREAMK, GATE_PACKED_INDEX, GATE_MX, GATE_HANDWRITTEN |
 | `mechanism` | 26 | performance mechanisms on the path to TIME | K_START_SPREAD, CHANNEL_CAMPING, SHARED_OPERAND_REUSE, TAIL_WAVE_FILL, PERSISTENT_TILE_OVERHEAD, ... |
 | `regime` | 14 | regime variables | tokens, N_out, Ksize, dtype_bpe, rho, occupancy, tiles0, tiles1, ... |
@@ -95,6 +95,9 @@ A `substitution` edge also carries:
   "params": {"g": [2, 4, 8, 16]}, "unpriced": bool}`;
 - `cost` and `admissible`. `admissible: false` keeps KernelSubstitution as a baseline only.
 
+Every performance substitution edge carries a proposal. `sub:StreamK~GlobalSplitU` proposes
+`add_node(StreamK)` and needs `WORKSPACE` (codex-review-2 09:09).
+
 ## Edit algebra (`tools/graph_core.py`)
 
 An edit is a `;`-separated list of operations.
@@ -134,7 +137,30 @@ from it. `cell["_req"]` keeps the requested values of every field a clamp writes
 - removing a feature restores what its clamps overwrote.
 
 **Requires to a fixed point.** `requires` edges are applied until nothing changes: stealing
-implies StreamK with `WA=queue`.
+implies StreamK with `WA=queue`. The edge `req:WorkQueueStealing->StreamK` is read from the
+supplied graph. With it cut, the closure cannot supply Stream-K or the queue, so
+`add_node(WorkQueueStealing)` is refused on a data-parallel or static Stream-K cell. It is kept
+only on a cell that is already a queue Stream-K cell. `remove_node(StreamK)` clears `WA`, the
+grid and the parts, so a later bare `add_node(StreamK)` starts from `WA=static` again. These
+changes answer codex-review-2 09:20 and 09:21.
+
+**Uniformity.** `correctness(cell)` separates the structural start invariance
+(`START_ROW_INVARIANT`, `START_COL_INVARIANT`) from validated uniformity, following
+codex-review-2 09:16:
+
+- `ACCUMULATION` is one of four values:
+  - `single`: GSU 1;
+  - `deterministic`: GA 2, 3 or 4, or the Stream-K partials buffer;
+  - `atomic`: GA 0 or 1 with GSU > 1;
+  - `unresolved`: GSU is not a positive integer (for example -1, auto), or GA is absent or
+    unknown while GSU > 1.
+- `RUN_TO_RUN` holds only for `single` or `deterministic`.
+- `ROW_UNIFORM` and `COL_UNIFORM` hold only when the start is invariant AND `RUN_TO_RUN`
+  holds.
+
+An unresolved accumulation fails closed. The USO gate refuses it, as it refuses atomic.
+Column uniformity means that identical input columns give identical output columns. Row
+uniformity is the same statement for rows. Neither means "the rows of one column agree".
 
 **Override validity.** A host-observed `SU_eff_override` applies only at the
 `(SU, shift, K, DepthU, GSU, PGR)` signature where it was observed (`SU_eff_at`).
@@ -148,6 +174,21 @@ compiled projection of the graph. Cutting an upstream perf edge such as
 
 **Prediction.** `predict(base_cell, ops)` returns the delta and the mechanism paths it went
 through.
+
+**Edits that start from a Stream-K cell** (`_sk_transition`, codex-review-2 09:18–09:21):
+
+- **Probe-only change** (adding or removing stealing at the same work assignment and
+  geometry). With the base configuration's time given, the change is anchored on that time.
+- **Every other transition**, which also covers every unanchored change:
+  - adding stealing to a static grid, which implies WA static -> queue;
+  - changing the grid or parts;
+  - removing Stream-K.
+
+  These are priced as the composition `(1 + edited/A)/(1 + base/A) - 1` of the two Stream-K
+  prices against the data-parallel incumbent A. Both prices use the SAME term mask, so
+  `S/Q == (1 + S/A)/(1 + Q/A) - 1` holds under every cut.
+- **Refusals.** An anchored non-probe transition is refused (`delta_pct: None` plus `error`)
+  rather than priced at a silent 0. So is a composition in which either side clips at -99%.
 
 **Compensation.** `compensate()` ranks substitution proposals for a trigger, with the trigger
 itself ("keep") as a candidate.
@@ -211,8 +252,24 @@ Lookup rules:
   Unknown predicate keys fail closed.
 - **Three separate answers** (codex-review-2 08:25):
   - the **structural** proposal, from the graph's price;
-  - `handoff_guard_qualified`: whether the host patch would fire on this cell;
+  - `handoff_guard_shape_match`: a PARTIAL SHAPE MATCH, never a claim that the host patch
+    fires. It holds when the guard's shape clauses and the pattern's own applicability all
+    hold on the cell (Codex 09:05, codex-review-2 09:09). Host-identity clauses the cell
+    cannot carry, such as the solution UID, beta, bias, leading dimensions and explicit
+    overrides, are listed in `handoff_guard_unverified`. Derived variables (`$E1_SU`) are always
+    computed and never read from cell metadata.
   - `measured_support`: same-problem measured pairs, reported only.
+- **Candidate-local failures.** A compensation that contradicts the trigger, such as stealing
+  under an explicit `WA=static`, is recorded as a refusal on that pattern. It does not abort
+  the lookup (codex-review-2 09:23).
+- **Trigger distinction.** `pattern_lookup` matches the TRIGGER EDIT as written:
+  `add_node(USO,mode=1)` matches the USO1 patterns, while `remove_node(StaggerU)` matches none of
+  them. `compensate` instead works from the trigger's EFFECT, the duties lost and added, so it
+  serves both spellings (Codex 09:05).
+- **Sign conventions.** `pred_recovery_ratio_pct` and `pred_recovery_pp` are positive when the
+  compensation is FASTER than the trigger. The stored `recovery_vs_trigger_pct` and
+  `median_recovery_vs_trigger_pct` are time ratios minus one, so they are NEGATIVE when faster
+  (Codex 09:05).
 - **One action per final word.** Proposals with the same `final_action` (SU_eff, shift,
   mapping and feature state) are one action, and later ones carry `same_final_action_as`.
   Handoff actions are deduplicated the same way (`handoff_same_final_action_as`).
@@ -271,6 +328,30 @@ still resolve.
 | Treatment variation | paired SD of the edit's own block deltas | no |
 | None | no recorded noise | no |
 
+**Quality tags.** A row tagged `null_failed` comes from a run whose null arm failed parity
+(the q128 R2 and strip rounds). It is scored as a test row and reported, but it never enters
+a fit or a band (`graph_core_eval.trainable`, codex-review-2 09:15). A menu containing such a
+row gets no success credit.
+
+**Evidence binding.** `graph/measurements.sources.json` pins the sha256 of every byte the
+ingest reads, including the two remap CPU gate sidecars. The ingest fails closed in three
+cases:
+
+- a pinned byte changes;
+- a source is new or missing;
+- the manifest is absent or empty (codex-review-2 09:27).
+
+Only `--repin` accepts any of these.
+
+Each remap bench row's `gate` must equal `sha256(json.dumps(record, sort_keys=True))[:20]` of
+its case's gate record. Every scored USO arm must also meet three conditions:
+
+- it runs `uso=1`;
+- it runs on the `on` arm's kernel (same UID and scoped index);
+- it passes bitwise, with all four mismatch counts zero.
+
+Otherwise the row is ingested invalid (`remap_gate_faults`).
+
 ## Changelog
 
 - **graph-v2/1** (a5dd3377f7b): the overlay, the edit algebra, the delta model and
@@ -301,3 +382,15 @@ still resolve.
     - final-action deduplication;
     - native adapters `graph-core-col-band-cap` and `graph-core-uso2-keep-start-count`,
       which replace `graph-core-uso2-stagger-cap`.
+  - Content additions after the 08:59–09:29 reviews:
+    - `handoff_guard_qualified` is renamed `handoff_guard_shape_match`, and
+      `handoff_guard_unverified` is added;
+    - derived variables cannot be overridden by a cell;
+    - candidate-local lookup failures;
+    - the accumulation-aware uniformity clauses (`ACCUMULATION`, `START_*_INVARIANT`), with
+      the USO gate failing closed on an unresolved accumulation;
+    - the live `req:WorkQueueStealing->StreamK` edge;
+    - `remove_node(StreamK)` clears WA;
+    - Stream-K transitions from a Stream-K base are composed under one mask, and anchored
+      reverse transitions are refused;
+    - the `sub:StreamK~GlobalSplitU` proposal.

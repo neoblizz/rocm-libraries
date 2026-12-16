@@ -53,7 +53,7 @@
    "compensation": "v2_su0_pick1",
    "label": "graph-edit V2 pick 1",
    "n": 7,
-   "n_paired": 0,
+   "n_direct": 0,
    "median_recovery_vs_trigger_pct": 0.374,
    "range_pct": [
     -11.573,
@@ -167,7 +167,7 @@
    "compensation": "v2_su0_pick2",
    "label": "graph-edit V2 pick 2",
    "n": 7,
-   "n_paired": 0,
+   "n_direct": 0,
    "median_recovery_vs_trigger_pct": -22.15,
    "range_pct": [
     -25.279,
@@ -281,7 +281,7 @@
    "compensation": "v2_su0_pick3",
    "label": "graph-edit V2 pick 3",
    "n": 6,
-   "n_paired": 0,
+   "n_direct": 0,
    "median_recovery_vs_trigger_pct": -17.638,
    "range_pct": [
     -26.54,
