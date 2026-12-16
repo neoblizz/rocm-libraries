@@ -203,3 +203,15 @@ smoke test of one cell (`id-f16-5120x16x5120`, rep 0), which is re-measured like
   cells (`id-f16-3072x{16,128,224,448}x8192`) are removed from every ID statistic
   (`data/graph_mag_idset_amendments.csv`); they are still timed, and their files are not parsed.
   The ID set used below is 104 cells on 72 problems.
+
+### 1.10 Declared secondary analyses (added after 1.1-1.8, before any timing file was parsed)
+
+- **Kernel overlap (codex-review-3 R2).** Problem-disjoint is not kernel-disjoint: an ID cell can
+  run the same incumbent kernel as evaluated cells. Report, for the retained ID cells, which
+  incumbents (solution index; macro key = dtype, MT0, MT1, DU) also serve gfx1201 evaluation
+  rows, and score the held-out arms additionally on the evaluation rows whose macro key matches
+  NO retained ID incumbent (kernel-disjoint subset), against zero on the same rows. The primary
+  scores of 1.7 stay primary; this subset is a transfer check, not a selection.
+- **Identical support (codex-review-3 R4, scoring).** Every comparison with zero uses the same
+  rows (and, problem-weighted, the same problems) for both; the abstaining arm is reported on
+  all rows (abstentions scored 0) and on its priced subset against zero on that subset.
