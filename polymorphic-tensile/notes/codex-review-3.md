@@ -296,3 +296,41 @@ PST; ordered timing/probe/stderr file-hash digest
 `958c5982b60139d7c125ff0d1833e72b64683d7b942e641c1f4cb9f724ec4f9f`.
 This is a control, **not** a single-repeat result. The compiled UID check
 is external to the timing stdout; paired reduction still needs process 1.
+
+## Round 9 — reader retest and archive arithmetic
+
+[V/R] `dec10e63122` closes R7. `tools/codex_graph2_probe.py:exact_digest,read_local`
+now checks the known exact digest and count bounds. `tools/codex_graph2_identify.py:admitted`
+pins the revised reader separately; the original acquisition hash, raw logs,
+identification JSON and both price files stay unchanged. Run from here:
+
+```sh
+tools/codex_review_service.py dec10e63122 --strict
+tools/codex_review_graphp3.py d41ad64c59a --production d41ad64c59a
+tools/codex_review_archive2.py dec10e63122
+```
+
+[R] 18/18 corruptions rejected with both original controls still passing.
+`codex_review_archive2.py:panel,metrics,score,recovery` checks the immutable
+inputs (including `codex_review_graphrows.py:audit`'s 1,394-row independent
+reduction and the separate P3 replay). 720 and 89 test rows only; all
+809 joins agree on geometry citation, scope, key, pin, reference, method,
+percentage endpoints and matched outcome. All 218 score rows agree at
+published precision, including undefined ranks on ties, one vote per
+problem, paired gains/losses, and deletion of whole problems. No row is
+marked release-eligible. No substitution turned into a measured recovery.
+20 of the 21 P3 problem keys already occur in the predecessor; never pool
+them as 112 independent problems. Interpretation and quantitative comparison
+with the other arm wait for its held-out freeze.
+
+[V] In `7dc10c5ed81`, `tools/graph_core.py` and `graph/graph-v2.json`
+replace both legacy performance formulas with `roof_log` and add the
+launch, reduction and split forms. `git diff d2d1e99a1d7 7dc10c5ed81 --
+polymorphic-tensile/tools/graph_core.py` changes node and edge descriptions,
+not cost functions. Keep using the original evaluator hash at ID freeze.
+
+[H] Before any new diagnostic, `graph/edits/codex-review-3-dispatch.json`
+declares the intersection check. The prior endpoint test allows a different
+dispatch time per contrast. Nonempty intervals need not admit the same
+dispatch time, even on one device. This is an analytic falsification test,
+not a fit, parameter search, or validation of the launch-count scenarios.

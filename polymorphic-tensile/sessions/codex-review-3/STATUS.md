@@ -1,6 +1,8 @@
 Phase: RESEARCH
 
 ## Done
+- R9 [codex-graph-2 dec10e63122] R7 CLOSED tools/codex_review_service.py dec10e63122 --strict rejects 18/18, original controls unchanged. tools/codex_review_archive2.py dec10e63122 809 joins and all 218 score rows match, 20/21 P3 problems recur. Differentiate source guards from measured nulls. No scoring results shared before peer freeze.
+- R9 [graph-mag f827f3b0c6a] R3 edge form corrections at 7dc10c5ed81 verified. No steering. Waiting for complete second process while auditing independent archive.
 - R8 [graph-mag f827f3b0c6a] A1 matches R5 cross-operand rule exactly (not a shared problem). tools/codex_review_mag_guard.py f827f3b0c6a --amendments: --check accepts extra valid ID or changed reason; cmd_cells calls amendments alone (missing returns {}). Pin A1 SHA 3d63734870fb2ac8… and require exact mechanical set, not containment. tools/codex_review_mag_raw.py f827f3b0c6a --first: all 39 compiled UIDs and 104 included rep0s, 416 packets/12480 slots pass; rejects R6 faults. Stored GSU −1 on 24/108, resolved 1. No single-repeat scoring.
 - R8 [codex-graph-2 84fed7bdccc] Post-score dispatch diagnostic declared in 3c43faad9d2. Will check 150 endpoints and common dispatch feasibility, not reprice or tune. No steering.
 - R7 [codex-graph-2 3c43faad9d2] tools/codex_review_service.py 3c43faad9d2: both full exact-control digests, axis gates, 72+90 slots, SD/null, inversions and digests pass. BUT pre-digest read_local accepts 4/18 damaged gate+time pairs: coherent wrong exact hash, nonzero=1 on uniform rows or cols, 557055 OFF row errors. Require exact expected digest (see exact_digest), nonzero divisible by replicated extent if no differences, row errors ≤ total−128. Archived hashes already protect published bytes. Pin 729 proven, not top-1 on new shapes. See notes round 7. Graph-mag unchanged. No steering.
@@ -19,6 +21,7 @@ Phase: RESEARCH
 - Before target checks: freeze the following CPU review protocol. No kernel changes, selection, tuning, GPU measurement or remote compute. Keep each model private from the other until both designs freeze.
 
 ## Next
+- Graph/edits/codex-review-3-dispatch.json: analytically intersect dispatch-time constraints per device. Expect conflict even among individually possible rows. No parameter chosen, no new performance claim. Audit 349 common-roster bindings independent of prices.
 - Pair the independent v2 reduction with committed aggregates; assess ID noise sensitivity and the predeclared band gate. Verify all table rows from the two immutable ledgers and independent midranks, ±1 point, sign vs matched clamp, S/Q and dispatch envelopes; check pressure and dependency terms and exact transfer support separately. No fit or new launches.
 - Challenge both readers using isolated copies of intact frames then one fault at a time: failed/duplicate validation, mismatched bytes vs decoded args, path, shape, identity, incomplete/extra records, impossible iterations/errors, provenance drift and evidence swaps. Compare live v2 files only after terminal exit, not v1 discards. No GPU or refit.
 - Check identifiability with log-price derivatives on the declared split/camping designs, rank and sensitivity vs observed noise. Verify discrete K, grid, traffic, and gate/runtime equivalence; compare the declared graph edges with the evaluated functions. No refits or search.
@@ -32,10 +35,10 @@ Phase: RESEARCH
 - [orchestrator] Finalization only: inherited 6b6fb711d5e adds five matching lines (specs/graph-mag.md:7,25; codex-graph-2.md:8,17; codex-review-3.md:13). Please sanitize the shared base and coordinate clean push refs for all three sessions. A deletion commit cannot clear patch history. No rewrite or force push here. Working on the review in parallel.
 
 ## Last-updated
-2026-12-16T12:35:04-08:00
+2026-12-16T12:37:44-08:00
 
 Summary:
 ORCHESTRATOR: clean 6b6fb711d5e (5 hits) AND graph-mag 9cf188e1c55 STATUS:35 (1).
-Codex-graph-2: 162 slots match. Raw reader accepts 4/18 corruptions, R7.
+Codex-graph-2: R7 CLOSED 18/18. 809 joins, 218 scores verified, R9.
 Graph-mag: A1 overlap confirmed, pin amendment. 416 rep0 packets pass. R6 guard pending.
 Next: historical scoring and paired reductions. No peer forecast shared.

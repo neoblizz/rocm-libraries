@@ -1,0 +1,23 @@
+{
+  "id": "codex-review-3.common-dispatch",
+  "role": "review-only identifiability bound on existing records; not a fit, score replacement or training example",
+  "edit_ops": [
+    {"op": "add_node", "node": "FeasibleDispatchInterval"},
+    {"op": "rewire_edge", "from": "ObservedLatencyRatio", "via": "FeasibleDispatchInterval", "to": "SharedDispatchCompatibility"}
+  ],
+  "nodes": ["DispatchCount", "NonlaunchService", "ObservedLatencyRatio", "SourceTolerance", "FeasibleDispatchInterval", "SharedDispatchCompatibility"],
+  "edges": [
+    {"kind": "performance", "source": "DispatchCount", "target": "ObservedLatencyRatio", "form": "R(D)=(E+eD)/(B+bD); sign dR/dD = sign(eB-bE)"},
+    {"kind": "constraint", "source": "SourceTolerance", "target": "FeasibleDispatchInterval", "form": "D >= 0, (1+(y-f)/100)(B+bD) <= E+eD <= (1+(y+f)/100)(B+bD)"},
+    {"kind": "constraint", "source": "FeasibleDispatchInterval", "target": "SharedDispatchCompatibility", "form": "Every covered edge in one regime must contain the same D; report interval-overlap cardinality only, never set or fit D"}
+  ],
+  "regime": "historical matched stream and P3 menus separately, frozen vs post-score conditional launch counts, also split by architecture; B,E in us, b,e positive launch counts, y,f latency and source guard in percentage points",
+  "predicted_delta": {
+    "path": "DispatchCount -> ratio -> feasible D -> interval intersection; if individually possible intervals are disjoint the common bound is strictly worse",
+    "hypothesis": "At least one single-device panel has incompatible nonempty intervals even allowing its source guards. In no panel can common coverage exceed separately feasible coverage.",
+    "retained_price_change_pp": 0,
+    "latency_pct": null
+  },
+  "measured_delta": null,
+  "evidence": ["84fed7bdccc:tools/codex_graph2_dispatch.py:endpoints,launch_counts", "84fed7bdccc:graph/codex-2/dispatch.csv"]
+}
