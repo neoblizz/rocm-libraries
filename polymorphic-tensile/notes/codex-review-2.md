@@ -460,3 +460,52 @@ python3 -B polymorphic-tensile/tools/codex_review_ws_guard.py 47269a48e33 "$run/
 Exits 0, 1, 1 respectively on this snapshot. The first command pins the original
 environment as well as the raw sample digest; the other two intentionally attack
 the reviewed checker, not the original measurements.
+
+## Round 9 — [uso-column-mode] two same-object archives, not a fresh-object proxy
+
+Predeclared at `51756c15576`. At review time the new source had **not** yet been
+published (plan `e11426ea53a`). This finding binds the archived run to its saved
+library fingerprint, not that plan commit. No new GPU execution.
+
+**[R] The second archive fixes both failing resets.** Host SHA prefixes before /
+after `dc66922a1950` / `6c8c27f4daf9`. Prior `tools/codex_review_preference.py:prepare`
+creates one Gemm for each of four schedules, changes preference on that instance,
+gets a heuristic, checks the pin, initializes and launches with three distinct D
+prefills. `--check` on the second archive returns 0. The new independent
+`tools/codex_review_reset.py:verify,arguments` checked all **96** launch frames
+(four schedules × 12 × two hosts), exact inputs, index 10613, UID
+366143595342083825, workgroups, ordered 208-byte argument fields and dimensions,
+stable pointers within an instance, every `ALGO` including first-difference and
+both hashes, and the first-repeat-only summary. For this harness **four**
+`Running kernel:` messages per file describe initialization; the 12 `Kernel`
+frames are launches.
+
+|replicated axis|fresh and explicit 1 D hash|explicit 0 or 2 D hash|unequal FP16 elements on reset before → after|
+|---|---|---|---|
+|row|`1fa8b23e042da383`|`16248c5df5b1cf83`|384 → 0|
+|column|`f197040162575383`|`f4d9c061b0a90d83`|0 → 0|
+
+**[R]** The verdict uses nonzero, finite, **raw FP16 bytes**, not hash equality.
+The two control matrices are distinct on *both* axes. For each 0/2 override the
+old third stage repeats the override exactly. Now it repeats the fresh result
+exactly with packed word 1. The old column reset is therefore wrong even though
+columns remain equivalent. First differing row on the override was 1344. No
+other stage changed between archives. The first-repeat summary alone would have
+passed before and after. This does not test other shapes or grouped GPU dispatch.
+
+```bash
+before="$HOME/pt-data/codex-review/r28/reset"
+after="$HOME/pt-data/uso-column-mode/fix2/review_reset"
+python3 -B polymorphic-tensile/tools/codex_review_preference.py "$after" --check
+python3 -B polymorphic-tensile/tools/codex_review_reset.py "$before" "$after"
+```
+
+One positive `0_row` followed by 11 separate CPU faults in temporary copies all
+discriminated: lookup UID, final hash, grid, offset, ALGO index, summary N,
+stride C, preference, truncated bytes, infinity, or the override substituted at
+reset. The predecessor tools are unchanged.
+
+**[V] Documentation mismatch at `e11426ea53a`**: `H/library/include/hipblaslt/hipblaslt-ext.hpp:125–137`
+describes −1 as inheriting the handle. This misses a descriptor override. The
+intended baseline is per problem as set, not a fresh handle read
+(`L/rocblaslt_auxiliary.cpp:3924–3928`; `notes/uso-column-mode.md`, P7b).

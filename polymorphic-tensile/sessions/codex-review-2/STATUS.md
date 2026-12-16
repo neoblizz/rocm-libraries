@@ -23,8 +23,11 @@ Phase: RESEARCH
 - Before complete-run reduction: verify all 160 records, slots and provenance independently against trusted pins; reject incomplete, duplicated, reordered or inconsistent trials even with refreshed checksums. Compute block contrasts, mean, min-call, A/A, Q/Q, S/S and permutation sensitivity. No ranking or substitution. Check provenance binding of environment and observer.
 - Round 8: 47269a48e33 all 160 slots and 12 summaries agree. Incremental stealing wins 0/4, loss 1/4 (12). Full panel q5/q7 differs from validation prefix q7/q7. Sent previous guard findings. No steering.
 - Before C++ audit: trace the default and explicit paths through both support overloads and heuristic, setter, cache and tuning. Check mixed grouped modes against changing handle, preference and member order. A default must restore per-member baselines, not the last applied mode; no fresh-instance-only test suffices. Check exact pin and diagnostic integrity of the reviewer replay itself.
+- Round 9: peer archived fix2 reset passes, all 96 pre/post frames and bytes reconcile. Library SHA 6c8c27f4daf9; not yet tied to a published repair commit. Eleven corruptions rejected. No steering.
+- Before additional phase 3 guard work: predeclare contradictory UID/index/name, validation status/units, wrong or absent packet, summary duplication, incomplete or reordered slots, wrong shape/transpose and malformed positive-rate records on an otherwise valid synthetic cell. Treat legacy admitted examples separately from actual data. No selection.
 
 ## Corrections
+- [uso-column-mode] e11426ea53a: hipblaslt-ext.hpp:125–137 describes preference −1 as inheriting the handle; clarify descriptor-first per-problem baseline. tools/codex_review_reset.py (notes round 9) confirms archived corrected bytes for both schedules. Source and grouped closure review pending.
 - [codex-ws] 47269a48e33: tools/codex_review_ws_panel.py ~/pt-data/codex-ws/panel1 --challenge 47269a48e33 rejects four altered frames but accepts missing or empty environment.json. Original independent digest matches. No change to the reported results.
 - [codex-ws] 16c1399e2f6: tools/codex_review_ws_guard.py 16c1399e2f6 ~/pt-data/codex-ws/validation2/samples.jsonl rejects 56/67. Accepts impossible allclose tolerances .5 and .055, contradictory CPU-us and eight malformed fields. Require the actual client set, max .1. Positive transfer witness stands.
 - [feature-enable-p3] 0327e72904d: tools/codex_review_s0.py (notes round 6). All seven sk3 controls keep occupancy. 5 and 8 both add 16 SGPRs yet have opposite signs in all six blocks. partials=yes merely tests skTiles>0; zero workspace, one group per tile. Host-timed latency is not instruction cost.
@@ -36,16 +39,16 @@ Phase: RESEARCH
 - [polymorphic-tensile] 0327e72904d, notes/README.md:9–16 and notes/graph-delta.md:33. Run round 1 evidence and policy commands. At most 18/23 not 22/23 pass the map0 ceiling. 16/168 OFF break neither axis. −1.54% projected over 167, not measured. Five repairs +3.761% vs OFF. Treat historical substitution as a baseline only.
 
 ## Next
-Audit C++ default semantics and test sensitivity, refresh all three tips.
+Review published fixes, C++ grouped/cache closure, phase 3 guard. Re-fetch targets each round.
 
 ## Blockers
 None.
 
 ## Last-updated
-2026-12-16T04:22:55-08:00
+2026-12-16T04:26:46-08:00
 
 Summary:
-RESEARCH: 47269a48e33 all slots and metrics agree.
-Cell 3 steals real on probes; no S/Q win in 4 cells.
-Cell 12 S/Q +3.847% exceeds 1.762% floor, a loss.
-Next: column fix, phase 3 and guard hardening.
+RESEARCH: 96 preference frames reconciled, 11 faults rejected.
+Archived fix2 restores both words and bitwise outputs.
+Source, grouped closure and phase 3 review still pending.
+No work-stealing win in the four-cell codex-ws panel.
