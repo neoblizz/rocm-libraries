@@ -129,6 +129,13 @@ min(SU_eff, 14336/MT0)); 28672/512/8192 idx 10555 -> flagged, a loss is possible
   a **possible, not guaranteed** break: whether different K-start rotations produce different
   fp32 sums depends on the data (an order-insensitive input gives equal D; see §3.2,
   `llama3-8b-kv128`/10614 and `qwen2.5-7b-gateup128`). The measurable claim is the column clause.
+- **The footprint flag (2026-12-16T01:44-08:00).** P2 named one `MEASURE FIRST` cell (70b-gateup 512). The
+  actual predicate, `tools/graph_delta.py:517-518` with footprint `2*K*N*S0`, flags **6 of the 12
+  pins**: 8b-down 128 (112 MiB), 8b-q/gateup/down 512 (128/128/448 MiB), 70b-q/gateup 512 (256
+  each). The originally named risk and the predicate are therefore different things. Measured
+  (§4.2), the flagged set contains both a -41% winner (8b-down 128) and all three losers, so the
+  flag does not separate them. On `base`, all six 128-token pins were already column-uniform;
+  the six 512-token ones needed the repair (§3.2: `base` column-uniform 12/24 runs).
 
 ## 5. Option B (two-sided-safe): GSU with GlobalSplitUCoalesced=0 — predictions `[P]`
 
@@ -599,4 +606,47 @@ different packed word, **predicted `internalArg0 = 0x8004`**, like §5.1's GSU 1
   **-8% (llama) and -13% (qwen)**. That model already got the shape across g wrong (§5.4), so the
   firm prediction is only the sign. Falsifier: `b4c` not faster than `b4` beyond the null floor
   on either cell.
+
+### 5.7 P6 measured: GSUC 0 -> 1 at g=4 `[M]`
+
+- (a) **holds.** `.co` and 718 `.s` byte-identical to `control`; in the per-type `.dat`, solution
+  729 differs from `gsu4` only in `globalSplitUCoalesced` (true) and its name.
+- (b) **holds.** `b4c` launches the same GEMM + PostGSU pair as `b4` (identical kernel-name set)
+  with `internalArg0 = 0x00008004`.
+- (c) **holds.** Column- and row-uniform and run-to-run identical 2/2 on both cells (3 repeats,
+  exact IDs, pinned algo). D differs from both `b4` and `uso1`.
+  `bench/gfx1201/results/uso_col_optb4c_gate_summary_gfx1201.csv`.
+- (d) **falsified.** `uso_col_optb_ab.sh -a "uso1 b4 b4c" -r 4` (cv <= 0.20). `b4c` vs `b4`:
+  llama -0.48% (STRICT, 3 reps) / -0.88% ±1.44 (SLOT, 4); qwen +0.89% / -1.38% ±3.09. Both are
+  in-noise (null median 1.54%). Predicted -8% / -13%. Quadrupling the distinct 256-B start
+  classes and removing the interleaved K stride changes nothing measurable at g=4.
+
+Re-measured in the same run: `b4` vs `base` +12.03% (llama), +12.40% (qwen) STRICT; +13.62% /
++12.41% SLOT. `b4` vs `uso1`: -13.9% to -17.0% (llama), -33.0% to -33.7% (qwen). This replicates
+§5.4.
+`bench/gfx1201/results/uso_col_optb4c_ab_summary_gfx1201.csv`.
+
+**What this says, from the graph.** At g=4 the remaining gap to stagger-on equals the reduction
+term `r(4)` of §5.2 (13.7% llama, 10.4% qwen, against measured +12 to +14% and +11 to +12%).
+Changing the start-spread geometry (P6) moves nothing. So at g=4 the K-start spread from the
+split already recovers all of the camping the stagger removes; **what is left is the
+MultipleBuffer reduction pass**, not spread. This also rules out (i) as the cause of the
+g>=8 cliff at g=4, though not at g=8 (GSUC=1 was only built for g=4). The **next minimal edit**
+is therefore on the reduction edge, not the spread edge. The lever is g=2, which halves `r`
+(6.9% / 5.2%) if 2 split starts still cover the camping. That is untested, and §5.2's class
+model is now known to be unreliable, so no magnitude is predicted: `[P]` sign only — `b2` vs
+`base` at most `b4` vs `base`, both-axis bitwise. Not run in this session.
+
+### 5.8 Scope notes for the library change (review items, recorded)
+
+- Grouped C API: the cached `GroupedLaunch` now keys on the effective mode, and the
+  average-problem heuristic receives the int mode (commit `251ea463083`). This is a CPU code-path
+  fix; there is no GPU reproduction of the stale-reuse case on gfx1201.
+- API precedence: a GemmPreference value other than -1 overrides the descriptor, which overrides
+  the handle (`handle.h` `effective_uniform_summation_order`). The C++ ext path
+  (`hipblaslt-ext.cpp` GemmPreference, `rocblaslt_auxiliary.cpp` `rocblaslt_algo_get_heuristic_cpp`)
+  writes the resolved mode onto every problem before selection (`tensile_host.cpp`
+  `applyUniformSummationOrder`). Mixed per-problem modes therefore reach
+  `calculateGroupedAutoStaggerU` only through the grouped paths that keep per-problem values;
+  the ext path makes them uniform first. Intended as-is; not changed here.
 
