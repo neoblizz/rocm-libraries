@@ -9,8 +9,9 @@ from dataclasses import replace
 
 import codex_graph_model as model
 from codex_graph_cap import forecast, path_nodes, ratios, validate_case
-from codex_graph_evidence import Regime, collect
+from codex_graph_evidence import ROOT, Regime, collect, read
 from codex_graph_external import cyclic_lag, issue, manifest, rdna_prices
+from codex_graph_external_score import validate_arms, validate_snapshot
 from codex_graph_schema import EDGES, links
 
 
@@ -91,6 +92,12 @@ class GraphTest(unittest.TestCase):
         self.assertEqual(proposal, 'cap')
         self.assertAlmostEqual(100 * math.expm1(prices[proposal]), -1.13636363636)
         self.assertAlmostEqual(100 * math.expm1(prices['column']), 3.73376623377)
+        other = replace(native, depth=6144)
+        self.assertNotIn(other.problem, {row.regime.problem for row in self.rows})
+        prices, proposal = rdna_prices(other, 94)
+        self.assertEqual(proposal, 'cap')
+        self.assertAlmostEqual(100 * math.expm1(prices[proposal]), -1.48305084746)
+        self.assertAlmostEqual(100 * math.expm1(prices['column']), 4.87288135593)
         self.assertEqual(cyclic_lag([0, 31, 1], 32), 2)
         self.assertEqual(set(issue(native, 'cap')), set(issue(native, 'transpose')))
         with self.assertRaises(ValueError):
@@ -110,6 +117,22 @@ class GraphTest(unittest.TestCase):
                 reached.update(more)
             self.assertEqual(set(path['node_ids']), reached, path['option'])
             self.assertTrue({'CU', 'Extent', 'Dtype', 'DepthU', 'K', 'GlobalSplitU'} <= reached)
+
+    def test_p3_snapshots_and_reference_arm(self):
+        for kind in ('frozen', 'measured'):
+            path = f'data/feature_enable_p3_{kind}_gfx942.csv'
+            payload = (ROOT / path).read_bytes()
+            validate_snapshot(path, payload)
+            with self.assertRaises(ValueError):
+                validate_snapshot(path, payload[:-1])
+        arms = {row['arm']: row for row in read('data/feature_enable_p3_measured_gfx942.csv') if row['cell'] == '11'}
+        validate_arms(arms)
+        for key, value in [('edit_valid', 'FAIL'), ('edit_uid', ''), ('n_edit', '11'),
+                           ('edit_final', '7'), ('edit_mean_us', 'nan'), ('edit_probe_ok', '0')]:
+            with self.assertRaises(ValueError):
+                validate_arms({**arms, 'sk4': {**arms['sk4'], key: value}})
+        with self.assertRaises(ValueError):
+            validate_arms({arm: row for arm, row in arms.items() if arm != 'sk4'})
 
     def test_cap_input_contract(self):
         case = dict(name='pinned', solution_index='9468')

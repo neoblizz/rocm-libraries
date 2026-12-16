@@ -927,11 +927,16 @@ uses no panel lookup. Under the same hypothetical full WGM8 eligibility,
 M=24576, N=512, K=8192, f16, 128×256×32, shift 2, native map1 SU32,
 the graph independently proposes map0 + cap2 (−1.136% vs native), not
 unlimited map0 (+3.734%). This is a falsifiable forecast, **not measured**
-and not in the product allowlist. It refuses a both-axis request. A separate
-held-out measured proposal is static SK3 rather than queue, stealing or keep
+and not in the product allowlist. It refuses a both-axis request. This
+routing example reproduces the 8192/28672 prices, not a new mechanism.
+Changing K to the unobserved 6144 instead gives −1.483% capped vs +4.873%
+ordinary, a distinct log-lag projection without any new data. A separate
+held-out **acquisition**, not unseen geometry, selects static SK3 rather than queue, stealing or keep
 at gfx942:11: −89.355% vs −86.02%, within its 6.96 pp guard, not within 1 pp
 (`data/feature_enable_p3_frozen_gfx942.csv:5`, `data/feature_enable_p3_measured_gfx942.csv:11`).
-The 6/12 precision and two large reversals from the earlier transfer stand.
+The same problem was measured at `data/feature_enable_p2_measured_gfx942.csv:11`
+(join by cell 11, not solution index alone). The 6/12 precision and two
+large reversals from the earlier transfer stand.
 
 **S0 falsification.** The 15 gfx950 inert host estimates rank well (.847)
 but only 2/15 are within floor (`graph/codex/external-scores.csv:23`).
@@ -968,3 +973,72 @@ discards how long a stream of repeated cohorts lasts. **Hypothesis:** model
 panel lifetime across cohorts, wave overlap and drain explicitly; an
 aggregate load coefficient or a different kernel cannot resolve this
 collision in the present features. No hardware hashing inference follows.
+
+**08:04/08:08 validation follow-up.** `tools/codex_graph_external_score.py:validate_snapshot,validate_arms`
+requires byte equality with both committed plans and both result tables at
+`8f4c2e40182`, validates Q as well as S, six mirrored blocks, proof flags,
+UIDs, finite clocks and matching dynamic grids. The score still reads Git
+objects, not mutable timing files. With missing Q, a failed Q validation,
+changed Q grid or a one-byte snapshot change the verifier now refuses the
+frame (`tools/test_codex_graph_model.py:test_p3_snapshots_and_reference_arm`).
+`graph/codex/external-scores.csv:24` adds the matched P3-only total: n=67,
+ρ .6095, log .0834, 23 within guard (zero .1087, 19). No prices changed.
+
+## Revised peer ingest [08:05 and 08:09 reviews]
+
+`python3 tools/codex_graph_revised.py --check` reproduces
+`33466f469a0:graph/measurements.csv` from raw references and the independently
+checked plans, without calling peer code; `--peer 11a5b57e9ee` checks the
+preceding snapshot before the 92 P3 rows. At `graph/codex/core-revised.csv:2`,
+**1,018/1,018** and previously **926/926** deltas agree within source
+rounding (≤.00051 pp, or .00501 pp for four note-derived strip costs).
+The content IDs verify; 855 old IDs link back, only pooled m0355/359 were
+superseded. `source_control` is the matched control/guard statistic where
+available, `reconstructed_noise` the peer's chosen statistic. Preserve blanks.
+
+* **Fixed at this point.** At `11a5b57e9ee:tools/graph_core_ingest.py:src_streamk,src_ws,src_e2,src_graph_edit_v2`,
+  all 71 stream observations agree on problem, tile, layout, both input
+  widths, D, workspace width and GSU, including the G=912 WS queue; two
+  mismatched P2 launches and eight failed/unvalidated runs remain diagnostic.
+  Matching widths do not resolve mixed fp8 subtype labels. E2 input widths,
+  V2 repeats, missing heuristic contrasts (as proxies), disjoint R1 windows
+  and derived R/C anchor labels are repaired. 329 fixed thresholds are now
+  labelled as proxies. Ten rows use non-STRICT slots; six have no null.
+* **E2 regime error.** `src_e2` discarded `bpe_d` after `dtype_tok`.
+  `bench/gfx1201/make_e2_jobs.py:28` gives HSS/BSS D=4, D D=8;
+  `33466f469a0:tools/graph_core.py:regime,rho_band` defaults to 2/2/4.
+  Correcting 33+31+2 widths moves **seven** of 111 rho bands. Scale rho
+  by the ratio of corrected/old A+B+D bytes; no near-boundary ambiguity
+  from the four-decimal ledger. Line 649 HSS goes 1.7316→2.920, transition
+  to memory (`tools/codex_graph_revised.py:e2_width`). No retiming or fit.
+* **Nulls and coverage.** `src_remap_blocks` now tags q128 strip but not
+  q128 R2 (lines 402–404, null [−1.37,+.49] at `notes/codex-remap-r2.md:307`).
+  `src_remap_costs` adds all four per-call strip costs, not the eight
+  +B/+AB pitch paths (`notes/codex-remap-r2.md:360`, no A/A in that window).
+  `src_codex_col_parity,src_codex_col_band` correctly transcribe arm SD on
+  ten R/A and nine F/A rows, **not** the N/A qualification statistic. Six
+  ring cells × three contrasts and five F/A rows have null SD >1 pp.
+  At `src_uso_col_parity` the ten ON medians use 18 processes, not nine;
+  `dd1c03e7ec3:tools/uso_col_parity.py:934` pools both libraries. The three
+  70B Q floors in lines 1011–1013 reproduce the summary 1.239, vs 1.23966
+  from rounded process outputs. This is a precision note, not a score error.
+* **New holdout.** `33466f469a0:tools/graph_core_ingest.py:src_streamk_p3`
+  excludes all 92 P3 comparisons from calibration. However all 23 S/Q
+  `base_us` fields store A, not the declared Q time; all cite only S plus
+  the plan. For example line 491 uses 78.050 vs Q=78.967 µs. The static
+  `planned_grid` is wrong on 12 dynamic contrasts: lines 489–491 report
+  1240 vs final 912, but Q/S planned 304. The ledger's `floor_used` and
+  enable `guard_floor` differ on 31/69 incumbent contrasts. Keep both.
+
+**Closure probe.** `33466f469a0:tools/graph_core.py:mechanism_state` memoizes
+without including `CONCURRENCY`. For gfx1201 f16 M28672 N512 K8192
+128×256×32 WGM8 SU32 map0 shift2, the cached window→rectangle switch
+returns (64 resident tiles, 3.4444 excess) vs freshly computed (128,
+1.8235). In the same probe with SU0 GSU4 and occupancy 1, `_mechanism_state`
+chooses 256 resident tiles **and** assigns four split starts to each: 1024
+groups for a nominal 64-group cohort. Under its own WG0-fast premise, with
+224 M tiles the first 64 all have physical WG1=0 and hence split index zero
+under both rules (`../projects/hipblaslt/tensilelite/tensilelite/Components/GSU.py:391,396`).
+Enumerate issued (tile, split) pairs before remapping. This is not a
+measurement of hardware scheduling. Corrections sent append-only to the
+peer's steering at 08:05/08:09; same-commit snapshots remain auditable.

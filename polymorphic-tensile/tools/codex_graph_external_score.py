@@ -8,13 +8,14 @@ read timing-based proposals, update coefficients, or pool dependent ratios.
 import argparse
 import json
 import math
+import subprocess
 from collections import defaultdict
 from functools import cache
 from statistics import mean, median, stdev
 
 from codex_graph_audit import records, text
 from codex_graph_cap import INTERVALS, REVISION, RUNS, SUMMARY, replay
-from codex_graph_evidence import OUT, check, cite, groups, percent, publish, table
+from codex_graph_evidence import OUT, ROOT, check, cite, groups, percent, publish, table
 from codex_graph_external import BASE, FORECAST, FREEZE
 from codex_graph_model import spearman
 from codex_graph_p3 import ARMS
@@ -24,6 +25,11 @@ from col_ring.panel import CELLS, SCOPED, digest, schedule
 PLAN = 'graph/codex/external-plan.csv'
 SLOTS = {'native': 'A', 'column': 'C', 'cap': 'C', 'ring': 'R', 'transpose': 'R'}
 S0 = ('2', '5', '8', '9', '10')
+
+
+def validate_snapshot(path, local):
+    committed = subprocess.check_output(['git', 'show', f'{BASE}:polymorphic-tensile/{path}'], cwd=ROOT)
+    check(committed == local, f'not the merged {BASE} evidence: {path}')
 
 
 @cache
@@ -76,8 +82,26 @@ def slot_effect(plan):
                 scope='noisy' if floor > 1 else 'matched', evidence=source)
 
 
+def validate_arms(arms):
+    check(arms.keys() == ARMS.keys() and len({row['edit_uid'] for row in arms.values()}) == 3, 'P3 identities')
+    for arm, row in arms.items():
+        check(row['inc_valid'] == row['edit_valid'] == 'pass' and row['identity_binding'] == 'compiled'
+              and row['edit_uid'] and not row['slot_problems'] and not row['binding_problems'], 'unvalidated P3 run')
+        check(all(row[key] == '1' for key in ('edit_launched_ok', 'edit_probe_ok', 'edit_summary_ok', 'edit_sk_ran',
+                                            'edit_n_summaries')), 'incomplete launch proof')
+        check(row['blocks'] == '6' and row['n_inc'] == row['n_edit'] == '12', 'P3 mirror coverage')
+        check(row['edit_effective'] == ('StaticGrid' if arm == 'sk3' else 'DynamicWorkQueue')
+              and row['edit_isDynamic'] == ('no' if arm == 'sk3' else 'yes'), 'assignment')
+        check(all(0 < float(row[key]) < math.inf for key in ('inc_mean_us', 'edit_mean_us', 'guard_floor')),
+              'nonpositive P3 clock or floor')
+    check(arms['sk4']['edit_final'] == arms['sk4_ws']['edit_final'] and
+          0 < float(arms['sk4_ws']['ws_vs_q_floor']) < math.inf, 'S/Q contrast')
+
+
 def p3_events(arch):
     path = f'data/feature_enable_p3_measured_{arch}.csv'
+    for source in (path, f'data/feature_enable_p3_frozen_{arch}.csv'):
+        validate_snapshot(source, (ROOT / source).read_bytes())
     frames = groups([dict(row, _path=path, _line=line) for line, row in records(BASE, path).items()], 'cell')
     for (cell,), frame in frames.items():
         if not frame[0]['arm']:
@@ -85,11 +109,9 @@ def p3_events(arch):
                   'unexpected missing timing')
             continue
         arms = {row['arm']: row for row in frame}
-        check(len(frame) == len(arms) and arms.keys() == ARMS.keys(), 'missing or duplicated P3 arm')
+        check(len(frame) == len(arms), 'duplicated P3 arm')
+        validate_arms(arms)
         for arm, row in arms.items():
-            check(row['inc_valid'] == row['edit_valid'] == 'pass' and row['identity_binding'] == 'compiled'
-                  and row['edit_launched_ok'] == '1', 'unvalidated P3 run')
-            check(row['edit_effective'] == ('StaticGrid' if arm == 'sk3' else 'DynamicWorkQueue'), 'assignment')
             for option in ([ARMS[arm], 'steal_increment'] if arm == 'sk4_ws' else [ARMS[arm]]):
                 increment = option == 'steal_increment'
                 base = float(arms['sk4']['edit_mean_us'] if increment else row['inc_mean_us'])
@@ -163,6 +185,7 @@ def scorecard(rows):
                 yield stats(f'{panel}:{option}/{ref}:null_sd_le_1', [row for row in sample if row['scope'] == 'matched'])
     yield stats('p3:steal_increment/queue:all_grids', [row for row in rows if row['option'] == 'steal_increment'])
     yield stats('p3:gfx950:S0', [row for row in primary if row['arch'] == 'gfx950' and row['cell'] in S0])
+    yield stats('p3:all_matched/incumbent', [row for row in primary if row['panel'] == 'p3'])
 
 
 def device(rows):
