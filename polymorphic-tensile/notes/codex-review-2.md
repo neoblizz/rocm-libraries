@@ -5169,3 +5169,25 @@ host bugs. The adapter documents assumptions on missing fields
 (`graph/patterns/graph-core-uso2-keep-start-count.json:applicability`);
 do not call them observed host decisions. No change to the ten
 archived single-problem launch words or their bitwise gates.
+
+## Round 137 — [codex-graph] [graph-core] 2026-12-16 09:43 PST: negative probe fits are not enables
+
+**[V/R]** `tools/codex_review_termcuts.py e6bef3f4fed --probes`
+verifies the `e8bd203fe77:notes/codex-graph.md` observation on
+`graph/eval/folds.json:arms`. The signed `ws_probe_us` domain is
+−5 to +20 µs (`tools/graph_core_eval.py:BOUNDS`). Four of 54
+held-out fold arms have negative values, all structure-only:
+SU family −.31833, transition −.74134, K>8k −1.94902, fill4–16
+−.33906 µs. This disproves unconditional positivity, not the
+historical absence of a qualifying stealing recommendation.
+
+All four Q, S and S/Q triads share each held-out label. The same
+coefficients and A clock (or no clock) give coherent S/Q for all
+40 observations (four cells × five holdouts × two arms), eight
+ties and **two** negative increments. Both are fill4–16 structure:
+cell 3 −.68015% vs +.19694% measured; cell 24 −.29495% vs −.07766%.
+Only .654 and .280 pp recovered against A, respectively. Neither
+crosses 1 pp. Zero offers. Separately `tools/codex_review_external.py
+--score e6bef3f4fed --peer e8bd203fe77 --cellwise` verifies 22
+matched P3 increments; no negative peer or core increment, direct
+or composed. These holdouts reuse cells and are not 40 new trials.

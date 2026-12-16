@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 from codex_review_corefolds import cell_of, load
 from codex_review_coreclosure import GATE, TRIGGER
 from codex_review_coremenus import patterns, ratio
-from codex_review_corev3 import Snapshot, identifiers, keyed, require, strict_json, unique
+from codex_review_corev3 import ARMS, FULL, SUBSETS, Snapshot, identifiers, keyed, prepare, require, strict_json, unique
 
 
 TERMS = ('QUEUE_ATOMIC', 'TAIL_WAVE_FILL', 'PARTIAL_TILE_FIXUP', 'BW_SATURATION',
@@ -245,6 +245,46 @@ def menus(snapshot, model, folder, constants, historical):
     return int(bool(trigger_errors))
 
 
+def probes(snapshot, model, folder):
+    patterns(snapshot, folder)
+    source = prepare(snapshot, model)
+    triads = keyed([row for row in source.values() if row['edit_id'].startswith('ws_')], 'solution', 'edit_id')
+    folds = keyed(strict_json(snapshot, 'folds'), 'fold')
+    penalties = {(label, arm): details['arms'][arm]['constants'].get('ws_probe_us', 0.)
+                 for (label,), details in folds.items() if label != FULL for arm in ARMS}
+    require(len(penalties) == 54 and len(triads) == 12, 'frozen population')
+    for (label, arm), penalty in penalties.items():
+        if penalty < 0:
+            print('negative probe', label, arm, round(penalty, 7))
+    counts = Counter()
+    for identity in ('ws-cell3', 'ws-cell8', 'ws-cell12', 'ws-cell24'):
+        queue, steal, step = [triads[identity, role] for role in ('ws_QA', 'ws_SA', 'ws_SQ')]
+        base = cell_of(queue, False)
+        require(all(row['usable'] and cell_of(row, False) == base for row in (queue, steal, step)), identity)
+        for axis in ('family', *SUBSETS):
+            require(queue[axis] == steal[axis] == step[axis], (axis, identity))
+            label = 'LOCO:streamk+ws' if axis == 'family' else 'LOSO:' + axis + '=' + queue[axis]
+            for arm in ARMS:
+                params = model.load_constants(None) | folds[label,]['arms'][arm]['constants']
+                clock = float(queue['base_us']) if arm == 'anchored' else None
+                before, after, increment = [100 * expm1(row['price'](params, arm)) for row in (queue, steal, step)]
+                require(abs(increment - ratio(after, before)) < 1e-8, (identity, label))
+                routes = model.pattern_lookup(base, queue['edit'], 'none', params, base_us=clock, threshold_pp=1,
+                                              pdir=folder)
+                choice = keyed(routes, 'pattern')['graph-core-streamk-ws',]
+                require(abs(increment + choice['pred_recovery_ratio_pct']) < 1e-8 and
+                        choice['proposable'] == (after < before - 1), (identity, arm, label))
+                counts['held-out'] += 1
+                counts['tie'] += abs(increment) < 1e-10
+                counts['negative'] += increment < -1e-10
+                counts['proposed'] += choice['proposable']
+                if increment < -1e-10:
+                    print(identity, label, arm, 'S/Q pred/meas/floor', round(increment, 5), step['meas_pct'],
+                          step['noise_pct'], 'recovery pp', round(before - after, 5), 'proposed', choice['proposable'])
+    print('held-out triads', dict(counts))
+    return 0
+
+
 def audit(snapshot, model, folder, intact, mode):
     graph = json.loads(snapshot.text('graph/graph-v2.json'), object_pairs_hook=unique)
     saved = json.loads(snapshot.text('graph/constants-v2.json'), object_pairs_hook=unique)
@@ -256,6 +296,8 @@ def audit(snapshot, model, folder, intact, mode):
     rows = keyed(source, 'solution', 'edit_id')
     if mode == 'menus':
         return menus(snapshot, model, folder, constants, rows)
+    if mode == 'probes':
+        return probes(snapshot, model, folder)
     if mode == 'requires':
         return requires(model, rows, constants, graph, folder)
     if mode == 'reverse':
@@ -284,6 +326,7 @@ if __name__ == '__main__':
     mode.add_argument('--reverse', action='store_const', dest='mode', const='reverse', help='check inverse prices and state')
     mode.add_argument('--requires', action='store_const', dest='mode', const='requires', help='test WQS requirement')
     mode.add_argument('--menus', action='store_const', dest='mode', const='menus', help='check Q and static triggers')
+    mode.add_argument('--probes', action='store_const', dest='mode', const='probes', help='inspect held-out probe costs')
     args = parser.parse_args()
     source = Snapshot(args.core)
     with TemporaryDirectory() as temporary, load(source) as exported:
