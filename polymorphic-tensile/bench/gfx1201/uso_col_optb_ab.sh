@@ -10,6 +10,8 @@
 #   base   control lib, uso 0                     (shipped: StaggerU on, GSU 1)
 #   uso1   control lib, uso 1                     (shipped two-sided mode: stagger off, GSU 1)
 #   b4/b8/b16  gsuG lib (solution regenerated at GSU=G), uso 1   (option B, both axes)
+#   b4c        gsu4c lib (GSU 4 and GlobalSplitUCoalesced 1), uso 1  (section 5.6)
+# -a "ARMS" times base + the listed arms mirrored (default: uso1 b4 b8 b16 b8rt), plus the null pair.
 #   b8rt   control lib, uso 1, --splitk 8         (runtime GSU on the GSU-1 solution; must equal b8)
 # Every arm uses --api_method cpp, because hipblaslt-bench accepts --splitk only on that path.
 # ABBA order with a same-arm noise pair. TENSILE_AUTO_GSU_ALGO is not used; the resolved GSU per
@@ -20,12 +22,12 @@ set -uo pipefail
 BENCH_BIN="${BENCH_BIN:-$HOME/pt-build/uso-column-mode/release/clients/hipblaslt-bench}"
 LIBS="$HOME/pt-build/uso-column-mode/optb"
 CSV="$HOME/pt-data/uso-column-mode/uso_col_optb_ab.csv"
-REPEATS=4; SI=729; ARGS_ONLY=0
+REPEATS=4; SI=729; ARGS_ONLY=0; ARMLIST="uso1 b4 b8 b16 b8rt"
 MEASURE_MS="${MEASURE_MS:-150}"; MAX_MEASURE_MS="${MAX_MEASURE_MS:-800}"
 while [ $# -gt 0 ]; do
   case "$1" in
     -o) CSV="$2"; shift 2 ;; -r) REPEATS="$2"; shift 2 ;; -i) SI="$2"; shift 2 ;;
-    -A) ARGS_ONLY=1; shift ;;
+    -A) ARGS_ONLY=1; shift ;; -a) ARMLIST="$2"; shift 2 ;;
     *) echo "unknown arg: $1" >&2; exit 2 ;;
   esac
 done
@@ -39,7 +41,7 @@ bench() {  # arm m n k [extra...]
   local arm="$1" m="$2" n="$3" k="$4"; shift 4
   local lib=control uso=1; local -a sk=()
   case "$arm" in
-    base) uso=0 ;; uso1) ;; b4) lib=gsu4 ;; b8) lib=gsu8 ;; b16) lib=gsu16 ;;
+    base) uso=0 ;; uso1) ;; b4) lib=gsu4 ;; b8) lib=gsu8 ;; b16) lib=gsu16 ;; b4c) lib=gsu4c ;;
     b8rt) sk=(--splitk 8) ;; *) echo "bad arm" >&2; return 1 ;;
   esac
   HIPBLASLT_TENSILE_LIBPATH="$LIBS/$lib/library/gfx1201" "$@" "$BENCH_BIN" -m "$m" -n "$n" -k "$k" \
@@ -50,7 +52,7 @@ bench() {  # arm m n k [extra...]
 if [ "$ARGS_ONLY" = 1 ]; then
   EXTRA=(--iters 2 --cold_iters 1)
   for c in "${CELLS[@]}"; do IFS=: read -r name m n k <<< "$c"
-    for arm in base uso1 b4 b8 b16 b8rt; do
+    for arm in base $ARMLIST; do
       out=$(bench "$arm" "$m" "$n" "$k" env TENSILE_DB=0x8040 2>&1 || true)
       ia=$(grep -oE 'internalArgs:\s+([0-9a-fA-F]{2}\s+)+\(([0-9]+)\)' <<< "$out" | head -1 | grep -oE '\([0-9]+\)' | tr -d '()')
       gsu=$(grep -oE '\bgsu[A-Za-z]*:\s+([0-9a-fA-F]{2}\s+)+\(([0-9]+)\)' <<< "$out" | head -3 | tr '\n' ';')
@@ -64,8 +66,9 @@ if [ "$ARGS_ONLY" = 1 ]; then
 fi
 
 EXTRA=(--adaptive --adaptive_measure_time "$MEASURE_MS" --adaptive_max_measure_time "$MAX_MEASURE_MS")
-SLOTS=(base uso1 b4 b8 b16 b8rt b8rt b16 b8 b4 uso1 base nA nB)
-ARMS=( base uso1 b4 b8 b16 b8rt b8rt b16 b8 b4 uso1 base base base)
+read -r -a _A <<< "base $ARMLIST"; _R=(); for ((i=${#_A[@]}-1; i>=0; i--)); do _R+=("${_A[$i]}"); done
+SLOTS=("${_A[@]}" "${_R[@]}" nA nB)
+ARMS=( "${_A[@]}" "${_R[@]}" base base)
 [ -f "$CSV" ] || echo "shape,K,N_out,tokens,solution_index,dtype,rep,slot,arm,mean_us,min_us,cv,status" > "$CSV"
 for c in "${CELLS[@]}"; do IFS=: read -r name m n k <<< "$c"
   for rep in $(seq 1 "$REPEATS"); do
