@@ -11,6 +11,39 @@ hypothesis, not yet established.
 
 ---
 
+## Graph-edit framing (standing directive, 2026-12-15)
+
+Per the orchestrator's standing directive, USO-mandatory is stated as a **graph edit** with deltas
+**predicted from the graph structure** and GPU runs used only to *validate* those predictions. No
+re-tuning was performed in this session.
+
+**The edit.** `E = (clamp, StaggerU, 0)`, applied at *runtime* rather than in the logic files:
+setting `HIPBLASLT_MATMUL_DESC_UNIFORM_SUMMATION_ORDER_EXT=1` clamps the `StaggerU`,
+`StaggerUMapping` and `StaggerUStrideShift` nodes to 0 (`ContractionSolution.cpp:1705-1710`) and
+rewires the selection edge by inserting the `uniformSummationOrderSupported()` filter into every
+library layer.
+
+Four predictions were derived from the graph **before** the corresponding measurement, and each was
+then checked:
+
+| # | Prediction (from graph structure) | Basis | Validation | Verdict |
+|---|---|---|---|---|
+| P1 | The edit is **codegen-inert**: StaggerU reaches the kernel only as a packed runtime argument, so no assembly changes and USO's numeric effect is identical to removing StaggerU. | `ContractionSolution.cpp:7344-7357`; phase-2 Task 0 | control arm `TENSILE_FIXED_STAGGERU=0, mode off` vs `mode on` | **confirmed** — identical (60/60 both) |
+| P2 | The **selection edge is inert on gfx1201**: every refusal clause requires Stream-K, atomic accumulation, a packed index, MX scaling or a handwritten kernel — none of which gfx1201's shipped generated solutions carry. So the filter removes nothing. | the 19-clause taxonomy, Q3(a) | 780-algo sweep + 8 layout cells + 120 benchset cases | **confirmed** — 0 refusals everywhere |
+| P3 | Equivalence breaks **iff** origami issues a stagger ∧ the resolved mapping selects that axis ∧ the axis spans ≥ 2 macro-tiles. | `origami.cpp:618-829`, `:627` | per-solution outcomes at 64/128/256 tokens | **confirmed** — 180/180 |
+| P4 | Because of P1, the edit's **performance delta equals the StaggerU-removal delta** already measured in phase 2 (geomean ≈ +7%). | P1 | independent ABBA A/B via the runtime flag | **confirmed** — +5.87% vs +6.81%/+7.92% |
+
+P1 and P2 together are why this edit is cheap to reason about: the only live wire is the stagger
+itself. P3 is the part that is genuinely new — it turns "which GEMMs need the edit" from a
+measurement question into arithmetic. P4 is a cross-method replication, not a fresh cost.
+
+**Ownership.** This note covers row/column-equivalence correctness and the cost of USO itself.
+The reusable graph-edit *procedure* and the *compensation* for the stagger's removal are owned by
+session `staggeru` (`notes/graph-edit-procedure.md`, branch `pt/staggeru`) and are deliberately not
+duplicated here; §Q5 points at them rather than restating them.
+
+---
+
 ## Headline
 
 USO is **not a feature this project needs to invent**. It already exists in hipBLASLt as a
@@ -613,12 +646,17 @@ solutions) and the cost is at its maximum (+24% geomean, +65% worst).
    For a PyTorch `nn.Linear` (TN, token axis = hipBLASLt N) this reduces, on the measured data, to
    roughly *tokens ≥ 128*. Below that, leave it off and keep the performance.
 
-3. **Spend the retuning effort on the 128–512 token band only.** That is where the cost
-   concentrates (+24% and +4.1%) and where it is also recoverable: `su0-retune.md` Task 3 showed the
-   SU0 loss is a *selection* problem, not a kernel problem, and that re-selecting among existing
-   solutions recovers most of it. Because USO refuses nothing on gfx1201 (measured), **the whole
-   solution space stays available to that compensation** — the su0-retune compensation candidates
-   can be reused unchanged under USO, which is the cheapest possible version of this work.
+3. **Compensation, where it is needed, is confined to the 128–512 token band — and it is
+   `pt/staggeru`'s to do.** That band is where this session's cost concentrates (+24.1% and
+   +4.1%); above it the edit is within a point of free and below it the edit should simply not be
+   applied (point 2). The one result this session contributes to that work is a constraint that
+   turns out to be vacuous: **P2 — USO refuses nothing on gfx1201 — means the compensation search
+   space is unrestricted.** Candidate solutions chosen for StaggerU-off are automatically
+   USO-admissible, so `notes/graph-edit-procedure.md`'s shortlist procedure needs no USO-specific
+   filter on this arch. (This answers the spec's Q5 sub-question "can the su0 compensation choices
+   be constrained to USO-compliant solutions, and what does that cost?" — they need not be
+   constrained, and the cost of the constraint is zero. On an arch where Stream-K or atomic
+   split-K ships, that would not hold.)
 
 4. **Do not use USO as a determinism story beyond what it claims.** It is within-run uniformity, not
    run-to-run determinism (`hipblaslt.h:442`), and gfx1201 was already run-to-run deterministic with
@@ -628,9 +666,15 @@ solutions) and the cost is at its maximum (+24% geomean, +65% worst).
 
 The premise of case study 1 — "remove StaggerU from the RDNA libraries for deterministic RL" — is
 answered, but not in the way it was posed. The property wanted already has a supported
-implementation; the work is not to remove a parameter from the logic files but to decide, per call,
-when to ask for it, and to retune the narrow band where asking is expensive. The analytical model
-(Q3) does the deciding, and `shared/origami` already contains the function it extends.
+implementation, so the edit need not be baked into the logic files at all: it can be applied per
+call, and the analytical model (Q3) decides when, from `shared/origami`'s own selection function
+plus one tile-count comparison. That reframes the remaining work from "convert 162 logic files and
+retune" to "predict, enable selectively, and compensate one narrow band" — and the compensation is
+`pt/staggeru`'s, not this session's.
+
+Stated as the directive asks: the graph edit is **cheap to apply** (runtime flag, no rebuild),
+**free to decide** (closed-form predictor, no search), and **expensive only in a band this session
+has located precisely** (128–512 tokens).
 
 ### Residual gaps, stated plainly
 
