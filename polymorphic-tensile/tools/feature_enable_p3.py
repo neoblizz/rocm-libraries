@@ -31,7 +31,7 @@ dynamic (ContractionSolution.cpp:6705-6706); nothing else in the state changes.
   fpreport     Measured fingerprint runs (fe2_run.py, one cap per run) through
                the analyze replay, S/Q S/A Q/A contrasts next to the frozen ratio.
   profverify   Re-verify every profiled frame (per-XCC counters, gfx950 device
-               time) with the v7 fail-closed drivers offline; certified CSVs.
+               time) with the v8 fail-closed drivers offline; certified CSVs.
   ids          Trusted (index, UID, name, kernel) table of a compiled library,
                for feature_enable_p2.py analyze --ids.
   xccreport    Per-XCC tile equivalents, S - Q, net items moved, conditional
@@ -455,7 +455,7 @@ PROF_FRAMES = (
 
 
 def cmd_profverify(args):
-    """Re-verify every profiled frame offline with the v7 fail-closed drivers
+    """Re-verify every profiled frame offline with the v8 fail-closed drivers
     (bench/remote/fe3_xcc.py, fe3_devtime.py --offline --legacy) and merge the certified
     rows, with a frame column, into two CSVs. Any refused frame fails the command."""
     import subprocess

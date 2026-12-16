@@ -8,7 +8,7 @@ notes/feature-enable.md section 12): rocprofv3 collects one SQ counter selected 
 XCC (rocprofiler-sdk derived counters, DIMENSION_XCC) plus SQ_WAVES per XCC, for
 each arm and each TENSILE_PERSISTENT_MAX_CUS cap. One bench call (-i 1 -j 0) per (cap, arm).
 
-Fail closed (profiler contract v7, reviewer round 50). The whole requested frame (caps x arms,
+Fail closed (profiler contract v8, reviewer rounds 50 and 65). The whole requested frame (caps x arms,
 in order) is verified before any row is printed. On any problem nothing is printed on stdout and
 the exit code is 1. Per call:
   * pins: NAME:INDEX:UID must equal the fe2_run meta row: decimal index, well-formed nonzero 64-bit
@@ -17,10 +17,13 @@ the exit code is 1. Per call:
     index, UID and kernel symbol equal the pins, exactly one result row whose problem fields equal
     the request and whose host 'us' is finite and positive, no failure text, no profiler error line
     other than 'Opened result file';
-  * counter CSV: exactly one file, well-formed rows. The GEMM (Kernel_Name == pinned symbol) is
-    exactly one dispatch with each of the 16 counters exactly once, finite, non-negative and
-    integral. It has one Grid_Size and one Workgroup_Size, and its workgroup count equals the
-    bound grid:
+  * counter CSV: exactly one file, well-formed rows, positive integer Dispatch_Ids. Every kernel
+    besides the pin is a known side kernel (runtime copy/fill, operand init, swizzle pre-pass) or
+    at most one PostGSU helper dispatched after the GEMM; any other kernel, Cijk or not, refuses.
+    The GEMM (Kernel_Name == pinned symbol) is exactly one dispatch on one agent and queue (shared
+    by its helper) with each of the 16 counters exactly once, finite, non-negative and integral.
+    It has one Grid_Size and one Workgroup_Size; the workgroup is the symbol's _WG product and the
+    workgroup count equals the bound grid:
       - Stream-K arm at the timed run's cap: the timed launch's final grid (meta);
       - DynamicWorkQueue arm at another cap G <= --cus: min(final, G) for an uncapped timed run,
         or min(totalItems, G) for whole tiles (StreamK.cpp:Dynamic::residentGrid, d.grid);
@@ -56,7 +59,16 @@ GLOG = re.compile(r"^([IWEF])\d{8} \d\d:\d\d:\d\d\.\d+ +\d+ ([\w.]+):\d+\] (.*)$
 FAILWORD = re.compile(r"(?i)fail|error|invalid|abort|exception|mismatch|unsupported|not supported"
                       r"|segmentation|core dumped|\bnan\b|\binf\b")
 TRAILER = re.compile(r"## fe3 rc=(-?\d+)")
-CSV_COLS = ("Dispatch_Id", "Grid_Size", "Workgroup_Size", "Kernel_Name", "Counter_Name", "Counter_Value")
+CSV_COLS = ("Dispatch_Id", "Agent_Id", "Queue_Id", "Grid_Size", "Workgroup_Size", "Kernel_Name",
+            "Counter_Name", "Counter_Value")
+#: kernels besides the pinned GEMM that the bench launches in every recorded frame (all 94 MI300X
+#: counter frames, all 160 MI355X traces): runtime copies and fills, operand init, the host swizzle
+#: pre-pass, and with GSU > 1 one PostGSU reduction after each GEMM. Any other kernel, Cijk or
+#: not, refuses the frame.
+SIDE = re.compile(r"__amd_rocclr_(copyBuffer|fillBufferAligned)|(void )?fill_kernel<.*"
+                  r"|_Z\d+fill_kernel.*|void swizzle_tensor_kernel<.*")
+HELPER = re.compile(r"Cijk_[0-9A-Za-z_]*?_PostGSU[0-9]+_VW[0-9]+")
+WG_OF = re.compile(r"_WG(\d+)_(\d+)_(\d+)(?=_|$)")
 
 
 def uid_ok(uid):
@@ -142,6 +154,13 @@ def pin_of(meta, arm):
     if pin["valid"] != "pass":
         bad.append(f"{arm}: validation {pin['valid']!r} in meta, not pass")
     return pin, bad
+
+
+def wg_of(symbol):
+    """Threads per workgroup the symbol was generated for: the product of its one _WG triple
+    (equal to the launched Workgroup_Size in every recorded frame)."""
+    found = WG_OF.findall(symbol)
+    return math.prod(int(v) for v in found[0]) if len(found) == 1 else None
 
 
 def tiles_of(symbol, want):
@@ -276,10 +295,23 @@ def check_counters(path, pin, names, exact, tiles):
     rows, bad = read_csv_strict(path, CSV_COLS)
     if bad:
         return bad, None
-    gemm = [r for r in rows if r["Kernel_Name"] == pin["symbol"]]
+    sym = pin["symbol"]
+    for r in rows:
+        if not re.fullmatch(r"[1-9][0-9]*", r["Dispatch_Id"]):
+            return [f"Dispatch_Id {r['Dispatch_Id']!r} is not a positive integer"], None
+        k = r["Kernel_Name"]
+        if k != sym and not HELPER.fullmatch(k) and not SIDE.fullmatch(k):
+            return [f"unexpected kernel {k[:60]!r} in the frame"], None
+    gemm = [r for r in rows if r["Kernel_Name"] == sym]
+    helper = [r for r in rows if HELPER.fullmatch(r["Kernel_Name"])]
     disp = sorted({r["Dispatch_Id"] for r in gemm})
     if len(disp) != 1:
         return [f"{len(disp)} dispatches of the pinned kernel (want 1)"], None
+    extra = {int(r["Dispatch_Id"]) for r in helper}
+    if len(extra) > 1 or any(d <= int(disp[0]) for d in extra):
+        return ["PostGSU helpers are not one dispatch after the GEMM"], None
+    if len({(r["Agent_Id"], r["Queue_Id"]) for r in gemm + helper}) != 1:
+        return ["the GEMM dispatch and its helper span several agents or queues"], None
     if sorted(r["Counter_Name"] for r in gemm) != sorted(names):
         return ["counter set is not each of the 16 counters exactly once"], None
     vals = {}
@@ -299,6 +331,8 @@ def check_counters(path, pin, names, exact, tiles):
     if not (re.fullmatch(r"[1-9][0-9]*", grid) and re.fullmatch(r"[1-9][0-9]*", wg)) \
             or int(grid) % int(wg) or int(wg) % WAVE:
         return bad + [f"grid {grid} / workgroup {wg} is not a whole number of wave64 workgroups"], None
+    if int(wg) != wg_of(sym):
+        return bad + [f"workgroup of {wg} threads; the pinned symbol is generated for {wg_of(sym)}"], None
     wgs = int(grid) // int(wg)
     if exact is not None and wgs != exact:
         bad.append(f"{wgs} workgroups, bound grid is {exact}")

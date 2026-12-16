@@ -1043,6 +1043,46 @@ def _matched(blocks_by_arm, names, nb):
     return {a_: st.mean(r[a_] for r in est) for a_ in names}
 
 
+_IDS_UID = re.compile(r"0u[1-9A-Za-z][0-9A-Za-z]{0,10}")
+
+
+def _load_ids(paths):
+    """Trusted compiled identities for analyze --ids: {(index, uid): (kernel, name or None)}, or
+    None without files. One file per library build (feature_enable_p3.py ids, or any table with
+    index, uid and kernel columns; name optional). Each file must be well formed and one to one
+    on its own (codex-review-2 round 65): unique header names, every row the header's width, a
+    decimal index, a base62 UID, a non-empty kernel (and name where the column exists), and in
+    that file an index names one UID and a UID one index; a repeated pair repeats its kernel and
+    name. Files are scoped builds and may overlap (pre- and post-fix libraries): across files
+    only a pair naming two kernels or two names is a conflict."""
+    if not paths:
+        return None
+    table = {}
+    for path in paths:
+        with open(path, newline="") as fh:
+            rows = list(csv.reader(fh))
+        head = rows[0] if rows else []
+        if len(set(head)) != len(head) or any(c not in head for c in ("index", "uid", "kernel")):
+            raise SystemExit(f"--ids {path}: the header repeats a column or lacks index, uid or kernel")
+        by_index, by_uid = {}, {}
+        for n, r in enumerate(rows[1:], 2):
+            if len(r) != len(head):
+                raise SystemExit(f"--ids {path}:{n}: {len(r)} fields, the header has {len(head)}")
+            d = dict(zip(head, r))
+            idx, uid, kern, name = d["index"], d["uid"], d["kernel"], d.get("name")
+            if not (re.fullmatch(r"0|[1-9][0-9]*", idx) and _IDS_UID.fullmatch(uid) and kern
+                    and name != ""):
+                raise SystemExit(f"--ids {path}:{n}: malformed index, UID, kernel or name")
+            if by_index.setdefault(idx, uid) != uid or by_uid.setdefault(uid, idx) != idx:
+                raise SystemExit(f"--ids {path}:{n}: index {idx} and UID {uid} are not one to one "
+                                 "in this library")
+            old_k, old_n = table.get((idx, uid), (kern, name))
+            if old_k != kern or (old_n is not None and name is not None and old_n != name):
+                raise SystemExit(f"--ids: index/UID ({idx}, {uid}) names two kernels or two names")
+            table[(idx, uid)] = (kern, name if name is not None else old_n)
+    return table
+
+
 def cmd_analyze(args):
     """Per measured cell and edited arm: measured delta vs the frozen prediction.
 
@@ -1095,11 +1135,13 @@ def cmd_analyze(args):
     must equal the run's embedded args; one frozen row per cell; the producer
     version must be a known canonical one (fail-closed-v3..v6).
 
-    Identity (round 56): --ids binds every logged (index, UID, kernel) to the
-    compiled library's own table (feature_enable_p3.py ids), identity_binding =
-    compiled. Without it identity_binding = log-only: a swap to another valid
-    build entry made consistently through transcript, meta and slots cannot be
-    detected from the run alone.
+    Identity (rounds 56, 64, 65): --ids binds every logged (index, UID, kernel,
+    name) to the compiled library's own table (feature_enable_p3.py ids),
+    identity_binding = compiled; each --ids file must be well formed and one to
+    one (_load_ids). Without it identity_binding = log-only: a swap to another
+    valid build entry made consistently through transcript, meta and slots cannot
+    be detected from the run alone, so no arm is enabled (guard "keep incumbent
+    (faster, but identity is log-only: pass --ids)").
 
     Measured delta = mean(edit)/mean(inc) - 1 over all calls (also on min). Floor =
     max(--min-floor, max |A/A| of the incumbent's two calls per block). S0 cells:
@@ -1128,15 +1170,7 @@ def cmd_analyze(args):
     if len(frozen) != len(frozen_rows):
         # last-key-wins would pick one of two predictions (codex-review-2 round 56)
         raise SystemExit("--frozen repeats a cell")
-    compiled = None
-    for f_ in getattr(args, "ids", None) or []:
-        compiled = compiled if compiled is not None else {}
-        with open(f_, newline="") as fh:
-            for r in csv.DictReader(fh):
-                key = (str(r["index"]), r["uid"])
-                if compiled.get(key, r["kernel"]) != r["kernel"]:
-                    raise SystemExit(f"--ids: two kernels for index/UID {key}")
-                compiled[key] = r["kernel"]
+    compiled = _load_ids(getattr(args, "ids", None) or [])
     expect = _expected_names(args.logic_dir, args.names)
     cells_args = {}
     for cf in getattr(args, "cells", None) or []:
@@ -1205,8 +1239,10 @@ def cmd_analyze(args):
         # (index, UID, kernel) table (codex-review-2 round 56)
         if compiled is not None:
             for a_, b_ in bind.items():
-                if compiled.get((str(b_["index"]), b_["uid"])) != b_["kernel"]:
-                    bind_bad.append((a_, f"{a_}: index/UID/kernel is not an entry of the compiled library"))
+                kern, name = compiled.get((str(b_["index"]), b_["uid"]), (None, None))
+                if kern != b_["kernel"] or (name is not None and name != b_.get("name")):
+                    bind_bad.append((a_, f"{a_}: index/UID/kernel/name is not an entry of the "
+                                     "compiled library"))
         base["identity_binding"] = "compiled" if compiled is not None else "log-only"
         # validation: the timing run's own, or exactly one --validate record whose
         # identities and log bind to the same arms; conflicting results reject
@@ -1388,6 +1424,10 @@ def cmd_analyze(args):
                          "every block and in the matched-position estimate)")
             elif validated and faster and decision == "candidate" and not path_ok:
                 guard = "keep incumbent (faster, but the requested Stream-K path did not run)"
+            elif validated and faster and decision == "candidate" and compiled is None:
+                # enable evidence needs a trusted identity: a consistent swap to another
+                # build entry is undetectable from the run alone (round 64)
+                guard = "keep incumbent (faster, but identity is log-only: pass --ids)"
             elif validated and faster and decision == "candidate":
                 guard = "enable"
             elif faster and decision != "candidate":
@@ -1788,9 +1828,10 @@ def main():
                         "the logged calls against (fail-closed-v6 meta records them itself; "
                         "both given must agree)")
     a.add_argument("--ids", action="append",
-                   help="trusted (index, uid, kernel) table of the compiled library the runs "
-                        "used (feature_enable_p3.py ids); every logged identity must be an "
-                        "entry. Without it identity_binding is log-only")
+                   help="trusted (index, uid, kernel, name) table of a compiled library the "
+                        "runs used (feature_enable_p3.py ids), one file per build; every logged "
+                        "identity must be an entry. Without it identity_binding is log-only "
+                        "and no arm is enabled")
     a.add_argument("--out", required=True)
     a.set_defaults(fn=cmd_analyze)
     args = ap.parse_args()

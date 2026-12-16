@@ -263,9 +263,13 @@ def run_case(root, scenario):
     if scenario == "measured in two runs":
         shutil.copytree(out, root / "second_run")
         runs.append(root / "second_run")
+    # the fixture's four compiled identities are the trusted --ids table (round 64)
+    ids = root / "ids.csv"
+    _write(ids, [{k: ARM_OF[INDEX[a]][k] for k in ("index", "uid", "name", "kernel")}
+                 for a in ("inc", "sk3", "sk4", "sk4_ws")])
     args = SimpleNamespace(frozen=root / "frozen.csv", names=root / "names.csv", logic_dir=root,
                            run=runs, validate=[], min_floor=.01, min_blocks=4,
-                           out=out / "result.csv")
+                           out=out / "result.csv", ids=[ids])
     with redirect_stdout(StringIO()):
         REDUCER.cmd_analyze(args)
     return record, _rows(args.out)
@@ -341,13 +345,14 @@ def test_reviewer_fe2_corruptions_all_refused_positive_enabled():
         assert not error and args
         (root / "cells.txt").write_text(
             f"11|{' '.join(args)}||{names[0]}|MT16x64x256|{names[1]}|\n")
-        assert fe2.scenario(DRIVER, REDUCER, root, log, frozen, names, ("positive", "pass"))
+        reducer = _Bound(REDUCER, root)  # --ids from the positive run (round 64)
+        assert fe2.scenario(DRIVER, reducer, root, log, frozen, names, ("positive", "pass"))
         groups = [fe2.CASES, fe2.FRAMING, getattr(fe2, "BINDINGS", {})]
         for cases in groups:
             for source, tests in cases.items():
                 for case in tests:
                     total += 1
-                    if fe2.scenario(DRIVER, REDUCER, root, log, frozen, names, (source, case)):
+                    if fe2.scenario(DRIVER, reducer, root, log, frozen, names, (source, case)):
                         enabled.append(f"{source}:{case}")
     # 32 static + 13 framing (+ 13 bindings: probes, saved identities, A/A order)
     want = 45 + sum(len(v) for v in groups[2].values())
@@ -408,6 +413,43 @@ def _working_tree(folder, revision, source):
     return _load(PT / source)
 
 
+class _Bound:
+    """The reducer with analyze --ids fixed, for harnesses whose subject is not
+    identity: enable evidence needs --ids since round 64. The table is a compiled
+    one (the reviewer's independent r54 build table) or is written once from the
+    harness's first, positive run and never changed, so a later identity swap is
+    still refused. The identity contract itself is
+    test_reviewer_anchor_contradictions_refused."""
+
+    def __init__(self, reducer, folder, table=None):
+        self._reducer, self._fixed = reducer, table
+        self._table = Path(folder) / "trusted_ids.csv"
+
+    def __getattr__(self, name):
+        return getattr(self._reducer, name)
+
+    def cmd_analyze(self, args):
+        if not getattr(args, "ids", None):
+            if self._fixed is None and not self._table.exists():
+                # meta's <arm>_kernel is the solution name, <arm>_symbol the kernel
+                meta, = _rows(Path(args.run[0]) / "meta.csv")
+                arms = [k[:-4] for k, v in meta.items() if k.endswith("_uid") and v
+                        and f"{k[:-4]}_index" in meta and f"{k[:-4]}_symbol" in meta]
+                _write(self._table, [dict(index=meta[f"{a}_index"], uid=meta[f"{a}_uid"],
+                                          name=meta[f"{a}_kernel"], kernel=meta[f"{a}_symbol"])
+                                     for a in arms])
+            args.ids = [self._fixed or self._table]
+        return self._reducer.cmd_analyze(args)
+
+
+def _bound_tree(folder, table=None):
+    """_working_tree with the reducer wrapped in _Bound."""
+    def load(where, revision, source):
+        module = _working_tree(where, revision, source)
+        return _Bound(module, folder, table) if source.endswith("feature_enable_p2.py") else module
+    return load
+
+
 def test_reviewer_joint_cell_decisions_refused():
     """codex-review-2 rounds 37 and 40 (tools/codex_review_joint.py): a cell-11
     mock run through this driver and reducer whose positive selects S (sk4_ws;
@@ -422,11 +464,15 @@ def test_reviewer_joint_cell_decisions_refused():
             return _skip("review branch, codex_review_joint.py or its r22 panel not available")
         joint = importlib.import_module("codex_review_joint")
         panel3 = importlib.import_module("codex_review_panel3")
-        with patch.object(joint, "load", _working_tree), patch.object(panel3, "load", _working_tree):
-            with tempfile.TemporaryDirectory() as d, redirect_stdout(StringIO()) as out:
-                damaged = joint.challenge(R22, "WORKTREE", Path(d))
-            with tempfile.TemporaryDirectory() as d, redirect_stdout(StringIO()):
-                positional = joint.challenge(R22, "WORKTREE", Path(d), position=True)
+        r54 = R22.parent / "r54" / "ids942.csv"  # compiled identities (round 64: --ids)
+        if not r54.exists():
+            return _skip("the reviewer's r54 compiled identity table is not available")
+        with tempfile.TemporaryDirectory() as d, redirect_stdout(StringIO()) as out, \
+                patch.object(joint, "load", _bound_tree(d, r54)), patch.object(panel3, "load", _bound_tree(d, r54)):
+            damaged = joint.challenge(R22, "WORKTREE", Path(d))
+        with tempfile.TemporaryDirectory() as d, redirect_stdout(StringIO()), \
+                patch.object(joint, "load", _bound_tree(d, r54)), patch.object(panel3, "load", _bound_tree(d, r54)):
+            positional = joint.challenge(R22, "WORKTREE", Path(d), position=True)
     text = out.getvalue()
     assert "cell_enable=sk4_ws" in text and "of 30 []" in text, text[-2000:]
     assert not damaged and not positional, (damaged, positional, text[-2000:])
@@ -465,10 +511,11 @@ def test_reviewer_protocol_faults_refused():
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
             dyn.write_rows(root / "frozen.csv", [frozen])
+            reducer = _Bound(REDUCER, root)  # --ids from the positive run (round 64)
             with redirect_stdout(StringIO()):
-                dyn.run_case(root, panel, DRIVER, REDUCER, blocks, pins, "positive")
+                dyn.run_case(root, panel, DRIVER, reducer, blocks, pins, "positive")
                 faults = [c for c in dyn.PROTOCOL
-                          if dyn.run_case(root, panel, DRIVER, REDUCER, blocks, pins, c)]
+                          if dyn.run_case(root, panel, DRIVER, reducer, blocks, pins, c)]
     assert len(dyn.PROTOCOL) == 18 and not faults, faults
 
 
@@ -492,12 +539,13 @@ def test_reviewer_dynamic_faults_and_designs_refused():
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)
             dyn.write_rows(root / "frozen.csv", [frozen])
+            reducer = _Bound(REDUCER, root)  # --ids from the positive run (round 64)
             with redirect_stdout(StringIO()):
-                dyn.run_case(root, panel, DRIVER, REDUCER, blocks, pins, "positive")
+                dyn.run_case(root, panel, DRIVER, reducer, blocks, pins, "positive")
                 faults = [c for c in [*dyn.FIELDS, *dyn.OTHERS]
-                          if dyn.run_case(root, panel, DRIVER, REDUCER, blocks, pins, c)]
+                          if dyn.run_case(root, panel, DRIVER, reducer, blocks, pins, c)]
                 designs = [c for c in dyn.DESIGNS
-                           if dyn.run_case(root, panel, DRIVER, REDUCER, blocks, pins, c)]
+                           if dyn.run_case(root, panel, DRIVER, reducer, blocks, pins, c)]
     assert len(dyn.FIELDS) + len(dyn.OTHERS) == 30
     assert not faults and not designs, (faults, designs)
 
@@ -510,41 +558,176 @@ IDS942 = Path.home() / "pt-data" / "feature-enable-p3" / "ids942_compiled.csv"
 
 
 def test_reviewer_anchor_contradictions_refused():
-    """codex-review-2 round 56 (tools/codex_review_anchor.py): 25 variants of a
-    positive cell-11 frame with the compiled MI300X identities (S/Q -25%, S
-    enabled). The reducer must refuse the seven direct contradictions (failure
-    text before the first section or after the last slot, a deleted or wrong-K
-    discovery row, meta summary ideal/forceDPOnly/source unlike the log), the
-    external ones (--cells disagreeing with the embedded args on K, transpose,
-    type, swizzle; a repeated or wrong-arch frozen row; an unknown or zero-padded
-    producer version) and the rest. The three coordinated identity swaps,
-    consistent through transcript, meta and slots, are only refused against a
-    trusted compiled-library table (analyze --ids, feature_enable_p3.py ids);
-    without it the report says identity_binding=log-only."""
-    def with_ids(src):
-        old = "cells=[folder / 'cells.txt'], min_floor=.01, min_blocks=4)"
-        assert old in src
-        return src.replace(old, old[:-1] + f", ids=[{str(IDS942)!r}])")
+    """codex-review-2 rounds 56, 64 and 65 (tools/codex_review_anchor.py): variants
+    of a positive cell-11 frame with the compiled MI300X identities (S/Q -25%).
+
+    * compiled (--ids, the reviewer's independent r54 table): all 25 refused, the
+      positive enables S. They are the seven direct contradictions (failure text
+      before the first section or after the last slot, a deleted or wrong-K
+      discovery row, meta summary ideal/forceDPOnly/source unlike the log), the
+      external ones (--cells disagreeing with the embedded args on K, transpose,
+      type, swizzle; a repeated or wrong-arch frozen row; an unknown or
+      zero-padded producer version), the rest, and the three coordinated identity
+      swaps that are consistent through transcript, meta and slots.
+    * boundaries (round 65): 8 malformed private --ids tables (missing entry,
+      other kernel, conflicting pair, an index or UID that is not one to one in
+      its file plus the matching wrong log, other name, ragged row, repeated
+      header); all refused, the positive still enables S.
+    * log-only (no --ids, round 64): the positive itself is not enabled, guard
+      "keep incumbent (faster, but identity is log-only: pass --ids)"; the
+      reviewer's harness, which requires S there, stops with "positive decision"."""
+    r54 = R22.parent / "r54" / "ids942.csv"
     results = {}
-    for label, patcher in (("log-only", None), ("compiled", with_ids)):
-        if patcher and not IDS942.exists():
-            continue
-        with _review_tools("codex_review_anchor.py",
-                           patch_source={"codex_review_anchor.py": patcher} if patcher else None) as tools:
-            if tools is None or not (R22.parent / "r54" / "ids942.csv").exists():
+    for mode in ("compiled", "boundaries", "log-only"):
+        with _review_tools("codex_review_anchor.py") as tools:
+            if tools is None or not r54.exists():
                 return _skip("review branch, codex_review_anchor.py or its r22/r54 data not available")
             anchor = importlib.import_module("codex_review_anchor")
             panel3 = importlib.import_module("codex_review_panel3")
-            with patch.object(anchor, "load", _working_tree), patch.object(panel3, "load", _working_tree):
-                with tempfile.TemporaryDirectory() as d, redirect_stdout(StringIO()) as out:
-                    anchor.challenge(Path(d), R22, "WORKTREE", R22.parent / "r54" / "ids942.csv")
+            with patch.object(anchor, "load", _working_tree), patch.object(panel3, "load", _working_tree), \
+                    tempfile.TemporaryDirectory() as d, redirect_stdout(StringIO()) as out:
+                try:
+                    anchor.challenge(Path(d), R22, "WORKTREE", r54, compiled=mode == "compiled",
+                                     boundaries=mode == "boundaries")
+                except ValueError as error:
+                    assert mode == "log-only" and str(error) == "positive decision", (mode, error)
+                    with open(Path(d) / "report.csv", newline="") as fh:
+                        steal = next(r for r in csv.DictReader(fh) if r["arm"] == "sk4_ws")
+                    results[mode] = (steal["identity_binding"], steal["guard"], steal["cell_enable"])
+                    continue
         text = out.getvalue()
-        assert "S enabled with -25% S/Q" in text, text[-1500:]
-        results[label] = re.search(r"S enabled (\d+) / 25 (\[.*\])", text).groups()
-    assert results["log-only"] == ("3", "['joint-wrong-UID-inc', 'joint-wrong-UID-sk4_ws', "
-                                        "'joint-wrong-index-S']"), results
-    if "compiled" in results:
-        assert results["compiled"] == ("0", "[]"), results
+        assert mode != "log-only" and "S enabled with -25% S/Q" in text, (mode, text[-1500:])
+        results[mode] = re.search(r"S enabled (\d+) / (\d+) (\[.*\])", text).groups()
+    assert results == {"compiled": ("0", "25", "[]"), "boundaries": ("0", "8", "[]"),
+                       "log-only": ("log-only", "keep incumbent (faster, but identity is log-only: "
+                                    "pass --ids)", "inc")}, results
+
+
+def test_ids_table_one_to_one_per_file():
+    """analyze --ids tables (codex-review-2 round 65), self-contained: each file is
+    well formed and one to one on its own; scoped builds may overlap across
+    files; a pair naming two kernels or two names conflicts anywhere."""
+    head = "index,uid,name,kernel\n"
+    good = head + "24,0uA1,nA,kA\n27,0uB2,nB,kB\n24,0uA1,nA,kA\n"
+    bad = {"repeated header": "index,uid,uid,name,kernel\n24,0u1,0uA1,nA,kA\n",
+           "ragged row": good + "27,0uB2,nB,kB,extra\n",
+           "index names two UIDs": good + "24,0uZ9,nA,kA\n",
+           "UID names two indices": good + "13,0uB2,nB,kB\n",
+           "pair names two kernels": good + "27,0uB2,nB,kOther\n",
+           "pair names two names": good + "27,0uB2,nOther,kB\n",
+           "non-decimal index": head + "2.5,0uA1,nA,kA\n",
+           "malformed UID": head + "24,uid,nA,kA\n",
+           "empty kernel": head + "24,0uA1,nA,\n",
+           "no kernel column": "index,uid,name\n24,0uA1,nA\n"}
+    with tempfile.TemporaryDirectory() as d:
+        def table(*texts):
+            paths = []
+            for i, text in enumerate(texts):
+                paths.append(Path(d) / f"ids{i}.csv")
+                paths[-1].write_text(text)
+            return REDUCER._load_ids(paths)
+        assert REDUCER._load_ids([]) is None
+        # another build may reuse index 24 for another UID (pre/post-fix libraries)
+        assert table(good, head + "24,0uC3,nC,kC\n") == {
+            ("24", "0uA1"): ("kA", "nA"), ("27", "0uB2"): ("kB", "nB"), ("24", "0uC3"): ("kC", "nC")}
+        accepted = []
+        for label, text in [*bad.items(), ("cross-file kernel conflict", None)]:
+            try:
+                table(text) if text else table(good, head + "27,0uB2,nB,kOther\n")
+            except SystemExit:
+                continue
+            accepted.append(label)
+    assert not accepted, accepted
+
+
+def _frame_rows(kind, mutation=None):
+    """A synthetic profiler frame of the pinned symbol below (cold 1 + hot 3 trace
+    dispatches, or one 16-counter dispatch), 14 workgroups of 256 threads."""
+    sym = "Cijk_Alik_Bljk_S_B_UserArgs_MT64x64x16_MI16x16x1_SN_WG16_16_1_WGM8"
+    helper, fill = "Cijk_SS_PostGSU2_VW4", "__amd_rocclr_fillBufferAligned"
+    if kind == "trace":
+        rows = [dict(Agent_Id="Agent 2", Queue_Id="2", Stream_Id="1", Dispatch_Id=str(2 * i + 2),
+                     Kernel_Name=sym, Start_Timestamp=str(1000 + 4000 * i),
+                     End_Timestamp=str(2000 + 4000 * i), Workgroup_Size_X="256",
+                     Workgroup_Size_Y="1", Workgroup_Size_Z="1", Grid_Size_X=str(256 * 14),
+                     Grid_Size_Y="1", Grid_Size_Z="1") for i in range(4)]
+        side = dict(rows[0], Queue_Id="1", Stream_Id="0", Dispatch_Id="1", Kernel_Name=fill)
+        helpers = [dict(r, Dispatch_Id=str(int(r["Dispatch_Id"]) + 1), Kernel_Name=helper)
+                   for r in rows]
+    else:
+        names = [f"PT_C_X{q}" for q in range(8)] + [f"PT_W_X{q}" for q in range(8)]
+        waves = [7, 7, 7, 7, 7, 7, 7, 7]  # 14 workgroups x 4 waves
+        rows = [dict(Dispatch_Id="5", Agent_Id="Agent 9", Queue_Id="2", Grid_Size=str(256 * 14),
+                     Workgroup_Size="256", Kernel_Name=sym, Counter_Name=n,
+                     Counter_Value=str(waves[q % 8] if n.startswith("PT_W") else 100))
+                for q, n in enumerate(names)]
+        side = dict(rows[0], Dispatch_Id="1", Queue_Id="1", Kernel_Name=fill)
+        helpers = [dict(r, Dispatch_Id="6", Kernel_Name=helper) for r in rows]
+    if mutation == "side kernel on another queue":
+        rows = [side] + rows
+    if mutation == "one helper per GEMM":
+        rows = rows + helpers
+    if mutation == "helper missing after one GEMM":
+        rows = rows + helpers[1:] if kind == "trace" else rows + helpers + [
+            dict(h, Dispatch_Id="7") for h in helpers]
+    if mutation == "unexpected Cijk kernel":
+        rows = rows + [dict(r, Dispatch_Id="99", Kernel_Name="Cijk_unexpected") for r in rows[:1]]
+    if mutation == "helper on another queue":
+        rows = rows + [dict(h, Queue_Id="1") for h in helpers]
+    if mutation == "mixed queue":
+        rows[0] = dict(rows[0], Queue_Id="3")
+    if mutation == "mixed agent":
+        rows[-1] = dict(rows[-1], Agent_Id="Agent 3")
+    if mutation == "workgroup and grid doubled":
+        for r in rows:
+            for c in ("Grid_Size", "Workgroup_Size", "Grid_Size_X", "Workgroup_Size_X"):
+                if c in r:
+                    r[c] = str(2 * int(r[c]))
+            if r.get("Counter_Name", "").startswith("PT_W"):
+                r["Counter_Value"] = str(2 * int(r["Counter_Value"]))
+    if mutation == "two-dimensional grid":
+        for r in rows:
+            r.update(Grid_Size_X=str(256 * 7), Grid_Size_Y="2")
+    if mutation == "blank Dispatch_Id":
+        rows[-1] = dict(rows[-1], Dispatch_Id="")
+    return sym, rows
+
+
+def test_profiler_frame_rules_self_contained():
+    """Profiler contract v8 (codex-review-2 round 65) without the reviewer's data:
+    a known side kernel on another queue and one PostGSU helper after each GEMM are
+    accepted; an unexpected Cijk kernel, a helper missing or on another queue,
+    mixed queues or agents, the workgroup and grid doubled at the same ratio, a
+    two-dimensional grid and a blank Dispatch_Id are refused."""
+    xcc = _load(PT / "bench" / "remote" / "fe3_xcc.py")
+    dev = _load(PT / "bench" / "remote" / "fe3_devtime.py")
+    names = [f"PT_C_X{q}" for q in range(8)] + [f"PT_W_X{q}" for q in range(8)]
+    good = (None, "side kernel on another queue", "one helper per GEMM")
+    refused = {"trace": ["unexpected Cijk kernel", "helper missing after one GEMM",
+                         "helper on another queue", "mixed queue", "mixed agent",
+                         "workgroup and grid doubled", "two-dimensional grid", "blank Dispatch_Id"],
+               "counters": ["unexpected Cijk kernel", "helper missing after one GEMM",
+                            "helper on another queue", "mixed queue", "mixed agent",
+                            "workgroup and grid doubled", "blank Dispatch_Id"]}
+    wrong = []
+    with tempfile.TemporaryDirectory() as d:
+        for kind in ("trace", "counters"):
+            for mutation in good + tuple(refused[kind]):
+                sym, rows = _frame_rows(kind, mutation)
+                path = Path(d) / f"{kind}.csv"
+                cols = []
+                for r in rows:
+                    cols += [c for c in r if c not in cols]
+                _write(path, [{c: r.get(c, "") for c in cols} for r in rows])
+                if kind == "trace":
+                    bad, res = dev.check_trace(path, {"symbol": sym}, 1, 3, 14, None)
+                else:
+                    bad, res = xcc.check_counters(path, {"symbol": sym}, names, 14, None)
+                if (not bad) != (mutation in good):
+                    wrong.append((kind, mutation, bad))
+                if mutation is None and kind == "trace":
+                    assert res[0] == 14 and res[1] == [1000, 1000, 1000], res
+    assert not wrong, wrong
 
 
 R48 = Path.home() / "pt-data" / "codex-review-2" / "r48"
@@ -563,14 +746,22 @@ def test_reviewer_profiler_frames_refused():
     now needs --meta (the symbol pin; the harness passes its meta row), and the
     devtime positive replays the cap-14 sample, because the cap-14 meta's timed
     launch had 14 workgroups and v7 refuses the 304-workgroup sample as a
-    different launch."""
+    different launch. The reviewer's later revision (round 64) makes both changes
+    itself; the adaptation applies only to a harness that still lacks them.
+
+    Round 65 (--boundaries) adds 11 frames: an unexpected extra Cijk dispatch,
+    mixed queues, mixed agents, grid and workgroup totals doubled at the same ratio
+    (also doubled XCC waves), and for the trace a blank Dispatch_Id and grid or
+    workgroup Y dimensions that keep the totals. All must be refused too: every
+    kernel besides the pin must be a known side kernel or one PostGSU helper after
+    each GEMM, on the GEMM's agent/queue/stream; the workgroup must be the symbol's
+    _WG product; launches are one-dimensional; Dispatch_Ids are positive integers."""
     def adapt(src):
         old = "        args += ['--args', request, '--cap', '14', '--counter', 'SQ_INSTS_MFMA']\n"
-        assert old in src
-        src = src.replace(old, old + "        write_rows(directory / 'meta_xcc.csv', [meta])\n"
-                                     "        args += ['--meta', str(directory / 'meta_xcc.csv')]\n")
+        if "load_meta" not in src and old in src:
+            src = src.replace(old, old + "        write_rows(directory / 'meta_xcc.csv', [meta])\n"
+                                         "        args += ['--meta', str(directory / 'meta_xcc.csv')]\n")
         old = "    prefix = 'G14' if profile == 'xcc' else 'G304'\n"
-        assert old in src
         return src.replace(old, "    prefix = 'G14'\n")
     with _review_tools("codex_review_prof3.py", patch_source={"codex_review_prof3.py": adapt}) as tools:
         if tools is None or not R48.exists():
@@ -579,15 +770,16 @@ def test_reviewer_profiler_frames_refused():
         if prof3.digest(R48 / "xcc1") != prof3.ARCHIVE or prof3.digest(R48 / "caps") != prof3.CAPS_V5:
             return _skip("the reviewer's r48 archive changed")
         request = prof3.inputs(R22, 942)[2][11].replace("-m 2 -n 512 -k 25600 ", "-m 304 -n 1024 -k 16384 ")
-        accepted = []
+        accepted, bounds = [], getattr(prof3, "BOUNDARIES", {})
         with tempfile.TemporaryDirectory() as d, patch.object(prof3, "load", _working_tree):
             folder = Path(d)
             for key, tests in prof3.TESTS.items():
                 driver = prof3.load(folder, "WORKTREE", f"bench/remote/fe3_{key}.py")
                 params = driver, key, folder, R48, request
                 prof3.run(*params, "positive")  # raises unless the full positive frame prints
-                accepted += [f"{key}:{t}" for t in tests if not prof3.run(*params, t)[0]]
+                accepted += [f"{key}:{t}" for t in tests + bounds.get(key, []) if not prof3.run(*params, t)[0]]
     assert sum(len(v) for v in prof3.TESTS.values()) == 23 and not accepted, accepted
+    assert not bounds or sum(len(v) for v in bounds.values()) == 11, bounds
 
 
 def test_cells_file_rejects_malformed_edit_columns():

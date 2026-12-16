@@ -13,7 +13,7 @@ workspace or flag reset) is visible. The bench's own `us` (host-timed, per call,
 profiler) is printed alongside; it is not the unprofiled timing. Arms alternate A B ... B A per
 round.
 
-Fail closed (profiler contract v7, reviewer round 50). The whole requested frame (cells x
+Fail closed (profiler contract v8, reviewer rounds 50 and 65). The whole requested frame (cells x
 rounds x positions, in order) is verified before any row is printed. On any problem nothing is
 printed on stdout and the exit code is 1. Per call:
   * pins from meta: decimal index, well-formed nonzero 64-bit UID, full kernel symbol,
@@ -22,12 +22,16 @@ printed on stdout and the exit code is 1. Per call:
     kernel symbol equal the pins, exactly one result row whose problem fields equal the request
     and whose host 'us' is finite and positive, no failure text, no profiler error line other
     than 'Opened result file';
-  * kernel trace: exactly one file, well-formed rows. The pinned kernel has exactly cold + hot
-    dispatches with distinct Dispatch_Ids and integer timestamps 0 < start < end. In start order,
-    starts and ends strictly increase and no neighbour overlaps by half a dispatch; small real
-    overlaps are counted in the output. They share one grid and workgroup size, whose workgroup count
-    is the bound grid: for a Stream-K arm the timed launch's final grid (meta), otherwise a
-    positive multiple (GSU) of the output tiles from the symbol's MacroTile and the request.
+  * kernel trace: exactly one file, well-formed rows, every Dispatch_Id a distinct positive
+    integer. Every kernel besides the pin is a known side kernel (runtime copy/fill, operand init,
+    swizzle pre-pass) or one PostGSU helper directly after each GEMM dispatch; any other kernel,
+    Cijk or not, refuses. The pinned kernel has exactly cold + hot dispatches on one agent, queue
+    and stream (shared by its helpers), with integer timestamps 0 < start < end. In Dispatch_Id
+    order starts and ends strictly increase and no neighbour overlaps by half a dispatch; small
+    real overlaps are counted in the output. They share one one-dimensional grid and workgroup
+    (Y = Z = 1); the workgroup is the symbol's _WG product and the workgroup count is the bound
+    grid: for a Stream-K arm the timed launch's final grid (meta), otherwise a positive multiple
+    (GSU) of the output tiles from the symbol's MacroTile and the request.
 --offline re-verifies an existing out dir without running anything. --legacy accepts logs
 written before the rc line existed; the return code is then unchecked, everything else is still
 checked. CSV on stdout.
@@ -55,7 +59,17 @@ GLOG = re.compile(r"^([IWEF])\d{8} \d\d:\d\d:\d\d\.\d+ +\d+ ([\w.]+):\d+\] (.*)$
 FAILWORD = re.compile(r"(?i)fail|error|invalid|abort|exception|mismatch|unsupported|not supported"
                       r"|segmentation|core dumped|\bnan\b|\binf\b")
 TRAILER = re.compile(r"## fe3 rc=(-?\d+)")
-CSV_COLS = ("Dispatch_Id", "Kernel_Name", "Start_Timestamp", "End_Timestamp")
+CSV_COLS = ("Dispatch_Id", "Agent_Id", "Queue_Id", "Kernel_Name", "Start_Timestamp", "End_Timestamp")
+#: one launch lane: the pinned GEMM and its helpers share agent, queue and (when traced) stream
+LANE = ("Agent_Id", "Queue_Id", "Stream_Id")
+#: kernels besides the pinned GEMM that the bench launches in every recorded frame (all 94 MI300X
+#: counter frames, all 160 MI355X traces): runtime copies and fills, operand init, the host swizzle
+#: pre-pass, and with GSU > 1 one PostGSU reduction after each GEMM. Any other kernel, Cijk or
+#: not, refuses the frame.
+SIDE = re.compile(r"__amd_rocclr_(copyBuffer|fillBufferAligned)|(void )?fill_kernel<.*"
+                  r"|_Z\d+fill_kernel.*|void swizzle_tensor_kernel<.*")
+HELPER = re.compile(r"Cijk_[0-9A-Za-z_]*?_PostGSU[0-9]+_VW[0-9]+")
+WG_OF = re.compile(r"_WG(\d+)_(\d+)_(\d+)(?=_|$)")
 #: rocprofv3 kernel traces carry per-axis sizes; counter collections carry the totals
 SIZE_FORMS = ((("Grid_Size_X", "Grid_Size_Y", "Grid_Size_Z"), ("Workgroup_Size_X", "Workgroup_Size_Y", "Workgroup_Size_Z")),
               (("Grid_Size",), ("Workgroup_Size",)))
@@ -129,6 +143,13 @@ def pin_of(meta, arm):
     if pin["valid"] != "pass":
         bad.append(f"{arm}: validation {pin['valid']!r} in meta, not pass")
     return pin, bad
+
+
+def wg_of(symbol):
+    """Threads per workgroup the symbol was generated for: the product of its one _WG triple
+    (equal to the launched workgroup in every recorded frame)."""
+    found = WG_OF.findall(symbol)
+    return math.prod(int(v) for v in found[0]) if len(found) == 1 else None
 
 
 def tiles_of(symbol, want):
@@ -236,31 +257,46 @@ def check_trace(path, pin, cold, hot, exact, tiles):
         return ["trace has no unambiguous grid and workgroup size columns"], None
     grid_cols, wg_cols = forms[0]
     rows = [dict(zip(head, r)) for r in body]
-    gemm, other = [], Counter()
+    ids = [r["Dispatch_Id"] for r in rows]
+    if not all(re.fullmatch(r"[1-9][0-9]*", d) for d in ids) or len(set(ids)) != len(ids):
+        return ["a Dispatch_Id is blank, not a positive integer, or repeated"], None
+    rows.sort(key=lambda r: int(r["Dispatch_Id"]))
+    sym = pin["symbol"]
+    gemm, helper, other = [], [], Counter()
     for r in rows:
-        if r["Kernel_Name"] == pin["symbol"]:
+        k = r["Kernel_Name"]
+        if k == sym:
             gemm.append(r)
-        else:
-            other[r["Kernel_Name"].split("(")[0].strip()[:60]] += 1
+            continue
+        if HELPER.fullmatch(k):
+            helper.append(r)
+        elif not SIDE.fullmatch(k):
+            return [f"unexpected kernel {k[:60]!r} in the trace"], None
+        other[k.split("(")[0].strip()[:60]] += 1
     if len(gemm) != cold + hot:
         return [f"{len(gemm)} dispatches of the pinned kernel, want cold+hot={cold + hot}"], None
-    if len({r["Dispatch_Id"] for r in gemm}) != len(gemm):
-        return ["repeated Dispatch_Id"], None
+    if len({tuple(r.get(c, "") for c in LANE) for r in gemm + helper}) != 1:
+        return ["GEMM dispatches and their helpers span several agents, queues or streams"], None
+    if helper:
+        order = sorted(gemm + helper, key=lambda r: int(r["Dispatch_Id"]))
+        if len({r["Kernel_Name"] for r in helper}) != 1 \
+                or [r["Kernel_Name"] == sym for r in order] != [True, False] * len(gemm):
+            return ["PostGSU helpers are not one directly after each GEMM dispatch"], None
     spans = []
     for r in gemm:
         s, e = r["Start_Timestamp"], r["End_Timestamp"]
         if not (re.fullmatch(r"[1-9][0-9]*", s) and re.fullmatch(r"[1-9][0-9]*", e)) or int(e) <= int(s):
             return [f"dispatch {r['Dispatch_Id']}: timestamps {s!r}..{e!r} are not 0 < start < end"], None
         spans.append((int(s), int(e)))
-    spans.sort()
-    # Back-to-back dispatches may overlap a little: on the MI355X frame up to 0.73 us, 10.4% of
-    # the shorter dispatch, in 0-25% of pairs (no barrier between same-stream launches, or
-    # end-timestamp latency). A repeated start or an overlap of half a dispatch is a duplicated
-    # or corrupted record.
+    # In Dispatch_Id order, starts and ends must strictly increase. Back-to-back dispatches may
+    # overlap a little: on the MI355X frame 13,023 of 87,840 adjacent pairs (0-31.9% per trace),
+    # by at most 848 ns and at most 10.4% of the shorter dispatch (no barrier between same-stream
+    # launches, or end-timestamp latency). A repeated start or an overlap of half a dispatch is a
+    # duplicated or corrupted record.
     over = []
     for (s0, e0), (s1, e1) in zip(spans, spans[1:]):
         if s1 <= s0 or e1 <= e0 or 2 * (e0 - s1) > min(e0 - s0, e1 - s1):
-            return [f"dispatches at {s0} and {s1} repeat or overlap by half a dispatch"], None
+            return [f"dispatches at {s0} and {s1} are out of order, repeat or overlap by half a dispatch"], None
         over.append(max(0, e0 - s1))
     shapes = {tuple(r[c] for c in grid_cols + wg_cols) for r in gemm}
     if len(shapes) != 1:
@@ -268,8 +304,12 @@ def check_trace(path, pin, cold, hot, exact, tiles):
     shape = shapes.pop()
     if not all(re.fullmatch(r"[1-9][0-9]*", v) for v in shape):
         return [f"grid/workgroup sizes {shape} are not positive integers"], None
+    if len(grid_cols) == 3 and (shape[1:3] != ("1", "1") or shape[4:6] != ("1", "1")):
+        return [f"grid {shape[:3]} / workgroup {shape[3:]} is not a one-dimensional launch"], None
     grid = math.prod(int(v) for v in shape[:len(grid_cols)])
     wg = math.prod(int(v) for v in shape[len(grid_cols):])
+    if wg != wg_of(sym):
+        return [f"workgroup of {wg} threads; the pinned symbol is generated for {wg_of(sym)}"], None
     if grid % wg or wg % WAVE:
         return [f"grid {grid} / workgroup {wg} is not a whole number of wave64 workgroups"], None
     wgs = grid // wg

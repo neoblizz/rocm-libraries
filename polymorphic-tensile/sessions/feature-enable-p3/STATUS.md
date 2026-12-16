@@ -16,7 +16,7 @@ Phase: WRITEUP
   - Hybrid+WQS ran StaticGrid because the per-call API mode defaults to OFF.
   - Edit: WorkAssignment=DynamicWorkQueue (+WQS=1).
   - Certified per-XCC MFMA counts show items moving between XCDs only under WQS=1. At G14 there are 13-14 net, 19-21 ring steals if XCC q runs queue q.
-- Task 3 [M]: certified gfx950 device time shows the S0 cost is inside the edited kernel (+0.16 to +3.6 us). The host-device gap is constant.
+- Task 3 [M]: certified gfx950 device time shows the S0 cost is inside the edited kernel (+0.16 to +3.6 us); the host-device gap moves only -0.075 to +0.026 us there (small, not constant; round 64).
 - Task 5 [V CPU]:
   - Driver v6, reducer v7 (round 56), profiler drivers v7.
   - Reviewer harnesses refused: static 32, framing 13, bindings 13, dynamic 30, protocol 18, joint 30, anchor 25 (with --ids), profiler 23.
