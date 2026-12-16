@@ -134,3 +134,54 @@ to queue balance. No search for a positive cell.
   extra or incomplete slots invalidate the result. No automatic deployment. A stealing
   recommendation would need a predicted and measured win over **both** A and Q beyond
   noise on mean and minimum, confirmed transfers and review. Otherwise keep the incumbent.
+
+## CPU gate and final points before GPU
+
+[M, CPU] `tools/codex_ws/prepare.py:prepare,emit,compare,predict`, frozen design
+`2f0a94c798c`, results `data/codex_ws_plan.json` (paths relative to `polymorphic-tensile/`).
+The phase-1 input is the source of the four sizes, not an invitation to search. For each
+I verified an exact shipped size/index entry and used `tools/feature_enable_p2.py:cmd_mklogic`
+with its existing `sk4` and `sk4_ws` edits. A retains the shipped UID. Q/S receive scoped,
+repeatable experimental identifiers, not production-assigned IDs. Logic still maps to A;
+the experiment explicitly pins each arm. No default dispatch or library code changed.
+
+The same generator and read-only rocisa binding were used for both sides of this **parameter**
+edit, with `ROCISA_BACKEND=rocisa`, `T/tensilelite/Tests/unit/emit_test_helpers.py:emit_asm`
+and `amdclang++` targeting gfx942. Each arm has its own output directory. All 16 emitted
+bodies assembled; 4/4 A repeats identical and 4/4 A→Q and 4/4 Q→S differed by full content
+after normalizing only `label_[A-Za-z0-9_]+` in first-use order. Regenerate the `.diff`
+files with `prepare.py`; `instructions` in the plan is a **filtered line count**
+(`tools/feature_enable.py:kernel_cost`), not executed instructions. Q→S adds 44 such lines
+per file with no reported register or LDS change. `witness.py:packet` checks actual home
+and neighbour atomic sites, dimensions and SK4 offsets in the assembly metadata.
+
+|cell|generated occupancy A/Q/S|physical groups A/Q/S|Q/A|S/A|S/Q|
+|---:|---|---|---:|---:|---:|
+|3|3/3/3|1240/912/912|+10.252%|+14.596%|+3.941%|
+|8|1/1/1|304/304/304|+0.545%|+0.817%|+0.271%|
+|12|8/8/8|16/64/64|−50.000%|−48.901%|+2.198%|
+|24|1/1/1|1824/304/304|+0.729%|+0.833%|+0.103%|
+
+[H] Only cell 3 changes point predictions: two resident rounds, 155 items and 114
+workers per queue. The original figures above stand as the one-resident counterfactual.
+In a perfectly synchronized schedule there are no valid steals in any cell. The six-round
+case 24 has the most opportunity for accumulated skew. A valid claim is not a saved round.
+
+[V] Review clarification: `s=1` means one *logical* part. The SK4 packet for whole
+tiles still carries `SKSplit=2`, `SKTiles=0` and `SKItersPerWI=I/2` here (even I;
+`T/src/StreamK.cpp:319–349`). The earlier `U+G` and `U+2G` count queue increments
+only. Cell 12 also has U arrival atomics (`P/Components/StreamK.py:emitArrival`).
+The grid of either kind is linear for these generated kernels (`C:2332–2358,2379–2395`).
+
+[H] The witness counts **both** outcomes of each home and neighbour fetch. In the four
+`S/*.s` bodies, the ticket is s17 or s49, address s[14:15], and s13 is the dead predecessor
+temporary (`P/Components/WorkAssignment.py:foldHomeBound,stealFromNeighbor,fetchAndBroadcast`).
+`tools/codex_ws/witness.py:instrument` inserts an add of 1 (valid) or 65536 (miss) into
+padding at +8 (home) or +4 (stolen) **after** the original global ticket calculation, before
+the next compare or home-rejoin label. The classification does not replace the ticket.
+Read cumulative snapshots after two consecutive launches without a host reset; check
+differences per victim q. Home + stolen valid must be `d(U,q)`, misses `d(G,q)` and
+`d(G,q−1)` separately, physical queue words zero. At least one queue has zero stolen
+items: the first to empty had no empty predecessor before its last valid pop (all eight
+nonempty initially). Thus total successful steals ≤ `U−min_q d(U,q)`, not necessarily ≤ G.
+This is instrumented evidence only: the extra atomics can change who arrives first.
