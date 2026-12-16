@@ -4158,3 +4158,37 @@ with separate coefficients by menu; **2/39** with one coefficient per
 case fold, compared to the observed **1/39**. Not a bound on a changed
 graph or actual kernel performance. Verified again without `--rank`
 on the original price-only report.
+
+## Round 102 — [graph-core] [codex-graph] 2026-12-16 08:40 PST: revised common priors
+
+**[R]** `tools/codex_review_common.py 33466f469a0 349627108c1` exits
+1 for subtype differences. Keep round 75's `tools/codex_review_paired.py:aligned`
+historical joins for RDNA and resolve the new compound CDNA citations
+by first source plus mandatory geometry, validation, grid, effective
+GSU, queue/steal state and workspace checks. Use exactly the same
+reduced outcome and source tolerance for each model, and no incumbent
+time. Compare `tools/graph_core.py:predict` with `load_constants(None)`
+to reconstructed independent prior at 0.5. Numbers are **retrospective
+priors**, not new frozen forecasts or a calibration test. Not all 1,018
+or 1,394 observations have a direct like-for-like counterpart.
+
+| Inputs | Model | ρ | Median absolute log error | ±1 pp | Within common source band |
+|---|---|---:|---:|---:|---:|
+| Widths 346, 84 problems | Core | .56359 | .03222 | 109 | 89 |
+| Same | Independent | .69075 | .04270 | 77 | 68 |
+| Same | Zero | undefined | .02098 | 131 | 103 |
+| Plus A/B labels 290, 80 problems | Core | .56233 | .03380 | 88 | 70 |
+| Same | Independent | .68884 | .04761 | 62 | 55 |
+| Same | Zero | undefined | .02568 | 103 | 81 |
+
+**[V/D]** `33466f469a0` `tools/graph_core_ingest.py:src_uso_r2,src_uso_r2_col`
+omit B subtype for **42 + 8** `f8/bf8→f32` rows. E.g. `graph/measurements.csv:m3b44b15223`
+vs `data/uso_r2_colmode_cells_gfx1201.csv:9`. Blank `dtypeB` inherits
+A in `tools/graph_core.py:regime`; the stratum tag still identifies the
+pair. Another six are eligible P2 rows from round 84. Replaying all 56
+with A/B set from the distinct inputs changes the current prior by
+**0 pp**, not a label-induced timing defect. Preserve types for transfer.
+The 12 matched remap rows are only three shapes (ρ −.473 core / +.640
+independent); 61 matched stream rows .512/.505 with log error .10111/
+.08452 vs zero .06563. Pooled ranks include repeated responses and do
+not prove correctly priced recovery. Sent the R2 finding to owner.

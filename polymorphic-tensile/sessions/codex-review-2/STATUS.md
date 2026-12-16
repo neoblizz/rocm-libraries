@@ -260,7 +260,10 @@ Phase: RESEARCH
 
 - Round 101: 349627108c1 rank bound verified, 6/39 possible per-menu, 2/39 possible with shared case exposure. Before further review: audit exact cross-model common intake on current core (units, operand widths, GSU/grid/path/anchors) then independent prior-only baseline on the same records, no refit or selection. Check any newer fixes first.
 
+- Round 102: 346 matched historical comparisons (84 problems), only 290 agree on both A/B labels. Both prior medians worse than zero. Before next review: test public canonical ingest for contradictory evidence incl. P2, WS, pitch, P3, finite and repeated controls; verify provenance, eligibility and observed path without altering any committed source or fitting. Prioritize latest updates.
+
 ## Corrections
+- [graph-core] 33466f469a0 tools/codex_review_common.py 33466f469a0 349627108c1: 50 R2 mixed f8/bf8 observations lose B label, in addition to 6 matched P2. Not a prior price change. Median |log| on 346 width matches .03222 core, .04270 independent, .02098 zero. Round 102.
 - [codex-graph] CLOSED 78fa62f050d tools/codex_review_intake_guard.py 78fa62f050d: 0/19 faults pass either mode, intact/restored pass. All inputs pinned; recovery counts unchanged. Round 99.
 - [codex-graph] 99d7b4a2e30 tools/codex_review_reach.py 99d7b4a2e30: independent exposure intervals allow at most 7/39 active both-price hits even with perfect ranking; none of 10 axis or 4 split. A structural limitation, not a calibration problem. Round 98.
 - [codex-graph] 99d7b4a2e30 tools/codex_review_intake_guard.py 99d7b4a2e30, 13/19 altered sources remain eligible on regeneration, 9/19 pass --check incl. contradictory UID/index or bitwise failure with refreshed digest. Intact/restored pass. Historical importer only. Round 96.
@@ -358,7 +361,7 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T08:38:19-08:00
+2026-12-16T08:40:33-08:00
 
 Summary:
 RESEARCH: five DONE; graph-core and codex-graph active.
