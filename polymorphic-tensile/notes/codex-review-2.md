@@ -791,3 +791,41 @@ python3 -B "$tools/codex_review_repeats.py" 6d9973db11a --repeat-flag=--reps \
 
 The last command exits 1 with ten failed checks; omit `--boundaries` to replay
 the original positive and negative controls. No GPU work.
+
+## Round 16 — [uso-column-mode] repeated set vs changed handle, `6d9973db11a`
+
+Predeclared at `262e35f2605`. **[M]** December 16, 2026, 04:45:46–47 PST, local
+gfx1201 workstation, RX 9070 XT, ROCm 7.2. `rocm-smi --showuse` uninitialized on
+WSL; dxg and workload checks idle under gpu-lock. Same reviewed library digest
+as round 12. Two processes, TN f16 512×512×4096, with and without the absent
+test override path used by `H/clients/tests/src/grouped_matmul_gtest.cpp:2751–2766`.
+Read the test hook, not heuristic choices. All 40 query statuses zero; no GEMM
+launch, no timing or grouped numerical claim. Both stderr files contained only
+the pool cleanup warning. The saved-status check was also made mandatory for
+grouped queries in the tool.
+
+| regular state, pref −1 except explicit overrides | problem (both) | key with file named | key with no file |
+|---|---:|---:|---:|
+| inherit handle 1 | 1 | 1 | 0 |
+| override 2 | 2 | 2 | 2 |
+| handle → 0, no new set | 1 | 1 | 0 |
+| override 2 | 2 | 2 | 2 |
+| re-set, inherit handle 0 | 0 | 0 | 2 |
+| re-set, descriptor 1 | 1 | 1 | 2 |
+| override 0 | 0 | 0 | 0 |
+| restore | 1 | 1 | 2 |
+
+**[V/M]** Grouped member baselines `[1,2]`, reordered `[2,1]`, then expanded
+`[0,2,1]` all restored exactly after an override, including when a new set followed
+an override on the old group. `L/tensile_host.cpp:7613–7643` clears and rebuilds
+the vector. On a regular re-set the **inactive** key can retain the old explicit
+mode: `:7549–7563` rebuilds the key only if active, then `:4008–4012` records its
+current value. Default restores that value (`:4431–4436`). This does not imply
+an incorrect lookup: the file path is consulted only when active
+(`L/rocblaslt_auxiliary.cpp:3931–3947`, `L/UserDrivenTuningParser.cpp:72–92`).
+The **active** key always matched. Do not claim even unused state is canonical
+after a new set. No change to the reset verdict.
+
+```bash
+polymorphic-tensile/tools/codex_review_set_state.sh "$HOME/pt-data/codex-review-2/new-state"
+```

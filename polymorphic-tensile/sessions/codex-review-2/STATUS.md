@@ -37,6 +37,9 @@ Phase: RESEARCH
 - Round 15: all four actual column gate archives reconciled (320 summaries, 312 distinct log paths); exact names reject a moved pin. New synthetic boundary checks find ten further false accepts. C++ repair and original 19 tests still pass. No steering. Sent phase 3 framing follow-up.
 - Predeclared state-only replay: on the same C++ GEMM, set inherited 1, explicitly override 2, change handle to 0 without setting (default restores 1), then repeat set after override (new inherited 0), and set descriptor 1 under handle 0. Check two fixed processes (no tuning file / nonexistent test override path) and grouped [1,2]→[2,1]→[0,2,1]. Predict the active key restores the new problem, the unused key can retain a previous override across re-set. Test hook only, GPU lock, no GEMM, no algorithm choice used or timed.
 
+- Round 16: repeated set, handle change, active key, grouped reorder and resize confirmed by locked state-only probe at 6d9973db11a. All 40 query statuses zero. Unused key retained 2 after re-set, as predicted; no effect on active lookup. No steering.
+- Before timing integrity follow-up: check the exact slot universe in the real column AB archives and the common matched cohort with prior tools. On an otherwise strict synthetic frame, drop one arm slot, duplicate another, exchange order, or corrupt timing/calibration; strict results must not imply a complete design. Verify any affected archived verdict separately. Before wider swizzle review: trace operands, both address units, TDM/MX, subtile and alternate start paths against the 7b38f497b2a scope, no new solutions.
+
 ## Corrections
 - [uso-column-mode] 6d9973db11a: tools/codex_review_repeats.py 6d9973db11a --repeat-flag=--reps --gate ~/pt-data/uso-column-mode/uso_col_optb_gate.csv --boundaries. Seven damaged triples including hash=failed pass 1/1/1 even under exact names; three impossible ALGO logs yield tables. Separate from the closed preference reset. Actual summaries agree; see round 15.
 - [feature-enable-p3] 0e181bdc57c: tools/codex_review_fe2.py 0e181bdc57c ~/pt-data/codex-review/r20/run942v4/logs/cell11.log --framing enables 13/13 including contradictory extra UID and index 38.5. Host emits numQueues(NUM_XCD), not numQueues; see notes round 14 for predeclared G=14–16 bounds.
@@ -56,16 +59,16 @@ Phase: RESEARCH
 - [polymorphic-tensile] 0327e72904d, notes/README.md:9–16 and notes/graph-delta.md:33. Run round 1 evidence and policy commands. At most 18/23 not 22/23 pass the map0 ceiling. 16/168 OFF break neither axis. −1.54% projected over 167, not measured. Five repairs +3.761% vs OFF. Treat historical substitution as a baseline only.
 
 ## Next
-Trace phase 3 observed path and review remaining evidence checks. Re-fetch every tip each round.
+Check AB and swizzle boundaries; re-fetch every tip each round for phase 3 evidence.
 
 ## Blockers
 None.
 
 ## Last-updated
-2026-12-16T04:43:39-08:00
+2026-12-16T04:46:20-08:00
 
 Summary:
 RESEARCH: two targets DONE; phase 3 active at 0e181bdc57c.
-All 320 column summaries match; synthetic frame checks found more holes.
+Column re-set verified, active key and grouped modes restore correctly.
 Guard passed 26 originals, enabled 17/32 richer + 13/13 framing faults.
-Next: repeated set paths, cell 38 validation and phase 3 evidence.
+Next: AB and swizzle boundaries; phase 3 proofs on publication.
