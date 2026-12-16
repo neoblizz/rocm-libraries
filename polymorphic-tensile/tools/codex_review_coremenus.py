@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 
 from codex_review_corefolds import cell_of, load
 from codex_review_graphrows import exact, match
-from codex_review_corev3 import ARMS, EXCLUDED, Snapshot, keyed, partitions, prepare, require, split, strict_json, unique
+from codex_review_corev3 import ARMS, Snapshot, keyed, partitions, prepare, require, split, strict_json, unique
 
 
 USO1 = 'add_node(USO,mode=1)'
@@ -204,7 +204,7 @@ def novelty(snapshot, rows, results, training):
                     yield mid
 
     patterns_by_id = {}
-    fitted = {label: [rows[mid] for mid in mids if rows[mid]['usable'] and rows[mid]['case'] not in EXCLUDED]
+    fitted = {label: [rows[mid] for mid in mids if rows[mid]['trainable']]
               for label, mids in training.items()}
     exposures = defaultdict(list)
     for menu, _, members, active, actual, _ in results:
@@ -249,7 +249,7 @@ def reachability(graph, folder, rows, results, folds, training):
     counts = {name: Counter() for name in names}
     overlap = Counter()
     pins = {label: {(rows[mid]['arch'], rows[mid]['solution']) for mid in mids
-                    if rows[mid]['solution'] and rows[mid]['usable'] and rows[mid]['case'] not in EXCLUDED}
+                    if rows[mid]['solution'] and rows[mid]['trainable']}
             for label, mids in training.items()}
     for menu, _, members, active, actual, reference in results:
         if menu['arm'] != 'structure':

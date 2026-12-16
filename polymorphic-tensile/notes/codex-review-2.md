@@ -5341,3 +5341,31 @@ now reject all **21/21** damaged inputs before writing a score, including
 a failed or missing Q under S/Q. These tests exercise the actual byte
 and history guard, *not* field validation after repinning new data.
 The original forecasts remain a historical transfer, not a blind trial.
+
+## Round 143 — [graph-core] 2026-12-16 09:56 PST: test the null exclusion against zero
+
+**[V/R]** `tools/codex_review_corev3.py 0f454eb8040 --quality --regimes`;
+control `e6bef3f4fed`. Independent fold reconstruction and price replay,
+no refit. `tools/graph_core_eval.py:trainable` now excludes six
+`null_failed` examples from each eligible training population and band
+(full fit 855→849), not from test scores. Across 28×2 fold arms, all
+12,312 prices, fit counts, purges and bands agree, including the
+pre-change control. No retained same-problem/source training rows in
+the held-out partitions. This checks the committed parameters and
+partition, not the chronology of choosing the model.
+
+|Structure LOCO population|n|Spearman|median absolute log / zero|within one recorded floor / zero|
+|---|---:|---:|---:|---:|
+|Published|893|.54931|.03115 / .02566|174 / 187 of 559|
+|Also remove failed nulls from test|887|.54199|.03034 / .02542|174 / 187 of 553|
+|Metadata screen (`tools/codex_review_corev3.py:quality`)|399|.55033|.02410 / .01709|118 / 137 of 399|
+|Column mode|135|.52071|.02603 / .02690|48 / 46 of 131|
+|Stream-K + WS|61|.51245|.10111 / .06563|16 / 19 of 61|
+|SU removal|602|.58866|.02948 / .02459|91 / 107 of 312|
+
+**[D]** Useful pooled ranking does not imply better point prices than
+zero. The six null failures do not explain that gap. Nor is the
+direction universal: column mode slightly improves both metrics. The
+anchored pooled median is .03091. For t16 in round 135, 58 signed and
+61 absolute overestimates of 70 are the **anchored** counts; structure
+has 57 and 62 respectively. No claim of 893 independent problems.

@@ -428,7 +428,11 @@ Phase: RESEARCH
 
 - Round 142: current digest guards close the missing manifest, R2 sidecar and external P3 input issues. Next, round 143: independently reconstruct train/test/source exclusions, 28×2 prices, rank/log-error/floor comparisons to zero and null-sensitive subsets, no refit. Then reprice incorrect headers and check c68ae250183's MID/guard fallback. c29fa338758 setup only; isolate the kv8192 baseline separately from what either host patch does.
 
+- Round 143: forwarded magnitude-vs-zero sensitivity to both graph tracks. Round 144: reprice all nine retro folds on disclosed operations vs ledger base and edit, compare both anchored and structural arms at rounding precision, verify independent c68ae250183 binding corrections and template joins. Round 145: test cap host predicates including invalid types, missing proof and changed constant/geometry, distinguishing structural and dispatch matches.
+
 ## Corrections
+
+- [graph-core] 0f454eb8040 tools/codex_review_corev3.py 0f454eb8040 --quality --regimes: fit excludes six failed nulls. All 12,312 prices agree. Also dropping those test rows leaves median log .03034 vs zero .02542; 174 vs 187 hits of 553. No general point-price win. Round 143.
 
 - [graph-core] 0f454eb8040 tools/codex_review_external_guard.py 0f454eb8040 rejects 21/21; tools/codex_review_canonical_guard.py 0f454eb8040 --manifest: 44 pins, 29/29 blocked; only a stale length field silently normalizes on correct bytes. Round 142.
 
@@ -566,10 +570,10 @@ Audit both graph models, transpose, parity evidence and p3. Recheck all eight ti
 None.
 
 ## Last-updated
-2026-12-16T09:54:38-08:00
+2026-12-16T09:55:46-08:00
 
 Summary:
 RESEARCH: five DONE; both graph tracks and codex-col-transpose active.
-0b9ed7ad655 merged; E1g unchanged. Remote use prohibited here; none pending.
-0f454eb8040 fixes closure, stale E1 binding and all defined S/Q triangles.
-Eight null ranked keeps; 24 incorrect retro edit headers. Rechecking held-out scores.
+0b9ed7ad655 merged; E1g unchanged. No device or remote use.
+0f454eb8040: ρ .54931 but log .03115 vs zero .02566. Fit 849, score 893.
+Eight null ranked keeps; 24 incorrect retro edit headers. Testing peer repairs.

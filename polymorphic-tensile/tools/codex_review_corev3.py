@@ -106,6 +106,7 @@ def replay(graph, row):
 
 
 def prepare(snapshot, graph):
+    quarantine = 'def trainable(' in snapshot.text('tools/graph_core_eval.py')
     rows = identifiers(snapshot, 'measurements')
     predictions = identifiers(snapshot, 'eval/predictions')
     ledger = identifiers(snapshot, 'eval/ledger')
@@ -126,7 +127,9 @@ def prepare(snapshot, graph):
             reason = 'valid=' + row['valid'] if row['valid'] != 'yes' else row['exclude']
             exact(ledger.pop(mid), reason=reason, case=row['case'], edit_id=row['edit_id'], source=row['source'])
         problem = tuple(row[field] for field in ('arch', 'M', 'N', 'K', 'batch'))
-        row.update(family=family, price=price, legacy=legacy, fill_band=fill, usable=usable, floor=has_floor,
+        trainable = usable and row['case'] not in EXCLUDED and not (quarantine and 'null_failed' in row['tags'])
+        row.update(family=family, price=price, legacy=legacy, fill_band=fill, usable=usable, trainable=trainable,
+                   floor=has_floor,
                    problem=problem, refs=sources(row), y=log1p(float(row['meas_pct']) / 100), forecast=forecast)
     require(not ledger, 'extra excluded IDs')
     return rows
@@ -199,7 +202,10 @@ def audit(snapshot, graph):
         fold = folds.pop((label,))
         remaining, problems, spans = split(rows, label, test)
         eligible = [row for row in test.values() if row['usable']]
-        training = [row for row in remaining if row['usable'] and row['case'] not in EXCLUDED]
+        training = [row for row in remaining if row['trainable']]
+        if label == FULL:
+            print('scored', len(eligible), 'fit', len(training), 'null-failed in fit',
+                  sum('null_failed' in row['tags'] for row in training))
         exact_keys = dict(n_test=len(eligible), n_train_usable=len(training), purged_same_problem=problems,
                           purged_shared_source=spans)
         require(all(fold[key] == value for key, value in exact_keys.items()), (label, exact_keys))
@@ -275,7 +281,8 @@ def quality(rows, held):
     direct = [row for row in rows.values() if row['usable'] and row['floor']]
     retained = [row for row in direct if not set(flags(row))]
     print('recorded-floor flags, overlapping', dict(Counter(flag for row in direct for flag in flags(row))))
-    for label, subset in [('published floor', direct), ('metadata screen', retained)]:
+    successful = [row for row in rows.values() if row['usable'] and 'null_failed' not in row['tags']]
+    for label, subset in [('published floor', direct), ('null-clean', successful), ('metadata screen', retained)]:
         for family in ['all'] + sorted({row['family'] for row in subset}):
             frame = [row for row in subset if family == 'all' or row['family'] == family]
             results = [brief(scores(frame, [held[arm][row['mid']] for row in frame])) for arm in ARMS]
@@ -284,7 +291,7 @@ def quality(rows, held):
         if column != 'loco':
             continue
         training, _, _ = split(rows, label, test)
-        examples = [row for row in training if row['usable'] and row['case'] not in EXCLUDED]
+        examples = [row for row in training if row['trainable']]
         print(label, 'null-failed train/test', sum('null_failed' in row['tags'] for row in examples),
               sum(row['usable'] and 'null_failed' in row['tags'] for row in test.values()))
 
