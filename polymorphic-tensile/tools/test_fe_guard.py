@@ -35,6 +35,7 @@ from functools import partial
 import importlib
 import importlib.util
 from io import StringIO
+import os
 from pathlib import Path
 import re
 import shutil
@@ -337,13 +338,75 @@ def test_reviewer_fe2_corruptions_all_refused_positive_enabled():
         (root / "cells.txt").write_text(
             f"11|{' '.join(args)}||{names[0]}|MT16x64x256|{names[1]}|\n")
         assert fe2.scenario(DRIVER, REDUCER, root, log, frozen, names, ("positive", "pass"))
-        for cases in (fe2.CASES, fe2.FRAMING):
+        groups = [fe2.CASES, fe2.FRAMING, getattr(fe2, "BINDINGS", {})]
+        for cases in groups:
             for source, tests in cases.items():
                 for case in tests:
                     total += 1
                     if fe2.scenario(DRIVER, REDUCER, root, log, frozen, names, (source, case)):
                         enabled.append(f"{source}:{case}")
-    assert total == 45 and not enabled, (total, enabled)
+    # 32 static + 13 framing (+ 13 bindings: probes, saved identities, A/A order)
+    want = 45 + sum(len(v) for v in groups[2].values())
+    assert total == want and not enabled, (total, enabled)
+
+
+R22 = Path.home() / "pt-data" / "codex-review-2" / "r22"
+
+
+def test_reviewer_dynamic_faults_and_designs_refused():
+    """codex-review-2 round 25/26 (tools/codex_review_dynamic.py on the review
+    branch): 30 single faults of a four-arm SK4 run of cell 11 and five synthetic
+    position designs; none may enable S (sk4_ws), the positive must. Needs the
+    reviewer's local r22 panel (not in git); skipped without it."""
+    tmp = Path(tempfile.mkdtemp(prefix="fe3_dyn_"))
+    arch = subprocess.run(f"git archive {REVIEW_REF} polymorphic-tensile/tools | tar -xf - -C {tmp}",
+                          shell=True, cwd=PT.parent, capture_output=True)
+    tools = tmp / "polymorphic-tensile" / "tools"
+    if arch.returncode or not (tools / "codex_review_dynamic.py").exists() or not R22.exists():
+        try:
+            import pytest
+            pytest.skip("review branch or its r22 panel not available")
+        except ImportError:
+            print("SKIP: review branch or its r22 panel not available")
+            return
+    git_dir = subprocess.run(["git", "rev-parse", "--absolute-git-dir"], cwd=PT,
+                             capture_output=True, text=True).stdout.strip()
+    saved = {k: os.environ.get(k) for k in ("GIT_DIR", "GIT_WORK_TREE")}
+    os.environ.update(GIT_DIR=git_dir, GIT_WORK_TREE=str(PT.parent))
+    sys.path.insert(0, str(tools))
+    # the reviewer's modules, not this branch's older copies of some of them
+    mine = {k: sys.modules.pop(k) for k in list(sys.modules) if k.startswith("codex_review_")}
+    try:
+        dyn = importlib.import_module("codex_review_dynamic")
+        panel, report = R22 / "panel", R22 / "replay" / "report.csv"
+        dyn.check_snapshot(panel, report)
+        text = (FIXTURES / "fe2_cell11_r20_gfx942.log").read_text()
+        blocks = dict(part.split(" rc=0\n", 1) for part in text.split("## ")[1:])
+        rows = dyn.keyed(dyn.csv_rows(report), "arch", "cell", "arm")
+        pins = {arm: rows["942", "11", arm] for arm in dyn.ARMS}
+        frozen, = [r for r in dyn.table(dyn.FREEZE, "data/feature_enable_p3_frozen_gfx942.csv")
+                   if r["cell"] == "11"]
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            dyn.write_rows(root / "frozen.csv", [frozen])
+            with redirect_stdout(StringIO()):
+                dyn.run_case(root, panel, DRIVER, REDUCER, blocks, pins, "positive")
+                faults = [c for c in [*dyn.FIELDS, *dyn.OTHERS]
+                          if dyn.run_case(root, panel, DRIVER, REDUCER, blocks, pins, c)]
+                designs = [c for c in dyn.DESIGNS
+                           if dyn.run_case(root, panel, DRIVER, REDUCER, blocks, pins, c)]
+    finally:
+        sys.path.remove(str(tools))
+        for k in [k for k in sys.modules if k.startswith("codex_review_")]:
+            del sys.modules[k]
+        sys.modules.update(mine)
+        for k, v in saved.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+    assert len(dyn.FIELDS) + len(dyn.OTHERS) == 30
+    assert not faults and not designs, (faults, designs)
 
 
 # ---------------------------------------------------------------------------

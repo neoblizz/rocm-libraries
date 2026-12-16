@@ -42,6 +42,13 @@ codex-review-2 rounds 13-14's summary / validation / timing / framing corruption
     its sources, isDynamic vs EffectiveWorkAssignment and the kernel's own
     WorkAssignment, work-queue fields only on dynamic launches); the launched
     kernel must be the listed one; sk_ran needs all of it and final > 0;
+  * v5 (codex-review-2 rounds 21/25/29): a dynamic launch must report the
+    per-XCD queue count compiled for the kernel's ISA (8 on gfx942/gfx950) and,
+    unless the kernel is Hybrid, tree reduction; the requested WorkAssignment
+    must be the kernel name's WA token; a timing or validation call that prints
+    a launch summary other than the arm's probed one is rejected; every accepted
+    timing slot is also written to the log (`## time ARM bB pP ok index= uid= us=`)
+    so tools/feature_enable_p2.py analyze can join timing.csv to it;
   * a timing slot failing any check is dropped (logged), so the cell is
     'incomplete', never 'measured'.
 Cells file: `cell|args|skip reason|inc name|MT|sk3 name|sk5_ws name[|arm=name ...]`;
@@ -322,14 +329,36 @@ def row_problems(row, problem, validate=False):
     return p
 
 
-def check_call(rc, out, want, err="", problem=None, validate=False):
+def summary_mismatch(err, probe):
+    """'' when the call printed no launch summary, or exactly the arm's probed one
+    (probe = parse_sk_summary_strict fields of the arm's summary call); else why.
+    A timing or validation call that reports a different launch path than the
+    probe cannot be attributed to the probed path."""
+    if probe is None:
+        return ""
+    fields, sprob = parse_sk_summary_strict(err)
+    if fields.get("n_summaries", 0) == 0 and not sprob:
+        return ""
+    if sprob:
+        return "launch summary in the call: " + sprob[0]
+    if ({k: v for k, v in fields.items() if k != "n_summaries"}
+            != {k: v for k, v in probe.items() if k != "n_summaries"}):
+        return "the call's launch summary differs from the arm's probed summary"
+    return ""
+
+
+def check_call(rc, out, want, err="", problem=None, validate=False, summary=None):
     """(us, '') when the call exited 0 and printed exactly one well-formed result row
     for the requested problem (rate consistent with `us`) and exactly one listing
-    equal to want = {index, name, uid[, kernel]}, with no failure text; else
+    equal to want = {index, name, uid[, kernel]}, with no failure text, and (given
+    the arm's probed `summary`) no launch summary other than that one; else
     (None, reason). Fail closed: anything missing, duplicated or contradictory
     rejects the call."""
     if rc != 0:
         return None, f"rc={rc}"
+    why = summary_mismatch(err, summary)
+    if why:
+        return None, why
     row, problems = parse_result(out, err)
     if problems:
         return None, problems[0]
@@ -465,6 +494,24 @@ def parse_sk_summary_strict(err):
     return d, problems
 
 
+#: Per-XCD work queues compiled into a dynamic kernel: rocisa archCaps["NumXCD"]
+#: is 8 on gfx942/gfx950 and 1 elsewhere (rocisa/include/hardware_caps.hpp:621,
+#: Components/WorkAssignment.py:416-420). The host prints
+#: StreamK::Dynamic::bakedQueueCount() (origami get_default_num_xcds: 8 for both,
+#: shared/origami/src/origami/hardware.cpp:229-235) and excludes the solution when
+#: the device's NUM_XCD differs (StreamK.cpp:207-217). Other ISAs: no expectation,
+#: so a dynamic launch there is refused.
+COMPILED_QUEUES = {"ISA942": 8, "ISA950": 8}
+#: Kernel-name WorkAssignment token -> the summary's requested WorkAssignment
+#: (StreamK.hpp:31 enum; Naming of the WA parameter).
+WA_TOKEN = {"WASG": "StaticGrid", "WADWQ": "DynamicWorkQueue", "WAH": "Hybrid"}
+
+
+def expected_queues(kernel):
+    toks = [t for t in (kernel or "").split("_") if re.fullmatch(r"ISA\d+", t)]
+    return COMPILED_QUEUES.get(toks[0]) if len(toks) == 1 else None
+
+
 def summary_problems(d):
     """Contradictions inside one launch summary (printStreamKLaunchSummary and
     StreamK::Decisions): fields that cannot all hold for one launch. Spatial-cluster
@@ -517,11 +564,30 @@ def summary_problems(d):
         p.append(f"final {n['final']} != selected {n['selected']} with no grid fallback")
     if "preFallback" in d and not yes("treeBoundsFallback"):
         p.append("preFallback printed without a tree-bounds fallback")
+    toks = [t for t in d.get("kernel", "").split("_") if t in WA_TOKEN]
+    if len(toks) > 1:
+        p.append("kernel name carries two WorkAssignment tokens")
+    elif toks and WA_TOKEN[toks[0]] != d["requested"]:
+        p.append(f"requested {d['requested']} but the kernel is {toks[0]}")
     if dyn:
         if "numQueues" not in n or n["numQueues"] <= 0 or "dynamicPartialsSlots" not in n:
             p.append("dynamic launch without its work-queue fields")
         elif n["dynamicPartialsSlots"] != n["skTiles"] * n["skSplit"]:
             p.append("dynamicPartialsSlots != skTiles * skSplit")
+        q = expected_queues(d.get("kernel"))
+        if q is None:
+            p.append("no compiled work-queue count for this kernel's ISA")
+        elif n.get("numQueues") != q:
+            p.append(f"numQueues {n.get('numQueues')} != the {q} per-XCD queues compiled "
+                     "for this ISA")
+        # computeSplit reduces in parallel only when allowParallel, which needs a
+        # Hybrid solution (ContractionSolution.cpp:8001-8002); else tree
+        # (StreamK.hpp:245-248), and parallel splits every tile in >= 2 parts
+        # (StreamK.cpp canReduceInParallel).
+        if d["reduction"] != "tree" and d["requested"] != "Hybrid":
+            p.append(f"a {d['requested']} dynamic launch reduces by tree, not {d['reduction']}")
+        if d["reduction"] == "parallel(DP)" and (n["skTiles"] != n["tiles"] or n["skSplit"] < 2):
+            p.append("dynamic parallel reduction without every tile split")
         if n["skTiles"] > n["tiles"]:
             p.append("more split tiles than tiles")
         if n["totalItems"] != n["tiles"] - n["skTiles"] + n["skTiles"] * n["skSplit"]:
@@ -631,7 +697,7 @@ def main():
         cell, args, why, inc_name, mt_tok, edits, perr = parse_cell_line(line)
         if only and cell not in only:
             continue
-        m = {"cell": cell, "status": "", "parser": "paren-aware-v2", "guard": "fail-closed-v4",
+        m = {"cell": cell, "status": "", "parser": "paren-aware-v2", "guard": "fail-closed-v5",
              "env": " ".join(f"{k}={v}" for k, v in sorted(extra_env.items())),
              "common": a.common}
         meta_rows.append(m)
@@ -733,6 +799,7 @@ def main():
             continue
         # 2. did Stream-K run? (launch summary of every arm, in a call whose
         # single listing is the arm's index, name and UID)
+        probed = {}
         for arm, rec in arms.items():
             env = dict(base_env or os.environ, TENSILE_DB="0x200000")
             rc, so, se, _ = bench(rec["index"], "--print_kernel_info", "-i", "1", "-j", "0", env=env)
@@ -742,6 +809,7 @@ def main():
             if why:
                 m[f"{arm}_probe_why"] = why
             fields, sprob = parse_sk_summary_strict(se)
+            probed[arm] = fields
             for k, v in fields.items():
                 if k != "kernel":
                     m[f"{arm}_{k}"] = v
@@ -780,7 +848,8 @@ def main():
             if rc != 0:
                 m[f"{arm}_valid"] = f"rc={rc}"
                 continue
-            _, why = check_call(rc, so, rec, err=se, problem=problem, validate=True)
+            _, why = check_call(rc, so, rec, err=se, problem=problem, validate=True,
+                                summary=probed.get(arm, {}))
             m[f"{arm}_valid"] = "pass" if not why else f"invalid output ({why})"[:200]
         if a.no_time:
             m["status"] = "checked (see *_valid per arm)"
@@ -791,7 +860,8 @@ def main():
             continue
         # 4. time: size iters from a probe
         rc, so, se, _ = bench(ii, "-i", "20", "-j", "5", "--print_kernel_info")
-        us, why = check_call(rc, so, arms["inc"], err=se, problem=problem)
+        us, why = check_call(rc, so, arms["inc"], err=se, problem=problem,
+                             summary=probed.get("inc", {}))
         if us is None:
             log.write(f"## probe rc={rc} ({why})\n{so}\n{se}\n")
             refuse(f"not run: probe failed ({why})")
@@ -809,10 +879,14 @@ def main():
                 n_exp += 1
                 rc, so, se, _ = bench(arms[arm]["index"], "-i", str(iters),
                                       "-j", str(max(5, iters // 10)), "--print_kernel_info")
-                u, why = check_call(rc, so, arms[arm], err=se, problem=problem)
+                u, why = check_call(rc, so, arms[arm], err=se, problem=problem,
+                                    summary=probed.get(arm, {}))
                 if u is None:
                     log.write(f"## time {arm} b{b} p{pos} rejected: {why}\n{so}\n{se}\n")
                     continue
+                # the accepted slot, bound to this log (the reducer joins them)
+                log.write(f"## time {arm} b{b} p{pos} ok index={arms[arm]['index']} "
+                          f"uid={arms[arm]['uid']} us={u!r}\n")
                 n_ok += 1
                 tw.writerow([cell, arm, b, pos, u, iters, arms[arm]["index"], arms[arm]["uid"]])
                 tfile.flush()
