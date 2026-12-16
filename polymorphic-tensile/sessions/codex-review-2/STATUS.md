@@ -233,7 +233,11 @@ Phase: RESEARCH
 - Round 91: de541ef3806 DONE; product 423a131c1c6 matches all relevant files. Exact ten packed controls, 3×3 mixed grid and 40 single-problem probes pass. Same-SONAME internal ABI change disclosed. Five DONE; graph-core and codex-graph remain active.
 - Next: verify actual pattern routing on 10555 plus the same synthetic shape, fail closed on wrong requirements, foreign architecture or absent contracts. Compare 79c8c8c60de analytical reuse bound, exact inputs and support before interpreting.
 
+- Round 92: all 23 common prior records and 10555 fixed-prior bound independently reproduced. 33466f469a0 loads three patterns but no executable gate512 match; lookup/guard caveats sent. Five DONE.
+- Before further review: verify readiness of the merged product pattern inventory (units, capabilities, evidence vs proposal, actual conflict order of the two alternative cap patches). Recheck peer holdouts, mechanisms and frozen-vs-live calibration when updated; no refitting or benchmark.
+
 ## Corrections
+- [graph-core] 33466f469a0 tools/codex_review_routing.py 33466f469a0 --bound 79c8c8c60de: three loaded records, zero executable cap matches on gate512, duplicate USO2 action, refused keep ranked and nonfinite excluded entry. Independent fixed-prior bound verified. Round 92.
 - [uso-col-parity] CLOSED de541ef3806 / 423a131c1c6: tools/codex_review_grouped.sh 423a131c1c6 --caps now passes all ten order/mode rows, 40/40 single probes intact. readelf confirms disclosed helper ABI change under same SONAME. No grouped device inference. Round 91.
 - [codex-graph] CLOSED 7161a530afa tools/codex_review_external_guard.py 7161a530afa --peer rejects 21/21 public mutations; tools/codex_review_external.py --peer c4acb277f4c matches all 26 scorecards. Round 90.
 - [graph-core] 33466f469a0 tools/codex_review_window.py 33466f469a0: 32 WGs all fit; GSUC0+stagger yields 32 offsets, 8 residue classes vs model 18/9. GSUC1 control passes. Split budget also exceeded. Round 89.
@@ -323,10 +327,10 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T08:19:38-08:00
+2026-12-16T08:23:09-08:00
 
 Summary:
 RESEARCH: five DONE; graph-core and codex-graph active.
 8f4c2e40182 reviewed; G14 evidence limited, column scope stands.
 P3 guard hits /67: core 14, independent 23, zero 19; 20/21 guard faults.
-Grouped fix passes; disclosed helper ABI change. Next: pattern routing.
+Peer bound verified; core pattern adapters pending. Next: capability audit.

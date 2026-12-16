@@ -3866,3 +3866,31 @@ default preserves source calls, not old binaries (`ContractionSolution.hpp:
 wrapper and use a distinct internal implementation. Not evidence of a
 break to the public hipBLASLt C API. No further correction to grouped
 behavior requested.
+
+## Round 92 — [graph-core] [codex-graph] 2026-12-16 08:21 PST: executable recovery and bound
+
+Predeclared `d2c24ab606e`, `55a6966d798`. **[R]** `tools/codex_review_routing.py
+33466f469a0 --bound 79c8c8c60de` reproduces all 23 common prior prices,
+regimes, guards, start diversity, reuse vectors and applicable matched-rank
+intervals in `graph/edits/codex-graph-window.json`. **[D]** At fixed
+other prior terms, for the two 10555 K8192 shapes, the graph's exponent
+four (`tools/graph_core.py:_smax,roof_log,log_cost`) makes the F/C reuse
+ratio decreasing in scaled ρ for any nonnegative coefficient because
+F excess < C excess. Gate has smaller ρ, so gate/Q in F/C ratios is at
+least the prior ratio .99980543; the most favorable matched endpoints
+allow at most .98495907. All three FP8 incremental predictions also stay
+zero outside their intervals. No sweep, no joint confidence claim and
+no conclusion about a model with different structural terms.
+
+**[V/R]** Exit 1 concerns routing. At `33466f469a0` the three merged
+patterns load, **zero** describe `trigger.edit` as required by
+`tools/graph_core.py:pattern_lookup`. `graph/patterns/col-band-cap.json:
+7–24` has a structural rewire and a list of operations, the two P3 files
+have `rule` text and fractional deltas. For gate512 on 10555, column USO2
+without pack/workspace, no lookup result; `:compensate` repeats the
+trigger as an equal-price substitute, not cap2. Likewise the M24576
+synthetic test. With `GATE, handwritten=True`, USO1, both axes and no
+contracts, refused keep is ranked and an unpriced excluded row makes the
+result nonfinite. Strict column-only control has no admissible option as
+expected. Recheck native pattern adapters and executable regime guards on
+newer revisions rather than infer a final verdict. Sent to both owners.

@@ -1,0 +1,129 @@
+#!/usr/bin/env python3
+"""Usage: codex_review_routing.py TRUSTED_CORE_REV [--bound 79c8c8c60de]. Resolve patterns without outcomes."""
+
+import argparse
+from collections import Counter
+import json
+from math import isclose
+from pathlib import Path
+import subprocess
+
+from codex_review_cap import EVENT, RUNS, process
+from codex_review_coreclosure import COLUMN, GATE, TRIGGER, assignments
+from codex_review_corefolds import cell_of, load
+from codex_review_e1raw import planned
+from codex_review_graphrows import Snapshot
+from codex_review_library import unique
+from codex_review_phase3 import keyed
+from codex_review_queue import require
+
+
+def verify_bound(peer):
+    report = json.loads(peer.text('graph/edits/codex-graph-window.json'), object_pairs_hook=unique)
+    frozen = Snapshot(report['peer_revision'])
+    rows = frozen.csv('graph/measurements.csv')
+    evidence = peer.csv('graph/codex/external-results.csv')
+    citations = keyed(list(evidence.values()), 'forecast_line')
+    plan = planned()
+    cells = keyed(report['cells'], 'id')
+    require(len(cells) == 23 and frozen.rev.startswith('33466f469a0'), 'prior witness frame')
+    with load(frozen) as model:
+        prior = model.load_constants(None)
+        require(prior['kappa_reuse'] == 0 and model.SMAX_P == 4, 'prior prerequisites')
+        for item in cells.values():
+            row = rows[item['peer_line']]
+            origin = citations[str(item['forecast_line']),]
+            require(item['cell'] == origin['cell'] and item['reference'] == origin['reference'] and
+                    row['solution'] == origin['pin'] == item['pin'], item['id'])
+            for field, name in [('independent', 'predicted_pct'), ('guard_pct', 'noise_pct'),
+                                ('observed_pct', 'observed_pct')]:
+                require(abs(item[field] - float(origin[name])) <= 5.1e-9, (item['id'], name))
+            native = cell_of(row, False)
+            column = assignments(model, native, COLUMN)
+            cap = assignments(model, native, row['edit'])
+            states = [model.mechanism_state(cell) for cell in (native, column, cap)]
+            require(item['diversity'] == [[state['D_g'], state['D_g_B']] for state in states] and
+                    item['reuse'] == [state['reuse_excess'] for state in states] and
+                    isclose(item['scaled_rho'], states[0]['rho'] / prior['rho0']), item['id'])
+            base = column if item['reference'] == 'column' else native
+            change = row['edit'].split(';')[-1] if item['reference'] == 'column' else row['edit']
+            output = model.predict(base, model.parse_edit(change), prior)
+            require(isclose(output['delta_pct'], item['core'], abs_tol=1e-10), item['id'])
+            if item['reference'] == 'column':
+                first = min(line for line, run in EVENT.csv(RUNS).items() if run['cell'] == item['cell'])
+                values = process(plan[item['cell']], first)
+                require(item['matched_interval_pct'] == [values['e1_vs_col_matched_' + side] for side in ('lo', 'hi')],
+                        item['id'])
+    bound = report['bound']
+    gate, query = (cells[name,] for name in bound['pair'])
+    require(gate['scaled_rho'] < query['scaled_rho'] and gate['reuse'] == query['reuse'] and
+            gate['reuse'][2] < gate['reuse'][1], 'monotonicity conditions')
+    minimum = (100 + gate['core']) / (100 + query['core'])
+    maximum = (100 + gate['matched_interval_pct'][1]) / (100 + query['matched_interval_pct'][0])
+    require(isclose(minimum, bound['predicted_gate_over_q_min']) and isclose(maximum, bound['interval_gate_over_q_max'])
+            and minimum > maximum, 'cross-shape bound')
+    for name in bound['fixed_zero_outside_interval']:
+        item = cells[name,]
+        require(item['core'] == 0 and item['matched_interval_pct'][1] < 0 and item['reuse'][1] == item['reuse'][2], name)
+    print('historical prior bound:', len(cells), 'rows, predicted >=', minimum, 'required <=', maximum)
+
+
+def patterns(snapshot, model):
+    prefix = 'polymorphic-tensile/graph/patterns/'
+    files = subprocess.check_output(['git', 'ls-tree', '-r', '--name-only', snapshot.rev, '--', prefix],
+                                    text=True).splitlines()
+    for path in files:
+        if path.endswith('.json'):
+            destination = Path(model.PATTERN_DIR) / path.removeprefix(prefix)
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            destination.write_text(snapshot.text(path.removeprefix('polymorphic-tensile/')))
+    return model.load_patterns()
+
+
+def routing(snapshot, model):
+    catalog = patterns(snapshot, model)
+    require(len(keyed(catalog, 'id')) > 0, 'catalog')
+    print('loaded', len(catalog), 'trigger forms', dict(Counter(tuple(sorted(item.get('trigger', {}))) for item in catalog)))
+    prior = model.load_constants(None)
+    eligibility = dict(GATE, M=14336, N=512, K=4096, MT0=128, MT1=256, DU=32, shift=2, mapping=1, PGR=1,
+                       solution=10555, solution_uid='366143595390346780', beta=0)
+    reports = []
+    for name, cell, requirement in [('gate512', eligibility, 'col'),
+                                    ('unseen', dict(eligibility, M=24576, K=8192), 'col'),
+                                    ('strict', eligibility, 'both'), ('other arch', dict(eligibility, arch='gfx942'), 'col')]:
+        try:
+            result = model.pattern_lookup(cell, COLUMN, requirement, k=prior, available=())
+            menu = model.compensate(cell, COLUMN, requirement, k=prior, available=())
+        except (KeyError, ValueError, TypeError) as error:
+            print(name, 'rejected', error)
+            if name in ('gate512', 'unseen'):
+                reports.append('no route: ' + name)
+            continue
+        offered = [entry['pattern'] for entry in result if entry['proposable']]
+        print(name, 'lookup', len(result), 'proposable', offered, 'without contracts',
+              [(entry['edit'], entry['pred_delta_vs_base_pct']) for entry in menu['ranked']])
+        if name == 'gate512' and not result:
+            reports.append('no eligible lookup')
+        if name in ('strict', 'other arch') and 'col-band-cap' in offered:
+            reports.append('unsafe cap: ' + name)
+    refused = model.compensate(dict(GATE, handwritten=True), TRIGGER, 'both', k=prior, available=())
+    if any(not entry['admissible'] for entry in refused['ranked']):
+        reports.append('refused keep returned')
+    try:
+        json.dumps(refused, allow_nan=False)
+    except ValueError:
+        reports.append('nonfinite result')
+    print('routing issues', reports)
+    return int(bool(reports))
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('core')
+    parser.add_argument('--bound')
+    args = parser.parse_args()
+    if args.bound:
+        verify_bound(Snapshot(args.bound))
+    revision = Snapshot(args.core)
+    with load(revision) as exported:
+        raise SystemExit(routing(revision, exported))
