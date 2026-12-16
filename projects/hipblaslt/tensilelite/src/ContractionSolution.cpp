@@ -1607,8 +1607,12 @@ namespace TensileLite
         return std::make_tuple(defaultWGM, defaultWGMXCC, defaultWGMXCCCHUNK, defaultWGMXCCSPLITK);
     }
 
-    std::tuple<size_t, size_t, size_t> ContractionSolution::calculateAutoStaggerU(
-        Problem const& problem, Hardware const* hardware, uint32_t skgrid, int32_t autoWGM) const
+    std::tuple<size_t, size_t, size_t>
+        ContractionSolution::calculateAutoStaggerU(Problem const&  problem,
+                                                   Hardware const* hardware,
+                                                   uint32_t        skgrid,
+                                                   int32_t         autoWGM,
+                                                   bool            singleProblem) const
     {
         if(usesStreamKSpatialCluster())
             return std::make_tuple(size_t{0}, size_t{0}, size_t{0});
@@ -1703,14 +1707,63 @@ namespace TensileLite
         // so the cache keeps holding the real origami prediction rather than
         // this mode's zeros for concurrent callers who did not request it.
         //
-        // Column-only mode (2) keeps the stagger and the stride shift and only
-        // pins the driver to mapping 0 (the free0 / M tile index). The K-start
-        // offset then depends on the row tile alone, so every column of D is
-        // summed in one order while the memory-channel spread the stagger
-        // provides is kept. Mappings 1 (free1), 2 (batch), 3 (serial WG id,
-        // varies along both free axes) and 4 (debug) are never left in place.
+        // Column-only mode (2) keeps the stride shift and the stagger, and pins
+        // the driver to mapping 0 (the free0 / M tile index). For a single
+        // problem the stagger can be lowered to keep the shipped start count
+        // (below). The K-start offset then depends on the row tile alone, so
+        // every column of D is summed in one order while the memory-channel
+        // spread the stagger provides is kept. Mappings 1 (free1), 2 (batch),
+        // 3 (serial WG id, varies along both free axes) and 4 (debug) are
+        // never left in place.
         if(problem.getParams().uniformSummationOrderColumnsOnly())
         {
+            // Re-aiming a free1-driven stagger at the M tile index also changes
+            // how many distinct K starts the launch has: S = min(SU_eff, number
+            // of driver values), SU_eff being the device clamp of
+            // declareStaggerParms (SU halves while OrigLoopCounter < SU << shift).
+            // When the M axis offers more starts than the shipped launch used,
+            // launch the smallest power of two not below the shipped count
+            // instead (the clamp leaves it unchanged), so a power-of-two shipped
+            // count is kept exactly. Only mapping 1 is rewritten, and only where
+            // the host knows OrigLoopCounter = K / DepthU exactly (GSU 1, not
+            // persistent, one summation index, K a multiple of DepthU, no A2A).
+            // It also has to be a single problem. A grouped launch shares one
+            // StaggerU across members, and device user arguments can change
+            // member sizes after the host packs it. Every other launch keeps the
+            // plain re-aim below, which never has fewer starts than this rule.
+            if(singleProblem && defaultStaggerUMapping == 1 && defaultStaggerU > 1
+               && !sizeMapping.isPersistent()
+               && problemType.fusedA2A == FusedA2A::Disabled
+               && problem.boundIndices().size() == 1 && sizeMapping.depthU > 0
+               && problem.boundSize(0) % sizeMapping.depthU == 0)
+            {
+                const uint32_t gsu = problem.getParams().gsu() > 0
+                                         ? problem.getParams().gsu()
+                                         : calculateAutoGSU(problem, hardware);
+                if(gsu <= 1)
+                {
+                    dim3 workGroupSize, tiles;
+                    calculateGrid(workGroupSize, tiles, problem);
+                    const uint32_t loops
+                        = static_cast<uint32_t>(problem.boundSize(0) / sizeMapping.depthU);
+                    const uint32_t shift = static_cast<uint32_t>(defaultStaggerUStrideShift) & 31u;
+                    uint32_t       suEff = static_cast<uint32_t>(defaultStaggerU);
+                    while(loops < (suEff << shift))
+                        suEff >>= 1;
+                    auto starts = [suEff](size_t driverValues) {
+                        return (suEff <= 1 || driverValues <= 1)
+                                   ? size_t{1}
+                                   : std::min(static_cast<size_t>(suEff), driverValues);
+                    };
+                    const size_t startsShipped = starts(tiles.y);
+                    const size_t startsColumn  = starts(tiles.x);
+                    size_t       kept          = 1;
+                    while(kept < startsShipped)
+                        kept <<= 1;
+                    if(startsShipped >= 2 && kept < startsColumn)
+                        defaultStaggerU = kept;
+                }
+            }
             defaultStaggerUMapping = 0;
         }
         else if(problem.getParams().uniformSummationOrder() != 0)
@@ -1745,8 +1798,18 @@ namespace TensileLite
         if(pick == problems.end())
             pick = std::find_if(
                 problems.begin(), problems.end(), [&](Problem const& p) { return mode(p) == 2; });
-        return calculateAutoStaggerU(
-            pick != problems.end() ? *pick : problems[0], hardware, 0, autoWGM);
+        // singleProblem = false: the column-only start-count rule fits StaggerU
+        // to one problem's sizes. Shared, that value would follow member order,
+        // and it could give another member (or a re-aimed off member) fewer K
+        // starts than its shipped launch. The unlowered StaggerU gives every
+        // member the plain re-aim count. That is at least what the rule would
+        // give the member alone, because the device start count never falls
+        // as StaggerU rises.
+        return calculateAutoStaggerU(pick != problems.end() ? *pick : problems[0],
+                                     hardware,
+                                     0,
+                                     autoWGM,
+                                     /*singleProblem=*/false);
     }
 
     uint32_t ContractionSolution::calculateAutoGSU(Problem const&  problem,
