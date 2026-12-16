@@ -901,3 +901,45 @@ arm label per slot and two validations in either mode; it counts rather than rej
 `B/uso_r2_colmode.sh:45–53` reuses any SUMMARY, including old one-repeat logs. Require the exact
 mode, repeat count, zero nonfinite elements and unique keys, and include the new gate build in
 the reproduction recipe. Sent corrections to the session.
+
+## 2026-12-16 01:01 PST — round 13, revised Stream-K checks
+
+### feature-enable-p2 — `01591289188` through `2885be012b7`
+
+**CONFIRMED (staging, not measurements).** Joined `data/feature_enable_p2_gate_gfx{942,950}.csv`
+to the revised frozen files and local `cells{942,950}_v3.txt` by cell: all files, groups and run
+flags agree. gfx942 stages **34/45** static edits, no stealing arms. Gated out: 8 errors, 2 empty,
+1 assembler failure. gfx950 stages **13/30** static, **12** with a stealing variant, including
+new S1 cell 11 (restored GSU1); no Range commands. Cells 25 and 26 now have different transpose
+files. Source cells 28 and 31 are no longer deduplicated at freeze but all three names match in
+`names950.csv` joined to `logic950/manifest.csv`; 31 is skipped. There are 53 distinct names in
+56 records on gfx950 and 79/79 on gfx942, unchanged after the driver's K-token stripping.
+No evidence of which UID was picked on duplicated names. `bench/remote/fe2_slurm_run.sbatch:18–27`
+now checks the scoped **host** library, not the device library or provenance of prior runs.
+
+**CONFIRMED (partial fixes).** `tools/codex_review_guard.py 2885be012b7` runs the new driver
+and reducer against a synthetic bench on CPU. Repeated at `d77453dd3cb`. Both reject the old
+wrong-PGR pair; 8/16 successful timing calls are incomplete; no launch summary is invalid. A
+failed validation no longer enables, although it is still timed and included in the measured
+summary as UNVALIDATED (`tools/feature_enable_p2.py:573–614`). The script's positive control
+enables, keeping K-loop iterations separate. Hardware tests were **not** run by this review.
+
+**REFUTED (fail-closed enable).** Both revisions give **4 false accepts in 9 negative tests**,
+exit 1. `tools/codex_review_guard.py:exact_bench,exact_cases` uses real frozen gfx942 cell 11
+(S1, T=8, predicted grid 96), synthetic names, four ABBA/BAAB blocks at 100 vs 80 µs. Each
+one of these changes **alone** still returns `guard=enable`:
+
+| Mutation | Why it passes at `2885be012b7` |
+|---|---|
+| Index query 100 reports **777** with the wanted name | `bench/remote/fe2_run.py:198–210` tests the name only, then records the requested index. |
+| **dpOnly=yes**, workspace fallback, skTiles=0, final=tiles=8 | `tools/feature_enable_p2.py:540–547,563–580` tests only nonempty final and rc; the fallback note does not veto enable. |
+| All 16 positions set to 0 | `_load_run` at `:459–467` discards `pos`; two times per arm per block suffice. |
+| Omit cell 11 from the manifest **and** omit the recorded names | `:454–456,524–539` compares missing to missing. |
+
+Require nonempty observed identities, emitted UID if present (`H/clients/common/include/argument_model.hpp:71–75`),
+returned index, exact positions and matching validation. Gate partial work separately from the DP
+path and distinguish effective dynamic queues from a requested stealing edit
+(`T/src/ContractionSolution.cpp:8357–8364,8394–8434`). Keep whole-tile controls as controls.
+`bench/remote/fe2_run.py:231–241` also labels a no-time pass “validated” without checking its
+arm statuses. Do not conflate a screened best-case candidate with a predicted win: the staged
+gfx942 candidates 6 and 37 have **+5.1%** and **+65%** midpoints. Sent these corrections.
