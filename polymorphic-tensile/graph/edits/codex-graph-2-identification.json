@@ -1,0 +1,37 @@
+{
+  "schema": "polymorphic-tensile/graph-edit-record/1",
+  "id": "codex-graph-2-identification",
+  "session": "codex-graph-2",
+  "overlay_of": "graph/edits/codex-graph-2-service.json",
+  "purpose": "Identify the five frozen service constants, never select a kernel or enable a feature.",
+  "edit_ops": [
+    {"op":"remove_edge", "src":"StaggerU", "dst":"K_START_SPREAD", "when":"both local ID edits, USO=1"},
+    {"op":"rewire_edge", "src":"GlobalSplitU", "dst":"K_START_SPREAD", "when":"second ID edit, parts=8, GSUC=0"},
+    {"op":"add_node", "node":"cx2.SerialService"},
+    {"op":"add_edge", "edge":"cx2.clock_read"},
+    {"op":"add_edge", "edge":"cx2.clock_ticket"},
+    {"op":"add_edge", "edge":"cx2.clock_dispatch"}
+  ],
+  "nodes": [
+    {"id":"cx2.SerialService", "kind":"measurement", "definition":"zero-step launch, dependent load chain and eight-bank return-valued ticket chain"}
+  ],
+  "edges": [
+    {"id":"cx2.clock_read", "src":"cx2.SerialService", "dst":"cx2.IssuePath", "kind":"performance", "sign":"+", "regime":"gfx942, 1 worker", "magnitude":"0.1263920858125 us per step, divide by two in lane floor"},
+    {"id":"cx2.clock_ticket", "src":"cx2.SerialService", "dst":"cx2.Drain", "kind":"performance", "sign":"+", "regime":"gfx942, 38 workers per bank", "magnitude":"0.458401133078125 us per bank round"},
+    {"id":"cx2.clock_dispatch", "src":"cx2.SerialService", "dst":"TIME", "kind":"performance", "sign":"+", "regime":"gfx942 zero-step proxy, not a validated intercept", "magnitude":"4.882718669 us per dispatch"}
+  ],
+  "regime": "No tuning: gfx1201 TN f16 incumbent 10613 scoped 729 UID 366143595342083825, clamp 4352x128x16384 and interleaved split 3968x128x15872. Remote 304-CU gfx942 synthetic service, not GEMM or end-to-end stealing.",
+  "units": "100*(edited_time/reference_time-1); positive slower. Zero-step absolute time in us.",
+  "graph_path": {
+    "collision":"address in overlay_of; solve cx2.exposure",
+    "replay":"split in overlay_of; solve cx2.spill conditional on cx2.exposure",
+    "chain":"cx2.clock_dispatch + steps * cx2.clock_read; 128 vs 64",
+    "pop":"cx2.clock_dispatch + steps * cx2.clock_ticket; 128 vs 64",
+    "empty_us":"cx2.clock_dispatch"
+  },
+  "predicted_delta": {"collision":21.86265724,"replay":127.35022906,"chain":79.59580257,"pop":83.49575605,"empty_us":2.0},
+  "measured_delta": {"collision":12.18758588,"replay":81.32692267,"chain":87.91223674,"pop":94.88912844,"empty_us":4.882718669},
+  "identified": "graph/codex-2/identification.json:services; reprice same rows at graph/codex-2/identified.csv",
+  "recovery_pattern": {"remove":"StaggerU", "try":"GlobalSplitU=8, interleaved", "result":"reject as recovery in tested regime", "scratch_bytes":16252928, "extra_launches":1, "axis_gate":"both replicated axes pass two prefills"},
+  "evidence": ["graph/codex-2/prior.json:pre_measurement", "graph/codex-2/gate.txt:1-39", "graph/codex-2/measure.txt:1-111", "graph/codex-2/service.txt:1-103", "tools/codex_graph2_identify.py:experiment", "notes/codex-graph-2.md"]
+}

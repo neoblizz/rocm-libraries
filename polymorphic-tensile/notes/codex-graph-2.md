@@ -203,3 +203,63 @@ graphics marketing string. Instead require the observed physical regime
 explicitly: card model 0x74a9, gfx942, 304 CUs, wave64, 2.1 GHz nominal,
 191–192 GiB visible (`tools/codex_graph2_device/service.sh:guard`,
 `service.cpp:main`). No change to probes, timing plan, prices or equations.
+
+### Identification freeze, before historical scoring
+
+**[M] Remote timing, 16 December.** At `e74c8632d24`, copy only
+`tools/codex_graph2_device/{service.sh,service.cpp}` to an empty directory
+on an idle MI300X node, `bash service.sh > service.txt` with successful
+exit, then `python3 tools/codex_graph2_probe.py verify service FILE`.
+No benchmark of a held-out GEMM. Same executable and code path per
+64→128 contrast, 9 complete mirrored blocks of 2 slots per probe,
+8 warm / 64 timed, one process. ROCm runtime/driver 70226015/70226015;
+SCLK/MCLK 132/900 MHz idle before and after (not locked). No private
+pattern DB. See `graph/codex-2/service.txt:1-11,12-101,102-103`,
+`tools/codex_graph2_device/service.sh:guard` and
+`tools/codex_graph2_probe.py:read_service,contrast`. Host-dependent
+commands and large binaries are not archived. Scripts and raw records
+are hash-bound by `tools/codex_graph2_identify.py:admitted`.
+
+| 128 vs 64 | prior | observed | ratio SD | null | median us at 64 → 128 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| dependent reads | +79.596% | +87.912% | 0.550 pp | 0.565% | 9.219 → 17.310 |
+| 8 ticket lines | +83.496% | +94.889% | 1.028 pp | 0.083% | 30.919 → 60.256 |
+
+**[M→H]** `graph/codex-2/identification.json:contrasts,services,log_jacobian,leave_one_block_range,slope_checks`
+contains the SDs (including times), inputs and inversions. Dropping one
+block at a time is a sensitivity check, **not** a confidence interval.
+
+| service | identified | drop-one range |
+| --- | ---: | ---: |
+| excess service / weighted coincidence | 0.28401 | 0.28152–0.29837 |
+| extra pass-equivalents | 0.54754 | 0.54643–0.54774 |
+| zero-step dispatch proxy (µs) | 4.88272 | 4.76245–4.88366 |
+| dependent step (µs) | 0.12639 | 0.12636–0.12663 |
+| 38-worker ticket round (µs) | 0.45840 | 0.45797–0.45868 |
+
+* Local log-price/log-service Jacobian `[[.11396,0],[.01200,.29765]]`,
+  determinant .03392 (`tools/codex_graph2_identify.py:elasticity`).
+  Both contrasts invert exactly by construction. Two equations identify
+  two effective services **conditional on** the assumed cache horizon,
+  launch model and binding. This is not independent confirmation of
+  replay, the channel period or the exponent. No kernel holdout for split.
+* **Counterevidence to the shared-intercept assumption.** Median
+  `2*t64−t128` is 1.112 µs and 1.580 µs; the zero-step median is
+  4.883 µs (SD .195). Possible host enqueue limitation for the tiny
+  case. The positive step differences are well resolved, but measured
+  zero-step time is not identified as a serial GEMM intercept. Retain
+  the preregistered proxy; **do not switch to the smaller numbers**.
+  This synthetic test has neither network locality controls nor GEMM
+  overlap. A queue cost prediction is not a measured work-stealing win.
+
+`python3 tools/codex_graph2_identify.py --check` validates both freezes.
+Identified forecast SHA-256
+`772a7ad4b299c2933c8115d95a086853e1cfc99f65ae5a78fc071c84ea7b44e7`.
+`graph/edits/codex-graph-2-identification.json` records the edge changes,
+including **negative** evidence for split-8. Equal-problem sensitivity
+uses the median of within-problem median absolute log errors (group by
+arch, M, N, K, batch as in `tools/codex_graph_evidence.py:Regime.problem`);
+also drop each such group from pooled row errors in turn. Unknown or
+constant ranks are undefined, not zero. Report ±1 pp on every point,
+not just on nonzero predictions. No peer forecasts read or scores run
+at this freeze.
