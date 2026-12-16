@@ -34,8 +34,8 @@ def statistics(frame, data, observed, predicted):
     return results
 
 
-def scores(snapshot, data, observed, fixed):
-    table = keyed(snapshot.csv(PREFIX + 'overlap-scores.csv').values(), 'axis', 'fold', 'model')
+def scores(snapshot, data, observed, fixed, series='overlap'):
+    table = keyed(snapshot.csv(PREFIX + series + '-scores.csv').values(), 'axis', 'fold', 'model')
     values = indexed(snapshot, 'predictions', 'key')
     scales = keyed(snapshot.csv(PREFIX + 'folds.csv').values(), 'axis', 'fold', 'model')
     frames, traces = defaultdict(list), {}
@@ -51,6 +51,7 @@ def scores(snapshot, data, observed, fixed):
         for pair in partitions(row).items():
             frames[pair].append(key)
     require(len(table) == 172 and len(frames) == 43 and len(traces) == 720, 'score roster')
+    signs = Counter()
     for (axis, label), frame in sorted(frames.items()):
         if axis in ('case', 'pool'):
             old = [float(values[key]['predicted_pct']) for key in frame]
@@ -60,7 +61,7 @@ def scores(snapshot, data, observed, fixed):
         methods = dict(purged=old, prior=[predict(traces[key], .5) for key in frame],
                        zero=[0.] * len(frame), overlap=[fixed[key] for key in frame])
         for method in METHODS:
-            saved = table.pop((axis, label, method))
+            saved = table.pop((axis, label, series if method == 'overlap' else method))
             result = statistics(frame, data, observed, methods[method])
             require(saved.keys() == result.keys() | {'axis', 'fold', 'model'}, 'score fields')
             for field, value in result.items():
@@ -71,8 +72,11 @@ def scores(snapshot, data, observed, fixed):
             if method == 'overlap' and (axis == 'pool' or (axis, label) == ('token', 'large')):
                 print(axis, label, *(saved[key] for key in ('n', 'rho', 'med_abs_log', 'zero_med_abs_log',
                                                            'better', 'equal', 'worse', 'problem_log', 'problem_zero')))
+            if method == 'overlap' and axis not in ('case', 'pool'):
+                gap = float(saved['med_abs_log']) - float(saved['zero_med_abs_log'])
+                signs['better' if gap < 0 else 'worse' if gap > 0 else 'equal'] += 1
     require(not table, 'unconsumed scores')
-    print('verified 43 partitions including 34 strata x 4 models')
+    print('verified 43 partitions including 34 strata x 4 models; strata vs zero', dict(signs))
 
 
 def context_of(row, arms):
@@ -89,10 +93,10 @@ def context_of(row, arms):
     return role(row)
 
 
-def menus(snapshot, data, observed, fixed):
+def menus(snapshot, data, observed, fixed, series='overlap', limits=None):
     patterns = links(snapshot)
     expected = dict(opportunities(data))
-    cards = indexed(snapshot, 'overlap-decisions', 'decision_line')
+    cards = indexed(snapshot, series + '-decisions', 'decision_line')
     totals = Counter()
     profiles = defaultdict(Counter)
     active_chosen = []
@@ -112,6 +116,20 @@ def menus(snapshot, data, observed, fixed):
         events, active, measured, projected = replay_card(details, actions, keys, patterns, data, observed,
                                                          None, None, fixed=fixed)
         exact(menu, null_failed=events['failed_null'])
+        if limits is not None:
+            ranges = {arm: limits[key] for arm, key in keys.items()}
+            if 'keep' in actions:
+                ranges['keep'] = (0., 0.)
+            _, high = ranges.pop(details['choice'])
+            worst = min(low for low, _ in ranges.values()) - high
+            dominates = not events['failed_null'] and worst > 0
+            match(details, worst_gap_pp=worst)
+            exact(details, dominates=dominates)
+            if dominates and events['offers']:
+                totals['dominant offers'] += 1
+                totals['dominant harms'] += events['harms']
+                totals['dominant RDNA harms'] += events['harms'] and family != 'stream'
+                totals['dominant active hits'] += events['active_hits']
         totals.update(menus=1, ties=details['tie'] == 'True', **events)
         profiles['active' if active else 'control'].update(menus=1, **events)
         if active and events['offers']:

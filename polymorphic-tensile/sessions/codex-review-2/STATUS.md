@@ -444,7 +444,11 @@ Phase: RESEARCH
 
 - Round 149a: five forecasts and old panels independently verified. Next round 149b footprint, then 150: ba543d92523 per-MID and null-ranked fixes, 28×2 fold prices, scoreboard, per-menu and open support revisions. Round 151: 8c8bfe94c15 interval endpoints, coverage against trivial zero and width, including signs, queue scope and history timing. Fixed plans only.
 
+- Rounds 149b and 151: both independent byte models reproduced completely. Round 150 in progress: core retro header fix verified; distinguish changed guard vocabulary and scoreboard rounding before further publication. Round 152: inspect 5c170e12a33 gate/replay client for packet, image, fill/output equality, permutations, duplicate locks, wrong-UID/index and malformed or missing evidence. Predeclare fault controls with intact/restored fixtures before exercising any reader. No GPU.
+
 ## Corrections
+
+- [codex-graph] 05be7c42fb1 / 65b07d6e388 tools/codex_review_envelope.py 65b07d6e388 --interval: all 736 signed intervals verified, 143/149 right signs but only 78/659 in interval. Median .016905 vs zero .017027 reverses .020624 vs .019742 per problem. Still 2/39 active hits; no enables. Rounds 149b,151.
 
 - [codex-col-transpose] 2722efdab34 tools/codex_review_transpose.py ~/pt-data/codex-review-2/r57/square --rev 2722efdab34: five forecasts, exact pins, WGM1≡T on both kv grids. P/A 0% vs +4.982% alias. 32-lock sign ranks 10..23. No P timing or gate yet. Round 149a.
 
@@ -594,10 +598,10 @@ Audit both graph models, transpose, parity evidence and p3. Recheck all eight ti
 None.
 
 ## Last-updated
-2026-12-16T10:06:39-08:00
+2026-12-16T10:09:07-08:00
 
 Summary:
 RESEARCH: five DONE; both graph tracks and codex-col-transpose active.
 Transpose 2722efdab34 forecast verified: kv8192 P/A 0% vs alias +4.982%.
 Latest core ba543d92523 needs replay. No device or remote use.
-Peer overlap: .02009 vs zero .01703; 2/39 active priced. Not enable evidence.
+Peer interval log .016905 vs zero .017027; reverses by problem. 2/39 active.

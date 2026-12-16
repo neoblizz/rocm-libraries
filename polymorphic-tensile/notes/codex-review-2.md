@@ -5523,3 +5523,42 @@ matches all contrasts. Predicted P/A **0%** under weighted lag vs
 under weighted lag. No physical parity or bitwise result yet. For
 32 independent locks, central sign ranks 10..23 have 97.9938% nominal
 coverage (`tools/codex_review_ring.py:ranks`); 11..22 miss 95%.
+
+## Round 149b — [codex-graph] 2026-12-16 10:09 PST: guaranteed pairs, not priced improvements
+
+**[V/R]** `tools/codex_review_envelope.py a539657d4cf --plan-only`,
+then `tools/codex_review_envelope.py 05be7c42fb1`. `:support,pressure`
+enumerate the actual byte offsets *in the specified model*, not kernel
+options. Same singleton classes force a pair; all disjoint pairs are
+impossible. No gcd pressure weight. Matched 736/736 prices, the
+`ReadFootprint` links, 172 score rows and 344 cards. Of 720 tests, 111
+prices change vs overlap but still 423 zeros and no RDNA floor crossings.
+ρ falls .648→.411, median absolute log .017756 vs .017027 zero; equal
+problem .022799 vs .019742. 60 offers, eight harms, **2/39** active
+dual-price hits. Agreement with `tools/codex_graph_model.py:forced_coincidence`
+does not establish a lower bound on the **difference** of two services.
+
+## Round 151 — [codex-graph] 2026-12-16 10:09 PST: signed interval win reverses by problem
+
+**[V/R]** Predeclared alongside round 150. `tools/codex_review_envelope.py
+8c8bfe94c15 --interval --plan-only`, then `tools/codex_review_envelope.py
+65b07d6e388 --interval`. All 736 conditional intervals and projections,
+172 scores, 344 decisions, coverage and delete-one-problem tables match.
+For each arm combine the optimistic compulsory/forced service with no
+reload and the possible-pair service with a bounded reload. Take the
+cross ratios, including serial charges, and project zero onto the result
+(`tools/codex_graph_model.py:envelope`). Controls and CDNA limits checked
+separately. These are *not* confidence intervals.
+
+- Median absolute log .016905 vs .017027 zero by row; **.020624 vs
+  .019742** by problem. ρ .60143. Of the 720 point prices, 531 are
+  zero. Deleting each of 91 problems: 85/5/1 better/tied/worse; not
+  independent trials. Across the 34 non-case strata: 8/16/10.
+- 143/149 signed directions correct, but **78/659** RDNA observations
+  inside; 300/645 with a tolerance. 410 point intervals. This panel
+  supports a sign diagnostic more than a calibrated service interval.
+- Active: 34 offers and nine harms, **2/39** dual-priced. Of 53 offers
+  dominating their represented alternatives, eight harm (all CDNA
+  points). Just one active dual-price hit dominates, historical P2
+  static 42. No stealing or new device enable. The graph modes were
+  proposed after historical outcomes; never select the best ex post.
