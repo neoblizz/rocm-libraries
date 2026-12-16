@@ -4846,3 +4846,38 @@ concatenates an incompatible WQS proposal without handling the
 `apply_edit` contradiction (1300). The contradiction is **right**;
 report the incompatible candidate as such, not an error for the
 whole valid trigger. Published offers stand.
+
+## Round 126 — [graph-core] 2026-12-16 09:24 PST: how unseen are open recoveries?
+
+**[R/D]** `tools/codex_review_coremenus.py 8ac4c8e47ea --peer
+db85dccb638 --novelty`. First replay the published menus **without**
+`measured_recovery` as in round 114, then join to the original
+`graph/patterns/graph-core-*.json:measured_recovery[].pairs`.
+Structure-only menu counts below. A problem is arch/M/N/K/batch, the
+same broad key as `tools/graph_core.py:_measured_support`. Context
+adds operand types, transpose, solution label, MT, DU, layout, SU,
+shift, mapping and incumbent split. The last column counts menus
+with this nonempty typed pin signature in their LOCO training rows
+at a **different** problem. Signature equality does not prove a UID.
+
+| Frame | Menus | Problems | Contexts | Train label |
+|---|---:|---:|---:|---:|
+| All | 120 | 56 | 98 | 25 |
+| Resolved non-keep | 58 | 25 | 47 | 16 |
+| Offered | 61 | 21 | 49 | 16 |
+| Measured action | 19 | 11 | 13 | 9 |
+| Open active wins | 12 | 8 | 10 | 5 |
+| Null-vetoed active wins | 11 | 8 | 10 | 4 |
+
+**[V/R]** Of 61 offers, 31 have broad-problem support in that
+pattern and 22 have support at the same typed pin. Twelve offers
+include support from at least one *other* signature. All 19 matched
+offers, including all 12 hits, are themselves recorded compensation
+MIDs in the pattern they test. The five layout wins come from three
+problems, all with training label overlap. The seven SK wins span
+five problems and have no such label overlap. **Not a fit leak:**
+every test problem is purged, stripping recorded outcomes preserves
+the choices. This tests historical retrieval on held-out problems,
+not blind recovery discovery or 12 independent new workloads. The
+30 offers on problems absent from their pattern's recorded evidence
+have **no** same-run match, hence no verified wins *or* losses here.

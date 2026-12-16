@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 
 from codex_review_corefolds import cell_of, load
 from codex_review_graphrows import exact, match
-from codex_review_corev3 import ARMS, Snapshot, keyed, partitions, prepare, require, split, strict_json
+from codex_review_corev3 import ARMS, EXCLUDED, Snapshot, keyed, partitions, prepare, require, split, strict_json, unique
 
 
 USO1 = 'add_node(USO,mode=1)'
@@ -185,7 +185,64 @@ def peer_check(graph, folder, peer, rows, menu, members, reference, selected, ac
         tally['no-prepack-loss'] += increment > max(floors[name], floors[reference])
 
 
-def evaluate(snapshot, graph, folder, comparison=None):
+def novelty(snapshot, rows, results, training):
+    def signature(row):
+        return tuple(row[field] for field in ('arch', 'dtype', 'dtypeB', 'transA', 'transB', 'solution',
+                                              'MT0', 'MT1', 'DU', 'layoutA', 'SU', 'shift', 'mapping', 'GSU_inc'))
+
+    def support(name, query):
+        if name not in patterns_by_id:
+            data = json.loads(snapshot.text('graph/patterns/' + name + '.json'), object_pairs_hook=unique)
+            require(data['id'] == name, name)
+            patterns_by_id[name] = data
+        for example in patterns_by_id[name].get('measured_recovery', []):
+            for item in example.get('pairs', []):
+                mid = item['compensation_mid']
+                row = rows[mid]
+                require(item['problem'] == '|'.join(row['problem']) and item['solution'] == row['solution'], mid)
+                if row['problem'] == query['problem']:
+                    yield mid
+
+    patterns_by_id = {}
+    fitted = {label: [rows[mid] for mid in mids if rows[mid]['usable'] and rows[mid]['case'] not in EXCLUDED]
+              for label, mids in training.items()}
+    exposures = defaultdict(list)
+    for menu, _, members, active, actual, _ in results:
+        if menu['arm'] != 'structure':
+            continue
+        group = [rows[mid] for mid in members.values() if mid]
+        query = group[0]
+        require(len({signature(row) for row in group}) == 1, members)
+        family = menu['family']
+        pin = signature(query)
+        train = fitted['LOCO:' + family]
+        require(all(row['problem'] != query['problem'] for row in train), members)
+        seen = bool(query['solution']) and any(signature(row) == pin for row in train)
+        offered = menu['proposal']['proposed']
+        prior = list(support(offered, query)) if offered else []
+        winner = bool(actual and active and actual == menu['measured_best'])
+        flags = dict(active=active, offered=bool(offered), matched=bool(actual), wins=winner)
+        metadata = dict(unpinned=not query['solution'], train_label=seen, same_problem=bool(prior),
+                        other_pin_or_type=any(signature(rows[mid]) != pin for mid in prior),
+                        same_pin=bool(query['solution']) and any(signature(rows[mid]) == pin for mid in prior),
+                        exact_mid=bool(actual and members[actual] in prior))
+        for population in ('all', 'null-veto'):
+            if population != 'all' and any('null_failed' in row['tags'] for row in group):
+                continue
+            for label in ['menu'] + [key for key, present in flags.items() if present]:
+                exposures[population, label].append((query['problem'], pin, metadata))
+                if label == 'wins' and population == 'all':
+                    exposures[family, label].append((query['problem'], pin, metadata))
+    require(len(exposures['all', 'menu']) == 120, 'incomplete structure panel')
+    for frame, entries in exposures.items():
+        flags = Counter()
+        for _, _, values in entries:
+            flags.update(values)
+        print('exposure', *frame, 'n/problems/contexts', len(entries), len({item[0] for item in entries}),
+              len({item[:2] for item in entries}), dict(flags))
+
+
+def evaluate(snapshot, graph, folder, comparison=None, check_novelty=False):
     rows = prepare(snapshot, graph)
     scores = strict_json(snapshot, 'success')
     require(scores['decision_threshold_pp'] == 1, 'decision rule')
@@ -252,6 +309,8 @@ def evaluate(snapshot, graph, folder, comparison=None):
                 print(family, dict(count))
         print(arm, dict(total))
     require(not peer, 'extra peer decisions')
+    if check_novelty:
+        novelty(snapshot, rows, results, train)
     return results
 
 
@@ -259,8 +318,9 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('core')
     parser.add_argument('--peer')
+    parser.add_argument('--novelty', action='store_true', help='compare held-out contexts with pattern support')
     args = parser.parse_args()
     source = Snapshot(args.core)
     with TemporaryDirectory() as directory, load(source) as model:
         patterns(source, directory)
-        evaluate(source, model, directory, Snapshot(args.peer) if args.peer else None)
+        evaluate(source, model, directory, Snapshot(args.peer) if args.peer else None, args.novelty)

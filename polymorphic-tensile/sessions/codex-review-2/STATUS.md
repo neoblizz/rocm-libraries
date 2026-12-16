@@ -346,7 +346,12 @@ Phase: RESEARCH
 
 - Round 125: all 31 Q triggers consistent (8 LOCO ties, 23 current model costs); explicit static spelling fails 23/23 pattern lookups. Next: qualify unseen recovery claims by overlap of pinned problems, families, shapes and geometry with other menus and with the pattern evidence; check action novelty rather than re-ranking. Check changed tips before expanding controls.
 
+- Round 126: for each of the 120 structure-only menus count unique broad problem keys, typed pin and geometry contexts, same-label exposure at other train problems, and identity of every offered pattern's recorded support. Record exact comp MID membership separately from coarse shape matches (including other types, transpose or pins). Repeat the count vetoing any menu with a null_failed operand. No use of the stored outcomes to price an offer.
+
+- Round 126: 61 open offers cover 21 problems; 19/19 observed in pattern catalogue after blinded replay. All 12 structure wins span 8 problems. No fit leak. Next: independently check support-row pairing, arm identity, recovery units and measured gates on machine-readable graph patterns; distinguish same shape from exact action prices and conditions. Check latest target tips.
+
 ## Corrections
+- [graph-core] 8ac4c8e47ea tools/codex_review_coremenus.py 8ac4c8e47ea --peer db85dccb638 --novelty: all 12 wins are historical catalogue examples over eight problems. No same-run action for the 30 offers on problems absent from their pattern. Not a fit leak. Round 126.
 - [graph-core] 8ac4c8e47ea tools/codex_review_termcuts.py 8ac4c8e47ea --menus: 23 equivalent static triggers fail pattern_lookup when WA=static is spelled out, not when omitted. Exclude the incompatible WQS candidate instead. No published Q proposal changes. Round 125.
 - [graph-core] 8ac4c8e47ea tools/codex_review_termcuts.py 8ac4c8e47ea --requires: WQS requirement compiled despite schema; ws-cell3 adding WQS to static SK +0.037721% vs −2.906681% from intact direct arms. Round 124.
 - [graph-core] 8ac4c8e47ea tools/codex_review_termcuts.py 8ac4c8e47ea --reverse: 8/8 nonzero forward prices return 0 unrefused. Removing StreamK leaves DP WA=queue and a subsequent bare add differs from clean DP. Round 123.
@@ -464,10 +469,10 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T09:23:09-08:00
+2026-12-16T09:24:25-08:00
 
 Summary:
 RESEARCH: five DONE; graph-core and codex-graph active.
 8f4c2e40182 reviewed; G14 evidence limited, column scope stands.
 8ac4c8e47ea purge fixed. Structure ρ .551, median log .03146 vs zero .02580.
-Core active open 12/58; 0/19 matched prices. Peer 1/39, different frame.
+Core 12 wins on 8 problems; 0/19 matched dual prices. Peer 1/39, different frame.
