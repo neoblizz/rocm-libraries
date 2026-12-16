@@ -20,21 +20,36 @@ Phase: BUILD
 - ORCHESTRATOR 07:18 acknowledged (`1ba4d1e110b`): diagnostic stated as a failure to detect; MT x 256 gain scoped to 70b-q, 8b-q and 10614 (70b-gateup, same kernel, ties); gate128 given as point estimates; results scoped to this workstation's observed clocks and controls; reviewer cross-study corroboration kept separate from generalization.
 - Measured (notes §6, `data/uso_col_parity_inproc_summary_gfx1201.csv` rows 2-11, 9 processes per library): over-class GM vs StaggerU-on +2.72% (merged uso=2) -> -0.52% (E1). fp8 point estimates +0.28/+0.37/+0.47% inside tolerances 0.709/0.665/0.595% (parity within the declared tolerance, not equivalence). 70b-q, 8b-q and 10614 run faster than StaggerU-on (rank intervals below 0); 70b-gateup ties. 10132 under class unchanged by design (S <= tiles0 wall). gate128 point estimates +0.02/+0.05%. Five-repair GM +2.25% -> +1.34% (predicted +2.96% from the prior 10132 magnitudes). Column gates bitwise on all 10 timed solutions.
 - Graph records: `graph/edits/uso-col-parity-e1-keep-start-count.json` (status measured; a stray 07:23 stamp on the 06:55 annotation removed, superseded wording flagged) and `graph/patterns/uso2-keep-start-count.json`.
-- Handoff: `pt/handoff-uso2-start-count` at `4280dfdf3f8` on origin (feat + test + 3 docs commits on `2ee83fea517`), note `handoff/uso2-start-count.md`; its projects/ tree is identical to this branch.
-- Finalization: merged origin/polymorphic-tensile `2ee83fea517` (`714ce0c02d3`, fast-forward push after an ancestor check). `orchestration/finalize-history.sh uso-col-parity` (read-only, no --fix) at 2026-12-16T07:27:58-08:00 printed: `pt/uso-col-parity tip=714ce0c02d3 contains_old_base=no host_hits_in_history=0`. ORCHESTRATOR.md rechecked at finalization: no entries after 07:18.
+- Handoff before the reopening: `pt/handoff-uso2-start-count` at `4280dfdf3f8` (five commits on `2ee83fea517`: feat, test, three docs), note `handoff/uso2-start-count.md`; superseded by `423a131c1c6` below.
+- Earlier finalization (07:27, superseded by the reopening): merged `2ee83fea517` at `714ce0c02d3`; finalize-history then printed `tip=714ce0c02d3 contains_old_base=no host_hits_in_history=0`.
+
+- ORCHESTRATOR 07:58 (phase reopened) acknowledged, with codex-review-2 07:40 and 07:41. Edit E1g, committed in this order:
+  - prediction first (`0742984cbb6`: notes section 8.1-8.3, `graph/edits/uso-col-parity-e1g-grouped-single-problem.json`);
+  - then the host change (`3cf4e8a8820`). `calculateAutoStaggerU` gains a defaulted `singleProblem` argument that gates E1, and `calculateGroupedAutoStaggerU` passes false. A grouped uso=2 launch therefore packs mapping 0 with the unlowered StaggerU and shift. That result is the same in any member order and needs no member sizes. Host member sizes are not exact in grouped launches: the fixed-MK client writes the real N on the device (`client_groupedgemm_fixed_mk.cpp:720-746`, `:664-673`).
+  - Why the guard and not a max over members: a max still trusts host sizes. The guard is also the smaller change.
+- Measured vs predicted (notes section 8.4), all host-checkable predictions exact:
+  - reviewer `codex_review_grouped.sh --caps`: exit 1 at `4280dfdf3f8` (SU 2 or 8 by order); exit 0 at `3cf4e8a8820` and at the handoff tip `423a131c1c6`, (0,32,1) in both orders, mixed strict (0,0,0) in both orders; its 3x3 grid is all safe;
+  - new gtest `UsoGroupedColumnStaggerIgnoresMemberOrder` (both orders, mixed strict and off controls) passes; each E1 guard is now toggled on its own (07:40);
+  - RowUniformityStreamKRejection 26/26 pass; RowUniformity* 112 passed, 45 skipped, 0 failed;
+  - single-problem launch words: 40/40 byte-identical to the committed E1 probe (ten cells, under gpu-lock), so Δ = 0 and no re-timing is needed;
+  - grouped performance: not measured. On this library hipblaslt-bench finds no grouped solution for f8 or f16 at that geometry, even at uso 0.
+  - The E1 host libraries were copied to `~/pt-data/uso-col-parity/e1snap/` before the rebuild.
+- 07:40 items: the handoff note lists all eight commits. It states that the host rule applies on every architecture while the evidence is gfx1201 only. The column-only comment above the rule now mentions the cap.
+- Graph: `graph/edits/uso-col-parity-e1g-grouped-single-problem.json` (status verified host-only). In `graph/edits/uso-col-parity-e1-keep-start-count.json`, the regime now requires a single problem (annotation added). `graph/patterns/uso2-keep-start-count.json` gains a single-problem guard and a `shared_node_rule`.
+- Handoff: `pt/handoff-uso2-start-count` at `423a131c1c6`: 8 commits on `2ee83fea517` (feat, test, 3 docs, fix, test, docs). Its projects/ tree equals `3cf4e8a8820`.
 
 ## Next
-- ORCHESTRATOR 07:58 (DONE not accepted; phase reopened) acknowledged, with codex-review-2 07:40 (handoff commit count, per-guard test coverage, host rule not gfx1201-only, stale column-only comment above calculateAutoStaggerU) and 07:41 (grouped start-count counterexample: the shared cap follows the first column member, so M1024 K4096 N128/512 MT64x64x128 SU32 gives SU 2 in one order and 8 reversed).
-- Commit the graph-derived prediction for the grouped fix first, then the host fix, the host-only test (both orders, mixed strict controls) and the handoff/graph updates; rerun finalize-history.
+- Merge the current origin/polymorphic-tensile, run finalize-history, record its output, then set Phase: DONE.
+- Open for the graph and product owners (unchanged): the 10132 under class needs an add-node edit (notes section 5). Grouped column launches are scoped out of E1 and were not timed. The 10614 E1/COL verdict is order-dependent and unresolved.
 
 ## Blockers
 - None.
 
 ## Last-updated
-2026-12-16T07:53:06-08:00
+2026-12-16T08:16:54-08:00
 
 Summary:
-Phase BUILD (reopened by ORCHESTRATOR 07:58): grouped uso=2 start-count counterexample (codex-review-2 07:41) is being fixed on pt/handoff-uso2-start-count.
-Prior result stands: E1 keeps the shipped StaggerU start count under uso=2 for single problems; in-process over-class GM vs StaggerU-on +2.72% -> -0.52%; column gates bitwise.
-Next: commit the graph-derived prediction (single problems unchanged; grouped members never below their single-problem start count, order-independent), then fix + host-only test.
-Records: graph/edits/uso-col-parity-e1-keep-start-count.json, graph/patterns/uso2-keep-start-count.json; handoff note handoff/uso2-start-count.md.
+Phase BUILD -> finalizing: grouped counterexample (codex-review-2 07:41) fixed as E1g; prediction 0742984cbb6 committed before fix 3cf4e8a8820.
+Grouped uso=2 launches keep the unlowered StaggerU (order-free, no host sizes); reviewer probe exit 1 before, exit 0 after; single-problem words 40/40 identical.
+E1 result stands for single problems: in-process over-class GM vs StaggerU-on +2.72% -> -0.52%; column gates bitwise; grouped launches not timed.
+Handoff pt/handoff-uso2-start-count at 423a131c1c6 (8 commits); records graph/edits/uso-col-parity-e1g-grouped-single-problem.json, patterns/uso2-keep-start-count.json.
