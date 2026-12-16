@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_anchor.py TRUSTED_REV R22 IDS942.csv (synthetic, no device)."""
+"""Usage: codex_review_anchor.py TRUSTED_REV R22 IDS942.csv [--compiled|--boundaries|--log-only]."""
 
 import argparse
 from contextlib import redirect_stdout
@@ -93,7 +93,7 @@ def id_trials(cases, ids, path):
         yield label, *valid
 
 
-def challenge(folder, root, revision, ids, compiled=False, boundaries=False):
+def challenge(folder, root, revision, ids, compiled=False, boundaries=False, log_only=False):
     data = inputs(root, 942)
     run, _ = mock(folder, root, data, revision, TIMES)
     pins = build(ids, 942)[11]
@@ -139,6 +139,15 @@ def challenge(folder, root, revision, ids, compiled=False, boundaries=False):
         report = keyed(csv_rows(options.out), 'arm')
         steal = report['sk4_ws',]
         selected = steal.get('cell_enable') == 'sk4_ws'
+        if log_only:
+            if label == 'positive':
+                require(steal['identity_binding'] == 'log-only' and float(steal['ws_vs_q_mean']) == -.25
+                        and steal['guard'].startswith('keep incumbent') and steal['cell_enable'] == 'inc',
+                        'log-only positive')
+            enabled = any(row.get('cell_enable') not in ('inc', '', None) or row.get('guard') == 'enable'
+                          for row in report.values())
+            (accepted if enabled else refused).append(label)
+            continue
         if label == 'positive':
             if compiled or boundaries:
                 require(steal['identity_binding'] == 'compiled', 'unbound positive')
@@ -147,8 +156,8 @@ def challenge(folder, root, revision, ids, compiled=False, boundaries=False):
             print('compiled cell 11 bindings, synthetic 100/85/80/60 us; S enabled with -25% S/Q')
         else:
             (accepted if selected else refused).append(label)
-    print('S enabled', len(accepted), '/', len(accepted) + len(refused), accepted)
-    print('no S decision', refused)
+    print('any unbound enable' if log_only else 'S enabled', len(accepted), '/', len(accepted) + len(refused), accepted)
+    print('no enable' if log_only else 'no S decision', refused)
     return int(bool(accepted))
 
 
@@ -158,7 +167,10 @@ if __name__ == '__main__':
     parser.add_argument('root', type=Path)
     parser.add_argument('ids', type=Path)
     parser.add_argument('--compiled', action='store_true', help='also pass the independent IDs to the peer reducer')
+    parser.add_argument('--log-only', action='store_true', help='require no enable without the compiled table')
     parser.add_argument('--boundaries', action='store_true', help='mutate a private supplied ID table')
     args = parser.parse_args()
     with TemporaryDirectory() as directory:
-        raise SystemExit(challenge(Path(directory), args.root, args.revision, args.ids, args.compiled, args.boundaries))
+        require(not args.log_only or not (args.compiled or args.boundaries), 'conflicting identity requirements')
+        raise SystemExit(challenge(Path(directory), args.root, args.revision, args.ids, args.compiled, args.boundaries,
+                                   args.log_only))

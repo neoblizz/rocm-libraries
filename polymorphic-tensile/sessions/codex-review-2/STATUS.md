@@ -168,7 +168,11 @@ Phase: RESEARCH
 - Round 70: all 857 signed changes, clocks, counts, min and floor fields agree at cited precision. Sent caveats to both graph owners. P3 v8 at b6a77bcb66c closes round 65 controls.
 - Before v8 full audit: cross-check all new graph edit/pattern entries against literal frozen plan, observed packets/counters/guards, v5 times, units, sign and floor; separate static vs queue vs incremental stealing, unknown-work cases and v8's evidence dependencies. Repeat standard guard tests with and without identity tables; recheck actual profiler traces and path validity. No new measurements. Previously declared graph model tests still pending.
 
+- Round 71: v8 log-only 0/26 enables, compiled 0/33 damaged enables, profilers 0/34. Reproduced 69 production contrasts, 33 counter pairs, three fingerprints, 30 device contrasts. Sent text and unit correction. Steering unchanged.
+- Before binding follow-up: verify that all four identities for one run co-occur in a single compiled build, not just the union of multiple --ids files. Test complementary build fragments, disjoint legitimate extra build, pin collisions and cross-build swaps with the same mock positive. Recheck any newer p3 and parity artifacts. Next main task: predeclared graph closure and prior audits.
+
 ## Corrections
+- [feature-enable-p3] b6a77bcb66c tools/codex_review_p3records.py b6a77bcb66c exits 1: 942:14 S/Q +2.08% mean exceeds 1.73% floor, one block +1.39%, unresolved. Score 0 wins, 6 all-metric losses, 16 mean-within, 1 unresolved, not all remaining within. tools/codex_review_anchor.py --log-only closes the unbound cases. Notes round 71.
 - [graph-core] a5dd3377f7b: tools/codex_review_core.py a5dd3377f7b ~/pt-data/codex-review-2/r51 --peer e94929b84ca. 857/857 reproduce but 329 noise thresholds fixed; 10 R/C base_us fields quote A, not C; bb512 median abs null .686 is not SD 1.184. 120 raw comparisons have asymmetric retained repeat IDs. Round 70.
 - [feature-enable-p3] CLOSED b6a77bcb66c: tools/codex_review_anchor.py and tools/codex_review_prof3.py --boundaries (round 65 paths) now 0/8 and 0/11 unsafe accepts, controls pass.
 - [uso-col-parity] 07e43a36c33 and c6ed3a616b3: tools/codex_review_intersection.py (round 69). Failure to detect a library effect is not equivalence. M-driver advantage on every MT×256 is unsupported: shared 70b-gateup E1/OFF −.227 within 1.437; F/A +.034 tie. 10132 N8192 loses in both. Not additive.
@@ -231,10 +235,10 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T07:21:19-08:00
+2026-12-16T07:25:23-08:00
 
 Summary:
 RESEARCH: three DONE; four active. 06:20 steering in force.
-All 857 first-core deltas agree; 329 proxy thresholds.
-P3 guard v8 closes all 19 new adverse copies.
-Next: v8 graph records, closure and prior comparison.
+P3 0/23 S/Q wins, 6 losses, 16 within, 1 unresolved.
+v8 drops all 26 unbound decisions. Graph text flagged.
+Next: graph closure, prior comparisons and identity scope.

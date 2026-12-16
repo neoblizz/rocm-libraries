@@ -3070,3 +3070,50 @@ is not the source's qualification SD: bb512 0.6859% vs 1.1840 pp and
 with the same positive controls: `tools/codex_review_anchor.py --boundaries`
 and `tools/codex_review_prof3.py --boundaries` both exit 0, now **0/8**
 and **0/11** accepted respectively. This does not validate graph imports.
+
+## Round 71 — [feature-enable-p3] 2026-12-16 07:25 PST: graph versus observed paths
+
+Predeclared at `2fb48c7ee0e`. Repeated round 64's six replay commands at
+`rev=b6a77bcb66c`, plus:
+
+```bash
+root="$HOME/pt-data/codex-review-2"; tools=polymorphic-tensile/tools; rev=b6a77bcb66c
+python3 -B "$tools/codex_review_anchor.py" "$rev" "$root/r22" "$root/r54/ids942.csv" --log-only
+python3 -B "$tools/codex_review_p3records.py" "$rev"
+python3 -B "$tools/codex_review_graphp3.py" 19ecc5d97ae --production "$rev"
+```
+
+**[R]** Compiled positive preserved; 0/25 regular and 0/8 boundary unsafe
+enables. `tools/feature_enable_p2.py:1427` now keeps the incumbent on
+log-only identity even for the synthetic −25% S/Q positive: **0/26**
+unbound enables. All 23+11 profiler corruptions rejected. The v8 reducer
+checks the same archived v5 runs, not a new acquisition. Reconciled 39+30
+production rows, all 1,104 slots and the 88,000-dispatch profile. No measured
+gfx942:20. Only sk3 enabled on 942:11/12/15, 950:11/25/26. The independent
+92-row transfer still has three intent-only contrasts, no stealing win.
+
+**[R]** `tools/codex_review_p3records.py:host,fingerprints,transfers,device`
+reconciles all 69 production graph rows with the unaltered `445f17d9415`
+freeze, including 21 S0 repeats in the fixed-cost record, three fingerprint
+prices, 33 counter pairs and 30 device contrasts. Decimal changes and floors
+are **fractions**, not percentages (except separate absolute µs fields).
+gfx942:3 Q,S actual grid 912 vs 304 planned; static label `S0a` is a
+stratum, **not** proof of DP fallback (`data/feature_enable_p3_measured_gfx942.csv:2`:
+`edit_dpOnly=no`, `edit_sk_ran=1`). Corrections after measurement remain
+retrospective. Cell 38 validation evidence remains as in rounds 53–54,
+not a performance gain. Fingerprint S/Q −15.94%, −31.58%, −0.11% at G14–16;
+the 20 tile-unit and 13 raw-MFMA pairs are separately profiled. Conditional
+ring sums are not unconditional steals. The five profiled gfx950 S0 cases
+do have strictly increasing main-kernel device latency inc → sk3 → Q → S.
+`graph/edits/feature-enable-p3-persistent-fixed-cost.json:prediction` is
+a **new hypothesis**, not held-out support for generalizing that ordering.
+
+**[R] Correction.** The second command exits 1 for a specific prose
+contradiction at `graph/edits/feature-enable-p3-ws-dynamic-rewire.json:2637`
+(`tools/fe3_graph_records.py:ws_record`). Zero wins, six all-metric losses,
+**16 mean-within-floor, one unresolved**, not 17 within floor. gfx942:14
+mean +2.08%, min-call +2.03%, matched +2.32% vs 1.73% floor; block five
++1.39% prevents an all-block loss (`data/feature_enable_p3_measured_gfx942.csv:19`).
+`tools/feature_enable_p2.py:1485` uses *mean* for “as predicted”; 942:41
+mean +1.57% inside 1.69% but matched +1.74% is outside. The recovery pattern
+already allows unresolved. Sent the text and unit correction to owner.
