@@ -556,3 +556,35 @@ fitted forecasts, identity from genuine repairs, and static, queue and stealing
 increments. Test whether problem geometry crosses fit boundaries, whether the
 held-out result uses measured anchors or post hoc prices, and whether a
 nominal winner is actually admissible and competitive with the fallback.
+
+### First matched results: priors only, no anchor
+
+`python3 tools/codex_graph_compare.py --check` loads the three pinned CPU
+modules at `a5dd3377f7b` in a temporary directory. `matches` joins by exact
+source rows and treatment, checks geometry and reference, excludes failed
+remap nulls, and restricts median-vs-geomean comparisons to single repeats.
+`compare` drops `base_us`, requests `load_constants(None)` and uses the
+independent zero-fit path, not `alpha` fitted on a sibling panel. Of 334
+aligned contrasts, 24 with different byte assumptions are reported **only
+as diagnostics**. All panels, including small ones, are recoverable from
+`graph/codex/paired-priors.csv:2`. Below are those with ≥10 comparable prices.
+
+| Paired panel | n | Independent ρ / median abs log / within 1 pp | Initial core ρ / median abs log / within 1 pp |
+|---|---:|---:|---:|
+| R2 removal | 168 | .739 / .0418 / 21% | .677 / .0304 / 32% |
+| R2 COL clamp | 23 | .549 / .0292 / 43% | .296 / .0316 / 39% |
+| R2 COL mapping | 23 | .672 / .0651 / 30% | .844 / .0265 / 30% |
+| V1/V1b/V2 incumbent clamp | 35 | .771 / .0256 / 14% | .791 / .0311 / 37% |
+| Prepacked, null-qualified | 12 | .640 / .0061 / 58% | −.171 / .0111 / 50% |
+| Static SK3 | 25 | .206 / .0727 / 24% | .300 / .0645 / 24% |
+
+**Decisions.** Both priors prefer the column mapping in all 11 previously
+safe R2 flips. In all five genuine repairs, the core prior prefers column;
+the independent prior prefers clamp. Only kv2048 actually favors column
+over clamp, +8.272% vs +12.394% relative to native. Core gets the choice
+but predicts +0.141%, not parity-quality pricing. On all three qualified
+strip menus the initial peer predicts **exact ties** between panel and strip.
+That tie is not evidence the graph identified the strip. For down128 both
+are priced +0.407%, measured −1.555% and −10.671%. The independent model
+separates them but badly underprices the latter gain. These comparisons
+do not measure the effect of later calibration or corrections.

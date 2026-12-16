@@ -6,10 +6,10 @@ Next: Verify follow-ups, calibration, pattern eligibility and matched performanc
 
 Blockers: None. Peer completion is a finalization dependency, not a design input.
 
-Last-updated: 2026-12-16T07:12:49-08:00
+Last-updated: 2026-12-16T07:15:58-08:00
 
 Summary:
 Independent design frozen before peer fetch. Acknowledged 07:03 follow-up: P3 S/Q 22 matched.
 Peer reviews at 07:06/07:12; 857/857 source deltas reconcile within 0.00051 pp.
 Found reversed GSUC, B erasing A, width/coverage errors, 12 anchors and graph-ignored closure.
-Peer calibration and final comparison pending. No GPU or retuning.
+310 comparable priors + 24 width diagnostics. Peer calibration and final comparison pending.

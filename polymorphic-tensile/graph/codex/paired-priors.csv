@@ -1,0 +1,335 @@
+panel,key,mid,context,independent_pct,core_pct,observed_pct,noise_pct
+r2-clamp,r2/bf8/bf8->f32:llama3-70b-q:128/clamp,m0001,live removal,54.44819048,20.71002027,11.88,0.476
+r2-clamp,r2/bf8/bf8->f32:llama3-70b-q:16/clamp,m0002,live removal,55.29121515,36.93235864,15.838,1.093
+r2-clamp,r2/bf8/bf8->f32:llama3-70b-q:2048/clamp,m0003,live removal,1.27422031,0.90514204,-0.913,0.735
+r2-clamp,r2/bf8/bf8->f32:llama3-70b-q:512/clamp,m0004,live removal,17.10202745,4.39730421,7.712,0.492
+r2-clamp,r2/bf8/bf8->f32:llama3-70b-q:64/clamp,m0005,live removal,57.84909187,42.95332117,69.052,0.533
+r2-clamp,r2/bf8/bf8->f32:llama3-70b-q:8192/clamp,m0006,live removal,-0.27109768,0.40844706,-1.694,0.351
+r2-clamp,r2/bf8/bf8->f32:llama3-8b-down:128/clamp,m0007,live removal,9.29189451,10.45997959,0.437,0.703
+r2-clamp,r2/bf8/bf8->f32:llama3-8b-down:16/clamp,m0008,live removal,24.64234928,13.7632026,4.715,0.177
+r2-clamp,r2/bf8/bf8->f32:llama3-8b-down:2048/clamp,m0009,live removal,-4.30408838,0.23966714,-0.075,0.459
+r2-clamp,r2/bf8/bf8->f32:llama3-8b-down:512/clamp,m0010,live removal,-0.04135744,1.28792972,-1.071,0.39
+r2-clamp,r2/bf8/bf8->f32:llama3-8b-down:64/clamp,m0011,inert removal,0.0,0.0,-0.237,1.231
+r2-clamp,r2/bf8/bf8->f32:llama3-8b-down:8192/clamp,m0012,live removal,-2.17039933,0.09888933,-0.42,0.355
+r2-clamp,r2/bf8/bf8->f32:llama3-8b-gateup:128/clamp,m0013,live removal,52.11798409,32.23705355,5.228,0.459
+r2-clamp,r2/bf8/bf8->f32:llama3-8b-gateup:16/clamp,m0014,live removal,54.82502261,41.04198169,7.096,0.172
+r2-clamp,r2/bf8/bf8->f32:llama3-8b-gateup:2048/clamp,m0015,live removal,1.58217593,2.58236791,0.156,0.274
+r2-clamp,r2/bf8/bf8->f32:llama3-8b-gateup:512/clamp,m0016,live removal,16.45295385,8.61101884,8.361,0.709
+r2-clamp,r2/bf8/bf8->f32:llama3-8b-gateup:64/clamp,m0017,live removal,56.23349594,57.69077363,64.036,0.474
+r2-clamp,r2/bf8/bf8->f32:llama3-8b-gateup:8192/clamp,m0018,live removal,0.04893158,1.53015063,0.16,0.318
+r2-clamp,r2/bf8/bf8->f32:llama3-8b-kv:128/clamp,m0019,live removal,9.15426133,28.54038933,0.97,0.27
+r2-clamp,r2/bf8/bf8->f32:llama3-8b-kv:16/clamp,m0020,live removal,53.85999223,41.05413506,22.221,0.262
+r2-clamp,r2/bf8/bf8->f32:llama3-8b-kv:2048/clamp,m0021,live removal,-14.36003643,5.63047678,-0.618,0.301
+r2-clamp,r2/bf8/bf8->f32:llama3-8b-kv:512/clamp,m0022,live removal,-9.15217152,16.04332447,-0.087,0.239
+r2-clamp,r2/bf8/bf8->f32:llama3-8b-kv:64/clamp,m0023,live removal,22.04246858,36.3889312,19.927,0.212
+r2-clamp,r2/bf8/bf8->f32:llama3-8b-kv:8192/clamp,m0024,live removal,-10.44404114,4.21380564,-0.507,0.426
+r2-clamp,r2/bf8/bf8->f32:llama3-8b-q:128/clamp,m0025,live removal,22.88506172,43.57466334,8.281,0.337
+r2-clamp,r2/bf8/bf8->f32:llama3-8b-q:16/clamp,m0026,live removal,54.63805751,41.04435866,9.311,0.284
+r2-clamp,r2/bf8/bf8->f32:llama3-8b-q:2048/clamp,m0027,live removal,-1.76525494,3.16337483,-0.468,0.256
+r2-clamp,r2/bf8/bf8->f32:llama3-8b-q:512/clamp,m0028,live removal,5.82043196,9.44673109,-0.505,0.17
+r2-clamp,r2/bf8/bf8->f32:llama3-8b-q:64/clamp,m0029,inert removal,0.0,0.0,0.159,0.214
+r2-clamp,r2/bf8/bf8->f32:llama3-8b-q:8192/clamp,m0030,live removal,-0.98758323,2.00135149,-0.226,0.353
+r2-clamp,r2/bf8/bf8->f32:qwen2.5-7b-down:128/clamp,m0031,live removal,-0.37806278,1.23675872,-0.404,0.453
+r2-clamp,r2/bf8/bf8->f32:qwen2.5-7b-down:16/clamp,m0032,live removal,5.63432606,0.0,-1.479,0.289
+r2-clamp,r2/bf8/bf8->f32:qwen2.5-7b-down:2048/clamp,m0033,live removal,-6.30163597,0.02567085,-0.108,0.385
+r2-clamp,r2/bf8/bf8->f32:qwen2.5-7b-down:512/clamp,m0034,live removal,-4.25045464,0.14376857,-0.218,0.361
+r2-clamp,r2/bf8/bf8->f32:qwen2.5-7b-down:64/clamp,m0035,inert removal,0.0,0.0,-0.072,0.436
+r2-clamp,r2/bf8/bf8->f32:qwen2.5-7b-down:8192/clamp,m0036,live removal,-3.1161013,0.01018511,0.036,0.404
+r2-clamp,r2/bf8/bf8->f32:qwen2.5-7b-gateup:128/clamp,m0037,live removal,4.94137344,2.31469901,-1.551,0.239
+r2-clamp,r2/bf8/bf8->f32:qwen2.5-7b-gateup:16/clamp,m0038,live removal,4.78543795,0.0,2.767,0.355
+r2-clamp,r2/bf8/bf8->f32:qwen2.5-7b-gateup:2048/clamp,m0039,live removal,0.07637103,0.21231231,0.333,0.302
+r2-clamp,r2/bf8/bf8->f32:qwen2.5-7b-gateup:512/clamp,m0040,live removal,1.68715711,0.654004,-0.019,0.301
+r2-clamp,r2/bf8/bf8->f32:qwen2.5-7b-gateup:64/clamp,m0041,inert removal,0.0,0.0,-0.002,0.414
+r2-clamp,r2/bf8/bf8->f32:qwen2.5-7b-gateup:8192/clamp,m0042,live removal,-0.03881841,0.1319406,0.233,0.459
+r2-clamp,r2/f16/f16->f16:llama3-70b-q:128/clamp,m0043,live removal,25.74013344,16.75581767,7.376,0.112
+r2-clamp,r2/f16/f16->f16:llama3-70b-q:16/clamp,m0044,live removal,55.6882836,30.77326782,6.705,0.044
+r2-clamp,r2/f16/f16->f16:llama3-70b-q:2048/clamp,m0045,live removal,-0.04992892,0.24519261,-1.036,0.146
+r2-clamp,r2/f16/f16->f16:llama3-70b-q:512/clamp,m0046,live removal,17.46691602,2.00963448,10.81,1.282
+r2-clamp,r2/f16/f16->f16:llama3-70b-q:64/clamp,m0047,live removal,24.42968277,26.55380697,1.644,0.121
+r2-clamp,r2/f16/f16->f16:llama3-70b-q:8192/clamp,m0048,live removal,-1.54582403,0.061867,0.054,0.184
+r2-clamp,r2/f16/f16->f16:llama3-8b-down:128/clamp,m0049,live removal,23.86086237,13.43159629,32.762,0.321
+r2-clamp,r2/f16/f16->f16:llama3-8b-down:16/clamp,m0050,live removal,61.70922719,21.98143544,11.653,0.057
+r2-clamp,r2/f16/f16->f16:llama3-8b-down:2048/clamp,m0051,live removal,-0.90298587,0.32600241,-0.312,0.419
+r2-clamp,r2/f16/f16->f16:llama3-8b-down:512/clamp,m0052,live removal,3.48026884,2.36164477,1.371,0.383
+r2-clamp,r2/f16/f16->f16:llama3-8b-down:64/clamp,m0053,live removal,25.14096842,18.99130125,12.574,0.09
+r2-clamp,r2/f16/f16->f16:llama3-8b-down:8192/clamp,m0054,live removal,-1.07851553,0.09729664,-0.227,0.75
+r2-clamp,r2/f16/f16->f16:llama3-8b-gateup:128/clamp,m0055,live removal,57.89466716,30.22109165,47.503,0.073
+r2-clamp,r2/f16/f16->f16:llama3-8b-gateup:16/clamp,m0056,live removal,60.60491643,49.45822975,28.193,0.035
+r2-clamp,r2/f16/f16->f16:llama3-8b-gateup:2048/clamp,m0057,live removal,1.59561886,0.73350541,1.446,0.957
+r2-clamp,r2/f16/f16->f16:llama3-8b-gateup:512/clamp,m0058,live removal,20.93066915,3.54246715,2.976,0.302
+r2-clamp,r2/f16/f16->f16:llama3-8b-gateup:64/clamp,m0059,live removal,26.25599075,42.73042782,68.864,0.064
+r2-clamp,r2/f16/f16->f16:llama3-8b-gateup:8192/clamp,m0060,live removal,0.10177527,0.21891743,0.829,0.368
+r2-clamp,r2/f16/f16->f16:llama3-8b-kv:128/clamp,m0061,live removal,17.1402344,43.58241585,26.923,2.203
+r2-clamp,r2/f16/f16->f16:llama3-8b-kv:16/clamp,m0062,live removal,59.38310158,65.96450483,103.032,0.293
+r2-clamp,r2/f16/f16->f16:llama3-8b-kv:2048/clamp,m0063,live removal,-9.31852613,2.10993155,14.151,1.004
+r2-clamp,r2/f16/f16->f16:llama3-8b-kv:512/clamp,m0064,live removal,-16.18228661,9.45066747,91.24,0.131
+r2-clamp,r2/f16/f16->f16:llama3-8b-kv:64/clamp,m0065,live removal,53.37898684,57.8551305,114.82,0.157
+r2-clamp,r2/f16/f16->f16:llama3-8b-kv:8192/clamp,m0066,live removal,3.25076841,1.33489241,7.61,0.292
+r2-clamp,r2/f16/f16->f16:llama3-8b-q:128/clamp,m0067,live removal,24.23338205,30.726429,51.679,0.409
+r2-clamp,r2/f16/f16->f16:llama3-8b-q:16/clamp,m0068,live removal,61.58891779,49.46119315,42.999,0.256
+r2-clamp,r2/f16/f16->f16:llama3-8b-q:2048/clamp,m0069,live removal,-0.74772912,1.07945207,0.063,0.668
+r2-clamp,r2/f16/f16->f16:llama3-8b-q:512/clamp,m0070,live removal,3.22349503,6.05974858,0.293,0.406
+r2-clamp,r2/f16/f16->f16:llama3-8b-q:64/clamp,m0071,live removal,25.97853058,42.86459278,28.344,4.388
+r2-clamp,r2/f16/f16->f16:llama3-8b-q:8192/clamp,m0072,live removal,-0.77325275,0.42728221,0.539,0.674
+r2-clamp,r2/f16/f16->f16:qwen2.5-7b-down:128/clamp,m0073,live removal,4.0983669,2.15279675,66.648,0.06
+r2-clamp,r2/f16/f16->f16:qwen2.5-7b-down:16/clamp,m0074,live removal,12.67192694,3.51705139,2.989,0.03
+r2-clamp,r2/f16/f16->f16:qwen2.5-7b-down:2048/clamp,m0075,live removal,-2.85744986,0.05447944,-0.399,0.451
+r2-clamp,r2/f16/f16->f16:qwen2.5-7b-down:512/clamp,m0076,live removal,-0.45975708,0.38321112,-0.772,0.423
+r2-clamp,r2/f16/f16->f16:qwen2.5-7b-down:64/clamp,m0077,live removal,4.32516855,3.03959969,2.486,0.109
+r2-clamp,r2/f16/f16->f16:qwen2.5-7b-down:8192/clamp,m0078,live removal,-1.54235011,0.0168666,-0.13,0.573
+r2-clamp,r2/f16/f16->f16:qwen2.5-7b-gateup:128/clamp,m0079,live removal,12.06756072,6.45839024,19.075,0.156
+r2-clamp,r2/f16/f16->f16:qwen2.5-7b-gateup:16/clamp,m0080,live removal,12.57075465,10.55115418,14.512,0.043
+r2-clamp,r2/f16/f16->f16:qwen2.5-7b-gateup:2048/clamp,m0081,live removal,0.31484944,0.16343831,-0.287,0.33
+r2-clamp,r2/f16/f16->f16:qwen2.5-7b-gateup:512/clamp,m0082,live removal,4.55916724,0.78384093,4.738,0.177
+r2-clamp,r2/f16/f16->f16:qwen2.5-7b-gateup:64/clamp,m0083,live removal,5.9946287,9.11879908,30.58,0.059
+r2-clamp,r2/f16/f16->f16:qwen2.5-7b-gateup:8192/clamp,m0084,live removal,-0.00869325,0.0505998,0.588,0.223
+r2-clamp,r2/f8/bf8->f32:llama3-70b-q:128/clamp,m0085,live removal,54.44819048,20.71002027,10.762,0.467
+r2-clamp,r2/f8/bf8->f32:llama3-70b-q:16/clamp,m0086,live removal,55.29121515,36.93235864,16.755,0.547
+r2-clamp,r2/f8/bf8->f32:llama3-70b-q:2048/clamp,m0087,live removal,1.27422031,0.90514204,-1.295,0.258
+r2-clamp,r2/f8/bf8->f32:llama3-70b-q:512/clamp,m0088,live removal,17.10202745,4.39730421,7.014,0.314
+r2-clamp,r2/f8/bf8->f32:llama3-70b-q:64/clamp,m0089,live removal,57.84909187,42.95332117,62.7,0.469
+r2-clamp,r2/f8/bf8->f32:llama3-70b-q:8192/clamp,m0090,live removal,-0.27109768,0.40844706,-1.944,0.218
+r2-clamp,r2/f8/bf8->f32:llama3-8b-down:128/clamp,m0091,live removal,9.29189451,10.45997959,0.114,0.358
+r2-clamp,r2/f8/bf8->f32:llama3-8b-down:16/clamp,m0092,live removal,24.64234928,13.7632026,5.588,0.579
+r2-clamp,r2/f8/bf8->f32:llama3-8b-down:2048/clamp,m0093,live removal,-4.30408838,0.23966714,-0.25,0.399
+r2-clamp,r2/f8/bf8->f32:llama3-8b-down:512/clamp,m0094,live removal,-0.04135744,1.28792972,-2.123,0.254
+r2-clamp,r2/f8/bf8->f32:llama3-8b-down:64/clamp,m0095,inert removal,0.0,0.0,0.001,1.971
+r2-clamp,r2/f8/bf8->f32:llama3-8b-down:8192/clamp,m0096,live removal,-2.17039933,0.09888933,-0.164,0.237
+r2-clamp,r2/f8/bf8->f32:llama3-8b-gateup:128/clamp,m0097,live removal,52.11798409,32.23705355,8.041,0.307
+r2-clamp,r2/f8/bf8->f32:llama3-8b-gateup:16/clamp,m0098,live removal,54.82502261,41.04198169,7.207,0.178
+r2-clamp,r2/f8/bf8->f32:llama3-8b-gateup:2048/clamp,m0099,live removal,1.58217593,2.58236791,0.033,0.417
+r2-clamp,r2/f8/bf8->f32:llama3-8b-gateup:512/clamp,m0100,live removal,16.45295385,8.61101884,9.797,0.863
+r2-clamp,r2/f8/bf8->f32:llama3-8b-gateup:64/clamp,m0101,live removal,56.23349594,57.69077363,89.886,0.174
+r2-clamp,r2/f8/bf8->f32:llama3-8b-gateup:8192/clamp,m0102,live removal,0.04893158,1.53015063,0.578,0.566
+r2-clamp,r2/f8/bf8->f32:llama3-8b-kv:128/clamp,m0103,live removal,9.15426133,28.54038933,10.752,0.376
+r2-clamp,r2/f8/bf8->f32:llama3-8b-kv:16/clamp,m0104,live removal,53.85999223,41.05413506,27.899,1.648
+r2-clamp,r2/f8/bf8->f32:llama3-8b-kv:2048/clamp,m0105,live removal,-14.36003643,5.63047678,-0.083,0.205
+r2-clamp,r2/f8/bf8->f32:llama3-8b-kv:512/clamp,m0106,live removal,-9.15217152,16.04332447,0.131,0.318
+r2-clamp,r2/f8/bf8->f32:llama3-8b-kv:64/clamp,m0107,live removal,22.04246858,36.3889312,26.536,0.262
+r2-clamp,r2/f8/bf8->f32:llama3-8b-kv:8192/clamp,m0108,live removal,-10.44404114,4.21380564,-0.527,0.455
+r2-clamp,r2/f8/bf8->f32:llama3-8b-q:128/clamp,m0109,live removal,22.88506172,43.57466334,38.37,0.304
+r2-clamp,r2/f8/bf8->f32:llama3-8b-q:16/clamp,m0110,live removal,54.63805751,41.04435866,9.063,1.108
+r2-clamp,r2/f8/bf8->f32:llama3-8b-q:2048/clamp,m0111,live removal,-1.76525494,3.16337483,0.121,0.359
+r2-clamp,r2/f8/bf8->f32:llama3-8b-q:512/clamp,m0112,live removal,5.82043196,9.44673109,-0.163,0.296
+r2-clamp,r2/f8/bf8->f32:llama3-8b-q:64/clamp,m0113,inert removal,0.0,0.0,1.781,0.62
+r2-clamp,r2/f8/bf8->f32:llama3-8b-q:8192/clamp,m0114,live removal,-0.98758323,2.00135149,-0.149,0.388
+r2-clamp,r2/f8/bf8->f32:qwen2.5-7b-down:128/clamp,m0115,live removal,-0.37806278,1.23675872,-0.892,0.677
+r2-clamp,r2/f8/bf8->f32:qwen2.5-7b-down:16/clamp,m0116,live removal,5.63432606,0.0,-1.67,0.298
+r2-clamp,r2/f8/bf8->f32:qwen2.5-7b-down:2048/clamp,m0117,live removal,-6.30163597,0.02567085,-0.205,0.205
+r2-clamp,r2/f8/bf8->f32:qwen2.5-7b-down:512/clamp,m0118,live removal,-4.25045464,0.14376857,-0.41,0.444
+r2-clamp,r2/f8/bf8->f32:qwen2.5-7b-down:64/clamp,m0119,inert removal,0.0,0.0,-0.11,0.471
+r2-clamp,r2/f8/bf8->f32:qwen2.5-7b-down:8192/clamp,m0120,live removal,-3.1161013,0.01018511,0.0,0.233
+r2-clamp,r2/f8/bf8->f32:qwen2.5-7b-gateup:128/clamp,m0121,live removal,4.94137344,2.31469901,-1.371,0.307
+r2-clamp,r2/f8/bf8->f32:qwen2.5-7b-gateup:16/clamp,m0122,live removal,4.78543795,0.0,3.414,0.35
+r2-clamp,r2/f8/bf8->f32:qwen2.5-7b-gateup:2048/clamp,m0123,live removal,0.07637103,0.21231231,0.388,0.375
+r2-clamp,r2/f8/bf8->f32:qwen2.5-7b-gateup:512/clamp,m0124,live removal,1.68715711,0.654004,0.064,0.258
+r2-clamp,r2/f8/bf8->f32:qwen2.5-7b-gateup:64/clamp,m0125,inert removal,0.0,0.0,-0.039,0.363
+r2-clamp,r2/f8/bf8->f32:qwen2.5-7b-gateup:8192/clamp,m0126,live removal,-0.03881841,0.1319406,0.005,0.234
+r2-clamp,r2/f8/f8->f32:llama3-70b-q:128/clamp,m0127,live removal,54.44819048,20.71002027,11.2,0.567
+r2-clamp,r2/f8/f8->f32:llama3-70b-q:16/clamp,m0128,live removal,55.29121515,36.93235864,16.885,0.865
+r2-clamp,r2/f8/f8->f32:llama3-70b-q:2048/clamp,m0129,live removal,1.27422031,0.90514204,-1.315,0.731
+r2-clamp,r2/f8/f8->f32:llama3-70b-q:512/clamp,m0130,live removal,17.10202745,4.39730421,8.23,0.603
+r2-clamp,r2/f8/f8->f32:llama3-70b-q:64/clamp,m0131,live removal,57.84909187,42.95332117,68.403,0.426
+r2-clamp,r2/f8/f8->f32:llama3-70b-q:8192/clamp,m0132,live removal,-0.27109768,0.40844706,-1.509,0.232
+r2-clamp,r2/f8/f8->f32:llama3-8b-down:128/clamp,m0133,live removal,9.29189451,10.45997959,0.561,0.61
+r2-clamp,r2/f8/f8->f32:llama3-8b-down:16/clamp,m0134,live removal,24.64234928,13.7632026,4.698,0.113
+r2-clamp,r2/f8/f8->f32:llama3-8b-down:2048/clamp,m0135,live removal,-4.30408838,0.23966714,-0.184,0.778
+r2-clamp,r2/f8/f8->f32:llama3-8b-down:512/clamp,m0136,live removal,-0.04135744,1.28792972,-0.791,0.432
+r2-clamp,r2/f8/f8->f32:llama3-8b-down:64/clamp,m0137,inert removal,0.0,0.0,0.016,0.023
+r2-clamp,r2/f8/f8->f32:llama3-8b-down:8192/clamp,m0138,live removal,-2.17039933,0.09888933,-0.138,0.314
+r2-clamp,r2/f8/f8->f32:llama3-8b-gateup:128/clamp,m0139,live removal,52.11798409,32.23705355,6.751,0.2
+r2-clamp,r2/f8/f8->f32:llama3-8b-gateup:16/clamp,m0140,live removal,54.82502261,41.04198169,5.892,0.309
+r2-clamp,r2/f8/f8->f32:llama3-8b-gateup:2048/clamp,m0141,live removal,1.58217593,2.58236791,0.269,0.239
+r2-clamp,r2/f8/f8->f32:llama3-8b-gateup:512/clamp,m0142,live removal,16.45295385,8.61101884,8.739,0.305
+r2-clamp,r2/f8/f8->f32:llama3-8b-gateup:64/clamp,m0143,live removal,56.23349594,57.69077363,67.458,0.885
+r2-clamp,r2/f8/f8->f32:llama3-8b-gateup:8192/clamp,m0144,live removal,0.04893158,1.53015063,0.538,0.196
+r2-clamp,r2/f8/f8->f32:llama3-8b-kv:128/clamp,m0145,live removal,9.15426133,28.54038933,10.5,0.375
+r2-clamp,r2/f8/f8->f32:llama3-8b-kv:16/clamp,m0146,live removal,53.85999223,41.05413506,38.569,5.24
+r2-clamp,r2/f8/f8->f32:llama3-8b-kv:2048/clamp,m0147,live removal,-14.36003643,5.63047678,-1.572,0.641
+r2-clamp,r2/f8/f8->f32:llama3-8b-kv:512/clamp,m0148,live removal,-9.15217152,16.04332447,-0.545,0.178
+r2-clamp,r2/f8/f8->f32:llama3-8b-kv:64/clamp,m0149,live removal,22.04246858,36.3889312,25.455,0.369
+r2-clamp,r2/f8/f8->f32:llama3-8b-kv:8192/clamp,m0150,live removal,-10.44404114,4.21380564,-0.34,0.319
+r2-clamp,r2/f8/f8->f32:llama3-8b-q:128/clamp,m0151,live removal,22.88506172,43.57466334,33.216,0.289
+r2-clamp,r2/f8/f8->f32:llama3-8b-q:16/clamp,m0152,live removal,54.63805751,41.04435866,10.489,0.979
+r2-clamp,r2/f8/f8->f32:llama3-8b-q:2048/clamp,m0153,live removal,-1.76525494,3.16337483,0.024,0.527
+r2-clamp,r2/f8/f8->f32:llama3-8b-q:512/clamp,m0154,live removal,5.82043196,9.44673109,0.016,0.235
+r2-clamp,r2/f8/f8->f32:llama3-8b-q:64/clamp,m0155,inert removal,0.0,0.0,0.878,0.555
+r2-clamp,r2/f8/f8->f32:llama3-8b-q:8192/clamp,m0156,live removal,-0.98758323,2.00135149,0.039,0.271
+r2-clamp,r2/f8/f8->f32:qwen2.5-7b-down:128/clamp,m0157,live removal,-0.37806278,1.23675872,-0.406,0.601
+r2-clamp,r2/f8/f8->f32:qwen2.5-7b-down:16/clamp,m0158,live removal,5.63432606,0.0,-0.785,0.263
+r2-clamp,r2/f8/f8->f32:qwen2.5-7b-down:2048/clamp,m0159,live removal,-6.30163597,0.02567085,-0.382,0.217
+r2-clamp,r2/f8/f8->f32:qwen2.5-7b-down:512/clamp,m0160,live removal,-4.25045464,0.14376857,-0.39,0.395
+r2-clamp,r2/f8/f8->f32:qwen2.5-7b-down:64/clamp,m0161,inert removal,0.0,0.0,0.124,0.305
+r2-clamp,r2/f8/f8->f32:qwen2.5-7b-down:8192/clamp,m0162,live removal,-3.1161013,0.01018511,0.002,0.37
+r2-clamp,r2/f8/f8->f32:qwen2.5-7b-gateup:128/clamp,m0163,live removal,4.94137344,2.31469901,-1.267,0.321
+r2-clamp,r2/f8/f8->f32:qwen2.5-7b-gateup:16/clamp,m0164,live removal,4.78543795,0.0,2.512,0.224
+r2-clamp,r2/f8/f8->f32:qwen2.5-7b-gateup:2048/clamp,m0165,live removal,0.07637103,0.21231231,0.147,0.409
+r2-clamp,r2/f8/f8->f32:qwen2.5-7b-gateup:512/clamp,m0166,live removal,1.68715711,0.654004,-0.119,0.165
+r2-clamp,r2/f8/f8->f32:qwen2.5-7b-gateup:64/clamp,m0167,inert removal,0.0,0.0,-0.079,0.143
+r2-clamp,r2/f8/f8->f32:qwen2.5-7b-gateup:8192/clamp,m0168,live removal,-0.03881841,0.1319406,0.325,0.37
+r2-col-column,r2-col/bf8/bf8->f32:llama3-8b-down:64/column,m0169,previously safe flip,-20.06802642,-12.70636054,-37.098,0.02
+r2-col-clamp,r2-col/bf8/bf8->f32:llama3-8b-down:64/clamp,m0170,inert removal,0.0,0.0,-0.003,0.02
+r2-col-column,r2-col/bf8/bf8->f32:llama3-8b-kv:512/column,m0171,axis repair,-6.78792544,-1.14595175,1.134,0.265
+r2-col-clamp,r2-col/bf8/bf8->f32:llama3-8b-kv:512/clamp,m0172,live removal,-9.15217152,16.04332447,-0.946,0.265
+r2-col-column,r2-col/bf8/bf8->f32:llama3-8b-q:64/column,m0173,previously safe flip,-35.65011863,-36.64919943,-43.64,0.277
+r2-col-clamp,r2-col/bf8/bf8->f32:llama3-8b-q:64/clamp,m0174,inert removal,0.0,0.0,3.206,0.277
+r2-col-column,r2-col/bf8/bf8->f32:qwen2.5-7b-down:64/column,m0175,previously safe flip,-4.6976422,-1.69603669,-10.988,0.457
+r2-col-clamp,r2-col/bf8/bf8->f32:qwen2.5-7b-down:64/clamp,m0176,inert removal,0.0,0.0,-0.28,0.457
+r2-col-column,r2-col/bf8/bf8->f32:qwen2.5-7b-gateup:64/column,m0177,previously safe flip,-5.03614383,-3.86569811,-1.872,0.73
+r2-col-clamp,r2-col/bf8/bf8->f32:qwen2.5-7b-gateup:64/clamp,m0178,inert removal,0.0,0.0,-0.52,0.73
+r2-col-column,r2-col/f16/f16->f16:llama3-8b-kv:2048/column,m0179,axis repair,15.55411356,0.1406621,8.272,0.388
+r2-col-clamp,r2-col/f16/f16->f16:llama3-8b-kv:2048/clamp,m0180,live removal,-9.31852613,2.10993155,12.394,0.388
+r2-col-column,r2-col/f16/f16->f16:llama3-8b-kv:8192/column,m0181,axis repair,12.55723229,0.08899283,6.847,0.297
+r2-col-clamp,r2-col/f16/f16->f16:llama3-8b-kv:8192/clamp,m0182,live removal,3.25076841,1.33489241,6.315,0.297
+r2-col-column,r2-col/f8/bf8->f32:llama3-8b-down:64/column,m0183,previously safe flip,-20.06802642,-12.70636054,-9.961,0.587
+r2-col-clamp,r2-col/f8/bf8->f32:llama3-8b-down:64/clamp,m0184,inert removal,0.0,0.0,0.212,0.587
+r2-col-column,r2-col/f8/bf8->f32:llama3-8b-kv:512/column,m0185,axis repair,-6.78792544,-1.14595175,1.089,0.181
+r2-col-clamp,r2-col/f8/bf8->f32:llama3-8b-kv:512/clamp,m0186,live removal,-9.15217152,16.04332447,-0.916,0.181
+r2-col-column,r2-col/f8/bf8->f32:llama3-8b-q:64/column,m0187,previously safe flip,-35.65011863,-36.64919943,-22.106,0.422
+r2-col-clamp,r2-col/f8/bf8->f32:llama3-8b-q:64/clamp,m0188,inert removal,0.0,0.0,-0.682,0.422
+r2-col-column,r2-col/f8/bf8->f32:qwen2.5-7b-gateup:64/column,m0189,previously safe flip,-5.03614383,-3.86569811,-2.225,0.41
+r2-col-clamp,r2-col/f8/bf8->f32:qwen2.5-7b-gateup:64/clamp,m0190,inert removal,0.0,0.0,-0.329,0.41
+r2-col-column,r2-col/f8/f8->f32:llama3-70b-q:128/column,m0191,mapping identity,0.0,0.0,-0.109,0.98
+r2-col-clamp,r2-col/f8/f8->f32:llama3-70b-q:128/clamp,m0192,live removal,54.44819048,20.71002027,12.89,0.98
+r2-col-column,r2-col/f8/f8->f32:llama3-8b-down:128/column,m0193,mapping identity,0.0,0.0,-0.526,0.538
+r2-col-clamp,r2-col/f8/f8->f32:llama3-8b-down:128/clamp,m0194,live removal,9.29189451,10.45997959,16.044,0.538
+r2-col-column,r2-col/f8/f8->f32:llama3-8b-down:64/column,m0195,previously safe flip,-20.06802642,-12.70636054,-36.917,0.068
+r2-col-clamp,r2-col/f8/f8->f32:llama3-8b-down:64/clamp,m0196,inert removal,0.0,0.0,0.02,0.068
+r2-col-column,r2-col/f8/f8->f32:llama3-8b-gateup:128/column,m0197,mapping identity,0.0,0.0,-0.001,0.369
+r2-col-clamp,r2-col/f8/f8->f32:llama3-8b-gateup:128/clamp,m0198,live removal,52.11798409,32.23705355,6.462,0.369
+r2-col-column,r2-col/f8/f8->f32:llama3-8b-kv:128/column,m0199,mapping identity,0.0,0.0,-0.042,0.447
+r2-col-clamp,r2-col/f8/f8->f32:llama3-8b-kv:128/clamp,m0200,live removal,9.15426133,28.54038933,5.719,0.447
+r2-col-column,r2-col/f8/f8->f32:llama3-8b-kv:512/column,m0201,axis repair,-6.78792544,-1.14595175,1.692,0.134
+r2-col-clamp,r2-col/f8/f8->f32:llama3-8b-kv:512/clamp,m0202,live removal,-9.15217152,16.04332447,-0.674,0.134
+r2-col-column,r2-col/f8/f8->f32:llama3-8b-q:128/column,m0203,mapping identity,0.0,0.0,0.449,0.197
+r2-col-clamp,r2-col/f8/f8->f32:llama3-8b-q:128/clamp,m0204,live removal,22.88506172,43.57466334,37.924,0.197
+r2-col-column,r2-col/f8/f8->f32:llama3-8b-q:64/column,m0205,previously safe flip,-35.65011863,-36.64919943,-45.429,0.34
+r2-col-clamp,r2-col/f8/f8->f32:llama3-8b-q:64/clamp,m0206,inert removal,0.0,0.0,2.207,0.34
+r2-col-column,r2-col/f8/f8->f32:qwen2.5-7b-down:128/column,m0207,mapping identity,0.0,0.0,0.14,0.506
+r2-col-clamp,r2-col/f8/f8->f32:qwen2.5-7b-down:128/clamp,m0208,live removal,-0.37806278,1.23675872,-0.192,0.506
+r2-col-column,r2-col/f8/f8->f32:qwen2.5-7b-down:64/column,m0209,previously safe flip,-4.6976422,-1.69603669,-14.067,0.676
+r2-col-clamp,r2-col/f8/f8->f32:qwen2.5-7b-down:64/clamp,m0210,inert removal,0.0,0.0,-0.181,0.676
+r2-col-column,r2-col/f8/f8->f32:qwen2.5-7b-gateup:128/column,m0211,mapping identity,0.0,0.0,-0.281,0.191
+r2-col-clamp,r2-col/f8/f8->f32:qwen2.5-7b-gateup:128/clamp,m0212,live removal,4.94137344,2.31469901,-1.529,0.191
+r2-col-column,r2-col/f8/f8->f32:qwen2.5-7b-gateup:64/column,m0213,previously safe flip,-5.03614383,-3.86569811,-1.287,0.221
+r2-col-clamp,r2-col/f8/f8->f32:qwen2.5-7b-gateup:64/clamp,m0214,inert removal,0.0,0.0,-0.27,0.221
+single-repeat-removal,graph_delta_ab/llama3-8b-q:512/clamp,m0233,live removal,3.22349503,6.05974858,1.68,1.54
+single-repeat-column,graph_delta_ab/llama3-8b-q:512/map0,m0234,mapping identity,0.0,0.0,-1.45,1.54
+single-repeat-column,graph_delta_ab/llama3-8b-q:512/map1,m0235,axis repair,30.5456234,0.6733054,10.25,1.54
+single-repeat-removal,graph_delta_pin/llama3-70b-gateup:512/clamp,m0236,live removal,-11.67557345,0.98760701,2.69,2.39
+single-repeat-column,graph_delta_pin/llama3-70b-gateup:512/map0,m0237,axis repair,-28.97801213,-0.86415613,17.34,2.39
+single-repeat-column,graph_delta_pin/llama3-70b-gateup:512/map1,m0238,mapping identity,0.0,0.0,3.88,2.39
+remap-clamp,pitch-bench/down128/clamp,m0362,live removal,23.86086237,13.43159629,30.61686791,0.95442299
+remap-prepacked,pitch-bench/down128/panel,m0363,panel,-1.28171247,0.40701807,-0.89492234,0.95442299
+remap-prepacked,pitch-bench/down128/pitch,m0364,pitch,-1.27721731,13.43159629,-1.08984891,0.95442299
+remap-clamp,pitch-bench/gate128/clamp,m0365,live removal,57.89466716,30.22109165,45.89463577,0.34431026
+remap-prepacked,pitch-bench/gate128/panel,m0366,panel,0.59956456,0.26744329,0.81204092,0.34431026
+remap-prepacked,pitch-bench/gate128/pitch,m0367,pitch,0.6261514,30.22109165,2.07138854,0.34431026
+remap-clamp,pitch-bench/gate512/clamp,m0368,live removal,20.93066915,3.54246715,3.38842876,0.28795581
+remap-prepacked,pitch-bench/gate512/panel,m0369,panel,-1.36126894,0.12215404,-0.67489177,0.28795581
+remap-prepacked,pitch-bench/gate512/pitch,m0370,pitch,-1.29218289,3.54246715,-0.77815414,0.28795581
+remap-clamp,strip-bench/down128/clamp,m0374,live removal,23.86086237,13.43159629,30.94237281,0.29044346
+remap-prepacked,strip-bench/down128/panel,m0375,panel,-1.28171247,0.40701807,-1.55512047,0.29044346
+remap-prepacked,strip-bench/down128/strip,m0376,strip,-1.70454545,0.40701807,-10.67069716,0.29044346
+remap-clamp,strip-bench/gate128/clamp,m0377,live removal,57.89466716,30.22109165,48.33115086,0.07570085
+remap-prepacked,strip-bench/gate128/panel,m0378,panel,0.59956456,0.26744329,0.5833284,0.07570085
+remap-prepacked,strip-bench/gate128/strip,m0379,strip,-0.9010216,0.26744329,0.30284418,0.07570085
+remap-clamp,strip-bench/gate512/clamp,m0380,live removal,20.93066915,3.54246715,5.83656938,0.21818182
+remap-prepacked,strip-bench/gate512/panel,m0381,panel,-1.36126894,0.12215404,-0.26349104,0.21818182
+remap-prepacked,strip-bench/gate512/strip,m0382,strip,-2.02414773,0.12215404,-0.78436409,0.21818182
+sk3,p2-gfx942/3/sk3,m0387,static edit,0.0,0.0,-0.22,1.0
+width mismatch (diagnostic),p2-gfx942/6/sk3,m0389,static edit,-19.80360065,29.68,-6.91,1.0
+width mismatch (diagnostic),p2-gfx942/7/sk3,m0390,static edit,0.0,0.0,25.82,53.31
+sk3,p2-gfx942/8/sk3,m0391,static edit,0.0,0.0,0.65,2.0
+sk3,p2-gfx942/11/sk3,m0392,static edit,-89.35532234,-71.16525283,-85.9,1.0
+width mismatch (diagnostic),p2-gfx942/12/sk3,m0393,static edit,-56.59340659,-2.60271698,-42.45,1.0
+sk3,p2-gfx942/14/sk3,m0394,static edit,-48.70466321,3.12,30.05,1.22
+width mismatch (diagnostic),p2-gfx942/15/sk3,m0395,static edit,-36.06557377,-29.84120755,-26.33,1.0
+sk3,p2-gfx942/16/sk3,m0396,static edit,-46.91358025,7.5,4.62,1.43
+sk3,p2-gfx942/19/sk3,m0397,static edit,-49.16573971,2.01,32.46,1.01
+sk3,p2-gfx942/22/sk3,m0400,static edit,0.0,0.0,-0.6,1.75
+sk3,p2-gfx942/24/sk3,m0402,static edit,0.0,0.0,-0.42,1.19
+width mismatch (diagnostic),p2-gfx942/25/sk3,m0403,static edit,0.0,0.0,-0.75,1.0
+sk3,p2-gfx942/26/sk3,m0404,static edit,23.52941176,75.0,5.21,1.82
+sk3,p2-gfx942/30/sk3,m0407,static edit,-1.0,6.25,5.98,1.23
+sk3,p2-gfx942/31/sk3,m0408,static edit,-2.94117647,20.0,1.73,1.0
+width mismatch (diagnostic),p2-gfx942/36/sk3,m0409,static edit,-56.11510791,360.0,4.21,36.63
+sk3,p2-gfx942/40/sk3,m0413,auto GSU,-1.20863309,7.57,0.85,2.28
+sk3,p2-gfx942/41/sk3,m0414,auto GSU,-1.94174757,12.5,1.9,1.47
+sk3,p2-gfx942/42/sk3,m0415,auto GSU,-3.63636364,25.0,-4.11,1.0
+sk3,p2-gfx942/43/sk3,m0416,auto GSU,92.19330855,4.69,33.58,16.62
+sk3,p2-gfx942/44/sk3,m0417,auto GSU,73.20261438,18.75,-21.09,57.43
+sk3,p2-gfx942/45/sk3,m0418,auto GSU,-72.98156389,695.16,0.95,1.1
+sk3,p2-gfx942/46/sk3,m0419,auto GSU,-0.74906367,7.81,10.2,2.44
+sk3,p2-gfx950/2/sk3,m0420,static edit,0.0,0.0,0.35,1.0
+sk3,p2-gfx950/5/sk3,m0421,static edit,0.0,0.0,5.66,1.0
+hybrid_static,p2-gfx950/5/hybrid_static,m0422,hybrid_static,0.0,0.0,6.41,1.0
+width mismatch (diagnostic),p2-gfx950/6/sk3,m0423,static edit,0.0,0.0,5.63,12.41
+width mismatch (diagnostic),p2-gfx950/6/hybrid_static,m0424,hybrid_static,0.0,0.0,10.86,12.41
+sk3,p2-gfx950/7/sk3,m0425,static edit,0.0,0.0,8.82,11.07
+hybrid_static,p2-gfx950/7/hybrid_static,m0426,hybrid_static,0.0,0.0,10.64,11.07
+sk3,p2-gfx950/8/sk3,m0427,static edit,0.0,0.0,-1.3,1.0
+hybrid_static,p2-gfx950/8/hybrid_static,m0428,hybrid_static,0.0,0.0,0.9,1.0
+width mismatch (diagnostic),p2-gfx950/9/sk3,m0429,static edit,0.0,0.0,5.14,1.0
+width mismatch (diagnostic),p2-gfx950/9/hybrid_static,m0430,hybrid_static,0.0,0.0,5.48,1.0
+sk3,p2-gfx950/10/sk3,m0431,static edit,0.0,0.0,7.54,1.0
+hybrid_static,p2-gfx950/10/hybrid_static,m0432,hybrid_static,0.0,0.0,8.05,1.0
+width mismatch (diagnostic),p2-gfx950/11/sk3,m0433,static edit,-71.31782946,7.81,-63.15,1.0
+width mismatch (diagnostic),p2-gfx950/11/hybrid_static,m0434,hybrid_static,-71.31782946,7.81,-63.1,1.0
+width mismatch (diagnostic),p2-gfx950/25/sk3,m0435,static edit,-45.58823529,15.62,-37.82,5.29
+width mismatch (diagnostic),p2-gfx950/25/hybrid_static,m0436,hybrid_static,-45.58823529,15.62,-37.95,5.29
+width mismatch (diagnostic),p2-gfx950/26/sk3,m0437,static edit,-45.58823529,15.62,-38.65,1.0
+width mismatch (diagnostic),p2-gfx950/26/hybrid_static,m0438,hybrid_static,-45.58823529,15.62,-38.51,1.0
+sk3,p2-gfx950/28/sk3,m0439,static edit,76.92307692,50.0,44.28,1.49
+hybrid_static,p2-gfx950/28/hybrid_static,m0440,hybrid_static,76.92307692,50.0,45.69,1.49
+sk3,p2-gfx950/29/sk3,m0441,static edit,76.92307692,50.0,44.3,1.02
+hybrid_static,p2-gfx950/29/hybrid_static,m0442,hybrid_static,76.92307692,50.0,44.44,1.02
+width mismatch (diagnostic),p2-gfx950/30/sk3,m0443,static edit,0.0,125.0,9.86,1.0
+width mismatch (diagnostic),p2-gfx950/30/hybrid_static,m0444,hybrid_static,0.0,125.0,10.02,1.0
+queue,ws/3/queue,m0445,queue,4.10060976,0.0,1.3654498,1.0
+steal,ws/3/steal,m0446,steal,5.83841463,0.0,1.5650776,1.0
+steal_increment,ws/3/steal_increment,m0447,steal_increment,1.6693513,0.0,0.1969387,1.0
+width mismatch (diagnostic),ws/8/queue,m0448,queue,0.54472477,0.0,2.4132761,1.6791817
+width mismatch (diagnostic),ws/8/steal,m0449,steal,0.81708716,0.0,4.0004299,2.7572509
+width mismatch (diagnostic),ws/8/steal_increment,m0450,steal_increment,0.2708868,0.0,1.549754,2.865408
+width mismatch (diagnostic),ws/12/queue,m0451,queue,-50.0,-2.60271698,-40.137134,1.0
+width mismatch (diagnostic),ws/12/steal,m0452,steal,-48.9010989,-2.60271698,-37.8340152,1.0
+width mismatch (diagnostic),ws/12/steal_increment,m0453,steal_increment,2.1978022,0.0,3.8473247,1.7619752
+queue,ws/24/queue,m0454,queue,0.72916667,0.0,6.8662016,1.0
+steal,ws/24/steal,m0455,steal,0.83333333,0.0,6.7832058,1.0
+steal_increment,ws/24/steal_increment,m0456,steal_increment,0.10341262,0.0,-0.0776633,2.1209094
+v1-v1b-v2-clamp,graph_edit_v1/v1_K14336_N128_BBS/clamp,m0457,live removal,23.86086237,13.43159629,25.33484455,0.683
+v1-v1b-v2-clamp,graph_edit_v1/v1_K14336_N128_HHS/clamp,m0458,live removal,23.86086237,13.43159629,29.17996982,0.683
+v1-v1b-v2-clamp,graph_edit_v1/v1_K14336_N16_BBS/clamp,m0459,live removal,60.47813747,21.98143544,24.6219417,0.683
+v1-v1b-v2-clamp,graph_edit_v1/v1_K14336_N16_HHS/clamp,m0460,live removal,60.47813747,21.98143544,36.69733875,0.683
+v1-v1b-v2-clamp,graph_edit_v1/v1_K14336_N2048_BBS/clamp,m0461,live removal,-0.04078718,0.32600241,1.03130489,0.683
+v1-v1b-v2-clamp,graph_edit_v1/v1_K14336_N2048_HHS/clamp,m0462,live removal,-0.04078718,0.32600241,1.05057636,0.683
+v1-v1b-v2-clamp,graph_edit_v1/v1_K14336_N512_BBS/clamp,m0463,live removal,3.86380777,2.36164477,6.27841363,0.683
+v1-v1b-v2-clamp,graph_edit_v1/v1_K14336_N512_HHS/clamp,m0464,live removal,3.86380777,2.36164477,6.55298555,0.683
+v1-v1b-v2-clamp,graph_edit_v1/v1_K14336_N64_BBS/clamp,m0465,live removal,57.44599407,18.99130125,22.62067103,0.683
+v1-v1b-v2-clamp,graph_edit_v1/v1_K14336_N64_HHS/clamp,m0466,live removal,57.44599407,18.99130125,51.94000665,0.683
+v1-v1b-v2-clamp,graph_edit_v1/v1_K14336_N8192_BBS/clamp,m0467,live removal,-0.33182732,0.09729664,0.67848343,0.683
+v1-v1b-v2-clamp,graph_edit_v1/v1_K14336_N8192_HHS/clamp,m0468,live removal,-0.33182732,0.09729664,-1.61376837,0.683
+v1-v1b-v2-clamp,graph_edit_v1b/v1b_K14336_N2048_BBS/clamp,m0469,live removal,-0.04078718,0.32600241,1.58579336,0.683
+v1-v1b-v2-clamp,graph_edit_v1b/v1b_K14336_N2048_HHS/clamp,m0470,live removal,-0.04078718,0.32600241,1.03609352,0.683
+v1-v1b-v2-clamp,graph_edit_v1b/v1b_K14336_N4096_BBS/clamp,m0471,live removal,-0.35511498,0.15896648,0.93663516,0.683
+v1-v1b-v2-clamp,graph_edit_v1b/v1b_K14336_N4096_HHS/clamp,m0472,live removal,-0.35511498,0.15896648,1.09173894,0.683
+v1-v1b-v2-clamp,graph_edit_v1b/v1b_K16384_N2048_BBS/clamp,m0473,live removal,-0.0411857,0.2871496,0.44727319,0.683
+v1-v1b-v2-clamp,graph_edit_v1b/v1b_K16384_N2048_HHS/clamp,m0474,live removal,-0.0411857,0.2871496,0.43430938,0.683
+v1-v1b-v2-clamp,graph_edit_v1b/v1b_K16384_N4096_BBS/clamp,m0475,live removal,-0.36070435,0.13866458,0.3030755,0.683
+v1-v1b-v2-clamp,graph_edit_v1b/v1b_K16384_N4096_HHS/clamp,m0476,live removal,-0.36070435,0.13866458,3.30240926,0.683
+v1-v1b-v2-clamp,graph_edit_v1b/v1b_K8128_N2048_BBS/clamp,m0477,live removal,-0.85765808,0.0,-0.54235741,0.683
+v1-v1b-v2-clamp,graph_edit_v1b/v1b_K8128_N2048_HHS/clamp,m0478,live removal,-0.85765808,0.0,0.88804976,0.683
+v1-v1b-v2-clamp,graph_edit_v1b/v1b_K8128_N4096_BBS/clamp,m0479,live removal,-0.61091865,0.0,0.51840644,0.683
+v1-v1b-v2-clamp,graph_edit_v1b/v1b_K8128_N4096_HHS/clamp,m0480,live removal,-0.61091865,0.0,-0.39619299,0.683
+v1-v1b-v2-clamp,graph_edit_v1b/v1b_K8192_N2048_BBS/clamp,m0481,live removal,-0.03854717,0.55377238,-3.17721902,0.683
+v1-v1b-v2-clamp,graph_edit_v1b/v1b_K8192_N2048_HHS/clamp,m0482,live removal,-0.03854717,0.55377238,-8.29550367,0.683
+v1-v1b-v2-clamp,graph_edit_v1b/v1b_K8192_N4096_BBS/clamp,m0483,live removal,-0.32490696,0.28485481,-4.61309987,0.683
+v1-v1b-v2-clamp,graph_edit_v1b/v1b_K8192_N4096_HHS/clamp,m0484,live removal,-0.32490696,0.28485481,-6.00451171,0.683
+v1-v1b-v2-clamp,graph_edit_v2_raw/llm_llama3-70b-q_M512_BBS/clamp,m0799,live removal,17.46691602,2.00963448,13.73885381,0.683
+v1-v1b-v2-clamp,graph_edit_v2_raw/llm_llama3-8b-down_M128_BBS/clamp,m0803,live removal,23.86086237,13.43159629,27.66311902,0.683
+v1-v1b-v2-clamp,graph_edit_v2_raw/llm_llama3-8b-down_M128_HHS/clamp,m0806,live removal,23.86086237,13.43159629,30.79417198,0.683
+v1-v1b-v2-clamp,graph_edit_v2_raw/llm_llama3-8b-gateup_M128_BBS/clamp,m0810,live removal,57.89466716,30.22109165,50.46168784,0.683
+v1-v1b-v2-clamp,graph_edit_v2_raw/llm_llama3-8b-gateup_M128_HHS/clamp,m0814,live removal,57.89466716,30.22109165,44.57751024,0.683
+v1-v1b-v2-clamp,graph_edit_v2_raw/llm_llama3-8b-gateup_M16_BBS/clamp,m0818,live removal,60.60491643,49.45822975,31.655433,0.683
+v1-v1b-v2-clamp,graph_edit_v2_raw/llm_llama3-8b-gateup_M16_HHS/clamp,m0822,live removal,60.60491643,49.45822975,28.37898076,0.683
