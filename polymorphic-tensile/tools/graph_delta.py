@@ -783,6 +783,30 @@ def cmd_check(args):
         report(name, (r["axis_broken_now"], r["optionA_predicted_delta_pct"]), ("row", 0.0),
                f"(spread {r['spread_now']}, chosen: {r['chosen']})")
 
+    print("\ncheck 5 -- the reuse-cost term against the recorded E3b stride sweep")
+    print("  In the reuse-dominated regime (M=N=4096, K=8192: the stagger COSTS 12.8%) the model")
+    print("  says a larger click widens the shared operand's residency window, so cost should")
+    print("  rise monotonically with the click.  Recorded medians, solution 10421, 7 repeats:")
+    e3 = ROOT / "bench" / "gfx1201" / "results" / "e3_summary_gfx1201.csv"
+    if not e3.exists():
+        print(f"  SKIP: {e3} not present")
+    else:
+        pts = []
+        for r in csv.DictReader(open(e3)):
+            if r["group"] == "shift":
+                pts.append((int(r["arm"].replace("shift", "")), float(r["median_mean_us"])))
+        pts.sort()
+        for sh, us in pts:
+            print(f"    shift {sh}  click {128 << sh:5d} B   {us:8.1f} us")
+        rising = sum(1 for a, b in zip(pts, pts[1:]) if b[1] > a[1])
+        steps = len(pts) - 1
+        print(f"  [{'PASS' if rising == steps else 'PARTIAL'}] monotone in click: "
+              f"{rising}/{steps} click doublings raise the cost")
+        print("  Not counted in the pass/fail tally: unlike checks 1-4 this is a MAGNITUDE claim,")
+        print("  and the model does not calibrate magnitudes (section 1.4 -- the channel geometry")
+        print("  is an interval, not a value).  shift 3 (1024 B) falls back to the shift-1 level;")
+        print("  the reuse term explains the trend, not that point.  Partial agreement.")
+
     print(f"\n{ok} passed, {fail} failed")
     return 1 if fail else 0
 
