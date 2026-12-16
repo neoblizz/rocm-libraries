@@ -334,3 +334,36 @@ declares the intersection check. The prior endpoint test allows a different
 dispatch time per contrast. Nonempty intervals need not admit the same
 dispatch time, even on one device. This is an analytic falsification test,
 not a fit, parameter search, or validation of the launch-count scenarios.
+
+## Round 10 — stronger bound on a dispatch-only explanation
+
+[R] `tools/codex_review_dispatch2.py ad065ffd835` implements the check
+declared in `83f428a1caf`. `schedule,service` independently reconstruct
+150 stream costs under each of the two frozen service sets: ceil K steps,
+grid, static cuts, queue tickets with terminal misses, separate operand
+widths, four-real-product complex rate, µs units, and S/Q versus S/A.
+These are the **declared models**, not proof of actual issue or transfer
+counts. `counts,audit` reproduce launch scenarios, nonlaunch terms, prices,
+limits, refutations and median errors in `graph/codex-2/dispatch{,-summary}.csv`.
+Source guards are in percentage points; they need not be pure noise SDs.
+
+[R] `interval` inverts both guard inequalities from the graph record.
+`bound` counts the largest intersection by ordered starts/ends (starts
+before ends at equality). There is no chosen dispatch, fit or repricing.
+Each entry is **observations / individually compatible / maximum jointly
+compatible**, separately within each archive. The last column assumes
+one shared dispatch across both architectures, as in the frozen formula.
+
+| Archive / launch count scenario | gfx942 | gfx950 | Shared |
+|---|---:|---:|---:|
+| predecessor / frozen | 36 / 28 / 16 | 25 / 20 / 14 | 61 / 48 / 27 |
+| predecessor / conditional | 36 / 29 / 19 | 25 / 16 / 10 | 61 / 45 / 24 |
+| P3 / frozen | 49 / 33 / 26 | 40 / 36 / 15 | 89 / 69 / 35 |
+| P3 / conditional | 49 / 34 / 28 | 40 / 34 / 15 | 89 / 68 / 40 |
+
+[D] Frozen per-contrast endpoints alone rule out 13 and 20. Even allowing
+**separate constants per device** rules out at least 31/61 and 48/89
+jointly. Witnesses: `dispatch.csv:3,11` and `:72,63` each give disjoint
+nonempty intervals on gfx942 under either count scenario. The evidence
+rules out a scalar dispatch repair with all other graph edges fixed. It
+does not identify which other edges are wrong or which count model to use.

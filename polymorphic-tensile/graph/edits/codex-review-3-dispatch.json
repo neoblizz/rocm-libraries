@@ -18,6 +18,19 @@
     "retained_price_change_pp": 0,
     "latency_pct": null
   },
-  "measured_delta": null,
-  "evidence": ["84fed7bdccc:tools/codex_graph2_dispatch.py:endpoints,launch_counts", "84fed7bdccc:graph/codex-2/dispatch.csv"]
+  "measured_delta": {
+    "kind": "CPU bounds on archived observations at stated source guards; no new device run or selected intercept",
+    "latency_pct": null,
+    "retained_price_change_pp": 0,
+    "columns": ["rows", "feasible_individually", "maximum_feasible_together"],
+    "predecessor": {
+      "frozen": {"gfx942": [36,28,16], "gfx950": [25,20,14], "common_both": [61,48,27]},
+      "conditional": {"gfx942": [36,29,19], "gfx950": [25,16,10], "common_both": [61,45,24]}
+    },
+    "transfer": {
+      "frozen": {"gfx942": [49,33,26], "gfx950": [40,36,15], "common_both": [89,69,35]},
+      "conditional": {"gfx942": [49,34,28], "gfx950": [40,34,15], "common_both": [89,68,40]}
+    }
+  },
+  "evidence": ["84fed7bdccc:tools/codex_graph2_dispatch.py:endpoints,launch_counts", "84fed7bdccc:graph/codex-2/dispatch.csv", "tools/codex_review_dispatch2.py:service,interval,bound,audit", "notes/codex-review-3.md:Round 10"]
 }
