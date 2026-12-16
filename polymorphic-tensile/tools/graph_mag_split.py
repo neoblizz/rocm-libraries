@@ -16,6 +16,8 @@
        graph_mag_split.py heldout-freeze  [--out graph/eval/graph-mag-split-heldout.csv]
        graph_mag_split.py heldout-score   [--out graph/eval/graph-mag-split-heldout-score.json]
        graph_mag_split.py composite       [--out graph/eval/graph-mag-split-composite.json]
+       graph_mag_split.py fit-folds       [--out graph/eval/graph-mag-split-lowo-folds.json]
+       graph_mag_split.py choice-check    [--out graph/eval/graph-mag-split-choice-check.json]
 
 Session graph-mag, deliverable 4: the option-B reduction-tier blind spot (notes/graph-mag.md
 section 5; protocol fixed there before any timing).  Option B = add_node(USO,mode=1) plus
@@ -39,6 +41,8 @@ heldout-freeze  the 12 option_b evaluation rows priced with the fitted split con
         and committed before heldout-score).
 heldout-score   those frozen prices against zero, phase 1's LOCO and the section-2 prices.
 composite POST HOC (labelled): the section-2 scoreboard with the 12 option_b rows replaced.
+fit-folds       the published 5.6 fit re-run (must reproduce exactly) to publish fold coefficients.
+choice-check    the 5.5 E0/E1 comparison on the purged vector with split priors (a check only).
 """
 import argparse
 import collections
@@ -477,6 +481,16 @@ def graph_cell(sr, pr):
     return c
 
 
+def id_triple():
+    """The ID fit's kappa_camp, rho0, I0 (section 2.3), from the pinned file only."""
+    if not sha256(ID_CONST).startswith(ID_CONST_SHA):
+        raise Refused("graph/graph-mag-constants.json is not the committed ID fit")
+    tri = json.load(open(ID_CONST))["windows"]["primary"]["constants"]
+    if set(tri) != {"kappa_camp", "rho0", "I0"}:
+        raise Refused("the ID fit does not hold exactly the camping triple")
+    return {n: float(v) for n, v in tri.items()}
+
+
 def constants():
     """(phase-1 calibration, phase-1 calibration with the ID triple of section 2.3)."""
     if not sha256(ID_CONST).startswith(ID_CONST_SHA):
@@ -656,14 +670,18 @@ def reduce_cell(ds, how):
     return 100 * math.expm1(m), 100 * st.median(abs(x - m) for x in lg)
 
 
+S2_FAILURE = {"file": "time_sp-f16-9216x128x12800_rep2.txt",
+              "sha256": "a1a72672aadfbb0b9d45453a0a76f0375dd7d13f347be6bd7abc774fd65282f2",
+              "tail": ["== SLOT 5 s8", "RC 139", "EXIT 139"]}
+
+
 def crashed_call(path):
-    """Amendment S2: the repeat ended in a crashed call (its last call recorded RC n != 0 and
-    the file ends EXIT n with the same n).  Anything else is left to parse_time."""
-    lines = open(path).read().splitlines()
-    if len(lines) < 2:
+    """Amendment S2, restricted to the one archived failure (codex-review-3 R37, R39): exactly
+    that file, byte for byte, ending in the slot-5 s8 call's RC 139 / EXIT 139.  Any other
+    file is left to parse_time, which refuses a non-zero exit."""
+    if os.path.basename(path) != S2_FAILURE["file"] or sha256(path) != S2_FAILURE["sha256"]:
         return False
-    m1, m2 = re.match(r"^RC (\d+)$", lines[-2]), re.match(r"^EXIT (\d+)$", lines[-1])
-    return bool(m1 and m2 and m1.group(1) == m2.group(1) and m1.group(1) != "0")
+    return open(path).read().splitlines()[-3:] == S2_FAILURE["tail"]
 
 
 MANIFEST = os.path.join(PT, "data", "graph_mag_split_raw_manifest.txt")
@@ -998,7 +1016,7 @@ def base_vectors():
     import graph_core_eval as ge
     if sha256(S2_FOLDS) != S2_FOLDS_SHA:
         raise Refused("graph/eval/graph-mag-predictions.json is not the section-2 freeze")
-    tri = constants()["id_triple"]
+    tri = id_triple()                    # never constants(), which also reads constants-v2
     out = {}
     for f in json.load(open(S2_FOLDS))["folds"]:
         if f["fold"] != "LOCO:option_b":
@@ -1125,10 +1143,44 @@ def heldout_cells(arm):
             for x in option_b_rows()]
 
 
-def cmd_fit(a):
-    model = choose_model(a.score)
-    rows, opts = load_cells(a.cells, a.raw)
-    bv = base_vectors()
+def fit_arm(rows, arm, model, bv):
+    """One arm of 5.6: the fit, its leave-one-weight-out folds and the trace."""
+    k0, fold_fitted = bv[arm]
+    xs = split_rows(rows, arm)
+    k, cost, info = fit_split(xs, k0, model)
+    lowo, folds = {}, []
+    for w in sorted({x["weight"] for x in xs}):
+        kt, ct, _ = fit_split([x for x in xs if x["weight"] != w], k0, model)
+        folds.append({"held_out_weight": {"M": w[0], "K": w[1]},
+                      "held_out_cells": [f"{x['cid']}/{x['arm']}" for x in xs
+                                         if x["weight"] == w],
+                      "constants": {n: kt[n] for n in SPLIT3}, "cost": ct})
+        for x in xs:
+            if x["weight"] == w:
+                lowo[(x["cid"], x["arm"])] = pred_x(x, kt, model)
+    p_in = [pred_x(x, k, model) for x in xs]
+    p_lo = [lowo[(x["cid"], x["arm"])] for x in xs]
+    p_b = [pred_x(x, k0, model) for x in xs]
+
+    def pairs(pr):
+        return [(100 * math.expm1(p), x["meas"]) for p, x in zip(pr, xs)]
+
+    def quads(pr):
+        return [(100 * math.expm1(p), x["meas"], x["arm"], x["cid"]) for p, x in zip(pr, xs)]
+    rec = {"constants": {n: k[n] for n in SPLIT3}, "cost": cost, "n_cells": len(xs),
+           "n_weights": len({x["weight"] for x in xs}),
+           "identification_local_nominal": info,
+           "in_sample": summary(pairs(p_in)), "lowo": summary(pairs(p_lo)),
+           "lowo_per_problem": per_problem(quads(p_lo)),
+           "base_vector_unfitted": summary(pairs(p_b)),
+           "trace_heldout": trace(k, heldout_cells(arm), model, fold_fitted),
+           "rows": [{"cell_id": x["cid"], "arm": x["arm"], "meas_pct": x["meas"],
+                     "fit_pct": 100 * math.expm1(p), "lowo_pct": 100 * math.expm1(q)}
+                    for x, p, q in zip(xs, p_in, p_lo)]}
+    return rec, folds
+
+
+def fit_record(a, model, rows, opts, bv):
     res = {"schema": "polymorphic-tensile/graph-mag-split-constants/1", "model": model,
            "model_rule": "E1 only if it beats E0 on the split cells, anchored, under both "
                          "constant sets (notes 5.5); read from the score, not the fit",
@@ -1140,43 +1192,24 @@ def cmd_fit(a):
            "code_commit": git_head(), "bounds": SPLIT_BOUNDS, "tau": TAU,
            "lopo": "leave one weight (M, K) out; the two 6144 x 10752 problems leave together",
            "arms": {}}
+    folds = {}
     for arm in FIT_ARMS:
-        k0, fold_fitted = bv[arm]
-        xs = split_rows(rows, arm)
-        k, cost, info = fit_split(xs, k0, model)
-        lowo = {}
-        for w in sorted({x["weight"] for x in xs}):
-            kt, _, _ = fit_split([x for x in xs if x["weight"] != w], k0, model)
-            for x in xs:
-                if x["weight"] == w:
-                    lowo[(x["cid"], x["arm"])] = pred_x(x, kt, model)
-        p_in = [pred_x(x, k, model) for x in xs]
-        p_lo = [lowo[(x["cid"], x["arm"])] for x in xs]
-        p_b = [pred_x(x, k0, model) for x in xs]
+        res["arms"][arm], folds[arm] = fit_arm(rows, arm, model, bv)
+    return res, folds
 
-        def pairs(pr):
-            return [(100 * math.expm1(p), x["meas"]) for p, x in zip(pr, xs)]
 
-        def quads(pr):
-            return [(100 * math.expm1(p), x["meas"], x["arm"], x["cid"]) for p, x in zip(pr, xs)]
-        res["arms"][arm] = f = {
-            "constants": {n: k[n] for n in SPLIT3}, "cost": cost, "n_cells": len(xs),
-            "n_weights": len({x["weight"] for x in xs}),
-            "identification_local_nominal": info,
-            "in_sample": summary(pairs(p_in)), "lowo": summary(pairs(p_lo)),
-            "lowo_per_problem": per_problem(quads(p_lo)),
-            "base_vector_unfitted": summary(pairs(p_b)),
-            "trace_heldout": trace(k, heldout_cells(arm), model, fold_fitted),
-            "rows": [{"cell_id": x["cid"], "arm": x["arm"], "meas_pct": x["meas"],
-                      "fit_pct": 100 * math.expm1(p), "lowo_pct": 100 * math.expm1(q)}
-                     for x, p, q in zip(xs, p_in, p_lo)]}
+def cmd_fit(a):
+    model = choose_model(a.score)
+    rows, opts = load_cells(a.cells, a.raw)
+    res, _ = fit_record(a, model, rows, opts, base_vectors())
+    for arm, f in res["arms"].items():
         print(f"[{arm}/{model}] {({n: round(v, 4) for n, v in f['constants'].items()})} "
-              f"n={len(xs)} weights={f['n_weights']}")
+              f"n={f['n_cells']} weights={f['n_weights']}")
         print(f"   in-sample {f['in_sample']['med_abs_log']:.4f}  LOWO {f['lowo']['med_abs_log']:.4f}"
               f"  unfitted base vector {f['base_vector_unfitted']['med_abs_log']:.4f}  zero "
               f"{f['lowo']['zero']:.4f}  LOWO rho {f['lowo']['spearman']}  per problem "
               f"{f['lowo_per_problem']['med_abs_log']:.4f} vs {f['lowo_per_problem']['zero']:.4f}")
-        for n, v in info.items():
+        for n, v in f["identification_local_nominal"].items():
             print(f"   {n:14s} {v['value']:.4g} se/width {v['se_over_bound_width']:.3g} |corr| "
                   f"{v['max_abs_corr'] and round(v['max_abs_corr'], 3)} ({v['corr_partner']}) "
                   f"{v['at_bound']}")
@@ -1186,6 +1219,69 @@ def cmd_fit(a):
         json.dump(res, fh, indent=1)
         fh.write("\n")
     print(f"wrote {a.out} sha256 {sha256(a.out)}")
+    return 0
+
+
+FOLDS_OUT = os.path.join(PT, "graph", "eval", "graph-mag-split-lowo-folds.json")
+
+
+def cmd_fit_folds(a):
+    """codex-review-3 R37: publish the leave-one-weight-out fold coefficients.  Re-runs 5.6 with
+    the published inputs and refuses unless every published field reproduces exactly (except
+    code_commit); writes the folds only, never a new fit."""
+    pub = json.load(open(CONST_OUT))
+    rec = json.load(open(HELDOUT_EDIT))
+    if sha256(CONST_OUT) != rec["inputs"]["split_constants"]["sha256"]:
+        raise Refused("graph/graph-mag-split-constants.json is not the file the held-out freeze "
+                      "pinned")
+    a.cells = os.path.join(PT, pub["cells"]["path"])
+    a.score = os.path.join(PT, pub["score"]["path"])
+    if sha256(a.cells) != pub["cells"]["sha256"] or sha256(a.score) != pub["score"]["sha256"]:
+        raise Refused("published fit inputs changed")
+    rows, opts = load_cells(a.cells, a.raw)
+    res, folds = fit_record(a, pub["model"], rows, opts, base_vectors())
+    res["code_commit"] = pub["code_commit"]
+    if json.loads(json.dumps(res)) != pub:
+        raise Refused("re-running 5.6 does not reproduce the published fit")
+    out = {"schema": "polymorphic-tensile/graph-mag-split-lowo-folds/1",
+           "reproduces": {"path": os.path.relpath(CONST_OUT, PT), "sha256": sha256(CONST_OUT)},
+           "model": pub["model"], "code_commit": git_head(), "folds": folds}
+    with open(a.out, "w") as fh:
+        json.dump(out, fh, indent=1)
+        fh.write("\n")
+    for arm, fl in folds.items():
+        for f in fl:
+            print(f"  {arm:9s} hold {f['held_out_weight']} "
+                  f"{ {n: round(v, 4) for n, v in f['constants'].items()} }")
+    print(f"wrote {a.out}")
+    return 0
+
+
+CHOICE_OUT = os.path.join(PT, "graph", "eval", "graph-mag-split-choice-check.json")
+
+
+def cmd_choice_check(a):
+    """codex-review-3 R40/R41, a check, not a fit and not a new choice: the 5.5 E0/E1 split-cell
+    comparison repeated on the purged section-2 LOCO:option_b anchored vector with the split
+    constants at their priors (graph_core priors), so that no in-sample background enters."""
+    rows, opts = load_cells(a.cells, a.raw)
+    k0, _ = base_vectors()["anchored"]
+    xs = split_rows(rows, "anchored")
+    out = {"vector": "section-2 LOCO:option_b anchored fold, split constants at priors",
+           "split_constants": {n: k0[n] for n in SPLIT3},
+           "cells": {"path": os.path.relpath(a.cells, PT), "sha256": sha256(a.cells),
+                     "options": opts}, "models": {}}
+    for mdl in ("E0", "E1"):
+        pr = [(100 * math.expm1(pred_x(x, k0, mdl)), x["meas"]) for x in xs]
+        out["models"][mdl] = summary(pr)
+        print(f"{mdl}: split n={len(pr)} med|log| {out['models'][mdl]['med_abs_log']:.6f} zero "
+              f"{out['models'][mdl]['zero']:.6f} rho {out['models'][mdl]['spearman']}")
+    e0, e1 = (out["models"][m]["med_abs_log"] for m in ("E0", "E1"))
+    out["E1_strictly_better"] = e1 < e0
+    with open(a.out, "w") as fh:
+        json.dump(out, fh, indent=1)
+        fh.write("\n")
+    print(f"E1 strictly better: {e1 < e0}; wrote {a.out}")
     return 0
 
 
@@ -1361,6 +1457,13 @@ def main():
     p = sub.add_parser("heldout-score")
     p.add_argument("--pred", default=HELDOUT)
     p.add_argument("--out", default=HELDOUT_SCORE)
+    p = sub.add_parser("fit-folds")
+    p.add_argument("--raw", default=RAW)
+    p.add_argument("--out", default=FOLDS_OUT)
+    p = sub.add_parser("choice-check")
+    p.add_argument("--cells", default=CELLS_CSV)
+    p.add_argument("--raw", default=RAW)
+    p.add_argument("--out", default=CHOICE_OUT)
     p = sub.add_parser("composite")
     p.add_argument("--out", default=COMPOSITE)
     a = ap.parse_args()
@@ -1368,7 +1471,8 @@ def main():
         return {"design": cmd_design, "probe": cmd_probe, "freeze": cmd_freeze,
                 "manifest": cmd_manifest, "cells": cmd_cells, "score": cmd_score, "fit": cmd_fit,
                 "heldout-freeze": cmd_heldout_freeze, "heldout-score": cmd_heldout_score,
-                "composite": cmd_composite}[
+                "composite": cmd_composite, "fit-folds": cmd_fit_folds,
+                "choice-check": cmd_choice_check}[
             a.cmd](a)
     except Refused as ex:
         print("REFUSED:", ex, file=sys.stderr)

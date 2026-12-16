@@ -489,8 +489,9 @@ every timed call (codex-review-3 R33, R34). The probe checks that:
 - USO 1 clears the stagger triple;
 - G > 1 adds exactly one `PostGSU{G}_VW4` launch, whose gsu, sizes and workspace strides match;
 - the split grid is G x the base grid;
-- every arm passes `--verify_strict` (CPU reference). That is a correctness guard, not a
-  determinism claim.
+- every arm passes `--verify_strict`, which compares the first D against a CPU reference. That
+  is a correctness guard on one launch, not a check of the timed launches or a determinism
+  claim (R36).
 
 ### 5.4 Timing and reduction (predeclared)
 
@@ -518,21 +519,32 @@ A problem is retained if:
 
 A slot with cv > 0.20 is reported, not dropped.
 
+[F] What is timed (codex-review-3 R36):
+
+- Every slot reports `use_gpu_timer=0`, i.e. synchronized wall time per iteration of a batch,
+  not isolated GPU event time.
+- The adaptive result row does not print USO. The USO state of a timed slot therefore rests on
+  the driver's arguments and the slot marker. The probe decoded each arm's launch words, but in
+  a separate process. The same holds for the null pair.
+
 **Amendment S1 (during acquisition, after the rep-0 frames were checked by the parser and before
 any delta was computed).** Some rep-0 slots report per-sample cv up to 1.7, i.e. outlier samples
 that pull a slot's mean. Primary stays as declared, the slot `mean_us`. A declared sensitivity
 repeats the whole reduction and the 5.5 scoring with each slot's median (`us` column). Where the
 two disagree on a conclusion, the conclusion is reported as not robust.
 
-**Amendment S2 (during acquisition, after repeats 0-2 and before repeat 3 and before any delta
-was computed).** [M] Repeat 2 of 9216x128x12800 stopped at slot 5 (s8): the bench process died
+**Amendment S2 (during acquisition, before any delta was computed).** It was committed at
+13:22:41, during repeat 3. That was after the repeat-3 headers of the first three problems
+(13:21:58-13:22:30) and before the 9216 header (13:23:19); the earlier wording "before repeat 3"
+was wrong (codex-review-3 R37). [M] Repeat 2 of 9216x128x12800 stopped at slot 5 (s8): the bench process died
 with SIGSEGV (rc 139) before it printed a line. The kernel log puts the fault at address 0 inside
 the HSA runtime library (`libhsa-runtime64.so`), i.e. in runtime start-up, not in a timed GEMM.
 The driver keeps the file as a failed repeat and never retries it. By the 5.4 rule (all 4
 repeats complete, every call exits 0) the problem is **not retained** in the primary; 9216x128 is
 the only problem whose L2 onset is G=2. A labelled sensitivity, `cells --s2`, also reports a
-problem from its three complete repeats when exactly one repeat ended in a crashed call
-(non-zero `RC` then the same `EXIT`) and the other three pass every 5.4 check. It is scored
+problem from its three complete repeats when exactly one repeat ended in a crashed call and the
+other three pass every 5.4 check. Since R37 and R39, `crashed_call` accepts only the archived
+file itself (sha256 pinned, as in the manifest) ending in slot 5's `RC 139` / `EXIT 139`. It is scored
 like the primary. It never replaces the primary and cannot change a primary verdict; it is
 reported next to it.
 
@@ -657,6 +669,11 @@ Measured deltas (primary; % vs base = USO 0; floor in parentheses):
   E0.
   - The tie is in the median. E1 changes 9 of the 15 priced split cells, so the predictions
     are not unchanged (codex-review-3 R35).
+  - On those 9 cells E1 beats E0, 0.2726 vs 0.3259 (ID triple), but both lose to zero, 0.2354
+    (R40).
+  - The choice does not depend on the in-sample background (R40, R41; `choice-check`,
+    `graph/eval/graph-mag-split-choice-check.json`). On the purged LOCO:option_b anchored
+    vector with the split constants at their priors, E0 and E1 tie again at 0.218425.
   - Per problem, E1 is worse under the ID triple and better under the phase-1 calibration.
 - **Sensitivities.** None reverses the conclusion:
   - S1 (median us; 6 problems retained, 18 split cells): E1 is worse, 0.1454 vs 0.1105 (ID
@@ -702,8 +719,14 @@ leaving one weight out at a time, on the section-2 LOCO:option_b vector.
 - Local/nominal: split_wg_cost and reduce_eff correlate at |0.90|. Below the 0.95 confounding
   line, but one source and five weights.
 - launch_us sits at its lower bound and is not identified.
+- The fold coefficients are published (`fit-folds`, `graph/eval/graph-mag-split-lowo-folds.json`;
+  the published fit reproduces exactly first; R37). Across the five anchored folds,
+  split_wg_cost runs 0.051-0.081 and reduce_eff 0-0.44. reduce_eff is 0 in both folds that hold
+  out a 4608 weight, so it trades off against split_wg_cost and is not stable.
 - LOWO beats zero, so by 5.7 split_wg_cost and reduce_eff count as identified in the declared
   sense. The LOWO Spearman is only 0.30, so they do not rank these cells well.
+- The in-sample kappa_reuse that 5.6 avoids would have raised all 12 held-out prices by about
+  1.45% relative (R38's analytic contrast).
 - `trace` shows that the held-out prices depend only on:
   - the ID triple;
   - kappa_reuse (≈ 0 in the LOCO:option_b fold);
