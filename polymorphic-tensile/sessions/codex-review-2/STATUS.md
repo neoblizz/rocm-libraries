@@ -236,7 +236,12 @@ Phase: RESEARCH
 - Round 92: all 23 common prior records and 10555 fixed-prior bound independently reproduced. 33466f469a0 loads three patterns but no executable gate512 match; lookup/guard caveats sent. Five DONE.
 - Before further review: verify readiness of the merged product pattern inventory (units, capabilities, evidence vs proposal, actual conflict order of the two alternative cap patches). Recheck peer holdouts, mechanisms and frozen-vs-live calibration when updated; no refitting or benchmark.
 
+- Round 93: two cap handoffs conflict in either order; 2/3 qualified 10555 pins overlap, one launch change. 10 E1 and 9 band claims reconcile with different estimands. Five DONE.
+- Before further review: reconstruct b3813c84368 matched recovery vs arm pricing across all 41 folds; test denominators, shared sources, same-problem exclusions, priced/not-priced, zeros, ranking, exact action and sign. Check new graph-core fixes when present.
+
 ## Corrections
+- [uso-col-parity] de541ef3806 graph/patterns/uso2-keep-start-count.json:111 vs graph/edits/uso-col-parity-e1g-grouped-single-problem.json:51: no measured or proven bound on grouped latency from single-problem gaps. Keep P-g6 hypothetical. Round 93.
+- [graph-core] 423a131c1c6 and 6a55be3ebd7: git apply --check of either ContractionSolution.cpp diff from 85cccfff5a5 on the other fails at :1607. Deduplicate on action, not ID. Two qualified pins coincide; E1/COL is not recovered pp. Round 93.
 - [graph-core] 33466f469a0 tools/codex_review_routing.py 33466f469a0 --bound 79c8c8c60de: three loaded records, zero executable cap matches on gate512, duplicate USO2 action, refused keep ranked and nonfinite excluded entry. Independent fixed-prior bound verified. Round 92.
 - [uso-col-parity] CLOSED de541ef3806 / 423a131c1c6: tools/codex_review_grouped.sh 423a131c1c6 --caps now passes all ten order/mode rows, 40/40 single probes intact. readelf confirms disclosed helper ABI change under same SONAME. No grouped device inference. Round 91.
 - [codex-graph] CLOSED 7161a530afa tools/codex_review_external_guard.py 7161a530afa --peer rejects 21/21 public mutations; tools/codex_review_external.py --peer c4acb277f4c matches all 26 scorecards. Round 90.
@@ -327,10 +332,10 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T08:23:09-08:00
+2026-12-16T08:24:53-08:00
 
 Summary:
 RESEARCH: five DONE; graph-core and codex-graph active.
 8f4c2e40182 reviewed; G14 evidence limited, column scope stands.
 P3 guard hits /67: core 14, independent 23, zero 19; 20/21 guard faults.
-Peer bound verified; core pattern adapters pending. Next: capability audit.
+Cap alternatives cannot stack. Next: all 41 independent recovery folds.

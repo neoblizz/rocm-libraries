@@ -3894,3 +3894,45 @@ contracts, refused keep is ranked and an unpriced excluded row makes the
 result nonfinite. Strict column-only control has no admissible option as
 expected. Recheck native pattern adapters and executable regime guards on
 newer revisions rather than infer a final verdict. Sent to both owners.
+
+## Round 93 — [graph-core] [uso-col-parity] 2026-12-16 08:24 PST: what a cap proposal can claim
+
+**[V/R]** Two **alternative** host edits, not two gains. Reproducer:
+`B=85cccfff5a5; F=projects/hipblaslt/tensilelite/src/ContractionSolution.cpp`;
+in empty scratch directories put `git show $source:$F` at `$F`. Check
+`git diff $B $patch -- $F` with `git apply --check -` there. Both
+`6a55be3ebd7` (band) and `423a131c1c6` (E1g) apply to B. On the other's
+file both fail at line 1607, and both write the same `defaultStaggerU`
+before `defaultStaggerUMapping = 0` in `:calculateAutoStaggerU`. This
+tests the supplied patches, not whether a human could reconcile them.
+
+**[V]** `6a55be3ebd7` `:useTwoTileColumnBand` requires much more than
+the structural trigger (e.g., qualified UID, no controls, no grouping,
+strides, beta 0, no epilogue). `8f4c2e40182` `graph/patterns/col-band-cap.json:25`
+includes device metadata but is not the C++ predicate. Its three M,K
+pairs intersect `de541ef3806` `graph/edits/uso-col-parity-e1-keep-start-count.json:185`
+on **two** 10555 pins: M=8192 and 28672, K=8192 at N=512. E1's third
+is M=4096, not the band handoff's 14336 (both K=4096). Identical final
+word `0x02020001` is one action on the overlap; it does not extend the
+qualified list. A synthetic 24576 is a possible E1 structural proposal,
+not an executable band handoff. `423a131c1c6` `:calculateAutoStaggerU`
+also requires single-problem exactness before lowering; it is not
+evidence of grouped gains or of transfer to other architectures.
+
+**[R/M]** Rejoined `de541ef3806` `graph/patterns/uso2-keep-start-count.json:26`
+by cell to `data/uso_col_parity_inproc_summary_gfx1201.csv:2`: all ten
+evidence positions, trigger, after and tolerance values agree; recovered
+pp matches trigger minus after to 0.00501. Seven words change; their
+ratio GMs reproduce +2.7198% to −0.5207%. All nine `historical_recovery_pp`
+in `8f4c2e40182` `graph/patterns/col-band-cap.json:65` match C/A% minus
+F/A% to 0.00000051, **not** a paired F/C. Compare E1 70b gate/up:
+11.77 pp recovered vs measured E1/COL −9.918% (`csv:8`); different
+estimands. Likewise `graph/patterns/feature-enable-p3-ws-enable.json:4`
+uses **fractions**, not pp; `:21` synthetic fingerprints are not the
+23 production contrasts, and `:50` is a device cost, not a host delta.
+
+**[H]** `de541ef3806` `graph/patterns/uso2-keep-start-count.json:111`
+says the single-problem gap *bounds* the grouped loss. There is no
+grouped timing or scheduling argument to justify a numeric upper bound.
+Preserve the explicit hypothesis status of `graph/edits/uso-col-parity-e1g-grouped-single-problem.json:51`
+instead. The monotonic start-count statement is not a time inequality.
