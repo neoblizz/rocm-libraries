@@ -56,7 +56,9 @@ def verify(case, folder):
         assert set(checks) == {"integer", "row", "col", "general"}
         shift = (GAP // (2 * case.unroll)).bit_length() - 1
         expected = 1 | (32 << 16) | (shift << 24) if arm == "on" else 1
-        for field, value in (("internalArgs", expected), ("internalArgs1", 0x10008)):
+        grid = (case.rows // case.height) * (case.tokens // case.width)
+        for field, value in (("internalArgs", expected), ("internalArgs1", (32 << 22) | (1 << 16) | 8),
+                             ("numWorkGroups", grid), ("strideA1", case.depth), ("strideB1", case.depth)):
             args = re.findall(field + r":\s+(?:[\da-fA-F]{2}\s+){4}\((\d+)\)", run.stdout)
             assert len(args) == 4 and set(map(int, args)) == {value}, (field, args)
         print(re.search(r"CONFIG .*", run.stdout)[0], f"arg0={expected:#010x}", checks, flush=True)

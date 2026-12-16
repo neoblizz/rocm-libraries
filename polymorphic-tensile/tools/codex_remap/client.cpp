@@ -90,7 +90,8 @@ static int run(int argc, char** argv)
     check(hipDriverGetVersion(&driver));
     int units = 0;
     check(hipDeviceGetAttribute(&units, hipDeviceAttributePhysicalMultiProcessorCount, 0));
-    require(std::string(props.gcnArchName).starts_with("gfx1201") && units == 64,
+    require(std::string(props.gcnArchName).starts_with("gfx1201") && units == 32
+                && std::string(props.name).find("RX 9070 XT") != std::string::npos,
             "unexpected GPU: " + std::string(props.gcnArchName) + " units=" + std::to_string(units));
     hipStream_t stream;
     check(hipStreamCreate(&stream));

@@ -190,3 +190,39 @@ of `100*log(first/second)/sqrt(2)` per arm; retain all observations. Treat a con
 smaller than one paired SD as unresolved, not proof of parity. For deployment, every
 case must pass both axes **and** show no material loss versus on. No packing time is
 included: this is a test of repeated use of already laid-out weights.
+
+## Exact-launch validation [M]
+
+Local RX 9070 XT, gfx1201, WSL, Ubuntu **24.04.2** (`/etc/os-release`, not the
+22.04 in the session brief), ROCm 7.2.0. `hipRuntimeGetVersion` and
+`hipDriverGetVersion` both returned 70226015. Reported maximum core clock 2520 MHz;
+clocks not pinned, no driver telemetry via `rocm-smi` here. `rocminfo` reports 64 CUs
+and wave size 32. Both HIP multiprocessor queries report **32**, including the physical
+attribute used by `TL/src/hip/HipHardware.cpp:119-130`. I corrected the client guard,
+not the precommitted model. The 64-wide cohort is a hypothesis, not an observed dispatch.
+
+`run.sh verify` on December 16, 2026: four inputs per arm per shape. `TENSILE_DB=0x8040`
+logged the packed words (`TL/src/ContractionSolution.cpp:2002-2028,2061-2080,2142-2153`).
+All 48 launches had the expected tile count, A and B strides of K, `internalArgs1=0x08010008`
+(group field 32, XCC 1, WGM 8), and no workspace. `internalArgs` was `0x01200001` on
+except `0x02200001` for gate512; off and panel used `0x00000001` (USO on, GSU 1, all
+stagger fields zero). `client.cpp:run` checked that the heuristic returned the expected
+index and full kernel name in **each** arm; no forced substitute. `llvm-objdump` on the
+unbundled code confirmed one `s_lshl_b32 s16, s2, 8` at each target's modified prologue,
+none in those dense prologues. The private root must point directly at `library/gfx1201`
+(`LT/library/src/amd_detail/rocblaslt/src/tensile_host.cpp:3444-3505`).
+
+Counts are **elements** unequal to the first row or column in the respective replicated
+test, not counts of distinct vectors. The last column compares every output bit in all
+four fills, not just the replicated inputs (`experiment.py:verify`).
+
+|case|grid workgroups|on row / col|off row / col|panel row / col|unequal panel vs off / compared|
+|---|---:|---:|---:|---:|---:|
+|q128|128|3840 / 0|0 / 0|0 / 0|0 / 2,097,152|
+|down128|128|14208 / 0|0 / 0|0 / 0|0 / 2,097,152|
+|gate128|224|13440 / 0|0 / 0|0 / 0|0 / 7,340,032|
+|gate512|112|60160 / 0|0 / 0|0 / 0|0 / 29,360,128|
+
+Every integer test passed the full CPU reference. The panel arm matched dense USO on
+40,894,464 FP16 outputs. The row failure with stagger on is a positive control for
+order sensitivity. It is **not** evidence of run-to-run randomness.
