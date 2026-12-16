@@ -479,39 +479,6 @@ def cmd_codegen(args):
             w.writeheader()
             w.writerows(rows)
         print(f"\nwrote {args.csv} ({len(rows)} rows)")
-    if args.summary_csv:
-        import statistics as _st
-        srows = []
-        for (group, stratum, tb, ib), v in sorted(agg.items()):
-            ps = v["sample"]
-            if not ps:
-                continue
-            best = [x["delta_best"] for x in ps]
-            worst = [x["delta_worst"] for x in ps]
-            srows.append({
-                "arch": args.arch, "group": group, "cu": args.cu or "per-profile",
-                "stratum": stratum, "tiles_bucket": tb, "iters_bucket": ib,
-                "entries": v["n"], "sampled": len(ps),
-                "median_tiles": _st.median([x["tiles"] for x in ps]),
-                "median_iters": _st.median([x["iters"] for x in ps]),
-                "median_dp_fill": round(_st.median([x["dp_fill"] for x in ps]), 4),
-                "median_c_fix": round(_st.median([x["c_fix"] for x in ps]), 4),
-                "median_delta_best": round(_st.median(best), 4),
-                "median_delta_worst": round(_st.median(worst), 4),
-                "median_delta_scaled": round(
-                    _st.median([x["delta_scaled"] for x in ps]), 4),
-                "median_delta_saturated": round(
-                    _st.median([x["delta_saturated"] for x in ps]), 4),
-                "p10_delta_best": round(sorted(best)[int(0.10 * (len(best) - 1))], 4),
-                "p90_delta_best": round(sorted(best)[int(0.90 * (len(best) - 1))], 4),
-                "candidates": v["cand"],
-            })
-        cols = list(srows[0].keys()) if srows else []
-        with open(args.summary_csv, "w", newline="") as fh:
-            w = csv.DictWriter(fh, fieldnames=cols)
-            w.writeheader()
-            w.writerows(srows)
-        print(f"wrote {args.summary_csv} ({len(srows)} regime rows)")
     return 0
 
 

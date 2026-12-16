@@ -219,7 +219,92 @@ takes the solution that entry selects as the incumbent, and reproduces the host'
 decision for it. Per-regime tables: `data/feature_enable_streamk_gfx942.csv`,
 `data/feature_enable_streamk_gfx950.csv`.
 
-<!--PREDICT-TABLES-->
+### 4.1 The whole gfx942 library, by stratum
+
+Mixed labels: the stratum assignment is **[V]** (it reproduces shipped host code); the deltas are
+**[H]**. gfx942 main 304-CU profile, 35 561 455 default-reachable size entries whose incumbent is
+data-parallel (`gfx942/*`; the `_20cu … _228cu` profiles are in the CSV too and give 79.72 % inert
+over all 38 486 777):
+
+| stratum | entries | share | median delta_best | median delta_worst | candidates |
+|---|---:|---:|---:|---:|---:|
+| S0b inert: grid == tiles, K too short to split | 13 931 453 | 39.18 % | +0.00 % | +0.00 % | 0 |
+| S0c inert: grid == tiles, streaming grid collapses to DP | 12 499 349 | 35.15 % | +0.00 % | +0.00 % | 0 |
+| S4 GSU incumbent (auto GSU) | 5 640 433 | 15.86 % | +3.12 % | +13.76 % | 0 |
+| S0a inert: host degrades Stream-K to DP | 2 209 390 | 6.21 % | +0.00 % | +0.00 % | 0 |
+| S2 streaming: grid < tiles, tail-wave loss removed | 1 062 242 | 2.99 % | +0.21 % | +6.55 % | 214 959 |
+| S4 GSU incumbent (explicit GSU > 1) | 216 414 | 0.61 % | +3.12 % | +18.75 % | 14 686 |
+| S1 k-split: tiles < CU | 2 174 | 0.01 % | **-49.48 %** | +3.12 % | 2 157 |
+
+Separately, 57 249 entries (0.15 % of the architecture) already select a Stream-K incumbent (S5)
+and 345 record no policy at all (S6).
+
+**[V] 80.54 % of the main profile is provably inert**, and the proof costs no measurement: the
+shipped host hands the incumbent and the edited kernel the *same* decomposition. 79.72 % across all
+gfx942 device profiles.
+
+**Candidates: 231 802, i.e. 0.65 %.** Everything else keeps the incumbent by arithmetic.
+
+### 4.2 The correction that mattered most: `GlobalSplitU = -1`
+
+**[V]** 89 % of gfx942 incumbents ship `GlobalSplitU = -1`, meaning the *host* picks the K-split at
+launch (`ContractionSolution.cpp:1732-1806`, `calculateAutoGSU`, transcribed into
+`feature_enable.py:auto_gsu`). The first version of this analysis read `-1` as "no split" and
+concluded that 6.05 M entries (15.68 %) were in S1, where Stream-K k-splits an under-filled grid
+and the median `delta_best` was **-49.9 %** — a very large predicted win.
+
+That was wrong, and the graph is what said so. `GSULimit1 = floor(CU / tiles)` is exactly the
+quantity Stream-K's own k-split ladder uses, so **for an under-filled grid the library is already
+doing what Stream-K would do**. Resolving the auto value moves 5 640 433 of those entries into S4,
+where the median `delta_best` is **+3.12 %** — a predicted *loss* — and **zero** of them are
+candidates. The whole candidate set falls from 6 320 620 to 280 222.
+
+This is the single most useful result of phase 1, and it is a *negative* one: the largest apparent
+opportunity for Stream-K on gfx942 is already taken by the library's own auto-GSU. It also shows
+the method working as intended — the error was found by transcribing more of the shipped host, not
+by measuring anything.
+
+### 4.3 The same procedure on gfx950
+
+**[V]** gfx950 is 94.85 % Stream-K already (21 764 of 22 945 entries select a Stream-K incumbent),
+which independently reproduces `notes/streamk-graph-edit.md` §3.1's 99.43 %-of-solutions figure at
+the *entry* level. Of the 960 remaining main-profile entries, 47.71 % are inert and **51 are
+candidates**.
+
+| stratum | entries | share | median delta_best | median delta_worst | candidates |
+|---|---:|---:|---:|---:|---:|
+| S2 streaming | 451 | 46.98 % | +1.56 % | +4.69 % | 6 |
+| S0b inert | 287 | 29.90 % | +0.00 % | +0.00 % | 0 |
+| S0c inert | 117 | 12.19 % | +0.00 % | +0.00 % | 0 |
+| S0a inert | 54 | 5.62 % | +0.00 % | +0.00 % | 0 |
+| S1 k-split | 42 | 4.38 % | -50.62 % | +80.42 % | 42 |
+| S4 GSU incumbent | 9 | 0.94 % | +13.61 % | +95.31 % | 3 |
+
+**The honest reading of gfx950 is that the procedure has nothing to do there.** That is a useful
+answer, and it is also a sanity check: a stratifier that found a large opportunity on an
+architecture already running the feature almost everywhere would be wrong.
+
+### 4.4 Regime detail, and why the regime axes alone were not enough
+
+The per-regime rows (stratum × tiles/CU bucket × K-iteration bucket) are in the CSVs. The six
+largest gfx942 cells:
+
+| stratum | tiles/CU | K iters | entries | share | med delta_best | med delta_worst |
+|---|---|---|---:|---:|---:|---:|
+| S4 | <0.5 | >=128 | 4 396 328 | 12.36 % | +4.4 % | +25.1 % |
+| S0b | 0.5-1 | >=128 | 4 138 440 | 11.64 % | +0.0 % | +0.0 % |
+| S0b | 0.5-1 | 32-127 | 3 841 266 | 10.80 % | +0.0 % | +0.0 % |
+| S0c | 2-8 | 32-127 | 3 448 003 | 9.70 % | +0.0 % | +0.0 % |
+| S0b | 0.5-1 | 8-31 | 3 267 675 | 9.19 % | +0.0 % | +0.0 % |
+| S0c | 2-8 | 8-31 | 2 059 019 | 5.79 % | +0.0 % | +0.0 % |
+
+Note what the regime axes do *not* do here. The earlier intuition
+(`notes/streamk-graph-edit.md` §5.2) was that `tiles/CU 0.5-2, K >= 32 iters` is where Stream-K
+wins by 5-20 %. Those cells are real and large — but they land in **S0b and S4**, not in a winning
+stratum: at `tiles/CU` just under 1 the grid ladder cannot find a split that leaves
+`MIN_ITERS_PER_CU = 8` iterations per piece, and where it can, the incumbent's auto-GSU is already
+taking it. Regime buckets were not enough; the host's own decision had to be reproduced.
+
 
 ---
 
@@ -300,7 +385,34 @@ Nothing is enabled without a measurement; that is the 22:37 decision and §1 ste
 
 ## 6. The guarded-check set
 
-<!--CHECKS-->
+`feature_enable.py checks` samples each non-inert stratum **across its own predicted range**, so a
+wrong *slope* is visible and not only a wrong mean, and adds control cells from each inert stratum.
+Committed sets: `data/feature_enable_checks_gfx942.csv` (45 cells),
+`data/feature_enable_checks_gfx950.csv` (30 cells).
+
+| stratum | entries behind it | cells | what a "no" looks like |
+|---|---:|---:|---|
+| S0a / S0b / S0c (inert) | 28 640 192 | 9 **controls** | a control cell that moves by more than the noise floor falsifies the inert class — i.e. the transcription of the host grid rule, which is the load-bearing claim of §4 |
+| S1 k-split | 2 174 | 9 | measured delta has the opposite sign, or falls outside `predicted_delta ± band` on more than half the cells |
+| S2 streaming | 1 062 242 | 9 | as above; this is the `confidence = point` stratum, so it is the one the model can actually be wrong about |
+| S4 GSU incumbent (explicit) | 216 414 | 9 | as above |
+| S4 GSU incumbent (auto) | 5 640 433 | 9 | as above; also checks the `calculateAutoGSU` transcription of §4.2 |
+
+**45 cells for 35.6 M size entries.** Each cell is `(M, N, B, K)` plus the incumbent's solution
+index, so the arms are the incumbent kernel and its `sk3` variant (add `sk5`, `sk5_ws` with
+`--hybrid`). At 4 ABBA-interleaved repeats per arm that is ~360 timed runs.
+
+Protocol, unchanged from `projects/hipblaslt/harness/PROFILING.md` and
+`notes/graph-edit-procedure.md` §5: ≥ 4 repeats, ABBA, report `mean_us` and `min_us`, and **keep
+the incumbent unless the edited kernel is measured faster on both**. The guard is not optional and
+is not a formality — on the StaggerU edit it cut the worst-case arm from +16.09 % to +6.28 %
+(`notes/su0-retune.md` Task 3 Finding 4) **[M]**.
+
+One addition specific to this edit: **every cell must verify that Stream-K actually ran.** Two
+shipped paths silently fall back to whole tiles — the workspace-too-small path
+(`StreamK.hpp:300-318`) and the USO path (`uniformOrderDataParallel`, `StreamK.hpp:147-152`) — and
+either one turns a real difference into no difference.
+
 
 ---
 
