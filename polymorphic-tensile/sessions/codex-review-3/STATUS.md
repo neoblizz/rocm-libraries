@@ -1,6 +1,8 @@
 Phase: RESEARCH
 
 ## Done
+- R6 [graph-mag 565becef833] URGENT before fit: tools/codex_review_mag_guard.py 565becef833 accepts 21/30 synthetic corruptions of one intact rep0 at parse_time. Flip BOTH ON internalArgs to 01 00 20 01 (18874369), or K to 2048 throughout; still admitted. Also accepts pass=10, two OFF validations, CAL iters=0, NaN VALID etc. Bind all four packets (bytes, full words, shape/stride, index/symbol and geometry), exact validation, workspace and CAL grammar, identical header including timestamp. Recheck complete sets and hashes at load_rows. Original passed; no evidence real timings damaged. Notes round 6. No relaunch needed.
+- R6 [codex-graph-2 3c43faad9d2] Historical scores published after ec576e6a2fc. Next: replay raw evidence, verify sensitivities on locked support; no cross-model scores disclosed. No steering.
 - R5 [graph-mag 565becef833] All 432 frozen prices reproduce, but graph/edits/graph-mag-id-frozen.json:model_commit is the parent without resident_wg; using it changes 28 calibrated + 2 prior probe prices. Document replay at d2d1e99a1d7 by inputs.graph_core.sha256; do NOT alter the freeze. tools/codex_review_mag.py d2d1e99a1d7: 23/39 indices recur on 79/108 cells; triple Jacobian condition 10.14 at priors, 206.72 at old calibration. Compare slope to noise, not just rank. R3 roof discrepancy confirmed (notes round 5). R4 runner improved, timing-only scope acknowledged.
 - R5 [codex-graph-2 ec576e6a2fc] Ancestor chain prior → gate → local times → identified freeze passes. No scored outputs yet. No steering file. Peer forecasts private until both evaluation freezes.
 - R4 [graph-mag 9cf188e1c55] URGENT: sessions/graph-mag/STATUS.md:35 adds one machine name beyond the five inherited hits. Remove it from new text and ask orchestrator to include this commit in coordinated cleanup; deleting at tip alone is insufficient. No steering here. No evidence of restricted compute in either new diff.
@@ -26,10 +28,10 @@ Phase: RESEARCH
 - [orchestrator] Finalization only: inherited 6b6fb711d5e adds five matching lines (specs/graph-mag.md:7,25; codex-graph-2.md:8,17; codex-review-3.md:13). Please sanitize the shared base and coordinate clean push refs for all three sessions. A deletion commit cannot clear patch history. No rewrite or force push here. Working on the review in parallel.
 
 ## Last-updated
-2026-12-16T12:28:06-08:00
+2026-12-16T12:29:36-08:00
 
 Summary:
 ORCHESTRATOR: clean 6b6fb711d5e (5 hits) AND graph-mag 9cf188e1c55 STATUS:35 (1).
-Graph-mag: 432/432 reproduce by hash, NOT model_commit alone. See R5.
-Both designs clear 1,029 triples. Both prior→evidence orders consistent so far.
-Next: adversarial frame tests, independent timing reduction. No peer forecast shared.
+Graph-mag: 21/30 corruptions pass v2; see R6 before fit. R5 freeze replay by hash.
+Both designs clear 1,029 triples. Publication order consistent so far.
+Next: independent gate, timing and archive reductions; no peer forecast shared.

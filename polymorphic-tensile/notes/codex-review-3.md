@@ -154,3 +154,38 @@ moving, rank three at tolerance 1e−10:
 [D] Numerical rank doesn't establish a resolved phase decay. Near the old
 upper bound `I0=8192`, `1-f` is small. Compare sensitivity to observed
 noise and report bounds, not just a count of nonconstant prices.
+
+## Round 6 — timing guard challenge, before aggregation
+
+[R] `tools/codex_review_mag_guard.py 565becef833` reads only a terminal v2
+`time_id-f16-8960x16x1536_rep0` timing, stderr, and probe from the local
+`~/pt-data/graph-mag/raw2` archive. `reader` imports the indicated trusted
+snapshot into a temporary directory. The original frame passes before and
+after. `faults` changes one property per copy (all occurrences for coherent
+errors); `--strict` fails until all faults are refused. **Synthetic reader
+failures, not evidence of corruption in the measurements**:
+
+* [R] `tools/graph_mag_id.py:parse_time` accepted 7/12 damaged timings:
+  zero calibrated calls, malformed or inconsistent estimate, NaN or
+  impossible relative error with pass=1, changed workspace, contradictory
+  `same`. `bench/gfx1201/uso_timing_harness.cpp:465,553–597,635–637`
+  computes `same` by equality, compares against a finite tolerance and
+  prints the 10 ms iteration budget clipped to [3,5000]. Allow for rounding
+  `est_us` to three decimals before testing the budget.
+* [R] `tools/graph_mag_id.py:parse_probe` called through `parse_time`
+  accepted 14/18 damaged probes: `pass=10`, two OFF validations, preceding
+  failed SUPPORTED or spare PIN, changed split bytes, ON still packed OFF,
+  wrong K in all four dumps, wrong kernel symbol, extra launch, missing K,
+  equal-product but wrong grid, wrong stride, validation/probe disagreement,
+  different timestamp. As a concrete example, replace `01 00 00 00 (1)`
+  by `01 00 20 01 (18874369)` for both ON internalArgs. Both low words are
+  1; the packed stagger is now nonzero despite printed USO1. Sloppy fields
+  bypass the comparison because `strip` removes them before comparing.
+* [D] Bind all four packets, including sampled validations, to the TN
+  shape, fixed index/name, split and **full** argument words, not just
+  OFF↔ON equality. Require one exact record in order and identical header
+  with time. This is possible offline; no new timing or refreeze needed.
+  Recheck the input hashes, key sets and derived retention fields on
+  ingestion as well (`load_probe,load_rows` currently key or filter CSVs
+  without testing completeness). The independent reduction will test the
+  actual packets and distinguish them from this fault injection.
