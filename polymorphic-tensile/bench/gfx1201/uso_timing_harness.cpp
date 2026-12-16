@@ -21,8 +21,12 @@
 //         OFF ON POL NUL NUL POL ON OFF
 //     NUL is a second OFF descriptor: NUL-vs-OFF is a null comparison with the same midpoint,
 //     i.e. the measured noise floor. POL is the per-GEMM policy decision passed in by the caller
-//     (--pol 0|1), delivered through its own descriptor; POL-vs-(OFF or ON) is also a null by
+//     (tokens N > --mt-n-min), DECIDED AND SET ON ITS OWN DESCRIPTOR INSIDE THE TIMED REGION on
+//     every POL launch (hipblasLtMatmulDescSetAttribute + the comparison), so POL includes the
+//     host cost of implementing the policy. POL-vs-(OFF or ON) is otherwise a null by
 //     construction and so verifies the descriptor plumbing.
+//   Every hipblasLtMatmul status is checked; any failure aborts the cell (no silent timing of
+//   failed launches).
 //
 // Before any timing the pinned algo is (1) checked with matmulIsAlgoSupported under every arm's
 // descriptor, and (2) VALIDATED: one launch per distinct USO value, 64 sampled output entries
@@ -30,7 +34,7 @@
 //
 // Usage:
 //   uso_timing_harness M K N [--a-type T] [--b-type T] [--d-type T] [--layout TN|NN|NT|TT]
-//                      [--pol 0|1] [--rounds R] [--block-ms MS] [--warm W] [--solution IDX]
+//                      [--mt-n-min MT] [--rounds R] [--block-ms MS] [--warm W] [--solution IDX]
 //                      [--probe]
 //     M = output rows (hipBLASLt M; nn.Linear out_features in TN), N = tokens, K = reduction.
 //     --probe: after validation, launch OFF once and ON once and exit (for TENSILE_DB=0x40
@@ -98,12 +102,12 @@ static uint64_t fnv1a(const void* data, size_t n)
 // ---- fills -----------------------------------------------------------------
 // WHY THERE ARE TWO. Whether a summation reorder is even *observable* depends on the input
 // distribution, not only on the kernel. With `narrow` (|v| <= 1, linear) and fp8 E4M3 inputs,
-// the products span few enough binades that a K-long f32 accumulation is EXACT, so every
-// summation order gives bitwise identical output and the stagger cannot be seen -- measured
-// here as 40/40 solutions uniform on both axes, all with the same whole-matrix hash, and
-// reproduced on CPU (200 random summation orders of a K=2048 E4M3 dot product give 1 distinct
-// f32 result; the same test on E5M2 gives 4). That is a property of the *data*, not a guarantee
-// from the library.
+// the products span few enough binades that no GPU solution's summation order (and none of 200
+// random CPU orders of a K=2048 E4M3 dot product) changed the f32 result -- 40/40 solutions
+// uniform, identical whole-matrix hash. It is NOT exact: an ascending-magnitude order changes
+// the same sum by one ulp (pt/codex-review narrow_witness, reproduced in notes/uso-fp8-r2.md).
+// That is a property of the *data*, not a guarantee from the library. (Comment corrected in
+// uso-fp8-r2; this harness only uses the wide fill.)
 //
 // `wide` therefore spreads the magnitudes log-uniformly across the dtype's normal range, which
 // is the regime a scaled real fp8 GEMM actually lands in, and is the one the uniformity claim
@@ -320,7 +324,7 @@ int main(int argc, char** argv)
     {
         fprintf(stderr,
                 "usage: %s M K N [--a-type T] [--b-type T] [--d-type T] [--layout TN]\n"
-                "          [--pol 0|1] [--rounds R] [--block-ms MS] [--warm W] [--solution IDX] "
+                "          [--mt-n-min MT] [--rounds R] [--block-ms MS] [--warm W] [--solution IDX] "
                 "[--probe]\n",
                 argv[0]);
         return 2;
@@ -329,7 +333,7 @@ int main(int argc, char** argv)
     const int64_t K = atoll(argv[2]);
     const int64_t N = atoll(argv[3]);
     std::string   aTypeStr = "f16", bTypeStr = "f16", dTypeStr = "f16", layoutStr = "TN";
-    int32_t       pol = 1;
+    int64_t       mtNmin = 16;
     int           rounds = 15, warm = 2, wantSolution = -1;
     double        blockMs = 10.0;
     bool          probe   = false;
@@ -343,8 +347,8 @@ int main(int argc, char** argv)
             dTypeStr = argv[++i];
         else if(!strcmp(argv[i], "--layout") && i + 1 < argc)
             layoutStr = argv[++i];
-        else if(!strcmp(argv[i], "--pol") && i + 1 < argc)
-            pol = atoi(argv[++i]);
+        else if(!strcmp(argv[i], "--mt-n-min") && i + 1 < argc)
+            mtNmin = atoll(argv[++i]);
         else if(!strcmp(argv[i], "--rounds") && i + 1 < argc)
             rounds = atoi(argv[++i]);
         else if(!strcmp(argv[i], "--block-ms") && i + 1 < argc)
@@ -367,11 +371,9 @@ int main(int argc, char** argv)
         fprintf(stderr, "bad type\n");
         return 2;
     }
-    if(pol != 0 && pol != 1)
-    {
-        fprintf(stderr, "--pol must be 0 or 1\n");
-        return 2;
-    }
+    // The per-GEMM column policy (tools/uso_predictor.py decide): on iff tokens > MT_N_min.
+    auto    policy = [&](int64_t n) -> int32_t { return n > mtNmin ? 1 : 0; };
+    const int32_t pol = policy(N);
     const bool        transA = layoutStr[0] == 'T';
     const bool        transB = layoutStr[1] == 'T';
     const hipDataType aType = hipType(dtA), bType = hipType(dtB), dType = hipType(dtD);
@@ -501,6 +503,7 @@ int main(int argc, char** argv)
             handle, desc[a], &alpha, matA, matB, &beta, matD, matD, algo, ws);
         wsMax = std::max(wsMax, ws);
     }
+    printf("POLICY mt_n_min=%lld N=%lld pol=%d\n", (long long)mtNmin, (long long)N, pol);
     printf("SUPPORTED off=%d on=%d pol=%d nul=%d\n", st[0], st[1], st[2], st[3]);
     const std::string kname = hipblaslt_ext::getKernelNameFromAlgo(handle, algo);
     printf("PIN idx=%d ws=%zu name=%s\n", hipblaslt_ext::getIndexFromAlgo(algo), wsMax, kname.c_str());
@@ -513,9 +516,28 @@ int main(int argc, char** argv)
     if(wsMax)
         CHECK_HIP(hipMalloc(&dWs, wsMax));
 
-    auto launch = [&](int a) {
+    auto launchRaw = [&](int a) {
+        if(a == 2)
+        {
+            // POL: decide and set per GEMM, inside whatever region is being timed.
+            const int32_t v = policy(N);
+            hipblasStatus_t s = hipblasLtMatmulDescSetAttribute(
+                desc[2], HIPBLASLT_MATMUL_DESC_UNIFORM_SUMMATION_ORDER_EXT, &v, sizeof(v));
+            if(s != HIPBLAS_STATUS_SUCCESS)
+                return s;
+        }
         return hipblasLtMatmul(handle, desc[a], &alpha, dA, matA, dB, matB, &beta, dD, matD, dD,
                                matD, &algo, dWs, wsMax, stream);
+    };
+    auto launch = [&](int a) {
+        const hipblasStatus_t s = launchRaw(a);
+        if(s != HIPBLAS_STATUS_SUCCESS)
+        {
+            printf("ABORT launch_failed arm=%d status=%d\n", a, (int)s);
+            fflush(stdout);
+            exit(1);
+        }
+        return s;
     };
 
     // ---- validation: sampled entries vs CPU double reference ---------------
@@ -524,7 +546,7 @@ int main(int argc, char** argv)
     for(int a = 0; a < 2; ++a)
     {
         CHECK_HIP(hipMemset(dD, 0, hD.size()));
-        if(launch(a) != HIPBLAS_STATUS_SUCCESS)
+        if(launchRaw(a) != HIPBLAS_STATUS_SUCCESS)
         {
             printf("VALID uso=%d launch_failed pass=0\n", armUso[a]);
             allPass = false;

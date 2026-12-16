@@ -50,6 +50,7 @@ HEUR = re.compile(r"^HEUR off=(-?\d+) on=(-?\d+) same=(\d)")
 PIN = re.compile(r"^PIN idx=(\d+) ws=(\d+) name=(\S+)")
 TRIPLE = re.compile(r"StaggerUMapping: (\d+), StaggerU: (\d+), StaggerUStrideShift: (\d+)")
 WGM = re.compile(r"^WGM: (-?\d+)")
+IARG = re.compile(r"internalArgs: (?:[0-9a-fA-F]{2} ){4}\((\d+)\)")
 GRID = re.compile(r"x g\((\d+), (\d+), (\d+)\)")
 MT = re.compile(r"_MT(\d+)x(\d+)x(\d+)_")
 
@@ -90,13 +91,25 @@ def parse_probe(path):
             w = WGM.match(line)
             if w:
                 d[f"wgm_{arm}"] = int(w[1])
+            ia = IARG.search(line)
+            if ia:
+                v = int(ia[1])
+                # internalArg0: bits [31:16] stagger group; bits [15:0] GSU (gsuMask) plus the
+                # GSUC/GSUWGMRR/NTA/NTB/scalar-alpha flags (ContractionSolution.cpp, the
+                # `internalArg0 | (gsuc << 15) | ...` statement in calculateInternalArgs).
+                d[f"iarg_low16_{arm}"] = v & 0xFFFF
+                d[f"gsu_{arm}"] = v & 0xFF
             g = GRID.search(line)
             if g:
                 d[f"grid_{arm}"] = int(g[1]) * int(g[2]) * int(g[3])
     # Everything except the stagger print and the internalArgs word must be identical.
     def strip(bl):
         return [x for x in bl if "StaggerU" not in x and "internalArgs:" not in x]
-    d["args_only_stagger_differs"] = int(strip(blocks["OFF"]) == strip(blocks["ON"]))
+    # ...and the low 16 bits of internalArg0 (GSU and flags) must match too (reviewer round 4:
+    # stripping the whole word would hide a GSU/flag change).
+    d["args_only_stagger_differs"] = int(strip(blocks["OFF"]) == strip(blocks["ON"])
+                                         and d.get("iarg_low16_OFF") == d.get("iarg_low16_ON")
+                                         and "iarg_low16_OFF" in d)
     return d
 
 
@@ -106,7 +119,8 @@ def predict(d):
     M, N, K = d["N_out"], d["tokens"], d["K"]
     t0, t1 = -(-M // mt_m), -(-N // mt_n)
     su, sh, mp = d["su_OFF"], d["shift_OFF"], d["map_OFF"]
-    su_eff = gd.effective_su(su, sh, K, mt_k) if su else 0
+    # Resolve GSU BEFORE the device clamp: the clamp counts K-loop iterations per split.
+    su_eff = gd.effective_su(su, sh, K, mt_k, gsu=max(1, d.get("gsu_OFF", 1))) if su else 0
     s_now = gd.spread(su_eff, gd.tiles_along(mp, t0, t1, 1))
     s_map0 = gd.spread(su_eff, gd.tiles_along(0, t0, t1, 1))
     v = gd.spread_value_pct(N)
@@ -121,10 +135,14 @@ def predict(d):
     broken = "none"
     if s_now >= 2:
         broken = "row" if mp == 0 else ("col" if mp == 1 else "other")
-    return dict(mt=f"{mt_m}x{mt_n}x{mt_k}", tiles_m=t0, tiles_n=t1, su_eff=su_eff, s_now=s_now,
+    return dict(gsu=d.get("gsu_OFF", ""), mt=f"{mt_m}x{mt_n}x{mt_k}", tiles_m=t0, tiles_n=t1, su_eff=su_eff, s_now=s_now,
                 s_map0=s_map0, axis_at_risk=broken, band_value_pct=v,
                 pred_uso_pct=pred_uso, pred_pol_pct=pred_uso if d["pol"] else 0.0,
-                pred_colmode_pct=pred_col)
+                pred_colmode_pct=pred_col,
+                # mapping 1 on an axis with one tile is inert (S=1); pinning mapping 0 then ADDS
+                # spread 1 -> S_map0. graph_delta prices that 0 (no loss, option A); a gain of up to
+                # -V/(1+V) is possible and the reuse term can flip its sign (graph-delta 3.1).
+                colmode_adds_spread=int(mp == 1 and s_now < 2 and s_map0 >= 2))
 
 
 def gm(vals):
@@ -147,9 +165,9 @@ def main():
         d["stratum"] = f"{d['a']}/{d['b']}->{d['dt']}"
         rows.append(d)
     cols = ["stratum", "shape", "K", "N_out", "tokens", "pol", "heur_off", "heur_on", "heur_same", "pin",
-            "mt", "tiles_m", "tiles_n", "map_OFF", "su_OFF", "shift_OFF", "su_eff", "s_now", "s_map0",
+            "gsu", "mt", "tiles_m", "tiles_n", "map_OFF", "su_OFF", "shift_OFF", "su_eff", "s_now", "s_map0",
             "map_ON", "su_ON", "args_only_stagger_differs", "axis_at_risk", "band_value_pct",
-            "pred_uso_pct", "pred_pol_pct", "pred_colmode_pct"]
+            "pred_uso_pct", "pred_pol_pct", "pred_colmode_pct", "colmode_adds_spread"]
     out = open(a.out, "w") if a.out else sys.stdout
     w = csv.DictWriter(out, fieldnames=cols, extrasaction="ignore")
     w.writeheader()

@@ -37,24 +37,55 @@ import re
 import sys
 
 NAME = re.compile(r"rule_(?P<axis>col|row)_(?P<a>[^_]+)_(?P<b>[^_]+)_(?P<d>[^_]+)_E(?P<E>\d+)_uso(?P<uso>\d)\.txt$")
-ALGO = re.compile(r"^ALGO (\d+) (\d+) of (\d+) first_diff=(-?\d+) hash=\S+ name=(\S+)")
+# Parse by NAMED fields, so an extra field (e.g. the `col0=` hash the uso-column-mode harness
+# inserts before `name=`, 2f5fb23f55e:rowcol_equivalence_harness.cpp:612) cannot make lines
+# silently unparsable (pt/codex-review round 4).
+ALGO = re.compile(r"^ALGO (\d+) (\d+) of (\d+) (.*)$")
 REF = re.compile(r"^ALGO_REFUSED (\d+)")
+SUMMARY = re.compile(r"^SUMMARY .*\bran=(\d+) uniform=(\d+) nonuniform=(\d+) refused=(\d+)")
 MT = re.compile(r"_MT(\d+)x(\d+)x(\d+)_")
 
 
-def parse(path):
-    admitted, refused = {}, set()
+class Invalid(Exception):
+    pass
+
+
+def parse(path, extent):
+    """Return (admitted{idx: (distinct, mt, first_diff)}, refused set). FAILS CLOSED."""
+    admitted, refused, summary = {}, set(), None
     with open(path) as fh:
         for line in fh:
             m = ALGO.match(line)
             if m:
-                idx, distinct = int(m.group(1)), int(m.group(2))
-                mt = MT.search(m.group(5))
-                admitted[idx] = (distinct, tuple(int(x) for x in mt.groups()) if mt else None)
+                idx, distinct, total = int(m.group(1)), int(m.group(2)), int(m.group(3))
+                fields = dict(kv.split("=", 1) for kv in m.group(4).split() if "=" in kv)
+                if "name" not in fields or "first_diff" not in fields:
+                    raise Invalid(f"{path}: ALGO {idx} lacks name/first_diff")
+                mt = MT.search(fields["name"])
+                if not mt:
+                    raise Invalid(f"{path}: ALGO {idx} has no _MT tile in its kernel name")
+                if total != extent:
+                    raise Invalid(f"{path}: ALGO {idx} compared {total} lines, extent is {extent}")
+                if idx in admitted:
+                    raise Invalid(f"{path}: ALGO {idx} reported twice (partial repeats?)")
+                admitted[idx] = (distinct, tuple(int(x) for x in mt.groups()), int(fields["first_diff"]))
                 continue
             m = REF.match(line)
             if m:
                 refused.add(int(m.group(1)))
+                continue
+            m = SUMMARY.match(line)
+            if m:
+                summary = tuple(int(x) for x in m.groups())
+    if summary is None:
+        raise Invalid(f"{path}: no SUMMARY line (run incomplete)")
+    ran, uni, non, ref = summary
+    if ran != len(admitted) or ref != len(refused) or uni + non != ran:
+        raise Invalid(f"{path}: SUMMARY ran={ran} refused={ref} vs parsed {len(admitted)}/{len(refused)}")
+    if ran == 0:
+        raise Invalid(f"{path}: zero admitted solutions -- not evidence of safety")
+    if non != sum(1 for v in admitted.values() if v[0] > 1):
+        raise Invalid(f"{path}: SUMMARY nonuniform={non} disagrees with ALGO lines")
     return admitted, refused
 
 
@@ -70,7 +101,12 @@ def main():
         if not m:
             continue
         key = (m["a"], m["b"], m["d"], m["axis"], int(m["E"]))
-        cells.setdefault(key, {})[int(m["uso"])] = parse(p)
+        try:
+            cells.setdefault(key, {})[int(m["uso"])] = parse(p, int(m["E"]))
+        except Invalid as e:
+            sys.exit(f"FAIL CLOSED: {e}")
+    if not cells:
+        sys.exit("FAIL CLOSED: no rule_*.txt logs found")
 
     rows = []
     for key in sorted(cells):
@@ -78,13 +114,17 @@ def main():
         runs = cells[key]
         off = runs.get(0)
         if off is None:
-            continue
+            sys.exit(f"FAIL CLOSED: {key} has no USO-off run")
+        if d == "f32" and 1 not in runs:
+            sys.exit(f"FAIL CLOSED: {key} (f32) has no USO-on pair")
         adm, ref = off
         ax = 0 if axis == "row" else 1  # MT_M is index 0, MT_N index 1
         mts = [v[1][ax] for v in adm.values() if v[1]]
         mt_min = min(mts) if mts else None
         pred = {i: math.ceil(E / v[1][ax]) >= 2 for i, v in adm.items() if v[1]}
         broke = {i for i, v in adm.items() if v[0] > 1}
+        # Every break must begin at a tile boundary of that solution along the tested axis.
+        off_boundary = sorted(i for i in broke if adm[i][2] % adm[i][1][ax] != 0)
         misses = sorted(i for i in broke if not pred.get(i, True))
         fp = sum(1 for i, p in pred.items() if p and i not in broke)
         policy_on = mt_min is not None and E > mt_min
@@ -103,6 +143,7 @@ def main():
             pred_possible=sum(pred.values()), broke_off=len(broke), misses=len(misses),
             miss_ids=" ".join(map(str, misses)), false_pos=fp, policy_violations=violations,
             broke_ids=" ".join(map(str, sorted(broke))),
+            breaks_not_at_tile_boundary=len(off_boundary),
             on_admitted=on_ran, on_nonuniform=on_nonunif, admit_refuse_sets_identical=same_sets))
 
     cols = list(rows[0].keys()) if rows else []

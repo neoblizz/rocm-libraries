@@ -63,10 +63,10 @@ for tset in $TYPES; do
       echo "# shape=$name K=$K N_out=$NOUT tokens=$T a=$A b=$B d=$D pol=$POL mt_n_min=$MT_N_MIN" > "$out"
       if [ "$PHASE" = probe ]; then
         TENSILE_DB=0x40 "$LOCK" -w 7200 "$HARNESS" "$NOUT" "$K" "$T" --a-type "$A" --b-type "$B" \
-            --d-type "$D" --pol "$POL" --probe >> "$out" 2>&1
+            --d-type "$D" --mt-n-min "$MT_N_MIN" --probe >> "$out" 2>&1
       else
         "$LOCK" -w 7200 "$HARNESS" "$NOUT" "$K" "$T" --a-type "$A" --b-type "$B" --d-type "$D" \
-            --pol "$POL" --rounds "$ROUNDS" >> "$out" 2>"$out.err"
+            --mt-n-min "$MT_N_MIN" --rounds "$ROUNDS" >> "$out" 2>"$out.err"
       fi
       echo "$(basename "$out"): $(grep -m1 '^HEUR' "$out") $(grep -c '^BLK' "$out") blocks $(tail -1 "$out" | cut -c1-40)"
     done
