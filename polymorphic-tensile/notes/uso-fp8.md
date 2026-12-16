@@ -91,7 +91,7 @@ at `clients/bench/src/client.cpp:112-117` is gfx942-only. `[V]`
 **Resolution.** `tools/logic_dtype_map.py` ignores the filename and reads the `ProblemType` dict
 out of each logic YAML (handling both shipped file layouts — a top-level sequence, and a top-level
 mapping with an explicit `ProblemType:` key), splitting a combined input enum into its halves.
-Output: `data/logic_dtype_map_gfx1201.csv`, 158 logic files.
+Output: `data/logic_dtype_map_gfx1201.csv` — 162 rows covering 158 distinct logic files (four ship in two family directories).
 
 **Coverage.** Joining that against `data/benchset_gfx1201.csv`: **550 / 550 rows resolve, all
 bench-expressible** (round 1: 262 / 550). The 288 rows round 1 skipped are 270 with an fp8/bf8
