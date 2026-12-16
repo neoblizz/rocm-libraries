@@ -1165,3 +1165,46 @@ idealized ratio cannot identify the count. With equal unit times and one
 home for 38 items, fewer than 38 rounds would require transfers. The device
 does not certify equal item times. Test useful neighboring pops directly,
 separate from the timing comparison and from the default launch.
+
+## Round 25 — [feature-enable-p3] dynamic mock at `445f17d9415`
+
+Predeclared at `f8939a73c09`. **[R]** Reproduce, expected exit 1:
+
+```bash
+polymorphic-tensile/tools/codex_review_dynamic.py 445f17d9415 \
+  "$HOME/pt-data/codex-review-2/r22" "$HOME/pt-data/codex-review/r20/run942v4/logs/cell11.log"
+```
+
+**[R] Handoff.** All 24 scoped commands parse as inc/sk3/sk4/sk4_ws in that
+order; `bench/remote/fe2_run.py:parse_cell_line` and
+`tools/feature_enable_p2.py:_expected_names,_kernel_ident` reconcile the
+72 expected edit names to the emitted symbols. The 24 incumbent symbols
+additionally omit the solution GSU token. Compare their full benchmark
+solution names and kernel symbols to the respective pins, **not** one to the
+other after indiscriminately dropping tokens.
+
+**[R] Controlled cell 942:11.** Real scoped names and result formatting;
+synthetic UIDs, indices, launch summaries and times. Positive frame of four
+palindromic eight-slot blocks: A/static/Q/S means 100/85/60/80 µs. All three
+edits enable, consistent with the comparison to A. This is **not** an S/Q
+guard: S loses 33.3% vs Q. `tools/feature_enable_p2.py:739–753,766–793`
+compares both mean and minimum to the incumbent and checks the candidate flag.
+
+**[R/V] 22/30 single faults still enable S.** Of the 18 single-field
+replacements in `tools/codex_review_dynamic.py:FIELDS`, only wrong `tiles`
+and `isDynamic=no` prevent it. Examples: final=7 (uncovered queue),
+`totalItems=16` with eight 12-way splits, wrong reduction, dpOnly=yes,
+one XCD, zero dynamic slots and zero supplied workspace. Other escapes:
+requested StaticGrid, extra contradictory fields, no queue section, a Q kernel
+on S validation or timing, and a contradictory timed static summary. Correctly
+rejects `effective=StaticGrid`, Q symbol on the S summary, Q's timed solution
+name/UID/index and Q's validation UID. The older static harness still admits
+17/32 at this tip. **No faulty launch observed.**
+
+`T/src/ContractionSolution.cpp:8356–8432` supplies the fields.
+`bench/remote/fe2_run.py:65–128,191–207,365–390,429–449` and
+`tools/feature_enable_p2.py:489–500,681–693,769–787` do not bind all of
+them: notably `isDynamic` and effective policy alone suffice for the dynamic
+path check. Require mutually consistent grid, packet, flags and workspace,
+bind the actual kernel per invocation and quarantine conflicting records before
+reduction. Separate a confirmed positive transfer from simply entering SK4.

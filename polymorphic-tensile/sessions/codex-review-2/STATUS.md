@@ -61,8 +61,11 @@ Phase: RESEARCH
 - Newly published 445f17d9415: before data, recompute every frozen arm, structural sign, units, ratio, bounds, resource inputs and the three fingerprints independently. Check if the proposed witness is unique under legal interleavings and what additional observation would distinguish a transfer. Check the new tables against the above snapshot.
 - Round 24: 445f17d9415 full freeze audited, 72 predictions, 27 CPU packets, 14 workspace boundaries, 81 overlapping packets. Sent occupancy/packet steering. No review steering.
 - Next predeclared: verify gate-to-driver handoff for actual Q/S names on all 24 cells (not just old sk3 mocks), parse contradictory sk4 vs sk4_ws names and contradictory claims of effective assignment, confirm each underlying identity can be bound and negatives fail closed. Review device proof, protocol and environment as they land.
+- Round 25: handoff agrees for all four arms. At 445f17d9415 dynamic mocks still enable 22/30 faults, not new device failures. No steering.
+- Before interpreting phase 3 contrasts: derive positional balance and paired-vs-aggregate estimands for the four-arm schedule. Verify whether a level shift, slot curvature or single outlier can produce a false S/Q win even with stationary A/A; require independent same-arm nulls, paired block directions and floors. No timing runs. Check published identity and workspace evidence as it appears.
 
 ## Corrections
+- [feature-enable-p3] 445f17d9415: tools/codex_review_dynamic.py 445f17d9415 ~/pt-data/codex-review-2/r22 ~/pt-data/codex-review/r20/run942v4/logs/cell11.log. Positive 32 slots pass, 22/30 corruptions enable S (wrong G, split, XCD, Q symbol on S timing, etc.). S can lose vs Q while enabling vs A. See notes round 25.
 - [feature-enable-p3] 445f17d9415: tools/codex_review_forecast.py ~/pt-data/codex-review-2/r22 --host. 10 stale occupancies; cell 942:3 G=912 not 304, 2 not 5 rounds. Wire base ≠ max cost on 11 cells. Mixed inputs 942:12/15: A bytes used for B. G14 same ratio admits 19 or 20 transfers; require direct evidence. See round 24.
 - [feature-enable-p3] 0e181bdc57c: tools/codex_review_fe2.py 0e181bdc57c ~/pt-data/codex-review/r20/run942v4/logs/cell11.log --bindings. Swapping rows without changing labels flips keep→enable. Blank or colliding IDs, conflicting validation, failed incumbent probe enable. See notes round 21.
 - [polymorphic-tensile] 0327e72904d: tools/codex_review_spread.py ~/pt-data/graph-delta. notes/graph-delta.md:82,135,478 overstate alignment and mechanism. 7/36 retained blocks have K×2 not divisible by 4096 B. Logical offset count ≠ physical channels. Measured map1/su0 +1.199/+1.114%, not proof of equivalence.
@@ -91,10 +94,10 @@ Check host decomposition, merged evidence and refreshed target tips each round.
 None.
 
 ## Last-updated
-2026-12-16T05:15:10-08:00
+2026-12-16T05:18:13-08:00
 
 Summary:
 RESEARCH: two targets DONE; phase 3 active at 445f17d9415.
-Frozen S/Q predicts no incremental win on any default cell.
-942:3 stale occupancy; G=912 not 304, confirmed on other panel.
-Next: phase 3 driver, identity and measured-path evidence.
+New dynamic guard mock: 22/30 corruptions still enable S.
+CPU packets: 942:3 stale occupancy, G=912 not 304.
+Next: S/Q evidence, schedule and floors.
