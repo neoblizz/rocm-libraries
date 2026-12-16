@@ -22,13 +22,15 @@ Companion artifacts:
 1. **Work stealing is not the first-order edit on gfx942.** [V] The feature already exists in the
    generator, costs a fixed +44 instructions and no registers when switched on, and is valid only
    on a dynamic/hybrid work assignment that gfx942 does not ship. What actually stands between
-   gfx942 and Stream-K is *selection*: every gfx942 Stream-K logic row is tagged
-   `PerfMetric: ExperimentalStreamK` and is skipped unless an environment variable is set, and the
+   gfx942 and Stream-K is *selection*: the dedicated gfx942 `StreamK/` logic directory (35 373
+   solutions, 47 % of the architecture's Stream-K solutions) is tagged
+   `PerfMetric: ExperimentalStreamK` and is skipped unless an environment variable is set; the
+   Stream-K solutions that *are* reachable are almost never selected by the 304-CU tables; and the
    origami hybrid-mode heuristic returns "static" for every architecture except gfx950.
 2. **gfx942 hardware already likes Stream-K where the tuner was allowed to choose it.** [V] In the
    228-CU gfx942 device profile — ordinary `DeviceEfficiency` rows, reachable by default —
    **58.04 % of 37 804 tuned size entries select a Stream-K solution**, rising to 85 % in the
-   many-tiles/long-K regime. In the main 304-CU gfx942 profile the same share is ~0.15 %.
+   many-tiles/long-K regime. In the main 304-CU gfx942 profile the same share is 0.10 %.
 3. **The edit is a codegen edit, not a runtime one.** [V] `WorkAssignment` and `WorkQueueStealing`
    are part of the kernel name (`SolutionStructs/Naming.py:234-237`), unlike `StaggerU`
    (`Naming.py:81-91`), so unlike case study 1 this edit creates new code objects and cannot be
@@ -106,8 +108,8 @@ The dynamic path may only split tiles when the kernel advertises `arrivalFixup`
 Hybrid, strided batches and no bias-gradient (`:7995-8001`). Workspace for split tiles is
 `partialTileSize(slots) = origami::streamk::partial_tile_bytes(MT0, MT1, bytesPerElemC, slots)`
 (`:7949-7958`); the flag region is `StreamKFlagElements` entries minus the per-XCD queue-counter
-prefix (`:8002-8004`, `StreamK.hpp:425-438`). A launch whose partials do not fit the workspace or
-the flag slots keeps every tile whole (`StreamK.hpp:300-317`).
+prefix (`:8002-8004`, `StreamK.hpp:376-383`). A launch whose partials do not fit the workspace or
+the flag slots keeps every tile whole (`StreamK.hpp:300-318`).
 
 ### 1.5 Host dispatch: who decides Stream-K at run time
 
@@ -132,7 +134,7 @@ The grid and the reduction come from origami as well (`getSKGrid` → `getPersis
 `streamk.cpp:444-534` is the one hipBLASLt uses). Two consequences used later: for `tiles > CU` the
 grid is at most `CU × occupancy` and each workgroup gets ≈ `tiles/grid` items; for `tiles < CU` the
 grid is `tiles × split` with `split` bounded by `iters_per_tile / MIN_ITERS_PER_CU` (`=8`,
-`streamk.hpp:111`).
+`origami/streamk.hpp:112`).
 
 ### 1.6 Architecture guards
 
@@ -169,12 +171,12 @@ row that the tuned logic selects for the size (§3), plus the dispatch-layer gat
 ### 1.8 Interaction with uniform summation order (links case study 1)
 
 **[V]** Stream-K is the main obstacle to USO: a static split is admitted only when every tile folds
-the same ordered chunk list (`StreamK::Static::isRowUniform`, `StreamK.hpp:155-185`), a dynamic
+the same ordered chunk list (`StreamK::Static::isRowUniform`, `StreamK.hpp:174-187`), a dynamic
 decomposition only when all tiles are whole or all split alike (`Dynamic::isRowUniform`,
-`StreamK.hpp:313-318`), and the launch gate refuses the rest
+`StreamK.hpp:315-321`), and the launch gate refuses the rest
 (`ContractionSolution.cpp:7175-7230`). Under USO with `grid < tiles` the host packs `skTiles = 0`,
 i.e. it degrades Stream-K to persistent data-parallel (`uniformOrderDataParallel`,
-`StreamK.hpp:146-152`). **[H]** Therefore any gfx942 Stream-K rollout must be evaluated twice: with
+`StreamK.hpp:147-152`). **[H]** Therefore any gfx942 Stream-K rollout must be evaluated twice: with
 USO off (full Stream-K) and with USO on (where part of the predicted gain is given back by
 construction). This is the coupling point between the two case studies and should be stated in any
 proposal to ship Stream-K on gfx942.
@@ -224,8 +226,9 @@ so `streamk_graph_edit.py dispatch` adds a **dispatch layer** (written to
 
 **This is the main methodological finding of the session**: for an "add a node" edit, the parameter
 graph alone is not sufficient to predict reach. A node can be present, valid and tuned and still
-never execute. The procedure in `notes/graph-edit-procedure.md` should take a *reachability* step
-before candidate generation.
+never execute. The reusable procedure being written by the pt-staggeru session
+(`notes/graph-edit-procedure.md`, branch `pt/staggeru`; not present on this branch at the time of
+writing) should take a *reachability* step before candidate generation.
 
 ### 2.3 "Enable work stealing on gfx942", as an edit
 
@@ -270,6 +273,7 @@ whether the row is reachable without `TENSILE_SOLUTION_SELECTION_METHOD`.
 | gfx942_228cu/GridBased | DeviceEfficiency | GridBased | yes | 30 497 | **69.29 %** |
 | gfx942_80cu/GridBased | DeviceEfficiency | GridBased | yes | 44 693 | 1.85 % |
 | gfx942_{20,38,64,152}cu/* | DeviceEfficiency | — | yes | 34 236 | 0 |
+| gfx942_{80,228}cu/Equality | DeviceEfficiency | Equality | yes | 855 | 0 |
 
 Default-reachable: 339 791 solutions, of which 44 378 (13.06 %) are Stream-K. The 22 % figure in
 `notes/param-graph.md` §6.2 pools the experimental rows with the rest; **38 885 of the 83 263 gfx942
@@ -280,7 +284,7 @@ Stream-K (85.06 % Hybrid, 14.37 % StaticGrid).
 **[V] gfx1250 (46 596):** 98.86 % Stream-K, all `StaticGrid`, all reachable.
 **[V] gfx1201 (13 928):** no Stream-K at all.
 **[V] `WorkQueueStealing` is `0` in every solution that records it, on every architecture** — the
-feature ships nowhere, confirming `notes/param-graph.md` §6.2.1 on a per-row basis.
+feature ships nowhere, confirming `notes/param-graph.md` §6.2a on a per-row basis.
 
 ### 3.2 What the tuner actually selects (size entries)
 
@@ -354,7 +358,7 @@ shipped as `StreamK=5`:**
 | variant | instructions | Δ | sgpr | vgpr | lds |
 |---|---:|---:|---:|---:|---:|
 | base (legacy `StreamK=5`) | 52 540 | — | 96 | 175 | 33 792 |
-| canonical Hybrid | 52 540 | **0 (byte-identical count)** | 96 | 175 | 33 792 |
+| canonical Hybrid | 52 540 | **0 (byte-identical .s file)** | 96 | 175 | 33 792 |
 | Hybrid + WQS | 52 584 | **+44 (+0.08 %)** | 96 | 175 | 33 792 |
 | SK4 | 51 753 | −787 | 92 | 175 | 33 792 |
 | SK4 + WQS | 51 797 | +44 | 96 | 175 | 33 792 |
@@ -384,10 +388,12 @@ Readings:
   +4 and stays far below the limit. So the edit's cost is *not* occupancy, as a reviewer might
   assume: it is instruction issue on the work-fetch path plus one atomic in the drain phase.
 - **[M] Hybrid is the expensive step, not stealing**: +6.5 % to +12.9 % more instructions on gfx942
-  (both arms emitted), 25-35 KB more assembly per kernel — an I-cache and build-time cost that
-  scales with the number of kernels converted.
+  (both arms emitted); on the MT 16x16 kernel the emitted assembly grows from 261.5 KB to
+  293.3 KB (+12.2 %), and work stealing adds a further 3.0 KB. That is an I-cache and build-time
+  cost that scales with the number of kernels converted.
 - **[M] The legacy/canonical equivalence is confirmed end-to-end**: `StreamK=5` and
-  `TileProcessingStrategy=StreamK, WorkAssignment=Hybrid` generate the same kernel.
+  `TileProcessingStrategy=StreamK, WorkAssignment=Hybrid` produce byte-identical assembly, which
+  validates the normalizer at `ExecutionPolicy.py:233-254` on a real shipped solution.
 
 ---
 
@@ -452,10 +458,10 @@ by runtime arguments. For this edit the available levers, in increasing order of
 4. **Codegen**: regenerate the chosen gfx942 Stream-K solutions as Hybrid (+44 instr for WQS). Pay
    compile time and library size for every converted kernel.
 
-**Incumbent guard** (`notes/graph-edit-procedure.md` step 4): per size entry, keep the shipped
-selection unless the candidate is predicted better by more than the measured noise floor *and* a
-measurement confirms it. The su0-retune result — the guard cut worst-case regression from +16.09 %
-to +6.28 % — applies here unchanged, and matters more, because here the candidate is a different
+**Incumbent guard**: per size entry, keep the shipped selection unless the candidate is predicted
+better by more than the measured noise floor *and* a measurement confirms it. The su0-retune result
+(`notes/su0-retune.md:620-630`) — the guard cut the worst-case arm from +16.09 % to +6.28 % —
+applies here unchanged, and matters more, because here the candidate is a different
 *kernel*, not the same kernel with a different runtime argument.
 
 ---
@@ -488,7 +494,7 @@ checked first. Build once with `--logic-filter` scoped to the affected logic dir
 | 4 | **Stream-K vs data-parallel, existing kernels only** | `TENSILE_SOLUTION_SELECTION_METHOD=2` (experimental Stream-K rows) vs default | ~40 shapes: 8 per regime cell of §5.2, taken from `data/streamk_entry_regimes.csv` | §5.2 regime table; this is the first-order claim and needs *no* code change |
 | 5 | **Hybrid static arm == SK3** | shipped SK3 kernel vs regenerated Hybrid kernel forced static (`TENSILE_PERSISTENT_HYBRID_FORCE_MODE=0`) | 10 shapes | the +6.5-12.9 % instruction cost of carrying both arms is not a runtime cost |
 | 6 | **Work stealing, isolated** | Hybrid forced dynamic (`=1`) with WQS=0 vs WQS=1, same shapes, same build | 20 shapes, half with `⌈T/G⌉ ≥ 3`, half with `⌈T/G⌉ ≤ 2` | §5.1/§5.2: no effect above noise when `⌈T/G⌉ ≥ 3` |
-| 7 | **Contention case** | arm 6 repeated with a co-tenant load (`DebugPersistentKernelLoopForever` kernel, `ValidParameters.py:1014-1017`) or `smCountTarget` set | the same 20 shapes | stealing's predicted best case (+1-3 %) |
+| 7 | **Contention case** | arm 6 repeated with a co-tenant load (`DebugPersistentKernelLoopForever` kernel, `ValidParameters.py:1018-1021`) or `smCountTarget` set | the same 20 shapes | stealing's predicted best case (+1-3 %) |
 | 8 | **USO interaction** | best arm from 4/6 with `uniformSummationOrder` on and off | 10 shapes | §1.8: part of the gain is given back under USO |
 
 Protocol notes, from `notes/param-graph.md` §6.3: the campaign noise floor is ~1 point and
