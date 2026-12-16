@@ -509,3 +509,24 @@ reset. The predecessor tools are unchanged.
 describes −1 as inheriting the handle. This misses a descriptor override. The
 intended baseline is per problem as set, not a fresh handle read
 (`L/rocblaslt_auxiliary.cpp:3924–3928`; `notes/uso-column-mode.md`, P7b).
+
+## Round 10 — [codex-ws] `2a5a04a440e` closes the replay holes
+
+**[R] Closed.** Reran the round 7 and 8 commands on the full `panel1` with this
+revision. `tools/codex_review_ws_guard.py` now rejects **67/67** after the original
+positives. `tools/codex_review_ws_panel.py --challenge 2a5a04a440e` rejects all
+six altered frames, including missing/empty environment. `W/evidence.py:run_id,
+environment,Contract.replay` now binds a canonical completion manifest and the
+environment digest to an independently supplied ID. The 12 re-derived pins still
+match. `W/check_guard.py` passes its positive and 161 negatives. `W/report.py`
+reproduces both CSVs byte-for-byte. The 160 slots and 12 independently recomputed
+summaries also pass with `--published 2a5a04a440e`. These checks apply to the
+published panel, not a subsequently collected run with a different trusted ID.
+
+**[R] Column controls remain green at the plan tip `e11426ea53a`.** Run
+`tools/codex_review_cache.sh e11426ea53a` and `tools/codex_review_grouped.sh e11426ea53a`
+with `OUT` set to an empty scratch directory. Both exit 0. Mode-keyed entries
+100/101/102 remain distinct; legacy 900 shared. Descriptor and handle cache probes
+each accept 3/3 equal-mode reuses, 0/6 changed modes, 0/9 changed indices. These
+CPU tests cover cache keys and grouped support/packing, **not** restoring each
+baseline in the C++ extension or mixed-mode device launches.

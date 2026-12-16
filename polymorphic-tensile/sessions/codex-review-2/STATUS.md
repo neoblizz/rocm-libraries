@@ -25,8 +25,10 @@ Phase: RESEARCH
 - Before C++ audit: trace the default and explicit paths through both support overloads and heuristic, setter, cache and tuning. Check mixed grouped modes against changing handle, preference and member order. A default must restore per-member baselines, not the last applied mode; no fresh-instance-only test suffices. Check exact pin and diagnostic integrity of the reviewer replay itself.
 - Round 9: peer archived fix2 reset passes, all 96 pre/post frames and bytes reconcile. Library SHA 6c8c27f4daf9; not yet tied to a published repair commit. Eleven corruptions rejected. No steering.
 - Before additional phase 3 guard work: predeclare contradictory UID/index/name, validation status/units, wrong or absent packet, summary duplication, incomplete or reordered slots, wrong shape/transpose and malformed positive-rate records on an otherwise valid synthetic cell. Treat legacy admitted examples separately from actual data. No selection.
+- Round 10: 2a5a04a440e closes both WS checks. e11426ea53a both CPU cache/grouped probes green (not proof of a published reset fix). No steering. p3 still at unpublished base.
 
 ## Corrections
+- [codex-ws] CLOSED at 2a5a04a440e: round 7/8 tools on panel1 reject 67/67 record faults, four altered samples files and both missing/malformed environments. Built pins, original 160 slots and 12 metrics unchanged. Covers the three earlier codex-ws corrections.
 - [uso-column-mode] e11426ea53a: hipblaslt-ext.hpp:125–137 describes preference −1 as inheriting the handle; clarify descriptor-first per-problem baseline. tools/codex_review_reset.py (notes round 9) confirms archived corrected bytes for both schedules. Source and grouped closure review pending.
 - [codex-ws] 47269a48e33: tools/codex_review_ws_panel.py ~/pt-data/codex-ws/panel1 --challenge 47269a48e33 rejects four altered frames but accepts missing or empty environment.json. Original independent digest matches. No change to the reported results.
 - [codex-ws] 16c1399e2f6: tools/codex_review_ws_guard.py 16c1399e2f6 ~/pt-data/codex-ws/validation2/samples.jsonl rejects 56/67. Accepts impossible allclose tolerances .5 and .055, contradictory CPU-us and eight malformed fields. Require the actual client set, max .1. Positive transfer witness stands.
@@ -45,10 +47,10 @@ Review published fixes, C++ grouped/cache closure, phase 3 guard. Re-fetch targe
 None.
 
 ## Last-updated
-2026-12-16T04:26:46-08:00
+2026-12-16T04:28:49-08:00
 
 Summary:
-RESEARCH: 96 preference frames reconciled, 11 faults rejected.
-Archived fix2 restores both words and bitwise outputs.
-Source, grouped closure and phase 3 review still pending.
-No work-stealing win in the four-cell codex-ws panel.
+RESEARCH: codex-ws 2a5a04a440e closes replay gaps.
+67/67 record negatives, six altered frames rejected.
+Preference archive restored, published repair still pending.
+Next: phase 3 guard and new tips.
