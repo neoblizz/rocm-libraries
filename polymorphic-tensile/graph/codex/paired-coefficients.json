@@ -1,0 +1,104 @@
+{
+  "folds": {
+    "column": {
+      "active": [
+        "kappa_camp",
+        "rho0",
+        "I0",
+        "kappa_local",
+        "sk_fixed_us",
+        "t_fixed_us",
+        "ws_atomic",
+        "pow2_alias"
+      ],
+      "constants": {
+        "I0": 551.2012860707226,
+        "eff_est": 0.7,
+        "kappa_camp": 0.4745264558023695,
+        "kappa_local": 0.13899445090968882,
+        "launch_us": 5.0,
+        "pow2_alias": 0.009339697956535453,
+        "reduce_eff": 1.0,
+        "rho0": 1.4200130418676447,
+        "sk_fixed_us": 0.4433957058204924,
+        "split_wg_cost": 0.0,
+        "t_fixed_us": 8.254186824171626,
+        "ws_atomic": 0.011235999480836008
+      },
+      "train_sha256": "ccc5087d7def8a3c0153d603aee55b35573f0d808995b952a744b28d5e8f8e69"
+    },
+    "remap": {
+      "active": [
+        "kappa_camp",
+        "rho0",
+        "I0",
+        "sk_fixed_us",
+        "t_fixed_us",
+        "ws_atomic",
+        "pow2_alias"
+      ],
+      "constants": {
+        "I0": 240.56372817115866,
+        "eff_est": 0.7,
+        "kappa_camp": 0.5117982782952006,
+        "kappa_local": 0.0,
+        "launch_us": 5.0,
+        "pow2_alias": 0.00907392612724545,
+        "reduce_eff": 1.0,
+        "rho0": 3.0772254917189437,
+        "sk_fixed_us": 0.4433937622144891,
+        "split_wg_cost": 0.0,
+        "t_fixed_us": 8.254176214750224,
+        "ws_atomic": 0.01123601459986373
+      },
+      "train_sha256": "2ed2b29c276963f48df8d5032a9d84563b2fd489563c0787b002a457e30fed06"
+    },
+    "removal": {
+      "active": [
+        "sk_fixed_us",
+        "t_fixed_us",
+        "ws_atomic"
+      ],
+      "constants": {
+        "I0": 64.0,
+        "eff_est": 0.7,
+        "kappa_camp": 1.0,
+        "kappa_local": 0.0,
+        "launch_us": 5.0,
+        "pow2_alias": 0.0,
+        "reduce_eff": 1.0,
+        "rho0": 2.0,
+        "sk_fixed_us": 0.4434152557824492,
+        "split_wg_cost": 0.0,
+        "t_fixed_us": 8.254292561384009,
+        "ws_atomic": 0.011235847327572837
+      },
+      "train_sha256": "2de8efe5eb4043082ce5b6e5b0e9ea1eafec255b39c0336c8639630c4f5b8683"
+    },
+    "stream": {
+      "active": [
+        "kappa_camp",
+        "rho0",
+        "I0",
+        "kappa_local",
+        "pow2_alias"
+      ],
+      "constants": {
+        "I0": 1506.4489851408619,
+        "eff_est": 0.7,
+        "kappa_camp": 0.43608509258775363,
+        "kappa_local": 0.05059975587700336,
+        "launch_us": 5.0,
+        "pow2_alias": 0.009109531024009907,
+        "reduce_eff": 1.0,
+        "rho0": 2.3506186788191745,
+        "sk_fixed_us": 0.0,
+        "split_wg_cost": 0.0,
+        "t_fixed_us": 5.5,
+        "ws_atomic": 0.0
+      },
+      "train_sha256": "02cf216f9d64caca0a82e1c3814d044914082f028123fab0f6647ef5365ca99f"
+    }
+  },
+  "revision": "a5287ab0774aa85d9e249759ee6a292fcfc89ffe"
+}

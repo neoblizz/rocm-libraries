@@ -1,0 +1,156 @@
+{
+  "schema_version": "codex.peer-gate/1",
+  "id": "cx.gates",
+  "session": "codex-graph",
+  "peer_revision": "92b1072857a258166a4909a34e51ea2e15bcf3b3",
+  "graph": "graph/graph-v2.json",
+  "ops": [
+    {
+      "op": "rewire_edge",
+      "term": "CHANNEL_CAMPING",
+      "node_ids": [
+        "CHANNEL_CAMPING",
+        "TIME"
+      ],
+      "edge_ids": [
+        "perf:CHANNEL_CAMPING->TIME"
+      ],
+      "sign": "conditional",
+      "magnitude": "retain log delta when supported, else zero",
+      "scope": "single term"
+    },
+    {
+      "op": "rewire_edge",
+      "term": "EXTRA_LAUNCH",
+      "node_ids": [
+        "EXTRA_LAUNCH",
+        "TIME"
+      ],
+      "edge_ids": [
+        "perf:EXTRA_LAUNCH->TIME"
+      ],
+      "sign": "conditional",
+      "magnitude": "retain log delta when supported, else zero",
+      "scope": "single term"
+    },
+    {
+      "op": "rewire_edge",
+      "term": "PACKING_COST",
+      "node_ids": [
+        "PACKING_COST",
+        "TIME"
+      ],
+      "edge_ids": [
+        "perf:PACKING_COST->TIME"
+      ],
+      "sign": "conditional",
+      "magnitude": "retain log delta when supported, else zero",
+      "scope": "single term"
+    },
+    {
+      "op": "rewire_edge",
+      "term": "POW2_K_ALIAS",
+      "node_ids": [
+        "POW2_K_ALIAS",
+        "TIME"
+      ],
+      "edge_ids": [
+        "perf:POW2_K_ALIAS->TIME"
+      ],
+      "sign": "conditional",
+      "magnitude": "retain log delta when supported, else zero",
+      "scope": "single term"
+    },
+    {
+      "op": "rewire_edge",
+      "term": "REDUCTION_TRAFFIC",
+      "node_ids": [
+        "REDUCTION_TRAFFIC",
+        "TIME"
+      ],
+      "edge_ids": [
+        "perf:REDUCTION_TRAFFIC->TIME"
+      ],
+      "sign": "conditional",
+      "magnitude": "retain log delta when supported, else zero",
+      "scope": "single term"
+    },
+    {
+      "op": "rewire_edge",
+      "term": "SHARED_OPERAND_REUSE",
+      "node_ids": [
+        "SHARED_OPERAND_REUSE",
+        "TIME"
+      ],
+      "edge_ids": [
+        "perf:SHARED_OPERAND_REUSE->TIME"
+      ],
+      "sign": "conditional",
+      "magnitude": "retain log delta when supported, else zero",
+      "scope": "single term"
+    },
+    {
+      "op": "rewire_edge",
+      "term": "SPLIT_OVERHEAD",
+      "node_ids": [
+        "SPLIT_OVERHEAD",
+        "TIME"
+      ],
+      "edge_ids": [
+        "perf:SPLIT_OVERHEAD->TIME"
+      ],
+      "sign": "conditional",
+      "magnitude": "retain log delta when supported, else zero",
+      "scope": "single term"
+    },
+    {
+      "op": "rewire_edge",
+      "term": "STREAMK",
+      "node_ids": [
+        "BW_SATURATION",
+        "KERNEL_FIXED_LATENCY",
+        "PARTIAL_TILE_FIXUP",
+        "PERSISTENT_TILE_OVERHEAD",
+        "QUEUE_ATOMIC",
+        "SK_SETUP_COST",
+        "TAIL_WAVE_FILL",
+        "TIME"
+      ],
+      "edge_ids": [
+        "perf:BW_SATURATION->TIME",
+        "perf:KERNEL_FIXED_LATENCY->TIME",
+        "perf:PARTIAL_TILE_FIXUP->TIME",
+        "perf:PERSISTENT_TILE_OVERHEAD->TIME",
+        "perf:QUEUE_ATOMIC->TIME",
+        "perf:SK_SETUP_COST->TIME",
+        "perf:TAIL_WAVE_FILL->TIME"
+      ],
+      "sign": "conditional",
+      "magnitude": "retain log delta when supported, else zero",
+      "scope": "joint output after composition"
+    },
+    {
+      "op": "rewire_edge",
+      "term": "WG_SPAN_PENALTY",
+      "node_ids": [
+        "WG_SPAN_PENALTY",
+        "TIME"
+      ],
+      "edge_ids": [
+        "perf:WG_SPAN_PENALTY->TIME"
+      ],
+      "sign": "conditional",
+      "magnitude": "retain log delta when supported, else zero",
+      "scope": "single term"
+    }
+  ],
+  "regime": "fold, arm, term, rho_band",
+  "gate": "graph/codex/gates-training.csv:priced; missing key means cut",
+  "graph_path": "tools/graph_core_eval.py:term_deltas,learn_gates,predict_gated at peer_revision",
+  "predicted_delta": "graph/eval/predictions.csv:{axis}_gated_{arm}_pct at peer_revision",
+  "measured_delta": "graph/measurements.csv:meas_pct by mid at peer_revision",
+  "evidence": "graph/measurements.csv:source by mid at peer_revision",
+  "unit": "latency percent vs recorded base, negative faster",
+  "decisions": "graph/codex/gates-menus.csv:decision_line -> graph/codex/decisions.csv",
+  "scope": "audit of a retrospective peer diagnostic, not new observations or a dispatch rule"
+}

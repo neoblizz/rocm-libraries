@@ -1,0 +1,59 @@
+decision_line,family,context,model,core_fold,mids,choice,pattern,best,best_pattern,tie,predicted_pct,observed_pct,increment,predicted_increment_pct,observed_increment_pct,failed_null,offers,harms,opportunities,unique_best,priced_arm,priced_both,active_opportunities,active_hits
+102,stream,unsplit DP,gated,LOCO:streamk+ws,m5d5fc4378b,keep,,sk3,recover.cx.sk3.static-edit,True,0,0.0,identity,0.0,0.0,False,False,False,True,False,False,False,True,False
+103,stream,unsplit DP,gated,LOCO:streamk+ws,m879352cfbc,keep,,sk3,recover.cx.sk3.static-edit,True,0,0.0,identity,0.0,0.0,False,False,False,True,False,False,False,True,False
+104,stream,unsplit DP,gated,LOCO:streamk+ws,mc26c21c23e,keep,,keep,,True,0,0.0,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+105,stream,unsplit DP,gated,LOCO:streamk+ws,m28783bf4b5,keep,,sk3,recover.cx.sk3.static-edit,True,0,0.0,identity,0.0,0.0,False,False,False,True,False,False,False,True,False
+106,stream,unsplit DP,gated,LOCO:streamk+ws,m766cf14897,keep,,keep,,True,0,0.0,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+107,stream,unsplit DP,gated,LOCO:streamk+ws,m29b8705b87,keep,,keep,,True,0,0.0,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+108,stream,unsplit DP,gated,LOCO:streamk+ws,m4067567e90,keep,,sk3,recover.cx.sk3.static-edit,True,0,0.0,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+109,stream,unsplit DP,gated,LOCO:streamk+ws,m67d4e7bbca,keep,,sk3,recover.cx.sk3.static-edit,True,0,0.0,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+110,stream,unsplit DP,gated,LOCO:streamk+ws,meb624d6fc1,keep,,sk3,recover.cx.sk3.static-edit,True,0,0.0,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+111,stream,unsplit DP,gated,LOCO:streamk+ws,mf73a81507c,keep,,keep,,True,0,0.0,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+112,stream,unsplit DP,gated,LOCO:streamk+ws,mb3f8954f1c,keep,,sk3,recover.cx.sk3.static-edit,True,0,0.0,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+113,stream,auto/explicit GSU,gated,LOCO:streamk+ws,m2eae643d45,keep,,keep,,True,0,0.0,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+114,stream,auto/explicit GSU,gated,LOCO:streamk+ws,m88b5810394,keep,,keep,,True,0,0.0,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+115,stream,auto/explicit GSU,gated,LOCO:streamk+ws,m46b2966ba5,keep,,keep,,True,0,0.0,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+116,stream,auto/explicit GSU,gated,LOCO:streamk+ws,me6b0fa496b,keep,,keep,,True,0,0.0,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+117,stream,auto/explicit GSU,gated,LOCO:streamk+ws,m4b6f176912,keep,,keep,,True,0,0.0,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+118,stream,auto/explicit GSU,gated,LOCO:streamk+ws,mf5a5837101,keep,,sk3,recover.cx.sk3.auto-GSU,True,0,0.0,identity,0.0,0.0,False,False,False,True,False,False,False,True,False
+119,stream,auto/explicit GSU,gated,LOCO:streamk+ws,mff6e741a69,keep,,keep,,True,0,0.0,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+120,stream,auto/explicit GSU,gated,LOCO:streamk+ws,mf4412db62e,keep,,sk3,recover.cx.sk3.auto-GSU,True,0,0.0,identity,0.0,0.0,False,False,False,True,False,False,False,True,False
+121,stream,auto/explicit GSU,gated,LOCO:streamk+ws,m628ecee33f,keep,,keep,,True,0,0.0,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+122,stream,auto/explicit GSU,gated,LOCO:streamk+ws,mb24f8ddc0a,keep,,keep,,True,0,0.0,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+123,stream,auto/explicit GSU,gated,LOCO:streamk+ws,m5f2598e925,keep,,sk3,recover.cx.sk3.static-edit,True,0,0.0,identity,0.0,0.0,False,False,False,True,False,False,False,True,False
+124,stream,unsplit DP,gated,LOCO:streamk+ws,mbf3d98a30b,keep,,keep,,True,0,0.0,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+125,stream,unsplit DP,gated,LOCO:streamk+ws,m8d168e27ac,keep,,keep,,True,0,0.0,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+128,stream,unsplit DP,gated,LOCO:streamk+ws,me7f55df3bf,keep,,keep,,True,0,0.0,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+147,remap,prepacked,gated,LOCO:layout_remap,m20dc391d46;m474ffbb159;me2848f8224,panel,recover.cx.panel.panel,pitch,recover.cx.pitch.pitch,True,-0.71454307,-0.89492234,paired,-9.59189686,-24.68907062,False,True,False,True,False,False,False,True,False
+149,remap,prepacked,gated,LOCO:layout_remap,m3137f92e48;mab47f60260;mec2d46ab0b,panel,recover.cx.panel.panel,panel,recover.cx.panel.panel,True,-0.38752809,0.81204092,paired,-14.73613264,-30.76458469,False,True,False,True,False,False,False,True,False
+151,remap,prepacked,gated,LOCO:layout_remap,m2a31c2176f;m51874b2bf1;m75dc495e40,clamp,,pitch,recover.cx.pitch.pitch,True,-0.01292966,3.38842876,identity,0.0,0.0,False,False,False,True,False,False,False,True,False
+339,column,previously safe flip,gated,LOCO:column_mode,m333ba7a903;m7e0ebe7c96,column,recover.cx.column.previously-safe-flip,column,recover.cx.column.previously-safe-flip,False,-7.58651765,-37.098,paired,-7.58651765,-37.105,False,True,False,True,True,False,False,False,False
+341,column,axis repair,gated,LOCO:column_mode,m387156ec19;mc58fa823be,clamp,,clamp,,False,-1.42727605,-0.946,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+343,column,previously safe flip,gated,LOCO:column_mode,m2fa0a06b10;mcc7d740c3e,column,recover.cx.column.previously-safe-flip,column,recover.cx.column.previously-safe-flip,False,-24.4765283,-43.64,paired,-24.4765283,-45.359,False,True,False,True,True,False,False,False,False
+345,column,previously safe flip,gated,LOCO:column_mode,m416019382f;me278b3ee9e,clamp,,column,recover.cx.column.previously-safe-flip,False,0.0,-0.28,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+347,column,previously safe flip,gated,LOCO:column_mode,m26737d0047;m7fb35ae29e,column,recover.cx.column.previously-safe-flip,column,recover.cx.column.previously-safe-flip,False,-1.76947922,-1.872,paired,-1.76947922,-1.41,False,True,False,True,True,True,True,False,False
+349,column,axis repair,gated,LOCO:column_mode,m6360e4a338;ma2f81e9755,clamp,,column,recover.cx.column.axis-repair,True,0.0,12.394,identity,0.0,0.0,False,False,False,True,False,False,False,True,False
+351,column,axis repair,gated,LOCO:column_mode,m227f8e5fac;mbef8271bf1,clamp,,clamp,,True,0.0,6.315,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+353,column,previously safe flip,gated,LOCO:column_mode,m3b44b15223;m679dea8f01,column,recover.cx.column.previously-safe-flip,column,recover.cx.column.previously-safe-flip,False,-7.58651765,-9.961,paired,-7.58651765,-14.496,False,True,False,True,True,False,False,False,False
+355,column,axis repair,gated,LOCO:column_mode,mb801a990b0;meb7ffcdc17,clamp,,clamp,,False,-1.42727605,-0.916,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+357,column,previously safe flip,gated,LOCO:column_mode,m1d241414f8;m24fac6a3c7,column,recover.cx.column.previously-safe-flip,column,recover.cx.column.previously-safe-flip,False,-24.4765283,-22.106,paired,-24.4765283,-21.605,False,True,False,True,True,False,False,False,False
+359,column,previously safe flip,gated,LOCO:column_mode,m9e0a73689d;ma77670c403,column,recover.cx.column.previously-safe-flip,column,recover.cx.column.previously-safe-flip,False,-1.76947922,-2.225,paired,-1.76947922,-1.894,False,True,False,True,True,True,True,False,False
+361,column,mapping identity,gated,LOCO:column_mode,mc9a72d75c3;mf826f846c4,column,recover.cx.column.mapping-identity,column,recover.cx.column.mapping-identity,False,0.0,-0.109,paired,-11.9733156,-11.219,False,True,False,True,True,True,True,False,False
+363,column,mapping identity,gated,LOCO:column_mode,m24db491b0a;ma2ca0ed954,column,recover.cx.column.mapping-identity,column,recover.cx.column.mapping-identity,False,0.0,-0.526,paired,-4.12073564,-14.124,False,True,False,True,True,True,False,False,False
+365,column,previously safe flip,gated,LOCO:column_mode,m89a94bbed3;mb4668ac80a,column,recover.cx.column.previously-safe-flip,column,recover.cx.column.previously-safe-flip,False,-7.58651765,-36.917,paired,-7.58651765,-36.736,False,True,False,True,True,False,False,False,False
+367,column,mapping identity,gated,LOCO:column_mode,m2aef45712f;md1b6f69ca4,column,recover.cx.column.mapping-identity,column,recover.cx.column.mapping-identity,False,0.0,-0.001,paired,-17.25841654,-5.954,False,True,False,True,True,True,False,False,False
+369,column,mapping identity,gated,LOCO:column_mode,m83a5b851ef;m8a88a790ed,column,recover.cx.column.mapping-identity,column,recover.cx.column.mapping-identity,False,0.0,-0.042,paired,-8.85451083,-4.875,False,True,False,True,True,True,False,False,False
+371,column,axis repair,gated,LOCO:column_mode,m43f4921a11;mebc9ad09e5,clamp,,clamp,,False,-1.42727605,-0.674,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+373,column,mapping identity,gated,LOCO:column_mode,m3cbf15ebca;mf3ba4b29cb,column,recover.cx.column.mapping-identity,column,recover.cx.column.mapping-identity,False,0.0,0.449,paired,-19.9818749,-27.222,False,True,False,True,True,True,False,False,False
+375,column,previously safe flip,gated,LOCO:column_mode,m731ddb34b5;mf135292223,column,recover.cx.column.previously-safe-flip,column,recover.cx.column.previously-safe-flip,False,-24.4765283,-45.429,paired,-24.4765283,-46.538,False,True,False,True,True,False,False,False,False
+377,column,mapping identity,gated,LOCO:column_mode,m32a629b9f7;m66c6e57f96,clamp,,clamp,,False,-1.78672787,-0.192,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+379,column,previously safe flip,gated,LOCO:column_mode,m6beca96ef3;m72781754fa,clamp,,column,recover.cx.column.previously-safe-flip,False,0.0,-0.181,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+381,column,mapping identity,gated,LOCO:column_mode,m5c77996d6c;m631c923141,column,recover.cx.column.mapping-identity,clamp,,False,0.0,-0.281,paired,-1.04683473,1.299,False,True,True,False,False,False,False,False,False
+383,column,previously safe flip,gated,LOCO:column_mode,mb70f186be4;me57a28c265,column,recover.cx.column.previously-safe-flip,column,recover.cx.column.previously-safe-flip,False,-1.76947922,-1.287,paired,-1.76947922,-1.128,False,True,False,True,True,True,True,False,False
+385,remap,prepacked,gated,LOCO:layout_remap,m3a2dbe02cf;m67ef95db14;m6dbc2506b7,panel,recover.cx.panel.panel,strip,recover.cx.strip.strip,True,-0.71454307,-1.55512047,paired,-9.59189686,-24.36272271,False,True,False,True,False,False,False,True,False
+387,remap,prepacked,gated,LOCO:layout_remap,m662d32fb0d;m8e883cb925;ma08f0d6b73,panel,recover.cx.panel.panel,strip,recover.cx.strip.strip,True,-0.38752809,0.5833284,paired,-14.73613264,-32.17025796,False,True,False,True,False,False,False,True,False
+389,remap,prepacked,gated,LOCO:layout_remap,m060b4f65a5;m683d1dc78e;maae443d3b0,clamp,,strip,recover.cx.strip.strip,True,-0.01292966,5.83656938,identity,0.0,0.0,False,False,False,True,False,False,False,True,False
+469,stream,queue vs DP,gated,LOCO:streamk+ws,m0e6ae03eb4;ma296b9935e,keep,,queue,recover.cx.queue.queue,True,0,0.0,identity,0.0,0.0,False,False,False,True,False,False,False,True,False
+471,stream,queue vs DP,gated,LOCO:streamk+ws,m033e0f9117;m75bdf86288,keep,,keep,,True,0,0.0,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+473,stream,queue vs DP,gated,LOCO:streamk+ws,m858bd1c2ad;mac7af7e2ed,keep,,keep,,True,0,0.0,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+475,stream,queue vs DP,gated,LOCO:streamk+ws,m950b5b745d;mb10032c93b,keep,,keep,,True,0,0.0,identity,0.0,0.0,False,False,False,False,False,False,False,False,False

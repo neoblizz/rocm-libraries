@@ -1,0 +1,345 @@
+decision_line,case,context,choice,pattern,best,best_pattern,tie,predicted_pct,observed_pct,increment,predicted_increment_pct,observed_increment_pct,failed_null,offers,harms,opportunities,unique_best,priced_arm,priced_both,active_opportunities,active_hits
+2,column,mapping identity,clamp,,clamp,,False,-0.01513916,-6.74259223,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+4,column,axis repair,clamp,,map1,recover.cx.map1.axis-repair,False,-0.01513916,-6.74259223,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+6,column,mapping identity,clamp,,map0,recover.cx.map0.mapping-identity,True,0.0,2.36,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+8,column,axis repair,clamp,,map1,recover.cx.map1.axis-repair,True,0.0,2.36,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+10,column,mapping identity,clamp,,map0,recover.cx.map0.mapping-identity,False,-0.18313936,6.26593057,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+12,column,axis repair,clamp,,clamp,,False,-0.18313936,6.26593057,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+14,column,mapping identity,clamp,,map0,recover.cx.map0.mapping-identity,True,0.0,-0.60492703,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+16,column,axis repair,clamp,,map1,recover.cx.map1.axis-repair,True,0.0,-0.60492703,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+18,column,mapping identity,map0,recover.cx.map0.mapping-identity,map0,recover.cx.map0.mapping-identity,False,0.0,0.67713146,paired,-17.78066074,-25.65063912,False,True,False,True,True,True,False,False,False
+20,column,axis repair,clamp,,map1,recover.cx.map1.axis-repair,False,21.62588619,35.41089026,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+22,column,mapping identity,clamp,,map0,recover.cx.map0.mapping-identity,True,0.0,2.40141199,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+24,column,axis repair,clamp,,map1,recover.cx.map1.axis-repair,True,0.0,2.40141199,identity,0.0,0.0,False,False,False,True,False,False,False,True,False
+26,column,mapping identity,map0,recover.cx.map0.mapping-identity,map0,recover.cx.map0.mapping-identity,False,0.0,1.80201275,paired,-30.84767512,-31.43514479,False,True,False,True,True,False,False,False,False
+28,column,axis repair,clamp,,map1,recover.cx.map1.axis-repair,True,44.60829795,48.47550168,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+30,column,mapping identity,clamp,,map0,recover.cx.map0.mapping-identity,True,0.0,2.80954119,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+32,column,axis repair,clamp,,clamp,,True,0.0,2.80954119,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+34,column,mapping identity,map0,recover.cx.map0.mapping-identity,map0,recover.cx.map0.mapping-identity,False,0.0,-1.1998488,paired,-12.88085545,-28.55674361,False,True,False,True,True,False,False,False,False
+36,column,axis repair,clamp,,map1,recover.cx.map1.axis-repair,False,14.78533279,38.29178036,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+38,column,mapping identity,map0,recover.cx.map0.mapping-identity,map0,recover.cx.map0.mapping-identity,False,0.0,0.92701421,paired,-17.56068617,-14.57545878,False,True,False,True,True,True,False,False,False
+40,column,axis repair,clamp,,clamp,,False,21.30134926,18.14756364,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+42,column,mapping identity,clamp,,map0,recover.cx.map0.mapping-identity,True,0.0,1.68,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+44,column,axis repair,clamp,,clamp,,True,0.0,1.68,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+46,column,mapping identity,clamp,,map0,recover.cx.map0.mapping-identity,False,-0.71247989,63.3464946,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+48,column,axis repair,clamp,,clamp,,False,-0.71247989,63.3464946,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+50,column,mapping identity,clamp,,map0,recover.cx.map0.mapping-identity,True,0.0,3.53,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+52,column,axis repair,clamp,,clamp,,True,0.0,3.53,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+54,column,mapping identity,clamp,,map0,recover.cx.map0.mapping-identity,False,-0.02657714,18.08,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+56,column,axis repair,clamp,,map1,recover.cx.map1.axis-repair,True,-0.02657714,18.08,identity,0.0,0.0,False,False,False,True,False,False,False,True,False
+58,column,mapping identity,clamp,,map0,recover.cx.map0.mapping-identity,True,0.0,6.64,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+60,column,axis repair,clamp,,map1,recover.cx.map1.axis-repair,True,0.0,6.64,identity,0.0,0.0,False,False,False,True,False,False,False,True,False
+62,column,axis repair,clamp,,clamp,,True,0.0,2.69,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+64,column,mapping identity,clamp,,clamp,,True,0.0,2.69,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+66,column,previously safe flip,map0,recover.cx.map0.previously-safe-flip,map0,recover.cx.map0.previously-safe-flip,False,-30.60389334,-30.05505165,paired,-30.60389334,-30.91379775,False,True,False,True,True,True,True,False,False
+68,column,mapping identity,clamp,,map1,recover.cx.map1.mapping-identity,True,0.0,1.24300667,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+70,column,axis repair,clamp,,map0,recover.cx.map0.axis-repair,True,0.0,9.74823005,identity,0.0,0.0,False,False,False,True,False,False,False,True,False
+72,column,mapping identity,clamp,,map1,recover.cx.map1.mapping-identity,True,0.0,9.74823005,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+74,column,previously safe flip,map0,recover.cx.map0.previously-safe-flip,map0,recover.cx.map0.previously-safe-flip,False,-30.85495559,-19.9554767,paired,-30.85495559,-19.31467082,False,True,False,True,True,False,False,False,False
+76,column,mapping identity,clamp,,map1,recover.cx.map1.mapping-identity,True,0.0,-0.79420371,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+78,column,axis repair,clamp,,clamp,,True,0.0,-1.01429191,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+80,column,mapping identity,clamp,,clamp,,True,0.0,-1.01429191,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+82,column,previously safe flip,map0,recover.cx.map0.previously-safe-flip,map0,recover.cx.map0.previously-safe-flip,False,-30.77747585,-32.33785232,paired,-30.77747585,-31.20908915,False,True,False,True,True,False,False,False,False
+84,column,mapping identity,clamp,,map1,recover.cx.map1.mapping-identity,True,0.0,-1.64086092,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+86,column,axis repair,clamp,,clamp,,True,0.0,-2.7817656,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+88,column,mapping identity,clamp,,clamp,,True,0.0,-2.7817656,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+90,column,axis repair,clamp,,map0,recover.cx.map0.axis-repair,True,0.0,-1.45634571,identity,0.0,0.0,False,False,False,True,False,False,False,True,False
+92,column,mapping identity,clamp,,clamp,,True,0.0,-1.45634571,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+94,column,previously safe flip,map0,recover.cx.map0.previously-safe-flip,map0,recover.cx.map0.previously-safe-flip,False,-29.99899194,-7.51187536,paired,-29.99899194,-5.92914077,False,True,False,True,True,False,False,False,False
+96,column,mapping identity,clamp,,clamp,,True,0.0,-1.68249189,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+98,column,axis repair,clamp,,map0,recover.cx.map0.axis-repair,True,0.0,1.94340047,identity,0.0,0.0,False,False,False,True,False,False,False,True,False
+100,column,mapping identity,clamp,,map1,recover.cx.map1.mapping-identity,True,0.0,1.94340047,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+102,stream,unsplit DP,sk3,recover.cx.sk3.static-edit,sk3,recover.cx.sk3.static-edit,False,-89.35532234,-85.9,direct,-89.35532234,-85.9,False,True,False,True,True,False,False,True,False
+103,stream,unsplit DP,sk3,recover.cx.sk3.static-edit,sk3,recover.cx.sk3.static-edit,False,-56.59340659,-42.45,direct,-56.59340659,-42.45,False,True,False,True,True,False,False,True,False
+104,stream,unsplit DP,sk3,recover.cx.sk3.static-edit,keep,,False,-48.70466321,30.05,direct,-48.70466321,30.05,False,True,True,False,False,False,False,False,False
+105,stream,unsplit DP,sk3,recover.cx.sk3.static-edit,sk3,recover.cx.sk3.static-edit,False,-36.06557377,-26.33,direct,-36.06557377,-26.33,False,True,False,True,True,False,False,True,False
+106,stream,unsplit DP,sk3,recover.cx.sk3.static-edit,keep,,False,-46.91358025,4.62,direct,-46.91358025,4.62,False,True,True,False,False,False,False,False,False
+107,stream,unsplit DP,sk3,recover.cx.sk3.static-edit,keep,,False,-49.16573971,32.46,direct,-49.16573971,32.46,False,True,True,False,False,False,False,False,False
+108,stream,unsplit DP,keep,,sk3,recover.cx.sk3.static-edit,True,0,0.0,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+109,stream,unsplit DP,keep,,sk3,recover.cx.sk3.static-edit,True,0,0.0,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+110,stream,unsplit DP,keep,,sk3,recover.cx.sk3.static-edit,True,0,0.0,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+111,stream,unsplit DP,keep,,keep,,False,0,0.0,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+112,stream,unsplit DP,keep,,sk3,recover.cx.sk3.static-edit,True,0,0.0,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+113,stream,auto/explicit GSU,sk3,recover.cx.sk3.static-edit,keep,,False,-1.0,5.98,direct,-1.0,5.98,False,True,True,False,False,False,False,False,False
+114,stream,auto/explicit GSU,sk3,recover.cx.sk3.static-edit,keep,,False,-2.94117647,1.73,direct,-2.94117647,1.73,False,True,True,False,False,False,False,False,False
+115,stream,auto/explicit GSU,sk3,recover.cx.sk3.static-edit,keep,,False,-56.11510791,4.21,direct,-56.11510791,4.21,False,True,True,False,False,False,False,False,False
+116,stream,auto/explicit GSU,sk3,recover.cx.sk3.auto-GSU,keep,,False,-1.20863309,0.85,direct,-1.20863309,0.85,False,True,False,False,False,False,False,False,False
+117,stream,auto/explicit GSU,sk3,recover.cx.sk3.auto-GSU,keep,,False,-1.94174757,1.9,direct,-1.94174757,1.9,False,True,True,False,False,False,False,False,False
+118,stream,auto/explicit GSU,sk3,recover.cx.sk3.auto-GSU,sk3,recover.cx.sk3.auto-GSU,False,-3.63636364,-4.11,direct,-3.63636364,-4.11,False,True,False,True,True,True,True,True,True
+119,stream,auto/explicit GSU,keep,,keep,,False,0,0.0,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+120,stream,auto/explicit GSU,keep,,sk3,recover.cx.sk3.auto-GSU,False,0,0.0,identity,0.0,0.0,False,False,False,True,False,False,False,True,False
+121,stream,auto/explicit GSU,sk3,recover.cx.sk3.auto-GSU,keep,,False,-72.98156389,0.95,direct,-72.98156389,0.95,False,True,False,False,False,False,False,False,False
+122,stream,auto/explicit GSU,sk3,recover.cx.sk3.auto-GSU,keep,,False,-0.74906367,10.2,direct,-0.74906367,10.2,False,True,True,False,False,False,False,False,False
+123,stream,auto/explicit GSU,sk3,recover.cx.sk3.static-edit,sk3,recover.cx.sk3.static-edit,False,-19.80360065,-6.91,direct,-19.80360065,-6.91,False,True,False,True,True,False,False,True,False
+124,stream,unsplit DP,keep,,keep,,True,0,0.0,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+125,stream,unsplit DP,keep,,keep,,True,0,0.0,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+126,stream,unsplit DP,keep,,keep,,True,0,0.0,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+127,stream,unsplit DP,sk3,recover.cx.sk3.static-edit,sk3,recover.cx.sk3.static-edit,True,-71.31782946,-63.15,direct,-71.31782946,-63.15,False,True,False,True,False,False,False,True,False
+128,stream,unsplit DP,keep,,keep,,True,0,0.0,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+129,stream,auto/explicit GSU,sk3,recover.cx.sk3.static-edit,hybrid_static,recover.cx.hybrid_static.hybrid_static,True,-45.58823529,-37.82,direct,-45.58823529,-37.82,False,True,False,True,False,False,False,True,False
+130,stream,auto/explicit GSU,sk3,recover.cx.sk3.static-edit,sk3,recover.cx.sk3.static-edit,True,-45.58823529,-38.65,direct,-45.58823529,-38.65,False,True,False,True,False,False,False,True,False
+131,stream,auto/explicit GSU,keep,,keep,,False,0,0.0,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+132,stream,auto/explicit GSU,keep,,keep,,False,0,0.0,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+133,stream,auto/explicit GSU,keep,,keep,,True,0,0.0,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+134,stream,unsplit DP,keep,,keep,,True,0,0.0,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+135,stream,unsplit DP,keep,,keep,,True,0,0.0,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+136,stream,unsplit DP,keep,,keep,,True,0,0.0,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+137,stream,unsplit DP,keep,,sk3,recover.cx.sk3.static-edit,True,0,0.0,identity,0.0,0.0,False,False,False,True,False,False,False,True,False
+138,stream,unsplit DP,keep,,keep,,True,0,0.0,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+139,remap,prepacked,panel,recover.cx.panel.panel,panel,recover.cx.panel.panel,False,-0.61570404,-0.53069116,paired,-18.28688853,-30.57451355,False,True,False,True,True,True,False,True,False
+141,remap,prepacked,panel,recover.cx.panel.panel,panel,recover.cx.panel.panel,False,0.60190213,-1.19695425,paired,-30.4314458,-32.02871418,False,True,False,True,True,False,False,True,False
+143,remap,prepacked,clamp,,panel,recover.cx.panel.panel,False,0.0,2.36005439,identity,0.0,0.0,False,False,False,True,False,False,False,True,False
+145,remap,prepacked,panel,recover.cx.panel.panel,panel,recover.cx.panel.panel,False,-0.01482083,-0.35409166,paired,-17.57290436,-35.52698644,False,True,False,True,True,True,False,True,False
+147,remap,prepacked,panel,recover.cx.panel.panel,pitch,recover.cx.pitch.pitch,False,-0.61570404,-0.89492234,paired,-18.28688853,-24.68907062,False,True,False,True,False,False,False,True,False
+149,remap,prepacked,panel,recover.cx.panel.panel,panel,recover.cx.panel.panel,False,0.60190213,0.81204092,paired,-30.4314458,-30.76458469,False,True,False,True,True,True,True,True,True
+151,remap,prepacked,clamp,,pitch,recover.cx.pitch.pitch,False,0.0,3.38842876,identity,0.0,0.0,False,False,False,True,False,False,False,True,False
+153,remap,prepacked,panel,recover.cx.panel.panel,panel,recover.cx.panel.panel,False,-0.01482083,-7.44321326,paired,-17.57290436,-35.59649748,True,False,False,False,False,False,False,False,False
+155,remap,pack per call,pitch+withB,recover.cx.pitch+withB.pitch+withB,pitch+withB,recover.cx.pitch+withB.pitch+withB,False,5.35941905,1.24200707,paired,-13.3741818,-22.17761844,False,True,False,True,True,False,False,True,False
+157,remap,pack per call,clamp,,clamp,,False,21.62588619,30.46744947,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+159,remap,pack per call,pitch+withB,recover.cx.pitch+withB.pitch+withB,pitch+withB,recover.cx.pitch+withB.pitch+withB,False,2.35601731,6.03772596,paired,-29.21843438,-27.96091913,False,True,False,True,True,False,False,True,False
+161,remap,pack per call,clamp,,clamp,,False,44.60829795,47.25648471,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+163,remap,pack per call,clamp,,pitch+withB,recover.cx.pitch+withB.pitch+withB,False,0.0,3.60474747,identity,0.0,0.0,False,False,False,True,False,False,False,True,False
+165,remap,pack per call,clamp,,clamp,,False,0.0,3.60474747,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+167,remap,pack per call,pitch+withB,recover.cx.pitch+withB.pitch+withB,pitch+withB,recover.cx.pitch+withB.pitch+withB,False,5.93847031,0.83924915,paired,-12.66505199,-27.01810178,False,True,False,True,True,False,False,True,False
+169,remap,pack per call,clamp,,clamp,,False,21.30134926,36.50338935,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+171,policy,repeated clamp,clamp,,clamp,,True,42.23712474,11.88,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+172,policy,clamp bypass,clamp,,extent_rule,recover.cx.extent_rule.clamp-bypass,False,-0.00141666,15.838,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+173,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,0.0,-0.913,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+174,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,0.0,7.712,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+175,policy,repeated clamp,clamp,,clamp,,True,44.54492599,69.052,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+176,policy,repeated clamp,clamp,,clamp,,True,0.0,-1.694,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+177,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,-1.59547092,0.437,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+178,policy,clamp bypass,clamp,,extent_rule,recover.cx.extent_rule.clamp-bypass,False,-0.00992947,4.715,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+179,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,0.0,-0.075,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+180,policy,repeated clamp,clamp,,clamp,,True,0.0,-1.071,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+181,policy,repeated clamp,clamp,,clamp,,True,0.0,-0.237,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+182,policy,repeated clamp,clamp,,clamp,,True,0.0,-0.42,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+183,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,41.06735991,5.228,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+184,policy,clamp bypass,clamp,,extent_rule,recover.cx.extent_rule.clamp-bypass,False,-0.0001072,7.096,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+185,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,0.0,0.156,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+186,policy,repeated clamp,clamp,,clamp,,True,0.0,8.361,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+187,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,43.63898428,64.036,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+188,policy,repeated clamp,clamp,,clamp,,True,0.0,0.16,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+189,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,-0.27269186,0.97,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+190,policy,clamp bypass,clamp,,extent_rule,recover.cx.extent_rule.clamp-bypass,False,-0.01035641,22.221,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+191,policy,repeated clamp,clamp,,clamp,,True,0.0,-0.618,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+192,policy,repeated clamp,clamp,,clamp,,True,0.0,-0.087,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+193,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,-0.15167931,19.927,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+194,policy,repeated clamp,clamp,,clamp,,True,0.0,-0.507,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+195,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,20.39200092,8.281,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+196,policy,clamp bypass,clamp,,extent_rule,recover.cx.extent_rule.clamp-bypass,False,-0.00130955,9.311,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+197,policy,repeated clamp,clamp,,clamp,,True,0.0,-0.468,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+198,policy,repeated clamp,clamp,,clamp,,True,0.0,-0.505,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+199,policy,repeated clamp,clamp,,clamp,,True,0.0,0.159,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+200,policy,repeated clamp,clamp,,clamp,,True,0.0,-0.226,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+201,policy,repeated clamp,clamp,,clamp,,True,-1.21130552,-0.404,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+202,policy,clamp bypass,clamp,,clamp,,False,-0.03100045,-1.479,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+203,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,0.0,-0.108,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+204,policy,repeated clamp,clamp,,clamp,,True,0.0,-0.218,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+205,policy,repeated clamp,clamp,,clamp,,True,0.0,-0.072,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+206,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,0.0,0.036,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+207,policy,repeated clamp,clamp,,clamp,,True,-0.0093739,-1.551,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+208,policy,clamp bypass,clamp,,extent_rule,recover.cx.extent_rule.clamp-bypass,False,-2.125e-05,2.767,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+209,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,0.0,0.333,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+210,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,0.0,-0.019,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+211,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,0.0,-0.002,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+212,policy,repeated clamp,clamp,,clamp,,True,0.0,0.233,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+213,policy,repeated clamp,clamp,,clamp,,True,-0.18313936,7.376,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+214,policy,clamp bypass,clamp,,extent_rule,recover.cx.extent_rule.clamp-bypass,False,-0.0029448,6.705,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+215,policy,repeated clamp,clamp,,clamp,,True,0.0,-1.036,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+216,policy,repeated clamp,clamp,,clamp,,True,0.0,10.81,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+217,policy,repeated clamp,clamp,,clamp,,True,-0.02328184,1.644,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+218,policy,repeated clamp,clamp,,clamp,,True,0.0,0.054,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+219,policy,repeated clamp,clamp,,clamp,,True,21.62588619,32.762,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+220,policy,clamp bypass,extent_rule,recover.cx.extent_rule.clamp-bypass,extent_rule,recover.cx.extent_rule.clamp-bypass,False,0.0,-0.019,normalized,-32.09541623,-10.45381674,False,True,False,True,True,True,False,False,False
+221,policy,repeated clamp,clamp,,clamp,,True,0.0,-0.312,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+222,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,0.0,1.371,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+223,policy,repeated clamp,clamp,,clamp,,True,23.00818048,12.574,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+224,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,0.0,-0.227,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+225,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,44.60829795,47.503,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+226,policy,clamp bypass,extent_rule,recover.cx.extent_rule.clamp-bypass,extent_rule,recover.cx.extent_rule.clamp-bypass,False,0.0,0.029,normalized,-31.63784896,-21.96999836,False,True,False,True,True,True,False,False,False
+227,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,0.0,1.446,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+228,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,0.0,2.976,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+229,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,23.03870601,68.864,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+230,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,0.0,0.829,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+231,policy,repeated clamp,clamp,,clamp,,True,14.78533279,26.923,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+232,policy,clamp bypass,extent_rule,recover.cx.extent_rule.clamp-bypass,extent_rule,recover.cx.extent_rule.clamp-bypass,False,0.0,-0.036,normalized,-31.27572607,-50.76441152,False,True,False,True,True,True,False,False,False
+233,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,0.0,14.151,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+234,policy,repeated clamp,clamp,,clamp,,True,-5.83333333,91.24,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+235,policy,repeated clamp,clamp,,clamp,,True,41.27344254,114.82,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+236,policy,repeated clamp,clamp,,clamp,,True,0.0,7.61,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+237,policy,repeated clamp,clamp,,clamp,,True,21.30134926,51.679,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+238,policy,clamp bypass,extent_rule,recover.cx.extent_rule.clamp-bypass,extent_rule,recover.cx.extent_rule.clamp-bypass,False,0.0,0.098,normalized,-32.07523857,-30.0009091,False,True,False,True,True,True,False,False,False
+239,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,0.0,0.063,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+240,policy,repeated clamp,clamp,,clamp,,True,0.0,0.293,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+241,policy,repeated clamp,clamp,,clamp,,True,22.82579569,28.344,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+242,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,0.0,0.539,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+243,policy,repeated clamp,clamp,,clamp,,True,-0.71247989,66.648,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+244,policy,clamp bypass,clamp,,extent_rule,recover.cx.extent_rule.clamp-bypass,False,-0.08094738,2.989,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+245,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,0.0,-0.399,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+246,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,0.0,-0.772,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+247,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,-0.31798375,2.486,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+248,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,0.0,-0.13,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+249,policy,repeated clamp,clamp,,clamp,,True,-0.02657714,19.075,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+250,policy,clamp bypass,clamp,,extent_rule,recover.cx.extent_rule.clamp-bypass,False,-0.00071788,14.512,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+251,policy,repeated clamp,clamp,,clamp,,True,0.0,-0.287,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+252,policy,repeated clamp,clamp,,clamp,,True,0.0,4.738,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+253,policy,repeated clamp,clamp,,clamp,,True,-0.00678379,30.58,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+254,policy,repeated clamp,clamp,,clamp,,True,0.0,0.588,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+255,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,42.23712474,10.762,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+256,policy,clamp bypass,clamp,,extent_rule,recover.cx.extent_rule.clamp-bypass,False,-0.00141666,16.755,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+257,policy,repeated clamp,clamp,,clamp,,True,0.0,-1.295,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+258,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,0.0,7.014,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+259,policy,repeated clamp,clamp,,clamp,,True,44.54492599,62.7,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+260,policy,repeated clamp,clamp,,clamp,,True,0.0,-1.944,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+261,policy,repeated clamp,clamp,,clamp,,True,-1.59547092,0.114,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+262,policy,clamp bypass,clamp,,extent_rule,recover.cx.extent_rule.clamp-bypass,False,-0.00992947,5.588,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+263,policy,repeated clamp,clamp,,clamp,,True,0.0,-0.25,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+264,policy,repeated clamp,clamp,,clamp,,True,0.0,-2.123,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+265,policy,repeated clamp,clamp,,clamp,,True,0.0,0.001,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+266,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,0.0,-0.164,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+267,policy,repeated clamp,clamp,,clamp,,True,41.06735991,8.041,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+268,policy,clamp bypass,clamp,,extent_rule,recover.cx.extent_rule.clamp-bypass,False,-0.0001072,7.207,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+269,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,0.0,0.033,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+270,policy,repeated clamp,clamp,,clamp,,True,0.0,9.797,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+271,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,43.63898428,89.886,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+272,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,0.0,0.578,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+273,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,-0.27269186,10.752,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+274,policy,clamp bypass,clamp,,extent_rule,recover.cx.extent_rule.clamp-bypass,False,-0.01035641,27.899,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+275,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,0.0,-0.083,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+276,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,0.0,0.131,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+277,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,-0.15167931,26.536,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+278,policy,repeated clamp,clamp,,clamp,,True,0.0,-0.527,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+279,policy,repeated clamp,clamp,,clamp,,True,20.39200092,38.37,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+280,policy,clamp bypass,clamp,,extent_rule,recover.cx.extent_rule.clamp-bypass,False,-0.00130955,9.063,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+281,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,0.0,0.121,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+282,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,0.0,-0.163,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+283,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,0.0,1.781,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+284,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,0.0,-0.149,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+285,policy,repeated clamp,clamp,,clamp,,True,-1.21130552,-0.892,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+286,policy,clamp bypass,clamp,,clamp,,False,-0.03100045,-1.67,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+287,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,0.0,-0.205,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+288,policy,repeated clamp,clamp,,clamp,,True,0.0,-0.41,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+289,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,0.0,-0.11,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+290,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,0.0,0.0,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+291,policy,repeated clamp,clamp,,clamp,,True,-0.0093739,-1.371,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+292,policy,clamp bypass,clamp,,extent_rule,recover.cx.extent_rule.clamp-bypass,False,-2.125e-05,3.414,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+293,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,0.0,0.388,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+294,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,0.0,0.064,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+295,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,0.0,-0.039,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+296,policy,repeated clamp,clamp,,clamp,,True,0.0,0.005,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+297,policy,repeated clamp,clamp,,clamp,,True,42.23712474,11.2,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+298,policy,clamp bypass,clamp,,extent_rule,recover.cx.extent_rule.clamp-bypass,False,-0.00141666,16.885,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+299,policy,repeated clamp,clamp,,clamp,,True,0.0,-1.315,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+300,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,0.0,8.23,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+301,policy,repeated clamp,clamp,,clamp,,True,44.54492599,68.403,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+302,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,0.0,-1.509,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+303,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,-1.59547092,0.561,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+304,policy,clamp bypass,clamp,,extent_rule,recover.cx.extent_rule.clamp-bypass,False,-0.00992947,4.698,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+305,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,0.0,-0.184,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+306,policy,repeated clamp,clamp,,clamp,,True,0.0,-0.791,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+307,policy,repeated clamp,clamp,,clamp,,True,0.0,0.016,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+308,policy,repeated clamp,clamp,,clamp,,True,0.0,-0.138,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+309,policy,repeated clamp,clamp,,clamp,,True,41.06735991,6.751,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+310,policy,clamp bypass,clamp,,extent_rule,recover.cx.extent_rule.clamp-bypass,False,-0.0001072,5.892,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+311,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,0.0,0.269,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+312,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,0.0,8.739,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+313,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,43.63898428,67.458,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+314,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,0.0,0.538,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+315,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,-0.27269186,10.5,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+316,policy,clamp bypass,clamp,,extent_rule,recover.cx.extent_rule.clamp-bypass,False,-0.01035641,38.569,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+317,policy,repeated clamp,clamp,,clamp,,True,0.0,-1.572,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+318,policy,repeated clamp,clamp,,clamp,,True,0.0,-0.545,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+319,policy,repeated clamp,clamp,,clamp,,True,-0.15167931,25.455,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+320,policy,repeated clamp,clamp,,clamp,,True,0.0,-0.34,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+321,policy,repeated clamp,clamp,,clamp,,True,20.39200092,33.216,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+322,policy,clamp bypass,clamp,,extent_rule,recover.cx.extent_rule.clamp-bypass,False,-0.00130955,10.489,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+323,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,0.0,0.024,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+324,policy,repeated clamp,clamp,,clamp,,True,0.0,0.016,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+325,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,0.0,0.878,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+326,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,0.0,0.039,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+327,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,-1.21130552,-0.406,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+328,policy,clamp bypass,clamp,,clamp,,False,-0.03100045,-0.785,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+329,policy,repeated clamp,clamp,,clamp,,True,0.0,-0.382,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+330,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,0.0,-0.39,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+331,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,0.0,0.124,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+332,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,0.0,0.002,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+333,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,-0.0093739,-1.267,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+334,policy,clamp bypass,clamp,,extent_rule,recover.cx.extent_rule.clamp-bypass,False,-2.125e-05,2.512,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+335,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,0.0,0.147,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+336,policy,repeated clamp,clamp,,clamp,,True,0.0,-0.119,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+337,policy,repeated clamp,clamp,,clamp,,True,0.0,-0.079,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+338,policy,repeated clamp,clamp,,extent_rule,recover.cx.extent_rule.repeated-clamp,True,0.0,0.325,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+339,column,previously safe flip,clamp,,column,recover.cx.column.previously-safe-flip,False,0.0,-0.003,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+341,column,axis repair,clamp,,clamp,,True,0.0,-0.946,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+343,column,previously safe flip,column,recover.cx.column.previously-safe-flip,column,recover.cx.column.previously-safe-flip,False,-30.1164324,-43.64,paired,-30.1164324,-45.359,False,True,False,True,True,False,False,False,False
+345,column,previously safe flip,clamp,,column,recover.cx.column.previously-safe-flip,False,0.0,-0.28,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+347,column,previously safe flip,clamp,,column,recover.cx.column.previously-safe-flip,False,0.0,-0.52,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+349,column,axis repair,clamp,,column,recover.cx.column.axis-repair,True,0.0,12.394,identity,0.0,0.0,False,False,False,True,False,False,False,True,False
+351,column,axis repair,clamp,,clamp,,True,0.0,6.315,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+353,column,previously safe flip,clamp,,column,recover.cx.column.previously-safe-flip,False,0.0,0.212,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+355,column,axis repair,clamp,,clamp,,True,0.0,-0.916,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+357,column,previously safe flip,column,recover.cx.column.previously-safe-flip,column,recover.cx.column.previously-safe-flip,False,-30.1164324,-22.106,paired,-30.1164324,-21.605,False,True,False,True,True,False,False,False,False
+359,column,previously safe flip,clamp,,column,recover.cx.column.previously-safe-flip,False,0.0,-0.329,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+361,column,mapping identity,column,recover.cx.column.mapping-identity,column,recover.cx.column.mapping-identity,False,0.0,-0.109,paired,-29.69486681,-11.219,False,True,False,True,True,True,False,False,False
+363,column,mapping identity,clamp,,column,recover.cx.column.mapping-identity,False,-1.59547092,16.044,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+365,column,previously safe flip,clamp,,column,recover.cx.column.previously-safe-flip,False,0.0,0.02,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+367,column,mapping identity,column,recover.cx.column.mapping-identity,column,recover.cx.column.mapping-identity,False,0.0,-0.001,paired,-29.11187956,-5.954,False,True,False,True,True,True,False,False,False
+369,column,mapping identity,clamp,,column,recover.cx.column.mapping-identity,False,-0.27269186,5.719,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+371,column,axis repair,clamp,,clamp,,True,0.0,-0.674,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+373,column,mapping identity,column,recover.cx.column.mapping-identity,column,recover.cx.column.mapping-identity,False,0.0,0.449,paired,-16.93800316,-27.222,False,True,False,True,True,True,False,False,False
+375,column,previously safe flip,column,recover.cx.column.previously-safe-flip,column,recover.cx.column.previously-safe-flip,False,-30.1164324,-45.429,paired,-30.1164324,-46.538,False,True,False,True,True,False,False,False,False
+377,column,mapping identity,clamp,,clamp,,False,-1.21130552,-0.192,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+379,column,previously safe flip,clamp,,column,recover.cx.column.previously-safe-flip,False,0.0,-0.181,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+381,column,mapping identity,clamp,,clamp,,False,-0.0093739,-1.529,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+383,column,previously safe flip,clamp,,column,recover.cx.column.previously-safe-flip,False,0.0,-0.27,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+385,remap,prepacked,strip,recover.cx.strip.strip,strip,recover.cx.strip.strip,False,-2.16088787,-10.67069716,paired,-19.55732846,-31.19370129,False,True,False,True,True,False,False,True,False
+387,remap,prepacked,strip,recover.cx.strip.strip,strip,recover.cx.strip.strip,False,-3.11636995,0.30284418,paired,-33.00271739,-32.31999438,False,True,False,True,True,False,False,True,False
+389,remap,prepacked,strip,recover.cx.strip.strip,strip,recover.cx.strip.strip,False,-0.51682692,-0.78436409,paired,-0.51682692,-6.36230041,False,True,False,True,True,True,False,True,False
+391,remap,prepacked,strip,recover.cx.strip.strip,panel,recover.cx.panel.panel,False,-2.56656504,-9.75334674,paired,-19.67654478,-34.91400102,True,False,False,False,False,False,False,False,False
+393,remap,pack per call,clamp,,clamp,,False,21.62588619,29.84119058,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+395,remap,pack per call,clamp,,clamp,,False,44.60829795,49.10505023,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+397,remap,pack per call,clamp,,clamp,,False,0.0,6.35395178,identity,0.0,0.0,True,False,False,False,False,False,False,False,False
+399,remap,pack per call,clamp,,clamp,,False,21.30134926,34.70872878,identity,0.0,0.0,True,False,False,False,False,False,False,False,False
+401,column,mapping identity,clamp,,clamp,,False,-0.01513916,0.33823051,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+403,column,mapping identity,clamp,,column,recover.cx.column.mapping-identity,True,0.0,2.43238867,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+405,column,mapping identity,clamp,,column,recover.cx.column.mapping-identity,False,-0.18313936,11.07096091,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+407,column,mapping identity,clamp,,column,recover.cx.column.mapping-identity,True,0.0,4.59179119,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+409,column,mapping identity,column,recover.cx.column.mapping-identity,column,recover.cx.column.mapping-identity,False,0.0,-0.46784743,paired,-17.78066074,-27.43593347,False,True,False,True,True,True,False,False,False
+411,column,mapping identity,clamp,,column,recover.cx.column.mapping-identity,True,0.0,4.1765249,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+413,column,mapping identity,column,recover.cx.column.mapping-identity,column,recover.cx.column.mapping-identity,False,0.0,0.49518889,paired,-30.84767512,-32.35087413,False,True,False,True,True,True,False,False,False
+415,column,mapping identity,clamp,,column,recover.cx.column.mapping-identity,True,0.0,1.57876653,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+417,column,mapping identity,column,recover.cx.column.mapping-identity,column,recover.cx.column.mapping-identity,False,0.0,22.43807686,paired,-12.88085545,-43.3817398,False,True,False,True,True,False,False,False,False
+419,column,mapping identity,clamp,,column,recover.cx.column.mapping-identity,False,-5.83333333,82.28091952,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+421,column,mapping identity,column,recover.cx.column.mapping-identity,column,recover.cx.column.mapping-identity,False,0.0,-0.09916359,paired,-17.56068617,-22.05382731,False,True,False,True,True,True,False,False,False
+423,column,mapping identity,clamp,,column,recover.cx.column.mapping-identity,True,0.0,10.2305169,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+425,column,mapping identity,clamp,,column,recover.cx.column.mapping-identity,False,-0.71247989,62.84220228,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+427,column,mapping identity,clamp,,clamp,,True,0.0,-0.16945809,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+429,column,mapping identity,clamp,,column,recover.cx.column.mapping-identity,False,-0.02657714,17.67924161,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+431,column,mapping identity,clamp,,column,recover.cx.column.mapping-identity,True,0.0,6.22177371,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+433,column,mapping identity,column,recover.cx.column.mapping-identity,column,recover.cx.column.mapping-identity,False,0.0,1.93541867,paired,-12.88085545,-46.64002388,False,True,False,True,True,False,False,False,False
+435,column,mapping identity,clamp,,column,recover.cx.column.mapping-identity,False,-5.83333333,72.64014323,identity,0.0,0.0,False,False,False,True,False,False,False,False,False
+437,column,previously safe flip,column,recover.cx.column.previously-safe-flip,column,recover.cx.column.previously-safe-flip,False,-31.25535365,-33.10024073,paired,-31.25535365,-31.8388246,False,True,False,True,True,False,False,False,False
+439,column,axis repair,clamp,,clamp,,True,0.0,1.50200185,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+441,column,previously safe flip,column,recover.cx.column.previously-safe-flip,column,recover.cx.column.previously-safe-flip,False,-30.60389334,-37.13108736,paired,-30.60389334,-38.03752354,False,True,False,True,True,False,False,False,False
+443,column,axis repair,clamp,,clamp,,True,0.0,5.56017744,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+445,column,previously safe flip,column,recover.cx.column.previously-safe-flip,column,recover.cx.column.previously-safe-flip,False,-30.85495559,-40.85278206,paired,-30.85495559,-39.56625068,False,True,False,True,True,False,False,False,False
+447,column,axis repair,clamp,,column,recover.cx.column.axis-repair,True,0.0,1.18053238,identity,0.0,0.0,False,False,False,True,False,False,False,True,False
+449,column,previously safe flip,column,recover.cx.column.previously-safe-flip,column,recover.cx.column.previously-safe-flip,False,-30.77747585,-35.3332938,paired,-30.77747585,-35.9197295,False,True,False,True,True,False,False,False,False
+451,column,axis repair,clamp,,column,recover.cx.column.axis-repair,True,0.0,0.43477568,identity,0.0,0.0,False,False,False,True,False,False,False,True,False
+453,column,previously safe flip,column,recover.cx.column.previously-safe-flip,column,recover.cx.column.previously-safe-flip,False,-25.09546271,-16.24958462,paired,-25.09546271,-40.4236012,False,True,False,True,True,False,False,False,False
+455,column,axis repair,clamp,,column,recover.cx.column.axis-repair,True,0.0,-1.27959856,identity,0.0,0.0,False,False,False,True,False,False,False,True,False
+457,column,previously safe flip,column,recover.cx.column.previously-safe-flip,column,recover.cx.column.previously-safe-flip,False,-29.99899194,-17.67399719,paired,-29.99899194,-18.55799174,False,True,False,True,True,False,False,False,False
+459,column,axis repair,clamp,,clamp,,True,0.0,3.15118774,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+461,split,explicit split,b4c,recover.cx.b4c.b4c,b4c,recover.cx.b4c.b4c,False,18.12911696,11.56208108,paired,-2.87502056,-14.22237693,False,True,False,True,True,False,False,True,False
+463,split,explicit split,clamp,,b4,recover.cx.b4.b4,False,-0.71247989,69.23074033,identity,0.0,0.0,False,False,False,True,False,False,False,True,False
+465,split,explicit split,clamp,,b4,recover.cx.b4.b4,False,21.62588619,36.95987774,identity,0.0,0.0,False,False,False,True,False,False,False,True,False
+467,split,explicit split,clamp,,b4,recover.cx.b4.b4,False,-0.71247989,65.09167273,identity,0.0,0.0,False,False,False,True,False,False,False,True,False
+469,stream,queue vs DP,queue,recover.cx.queue.queue,queue,recover.cx.queue.queue,False,-50.0,-40.137134,direct,-50.0,-40.137134,False,True,False,True,True,False,False,True,False
+470,stream,steal vs queue,keep,,keep,,False,0,0.0,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+471,stream,queue vs DP,keep,,keep,,False,0,0.0,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+472,stream,steal vs queue,keep,,steal_increment,recover.cx.steal_increment.steal_increment,False,0,0.0,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+473,stream,queue vs DP,keep,,keep,,False,0,0.0,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+474,stream,steal vs queue,keep,,keep,,False,0,0.0,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+475,stream,queue vs DP,keep,,keep,,False,0,0.0,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
+476,stream,steal vs queue,keep,,keep,,False,0,0.0,identity,0.0,0.0,False,False,False,False,False,False,False,False,False
