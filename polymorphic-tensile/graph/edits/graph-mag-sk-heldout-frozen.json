@@ -1,0 +1,53 @@
+{
+ "schema": "polymorphic-tensile/graph-edit/1",
+ "session": "graph-mag",
+ "name": "graph-mag-sk-heldout",
+ "edit": "re-anchor(t_fixed_us, sk_fixed_us, sk_tile_us) on the disjoint MI300X Stream-K ID set",
+ "constants": {
+  "path": "graph/graph-mag-sk-constants.json",
+  "sha256": "cf5f85f61effa69fc6725d695ea938f6d15cc011f772ce6f8abf27db961aa05e",
+  "values": {
+   "t_fixed_us": 8.999999999999998,
+   "sk_fixed_us": 1.4252413504189574,
+   "sk_tile_us": -0.9064866270771218
+  }
+ },
+ "predictions": {
+  "path": "graph/eval/graph-mag-sk-predictions.csv",
+  "sha256": "afcad1f71a65b6fd055a8eaa8d8f4073d7f1e834b9944b4337a7cce0aa0d06d4",
+  "rows": 113,
+  "panels": {
+   "eval_gfx942": 36,
+   "eval_gfx950": 25,
+   "p3_heldout_gfx942": 52
+  }
+ },
+ "ws_probe_us": {
+  "primary": 0.4507390513589509,
+  "sensitivity_ws0": 0.0,
+  "note": "primary carries phase 1's ws_probe_us, fitted on the historical rows themselves: the mixed (stealing) rows are not fully held out under it; *_ws0 columns are the declared prior sensitivity; pure_sk rows do not use ws_probe_us"
+ },
+ "inputs": {
+  "measurements": {
+   "path": "graph/measurements.csv",
+   "sha256": "29ce0ee56410c112a1d93adf4d3224b53035b1907f555d8dc23c0f85ef82cb85"
+  },
+  "constants_v2": {
+   "path": "graph/constants-v2.json",
+   "sha256": "dc3b469b4916b78edb65e606aa04bde34e221b439a43405665e2d7bf4d89272e"
+  },
+  "graph_core": {
+   "path": "tools/graph_core.py",
+   "sha256": "61c1f1ba0f7abad7347a42c94328b5e57d371c35d326a90832730c0ceffcb8d9"
+  },
+  "graph_core_eval": {
+   "path": "tools/graph_core_eval.py",
+   "sha256": "dde2e42a9589e74076154561e8d60efbfa6b1ad0995bbaa5081f516a3d9cc808"
+  },
+  "this_tool": {
+   "path": "tools/graph_mag_sk.py",
+   "sha256": "6d2216e13042cac05176ec8d4bf147e5a8977f5537b92a24a6068ce0cda5ba4a"
+  }
+ },
+ "note": "frozen before score. The prices are computed from each row's structure, the constants above and the row's recorded base time (anchored arm) only. The file also copies each row's meas_pct and noise_pct from graph/measurements.csv for the scorer: those labels are read and written here, but not used for pricing."
+}
