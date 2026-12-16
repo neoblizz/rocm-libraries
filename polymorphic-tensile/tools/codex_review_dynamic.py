@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_dynamic.py TRUSTED_REV R22 RUN942V4/logs/cell11.log [--design] (synthetic only)."""
+"""Usage: codex_review_dynamic.py TRUSTED_REV R22 RUN942V4/logs/cell11.log [--design|--protocol] (synthetic only)."""
 
 import argparse
 from contextlib import redirect_stdout
@@ -27,6 +27,12 @@ FIELDS = {'selected': '16', 'final': '7', 'changedBy': 'workspaceDPFallback', 't
 OTHERS = ('requested', 'effective', 'conflict', 'summary-kernel', 'time-kernel', 'time-name', 'time-uid',
           'time-index', 'validate-kernel', 'validate-uid', 'time-summary', 'no-queue')
 DESIGNS = ('flat', 'linear', 'quadratic', 'shifted', 'outlier')
+REPLACEMENTS = {'tolerance': ('atol', '.055'), 'loose': ('rtol', '.5'), 'zero-tol': ('atol', '0'),
+                'bad-cpu': ('CPU-us', '-1'), 'cpu-units': ('CPU-Gflops', '1e-9'), 'stride': ('lda', '1'),
+                'swizzle': ('swizzle_a', '1'), 'rotating': ('rotating_buffer', '0'), 'timer': ('use_gpu_timer', '1'),
+                'bytes': ('hipblaslt-GB/s', '1e-9')}
+PROTOCOL = (*REPLACEMENTS, 'zero-uid', 'overflow-uid', 'collision', 'coherent-grid', 'inconsistent-slots',
+            'error-status', 'time-kernel', 'validate-uid')
 
 
 def scope(panel, rows, driver, reducer):
@@ -96,12 +102,17 @@ def run_case(root, panel, driver, reducer, blocks, pins, case):
     position = 0
     indices = {arm: 37 + pos for pos, arm in enumerate(ARMS)}
     identifiers = {arm: '0uR2vpeV1pA' + digit for arm, digit in zip(ARMS, 'pqrs', strict=True)}
+    if case in ('zero-uid', 'overflow-uid', 'collision'):
+        identifiers['sk4_ws'] = {'zero-uid': '0u0', 'overflow-uid': '0uzzzzzzzzzzz',
+                                 'collision': identifiers['sk4']}[case]
 
     def bench(command, env=None, timeout=900):
         nonlocal applied, position
         index = 37 if 'all' in command else int(command[command.index('--solution_index') + 1])
         require(37 <= index <= 40 and command[0] == 'mock', 'not a bound mock call')
         arm = ARMS[index - 37]
+        if arm == 'sk4_ws' and case in ('zero-uid', 'overflow-uid', 'collision'):
+            applied = True
         count = int(command[command.index('-i') + 1])
         stage = ('validate' if '--verify_strict' in command else 'summary' if env and 'TENSILE_DB' in env
                  else 'time' if count > 20 else 'bind')
@@ -149,7 +160,28 @@ def run_case(root, panel, driver, reducer, blocks, pins, case):
                                      'NA (work-queues not used)')
             elif case == 'summary-kernel':
                 error = error.replace(pins[arm]['symbol'], pins['sk4']['symbol'])
+            elif case == 'coherent-grid':
+                for key in ('selected', 'final'):
+                    error = set_field(error, key, 192)
+            elif case == 'inconsistent-slots':
+                for key, value in [('skSplit', 6), ('dynamicPartialsSlots', 48), ('totalItems', 48),
+                                   ('selected', 48), ('final', 48)]:
+                    error = set_field(error, key, value)
             applied = before != error
+        if arm == 'sk4_ws' and stage == 'validate' and not applied:
+            if case in REPLACEMENTS:
+                lines = result.splitlines()
+                header, = [pos for pos, line in enumerate(lines) if line.startswith('[0]:transA')]
+                fields = dict(zip(lines[header][4:].split(','), lines[header + 1].strip().split(','), strict=True))
+                key, value = REPLACEMENTS[case]
+                require(fields[key] != value, case)
+                fields[key] = value
+                lines[header + 1] = '    ' + ','.join(fields.values())
+                result = '\n'.join(lines) + '\n'
+                applied = True
+            elif case == 'error-status':
+                error = 'allclose check failed\n'
+                applied = True
         if arm == 'sk4_ws' and stage in ('time', 'validate') and case.startswith(stage + '-') and not applied:
             field = case.split('-')[1]
             if field == 'summary':
@@ -192,7 +224,9 @@ def main():
     parser.add_argument('revision')
     parser.add_argument('r22', type=Path)
     parser.add_argument('log', type=Path)
-    parser.add_argument('--design', action='store_true')
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument('--design', action='store_true')
+    modes.add_argument('--protocol', action='store_true')
     args = parser.parse_args()
     panel, report = args.r22 / 'panel', args.r22 / 'replay/report.csv'
     check_snapshot(panel, report)
@@ -212,7 +246,7 @@ def main():
             for case in DESIGNS:
                 run_case(root, panel, driver, reducer, blocks, pins, case)
             return 0
-        cases = [*FIELDS, *OTHERS]
+        cases = PROTOCOL if args.protocol else [*FIELDS, *OTHERS]
         failures = [case for case in cases if run_case(root, panel, driver, reducer, blocks, pins, case)]
         print('unsafe enables', len(failures), 'of', len(cases), failures)
         print('rejected', sorted(set(cases) - set(failures)))

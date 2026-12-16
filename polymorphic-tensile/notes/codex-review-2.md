@@ -1354,3 +1354,49 @@ git archive "$rev" "$tools" polymorphic-tensile/bench/remote polymorphic-tensile
 GIT_DIR=$(git rev-parse --absolute-git-dir) GIT_WORK_TREE="$PWD" \
   python3 -B -m pytest -q -p no:cacheprovider "$temp/$tools/test_fe_guard.py"
 ```
+
+## Round 30 — [feature-enable-p3] real fixture vs stronger controls, `468838684b5`
+
+Predeclared at `b9d1c495674`. **[R]** Independent replay of
+`tools/fixtures/fe3_cell11_gfx942.log` (first published in `648a11ba8f9`):
+
+```bash
+root="$HOME/pt-data/codex-review-2"
+polymorphic-tensile/tools/codex_review_fe3log.py "$root/r22" --revision 468838684b5
+polymorphic-tensile/tools/codex_review_dynamic.py 468838684b5 "$root/r22" \
+  "$HOME/pt-data/codex-review/r20/run942v4/logs/cell11.log" --protocol
+```
+
+**[R] Actual result, first command.** Nine results in order, 24–27 matching
+the respective solution names and independently generated symbols. UIDs
+`0uR2vpeV1pAp`, `0ubQaPrdij83`, `0ubQaPrfZ5jl`, `0ubQaPrfUU9S` repeat
+across summary/validation. The first also matches the shipped source. SK3
+uses parallel, 96/8 groups/tiles. Q and S both report dynamic tree, eight
+queues, eight tiles × 12 parts, 96 items and workers, 96 partial slots,
+393,216 bytes (384 KiB). All four validation rows: norm 0, atol and rtol
+1e−6. No proof of bitwise USO or a useful transfer. The fixture has no hot
+timing blocks. At this checkpoint there is no separate compiled gfx942
+snapshot or raw K-contrast evidence for the new cell 38 GPU report in
+`sessions/feature-enable-p3/STATUS.md`. The prior CPU findings stand.
+
+**[V/R] Units.** Each observed Gflops×µs implies 52,428,800 operations after
+multiplying by 1,000, including the four CPU references. Despite its label,
+`hipblaslt-GB/s` here is nominal **GiB/s**: multiplying by µs×2³⁰/10⁶
+recovers 13,159,424 bytes (A+B+D, beta zero), not physical bus traffic.
+`H/clients/common/include/testing_matmul.hpp:3278–3295`,
+`H/library/src/benchmark/hipblaslt_benchmark/benchmark_stats.hpp:rotating_block_bytes`,
+`H/clients/common/include/argument_model.hpp:124–146`.
+
+**[R/V] Synthetic only, second command exits 1.** A valid four-arm frame
+passes first. **14/18** additional controls still enable S: impossible
+tolerances .055/.5/0 (`H/clients/common/include/allclose.hpp:57–59,170–172`),
+negative CPU time, wrong CPU rate, lda=1, wrong swizzle, rotation or timer,
+positive nonsense GB/s, zero or out-of-range UID throughout discovery and
+calls, selected=final=192 for U=96 with no override, or a consistent 48
+items/slots but twice their required bytes. The four rejections are UID
+collision, error text, Q kernel on S timing and Q UID on S validation.
+`bench/remote/fe2_run.py:76–117,193–211,271–324,509–547` checks some local
+consistency but not all these constraints. In particular removing `--swizzleA`
+from **38** does not change `problem_from_args` at all. Confirm the actual
+`swizzle_a` column before attributing its pass to the layout repair. These
+mock weaknesses do **not** invalidate the actual 11 fixture.

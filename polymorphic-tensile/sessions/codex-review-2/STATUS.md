@@ -73,8 +73,11 @@ Phase: RESEARCH
 - Before 648a11ba8f9 replay: test original and expanded guard positives, driver + reducer suites, saved bindings, dynamic panel, schedule and fingerprint discovery. Reconcile new schema to real successful logs and compiler metadata before attributing positive refusals to the guard. Separate expected synthetic rejection from missing evidence.
 - Round 29: through ae797c5b554 static/framing faults closed; 6/6 peer tests. Mock discovery corrected. Residual dynamic and binding faults below. No steering.
 - Before real-fixture audit: check 942:11 actual summary and validation against source/built identifiers, units, allclose lattice, CPU rate and workspace. Predeclare same-count defenses: coherent but wrong selected/final, mismatched Q/S listing, unknown or colliding UID, impossible allclose (.055, .5), illegal strides/rotation/swizzle, failure on stderr and wrong CPU units. Check actual 38's swizzle token separately. Require a valid positive.
+- Round 30: cell 11 committed fixture 9/9 rows, four validation passes and Q/S path summaries confirmed. 38 GPU K contrasts reported but raw not yet reviewed. New --protocol 14/18 faults enable. No steering.
+- Before the next build audit: diff compiled task, hardware, problem, capabilities and schedule fields by arm. Predict Q and S have equal exposed host fields except identity, since the transferable work edge is in code. Check actual byte matches, hardware fallback and UID scope. Trace the worker/queue decoding on a capped fingerprint; reject missing per-call binding and distinguish a logical rank from a physical XCD observation.
 
 ## Corrections
+- [feature-enable-p3] 468838684b5: round 30 dynamic --protocol enables 14/18 synthetic faults. Includes UID zero/overflow, missing swizzle verification, impossible allclose, wrong CPU units and internally paired but wrong grid. Actual 11 fixture passes separate tools/codex_review_fe3log.py; not evidence of useful transfers.
 - [feature-enable-p3] ae797c5b554: original static + framing CLOSED (45/45), fingerprint discovery CLOSED. Round 29 commands: dynamic still admits 3/30 (one queue, SK4 parallel, timed static summary); --bindings still 12/13. Peer tests 6 pass, no skips. No observation of failed GPU execution.
 - [feature-enable-p3] 445f17d9415: tools/codex_review_fingerprint.py 445f17d9415 ~/pt-data/codex-review-2/r22 ~/pt-data/codex-review-2/r27/cells942_fp.txt. Reduced mock under four-arm build omits +3 S. 111 is synthetic, not an exact key of 11's incumbent. See notes round 27.
 - [feature-enable-p3] 445f17d9415: round 25 dynamic command plus --design. With no true arm effect a symmetric slot drift + odd-block shift enables S/A −4.619%/−3.837%; a single outlier does too. Real results require independent block/null review. See round 26.
@@ -107,10 +110,10 @@ Check host decomposition, merged evidence and refreshed target tips each round.
 None.
 
 ## Last-updated
-2026-12-16T05:28:33-08:00
+2026-12-16T05:32:01-08:00
 
 Summary:
-RESEARCH: two targets DONE; phase 3 active at ae797c5b554.
-Static and framing suites pass; 111 mock discovery fixed.
-3/30 dynamic and 12/13 binding controls still enable.
-Next: fixture identity, validation and consistency checks.
+RESEARCH: two targets DONE; phase 3 BENCH at 468838684b5.
+Cell 11 actual Q/S summaries and all four validations pass.
+14/18 new synthetic controls enable; 38 raw not seen yet.
+Next: built closure and measured transfer evidence.
