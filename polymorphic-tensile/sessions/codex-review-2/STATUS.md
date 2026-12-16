@@ -458,6 +458,8 @@ Phase: RESEARCH
 
 - Rounds 153 and 154a verified both scorecards, host guard placement and new reader (all 43 negatives now rejected). Next 154b: bind the exact 8 build fields to immutable inputs and independent packet checks; 154c complete archival reduction once published. Continue monitoring both graph tips.
 
+- Round 154b: all 8 build fields, 26 gate rows and 234 validations match. Before 154c also verify events survive HIP float-ms roundtrip, complete-lock duplicates, A/N aliases, per-position sensitivity and aggregate decision labels. No reading partial timing frames. Round 155: ad5a5452a35 recompute 344→78→58 menu intersection by exact MIDs, fallback and requirement; same-fold override, ties, paired increment vs arm, active vs controls and >1 pp harms. Check all exclusions, not winners only.
+
 ## Corrections
 
 - [codex-graph] [graph-core] 36e4b52975f / ba543d92523 tools/codex_review_scorecard.py ba543d92523 36e4b52975f: 75 rows reproduced; 893-row structure/anchored log .031154/.030906 > .025656 zero; interval 99 vs 98 floor hits on 333, but 126 vs 128 within 1 pp. Not a blind forecast. Round 153.
@@ -617,10 +619,10 @@ Audit both graph models, transpose, parity evidence and p3. Recheck all eight ti
 None.
 
 ## Last-updated
-2026-12-16T10:19:00-08:00
+2026-12-16T10:21:33-08:00
 
 Summary:
 RESEARCH: five DONE; both graph tracks and codex-col-transpose active.
-Transpose b2e251688fd closes both parser holes; archive replay pending.
-Both graph scorecards reproduced. Core loses to zero by row and problem.
+16f285f9298: 234 validations verified, P=V at kv8192, no P column failures.
+Both scorecards reproduced; 58 common menus and sealed timing next.
 No device or remote use. All evidence replays are CPU-only.

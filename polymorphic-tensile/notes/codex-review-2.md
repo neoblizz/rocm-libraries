@@ -5675,3 +5675,26 @@ two gate inputs stay 0 and 32. `d02580920be:projects/hipblaslt/tensilelite/tests
 checks the two target words and the fallbacks. The client times direct
 packets, not host dispatch (`b2e251688fd:tools/col_transpose/client.cpp:Dispatch::launch,replay`).
 Only T uses the private image; E and P retain A. No timing inferred here.
+
+## Round 154b — [codex-col-transpose] 2026-12-16 10:21 PST: observed gates
+
+**[R]** `tools/codex_review_transpose_log.py 16f285f9298
+~/pt-data/codex-review-2/r57/square --local ~/pt-data/codex-col-transpose`
+read just the committed gates and sealed inputs, not live timing logs.
+All eight `b2e251688fd:data/codex_col_transpose_build.json` fields match,
+including both hosts, client, probe source prefix, front end, and image
+tree against the original square manifest. The local build hashes match
+the *declared* commit binding, not a proof of a reproducible compiler.
+
+**[M/R]** `16f285f9298:data/codex_col_transpose_gates.csv:2` and raw gate
+commitments: 26 rows and 234 direct validation records. Parsed with the
+hardened reader, then independently computed expected 208-byte normalized
+packets, symbol, image and integer reference digest. A/N and E/T digests
+also agree with the corresponding old square controls on every fill
+(`tools/codex_review_transpose_log.py:packet,gate`). Native bad counts
+427840, 431104, 436160, 30720, 137472; first 64 on FP8, 128 on half.
+All **column-mode** trials pass the replicated-column check. Hot 10132
+→ scoped 365, UID 366143595750346751: P `01200001/08010001` = V in
+output, differs from E on both non-exact fills. Other cells P=E in output
+and packet. A repeatable violation of column equivalence does **not**
+demonstrate run-to-run instability. No timing or across-shape claim.
