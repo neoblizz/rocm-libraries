@@ -109,6 +109,26 @@ mfae6af1de8,streamk,p3_sk3,held-out only (orchestrator 2026-12-16 07:53): never 
 mdaa6672c7e,streamk,p3_sk4,held-out only (orchestrator 2026-12-16 07:53): never calibrate; scored against graph/edits/graph-core-p3-frozen.json in graph/eval/p3_heldout.json,data/feature_enable_p3_measured_gfx950.csv:30; data/feature_enable_p3_frozen_gfx950.csv:11
 m23e54cd0f8,streamk,p3_sk4_ws,held-out only (orchestrator 2026-12-16 07:53): never calibrate; scored against graph/edits/graph-core-p3-frozen.json in graph/eval/p3_heldout.json,data/feature_enable_p3_measured_gfx950.csv:31; data/feature_enable_p3_frozen_gfx950.csv:11
 m7176def55c,work_stealing,p3_SQ,held-out only (orchestrator 2026-12-16 07:53): never calibrate; scored against graph/edits/graph-core-p3-frozen.json in graph/eval/p3_heldout.json,data/feature_enable_p3_measured_gfx950.csv:30 (Q); data/feature_enable_p3_measured_gfx950.csv:31 (S); data/feature_enable_p3_frozen_gfx950.csv:11
+m23298ba0c4,su_removal,v1_su0,singleton arm after the cv>20% filter (no replicate),"bench/gfx1201/results/graph_edit_v1_gfx1201.csv:12-13,39,60,87"
+mdce0466c08,su_removal,fairpair_lib,singleton arm after the cv>20% filter (no replicate),"bench/gfx1201/results/fairpair_llm_gfx1201.csv:94-95,188,375"
+m8542a3bac0,su_removal,fairpair_lib,singleton arm after the cv>20% filter (no replicate),"bench/gfx1201/results/fairpair_llm_gfx1201.csv:78,204-205,358"
+m4c360ba7de,su_removal,fairpair_lib,singleton arm after the cv>20% filter (no replicate),"bench/gfx1201/results/fairpair_llm_gfx1201.csv:46-47,237,326"
+m7ac49076aa,su_removal,fairpair_lib,singleton arm after the cv>20% filter (no replicate),"bench/gfx1201/results/fairpair_llm_gfx1201.csv:256,306"
+m987263f0a3,su_removal,fairpair_lib,singleton arm after the cv>20% filter (no replicate),"bench/gfx1201/results/fairpair_llm_gfx1201.csv:8,275,288-289"
+m6bb9de8f2b,su_removal,fairpair_lib,singleton arm after the cv>20% filter (no replicate),"bench/gfx1201/results/fairpair_llm_gfx1201.csv:17,266-267,297"
+mc08b45568f,su_removal,fairpair_lib,singleton arm after the cv>20% filter (no replicate),"bench/gfx1201/results/fairpair_llm_gfx1201.csv:120,163,400-401"
+m112b84bcdc,su_removal,fairpair_lib,singleton arm after the cv>20% filter (no replicate),"bench/gfx1201/results/fairpair_llm_gfx1201.csv:118-119,165,398"
+m715cbe0f49,su_removal,fairpair_env,singleton arm after the cv>20% filter (no replicate),"bench/gfx1201/results/fairpair_llm_envctl_gfx1201.csv:85,198-199,365"
+mc33d54451f,su_removal,fairpair_env,singleton arm after the cv>20% filter (no replicate),"bench/gfx1201/results/fairpair_llm_envctl_gfx1201.csv:93,190-191,373"
+m5c975430f8,su_removal,fairpair_env,singleton arm after the cv>20% filter (no replicate),"bench/gfx1201/results/fairpair_llm_envctl_gfx1201.csv:70,212-213,350"
+ma98162e72b,su_removal,fairpair_env,singleton arm after the cv>20% filter (no replicate),"bench/gfx1201/results/fairpair_llm_envctl_gfx1201.csv:53,230-231,333"
+mb158f74427,su_removal,fairpair_env,singleton arm after the cv>20% filter (no replicate),"bench/gfx1201/results/fairpair_llm_envctl_gfx1201.csv:272,290-291"
+m9bf821b5f4,su_removal,fairpair_env,singleton arm after the cv>20% filter (no replicate),"bench/gfx1201/results/fairpair_llm_envctl_gfx1201.csv:108,174-175,388"
+m1cbfcd997e,su_removal,fairpair_env,singleton arm after the cv>20% filter (no replicate),"bench/gfx1201/results/fairpair_llm_envctl_gfx1201.csv:106,176-177,386"
+m35c7f18c7e,su_removal,fairpair_env,singleton arm after the cv>20% filter (no replicate),"bench/gfx1201/results/fairpair_llm_envctl_gfx1201.csv:105,178-179"
+m3d83280fbc,su_removal,fairpair_env,singleton arm after the cv>20% filter (no replicate),bench/gfx1201/results/fairpair_llm_envctl_gfx1201.csv:180-181
+m696f417bdc,su_removal,fairpair_env,singleton arm after the cv>20% filter (no replicate),"bench/gfx1201/results/fairpair_llm_envctl_gfx1201.csv:110,172-173,390"
+m9edb770691,su_removal,fairpair_env,singleton arm after the cv>20% filter (no replicate),"bench/gfx1201/results/fairpair_llm_envctl_gfx1201.csv:123,160-161,403"
 mccdbe0a8cf,col_stagger_cap,ucp_E1_identity,replicate of the COL arm: identical launch word (E1 did not fire),origin/pt/uso-col-parity@dd1c03e7ec3:polymorphic-tensile/data/uso_col_parity_inproc_summary_gfx1201.csv:5
 mc8b0c51a6b,col_stagger_cap,ucp_E1_identity,replicate of the COL arm: identical launch word (E1 did not fire),origin/pt/uso-col-parity@dd1c03e7ec3:polymorphic-tensile/data/uso_col_parity_inproc_summary_gfx1201.csv:6
 ma41a6866e7,col_stagger_cap,ucp_E1_identity,replicate of the COL arm: identical launch word (E1 did not fire),origin/pt/uso-col-parity@dd1c03e7ec3:polymorphic-tensile/data/uso_col_parity_inproc_summary_gfx1201.csv:7

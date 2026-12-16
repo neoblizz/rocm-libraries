@@ -21,6 +21,7 @@ Research notes, parameter surveys, and experiment logs for polymorphic-tensile.
 | [param-graph.md](param-graph.md) | Tuning-parameter graph v1. |
 | [batch-invariance.md](batch-invariance.md) | Reference only: across-M invariance study (out of scope). |
 | [feature-enable.md](feature-enable.md) | A reusable procedure for enabling a new feature across a mature shipped library *on its incumbent tuned kernels*, with Stream-K on gfx942/gfx950 as the worked case: forced closure derived by diffing, CPU codegen validity over 34 incumbents, whole-library stratification of 38.5 M size entries into inert and candidate classes, two-ended delta bounds, and a 45-cell guarded-check set. Phase 1 (CPU only). |
+| [graph-core.md](graph-core.md) | The graph of optimizations (graph-v2): schema, edit algebra (forced closure, duty-filtered compensation, pattern lookup), 1026 ingested measured edits, few-constant calibration with identification, LOCO/LOSO held-out results, success menus and held-out proposals, the P3 transfer, model limits (cap path, structural zeros), recovery patterns with the handoff inventory, and the path to gfx1260. |
 
 Committed data artifacts live in [../data/](../data/) — currently the generated gfx1201 StaggerU
 benchmark set.

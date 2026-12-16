@@ -3,24 +3,24 @@
  "generated_by": "tools/graph_core_eval.py (in-sample fit on every usable row, anchored arm; held-out folds refit without their test rows)",
  "tau": 0.01,
  "loss": "soft_l1 on (pred-meas)/sqrt(noise^2+tau^2), log time ratio",
- "n_fit": 875,
+ "n_fit": 855,
  "structure_only_constants": {
-  "kappa_camp": 0.3238182505975626,
-  "rho0": 1.4196368552883865,
-  "I0": 8191.999992949053,
-  "kappa_reuse": 0.015034371713514386,
-  "kappa_local": 4.063289417745063e-21,
-  "launch_us": 2.704786926183565e-11,
-  "split_wg_cost": 0.03675700879508715,
-  "sk_fixed_us": 0.5563536661374597,
-  "t_fixed_us": 1.1081015961295162,
-  "sk_tile_us": -0.9999999993955014,
-  "ws_probe_us": 0.018494751723954674,
-  "pow2_alias": 0.00474436694361953
+  "kappa_camp": 0.32455817355662775,
+  "rho0": 1.4093069358246648,
+  "I0": 8191.999999989008,
+  "kappa_reuse": 0.014780119031108683,
+  "kappa_local": 3.3959118332701794e-28,
+  "launch_us": 1.685442132596705e-16,
+  "split_wg_cost": 0.03669121394450956,
+  "sk_fixed_us": 0.5563536600214116,
+  "t_fixed_us": 1.1081016075879844,
+  "sk_tile_us": -0.9999999999999999,
+  "ws_probe_us": 0.018494753624305187,
+  "pow2_alias": 0.004646564122823921
  },
  "constants": {
   "kappa_camp": {
-   "value": 0.32382538131825633,
+   "value": 0.32456570691962716,
    "fitted": true,
    "informed_by_families": [
     "col_stagger_cap",
@@ -36,7 +36,7 @@
    ],
    "at_bound": false,
    "identification": {
-    "rows": 571,
+    "rows": 553,
     "problems": 108,
     "sources": 23,
     "families": [
@@ -49,10 +49,11 @@
    },
    "unit": "fractional slowdown",
    "meaning": "max time inflation from channel camping (D=1, fully memory-bound, phase-locked)",
-   "provenance": "prior: order of magnitude of the su0 cost at decode tokens (notes/su0-retune.md Task 4b)"
+   "provenance": "HISTORICAL prior, not hardware-only: its order of magnitude is the su0 cost at decode tokens measured in this same campaign (notes/su0-retune.md Task 4b; codex-review-2 08:57)",
+   "prior_kind": "historical"
   },
   "rho0": {
-   "value": 1.4196277420481447,
+   "value": 1.4093003973686042,
    "fitted": true,
    "informed_by_families": [
     "col_stagger_cap",
@@ -67,8 +68,8 @@
    ],
    "at_bound": false,
    "identification": {
-    "rows": 580,
-    "problems": 137,
+    "rows": 566,
+    "problems": 138,
     "sources": 23,
     "families": [
      "col_stagger_cap",
@@ -81,10 +82,11 @@
    },
    "unit": "T_mem/T_comp",
    "meaning": "roofline knee: camping inflates T_mem only, r = rho/rho0 = achieved T_mem/T_comp (rho from public peaks)",
-   "provenance": "prior: roofline knee (rho=1) scaled by the peak-vs-achieved gap"
+   "provenance": "prior: roofline knee (rho=1) scaled by the peak-vs-achieved gap",
+   "prior_kind": "hardware (public peaks)"
   },
   "I0": {
-   "value": 8191.999997792789,
+   "value": 8191.999999976973,
    "fitted": true,
    "informed_by_families": [
     "col_stagger_cap",
@@ -99,7 +101,7 @@
    ],
    "at_bound": true,
    "identification": {
-    "rows": 403,
+    "rows": 389,
     "problems": 64,
     "sources": 21,
     "families": [
@@ -112,10 +114,11 @@
    },
    "unit": "mainloop iterations",
    "meaning": "phase-lock decay: sigma(I)=I0/(I0+I) is the fraction of the loop in which workgroups launched together stay K-aligned",
-   "provenance": "prior: one DepthU-64 sweep of K=4096"
+   "provenance": "HISTORICAL prior: one DepthU-64 sweep of K=4096 from the su0 campaign",
+   "prior_kind": "historical"
   },
   "kappa_reuse": {
-   "value": 0.015036308496470717,
+   "value": 0.014782034319607895,
    "fitted": true,
    "informed_by_families": [
     "col_stagger_cap",
@@ -128,7 +131,7 @@
    ],
    "at_bound": false,
    "identification": {
-    "rows": 574,
+    "rows": 559,
     "problems": 152,
     "sources": 22,
     "families": [
@@ -145,7 +148,7 @@
    "provenance": "untrained prior 0"
   },
   "kappa_local": {
-   "value": 6.30231392738231e-24,
+   "value": 7.63873112076927e-27,
    "fitted": true,
    "informed_by_families": [
     "layout_remap"
@@ -169,7 +172,7 @@
    "provenance": "prior: 0 (identifiable only from layout edits)"
   },
   "launch_us": {
-   "value": 9.49689255822848e-13,
+   "value": 1.7541253247560621e-16,
    "fitted": true,
    "informed_by_families": [
     "option_b"
@@ -204,7 +207,7 @@
    "provenance": "prior: 1 (pure bytes)"
   },
   "split_wg_cost": {
-   "value": 0.03267965052154676,
+   "value": 0.03261650097387289,
    "fitted": true,
    "informed_by_families": [
     "option_b"
@@ -228,7 +231,7 @@
    "provenance": "prior: 0"
   },
   "sk_fixed_us": {
-   "value": -0.38063449583101117,
+   "value": -0.38063396870886645,
    "fitted": true,
    "informed_by_families": [
     "streamk+ws"
@@ -252,7 +255,7 @@
    "provenance": "prior: 0"
   },
   "t_fixed_us": {
-   "value": 8.16993619352615,
+   "value": 8.169936153901281,
    "fitted": true,
    "informed_by_families": [
     "streamk+ws"
@@ -276,7 +279,7 @@
    "provenance": "untrained prior 0.  NOT the 5.5/5.6 us single-tile kernels of notes/feature-enable.md 11.4: those are Stream-K P2 cells and would leak into the held-out Stream-K fold (Codex 07:28)"
   },
   "sk_tile_us": {
-   "value": 0.42255327161636275,
+   "value": 0.42255271388892884,
    "fitted": true,
    "informed_by_families": [
     "streamk+ws"
@@ -300,7 +303,7 @@
    "provenance": "untrained prior 0"
   },
   "ws_probe_us": {
-   "value": 0.45073903662362963,
+   "value": 0.45073908719683187,
    "fitted": true,
    "informed_by_families": [
     "streamk+ws"
@@ -324,7 +327,7 @@
    "provenance": "untrained prior 0"
   },
   "pow2_alias": {
-   "value": 0.004744372829730221,
+   "value": 0.004646569724205383,
    "fitted": true,
    "informed_by_families": [
     "stride_shift",
@@ -336,7 +339,7 @@
    ],
    "at_bound": false,
    "identification": {
-    "rows": 44,
+    "rows": 42,
     "problems": 8,
     "sources": 6,
     "families": [

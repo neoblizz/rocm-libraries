@@ -63,9 +63,50 @@ def P(rel):
     return os.path.join(PT, rel)
 
 
+SOURCES = {}            # source key -> {"sha256", "bytes"}: every byte the ingest read
+MANIFEST = os.path.join(gc.GRAPH_DIR, "measurements.sources.json")
+
+
+def _pin(key, data):
+    """Record the exact bytes of a source (codex-review-2 08:42: bind the evidence)."""
+    b = data if isinstance(data, bytes) else data.encode()
+    SOURCES[key] = {"sha256": hashlib.sha256(b).hexdigest(), "bytes": len(b)}
+    return data
+
+
+def read_text(rel):
+    with open(P(rel), "rb") as f:
+        return _pin(rel, f.read()).decode()
+
+
 def read(rel):
-    with open(P(rel)) as f:
-        return list(csv.DictReader(f))
+    return list(csv.DictReader(read_text(rel).splitlines()))
+
+
+def verify_sources(repin=False, partial=False):
+    """Fail closed when a source's bytes differ from the pinned manifest (unless --repin).
+    A partial run (--no-running) checks what it read and never rewrites the manifest."""
+    old = {}
+    if os.path.exists(MANIFEST):
+        with open(MANIFEST) as f:
+            old = json.load(f).get("sources", {})
+    changed = sorted(k for k in SOURCES if k in old and old[k]["sha256"] != SOURCES[k]["sha256"])
+    new = sorted(k for k in SOURCES if k not in old)
+    gone = [] if partial else sorted(k for k in old if k not in SOURCES)
+    if (changed or (old and (new or gone))) and not repin:
+        raise SystemExit(f"source bytes differ from {os.path.relpath(MANIFEST, PT)}: "
+                         f"changed {changed}, new {new}, missing {gone}; inspect them, then "
+                         f"rerun with --repin to accept")
+    if partial:
+        return changed, new, gone
+    with open(MANIFEST, "w") as f:
+        json.dump({"schema": "polymorphic-tensile/graph-v2-sources/1",
+                   "rule": "sha256 of every byte graph_core_ingest.py read (working-tree files "
+                           "by path, git objects as rev:path); a mismatch fails the ingest "
+                           "closed unless --repin",
+                   "sources": dict(sorted(SOURCES.items()))}, f, indent=1)
+        f.write("\n")
+    return changed, new, gone
 
 
 def ref(rel, i):
@@ -135,10 +176,11 @@ def dtype_tok(s):
 # ---------------------------------------------------------------------------
 def kernel_table(path, candidates):
     if os.path.exists(path):
-        return {r["solution"]: r for r in csv.DictReader(open(path))}
+        return {r["solution"]: r for r in csv.DictReader(
+            read_text(os.path.relpath(path, PT)).splitlines())}
     names = {}
     if candidates and os.path.exists(candidates):
-        for r in csv.DictReader(open(candidates)):
+        for r in csv.DictReader(open(candidates)):     # untracked; only names
             names.setdefault(r["solution_index"], (r["dtype"], r["solution_name"]))
     for rel in (f"{RES}/graph_edit_v1_gfx1201.csv", f"{RES}/graph_edit_v1b_gfx1201.csv",
                 f"{RES}/graph_edit_v2_raw_gfx1201.csv", f"{RES}/e3_raw_gfx1201.csv"):
@@ -195,9 +237,11 @@ class Sink:
             r["layoutA"] = "natural"
         extra = kw.get("tags") or []
         r["tags"] = ";".join(extra) if isinstance(extra, (list, tuple)) else extra
-        r["cell_key"] = "|".join(str(r[c]) for c in ("arch", "dtype", "M", "N", "K", "solution"))
-        r["problem_key"] = "|".join(str(r[c]) for c in ("arch", "dtype", "transA", "transB", "M",
-                                                         "N", "K", "batch"))
+        dt = r["dtype"] + ("/" + r["dtypeB"] if r["dtypeB"] else "")   # typed A/B identity
+        r["cell_key"] = "|".join([r["arch"], dt] + [str(r[c]) for c in ("M", "N", "K",
+                                                                         "solution")])
+        r["problem_key"] = "|".join([r["arch"], dt] + [str(r[c]) for c in (
+            "transA", "transB", "M", "N", "K", "batch")])
         # stable id: content hash (source rows + edit + problem + pin), not insertion order
         ident = "|".join(str(r[c]) for c in ("source", "case", "edit_id", "edit", "base_edit",
                                              "arch", "dtype", "M", "N", "K", "batch",
@@ -306,14 +350,29 @@ def row_cell(r):
 # ---------------------------------------------------------------------------
 # Sources
 # ---------------------------------------------------------------------------
+def dtypes_ab(s):
+    """Stratum token 'a/b->d' -> (A type, B type, bpe_d): 'f8/bf8->f32' is fp8 A with bf8 B,
+    so B is not a copy of A (codex-review-2 08:40)."""
+    s = (s or "").lower()
+    if "/" in s and "->" in s:
+        a, rest = s.split("/", 1)
+        b = rest.split("->", 1)[0]
+        dta, bpe_d = dtype_tok(a + "/")
+        dtb, _ = dtype_tok(b + "/")
+        return dta, dtb, bpe_d
+    dt, bpe_d = dtype_tok(s)
+    return dt, dt, bpe_d
+
+
 def src_uso_r2(sink, kt):
     rel, prel = "data/uso_r2_cells_gfx1201.csv", "data/uso_r2_predictions_gfx1201.csv"
     preds = {(r["stratum"], r["shape"], r["tokens"]): r for r in read(prel)}
     for i, r in enumerate(read(rel)):
         p = preds[(r["stratum"], r["shape"], r["tokens"])]
-        dt, bpe_d = dtype_tok(r["stratum"])
+        dt, dtb, bpe_d = dtypes_ab(r["stratum"])
         mt0, mt1, du = gc.parse_mt(p["mt"])
         sink.add(case="su_removal", edit_id="uso1", edit=E_USO1, base_edit="", dtype=dt,
+                 dtypeB=dtb if dtb != dt else "",
                  shape=r["shape"], M=r["N_out"], N=r["tokens"], K=r["K"], selection="pinned",
                  solution=r["pin"], MT0=mt0, MT1=mt1, DU=du, SU=p["su_OFF"], shift=p["shift_OFF"],
                  mapping=p["map_OFF"], meas_pct=r["delta_on"], noise_pct=r["floor"],
@@ -327,9 +386,10 @@ def src_uso_r2_col(sink, kt):
     preds = {(r["stratum"], r["shape"], r["tokens"]): r for r in read(prel)}
     for i, r in enumerate(read(rel)):
         p = preds[(r["stratum"], r["shape"], r["tokens"])]
-        dt, _ = dtype_tok(r["stratum"])
+        dt, dtb, _ = dtypes_ab(r["stratum"])
         mt0, mt1, du = gc.parse_mt(p["mt"])
-        common = dict(dtype=dt, shape=r["shape"], M=r["N_out"], N=r["tokens"], K=r["K"],
+        common = dict(dtype=dt, dtypeB=dtb if dtb != dt else "", shape=r["shape"],
+                      M=r["N_out"], N=r["tokens"], K=r["K"],
                       selection="pinned", solution=r["pin"], MT0=mt0, MT1=mt1, DU=du,
                       SU=p["su_OFF"], shift=p["shift_OFF"], mapping=p["map_OFF"],
                       noise_pct=r["floor"], base_us=r["off_us"], coverage="retained 23/24",
@@ -586,7 +646,7 @@ def src_remap_costs(sink, kt):
     """Per-call conversion (pack A on every call) measured against stagger on:
     notes/codex-remap-r2.md 'Strip conversion costs' (+A/on, cost-window null intervals)."""
     path = "notes/codex-remap-r2.md"
-    lines = open(P(path)).read().splitlines()
+    lines = read_text(path).splitlines()
     nulls = {}
     for ln, line in enumerate(lines, 1):
         if line.startswith("Cost-window null intervals"):
@@ -620,7 +680,7 @@ def src_remap_combined(sink, kt):
     GEMM in one stream vs stagger on.  Five of seven rotations and no separate A/A: the primary
     parity intervals do not apply, so the eight rows are LEDGERED, never scored."""
     path = "notes/codex-remap-r2.md"
-    for ln, line in enumerate(open(P(path)).read().splitlines(), 1):
+    for ln, line in enumerate(read_text(path).splitlines(), 1):
         m = re.match(r"\|(q128|down128|gate128|gate512)\|[^|]+\|[^|]+\|[^|]+\|[^|]+\|[^|]+\|"
                      r"[^|]+\|([+\-\u2212][\d.]+) / ([+\-\u2212][\d.]+)\|$", line.strip())
         if not m:
@@ -727,6 +787,26 @@ def _dt_abd(f):
     return da, db or da, dd
 
 
+P2_ARMS = ("sk3", "sk5_ws")
+
+
+def p2_semantic_faults(r):
+    """Cheap semantic checks of a P2 measured row (codex-review-2 08:42 controls): the edit
+    launched, a known arm, both kernels named, finite positive timings and a finite delta."""
+    bad = []
+    if str(r.get("edit_launched_ok", "")).strip() not in ("1", "True", "true"):
+        bad.append("edit_launched_ok!=1")
+    if r.get("arm") not in P2_ARMS:
+        bad.append(f"unknown arm {r.get('arm')!r}")
+    if not r.get("inc_kernel") or not r.get("edit_kernel"):
+        bad.append("kernel missing")
+    for f in ("inc_mean_us", "edit_mean_us", "meas_delta_mean"):
+        v = fnum(r.get(f))
+        if v is None or not math.isfinite(v) or (f.endswith("_us") and v <= 0):
+            bad.append(f"{f} not finite/positive")
+    return bad
+
+
 def src_streamk(sink):
     """feature-enable phase 2, joined to the frozen tables by (arch, cell) with identity checks:
     dtypes from pt_DataTypeA/B/Dest (not the kernel name), ws_bpe, occupancy, planned grid."""
@@ -749,6 +829,9 @@ def src_streamk(sink):
             tb = "T" if "_Bjlk_" in r["inc_kernel"] else "N"
             valid = "yes" if r["edit_valid"] == "pass" and r["inc_valid"] == "pass" else \
                 ("FAIL" if "FAIL" in (r["edit_valid"], r["inc_valid"]) else "unvalidated")
+            bad = p2_semantic_faults(r)
+            if bad and valid == "yes":
+                valid = "no"
             tags = ["stratum=" + r["stratum"].split(":")[0], f"tiles={r['tiles']}",
                     f"iters={r['iters']}", f"planned_grid={f['sk_grid']}",
                     f"final_grid={r['edit_final']}", f"gsu_eff={r['gsu_eff']}",
@@ -760,6 +843,9 @@ def src_streamk(sink):
                            f"{r['edit_final']} (notes/feature-enable.md 11.4)")
             if r["arm"] == "sk5_ws":
                 tags.append("requested=Hybrid+WorkQueueStealing;ran=StaticGrid")
+            if bad:
+                tags.append("semantic_faults=" + ",".join(bad))
+                exclude = exclude or "semantic check failed: " + ", ".join(bad)
             occ = int(f["occupancy"]) if f["occupancy"].lstrip("-").isdigit() and \
                 int(f["occupancy"]) > 0 else ""
             sink.add(case="streamk", edit_id=f"sk_{r['arm']}",
@@ -882,7 +968,7 @@ def src_ws(sink):
     is priced at G = 912 (occupancy 3), not at the 1240-tile DP grid."""
     rel = "data/codex_ws_measured.csv"
     prel = "data/codex_ws_plan.json"
-    plan = json.load(open(P(prel)))
+    plan = json.loads(read_text(prel))
     a_time = {r["cell"]: r["base_us"] for r in read(rel) if r["pair"] == "QA"}
     for i, r in enumerate(read(rel)):
         cell = plan[r["cell"]]
@@ -934,6 +1020,19 @@ def src_ws(sink):
                       "Stream-K Q/A rows: hold Stream-K and WS out jointly")
 
 
+def coverage_label(na, nb, design):
+    """Repeats that survived the cv filter against the campaign's design count per arm
+    (V1/V1b: 4; fairpair: 3 repeats, notes/su0-retune.md:474; codex-review-2 08:57)."""
+    return f"{na}+{nb} of {design}+{design}" + (" intact" if min(na, nb) >= design
+                                                else " incomplete")
+
+
+def singleton_exclude(na, nb):
+    """An arm left with one repeat has no replicate: kept in the ledger, not fitted or scored."""
+    return ("singleton arm after the cv>20% filter (no replicate)"
+            if min(na, nb) <= 1 else "")
+
+
 def _raw_groups(rel, keep_arms):
     """graph_edit_v1/v1b/v2_raw/fairpair: (group, arm) -> list of (row, mean_us, min_us)."""
     g = collections.defaultdict(list)
@@ -967,7 +1066,7 @@ def src_graph_edit_v1(sink, kt):
             dm = 100.0 * (med([x[1] for x in b]) / med([x[1] for x in a]) - 1)
             dn = 100.0 * (med([x[2] for x in b]) / med([x[2] for x in a]) - 1)
             na, nb = len(a), len(b)
-            cov = f"{na}+{nb}" + (" intact" if na >= 4 and nb >= 4 else " incomplete")
+            cov = coverage_label(na, nb, 4)
             tags = [tag, "pinned_N_sweep" if tag == "V1" else "pinned_K_sweep"]
             if (dm > 0) != (dn > 0):
                 tags.append("sign_conflict(mean,min)")
@@ -977,7 +1076,7 @@ def src_graph_edit_v1(sink, kt):
                      dtype=dt, shape=grp, M=r0["M"], N=r0["N"], K=r0["K"], selection="pinned",
                      solution=sol, meas_pct=round(dm, 3), meas_min_pct=round(dn, 3),
                      noise_pct=0.7, n=f"{na}+{nb}", base_us=round(med([x[1] for x in a]), 3),
-                     coverage=cov, valid="yes", tags=tags,
+                     coverage=cov, valid="yes", tags=tags, exclude=singleton_exclude(na, nb),
                      source=refs(rel, [x[0] for x in a + b]),
                      note="notes/graph-edit-procedure.md V1/V1b (cv>20% repeats dropped; noise = "
                           "gfx1201 ABBA floor 0.7%, notes/su0-retune.md)", **kc)
@@ -1070,7 +1169,7 @@ def src_fairpair(sink, kt):
                      shape=shape, M=r0["M"], N=r0["N"], K=r0["K"], selection="heuristic",
                      solution=sol, meas_pct=round(dm, 3), meas_min_pct=round(dn, 3),
                      noise_pct=0.7, n=f"{na}+{nb}", base_us=round(med([x[1] for x in a]), 3),
-                     coverage=f"{na}+{nb}" + (" intact" if min(na, nb) >= 4 else " incomplete"),
+                     coverage=coverage_label(na, nb, 3), exclude=singleton_exclude(na, nb),
                      valid="yes", tags=tags, source=refs(rel, [x[0] for x in a + b]),
                      note="notes/su0-retune.md Task 4(b) (same solution index both arms)", **kc)
 
@@ -1078,7 +1177,7 @@ def src_fairpair(sink, kt):
 def src_uso_perf(sink, kt):
     rel = f"{RES}/uso_perf_cells.csv"
     summ = {}
-    for r in csv.DictReader(open(P("bench/gfx1201/solution_summary_gfx1201.csv"))):
+    for r in read("bench/gfx1201/solution_summary_gfx1201.csv"):
         if r["dtype"] == "f16_r":
             summ[(r["shape"], r["M"])] = r["solution_index"]
     groups = collections.defaultdict(list)
@@ -1162,8 +1261,9 @@ UCP_REV = "dd1c03e7ec3"     # origin/pt/uso-col-parity, Phase DONE (read-only)
 
 
 def _git_show(rev, path):
-    return subprocess.run(["git", "show", f"{rev}:{path}"], capture_output=True, text=True,
-                          cwd=PT, check=True).stdout
+    out = subprocess.run(["git", "show", f"{rev}:{path}"], capture_output=True, cwd=PT,
+                         check=True).stdout
+    return _pin(f"{rev}:{path}", out).decode()
 
 
 def decode_word(w):
@@ -1382,6 +1482,8 @@ def main():
     ap.add_argument("--summary", action="store_true")
     ap.add_argument("--no-running", action="store_true",
                     help="skip read-only ingestion of running sessions' branches")
+    ap.add_argument("--repin", action="store_true",
+                    help="accept changed source bytes and rewrite the source manifest")
     a = ap.parse_args()
     kt = kernel_table(a.kernels, a.candidates)
     sink = Sink()
@@ -1414,6 +1516,10 @@ def main():
     enrich(sink.rows)
     fill_noise_kind(sink.rows)
     legacy_mids(sink.rows)
+    changed, new, gone = verify_sources(a.repin, partial=a.no_running)
+    if changed or new or gone:
+        print(f"source manifest: {len(changed)} changed, {len(new)} new, {len(gone)} missing "
+              f"(repinned)")
     with open(a.out, "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=OUT_COLS)
         w.writeheader()

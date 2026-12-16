@@ -107,19 +107,22 @@
    "value": 1.0,
    "unit": "fractional slowdown",
    "meaning": "max time inflation from channel camping (D=1, fully memory-bound, phase-locked)",
-   "provenance": "prior: order of magnitude of the su0 cost at decode tokens (notes/su0-retune.md Task 4b)"
+   "provenance": "HISTORICAL prior, not hardware-only: its order of magnitude is the su0 cost at decode tokens measured in this same campaign (notes/su0-retune.md Task 4b; codex-review-2 08:57)",
+   "prior_kind": "historical"
   },
   "rho0": {
    "value": 2.0,
    "unit": "T_mem/T_comp",
    "meaning": "roofline knee: camping inflates T_mem only, r = rho/rho0 = achieved T_mem/T_comp (rho from public peaks)",
-   "provenance": "prior: roofline knee (rho=1) scaled by the peak-vs-achieved gap"
+   "provenance": "prior: roofline knee (rho=1) scaled by the peak-vs-achieved gap",
+   "prior_kind": "hardware (public peaks)"
   },
   "I0": {
    "value": 64.0,
    "unit": "mainloop iterations",
    "meaning": "phase-lock decay: sigma(I)=I0/(I0+I) is the fraction of the loop in which workgroups launched together stay K-aligned",
-   "provenance": "prior: one DepthU-64 sweep of K=4096"
+   "provenance": "HISTORICAL prior: one DepthU-64 sweep of K=4096 from the su0 campaign",
+   "prior_kind": "historical"
   },
   "kappa_reuse": {
    "value": 0.0,
@@ -559,7 +562,7 @@
   {
    "id": "CONCURRENCY_WINDOW",
    "kind": "derived_runtime",
-   "expr": "first CUs x occupancy x GSU workgroups in DefaultWGM dispatch order (WorkGroupMappingAlgos.py:359-439)",
+   "expr": "PROXY: the first CUs x occupancy workgroups (occupancy defaults to 1: the first 64 on gfx1201) of the GSU-expanded grid in DefaultWGM dispatch order, each a (tile, split) pair (WorkGroupMappingAlgos.py:359-439). Not the CUOccupancy metadata (on RDNA that counts workgroups per WGP = two CUs, KernelWriterAssembly.py:394,3104) and not the measured concurrent set (codex-review-2 08:55)",
    "in_v1": false,
    "label": "CONCURRENCY_WINDOW"
   },

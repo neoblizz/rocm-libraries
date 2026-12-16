@@ -130,16 +130,20 @@ def peak_tflops(a, dt):
 PRIOR_CONSTANTS = {
     "kappa_camp": {"value": 1.0, "unit": "fractional slowdown",
                    "meaning": "max time inflation from channel camping (D=1, fully memory-bound, "
-                              "phase-locked)", "provenance": "prior: order of magnitude of the "
-                   "su0 cost at decode tokens (notes/su0-retune.md Task 4b)"},
+                              "phase-locked)", "provenance": "HISTORICAL prior, not hardware-only: "
+                   "its order of magnitude is the su0 cost at decode tokens measured in this same "
+                   "campaign (notes/su0-retune.md Task 4b; codex-review-2 08:57)",
+                   "prior_kind": "historical"},
     "rho0": {"value": 2.0, "unit": "T_mem/T_comp",
              "meaning": "roofline knee: camping inflates T_mem only, r = rho/rho0 = achieved "
                         "T_mem/T_comp (rho from public peaks)",
-             "provenance": "prior: roofline knee (rho=1) scaled by the peak-vs-achieved gap"},
+             "provenance": "prior: roofline knee (rho=1) scaled by the peak-vs-achieved gap",
+             "prior_kind": "hardware (public peaks)"},
     "I0": {"value": 64.0, "unit": "mainloop iterations",
            "meaning": "phase-lock decay: sigma(I)=I0/(I0+I) is the fraction of the loop in which "
                       "workgroups launched together stay K-aligned",
-           "provenance": "prior: one DepthU-64 sweep of K=4096"},
+           "provenance": "HISTORICAL prior: one DepthU-64 sweep of K=4096 from the su0 campaign",
+           "prior_kind": "historical"},
     "kappa_reuse": {"value": 0.0, "unit": "fraction of the redundant panel bytes paid",
                     "meaning": "memory-time inflation per unit of redundant operand-panel "
                                "traffic when resident workgroups sharing a panel start the K "
@@ -435,8 +439,12 @@ V2_NODES = [
           expr="dlnT = ln(smax(r*(1 + kappa_camp*sigma*h(D_g)), 1)/smax(r, 1)), r = rho/rho0, "
                "h(D)=(C/D-1)/(C-1), smax = 4-norm"),
     _node("CONCURRENCY_WINDOW", "derived_runtime",
-          expr="first CUs x occupancy x GSU workgroups in DefaultWGM dispatch order "
-               "(WorkGroupMappingAlgos.py:359-439)"),
+          expr="PROXY: the first CUs x occupancy workgroups (occupancy defaults to 1: the first "
+               "64 on gfx1201) of the GSU-expanded grid in DefaultWGM dispatch order, each a "
+               "(tile, split) pair (WorkGroupMappingAlgos.py:359-439). Not the CUOccupancy "
+               "metadata (on RDNA that counts workgroups per WGP = two CUs, "
+               "KernelWriterAssembly.py:394,3104) and not the measured concurrent set "
+               "(codex-review-2 08:55)"),
     _node("SHARED_OPERAND_REUSE", "mechanism",
           expr="reuse_excess = sum over resident panel groups of distinct K starts x panel "
                "bytes / (groups x panel bytes) - 1 (A grouped by t0, B by t1); priced since "
@@ -1607,7 +1615,10 @@ def _mechanism_state(cell):
         wgm = int(wgm) if str(wgm).lstrip("-").isdigit() else a.get("default_wgm", 1)
         occ = cell.get("occupancy")
         occ = int(occ) if str(occ).isdigit() and int(occ) > 0 else 1
-        # CUs x occupancy WORKGROUPS of the GSU-expanded grid, each a (tile, split) pair
+        # CUs x occupancy WORKGROUPS of the GSU-expanded grid, each a (tile, split) pair.  A
+        # first-CUs proxy: RDNA CUOccupancy metadata counts workgroups per WGP (two CUs,
+        # KernelWriterAssembly.py:394,3104), so 32 x metadata would be the metadata set on
+        # gfx1201; neither is the measured concurrent set (codex-review-2 08:55).
         res3 = resident_pairs(t0, t1, g, wgm, a["cu"] * occ, int(cell.get("GSUWGMRR", 0) or 0))
         koffs_a, koffs_b = {}, {}
         for x, y, z in res3:
