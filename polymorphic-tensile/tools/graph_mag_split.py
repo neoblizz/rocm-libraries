@@ -47,6 +47,7 @@ choice-check    the 5.5 E0/E1 comparison on the purged vector with split priors 
 import argparse
 import collections
 import csv
+import datetime
 import hashlib
 import io
 import json
@@ -54,6 +55,7 @@ import math
 import os
 import re
 import statistics as st
+import struct
 import subprocess
 import sys
 
@@ -180,6 +182,7 @@ MT = re.compile(r"_MT(\d+)x(\d+)x(\d+)_")
 PGR = re.compile(r"_PGR(\d+)_")
 LEAK = re.compile(r"^Warning: Resource leak detected by SharedSignalPool, \d+ Signals leaked\.$")
 PROBE_ARMS = ("base", "uso1", "s2", "s4", "s8")
+BAD = re.compile(r"error|fail|exception|abort|invalid|not supported", re.I)
 
 
 def arm_g(arm):
@@ -227,117 +230,311 @@ def split_blocks(lines, tag):
     return out
 
 
-def result_row(block, want):
-    """The single result row of one hipblaslt-bench call: {column: value}; must be the problem."""
+# ---------------------------------------------------------------------------
+# pinned facts of this experiment's build, pins and driver (codex-review-3 R39): the readers
+# refuse anything else, in addition to the manifest digests checked at entry
+# ---------------------------------------------------------------------------
+PROV_PIN = ("PROV bench=9724ecbb04471e2a hipblaslt=f6710f9044e502b8 tlhost=83b9879ee66a53d8 "
+            "devlib=e7b7c0a19a3442b1")
+FREEZE_TS = "2026-12-16T13:14:56-08:00"       # 960f6e755f4: probes before, adaptive timing after
+PIN_UID = {10434: "0uR2wNKAtUGk", 10435: "0uR2wNKB2exK", 10472: "0uR2wNK975T9",
+           10514: "0uR2wNK5z22U"}
+SOLNAME_SHA = {   # sha256 of the solution name without the custom-tuning suffix
+    10434: "7ce5631d343f14573796b71d0192e095f53255ce462859e7b9576baf3440b8d0",
+    10435: "9d0bf7e56f205e8026d9e12bbe447faffb0fd8000e8fe2eaceccd86716907ab6",
+    10472: "ec8cc4a2b62490a74c787b812ab08cdcd73a2b16f6a212599caff5393929ad32",
+    10514: "6a01d8d7f28d54f5090289298785afe1b86d9490576b77759bf72d95867ddab3"}
+BENCH_ONCE = ("hipBLASLt version: 100501", "hipBLASLt git version: 0fa366b43fb",
+              "Query device success: there are 1 devices. (Target device ID is 0)",
+              "Is supported 1 / Total solutions: 1")
+DEVICE = re.compile(r"^Device ID 0 : [^\n]* gfx1201 \(PCI Chip ID: [^\n]*\)$")
+ADAPTIVE = ("Adaptive timing: warmup 50ms. Sample 1ms. Measure 150ms (max 800ms). Iters 10 "
+            "(max unbounded). Noise threshold 1% (stability 5%, window 32, interval 16).")
+UIDL = re.compile(r"^    --Solution UID:   (\S+)$")
+SNAME = re.compile(r"^    --Solution name:  (\S+?)( \(Custom tuning: GSU: (\d+)\))?$")
+FORBIDDEN = ("EXIT", "DONE", "PIN ", "PROV", "BUSY", "#")
+COLS0 = ("transA,transB,grouped_gemm,batch_count,m,n,k,alpha,lda,stride_a,beta,ldb,stride_b,ldc,"
+         "stride_c,ldd,stride_d,a_type,b_type,c_type,d_type,compute_type,scaleA,scaleB,scaleC,"
+         "scaleD,amaxD,swizzle_a,swizzle_b,activation_type,bias_vector,bias_type,aux_type").split(",")
+COLS1 = "rotating_buffer,flush,use_gpu_timer,hipblaslt-Gflops,hipblaslt-GB/s,us".split(",")
+COLS_VERIFY = "CPU-Gflops,CPU-us,norm_error,atol,rtol".split(",")
+COLS_SLOT = "batch,samples,hot_iters,mean_us,min_us,cv,rel_iqr,status".split(",")
+TOLS = {1e-6, 1e-5, 1e-4, 1e-3, 1e-2, 1e-1}  # README "What -v checks": the atol/rtol ladder
+NORM_LIMIT_F16 = 0.01                        # README: the f16 norm limit of D
+PTR8 = ("a", "b", "d", "c", "ws_d", "ws_c", "D", "WS", "C")
+W8 = set(PTR8) | {"scaleA", "scaleB", "scaleC", "scaleD", "scaleAlphaVec", "bias",
+                  "batchOffsetD", "batchOffsetC", "batchOffsetA", "batchOffsetB"}
+GEMM_HEAD = ("gemm_count internalArgs internalArgs1 numWorkGroups size_0 size_1 size_2 size_3 a "
+             "b strideA1 strideA2 strideB1 strideB2 alpha beta").split()
+GEMM_TAIL = ("scaleA scaleB scaleC scaleD scaleAlphaVec bias bias_type strideBias activation_0 "
+             "activation_1 activationType batchOffsetD batchOffsetC batchOffsetA "
+             "batchOffsetB").split()
+OUT_PLAIN = "d c strideD1 strideD2 strideC1 strideC2".split()
+OUT_SPLIT = "ws_d ws_c strideW_D1 strideW_D2 strideW_C1 strideW_C2".split()
+POST_WORDS = ("D WS C bias scaleA scaleB scaleC scaleD scaleAlphaVec alpha beta activation_0 "
+              "activation_1 activationType strideD1 strideD2 strideW1 strideW2 strideC1 strideC2 "
+              "strideBias size_0 size_1 size_2 gsu batchMode additionalPaddingPerBatch "
+              "batchOffsetD batchOffsetC").split()
+
+
+def gemm_layouts(g):
+    out = OUT_SPLIT if g > 1 else OUT_PLAIN
+    return [tuple(GEMM_HEAD + out + esm + GEMM_TAIL) for esm in ([], ["ESMRuntimeSupported"])]
+
+
+def stagger_half(mapping, su, shift):
+    """internalArgs bits 31:16 (as tools/graph_mag_id.py:stagger_half; ContractionSolution.cpp
+    2150-2163): StaggerU in 7:0, the stride shift in 12:8, the mapping in 15:13."""
+    return (su & 0xFF) | ((shift << 8) & 0x1F00) | ((mapping & 0x7) << 13)
+
+
+def fnum(v, what):
+    try:
+        x = float(v)
+    except (TypeError, ValueError):
+        raise Refused(f"{what} {v!r} is not a number")
+    if not math.isfinite(x):
+        raise Refused(f"{what} {v!r} is not finite")
+    return x
+
+
+def call_check(block, want, kind, arm, pin=None):
+    """One hipblaslt-bench call of this experiment, fail closed: the bench banner lines once
+    each, no driver or failure line inside, the exact result columns and every input column of
+    the predeclared problem and arm, the pinned solution (index, compiled UID, name digest and
+    the arm's custom GSU), and the kind's own columns (VERIFY: norm and tolerance ladder;
+    SLOT: the declared adaptive budget and sample arithmetic).  Returns {column: value}."""
+    g = arm_g("base" if arm in ("nA", "nB") else arm)
+    for x in block:
+        if x.startswith(FORBIDDEN):
+            raise Refused(f"{kind} {arm}: driver line inside a call: {x[:40]!r}")
+        if BAD.search(x) and not LEAK.match(x) and not x.startswith("[0]:"):
+            raise Refused(f"{kind} {arm}: {x[:60]!r}")       # the header is checked exactly
+    for once in BENCH_ONCE:
+        if block.count(once) != 1:
+            raise Refused(f"{kind} {arm}: {once[:30]!r} not exactly once")
+    if sum(1 for x in block if DEVICE.match(x)) != 1 or sum(
+            1 for x in block if x.startswith("Device ID")) != 1:
+        raise Refused(f"{kind} {arm}: the device is not one gfx1201")
+    if block.count(ADAPTIVE) != (1 if kind == "SLOT" else 0) or sum(
+            1 for x in block if x.startswith("Adaptive timing")) != (1 if kind == "SLOT" else 0):
+        raise Refused(f"{kind} {arm}: adaptive budget line is not the declared one")
     hdr = [x for x in block if x.startswith("[0]:")]
-    dat = [x for x in block if x.startswith("    T,N,")]
-    if len(hdr) != 1 or len(dat) != 1:
-        raise Refused(f"{len(hdr)} result headers / {len(dat)} rows (need exactly one)")
-    h = hdr[0].split(":", 1)[1].split(",")
+    dat = [x for x in block if x.startswith("    T,N,") or x.startswith("    ") and "," in x
+           and not x.startswith("    --")]
+    cols = COLS0 + (["splitK"] if g > 1 else []) + COLS1 + (
+        COLS_VERIFY if kind == "VERIFY" else COLS_SLOT if kind == "SLOT" else [])
+    if hdr != ["[0]:" + ",".join(cols)] or len(dat) != 1:
+        raise Refused(f"{kind} {arm}: result columns or row count differ from the declared call")
     d = dat[0].strip().split(",")
-    if len(h) != len(d) or len(set(h)) != len(h):
-        raise Refused("result header and row do not align")
-    r = dict(zip(h, d))
-    if (r["transA"], r["transB"], r["batch_count"], r["m"], r["n"], r["k"], r["a_type"],
-            r["d_type"], r["compute_type"]) != ("T", "N", "1", str(want["M"]), str(want["N"]),
-                                                 str(want["K"]), "f16_r", "f16_r", "f32_r"):
-        raise Refused("result row is not the predeclared problem")
-    idx = [SOLIDX.match(x) for x in block if SOLIDX.match(x)]
-    kn = [KNAME.match(x) for x in block if KNAME.match(x)]
-    if len(idx) != 1 or len(kn) != 1:
-        raise Refused("solution listing missing or repeated")
-    r["_index"], r["_kernel"], r["_post"] = int(idx[0][1]), kn[0][1], kn[0][2] or ""
+    if len(d) != len(cols):
+        raise Refused(f"{kind} {arm}: result row does not align with its columns")
+    r = dict(zip(cols, d))
+    M, N, K = want["M"], want["N"], want["K"]
+    exp = {"transA": "T", "transB": "N", "grouped_gemm": "0", "batch_count": "1", "m": str(M),
+           "n": str(N), "k": str(K), "alpha": "1", "lda": str(K), "stride_a": str(M * K),
+           "beta": "0", "ldb": str(K), "stride_b": str(K * N), "ldc": str(M),
+           "stride_c": str(M * N), "ldd": str(M), "stride_d": str(M * N), "a_type": "f16_r",
+           "b_type": "f16_r", "c_type": "f16_r", "d_type": "f16_r", "compute_type": "f32_r",
+           "scaleA": "0", "scaleB": "0", "scaleC": "0", "scaleD": "0", "amaxD": "0",
+           "swizzle_a": "0", "swizzle_b": "0", "activation_type": "none", "bias_vector": "0",
+           "bias_type": "f16_r", "aux_type": "f16_r", "rotating_buffer": "0", "flush": "0",
+           "use_gpu_timer": "0"}
+    if g > 1:
+        exp["splitK"] = str(g)
+    bad = [c for c, v in exp.items() if r[c] != v]
+    if bad:
+        raise Refused(f"{kind} {arm}: result row differs from the problem/arm in {bad}")
+    us, gf = fnum(r["us"], "us"), fnum(r["hipblaslt-Gflops"], "Gflops")
+    fnum(r["hipblaslt-GB/s"], "GB/s")
+    if us <= 0 or abs(gf - 2.0 * M * N * K / (us * 1e3)) > 2e-3 * gf:
+        raise Refused(f"{kind} {arm}: us {us} and Gflops {gf} disagree")
+    if kind == "VERIFY":
+        ne = fnum(r["norm_error"], "norm_error")
+        if not 0 <= ne < NORM_LIMIT_F16:
+            raise Refused(f"{kind} {arm}: norm_error {ne}")
+        if fnum(r["atol"], "atol") not in TOLS or fnum(r["rtol"], "rtol") not in TOLS:
+            raise Refused(f"{kind} {arm}: tolerance ladder {r['atol']}/{r['rtol']}")
+        if fnum(r["CPU-us"], "CPU-us") <= 0 or fnum(r["CPU-Gflops"], "CPU-Gflops") <= 0:
+            raise Refused(f"{kind} {arm}: CPU reference columns")
+    if kind == "SLOT":
+        b, s_, h = (int(fnum(r[c], c)) for c in ("batch", "samples", "hot_iters"))
+        mean, mn = fnum(r["mean_us"], "mean_us"), fnum(r["min_us"], "min_us")
+        cv, iqr = fnum(r["cv"], "cv"), fnum(r["rel_iqr"], "rel_iqr")
+        if not (b >= 1 and s_ >= 2 and h == b * s_ and 0 < mn <= us and mn <= mean * 1.0001
+                and cv >= 0 and iqr >= 0 and r["status"] in ("converged", "stable", "noisy")):
+            raise Refused(f"{kind} {arm}: adaptive sample arithmetic or status")
+    ix = [SOLIDX.match(x) for x in block if x.startswith("    --Solution index")]
+    ud = [UIDL.match(x) for x in block if x.startswith("    --Solution UID")]
+    nm = [SNAME.match(x) for x in block if x.startswith("    --Solution name")]
+    kn = [KNAME.match(x) for x in block if x.startswith("    --kernel name")]
+    if any(len(v) != 1 or v[0] is None for v in (ix, ud, nm, kn)):
+        raise Refused(f"{kind} {arm}: solution listing missing, repeated or malformed")
+    idx = int(ix[0][1])
+    if idx not in PIN_UID or ud[0][1] != PIN_UID[idx] or (pin is not None and idx != pin):
+        raise Refused(f"{kind} {arm}: solution {idx} / UID {ud[0][1]} is not the pin")
+    if hashlib.sha256(nm[0][1].encode()).hexdigest() != SOLNAME_SHA[idx]:
+        raise Refused(f"{kind} {arm}: solution name is not the pinned one")
+    if (nm[0][3] is None) != (g == 1) or (g > 1 and int(nm[0][3]) != g):
+        raise Refused(f"{kind} {arm}: custom-tuning suffix {nm[0][2]!r} is not GSU {g}")
+    post = f"Cijk_SH_BiasS_HAS_ScaleAB_ScaleCD_ScaleAlphaVec_PostGSU{g}_VW4" if g > 1 else ""
+    if (kn[0][2] or "") != post:
+        raise Refused(f"{kind} {arm}: listed reduction kernel {kn[0][2]!r}")
+    r["_index"], r["_kernel"], r["_post"] = idx, kn[0][1], post
     return r
 
 
+WGM_FULL = re.compile(r"^WGM: (-?\d+), WGMXCC: (-?\d+), WGMXCCCHUNK: (-?\d+), WGMXCCSPLITK: (-?\d+)$")
+WGTOK = re.compile(r"_WG(\d+)_(\d+)_(\d+)_")
+WORDLINE = re.compile(r"^\[\d+\.\.\d+\]")
+ALPHA_ONE = 0x3F800000                       # float32 1.0: alpha of every call (beta 0)
+
+
+def decode_words(arm, kname, ms):
+    """Contiguous little-endian words from offset 0; width 8 for pointers, scales, bias and
+    batch offsets, else 4; the printed value must equal the bytes."""
+    vals, off = {}, 0
+    for m in ms:
+        lo, hi, name, bts, dec = int(m[1]), int(m[2]), m[3], m[4].split(), m[5]
+        width = 8 if name in W8 else 4
+        if lo != off or hi - lo + 1 != len(bts) or len(bts) != width or name in vals:
+            raise Refused(f"{arm} {kname[:24]}: word {name} [{lo}..{hi}] breaks the layout")
+        off = hi + 1
+        raw = bytes(int(b, 16) for b in bts)
+        val = int.from_bytes(raw, "little")
+        if name in ("alpha", "beta"):
+            ok = re.fullmatch(r"-?[0-9.e+-]+", dec) is not None and \
+                struct.unpack("<f", raw)[0] == float(dec)
+        elif dec.startswith("0x"):
+            ok = int(dec, 16) == val and val != 0
+        else:
+            ok = re.fullmatch(r"\d+", dec) is not None and int(dec) == val
+        if not ok:
+            raise Refused(f"{arm}: {name} bytes do not decode to {dec}")
+        vals[name] = val
+    return vals
+
+
 def parse_dump(block, arm, want, pin_kernel):
-    """TENSILE_DB=0x8040 launch dump of one arm: the GEMM launch (and the PostGSU launch for a
-    split arm); every word line's bytes must decode to its printed value."""
-    kern, cur, g = [], None, arm_g(arm)
+    """TENSILE_DB=0x8040 launch dump of one ARGS call, fail closed (codex-review-3 R39): the
+    pinned kernel's Running line; OCCUPANCY, WGM, the stagger triple and PureGemmArgBit once
+    each; then the GEMM launch and, for a split arm only, the PostGSU launch AFTER it.  Each
+    launch has its exact word layout, geometry and values, all bound to the problem, the arm
+    (split word, stagger half, WGM) and to each other (workspace pointer, grids)."""
+    g = arm_g(arm)
+    M, N, K = want["M"], want["N"], want["K"]
+    if [x for x in block if x.startswith("Running kernel")] != [
+            f"Running kernel: {pin_kernel} [MatchingTag: ContractionSolution::MatchingTag::Others]"]:
+        raise Refused(f"{arm}: Running-kernel line is not the pinned kernel")
     meta = {}
+    for rx, key, pre in ((TRIPLE, "triple", "StaggerU"), (OCC, "occ", "OCCUPANCY"),
+                         (WGM_FULL, "wgm", "WGM")):
+        hits = [x for x in block if x.startswith(pre)]
+        if len(hits) != 1 or not rx.match(hits[0]):
+            raise Refused(f"{arm}: {key} line not exactly once")
+        meta[key] = tuple(int(v) for v in rx.match(hits[0]).groups())
+    if [x for x in block if x.startswith("PureGemmArgBit")] != ["PureGemmArgBit: 0 (capability 0)"]:
+        raise Refused(f"{arm}: PureGemmArgBit line")
+    kern, cur = [], None
     for line in block:
-        for rx, key in ((TRIPLE, "triple"), (OCC, "occ"), (WGM, "wgm")):
-            m = rx.match(line)
-            if m:
-                if key in meta and meta[key] != m.groups():
-                    raise Refused(f"{arm}: two different {key} lines")
-                meta[key] = m.groups()
-        m = KERN.match(line)
-        if m:
-            cur = {"name": m[1], "words": {}, "geom": None}
+        if line.startswith("Kernel"):
+            m = KERN.match(line)
+            if not m:
+                raise Refused(f"{arm}: malformed Kernel line")
+            cur = {"name": m[1], "ms": [], "geom": None}
             kern.append(cur)
-            continue
-        if cur is None:
-            continue
-        m = GEOM.match(line)
-        if m:
-            v = [int(x) for x in m.groups()]
-            if [v[0] * v[3], v[1] * v[4], v[2] * v[5]] != v[6:]:
-                raise Refused(f"{arm}: launch geometry does not multiply out")
-            cur["geom"] = v
-            continue
-        m = WORD.match(line)
-        if m:
-            lo, hi, name, bts, dec = int(m[1]), int(m[2]), m[3], m[4].split(), m[5]
-            if hi - lo + 1 != len(bts) or name in cur["words"]:
-                raise Refused(f"{arm}: malformed or repeated word {name}")
-            val = int.from_bytes(bytes(int(b, 16) for b in bts), "little")
-            raw = bytes(int(b, 16) for b in bts)
-            if dec.startswith("0x"):
-                ok = int(dec, 16) == val
-            elif name in ("alpha", "beta"):
-                import struct
-                ok = len(raw) == 4 and abs(struct.unpack("<f", raw)[0] - float(dec)) <= \
-                    1e-6 * max(1.0, abs(float(dec)))
-            else:
-                ok = re.fullmatch(r"-?\d+", dec) is not None and int(dec) == val
-            if not ok:
-                raise Refused(f"{arm}: {name} bytes do not decode to {dec}")
-            cur["words"][name] = val
-    gemm = [k for k in kern if k["name"].startswith("Cijk_Alik_Bljk")]
-    post = [k for k in kern if "PostGSU" in k["name"]]
-    if len(gemm) != 1 or gemm[0]["name"] != pin_kernel:
-        raise Refused(f"{arm}: GEMM launch is not the pinned kernel")
-    if len(kern) != (2 if g > 1 else 1) or len(post) != (1 if g > 1 else 0):
-        raise Refused(f"{arm}: {len(kern)} launches, PostGSU {len(post)} (g={g})")
-    w = gemm[0]["words"]
-    if (w.get("size_0"), w.get("size_1"), w.get("size_2"), w.get("size_3")) != (
-            want["M"], want["N"], 1, want["K"]):
-        raise Refused(f"{arm}: GEMM sizes are not the problem")
-    dk, ck = ("strideW_D1", "strideW_C1") if g > 1 else ("strideD1", "strideC1")
-    if (w.get("strideA1"), w.get("strideB1"), w.get(dk), w.get(ck)) != (
-            want["K"], want["K"], want["M"], want["M"]):
-        raise Refused(f"{arm}: GEMM strides are not TN for the problem")
-    if w["internalArgs"] & 0xFF != g:
-        raise Refused(f"{arm}: GEMM split word {w['internalArgs'] & 0xFF} != {g}")
-    if gemm[0]["geom"] is None or w.get("numWorkGroups") != gemm[0]["geom"][3]:
-        raise Refused(f"{arm}: numWorkGroups and grid disagree")
-    d = {"triple": tuple(int(x) for x in meta["triple"]), "occ": int(meta["occ"][0]),
-         "wgm": int(meta["wgm"][0]), "iarg": w["internalArgs"], "grid": gemm[0]["geom"][3],
-         "post": "", "post_grid": 0}
+        elif line.startswith(" l("):
+            m = GEOM.match(line)
+            if not m or cur is None or cur["geom"] is not None or cur["ms"]:
+                raise Refused(f"{arm}: launch geometry out of place or malformed")
+            cur["geom"] = [int(x) for x in m.groups()]
+        elif WORDLINE.match(line):
+            m = WORD.match(line)
+            if not m or cur is None or cur["geom"] is None:
+                raise Refused(f"{arm}: argument word out of place or malformed")
+            cur["ms"].append(m)
+    post_name = f"Cijk_SH_BiasS_HAS_ScaleAB_ScaleCD_ScaleAlphaVec_PostGSU{g}_VW4"
+    if [k["name"] for k in kern] != ([pin_kernel, post_name] if g > 1 else [pin_kernel]):
+        raise Refused(f"{arm}: launches {[k['name'][:20] for k in kern]} are not GEMM"
+                      f"{' then PostGSU' if g > 1 else ''}")
+    for k in kern:
+        v = k["geom"]
+        if v is None or [v[0] * v[3], v[1] * v[4], v[2] * v[5]] != v[6:]:
+            raise Refused(f"{arm}: launch geometry missing or does not multiply out")
+        k["vals"] = decode_words(arm, k["name"], k["ms"])
+        k["layout"] = tuple(m[3] for m in k["ms"])
+    gm = kern[0]
+    w = gm["vals"]
+    if gm["layout"] not in gemm_layouts(g):
+        raise Refused(f"{arm}: GEMM argument layout is not the {'split' if g > 1 else 'plain'} one")
+    wg = WGTOK.search(pin_kernel)
+    trip = meta["triple"]
+    exp = {"gemm_count": 1, "internalArgs": (stagger_half(*trip) << 16) | g,
+           "size_0": M, "size_1": N, "size_2": 1, "size_3": K, "strideA1": K, "strideA2": M * K,
+           "strideB1": K, "strideB2": K * N, "alpha": ALPHA_ONE, "beta": 0}
+    out_n = OUT_SPLIT if g > 1 else OUT_PLAIN
+    exp.update({out_n[2]: M, out_n[3]: M * N, out_n[4]: M, out_n[5]: M * N})
+    for f, x in exp.items():
+        if w[f] != x:
+            raise Refused(f"{arm}: GEMM word {f} = {w[f]}, the arm needs {x}")
+    free = set(exp) | {"internalArgs1", "numWorkGroups", "a", "b", out_n[0], out_n[1]}
+    if any(x != 0 for f, x in w.items() if f not in free):
+        raise Refused(f"{arm}: a GEMM scale, bias, activation or offset word is not 0")
+    ia1 = w["internalArgs1"]             # ContractionSolution.cpp:2109-2110 (old bit layout)
+    if (ia1 & 0xFFFF, (ia1 >> 16) & 0x3F) != meta["wgm"][:2]:
+        raise Refused(f"{arm}: internalArgs1 does not encode the printed WGM/WGMXCC")
+    l_, g_ = gm["geom"][:3], gm["geom"][3:6]
+    if not wg or l_ != [int(wg[1]) * int(wg[2]) * int(wg[3]), 1, 1] or g_[1:] != [1, 1] or \
+            w["numWorkGroups"] != g_[0]:
+        raise Refused(f"{arm}: GEMM launch geometry is not the kernel's workgroup x numWorkGroups")
+    ptr = [w["a"], w["b"], w[out_n[0]], w[out_n[1]]]
+    if 0 in ptr or len({w["a"], w["b"], w[out_n[0]]}) != 3 or \
+            (g > 1 and w["ws_d"] != w["ws_c"]):
+        raise Refused(f"{arm}: GEMM buffer pointers")
+    d = {"triple": trip, "occ": meta["occ"][0], "wgm": meta["wgm"][0], "iarg": w["internalArgs"],
+         "grid": g_[0], "post": "", "post_grid": 0}
     if g > 1:
-        p = post[0]
-        pw = p["words"]
-        if p["name"] != f"Cijk_SH_BiasS_HAS_ScaleAB_ScaleCD_ScaleAlphaVec_PostGSU{g}_VW4":
-            raise Refused(f"{arm}: PostGSU kernel {p['name']}")
-        if (pw.get("gsu"), pw.get("size_0"), pw.get("size_1"), pw.get("size_2"),
-                pw.get("strideW1"), pw.get("strideW2"), pw.get("strideD1")) != (
-                g, want["M"], want["N"], 1, want["M"], want["M"] * want["N"], want["M"]):
-            raise Refused(f"{arm}: PostGSU words are not g / the problem")
-        d["post"], d["post_grid"] = p["name"], p["geom"][3]
+        p = kern[1]
+        pw = p["vals"]
+        if p["layout"] != tuple(POST_WORDS):
+            raise Refused(f"{arm}: PostGSU argument layout")
+        pexp = {"WS": w["ws_d"], "alpha": ALPHA_ONE, "beta": 0, "strideD1": M,
+                "strideD2": M * N, "strideW1": M, "strideW2": M * N, "strideC1": M,
+                "strideC2": M * N, "size_0": M, "size_1": N, "size_2": 1, "gsu": g}
+        for f, x in pexp.items():
+            if pw[f] != x:
+                raise Refused(f"{arm}: PostGSU word {f} = {pw[f]}, the arm needs {x}")
+        if any(x != 0 for f, x in pw.items() if f not in set(pexp) | {"D", "C"}):
+            raise Refused(f"{arm}: a PostGSU scale, bias, activation or offset word is not 0")
+        if 0 in (pw["D"], pw["C"]) or len({pw["D"], pw["WS"], w["a"], w["b"]}) != 4:
+            raise Refused(f"{arm}: PostGSU buffer pointers")
+        pl, pg = p["geom"][:3], p["geom"][3:6]
+        if pl != [256, 1, 1] or pg != [-(-M * N // 1024), 1, 1]:
+            raise Refused(f"{arm}: PostGSU geometry is not 256 x ceil(M*N/1024)")
+        d["post"], d["post_grid"] = p["name"], pg[0]
     return d
 
 
 def check_frame(lines, want, phase, rep):
+    """Header (cell, invocation, driver, a timestamp on the freeze day: probes before the freeze
+    commit, adaptive timing after it), BUSY none, the pinned PROV, one DONE and one final EXIT 0."""
     m = HDR.match(lines[0]) if lines else None
     if not m:
         raise Refused(f"not a {DRIVER_TAG} header")
     if (m[1], int(m[2]), int(m[3]), int(m[4]), m[5], int(m[6]), m[7]) != (
             want["cell_id"], want["M"], want["N"], want["K"], phase, rep, DRIVER_TAG):
         raise Refused("header differs from the predeclared cell / invocation")
-    if len(lines) < 5 or not BUSY_OK.match(lines[1]) or not PROV.match(lines[2]):
-        raise Refused("BUSY none / PROV lines missing")
-    if lines[-2:] != ["DONE", "EXIT 0"]:
+    try:
+        ts = datetime.datetime.fromisoformat(m[8])
+    except ValueError:
+        raise Refused(f"header timestamp {m[8]!r}")
+    fz = datetime.datetime.fromisoformat(FREEZE_TS)
+    if ts.tzinfo is None or ts.date() != fz.date() or (ts >= fz if phase == "probe" else ts <= fz):
+        raise Refused(f"header timestamp {m[8]} is outside the {phase} window")
+    if len(lines) < 5 or not BUSY_OK.match(lines[1]) or lines[2] != PROV_PIN:
+        raise Refused("BUSY none / the pinned PROV line missing")
+    if lines.count("DONE") != 1 or sum(x.startswith("EXIT") for x in lines) != 1 or \
+            lines[-2:] != ["DONE", "EXIT 0"]:
         raise Refused(f"frame end {lines[-2:]}")
     return lines[2]
 
@@ -367,7 +564,7 @@ def parse_probe(path, want):
     hb = bl[0][2]
     if [x for x in lines if not x.startswith(("== ", "RC "))].count(lines[-1]) != 1:
         raise Refused("EXIT line repeated")
-    hr = result_row(hb, want)
+    hr = call_check(hb, want, "HEUR", "base")
     pins = [x for x in lines if x.startswith("PIN idx=")]
     if pins != [f"PIN idx={hr['_index']}"]:
         raise Refused("PIN line is not the heuristic top-1")
@@ -382,23 +579,14 @@ def parse_probe(path, want):
     d["MT0"], d["MT1"], d["DU"] = (int(x) for x in mt.groups())
     d["PGR"] = int(pg[1]) if pg else ""
     for arm in PROBE_ARMS:
-        r = result_row(args[arm], want)
-        if (r["_index"], r["_kernel"]) != (d["pin"], d["kernel"]):
-            raise Refused(f"{arm}: launched solution is not the pin")
-        want_post = (f"Cijk_SH_BiasS_HAS_ScaleAB_ScaleCD_ScaleAlphaVec_PostGSU{arm_g(arm)}_VW4"
-                     if arm.startswith("s") else "")
-        if r["_post"] != want_post:
-            raise Refused(f"{arm}: listed reduction kernel {r['_post']!r}")
-        sk = r.get("splitK", "0")
-        if int(sk) != (arm_g(arm) if arm.startswith("s") else 0):
-            raise Refused(f"{arm}: splitK column {sk}")
+        r = call_check(args[arm], want, "ARGS", arm, d["pin"])
+        if r["_kernel"] != d["kernel"]:
+            raise Refused(f"{arm}: launched kernel is not the pin's")
         dd = parse_dump(args[arm], arm, want, d["kernel"])
-        v = result_row(ver[arm], want)
-        if (v["_index"], v["_kernel"]) != (d["pin"], d["kernel"]):
-            raise Refused(f"{arm}: verified solution is not the pin")
+        v = call_check(ver[arm], want, "VERIFY", arm, d["pin"])
+        if v["_kernel"] != d["kernel"]:
+            raise Refused(f"{arm}: verified kernel is not the pin's")
         ne = float(v["norm_error"])
-        if not (math.isfinite(ne) and 0 <= ne):
-            raise Refused(f"{arm}: norm_error {ne}")
         d[f"{arm}_triple"] = "/".join(map(str, dd["triple"]))
         d[f"{arm}_iarg"] = dd["iarg"]
         d[f"{arm}_grid"] = dd["grid"]
@@ -424,6 +612,7 @@ PROBE_COLS = ["cell_id", "complete", "why", "prov", "pin", "kernel", "MT0", "MT1
 
 
 def cmd_probe(a):
+    check_manifest(a.raw)            # the archived digests at entry (R39), then the semantics
     cells = set_rows()
     out = []
     for c, want in cells.items():
@@ -592,7 +781,6 @@ SLOT_ARMS = ("base", "uso1", "s2", "s4", "s8", "s8", "s4", "s2", "uso1", "base",
 NULL_MAX = 3.0                   # %: per-problem |median null| retention bound (5.4)
 CV_FLAG = 0.20
 FROZEN_SHA = "597b71776385ec200b7317c69b1ece49571324523664e198c895c62f92552910"
-BAD = re.compile(r"error|fail|exception|abort|invalid|not supported", re.I)
 
 
 def parse_time(path, want, rep, pr):
@@ -614,27 +802,11 @@ def parse_time(path, want, rep, pr):
         raise Refused("slot order is not the predeclared mirrored order")
     out = []
     for (t, n, b, _), arm in zip(bl, SLOT_ARMS):
-        bad = [x for x in b if BAD.search(x) and not LEAK.match(x)]
-        if bad:
-            raise Refused(f"slot {n}: {bad[0][:60]!r}")
-        r = result_row(b, want)
+        r = call_check(b, want, "SLOT", arm, int(pr["pin"]))
         a = "base" if arm in ("nA", "nB") else arm
-        g = arm_g(a)
-        if (r["_index"], r["_kernel"]) != (int(pr["pin"]), pr["kernel"]):
-            raise Refused(f"slot {n}: not the pinned solution")
-        if r["_post"] != (pr[f"{a}_post"] or ""):
-            raise Refused(f"slot {n}: reduction kernel {r['_post']!r}")
-        if int(r.get("splitK", "0")) != (g if a.startswith("s") else 0):
-            raise Refused(f"slot {n}: splitK column {r.get('splitK')}")
-        try:
-            mean, med, mn, cv = (float(r[c]) for c in ("mean_us", "us", "min_us", "cv"))
-        except (KeyError, ValueError):
-            raise Refused(f"slot {n}: adaptive timing columns missing")
-        if not all(math.isfinite(v) and v > 0 for v in (mean, med, mn)) or not (
-                math.isfinite(cv) and cv >= 0) or mn > mean * 1.0001:
-            raise Refused(f"slot {n}: impossible timing {mean} {med} {mn} {cv}")
-        if r.get("status") not in ("converged", "stable", "noisy"):
-            raise Refused(f"slot {n}: status {r.get('status')!r}")
+        if r["_kernel"] != pr["kernel"] or r["_post"] != (pr[f"{a}_post"] or ""):
+            raise Refused(f"slot {n}: not the pinned kernel / reduction kernel")
+        mean, med, mn, cv = (float(r[c]) for c in ("mean_us", "us", "min_us", "cv"))
         out.append({"arm": arm, "mean_us": mean, "median_us": med, "min_us": mn, "cv": cv,
                     "status": r["status"]})
     return out
