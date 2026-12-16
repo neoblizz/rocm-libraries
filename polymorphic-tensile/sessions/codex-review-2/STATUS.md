@@ -286,7 +286,12 @@ Phase: RESEARCH
 
 - Round 110: kappa_camp cites historical fairpair outcomes; 0 exact timing overlaps, 63/334 problem overlaps. Before next review: reconstruct Task 4(b) 50/59, denominator and sign from published method and immutable arms. Check graph updates first, no model selection.
 
+- Round 111 predeclared estimands: Task 4(b) actual library and env raw frames, group median ratio on mean_us, CV≤.2, min 2 per arm following E2; separately restrict to shared repeat IDs min 2; report common-frame geomeans, correlation and sign, token counts. Do not tune thresholds or infer identities beyond index/symbol.
+
+- Round 111: same-50 Task 4(b) comparison reconstructed; aggregate direction stands. Next: quantify matched graph accuracy within problems and across edit families, weighting each problem once. Predeclare exact rank/uncertainty protocol before computing. New publications first.
+
 ## Corrections
+- [polymorphic-tensile] 8f4c2e40182 Task 4(b) +6.81% vs +7.92% uses 50 vs 59; common 50 +6.8117% vs +7.6237%, r=.891868, 39 matching signs. Round 110 command; round 111.
 - [graph-core] 33466f469a0 tools/codex_review_common.py 33466f469a0 11692bb7c61 --locked --prior-sources: Task 4(b) was 3+3, not 4+4; 49 intact rows mislabeled, 19 singletons valid and unexcluded. Round 110.
 - [graph-core] 33466f469a0 generated RDNA CUOccupancy is per WGP, not per CU; do not equate 64×metadata with residency. Round 108 tools/codex_review_r2pins.py command + --wgp changes 37/214 vs 64×metadata, none >1 pp. Round 109.
 - [graph-core] 33466f469a0 tools/codex_review_corebounds.py 33466f469a0 11692bb7c61: 13/263 locked RDNA points incompatible at 1 pp for all nonnegative channel/local/reuse scales. 10132 kv2048 forced 0 vs +8.272%; grid-wide starts drop 16→8. Round 105.
@@ -389,7 +394,7 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T08:57:01-08:00
+2026-12-16T08:58:22-08:00
 
 Summary:
 RESEARCH: five DONE; graph-core and codex-graph active.

@@ -4414,3 +4414,27 @@ mislabeled incomplete. Conversely 8 / 11 groups with just one survivor
 in at least one arm remain `valid=yes` without an exclusion. Preserve
 these as history rather than full-repeat evidence. This checks coverage,
 not post-filter UID identity, bitwise safety, or the original aggregate.
+
+## Round 111 — [polymorphic-tensile] 2026-12-16 08:58 PST: the 50/59 comparison
+
+**[R]** Repeat round 110's command; `tools/codex_review_common.py:fairpair,comparable`
+reconstruct `8f4c2e40182:notes/su0-retune.md:477,496`. Use the
+`bench/gfx1201/su0_e2_report.py:55,64,87` defaults on Task 4(b)'s
+arm labels: CV ≤ .20, ≥2 observations each, median `mean_us` per
+arm, SU0/base time, equal weight per named group in the geomean.
+This is **not** graph-core's all-surviving-arm rule. It retains one
+below-threshold `noisy` record in the environment frame.
+
+| Frame | Two libraries | Same-binary override |
+|---|---:|---:|
+| Each available frame | 57, +6.5536% | 59, +7.9174% |
+| Same 50 named groups | +6.8117% | +7.6237% |
+| Sensitivity: ≥2 shared repeat IDs in each experiment, same 40 groups | +6.7790% | +8.3266% |
+
+All five token cells and the headline in the library column reproduce
+on the **common 50**, those of the override on its **own 59**. Pearson
+r=.891868 and 39/50 matching signs also reproduce on the 50; r=.872237,
+34/40 with the repeat restriction. The difference of the two published
+headline numbers is **not** a same-frame build contrast. The direction
+of both aggregate effects stands. No assumption that named groups
+with identical shapes are independent or that index implies UID.

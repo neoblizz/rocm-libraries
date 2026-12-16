@@ -5,10 +5,11 @@ import argparse
 from collections import Counter, defaultdict
 from math import isfinite
 import re
+from statistics import correlation, geometric_mean, median
 
 from codex_review_corefolds import cell_of, load
 from codex_review_folds import bytes_per, contrast, indexed, metrics, predict, shape
-from codex_review_graphrows import Snapshot, audit, exact, match, unique
+from codex_review_graphrows import Snapshot, audit, exact, match, positive, unique
 from codex_review_overlay import cited
 from codex_review_paired import ALIAS, aligned
 from codex_review_queue import require
@@ -57,6 +58,42 @@ def locked(peer, records, data, observed):
     return {name: records[name] for name in original}
 
 
+def fairpair(groups, raw, arm, shared):
+    panel = {}
+    for name, roster in groups.items():
+        rows = [raw[line] for line in roster.values()]
+        unique(row['solution_index_used'] for row in rows)
+        for row in rows:
+            require(row['status'] in ('stable', 'noisy', 'converged') and 0 <= float(row['cv']) < float('inf'), name)
+        frames = [{row['repeat']: positive(row['mean_us']) for row in rows
+                   if row['arm'] == label and float(row['cv']) <= .2} for label in ('base', arm)]
+        if shared:
+            common = frames[0].keys() & frames[1].keys()
+            frames = [{key: frame[key] for key in common} for frame in frames]
+        if min(map(len, frames)) >= 2:
+            ratio = median(frames[1].values()) / median(frames[0].values())
+            panel[name] = (ratio, unique(int(row['N']) for row in rows))
+    return panel
+
+
+def comparable(panels, shared):
+    left, right = [panels[arm, shared] for arm in ('su0lib', 'su0env')]
+    common = sorted(left.keys() & right.keys())
+    require(all(left[name][1] == right[name][1] for name in common), 'different tokens')
+    first, second = [[panel[name][0] for name in common] for panel in (left, right)]
+    print('shared repeats only', shared, 'common n, r, signs', len(common), round(correlation(first, second), 6),
+          sum((left[name][0] - 1) * (right[name][0] - 1) > 0 for name in common))
+    for label, panel in [('lib', left), ('env', right)]:
+        for frame, keys in [('available', panel), ('common', common)]:
+            tokens = defaultdict(list)
+            for key in keys:
+                tokens[panel[key][1]].append(panel[key][0])
+            change = 100 * (geometric_mean(panel[key][0] for key in keys) - 1)
+            bands = [(count, len(values), round(100 * (geometric_mean(values) - 1), 2))
+                     for count, values in sorted(tokens.items())]
+            print(label, frame, len(keys), round(change, 4), bands)
+
+
 def prior_sources(core, records):
     population = list(core.csv('graph/measurements.csv').values())
     task = [row for row in population if row['edit_id'].startswith('fairpair_')]
@@ -67,6 +104,7 @@ def prior_sources(core, records):
     print('Task 4b rows, problems, matched citations, matched problems, matched rows:', len(task), len(problems),
           len(direct), len({row['problem_key'] for row in matched}), len(matched))
     issues = Counter()
+    panels = {}
     for edit, suffix, arm in [('fairpair_lib', '', 'su0lib'), ('fairpair_env', '_envctl', 'su0env')]:
         path = f'bench/gfx1201/results/fairpair_llm{suffix}_gfx1201.csv'
         raw = core.csv(path)
@@ -78,6 +116,8 @@ def prior_sources(core, records):
             group[index] = line
         expected = {(label, str(repeat)) for label in ['base', arm] for repeat in range(3)}
         require(len(groups) == 70 and all(group.keys() == expected for group in groups.values()), edit)
+        for shared in (False, True):
+            panels[arm, shared] = fairpair(groups, raw, arm, shared)
         retained = {}
         for name, group in groups.items():
             eligible = {index: line for index, line in group.items() if 0 <= float(raw[line]['cv']) <= .2
@@ -106,6 +146,8 @@ def prior_sources(core, records):
                 issues['retained singletons'] += 1
         require(not retained, edit)
         print(edit, dict(summary))
+    for shared in (False, True):
+        comparable(panels, shared)
     print('Task 4b diagnostics', dict(issues))
     return int(bool(issues))
 
