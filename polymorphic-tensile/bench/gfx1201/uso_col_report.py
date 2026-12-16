@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Usage: uso_col_report.py ab AB.csv [--out CELLS.csv] [--arms col,uso1[,map0]]
-       uso_col_report.py gate GATE.csv [--out SUMMARY.csv]
+       uso_col_report.py gate GATE.csv --expect-cells N|SHAPE:TOKENS:INDEX,... --expect-arms A,B,...
+                         [--reps 3] [--out SUMMARY.csv]
        uso_col_report.py args ARGS.csv
 
 Reduce the uso-column-mode measurements (notes/uso-column-mode.md). Offline, no GPU.
@@ -16,6 +17,12 @@ ab   : per (cell, rep) deltas of each arm vs `base` from uso_col_bench.sh ab out
 gate : per solution and arm, the bitwise verdicts: column clause, row clause, run-to-run, and
        the cross-arm hash identities the predictions name (col == base on mapping-0 launches,
        col == map0 on pinned mapping-1 launches), plus column-0 hash across token counts.
+       The run must declare its frame: the cells (a count, or the exact shape:tokens:index list)
+       and the arms. Exit 0: every declared (cell, arm, clause) has the exact repeats 1..reps,
+       the pinned index and the arm's mode. Exit 1: the summary is written but at least one
+       declared triple is incomplete (listed). Exit 2: the CSV's cells, arms or clauses differ
+       from the declaration (a whole cell lost, an extra cell or arm); nothing is written, so
+       a complete-looking subset is never emitted.
 args : decoded internalArg0 per arm; checks that `col` differs from `base` only in the mapping
        bits and selects the same kernel.
 """
@@ -165,18 +172,51 @@ def expected_uso(arm):
     return "1" if re.fullmatch(r"b\d+(c|rt)?", arm) else None
 
 
-def gate(path, out, want_reps, expect_arms=None, expect_cells=None):
+def declared_cells(spec):
+    """--expect-cells: a count, or the exact comma list of shape:tokens:solution_index."""
+    if spec.isdigit():
+        return int(spec), None
+    named = set()
+    for item in spec.split(","):
+        parts = item.rsplit(":", 2)
+        if len(parts) != 3 or not parts[1].isdigit():
+            raise SystemExit(f"--expect-cells: {item!r} is not shape:tokens:solution_index")
+        named.add((parts[0], int(parts[1]), parts[2]))
+    return len(named), named
+
+
+def gate(path, out, want_reps, expect_arms, expect_cells):
     rows = [r for r in csv.DictReader(open(path)) if r["rep"] != "0"]
     norun = [r for r in csv.DictReader(open(path)) if r["rep"] == "0"]
     by = collections.defaultdict(list)
     for r in rows:
         by[(r["shape"], int(r["tokens"]), r["solution_index"], r["arm"], r["clause"])].append(r)
-    # The declared set: every cell seen x every expected arm x both clauses. A (cell, arm, clause)
-    # with no record at all (every repeat deleted) is counted as an incomplete fail, not skipped.
+    # The declared frame: the declared cells x the declared arms x both clauses. A (cell, arm,
+    # clause) with no record at all (every repeat deleted) is an incomplete fail, not skipped.
+    # A frame that differs from the declaration (a whole cell lost, an extra cell, an undeclared
+    # arm or clause) is rejected before anything is written: every surviving triple can be
+    # internally valid, so the subset would otherwise look complete (pt/codex-review round 28,
+    # pt/codex-review-2 round 3).
     cells = sorted({k[:3] for k in by} | {(r["shape"], int(r["tokens"]), r["solution_index"]) for r in norun})
-    arms = expect_arms or sorted({k[3] for k in by})
-    if expect_cells is not None and len(cells) != expect_cells:
-        print(f"INCOMPLETE: {len(cells)} cells in the CSV, {expect_cells} declared (counted as fail)")
+    arms = expect_arms
+    want_cells, named = expect_cells
+    problems = []
+    if len(cells) != want_cells:
+        problems.append(f"{len(cells)} cells in the CSV, {want_cells} declared")
+    if named is not None and set(cells) != named:
+        problems.append(f"declared cells missing {sorted(named - set(cells))}, "
+                        f"undeclared cells present {sorted(set(cells) - named)}")
+    seen_arms = {k[3] for k in by} | {r["arm"] for r in norun}
+    if seen_arms - set(arms):
+        problems.append(f"undeclared arms present {sorted(seen_arms - set(arms))}")
+    seen_clauses = {k[4] for k in by} | {r["clause"] for r in norun}
+    if seen_clauses - {"row", "col"}:
+        problems.append(f"unknown clauses present {sorted(seen_clauses - {'row', 'col'})}")
+    if problems:
+        for p in problems:
+            print(f"REJECTED: {p}")
+        print("REJECTED: the CSV does not match the declared frame; no summary written")
+        return 2
     for c in cells:
         for arm in arms:
             for clause in ("row", "col"):
@@ -261,7 +301,10 @@ def gate(path, out, want_reps, expect_arms=None, expect_cells=None):
             agg2[arm][0] += int(len(set(d.values())) == 1); agg2[arm][1] += 1
     for arm, (s_, n) in sorted(agg2.items()):
         print(f"  {arm:>5}: column 0 identical at 128 and 512 tokens on {s_}/{n} (shape, solution)")
-    return 0
+    incomplete = sum(not s["complete"] for s in summary)
+    print(f"\ndeclared frame: {len(cells)} cells x {len(arms)} arms x 2 clauses = {len(summary)} triples, "
+          f"{len(summary) - incomplete} complete" + (f", {incomplete} INCOMPLETE (exit 1)" if incomplete else ""))
+    return 1 if incomplete else 0
 
 
 def args(path):
@@ -297,14 +340,17 @@ def main():
     ap.add_argument("--arms", default="col,uso1")
     ap.add_argument("--ref", default="base", help="ab: reference slot the arms are compared with")
     ap.add_argument("--reps", type=int, default=3, help="gate: expected repeats per (cell, arm, clause)")
-    ap.add_argument("--expect-arms", help="gate: comma list of arms every cell must have (default: all seen)")
-    ap.add_argument("--expect-cells", type=int, help="gate: number of cells the run declared")
+    ap.add_argument("--expect-arms", help="gate (required): comma list of the arms the run declared")
+    ap.add_argument("--expect-cells",
+                    help="gate (required): number of cells the run declared, or the exact comma list "
+                         "of shape:tokens:solution_index")
     a = ap.parse_args()
     if a.what == "ab":
         return ab(a.csv, a.out, a.arms.split(","), a.ref)
     if a.what == "gate":
-        return gate(a.csv, a.out, a.reps,
-                    a.expect_arms.split(",") if a.expect_arms else None, a.expect_cells)
+        if not a.expect_cells or not a.expect_arms:
+            ap.error("gate needs the declared frame: --expect-cells and --expect-arms")
+        return gate(a.csv, a.out, a.reps, a.expect_arms.split(","), declared_cells(a.expect_cells))
     return args(a.csv)
 
 
