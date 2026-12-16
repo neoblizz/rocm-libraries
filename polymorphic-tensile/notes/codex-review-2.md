@@ -5286,3 +5286,37 @@ At `e8bd203fe77:graph/edits/codex-graph-recovery.json`, 33 nodes,
 external, cap, repeat and window extensions against the declared
 base unions (`graph/codex/schema.md:143`). This checks ID binding,
 not that every physical path or every gate is represented.
+
+## Round 141 — [graph-core] 2026-12-16 09:53 PST: rejection must reach the ranking
+
+**[V/R]** Core `0f454eb8040`, local CPU, no device or new prices fitted.
+Run `tools/codex_review_termcuts.py 0f454eb8040` once per flag:
+
+- `--intact`: all 31 defined S/Q prices compose. Removing fixed latency
+  on cell 12 gives Q/A and S/A both clipped at −99%; `_sk_transition`
+  in `tools/graph_core.py` explicitly refuses their ratio. No uncut
+  clips on the 61 historical and 92 P3 Stream-K/WS rows checked.
+- `--reverse`, `--requires`, `--menus`, `--probes`: inverses, restored
+  subsequent edit, requirement-edge cuts, S/static price, and named and
+  default static triggers pass. Forty held-out S/Q prices, eight ties,
+  none negative, no offer. `tools/codex_review_coreclosure.py 0f454eb8040`
+  with `--extended` and `--uniform` passes both sets of controls.
+- `--refusals` exits 1: on each of cells 3/8/12/24 take the frozen
+  queue geometry and a positive anchor (the S/Q baseline; a test input,
+  not a measured static clock). Both Q→DP and static→S have structural
+  prices and correctly fail anchored `predict` with `delta_pct=None`.
+  But `tools/graph_core.py:compensate` checks gate refusals, not that
+  error. **8/8** rank an unpriced keep as priced, `infeasible=False`.
+  Require a defined price on every ranked row. Not a timing finding.
+
+**[V/R]** `tools/codex_review_routing.py 0f454eb8040 --handoff` and
+`--derived`: `tools/graph_core.py:_bind,pattern_lookup,check_predicates`
+now ignore stale E1_SU and distinguish partial guard **shape** from
+host eligibility. The native `graph/patterns/graph-core-uso2-keep-start-count.json:handoff_guard`
+now names the complete `423a131c1c6` branch. Grouped and the explicit
+shape contradictions fail. Four band host negatives (UID, beta, bias,
+lda), missing UID, inconsistent index and three E1g host exceptions
+still shape-match. E1g accepts omitted grouped/GSU and zero GSU as
+defaults. These partial matches are not dispatch or USO evidence.
+`git diff --name-only de541ef3806..0b9ed7ad655` gives only the new
+transpose spec: no new grouped performance result on the merged base.

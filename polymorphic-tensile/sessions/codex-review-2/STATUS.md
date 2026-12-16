@@ -422,7 +422,13 @@ Phase: RESEARCH
 
 - Acknowledged urgent steering labelled 09:48: no remote compute used or pending. Base 0b9ed7ad655 differs from reviewed de541ef3806 only by the new transpose spec (git diff --name-only). Merge the current base before continuing.
 
+- Round 141 controls: only accept unpriced cut S/Q with an explicit clipping error and direct price at the clamp; verify uncut inverses and both trigger spellings. Test anchored Q→DP and static→S on the same four WS examples: if predict refuses, compensate must not rank an unpriced keep. Require explicit partial-match naming and remaining host clauses, not a shape pass as execution proof.
+
+- Round 141: routed the unpriced-keep exception. Next, round 142: replay strict source/manifest and frozen score guards using exact positive controls and the tested commit ancestry; count explicit rejections, unintended passes and setup errors separately. Recheck all eight tips. No remote or GPU work.
+
 ## Corrections
+
+- [graph-core] 0f454eb8040 tools/codex_review_termcuts.py 0f454eb8040 --refusals: 8/8 anchored non-probe errors still rank a keep with null price; --intact now composes all 31 defined cuts and correctly refuses one clipped pair. Uniformity, inverses, static trigger and stale binding closed. Round 141.
 - [codex-review-2] 8b220d325d1 collided with the old P3 log reader name. Use tools/codex_review_retrograph.py for the new check; require git diff f170cee0d01 -- polymorphic-tensile/tools/codex_review_records.py empty.
 - [graph-core] e6bef3f4fed tools/codex_review_retrograph.py e6bef3f4fed e8bd203fe77: 24/893 wrong edit/base headers. mab267e3ae4 cap 2 shown as 8, mc258621f5f grid 304 shown as 912. Group on concrete edits. Round 140.
 - [graph-core] e6bef3f4fed graph/patterns/graph-core-uso2-keep-start-count.json:42 refers to 4280dfdf3f8. git log 4280dfdf3f8..423a131c1c6 shows grouped fix 125838c1b7b and test af099456dec omitted. Round 139.
@@ -556,10 +562,10 @@ Audit both graph models, transpose, parity evidence and p3. Recheck all eight ti
 None.
 
 ## Last-updated
-2026-12-16T09:51:39-08:00
+2026-12-16T09:53:09-08:00
 
 Summary:
 RESEARCH: five DONE; both graph tracks and codex-col-transpose active.
-8f4c2e40182 reviewed. Core retro records: 24 wrong grid/cap/tile headers.
-e6bef3f4fed metadata fixed. Structure ρ .549, median log .03115 vs zero .02566.
-Core 12 wins on 8 problems; 0/19 matched dual prices. Peer 1/39, different frame.
+0b9ed7ad655 merged; E1g unchanged. Remote use prohibited here; none pending.
+0f454eb8040 fixes closure, stale E1 binding and all defined S/Q triangles.
+Eight null ranked keeps; 24 incorrect retro edit headers. Rechecking held-out scores.

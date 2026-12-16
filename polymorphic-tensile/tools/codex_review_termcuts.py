@@ -43,15 +43,19 @@ def triangle(model, graph, inputs, constants):
     require(not queue['base_edit'] and not steal['base_edit'] and step['base_edit'] == queue['edit'] and
             steal['edit'] == queue['edit'] + ';' + step['edit'], step['mid'])
 
-    def price(base, edit):
+    def price(base, edit, boundary=False):
         reply = model.predict(base, model.parse_edit(edit), constants, graph=graph)
+        if reply.get('delta_pct') is None:
+            require(boundary and 'clips at -99%' in reply['error'] and reply['dlog'] is None and
+                    not reply['paths'] and not reply['refusals'], (queue['mid'], edit, reply.get('error')))
+            return reply['edited'], None
         require(not reply['refusals'] and isfinite(reply['delta_pct']) and reply['delta_pct'] > -100,
                 (queue['mid'], edit, reply.get('delta_pct')))
         return reply['edited'], reply['delta_pct']
 
     middle, before = price(cell, queue['edit'])
     direct, after = price(cell, steal['edit'])
-    staged, actual = price(middle, step['edit'])
+    staged, actual = price(middle, step['edit'], min(before, after) <= -99 + 1e-12)
     require(model.final_action(direct) == model.final_action(staged), step['mid'])
     expected = 100 * (after - before) / (100 + before)
     return actual, expected, before, after
@@ -135,6 +139,34 @@ def reverse(model, rows, constants):
             failures['next edit'] += clean != repeated
             print(case, 'bare add from original, restored', clean, repeated)
     print('failures', dict(failures))
+    return int(any(failures.values()))
+
+
+def refusals(model, rows, constants):
+    failures = Counter()
+    for identity in ('ws-cell3', 'ws-cell8', 'ws-cell12', 'ws-cell24'):
+        row = rows[identity, 'ws_QA']
+        clock = float(rows[identity, 'ws_SQ']['base_us'])
+        for initial, action in [(row['edit'], 'remove_node(StreamK)'),
+                                (row['edit'].replace('WA=queue', 'WA=static'), 'add_node(WorkQueueStealing)')]:
+            parent = model.predict(cell_of(row, False), model.parse_edit(initial), constants)
+            state = parent['edited']
+            require(clock > 0 and not parent['refusals'] and isfinite(parent['delta_pct']), identity)
+            structural = model.predict(state, model.parse_edit(action), constants)
+            require(not structural['refusals'] and isfinite(structural['delta_pct']), 'structural control')
+            blocked = model.predict(state, model.parse_edit(action), constants, base_us=clock)
+            require(blocked['delta_pct'] is None and blocked.get('error') and blocked['dlog'] is None,
+                    (identity, action, 'expected unsupported transition'))
+            try:
+                menu = model.compensate(state, action, 'none', constants, base_us=clock)
+            except ValueError as error:
+                print(identity, action, 'refused', str(error)[:80])
+                continue
+            invalid = [entry['edit'] for entry in menu['ranked'] if entry['unpriced'] or
+                       entry.get('pred_delta_vs_base_pct') is None or not isfinite(entry['pred_delta_vs_base_pct'])]
+            failures[action] += bool(invalid)
+            print(identity, action, 'unpriced ranked', invalid, 'infeasible', menu['infeasible'])
+    print('refusal propagation failures', dict(failures))
     return int(any(failures.values()))
 
 
@@ -302,19 +334,27 @@ def audit(snapshot, model, folder, intact, mode):
         return requires(model, rows, constants, graph, folder)
     if mode == 'reverse':
         return reverse(model, rows, constants)
+    if mode == 'refusals':
+        return refusals(model, rows, constants)
     failed = []
+    clipped = []
     for term in (None, *TERMS):
         supplied = read_graph(model, graph, folder, term)
         for identity in ('ws-cell3', 'ws-cell8', 'ws-cell12', 'ws-cell24'):
             group = [rows[identity, label] for label in ('ws_QA', 'ws_SA', 'ws_SQ')]
             actual, expected, queue, steal = triangle(model, supplied, group, constants)
+            if actual is None:
+                require(term and term != 'QUEUE_ATOMIC', (identity, term, 'unexpected refusal'))
+                clipped.append((identity, term, queue, steal))
+                continue
             if term == 'QUEUE_ATOMIC':
                 require(max(abs(actual), abs(expected)) < 1e-9, 'probe removal should cost zero')
             if abs(actual - expected) > 1e-9:
                 failed.append((identity, term))
                 values = (actual, expected, actual - expected, queue, steal)
                 print(identity, term, 'direct, implied, gap pp, Q/A, S/A', *(round(number, 7) for number in values))
-    print('direct vs composed mismatches', len(failed), '/', (len(TERMS) + 1) * 4)
+    print('explicit clipped refusals', clipped)
+    print('direct vs composed mismatches', len(failed), '/', (len(TERMS) + 1) * 4 - len(clipped))
     return int(bool(failed))
 
 
@@ -324,6 +364,7 @@ if __name__ == '__main__':
     parser.add_argument('--intact', action='store_true', help='also check uncut raw prices for clipping')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--reverse', action='store_const', dest='mode', const='reverse', help='check inverse prices and state')
+    mode.add_argument('--refusals', action='store_const', dest='mode', const='refusals', help='check unpriced keep')
     mode.add_argument('--requires', action='store_const', dest='mode', const='requires', help='test WQS requirement')
     mode.add_argument('--menus', action='store_const', dest='mode', const='menus', help='check Q and static triggers')
     mode.add_argument('--probes', action='store_const', dest='mode', const='probes', help='inspect held-out probe costs')

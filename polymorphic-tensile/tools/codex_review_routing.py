@@ -80,6 +80,19 @@ def patterns(snapshot, model):
     return model.load_patterns()
 
 
+def match(item):
+    labels = {'handoff_guard_qualified', 'handoff_guard_shape_match'} & item.keys()
+    require(len(labels) == 1, (item['pattern'], labels))
+    label, = labels
+    require(isinstance(item[label], bool), item['pattern'])
+    if label == 'handoff_guard_shape_match':
+        details = ' '.join(item['handoff_guard_unverified']).lower()
+        clauses = ('uid', 'beta', 'bias', 'leading dimensions', 'override') if item['pattern'].endswith('band-cap') else (
+            'fused', 'summation', 'persistent', 'override')
+        require(all(term in details for term in clauses), (item['pattern'], details))
+    return item[label]
+
+
 def handoff(model, eligibility, prior):
     narrow = 'graph-core-col-band-cap'
     global_rule = 'graph-core-uso2-keep-start-count'
@@ -95,7 +108,7 @@ def handoff(model, eligibility, prior):
                     grouped=False, stridedBatched=True, useBias=False, activation='none', fusedA2A=False)
         found = check(case)
         qualified = [found[name] for name in (narrow, global_rule)]
-        require(all(item['handoff_guard_qualified'] for item in qualified), (rows, depth))
+        require(all(match(item) for item in qualified), (rows, depth))
         require(all(item['handoff_final_action'][:3] == [2, 2, 0] for item in qualified), (rows, depth))
         require(sum(item['handoff_same_final_action_as'] is not None for item in qualified) == 1, (rows, depth))
     missing = dict(case)
@@ -103,12 +116,15 @@ def handoff(model, eligibility, prior):
     malformed = {'missing-uid': missing, 'inconsistent-index': dict(case, solution=10132)}
     changes = {'solution_uid': '366143595390346781', 'beta': 1, 'useBias': True, 'lda': 8193, 'batch': 2,
                'GSU': 2, 'arch': 'gfx942', 'transA': 'N', 'dtypeB': 'bf16', 'DU': 64, 'WGM': 1, 'grouped': True}
-    invalid = [key for key, value in changes.items() if check(dict(case, **{key: value}))[narrow]['handoff_guard_qualified']]
-    unresolved = [name for name, cell in malformed.items() if check(cell)[narrow]['handoff_guard_qualified']]
+    partial = 'handoff_guard_shape_match' in qualified[0]
+    invalid = [key for key, value in changes.items() if match(check(dict(case, **{key: value}))[narrow])]
+    unresolved = [name for name, cell in malformed.items() if match(check(cell)[narrow])]
     broad = [key for key, value in {'grouped': True, 'fusedA2A': True, 'GSU': 2}.items()
-             if check(dict(case, **{key: value}))[global_rule]['handoff_guard_qualified']]
-    print('3 paired cell controls same action; narrow false-qualified', len(invalid), '/', len(changes), invalid)
+             if match(check(dict(case, **{key: value}))[global_rule])]
+    print('3 paired cell controls same action; shape only', partial, 'host negatives matched', len(invalid), invalid)
     print('narrow insufficient identity', unresolved, 'broad host exceptions', broad)
+    if partial:
+        return int(bool(set(invalid) - {'solution_uid', 'beta', 'useBias', 'lda'} or set(broad) - {'fusedA2A'}))
     return int(bool(invalid or unresolved or broad))
 
 
@@ -121,7 +137,7 @@ def derived(model, eligibility, prior):
         return matches[name,]
 
     positive = check(anchor)
-    require(model.e1_start_count(anchor) == 2 and positive['handoff_guard_qualified']
+    require(model.e1_start_count(anchor) == 2 and match(positive)
             and positive['handoff_final_action'][:3] == [2, 2, 0], 'positive E1g control')
     blocked = {'stale': dict(anchor, E1_SU=8), 'same-driver': dict(anchor, mapping=0),
                'stale-same-driver': dict(anchor, mapping=0, E1_SU=2),
@@ -139,13 +155,21 @@ def derived(model, eligibility, prior):
             print(label, 'refused', str(error)[:90])
             continue
         action = result.get('handoff_final_action')
-        qualified = result['handoff_guard_qualified']
+        qualified = match(result)
         incorrect = bool(qualified and not (label == 'stale' and action == positive['handoff_final_action']))
-        failures['unresolved' if label in uncertain else 'contradiction'] += incorrect
+        partial = 'handoff_guard_shape_match' in result
+        if partial and label in ('exchange', 'two-sums', 'persistent'):
+            failures['disclosed assumptions'] += incorrect
+        elif partial and label in uncertain:
+            failures['implicit defaults'] += incorrect
+        else:
+            failures['unresolved' if label in uncertain else 'contradiction'] += incorrect
+        if partial and label == 'stale':
+            require(qualified and action == positive['handoff_final_action'], 'derived override')
         print(label, 'derived', model.e1_start_count(case), 'qualified', qualified,
               'host word', action and action[:3], 'quoted', result['compensation'])
-    print('qualified incorrectly', dict(failures))
-    return int(any(failures.values()))
+    print('remaining host negatives matched', dict(failures))
+    return int(bool(failures['unresolved'] or failures['contradiction']))
 
 
 def routing(snapshot, model, guards, binding=False):
