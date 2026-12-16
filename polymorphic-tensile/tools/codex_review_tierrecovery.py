@@ -16,10 +16,10 @@ from codex_review_graphrows import Snapshot, exact
 from codex_review_mag import digest, pair
 from codex_review_mag_id import binding, close
 from codex_review_queue import require
-from codex_review_tier3 import ARMS, price, problem
+from codex_review_tier3 import ARMS, CODE, price, problem
 from codex_review_tierfit import FIT, LEDGER, MODES, PRED, SPLIT, freeze_at
 from codex_review_tierraw import RAW, RELEASE, probes_checked, timings
-from codex_review_tierscore import FOLDS, check_ledger, errors, fold_vectors, ledger, published_paths
+from codex_review_tierscore import FOLDS, by_problem, check_ledger, errors, fold_vectors, ledger, published_paths
 
 
 PENALTIES = {'SPLIT_OVERHEAD', 'REDUCTION_TRAFFIC', 'EXTRA_LAUNCH'}
@@ -99,8 +99,46 @@ def costs(model, row, vector, anchored):
     return terms
 
 
+def check_set(snapshot, model, plan, probes, complete, vectors):
+    panels = strict_json(snapshot, 'graph-mag-split-recovery-bound')['split_set']
+    require(set(panels) == set(MODES), 'split panel modes')
+    rows, times = ledger(plan, complete, 'mean_us', False)
+    for mode, panel in panels.items():
+        expected = {}
+        misses = set()
+        for key, clock in times.items():
+            control = rows[key, 'uso1']
+            if not control['retained']:
+                continue
+            cell = problem(plan[key], probes[key])
+            anchor = control['t_base_us'] if mode == 'anchored' else None
+            trigger = price(model, cell, 1, vectors[mode], anchor)[0]['E0']
+            for arm, split in ARMS.items():
+                if split == 1:
+                    continue
+                terms = price(model, cell, split, vectors[mode], anchor)[0]['E0']
+                bound, _ = ratios(terms, trigger)
+                floor = rows[key, arm]['floor_pct']
+                repeats = list(zip(clock[arm], clock['uso1'], strict=True))
+                require(len(repeats) == 4, 'incomplete matched times')
+                largest = max(round(after, 4) / round(before, 4) for after, before in repeats)
+                unreachable = bound > largest * (1 + floor / 100)
+                require(unreachable == (bound > max(after / before for after, before in repeats) * (1 + floor / 100)),
+                        'classification depends on rounding')
+                if unreachable:
+                    misses.add((key, arm))
+                expected[key, arm] = dict(cell_id=key, arm=arm, bound_pct=100 * (bound - 1), floor_pct=floor,
+                                          max_rep_vs_clamp_pct=100 * (largest - 1), unreachable=unreachable)
+        require(len(expected) == 15 and misses == {('sp-f16-1792x128x12800', arm) for arm in ('s2', 's4', 's8')}
+                and panel['unreachable'] == len(misses), 'primary coverage')
+        close(keyed(panel['cells'], 'cell_id', 'arm'), expected, mode)
+        print('primary', mode, 'unreachable', len(misses), '/', len(expected))
+
+
 def check_report(snapshot, source, expected):
     report = strict_json(snapshot, 'graph-mag-split-recovery-bound')
+    extended = 'def split_set_bound(' in snapshot.text(CODE)
+    require(('split_set' in report) == extended, 'primary-set coverage')
     require(report['label'].startswith('post hoc') and set(report['arms']) == set(MODES) and
             report['split_constants'] == binding(source, FIT) and report['section2_folds'] == binding(source, FOLDS),
             'recovery header')
@@ -115,6 +153,12 @@ def check_report(snapshot, source, expected):
             pairs = [(row[name], row['measured_vs_clamp_pct']) for row in saved.values()]
             require(all(abs(row['measured_vs_clamp_pct']) > row['floor_pct'] for row in saved.values()), 'resolution')
             summary[name] = errors(pairs) | dict(sign_agree=sum(pred * obs > 0 for pred, obs in pairs), sign_n=len(pairs))
+            if extended:
+                groups = defaultdict(list)
+                for row in saved.values():
+                    groups[row['problem']].append((row[name], row['measured_vs_clamp_pct']))
+                require(len(groups) == 2, 'historical voting units')
+                summary[name]['per_problem'] = by_problem({key: errors(values) for key, values in groups.items()}, '')
             print('published', mode, name, round(summary[name]['med_abs_log'], 7), 'rho',
                   round(summary[name]['spearman'], 7), 'signs', summary[name]['sign_agree'])
         close(table['summary'], summary, mode)
@@ -191,6 +235,8 @@ def audit(snapshot, service, raw, release, detail, published=False):
             vectors[mode].update(terms)
         design(model, source, plan, probes, vectors['anchored'], complete, detail)
         historical(model, source, service, vectors, detail, snapshot if published else None)
+        if published and 'def split_set_bound(' in snapshot.text(CODE):
+            check_set(snapshot, model, plan, probes, complete, vectors)
 
 
 if __name__ == '__main__':

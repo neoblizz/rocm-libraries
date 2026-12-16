@@ -15,7 +15,8 @@ from codex_review_mag_guard import reader
 from codex_review_mag_id import FIT
 from codex_review_queue import require
 from codex_review_support import EVIDENCE
-from codex_review_tierfit import EDIT, FIT as SPLIT_FIT, FOLDS, LEDGER, MODULES
+from codex_review_tierfit import EDIT, FILES, FIT as SPLIT_FIT, FOLDS, LEDGER, MODULES
+from codex_review_tierraw import RAW
 
 
 PATTERNS = 'graph/patterns/graph-core-'
@@ -97,15 +98,18 @@ def check(root, invoke, refusal, expected_path, catalogue):
 def audit(snapshot):
     names = (*EVIDENCE, 'kernel-substitution', 'uso-preference-reset')
     files = [LEDGER, FIT, PRIOR, EDIT, SPLIT_FIT, FOLDS, REPORT, BOUND, *(PATTERNS + name + '.json' for name in names)]
-    with reader(snapshot, (*MODULES, 'graph_mag_patterns'), files) as (peer, root):
+    with reader(snapshot, (*MODULES, 'graph_mag_patterns'), sorted(set(files) | set(FILES))) as (peer, root):
         def catalogue(out):
             with patch.object(sys, 'argv', ['graph_mag_patterns.py', '--out', out]):
                 return peer.main()
 
         missed = check(root, catalogue, peer.Refused, REPORT, True)
         split = import_module('graph_mag_split')
-        return missed + check(root, lambda out: split.cmd_recovery_bound(SimpleNamespace(out=out)),
-                              split.Refused, BOUND, False)
+
+        def recovery(out):
+            return split.cmd_recovery_bound(SimpleNamespace(out=out, raw=str(RAW), cells=split.CELLS_CSV))
+
+        return missed + check(root, recovery, split.Refused, BOUND, False)
 
 
 if __name__ == '__main__':

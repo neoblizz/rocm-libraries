@@ -1939,3 +1939,28 @@ selection experiment or a claim about an unpublished implementation.
 adds the primary-cell floor check and equal-problem summaries. Replay
 the 30 new entries from R36 repetitions, account for stored precision,
 check the six new summaries and re-run R58 controls on temporary copies.
+
+## Round 60 — R48 at the published cell floor
+
+[R] `tools/codex_review_tierrecovery.py aae2185ad19 5343069f177 --published`
+checks all 30 primary-cell entries in `graph/eval/graph-mag-split-recovery-bound.json`
+from the four matched repeats per retained problem, using the R40
+ledger's four-decimal times and floor. R48 removes the three nonnegative
+terms analytically; the target evaluates the zero-penalty vector. All
+bounds and all maximum repeat ratios match. Unrounded times give the same
+classification. In both arms the only misses are all three splits of
+1792×128×12800. The six equal-problem summaries for historical recovery
+also agree. The anchored .345494 vs .309949 by row becomes .408809 vs
+.307232 by problem. This does not measure parity with stagger on.
+
+[R] The earlier `e3851753abc` panel still passes. At `aae2185ad19`
+`tools/codex_review_catfaults.py` regenerates both updated reports
+byte-identically. R58 controls unchanged (8/13 and 5/10 admitted).
+
+[H] Before loading a viewer, check an offline CPU browser harness on
+locally generated controls. Require file-open, inline script execution,
+interactive updates, no secondary requests, script errors, unexpected
+navigation or popup. Challenge a missing relative resource created only
+at runtime and a thrown error. Keep the static scanner as a prerequisite;
+no request to an external resource, no unreviewed JS. An executed trace
+is coverage on the exercised paths only, not a universal proof.
