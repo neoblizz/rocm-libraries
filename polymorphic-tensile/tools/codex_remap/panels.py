@@ -16,6 +16,10 @@ from pathlib import Path
 import msgpack
 
 
+if not __debug__:
+    raise RuntimeError("verification requires Python assertions; do not use -O")
+
+
 BUILD = Path.home() / "pt-build/codex-remap"
 DATA = Path.home() / "pt-data/codex-remap"
 DENSE = BUILD / "release/Tensile"

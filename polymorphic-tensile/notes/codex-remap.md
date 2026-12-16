@@ -1,5 +1,11 @@
 # Fixed-order workgroup-to-weight-tile remap on gfx1201
 
+**Result.** The same three incumbents passed both axes and matched dense USO bit for
+bit. Skewing the physical weight panels cut median time by **3.31–37.39% versus dense
+USO** in four targeted cases. **Parity with stagger-on did not hold everywhere.** A
+longer paired check resolved a 1.14% loss on gate128; q128 remained noisy. This is
+a scratch prototype for prepacked weights, not a change to the shipped kernels.
+
 **Hypothesis, before validation.** Give successive weight tiles different *physical* start
 addresses instead of giving their dot products different *logical* starts. For the four
 launches below this reproduces every staggered A read modulo 4096 bytes without changing
@@ -260,3 +266,27 @@ panel/on comparisons (paired SD >4 points and opposite signs of mean and median)
 q128 and gate128, **no** parameter, binary, alignment or data changes. Use six alternating
 ABBA/BAAB blocks, 384 instead of 96 launches per slot. Keep all original blocks and report
 this check separately. The prediction remains 0% for both.
+
+`run.sh confirm` [M], same binaries and environment, protocol `69031f0c1c4`, December
+16 at 00:05 PST. Six blocks per problem, 24 warmups per slot, validation disabled;
+all 192 primary and confirmation slot means are in `../data/codex_remap_gfx1201.csv`.
+
+|case|on µs ± SD|panel µs ± SD|duplicate SD % on / panel|panel/on % ± SD|median %|
+|---|---:|---:|---:|---:|---:|
+|q128|46.11 ± 7.44|45.37 ± 2.37|14.19 / 1.54|−0.43 ± 8.69|+3.29|
+|gate128|214.24 ± 0.05|216.67 ± 1.05|0.04 / 0.92|+1.14 ± 0.48|+0.95|
+
+**Verdict on the placement edit.** Gate128 was slower in all six longer pairs; the
+mean loss exceeds one paired SD. Q128 was slower in five of six, and the last on pair
+contains a 75.881 µs slot. More iterations did not cure the noise there. Gate512 and
+down128 were within noise in the original comparison. The placement edit alone fails
+the no-regression goal. The table reports a comparison, not a claim of equivalence.
+
+**Where the model failed.** Predicting a material loss without placement and most of
+it recovered at 128 tokens worked directionally. The startup-only cost model undercalled
+down128 (+12.50% predicted vs +31.50% median for off/on), and overcalled gate512
+(+17.35 vs +3.20%). A long K stream need not lose coherence after two steps, and larger
+tiles can hide traffic with arithmetic [H]. The 0% prediction for panel/on misses at
+least gate128. Matching A residues does not match B phases, the cache working set,
+issue timing, or necessarily actual DRAM channels. No performance counters measured them.
+These are reasons to reject a universal time prediction, not to fit a new channel count.

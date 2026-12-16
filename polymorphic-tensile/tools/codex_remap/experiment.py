@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: run.sh verify|bench|confirm [case ...]. Offline analysis: experiment.py report [case]."""
+"""Usage: run.sh verify|bench|confirm [case ...]. Offline: experiment.py report [case] [--recorded] or archive."""
 
 import argparse
 import csv
@@ -11,8 +11,10 @@ import os
 import re
 import statistics
 import subprocess
+import sys
 import time
 from contextlib import ExitStack
+from pathlib import Path
 
 from panels import BUILD, CASES, DATA, DENSE, GAP, PANEL, solutions
 
@@ -21,6 +23,7 @@ ARMS = ("on", "off", "panel")
 CLIENT = BUILD / "validate_remap"
 ITERATIONS = 96
 CONFIRM = ("q128", "gate128")
+RECORD = Path(__file__).resolve().parents[2] / "data/codex_remap_gfx1201.csv"
 
 
 def protocol(confirm):
@@ -114,19 +117,50 @@ def bench(case, folder, confirm):
             assert worker.wait(timeout=20) == 0
 
 
-def report(folder, confirm=False):
+def blocks(folder, confirm, recorded):
     filename, iterations, arms, orders = protocol(confirm)
+    if recorded:
+        with RECORD.open() as source:
+            rows = [row for row in csv.DictReader(source) if row["case"] == folder.name
+                    and int(row["launches"]) == iterations]
+        assert len(rows) == len(orders)
+    else:
+        with (folder / filename).open() as source:
+            rows = list(csv.DictReader(source))
+        assert len(rows) == 2 * len(orders) * len(arms)
+    for repeat, order in enumerate(orders, 1):
+        sequence = order + order[::-1]
+        block = [row for row in rows if int(row["repeat"]) == repeat]
+        if recorded:
+            (row,) = block
+            assert row["order"].split("/") == list(sequence)
+            values = [float(row[f"slot{slot}_us"]) for slot in range(1, len(sequence) + 1)]
+        else:
+            assert tuple(row["arm"] for row in block) == sequence
+            assert [int(row["slot"]) for row in block] == list(range(1, len(sequence) + 1))
+            values = [float(row["us"]) for row in block]
+        assert all(math.isfinite(value) and value > 0 for value in values)
+        yield repeat, sequence, values
+
+
+def archive():
+    writer = csv.writer(sys.stdout, lineterminator="\n")
+    writer.writerow(["case", "launches", "repeat", "order", *[f"slot{slot}_us" for slot in range(1, 7)]])
+    for name in CASES:
+        for confirm in ([False, True] if name in CONFIRM else [False]):
+            for repeat, sequence, values in blocks(DATA / name, confirm, False):
+                writer.writerow([name, protocol(confirm)[1], repeat, "/".join(sequence),
+                                 *values, *([""] * (6 - len(sequence)))])
+
+
+def report(folder, confirm=False, recorded=False):
+    filename, iterations, arms, _ = protocol(confirm)
     print(f"{filename}: {iterations} launches/slot")
-    with (folder / filename).open() as source:
-        rows = list(csv.DictReader(source))
-    assert len(rows) == 2 * len(orders) * len(arms)
     pairs = {arm: [] for arm in arms}
     noise = {arm: [] for arm in arms}
-    for repeat, order in enumerate(orders, 1):
-        block = [row for row in rows if int(row["repeat"]) == repeat]
-        assert tuple(row["arm"] for row in block) == order + order[::-1]
+    for _, sequence, values in blocks(folder, confirm, recorded):
         for arm in arms:
-            first, second = [float(row["us"]) for row in block if row["arm"] == arm]
+            first, second = [value for tag, value in zip(sequence, values) if tag == arm]
             pairs[arm].append((first + second) / 2)
             noise[arm].append(100 * math.log(first / second) / math.sqrt(2))
     for arm in arms:
@@ -142,16 +176,22 @@ def report(folder, confirm=False):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("verify", "bench", "confirm", "report"))
+    parser.add_argument("action", choices=("verify", "bench", "confirm", "report", "archive"))
     parser.add_argument("name", choices=CASES, nargs="?")
+    parser.add_argument("--recorded", action="store_true", help="read the committed blocks, not local run files")
     options = parser.parse_args()
+    if options.action == "archive":
+        archive()
+        sys.exit()
+    if options.recorded and options.action != "report":
+        parser.error("--recorded is for offline reports only")
     for name in ([options.name] if options.name else CASES):
         print(name, options.action, flush=True)
         target = DATA / name
-        target.mkdir(parents=True, exist_ok=True)
         if options.action != "report":
             if not options.name or not __debug__ or os.getenv("PANEL_UNDER_LOCK") != "1":
                 parser.error("run one case at a time via run.sh")
+            target.mkdir(parents=True, exist_ok=True)
             if options.action == "verify":
                 verify(CASES[name], target)
                 continue
@@ -161,6 +201,6 @@ if __name__ == "__main__":
             bench(CASES[name], target, confirm)
             report(target, confirm)
         else:
-            report(target)
-            if (target / "confirm.csv").exists():
-                report(target, True)
+            report(target, recorded=options.recorded)
+            if name in CONFIRM and (options.recorded or (target / "confirm.csv").exists()):
+                report(target, True, options.recorded)
