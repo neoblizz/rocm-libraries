@@ -11,7 +11,7 @@
 set -euo pipefail
 ROOT=$1; ARCH=$2; SUB=$3; JOBS=${4:-32}
 SRC=$ROOT/src/projects/hipblaslt; BLD=$ROOT/build-$ARCH
-export PATH=/opt/rocm/bin:/opt/rocm/llvm/bin:/usr/local/bin:/usr/bin:/bin
+export PATH=$HOME/.local/bin:/opt/rocm/bin:/opt/rocm/llvm/bin:/usr/local/bin:/usr/bin:/bin
 BLAS=$(ls /usr/lib/x86_64-linux-gnu/libblas.so 2>/dev/null || ls /usr/lib/x86_64-linux-gnu/blas/libblas.so.3)
 LAPACK=$(ls /usr/lib/x86_64-linux-gnu/liblapack.so 2>/dev/null || ls /usr/lib/x86_64-linux-gnu/lapack/liblapack.so.3)
 cmake -B "$BLD" -S "$SRC" -G Ninja \
@@ -20,7 +20,7 @@ cmake -B "$BLD" -S "$SRC" -G Ninja \
   -DTENSILELITE_BUILD_PARALLEL_LEVEL=$JOBS -DHIPBLASLT_ENABLE_YAML=OFF \
   "-DTENSILELITE_LOGIC_FILTER=$SUB/*" -DTENSILELITE_ENABLE_ASM_COMMENTS=OFF \
   -DHIPBLASLT_ENABLE_BLIS=OFF -DHIPBLASLT_ENABLE_A2A_SDMA_CLIENTS=OFF \
-  -DHIPBLASLT_ENABLE_ROCROLLER=OFF -DHIPBLASLT_BUILD_TESTING=OFF -DHIPBLASLT_ENABLE_SAMPLES=OFF \
+  -DHIPBLASLT_ENABLE_ROCROLLER=OFF -DHIPBLASLT_ENABLE_MARKER=OFF -DHIPBLASLT_BUILD_TESTING=OFF -DHIPBLASLT_ENABLE_SAMPLES=OFF \
   "-DCMAKE_PREFIX_PATH=/opt/rocm" -DROCM_PATH=/opt/rocm \
   -DCMAKE_INSTALL_PREFIX=$ROOT/install-$ARCH -DCMAKE_INSTALL_LIBDIR=lib \
   -DCMAKE_CXX_COMPILER=/opt/rocm/bin/amdclang++ -DCMAKE_C_COMPILER=/opt/rocm/bin/amdclang \

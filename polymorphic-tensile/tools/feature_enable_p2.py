@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright Advanced Micro Devices, Inc., or its affiliates.
 # SPDX-License-Identifier: MIT
-"""Usage: feature_enable_p2.py <freeze|mklogic|gate|analyze> [options]
+"""Usage: feature_enable_p2.py <freeze|mklogic|gate|prune|benchargs|analyze> [options]
 
 Phase 2 of notes/feature-enable.md: the guarded short checks of section 6 on real
 MI300X (gfx942) / MI355X (gfx950) hardware. CPU only; the GPU runs are driven by
@@ -57,9 +57,12 @@ sys.path.insert(0, str(HERE))
 import feature_enable as fe  # noqa: E402
 import streamk_corpus as skc  # noqa: E402
 
-DTYPE_NAME = {0: "f32_r", 1: "f64_r", 2: "f32_c", 3: "f64_c", 4: "f16_r", 5: "i8x4",
-              6: "i32_r", 7: "bf16_r", 8: "i8_r", 11: "f8_r", 12: "bf8_r",
-              13: "f8_fnuz_r", 14: "bf8_fnuz_r"}
+#: rocisa DataType enum (rocisa/rocisa/include/enum.hpp:36-65) -> hipblaslt-bench type.
+DTYPE_NAME = {0: "f32_r", 1: "f64_r", 2: "f32_c", 3: "f64_c", 4: "f16_r", 6: "i32_r",
+              7: "bf16_r", 8: "i8_r", 10: "xf32_r", 11: "f8_fnuz_r", 12: "bf8_fnuz_r",
+              15: "f8_r", 16: "bf8_r"}
+#: Mixed 8-bit inputs: (A, B).
+DTYPE_MIXED = {13: (11, 12), 14: (12, 11), 17: (15, 16), 18: (16, 15)}
 
 
 # ---------------------------------------------------------------------------
@@ -446,6 +449,128 @@ def cmd_analyze(args):
     return 0
 
 
+# ---------------------------------------------------------------------------
+# prune -- drop gate failures from the scoped logic before the build
+# ---------------------------------------------------------------------------
+
+def cmd_prune(args):
+    """Remove every solution that failed `gate` from the PTFE YAMLs, in place.
+
+    TensileLite's create-library raises on ANY rejected solution in a logic file
+    (SolutionStructs/Utilities.py reject), so a failed edit must not reach the
+    build; and an empty-assembly edit must never reach the measured set (the
+    second silent failure mode of notes/feature-enable.md 3.2). The manifest
+    gets a per-cell `gate_sk3` (and `gate_sk5_ws`) status.
+    """
+    import yaml
+    loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+    dumper = getattr(yaml, "CSafeDumper", yaml.SafeDumper)
+    d = Path(args.logic_dir)
+    with open(args.gate, newline="") as fh:
+        gate = {(r["file"], int(r["index_in_file"])): r for r in csv.DictReader(fh)}
+    renum = {}
+    for f in sorted(d.glob("PTFE_*.yaml")):
+        with open(f) as fh:
+            data = yaml.load(fh, Loader=loader)
+        keep = [s for s in data["Solutions"]
+                if gate.get((f.name, int(s["SolutionIndex"])), {}).get("status") == "ok"]
+        dropped = len(data["Solutions"]) - len(keep)
+        # ExactLogic indexes solutions by POSITION (SolutionLibrary.py:145), so
+        # the survivors are renumbered contiguously and the table remapped.
+        remap = {int(s["SolutionIndex"]): n for n, s in enumerate(keep)}
+        renum[f.name] = remap
+        if dropped:
+            for n, s in enumerate(keep):
+                s["SolutionIndex"] = n
+            data["Solutions"] = keep
+            data["ExactLogic"] = [[sz, [remap[int(v[0])], v[1]]]
+                                  for sz, v in data["ExactLogic"] if int(v[0]) in remap]
+            with open(f, "w") as fh:
+                yaml.dump(data, fh, Dumper=dumper, default_flow_style=None,
+                          sort_keys=False, width=1 << 20)
+            print(f"{f.name}: dropped {dropped}")
+    man = d / "manifest.csv"
+    with open(man, newline="") as fh:
+        rows = list(csv.DictReader(fh))
+    for r in rows:
+        for v in ("sk3", "sk5_ws"):
+            k = f"{v}_index_in_file"
+            if k in r and r[k] != "":
+                g = gate.get((r["out_file"], int(r[k])), {})
+                r[f"gate_{v}"] = g.get("status", "missing")
+                r[f"gate_{v}_note"] = (g.get("note") or "")[:200]
+        g = gate.get((r["out_file"], int(r["inc_index_in_file"])), {})
+        r["gate_inc"] = g.get("status", "missing")
+        rm = renum.get(r["out_file"], {})
+        for k in [k for k in r if k.endswith("_index_in_file") and r[k] != ""]:
+            r[k.replace("_index_in_file", "_built_index")] = rm.get(int(r[k]), "")
+    cols = []
+    for r in rows:
+        for k in r:
+            if k not in cols:
+                cols.append(k)
+    with open(man, "w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=cols)
+        w.writeheader()
+        w.writerows(rows)
+    print(f"updated {man}")
+    return 0
+
+
+# ---------------------------------------------------------------------------
+# benchargs
+# ---------------------------------------------------------------------------
+
+def _int(v):
+    try:
+        return int(v)
+    except (TypeError, ValueError):
+        return None
+
+
+def bench_args(r):
+    """hipblaslt-bench arguments for one frozen cell, or (None, reason)."""
+    fname = r["file"]
+    if "A2AGemm" in fname or "GemmA2A" in fname:
+        return None, "fused all-to-all GEMM: needs a multi-GPU partition, not a single-GPU cell"
+    if r.get("pt_GroupedGemm") == "True":
+        return None, "grouped GEMM"
+    dt = _int(r["pt_DataType"])
+    da = _int(r["pt_DataTypeA"]) if r["pt_DataTypeA"] != "" else dt
+    db = _int(r["pt_DataTypeB"]) if r["pt_DataTypeB"] != "" else dt
+    if da in DTYPE_MIXED:
+        da, db = DTYPE_MIXED[da]
+    dd = _int(r["pt_DestDataType"])
+    dc = _int(r["pt_ComputeDataType"])
+    if None in (da, db, dd, dc) or any(x not in DTYPE_NAME for x in (da, db, dd, dc)):
+        return None, f"unmapped data type A={da} B={db} D={dd} compute={dc}"
+    comp = DTYPE_NAME[dc]
+    if _int(r.get("pt_F32XdlMathOp")) == 10:
+        comp = "xf32_r"
+    a = ["-m", r["M"], "-n", r["N"], "-k", r["K"], "--batch_count", r["B"],
+         "--transA", "T" if r["pt_TransposeA"] == "True" else "N",
+         "--transB", "T" if r["pt_TransposeB"] == "True" else "N",
+         "--a_type", DTYPE_NAME[da], "--b_type", DTYPE_NAME[db],
+         "--c_type", DTYPE_NAME[dd], "--d_type", DTYPE_NAME[dd],
+         "--compute_type", comp]
+    if "_MXA" in fname:
+        a += ["--scaleA", "3", "--scaleB", "3"]
+    return a, ""
+
+
+def cmd_benchargs(args):
+    with open(args.frozen, newline="") as fh:
+        rows = list(csv.DictReader(fh))
+    with open(args.out, "w") as fh:
+        for r in rows:
+            if r.get("duplicate_of"):
+                continue
+            a, why = bench_args(r)
+            fh.write(f"{r['cell']}|{' '.join(a) if a else ''}|{why}\n")
+    print(f"wrote {args.out}")
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -469,6 +594,14 @@ def main():
     g.add_argument("--logic-dir", required=True)
     g.add_argument("--out", required=True)
     g.set_defaults(fn=cmd_gate)
+    pr = sub.add_parser("prune")
+    pr.add_argument("--logic-dir", required=True)
+    pr.add_argument("--gate", required=True)
+    pr.set_defaults(fn=cmd_prune)
+    b = sub.add_parser("benchargs")
+    b.add_argument("--frozen", required=True)
+    b.add_argument("--out", required=True)
+    b.set_defaults(fn=cmd_benchargs)
     a = sub.add_parser("analyze")
     a.add_argument("--frozen", required=True)
     a.add_argument("--timing", required=True)
