@@ -1,6 +1,7 @@
 Phase: RESEARCH
 
 ## Done
+- Acknowledged ORCHESTRATOR 2026-12-16 05:53 PST: retain feature-enable-p3 and final review of both merged targets; add uso-col-parity and codex-col-parity. Track all five until DONE. No shared GPU use planned. Column hardening moves to uso-col-parity task 4. No cross-design disclosure before both freezes.
 - Fetched origin. Base 0327e72904d; predecessor f6144a89807 (notes/codex-review.md, rounds 28 and 33 are the reset and guard baselines). No steering at setup. The existing b12a66e7470 DONE predates the new column correction. No published p3 or codex-ws tip yet.
 - Predeclared checks, before running: (1) reconcile merged claims to committed denominators, axes, matched pins, units and actual raw support using the prior tools; (2) rerun same-instance preference reset, grouped/cache cases and missing-cell negatives; (3) on each WS implementation trace the incumbent and edit through final UID/index, grid, packets, workspace and actual stolen work, then independently reduce the frozen trials and attack the guard with contradictory records.
 - Hypotheses: restoring per-member mode and cache key makes q128 TN 10613 default→0/2→default return to argument 1, bitwise fresh finite D on each fill and zero mismatches on both axes. A policy name or counter reset alone does not demonstrate stealing. Missing identity, wrong path, failed validation, nonpositive time or incomplete block must never enable.
@@ -102,8 +103,12 @@ Phase: RESEARCH
 - Round 41: gfx950 480/480 slots and 40/40 pins verified. All 30 v5 rows agree; 9 A-relative row guards on 3 cells, S/Q zero wins/5 losses/5 unresolved. No steering. Merged b8d9dffca67 audited for branch ancestry, integrated checks next.
 - Integrated current base b8d9dffca67 (contains 6d9973db11a + 5b6c9dda049), no reviewer modifications outside project scope. Before integrated audit: verify reset, WS and graph conclusions remain in the merged tree, and whether the scoped columns or inherited defaults invalidate archived problem/dispatch checks. Older code citations stay pinned to their review revisions.
 - The required pull before 81046d2745a flattened the local base merge and replayed the incoming patches. Restored explicit base ancestry with a zero-tree-diff merge after pulling. No published commit rewritten, no force push. Verified base-relative delta is review files only.
+- Round 42: merged b8d9dffca67 carries exact reviewed code. Both reset and WS archive suites still pass. 18/23 correction now present in graph-delta; README still overstates. MI300X refreshed snapshots now 288/288/96, 20 size-skipped. Codex-col-parity bd14591fbf7 SETUP; uso-col-parity unpublished at first check.
+- Before new parity reviews: require committed design, per-pin deltas and falsifiable gate128 prediction before timing; verify exact incumbents (source UID, index, tile, stage, effective arguments, assembly/launch symbol and no other kernel), compare same-solution SU-on and current uso=2, bitwise repeated columns on nondegenerate fills for every timed variant, ordered block completeness, A/A floor, within-order and lock-level sensitivity. Replay rounds 15 and 17 mutations on hardening. No sweep, selection or reviewer benchmark.
+- Before 942 complete-frame review: require archival v3 alias refusals on 6/20 to have zero slots before v4 retry, source UID plus exact symbols/indices and pinned logged edit UIDs. In absence of an independent library do not attest runtime UID map. Mark 20 unvalidated, exclude its rows from any win or deployment claim; check its recorded math separately. Check all 672 slots with no pooling or substitution.
 
 ## Corrections
+- [polymorphic-tensile] b8d9dffca67: 18/23 corrected in notes/graph-delta.md, not blanket parity. Round 42 confirms notes/README.md:9,11,16 still overclaims; see round 1 evidence. [uso-col-parity] rounds 15/17 negatives routed to task 4 per 05:53 steering.
 - [feature-enable-p3] 1419ef4fe6c: tools/codex_review_joint.py 1419ef4fe6c ~/pt-data/codex-review-2/r22 --position. Invariant slot-only 104/100/100/104 mirrored, no arm effect, Q enabled at −3.846% in every block. Matched-position estimate zero. See round 40.
 - [feature-enable-p3] 1419ef4fe6c: tools/codex_review_joint.py 1419ef4fe6c ~/pt-data/codex-review-2/r22. S **cell** enabled on 24/30 damaged frames. Q validation FAIL with logged rc=2 gives Q=UNVALIDATED but ws_increment=shown. Missing S validation row, wrong K/name and failed allclose text also enable. See notes round 37. Synthetic only.
 - [feature-enable-p3] 1419ef4fe6c: round 36 confirms v5 closure of 32 static, 13 framing, 13 saved bindings, 30 dynamic and 5 design controls. Re-run round 30 --protocol at this SHA: 14/18 still enable the S row (not cell choice); joint control forthcoming.
@@ -134,16 +139,16 @@ Phase: RESEARCH
 - [polymorphic-tensile] 0327e72904d, notes/README.md:9–16 and notes/graph-delta.md:33. Run round 1 evidence and policy commands. At most 18/23 not 22/23 pass the map0 ceiling. 16/168 OFF break neither axis. −1.54% projected over 167, not measured. Five repairs +3.761% vs OFF. Treat historical substitution as a baseline only.
 
 ## Next
-Prepare fail-closed independent raw replays. Refresh tips each round, then recheck every terminal tip.
+Review the complete 942 frame and both parity branches. Refresh all five tips each round, then recheck every terminal tip.
 
 ## Blockers
 None.
 
 ## Last-updated
-2026-12-16T05:52:06-08:00
+2026-12-16T05:54:37-08:00
 
 Summary:
-RESEARCH: two targets DONE; phase 3 BENCH at 1419ef4fe6c.
-gfx950: 480 slots, 40 compiled ID pairs and 30 reducer rows verified.
-Three cells beat A, zero incremental S/Q wins. Five S/Q losses.
-Next: merged cross-check and completed MI300X panel.
+RESEARCH: acknowledged 05:53 steering; two DONE plus three active/new.
+Base b8d9dffca67: exact reviewed reset and WS code; archive checks passed.
+MI300X completed timing frame arrived, 20 size-skipped.
+Next: 942 evidence, column forecast chronology and gate checks.

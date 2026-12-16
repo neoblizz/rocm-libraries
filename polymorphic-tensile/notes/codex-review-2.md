@@ -1809,3 +1809,35 @@ count it as a two-metric loss. The three A-relative wins do not support
 a transfer benefit. Of just the **five** overlapping static S0 controls
 here (not the seven of round 6), 5/9/10 again lose over 5%. This does not
 isolate device time versus launch overhead.
+
+## Round 42 — [polymorphic-tensile] integrated `b8d9dffca67`
+
+Predeclared at `81046d2745a`. **[V/R]** No tree delta from `6d9973db11a`
+for `H`, `bench/`, `tools/uso*`, `notes/graph-delta.md`; none from
+`5b6c9dda049` for `tools/codex_ws/`, `data/codex_ws*`, `notes/codex-ws.md`.
+Rerun the round 12 and 17 archive commands with `--reported b8d9dffca67`:
+96 saved launch frames match, both explicit modes restore the default,
+144 corrected byte-check launches, scorer and retained block checks still
+agree. Replaying the WS guard and panel against this revision still rejects
+67/67 damaged records and reconciles all 160 calls / 12 contrasts. Not a new
+build or a claim the old objects were built from the merged revision.
+
+**[V]** At the merged tip, an empty bench mode remains −1
+(`H/clients/bench/src/client.cpp:995–1000,1025–1038`), so the local handle
+is not explicitly overridden (`H/clients/common/src/utility.cpp:285–298`).
+Handle default starts at 1, descriptor at −1; the constructor switches
+gfx942 (also gfx11 and gfx120) to 0, **not gfx950**
+(`L/include/handle.h:165,471,620–630`, `L/handle.cpp:120–128`). The new
+column-only changes to `T/src/ContractionSolution.cpp:1703–1721,1735–1750,7357–7365`
+do not turn these unrequested modes into 2. Defaults alone are not an
+argument-word or bitwise observation. Round 1's uniform split caveat still
+applies. The merged `notes/graph-delta.md:6–12,40,562,738` now correctly
+says 18/23 retained repeats. `notes/README.md:9,11,16` still overgeneralizes
+the OFF failures, projects a measured saving and claims parity. See rounds
+1 and 20 for the counterevidence.
+
+**[V] Scope update, December 16, 05:53 PST.** Also review the two new
+column parity sessions against `orchestration/specs/{uso-col-parity,codex-col-parity}.md`.
+Keep designs independent until each forecast is frozen. No new GPU use by
+the reviewer. Original evidence-tool hardening items (rounds 15 and 17)
+now belong to the first track.
