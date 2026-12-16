@@ -2130,3 +2130,27 @@ joint hits remain on controls (`graph/codex/gates-menus.csv:2`,
 `tools/codex_graph_scorecard.py:common_menus`). The cheaper error metric
 comes with little useful action coverage. Don't turn a cut price into
 a performance-parity claim.
+
+### Precision and guard follow-up at 4b7f69db69d [10:35 review]
+
+`python3 tools/codex_graph_gates.py --check --precise` replays all
+24,624 quotes at six decimal places in pp, all 893 bindings and 240
+decisions. This does not change the gate, fold or common-menu results;
+the display-mask sensitivity deliberately preserves the original .001 pp
+rounding. Both prior `persistent=1` guard failures, zero batch and GSU,
+and the E1 summation-count witnesses now reject. The host-patch gap text
+now acknowledges the merged E1g fix. See `tools/codex_graph_scorecard.py:guard_witnesses`,
+`4b7f69db69d:graph/patterns/graph-core-uso2-keep-start-count.json:handoff`.
+
+Two **reader-only** issues reported, not bad historical data:
+
+* `4b7f69db69d:tools/graph_core_scoreboard.py:main` rejects an empty
+  `loco_structure_pct` for `m8919c08dd6`. In temporary copies, deleting
+  the row or changing `usable` to 0 still prints a valid-looking n892,
+  duplicating row two over it prints n893, and `nan` gives a non-finite
+  rank, all exit 0. Use an independent full-MID and eligibility check,
+  require finite prices >−100%, or explicitly require a trusted table.
+* On the full M8192 control `n_sum_idx=None` is unknown but a single
+  blank passes E1: `tools/graph_core.py:check_guard` checks exact emptiness
+  while `_host_int` strips whitespace then defaults. Align missing-value
+  handling. A shape match is not launch evidence.

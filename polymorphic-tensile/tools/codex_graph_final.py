@@ -157,7 +157,7 @@ def percentile80(errors):
     return ordered[index] + remainder / 5 * (ordered[index + 1] - ordered[index])
 
 
-def replay_folds(samples, prior, revision=V3, *, exclude_null=False):
+def replay_folds(samples, prior, revision=V3, *, exclude_null=False, decimals=3):
     results = []
     bounds = {key: meta['bounds'] for key, meta in read_json('constants-v2', revision)['constants'].items()}
     held_prices = {}
@@ -179,7 +179,7 @@ def replay_folds(samples, prior, revision=V3, *, exclude_null=False):
             prices = {item.key: item.price(constants, arm) for item in held}
             for item in held:
                 printed = item.published[f'{column}_{arm}_pct']
-                check(f'{observed(prices[item.key]):.3f}' == printed, f'{label} {arm} price {item.key}')
+                check(f'{observed(prices[item.key]):.{decimals}f}' == printed, f'{label} {arm} price {item.key}')
             if column == 'loco' and arm == 'structure':
                 held_prices.update(prices)
             actual = score(test, [prices[item.key] for item in test])

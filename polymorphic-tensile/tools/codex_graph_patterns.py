@@ -15,7 +15,7 @@ from tempfile import TemporaryDirectory
 
 from codex_graph_audit import text
 from codex_graph_cap import replay
-from codex_graph_compare import SCORECARD, V3, load_peer
+from codex_graph_compare import GATED, PRECISE, SCORECARD, V3, load_peer
 from codex_graph_evidence import OUT, ROOT, check, publish, table
 from codex_graph_final import load, observed, read_json
 
@@ -99,7 +99,7 @@ def catalogue(directory, samples, revision=V3):
             pairs += audit_group(group, index, cross)
             groups += 1
         (Path(directory) / path).write_text(json.dumps(pattern))
-    total = 14 if revision == SCORECARD else 13
+    total = 14 if revision in (SCORECARD, GATED, PRECISE) else 13
     check((len(paths), len(list(patterns.glob('*.json'))), groups, pairs) == (total, 10, 19, 159), 'catalogue')
 
 

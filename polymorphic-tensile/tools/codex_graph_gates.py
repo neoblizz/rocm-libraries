@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 tools/codex_graph_gates.py [--check] after fetching pt/graph-core.
+"""Usage: python3 tools/codex_graph_gates.py [--check [--precise]] after fetching pt/graph-core.
 
 Rebuild peer edge cuts on purged training rows, not from the evaluator.
 Distinguish a retained effect, an apparent zero and an unsupported edge.
@@ -11,10 +11,13 @@ from collections import Counter, defaultdict
 from statistics import median
 from tempfile import TemporaryDirectory
 
-from codex_graph_compare import GATED, SCORECARD, load_peer
+from codex_graph_audit import records
+from codex_graph_bindings import bind
+from codex_graph_compare import GATED, PRECISE, SCORECARD, load_peer
 from codex_graph_evidence import OUT, ROOT, check, publish, table
 from codex_graph_final import UNTRAINED, common, load, observed, read_json, replay_folds, score, split, verify
-from codex_graph_scorecard import common_menus, matched, scoreboard
+from codex_graph_patterns import catalogue, replay_menus
+from codex_graph_scorecard import common_menus, guard_witnesses, matched, scoreboard
 
 
 def contributions(item, constants, arm):
@@ -48,14 +51,14 @@ def ablate(train, terms, published, label, arm):
     return enabled, results
 
 
-def reconstruct(samples, prior):
+def reconstruct(samples, prior, revision=GATED, decimals=3):
     for item in samples.values():
         roof_ratio = item.regime['rho']
         band = 'memory' if roof_ratio >= 2 else 'transition' if roof_ratio >= .6 else 'compute'
         check(item.row['rho_band'] == band, 'roofline regime ' + item.key)
     panels, evidence, policies = defaultdict(dict), [], {}
     previous = read_json('eval/folds', SCORECARD)
-    for fold, ungated in zip(read_json('eval/folds', GATED), previous, strict=True):
+    for fold, ungated in zip(read_json('eval/folds', revision), previous, strict=True):
         label = fold['fold']
         column, pool, held = split(list(samples.values()), fold)
         train = [item for item in pool if item.ok and item.family not in UNTRAINED and
@@ -74,12 +77,13 @@ def reconstruct(samples, prior):
                 live = [value for name, value in raw.items() if (name, item.row['rho_band']) in enabled]
                 price = sum(live)
                 printed = item.published[f'{column}_gated_{arm}_pct']
-                check(item.key not in panel and f'{observed(price):.3f}' == printed, 'gated price ' + item.key)
+                check(item.key not in panel and f'{observed(price):.{decimals}f}' == printed, 'gated price ' + item.key)
+                old_display = float(f'{observed(price):.3f}')
                 same = item.family != 'kernel_substitution'
                 active = any(abs(value) > 1e-6 for value in live)
                 panel[item.key] = dict(price=price, baseline=item.price(constants, arm),
                                        any_raw=any(raw.values()), any_live=any(live),
-                                       active=active, printed=float(printed) != 0, above_display=abs(float(printed)) > .001,
+                                       active=active, printed=old_display != 0, above_display=abs(old_display) > .001,
                                        active_same=active and same, eligible=same and 'null_failed' not in item.row['tags'])
             test = [item for item in held if item.ok]
             verify(result.pop('gated'), score(test, [panel[item.key]['price'] for item in test]), label + ' ' + arm)
@@ -137,13 +141,23 @@ def record(evidence):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check', action='store_true')
+    parser.add_argument('--precise', action='store_true', help='also check six-decimal quotes and revised guards')
     args = parser.parse_args()
+    if args.precise and not args.check:
+        parser.error('--precise is read-only; pass --check')
+    revision, decimals = (PRECISE, 6) if args.precise else (GATED, 3)
     with TemporaryDirectory() as directory:
-        core, ingest = load_peer(directory, GATED)
-        samples = load(core, ingest, GATED, excluded=133)
+        core, ingest = load_peer(directory, revision)
+        samples = load(core, ingest, revision, excluded=133)
         prior = core.load_constants(None)
-        _, original = replay_folds(samples, prior, GATED, exclude_null=True)
-        panels, evidence, gated_price = reconstruct(samples, prior)
+        _, original = replay_folds(samples, prior, revision, exclude_null=True, decimals=decimals)
+        panels, evidence, gated_price = reconstruct(samples, prior, revision, decimals)
+        if args.precise:
+            bound, corrections = bind(revision, records(revision, 'graph/measurements.csv'))
+            check(len(bound) == 893 and not corrections, 'action bindings')
+            catalogue(directory, samples, revision)
+            replay_menus(core, samples, revision)
+            guard_witnesses(core, samples, updated=True)
         outcomes, _, _ = common(samples, original, retired=('m23298ba0c4',))
         menus = list(common_menus(samples, outcomes, prior, gated_price=gated_price))
     forecasts = {'gated_' + arm: {mid: entry['price'] for mid, entry in panel.items()}

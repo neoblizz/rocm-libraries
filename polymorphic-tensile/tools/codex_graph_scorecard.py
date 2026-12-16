@@ -136,7 +136,7 @@ def common_menus(samples, outcomes, prior, *, gated_price=None):
     check(matched_counts == {'column': 23, 'remap': 6, 'stream': 29}, 'identical menus')
 
 
-def guard_witnesses(core, samples):
+def guard_witnesses(core, samples, *, updated=False):
     """Reproduce the reviewed revision's partial matches, including malformed zeros."""
     base = next(item.base for item in samples.values() if item.row['edit_id'] == 'ucp_E1' and item.row['M'] == '8192')
     stated = dict(base, dtypeB='f16', grouped=False, GSU=1, TPS='DP', persistent=0, fusedA2A=0, n_sum_idx=1)
@@ -149,6 +149,14 @@ def guard_witnesses(core, samples):
     check(guard(base) == ('unknown', 'unknown') and guard(stated) == (True, True), 'known/unknown clauses')
     for changes in (dict(grouped=True), dict(fusedA2A=1), dict(mapping=0, E1_SU=2), dict(mapping=2, batch=2)):
         check(guard({**stated, **changes}) == (False, False), 'contradictory shape ' + str(changes))
+    if updated:
+        for changes in (dict(persistent=1), dict(batch=0), dict(GSU=0)):
+            check(guard({**stated, **changes}) == (False, False), 'regression ' + str(changes))
+        for count in (0, 1.5, True, 2):
+            check(guard(dict(stated, n_sum_idx=count))[1] is False, 'unqualified E1 summation count')
+        check(guard(dict(stated, n_sum_idx=None))[1] == 'unknown' and
+              guard(dict(stated, n_sum_idx=' '))[1] is True, 'whitespace witness')
+        return
     check(guard(dict(stated, persistent=1)) == (True, False), 'persistent witness')
     check(guard(dict(stated, n_sum_idx=2))[1] is False and guard(dict(stated, n_sum_idx=0))[1] is True,
           'summation index witness')

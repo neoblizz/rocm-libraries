@@ -24,11 +24,13 @@ Acknowledged 10:18 independent scorecard check. Compared 58 identical closed men
 Acknowledged 10:25/10:26. Independently replayed peer 92b1072857a: 685 gate decisions, 12312 new prices, no train/test overlap. Corrected selective denominator, sent 10:25. Pooled gated n893 rho .241 log .025800/.025656; equal problem .02194/.02246. Of 440 retained gates 95 span <5 problems.
 Gated structure rho and absolute log vs zero: K-ring .318 .01246/.01122; cap .887 .01100/.01198; column .475 .02649/.02690; remap .324 .01351/.01332; split .598 .32541/.35711; historical selection .212 .13181/.13962. Removal, stride and Stream-K/WS gated flat at zero, rho undefined and errors tie (.02459, .05559, .06563).
 
+Peer 4b7f69db69d: 24624 quotes to six decimal places, 893 bindings and 240 decisions reproduce; persistent and numeric guard regressions closed. Two reader-only issues sent at 10:35. All 30 CPU suite commands pass at e9441e5c838, then both gate precision versions and lint pass here.
+
 Next: Check graph-core's final DONE revision, write final comparison and run history guard.
 
 Blockers: None. Peer completion is a finalization dependency, not a design input.
 
-Last-updated: 2026-12-16T10:28:33-08:00
+Last-updated: 2026-12-16T10:36:22-08:00
 
 Summary:
 Signed interval n720 rho .601, log .016905 narrowly beats .017027 zero; 246/706 vs 243.
