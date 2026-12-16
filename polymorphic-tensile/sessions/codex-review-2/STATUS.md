@@ -476,6 +476,10 @@ Phase: RESEARCH
 
 - Round 158: replicated all five gated peer tables. Before 159: audit 4b7f69db69d strict guard, boolean, zero, missing and persistent negatives plus changed headers, per-MID predictions, raw support, menus and refusals. Before 160: verify 3a36615faff measured graph section and recovery against original lines and guard, alias references, archive, warning and sign caveats, handoff patch scope and merged ancestry.
 
+- Before round 159b: compare all exports at the exact six-decimal precision, confirm physical closures and 3716f960adf's legacy three-decimal sensitivity against the original rather than double rounding. Attack whitespace, missing and non-integer host fields, missing/duplicate/failed/NaN/contradictory trusted-table rows with intact controls. Round 160: recompute 34 sensitivity rows and every measured graph field at 5f7fb92f5c8, compare handoff document with d0e4e4e1ab5 and check no candidate source landed.
+
+- Round 160: 5f7fb92f5c8 DONE reviewed. All 34 sensitivities, 23 primary graph citations, 5 recovery pairs, no library diff. 159a initial guard controls pass. Next strict precision, reader mutations and final graph tips.
+
 ## Corrections
 
 - [codex-graph] e9441e5c838 tools/codex_review_scorecard.py 92b1072857a e9441e5c838 --menus --gates: 308/333 tie zero, 37/40 active menus tie at minimum, no active recovery hit. Reproduces training and coverage masks. Round 158.
@@ -643,10 +647,10 @@ Audit both graph models, transpose, parity evidence and p3. Recheck all eight ti
 None.
 
 ## Last-updated
-2026-12-16T10:35:59-08:00
+2026-12-16T10:39:43-08:00
 
 Summary:
-RESEARCH: five DONE, both graph tracks and column experiment in WRITEUP.
+RESEARCH: six DONE, graph-core and codex-graph in WRITEUP.
 b6ef2b61077: 160 locks, P/A +.562% [.308,.786] fails ±.479 pp. No enable.
 e9441e5c838: all gated cards agree; 37/40 active menus tie, 0/14 hits.
 No device or remote use. All evidence replays are CPU-only.

@@ -5843,3 +5843,21 @@ The selective definitions and the 118-row exclusion now reproduce.
 active matched menus, **37 tied minima**, four offers and zero harms,
 **0/14** uniquely correct, let alone jointly priced. All four joint hits
 are controls. Arithmetic agreement; a cut edge is not evidence of parity.
+
+## Round 160 — [codex-col-transpose] 2026-12-16 10:39 PST: final experiment and handoff
+
+**[R]** `tools/codex_review_transpose_time.py 5f7fb92f5c8
+~/pt-data/codex-review-2/r57/square --local ~/pt-data/codex-col-transpose`.
+All 46 timing and **34** non-alias dependence rows agree, as do all 23
+primary citations, gate ranges, alias labels and five paired recovery
+links in `graph/edits/codex-col-transpose-issue-lag.json:measured` and
+`graph/patterns/col-transpose-issue-lag.json:measured_recovery`. All
+31 preflight and 160 timed invocations carry the disclosed warning.
+`tools/codex_review_issue_lag.py 5f7fb92f5c8 4b7f69db69d` still passes.
+
+**[V]** `git diff --exit-code 0b9ed7ad655 5f7fb92f5c8 -- projects/hipblaslt`
+is clean. `git diff --exit-code 5f7fb92f5c8 d0e4e4e1ab5 --
+polymorphic-tensile/handoff/col-transpose.md` agrees. Against 5c170e12a33
+that handoff tip adds only the isolated host edit, regression test and
+handoff note (round 154a). Both graph policy flags are false. The note
+correctly declines enable without claiming proof of loss beyond the band.

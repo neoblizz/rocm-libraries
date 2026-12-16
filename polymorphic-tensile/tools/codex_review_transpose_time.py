@@ -18,12 +18,13 @@ from codex_review_retrograph import read
 from codex_review_ring import CASES, DEVICE, SCOPED, ranks, sha
 from codex_review_ring_images import manifest
 from codex_review_transpose import CASES5, EDIT, FREEZE, compare
-from codex_review_transpose_log import GATES, HARDENED, HOT, SEALED, load, packet, preflight, raw
+from codex_review_transpose_log import CANDIDATE, GATES, HARDENED, HOT, SEALED, load, packet, preflight, raw
 
 
 FIRST = 'b6ef2b61077'
 PUBLISHED = '8d2a7eab45b56938168e9f672379a12584db6abfef3afcd5c33e738f914c35d3'
 SUMMARY = 'data/codex_col_transpose_summary.csv'
+SENSITIVITY = 'data/codex_col_transpose_sensitivity.csv'
 PAIRS = ('N/A', 'E/A', 'T/A', 'P/A', 'P/T', 'P/E', 'T/E', 'E/N', 'T/N', 'P/N')
 WARNING = 'Warning: Resource leak detected by SharedSignalPool, 2 Signals leaked.\n'
 
@@ -102,7 +103,7 @@ def compare_locks(locks, physical):
                          block_sd_pp=stdev(all_blocks))
 
 
-def summarize(name, locks, gates, forecast, reports):
+def summarize(name, locks, gates, forecast, reports, diagnostics):
     baseline = median(value for blocks in locks for _, block in blocks for value, _ in block['A'])
     _, noise = compare_locks(locks, 'N/A')
     floor = noise['sd_pp']
@@ -125,18 +126,60 @@ def summarize(name, locks, gates, forecast, reports):
         else:
             require(not saved['predicted_pct'], (name, label, 'invented forecast'))
         compare({key: float(saved[key]) for key in results}, results, (name, label))
+        halves = median(primary[:16]), median(primary[16:])
+        lag = correlation(primary[1:], primary[:-1])
         if label in ('N/A', 'E/A', 'T/A', 'T/N') or name == HOT:
-            halves = median(primary[:16]), median(primary[16:])
-            lag = correlation(primary[1:], primary[:-1])
             print(name, label, 'pred', forecast.get(label, '-'), 'delta/lo/hi/null/means/outer/inner/halves/lag1',
                   *(round(value, 5) for value in (median(primary), low, high, floor, results['event_mean_pct'],
                                                   results['outer_pct'], results['inner_pct'], *halves, lag)), sign, band)
-        if label in ('N/A', 'T/A') or (name == HOT and label in ('P/A', 'P/N')):
+        if physical == label:
             adjacent = sorted(delta([1 + left / 100, 1 + right / 100])
                               for left, right in zip(primary[::2], primary[1::2], strict=True))
             first, last = ranks(len(adjacent))
-            print('adjacent', name, label, first, last, *(round(value, 6) for value in
-                  (median(adjacent), adjacent[first - 1], adjacent[last - 1])))
+            paired = median(adjacent), adjacent[first - 1], adjacent[last - 1]
+            if diagnostics is not None:
+                actual = diagnostics.pop((name, label))
+                fields = ('first16_pct', 'last16_pct', 'lag1', 'paired_locks_pct', 'paired_low_pct', 'paired_high_pct')
+                compare({key: float(actual[key]) for key in fields}, dict(zip(fields, (*halves, lag, *paired), strict=True)),
+                        (name, label, 'sensitivity'))
+            if label in ('N/A', 'T/A') or (name == HOT and label in ('P/A', 'P/N')):
+                print('adjacent', name, label, first, last, *(round(value, 6) for value in paired))
+
+
+def records(snapshot, experiment):
+    pattern = read(snapshot, 'patterns/col-transpose-issue-lag')
+    require(pattern['enable'] is False and pattern['admissible_for_parity'] is False, 'no enable')
+    require(experiment['forecast'] == FREEZE and experiment['evidence_commit'] == FIRST and
+            experiment['sha256'] == PUBLISHED and experiment['candidate'] == CANDIDATE and
+            experiment['baseline'] == FREEZE and experiment['n_locks_per_cell'] == 32 and
+            experiment['date'] == '2026-12-16' and experiment['arch'] == 'gfx1201', 'experiment identity')
+    require(set(experiment['cells']) == set(CASES5), 'experiment roster')
+    total = 0
+    for name, cell in experiment['cells'].items():
+        lines = [number for number, row in snapshot.csv(GATES).items() if row['cell'] == name]
+        require(lines == list(range(min(lines), max(lines) + 1)), name)
+        require(cell['column_and_path'] == f'{GATES}:{min(lines)}-{max(lines)}' and
+                cell['P_is_E'] is (name != HOT), name)
+        expected = {}
+        for number, saved in snapshot.csv(SUMMARY).items():
+            pair = saved['pair']
+            if saved['cell'] != name or saved['timed_pair'] != pair or pair.endswith('/N'):
+                continue
+            require(cell['A_us'] == float(saved['A_us']) and cell['null_sd_pp'] == float(saved['null_sd_pp'])
+                    and cell['A_unequal'] == int(saved['A_unequal']) and cell['P_unequal'] == 0, name)
+            expected[pair] = dict(median_pct=float(saved['median_pct']), sign=saved['sign'], band=saved['band'],
+                                  interval_pct=[float(saved['low_pct']), float(saved['high_pct'])],
+                                  source=f'{SUMMARY}:{number}')
+        require(expected == cell['paired'], (name, 'paired aliases or citations'))
+        total += len(expected)
+    hot = experiment['cells'][HOT]
+    recovery = pattern['measured_recovery']
+    require(recovery['cell'] == HOT and recovery['parity'] is False and recovery['gate'] == hot['column_and_path']
+            and recovery['n_locks'] == 32 and recovery['null_sd_pp'] == hot['null_sd_pp'], 'recovery scope')
+    for field, pair in [('trigger_vs_on', 'E/A'), ('private_vs_on', 'T/A'), ('paired_vs_trigger', 'P/E'),
+                        ('paired_vs_private', 'P/T'), ('compensation_vs_on', 'P/A')]:
+        require(recovery[field] == hot['paired'][pair], field)
+    print('verified 34 non-alias sensitivities,', total, 'primary graph citations and 5 recovery pairs')
 
 
 def chronology(root):
@@ -164,8 +207,14 @@ def audit(snapshot, square, root, folder):
     reports = keyed(snapshot.csv(SUMMARY).values(), 'cell', 'pair')
     require(len(reports) == 46, 'paired results')
     objects = manifest(square, square=True)
-    predicted = read(Snapshot(FREEZE), EDIT)['predicted']
-    require(read(snapshot, EDIT)['predicted'] == predicted, 'forecast drift')
+    frozen = read(Snapshot(FREEZE), EDIT)
+    current = read(snapshot, EDIT)
+    predicted = frozen['predicted']
+    require(dict(current, measured=None) == frozen, 'forecast drift')
+    diagnostics = None
+    if current['measured'] and 'admissible_for_parity' in read(snapshot, 'patterns/col-transpose-issue-lag'):
+        diagnostics = keyed(snapshot.csv(SENSITIVITY).values(), 'cell', 'pair')
+        require(len(diagnostics) == 34, 'sensitivity roster')
     seen, counts = set(), Counter()
     if root:
         require({entry.name for entry in (root / 'raw').iterdir()} == set(CASES5), 'raw folder roster')
@@ -173,6 +222,8 @@ def audit(snapshot, square, root, folder):
         item = objects[CASES[name][0]]
         cell = archived['cells'][name]
         require(set(cell) == {'gate', 'chunks'} and len(cell['chunks']) == 32, (name, 'lock count'))
+        counts['gate_warnings'] += sum(entry['err'] == WARNING for entry in
+                                       [cell['gate']['verify'], *cell['gate']['probes'].values()])
         if root:
             require({entry.name for entry in (root / 'raw' / name).iterdir()} ==
                     {'gate.json'} | {f'chunk{index}.json' for index in range(32)}, name)
@@ -185,8 +236,11 @@ def audit(snapshot, square, root, folder):
             slots = len(blocks)**2
             counts.update(locks=1, blocks=len(blocks), slots=slots, events=7 * slots,
                           timed_launches=7 * slots * CASES[name][-1], warnings=bool(record['err']))
-        summarize(name, locks, gates, predicted[name]['predicted_pct'], reports)
+        summarize(name, locks, gates, predicted[name]['predicted_pct'], reports, diagnostics)
     require(not reports and len(seen) == 160, 'incomplete panel')
+    if diagnostics is not None:
+        require(not diagnostics, 'extra diagnostic rows')
+        records(snapshot, current['measured'])
     if root:
         chronology(root)
     print('verified', dict(counts), 'sign coverage if independent', 1 - sum(comb(32, count) for count in range(10)) / 2**31)
