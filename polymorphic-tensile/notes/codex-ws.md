@@ -231,3 +231,94 @@ on strict runs, require both launch summaries for Q/S, full physical traces on e
 and verify row arity, shape, types, layout, finite metrics and µs against FLOP rate.
 Strict status and norm/allclose are both required (`projects/hipblaslt/clients/bench/src/client.cpp:425–433`,
 `projects/hipblaslt/clients/common/include/norm.hpp:677–747`).
+
+## MI300X result — 2026-12-16
+
+**[M] Stealing ran, but did not earn an enable on any of the four incumbents.**
+Panel `panel1`, runner `16c1399e2f6`, unchanged generator and host sources at
+`0327e72904d`. One remote MI300X (gfx942, 304 CUs), ROCm 7.2.0 (HIP runtime
+70226015, driver 6.16.13). No clock pinning: nine **idle** observations at
+132/900 MHz SCLK/MCLK, reported maxima 2100/1300, no in-flight clock samples.
+`tools/codex_ws/run.py:idle,run` checked utilization and KFD before each cell's
+validation and timing, KFD processes between calls and idle again at release.
+No GPU remains reserved. These are short, single-device results, not fleet estimates.
+
+All 16 strict validations passed, then all 144 timing slots passed with the predicted
+physical grids. No discarded repeats. In this panel, **not** the earlier diagnostic,
+the two observer launches on 3 stole one item each, from q5 then q7: in each victim
+154 home + 1 stolen, elsewhere 155 home. The three other cells took the neighbour
+path but made no successful transfers. Each row's miss counts below apply separately
+to **each queue** and **each launch**; each launch ended with zero real counters.
+Norm is the client-reported error for all four validation calls in the row, not a
+bitwise equivalence check. `data/codex_ws_slots.csv` includes the two per-victim
+vectors separated by `;`, in q0…q7 order, only on the witness records.
+
+|cell|valid/queue|home / neighbour misses|stolen totals|norm|A mean µs|Q mean µs|S mean µs|
+|---:|---:|---:|---|---:|---:|---:|---:|
+|3|155|114 / 114|1, 1|2.42276e−5|79.9822|81.0743|81.2340|
+|8|38|38 / 38|0, 0|3.36863e−5|110.1028|112.7598|114.5073|
+|12|8|8 / 8|0, 0|0|20.7158|12.4010|12.8782|
+|24|228|38 / 38|0, 0|3.87042e−6|227.1198|242.7143|242.5258|
+
+**[M vs H]** Latency %, negative faster. Contrasts compare 12 call means per arm
+in six balanced blocks, not individual kernels. Minimum = ratio of the two minimum
+call means. The predeclared control null is `100*abs(last/first−1)` within a block.
+Both mean and minimum must clear the floor in the same direction. See
+`tools/codex_ws/report.py:summarize` and `data/codex_ws_measured.csv` for SDs,
+nulls and unrounded decisions (reported values rounded only on export).
+
+|cell|pair|predicted|mean|min|floor|result|
+|---:|---|---:|---:|---:|---:|---|
+|3|Q/A|+10.25|+1.37|+1.52|1.00|slower|
+|3|S/A|+14.60|+1.57|+1.72|1.00|slower|
+|3|S/Q|+3.94|+0.20|+0.20|1.00|unresolved|
+|8|Q/A|+0.54|+2.41|+0.67|1.68|unresolved|
+|8|S/A|+0.82|+4.00|+2.92|2.76|slower|
+|8|S/Q|+0.27|+1.55|+2.23|2.87|unresolved|
+|12|Q/A|−50.00|−40.14|−40.75|1.00|faster|
+|12|S/A|−48.90|−37.83|−38.51|1.00|faster|
+|12|S/Q|+2.20|+3.85|+3.79|1.76|slower|
+|24|Q/A|+0.73|+6.87|+6.11|1.00|slower|
+|24|S/A|+0.83|+6.78|+6.42|1.00|slower|
+|24|S/Q|+0.10|−0.08|+0.29|2.12|unresolved|
+
+**Decision.** Keep A under the stealing gate. Cell 12's improvement over A already
+exists with Q (16 tiles → 64 parts); adding stealing **increases** latency vs Q by
+3.85%. Q/A does not isolate splitting from persistence or the queue itself. The
+other three S/Q contrasts are unresolved, not proofs of equality. Cell 3's observed
+transfer is evidence for the mechanism, **not** the rate in uninstrumented S or
+evidence of a saved round. No claim about USO or about a skewed, non-idle machine.
+
+**Model limits.** The no-incremental-win prediction survived this test; the unit-cost
+model is not quantitatively calibrated. It overpredicts S/A on 3 by 13.03 percentage
+points, underpredicts it on 24 by 5.95, and overstates the saving on 12 by 11.07.
+The queue counts constrain transactions, not exposed stalls. [H] Overlap of queue
+service with body work and locality changes from persistent tile order could separate
+these regimes; the present panel does not measure either. No fitted constants,
+selection of replacement kernels or follow-up search.
+
+### Evidence and replay
+
+The original files remain under `~/pt-data/codex-ws/panel1/`. SHA-256:
+
+```text
+31637c1ffa68c05f7632ceae512a629f7913d10f46a34db30d9e7bf45c935c48  samples.jsonl
+fdbdd42e53d4a5fda7465eafa0f5ee795aeca7b8554611eea5fcefad0bea36e9  environment.json
+32a630d2d68795ba3a10606f099846b95105ca926a11c4c570ccdfe377bd1ccf  complete.json
+```
+
+Run from repo root, CPU only, with a new export directory:
+
+```bash
+P=polymorphic-tensile; T=$P/tools/codex_ws; D=$HOME/pt-data/codex-ws
+python3 -B "$T/evidence.py" "$P/data" "$D/panel1"
+python3 -B "$T/check_guard.py" "$P/data" "$D/panel1"
+python3 -B "$T/report.py" "$P/data" "$D/panel1" --export "$D/replay"
+cmp "$P/data/codex_ws_measured.csv" "$D/replay/codex_ws_measured.csv"
+cmp "$P/data/codex_ws_slots.csv" "$D/replay/codex_ws_slots.csv"
+```
+
+[M, CPU] At first publication `tools/codex_ws/check_guard.py:attacks` accepted the
+complete positive panel and rejected 113 mutations including rehashed truncated,
+extra, duplicate and reordered records, missing pins, bad packet, impossible steals,
+bad validation and malformed times. The summary CSVs alone cannot validate raw logs.

@@ -1,11 +1,11 @@
-Phase: BENCH
-Done: Pushed design 2f0a94c798c and CPU points 75bfec10ad8. Verified all 12 compiled bodies. Cell 3 device observation passed 04:03 steering checks (two launches, per-victim conservation); reran reviewer's queue arithmetic.
-Next: Full guarded 16 validations and 144 nested ABBA slots together, then replay and compare against peer.
-Blockers: None. Partial validation stopped on idle gate; subsequent diagnostic idle, no KFD users. Increased gap, no retry loop.
-Last-updated: 2026-12-16T04:16:14-08:00
+Phase: WRITEUP
+Done: Design 2f0a94c798c, predictions 75bfec10ad8, runtime 16c1399e2f6. Followed 04:03 steering (wire split, queue vs arrival atomics, consecutive snapshots, per-victim bounds). MI300X panel replayed: 160/160 accepted, 113 corruptions rejected, GPU released.
+Next: Audit fail-closed evidence, document reproduction, compare committed peer design, finalize history.
+Blockers: Peer branch not yet published at last fetch; independent design and full results ready.
+Last-updated: 2026-12-16T04:20:57-08:00
 
 Summary:
-MI300X cell 3: one successful steal from q7 in EACH untimed observer launch.
-1,240 valid + 912 home misses + 912 neighbour misses per launch.
-No injected delay. All four cell 3 validation records pass.
-No timing claim yet; full panel and comparison pending.
+MI300X panel: 16 strict passes, 144 timed slots, all predicted paths and grids.
+Cell 3 observer stole once per launch (q5 then q7); other cells misses only.
+No S/Q win: 12 slower by 3.85%, other three within floor. Keep incumbents.
+WRITEUP: measured tables in notes/codex-ws.md; peer comparison pending.
