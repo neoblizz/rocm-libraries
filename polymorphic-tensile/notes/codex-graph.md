@@ -516,3 +516,43 @@ direction**; invert the ratio for a removal-only comparison. R2 COL uses
 The matched phase-3 S/Q subset is 22 rows after grid filtering (ρ .699,
 median absolute log .01057, no guarded incremental win). This agrees with
 the separate check at `c2de506536f:tools/codex_review_graphp3.py`.
+
+### Closure probes sent at 07:12 PST
+
+On the same initial peer revision I ran these additional CPU counterexamples,
+then appended a second dated review without changing the earlier text:
+
+* **Is the supplied graph causal?** Start from
+  `tools/graph_core.py:Graph(with_v1=False)` and predict `add_node(USO,mode=1)`
+  for gate128 (f16 gfx1201 M14336 N128 K4096 MT64×128 DU64 SU32 shift1 map0).
+  Clearing `edges`, `v2['edges']`, `out` and `inn` leaves the entire returned
+  prediction unchanged (+30.221%, SU0). `apply_edit` reads the module-level
+  list, not the supplied graph. Compiled rules can be useful, but changing
+  the exported graph is not then sufficient to edit an optimization. The
+  independent JSON is explicitly a projection too.
+* **Contradictory states.** `apply_edit` with `TPS=DP,GSU=7` and
+  `add_node(WorkQueueStealing)` leaves `TPS=DP,GSU=7,WA=queue,WQS=1` because
+  `setdefault` does not replace DP. Force Stream-K and its clamps or refuse.
+  With `add_node(StreamK)`, `streamk_delta` loses GSU7 unless `GSU_inc` is
+  redundantly supplied. Capture the reference before clamping.
+* **Fallback and refusal.** At gate128 with `prepacked=False`, `compensate`
+  returned a +66.81% g4 option first even though clamp is +30.22%. With SU0
+  the same split is +28.10% but recovery is reported as zero. Unknown
+  requirements pass `requirement_ok`. Fail closed and retain the trigger.
+  `GATE_STREAMK` is conservative, **not** the actual launch rule: see
+  `../projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:uniformSummationOrderLaunchObstacle`
+  for conditional checks of grid, reduction and resolved accumulation, SK-only
+  packed/MX obstacles and the separate handwritten clauses.
+
+### Matched comparison protocol
+
+Before reading the peer's calibration results: compare priced interventions on
+common acquisition, reference, geometry and edit. Exclude invalid, intent,
+unpriced, selection and failed-null arms from **matched recovery**; retain
+their coverage separately. For direct numeric comparisons require matching
+reduction and cited sample set to rounding, not just the same pin and M/N/K.
+Do not compare pooled ρ from incompatible populations. Separate priors from
+fitted forecasts, identity from genuine repairs, and static, queue and stealing
+increments. Test whether problem geometry crosses fit boundaries, whether the
+held-out result uses measured anchors or post hoc prices, and whether a
+nominal winner is actually admissible and competitive with the fallback.
