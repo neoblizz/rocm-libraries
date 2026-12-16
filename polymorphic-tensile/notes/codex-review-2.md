@@ -4353,3 +4353,31 @@ CUOccupancy (1, 2, 4 or 5) as `:mechanism_state`'s occupancy changes
 sensitivity, **not** a measurement of concurrent workgroups. It is
 not the fixed-window bound of round 105. No timing, fitting or kernel
 substitution.
+
+## Round 109 — [graph-core] 2026-12-16 08:55 PST: distinguish WGP slots from CU counts
+
+**[V]** With paths relative to `projects/hipblaslt/tensilelite`:
+`tensilelite/KernelWriterAssembly.py:394` defines generated RDNA
+occupancy as **workgroups per WGP**, two CUs per WGP (`:3104`).
+The estimate is a minimum over resources, with a historical gfx12
+wave divisor (`:362`); `tensilelite/create_library/run.py:458` and
+`:631` carry it into the size mapping. This is not measured occupancy.
+`src/hip/HipHardware.cpp:126` requests the physical multiprocessor
+count on the version-gated path; `:71` and `src/AMDGPU.cpp:52`
+pass it through. `src/StreamK.cpp:423` multiplies that count by
+clamped occupancy for a **host grid rule** before an optional cap;
+this neither observes concurrent workgroups nor sets the R2 DP grid.
+
+**[D]** `33466f469a0:tools/graph_core.py:53,1418` uses 64 CUs
+(`notes/uso-fp8-r2.md:14`) times a positive integer, default 1.
+Feeding generated per-WGP occupancy directly would count the units
+twice. Reproduce with the round 108 command plus `--wgp`:
+`tools/codex_review_r2pins.py:wgp_price` checks the expected slot
+argument and halves only that argument with a fresh state cache.
+32×metadata versus 64×metadata changes 30/168, 2/23 and 5/23
+respectively (max .51910 pp); versus **default** it changes just
+4/168, 0/23 and 0/23 (max .08497 pp). No difference exceeds 1 pp.
+Thus the unit distinction matters for interpretation but does not
+account for the large axis misses on these uncalibrated priors.
+No inference about live wave count, HIP-returned device attributes
+on a given call, or custom kernels.

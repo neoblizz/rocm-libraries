@@ -278,8 +278,13 @@ Phase: RESEARCH
 
 - Round 108: 37 compiled pin bindings agree; 810 WGM words across 191 probes. Recorded WGM/PGR changes 0/214 priors, metadata occupancy sensitivity changes 33 by <1 pp. Before further review: check CU/WGP occupancy and device-count units directly in shipped code; distinguish attainable occupancy from actual scheduling, examine updated graph work first.
 
+- Round 109 predeclared comparison: R2 all 214, put the very same recorded CUOccupancy into a 32-WGP dispatch window instead of the 64-CU count; preserve all throughput inputs and constants. Count absolute price changes and differences over 1 pp vs both the 64×metadata and default prices. Sensitivity only, no timing or model selection.
+
+- Round 109: 32×WGP metadata vs default changes 4/214 by ≤.085 pp. Next: inspect provenance of all published graph priors, fold objective/regularization and dependency on held-out experiments. Trace defaults to named historical sources before interpreting LOCO or prior-only accuracy. Check publications first.
+
 ## Corrections
-- [graph-core] 33466f469a0 tools/codex_review_corebounds.py 33466f469a0 11692bb7c61: 13/263 locked RDNA points incompatible at 1 pp for all nonnegative channel/local/reuse scales. 10132 kv2048 forced 0 vs +8.272%; step count drops 16→8. Round 105.
+- [graph-core] 33466f469a0 generated RDNA CUOccupancy is per WGP, not per CU; do not equate 64×metadata with residency. Round 108 tools/codex_review_r2pins.py command + --wgp changes 37/214 vs 64×metadata, none >1 pp. Round 109.
+- [graph-core] 33466f469a0 tools/codex_review_corebounds.py 33466f469a0 11692bb7c61: 13/263 locked RDNA points incompatible at 1 pp for all nonnegative channel/local/reuse scales. 10132 kv2048 forced 0 vs +8.272%; grid-wide starts drop 16→8. Round 105.
 - [graph-core] 33466f469a0 tools/codex_review_canonical_guard.py 33466f469a0: 19/29 faults retain valid=yes without exclusion (incl. edit_launched_ok=0, WS grid, pitch UID/index and bitwise contradiction), 16/29 reproduce identical bytes. P3 rows excluded. Round 103.
 - [graph-core] 33466f469a0 tools/codex_review_common.py 33466f469a0 349627108c1: 50 R2 mixed f8/bf8 observations lose B label, in addition to 6 matched P2. Not a prior price change. Median |log| on 346 width matches .03222 core, .04270 independent, .02098 zero. Round 102.
 - [codex-graph] CLOSED 78fa62f050d tools/codex_review_intake_guard.py 78fa62f050d: 0/19 faults pass either mode, intact/restored pass. All inputs pinned; recovery counts unchanged. Round 99.
@@ -379,7 +384,7 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T08:52:41-08:00
+2026-12-16T08:55:06-08:00
 
 Summary:
 RESEARCH: five DONE; graph-core and codex-graph active.

@@ -6,6 +6,7 @@ from collections import Counter, defaultdict
 from math import isfinite
 from pathlib import Path
 import re
+from unittest.mock import patch
 
 from codex_review_corefolds import cell_of, load
 from codex_review_fp8 import filename, read_probe
@@ -68,7 +69,22 @@ def adjacent(geo, wgm, column):
     return 'identity' if before == after else 'more' if shift > 0 else 'less' if shift < 0 else 'equal'
 
 
-def audit(core, archive, original, repair):
+def wgp_price(graph, cell, edit, constants):
+    resident = graph.resident_tiles
+    require(cell['arch'] == 'gfx1201' and cell['GSU'] == 1, cell)
+    expected = 64 * cell['occupancy']
+
+    def halve(across, down, wgm, slots):
+        require(slots == expected and wgm == cell['WGM'], (slots, expected, wgm))
+        return resident(across, down, wgm, slots // 2)
+
+    with patch.object(graph, '_STATE_MEMO', {}), patch.object(graph, 'resident_tiles', side_effect=halve) as visits:
+        result = graph.predict(cell, edit, constants)
+        require(visits.call_count and not result['refusals'] and isfinite(result['delta_pct']), result)
+        return result['delta_pct']
+
+
+def audit(core, archive, original, repair, wgp):
     dims = ('shape', 'stratum', 'tokens')
     probes = keyed(core.csv('data/uso_r2_predictions_gfx1201.csv').values(), *dims)
     pins = {int(row['pin']) for row in probes.values()}
@@ -104,6 +120,10 @@ def audit(core, archive, original, repair):
                         prices.append(price['delta_pct'])
                     effects[arm, 'packet'].append(abs(prices[1] - prices[0]))
                     effects[arm, 'occupancy'].append(abs(prices[2] - prices[1]))
+                    if wgp:
+                        revised = wgp_price(graph, sensitivity, graph.parse_edit(row['edit']), constants)
+                        effects[arm, 'wgp vs 64xmetadata'].append(abs(revised - prices[2]))
+                        effects[arm, 'wgp vs default'].append(abs(revised - prices[0]))
                     measured = float(row['meas_pct'])
                     tolerance = max(1, 3 * float(result['floor']))
                     sign = 'loss' if measured > tolerance else 'gain' if measured < -tolerance else 'within'
@@ -121,5 +141,6 @@ if __name__ == '__main__':
     parser.add_argument('core')
     for name in ('archive', 'baseline', 'repair'):
         parser.add_argument(name, type=Path)
+    parser.add_argument('--wgp', action='store_true', help='isolate the 32 WGP window sensitivity')
     args = parser.parse_args()
-    audit(Snapshot(args.core), args.archive, args.baseline, args.repair)
+    audit(Snapshot(args.core), args.archive, args.baseline, args.repair, args.wgp)
