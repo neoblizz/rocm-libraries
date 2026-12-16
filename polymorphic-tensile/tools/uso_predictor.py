@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: MIT
 """
 Usage:
-  uso_predictor.py score  --raw-glob 'PATTERN' [--mt-n-min N]
+  uso_predictor.py score  --raw-glob 'PATTERN' [--reps R]
   uso_predictor.py decide --N TOKENS --mt-n-min MT [--axis col|row] [--M M] [--mt-m-min MT]
 
 The graph-structure predictor for "does this (problem, solution) pair need USO", and a scorer
@@ -28,13 +28,29 @@ This is why the threshold matters. Round 1 proposed "tokens >= 128 for TN nn.Lin
 what the rule gives for MT_N_min = 64 -- but 64 was only the smallest MT_N among the first 60
 algos it sampled, not among the admissible set. `score` exists to settle that empirically.
 
-The `score` mode parses the harness's per-solution lines
+The `score` mode parses the harness's per-repeat lines (bench/gfx1201/rowcol_equivalence_harness.cpp;
+the col0 field is present from the uso-column-mode build on, absent in older logs; both parse)
 
-    ALGO <index> <distinct> of <total> first_diff=<i> hash=<h> name=<kernel ... _MT<m>x<n>x<k>_ ...>
+    ALGO <index> <distinct> of <total> first_diff=<i> hash=<h> [col0=<h>] name=<kernel ... _MT<m>x<n>x<k>_ ...>
 
-and reports, per token count, how the per-solution rule does: how many solutions it predicts
-break vs actually break, and -- the number that decides policy safety -- the count of
-MISSES (predicted uniform, actually non-uniform).
+and reports, per token count, how the per-solution rule does on EVERY repeat: how many records it
+predicts break vs actually break, and -- the number that decides policy safety -- the count of
+MISSES (predicted uniform, actually non-uniform). A repeat that differs from its own earlier
+repeats is scored on its own, so a late-only break is a miss.
+
+Completeness is checked before anything is scored, and is separate from the policy verdict: a log
+that fails any check is rejected (exit 1, no table), whatever its misses. Per log:
+  * the file name gives the cell (thr_<a>_<b>_<d>_<fill>_N<n>_uso<u>_<layout>_<M>x<K>.txt);
+    logs with uso != 0 are skipped (the rule describes the mode-OFF behaviour);
+  * every ALGO / ALGO_REFUSED / SUMMARY line parses exactly (16-digit hex hashes), and exactly one
+    SUMMARY ends the log; its dtype, fill, layout, uso, M, K, N match the file name, mode is col;
+  * every record has <total> == N, 1 <= distinct <= total, first_diff == -1 iff distinct == 1,
+    otherwise 1 <= first_diff < total, and an _MT<m>x<n>x<k>_ kernel;
+  * each solution's records are one contiguous block of exactly --reps repeats (the declared
+    harness --repeat; default 1, the harness default) with one kernel name, and no solution both
+    refused by the support check and run;
+  * SUMMARY ran/uniform/nonuniform equal the FIRST repeat of each solution (that is what the
+    harness counts) and refused equals the ALGO_REFUSED lines.
 """
 
 import argparse
@@ -46,7 +62,14 @@ import re
 import sys
 
 ALGO_RE = re.compile(
-    r"^ALGO (\d+) (\d+) of (\d+) first_diff=(-?\d+) hash=\S+(?: col0=\S+)? name=(\S+)")
+    r"ALGO (?P<index>\d+) (?P<distinct>\d+) of (?P<total>\d+) first_diff=(?P<first_diff>-?\d+) "
+    r"hash=(?P<hash>[0-9a-f]{16})(?: col0=[0-9a-f]{16})? name=(?P<name>\S+)")
+REFUSED_RE = re.compile(r"ALGO_REFUSED (?P<index>\d+) (?P<kind>status|launch_status)=-?\d+")
+SUMMARY_RE = re.compile(
+    r"SUMMARY mode=(?P<mode>row|col) dtype=(?P<a>[^/\s]+)/(?P<b>[^/\s]+)/(?P<d>[^/\s]+) "
+    r"layout=(?P<layout>\S+) uso=(?P<uso>-?\d+) fill=(?P<fill>\S+) M=(?P<M>\d+) K=(?P<K>\d+) "
+    r"N=(?P<N>\d+) ran=(?P<ran>\d+) uniform=(?P<uniform>\d+) nonuniform=(?P<nonuniform>\d+) "
+    r"refused=(?P<refused>\d+)")
 MT_RE = re.compile(r"_MT(\d+)x(\d+)x(\d+)_")
 # thr_<a>_<b>_<d>_<fill>_N<n>_uso<u>_<layout>_<M>x<K>.txt
 NAME_RE = re.compile(
@@ -54,59 +77,134 @@ NAME_RE = re.compile(
     r"_N(?P<N>\d+)_uso(?P<uso>\d+)_(?P<layout>\w+)_(?P<M>\d+)x(?P<K>\d+)\.txt$")
 
 
+class Invalid(Exception):
+    """A log that is incomplete, inconsistent or malformed."""
+
+
 def breaks(axis_extent, mt_axis):
     """Per-solution rule: the axis spans >= 2 macro-tiles."""
     return math.ceil(axis_extent / mt_axis) >= 2
 
 
-def parse_raw(path):
-    """Yield (solution_index, mt_m, mt_n, mt_k, distinct, axis_count) per ALGO line."""
+def read_log(path, reps):
+    """Validate one harness log (see the module docstring) and return its cell key and blocks.
+
+    blocks: [(solution_index, [(mt_n, distinct, hash), ... one per repeat])] in log order.
+    Raises Invalid with the first defect found.
+    """
+    meta = NAME_RE.search(os.path.basename(path))
+    if not meta:
+        raise Invalid("file name is not thr_<a>_<b>_<d>_<fill>_N<n>_uso<u>_<layout>_<M>x<K>.txt")
+    algos, refused, summary = [], [], None
     with open(path) as fh:
-        for line in fh:
-            m = ALGO_RE.match(line)
+        for number, line in enumerate(fh, 1):
+            line = line.rstrip("\r\n")
+            if line.startswith("ALGO_REFUSED"):
+                pattern, sink = REFUSED_RE, refused
+            elif line.startswith("ALGO"):
+                pattern, sink = ALGO_RE, algos
+            elif line.startswith("SUMMARY"):
+                pattern, sink = SUMMARY_RE, None
+            else:
+                continue
+            m = pattern.fullmatch(line)
             if not m:
-                continue
-            kernel = m.group(5)
-            mt = MT_RE.search(kernel)
-            if not mt:
-                continue
-            yield (int(m.group(1)), int(mt.group(1)), int(mt.group(2)), int(mt.group(3)),
-                   int(m.group(2)), int(m.group(3)))
+                raise Invalid(f"line {number}: malformed {line[:72]!r}")
+            if summary is not None:
+                raise Invalid(f"line {number}: {line.split()[0]} after the SUMMARY")
+            if sink is None:
+                summary = m
+            else:
+                sink.append(m)
+    if summary is None:
+        raise Invalid("no SUMMARY line")
+    for field in ("a", "b", "d", "fill", "layout", "uso", "M", "K", "N"):
+        if summary[field] != meta[field]:
+            raise Invalid(f"SUMMARY {field}={summary[field]}, the file name says {meta[field]}")
+    if summary["mode"] != "col":
+        raise Invalid("SUMMARY mode=row; the rule scored here is the column clause")
+    n = int(summary["N"])
+    blocks = []
+    for m in algos:
+        index, distinct = int(m["index"]), int(m["distinct"])
+        total, first_diff = int(m["total"]), int(m["first_diff"])
+        mt = MT_RE.search(m["name"])
+        if not mt:
+            raise Invalid(f"ALGO {index}: no _MT<m>x<n>x<k>_ in the kernel name")
+        if total != n:
+            raise Invalid(f"ALGO {index}: {total} columns, SUMMARY N={n}")
+        if not 1 <= distinct <= total:
+            raise Invalid(f"ALGO {index}: {distinct} distinct of {total}")
+        if (distinct == 1) != (first_diff == -1) or (first_diff != -1 and not 1 <= first_diff < total):
+            raise Invalid(f"ALGO {index}: first_diff={first_diff} contradicts {distinct} distinct of {total}")
+        record = (int(mt.group(2)), distinct, m["hash"], m["name"])
+        if blocks and blocks[-1][0] == index:
+            blocks[-1][1].append(record)
+        else:
+            blocks.append((index, [record]))
+    seen = collections.Counter(index for index, _ in blocks)
+    split = sorted(index for index, count in seen.items() if count > 1)
+    if split:
+        raise Invalid(f"solution(s) {split[:5]} appear in more than one block")
+    for index, records in blocks:
+        if len(records) != reps:
+            raise Invalid(f"solution {index}: {len(records)} repeats, {reps} declared (--reps)")
+        if len({name for *_x, name in records}) != 1:
+            raise Invalid(f"solution {index}: the kernel name changes between repeats")
+    both = sorted({int(m["index"]) for m in refused if m["kind"] == "status"} & set(seen))
+    if both:
+        raise Invalid(f"solution(s) {both[:5]} refused by the support check and also run")
+    first = [records[0][1] for _index, records in blocks]
+    counts = {"ran": len(blocks), "uniform": sum(d == 1 for d in first),
+              "nonuniform": sum(d > 1 for d in first), "refused": len(refused)}
+    for field, value in counts.items():
+        if int(summary[field]) != value:
+            raise Invalid(f"SUMMARY {field}={summary[field]}, the records give {value} "
+                          f"(first repeat of each solution; refused = ALGO_REFUSED lines)")
+    key = (f"{meta['a']}/{meta['b']}->{meta['d']}", meta["fill"], n)
+    return key, [(index, [r[:3] for r in records]) for index, records in blocks]
 
 
 def cmd_score(args):
+    if args.reps < 1:
+        sys.exit("--reps must be >= 1")
     files = sorted(glob.glob(os.path.expanduser(args.raw_glob)))
     if not files:
         sys.exit(f"no files matched {args.raw_glob}")
 
-    # cells[(types, fill, N)] = list of (idx, mt_n, distinct)
+    # Validate every log before printing anything: a rejected log must not leave a table that
+    # looks complete. cells[(types, fill, N)] = [(idx, [(mt_n, distinct, hash) per repeat])]
     cells = collections.OrderedDict()
+    errors, skipped, logs = [], 0, 0
     for p in files:
         meta = NAME_RE.search(os.path.basename(p))
-        if not meta or meta.group("uso") != "0":
+        if meta and meta.group("uso") != "0":
+            skipped += 1
             continue  # the predictor describes the mode-OFF behaviour
-        key = (f"{meta.group('a')}/{meta.group('b')}->{meta.group('d')}",
-               meta.group("fill"), int(meta.group("N")))
-        rows = [(i, n, d) for (i, _m, n, _k, d, _ax) in parse_raw(p)]
-        # Every repeat prints its own ALGO line and every one is scored. A format drift (the
-        # col0 field, round 2 of pt/codex-review) once parsed 782 lines as 0; fail loudly instead.
-        with open(p) as fh:
-            algo_lines = sum(1 for line in fh if line.startswith("ALGO "))
-        if len(rows) != algo_lines:
-            sys.exit(f"{p}: parsed {len(rows)} of {algo_lines} ALGO lines")
-        if rows:
-            cells.setdefault(key, []).extend(rows)
+        try:
+            key, blocks = read_log(p, args.reps)
+        except Invalid as e:
+            errors.append(f"{p}: {e}")
+            continue
+        logs += 1
+        cells.setdefault(key, []).extend(blocks)
+    if errors:
+        for e in errors:
+            print(f"REJECTED {e}", file=sys.stderr)
+        sys.exit(f"{len(errors)} of {len(files)} logs rejected; nothing scored")
+    if not any(cells.values()):
+        sys.exit("no mode-off log with a solution that ran")
 
-    if not cells:
-        sys.exit("no mode-off cells with parseable ALGO lines")
-
-    print(f"{'types':<18} {'fill':<7} {'N':>5} {'algos':>6} {'MTn_min':>8} "
+    print(f"{'types':<18} {'fill':<7} {'N':>5} {'records':>7} {'MTn_min':>8} "
           f"{'pred_brk':>9} {'act_brk':>8} {'miss':>5} {'false+':>7}")
-    total_miss = 0
-    for (types, fill, N), rows in cells.items():
-        mt_min = min(n for _i, n, _d in rows)
+    total_miss = solutions = drifting = 0
+    for (types, fill, N), blocks in cells.items():
+        if not blocks:
+            continue
+        rows = [record for _index, records in blocks for record in records]
+        mt_min = min(n for n, _d, _h in rows)
         pred = act = miss = false_pos = 0
-        for _i, mt_n, distinct in rows:
+        for mt_n, distinct, _hash in rows:
             p = breaks(N, mt_n)
             a = distinct > 1
             pred += p
@@ -116,10 +214,15 @@ def cmd_score(args):
             if p and not a:
                 false_pos += 1
         total_miss += miss
-        print(f"{types:<18} {fill:<7} {N:>5} {len(rows):>6} {mt_min:>8} "
+        solutions += len(blocks)
+        drifting += sum(len({h for _n, _d, h in records}) > 1 for _index, records in blocks)
+        print(f"{types:<18} {fill:<7} {N:>5} {len(rows):>7} {mt_min:>8} "
               f"{pred:>9} {act:>8} {miss:>5} {false_pos:>7}")
 
     print()
+    print(f"Evidence: {logs} logs ({skipped} with uso != 0 skipped), {solutions} solutions x "
+          f"{args.reps} declared repeats, every repeat scored; all completeness checks passed.")
+    print(f"Solutions whose repeats differ in D hash: {drifting} (each differing repeat is scored).")
     print(f"MISSES (predicted uniform but actually non-uniform): {total_miss}")
     print("A miss is a correctness failure of the rule: the policy would leave USO off on a "
           "GEMM whose equivalence actually breaks.")
@@ -143,7 +246,10 @@ def main():
 
     s = sub.add_parser("score")
     s.add_argument("--raw-glob", required=True)
-    s.add_argument("--mt-n-min", type=int)
+    s.add_argument("--reps", type=int, default=1,
+                   help="repeats per solution the run declared (the harness --repeat; default 1, "
+                        "the harness default). Every solution must have exactly this many.")
+    s.add_argument("--mt-n-min", type=int, help="unused by score (kept for old command lines)")
     s.set_defaults(func=cmd_score)
 
     d = sub.add_parser("decide")
