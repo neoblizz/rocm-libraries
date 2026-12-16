@@ -564,3 +564,55 @@ term, not an entire band. Of the 484 overlaps, 286 match both pin and
 macro and 198 macro only. Call it macro overlap, not 484 identical
 kernels or certified UID matches. No transfer benefit demonstrated on
 the other 409, even the 225 still priced (.054772 vs .050123).
+
+## Round 16 — compare like with like
+
+[V/R] Both historical forecast freezes precede either comparison
+(`5f3004ab67b` → `da25511fb4e`, `ec576e6a2fc` → `dec10e63122` →
+`db2c0f3fba5`; between branches this is publication order, not ancestry).
+`OPENBLAS_NUM_THREADS=1 tools/codex_review_common2.py 4c85216db80 db2c0f3fba5`
+checks both directions. `roster,pair,option` reconstruct 349 matches
+from `d41ad64c59a:graph/codex/v3-prices.csv` (334 minus `m23298ba0c4`:
+singleton 4+1), plus all strict option-B `source,edit_id` pairs. No
+matching by outcome. Verified source lines, geometry, component types,
+transpose, pin, actual edit, grid, split, runtime flag and **S/Q**, not
+S/A. For option B the scoped index is 729 vs 10613 in the global table.
+`graph/codex-2/common-roster.csv` SHA-256 `0fba287aab89eb15…` predated
+the peer freeze; 330 indexed and 3 legacy heuristics, separately 12
+splits and 4 clamps. Local geometric reductions and canonical medians
+of the two strict repeats differ by up to .084919 pp (historical
+differences ≤.000497 pp). Kept one canonical observation per contrast.
+
+[R] `compare,service_scores` match all fields of both
+`graph/eval/graph-mag-vs-codex-graph-2.json:panels` and
+`graph/codex-2/peer-{rows,scores}.csv` (349 and 168 rows). Median
+absolute log errors; **gated** here means anchored with abstentions
+scored as zero. No mixing the best arm in each family.
+
+| Support | Zero | Graph-mag anchored | Gated | Service ID |
+|---|---:|---:|---:|---:|
+| Indexed 330 | .020979 | .019206 | .017800 | .018941 |
+| Same, one vote per problem (84) | .036493 | .031109 | .031554 | .035663 |
+| With heuristics 333 | .020498 | .018763 | .017653 | .018897 |
+| Indexed removal 232 | .015307 | .014616 | .013024 | .014345 |
+| Indexed stream 61 | .065630 | .077424 | .077424 | .084919 |
+| Splits only 12 | .357113 | .241754 | .241754 | .044944 |
+
+[D] Indexed, graph-mag anchored beats service ID on 149, ties 46, loses
+135, **but has higher median error**. Three legacy heuristic rows or a
+problem vote reverse the median ordering. In `notes/graph-mag.md:§2.6`
+specify **gated** for the removal median win. Service prior alone beats
+zero by row on stream (.060085), but .129196 vs .058337 by problem.
+These are not 61 independent wins. The split difference persists under
+geometric labels (.242094 vs .044952); only two problems, and pricing
+cost vs incumbent is not evidence of recovery vs clamp.
+
+[R] On its **own** 720 rows, service ID .016603 vs .017027 zero, ρ .5567,
+.019026 vs .019742 by problem (`tools/codex_review_archive2.py db2c0f3fba5`,
+`graph/codex-2/scores.csv:family/all`). For P3, .041050 vs .073994,
+but prior .027394 and 33/89 ID vs 34/89 zero within the source guard.
+`recovery` finds all six g=4 signs wrong against matched clamp. The
+R12 all-c bound +10.37037% is for the **projected** ratio. Allow the
+full identified clamp interval and its lower ratio endpoint is +2.42644%
+for interleaved, −.56853% for coalesced (both still miss roughly −33%
+in `graph/codex-2/split-bounds.csv:2–4`). Do not promote either path.
