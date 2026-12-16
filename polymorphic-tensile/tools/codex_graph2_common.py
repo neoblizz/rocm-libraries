@@ -2,6 +2,8 @@
 """Usage: python3 tools/codex_graph2_common.py [--check] (base roster only, no peer prices)."""
 
 import argparse
+import json
+import math
 import re
 from collections import Counter
 from statistics import median
@@ -18,6 +20,8 @@ from graph_core_ingest import row_cell
 
 
 LINKS = 'a783f029d0fd3693300401a41d2ef0ab3194cef6587c34f30b460ced4da39994'
+CATALOG = 'graph/patterns/graph-core-uso1-split.json'
+CATALOG_SHA = '54d204d317868544d5b1b72712be7a4c58d7ad30f3c7ef8a6d0f10aa7233c104'
 SPLIT_TRIALS = ('uso_col_optb_ab', 'uso_col_optb4c_ab')
 SK = dict(sk3='sk_sk3', hybrid_static='sk_sk5_ws', queue='ws_QA', steal='ws_SA', steal_increment='ws_SQ')
 
@@ -126,7 +130,55 @@ def locked_roster(verify):
     return pairs
 
 
+def recoveries(pairs, catalog):
+    """Score measured actions against the clamp from those very same repeats."""
+    def ratio(after, before):
+        return 100 * (after - before) / (100 + before)
+
+    panel = [entry for entry in pairs if entry[0]['panel'] == 'option-B']
+    splits = {row['mid']: (row, item, prices) for row, item, prices in panel if item.case == 'split'}
+    clamps = {row['mid']: (row, item, prices) for row, item, prices in panel if item.edit == 'clamp'}
+    check(len(panel) == 16 and len(splits) == 12 and len(clamps) == 4, 'recovery panel')
+    contrasts = []
+    for group in catalog['measured_recovery']:
+        check(group['n'] == len(group['pairs']) > 0 and group['n_direct'] == 0, 'split group coverage')
+        for pair in group['pairs']:
+            check(pair['compensation_mid'] in splits and pair['trigger_mid'] in clamps, 'unmatched recovery')
+            row, item, prices = splits.pop(pair['compensation_mid'])
+            base, clamp, reference = clamps[pair['trigger_mid']]
+            check(group['trigger'] == base['edit_id'] and group['compensation'] == row['edit_id']
+                  and item.regime == clamp.regime and item.source == clamp.source and item.study == clamp.study
+                  and pair['solution'] == row['solution'] == base['solution'] == '10613'
+                  and pair['problem'] == '|'.join(map(str, item.regime.problem)), 'different action or repeats')
+            measured = pair['recovery_vs_trigger_pct']
+            check(pair['paired_vs_trigger_pct'] is None and pair['derived_vs_trigger_pct'] == measured
+                  and pair['compensation_vs_base_pct'] == row['canonical_pct']
+                  and pair['trigger_vs_base_pct'] == base['canonical_pct']
+                  and abs(ratio(row['canonical_pct'], base['canonical_pct']) - measured) < .00050001
+                  and abs(ratio(item.delta_pct, clamp.delta_pct) - item.vs_clamp_pct) < 1e-8, 'recovery label')
+            contrasts.append(dict(trigger_mid=base['mid'], compensation_mid=row['mid'], action=row['edit_id'],
+                                  problem=pair['problem'], canonical_pct=measured, within_repeat_pct=item.vs_clamp_pct,
+                                  prior_pct=ratio(prices['prior'], reference['prior']),
+                                  identified_pct=ratio(prices['identified'], reference['identified']),
+                                  trigger_line=base['scored_line'], split_line=row['scored_line'], source=item.source))
+    check(not splits and {row['trigger_mid'] for row in contrasts} == clamps.keys(), 'incomplete recovery set')
+    return contrasts
+
+
+def recovery_errors(contrasts):
+    def error(row, label, model):
+        price = 0.0 if model == 'zero' else row[model]
+        return abs(math.log1p(row[label] / 100) - math.log1p(price / 100))
+
+    return {label: {model: round(median(error(row, label, model) for row in contrasts), 8)
+                    for model in ('zero', 'prior_pct', 'identified_pct')}
+            for label in ('canonical_pct', 'within_repeat_pct')}
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check', action='store_true')
-    locked_roster(parser.parse_args().check)
+    args = parser.parse_args()
+    recovery = recoveries(locked_roster(args.check), json.loads(bound(CATALOG, CATALOG_SHA)))
+    publish(OUT / 'recovery.csv', table(recovery), args.check)
+    print('vs clamp, median absolute log errors:', recovery_errors(recovery))

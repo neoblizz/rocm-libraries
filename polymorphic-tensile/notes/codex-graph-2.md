@@ -581,6 +581,34 @@ For example, `peer-rows.csv:335-338` prices g4 and g8 separately vs on;
 `tools/codex_graph2_score.py:split_record` recomputes recovery vs the
 matching clamp in the **same** study.
 
+**[M] Exact recovery, post-score check declared at `c13154f902b`.**
+The split win vs on **reverses** when the question is whether to change
+the clamped kernel. `python3 tools/codex_graph2_common.py --check` binds
+the 12 measured actions and four triggers in
+`graph/patterns/graph-core-uso1-split.json:measured_recovery` to the
+locked roster. It checks both reductions and divides the two prices
+from the **same** frozen local vector. All 12 identified ratios are too
+high; all six g4 actions are predicted slower than their clamps despite
+being faster. Source: `graph/codex-2/recovery.csv:2-13`,
+`tools/codex_graph2_common.py:recoveries,recovery_errors`;
+`graph/edits/codex-graph-2-transfer.json:recovery_pattern`.
+
+| Split vs clamp, 12 actions / 2 problems | zero | prior | ID |
+| --- | ---: | ---: | ---: |
+| Canonical ratio of rounded vs-on deltas | .309949 | .372202 | .347590 |
+| Within-repeat ratios, geometric mean | .309894 | .372008 | .347647 |
+
+Why: the signed log error of a recovery is the split error **minus**
+the clamp error. For `m45cc72fc5c`, +77.37% vs +78.07% looks accurate,
+but the denominator `m9ddf8970ff` was predicted unchanged vs +65.09%
+observed. Hence +77.37% vs only +7.86% for recovery (`peer-rows.csv:336,338`,
+`recovery.csv:6`). Do not divide the peer's published `option_b` and
+`su_removal` prices as if they shared a vector: the purge and fit differ
+by family (`5f3004ab67b:tools/graph_mag_eval.py:cmd_run,fit_pinned`).
+Reviewer R18's separate catalogue calculation used full calibration,
+not those folds (`668bdbedddb:notes/codex-review-3.md:Round 18`).
+No new fit, price selection or hardware measurement.
+
 **Issues to graph-mag (by canonical ID).**
 
 1. **Account for interleaved stride separately from start spread.**

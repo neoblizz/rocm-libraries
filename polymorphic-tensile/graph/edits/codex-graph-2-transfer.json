@@ -21,6 +21,18 @@
     {"id":"split_stride", "path":"cx2.stride -> cx2.spill", "n":12, "problems":2, "local_log":0.04494384, "peer_structure_log":0.25228877, "peer_anchored_log":0.24175397, "zero_log":0.357113, "example":{"mid":"m45cc72fc5c","local_pct":77.36580937,"peer_structure_pct":18.603,"measured_pct":78.07}, "guard":"same kernel; no recovery sign or parity guarantee; do not transfer cost beyond the regime"},
     {"id":"exposed_stream_work", "path":"max(cx2.lane,cx2.bus) -> cx2.work", "n":40, "local_log":0.039904, "peer_structure_log":0.054914, "zero_log":0.054062, "guard":"test the decomposition on g=1; leave g>1 unpriced without conversion and critical-path proof"}
   ],
+  "recovery_pattern":{
+    "remove":"StaggerU via USO1",
+    "try_same_kernel":"SummationSplit at the measured g, coalescing and runtime route, not a pattern representative",
+    "graph_path":"(1+split/100)/(1+address(clamp)/100); compare endpoints from the same vector, study and repeats",
+    "predicted_delta":"graph/codex-2/recovery.csv:identified_pct (prior_pct before identification)",
+    "measured_delta":"graph/codex-2/recovery.csv:canonical_pct (derived ratio), within_repeat_pct (geometric)",
+    "median_abs_log":{
+      "canonical_pct":{"zero":0.30994858,"prior_pct":0.37220231,"identified_pct":0.34758965},
+      "within_repeat_pct":{"zero":0.30989389,"prior_pct":0.37200846,"identified_pct":0.34764665}
+    },
+    "guard":"Reject recovery: all 12 ID prices overstate the latency ratio vs clamp, all six g=4 signs wrong. A projected zero is not a calibrated denominator. Costs: one post pass and workspace per codex-graph-2-split.json:contrasts; no packing."
+  },
   "limits":"Local is not better by problem on 330 indexed rows. Peer wins memory-band removal and column. Neither frozen model beats zero on the full 61 stream rows. Costs are not dispatch policy.",
-  "evidence":["graph/codex-2/peer-scores.csv:37-71,107-120,163-169", "graph/codex-2/peer-rows.csv:55,59,323-338", "tools/codex_graph2_compare.py:comparisons,statistics", "tools/test_codex_graph2.py:Graph.test_common_support", "notes/codex-graph-2.md"]
+  "evidence":["graph/codex-2/peer-scores.csv:37-71,107-120,163-169", "graph/codex-2/peer-rows.csv:55,59,323-338", "tools/codex_graph2_compare.py:comparisons,statistics", "tools/test_codex_graph2.py:Graph.test_common_support", "graph/codex-2/recovery.csv:2-13", "tools/codex_graph2_common.py:recoveries,recovery_errors", "tools/test_codex_graph2.py:Graph.test_catalog_recovery", "notes/codex-graph-2.md"]
 }

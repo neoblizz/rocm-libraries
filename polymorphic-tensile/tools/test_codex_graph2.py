@@ -14,7 +14,7 @@ from unittest import mock
 from codex_graph2 import (IDENTIFY, PRIOR, Services, identify_rdna, predict, queue_path,
                           schedule, split_terms, stream_terms)
 from codex_graph2_archive import bind, joined, verify_ws
-from codex_graph2_common import roster, verify_pair, verify_split
+from codex_graph2_common import CATALOG, CATALOG_SHA, recoveries, recovery_errors, roster, verify_pair, verify_split
 from codex_graph2_compare import (CELLS, DESIGN, PRICES, comparisons, peer_files, peer_revision,
                                   statistics, verify_design, verify_price)
 from codex_graph2_dispatch import diagnostic, endpoints, launch_counts, price, report
@@ -329,6 +329,30 @@ class Graph(unittest.TestCase):
         with mock.patch('codex_graph2_compare.git_blob', side_effect=lambda ref, name: data[name]):
             with self.assertRaisesRegex(ValueError, 'unpublished peer bytes'):
                 peer_files(revision)
+
+    def test_catalog_recovery(self):
+        pairs = roster()
+        catalog = json.loads(bound(CATALOG, CATALOG_SHA))
+        recovery = recoveries(pairs, catalog)
+        self.assertEqual((OUT / 'recovery.csv').read_text(), table(recovery))
+        graph = json.loads((ROOT / 'graph/edits/codex-graph-2-transfer.json').read_bytes())
+        self.assertEqual(recovery_errors(recovery), graph['recovery_pattern']['median_abs_log'])
+        self.assertTrue(all(row['identified_pct'] > max(row['canonical_pct'], row['within_repeat_pct'])
+                            for row in recovery))
+        original = catalog['measured_recovery'][0]['pairs']
+        for change in [dict(trigger_mid=original[1]['trigger_mid']), dict(compensation_mid=''),
+                       dict(compensation_mid=original[1]['compensation_mid']), dict(solution='729'),
+                       dict(paired_vs_trigger_pct=0), dict(recovery_vs_trigger_pct=1)]:
+            damaged = deepcopy(catalog)
+            damaged['measured_recovery'][0]['pairs'][0].update(change)
+            with self.assertRaises(ValueError):
+                recoveries(pairs, damaged)
+        damaged = deepcopy(catalog)
+        damaged['measured_recovery'][0]['compensation'] = 'optb_b2'
+        with self.assertRaises(ValueError):
+            recoveries(pairs, damaged)
+        with self.assertRaises(ValueError):
+            recoveries(pairs, dict(catalog, measured_recovery=catalog['measured_recovery'][:-1]))
 
     def test_peer_admission(self):
         data = peer_files(peer_revision())
