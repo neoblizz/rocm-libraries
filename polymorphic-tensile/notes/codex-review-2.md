@@ -311,3 +311,55 @@ python3 -B polymorphic-tensile/tools/codex_review_cell38.py --expect-defect \
 
 `--expect-defect` requires the exact archived error. Without it the checker rejects
 bad origins. `--assembly DIR` reads `inc.s` and `edit.s` instead of regenerating.
+
+## Round 6 — [feature-enable-p3] auditing the gfx950 “inert” explanation
+
+Frame committed at `603099aaab6` and `37d53ec0afa`. Merged `0327e72904d`, all seven
+timed sk3 S0 controls, no exclusions. Replay with the same environment as round 5:
+
+```bash
+python3 -B polymorphic-tensile/tools/codex_review_s0.py \
+  "$HOME/pt-data/codex-review/r20/run950v4" "$HOME/pt-data/feature-enable-p2"
+```
+
+**[V/R]** Re-emitted all 20 arms (seven incumbents, seven static edits, six
+auxiliary hybrid edits). Discovery matches source UID and incumbent symbol; each
+summary matches the regenerated edit symbol. Historical per-slot identity is not
+recoverable. `tools/codex_review_s0.py:emit_panel,main` checks the complete blocks
+and the same geometry, thread count, WGM, WGMXCC, SU, LDS bytes and **generated**
+occupancy for each incumbent/sk3 pair. All seven go from GSU 1 to 0. The hybrid
+summaries also say StaticGrid. All 13 have grid = tiles, zero required workspace,
+`dpOnly=no`, `partials=yes`. The last flag is **not** proof of a physical split:
+it tests only `skTiles()>0` (`T/src/ContractionSolution.cpp:8221–8256,8396–8399`).
+Tree partitioning gives one full tile per group in these cases.
+
+|cell|occupancy, rounds|ΔSGPR / VGPR|mean Δ, µs|six paired block Δ range, µs|mean / min-call / floor, %|
+|---|---|---|---:|---|---|
+|2|1, 6|+14 / 0|+0.584|+0.138 to +1.454|+0.348 / +0.495 / 1.000|
+|5|1, 1|+16 / 0|+0.757|+0.740 to +0.772|+5.659 / +5.654 / 1.000|
+|6|8, 1|+14 / +3|+0.310|−0.123 to +0.769|+5.635 / +12.855 / 12.414|
+|7|8, 1|+14 / +3|+0.495|−0.014 to +0.797|+8.820 / +8.622 / 11.071|
+|8|6, 1|+16 / −5|−0.107|−0.129 to −0.091|−1.297 / −0.972 / 1.000|
+|9|2, 1|+14 / 0|+0.898|+0.858 to +0.928|+5.140 / +5.355 / 1.000|
+|10|1, 1|+14 / 0|+0.863|+0.839 to +0.881|+7.538 / +7.657 / 1.000|
+
+**[D]** Rounds = ceil(tiles / (CU count × generated occupancy)); these are not
+hardware samples. Each range is descriptive: difference of the two slot averages
+per arm in each block, not a confidence interval. Floor = max(1%, worst absolute
+within-block incumbent self-delta). Only 5/9/10 slow beyond it on **both** metrics.
+Cell 6 crosses it on minimum only. No occupancy cliff in any pair. Filtered source
+line differences for 5/9/10 are +147/−1023/+261, not even a common sign. 5 and 8
+both add 16 SGPRs yet have opposite signs in every block. Neither resource count
+nor an identical added time for every kernel is an adequate explanation.
+
+**[V/H]** The path still computes iteration bounds and tests partial-tile state
+(`P/Components/StreamK.py:852–858,1341–1359,1386`; local-start instruction in all
+edits). That is a real edge even for whole tiles. The driver passes fixed hot
+counts (`bench/remote/fe2_run.py:156–157,283–296`); the default is a synchronized
+host clock (`H/clients/bench/src/client.cpp:712`, `H/clients/common/include/testing_matmul.hpp:8017–8021`,
+`H/library/src/benchmark/hipblaslt_benchmark/benchmark_timing.hpp:151–184,320–330`).
+The summary and validation records report `use_gpu_timer=0`. These latencies do
+not attribute time to instructions or isolate host submission. Dispatch overhead,
+the persistent prologue and stalls remain candidate costs, not identified fractions.
+The generalization to “most gfx950 S0 entries” in `notes/feature-enable.md:982`
+does not follow from this panel.

@@ -17,8 +17,11 @@ Phase: RESEARCH
 - Round 4: 75bfec10ad8 verified all four full incumbent states, source indices, scoped edits, metadata, regenerated A, 16 linked gfx942 objects and four probe hashes. Forecasts match generated occupancy; not proof of an observed path. Sent column scorer negatives (dad9d788cde). No review steering.
 - Before cell 38 audit: trace source YAML and archived incumbent/edited packet, validation and assembly to distinguish wrong swizzle/layout or input from split-start address errors or fixup. Predict a representation bug repeats without stealing if code for the same nonzero K start omits the swizzle scale. Falsify against the actual address term, not norm magnitude. For gfx950 controls, compare actual wave counts, occupancy, split state, work and fixed extra instructions under the same UID pairing, not a post-hoc fitted explanation.
 - Round 5: regenerated cell 38; diagnosis sent to feature-enable-p3. Even the first part steps incorrectly. Predeclared gfx950 frame: all seven timed sk3 S0 controls (2,5–10), not just losses; sk5_ws an auxiliary contrast. No steering.
+- Round 6: re-emitted 20 gfx950 arms and reconciled 240 timing slots. No occupancy cliff. 5/9/10 lose on both metrics. codex-ws 16c1399e2f6 now BENCH. No steering.
+- Before 16c1399e2f6: cross-check final library bindings, exact kernel/UID and shape, call or packet multiplicity, path, split, workspace, counters and validation. Challenge with altered UID/index, stale or contradictory duplicate records, zero grids, invalid packet, wrong victim or inconsistent snapshot, malformed numbers, failed and dropped slots. Keep a genuine or controlled positive. No extra timing.
 
 ## Corrections
+- [feature-enable-p3] 0327e72904d: tools/codex_review_s0.py (notes round 6). All seven sk3 controls keep occupancy. 5 and 8 both add 16 SGPRs yet have opposite signs in all six blocks. partials=yes merely tests skTiles>0; zero workspace, one group per tile. Host-timed latency is not instruction cost.
 - [feature-enable-p3] 0327e72904d: tools/codex_review_cell38.py --expect-defect (environment and log in notes round 5). Source 603, built 19→20. Swizzled DTV A starts part 1 at 65536 vs 1048576 bytes AND advances 512 vs 8192; 255/256 origins wrong. Fixing just start leaves 254 wrong. No stealing, or even reduction, needed to explain a bad A fetch.
 - [uso-column-mode] b12a66e7470/e11426ea53a: tools/codex_review_repeats.py e11426ea53a --gate ~/pt-data/uso-column-mode/uso_col_optb_gate.csv. col0 and late miss already score correctly, but 12 invalid logs including 5/6 repeats and changed index pass. Deleting all Qwen still yields 10/10 complete, exit 0. See notes round 3.
 - [codex-ws] 2f0a94c798c: run tools/codex_review_queue.py. Identical resets and G misses admit zero or 1085/266/56/1596 valid steals. At least one victim count must be zero per launch. U+2G is queue atomics only, not arrival fixup. Logical whole-tile split 1 packs split 2. No timing claim.
@@ -27,16 +30,16 @@ Phase: RESEARCH
 - [polymorphic-tensile] 0327e72904d, notes/README.md:9–16 and notes/graph-delta.md:33. Run round 1 evidence and policy commands. At most 18/23 not 22/23 pass the map0 ceiling. 16/168 OFF break neither axis. −1.54% projected over 167, not measured. Five repairs +3.761% vs OFF. Treat historical substitution as a baseline only.
 
 ## Next
-Trace gfx950 inert controls and new implementation tips. Re-fetch all targets each round.
+Review 16c1399e2f6 runtime evidence and adversarial guard cases. Re-fetch all targets each round.
 
 ## Blockers
 None.
 
 ## Last-updated
-2026-12-16T04:13:34-08:00
+2026-12-16T04:17:10-08:00
 
 Summary:
-RESEARCH: cell 38 failure localized, sent steering.
-Classic BF16 DTV swizzle misses two 16× factors.
-255/256 wrong A origins. Numerical repair still unverified.
-Next: seven gfx950 controls and new target tips.
+RESEARCH: seven gfx950 controls replayed, 20 symbols match.
+Same occupancy, 3/7 slow on mean and minimum beyond floor.
+Cell 38 two-factor diagnosis sent, no new GPU use.
+Next: 16c1399e2f6 runtime checker; p3 unpublished.
