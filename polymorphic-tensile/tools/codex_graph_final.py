@@ -198,11 +198,24 @@ def replay_folds(samples, prior):
     return results, held_prices
 
 
+def profile(rows, estimates):
+    """Sensitivity: one vote per problem, regardless of pin, dtype or number of edit arms."""
+    panels = defaultdict(list)
+    for row, estimate in zip(rows, estimates, strict=True):
+        panels[row.regime.problem].append((math.log1p(row.delta_pct / 100), math.log1p(estimate / 100)))
+    center = [tuple(map(median, zip(*panel))) for panel in panels.values()]
+    errors = [median(abs(truth - price) for truth, price in panel) for panel in panels.values()]
+    omissions = [spearman(*zip(*(center[:index] + center[index + 1:]))) for index in range(len(center))]
+    valid = [value for value in omissions if value is not None]
+    return dict(n=len(rows), problems=len(panels), rho=spearman(*zip(*center)), median_abs_log=median(errors),
+                omit_one_defined=len(valid), omit_one_min=min(valid, default=None), omit_one_max=max(valid, default=None))
+
+
 def common(samples, held_prices):
     prices = {item['key']: item['predicted_pct'] for item in folds(collect())[1]}
     original = {row['mid']: row['key'] for row in records(LOCK, 'graph/codex/paired-priors.csv').values()}
     index = {item.row['mid_a5dd3377f7b']: item for item in samples.values() if item.row['mid_a5dd3377f7b']}
-    pairs, outcomes, scores = defaultdict(list), [], []
+    pairs, outcomes, scores, profiles = defaultdict(list), [], [], []
     for _, local, old in matches(EVALUATION):
         key = old['mid']
         check(original.pop(key) == local.key, 'intersection drift')
@@ -232,7 +245,8 @@ def common(samples, held_prices):
         rows, independent, core = zip(*subset)
         for label, estimates in [('independent', independent), ('core', core), ('zero', [0] * len(subset))]:
             scores.append(dict(case=case, model=label, **metrics(rows, estimates)))
-    return outcomes, scores
+            profiles.append(dict(case=case, model=label, **profile(rows, estimates)))
+    return outcomes, scores, profiles
 
 
 def main():
@@ -243,10 +257,11 @@ def main():
         core, ingest = load_peer(directory, V3)
         samples = load(core, ingest)
         results, held_prices = replay_folds(samples, core.load_constants(None))
-        outcomes, paired = common(samples, held_prices)
+        outcomes, paired, profiles = common(samples, held_prices)
     publish(OUT / 'v3-folds.csv', table(results), args.check)
     publish(OUT / 'v3-prices.csv', table(outcomes), args.check)
     publish(OUT / 'v3-common.csv', table(paired), args.check)
+    publish(OUT / 'v3-profiles.csv', table(profiles), args.check)
     print(len(samples), 'records;', len(results), 'fold arms; 334 matched contrasts')
     print('Held-out at bounds:', Counter(key for row in results[2:] for key in row['at_bound'].split(';') if key))
 

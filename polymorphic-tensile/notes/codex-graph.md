@@ -1395,3 +1395,131 @@ The revised core is better on matched column prices. The independent model
 is better on just three prepacked problems. Neither beats zero on removal
 or Stream-K median magnitude. Do not transfer rank on these subsets to
 launch decisions or average the four ranks.
+
+**09:07 sensitivity.** Following `85c77a8e746:tools/codex_review_cross.py:balanced`,
+`tools/codex_graph_final.py:profile` weights each `(arch,M,N,K,batch)`
+once: rank the within-problem median logs, take the median of within-problem
+median absolute log errors. No change to the training data or predictions.
+Stream-K rank reverses to .310 independent vs .247 core, error .0938 vs
+.1481 vs .0583 zero. Column rank also reverses (.534 vs .515), but core
+still has better magnitude (.0083 vs .0273 vs .0151 zero). Dropping just
+one of the three remap problems spans both −1 and +1 for both models
+(`graph/codex/v3-profiles.csv:2`). Width alignment does **not** imply
+subtype equality: joining `v3-prices.csv:key,mid` back to the two ledgers
+finds 42 R2 and eight R2-column `f8/bf8->f32` entries with `dtype=fp8`,
+`dtypeB` empty in core. Same one-byte inputs, not a typed dispatch proof.
+
+### Does the peer graph propose and price the actual fix? [08:59 review]
+
+Snapshot `8ac4c8e47ea` throughout this section. Reproduce after fetching
+the pinned objects with `python3 tools/codex_graph_patterns.py --check`.
+`catalogue,audit_group` rebuild all 19 evidence groups, **159** joined
+comparisons in ten native patterns, including 20 inadmissible selections.
+All trigger IDs, dose and reference ratios, counts and ranges reconcile.
+The three other JSONs are catalogue-only, not extra measured recoveries
+(`tools/graph_core.py:load_patterns`). No ambiguous trigger survives the
+stricter geometry, dtype, pin and source join here. Keep those fields in
+future joins; `tools/graph_core_patterns.py:evidence` takes the first
+trigger on a coarser key. Ratios of reduced times aren't paired trials.
+
+`menu_prices,lookup,decide` independently reprice all 240 decision records
+using the fold coefficients and the peer price primitives. I strip **all**
+`measured_recovery` arrays before invoking `tools/graph_core.py:pattern_lookup`.
+The two arms reproduce the same open top choices and quoted improvements as
+published, without stored measurements. This checks label dependence during
+ranking; the human choice of candidate templates still knows the case studies.
+
+Structure-only results in `graph/codex/v3-menus.csv:3`. “Gap” asks if the
+**prediction** for the observed best lies within the training band of the
+**prediction** for the predicted best (`tools/graph_core_eval.py:score_menu`).
+It does not bound error against the observation. “Priced” instead compares
+the actual arm estimates to their predictions within that same band. Last
+column: top open proposal exists / is observed as the same final action /
+is the uniquely resolved measured best on the menu, before null vetoes.
+
+| Family | Menus | Gap in band | Best priced | Pick priced | Closed strict | Open / observed / best |
+|---|---:|---:|---:|---:|---:|---:|
+| Column | 56 | 56 | 41 | 39 | 23 | 38 / 0 / 0 |
+| Prepacked | 12 | 12 | 10 | 11 | 3 | 9 / 9 / 5 |
+| Cap | 7 | 4 | 4 | 6 | 1 | 0 / 0 / 0 |
+| Split | 4 | 0 | 2 | 0 | 0 | 4 / 0 / 0 |
+| Static + queue | 41 | 36 | 32 | 31 | 15 | 10 / 10 / 7 |
+
+* The column study measures no prepacked arms. By default 35 panel and
+  three strip offers displace column rewiring. They are **untested** here,
+  not 38 measured failures. Remove the `PREPACKED_WEIGHTS` contract and
+  column rewiring is proposed 31/56 times; the other 25 abstain. The four
+  option-B menus are two shapes in two acquisition files. All four default
+  proposals are unmeasured panels; without packing the graph abstains.
+* All nine open layout offers are **panel**, none strip. A family match is
+  not a strip win. On down128 strip, predicted −.750% vs measured −10.671%
+  misses by 9.921 pp even with a 9.216 pp band; rank gap is zero. Two q128
+  menus count as near and matching despite failed nulls. Remove those and
+  one of the five resolved open layout hits disappears (`v3-menus.csv:7,9,17`;
+  `graph/eval/success.json:menus`, `tools/graph_core_ingest.py:src_remap_blocks`).
+* Cap lookup starts at COL, unlike the closed ON/COL/E1 comparison. The
+  one strict pick is **ordinary COL** on 10614, not a cap. There is no open
+  E1 offer (`v3-menus.csv:135`). Do not credit this as a successful cap.
+* Of 15 strict Stream decisions eight keep the incumbent. Seven actual
+  static wins are proposed; **none** priced within its floor. Three other
+  static offers reverse sign: gfx942:14,16,19 predict −48.958, −47.500,
+  −49.330%, observe +30.05, +4.62, +32.46% (`v3-menus.csv:181,185,187`).
+  The WS pattern compares S and Q via A in four triads, not the 23 distinct
+  P3 records (`graph/patterns/graph-core-streamk-ws.json:measured_recovery`).
+
+Of the **58** open offers, 19 have observed actions; 12 match a resolved
+winner, **11 after the null veto**. None of these gets both the base and
+normalized trigger increment right to 1 pp (`decide`, `v3-menus.csv:3`).
+This diagnostic uses the peer's own capability menu and floor rule, not
+the same actions, thresholds, or denominator as the independent **1/39**.
+There is no valid comparison of those two fractions. Neither licenses an
+automatic enable. Report reference, contracts, exact action, null status,
+and magnitude error alongside the family-level score.
+
+### Recovery costs, guards and handoff updates [09:05 review]
+
+Also at `8ac4c8e47ea`, `tools/codex_graph_patterns.py:probes` confirms the
+four earlier malformed edits now reject, a refused handwritten keep is
+infeasible and both cap patches producing the same launch word count once.
+The following changes are still needed at that snapshot:
+
+* **Separate dispatch proof from geometry.** `graph/schema-v2.md:214`
+  describes `handoff_guard_qualified` as “would fire”. On the 10555
+  E1 M8192 cell, `tools/graph_core.py:check_predicates,pattern_lookup`
+  returns true for the band patch even with `grouped=True` (the structural
+  applicability test correctly says no), or with mapping 0, WGM4, DU64
+  and transA=N. `c2208e89851:../projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:useTwoTileColumnBand`
+  rejects both and checks UID, dense TN, controls and epilogue too. Demand
+  every known predicate and report **unknown** on absent launch fields.
+  E1 qualifies with mapping 2 and batch 2; injecting `E1_SU=2` shadows the
+  failed derivation at mapping 0 (`tools/graph_core.py:_bind,e1_start_count`).
+  Derive, don't accept an override of this field.
+* **Update the handoff.** At 09:05 the fork has three `pt/handoff-*`
+  branches. Band `6a55be3ebd7` and DTV `387f4c285c2` as above; start count
+  is now `423a131c1c6:handoff/uso2-start-count.md:1`, including grouped fix
+  `125838c1b7b` and test `af099456dec`. The note is on the handoff branch,
+  contrary to `graph/patterns/graph-core-uso2-keep-start-count.json:handoff`.
+  Single-problem guard, shipped mapping 1 and GSU ≤1; grouped launches retain
+  the unlowered re-aim. Host rule across architectures, evidence gfx1201
+  only. Include the ABI change and up-to-eight-step clamp cost; no grouped
+  GPU timing (`423a131c1c6:../projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:1734,1801`,
+  handoff note, Costs and Limitations). Do not stack the two host patches.
+* **Separate storage, traffic and packing.** In `tools/graph_core_patterns.py:PATTERNS`,
+  +60.6..185.3% is the combined **strip** conversion and GEMM vs native,
+  not a measured PanelPitchA cost (`notes/codex-remap-r2.md:648`,
+  `notes/codex-remap.md:314`). The split traffic term **adds** latency
+  (`tools/graph_core.py:log_cost`); the pattern text says minus. A partial
+  write and read are traffic, not two allocations per split tile. Check
+  static tree `partialTileSize(grid)`, dynamic slots, parallel GSU and
+  whole-tile paths separately (`../projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:6748,6793,7973`).
+  Example: one tile, 304 workers, 9,961,472 bytes, not two tile buffers
+  (`data/feature_enable_p2_measured_gfx942.csv:45`).
+* **Use explicit units and references.** `pattern_lookup` and `compensate`
+  return positive-faster gains; stored `recovery_vs_trigger_pct` is negative
+  for faster. `e1_vs_col` is the median over **81** cross-library combinations,
+  not nine matched repetitions (`dd1c03e7ec3:tools/uso_col_parity.py:932,983`,
+  `tools/codex_graph_cap.py:ratios`). Band F/C correctly has zero same-run
+  pairs. `pattern_lookup` on literal `remove_node(StaggerU)` has no match:
+  the policy trigger is `add_node(USO,mode=1)`. A column rewire is valid
+  for identical input columns giving bitwise identical output columns;
+  it does **not** promise equality of rows within a column.

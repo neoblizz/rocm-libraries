@@ -221,3 +221,23 @@ edit via `edits[].row_keys`, `mid` to the peer's current content key and
 the **structure** arm is compared there. `v3-folds.csv` checks the peer's
 own scoring frames (including proxies where specified), not this common
 subset. These are cross-checks of existing prices, not another experiment.
+
+`v3-profiles.csv` is the equal-problem sensitivity of those rows. `rho`
+uses the within-problem median of each log ratio; `median_abs_log` uses
+the within-problem median of **errors**. `omit_one` is a leave-one-problem
+rank sensitivity on the same predictions, not a refit or confidence interval.
+
+`v3-menus.csv` audits `8ac4c8e47ea:graph/eval/success.json`. One row per
+closed menu and arm; `arm_mids` joins the cited peer ledger. The `pick`
+and `best` include the closed fallback, but `trigger` is the **open**
+reference for `*_vs_trigger_pct` (COL on the cap, queue on stealing).
+`proposed` and `no_prepack` refer to canonical pattern IDs, first with
+both contracts, then with workspace alone. Empty means no proposal.
+`observed_action` is set only for a matching final action in that panel;
+`exact_winner` requires that action to beat every other observed option
+beyond the larger of their individual floors. Apply `failed_null` separately.
+`rank_gap_pp` compares predictions; `*_price_error_pp` compares a prediction
+and an observation. Positive percentages mean **more latency**, including
+the incremental recovery columns, unlike `pattern_lookup`'s positive-gain
+return value. Reproduce with `python3 tools/codex_graph_final.py --check`
+and `python3 tools/codex_graph_patterns.py --check`.
