@@ -185,8 +185,177 @@ shipped 16 phases (parity), kv8192 halfway (16 of 32). It does nothing under H-R
 
 ## 6. Results
 
-(Filled in after the measurement; see `bench/gfx1201/uso_col_parity_ab.sh` and
-`data/uso_col_parity_*`.)
+Local gfx1201 workstation (RX 9070 XT, 64 CUs, ROCm 7.2, WSL), 2026-12-16, every GPU call under
+`orchestration/gpu-lock.sh`. Libraries: **e1** = this branch at `d8dfa72072e` (OFF, E1),
+**col** = the merged uso=2 host libraries copied before the E1 rebuild (COL); same device code
+objects. Ten cells (`bench/gfx1201/results/uso_col_parity_cells_gfx1201.csv`), same incumbent
+kernel in every arm.
+
+### 6.1 Identity and correctness [V]
+
+- Launch words: every arm of every cell equals the committed prediction (§4), twice and
+  independently. Once through hipblaslt-bench under `TENSILE_DB=0x8040`
+  (`uso_col_parity_ab.sh args`, 40/40). Once through the timing harness's own probe
+  (`uso_col_parity_inproc.sh --phase probe`, 20 of 20 library logs; the uso-1 arm launches
+  `0x00000001` in both). In the harness, gate128 resolves the heuristic to 10475, the kernel §4 names.
+- Bitwise column gates (wide fill, alpha 2^-10, 3 repeats, `gate/gate_col_<cell>_{OFF,COL,E1}`):
+  - COL and E1 are column-uniform on all ten timed solutions.
+  - No non-finite outputs.
+  - The D digests behave as predicted. gate128 OFF = COL = E1 (`598866ec03c43c83`). The 10132
+    cells have COL = E1. The seven over cells have E1 ≠ COL (a different K order, also uniform).
+  - Both reducers bind each gate to the timed solution index and kernel name. They reject any
+    other gate (§6.6).
+
+### 6.2 Method 1: process-per-slot ABBA (hipblaslt-bench), as committed [M]
+
+`uso_col_parity_ab.sh ab`: one process per slot, OFF COL E1 E1 COL OFF nA nB, 4 reps.
+`tools/uso_col_parity.py report` gives `data/uso_col_parity_ab_summary_gfx1201.csv` rows 2-11.
+Verdicts by the committed rule:
+
+| cell | n | floor | COL/OFF | E1/OFF | E1/COL | E1/OFF | E1/COL |
+|---|---:|---:|---:|---:|---:|---|---|
+| fp8 f8f8 | 3 | 0.23% | +1.40% | +4.59% | +3.14% | FALSIFIED | FALSIFIED |
+| fp8 bf8bf8 | 3 | 2.60% | -2.61% | -1.34% | +0.03% | HELD | FALSIFIED |
+| fp8 f8bf8 | 4 | 2.47% | +0.61% | +3.00% | +1.66% | FALSIFIED | HELD |
+| 70b-gateup@512 | 4 | 0.46% | +10.26% | -0.00% | -9.28% | HELD | HELD |
+| 70b-q@512 | 4 | 1.81% | +5.35% | -1.86% | -7.43% | FALSIFIED | FALSIFIED |
+| 8b-q@512 | 3 | 2.82% | -2.03% | -4.51% | -4.66% | FALSIFIED | FALSIFIED |
+| 10614 kv512 | 4 | 3.04% | -11.88% | -0.83% | +11.67% | HELD | HELD |
+| 10132 kv2048 | 3 | 0.54% | -2.49% | -0.03% | +2.52% | FALSIFIED | FALSIFIED |
+| 10132 kv8192 | 4 | 1.42% | +6.54% | +6.34% | -0.02% | HELD | HELD |
+| gate128 | 4 | 0.49% | -0.67% | -2.01% | -1.20% | FALSIFIED | FALSIFIED |
+
+- **The predeclared fp8 falsifier fires** on this method. E1/OFF is above +tol on 2 of the 3 cells
+  (+4.59% and +3.00%, against tol 0.30% and 2.47%). By the §4 rule that "rejects H-S". It stays
+  recorded (reviewer round 63 reproduced it).
+- **The method fails its own controls.** Identical launches differ by more than the floor:
+  - gate128 E1/OFF is -2.01% against 0.49%, with all three words and digests identical.
+  - 10132 kv2048 E1/COL is +2.52% against 0.54%, with identical words.
+  - The nA/nB floor is two adjacent slots at the end of a block, so it misses the slot-position
+    and process-start variance. This run therefore cannot resolve 1-2% effects in either
+    direction, including the fp8 falsifier. The large effects agree with method 2:
+    - 70b-gateup: COL +10.3%, recovered to 0.0%.
+    - 10614: E1 gives back the COL gain.
+    - 10132 kv8192: E1 = COL, the wall.
+- The E1/COL column is **not an independent test**. Within a block, (E1/COL) = (E1/OFF)/(COL/OFF),
+  so the reciprocal check restates the E1/OFF verdict (reviewer round 63). The 06:42 annotation
+  corrected the arithmetic of the forecast; it is not a new pre-measurement freeze.
+
+### 6.3 Method 2: in-process palindromes (the uso-fp8-r2 method) [M]
+
+Why a second method: the uso-fp8-r2 harness was built because separate-process timing was too noisy
+(`bench/gfx1201/uso_timing_harness.cpp` header). Method 1 reproduced that. Here each process
+interleaves OFF ON X NUL NUL X ON OFF for 15 rounds (10 ms blocks). X is the uso-2 arm of that
+process's library, and NUL is a second uso-0 descriptor.
+
+The runner (`bench/gfx1201/uso_col_parity_inproc.sh`) and the fail-closed reducer with its scoring
+rule (`tools/uso_col_parity.py inproc`) were committed at `16ae5b23a78`, before any in-process
+timing was read. A/A floor = the largest of three estimates, and tol = max(floor, 0.3%):
+- in-process NUL vs OFF;
+- same-library process-to-process spread;
+- cross-library spread of ON/OFF (uso 1 is untouched by E1).
+
+**Chronology (decided after the first scoring, stated so it can be discounted):**
+1. The committed plan ran 3 processes per (cell, library). That scoring
+   (`data/uso_col_parity_inproc_n3_summary_gfx1201.csv`) failed the identical-word control on
+   10132 kv2048 (E1/COL -1.41%, tol 0.74%). There, the 3 runs per library separated perfectly.
+2. Diagnostic, same cell, an independent 9+9 runs (`data/uso_col_parity_diag_kv2048_*`): no
+   library effect. X/OFF medians were +0.38% (e1) and +0.41% (col); Mann-Whitney z = -0.49. The
+   first two runs of that batch started in a slow clock state (OFF 212 µs instead of 174 µs).
+3. So 3 processes understate the process-to-process spread, and every cell was extended to
+   9 processes per library with the same reducer. The 9-rep table below is the primary result.
+   The 3-rep table is kept. Its E1/OFF has the same sign on every over and null cell except
+   70b-gateup (+0.99% at 3 reps, -0.23% at 9; both inside the floor). Its verdicts differ on 70b-q
+   (-0.87%, inside the 1.53% floor at 3 reps) and on the E1/COL of 10614 and 10132 kv2048.
+
+`data/uso_col_parity_inproc_summary_gfx1201.csv` rows 2-11 (per-run rows:
+`data/uso_col_parity_inproc_runs_gfx1201.csv`, 180 runs of 15 rounds. Per block, host enqueue time /
+GPU time has median 0.018 and p99 0.148. The maximum is 0.724, in one fp8 f8bf8 block, from an isolated
+slow-host stretch on the smallest kernels. No block reaches the 0.8 host-bound rejection, and the
+per-round median absorbs single blocks):
+
+| cell | class | tol | COL/OFF | E1/OFF [P: within tol] | E1/COL | ON/OFF | E1/OFF | E1/COL |
+|---|---|---:|---:|---:|---:|---:|---|---|
+| fp8 f8f8 (9468) | over 8->16 | 0.71% | +1.43% | **+0.28%** | -1.00% | -0.18% | HELD | HELD |
+| fp8 bf8bf8 (1514) | over 8->16 | 0.67% | +1.47% | **+0.37%** | -1.10% | -0.05% | HELD | HELD |
+| fp8 f8bf8 (7886) | over 8->16 | 0.59% | +1.37% | **+0.47%** | -0.90% | -0.06% | HELD | HELD |
+| 70b-gateup@512 (10555) | over 2->32 | 1.44% | +11.54% | **-0.23%** | -9.92% | +0.45% | HELD | HELD |
+| 70b-q@512 (10555) | over 2->32 | 1.24% | +4.38% | **-1.37%** | -5.49% | +3.05% | FALSIFIED (faster) | FALSIFIED |
+| 8b-q@512 (10555) | over 2->32 | 0.45% | +2.25% | **-1.29%** | -3.44% | +1.51% | FALSIFIED (faster) | FALSIFIED |
+| 10614 kv512 | over 2->16 | 0.74% | -2.85% | **-1.85%** | +1.03% | +0.07% | FALSIFIED (faster) | HELD |
+| 10132 kv2048 | under 16->8 | 0.66% | +0.90% | +0.09% | -0.45% | +11.81% | FALSIFIED (A/A, identical word) | HELD |
+| 10132 kv8192 | under 32->8 | 0.62% | +6.16% | +5.62% | -0.13% | +6.38% | HELD (wall) | HELD |
+| gate128 (10475) | null | 0.40% | +0.02% | +0.05% | +0.05% | +45.63% | HELD | HELD |
+
+Geometric means:
+
+| group | COL/OFF | E1/OFF |
+|---|---:|---:|
+| over class (7 cells) | +2.72% | **-0.52%** |
+| fp8 (3) | +1.42% | +0.37% |
+| 10555 pins (3) | +5.98% | -0.96% |
+| five active repairs (§2) | +2.25% | +1.34% (predicted +2.96%) |
+
+The aggregate prediction used the prior 10132 magnitudes; this session's 10132 kv2048 cost is
++0.9%, against +8.27% in uso-fp8-r2.
+
+### 6.4 What the graph learned [M, H]
+
+1. **Parity on the over class: reached or exceeded.**
+   - None of the 7 over cells is slower than StaggerU-on beyond its floor.
+   - 4 sit within the floor: fp8 ×3 and 70b-gateup, where COL's +11.5% goes to -0.2%.
+   - 3 are faster than StaggerU-on beyond the floor: 70b-q -1.37%, 8b-q -1.29% and 10614 -1.85%.
+     That falsifies the "within the floor" forecast in the favourable direction, and the
+     verdicts above record it so.
+   - Same kernels, the same internal-arg byte apart, column clause bitwise on every timed solution.
+2. **H-S holds where the kernel is K-start-limited.** On fp8 (MT64x64x128, DTVB1) E1 recovers 66-80%
+   of the COL cost. The residual +0.3..+0.5% is inside the floor: the node value S carries the cost.
+3. **H-R (the rewired edge) carries a gain on the wide-N-tile kernels (MT x 256).**
+   - 10555 (128x256x32) at 512 tokens has tiles1 = 2, the same 2 starts in both launches. Moving
+     the driver from the N tile to the M tile is 1.3-1.4% faster on 70b-q and 8b-q.
+   - 10614 (64x256x32): COL's gain is kept mostly by E1. E1 gives back 1.0 pp of COL's -2.85% and
+     keeps -1.85% vs OFF. The committed falsifier said "E1 keeping COL's gain means the gain is not
+     carried by S". It is mostly the edge.
+   - Mechanism [H]: under mapping 0 the two N tiles of an M tile share a start, so they read their
+     shared A panel in lockstep.
+4. **The under class is a wall** (E1 = COL by construction: identical words and digests).
+   - At kv8192 it costs +5.6% (+6.2% COL, the same launch).
+   - At kv2048 it is +0.1..+0.9% this session (both frames). The prior session measured +8.27%, so
+     this cell's column cost depends on the operating point. In the slow-clock runs of the
+     diagnostic, X/OFF was higher (+1.1..+2.4%).
+   - Only an add-node (§5) can move it.
+5. **gate128 (mapping-0 shipped): no change at all.** The words and the digest are identical, and
+   all three comparisons are within ±0.05%.
+
+Not run: diagnostic D1 (COL with `TENSILE_FIXED_STAGGERU_STRIDE_SHIFT=0`). The override is
+process-wide, so it would also move the in-process OFF reference, and method 1 cannot resolve its
+expected effect. It changes no deliverable (§4).
+
+### 6.5 Graph records
+
+- `graph/edits/uso-col-parity-e1-keep-start-count.json` `measured`: per-cell deltas, floors,
+  verdicts and file:rows for both methods.
+- `graph/patterns/uso2-keep-start-count.json` `measured_recovery`: the pattern "rewire
+  StaggerUMapping to the M tile => set StaggerU := ceil_pow2(S_ship)".
+- Handoff: `pt/handoff-uso2-start-count`, documented in `handoff/uso2-start-count.md`.
+
+### 6.6 Reader hardening after codex-review-2 round 63 [V] (CPU)
+
+At `46c50f5723a`, `report` accepted 24/30 damaged copies of the E1 archive. Since `c74c061e9c1`,
+both `report` and `inproc` bind their inputs to the committed plan:
+- the frame: planned reps, canonical labels, no extra blocks;
+- each row's problem and solution;
+- the sidecar slot positions, index, UID and kernel;
+- the probe fields, decoded from the word;
+- the slot status, which must be in {converged, stable, noisy};
+- every gate, through one strict reader (header, exactly 3 NONFINITE/ALGO pairs, the timed solution
+  and kernel, the planned dims and mode, width = N, first_diff consistent with the distinct count,
+  a stable 16-hex digest, and SUMMARY consistent with the repeats).
+
+The reviewer's own `codex_review_e1reader.py c74c061e9c1 ~/pt-data/uso-col-parity` reports
+"positive passed; 0 / 30 damaged reports accepted". `tools/uso_col_parity_inproc_test.py` passes
+55 cases, 0 failed: arithmetic, a verdict flip, and 52 damage classes, each exiting 1 with nothing
+written.
 
 ## 7. Evidence tooling: reviewer rounds 15 and 17 closed (task 4) [V] (CPU)
 
