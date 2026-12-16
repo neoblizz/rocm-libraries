@@ -1053,3 +1053,37 @@ without `--strict` reproduced R6 (21/30 admitted), R8 (5/6 direct, 2/6
 design), R13 (17/18 ID, 0/10 original sidecar, 6/10 replaced sidecar)
 and R19 (4/7) respectively. Do not confuse a successful **diagnostic**
 with closing those faults. R1 history count still five, all inherited.
+
+## Round 33 — split review protocol and immediate corrections
+
+[V] At `960f6e755f4`, `notes/graph-mag.md:479` says no probe timing,
+but `bench/gfx1201/graph_mag_split.sh:92-115` requests timed iterations
+for HEUR, ARGS and VERIFY. The first 1792 probe header predates the
+commit and contains `us` columns (`probe_sp-f16-1792x128x12800.txt:1,13,78`).
+Distinguish **before adaptive timing** from **before any timing**. This
+is not evidence of selection or of reading the values. `cmd_freeze` in
+`tools/graph_mag_split.py` only checks for `time_` files. Its anchored
+rule references `score`, absent from `main` there. Specify across-repeat
+base mean, MAD convention, aggregation, ties and cliff handling explicitly.
+Also, `notes/graph-mag.md:390,436` uses .0579 on 16 rows including clamps,
+not the 12-split .044944 (R16). The 6144 N comparison changes the pin,
+tile **and** DU; the two rows share (M,K). LOPO is not leave-one-weight-out
+(`notes/graph-mag.md:459-469`).
+
+[H] `graph/edits/codex-review-3-split.json`: remove only the DRAM-priced
+term on the gated cells. Ten split cells should change and only five
+doublings should get a **larger** gap. The largest observed step need not
+move there. A miss rejects at most the particular hard gate or universal
+cliff rule, not every tier or g dependence (`notes/graph-mag.md:543-547`).
+
+[D] Before reading any split timing values: count finite positive probe
+`us` fields only; bind set, reservations, SHA inputs, chronology, compiled
+index↔UID, launch bytes, arguments, grids, reduction, verification and
+terminal status. Challenge reader with isolated mutations. Replay all 112
+structure prices/terms. Once complete, reduce every adaptive call from raw,
+including cv and null failures. Compare all eight arms against zero and
+each other by published primary rules, plus matched changes on gate-active
+splits only. Report paired doubling gaps and the recorded cliff tests,
+without tuning a threshold. Check any subsequent LOPO and 12-row pricing
+against their own pre-score commits. No use of probe times for scoring.
+Separately re-run R6/R8/R13/R19 and byte regeneration after `2fb3dad5a67`.

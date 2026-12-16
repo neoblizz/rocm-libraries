@@ -1,0 +1,27 @@
+{
+  "id": "codex-review-3.split-tier",
+  "role": "review-only contrast of two already frozen functions, no refit, dispatch, launch or new training row",
+  "edit_ops": [
+    {"op": "add_node", "node": "SplitWorkspaceGate"},
+    {"op": "rewire_edge", "from": "REDUCTION_TRAFFIC", "via": "SplitWorkspaceGate", "to": "AdjacentSplitCost"}
+  ],
+  "nodes": ["USO", "SummationSplit", "MultipleBuffer", "REDUCTION_TRAFFIC", "SplitWorkspaceGate", "AdjacentSplitCost"],
+  "edges": [
+    {"kind": "derivation", "source": "SummationSplit", "target": "MultipleBuffer", "form": "W = 4*g*M*N bytes, batch one; g=1 means no reduction"},
+    {"kind": "constraint", "source": "MultipleBuffer", "target": "SplitWorkspaceGate", "rule": "I(g)=1 iff g>1 and W<=8388608; otherwise 0"},
+    {"kind": "performance", "source": "REDUCTION_TRAFFIC", "target": "SplitWorkspaceGate", "form": "L(g)=I(g)*log1p(2*W*reduce_eff/(1000*dram_gbs*T_base_us)); delta log latency E1 minus E0 = -L(g)"},
+    {"kind": "performance", "source": "SplitWorkspaceGate", "target": "AdjacentSplitCost", "form": "Change in predicted doubling log gap ln(T_g/T_{g/2}) is L(g/2)-L(g); s1=uso1, one incumbent and one anchor per problem, same constants on both sides"}
+  ],
+  "regime": "Seven fixed gfx1201 f16 TN problems in the graph-mag split freeze, two fixed coefficient sets, structure and anchored, no inference across pins. Arithmetic mean of four geometric base times as primary anchor; median as sensitivity. Matched repeat medians for measured doubling gaps.",
+  "predicted_delta": {
+    "path": "USO on pinned incumbent -> runtime split -> fp32 workspace -> hard L2 gate -> removed reduction time -> adjacent contrast",
+    "latency_E1_vs_E0_pct": "100*expm1(-L(g))",
+    "negative_split_cells": 10,
+    "unchanged_split_cells": 11,
+    "unchanged_unsplit_cells": 7,
+    "doublings": {"smaller": 10, "larger": 5, "unchanged": 6},
+    "hypothesis": "Only exits from active gate raise the doubling gap. The 2x onset with no active predecessor cannot distinguish E0/E1. A pooled median tie does not imply unchanged predictions."
+  },
+  "measured_delta": null,
+  "evidence": ["960f6e755f4:notes/graph-mag.md:5", "960f6e755f4:graph/edits/graph-mag-split-frozen.json", "960f6e755f4:tools/graph_mag_split.py:terms,price", "960f6e755f4:tools/graph_core.py:1784-1795", "notes/codex-review-3.md:Round 33"]
+}
