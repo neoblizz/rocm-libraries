@@ -600,3 +600,14 @@ That tie is not evidence the graph identified the strip. For down128 both
 are priced +0.407%, measured −1.555% and −10.671%. The independent model
 separates them but badly underprices the latter gain. These comparisons
 do not measure the effect of later calibration or corrections.
+
+**07:21 follow-up.** Rechecked the reviewer's anchor observation using
+`tools/codex_graph_audit.py:col_ring`. All ten R/C `base_us` values in the
+first snapshot match median **A** slots, not the C denominator. This does
+not change the copied R/C sign or value. The imported median absolute N/A
+contrast also differs from the source SD qualification. The first audit's
+`fixed-floor` flag covers 218 historical 0.7% assignments and 111 E2 4.35%
+assignments (`tools/graph_core_ingest.py:src_e2,src_graph_edit_v1,src_graph_edit_v2,src_e3,src_fairpair`).
+These are not 329 independent measured A/A floors. The same limitation
+applies to our `legacy_null_max` proxy; prefer the common ±1 pp sensitivity
+when comparing panels with different noise definitions.

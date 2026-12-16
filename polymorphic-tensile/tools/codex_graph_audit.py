@@ -40,7 +40,7 @@ def physical_lines(ranges):
         yield from range(int(first), int(last or first) + 1)
 
 
-def col_ring(row):
+def col_ring(row, flags):
     """For copied note summaries, go back another level to recorded slots."""
     head, path, line = row['source'].rsplit(':', 2)
     revision = head.split('@')[-1]
@@ -48,7 +48,7 @@ def col_ring(row):
     check('cell=' + cell in row['tags'].split(';'), 'ring cell mismatch')
     suffix = '_controls' if cell in ('q512', 'gate128', 'gate512', 'biggate512', 'bigq512') else ''
     data = json.loads(text(revision, f'data/codex_col_ring_gfx1201{suffix}.json'))['cells'][cell]
-    edits, nulls = [], []
+    edits, nulls, anchors = [], [], []
     option, baseline = row['edit_id'].split('_')[-1]
     for chunk in data['chunks']:
         blocks = defaultdict(lambda: defaultdict(list))
@@ -60,9 +60,12 @@ def col_ring(row):
                 blocks[fields[1]][fields[3]].append(median(map(float, fields[-7:])))
         for frame in blocks.values():
             check(set(frame) == set('ACNR') and all(len(series) == 2 for series in frame.values()), 'ring mirrors')
+            anchors.extend(frame[baseline])
             edits.append(percent(mean(frame[option]), mean(frame[baseline])))
             nulls.append(abs(percent(mean(frame['N']), mean(frame['A']))))
     check(len(edits) == (40 if cell == 'gate128' else 24), 'ring block count')
+    if row['base_us'] and abs(median(anchors) - float(row['base_us'])) > 0.00501:
+        flags.add('base-time-mismatch')
     return median(edits), median(nulls)
 
 
@@ -142,12 +145,14 @@ def audit(revision):
         flags = set()
         source = row['source']
         if source.startswith('origin/pt/codex-col-parity@'):
-            estimate_pct, noise = col_ring(row)
+            estimate_pct, noise = col_ring(row, flags)
         else:
             path, ranges = source.rsplit(':', 1)
             inputs = records(revision, path)
             samples = [inputs[index] for index in physical_lines(ranges)]
             estimate_pct, noise = estimate(row, samples, flags)
+        if noise is None and row['noise_pct'] and row['edit_id'].startswith(('v1', 'v2', 'e2', 'e3', 'fairpair')):
+            flags.add('fixed-floor')
         if source in direct:
             observation = direct[source]
             regime = observation.regime

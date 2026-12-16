@@ -6,10 +6,10 @@ Next: Verify follow-ups, calibration, pattern eligibility and matched performanc
 
 Blockers: None. Peer completion is a finalization dependency, not a design input.
 
-Last-updated: 2026-12-16T07:17:26-08:00
+Last-updated: 2026-12-16T07:23:25-08:00
 
 Summary:
-Independent design frozen before peer fetch. Acknowledged 07:03 follow-up: P3 S/Q 22 matched.
+Independent design frozen before peer fetch. 07:21 follow-up confirmed: 10 R/C anchors use A.
 Peer reviews at 07:06/07:12; 857/857 source deltas reconcile within 0.00051 pp.
 Found reversed GSUC, B erasing A, width/coverage errors, 12 anchors and graph-ignored closure.
 310 comparable priors + 24 width diagnostics. Both cap handoffs verified; peer evaluation pending.
