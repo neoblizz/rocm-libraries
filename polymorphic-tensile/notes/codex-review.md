@@ -527,3 +527,60 @@ one identical probe pin out of one without a prediction file. Enforce label/orde
 all planned keys and matching pin/name. The signed-null cutoff is not the absolute noise floor.
 For pooled policy differences, report the 16-token weight and sensitivity to clustering the
 same seven shapes across bands/dtypes, not just the cell bootstrap (`:85–116,171–195`).
+
+## 2026-12-16 00:25 PST — round 6, probe audit and pre-launch validation
+
+### uso-fp8-r2 — forecasts at `d8c269810d7`, reviewed through `1307c0254e0`
+
+**CONFIRMED (configuration and arithmetic).** `tools/codex_review_fp8.py --raw
+"$HOME/pt-data/uso-fp8-r2/raw" --probes "$HOME/pt-data/uso-fp8-r2/timing"` rechecks all
+168 `data/uso_r2_predictions_gfx1201.csv` cells, 37 solution indices, without importing the
+predictor. Every OFF/ON pair has the same heuristic index and launched kernel name; same
+non-stagger dump fields after excluding a teardown warning. Each packed low word equals 1,
+OFF SU=32 and ON high word=0. Enumerating the masked driver values after the K-loop clamp
+(`T/tensilelite/KernelWriterAssembly.py:8502–8536`) gives 151 mapping-0, 12 inert mapping-1,
+three other mapping-1 gaining distinct starts and two losing them on a flip. Replayed the
+round-4 `col0` mutation against the new scorer: it now parses both runs and counts the two
+breaks. `B/uso_timing_harness.cpp:519–541,629–633` checks launch status and invokes the setter
+inside POL. The probe covers OFF/ON only. **UNSUPPORTED:** API wall-time identity, mode-2
+selection or bitwise column equality on the 151 from the dump alone (`notes/uso-fp8-r2.md:161–168,
+186,191–195`). Pin equality does not prove any of those.
+
+**CONFIRMED (transfer model only).** `notes/uso-fp8-r2.md:176–190` now distinguishes empirical
+band magnitudes. Recomputed predicted ON GM +8.530% f16, +7.166% per FP8 stratum, +7.506%
+pooled. Predicted policy gap +2.445 points pooled. **UNSUPPORTED (precision)**: even with
+zero launch noise, resampling these frozen cells alone with replacement (4,000 draws, seed
+20261216) gives a central 95% gap interval [1.650,3.243] pooled but [1.048,4.242] f16 and
+[1.034,4.193] per FP8 stratum. Tight per-cell nulls cannot guarantee sub-point uncertainty
+within a stratum. Distinguish panel composition from timing uncertainty. The declared P3 test
+requires both launches active, **38** matched shapes/bands per FP8 stratum before exclusions,
+not all 42 as in `tools/uso_r2_analyze.py:219–229`.
+
+**Before independent timing reduction**, retain the authors' filter/estimand and also show all
+complete pairs, equal weight by token band and the seven-shape leave-one-out range. For P2 use
+their individual `max(1%,3×floor)` criterion. For P3 report the matched active contrast, mean
+vs minimum block signs, and uncertainty clustered by shape; don't equate a nonsignificant test
+to equivalence. For P5 show the contribution of the only policy-OFF band separately. These
+secondary diagnostics do not replace the frozen analysis.
+
+### feature-enable-p2 — CPU gate counts vs the GPU driver at `611a297e866`
+
+**CONFIRMED (local gate CSVs).** Counting `requested_tps=StreamK` × `status` in the then-local
+`gate942.csv` and `gate950.csv` for `sessions/feature-enable-p2/STATUS.md` gives 34 ok, 8 errors,
+2 empty out of 44 and 44 ok, 6 errors, 2 empty out of 52 respectively. These count **variants**,
+not cells. `tools/feature_enable_p2.py:60–65` fixes the dtype mapping. `:456–510` prunes by
+file/index but `:531–569` makes bench rows from the frozen cells without proving the edited UID
+survived. In particular the driver neither carries over the exact size suffix nor honors complex
+conjugation. The existence of a different same-type pair in the library is insufficient.
+
+**REFUTED (driver enforces identity and validation).** CPU mock of `bench/remote/fe2_run.py:main`
+with no device or remote access. Cell 11, dimensions 128×128×1024, batch 1. Mock `run` lists
+MT256×256×8 pair 99/100 **before** correct MT16×16×16 pair 1/2, each differing only in
+`TPSN` vs `TPSSK`, both with `WASG`. Both launch summaries and both validations return 2;
+incumbent calibration returns 100 µs; all 16 timing attempts return 2. Result: **measured**, pins
+**99/100**, zero timing rows. `:142–169` matches the first name-token set, never checks the
+commented MT or the UID (`H/clients/common/include/argument_model.hpp:71–75`). `:170–218`
+records but does not gate failures; `:125–127,215` omits the metadata the analyzer needs.
+Filter by actual manifest identity, require validated launches and all alternating ABBA/BAAB
+blocks, and verify effective assignment/stealing separately. The counts above do not verify
+any hardware result. Sent the reproducer and required fixes.

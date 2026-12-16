@@ -1,20 +1,28 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_fp8.py [--raw ~/pt-data/uso-fp8-r2/raw]
+"""Usage: codex_review_fp8.py [--raw ~/pt-data/uso-fp8-r2/raw] [--probes DIR]
 
-Recount the committed round-2 boundary experiment. Optionally reconstruct
-every entry from the original logs without loading the submitted scorer.
+Recount the round-2 boundary experiment and frozen forecasts. Optionally
+check each original log and the raw OFF/ON launches in the timing directory.
 """
 
 import argparse
 from collections import Counter, defaultdict
 from itertools import product
 from pathlib import Path
+import random
 import re
 
-from codex_review_evidence import table
+from codex_review_evidence import geo, groups, table
 
 
 REV = '607cc92172929fe05a43038d2ce6e8f6b5c64d1f'
+FORECAST = 'd8c269810d75ab63da7dd2650836e413a8046391'
+SHAPES = {'llama3-8b-q': (4096, 4096), 'llama3-8b-kv': (1024, 4096),
+          'llama3-8b-gateup': (14336, 4096), 'llama3-8b-down': (4096, 14336),
+          'llama3-70b-q': (8192, 8192), 'qwen2.5-7b-gateup': (18944, 3584),
+          'qwen2.5-7b-down': (3584, 18944)}
+BANDS = {16: 14.8, 64: 14.2, 128: 14.2, 512: 8.5, 2048: 0., 8192: 0.6}
+DTYPES = ('f16/f16->f16', 'f8/f8->f32', 'f8/bf8->f32', 'bf8/bf8->f32')
 
 
 def require(condition, context):
@@ -107,7 +115,89 @@ def boundaries(raw):
         print('distinct indices', {key: len(value) for key, value in ids.items()}, 'off refusals', dict(statuses))
 
 
+def filename(row, prefix):
+    dtype = row['stratum'].replace('/', '_').replace('->', '_')
+    return f"{prefix}_{dtype}_{row['shape']}_t{row['tokens']}.txt"
+
+
+def read_probe(root, row):
+    path = root / filename(row, 'probe')
+    text = path.read_text()
+    pin, = re.findall(r'^PIN idx=(\d+) ws=\d+ name=(\S+)', text, re.M)
+    require(pin[0] == row['pin'] and f"_MT{row['mt']}_" in pin[1], path.name)
+    require(f'HEUR off={pin[0]} on={pin[0]} same=1' in text, path.name)
+    require('SUPPORTED off=0 on=0 pol=0 nul=0' in text, path.name)
+    require(re.findall(r'^VALID uso=(\d).*?pass=(\d)', text, re.M) == [('0', '1'), ('1', '1')], path.name)
+    _, probes = text.split('PROBE_OFF\n')
+    off, rest = probes.split('PROBE_ON\n')
+    on, _ = rest.split('DONE\n')
+    config = []
+    for arm, block in [('OFF', off), ('ON', on)]:
+        kernel, = re.findall(r'^Kernel (\S+)', block, re.M)
+        require(kernel == pin[1], path.name)
+        word, = re.findall(r'internalArgs: (.*?) \((\d+)\)', block)
+        packed = int.from_bytes(bytes.fromhex(word[0]), 'little')
+        require(packed == int(word[1]) and packed & 65535 == 1, path.name)
+        triple = packed >> 29, (packed >> 16) & 255, (packed >> 24) & 31
+        require(triple == (int(row['map_' + arm]), int(row['su_' + arm]),
+                           int(row['shift_OFF']) if arm == 'OFF' else 0), path.name)
+        config.append([line for line in block.splitlines() if 'internalArgs:' not in line
+                       and not line.startswith(('StaggerUMapping:', 'Warning: Resource leak detected'))])
+    require(config[0] == config[1], path.name)
+    return pin[1]
+
+
+def policy_gap(rows):
+    return (geo(float(row['pred_uso_pct']) for row in rows)
+            - geo(float(row['pred_pol_pct']) for row in rows))
+
+
+def forecasts(probes):
+    rows = table(FORECAST, 'data/uso_r2_predictions_gfx1201.csv')
+    expected = set(product(DTYPES, SHAPES, BANDS))
+    changes = Counter()
+    for row in rows:
+        tokens = int(row['tokens'])
+        key = row['stratum'], row['shape'], tokens
+        expected.remove(key)
+        height, depth = SHAPES[row['shape']]
+        require((height, depth) == (int(row['N_out']), int(row['K'])), key)
+        require(row['pin'] == row['heur_off'] == row['heur_on'], key)
+        require(row['gsu'] == row['args_only_stagger_differs'] == '1', key)
+        require(row['map_ON'] == row['su_ON'] == '0', key)
+        tile_m, tile_n, unroll = map(int, row['mt'].split('x'))
+        tiles = (len(range(0, height, tile_m)), len(range(0, tokens, tile_n)))
+        driver, stagger, shift = (int(row[field]) for field in ('map_OFF', 'su_OFF', 'shift_OFF'))
+        levels = [level for level in (1, 2, 4, 8, 16, 32, 64)
+                  if level <= stagger and (level << shift) * unroll <= depth]
+        effective = max(levels, default=0)
+        mask = max(0, effective - 1)
+        starts = [len({(index & mask) << shift for index in range(count)}) for count in tiles]
+        before, after = starts[driver], starts[0]
+        require([int(row[field]) for field in ('tiles_m', 'tiles_n', 'su_eff', 's_now', 's_map0')]
+                == [*tiles, effective, before, after], key)
+        cost = BANDS[tokens] if before > 1 else 0.0
+        change = round(cost * max(0, before - after) / max(1, before - 1), 2)
+        require([float(row[field]) for field in ('pol', 'pred_uso_pct', 'pred_pol_pct', 'pred_colmode_pct')]
+                == [int(tokens > 16), cost, cost if tokens > 16 else 0., change], key)
+        changes[driver, before == 1, (after > before) - (after < before)] += 1
+        if probes:
+            read_probe(probes, row)
+    require(not expected, expected)
+    print('mapping, inert, sign(map0-starts minus default)', dict(changes),
+          'indices', len({row['pin'] for row in rows}))
+    for (label,), sample in {**groups(rows, 'stratum'), ('ALL',): rows}.items():
+        rng = random.Random(20261216)
+        gaps = sorted(policy_gap(rng.choices(sample, k=len(sample))) for _ in range(4000))
+        print(label, 'ON, gap, zero-noise cell resampling 95%:',
+              *(f'{value:.3f}' for value in (geo(float(row['pred_uso_pct']) for row in sample),
+                                             policy_gap(sample), gaps[100], gaps[3899])))
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--raw', type=Path)
-    boundaries(parser.parse_args().raw)
+    parser.add_argument('--probes', type=Path)
+    options = parser.parse_args()
+    boundaries(options.raw)
+    forecasts(options.probes)

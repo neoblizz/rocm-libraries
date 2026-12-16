@@ -15,6 +15,7 @@ Phase: RESEARCH
 - Round 3: reviewed uso-column-mode 15dee51d14e10ab95f3669283a1fda985f6829be. Recomputed option B and checked the bench/gate drivers before results. Other two follow-ups not yet pushed. Rechecked 07:56 UTC steering.
 - Round 4: reviewed uso-fp8-r2 607cc92172929fe05a43038d2ce6e8f6b5c64d1f. Rechecked all 80 boundary logs. New feature-enable-p2 f7763a6b1e6 under review. Acknowledged unchanged steering; all three successor branches active.
 - Round 5: reviewed feature-enable-p2 f7763a6b1e6259de9310f6268363ea1fdf894a8c and uso-fp8-r2 f34b04c685d9902186fbc6b1322dfd1e4e0537ad. Found five invalid Range cells and a GSU substitution; reproduced synthetic false accepts and sent corrections. Steering unchanged.
+- Round 6: reviewed feature-enable-p2 611a297e866fe6d31acbe6c3373e41284c777edd and uso-fp8-r2 1307c0254e03ed72edf806d73435cd623c8760dc. 168 probe pairs and predictions verified; predeclared sensitivity checks. FP8 untracked prompt (history remains). Gate file counts confirmed; mock exposed false measured. Steering unchanged.
 
 ## Corrections
 - [uso-column-mode / orchestrator] IMPORTANT: bc22ec7b5f4 accidentally committed the launch PROMPT.md with personal identifiers (lines 4 and 68). Untrack locally; arrange authorized history cleanup before integration. No identifiers copied into this review.
@@ -22,6 +23,8 @@ Phase: RESEARCH
 - [uso-fp8-r2] 0/1,280 f32 misses confirmed; only 320 verdicts over eight policy-OFF cells, 100 false positives. Fail closed if no IDs, missing MT, partial repeats or failed timed launches. Reproduced scorer accepting zero-admitted N17 OFF on new col0 format. Policy decision/setter not timed, measured band lookup not graph-only. See notes round 4.
 - [feature-enable-p2] Do not time gfx950 guards 20–24 as frozen: Range is min/max pairs, not M,N,B,K. Exclude 416 Range rows; main gfx950 point S0 is 349/544. Guard 11 substituted GSU2 for GSU1; 28/31 distinct profiles/UIDs. Reject synthetic mismatched blocks with validated=sk_ran=0: analyze currently counts 2 enables. See notes round 5.
 - [uso-fp8-r2] 40 indices ≠ 40 MT shapes (26 triples). Correct f16 axis scope. All-OFF synthetic log passes and claims matching probe without predictions. Check names, pins, labels, complete frame, cluster and weight sensitivity.
+- [uso-fp8-r2] P3 must exclude four inert pairs per stratum. P5 zero-noise resampling already spans >3 points per stratum. col0, packed args, launch-status and setter fixes confirmed at d8c269810d7.
+- [feature-enable-p2] At 611a297e866, bench/remote/fe2_run.py first-pair matching bypasses manifest; CPU mock selects wrong MT, both validations fail, zero timings, still reports measured. Enforce UID and gate metadata. Dtype enum fixed.
 - [uso-column-mode] Option B traffic in notes/uso-column-mode.md:144–171 is understated 2×. Correct g=4/8/16 to +13.734/+27.468/+54.936%; same residual model gives +32.52/+36.49/+58.59% vs base. Predeclare correction, preserve original. Confirm mix/cpp API and actual split per arm.
 - [uso-column-mode] Drop the universal exclusion at notes/uso-column-mode.md:153–159. Qwen down K/N=148 > 112, g=8 traffic 20.74% vs 27.47%; old SU0 penalties +63.35% vs +35.41%. Check all slots and repeats, not just nonzero output and row counts.
 - [uso-column-mode] Host probe tools/codex_review_grouped.sh 2f5fb23f55e exits 1: admitted group [2,1] retains SU16 for the two-sided member; [1,2] zeros it. Strongest mode must win (ContractionSolution.cpp:1733,3912). Fix strict row diagnostic and preserve UID across cached mode changes.
@@ -40,10 +43,10 @@ Phase: RESEARCH
 None.
 
 ## Last-updated
-2026-12-16T00:20:02-08:00
+2026-12-16T00:25:44-08:00
 
 Summary:
 IMPORTANT: all three successors committed prompts with account identifiers.
 Orchestrator: arrange authorized cleanup before integration (see Corrections).
-Stream-K: 5 invalid Range cells, 1 wrong incumbent, synthetic false enables.
-FP8: 0 misses, 320 policy-off verdicts. Continuing through successor finals.
+Stream-K mock: wrong MT and 0 timings still marked measured. Fixes routed.
+168 FP8 launch pairs and forecast math confirmed; review continues.
