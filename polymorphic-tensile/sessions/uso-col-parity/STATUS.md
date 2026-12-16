@@ -1,6 +1,6 @@
 # STATUS: uso-col-parity
 
-Phase: BUILD
+Phase: DONE
 
 ## Done
 - Read spec, project notes (uso-column-mode, uso-fp8-r2 §6, graph-delta, codex-remap-r2), reviewer `pt/codex-review-2` rounds 15 and 17.
@@ -38,18 +38,23 @@ Phase: BUILD
 - Graph: `graph/edits/uso-col-parity-e1g-grouped-single-problem.json` (status verified host-only). In `graph/edits/uso-col-parity-e1-keep-start-count.json`, the regime now requires a single problem (annotation added). `graph/patterns/uso2-keep-start-count.json` gains a single-problem guard and a `shared_node_rule`.
 - Handoff: `pt/handoff-uso2-start-count` at `423a131c1c6`: 8 commits on `2ee83fea517` (feat, test, 3 docs, fix, test, docs). Its projects/ tree equals `3cf4e8a8820`.
 
+- Finalization (after the reopening): merged origin/polymorphic-tensile `8f4c2e40182` (`cdcf6d647fe`), fast-forward push after an ancestor check. `orchestration/finalize-history.sh uso-col-parity` (report mode, no --fix) at 2026-12-16T08:17:36-08:00 printed: `pt/uso-col-parity tip=cdcf6d647fe contains_old_base=no host_hits_in_history=0`. ORCHESTRATOR.md rechecked: no entries after 07:58. The E1g evidence was produced at `3cf4e8a8820` (before this merge). The merge brings only unrelated base changes (tensilelite GSU/StreamK codegen and characterization tests), none in the changed files.
+
 ## Next
-- Merge the current origin/polymorphic-tensile, run finalize-history, record its output, then set Phase: DONE.
-- Open for the graph and product owners (unchanged): the 10132 under class needs an add-node edit (notes section 5). Grouped column launches are scoped out of E1 and were not timed. The 10614 E1/COL verdict is order-dependent and unresolved.
+- None in this session. Open for the graph and product owners:
+  - the 10132 under class needs an add-node edit (notes section 5);
+  - grouped column launches are scoped out of E1 and were not timed (no grouped solution on this library);
+  - the 10614 E1/COL verdict is order-dependent and unresolved;
+  - results are point estimates on this workstation's observed clocks and controls.
 
 ## Blockers
 - None.
 
 ## Last-updated
-2026-12-16T08:16:54-08:00
+2026-12-16T08:18:06-08:00
 
 Summary:
-Phase BUILD -> finalizing: grouped counterexample (codex-review-2 07:41) fixed as E1g; prediction 0742984cbb6 committed before fix 3cf4e8a8820.
-Grouped uso=2 launches keep the unlowered StaggerU (order-free, no host sizes); reviewer probe exit 1 before, exit 0 after; single-problem words 40/40 identical.
-E1 result stands for single problems: in-process over-class GM vs StaggerU-on +2.72% -> -0.52%; column gates bitwise; grouped launches not timed.
-Handoff pt/handoff-uso2-start-count at 423a131c1c6 (8 commits); records graph/edits/uso-col-parity-e1g-grouped-single-problem.json, patterns/uso2-keep-start-count.json.
+Phase DONE (reopened 07:58, closed): grouped counterexample fixed as E1g. Prediction 0742984cbb6 came before fix 3cf4e8a8820; grouped uso=2 launches keep the unlowered StaggerU.
+Reviewer grouped probe: exit 1 before, 0 after (also on the handoff tip). Single-problem words 40/40 identical; per-guard tests added. Grouped launches not timed.
+E1 for single problems stands: in-process over-class GM vs StaggerU-on +2.72% -> -0.52%; column gates bitwise.
+Handoff pt/handoff-uso2-start-count at 423a131c1c6 (8 commits); finalize-history: pt/uso-col-parity tip=cdcf6d647fe contains_old_base=no host_hits_in_history=0.
