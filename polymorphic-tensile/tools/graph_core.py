@@ -51,7 +51,8 @@ ARCH = {
     "gfx1201": {
         "label": "RDNA4, Radeon RX 9070 XT class (local workstation)",
         "cu": 64, "clock_ghz": 2.97,
-        "peak_tflops": {"f16": 194.7, "bf16": 194.7, "fp8": 389.3, "bf8": 389.3, "f32": 48.7},
+        "peak_tflops": {"f16": 194.7, "bf16": 194.7, "fp8": 389.3, "bf8": 389.3, "f32": 48.7,
+                        "i8": 389.3},
         "dram_gbs": 640.0, "bus_bits": 256, "mall_mb": 64, "l2_mb": 8,
         # 256-bit GDDR6 = 8 x32 devices x 2 independent x16 channels.
         "channels": 16,
@@ -66,7 +67,7 @@ ARCH = {
         "label": "CDNA3, MI300X class",
         "cu": 304, "clock_ghz": 2.1,
         "peak_tflops": {"f16": 1307.4, "bf16": 1307.4, "fp8": 2614.9, "bf8": 2614.9,
-                        "f32": 163.4},
+                        "f32": 163.4, "f64": 81.7, "i8": 2614.9},
         "dram_gbs": 5300.0, "bus_bits": 8192, "mall_mb": 256, "l2_mb": 32,
         "channels": 128, "granule": 256, "xcd": 8,
         "cu_fill_bytes_per_clk": 64,
@@ -82,7 +83,7 @@ ARCH = {
         "label": "CDNA4, MI355X class",
         "cu": 256, "clock_ghz": 2.4,
         "peak_tflops": {"f16": 2516.6, "bf16": 2516.6, "fp8": 5033.2, "bf8": 5033.2,
-                        "f32": 157.3},
+                        "f32": 157.3, "f64": 78.6, "i8": 5033.2},
         "dram_gbs": 8000.0, "bus_bits": 8192, "mall_mb": 256, "l2_mb": 32,
         "channels": 128, "granule": 256, "xcd": 8,
         "cu_fill_bytes_per_clk": 64,
@@ -102,7 +103,24 @@ ARCH = {
     },
 }
 
-BPE = {"f16": 2, "bf16": 2, "fp8": 1, "bf8": 1, "f32": 4, "f64": 8, "i8": 1}
+BPE = {"f16": 2, "bf16": 2, "fp8": 1, "bf8": 1, "f32": 4, "f64": 8, "i8": 1, "c64": 8,
+       "c128": 16, "i32": 4, "i8x4": 4, "xf32": 4, "i64": 8}
+
+
+def peak_tflops(a, dt):
+    """Peak dense matrix rate for a dtype; complex types use a quarter of the real rate."""
+    pk = a["peak_tflops"]
+    if dt in pk:
+        return pk[dt]
+    if dt == "c64":
+        return pk.get("f32", pk["f16"] / 4) / 4
+    if dt == "c128":
+        return pk.get("f64", pk.get("f32", pk["f16"] / 4) / 2) / 4
+    if dt in ("i8x4", "i8"):
+        return pk.get("i8", pk.get("fp8", pk["f16"]))
+    if dt == "xf32":
+        return pk.get("f32", pk["f16"] / 4)
+    return pk.get("f16")
 
 # ---------------------------------------------------------------------------
 # Model constants.  Prior values are physical guesses (provenance strings say which); the
@@ -258,12 +276,13 @@ def regime(cell):
     a = arch_of(cell)
     dt = dtype_of(cell)
     bpe = cell.get("bpe") or BPE.get(dt, 2)
+    bpe_b = BPE.get(cell.get("dtypeB"), bpe) if cell.get("dtypeB") else bpe
     bpe_d = cell.get("bpe_d") or (2 if bpe == 2 else 4)
     M, N, K = int(cell["M"]), int(cell["N"]), int(cell["K"])
     batch = int(cell.get("batch", 1) or 1)
-    by = batch * (M * K * bpe + N * K * bpe + M * N * bpe_d)
+    by = batch * (M * K * bpe + N * K * bpe_b + M * N * bpe_d)
     fl = 2.0 * M * N * K * batch
-    peak = a["peak_tflops"].get(dt) or a["peak_tflops"].get("f16")
+    peak = peak_tflops(a, dt)
     t_mem = by / (a["dram_gbs"] * 1e3)            # us
     t_comp = fl / (peak * 1e6)                     # us
     mt0, mt1, du = int(cell.get("MT0") or 0), int(cell.get("MT1") or 0), int(cell.get("DU") or 0)
@@ -273,7 +292,7 @@ def regime(cell):
     wg = t0 * t1 * batch * g
     iters = (ceil_div(K, du) if du else 0)
     return {
-        "bpe": bpe, "bpe_d": bpe_d, "bytes": by, "flops": fl,
+        "bpe": bpe, "bpe_b": bpe_b, "bpe_d": bpe_d, "bytes": by, "flops": fl,
         "t_mem_us": t_mem, "t_comp_us": t_comp, "rho": t_mem / t_comp if t_comp else 0.0,
         "t_est_us": max(t_mem, t_comp) / 0.7,
         "tiles0": t0, "tiles1": t1, "wg": wg, "occupancy": wg / a["cu"],
@@ -468,15 +487,45 @@ V2_EDGES = [
     # --- gate (USO refusal clauses) ---------------------------------------------------------------
     _edge("gate:USO->GATE_ATOMIC_GSU", "USO", "GATE_ATOMIC_GSU", "gate",
           refuse_if={"GSU_gt": 1, "GA_in": ["0", "1", 0, 1, "atomic"]},
-          provenance=[{"type": "code", "at": f"{CPP}:7026 (uniformSummationOrderSupported), {CPP}:7395 (checkUniformSummationOrder)"}]),
+          status="conservative",
+          note="conservative exclusion: the real rule is the launch-predicate function "
+               "uniformSummationOrderLaunchObstacle (split, grid, reduction, resolved GA); this "
+               "clause is not a proof that such inputs violate uniformity",
+          provenance=[{"type": "code", "at": f"{CPP}:7026 (uniformSummationOrderSupported), "
+                                             f"{CPP}:7142-7389 (uniformSummationOrderLaunchObstacle), "
+                                             f"{CPP}:7395 (checkUniformSummationOrder)"}]),
     _edge("gate:USO->GATE_STREAMK", "USO", "GATE_STREAMK", "gate", refuse_if={"TPS": "SK"},
-          provenance=[{"type": "code", "at": f"{CPP}:7026 (uniformSummationOrderSupported), {CPP}:7395 (checkUniformSummationOrder)"}]),
+          status="conservative",
+          note="conservative exclusion: the real rule is the launch-predicate function "
+               "uniformSummationOrderLaunchObstacle (split, grid, reduction, resolved GA); this "
+               "clause is not a proof that such inputs violate uniformity",
+          provenance=[{"type": "code", "at": f"{CPP}:7026 (uniformSummationOrderSupported), "
+                                             f"{CPP}:7142-7389 (uniformSummationOrderLaunchObstacle), "
+                                             f"{CPP}:7395 (checkUniformSummationOrder)"}]),
     _edge("gate:USO->GATE_PACKED_INDEX", "USO", "GATE_PACKED_INDEX", "gate",
-          refuse_if={"packed_index": True}, provenance=[{"type": "code", "at": f"{CPP}:7026 (uniformSummationOrderSupported), {CPP}:7395 (checkUniformSummationOrder)"}]),
+          refuse_if={"packed_index": True}, status="conservative",
+          note="conservative exclusion: the real rule is the launch-predicate function "
+               "uniformSummationOrderLaunchObstacle (split, grid, reduction, resolved GA); this "
+               "clause is not a proof that such inputs violate uniformity",
+          provenance=[{"type": "code", "at": f"{CPP}:7026 (uniformSummationOrderSupported), "
+                                             f"{CPP}:7142-7389 (uniformSummationOrderLaunchObstacle), "
+                                             f"{CPP}:7395 (checkUniformSummationOrder)"}]),
     _edge("gate:USO->GATE_MX", "USO", "GATE_MX", "gate", refuse_if={"mx": True},
-          provenance=[{"type": "code", "at": f"{CPP}:7026 (uniformSummationOrderSupported), {CPP}:7395 (checkUniformSummationOrder)"}]),
+          status="conservative",
+          note="conservative exclusion: the real rule is the launch-predicate function "
+               "uniformSummationOrderLaunchObstacle (split, grid, reduction, resolved GA); this "
+               "clause is not a proof that such inputs violate uniformity",
+          provenance=[{"type": "code", "at": f"{CPP}:7026 (uniformSummationOrderSupported), "
+                                             f"{CPP}:7142-7389 (uniformSummationOrderLaunchObstacle), "
+                                             f"{CPP}:7395 (checkUniformSummationOrder)"}]),
     _edge("gate:USO->GATE_HANDWRITTEN", "USO", "GATE_HANDWRITTEN", "gate",
-          refuse_if={"handwritten": True}, provenance=[{"type": "code", "at": f"{CPP}:7026 (uniformSummationOrderSupported), {CPP}:7395 (checkUniformSummationOrder)"}]),
+          refuse_if={"handwritten": True}, status="conservative",
+          note="conservative exclusion: the real rule is the launch-predicate function "
+               "uniformSummationOrderLaunchObstacle (split, grid, reduction, resolved GA); this "
+               "clause is not a proof that such inputs violate uniformity",
+          provenance=[{"type": "code", "at": f"{CPP}:7026 (uniformSummationOrderSupported), "
+                                             f"{CPP}:7142-7389 (uniformSummationOrderLaunchObstacle), "
+                                             f"{CPP}:7395 (checkUniformSummationOrder)"}]),
     # --- derivations (executable; evaluated by mechanism_state) ------------------------------------
     _edge("der:StaggerU->SU_eff", "StaggerU", "SU_eff", "derivation",
           provenance=[{"type": "code", "at": f"{KWA}:8498-8522"}]),
@@ -630,6 +679,8 @@ V2_EDGES = [
     # --- substitution edges: "X can supply the duty Y supplied, in regime R, at cost c" ---------
     _edge("sub:StaggerUMapping(free0)~StaggerU", "StaggerUMapping", "StaggerU", "substitution",
           duty="CHANNEL_DIVERSITY", edit="rewire_edge(StaggerUMapping,wg0)",
+          proposal={"ops": "add_node(USO,mode=2)", "replaces_trigger": True,
+                    "why": "the column-only clamp keeps StaggerU and rewires its driver to free0"},
           regime={"tiles0_ge": 2, "requirement_in": ["col", "none"]},
           cost={"breaks": "ROW_UNIFORM", "time": "none (runtime argument)"},
           admissible=True,
@@ -638,14 +689,19 @@ V2_EDGES = [
                                                     "data/uso_r2_colmode_cells_gfx1201.csv"}],
           confidence="high"),
     _edge("sub:StripA~StaggerU", "StripA", "StaggerU", "substitution", duty="CHANNEL_DIVERSITY",
-          edit="add_node(StripA)", regime={"memory_bound": True},
+          edit="add_node(StripA)", proposal={"ops": "add_node(StripA)", "replaces_trigger": False,
+                                             "needs": ["PREPACKED_WEIGHTS"]},
+          regime={"memory_bound": True},
           cost={"contract": "PREPACKED_WEIGHTS", "per_call_pack": "2*|A|/BW (rejected)"},
           admissible=True,
           provenance=[{"type": "derivation", "at": "notes/codex-remap-r2.md"},
                       {"type": "measurement", "at": "data/codex_remap_strip_gfx1201.csv"}],
           confidence="medium"),
     _edge("sub:PanelPitchA~StaggerU", "PanelPitchA", "StaggerU", "substitution",
-          duty="CHANNEL_DIVERSITY", edit="add_node(PanelPitchA)", regime={"tiles0_ge": 2},
+          duty="CHANNEL_DIVERSITY", edit="add_node(PanelPitchA)",
+          proposal={"ops": "add_node(PanelPitchA)", "replaces_trigger": False,
+                    "needs": ["PREPACKED_WEIGHTS"]},
+          regime={"tiles0_ge": 2},
           cost={"contract": "PREPACKED_WEIGHTS", "bytes": "tiles0*256 B padding"},
           admissible=True,
           provenance=[{"type": "derivation", "at": "notes/codex-remap.md"},
@@ -653,6 +709,8 @@ V2_EDGES = [
           confidence="medium"),
     _edge("sub:SummationSplit~StaggerU", "SummationSplit", "StaggerU", "substitution",
           duty="K_START_SPREAD", edit="set(GlobalSplitU=g,GlobalSplitUCoalesced=0,GA=2)",
+          proposal={"ops": "add_node(SummationSplit,g={g},GSUC=0,GA=2)", "replaces_trigger": False,
+                    "params": {"g": [2, 4, 8, 16]}, "needs": ["WORKSPACE"]},
           regime={"iters_per_split_ge": 1},
           cost={"time": "REDUCTION_TRAFFIC + EXTRA_LAUNCH + SPLIT_OVERHEAD",
                 "contract": "WORKSPACE"},
@@ -663,6 +721,8 @@ V2_EDGES = [
           confidence="medium"),
     _edge("sub:KernelSubstitution~StaggerU", "KernelSubstitution", "StaggerU", "substitution",
           duty="CHANNEL_DIVERSITY", edit="kernel substitution (DepthU 64->128 / MT0 96->24)",
+          proposal={"ops": "add_node(KernelSubstitution)", "replaces_trigger": False,
+                    "unpriced": True},
           regime={}, cost={"directive": "NO KERNEL SUBSTITUTION"}, admissible=False,
           provenance=[{"type": "measurement", "at": "notes/su0-retune.md Task 3; "
                                                     "bench/gfx1201/results/graph_edit_v2_gfx1201.csv"}],
@@ -721,13 +781,43 @@ def build_graph(out=V2_PATH):
                                               or "graph/streamk-graph-edit.json %s[%d]" % (key, i)}],
                               "folded_from": "streamk-graph-edit"})
                 folded["streamk-graph-edit.json"] += 1
+    # --- visualization-ready normalization (graph/schema-v2.md) -----------------------------
+    # every node: id, kind, label; every edge endpoint declared; perf/substitution edges carry
+    # explicit sign, magnitude, regime, provenance, confidence ("unconditional"/"unpriced"
+    # instead of blanks).
+    for n in nodes:
+        n.setdefault("label", n["id"])
+    declared = v1_ids | {n["id"] for n in nodes}
+    undeclared = {}
+    for e in edges:
+        for end in ("src", "dst"):
+            nid = e.get(end)
+            if nid and nid not in declared:
+                undeclared.setdefault(nid, []).append(e["id"])
+    for nid, eids in sorted(undeclared.items()):
+        nodes.append({"id": nid, "kind": "external", "label": nid, "in_v1": False,
+                      "declared_by": "build: endpoint of folded/policy edges, not a v1 node",
+                      "referenced_by": sorted(set(eids))})
+    for e in edges:
+        if e["kind"] in ("perf", "substitution"):
+            if not e.get("regime"):
+                e["regime"] = {"unconditional": True}
+            e.setdefault("sign", "0" if e["kind"] == "perf" else "-")
+            if not e.get("magnitude"):
+                e["magnitude"] = {"form": "unpriced"}
+            if not e.get("provenance"):
+                e["provenance"] = [{"type": "derivation",
+                                    "at": "tools/graph_core.py (graph-core model; see "
+                                          "notes/graph-core.md)"}]
+            e.setdefault("confidence", "unrated")
     counts = {}
     for n in nodes:
         counts["node:" + n["kind"]] = counts.get("node:" + n["kind"], 0) + 1
     for e in edges:
         counts["edge:" + e["kind"]] = counts.get("edge:" + e["kind"], 0) + 1
     doc = {
-        "schema": "polymorphic-tensile/graph-v2/1",
+        "schema": "polymorphic-tensile/graph-v2/2",
+        "schema_doc": "graph/schema-v2.md",
         "generated_by": "tools/graph_core.py build",
         "overlay_of": {"path": "graph/param-graph.json", "sha256_16": v1_sha,
                        "nodes": len(v1["nodes"]), "edges": len(v1["edges"])},
@@ -836,76 +926,167 @@ PARAM_ALIASES = {"GlobalSplitU": "GSU", "GlobalSplitUCoalesced": "GSUC", "Stagge
                  "WorkGroupMapping": "WGM"}
 
 
+def _edges_of_kind(graph, kind):
+    """Edges used by the edit algebra: the SUPPLIED graph's edges (graph-v2.json or a Graph),
+    else the compiled table.  Editing the graph therefore changes the algebra (see `check`)."""
+    if graph is None:
+        src = V2_EDGES
+    elif isinstance(graph, Graph):
+        src = graph.v2["edges"]
+    elif isinstance(graph, dict):
+        src = graph.get("edges", [])
+    else:
+        src = graph
+    return [e for e in src if e.get("kind") == kind]
+
+
+ADD_NODES = ("USO", "StripA", "PanelPitchA", "PanelPitchB", "SummationSplit", "StreamK",
+             "WorkQueueStealing", "KRing", "KernelSubstitution")
+REMOVE_NODES = ("StaggerU", "USO", "StripA", "PanelPitchA", "PanelPitchB", "SummationSplit",
+                "StreamK", "WorkQueueStealing", "KRing")
+MAPPING_TARGETS = {"wg0": 0, "free0": 0, "wg1": 1, "free1": 1, "wg2": 2, "wgSerial": 3,
+                   0: 0, 1: 1, 2: 2, 3: 3}
+USO_MODES = (1, 2)
+WA_VALUES = ("static", "hybrid", "queue")
+SET_KEYS = set(PARAM_ALIASES) | set(PARAM_ALIASES.values()) | {"prepacked", "panel_pitch"}
+SUBST_KEYS = {"MT0", "MT1", "DU", "MacroTile0", "MacroTile1", "DepthU"}
+REQ = "_req"           # the REQUESTED layer: what the edits asked for, before any clamp
+
+
+def _clamped_fields(clamps):
+    return sorted({k for e in clamps for k in e["set"]})
+
+
+def _fail(msg):
+    raise ValueError(msg)
+
+
 def apply_edit(cell, ops, graph=None):
     """Apply ops to a cell; return (edited cell, closure trace, refusals).
 
-    The forced closure runs every clamp edge whose `when` holds, to a fixed point, and then
-    checks every gate edge of every active feature.  The trace lists (edge id, assignment).
+    Two layers.  Ops act on the REQUESTED layer (the incumbent's tuned values plus what earlier
+    edits asked for); the forced closure then derives the EFFECTIVE values from it by running
+    every clamp edge whose `when` holds, to a fixed point, and checks every gate edge of every
+    active feature.  The requested values of clamp-written fields are kept in cell['_req'], so
+    edits compose: apply_edit(apply_edit(c, A)[0], B) == apply_edit(c, A + B) whenever A + B is
+    itself a valid edit, and removing a feature restores what its clamps overwrote.
+    Clamps and gates come from `graph` when given (so removing an edge changes the result).
+    Fails closed: unknown nodes, modes, rewire targets, set keys, or a node added twice in one
+    edit raise ValueError instead of pricing silently.
     """
+    clamps = _edges_of_kind(graph, "clamp")
+    fields = _clamped_fields(clamps)
     c = copy.deepcopy(cell)
+    req = c.pop(REQ, None)
+    if req is not None:                            # restore the requested layer
+        for f, v in req.items():
+            if v is None:
+                c.pop(f, None)
+            else:
+                c[f] = v
     trace = []
+    added = set()
     for op, args, kw in ops:
         if op == "add_node":
-            node = args[0]
+            node = args[0] if args else _fail("add_node needs a node")
+            if node not in ADD_NODES:
+                _fail(f"unknown node for add_node: {node!r}")
+            if node in added:
+                _fail(f"node {node!r} added twice in one edit")
+            added.add(node)
             if node == "USO":
-                c["uso"] = int(kw.get("mode", 1))
+                mode = kw.get("mode", 1)
+                if mode not in USO_MODES:
+                    _fail(f"unknown USO mode {mode!r} (1 row-wise, 2 column-only)")
+                c["uso"] = mode
             elif node in ("StripA", "PanelPitchA"):
                 c["layoutA"] = node
                 if "pitch" in kw:
-                    c["panel_pitch"] = kw["pitch"]
+                    c["panel_pitch"] = int(kw["pitch"])
             elif node == "PanelPitchB":
                 c["layoutB"] = node              # B (activation) pitch pad; A layout untouched
             elif node == "SummationSplit":
-                c["GSU"] = int(kw.get("g", kw.get("GSU", 4)))
-                c["GSUC"] = int(kw.get("GSUC", 0))
-                c["GA"] = kw.get("GA", 2)
-            elif node == "StreamK":
-                c["TPS"] = "SK"
-                c["WA"] = kw.get("WA", "static")
-            elif node == "WorkQueueStealing":
-                c["WQS"] = 1
-                c.setdefault("TPS", "SK")
-                c["WA"] = "queue"
+                g = int(kw.get("g", kw.get("GSU", 4)))
+                gsuc = int(kw.get("GSUC", 0))
+                if g < 2 or gsuc not in (0, 1):
+                    _fail(f"SummationSplit needs g >= 2 and GSUC in (0, 1), got {kw}")
+                c["GSU"], c["GSUC"], c["GA"] = g, gsuc, kw.get("GA", 2)
+            elif node in ("StreamK", "WorkQueueStealing"):
+                # the incumbent's split, read from the requested layer (never the clamped GSU)
+                c.setdefault("GSU_inc", c.get("GSU", 1))
+                c["TPS"] = "SK"                  # requires-edge WorkQueueStealing -> StreamK
+                if node == "StreamK":
+                    wa = kw.get("WA", c.get("WA", "static"))
+                    if wa not in WA_VALUES:
+                        _fail(f"unknown StreamK work assignment {wa!r}")
+                    c["WA"] = wa
+                    if "grid" in kw:
+                        c["sk_grid"] = int(kw["grid"])
+                    if "parts" in kw:
+                        c["sk_parts"] = int(kw["parts"])
+                else:
+                    c["WQS"] = 1
+                    c["WA"] = "queue"
             elif node == "KRing":
                 c["kring"] = 1
             elif node == "KernelSubstitution":
+                bad = set(kw) - SUBST_KEYS
+                if bad:
+                    _fail(f"KernelSubstitution accepts {sorted(SUBST_KEYS)}, got {sorted(bad)}")
                 for k, v in kw.items():
                     c[PARAM_ALIASES.get(k, k)] = v
                 c["kernel_substituted"] = True
-            else:
-                c.setdefault("features", []).append(node)
             trace.append((f"op:add_node({node})", dict(kw)))
         elif op == "remove_node":
-            node = args[0]
-            if node in ("StaggerU",):
+            node = args[0] if args else _fail("remove_node needs a node")
+            if node not in REMOVE_NODES:
+                _fail(f"unknown node for remove_node: {node!r}")
+            if node == "StaggerU":
                 c["SU"] = 0
+                c.pop("SU_eff_override", None)
             elif node == "USO":
                 c["uso"] = 0
             elif node in ("StripA", "PanelPitchA"):
                 c["layoutA"] = "natural"
             elif node == "PanelPitchB":
                 c["layoutB"] = "natural"
+            elif node == "SummationSplit":
+                c["GSU"], c["GSUC"] = 1, 0
             elif node == "StreamK":
                 c["TPS"] = "DP"
+                c["WQS"] = 0
+                c.pop("sk_grid", None)
+                c.pop("sk_parts", None)
+                if "GSU_inc" in c:
+                    c["GSU"] = c.pop("GSU_inc")
             elif node == "WorkQueueStealing":
                 c["WQS"] = 0
-            else:
-                c[PARAM_ALIASES.get(node, node)] = 0
+            elif node == "KRing":
+                c["kring"] = 0
             trace.append((f"op:remove_node({node})", {}))
         elif op == "rewire_edge":
-            src, dst = args[0], args[1]
-            if src == "StaggerUMapping":
-                c["mapping"] = {"wg0": 0, "free0": 0, "wg1": 1, "free1": 1, "wg2": 2,
-                                "wgSerial": 3}.get(dst, _coerce(dst))
-            else:
-                c[f"rewire:{src}"] = dst
+            if len(args) != 2:
+                _fail(f"rewire_edge needs (source, target), got {args}")
+            src, dst = args[0], _coerce(args[1])
+            if src != "StaggerUMapping" or dst not in MAPPING_TARGETS:
+                _fail(f"unknown rewire {src}->{dst} (only StaggerUMapping -> "
+                      f"{sorted(k for k in MAPPING_TARGETS if isinstance(k, str))})")
+            c["mapping"] = MAPPING_TARGETS[dst]
             trace.append((f"op:rewire_edge({src}->{dst})", {}))
         elif op == "set":
+            bad = set(kw) - SET_KEYS
+            if bad or not kw:
+                _fail(f"unknown set key(s) {sorted(bad)} (known: {sorted(SET_KEYS)})")
             for k, v in kw.items():
-                c[PARAM_ALIASES.get(k, k)] = v
+                key = PARAM_ALIASES.get(k, k)
+                c[key] = v
+                if key in ("SU", "shift"):
+                    c.pop("SU_eff_override", None)   # the host-observed SU no longer applies
             trace.append(("op:set", dict(kw)))
-    # forced closure over clamp edges
-    clamps = [e for e in V2_EDGES if e["kind"] == "clamp"]
+        else:
+            _fail(f"unknown edit op {op!r}")
+    # remember the requested layer, then derive the effective one (forced closure)
+    c[REQ] = {f: c.get(f) for f in fields}
     for _ in range(4):
         changed = False
         for e in clamps:
@@ -919,11 +1100,8 @@ def apply_edit(cell, ops, graph=None):
             break
     refusals = []
     if c.get("uso"):
-        for e in V2_EDGES:
-            if e["kind"] != "gate":
-                continue
+        for e in _edges_of_kind(graph, "gate"):
             r = e["refuse_if"]
-            hit = False
             if "GSU_gt" in r:
                 g = c.get("GSU", 1)
                 hit = isinstance(g, int) and g > r["GSU_gt"] and c.get("GA") in r["GA_in"]
@@ -936,13 +1114,29 @@ def apply_edit(cell, ops, graph=None):
     return c, trace, refusals
 
 
+def stagger_j(t0, t1, mapping, mask, T0, b=0, T1=1):
+    """StaggerUIter before the stride shift for workgroup (t0, t1, b): (SU_eff - 1) & input, with
+    input WG0 / WG1 / WG2 / wgSerial = WG0 + nwg0*WG1 + nwg0*nwg1*WG2 for mappings 0..3 and
+    all-ones otherwise (KernelWriterAssembly.py:8518-8555)."""
+    if mask <= 0:
+        return 0
+    x = {0: t0, 1: t1, 2: b, 3: t0 + T0 * t1 + T0 * T1 * b}.get(int(mapping), -1)
+    return x & mask
+
+
 def correctness(cell):
-    """Which uniformity clauses hold (axis theorem; summation drivers break neither)."""
-    st = mechanism_state(cell, load_constants())
+    """Which uniformity clauses hold.  ROW: the stagger start of a tile never depends on its
+    tile-0 index; COL: never on its tile-1 index (enumerated with stagger_j, so mapping 3 with
+    tiles0 a multiple of SU_eff keeps COL).  Summation drivers break neither; Stream-K both."""
+    st = mechanism_state(cell, None)
     su_eff, mp = st["SU_eff"], int(cell.get("mapping", 0) or 0)
     t0, t1 = st["tiles0"], st["tiles1"]
-    row_ok = not (su_eff >= 2 and mp in (0, 3) and t0 >= 2)
-    col_ok = not (su_eff >= 2 and mp in (1, 3) and t1 >= 2)
+    mask = su_eff - 1 if su_eff >= 2 else 0
+    n0, n1 = min(t0, 2 * mask + 2), min(t1, 2 * mask + 2)
+    row_ok = all(len({stagger_j(a, b, mp, mask, t0, 0, t1) for a in range(n0)}) == 1
+                 for b in range(n1))
+    col_ok = all(len({stagger_j(a, b, mp, mask, t0, 0, t1) for b in range(n1)}) == 1
+                 for a in range(n0))
     if cell.get("TPS") == "SK":
         row_ok = col_ok = False                 # splits vary with tile position
     g = cell.get("GSU", 1)
@@ -960,7 +1154,7 @@ def requirement_ok(cell, requirement):
         return cr["ROW_UNIFORM"]
     if requirement in ("both", "two-sided"):
         return cr["COL_UNIFORM"] and cr["ROW_UNIFORM"]
-    return True
+    raise ValueError(f"unknown requirement {requirement!r} (none|row|col|both)")   # fail closed
 
 
 # ---------------------------------------------------------------------------
@@ -971,22 +1165,33 @@ def h_camp(D, C):
     return (C / D - 1.0) / (C - 1.0) if C > 1 else 0.0
 
 
+def split_starts_k(K, DU, g, gsuc):
+    """K-element start of each of the g summation splits (GSU), transcribed from codegen.
+
+    GSUC=0: gsuOffset = DepthU*GSUSumIdx (splits interleave by DepthU);
+    GSUC=1: gsuOffset = DepthU*accumulatedNumOfLoopCounterL with q = iters//g, r = iters%g,
+    offset_j = (q+1)*j for j < r else q*j + r (contiguous chunks).
+    Components/GSU.py:436-457, KernelWriterAssembly.py:9820-9844 (calculateLoopNumIterOffsetGsu).
+    """
+    if g <= 1:
+        return [0]
+    if int(gsuc or 0) == 0:
+        return [j * DU for j in range(g)]
+    iters = max(1, K // DU)
+    q, r = divmod(iters, g)
+    return [((q + 1) * j if j < r else q * j + r) * DU for j in range(g)]
+
+
 def split_phases(K, DU, g, gsuc, bpe, P, gran, C):
     """Distinct channel phases of the g split starts (summation driver, option B)."""
     if g <= 1:
         return 1
-    return len(_split_offsets_k(K, DU, g, gsuc, 1, P, gran))
+    return len(_split_offsets_k(K, DU, g, gsuc, bpe, P, gran))
 
 
 def _split_offsets_k(K, DU, g, gsuc, bpe, P, gran):
-    """Byte offsets (mod P) of the g split starts for a K-contiguous operand."""
-    iters = ceil_div(K, DU)
-    per = ceil_div(iters, g)
-    offs = set()
-    for j in range(g):
-        it = (j * per) if int(gsuc or 0) == 0 else j      # GSUC=1 interleaves by DepthU
-        offs.add((it * DU * bpe) % P // gran)
-    return offs
+    """Channel granule (mod P) of each split start for a K-contiguous operand."""
+    return {(x * bpe) % P // gran for x in split_starts_k(K, DU, g, gsuc)}
 
 
 def _channels(bases, chunk, P, gran):
@@ -1002,12 +1207,38 @@ def _channels(bases, chunk, P, gran):
     return ch
 
 
-def operand_channels(F, MTx, K, DU, bpe, kcontig, k_offsets, tiles_x, P, gran, C,
+def _sumset_mod(a, b, P):
+    """{(x + y) mod P : x in a, y in b} via rotations of a P-bit mask."""
+    a, b = list(a), list(b)
+    if len(a) > len(b):
+        a, b = b, a
+    mb = 0
+    for y in b:
+        mb |= 1 << (y % P)
+    full = (1 << P) - 1
+    acc = 0
+    for x in a:
+        x %= P
+        acc |= ((mb << x) | (mb >> (P - x))) & full if x else mb
+    out, i = [], 0
+    while acc:
+        if acc & 1:
+            out.append(i)
+        acc >>= 1
+        i += 1
+    return out
+
+
+def operand_channels(F, MTx, K, DU, bpe, kcontig, koffs_by_tile, P, gran, C,
                      layout="natural", pad=0):
     """(D_g, D_l, R, G) for one operand.
 
     D_g: distinct channels touched in one mainloop iteration by every concurrently running
-    workgroup (union over K-start offsets, rows/k-rows, tiles); D_l: by ONE workgroup.
+    workgroup; D_l: by ONE workgroup.  koffs_by_tile[t] is the set of K-start offsets (elements)
+    of the workgroups whose own tile index along this operand is t (stagger x split), so the
+    tile base and the K-start offset are enumerated JOINTLY: when the same tile index drives the
+    panel pad and the stagger (PanelPitchA with mapping 0) their phases add per tile, not as an
+    independent Cartesian product.
     k-contiguous operand (A in Alik, B in Bljk): rows are free indices, row pitch K*bpe, each row
     contributes a DU*bpe chunk; the K-start offset o shifts every row by o*bpe.
     free-contiguous operand: rows are the DU k-indices, pitch F*bpe, chunk MTx*bpe; tile bases
@@ -1020,32 +1251,56 @@ def operand_channels(F, MTx, K, DU, bpe, kcontig, k_offsets, tiles_x, P, gran, C
     if kcontig:
         pitch = K * bpe
         rows = {(i * pitch) % P for i in range(min(MTx, nrow_phase))}
-        tile_rows = rows
-        tbases = {0}
-        if layout == "PanelPitchA" and pad:
-            tbases = {(t * (MTx * pitch + pad)) % P for t in range(min(tiles_x, 4 * C))}
-            tbases = {(b - (t * MTx * pitch) % P) % P for t, b in enumerate(sorted(tbases))} \
-                if False else {(t * pad) % P for t in range(min(tiles_x, 4 * C))}
-        offs = {(o * bpe) % P for o in k_offsets}
+        tstride = MTx * pitch + (pad if layout == "PanelPitchA" else 0)
+        oscale = bpe
         chunk = DU * bpe
     else:
         pitch = F * bpe
         rows = {(k * pitch) % P for k in range(min(DU, nrow_phase))}
-        tile_rows = rows
-        tbases = {(t * MTx * bpe) % P for t in range(min(tiles_x, 4 * C))}
-        offs = {(o * pitch) % P for o in k_offsets}
+        tstride = MTx * bpe
+        oscale = pitch
         chunk = MTx * bpe
-    bases_g = {(r + t + o) % P for r in rows for t in tbases for o in offs}
-    bases_l = {r % P for r in tile_rows}
+    q = {(t * tstride + o * oscale) % P for t, offs in enumerate(koffs_by_tile) for o in offs}
+    bases_g = _sumset_mod(rows, q, P)
     D_g = min(C, len(_channels(bases_g, chunk, P, gran)))
-    D_l = min(C, len(_channels(bases_l, chunk, P, gran)))
+    D_l = min(C, len(_channels(rows, chunk, P, gran)))
     R = min(C, len({(r // gran) for r in rows}))
     G = min(C, ceil_div(chunk, gran))
     return D_g, D_l, R, G
 
 
-def mechanism_state(cell, k):
-    """Every mechanism's state for a cell (pure structure; no constants except arch)."""
+def _koffs_by_tile(own0, n_own, n_other, mapping, mask, T0, T1, stride_el, split):
+    """Per own-tile index: the K-start offsets (elements) of every concurrently running workgroup
+    with that tile index along this operand (other-axis tiles enter only through stagger_j,
+    whose period is at most SU_eff, so they are enumerated up to that period)."""
+    n_o = max(1, min(n_other, 2 * (mask + 1)))
+    res = []
+    for t in range(n_own):
+        js = {stagger_j(t if own0 else u, u if own0 else t, mapping, mask, T0, 0, T1)
+              for u in range(n_o)}
+        res.append({j * stride_el + y for j in js for y in split})
+    return res
+
+
+_STATE_MEMO = {}
+_STATE_SKIP = ("base_us", REQ, "note", "features")
+
+
+def mechanism_state(cell, k=None):
+    """Every mechanism's state for a cell (pure structure; no constants except arch).  Memoized
+    on the cell's structural fields (k is not used)."""
+    key = tuple(sorted((f, repr(v)) for f, v in cell.items() if f not in _STATE_SKIP))
+    hit = _STATE_MEMO.get(key)
+    if hit is not None:
+        return hit
+    st = _mechanism_state(cell)
+    if len(_STATE_MEMO) > 200000:
+        _STATE_MEMO.clear()
+    _STATE_MEMO[key] = st
+    return st
+
+
+def _mechanism_state(cell):
     a = arch_of(cell)
     rg = regime(cell)
     C, gran = a["channels"], a["granule"]
@@ -1066,25 +1321,25 @@ def mechanism_state(cell, k):
     mapping = int(cell.get("mapping", 0) or 0)
     t0, t1 = rg["tiles0"], rg["tiles1"]
     batch = int(cell.get("batch", 1) or 1)
+    mask = su_eff - 1 if su_eff >= 2 else 0
     s_stag = 1 if su_eff < 2 else max(1, min(su_eff, tiles_along(mapping, t0, t1, batch)))
     # K-start offsets in K elements: stagger (StaggerUIter << shift) x DepthU, plus split starts
-    stag = [j * (1 << shift) * DU for j in range(s_stag)]
-    if g > 1:
-        iters = ceil_div(K, DU)
-        per = ceil_div(iters, g)
-        split = [((j * per) if int(cell.get("GSUC", 0) or 0) == 0 else j) * DU for j in range(g)]
-    else:
-        split = [0]
-    k_offsets = sorted({x + y for x in stag for y in split})
+    stride_el = (1 << shift) * DU
+    split = split_starts_k(K, DU, g, cell.get("GSUC", 0)) if g > 1 else [0]
+    cap = 4 * C
+    n0, n1 = min(t0, cap), min(t1, cap)
+    koffs_a = _koffs_by_tile(True, n0, n1, mapping, mask, t0, t1, stride_el, split)
+    koffs_b = _koffs_by_tile(False, n1, n0, mapping, mask, t0, t1, stride_el, split)
+    k_offsets = sorted(set().union(*koffs_a)) if koffs_a else [0]
     layout = cell.get("layoutA", "natural") or "natural"
     pad = int(cell.get("panel_pitch", 256)) if layout == "PanelPitchA" else 0
     ta = str(cell.get("transA", "T")).upper()
     tb = str(cell.get("transB", "N")).upper()
-    Dg_a, Dl_a, R_a, G_a = operand_channels(M, MT0, K, DU, bpe, ta == "T", k_offsets, t0, P,
-                                            gran, C, layout if layout in ("StripA", "PanelPitchA")
+    Dg_a, Dl_a, R_a, G_a = operand_channels(M, MT0, K, DU, bpe, ta == "T", koffs_a, P, gran, C,
+                                            layout if layout in ("StripA", "PanelPitchA")
                                             else "natural", pad)
-    Dg_b, Dl_b, R_b, G_b = operand_channels(N, MT1, K, DU, bpe, tb == "N", k_offsets, t1, P,
-                                            gran, C, "natural", 0)
+    Dg_b, Dl_b, R_b, G_b = operand_channels(N, MT1, K, DU, bpe, tb == "N", koffs_b, P, gran, C,
+                                            "natural", 0)
     ba, bb = M * K, N * K
     wa = ba / float(ba + bb) if (ba + bb) else 1.0
     S_split = len({(y * bpe) % P // gran for y in split}) if g > 1 else 1
@@ -1198,32 +1453,49 @@ def streamk_structure(cell):
            "gsu": cell.get("GSU_inc", cell.get("GSU", 1)) or 1,
            "occupancy": cell.get("occupancy", 1)}
     bpe = BPE.get(dtype_of(cell), 2)
-    pe = fe.predict_entry(M, N, B, K, sol, a["cu"], bpe, 4, 1 << 40, 0.01, bpe_compute=4)
+    bpe_b = BPE.get(cell.get("dtypeB"), bpe) if cell.get("dtypeB") else bpe
+    ws_bpe = int(cell.get("ws_bpe") or 4)
+    pe = fe.predict_entry(M, N, B, K, sol, a["cu"], bpe, 4, 1 << 40, 0.01, bpe_compute=ws_bpe)
     if pe is None:
         return None
     T, I, G = pe["tiles"], pe["iters"], pe["sk_grid"]
     g_inc = max(1, int(pe["gsu_eff"]))
     slots = a["cu"] * max(1, int(sol["occupancy"] or 1))
     dp_path = math.ceil(T * g_inc / slots) * math.ceil(I / g_inc)
-    whole = pe["stratum"].startswith(("S0", "S4w")) or G == T
-    ws_bpe = pe.get("ws_bpe", 4)
-    c_fix = (2.0 * mt0 * mt1 * ws_bpe) / ((mt0 + mt1) * du * bpe)
-    if whole:
-        sk_path, n_inside, fix = math.ceil(T / slots) * I, 0, 0.0
+    c_fix = (2.0 * mt0 * mt1 * ws_bpe) / ((mt0 * bpe + mt1 * bpe_b) * du)
+    grid_src = "host rule (feature_enable.sk_grid)"
+    if cell.get("sk_grid"):
+        # the REALIZED decomposition, carried explicitly by the edit (e.g. the work-queue arm
+        # of codex-ws cell 3 runs G = 912 queue workers over U = T*s items, not the T-tile grid)
+        G = int(cell["sk_grid"])
+        s = int(cell.get("sk_parts") or 1)
+        grid_src = "explicit (edit)"
+        if s <= 1:
+            sk_path, n_inside, fix = math.ceil(T / max(1, min(G, slots))) * I, 0, 0.0
+        else:
+            sk_path = math.ceil(T * s / G) * math.ceil(I / s)
+            n_inside = T * (s - 1)
+            fix = c_fix
+        whole = s <= 1
     else:
-        L = math.ceil(T * I / G)
-        sk_path = L
-        n_inside = sum(1 for j in range(1, G) if j * L < T * I and (j * L) % I)
-        fix = c_fix if n_inside else 0.0
-    ws = (M * K + N * K) * bpe * B
+        whole = pe["stratum"].startswith(("S0", "S4w")) or G == T
+        if whole:
+            sk_path, n_inside, fix = math.ceil(T / slots) * I, 0, 0.0
+        else:
+            L = math.ceil(T * I / G)
+            sk_path = L
+            n_inside = sum(1 for j in range(1, G) if j * L < T * I and (j * L) % I)
+            fix = c_fix if n_inside else 0.0
+    ws = (M * K * bpe + N * K * bpe_b) * B
     tier, bw = _tier(cell, ws)
-    panel = T * I * (mt0 + mt1) * du * bpe
+    panel = T * I * (mt0 * bpe + mt1 * bpe_b) * du
     fix_bytes = n_inside * 2.0 * mt0 * mt1 * ws_bpe
-    red_inc = 2.0 * T * g_inc * mt0 * mt1 * 4 if g_inc > 1 else 0.0
+    red_inc = 2.0 * T * g_inc * mt0 * mt1 * ws_bpe if g_inc > 1 else 0.0
     traffic_sk = (ws if tier == "DRAM" else panel) + fix_bytes
     traffic_inc = (ws if tier == "DRAM" else panel) + red_inc
     return {"dp_path": dp_path, "sk_path": sk_path, "fix": fix, "n_inside": n_inside,
-            "whole": whole, "tier": tier, "bw_tier_Bpus": bw, "traffic_sk": traffic_sk,
+            "whole": whole, "tier": tier, "grid_used": G, "grid_source": grid_src,
+            "bw_tier_Bpus": bw, "traffic_sk": traffic_sk,
             "traffic_inc": traffic_inc, "path_ratio": (sk_path + fix) / dp_path,
             "t_est_us": regime(cell)["t_est_us"], **pe}
 
@@ -1324,69 +1596,80 @@ def _path_text(m, sb, se, ops):
 # ---------------------------------------------------------------------------
 # Compensation search and recovery patterns
 # ---------------------------------------------------------------------------
-def candidate_compensations(base_cell, trigger_ops, gs=(2, 4, 8, 16)):
-    """Enumerate compensating edits from the substitution edges of the graph."""
+def candidate_compensations(base_cell, trigger_ops, graph=None):
+    """Enumerate compensating edits from the substitution edges' `proposal` fields.
+
+    Returns [(edge, ops_text, replaces_trigger)].  A proposal with `params` expands over them.
+    """
     out = []
-    for e in V2_EDGES:
-        if e["kind"] != "substitution":
+    for e in _edges_of_kind(graph, "substitution"):
+        pr = e.get("proposal")
+        if not pr:
             continue
-        if e["id"].startswith("sub:StaggerUMapping"):
-            out.append((e, "rewire_edge(StaggerUMapping,wg0)", "add_node(USO,mode=2)"))
-        elif e["id"].startswith("sub:StripA"):
-            out.append((e, "add_node(StripA)", None))
-        elif e["id"].startswith("sub:PanelPitchA"):
-            out.append((e, "add_node(PanelPitchA)", None))
-        elif e["id"].startswith("sub:SummationSplit"):
-            for g in gs:
-                out.append((e, f"add_node(SummationSplit,g={g},GSUC=0,GA=2)", None))
-        elif e["id"].startswith("sub:KernelSubstitution"):
-            out.append((e, "add_node(KernelSubstitution)", None))
+        params = pr.get("params") or {}
+        if params:
+            (name, values), = params.items()
+            for v in values:
+                out.append((e, pr["ops"].replace("{" + name + "}", str(v)),
+                            bool(pr.get("replaces_trigger"))))
+        else:
+            out.append((e, pr["ops"], bool(pr.get("replaces_trigger"))))
     return out
 
 
+def ratio_pct(option_pct, ref_pct):
+    """Change of an option relative to a reference, both given vs the same base (in %)."""
+    return 100.0 * ((100.0 + option_pct) / (100.0 + ref_pct) - 1.0)
+
+
 def compensate(base_cell, trigger, requirement="both", k=None, include_inadmissible=False,
-               prepacked=True):
+               available=("PREPACKED_WEIGHTS", "WORKSPACE"), graph=None, base_us=None):
     """Rank compensations for the duty a trigger edit removes.
 
-    The trigger is applied first (e.g. add_node(USO,mode=1)); each candidate is applied on top.
-    For a column-only requirement the trigger itself is relaxed to the requirement (the graph
-    may replace USO mode 1 by mode 2, i.e. the rewire), which is how the rewire pattern arises.
+    The trigger is applied first (e.g. add_node(USO,mode=1)); each candidate is applied on top,
+    or replaces the trigger when its proposal says so (the column-only rewire).  The trigger
+    alone ("keep") is ranked with the candidates, so a compensation worse than the trigger
+    ranks below it.  Gate refusals, the correctness requirement and contracts the caller does
+    not offer (`available`) exclude a candidate; unpriced proposals are listed, never ranked.
+    Recovery is reported both as a ratio against the trigger and as a pp difference.
     """
     k = k or load_constants()
     tops = parse_edit(trigger)
-    trig = predict(base_cell, tops, k)
-    ranked = []
-    for e, edit, alt_trigger in candidate_compensations(base_cell, tops):
-        if e["id"].startswith("sub:StaggerUMapping"):
-            # rewire replaces the two-sided clamp: the trigger becomes the column-only mode.
-            ops = parse_edit(alt_trigger)
-        else:
-            ops = tops + parse_edit(edit)
+    trig = predict(base_cell, tops, k, base_us=base_us, graph=graph)
+    trig_ok = requirement_ok(trig["edited"], requirement) if "edited" in trig else False
+    ranked = [{"edge": None, "edit": "keep (trigger only)", "pred_delta_vs_base_pct":
+               trig["delta_pct"], "recovery_ratio_pct": 0.0, "recovery_pp": 0.0,
+               "admissible": not trig.get("refusals"), "meets_requirement": trig_ok,
+               "needs": [], "excluded": not trig_ok, "unpriced": False,
+               "paths": trig.get("paths", [])}]
+    for e, edit, replaces in candidate_compensations(base_cell, tops, graph):
+        ops = parse_edit(edit) if replaces else tops + parse_edit(edit)
         cell = dict(base_cell)
-        cell["prepacked"] = prepacked
-        p = predict(cell, ops, k)
+        needs = list((e.get("proposal") or {}).get("needs", []))
+        cell["prepacked"] = "PREPACKED_WEIGHTS" in available
+        p = predict(cell, ops, k, base_us=base_us, graph=graph)
         if p.get("delta_pct") is None:
             continue
         ok_req = requirement_ok(p["edited"], requirement)
-        admissible = e.get("admissible", True) and not p["refusals"]
-        if e["id"].startswith("sub:KernelSubstitution"):
-            # the structural model cannot price a kernel swap; it is listed, never ranked
-            p["delta_pct"], p["dlog"] = float("nan"), float("nan")
-        if not include_inadmissible and (not admissible or not ok_req):
-            ranked.append({"edge": e["id"], "edit": edit if alt_trigger is None else alt_trigger,
-                           "pred_delta_vs_base_pct": p["delta_pct"], "recovery_pct": None,
-                           "admissible": admissible, "meets_requirement": ok_req,
-                           "excluded": True, "paths": p["paths"]})
-            continue
-        rec = (trig["delta_pct"] - p["delta_pct"]) if trig["delta_pct"] else 0.0
-        ranked.append({"edge": e["id"], "edit": edit if alt_trigger is None else alt_trigger,
-                       "pred_delta_vs_base_pct": p["delta_pct"], "recovery_pct": rec,
-                       "admissible": admissible, "meets_requirement": ok_req, "excluded": False,
-                       "costs": e.get("cost"), "paths": p["paths"]})
-    keep = [r for r in ranked if not r["excluded"] and not math.isnan(r["pred_delta_vs_base_pct"])]
+        admissible = bool(e.get("admissible", True)) and not p["refusals"]
+        missing = [n for n in needs if n not in available]
+        unpriced = bool((e.get("proposal") or {}).get("unpriced"))
+        excluded = (not include_inadmissible and (not admissible or not ok_req)) or bool(missing) \
+            or unpriced
+        row = {"edge": e["id"], "edit": edit, "pred_delta_vs_base_pct":
+               float("nan") if unpriced else p["delta_pct"],
+               "recovery_ratio_pct": None if unpriced else
+               -ratio_pct(p["delta_pct"], trig["delta_pct"]),
+               "recovery_pp": None if unpriced else trig["delta_pct"] - p["delta_pct"],
+               "admissible": admissible, "meets_requirement": ok_req, "needs": needs,
+               "missing_contracts": missing, "unpriced": unpriced, "excluded": excluded,
+               "costs": e.get("cost"), "paths": p["paths"]}
+        ranked.append(row)
+    keep = [r for r in ranked if not r["excluded"]]
     keep.sort(key=lambda r: r["pred_delta_vs_base_pct"])
-    rest = [r for r in ranked if r not in keep]
-    return {"trigger": trigger, "trigger_pred_pct": trig["delta_pct"], "trigger_paths": trig["paths"],
+    rest = [r for r in ranked if r["excluded"]]
+    return {"trigger": trigger, "trigger_pred_pct": trig["delta_pct"],
+            "trigger_meets_requirement": trig_ok, "trigger_paths": trig.get("paths", []),
             "requirement": requirement, "ranked": keep, "excluded": rest}
 
 
@@ -1400,17 +1683,21 @@ def load_patterns(pdir=PATTERN_DIR):
     return pats
 
 
-def pattern_lookup(base_cell, trigger, requirement="both", k=None, exclude=()):
+def pattern_lookup(base_cell, trigger, requirement="both", k=None, exclude=(),
+                   available=("PREPACKED_WEIGHTS", "WORKSPACE"), graph=None, base_us=None):
     """Match recovery patterns whose trigger equals this trigger; re-predict each on this cell.
 
     The stored measured recovery is reported but never used for the ranking: the ranking is
     the graph's own prediction on the cell (so a held-out pattern can still be PROPOSED).
+    A pattern is proposed only if its compensation meets the requirement, passes the gates,
+    needs only offered contracts, is priced, and beats keeping the trigger.
     """
     k = k or load_constants()
     tnorm = _norm(trigger)
+    trig = predict(base_cell, parse_edit(trigger), k, base_us=base_us, graph=graph)
     out = []
     for pat in load_patterns():
-        if pat["id"] in exclude:
+        if pat["id"] in exclude or not pat.get("trigger", {}).get("edit"):
             continue
         if _norm(pat["trigger"]["edit"]) != tnorm:
             continue
@@ -1420,15 +1707,29 @@ def pattern_lookup(base_cell, trigger, requirement="both", k=None, exclude=()):
         comp = pat["compensation"]["edit"]
         ops = parse_edit(comp) if pat["compensation"].get("replaces_trigger") else \
             parse_edit(trigger) + parse_edit(comp)
-        p = predict(base_cell, ops, k)
-        trig = predict(base_cell, parse_edit(trigger), k)
+        cell = dict(base_cell)
+        cell["prepacked"] = "PREPACKED_WEIGHTS" in available
+        p = predict(cell, ops, k, base_us=base_us, graph=graph)
+        needs = pat.get("needs", [])
+        unpriced = bool(pat.get("unpriced"))
+        ok = (p.get("delta_pct") is not None and requirement_ok(p["edited"], requirement)
+              and not p["refusals"] and all(n in available for n in needs) and not unpriced
+              and pat.get("admissible", True))
+        pd = p.get("delta_pct")
         out.append({"pattern": pat["id"], "compensation": comp,
-                    "pred_delta_vs_base_pct": p["delta_pct"],
-                    "pred_recovery_pct": trig["delta_pct"] - p["delta_pct"],
-                    "meets_requirement": requirement_ok(p["edited"], requirement),
-                    "refusals": p["refusals"], "costs": pat.get("costs"),
-                    "measured": pat.get("measured_recovery"), "path": pat["_path"]})
-    out.sort(key=lambda r: r["pred_delta_vs_base_pct"])
+                    "pred_delta_vs_base_pct": pd,
+                    "pred_recovery_ratio_pct": (-ratio_pct(pd, trig["delta_pct"])
+                                                if pd is not None and not unpriced else None),
+                    "pred_recovery_pp": (trig["delta_pct"] - pd
+                                         if pd is not None and not unpriced else None),
+                    "proposable": bool(ok and pd is not None and pd < trig["delta_pct"]),
+                    "meets_requirement": requirement_ok(p["edited"], requirement)
+                    if "edited" in p else False,
+                    "refusals": p.get("refusals"), "needs": needs, "unpriced": unpriced,
+                    "costs": pat.get("costs"), "measured": pat.get("measured_recovery"),
+                    "path": pat["_path"]})
+    out.sort(key=lambda r: (not r["proposable"], r["pred_delta_vs_base_pct"]
+                            if r["pred_delta_vs_base_pct"] is not None else 1e9))
     return out
 
 
@@ -1509,19 +1810,24 @@ def cmd_predict(a):
 def cmd_compensate(a):
     k = load_constants(a.constants)
     cell = parse_cell(a.cell)
-    res = compensate(cell, a.trigger, a.requirement, k, a.all, prepacked=not a.no_prepack)
+    avail = ("WORKSPACE",) if a.no_prepack else ("PREPACKED_WEIGHTS", "WORKSPACE")
+    res = compensate(cell, a.trigger, a.requirement, k, a.all, available=avail)
     print(f"trigger {a.trigger}: predicted {res['trigger_pred_pct']:+.2f}% vs base; "
           f"requirement {a.requirement}")
     for i, r in enumerate(res["ranked"], 1):
         print(f"  #{i} {r['edit']:<48} pred {r['pred_delta_vs_base_pct']:+7.2f}% vs base, "
-              f"recovers {r['recovery_pct']:+7.2f} pt  [{r['edge']}]")
+              f"vs trigger {-r['recovery_ratio_pct']:+7.2f}%  [{r['edge']}]")
     for r in res["excluded"]:
         why = []
         if not r["admissible"]:
             why.append("inadmissible")
         if not r["meets_requirement"]:
             why.append("fails requirement")
-        print(f"  -- {r['edit']:<48} excluded ({', '.join(why) or 'unpriced'})")
+        if r.get("missing_contracts"):
+            why.append("needs " + "+".join(r["missing_contracts"]))
+        if r.get("unpriced"):
+            why.append("unpriced")
+        print(f"  -- {r['edit']:<48} excluded ({', '.join(why)})")
     return 0
 
 
@@ -1529,9 +1835,12 @@ def cmd_patterns(a):
     k = load_constants(a.constants)
     cell = parse_cell(a.cell)
     for r in pattern_lookup(cell, a.trigger, a.requirement, k):
-        print(f"  {r['pattern']:<34} {r['compensation']:<44} pred {r['pred_delta_vs_base_pct']:+7.2f}%"
-              f" (recovers {r['pred_recovery_pct']:+.2f} pt) req_ok={r['meets_requirement']} "
-              f"measured={r['measured']}")
+        pd = r["pred_delta_vs_base_pct"]
+        rec = r["pred_recovery_ratio_pct"]
+        print(f"  {'PROPOSE' if r['proposable'] else 'no     '} {r['pattern']:<36} "
+              f"{r['compensation']:<44} pred {pd if pd is None else round(pd, 2)}% vs base, "
+              f"recovery {rec if rec is None else round(rec, 2)}% vs trigger; "
+              f"req_ok={r['meets_requirement']} needs={r['needs']} measured={r['measured']}")
     return 0
 
 
@@ -1563,10 +1872,65 @@ def cmd_check(a):
     st1 = mechanism_state(dict(cell, mapping=1), load_constants())
     rep("S on map1 with 2 free1 tiles", st1["S"], 2)
     rep("R(K=3584 f16) with P=4096", mechanism_state(dict(cell, K=3584), load_constants())["R"], 4)
+    # GSUC=0 interleaves splits by DepthU (Components/GSU.py:436-457): 0,128,256,384 B -> 2
+    # granules; GSUC=1 starts contiguous chunks at 56*j iterations -> 4 granules.
     rep("option B g=4 GSUC0 phases (K=14336)",
-        split_phases(14336, 64, 4, 0, 2, 4096, 256, 16), 4)
+        split_phases(14336, 64, 4, 0, 2, 4096, 256, 16), 2)
+    rep("option B g=4 GSUC1 phases (K=14336)",
+        split_phases(14336, 64, 4, 1, 2, 4096, 256, 16), 4)
     cs = correctness(dict(cell, SU=0, GSU=4, GSUC=0, GA=2))
     rep("summation driver breaks neither", (cs["ROW_UNIFORM"], cs["COL_UNIFORM"]), (True, True))
+    # the algebra follows the SUPPLIED graph: drop the USO1->StaggerU clamp and SU survives
+    g = json.load(open(V2_PATH)) if os.path.exists(V2_PATH) else {"edges": V2_EDGES}
+    g_cut = dict(g, edges=[x for x in g["edges"] if x.get("id") != "clamp:USO1->StaggerU"])
+    ecut, _, _ = apply_edit(cell, parse_edit("add_node(USO,mode=1)"), g_cut)
+    rep("removed clamp edge: SU kept", ecut["SU"], 32)
+    ews, _, _ = apply_edit(dict(cell, TPS="DP", GSU=7), parse_edit("add_node(WorkQueueStealing)"))
+    rep("stealing forces StreamK + clamp, keeps incumbent GSU",
+        (ews["TPS"], ews["GSU"], ews["GSU_inc"], ews["WQS"]), ("SK", 1, 7, 1))
+    try:
+        requirement_ok(cell, "colum")
+        rep("unknown requirement fails closed", "accepted", "ValueError")
+    except ValueError:
+        rep("unknown requirement fails closed", "ValueError", "ValueError")
+    cres = compensate(dict(cell, base_us=245.0), "add_node(USO,mode=1)", "both",
+                      available=("WORKSPACE",))
+    rep("keep (trigger) is ranked; strip/panel need PREPACKED_WEIGHTS",
+        (any(r["edit"].startswith("keep") for r in cres["ranked"]),
+         sorted({tuple(r.get("missing_contracts", [])) for r in cres["excluded"]})),
+        (True, [(), ("PREPACKED_WEIGHTS",)]))
+    # edits compose on the requested layer (Codex closure probe 07:31)
+    u1, _, _ = apply_edit(cell, parse_edit("add_node(USO,mode=1)"))
+    u12, _, _ = apply_edit(u1, parse_edit("add_node(USO,mode=2)"))
+    rep("USO1 then USO2 == USO2 (SU, shift, mapping)", (u12["SU"], u12["shift"], u12["mapping"]),
+        (e2["SU"], e2["shift"], 0))
+    u10, _, _ = apply_edit(u1, parse_edit("remove_node(USO)"))
+    rep("remove USO restores clamped fields", (u10["SU"], u10["shift"], u10["mapping"]), (32, 1, 0))
+    sk1, _, _ = apply_edit(dict(cell, GSU=7), parse_edit("add_node(StreamK)"))
+    sk0, _, _ = apply_edit(sk1, parse_edit("remove_node(StreamK)"))
+    rep("remove StreamK restores incumbent GSU", (sk0["TPS"], sk0["GSU"]), ("DP", 7))
+    so, _, _ = apply_edit(dict(cell, SU_eff_override=32), parse_edit("set(StaggerU=2)"))
+    rep("set(StaggerU=2) drops the host-observed override", mechanism_state(so)["SU_eff"], 2)
+    for bad in ("add_node(USO,mode=9)", "add_node(USO,mode=1);add_node(USO,mode=2)",
+                "rewire_edge(StaggerUMapping,wg7)", "set(Foo=1)", "remove_node(Foo)",
+                "add_node(Bar)"):
+        try:
+            apply_edit(cell, parse_edit(bad))
+            rep(f"fails closed: {bad}", "priced", "ValueError")
+        except ValueError:
+            rep(f"fails closed: {bad}", "ValueError", "ValueError")
+    # the same M tile drives PanelPitchA pad and map0 stagger: phases add per tile (07:31 probe)
+    g128 = parse_cell("arch=gfx1201 dtype=f16 M=14336 N=128 K=4096 MT0=64 MT1=128 DU=64 SU=32 "
+                      "shift=1 mapping=0")
+    pp = dict(g128, layoutA="PanelPitchA", panel_pitch=256)
+    rep("joint phases: stagger alone / panel alone / both (D_g of A)",
+        (mechanism_state(g128)["D_g"], mechanism_state(dict(pp, SU=0))["D_g"],
+         mechanism_state(pp)["D_g"]), (16, 16, 8))
+    m3 = parse_cell("arch=gfx1201 dtype=f16 M=1024 N=256 K=4096 MT0=64 MT1=64 DU=64 SU=16 "
+                    "shift=0 mapping=3")
+    rep("mapping 3, tiles0 % SU_eff == 0 keeps COL; tiles0=8 breaks it",
+        (correctness(m3)["COL_UNIFORM"], correctness(dict(m3, M=512))["COL_UNIFORM"]),
+        (True, False))
     print("all checks passed" if ok else "CHECKS FAILED")
     return 0 if ok else 1
 

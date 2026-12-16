@@ -20,6 +20,7 @@ No GPU.  Kernel parameters come from graph/kernels_gfx1201.csv (written from the
 candidate dump on first run) or from the args probes when the host rewrote runtime args.
 """
 import argparse
+import hashlib
 import collections
 import csv
 import json
@@ -39,8 +40,10 @@ RES = "bench/gfx1201/results"
 OUT_COLS = ["mid", "case", "edit_id", "edit", "base_edit", "arch", "dtype", "transA", "transB",
             "shape", "M", "N", "K", "batch", "selection", "solution", "MT0", "MT1", "DU", "PGR",
             "WGM", "SU", "shift", "mapping", "GSU_inc", "SU_eff_override", "layoutA", "meas_pct",
-            "meas_min_pct", "noise_pct", "n", "coverage", "base_us", "valid", "tags", "cell_key",
-            "rho", "token_band", "k_band", "rho_band", "S_base", "D_g_base", "source", "note"]
+            "meas_min_pct", "noise_pct", "noise_kind", "n", "coverage", "base_us", "base_ref",
+            "valid", "exclude", "tags", "cell_key", "problem_key", "dtypeB", "bpe_d", "ws_bpe",
+            "occupancy", "rho", "token_band", "k_band", "rho_band", "S_base", "D_g_base", "source",
+            "note", "mid_a5dd3377f7b"]
 
 LLM = {"llama3-8b-q": (4096, 4096), "llama3-8b-kv": (4096, 1024), "llama3-8b-o": (4096, 4096),
        "llama3-8b-gateup": (4096, 14336), "llama3-8b-down": (14336, 4096),
@@ -116,6 +119,10 @@ def dtype_tok(s):
         return "f16", 4
     if s in ("ss", "s", "sss"):
         return "f32", 4
+    if s in ("d", "dd", "ddd"):
+        return "f64", 8
+    if s in ("i8ii", "i8i", "i8"):
+        return "i8", 4
     if s.startswith("b8") or s.startswith("bf8"):
         return "bf8", 4
     if s.startswith("f8"):
@@ -170,6 +177,7 @@ def kernel_cfg(kt, idx, bpe):
 class Sink:
     def __init__(self):
         self.rows = []
+        self.ids = set()
 
     def add(self, **kw):
         r = {c: "" for c in OUT_COLS}
@@ -187,10 +195,53 @@ class Sink:
             r["layoutA"] = "natural"
         extra = kw.get("tags") or []
         r["tags"] = ";".join(extra) if isinstance(extra, (list, tuple)) else extra
-        r["mid"] = f"m{len(self.rows) + 1:04d}"
         r["cell_key"] = "|".join(str(r[c]) for c in ("arch", "dtype", "M", "N", "K", "solution"))
+        r["problem_key"] = "|".join(str(r[c]) for c in ("arch", "dtype", "transA", "transB", "M",
+                                                         "N", "K", "batch"))
+        # stable id: content hash (source rows + edit + problem + pin), not insertion order
+        ident = "|".join(str(r[c]) for c in ("source", "case", "edit_id", "edit", "base_edit",
+                                             "arch", "dtype", "M", "N", "K", "batch",
+                                             "solution", "shape"))
+        mid = "m" + hashlib.sha1(ident.encode()).hexdigest()[:10]
+        while mid in self.ids:
+            mid = "m" + hashlib.sha1((ident + mid).encode()).hexdigest()[:10]
+        self.ids.add(mid)
+        r["mid"] = mid
         self.rows.append(r)
         return r
+
+
+NOISE_KIND_BY_ID = [
+    (("v1_su0", "v1b_su0", "e3_", "e3b_", "fairpair_", "v2_su0_"),
+     "proxy threshold 0.7% (fixed; not a measured floor)"),
+    (("e2_su0",), "proxy: pooled per-shape SD 4.35% (not a per-cell floor)"),
+    (("uso1", "uso2_col"), "measured per-cell floor (source 'floor' column)"),
+    (("uso_col_",), "measured median |null| over the reps used"),
+    (("optb_",), "measured median |null| over the reps used"),
+    (("uso_q4",), "measured median of the per-rep noise column"),
+    (("env_",), "measured median of the per-rep noise column"),
+]
+
+
+def fill_noise_kind(rows):
+    for r in rows:
+        if r["noise_kind"]:
+            continue
+        for prefixes, kind in NOISE_KIND_BY_ID:
+            if r["edit_id"].startswith(prefixes):
+                r["noise_kind"] = kind
+                break
+        else:
+            r["noise_kind"] = "unknown"
+
+
+def col_class(base, ops):
+    """identity (USO2 leaves the launch unchanged), safe_flip (the mapping changes but the column
+    clause already held), axis_repair (the mapping change repairs a broken column clause)."""
+    ed, _, _ = gc.apply_edit(base, [o for o in ops if o[0] == "add_node" and o[1][0] == "USO"])
+    if ed.get("mapping", 0) == base.get("mapping", 0):
+        return "identity"
+    return "safe_flip" if gc.correctness(base)["COL_UNIFORM"] else "axis_repair"
 
 
 def enrich(rows):
@@ -210,6 +261,11 @@ def enrich(rows):
                 stt = gc.mechanism_state(base, k)
                 r["S_base"] = stt["S"]
                 r["D_g_base"] = stt["D_g"]
+                ops = gc.parse_edit(r["edit"])
+                if any(o[0] == "add_node" and o[1][0] == "USO" and o[2].get("mode") == 2
+                       for o in ops):
+                    r["tags"] = (r["tags"] + ";" if r["tags"] else "") + \
+                        "col_class=" + col_class(base, ops)
         except Exception as ex:  # keep the row; mark it
             r["tags"] = (r["tags"] + ";" if r["tags"] else "") + f"enrich_error:{type(ex).__name__}"
 
@@ -232,6 +288,14 @@ def row_cell(r):
             pass
     if c.get("dtype") in ("bf8", "fp8"):
         c["bpe_d"] = 4
+    if r.get("bpe_d") not in (None, ""):
+        c["bpe_d"] = int(float(r["bpe_d"]))
+    if r.get("dtypeB"):
+        c["dtypeB"] = r["dtypeB"]
+    if r.get("ws_bpe") not in (None, ""):
+        c["ws_bpe"] = int(float(r["ws_bpe"]))
+    if r.get("occupancy") not in (None, ""):
+        c["occupancy"] = int(float(r["occupancy"]))
     if r.get("base_us") not in (None, ""):
         c["base_us"] = float(r["base_us"])
     if "GSU_inc" in c:
@@ -298,6 +362,10 @@ def src_graph_delta(sink, kt, pinned):
         args = {}
         for r in read(f"{RES}/graph_delta_args_gfx1201.csv"):
             args[(r["shape"], str(r["tokens"]), "-1", r["arm"])] = r
+        proxy = {}
+        for key, r in _args_table(f"{RES}/uso_col_args_heur_gfx1201.csv").items():
+            if key[3] == "base":
+                proxy.setdefault((key[0], key[1]), r)
     groups = collections.defaultdict(list)
     for i, r in enumerate(rows):
         groups[(r["shape"], r["tokens"])].append((i, r))
@@ -313,12 +381,22 @@ def src_graph_delta(sink, kt, pinned):
         else:
             sol = ""
             a = args.get((shape, tok, "-1", "base"))
-            if not a:
-                continue
-            p = gc.parse_kernel_name(a["kernel"])
-            kc = {"MT0": p["MT0"], "MT1": p["MT1"], "DU": p["DU"], "PGR": p.get("PGR", ""),
-                  "WGM": p.get("WGM", ""), "SU": int(a["StaggerU"]),
-                  "shift": int(a["strideShift"]), "mapping": int(a["StaggerUMapping"])}
+            geo_tag = []
+            if a:
+                p = gc.parse_kernel_name(a["kernel"])
+                kc = {"MT0": p["MT0"], "MT1": p["MT1"], "DU": p["DU"], "PGR": p.get("PGR", ""),
+                      "WGM": p.get("WGM", ""), "SU": int(a["StaggerU"]),
+                      "shift": int(a["strideShift"]), "mapping": int(a["StaggerUMapping"])}
+            elif (shape, tok) in proxy:
+                # geometry proxy: the heuristic pick recorded by the uso-col run for the same
+                # (shape, tokens); the graph-delta run did not log its own base arguments
+                a = proxy[(shape, tok)]
+                mt0, mt1, du = gc.parse_mt(a["kernel_mt"])
+                kc = {"MT0": mt0, "MT1": mt1, "DU": du, "SU": int(a["StaggerU"]),
+                      "shift": int(a["strideShift"]), "mapping": int(a["StaggerUMapping"])}
+                geo_tag = ["geometry_proxy=uso_col_args_heur_gfx1201.csv"]
+            else:
+                kc, geo_tag = {}, ["unpriced: no recorded kernel geometry"]
         idx = [i for i, _ in grp]
         noise = med([fnum(r["noise_pct"]) for _, r in grp])
         base_us = med([fnum(r["base_mean_us"]) for _, r in grp])
@@ -335,7 +413,11 @@ def src_graph_delta(sink, kt, pinned):
                      meas_pct=round(med(vals), 3), meas_min_pct=round(med(mins), 3),
                      noise_pct=noise, n=len(vals), base_us=base_us,
                      coverage=f"{len(vals)} reps; sign-agree {agree}/{len(vals)}", valid="yes",
-                     tags=(["null_edit"] if null_edit else []) + ["env_override"],
+                     tags=(["null_edit"] if null_edit else []) + ["env_override"] +
+                     (geo_tag if not pinned else []),
+                     exclude=("unpriced: no recorded kernel geometry"
+                              if not pinned and not kc else ""),
+                     noise_kind="measured |nA-nB|/base (null pair)", base_ref="incumbent",
                      source=refs(rel, idx),
                      note="notes/graph-delta.md section 6.%s" % ("3" if pinned else "2"), **kc)
 
@@ -375,7 +457,11 @@ def src_uso_col(sink, kt):
             for arm, edit, case in arms:
                 vals = [fnum(r[f"{arm}_mean_pct"]) for _, r in use]
                 mins = [fnum(r[f"{arm}_min_pct"]) for _, r in use]
-                tags = ["strict" if strict else "nonstrict"] + ([extra] if extra else [])
+                every = [fnum(r[f"{arm}_mean_pct"]) for _, r in grp]
+                # SLOT/STRICT sensitivity: the value over every slot rep next to the strict one
+                tags = ["strict" if strict else "nonstrict (0 strict reps: slot reps used)",
+                        f"strict_reps={len(strict)}", f"all_reps_pct={round(med(every), 3)}"] + \
+                    ([extra] if extra else [])
                 if arm in ("col", "map0") and kc.get("mapping") == 0:
                     tags.append("null_edit")
                 sink.add(case=case, edit_id=f"uso_col_{arm}", edit=edit, base_edit="",
@@ -446,6 +532,9 @@ def _remap_kc(kt, case):
 
 
 def src_remap_r1(sink, kt):
+    """codex-remap round 1.  The 6-slot rounds (on/off/panel, 96 launches per arm) are the
+    primary sample; the 4-slot confirmation repeats (on/panel only, no clamp arm, 384
+    launches) are a separate sample and are NOT pooled with the primary."""
     rel = "data/codex_remap_gfx1201.csv"
     rows = read(rel)
     by = collections.defaultdict(list)
@@ -454,33 +543,76 @@ def src_remap_r1(sink, kt):
     for case, grp in by.items():
         shape, tok, sol, kc = _remap_kc(kt, case)
         K, nout = LLM[shape]
-        ratios = collections.defaultdict(list)
-        nulls = []
-        for i, r in grp:
-            order = r["order"].split("/")
-            vals = collections.defaultdict(list)
-            for j, arm in enumerate(order):
-                vals[arm].append(float(r[f"slot{j + 1}_us"]))
-            on = st.mean(vals["on"])
-            for arm in ("off", "panel"):
-                if vals.get(arm):
-                    ratios[arm].append(100.0 * (st.mean(vals[arm]) / on - 1))
-            if len(vals["on"]) == 2:
-                nulls.append(100.0 * abs(vals["on"][0] / vals["on"][1] - 1))
-        base_us = med([st.mean([float(r[f"slot{j + 1}_us"]) for j, a in
-                                enumerate(r["order"].split("/")) if a == "on"]) for _, r in grp])
-        for arm in ("off", "panel"):
-            if not ratios[arm]:
+        for sample, keep in (("primary", lambda o: "off" in o),
+                             ("confirm", lambda o: "off" not in o)):
+            sub = [(i, r) for i, r in grp if keep(r["order"].split("/"))]
+            if not sub:
                 continue
-            edit, ecase = REMAP_EDITS[arm]
-            sink.add(case=ecase, edit_id=f"remap_r1_{arm}", edit=edit, base_edit="", dtype="f16",
-                     shape=shape, M=nout, N=tok, K=K, selection="pinned", solution=sol,
-                     meas_pct=round(med(ratios[arm]), 3), noise_pct=round(med(nulls), 3),
-                     n=len(ratios[arm]), base_us=base_us, coverage=f"{len(ratios[arm])} of {len(grp)} repeats (6-slot rounds + 4-slot confirm)",
-                     valid="yes", tags=["remap_round=r1", "prepacked"],
-                     source=refs(rel, [i for i, _ in grp]),
-                     note="notes/codex-remap.md (timing); reduced here: median over repeats of "
-                          "the per-repeat mean-of-two-slots ratio", **kc)
+            ratios = collections.defaultdict(list)
+            nulls = []
+            for i, r in sub:
+                order = r["order"].split("/")
+                vals = collections.defaultdict(list)
+                for j, arm in enumerate(order):
+                    vals[arm].append(float(r[f"slot{j + 1}_us"]))
+                on = st.mean(vals["on"])
+                for arm in ("off", "panel"):
+                    if vals.get(arm):
+                        ratios[arm].append(100.0 * (st.mean(vals[arm]) / on - 1))
+                if len(vals["on"]) == 2:
+                    nulls.append(100.0 * abs(vals["on"][0] / vals["on"][1] - 1))
+            base_us = med([st.mean([float(r[f"slot{j + 1}_us"]) for j, a in
+                                    enumerate(r["order"].split("/")) if a == "on"])
+                           for _, r in sub])
+            for arm in ("off", "panel"):
+                if not ratios[arm]:
+                    continue
+                edit, ecase = REMAP_EDITS[arm]
+                sfx = "" if sample == "primary" else "c"
+                sink.add(case=ecase, edit_id=f"remap_r1{sfx}_{arm}", edit=edit, base_edit="",
+                         dtype="f16", shape=shape, M=nout, N=tok, K=K, selection="pinned",
+                         solution=sol, meas_pct=round(med(ratios[arm]), 3),
+                         noise_pct=round(med(nulls), 3) if nulls else "",
+                         noise_kind="measured on/on slot spread (median)" if nulls else "absent",
+                         n=len(ratios[arm]), base_us=base_us, base_ref="stagger on",
+                         coverage=f"{len(ratios[arm])} {sample} repeats",
+                         valid="yes", tags=["remap_round=r1", f"sample={sample}", "prepacked"],
+                         source=refs(rel, [i for i, _ in sub]),
+                         note="notes/codex-remap.md (timing); reduced here: median over repeats "
+                              "of the per-repeat mean-of-two-slots ratio", **kc)
+
+
+def src_remap_costs(sink, kt):
+    """Per-call conversion (pack A on every call) measured against stagger on:
+    notes/codex-remap-r2.md 'Strip conversion costs' (+A/on, cost-window null intervals)."""
+    path = "notes/codex-remap-r2.md"
+    lines = open(P(path)).read().splitlines()
+    nulls = {}
+    for ln, line in enumerate(lines, 1):
+        if line.startswith("Cost-window null intervals"):
+            iv = re.findall(r"\[([\-\u2212\d.]+),\+?([\-\u2212\d.]+)\]",
+                            line + " " + lines[ln])
+            for c, (lo, hi) in zip(("q128", "down128", "gate128", "gate512"), iv):
+                nulls[c] = max(abs(float(lo.replace("\u2212", "-"))),
+                               abs(float(hi.replace("\u2212", "-"))))
+    for ln, line in enumerate(lines, 1):
+        m = re.match(r"\|(q128|down128|gate128|gate512)\|[^|]+\|[^|]+\|[^|]+\|"
+                     r"([\d.]+) \u00b1[\d.]+\|\+([\d.]+) \[", line)
+        if not m:
+            continue
+        case = m.group(1)
+        shape, tok, sol, kc = _remap_kc(kt, case)
+        K, nout = LLM[shape]
+        sink.add(case="layout_remap", edit_id="remap_strip_percall",
+                 edit="add_node(USO,mode=1);add_node(StripA);set(prepacked=0)", base_edit="",
+                 dtype="f16", shape=shape, M=nout, N=tok, K=K, selection="pinned", solution=sol,
+                 meas_pct=float(m.group(3)), noise_pct=nulls.get(case, ""),
+                 noise_kind="cost-window null interval bound", n="12 cost blocks",
+                 base_us="", base_ref="stagger on (absolute not used)",
+                 coverage="12 cost blocks, six rotations", valid="yes",
+                 tags=["remap_round=strip-costs", "per_call_pack(A)"],
+                 source=f"{path}:{ln}", note="+A measures pack and strip GEMM per iteration; "
+                 "per-call conversion lost to both controls in all 48 blocks", **kc)
 
 
 def src_remap_blocks(sink, kt, rel, arms, round_tag, note):
@@ -515,83 +647,144 @@ def src_remap_blocks(sink, kt, rel, arms, round_tag, note):
             sink.add(case=ecase, edit_id=f"remap_{round_tag}_{arm}", edit=edit, base_edit="",
                      dtype="f16", shape=shape, M=nout, N=tok, K=K, selection="pinned",
                      solution=sol, meas_pct=round(med(d), 3),
-                     noise_pct=round(med([abs(x) for x in nulls]), 3), n=len(d), base_us=base_us,
-                     coverage=f"{len(d)} blocks", valid="yes",
+                     noise_pct=round(med([abs(x) for x in nulls]), 3),
+                     noise_kind="median |null/on| over blocks", n=len(d), base_us=base_us,
+                     base_ref="stagger on", coverage=f"{len(d)} blocks", valid="yes",
                      tags=[f"remap_round={round_tag}", "prepacked",
-                           f"null_median={med(nulls):+.3f}"],
+                           f"null_median={med(nulls):+.3f}"] +
+                     (["null_failed: no parity credit (notes/codex-remap-r2.md:14,628)"]
+                      if round_tag == "strip" and case == "q128" else []),
                      source=refs(rel, idx[case]), note=note, **kc)
 
 
+# TensileLite DataType enum (rocisa/rocisa/include/enum.hpp:36-65) -> (graph dtype, bytes)
+DT_ENUM = {0: ("f32", 4), 1: ("f64", 8), 2: ("c64", 8), 3: ("c128", 16), 4: ("f16", 2),
+           5: ("i8x4", 4), 6: ("i32", 4), 7: ("bf16", 2), 8: ("i8", 1), 9: ("i64", 8),
+           10: ("xf32", 4), 11: ("fp8", 1), 12: ("bf8", 1), 13: ("fp8", 1), 14: ("bf8", 1),
+           15: ("fp8", 1), 16: ("bf8", 1), 17: ("fp8", 1), 18: ("bf8", 1)}
+
+
+def _dt(code):
+    try:
+        return DT_ENUM[int(code)]
+    except (ValueError, KeyError, TypeError):
+        return None
+
+
 def src_streamk(sink):
+    """feature-enable phase 2, joined to the frozen tables by (arch, cell) with identity checks:
+    dtypes from pt_DataTypeA/B/Dest (not the kernel name), ws_bpe, occupancy, planned grid."""
     for arch in ("gfx942", "gfx950"):
         rel = f"data/feature_enable_p2_measured_{arch}.csv"
+        frel = f"data/feature_enable_p2_frozen_{arch}.csv"
+        frozen = {r["cell"]: (i, r) for i, r in enumerate(read(frel))}
         for i, r in enumerate(read(rel)):
             if not r.get("arm") or r.get("meas_delta_mean") in ("", None):
                 continue
             p = gc.parse_kernel_name(r["inc_kernel"])
             if "MT0" not in p:
                 continue
-            fn = r.get("file", "")
+            fi, f = frozen[r["cell"]]
+            mism = [k for k in ("M", "N", "B", "K", "file", "solution") if f[k] != r[k]]
+            if mism:
+                raise ValueError(f"{rel}:{i + 2} does not match {frel}:{fi + 2} on {mism}")
+            da = _dt(f["pt_DataTypeA"]) or _dt(f["pt_DataType"])
+            db = _dt(f["pt_DataTypeB"]) or da
+            dd = _dt(f["pt_DestDataType"]) or da
             ta = "N" if "_Ailk_" in r["inc_kernel"] else "T"
             tb = "T" if "_Bjlk_" in r["inc_kernel"] else "N"
-            dt = "bf16" if "_BBS_" in r["inc_kernel"] or "BBS" in fn else \
-                ("f16" if "_HHS_" in r["inc_kernel"] else
-                 ("fp8" if "F8" in r["inc_kernel"] else "f32"))
             valid = "yes" if r["edit_valid"] == "pass" and r["inc_valid"] == "pass" else \
                 ("FAIL" if "FAIL" in (r["edit_valid"], r["inc_valid"]) else "unvalidated")
-            edit = "add_node(StreamK)" if r["arm"] == "sk3" else "add_node(StreamK,WA=hybrid)"
             tags = ["stratum=" + r["stratum"].split(":")[0], f"tiles={r['tiles']}",
-                    f"iters={r['iters']}", f"sk_grid={r['sk_grid']}", f"gsu_eff={r['gsu_eff']}"]
+                    f"iters={r['iters']}", f"planned_grid={f['sk_grid']}",
+                    f"final_grid={r['edit_final']}", f"gsu_eff={r['gsu_eff']}",
+                    f"dtypes={da[0]}/{db[0]}/{dd[0]}"]
+            exclude = ""
+            if r["edit_final"] and r["edit_final"] != f["sk_grid"]:
+                tags.append("dispatch_mismatch")
+                exclude = (f"intent only: planned grid {f['sk_grid']} but the host ran "
+                           f"{r['edit_final']} (notes/feature-enable.md 11.4)")
             if r["arm"] == "sk5_ws":
-                tags.append("ran_static_grid (host ran StaticGrid, not Hybrid)")
-            sink.add(case="streamk", edit_id=f"sk_{r['arm']}", edit=edit, base_edit="",
-                     arch=arch, dtype=dt, transA=ta, transB=tb, shape=f"{arch}-cell{r['cell']}",
-                     M=r["M"], N=r["N"], K=r["K"], batch=r["B"] or 1, selection="pinned",
-                     solution=r["solution"], MT0=p["MT0"], MT1=p["MT1"], DU=p["DU"],
-                     GSU_inc=r["gsu_eff"], meas_pct=round(100 * float(r["meas_delta_mean"]), 3),
+                tags.append("requested=Hybrid+WorkQueueStealing;ran=StaticGrid")
+            occ = int(f["occupancy"]) if f["occupancy"].lstrip("-").isdigit() and \
+                int(f["occupancy"]) > 0 else ""
+            sink.add(case="streamk", edit_id=f"sk_{r['arm']}",
+                     edit="add_node(StreamK)",                 # what ran: StaticGrid for both arms
+                     base_edit="", arch=arch, dtype=da[0], dtypeB=db[0] if db != da else "",
+                     bpe_d=dd[1], ws_bpe=f["ws_bpe"], occupancy=occ, transA=ta, transB=tb,
+                     shape=f"{arch}-cell{r['cell']}", M=r["M"], N=r["N"], K=r["K"],
+                     batch=r["B"] or 1, selection="pinned", solution=r["solution"],
+                     MT0=p["MT0"], MT1=p["MT1"], DU=p["DU"], GSU_inc=r["gsu_eff"],
+                     meas_pct=round(100 * float(r["meas_delta_mean"]), 3),
                      meas_min_pct=round(100 * float(r["meas_delta_mincall"]), 3)
                      if r["meas_delta_mincall"] else "",
                      noise_pct=round(100 * float(r["floor_used"]), 3) if r["floor_used"] else "",
-                     n=r.get("n_edit", ""), base_us=r["inc_mean_us"], coverage=r["blocks"],
-                     valid=valid, tags=tags, source=ref(rel, i),
+                     noise_kind="measured A/A floor (max of 1% and the A/A spread)",
+                     n=r.get("n_edit", ""), base_us=r["inc_mean_us"], base_ref="incumbent",
+                     coverage=r["blocks"], valid=valid, exclude=exclude, tags=tags,
+                     source=ref(rel, i) + "; " + ref(frel, fi),
                      note=f"notes/feature-enable.md section 11; frozen prediction "
                           f"{float(r['predicted_delta']) * 100:+.1f}% (pre-registered)")
 
 
+WS_TYPES = {"f8_fnuz_r": "fp8", "bf8_fnuz_r": "bf8", "f8_r": "fp8", "bf8_r": "bf8",
+            "f16_r": "f16", "bf16_r": "bf16", "f32_r": "f32"}
+
+
 def src_ws(sink):
+    """codex-ws pairs Q/A, S/A, S/Q on gfx942.  A = data-parallel incumbent (TPSN), Q = Stream-K
+    dynamic work queue (TPSSK, WADWQ), S = Q + stealing.  The REALIZED queue geometry (workers G,
+    parts s, generated occupancy) is carried in the edit from data/codex_ws_plan.json, so cell 3
+    is priced at G = 912 (occupancy 3), not at the 1240-tile DP grid."""
     rel = "data/codex_ws_measured.csv"
-    plan = json.load(open(P("data/codex_ws_plan.json")))
+    prel = "data/codex_ws_plan.json"
+    plan = json.load(open(P(prel)))
     for i, r in enumerate(read(rel)):
         cell = plan[r["cell"]]
-        args = cell["args"]
-        if isinstance(args, str):
-            args = eval(args, {}, {})            # list repr written by tools/codex_ws
-        av = dict(zip(args[0::2], args[1::2])) if isinstance(args, list) else {}
+        args, arms = cell["args"], cell["arms"]            # JSON lists/dicts (no eval)
+        av = dict(zip(args[0::2], args[1::2]))
         M, N, K = av.get("-m"), av.get("-n"), av.get("-k")
-        arms = cell["arms"]
-        if isinstance(arms, str):
-            arms = eval(arms, {}, {})
+        da = WS_TYPES[av["--a_type"]]
+        db = WS_TYPES[av["--b_type"]]
+        dd = WS_TYPES[av["--d_type"]]
         kname = arms["A"]["kernel"]
         p = gc.parse_kernel_name(kname)
         ta = "N" if "_Ailk_" in kname else "T"
         tb = "T" if "_Bjlk_" in kname else "N"
+        q = arms["Q"]
+        queue = f"add_node(StreamK,WA=queue,grid={q['grid']},parts={q.get('parts', 1)})"
         pair = r["pair"]
         if pair == "QA":
-            edit, base = "add_node(StreamK,WA=queue)", ""
+            edit, base = queue, ""
         elif pair == "SA":
-            edit, base = "add_node(StreamK,WA=queue);add_node(WorkQueueStealing)", ""
+            edit, base = queue + ";add_node(WorkQueueStealing)", ""
+        else:                                              # S/Q: stealing on top of the queue
+            edit, base = "add_node(WorkQueueStealing)", queue
+        tags = [f"result={r['result']}", f"grid_A={arms['A'].get('grid')}",
+                f"grid_Q={q.get('grid')}", f"parts_Q={q.get('parts')}",
+                f"occupancy_AQS={arms['A'].get('occupancy')}/{q.get('occupancy')}/"
+                f"{arms['S'].get('occupancy')}", f"dtypes={da}/{db}/{dd}"]
+        if r["cell"] == "3" and pair != "SQ":
+            # pre-registered with G = min(U, 304) at occupancy 1 (notes/codex-ws.md:72-74);
+            # the generated kernels have occupancy 3 and ran G = 912 (notes/codex-ws.md:159-160,
+            # :254-255): the measurement is valid, the frozen forecast is intent only.
+            tags.append("frozen_forecast_intent_only: planned G=304 at occupancy 1, ran G=912")
         else:
-            edit, base = "add_node(WorkQueueStealing)", "add_node(StreamK,WA=queue)"
+            tags.append(f"frozen_pred={r['predicted_pct']}")
         sink.add(case="work_stealing" if pair != "QA" else "streamk", edit_id=f"ws_{pair}",
-                 edit=edit, base_edit=base, arch="gfx942", dtype="fp8", transA=ta, transB=tb,
+                 edit=edit, base_edit=base, arch="gfx942", dtype=da,
+                 dtypeB=db if db != da else "", bpe_d=gc.BPE[dd], transA=ta, transB=tb,
                  shape=f"gfx942-ws-cell{r['cell']}", M=M, N=N, K=K, selection="pinned",
                  solution=f"ws-cell{r['cell']}", MT0=p.get("MT0"), MT1=p.get("MT1"),
-                 DU=p.get("DU"), GSU_inc=1, meas_pct=r["mean_pct"], meas_min_pct=r["min_pct"],
-                 noise_pct=r["floor_pct"], n="6 blocks x 12 calls", base_us=r["base_us"],
-                 coverage="6 balanced blocks", valid="yes",
-                 tags=[f"result={r['result']}", f"frozen_pred={r['predicted_pct']}",
-                       f"grid_A={arms['A'].get('grid')}"],
-                 source=ref(rel, i), note="notes/codex-ws.md (pairs Q/A, S/A, S/Q)")
+                 DU=p.get("DU"), GSU_inc=1, occupancy=arms["A"].get("occupancy") or "",
+                 meas_pct=r["mean_pct"], meas_min_pct=r["min_pct"],
+                 noise_pct=r["floor_pct"], noise_kind="measured floor (null and paired SD)",
+                 n="6 blocks x 12 calls", base_us=r["base_us"],
+                 base_ref="queue arm Q" if pair == "SQ" else "incumbent A (data-parallel)",
+                 coverage="6 balanced blocks", valid="yes", exclude="", tags=tags,
+                 source=ref(rel, i) + f"; {prel}#{r['cell']}",
+                 note="notes/codex-ws.md (pairs Q/A, S/A, S/Q); same four triads as the "
+                      "Stream-K Q/A rows: hold Stream-K and WS out jointly")
 
 
 def _raw_groups(rel, keep_arms):
@@ -795,8 +988,9 @@ def src_graph_edit_v2(sink, kt):
             rows = g[(grp, arm)]
             d = 100.0 * (med([x[1] for x in rows]) / tb - 1)
             rr = rows[0][2]
-            if arm == "su0_incumbent":
-                edit, case = E_SU0, "su_removal"
+            same_kernel = rr.get("solution_name") == r0.get("solution_name")
+            if arm == "su0_incumbent" or same_kernel:
+                edit, case = E_SU0, "su_removal"   # same kernel name: env disables SU only
                 extra = {}
             else:
                 pk = gc.parse_kernel_name(rr["solution_name"])
@@ -810,72 +1004,217 @@ def src_graph_edit_v2(sink, kt):
                      coverage=f"{len(base)}+{len(rows)}", valid="yes",
                      tags=["V2", f"pick_solution={rr['solution_index_used']}",
                            "kernel_substitution_INADMISSIBLE" if case == "kernel_substitution"
-                           else "within_kernel"],
+                           else ("pick_is_incumbent" if arm != "su0_incumbent"
+                                 else "within_kernel")],
                      source=refs(rel, [x[0] for x in base + rows]),
                      note="notes/graph-edit-procedure.md V2; notes/su0-retune.md Task 3", **kc)
 
 
-CCP_CELLS = {   # origin/pt/codex-col-parity notes/codex-col-parity.md:45-50,113-124 (read-only)
-    "bb512": ("bf8", "llama3-8b-kv", 1024, 512, 4096, "1514", (64, 64, 128), 16, 1, 1),
-    "fb512": ("fp8", "llama3-8b-kv", 1024, 512, 4096, "7886", (64, 64, 128), 16, 1, 1),
-    "ff512": ("fp8", "llama3-8b-kv", 1024, 512, 4096, "9468", (64, 64, 128), 16, 1, 1),
-    "kv2048": ("f16", "llama3-8b-kv", 1024, 2048, 4096, "10132", (128, 128, 32), 32, 2, 1),
-    "kv8192": ("f16", "llama3-8b-kv", 1024, 8192, 4096, "10132", (128, 128, 32), 32, 2, 1),
-    "q512": ("f16", "llama3-8b-q", 4096, 512, 4096, "10555", (128, 256, 32), 32, 2, 1),
-    "gate512": ("f16", "llama3-8b-gateup", 14336, 512, 4096, "10555", (128, 256, 32), 32, 2, 1),
-    "bigq512": ("f16", "llama3-70b-q", 8192, 512, 8192, "10555", (128, 256, 32), 32, 2, 1),
-    "biggate512": ("f16", "llama3-70b-gateup", 28672, 512, 8192, "10555", (128, 256, 32), 32, 2,
-                   1),
-    "gate128": ("f16", "llama3-8b-gateup", 14336, 128, 4096, "10475", (64, 128, 64), 32, 1, 0),
+CCP_REV = "c6ed3a616b3"     # origin/pt/codex-col-parity tip read 2026-12-16 07:39 (read-only)
+UCP_REV = "dd1c03e7ec3"     # origin/pt/uso-col-parity, Phase DONE (read-only)
+
+
+def _git_show(rev, path):
+    return subprocess.run(["git", "show", f"{rev}:{path}"], capture_output=True, text=True,
+                          cwd=PT, check=True).stdout
+
+
+def decode_word(w):
+    """internalArg0 launch word -> (StaggerU, stride shift, mapping): the stagger field is packed
+    at bit 16 (ContractionSolution.cpp:2085-2100, ContractionSolution.hpp:904-905) as
+    [7:0] StaggerU, [12:8] shift, [15:13] mapping."""
+    v = int(w, 16) >> 16
+    return v & 0xFF, (v >> 8) & 0x1F, (v >> 13) & 0x7
+
+
+# cell: (dtypeA, dtypeB, shape, M, N, K, pin, (MT0, MT1, DU, PGR)); SU/shift/mapping come from
+# the RUNTIME launch words (uso-col-parity data/uso_col_parity_inproc_summary_gfx1201.csv), and
+# geometry from codex-col-parity graph/edits/codex-col-parity-band.json / graph/kernels_gfx1201.csv
+CCP_CELLS = {
+    "bb512": ("bf8", "", "llama3-8b-kv", 1024, 512, 4096, "1514", (64, 64, 128, 2), "0x21200001"),
+    "fb512": ("fp8", "bf8", "llama3-8b-kv", 1024, 512, 4096, "7886", (64, 64, 128, 2),
+              "0x21200001"),
+    "ff512": ("fp8", "", "llama3-8b-kv", 1024, 512, 4096, "9468", (64, 64, 128, 2), "0x21200001"),
+    "kv2048": ("f16", "", "llama3-8b-kv", 1024, 2048, 4096, "10132", (128, 128, 32, 2),
+               "0x22200001"),
+    "kv8192": ("f16", "", "llama3-8b-kv", 1024, 8192, 4096, "10132", (128, 128, 32, 2),
+               "0x22200001"),
+    "q512": ("f16", "", "llama3-8b-q", 4096, 512, 4096, "10555", (128, 256, 32, 1), "0x22200001"),
+    "gate512": ("f16", "", "llama3-8b-gateup", 14336, 512, 4096, "10555", (128, 256, 32, 1),
+                "0x22200001"),
+    "bigq512": ("f16", "", "llama3-70b-q", 8192, 512, 8192, "10555", (128, 256, 32, 1),
+                "0x22200001"),
+    "biggate512": ("f16", "", "llama3-70b-gateup", 28672, 512, 8192, "10555", (128, 256, 32, 1),
+                   "0x22200001"),
+    "gate128": ("f16", "", "llama3-8b-gateup", 14336, 128, 4096, "10475", (64, 128, 64, 2),
+                "0x01200001"),
 }
+UCP_CELLS = {"fp8-kv512-f8f8": "ff512", "fp8-kv512-bf8bf8": "bb512", "fp8-kv512-f8bf8": "fb512",
+             "h10132-kv2048": "kv2048", "h10132-kv8192": "kv8192", "gate128": "gate128",
+             "pin10555-70b-gateup-512": "biggate512", "pin10555-70b-q-512": "bigq512",
+             "pin10555-8b-q-512": "q512", "pin10614-kv512": "kv512_10614"}
+CCP_CELLS["kv512_10614"] = ("f16", "", "llama3-8b-kv", 1024, 512, 4096, "10614",
+                            (64, 256, 32, 2), "0x22200001")
+
+
+def _ccp_cell(cell, word=None):
+    dt, dtb, shape, M, N, K, pin, (mt0, mt1, du, pgr), w = CCP_CELLS[cell]
+    su, sh, mp = decode_word(word or w)
+    return dict(dtype=dt, dtypeB=dtb, shape=shape, M=M, N=N, K=K, selection="pinned",
+                solution=pin, MT0=mt0, MT1=mt1, DU=du, PGR=pgr, WGM=8, SU=su, shift=sh,
+                mapping=mp)
 
 
 def src_codex_col_parity(sink, kt):
-    """Running session pt/codex-col-parity, read-only: its fresh C/A (column mode vs stagger on)
-    and R/C (K-ring on top of column mode) table, copied from the note (paired block medians)."""
+    """pt/codex-col-parity (read-only, pinned rev): fresh C/A (column mode vs stagger on), R/C and
+    R/A (K-ring) from notes/codex-col-parity.md:262-273.  Noise = the source's SD of N/A block
+    deltas (its qualification statistic), not the median |N/A|.  R/C is referenced to C: its
+    base_us is A x (1 + C/A) (base_ref says so).  Runtime SU/shift/mapping from the launch words."""
     path = "polymorphic-tensile/notes/codex-col-parity.md"
     try:
-        rev = subprocess.run(["git", "rev-parse", "--short=11", "origin/pt/codex-col-parity"],
-                             capture_output=True, text=True, cwd=PT, check=True).stdout.strip()
-        txt = subprocess.run(["git", "show", f"{rev}:{path}"], capture_output=True, text=True,
-                             cwd=PT, check=True).stdout
+        lines = _git_show(CCP_REV, path).splitlines()
     except Exception:
         return
-    lines = txt.splitlines()
+    def num(x):
+        x = x.replace("\u2212", "-").replace("+", "").strip()
+        return float(re.findall(r"-?[\d.]+", x)[0])
     for ln, line in enumerate(lines, 1):
         m = re.match(r"\|(\w+)\|([\d.]+)\|([^|]+)\|([^|]+)\|([^|]+)\|([^|]+)\|([^|]+)\|([^|]+)\|$",
                      line.strip())
         if not m or m.group(1) not in CCP_CELLS:
             continue
         cell = m.group(1)
-        dt, shape, M, N, K, pin, mt, su, sh, mp = CCP_CELLS[cell]
-        def num(x):
-            x = x.replace("\u2212", "-").replace("+", "").strip()
-            return float(re.findall(r"-?[\d.]+", x)[0])
         a_us = float(m.group(2))
-        null_abs = num(m.group(3).split(";")[1])
+        na = [num(x) for x in m.group(3).split(";")]          # signed; median abs; SD
         ca = num(m.group(4))
-        rc = num(m.group(5).split("\u2192")[1])
-        ra = num(m.group(6).split("\u2192")[1].split("[")[0])
-        rc_pred = num(m.group(5).split("\u2192")[0])
+        rc_pred, rc = (num(x) for x in m.group(5).split("\u2192"))
         ra_pred = num(m.group(6).split("\u2192")[0])
-        kc = {"MT0": mt[0], "MT1": mt[1], "DU": mt[2], "SU": su, "shift": sh, "mapping": mp}
-        src = f"origin/pt/codex-col-parity@{rev}:{path}:{ln}"
-        base = dict(dtype=dt, shape=shape, M=M, N=N, K=K, selection="pinned", solution=pin,
-                    noise_pct=null_abs, n="24 blocks" if cell != "gate128" else "40 blocks",
-                    base_us=a_us, coverage="running session (paired block medians)", valid="yes",
-                    source=src, note="origin/pt/codex-col-parity notes/codex-col-parity.md "
-                                     "(read-only; copied values)", **kc)
+        ra = num(m.group(6).split("\u2192")[1].split("[")[0])
+        ra_sd = num(m.group(7))
+        verdict = m.group(8).strip()
+        kc = _ccp_cell(cell)
+        src = f"origin/pt/codex-col-parity@{CCP_REV}:{path}:{ln}"
+        common = dict(n="24 blocks" if cell != "gate128" else "40 blocks",
+                      coverage="paired block medians (copied)", valid="yes", source=src,
+                      noise_kind="source SD of N/A block deltas (qualification statistic)",
+                      note="notes/codex-col-parity.md:262-273 (read-only; copied values); "
+                           "metric = median of mirrored block ratios", **kc)
+        tg = ["running_session=pt/codex-col-parity", f"cell={cell}", f"verdict={verdict}",
+              f"null_median_abs={na[1]}"]
         sink.add(case="column_mode", edit_id="ccp_CA", edit=E_USO2, base_edit="", meas_pct=ca,
-                 tags=["running_session=pt/codex-col-parity", f"cell={cell}"] +
-                 (["null_edit"] if mp == 0 else []), **base)
+                 noise_pct=na[2], base_us=a_us, base_ref="A (incumbent, stagger on)",
+                 tags=tg + (["null_edit"] if kc["mapping"] == 0 else []), **common)
         sink.add(case="codegen_kring", edit_id="ccp_RC", edit="add_node(KRing)", base_edit=E_USO2,
-                 meas_pct=rc, tags=["running_session=pt/codex-col-parity", f"cell={cell}",
-                                    f"frozen_pred={rc_pred}"], **base)
+                 meas_pct=rc, noise_pct=na[2], base_us=round(a_us * (1 + ca / 100.0), 4),
+                 base_ref="C = A x (1 + C/A) (column mode)", exclude="",
+                 tags=tg + [f"frozen_pred={rc_pred}"], **common)
         sink.add(case="codegen_kring", edit_id="ccp_RA", edit=f"{E_USO2};add_node(KRing)",
-                 base_edit="", meas_pct=ra, tags=["running_session=pt/codex-col-parity",
-                                                  f"cell={cell}", f"frozen_pred={ra_pred}"],
-                 **base)
+                 base_edit="", meas_pct=ra, noise_pct=ra_sd, base_us=a_us,
+                 base_ref="A (incumbent, stagger on)", tags=tg + [f"frozen_pred={ra_pred}"],
+                 **dict(common, noise_kind="source R/A block SD"))
+
+
+def src_codex_col_band(sink, kt):
+    """pt/codex-col-parity band cap F/A (read-only, pinned rev): F = uso=2 (mapping 0) with the
+    StaggerU band capped at b = min(8, Y) (graph/edits/codex-col-parity-band.json)."""
+    path = "polymorphic-tensile/graph/edits/codex-col-parity-band.json"
+    try:
+        d = json.loads(_git_show(CCP_REV, path))
+    except Exception:
+        return
+    for j, m in enumerate(d["measurements"]):
+        cell = m["cell"]
+        kc = _ccp_cell(cell)
+        b = int(m["b"])
+        sink.add(case="column_mode", edit_id="ccp_band_FA",
+                 edit=f"{E_USO2};set(StaggerU={b})", base_edit="",
+                 meas_pct=round(float(m["measured_delta_pct"]), 4),
+                 noise_pct=round(float(m["paired_sd_pp"]), 4),
+                 noise_kind="source paired SD of block deltas (pp)", n=f"{m['blocks']} blocks",
+                 coverage="paired module replay", valid="yes", base_ref="A (incumbent uso=0)",
+                 tags=["running_session=pt/codex-col-parity", f"cell={cell}",
+                       f"verdict={m['verdict']}", f"band_b={b}", f"D={m['D']}",
+                       f"frozen_pred={round(float(m['predicted_delta_pct']), 4)}",
+                       f"noise_floor_pp={m['noise_floor_pp']}"],
+                 source=f"origin/pt/codex-col-parity@{CCP_REV}:{path}#measurements[{j}] "
+                        f"({m['evidence']})",
+                 note="F/A, median of mirrored block latency ratios; prediction frozen at "
+                      f"{d['prediction']['commit']} ({d['prediction']['source']})", **kc)
+
+
+def src_uso_col_parity(sink, kt):
+    """pt/uso-col-parity (DONE, read-only): in-process COL/OFF, E1/OFF, ON/OFF on ten pins, with
+    the launch words of every arm (data/uso_col_parity_inproc_summary_gfx1201.csv).  E1 keeps the
+    count of K starts: SU drops to the word's value (8 on the fp8 pins, 2 on 10555/10614); on
+    10132/10475 the E1 word equals the COL word, so E1/OFF is a replicate of COL/OFF (ledgered)."""
+    path = "polymorphic-tensile/data/uso_col_parity_inproc_summary_gfx1201.csv"
+    try:
+        rows = list(csv.DictReader(_git_show(UCP_REV, path).splitlines()))
+    except Exception:
+        return
+    for i, r in enumerate(rows):
+        cell = UCP_CELLS[r["cell"]]
+        kc = _ccp_cell(cell, r["word_off"])
+        su_e1, sh_e1, mp_e1 = decode_word(r["word_e1"])
+        su_c, sh_c, mp_c = decode_word(r["word_col"])
+        src = f"origin/pt/uso-col-parity@{UCP_REV}:{path}:{i + 2}"
+        common = dict(noise_pct=float(r["tol_pct"]), base_us=float(r["off_us"]),
+                      base_ref="OFF (incumbent, uso=0)", valid="yes", source=src,
+                      noise_kind="measured in-process A/A floor (max of in-run, repeat, cross)",
+                      coverage=f"{r['runs_col']} in-process runs",
+                      note="notes/uso-col-parity.md (read-only)", **kc)
+        tg = ["running_session=pt/uso-col-parity", f"cell={r['cell']}", f"class={r['cls']}",
+              f"words={r['word_off']}/{r['word_col']}/{r['word_e1']}"]
+        sink.add(case="column_mode", edit_id="ucp_COL", edit=E_USO2, base_edit="",
+                 meas_pct=float(r["col_vs_off_pct"]), n=r["runs_col"],
+                 tags=tg + [f"reps={r['col_vs_off_reps']}"] +
+                 (["null_edit"] if kc["mapping"] == 0 else []), **common)
+        if (su_e1, sh_e1, mp_e1) == (su_c, sh_c, mp_c):
+            sink.add(case="col_keep_start", edit_id="ucp_E1_identity", edit=E_USO2,
+                     base_edit="", meas_pct=float(r["e1_vs_off_pct"]), n=r["runs_e1"],
+                     exclude="replicate of the COL arm: identical launch word (E1 did not fire)",
+                     tags=tg + [f"reps={r['e1_vs_off_reps']}",
+                                f"pred={r['pred_e1_vs_off']}",
+                                f"verdict={r['verdict_e1_vs_off']}"], **common)
+        else:
+            sink.add(case="col_keep_start", edit_id="ucp_E1",
+                     edit=f"{E_USO2};set(StaggerU={su_e1})", base_edit="",
+                     meas_pct=float(r["e1_vs_off_pct"]), n=r["runs_e1"],
+                     tags=tg + [f"reps={r['e1_vs_off_reps']}",
+                                f"pred={r['pred_e1_vs_off']}",
+                                f"verdict={r['verdict_e1_vs_off']}",
+                                f"e1_vs_col={r['e1_vs_col_pct']}",
+                                f"verdict_e1_vs_col={r['verdict_e1_vs_col']}"], **common)
+        sink.add(case="su_removal", edit_id="ucp_ON", edit=E_USO1, base_edit="",
+                 meas_pct=float(r["on_vs_off_pct"]), n=r["runs_col"], tags=tg, **common)
+
+
+LEGACY_REV = "a5dd3377f7b"   # positional mids m0001.. used by the reviews of a5dd3377f7b/a5287ab0774
+
+
+def legacy_mids(rows):
+    """mid_a5dd3377f7b: the positional id the same measurement had at LEGACY_REV (matched on
+    edit_id, arch, problem, pin and the copied delta), so review citations (m0445 ...) resolve."""
+    try:
+        old = list(csv.DictReader(_git_show(LEGACY_REV,
+                                            "polymorphic-tensile/graph/measurements.csv")
+                                  .splitlines()))
+    except Exception:
+        return
+    def key(r):
+        try:
+            d = round(float(r["meas_pct"]), 3)
+        except (TypeError, ValueError):
+            d = r["meas_pct"]
+        return (r["edit_id"], r["arch"], str(r["M"]), str(r["N"]), str(r["K"]),
+                str(r["solution"]), d)
+    pool = collections.defaultdict(list)
+    for r in old:
+        pool[key(r)].append(r["mid"])
+    for r in rows:
+        ids = pool.get(key(r))
+        if ids:
+            r["mid_a5dd3377f7b"] = ids.pop(0)
 
 
 def main():
@@ -897,6 +1236,7 @@ def main():
     src_uso_col(sink, kt)
     src_optb(sink, kt)
     src_remap_r1(sink, kt)
+    src_remap_costs(sink, kt)
     src_remap_blocks(sink, kt, "data/codex_remap_r2_gfx1201.csv", ("off", "panel", "pitch"), "r2",
                      "notes/codex-remap-r2.md (pitch/panel round; block-median reduction)")
     src_remap_blocks(sink, kt, "data/codex_remap_strip_gfx1201.csv", ("off", "panel", "strip"),
@@ -911,7 +1251,11 @@ def main():
     src_graph_edit_v2(sink, kt)
     if not a.no_running:
         src_codex_col_parity(sink, kt)
+        src_codex_col_band(sink, kt)
+        src_uso_col_parity(sink, kt)
     enrich(sink.rows)
+    fill_noise_kind(sink.rows)
+    legacy_mids(sink.rows)
     with open(a.out, "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=OUT_COLS)
         w.writeheader()

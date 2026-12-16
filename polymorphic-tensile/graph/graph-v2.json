@@ -1,5 +1,6 @@
 {
- "schema": "polymorphic-tensile/graph-v2/1",
+ "schema": "polymorphic-tensile/graph-v2/2",
+ "schema_doc": "graph/schema-v2.md",
  "generated_by": "tools/graph_core.py build",
  "overlay_of": {
   "path": "graph/param-graph.json",
@@ -21,7 +22,8 @@
     "bf16": 194.7,
     "fp8": 389.3,
     "bf8": 389.3,
-    "f32": 48.7
+    "f32": 48.7,
+    "i8": 389.3
    },
    "dram_gbs": 640.0,
    "bus_bits": 256,
@@ -41,7 +43,9 @@
     "bf16": 1307.4,
     "fp8": 2614.9,
     "bf8": 2614.9,
-    "f32": 163.4
+    "f32": 163.4,
+    "f64": 81.7,
+    "i8": 2614.9
    },
    "dram_gbs": 5300.0,
    "bus_bits": 8192,
@@ -65,7 +69,9 @@
     "bf16": 2516.6,
     "fp8": 5033.2,
     "bf8": 5033.2,
-    "f32": 157.3
+    "f32": 157.3,
+    "f64": 78.6,
+    "i8": 5033.2
    },
    "dram_gbs": 8000.0,
    "bus_bits": 8192,
@@ -178,6 +184,7 @@
   "node:gate_clause": 5,
   "node:mechanism": 25,
   "node:regime": 14,
+  "node:external": 12,
   "edge:clamp": 5,
   "edge:gate": 5,
   "edge:derivation": 24,
@@ -203,7 +210,8 @@
     "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Naming.py:81-91 (internal args)",
     "projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:1716-1721 (USO clamp)"
    ],
-   "in_v1": true
+   "in_v1": true,
+   "label": "StaggerU"
   },
   {
    "id": "StaggerUMapping",
@@ -220,7 +228,8 @@
    "at": [
     "projects/hipblaslt/tensilelite/tensilelite/KernelWriterAssembly.py:8525-8555"
    ],
-   "in_v1": true
+   "in_v1": true,
+   "label": "StaggerUMapping"
   },
   {
    "id": "strideShift",
@@ -230,7 +239,8 @@
    "at": [
     "projects/hipblaslt/tensilelite/tensilelite/SolutionStructs/Solution.py:5546-5548"
    ],
-   "in_v1": false
+   "in_v1": false,
+   "label": "strideShift"
   },
   {
    "id": "GlobalSplitU",
@@ -240,7 +250,8 @@
    "at": [
     "notes/uso-column-mode.md section 5 (byte-identical .co for GSU 1->g)"
    ],
-   "in_v1": true
+   "in_v1": true,
+   "label": "GlobalSplitU"
   },
   {
    "id": "GlobalSplitUCoalesced",
@@ -250,7 +261,8 @@
    "at": [
     "notes/graph-delta.md section 5"
    ],
-   "in_v1": true
+   "in_v1": true,
+   "label": "GlobalSplitUCoalesced"
   },
   {
    "id": "SU_eff",
@@ -260,7 +272,8 @@
     "projects/hipblaslt/tensilelite/tensilelite/KernelWriterAssembly.py:8498-8522",
     "tools/staggeru_effective.py"
    ],
-   "in_v1": false
+   "in_v1": false,
+   "label": "SU_eff"
   },
   {
    "id": "USO",
@@ -277,7 +290,8 @@
     "notes/uniform-summation-order.md",
     "notes/uso-column-mode.md"
    ],
-   "in_v1": false
+   "in_v1": false,
+   "label": "USO"
   },
   {
    "id": "StripA",
@@ -289,7 +303,8 @@
    "requires": [
     "PREPACKED_WEIGHTS"
    ],
-   "in_v1": false
+   "in_v1": false,
+   "label": "StripA"
   },
   {
    "id": "PanelPitchA",
@@ -301,7 +316,8 @@
    "requires": [
     "PREPACKED_WEIGHTS"
    ],
-   "in_v1": false
+   "in_v1": false,
+   "label": "PanelPitchA"
   },
   {
    "id": "PanelPitchB",
@@ -311,7 +327,8 @@
     "notes/codex-remap-r2.md"
    ],
    "status": "falsified (gate128 slower)",
-   "in_v1": false
+   "in_v1": false,
+   "label": "PanelPitchB"
   },
   {
    "id": "SummationSplit",
@@ -321,7 +338,8 @@
     "notes/graph-delta.md section 5",
     "notes/uso-column-mode.md section 5"
    ],
-   "in_v1": false
+   "in_v1": false,
+   "label": "SummationSplit"
   },
   {
    "id": "StreamK",
@@ -330,7 +348,8 @@
     "notes/feature-enable.md section 2.2",
     "graph/streamk-graph-edit.json"
    ],
-   "in_v1": true
+   "in_v1": true,
+   "label": "StreamK"
   },
   {
    "id": "WorkQueueStealing",
@@ -339,7 +358,8 @@
     "notes/codex-ws.md",
     "notes/streamk-graph-edit.md"
    ],
-   "in_v1": true
+   "in_v1": true,
+   "label": "WorkQueueStealing"
   },
   {
    "id": "KRing",
@@ -348,7 +368,8 @@
    "at": [
     "origin/pt/codex-col-parity:polymorphic-tensile/notes/codex-col-parity.md"
    ],
-   "in_v1": false
+   "in_v1": false,
+   "label": "KRing"
   },
   {
    "id": "KernelSubstitution",
@@ -358,37 +379,43 @@
     "notes/su0-retune.md Task 3",
     "notes/graph-edit-procedure.md V2"
    ],
-   "in_v1": false
+   "in_v1": false,
+   "label": "KernelSubstitution"
   },
   {
    "id": "PREPACKED_WEIGHTS",
    "kind": "contract",
    "meaning": "the caller stores A (weights) in the edited layout once; per-call packing is rejected (codex-remap-r2: +150..+185%)",
-   "in_v1": false
+   "in_v1": false,
+   "label": "PREPACKED_WEIGHTS"
   },
   {
    "id": "WORKSPACE",
    "kind": "contract",
    "meaning": "caller-provided workspace for partials",
-   "in_v1": false
+   "in_v1": false,
+   "label": "WORKSPACE"
   },
   {
    "id": "ROW_UNIFORM",
    "kind": "correctness",
    "meaning": "row-wise USO equivalence",
-   "in_v1": false
+   "in_v1": false,
+   "label": "ROW_UNIFORM"
   },
   {
    "id": "COL_UNIFORM",
    "kind": "correctness",
    "meaning": "column-wise USO equivalence (PyTorch nn.Linear: per token)",
-   "in_v1": false
+   "in_v1": false,
+   "label": "COL_UNIFORM"
   },
   {
    "id": "RUN_TO_RUN",
    "kind": "correctness",
    "meaning": "bitwise run-to-run determinism",
-   "in_v1": false
+   "in_v1": false,
+   "label": "RUN_TO_RUN"
   },
   {
    "id": "GATE_ATOMIC_GSU",
@@ -397,7 +424,8 @@
     "projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:7026 (uniformSummationOrderSupported), projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:7395 (checkUniformSummationOrder)"
    ],
    "predicate": "GlobalAccumulation in {0,1} (atomic) and GSU>1",
-   "in_v1": false
+   "in_v1": false,
+   "label": "GATE_ATOMIC_GSU"
   },
   {
    "id": "GATE_STREAMK",
@@ -406,25 +434,29 @@
     "projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:7026 (uniformSummationOrderSupported), projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:7395 (checkUniformSummationOrder)"
    ],
    "predicate": "StreamKAtomic or Stream-K splits",
-   "in_v1": false
+   "in_v1": false,
+   "label": "GATE_STREAMK"
   },
   {
    "id": "GATE_PACKED_INDEX",
    "kind": "gate_clause",
    "predicate": "packed free/summation index",
-   "in_v1": false
+   "in_v1": false,
+   "label": "GATE_PACKED_INDEX"
   },
   {
    "id": "GATE_MX",
    "kind": "gate_clause",
    "predicate": "MX scaled types",
-   "in_v1": false
+   "in_v1": false,
+   "label": "GATE_MX"
   },
   {
    "id": "GATE_HANDWRITTEN",
    "kind": "gate_clause",
    "predicate": "handwritten kernels",
-   "in_v1": false
+   "in_v1": false,
+   "label": "GATE_HANDWRITTEN"
   },
   {
    "id": "K_START_SPREAD",
@@ -435,134 +467,155 @@
     "graph/graph-delta.json mechanism",
     "notes/graph-delta.md section 2"
    ],
-   "in_v1": false
+   "in_v1": false,
+   "label": "K_START_SPREAD"
   },
   {
    "id": "TILE_PHASE_SPREAD",
    "kind": "mechanism",
    "symbol": "S_p",
    "expr": "PanelPitchA: distinct per-tile channel phases = min(C, tiles0, P/pitch)",
-   "in_v1": false
+   "in_v1": false,
+   "label": "TILE_PHASE_SPREAD"
   },
   {
    "id": "ROW_PHASE_DIVERSITY",
    "kind": "mechanism",
    "symbol": "R",
    "expr": "R = min(C, P / max(granule, gcd(K*bpe, P))), P = C*granule",
-   "in_v1": false
+   "in_v1": false,
+   "label": "ROW_PHASE_DIVERSITY"
   },
   {
    "id": "ROW_CHUNK_SPAN",
    "kind": "mechanism",
    "symbol": "G",
    "expr": "natural: ceil(DU*bpe/granule); StripA: ceil(MT0*DU*bpe/granule)",
-   "in_v1": false
+   "in_v1": false,
+   "label": "ROW_CHUNK_SPAN"
   },
   {
    "id": "CHANNEL_DIVERSITY",
    "kind": "mechanism",
    "symbol": "D_g",
    "expr": "D_g = min(C, S * S_p * R * G)  (StripA: C)",
-   "in_v1": false
+   "in_v1": false,
+   "label": "CHANNEL_DIVERSITY"
   },
   {
    "id": "WG_CHANNEL_SPAN",
    "kind": "mechanism",
    "symbol": "D_l",
    "expr": "D_l = min(C, R * G)",
-   "in_v1": false
+   "in_v1": false,
+   "label": "WG_CHANNEL_SPAN"
   },
   {
    "id": "PHASE_LOCK",
    "kind": "mechanism",
    "symbol": "sigma",
    "expr": "sigma = I0/(I0 + iters_per_wg)",
-   "in_v1": false
+   "in_v1": false,
+   "label": "PHASE_LOCK"
   },
   {
    "id": "MEMORY_BOUNDNESS",
    "kind": "mechanism",
    "symbol": "phi",
    "expr": "phi = rho^2/(rho^2+rho0^2)",
-   "in_v1": false
+   "in_v1": false,
+   "label": "MEMORY_BOUNDNESS"
   },
   {
    "id": "CHANNEL_CAMPING",
    "kind": "mechanism",
    "expr": "dlnT = ln(smax(r*(1 + kappa_camp*sigma*h(D_g)), 1)/smax(r, 1)), r = rho/rho0, h(D)=(C/D-1)/(C-1), smax = 4-norm",
-   "in_v1": false
+   "in_v1": false,
+   "label": "CHANNEL_CAMPING"
   },
   {
    "id": "WG_SPAN_PENALTY",
    "kind": "mechanism",
    "expr": "dlnT = ln(smax(r*(1 + kappa_local*h(D_l)), 1)/smax(r, 1))",
-   "in_v1": false
+   "in_v1": false,
+   "label": "WG_SPAN_PENALTY"
   },
   {
    "id": "REDUCTION_TRAFFIC",
    "kind": "mechanism",
    "expr": "bytes = 2*g*M*N*acc_bpe; dlnT = ln(1 + reduce_eff*bytes/BW/T_base)",
-   "in_v1": false
+   "in_v1": false,
+   "label": "REDUCTION_TRAFFIC"
   },
   {
    "id": "EXTRA_LAUNCH",
    "kind": "mechanism",
    "expr": "dlnT = ln(1 + launch_us/T_base)",
-   "in_v1": false
+   "in_v1": false,
+   "label": "EXTRA_LAUNCH"
   },
   {
    "id": "SPLIT_OVERHEAD",
    "kind": "mechanism",
    "expr": "dlnT = ln(1 + split_wg_cost*(g-1))",
-   "in_v1": false
+   "in_v1": false,
+   "label": "SPLIT_OVERHEAD"
   },
   {
    "id": "PACKING_COST",
    "kind": "mechanism",
    "expr": "per-call repack: 2*|A|/BW per call (rejected)",
-   "in_v1": false
+   "in_v1": false,
+   "label": "PACKING_COST"
   },
   {
    "id": "TAIL_WAVE_FILL",
    "kind": "mechanism",
    "expr": "Stream-K critical path ceil(T*I/G) vs dp_waves*ceil(I/gsu) (feature_enable.py:578)",
-   "in_v1": false
+   "in_v1": false,
+   "label": "TAIL_WAVE_FILL"
   },
   {
    "id": "PARTIAL_TILE_FIXUP",
    "kind": "mechanism",
    "expr": "c_fix = 2*MT0*MT1*ws_bpe/((MT0+MT1)*DU*bpe) per split tile",
-   "in_v1": false
+   "in_v1": false,
+   "label": "PARTIAL_TILE_FIXUP"
   },
   {
    "id": "BW_SATURATION",
    "kind": "mechanism",
    "expr": "floor: t_work_edit >= traffic_edit / BW_tier; tier = smallest of L2 (per XCD), MALL, DRAM holding the A+B working set; traffic = tile panel bytes (L2/MALL) or compulsory bytes (DRAM)",
-   "in_v1": false
+   "in_v1": false,
+   "label": "BW_SATURATION"
   },
   {
    "id": "KERNEL_FIXED_LATENCY",
    "kind": "mechanism",
    "expr": "t_work = T_base - t_fixed_us: only the work part scales with the critical path",
-   "in_v1": false
+   "in_v1": false,
+   "label": "KERNEL_FIXED_LATENCY"
   },
   {
    "id": "SK_SETUP_COST",
    "kind": "mechanism",
    "expr": "dT = sk_fixed_us per launch",
-   "in_v1": false
+   "in_v1": false,
+   "label": "SK_SETUP_COST"
   },
   {
    "id": "QUEUE_ATOMIC",
    "kind": "mechanism",
    "expr": "ws_atomic per launch",
-   "in_v1": false
+   "in_v1": false,
+   "label": "QUEUE_ATOMIC"
   },
   {
    "id": "STEAL_BOUND",
    "kind": "mechanism",
    "expr": "|gain| <= 1/ceil(T/G) (notes/streamk-graph-edit.md 5)",
-   "in_v1": false
+   "in_v1": false,
+   "label": "STEAL_BOUND"
   },
   {
    "id": "POW2_K_ALIAS",
@@ -573,109 +626,260 @@
     "notes/su0-retune.md E3a",
     "notes/graph-edit-procedure.md V1b"
    ],
-   "in_v1": false
+   "in_v1": false,
+   "label": "POW2_K_ALIAS"
   },
   {
    "id": "SHARED_OPERAND_REUSE",
    "kind": "mechanism",
    "empirical": true,
    "expr": "spread delays reuse of the operand shared along the driver axis (unpriced)",
-   "in_v1": false
+   "in_v1": false,
+   "label": "SHARED_OPERAND_REUSE"
   },
   {
    "id": "SCALAR_LOOP_OVERHEAD",
    "kind": "mechanism",
    "expr": "scalar instructions per mainloop iteration",
-   "in_v1": false
+   "in_v1": false,
+   "label": "SCALAR_LOOP_OVERHEAD"
   },
   {
    "id": "TIME",
    "kind": "mechanism",
    "expr": "ln T = ln T_base + sum of mechanism contributions",
-   "in_v1": false
+   "in_v1": false,
+   "label": "TIME"
   },
   {
    "id": "tokens",
    "kind": "regime",
    "expr": "N (free1) in the bench convention M=N_out, N=tokens",
-   "in_v1": false
+   "in_v1": false,
+   "label": "tokens"
   },
   {
    "id": "N_out",
    "kind": "regime",
    "expr": "M (free0)",
-   "in_v1": false
+   "in_v1": false,
+   "label": "N_out"
   },
   {
    "id": "Ksize",
    "kind": "regime",
    "expr": "K (summation)",
-   "in_v1": false
+   "in_v1": false,
+   "label": "Ksize"
   },
   {
    "id": "dtype_bpe",
    "kind": "regime",
-   "in_v1": false
+   "in_v1": false,
+   "label": "dtype_bpe"
   },
   {
    "id": "arch",
    "kind": "regime",
-   "in_v1": false
+   "in_v1": false,
+   "label": "arch"
   },
   {
    "id": "cu_count",
    "kind": "regime",
    "arch_param": true,
-   "in_v1": false
+   "in_v1": false,
+   "label": "cu_count"
   },
   {
    "id": "channels",
    "kind": "regime",
    "arch_param": true,
-   "in_v1": false
+   "in_v1": false,
+   "label": "channels"
   },
   {
    "id": "granule",
    "kind": "regime",
    "arch_param": true,
    "hypothesis": true,
-   "in_v1": false
+   "in_v1": false,
+   "label": "granule"
   },
   {
    "id": "mall_bytes",
    "kind": "regime",
    "arch_param": true,
-   "in_v1": false
+   "in_v1": false,
+   "label": "mall_bytes"
   },
   {
    "id": "rho",
    "kind": "regime",
    "expr": "T_mem/T_comp from public peak FLOPs and DRAM BW",
-   "in_v1": false
+   "in_v1": false,
+   "label": "rho"
   },
   {
    "id": "occupancy",
    "kind": "regime",
    "expr": "workgroups / CUs",
-   "in_v1": false
+   "in_v1": false,
+   "label": "occupancy"
   },
   {
    "id": "iters_per_wg",
    "kind": "regime",
    "expr": "ceil(K/DU)/GSU",
-   "in_v1": false
+   "in_v1": false,
+   "label": "iters_per_wg"
   },
   {
    "id": "tiles0",
    "kind": "regime",
    "expr": "ceil(M/MT0)",
-   "in_v1": false
+   "in_v1": false,
+   "label": "tiles0"
   },
   {
    "id": "tiles1",
    "kind": "regime",
    "expr": "ceil(N/MT1)",
-   "in_v1": false
+   "in_v1": false,
+   "label": "tiles1"
+  },
+  {
+   "id": "(policy-only)",
+   "kind": "external",
+   "label": "(policy-only)",
+   "in_v1": false,
+   "declared_by": "build: endpoint of folded/policy edges, not a v1 node",
+   "referenced_by": [
+    "sk:recovered_policy_edges:0",
+    "sk:recovered_policy_edges:1",
+    "sk:recovered_policy_edges:18",
+    "sk:recovered_policy_edges:19",
+    "sk:recovered_policy_edges:20",
+    "sk:recovered_policy_edges:21",
+    "sk:recovered_policy_edges:23",
+    "sk:recovered_policy_edges:52",
+    "sk:recovered_policy_edges:55",
+    "sk:recovered_policy_edges:56",
+    "sk:recovered_policy_edges:57",
+    "sk:recovered_policy_edges:68",
+    "sk:recovered_policy_edges:89"
+   ]
+  },
+  {
+   "id": "EnableMatrixInstruction",
+   "kind": "external",
+   "label": "EnableMatrixInstruction",
+   "in_v1": false,
+   "declared_by": "build: endpoint of folded/policy edges, not a v1 node",
+   "referenced_by": [
+    "sk:recovered_policy_edges:58"
+   ]
+  },
+  {
+   "id": "GlobalReadVectorWidth",
+   "kind": "external",
+   "label": "GlobalReadVectorWidth",
+   "in_v1": false,
+   "declared_by": "build: endpoint of folded/policy edges, not a v1 node",
+   "referenced_by": [
+    "gd:9:GlobalReadVectorWidth->K_START_SPREAD"
+   ]
+  },
+  {
+   "id": "InternalArgsSupport.arrivalFixup",
+   "kind": "external",
+   "label": "InternalArgsSupport.arrivalFixup",
+   "in_v1": false,
+   "declared_by": "build: endpoint of folded/policy edges, not a v1 node",
+   "referenced_by": [
+    "sk:dispatch_edges:6"
+   ]
+  },
+  {
+   "id": "LDS / occupancy parameters (LdsPadA/B, 1LDSBuffer, ...)",
+   "kind": "external",
+   "label": "LDS / occupancy parameters (LdsPadA/B, 1LDSBuffer, ...)",
+   "in_v1": false,
+   "declared_by": "build: endpoint of folded/policy edges, not a v1 node",
+   "referenced_by": [
+    "gd:11:LDS / occupancy parameters (LdsPadA/B, 1LDSBuffer, ...)->K_START_SPREAD"
+   ]
+  },
+  {
+   "id": "LogicRow.PerfMetric",
+   "kind": "external",
+   "label": "LogicRow.PerfMetric",
+   "in_v1": false,
+   "declared_by": "build: endpoint of folded/policy edges, not a v1 node",
+   "referenced_by": [
+    "sk:dispatch_edges:0"
+   ]
+  },
+  {
+   "id": "NonTemporal* / cache hints",
+   "kind": "external",
+   "label": "NonTemporal* / cache hints",
+   "in_v1": false,
+   "declared_by": "build: endpoint of folded/policy edges, not a v1 node",
+   "referenced_by": [
+    "gd:10:NonTemporal* / cache hints->K_START_SPREAD"
+   ]
+  },
+  {
+   "id": "api.streamKTileSchedulingMode",
+   "kind": "external",
+   "label": "api.streamKTileSchedulingMode",
+   "in_v1": false,
+   "declared_by": "build: endpoint of folded/policy edges, not a v1 node",
+   "referenced_by": [
+    "sk:dispatch_edges:2"
+   ]
+  },
+  {
+   "id": "archCaps.NumXCD",
+   "kind": "external",
+   "label": "archCaps.NumXCD",
+   "in_v1": false,
+   "declared_by": "build: endpoint of folded/policy edges, not a v1 node",
+   "referenced_by": [
+    "sk:dispatch_edges:4"
+   ]
+  },
+  {
+   "id": "asmCaps.HasSAtomic",
+   "kind": "external",
+   "label": "asmCaps.HasSAtomic",
+   "in_v1": false,
+   "declared_by": "build: endpoint of folded/policy edges, not a v1 node",
+   "referenced_by": [
+    "sk:dispatch_edges:5"
+   ]
+  },
+  {
+   "id": "device.NUM_XCD",
+   "kind": "external",
+   "label": "device.NUM_XCD",
+   "in_v1": false,
+   "declared_by": "build: endpoint of folded/policy edges, not a v1 node",
+   "referenced_by": [
+    "sk:dispatch_edges:3"
+   ]
+  },
+  {
+   "id": "origami.select_hybrid_mode",
+   "kind": "external",
+   "label": "origami.select_hybrid_mode",
+   "in_v1": false,
+   "declared_by": "build: endpoint of folded/policy edges, not a v1 node",
+   "referenced_by": [
+    "sk:dispatch_edges:1",
+    "sk:dispatch_edges:2"
+   ]
   }
  ],
  "edges": [
@@ -785,10 +989,12 @@
      "atomic"
     ]
    },
+   "status": "conservative",
+   "note": "conservative exclusion: the real rule is the launch-predicate function uniformSummationOrderLaunchObstacle (split, grid, reduction, resolved GA); this clause is not a proof that such inputs violate uniformity",
    "provenance": [
     {
      "type": "code",
-     "at": "projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:7026 (uniformSummationOrderSupported), projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:7395 (checkUniformSummationOrder)"
+     "at": "projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:7026 (uniformSummationOrderSupported), projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:7142-7389 (uniformSummationOrderLaunchObstacle), projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:7395 (checkUniformSummationOrder)"
     }
    ]
   },
@@ -800,10 +1006,12 @@
    "refuse_if": {
     "TPS": "SK"
    },
+   "status": "conservative",
+   "note": "conservative exclusion: the real rule is the launch-predicate function uniformSummationOrderLaunchObstacle (split, grid, reduction, resolved GA); this clause is not a proof that such inputs violate uniformity",
    "provenance": [
     {
      "type": "code",
-     "at": "projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:7026 (uniformSummationOrderSupported), projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:7395 (checkUniformSummationOrder)"
+     "at": "projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:7026 (uniformSummationOrderSupported), projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:7142-7389 (uniformSummationOrderLaunchObstacle), projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:7395 (checkUniformSummationOrder)"
     }
    ]
   },
@@ -815,10 +1023,12 @@
    "refuse_if": {
     "packed_index": true
    },
+   "status": "conservative",
+   "note": "conservative exclusion: the real rule is the launch-predicate function uniformSummationOrderLaunchObstacle (split, grid, reduction, resolved GA); this clause is not a proof that such inputs violate uniformity",
    "provenance": [
     {
      "type": "code",
-     "at": "projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:7026 (uniformSummationOrderSupported), projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:7395 (checkUniformSummationOrder)"
+     "at": "projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:7026 (uniformSummationOrderSupported), projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:7142-7389 (uniformSummationOrderLaunchObstacle), projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:7395 (checkUniformSummationOrder)"
     }
    ]
   },
@@ -830,10 +1040,12 @@
    "refuse_if": {
     "mx": true
    },
+   "status": "conservative",
+   "note": "conservative exclusion: the real rule is the launch-predicate function uniformSummationOrderLaunchObstacle (split, grid, reduction, resolved GA); this clause is not a proof that such inputs violate uniformity",
    "provenance": [
     {
      "type": "code",
-     "at": "projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:7026 (uniformSummationOrderSupported), projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:7395 (checkUniformSummationOrder)"
+     "at": "projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:7026 (uniformSummationOrderSupported), projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:7142-7389 (uniformSummationOrderLaunchObstacle), projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:7395 (checkUniformSummationOrder)"
     }
    ]
   },
@@ -845,10 +1057,12 @@
    "refuse_if": {
     "handwritten": true
    },
+   "status": "conservative",
+   "note": "conservative exclusion: the real rule is the launch-predicate function uniformSummationOrderLaunchObstacle (split, grid, reduction, resolved GA); this clause is not a proof that such inputs violate uniformity",
    "provenance": [
     {
      "type": "code",
-     "at": "projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:7026 (uniformSummationOrderSupported), projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:7395 (checkUniformSummationOrder)"
+     "at": "projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:7026 (uniformSummationOrderSupported), projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:7142-7389 (uniformSummationOrderLaunchObstacle), projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:7395 (checkUniformSummationOrder)"
     }
    ]
   },
@@ -1147,7 +1361,9 @@
    "magnitude": {
     "form": "S = min(SU_eff, tiles_along(mapping))"
    },
-   "regime": {},
+   "regime": {
+    "unconditional": true
+   },
    "provenance": [
     {
      "type": "derivation",
@@ -1201,7 +1417,10 @@
      "at": "public roofline"
     }
    ],
-   "confidence": "medium"
+   "confidence": "medium",
+   "regime": {
+    "unconditional": true
+   }
   },
   {
    "id": "perf:PHASE_LOCK->CHANNEL_CAMPING",
@@ -1221,7 +1440,10 @@
      "at": "data/uso_r2_cells_gfx1201.csv (K trend at fixed kernel)"
     }
    ],
-   "confidence": "low"
+   "confidence": "low",
+   "regime": {
+    "unconditional": true
+   }
   },
   {
    "id": "perf:CHANNEL_CAMPING->TIME",
@@ -1241,7 +1463,10 @@
      "at": "graph/measurements.csv (calibrated)"
     }
    ],
-   "confidence": "medium"
+   "confidence": "medium",
+   "regime": {
+    "unconditional": true
+   }
   },
   {
    "id": "perf:WG_CHANNEL_SPAN->WG_SPAN_PENALTY",
@@ -1252,7 +1477,16 @@
    "magnitude": {
     "form": "h(D_l)"
    },
-   "confidence": "low"
+   "confidence": "low",
+   "regime": {
+    "unconditional": true
+   },
+   "provenance": [
+    {
+     "type": "derivation",
+     "at": "tools/graph_core.py (graph-core model; see notes/graph-core.md)"
+    }
+   ]
   },
   {
    "id": "perf:WG_SPAN_PENALTY->TIME",
@@ -1272,7 +1506,10 @@
      "at": "layout edits only (codex-remap)"
     }
    ],
-   "confidence": "low"
+   "confidence": "low",
+   "regime": {
+    "unconditional": true
+   }
   },
   {
    "id": "perf:SummationSplit->REDUCTION_TRAFFIC",
@@ -1292,7 +1529,10 @@
      "at": "bench/gfx1201/results/uso_col_optb_bytes_gfx1201.csv (workspace)"
     }
    ],
-   "confidence": "medium"
+   "confidence": "medium",
+   "regime": {
+    "unconditional": true
+   }
   },
   {
    "id": "perf:SummationSplit->EXTRA_LAUNCH",
@@ -1306,7 +1546,16 @@
      "launch_us"
     ]
    },
-   "confidence": "medium"
+   "confidence": "medium",
+   "regime": {
+    "unconditional": true
+   },
+   "provenance": [
+    {
+     "type": "derivation",
+     "at": "tools/graph_core.py (graph-core model; see notes/graph-core.md)"
+    }
+   ]
   },
   {
    "id": "perf:SummationSplit->SPLIT_OVERHEAD",
@@ -1320,28 +1569,76 @@
      "split_wg_cost"
     ]
    },
-   "confidence": "low"
+   "confidence": "low",
+   "regime": {
+    "unconditional": true
+   },
+   "provenance": [
+    {
+     "type": "derivation",
+     "at": "tools/graph_core.py (graph-core model; see notes/graph-core.md)"
+    }
+   ]
   },
   {
    "id": "perf:REDUCTION_TRAFFIC->TIME",
    "src": "REDUCTION_TRAFFIC",
    "dst": "TIME",
    "kind": "perf",
-   "sign": "+"
+   "sign": "+",
+   "regime": {
+    "unconditional": true
+   },
+   "magnitude": {
+    "form": "unpriced"
+   },
+   "provenance": [
+    {
+     "type": "derivation",
+     "at": "tools/graph_core.py (graph-core model; see notes/graph-core.md)"
+    }
+   ],
+   "confidence": "unrated"
   },
   {
    "id": "perf:EXTRA_LAUNCH->TIME",
    "src": "EXTRA_LAUNCH",
    "dst": "TIME",
    "kind": "perf",
-   "sign": "+"
+   "sign": "+",
+   "regime": {
+    "unconditional": true
+   },
+   "magnitude": {
+    "form": "unpriced"
+   },
+   "provenance": [
+    {
+     "type": "derivation",
+     "at": "tools/graph_core.py (graph-core model; see notes/graph-core.md)"
+    }
+   ],
+   "confidence": "unrated"
   },
   {
    "id": "perf:SPLIT_OVERHEAD->TIME",
    "src": "SPLIT_OVERHEAD",
    "dst": "TIME",
    "kind": "perf",
-   "sign": "+"
+   "sign": "+",
+   "regime": {
+    "unconditional": true
+   },
+   "magnitude": {
+    "form": "unpriced"
+   },
+   "provenance": [
+    {
+     "type": "derivation",
+     "at": "tools/graph_core.py (graph-core model; see notes/graph-core.md)"
+    }
+   ],
+   "confidence": "unrated"
   },
   {
    "id": "perf:StreamK->TAIL_WAVE_FILL",
@@ -1358,7 +1655,10 @@
      "at": "tools/feature_enable.py:578-715"
     }
    ],
-   "confidence": "medium"
+   "confidence": "medium",
+   "regime": {
+    "unconditional": true
+   }
   },
   {
    "id": "perf:StreamK->PARTIAL_TILE_FIXUP",
@@ -1374,7 +1674,11 @@
      "type": "derivation",
      "at": "tools/feature_enable.py:677-690"
     }
-   ]
+   ],
+   "regime": {
+    "unconditional": true
+   },
+   "confidence": "unrated"
   },
   {
    "id": "perf:BW_SATURATION->TIME",
@@ -1398,7 +1702,10 @@
      "at": "data/feature_enable_p2_measured_gfx942.csv, data/feature_enable_p2_measured_gfx950.csv"
     }
    ],
-   "confidence": "medium"
+   "confidence": "medium",
+   "regime": {
+    "unconditional": true
+   }
   },
   {
    "id": "perf:KERNEL_FIXED_LATENCY->TIME",
@@ -1411,7 +1718,17 @@
     "params": [
      "t_fixed_us"
     ]
-   }
+   },
+   "regime": {
+    "unconditional": true
+   },
+   "provenance": [
+    {
+     "type": "derivation",
+     "at": "tools/graph_core.py (graph-core model; see notes/graph-core.md)"
+    }
+   ],
+   "confidence": "unrated"
   },
   {
    "id": "perf:StreamK->SK_SETUP_COST",
@@ -1430,7 +1747,11 @@
      "type": "measurement",
      "at": "notes/feature-enable.md 11.4 (gfx950 inert S0b/S0c +5..+8%: INERT FALSIFIED)"
     }
-   ]
+   ],
+   "regime": {
+    "unconditional": true
+   },
+   "confidence": "unrated"
   },
   {
    "id": "perf:WorkQueueStealing->STEAL_BOUND",
@@ -1446,7 +1767,11 @@
      "type": "derivation",
      "at": "notes/streamk-graph-edit.md section 5"
     }
-   ]
+   ],
+   "regime": {
+    "unconditional": true
+   },
+   "confidence": "unrated"
   },
   {
    "id": "perf:WorkQueueStealing->QUEUE_ATOMIC",
@@ -1459,7 +1784,17 @@
     "params": [
      "ws_atomic"
     ]
-   }
+   },
+   "regime": {
+    "unconditional": true
+   },
+   "provenance": [
+    {
+     "type": "derivation",
+     "at": "tools/graph_core.py (graph-core model; see notes/graph-core.md)"
+    }
+   ],
+   "confidence": "unrated"
   },
   {
    "id": "perf:StaggerU->POW2_K_ALIAS",
@@ -1502,7 +1837,13 @@
      "at": "notes/graph-edit-procedure.md (WGM NMI strongest, winner rank ~550/780)"
     }
    ],
-   "confidence": "low"
+   "confidence": "low",
+   "regime": {
+    "unconditional": true
+   },
+   "magnitude": {
+    "form": "unpriced"
+   }
   },
   {
    "id": "perf:KRing->SCALAR_LOOP_OVERHEAD",
@@ -1519,7 +1860,10 @@
      "at": "origin/pt/codex-col-parity notes/codex-col-parity.md"
     }
    ],
-   "confidence": "low"
+   "confidence": "low",
+   "regime": {
+    "unconditional": true
+   }
   },
   {
    "id": "sub:StaggerUMapping(free0)~StaggerU",
@@ -1528,6 +1872,11 @@
    "kind": "substitution",
    "duty": "CHANNEL_DIVERSITY",
    "edit": "rewire_edge(StaggerUMapping,wg0)",
+   "proposal": {
+    "ops": "add_node(USO,mode=2)",
+    "replaces_trigger": true,
+    "why": "the column-only clamp keeps StaggerU and rewires its driver to free0"
+   },
    "regime": {
     "tiles0_ge": 2,
     "requirement_in": [
@@ -1550,7 +1899,11 @@
      "at": "notes/uso-column-mode.md 4.2; data/uso_r2_colmode_cells_gfx1201.csv"
     }
    ],
-   "confidence": "high"
+   "confidence": "high",
+   "sign": "-",
+   "magnitude": {
+    "form": "unpriced"
+   }
   },
   {
    "id": "sub:StripA~StaggerU",
@@ -1559,6 +1912,13 @@
    "kind": "substitution",
    "duty": "CHANNEL_DIVERSITY",
    "edit": "add_node(StripA)",
+   "proposal": {
+    "ops": "add_node(StripA)",
+    "replaces_trigger": false,
+    "needs": [
+     "PREPACKED_WEIGHTS"
+    ]
+   },
    "regime": {
     "memory_bound": true
    },
@@ -1577,7 +1937,11 @@
      "at": "data/codex_remap_strip_gfx1201.csv"
     }
    ],
-   "confidence": "medium"
+   "confidence": "medium",
+   "sign": "-",
+   "magnitude": {
+    "form": "unpriced"
+   }
   },
   {
    "id": "sub:PanelPitchA~StaggerU",
@@ -1586,6 +1950,13 @@
    "kind": "substitution",
    "duty": "CHANNEL_DIVERSITY",
    "edit": "add_node(PanelPitchA)",
+   "proposal": {
+    "ops": "add_node(PanelPitchA)",
+    "replaces_trigger": false,
+    "needs": [
+     "PREPACKED_WEIGHTS"
+    ]
+   },
    "regime": {
     "tiles0_ge": 2
    },
@@ -1604,7 +1975,11 @@
      "at": "data/codex_remap_gfx1201.csv"
     }
    ],
-   "confidence": "medium"
+   "confidence": "medium",
+   "sign": "-",
+   "magnitude": {
+    "form": "unpriced"
+   }
   },
   {
    "id": "sub:SummationSplit~StaggerU",
@@ -1613,6 +1988,21 @@
    "kind": "substitution",
    "duty": "K_START_SPREAD",
    "edit": "set(GlobalSplitU=g,GlobalSplitUCoalesced=0,GA=2)",
+   "proposal": {
+    "ops": "add_node(SummationSplit,g={g},GSUC=0,GA=2)",
+    "replaces_trigger": false,
+    "params": {
+     "g": [
+      2,
+      4,
+      8,
+      16
+     ]
+    },
+    "needs": [
+     "WORKSPACE"
+    ]
+   },
    "regime": {
     "iters_per_split_ge": 1
    },
@@ -1631,7 +2021,11 @@
      "at": "bench/gfx1201/results/uso_col_optb_ab_summary_gfx1201.csv"
     }
    ],
-   "confidence": "medium"
+   "confidence": "medium",
+   "sign": "-",
+   "magnitude": {
+    "form": "unpriced"
+   }
   },
   {
    "id": "sub:KernelSubstitution~StaggerU",
@@ -1640,7 +2034,14 @@
    "kind": "substitution",
    "duty": "CHANNEL_DIVERSITY",
    "edit": "kernel substitution (DepthU 64->128 / MT0 96->24)",
-   "regime": {},
+   "proposal": {
+    "ops": "add_node(KernelSubstitution)",
+    "replaces_trigger": false,
+    "unpriced": true
+   },
+   "regime": {
+    "unconditional": true
+   },
    "cost": {
     "directive": "NO KERNEL SUBSTITUTION"
    },
@@ -1651,7 +2052,11 @@
      "at": "notes/su0-retune.md Task 3; bench/gfx1201/results/graph_edit_v2_gfx1201.csv"
     }
    ],
-   "confidence": "medium"
+   "confidence": "medium",
+   "sign": "-",
+   "magnitude": {
+    "form": "unpriced"
+   }
   },
   {
    "id": "sub:StreamK~GlobalSplitU",
@@ -1675,7 +2080,11 @@
      "at": "notes/feature-enable.md section 11 S4 r table"
     }
    ],
-   "confidence": "low"
+   "confidence": "low",
+   "sign": "-",
+   "magnitude": {
+    "form": "unpriced"
+   }
   },
   {
    "id": "sub:WorkQueueStealing~StaticGrid",
@@ -1697,7 +2106,11 @@
      "at": "data/codex_ws_measured.csv (S/Q: no win)"
     }
    ],
-   "confidence": "medium"
+   "confidence": "medium",
+   "sign": "-",
+   "magnitude": {
+    "form": "unpriced"
+   }
   },
   {
    "id": "gd:0:StaggerU->K_START_SPREAD",
@@ -1720,7 +2133,10 @@
     }
    ],
    "confidence": "medium",
-   "folded_from": "graph-delta"
+   "folded_from": "graph-delta",
+   "regime": {
+    "unconditional": true
+   }
   },
   {
    "id": "gd:1:StaggerUMapping->K_START_SPREAD",
@@ -1743,7 +2159,10 @@
     }
    ],
    "confidence": "medium",
-   "folded_from": "graph-delta"
+   "folded_from": "graph-delta",
+   "regime": {
+    "unconditional": true
+   }
   },
   {
    "id": "gd:2:StaggerUStride->K_START_SPREAD",
@@ -1766,7 +2185,10 @@
     }
    ],
    "confidence": "medium",
-   "folded_from": "graph-delta"
+   "folded_from": "graph-delta",
+   "regime": {
+    "unconditional": true
+   }
   },
   {
    "id": "gd:3:GlobalSplitU->K_START_SPREAD",
@@ -1789,7 +2211,10 @@
     }
    ],
    "confidence": "medium",
-   "folded_from": "graph-delta"
+   "folded_from": "graph-delta",
+   "regime": {
+    "unconditional": true
+   }
   },
   {
    "id": "gd:4:GlobalSplitUCoalesced->K_START_SPREAD",
@@ -1812,7 +2237,10 @@
     }
    ],
    "confidence": "medium",
-   "folded_from": "graph-delta"
+   "folded_from": "graph-delta",
+   "regime": {
+    "unconditional": true
+   }
   },
   {
    "id": "gd:5:WorkGroupMapping->K_START_SPREAD",
@@ -1835,7 +2263,10 @@
     }
    ],
    "confidence": "medium",
-   "folded_from": "graph-delta"
+   "folded_from": "graph-delta",
+   "regime": {
+    "unconditional": true
+   }
   },
   {
    "id": "gd:6:GlobalSplitUWorkGroupMappingRoundRobin->K_START_SPREAD",
@@ -1858,7 +2289,10 @@
     }
    ],
    "confidence": "medium",
-   "folded_from": "graph-delta"
+   "folded_from": "graph-delta",
+   "regime": {
+    "unconditional": true
+   }
   },
   {
    "id": "gd:7:DepthU->K_START_SPREAD",
@@ -1881,7 +2315,10 @@
     }
    ],
    "confidence": "medium",
-   "folded_from": "graph-delta"
+   "folded_from": "graph-delta",
+   "regime": {
+    "unconditional": true
+   }
   },
   {
    "id": "gd:8:PrefetchGlobalRead->K_START_SPREAD",
@@ -1904,7 +2341,10 @@
     }
    ],
    "confidence": "medium",
-   "folded_from": "graph-delta"
+   "folded_from": "graph-delta",
+   "regime": {
+    "unconditional": true
+   }
   },
   {
    "id": "gd:9:GlobalReadVectorWidth->K_START_SPREAD",
@@ -1927,7 +2367,10 @@
     }
    ],
    "confidence": "medium",
-   "folded_from": "graph-delta"
+   "folded_from": "graph-delta",
+   "regime": {
+    "unconditional": true
+   }
   },
   {
    "id": "gd:10:NonTemporal* / cache hints->K_START_SPREAD",
@@ -1950,7 +2393,10 @@
     }
    ],
    "confidence": "medium",
-   "folded_from": "graph-delta"
+   "folded_from": "graph-delta",
+   "regime": {
+    "unconditional": true
+   }
   },
   {
    "id": "gd:11:LDS / occupancy parameters (LdsPadA/B, 1LDSBuffer, ...)->K_START_SPREAD",
@@ -1973,7 +2419,10 @@
     }
    ],
    "confidence": "medium",
-   "folded_from": "graph-delta"
+   "folded_from": "graph-delta",
+   "regime": {
+    "unconditional": true
+   }
   },
   {
    "id": "gd:12:WorkGroupMappingXCC->K_START_SPREAD",
@@ -1996,7 +2445,10 @@
     }
    ],
    "confidence": "medium",
-   "folded_from": "graph-delta"
+   "folded_from": "graph-delta",
+   "regime": {
+    "unconditional": true
+   }
   },
   {
    "id": "sk:recovered_policy_edges:0",
