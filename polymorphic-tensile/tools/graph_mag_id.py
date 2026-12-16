@@ -6,6 +6,7 @@
        graph_mag_id.py cells        [--raw DIR] [--out data/graph_mag_id_cells_gfx1201.csv]
        graph_mag_id.py score-frozen [--out graph/eval/graph-mag-id-blind.json]
        graph_mag_id.py fit          [--out graph/graph-mag-constants.json]
+       graph_mag_id.py selftest     (fail-closed checks of the timing-frame parser, synthetic)
 
 Session graph-mag, deliverable 1 (protocol: notes/graph-mag.md section 1, fixed before any
 measurement).  Every step fails closed: a missing, partial or inconsistent record is refused
@@ -47,7 +48,9 @@ import graph_core as gc  # noqa: E402
 import graph_core_eval as ge  # noqa: E402
 
 PT = gc.PT
-RAW = os.path.expanduser("~/pt-data/graph-mag/raw")
+RAW = os.path.expanduser("~/pt-data/graph-mag/raw")        # --phase probe files (driver v1)
+RAW2 = os.path.expanduser("~/pt-data/graph-mag/raw2")      # --phase time files (driver v2)
+DRIVER_TAG = "graph_mag_id.sh/2"
 SET = os.path.join(PT, "data", "graph_mag_idset_gfx1201.csv")
 PROBE_CSV = os.path.join(PT, "data", "graph_mag_probe_gfx1201.csv")
 CELLS_CSV = os.path.join(PT, "data", "graph_mag_id_cells_gfx1201.csv")
@@ -74,10 +77,41 @@ GRID = re.compile(r"x g\((\d+), (\d+), (\d+)\)")
 MT = re.compile(r"_MT(\d+)x(\d+)x(\d+)_")
 PGR = re.compile(r"_PGR(\d+)_")
 BLK = re.compile(r"^BLK (\d+) (\d+) (OFF|ON|POL|NUL) ([0-9.eE+-]+) ([0-9.eE+-]+)$")
+# driver v2 frame (bench/gfx1201/graph_mag_id.sh header comment; codex-review-3 R4)
+HDR2 = re.compile(r"^# cell=(\S+) shape=(\S+) M=(\d+) N=(\d+) K=(\d+) a=(\S+) b=(\S+) d=(\S+) "
+                  r"phase=(\S+) rep=(\d+) rounds=(\d+) driver=(\S+) ts=(\S+)$")
+PROV = re.compile(r"^PROV harness=([0-9a-f]{16}) hipblaslt=([0-9a-f]{16}) tlhost=([0-9a-f]{16}) "
+                  r"devlib=([0-9a-f]{16})$")
+BUSY_OK = re.compile(r"^BUSY none waited_s=(\d+)$")
+HEUR2 = re.compile(r"^HEUR off=(\d+) on=(\d+) same=([01])$")
+POLICY = re.compile(r"^POLICY mt_n_min=1073741824 N=(\d+) pol=0$")
+SUPP2 = re.compile(r"^SUPPORTED off=0 on=0 pol=0 nul=0$")
+PIN2 = re.compile(r"^PIN idx=(\d+) ws=(\d+) name=(\S+)$")
+VALID2 = re.compile(r"^VALID uso=([01]) maxerr_rel=(\S+) pass=([01])$")
+CAL = re.compile(r"^CAL iters=(\d+) est_us=([0-9.]+)$")
+LEAK = re.compile(r"^Warning: Resource leak detected by SharedSignalPool, \d+ Signals leaked\.$")
+ORDER = ("OFF", "ON", "POL", "NUL", "NUL", "POL", "ON", "OFF")
+# the per-process probe must reproduce the frozen probe row on every field the prediction used
+BIND_FIELDS = ("pin", "kernel", "MT0", "MT1", "DU", "PGR", "su_OFF", "shift_OFF", "map_OFF",
+               "su_ON", "shift_ON", "map_ON", "wgm", "occupancy", "gsu", "iarg_low16_OFF", "grid",
+               "args_only_stagger_differs")
 
 
 class Refused(Exception):
     pass
+
+
+def check_header2(line, want, phase, rep):
+    """A driver-v2 header must equal the predeclared cell and this invocation's arguments."""
+    m = HDR2.match(line)
+    if not m:
+        raise Refused(f"not a {DRIVER_TAG} header")
+    got = (m[1], m[2], int(m[3]), int(m[4]), int(m[5]), m[6], m[7], m[8], m[9], int(m[10]),
+           int(m[11]), m[12])
+    exp = (want["cell_id"], want["shape"], int(want["M"]), int(want["N"]), int(want["K"]),
+           want["a_type"], want["b_type"], want["d_type"], phase, rep, ROUNDS, DRIVER_TAG)
+    if got != exp:
+        raise Refused(f"header {got} differs from the predeclared {exp}")
 
 
 def sha256(path):
@@ -106,18 +140,29 @@ PROBE_COLS = ["cell_id", "complete", "why", "heur_off", "heur_on", "pin", "kerne
               "wgm", "occupancy", "gsu", "iarg_low16_OFF", "grid", "args_only_stagger_differs"]
 
 
-def parse_probe(path, want):
+def parse_probe(path, want, rep=None, prov=None):
+    """rep None: a --phase probe file (driver v1, the frozen configuration).  rep 0/1: the
+    configuration probe run in the same lock hold just before timing process `rep` (driver v2);
+    it must carry the timed process's PROV line and end in EXIT 0."""
     txt = open(path).read().splitlines()
     if not txt:
         raise Refused("empty")
-    m = HDR.match(txt[0])
-    if not m or m[9] != "probe":
-        raise Refused("bad header")
-    if (m[1], int(m[3]), int(m[4]), int(m[5]), m[6], m[7], m[8]) != (
-            want["cell_id"], int(want["M"]), int(want["N"]), int(want["K"]), want["a_type"],
-            want["b_type"], want["d_type"]):
-        raise Refused("header does not match the predeclared cell")
-    d = {"cell_id": m[1]}
+    if rep is None:
+        m = HDR.match(txt[0])
+        if not m or m[9] != "probe":
+            raise Refused("bad header")
+        if (m[1], int(m[3]), int(m[4]), int(m[5]), m[6], m[7], m[8]) != (
+                want["cell_id"], int(want["M"]), int(want["N"]), int(want["K"]), want["a_type"],
+                want["b_type"], want["d_type"]):
+            raise Refused("header does not match the predeclared cell")
+    else:
+        check_header2(txt[0], want, "time", rep)
+        if len(txt) < 3 or txt[1] != prov:
+            raise Refused("probe PROV line differs from the timed process")
+        if txt[-1] != "EXIT 0":
+            raise Refused(f"probe exit: {txt[-1][:40]!r}")
+        txt = txt[:-1]
+    d = {"cell_id": want["cell_id"]}
     blocks = {"OFF": [], "ON": []}
     cur, valid, supp = None, [], None
     for line in txt:
@@ -330,45 +375,79 @@ def cmd_freeze(a):
 CELL_COLS = ["cell_id", "M", "N", "K", "dtype", "rho_band", "token_band", "k_band", "retained",
              "why", "pin", "delta_pct", "d0_pct", "d1_pct", "floor_pct", "nul_med_pct",
              "nul0_pct", "nul1_pct", "pol0_pct", "pol1_pct", "off_us", "host_ratio",
-             "rounds0", "rounds1"]
+             "rounds0", "rounds1", "prov"]
 
 
-def parse_time(path, want, probe_row):
+def parse_time(path, want, rep, probe_row):
+    """One driver-v2 timing process.  The whole file must be exactly the frame the driver and
+    harness write (header, BUSY none, PROV, HEUR, POLICY, SUPPORTED, PIN, VALID x2, CAL,
+    rounds x 8 BLK in ABBA order, DONE, EXIT 0); stderr may hold only the HIP runtime's
+    signal-pool leak warning; the probe run in the same lock hold must reproduce the frozen
+    probe row on every BIND_FIELDS field.  Anything else is refused, never repaired."""
     txt = open(path).read().splitlines()
-    m = HDR.match(txt[0]) if txt else None
-    if not m or m[9] != "time" or m[1] != want["cell_id"]:
-        raise Refused("bad header")
-    if any(x.startswith("ABORT") for x in txt):
-        raise Refused(next(x for x in txt if x.startswith("ABORT")))
-    if txt[-1].strip() != "DONE":
+    if len(txt) < 3:
+        raise Refused("truncated")
+    check_header2(txt[0], want, "time", rep)
+    if txt[-1] != "EXIT 0":
+        raise Refused(f"harness exit: {txt[-1][:40]!r}")
+    if txt[-2] != "DONE":
         raise Refused("not DONE")
-    pin = next((PIN.match(x) for x in txt if x.startswith("PIN")), None)
-    heur = next((HEUR.match(x) for x in txt if x.startswith("HEUR")), None)
-    supp = next((SUPP.match(x) for x in txt if x.startswith("SUPPORTED")), None)
-    if not pin or not heur or not supp:
-        raise Refused("missing PIN/HEUR/SUPPORTED")
-    if tuple(int(x) for x in supp.groups()) != (0, 0, 0, 0):
-        raise Refused("unsupported arm")
-    if int(heur[1]) != int(pin[1]) or int(pin[1]) != int(probe_row["pin"]) or \
-            pin[3] != probe_row["kernel"]:
-        raise Refused("pinned incumbent differs from the probe or the OFF heuristic pick")
-    valid = [x for x in txt if x.startswith("VALID")]
-    if len(valid) != 2 or not all("pass=1" in x for x in valid):
-        raise Refused("validation")
+    body, i = txt[1:-2], 0
+
+    def take(rx, what):
+        nonlocal i
+        if i >= len(body):
+            raise Refused(f"frame ends before {what}")
+        mm = rx.match(body[i])
+        if not mm:
+            raise Refused(f"frame: expected {what}, got {body[i][:60]!r}")
+        i += 1
+        return mm
+    take(BUSY_OK, "BUSY none")
+    prov = take(PROV, "PROV")[0]
+    heur = take(HEUR2, "HEUR")
+    pol = take(POLICY, "POLICY")
+    take(SUPP2, "SUPPORTED all 0")
+    pin = take(PIN2, "PIN")
+    v = [take(VALID2, "VALID"), take(VALID2, "VALID")]
+    take(CAL, "CAL")
+    if int(pol[1]) != int(want["N"]):
+        raise Refused("POLICY N differs from the cell")
+    if [(x[1], x[3]) for x in v] != [("0", "1"), ("1", "1")]:
+        raise Refused("validation (need uso=0 pass=1 then uso=1 pass=1)")
+    if int(heur[1]) != int(pin[1]):
+        raise Refused("pinned index is not the OFF heuristic pick")
     blk = collections.defaultdict(dict)
     host = []
-    for x in txt:
-        b = BLK.match(x)
-        if b:
-            r, p, arm, us, hus = int(b[1]), int(b[2]), b[3], float(b[4]), float(b[5])
-            if not (us > 0 and math.isfinite(us)):
-                raise Refused("non-positive block time")
-            blk[r].setdefault(arm, []).append(us)
+    for r in range(ROUNDS):
+        for p in range(8):
+            b = take(BLK, f"BLK {r} {p}")
+            if (int(b[1]), int(b[2]), b[3]) != (r, p, ORDER[p]):
+                raise Refused(f"block order: got {b[0][:30]!r}, expected BLK {r} {p} {ORDER[p]}")
+            us, hus = float(b[4]), float(b[5])
+            if not (us > 0 and math.isfinite(us) and hus >= 0 and math.isfinite(hus)):
+                raise Refused("non-positive or non-finite block time")
+            blk[r].setdefault(ORDER[p], []).append(us)
             host.append(hus / us)
-    if sorted(blk) != list(range(ROUNDS)) or \
-            any(sorted((a, len(v)) for a, v in blk[r].items()) !=
-                [("NUL", 2), ("OFF", 2), ("ON", 2), ("POL", 2)] for r in blk):
-        raise Refused("incomplete rounds (need 15 x OFF ON POL NUL NUL POL ON OFF)")
+    if i != len(body):
+        raise Refused(f"unexpected line after the last block: {body[i][:60]!r}")
+    err = path + ".err"
+    if not os.path.exists(err):
+        raise Refused("no stderr capture")
+    bad = [x for x in open(err).read().splitlines() if not LEAK.match(x)]
+    if bad:
+        raise Refused(f"stderr: {bad[0][:60]!r}")
+    pf = path[:-len(".txt")] + ".probe.txt"
+    if not os.path.exists(pf):
+        raise Refused("no per-process probe")
+    pr = parse_probe(pf, want, rep=rep, prov=prov)
+    if (int(pin[1]), pin[3]) != (pr["pin"], pr["kernel"]):
+        raise Refused("probe binding: kernel/index of the timed process differs from its probe")
+    diff = [f for f in BIND_FIELDS if str(pr.get(f, "")) != str(probe_row.get(f, ""))]
+    if diff:
+        f = diff[0]
+        raise Refused(f"probe binding: {f} {pr.get(f)!r} != frozen {probe_row.get(f)!r}"
+                      f" ({len(diff)} field(s))")
     on, nul, pol, off = [], [], [], []
     for r in range(ROUNDS):
         t = {a: st.mean(v) for a, v in blk[r].items()}
@@ -378,7 +457,7 @@ def parse_time(path, want, probe_row):
         off.append(t["OFF"])
     return {"d": 100 * st.median(on), "nul": 100 * st.median(nul), "pol": 100 * st.median(pol),
             "absnul": [100 * abs(x) for x in nul], "off_us": st.median(off),
-            "host": st.median(host), "rounds": len(blk), "pin": int(pin[1])}
+            "host": st.median(host), "rounds": len(blk), "pin": int(pin[1]), "prov": prov}
 
 
 def cmd_cells(a):
@@ -395,7 +474,10 @@ def cmd_cells(a):
                 path = os.path.join(a.raw, f"time_{cid}_rep{rep}.txt")
                 if not os.path.exists(path):
                     raise Refused(f"rep {rep} missing")
-                reps.append(parse_time(path, sr, probe[cid]))
+                reps.append(parse_time(path, sr, rep, probe[cid]))
+            if reps[0]["prov"] != reps[1]["prov"]:
+                raise Refused("the two processes ran different binaries or libraries (PROV)")
+            row["prov"] = reps[0]["prov"]
             for i, r in enumerate(reps):
                 row[f"nul{i}_pct"] = round(r["nul"], 4)
                 row[f"pol{i}_pct"] = round(r["pol"], 4)
@@ -422,13 +504,16 @@ def cmd_cells(a):
         except Refused as ex:
             row["retained"], row["why"] = 0, str(ex)
         out.append(row)
+    provs = collections.Counter(r["prov"] for r in out if r.get("prov"))
+    if len(provs) > 1:
+        raise Refused(f"cells were timed against {len(provs)} different builds: {dict(provs)}")
     with open(a.out, "w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=CELL_COLS, lineterminator="\n")
         w.writeheader()
         for r in out:
             w.writerow(r)
     kept = [r for r in out if r["retained"]]
-    print(f"wrote {a.out}: {len(kept)}/{len(out)} retained")
+    print(f"wrote {a.out}: {len(kept)}/{len(out)} retained; {next(iter(provs), 'no PROV')}")
     for r in out:
         if not r["retained"]:
             print("  dropped:", r["cell_id"], r["why"])
@@ -656,6 +741,117 @@ def cmd_fit(a):
     return 0
 
 
+# ---------------------------------------------------------------------------
+# selftest: the v2 frame parser refuses every malformed record (synthetic data only)
+# ---------------------------------------------------------------------------
+def cmd_selftest(a):
+    """Builds one synthetic, well-formed driver-v2 record from a frozen probe file (no timing
+    data is read: block times are made up), checks that it parses, then checks that each
+    single corruption is refused.  Runs in a temporary directory."""
+    import shutil
+    import tempfile
+    cells, probe = id_set(), load_probe()
+    cid = sorted(probe)[0]
+    want, prow = cells[cid], probe[cid]
+    src = os.path.join(RAW, f"probe_{cid}.txt")
+    plines = open(src).read().splitlines()
+    hdr = (f"# cell={cid} shape={want['shape']} M={want['M']} N={want['N']} K={want['K']} "
+           f"a={want['a_type']} b={want['b_type']} d={want['d_type']} phase=time rep=0 "
+           f"rounds={ROUNDS} driver={DRIVER_TAG} ts=2026-12-16T00:00:00-08:00")
+    prov = "PROV harness=0123456789abcdef hipblaslt=0123456789abcdef tlhost=0123456789abcdef " \
+           "devlib=0123456789abcdef"
+    probe_txt = [hdr, prov] + plines[1:] + ["EXIT 0"]
+    time_txt = [hdr, "BUSY none waited_s=0", prov,
+                f"HEUR off={prow['pin']} on={prow['pin']} same=1",
+                f"POLICY mt_n_min=1073741824 N={want['N']} pol=0",
+                "SUPPORTED off=0 on=0 pol=0 nul=0",
+                f"PIN idx={prow['pin']} ws=0 name={prow['kernel']}",
+                "VALID uso=0 maxerr_rel=1.0e-05 pass=1", "VALID uso=1 maxerr_rel=1.0e-05 pass=1",
+                "CAL iters=100 est_us=10.000"]
+    synth = {"OFF": 10.0, "ON": 10.5, "POL": 10.0, "NUL": 10.0}
+    for r in range(ROUNDS):
+        for p in range(8):
+            time_txt.append(f"BLK {r} {p} {ORDER[p]} {synth[ORDER[p]]:.4f} 1.0000")
+    time_txt += ["DONE", "EXIT 0"]
+    err_txt = ["Warning: Resource leak detected by SharedSignalPool, 103 Signals leaked."]
+
+    def mut(lines, i, new):
+        out = list(lines)
+        if new is None:
+            del out[i]
+        else:
+            out[i] = new
+        return out
+    blk0 = next(i for i, x in enumerate(time_txt) if x.startswith("BLK "))
+    off_i, on_i = probe_txt.index("PROBE_OFF"), probe_txt.index("PROBE_ON")
+    wgm_i = next(i for i, x in enumerate(probe_txt) if i > off_i and x.startswith("WGM: "))
+    wgm_j = next(i for i, x in enumerate(probe_txt) if i > on_i and x.startswith("WGM: "))
+    cases = [
+        ("well-formed", {}, None),
+        ("no EXIT line", {"t": time_txt[:-1]}, "harness exit"),
+        ("EXIT 1", {"t": mut(time_txt, -1, "EXIT 1")}, "harness exit"),
+        ("busy refusal", {"t": mut(time_txt, 1, "BUSY refused waited_s=900 procs=1 x;")},
+         "expected BUSY none"),
+        ("no PROV", {"t": mut(time_txt, 2, None)}, "expected PROV"),
+        ("rounds 14 header", {"t": mut(time_txt, 0, hdr.replace("rounds=15", "rounds=14"))},
+         "differs from the predeclared"),
+        ("driver v1 header", {"t": mut(time_txt, 0, hdr.replace(f" driver={DRIVER_TAG}", ""))},
+         "header"),
+        ("rep mismatch", {"t": mut(time_txt, 0, hdr.replace("rep=0", "rep=1"))},
+         "differs from the predeclared"),
+        ("validation fail", {"t": mut(time_txt, 8, "VALID uso=1 maxerr_rel=1 pass=0")},
+         "validation"),
+        ("pin not heuristic", {"t": mut(time_txt, 3, "HEUR off=1 on=1 same=1")},
+         "OFF heuristic pick"),
+        ("unsupported arm", {"t": mut(time_txt, 5, "SUPPORTED off=0 on=1 pol=0 nul=0")},
+         "SUPPORTED"),
+        ("blocks swapped", {"t": mut(mut(time_txt, blk0, time_txt[blk0 + 1]), blk0 + 1,
+                                     time_txt[blk0])}, "block order"),
+        ("block missing", {"t": mut(time_txt, blk0 + 5, None)}, "block order"),
+        ("duplicate block", {"t": time_txt[:blk0 + 1] + time_txt[blk0:]}, "block order"),
+        ("trailing line", {"t": time_txt[:-2] + ["BLK 15 0 OFF 1.0 1.0"] + time_txt[-2:]},
+         "unexpected line"),
+        ("nan block", {"t": mut(time_txt, blk0, "BLK 0 0 OFF nan 1.0000")}, "BLK 0 0"),
+        ("stderr junk", {"e": err_txt + ["hipErrorIllegalAddress"]}, "stderr"),
+        ("no stderr capture", {"e": None}, "no stderr capture"),
+        ("no probe", {"p": None}, "no per-process probe"),
+        ("probe PROV differs", {"p": mut(probe_txt, 1, prov.replace("0123", "fedc", 1))},
+         "PROV line differs"),
+        ("probe exit 1", {"p": mut(probe_txt, -1, "EXIT 1")}, "probe exit"),
+        ("probe OFF/ON differ", {"p": mut(probe_txt, wgm_i, "WGM: 77")}, "beyond the stagger"),
+        ("probe WGM differs", {"p": mut(mut(probe_txt, wgm_i, "WGM: 77"), wgm_j, "WGM: 77")},
+         "probe binding: wgm"),
+        ("kernel differs", {"t": mut(time_txt, 6, f"PIN idx={prow['pin']} ws=0 name=Cijk_X")},
+         "probe binding: kernel"),
+        ("index differs", {"t": mut(mut(time_txt, 6, f"PIN idx=1 ws=0 name={prow['kernel']}"),
+                                    3, "HEUR off=1 on=1 same=1")}, "probe binding: kernel"),
+    ]
+    tmp = tempfile.mkdtemp(prefix="graph_mag_selftest_")
+    bad = 0
+    try:
+        for name, over, expect in cases:
+            path = os.path.join(tmp, f"time_{cid}_rep0.txt")
+            for f in (path, path + ".err", path[:-4] + ".probe.txt"):
+                if os.path.exists(f):
+                    os.remove(f)
+            for key, f in (("t", path), ("e", path + ".err"), ("p", path[:-4] + ".probe.txt")):
+                body = over.get(key, {"t": time_txt, "e": err_txt, "p": probe_txt}[key])
+                if body is not None:
+                    open(f, "w").write("\n".join(body) + "\n")
+            try:
+                r = parse_time(path, want, 0, prow)
+                got = None if abs(r["d"] - 5.0) < 1e-9 else f"wrong delta {r['d']}"
+            except Refused as ex:
+                got = str(ex)
+            ok = (got is None) if expect is None else (got is not None and expect in got)
+            bad += not ok
+            print(f"  {'ok ' if ok else 'BAD'} {name}: {got or 'parsed (delta 5.000%)'}")
+    finally:
+        shutil.rmtree(tmp)
+    print("selftest:", "all checks passed" if not bad else f"{bad} FAILED")
+    return 1 if bad else 0
+
+
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -665,16 +861,18 @@ def main():
     f = sub.add_parser("freeze")
     f.add_argument("--out", default=FROZEN)
     c = sub.add_parser("cells")
-    c.add_argument("--raw", default=RAW)
+    c.add_argument("--raw", default=RAW2)
     c.add_argument("--out", default=CELLS_CSV)
     s = sub.add_parser("score-frozen")
     s.add_argument("--out", default=BLIND)
+    sub.add_parser("selftest")
     t = sub.add_parser("fit")
     t.add_argument("--out", default=CONST_OUT)
     a = ap.parse_args()
     try:
         return {"probe": cmd_probe, "freeze": cmd_freeze, "cells": cmd_cells,
-                "score-frozen": cmd_score_frozen, "fit": cmd_fit}[a.cmd](a)
+                "score-frozen": cmd_score_frozen, "fit": cmd_fit,
+                "selftest": cmd_selftest}[a.cmd](a)
     except Refused as ex:
         print(f"REFUSED: {ex}", file=sys.stderr)
         return 1
