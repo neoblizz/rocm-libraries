@@ -412,7 +412,12 @@ Phase: RESEARCH
 
 - Round 139: legacy 3/5 and .475 still not held-out edit baselines. Graph E1g metadata points to pre-grouped-fix 4280dfdf3f8. Next: check viewer-facing schema (IDs, endpoints, signed and regime payloads, action provenance across the ten patterns and published edits) at current graph tips, and any new fixes.
 
+- Round 140: require strict JSON and unique IDs; verify signs, provenance, endpoint resolution, and edges from ten patterns and nine retrospective records against the correct overlay; crosswalk retrospective roster, fold, edit/base-edit and prices to current MIDs. Compare actual vs documented edit-record fields. For the peer check native nodes/edges/actions and version-scoped extension IDs separately. No use as executable dispatch evidence.
+
+- Round 140: 24 different actions under shared retro edit headers (8 cap, 9 queue, 7 baseline), all 893 published prices numerically intact. Next: quantify display-price inconsistencies by replay at identical original fold coefficients and calculation path; separately validate graph input/derived identities behind corrected cases. First re-fetch.
+
 ## Corrections
+- [graph-core] e6bef3f4fed tools/codex_review_records.py e6bef3f4fed e8bd203fe77: 24/893 wrong edit/base headers. mab267e3ae4 cap 2 shown as 8, mc258621f5f grid 304 shown as 912. Group on concrete edits. Round 140.
 - [graph-core] e6bef3f4fed graph/patterns/graph-core-uso2-keep-start-count.json:42 refers to 4280dfdf3f8. git log 4280dfdf3f8..423a131c1c6 shows grouped fix 125838c1b7b and test af099456dec omitted. Round 139.
 - [graph-core] e6bef3f4fed tools/codex_review_coremenus.py e6bef3f4fed --reach: four patterns priced but never proposed. No jointly measured action among the 41 changes vs prior; one prior priced win lacks a pin. Round 138.
 - [codex-graph] [graph-core] e8bd203fe77 tools/codex_review_termcuts.py e6bef3f4fed --probes: four negative probe fits, two actual held-out sub-threshold increments, no action. Round 137.
@@ -544,10 +549,10 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T09:46:26-08:00
+2026-12-16T09:48:25-08:00
 
 Summary:
 RESEARCH: five DONE; graph-core and codex-graph active.
-8f4c2e40182 reviewed; G14 evidence limited, column scope stands.
+8f4c2e40182 reviewed. Core retro records: 24 wrong grid/cap/tile headers.
 e6bef3f4fed metadata fixed. Structure ρ .549, median log .03115 vs zero .02566.
 Core 12 wins on 8 problems; 0/19 matched dual prices. Peer 1/39, different frame.

@@ -5253,3 +5253,36 @@ tip despite specifying single-problem behavior. `git log --oneline
 the cited early commits omits the fix verified in round 91. Use the
 complete branch; as in round 116 this is separate from composition
 with band. No upstream posting or branch changes.
+
+## Round 140 — [graph-core] [codex-graph] 2026-12-16 09:48 PST: 24 wrong edit headers
+
+**[V/R]** `tools/codex_review_records.py e6bef3f4fed e8bd203fe77`
+(exit 1). `tools/graph_core_records.py:main` groups by family and
+`edit_id`, then takes `m0` from the first row for the entire group.
+All nine LOCO folds, 893 unique predictions, scores, measured values
+and noise labels match `graph/eval/predictions.csv`. But 24 of 893
+are attached to the wrong `edit` or `base_edit` in the 53 groups.
+Reapply those strings with `tools/graph_core.py:apply_edit` to the
+MID's own base. All 24 change the requested action, geometry or grid:
+
+- Four `ccp_band_FA` and four `ucp_E1`. `mab267e3ae4`, `m8aeb547056`:
+  actual cap 2, group header cap **8**.
+- Three each `ws_QA`, `ws_SA`, `ws_SQ`. `mb10032c93b`, `m950b5b745d`,
+  `mc258621f5f`: actual Q grid 304, displayed **912**. In S/Q the
+  incorrect string is the base, so checking only `edit` misses it.
+- Two `v2_su0_pick1`, five `v2_su0_pick3` (baseline only).
+
+Records are retrospective, not frozen predictions. Group by full
+`(edit_id, base_edit, edit)` or carry concrete operations per MID.
+`graph/schema-v2.md:230` also illustrates a top-level model SHA,
+freeze time and predictions; these files use nested `edits[]` and
+a model description. `touched` lists **possible** outbound edges
+(e.g. mode 1 clamps on a mode 2 request), not the executed path.
+
+**[R]** 208 canonical edge endpoints and ten native pattern link
+sets resolve. The missing substitution proposal of round 116 remains.
+At `e8bd203fe77:graph/edits/codex-graph-recovery.json`, 33 nodes,
+60 edges, 38 edit templates and 26 patterns resolve. So do the
+external, cap, repeat and window extensions against the declared
+base unions (`graph/codex/schema.md:143`). This checks ID binding,
+not that every physical path or every gate is represented.

@@ -1,263 +1,148 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_records.py R22 R20 (CPU controls for the phase 3 log reader)."""
+"""Usage: codex_review_records.py e6bef3f4fed e8bd203fe77. Verify viewer joins and row-specific edit identity."""
 
 import argparse
 from collections import Counter
-from math import isclose
-from pathlib import Path
-import re
-import shlex
+import json
+import subprocess
 
-from codex_review_fe3log import FIELDS, IDS, PREFIX
-from codex_review_forecast import FREEZE, geometry
-from codex_review_guard import csv_rows, table
-from codex_review_phase3 import ARMS, CELLS, check_snapshot, keyed
-from codex_review_queue import require
-from codex_review_sk4 import show, uid
+from codex_review_corefolds import cell_of, load
+from codex_review_corev3 import Snapshot, identifiers, keyed, require, strict_json, unique
+from codex_review_overlay import schema
 
 
-WIDTH = {'f64_c': 16, 'f64_r': 8, 'i32_r': 4, 'f32_r': 4, 'f16_r': 2, 'bf16_r': 2, 'i8_r': 1,
-         'f8_r': 1, 'f8_fnuz_r': 1, 'bf8_fnuz_r': 1}
-NORM = {'f64_c': 1e-12, 'f64_r': 1e-12, 'i32_r': 1e-4, 'f32_r': 1e-5, 'f16_r': .01, 'bf16_r': .1,
-        'i8_r': .01, 'f8_r': .125, 'f8_fnuz_r': .125, 'bf8_fnuz_r': .25}
-LATTICE = {1e-6, 1e-5, 1e-4, 1e-3, 1e-2, .1}
-BAD = re.compile(r'(?i)\b(fail\w*|error\w*|exception\w*|abort\w*|mismatch\w*|invalid|segmentation|core dumped|'
-                 r'not supported|unsupported|nan|inf(?:inity)?)\b')
-LISTING = re.compile(r'^    --(Solution index|Solution UID|Solution name|kernel name): +([^\s]+)$', re.M)
-HEAD = re.compile(r'^\[(\d+)\]:(.+)\n    (.+)$', re.M)
+def read(snapshot, path):
+    def reject(value):
+        raise ValueError(value)
+
+    return json.loads(snapshot.text('graph/' + path + '.json'), object_pairs_hook=unique, parse_constant=reject)
 
 
-def problem(command, rotation=512, timer=0):
-    flags = shlex.split(command)
-
-    def value(key):
-        require(flags.count(key) == 1, key)
-        return flags[flags.index(key) + 1]
-
-    height, width, depth, batch = (int(value(key)) for key in ('-m', '-n', '-k', '--batch_count'))
-    require(min(height, width, depth) > 0 and batch == 1, 'bad dimensions')
-    trans_a, trans_b = value('--transA'), value('--transB')
-    left, right, dest = (value('--' + name + '_type') for name in ('a', 'b', 'd'))
-    require(value('--c_type') == dest, 'C type')
-    complex_type = dest == 'f64_c'
-    bias = 'i32_r' if left == 'i8_r' else dest
-    if WIDTH[left] == WIDTH[right] == WIDTH[dest] == 1 and left != 'i8_r':
-        bias = 'f16_r'
-    expected = dict(transA=trans_a, transB=trans_b, grouped_gemm=0, batch_count=batch,
-                    m=height, n=width, k=depth, alpha='(1;0)' if complex_type else 1,
-                    lda=height if trans_a == 'N' else depth, stride_a=height * depth,
-                    beta='(0;0)' if complex_type else 0, ldb=depth if trans_b == 'N' else width,
-                    stride_b=depth * width, ldc=height, stride_c=height * width, ldd=height, stride_d=height * width,
-                    a_type=left, b_type=right, c_type=dest, d_type=dest,
-                    compute_type='f64_r' if complex_type else value('--compute_type'), scaleA=0, scaleB=0,
-                    scaleC=0, scaleD=0, amaxD=0, swizzle_a=int('--swizzleA' in flags), swizzle_b=0,
-                    activation_type='none', bias_vector=0, bias_type=bias, aux_type=dest,
-                    rotating_buffer=rotation, flush=0, use_gpu_timer=timer)
-    operations = (8 if complex_type else 2) * height * width * depth
-    nominal = height * depth * WIDTH[left] + depth * width * WIDTH[right] + height * width * WIDTH[dest]
-    return {key: str(val) for key, val in expected.items()}, operations, nominal, max(map(NORM.get, (left, right, dest)))
+def index(items):
+    return {name: record for (name,), record in keyed(items, 'id').items()}
 
 
-def result(header, body, request, validation, rejected=False):
-    expected, operations, nominal, tolerance = request
-    names = FIELDS + (' CPU-Gflops CPU-us norm_error atol rtol' if validation else '')
-    require(header.split(',') == names.split(), 'unexpected result columns')
-    values = re.sub(r'\(([01]),0\)', r'(\1;0)', body).split(',')
-    fields = dict(zip(names.split(), values, strict=True))
-    for key, wanted in expected.items():
-        require(fields[key] == wanted, (key, fields[key], wanted))
-    for key in names.split()[len(expected):]:
-        if rejected and key in ('atol', 'rtol'):
-            continue
-        require(re.fullmatch(r'\d+(?:\.\d+)?(?:[eE][+-]?\d+)?', fields[key]), (key, 'not a number'))
-    for rate, time in [('hipblaslt-Gflops', 'us')] + ([('CPU-Gflops', 'CPU-us')] if validation else []):
-        require(isclose(float(fields[rate]) * float(fields[time]) * 1000, operations, rel_tol=2e-5), (rate, 'units'))
-    recovered = float(fields['hipblaslt-GB/s']) * float(fields['us']) * 2**30 / 1e6
-    require(isclose(recovered, nominal, rel_tol=2e-5), ('GiB/s', recovered, nominal))
-    if rejected:
-        require(validation and float(fields['norm_error']) >= tolerance and fields['atol'] == fields['rtol'] == 'failed',
-                'not the expected norm/allclose failure')
-    elif validation:
-        require(0 <= float(fields['norm_error']) < tolerance and
-                {float(fields['atol']), float(fields['rtol'])} <= LATTICE, 'reference validation')
-    return fields
+def references(record, nodes, edges, prefix=''):
+    for field, catalog in [('node_ids', nodes), ('edge_ids', edges)]:
+        keys = record[prefix + field]
+        require(len(set(keys)) == len(keys) and set(keys) <= catalog.keys(), (field, set(keys) - catalog.keys()))
 
 
-def human(size):
-    for power, unit in enumerate(('B', 'KiB', 'MiB', 'GiB', 'TiB')):
-        if size < 1024 ** (power + 1):
-            value = f'{size / 1024**power:.2f}' if power else str(size)
-            return f'{size} ({value} {unit})'
-    raise ValueError('byte count')
+def snapshots(snapshot, subdir, prefix):
+    names = subprocess.check_output(['git', 'ls-tree', '--name-only',
+                                     f'{snapshot.rev}:polymorphic-tensile/graph/{subdir}'], text=True)
+    for filename in sorted(names.splitlines()):
+        if filename.startswith(prefix) and filename.endswith('.json'):
+            document = read(snapshot, subdir + '/' + filename[:-5])
+            require(document['id'] == filename[:-5], filename)
+            yield document
 
 
-def schedule(row, arch, arm, occupancy, cap=None):
-    units, tiles, _, _, partial, _, factor = geometry(row, (arch, int(row['cell'])))
-    dynamic = arm.startswith('sk4')
-    if cap is not None:
-        require(dynamic and arch == 942 and row['cell'] == '11' and cap in (14, 15, 16), 'fingerprint')
-        tiles, factor = 304, 1
-    if dynamic:
-        items = tiles * factor
-        grid = min(items, units * occupancy) if cap is None else cap
-        reduction, split = 'tree', max(factor, 2)
-        split_tiles = tiles if factor > 1 else 0
-        slots = split_tiles * split
-    else:
-        require(arm == 'sk3', 'static arm')
-        grid = int(row['sk_grid'])
-        items = tiles
-        parallel = row['reduction'] == 'parallel'
-        reduction, split = ('parallel(DP)', grid // tiles) if parallel else ('tree', 1)
-        split_tiles = split if parallel else min(tiles, grid + tiles % grid)
-        slots = grid if tiles % grid else 0
-    workspace = human(slots * partial)
-    fields = dict(reduction=reduction, isDynamic='yes' if dynamic else 'no', selected=grid, final=grid,
-                  changedBy='none', tiles=tiles, skTiles=split_tiles, skSplit=split, totalItems=items,
-                  partials='yes' if split_tiles else 'no', allocated='yes' if slots else 'no',
-                  required=workspace, ideal=workspace, given=workspace, dpOnly='no', source='none',
-                  forceDPOnly='no', streamKDP='no')
-    if dynamic:
-        fields.update({'numQueues(NUM_XCD)': 8, 'dynamicPartialsSlots': slots})
-    fields.update(fixedGrid='no', workspaceDPFallback='no', treeBoundsFallback='no', clusterDPMulticast='no')
-    return {key: str(val) for key, val in fields.items()}
+def endpoints(model, row, entry):
+    def state(base, edit):
+        result, _, refused = model.apply_edit(base, model.parse_edit(edit))
+        require(not refused, (row['mid'], refused))
+        return result
+
+    def identity(cell):
+        return model.final_action(cell), tuple(cell.get(key) for key in
+              ('MT0', 'MT1', 'DU', 'prepacked', 'panel_pitch', 'GA', 'GSU_inc', 'SU'))
+
+    base = state(cell_of(row, False), entry['base_edit'])
+    return identity(base), identity(state(base, entry['edit']))
 
 
-def check_summary(text, symbol, fields):
-    require(text.count('LAUNCH SUMMARY') == 1, 'missing or extra summary')
-    before, summary = text.split(f"{PREFIX}  kernel='{symbol}'\n")
-    require(not re.search(r'(?m)^    \S+ += |WorkAssignment=|TileProcessingStrategy=', before), 'stray field')
-    dynamic = fields['isDynamic'] == 'yes'
-    policy = 'DynamicWorkQueue' if dynamic else 'StaticGrid'
-    strategy = f'  TileProcessingStrategy=StreamK WorkAssignment={policy} EffectiveWorkAssignment={policy}'
-    headings = [strategy, '  mode:', '  grid:', '  tiles:', '  workspace:', '  dp-only:', '  work-queue:']
-    if not dynamic:
-        headings.append('    NA (work-queues not used)')
-    headings.append('  fallbacks:')
-    lines = summary.rstrip('\n').splitlines()
-    pattern = re.compile(r'    ([\w()]+) += (.+)')
-    require([line for line in lines if not pattern.fullmatch(line)] == headings, 'summary framing')
-    pairs = [match.groups() for line in lines if (match := pattern.fullmatch(line))]
-    require(pairs == list(fields.items()), ('wrong packet', [pair for pair in pairs if pair not in fields.items()]))
+def canonical(snapshot, model):
+    failures = schema(snapshot)
+    graph = read(snapshot, 'graph-v2')
+    nodes = read(snapshot, 'param-graph')['nodes'] | index(graph['nodes'])
+    edges = index(graph['edges'])
+    patterns = list(snapshots(snapshot, 'patterns', 'graph-core-'))
+    for pattern in patterns:
+        for side in ('trigger', 'compensation'):
+            references(pattern[side], nodes, edges)
+    require(len(patterns) == 10, 'pattern roster')
+    ledger = identifiers(snapshot, 'measurements')
+    forecasts = {mid: row for mid, row in identifiers(snapshot, 'eval/predictions').items() if row['usable'] == '1'}
+    folds = {label: item for (label,), item in keyed(strict_json(snapshot, 'folds'), 'fold').items()
+             if label.startswith('LOCO:')}
+    counts, shifted, changed = Counter(), Counter(), Counter()
+    examples = {}
+    for doc in snapshots(snapshot, 'edits', 'graph-core-retro-'):
+        require(doc['status'].startswith('retrodiction'), doc['id'])
+        fold = folds.pop(doc['fold'])
+        counts['folds'] += 1
+        require(all(doc[field] == fold[field] for field in ('n_test', 'purged_shared_source', 'purged_same_problem')),
+                doc['fold'])
+        require(doc['constants'] == {key: info['constants'] for key, info in fold['arms'].items()}, doc['id'])
+        require(sum(entry['n'] for entry in doc['edits']) == doc['n_test'], doc['id'])
+        for entry in doc['edits']:
+            references(entry, nodes, edges)
+            references(entry, nodes, edges, 'base_')
+            counts['groups'] += 1
+            role = entry['edit_id']
+            require(entry['n'] == len(entry['predictions']), role)
+            for point in entry['predictions']:
+                mid = point['mid']
+                counts['rows'] += 1
+                row, forecast = ledger[mid], forecasts.pop(mid)
+                require(role == row['edit_id'] and doc['fold'] == 'LOCO:' + forecast['family'], mid)
+                require(all(point[field] == row[field] for field in ('shape', 'N', 'dtype', 'noise_pct')), mid)
+                require(all(point[f'pred_{arm}_pct'] == float(forecast[f'loco_{arm}_pct'])
+                            for arm in ('anchored', 'structure')), mid)
+                require(point['meas_pct'] == float(row['meas_pct']) and
+                        point['noise_is_floor'] == (forecast['noise_is_floor'] == '1'), mid)
+                if (entry['base_edit'], entry['edit']) != (row['base_edit'], row['edit']):
+                    shifted[role] += 1
+                    if endpoints(model, row, row) != endpoints(model, row, entry):
+                        changed[role] += 1
+                        examples.setdefault(role, (mid, entry['base_edit'], entry['edit'], row['base_edit'], row['edit']))
+    require(not forecasts and not folds and counts['folds'] == 9, 'missing retrospective record')
+    print('retro', dict(counts), 'wrong text', sum(shifted.values()), dict(shifted),
+          'changed endpoint', sum(changed.values()), dict(changed))
+    for role, sample in sorted(examples.items()):
+        print('example', role, *sample)
+    return failures + sum(shifted.values())
 
 
-def call(block, arch, pin, request, validation=False, summary=None, rejected=False):
-    require(len(re.findall(r'^Device ID \d+ : .* gfx' + str(arch) + r'[: ]', block, re.M)) == 1, 'device')
-    require(rejected or not BAD.search(block), 'failure text')
-    require(len(re.findall(r'^\s*\[\d+\]:', block, re.M)) == len(re.findall(r'^\s*[NTC],', block, re.M)) == 1,
-            'wrong result count')
-    (number, header, body), = HEAD.findall(block)
-    require(number == '0' and len(re.findall(r'--\s*(?:solution|kernel)\b', block, re.I)) == 4, 'listing frame')
-    identity = (pin['index'], pin['uid'], pin['name'], pin['kernel'])
-    uid(pin['uid'])
-    require(re.fullmatch(r'0|[1-9]\d*', pin['index']) and all(identity), 'invalid pin')
-    require(LISTING.findall(block) == list(zip(('Solution index', 'Solution UID', 'Solution name', 'kernel name'),
-                                              identity, strict=True)), 'wrong listing')
-    if summary is not None:
-        check_summary(block, pin['kernel'], summary)
-    else:
-        require(not re.search(r'(?m)LAUNCH SUMMARY|WorkAssignment=|TileProcessingStrategy=|^    \S+ += ', block),
-                'unexpected summary')
-    return result(header, body, request, validation, rejected)
-
-
-def inputs(root, arch):
-    report = root / 'replay/report.csv'
-    check_snapshot(root / 'panel', report)
-    emitted = keyed([row for row in csv_rows(report) if row['arch'] == str(arch)], 'cell', 'arm')
-    frozen = keyed(table(FREEZE, f'data/feature_enable_p3_frozen_gfx{arch}.csv'), 'cell')
-    commands = {int(line.split('|')[0]): line.split('|')[1]
-                for line in (root / f'panel/cells{arch}.txt').read_text().splitlines()}
-    require(set(commands) == set(CELLS[arch]) and set(frozen) == {(str(cell),) for cell in commands}, 'frame')
-    return emitted, frozen, commands
-
-
-def control(root):
-    emitted, frozen, commands = inputs(root, 942)
-    fixture = show('468838684b5', 'polymorphic-tensile/tools/fixtures/fe3_cell11_gfx942.log').decode()
-    request = problem(commands[11])
-    cases = []
-    for arm, code in zip(ARMS, IDS, strict=True):
-        pin = emitted['11', arm]
-        identity = dict(index=str(24 + ARMS.index(arm)), uid=code, name=pin['name'], kernel=pin['symbol'])
-        fields = None if arm == 'inc' else schedule(frozen['11',], 942, arm, int(pin['occupancy']))
-        for action in (['discover'] if arm == 'inc' else []) + [f'summary {arm}', f'validate {arm}']:
-            block = fixture.split(f'## {action} rc=0\n')[1].split('## ')[0]
-            validate = action.startswith('validate')
-            options = (942, identity, request, validate, None if validate else fields)
-            result_row = call(block, *options)
-            if arm == 'sk4_ws' and validate:
-                for first, second in [(code, '0u0'), ('index: 27', 'index: 26'), ('1e-06,1e-06', '0.055,0.01'),
-                                      (',2,51200,', ',1,51200,'), (',512,0,0,', ',512,0,1,'),
-                                      (',0,1e-06,', ',1,1e-06,'), (',CPU-us,', ',us,'),
-                                      (',' + result_row['CPU-us'] + ',', ',0.1,')]:
-                    require(first in block, first)
-                    cases.append((block.replace(first, second, 1), options))
-                cases.extend([(HEAD.sub('', block), options), (block + 'error\n', options), (block + PREFIX, options),
-                              (block + f'    --Solution UID: {code}\n', options)])
-            if arm == 'sk4_ws' and not validate:
-                cases.extend([(re.sub(r'((?:selected|final) += )96', r'\g<1>192', block), options),
-                              (re.sub(r'(numQueues\(NUM_XCD\) += )8', r'\g<1>1', block), options),
-                              (re.sub(r'^    required .+\n', '', block, flags=re.M), options),
-                              (block.replace(' (384.00 KiB)', ' (384.00 MiB)'), options),
-                              (re.sub(r'(^    required .+\n)(    ideal .+\n)', r'\2\1', block, flags=re.M), options)])
-    for index, (block, options) in enumerate(cases):
-        try:
-            call(block, *options)
-        except ValueError:
-            continue
-        raise ValueError(('accepted mutation', index))
-    print('phase 3 cell 11: 9 valid calls; rejected', len(cases), 'faults')
-
-
-def historical(root, archive):
-    counts = Counter()
-    for arch, cells in CELLS.items():
-        emitted, frozen, commands = inputs(root, arch)
-        directory = archive / f'run{arch}v4'
-        meta = keyed(csv_rows(directory / 'meta.csv'), 'cell')
-        for cell in cells:
-            fields = schedule(frozen[str(cell),], arch, 'sk3', int(emitted[str(cell), 'sk3']['occupancy']))
-            request = problem(commands[cell])
-            sections = (directory / f'logs/cell{cell}.log').read_text().split('## ')[1:]
-            require(len(sections) == len(set(item.split('\n', 1)[0] for item in sections)), 'duplicate entry')
-            for arm in ('inc', 'sk3'):
-                pin = emitted[str(cell), arm]
-                record = meta[str(cell),]
-                for phase in ('summary', 'validate'):
-                    failed = (arch, cell, arm, phase) == (942, 38, 'sk3', 'validate')
-                    key = f'{phase} {arm} rc={2 if failed else 0}'
-                    blocks = [section.split('\n', 1)[1] for section in sections if section.startswith(key + '\n')]
-                    if (arch, cell, phase) == (942, 20, 'validate'):
-                        require(not blocks and record[arm + '_valid'] == 'skipped(size)', '20 validation status')
-                        counts['skipped'] += 1
-                        continue
-                    require(len(blocks) == 1, (arch, cell, key))
-                    try:
-                        block, = blocks
-                        require(not LISTING.search(block), 'unexpected listing in legacy log')
-                        require(failed or not BAD.search(block), 'legacy check failed')
-                        (number, header, body), = HEAD.findall(block)
-                        require(number == '0', 'legacy row number')
-                        result(header, body, request, phase == 'validate', failed)
-                        if arm == 'sk3' and phase == 'summary':
-                            check_summary(block, pin['symbol'], fields)
-                        if failed:
-                            require('library index 20, kernel ' + pin['symbol'] in block, 'old failure binding')
-                    except ValueError as error:
-                        raise ValueError((arch, cell, key, error)) from error
-                    counts['expected fail' if failed else phase] += 1
-    print('phase 2 row and packet controls only (no per-call listings)', counts)
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('root', type=Path)
-    parser.add_argument('archive', type=Path)
-    args = parser.parse_args()
-    control(args.root)
-    historical(args.root, args.archive)
+def independent(snapshot):
+    base = read(snapshot, 'edits/codex-graph-recovery')
+    require(base['schema_version'] == 'codex.delta/1', 'native schema')
+    nodes, edges, edits, patterns = [index(base[key]) for key in ('nodes', 'edges', 'edits', 'patterns')]
+    for item in [*edits.values(), *patterns.values()]:
+        references(item, nodes, edges)
+    for pattern in patterns.values():
+        require(pattern['trigger_edge_id'] in edges and pattern['compensation_edit_id'] in edits, pattern['id'])
+    print('independent nodes, edges, edits, patterns', len(nodes), len(edges), len(edits), len(patterns))
+    scopes = {'graph/edits/codex-graph-recovery.json': (nodes, edges)}
+    for name in ('external', 'cap', 'repeat', 'window'):
+        path = 'edits/codex-graph-' + name
+        extension = read(snapshot, path)
+        old_nodes, old_edges = scopes[extension['base']]
+        added_nodes, added_edges = [index(extension.get(key, [])) for key in ('nodes', 'edges')]
+        require(not (old_nodes.keys() & added_nodes.keys() or old_edges.keys() & added_edges.keys()), name)
+        nodes, edges = old_nodes | added_nodes, old_edges | added_edges
+        scopes['graph/' + path + '.json'] = nodes, edges
+        for edge in edges.values():
+            require(edge['source'] in nodes and edge['target'] in nodes, edge['id'])
+            if edge['type'] in ('performance', 'substitution'):
+                require(all(edge[key] for key in ('sign', 'magnitude', 'regime', 'provenance')), edge['id'])
+        references(extension, nodes, edges)
+        for operation in extension['ops']:
+            if isinstance(operation, dict) and 'edge_id' in operation:
+                require(operation['edge_id'] in edges, name)
+        for link in extension.get('paths', []):
+            references(link, nodes, edges)
+        print(name, len(extension['node_ids']), len(extension['edge_ids']), len(extension.get('paths', [])))
 
 
 if __name__ == '__main__':
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('core')
+    parser.add_argument('peer')
+    args = parser.parse_args()
+    source = Snapshot(args.core)
+    with load(source) as exported:
+        issues = canonical(source, exported)
+    independent(Snapshot(args.peer))
+    raise SystemExit(int(bool(issues)))
