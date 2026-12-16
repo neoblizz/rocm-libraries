@@ -4,7 +4,8 @@
 Re-emit the first measured MI300X pairs, CPU only. Needs ROCm LLVM on PATH.
 By default rebuild scoped inputs in a temporary directory from the frozen
 report and shipped YAML. --runs additionally checks saved discovery/launch
-symbols in DIR/{run942,run942b,run942c,val942}; --logic accepts an already
+symbols in DIR/{run942,run942b,run942c,val942} and run942v4 if present;
+--logic accepts an already
 pruned scoped set instead of rebuilding. Never compiles or runs a benchmark.
 """
 
@@ -38,7 +39,8 @@ def load_gate(temp):
 
 def symbol_check(root, cell, symbols):
     count = 0
-    for name in ('run942', 'run942b', 'run942c', 'val942'):
+    retimed = (root / 'run942v4').is_dir()
+    for name in ('run942', 'run942b', 'run942c', 'val942') + (('run942v4',) if retimed else ()):
         record = keyed(read(root / name / 'meta.csv'), 'cell').get((cell,))
         if not record or record['status'] not in ('measured', 'validated'):
             continue
@@ -50,7 +52,7 @@ def symbol_check(root, cell, symbols):
         edit, = re.findall(r"StreamK LAUNCH SUMMARY\s+kernel='([^']+)'", log)
         require(set(inc) == {symbols['inc']} and edit == symbols['sk3'], (name, cell, 'wrong symbol'))
         count += 1
-    require(count == 2, (cell, 'expected one retained run and one validation'))
+    require(count == 2 + retimed, (cell, 'missing run, validation or retime'))
 
 
 def link_check(temp, symbols, assembly):

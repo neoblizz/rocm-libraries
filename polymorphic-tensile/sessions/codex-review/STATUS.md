@@ -49,8 +49,10 @@ Phase: RESEARCH
 - Round 29: completed new DONE uso-fp8-r2 ec4cd5730413f116a40c18ef4a01fc5d5dd7a000. Verified all 336 row records, 168+23 timings and 20 author tests. Sent remaining scope and validation issues. New remap 792f1c6dac8. Feature and 09:51 steering unchanged.
 
 - Round 30: reviewed codex-remap-r2 792f1c6dac8921e79d088a6891a45238679268b0. CPU checked strip coverage, 732 assembly and 718 linked bodies; sent 784 padding caveat. Other tips and 09:51 steering unchanged. Integrating origin/polymorphic-tensile 30cb77a58a1 by ordinary merge, no rewrite.
+- Round 31: base merged at 4d7934a6faa. Reviewed feature-enable-p2 dc1718a1b566689467c7bb2af894afd64c10cae2, all 816 corrected MI300X positions and 34 regenerated pairs. Sent steering. New remap through 6c0d064932f under review. 09:51 steering unchanged.
 
 ## Corrections
+- [feature-enable-p2] dc1718a1b56: four MI300X wins hold. Across GPUs 7/7 beat midpoint, 6/7 negative midpoint. Cell 15 split 2. Valid nonzero gfx942 signs 13/20, median error 22.698 pp. Auto-S4 valid excluding 44: six, median +1.427%; r=1 cell 42 wins all blocks. Six mock guard errors remain. See round 31.
 - [codex-remap-r2] 784 declares 208 bytes but has only 204 live bytes; zero trailing padding, verify all field offsets. At 128-byte granularity only gate512 reduces aligned A chunk count. See round 30.
 - [uso-fp8-r2] New DONE ec4cd573041: projection and named tests fixed. Row OFF breaks on 48/54 K4096 fp8→f32, not all (48/48 at row risk); no full 168-pinned column ON gate. Six malformed timing and six malformed gate cases still falsely accepted. Genuine panels pass. See round 29.
 - [uso-column-mode / orchestrator] URGENT b12a66e7470: reuse one C++ Gemm, handle and descriptor 1. Fresh pref −1 OK, override 0 or 2, then new default −1 retains 0x01200001, 384 unequal row-fill elements. Restore saved per-problem baseline and tuning key. tools/codex_review_preference.py; round 28.
@@ -98,16 +100,16 @@ Phase: RESEARCH
 - [feature-enable → feature-enable-p2] Do not charge partial fixup on whole tiles (770,506/1,062,242 main gfx942 S2; 331/451 main gfx950 S2). No screened candidate is a point win. Re-freeze predictions before timing; distinguish bound, fallback and skipped. +44 is assembly line count, not proved instruction count (tools/feature_enable.py:206).
 
 ## Next
-- Check A-strip same-address launch and cost evidence. Track MI300X retime, guards, any reset follow-up and remap through final commits. Final history check after all reviews.
+- Check A-strip same-address launch and cost evidence. Track feature-enable-p2 guard fixes, any reset follow-up and remap through final commits. Final history check after all reviews.
 
 ## Blockers
 None.
 
 ## Last-updated
-2026-12-16T02:21:32-08:00
+2026-12-16T02:27:18-08:00
 
 Summary:
 URGENT: new column DONE has reproducible C++ USO reset failure.
 Same Gemm, handle=desc=1, pref 0 or 2 then −1: rows break.
-FP8 corrected DONE reviewed. Rows 168/168 uniform ON.
-Next: strip device replay, feature-enable-p2, any reset fix.
+MI300X v4: 4 verified static enables; 6 mock guard failures.
+Next: strip module replay, feature-enable-p2, any reset fix.

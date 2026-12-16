@@ -1943,3 +1943,49 @@ The last live field, `batchOffsetB`, has offset 200 on 739/601 but **196** on 78
 omits `ESMRuntimeSupported` (round 26). Only 204 bytes are observable there, not 208 live
 argument bytes (`notes/codex-remap-r2.md:441–449`). Verify the field offsets per symbol, zero
 the trailing four bytes explicitly, and separate that choice from what was observed. Sent steering.
+
+## 2026-12-16 02:27 PST — round 31, feature-enable-p2 corrected MI300X `dc1718a1b56`
+
+**CONFIRMED (raw to publication).** CPU replay, not new timing. `D="$HOME/pt-data/codex-review/r20"`;
+`tools/codex_review_mi300.py --v4 --runs "$D"` and round 22's `tools/codex_review_codegen.py`
+with `--runs "$D" --logic "$D/logic942"` now check `run942v4` too. Rechecked the original
+MI300X and round 24 MI355X commands. The 45 frozen rows and CPU gate are unchanged. Exactly
+34 ran: 68 summary rows, 56 strict checks (52 successful), 816 positions, six ABBA/BAAB
+blocks each. Confirmed manifest dimensions (including four explicit leading dimensions on 12
+and 15), 34 discovered incumbent UIDs, both built solution names, emitted vs reported symbols,
+SK grids, workspace bytes, unfused problem arguments, parser tags, norm errors and order.
+`tools/codex_review_mi300.py:retimed_logs,verify_times` reconstructs every published timing
+field from per-call means in µs, no rate inversion. 33 scored, 24 with unanimous block signs,
+25 both-validated, six size skips, 37 both fail, 38 edit fails. 7 timed but rightly unscored.
+All 34 raw `sk3_launched_ok` fields say 0; rereading the symbols gives **33** matches, as in
+the corrected CSV. No per-call successful stdout or UID trail for the 816 timing calls.
+
+**CONFIRMED (four static enables); REFUTED (reading of the predictions).**
+`notes/feature-enable.md:814–823,967–978`, `data/feature_enable_p2_measured_gfx942.csv`,
+cells 6/11/12/15: mean −6.907/−85.902/−42.453/−26.330%, minimum-call −6.935/−86.077/
+−42.890/−27.117%. Slowest block ratios still −6.603/−85.411/−41.876/−25.711%, floors 1%.
+Grid/tiles = 9/12/4/**2**. Factor 2 alone does not distinguish the three S1 losses. Including
+the three MI355X wins from round 24, **7/7** beat the midpoint, **6/7** have a negative
+midpoint. Cell 6 is the distinction: +5.1% midpoint but −19.48% best. Never count this as
+seven point-predicted wins or any work-stealing gain.
+
+**REFUTED (denominators and universality).** `notes/feature-enable.md:953–966,979–998`:
+four scored S0 in floor on gfx942 but only 3 and 8 validated. On gfx950 SK3, **3/7** inside
+(2,6,7), not two. Auto-S4 38–46 median measured/best/mid +0.854/+2.520/+8.330%; 38 failed,
+39 skipped. Validated 40–46: +0.952/+4.170/+16.670%. Without 44 (57.426% floor) **six**,
++1.427/+3.345/+12.500%; three losses and one win outside floor. That win (42) has r=1,
+−4.109% and **every** block −4.797…−3.190%, a counterexample to r≤1 ⇒ no gain. No enable:
+not a candidate. The 29 non-S0 statistics are 12.007 pp median absolute error and 18 inside /
+9 below / 2 above widened bounds, but only **15/29** strict same sign; **19/29** compares
+positive vs nonpositive (five zero predictions). The 20 both-validated nonzero predictions:
+**13/20**, 22.698 pp, 12/6/2, six positive errors including S4 cell 46. Only the two misses
+above the *widened bound* are confined to S1. Signs of mean/mincall disagree on 24,39,45.
+
+**UNSUPPORTED (causes and automatic acceptance).** `notes/feature-enable.md:934–952,990–994`:
+re-emission again matches all 34 grids with post-codegen occupancy, not 256 CUs. Cell 7
+already collides on CPU (round 22); the common name does not establish which body was loaded.
+4,480 out-of-tolerance **components**, 2,240 complex outputs, worst −NaN; this does not show
+every value NaN (`projects/hipblaslt/clients/common/include/allclose.hpp:64,407–416` and
+`run942v4/logs/cell7.log`, validate sk3). Cell 37 norm 0.000627382 vs 0.000627383, not equal;
+a shared failure does not prove a tolerance-only cause. `tools/codex_review_guard.py dc1718a1b56`
+still gives six unexpected enables of 19 synthetic cases (round 24). Sent dated corrections.
