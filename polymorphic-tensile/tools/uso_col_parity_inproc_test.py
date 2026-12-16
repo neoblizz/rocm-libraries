@@ -19,7 +19,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 TOOL = HERE / "uso_col_parity.py"
 ROUNDS, REPS = 10, 2
-KER = {"c-over": "Cijk_KernelA_MT64x64x128", "c-null": "Cijk_KernelB_MT64x128x64"}
+KER = {"c-over": "Cijk_KernelA_MT64x64x128_X", "c-null": "Cijk_KernelB_MT64x128x64_X"}
+TILES = {"c-over": 16 * 8, "c-null": 224 * 1}
 SOL = {"c-over": 100, "c-null": 200}
 SLOTS = ["OFF", "ON", "COL", "NUL", "NUL", "COL", "ON", "OFF"]
 CELLS = [("c-over", "f8_r", "f8_r", "f32_r", 1024, 512, 4096, 100),
@@ -28,8 +29,29 @@ WORDS = {"c-over": ("0x21200001", "0x01200001", "0x01080001"), "c-null": ("0x012
 
 
 def le(word):
-    v = int(word, 16)
+    v = int(word, 16) if isinstance(word, str) else word
     return " ".join(f"{(v >> (8 * i)) & 255:02x}" for i in range(4)) + f" ({v})"
+
+
+def decode(word):
+    w = int(word, 16)
+    return (w >> 29) & 7, (w >> 16) & 255, (w >> 24) & 31  # mapping, StaggerU, shift
+
+
+def packet(cell, word):
+    c = next(x for x in CELLS if x[0] == cell)
+    m, su, sh = decode(word)
+    t = TILES[cell]
+    return [f"Running kernel: {KER[cell]} [MatchingTag: ContractionSolution::MatchingTag::Others]", "OCCUPANCY: 2",
+            "WGM: 8, WGMXCC: 1, WGMXCCCHUNK: 0, WGMXCCSPLITK: 0",
+            f"StaggerUMapping: {m}, StaggerU: {su}, StaggerUStrideShift: {sh}", "PureGemmArgBit: 0 (capability 0)",
+            "loaded code object /x/Tensile/library/gfx1201/TensileLibrary.co", f"Kernel {KER[cell]}",
+            f" l(128, 1, 1) x g({t}, 1, 1) = ({128 * t}, 1, 1)", "[0..3] gemm_count: 01 00 00 00 (1)",
+            f"[4..7] internalArgs: {le(word)}", "[8..11] internalArgs1: 08 00 01 08 (134283272)",
+            f"[12..15] numWorkGroups: {le(t)}", f"[16..19] size_0: {le(c[4])}", f"[20..23] size_1: {le(c[5])}",
+            "[24..27] size_2: 01 00 00 00 (1)", f"[28..31] size_3: {le(c[6])}",
+            "[32..39] a: 00 00 40 2b 63 71 00 00 (0x71632b400000)", "[64..67] alpha: 00 00 80 3a (0.000976562)",
+            "[68..71] beta: 00 00 00 00 (0)"]
 
 
 def header(cell, lib, phase, rep=None, rounds=ROUNDS):
@@ -39,11 +61,16 @@ def header(cell, lib, phase, rep=None, rounds=ROUNDS):
             f"solution={c[7]} rounds={rounds} lib={lib}{r} phase={phase}")
 
 
-def common(cell):
-    return ["HEUR off=1 on=1 same=1", "SUPPORTED off=0 on=0 pol=0 nul=0",
-            f"PIN idx={SOL[cell]} ws=0 name={KER[cell]}",
-            "VALID uso=0 maxerr_rel=1.0e-07 pass=1", "VALID uso=1 maxerr_rel=1.0e-07 pass=1",
-            "VALID uso=2 maxerr_rel=1.0e-07 pass=1"]
+def preamble(cell):
+    n = next(x for x in CELLS if x[0] == cell)[5]
+    return [f"HEUR off={SOL[cell]} on={SOL[cell]} same=1", f"HEUR2 uso=2 idx={SOL[cell]} same_as_off=1",
+            f"POLICY mt_n_min=16 N={n} pol={int(n > 16)}", "SUPPORTED off=0 on=0 pol=0 nul=0",
+            f"PIN idx={SOL[cell]} ws=0 name={KER[cell]}"]
+
+
+VALID = ["VALID uso=0 maxerr_rel=4.973e-07 pass=1", "VALID uso=1 maxerr_rel=7.605e-07 pass=1",
+         "VALID uso=2 maxerr_rel=5.018e-07 pass=1"]
+ERR = "Warning: Resource leak detected by SharedSignalPool, 103 Signals leaked.\n"
 
 
 def x_us(cell, lib):
@@ -60,22 +87,27 @@ def build(d, e1_x=None):
     for cell, *_ in CELLS:
         off, col, e1 = WORDS[cell]
         for lib in ("e1", "col"):
-            seg = []
-            for arm, word in (("OFF", off), ("ON", "0x00000001"), ("COL", e1 if lib == "e1" else col)):
-                seg += [f"PROBE_{arm}", f"Kernel {KER[cell]}", " l(128, 1, 1) x g(64, 1, 1)",
-                        f"[4..7] internalArgs: {le(word)}", "[8..11] internalArgs1: 08 00 01 08 (134283272)"]
-            (d / f"probe_{cell}_{lib}.txt").write_text(
-                "\n".join([header(cell, lib, "probe")] + common(cell) + seg + ["DONE"]) + "\n")
+            x = e1 if lib == "e1" else col
+            body = [header(cell, lib, "probe"), "loaded code object /x/Kernels.so-000-gfx1201.hsaco"] + preamble(cell)
+            for word, valid in zip((off, "0x00000001", x), VALID):
+                body += packet(cell, word) + [valid]
+            for arm, word in (("OFF", off), ("ON", "0x00000001"), ("COL", x)):
+                body += [f"PROBE_{arm}"] + packet(cell, word)
+            (d / f"probe_{cell}_{lib}.txt").write_text("\n".join(body + ["DONE"]) + "\n")
+            (d / f"probe_{cell}_{lib}.txt.err").write_text(ERR)
             for rep in range(1, REPS + 1):
+                # distinct processes (and cells), same ratios
+                scale = (1.0 + 0.001 * (rep - 1) + (0.0005 if lib == "col" else 0.0)) * (2.0 if cell == "c-null" else 1.0)
                 blk = []
                 for r in range(ROUNDS):
                     nul = 100.1 if r % 2 else 99.9
                     xv = (e1_x if (e1_x is not None and lib == "e1" and cell == "c-over") else x_us(cell, lib))
                     us = {"OFF": 100.0, "ON": 99.0, "COL": xv, "NUL": nul}
-                    blk += [f"BLK {r} {p} {a} {us[a]:.4f} 2.5000" for p, a in enumerate(SLOTS)]
+                    blk += [f"BLK {r} {p} {a} {us[a] * scale:.4f} 2.5000" for p, a in enumerate(SLOTS)]
                 (d / f"time_{cell}_{lib}_r{rep}.txt").write_text(
-                    "\n".join([header(cell, lib, "time", rep)] + common(cell) + ["CAL iters=100 est_us=100.0"]
+                    "\n".join([header(cell, lib, "time", rep)] + preamble(cell) + VALID + ["CAL iters=100 est_us=100.000"]
                               + blk + ["DONE"]) + "\n")
+                (d / f"time_{cell}_{lib}_r{rep}.txt.err").write_text(ERR)
     gd = d / "gate"
     gd.mkdir(exist_ok=True)
     for cell, a, b, dt, m, n, k, si in CELLS:
@@ -113,6 +145,15 @@ def edit(path, fn):
     path.write_text("\n".join(fn(lines)) + "\n")
 
 
+def after(marker, old, new):
+    """Replace the first `old` after the line `marker` (e.g. inside the PROBE_OFF packet)."""
+    def f(lines):
+        i = lines.index(marker)
+        tail = "\n".join(lines[i:]).replace(old, new, 1)
+        return lines[:i] + tail.split("\n")
+    return f
+
+
 def sub(old, new, count=1):
     def f(lines):
         txt = "\n".join(lines).replace(old, new, count)
@@ -140,8 +181,8 @@ MUTATIONS = [
     ("malformed BLK", lambda d: edit(d / T, sub("BLK 2 1 ON", "BLK x 1 ON"))),
     ("short BLK", lambda d: edit(d / T, sub("BLK 2 1 ON 99.0000 2.5000", "BLK 2 1 ON 99.0000"))),
     ("host-bound block", lambda d: edit(d / T, sub("BLK 5 3 NUL 100.1000 2.5000", "BLK 5 3 NUL 100.1000 90.0000"))),
-    ("VALID pass=0", lambda d: edit(d / T, sub("VALID uso=2 maxerr_rel=1.0e-07 pass=1",
-                                               "VALID uso=2 maxerr_rel=1.0e-07 pass=0"))),
+    ("VALID pass=0", lambda d: edit(d / T, sub("VALID uso=2 maxerr_rel=5.018e-07 pass=1",
+                                               "VALID uso=2 maxerr_rel=5.018e-07 pass=0"))),
     ("VALID uso=2 missing", lambda d: edit(d / T, lambda ls: [x for x in ls if not x.startswith("VALID uso=2")])),
     ("unsupported arm", lambda d: edit(d / T, sub("pol=0", "pol=1"))),
     ("PIN solution differs", lambda d: edit(d / T, sub("PIN idx=100", "PIN idx=101"))),
@@ -184,11 +225,59 @@ MUTATIONS = [
     ("gate dtype differs", lambda d: edit(d / G, sub("dtype=f8/f8/f32", "dtype=f8/f8/f16"))),
     ("gate SUMMARY uniform contradicts repeats", lambda d: edit(d / G, sub("uniform=1 nonuniform=0", "uniform=0 nonuniform=1"
                                                                           ))),
+    ("workspace not zero", lambda d: edit(d / T, sub(" ws=0 ", " ws=1 "))),
+    ("workspace missing", lambda d: edit(d / T, sub(" ws=0 ", " "))),
+    ("heuristic flag contradicts indices", lambda d: edit(d / T, sub("off=100 on=100", "off=100 on=1111"))),
+    ("policy N is not the planned N", lambda d: edit(d / T, sub("mt_n_min=16 N=512", "mt_n_min=16 N=4096"))),
+    ("FAIL line before DONE", lambda d: edit(d / T, lambda ls: ls[:-1] + ["FAIL validation", "DONE"])),
+    ("second identity line", lambda d: edit(d / T, lambda ls: ls[:-1] + ["Solution UID: 0uR2wNK8IT1a", "DONE"])),
+    ("zero calibration iterations", lambda d: edit(d / T, lambda ls: [("CAL iters=0 est_us=0.000" if x.startswith("CAL")
+                                                                       else x) for x in ls])),
+    ("calibration missing", lambda d: edit(d / T, lambda ls: [x for x in ls if not x.startswith("CAL")])),
+    ("slots reordered inside a round", lambda d: edit(d / T, lambda ls: ls[:10] + [ls[11], ls[10]] + ls[12:])),
+    ("rounds reordered", lambda d: edit(d / T, lambda ls: ls[:10] + ls[18:26] + ls[10:18] + ls[26:])),
+    ("maxerr nan with pass=1", lambda d: edit(d / T, sub("maxerr_rel=4.973e-07", "maxerr_rel=nan"))),
+    ("maxerr not a number", lambda d: edit(d / T, sub("maxerr_rel=4.973e-07", "maxerr_rel=not-a-number"))),
+    ("maxerr above the pass bound", lambda d: edit(d / T, sub("maxerr_rel=4.973e-07", "maxerr_rel=1.000e+01"))),
+    ("maxerr negative", lambda d: edit(d / T, sub("maxerr_rel=4.973e-07", "maxerr_rel=-1.000e-01"))),
+    ("validation differs between processes", lambda d: edit(d / T, sub("maxerr_rel=4.973e-07", "maxerr_rel=4.974e-07"))),
+    ("one process logged twice under a fresh header", lambda d: (d / "time_c-over_e1_r2.txt").write_text(
+        (d / "time_c-over_e1_r2.txt").read_text().split("\n", 1)[0] + "\n" + (d / T).read_text().split("\n", 1)[1])),
+    ("stderr reports a failure", lambda d: (d / (T + ".err")).write_text(ERR + "ERROR failed launch\n")),
+    ("stderr file missing", lambda d: (d / (T + ".err")).unlink()),
+    ("probe: wrong physical grid", lambda d: edit(d / PE, after("PROBE_OFF", "x g(128, 1, 1) = (16384, 1, 1)",
+                                                                "x g(64, 1, 1) = (8192, 1, 1)"))),
+    ("probe: word bytes contradict the value", lambda d: edit(d / PE, after("PROBE_OFF", "01 00 20 21", "01 00 00 00"))),
+    ("probe: word value contradicts the bytes", lambda d: edit(d / PE, after("PROBE_OFF", "(555745281)", "(1)"))),
+    ("probe: duplicate word line", lambda d: edit(d / PE, after("PROBE_OFF", "[4..7] internalArgs: " + le("0x21200001"),
+                                                                ("[4..7] internalArgs: " + le("0x21200001") + "\n") * 2))),
+    ("probe: duplicate packet", lambda d: edit(d / PE, lambda ls: ls[:ls.index("PROBE_ON")]
+                                               + ls[ls.index("PROBE_OFF") + 1:ls.index("PROBE_ON")] + ls[ls.index("PROBE_ON"):])),
+    ("probe: wrong numWorkGroups", lambda d: edit(d / PE, after("PROBE_OFF", "numWorkGroups: " + le(128),
+                                                                "numWorkGroups: " + le(64)))),
+    ("probe: wrong launch K", lambda d: edit(d / PE, after("PROBE_OFF", "size_3: " + le(4096), "size_3: " + le(8192)))),
+    ("probe: wrong alpha", lambda d: edit(d / PE, after("PROBE_OFF", "alpha: 00 00 80 3a (0.000976562)",
+                                                        "alpha: 00 00 80 3f (1)"))),
+    ("probe: printed stagger fields contradict the word", lambda d: edit(d / PE, after(
+        "PROBE_COL", "StaggerU: 8,", "StaggerU: 32,"))),
+    ("probe: validation launch missing", lambda d: edit(d / PE, lambda ls: ls[:7] + ls[7 + len(packet("c-over", "0x21200001")):])),
+    ("probe: validation word changed", lambda d: edit(d / PE, sub("internalArgs: " + le("0x21200001"),
+                                                                  "internalArgs: " + le("0x00000001")))),
+    ("probe: ON word wrong in both libraries", lambda d: [edit(d / f, lambda ls: [x.replace(
+        "internalArgs: " + le("0x00000001"), "internalArgs: " + le("0x21200001")).replace(
+        "StaggerUMapping: 0, StaggerU: 0, StaggerUStrideShift: 0", "StaggerUMapping: 1, StaggerU: 32, StaggerUStrideShift: 1")
+        for x in ls]) for f in (PE, PC)]),
+    ("probe: unexpected line", lambda d: edit(d / PE, after("PROBE_ON", "OCCUPANCY: 2", "OCCUPANCY: 2\nERROR: retry"))),
+    ("gate truncated", lambda d: edit(d / G, lambda ls: ls[:3] + ["DONE"])),
     ("record missing a cell", lambda d: (d / "record.json").write_text(json.dumps(
         {"predicted": {"cells": [c for c in json.loads((d / "record.json").read_text())["predicted"]["cells"]
                                  if c["cell"] != "c-null"]}}))),
     ("cells.csv solution differs from the record", lambda d: edit(d / "cells.csv", sub(",4096,100", ",4096,101"))),
 ]
+
+
+def snapshot(d):
+    return {str(f.relative_to(d)): f.read_bytes() for f in sorted(d.rglob("*")) if f.is_file()}
 
 
 def main():
@@ -228,7 +317,12 @@ def main():
         for i, (label, mutate) in enumerate(MUTATIONS):
             d = Path(tmp) / f"m{i}"
             shutil.copytree(base, d)
+            before = snapshot(d)
             mutate(d)
+            if snapshot(d) == before:
+                print(f"BAD {label}: the mutation changed nothing (no-op test)")
+                bad += 1
+                continue
             cp, out, runs = run(d)
             ok = cp.returncode == 1 and not out.exists() and not runs.exists() and "REJECTED" in cp.stderr
             print(f"{'ok ' if ok else 'BAD'} {label}")
