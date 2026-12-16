@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_mag_raw.py REV [--raw DIR] [--release DIR] [--first | --compare]
+"""Usage: codex_review_mag_raw.py REV [--raw DIR] [--release DIR] [--first | --compare] [--regenerate]
 
 Replay the two timing processes from independent launch and library checks. The
 --first mode tests a complete first pass only, never derives retained cells.
@@ -7,22 +7,30 @@ Replay the two timing processes from independent launch and library checks. The
 
 import argparse
 from collections import Counter
+from contextlib import redirect_stdout
 from datetime import datetime
 from hashlib import sha256
+from io import StringIO
 import math
 from pathlib import Path
 import re
 from statistics import mean, median
+from types import SimpleNamespace
 
 from codex_review_graphrows import Snapshot, exact
 from codex_review_mag import DESIGN, FREEZE, PROBES, by_id, digest, dimensions
-from codex_review_mag_guard import CELL, RAW, faults
+from codex_review_mag_guard import CELL, RAW, TOOLS, faults, reader
 from codex_review_queue import require
 from codex_review_r2pins import metadata
 
 
 AMEND = 'data/graph_mag_idset_amendments.csv'
 RESULT = 'data/graph_mag_id_cells_gfx1201.csv'
+BLIND = 'graph/eval/graph-mag-id-blind.json'
+ARCHIVE_HASH = '5771fd581a30d22a00225ee1f3742d867a6d3831231cae7eb74ab512f8405a39'
+FIRST_HASH = '958c5982b60139d7c125ff0d1833e72b64683d7b942e641c1f4cb9f724ec4f9f'
+OUTPUTS = {RESULT: 'cd8db31749c87407a27c22bada710b1365cd6c6a50a2fc3a80173305e05b5fde',
+           BLIND: 'b0dcde2a83575e8a946d1da6a0c9436452e26c1394d88e6ecd03eb0979756b62'}
 EXCLUDED = {f'id-f16-3072x{width}x8192' for width in (16, 128, 224, 448)}
 TYPES = {'Half': 'f16', 'BFloat16': 'bf16', 'Float8': 'f8', 'BFloat8': 'bf8', 'Float': 'f32'}
 ORDER = ('OFF', 'ON', 'POL', 'NUL', 'NUL', 'POL', 'ON', 'OFF')
@@ -201,12 +209,39 @@ def reduce_pair(first, second):
     return values
 
 
+def regenerate(snapshot, raw):
+    design, _ = inputs(snapshot)
+    modules = (*TOOLS[:-1], 'graph_mag_design', 'graph_mag_id')
+    with reader(snapshot, modules, (*INPUTS, 'graph/constants-v2.json')) as (module, root):
+        frames = root / 'raw2'
+        frames.mkdir()
+        collected = sha256()
+        for key in design:
+            if key in EXCLUDED:
+                continue
+            for rep in (0, 1):
+                for suffix in ('.txt', '.probe.txt', '.txt.err'):
+                    name = f'time_{key}_rep{rep}{suffix}'
+                    data = (raw / name).read_bytes()
+                    collected.update(sha256(data).digest())
+                    (frames / name).write_bytes(data)
+        require(collected.hexdigest() == ARCHIVE_HASH, 'raw copy drift')
+        for path, operation in ((RESULT, module.cmd_cells), (BLIND, module.cmd_score_frozen)):
+            output = root / path
+            output.parent.mkdir(parents=True, exist_ok=True)
+            with redirect_stdout(StringIO()):
+                status = operation(SimpleNamespace(raw=str(frames), out=str(output)))
+            require(status == 0 and sha256(output.read_bytes()).hexdigest() == OUTPUTS[path], ('regeneration', path))
+            print('byte-identical reader replay', path)
+
+
 def audit(snapshot, raw, release, first, compare):
     design, probes = inputs(snapshot)
     pins = identities(provenance(raw, release), design, probes)
     reported = by_id(snapshot.csv(RESULT).values()) if compare else None
     if compare:
         require(reported.keys() == design.keys(), 'aggregate coverage')
+        require(all(digest(snapshot, path) == checksum for path, checksum in OUTPUTS.items()), 'result drift')
     times, reduced = [], {}
     frame = sha256()
     for key, row in design.items():
@@ -246,6 +281,7 @@ def audit(snapshot, raw, release, first, compare):
                         require(float(saved[field]) == round(value, digits), (key, field, value, saved[field]))
     order = [stamp for rep, stamp in times if rep == 0] + [stamp for rep, stamp in reversed(times) if rep == 1]
     require(order == sorted(set(order)), 'process order')
+    require(frame.hexdigest() == (FIRST_HASH if first else ARCHIVE_HASH), 'raw frame drift')
     print('processes/packets/slots', len(order), len(order) * 4, len(order) * 120, order[0].isoformat(), order[-1].isoformat())
     print('ordered raw file hash digest', frame.hexdigest())
     if reduced:
@@ -269,8 +305,13 @@ if __name__ == '__main__':
     parser.add_argument('revision')
     parser.add_argument('--raw', type=Path, default=RAW)
     parser.add_argument('--release', type=Path, default=Path.home() / 'pt-build/gfx1201/release')
+    parser.add_argument('--regenerate', action='store_true', help='also import trusted target readers into a temporary tree')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--first', action='store_true')
     mode.add_argument('--compare', action='store_true')
     args = parser.parse_args()
-    audit(Snapshot(args.revision), args.raw, args.release, args.first, args.compare)
+    require(not args.regenerate or args.compare, 'regeneration requires --compare')
+    target = Snapshot(args.revision)
+    audit(target, args.raw, args.release, args.first, args.compare)
+    if args.regenerate:
+        regenerate(target, args.raw)

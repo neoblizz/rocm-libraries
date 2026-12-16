@@ -15,15 +15,13 @@ from codex_review_corev3 import strict_json
 from codex_review_graphrows import Snapshot
 from codex_review_library import unique
 from codex_review_mag import FREEZE, PROBES, TRIPLE, by_id, contrast, derivative, digest, dimensions, launch, pair
-from codex_review_mag_raw import RESULT, inputs
+from codex_review_mag_raw import OUTPUTS, RESULT, inputs
 from codex_review_pub3 import introduced
 from codex_review_queue import require
 
 
 FIT = 'graph/graph-mag-constants.json'
-LOCK = {RESULT: 'cd8db31749c87407a27c22bada710b1365cd6c6a50a2fc3a80173305e05b5fde',
-        FIT: 'bc4df1a6c453af0950875faa41295d8af9bed62b0328b17063e04f64a3a84c80',
-        'graph/eval/graph-mag-id-blind.json': 'b0dcde2a83575e8a946d1da6a0c9436452e26c1394d88e6ecd03eb0979756b62'}
+LOCK = OUTPUTS | {FIT: 'bc4df1a6c453af0950875faa41295d8af9bed62b0328b17063e04f64a3a84c80'}
 AXES = ('rho_band', 'token_band', 'dtype')
 
 

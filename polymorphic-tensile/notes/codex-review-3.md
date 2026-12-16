@@ -915,3 +915,15 @@ matched endpoints including rounding give **≤.98496966**
 medians −9.583%, −5.419% (`graph/measurements.csv:1016–1020` for
 the corresponding arm labels). This falsifies a shared scalar repair
 on the fixed path, not a new reuse mechanism, hardware or USO claim.
+
+## Round 28 — lock the positive control for reader retests
+
+[R] `OPENBLAS_NUM_THREADS=1 tools/codex_review_mag_raw.py 46a7d98a2c9 --compare --regenerate`.
+`audit` now enforces both R8/R12 ordered archive digests; `regenerate`
+also copies all 624 reviewed v2 input files (timing, probe, stderr for
+208 processes) into isolation, no discarded or A1 data. Running just
+the target's `tools/graph_mag_id.py:cmd_cells,cmd_score_frozen` there
+recreates **both** committed outputs byte-for-byte (cells `cd8db317…`,
+blind summary `b0dcde2a…`). `--first` on `f827f3b0c6a` still matches.
+This protects against false rejections or silent changes during fixes;
+it does not close the independent negative controls in R6/R8/R13.
