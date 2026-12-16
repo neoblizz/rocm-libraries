@@ -15,7 +15,7 @@ Phase: BENCH
   notes/graph-delta.md sections 1-2 (the stagger IS the mechanism; its driver indexes one free
   axis); the two-sided-safe alternative is GSU with `GlobalSplitUCoalesced=0` (summation-index
   driver), derived, harness written, not yet measured. (3) the 64-cell A/B is complete; the
-  pinned shipped-mapping-1 A/B is running.
+  pinned shipped-mapping-1 A/B is complete.
 - The one-axis result is reported throughout as a NEW mode that differs from upstream's
   two-sided USO contract, never as satisfying `uso:mandatory` as shipped.
 
@@ -26,6 +26,11 @@ Phase: BENCH
 - 13 performance edges with sign, magnitude, internal-arg vs codegen status; 16/16 offline checks.
 - Deliverable CSV written: data/graph_delta_samekernel_gfx1201.csv (550 entries: spread under
   each mapping, axis broken, chosen option, predicted delta, guard, measured regime deltas).
+- Pinned rewire A/B complete (23/48 usable cells): flipping the driver on shipped-mapping-1
+  solutions gives -23.74% at 128 tokens and -11.53% overall, free or better on 22 of 23 cells.
+  StaggerU=0 on those same solutions costs +0.18% -- nothing -- because a mapping-1 stagger on a
+  token-skinny shape spreads nothing. One cell (70b-gateup 512 tok, n=1) went +17.3%: the reuse
+  counter-effect, now a MEASURE FIRST flag in the model rather than a surprise.
 - Numerics gate PASSED across 4 strata: with the stagger still on and the driver on free0,
   0/80 enumerated solutions are column(token)-non-uniform, against 76/80 for the shipped launch.
 - Population over the 550-entry risk set: with the token axis critical, 99.1% reach the target at
@@ -40,9 +45,8 @@ Phase: BENCH
   itself is being measured on a PINNED shipped-mapping-1 solution instead.
 
 ## Next
-- Running: pinned shipped-mapping-1 A/B (the load-bearing rewire test, 12 pinned SU32/SUM1
-  solutions x 4 reps); option B (GSU with GlobalSplitUCoalesced=0) queued behind it.
-- Then: note section 6.3, and the final summary.
+- Running: option B (GSU with GlobalSplitUCoalesced=0), the two-sided-safe candidate.
+- Then: the final summary and Phase: DONE.
 - `finalize-history.sh graph-delta` already reports `contains_old_base=no host_hits_in_history=0`,
   so no rebase is needed.
 
