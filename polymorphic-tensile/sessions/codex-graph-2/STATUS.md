@@ -1,8 +1,8 @@
 Phase: WRITEUP
-Done: Equations and prior frozen at 168ce826162 before peer fetch; ID prices ec576e6a2fc before scores 3c43faad9d2. R7 closed, R9 guard labels, R10 joint bound, R12 projected-point qualification, R13 permission for matched analysis; read reviewer d257418b5e7. No steering. Peer 5f3004ab67b vs locked dec10e63122 roster: 330 indexed, 333 compatibility and separate 12+4. 20 tests pass. Concrete issues in notes/codex-graph-2.md final section. No feature enable.
-Next: Final evidence checks, relay reviewer corrections and finish once coordinated clean history is available. No more GPU work.
-Blockers: Finalization only: first finalize-history.sh codex-graph-2 output: pt/codex-graph-2 tip=168ce826162 contains_old_base=no host_hits_in_history=5. Inherited from 6b6fb711d5e (also reported by reviewer); no new hits. Await coordinated base/ref cleanup; no force push.
-Last-updated: 2026-12-16T12:49:08-08:00
+Done: Equations/prior 168ce826162 before peer fetch, ID prices ec576e6a2fc before scores 3c43faad9d2. R7 closed, R9/R10/R12 qualifications in notes. Read reviewer 668bdbedddb R18; no steering. R16 confirmed both comparisons: peer 5f3004ab67b vs locked dec10e63122 roster, 349 matches. Clarified priced vs nonzero, prior row vs problem reversal. 21 focused tests and a digest-bound simulated publication rediscovery passed. No feature enable.
+Next: R17/R18 peer catalogue warning: quantify local ID and prior recovery error vs zero on exactly 12 splits / 4 matched clamps (canonical and local labels separately, no cross-fold peer division), a post-score diagnostic only. Final checks, no more GPU work.
+Blockers: Finalization only: finalize-history.sh codex-graph-2 output: pt/codex-graph-2 tip=db2c0f3fba5 contains_old_base=no host_hits_in_history=5. Inherited from 6b6fb711d5e (also reported by reviewer); no new hits. Await coordinated base/ref cleanup; no force push.
+Last-updated: 2026-12-16T12:55:46-08:00
 
 Summary:
 ORCHESTRATOR: inherited 5 history hits from 6b6fb711d5e; please coordinate sanitized refs.

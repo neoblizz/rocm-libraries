@@ -32,6 +32,21 @@ DIGESTS = {
 FLOOR_PREFIX = ('measured', 'median |null', 'cost-window null', 'source SD of N/A')
 
 
+def peer_revision():
+    """Locate the freeze after a history rewrite; peer_files still binds every byte."""
+    def exists(ref):
+        return subprocess.run(['git', 'rev-parse', '--quiet', '--verify', ref + '^{commit}'],
+                              cwd=ROOT, stdout=subprocess.DEVNULL).returncode == 0
+
+    if exists(PEER):
+        return PEER
+    branch = 'refs/remotes/origin/pt/graph-mag'
+    commits = subprocess.check_output(['git', 'log', '-2', '--diff-filter=A', '--format=%H',
+                                       branch if exists(branch) else 'HEAD', '--', FREEZE], cwd=ROOT).splitlines()
+    check(len(commits) == 1, 'need one peer freeze; fetch origin/pt/graph-mag or specify --peer COMMIT')
+    return commits[0].decode('ascii')
+
+
 def git_blob(revision, path):
     check(re.fullmatch('[a-f0-9]{40}', revision), 'use a full commit ID')
     return subprocess.check_output(['git', 'cat-file', 'blob', f'{revision}:polymorphic-tensile/{path}'], cwd=ROOT)
@@ -177,6 +192,6 @@ def run(revision, verify):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check', action='store_true')
-    parser.add_argument('--peer', default=PEER)
+    parser.add_argument('--peer')
     args = parser.parse_args()
-    run(args.peer, args.check)
+    run(peer_revision() if args.peer is None else args.peer, args.check)

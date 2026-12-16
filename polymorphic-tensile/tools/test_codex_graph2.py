@@ -5,16 +5,18 @@ import json
 import math
 import subprocess
 import unittest
+from collections import Counter
 from copy import deepcopy
 from dataclasses import replace
 from statistics import mean
+from unittest import mock
 
 from codex_graph2 import (IDENTIFY, PRIOR, Services, identify_rdna, predict, queue_path,
                           schedule, split_terms, stream_terms)
 from codex_graph2_archive import bind, joined, verify_ws
 from codex_graph2_common import roster, verify_pair, verify_split
-from codex_graph2_compare import (CELLS, DESIGN, PEER, PRICES, comparisons, peer_files, statistics,
-                                  verify_design, verify_price)
+from codex_graph2_compare import (CELLS, DESIGN, PRICES, comparisons, peer_files, peer_revision,
+                                  statistics, verify_design, verify_price)
 from codex_graph2_dispatch import diagnostic, endpoints, launch_counts, price, report
 from codex_graph2_exposure import certificate, diagnose, split_floor
 from codex_graph2_freeze import OUT, ROOT, check_disjoint, digest, records, snapshot, table
@@ -312,8 +314,24 @@ class Graph(unittest.TestCase):
             with self.assertRaises(ValueError):
                 verify_pair(dict(actual, **patch), item, point)
 
+    def test_peer_publication(self):
+        revision = peer_revision()
+        encoded = (revision + '\n').encode()
+        with mock.patch('codex_graph2_compare.PEER', '0' * 40), mock.patch('subprocess.check_output') as history:
+            for commits in (b'', encoded * 2):
+                history.return_value = commits
+                with self.assertRaises(ValueError):
+                    peer_revision()
+            history.return_value = encoded
+            self.assertEqual(peer_revision(), revision)
+        data = peer_files(revision)
+        data[PRICES] = data[PRICES].replace(b',memory,', b',compute,', 1)
+        with mock.patch('codex_graph2_compare.git_blob', side_effect=lambda ref, name: data[name]):
+            with self.assertRaisesRegex(ValueError, 'unpublished peer bytes'):
+                peer_files(revision)
+
     def test_peer_admission(self):
-        data = peer_files(PEER)
+        data = peer_files(peer_revision())
         base = {row['mid']: row for _, row in records(snapshot('graph/measurements.csv'))}
         _, row = next(records(data[PRICES]))
         original = base[row['mid']]
@@ -328,10 +346,15 @@ class Graph(unittest.TestCase):
                 verify_design(data[DESIGN], data[CELLS].replace(before, after, 1))
 
     def test_common_support(self):
-        samples = list(comparisons(PEER))
+        samples = list(comparisons(peer_revision()))
         summary = list(statistics(samples))
         self.assertEqual(table([row for row, *_ in samples]), (OUT / 'peer-rows.csv').read_text())
         self.assertEqual(table(summary), (OUT / 'peer-scores.csv').read_text())
+        priced = [row for row, *_ in samples if row['panel'] == 'historical' and row['scope'] == 'indexed'
+                  and not row['peer_abstain']]
+        self.assertEqual(Counter(row['band'] for row in priced), dict(memory=177, compute=16, transition=13))
+        self.assertEqual(sum(row['peer_gated_structure'] == 0 for row in priced), 66)
+        self.assertEqual(sum(row['local_prediction'] == 0 for row in priced), 94)
         for section, family, expected in [('indexed', 'all', 330), ('historical', 'all', 333),
                                           ('option-B', 'split', 12), ('indexed-stream', 'g=1', 40)]:
             group = [row for row in summary if row['panel'] == section and row['family'] == family]

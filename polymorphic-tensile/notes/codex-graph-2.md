@@ -519,8 +519,11 @@ This is a fixed intersection, not a claim of maximal overlap.
 Forecast publications: local `ec576e6a2fc`, roster `dec10e63122`, peer
 `5f3004ab67b` (scoreboard followed at `0debb36c51c`). `python3
 tools/codex_graph2_compare.py --check` reads the peer as data, without
-executing branch code. For a history-only rewrite, pass `--peer` and the
-full replacement commit ID; all content hashes must match. The
+executing branch code. If a history rewrite retires that object,
+`tools/codex_graph2_compare.py:peer_revision` requires one introduction
+of the freeze in `origin/pt/graph-mag` (or merged `HEAD` without the
+remote ref). Alternatively pass `--peer` and the full replacement
+commit ID. In either case all content hashes must match. The
 publication, forecast SHA `d0b00ace74e0b872…`, tool and input digests,
 893 canonical IDs, labels, masks, references and both ID sets are
 checked in `tools/codex_graph2_compare.py:peer_files,read_peer,verify_price,verify_design`.
@@ -559,8 +562,24 @@ by problem or with the three legacy rows. Local is closer / tied / worse
 on 140 / 46 / 144 indexed rows, ρ .496 vs .568, ±1 pp .385 vs .367
 (.388 zero). The peer abstains on 124 indexed rows. On its 206 priced
 rows local ties zero at .069073; peer gated structure .048074, gated
-anchored .046592. The split advantage survives the alternative geometric
-reduction: .044952 vs .252663 peer structure. No global winner claim.
+anchored .046592. **Priced does not mean memory-only or nonzero.** Among
+those 206 there are 177 memory, 16 compute and 13 transition rows; 66
+gated-structure and 94 local estimates are zero (`peer-rows.csv:band,peer_abstain`,
+`tools/test_codex_graph2.py:Graph.test_common_support`). The split advantage
+survives the alternative geometric reduction: .044952 vs .252663 peer
+structure. No global winner claim.
+
+Reviewer R16 independently matched all 349 joins and 168 summaries
+(`7aa00d40333:notes/codex-review-3.md:568-619`). In particular, even the
+stream **prior**'s apparent row win (.060085 vs .065630) reverses by
+problem (.129196 vs .058337; ID .165437; `peer-scores.csv:65-71`). R17's
+catalogue warning concerns a different calculation. These comparisons
+use each measured action, **not** a representative of a pattern:
+`tools/codex_graph2_common.py:verify_pair,verify_split` require the exact
+queue grid, parts, denominator and split route including coalescing.
+For example, `peer-rows.csv:335-338` prices g4 and g8 separately vs on;
+`tools/codex_graph2_score.py:split_record` recomputes recovery vs the
+matching clamp in the **same** study.
 
 **Issues to graph-mag (by canonical ID).**
 
