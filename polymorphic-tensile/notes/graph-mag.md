@@ -513,6 +513,12 @@ A problem is retained if:
 
 A slot with cv > 0.20 is reported, not dropped.
 
+**Amendment S1 (during acquisition, after the rep-0 frames were checked by the parser and before
+any delta was computed).** Some rep-0 slots report per-sample cv up to 1.7, i.e. outlier samples
+that pull a slot's mean. Primary stays as declared, the slot `mean_us`. A declared sensitivity
+repeats the whole reduction and the 5.5 scoring with each slot's median (`us` column). Where the
+two disagree on a conclusion, the conclusion is reported as not robust.
+
 ### 5.5 Scoring (predeclared)
 
 - **Primary.** For each frozen arm (E0 or E1, by constant set, structure or anchored): the

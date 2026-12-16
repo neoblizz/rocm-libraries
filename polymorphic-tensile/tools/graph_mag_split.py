@@ -180,9 +180,9 @@ def blocks(lines):
             continue
         if line.startswith("== "):
             w = line.split()
-            if len(w) not in (2, 3):
+            if len(w) not in (2, 3, 4) or (len(w) == 4 and w[1] != "SLOT"):
                 raise Refused(f"line {i + 1}: malformed block marker {line!r}")
-            cur = (w[1], w[2] if len(w) == 3 else "", [])
+            cur = (w[1], w[2] if len(w) >= 3 else "", [])
         elif not (re.match(r"^PIN idx=\d+$", line) or line in ("DONE", "EXIT 0")):
             raise Refused(f"line {i + 1}: unexpected line outside a block {line[:60]!r}")
     if cur is not None:
@@ -551,6 +551,254 @@ def cmd_freeze(a):
     return 0
 
 
+# ---------------------------------------------------------------------------
+# cells (after timing)
+# ---------------------------------------------------------------------------
+REPS = (0, 1, 2, 3)
+SLOT_ARMS = ("base", "uso1", "s2", "s4", "s8", "s8", "s4", "s2", "uso1", "base", "nA", "nB")
+NULL_MAX = 3.0                   # %: per-problem |median null| retention bound (5.4)
+CV_FLAG = 0.20
+FROZEN_SHA = "597b71776385ec200b7317c69b1ece49571324523664e198c895c62f92552910"
+BAD = re.compile(r"error|fail|exception|abort|invalid|not supported", re.I)
+
+
+def parse_time(path, want, rep, pr):
+    """One repeat of one problem: the exact frame (header, BUSY none, PROV = the probe's, PIN =
+    the probe's pin, 12 SLOT blocks in the predeclared order each exiting 0 with one result row
+    of the problem on the pinned index/kernel and the arm's split, DONE, EXIT 0)."""
+    lines = open(path).read().splitlines()
+    prov = check_frame(lines, want, "time", rep)
+    if prov != pr["prov"]:
+        raise Refused("PROV differs from the probe")
+    pins = [x for x in lines if x.startswith("PIN idx=")]
+    if pins != [f"PIN idx={pr['pin']}"] or lines[3] != pins[0]:
+        raise Refused("PIN line is not the probe's pin")
+    bl = blocks(lines)
+    if [(t, n) for t, n, _, _ in bl] != [("SLOT", f"{i}") for i in range(len(SLOT_ARMS))]:
+        raise Refused("slot blocks are not 0..11")
+    marks = [x for x in lines if x.startswith("== SLOT ")]
+    if marks != [f"== SLOT {i} {a}" for i, a in enumerate(SLOT_ARMS)]:
+        raise Refused("slot order is not the predeclared mirrored order")
+    out = []
+    for (t, n, b, _), arm in zip(bl, SLOT_ARMS):
+        bad = [x for x in b if BAD.search(x) and not LEAK.match(x)]
+        if bad:
+            raise Refused(f"slot {n}: {bad[0][:60]!r}")
+        r = result_row(b, want)
+        a = "base" if arm in ("nA", "nB") else arm
+        g = arm_g(a)
+        if (r["_index"], r["_kernel"]) != (int(pr["pin"]), pr["kernel"]):
+            raise Refused(f"slot {n}: not the pinned solution")
+        if r["_post"] != (pr[f"{a}_post"] or ""):
+            raise Refused(f"slot {n}: reduction kernel {r['_post']!r}")
+        if int(r.get("splitK", "0")) != (g if a.startswith("s") else 0):
+            raise Refused(f"slot {n}: splitK column {r.get('splitK')}")
+        try:
+            mean, med, mn, cv = (float(r[c]) for c in ("mean_us", "us", "min_us", "cv"))
+        except (KeyError, ValueError):
+            raise Refused(f"slot {n}: adaptive timing columns missing")
+        if not all(math.isfinite(v) and v > 0 for v in (mean, med, mn)) or not (
+                math.isfinite(cv) and cv >= 0) or mn > mean * 1.0001:
+            raise Refused(f"slot {n}: impossible timing {mean} {med} {mn} {cv}")
+        if r.get("status") not in ("converged", "stable", "noisy"):
+            raise Refused(f"slot {n}: status {r.get('status')!r}")
+        out.append({"arm": arm, "mean_us": mean, "median_us": med, "min_us": mn, "cv": cv,
+                    "status": r["status"]})
+    return out
+
+
+def rep_deltas(slots):
+    t = collections.defaultdict(list)
+    for x in slots:
+        t[x["arm"]].append(x["mean_us"])
+    T = {a: math.exp(st.mean(math.log(v) for v in vs)) for a, vs in t.items()}
+    d = {a: 100 * (T[a] / T["base"] - 1) for a in ARMS}
+    d["null"] = 100 * (T["nB"] / T["nA"] - 1)
+    return d, T
+
+
+CELL_COLS = ["cell_id", "arm", "M", "N", "K", "G", "l2_onset_g", "retained", "why", "delta_pct",
+             "floor_pct", "null_med_pct", "d_rep0", "d_rep1", "d_rep2", "d_rep3", "t_arm_us",
+             "t_base_us", "max_cv", "noisy_slots", "prov"]
+
+
+def cmd_cells(a):
+    cells, probe = set_rows(), load_probe()
+    out = []
+    for c, want in cells.items():
+        pr = probe[c]
+        base_row = {"cell_id": c, "M": want["M"], "N": want["N"], "K": want["K"],
+                    "l2_onset_g": want["l2_onset_g"]}
+        try:
+            reps = []
+            for r in REPS:
+                path = os.path.join(a.raw, f"time_{c}_rep{r}.txt")
+                if not os.path.exists(path):
+                    raise Refused(f"rep {r} missing")
+                reps.append(parse_time(path, want, r, pr))
+            per = [rep_deltas(x) for x in reps]
+            nulls = [abs(d["null"]) for d, _ in per]
+            null_med = st.median(nulls)
+            why = [] if null_med <= NULL_MAX else [f"median |null| {null_med:.2f}% > {NULL_MAX}%"]
+            tb = math.exp(st.mean(math.log(T["base"]) for _, T in per))
+            for arm in ARMS:
+                ds = [d[arm] for d, _ in per]
+                lg = [math.log1p(x / 100) for x in ds]
+                med = 100 * math.expm1(st.median(lg))
+                mad = 100 * st.median(abs(x - st.median(lg)) for x in lg)
+                cvs = [x["cv"] for rep in reps for x in rep if x["arm"] == arm]
+                row = dict(base_row, arm=arm, G=arm_g(arm) if arm != "uso1" else 1,
+                           retained=0 if why else 1, why="; ".join(why),
+                           delta_pct=round(med, 4), null_med_pct=round(null_med, 4),
+                           floor_pct=round(max(null_med, mad), 4),
+                           t_arm_us=round(math.exp(st.mean(math.log(T[arm]) for _, T in per)), 3),
+                           t_base_us=round(tb, 3), max_cv=round(max(cvs), 4),
+                           noisy_slots=sum(v > CV_FLAG for v in cvs), prov=pr["prov"])
+                for i, x in enumerate(ds):
+                    row[f"d_rep{i}"] = round(x, 4)
+                out.append(row)
+        except Refused as ex:
+            for arm in ARMS:
+                out.append(dict(base_row, arm=arm, G="", retained=0, why=str(ex)))
+    with open(a.out, "w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=CELL_COLS, extrasaction="ignore", lineterminator="\n")
+        w.writeheader()
+        w.writerows(out)
+    kept = [r for r in out if r["retained"]]
+    print(f"wrote {a.out}: {len(kept)}/{len(out)} cells retained")
+    for r in out:
+        print(f"  {r['cell_id']:24s} {r['arm']:5s} " + (
+            f"{r['delta_pct']:+8.2f}%  floor {r['floor_pct']:.2f}  null {r['null_med_pct']:.2f}"
+            f"  reps {[r[f'd_rep{i}'] for i in REPS]}  base {r['t_base_us']} us  maxcv "
+            f"{r['max_cv']}" if r.get("delta_pct") is not None and "delta_pct" in r else
+            "REFUSED " + r["why"]))
+    return 0
+
+
+# ---------------------------------------------------------------------------
+# score
+# ---------------------------------------------------------------------------
+def mlog(p, m):
+    return abs(math.log((100.0 + p) / (100.0 + m)))
+
+
+def spearman(p, m):
+    from scipy.stats import spearmanr
+    if len(p) < 5 or len(set(p)) < 2 or len(set(m)) < 2:
+        return None
+    return float(spearmanr(p, m).correlation)
+
+
+def summary(pairs):
+    p, m = [x[0] for x in pairs], [x[1] for x in pairs]
+    return {"n": len(pairs), "med_abs_log": st.median(mlog(a, b) for a, b in pairs),
+            "zero": st.median(mlog(0.0, b) for b in m), "spearman": spearman(p, m),
+            "median_signed_log": st.median(math.log((100 + a) / (100 + b)) for a, b in pairs)}
+
+
+def load_frozen():
+    if sha256(FROZEN) != FROZEN_SHA:
+        raise Refused("graph/edits/graph-mag-split-frozen.json is not the committed freeze")
+    fz = json.load(open(FROZEN))
+    for n, v in fz["inputs"].items():
+        if n == "graph_mag_split":
+            continue                    # this file grew the cells/score steps after the freeze
+        if sha256(os.path.join(PT, v["path"])) != v["sha256"]:
+            raise Refused(f"frozen input {n} changed since the freeze")
+    return fz
+
+
+def cmd_score(a):
+    fz = load_frozen()
+    cells, probe, ks = set_rows(), load_probe(), constants()
+    meas = {}
+    for r in csv.DictReader(open(a.cells)):
+        if r["retained"] == "1":
+            meas[(r["cell_id"], r["arm"])] = r
+    arms_out = collections.defaultdict(list)
+    detail = []
+    for one in fz["cells"]:
+        c = one["cell_id"]
+        for arm, v in one["arms"].items():
+            base, ed = edited_pair(cells[c], probe[c], arm)
+            for kn, k in ks.items():
+                for model in ("E0", "E1"):
+                    key = f"{kn}/{model}"
+                    dl, _, _ = price(base, ed, k, None, model)
+                    if round(100 * math.expm1(dl), 6) != v["structure_pct"][key]:
+                        raise Refused(f"{c} {arm} {key}: structure price no longer reproduces "
+                                      f"the freeze (code or constants drifted)")
+            if (c, arm) not in meas:
+                continue
+            r = meas[(c, arm)]
+            m = float(r["delta_pct"])
+            row = {"cell_id": c, "arm": arm, "meas_pct": m, "floor_pct": float(r["floor_pct"]),
+                   "prices": {}}
+            for kn, k in ks.items():
+                for model in ("E0", "E1"):
+                    key = f"{kn}/{model}"
+                    ps = v["structure_pct"][key]
+                    dl, _, _ = price(base, ed, k, float(r["t_base_us"]), model)
+                    pa = 100 * math.expm1(dl)
+                    row["prices"][f"structure/{key}"] = ps
+                    row["prices"][f"anchored/{key}"] = pa
+                    arms_out[f"structure/{key}"].append((ps, m, arm))
+                    arms_out[f"anchored/{key}"].append((pa, m, arm))
+            detail.append(row)
+    res = {"frozen": {"path": os.path.relpath(FROZEN, PT), "sha256": FROZEN_SHA},
+           "cells": {"path": os.path.relpath(a.cells, PT), "sha256": sha256(a.cells)},
+           "arms": {}, "cliff": {}, "rows": detail}
+    for k_, v in sorted(arms_out.items()):
+        res["arms"][k_] = {"all": summary([(p, m) for p, m, _ in v]),
+                           "split": summary([(p, m) for p, m, arm in v if arm != "uso1"]),
+                           "by_arm": {g: summary([(p, m) for p, m, arm in v if arm == g])
+                                      for g in ("uso1", "s2", "s4", "s8")}}
+    # cliff hypotheses (5.5): per problem, the doubling with the largest log increment
+    tm = collections.defaultdict(dict)
+    for (c, arm), r in meas.items():
+        tm[c][arm] = float(r["t_arm_us"])
+    hits = collections.Counter()
+    for one in fz["cells"]:
+        c = one["cell_id"]
+        if set(tm[c]) != {"uso1", "s2", "s4", "s8"}:
+            continue
+        seq = [("uso1", 1), ("s2", 2), ("s4", 4), ("s8", 8)]
+        inc = {g: math.log(tm[c][a2] / tm[c][a1]) for (a1, _), (a2, g) in zip(seq, seq[1:])}
+        us_inc = {g: tm[c][a2] - tm[c][a1] for (a1, _), (a2, g) in zip(seq, seq[1:])}
+        top = max(inc, key=inc.get)
+        onset = one["l2_onset_g"]
+        tier_ok = (top == onset) if onset else (max(inc.values()) <= math.log(1.10))
+        g8_ok = top == 8
+        hits["H-tier"] += tier_ok
+        hits["H-g8"] += g8_ok
+        res["cliff"][c] = {"log_increment": {str(g): round(x, 5) for g, x in inc.items()},
+                           "us_increment": {str(g): round(x, 3) for g, x in us_inc.items()},
+                           "largest_at_G": top, "l2_onset_g": onset, "H-tier": tier_ok,
+                           "H-g8": g8_ok}
+    res["cliff_hits"] = dict(hits)
+    res["cliff_problems"] = len(res["cliff"])
+    kp = [cid(p) for p in PROBLEMS if p[0] == 4608]
+    if all(k_ in res["cliff"] for k_ in kp):
+        g0 = res["cliff"][kp[0]]["largest_at_G"]
+        res["k_pair_us_ratio_at_cliff"] = round(
+            res["cliff"][kp[1]]["us_increment"][str(g0)] / res["cliff"][kp[0]]["us_increment"][str(g0)], 4)
+    with open(a.out, "w") as fh:
+        json.dump(res, fh, indent=1)
+        fh.write("\n")
+    for k_, v in res["arms"].items():
+        s_, sp = v["all"], v["split"]
+        print(f"{k_:34s} all n={s_['n']} {s_['med_abs_log']:.4f} vs zero {s_['zero']:.4f} "
+              f"rho {s_['spearman'] and round(s_['spearman'], 3)} | split n={sp['n']} "
+              f"{sp['med_abs_log']:.4f} vs {sp['zero']:.4f}")
+    for c, v in res["cliff"].items():
+        print(f"  {c:24s} log inc {v['log_increment']} us inc {v['us_increment']} largest at "
+              f"G={v['largest_at_G']} onset {v['l2_onset_g']} tier {v['H-tier']} g8 {v['H-g8']}")
+    print("cliff hits", res["cliff_hits"], "of", res["cliff_problems"],
+          "K-pair us ratio", res.get("k_pair_us_ratio_at_cliff"))
+    print(f"wrote {a.out}")
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -561,9 +809,16 @@ def main():
     p.add_argument("--out", default=PROBE_CSV)
     p = sub.add_parser("freeze")
     p.add_argument("--out", default=FROZEN)
+    p = sub.add_parser("cells")
+    p.add_argument("--raw", default=RAW)
+    p.add_argument("--out", default=CELLS_CSV)
+    p = sub.add_parser("score")
+    p.add_argument("--cells", default=CELLS_CSV)
+    p.add_argument("--out", default=SCORE)
     a = ap.parse_args()
     try:
-        return {"design": cmd_design, "probe": cmd_probe, "freeze": cmd_freeze}[a.cmd](a)
+        return {"design": cmd_design, "probe": cmd_probe, "freeze": cmd_freeze,
+                "cells": cmd_cells, "score": cmd_score}[a.cmd](a)
     except Refused as ex:
         print("REFUSED:", ex, file=sys.stderr)
         return 1
