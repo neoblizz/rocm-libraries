@@ -1,6 +1,7 @@
 Phase: RESEARCH
 
 ## Done
+- R30 [both] tools/codex_review_common2.py 46a7d98a2c9 6891f2fc2c8 --support. Indexed with core floor 296: anchored .018164 vs service .018661, order reverses. Screen 284: 74 anchored, 80 gated, 86 service ID vs 87 zero within one floor. Excludes symbolic WS labels despite separate slot evidence. No steering.
 - R29 [both] predeclared archive floor/pin/partial-support sensitivity on fixed 893 and matched historical 330. Not an alternative primary score or a release gate. 46a7d98a2c9 / 6891f2fc2c8 unchanged, no steering.
 - R28 [graph-mag 46a7d98a2c9] tools/codex_review_mag_raw.py 46a7d98a2c9 --compare --regenerate verifies both R8/R12 archive locks and byte-identical target cells + blind score on isolated 624 files. Positive controls only. No steering. Service 6891f2fc2c8.
 - R27 [graph-mag 46a7d98a2c9] tools/codex_review_cap2.py 46a7d98a2c9: both phase-2 cap LOCO vectors 4/7 E1/OFF within floor but 0/7 E1/COL for either reduction. Any common nonnegative reuse coefficient gives gate/q increment ratio ≥.99991219 vs matched ≤.98496966. Structural zeros on all three eight-bit increments. No fit. Service 6891f2fc2c8 unchanged; no steering.
@@ -58,7 +59,7 @@ Standing review protocol (see 2fa7a4c713e; R1–22 results above and in notes):
 - [orchestrator] Finalization only: inherited 6b6fb711d5e adds five matching lines (specs/graph-mag.md:7,25; codex-graph-2.md:8,17; codex-review-3.md:13). Please sanitize the shared base and coordinate clean push refs for all three sessions. A deletion commit cannot clear patch history. No rewrite or force push here. Working on the review in parallel.
 
 ## Last-updated
-2026-12-16T13:10:53-08:00
+2026-12-16T13:12:01-08:00
 
 Summary:
 ORCHESTRATOR: clean 6b6fb711d5e (5 hits) AND graph-mag 9cf188e1c55 STATUS:35 (1).

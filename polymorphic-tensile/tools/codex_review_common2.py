@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_common2.py MAG_REV SERVICE_REV [--recovery] — verify crosswalk and paired scores."""
+"""Usage: codex_review_common2.py MAG_REV SERVICE_REV [--recovery] [--support] — verify paired scores."""
 
 import argparse
 from collections import Counter, defaultdict
@@ -21,6 +21,7 @@ from codex_review_paired import ALIAS
 from codex_review_pub3 import introduced
 from codex_review_queue import require
 from codex_review_streamrows import NAMES
+from codex_review_support import partial
 
 
 ROSTER = OUT + 'common-roster.csv'
@@ -99,11 +100,10 @@ def pair(base, row, sample):
     equal(row['observed'], sample['y'], row['mid'], .00051)
 
 
-def roster(mag, peer):
+def roster(core, peer):
     base = Snapshot(HISTORY)
     require(digest(peer, ROSTER) == HASH and digest(peer, OUT + 'scored.csv') ==
             'e14e4cfbadd5f8f63a624eabbcf61d3651297baa54df49b1cbdf4e541de7ba56', 'peer results')
-    core, _ = replay(mag)
     independent = panel(peer)
     canonical = base.csv(LEDGER)
     lines = {row['mid']: line for line, row in canonical.items()}
@@ -152,6 +152,38 @@ def roster(mag, peer):
                            local=float(item['delta_pct']), **prices))
     require(not reported, 'extra roster records')
     return linked
+
+
+def sensitivity(core, matches):
+    indexed = {row['mid']: row for row in panels(matches)['historical-indexed']}
+    require(len(indexed) == 330 and len(core) == 893 and indexed.keys() <= core.keys(), 'panel support')
+    for name, keys in [('core', core), ('indexed', indexed)]:
+        groups = defaultdict(list)
+        for mid in keys:
+            row = core[mid]
+            groups['floor' if row['floor'] else 'no-floor'].append(row)
+            if (row['floor'] and row['trainable'] and row['selection'] == 'pinned' and
+                    row['solution'].isdigit() and not partial(row)):
+                groups['screen'].append(row)
+        require(set(groups) == {'floor', 'no-floor', 'screen'}, 'empty support')
+        for scope, rows in groups.items():
+            print('support', name, scope, len(rows), len({row['problem'] for row in rows}),
+                  dict(Counter(row['family'] for row in rows)))
+            models = ['id_anchored', 'id_structure', 'id_gated_anchored']
+            if name == 'indexed':
+                models += ['peer_prior', 'peer_identified']
+            for model in models:
+                inputs = []
+                for row in rows:
+                    price = (row if model in row else indexed[row['mid']])[model]
+                    floor = float(row['noise_pct']) if row['floor'] else None
+                    inputs.append((row['problem'], row['observed'], price, floor))
+                table = metrics(inputs)
+                hits = sum(abs(price-value) <= floor for _, value, price, floor in inputs if floor is not None)
+                zero = sum(abs(value) <= floor for _, value, _, floor in inputs if floor is not None)
+                print('sensitivity', name, scope, model,
+                      *(round(table[field], 7) for field in ('med_abs_log', 'zero_med_abs_log', 'problem_log', 'problem_zero')),
+                      *((hits, zero) if table['n_noise'] else ('-', '-')))
 
 
 def wins(rows, left, right, observed='canonical'):
@@ -313,10 +345,14 @@ if __name__ == '__main__':
     parser.add_argument('magnitude')
     parser.add_argument('service')
     parser.add_argument('--recovery', action='store_true')
+    parser.add_argument('--support', action='store_true')
     args = parser.parse_args()
     magnitude, service = Snapshot(args.magnitude), Snapshot(args.service)
-    matches = roster(magnitude, service)
+    canonical, _ = replay(magnitude)
+    matches = roster(canonical, service)
     compare(magnitude, service, matches)
     service_scores(magnitude, service, matches)
     if args.recovery:
         recovery(service, matches)
+    if args.support:
+        sensitivity(canonical, matches)

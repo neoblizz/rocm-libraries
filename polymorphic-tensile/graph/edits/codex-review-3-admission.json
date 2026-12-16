@@ -18,6 +18,13 @@
     "screen": ["core floor present", "core trainable (excludes substitution, kring and flagged failed nulls)", "pinned selection and numeric solution", "no partial x strict of y flag"],
     "panels": ["all 893", "matched historical indexed 330"],
     "predicted_delta": {"retained_price_change_pp": 0, "hypothesis": "A claim on all archive rows need not carry over to observations with a recorded floor and a pin. Missing a floor is not zero noise."},
+    "measured_delta": {
+      "kind": "unchanged historical prices on sensitivity subsets; no measurement",
+      "retained_price_change_pp": 0,
+      "core_screen": {"rows": 362, "problems": 77, "floor_hits": {"anchored": 105, "gated_anchored": 113, "zero": 119}},
+      "indexed_screen": {"rows": 284, "problems": 77, "floor_hits": {"anchored": 74, "gated_anchored": 80, "service_id": 86, "zero": 87}}
+    },
+    "evidence": ["aeada366c0d:graph/edits/codex-review-3-admission.json", "tools/codex_review_common2.py:sensitivity", "notes/codex-review-3.md:Round 30"],
     "limits": "Even the screened rows need not have bitwise, complete repeat or UID proof. Do not call them release-qualified."
   },
   "predicted_delta": {

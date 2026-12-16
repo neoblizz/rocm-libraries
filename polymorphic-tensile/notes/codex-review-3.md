@@ -940,3 +940,31 @@ solution, with no partial `x strict of y` flag
 panels, same labels for every arm. This is a diagnostic on metadata, not
 a certification of complete records or a new primary metric. The screen
 is in `graph/edits/codex-review-3-admission.json:archive_sensitivity`.
+
+## Round 30 — check the loss and the floor separately
+
+[R] `OPENBLAS_NUM_THREADS=1 tools/codex_review_common2.py 46a7d98a2c9 6891f2fc2c8 --support`
+implements `aeada366c0d` (`sensitivity`), without changing a forecast.
+Below: row median absolute log error. Gated = anchored, zero on abstain.
+The last columns count hits at one **core** floor, not at a universal
+margin. Dashes denote no common service panel or no recorded core floor.
+
+| Panel | Rows/problems | Zero | Anchored | Gated | Service ID | Hits zero : anchored : gated : service ID |
+|---|---:|---:|---:|---:|---:|---:|
+| Core floor | 559/87 | .024556 | .022000 | .021458 | — | 187 : 174 : 180 : — |
+| Core no floor | 334/151 | .026174 | .024682 | .025479 | — | — |
+| Core screen | 362/77 | .018174 | .017985 | .016892 | — | 119 : 105 : 113 : — |
+| Indexed floor | 296/77 | .018860 | .018164 | .016810 | .018661 | 90 : 77 : 83 : 90 |
+| Indexed no floor | 34/16 | .054058 | .052115 | .052111 | .028317 | — |
+| Indexed screen | 284/77 | .018238 | .017957 | .016621 | .017923 | 87 : 74 : 80 : 86 |
+
+[D] The 34 common observations without a core floor are all removal.
+On the other 296, the R16 service-vs-anchored row order reverses.
+On the 284 it reverses again by only .000034. That last step removes
+12 stream-family rows: `tools/codex_review_common2.py:pair` accepts
+symbolic WS cell identifiers, while this screen requires numerical
+solution labels. They have separate slot evidence, not necessarily
+poorer evidence. The screen is not a reliability ranking. On that
+screen by problem: .029664 anchored, .030432 gated, .033260 service
+ID **and** zero. None improves on zero's floor-hit count. Historical
+window or source tolerances need not measure pure timing variance.
