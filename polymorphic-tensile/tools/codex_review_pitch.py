@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_pitch.py ~/pt-build/codex-remap-r2 ~/pt-data/codex-remap-r2 [--strip]
+"""Usage: codex_review_pitch.py ~/pt-build/codex-remap-r2 ~/pt-data/codex-remap-r2 [--strip|--replay]
 
 Check the paired pitch experiment against saved binaries, launch dumps and D,
 independently of the experiment's gate. CPU only; needs ROCm LLVM, msgpack and NumPy.
 --strip also checks the second weight permutation, assembly and linked bodies.
+--replay adds the strip API logs, module gate, packets and byte comparisons.
 """
 
 import argparse
@@ -25,6 +26,7 @@ LLVM = Path('/opt/rocm/llvm/bin')
 UIDS = {739: 366143595342083825, 601: 366143595458132998, 784: 366143595311864168}
 ARMS = ('on', 'null', 'off', 'panel', 'pitch')
 MODES = ('integer', 'row', 'col', 'general')
+REPLAY = (*ARMS[:-1], 'strip')
 
 
 def functions(bundle, target):
@@ -144,6 +146,7 @@ def strip_check(build, bundle, solutions):
     sources, candidate = [{path.name for path in folder.glob('*.s')} for folder in folders]
     require(sources == candidate and len(sources) == 732, 'strip sources')
     changed = []
+    layouts = {}
     for name in sources:
         before, after = [(folder / name).read_bytes() for folder in folders]
         if before == after:
@@ -160,24 +163,30 @@ def strip_check(build, bundle, solutions):
         last, = re.findall(rb'\.name:\s+batchOffsetB\s+\.size:\s+8\s+\.offset:\s+(\d+)', after)
         require(int(last) == (196 if case.pin == 784 else 200) and
                 re.search(rb'\.kernarg_segment_size:\s+208\b', after), (case.pin, 'kernarg size'))
+        fields = re.findall(rb'\.name:\s+([^\n]+)\s+\.size:\s+(\d+)\s+\.offset:\s+(\d+)', after)
+        layouts[case.pin] = [(int(offset), int(size)) for _, size, offset in fields]
     with TemporaryDirectory(dir=Path.home() / 'pt-data/codex-review') as temp:
         modules = []
-        for root, lib in zip(roots, libs):
+        for root in (*roots, build / 'release/Tensile'):
             target = Path(temp) / f'{root.name}.hsaco'
-            modules.append(functions(lib / bundle, target))
+            modules.append(functions(root / 'library/gfx1201' / bundle, target))
             require(target.read_bytes() == (root / 'selected.hsaco').read_bytes(), 'stale selected module')
-    original, packed = modules
+    original, packed, dense = modules
+    require(dense.keys() == original.keys(), 'base module exports')
     require(original.keys() == packed.keys() and sorted(changed) == sorted(expected) ==
             sorted(key for key in packed if original[key] != packed[key]), 'unexpected strip bodies')
     print('strip vs panel: raw assembly and exported body changes', len(changed))
     for name, case in CASES.items():
         print(name, 'wave spans (bytes, before, after)', strip_layout(case, solutions[case.pin]['sizeMapping']))
+    return layouts
 
 
-def check_log(log, case, arm, symbol, bundle, gate):
+def check_log(log, case, arm, symbol, bundle, gate, layout=None, packet=None):
     stagger = arm in ('on', 'null')
     leading = case.depth + 128 * (arm == 'pitch')
     library = '/panel/' if arm in ('panel', 'pitch') else '/release/Tensile/'
+    if arm == 'strip':
+        library = '/strip/'
     loaded = re.findall(r'^loaded code object (.*\.co)$', log, re.M)
     require(len(loaded) == 1 and loaded[0].endswith(library + 'library/gfx1201/' + bundle), arm)
     config, = re.findall(r'^CONFIG (.+)$', log, re.M)
@@ -201,28 +210,42 @@ def check_log(log, case, arm, symbol, bundle, gate):
         require(frame.startswith(f'{symbol}\n l({local}, 1, 1) x g({grid}, 1, 1) = ({grid * local}, 1, 1)\n'),
                 (arm, 'wrong symbol or geometry'))
         words = {}
-        cursor = 0
+        payload = bytearray()
+        offsets = []
         for first, last, key, hexes in re.findall(r'^\[(\d+)\.\.(\d+)\] (\w+): ([0-9a-f ]+) \(', frame, re.M):
             raw = bytes.fromhex(hexes)
+            cursor = len(payload)
             require(cursor == int(first) and cursor + len(raw) == int(last) + 1 and key not in words, (arm, key))
             words[key] = int.from_bytes(raw, 'little')
-            cursor += len(raw)
+            offsets.append((cursor, len(raw)))
+            if key in ('a', 'b', 'd', 'c'):
+                require(cursor == {'a': 32, 'b': 40, 'd': 72, 'c': 80}[key] and len(raw) == 8, (arm, key))
+                payload.extend(bytes(8))
+            else:
+                payload.extend(raw)
+        if layout is not None:
+            require(offsets == layout and payload.hex() == packet, (arm, 'ABI or relocated packet'))
         addresses = [words.pop(key) for key in ('a', 'b', 'c', 'd')]
         require(len(set(addresses)) == 3 and addresses[2] == addresses[3] and
                 all(value and not value % 8192 for value in addresses), (arm, 'alignment'))
         has_esm = case.pin != 784
-        require(('ESMRuntimeSupported' in words) == has_esm and cursor == 204 + 4 * has_esm and
+        require(('ESMRuntimeSupported' in words) == has_esm and len(payload) == 204 + 4 * has_esm and
                 args.items() <= words.items() and
                 all(value == args.get(key, 0) for key, value in words.items()), (arm, 'argument bytes'))
 
 
-def check_case(root, case, gate, symbol, bundle):
-    require(set(gate['arms']) == set(ARMS), root.name)
+def check_case(root, case, gate, symbol, bundle, layout=None):
+    arms = ARMS if layout is None else REPLAY
+    require(set(gate['arms']) == set(arms), root.name)
     outputs = {}
-    for arm in ARMS:
+    for arm in arms:
         item = gate['arms'][arm]
-        log = (root / f'{arm}.log').read_text()
-        check_log(log, case, arm, symbol, bundle, item)
+        source = root if layout is None or arm == 'strip' else root.parent.parent / root.name
+        log = (source / f'{arm}.log').read_text()
+        packet = gate['packets']['on' if arm in ('on', 'null') else 'off'] if layout is not None else None
+        check_log(log, case, arm, symbol, bundle, item, layout, packet)
+        if source != root:
+            require((root / f'{arm}.bin').samefile(source / f'{arm}.bin'), (arm, 'wrong reference buffer'))
         data = np.memmap(root / f'{arm}.bin', dtype='<u2', mode='r').reshape(4, 2, case.tokens, case.rows)
         require(np.isfinite(data.view('<f2')).all() and np.array_equal(data[:, 0], data[:, 1]), (arm, 'repeat'))
         outputs[arm] = data
@@ -234,14 +257,33 @@ def check_case(root, case, gate, symbol, bundle):
         checks = [f'CHECK mode={mode} mismatches={bad} trial={trial}'
                   for mode, bad in zip(MODES, errors) for trial in range(2)]
         require(re.findall(r'^CHECK .+$', log, re.M) == checks, (arm, 'log'))
-    for arm, control in (('panel', 'off'), ('pitch', 'off'), ('null', 'on')):
+    for arm, control in (('panel', 'off'), (arms[-1], 'off'), ('null', 'on')):
         require(np.array_equal(outputs[arm], outputs[control]), (root.name, arm, 'D changed'))
-    for first, oracle in integer_reference(case):
-        for arm in ARMS:
-            require(np.array_equal(oracle, outputs[arm][0, 0, :, first:first + 256]), (arm, first))
-    print(root.name, 'on row mismatches', gate['arms']['on']['mismatches']['row'], 'words per arm', data.size,
+    if layout is None:
+        for first, oracle in integer_reference(case):
+            for arm in arms:
+                require(np.array_equal(oracle, outputs[arm][0, 0, :, first:first + 256]), (arm, first))
+    print(root.name, arms[-1], 'on row mismatches', gate['arms']['on']['mismatches']['row'], 'words per arm', data.size,
           'on/off general differences', np.count_nonzero(outputs['on'][3, 0] != outputs['off'][3, 0]))
     return data.size
+
+
+def replay_gate(build, root, previous):
+    gate = json.loads((root / 'gate.json').read_text())
+    witness = [f'MATCH {arm} {mode} {trial}' for mode in MODES for arm in REPLAY for trial in (0, 1)]
+    require(gate['matches'] == witness and set(gate['packets']) == {'on', 'off'}, 'module checks')
+    images = {name: sha256((build / tree / 'selected.hsaco').read_bytes()).hexdigest()
+              for name, tree in [('dense', 'release/Tensile'), ('panel', 'panel'), ('strip', 'strip')]}
+    require(gate['images'] == images and gate['original'] == previous['build'], 'wrong gate provenance')
+    digest = sha256(previous['build'].encode())
+    files = sorted(path for path in (build / 'strip/library').rglob('*') if path.is_file())
+    for path in [build / 'validate_strip', *files]:
+        digest.update(str(path.relative_to(build)).encode() + b'\0' + sha256(path.read_bytes()).digest())
+    digest.update(json.dumps(images, sort_keys=True).encode())
+    require(digest.hexdigest() == gate['build'], 'wrong replay build')
+    for arm in REPLAY[:-1]:
+        require(gate['arms'][arm] == previous['arms'][arm], (arm, 'modified reference'))
+    return gate
 
 
 def main():
@@ -249,15 +291,22 @@ def main():
     parser.add_argument('build', type=Path)
     parser.add_argument('raw', type=Path)
     parser.add_argument('--strip', action='store_true')
+    parser.add_argument('--replay', action='store_true')
     args = parser.parse_args()
     bundle, solutions = build_check(args.build)
-    if args.strip:
-        strip_check(args.build, bundle, solutions)
+    if args.strip or args.replay:
+        layouts = strip_check(args.build, bundle, solutions)
     count = 0
     for name, case in CASES.items():
         gate = json.loads((args.raw / name / 'gate.json').read_text())
         require(gate['build'] == build_id(args.build, case), (name, 'stale binaries'))
-        count += check_case(args.raw / name, case, gate, solutions[case.pin]['kernelName'], bundle)
+        symbol = solutions[case.pin]['kernelName']
+        words = check_case(args.raw / name, case, gate, symbol, bundle)
+        if args.replay:
+            root = args.raw / 'strip' / name
+            replay = replay_gate(args.build, root, gate)
+            require(words == check_case(root, case, replay, symbol, bundle, layouts[case.pin]), name)
+        count += words
     print('equal words per contrast', count)
 
 

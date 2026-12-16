@@ -1989,3 +1989,35 @@ every value NaN (`projects/hipblaslt/clients/common/include/allclose.hpp:64,407�
 `run942v4/logs/cell7.log`, validate sk3). Cell 37 norm 0.000627382 vs 0.000627383, not equal;
 a shared failure does not prove a tolerance-only cause. `tools/codex_review_guard.py dc1718a1b56`
 still gives six unexpected enables of 19 synthetic cases (round 24). Sent dated corrections.
+
+## 2026-12-16 02:29 PST — round 32, codex-remap-r2 module gate `0a95f345909` → `47132aae31f`
+
+**CONFIRMED (CPU byte replay of saved API outputs).** Ran `OPENBLAS_NUM_THREADS=1
+tools/codex_review_pitch.py "$HOME/pt-build/codex-remap-r2" "$HOME/pt-data/codex-remap-r2"
+--replay`. Verified all three unbundled `selected.hsaco` files, old and new build fingerprints,
+UID, full symbol, physical grid/block and packet offsets and widths against the strip assembly.
+The relocated bytes (A, B, D, C at 32,40,72,80 blanked) match the on/off gate packets on all
+160 previous launches used as API references for pitch plus the 32 new strip launches, with
+the exception that pitch intentionally has ldb=K+128 and is checked separately, not replayed.
+`tools/codex_review_pitch.py:strip_check,check_log,check_case,replay_gate` compares each of the
+**81,788,928** strip D words directly to off, finite and repeatable, including the integer oracle
+and nonreplicated fill. Zero strip row and column failures. On/null row errors per trial in
+q128/down128/gate128/gate512 order 3,840/14,208/13,440/60,160; on vs off general-fill
+differences 4,059/12,613/13,804/56,029. No inference about untested pins or fills.
+
+**CONFIRMED (procedure; limits).** `tools/codex_remap/replay.hpp:22–67,78–142,173–184`:
+distinct function handles for the three modules. The 208-byte array is zero-initialized;
+784 passes length 204, not four extra observed bytes. All **160** ordered MATCH records are
+present; the launcher checks the actual module results via `memcmp` against the API files.
+The saved evidence does not contain a second copy of module D. Same working A/B/D *within*
+a worker, not a guarantee across locks. A is restored by equal-size D2D copies from different
+sources, then **two full warmup batches** before seven event batches (`client.cpp:187–206`).
+The common destination controls one confound, not cache state or host/API time.
+
+**REFUTED (general gate consistency).** At `6c0d064932f`, `strip_replay.py:58–65` and
+`paired.py:146–164`, five separate edits to copies of q128 `gate.json` all pass `validate`:
+null row mismatches [1,1] despite identical on/null hashes; both hashes replaced by off's
+despite incompatible row counts; null units=0, runtime=foo or gpu=gfx1201-other. Require
+cross-arm consistency. This tests the gate function, not changing a gate without updating the
+slot key. No genuine evidence affected. Sent steering. For timing retain round 27's nested,
+pooled, minimum and lock diagnostics plus first vs later submeans and separate matched costs.
