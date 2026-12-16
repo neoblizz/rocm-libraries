@@ -1,6 +1,6 @@
 # STATUS: uso-column-mode
 
-Phase: WRITEUP
+Phase: DONE
 
 ## Done
 - Correction round (orchestrator, 2026-12-16T09:51Z, plus ORCHESTRATOR.md entries through 01:54 PST). All of it is acknowledged and addressed; the table is below.
@@ -15,7 +15,7 @@ Phase: WRITEUP
 - Earlier deliverables are unchanged:
   - uso=2 column-only mode, bitwise-gated on every timed solution (pins 24/24, heuristic 16/16). The device library is byte-identical.
   - Parity tables (§4) and option B (§5), with every number labelled measured `[M]` or predicted `[P]`/hypothesis `[H]` in notes/uso-column-mode.md.
-- finalize-history output: see the Summary below.
+- Merged the current origin/polymorphic-tensile (30cb77a58a1) into the branch. It was clean, and no force-push was needed. finalize-history output: see the Summary below.
 
 ### Corrections addressed
 | item | fix | evidence (commit) |
@@ -49,11 +49,11 @@ Phase: WRITEUP
 - None. For the orchestrator: bc22ec7b5f4 history still holds PROMPT.md identifiers; cleanup is yours.
 
 ## Last-updated
-2026-12-16T02:20-08:00
+2026-12-16T02:11:26-08:00
 
 Summary:
 Phase DONE (correction round): every tagged reviewer item is addressed; see the "Corrections addressed" table.
 Fixed C++ ext precedence bug (desc 1 + handle 0/2 broke rows on gfx1201, now passes); grouped cache fix probed CPU (exit 1 -> 0).
 P5(d) measured: regenerated vs runtime split gives equal D bytes at g=4/8/16 (12/12); gates reject 6/6 synthetic edits.
 Numbers re-framed: option B cv<=.20 with .05 sensitivity (llama b4 +15.05%); P6 STRICT 2/4 per cell; residual-equals-reduction is now a hypothesis.
-FINALIZE_PLACEHOLDER
+finalize-history: pt/uso-column-mode tip=ecfe8dcbef7 (merged current origin/polymorphic-tensile, no force-push) contains_old_base=no host_hits_in_history=0.
