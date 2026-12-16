@@ -42,8 +42,11 @@ Phase: RESEARCH
 - Round 24: completed original MI300X publication 1ce3b5689cf and MI355X retime 9bd30492f8213e95cba24545390c0098f56ffde9. Reconciled 816+456 slots, all six static wins. Sent corrections; sent initial remap sensitivities. New FP8 15ba8c041b0. Steering unchanged.
 - Round 25: reviewed uso-fp8-r2 15ba8c041b0e8d3387112e0160d07bc280af0de7 and codex-remap-r2 db699cee3b056403e81b61de05d658ef8a980b95. Confirmed baseline outputs, paired numbers and forecast arithmetic. Four OFF row exceptions, six analyzer mutations. Sent steering. New remap e0a97e4c81c; 09:51 steering unchanged.
 - Round 26: reviewed codex-remap-r2 e0a97e4c81c7bab540f5e768f2e2e1ed44d85716 through f46bb341ee3de0ac21e7bd7be49fe41747adc82d and 0e329c1fd48d55429efa8c7f866b7c64a1ab04cf. Reconciled 732 assemblies, 718 linked bodies, four fingerprints, 160 launches, D and comparison table. Sent corrections. Other refs and 09:51 steering unchanged.
+- Round 27: reviewed codex-remap-r2 a93f45441fd0478e4ced164b0701d2ba61345b1c; 2,300 slots and all gates match. Parser fixed. Sent timing and sensitivity steering. New DONE commits uso-column-mode b12a66e7470 and uso-fp8-r2 ec4cd573041 under review. Feature and 09:51 steering unchanged.
+- Predeclared C++ same-instance preference reset test (notes round 27): q128 f16 10613, handle=desc=1, explicit 0 or 2 then default. Predict stale stagger, not a timing test.
 
 ## Corrections
+- [codex-remap-r2] a93f45441fd fixed raw launch checks. Pitch fails ±1% on all four. Gate128 +2.071 vs on, +1.064 vs panel. Q128 lock medians change sign, cannot claim durable win. At 37 uses gate512 +B beats off net of A in just 5/10 blocks (threshold range 27–90). See round 27.
 - [codex-remap-r2] 81,788,928 D words per contrast agree. Actual launch bytes pass, but paired.py:audit accepts corrupted bytes with intact display, wrong physical grid and wrong loaded tree. Check those independently. Distinguish ratio of means vs mean ratio. See round 26.
 - [codex-remap-r2] Original gate128 +1.136% confirmed, q128 minimum-slot +4.323%. B peak assumes perfect cross-time sharing; per-step distinct slices yield different stagger-on peaks. Report lock and position sensitivities, separate conversion and parity. See round 25.
 - [uso-fp8-r2] Projection and paired estimates fixed at 15ba8c041b0; 147/151 row risks broke, 4 N16 f16 exceptions. Row OFF positive exits 1, confounds mutation tests. Six more synthetic false retains; require dimensions, full support and identity, positive times, ordered round numbers.
@@ -85,16 +88,16 @@ Phase: RESEARCH
 - [feature-enable → feature-enable-p2] Do not charge partial fixup on whole tiles (770,506/1,062,242 main gfx942 S2; 331/451 main gfx950 S2). No screened candidate is a point win. Re-freeze predictions before timing; distinguish bound, fallback and skipped. +44 is assembly line count, not proved instruction count (tools/feature_enable.py:206).
 
 ## Next
-- Audit the fixed remap timing panel and amortization, FP8 row ON and follow-up guards. Track MI300X retime, remap-r2 and both corrections through new DONE tips. Final history check after all reviews.
+- Finish new column and FP8 DONE reviews. Check C++ reset. Track MI300X retime, guards and remap-r2 through final commits. Final history check after all reviews.
 
 ## Blockers
 None.
 
 ## Last-updated
-2026-12-16T02:09:59-08:00
+2026-12-16T02:13:36-08:00
 
 Summary:
-Remap-r2: all 160 launches verified. Pitch and panel match USO.
-FP8: 147 row breaks, four false alarms. Guard gaps sent.
+Remap: pitch fails parity on four pins; gate128 worsens.
+FP8: 147 row breaks OFF, all 168 uniform ON.
 Six static SK wins stand; no work stealing measured.
-Next: paired pitch timing and costs, FP8 ON, continuing reviews.
+Next: C++ reuse, new column and FP8 DONE review.

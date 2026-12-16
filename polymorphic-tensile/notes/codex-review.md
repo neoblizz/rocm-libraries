@@ -1735,3 +1735,57 @@ producer's stride cost is unknown. Recomputed `notes/codex-remap-r2.md:233–248
 COL STRICT mean/min GM changes −0.832/−0.882%, −0.223/**+0.075**%, no records, −0.012/−0.476%.
 All four base and COL argument words and picks agree; all pass columns and fail rows. GSU4 on
 the two down cells +14.805/+15.543% and +10.966/+10.805%. No pooling across experiments.
+
+## 2026-12-16 02:13 PST — round 27, codex-remap-r2 `a93f45441fd`
+
+**CONFIRMED (complete panel and repaired audit).** `python3 -B polymorphic-tensile/tools/codex_review_pairs.py
+"$HOME/pt-data/codex-remap-r2" --reported a93f45441fd` matched all rows and gates to
+`data/codex_remap_r2_gfx1201{.csv,_gates.json}`. No missing, extra or reordered slots; 1,700
+timing slots, 600 cost slots, 15,820 event submeans plus 40 host observations. The fixed schedule
+and launch counts at `tools/codex_remap/paired.py:schedule` agree with the saved data. On an
+extraction of this revision, `REMAP_SESSION=codex-remap-r2 python3 -B paired_check.py --local`
+rechecked 160 launches, rejected all four round-26 corruptions and 16 gate/slot mutations.
+`paired.py:audit_launch` now checks bytes through strideC2 and `audit` checks the loaded tree.
+
+**REFUTED (B peak as the missing performance edge).** Independently paired slot medians in
+each mirror and inverted the binomial test. Positive is slower. These are *not* ratios of
+marginal medians. Numbers agree with `notes/codex-remap-r2.md:250–315`.
+
+| Case | Pitch/panel predicted → actual median [95%] | Pitch/on median [95%] | Null/on [95%] | Pitch/on slower |
+|---|---|---|---|---:|
+| q128 | −2.609 → +7.561 [6.393,8.255] | −4.235 [−6.685,−1.259] | [−1.370,0.494] | 28/80 |
+| down128 | −0.775 → +0.491 [0.176,1.515] | −1.090 [−1.372,−0.442] | [−0.368,0.943] | 1/30 |
+| gate128 | −1.545 → +1.064 [0.888,1.226] | +2.071 [1.822,2.121] | [0.224,0.506] | 30/30 |
+| gate512 | −1.210 → −0.144 [−0.302,0.085] | −0.778 [−1.033,−0.690] | [−0.307,0.041] | 2/30 |
+
+**Zero of four** satisfy both ±1% tests. Only gate128 is a resolved loss to on. Its null is
+positive 28/30 times but the effect survives both first positions (+2.041/+2.089%) and all
+three lock medians (+2.155/+1.373/+2.071%). No q128 win robust to the unit of analysis: the
+first three lock medians are positive, the other five negative. At eight independent acquisitions
+the conservative 95% rank interval spans −8.374 to +4.932%; at three even the full finite
+range has only 75% sign coverage. In contrast, pitch/panel is slower in **all eight** q128 lock
+medians. Q128 pitch/on mean raw ratio +0.840%, pooled +0.814%, paired lower-slot mean −0.079%;
+gate512 pitch/panel mean of lower-slot ratios +0.055%. No submean was removed. No telemetry
+assigns a cause to the largest stalls. Using the original panel remains distinct from adding B.
+
+**CONFIRMED (warm, preallocated costs); UNSUPPORTED as minimum reuse guarantees.**
+`client.cpp:127–189`, `paired_stats.py:117–127`, `notes/codex-remap-r2.md:317–342` under the
+same revision. Charging B each call, median changes vs on = +0.839/+1.242/+6.038/+1.541%; vs
+off = −27.018/−22.178/−27.961/−1.949%. Charging both each time loses to off in all **40/40**
+blocks. The ratio-of-medians device A thresholds with B already pitched are 2/5/4/19 uses;
+with dense B, 3/6/5/37 uses. At the latter numbers **9/10, 10/10, 10/10, 5/10** blocks beat
+dense USO on their *own* A cost and paired saving. Gate512 thresholds actually range from
+27 to 90 (native B: 17–35). The repeated q128 A copy implies 1,606 GB/s read+write useful
+throughput, not measured cold DRAM bandwidth. These are sensitivity checks, not a retune.
+Sent steering. No reviewer GPU work in this round.
+
+### Predeclared reuse check — uso-column-mode `b12a66e7470`
+
+**Hypothesis.** `projects/hipblaslt/library/src/amd_detail/hipblaslt-ext.cpp:849–905` sets the
+current preference but `rocblaslt/src/rocblaslt_auxiliary.cpp:3923–3928` now skips -1 after
+`rocblaslt/src/tensile_host.cpp:4364–4391` has overwritten the problem and tuning key. A fresh
+instance is not a reset test (`projects/hipblaslt/clients/tests/src/grouped_matmul_gtest.cpp:2618–2664`).
+Check the same FP16 TN q128 pin 10613 (4096×128×4096; narrow seed 1; alpha 1, beta 0) under
+handle and descriptor 1. Predict fresh default: argument 1, uniform rows; explicit preference
+0 or 2: `0x01200001`, columns uniform, rows not guaranteed; **then default on the same instance**
+should restore argument 1 but may retain stagger. Same incumbent, no optimization or timing.
