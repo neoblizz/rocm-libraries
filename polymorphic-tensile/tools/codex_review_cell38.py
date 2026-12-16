@@ -13,13 +13,17 @@ from tempfile import TemporaryDirectory
 from codex_review_queue import read_table, require
 
 
-def generate(root):
+def generate(root, generator):
     import feature_enable_p2 as phase
 
+    if generator:
+        phase.fe.TL = generator.resolve(strict=True)
     phase.fe._setup_generator_paths()
+    import tensilelite
     from emit_test_helpers import emit_asm
     from toolchain_test_helpers import shared_assembler, shared_full_isa_info_map
 
+    require(phase.fe.TL.resolve() in Path(tensilelite.__file__).resolve().parents, 'wrong generator import')
     row, = [item for item in read_table('p2_frozen') if item['cell'] == '38']
     keys = 'M N B K solution mt0 mt1 depthu tiles iters gsu_eff sk_grid'.split()
     require([int(row[key]) for key in keys] == [16, 7424, 1, 65536, 603, 16, 64, 256, 116, 256, 2, 232], 'pin')
@@ -66,6 +70,17 @@ def incorrect(start_bytes, step_bytes):
 def check(root, args):
     incumbent = (root / 'inc.s').read_text()
     edit = (root / 'edit.s').read_text()
+    if args.against:
+        from codex_review_sk4 import normalize
+
+        prior = normalize((args.against / 'edit.s').read_text())
+        require(normalize(incumbent) == normalize((args.against / 'inc.s').read_text()), 'incumbent changed')
+        before = ['s_mul_i32 s12, s[sgprStreamKLocalStart], 256', 's_mov_b32 s[sgprGlobalReadIncsA+0], 512']
+        after = ['s_mul_i32 s12, s[sgprStreamKLocalStart], 4096', 's_mov_b32 s[sgprGlobalReadIncsA+0], 8192']
+        changes = [(left.split('//')[0].strip(), right.split('//')[0].strip())
+                   for left, right in zip(prior.splitlines(), normalize(edit).splitlines(), strict=True) if left != right]
+        require(changes == list(zip(before, after, strict=True)), 'not just the two A instructions')
+        print('Normalized incumbent unchanged, exactly two expected A immediate changes')
     if args.log:
         verify_old_log(args.log, incumbent, edit)
     require(re.findall(r's_mul_i32 s\d+, (\d+), s\[sgprGSUSumIdx\]', incumbent) == ['4096', '256'], 'inc start')
@@ -95,14 +110,17 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--log', type=Path)
     parser.add_argument('--expect-defect', action='store_true')
-    parser.add_argument('--assembly', type=Path, help='reuse inc.s and edit.s rather than generating them')
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument('--assembly', type=Path, help='reuse inc.s and edit.s rather than generating them')
+    source.add_argument('--generator', type=Path, help='trusted projects/hipblaslt/tensilelite snapshot')
+    parser.add_argument('--against', type=Path, help='require the exact delta from these old inc.s and edit.s')
     args = parser.parse_args()
     if args.assembly:
         check(args.assembly, args)
     else:
         with TemporaryDirectory() as temporary:
             root = Path(temporary)
-            generate(root)
+            generate(root, args.generator)
             check(root, args)
 
 

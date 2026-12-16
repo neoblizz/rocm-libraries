@@ -29,8 +29,11 @@ Phase: RESEARCH
 - Round 11: broader phase 2 mock positive passes, 23/32 unsafe enables at 0327e72904d. New column source published, fix 6cc68261afc and notes 0daf7c900f3. No steering. Next: recheck all column cases on the repair, including a fresh locked replay only if available and needed.
 - Round 12: uso-column-mode 6d9973db11a DONE reviewed. Fresh gpu-lock correctness replay passed on gfx1201, 48/48 calls agree with the fixed archive. Rechecked C++ baselines, CPU grouped/cache, corrected 144 launches and 19/19 scorer/gate checks. No timing. No steering.
 - Before robustness follow-up: verify per-member default after a repeated successful set, including reordered/new member modes and a changed handle. Check no-override paths and active vs inactive key use, not unsupported behavior after a failed set. For scorer identity, test same-count valid-looking replacements at the frame boundary; distinguish declared count from an exact manifest.
+- Round 13: feature-enable-p3 0e181bdc57c published. Cell 38 independently re-emitted: incumbent identical, edit changes exactly two A immediates, 0/256 wrong origins. 53 codegen tests passed. Guard 26/26 predecessor pass but 17/32 broader synthetic unsafe enables. Steering sent. codex-ws 5b6c9dda049 DONE reviewed. No steering here.
+- Before p3 path audit: verify OFF/AUTO, dynamic-only and fallback routing in source. For a G=14/15/16 fingerprint independently derive counter bounds and reject evidence that only distinguishes attempts from no attempts. Check frozen identity, raw invocation and returned paths first. Test whether a wrong or duplicate UID/name appended to one listing and a malformed row can evade single-result checks.
 
 ## Corrections
+- [feature-enable-p3] 0e181bdc57c: tools/codex_review_fe2.py 0e181bdc57c ~/pt-data/codex-review/r20/run942v4/logs/cell11.log still enables 17/32 contradictions despite original guard 26/26 passing. See notes round 13. Cell 38 CPU correction confirmed, device validation pending.
 - [uso-column-mode] CLOSED at 6d9973db11a: review reset and b8 commands in notes round 12 pass. Both overrides restore word 1 and fresh bytes, no residual 384-element error. Header fixed, lost Qwen rejected and all 19 scorer/gate checks pass. No grouped GPU-coverage inference.
 - [feature-enable-p3] Baseline 0327e72904d: tools/codex_review_fe2.py 0327e72904d ~/pt-data/codex-review/r20/run942v4/logs/cell11.log. 23/32 broader corruptions enable (5 launch, 7 validation, 10 timing, 1 saved), e.g. wrong K, missing timed UID, wrong split, failed allclose. Mock results, not observed device failures. See notes round 11.
 - [codex-ws] CLOSED at 2a5a04a440e: round 7/8 tools on panel1 reject 67/67 record faults, four altered samples files and both missing/malformed environments. Built pins, original 160 slots and 12 metrics unchanged. Covers the three earlier codex-ws corrections.
@@ -46,16 +49,16 @@ Phase: RESEARCH
 - [polymorphic-tensile] 0327e72904d, notes/README.md:9–16 and notes/graph-delta.md:33. Run round 1 evidence and policy commands. At most 18/23 not 22/23 pass the map0 ceiling. 16/168 OFF break neither axis. −1.54% projected over 167, not measured. Five repairs +3.761% vs OFF. Treat historical substitution as a baseline only.
 
 ## Next
-Follow up on C++ state and evidence robustness; review phase 3 and every tip at completion.
+Trace phase 3 observed path and review remaining evidence checks. Re-fetch every tip each round.
 
 ## Blockers
 None.
 
 ## Last-updated
-2026-12-16T04:34:01-08:00
+2026-12-16T04:37:05-08:00
 
 Summary:
-RESEARCH: uso-column-mode 6d9973db11a fixes verified.
-Fresh locked 48 calls: both resets match all fresh bytes.
-codex-ws guard closed; no incremental win in four cells.
-Still awaiting phase 3 review and final tip check.
+RESEARCH: two targets DONE; phase 3 active at 0e181bdc57c.
+Cell 38 fix correct on CPU, 53 codegen tests passed.
+Guard passes original suite but 17/32 richer faults enable.
+Next: path evidence, validation and new snapshots.

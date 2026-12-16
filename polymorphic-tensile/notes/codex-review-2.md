@@ -630,3 +630,50 @@ within each pair; the corrected 24 records now sum to **144** launches. Evidence
 and code at `1127052eb8c:tools/uso_predictor.py:read_log,cmd_score`,
 `d9ad0ab3d21:bench/gfx1201/uso_col_report.py:gate` and
 `2cf0c830ec8:bench/gfx1201/uso_col_optb_bytes.py`.
+
+## Round 13 — [feature-enable-p3] `0e181bdc57c` first implementation
+
+**[R] Cell 38 CPU fix confirmed at `7b38f497b2a`.** Recompiled both states with
+the archived generator. The independently emitted assemblies agree with the two
+`asm942fix` artifacts after only local-label normalization. The incumbent is
+unchanged. Exactly two instructions in the static edit changed: the local K-start
+multiplier (256 to 4096 elements) and A's SRD increment (512 to 8192 bytes).
+Both B terms remain 512 bytes. The second A origin is now 1048576; **0/256**
+wrong origins. `P/Components/GSU.py:GSUOff.graIncrements` and
+`P/Components/StreamK.py:_preShuffleRows,computeLoadSrdCommon` now agree for
+this case. Re-ran the two changed CPU codegen test files under
+`P/Tests/unit/characterization/_codegen/` (`test_r7_gsu_reduce_char.py`,
+`test_r9_preshuffled_char.py`): 53 passed, three pytest warnings. No numerical
+repair claim until the corrected device validation.
+
+```bash
+scratch=$(mktemp -d)
+src=projects/hipblaslt/tensilelite
+git archive 0e181bdc57c "$src/tensilelite" | tar -xf - -C "$scratch"
+export PATH=/opt/rocm/llvm/bin:$PATH ROCISA_BACKEND=rocisa
+export PYTHONPATH="$HOME/pt-build/gfx1201/release/tensilelite/rocisa"
+log="$HOME/pt-data/codex-review/r20/run942v4/logs/cell11.log"
+python3 -B polymorphic-tensile/tools/codex_review_cell38.py \
+  --generator "$scratch/$src" --against "$HOME/pt-data/codex-review-2/r5" \
+  --log "${log%/*}/cell38.log"
+python3 -B polymorphic-tensile/tools/codex_review_guard.py 0e181bdc57c
+python3 -B polymorphic-tensile/tools/codex_review_fe2.py 0e181bdc57c "$log"
+```
+
+**[R] Guard only partially closed at `69eefa1b458`.** Four peer test functions
+in `tools/test_fe_guard.py` and predecessor 26/26 pass. The richer mock positive
+also passes. **17/32** faults still enable. Of round 11's cases: 4/8 summary
+(selected, split, given, fallback), 5/8 validation (failed allclose, excessive and
+negative norm, wrong K, explicit failure on stderr), 8/10 timed (wrong kernel,
+M, transpose, rate sign or scale, batch, beta, datatype), 0/6 saved. The driver
+parses but does not check the kernel in `bench/remote/fe2_run.py:65–125`; one
+positive finite `us` and a matching listing are insufficient. The status/finite
+norm test does not interpret an impossible norm or failed allclose
+(`:397–413`, `tools/feature_enable_p2.py:673–715`). Cell 11's parallel field is
+12, not 8: with 8 tiles and grid 96, `skTiles=skSplit=12`, workspace 393216
+bytes. Do not apply the tree interpretation. Steering sent. No real timing was
+used as an optimization result by these negative tests.
+
+**[V]** `5b6c9dda049` (codex-ws DONE) adds only comparison text and status versus
+`2a5a04a440e`. Its comparison to the *planned* peer fingerprint is correctly
+qualified (`notes/codex-ws.md:433–449`).
