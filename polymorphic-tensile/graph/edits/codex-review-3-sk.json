@@ -47,6 +47,16 @@
     "slots": 720, "blocks": 180, "retained": 30, "floor_at_one_percent": 15,
     "median_pct": {"W": -0.7296, "P": 2.80385, "C": 4.2167, "S": -34.9304},
     "edit_null_over_5_pct": {"121": 6.6928, "130": 5.8628},
+    "historical": {
+      "sequence": ["9a3303156a0", "b0eff0eb0c6", "ff05ee23631"], "prices_replayed": 565, "matched_summaries": 22,
+      "units": "median absolute log error; primary ID anchored, queue prior, zero",
+      "eval_gfx942": {"n":36, "rows":[0.036073,0.039720,0.041603], "problems":[0.058857,0.058857,0.047976], "pure_n":28, "pure_rows":[0.058857,0.058857,0.047976]},
+      "eval_gfx950": {"n":25, "rows":[0.061042,0.061042,0.095492], "problems":[0.027450,0.027450,0.076997]},
+      "p3_gfx942": {"n":52, "rows":[0.028243,0.032534,0.026144], "problems":[0.058837,0.058837,0.056852]},
+      "prior_sensitive_rows_by_panel": [8,0,26], "prior_sensitive_pure_rows": 0,
+      "inference": "Primary criterion fails. The pooled win is not a gfx942 transfer guarantee. No performance enable or USO evidence.",
+      "replay": "tools/codex_review_skback3.py:freeze,prices,scoreboard; notes/codex-review-3.md:Round 54"
+    },
     "identification": {
       "replay": "tools/codex_review_skfit3.py:collect,routing; notes/codex-review-3.md:Round 53",
       "n": 23, "fit_cost": 77.993098, "lopo_log_error_vs_zero": [0.022666,0.029945],

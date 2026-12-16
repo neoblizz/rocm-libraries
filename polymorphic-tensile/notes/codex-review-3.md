@@ -1707,3 +1707,36 @@ t_fixed. As a sensitivity, use the analytic derivative multiplied by
 `(1+r²)^(-3/4)` at the same point (soft-L1 Gauss–Newton, not a new
 fit). Corresponding SEs 30.576/.332/.224 µs. Neither calculation gives
 sampling uncertainty or identifies an optimum beyond the 9 µs bound.
+
+## Round 54 — Stream-K held-out scores and control provenance
+
+[R] `tools/codex_review_skback3.py 7681cdafd90` verifies the unique
+publications `9a3303156a0` fit → `b0eff0eb0c6` freeze → `ff05ee23631`
+score. Against `graph/measurements.csv` and the pinned Python graph,
+`tools/codex_review_corev3.py:prepare,replay` reconstructs the 113 IDs,
+including the base-A anchor for composed S/Q, label and pure/stealing
+split. All 565 prices, all 22 matched summaries (including correlations)
+and comparator digests agree. All 61 shared older graph-mag prices agree
+with their phase-1 LOCO controls. No graph-mag extrapolation to the 52
+excluded rows. This is historical replay; labels are in the forecast file.
+
+| panel | n / problems | anchored / queue prior / zero, rows | same, equal problem votes |
+|---|---:|---:|---:|
+| gfx942 | 36 / 24 | .036073 / .039720 / .041603 | .058857 / .058857 / .047976 |
+| gfx942 pure | 28 / 24 | .058857 / .058857 / .047976 | .058857 / .058857 / .047976 |
+| gfx950 | 25 / 10 | .061042 / .061042 / .095492 | .027450 / .027450 / .076997 |
+| pooled | 61 / 34 | .051850 / .046349 / .065630 | .052331 / .052836 / .058336 |
+| phase 3 | 52 / 13 | .028243 / .032534 / .026144 | .058837 / .058837 / .056852 |
+| phase 3 pure | 26 / 13 | .081218 / .081218 / .075978 | .061419 / .061419 / .056852 |
+
+[D] R43 queue prior changes exactly 8/36, 0/25 and 26/52 prices, in
+both modes. No pure SK shift, all incremental S/Q prices become zero.
+The mixed gfx942 row win survives but **not** the problem vote, and the
+pure rows lose both. Criterion 4 is triggered. No deployment implication.
+
+[V] `9963a3679ea:graph/edits/codex-graph-viz-projection.json` declares
+an exact Python receipt, with the independent graph projection distinct.
+Only protocol and status have landed. No HTML verdict yet. [H] Before
+code lands, test a local external-reference detector against synthetic
+URL/markup encodings and check which graph API and recorded deltas are
+interchangeable; exercise the viewer's exact scope once available.
