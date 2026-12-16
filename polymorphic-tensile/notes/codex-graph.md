@@ -1042,3 +1042,62 @@ under both rules (`../projects/hipblaslt/tensilelite/tensilelite/Components/GSU.
 Enumerate issued (tile, split) pairs before remapping. This is not a
 measurement of hardware scheduling. Corrections sent append-only to the
 peer's steering at 08:05/08:09; same-commit snapshots remain auditable.
+
+### Matched P3 and composition audit [peer freeze 880050e8a71]
+
+`python3 tools/codex_graph_peer_p3.py --check` checks every published P3
+metric/decision in `028303af342:graph/eval/p3_heldout.json`; `--refit` also
+repeats the two training-only fits using SciPy. `training` reconstructs the
+19 training rows from the independent ledger after the 22 planned problem
+keys are purged. No problem leakage found. `configuration` builds inputs from
+the plans, `rebuild` invokes the **pinned** `59a75479b6f:tools/graph_core.py:streamk_structure`
+primitives, and `ratio` independently implements the frozen arithmetic.
+All **96** structural and **92** anchored prices match (max .000495 pp from
+the replicated fit; .000762 pp with four-decimal constants). The freeze
+precedes scoring, but the steering already disclosed aggregate outcomes;
+`tools/graph_core_freeze.py:incumbent_times` uses the measured A clock in
+the anchored arm. Do not call this a blind prospective test.
+
+**Identification risk.** Only 14 training problems. The only dynamic
+observations are Q/A, S/A and S/Q of **one** triad, gfx942:24; remove that
+one problem and the training objective is independent of `ws_probe_us`.
+At this freeze `t_fixed_us` reaches the upper bound 9 in both fits;
+`sk_fixed_us` = −1.196/−1.185, `sk_tile_us` = +1.240/+1.878, `ws_probe_us`
+= +1.661/+4.044 µs (structure/anchor). The negative setup nearly cancels
+one segment in the structural fit. Do not read these as isolated measured
+hardware costs (`880050e8a71:graph/edits/graph-core-p3-frozen.json:fit`,
+`data/codex_ws_measured.csv:pair` on cell 24).
+
+**Same grid, source guard, no price changes.** Drop the three intent
+contrasts, not the weaker neighboring arms. Use the same observations as
+`external-scores.csv`. `graph/codex/core-p3-scores.csv:2`:
+
+| model | incumbent contrasts (n=67): ρ / log / within | predicted <−1 pp: gains / losses / all | S/Q (n=22): ρ / log / within |
+|---|---|---|---|
+| independent | .609 / .0834 / 23 | 19 / 6 / 29 | .699 / .0106 / 17 |
+| core, structure | .266 / .1040 / 14 | 14 / 6 / 22 | .740 / .0868 / 8 |
+| core, measured A | .648 / .1014 / 21 | 18 / 5 / 25 | .723 / .1283 / 8 |
+| P3 session's own | .424 / .1149 / 19 | 18 / 6 / 24 | no frozen numeric S/Q column |
+| zero | undefined / .1087 / 19 | 0 / 0 / 0 | undefined / .0182 / 15 |
+
+Gains/losses here exceed the source guard on **mean** only. None of the
+models proposes stealing over Q. For 22 complete matched menus, choose the
+lowest forecast below −1 pp or keep, compare to `cell_enable` (stricter
+multi-check gate). Independent proposes 11 static: all six guarded wins
+and five keeps. Both peer arms propose eight static and one queue; five
+static matches, three keeps and the wrong action on gfx942:11. Both models
+select the harmful static edits on gfx942:14/19. This uniform sensitivity
+is **not** the threshold-free independent menu above or a deployment rule.
+
+**Why disagreement on S/Q is structural.** A coherent edit graph must give
+`T_S/T_Q = (T_S/T_A)/(T_Q/T_A)` when Q is identical on both paths. Compare
+`graph/codex/core-p3-composition.csv:2` (`gap` = composed minus direct pp).
+Observed discrepancies ≤.022 pp from source precision, independent <10⁻⁶.
+In `59a75479b6f:tools/graph_core.py:predict,streamk_from_structure` the
+increment uses **A** rather than predicted Q. Six structural and 14 anchored
+cells differ by >1 pp. Gfx942:11 anchored Q/A −84.810%, S/A −82.163%
+imply +17.426%, not +2.647%. Gfx950:28 structural +35.322%, +50.258%
+imply +11.037%, not +14.936%. Compose the two **predicted** paths, without
+reading a Q clock, to repair the identity. That alone does not repair the
+prices: S/Q structural median log .0834, anchored .1645, vs zero .0182
+(`core-p3-scores.csv:11`). A correct denominator is necessary, not sufficient.

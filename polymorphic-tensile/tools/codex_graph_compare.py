@@ -68,7 +68,7 @@ def matches(revision):
 
 
 def load_peer(directory, revision):
-    check(revision in (FIRST, EVALUATION), 'unreviewed model revision')
+    check(revision in (FIRST, EVALUATION, '59a75479b6f', '33466f469a0'), 'unreviewed model revision')
     tools = Path(directory) / 'tools'
     tools.mkdir()
     for module in ('graph_core', 'graph_core_ingest', 'feature_enable'):
