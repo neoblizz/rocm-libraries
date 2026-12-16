@@ -316,3 +316,6 @@ turn. Resolve IDs through both ancestors; replace only the two incoming
 edges to `Coincidence` named in this edit. Full action paths include their
 unchanged ancestors. `footprint-plan.csv` uses the same columns and keys;
 pass `--footprint` to the plan generator to verify this separate snapshot.
+`footprint-scores.csv` and `footprint-decisions.csv` use the same definitions
+and frozen menus as the overlap tables; pass `--footprint` to the score
+script as well. Do not treat the paired controls as independent acquisitions.

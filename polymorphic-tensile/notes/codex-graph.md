@@ -1828,3 +1828,32 @@ the second freeze. Same 720 tests, 16 controls, 344 menus, all strata,
 null-clean, no-policy and equal-problem sensitivities. Report both models,
 including changes to the active decision test. No coefficient, device
 constant, regime cutoff, pin, option or comparison frame changed.
+
+### Footprint results: the lower bound is not a point estimator
+
+`python3 tools/codex_graph_overlap_score.py --footprint --check` scores
+`a539657d4cf` using the same archived comparison keys. The singleton
+lower bound beats zero on three case medians but **still loses overall**.
+The rank loss is substantial (`graph/codex/footprint-scores.csv:2,146`).
+
+| Case | ρ | Median absolute log | Zero | Better / equal / worse |
+|---|---:|---:|---:|---|
+| Removal | .305 | .02013 | .02167 | 67 / 199 / 64 |
+| Policy | .269 | .00429 | .00406 | 20 / 123 / 25 |
+| Column | .398 | .02261 | .02356 | 23 / 80 / 12 |
+| Remap | .854 | .01774 | .01382 | 23 / 0 / 11 |
+| Split | .804 | .24622 | .35710 | 12 / 0 / 0 |
+| Stream-K/WS | .505 | .08452 | .06563 | 22 / 21 / 18 |
+| All | .411 | .01776 | .01703 | 167 / 423 / 130 |
+
+Within noise 239/706 vs 243 zero; equal-problem .02280 vs .01974.
+Null-clean .01715 vs .01674. Without policy .02637 vs .02860 and
+equal-problem .03077 vs .03249. Again **no resource crossover**. 60 offers,
+eight harms, 46 unique best of 125, three priced on both bases, same **two**
+active hits (`graph/codex/footprint-decisions.csv:68,94`). Restricting
+collision pairs did not add a single priced recovery. In particular,
+the 4096×128×14336 one-byte clamps predict −1.595% when both mandatory
+pair counts vanish: **only** the cost of reuse remains. Turning a lower
+bound on one term and an upper scenario for the other into a point price
+is asymmetric. Failure on that shape repeats across three dtype pairs
+and the policy arm (`graph/codex/footprint-plan.csv:key`, `r2` study).

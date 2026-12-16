@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 tools/codex_graph_overlap_score.py [--check] (score the committed forecast only)."""
+"""Usage: python3 tools/codex_graph_overlap_score.py [--footprint] [--check] (frozen forecasts)."""
 
 import argparse
 import json
@@ -12,15 +12,16 @@ from codex_graph_bindings import local_keys
 from codex_graph_checks import recovery
 from codex_graph_evidence import OUT, ROOT, check, collect, csv_rows, publish, table
 from codex_graph_model import PRIOR, SUBSTITUTIONS, metrics, spearman, strata, trace
-from codex_graph_overlap import PLAN, RECORD, forecast
+from codex_graph_overlap import FOOTPRINT_PLAN, FOOTPRINT_RECORD, PLAN, RECORD, forecast
 
 
 FREEZE = '9a1870ef82ad999212cc31da9e82c6bf4fb3addf'
+FOOTPRINT = 'a539657d4cf2604bab04ed031faf9f00951a4692'
 
 
-def committed(path):
+def committed(path, revision=FREEZE):
     name = 'polymorphic-tensile/' + str(path.relative_to(ROOT))
-    payload = subprocess.check_output(['git', 'cat-file', 'blob', f'{FREEZE}:{name}'], cwd=ROOT)
+    payload = subprocess.check_output(['git', 'cat-file', 'blob', f'{revision}:{name}'], cwd=ROOT)
     check(payload == path.read_bytes(), 'file differs from forecast freeze: ' + name)
     return payload
 
@@ -29,12 +30,17 @@ def frozen_rows(name):
     return csv_rows(name, committed(OUT / name))
 
 
-def read_plan(rows):
+def read_plan(rows, footprint=False):
+    source = FOOTPRINT_PLAN if footprint else PLAN
+    revision = FOOTPRINT if footprint else FREEZE
     committed(RECORD)
-    check(committed(PLAN) == table(list(forecast())).encode(), 'forecast does not reproduce')
+    if footprint:
+        committed(FOOTPRINT_RECORD, revision)
+    plan = committed(source, revision)
+    check(plan == table(list(forecast(footprint))).encode(), 'forecast does not reproduce')
     check(table([row.record() for row in rows]).encode() == committed(OUT / 'measurements.csv'), 'ledger drift')
     prices = {}
-    for entry in frozen_rows(PLAN.name):
+    for entry in csv_rows(source.name, plan):
         row = rows[int(entry['line']) - 2]
         check((entry['key'], entry['scope'], entry['action'], entry['case']) ==
               (row.key, row.scope, row.edit, row.case), 'misbound price ' + row.key)
@@ -59,7 +65,7 @@ def balanced(rows, estimates):
                 problem_rho=spearman(actual, predicted), problem_log=median(error), problem_zero=median(zero))
 
 
-def scores(rows, prices):
+def scores(rows, prices, model):
     panels = defaultdict(list)
     scales = {(row['axis'], row['fold']): float(row['exposure']) for row in frozen_rows('folds.csv')
               if row['model'] == 'purged'}
@@ -81,7 +87,7 @@ def scores(rows, prices):
                     trace(row.regime, row.edit).delta(scales[axis, label]) for row in held]
         controls = [('purged', original), ('prior', [trace(row.regime, row.edit).delta(PRIOR) for row in held]),
                     ('zero', [0] * len(held))]
-        for name, values in [('overlap', [prices[row.key] for row in held]), *controls]:
+        for name, values in [(model, [prices[row.key] for row in held]), *controls]:
             yield dict(axis=axis, fold=label, model=name, **metrics(held, values), **balanced(held, values))
 
 
@@ -110,17 +116,19 @@ def menus(rows, prices):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check', action='store_true')
+    parser.add_argument('--footprint', action='store_true')
     args = parser.parse_args()
+    model = 'footprint' if args.footprint else 'overlap'
     local_keys()
     rows = collect()
-    prices = read_plan(rows)
-    reports = list(scores(rows, prices))
+    prices = read_plan(rows, args.footprint)
+    reports = list(scores(rows, prices, model))
     cards = list(menus(rows, prices))
     check(len(cards) == 344 and sum(row['active_opportunities'] for row in cards) == 39, 'menu denominator')
-    publish(OUT / 'overlap-scores.csv', table(reports), args.check)
-    publish(OUT / 'overlap-decisions.csv', table(cards), args.check)
+    publish(OUT / f'{model}-scores.csv', table(reports), args.check)
+    publish(OUT / f'{model}-decisions.csv', table(cards), args.check)
     for row in reports:
-        if row['axis'] in ('case', 'pool') and row['model'] == 'overlap':
+        if row['axis'] in ('case', 'pool') and row['model'] == model:
             print(row['fold'], row['n'], 'rho / log / zero', row['rho'], row['med_abs_log'], row['zero_med_abs_log'])
     for field in ('offers', 'harms', 'unique_best', 'priced_both', 'active_hits'):
         print(field, Counter(row['case'] for row in cards if row[field]))
