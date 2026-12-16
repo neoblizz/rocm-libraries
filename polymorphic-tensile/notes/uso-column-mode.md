@@ -587,6 +587,11 @@ Against P5 (as corrected):
   llama row mode, g=8 and g=16 give the same D (hash `5ba4a11f...`), so on that one axis and fill
   the input does not tell those two G apart. The other 10 (G, shape, axis) hashes are distinct
   across G. `bench/gfx1201/results/uso_col_optb_bytes_gfx1201.csv`. No timing.
+  **Correction (round 2):** each process makes **6** launches (3 GEMM + 3 `PostGSU{G}`), not 9.
+  The CSV's `kernel_launches` column said 9 in all 24 rows: the parser counted each GEMM launch
+  twice, once from its `Running kernel` line and once from its frame header. The column now
+  says 6. Each arm is now also checked against its expected values: GEMM split word = G,
+  `PostGSU` gsu = G, config split 0 (regen) or G (runtime), workspace 4·M·128·G bytes (§5.10).
 - **The model has the wrong shape.** It predicts a shallow optimum across g=4..8, from a linear
   reduction term against a saturating spread term. The measurement shows g=4 much better than
   predicted and a cliff between g=4 and g=8. Both errors are much larger than the null.
@@ -741,11 +746,12 @@ rules out.
 - Gate integrity: `bench/gfx1201/uso_col_gate_mutation_check.sh` makes the reviewer's four edits to
   the raw option B gate CSV: drop the last qwen b16 row repeat, set rep 3 to 2, set rep 3 to 4, and
   set algo 729 to 730. Each now scores that (cell, arm, clause) incomplete (0/0/0), and the
-  original scores 1/1/1 (exit 0).
+  original scores 1/1/1 (exit 0). *Superseded by §5.10: a whole lost cell was still accepted.*
 - Harness/scorer: `tools/uso_predictor.py` accepts ALGO lines with and without `col0` and scores
   every repeat's ALGO line. It now also exits if any file has an ALGO line it cannot parse, so
   the 782 -> 0 drift fails loudly. The harness `SUMMARY` counts solutions on their first repeat
   only (now commented in the source). No gate uses it; the gates read every repeat's ALGO line.
+  *Superseded by §5.10: parsing every line did not make the evidence complete.*
 
 
 ### 5.9 Correction round 2: a default preference after an override on one C++ `Gemm` (2026-12-16T04:05-08:00, prediction before the fix) `[P]`
@@ -790,3 +796,92 @@ with X = 0 or 2. The second -1 still launches the override's packed word `0x0120
   on the same instance. That covers the C API, the grouped C path (it always passes an explicit
   effective mode) and fresh C++ instances. The suites from round 1 keep their pass counts, plus
   the new tests.
+
+**Results `[M]`** (gfx1201 RX 9070 XT, ROCm 7.2.0, WSL; everything under `orchestration/gpu-lock.sh`;
+correctness only, no timing; logs in `~/pt-data/uso-column-mode/fix2/`).
+- **P7a holds** (04:11 PST). Library with only the hook added (sha256 prefix `f0d3afa35845a9b6`):
+  - `smoke_UsoExtDefaultPreferenceRestoresSetProblemMode` fails with 50 failures. All 12 cases
+    discriminate. At the reset stage:
+    - the mode stays 0 or 2 (12 failures);
+    - D differs from the fresh D (12);
+    - rows are not uniform, with 196,608 elements unequal to row 0 of their column (12);
+    - the tuning key keeps the override (9).
+  - The other 3 tuning-key checks pass only by accident: with no tuning file and an override of
+    0, the default key value is already 0.
+  - `smoke_UsoExtGroupedDefaultPreferenceRestoresEachMember` fails: the members stay at [X, X].
+- **P7b holds** (04:15 PST). Fixed library (sha256 prefix `6c8c27f4daf964f2`): both tests pass.
+  12/12 single-GEMM cases discriminate, covering three (handle, descriptor) pairs, two
+  overrides, and with and without a tuning file. At the reset stage:
+  - the mode is 1 and the tuning key equals the fresh key;
+  - D is bitwise equal to the fresh D, rows and columns uniform;
+  - the override still differs.
+  The grouped members return to [1, 2] after every override (0, 2, 1).
+- **P7c holds** (04:17 PST). The reviewer's `tools/codex_review_preference.py` (from
+  `pt/codex-review`, run unmodified on the fixed library) exits 0:
+  - All four runs (override 0 and 2, row and column fill) give words [`0x1`, `0x1200001`, `0x1`, `0x1`].
+  - Only the override stage has unequal row elements: 384 on the row fill, 0 on the column fill.
+  - `restored True` in all four runs.
+  - The harness D hash for the row fill is `1fa8b23e042da383` on 9/12 launches (fresh, reset
+    and explicit 1) and `16248c5df5b1cf83` on the 3 override launches (first row difference 1344).
+    That matches the reviewer's table. The tool's `reset D` value is a sha256 of the same bytes.
+- **P7d holds** (04:15–04:16 PST). Round-1 suites: 155 passed / 0 failed (153 plus the two new
+  tests) and 66 / 0. The rest skip on this GPU.
+- Committed source (`6cc68261afc`). clang-format was applied to the changed lines only
+  (whitespace), and the library rebuilt to the same sha256 `6c8c27f4daf964f2`. The four USO
+  gtests rerun on the rebuilt test binary: 3 pass, 1 skips (no grouped kernels on gfx1201).
+
+### 5.10 Correction round 2: evidence tooling `[V]` (CPU)
+
+- **Byte replay launch counts** (`bench/gfx1201/uso_col_optb_bytes.py`). The parser now reads
+  complete `TENSILE_DB` frames: a `Kernel` header, the grid line and the argument lines. It
+  requires one `Running kernel` line per GEMM frame. Per (G, shape, axis, arm) it checks:
+  - the sequence [GEMM, `PostGSU{G}_VW4`] x 3 and the grids;
+  - the GEMM `internalArgs` = G, `internalArgs1` `0x08010008`, sizes and alpha/beta;
+  - the `PostGSU` gsu = G and its workspace pointer;
+  - config split 0 (regen) or G (runtime), and workspace 4·M·128·G.
+  The pointer-free frames must match between the two arms. `--check` on the saved data:
+  12/12 equal bytes, 6 launches each.
+- **Gate reducer frames** (`bench/gfx1201/uso_col_report.py gate`):
+  - `--expect-cells` (a count or the exact `shape:tokens:index` list) and `--expect-arms` are
+    now required.
+  - A CSV whose cells, arms or clauses differ from the declaration exits 2 and writes nothing.
+    This covers a whole lost cell, an extra or moved cell, and an undeclared arm.
+  - An incomplete declared triple now exits 1. Before this change the reducer always returned 0.
+  - `bench/gfx1201/uso_col_gate_mutation_check.sh` exits 0 on 13 cases:
+    - the original: exit 0, 1/1/1, and the same summary under the named declaration;
+    - six triple mutations: exit 1, 0/0/0;
+    - six frame mutations: exit 2, nothing written. These are all Qwen records lost (count and
+      named), Qwen moved to 256 tokens (named; a count cannot see this), an undeclared arm, and
+      no declaration.
+  - The four published gate summaries come out byte-identical, each with exit 0, under their
+    declared frames:
+    - heur: 16 cells × base, col, uso1
+    - pin: 24 cells × base, col, map0, uso1
+    - optb: 2 cells × base, uso1, b4, b8, b16
+    - optb4c: 2 cells × uso1, b4, b4c
+- **Scorer completeness** (`tools/uso_predictor.py score`, the uso-fp8-r2 coordination item).
+  Parsing the `col0` format was already fixed at `b12a66e7470`. Counting parsed lines still
+  accepted incomplete logs (`pt/codex-review-2` round 3). Now every log is validated before
+  anything is printed, and a failing log means exit 1 and no table. The checks:
+  - strict ALGO / ALGO_REFUSED / SUMMARY syntax with 16-digit hashes;
+  - exactly one SUMMARY at the end, matching the file name's dtype, fill, layout, uso, M, K and
+    N, with mode col;
+  - extent = N, and first_diff consistent with distinct;
+  - one contiguous block per solution, with exactly `--reps` repeats (the declared harness
+    `--repeat`; default 1, the harness default) and one kernel name;
+  - SUMMARY ran/uniform/nonuniform equal to the first repeat of each solution, and refused equal
+    to the ALGO_REFUSED lines.
+  Every repeat is scored, so a late-only break counts as a miss. The table and the numbers are
+  unchanged on all eight legacy uso0 logs. The N=32 f16 log still gives 782 records, MTn_min 16,
+  168 predicted, 127 actual, 0 misses, 41 false positives.
+  - `tools/uso_predictor_check.py` passes 28/28 on real logs: the legacy log with `col0` added
+    to every record and to every other record, and real 3-repeat gate logs with `col0` removed
+    (same rows); --reps 3 accepted and default 1 rejected; 17 corruptions rejected; late-only
+    breaks counted both as a lost false positive and as a miss.
+  - The reviewer's `tools/codex_review_repeats.py` (from `pt/codex-review-2`, run on the working
+    tree with `--repeat-flag=--reps --gate ~/pt-data/uso-column-mode/uso_col_optb_gate.csv`)
+    reports 0 failed checks. Without `--repeat-flag` it reports 3: the 3-repeat positive
+    controls are rejected because the scorer requires a declared count, as the reviewer asked.
+    At `e11426ea53a` it still reports 13.
+- The harness `SUMMARY` is unchanged (it still counts first repeats). Every consumer that gates
+  on repeats reads each repeat's ALGO line.
