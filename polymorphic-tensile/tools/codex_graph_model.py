@@ -282,13 +282,14 @@ def metrics(rows, predicted):
 
 
 def folds(observations):
+    """Score the original forecast cohorts, including unmatched grids as intent only."""
     scores, predictions = [], []
-    eligible = [item for item in observations if item.scope == 'test' or
-                (item.scope == 'history' and item.regime.alternative_mt)]
+    eligible = [item for item in observations if item.scope in ('test', 'intent') or
+                (item.scope in ('history', 'repeat') and item.regime.alternative_mt)]
     for axis in ('case', 'occupancy', 'depth', 'token', 'joint'):
         splits = defaultdict(list)
         for row in eligible:
-            if axis != 'case' and row.scope != 'test':
+            if axis != 'case' and row.scope not in ('test', 'intent'):
                 continue
             splits[row.case if axis == 'case' else strata(row.regime)[axis]].append(row)
         for name, held in sorted(splits.items()):
@@ -410,6 +411,10 @@ def decisions(observations, scores):
 
 def pattern(item):
     regime, edit = item.regime, item.edit
+    if item.scope == 'repeat':
+        return 'repeat clamp'
+    if item.scope == 'intent':
+        return 'grid mismatch'
     if edit in ('column', 'map0', 'map1'):
         return context(regime, 'row' if edit == 'map1' else 'column', {edit})
     if edit == 'clamp':
@@ -431,10 +436,12 @@ def graph_record(rows, predictions):
     records = []
     for (edit, role), frame in sorted(groups.items()):
         kind, path = operation(edit)
+        if role == 'repeat clamp':
+            path = 'Repeated incumbent with StaggerU off; no solution change'
         recoveries = [row.vs_clamp_pct for row in frame if row.vs_clamp_pct is not None]
         costs = [row.pack_us for row in frame if row.pack_us is not None]
         values = [by_key[item.key]['predicted_pct'] for item in frame]
-        evidence = {'edit': edit, 'regime_filter': role, 'op': kind, 'path': path,
+        evidence = {'edit': edit, 'regime_filter': role, 'op': kind, 'path': path, 'scope': frame[0].scope,
                     'n': len(frame), 'predicted_pct': round(median(values), 4),
                     'measured_pct': round(median(item.delta_pct for item in frame), 4),
                     'measured_range_pct': [round(func(item.delta_pct for item in frame), 4)
@@ -482,7 +489,7 @@ def main():
         target = next((row for row in observations if row.key == args.explain), None)
         if not target or target.scope != 'test':
             parser.error('use a test row from graph/codex/predictions.csv')
-        held = [row for row in observations if row.case == target.case and row.scope == 'test']
+        held = [row for row in observations if row.case == target.case and row.scope in ('test', 'intent')]
         exposure, training = fit_fold(observations, held, 'case', target.case)
         path = trace(target.regime, target.edit)
         print(json.dumps(dict(regime=asdict(target.regime), operation=operation(target.edit),

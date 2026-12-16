@@ -121,7 +121,7 @@ def links(edit):
 def pattern(record, frame, by_key, clamps, trace):
     """Use within-window fallback contrasts; never pair separate acquisitions."""
     family = frame[0].case
-    if family in ('selection', 'removal') or record['edit'] == 'b8rt':
+    if record['scope'] != 'test' or family in ('selection', 'removal') or record['edit'] == 'b8rt':
         return None
     ratios, paired = [], []
     for row in frame:
@@ -157,7 +157,8 @@ def projection(groups, records, rows, by_key, trace):
     for record in records:
         edit, role = record['edit'], record['regime_filter']
         frame = groups[edit, role]
-        edge_ids = links(edit).split()
+        check({row.scope for row in frame} == {record['scope']}, 'mixed evidence scopes')
+        edge_ids = links('clamp' if record['scope'] == 'repeat' else edit).split()
         node_ids = sorted({edges[key][end] for key in edge_ids for end in ('source', 'target')})
         record.update(id='cx.' + edit + '.' + role.replace(' ', '-'), edge_ids=edge_ids, node_ids=node_ids,
                       row_keys=[row.key for row in frame], arch=sorted({row.regime.arch for row in frame}),

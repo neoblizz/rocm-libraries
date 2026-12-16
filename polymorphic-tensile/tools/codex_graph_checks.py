@@ -39,9 +39,11 @@ def subsets(rows):
         'static-fallback': lambda item: item.edit == 'hybrid_static',
         'queue-vs-incumbent': lambda item: item.edit == 'queue',
         'steal-increment': lambda item: item.edit == 'steal_increment',
+        'stream-as-proposed': lambda item: item.case == 'stream' and item.scope == 'test',
+        'genuine-selection': lambda item: item.scope == 'history',
     }
     for name, included in panels.items():
-        selected = [item for item in rows if item.scope == 'test' and included(item)]
+        selected = [item for item in rows if item.key in prices and included(item)]
         yield dict(subset=name, **metrics(selected, [prices[item.key] for item in selected]))
 
 

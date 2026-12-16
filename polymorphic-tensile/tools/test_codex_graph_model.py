@@ -30,7 +30,7 @@ class GraphTest(unittest.TestCase):
         self.assertAlmostEqual(self.by_key['ws/12/steal_increment'].delta_pct, 3.8473247)
 
     def test_all_holdouts_are_disjoint(self):
-        eligible = [row for row in self.rows if row.scope == 'test']
+        eligible = [row for row in self.rows if row.scope in ('test', 'intent')]
         for axis in ('case', 'occupancy', 'depth', 'token', 'joint'):
             groups = {}
             for row in eligible:
@@ -76,7 +76,18 @@ class GraphTest(unittest.TestCase):
         self.assertAlmostEqual(self.by_key['uso_col_optb_ab/llama3-8b-down:128/b4'].delta_pct,
                                14.81, places=2)
         self.assertEqual(Counter(row.scope for row in self.rows if row.case == 'stream'),
-                         {'test': 63, 'invalid': 8})
+                         {'test': 61, 'intent': 2, 'invalid': 8})
+
+    def test_identity_and_grid_drift_are_diagnostics(self):
+        repeats = [row for row in self.rows if row.case == 'selection' and 'repeat clamp' in row.detail]
+        self.assertEqual(Counter(row.scope for row in repeats), {'filtered': 1, 'repeat': 3})
+        self.assertTrue(all(len(set(row.pin.split('>'))) == 1 for row in repeats))
+        scores, prices = model.folds(self.rows)
+        self.assertEqual(sum(row['scope'] == 'history' for row in prices), 20)
+        drift = {(row.study, row.cell) for row in self.rows if row.scope == 'intent'}
+        self.assertEqual(drift, {('p2-gfx942', '21'), ('p2-gfx942', '27')})
+        menus = {(row['study'], row['cell']) for row in model.decisions(self.rows, scores)}
+        self.assertTrue(menus.isdisjoint(drift))
 
     def test_graph_references_and_recovery(self):
         _, predictions = model.folds(self.rows)
@@ -97,6 +108,7 @@ class GraphTest(unittest.TestCase):
             self.assertIn(entry['trigger_edge_id'], ids['edges'])
             self.assertIn(entry['compensation_edit_id'], ids['edits'])
             self.assertNotIn('su0_', entry['compensation_edit_id'])
+            self.assertNotIn('grid-mismatch', entry['compensation_edit_id'])
         cases = {entry['compensation_edit_id']: entry for entry in graph['patterns']}
         self.assertEqual(cases['cx.column.axis-repair']['paired_vs_clamp_n'], 11)
         self.assertEqual(cases['cx.panel.panel']['n'], 12)

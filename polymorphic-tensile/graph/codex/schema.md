@@ -74,3 +74,8 @@ different run. The standalone pack estimate is in microseconds; `+withA`,
 `1106cdc70c9` with linked nodes, guarded edges, matched recovery patterns,
 exact row keys and distinct repeated-clamp/bypass records. It adds available
 paired R2 contrasts without changing predictions, fold scores or decisions.
+
+Additive `scope` field (same day): `intent` marks a grid mismatch, `repeat`
+a historical pick equal to the incumbent, `history` an actual cross-kernel
+control. Only `test` records may contribute to patterns. Preserve the priced
+controls for auditing but exclude grid mismatches from recovery menus.

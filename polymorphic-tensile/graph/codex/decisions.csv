@@ -105,12 +105,10 @@ stream,p2-gfx942,14,optional,unsplit DP,sk3>keep,False,sk3,-48.70466321,30.05,ke
 stream,p2-gfx942,15,optional,unsplit DP,sk3>keep,False,sk3,-36.06557377,-26.33,sk3,1,-26.33,keep,26.33,0.0,True,False,1.0,False,False
 stream,p2-gfx942,16,optional,unsplit DP,sk3>keep,False,sk3,-46.91358025,4.62,keep,2,0.0,keep,0.0,4.62,False,False,1.43,False,False
 stream,p2-gfx942,19,optional,unsplit DP,sk3>keep,False,sk3,-49.16573971,32.46,keep,2,0.0,keep,0.0,32.46,False,False,1.01,False,False
-stream,p2-gfx942,21,optional,unsplit DP,sk3>keep,False,sk3,-17.3374613,0.8,keep,2,0.0,keep,0.0,0.8,False,False,5.87,False,False
 stream,p2-gfx942,22,optional,unsplit DP,keep>sk3,True,keep,0.0,0.0,sk3,2,-0.6,keep,0.6,0.6,False,False,,False,False
 stream,p2-gfx942,24,optional,unsplit DP,keep>sk3,True,keep,0.0,0.0,sk3,2,-0.42,keep,0.42,0.42,False,False,,False,False
 stream,p2-gfx942,25,optional,unsplit DP,keep>sk3,True,keep,0.0,0.0,sk3,2,-0.75,keep,0.75,0.75,False,False,,False,False
 stream,p2-gfx942,26,optional,unsplit DP,keep>sk3,False,keep,0.0,0.0,keep,1,0.0,keep,0.0,0.0,False,False,,False,False
-stream,p2-gfx942,27,optional,unsplit DP,keep>sk3,False,keep,0.0,0.0,keep,1,0.0,keep,0.0,0.0,False,False,,False,False
 stream,p2-gfx942,3,optional,unsplit DP,keep>sk3,True,keep,0.0,0.0,sk3,2,-0.22,keep,0.22,0.22,False,False,,False,False
 stream,p2-gfx942,30,optional,auto/explicit GSU,sk3>keep,False,sk3,-1.0,5.98,keep,2,0.0,keep,0.0,5.98,False,False,1.23,False,False
 stream,p2-gfx942,31,optional,auto/explicit GSU,sk3>keep,False,sk3,-2.94117647,1.73,keep,2,0.0,keep,0.0,1.73,False,False,1.0,False,False

@@ -315,6 +315,14 @@ def stagger_trials(by_pin):
                     use, detail = 'proxy', 'no stagger probe; truncated kernel names'
                 elif selection and not any(float(item['cv']) <= 0.20 for item in arms['su0_incumbent']):
                     use, detail = 'filtered', 'no CV-qualified clamp in common frame'
+                if selection and pin == alt:
+                    check(len({item['solution_name'] for item in base + edited}) == 1
+                          and all(item['env'] == 'TENSILE_DISABLE_STAGGERU=1' for item in edited),
+                          'ambiguous repeat clamp')
+                    if use == 'history':
+                        use, detail = 'repeat', 'repeat clamp'
+                    else:
+                        detail += '; repeat clamp'
                 if stem.startswith('graph_edit_v1'):
                     detail = 'intact' if all(len(frame) == 4 for frame in good) else 'CV incomplete'
                     minimum = percent(*(median(float(item['min_us']) for item in frame)
@@ -518,14 +526,17 @@ def stream_trials():
             edit = 'sk3' if row['arm'] == 'sk3' else 'hybrid_static'
             ok = row['inc_valid'] == row['edit_valid'] == 'pass' and row['edit_launched_ok'] == '1'
             detail = row['inc_valid'] + '/' + row['edit_valid'] + '; ' + row['edit_effective']
+            scope = 'test' if ok else 'invalid'
             if row['edit_final'] != row['sk_grid']:
                 detail += '; grid mismatch'
+                if ok:
+                    scope = 'intent'
             value = 100 * float(row['meas_delta_mean'])
             check(abs(value - percent(float(row['edit_mean_us']), float(row['inc_mean_us']))) < 0.05,
                   f"time mismatch {arch}:{row['cell']}")
             yield Observation('stream', 'p2-' + arch, row['cell'], edit, regime, value,
                               100 * float(row['floor_used']), 'source_guard', int(row['blocks']),
-                              cite(row), cite(probe), row['solution'], 'test' if ok else 'invalid',
+                              cite(row), cite(probe), row['solution'], scope,
                               detail, realized_grid=row['edit_final'])
 
     plan = json.loads((ROOT / 'data/codex_ws_plan.json').read_text())

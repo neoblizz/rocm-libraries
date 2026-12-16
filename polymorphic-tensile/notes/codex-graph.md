@@ -58,9 +58,11 @@ correctness certification. Timing correlations remain within and across menus.
 
 | Scope | Cells | Interpretation |
 |---|---:|---|
-| test | 722 | Model inputs available; includes controls and noisy measurements, not 722 independent samples |
+| test | 720 | Model inputs available; includes controls and noisy measurements, not independent samples |
+| intent | 2 | P2 forecast grid not realized; forecast diagnostic only, no menu or recovery credit |
 | proxy | 597 | Launch identity or exposure not established, one-shot, or re-analysis; kept for audit |
-| history | 27 | Selection baselines only; partial observations of the rejected cross-kernel intervention |
+| history | 24 | Selection baselines only; partial observations of the rejected cross-kernel intervention |
+| repeat | 3 | V2 pick1 has the incumbent pin and name, with stagger disabled, not a selection change |
 | filtered | 24 | No CV-qualified contrast or no qualifying clamp in the common selection frame |
 | invalid | 8 | Six skipped-size checks and two failed validation pairs on gfx942; never credit as wins |
 | control | 16 | Companion clamps and prepacked arms from separate packing-cost windows |
@@ -231,8 +233,8 @@ or N `<256`, `256–1023`, `≥1024` for RDNA; CDNA is not token-stratified.
 | Mapping / column | 115 / 22 | 88 | .425 | .0565 | 29.7% of 111 | 24.3% | .0236 |
 | Placement, including packing | 34 / 4 | 152 | .839 | .0162 | 38.5% of 26 | 35.3% | .0138 |
 | Explicit split | 12 / 2 | 160 | .782 | .2301 | 16.7% | 8.3% | .3571 |
-| Stream-K / WS | 63 / 36 | 168 | .489 | .0940 | 27.0% | 14.3% | .0621 |
-| Historical selection only | 23 / 4 | 152 | −.505 | .1849 | 0% | 0% | .1391 |
+| Stream-K / WS (including intent) | 63 / 36 | 168 | .489 | .0940 | 27.0% | 14.3% | .0621 |
+| Historical controls (including repeats) | 23 / 4 | 152 | −.505 | .1849 | 0% | 0% | .1391 |
 
 Four historical bf16 picks lack complete alternative geometry in the input
 tables. Do not invent DepthU or fold them into a same-kernel claim. The
@@ -262,7 +264,7 @@ for picking a minimum from noisy arms. Selection has no admissible menu.
 | Mapping / column | 103 | 69 | 57 | 20 | 23 |
 | Placement | 24 | 14 | 14 | 6 | 6 |
 | Explicit split | 4 | 4 | 0 | 0 | 0 |
-| Stream-K / WS | 47 | 11 | 9 | 1 | 1 |
+| Stream-K / WS | 45 | 11 | 9 | 1 | 1 |
 
 * **Axis:** the mapping headline hides 38 identity opportunities and 21
   previously safe flips. On the ten real axis-risk opportunities, only four
@@ -316,7 +318,7 @@ reinterpret that scorecard as five independent held-out estimates.
 ### Sensitivity to controls and repeated edit arms [post-design audit]
 
 `tools/codex_graph_checks.py:subsets` verifies unchanged case predictions and
-rescores 17 overlapping views (`graph/codex/sensitivity.csv:2`; omit the
+rescores 19 overlapping views (`graph/codex/sensitivity.csv:2`; omit the
 pool argument for a fully in-tree check). These are diagnostics, not new folds.
 
 * All 33 in-noise mapping predictions are **identities** (33/50). Live
@@ -335,6 +337,17 @@ pool argument for a fully in-tree check). These are diagnostics, not new folds.
   .407 to .437. This retrospective check must not replace the proposed-grid
   evaluation. Four stealing increments give ρ .8 but median log error .0136,
   worse than zero (.0087). A rank from four cells is fragile.
+
+**06:51 review correction.** I verified the matching names, launch pins and
+disabled stagger at `graph/codex/measurements.csv:383,387,391,411` against
+the raw V2 rows. `tools/codex_graph_evidence.py:stagger_trials` labels all
+four repeat clamps (one filtered). The 20 priced genuine changes alone give
+ρ **−.712**, log error .199, 0/20 within noise. For P2 21 and 27, keep the
+original forecast errors (301→451, 267→400) but exclude both from matching
+and all recovery patterns. Across 61 path-matched stream contrasts, ρ .505,
+log error .0845, 27.9% within guard (`graph/codex/sensitivity.csv:19,20`).
+The frozen 41-fold forecast ledger is unchanged. Of the original 477 menus
+475 remain; neither exclusion had an improvement opportunity.
 
 ## Recovery graph and independence boundary
 
