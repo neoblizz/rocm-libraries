@@ -192,3 +192,13 @@ edits. In graph-v2/2 at `33466f469a0` `CONCURRENCY_WINDOW` corresponds to the
 WGM and CU inputs to `band.cohort`, `KRing` to `KRing`; `SHARED_OPERAND_REUSE`
 is ambiguous until the peer's two definitions are consolidated. Don't merge
 the two models' edge weights. Reproduce: `python3 tools/codex_graph_window.py --check`.
+
+`graph/edits/codex-graph-repeat.json` links the **same** `clamp` control
+across two different treatment panels, in R2 then R2-column order. Use
+`row_keys` for the full edit and `peer_lines` for the physical lines at
+`peer:peer_table`. The highlighted edges are the common changed paths.
+`max_error_at_least_pp` is half the separation of the two observed effects,
+a lower bound for any one structure-only price. `disjoint_*` tests two
+closed observed-effect bands for empty intersection. `wide` denotes the
+larger of 1 pp and three times each arm's own floor. Do not use the ceilings
+as calibration data. Reproduce: `python3 tools/codex_graph_revised.py --check`.

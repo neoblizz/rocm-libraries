@@ -14,7 +14,7 @@ from statistics import mean, median, stdev
 
 from codex_graph_audit import FIRST, estimate, physical_lines, records, text
 from codex_graph_cap import REVISION, RUNS, SUMMARY, replay
-from codex_graph_evidence import OUT, check, collect, groups, interval, percent, publish, stream_regime, table
+from codex_graph_evidence import OUT, ROOT, check, collect, groups, interval, percent, publish, stream_regime, table
 from codex_graph_external import BASE
 from codex_graph_external_score import CELLS, contrast, score_rows, slots
 from codex_graph_model import WIDTH, widths
@@ -252,6 +252,48 @@ def validate_ids(peer, rows):
     check(len(set(retained)) == len(retained) and legacy - set(retained) == {'m0355', 'm0359'}, 'legacy linkage')
 
 
+def repeat_bound(peer):
+    """Point-score ceiling for the same edit and logical launch features across two acquisitions."""
+    fields = ('case edit_id edit base_edit arch dtype transA transB M N K batch solution MT0 MT1 DU PGR WGM '
+              'SU shift mapping GSU_inc SU_eff_override layoutA dtypeB bpe_d ws_bpe occupancy rho S_base D_g_base').split()
+    prices = {row['key']: float(row['predicted_pct']) for row in
+              records('1106cdc70c9', 'graph/codex/predictions.csv').values()}
+    ledger = {row['source']: (line, row) for line, row in records(peer, LEDGER).items() if row['edit_id'] == 'uso1'}
+    controls = {(row.study, row.cell): row for row in collect() if row.edit == 'clamp' and row.study in ('r2', 'r2-col')}
+    pairs = []
+    for (study, name), column in controls.items():
+        if study != 'r2-col':
+            continue
+        first = controls['r2', name]
+        check(first.pin == column.pin and first.regime == column.regime and first.geometry == column.geometry,
+              'independent input drift')
+        check(prices[first.key] == prices[column.key], 'unequal frozen prediction')
+        lines, samples = zip(*(ledger[item.source] for item in (first, column)))
+        check(all(samples[0][key] == samples[1][key] for key in fields), 'different peer regime')
+        check(all((float(sample['meas_pct']), float(sample['noise_pct'])) == (item.delta_pct, item.noise_pct)
+                  for item, sample in zip((first, column), samples)), 'unmatched peer observation')
+        gap = abs(first.delta_pct - column.delta_pct)
+        floors = [first.noise_pct, column.noise_pct]
+        pairs.append(dict(id='cx.repeat.' + name, pin=first.pin, peer_lines=lines, geometry=first.geometry,
+                          row_keys=[first.key, column.key], evidence=[first.source, column.source],
+                          predicted_pct=prices[first.key], measured_pct=[first.delta_pct, column.delta_pct],
+                          floors_pp=floors, max_error_at_least_pp=round(gap / 2, 6), disjoint_1pp=gap > 2,
+                          disjoint_floor=gap > sum(floors), disjoint_wide=gap > sum(max(1, 3 * floor) for floor in floors)))
+    check(len(pairs) == 23, 'partial paired acquisition')
+    ceilings = {name: 2 * len(pairs) - sum(pair['disjoint_' + name] for pair in pairs)
+                for name in ('1pp', 'floor', 'wide')}
+    return dict(schema_version='codex.delta/1:extension/1', id='cx.repeat', session='codex-graph',
+                base='graph/edits/codex-graph-recovery.json', ops=[dict(op='remove_node', node='StaggerU', via='clamp')],
+                node_ids=['USO', 'StaggerU', 'K_START_SPREAD', 'Coincidence', 'Reuse', 'Latency'],
+                edge_ids=['clamp', 'mask', 'pairs', 'pressure', 'reuse', 'rtime'],
+                regime='R2 and R2-column matched control pairs',
+                predicted_delta='1106cdc70c9:graph/codex/predictions.csv, removal fold, identical inputs and prices',
+                measured_delta='pairs.measured_pct: control ON/OFF latency percent, R2 then R2-column',
+                evidence='pairs.evidence', peer=peer, peer_table=LEDGER, peer_fields=fields,
+                scope='retrospective compatibility, not replication of a complete execution environment',
+                max_hits_out_of_46=ceilings, pairs=pairs)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--peer', default=REVISED)
@@ -266,6 +308,9 @@ def main():
     check(not (flags['delta-mismatch'] or flags['noise-mismatch']), 'source mismatch')
     if args.check or args.write:
         publish(OUT / 'core-revised.csv', table(rows), args.check)
+        report = repeat_bound(args.peer)
+        publish(ROOT / 'graph/edits/codex-graph-repeat.json', json.dumps(report, indent=2) + '\n', args.check)
+        print('Repeat ceiling:', report['max_hits_out_of_46'])
 
 
 if __name__ == '__main__':

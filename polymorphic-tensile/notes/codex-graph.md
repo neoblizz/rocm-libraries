@@ -1201,3 +1201,41 @@ clamp, −30.400% vs −30.765%, and vs native, +0.600% vs +0.812%
 parity. By contrast the **strip** in the remap holdout is ranked first
 there but its paired increment is −32.320% vs −26.731% predicted
 (`graph/codex/recovery-prices.csv:1567`). No active RDNA case passes both.
+
+**08:27 offer check.** Reproduced the independent check at
+`94972b166ca:tools/codex_review_recovery.py` from `recovery-prices.csv:2`.
+Consider all non-fallback active offers, not just eventual opportunities:
+43, only ten with multiple alternatives. Against fallback 27 gain and 12
+lose >1%; measured in **percent of fallback**, not the original pp units.
+The increment ρ is .4045 but median absolute log .1256 loses to zero .0967;
+only 2 vs 4 within 1 pp. The single active hit had just one non-fallback
+option, not a choice between two fixes. This is an especially weak basis
+for extrapolating correct ranking of competing new features.
+
+### An acquisition limit, not just a model failure
+
+`tools/codex_graph_revised.py:repeat_bound` checks the full **23/23** common
+R2 controls. Both are the same ON/OFF clamp, **not** POL vs COL. The third
+arm changes between panels (`tools/uso_r2_analyze.py:load_cell,cell_stats`).
+The independent inputs and pins agree, as do all `peer_fields` listed in
+`graph/edits/codex-graph-repeat.json:pairs` at `33466f469a0`. Different
+executions need not have identical device, binary or address state.
+For any structure-only deterministic price `p` shared by a pair `a,b`,
+`max(|p-a|,|p-b|) ≥ |a-b|/2`. At least one miss is unavoidable if the
+two tolerances sum to less than the separation. At the recorded precision:
+
+| Band | Incompatible pairs | Ceiling on these 46 controls | Frozen independent hits |
+|---|---:|---:|---:|
+| Each recorded floor | 11 | 35 | 18 |
+| ±1 pp | 5 | 41 | 21 |
+| max(1 pp, 3× own floor) | 4 | 42 | 22 |
+
+Example: fp8/fp8→f32 4096×128×14336 pin 9478, +0.561% and +16.044%
+with floors .610 and .538 pp (`data/uso_r2_cells_gfx1201.csv:134`,
+`data/uso_r2_colmode_cells_gfx1201.csv:14`, common geometry
+`data/uso_r2_predictions_gfx1201.csv:134`). Even an oracle restricted to
+that input must miss by at least **7.7415 pp** on one. The frozen price
+is +9.292%. Keep both rows together in holdouts. Propagate between-panel
+disagreement as a warning on mechanism confidence; do not learn a bonus
+for a panel name. The floors are not confidence limits, and this bound
+does not explain most of the independent model's errors in the table.
