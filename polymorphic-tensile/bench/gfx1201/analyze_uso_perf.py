@@ -30,9 +30,16 @@ def main():
     args = ap.parse_args()
 
     cells = defaultdict(dict)
+    bad_status = 0
     with open(args.csv) as fh:
         for row in csv.DictReader(fh):
             if not row.get("us"):
+                continue
+            # --adaptive reports whether it converged. A "noisy" run hit the measurement ceiling
+            # without the mean stabilising, so its timing is not comparable; drop the whole cell
+            # rather than average it in.
+            if row.get("status") and row["status"] not in ("converged", "stable"):
+                bad_status += 1
                 continue
             try:
                 cells[(row["shape"], int(row["tokens"]), int(row["rep"]))][row["arm"]] = float(row["us"])
@@ -64,7 +71,8 @@ def main():
         # Geometric mean of the ratios, reported back as a percent delta.
         return (math.exp(sum(math.log(1 + d / 100.0) for d in deltas) / len(deltas)) - 1) * 100.0
 
-    print(f"usable cells: {len(per_cell)}   dropped (incomplete or noise > {args.max_noise}%): {dropped}")
+    print(f"usable cells: {len(per_cell)}   dropped (incomplete or noise > {args.max_noise}%): {dropped}"
+          f"   runs dropped for non-convergence: {bad_status}")
     floor = statistics.median(c["noise"] for c in per_cell)
     print(f"median measured noise floor (|N1-N2|, OFF vs OFF): {floor:.2f}%")
     print()

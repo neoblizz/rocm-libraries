@@ -25,8 +25,8 @@ BENCH_BIN="${BENCH_BIN:-$HOME/pt-build/gfx1201/release/clients/hipblaslt-bench}"
 CSV="${CSV:-$HOME/pt-data/uso/uso_perf_ab.csv}"
 RAW="${RAW:-$HOME/pt-data/uso/uso_perf_ab.raw.log}"
 REPEATS=3
-ITERS=50
-COLD=20
+MEASURE_MS=150
+MAX_MEASURE_MS=400
 M_SET="1 16 128 512 2048 8192"
 DTYPE="${DTYPE:-f16_r}"
 
@@ -34,8 +34,8 @@ while [ $# -gt 0 ]; do
   case "$1" in
     -o) CSV="$2"; shift 2 ;;
     -r) REPEATS="$2"; shift 2 ;;
-    -i) ITERS="$2"; shift 2 ;;
-    -c) COLD="$2"; shift 2 ;;
+    -i) MEASURE_MS="$2"; shift 2 ;;
+    -c) MAX_MEASURE_MS="$2"; shift 2 ;;
     -m) M_SET="$2"; shift 2 ;;
     *) echo "unknown arg: $1" >&2; exit 2 ;;
   esac
@@ -60,9 +60,15 @@ SHAPES=(
 
 mkdir -p "$(dirname "$CSV")"
 : > "$RAW"
-echo "shape,K,N_out,tokens,dtype,rep,arm,uso,gflops,us" > "$CSV"
+echo "shape,K,N_out,tokens,dtype,rep,arm,uso,us,min_us,cv,status" > "$CSV"
 
-# Runs one bench case and echoes "<tflops> <us>", or nothing on failure.
+# Runs one bench case and echoes "<mean_us> <min_us> <cv> <status>", or nothing on failure.
+#
+# --adaptive rather than a fixed --iters: it keeps sampling until the mean's relative standard
+# error converges, so a 25us kernel and an 8ms kernel both get a usable measurement without
+# a fixed iteration count that is either too noisy for one or absurdly slow for the other.
+# It also reports cv and a convergence status, which the analysis uses to drop bad cells
+# instead of silently averaging them in.
 run_one() {
   local nout="$1" tokens="$2" k="$3" uso="$4"
   local out hdr data
@@ -70,30 +76,37 @@ run_one() {
           --transA T --transB N \
           --precision "$DTYPE" --compute_type f32_r \
           --uniform_summation_order "$uso" \
-          --iters "$ITERS" --cold_iters "$COLD" 2>>"$RAW") || return 1
+          --adaptive --adaptive_measure_time "$MEASURE_MS" \
+          --adaptive_max_measure_time "$MAX_MEASURE_MS" 2>>"$RAW") || return 1
   echo "$out" >> "$RAW"
   hdr=$(echo "$out" | grep -m1 '^\[0\]:' || true)
   data=$(echo "$out" | grep -m1 '^    ' || true)
   [ -z "$hdr" ] || [ -z "$data" ] && return 1
-  # Locate the tflops and us columns by name rather than by position: the bench header
-  # changes with the precision and epilogue flags.
+  # Locate columns by name rather than position: the bench header changes with the precision,
+  # the epilogue flags and whether --adaptive is on.
   python3 -I -c '
 import sys
-hdr=sys.argv[1].split(":",1)[1].split(",")
-data=sys.argv[2].strip().split(",")
-hdr=[h.strip() for h in hdr]; data=[d.strip() for d in data]
+hdr=[h.strip() for h in sys.argv[1].split(":",1)[1].split(",")]
+data=[d.strip() for d in sys.argv[2].strip().split(",")]
 def pick(*names):
     for n in names:
-        if n in hdr: return data[hdr.index(n)]
+        if n in hdr and hdr.index(n) < len(data): return data[hdr.index(n)]
     return ""
-print(pick("hipblaslt-Gflops","hipblaslt-Tflops"), pick("us","hipblaslt-us"))
+print(pick("mean_us","us"), pick("min_us"), pick("cv"), pick("status"))
 ' "$hdr" "$data"
 }
 
 emit() {
   local name="$1" k="$2" nout="$3" tokens="$4" rep="$5" arm="$6" uso="$7" res="$8"
-  [ -z "$res" ] && { echo "$name,$k,$nout,$tokens,$DTYPE,$rep,$arm,$uso,,"  >> "$CSV"; return; }
-  echo "$name,$k,$nout,$tokens,$DTYPE,$rep,$arm,$uso,${res% *},${res#* }" >> "$CSV"
+  local prefix="$name,$k,$nout,$tokens,$DTYPE,$rep,$arm,$uso"
+  if [ -z "$res" ]; then
+    echo "$prefix,,,," >> "$CSV"
+    return
+  fi
+  # res is "<mean_us> <min_us> <cv> <status>"
+  # shellcheck disable=SC2086
+  set -- $res
+  echo "$prefix,${1:-},${2:-},${3:-},${4:-}" >> "$CSV"
 }
 
 total=0
