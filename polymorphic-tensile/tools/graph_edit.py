@@ -351,6 +351,11 @@ def entry_features(row, arch="gfx1201"):
     operand is the weight matrix.
     """
     t = toks(row.get("solution_name", "")) if row.get("solution_name") else {}
+    if not t.get("DU") and row.get("MT"):
+        # benchset_<arch>.csv carries the tile as a bare "MT0xMT1xDepthU" column.
+        m = re.match(r"^(\d+)x(\d+)x(\d+)$", row["MT"].strip())
+        if m:
+            t["MT0"], t["MT1"], t["DU"] = (int(x) for x in m.groups())
     M, N, K = int(row["M"]), int(row["N"]), int(row["K"])
     du = t.get("DU") or int(row.get("DepthU") or 64)
     eff = row.get("effective_su")
@@ -449,6 +454,76 @@ def read_entries(path, arch):
     return out
 
 
+def cmd_scan(args):
+    """Walk the shipped logic for an arch and bucket EVERY size entry by regime stratum.
+
+    This is the population-level answer to "what does this edit affect": it covers Class 0
+    (which staggeru_classify.py skips by design) as well as the active entries, so the
+    percentages add to the whole library rather than to a subset.
+    """
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import staggeru_effective as _eff
+
+    adir = Path(args.logic_root) / args.arch
+    if not adir.is_dir():
+        sys.exit(f"no such arch dir: {adir}")
+    buckets = collections.Counter()
+    by_dtype = collections.defaultdict(collections.Counter)
+    files = 0
+    for fp in sorted(adir.rglob("*.yaml")):
+        sols, pairs = _eff.parse(fp)
+        if not pairs:
+            continue
+        files += 1
+        dcode = fp.name.split("_")[3] if len(fp.name.split("_")) > 3 else "?"
+        for sizes, idx in pairs:
+            if not (0 <= idx < len(sols)):
+                continue
+            sol = sols[idx]
+            M, N, batch, K = sizes[0], sizes[1], sizes[2], sizes[3]
+            su = sol.get("StaggerU") or 0
+            du = sol.get("DepthU") or 64
+            if su == 0:
+                eff = 0
+            else:
+                e, _ = _eff.effective_staggeru(K, sol)
+                eff = 0 if (e is None or e <= 1) else e
+            f = dict(effective_su=eff, batch_dim=min(M, N),
+                     num_mt_k=(K / du if du else 0.0))
+            s = classify(f)
+            buckets[s["name"]] += 1
+            by_dtype[s["name"]][dcode] += 1
+    total = sum(buckets.values())
+    print(f"{args.arch}: {total} size entries over {files} logic files\n")
+    print(f"{'stratum':<18}{'entries':>10}{'share':>8}{'pred_delta':>12}{'band':>7}  action")
+    print("-" * 78)
+    rows = []
+    for s in REGIME_MODEL:
+        n = buckets[s["name"]]
+        if not n:
+            continue
+        print(f"{s['name']:<18}{n:>10}{100*n/total:>7.1f}%{s['delta_pct']:>+11.1f}%"
+              f"{s['band']:>6.1f}  {s['action']}")
+        rows.append({"stratum": s["name"], "entries": n,
+                     "share_pct": round(100 * n / total, 2),
+                     "predicted_delta_pct": s["delta_pct"], "band_pct": s["band"],
+                     "confidence": s["confidence"], "action": s["action"],
+                     "why": s["why"], "evidence": s["evidence"]})
+    # Aggregate predicted effect over the library, weighting each stratum by its entry count.
+    wd = sum(buckets[s["name"]] * s["delta_pct"] for s in REGIME_MODEL) / total
+    print(f"\nentry-weighted predicted delta over the whole library: {wd:+.2f}%")
+    print("  (an entry-count average, NOT a throughput-weighted one: it says nothing about "
+          "how much traffic each entry carries.)")
+    need = sum(buckets[s["name"]] for s in REGIME_MODEL if s["action"].startswith("compensate"))
+    print(f"entries whose stratum calls for compensation: {need} ({100*need/total:.1f}%)")
+    if args.out:
+        with open(args.out, "w", newline="") as fh:
+            w = csv.DictWriter(fh, fieldnames=list(rows[0]))
+            w.writeheader()
+            w.writerows(rows)
+        print(f"\nwrote {args.out}")
+
+
 def cmd_predict(args):
     e = resolve_edit(args.edit)
     rows = read_entries(args.entries, args.arch)
@@ -511,14 +586,30 @@ def cmd_decide(args):
     rows = read_entries(args.entries, args.arch)
     pool, meta = (load_pool(args.pool, args.arch) if args.pool else ({}, {}))
     scores = args.scores.split(",")
-    fields = ["entry", "M", "N", "K", "batch", "dtype", "batch_dim", "num_mt_k", "effective_su",
-              "stratum", "predicted_delta_pct", "band_pct", "confidence", "action",
-              "n_applicable", "incumbent_solution", "candidate_1", "candidate_2", "candidate_3",
-              "cand1_model_delta_pct", "guard", "measurement_budget", "basis"]
+    fields = ["row_kind", "entry", "M", "N", "K", "batch", "dtype", "batch_dim", "num_mt_k",
+              "effective_su", "stratum", "predicted_delta_pct", "band_pct", "confidence",
+              "action", "n_applicable", "incumbent_solution", "candidate_1", "candidate_2",
+              "candidate_3", "cand1_model_delta_pct", "guard", "measurement_budget", "basis"]
     out = []
+    if args.population:
+        for pr in csv.DictReader(open(args.population)):
+            out.append({"row_kind": "POPULATION", "entry": pr.get("stratum", ""),
+                        "M": "", "N": "", "K": "", "batch": pr.get("entries", ""),
+                        "dtype": "", "batch_dim": "", "num_mt_k": "", "effective_su": "",
+                        "stratum": pr.get("stratum", ""),
+                        "predicted_delta_pct": pr.get("predicted_delta_pct", ""),
+                        "band_pct": pr.get("band_pct", ""),
+                        "confidence": pr.get("confidence", ""),
+                        "action": pr.get("action", ""),
+                        "n_applicable": "", "incumbent_solution": "",
+                        "candidate_1": "", "candidate_2": "", "candidate_3": "",
+                        "cand1_model_delta_pct": "",
+                        "guard": f"share of all gfx1201 size entries: {pr.get('share_pct','')}%",
+                        "measurement_budget": "",
+                        "basis": pr.get("evidence", "")})
     for r, f, s in rows:
         g = r.get("group") or r.get("entry") or f"{f['M']}x{f['N']}x{f['K']}"
-        row = {"entry": g, "M": f["M"], "N": f["N"], "K": f["K"], "batch": f["batch"],
+        row = {"row_kind": "ENTRY", "entry": g, "M": f["M"], "N": f["N"], "K": f["K"], "batch": f["batch"],
                "dtype": r.get("dtype", ""), "batch_dim": f["batch_dim"],
                "num_mt_k": round(f["num_mt_k"], 1), "effective_su": f["effective_su"],
                "stratum": s["name"], "predicted_delta_pct": s["delta_pct"],
@@ -531,7 +622,7 @@ def cmd_decide(args):
                "guard": "keep incumbent unless a candidate is MEASURED faster "
                         "(>=4 repeats, ABBA, both mean_us and min_us agreeing in sign)",
                "measurement_budget": 0,
-               "basis": s["evidence"]}
+               "basis": ""}
         if s["action"].startswith("compensate") and g in pool:
             cands = pool[g]
             p = problem_of(meta[g], args.arch)
@@ -554,10 +645,12 @@ def cmd_decide(args):
         w = csv.DictWriter(fh, fieldnames=fields)
         w.writeheader()
         w.writerows(out)
-    tot = sum(r["measurement_budget"] for r in out)
+    tot = sum(r["measurement_budget"] for r in out if r["row_kind"] == "ENTRY")
     brute = sum(int(r["n_applicable"]) for r in out if r["n_applicable"])
-    print(f"wrote {args.out}: {len(out)} entries")
-    cnt = collections.Counter(r["stratum"] for r in out)
+    nent = sum(1 for r in out if r["row_kind"] == "ENTRY")
+    print(f"wrote {args.out}: {nent} ENTRY rows"
+          + (f" + {len(out)-nent} POPULATION rows" if len(out) > nent else ""))
+    cnt = collections.Counter(r["stratum"] for r in out if r["row_kind"] == "ENTRY")
     for s in REGIME_MODEL:
         if cnt[s["name"]]:
             print(f"  {s['name']:<18} n={cnt[s['name']]:<5} predicted {s['delta_pct']:+.1f}% "
@@ -664,6 +757,14 @@ def main():
     a.add_argument("--depth", type=int, default=2)
     a.set_defaults(fn=cmd_edit_info)
 
+    s = sub.add_parser("scan")
+    s.add_argument("--edit", default="uso:mandatory")
+    s.add_argument("--arch", default="gfx1201")
+    s.add_argument("--logic-root", default=str(
+        ROOT.parent / "projects/hipblaslt/library/src/amd_detail/rocblaslt/src/Tensile/Logic/asm_full"))
+    s.add_argument("--out", default=None)
+    s.set_defaults(fn=cmd_scan)
+
     b = sub.add_parser("predict")
     b.add_argument("--edit", default="clamp:StaggerU=0")
     b.add_argument("--entries", required=True)
@@ -684,6 +785,8 @@ def main():
     d.add_argument("--arch", default="gfx1201")
     d.add_argument("--budget", type=int, default=3)
     d.add_argument("--scores", default=",".join(DEFAULT_SCORES))
+    d.add_argument("--population", default=None,
+                   help="population CSV from `scan --out`; merged in as POPULATION rows")
     d.add_argument("--out", required=True)
     d.set_defaults(fn=cmd_decide)
 
