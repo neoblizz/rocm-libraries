@@ -1,0 +1,123 @@
+# Adversarial review, second session
+
+All checks use the named snapshots. Paths are relative to `polymorphic-tensile/`, except
+`H` = repo-root `projects/hipblaslt`, `T` = `H/tensilelite`, `P` = `T/tensilelite` and
+`L` = `H/library/src/amd_detail/rocblaslt/src`. Positive latency deltas mean **slower**.
+`[V]` code or committed data, `[R]` CPU replay of saved evidence, `[M]` new measurements,
+`[D]` deduction under stated assumptions, `[H]` hypothesis. A failure on synthetic input
+does not mean a corresponding failure occurred in the reported trials.
+
+## Round 1 — merged tip `0327e72904d`, December 16, 2026
+
+Predeclared at `0b0012bc8c8` and `316ad2a1bab`. No new GPU use. The previous review
+at `f6144a89807` is retained, including its tools. Neither a PR review of the upstream
+retune nor a search for better solutions is part of this audit.
+
+### [feature-enable-p2] Uniform order does not mean no split
+
+**[V/R] Contrary to `notes/feature-enable.md:1067–1072`, the split itself does not
+exclude any of the seven static winners.** `T/include/Tensile/StreamK.hpp:147–152`
+requires `0 < grid < tiles` for the uniform-order data-parallel fallback. Every winning
+grid was **greater** than the tile count, by an integral factor F. Five used parallel
+reduction. There, the field called `skTiles` holds **F**, not a tile count. For tree
+it holds the number of stream tiles. See `T/src/StreamK.cpp:27–43,85–114,470–478`,
+`T/src/ContractionSolution.cpp:6234–6251,7222–7306,7696–7770` and
+`P/Components/StreamK.py:3738–3764` for the parallel remainder calculation.
+
+From the repo root, `polymorphic-tensile/tools/codex_review_static.sh` builds a CPU
+probe against the existing release host library. The inputs are exactly the seven
+`guard=enable` rows in `data/feature_enable_p2_measured_gfx{942,950}.csv`. It checks
+the observed grid and slot against host packing, both uniformity predicates on their
+respective paths and every part's reference range against a separate quotient/remainder
+calculation. It also rejects a ragged or atomic parallel split. No performance model or
+selection routine is used.
+
+| GPU:cell | tiles × F | iterations per tile | reduction | ordered part lengths per tile |
+|---|---:|---:|---|---|
+| 942:6 | 32 × 9 | 1,024 | parallel | 7 × 114, 2 × 113 |
+| 942:11 | 8 × 12 | 100 | parallel | 4 × 9, 8 × 8 |
+| 942:12 | 16 × 4 | 40 | tree | 4 × 10 |
+| 942:15 | 2 × 2 | 20 | tree | 2 × 10 |
+| 950:11,25,26 | 64 × 4 each | 64 | parallel | 4 × 16 |
+
+**Limit.** This is a conditional test of the **partition**, with the observed grid,
+non-atomic reduction, unit iteration granularity and the per-tile bit enabled. The tree
+cases also pass without that capability. A real USO request can change launch parameters
+or be refused for other reasons (`T/src/ContractionSolution.cpp:6880–7004,7122–7189`).
+No claim that a device ran these seven with USO on or that D was bitwise uniform.
+Replace the exclusion with: *the seven runs did not test USO. Their partitions are
+compatible with uniform order; check the full launch and both replicated fills separately.*
+
+### [feature-enable-p2] Static wins, not steals or library-wide guarantees
+
+**[R]** Replayed 816 MI300X and 456 MI355X timing positions, including cell 7's
+replacement. Same mean and minimum-of-call conclusions as `notes/codex-review.md`
+rounds 24, 31 and 33. The seven mean changes are −6.91/−85.90/−42.45/−26.33% and
+−63.15/−37.82/−38.65%. Seven static wins, **six** negative midpoints. These are
+unfused comparisons using call averages in microseconds. Launch identity is supported
+by separate probes, not a preserved UID and argument dump on every timed call.
+
+**[R]** `notes/feature-enable.md:45–54,972–991,1027–1033`: only **3/7** gfx950
+static S0 controls slowed by 5–8% outside their floors; a fourth was faster. The six
+validated auto-S4 rows excluding 44 have median measured/best/midpoint
+**+1.427/+3.345/+12.500%**. The +2.52/+8.33 predictions cover all nine. Strict
+same-sign noncomplex nonzero predictions: **13/19**, median absolute error **24.617 pp**.
+The published 13/20 and 22.698 pp include complex cell 6. The phase-1 claim of exact
+zero time at `:30–39,95–100` is contradicted by phase 2; label it explicitly obsolete.
+
+**[R]** The merged guard still falsely enables eight of 26 synthetic scenarios: wrong
+timed UID, zero grid, wrong tiles, absent DP status, contradictory second result, zero
+iterations, extra negative block and conflicting completion counts. See
+`bench/remote/fe2_run.py:294–306`, `tools/feature_enable_p2.py:585–605,638–642` and
+`tools/codex_review_guard.py:exact_cases`. Check success on the positive control too.
+
+### [polymorphic-tensile] Fix the index, not only the detailed notes
+
+**[R]** `notes/README.md:9–11,16` and `notes/graph-delta.md:33,555,731` still present
+overstated conclusions even though previous reviews qualified them:
+
+- `tools/codex_review_evidence.py:graph,replay`: 22/23 retained **repeats** agree in
+  mean/min direction; 5/23 exceed +2.04% on mean time. At most **18/23** clear that
+  ceiling. On pin 10555, 28672×512×8192, the prior paired recheck gave **+12.64/+13.02%**
+  mean/min over two clean blocks. Mapping 0 retains staggering; it is not a two-axis
+  recovery. Equal counts of starts do not imply equal latency.
+- `tools/codex_review_policy.py:off_gates,row_gates,column_panel,projections`: 168 OFF
+  pins on two respective fills give 147 row-only breaks, 5 column-only, **16 neither**.
+  All 168 ON row checks pass. There is no matching 168-pin ON column set. The boundary
+  test has **320** policy-OFF opportunities among 1,280 f32 observations, not 1,280
+  opportunities to falsify a safe OFF decision (`tools/codex_review_fp8.py:boundaries`).
+- The −1.54% column-only result is a **projection over 167** (16 measured flips and
+  151 zeros assumed). The selected 23 retained timings give −10.687%; the five actual
+  column repairs all slow down, geometric mean **+3.761%** vs OFF and **+0.658%** vs
+  two-axis ON. `notes/uso-fp8-r2.md:350–405` already makes that distinction. The merged
+  tip does not yet contain the column-mode API; distinguish that branch's experiment.
+- `notes/graph-edit-procedure.md:29–33,60–72` and `notes/su0-retune.md:554–642` describe
+  choosing other kernels. These are historical baselines only, not the accepted graph edit
+  (`notes/decisions.md:32–63`). `README.md` still says setup only and implies a blanket
+  deterministic result; restrict that to the requested row or column and the tested cases.
+
+### Reproduction
+
+From repo root; paths under `pt-data` refer to the retained local logs, not fresh device
+launches. `codex_review_guard.py` and the old `--check` preference replay **should exit 1**
+on these revisions. The older tools use pinned revisions internally; their measured CSVs
+are unchanged in `0327e72904d`. The preference case is on the **unmerged** `b12a66e7470`:
+the saved run again yields 384 row-fill mismatches after either override, not fresh data.
+
+```bash
+export PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1
+tools=polymorphic-tensile/tools
+raw=$HOME/pt-data/codex-review/r20
+fp=$HOME/pt-data/uso-fp8-r2
+base=0327e72904d
+"$tools/codex_review_static.sh"
+"$tools/codex_review_mi300.py" --repaired --runs "$raw"
+"$tools/codex_review_remote.py" --v4 --run "$raw/run950v4"
+"$tools/codex_review_evidence.py" --logic --raw-root "$HOME/pt-data"
+"$tools/codex_review_fp8.py" --raw "$fp/raw" --probes "$fp/timing"
+"$tools/codex_review_policy.py" "$fp/timing" --colmode "$fp/colmode" --gatepins "$fp/gatepins" \
+  --row-mode 0 --row-mode 1 --reported-rows "$base" --reported "$base:data/uso_r2_cells_gfx1201.csv" \
+  --reported-colmode "$base:data/uso_r2_colmode_cells_gfx1201.csv"
+"$tools/codex_review_guard.py" "$base" --logs "$raw"/{run942v4,run942c7,run950v4}
+"$tools/codex_review_preference.py" "$HOME/pt-data/codex-review/r28/reset" --check
+```
