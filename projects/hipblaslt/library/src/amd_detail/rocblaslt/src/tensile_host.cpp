@@ -4240,7 +4240,7 @@ TensileLite::ProblemOverride
     po.streamkTileScheduling = problem.streamk_tile_scheduling_ext;
     // An adaptive hint is transient; the requested target is 0 then.
     po.smCountTarget         = problem.adaptive_sm_count ? 0 : problem.sm_count_target;
-    po.uniformSummationOrder = problem.uniform_summation_order != 0;
+    po.uniformSummationOrder = problem.uniform_summation_order;
 
     const auto& device = getDeviceIdentity();
     po.archName        = device.archName;

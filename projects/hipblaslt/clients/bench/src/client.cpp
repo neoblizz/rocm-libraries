@@ -771,7 +771,8 @@ try
         ("uniform_summation_order",
          value<std::string>(&hipblaslt_bench_options::uniform_summation_order_str())->default_value(""),
          "Set the handle-level uniform summation order request for every API method. "
-         "Accepts off|0, on|1 (case-insensitive). When on, the matmul returns "
+         "Accepts off|0, on|1 (case-insensitive), or col|2 for the column-only mode (only the column "
+         "clause is guaranteed; StaggerU stays on with the M tile index as its driver). When on, the matmul returns "
          "HIPBLAS_STATUS_INVALID_VALUE if no configuration honoring the guarantee exists. "
          "A YAML case's explicit 0 or 1 overrides the command-line value. "
          "When neither specifies a value, the library default for the device applies.")
@@ -1021,7 +1022,10 @@ try
     }
 
     {
-        const std::string usoStr = hipblaslt_bench_options::uniform_summation_order_str();
+        std::string usoStr = hipblaslt_bench_options::uniform_summation_order_str();
+        std::transform(usoStr.begin(), usoStr.end(), usoStr.begin(), [](unsigned char c) {
+            return static_cast<char>(std::tolower(c));
+        });
         // col|2: the one-sided column-only mode.
         const bool    usoCol = usoStr == "col" || usoStr == "2";
         const int32_t resolved
