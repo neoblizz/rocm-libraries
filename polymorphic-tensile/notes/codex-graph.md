@@ -295,11 +295,46 @@ for picking a minimum from noisy arms. Selection has no admissible menu.
 The +.475 Spearman and .95 log error (~2.6×) reported in
 `notes/graph-edit-procedure.md:164` concern **other kernels**, not our
 within-incumbent edits, and are not a target beaten by the above numbers.
+Replaying `tools/graph_edit.py:load_pool,predict_us` on the SHA-256-checked
+7,800 archived times gives **+.759769** (pooled absolute time), **+.510441**
+(pooled candidate/first-record ratio), and +.414771 / +.453348 (mean / median
+of ten within-entry correlations). I reproduce the median log-ratio error
+.945691 (2.5746×), **not** +.475 under these definitions. This agrees with the
+independent baseline audit (`123d595d7f3:tools/codex_review_baselines.py:historical`).
+No candidate was launched, selected or used in training:
+
+```sh
+python3 tools/codex_graph_checks.py --check --legacy-pool ~/pt-data/su0-retune/task3/candidates.csv
+```
+
 The 3/5 in `notes/graph-edit-procedure.md:417` is qualitative. Directly from
 `graph/codex/measurements.csv` (`graph_edit_v1` rows), the low-occupancy median
 is +27.257%, **inside** +15±14 despite the original prose; only three of six
 individual means are inside. V1b refutes a blanket long-K win. One cannot
 reinterpret that scorecard as five independent held-out estimates.
+
+### Sensitivity to controls and repeated edit arms [post-design audit]
+
+`tools/codex_graph_checks.py:subsets` verifies unchanged case predictions and
+rescores 17 overlapping views (`graph/codex/sensitivity.csv:2`; omit the
+pool argument for a fully in-tree check). These are diagnostics, not new folds.
+
+* All 33 in-noise mapping predictions are **identities** (33/50). Live
+  repairs: 0/36 with known noise, 0/38 within 1 pp; ρ .297, median absolute
+  log error .307 versus .063 for zero. There are 38 measured contrasts,
+  not 38 distinct opportunities to beat clamp in the decision test.
+* Dropping per-call conversions reduces remap ρ from .839 to .437 (22
+  cells); the four strip-only points give .400, none priced within noise.
+  All 12 per-call edits miss ±1 pp despite ρ .902. The graph distinguishes
+  the cost of moving A from B much better than it prices either.
+* Counting `b8rt` again weights two expensive split cells twice. Omitting
+  that runtime repeat changes median log error from .230 to .057 without
+  improving the 0/4 decisions. `b8rt` and `b8` use the same path, not two
+  different recoveries (`notes/uso-column-mode.md:638`).
+* Restricting P2 `sk3` to the 37 verified grid matches raises ρ only from
+  .407 to .437. This retrospective check must not replace the proposed-grid
+  evaluation. Four stealing increments give ρ .8 but median log error .0136,
+  worse than zero (.0087). A rank from four cells is fragile.
 
 ## Recovery graph and independence boundary
 
