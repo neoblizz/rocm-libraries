@@ -121,7 +121,14 @@ else
   SLOTS=(base col uso1 uso1 col base nA nB);           ARMS=(base col uso1 uso1 col base base base)
 fi
 [ -f "$CSV" ] || echo "shape,K,N_out,tokens,solution_index,dtype,rep,slot,arm,mean_us,min_us,cv,status" > "$CSV"
-EXTRA=(--adaptive --adaptive_measure_time "$MEASURE_MS" --adaptive_max_measure_time "$MAX_MEASURE_MS")
+EXTRA=(--adaptive --adaptive_measure_time "$MEASURE_MS" --adaptive_max_measure_time "$MAX_MEASURE_MS"
+       --print_kernel_info)
+# Sidecar with what each slot actually launched (kernel name / uid as hipblaslt-bench prints them),
+# kept out of the timing CSV so its schema stays stable across resumed runs.
+KCSV="${CSV%.csv}.kernels.csv"
+[ -f "$KCSV" ] || echo "shape,tokens,solution_index,rep,slot,arm,uid,kernel" > "$KCSV"
+# Per rep-cell attempt counter: a rep whose slots keep failing is retried at most MAX_ATTEMPTS times.
+ATT="${CSV%.csv}.attempts"; touch "$ATT"; MAX_ATTEMPTS="${MAX_ATTEMPTS:-2}"
 
 time_one() {
   local out hdr data
@@ -135,8 +142,13 @@ import sys
 h=[x.strip() for x in sys.argv[1].split(":",1)[1].split(",")]
 d=[x.strip() for x in sys.argv[2].strip().split(",")]
 g=lambda n: d[h.index(n)] if n in h and h.index(n) < len(d) else ""
-print(g("mean_us") or g("us"), g("min_us"), g("cv"), g("status"))
-' "$hdr" "$data"
+print(*[x or "-" for x in (g("mean_us") or g("us"), g("min_us"), g("cv"), g("status"))])
+' "$hdr" "$data" | tr -d '\n'
+  # Launched identity (printed after the data line by --print_kernel_info).
+  local uid kn
+  uid=$(grep -m1 -e '--Solution UID:' <<< "$out" | awk '{print $NF}')
+  kn=$(grep -m1 -e '--kernel name:' <<< "$out" | awk '{print $NF}')
+  echo " ${uid:--} ${kn:--}"
 }
 
 nslot=${#SLOTS[@]}
@@ -144,20 +156,33 @@ done_cells=0
 for cell in "${LIST[@]}"; do
   IFS=, read -r name nout tokens k si <<< "$cell"
   for rep in $(seq 1 "$REPEATS"); do
+    # A rep-cell is complete only if every slot has a timing (an empty mean_us is a failed slot).
     have=$(awk -F, -v s="$name" -v t="$tokens" -v i="$si" -v r="$rep" \
              '$1==s && $4==t && $5==i && $7==r {n++} END{print n+0}' "$CSV")
-    [ "$have" -ge "$nslot" ] && continue
+    good=$(awk -F, -v s="$name" -v t="$tokens" -v i="$si" -v r="$rep" \
+             '$1==s && $4==t && $5==i && $7==r && $10!="" && $10!="-" {n++} END{print n+0}' "$CSV")
+    [ "$good" -ge "$nslot" ] && continue
+    key="$name,$tokens,$si,$rep"
+    tries=$(grep -cxF "$key" "$ATT" || true)
+    if [ "$tries" -ge "$MAX_ATTEMPTS" ]; then
+      echo "skip $key: $tries attempts, $good/$nslot slots timed (left partial; the report drops it)" | tee -a "$RAW"
+      continue
+    fi
     [ "$done_cells" -ge "$MAX_CELLS" ] && { echo "batch cap $MAX_CELLS reached"; exit 0; }
     if [ "$have" -gt 0 ]; then
       awk -F, -v s="$name" -v t="$tokens" -v i="$si" -v r="$rep" \
         '!($1==s && $4==t && $5==i && $7==r)' "$CSV" > "$CSV.tmp" && mv "$CSV.tmp" "$CSV"
     fi
+    echo "$key" >> "$ATT"
+    awk -F, -v s="$name" -v t="$tokens" -v i="$si" -v r="$rep" \
+      '!($1==s && $2==t && $3==i && $4==r)' "$KCSV" > "$KCSV.tmp" && mv "$KCSV.tmp" "$KCSV"
     echo "cell $name t=$tokens si=$si rep=$rep" | tee -a "$RAW"
     for i in "${!SLOTS[@]}"; do
       res=$(time_one "$nout" "$tokens" "$k" "$si" "${ARMS[$i]}" || true)
       # shellcheck disable=SC2086
       set -- $res
       echo "$name,$k,$nout,$tokens,$si,$DTYPE,$rep,${SLOTS[$i]},${ARMS[$i]},${1:-},${2:-},${3:-},${4:-}" >> "$CSV"
+      echo "$name,$tokens,$si,$rep,${SLOTS[$i]},${ARMS[$i]},${5:-},${6:-}" >> "$KCSV"
     done
     done_cells=$((done_cells+1))
   done

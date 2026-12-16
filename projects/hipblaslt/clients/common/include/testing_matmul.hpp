@@ -7447,7 +7447,10 @@ void testing_matmul_with_bias(const Arguments& arg,
             msg << " at " << (ucCols ? "column " : "row ") << h.first_pos()
                 << (ucCols ? ", row " : ", column ") << h.first_line();
             HIPBLASLT_REPORT_FAILURE(msg.str());
-            if(ucUso)
+            // Count a strict failure only on an axis the mode promises: two-sided
+            // (1) promises both, column-only (2) promises the column clause only;
+            // a row difference under 2 stays a diagnostic.
+            if(ucUso == 1 || (ucUso == 2 && ucCols))
                 hipblaslt_bench_options::verification_failures()++;
         }
     };

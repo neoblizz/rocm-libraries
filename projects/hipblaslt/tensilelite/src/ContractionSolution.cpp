@@ -1733,11 +1733,20 @@ namespace TensileLite
     std::tuple<size_t, size_t, size_t> ContractionSolution::calculateGroupedAutoStaggerU(
         std::vector<Problem> const& problems, Hardware const* hardware, int32_t autoWGM) const
     {
-        const auto uso = std::find_if(problems.begin(), problems.end(), [](Problem const& p) {
-            return p.getParams().uniformSummationOrder() != 0;
+        // One stagger triple is packed for the whole group, so the strictest
+        // member decides it: any two-sided request (every non-zero value other
+        // than the column-only 2) dominates, then column-only, then off. Taking
+        // the first non-zero member instead would let a leading column-only
+        // member keep a live mapping-0 stagger for a later two-sided member.
+        auto mode = [](Problem const& p) { return p.getParams().uniformSummationOrder(); };
+        auto pick = std::find_if(problems.begin(), problems.end(), [&](Problem const& p) {
+            return mode(p) != 0 && mode(p) != 2;
         });
+        if(pick == problems.end())
+            pick = std::find_if(
+                problems.begin(), problems.end(), [&](Problem const& p) { return mode(p) == 2; });
         return calculateAutoStaggerU(
-            uso != problems.end() ? *uso : problems[0], hardware, 0, autoWGM);
+            pick != problems.end() ? *pick : problems[0], hardware, 0, autoWGM);
     }
 
     uint32_t ContractionSolution::calculateAutoGSU(Problem const&  problem,
