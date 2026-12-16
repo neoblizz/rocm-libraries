@@ -1691,3 +1691,52 @@ missing or contradictory proof, including `fusedA2A=true`; negative tests
 in `tools/test_codex_graph_model.py:test_handoff_requires_positive_host_evidence`.
 The original cap and external plans do **not** carry that whole proof. They
 remain retrospective geometry/price tests only, no host eligibility credit.
+
+## Magnitude intervention: overlap instead of adding every delay [pre-score]
+
+**Hypothesis, not a refit.** The initial graph adds collision and reuse
+delays directly to log time, even where the arithmetic pipeline could hide
+the entire delay. The historical test-only LOCO has ρ .651 but median
+absolute log .04130 vs .01703 for zero. The repeated-clamp policy is a
+particularly revealing control: at 2048 tokens its 28 deltas have median
+−.12% vs −1.33% from the unfitted path. Reproduce by grouping
+`graph/codex/predictions.csv:no_fit_pct,observed_pct` with
+`graph/codex/measurements.csv:cols`. These outcomes informed this revision;
+the comparison is **retrospective**, not an independent validation.
+
+**Graph edit.** On single-batch dense TN gfx1201, cut the direct price
+edges `pressure,rtime`. Add `PhaseWindow`, `MathIssue`, `MemoryService`
+and `CriticalResource` (`graph/edits/codex-graph-overlap.json:ops,paths`,
+`tools/codex_graph_model.py:overlap,Overlap.delta`). In time units of
+one compulsory pass `V = M K a + N K b + M N d` bytes:
+
+```text
+slots  = ceil(tiles/CU) CU
+math   = 2 slots MT0 MT1 DU ceil(K/DU) / (V balance)
+window = min(K,(starts−1) DU 2^shift) × shared bytes per K / V
+read   = 1 + ½ pressure + min(expm1(original log reuse), window)
+time   = max(math, read) × exp(locality + traffic)
+delta  = 100 (time_after/time_native − 1)
+```
+
+`balance = CU × 2 × 512 × 2.97e9 / 640e9` (304.128 operations/byte
+for 64 CUs) is the nominal scenario in `tools/graph_edit.py:problem_of`,
+**not** a measured hardware peak or that tool's candidate ranker. Same
+issue scenario for all studied widths; no precision correction inferred
+from outcomes. Padded slots charge the last incomplete math wave. Assume
+the most displaced start limits the fraction of the shared panel needing
+replay in one K pass. Keep the old half-exposure prior as a service fraction
+instead of exponentiating it. Charge packing, locality and reduction as
+separate serial ratios. Under this hypothesis arithmetic hides both memory
+costs when it dominates **both** sides. A regime crossing exposes only the
+excess beyond the floor. This does not derive the device's actual cache
+window or pipeline overlap. The CDNA critical path is unchanged.
+
+`python3 tools/codex_graph_overlap.py --check` fixes 720 test prices and
+16 menu-only controls without fitting a parameter. Compare to zero on all
+720 test rows, on each of the six cases, and without policy repeats; also
+check equal-problem weighting and all original non-duplicate decision menus.
+Report old purged and old no-fit as controls, all stratum scores, noise hits,
+unresolved ties and both-price recovery hits, not just the winning strata.
+One set of physics assumptions, **no search** over balance, exposure, lag,
+cuts or shapes. A win on median error does not excuse a missed active fix.

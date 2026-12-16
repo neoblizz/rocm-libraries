@@ -73,6 +73,21 @@ class GraphTest(unittest.TestCase):
             if row.edit == 'hybrid_static':
                 self.assertEqual(model.trace(row.regime, 'sk3'), model.trace(row.regime, row.edit))
 
+    def test_resource_overlap(self):
+        decode = Regime(14336, 128, 4096, 'f16', '64x128x64')
+        square = replace(decode, rows=8192, cols=8192)
+        self.assertGreater(model.overlap(decode, 'clamp').delta(), 0)
+        self.assertEqual(model.overlap(decode, 'column').delta(), 0)
+        hidden = model.overlap(square, 'clamp')
+        self.assertGreater(hidden.compute, max(hidden.native, hidden.edited))
+        self.assertEqual(hidden.delta(), 0)
+        self.assertGreater(model.overlap(square, 'strip+withA').delta(), model.overlap(square, 'strip').delta())
+        with self.assertRaises(ValueError):
+            model.overlap(replace(decode, gsu=2), 'clamp')
+        for row in self.rows:
+            if row.case == 'stream' and row.scope == 'test':
+                self.assertEqual(model.overlap(row.regime, row.edit).delta(), model.trace(row.regime, row.edit).delta())
+
     def test_cap_guard_and_price_envelope(self):
         native = Regime(28672, 512, 8192, 'f16', '128x256x32', mapping=1, shift=2)
         variants, estimates = forecast(native)

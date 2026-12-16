@@ -110,6 +110,17 @@ class Path:
         return 100 * math.expm1(self.log_ratio(exposure))
 
 
+def address_state(regime, kind):
+    if kind in ('map0', 'map1', 'column'):
+        return replace(regime, mapping=int(kind == 'map1'))
+    if kind.startswith('shift'):
+        return replace(regime, shift=int(kind[-1]))
+    if kind in ('clamp', 'panel', 'strip', 'pitch') or kind.startswith('b'):
+        return replace(regime, stagger=0)
+    check(kind == 'keep', f'unknown RDNA state {kind}')
+    return regime
+
+
 def rdna_service(regime, state):
     """Trace the affected physical reads; logical order is a separate constraint."""
     left, right, dest = widths(regime.dtype)
@@ -121,14 +132,7 @@ def rdna_service(regime, state):
     kind, _, conversion = state.partition('+')
     packed = kind in ('panel', 'strip', 'pitch')
     split = int(kind[1:].rstrip('crt')) if kind.startswith('b') else 1
-    if kind in ('map0', 'map1', 'column'):
-        regime = replace(regime, mapping=int(kind == 'map1'))
-    elif kind.startswith('shift'):
-        regime = replace(regime, shift=int(kind[-1]))
-    elif kind == 'clamp' or packed or split > 1:
-        regime = replace(regime, stagger=0)
-    else:
-        check(kind == 'keep', f'unknown RDNA state {kind}')
+    regime = address_state(regime, kind)
     starts = span(regime)
     pressure = 0.0
     for axis, (extent, opposite, size, word) in enumerate([
@@ -213,6 +217,50 @@ def trace(regime, edit):
         delta = rdna_service(changed, 'clamp') - base
         return replace(delta, critical=math.log(historical_work(changed) / historical_work(regime)))
     return rdna_service(regime, edit) - base
+
+
+@dataclass(frozen=True)
+class Overlap:
+    """Services in compulsory-byte-time units; serial costs in log time."""
+
+    compute: float
+    native: float
+    edited: float
+    serial_log: float
+
+    def delta(self):
+        ratio = max(self.compute, self.edited) / max(self.compute, self.native)
+        return 100 * math.expm1(math.log(ratio) + self.serial_log)
+
+
+@cache
+def overlap(regime, edit):
+    """No-fit structural alternative: only an exposed address delay reaches latency."""
+    if regime.arch in ('gfx942', 'gfx950'):
+        return Overlap(0, 1, 1, trace(regime, edit).log_ratio(PRIOR))
+    check(regime.arch == 'gfx1201' and regime.layout == 'TN' and regime.batch == regime.gsu == 1,
+          'unsupported overlap regime')
+    if edit == 'extent_rule':
+        edit = 'clamp' if regime.cols > 16 else 'keep'
+    left, right, dest = widths(regime.dtype)
+    height, width, step = regime.tile
+    inputs = regime.rows * left, regime.cols * right
+    volume = sum(inputs) * regime.depth + regime.rows * regime.cols * dest
+    balance = regime.cu * 2 * 512 * 2.97e9 / 640e9
+    slots = math.ceil(regime.tiles / regime.cu) * regime.cu
+    compute = 2 * slots * height * width * step * regime.iters / (volume * balance)
+
+    def memory(state):
+        cell = address_state(regime, state.split('+')[0])
+        path = rdna_service(regime, state)
+        lag = min(cell.depth, (span(cell) - 1) * (step << cell.shift))
+        shared_window = lag * inputs[1 - cell.mapping]
+        reuse = min(math.expm1(path.reuse), shared_window / volume)
+        return 1 + PRIOR * path.pressure + reuse, path.locality + path.traffic
+
+    native, before = memory('keep')
+    edited, after = memory(edit)
+    return Overlap(compute, native, edited, after - before)
 
 
 def strata(regime):

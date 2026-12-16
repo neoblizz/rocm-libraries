@@ -288,3 +288,15 @@ effect on that recorded word, **not** a guard result. For a new request use
 a positive integer means structural match. `None` includes unknown, outside
 the tested regime and explicit refusal. Never substitute a measured pin,
 predicted gain, host qualification or nominal template for another.
+
+## Overlap extension
+
+`graph/edits/codex-graph-overlap.json` extends `codex.delta/1` as above.
+Replace the edges named in `ops` on the stated RDNA domain only. `paths`
+enumerate the resulting dependencies by action. `overlap-plan.csv:line`
+indexes the physical ledger line; check `key` and the ledger SHA as well.
+`native` and `edited` are memory service relative to one compulsory pass,
+`compute` the concurrent arithmetic floor in the same units. `serial_log`
+is a signed log-ratio increment outside the max (the entire unchanged path
+for CDNA). Recover `predicted_pct` with `tools/codex_graph_model.py:Overlap.delta`
+before display rounding. `scope=control` contributes denominators only.
