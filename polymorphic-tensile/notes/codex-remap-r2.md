@@ -174,3 +174,75 @@ host/device pack comparison (including poisoned holes) passed.
 finite outputs, including the nonreplicated general fill: zero byte differences.
 On and null were also identical, but both fail the row test. That is a violation
 within a launch, not run-to-run randomness. No inference about other pins or strides.
+
+## Integration contract: what the caller must supply
+
+**[V/D] Layout tested.** `client.cpp:run,Packing` and `panels.py:stage`. With zero-based
+indices, FP16 storage, and byte offsets:
+
+* `op(A)[i,k]` is at `2*(i*K+k) + 256*floor(i/Tm)`. Each panel holds exactly `Tm`
+  complete contiguous rows followed by a hole, except the last. The descriptor still
+  says column-major K×M, transposed, `lda=K`. The private A prologue is mandatory:
+  **no ordinary constant `lda` describes the discontinuities**.
+* `op(B)[k,j]` is at `2*k + j*(2*K+256)` for pitch. This is an ordinary K×N
+  column-major matrix with `ldb=K+128`, not another custom kernel. Panel alone uses
+  `ldb=K`. C and D are ordinary M×N column-major, `ldc=ldd=M`. Test buffers were
+  8192-byte aligned. Neither layout changes which products a given output consumes.
+
+|case|Tm|dense A bytes|extra A bytes|dense B bytes|extra B bytes, pitch|
+|---|---:|---:|---:|---:|---:|
+|q128|64|33,554,432|16,128|1,048,576|32,512|
+|down128|64|117,440,512|16,128|3,670,016|32,512|
+|gate128|64|117,440,512|57,088|1,048,576|32,512|
+|gate512|256|117,440,512|14,080|4,194,304|130,816|
+
+[D] No final hole. Minimum storage is `2*M*K+256*(M/Tm-1)` and
+`2*K*N+256*(N-1)`, excluding alignment slack. For the same gate weights, the two
+incompatible A layouts need **234,952,192 bytes** together, not one 112 MiB copy.
+Retaining a dense fallback costs another 117,440,512 bytes. Each standalone conversion
+reads and writes the payload once; it does not copy the holes. The one-time poison
+initialization in the gate is not part of the pack operation.
+
+**[Proposal, not shipped]** Resolve the ordinary incumbent first. Prepack immutable
+weights **once**, at export or model load, not inside each `hipblasLtMatmul`. Expose
+an explicit A pack/query entry point beside `LT/library/src/amd_detail/hipblaslt.cpp:1848`
+(`hipblasLtMatrixTransform`); the backend could share the transform dispatch at
+`LT/library/src/amd_detail/rocblaslt/src/rocblaslt_transform.cpp:774-808`. This is
+not a claim that today's transform implements this format. Give it a versioned
+layout tag (`LT/library/include/hipblaslt/hipblaslt.h:226-239`), payload size,
+device, format, Tm, gap, M/K, source generation and consumer identity. Validate the
+tag on both heuristic and explicit-algorithm paths (`hipblaslt.cpp:1507,1620`;
+`hipblaslt-ext.cpp:1689`; `rocblaslt/src/tensile_host.cpp:getBestSolutions,runContractionProblem`
+under `LT/library/src/amd_detail/`). Match a distinct packed **variant** of the same
+solution. Never route a dense pointer to it, or pass a packed A to an ordinary kernel.
+Keep the exact shape/type, full tiles, strides, zero split workspace, USO and other
+launch guards above. Include the layout in cache keys and reject unsupported uses.
+Only with an available dense copy may a caller retry dense USO. Preserve stream
+ordering and buffer lifetime; invalidate on weight update, device move, layout or
+consumer change. The private library reuses the same symbol and UID for a controlled
+experiment, **not** as a safe production dispatch mechanism.
+
+For B, the preceding operator can write directly into the pitched destination if
+it supports that stride (`LT/library/include/hipblaslt/hipblaslt.h:914-926` for
+the consumer). The upstream operator's cost is unmeasured. With dense changing
+activations, pack on the same stream **every call**, unless the same B is explicitly
+shared across projections. Do not amortize B across unrelated calls or silently
+exclude it when evaluating deployment. The prototype packs in the client, not the
+installed library.
+
+## Independent alternatives [M, prior evidence]
+
+Read-only comparison with `pt/uso-column-mode` at `d9770164619`,
+`polymorphic-tensile/notes/uso-column-mode.md` §§3, 4.1, 5.3–5.4. Different
+experiments: each ratio below uses **its own** stagger-on control. `STRICT` here
+means complete accepted mirrored arms in that study (CV ≤0.20), not our interval
+test. Geometric means recomputed from that revision's `bench/gfx1201/results/`
+under `polymorphic-tensile/`: `uso_col_{args_heur,gate_heur_summary,ab_heur_summary,optb_ab_summary}_gfx1201.csv`.
+
+|edit|bitwise evidence|latency vs own stagger-on|price|
+|---|---|---|---|
+|Mode 2, column only|Same four heuristic picks and argument words; 4/4 column passes, 4/4 row failures|q128 −0.83% (3 strict), down128 −0.22% (3), gate128 no strict repeats, gate512 −0.01% (2)|No packing. Same launch on these mapping-0 pins; timing scatter, not a speedup.|
+|Option B: GSU 4, `GlobalSplitUCoalesced=0`|Both axes, different sums from unsplit USO|down128 **+14.81%**, second down shape **+10.97%** (2 strict each)|Dense inputs; split workspace and reduction. No matching q or gate result.|
+
+The second down shape is not part of this experiment. The column mode's mapping-1
+rewires on other pins do not estimate performance on these three incumbents.
