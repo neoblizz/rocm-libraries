@@ -3,28 +3,46 @@
 Phase: BENCH
 
 ## Done
-- ORCHESTRATOR.md acknowledged through 2026-12-16T05:20:55: cell 38 audit (04:12, followed), guard rounds 13-14 (04:31/04:35/04:40, done: 0/32 + 0/13), bindings reproducer (04:57, in progress), forecast notes (05:11: frozen predictions kept unchanged; generated-occupancy and c_fix byte-width corrections will be labelled post-data), four-arm check (05:18, to run at HEAD), fingerprint preflight (05:20: found independently, fixed in ae797c5b554; fingerprint re-run).
-- Task 4 (cell 38) [V CPU + M GPU]: root cause = classic (DTV) swizzle MI factor missing in GSUOff.graIncrements and StreamK._preShuffleRows (fix 7b38f497b2a). MI300X K sweep, scoped builds: pre-fix sk3/sk4/sk4_ws FAIL --verify_strict at K=512/1024/65536, pass at K=256 (one DepthU step); post-fix all four arms pass at every K (norm_error equal to the incumbent's).
-- Task 5 (guard) [V CPU]: driver requires the real bench schema (one header/row/listing, kernel symbol, requested problem, Gflops vs us, norm limit, failure text) and a contradiction-free launch summary; reducer requires summary_ok. codex_review_fe2.py at 648a11ba8f9: 0/32 and --framing 0/13 unsafe enables (were 17/32, 13/13); positive kept. tools/test_fe_guard.py (real MI300X fixtures): 6 tests pass.
-- Task 1 [V code + M]: Hybrid+WQS ran StaticGrid because the per-call API mode defaults to OFF (ContractionSolution.cpp:6287-6291). Edit = WorkAssignment DynamicWorkQueue (+WQS=1). On MI300X cells 11/38 the launch summary shows EffectiveWorkAssignment=DynamicWorkQueue, isDynamic=yes, numQueues(NUM_XCD)=8, launched symbol = listed WADWQ_WQS1 kernel.
-- Frozen predictions committed before any timing (445f17d9415): data/feature_enable_p3_frozen_gfx{942,950}.csv, data/feature_enable_p3_fingerprint_pred.csv.
-- MI300X gfx942 ABBA runs of 14 cells (inc/sk3/sk4/sk4_ws) in progress; MI355X gfx950 10 cells submitted via Slurm.
+- ORCHESTRATOR.md acknowledged through 2026-12-16T05:59:25:
+  - 04:12: cell 38 audit, followed.
+  - 04:31, 04:35, 04:40: guard rounds 13-14, done.
+  - 04:57: bindings, done in guard v5 (1419ef4fe6c).
+  - 05:11: forecast notes. Frozen predictions stay unchanged; the occupancy, SKItersPerWI and c_fix corrections are labelled as post-data.
+  - 05:18, 05:28: four-arm dynamic mock, done (0/30).
+  - 05:20: fingerprint preflight, fixed.
+  - 05:32: protocol faults, done in 6f0f7786f2f (0/18). Reviewer data refresh is in progress.
+  - 05:44: round 37 joint, done in 6f0f7786f2f (0/30).
+  - 05:54: fingerprint labels (synthetic 111, incumbent 24, cap via TENSILE_PERSISTENT_MAX_CUS), incomplete frames not reduced, codex-ws comparison. Noted for §12.
+  - 05:59: round 40 position effect. Matched-position estimate is now required for enable; the order limitation is labelled.
+- Task 4 (cell 38) [V CPU + M GPU]:
+  - Root cause: the classic (DTV) swizzle MI factor is missing in GSUOff.graIncrements and StreamK._preShuffleRows (fix 7b38f497b2a).
+  - MI300X K sweep: before the fix, the SK arms FAIL --verify_strict at K >= 512. After the fix, all arms pass at every K.
+- Task 1 [V code + M]:
+  - Hybrid+WQS ran StaticGrid because the per-call API mode defaults to OFF (ContractionSolution.cpp:6287-6291).
+  - Edit: WorkAssignment=DynamicWorkQueue (+WQS=1). The launch summary shows a dynamic launch with 8 queues.
+  - Per-XCC MFMA counters (rocprofv3) show items moving between XCDs under WQS1 (for example G=15: 13-18 items), never under WQS0.
+- Task 5 (guard) [V CPU]: driver fail-closed-v6 and reducer replay every logged call.
+  - Reviewer harnesses: static 0/32, framing 0/13, bindings 0/13, dynamic 0/30, designs 0/5, protocol 0/18, joint 0/30, position-only Q refused. Positives are kept.
+  - tools/test_fe_guard.py: 9 tests pass.
+- Runs [M], all complete and validated:
+  - MI300X v5: 13 cells plus fingerprint G=14/15/16. Cell 20 is still timing.
+  - MI355X v5: 10 cells.
+  - Enables (sk3 only): gfx942 cells 11/12/15; gfx950 cells 11/25/26.
+  - S/Q (stealing increment): 0 wins. gfx950 has six losses (5/8/9/10/28/30).
 
 ## Next
-- Finish runs (gfx942 incl. complex cells 6/20 re-run, fingerprint G=14/15/16 with sk4_ws, gfx950); analyze with the guarded reducer; measured-vs-predicted tables.
-- Guard: reviewer 04:57 bindings items (row order, arm IDs, both probes, logged IDs, conflicting --validate); require every requested edit.
-- Task 3: gfx950 S0 controls, device vs host time.
-- notes/feature-enable.md section 12; codex-ws design comparison; finalize-history.
+- Collect the MI355X device-time job (Task 3) and the MI300X cell 20 run; refresh the local data folder for the reviewer.
+- Write notes/feature-enable.md §12: tables, Task 3, codex-ws comparison. Then finalize-history.
 
 ## Blockers
 None.
 
 ## Last-updated
-2026-12-16T05:28:32-08:00
+2026-12-16T06:16:50-08:00
 
 Summary:
-Phase BENCH. Cell 38 fixed and GPU-proven: pre-fix FAIL at K>=512, post-fix pass all arms/K (MI300X).
-Stealing path runs: DynamicWorkQueue+WQS1 edit launches dynamic (summary verified); idle-device prediction: no useful transfers.
-Guard: reviewer fe2 harness 0/32 + 0/13 unsafe (was 17/32, 13/13); tests on real fixtures pass.
-Running: gfx942 ABBA (14 cells), fingerprint G=14/15/16, gfx950 via Slurm. Next: bindings guard items, Task 3, notes s12.
+Phase BENCH. Guard v6 pushed: all reviewer harnesses 0 unsafe (static/framing/bindings/dynamic/protocol/joint), position-only Q refused; 9 tests pass.
+Task 1: DynamicWorkQueue(+WQS1) edit runs dynamic; per-XCC MFMA counters show WQS1 moving items between XCDs.
+v5 runs complete (942: 13 cells + fingerprint; 950: 10). Enables are sk3 only (942: 11/12/15; 950: 11/25/26). Stealing increment S/Q: 0 wins.
+Cell 38 fixed and GPU-proven. Next: Task 3 device-time, notes s12, finalize.
 No blockers.
