@@ -29,6 +29,14 @@ numerics gate holds across four strata: with the driver on free0 and the stagger
 for the shipped launch (§6.4). Row uniformity is what is given up, and §2.1 argues that is the
 half the RL goal does not need.
 
+On *pinned* shipped-mapping-1 solutions — where the flip is a real rewire rather than a null
+control — it is free or better on 22 of 23 cells and worth **−23.7%** in the 128-token band,
+while `StaggerU=0` on those same solutions costs **+0.18%**, i.e. nothing, because a mapping-1
+stagger on a token-skinny shape spreads nothing (§6.3). Same parameter value, same kernel,
+opposite verdict, and the graph says which it will be before the measurement. The one cell that
+went the other way (+17.3%) is the reuse counter-effect of §3.1, and it is now a flag in the
+model rather than a surprise.
+
 If a caller genuinely needs *both* axes uniform, `StaggerUMapping` cannot help and the graph
 names exactly one remaining source of spread: `GlobalSplitU` with `GlobalSplitUCoalesced=0`,
 whose offset is driven by a *summation* index and therefore breaks no output axis at all.
@@ -650,7 +658,13 @@ staggers by the N tile index, which keeps rows uniform but not columns"
   performance counters, and this WSL box can read neither.
 - **The reuse term is a trend, not a calibration.** `check 5` finds 2 of 3 click doublings raise
   the cost in the reuse-dominated regime; `shift 3` does not follow. The term explains why the
-  stagger's net sign flips between regimes; it does not predict by how much.
+  stagger's net sign flips between regimes; it does not predict by how much. §6.3's +17.3%
+  outlier is the same gap seen from the other side: the term says which cells to suspect and the
+  model now flags them (`MEASURE FIRST`), but a footprint threshold alone misclassifies at least
+  one cell (`llama3-8b-down` at 128 tokens, ~112 MiB inflated, still a 20% gain). **Anyone
+  applying option A where it ADDS spread should measure that cell rather than trust the
+  prediction.** Where it leaves the spread unchanged — 175 of 177 flips on the risk set — there
+  is nothing for the reuse term to move.
 - **Breadth.** The hardware validation is f16 TN LLM projections at 128 and 512 tokens on one
   part. The axis theorem is layout- and dtype-independent by construction (it is about which
   index drives an offset), but the *performance* parity claim is measured only in the band where
