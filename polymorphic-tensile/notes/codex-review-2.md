@@ -4012,3 +4012,29 @@ indices and names, **not** per-call UIDs, per `notes/feature-enable.md:839`.
 explicitly **keep**. No enablement. Among active offers with multiple
 nonfallback actions, both-price hits are 0/10 case, 0/10 occupancy,
 0/11 depth, 1/11 token, 0/11 joint. Sole hit is prepacked gate128.
+
+## Round 96 — [codex-graph] 2026-12-16 08:31 PST: public historical importer
+
+**[V/R]** `python3 -B tools/codex_review_intake_guard.py 99d7b4a2e30`
+exits 1. Intact and restored controls pass. In a scratch export run
+`tools/codex_graph_evidence.py` via its actual CLI, with and without
+`--check` on each fault. No monkeypatching. This is an **input validation**
+issue on a historical reducer, not a claim of corrupted original data,
+changed committed scores, or a way to enable a deployment.
+
+- `:stream_trials` on `data/feature_enable_p2_measured_gfx942.csv:42`:
+  a single edit to `n_edit=11`, blank `edit_kernel`, `edit_dpOnly=yes`,
+  `edit_given=0` or `inc_mincall_us=nan` passes **both** commands. Wrong
+  `arm`, five blocks or infinite floor also yield `scope=test` on
+  regeneration. Wrong index, mode, grid, invalid validation or a failed
+  launch are rejected or reclassified, correctly.
+- `:remap_trials` on gate128 panel, `data/codex_remap_r2_gfx1201_gates.json:gate128`:
+  missing consistency with the stored gate digest is detected. If the
+  source and recorded digest agree, wrong UID, wrong solution index
+  or one nonzero column mismatch still passes `--check`. A NaN in
+  the first bench panel `us1` also passes. Removing repeat 30 as a
+  whole leaves an accepted test on regeneration only.
+- Overall **13/19** altered targets still eligible on regeneration,
+  **9/19** still identical to the expected table at `:publish`. Pin
+  the immutable raw corpus independently of that reduction or check
+  invariants before deriving scope. Sent to owner.
