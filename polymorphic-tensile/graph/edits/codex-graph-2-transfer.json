@@ -1,0 +1,26 @@
+{
+  "schema":"polymorphic-tensile/graph-edit-record/1",
+  "id":"codex-graph-2-transfer",
+  "session":"codex-graph-2",
+  "overlay_of":"graph/edits/codex-graph-2-service.json",
+  "status":"proposed mechanism transfer only, no enable, no winning-family ensemble",
+  "edit_ops":[
+    {"op":"add_node","node":"cx2.Replay"},
+    {"op":"rewire_edge","src":"GlobalSplitU","via":"cx2.Replay","dst":"TIME"},
+    {"op":"add_node","node":"cx2.IssuePath"},
+    {"op":"rewire_edge","src":"TAIL_WAVE_FILL","via":"cx2.IssuePath","dst":"TIME"}
+  ],
+  "nodes":["cx2.Replay","cx2.IssuePath","K_START_SPREAD","TAIL_WAVE_FILL","BW_SATURATION","TIME"],
+  "edges":["cx2.stride","cx2.spill","cx2.reduce","cx2.lane","cx2.bus","cx2.fix","cx2.book","cx2.work"],
+  "regime":"Trial additions on independent acquisitions only. Split: TN f16 MultipleBuffer 64x64x64 PGR2. Stream: resolved g=1; no g>1 or S/Q enable inferred.",
+  "graph_path":"Use the split and static or queue paths of the parent record. Compare whole paths; no summing log deltas from two models.",
+  "units":"100*(edited/reference-1) latency percent; medians are absolute natural-log errors",
+  "predicted_delta":"graph/codex-2/peer-rows.csv:local_prediction; original freezes graph/codex-2/identified.csv and peer graph/eval/graph-mag-predictions.csv",
+  "measured_delta":"graph/codex-2/peer-rows.csv:canonical_pct for every compared model",
+  "proposals":[
+    {"id":"split_stride", "path":"cx2.stride -> cx2.spill", "n":12, "problems":2, "local_log":0.04494384, "peer_structure_log":0.25228877, "peer_anchored_log":0.24175397, "zero_log":0.357113, "example":{"mid":"m45cc72fc5c","local_pct":77.36580937,"peer_structure_pct":18.603,"measured_pct":78.07}, "guard":"same kernel; no recovery sign or parity guarantee; do not transfer cost beyond the regime"},
+    {"id":"exposed_stream_work", "path":"max(cx2.lane,cx2.bus) -> cx2.work", "n":40, "local_log":0.039904, "peer_structure_log":0.054914, "zero_log":0.054062, "guard":"test the decomposition on g=1; leave g>1 unpriced without conversion and critical-path proof"}
+  ],
+  "limits":"Local is not better by problem on 330 indexed rows. Peer wins memory-band removal and column. Neither frozen model beats zero on the full 61 stream rows. Costs are not dispatch policy.",
+  "evidence":["graph/codex-2/peer-scores.csv:37-71,107-120,163-169", "graph/codex-2/peer-rows.csv:55,59,323-338", "tools/codex_graph2_compare.py:comparisons,statistics", "tools/test_codex_graph2.py:Graph.test_common_support", "notes/codex-graph-2.md"]
+}

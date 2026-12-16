@@ -13,6 +13,8 @@ from codex_graph2 import (IDENTIFY, PRIOR, Services, identify_rdna, predict, que
                           schedule, split_terms, stream_terms)
 from codex_graph2_archive import bind, joined, verify_ws
 from codex_graph2_common import roster, verify_pair, verify_split
+from codex_graph2_compare import (CELLS, DESIGN, PEER, PRICES, comparisons, peer_files, statistics,
+                                  verify_design, verify_price)
 from codex_graph2_dispatch import diagnostic, endpoints, launch_counts, price, report
 from codex_graph2_exposure import certificate, diagnose, split_floor
 from codex_graph2_freeze import OUT, ROOT, check_disjoint, digest, records, snapshot, table
@@ -309,6 +311,37 @@ class Graph(unittest.TestCase):
                       dict(exclude='retired'), dict(arch='gfx950'), dict(edit='add_node(StreamK)')]:
             with self.assertRaises(ValueError):
                 verify_pair(dict(actual, **patch), item, point)
+
+    def test_peer_admission(self):
+        data = peer_files(PEER)
+        base = {row['mid']: row for _, row in records(snapshot('graph/measurements.csv'))}
+        _, row = next(records(data[PRICES]))
+        original = base[row['mid']]
+        for patch in [dict(problem=''), dict(mid='other'), dict(family='other'), dict(kind='ws'),
+                      dict(meas_pct='0'), dict(id_gated_anchored_abstain='1'), dict(noise_is_floor='0'),
+                      dict(id_structure_pct='-100'), dict(id_anchored_pct='inf'), dict(id_gated_structure_pct='0')]:
+            with self.assertRaises(ValueError):
+                verify_price(dict(row, **patch), original)
+        for before, after in [(b',8960,16,1536,', b',4352,16,16384,'), (b',15,15,PROV', b',14,15,PROV')]:
+            self.assertIn(before, data[CELLS])
+            with self.assertRaises(ValueError):
+                verify_design(data[DESIGN], data[CELLS].replace(before, after, 1))
+
+    def test_common_support(self):
+        samples = list(comparisons(PEER))
+        summary = list(statistics(samples))
+        self.assertEqual(table([row for row, *_ in samples]), (OUT / 'peer-rows.csv').read_text())
+        self.assertEqual(table(summary), (OUT / 'peer-scores.csv').read_text())
+        for section, family, expected in [('indexed', 'all', 330), ('historical', 'all', 333),
+                                          ('option-B', 'split', 12), ('indexed-stream', 'g=1', 40)]:
+            group = [row for row in summary if row['panel'] == section and row['family'] == family]
+            self.assertEqual(len(group), 7)
+            self.assertEqual({row['n'] for row in group}, {expected})
+            self.assertEqual(len({row['zero'] for row in group}), 1)
+            for row in group:
+                self.assertEqual(row['local_better'] + row['local_tied'] + row['local_worse'], expected)
+                if row['abstained']:
+                    self.assertIsNone(row['rho'])
 
 
 if __name__ == '__main__':

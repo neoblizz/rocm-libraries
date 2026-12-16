@@ -1,5 +1,12 @@
 # Pricing an incumbent edit from exposed work
 
+**Verdict.** A split-stride penalty substantially improves magnitude on
+two problems, **not** the predicted recovery vs clamp. The identified
+graph narrowly beats zero pooled and by problem in its own archive;
+it loses on the original Stream-K family. On matched indexed rows the
+peer's gated model wins. Do not enable a feature from these predictions.
+The last section lists the specific edges and rows to take to graph-mag.
+
 ## Before measurements or peer fetch, 16 December 2026
 
 **[H]** Splitting a tile can shorten one worker's chain without reducing
@@ -419,6 +426,12 @@ contrast. Being inside the bounds does **not** establish a common D.
   See `graph/edits/codex-graph-2-dispatch.json`. Correct the dependency,
   not just its price. Do **not** use this diagnostic for a headline score.
 
+Independent R10 check (`5737cd78161:notes/codex-review-3.md:338-369`,
+`tools/codex_review_dispatch2.py:interval,bound`) goes further: the
+unrefuted D intervals need not have a common intersection. Even allowing
+one D per architecture, at least 31/61 and 48/89 are outside jointly on
+the frozen paths. `dispatch.csv:3,11` and `:72,63` are disjoint pairs.
+
 ### When no nonnegative calibration can fix the recovery sign [F, M]
 
 **[F]** A projected zero is not necessarily an identity. Consider two
@@ -453,6 +466,9 @@ lose the correlation of the two arms. Next graph edit should carry a
 shared row/issue-phase constraint across the two arms before dividing.
 Until then label this zero **unpriced**, not safe to deploy. The zero
 still counts against the forecast score.
+As reviewer R12 pointed out, this bound is on the **projected point**
+(`tools/codex_graph2.py:Price.pct`), not every possible latency inside
+the interval and not every physical alignment.
 
 ### Admission correction and peer protocol [F, P]
 
@@ -497,3 +513,89 @@ This is a fixed intersection, not a claim of maximal overlap.
   the common error, ±1 pp, paired wins and equal-problem scores. Keep
   ordinary and gated estimates distinct. No comparison of disjoint pooled
   medians, no post-score intervention or selection among design variants.
+
+### Matched comparison and concrete issues for graph-mag [M, H]
+
+Forecast publications: local `ec576e6a2fc`, roster `dec10e63122`, peer
+`5f3004ab67b` (scoreboard followed at `0debb36c51c`). `python3
+tools/codex_graph2_compare.py --check` reads the peer as data, without
+executing branch code. For a history-only rewrite, pass `--peer` and the
+full replacement commit ID; all content hashes must match. The
+publication, forecast SHA `d0b00ace74e0b872…`, tool and input digests,
+893 canonical IDs, labels, masks, references and both ID sets are
+checked in `tools/codex_graph2_compare.py:peer_files,read_peer,verify_price,verify_design`.
+All 108 peer ID cells (92 retained) clear our two weight shapes, but
+two retained pins also use 10613 (`5f3004ab67b:data/graph_mag_id_cells_gfx1201.csv:pin`).
+This is not kernel-disjoint. No raw peer timing or bitwise certification
+is inferred here.
+
+**Fairness.** Ours is one frozen vector across all families. Peer uses
+the disjoint triple plus purged fold estimates of the other parameters;
+its structure arm does not use measured base time, anchored may use it.
+Peer gating cuts the camping term outside its identified band, abstaining
+on near-zero remainder. Abstentions count as zero in pooled errors, not
+as issued prices. See `5f3004ab67b:tools/graph_mag_eval.py:fit_pinned,gated,summary`
+and `5f3004ab67b:tools/graph_core_eval.py:prepare,predict_row`. Use
+`graph/codex-2/peer-rows.csv:peer_line` for exact physical lines of
+`5f3004ab67b:graph/eval/graph-mag-predictions.csv`. No outcome-based
+choice among arms. The ±1 pp and paired error counts use a common
+observation, not incomparable source guards.
+
+Median absolute log errors (`graph/codex-2/peer-scores.csv:2-8,37-85,107-120,163-169`):
+
+| panel | n | zero | local ID | peer structure | peer anchored | peer gated structure |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| indexed | 330 | .020979 | .018941 | .019206 | .019206 | .017800 |
+| indexed, one vote per problem | 84 | .036493 | .035663 | .032753 | .031109 | .032523 |
+| historical incl. 3 heuristics | 333 | .020498 | .018897 | .018763 | .018763 | .017653 |
+| removal | 232 | .015307 | .014345 | .014616 | .014616 | .013024 |
+| column | 25 | .022501 | .022501 | .016778 | .016778 | .016778 |
+| remap | 12 | .007979 | .008662 | .007886 | .007886 | .007841 |
+| stream | 61 | .065630 | .084919 | .101112 | .077424 | .101112 |
+| separate split | 12 | .357113 | .044944 | .252289 | .241754 | .252289 |
+
+The tiny indexed median advantage over ungated structure reverses either
+by problem or with the three legacy rows. Local is closer / tied / worse
+on 140 / 46 / 144 indexed rows, ρ .496 vs .568, ±1 pp .385 vs .367
+(.388 zero). The peer abstains on 124 indexed rows. On its 206 priced
+rows local ties zero at .069073; peer gated structure .048074, gated
+anchored .046592. The split advantage survives the alternative geometric
+reduction: .044952 vs .252663 peer structure. No global winner claim.
+
+**Issues to graph-mag (by canonical ID).**
+
+1. **Account for interleaved stride separately from start spread.**
+   `m45cc72fc5c`: g=8, +18.60% peer structure / +21.70% anchored vs
+   +78.07% observed; local +77.37%. `m6cb411ebbe`: +34.13% peer
+   structure vs +111.67% observed; local +83.93%. Local is closer on
+   10/12 vs either ungated arm, but has only two distinct problems.
+   Attach `cx2.stride → cx2.spill` after the phase calculation
+   (`5f3004ab67b:tools/graph_core.py:split_starts_k,split_phases`),
+   test the 512-byte boundary and coalescing exception, and do not use
+   a projected-zero clamp to claim recovery. `peer-rows.csv:323-338`.
+2. **Do not scale serial conversion time by an iteration-count ratio.**
+   `m46b2966ba5`: T=1, I=64, g=65, G=8. Proposed base path one step,
+   SK eight plus fixup. Both peer arms +766.67%, local −34.80%, observed
+   +4.21% with a **36.63 pp guard** (weak direction, large magnitude
+   discrepancy). Verify actual nonempty splits and isolate conversion
+   before applying the path ratio. `mff6e741a69`: peer +101.56%, local
+   −31.86%, measured +33.58%; the separate MBSK diagnostic gives +23.10%.
+   See `graph/measurements.csv:448,455`, `peer-rows.csv:55,59`,
+   `dispatch.csv:15,19`, `5f3004ab67b:tools/graph_core.py:1849-1854,1880-1924`.
+3. **Test competing lane and fabric floors for g=1 only, not a universal
+   replacement.** On 40 such stream rows .039904 local vs .054914 peer
+   structure and .054062 zero; on 21 g>1 rows local .455195, peer
+   structure .309973, anchored .155293, zero .097127. S/Q has only
+   four rows; the peer zero medians here beat our drain point estimate
+   (`peer-scores.csv:107-120,142-148`). No stealing enable.
+4. **Counterexamples to our approach.** On the 118 common indexed
+   memory-band removal rows, peer .041760 vs local .070379. On
+   `mecd4101804` both substantially miss +114.82% (local +1.71%, peer
+   +16.33%). `m1d241414f8` column −22.11%: peer −13.90% vs local
+   −5.81%. Do not replace peer camping globally with the signed
+   projection. `peer-scores.csv:93-99`, `peer-rows.csv:119,210`.
+
+Proposals: `graph/edits/codex-graph-2-transfer.json`, `-split.json`,
+`-overlap.json`, `-dispatch.json`; tests in `tools/test_codex_graph2.py`.
+These are graph-research changes, **not** a product fix or tuned patch
+series. No third-party PR, tracker post, kernel replacement or retune.
