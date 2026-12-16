@@ -1,6 +1,6 @@
 # STATUS: graph-core
 
-Phase: WRITEUP
+Phase: DONE
 
 ## Done
 - The graph is built and committed:
@@ -103,6 +103,12 @@ Reading:
 ## Blockers
 - None. No GPU is used; this session ingests other sessions' measurements read-only.
 
+## Finalize-history
+- `bash orchestration/finalize-history.sh graph-core` (no --fix), run at 2026-12-16T10:58 on
+  the tip before this STATUS commit:
+  `pt/graph-core tip=854725f7d02 contains_old_base=no host_hits_in_history=0`
+- The branch is based on origin/polymorphic-tensile 0b9ed7ad655 (an ancestor of HEAD).
+
 ## ORCHESTRATOR.md acknowledgements
 - 06:29 patterns, lookup, handoff inventory, held-out proposals: done (notes sections 7.4, 9).
 - 06:33 historical baselines: legacy-labelled (notes section 7).
@@ -182,11 +188,11 @@ Reading:
   gates rest on fewer than five problems; the claim is qualified (notes section 7.6).
 
 ## Last-updated
-2026-12-16T10:56:56-08:00
+2026-12-16T10:58:25-08:00
 
 Summary:
-- Phase WRITEUP: the graph, algebra (62 self-tests), 1026 pinned measurements, 10 patterns and the held-out eval are committed; base merged at 0b9ed7ad655.
-- Held-out LOCO: rho 0.549 structure / 0.552 anchored pooled. Magnitude loses to zero pooled (0.0309 anchored vs 0.0257); it wins in 4 families (cap, column, option B, K-ring).
-- One cause is identification: the su_removal fold prices camping with its priors (kappa_camp 1.0 vs 0.321). The gated edge-regime arm abstains on 757/893 rows (0.025800 vs 0.025656; rho 0.241); where out-of-family support exists (20 problems) the ordinary graph beats zero.
-- Success is rank proximity only: all 21 strict column actions are controls; no Stream-K enable or E1/COL increment is priced within one floor.
-- P3 (frozen, trusted digests enforced): anchored rho 0.641, |log| 0.101 vs zero 0.106; S/Q loses to zero.
+- Phase DONE: the graph (80 nodes, 208 edges), edit algebra (62 self-tests), 1026 pinned measurements, 10 patterns and the held-out eval are committed on origin/polymorphic-tensile 0b9ed7ad655; finalize-history clean.
+- Held-out ranking: LOCO rho 0.549 structure / 0.552 anchored pooled (LOSO 0.47-0.61); success is rank proximity only (all 21 strict column actions are controls).
+- Held-out magnitude loses to zero pooled (0.0309 anchored vs 0.0257); wins in 4 families and on the 20 problems with out-of-family support (0.0452 vs 0.0775).
+- One cause is identification (su_removal prices camping with priors). The post-hoc edge-regime gate does not fix it: it abstains on 757/893 rows.
+- P3 (frozen, trusted digests): anchored rho 0.641, |log| 0.101 vs zero 0.106. gfx1260 needs the disjoint identification set in notes section 11, step 5 (GPU).
