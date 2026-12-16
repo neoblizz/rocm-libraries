@@ -205,6 +205,9 @@ def edited_state(state, variant):
                      "AssignedProblemIndependentDerivedParameters"):
             s.pop(k, None)
     s.update(fe.VARIANTS[variant])
+    # The edited kernel is a different solution: it must not carry the
+    # incumbent's SolutionUID (create-library rejects duplicate UIDs per arch).
+    s.pop("SolutionUID", None)
     s["AssignedDerivedParameters"] = False
     s["AssignedProblemIndependentDerivedParameters"] = False
     return s
@@ -223,6 +226,18 @@ def cmd_mklogic(args):
     outdir.mkdir(parents=True, exist_ok=True)
     manifest = []
     variants = args.variant or ["sk3"]
+    # Two groups can ship a logic file with the same base name (Equality vs
+    # GridBased, gfx950 vs gfx950_id75a3); one scoped file per (group, file)
+    # or the later one silently overwrites the earlier one.
+    nbase = defaultdict(int)
+    for (_, _, fname) in by_file:
+        nbase[fname] += 1
+
+    def out_name(group, fname):
+        if nbase[fname] > 1:
+            return f"PTFE_{group.replace('/', '_')}_{fname}"
+        return f"PTFE_{fname}"
+
     for (arch, group, fname), rs in sorted(by_file.items()):
         src = Path(fe.LOGIC_ROOT) / arch / group / fname
         with open(src) as fh:
@@ -254,14 +269,14 @@ def cmd_mklogic(args):
                 sz = sizes_of.get((key, idx), list(key))
                 exact.append([list(sz), [inc_new, 1.0]])
                 manifest.append({"cell": r["cell"], "arch": arch, "group": group,
-                                 "src_file": fname, "out_file": f"PTFE_{fname}",
+                                 "src_file": fname, "out_file": out_name(group, fname),
                                  "src_solution": idx, "inc_index_in_file": inc_new,
                                  **{f"{v}_index_in_file": var_new[v] for v in variants},
                                  "size": " ".join(map(str, sz))})
         out = {k: v for k, v in data.items() if k not in ("Solutions", "ExactLogic")}
         out["Solutions"] = new_sols
         out["ExactLogic"] = exact
-        dst = outdir / f"PTFE_{fname}"
+        dst = outdir / out_name(group, fname)
         with open(dst, "w") as fh:
             yaml.dump(out, fh, Dumper=dumper, default_flow_style=None, sort_keys=False,
                       width=1 << 20)
@@ -277,6 +292,24 @@ def cmd_mklogic(args):
 # ---------------------------------------------------------------------------
 # gate
 # ---------------------------------------------------------------------------
+
+def _assemble(asm, arch):
+    """'' if the assembly assembles for `arch`, else the first assembler error."""
+    import subprocess
+    import tempfile
+    cxx = "/opt/rocm/bin/amdclang++"
+    with tempfile.TemporaryDirectory() as td:
+        src, obj = Path(td) / "k.s", Path(td) / "k.o"
+        src.write_text(asm)
+        p = subprocess.run([cxx, "-x", "assembler", "--target=amdgcn-amd-amdhsa",
+                            "-mcode-object-version=4", "-c", f"-mcpu={arch}",
+                            "-mwavefrontsize64", str(src), "-o", str(obj)],
+                           capture_output=True, text=True)
+        if p.returncode != 0:
+            errs = [l for l in p.stderr.splitlines() if "error" in l]
+            return " | ".join(errs[:2]) or p.stderr[:200]
+    return ""
+
 
 def cmd_gate(args):
     fe._setup_generator_paths()
@@ -311,6 +344,11 @@ def cmd_gate(args):
                                 f"WA={sol.get('WorkAssignment')} GSU={sol.get('GlobalSplitU')}")
             elif not asm.strip():
                 row.update(status="empty", note="empty assembly (e.g. SGPR overflow)")
+            elif (aerr := _assemble(asm, arch)):
+                # Fourth failure mode (phase 2): text is emitted, Valid=True, but
+                # the assembler rejects it (e.g. a dangling s[sgprGSU] after the
+                # edit forced GSU=0). Only assembling catches it.
+                row.update(status="asm-error", note=aerr[:200])
             else:
                 c = fe.kernel_cost(asm)
                 row.update(status="ok", note="", resolved_tps=sol.get("TileProcessingStrategy"),
@@ -345,79 +383,98 @@ def _gmean(xs):
 
 
 def cmd_analyze(args):
+    """Per cell and per edited arm: measured delta vs the frozen prediction.
+
+    Measured delta = mean(edit us) / mean(incumbent us) - 1 over all ABBA calls
+    (and the same on min_us). The noise floor of a cell is the larger of
+    --min-floor and the max |A/A| between the incumbent's two calls inside each
+    block. Inert (S0) cells pass iff |delta| <= floor. Others are judged against
+    [delta_best - floor, delta_worst + floor]. Guard: enable only when the edit is
+    faster than the floor on BOTH mean_us and min_us.
+    """
     with open(args.frozen, newline="") as fh:
         frozen = {int(r["cell"]): r for r in csv.DictReader(fh)}
     with open(args.timing, newline="") as fh:
         timing = list(csv.DictReader(fh))
-    # timing rows: cell, arm (inc|sk3|...), block, order, us, (grid, kernel, ...)
+    meta = {}
+    if args.meta:
+        with open(args.meta, newline="") as fh:
+            meta = {int(r["cell"]): r for r in csv.DictReader(fh)}
     t = defaultdict(lambda: defaultdict(list))
-    meta = defaultdict(dict)
     for r in timing:
         try:
             us = float(r["us"])
         except (TypeError, ValueError):
             continue
         t[int(r["cell"])][r["arm"]].append((int(r["block"]), us))
-        for k in ("grid_inc", "grid_sk3", "kernel_inc", "kernel_sk3", "validated",
-                  "sk_ran"):
-            if r.get(k):
-                meta[int(r["cell"])][k] = r[k]
     out = []
+    keep_meta = ("status", "inc_kernel", "sk3_kernel", "sk3_final", "sk3_selected",
+                 "sk3_tiles", "sk3_skTiles", "sk3_partials", "sk3_dpOnly",
+                 "sk3_changedBy", "sk3_effective", "sk5_ws_final", "sk5_ws_effective",
+                 "sk5_ws_dpOnly", "sk5_ws_partials", "inc_norm_error",
+                 "sk3_norm_error", "sk5_ws_norm_error", "iters")
     for cell, fr in sorted(frozen.items()):
         src = cell if not fr.get("duplicate_of") else int(fr["duplicate_of"])
-        arms = t.get(src)
-        row = {k: fr[k] for k in ("cell", "group", "file", "M", "N", "B", "K", "solution",
-                                  "role", "stratum", "p1_stratum", "tiles", "iters",
-                                  "gsu_eff", "sk_grid", "reduction", "delta_best",
-                                  "delta_worst", "predicted_delta", "confidence")}
-        row["duplicate_of"] = fr.get("duplicate_of", "")
-        row.update(meta.get(src, {}))
-        if not arms or "inc" not in arms or "sk3" not in arms:
-            row["verdict"] = meta.get(src, {}).get("status", "not measured")
-            out.append(row)
+        arms = t.get(src, {})
+        base = {k: fr[k] for k in ("cell", "group", "file", "M", "N", "B", "K",
+                                   "solution", "role", "stratum", "p1_stratum",
+                                   "tiles", "iters", "gsu_eff", "sk_grid",
+                                   "reduction", "delta_best", "delta_worst",
+                                   "predicted_delta", "confidence")}
+        base["duplicate_of"] = fr.get("duplicate_of", "")
+        mm = meta.get(src, {})
+        for k in keep_meta:
+            if mm.get(k, "") != "":
+                base[k] = mm[k]
+        edits = [a for a in arms if a != "inc"]
+        if "inc" not in arms or not edits:
+            base["verdict"] = mm.get("status", "not measured")
+            out.append(base)
             continue
-        inc = [u for _b, u in sorted(arms["inc"])]
-        sk = [u for _b, u in sorted(arms["sk3"])]
-        # Per-block ratio (ABBA blocks): the pairing removes slow drift.
         by_b_inc = defaultdict(list)
-        by_b_sk = defaultdict(list)
         for b, u in arms["inc"]:
             by_b_inc[b].append(u)
-        for b, u in arms["sk3"]:
-            by_b_sk[b].append(u)
-        ratios = [st.mean(by_b_sk[b]) / st.mean(by_b_inc[b]) - 1.0
-                  for b in sorted(by_b_inc) if b in by_b_sk]
-        # A/A noise: the incumbent's two halves of each ABBA block.
-        aa = []
-        for b in sorted(by_b_inc):
-            v = by_b_inc[b]
-            if len(v) >= 2:
-                aa.append(v[1] / v[0] - 1.0)
-        mean_d = st.mean(sk) / st.mean(inc) - 1.0
-        min_d = min(sk) / min(inc) - 1.0
-        noise = (st.pstdev(aa) if len(aa) >= 2 else float("nan"))
+        aa = [v[1] / v[0] - 1.0 for _b, v in sorted(by_b_inc.items()) if len(v) >= 2]
         noise_abs = max(abs(x) for x in aa) if aa else float("nan")
-        floor = max(args.min_floor, noise_abs if not math.isnan(noise_abs) else 0.0)
-        lo, hi = float(fr["delta_best"] or 0), float(fr["delta_worst"] or 0)
-        if fr["stratum"].startswith("S0"):
-            ok = abs(mean_d) <= floor
-            verdict = "inert confirmed" if ok else "INERT FALSIFIED"
-        else:
-            inside = (lo - floor) <= mean_d <= (hi + floor)
-            verdict = "inside bound" if inside else ("better than bound" if mean_d < lo
-                                                     else "worse than bound")
-        guard = "enable" if (mean_d < -floor and min_d < -floor) else "keep incumbent"
-        row.update(inc_mean_us=round(st.mean(inc), 3), inc_min_us=round(min(inc), 3),
-                   sk3_mean_us=round(st.mean(sk), 3), sk3_min_us=round(min(sk), 3),
-                   n_inc=len(inc), n_sk3=len(sk),
-                   meas_delta_mean=round(mean_d, 4), meas_delta_min=round(min_d, 4),
-                   block_ratio_sd=round(st.pstdev(ratios), 4) if len(ratios) > 1 else "",
-                   aa_noise_sd=round(noise, 4) if not math.isnan(noise) else "",
-                   aa_noise_maxabs=round(noise_abs, 4) if not math.isnan(noise_abs) else "",
-                   floor_used=round(floor, 4),
-                   pred_error_mid=round(mean_d - float(fr["predicted_delta"] or 0), 4),
-                   verdict=verdict, guard=guard)
-        out.append(row)
+        floor = max(args.min_floor, 0.0 if math.isnan(noise_abs) else noise_abs)
+        inc = [u for _b, u in arms["inc"]]
+        for arm in sorted(edits):
+            row = dict(base, arm=arm)
+            sk = [u for _b, u in arms[arm]]
+            by_b = defaultdict(list)
+            for b, u in arms[arm]:
+                by_b[b].append(u)
+            ratios = [st.mean(by_b[b]) / st.mean(by_b_inc[b]) - 1.0
+                      for b in sorted(by_b_inc) if b in by_b]
+            mean_d = st.mean(sk) / st.mean(inc) - 1.0
+            min_d = min(sk) / min(inc) - 1.0
+            lo, hi = float(fr["delta_best"] or 0), float(fr["delta_worst"] or 0)
+            ran = mm.get(f"{arm}_final", "")
+            fell_back = (mm.get(f"{arm}_dpOnly", "").startswith("y")
+                         or (ran != "" and mm.get(f"{arm}_tiles", "") != ""
+                             and ran == mm.get(f"{arm}_tiles")
+                             and not fr["stratum"].startswith("S0")))
+            if fr["stratum"].startswith("S0"):
+                verdict = ("inert confirmed" if abs(mean_d) <= floor
+                           else "INERT FALSIFIED")
+            elif (lo - floor) <= mean_d <= (hi + floor):
+                verdict = "inside bound"
+            else:
+                verdict = "better than bound" if mean_d < lo else "worse than bound"
+            if fell_back:
+                verdict += " (edit fell back to whole tiles)"
+            guard = ("enable" if (mean_d < -floor and min_d < -floor)
+                     else "keep incumbent")
+            row.update(inc_mean_us=round(st.mean(inc), 3), inc_min_us=round(min(inc), 3),
+                       edit_mean_us=round(st.mean(sk), 3), edit_min_us=round(min(sk), 3),
+                       n_inc=len(inc), n_edit=len(sk),
+                       meas_delta_mean=round(mean_d, 4), meas_delta_min=round(min_d, 4),
+                       block_ratio_sd=round(st.pstdev(ratios), 4) if len(ratios) > 1 else "",
+                       aa_noise_maxabs=round(noise_abs, 4) if not math.isnan(noise_abs) else "",
+                       floor_used=round(floor, 4),
+                       pred_error_mid=round(mean_d - float(fr["predicted_delta"] or 0), 4),
+                       verdict=verdict, guard=guard)
+            out.append(row)
     cols = []
     for r in out:
         for k in r:
@@ -427,31 +484,72 @@ def cmd_analyze(args):
         w = csv.DictWriter(fh, fieldnames=cols)
         w.writeheader()
         w.writerows(out)
-    # Summary to stdout
     meas = [r for r in out if "meas_delta_mean" in r]
-    print(f"cells: {len(out)}, measured: {len(meas)}")
+    print(f"cells: {len(frozen)}, measured rows: {len(meas)}")
     by = defaultdict(list)
     for r in meas:
-        by[r["stratum"][:4].strip()].append(r)
-    print("| stratum | cells | measured gmean ratio (mean_us) | median meas delta | "
+        by[(r["stratum"].split()[0], r["arm"])].append(r)
+    print("| stratum | arm | cells | gmean edit/inc (mean_us) | median measured | "
           "median predicted mid | verdicts | guard enables |")
-    print("|---|---:|---:|---:|---:|---|---:|")
-    for s, rs in sorted(by.items()):
+    print("|---|---|---:|---:|---:|---:|---|---:|")
+    for (s_, arm), rs in sorted(by.items()):
         gm = _gmean([1 + r["meas_delta_mean"] for r in rs]) - 1
         vd = defaultdict(int)
         for r in rs:
             vd[r["verdict"]] += 1
-        print(f"| {s} | {len(rs)} | {gm:+.2%} | "
+        print(f"| {s_} | {arm} | {len(rs)} | {gm:+.2%} | "
               f"{st.median(r['meas_delta_mean'] for r in rs):+.2%} | "
               f"{st.median(float(r['predicted_delta'] or 0) for r in rs):+.2%} | "
               f"{dict(vd)} | {sum(r['guard'] == 'enable' for r in rs)} |")
     print(f"wrote {args.out}")
     return 0
-
-
 # ---------------------------------------------------------------------------
 # prune -- drop gate failures from the scoped logic before the build
 # ---------------------------------------------------------------------------
+
+def _cur(r, v):
+    """Manifest column holding arm v's CURRENT index in the scoped YAML."""
+    return f"{v}_built_index" if f"{v}_built_index" in r else f"{v}_index_in_file"
+
+
+def _mark_inert_edits(d, gate):
+    """Third silent failure mode (found in phase 2): on a HANDWRITTEN custom-kernel
+    incumbent the policy keys resolve to StreamK in the solution state, but the
+    emitted kernel is the incumbent's own code (same name, same assembly): the
+    edit exists only as metadata, while the host would launch it as Stream-K.
+    Such an edit must never reach the build or the measured set."""
+    with open(d / "manifest.csv", newline="") as fh:
+        rows = list(csv.DictReader(fh))
+    for r in rows:
+        gi = gate.get((r["out_file"], int(r[_cur(r, "inc")])), {})
+        for v in ("sk3", "sk5_ws"):
+            k = _cur(r, v)
+            if r.get(k, "") == "":
+                continue
+            gv = gate.get((r["out_file"], int(r[k])), {})
+            # Name alone is not enough: a generated kernel's cached
+            # CustomKernel.name can be stale in the state. Identical name AND
+            # identical assembly size AND SGPR count is the handwritten case.
+            if (gv.get("status") == "ok" and gi.get("kernel")
+                    and gv.get("kernel") == gi.get("kernel")
+                    and gv.get("asm_lines") == gi.get("asm_lines")
+                    and gv.get("sgpr") == gi.get("sgpr")):
+                gv["status"] = "edit-inert"
+                gv["note"] = ("edited kernel has the incumbent's name "
+                              f"({gi['kernel'][:60]}) and {gv.get('asm_lines')} vs "
+                              f"{gi.get('asm_lines')} asm lines: handwritten custom "
+                              "kernel, the policy edit is metadata only")
+
+
+def _strip_edit_uids(f, data):
+    n = 0
+    for sol in data["Solutions"]:
+        if (sol.get("TileProcessingStrategy") == "StreamK"
+                and sol.get("AssignedDerivedParameters") is False and "SolutionUID" in sol):
+            sol.pop("SolutionUID")
+            n += 1
+    return n
+
 
 def cmd_prune(args):
     """Remove every solution that failed `gate` from the PTFE YAMLs, in place.
@@ -469,6 +567,7 @@ def cmd_prune(args):
     with open(args.gate, newline="") as fh:
         gate = {(r["file"], int(r["index_in_file"])): r for r in csv.DictReader(fh)}
     renum = {}
+    _mark_inert_edits(d, gate)
     for f in sorted(d.glob("PTFE_*.yaml")):
         with open(f) as fh:
             data = yaml.load(fh, Loader=loader)
@@ -479,6 +578,10 @@ def cmd_prune(args):
         # the survivors are renumbered contiguously and the table remapped.
         remap = {int(s["SolutionIndex"]): n for n, s in enumerate(keep)}
         renum[f.name] = remap
+        if _strip_edit_uids(f, data) and not dropped:
+            with open(f, "w") as fh:
+                yaml.dump(data, fh, Dumper=dumper, default_flow_style=None,
+                          sort_keys=False, width=1 << 20)
         if dropped:
             for n, s in enumerate(keep):
                 s["SolutionIndex"] = n
@@ -494,16 +597,19 @@ def cmd_prune(args):
         rows = list(csv.DictReader(fh))
     for r in rows:
         for v in ("sk3", "sk5_ws"):
-            k = f"{v}_index_in_file"
+            k = _cur(r, v)
             if k in r and r[k] != "":
                 g = gate.get((r["out_file"], int(r[k])), {})
-                r[f"gate_{v}"] = g.get("status", "missing")
-                r[f"gate_{v}_note"] = (g.get("note") or "")[:200]
-        g = gate.get((r["out_file"], int(r["inc_index_in_file"])), {})
+                if r.get(f"gate_{v}", "ok") == "ok":   # keep an earlier failure
+                    r[f"gate_{v}"] = g.get("status", "missing")
+                    r[f"gate_{v}_note"] = (g.get("note") or "")[:200]
+        g = gate.get((r["out_file"], int(r[_cur(r, "inc")])), {})
         r["gate_inc"] = g.get("status", "missing")
         rm = renum.get(r["out_file"], {})
-        for k in [k for k in r if k.endswith("_index_in_file") and r[k] != ""]:
-            r[k.replace("_index_in_file", "_built_index")] = rm.get(int(r[k]), "")
+        for v in ("inc", "sk3", "sk5_ws"):
+            k = _cur(r, v)
+            if r.get(k, "") != "":
+                r[f"{v}_built_index"] = rm.get(int(r[k]), "")
     cols = []
     for r in rows:
         for k in r:
@@ -528,6 +634,13 @@ def _int(v):
         return None
 
 
+def _trans(r, ab):
+    """N / T / C (conjugate transpose: the ZB 'AlikC' problem types)."""
+    if r[f"pt_Transpose{ab}"] != "True":
+        return "N"
+    return "C" if r.get(f"pt_ComplexConjugate{ab}") == "True" else "T"
+
+
 def bench_args(r):
     """hipblaslt-bench arguments for one frozen cell, or (None, reason)."""
     fname = r["file"]
@@ -538,6 +651,12 @@ def bench_args(r):
     dt = _int(r["pt_DataType"])
     da = _int(r["pt_DataTypeA"]) if r["pt_DataTypeA"] != "" else dt
     db = _int(r["pt_DataTypeB"]) if r["pt_DataTypeB"] != "" else dt
+    # A/B stored in a different type than the MFMA input type (e.g. f16 x
+    # f8_fnuz converted to f16): the bench must name the compute input type or
+    # the problem type does not match the library's.
+    cin = None
+    if dt in DTYPE_NAME and dt not in DTYPE_MIXED and (da != dt or db != dt):
+        cin = DTYPE_NAME[dt]
     if da in DTYPE_MIXED:
         da, db = DTYPE_MIXED[da]
     dd = _int(r["pt_DestDataType"])
@@ -548,25 +667,49 @@ def bench_args(r):
     if _int(r.get("pt_F32XdlMathOp")) == 10:
         comp = "xf32_r"
     a = ["-m", r["M"], "-n", r["N"], "-k", r["K"], "--batch_count", r["B"],
-         "--transA", "T" if r["pt_TransposeA"] == "True" else "N",
-         "--transB", "T" if r["pt_TransposeB"] == "True" else "N",
+         "--transA", _trans(r, "A"), "--transB", _trans(r, "B"),
          "--a_type", DTYPE_NAME[da], "--b_type", DTYPE_NAME[db],
          "--c_type", DTYPE_NAME[dd], "--d_type", DTYPE_NAME[dd],
          "--compute_type", comp]
+    if cin:
+        a += ["--compute_input_typeA", cin, "--compute_input_typeB", cin]
     if "_MXA" in fname:
         a += ["--scaleA", "3", "--scaleB", "3"]
     return a, ""
 
 
 def cmd_benchargs(args):
+    """One line per cell: cell|bench args|skip reason|expected incumbent name|MT token.
+
+    With --logic-dir the incumbent's shipped SolutionNameMin is read from the
+    scoped YAML so fe2_run.py can pick THIS cell's incumbent among the several
+    a problem type lists; cells whose sk3 edit failed the gate are skipped.
+    """
+    import yaml
     with open(args.frozen, newline="") as fh:
         rows = list(csv.DictReader(fh))
+    man, names = {}, {}
+    if args.logic_dir:
+        d = Path(args.logic_dir)
+        with open(d / "manifest.csv", newline="") as fh:
+            man = {r["cell"]: r for r in csv.DictReader(fh)}
+        loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+        for f in d.glob("PTFE_*.yaml"):
+            data = yaml.load(open(f), Loader=loader)
+            for sol in data["Solutions"]:
+                names[(f.name, int(sol["SolutionIndex"]))] = sol.get("SolutionNameMin", "")
     with open(args.out, "w") as fh:
         for r in rows:
             if r.get("duplicate_of"):
                 continue
             a, why = bench_args(r)
-            fh.write(f"{r['cell']}|{' '.join(a) if a else ''}|{why}\n")
+            mr = man.get(r["cell"], {})
+            if a and mr and mr.get("gate_sk3") != "ok":
+                a, why = None, f"edit failed CPU gate: {mr.get('gate_sk3')} {mr.get('gate_sk3_note','')[:120]}"
+            exp = (names.get((mr.get("out_file"), int(mr["inc_built_index"])), "")
+                   if mr.get("inc_built_index", "") != "" else "")
+            mt = f"MT{r['mt0']}x{r['mt1']}x{r['depthu']}"
+            fh.write(f"{r['cell']}|{' '.join(a) if a else ''}|{why}|{exp}|{mt}\n")
     print(f"wrote {args.out}")
     return 0
 
@@ -600,11 +743,13 @@ def main():
     pr.set_defaults(fn=cmd_prune)
     b = sub.add_parser("benchargs")
     b.add_argument("--frozen", required=True)
+    b.add_argument("--logic-dir")
     b.add_argument("--out", required=True)
     b.set_defaults(fn=cmd_benchargs)
     a = sub.add_parser("analyze")
     a.add_argument("--frozen", required=True)
     a.add_argument("--timing", required=True)
+    a.add_argument("--meta")
     a.add_argument("--min-floor", type=float, default=0.01)
     a.add_argument("--out", required=True)
     a.set_defaults(fn=cmd_analyze)

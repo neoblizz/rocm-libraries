@@ -33,8 +33,9 @@ import sys
 import time
 from pathlib import Path
 
-POLICY_TOKENS = re.compile(r"^(GSU\d+|GSUAMB|GSUASB|GSUAMBSK|GSUAMBSKC|TPSSK|TPS\w+|WASG|WAH|"
-                           r"WAD\w*|WQS\d|PXCCM\d+|SKFTR\d+|SKXCCM\d+|SK\d+|PL\w*)$")
+POLICY_TOKENS = re.compile(r"^(GSU\d+|GSUn\d+|GSUAMB|GSUASB|GSUAMBSK|GSUAMBSKC|GSUC\d+|"
+                           r"GSUWGMRR\d+|TPS\w+|WASG|WAH|WAD\w*|WQS\d|PXCCM\d+|"
+                           r"SKFTR\d+|SKXCCM\d+)$")
 
 
 def run(cmd, env=None, timeout=900):
@@ -51,7 +52,7 @@ def parse_kernels(out):
         m = re.search(r"[Ss]olution [Ii]ndex:?\s*(-?\d+)", line)
         if m:
             idx = int(m.group(1))
-        m = re.search(r"[Kk]ernel [Nn]ame:?\s*(\S+)", line)
+        m = re.search(r"--Solution name:?\s*(\S+)", line)
         if m and idx is not None:
             res.append((idx, m.group(1)))
             idx = None
@@ -114,6 +115,8 @@ def main():
     ap.add_argument("--target-ms", type=float, default=60.0)
     ap.add_argument("--max-validate", type=float, default=4e11)
     ap.add_argument("--only", default="")
+    ap.add_argument("--no-time", action="store_true",
+                    help="discover, summarize and validate only (no timing blocks)")
     ap.add_argument("--common", default="--rotating 512 --workspace 134217728",
                     help="extra hipblaslt-bench args for every call")
     a = ap.parse_args()
@@ -127,7 +130,10 @@ def main():
         tw.writerow(["cell", "arm", "block", "pos", "us", "iters"])
     meta_rows = []
     for line in open(a.cells):
-        cell, args, why = line.rstrip("\n").split("|", 2)
+        parts = line.rstrip("\n").split("|")
+        cell, args, why = parts[0], parts[1], parts[2]
+        expected = parts[3] if len(parts) > 3 else ""
+        mt_tok = parts[4] if len(parts) > 4 else ""
         cell = int(cell)
         if only and cell not in only:
             continue
@@ -138,35 +144,50 @@ def main():
             continue
         pargs = args.split()
         log = open(out / "logs" / f"cell{cell}.log", "w")
-        # 1. discover
+        # 1. discover. `--algo_method all` lists only the data-parallel
+        # solutions of the problem type; the scoped YAML places each edit right
+        # after its incumbent, so the edits are probed at inc+1 (sk3) and inc+2
+        # (sk5_ws) by index and accepted only if their name differs from the
+        # incumbent's by policy/GSU tokens alone and contains the edit's tokens.
         rc, so, se, _ = run([a.bench, *pargs, *common, "--algo_method", "all",
-                             "--print_kernel_info", "1", "-i", "1", "-j", "0"])
+                             "--print_kernel_info", "-i", "1", "-j", "0"])
         log.write(f"## discover rc={rc}\n{so}\n{se}\n")
-        ks = parse_kernels(so)
-        inc = [(i, k) for i, k in ks if "TPSSK" not in k]
-        sk = [(i, k) for i, k in ks if "TPSSK" in k and "WASG" in k]
-        pair = None
-        for ii, ik in inc:
-            it = set(ik.split("_"))
-            for si, sk_ in sk:
-                st_ = set(sk_.split("_"))
-                diff = it ^ st_
-                if diff and all(POLICY_TOKENS.match(t) for t in diff):
-                    pair = (ii, ik, si, sk_, " ".join(sorted(diff)))
-                    break
-            if pair:
-                break
+        ks = list(dict(parse_kernels(so)).items())
         m["n_solutions_listed"] = len(ks)
-        if not pair:
-            m["status"] = f"not run: incumbent/edit pair not found among {len(ks)} listed solutions"
+        want = set(expected.split("_")) if expected else set()
+        cands = [(i, k) for i, k in ks if mt_tok and f"_{mt_tok}_" in f"_{k}_"]
+        cands.sort(key=lambda ik: -len(want & set(ik[1].split("_"))))
+        arms = None
+        for ii, ik in cands:
+            found = {}
+            for arm, off, need in (("sk3", 1, ("TPSSK", "WASG")),
+                                   ("sk5_ws", 2, ("TPSSK", "WAH", "WQS1"))):
+                rc2, so2, se2, _ = run([a.bench, *pargs, *common, "--algo_method", "index",
+                                        "--solution_index", str(ii + off),
+                                        "--print_kernel_info", "-i", "1", "-j", "0"])
+                kk = parse_kernels(so2)
+                if rc2 != 0 or not kk:
+                    continue
+                sk_ = kk[0][1]
+                diff = set(ik.split("_")) ^ set(sk_.split("_"))
+                if (diff and all(POLICY_TOKENS.match(t) for t in diff)
+                        and all(t in sk_.split("_") for t in need)):
+                    found[arm] = (ii + off, sk_, " ".join(sorted(diff)))
+            if "sk3" in found:
+                arms = {"inc": ii}
+                m.update(inc_index=ii, inc_kernel=ik)
+                for arm, (si, sk_, diff) in found.items():
+                    arms[arm] = si
+                    m.update({f"{arm}_index": si, f"{arm}_kernel": sk_,
+                              f"{arm}_name_diff": diff})
+                break
+        if not arms:
+            m["status"] = (f"not run: incumbent/edit pair not found among {len(ks)} "
+                           f"listed solutions ({len(cands)} with {mt_tok})")
             log.close()
             print(cell, m["status"], flush=True)
             continue
-        ii, ik, si, sk_, diff = pair
-        m.update(inc_index=ii, sk3_index=si, inc_kernel=ik, sk3_kernel=sk_, name_diff=diff)
-        # several incumbents of one problem type can match; keep the cell's own
-        # geometry: the incumbent listed must carry the cell's MT token.
-        arms = {"inc": ii, "sk3": si}
+        ii = arms["inc"]
         # 2. did Stream-K run?
         for arm, idx in arms.items():
             env = dict(os.environ, TENSILE_DB="0x200000")
@@ -187,9 +208,14 @@ def main():
                 continue
             rc, so, se, _ = run([a.bench, *pargs, *common, "--algo_method", "index",
                                  "--solution_index", str(idx), "-i", "1", "-j", "0",
-                                 "-v", "1"], timeout=3600)
+                                 "-v"], timeout=3600)
             log.write(f"## validate {arm} rc={rc}\n{so}\n{se}\n")
             m[f"{arm}_norm_error"] = parse_norm(so) if rc == 0 else f"rc={rc}"
+        if a.no_time:
+            m["status"] = "validated"
+            log.close()
+            print(cell, m["status"], m.get("inc_norm_error"), m.get("sk3_norm_error"), flush=True)
+            continue
         # 4. time: size iters from a probe
         rc, so, se, _ = run([a.bench, *pargs, *common, "--algo_method", "index",
                              "--solution_index", str(ii), "-i", "20", "-j", "5"])
@@ -203,7 +229,11 @@ def main():
         iters = int(max(10, min(2000, a.target_ms * 1000.0 / max(us[0], 1e-3))))
         m["iters"] = iters
         for b in range(a.repeats):
-            order = ["inc", "sk3", "sk3", "inc"] if b % 2 == 0 else ["sk3", "inc", "inc", "sk3"]
+            names = list(arms)
+            if b % 2 == 0:
+                order = names + names[::-1]            # A B (C) (C) B A
+            else:
+                order = names[1:] + ["inc", "inc"] + names[1:][::-1]
             for pos, arm in enumerate(order):
                 rc, so, se, _ = run([a.bench, *pargs, *common, "--algo_method", "index",
                                      "--solution_index", str(arms[arm]), "-i", str(iters),
