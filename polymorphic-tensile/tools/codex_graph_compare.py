@@ -71,7 +71,7 @@ def load_peer(directory, revision):
     check(revision in (FIRST, EVALUATION, '59a75479b6f', '33466f469a0'), 'unreviewed model revision')
     tools = Path(directory) / 'tools'
     tools.mkdir()
-    for module in ('graph_core', 'graph_core_ingest', 'feature_enable'):
+    for module in ('graph_core', 'graph_core_ingest', 'feature_enable', 'streamk_corpus', 'logic_param_stats'):
         check(module not in sys.modules, 'run each peer revision in a fresh process')
         path = f'tools/{module}.py'
         (Path(directory) / path).write_text(text(revision, path))

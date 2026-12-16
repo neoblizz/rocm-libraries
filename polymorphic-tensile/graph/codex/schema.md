@@ -163,3 +163,17 @@ observed arm. `external-device.csv` uses the same forecast lines but reports
 a separate kernel-clock sensitivity; it is not extra primary evidence.
 Run `python3 tools/codex_graph_external.py --check` and then
 `python3 tools/codex_graph_external_score.py --check` from the project root.
+
+`graph/edits/codex-graph-window.json` is a comparison view of the **same**
+`cx.external.cap` path, not a new action or acquisition. Follow `base` twice
+to resolve node/edge IDs. Join `forecast_line` to the independent forecast
+and `peer_line` to the pinned peer ledger. `reference` distinguishes the
+native launch from uncapped column USO. `reuse` and `diversity` give the
+peer state for native, column and cap, in that order; each diversity pair
+is A then B. `matched_interval_pct` is only available for E1/COL. `bound`
+describes a **quotient of two ratios** (dimensionless). `probes` records
+counterexamples to closure at the named snapshot; these are not candidate
+edits. In graph-v2/2 at `33466f469a0` `CONCURRENCY_WINDOW` corresponds to the
+WGM and CU inputs to `band.cohort`, `KRing` to `KRing`; `SHARED_OPERAND_REUSE`
+is ambiguous until the peer's two definitions are consolidated. Don't merge
+the two models' edge weights. Reproduce: `python3 tools/codex_graph_window.py --check`.

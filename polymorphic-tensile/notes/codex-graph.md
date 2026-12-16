@@ -1101,3 +1101,62 @@ imply +11.037%, not +14.936%. Compose the two **predicted** paths, without
 reading a Q clock, to repair the identity. That alone does not repair the
 prices: S/Q structural median log .0834, anchored .1645, vs zero .0182
 (`core-p3-scores.csv:11`). A correct denominator is necessary, not sufficient.
+
+### Adversarial tests of graph-v2/2 at 33466f469a0 [08:14 and 08:17]
+
+`python3 tools/codex_graph_window.py --check` regenerates the diagnostics
+in `graph/edits/codex-graph-window.json:probes,bound,scores`. The loaders
+in `tools/codex_graph_compare.py:load_peer` pin the graph and ingest modules
+and the `feature_enable`, `streamk_corpus` and `logic_param_stats` dispatch
+dependencies to the reviewed commit. Replaying the peer's host-derived
+decomposition is for comparison, not a source of independent prices.
+
+* **Algebra.** The earlier USO1→USO2 example now restores SU32. Removing
+  the supplied clamps changes gate128 USO1 from +40.024% to 0, but removing
+  every `perf` edge leaves +40.024%. `tools/graph_core.py:apply_edit,predict,log_cost`
+  reads structural policies but executes compiled pricing; deleting an edge
+  in the visual overlay does not generally delete the price. The overlay
+  contains 80 entries but only 79 distinct node IDs: `graph/graph-v2.json:557,667`
+  defines `SHARED_OPERAND_REUSE` as both priced and unpriced.
+* **Unsafe fallback.** `compensate` now includes keep and apples-to-apples
+  recovery ratios. But with `handwritten=True`, gate128 USO1, `both`,
+  `available=(WORKSPACE,)` the only ranked action is refused keep. It passes
+  `requirement_ok` but fails the selection gate; return an empty admissible
+  set here. The same flaw affects atomic GSU4. `apply_edit` also accepts
+  `mod=2` as mode 1, a negative grid with zero parts, and WQS followed by
+  static Stream-K as WQS=1/WA=static. Reject incompatible requests.
+* **Trigger selection.** `candidate_compensations` enumerates proposal
+  templates without checking which duty the edit changed. On gfx942:11
+  `add_node(StreamK)` with no USO requirement ranks StripA, PanelPitchA and
+  four clamped splits, all equal to the −71.96% prior trigger. At this point
+  there are no matching queue templates. An action tied because the program
+  overwrites it is not a recovery. Apply need, eligibility and architecture
+  predicates before enumerating. Sent all three corrections to peer steering.
+
+**Matched prices.** The new peer resident-window path with its untrained
+reuse prior of zero returns zero for all nine F/A cells: ρ undefined, log
+.0131, 5/9 within the **same** N/A SD; independent .902/.0106/7 of 9
+(five noisy). For the seven changed E1/COL words, peer −.037/.0111/1 of 7
+and independent .056/.0111/1 of 7. Both lose to the specified intervention-
+level criterion. This tests the pinned priors, not any later calibration.
+
+**Second coefficient-independent failure.** On all three fp8 cells the first
+64 groups see only eight M tiles. `tools/graph_core.py:_mechanism_state`
+gives the same A/B diversity 8/8 and reuse excess 3.5 before and after the
+cap. E1/COL is stuck at 0 for **every** nonnegative reuse coefficient; the
+three matched intervals exclude it. On 10555 K8192, both 70B shapes have
+cap/column excess `F=1/9, C=31/9`, but `r=rho/rho0` is .32096 on gate/up
+and .33422 on Q. `roof_log,log_cost` multiply the baseline F/C ratio by
+
+```
+H(r,k) = ((1 + r^4 (1+kF)^4) / (1 + r^4 (1+kC)^4))^(1/4).
+```
+
+For `k ≥ 0`, the derivative of `H^4` with respect to `r^4` has the sign of
+`(1+kF)^4 − (1+kC)^4 ≤ 0`. So `H(gate)/H(Q) ≥ 1`. With other terms fixed
+at the priors, `(F/C)_gate / (F/C)_Q ≥ 1.00112414/1.00131897 = .999805`.
+The two matched process intervals require at most `.919409/.933449 = .984959`
+(`dd1c03e7ec3:data/uso_col_parity_inproc_intervals_gfx1201.csv:8,9`). Thus
+no single nonnegative reuse coefficient repairs both. This is a deterministic
+compatibility test of the two intervals, not a joint-confidence calculation
+or a theorem about a different model. No search or fit performed.
