@@ -73,7 +73,7 @@ for pair in $PAIRS; do
         TAG="${A}_${B}_${D}_${MODE}_uso${USO}_${FILL}_${LAYOUT}_${M}x${K}x${N}"
         RAW="$OUTDIR/raw/fp8_rowcol_${TAG}.txt"
         echo "[uso_fp8_rowcol] $TAG" >&2
-        "$LOCK" "$HARNESS" "$M" "$K" "$N" \
+        "$LOCK" -w 14400 "$HARNESS" "$M" "$K" "$N" \
             --mode "$MODE" --a-type "$A" --b-type "$B" --d-type "$D" \
             --layout "$LAYOUT" --uso "$USO" --fill "$FILL" \
             --all --max-solutions "$MAXSOL" \

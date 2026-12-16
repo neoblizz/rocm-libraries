@@ -63,7 +63,7 @@ for tset in $TYPE_SETS; do
       TAG="${A}_${B}_${D}_${FILL}_N${N}_uso${USO}_${LAYOUT}_${M}x${K}"
       RAW="$OUT_DIR/raw/thr_${TAG}.txt"
       echo "[threshold] $TAG" >&2
-      "$LOCK" "$HARNESS" "$M" "$K" "$N" \
+      "$LOCK" -w 14400 "$HARNESS" "$M" "$K" "$N" \
           --mode col --a-type "$A" --b-type "$B" --d-type "$D" \
           --layout "$LAYOUT" --uso "$USO" --fill "$FILL" \
           --all --max-solutions "$MAXSOL" \
