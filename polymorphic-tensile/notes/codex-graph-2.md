@@ -263,3 +263,108 @@ also drop each such group from pooled row errors in turn. Unknown or
 constant ranks are undefined, not zero. Report ±1 pp on every point,
 not just on nonzero predictions. No peer forecasts read or scores run
 at this freeze.
+
+### Retrospective score after `ec576e6a2fc` [M]
+
+Use `python3 tools/codex_graph2_score.py --check` and
+`python3 tools/test_codex_graph2.py`. The CPU replay requires the local
+historical Git object `772a96a6b38` (`tools/codex_graph_p3.py:SOURCE`).
+`tools/codex_graph2_archive.py:ledger,verify_p3,verify_ws,bind` regenerate
+the two ledgers and the exact forecasts. They check the archive's
+acquisition lines, denominators, grids, coverage, launch summaries,
+WS pins, slot order and measured means. P3's later summary adds
+`identity_binding`; all other fields agree with the original. Three
+P3 grid mismatches and two P2 mismatches are intent only; eight other
+P2 comparisons lack passing validation (`graph/codex/p3-replay.csv:scope`,
+`graph/codex/measurements.csv:scope`). None gets a price or a score.
+
+**Evidence boundary.** These are aggregate archive replays, **not**
+equivalent to today's `BIND` and launch evidence. Historical `pin` may
+be a source solution index rather than a runtime ordinal. P2 lacks
+complete UID proof. P3 has validated compiled summaries and edit UIDs
+but not both runtime UID/index pairs in the table. The 12 original WS
+contrasts have checkable pins and ordered slots (`data/codex_ws_slots.csv:2-161`,
+`data/codex_ws_pins.json:pins`, `data/codex_ws_plan.json:arms`); two
+separate witness launches per cell do **not** prove any particular steal
+occurred during timing. Earlier mapping analyses retained reduced frames,
+including heuristic `-1`, CV and null flags. Do not accept partial raw
+repeats for a new run. No historical row can authorize deployment:
+`graph/codex-2/scored.csv:release_eligible` is false throughout. Proof
+classes, failure flags and source lines stay attached, not silently
+converted into successful guards. No new uniformity claim from these rows.
+
+**Median absolute log time error**, lower is better. `ID` is the frozen
+identified graph, `prev` the earlier signed interval, `ρ` midrank Spearman
+of ID percentages. `±1` is the fraction within 1 percentage point, ID / zero.
+No fitting, family-dependent model switching, or ranking the subset of
+nonzero estimates. Source `graph/codex-2/scores.csv:10-37,166-171`;
+`tools/codex_graph2_score.py:paired,groups`.
+
+| frame / family | rows / problems | zero | prev | prior | ID | ρ | ±1 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| predecessor | 720/91 | .017027 | .016905 | .016714 | .016603 | .557 | .406/.397 |
+| split | 12/2 | .357104 | .256115 | .084058 | .044952 | .873 | .250/.000 |
+| stream | 61/34 | .065630 | .084525 | .060085 | .084919 | .299 | .164/.180 |
+| removal | 330/57 | .021674 | .019440 | .019440 | .017369 | .595 | .370/.364 |
+| column | 115/22 | .023557 | .022608 | .022501 | .022608 | .625 | .304/.296 |
+| policy | 168/42 | .004062 | .004062 | .004062 | .004030 | .536 | .655/.649 |
+| remap | 34/4 | .013818 | .016552 | .016552 | .016547 | .862 | .353/.353 |
+| separate P3 transfer | 89/21 | .073994 | — | .027394 | .041050 | .508 | .213/.213 |
+
+* **Small pooled gain, not a general solution.** 156 better / 518
+  ties / 46 worse than zero. The median gap is −.000424, with all
+  single-problem deletion gaps negative [−.001724, −.000071]. One vote
+  per problem: .019026 vs .019742 zero; the prior loses on this view
+  (.022789). These are sensitivity checks, **not** significance tests.
+  Indexed only n639: .015632 vs .016038; 81 heuristic rows as a separate
+  compatibility control: .027708 vs .027708. Indexed without explicit
+  null/CV/conflict flags n610: .015205 vs .015703. Drop policy n552:
+  .024600 vs .028604. See `scores.csv:10-13,62-81,162-165` in that directory.
+* **Removal gain depends on weighting.** Equal-problem ID ties zero at
+  .015637 for removal, improves on column (.034550 vs .049752), and
+  loses on remap (.019811 vs .013025). High remap rank is not enough.
+  The column graph produces 95 zero prices (`scores.csv:14-29`).
+* **Offer the stride cost edge, not a split decision.** Both split
+  problems improve in median magnitude, all 12 contrasts beat zero,
+  only three land within 1 pp. Interleaved split-8 on the first problem
+  is still +83.93% predicted vs +111.65% observed; the second is +77.37%
+  vs +78.07% (`scored.csv:702,707`). Even the best observed split here
+  is +10.97% vs on. All six 4-way prices are **wrong direction vs the
+  matched clamp**: predicted +3.88 to +16.40%, observed −33.58 to −13.86%.
+  The same clamp can have a projected zero price despite a large
+  observed loss (`scored.csv:697-699`). The substitution edit must price
+  **both** endpoints. See `graph/edits/codex-graph-2-split.json:contrasts`,
+  `tools/codex_graph_evidence.py:mapping_trials` for the within-repeat
+  geometric reduction, and `tools/codex_graph2_score.py:split_record` for
+  the forecast ratio and scratch. No parity, product patch or enable.
+* **Reject unconditional CDNA transfer.** On 61 historical stream rows,
+  the identified model loses even after deleting any one problem.
+  Incumbent resolved `g=1`: .039904 vs .054062; **g>1**: .455195 vs
+  .097127. P3 repeats this split (.023092 vs .074087 for g=1, .114877
+  vs .050269 for g>1). P3's aggregate gain is not a gfx942 success:
+  .107719 vs .031078 on gfx942, .028842 vs .100070 on gfx950. Twenty
+  of 21 P3 problem keys already occur in the first stream frame
+  (`scored.csv:problem` intersect by frame and family). No pooling.
+  See `scores.csv:110-125,166-183`.
+* **Do not confuse S/Q with S/A.** P3 S/Q .008900 vs .018233 zero,
+  17/22 closer. The four original S/Q slots grouped into contrasts
+  lose (.012042 vs .008673). Queue vs incumbent loses on P3 (.110265 vs
+  .105300), as does static (.153043 vs .073994). See
+  `scores.csv:126-141,184-195`; e.g. `scored.csv:710-712` records
+  Q/A −40.14%, S/A −37.83% but S/Q **+3.85%**, not a stealing win.
+
+### Next diagnostic, not a new fit [F, H]
+
+At `scored.csv:155` (gfx942, 14 tiles, 16 iterations, incumbent g=5,
+grid 28), ID says −31.86% vs measured **+33.58%**. The frozen model
+`tools/codex_graph2.py:stream_terms` charges every g>1 incumbent a
+second launch, and no edit a second launch. That is **structurally
+wrong**: non-grouped `T/src/ContractionSolution.cpp:5542-5551,7399-7403`
+exempts resolved mode 3 (single-kernel accumulation) from the GSU
+conversion and separately checks parallel reduction. Widening a common
+intercept cannot repair arbitrary sign errors. Diagnostic planned on
+the same known archive: for each arm split cost into launch count and
+nonlaunch service; take the analytic ratio endpoints at zero and infinite
+common dispatch. Count misses even allowing source noise. Test the
+conditional conversion edge separately as a **post-score** graph
+counterfactual, never changing the reported forecasts or choosing a fit.

@@ -1,0 +1,331 @@
+{
+  "schema": "polymorphic-tensile/graph-edit-record/1",
+  "id": "codex-graph-2-split",
+  "session": "codex-graph-2",
+  "overlay_of": "graph/edits/codex-graph-2-service.json",
+  "purpose": "Propose a split-stride cost edge, not a compensator or policy. Historical only.",
+  "edit_ops": [
+    {
+      "op": "remove_edge",
+      "src": "StaggerU",
+      "dst": "K_START_SPREAD"
+    },
+    {
+      "op": "rewire_edge",
+      "src": "GlobalSplitU",
+      "dst": "K_START_SPREAD"
+    },
+    {
+      "op": "add_node",
+      "node": "cx2.Replay"
+    }
+  ],
+  "nodes": [
+    "GlobalSplitU",
+    "GlobalSplitUCoalesced",
+    "K_START_SPREAD",
+    "cx2.Replay",
+    "TIME"
+  ],
+  "edges": [
+    "cx2.split",
+    "cx2.stride",
+    "cx2.spill",
+    "cx2.reduce"
+  ],
+  "regime": "gfx1201 TN f16 64x64x64 PGR2 MultipleBuffer 10613, two archive problems",
+  "graph_path": "overlay_of:graph_path.split vs keep and separately divided by graph_path.address(clamp)",
+  "units": "latency percent vs on; *_vs_clamp use USO1 GSU1 as denominator; positive slower",
+  "predicted_delta": "contrasts[].predicted_delta from graph/codex-2/identified.csv",
+  "measured_delta": "contrasts[].measured_delta from graph/codex/measurements.csv",
+  "recovery_pattern": {
+    "remove": "StaggerU",
+    "try_same_kernel": "change GSU and coalescing",
+    "price": "interleaved g*DU*element_bytes > 512: +0.54754 passes on reusable operands",
+    "cost": "one post pass; workspace per contrast; no packing",
+    "decision": "no enable: split timing improves vs zero forecast but clamp recovery sign fails"
+  },
+  "contrasts": [
+    {
+      "key": "uso_col_optb4c_ab/llama3-8b-down:128/b4",
+      "problem": [
+        "gfx1201",
+        4096,
+        128,
+        14336,
+        1
+      ],
+      "solution": 729,
+      "gsu": 4,
+      "gsuc": 0,
+      "workspace_bytes": 8388608,
+      "predicted_delta": 19.74443295,
+      "measured_delta": 12.03020548,
+      "predicted_vs_clamp": 6.92317359,
+      "measured_vs_clamp": -13.8624464,
+      "evidence": [
+        "graph/codex-2/scored.csv:694",
+        "graph/codex-2/scored.csv:696",
+        "bench/gfx1201/results/uso_col_optb4c_ab_summary_gfx1201.csv:2,5"
+      ]
+    },
+    {
+      "key": "uso_col_optb4c_ab/llama3-8b-down:128/b4c",
+      "problem": [
+        "gfx1201",
+        4096,
+        128,
+        14336,
+        1
+      ],
+      "solution": 729,
+      "gsu": 4,
+      "gsuc": 1,
+      "workspace_bytes": 8388608,
+      "predicted_delta": 16.33684663,
+      "measured_delta": 11.56208108,
+      "predicted_vs_clamp": 3.88044388,
+      "measured_vs_clamp": -14.22237693,
+      "evidence": [
+        "graph/codex-2/scored.csv:695",
+        "graph/codex-2/scored.csv:696",
+        "bench/gfx1201/results/uso_col_optb4c_ab_summary_gfx1201.csv:2,5"
+      ]
+    },
+    {
+      "key": "uso_col_optb4c_ab/qwen2.5-7b-down:128/b4",
+      "problem": [
+        "gfx1201",
+        3584,
+        128,
+        18944,
+        1
+      ],
+      "solution": 729,
+      "gsu": 4,
+      "gsuc": 0,
+      "workspace_bytes": 7340032,
+      "predicted_delta": 16.39674103,
+      "measured_delta": 12.39671946,
+      "predicted_vs_clamp": 16.39674103,
+      "measured_vs_clamp": -33.58374534,
+      "evidence": [
+        "graph/codex-2/scored.csv:697",
+        "graph/codex-2/scored.csv:699",
+        "bench/gfx1201/results/uso_col_optb4c_ab_summary_gfx1201.csv:6,8"
+      ]
+    },
+    {
+      "key": "uso_col_optb4c_ab/qwen2.5-7b-down:128/b4c",
+      "problem": [
+        "gfx1201",
+        3584,
+        128,
+        18944,
+        1
+      ],
+      "solution": 729,
+      "gsu": 4,
+      "gsuc": 1,
+      "workspace_bytes": 7340032,
+      "predicted_delta": 12.99327824,
+      "measured_delta": 13.39168565,
+      "predicted_vs_clamp": 12.99327824,
+      "measured_vs_clamp": -32.99581067,
+      "evidence": [
+        "graph/codex-2/scored.csv:698",
+        "graph/codex-2/scored.csv:699",
+        "bench/gfx1201/results/uso_col_optb4c_ab_summary_gfx1201.csv:6,8"
+      ]
+    },
+    {
+      "key": "uso_col_optb_ab/llama3-8b-down:128/b16",
+      "problem": [
+        "gfx1201",
+        4096,
+        128,
+        14336,
+        1
+      ],
+      "solution": 729,
+      "gsu": 16,
+      "gsuc": 0,
+      "workspace_bytes": 33554432,
+      "predicted_delta": 109.52594326,
+      "measured_delta": 134.25690618,
+      "predicted_vs_clamp": 87.09161044,
+      "measured_vs_clamp": 71.04053395,
+      "evidence": [
+        "graph/codex-2/scored.csv:700",
+        "graph/codex-2/scored.csv:704",
+        "bench/gfx1201/results/uso_col_optb_ab_summary_gfx1201.csv:2-3"
+      ]
+    },
+    {
+      "key": "uso_col_optb_ab/llama3-8b-down:128/b4",
+      "problem": [
+        "gfx1201",
+        4096,
+        128,
+        14336,
+        1
+      ],
+      "solution": 729,
+      "gsu": 4,
+      "gsuc": 0,
+      "workspace_bytes": 8388608,
+      "predicted_delta": 19.74443295,
+      "measured_delta": 14.80534435,
+      "predicted_vs_clamp": 6.92317359,
+      "measured_vs_clamp": -16.17592959,
+      "evidence": [
+        "graph/codex-2/scored.csv:701",
+        "graph/codex-2/scored.csv:704",
+        "bench/gfx1201/results/uso_col_optb_ab_summary_gfx1201.csv:2-3"
+      ]
+    },
+    {
+      "key": "uso_col_optb_ab/llama3-8b-down:128/b8",
+      "problem": [
+        "gfx1201",
+        4096,
+        128,
+        14336,
+        1
+      ],
+      "solution": 729,
+      "gsu": 8,
+      "gsuc": 0,
+      "workspace_bytes": 16777216,
+      "predicted_delta": 83.92747512,
+      "measured_delta": 111.65168414,
+      "predicted_vs_clamp": 64.23401794,
+      "measured_vs_clamp": 54.53553817,
+      "evidence": [
+        "graph/codex-2/scored.csv:702",
+        "graph/codex-2/scored.csv:704",
+        "bench/gfx1201/results/uso_col_optb_ab_summary_gfx1201.csv:2-3"
+      ]
+    },
+    {
+      "key": "uso_col_optb_ab/llama3-8b-down:128/b8rt",
+      "problem": [
+        "gfx1201",
+        4096,
+        128,
+        14336,
+        1
+      ],
+      "solution": 729,
+      "gsu": 8,
+      "gsuc": 0,
+      "workspace_bytes": 16777216,
+      "predicted_delta": 83.92747512,
+      "measured_delta": 111.08283727,
+      "predicted_vs_clamp": 64.23401794,
+      "measured_vs_clamp": 54.12019984,
+      "evidence": [
+        "graph/codex-2/scored.csv:703",
+        "graph/codex-2/scored.csv:704",
+        "bench/gfx1201/results/uso_col_optb_ab_summary_gfx1201.csv:2-3"
+      ]
+    },
+    {
+      "key": "uso_col_optb_ab/qwen2.5-7b-down:128/b16",
+      "problem": [
+        "gfx1201",
+        3584,
+        128,
+        18944,
+        1
+      ],
+      "solution": 729,
+      "gsu": 16,
+      "gsuc": 0,
+      "workspace_bytes": 29360128,
+      "predicted_delta": 96.28775136,
+      "measured_delta": 106.23359792,
+      "predicted_vs_clamp": 96.28775136,
+      "measured_vs_clamp": 24.92065439,
+      "evidence": [
+        "graph/codex-2/scored.csv:705",
+        "graph/codex-2/scored.csv:709",
+        "bench/gfx1201/results/uso_col_optb_ab_summary_gfx1201.csv:7-8"
+      ]
+    },
+    {
+      "key": "uso_col_optb_ab/qwen2.5-7b-down:128/b4",
+      "problem": [
+        "gfx1201",
+        3584,
+        128,
+        18944,
+        1
+      ],
+      "solution": 729,
+      "gsu": 4,
+      "gsuc": 0,
+      "workspace_bytes": 7340032,
+      "predicted_delta": 16.39674103,
+      "measured_delta": 10.9657628,
+      "predicted_vs_clamp": 16.39674103,
+      "measured_vs_clamp": -32.78536648,
+      "evidence": [
+        "graph/codex-2/scored.csv:706",
+        "graph/codex-2/scored.csv:709",
+        "bench/gfx1201/results/uso_col_optb_ab_summary_gfx1201.csv:7-8"
+      ]
+    },
+    {
+      "key": "uso_col_optb_ab/qwen2.5-7b-down:128/b8",
+      "problem": [
+        "gfx1201",
+        3584,
+        128,
+        18944,
+        1
+      ],
+      "solution": 729,
+      "gsu": 8,
+      "gsuc": 0,
+      "workspace_bytes": 14680064,
+      "predicted_delta": 77.36580937,
+      "measured_delta": 78.06621515,
+      "predicted_vs_clamp": 77.36580937,
+      "measured_vs_clamp": 7.85899265,
+      "evidence": [
+        "graph/codex-2/scored.csv:707",
+        "graph/codex-2/scored.csv:709",
+        "bench/gfx1201/results/uso_col_optb_ab_summary_gfx1201.csv:7-8"
+      ]
+    },
+    {
+      "key": "uso_col_optb_ab/qwen2.5-7b-down:128/b8rt",
+      "problem": [
+        "gfx1201",
+        3584,
+        128,
+        18944,
+        1
+      ],
+      "solution": 729,
+      "gsu": 8,
+      "gsuc": 0,
+      "workspace_bytes": 14680064,
+      "predicted_delta": 77.36580937,
+      "measured_delta": 77.91564476,
+      "predicted_vs_clamp": 77.36580937,
+      "measured_vs_clamp": 7.76778854,
+      "evidence": [
+        "graph/codex-2/scored.csv:708",
+        "graph/codex-2/scored.csv:709",
+        "bench/gfx1201/results/uso_col_optb_ab_summary_gfx1201.csv:7-8"
+      ]
+    }
+  ],
+  "evidence": [
+    "graph/codex-2/scores.csv:30-33",
+    "tools/codex_graph2.py:split_terms",
+    "tools/test_codex_graph2.py:Graph.test_incumbent_and_threshold"
+  ]
+}

@@ -1,0 +1,223 @@
+#!/usr/bin/env python3
+"""Usage: python3 tools/test_codex_graph2.py (CPU-only graph, archive and evidence checks)."""
+
+import json
+import math
+import unittest
+from copy import deepcopy
+from dataclasses import replace
+from statistics import mean
+
+from codex_graph2 import (IDENTIFY, PRIOR, Services, identify_rdna, predict, queue_path,
+                          schedule, split_terms, stream_terms)
+from codex_graph2_archive import bind, joined, verify_ws
+from codex_graph2_freeze import OUT, ROOT, check_disjoint, records, snapshot, table
+from codex_graph2_identify import admitted, bound, elasticity, estimate
+from codex_graph2_probe import read_local, read_service
+from codex_graph2_score import audit, paired, scores, split_content
+
+
+class Probes(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.gate, cls.measure, cls.remote = [(OUT / name).read_bytes()
+                                             for name in ('gate.txt', 'measure.txt', 'service.txt')]
+
+    def reject(self, reader, raw, changes):
+        for before, after in changes:
+            with self.subTest(before=before, after=after):
+                self.assertIn(before, raw)
+                with self.assertRaises(ValueError):
+                    reader(raw.replace(before, after, 1))
+        for bad in (raw[:-1], raw + b'junk\n', raw + raw):
+            with self.assertRaises(ValueError):
+                reader(bad)
+
+    def test_identity_and_validation(self):
+        self.reject(read_local, self.gate, [
+            (b'gfx1201 32', b'gfx1201 64'), (b' 729 ', b' 10613 '), (b' 729 ', b'  '),
+            (b'366143595342083825', b'366143595342083826'), (b'366143595342083825', b''),
+            (b'18874369 136', b'1 136'), (b'8 8 992', b'8 16392 992'), (b' 992 ', b' 124 '),
+            (b' 16252928 ', b' 0 '), (b'PostGSU8_VW4', b'PostGSU4_VW4'), (b'72f43b31', b'72f43b32'),
+            (b'1 rows 1 507904 0', b'1 rows 1 507904 1'), (b'1 cols 0 557056 0', b'1 cols 0 557056 1'),
+            (b'exact 0 557056 0', b'exact 0 557056 1'), (b' 7a81fe', b' 7a81ff'),
+            (b'END replay 6 0 6 6', b'END replay 6 0 6 5')])
+
+    def test_gated_clock_and_order(self):
+        self.reject(lambda raw: read_local(raw, self.gate), self.measure, [
+            (b'BINARY 6', b'BINARY b'), (b'HOST 0', b'HOST 1'), (b'IDLE dxg 0', b'IDLE dxg 1'),
+            (b'0 0 0 48 58 0', b'0 1 0 48 58 0'), (b'0 0 0 48 58 0', b'0 0 0 47 58 0'),
+            (b'500.329454740', b'NaN'), (b'500.329454740', b'0.000000000'),
+            (b'500.329454740', b'500.329454741'), (b'942 0 942 942', b'942 0 942 941')])
+        with self.assertRaises(ValueError):
+            bound('graph/codex-2/gate.txt', '0' * 64)
+
+    def test_device_signature(self):
+        self.reject(read_service, self.remote, [
+            (b'0x74a9', b'0x74aa'), (b'gfx942 304', b'gfx950 256'), (b'CAPACITY 64', b'CAPACITY 32'),
+            (b'IDLE 0x74a9 0 0', b'IDLE 0x74a9 0 3'), (b'chain64 1 64 6721', b'chain64 1 64 6720'),
+            (b'pop128 304 128 94614528', b'pop128 304 128 94614529'), (b'0 0 empty', b'0 0 pop64'),
+            (b' 64 1 4.771531094', b' 63 1 4.771531094'), (b'4.771531094', b'inf'), (b'END 90', b'END 89')])
+
+    def test_no_recovery_from_malformed_or_null(self):
+        local, remote = admitted()
+        with self.assertRaises(ValueError):
+            estimate(local, remote[:-1])
+        with self.assertRaises(ValueError):
+            identify_rdna(dict(collision=1, replay=2))
+        for blocks in local.values():
+            for block in blocks:
+                block[1] = block[0]
+        for block in remote:
+            block['pop128'] = block['pop64']
+        self.assertEqual(estimate(local, remote)[0], PRIOR)
+
+    def test_inverse_and_derivatives(self):
+        local, other = admitted()
+        services, report = estimate(local, other)
+        matrix = elasticity(services)['matrix']
+        for row, (key, point) in enumerate(IDENTIFY.items()):
+            self.assertAlmostEqual(predict(*point, services).pct, report['contrasts'][key]['measured_pct'])
+            for column, name in enumerate(IDENTIFY):
+                def price(shift):
+                    changed = replace(services, **{name: getattr(services, name) * math.exp(shift)})
+                    return math.log1p(predict(*point, changed).pct / 100)
+
+                self.assertAlmostEqual((price(1e-5) - price(-1e-5)) / 2e-5, matrix[row][column], places=8)
+        self.assertGreater(math.fabs(report['slope_checks']['chain']['gap_to_zero_step_us']), 3)
+        self.assertEqual(len(local['collision']), 9)
+        self.assertTrue(all(mean(block['pop128']) > mean(block['pop64']) for block in other))
+
+
+class Graph(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.panel = list(joined())
+        cls.fitted = estimate(*admitted())[0]
+
+    def test_incumbent_and_threshold(self):
+        cell, _ = IDENTIFY['replay']
+        self.assertEqual(split_terms(cell, 'b4')[1], 0)
+        self.assertEqual(split_terms(cell, 'b4c')[1], 0)
+        self.assertNotEqual(split_terms(cell, 'b4c')[0], split_terms(cell, 'b4')[0])
+        self.assertGreater(split_terms(cell, 'b8')[1], 0)
+        self.assertEqual(predict(cell, 'b8'), predict(cell, 'b8rt'))
+        self.assertGreater(predict(cell, 'b8').pct, predict(cell, 'b4').pct)
+        self.assertEqual(predict(cell, 'keep').pct, 0)
+        self.assertEqual(predict(replace(cell, stagger=0), 'clamp').pct, 0)
+        for invalid in (replace(cell, mt='128x64x64'), replace(cell, batch=2), replace(cell, gsu=2),
+                        replace(cell, depth=cell.depth - 1), replace(cell, ws_bytes=2)):
+            with self.assertRaises(ValueError):
+                predict(invalid, 'b8')
+        for action in ('substitute', 'sk3'):
+            with self.assertRaises(ValueError):
+                predict(cell, action)
+        with self.assertRaises(ValueError):
+            check_disjoint({(cell.rows, cell.cols, cell.depth)})
+        with self.assertRaises(ValueError):
+            Services(dispatch_us=float('nan'))
+
+    def test_drain_and_steal_denominator(self):
+        self.assertEqual(queue_path(304, 304, False), (1, 76))
+        self.assertEqual(queue_path(304, 304, True), (1, 114))
+        self.assertEqual(queue_path(17, 8, True), (3, 5))
+        with self.assertRaises(ValueError):
+            queue_path(8, 4, False)
+        increments = 0
+        for point, _, _, prices in self.panel:
+            if point.action != 'steal_increment':
+                continue
+            increments += 1
+            def ratio(edit):
+                return 1 + predict(point.geometry, edit, self.fitted, point.parts).pct / 100
+            self.assertAlmostEqual(ratio('steal'), ratio('queue') * (1 + prices['identified'] / 100), places=8)
+            self.assertGreater(ratio('steal_increment'), 1)
+        self.assertEqual(increments, 26)
+
+    def test_lane_and_fabric_are_competing(self):
+        for point, _, _, _ in self.panel:
+            if point.family != 'stream' or point.action == 'steal_increment':
+                continue
+            data = stream_terms(point.geometry, point.action, self.fitted, point.parts)
+            self.assertAlmostEqual(data['time'], data['dispatch'] + max(data['lane'], data['fabric'])
+                                   + data['book'] + data['reduction'] + data['tickets'])
+            if point.action == 'hybrid_static':
+                self.assertEqual(schedule(point.geometry, point.action), schedule(point.geometry, 'sk3'))
+                self.assertEqual(data['tickets'], 0)
+
+    def test_row_binding(self):
+        point, item, forecast, _ = next(row for row in self.panel if row[0].action == 'steal_increment')
+        for patch in [dict(pin='-1'), dict(path='steal'), dict(key=''), dict(parts='0'), dict(line='42'),
+                      dict(predicted_pct='NaN'), dict(lower_pct='-100')]:
+            with self.assertRaises(ValueError):
+                bind(point, item, dict(forecast, **patch))
+        for patch in [dict(reference='incumbent'), dict(count=5), dict(scope='intent'), dict(source='')]:
+            with self.assertRaises(ValueError):
+                bind(point, replace(item, **patch), forecast)
+
+    def test_ws_schedule_and_binding(self):
+        slots = [row for _, row in records(snapshot('data/codex_ws_slots.csv'))]
+        plan = json.loads(snapshot('data/codex_ws_plan.json'))
+        pins = json.loads((ROOT / 'data/codex_ws_pins.json').read_bytes())['pins']
+        for index, patch in [(0, dict(uid='')), (0, dict(index='1')), (3, dict(stolen_by_victim='')),
+                             (1, dict(workspace='100')), (0, dict(norm='nan')), (16, dict(position='1')),
+                             (16, dict(us='-1.3')), (24, dict(hot_iters='1')), (33, dict(arm='F'))]:
+            changed = deepcopy(slots)
+            changed[index].update(patch)
+            with self.assertRaises(ValueError):
+                verify_ws(changed, pins, plan)
+        with self.assertRaises(ValueError):
+            verify_ws(slots[:-1], pins, plan)
+
+    def test_graph_and_evidence(self):
+        base = json.loads((ROOT / 'graph/graph-v2.json').read_bytes())
+        graph, report = [json.loads((ROOT / f'graph/edits/codex-graph-2-{key}.json').read_bytes())
+                         for key in ('service', 'identification')]
+        nodes = {node['id'] for entry in (base, graph, report) for node in entry['nodes']}
+        edges = graph['edges'] + report['edges']
+        names = {edge['id'] for edge in edges}
+        self.assertEqual(len(names), len(edges))
+        for edge in edges:
+            self.assertIn(edge['src'], nodes)
+            self.assertIn(edge['dst'], nodes)
+            self.assertTrue(edge['sign'] and edge['magnitude'] and edge['regime'])
+        paths = graph['graph_path']
+        for _, _, row, _ in self.panel:
+            self.assertIn(row['path'], paths)
+        for path in paths.values():
+            self.assertTrue(set(path) <= names | paths.keys() | {'divide_by:queue'})
+        audit_data = json.loads((OUT / 'identification.json').read_bytes())
+        for key, details in audit_data['contrasts'].items():
+            self.assertAlmostEqual(details['measured_pct'], report['measured_delta'][key])
+            prior = audit_data['pre_measurement']['rdna_pct' if key in IDENTIFY else 'cdna_pct']
+            self.assertAlmostEqual(prior[key], report['predicted_delta'][key])
+
+    def test_scores_and_no_enable(self):
+        summary = list(scores(self.panel))
+        self.assertEqual((OUT / 'scores.csv').read_text(), table(summary))
+        observations = list(audit(self.panel))
+        self.assertEqual((OUT / 'scored.csv').read_text(), table(observations))
+        self.assertFalse(any(item['release_eligible'] for item in observations))
+        self.assertEqual(sum(item['proof'] == 'legacy-heuristic' for item in observations), 81)
+        split = [row for row in summary if row['label'] == 'split' and row['model'] == 'identified']
+        self.assertEqual((split[0]['n'], split[0]['groups'], split[0]['better']), (12, 2, 12))
+        first = self.panel[0][1]
+        control = paired([first], [0])
+        self.assertIsNone(control['rho'])
+        self.assertIsNone(control['drop_one_min_gap'])
+        self.assertEqual(control['log_gap'], 0)
+
+    def test_recovery_is_not_the_same_contrast(self):
+        record = split_content(self.panel)
+        self.assertEqual(record, (ROOT / 'graph/edits/codex-graph-2-split.json').read_text())
+        options = json.loads(record)['contrasts']
+        self.assertEqual(len(options), 12)
+        for option in options:
+            self.assertGreater(option['measured_delta'], 0)
+            if option['gsu'] == 4:
+                self.assertLess(option['measured_vs_clamp'], 0)
+                self.assertGreater(option['predicted_vs_clamp'], 0)
+
+
+if __name__ == '__main__':
+    unittest.main()
