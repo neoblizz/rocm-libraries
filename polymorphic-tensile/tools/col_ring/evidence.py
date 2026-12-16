@@ -1,6 +1,7 @@
 """Usage: shared fail-closed trace reader for run.py and report.py."""
 
 from collections import deque
+from functools import cache
 import json
 import math
 import re
@@ -66,10 +67,32 @@ def binding(case, item, arm):
     return f"{arm} {mode(arm)} {item['scoped']} {case.pin.uid} {case.pin.symbol} {item['images'][arm == 'R']} {digest(packet)} {word} {case.groups} {case.threads}"
 
 
+@cache
+def exact_hashes(case):
+    element = struct.Struct('<e' if case.pin.dtype == 'hh' else '<f')
+    column_bytes = case.rows * element.size
+    period = bytearray()
+    for column in range(10):
+        scale = (1 + column % 5) * (-1 if column % 2 else 1) * case.depth / 1024
+        cycle = b''.join(element.pack(row * scale) for row in range(1, 8))
+        period.extend((cycle * ((case.rows + 6) // 7))[:column_bytes])
+    copies, tail = divmod(case.columns, 10)
+    return digest(period * copies + period[:tail * column_bytes]), digest(period[:column_bytes])
+
+
+def event_time(field, launches):
+    microseconds = float(field)
+    ensure(math.isfinite(microseconds) and 0 < microseconds < 180e6 / launches, 'event time')
+    elapsed_ms, = struct.unpack('<f', struct.pack('<f', microseconds * launches / 1000))
+    ensure(f'{1000.0 * elapsed_ms / launches:.9f}' == field, 'not a float HIP event')
+    return microseconds
+
+
 class Trace:
     def __init__(self, text, name, item, stage, device=None):
         ensure(text.endswith('\n') and '\r' not in text, 'unterminated record')
         self.lines = deque(text[:-1].split('\n'))
+        self.outputs = {}
         self.name, self.item, self.stage = name, item, stage
         case = self.case = CELLS[name]
         self.device = self.pop()
@@ -103,9 +126,13 @@ class Trace:
         else:
             ensure(first == -1, 'contradictory first difference')
         ensure(match[3] != match[4], 'whole matrix cannot be column 0')
+        if fill == 'exact':
+            ensure((match[3], match[4]) == exact_hashes(case), 'bad integer reference hash')
+        summary = match[4], bad, first
+        ensure(self.outputs.setdefault(match[3], summary) == summary, 'contradictory whole-D hash')
         return match.groups()
 
-    def probe(self, arm):
+    def probe(self, arm, fill='general'):
         case, item = self.case, self.item
         root = BUILD / (EDIT if arm == 'R' else 'base') / 'library/gfx1201'
         self.expect(f'loaded code object {root}/Kernels.so-000-gfx1201.hsaco')
@@ -144,7 +171,13 @@ class Trace:
                 ensure(record[2] == str(int.from_bytes(payload, 'little')), f'contradictory {field}')
             observed.extend(payload)
         ensure(pointers['c'] == pointers['d'] and len(set(pointers.values())) == 3 and observed == packet, 'wrong packet')
-        validated = self.validation(arm, 'general', 0)
+        extents = {'a': case.period * case.rows, 'b': case.period * case.columns,
+                   'd': case.rows * case.columns * (2 if case.pin.dtype == 'hh' else 4)}
+        end = 0
+        for address, size in sorted((pointers[field], size) for field, size in extents.items()):
+            ensure(end <= address and address + size <= 2**64, 'overlapping or wrapped tensor span')
+            end = address + size
+        validated = self.validation(arm, fill, 0)
         self.finish()
         return dict(binding=binding(case, item, arm), packet=observed.hex(), validation=list(validated))
 
@@ -172,8 +205,7 @@ class Trace:
                 ensure(line.startswith(prefix), f'bad binding or slot order: {block}/{slot}/{arm}')
                 fields = line[len(prefix):].split(' ')
                 ensure(len(fields) == 7 and all(re.fullmatch(r'(?:0|[1-9]\d*)\.\d{9}', value) for value in fields), 'event shape')
-                times = tuple(map(float, fields))
-                ensure(all(math.isfinite(value) and 0 < value < 180e6 / self.case.launches for value in times), 'event time')
+                times = tuple(event_time(field, self.case.launches) for field in fields)
                 samples.append((block, slot, arm, times))
         self.finish()
         return validations, samples

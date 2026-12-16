@@ -13,6 +13,12 @@ from panel import digest, ensure
 
 
 PARTS = {RECORD: tuple(CELLS)[:5], RECORD.with_stem(RECORD.stem + '_controls'): tuple(CELLS)[5:]}
+PUBLISHED = {
+    'ring': ('11bddd4db00eef757135c176273ad2b8b7c7aeff04cb8e5c96b9f406260ffa7f',
+             '0185303df9f5d3a79c0db309931e505e9292b0b7eab7f0a513e52fa300e3c1e7'),
+    'square': ('c788853b7e94dff5846936725946686a375d0707ec352c37e9f4586515f66e82',
+               'b0feb22090f184a0031f049912202e1beea0583a4fa3ddc52ebe5199959de0b7'),
+}
 
 
 def save_record(record):
@@ -61,6 +67,10 @@ def validate(record):
     ensure(set(record) == {'build', 'device', 'manifest', 'cells'}, 'envelope')
     ensure(re.fullmatch(HASH, record['build']) and isinstance(record['device'], str), 'environment')
     check_manifest(record['manifest'])
+    expected = PUBLISHED['square' if SQUARE else 'ring']
+    ensure((record['build'], digest(json.dumps(record['manifest'], sort_keys=True).encode())) == expected,
+           'unrecognized published build or manifest')
+    ensure(record['device'] == 'DEVICE gfx1201 32 70226015 70226015 2520000', 'unrecognized published device')
     ensure(record['cells'].keys() == CELLS.keys(), 'incomplete problem panel')
     validated = {}
     for name, case in CELLS.items():

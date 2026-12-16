@@ -2,6 +2,7 @@
 """Usage: python3 -B test_evidence.py [--local] (CPU only, exact published panel)."""
 
 import copy
+import re
 import sys
 import unittest
 
@@ -67,11 +68,35 @@ class EvidenceTest(unittest.TestCase):
                    ('image', 8, 'f' * 64), ('packet', 9, 'e' * 64), ('word', 10, '1'),
                    ('grid', 11, '129'), ('threads', 12, '64'), ('launches', 13, '63'),
                    ('nan', -1, 'nan'), ('zero', -1, '0.000000000'), ('negative', -1, '-3.000000000'),
-                   ('short', -1, ''), ('two fields', -1, '1.000000000 4.000000000')]
+                   ('short', -1, ''), ('two fields', -1, '1.000000000 4.000000000'),
+                   ('impossible event round trip', 14, '34.123456789')]
         for label, position, value in changes:
             with self.subTest(label=label):
                 record = copy.deepcopy(self.record)
                 damage(record['cells']['bb512']['chunks'][0], prefix, position, value)
+                with self.assertRaises(ValueError):
+                    validate(record)
+
+    def test_external_commitments(self):
+        for field in ('build', 'resources', 'exact matrix', 'exact column', 'inconsistent matrix'):
+            with self.subTest(field=field):
+                record = copy.deepcopy(self.record)
+                lines = record['cells']['bb512']['verify']
+                if field == 'build':
+                    record['build'] = '0' * 64
+                elif field == 'resources':
+                    record['manifest']['1514']['resources'] = [[1, 1, 1], [1, 1, 1]]
+                elif field.startswith('exact'):
+                    for index, line in enumerate(lines):
+                        if ' exact ' in line:
+                            words = line.split()
+                            words[8 if field == 'exact matrix' else 9] = 'e' * 64
+                            lines[index] = ' '.join(words)
+                else:
+                    safe = next(line for line in lines if line.startswith('VALID C columns ')).split()[8]
+                    for index, line in enumerate(lines):
+                        if line.startswith(('VALID A columns ', 'VALID N columns ')):
+                            lines[index] = line.replace(line.split()[8], safe)
                 with self.assertRaises(ValueError):
                     validate(record)
 
@@ -129,6 +154,12 @@ class EvidenceTest(unittest.TestCase):
             self.assertEqual(collect(), self.record)
             manifest = self.record['manifest']['1514']
             raw = (DATA / 'raw/bb512/R.log').read_text()
+            pointer, = re.findall(r'\[32\.\.39\] a: .*\((0x[0-9a-f]+)\)', raw)
+            overlap = int(pointer, 16) + 2 * CELLS['bb512'].period
+            changed = re.sub(r'(?m)^\[40\.\.47\] b: .*$',
+                             f'[40..47] b: {overlap.to_bytes(8, "little").hex(" ")} ({hex(overlap)})', raw)
+            with self.assertRaisesRegex(ValueError, 'overlapping'):
+                Trace(changed, 'bb512', manifest, 'probe').probe('R')
             for old, new in [('OBS R 2 13 ', 'OBS R 2 12 '), ('Running kernel: ', 'Running kernel: other'),
                              ('Kernel Cijk_', 'Kernel wrong_'), (' g(128, 1, 1)', ' g(127, 1, 1)'),
                              ('[4..7] internalArgs: 01', '[4..7] internalArgs: 00'),

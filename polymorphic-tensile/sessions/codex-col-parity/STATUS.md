@@ -1,4 +1,4 @@
-Phase: WRITEUP
+Phase: BUILD
 
 Done:
 - Confirmed clean session branch and read both parity specs and project decisions.
@@ -15,17 +15,20 @@ Done:
 - 216/216 square blocks, 1,728 slots, no drops. Two idle refusals before work; resumed only missing batches. Both panels revalidate from raw and git. WGM-order sufficiency refuted. No general parity.
 - Graph records graph/edits/codex-col-parity-{ring,band,square}.json: 10+9+9 rows, cell evidence spans and checked frozen predictions. Reuse shared slots only once. No tagged correction yet.
 - Acknowledged 06:29 PST steering (85cccfff5a5) authorizing a separate fork-only patch series. Plan pt/handoff-col-band-cap + graph/patterns/col-band-cap.json. No general enable or new tuning.
+- Compared both forecasts to peer 908e3dc289a/d8dfa72072e only after 01bbefa9c74. Independent F/E1 overlap on over-spread pins, not cost models. Added graph/patterns/col-band-cap.json with paired and historical effects separated.
+- Acknowledged 06:39 reviewer steering. Reproduced 6/32 adverse accepts on EACH old panel; 0/32 after exact reference, disjoint extents, float event, digest and external provenance checks. Biggate512 T/N unresolved; F/N remains a tie. Seven portable and eight local tests pass per panel.
+- Built a separate host and CPU coverage target. Predeclared direct library packet/byte transfer checks on three guarded cells and three fallbacks, no further timing.
 
 Next:
-- Package the capped word as a guarded review series, publish recovery pattern and handoff, compare committed peer design when available, then finalize.
+- Implement, test and publish the authorized fork-only pt/handoff-col-band-cap series. Return to the session branch for evidence, handoff, reviewer recheck and finalization.
 
 Blockers:
-- None. No peer design published yet.
+- None.
 
-Last-updated: 2026-12-16T06:34:13-08:00
+Last-updated: 2026-12-16T06:41:59-08:00
 
 Summary:
 - 472 complete blocks; all 10 ring + 9 placement gates pass. gate128 already safe, C/A +0.037%.
 - Band cap biggate512 +0.034% [−0.695,+0.435] within 0.862 pp; gate512 and bigq512 faster.
 - No universal parity: transpose cuts kv8192 by 2.895% vs cap but still +3.453% vs SU-on; FP8 noisy.
-- Three graph/edits records ready. Next pt/handoff-col-band-cap and pattern per 06:29 steering; peer pending.
+- Peer comparison, three graph edits, pattern and reviewer 0/32 adverse accepts per panel. Next pt/handoff-col-band-cap.

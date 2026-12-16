@@ -486,3 +486,70 @@ T/F and T/A. The cap is an intervention with its own frozen forecast, not a
 third acquisition. Never count common slots twice or train against the same
 cell's future outcomes. `CUOccupancy` is metadata printed at
 `TL/src/ContractionSolution.cpp:2437`, not measured simultaneous residency.
+
+## Comparison with the independent design [V/D]
+
+First read after both local forecasts and both measurements were committed.
+Peer `pt/uso-col-parity` forecast `908e3dc289a:polymorphic-tensile/notes/uso-col-parity.md:77–149`,
+code `d8dfa72072e:TL/src/ContractionSolution.cpp:calculateAutoStaggerU`. Its E1
+caps the **global** start count at the next power of two covering the old N-axis
+count, and only when this reduces the new M-axis count. F caps to the **local**
+WGM band, T also changes issue order; R changes neither count nor order. E1
+and F independently reach the same words on the three FP8 pins and 10555. E1
+predicts parity there, F predicts a residual. The joint test at biggate512
+favors E1's prediction (F/A tie); neither predicts the gain on bigq512. My FP8
+null is too wide to adjudicate parity. No inference about peer measurements.
+
+On 10132 E1 retains 32 and F packs 8; both address the same eight x phases.
+The structural bound on the number of distinct orders is real. It is **not**
+a proof that a latency target is impossible: changing only their placement
+already moves kv8192 by −2.895% at fixed order count. Both tracks agree that
+gate128 needs no intervention. The peer's cross-library median absolute null
+and this study's same-function block SD are different tests; don't pool them.
+
+## Product transfer boundary [P]
+
+Transfer only F's already-measured SU=2 **word** to a fork-only, narrowly
+guarded host patch for the three qualified 10555 cells. This is an alternative
+to E1 on the same cells, **not** a second speedup to stack. Exclude q512
+(failed noise threshold), the FP8 and 10132 cells and all other incumbents.
+No production enable for the ring or transpose. No change to the estimated
+kernel delta or new timing. With default overrides the patched host must
+emit the archived F packet on those three exact calls, and the archived C
+packet on q512, kv8192 and gate128. Require A unchanged everywhere. Validate
+the actual library dispatch with no fixed stagger and compare its output to
+the recorded bytes by digest. A host-only change need not be free at the API;
+this project measures no dispatch overhead.
+
+## Reader audit and alternate null [V/M]
+
+`pt/codex-review-2` revision `07dc320e96c`, `polymorphic-tensile/notes/codex-review-2.md`
+rounds 52/57 and `tools/codex_review_colreader.py`. Replayed its portable and
+raw negative tests against `dd2e39bda05` and the corrected working tree:
+**6/32 accepted → 0/32** on **each** panel, positives intact. Both local and
+published checks passed without replacing a measurement. Reproduce with
+`COL_PANEL=ring python3 -B <review-tools>/codex_review_colreader.py
+<tools/col_ring> ~/pt-data/codex-col-parity/raw` or `square` and `square/raw`.
+
+* `evidence.py:exact_hashes,Trace.validation` reconstructs the complete integer
+  D and column zero independently (periods 7 and 10 from `client.cpp:leftValue,
+  rightValue,Inputs::validate`). A single matrix digest cannot describe two
+  column hashes or mismatch summaries within a trace. `Trace.probe` checks
+  disjoint extents, not just distinct bases. `event_time` round-trips the
+  printed times through the **float** milliseconds in `client.cpp:replay`.
+* `report.py:PUBLISHED,validate` pins the build, device and separate canonical
+  manifest digest to the two captured experiments. Changing the archived build
+  requires explicit review and new commitments. This is not a signature of
+  arbitrary new runs; `run.py:fingerprint,read_gate` and `report.py:collect`
+  check the underlying objects and local commitments. `test_evidence.py` covers
+  all six mutations independently.
+* Sensitivity only (`report.py:contrast`, same blocks, replace A with N). On
+  biggate512, **T/N +0.713% [−0.052,+0.904] is unresolved**, unlike the primary
+  T/A interval. Do not generalize that loss. F/N −0.176% [−0.419,+0.358]
+  remains inside ±0.862%; F/N gains on gate512 and bigq512 are −1.803% and
+  −1.426%. T/N on kv8192 remains +3.566% [2.944,4.242].
+
+The [recovery pattern](../graph/patterns/col-band-cap.json) reports the original
+prediction, **historical** change in relative cost, fresh F/A comparisons,
+and both noise floors. Its eligible cells are a review boundary, not a fitted
+rule; keep the two panels together for held-out testing.

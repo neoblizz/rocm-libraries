@@ -15,6 +15,7 @@ ROOT = TOOLS.parents[1]
 EDITS = ROOT / 'graph/edits'
 NOTE = 'notes/codex-col-parity.md'
 STUDY = 'codex-col-parity'
+QUALIFIED = ('gate512', 'bigq512', 'biggate512')
 DTYPES = {'bb': 'bf8/bf8/f32', 'fb': 'f8/bf8/f32', 'ff': 'f8/f8/f32', 'hh': 'f16/f16/f16'}
 MAP = dict(op='rewire_edge', dst='KStartDriver', cut='WorkGroup1', connect='WorkGroup0',
            guard='StaggerUMapping=1; mapping 0 is already column safe')
@@ -155,6 +156,56 @@ def record(edit, archive, panel, priors):
                 build=archive['build'], measurements=rows)
 
 
+def recovery_pattern(band, ring):
+    controls = {row['cell']: row for row in ring['measurements']}
+    rows = []
+    for row in band['measurements']:
+        name = row['cell']
+        anchor = controls[name]
+        prior = anchor['control_C_vs_A']['measured_delta_pct']
+        ensure(row['prior_C_over_A_pct'] == prior and row['uid'] == anchor['uid'], 'wrong baseline')
+        if name in QUALIFIED:
+            ensure(row['index'] == 10555 and row['verdict'] in ('tie', 'gain'), 'unqualified transfer')
+        rows.append(dict(cell=name, handoff=name in QUALIFIED, C_A_pct=prior, C_A_null_sd_pp=anchor['noise_floor_pp'],
+                         predicted_recovery_pp=round(prior - row['predicted_delta_pct'], 6),
+                         historical_recovery_pp=round(prior - row['measured_delta_pct'], 6),
+                         F_A_pct=row['measured_delta_pct'], F_A_ci95_pct=row['ci95_pct'],
+                         F_A_null_sd_pp=row['noise_floor_pp'], F_A_verdict=row['verdict'],
+                         evidence=[anchor['evidence'], row['evidence']]))
+    return dict(schema='recovery-pattern/1', id='col-band-cap', session=STUDY, arch='gfx1201',
+                status='Scoped review candidate; not a blanket enable. No F/C paired measurement.',
+                trigger=dict(op='rewire_edge', edge='StaggerUMapping -> KStartDriver', cut='WorkGroup1',
+                             connect='WorkGroup0', cause='Column equivalence under USO=2'),
+                side_effect='More distinct B addresses per output column: 1->D=min(X,U_eff).',
+                compensation=band['ops'][1:],
+                substitution='Remove excess x-phase bits; WGMBandWidth supplies the StaggerU mask width.',
+                regime=dict(**band['regime'], dtype='f16/f16/f16', solution_uid='366143595390346780',
+                            MT=[128, 256], DU=32, Y=2, D=32, b=2, tokens=512,
+                            measured_handoff_M_K=[[row['M'], row['K']] for row in band['measurements']
+                                                  if row['cell'] in QUALIFIED]),
+                expected_recovery='69643e459ce: r=C/A; 100*(r-r**(log2(b)/log2(D))) pp. Sign follows r-1.',
+                measured_recovery=rows,
+                interpretation='Positive recovery is faster. C/A minus F/A is descriptive across panels, not F/C. '
+                               'Only F/A is paired in the cap experiment. A noisy verdict is not parity.',
+                costs=dict(device_instructions_added=0, packing_bytes=0, workspace_bytes_added=0,
+                           extra_launches=0, host='guard and one field change; API cost not measured',
+                           numerics='Different summation order from uncapped C; column equality only.'),
+                invalid_transfer=['No new phases when X<b or D=b; 10132 retains a loss at kv8192.',
+                                  'Do not infer a win for a different UID, input type, K, or tail.',
+                                  'Do not compose with another launch mask cap or add its gain twice.'],
+                edits=['graph/edits/codex-col-parity-band.json', 'graph/edits/codex-col-parity-ring.json'],
+                handoff=dict(branch='pt/handoff-col-band-cap', note='polymorphic-tensile/handoff/col-band-cap.md'))
+
+
+def publish(path, result, write):
+    text = json.dumps(result, indent=1, allow_nan=False) + '\n'
+    if write:
+        path.parent.mkdir(exist_ok=True)
+        path.write_text(text)
+    ensure(path.read_text() == text, 'stale graph record: ' + path.name)
+    print(path.name, 'verified')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--write', action='store_true')
@@ -168,13 +219,9 @@ def main():
         ensure(priors.keys() == CELLS.keys() | {'gate128'}, 'missing C/A prior')
     for edit in ('band', 'square') if SQUARE else ('ring',):
         result = record(edit, archive, panel, priors)
-        path = EDITS / (result['edit_id'] + '.json')
-        text = json.dumps(result, indent=1, allow_nan=False) + '\n'
-        if args.write:
-            EDITS.mkdir(exist_ok=True)
-            path.write_text(text)
-        ensure(path.read_text() == text, 'stale edit: ' + edit)
-        print(path.name, len(result['measurements']), 'verified measurements')
+        publish(EDITS / (result['edit_id'] + '.json'), result, args.write)
+        if edit == 'band':
+            publish(ROOT / 'graph/patterns/col-band-cap.json', recovery_pattern(result, ring), args.write)
 
 
 if __name__ == '__main__':
