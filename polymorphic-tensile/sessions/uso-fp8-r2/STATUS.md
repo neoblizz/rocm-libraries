@@ -28,7 +28,7 @@ Phase: DONE
 - 151 mapping-0 "already column-uniform": now GATED on all 168 timed pins (USO off): 163 uniform / 5 break, 168/168 match the committed per-pin prediction, 0 non-finite. DONE.
 
 - Column gate on all 168 timed pins (USO off): 168/168 agree with committed axis_at_risk prediction; shipped launches already column-uniform on 163/168. notes §6b.
-- finalize-history.sh uso-fp8-r2: `pt/uso-fp8-r2 tip=256c519a8f7 contains_old_base=no host_hits_in_history=0` (re-run at final tip below); branch based on current origin/polymorphic-tensile.
+- finalize-history.sh uso-fp8-r2: `pt/uso-fp8-r2 tip=256c519a8f7 contains_old_base=no host_hits_in_history=0` ; final tip e7bc8a9a68f: contains_old_base=no host_hits_in_history=0; branch based on current origin/polymorphic-tensile.
 
 ## Next
 - None for this session. Orchestrator: authorized history cleanup of the PROMPT.md commits (607cc921729..d8c269810d7) before integration.
