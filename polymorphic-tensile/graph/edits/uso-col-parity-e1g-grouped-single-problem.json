@@ -1,0 +1,75 @@
+{
+ "schema": "graph-edit-record/1",
+ "id": "uso-col-parity-e1g-grouped-single-problem",
+ "session": "uso-col-parity",
+ "arch": "all (host rule in the shared host path); evidence gfx1201 host-only",
+ "status": "predicted (committed before the change); host-only verification pending",
+ "note": "polymorphic-tensile/notes/uso-col-parity.md section 8",
+ "trigger": "codex-review-2 07:41 grouped start-count counterexample; ORCHESTRATOR 07:58",
+ "baseline": "E1 as at pt/handoff-uso2-start-count 4280dfdf3f8: calculateGroupedAutoStaggerU returns calculateAutoStaggerU of the first column-only member, E1 included",
+ "reference": "uso=0 shipped launch of each member (StaggerU on, mapping as shipped)",
+ "edit_ops": [
+  {
+   "op": "remove_edge",
+   "edge": "K_START_SPREAD(shipped) -> StaggerU (E1 derivation)",
+   "regime": "grouped launch (one StaggerU shared by all members)",
+   "reason": "the edge's inputs (K, tiles0, tiles1, GSU of one problem) are exact on the host only for a single problem; a grouped launch shares one StaggerU across members, and device user arguments can change member sizes after the word is packed (client_groupedgemm_fixed_mk.cpp:720-746, kernelUpdateN :664-673)"
+  },
+  {
+   "op": "keep",
+   "what": "two-sided member dominates (0,0,0); all-off group packs the shipped triple; column group keeps the merged re-aim (mapping 0, unlowered StaggerU and shift)"
+  }
+ ],
+ "nodes_touched": [
+  "StaggerU (group-level in a grouped launch)"
+ ],
+ "edges_touched": [
+  "K_START_SPREAD(shipped) -> StaggerU (removed in the grouped regime)",
+  "StaggerU -> K_START_SPREAD of every member (unchanged, now fed the unlowered value)"
+ ],
+ "code_planned": {
+  "host": "projects/hipblaslt/tensilelite/src/ContractionSolution.cpp calculateAutoStaggerU (new argument singleProblem, default true, gates E1) and calculateGroupedAutoStaggerU (passes false)",
+  "header": "projects/hipblaslt/tensilelite/include/Tensile/ContractionSolution.hpp",
+  "test": "projects/hipblaslt/clients/tests/src/row_uniformity_gtest.cpp (new grouped test; per-guard toggles)"
+ },
+ "regime": {
+  "applies_when": [
+   "grouped launch",
+   "at least one uso=2 member",
+   "no two-sided (uso 1 or any value other than 0/2) member"
+  ],
+  "unchanged": [
+   "single-problem launches (every caller keeps the default)",
+   "groups with a two-sided member",
+   "all-off groups"
+  ]
+ },
+ "predicted": {
+  "path": "grouped launch: StaggerU(group) := StaggerU_ship (no E1) --> K_START_SPREAD_j = min(SU_eff_j(SU_ship), tiles0_j) = S_col_j for every member j",
+  "derivation": "S_j(SU) = min(SU, P_j, tiles0_j) is non-decreasing in SU (P_j: largest power of two with P_j << shift <= loops_j; PGR-1 zeroing equal for all SU); SU_ship >= any E1 value, so S_j(group) = S_col_j >= S_j(E1 alone), independent of member order and of host-side sizes; where E1 would fire alone (class over) S_col_j > ceil_pow2(S_ship_j) >= S_ship_j",
+  "cases": {
+   "P-g1 single problems": "launch words byte-identical; delta 0 on all ten timed cells (re-probe the words, no re-timing)",
+   "P-g2 reviewer M1024 K4096 MT64x64x128 SU32 shift1 map1 GSU1, N128/N512 uso {2,2}, both orders": "(0,32,1) both orders; 16 starts per member on the device (shipped 2 and 8)",
+   "P-g3 uso {2,1} both orders": "(0,0,0) unchanged",
+   "P-g4 {N128 uso 2, N512 uso 0} both orders": "(0,32,1); was (0,2,1) in both orders at 4280dfdf3f8 (off member 2 starts vs shipped 8)",
+   "P-g5 existing tests": "UsoGroupedMixedModesTwoSidedDominates and UsoColumnOnlyKeepsTheShippedStartCount pass unchanged",
+   "P-g6 grouped performance [H, not timed]": "class-over members pay the merged uso=2 over-spread instead of E1's recovery; bounded per member by the single-problem COL vs E1 measurements (fp8 kv-512 +1.37..+1.47% vs +0.28..+0.47%; 10555 70b gate/up +11.54% vs -0.23%, all vs StaggerU-on); no member under-spread by StaggerU"
+  },
+  "cost": "host: none added (the grouped helper makes the same single calculateAutoStaggerU call and skips E1's calculateGrid and clamp loop); device: none"
+ },
+ "measured": null,
+ "noise_floor": "not applicable: the predicted quantities are exact host-side launch fields and device start counts",
+ "evidence_planned": [
+  "new gtest (both orders, mixed strict and off controls)",
+  "codex_review_grouped.sh <commit> --caps and its 3x3 grid",
+  "all RowUniformity tests",
+  "ten-cell launch-word re-probe under gpu-lock"
+ ],
+ "graph_refs": {
+  "nodes": {
+   "StaggerU": "graph/param-graph.json nodes.StaggerU",
+   "K_START_SPREAD": "graph/graph-delta.json mechanism.id"
+  },
+  "related_edit": "graph/edits/uso-col-parity-e1-keep-start-count.json"
+ }
+}
