@@ -138,3 +138,43 @@ cache-hit rates, scheduling, saturation or dispatch overhead.
    separately; noisy is not equivalent. Check alternate N denominator,
    event means and order. No new knob trial or substitution on failure.
    No product enable on a loss or an unresolved test.
+
+## CPU preflight, December 16 [V, M]
+
+* Patch branch `pt/handoff-col-transpose` over `5c170e12a33`: code
+  `243b930cca9`, `TL/src/ContractionSolution.cpp:useShortColumnStagger,generateSingleCall`.
+  This is the generated, single, universal-args path used by `:solve`, not
+  a ranking rule or a change to shared stagger caches. Resolve first, check
+  the UID, problem, architecture, modes and overrides, then change two local
+  fields before logging and packing. Both debug instantiations use the same
+  check. Exclude grouped, custom, persistent, cluster, split and overridden
+  launches. No library reindexing, new arguments, extra LDS, device code,
+  workspace or packing. This is a candidate, not authorization to ship it.
+* On the local workstation, `tools/col_transpose/build.sh native`, `client`,
+  `baseline`, `square` (Release, ROCm 7.2.26015; four filtered TN logic
+  files). `tools/col_transpose/images.py:assembly,baseline,square` compared
+  820/820 normalized `.s` files, four byte-identical A/A image pairs and the
+  pinned full/scoped metadata. The five-symbol T build reproduced the **old**
+  baseline and square manifest, including linked loops and resources
+  (`tools/col_ring/square.py:check`, `tools/col_ring/report.py:PUBLISHED`).
+  The four panel UIDs each issued 8 A and 16 B `buffer_load_b128` in two
+  steps. For 10132: 256 VGPR, 82 SGPR, 25,600 B fixed LDS by assembler
+  declarations. P uses A's image, not T's. The initial native wrapper
+  reported a shell error after both build targets completed; the binaries
+  are bound in `data/codex_col_transpose_build.json:2–9`.
+* On the patch branch `tools/col_transpose/build.sh handoff` then `coverage`;
+  `build/handoff/coverage` passed **31/31** CPU tests. New test `d02580920be`,
+  `TL/tests/ContractionSolutionCoverage_test.cpp:ShortColumnStaggerIsLocalToOneLaunch`,
+  failed as intended against the release host (both words on both target
+  calls, only); verified dynamic libraries with `ldd` and `LD_LIBRARY_PATH`.
+  `size -A` on `libtensilelite-host.so.1`: `.text` 4,747,032 → 4,748,584 B
+  (+1,552), `.rodata` 207,144 B unchanged; `stat -Lc %s` 8,771,480 →
+  8,773,280 B (+1,800). Build-specific, not a host latency measurement.
+* `tools/col_transpose/run.py:main,fingerprint` via `run.py bind --candidate
+  243b930cca9` froze the two hosts, common front end, client,
+  sources and device artifacts before gates. Review round 152 at
+  `a8023b7860e:polymorphic-tensile/notes/codex-review-2.md:5566` found
+  that a coordinated exact-as-columns substitution passed the first reader.
+  `tools/col_transpose/checks.py:replay` now rejects cross-fill digest
+  reuse, even replacing both hashes on every trial in an entire equality
+  group. Exact and general `0 -1` fields never count as column evidence.

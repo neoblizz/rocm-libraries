@@ -1,4 +1,4 @@
-"""Usage: imported by run.py, report.py and test_checks.py. No device operations."""
+"""Usage: imported by run.py, score.py and test_checks.py. No device operations."""
 
 from dataclasses import dataclass
 import json
@@ -129,18 +129,28 @@ def replay(name, record, probes, info, chunk=None):
         expected = binding(case, case.item, arm)
         source.expect('DISPATCH ' + expected)
         receipts[arm] = digest(expected.encode())
-    gates = {}
+    gates, provenance, repeated = {}, {}, {}
     for fill in FILLS if verify else ('general',):
         outputs = {}
         for arm in arms:
             records = [source.validation(arm, fill, trial) for trial in range(3 if verify else 1)]
             ensure(len(set(records)) == 1, 'nonrepeating output')
             outputs[arm] = records[0]
+            bad, _, whole, column = records[0]
+            for extent, value in [('matrix', whole), ('column', column)]:
+                ensure(provenance.setdefault(value, (fill, extent)) == (fill, extent),
+                       'hash reused across fills or extents')
+            if fill == 'columns' and bad == '0':
+                ensure(repeated.setdefault(column, whole) == whole, 'contradictory repeated columns')
             if fill == 'general':
                 ensure(list(records[0]) == probes['A' if arm == 'N' else arm]['validation'], 'different host output')
         ensure(outputs['A'] == outputs['N'] and outputs['T'] == outputs['E'], 'incorrect order or output')
         if fill == 'columns':
-            ensure(int(outputs['A'][0]) > 0 and outputs['A'][1] == str(case.pin.width), 'insensitive control')
+            bad = int(outputs['A'][0])
+            repeats = max(1, case.columns // (32 * case.pin.width))
+            granule = repeats * case.pin.width
+            ensure(0 < bad <= case.rows * (case.columns - granule) and bad % granule == 0
+                   and outputs['A'][1] == str(case.pin.width), 'insensitive or inconsistent control')
         if fill == 'exact':
             ensure(len(set(outputs.values())) == 1, 'exact outputs disagree')
         if verify:

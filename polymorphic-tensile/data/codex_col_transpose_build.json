@@ -1,0 +1,10 @@
+{
+  "baseline": "2722efdab34",
+  "candidate": "243b930cca9",
+  "client": "e3d536200342a8f4fa1f908aa21ad84e323566331a1bca3556a70f26df98b961",
+  "frontend": "78b27c92d78c723365a0045316411e19ae6d1f94c96cade7e3be7cc66bf42cd2",
+  "host": "26bdab03f245540912a87fedfd8b71b4d0c2fce6aefe8f69476475d4b1abdfea",
+  "images": "8f16c949a07424abdb8c3d8c2f7c2db861400f5ce0baebed5ea271b8a5cdbeff",
+  "patched_host": "aa51f032df144ba384e844e156120ea5f14b5a0c26136fe60d9fdb219cc7dfd6",
+  "sources": "6ab4571def6ca71f09a85c37fb0b6f3e159ca8aa3f1171c2ee8beea9009abfe3"
+}
