@@ -468,7 +468,14 @@ timing (150 ms target, 800 ms cap), 128 tokens. Raw CSV in `~/pt-data/uso-column
 (`uso_col_optb_ab.csv`), reduced by `uso_col_report.py ab --arms uso1,b4,b8,b16,b8rt`.
 Read only after the §5.2 correction was committed (`c1574705419`).
 
-Retention: SLOT rule 7 of 8 rep-cells (a slot is dropped if cv > 0.05), STRICT rule 4 of 8.
+**Frame correction (2026-12-16T01:32-08:00, reviewer).** The first version of this section said slots are
+dropped at cv > 0.05. `uso_col_report.py` uses **cv <= 0.20** (graph-delta's rule) for every
+column of the delta table below. The vs-`uso1` and `b8rt`/`b8` figures were computed separately at
+cv <= 0.05, i.e. on a different population. They are replaced below by one frame: the report's
+`--ref` option, cv <= 0.20, the same rep-cells for every column. The median-us table is
+descriptive only (cv <= 0.05 slots).
+
+Retention (cv <= 0.20): SLOT rule 7 of 8 rep-cells, STRICT rule 4 of 8 (2 per cell).
 Null (`nB` vs `nA`): median |.| 2.25%, SD 3.41% (SLOT); 2.42% / 3.44% (STRICT).
 Per-cell median of slot means (us, cv <= 0.05):
 
@@ -477,7 +484,21 @@ Per-cell median of slot means (us, cv <= 0.05):
 | llama3-8b-down 128 | 241.0 | 335.3 | 276.6 | 514.0 | 565.3 | 516.3 |
 | qwen2.5-7b-down 128 | 265.1 | 439.2 | 297.7 | 476.7 | 549.4 | 477.7 |
 
-Deltas (SLOT rule, geomean over reps; vs `uso1` = paired per rep, mean of reps):
+Deltas, one frame (cv <= 0.20; geomean over reps within the cell; STRICT = 2 reps per cell is the
+primary column, SLOT in parentheses where it differs; vs `uso1` is the report's `--ref uso1`):
+
+| cell | arm | vs `base` STRICT (SLOT) | vs `uso1` STRICT (SLOT) |
+|---|---|---|---|
+| llama3-8b-down | b4 | +14.81% (+22.02% ±15.25: one SLOT rep keeps a single b4 slot with cv 0.099 at +45.5%) | -16.18% (-11.83% ±11.23) |
+| llama3-8b-down | b8 | +111.65% | +54.54% (+52.30%) |
+| llama3-8b-down | b16 | +134.26% | +71.04% (+68.76%) |
+| qwen2.5-7b-down | b4 | +10.97% (+11.49%) | -32.79% (-32.60%) |
+| qwen2.5-7b-down | b8 | +78.07% | +7.86% (+8.07%) |
+| qwen2.5-7b-down | b16 | +106.23% | +24.92% (+24.96%) |
+
+`b8rt` vs `b8` (`--ref b8`): +0.37% (llama), +0.20% / +0.22% (qwen), in-noise.
+
+Superseded first-version table (kept for the record; its vs-`uso1` column is the cv <= 0.05 population):
 
 | cell | arm | vs `base` mean (min) | predicted vs `base` (corrected §5.2) | vs `uso1` measured | predicted vs `uso1` |
 |---|---|---|---|---|---|
@@ -490,14 +511,15 @@ Deltas (SLOT rule, geomean over reps; vs `uso1` = paired per rep, mean of reps):
 | qwen2.5-7b-down | b8 | +78.8% (+80.1%) | +36.1% | +8.5% | -16.7% |
 | qwen2.5-7b-down | b16 | +106.7% (+105.6%) | +47.5% | +25.3% | -9.8% |
 
-`b8rt` vs `b8`: +0.19% (llama, 4 reps) and +0.37% (qwen, 4 reps), inside the null.
 
 Against P5 (as corrected):
 - (a) both-axis and run-to-run bitwise: **holds** (§5.3).
 - (b) no g reaches parity with stagger-on: **holds** on both cells. The best point, g=4, stays
   +11.5% (qwen) and +15 to +22% (llama) above `base`, well outside the 2.25% floor.
-- (c) better than `uso1`: **holds at g=4 only**, and by much more than predicted (-17%, -33%).
-  It **fails at g=8 and g=16** on both cells, which the model did not predict.
+- (c) better than `uso1`: **holds at g=4 only**, and by much more than predicted (-16%, -33%).
+  At g=8 and g=16 it is slower than `uso1` on both cells. For llama, the corrected (c) already
+  predicted g=8/16 to be no better than `uso1` (+0.8%/+17%), so only the size is wrong there (+55%
+  and +71%). For qwen the sign is wrong as well: -17%/-10% predicted, +8%/+25% measured.
 - (d) regenerated GSU=8 equals runtime `--splitk 8`: **holds for launch and timing** (the probes
   show the same kernel pair with the same arguments in all six launches per cell, and timing is
   within +0.4%). **The bitwise half of (d) is not tested.** The harness gate cannot launch the
@@ -520,15 +542,16 @@ and g=8 costs more than the spread gains. `[H]` candidates, not tested:
 (i) GSUC=0 interleaves K, so each workgroup's K stride is `g*DepthU*bpe` = 512 B at g=4,
 1024 B at g=8 and 2048 B at g=16, and the per-workgroup DRAM page locality degrades;
 (ii) the grid grows from 512 to 1024 workgroups at g=8, past the resident capacity, and with
-`WorkGroupMapping` 8 the second wave re-reads A panels.
+`WorkGroupMapping` 8 the second wave re-reads A panels. (Correction, reviewer: §5.2 point 1 called
+the g splits of a tile "co-resident" because they are adjacent in `wg1`. That is unproven: `wg1`
+increments only after 64 or 56 flat workgroup IDs, not with every ID.)
 Telling (i) from (ii) needs counters, so the cause is left open here.
 
-**Next minimal edit (proposed, not run; no retuning):** keep g=4 and flip one field,
+**Next minimal edit (first version, superseded by §5.6):** keep g=4 and flip one field,
 `GlobalSplitUCoalesced 0 -> 1`. Each split then reads a contiguous `K/g` range, which removes the
 interleaved stride of (i) and gives `g` split starts `K/g*bpe` bytes apart. For llama-down that
-is 7168 B (mod 4096 = 3072, so distinct 256-B classes), not 128 B apart. Unlike §5.1, GSUC is a
-compile-time parameter, so this is a real one-solution codegen edit through
-`uso_col_optb_build.sh` with the code-object diff as its CPU gate. `[P]` for that edit, if run:
+is 7168 B (mod 4096 = 3072, so distinct 256-B classes), not 128 B apart. (Wrong, corrected in §5.6:
+the first version said GSUC is a compile-time parameter.) `[P]` for that edit, if run:
 both-axis bitwise uniform as at GSUC=0; vs `base` at most the measured g=4 point (spread no
 smaller, stride no worse). It is not run in this session.
 
@@ -550,4 +573,30 @@ needs no layout contract, but its g must be held at 4 until the g>=8 cliff is ex
 repeats on both cells** (24/24 checks). Negative control: the same check on `base` (uso 0, shipped
 stagger) reports `row_uniform FAIL` (5 bad columns on llama3-8b-down), so the check is sensitive.
 Bitwise `b8rt == b8` remains untested (§5.4 (d)).
+
+### 5.6 Next edit: GSUC 0 -> 1 at g=4 — correction and prediction `[P]` (2026-12-16T01:32-08:00, before building)
+
+**Correction `[V]` (reviewer).** GSUC is **not** compile-time on this kernel. From internal-args
+version 2 on, `ContractionSolution.cpp:2056-2060` packs
+`gsuc = param.gsuc() > 0 ? param.gsuc() : sizeMapping.globalSplitUCoalesced` into `internalArg0`
+(bit 15), and the scoped control assembly already contains both the offset path and the stride
+path (`Components/GSU.py` `GSUC` branches). So GSUC=1 at g=4 is the same code object with a
+different packed word, **predicted `internalArg0 = 0x8004`**, like §5.1's GSU 1 -> g. The public
+`--splitk` does not set GSUC. Build: `uso_col_optb_build.sh -g 4 -c` edits solution 729's
+`GlobalSplitU 1 -> 4` and `GlobalSplitUCoalesced false -> true`. Variant `gsu4c`, arm `b4c`, uso 1.
+
+**P6, before any GPU launch:**
+- (a) CPU: `.co`/`.s` byte-identical to `control`; only solution 729 changes in the per-type `.dat`
+  (`globalSplitUCoalesced` true, plus the GSU=4 fields of §5.3).
+- (b) launch: the same GEMM + `PostGSU4_VW4` kernels as `b4`; `internalArg0` = 0x8004.
+- (c) both-axis bitwise uniform and run-to-run identical (MultipleBuffer, fixed split order).
+  D differs from `b4`, because each split now sums a contiguous K range.
+- (d) timing. With GSUC=1, split s starts at `s*K/4`: 7168 B apart on llama (start offsets mod
+  4096 = 0, 3072, 2048, 1024) and 9472 B apart on qwen (0, 1280, 2560, 3840). That gives **4
+  distinct 256-B classes, against 2** for GSUC=0 g=4, and removes the interleaved K stride of
+  hypothesis (i). Under the same camping model as §5.2, the residual camping falls from
+  +16.5% to +7.1% (llama) and from +29.6% to +12.7% (qwen). Predicted `b4c` vs `b4`: about
+  **-8% (llama) and -13% (qwen)**. That model already got the shape across g wrong (§5.4), so the
+  firm prediction is only the sign. Falsifier: `b4c` not faster than `b4` beyond the null floor
+  on either cell.
 

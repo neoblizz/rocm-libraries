@@ -38,7 +38,7 @@ PREDECLARED = {("14336", "128", "4096", "10660"), ("28672", "512", "8192", "1055
                ("4096", "512", "4096", "10555")}
 
 
-def ab(path, out, arms):
+def ab(path, out, arms, ref="base"):
     rows = [r for r in csv.DictReader(open(path))]
     cells = collections.defaultdict(lambda: collections.defaultdict(list))
     dims = {}
@@ -53,18 +53,19 @@ def ab(path, out, arms):
 
     recs = []
     for key, slots in sorted(cells.items()):
-        need = ["base", "nA", "nB"] + arms
+        need = sorted({"base", ref, "nA", "nB"} | set(arms))
         # SLOT rule (sensitivity): drop individual slots with cv > CV_MAX or no value; keep the
         # rep-cell if base and every arm keep at least one slot. CELL rule (graph-delta's): the
         # rep-cell is kept only if every slot is valid, cv <= CV_MAX (and, STRICT, converged).
         ok = {s: [v for v in slots.get(s, []) if v is not None and v[2] <= CV_MAX] for s in need}
-        if not all(ok[s] for s in ["base"] + arms):
+        if not all(ok[s] for s in ["base", ref] + arms):
             continue
         whole = all(s in slots and len(ok[s]) == len(slots[s]) for s in need)
         strict = whole and all(v[3] == "converged" for s in need for v in slots[s])
         med = lambda s, i: st.median(v[i] for v in ok[s])
-        bm, bn = med("base", 0), med("base", 1)
-        null = round(100.0 * (med("nB", 0) - med("nA", 0)) / bm, 3) if ok["nA"] and ok["nB"] else None
+        bm, bn = med(ref, 0), med(ref, 1)
+        b0 = med("base", 0)
+        null = round(100.0 * (med("nB", 0) - med("nA", 0)) / b0, 3) if ok["nA"] and ok["nB"] else None
         rec = {"shape": key[0], "tokens": key[1], "solution_index": key[2], "rep": key[3],
                "strict": int(strict), "whole": int(whole),
                "base_mean_us": round(bm, 3), "base_min_us": round(bn, 3), "null_pct": null}
@@ -92,7 +93,8 @@ def ab(path, out, arms):
         nulls = [r["null_pct"] for r in sel if r["null_pct"] is not None]
         fmed = st.median(abs(x) for x in nulls)
         fsd = st.stdev(nulls) if len(nulls) > 1 else float("nan")
-        print(f"\n== {label}: {len(sel)} of {total} rep-cells retained; null delta: median |.| "
+        print(f"\n== {label} [cv <= {CV_MAX}, arms vs {ref}, null nB vs nA over base]: "
+              f"{len(sel)} of {total} rep-cells retained; null delta: median |.| "
               f"{fmed:.2f}%, SD {fsd:.2f}%, mean {st.mean(nulls):+.2f}%")
         bands = collections.defaultdict(list)
         for r in sel:
@@ -256,10 +258,11 @@ def main():
     ap.add_argument("csv")
     ap.add_argument("--out")
     ap.add_argument("--arms", default="col,uso1")
+    ap.add_argument("--ref", default="base", help="ab: reference slot the arms are compared with")
     ap.add_argument("--reps", type=int, default=3, help="gate: expected repeats per (cell, arm, clause)")
     a = ap.parse_args()
     if a.what == "ab":
-        return ab(a.csv, a.out, a.arms.split(","))
+        return ab(a.csv, a.out, a.arms.split(","), a.ref)
     if a.what == "gate":
         return gate(a.csv, a.out, a.reps)
     return args(a.csv)
