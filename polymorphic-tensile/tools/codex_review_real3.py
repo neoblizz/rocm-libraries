@@ -1,0 +1,175 @@
+#!/usr/bin/env python3
+"""Usage: codex_review_real3.py R22 RUN950 IDS950.csv [--peer TRUSTED_REV] (archived data only)."""
+
+import argparse
+from collections import Counter
+from contextlib import redirect_stdout
+from hashlib import sha256
+from io import StringIO
+from math import isclose
+from pathlib import Path
+from statistics import mean
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+
+from codex_review_forecast import FREEZE, table
+from codex_review_guard import csv_rows, load, write_rows
+from codex_review_library import digest
+from codex_review_panel3 import TIME_KEYS, aligned, contrasts, inputs, read, replay
+from codex_review_phase3 import ARMS, CELLS, keyed
+from codex_review_queue import require
+
+
+BUILD = {950: 'dd2a44d8bd8606d296fdea99a9f2a88f10fd9beb8ab045324824c6ab9d7660cc'}
+RUN950 = 'e6fc99c30f2938bbee0ea17eb147f456cb82d3cee5ed228b0e6206801b4a40aa'
+LISTED = {950: {5: (8, 5), 8: (8, 5), 10: (28, 10), 28: (28, 10)}, 942: {26: (11, 26)}}
+
+
+def build(path, arch):
+    require(sha256(path.read_bytes()).hexdigest() == BUILD[arch], 'unverified binding table')
+    records = read(path)
+    require({row['arch'] for row in records} == {str(arch)}, 'wrong architecture')
+    require(all(len({row[field] for row in records}) == len(records) for field in ('index', 'uid', 'kernel', 'name')),
+            'reused build identity')
+    indexed = keyed(records, 'cell', 'arm')
+    require(set(indexed) == {(str(cell), arm) for cell in CELLS[arch] for arm in ARMS}, 'build coverage')
+    return {cell: {arm: {field: indexed[str(cell), arm][field] for field in ('index', 'uid', 'name', 'kernel')}
+                   for arm in ARMS} for cell in CELLS[arch]}
+
+
+def check_cell(directory, arch, cell, data, pins, meta, slots):
+    listed = [pins[index]['inc'] for index in LISTED[arch].get(cell, (cell,))]
+    text = (directory / f'logs/cell{cell}.log').read_text()
+    try:
+        return replay(meta, slots, text, arch, cell, data, pins[cell], 6, listed=listed)
+    except (ValueError, KeyError) as error:
+        raise ValueError((arch, cell, error)) from error
+
+
+def check950(directory, data, pins):
+    require(digest(directory) == RUN950, 'changed gfx950 recording')
+    meta = read(directory / 'meta.csv')
+    slots = read(directory / 'timing.csv', TIME_KEYS)
+    cells = CELLS[950]
+    require(tuple(int(row['cell']) for row in meta) == cells and all(row['guard'] == 'fail-closed-v4' for row in meta),
+            'wrong frame or protocol')
+    require([int(row['cell']) for row in slots] == [cell for cell in cells for offset in range(48)], 'slot sequence')
+    return {cell: check_cell(directory, 950, cell, data, pins, record, slots[48 * pos:48 * (pos + 1)])
+            for pos, (cell, record) in enumerate(zip(cells, meta, strict=True))}
+
+
+def analyze(samples):
+    ordered = {}
+    for reference, edit, stats, blocks in contrasts(samples):
+        def pooled(indices):
+            slots = [2 * index + position for index in indices for position in range(2)]
+            return mean(samples[edit][slot] for slot in slots) / mean(samples[reference][slot] for slot in slots) - 1
+
+        size = len(blocks)
+        require(size == 6, 'repeat count')
+        loo = [pooled([index for index in range(size) if index != drop]) for drop in range(size)]
+        parity = [pooled(range(start, size, 2)) for start in (0, 1)]
+        floor = stats['both_floor']
+        require((max([*blocks, *loo, *parity]) < -floor) == (max(blocks) < -floor), 'pool consistency')
+        stats.update(blocks=blocks, loo_worst=max(loo), delta_even_blocks=parity[0], delta_odd_blocks=parity[1],
+                     robust=stats['direction'] == 'win' and max(blocks) < -floor)
+        ordered[reference, edit] = stats
+    matched_queue, matched_inc = aligned(samples)
+    ordered['sk4', 'sk4_ws']['matched'] = matched_queue
+    ordered['inc', 'sk4_ws']['matched'] = matched_inc
+    ordered['inc', 'sk4']['matched'] = (1 + matched_inc) / (1 + matched_queue) - 1
+    return ordered
+
+
+def display(results):
+    print('cell  B/A Q/A S/A S/Q (mean/min-call/both-floor %, faster blocks); S/Q aligned %, Q/A aligned %')
+    counts = Counter()
+    for cell, contrasts_for_cell in results.items():
+        values = []
+        for pair, stats in contrasts_for_cell.items():
+            values.append('/'.join(f'{100*stats[key]:+.3f}' for key in ('meas_delta_mean', 'meas_delta_min', 'both_floor'))
+                          + f" {stats['faster']}/6")
+            counts[pair, stats['direction']] += 1
+            if stats['robust']:
+                counts[pair, 'robust'] += 1
+        print(cell, *values, *[round(100 * contrasts_for_cell[pair]['matched'], 3)
+                               for pair in [('sk4', 'sk4_ws'), ('inc', 'sk4')]])
+    for pair in next(iter(results.values())):
+        print(pair, 'wins/losses/unclear; all-block wins',
+              *[counts[pair, outcome] for outcome in ('win', 'loss', 'unclear', 'robust')])
+
+
+def compare_row(row, stats, incremental):
+    if incremental:
+        mapping = {'ws_vs_q_mean': 'meas_delta_mean', 'ws_vs_q_mincall': 'meas_delta_min',
+                   'ws_vs_q_floor': 'both_floor'}
+        field = 'ws_vs_q_blocks'
+        require(row['ws_increment'] == ('shown' if stats['robust'] else 'not shown'), 'increment verdict')
+    else:
+        mapping = {key: key for key in ('inc_mean_us', 'edit_mean_us', 'meas_delta_mean', 'block_ratio_sd',
+                                        'aa_noise_maxabs', 'floor_used', 'loo_worst', 'delta_even_blocks',
+                                        'delta_odd_blocks')}
+        mapping.update(inc_mincall_us='inc_min_us', edit_mincall_us='edit_min_us', meas_delta_mincall='meas_delta_min',
+                       guard_floor='both_floor', edit_null_maxabs='edit_noise')
+        field = 'block_deltas'
+    for column, key in mapping.items():
+        require(float(row[column]) == round(stats[key], 3 if column.endswith('_us') else 4),
+                (row['cell'], row['arm'], column, row[column], stats[key]))
+    require(row[field].split() == [f'{value:+.4f}' for value in stats['blocks']], (row['cell'], row['arm'], field))
+
+
+def compare(results, predictions, rows):
+    require(set(rows) == {(str(cell), arm) for cell in results for arm in ARMS[1:]}, 'peer coverage')
+    verified = Counter()
+    for cell, measured in results.items():
+        forecast = predictions[str(cell),]
+        for arm in ARMS[1:]:
+            row = rows[str(cell), arm]
+            require(row['inc_valid'] == row['edit_valid'] == 'pass' and row['blocks'] == '6', (cell, arm, 'status'))
+            stats = measured['inc', arm]
+            compare_row(row, stats, False)
+            for observed, key in [('pred_lo', 'delta_best'), ('pred_mid', 'predicted_delta'), ('pred_hi', 'delta_worst')]:
+                require(isclose(float(row[observed]), float(forecast[key + '_' + arm])), (cell, arm, key))
+            candidate = forecast['decision_' + arm] == 'candidate'
+            whole = (arm == 'sk3' and int(forecast['tiles']) % int(forecast['sk_grid']) == 0)
+            require((row['guard'] == 'enable') == (candidate and not whole and stats['robust']), (cell, arm, 'guard'))
+            if arm == 'sk4_ws':
+                compare_row(row, measured['sk4', arm], True)
+            if row['guard'] == 'enable':
+                verified[arm] += 1
+    print('peer rows reconciled', len(rows), 'S/Q contrasts', len(results), 'row guard counts', dict(verified))
+
+
+def peer(root, revision, directories, arch, results, predictions):
+    with TemporaryDirectory() as temporary:
+        folder = Path(temporary)
+        load(folder, revision, 'bench/remote/fe2_run.py')
+        analyzer = load(folder, revision, 'tools/feature_enable_p2.py')
+        write_rows(folder / 'frozen.csv', table(FREEZE, f'data/feature_enable_p3_frozen_gfx{arch}.csv'))
+        options = SimpleNamespace(frozen=folder / 'frozen.csv', run=directories, validate=[], out=folder / 'result.csv',
+                                  names=root / f'panel/names{arch}.csv', logic_dir=root / f'panel/logic{arch}',
+                                  min_floor=.01, min_blocks=4)
+        with redirect_stdout(StringIO()):
+            analyzer.cmd_analyze(options)
+        compare(results, predictions, keyed(csv_rows(options.out), 'cell', 'arm'))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('root', type=Path)
+    parser.add_argument('run', type=Path)
+    parser.add_argument('ids', type=Path)
+    parser.add_argument('--peer')
+    args = parser.parse_args()
+    arch = 950
+    data = inputs(args.root, arch)
+    pins = build(args.ids, arch)
+    verified = check950(args.run, data, pins)
+    results = {cell: analyze(frame) for cell, frame in verified.items()}
+    display(results)
+    if args.peer:
+        peer(args.root, args.peer, [args.run], arch, results, data[1])
+
+
+if __name__ == '__main__':
+    main()

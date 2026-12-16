@@ -1761,3 +1761,51 @@ round 27 compiled map. The first one-listing replay correctly stops at
 discovery for 5/8 and 10/28: those logs list 0,4 or 24,28 respectively,
 then repeat the second as `Winner:`. Recheck the exact two-name frames
 before using any aggregate.
+
+## Round 41 — [feature-enable-p3] all 480 real gfx950 timing slots
+
+Predeclared at `16d5c5a3f50`. **[R]** Producer v4, archive SHA256 and ID
+map SHA256 pinned in `tools/codex_review_real3.py:RUN950,BUILD`. No new
+GPU work. Validate the original map as in round 31, then:
+
+```bash
+root="$HOME/pt-data/codex-review-2"
+python3 -B polymorphic-tensile/tools/codex_review_real3.py "$root/r22" \
+  "$root/r40/run950" "$root/r27/ids950.csv" --peer 1419ef4fe6c
+```
+
+**[R]** Every ID and name on all 40 pins reconciles to the compiled map,
+including in two-entry discoveries: e.g. 8 times index 0, not the repeated
+winner 4. All 40 probes and 40 norm/allclose validations pass, all 30
+edited packets match, all 480 host timing slots in order. Six blocks per
+cell, two per-arm calls per block. Recomputed all 30 peer rows' mean,
+min-call, counts, floors, dispersion, every block and both order ratios,
+worst leave-one-block-out, prediction endpoints and row guards, plus ten
+S/Q contrasts and increment labels. They agree. As in round 32, these
+logs do not provide raw successful hot rows or a timed queue witness.
+
+Latency changes in %, positive slower. B=SK3, Q=queue, S=queue+stealing.
+Both-floor rule and matched diagnostic fixed in rounds 33 and 35.
+
+| cell | B/A | Q/A | S/A | S/Q mean / min-call | S/Q floor | matched S/Q | S faster blocks |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+|2|+0.797|+1.613|+1.864|+0.248 / +0.057|1.739|+0.459|2|
+|5|+5.686|+11.447|+13.832|+2.140 / +1.928|1.000|+2.138|0|
+|8|−0.869|+8.934|+17.605|+7.960 / +7.910|1.000|+7.931|0|
+|9|+5.319|+8.044|+11.118|+2.845 / +2.885|1.000|+2.870|0|
+|10|+7.672|+10.598|+13.516|+2.638 / +2.572|1.000|+2.673|0|
+|11|−63.245|−62.227|−61.436|+2.093 / +2.150|4.212|+2.488|0|
+|25|−38.152|−37.072|−35.422|+2.622 / +2.913|6.287|+1.869|1|
+|26|−38.773|−37.263|−35.223|+3.251 / +2.818|4.781|+3.260|0|
+|28|+45.753|+45.996|+50.096|+2.808 / +2.746|1.000|+2.860|0|
+|30|+10.333|+9.958|+12.000|+1.857 / +1.207|1.211|+1.797|0|
+
+**[D]** Nine positive row decisions, only **three cells** (11/25/26),
+all three variants beat A. **Zero** incremental stealing wins. S/Q is
+positive on all ten means and all ten matched contrasts, five losses
+(5/8/9/10/28) clear both floors on both metrics, five unresolved. Cell 30
+has a mean outside the floor but its minimum misses by ~0.004 pp. Do not
+count it as a two-metric loss. The three A-relative wins do not support
+a transfer benefit. Of just the **five** overlapping static S0 controls
+here (not the seven of round 6), 5/9/10 again lose over 5%. This does not
+isolate device time versus launch overhead.
