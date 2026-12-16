@@ -1354,3 +1354,33 @@ largest matched split/uso1 ratio over complete repeats times one plus
 the largest absolute null, and separately to R41's two chosen vector
 prices and historical clamp contrasts. A **retrospective** structural
 check motivated by R40, not independent confirmation on unseen labels.
+
+## Round 43 — Stream-K protocol and choice of controls
+
+[V] `e62129940a2:notes/graph-mag-sk.md:9-14,115-130,227` says the probe
+recorded no time. But `bench/remote/fe2_run.py:844-846,911-913,947-960`
+runs `-i 1 -j 0`, writes discovery, launch summary and validation stdout
+to the cell log **before** checking `--no-time`. Distinguish the dedicated
+six-block ABBA phase from the benchmark's timed probe iterations.
+
+[V] `tools/graph_mag_sk.py:cmd_heldout_freeze` emits `meas_pct` and
+`noise_pct`; it does read labels, even if not used for pricing. More
+importantly `k=dict(k1, **cst["constants"])` carries the all-row
+`graph/constants-v2.json:305-321` **fitted** ws_probe_us=.45073905.
+`tools/graph_core_eval.py:239-246,259-277` uses it on the stealing paths
+and trains on the same historical rows. For the 36-row comparison show
+a fixed-prior sensitivity and the pure SK panel separately; the mixed
+panel with the fitted probe is not fully held out. Do not revise the
+original protocol or prices. §1.8.5 tests a frozen sign, not every
+possible constant. `check_disjoint` also skips parse/read errors in
+its supplemental working-tree scan; recheck the actual pinned inputs.
+
+[H] Before inspecting any new Stream-K timings: `graph/edits/codex-review-3-sk.json`
+gives the exact row envelope under the declared signed bounds, including
+the two floors, and a no-fit sensitivity at the **existing** queue prior.
+Verify both axis orders and other branch menus, implementation vs design,
+probe times **count only**, validation skips, UID↔index, GSU and path,
+coverage and chronology. Check local copies only, no remote connection.
+Recompute all available ABBA contrasts, null, retention, ID objectives,
+fold/stratum scores and held-out joins when published. Distinguish
+incompatible structure from wrong sign at a point; never tune a constant.

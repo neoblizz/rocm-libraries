@@ -1,0 +1,26 @@
+{
+  "id": "codex-review-3.stream-envelope",
+  "role": "review diagnostic only; no refit, launch, selection or deployment",
+  "edit_ops": [
+    {"op": "add_node", "node": "AttainableStreamDelta"},
+    {"op": "rewire_edge", "from": "TAIL_WAVE_FILL", "via": "AttainableStreamDelta", "to": "GuardedValidation"},
+    {"op": "rewire_edge", "from": "QUEUE_ATOMIC", "via": "UntrainedProbe", "to": "GuardedValidation"}
+  ],
+  "nodes": ["StreamK", "TAIL_WAVE_FILL", "BW_SATURATION", "PERSISTENT_TILE_OVERHEAD", "KERNEL_FIXED_LATENCY", "QUEUE_ATOMIC", "UntrainedProbe", "AttainableStreamDelta", "GuardedValidation"],
+  "edges": [
+    {"kind": "derivation", "source": "TAIL_WAVE_FILL", "target": "AttainableStreamDelta", "form": "T=measured incumbent median us, w in [max(.05T,T-9),T], R=(sk_path+fix)/dp_path, F=traffic_sk/bw_tier_Bpus. q=max(w*(R-1),F-w) or zero on inert whole-tile decomposition."},
+    {"kind": "performance", "source": "AttainableStreamDelta", "target": "GuardedValidation", "form": "q is convex piecewise linear. Max at an endpoint, min at endpoint or F/R inside. Independent signed sk_fixed and sk_tile extrema give exact row bounds; not a joint fit."},
+    {"kind": "constraint", "source": "QUEUE_ATOMIC", "target": "UntrainedProbe", "form": "Use only the preexisting 0 us prior when testing independence from historical work-stealing observations. Keep published results intact."}
+  ],
+  "regime": "30 frozen gfx942 ID cells, no stealing; primary W/P/C and skinny S separately. Evaluation-only prior contrast on identical gfx942, gfx950 and phase-3 panels. Historical evaluation, not blind acquisition.",
+  "predicted_delta": {
+    "path": "add StreamK to a fixed incumbent -> critical path / tier floor -> bounded fixed and per-segment cost -> attainable anchored range -> compare to observed floor",
+    "minimum_pct": "100*max(-.99,(min(q)-2-segs)/T)",
+    "maximum_pct": "100*max(-.99,(max(q)+10+5*segs)/T)",
+    "degraded_pct": 0,
+    "hypothesis": "The skinny sign test alone cannot prove structural impossibility. Test each retained cell against the entire signed interval expanded by one measured floor; report resolved signs separately.",
+    "queue_path": "With ws_probe_us=0 and other terms fixed the ws vs identical non-stealing edit has zero delta. Pure SK prices cannot move. A base-to-stealing SK price loses only the explicit probe cost before clipping."
+  },
+  "measured_delta": null,
+  "evidence": ["e62129940a2:notes/graph-mag-sk.md:1.3-1.8", "e62129940a2:graph/edits/graph-mag-sk-frozen.json", "e62129940a2:tools/graph_core.py:streamk_from_structure", "e62129940a2:tools/graph_core_eval.py:BOUNDS,predict_row", "notes/codex-review-3.md:Round 43"]
+}
