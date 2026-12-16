@@ -635,3 +635,47 @@ action check. Replay the two archived edits, holding each stated
 constant vector fixed. Separate the structural proposal, handoff guard
 and bitwise evidence. This is a diagnostic on existing observations,
 not a new forecast competition or a way to pick an alternative kernel.
+
+## Round 18 — the exact split comparison loses to zero
+
+[R] Reproduce `7aa00d40333`'s check (from `polymorphic-tensile/`):
+
+```sh
+tools/codex_review_support.py 4c85216db80
+OPENBLAS_NUM_THREADS=1 tools/codex_review_mag_catalog.py 4c85216db80
+```
+
+`matched,check` bind actual trigger and compensation rows, including
+coalescing and explicit queue grid and parts. Use the full phase-1
+calibration and then replace just the triple, no base-time anchors.
+`proposals` uses copies of the patterns **without** their outcomes.
+The primary price for each comparison is the latency ratio, not a
+subtraction of percentages or a positive recovery in pp.
+
+* Of 102 scored representatives **86 match**, both constant sets.
+  All 12 split representatives are g=2; *none* was measured here. In
+  `graph/eval/graph-mag-patterns.json:1889–1902` the apparent gain
+  .304516 vs .309949 zero reverses: .340749 phase 1, .338109 ID.
+  `m45cc72fc5c` ID +40.67905% vs clamp, not +7.03664%; observed
+  +7.860%. The runtime flag is not a separately priced mechanism.
+* All four `ws_QA` triggers name **queue** with explicit parameters,
+  not the default static assignment (`tools/graph_core.py:1248–1252`).
+  Three numbers happen to agree. `mac7af7e2ed` S/Q changes 0 →
+  +.79697% vs +.197% observed. Exact phase 1 .007147 vs .006319
+  originally, zero .008675. Memory-only ID .011483 on two. The camping
+  triple does not affect stream costs; a catalogue-wide memory filter
+  is not the historical scorer's term-specific gate.
+* `graph/patterns/graph-core-streamk-enable.json:measured_recovery[0]`
+  has **37** valid `sk_sk3` observations vs incumbent, `trigger_mid=null`
+  by construction. `graph_mag_patterns.py:main` drops all 37 because
+  null is not a MID (`graph/eval/graph-mag-patterns.json:453–463`).
+  Use the compensation row's **base** cell, empty trigger, reference
+  level 0%: phase 1 .053246 vs .058080 zero. No substitute solution.
+* Column sign agreement **on rank-only rows** is 15/24; priced 31/33;
+  46/57 combines them. `sg` uses |observed|>1 pp, not measured floors.
+  `tools/codex_review_support.py:paired` flags 18 column pairs without
+  solution labels, three layout pairs with failed nulls, 39 pairs with
+  partial strict support. Distinguish archive from qualified evidence.
+  Substitutions stay unpriced (20). The seven E1 checks and three cap
+  pins are shape `unknown`. A structural proposal is not a host match,
+  and a column-only rewire is not a both-axes USO proof.

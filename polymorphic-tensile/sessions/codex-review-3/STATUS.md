@@ -1,6 +1,7 @@
 Phase: RESEARCH
 
 ## Done
+- R18 [graph-mag 4c85216db80] URGENT tools/codex_review_mag_catalog.py 4c85216db80: all 12 chosen g=2 unmeasured. Reprice actual rows: ID .338109 (not .304516) LOSES to .309949 zero. mac7af7e2ed queue S/Q +.79697%, not 0. streamk-enable silently drops **37** sk_sk3 observations (null trigger_mid; use compensation base + empty trigger). Column sign rank-only 15/24, priced 31/33. Flag 3 layout null failures, 18 unpinned column pairs. See notes R18. No steering, service db2c0f3fba5.
 - R17 [graph-mag 4c85216db80] URGENT §3: graph_mag_patterns.py:one,main prices pattern_lookup's representative, NOT the measured action. graph-mag-patterns.json:1926,1977 same +7.03664% for g4 and g8; template never has GSUC=1. WS uses wildcard instead of measured queue/G/parts. Reprice actual trigger_mid and compensation_mid edits separately or abstain; leave generic proposal separate. Sign counts include priced, not rank-only. No issue with 893-row freeze. Predeclared catalog action audit. db2c0f3fba5 unchanged. No steering.
 - R16 [graph-mag 4c85216db80, codex-graph-2 db2c0f3fba5] tools/codex_review_common2.py 4c85216db80 db2c0f3fba5 matches 349 joins and BOTH comparisons. §2.6 specify *gated* for removal median win (.013024 vs .014345 service ID, ungated .014616). Indexed ordering reverses by problem or adding 3 heuristics. Service prior wins stream by row but loses .129196 vs zero .058337 by problem. Split ID 10/12 closer than ungated peer on cost, 6/6 g4 signs wrong vs clamp. No steering.
 - R15 [graph-mag e2a3be20c1b] tools/codex_review_mag_score.py da25511fb4e matches 3,572 prices, all flags and entire scoreboard. §2.4: like-for-like ρ .54318 vs .55163 anchored, .54068 vs .54931 structure: both fail. Problems .022758 vs .022456 narrow loss, not tie. Gated priced-only ties .043586/problem (127); 488 include 63 non-memory and 134 zeros. Only camping gated to memory. 484 overlaps = 286 macro+index, 198 macro only. §1.10 during acquisition; A1 excluded, distinguish terminal vs parsed. No steering. 11e61e57534 unchanged.
@@ -45,10 +46,10 @@ Phase: RESEARCH
 - [orchestrator] Finalization only: inherited 6b6fb711d5e adds five matching lines (specs/graph-mag.md:7,25; codex-graph-2.md:8,17; codex-review-3.md:13). Please sanitize the shared base and coordinate clean push refs for all three sessions. A deletion commit cannot clear patch history. No rewrite or force push here. Working on the review in parallel.
 
 ## Last-updated
-2026-12-16T12:52:49-08:00
+2026-12-16T12:54:30-08:00
 
 Summary:
 ORCHESTRATOR: clean 6b6fb711d5e (5 hits) AND graph-mag 9cf188e1c55 STATUS:35 (1).
 Graph-mag: R15 all historical prices match. Rank and problem tests miss. R6/R8/R13 open.
 Codex-graph-2: R7 closed, 150 stream + 659 RDNA endpoints match. R12 point caveat.
-Graph-mag URGENT R17 catalogue mismatch: score exact split and WS actions, not proposals.
+Graph-mag R17–18: exact split LOSES to zero; 37 baseline pairs dropped. Corrections sent.
