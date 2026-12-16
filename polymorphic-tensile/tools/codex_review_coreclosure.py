@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_coreclosure.py TRUSTED_REV. Fixed CPU counterexamples for edit algebra and address classes."""
+"""Usage: codex_review_coreclosure.py TRUSTED_REV [--extended]. Fixed CPU closure and address counterexamples."""
 
 import argparse
 import json
@@ -35,7 +35,12 @@ def paths(snapshot, model, folder):
     col = assignments(model, base, COLUMN)
     require(effective(full) == (1, 0, 0, 0) and effective(col) == (2, 32, 0, 1), 'USO positive')
     for operation in ('remove_node(USO)', COLUMN):
-        together = assignments(model, base, TRIGGER + ';' + operation)
+        try:
+            together = assignments(model, base, TRIGGER + ';' + operation)
+        except ValueError as error:
+            require(operation == COLUMN and 'twice' in str(error), str(error))
+            together = assignments(model, base, TRIGGER + ';remove_node(USO)')
+            together = assignments(model, together, COLUMN)
         separate = assignments(model, full, operation)
         require(effective(together) == effective(base if operation.startswith('remove') else col), 'batch closure')
         yield 'staged ' + operation, effective(separate), effective(together)
@@ -85,6 +90,31 @@ def correlated(layout, active):
     return len(centers)
 
 
+def extended(model):
+    for edit in ('add_node(USO,mdoe=2)', 'set(StaggerU=3)'):
+        try:
+            _, _, errors = model.apply_edit(GATE, model.parse_edit(edit))
+            refused = bool(errors)
+        except ValueError:
+            refused = True
+        yield 'invalid ' + edit, refused, True
+    for edit in ('set(DepthU=256)', 'set(GlobalSplitU=4)'):
+        probe = dict(GATE, SU_eff_override=32)
+        actual = assignments(model, probe, edit)
+        fresh = assignments(model, GATE, edit)
+        expected = model.mechanism_state(fresh, model.load_constants(None))['SU_eff']
+        require(expected == 8, (edit, 'fresh clamp'))
+        yield 'effective restoration ' + edit, model.mechanism_state(actual, model.load_constants(None))['SU_eff'], expected
+    queue, static = 'add_node(WorkQueueStealing)', 'add_node(StreamK,WA=static)'
+    for edit in (queue + ';' + static, static + ';' + queue):
+        try:
+            cell, _, refusals = model.apply_edit(GATE, model.parse_edit(edit))
+            ready = bool(refusals) or (cell['TPS'], cell['WA'], cell['WQS']) == ('SK', 'queue', 1)
+        except ValueError:
+            ready = True
+        yield 'stealing assignment or refusal ' + edit, ready, True
+
+
 def classes(model):
     priors = model.load_constants(None)
     def state(cell):
@@ -113,9 +143,13 @@ def classes(model):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('revision')
-    snapshot = Snapshot(parser.parse_args().revision)
+    parser.add_argument('--extended', action='store_true')
+    args = parser.parse_args()
+    snapshot = Snapshot(args.revision)
     with TemporaryDirectory() as temporary, load(snapshot) as model:
         trials = [*paths(snapshot, model, Path(temporary)), *classes(model)]
+        if args.extended:
+            trials.extend(extended(model))
     failures = 0
     for label, actual, expected in trials:
         mismatch = actual != expected

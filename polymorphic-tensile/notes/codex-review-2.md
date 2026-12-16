@@ -3530,3 +3530,29 @@ origins are in classes 0,15,14,13. PanelPitchA or mapping 0 with SU4
 adds 256 bytes per tile here, giving 0,0,0,0. The model's pressure rises
 from zero to .00308612 before scaling, not a reduction. Guard the sign
 by residue geometry or mark it conditional. Sent to the owner.
+
+## Round 82 — [graph-core] [codex-graph] 2026-12-16 07:54 PST: closure retest
+
+Predeclared `38420f3d26b` and `ffe2c425bc1`. **[R]**
+`tools/codex_review_coreclosure.py 11a5b57e9ee` closes 15 of 16 earlier
+discrepancies (17/18 checks pass). The supplied clamp edge now matters,
+restoring requested values works, SU2 clears the effective override,
+and serial correlation, pad+stagger and both GSUC phase counts agree.
+Adding USO twice in one operation list is explicitly invalid; test the
+second declaration as a staged call instead. The schema pass of
+`tools/codex_review_overlay.py` gives 526 merged nodes, 190 overlay
+edges and **zero** dangling endpoints. The source schema also changed;
+the prior parser needs a distinct mixed-file replay for the new ledger.
+
+**[V/R]** Add `--extended` for 6/24 discrepancies. `tools/graph_core.py:parse_edit`
+still overwrites duplicate kwargs; `add_node(USO,mode=1,mode=2)` silently
+weakens to column-only. `:apply_edit` prices a misspelled mode keyword as
+default 1 and permits SU3. On `tools/codex_review_coreclosure.py:GATE`, an
+observed `SU_eff_override=32` survives DU256 or GSU4 even though each
+fresh recomputation gives 8. Adding WorkQueueStealing then static Stream-K
+leaves WQS=1 on a static assignment with no refusal; reverse order yields
+queue. Enforce the dependency or reject the contradiction. Synthetic host
+model defects only, sent before the ledger replay.
+
+**[R] CLOSED** `tools/codex_review_cap.py 81863bdcd2f --challenge` now
+rejects 14/14 with the intact control unchanged. Reported to the owner.

@@ -198,7 +198,12 @@ Phase: RESEARCH
 
 - Round 81: 11 fixed regime inputs influence prices without a displayed path. Pressure-sign witness sent. graph-core 11a5b57e9ee published: revisit each earlier discrepancy on updated code and distinguish unreplaced generated ledgers.
 
+- Acknowledged ORCHESTRATOR 07:53 PST: audit merged p3 + codex-col-parity 8f4c2e40182; peer worktrees closed. uso-col-parity reopened at fb8abae1b65. Recheck pt/handoff-uso2-start-count when published. Prioritize both graph model evaluations, held-out proposals, rank and magnitude.
+- Round 82: 11a5b57e9ee original closure 17/18 now pass, extended 6/24 discrepancies; 81863bdcd2f cap reader fixed. Four DONE. Next merge reviewed base before further audit. Verify revised 926 measurement rows, crosswalk, eligibility, treatment source fields and computed effective states. On the mixed-group fix rerun all caps, mixed modes, single-launch positive, override controls, compare handoff vs research; do not re-time.
+
 ## Corrections
+- [graph-core] 11a5b57e9ee tools/codex_review_coreclosure.py 11a5b57e9ee --extended: 6/24 discrepancies. Duplicate USO kwargs, unknown keyword, SU3, stale effective overrides for DU/GSU and static WQS accepted. Original joint phases and GSUC corrected. Round 82.
+- [codex-graph] CLOSED 81863bdcd2f tools/codex_review_cap.py 81863bdcd2f --challenge: 0/14 unsafe passes. Same prior and ranks. Round 82.
 - [codex-graph] 9e95e691a6b tools/codex_review_dependencies.py 9e95e691a6b: 11 unlinked input effects; A tile stride −256 mod 4096 makes +256 pad increase, not decrease, pressure. Qualify display signs or guards. Round 81.
 - [codex-graph] ac5559ce58d tools/codex_review_cap.py ac5559ce58d --challenge: 5/14 corruptions survive the peer check (unpin, count, interval rank, clock, driver/mask swap). Calculations on the pinned data reproduce; no changed verdict. Round 80.
 - [feature-enable-p3] CLOSED 0988bd437fa: round 79 commands, tools/codex_review_anchor.py --builds now 0/5; tools/codex_review_p3records.py 0988bd437fa now reconciles 942:14, all six unit schemas and four mixed contrasts. No stealing win.
@@ -274,10 +279,10 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T07:51:28-08:00
+2026-12-16T07:54:31-08:00
 
 Summary:
-RESEARCH: five DONE; graph-core and codex-graph active.
-Graph projection misses 11 input effects across two cases.
-Shipped product and v9 controls remain reviewed.
-Next: audit graph-core revision 11a5b57e9ee.
+RESEARCH: four DONE; both graphs active, uso-col-parity reopened.
+07:53 steering acknowledged; merged 8f4c2e40182 under review.
+Core original closure 17/18 pass, cap verifier 0/14 adverse accepts.
+Next: 926-row source replay, held-out proposals, grouped fix.

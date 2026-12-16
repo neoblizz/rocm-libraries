@@ -132,7 +132,7 @@ def replay(snapshot, roster):
 
 
 def challenge(snapshot, roster, directory):
-    require(snapshot.rev in {Snapshot(rev).rev for rev in ('ac5559ce58d', '9e95e691a6b')}, 'unreviewed code')
+    require(snapshot.rev in {Snapshot(rev).rev for rev in ('ac5559ce58d', '9e95e691a6b', '81863bdcd2f')}, 'unreviewed code')
     for module in ('model', 'schema', 'audit', 'evidence', 'cap'):
         filename = 'codex_graph_' + module + '.py'
         (directory / filename).write_text(snapshot.text('tools/' + filename))
