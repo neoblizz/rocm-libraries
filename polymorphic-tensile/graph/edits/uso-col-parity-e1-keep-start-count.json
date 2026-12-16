@@ -77,7 +77,9 @@
     "equal": 16465,
     "under": 5223
    },
-   "src": "polymorphic-tensile/data/uso_col_parity_population_gfx1201.md"
+   "src": "polymorphic-tensile/data/uso_col_parity_population_gfx1201.md",
+   "kind": "static estimate from logic files (auto GSU scored as 1)",
+   "equal_per_offset_counts_among_exact": 613
   },
   "occupancy_of_firing_entries": {
    "grid<64": 817,
@@ -118,7 +120,8 @@
      "col_vs_off_pct": 1.69,
      "on_vs_off_pct": -0.67,
      "src": "polymorphic-tensile/data/uso_r2_colmode_summary_gfx1201.txt: f8/f8->f32 t=512 row"
-    }
+    },
+    "pred_e1_vs_col_pct_exact": -1.66
    },
    {
     "cell": "fp8-kv512-bf8bf8",
@@ -145,7 +148,8 @@
      "col_vs_off_pct": 1.13,
      "on_vs_off_pct": -0.95,
      "src": "polymorphic-tensile/data/uso_r2_colmode_summary_gfx1201.txt: bf8/bf8->f32 t=512 row"
-    }
+    },
+    "pred_e1_vs_col_pct_exact": -1.12
    },
    {
     "cell": "fp8-kv512-f8bf8",
@@ -172,7 +176,8 @@
      "col_vs_off_pct": 1.09,
      "on_vs_off_pct": -0.92,
      "src": "polymorphic-tensile/data/uso_r2_colmode_summary_gfx1201.txt: f8/bf8->f32 t=512 row"
-    }
+    },
+    "pred_e1_vs_col_pct_exact": -1.08
    },
    {
     "cell": "pin10555-70b-gateup-512",
@@ -199,7 +204,8 @@
      "col_vs_off_pct": 11.8,
      "uso1_vs_off_pct": 1.5,
      "src": "polymorphic-tensile/bench/gfx1201/results/uso_col_ab_pin_summary_gfx1201.csv: llama3-70b-gateup,512 rows"
-    }
+    },
+    "pred_e1_vs_col_pct_exact": -10.55
    },
    {
     "cell": "pin10555-70b-q-512",
@@ -226,7 +232,8 @@
      "col_vs_off_pct": 6.55,
      "uso1_vs_off_pct": 5.6,
      "src": "polymorphic-tensile/bench/gfx1201/results/uso_col_ab_pin_summary_gfx1201.csv: llama3-70b-q,512 rows"
-    }
+    },
+    "pred_e1_vs_col_pct_exact": -6.15
    },
    {
     "cell": "pin10555-8b-q-512",
@@ -253,7 +260,8 @@
      "col_vs_off_pct": 3.22,
      "uso1_vs_off_pct": 3.15,
      "src": "notes/uso-column-mode.md pin table (llama3-8b-q 512 / 10555)"
-    }
+    },
+    "pred_e1_vs_col_pct_exact": -3.12
    },
    {
     "cell": "pin10614-kv512",
@@ -354,5 +362,16 @@
  "noise_floor": "per cell: median |OFFc/OFF - 1| over kept reps (OFFc = uso 0 on the merged library, same device code objects)",
  "evidence": {
   "pending": "bench/gfx1201/uso_col_parity_ab.sh output, data/uso_col_parity_*"
- }
+ },
+ "annotations": [
+  {
+   "when": "2026-12-16T06:55-08:00, before scoring",
+   "source": "codex-review-2 via ORCHESTRATOR.md 06:42",
+   "items": [
+    "E1/COL arithmetic: with E1/OFF = 0, E1/COL = 100*(1/(1+COL_OFF/100)-1), not -COL_OFF; scored with this run's COL/OFF. Original pred_e1_vs_col_pct kept as committed.",
+    "Exact S restoration keeps the offset SET, not per-offset workgroup counts: those are equal only when tiles0 and tiles1 are multiples of S (613 of the 1245 power-of-two restorations; 632 unequal). All measured over cells are divisible.",
+    "Population counts are a static estimate from the logic files (auto GSU scored as 1); the C++ rule resolves GSU at launch and skips E1 when GSU > 1."
+   ]
+  }
+ ]
 }

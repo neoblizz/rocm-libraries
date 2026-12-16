@@ -4,6 +4,8 @@
 """Usage: uso_col_parity.py population [--logic-root DIR] [--arch gfx1201] [--out CSV] [--summary MD]
        uso_col_parity.py rule M N BATCH K MT0 MT1 DEPTHU SU MAPPING SHIFT [--gsu G]
        uso_col_parity.py selfcheck
+       uso_col_parity.py report --ab CSV --kernels CSV --args CSV --gate-dir DIR --record JSON [--out CSV]
+                                [--export-reducer CSV]
 
 Column-only USO (uso=2) on the shipped incumbents, as a graph edit (notes/uso-col-parity.md).
 
@@ -50,7 +52,10 @@ ContractionSolution.cpp calculateAutoStaggerU) are counted as "dynamic" and not 
 import argparse
 import collections
 import csv
+import json
 import math
+import re
+import statistics as st
 import sys
 from pathlib import Path
 
@@ -269,6 +274,244 @@ def selfcheck(_args):
     return int(bool(bad))
 
 
+# ---- report: measured vs predicted (bench/gfx1201/uso_col_parity_ab.sh output) ------------------
+
+SLOTS = ["OFF", "COL", "E1", "E1", "COL", "OFF", "nA", "nB"]
+SLOT_ARMS = ["OFF", "COL", "E1", "E1", "COL", "OFF", "OFF", "OFFc"]
+DIMS = ("a_type", "b_type", "d_type", "N_out", "tokens", "K", "solution_index")
+CV_MAX = 0.2
+MIN_REPS = 3
+
+
+def _num(x):
+    try:
+        v = float(x)
+    except (TypeError, ValueError):
+        return None
+    return v if math.isfinite(v) else None
+
+
+def _blocks(rows):
+    """(cell, rep) -> rows in file order; a block must be contiguous in the file."""
+    out, order, last = collections.OrderedDict(), [], None
+    for r in rows:
+        key = (r["cell"], r["rep"])
+        if key != last and key in out:
+            out[key].append(None)  # non-contiguous: poison the block
+        out.setdefault(key, []).append(r)
+        last = key
+    return out
+
+
+def _check_block(key, rows, kern):
+    """Return (problem or None, per-slot values). Fail closed on any inconsistency."""
+    if any(r is None for r in rows):
+        return "block is not contiguous in the file", None
+    if [r["slot"] for r in rows] != SLOTS or [r["arm"] for r in rows] != SLOT_ARMS:
+        return f"slot tuple {[r['slot'] for r in rows]} / arms {[r['arm'] for r in rows]} != expected", None
+    if [r["slot_pos"] for r in rows] != [str(i) for i in range(len(SLOTS))]:
+        return "slot positions are not 0..7 in order", None
+    if len({tuple(r[d] for d in DIMS) for r in rows}) != 1:
+        return "problem dimensions change inside the block", None
+    vals = []
+    for r in rows:
+        mean, mn, cv = _num(r["mean_us"]), _num(r["min_us"]), _num(r["cv"])
+        if mean is None or mn is None or cv is None or mean <= 0 or mn <= 0 or mn > mean or cv < 0 \
+                or not r["status"] or r["status"] == "-":
+            return f"slot {r['slot_pos']} ({r['slot']}) has no valid timing", None
+        vals.append((mean, mn, cv, r["status"]))
+    ks = kern.get(key)
+    if ks is None or [k["slot"] for k in ks] != SLOTS or [k["arm"] for k in ks] != SLOT_ARMS:
+        return "kernel sidecar missing or out of order for the block", None
+    names = {k["kernel"] for k in ks}
+    if len(names) != 1 or "-" in names or "" in names:
+        return f"launched kernel differs between slots or is missing: {sorted(names)[:3]}", None
+    return None, (vals, names.pop())
+
+
+def _gate(path):
+    """(summary dict, hashes set, nonfinite count) of one gate log; None if unreadable."""
+    try:
+        text = Path(path).read_text()
+    except OSError:
+        return None
+    m = re.findall(r"^SUMMARY .*?ran=(\d+) uniform=(\d+) nonuniform=(\d+) refused=(\d+)", text, re.M)
+    if len(m) != 1:
+        return None
+    ran, uni, non, ref = map(int, m[0])
+    hashes = set(re.findall(r"^ALGO \d+ \d+ of \d+ first_diff=-?\d+ hash=([0-9a-f]{16})", text, re.M))
+    algos = re.findall(r"^ALGO \d+ (\d+) of (\d+) ", text, re.M)
+    nonfinite = sum(int(x) for x in re.findall(r"^NONFINITE \d+ (\d+)", text, re.M))
+    return dict(ran=ran, uniform=uni, nonuniform=non, refused=ref, hashes=hashes, nonfinite=nonfinite,
+                repeats=len(algos), all_one=all(d == "1" for d, _ in algos))
+
+
+def report(args):
+    rec = json.loads(Path(args.record).read_text())
+    pred = {c["cell"]: c for c in rec["predicted"]["cells"]}
+    with open(args.ab, newline="") as f:
+        ab = list(csv.DictReader(f))
+    with open(args.kernels, newline="") as f:
+        kern_rows = list(csv.DictReader(f))
+    with open(args.args, newline="") as f:
+        words = list(csv.DictReader(f))
+    problems = []
+    kern = collections.defaultdict(list)
+    for k in kern_rows:
+        kern[(k["cell"], k["rep"])].append(k)
+    # Launch words: every arm of every predicted cell probed once, equal to the committed prediction.
+    probed = collections.defaultdict(dict)
+    for w in words:
+        if w["arm"] in probed[w["cell"]]:
+            problems.append(f"args: {w['cell']} {w['arm']} probed twice")
+        probed[w["cell"]][w["arm"]] = w
+    for cell, p in pred.items():
+        want = {"OFF": p["word_off"], "OFFc": p["word_off"], "COL": p["word_col"], "E1": p["word_e1"]}
+        for arm, word in want.items():
+            got = probed.get(cell, {}).get(arm)
+            if got is None:
+                problems.append(f"args: {cell} {arm} not probed")
+            elif got["internalArg0"] != word:
+                problems.append(f"args: {cell} {arm} launched {got['internalArg0']}, predicted {word}")
+        kn = {w["kernel"] for w in probed.get(cell, {}).values()}
+        if len(kn) != 1:
+            problems.append(f"args: {cell} launches {len(kn)} different kernels across arms")
+    # Gates: column clause on exactly the timed solution, OFF/COL/E1.
+    gates = {}
+    for cell in pred:
+        for arm in ("OFF", "COL", "E1"):
+            g = _gate(Path(args.gate_dir) / f"gate_col_{cell}_{arm}.txt")
+            if g is None or g["ran"] != 1 or g["refused"] != 0 or g["repeats"] < 1:
+                problems.append(f"gate: {cell} {arm} missing or did not run")
+                continue
+            gates[(cell, arm)] = g
+            if arm in ("COL", "E1") and not (g["uniform"] == 1 and g["nonuniform"] == 0 and g["all_one"]):
+                problems.append(f"gate: {cell} {arm} column clause FAILS")
+            if g["nonfinite"]:
+                problems.append(f"gate: {cell} {arm} {g['nonfinite']} non-finite outputs")
+            if len(g["hashes"]) != 1:
+                problems.append(f"gate: {cell} {arm} D digest changes between repeats")
+    # Timing blocks.
+    blocks = _blocks(ab)
+    dims = {}
+    per_cell = collections.defaultdict(list)
+    for key, rows in blocks.items():
+        why, got = _check_block(key, rows, kern)
+        if why:
+            problems.append(f"ab: {key[0]} rep {key[1]}: {why}")
+            continue
+        vals, kname = got
+        if key[0] not in pred:
+            problems.append(f"ab: {key[0]} has no committed prediction")
+            continue
+        pk = {w["kernel"] for w in probed.get(key[0], {}).values()}
+        if pk and kname != next(iter(pk)):
+            problems.append(f"ab: {key[0]} rep {key[1]}: timed kernel differs from the probed kernel")
+        d = tuple(rows[0][x] for x in DIMS)
+        if dims.setdefault(key[0], d) != d:
+            problems.append(f"ab: {key[0]} rep {key[1]}: dimensions differ from the cell's other reps")
+        per_cell[key[0]].append((key[1], vals))
+    if problems:
+        print(f"REJECTED: {len(problems)} problem(s); nothing written (exit 1)", file=sys.stderr)
+        for p in problems:
+            print("  " + p, file=sys.stderr)
+        return 1
+    out_rows, lines = [], []
+    for cell in pred:
+        reps = per_cell.get(cell, [])
+        strict = [(r, v) for r, v in reps if all(x[3] == "converged" and x[2] <= CV_MAX for x in v)]
+        use = strict if len(strict) >= MIN_REPS else reps
+        rule = "STRICT" if use is strict else "SLOT"
+        if len(use) < MIN_REPS:
+            out_rows.append(dict(cell=cell, rule="INSUFFICIENT", reps=len(use)))
+            continue
+
+        def ratios(i_arm, i_ref, metric=0):
+            res = []
+            for _r, v in use:
+                a = st.mean(v[i][metric] for i in i_arm)
+                b = st.mean(v[i][metric] for i in i_ref)
+                res.append(100.0 * (a / b - 1.0))
+            return res
+
+        off, col, e1 = (0, 5), (1, 4), (2, 3)
+        d_e1_off, d_col_off, d_e1_col = ratios(e1, off), ratios(col, off), ratios(e1, col)
+        d_e1_off_min, d_col_off_min = ratios(e1, off, 1), ratios(col, off, 1)
+        null = ratios((7,), (6,))
+        floor = st.median(abs(x) for x in null)
+        tol = max(floor, 0.3)
+        p = pred[cell]
+        med = st.median
+
+        def within(xs):
+            return abs(med(xs)) <= tol
+
+        cls = p["cls"]
+        if cls == "over" and isinstance(p["pred_e1_vs_col_pct"], str):  # pin 10614: E1 gives back COL's gain
+            v1 = "HELD" if within(d_e1_off) else "FALSIFIED"
+            v2 = "HELD" if med(d_e1_col) > tol else "FALSIFIED"
+        elif cls == "over":
+            # E1/OFF = 0 implies E1/COL = 100*(1/(1+COL/OFF)-1) (codex-review-2 06:42 annotation).
+            v1 = "HELD" if within(d_e1_off) else "FALSIFIED"
+            exact = 100.0 * (1.0 / (1.0 + med(d_col_off) / 100.0) - 1.0)
+            v2 = "HELD" if abs(med(d_e1_col) - exact) <= tol else "FALSIFIED"
+        elif cls == "under":
+            v1 = "HELD" if abs(med(d_e1_off) - med(d_col_off)) <= tol else "FALSIFIED"
+            v2 = "HELD" if within(d_e1_col) else "FALSIFIED"
+        else:  # null
+            v1 = "HELD" if within(d_e1_off) else "FALSIFIED"
+            v2 = "HELD" if within(d_e1_col) else "FALSIFIED"
+        row = dict(cell=cell, cls=cls, rule=rule, reps=len(use), off_mean_us=round(med(st.mean(v[i][0] for i in off) for _r, v in use), 3),
+                   floor_pct=round(floor, 3), tol_pct=round(tol, 3),
+                   col_vs_off_pct=round(med(d_col_off), 3), e1_vs_off_pct=round(med(d_e1_off), 3),
+                   e1_vs_col_pct=round(med(d_e1_col), 3),
+                   e1_vs_off_range=f"{min(d_e1_off):+.2f}..{max(d_e1_off):+.2f}",
+                   col_vs_off_range=f"{min(d_col_off):+.2f}..{max(d_col_off):+.2f}",
+                   e1_vs_col_range=f"{min(d_e1_col):+.2f}..{max(d_e1_col):+.2f}",
+                   col_vs_off_min_pct=round(med(d_col_off_min), 3), e1_vs_off_min_pct=round(med(d_e1_off_min), 3),
+                   pred_e1_vs_off=p["pred_e1_vs_off"], verdict_e1_vs_off=v1,
+                   pred_e1_vs_col=p["pred_e1_vs_col_pct"] if isinstance(p["pred_e1_vs_col_pct"], str)
+                   else f"{p['pred_e1_vs_col_pct'][0]:+.2f}% as committed; scored as 100*(1/(1+COL/OFF)-1)",
+                   verdict_e1_vs_col=v2,
+                   word_off=p["word_off"], word_col=p["word_col"], word_e1=p["word_e1"],
+                   gate_col=f"{gates[(cell, 'COL')]['uniform']}/{gates[(cell, 'COL')]['ran']}",
+                   gate_e1=f"{gates[(cell, 'E1')]['uniform']}/{gates[(cell, 'E1')]['ran']}",
+                   digest_off=next(iter(gates[(cell, 'OFF')]['hashes'])),
+                   digest_col=next(iter(gates[(cell, 'COL')]['hashes'])),
+                   digest_e1=next(iter(gates[(cell, 'E1')]['hashes'])))
+        out_rows.append(row)
+    hdr = f"{'cell':<26} {'cls':<6} {'rule':<6} {'n':>2} {'floor':>6} {'COL/OFF':>8} {'E1/OFF':>8} {'E1/COL':>8}  E1/OFF  E1/COL"
+    print(hdr)
+    for r in out_rows:
+        if r.get("rule") == "INSUFFICIENT":
+            print(f"{r['cell']:<26} INSUFFICIENT reps ({r['reps']} < {MIN_REPS})")
+            continue
+        print(f"{r['cell']:<26} {r['cls']:<6} {r['rule']:<6} {r['reps']:>2} {r['floor_pct']:>5.2f}% "
+              f"{r['col_vs_off_pct']:>+7.2f}% {r['e1_vs_off_pct']:>+7.2f}% {r['e1_vs_col_pct']:>+7.2f}%  "
+              f"{r['verdict_e1_vs_off']:<9} {r['verdict_e1_vs_col']}")
+    insufficient = [r["cell"] for r in out_rows if r.get("rule") == "INSUFFICIENT"]
+    if args.out and not insufficient:
+        with open(args.out, "w", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=list(out_rows[0]))
+            w.writeheader()
+            w.writerows(out_rows)
+        print(f"wrote {args.out}")
+    if args.export_reducer:
+        # The same blocks in bench/gfx1201/uso_col_report.py ab format (base = OFF; nA, nB = base arm).
+        lab = {"OFF": "base", "COL": "col", "E1": "e1", "nA": "nA", "nB": "nB"}
+        with open(args.export_reducer, "w", newline="") as f:
+            w = csv.writer(f)
+            w.writerow(["shape", "K", "N_out", "tokens", "solution_index", "dtype", "rep", "slot", "arm",
+                        "mean_us", "min_us", "cv", "status"])
+            for r in ab:
+                slot = lab[r["slot"]]
+                w.writerow([r["cell"], r["K"], r["N_out"], r["tokens"], r["solution_index"],
+                            f"{r['a_type']}/{r['b_type']}/{r['d_type']}", r["rep"], slot,
+                            "base" if slot in ("nA", "nB") else slot, r["mean_us"], r["min_us"], r["cv"], r["status"]])
+        print(f"wrote {args.export_reducer}")
+    return 1 if insufficient else 0
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -285,6 +528,15 @@ def main():
     p.set_defaults(fn=rule)
     p = sub.add_parser("selfcheck")
     p.set_defaults(fn=selfcheck)
+    p = sub.add_parser("report")
+    p.add_argument("--ab", required=True)
+    p.add_argument("--kernels", required=True)
+    p.add_argument("--args", required=True)
+    p.add_argument("--gate-dir", required=True)
+    p.add_argument("--record", required=True)
+    p.add_argument("--out")
+    p.add_argument("--export-reducer")
+    p.set_defaults(fn=report)
     args = ap.parse_args()
     return args.fn(args)
 

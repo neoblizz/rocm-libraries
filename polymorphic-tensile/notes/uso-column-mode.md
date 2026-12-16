@@ -847,7 +847,8 @@ correctness only, no timing; logs in `~/pt-data/uso-column-mode/fix2/`).
   - A CSV whose cells, arms or clauses differ from the declaration exits 2 and writes nothing.
     This covers a whole lost cell, an extra or moved cell, and an undeclared arm.
   - An incomplete declared triple now exits 1. Before this change the reducer always returned 0.
-  - `bench/gfx1201/uso_col_gate_mutation_check.sh` exits 0 on 13 cases:
+  - `bench/gfx1201/uso_col_gate_mutation_check.sh` exits 0 on 13 cases (20 since the
+    uso-col-parity hardening, notes/uso-col-parity.md section 7):
     - the original: exit 0, 1/1/1, and the same summary under the named declaration;
     - six triple mutations: exit 1, 0/0/0;
     - six frame mutations: exit 2, nothing written. These are all Qwen records lost (count and
@@ -874,7 +875,8 @@ correctness only, no timing; logs in `~/pt-data/uso-column-mode/fix2/`).
   Every repeat is scored, so a late-only break counts as a miss. The table and the numbers are
   unchanged on all eight legacy uso0 logs. The N=32 f16 log still gives 782 records, MTn_min 16,
   168 predicted, 127 actual, 0 misses, 41 false positives.
-  - `tools/uso_predictor_check.py` passes 28/28 on real logs: the legacy log with `col0` added
+  - `tools/uso_predictor_check.py` passes 28/28 on real logs (35/35 since notes/uso-col-parity.md
+    section 7): the legacy log with `col0` added
     to every record and to every other record, and real 3-repeat gate logs with `col0` removed
     (same rows); --reps 3 accepted and default 1 rejected; 17 corruptions rejected; late-only
     breaks counted both as a lost false positive and as a miss.
