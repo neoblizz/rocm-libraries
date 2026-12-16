@@ -1,4 +1,25 @@
-# Can a second pitch recover the last percent on gfx1201?
+# Two-axis USO on gfx1201: the last percent and the cost of packing
+
+**Result [M].** Keep activations dense. Padding their pitch made gate128 slower.
+Instead, transposing the logical K-step and row **in storage only**, inside each
+already skewed weight panel, gave **+0.303%** latency versus stagger-on on gate128
+and **−0.223%** versus panel in the same device experiment. This meets the frozen
+±1% margin, **not** zero loss: the residual is measurable. Panel itself was already
+inside that margin in this experiment. Do not attribute the change from the prior
++1.14% to the strip edit. The physical cause of the full difference is unresolved.
+
+All four shapes matched dense USO bitwise on both axes and on nonreplicated inputs.
+The strongest incremental result was **down128: −8.93% vs panel, −10.67% vs on**.
+Q128's repeated-launch median favored either packed layout over on, but depended
+on time within the slot and failed the null criterion. No blanket parity claim.
+These are private, prepacked versions of **the same three** kernels. Packing every
+call loses on every shape. No shipped library, tuning choice or public ABI changed.
+
+* [Decision table](#same-address-results-m) · [conversion costs](#strip-conversion-costs-m)
+  · [layout and integration](#integration-contract-what-the-caller-must-supply)
+  · [comparison](#independent-alternatives-m-prior-evidence) · [reproduction](#reproduce).
+* Labels: [V] code or artifact checked, [D] deduction, [H] hypothesis, [M] measurement.
+  All percentages are latency differences, positive = slower.
 
 ## Prediction frozen before the experiment
 
@@ -243,6 +264,7 @@ under `polymorphic-tensile/`: `uso_col_{args_heur,gate_heur_summary,ab_heur_summ
 |---|---|---|---|
 |Mode 2, column only|Same four heuristic picks and argument words; 4/4 column passes, 4/4 row failures|q128 −0.83% (3 strict), down128 −0.22% (3), gate128 no strict repeats, gate512 −0.01% (2)|No packing. Same launch on these mapping-0 pins; timing scatter, not a speedup.|
 |Option B: GSU 4, `GlobalSplitUCoalesced=0`|Both axes, different sums from unsplit USO|down128 **+14.81%**, second down shape **+10.97%** (2 strict each)|Dense inputs; split workspace and reduction. No matching q or gate result.|
+|This study: A strips, dense B|Both axes, exact dense USO bytes|down128 **−10.67%**; gate128 **+0.30%**; gate512 **−0.78%**; q128 **−9.75%**, failed null|Offline weight layout, no split. Device replay; not a paired comparison to the other rows.|
 
 The second down shape is not part of this experiment. The column mode's mapping-1
 rewires on other pins do not estimate performance on these three incumbents.
@@ -511,6 +533,70 @@ Then the **160** module replay launches (five arms × four fills × two prefills
 four problems) matched their respective hipBLASLt buffers byte for byte. This
 includes reproducing the stagger-on **row failures**; uniformity is not being
 inferred from hashes. Device timing was still disabled for these checks.
+
+## Same-address results [M]
+
+Targeted phase 1, December 16, 2026, 02:23–02:28 PST, `strip.sh bench` and
+`strip.sh cost`. Same local RX 9070 XT, ROCm 7.2, HIP runtime/driver 70226015,
+WSL and unavailable clock control as above. No performance database for a pattern
+check. Dense baseline rebuilt at `736720fa6e1`, product tree `f4e5aaf1224`,
+prediction `b74969f889f`, strip generator `792f1c6dac8`, client `0a95f345909`,
+gates `47132aae31f`, reducer `6c0d064932f`. Two busy checks stopped **before**
+starting a chunk; resumed the missing chunks after idle checks. All 22 primary
+and four cost locks completed. No dropped blocks, early stopping or reranking.
+Each lock's five general-fill prechecks also matched, 130 more direct comparisons.
+
+`paired_stats.py:decode,interval,contrast,report` on
+[`codex_remap_strip_gfx1201.csv`](../data/codex_remap_strip_gfx1201.csv) and
+[gates](../data/codex_remap_strip_gfx1201_gates.json). Times are medians in µs;
+deltas are medians of **paired** ratios in %, not ratios of table medians.
+Intervals are the frozen 95% sign intervals on blocks; cluster sensitivity below.
+
+|case|blocks|on|off|panel|strip|panel/on %|strip/on % [95%]|strip/panel % [95%]|strip/off %|decision vs on|
+|---|---:|---:|---:|---:|---:|---:|---|---|---:|---|
+|q128|80|48.53|65.47|42.93|43.05|−10.53|−9.753 [−11.170,−7.906]|+0.387 [−0.162,+0.638]|−34.91|fails null|
+|down128|30|249.21|323.99|245.02|222.95|−1.55|−10.671 [−11.007,−9.961]|−8.925 [−9.197,−8.745]|−31.19|win outside band|
+|gate128|80|215.99|320.51|217.17|216.64|+0.58|+0.303 [+0.265,+0.384]|−0.223 [−0.279,−0.190]|−32.32|inside band, residual loss|
+|gate512|30|523.82|554.19|523.03|519.99|−0.26|−0.784 [−0.890,−0.600]|−0.463 [−0.670,−0.309]|−6.36|inside band|
+
+**Noise and signs.** Mean ± paired sample SD (percentage points); count is the
+number of blocks slower than the denominator. A/A = identical function and packet,
+same process, stream and addresses. Median and nearest-rank p95 of absolute A/A
+give two descriptive noise measures, **not** the acceptance limits.
+
+|case|null/on median % [95%]|null mean ± SD; slower|absolute null median / p95|strip/on mean ± SD; slower|strip/panel mean ± SD; slower|
+|---|---|---|---|---|---|
+|q128|+0.170 [−0.376,+1.024]|+0.466 ±3.625; 44/80|1.830 / 7.327|−9.249 ±5.085; 6/80|+0.366 ±4.995; 46/80|
+|down128|−0.018 [−0.164,+0.173]|+0.046 ±0.693; 14/30|0.290 / 1.510|−10.484 ±0.925; 0/30|−8.874 ±0.480; 0/30|
+|gate128|+0.000 [−0.053,+0.033]|+0.013 ±0.178; 40/80|0.076 / 0.417|+0.327 ±0.180; 77/80|−0.250 ±0.182; 4/80|
+|gate512|+0.016 [−0.122,+0.234]|+0.353 ±1.577; 15/30|0.218 / 5.313|−0.525 ±1.502; 3/30|−0.564 ±0.552; 3/30|
+
+The **symmetric** ±1% test passes 2/4; the **no-loss** upper-bound test passes
+3/4 including down128. Both apply the null guard, which q128 misses by 0.024 pp;
+do not round that away. Strip/on on the first three shapes exceeds one paired SD
+in magnitude and merits human review (`LT/harness/PROFILING.md:30-36`). In
+particular gate128 is **not indistinguishable from noise**. Even its positive
+lock medians and its separate conversion experiment agree on the sign. Gate512's
+gain is smaller than one SD. Treat that as parity, not a deployment win.
+
+**What the experiment isolates.** The earlier gate128 +1.14% is a different
+comparison. In the new process panel/on is +0.583% [+0.509,+0.637] (80/80
+slower). Changing the layout **and its two scalar assignments** saves 0.223%
+relative to panel, 76/80 blocks faster. That is the evidence for an A placement
+edge, not proof of a particular channel mapping and not a 0.84-point recovery.
+Keeping the same physical pitches but different time windows, clients, addresses
+or warmup can change the apparent baseline. The earlier B intervention worsened
+the result. Neither hypothesis explains the full loss.
+
+[D/H] The measured direct effects miss the predeclared strip/panel intervals of
+interest: the −1.429/−0.417/−1.464/−0.653% **point forecasts** are outside the
+corresponding observed intervals except gate512. Even down128 and q128, the
+**same** symbol and tile, contradict the predicted ordering. For that pair,
+increasing K from 4096 to 14336 multiplies the row pitch by 3.5, while a strip
+still advances by 8192 bytes per step. Dependence on locality over the full
+loop rather than just the first two prefetches is plausible. It is not identified
+by these four cases. A physical address class or transaction count is not a
+calibrated latency model. Do not enable strips automatically from this model.
 
 ## Reproduce
 
