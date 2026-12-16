@@ -1,0 +1,11 @@
+group,M,N,K,batch,dtype,transA,transB,a_type,cd_type,compute_type
+llm_llama3-8b-gateup_M128_BBS,14336,128,4096,1,BBS,T,N,bf16_r,bf16_r,f32_r
+llm_llama3-8b-gateup_M128_HHS,14336,128,4096,1,HHS,T,N,f16_r,f16_r,f32_r
+llm_llama3-8b-down_M128_HHS,4096,128,14336,1,HHS,T,N,f16_r,f16_r,f32_r
+llm_llama3-8b-q_M16_HHS,4096,16,4096,1,HHS,T,N,f16_r,f16_r,f32_r
+llm_llama3-8b-q_M16_BBS,4096,16,4096,1,BBS,T,N,bf16_r,bf16_r,f32_r
+llm_llama3-8b-gateup_M16_HHS,14336,16,4096,1,HHS,T,N,f16_r,f16_r,f32_r
+llm_llama3-8b-gateup_M16_BBS,14336,16,4096,1,BBS,T,N,bf16_r,bf16_r,f32_r
+llm_llama3-70b-q_M512_BBS,8192,512,8192,1,BBS,T,N,bf16_r,bf16_r,f32_r
+llm_llama3-8b-q_M128_HHS,4096,128,4096,1,HHS,T,N,f16_r,f16_r,f32_r
+llm_llama3-8b-down_M128_BBS,4096,128,14336,1,BBS,T,N,bf16_r,bf16_r,f32_r

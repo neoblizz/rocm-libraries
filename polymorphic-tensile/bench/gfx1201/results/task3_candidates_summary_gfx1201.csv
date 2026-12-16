@@ -1,0 +1,11 @@
+group,n_candidates,best_us,best_solution,median_us,worst_us,best_solution_name
+llm_llama3-70b-q_M512_BBS,778,595.1,4175,1214.45,7539.9,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAB_SCD_SAV_UserArgs_MT64x12
+llm_llama3-8b-down_M128_BBS,778,211.7,4181,290.55,919.1,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAB_SCD_SAV_UserArgs_MT16x64
+llm_llama3-8b-down_M128_HHS,782,220.4,10625,294.75,3337.7,Cijk_Alik_Bljk_HHS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs_MT1
+llm_llama3-8b-gateup_M128_BBS,778,217.7,4113,302.7,6783.3,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAB_SCD_SAV_UserArgs_MT32x64
+llm_llama3-8b-gateup_M128_HHS,782,216.1,10477,293.7,868.4,Cijk_Alik_Bljk_HHS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs_MT1
+llm_llama3-8b-gateup_M16_BBS,778,201.1,4095,249.6,815.8,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAB_SCD_SAV_UserArgs_MT16x32
+llm_llama3-8b-gateup_M16_HHS,782,200.8,10524,249.6,424.2,Cijk_Alik_Bljk_HHS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs_MT1
+llm_llama3-8b-q_M128_HHS,782,59.5,10631,94.25,463.4,Cijk_Alik_Bljk_HHS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs_MT1
+llm_llama3-8b-q_M16_BBS,778,34.4,4119,67.9,858.2,Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAB_SCD_SAV_UserArgs_MT64x16
+llm_llama3-8b-q_M16_HHS,782,46.6,10599,109.9,161.2,Cijk_Alik_Bljk_HHS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs_MT3

@@ -1,0 +1,12 @@
+##### M=4096 K=8192 N=4096
+  base    distinct_rows=1 of 4096 first_diff=-1 sol=10421 hash=a1016ef79d92 repeatable
+  su0     distinct_rows=1 of 4096 first_diff=-1 sol=10421 hash=ce3cf3cc3add repeatable
+  fixed8  distinct_rows=1 of 4096 first_diff=-1 sol=10421 hash=2740b7ecd955 repeatable
+##### M=2048 K=4096 N=2048
+  base    distinct_rows=1 of 2048 first_diff=-1 sol=10591 hash=0af9d4aa4599 repeatable
+  su0     distinct_rows=1 of 2048 first_diff=-1 sol=10591 hash=da2f1aeacd61 repeatable
+  fixed8  distinct_rows=1 of 2048 first_diff=-1 sol=10591 hash=0af9d4aa4599 repeatable
+##### M=4096 K=2048 N=4096
+  base    distinct_rows=16 of 4096 first_diff=256 sol=10555 hash=406ae7572169 repeatable
+  su0     distinct_rows=1 of 4096 first_diff=-1 sol=10555 hash=f9c8710eb2e8 repeatable
+  fixed8  distinct_rows=8 of 4096 first_diff=256 sol=10555 hash=7a8929b7d617 repeatable
