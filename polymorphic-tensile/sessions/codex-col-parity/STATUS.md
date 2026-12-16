@@ -1,4 +1,4 @@
-Phase: WRITEUP
+Phase: DONE
 
 Done:
 - Confirmed clean session branch and read both parity specs and project decisions.
@@ -20,17 +20,19 @@ Done:
 - Built a separate host and CPU coverage target. Predeclared direct library packet/byte transfer checks on three guarded cells and three fallbacks, no further timing.
 - Pushed pt/handoff-col-band-cap on the fork: c2208e89851 implementation, 63e38335903 test, 6a55be3ebd7 handoff. The new regression is red on the original, 31/31 host tests green on the patch. No device code changes.
 - 18/18 direct library calls across three guarded and three fallback shapes agree with archived words and full output digests, including repeated columns (no fixed stagger). Report, provenance and mutation checks pass: 8 portable / 9 local per panel. Review closed at 565a7044fb6 in e390151a453.
+- Replayed both panels, graph records, host transfers and reviewer negatives from a fresh git archive. Ruff, shell syntax, changed C++ format and diff checks pass. No full CI. Both branches synchronized; current base 2ee83fea517 is an ancestor. All three steering entries acknowledged.
+- Finalize-history output: pt/codex-col-parity tip=576925e160a contains_old_base=no host_hits_in_history=0
 
 Next:
-- Confirm archived replay, current shared base, steering and history before final status.
+- None for this session. Keep deployment limited to review: four noisy repairs and a clear kv8192 residual are not evidence of general parity.
 
 Blockers:
 - None.
 
-Last-updated: 2026-12-16T06:48:22-08:00
+Last-updated: 2026-12-16T06:49:43-08:00
 
 Summary:
-- 472 complete blocks; all 10 ring + 9 placement gates pass. gate128 already safe, C/A +0.037%.
-- Band cap biggate512 +0.034% [−0.695,+0.435] within 0.862 pp; gate512 and bigq512 faster.
-- No universal parity: transpose cuts kv8192 by 2.895% vs cap but still +3.453% vs SU-on; FP8 noisy.
-- pt/handoff-col-band-cap published: 31 tests, 18 probes. Three graph edits, pattern, peer comparison and review closed.
+- 472 complete blocks; 19/19 edited bitwise gates. gate128 already column-safe, +0.037% vs SU-on.
+- Host cap on 10555: gate512 −1.480%, bigq512 −1.297%, biggate512 +0.034% [−0.695,+0.435] ties.
+- No universal parity: transpose still +3.453% at kv8192; other four real repairs too noisy. No retuning.
+- pt/handoff-col-band-cap 6a55be3ebd7: 31 tests, 18 probes. Graph edits, pattern, comparison and reviewer fixes pushed.
