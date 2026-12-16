@@ -342,7 +342,7 @@ per cell. Slots are mirrored (`base col uso1 [map0 map0] uso1 col base`) plus a 
 (`nA`/`nB` = `base`). Timing ran under `gpu-lock` in batches of 12 rep-cells. Reduced by
 `uso_col_report.py ab`; summaries are in `bench/gfx1201/results/uso_col_ab_{heur,pin}_summary_gfx1201.csv`.
 Two retention rules are reported: STRICT (graph-delta's: a rep-cell is kept only if every slot
-converged with cv <= 0.05) and SLOT (drop only bad slots). Per-cell numbers are aggregated within
+converged with cv <= 0.20) and SLOT (drop only slots with cv > 0.20 or no value; corrected from "0.05" after review). Per-cell numbers are aggregated within
 the cell first (geomean over reps). "in-noise" means |mean| <= max(null median, 2SE). It is a
 noise diagnostic, **not proof of parity**.
 
@@ -364,13 +364,19 @@ The exception is **llama3-8b-kv/128** (+22.4% ±20.0, min +6.8%). `col` and `bas
 launch there (§3.1: identical solution and `internalArg0`), so the gap cannot come from the edit.
 It was re-tested with 8 more reps (`uso_col_ab_heur_kv.csv`). This run uses the fixed driver, which
 records the launched UID per slot: `base`, `col` and `uso1` each launched one UID in all 16 of
-their slots. Result: `col` **+1.94% ±11.2 (min -0.39%), in-noise**. The cell's own null has
-median |.| 6.74% and SD 14.2%, because it is a ~25 us kernel. kv/512 gives -1.08% ±2.2.
+their slots. Result, SLOT (8 reps): `col` **+1.94% ±11.2 (min -0.39%), in-noise**; STRICT
+(5 of 8 reps): `col` **+9.73% (min +2.13%)**, so the signs are mixed. The null I first quoted
+(median |.| 6.74%, SD 14.2%) pooled both kv cells. Per cell (SLOT): kv/128 null median |.| 15.08%,
+SD 19.77% (n=6); kv/512 1.31% / 1.96% (n=5); STRICT kv/128 local null 20.16% / 21.87%. kv/512
+gives -1.08% ±2.2. kv/128 is a ~25 us kernel whose null is wider than any effect the edit could
+have; the cell is **unresolved by timing**, and the identity of the launches (same UID, same
+`internalArg0`, bitwise D) is the evidence that `col` changes nothing there.
 `bench/gfx1201/results/uso_col_ab_heur_kv_retest_summary_gfx1201.csv`.
 
 **P1 holds:** on every heuristic cell mode 2 is a null rewire (§3), bitwise D(col) == D(base)
-16/16, and the timing is in noise. Mode 2 costs nothing on the shipped heuristic picks, where
-`uso1` costs +16% to +24%.
+16/16. Timing is in noise on 15 of 16 cells, and the 16th (kv/128) is unresolved, not a
+measured cost. The no-cost claim rests on the launch identity, not on the timing.
+`uso1` costs +16% to +24% on the same cells.
 
 ### 4.2 Pinned shipped-mapping-1 solutions (12 cells)
 
@@ -395,8 +401,9 @@ Null: STRICT median |.| 2.33%, SD 3.27%; SLOT 1.78%, SD 3.63%.
 
 (SLOT rule, geomean over 4 reps; kv/512 has 2 reps.) `col` vs `map0` is a direct null, because
 the two are the same launch (identical `internalArg0`, bitwise D 24/24). Their difference stays
-within 1 pp on every cell except the noisy kv/128, so the timing harness does not create a
-`col`/`map0` difference. Geomean of `col` vs `base`: -31.3% at 128 tokens, +0.4% at 512.
+within 1 pp on every cell except two: the noisy kv/128, and kv/512 (idx 10614, `S` 2 -> 16),
+where `col` vs `map0` is -1.61% (-1.17 points vs `base`). Neither is outside the band of its own
+null, so the timing harness does not create a systematic `col`/`map0` difference. Geomean of `col` vs `base`: -31.3% at 128 tokens, +0.4% at 512.
 
 **Weighting and missing mirrors (reviewer).** The token-band geomeans above pool rep-cells, so a
 cell with more retained reps weighs more. With one vote per cell (median over its reps, then
@@ -439,6 +446,10 @@ cells (8b-gateup, 8b-down). This is a hypothesis, not a derived magnitude.
 Next minimal edit (proposed, **not run**; host-only, column-safe, no search). Under mode 2, when
 the shipped launch already had `S_shipped >= 2` on its own driver, cap the column-safe stagger at
 that count: `SU := min(SU_eff, S_shipped)` with mapping 0. When `S_shipped == 1`, leave SU alone.
+(Reviewer caveat: this is valid as written only where `S_shipped` is a power of two, which is 2
+on the target pins. The host requires SU to be a power of two, and the mask `SU-1` gives `SU`
+offsets only then: 3 shipped N tiles would need SU 3, which is illegal, and a mask of 2 gives 2
+offsets, not 3. A general rule must round `S_shipped` down to a power of two.)
 The driver stays a function of the M tile only, so the column contract is unchanged; the edit only
 stops `col` from adding spread the shipped launch did not have. `[P]` if run: the 128-token
 cells are untouched (rule inactive, same launch as now); on the 512-token idx-10555 cells the `col`
@@ -513,7 +524,8 @@ primary column, SLOT in parentheses where it differs; vs `uso1` is the report's 
 | qwen2.5-7b-down | b8 | +78.07% | +7.86% (+8.07%) |
 | qwen2.5-7b-down | b16 | +106.23% | +24.92% (+24.96%) |
 
-`b8rt` vs `b8` (`--ref b8`): +0.37% (llama), +0.20% / +0.22% (qwen), in-noise.
+`b8rt` vs `b8` (`--ref b8`): STRICT -0.27% (llama) / -0.09% (qwen); SLOT +0.37% / +0.20%.
+All in-noise (corrected: the first version mixed rules).
 
 Superseded first-version table (kept for the record; its vs-`uso1` column is the cv <= 0.05 population):
 
@@ -539,9 +551,14 @@ Against P5 (as corrected):
   and +71%). For qwen the sign is wrong as well: -17%/-10% predicted, +8%/+25% measured.
 - (d) regenerated GSU=8 equals runtime `--splitk 8`: **holds for launch and timing** (the probes
   show the same kernel pair with the same arguments in all six launches per cell, and timing is
-  within +0.4%). **The bitwise half of (d) is not tested.** The harness gate cannot launch the
-  runtime override, so `b8rt` has only the per-axis `--uniform_check` gate
-  (`uso_col_optb_rtgate.sh`, §5.5), not a hash comparison with `b8`.
+  within +0.4%). The bitwise half of (d) is **not tested by this session**: the harness gate
+  cannot launch the runtime override, so `b8rt` here has only the per-axis `--uniform_check` gate
+  (`uso_col_optb_rtgate.sh`, §5.5). **Independently closed by `pt/codex-review` round 20**
+  (`tools/codex_review_b8.py`, predeclared in `7708724e884`). Through the C++ API
+  (`GemmTuning::setSplitK(8)` on the control build vs the regenerated g=8 solution; USO 1, f16 TN,
+  N=128, both down shapes), all 24 calls give D bytes identical within axes, across repeats and
+  between b8 and b8rt, and the four D hashes match this session's b8 gate. That holds for g=8 on
+  these builds only.
 - **The model has the wrong shape.** It predicts a shallow optimum across g=4..8, from a linear
   reduction term against a saturating spread term. The measurement shows g=4 much better than
   predicted and a cliff between g=4 and g=8. Both errors are much larger than the null.
@@ -611,7 +628,10 @@ different packed word, **predicted `internalArg0 = 0x8004`**, like §5.1's GSU 1
 - (d) timing. With GSUC=1, split s starts at `s*K/4`: 7168 B apart on llama (start offsets mod
   4096 = 0, 3072, 2048, 1024) and 9472 B apart on qwen (0, 1280, 2560, 3840). That gives **4
   distinct 256-B classes, against 2** for GSUC=0 g=4, and removes the interleaved K stride of
-  hypothesis (i). Under the same camping model as §5.2, the residual camping falls from
+  hypothesis (i). (Address scope, reviewer: these residues are for one tile's split starts.
+  Aggregated over all 64 row/column origins at the 2 KiB-multiple pitch, qwen gives 4/8/16 classes
+  for `uso1`/`b4`/`b4c`, not 1/2/4. The model's numbers below use the per-tile scope.) Under the same
+  camping model as §5.2, the residual camping falls from
   +16.5% to +7.1% (llama) and from +29.6% to +12.7% (qwen). Predicted `b4c` vs `b4`: about
   **-8% (llama) and -13% (qwen)**. That model already got the shape across g wrong (§5.4), so the
   firm prediction is only the sign. Falsifier: `b4c` not faster than `b4` beyond the null floor
