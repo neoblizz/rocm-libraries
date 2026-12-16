@@ -97,3 +97,86 @@ min(SU_eff, 14336/MT0)); 28672/512/8192 idx 10555 -> flagged, a loss is possible
 +17.3% is to be retested; 4096/512/4096 idx 10555 -> near-neutral.
 
 **P5 (option B, §5).** Written in §5 before its build.
+
+## 5. Option B (two-sided-safe): GSU with GlobalSplitUCoalesced=0 — predictions `[P]`
+
+### 5.1 A structural correction first: GSU 1 -> g is NOT a codegen step on this build `[V]`
+
+graph-delta §3 classified `GlobalSplitU` as "codegen for the 1->>1 step". On the shipped build
+path that is wrong:
+
+- `create_library/run.py` hard-codes `splitGSU = False` (the three entry points at
+  `run.py:1176,1457,2001`), and `SolutionStructs/Naming.py` (the internal-arg masking block,
+  `elif gsu_backup != 0: s["GlobalSplitU"] = "M"`) then masks **every** non-zero GSU, including
+  1, to `"M"` in the kernel key. The shipped YAMLs agree: `KernelNameMin` carries `GSUAMB` and
+  no GSU value, while `SolutionNameMin` carries `GSU1`
+  (`.../asm_full/gfx1201/GridBased/gfx1201_Cijk_Alik_Bljk_HHS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml`).
+- `Components/GSU.py` `GSUOn.matches` is `GlobalSplitU > 0 or == -1`, i.e. the GSU code path is
+  emitted for GSU=1 kernels too, reading the runtime GSU SGPR.
+- `KernelHelperNaming.py` `initConversionKernelObjects` emits the MultipleBuffer post-GSU
+  reduction kernels regardless of the solution's GSU value.
+- All 778 solutions of that logic file carry `SupportUserGSU: true`, which becomes
+  `internalArgsSupport.gsu` (`src/msgpack/SolutionState.cpp:1767`) and admits a caller GSU
+  (`ContractionSolution.cpp` `checkInternalArgumentsSupport`).
+
+So `GlobalSplitU` 1 -> g on a shipped MultipleBuffer incumbent is a **runtime** edit on the
+same code object: `hipblaslt-bench --splitk g`. The "regenerate one solution at GSU>1" build the
+spec asks for is still done (§5.3) as the controlled test of this claim: it should produce a
+byte-identical code object, and timing and bits identical to the runtime override.
+
+### 5.2 The edit and its predicted delta
+
+Edit: `StaggerU := 0` (uso 1, the shipped two-sided mode) and `GlobalSplitU := g`,
+`GlobalSplitUCoalesced = 0`, resolved `GlobalAccumulation = MultipleBuffer (2)`. Graph: re-route
+`K_START_SPREAD`'s in-edge from the free driver to the summation driver `GSUSumIdx`.
+
+Structure, per term:
+
+1. **Spread supplied.** Under GSUC=0 split group s starts at K-iteration s (`Components/GSU.py`
+   `GSUC == 0` branch, `gsuOffset = DepthU*GSUSumIdx`), so the g groups of one tile start
+   `DepthU*bpe` bytes apart. With `GlobalSplitUWorkGroupMappingRoundRobin=0` the groups of a
+   tile are adjacent in `wg1` (`GSUSumIdx = wg1 % GSU`), i.e. co-resident. The span of start
+   addresses is `g*DepthU*bpe`. The shipped stagger's span is `SU_eff * click`,
+   `click = 2^d*DepthU*bpe` floored at `StaggerUStride` (graph-delta §1.2). **The GSUC=0 click is
+   the bare `DepthU*bpe`, below the shipped click whenever d>0**, so for equal g and SU the split
+   covers 2^-d of the stagger's span. (graph-delta §1.3 called the two "the same object with
+   different drivers"; that holds for the driver, not for the click.)
+2. **Cost the stagger does not have: the reduction.** MultipleBuffer writes g fp32 partial tiles
+   and a post-GSU kernel reads them back and writes D: extra bytes `8*g*M*N` (write + read)
+   against a base traffic of `2*(M*K + K*N + M*N)`. For M >> N the ratio is `r(g) ~= 4*g*N/K`.
+   Plus one extra kernel launch.
+3. **Per-workgroup K loop shortens** to `K/(g*DepthU)` iterations; the PGR prologue/epilogue
+   (2 stages here) is amortised over fewer iterations. Second order for g <= 8 at K >= 4096.
+4. **Occupancy rises** from `tiles` to `g*tiles` workgroups. On a memory-bound launch this only
+   matters when `tiles` is below the resident capacity; sign + or 0.
+
+Cell chosen for the controlled test, before any timing: **llama3-8b-down at 128 tokens**
+(M=4096, N=128, K=14336), incumbent index 10613 (`MT64x64x64`, DepthU 64, SU32 mapping 0, shift 1,
+PGR2, GSU 1, WGM 8 — the incumbent identity is from `pt/codex-remap`'s fingerprinted table and is
+re-checked by this session's args probe). Reason: it maximises `K/N`, the quantity `r(g)` is
+inversely proportional to, i.e. it is the most favourable shipped LLM cell for option B; if B
+cannot reach parity here it cannot reach it on the other strata. Its stagger is worth +35.4%
+(graph-delta §6.2, su0 at 128 tokens).
+
+Per-g prediction on that cell (base traffic 122.2 MB; `r(g)` exact from the shape; the residual
+camping uses the [H] model "penalty proportional to (classes_full/classes(g) - 1)" with 256-byte
+classes over a 4096-byte period, i.e. 16 classes for the shipped stagger and `min(16, g/2)` for
+GSUC=0 with a 128-byte click):
+
+| g | `r(g)` reduction traffic | 256-B classes covered | residual camping (x 35.4%) | predicted vs `base` | predicted vs `uso1` |
+|---|---|---|---|---|---|
+| 1 (= `uso1`) | 0 | 1 | +35.4% | +35.4% | 0 |
+| 4 | +6.9% | 2 | +16.5% | **+24.5%** | -8% |
+| 8 | +13.7% | 4 | +7.1% | **+21.8%** | -10% |
+| 16 | +27.5% | 8 | +2.4% | **+30.5%** | -4% |
+
+**P5.** Option B on this cell (a) is bitwise **row- and column-uniform** and bitwise
+run-to-run stable at every g (MultipleBuffer sums the g parts in part order); (b) **does not
+reach parity with StaggerU-on at any g**: the best predicted point is g=8 at about +20% vs
+`base`, because the reduction-traffic term grows linearly in g while the spread term saturates;
+(c) is **better than the shipped two-sided mode (`uso1`) by single-digit to ~10%** at g=4..8;
+(d) the regenerated GSU=g solution and the runtime `--splitk g` override on the GSU=1 incumbent
+give identical code objects, identical bits and timing within noise. The test runs g = 8 (the
+regenerated solution) and g = 4, 16 (runtime override only) — three predeclared points, not a
+sweep. Falsifiers: (b) fails if any g is within the noise floor of `base`; (c) fails if every g
+is slower than `uso1`.
