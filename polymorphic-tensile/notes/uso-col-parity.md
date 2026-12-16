@@ -249,8 +249,10 @@ interleaves OFF ON X NUL NUL X ON OFF for 15 rounds (10 ms blocks). X is the uso
 process's library, and NUL is a second uso-0 descriptor.
 
 The runner (`bench/gfx1201/uso_col_parity_inproc.sh`) and the fail-closed reducer with its scoring
-rule (`tools/uso_col_parity.py inproc`) were committed at `16ae5b23a78`, before any in-process
-timing was read. A/A floor = the largest of three estimates, and tol = max(floor, 0.3%):
+rule (`tools/uso_col_parity.py inproc`) were committed at `16ae5b23a78`. That was after the first
+(3-rep) acquisition had finished but before any of its timings was read; the order is stated so
+it can be weighed. The harness prints no solution UID, so binding is by the exact solution index
+and kernel symbol only. A/A floor = the largest of three estimates, and tol = max(floor, 0.3%):
 - in-process NUL vs OFF;
 - same-library process-to-process spread;
 - cross-library spread of ON/OFF (uso 1 is untouched by E1).
@@ -282,7 +284,7 @@ per-round median absorbs single blocks):
 | 70b-gateup@512 (10555) | over 2->32 | 1.44% | +11.54% | **-0.23%** | -9.92% | +0.45% | HELD | HELD |
 | 70b-q@512 (10555) | over 2->32 | 1.24% | +4.38% | **-1.37%** | -5.49% | +3.05% | FALSIFIED (faster) | FALSIFIED |
 | 8b-q@512 (10555) | over 2->32 | 0.45% | +2.25% | **-1.29%** | -3.44% | +1.51% | FALSIFIED (faster) | FALSIFIED |
-| 10614 kv512 | over 2->16 | 0.74% | -2.85% | **-1.85%** | +1.03% | +0.07% | FALSIFIED (faster) | HELD |
+| 10614 kv512 | over 2->16 | 0.74% | -2.85% | **-1.85%** | +1.03% | +0.07% | FALSIFIED (faster) | HELD by the rule; unresolved (order-dependent, §6.4) |
 | 10132 kv2048 | under 16->8 | 0.66% | +0.90% | +0.09% | -0.45% | +11.81% | FALSIFIED (A/A, identical word) | HELD |
 | 10132 kv8192 | under 32->8 | 0.62% | +6.16% | +5.62% | -0.13% | +6.38% | HELD (wall) | HELD |
 | gate128 (10475) | null | 0.40% | +0.02% | +0.05% | +0.05% | +45.63% | HELD | HELD |
@@ -301,21 +303,36 @@ The aggregate prediction used the prior 10132 magnitudes; this session's 10132 k
 
 ### 6.4 What the graph learned [M, H]
 
-1. **Parity on the over class: reached or exceeded.**
-   - None of the 7 over cells is slower than StaggerU-on beyond its floor.
-   - 4 sit within the floor: fp8 ×3 and 70b-gateup, where COL's +11.5% goes to -0.2%.
-   - 3 are faster than StaggerU-on beyond the floor: 70b-q -1.37%, 8b-q -1.29% and 10614 -1.85%.
-     That falsifies the "within the floor" forecast in the favourable direction, and the
-     verdicts above record it so.
-   - Same kernels, the same internal-arg byte apart, column clause bitwise on every timed solution.
+1. **Over class: parity within the declared tolerance, not equivalence.** No over cell has a point
+   estimate slower than StaggerU-on beyond its tolerance. Per-process rank intervals
+   (`data/uso_col_parity_inproc_intervals_gfx1201.csv` rows 2-11: ranks 2..8 of 9 processes,
+   nominal 96.09% for iid processes, not corrected for the post-hoc extension) bound each claim:
+
+   | cell | E1/OFF interval | tol | reading |
+   |---|---|---:|---|
+   | fp8 f8f8 | [+0.11, +0.70] | 0.71% | small residual cost: excludes 0, inside tol |
+   | fp8 bf8bf8 | [-0.05, +0.67] | 0.67% | includes 0 |
+   | fp8 f8bf8 | [+0.38, +0.74] | 0.60% | residual cost: excludes 0, upper end above tol |
+   | 70b-gateup | [-0.47, +0.99] | 1.44% | includes 0 (COL [+9.0, +12.9]) |
+   | 70b-q | [-2.41, -0.87] | 1.24% | faster than StaggerU-on |
+   | 8b-q | [-1.39, -0.85] | 0.45% | faster than StaggerU-on |
+   | 10614 | [-2.33, -1.19] | 0.74% | faster than StaggerU-on |
+
+   The "within the floor" forecast fails in the favourable direction on 70b-q, 8b-q and 10614; the
+   verdicts above record it so. Same kernels, the same internal-arg byte apart, and the column
+   clause bitwise on every timed solution.
 2. **H-S holds where the kernel is K-start-limited.** On fp8 (MT64x64x128, DTVB1) E1 recovers 66-80%
-   of the COL cost. The residual +0.3..+0.5% is inside the floor: the node value S carries the cost.
+   of the COL cost (COL intervals [+0.77, +1.66], [+1.29, +1.85], [+1.30, +1.70]). The node value S
+   carries most of it. A residual of about +0.3..+0.5% likely remains on two of the three cells,
+   which suggests a small edge (H-R) share here [H].
 3. **H-R (the rewired edge) carries a gain on the wide-N-tile kernels (MT x 256).**
    - 10555 (128x256x32) at 512 tokens has tiles1 = 2, the same 2 starts in both launches. Moving
      the driver from the N tile to the M tile is 1.3-1.4% faster on 70b-q and 8b-q.
-   - 10614 (64x256x32): COL's gain is kept mostly by E1. E1 gives back 1.0 pp of COL's -2.85% and
-     keeps -1.85% vs OFF. The committed falsifier said "E1 keeping COL's gain means the gain is not
-     carried by S". It is mostly the edge.
+   - 10614 (64x256x32): E1 keeps most of COL's gain vs StaggerU-on (E1/OFF interval
+     [-2.33, -1.19]). How much it gives back is unresolved. E1/COL has a matched median of +1.13%,
+     an interval of [-0.29, +6.55], and it depends on run order: +0.35% when e1 ran first, +4.22%
+     when col ran first. The committed falsifier said "E1 keeping COL's gain means the gain is not
+     carried by S", so the gain sits mostly on the edge.
    - Mechanism [H]: under mapping 0 the two N tiles of an M tile share a start, so they read their
      shared A panel in lockstep.
 4. **The under class is a wall** (E1 = COL by construction: identical words and digests).
@@ -353,9 +370,27 @@ both `report` and `inproc` bind their inputs to the committed plan:
   a stable 16-hex digest, and SUMMARY consistent with the repeats).
 
 The reviewer's own `codex_review_e1reader.py c74c061e9c1 ~/pt-data/uso-col-parity` reports
-"positive passed; 0 / 30 damaged reports accepted". `tools/uso_col_parity_inproc_test.py` passes
-55 cases, 0 failed: arithmetic, a verdict flip, and 52 damage classes, each exiting 1 with nothing
-written.
+"positive passed; 0 / 30 damaged reports accepted".
+
+Second round (codex-review-2 via ORCHESTRATOR 07:12). At `09ef837d136`, `inproc` still accepted 25 of
+37 adverse copies. Examples: a missing CAL line, `maxerr_rel=nan pass=1`, reordered BLK lines, one
+process logged twice, a stderr failure, wrong workspace, grid, K or alpha, wrong word bytes, and ON
+words wrong but equal. Since `baa3bb8e873` the reader binds:
+- **time logs:** the exact line sequence, a CAL record and a VALID maxerr that the harness pass rule
+  allows;
+- **.err files:** only the runtime's signal-pool warning;
+- **processes:** the selection and validation records are identical across the processes of a
+  (cell, library), and no two processes share a timing record;
+- **probes:** each of the six launches has exactly one packet, with the pinned kernel, grid =
+  tiles, numWorkGroups, sizes (M, N, 1, K), alpha 2^-10, argument bytes equal to their printed
+  values, and printed stagger fields that decode from the word. The words must be OFF, ON =
+  `0x00000001`, then X, twice.
+
+Results:
+- the reviewer's `codex_review_inreader.py baa3bb8e873` reports "positive passed; 0 / 37 adverse
+  reports accepted", and `codex_review_e1reader.py baa3bb8e873` reports 0 / 30;
+- `tools/uso_col_parity_inproc_test.py`: 87 cases, 0 failed (each mutation must change the files);
+- the real 3-rep, 9-rep and diagnostic outputs are byte-identical before and after.
 
 ## 7. Evidence tooling: reviewer rounds 15 and 17 closed (task 4) [V] (CPU)
 
