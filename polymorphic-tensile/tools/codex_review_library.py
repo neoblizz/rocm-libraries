@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_library.py R22 GFX_DIR --arch 950 [--output NEW_CSV] (offline phase 3 binding)."""
+"""Usage: codex_review_library.py R22 GFX_DIR --arch {942,950} [--output NEW_CSV] (offline phase 3 binding)."""
 
 import argparse
 from collections import Counter
@@ -20,7 +20,8 @@ from codex_review_queue import BASE, require
 from codex_review_sk4 import ALPHABET, LLVM, link, uid
 
 
-SNAPSHOTS = {950: 'ab5a1b3b1d06794bedb97b01b6dea77c0e68f74b4e656805bbd114cbb24f3dd8'}
+SNAPSHOTS = {942: '490255e9efcb114f3796ef8daa10e5f786fa4fc0f0527215fceda50a550c882e',
+             950: 'ab5a1b3b1d06794bedb97b01b6dea77c0e68f74b4e656805bbd114cbb24f3dd8'}
 
 
 def encoded(number):
@@ -132,26 +133,37 @@ def closure(arch, cell, entries):
     arguments(static, queue, ['MagicNumberItersPerTile', 'MagicShiftItersPerTile', 'SKItersPerWG', 'SKTilesAndSplit'],
               ['TotalItems', 'SKTiles', 'SKSplit', 'SKItersPerWI'], tag)
     require(incumbent['hardwarePredicate'] == static['hardwarePredicate'], (tag, 'hardware'))
-    if arch == 950:
+    if arch in (942, 950):
+        sync = arch == 942 and cell in (38, 41, 42)
         require(changed(incumbent, static) == schedule | {'taskPredicate', 'problemPredicate'} and
                 changed(incumbent['internalArgsSupport'], static['internalArgsSupport']) == {'gsu', 'perTileExtraIters'}
                 and changed(incumbent['sizeMapping'], static['sizeMapping']) ==
                 {'globalAccumulation', 'globalSplitU', 'tileProcessingStrategy'}, (tag, 'incumbent vs static'))
-        require([entry['sizeMapping']['globalAccumulation'] for entry in (incumbent, static)] == [2, 4], tag)
+        require([entry['sizeMapping']['globalAccumulation'] for entry in (incumbent, static)] ==
+                [3 if sync else 2, 4], tag)
         require(incumbent['taskPredicate'] == dict(type='And', value=[dict(type='WorkspaceCheck'),
                                                                       dict(type='LaunchLimits')]) and
                 static['taskPredicate'] == dict(type='WorkspaceCheck'), (tag, 'task'))
         previous = incumbent['problemPredicate']['value']
         drops = ['WorkgroupNumberCheck', 'GlobalSplitUCheckMinK']
+        if sync:
+            drops.insert(1, 'DeterministicMode')
+            require(dict(type='DeterministicMode', value=False) in previous, (tag, 'deterministic predicate'))
+        if sync or (arch == 942 and cell == 22):
+            check, = [item for item in previous if item['type'] == 'SynchronizerSizeCheck']
+            require(check['value'][-1] == -1, (tag, 'incumbent GSU'))
+            replacement = dict(check, value=check['value'][:-1] + [0])
+            previous = [replacement if item == check else item for item in previous]
         require([item['type'] for item in previous if item['type'] in drops] == drops and
                 static['problemPredicate'] == dict(type='And', value=[item for item in previous
                                                                       if item['type'] not in drops]), (tag, 'problem'))
         require(changed(incumbent['customKernel'], static['customKernel']) == {'name', 'args', 'grid'} and
                 incumbent['customKernel']['grid'] == ['TilesXYBatchGSU', 'One', 'One'] and
                 static['customKernel']['grid'] == ['PersistentWithBatch', 'One', 'One'], (tag, 'grid'))
-        arguments(incumbent, static, [], ['AddressWorkspace', 'AddressFlags', 'ItersPerTile',
-                                        'MagicNumberItersPerTile', 'MagicShiftItersPerTile', 'SKItersPerWG',
-                                        'SKGrid', 'SKTilesAndSplit'], tag)
+        removed = ['AddressTD', 'Synchronizer', 'GSUSync'] if sync else []
+        arguments(incumbent, static, removed, ['AddressWorkspace', 'AddressFlags', 'ItersPerTile',
+                                              'MagicNumberItersPerTile', 'MagicShiftItersPerTile', 'SKItersPerWG',
+                                              'SKGrid', 'SKTilesAndSplit'], tag)
 
 
 def verify(root, folder, arch, work):

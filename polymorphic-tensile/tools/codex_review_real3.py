@@ -23,7 +23,8 @@ from codex_review_records import LISTING, call, problem, schedule
 from codex_review_ws_panel import ITERS, panel
 
 
-BUILD = {950: 'dd2a44d8bd8606d296fdea99a9f2a88f10fd9beb8ab045324824c6ab9d7660cc'}
+BUILD = {942: '1ee5c677d0973bbb1dd1441639548cddde846b3b0c14086dcc41304f1348055d',
+         950: 'dd2a44d8bd8606d296fdea99a9f2a88f10fd9beb8ab045324824c6ab9d7660cc'}
 RUN950 = 'e6fc99c30f2938bbee0ea17eb147f456cb82d3cee5ed228b0e6206801b4a40aa'
 RUN950V5 = '99311c8c92f142d18c93e6915e47dda1e62fe1d7b28891fefaf86ad8f735f7ce'
 RUN942 = '45e82f00d96098657bc0f83ee4e07ba0f314eab720888f4e512ea9d0cd220ff6'

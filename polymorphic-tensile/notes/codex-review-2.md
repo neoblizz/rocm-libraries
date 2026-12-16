@@ -2233,3 +2233,73 @@ raw profiler CSV, not another profiling run. These are failure modes of the
 **tools**, not failures of the real 36 profiles independently checked in
 round 48. Reconcile units per round 28; do not interpret the profiled bench
 minus active time as the unprofiled host contribution.
+
+## Rounds 53–54 — [feature-enable-p3] compiled MI300X pins and cell 38 device proof
+
+Predeclared at `64027538ea9` and in rounds 18, 39 and 46. **[R]** CPU
+replay of existing device logs only. New snapshots below the review data
+root: `r53/cell38` and `r54/{lib942,lib942_prefix}` copy the corresponding
+directories of the peer's `remote942v5`. Digests enforced by the readers.
+The `ids942.csv` output must be a new file; for repeat checks use a fresh
+directory containing both build snapshots or compare a fresh output with
+the existing binding file. No timing of incorrect kernels.
+
+```bash
+root="$HOME/pt-data/codex-review-2"
+tools=polymorphic-tensile/tools
+python3 -B "$tools/codex_review_library.py" "$root/r22" "$root/r54/lib942" --arch 942 --output "$root/r54/ids942.csv"
+python3 -B "$tools/codex_review_k38.py" "$root/r22" "$root/r53/cell38" "$root/r54"
+python3 -B "$tools/codex_review_real3.py" "$root/r22" "$root/r48/remote942" "$root/r54/ids942.csv" \
+  --arch 942 --previous "$root/r42/remote942" --peer f8e5a991eba
+python3 -B "$tools/codex_review_fe3log.py" "$root/r22" --revision f8e5a991eba --library "$root/r54/ids942.csv"
+```
+
+**[R] Compiled binding limitation in rounds 43/49 closed for these archives.**
+`tools/codex_review_library.py:verify,validate_solution,closure` matches
+13 bundles, all 56 UID/index pairs, emitted names and every kernel's
+relinked machine code (allowing trailing zero padding below 256 bytes).
+Only A entries appear in the exact tables. The recorded A/B/Q/S listings
+in both frames agree with this build, including the previously log-only
+edited UIDs. v5's 624 timing receipts still agree; 20 is **not** part
+of that recording. No cryptographic attestation of the image loaded at
+device run time or reclassification of earlier unvalidated timing. Rebuilt
+the 40-entry gfx950 binding table too; byte-identical to round 27.
+
+**[V/R] Graph closure.** The B→Q ABI and Q→S metadata checks from round
+27 apply to all 14 gfx942 cells. A→B on 38/41/42 changes global accumulation
+3→4 (otherwise 2→4), drops `AddressTD`, `Synchronizer`, `GSUSync` and the
+`DeterministicMode=false` predicate. In 22 and those three, the last field
+of `SynchronizerSizeCheck` changes −1→0; the check **remains**. All drop
+`WorkgroupNumberCheck`, `GlobalSplitUCheckMinK` and task `LaunchLimits`.
+These are differences in the compiled predicate and argument graph, **not**
+proof of order equivalence or dispatch for every shape.
+
+**[R] Specific validation** (`tools/codex_review_k38.py:libraries,frame`,
+`tools/codex_review_records.py:call,check_summary,result`). Cell 38 has
+source 603, A `0uR2w7Fosk8y`, pre indices 0–3, post 12–15. The three edited
+UIDs change across builds. The **same full symbols** cover the broken and
+fixed code; reverting only the two A immediate operands in each post B/Q/S
+assembly exactly reproduces its pre machine code. A unchanged. This is why
+symbol-only evidence would not suffice. The eight logs contain 72 calls,
+32 strict validations and **zero** timing slots. Checked the typed TN
+problem including `swizzle_a=1`, all leading dimensions and strides, rate
+units, return codes, identities, names and summary fields at every K.
+
+| K | B/Q/S grid | workspace bytes | old distinct K/row [D] | pre norm, each SK | outside allclose of 118784, each failure | post norm, also A |
+|---:|---:|---:|---:|---:|---:|---:|
+|256|116|0|256|6.20859e−7|pass|6.20859e−7|
+|512|116|0|272|0.71339|108200|1.55083e−6|
+|1024|116|0|304|0.918258|111788|8.42918e−7|
+|65536|232|950272|4336|1.00372|117079|0.00019338|
+
+**[D/R]** The explicit round 18 forecasts at `e2526169e74` hold at all
+three named depths; 1024 checks the same formula retrospectively. All
+nine rejected SK calls return 2 and report both strict failures. All
+16 post validations pass. At 512 and 1024 Q/S show `skSplit=2` but
+`skTiles=0`, 116 items for 116 tiles, zero dynamic partial slots. B shows
+`partials=yes` but no allocation and one group per tile. The erroneous
+advance therefore matters even without splitting or stealing. See
+`graph/edits/codex-review-2-swizzled-a.json`: mandatory graph closure on
+**both** K start and advance. Distinct K is derived, not a GPU counter;
+displayed norm equality is not bitwise USO. Invalid→valid has no meaningful
+speedup denominator.

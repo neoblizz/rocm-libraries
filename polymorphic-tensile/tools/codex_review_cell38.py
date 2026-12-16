@@ -69,7 +69,7 @@ def incorrect(start_bytes, step_bytes):
 
 def check_k_coverage(start_bytes, step_bytes, defective):
     """Invert the client's [K/32,4,16,8] BF16 layout for each logical A read."""
-    for depth, old_extent in ((256, 256), (512, 272), (65536, 4336)):
+    for depth, old_extent in ((256, 256), (512, 272), (1024, 304), (65536, 4336)):
         extents = []
         for part_size in sorted({depth, max(256, depth // 2)}):
             seen = [bytearray(depth) for _ in range(16)]

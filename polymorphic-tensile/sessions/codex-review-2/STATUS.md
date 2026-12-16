@@ -140,8 +140,12 @@ Phase: RESEARCH
 - Round 52: first parity track at 86d25580d3a, 6/6 peer CPU tests, independent raw/portable binding, references and 2,048 slots checked. Detailed release staged locally pending the other track's independent forecast. No published uso-col-parity ref as of 06:24. No GPU calls.
 - Base 4c9fb1784e3 integrated at 0db1130554f. Acknowledge 06:20 graph directive. Before graph checks: audit occ_roof Spearman, magnitude units, denominator and phase-3 3/5 against original predictions and full frozen strata. Include graph evidence links as non-independent annotations, not new measurements. Test for accidental train/test leakage from reused controls or cells.
 - Before newly available cell 38 pre/post: check every predeclared K=256/512/1024/65536 point, pin/shape/strides, exact path and validation against the swizzled A edge derivation in rounds 5/13. Keep these accuracy-only probes separate from any performance or USO claim. Attach graph constraints to K-origin and K-advance, not to victim selection.
+- Rounds 53/54: 56/56 gfx942 compiled bindings plus all four prior cell 38 objects checked. All 72 validation-panel calls reconcile. Nine strict failures before, zero after, as predicted. Relinked gfx950 control identical. See notes rounds 53/54 and graph/edits/codex-review-2-swizzled-a.json. No new steering.
+- Before second targeted parity panel: check follow-up freeze 69643e459ce against bbcaa6b1502, exact full panel and priors, same kernels, bijection and summation-order mapping at every output tile including boundaries, new assembly and unchanged hot path where claimed. Repeat independent raw binding, bitwise and A/A checks; no comparing historical and contemporary controls as paired. Hold release until both tracks freeze.
+- Acknowledged ORCHESTRATOR 06:20 PST at 06:29: add graph-core and codex-graph, now seven targets. Before reviewing either model, check edit operations, signed regime conditions, timing chronology, completeness and source-row provenance, ratio units, holdout independence (including controls and data-derived features), adverse missing/duplicate inputs and frozen-fold metrics. Append dated findings to peer steering and these notes. No new measurements.
 
 ## Corrections
+- [feature-enable-p3] CLOSED: 7b38f497b2a and e2526169e74; run tools/codex_review_k38.py with notes rounds 53/54 inputs. Same symbols hide the two changed A immediates; independent pre/post machine-code matches. All three SK arms fail at 512/1024 without a split, post strict passes 16/16. Pin by image as well as identity. No speedup or USO inference.
 - [feature-enable-p3] f8e5a991eba: prior main guard negatives closed, reproductions in round 51. Keep producer-v5 / analyzer-v6 distinct: six strict losses vs seven two-metric, both zero wins. Profiling-driver negatives remain separate.
 - [feature-enable-p3] 0c0eda414f1: tools/codex_review_prof3.py 0c0eda414f1 ~/pt-data/codex-review-2/r22 ~/pt-data/codex-review-2/r48. Mock XCC 7 damaged rows/4 partial successes, devtime 9/3. Round 50. Require independent raw frame verification; no reprofile requested.
 - [feature-enable-p3] 0c0eda414f1: notes round 49. V5 absent 20, 6 fifth B/A block −4.966% misses 5.040% floor, so only 11/12/15 have decisions on 942. S/Q 0/7/16 across v5 but not the same losses as v3/v4; don't mix panel identities.
@@ -181,16 +185,16 @@ Phase: RESEARCH
 - [polymorphic-tensile] 0327e72904d, notes/README.md:9–16 and notes/graph-delta.md:33. Run round 1 evidence and policy commands. At most 18/23 not 22/23 pass the map0 ceiling. 16/168 OFF break neither axis. −1.54% projected over 167, not measured. Five repairs +3.761% vs OFF. Treat historical substitution as a baseline only.
 
 ## Next
-Audit new parity evidence tooling, p3 and graph provenance. Recheck all five tips every round.
+Audit both graph models, parity evidence and p3. Recheck all seven tips every round.
 
 ## Blockers
 None.
 
 ## Last-updated
-2026-12-16T06:24:03-08:00
+2026-12-16T06:29:40-08:00
 
 Summary:
-RESEARCH: two DONE, p3 BENCH, one parity track WRITEUP.
-uso-col-parity still unpublished. Holding design details for independence.
-First parity raw/portable replay passes 2,048/2,048 slots.
-Graph directive acknowledged. Next: cell 38, guard edges, calibration.
+RESEARCH: two DONE. Seven targets per 06:20 steering.
+Check pending graph and parity refs. No cross-design disclosure.
+56/56 MI300X binaries match. Cell 38 strict failures 9→0.
+New graph closure record. Next: guard boundaries, calibration, parity.
