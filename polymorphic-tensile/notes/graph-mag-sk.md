@@ -504,7 +504,63 @@ other constant at phase 1's value):
 - **The 1.9 hypothesis.** [H] A per-split cost is missing. That is consistent with these
   results, but nothing here tests it.
 
-### 2.4 Held out
+### 2.4 Held out [M] (frozen in b0eff0eb0c6, then scored: `graph/eval/graph-mag-sk-scoreboard.json`)
 
-Pending: the ID-anchored prices are frozen in the next commit, then scored (1.7 with the
-correction above).
+All figures are median |log|. "ID" means the ID-fitted three constants with every other
+constant at phase 1's value, anchored arm. "ws0" is the declared sensitivity with ws_probe_us
+at its prior. "graph-mag frozen" means the `id_anchored_pct` prices frozen in
+`graph/eval/graph-mag-predictions.csv`. Each comparison runs on identical rows.
+
+| panel | rows / problems | ID: rows | ID ws0: rows | zero: rows | graph-mag frozen: rows | ID: problems | zero: problems | graph-mag frozen: problems |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| **eval_gfx942 (primary)** | 36 / 24 | **0.0361** | 0.0397 | 0.0416 | 0.0491 | 0.0589 | **0.0480** | 0.1018 |
+| ... pure Stream-K | 28 / 24 | 0.0589 | 0.0589 | **0.0480** | 0.0740 | 0.0589 | **0.0480** | 0.1018 |
+| eval_gfx950 (transfer) | 25 / 10 | **0.0610** | 0.0610 | 0.0955 | 0.1031 | **0.0275** | 0.0770 | 0.0770 |
+| pooled, the parent's 2.4 support | 61 / 34 | **0.0519** | 0.0463 | 0.0656 | 0.0774 | **0.0523** | 0.0583 | 0.0803 |
+| p3 held-out only | 52 / 13 | 0.0282 | 0.0325 | **0.0261** | (phase-1 LOCO 0.0261) | 0.0588 | **0.0569** | (phase-1 LOCO 0.0609) |
+| ... pure Stream-K | 26 / 13 | 0.0812 | 0.0812 | **0.0760** | (phase-1 LOCO 0.1057) | 0.0614 | **0.0569** | (phase-1 LOCO 0.0751) |
+
+On these rows the phase-1 LOCO prices equal the graph-mag frozen prices: with the family left
+out, phase 1 prices Stream-K at the priors. Two reference values are not held out, because
+phase 1 trained on these rows: its in-sample anchored price scores 0.0285 on eval_gfx942 and
+0.0469 on the pure rows.
+
+- **Criterion 4 is triggered on the primary panel.** On eval_gfx942 the ID prices beat zero by
+  rows (0.0361 against 0.0416) but lose by problems (0.0589 against 0.0480). The pure
+  Stream-K rows, which carry no fitted ws_probe_us, lose by both counts (0.0589 against
+  0.0480). The row win comes from the 8 stealing rows, and it survives the ws_probe_us prior
+  sensitivity only narrowly (0.0397 against 0.0416). So re-anchoring the three constants does
+  **not** rescue gfx942 Stream-K, by the declared test.
+- **The ID constants are clearly better than what was frozen before.** Against the graph-mag
+  frozen held-out prices (equivalently, phase 1's LOCO prices) they win on every gfx942 panel:
+  rows 0.0361 against 0.0491, problems 0.0589 against 0.1018. On the p3 pure rows they also
+  beat phase 1's LOCO (0.0812 against 0.1057, and 0.0614 against 0.0751 by problems).
+- **The pooled win is carried by the transfer rows.** On the parent's pooled 61-row support,
+  the ID prices turn the stream loss of 2.4 (0.0774 against zero's 0.0656) into a win (0.0519;
+  0.0523 against 0.0583 by problems). The win comes from the gfx950 transfer rows: 0.0610
+  against 0.0955, and 0.0275 against 0.0770 by problems.
+  - Those rows are almost all segs = 1 (1.1), so they see only sk_fixed + sk_tile, which is
+    0.52 us under the ID fit against 0.04 us under phase 1.
+  - This is a declared transfer check only. It does not show that the per-constant values
+    transfer.
+- **On the p3 held-out-only rows the ID prices lose narrowly to zero** (rows 0.0282 against
+  0.0261, problems 0.0588 against 0.0569).
+
+### 2.5 Reading [H]
+
+- **What the confounding was.** Phase 1 learned only the sum sk_fixed + sk_tile, and it
+  learned it near 0 (0.04 us).
+- **What the disjoint set shows.**
+  - The inert launch overhead is positive: about 0.4-0.8 us on the 16-row kernels, and +0.52 us
+    from the fit.
+  - Whole tiles per workgroup are **cheaper** under Stream-K than under DP on K8 (sk_tile
+    -0.9 us), but not on K26.
+  - Both effects are identified (|corr| 0.79), but the per-tile term depends on the kernel.
+  - t_fixed is not identified: it sits at its bound.
+- **What the three constants cannot do.** The remaining gfx942 loss is structural:
+  - the partial-tile path ratio (P stratum: the measured effect is 20-80% of the priced one);
+  - the S1 k-split price (over-optimistic at every f).
+
+  Re-anchoring the constants cannot fix either. The next graph edit is to the structure (the
+  fixup count and the per-split cost); R45's predeclared segment and boundary diagnostic
+  belongs to the reviewer.
