@@ -276,7 +276,7 @@ def cv_pair(row, source, entire):
     return delta(times[1], times[0]), min(map(len, retained))
 
 
-def reduce_row(snapshot, row, legacy):
+def reduce_row(snapshot, row, legacy, paired=None):
     study, cell, edit = (row[key] for key in ('study', 'cell', 'edit'))
     source = list(snapshot.lines(row['source']))
     citation = row['geometry']
@@ -365,10 +365,12 @@ def reduce_row(snapshot, row, legacy):
     require(count > 0 and value > -100 and math.isfinite(value), cell)
     exact(row, count=count)
     match(row, delta_pct=value, noise_pct=floor, vs_clamp_pct=recovery, pack_us=packing)
+    if paired is not None:
+        paired['/'.join((study, cell, edit))] = recovery
     return value
 
 
-def audit(snapshot):
+def audit(snapshot, paired=None):
     legacy = max(abs(float(entry['delta_pct_vs_noise_a'])) for entry in
                  snapshot.csv(RESULTS + 'noise_floor_gfx1201.csv').values())
     rows = snapshot.csv(PREFIX + 'measurements.csv')
@@ -378,7 +380,7 @@ def audit(snapshot):
         key = '/'.join(row[name] for name in ('study', 'cell', 'edit'))
         require(key not in values, key)
         try:
-            values[key] = reduce_row(snapshot, row, legacy)
+            values[key] = reduce_row(snapshot, row, legacy, paired)
         except Exception as error:
             raise ValueError(f'measurements.csv:{line} {key}: {error}') from error
     return values

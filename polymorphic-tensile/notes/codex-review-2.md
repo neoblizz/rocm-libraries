@@ -4140,3 +4140,21 @@ pairs and 6 `ccp_band_FA/ucp_E1`, 9 `ccp_CA/ucp_COL` and 3
 `ucp_E1_identity/ucp_COL` pairs on architecture, dimensions, type,
 pin and tile. Six is a **panel** overlap, not six qualified band
 handoff pins (round 93). Neither result implies independent trials.
+
+## Round 101 — [codex-graph] 2026-12-16 08:38 PST: strict ranking ceiling verified
+
+**[R/D]** `tools/codex_review_reach.py 349627108c1 --rank` reconstructs
+all 39 `graph/codex/recovery-bounds.csv:2` decisions, with full-precision
+paired reductions. For every competitor compare affine log-price
+differences to zero; intersect the induced half-intervals with the
+two price bands. `:rank_check` verifies every saved endpoint, including
+infeasible entries, and checks positive width and no permanently tied
+competitor for each survivor. The generous closed bounds therefore
+have strictly winning interiors, not single tied points. Gate512
+pitch-bench is excluded by rank alone (`csv:24`). Five remap intervals
+remain, **pairwise disjoint**, minimum separation 0.12713795 on the
+[0,1] scale. The one static interval covers [0,1]. Thus at most **6/39**
+with separate coefficients by menu; **2/39** with one coefficient per
+case fold, compared to the observed **1/39**. Not a bound on a changed
+graph or actual kernel performance. Verified again without `--rank`
+on the original price-only report.

@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_reach.py 99d7b4a2e30 — exposure-domain impossibility certificates; no fitting."""
+"""Usage: codex_review_reach.py 349627108c1 --rank (or 99d7b4a2e30); exposure bounds without fitting."""
 
 import argparse
 from collections import Counter, defaultdict
+import json
 from math import expm1, inf, isfinite, log1p
 from statistics import median
 
 from codex_review_folds import TERMS, contrast, indexed, role
-from codex_review_graphrows import PREFIX, Snapshot, audit, delta, match
+from codex_review_graphrows import PREFIX, Snapshot, audit, delta, exact, match
 from codex_review_queue import require
 
 
@@ -45,8 +46,47 @@ def report(label, items):
           'log-error floor', round(median(errors), 6))
 
 
-def assess(snapshot):
-    observed = audit(snapshot)
+def intersect(*bounds):
+    return max(left for left, _ in bounds), min(right for _, right in bounds)
+
+
+def rank_check(record, card, name, prices, arm, increment, outcome, relative):
+    exact(record, key=name, pattern=card['best_pattern'], fold=card['fold'])
+    match(record, measured_pct=outcome, measured_increment_pct=relative)
+    slope, offset = prices[name]
+    below, above = [0.], [1.]
+    tied_everywhere = False
+    for competitor, (other_slope, other_offset) in prices.items():
+        if competitor == name:
+            continue
+        gap = other_slope - slope
+        if gap > 0:
+            below.append((offset - other_offset) / gap)
+        elif gap < 0:
+            above.append((offset - other_offset) / gap)
+        elif other_offset < offset:
+            above.append(-inf)
+        elif other_offset == offset:
+            tied_everywhere = True
+    ranked = max(below), min(above)
+    prices_ok = intersect(arm, increment)
+    for column, bounds in [('arm', arm), ('increment', increment), ('both', prices_ok), ('ranking', ranked)]:
+        if possible(bounds):
+            require(all(abs(limit - actual) <= 5.1e-11 for limit, actual in
+                        zip(bounds, json.loads(record[column]), strict=True)), (column, bounds, record))
+        else:
+            exact(record, **{column: ''})
+    viable = intersect(ranked, prices_ok)
+    if possible(viable):
+        match(record, viable_min=viable[0], viable_max=viable[1])
+        require(not tied_everywhere and viable[1] - viable[0] > 1e-9, ('ties only', record))
+        return viable
+    exact(record, viable_min='', viable_max='')
+
+
+def assess(snapshot, rank):
+    paired = {}
+    observed = audit(snapshot, paired)
     data = indexed(snapshot, 'measurements', 'study cell edit')
     published = indexed(snapshot, 'predictions', 'key')
     lines, groups = {}, defaultdict(list)
@@ -65,6 +105,8 @@ def assess(snapshot):
     menus = snapshot.csv(PREFIX + 'decisions.csv')
     types = defaultdict(Counter)
     increments = defaultdict(list)
+    bounds = indexed(snapshot, 'recovery-bounds', 'decision_line') if rank else {}
+    survivors = defaultdict(list)
     for card in snapshot.csv(PREFIX + 'recovery-prices.csv').values():
         if card['axis'] != 'case' or card['fold'] == 'removal' or card['failed_null'] != 'False':
             continue
@@ -87,13 +129,20 @@ def assess(snapshot):
             outcome = observed[name]
             if fallback == 'keep':
                 relative = outcome
-            elif data[name]['vs_clamp_pct']:
-                relative = float(data[name]['vs_clamp_pct'])
+            elif paired[name] is not None:
+                relative = paired[name]
             else:
                 relative = delta(100 + outcome, 100 + observed[base + fallback])
             if group == 'offer':
                 match(card, observed_pct=outcome, observed_increment_pct=relative)
             arm, increment = interval(direct, outcome), interval(difference, relative)
+            if rank and group == 'opportunity':
+                prices = {base + edit: lines[base + edit] if edit != 'keep' else (0., 0.)
+                          for edit in menu['ranked'].split('>')}
+                viable = rank_check(bounds.pop(card['decision_line']), card, name, prices, arm, increment,
+                                    outcome, relative)
+                if viable:
+                    survivors[card['fold']].append((*viable, name))
             increments[group].append((difference, relative, ''))
             for cohort in (group, group + '/' + card['fold']):
                 types[cohort].update(count=1, arm=possible(arm), increment=possible(increment),
@@ -104,9 +153,18 @@ def assess(snapshot):
         print(cohort, dict(counts))
     for group, items in increments.items():
         report(group + '/increment', items)
+    require(not bounds, 'unused bounds')
+    for family, items in sorted(survivors.items()):
+        ordered = sorted(items)
+        gaps = [second[0] - first[1] for first, second in zip(ordered, ordered[1:])]
+        require(all(gap > 0 for gap in gaps), ('not pairwise disjoint', family))
+        print('viable', family, len(items), 'smallest separation', min(gaps, default=None),
+              [(round(low, 5), round(high, 5), name) for low, high, name in ordered])
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('rev')
-    assess(Snapshot(parser.parse_args().rev))
+    parser.add_argument('--rank', action='store_true')
+    args = parser.parse_args()
+    assess(Snapshot(args.rev), args.rank)

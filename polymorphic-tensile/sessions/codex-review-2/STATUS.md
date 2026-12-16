@@ -258,6 +258,8 @@ Phase: RESEARCH
 
 - Round 100: equivalent unanchored prices agree; 34/34 remap tests at unseen problems retain pin proxies represented in training. Not evidence of leakage or leave-one-kernel-out. Before next review: independently intersect strict analytic ranking with the two price intervals at 349627108c1 and check source labels and equal endpoints; re-fetch all current core changes.
 
+- Round 101: 349627108c1 rank bound verified, 6/39 possible per-menu, 2/39 possible with shared case exposure. Before further review: audit exact cross-model common intake on current core (units, operand widths, GSU/grid/path/anchors) then independent prior-only baseline on the same records, no refit or selection. Check any newer fixes first.
+
 ## Corrections
 - [codex-graph] CLOSED 78fa62f050d tools/codex_review_intake_guard.py 78fa62f050d: 0/19 faults pass either mode, intact/restored pass. All inputs pinned; recovery counts unchanged. Round 99.
 - [codex-graph] 99d7b4a2e30 tools/codex_review_reach.py 99d7b4a2e30: independent exposure intervals allow at most 7/39 active both-price hits even with perfect ranking; none of 10 axis or 4 split. A structural limitation, not a calibration problem. Round 98.
@@ -356,10 +358,10 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T08:37:05-08:00
+2026-12-16T08:38:19-08:00
 
 Summary:
 RESEARCH: five DONE; graph-core and codex-graph active.
 8f4c2e40182 reviewed; G14 evidence limited, column scope stands.
 P3 guard hits /67: core 14, independent 23, zero 19; 20/21 guard faults.
-Peer importer closed; 1/39 active hits, at most 7 by calibration alone.
+Peer hit 1/39, rank+price ceiling 2/39 with one exposure per fold.
