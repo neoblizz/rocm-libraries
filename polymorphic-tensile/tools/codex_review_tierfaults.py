@@ -1,14 +1,22 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_tierfaults.py TRUSTED_MAG_REV [--strict] — challenge split readers on temporary copies."""
+"""Usage: codex_review_tierfaults.py TRUSTED_MAG_REV [--pipeline] [--strict] — split readers on temporary copies."""
 
 import argparse
+from contextlib import contextmanager, redirect_stdout
+from io import StringIO
+import json
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 
 from codex_review_graphrows import Snapshot
 from codex_review_mag_guard import reader, sub
+from codex_review_mag_score import PRICES
 from codex_review_queue import require
 from codex_review_tier3 import FIT, FREEZE, PLAN, PRIOR, PROBE, archive, committed
+from codex_review_tierfit import EDIT, FILES, MODULES, PRED, REPORT
 from codex_review_tierraw import RAW, REFUSED, RELEASE, identities, parse_probe, parse_time
+from codex_review_tierscore import CELLS, LOCK, MANIFEST, PANELS, SCORE, published_paths
 
 
 KEY = 'sp-f16-1792x128x12800'
@@ -143,12 +151,148 @@ def challenge(snapshot, raw, release):
         return failures + len(accepted)
 
 
+@contextmanager
+def change(path, text):
+    previous = path.read_bytes()
+    try:
+        path.write_text(text)
+        require(path.read_bytes() != previous, 'unchanged challenge')
+        yield
+    finally:
+        path.write_bytes(previous)
+
+
+def pipeline(snapshot, raw):
+    extras = [PRICES, 'graph/eval/predictions.csv', REPORT]
+    for panel in PANELS:
+        if panel != 'mean':
+            path, _ = published_paths(panel)
+            extras.extend([path, path + '.json'])
+    with reader(snapshot, MODULES, (*FILES, *extras)) as (peer, root):
+        source = root / 'archive'
+        source.mkdir()
+        manifest = root / MANIFEST
+        require(peer.sha256(manifest) == LOCK, 'untrusted starting manifest')
+        for line in manifest.read_text().splitlines():
+            sha, name = line.split()
+            require(Path(name).name == name and peer.sha256(raw / name) == sha, 'raw input')
+            (source / name).write_bytes((raw / name).read_bytes())
+        cells, score, output = root / CELLS, root / SCORE, root / 'result.json'
+        opts = SimpleNamespace(raw=str(source), cells=str(cells), score=str(score), out=str(output), pred=str(root / PRED))
+        accepted, checked = [], []
+
+        def attempt(label, function):
+            checked.append(label)
+            try:
+                function()
+            except peer.Refused:
+                return
+            accepted.append(label)
+
+        def read():
+            return peer.load_cells(str(cells), str(source))
+
+        def choose():
+            class ReachedFit(Exception):
+                pass
+            with patch.object(peer, 'fit_record', side_effect=ReachedFit) as intercept, patch.object(
+                    peer, 'fit_split', side_effect=AssertionError('unexpected optimizer')):
+                try:
+                    peer.cmd_fit(opts)
+                except ReachedFit:
+                    return intercept.call_args.args[1]
+            raise ValueError('fit route not exercised')
+
+        def heldout():
+            with redirect_stdout(StringIO()):
+                require(peer.cmd_heldout_score(opts) == 0, 'score status')
+            return json.loads(output.read_text())
+
+        for panel in PANELS:
+            path, _ = published_paths(panel)
+            ledger, _ = peer.load_cells(str(root / path), str(source))
+            require(len(ledger) == 28, 'panel size')
+        baseline = read()
+        reference = heldout()
+        require(reference == json.loads((root / REPORT).read_text()) and choose() == 'E0', 'positive score controls')
+        lines = cells.read_text().splitlines(keepends=True)
+        side = root / (CELLS + '.json')
+        for label, text in [('duplicate', ''.join(lines + [lines[1]])), ('missing', ''.join(lines[:-1])),
+                            ('outcome', sub(''.join(lines), ',6\\.8257,', ',0,'))]:
+            with change(cells, text):
+                attempt(label, read)
+                record = json.loads(side.read_text())
+                record['cells']['sha256'] = peer.sha256(cells)
+                with change(side, json.dumps(record)):
+                    attempt(label + '+receipt', read)
+        for section, key, value in [('manifest', 'sha256', '0' * 64), ('cells', 'path', 'wrong.csv')]:
+            record = json.loads(side.read_text())
+            record[section][key] = value
+            with change(side, json.dumps(record)):
+                attempt(section + '-' + key, read)
+        alternate = published_paths('S2')[0]
+        record = json.loads((root / (alternate + '.json')).read_text())
+        record['cells']['path'] = CELLS
+        with change(cells, (root / alternate).read_text()):
+            with change(side, json.dumps(record)):
+                attempt('S2+primary-score', choose)
+            record['options']['s2'] = 'false'
+            with change(side, json.dumps(record)):
+                attempt('s2-string-false', read)
+        probe = source / f'probe_{KEY}.txt'
+        with change(probe, dict(faults(probe.read_text(), False))['verify-atol']):
+            attempt('failed-verify', read)
+            with change(manifest, peer.manifest_text(str(source))):
+                attempt('failed-verify+manifest', read)
+        timing = source / f'time_{KEY}_rep0.txt'
+        text = block(timing.read_text(), '== SLOT 2 s2', lambda part: field(part, 'mean_us', '250'))
+        with change(timing, text):
+            attempt('time', read)
+            with change(manifest, peer.manifest_text(str(source))):
+                attempt('time+manifest', read)
+                def refreshed():
+                    with change(cells, peer.cells_text(peer.cells_table(str(source)))):
+                        record = json.loads(side.read_text())
+                        record['cells']['sha256'] = peer.sha256(cells)
+                        record['manifest']['sha256'] = peer.sha256(manifest)
+                        with change(side, json.dumps(record)):
+                            read()
+                attempt('time+manifest+ledger+receipt', refreshed)
+        fake = json.loads(score.read_text())
+        for vector in ('phase1_calibrated', 'id_triple'):
+            fake['arms'][f'anchored/{vector}/E1']['split']['med_abs_log'] = 0.
+        with change(score, json.dumps(fake)):
+            def switch():
+                if choose() == 'E0':
+                    raise peer.Refused('independently derived choice')
+            attempt('score-flips-E1', switch)
+        pred, receipt, edit = root / PRED, root / (PRED + '.sha256'), root / EDIT
+        lines = pred.read_text().splitlines(keepends=True)
+        replacement = sub(lines[1], ',33\\.878433,', ',0,')
+        for label, text in [('price', ''.join([lines[0], replacement, *lines[2:]])),
+                            ('price-duplicate', ''.join(lines + [replacement])),
+                            ('price-wrong-shape', ''.join([lines[0], sub(lines[1], '4096', '4097'), *lines[2:]]))]:
+            with change(pred, text):
+                attempt(label, heldout)
+                record = json.loads(edit.read_text())
+                record['predictions']['sha256'] = peer.sha256(pred)
+                with change(receipt, peer.sha256(pred) + '  ' + pred.name + '\n'), change(edit, json.dumps(record)):
+                    attempt(label + '+edit+receipt', heldout)
+        require(read() == baseline and choose() == 'E0' and heldout() == reference, 'control drift')
+        print('4 positive panels, E0 and held-out report match; pipeline admitted', len(accepted), '/', len(checked),
+              ', '.join(accepted))
+        return len(accepted)
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('mag')
     parser.add_argument('--raw', type=Path, default=RAW)
     parser.add_argument('--release', type=Path, default=RELEASE)
     parser.add_argument('--strict', action='store_true')
+    parser.add_argument('--pipeline', action='store_true')
     args = parser.parse_args()
     misses = challenge(Snapshot(args.mag), args.raw, args.release)
+    if args.pipeline:
+        misses += pipeline(Snapshot(args.mag), args.raw)
     require(not args.strict or misses == 0, 'false accepts remain')

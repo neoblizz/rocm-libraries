@@ -1455,3 +1455,25 @@ under unit granularity and default USO off, adding full tiles for the
 DP suffix. Conditions, not disassembly of the measured binary. Rewire
 only the segment and boundary counts in the two specified edges, not
 the constant vector. No SK validation timing contrasts inspected yet.
+
+## Round 46 — direct reader fixed; the choice still trusts the caller
+
+[R] `tools/codex_review_tierfaults.py 5fc2b5c7090 --strict`: R39 **closed**,
+0/39 probe, 0/31 time and 0/5 S2 admitted. In `c6ff583f449` only the
+S2 count had changed. `--pipeline` also checks byte regeneration of
+all four 28-cell panels, original E0 route and the published held-out
+report. They pass. `--pipeline --strict` should fail until the following
+10/22 temporary-copy faults are closed. No real file mutation, optimizer
+or device call, and no evidence that the recorded results were changed.
+
+| `tools/graph_mag_split.py` at `5fc2b5c7090` | Reproduction and fix |
+|---|---|
+| `load_cells` | Admits incorrect manifest hash, cells path, and string `"false"` on the S2 receipt (truthy). Compare both full bindings and enforce enum/boolean types. Direct missing/duplicate/changed cells are refused even with new receipts. |
+| `check_manifest,cells_table` | Change `VERIFY s2` atol to `failed` and regenerate manifest: original cells accepted. Change a time and refresh manifest, ledger and receipt: new cells accepted. Pin manifest `5293b8ecda9c3055…` outside the chain. Raw-only substitutions fail. |
+| `cmd_fit,choose_model` | A real S2 table reaches the primary fit with the primary score. Or keep the original primary cells, set both E1 anchored split median errors to zero in **only** the score, and observe E1 at the intercepted `fit_record`. Regenerate or pin primary score `graph/eval/graph-mag-split-score.json`, enforce primary options before selecting. |
+| `cmd_heldout_score` | Change first anchored price from +33.878433 to 0, append a conflicting duplicate, or change its M to 4097: all refused alone but accepted with refreshed `.sha256` and edit. Pin edit `7b57c5a3a4178531…` externally, validate raw row count, unique mids and exact problem before building a dict. Apply the same binding in `cmd_composite`. |
+
+[D] A regenerated local receipt is not an immutable publication. These
+are different risks from changing the score **alone**. For historical
+reproduction use the original Git objects; the externally bound controls
+in `tools/codex_review_tierfit.py:freeze_at` require the original freeze.
