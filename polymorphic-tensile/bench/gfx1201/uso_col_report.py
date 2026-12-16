@@ -107,7 +107,8 @@ def ab(path, out, arms):
         within = {a: sum(abs(r[a + "_mean_pct"]) <= fmed for r in sel) for a in arms}
         print("rep-cells with |delta| <= median floor: "
               + ", ".join(f"{a} {within[a]}/{len(sel)}" for a in arms))
-        print("\nper cell (geomean over reps; parity = |mean| <= max(floor, 2*SE)):")
+        print("\nper cell (geomean over reps; 'in-noise' = |mean| <= max(floor, 2*SE): a noise diagnostic,"
+              " not proof of parity):")
         byc = collections.defaultdict(list)
         for r in sel:
             byc[(r["shape"], r["tokens"], r["solution_index"])].append(r)
@@ -121,7 +122,7 @@ def ab(path, out, arms):
                 se = st.stdev(vals) / math.sqrt(len(vals)) if len(vals) > 1 else float("nan")
                 band = max(fmed, 2 * se) if not math.isnan(se) else fmed
                 if abs(m) <= band:
-                    verdict = "parity"
+                    verdict = "in-noise"
                 elif (m > 0) != (mn > 0):
                     verdict = "unclear"
                 else:
@@ -149,7 +150,7 @@ def ab(path, out, arms):
     return 0
 
 
-def gate(path, out):
+def gate(path, out, want_reps):
     rows = [r for r in csv.DictReader(open(path)) if r["rep"] != "0"]
     norun = [r for r in csv.DictReader(open(path)) if r["rep"] == "0"]
     by = collections.defaultdict(list)
@@ -161,10 +162,13 @@ def gate(path, out):
         hashes = {r["hash"] for r in g}
         summary.append({"shape": shape, "tokens": tok, "solution_index": si, "arm": arm,
                         "clause": clause, "algo": "/".join(sorted(algos)), "reps": len(g),
-                        "uniform_all_reps": int(all(r["distinct"] == "1" for r in g)),
+                        # A (cell, arm, clause) passes only with every expected repeat present:
+                        # a dropped repeat must not leave a "2/2" that was never run 3 times.
+                        "complete": int(len({r["rep"] for r in g}) == want_reps == len(g)),
+                        "uniform_all_reps": int(len(g) == want_reps and all(r["distinct"] == "1" for r in g)),
                         "max_distinct": max(int(r["distinct"]) for r in g),
                         "of": g[0]["of"], "first_diff": g[0]["first_diff"],
-                        "run_to_run_identical": int(len(hashes) == 1),
+                        "run_to_run_identical": int(len(g) == want_reps and len(hashes) == 1),
                         "hash": g[0]["hash"], "col0": g[0]["col0"],
                         "kernel_mt": next((t for t in g[0]["kernel"].split("_") if t.startswith("MT")), "")})
     if out:
@@ -173,6 +177,10 @@ def gate(path, out):
             w.writeheader()
             w.writerows(summary)
         print(f"wrote {out}")
+    for s in summary:
+        if not s["complete"]:
+            print(f"INCOMPLETE: {s['shape']} {s['tokens']} {s['solution_index']} {s['arm']} {s['clause']} "
+                  f"reps={s['reps']} want={want_reps} (counted as fail)")
     for r in norun:
         print("NO RUN:", r["shape"], r["tokens"], r["solution_index"], r["arm"], r["clause"], r["kernel"])
     print(f"\n{'arm':>5} {'clause':>6}  uniform/ran  run-to-run identical")
@@ -248,11 +256,12 @@ def main():
     ap.add_argument("csv")
     ap.add_argument("--out")
     ap.add_argument("--arms", default="col,uso1")
+    ap.add_argument("--reps", type=int, default=3, help="gate: expected repeats per (cell, arm, clause)")
     a = ap.parse_args()
     if a.what == "ab":
         return ab(a.csv, a.out, a.arms.split(","))
     if a.what == "gate":
-        return gate(a.csv, a.out)
+        return gate(a.csv, a.out, a.reps)
     return args(a.csv)
 
 

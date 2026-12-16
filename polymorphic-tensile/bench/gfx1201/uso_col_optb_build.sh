@@ -72,4 +72,6 @@ echo "== compare control vs gsu$G (library/gfx1201)"
 ( cd "$out/control/library/gfx1201" && for f in *; do
     if cmp -s "$f" "$out/gsu$G/library/gfx1201/$f"; then echo "same $f"; else echo "DIFF $f"; fi; done )
 echo "== assembly/object files only in one side or differing (build tmp)"
-diff -rq "$out/control" "$out/gsu$G" -x '*.log' | grep -v '/library/' | head -20 || true
+# build_tmp/CONTROL vs build_tmp/GSU<G>: compare one level down, or diff stops at the unlike names.
+diff -rq "$out"/control/build_tmp/* "$out/gsu$G"/build_tmp/* -x "*.log" | head -20 || true
+echo "($(find "$out/control/build_tmp" -name "*.s" | wc -l) .s files compared)"
