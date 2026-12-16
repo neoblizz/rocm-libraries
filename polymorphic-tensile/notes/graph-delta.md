@@ -470,7 +470,43 @@ Worst individual shapes at 128 tokens (geomean over reps): `qwen2.5-7b-down` `su
 
 ### 6.4 Numerics: does the rewire deliver the uniformity it claims?
 
-<!-- AXIS -->
+This is the gate the orchestrator steering of ~22:45 set: bitwise **column** equivalence on the
+exact launch configuration, across strata, with row equivalence reported for the record.
+
+`bench/gfx1201/graph_delta_axis.sh`, using the shared `rowcol_equivalence_harness` (the same
+binary the `uso` session used, so the `base` rows are a replication of
+`bench/gfx1201/results/uso_control.csv` rather than a fresh baseline). Four strata cells, f16 TN,
+the first 20 admissible solutions enumerated per cell with `--all`. Entries are
+**non-uniform / ran**; 0 is the pass. `[M]`
+
+| cell (free0 x K x free1) | clause | `base` | `map0` | `map1` | `su0` | `uso1` |
+|---|---|---|---|---|---|---|
+| llama3-8b-q, 128 tok (4096x4096x128) | **column** | **16/20** | **0/20** | 16/20 | 0/20 | 0/20 |
+| | row | 0/20 | 20/20 | 0/20 | 0/20 | 0/20 |
+| llama3-8b-q, 512 tok (4096x4096x512) | **column** | **20/20** | **0/20** | 20/20 | 0/20 | 0/20 |
+| | row | 0/20 | 20/20 | 0/20 | 0/20 | 0/20 |
+| llama3-8b-q, 2048 tok (4096x4096x2048) | **column** | **20/20** | **0/20** | 20/20 | 0/20 | 0/20 |
+| | row | 0/20 | 20/20 | 0/20 | 0/20 | 0/20 |
+| llama3-8b-gateup, 512 tok (14336x4096x512) | **column** | **20/20** | **0/20** | 20/20 | 0/20 | 0/20 |
+| | row | 0/20 | 20/20 | 0/20 | 0/20 | 0/20 |
+
+**The gate passes.** Across all four strata, **80 of 80** enumerated solutions are column-uniform
+under `map0` while the stagger is still on (`StaggerU=32` and the shipped stride shift, §6.1),
+against **76 of 80 column-NON-uniform** for the shipped launch. For the record, as asked: row
+equivalence does break under `map0` — 80/80 — which is the axis theorem's prediction and the
+price of the trade. `map1` reproduces `base` exactly, which independently says the enumerated
+solutions ship mapping 1 at these shapes even though the *heuristic's own pick* is a mapping-0
+solution (§6.1 point 2).
+
+Two details worth keeping:
+
+- **At 128 tokens exactly 4 of 20 solutions are already column-uniform under `base`.** That is
+  the §2 predictor firing: the column clause breaks only when `ceil(N/MT_N) >= 2`, and at 128
+  tokens the `MT_N = 128` solutions span one macro-tile. The same 4/20 split was predicted from
+  the parameter graph with no measurement (`tools/graph_delta.py check`, check 2).
+- **`uso1` is column- AND row-uniform, everywhere** — the two-sided contract, delivered, at the
+  cost measured in §6.2. The proposal in §7 does not change that; it adds a cheaper option beside
+  it.
 
 ---
 
