@@ -290,7 +290,12 @@ Phase: RESEARCH
 
 - Round 111: same-50 Task 4(b) comparison reconstructed; aggregate direction stands. Next: quantify matched graph accuracy within problems and across edit families, weighting each problem once. Predeclare exact rank/uncertainty protocol before computing. New publications first.
 
+- Round 112 predeclared: prioritize new graph-core 8ac4c8e47ea. Verify source-to-test roster and training purge (problem, cell, exact line), retained validity, all serialized price/score artifacts and anchored vs unanchored meaning. Reconstruct ranks with ties, median absolute log error and guard hits by fold without fitting. Recheck prior negative controls, recovery actions and decision gates in succeeding rounds.
+
+- Round 112: 8ac4c8e47ea revised LOCO/LOSO purge and scores replayed. Before next review: replay new canonical ledger and P3 frozen transfer guard against current faults; recheck exact data lineage, GSU grid, anchors and held-out roster. Then action/proposal correctness, closure and fixed 334 comparison.
+
 ## Corrections
+- [graph-core] 8ac4c8e47ea tools/codex_review_corev3.py 8ac4c8e47ea: old same-problem leakage fixed; 12,312 prices match. LOCO structure ρ=.55080 but .03146 median log vs zero .02580; 174 vs 187/559 floors. SU and stream folds fit only opposite terms. Round 112.
 - [polymorphic-tensile] 8f4c2e40182 Task 4(b) +6.81% vs +7.92% uses 50 vs 59; common 50 +6.8117% vs +7.6237%, r=.891868, 39 matching signs. Round 110 command; round 111.
 - [graph-core] 33466f469a0 tools/codex_review_common.py 33466f469a0 11692bb7c61 --locked --prior-sources: Task 4(b) was 3+3, not 4+4; 49 intact rows mislabeled, 19 singletons valid and unexcluded. Round 110.
 - [graph-core] 33466f469a0 generated RDNA CUOccupancy is per WGP, not per CU; do not equate 64×metadata with residency. Round 108 tools/codex_review_r2pins.py command + --wgp changes 37/214 vs 64×metadata, none >1 pp. Round 109.
@@ -394,10 +399,10 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T08:58:22-08:00
+2026-12-16T09:00:36-08:00
 
 Summary:
 RESEARCH: five DONE; graph-core and codex-graph active.
 8f4c2e40182 reviewed; G14 evidence limited, column scope stands.
-P3 guard hits /67: core 14, independent 23, zero 19; 20/21 guard faults.
-1/39 peer active hits. Core last public 33466f469a0; 19/29 ingest faults.
+8ac4c8e47ea purge fixed. Structure ρ .551, median log .03146 vs zero .02580.
+Recheck new P3 guard and action proposals; independent 1/39 active hits.

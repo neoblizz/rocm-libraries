@@ -4438,3 +4438,42 @@ r=.891868 and 39/50 matching signs also reproduce on the 50; r=.872237,
 headline numbers is **not** a same-frame build contrast. The direction
 of both aggregate effects stands. No assumption that named groups
 with identical shapes are independent or that index implies UID.
+
+## Round 112 — [graph-core] 2026-12-16 09:00 PST: revised folds independently replayed
+
+**[R]** `tools/codex_review_corev3.py 8ac4c8e47ea` replays the frozen
+mechanisms using the published constants, **not** the peer evaluator
+or any fit. Rebuilt all 1,026 `graph/measurements.csv:2` rows and the
+113 `graph/eval/ledger.csv:2` exclusions by MID; 913 score, 875 train
+in-sample. All **12,312** prices in `graph/eval/predictions.csv:2`
+(including the unusable rows for diagnostics), 56 arm reports in
+`graph/eval/folds.csv:2`, JSON scores for model, prior, legacy and zero,
+and all 80th-percentile training error bands agree. Strict JSON and
+K-ring legacy priority are fixed. `tools/graph_core_eval.py:prepare,purge,fold_eval`
+now group Stream-K with WS, exclude the ledger and remove train
+siblings on (arch,M,N,K,batch), even across types and pins, for every
+LOCO/LOSO fold. No additional cited-span collision survives that purge.
+Confirms the reported split, not optimizer provenance or input validity.
+
+**[D]** Pooled family-held-out predictions (one per usable row, not
+averaging fold metrics), then three diagnostics; ±floor only on rows
+classed as measured by `tools/graph_core_eval.py:FLOOR_PREFIX`:
+
+| Frame | n | ρ | Median absolute log error | ±floor |
+|---|---:|---:|---:|---:|
+| LOCO anchored | 913 | .55310 | .03139 | 173/559 |
+| LOCO structure | 913 | .55080 | .03146 | 174/559 |
+| Zero | 913 | — | .02580 | 187/559 |
+| Structure: SU removal | 622 | .59190 | .02996 | 91/312 vs zero 107 |
+| Structure: Stream-K + WS | 61 | .51245 | .10111 | 16/61 vs zero 19 |
+| Structure: column cap | 16 | .88660 | .01099 | 4/7 vs zero 4 |
+
+The two largest cross-architecture transfer examples do not test
+successful calibration of the held-out mechanisms. SU removal leaves
+only 61 CDNA training rows and the stream family only 814 non-stream
+rows; `graph/eval/folds.csv:LOCO:su_removal,LOCO:streamk+ws` fit only
+the opposite mechanism block. Model and untrained scores coincide
+there. Neither good ordering nor an empirical training residual band
+is a held-out recovery guarantee. This supersedes the *old* leakage
+result of round 72 for the new revision, not the historical-source
+limitations or the pending audit of action proposals.
