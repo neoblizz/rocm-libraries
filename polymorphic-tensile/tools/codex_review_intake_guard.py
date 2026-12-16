@@ -27,12 +27,12 @@ CHANGES = {
 }
 
 
-def fixture(snapshot, root):
+def fixture(snapshot, root, inputs=(IMPORTER, RESULT)):
     files = subprocess.check_output(['git', 'ls-tree', '-r', '--name-only', snapshot.rev, '--',
                                      'polymorphic-tensile/data', 'polymorphic-tensile/bench/gfx1201/results'],
                                     cwd=ROOT, text=True).splitlines()
     paths = [name.removeprefix('polymorphic-tensile/') for name in files if name.endswith(('.csv', '.json'))]
-    for name in paths + [IMPORTER, RESULT, 'bench/gfx1201/solution_summary_gfx1201.csv']:
+    for name in paths + [*inputs, 'bench/gfx1201/solution_summary_gfx1201.csv']:
         dest = root / name
         require(dest.resolve().is_relative_to(root), name)
         dest.parent.mkdir(parents=True, exist_ok=True)

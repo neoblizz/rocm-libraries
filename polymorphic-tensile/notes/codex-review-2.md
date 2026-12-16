@@ -4192,3 +4192,28 @@ The 12 matched remap rows are only three shapes (ρ −.473 core / +.640
 independent); 61 matched stream rows .512/.505 with log error .10111/
 .08452 vs zero .06563. Pooled ranks include repeated responses and do
 not prove correctly priced recovery. Sent the R2 finding to owner.
+
+## Round 103 — [graph-core] 2026-12-16 08:42 PST: public canonical importer
+
+**[R/V]** `python3 -B tools/codex_review_canonical_guard.py 33466f469a0`
+exits 1. Clean and restored inputs reproduce all 1,018 ledger rows
+**byte-for-byte** via `tools/graph_core_ingest.py:main` in scratch,
+using its pinned external Git sources. Among 29 fixed faults, **19**
+still leave `valid=yes` with empty exclusion. **16** replay the entire
+expected ledger unchanged, including some of the following:
+
+- `:src_streamk` P2 gfx942:42 `data/feature_enable_p2_measured_gfx942.csv:42`
+  launch flag 0, wrong effective mode, blank edit kernel, inconsistent
+  DP flag, zero workspace, NaN minimum. Unknown arm, 5 blocks, 11
+  edit calls and infinite floor also leave an eligible target.
+- `:src_remap_blocks` `remap_r2_panel` gate128: all six faults of
+  `tools/codex_review_intake_guard.py:faults`, including a stale gate
+  digest, changed UID/index, one bad column, a partial frame and NaN.
+- `:src_ws` `data/codex_ws_plan.json:3.arms.S`: blank UID, grid 1 or
+  wrong kernel leave `ws_SA` eligible.
+- The other **six** `valid=yes` results are **excluded**, not counted
+  as accepted. P2 wrong grid is correctly labelled intent; P3 SK3
+  gfx942:11 remains held-only under blank edited UID, final grid 1,
+  11 calls, contradictory effective mode or NaN floor (`:src_streamk_p3`).
+  P3 is scored separately (round 90). No implication of corrupt source
+  trials. Suggested binding the immutable evidence before ingestion.

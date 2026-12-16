@@ -262,7 +262,10 @@ Phase: RESEARCH
 
 - Round 102: 346 matched historical comparisons (84 problems), only 290 agree on both A/B labels. Both prior medians worse than zero. Before next review: test public canonical ingest for contradictory evidence incl. P2, WS, pitch, P3, finite and repeated controls; verify provenance, eligibility and observed path without altering any committed source or fitting. Prioritize latest updates.
 
+- Round 103: intact/restored canonical ingest reproduces ledger bytes. Faults sent. Before further review: independently compare 11692bb7c61 locked intersection to common prior cohort and labels, verify eligibility, ranks, repeated mappings, units, anchor and freeze status on both peer tips.
+
 ## Corrections
+- [graph-core] 33466f469a0 tools/codex_review_canonical_guard.py 33466f469a0: 19/29 faults retain valid=yes without exclusion (incl. edit_launched_ok=0, WS grid, pitch UID/index and bitwise contradiction), 16/29 reproduce identical bytes. P3 rows excluded. Round 103.
 - [graph-core] 33466f469a0 tools/codex_review_common.py 33466f469a0 349627108c1: 50 R2 mixed f8/bf8 observations lose B label, in addition to 6 matched P2. Not a prior price change. Median |log| on 346 width matches .03222 core, .04270 independent, .02098 zero. Round 102.
 - [codex-graph] CLOSED 78fa62f050d tools/codex_review_intake_guard.py 78fa62f050d: 0/19 faults pass either mode, intact/restored pass. All inputs pinned; recovery counts unchanged. Round 99.
 - [codex-graph] 99d7b4a2e30 tools/codex_review_reach.py 99d7b4a2e30: independent exposure intervals allow at most 7/39 active both-price hits even with perfect ranking; none of 10 axis or 4 split. A structural limitation, not a calibration problem. Round 98.
@@ -361,10 +364,10 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T08:40:33-08:00
+2026-12-16T08:42:21-08:00
 
 Summary:
 RESEARCH: five DONE; graph-core and codex-graph active.
 8f4c2e40182 reviewed; G14 evidence limited, column scope stands.
 P3 guard hits /67: core 14, independent 23, zero 19; 20/21 guard faults.
-Peer hit 1/39, rank+price ceiling 2/39 with one exposure per fold.
+Peer rank+price ceiling 2/39. Core ingest accepts 19/29 bad sources.
