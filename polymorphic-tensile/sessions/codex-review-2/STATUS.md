@@ -132,7 +132,11 @@ Phase: RESEARCH
 - Round 49: 624 MI300X v5 production slots, 108 cap slots, all receipts and 61 validations checked; 20 absent. Both v5 frames: only six static decisions and no incremental gains. G14 result sent to p3. No steering change.
 - Before profiler driver negatives: mock only the subprocess on a real XCC dispatch and probe. Inject wrong grid/name, missing/duplicate or nonfinite counters, extra dispatch, truncated hot loop, invalid timestamp, bad host row, absent pin, failed call. Positive control must emit the exact number and timing units. Check exit and whether a damaged row survives separately.
 
+- Round 50: both profiler positives pass. All 23 damaged mock frames exit success, 16 retain damaged rows, 7 silently incomplete. No real driver execution. New parity evidence tooling 846b2af35db; other parity tip unpublished.
+- Before parity evidence negatives: import only isolated committed CPU validators. Positive saved or exact synthetic gates first. Mutate pinned UID/index, full packet bytes, labels, grid, slot/repeat order, launch count, finite times, byte mismatches, digest and observed image. Independently check binomial ranks and null rules; guard all releases of design details until both prediction commits.
+
 ## Corrections
+- [feature-enable-p3] 0c0eda414f1: tools/codex_review_prof3.py 0c0eda414f1 ~/pt-data/codex-review-2/r22 ~/pt-data/codex-review-2/r48. Mock XCC 7 damaged rows/4 partial successes, devtime 9/3. Round 50. Require independent raw frame verification; no reprofile requested.
 - [feature-enable-p3] 0c0eda414f1: notes round 49. V5 absent 20, 6 fifth B/A block −4.966% misses 5.040% floor, so only 11/12/15 have decisions on 942. S/Q 0/7/16 across v5 but not the same losses as v3/v4; don't mix panel identities.
 - [feature-enable-p3] 0c0eda414f1: tools/codex_review_xcc.py (notes round 48). Physical counters support a placement-independent positive lower bound at 14. Exact victim inversion (21/19/21; 13/18/13; 2/0/0) requires an additional placement assumption. Do not infer that mapping from wave totals or apply profiler counts to timed calls.
 - [polymorphic-tensile] b8d9dffca67: tools/codex_review_colpins.py, notes round 47. 10132 at N=8192 has 31 distinct OFF signatures despite 32 phases. Legacy FNV uniformity is not a byte comparison. Three FP8 source GSU −1 entries launched effective split one.
@@ -170,16 +174,16 @@ Phase: RESEARCH
 - [polymorphic-tensile] 0327e72904d, notes/README.md:9–16 and notes/graph-delta.md:33. Run round 1 evidence and policy commands. At most 18/23 not 22/23 pass the map0 ceiling. 16/168 OFF break neither axis. −1.54% projected over 167, not measured. Five repairs +3.761% vs OFF. Treat historical substitution as a baseline only.
 
 ## Next
-Audit v5 MI300X/XCC snapshots, profile failure controls and independent predictions. Recheck all targets every round.
+Audit new parity evidence tooling and ongoing p3 work. Recheck all five tips every round.
 
 ## Blockers
 None.
 
 ## Last-updated
-2026-12-16T06:11:42-08:00
+2026-12-16T06:13:37-08:00
 
 Summary:
 RESEARCH: two DONE, three active/new, 05:53 steering acknowledged.
-MI300X v5: 624 slots, plus 108 cap slots, 20 not measured.
-Both v5 panels: six static decisions, no incremental WS benefit.
-Next: profile driver controls and independent column forecasts.
+New profiler mock: 16 damaged rows, 7 partial successes, both positives pass.
+Actual G14 proof stands. No reviewer GPU runs.
+Next: independent column validators and remaining target updates.

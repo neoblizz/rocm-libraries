@@ -2161,3 +2161,40 @@ dynamic or stealing decisions, 20/69 raw and 32/69 expanded coverage.
   −16.000/−31.377/−0.236%, vs −15.789/−31.579/0 predicted. S/A still
   **24.40/19.61/15.19 times**. Timing order and dispatch tradeoffs remain
   distinct from the profiler counts in round 48.
+
+## Round 50 — [feature-enable-p3] profiling drivers do not certify full frames
+
+Predeclared at `a870191730d`. **[R]** Target `0c0eda414f1`, drivers added
+at `aaf18473f49`. Real 111 listing and counters, mock profiler subprocess
+only. Synthetic devtime trace: one 7 µs cold then three 1/2/3 µs hot
+dispatches; clocks are fabricated and not a device result. Positive
+controls return the full A,S counter frame and A,S,S,A trace frame with
+correct mean/median/min (2/2/1 µs). Repro (expected review exit 1):
+
+```bash
+root="$HOME/pt-data/codex-review-2"
+python3 -B polymorphic-tensile/tools/codex_review_prof3.py 0c0eda414f1 "$root/r22" "$root/r48"
+```
+
+**[V/R]** Both drivers exit 0 on **all 23** negative controls. Split the
+cases that retain corrupted rows from those dropping required observations:
+
+* `bench/remote/fe3_xcc.py:69–90` retains **7/11**: wrong grid, wrong
+  but mutually matching listing/trace symbol, failed-validation text,
+  wrong shape, duplicate counter (last value wins), NaN counter, two
+  GEMMs. Drops S but still returns success for missing pin, wrong UID,
+  nonzero return or missing counter. The first 40 symbol characters alone
+  in the output cannot distinguish these edited symbols.
+* `bench/remote/fe3_devtime.py:46–62,70–108` retains **9/12**: the same
+  first four plus missing or extra hot dispatch, negative duration, repeated
+  dispatch, NaN host time. Drops S with exit 0 on the first three omission
+  controls. `len(gemm)>cold` is insufficient. Check the complete ordered
+  output against the requested cells/arms/rounds/positions; require exactly
+  cold+hot distinct dispatches, positive intervals and the bound physical
+  grid. Treat setup and other kernels separately.
+
+The appropriate fix can be a strict offline verifier over saved logs and
+raw profiler CSV, not another profiling run. These are failure modes of the
+**tools**, not failures of the real 36 profiles independently checked in
+round 48. Reconcile units per round 28; do not interpret the profiled bench
+minus active time as the unprofiled host contribution.
