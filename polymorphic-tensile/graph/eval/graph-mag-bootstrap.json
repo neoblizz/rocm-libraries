@@ -1,0 +1,30 @@
+{
+ "label": "post hoc (notes 2.5); describes the frozen panel, not a refit",
+ "pred": {
+  "path": "graph/eval/graph-mag-predictions.csv",
+  "sha256": "d0b00ace74e0b87285b46524435d26d7db0667597fb40dea796d1768eeed1d68"
+ },
+ "procedure": {
+  "order": "problems in first-seen order of the predictions file",
+  "rng": "numpy.random.default_rng(20261216).integers(0, P, P)",
+  "resamples": 2000,
+  "pairing": "id and zero on the same draw",
+  "percentile": "numpy.percentile linear, 2.5 and 97.5"
+ },
+ "problems": 208,
+ "rows": 893,
+ "rows_id_minus_zero": {
+  "point": -0.002387871891597438,
+  "ci95": [
+   -0.009715421211032919,
+   0.0014118818374192288
+  ]
+ },
+ "problems_id_minus_zero": {
+  "point": 0.00030117176421208536,
+  "ci95": [
+   -0.0026742957994853045,
+   0.002912565731952282
+  ]
+ }
+}

@@ -6,6 +6,7 @@
        graph_mag_eval.py score [--pred graph/eval/graph-mag-predictions.csv]
                                 [--json graph/eval/graph-mag-scoreboard.json]
        graph_mag_eval.py selftest
+       graph_mag_eval.py bootstrap [--json graph/eval/graph-mag-bootstrap.json]
 
 Session graph-mag, deliverable 2 (protocol: notes/graph-mag.md section 1.7, fixed before any
 measurement).  Held-out pricing of the existing evaluation (the 893 usable rows of
@@ -32,6 +33,13 @@ score  Validates the predictions file (its full sha256 must be a FROZEN_PREDICTI
        No fitting; fails closed (exit 1).
 selftest  fail-closed checks of the forecast loader on temporary copies (codex-review-3 R13:
        every damaged copy is refused even with a regenerated sidecar).
+bootstrap  the post-hoc problem-cluster interval of notes 2.5, fully specified (codex-review-3
+       R19): problems in first-seen order of the frozen predictions file; 2000 resamples of
+       the problems with replacement, numpy default_rng(20261216).integers(0, P, P) each; the
+       id_anchored and zero errors paired within a resample; statistic per resample: (rows)
+       median |log| of id_anchored over every row of the drawn problems (with multiplicity)
+       minus the same for zero, (problems) median over drawn problems of the per-problem
+       median, id minus zero; 95% interval by numpy.percentile (linear) at 2.5 and 97.5.
 """
 import argparse
 import collections
@@ -552,6 +560,49 @@ def cmd_selftest(a):
     return 1 if bad else 0
 
 
+BOOT_JSON = os.path.join(gc.GRAPH_DIR, "eval", "graph-mag-bootstrap.json")
+BOOT_SEED, BOOT_N = 20261216, 2000
+
+
+def cmd_bootstrap(a):
+    rows = load(PRED)
+    order, by = [], collections.defaultdict(list)
+    for r in rows:
+        if r["problem"] not in by:
+            order.append(r["problem"])
+        m = float(r["meas_pct"])
+        by[r["problem"]].append((mlog(float(r["id_anchored_pct"]), m), mlog(0.0, m)))
+    groups = [np.array(by[p]) for p in order]
+    pm = np.array([[np.median(g[:, 0]), np.median(g[:, 1])] for g in groups])
+    rng = np.random.default_rng(BOOT_SEED)
+    d_rows, d_prob = [], []
+    for _ in range(BOOT_N):
+        ix = rng.integers(0, len(groups), len(groups))
+        e = np.concatenate([groups[i] for i in ix])
+        d_rows.append(float(np.median(e[:, 0]) - np.median(e[:, 1])))
+        d_prob.append(float(np.median(pm[ix, 0]) - np.median(pm[ix, 1])))
+    allr = np.concatenate(groups)
+    res = {"label": "post hoc (notes 2.5); describes the frozen panel, not a refit",
+           "pred": {"path": os.path.relpath(PRED, PT), "sha256": sha256(PRED)},
+           "procedure": {"order": "problems in first-seen order of the predictions file",
+                         "rng": f"numpy.random.default_rng({BOOT_SEED}).integers(0, P, P)",
+                         "resamples": BOOT_N, "pairing": "id and zero on the same draw",
+                         "percentile": "numpy.percentile linear, 2.5 and 97.5"},
+           "problems": len(groups), "rows": int(len(allr)),
+           "rows_id_minus_zero": {"point": float(np.median(allr[:, 0]) - np.median(allr[:, 1])),
+                                  "ci95": [float(x) for x in np.percentile(d_rows, [2.5, 97.5])]},
+           "problems_id_minus_zero": {"point": float(np.median(pm[:, 0]) - np.median(pm[:, 1])),
+                                      "ci95": [float(x) for x in np.percentile(d_prob,
+                                                                               [2.5, 97.5])]}}
+    with open(a.json, "w") as fh:
+        json.dump(res, fh, indent=1)
+        fh.write("\n")
+    for k in ("rows_id_minus_zero", "problems_id_minus_zero"):
+        print(f"{k}: {res[k]['point']:+.6f} 95% [{res[k]['ci95'][0]:+.6f}, {res[k]['ci95'][1]:+.6f}]")
+    print(f"wrote {a.json}")
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -563,8 +614,11 @@ def main():
     s.add_argument("--pred", default=PRED)
     s.add_argument("--json", default=SCORE_JSON)
     sub.add_parser("selftest")
+    b = sub.add_parser("bootstrap")
+    b.add_argument("--json", default=BOOT_JSON)
     a = ap.parse_args()
-    return {"run": cmd_run, "score": cmd_score, "selftest": cmd_selftest}[a.cmd](a)
+    return {"run": cmd_run, "score": cmd_score, "selftest": cmd_selftest,
+            "bootstrap": cmd_bootstrap}[a.cmd](a)
 
 
 if __name__ == "__main__":

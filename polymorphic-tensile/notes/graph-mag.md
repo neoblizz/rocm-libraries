@@ -265,10 +265,12 @@ in `inputs.graph_core.sha256` (2c6d02f0d8fd7664...), i.e. `tools/graph_core.py` 
   transition 0.0120 vs 0.0133 (win); compute tie. By tokens: t16 0.0354 vs 0.0498 (win);
   t128 0.0450 vs 0.0196 (signed +0.022: it over-prices the stagger at 128 tokens).
 - **Blind spot "window proxy vs real residency on WGP RDNA" (deliverable 4):** the probe window
-  (32 WGP x measured occupancy, measured WGM) and the 64-CU proxy give the same score
-  (differences in the fourth decimal, transition band only). [M] On these kernels the proxy is
-  not what limits the price; the edit is recorded (`graph/edits/graph-mag-id-frozen.json`,
-  `pred_pct.*/probe`) and changes nothing measurable.
+  gives the same score as the 64-CU proxy. Its inputs are 32 WGP x the OCCUPANCY the library
+  prints, with the WGM it prints: occupancy metadata, not an observed concurrency (codex-review-3
+  R20). Across the 92 cells, 25 prices change and none moves by more than its cell's floor;
+  the score differs only in the fourth decimal, transition band only. [M] On these kernels the
+  proxy is not what limits the price. The edit is recorded
+  (`graph/edits/graph-mag-id-frozen.json`, `pred_pct.*/probe`) and changes nothing measurable.
 
 ### 2.3 The identification fit (only kappa_camp, rho0, I0) [M]
 
@@ -353,18 +355,33 @@ arm. That pairing is not like-for-like; see the success criterion below.)
   structure 0.54931. **Both arms fail** "rho not worse than 0.549". The abstention clause holds
   at row level (0.0504 vs 0.0740 where it prices) and ties per problem. The criterion is met
   only on pooled rows, not decisively, and is missed on rank and on problems.
-- **Kernel overlap (1.10, declared during acquisition, before parsing).** 484 of the 893 rows run
-  an incumbent of a retained ID cell: 286 match on both macro key (dtype, MT0, MT1, DU) and
-  solution index, 198 on macro key only, and none on solution index only. On those rows: 0.0213
-  vs zero 0.0269 (rho 0.659). On the 409 kernel-disjoint rows: 0.0258 vs zero 0.0254 (rho
-  0.400); su_removal kernel-disjoint 0.0221 vs 0.0214. [F] The held-out win is carried by rows
-  that share incumbent kernels with the ID set; transfer to other kernels is not shown.
+- **Kernel overlap (1.10, declared during acquisition, before parsing).** 484 of the 893 rows
+  share a kernel key with a retained ID cell:
+  - 286 match both the macro key (dtype, MT0, MT1, DU) and the solution index, i.e. the same
+    incumbent;
+  - 198 match the macro key only. These are the same macro tile, **not identical kernels**
+    (codex-review-3 R15, R16);
+  - none match the solution index only.
+
+  On those 484 rows the graph scores 0.0213 vs zero 0.0269 (rho 0.659). On the 409 rows with
+  neither match it scores 0.0258 vs zero 0.0254 (rho 0.400); for su_removal alone there, 0.0221
+  vs 0.0214. [F] The held-out win is carried by rows that share a kernel key with the ID set.
+  Transfer to other kernels is not shown.
 
 ### 2.5 Post-hoc diagnostics (labelled; none changes a reported score)
 
-- **Uncertainty.** Problem-cluster bootstrap (2000 resamples, seed 20261216): pooled rows id
-  minus zero = -0.0024, 95% interval [-0.0095, +0.0014]; problem-weighted +0.0003
-  [-0.0027, +0.0032]. The pooled improvement is not decisive.
+- **Uncertainty.** A problem-cluster bootstrap, now fully specified (codex-review-3 R19;
+  `graph_mag_eval.py bootstrap`, `graph/eval/graph-mag-bootstrap.json`):
+  - problems in first-seen order of the frozen predictions file;
+  - 2000 resamples with numpy `default_rng(20261216).integers(0, P, P)`;
+  - id and zero errors paired on each draw;
+  - linear percentiles.
+
+  Result: pooled rows, id minus zero = -0.002388, 95% interval [-0.009715, +0.001412];
+  problem-weighted +0.000301, [-0.002674, +0.002913]. These are the reviewer's independent
+  endpoints exactly. They replace the earlier, unspecified, rounded endpoints (-0.0095 /
+  +0.0014 and -0.0027 / +0.0032). Both intervals include 0. The pooled improvement is not
+  decisive, and this describes the frozen panel, not a refit.
 - **Why rank fell.** With the triple pinned, the layout_remap and col_stagger_cap folds fit
   kappa_reuse = 0 (phase 1: 0.014 with the triple free). col_stagger_cap then prices every row
   at exactly 0 (rho undefined), and layout_remap's PanelPitch/Strip rows flip from -0.6% (phase 1)
@@ -390,9 +407,12 @@ model on the same rows against the same canonical observation, joins failing clo
 | option B (split + clamps) | 16 | 0.4079 | 0.2948 | 0.2948 | 0.0857 | **0.0579** | 0.2613 |
 
 - Paired rows, id anchored vs peer identified (historical indexed): 149 wins, 46 ties, 135 losses.
-- The two models fail differently: this graph wins the removal rows and the problem vote; the
-  peer's identified model is far better on option B (it identifies the split cost) and its prior
-  is the only model that beats zero on Stream-K rows.
+- The two models fail differently.
+  - This graph wins the problem vote. On the removal rows only its **gated** arm wins: 0.0130
+    vs the peer's identified 0.0143. The ungated id arm scores 0.0146 and does not win
+    (codex-review-3 R19).
+  - The peer's identified model is far better on option B, because it identifies the split
+    cost. Its prior is the only model that beats zero on the Stream-K rows.
 
 ## 3. Recovery-pattern catalogue re-priced (deliverable 5)
 
