@@ -22,14 +22,18 @@ perturb that output and must never enable an edit, while the unperturbed run mus
   * codex-review-2's corruption harness (tools/codex_review_fe2.py on its review
     branch, rounds 13-14: summary, validation, timing, saved-record and framing
     corruptions of a real cell-11 log, tools/fixtures/fe2_cell11_r20_gfx942.log),
-    when that branch is available locally.
+    when that branch is available locally;
+  * codex-review-2's four-arm harnesses, with the reviewer's local r22 panel:
+    30 dynamic faults and 5 position designs (rounds 25/26), 18 protocol faults
+    (round 30), 30 damaged frames of a positive S cell decision and a pure
+    slot-position effect (rounds 37/40, tools/codex_review_joint.py).
 
 The phase-2 mock of tools/codex_review_guard.py (two-column result rows, partial
 launch summaries) is no longer a valid bench response: the driver now requires
 the real schema, so it is refused as a whole and not run here.
 """
 
-from contextlib import redirect_stdout
+from contextlib import contextmanager, redirect_stdout
 import csv
 from functools import partial
 import importlib
@@ -353,22 +357,22 @@ def test_reviewer_fe2_corruptions_all_refused_positive_enabled():
 R22 = Path.home() / "pt-data" / "codex-review-2" / "r22"
 
 
-def test_reviewer_dynamic_faults_and_designs_refused():
-    """codex-review-2 round 25/26 (tools/codex_review_dynamic.py on the review
-    branch): 30 single faults of a four-arm SK4 run of cell 11 and five synthetic
-    position designs; none may enable S (sk4_ws), the positive must. Needs the
-    reviewer's local r22 panel (not in git); skipped without it."""
-    tmp = Path(tempfile.mkdtemp(prefix="fe3_dyn_"))
+@contextmanager
+def _review_tools(*needed, patch_source=None):
+    """The review branch's tools/ (git archive) on sys.path, its codex_review_*
+    modules swapped in for this branch's and restored after, GIT_DIR set for its
+    `git show` calls; yields the tools dir, or None (skip) when the branch, a
+    needed file or the reviewer's local r22 panel is missing. patch_source maps a
+    file name to a function applied to its text before import."""
+    tmp = Path(tempfile.mkdtemp(prefix="fe3_review_"))
     arch = subprocess.run(f"git archive {REVIEW_REF} polymorphic-tensile/tools | tar -xf - -C {tmp}",
                           shell=True, cwd=PT.parent, capture_output=True)
     tools = tmp / "polymorphic-tensile" / "tools"
-    if arch.returncode or not (tools / "codex_review_dynamic.py").exists() or not R22.exists():
-        try:
-            import pytest
-            pytest.skip("review branch or its r22 panel not available")
-        except ImportError:
-            print("SKIP: review branch or its r22 panel not available")
-            return
+    if arch.returncode or not R22.exists() or not all((tools / f).exists() for f in needed):
+        yield None
+        return
+    for f, fn in (patch_source or {}).items():
+        (tools / f).write_text(fn((tools / f).read_text()))
     git_dir = subprocess.run(["git", "rev-parse", "--absolute-git-dir"], cwd=PT,
                              capture_output=True, text=True).stdout.strip()
     saved = {k: os.environ.get(k) for k in ("GIT_DIR", "GIT_WORK_TREE")}
@@ -377,6 +381,105 @@ def test_reviewer_dynamic_faults_and_designs_refused():
     # the reviewer's modules, not this branch's older copies of some of them
     mine = {k: sys.modules.pop(k) for k in list(sys.modules) if k.startswith("codex_review_")}
     try:
+        yield tools
+    finally:
+        sys.path.remove(str(tools))
+        for k in [k for k in sys.modules if k.startswith("codex_review_")]:
+            del sys.modules[k]
+        sys.modules.update(mine)
+        for k, v in saved.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+
+
+def _skip(why):
+    try:
+        import pytest
+        pytest.skip(why)
+    except ImportError:
+        print("SKIP:", why)
+
+
+def _working_tree(folder, revision, source):
+    """Stand-in for the reviewer's `load(folder, revision, source)`: this
+    branch's working-tree file instead of a committed revision."""
+    return _load(PT / source)
+
+
+def test_reviewer_joint_cell_decisions_refused():
+    """codex-review-2 rounds 37 and 40 (tools/codex_review_joint.py): a cell-11
+    mock run through this driver and reducer whose positive selects S (sk4_ws;
+    S/A -40%, S/Q -25%), and 30 damaged frames of it -- Q failed, unprobed,
+    unvalidated, off its path or bound to another UID; payloads without a result,
+    with failure text, a wrong K, name or norm; a downgraded or missing producer
+    version; extra failed sections, reordered slots, a duplicate CSV column --
+    none of which may select S; and a timing that depends only on the slot
+    position, which must not enable Q."""
+    with _review_tools("codex_review_joint.py") as tools:
+        if tools is None:
+            return _skip("review branch, codex_review_joint.py or its r22 panel not available")
+        joint = importlib.import_module("codex_review_joint")
+        panel3 = importlib.import_module("codex_review_panel3")
+        with patch.object(joint, "load", _working_tree), patch.object(panel3, "load", _working_tree):
+            with tempfile.TemporaryDirectory() as d, redirect_stdout(StringIO()) as out:
+                damaged = joint.challenge(R22, "WORKTREE", Path(d))
+            with tempfile.TemporaryDirectory() as d, redirect_stdout(StringIO()):
+                positional = joint.challenge(R22, "WORKTREE", Path(d), position=True)
+    text = out.getvalue()
+    assert "cell_enable=sk4_ws" in text and "of 30 []" in text, text[-2000:]
+    assert not damaged and not positional, (damaged, positional, text[-2000:])
+
+
+def test_reviewer_protocol_faults_refused():
+    """codex-review-2 round 30 (tools/codex_review_dynamic.py --protocol): 18
+    protocol faults of the four-arm cell 11 mock (impossible allclose pairs, CPU
+    time and rate, leading dimension, swizzle, rotating buffer, GPU timer, GB/s,
+    zero / overflowing / colliding UIDs, a grid above the items, partials bytes
+    vs slots, ...) must not enable S. Local change to the harness: a solution
+    index past the four-arm panel answers rc=1 (not listed), as a real bench
+    does, instead of aborting the harness -- the driver probes past a refused
+    listing."""
+    def tolerate(src):
+        old = "        require(37 <= index <= 40 and command[0] == 'mock', 'not a bound mock call')\n"
+        assert old in src
+        return src.replace(old, "        if not 37 <= index <= 40:\n"
+                                 "            return 1, '', 'no solution at this index\\n', 0\n"
+                                 "        require(command[0] == 'mock', 'not a bound mock call')\n")
+    with _review_tools("codex_review_dynamic.py",
+                       patch_source={"codex_review_dynamic.py": tolerate}) as tools:
+        if tools is None:
+            return _skip("review branch, codex_review_dynamic.py or its r22 panel not available")
+        dyn = importlib.import_module("codex_review_dynamic")
+        if not hasattr(dyn, "PROTOCOL"):
+            return _skip("this review revision has no --protocol cases")
+        panel, report = R22 / "panel", R22 / "replay" / "report.csv"
+        dyn.check_snapshot(panel, report)
+        text = (FIXTURES / "fe2_cell11_r20_gfx942.log").read_text()
+        blocks = dict(part.split(" rc=0\n", 1) for part in text.split("## ")[1:])
+        rows = dyn.keyed(dyn.csv_rows(report), "arch", "cell", "arm")
+        pins = {arm: rows["942", "11", arm] for arm in dyn.ARMS}
+        frozen, = [r for r in dyn.table(dyn.FREEZE, "data/feature_enable_p3_frozen_gfx942.csv")
+                   if r["cell"] == "11"]
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            dyn.write_rows(root / "frozen.csv", [frozen])
+            with redirect_stdout(StringIO()):
+                dyn.run_case(root, panel, DRIVER, REDUCER, blocks, pins, "positive")
+                faults = [c for c in dyn.PROTOCOL
+                          if dyn.run_case(root, panel, DRIVER, REDUCER, blocks, pins, c)]
+    assert len(dyn.PROTOCOL) == 18 and not faults, faults
+
+
+def test_reviewer_dynamic_faults_and_designs_refused():
+    """codex-review-2 round 25/26 (tools/codex_review_dynamic.py on the review
+    branch): 30 single faults of a four-arm SK4 run of cell 11 and five synthetic
+    position designs; none may enable S (sk4_ws), the positive must. Needs the
+    reviewer's local r22 panel (not in git); skipped without it."""
+    with _review_tools("codex_review_dynamic.py") as tools:
+        if tools is None:
+            return _skip("review branch or its r22 panel not available")
         dyn = importlib.import_module("codex_review_dynamic")
         panel, report = R22 / "panel", R22 / "replay" / "report.csv"
         dyn.check_snapshot(panel, report)
@@ -395,16 +498,6 @@ def test_reviewer_dynamic_faults_and_designs_refused():
                           if dyn.run_case(root, panel, DRIVER, REDUCER, blocks, pins, c)]
                 designs = [c for c in dyn.DESIGNS
                            if dyn.run_case(root, panel, DRIVER, REDUCER, blocks, pins, c)]
-    finally:
-        sys.path.remove(str(tools))
-        for k in [k for k in sys.modules if k.startswith("codex_review_")]:
-            del sys.modules[k]
-        sys.modules.update(mine)
-        for k, v in saved.items():
-            if v is None:
-                os.environ.pop(k, None)
-            else:
-                os.environ[k] = v
     assert len(dyn.FIELDS) + len(dyn.OTHERS) == 30
     assert not faults and not designs, (faults, designs)
 

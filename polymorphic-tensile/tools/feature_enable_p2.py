@@ -510,19 +510,32 @@ def _load_run(d):
     d = Path(d)
     meta = {}
     with open(d / "meta.csv", newline="") as fh:
-        for r in csv.DictReader(fh):
+        rd = csv.DictReader(fh)
+        dup_cols = len(set(rd.fieldnames or [])) != len(rd.fieldnames or [])
+        for r in rd:
             c = _int(r.get("cell"))
             if c is None:
                 continue
             if c in meta:      # two records for one cell: neither is trusted
                 r = dict(r, status="invalid: duplicate meta records")
+            if dup_cols:       # csv keeps the LAST of two same-named columns
+                r = dict(r, status="invalid: meta.csv repeats a column")
             meta[c] = r
     t = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
     pos = defaultdict(dict)
     raw = defaultdict(list)
     last = {}
     with open(d / "timing.csv", newline="") as fh:
-        for r in csv.DictReader(fh):
+        rd = csv.DictReader(fh)
+        # exactly fe2_run.py's columns: a repeated column hides one of its values
+        hdr_bad = (None if rd.fieldnames == _TIME_COLS
+                   else f"timing.csv header {rd.fieldnames} is not {_TIME_COLS}")
+        for r in rd:
+            if hdr_bad:
+                c = _int(r.get("cell"))
+                if c is not None:
+                    raw[c].append(dict(r, _bad=hdr_bad))
+                continue
             try:
                 c, b, p_ = int(r["cell"]), int(r["block"]), int(r["pos"])
                 u = float(r["us"])
@@ -589,6 +602,83 @@ def _log_sections(path):
     return out
 
 
+#: timing.csv columns fe2_run.py writes, in this order (a repeated, renamed or
+#: extra column is an edited file; codex-review-2 round 37)
+_TIME_COLS = ["cell", "arm", "block", "pos", "us", "iters", "index", "uid"]
+#: result-row columns that measure the call; every other column describes the
+#: problem and the call settings and must be the same in all of a cell's calls
+_PERF_COLS = {"hipblaslt-Gflops", "hipblaslt-GB/s", "us", "CPU-Gflops", "CPU-us",
+              "norm_error", "atol", "rtol"}
+
+
+def _guard_version(mm):
+    g = re.fullmatch(r"fail-closed-v(\d+)", (mm.get("guard") or "").strip())
+    return int(g.group(1)) if g else 0
+
+
+def _schedule(names, repeats):
+    """[(block, pos, arm)] of fe2_run.py main's interleave: even blocks
+    A B .. Z Z .. B A, odd blocks B .. Z A A Z .. B."""
+    out = []
+    for b in range(repeats):
+        order = (names + names[::-1] if b % 2 == 0
+                 else names[1:] + [names[0], names[0]] + names[1:][::-1])
+        out += [(b, p_, a_) for p_, a_ in enumerate(order)]
+    return out
+
+
+def _recheck(drv, rc, body, want, problem, validate=False, summary=None):
+    """fe2_run.check_call replayed on a logged call (its stdout and stderr are
+    logged together): (us, '') or (None, why)."""
+    if rc != 0:
+        return None, f"rc={rc}"
+    why = drv.summary_mismatch(body, summary)
+    if why:
+        return None, why
+    row, problems = drv.parse_result(body, "")
+    if problems:
+        return None, problems[0]
+    p = drv.row_problems(row, problem, validate)
+    if p:
+        return None, p[0]
+    why = drv.check_listing(rc, body, want)
+    return (None, why) if why else (float(row["us"]), "")
+
+
+def _cell_problem(drv, mm, fr, cells_args, ref_row):
+    """(problem, why): the result-row values the cell's own arguments imply
+    (meta.csv `args` from fail-closed-v6, else --cells), plus the call settings of
+    meta's `common`; without arguments, the frozen M/N/K/B and the incumbent probe
+    row's other problem columns (every logged row must then equal that row)."""
+    args = (mm.get("args") or (cells_args or {}).get(_int(mm.get("cell"))) or "").split()
+    common = (mm.get("common") or "").split()
+    size = [str(fr.get(x, "")) for x in ("M", "N", "K", "B")]
+    if args:
+        pr, miss = drv.problem_from_args(args)
+        if miss:
+            return None, "cell args lack " + ",".join(miss)
+        pr.update(drv.call_settings(args + common))
+        if [pr[k] for k in ("m", "n", "k", "batch_count")] != size:
+            return None, "cell args are not the frozen cell's size"
+        return pr, ""
+    if not ref_row:
+        return None, "no incumbent result row to take the problem from"
+    pr = {k: v for k, v in ref_row.items() if k not in _PERF_COLS}
+    pr.update({"m": size[0], "n": size[1], "k": size[2], "batch_count": size[3]})
+    pr.update(drv.call_settings(common))
+    return pr, ""
+
+
+def _row_bytes(row):
+    """Bytes the bench's GB/s implies, from its two rates of the same time:
+    GB/s / Gflops = (bytes / 2^30) / (flops / 1e9); None without both."""
+    try:
+        gbs, gfl = float(row["hipblaslt-GB/s"]), float(row["hipblaslt-Gflops"])
+    except (KeyError, TypeError, ValueError):
+        return None
+    return gbs / gfl if gfl > 0 and gbs > 0 else None
+
+
 #: launch-summary fields fe2_run copies into meta.csv per arm; they must equal the
 #: logged summary (a meta edit is not evidence of a launch)
 _SUMMARY_META = ("requested", "effective", "reduction", "isDynamic", "selected", "final",
@@ -598,23 +688,46 @@ _SUMMARY_META = ("requested", "effective", "reduction", "isDynamic", "selected",
                  "treeBoundsFallback")
 
 
-def _bind_log(run_dir, cell, mm, arm_list, exp, rows):
-    """(bindings, [(arm or None, problem)]): every arm's identity as the bench printed it in the
-    cell's log -- the single listing of its summary call (index, UID, name,
-    kernel) -- joined to meta.csv, to the discovery listing, to every timing row,
-    and (fail-closed-v5 logs) one-to-one to the logged accepted slots. The edits'
-    logged launch summaries are re-checked (fe2_run.summary_problems) and must
-    equal the copies in meta.csv. Identities must be unique across arms. A problem
-    tagged with an arm concerns that arm only (the incumbent's concern every edit);
-    None concerns the whole cell (discovery, shared identities, timing rows)."""
+def _bind_log(run_dir, cell, mm, arm_list, exp, rows, fr=None, min_guard=5, cells_args=None):
+    """(bindings, [(arm or None, problem)], probes, problem): every arm's identity as
+    the bench printed it in the cell's log -- the single listing of its summary
+    call (index, UID, name, kernel) -- joined to meta.csv, to the discovery
+    listing, to every timing row and one-to-one, in order, to the logged accepted
+    slots. A problem tagged with an arm concerns that arm only (the incumbent's
+    concern every edit); None concerns the whole cell.
+
+    fail-closed-v5 and later (codex-review-2 round 37): the producer version must
+    be at least min_guard; the log must be EXACTLY one successful discovery, one
+    summary call per arm, one validation call per arm (none when meta says every
+    arm was skipped for size), then the scheduled slots in order -- an extra
+    failed discovery or rejected slot, a reordered or missing line, rejects the
+    cell. Every logged call is replayed (fe2_run.check_call: one listing equal to
+    meta's identity, one result row of the cell's problem and call settings, no
+    failure text) and must agree with meta's probe_ok; the edits' launch summaries
+    are re-checked (summary_problems, dynamic_bytes_problems) and must equal meta's
+    copies; every row's problem columns must be the same and its two rates must
+    imply the same bytes."""
     drv = _driver()
+    fr = fr or {}
     secs = _log_sections(Path(run_dir) / "logs" / f"cell{cell}.log")
     if secs is None:
-        return {}, [(None, f"no log for cell {cell}")]
-    p, bind = [], {}
-    disc = [b for h, b in secs if h == "discover rc=0"]
-    if len(disc) != 1:
-        p.append((None, f"{len(disc)} successful discovery sections in the log"))
+        return {}, [(None, f"no log for cell {cell}")], {}, None
+    p, bind, probes = [], {}, {}
+    ver = _guard_version(mm)
+    if ver < min_guard:
+        p.append((None, f"producer {mm.get('guard') or 'unversioned'} is below "
+                        f"fail-closed-v{min_guard}"))
+    discs = [(h, b) for h, b in secs if h.startswith("discover")]
+    if len(discs) != 1 or discs[0][0] != "discover rc=0":
+        p.append((None, f"{len(discs)} discovery sections, not one successful one"))
+    disc = [b for h, b in discs if h == "discover rc=0"]
+    # the cell's problem: its arguments, else the frozen size and the incumbent row
+    inc_sum = [b for h, b in secs if re.fullmatch(r"summary inc rc=\S+", h)]
+    ref_row = drv.parse_result(inc_sum[0], "")[0] if len(inc_sum) == 1 else None
+    problem, why = _cell_problem(drv, mm, fr, cells_args, ref_row)
+    if problem is None:
+        p.append((None, f"no problem to replay the calls against ({why})"))
+    rows_seen = []
     for arm in arm_list:
         hs = [(h, b) for h, b in secs if re.fullmatch(rf"summary {re.escape(arm)} rc=\S+", h)]
         if len(hs) != 1:
@@ -637,11 +750,25 @@ def _bind_log(run_dir, cell, mm, arm_list, exp, rows):
             p.append((arm, f"{arm}: logged solution name is not the expected one"))
         if not drv.kernel_matches(got["kernel"], exp.get(arm, "")):
             p.append((arm, f"{arm}: logged kernel symbol is not the expected solution's"))
-        if mm.get(f"{arm}_symbol") and mm[f"{arm}_symbol"] != got["kernel"]:
-            p.append((arm, f"{arm}: meta kernel symbol differs from the logged one"))
+        if mm.get(f"{arm}_symbol", "") != got["kernel"]:
+            p.append((arm, f"{arm}: meta kernel symbol is not the logged one"))
+        fields, sp = drv.parse_sk_summary_strict(body)
+        probes[arm] = fields
+        if problem is not None:
+            want = {"index": _int(mm.get(f"{arm}_index")), "name": exp.get(arm, ""),
+                    "uid": mm.get(f"{arm}_uid", ""), "kernel": mm.get(f"{arm}_symbol", "")}
+            _, why = _recheck(drv, _int(h.split("rc=")[1]), body, want, problem)
+            if why:
+                p.append((arm, f"{arm}: logged summary call fails its replay ({why})"))
+            if str(mm.get(f"{arm}_probe_ok", "")) != "1":
+                p.append((arm, f"{arm}: probe_ok {mm.get(f'{arm}_probe_ok', '')!r} in meta"))
+            row_ = drv.parse_result(body, "")[0]
+            if row_:
+                rows_seen.append((f"summary {arm}", row_))
         if arm != "inc":
-            fields, sp = drv.parse_sk_summary_strict(body)
-            sp = list(sp) + (drv.summary_problems(fields) if fields.get("n_summaries") == 1
+            sp = list(sp) + ((drv.summary_problems(fields)
+                              + drv.dynamic_bytes_problems(fields, problem or {}))
+                             if fields.get("n_summaries") == 1
                              else [f"{fields.get('n_summaries', 0)} launch summaries"])
             if fields.get("kernel") != got["kernel"]:
                 sp.append("summary kernel is not the listed one")
@@ -650,6 +777,8 @@ def _bind_log(run_dir, cell, mm, arm_list, exp, rows):
             diff = [k for k in _SUMMARY_META if str(mm.get(f"{arm}_{k}", "")) != fields.get(k, "")]
             if diff:
                 p.append((arm, f"{arm}: meta summary fields differ from the log ({', '.join(diff[:4])})"))
+        elif fields.get("n_summaries") or sp:
+            p.append((arm, "inc: the incumbent's call printed a Stream-K launch summary"))
     ids = [(b_["index"], b_["uid"]) for b_ in bind.values()]
     if len({i for i, _ in ids}) != len(ids) or len({u for _, u in ids}) != len(ids):
         p.append((None, "two arms share a logged index or UID"))
@@ -666,28 +795,63 @@ def _bind_log(run_dir, cell, mm, arm_list, exp, rows):
         if (str(r.get("index", "")) != str(bind[a_]["index"]) or r.get("uid") != bind[a_]["uid"]):
             p.append((None, f"{a_}: timing rows carry an index/UID the log does not"))
             break
-    gv = re.fullmatch(r"fail-closed-v(\d+)", mm.get("guard", "") or "")
-    if gv and int(gv.group(1)) >= 5:
+    if ver >= 5:
+        # exact framing: discovery, summaries, validations, then the schedule
+        heads = [h for h, _ in secs]
+        vstates = [mm.get(f"{a_}_valid", "") for a_ in arm_list]
+        pats = ["discover rc=0"] + [rf"summary {re.escape(a_)} rc=-?\d+" for a_ in arm_list]
+        if any(v == "skipped(size)" for v in vstates) and not all(
+                v == "skipped(size)" for v in vstates):
+            p.append((None, "validation skipped for size on some arms only"))
+        if not all(v == "skipped(size)" for v in vstates):
+            pats += [rf"validate {re.escape(a_)} rc=-?\d+" for a_ in arm_list]
+        sched = _schedule(arm_list, _int(mm.get("repeats")) or 0) if arm_list else []
+        pats += [rf"time {re.escape(a_)} b{b} p{q} ok index=\d+ uid=\S+ us=\S+"
+                 for b, q, a_ in sched]
+        if len(heads) != len(pats) or not all(re.fullmatch(x, h) for x, h in zip(pats, heads)):
+            p.append((None, "log sections are not exactly one discovery, one summary and one "
+                            "validation per arm, then the scheduled slots in order"))
         logged = []
-        for h, _ in secs:
+        for h in heads:
             m = re.fullmatch(r"time (\S+) b(\d+) p(\d+) ok index=(\d+) uid=(\S+) us=(\S+)", h)
             if m:
-                logged.append((m.group(1), int(m.group(2)), int(m.group(3)), m.group(4),
-                               m.group(5), float(m.group(6))))
+                try:
+                    logged.append((m.group(1), int(m.group(2)), int(m.group(3)), m.group(4),
+                                   m.group(5), float(m.group(6))))
+                except ValueError:
+                    logged.append(None)
         try:
             saved = [(r["arm"], int(r["block"]), int(r["pos"]), str(r["index"]), r["uid"],
                       float(r["us"])) for r in rows if not r.get("_bad")]
         except (KeyError, TypeError, ValueError):
             saved = None
-        if saved is None or sorted(saved) != sorted(logged):
+        # in file order: the CSV is the logged slots, one to one, in the same order
+        if saved is None or saved != logged or any(r.get("_bad") for r in rows):
             p.append((None, "timing rows differ from the slots logged by the driver"))
-    return bind, p
+    # every logged call of the cell is the same problem, and implies the same bytes
+    for h, body in secs:
+        if h.startswith("validate "):
+            row_ = drv.parse_result(body, "")[0]
+            if row_:
+                rows_seen.append((h, row_))
+    if rows_seen:
+        desc = [{k: v for k, v in r_.items() if k not in _PERF_COLS} for _, r_ in rows_seen]
+        if any(d_ != desc[0] for d_ in desc):
+            p.append((None, "the logged calls are not all the same problem and settings"))
+        by = [_row_bytes(r_) for _, r_ in rows_seen]
+        if any(x is None for x in by) or max(by) > min(by) * (1 + 1e-4):
+            p.append((None, "the logged calls' GB/s and Gflops imply different bytes"))
+    return bind, p, probes, problem
 
 
-def _validation_problems(run_dir, cell, vm, arm_list, bind):
-    """[(arm, problem)] binding a validation record (meta row vm of run_dir) to the arms'
-    logged identities: for each arm whose result is pass/FAIL, exactly one logged
-    validation call of matching rc whose single listing is the arm's binding."""
+def _validation_problems(run_dir, cell, vm, arm_list, bind, probes=None, problem=None):
+    """[(arm, problem)] binding a validation record (meta row vm of run_dir) to the
+    arms' logged identities and payloads: for each arm whose result is pass/FAIL,
+    exactly one logged validation call of matching rc whose single listing is the
+    arm's binding (index, UID, name, kernel); the call is replayed
+    (fe2_run.check_call with validate) and must give the same status as meta,
+    and its parsed norm_error must equal meta's (codex-review-2 round 37). A
+    size skip must have no validation call."""
     drv = _driver()
     secs = _log_sections(Path(run_dir) / "logs" / f"cell{cell}.log")
     if secs is None:
@@ -696,18 +860,38 @@ def _validation_problems(run_dir, cell, vm, arm_list, bind):
     for arm in arm_list:
         v = vm.get(f"{arm}_valid", "")
         vs = [(h, b) for h, b in secs if re.fullmatch(rf"validate {re.escape(arm)} rc=\S+", h)]
-        if v not in ("pass", "FAIL"):
+        if v == "skipped(size)":
+            if vs:
+                p.append((arm, f"{arm}: skipped(size) in meta but the log has a validation call"))
             continue
         if len(vs) != 1:
-            p.append((arm, f"{arm}: {len(vs)} logged validation calls for a {v}"))
+            p.append((arm, f"{arm}: {len(vs)} logged validation calls for {v!r}"))
             continue
         h, body = vs[0]
-        if h.split("rc=")[1] != ("0" if v == "pass" else "2"):
+        rc = _int(h.split("rc=")[1])
+        if v in ("pass", "FAIL") and h.split("rc=")[1] != ("0" if v == "pass" else "2"):
             p.append((arm, f"{arm}: logged validation {h.split()[-1]} contradicts {v}"))
         ls, lp = drv.parse_listings_strict(body)
-        if v == "pass" and (lp or len(ls) != 1 or arm not in bind or any(
-                ls[0][k] != bind[arm][k] for k in ("index", "uid", "kernel"))):
+        if (lp or len(ls) != 1 or arm not in bind or any(
+                ls[0][k] != bind[arm][k] for k in ("index", "uid", "name", "kernel"))):
             p.append((arm, f"{arm}: validation listing is not the arm's logged binding"))
+        if problem is None or rc is None:
+            p.append((arm, f"{arm}: validation call cannot be replayed"))
+            continue
+        if rc == 2:
+            got = "FAIL"
+        elif rc != 0:
+            got = f"rc={rc}"
+        else:
+            want = {"index": _int(vm.get(f"{arm}_index")), "name": (bind.get(arm) or {}).get("name", ""),
+                    "uid": vm.get(f"{arm}_uid", ""), "kernel": vm.get(f"{arm}_symbol", "")}
+            _, why = _recheck(drv, rc, body, want, problem, validate=True,
+                              summary=(probes or {}).get(arm, {}))
+            got = "pass" if not why else f"invalid output ({why})"[:200]
+        if got != v:
+            p.append((arm, f"{arm}: meta validation {v!r} but the logged call replays as {got!r}"))
+        if drv.parse_norm(body) != vm.get(f"{arm}_norm_error", ""):
+            p.append((arm, f"{arm}: meta norm_error differs from the logged result"))
     return p
 
 
@@ -782,6 +966,37 @@ def _contrast(ref, ed, nb, min_floor):
                                  or (even < -gfloor) != (odd < -gfloor)))
 
 
+def _matched(blocks_by_arm, names, nb):
+    """codex-review-2 round 35: {arm: log(arm / names[0])} from the matched
+    position pairs of fe2_run's interleave, averaged over intact (even, odd) block
+    pairs; None if there is none. In an even block pair k holds names[k], in an odd
+    block names[(k+1) % n]; the odd-minus-even difference of a pair's mean log
+    time cancels a stationary slot effect, its mean over the pairs the block
+    shift, leaving the cyclic arm steps. Sensitivity under an additive log model:
+    it does not control order-by-arm interactions, drifts within a block or
+    clock changes."""
+    n = len(names)
+    est = []
+    for j in range(0, nb - 1, 2):
+        try:
+            if any(len(blocks_by_arm[a_][b]) != 2 or min(blocks_by_arm[a_][b]) <= 0
+                   for a_ in names for b in (j, j + 1)):
+                return None
+            d = [st.mean(math.log(u) for u in blocks_by_arm[names[(k + 1) % n]][j + 1])
+                 - st.mean(math.log(u) for u in blocks_by_arm[names[k]][j]) for k in range(n)]
+        except (KeyError, ValueError, st.StatisticsError):
+            return None
+        mu = st.mean(d)
+        rel, acc = {names[0]: 0.0}, 0.0
+        for k in range(n - 1):
+            acc += d[k] - mu
+            rel[names[k + 1]] = acc
+        est.append(rel)
+    if not est:
+        return None
+    return {a_: st.mean(r[a_] for r in est) for a_ in names}
+
+
 def cmd_analyze(args):
     """Per measured cell and edited arm: measured delta vs the frozen prediction.
 
@@ -818,21 +1033,49 @@ def cmd_analyze(args):
     conflict with the timing run's own. Timing rows must be in (block, pos) order;
     each block's pair is taken by position, never by file order.
 
+    Replay (codex-review-2 rounds 30/37; _bind_log, _validation_problems): the
+    producer must be fail-closed-v5 or later (--min-guard); its log must be exactly
+    discovery, one summary and one validation call per arm, then the scheduled
+    slots in order, joined one to one, in order, to timing.csv (whose header must
+    be exactly the driver's); every logged call is replayed through the driver's
+    own checks against the cell's arguments (meta `args`, else --cells, else the
+    frozen size and the incumbent row) and the call settings of meta's `common`
+    (rotating buffer, flush, GPU timer), and must reproduce meta's probe_ok,
+    validation status and norm_error; all calls must be the same problem and
+    imply the same bytes.
+
     Measured delta = mean(edit)/mean(inc) - 1 over all calls (also on min). Floor =
     max(--min-floor, max |A/A| of the incumbent's two calls per block). S0 cells:
     inert confirmed iff |delta| <= floor. Others: inside [best-floor, worst+floor]
     or better/worse than the bound. Guard (the intended runtime enable): enable
     only for a predicted candidate (frozen decision) that is accepted, validated,
     and faster than guard_floor = max(floor, the edit's own S/S null) on BOTH mean
-    and min, in EVERY block, without any one block (leave-one-out) and in both
-    block orders (even / odd blocks put the arms at different positions;
-    round 26). sk4_ws is also compared with sk4 of the same run (ws_vs_q_*: the
-    work-stealing increment, predicted 0); cell_enable picks the fastest enabled
-    arm and admits sk4_ws only when that increment is shown.
+    and min-call, in EVERY block, and in round 35's matched-position estimate
+    (matched_delta: odd-minus-even differences of the same position pair cancel a
+    stationary slot effect, round 40). leave-one-out and the two block orders are
+    reported but are implied by every block (round 40), not separate protections.
+    Remaining limitation: an order-by-arm interaction, a drift inside a block or a
+    clock change is not controlled by any of these.
+
+    S/Q (ws_vs_q_*): sk4_ws against sk4 of the same run, the work-stealing
+    increment (frozen prediction 0). It is computed only when BOTH arms are
+    accepted, validated and observed on their dynamic path (round 37); "shown" or
+    "S slower" needs mean, min-call, every block and the matched estimate beyond
+    the floor, else unresolved. cell_enable picks the fastest enabled arm and
+    admits sk4_ws only when the increment is shown. The printed summary counts
+    accepted, validated rows only; the arms of one cell are correlated.
     """
     with open(args.frozen, newline="") as fh:
         frozen = {int(r["cell"]): r for r in csv.DictReader(fh)}
     expect = _expected_names(args.logic_dir, args.names)
+    cells_args = {}
+    for cf in getattr(args, "cells", None) or []:
+        for line in open(cf):
+            f_ = line.rstrip("\n").split("|")
+            if len(f_) > 1 and _int(f_[0]) is not None and f_[1].strip():
+                if _int(f_[0]) in cells_args and cells_args[_int(f_[0])] != f_[1]:
+                    raise SystemExit(f"--cells: cell {f_[0]} has two different argument lists")
+                cells_args[_int(f_[0])] = f_[1]
     runs = [_load_run(d) for d in args.run]
     val_runs = [(str(d), _load_run(d)[0]) for d in getattr(args, "validate", None) or []]
     dups = defaultdict(list)
@@ -879,8 +1122,12 @@ def cmd_analyze(args):
         repeats = _int(mm.get("repeats")) or 0
         slot_bad = (["meta lists no arms"] if not arm_list or arm_list[0] != "inc"
                     else _slot_problems(mm, arm_list, raw, repeats))
-        # identities as logged by the bench, joined to meta, slots and validation
-        bind, bind_bad = _bind_log(mm["_dir"], cell, mm, arm_list, exp, raw)
+        # identities as logged by the bench, joined to meta, slots and validation;
+        # every logged call replayed (fail closed on the producer version, the
+        # exact framing and each payload: codex-review-2 round 37)
+        min_guard = getattr(args, "min_guard", 5)
+        bind, bind_bad, probes, problem = _bind_log(mm["_dir"], cell, mm, arm_list, exp, raw,
+                                                    fr, min_guard, cells_args)
         if not (mm.get("inc_rc") == "0" and mm.get("inc_probe_ok") == "1"):
             bind_bad.append(("inc", "incumbent probe failed or printed another identity"))
         # validation: the timing run's own, or exactly one --validate record whose
@@ -902,12 +1149,25 @@ def cmd_analyze(args):
                                          f"{vm.get(f'{a_}_valid', '')})"))
         else:
             vdir, vm = mm["_dir"], mm
-        bind_bad += _validation_problems(vdir, cell, vm, arm_list, bind)
         if vdir != mm["_dir"]:
-            bind_bad += _validation_problems(mm["_dir"], cell, mm, arm_list, bind)
+            # the validation run's own log: same framing and replay, its own probes
+            vbind, vbad, vprobes, vproblem = _bind_log(vdir, cell, vm, arm_list, exp, [],
+                                                       fr, min_guard, cells_args)
+            bind_bad += [(a_, "validation run: " + m_) for a_, m_ in vbad]
+            for a_ in arm_list:
+                if any((vbind.get(a_) or {}).get(k) != (bind.get(a_) or {}).get(k)
+                       for k in ("index", "uid", "name", "kernel")):
+                    bind_bad.append((a_, f"{a_}: validation run's listing is not the timing run's"))
+            bind_bad += _validation_problems(vdir, cell, vm, arm_list, vbind, vprobes, vproblem)
+        bind_bad += _validation_problems(mm["_dir"], cell, mm, arm_list, bind, probes, problem)
         bind_bad = sorted(set(bind_bad), key=lambda x: (x[0] or "", x[1]))
         edit_arms = [a for a in arm_list[1:]] if arm_list else [a for a in arms if a != "inc"]
         cell_rows = []
+        # round 35's matched-position estimate over the whole interleave (None
+        # when the layout or a block pair is not intact)
+        matched = _matched(arms, arm_list, repeats) if arm_list else None
+        # each edit's standing as a denominator: accepted, validated, ran its path
+        standing = {}
         for arm in edit_arms:
             row = dict(base, arm=arm, inc_kernel=mm.get("inc_kernel", ""),
                        edit_kernel=mm.get(f"{arm}_kernel", ""))
@@ -978,6 +1238,7 @@ def cmd_analyze(args):
                                    ("interleave layout", layout_ok),
                                    ("complex timing read by the old parser", parser_ok))
                    if not ok]
+            standing[arm] = dict(accepted=not bad, validated=validated)
             if bad:
                 row["verdict"] = "invalid: " + ", ".join(bad) + (
                     f" [{row['slot_problems']}]" if row["slot_problems"] else "") + (
@@ -1027,21 +1288,26 @@ def cmd_analyze(args):
                 path_ok = eff == want_wa and row["edit_isDynamic"] == "yes"
             else:
                 path_ok = (not whole) and eff == want_wa and (_int(row["edit_skTiles"]) or 0) > 0
+            standing[arm]["path_ok"] = path_ok
             if eff != want_wa:
                 verdict += f" (host ran {eff or 'unknown'}, not {want_wa})"
             if not validated:
                 verdict = "UNVALIDATED " + verdict
             pooled_faster = mean_d < -floor and min_d < -floor
             # enable needs the win beyond BOTH nulls (incumbent A/A and the edit's own
-            # pair) in every block, without any one block, and in both block orders
-            # (codex-review-2 round 26: position effects and single outliers)
-            faster = mean_d < -gfloor and min_d < -gfloor and cs["consistent"]
+            # pair) on mean, min-call and in every block (round 26; leave-one-out and
+            # the two block orders are implied by every block, round 40), AND in the
+            # matched-position estimate, which cancels a stationary slot effect that
+            # favors one arm in both block orders (rounds 35 and 40)
+            md = (math.exp(matched[arm]) - 1.0) if matched else None
+            faster = (mean_d < -gfloor and min_d < -gfloor and cs["consistent"]
+                      and md is not None and md < -gfloor)
             if cs["order_sensitive"]:
                 verdict += (f" (order-sensitive: even blocks {cs['even']:+.2%}, "
                             f"odd {cs['odd']:+.2%})")
             if validated and pooled_faster and not faster:
-                guard = ("keep incumbent (pooled win not beyond both nulls in every block, "
-                         "without any one block and in both orders)")
+                guard = ("keep incumbent (pooled win not beyond both nulls on min-call, in "
+                         "every block and in the matched-position estimate)")
             elif validated and faster and decision == "candidate" and not path_ok:
                 guard = "keep incumbent (faster, but the requested Stream-K path did not run)"
             elif validated and faster and decision == "candidate":
@@ -1062,33 +1328,51 @@ def cmd_analyze(args):
                        block_deltas=" ".join(f"{x:+.4f}" for x in ratios),
                        loo_worst=round(cs["loo_worst"], 4), delta_even_blocks=round(cs["even"], 4),
                        delta_odd_blocks=round(cs["odd"], 4),
+                       matched_delta=("" if md is None else round(md, 4)),
                        pred_lo=lo, pred_hi=hi, pred_mid=pred_mid, pred_decision=decision,
                        pred_error_mid=round(mean_d - pred_mid, 4),
                        verdict=verdict, guard=guard)
-            # work stealing's own increment: S (sk4_ws) against Q (sk4) of the same
-            # run, not against the incumbent (codex-review-2 round 25: S/A != S/Q).
-            # The frozen prediction is S == Q (no useful transfer on an idle device).
-            if arm == "sk4_ws":
-                qb = arms.get("sk4", {})
-                if "sk4" in arm_list and all(len(qb.get(b, [])) == 2 for b in range(nb)):
-                    cq = _contrast(qb, eb, nb, args.min_floor)
-                    shown = (cq["mean_d"] < -cq["gfloor"] and cq["min_d"] < -cq["gfloor"]
-                             and cq["consistent"])
-                    row.update(ws_vs_q_mean=round(cq["mean_d"], 4),
-                               ws_vs_q_mincall=round(cq["min_d"], 4),
-                               ws_vs_q_floor=round(cq["gfloor"], 4),
-                               ws_vs_q_blocks=" ".join(f"{x:+.4f}" for x in cq["blocks"]),
-                               ws_vs_q_verdict=(
-                                   "as predicted (|S/Q| within floor)"
-                                   if abs(cq["mean_d"]) <= cq["gfloor"] else
-                                   "S faster than Q (prediction S == Q falsified)"
-                                   if cq["mean_d"] < 0 else
-                                   "S slower than Q (prediction S == Q falsified)"),
-                               ws_increment="shown" if shown else "not shown")
-                else:
-                    row.update(ws_increment="no Q (sk4) in this run")
             out.append(row)
             cell_rows.append(row)
+        # work stealing's own increment: S (sk4_ws) against Q (sk4) of the same run,
+        # not against the incumbent (codex-review-2 round 25: S/A != S/Q). The frozen
+        # prediction is S == Q. Any S/Q statement needs BOTH arms accepted (identity,
+        # replayed calls, path), validated, and Q's dynamic path observed (round 37).
+        srow = next((r for r in cell_rows if r["arm"] == "sk4_ws"), None)
+        if srow is not None:
+            qs, ss = standing.get("sk4", {}), standing.get("sk4_ws", {})
+            qb, sb = arms.get("sk4", {}), arms.get("sk4_ws", {})
+            if "sk4" not in arm_list:
+                srow.update(ws_increment="no Q (sk4) in this run")
+            elif not (qs.get("accepted") and qs.get("validated") and qs.get("path_ok")):
+                srow.update(ws_increment="no S/Q claim: Q (sk4) is not an accepted, validated "
+                                         "dynamic launch")
+            elif not (ss.get("accepted") and ss.get("validated") and ss.get("path_ok")):
+                srow.update(ws_increment="no S/Q claim: S (sk4_ws) is not an accepted, "
+                                         "validated dynamic launch")
+            else:
+                nb = repeats
+                cq = _contrast(qb, sb, nb, args.min_floor)
+                g = cq["gfloor"]
+                mq = (math.exp(matched["sk4_ws"] - matched["sk4"]) - 1.0) if matched else None
+                below = (cq["mean_d"] < -g and cq["min_d"] < -g and cq["consistent"]
+                         and mq is not None and mq < -g)
+                above = (cq["mean_d"] > g and cq["min_d"] > g and all(x > g for x in cq["blocks"])
+                         and mq is not None and mq > g)
+                srow.update(ws_vs_q_mean=round(cq["mean_d"], 4),
+                            ws_vs_q_mincall=round(cq["min_d"], 4),
+                            ws_vs_q_floor=round(g, 4),
+                            ws_vs_q_blocks=" ".join(f"{x:+.4f}" for x in cq["blocks"]),
+                            ws_vs_q_matched=("" if mq is None else round(mq, 4)),
+                            ws_vs_q_verdict=(
+                                "S faster than Q on mean, min-call, every block and matched "
+                                "(prediction S == Q falsified)" if below else
+                                "S slower than Q on mean, min-call, every block and matched "
+                                "(prediction S == Q falsified)" if above else
+                                "as predicted (|S/Q| mean within floor)"
+                                if abs(cq["mean_d"]) <= g else
+                                "unresolved (outside the floor on some metrics only)"),
+                            ws_increment="shown" if below else "not shown")
         # one decision per cell: the fastest enabled arm; work stealing (sk4_ws) only
         # when its increment over the dynamic queue alone (sk4) is shown
         ok = [r for r in cell_rows if r.get("guard") == "enable"
@@ -1105,9 +1389,12 @@ def cmd_analyze(args):
         w = csv.DictWriter(fh, fieldnames=cols)
         w.writeheader()
         w.writerows(out)
-    meas = [r for r in out if "meas_delta_mean" in r]
+    # the summary counts accepted AND validated rows only (round 45: an unvalidated
+    # timing is not coverage); arms of one cell are correlated, not independent trials
+    meas = [r for r in out if "meas_delta_mean" in r and not r["verdict"].startswith("UNVALIDATED")]
     print(f"cells (non-duplicate): {sum(1 for r in frozen.values() if not r.get('duplicate_of'))}, "
-          f"accepted measured rows: {len(meas)}")
+          f"accepted validated measured rows: {len(meas)} (arms of one cell are not "
+          "independent trials)")
     by = defaultdict(list)
     for r in meas:
         by[(r["stratum"].split()[0], r["arm"])].append(r)
@@ -1415,6 +1702,12 @@ def main():
     a.add_argument("--names", required=True)
     a.add_argument("--min-blocks", type=int, default=4)
     a.add_argument("--min-floor", type=float, default=0.01)
+    a.add_argument("--min-guard", type=int, default=5,
+                   help="oldest fe2_run.py producer (fail-closed-vN) accepted; v5 logs every "
+                        "accepted slot")
+    a.add_argument("--cells", action="append",
+                   help="fe2_run.py cells file(s): each cell's exact bench args, to replay "
+                        "the logged calls against (fail-closed-v6 meta records them itself)")
     a.add_argument("--out", required=True)
     a.set_defaults(fn=cmd_analyze)
     args = ap.parse_args()

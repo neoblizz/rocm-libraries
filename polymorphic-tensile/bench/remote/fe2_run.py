@@ -49,6 +49,16 @@ codex-review-2 rounds 13-14's summary / validation / timing / framing corruption
     a launch summary other than the arm's probed one is rejected; every accepted
     timing slot is also written to the log (`## time ARM bB pP ok index= uid= us=`)
     so tools/feature_enable_p2.py analyze can join timing.csv to it;
+  * v6 (codex-review-2 rounds 30/37): a UID must be the canonical nonzero 64-bit
+    `0u` base62 form (argument_model.hpp format_solution_uid); the row must also
+    carry the leading dimensions and strides the arguments imply, the swizzle
+    flags, and the call's rotating/flush/GPU-timer settings; validation needs an
+    allclose pair from the bench's own tolerance list (allclose.hpp:
+    allclose_tolerances, 1 = failed) and a CPU time whose rate agrees with it; a
+    dynamic launch's grid cannot exceed its items without an override
+    (StreamK.cpp:343-344) and its ideal partials bytes must be MT0 x MT1 x
+    compute bytes x slots (ContractionSolution.cpp partialTileSize,
+    Solution.py _WorkspaceSizePerElemC); meta.csv records each cell's args;
   * a timing slot failing any check is dropped (logged), so the cell is
     'incomplete', never 'measured'.
 Cells file: `cell|args|skip reason|inc name|MT|sk3 name|sk5_ws name[|arm=name ...]`;
@@ -119,7 +129,25 @@ def parse_listings_strict(out):
         missing = [k for k in ("uid", "name", "kernel") if not r[k]]
         if missing:
             problems.append(f"listing {r['index']} lacks {'/'.join(missing)}")
+        elif not uid_ok(r["uid"]):
+            problems.append(f"listing {r['index']} UID {r['uid'][:20]!r} is not a canonical "
+                            "nonzero 64-bit 0u base62 UID")
     return res, problems
+
+
+#: argument_model.hpp format_solution_uid / SolutionIdGen.py encode_solution_uid:
+#: "0u" then base62 digits, no leading zero; a zero UID prints no UID line.
+UID_FORM = re.compile(r"0u[1-9A-Za-z][0-9A-Za-z]{0,10}")
+BASE62 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+
+
+def uid_ok(uid):
+    if not UID_FORM.fullmatch(uid or ""):
+        return False
+    v = 0
+    for ch in uid[2:]:
+        v = v * 62 + BASE62.index(ch)
+    return 0 < v < 2 ** 64
 
 
 def parse_listings(out):
@@ -213,7 +241,41 @@ def problem_from_args(pargs):
             "grouped_gemm": "0"}
     if want["compute_type"] is not None:
         want["compute_type"] = COMPUTE_ALIAS.get(want["compute_type"], want["compute_type"])
-    return want, [k for k, v in want.items() if v is None]
+    missing = [k for k, v in want.items() if v is None]
+    if not missing:
+        # leading dimensions and strides the bench derives when not given
+        # (testing_matmul.hpp:3091-3116: A is m x k unless transposed, etc.)
+        m, n, k = (int(want[x]) for x in ("m", "n", "k"))
+        a_rows, a_cols = (m, k) if want["transA"] == "N" else (k, m)
+        b_rows, b_cols = (k, n) if want["transB"] == "N" else (n, k)
+        lds = {"lda": a_rows, "ldb": b_rows, "ldc": m, "ldd": m}
+        cols = {"lda": a_cols, "ldb": b_cols, "ldc": n, "ldd": n}
+        for ld, st in (("lda", "stride_a"), ("ldb", "stride_b"), ("ldc", "stride_c"),
+                       ("ldd", "stride_d")):
+            want[ld] = val("--" + ld, str(lds[ld]))
+            want[st] = val("--" + st, str(int(want[ld]) * cols[ld]))
+        want["swizzle_a"] = flag_bool(pargs, "--swizzleA")
+        want["swizzle_b"] = flag_bool(pargs, "--swizzleB")
+    return want, missing
+
+
+def flag_bool(argv, flag, default="0"):
+    """'1'/'0' as the bench prints a bool option (client.cpp): given alone or with a
+    true value it is 1."""
+    if flag not in argv:
+        return default
+    i = argv.index(flag)
+    nxt = argv[i + 1] if i + 1 < len(argv) else ""
+    return "0" if nxt.lower() in ("0", "false", "no", "off") else "1"
+
+
+def call_settings(argv):
+    """Result-row columns the call's timing flags imply (client.cpp: --rotating MB,
+    --flush, --use_gpu_timer). A default the environment can change (the tuning
+    file) is taken as unset, so such a run disagrees and is rejected."""
+    rot = argv[argv.index("--rotating") + 1] if "--rotating" in argv[:-1] else "0"
+    return {"rotating_buffer": rot, "flush": flag_bool(argv, "--flush"),
+            "use_gpu_timer": flag_bool(argv, "--use_gpu_timer")}
 
 
 def _num(v):
@@ -324,9 +386,24 @@ def row_problems(row, problem, validate=False):
                 v = float(row[c])
             except ValueError:
                 v = float("nan")
-            if not (0 <= v < float("inf")):
-                p.append(f"{c}={row[c]!r} (allclose failed)")
+            # allclose.hpp allclose_tolerances(): the first passing pair of
+            # 1e-6..1e-1, 1 when none passes, 0 only for an empty matrix
+            if not any(v == t for t in ALLCLOSE_PASS):
+                p.append(f"{c}={row[c]!r} (allclose failed or not a bench tolerance)")
+        try:
+            cpu_us, cpu_gf = float(row["CPU-us"]), float(row["CPU-Gflops"])
+        except (KeyError, ValueError):
+            return p + ["validation lacks a numeric CPU-us/CPU-Gflops"]
+        if not (0 < cpu_us < float("inf")):
+            p.append(f"CPU-us={row['CPU-us']}")
+        else:
+            cexp = mult * m * n * max(k, 1) * b / (cpu_us * 1e3)
+            if not (0 < cpu_gf < float("inf")) or abs(cpu_gf - cexp) > 0.01 * cexp:
+                p.append(f"CPU-Gflops {row['CPU-Gflops']} disagrees with CPU-us {row['CPU-us']}")
     return p
+
+
+ALLCLOSE_PASS = (1e-6, 1e-5, 1e-4, 1e-3, 1e-2, 1e-1)
 
 
 def summary_mismatch(err, probe):
@@ -594,6 +671,10 @@ def summary_problems(d):
             p.append("totalItems contradicts tiles, skTiles and skSplit")
         if "numQueues" in n and n["final"] < min(n["totalItems"], n["numQueues"]):
             p.append("grid leaves a work queue without a home workgroup")
+        # the decomposition's grid is min(items, resident bound) (StreamK.cpp:343-344)
+        if ladder == "none" and n["final"] > n["totalItems"]:
+            p.append(f"dynamic grid {n['final']} exceeds its {n['totalItems']} items "
+                     "with no override")
     else:
         if "numQueues" in d or "dynamicPartialsSlots" in d:
             p.append("work-queue fields on a static launch")
@@ -615,6 +696,30 @@ def summary_problems(d):
     if (d["source"] == "none") == yes("dpOnly"):
         p.append("dpOnly source contradicts dpOnly")
     return p
+
+
+#: ComputeDataType.numBytes() by the bench's canonical compute type; complex
+#: problems (a_type *_c) take twice (Solution.py _WorkspaceSizePerElemC).
+COMPUTE_BYTES = {"f32_r": 4, "xf32_r": 4, "f64_r": 8, "i32_r": 4, "f16_r": 2, "bf16_r": 2}
+
+
+def dynamic_bytes_problems(d, problem):
+    """A dynamic launch's ideal partials bytes are its slots x MT0 x MT1 x the
+    compute type's bytes (ContractionSolution.cpp streamKDynamicDecomposition /
+    partialTileSize, origami streamk.cpp partial_tile_bytes); [] when they are."""
+    if d.get("isDynamic") != "yes":
+        return []
+    mt = re.search(r"_MT(\d+)x(\d+)x\d+_", "_" + (d.get("kernel") or "") + "_")
+    e = COMPUTE_BYTES.get((problem or {}).get("compute_type") or "")
+    m = re.fullmatch(r"(\d+) \(.*\)", d.get("ideal", ""))
+    if not (mt and e and m and re.fullmatch(r"\d+", d.get("dynamicPartialsSlots", ""))):
+        return ["cannot check the dynamic partials bytes (macro tile, compute type, ideal, slots)"]
+    if str((problem or {}).get("a_type", "")).endswith("_c"):
+        e *= 2
+    want = int(mt.group(1)) * int(mt.group(2)) * e * int(d["dynamicPartialsSlots"])
+    if int(m.group(1)) != want:
+        return [f"ideal partials {m.group(1)} B != slots x MT0 x MT1 x {e} B = {want}"]
+    return []
 
 
 def parse_sk_summary(err):
@@ -697,9 +802,9 @@ def main():
         cell, args, why, inc_name, mt_tok, edits, perr = parse_cell_line(line)
         if only and cell not in only:
             continue
-        m = {"cell": cell, "status": "", "parser": "paren-aware-v2", "guard": "fail-closed-v5",
+        m = {"cell": cell, "status": "", "parser": "paren-aware-v2", "guard": "fail-closed-v6",
              "env": " ".join(f"{k}={v}" for k, v in sorted(extra_env.items())),
-             "common": a.common}
+             "common": a.common, "args": args}
         meta_rows.append(m)
         if perr:
             m["status"] = "invalid: " + perr
@@ -715,6 +820,7 @@ def main():
             m["status"] = "invalid: cell args lack " + ",".join(pmissing)
             write_meta(out, meta_rows)
             continue
+        problem.update(call_settings(pargs + common))
         log = open(out / "logs" / f"cell{cell}.log", "w")
 
         def refuse(msg):
@@ -819,8 +925,8 @@ def main():
                 m[f"{arm}_launched"] = fields["kernel"]
                 m[f"{arm}_launched_ok"] = int(fields["kernel"] == rec["kernel"])
             if arm != "inc":
-                sprob = sprob + (summary_problems(fields) if fields["n_summaries"] == 1
-                                 else ["no launch summary"])
+                sprob = sprob + (summary_problems(fields) + dynamic_bytes_problems(fields, problem)
+                                 if fields["n_summaries"] == 1 else ["no launch summary"])
                 if fields.get("kernel") != rec["kernel"]:
                     sprob.append("launched kernel is not the listed one")
                 m[f"{arm}_summary_ok"] = int(not sprob)
