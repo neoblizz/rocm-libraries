@@ -2843,3 +2843,97 @@ medians: **−1.4800%, −1.2966%, +0.0338%** at 14336×4096, 8192×8192,
 with the scoped handoff. Timing is a **forced-packet** result, not patched
 host latency, an F/C paired contrast, prospective eligibility proof, or an
 extra benefit to add to the other session's cap.
+
+## Round 67 — [uso-col-parity] 2026-12-16 07:12 PST: same edit, different clock
+
+Predeclared at `debfb80a548`. Offline reproducer (`r67`: unmodified
+`inproc` and `inproc_diag_kv2048` with mtimes; `r63`: original `gate`).
+May also use the acquisition directory for both arguments if unchanged.
+
+```bash
+root="$HOME/pt-data/codex-review-2"; tools=polymorphic-tensile/tools
+python3 -B "$tools/codex_review_inproc.py" "$root/r67" "$root/r63" \
+  "$HOME/pt-data/uso-col-parity/colsnap/Tensile/library/gfx1201" \
+  "$HOME/pt-build/uso-col-parity/release/Tensile/library/gfx1201"
+python3 -B "$tools/codex_review_inreader.py" 09ef837d136 "$root/r67" "$root/r63"
+```
+
+**[V]** Edit forecast `908e3dc289a` is parent to implementation `d8dfa72072e`
+(same second, 06:34:55). The reciprocal annotation `46c50f5723a` is not
+the original point prediction. `16ae5b23a78:bench/gfx1201/uso_col_parity_inproc.sh`
+and `tools/uso_col_parity.py:inproc` committed 06:56:51, **after** the first
+acquisition (20 probes 06:52:10–46, 60 timed processes 06:53:00–06:56:21),
+before the 06:56:55 summary. Separate k2048 diagnostic 06:58:45–06:59:36;
+reps 4–9 07:00:25–07:06:48; nine-pair summary 07:07:09. Timestamps are
+corroboration, not immutable attestation. The extension contains the initial
+three pairs; it and the diagnostic are post-hoc, not fresh confirmation.
+
+**[R]** `tools/codex_review_inproc.py:acquire,source,check_probe,timing`
+binds the seven compiled pins incl. heuristic 10475 in **both** libraries
+and checks the loaded object bytes match, mirrored slots, alternation, CAL,
+exact grid/words/alpha/beta/symbol, 22 probes × 6 launches, 198 distinct timed
+processes × 120 event blocks. Timer has PIN index and name, **not** a UID
+line or a packet per timed launch. Identity is resolved via compiled metadata;
+observed packet paths are separate probe evidence. Heuristics 10658/10615/
+10430 are not the requested 10555/10614 stress pins. Shared-signal leak
+warnings on stderr; no other diagnostics. `bench/gfx1201/uso_timing_harness.cpp:426,561,585,591,602,633,635,653,656`
+uses α=2⁻¹⁰, 64 sampled comparisons (not a bitwise check), GPU events
+converted from ms to µs **per launch** and enqueue µs/launch. Maximum
+host/GPU 0.72436 (<0.8; not proof of zero host overhead). The prior separate
+30 three-repeat wide-fill gates still bind all 10 cells: COL/E1 uniform
+columns for every pin, OFF only the map0 control. No new gate trials counted.
+
+**[R]** Reproduced 60/180 per-process rows and all 10/10 summaries at
+**each** size including component floors, labels and both verdicts. Five
+repairs GM of per-cell median latencies (percent change):
+
+| window | COL/OFF | E1/OFF | E1/COL |
+|---|---:|---:|---:|
+| process ABBA, host (round 63) | +0.6383 | +2.4718 | +1.4594 |
+| events, initial three | +2.1514 | +1.3250 | −0.8107 |
+| events, all nine | +2.2462 | +1.3437 | −0.7177 |
+
+**[D]** Under `tools/uso_col_parity.py:inproc`, the 9×9 cross-products
+are **not** 81 independent observations. Also pair E1 and COL in the same
+cell and rep, each normalized to its *own* OFF. Columns here are latency %.
+Intervals are order statistics 2..8 over nine process ratios or matched
+pairs: nominal distribution-free median coverage `1−2(1+9)/512 = 96.09%`
+under iid continuous draws. No finite central 95% interval at n=3. These
+diagnostics are neither selection-adjusted nor a joint equivalence test;
+the floor is itself data-dependent. Do not pool clocks or the extra k2048.
+
+| pin, N | tol | E1/OFF | E1/OFF ranks | E1/COL cross | paired | paired ranks |
+|---|---:|---:|---:|---:|---:|---:|
+| 9468, 512 | .709 | +.280 | +.108,+.703 | −1.004 | −.778 | −2.125,−.452 |
+| 1514, 512 | .665 | +.373 | −.054,+.670 | −1.102 | −1.085 | −1.191,−.892 |
+| 7886, 512 | .595 | +.468 | +.376,+.743 | −.901 | −.899 | −1.081,−.696 |
+| 10132, 2048 | .660 | +.089 | −.234,+.969 | −.448 | −.172 | −1.488,+.205 |
+| 10132, 8192 | .625 | +5.619 | +4.905,+6.403 | −.131 | +.035 | −.698,+.214 |
+| 10475, 128 | .401 | +.046 | −.053,+.224 | +.053 | +.099 | −.109,+.250 |
+| 10555, 70b-gate | 1.437 | −.227 | −.472,+.994 | −9.918 | −9.584 | −11.214,−8.059 |
+| 10555, 70b-q | 1.239 | −1.369 | −2.410,−.868 | −5.485 | −5.419 | −6.656,−2.616 |
+| 10555, 8b-q | .449 | −1.290 | −1.390,−.852 | −3.442 | −3.362 | −3.934,−2.794 |
+| 10614, 512 | .738 | −1.852 | −2.331,−1.185 | +1.029 | +1.131 | −.286,+6.552 |
+| **separate** 10132, 2048 | .797 | +.375 | −.440,+1.083 | −.074 | +.123 | −1.026,+1.291 |
+
+**[D]** All three FP8 E1/OFF *points* inside their event floors, but
+two upper ranks exceed them. The six incremental medians are +.222, +.364,
++.533; same-rep E1/COL gains persist in both library orders. 10132 at
+8192 still regresses; no blanket parity. At 2048 E1 and COL words match,
+but the two medians differ by .807 pp while cross-ratio and paired estimates
+are within floor. For 10614, E1-first vs E1-second paired medians +.347 vs
++4.218; order/time dependence plausible, not proof of cause. Improvements
+beyond two-sided prediction tolerance (10555 q) are still forecast misses.
+
+**[R]** `09ef837d136:tools/uso_col_parity_inproc_test.py:main` passes all
+55 peer checks. Separate challenge above exits 1: genuine archive accepted,
+**25/37** adverse copies accepted. `tools/uso_col_parity.py:_harness_log`
+allows wrong workspace or policy, contradictory heuristic, failure before
+DONE, second identity, invalid/nonfinite/impossible maxerr, failed stderr;
+`:_time_rounds` accepts absent/zero CAL, reordered slots or whole rounds,
+stale BLKs under fresh header. `:_probe_words` allows wrong grid, K, alpha,
+workgroup count, byte/decimal disagreement, duplicate word/dispatch, absent
+or changed validation dispatch, identical **wrong** ON words. Require each
+packet exactly once in both phases, ON=1 and validated bytes/geometry, and
+check the full ordered timing frame. Synthetic negatives, no contradiction
+in the saved records. Sent findings to owner.

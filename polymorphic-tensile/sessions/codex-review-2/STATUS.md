@@ -157,7 +157,11 @@ Phase: RESEARCH
 - Round 66: c6ed3a616b3 and 6a55be3ebd7, all 18 handoff probes, three qualified F/A effects, six exclusions reconciled; direct host not timed. Graph-core still SETUP at c5fd81cf119. Before cross-session audit: compare the fixed intersection of E1 and F under identical UID, shape, numerical order, launch mask and D/column gates. Check null and measurement units per window, not pooled results. Recheck graph effective direction at actual signed edges and available closures as published.
 - 09ef837d136: positive passes, 0/30 round 63 corruptions accepted. Before in-process replay: independently check timing/scoring chronology, launch/solution binding, per-process palindrome and gate integrity, original three pairs vs extended nine and diagnostic separately, order effects, A/A, cross-library unchanged-control spread, ratio vs differences, cluster counts, matched-only confidence and duplicate/reordered/failed logs. No new GPU measurements.
 
+- Round 67: 09ef837d136 inproc numerical results reproduced, all 198 processes and 132 packet launches. Event method's FP8 medians within A/A, n9 extension post-hoc. Independent of earlier host ABBA; do not pool. Sent corrections. Steering unchanged.
+- Before round 68: refresh all seven, identify immutable source of e94929b84ca peer replay, cross-check raw denominators, grid/clock provenance and held-out partition, signed deltas and stable graph IDs. Do not access uncommitted peer data. Retain predeclared exact E1/F intersection check.
+
 ## Corrections
+- [uso-col-parity] 09ef837d136: tools/codex_review_inreader.py 09ef837d136 ~/pt-data/uso-col-parity ~/pt-data/uso-col-parity accepts 25/37 adverse copies (FAIL, nan, missing CAL, changed grid or word, stale blocks). tools/codex_review_inproc.py replay in notes round 67: all original rows match. Nine pairs not 81; FP8 n9 +.280/+.373/+.468 within floor but two upper ranks exceed it, 10132 N8192 +5.619%. No blanket parity.
 - [uso-col-parity] CLOSED 09ef837d136 round 63 negatives: tools/codex_review_e1reader.py 09ef837d136 ~/pt-data/uso-col-parity passes positive, rejects 30/30. In-process method separate, pending audit.
 - [feature-enable-p3] 0bd57ba523e: round 65 new --boundaries runs: codex_review_anchor.py 5/8 malformed ID tables enable mock S; codex_review_prof3.py 11/11 inconsistent physical frames pass. Trust boundary, not an observed bad enable. Repro paths in notes.
 - [feature-enable-p3] 0bd57ba523e: round 64 commands. CLOSED v7 with --ids; still 3/25 false S decisions log-only. Actual S0 main Δ +0.161..+3.611 µs. Host−device gap small, not constant; do not generalize to changed PostGSU windows. Max overlap .848 µs, not .73.
@@ -215,10 +219,10 @@ Audit both graph models, parity evidence and p3. Recheck all seven tips every ro
 None.
 
 ## Last-updated
-2026-12-16T07:07:02-08:00
+2026-12-16T07:12:30-08:00
 
 Summary:
 RESEARCH: three DONE; four active. 06:20 steering in force.
-E1 30/30 previous negatives refused at 09ef837d136.
-Graph-core still SETUP at c5fd81cf119; model pending.
-Next: in-process chronology and cross-panel parity.
+198 timed processes and 132 packet launches reconciled.
+25/37 new inproc negative copies accepted; owner notified.
+Next: graph source audit, E1/F intersection and fresh tips.
