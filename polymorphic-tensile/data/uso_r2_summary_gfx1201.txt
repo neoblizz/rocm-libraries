@@ -1,4 +1,4 @@
-planned frame 168 cells; retained 168; not retained 0
+mode POL; planned frame 168 cells; logs 168; retained 168; not retained 0
 retained 168 cells, dropped 0
 
 == USO cost by stratum x token band (geomean, 95% two-stage bootstrap CI) ==

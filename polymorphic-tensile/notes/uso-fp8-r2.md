@@ -243,19 +243,30 @@ and +25.1% at 64. Measured here with a pinned solution and in-process ABBA: +26.
 Cross-check with the stock client on one cell (llama3-8b-q, 16 tokens, f16; 5 OFF/ON
 `hipblaslt-bench` process pairs, 3000 iterations each): OFF 25.9–31.5 µs, ON 45.75–45.79 µs, i.e.
 +45% to +77% — the same direction and order as this harness's +43.0% on that cell, and far from
-round 1's band geomean. Round 1's short adaptive windows and `noisy`-status runs were the cause; its
-16-token figure should not be reused.
+round 1's band geomean. *Why* round 1 differed is not established (correction round): round 1
+differed in several ways at once (unpinned per-process heuristic, one process per arm, short adaptive
+windows, runs with `noisy` status), and its noisy runs were excluded there, so the gap cannot be
+attributed to any one of them. Round 1's 16-token figure should not be reused.
 
 Findings:
 
 1. **fp8/bf8 strata cost markedly less than f16, not the same.** +5.1% to +6.6% vs +17.5% overall;
-   at 128 tokens +3.5–8.7% vs +34.7%; at 512 tokens +2% vs +12.7%. The three fp8 strata agree with
-   each other (overlapping CIs everywhere; they pin the same macro-tiles). `[M]`
-2. **USO is free from 2048 tokens up on fp8** (every CI includes 0, point estimates −0.2 to −0.4%),
-   and costs ≤ 1.8% on f16. The cost lives at ≤ 512 tokens and peaks at **64 tokens** on fp8. `[M]`
-3. **The 64-token peak on fp8 is driven by 3 of 7 shapes** (llama3-8b gateup +64–90%, llama3-70b q
-   +63–69%, llama3-8b kv +25–27%), while the other 4 cost **0** — exactly the four inert cells of
-   P2 on each fp8 stratum. `[M]`
+   at 128 tokens +3.5–8.7% vs +34.7%; at 512 tokens +2% vs +12.7%. `[M]` The three fp8 strata pin
+   macro-tiles of the same shape, but they are **not shown equal** (correction round: overlapping
+   CIs do not test paired equality, and non-rejection is not equivalence). Paired over the 38 active
+   (shape, tokens) cells, exact resampling of the 7 shapes (all 7^7 draws, conditional on the cell
+   medians): f8/f8 over bf8/bf8 **+1.375% [+0.100, +2.695]**, f8/bf8 over bf8/bf8 **+1.540%
+   [+0.043, +3.143]** — both intervals exclude 0 narrowly. Exploratory (not pre-declared) and not
+   causal: it says bf8/bf8 cells paid slightly less, not why. `[M]`
+2. **On fp8, USO's band geomean is ~0 from 2048 tokens up** (every band CI includes 0, point
+   estimates −0.2 to −0.4%). `[M]` On f16 the band geomeans at 2048/8192 are +1.83% / +1.29%, but
+   these are band averages, **not a per-cell bound**: f16 llama3-8b-kv costs **+14.151%** at 2048
+   and **+7.610%** at 8192 tokens (`data/uso_r2_cells_gfx1201.csv`). The fp8 cost lives at ≤ 512
+   tokens and peaks at **64 tokens**. `[M]`
+3. **The 64-token peak on fp8 is driven by 3 of 7 shapes** (llama3-8b gateup +64.0/+67.5/+89.9%,
+   llama3-70b q +69.1/+68.4/+62.7%, llama3-8b kv **+19.927% bf8/bf8, +25.455% f8/f8, +26.536%
+   f8/bf8**; order bf8/bf8, f8/f8, f8/bf8), while the other 4 cost **0** — exactly the four inert
+   cells of P2 on each fp8 stratum. `[M]`
 
 ## 5. Task 2 — the per-GEMM policy, resolved `[M]`
 
@@ -300,8 +311,11 @@ What this does and does not buy, stated plainly:
   activations → identical logits), but it is not upstream's two-sided contract. The row-clause
   analogue (`M > MT_M_min = 16`) is ON for every shape here (M ≥ 1024), so a two-sided policy
   saves nothing on these GEMMs.
-- The policy's host cost (decide + `hipblasLtMatmulDescSetAttribute` per launch) is not measurable
-  at these kernel durations: POL-vs-matched-arm median |.| 0.07–0.11%.
+- The policy's decide + `hipblasLtMatmulDescSetAttribute` cost per launch is inside the timed
+  region, and POL-vs-matched-arm median |.| is 0.07–0.11% of **GPU-event time**. That bounds its
+  effect on the GPU timeline only; HIP events do not observe host work that does not delay the
+  queue, so this is **not** a measurement of host/API latency (host enqueue was recorded on the 126
+  fp8 cells only, ≤ 0.45 × GPU time, and on no f16 cell).
 
 ## 6. Task 4 — the column-only mode (pt/uso-column-mode, `uso = 2`) on the fp8 strata `[M]`
 
@@ -324,30 +338,72 @@ identical across the 3 repeats in 24/24; row clause **non-uniform 72/72** — co
 designed; **0 non-finite outputs** in 144 launch checks. The gated index equals the timed pin 24/24.
 (A first gate pass with the alpha = 1 harness gave the same 24/24 / 24/24 verdicts; superseded.)
 
-| class | cells | P6 prediction | measured COL vs shipped OFF |
-|---|---|---|---|
-| mapping 0 (controls) | 7 | 0 exactly (identical launch) | −0.53 … +0.45%, all within 3× floor — **confirmed** |
-| mapping 1, inert (S = 1), fp8 64 tokens | 11 | 0, "gain possible" | **−1.3% to −45.4%** (median −14%): a large **gain** |
-| mapping 1, live, adds spread 8→16 (fp8 kv, 512) | 3 | 0 | +1.1, +1.1, +1.7% — small loss (reuse term) |
-| mapping 1, live, loses spread (f16 kv 2048/8192) | 2 | 0.0 / +0.46% | **+8.27% / +6.85%** — miss |
+Retention: the pre-declared signed-null rule (|median NUL/OFF − 1| ≤ 1%) keeps **23/24**; it drops
+f8/bf8 qwen2.5-7b-down at 64 tokens (pin 7886, null −1.248%). The analyzer now fails closed on a
+COL log without `VALID uso=2`, on any X slot not labelled COL, on duplicate keys and on cells
+missing from the 24-cell frame (`tools/test_uso_r2_failclosed.sh`, all negative cases rejected).
 
-Projected over all 168 cells (mapping-0 cells contribute 0 by construction, confirmed on the 7
-controls; mapping-1 cells their measured value): **column-only mode −1.54% vs shipped** (f8/f8
-−2.85%, bf8/bf8 −2.73%, f8/bf8 −0.89%, f16 +0.35%), against **+8.80%** for two-sided USO and
-+6.56% for the column policy.
+**Measured, by class — kept separate; these 23 selected cells are not a sample of the 168**
+(`tools/uso_r2_analyze.py --timing-dir ~/pt-data/uso-fp8-r2/colmode`, per-cell medians, GM):
 
-Two consequences:
+| class (what mode 2 does to the launch) | n | P6 prediction | COL/OFF | ON/OFF | COL/ON (paired per round) | COL slower than OFF |
+|---|---|---|---|---|---|---|
+| mapping 0 controls (identical launch) | 7 | 0 exactly | **−0.053%** (−0.53 … +0.45, all within 3× floor) | +10.398% | −9.272% | 2/7 |
+| inert flip: mapping 1, S = 1 → spread 8..32, fp8 64 tokens, **already column-uniform** | 11 | 0, "gain possible" | **−22.335%** (−1.3 … −45.4%) | +0.301% | −22.899% | 0/11 |
+| **actual repair**: mapping 1, S ≥ 2, column clause broken under OFF | 5 | 0 (fp8 kv 512), 0 / +0.46% (f16 kv 2048 / 8192) | **+3.761%** | +3.099% | **+0.658%** | **5/5** |
 
-1. **On the fp8 strata a column-only guarantee is free — in fact faster than shipped.** The
-   shipped launch at 64 tokens aims its stagger at the single-tile N axis on 4 of 7 shapes, wasting
-   it (S = 1). The mode pins the driver to M, restoring a spread of 8–32 and recovering up to 45%.
-   That is a defect in the *shipped* mapping choice (the resolution in
-   `ContractionSolution.cpp` `ContractionSolution::calculateAutoStaggerU`, origami `select_staggerU` as the implementation),
-   found by the graph's inert-spread class: a graph edit "rewire the K_START_SPREAD driver to the
-   axis with ≥ 2 tiles" is a pure win there independent of determinism. `[M]`
-2. **Where the mode loses spread it is not free**: the two f16 kv cells (S 16→8 and 32→8) cost
-   +7–8%. The graph predicted 0 because its imported band value V is 0 at ≥ 2048 tokens — the
-   transfer constant, not the structure, failed there.
+The five actual repairs, per cell (COL vs OFF, median of 15 per-round ratios):
+
+| cell | pin | stagger change | COL/OFF | rounds slower than OFF / than NUL |
+|---|---|---|---|---|
+| f8/f8 kv 512 | 9468 | global starts S 8 → 16 | +1.69% | 14/15 / 15/15 |
+| bf8/bf8 kv 512 | 1514 | S 8 → 16 | +1.13% | 14/15 / 15/15 |
+| f8/bf8 kv 512 | 7886 | S 8 → 16 | +1.09% | 14/15 / 15/15 |
+| f16 kv 2048 | 10132 | S 16 → 8 | +8.27% **unstable**: pooled mean +6.12%, min-block ratio −2.13%, first 5 rounds ~0% | 12/15 / 11/15 |
+| f16 kv 8192 | 10132 | S 32 → 8 | +6.85% (pooled +7.10%, min-block +9.60%) | 15/15 / 15/15 |
+
+So, plainly: **every cell where the column-only mode actually repairs a broken column clause is
+slower than shipped OFF** (GM +3.761%), and slightly slower than two-sided USO ON in the same
+experiment (paired GM +0.658%). **All of the mode's gains come from the 11 inert flips**, cells whose
+column clause already held under OFF; there the rewire is a performance side effect, not a repair.
+On the three FP8 kv-512 cells the mode **doubles** the number of global K-start offsets (8 → 16) and
+is still slower, so "more global starts" carries no sign guarantee — spread value is not monotone in
+S. `[H]` possible mechanism, not tested: with WGM = 8, each aligned group of 8 serial tile IDs has one
+workgroup at local stagger index 0 and the others at index 1, i.e. *local* distinct starts drop from 8
+to 1 under mapping 0; and the inflated B footprint is only 32 MiB, so these cells may be cache-served
+rather than channel-bound.
+
+**Projection to the 168-cell frame — a PROJECTION, not a measurement.** Only 16 mapping-1 cells
+(11 inert + 5 active) are measured; the 151 unmeasured mapping-0 cells (and the 7 measured controls)
+are **imputed 0** on the strength of the launch-identity probe, and the dropped cell must be handled
+by a choice:
+
+| variant | denominator | projected COL vs shipped |
+|---|---|---|
+| drop excluded (the figure first published as "−1.54%, measured") | 167 | −1.5424% |
+| drop imputed 0 | 168 | −1.5333% (f8/bf8 −0.869%) |
+| drop at its measured, null-failing value | 168 | −1.6022% (f8/bf8 −1.146%) |
+| drop 0, the 7 controls at their measured values | 168 | −1.5355% |
+
+(Per stratum, drop 0: f8/f8 −2.849%, bf8/bf8 −2.727%, f8/bf8 −0.869%, f16 +0.348%.) The selected
+23-cell GM is −10.687%; neither number is a measured panel GM over 168, and the projection's sign
+comes entirely from the 11 inert flips.
+
+Consequences, restated:
+
+1. **A column-only guarantee is not free where it does work.** On the 5 cells where the shipped
+   launch breaks the column clause, mode 2 costs +1.1–1.7% (fp8) and +6.9–8.3% (f16, one cell
+   unstable) vs OFF — about the same as two-sided USO (+0.658% paired vs ON). `[M]`
+2. **Separately, the shipped mapping choice wastes the stagger on the inert class.** At 64 tokens on 4
+   of 7 shapes the shipped launch aims its stagger at the single-tile N axis (S = 1); pinning the
+   driver to M recovers up to 45%. That is a defect in the resolution
+   (`ContractionSolution.cpp` `ContractionSolution::calculateAutoStaggerU`, origami
+   `select_staggerU` as the implementation) found by the graph's inert-spread class; the edit
+   "rewire the K_START_SPREAD driver to an axis with ≥ 2 tiles" is a win on these 11 measured cells,
+   independent of determinism. It is not evidence about the cells where repair is needed. `[M]`
+3. The graph's P6 magnitude missed on all 5 repairs (predicted 0 / +0.46%). The f16 miss is the
+   imported band value V being 0 at ≥ 2048 tokens; the fp8 miss is the structure: the model prices
+   only S, and S doubled while time rose.
 
 ### 6b. Column clause on all 168 shipped launches, USO off `[M]`
 
@@ -361,11 +417,17 @@ where the resolved mapping is 1 **and** the spread S ≥ 2.
 | predicted column break (mapping 1, S ≥ 2) | **5** | 0 |
 | predicted column-uniform | 0 | **163** |
 
-**168/168 agree**, 0 non-finite outputs, gated index = timed pin in 168/168. The five breaks are
+**168/168 agree**, 0 non-finite outputs, gated index = timed pin in 168/168 (re-scored fail-closed in
+the correction round by `tools/uso_r2_gate_score.py --mode col --uso 0 --allow-legacy`: every repeat
+checked, repeats agree on verdict and hash; these 168 logs predate the alpha stamp in SUMMARY and
+carry the pre-correction header, so they are scored as legacy — the script that wrote them passed
+alpha 2^-10; `data/uso_r2_gate_col_uso0_gfx1201.csv`). The five breaks are
 llama3-8b-kv at 512 tokens (three fp8 strata) and at 2048/8192 tokens (f16). So on these strata
 **the shipped launch already keeps the token (column) clause on 163 of 168 GEMMs with USO off**;
 two-sided USO's cost there buys only the row clause. This upgrades the "151 already-uniform" claim
 of §3 from a stagger-only prediction to a gated result (163 includes the 12 inert mapping-1 cells).
+§6b says nothing about rows; the row clause is gated in §6c. The 12 inert cells are predicted to
+break **neither** clause.
 
 ### 6c. Row clause on all 168 timed pins (correction round) — prediction `[P]`, written before the run
 
@@ -387,10 +449,11 @@ fail-closed by `tools/uso_r2_gate_score.py`:
 |---|---|
 | P1 (USO = stagger only; same pick) | **confirmed** for launch *configuration* 168/168 (probe), pins and macro-tile equal in timing 168/168. Identical configuration is not identical end-to-end API time (host work not on the GPU queue is unobserved). |
 | P2 (12 inert cells cost 0) | **confirmed**: median 0.00%, all 12 within max(1%, 3×floor) (largest +1.78% at floor 0.62%) |
-| P3 (dtype neutrality) | **not supported as a transfer, not refuted as a mechanism**: on the 38 matched active-active (shape, tokens) pairs per stratum the fp8/f16 ratio geomean is −8.6% to −10.0%, but the shape-cluster 95% CI upper ends are −0.1% / −0.9% / **+0.1%** (f8/bf8, bf8/bf8, f8/f8) — at the edge of 0, not "excluding it by several points". None of the 38 pairs match MT triples, only 9 match S and mapping, and the output widths differ (f16 vs f32), so this is not a dtype-only comparison. The three fp8 strata do equal each other. f16 and fp8 pin different macro-tiles, so this is not an isolated dtype edge; the graph's only dtype edge (bpe → stride shift → clamp) is already resolved per launch and cannot produce it. The graph lacks the node that sets how much a spread is *worth* per launch. `[H]` candidates: the K-loop bytes per workgroup per iteration (MT × DepthU × bpe) that a channel collision delays, and the MALL hit rate in this warm-cache regime (achieved 300–1100 GB/s vs 640 GB/s GDDR6 peak shows MALL-served traffic). Not tested here. |
+| P3 (dtype neutrality) | **not supported as a transfer, not refuted as a mechanism**: on the 38 matched active-active (shape, tokens) pairs per stratum the fp8/f16 ratio geomean is f8/f8 −8.749% [−17.497, −0.052], bf8/bf8 −9.987% [−19.443, −0.756], f8/bf8 −8.601% [−17.602, −0.096] (exact resampling of the 7 shapes, all 7^7 draws, conditional on cell medians; correction round — the first version printed a 2 000-draw cluster bootstrap whose f8/f8 upper end was +0.1%). The intervals exclude 0 only narrowly, not "by several points", so P3's falsifier is not met and the transfer is not supported either. None of the 38 pairs match MT triples, only 9 match S and mapping, and the output widths differ (f16 vs f32), so this is not a dtype-only comparison. (The earlier "the three fp8 strata do equal each other" is withdrawn: paired, f8/f8 is +1.375%
+[+0.100, +2.695] over bf8/bf8 — §4.) f16 and fp8 pin different macro-tiles, so this is not an isolated dtype edge; the graph's only dtype edge (bpe → stride shift → clamp) is already resolved per launch and cannot produce it. The graph lacks the node that sets how much a spread is *worth* per launch. `[H]` candidates: the K-loop bytes per workgroup per iteration (MT × DepthU × bpe) that a channel collision delays, and the MALL hit rate in this warm-cache regime (achieved 300–1100 GB/s vs 640 GB/s GDDR6 peak shows MALL-served traffic). Not tested here. |
 | P4 (transfer magnitudes) | **poor**, as labelled: per-band MAE 0.3–30 pt; f16 measured 1.5–2.4× the transferred constants at ≤ 512 tokens, fp8 below them at 128/512 and above at 64. |
-| P5 (policy D ≈ +2.44 pt, resolvable) | **confirmed**: +2.24 pt [+1.21, +3.72] |
-| P6 (column mode ≈ 0) | **confirmed** on the 7 measured mapping-0 cells (identical launch and selection, cost within 3×floor); **direction confirmed, magnitude unpriced** on inert cells (gain up to −45%); **missed** on two f16 cells (+7–8%) |
+| P5 (policy D ≈ +2.44 pt, resolvable) | point and resolution **confirmed**: +2.24 pt, two-stage [+1.24, +3.80], shape-cluster [+0.97, +4.05] (the first analyzer printed [+1.21, +3.72]; superseded). Half-width ≈ 1.3–1.5 pt, **not** < 1 as predicted; 17/168 POL-vs-match cells exceed their own floor (0/168 exceed max(1%, 3× floor)). |
+| P6 (column mode ≈ 0) | **confirmed** on the 7 measured mapping-0 controls (identical launch and selection, within 3× floor); **direction confirmed, magnitude unpriced** on the 11 inert flips (gain up to −45%, cells already column-uniform); **missed on all 5 actual repairs**: 3 fp8 kv-512 +1.09/+1.13/+1.69% (each 14/15 rounds slower, S doubled) and 2 f16 kv +8.27% (unstable) / +6.85%; repair-class GM +3.761% vs OFF, +0.658% vs ON. The 168-cell −1.53…−1.60% is a projection (§6). |
 
 Origami was not used for any prediction; it is cited only as the implementation that resolves
 the launch's stagger triple.
@@ -401,10 +464,11 @@ the launch's stagger triple.
    regime-dependent (MALL-resident traffic); a cold-cache or larger-K regime may differ.
 2. **P3's failure is explained only by hypothesis.** A spread-value node keyed on per-iteration
    bytes and MALL residency is the next graph edit; it was not built or tested here.
-3. **Column mode was measured on the 24 cells where it matters**, not on all 168; the projection
-   uses 0 for the 144 unmeasured mapping-0 cells. That rests on a *prediction* (mode 2 leaves a
-   mapping-0 launch unchanged), verified on 7 controls for selection, arguments and time, not on
-   all 144. (The column clause itself on all 168 shipped launches *is* gated, §6b.)
+3. **Column mode was timed on 24 selected cells** (23 retained), not on all 168; the 168-cell
+   figure imputes 0 for the 151 unmeasured mapping-0 cells (and the 7 controls). That rests on a
+   *prediction* (mode 2 leaves a mapping-0 launch unchanged), verified on 7 controls for selection,
+   arguments and time, not on all 144 others. (The column clause on all 168 shipped launches *is*
+   gated, §6b; the row clause, §6c.)
 5. **Means vs medians.** Per-round mean-block ratios and min-block ratios disagree in sign on 44/168
    cells (7 beyond max(1%, 3×floor) on both, reviewer); every number here is the pre-declared
    median of per-round ratios, and no isolated mean is used.
@@ -428,6 +492,16 @@ OUT_BIN=~/pt-data/uso-fp8-r2/uso_timing_harness_col bench/gfx1201/build_uso_timi
 bench/gfx1201/uso_r2_colmode.sh
 python3 tools/uso_r2_analyze.py --timing-dir ~/pt-data/uso-fp8-r2/colmode --pred data/uso_r2_predictions_gfx1201.csv \
   --cells-out data/uso_r2_colmode_cells_gfx1201.csv
+# bitwise gates on the 168 timed pins (shipped library; CPU build, then GPU under gpu-lock)
+bench/gfx1201/build_uso_r2_gate_harness.sh                                # -> ~/pt-data/uso-fp8-r2/uso_r2_gate_harness
+bench/gfx1201/uso_r2_gate_pins.sh --mode col --uso 0                      # §6b
+bench/gfx1201/uso_r2_gate_pins.sh --mode row --uso 0                      # §6c
+bench/gfx1201/uso_r2_gate_pins.sh --mode row --uso 1                      # §6c
+python3 tools/uso_r2_gate_score.py --mode col --uso 0 --allow-legacy --csv-out data/uso_r2_gate_col_uso0_gfx1201.csv
+python3 tools/uso_r2_gate_score.py --mode row --uso 0 --csv-out data/uso_r2_gate_row_uso0_gfx1201.csv
+python3 tools/uso_r2_gate_score.py --mode row --uso 1 --csv-out data/uso_r2_gate_row_uso1_gfx1201.csv
+tools/test_uso_r2_failclosed.sh                                           # negative tests, CPU only
 ```
+(The colmode driver `uso_r2_colmode.sh` also gates its 24 pins with the same gate harness.)
 Every script takes `orchestration/gpu-lock.sh` per harness invocation; raw logs stay under
 `~/pt-data/uso-fp8-r2/` (not committed).
