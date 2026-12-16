@@ -81,3 +81,11 @@ as the fix improves: (a) a clean, reviewable, upstream-style patch series on its
 in the graph (e.g. remove StaggerU => add remap node, with measured recovery and packing cost) that the graph should later
 propose on its own for held-out cases. Recorded in _common.md and specs/graph-core.md; steered to pt-graph-core,
 pt-codex-graph, pt-uso-col-parity, pt-codex-col-parity and pt-feature-enable-p3 via ORCHESTRATOR.md.
+
+## 2026-12-16 06:38 PST - future phase: visualize the graph space (user)
+Future goal: an interactive, self-contained viewer built in the repo (e.g. tools/graph_viz/) producing a static HTML file
+opened locally, with no internal data leaving AMD machines. It shows nodes by kind, edges by type (constraint, derivation,
+codegen, performance/substitution with sign and magnitude), recovery patterns, regime filters, and an "apply edit" mode
+highlighting propagation and predicted delta for remove/add/rewire (e.g. removing StaggerU). For now, graph-core and
+codex-graph must keep the graph in a stable, documented, visualization-ready JSON schema. No visualization session launched.
+Recorded in specs/graph-core.md "Future phase: visualization".
