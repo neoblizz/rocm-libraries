@@ -1,0 +1,10 @@
+M,K,N,layout,a_type,b_type,d_type,mixed,fill,mode,uso,ran,uniform,nonuniform,refused
+4096,2048,4096,TN,f8,f8,f32,0,wide,row,0,40,19,21,767
+4096,2048,4096,TN,f8,f8,f32,0,wide,row,1,40,40,0,767
+4096,2048,4096,TN,f8,f8,f32,0,wide,col,0,40,21,19,767
+4096,2048,4096,TN,f8,f8,f32,0,wide,col,1,40,40,0,767
+4096,2048,4096,TN,f8,f8,bf16,0,wide,row,0,51,30,21,783
+4096,2048,4096,TN,f8,f8,bf16,0,wide,row,1,51,51,0,783
+4096,2048,4096,TN,f8,f8,bf16,0,wide,col,0,51,21,30,783
+4096,2048,4096,TN,f8,f8,bf16,0,wide,col,1,51,51,0,783
+4096,2048,4096,TN,f8,f8,f8,0,wide,row,0,40,40,0,767
