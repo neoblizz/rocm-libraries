@@ -1,0 +1,532 @@
+{
+ "consts": {
+  "path": "graph/graph-mag-constants.json",
+  "sha256": "bc4df1a6c453af0950875faa41295d8af9bed62b0328b17063e04f64a3a84c80"
+ },
+ "window": "primary",
+ "triple": {
+  "kappa_camp": 0.1694312557797646,
+  "rho0": 2.31631982559553,
+  "I0": 8191.99999999998
+ },
+ "identified_rho_bands": [
+  "memory"
+ ],
+ "measurements": {
+  "path": "graph/measurements.csv",
+  "sha256": "29ce0ee56410c112a1d93adf4d3224b53035b1907f555d8dc23c0f85ef82cb85"
+ },
+ "predictions": {
+  "path": "graph/eval/graph-mag-predictions.csv",
+  "sha256": "d0b00ace74e0b87285b46524435d26d7db0667597fb40dea796d1768eeed1d68"
+ },
+ "folds": [
+  {
+   "fold": "LOCO:codegen_kring",
+   "purged_same_problem": 223,
+   "purged_shared_source": 0,
+   "arms": {
+    "anchored": {
+     "n_fit": 646,
+     "fitted": [
+      "kappa_reuse",
+      "kappa_local",
+      "launch_us",
+      "split_wg_cost",
+      "sk_fixed_us",
+      "t_fixed_us",
+      "sk_tile_us",
+      "ws_probe_us",
+      "pow2_alias"
+     ],
+     "constants": {
+      "kappa_reuse": 2.0910798006918883e-30,
+      "kappa_local": 7.816822709835006e-27,
+      "launch_us": 3.5877713136961724e-14,
+      "split_wg_cost": 0.03443849494068934,
+      "sk_fixed_us": -0.38067612175511295,
+      "t_fixed_us": 8.16993762374494,
+      "sk_tile_us": 0.42259566664677317,
+      "ws_probe_us": 0.4507371274905722,
+      "pow2_alias": 0.004511895295266932,
+      "kappa_camp": 0.1694312557797646,
+      "rho0": 2.31631982559553,
+      "I0": 8191.99999999998
+     }
+    },
+    "structure": {
+     "n_fit": 646,
+     "fitted": [
+      "kappa_reuse",
+      "kappa_local",
+      "launch_us",
+      "split_wg_cost",
+      "sk_fixed_us",
+      "t_fixed_us",
+      "sk_tile_us",
+      "ws_probe_us",
+      "pow2_alias"
+     ],
+     "constants": {
+      "kappa_reuse": 2.3918977195978217e-41,
+      "kappa_local": 5.87640409588594e-19,
+      "launch_us": 2.9411881559671907e-07,
+      "split_wg_cost": 0.038504052685840166,
+      "sk_fixed_us": 0.5563536635975487,
+      "t_fixed_us": 1.1081016027038972,
+      "sk_tile_us": -0.9999999999999998,
+      "ws_probe_us": 0.018494752351854743,
+      "pow2_alias": 0.004511895295518274,
+      "kappa_camp": 0.1694312557797646,
+      "rho0": 2.31631982559553,
+      "I0": 8191.99999999998
+     }
+    }
+   }
+  },
+  {
+   "fold": "LOCO:col_stagger_cap",
+   "purged_same_problem": 224,
+   "purged_shared_source": 0,
+   "arms": {
+    "anchored": {
+     "n_fit": 646,
+     "fitted": [
+      "kappa_reuse",
+      "kappa_local",
+      "launch_us",
+      "split_wg_cost",
+      "sk_fixed_us",
+      "t_fixed_us",
+      "sk_tile_us",
+      "ws_probe_us",
+      "pow2_alias"
+     ],
+     "constants": {
+      "kappa_reuse": 2.0910798006918883e-30,
+      "kappa_local": 7.816822709835006e-27,
+      "launch_us": 3.5877713136961724e-14,
+      "split_wg_cost": 0.03443849494068934,
+      "sk_fixed_us": -0.38067612175511295,
+      "t_fixed_us": 8.16993762374494,
+      "sk_tile_us": 0.42259566664677317,
+      "ws_probe_us": 0.4507371274905722,
+      "pow2_alias": 0.004511895295266932,
+      "kappa_camp": 0.1694312557797646,
+      "rho0": 2.31631982559553,
+      "I0": 8191.99999999998
+     }
+    },
+    "structure": {
+     "n_fit": 646,
+     "fitted": [
+      "kappa_reuse",
+      "kappa_local",
+      "launch_us",
+      "split_wg_cost",
+      "sk_fixed_us",
+      "t_fixed_us",
+      "sk_tile_us",
+      "ws_probe_us",
+      "pow2_alias"
+     ],
+     "constants": {
+      "kappa_reuse": 2.3918977195978217e-41,
+      "kappa_local": 5.87640409588594e-19,
+      "launch_us": 2.9411881559671907e-07,
+      "split_wg_cost": 0.038504052685840166,
+      "sk_fixed_us": 0.5563536635975487,
+      "t_fixed_us": 1.1081016027038972,
+      "sk_tile_us": -0.9999999999999998,
+      "ws_probe_us": 0.018494752351854743,
+      "pow2_alias": 0.004511895295518274,
+      "kappa_camp": 0.1694312557797646,
+      "rho0": 2.31631982559553,
+      "I0": 8191.99999999998
+     }
+    }
+   }
+  },
+  {
+   "fold": "LOCO:column_mode",
+   "purged_same_problem": 365,
+   "purged_shared_source": 0,
+   "arms": {
+    "anchored": {
+     "n_fit": 408,
+     "fitted": [
+      "kappa_reuse",
+      "sk_fixed_us",
+      "t_fixed_us",
+      "sk_tile_us",
+      "ws_probe_us",
+      "pow2_alias"
+     ],
+     "constants": {
+      "kappa_reuse": 0.00732136836715549,
+      "sk_fixed_us": -0.38064277465451024,
+      "t_fixed_us": 8.169936811618498,
+      "sk_tile_us": 0.42256172777592454,
+      "ws_probe_us": 0.45073853285892307,
+      "pow2_alias": 0.0045106828666519735,
+      "kappa_camp": 0.1694312557797646,
+      "rho0": 2.31631982559553,
+      "I0": 8191.99999999998
+     }
+    },
+    "structure": {
+     "n_fit": 408,
+     "fitted": [
+      "kappa_reuse",
+      "sk_fixed_us",
+      "t_fixed_us",
+      "sk_tile_us",
+      "ws_probe_us",
+      "pow2_alias"
+     ],
+     "constants": {
+      "kappa_reuse": 0.007321369256349386,
+      "sk_fixed_us": 0.004644628580883251,
+      "t_fixed_us": 3.880116332407351,
+      "sk_tile_us": -0.9999999999995897,
+      "ws_probe_us": -0.31840836266731454,
+      "pow2_alias": 0.004510682867307953,
+      "kappa_camp": 0.1694312557797646,
+      "rho0": 2.31631982559553,
+      "I0": 8191.99999999998
+     }
+    }
+   }
+  },
+  {
+   "fold": "LOCO:kernel_substitution",
+   "purged_same_problem": 170,
+   "purged_shared_source": 0,
+   "arms": {
+    "anchored": {
+     "n_fit": 702,
+     "fitted": [
+      "kappa_reuse",
+      "kappa_local",
+      "launch_us",
+      "split_wg_cost",
+      "sk_fixed_us",
+      "t_fixed_us",
+      "sk_tile_us",
+      "ws_probe_us",
+      "pow2_alias"
+     ],
+     "constants": {
+      "kappa_reuse": 4.271640349424145e-20,
+      "kappa_local": 0.7988399021098918,
+      "launch_us": 3.6695418233644264e-12,
+      "split_wg_cost": 0.034642507347924144,
+      "sk_fixed_us": -0.380636583718529,
+      "t_fixed_us": 8.16993621276507,
+      "sk_tile_us": 0.4225553530042396,
+      "ws_probe_us": 0.45073899653818833,
+      "pow2_alias": 0.004511895295594618,
+      "kappa_camp": 0.1694312557797646,
+      "rho0": 2.31631982559553,
+      "I0": 8191.99999999998
+     }
+    },
+    "structure": {
+     "n_fit": 702,
+     "fitted": [
+      "kappa_reuse",
+      "kappa_local",
+      "launch_us",
+      "split_wg_cost",
+      "sk_fixed_us",
+      "t_fixed_us",
+      "sk_tile_us",
+      "ws_probe_us",
+      "pow2_alias"
+     ],
+     "constants": {
+      "kappa_reuse": 2.8094323250675344e-24,
+      "kappa_local": 0.7988403619068363,
+      "launch_us": 3.163767654786316e-08,
+      "split_wg_cost": 0.03880821674098708,
+      "sk_fixed_us": 0.004643204903226825,
+      "t_fixed_us": 3.8801831141907717,
+      "sk_tile_us": -0.9999999995599206,
+      "ws_probe_us": -0.3184275936312685,
+      "pow2_alias": 0.004511895293756544,
+      "kappa_camp": 0.1694312557797646,
+      "rho0": 2.31631982559553,
+      "I0": 8191.99999999998
+     }
+    }
+   }
+  },
+  {
+   "fold": "LOCO:layout_remap",
+   "purged_same_problem": 136,
+   "purged_shared_source": 0,
+   "arms": {
+    "anchored": {
+     "n_fit": 713,
+     "fitted": [
+      "kappa_reuse",
+      "launch_us",
+      "split_wg_cost",
+      "sk_fixed_us",
+      "t_fixed_us",
+      "sk_tile_us",
+      "ws_probe_us",
+      "pow2_alias"
+     ],
+     "constants": {
+      "kappa_reuse": 7.64121746292996e-36,
+      "launch_us": 2.5550045293972993e-10,
+      "split_wg_cost": 0.03464250734731143,
+      "sk_fixed_us": -0.3806273671875118,
+      "t_fixed_us": 8.169935965423598,
+      "sk_tile_us": 0.4225460002520177,
+      "ws_probe_us": 0.4507393731881192,
+      "pow2_alias": 0.004511895293358748,
+      "kappa_camp": 0.1694312557797646,
+      "rho0": 2.31631982559553,
+      "I0": 8191.99999999998
+     }
+    },
+    "structure": {
+     "n_fit": 713,
+     "fitted": [
+      "kappa_reuse",
+      "launch_us",
+      "split_wg_cost",
+      "sk_fixed_us",
+      "t_fixed_us",
+      "sk_tile_us",
+      "ws_probe_us",
+      "pow2_alias"
+     ],
+     "constants": {
+      "kappa_reuse": 1.6974550104390144e-29,
+      "launch_us": 2.8130619352693054e-10,
+      "split_wg_cost": 0.038808216754219714,
+      "sk_fixed_us": 0.00464592443956929,
+      "t_fixed_us": 3.88005415181231,
+      "sk_tile_us": -0.9999999998468869,
+      "ws_probe_us": -0.31839043919322313,
+      "pow2_alias": 0.004511895294728573,
+      "kappa_camp": 0.1694312557797646,
+      "rho0": 2.31631982559553,
+      "I0": 8191.99999999998
+     }
+    }
+   }
+  },
+  {
+   "fold": "LOCO:option_b",
+   "purged_same_problem": 58,
+   "purged_shared_source": 0,
+   "arms": {
+    "anchored": {
+     "n_fit": 785,
+     "fitted": [
+      "kappa_reuse",
+      "kappa_local",
+      "sk_fixed_us",
+      "t_fixed_us",
+      "sk_tile_us",
+      "ws_probe_us",
+      "pow2_alias"
+     ],
+     "constants": {
+      "kappa_reuse": 1.283897930252062e-23,
+      "kappa_local": 5.463744672867084e-25,
+      "sk_fixed_us": -0.3806409821243226,
+      "t_fixed_us": 8.16993639205413,
+      "sk_tile_us": 0.4225598748548575,
+      "ws_probe_us": 0.45073874714546763,
+      "pow2_alias": 0.004511895292956901,
+      "kappa_camp": 0.1694312557797646,
+      "rho0": 2.31631982559553,
+      "I0": 8191.99999999998
+     }
+    },
+    "structure": {
+     "n_fit": 785,
+     "fitted": [
+      "kappa_reuse",
+      "kappa_local",
+      "sk_fixed_us",
+      "t_fixed_us",
+      "sk_tile_us",
+      "ws_probe_us",
+      "pow2_alias"
+     ],
+     "constants": {
+      "kappa_reuse": 5.265317889528001e-48,
+      "kappa_local": 7.171010341677602e-46,
+      "sk_fixed_us": 0.5563512499776591,
+      "t_fixed_us": 1.1081046869652367,
+      "sk_tile_us": -0.9999999984353799,
+      "ws_probe_us": 0.01849592746114452,
+      "pow2_alias": 0.00451189529343894,
+      "kappa_camp": 0.1694312557797646,
+      "rho0": 2.31631982559553,
+      "I0": 8191.99999999998
+     }
+    }
+   }
+  },
+  {
+   "fold": "LOCO:streamk+ws",
+   "purged_same_problem": 0,
+   "purged_shared_source": 0,
+   "arms": {
+    "anchored": {
+     "n_fit": 788,
+     "fitted": [
+      "kappa_reuse",
+      "kappa_local",
+      "launch_us",
+      "split_wg_cost",
+      "pow2_alias"
+     ],
+     "constants": {
+      "kappa_reuse": 9.410056429155585e-22,
+      "kappa_local": 5.17215146392828e-19,
+      "launch_us": 6.281432782189009e-09,
+      "split_wg_cost": 0.034438494941362946,
+      "pow2_alias": 0.004511895295342857,
+      "kappa_camp": 0.1694312557797646,
+      "rho0": 2.31631982559553,
+      "I0": 8191.99999999998
+     }
+    },
+    "structure": {
+     "n_fit": 788,
+     "fitted": [
+      "kappa_reuse",
+      "kappa_local",
+      "launch_us",
+      "split_wg_cost",
+      "pow2_alias"
+     ],
+     "constants": {
+      "kappa_reuse": 7.111400761590537e-35,
+      "kappa_local": 6.232538553408952e-27,
+      "launch_us": 5.760829481349034e-14,
+      "split_wg_cost": 0.038504052796707815,
+      "pow2_alias": 0.004511895295673727,
+      "kappa_camp": 0.1694312557797646,
+      "rho0": 2.31631982559553,
+      "I0": 8191.99999999998
+     }
+    }
+   }
+  },
+  {
+   "fold": "LOCO:stride_shift",
+   "purged_same_problem": 5,
+   "purged_shared_source": 0,
+   "arms": {
+    "anchored": {
+     "n_fit": 841,
+     "fitted": [
+      "kappa_reuse",
+      "kappa_local",
+      "launch_us",
+      "split_wg_cost",
+      "sk_fixed_us",
+      "t_fixed_us",
+      "sk_tile_us",
+      "ws_probe_us",
+      "pow2_alias"
+     ],
+     "constants": {
+      "kappa_reuse": 9.126715299024581e-29,
+      "kappa_local": 1.456806842606809e-24,
+      "launch_us": 6.947726626224589e-09,
+      "split_wg_cost": 0.03443849494075347,
+      "sk_fixed_us": -0.3806355899086085,
+      "t_fixed_us": 8.169936199732886,
+      "sk_tile_us": 0.4225543548433498,
+      "ws_probe_us": 0.4507390240438073,
+      "pow2_alias": 0.001705684951135226,
+      "kappa_camp": 0.1694312557797646,
+      "rho0": 2.31631982559553,
+      "I0": 8191.99999999998
+     }
+    },
+    "structure": {
+     "n_fit": 841,
+     "fitted": [
+      "kappa_reuse",
+      "kappa_local",
+      "launch_us",
+      "split_wg_cost",
+      "sk_fixed_us",
+      "t_fixed_us",
+      "sk_tile_us",
+      "ws_probe_us",
+      "pow2_alias"
+     ],
+     "constants": {
+      "kappa_reuse": 4.517673387764352e-38,
+      "kappa_local": 1.8464403464123396e-22,
+      "launch_us": 4.762035511566567e-07,
+      "split_wg_cost": 0.038504052580326034,
+      "sk_fixed_us": 0.5563536630779513,
+      "t_fixed_us": 1.1081016032250868,
+      "sk_tile_us": -0.9999999999999997,
+      "ws_probe_us": 0.018494752592456754,
+      "pow2_alias": 0.001705684953387631,
+      "kappa_camp": 0.1694312557797646,
+      "rho0": 2.31631982559553,
+      "I0": 8191.99999999998
+     }
+    }
+   }
+  },
+  {
+   "fold": "LOCO:su_removal",
+   "purged_same_problem": 241,
+   "purged_shared_source": 0,
+   "arms": {
+    "anchored": {
+     "n_fit": 61,
+     "fitted": [
+      "sk_fixed_us",
+      "t_fixed_us",
+      "sk_tile_us",
+      "ws_probe_us"
+     ],
+     "constants": {
+      "sk_fixed_us": -0.3806454379186598,
+      "t_fixed_us": 8.169936588309488,
+      "sk_tile_us": 0.4225644082291129,
+      "ws_probe_us": 0.4507385278617543,
+      "kappa_camp": 0.1694312557797646,
+      "rho0": 2.31631982559553,
+      "I0": 8191.99999999998
+     }
+    },
+    "structure": {
+     "n_fit": 61,
+     "fitted": [
+      "sk_fixed_us",
+      "t_fixed_us",
+      "sk_tile_us",
+      "ws_probe_us"
+     ],
+     "constants": {
+      "sk_fixed_us": 0.004650284377086155,
+      "t_fixed_us": 3.879851694093361,
+      "sk_tile_us": -0.9999999999999992,
+      "ws_probe_us": -0.3183322289192413,
+      "kappa_camp": 0.1694312557797646,
+      "rho0": 2.31631982559553,
+      "I0": 8191.99999999998
+     }
+    }
+   }
+  }
+ ]
+}
