@@ -1093,3 +1093,75 @@ Only local labels are renamed. No pooling of UIDs, grids, timings or counters.
   report failed the snapshot checks. On a copy of 942:3 S, changing only
   the victim byte-offset shift 7→6 or the arrival bound subtract 1→2 still
   assembled and linked but failed `inspect` (counter address / arrival offset).
+
+## Round 24 — [feature-enable-p3] freeze `445f17d9415`, before timing claims
+
+Predeclared at `91cc7151592`. Reproduce on CPU:
+
+```bash
+polymorphic-tensile/tools/codex_review_forecast.py "$HOME/pt-data/codex-review-2/r22" \
+  --host --overlap "$HOME/pt-data/codex-ws/panel1/samples.jsonl"
+```
+
+**[V/R] Frozen arithmetic.** Both `data/feature_enable_p3_cells_gfx*.csv`
+are exact phase-2 subsets matching round 22. For all 24 entries the 72 sets
+of endpoints, midpoints and decisions in `data/feature_enable_p3_frozen_gfx*.csv`
+reconcile to the stated arithmetic. Values are **fractions of incumbent
+latency**, not percent or speedups. A lower endpoint below −0.015 marks
+10 SK3 and nine each Q/S candidates, not confirmed wins. The 24 dynamic
+predictions are pairwise identical: **zero incremental S/Q change, zero
+useful transfers** in the default unit-time schedules. Queue atomics, launch
+overhead and time variation are absent (`tools/feature_enable_p3.py:64–132,203–241`).
+An interval of [0,0] is not a latency guarantee; the endpoints are scenarios,
+not confidence limits. No timing or transfer data from phase 3 used here.
+
+**[R/D] Generated occupancy changes a grid.** `tools/feature_enable_p3.py:213–226`
+uses the old YAML occupancy, clamped to one, not generated occupancy. Ten
+disagree: 942:3/12/14/15 → 3/8/2/4 and 950:8/9/11/25/26/30 → 6/2/8/8/8/3.
+Only **942:3** changes default G: for 1,240 whole items use min(1,240,
+304×3) = **912**, not 304. Two rounds, not five; both critical paths go
+40→16 iteration equivalents, so the ratio is unchanged. For the three
+overlaps all **81** Q/S records from the **other** study (`5b6c9dda049`,
+`tools/codex_review_ws_panel.py:check_item`) have the expected packets:
+`[8,1240,0,2,4,912]`, `[64,304,0,2,32,304]`, `[40,64,16,4,10,64]`.
+Not evidence of the new library IDs or runs. Preserve the freeze and mark the
+prediction error rather than relabeling old rows.
+
+**[V/R] Cost ≠ wire.** The linked split helper agrees on all 24 default
+packets, all 14 exact partial-buffer fits and one-byte shortfalls, and three
+capped packets (304 whole items, unit residency, cap G=14/15/16). Assumptions
+as in round 19. The five streaming grid inputs in `tools/codex_review_forecast.py:STREAMING`
+are fixed from host routing; they are ≤ tiles, so **any** such input gives the
+same dynamic decomposition here. Capped probes use a representative unsplit
+input. No selection routine run. `T/src/ContractionSolution.cpp:973–978,7423–7427,7598–7610,7777–7797`
+distinguishes a fixed-grid override from a CU cap: a fixed grid bypasses the
+ordinary resident/items minimum, then goes through coverage/fallback checks.
+Do not reject G>U *solely* on general grounds or accept it on this default panel.
+`T/src/StreamK.cpp:314–349,395–400,423–430` and `T/include/Tensile/StreamK.hpp:675–678`:
+`SKItersPerWI` is the **base** floor(I/F), not `dyn_iters_per_item`, a
+**maximum cost**. They differ on 11/24: ten whole (wire F=2 here), and
+942:11 (100/12 = base 8, four longer at 9). Match the packet, not the cost.
+
+**[D] Mixed operands.** `tools/feature_enable_p3.py:215–217,229–235` uses A's
+width twice, while `tools/feature_enable.py:_problem_bytes,predict_entry`
+uses a common type. For the stated nominal panel-byte model use
+`2×MT0×MT1×Cbytes / (DepthU×(MT0×Abytes+MT1×Bbytes))` from the actual
+operands (`P/Common/DataType.py:numBytes`; frozen fields `pt_DataTypeA/B`).
+Holding everything else fixed gives these **sensitivity calculations**,
+not replacement predictions, measured traffic or recommendations:
+
+| gfx942 | A/B bytes | frozen→nominal fix cost | frozen low/mid/high (%) | nominal low/mid/high (%) |
+|---|---|---:|---|---|
+| 12 | 1/2 | 6.4→3.556 | −59/−27/+5 | −66.11/−48.33/−30.56 |
+| 15 | 2/1 | 1.6→2.667 | −42/−34/−26 | −36.67/−23.33/−10 |
+
+**[D/R] Fingerprint is not a transfer counter.** `tools/codex_review_forecast.py:play,fingerprints`
+reproduces `data/feature_enable_p3_fingerprint_pred.csv` by synchronous
+rounds rather than an event heap. Q/S are 38/32, 38/26, 19/19 item times;
+S/Q = 0.8421, 0.6842, 1.0000. At G14 reverse only the within-round rank
+tie order: **same 32 rounds**, same `34444432` misses, but victim 7 now
+gives six rather than seven items (19 transfers vs 20). Even the exact
+idealized ratio cannot identify the count. With equal unit times and one
+home for 38 items, fewer than 38 rounds would require transfers. The device
+does not certify equal item times. Test useful neighboring pops directly,
+separate from the timing comparison and from the default launch.

@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
-# Usage: codex_review_static.sh [release-build] (CPU only; static split predicates and conditional dynamic packing)
+# Usage: codex_review_static.sh [--packets] [release-build] (CPU only; --packets reads the forecast frame)
 set -euo pipefail
 cd "$(dirname "$0")/../.."
+mode=${1:-}
+if [[ $mode == --packets ]]; then shift; fi
 build=${1:-$HOME/pt-build/gfx1201/release}
 host=projects/hipblaslt/tensilelite
 work=$(mktemp -d)
@@ -65,8 +67,44 @@ void checkDynamic(std::string const& id, size_t tiles, size_t iters, size_t work
     std::cout << " shortfall-grid=" << shortfall.grid << "\n";
 }
 
-int main()
+int packets()
 {
+    using Dynamic = Stream::Dynamic;
+    Dynamic::SplitInputs input;
+    input.allowSplit = true;
+    input.allowParallel = false;
+    input.unevenParts = true;
+    input.flagSlots = 1792;
+    size_t items, tiles, split, base, grid, count = 0, shortfalls = 0;
+    while(std::cin >> input.totalTiles >> input.staticGrid >> input.residentGrid >> input.partialTileBytes
+                   >> input.itersPerTile >> items >> tiles >> split >> base >> grid)
+    {
+        input.workspaceBytes = tiles * split * input.partialTileBytes;
+        const auto wire = Dynamic::computeSplit(input);
+        require(!wire.parallel && wire.totalItems == items && wire.tiles == tiles && wire.split == split
+                && wire.itersPerWI == base && wire.grid == grid && wire.partialSlots() == tiles * split,
+                "forecast packet");
+        require(grid >= std::min(items, size_t{8}), "uncovered queue");
+        if(tiles)
+        {
+            --input.workspaceBytes;
+            const auto fallback = Dynamic::computeSplit(input);
+            require(!fallback.parallel && !fallback.tiles && !fallback.partialSlots() && fallback.split == 2
+                    && fallback.totalItems == input.totalTiles && fallback.itersPerWI == input.itersPerTile / 2
+                    && fallback.grid == std::min(input.totalTiles, input.residentGrid), "shortfall packet");
+            ++shortfalls;
+        }
+        ++count;
+    }
+    require(std::cin.eof() && count == 27 && shortfalls == 14, "forecast frame");
+    std::cout << "host packets=" << count << " shortfalls=" << shortfalls << "\n";
+    return 0;
+}
+
+int main(int argc, char** argv)
+{
+    if(argc == 2 && std::string(argv[1]) == "--packets")
+        return packets();
     std::string id, kind;
     size_t tiles, iters, grid, slot, count = 0;
     size_t workers, tileBytes, expectedFactor;
@@ -115,6 +153,10 @@ int main()
     require(std::cin.eof() && count == 7, "missing rows");
 }
 CPP
+if [[ $mode == --packets ]]; then
+    "$work/check" --packets
+    exit
+fi
 python3 - <<'PY' | "$work/check"
 import csv
 from pathlib import Path

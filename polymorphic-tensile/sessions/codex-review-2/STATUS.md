@@ -59,8 +59,11 @@ Phase: RESEARCH
 - Before archiving the snapshot checks: bind the pre-publication panel and CPU report to the observed SHA256 values and require negative controls on altered entries. Mutate one queue offset and one arrival bound in linked code and require rejection, with valid controls first.
 - Rounds 22–23: 24 local phase 3 pins, 96 gates and linked images verified. All nine shared bodies and base arguments agree; no occupancy change. Invalid hash, counter stride and arrival bound rejected. No published device claims yet; no steering.
 - Newly published 445f17d9415: before data, recompute every frozen arm, structural sign, units, ratio, bounds, resource inputs and the three fingerprints independently. Check if the proposed witness is unique under legal interleavings and what additional observation would distinguish a transfer. Check the new tables against the above snapshot.
+- Round 24: 445f17d9415 full freeze audited, 72 predictions, 27 CPU packets, 14 workspace boundaries, 81 overlapping packets. Sent occupancy/packet steering. No review steering.
+- Next predeclared: verify gate-to-driver handoff for actual Q/S names on all 24 cells (not just old sk3 mocks), parse contradictory sk4 vs sk4_ws names and contradictory claims of effective assignment, confirm each underlying identity can be bound and negatives fail closed. Review device proof, protocol and environment as they land.
 
 ## Corrections
+- [feature-enable-p3] 445f17d9415: tools/codex_review_forecast.py ~/pt-data/codex-review-2/r22 --host. 10 stale occupancies; cell 942:3 G=912 not 304, 2 not 5 rounds. Wire base ≠ max cost on 11 cells. Mixed inputs 942:12/15: A bytes used for B. G14 same ratio admits 19 or 20 transfers; require direct evidence. See round 24.
 - [feature-enable-p3] 0e181bdc57c: tools/codex_review_fe2.py 0e181bdc57c ~/pt-data/codex-review/r20/run942v4/logs/cell11.log --bindings. Swapping rows without changing labels flips keep→enable. Blank or colliding IDs, conflicting validation, failed incumbent probe enable. See notes round 21.
 - [polymorphic-tensile] 0327e72904d: tools/codex_review_spread.py ~/pt-data/graph-delta. notes/graph-delta.md:82,135,478 overstate alignment and mechanism. 7/36 retained blocks have K×2 not divisible by 4096 B. Logical offset count ≠ physical channels. Measured map1/su0 +1.199/+1.114%, not proof of equivalence.
 - [uso-column-mode] 6d9973db11a: tools/codex_review_slots.py 6d9973db11a. STRICT accepts one/three col slots, wrong order, negative CV, impossible minima, wrong arm or K. tools/codex_review_blocks.py --retest and --gsuc on the actual archives pass (round 17).
@@ -88,10 +91,10 @@ Check host decomposition, merged evidence and refreshed target tips each round.
 None.
 
 ## Last-updated
-2026-12-16T05:10:43-08:00
+2026-12-16T05:15:10-08:00
 
 Summary:
 RESEARCH: two targets DONE; phase 3 active at 445f17d9415.
-CPU: 96/96 local scoped gate images linked and checked.
-Three overlaps: 9/9 assemblies identical. No device inference.
-Next: phase 3 grid, split, transfer witness and predictions.
+Frozen S/Q predicts no incremental win on any default cell.
+942:3 stale occupancy; G=912 not 304, confirmed on other panel.
+Next: phase 3 driver, identity and measured-path evidence.
