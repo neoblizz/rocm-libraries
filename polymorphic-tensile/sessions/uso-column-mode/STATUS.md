@@ -1,23 +1,31 @@
 # STATUS: uso-column-mode
 
-Phase: BUILD
+Phase: DONE
 
 ## Done
-- Correction round 2 (orchestrator prompt and ORCHESTRATOR.md 02:15 PST, reviewer round 28): acknowledged. Work in progress:
-  - Predictions P7a-d for the C++ preference-reset fix committed before building (`89a6b3fe832`, notes §5.9).
-- Correction round (orchestrator, 2026-12-16T09:51Z, plus ORCHESTRATOR.md entries through 01:54 PST). All of it is acknowledged and addressed; the table is below.
-- New library bug found and fixed (`3a99fa088af`), beyond the reviewer list:
-  - With a default C++ GemmPreference (-1), `GemmInstance::algoGetHeuristic` passed the handle's mode, and `rocblaslt_algo_get_heuristic_cpp` wrote it over the descriptor's resolved mode.
-  - Measured on gfx1201 before the fix: descriptor 1 with handle 0, and descriptor 1 with handle 2, both launched with rows not uniform (new gtest failed 2/2).
-  - After the fix: the test passes, and 2/2 cases discriminate.
-- Unit tests after all library changes:
-  - USO, aux, tuning and grouped suites: 153 passed, 0 failed.
-  - Ext-adjacent suites: 66 passed, 0 failed.
-  - The rest skip. gfx1201 ships no grouped solutions, so every grouped launch test skips here.
+- Correction round 2 (orchestrator prompt; ORCHESTRATOR.md 02:15 and 04:06 PST; reviewer `pt/codex-review` round 28 and `pt/codex-review-2` round 3): every item is addressed (table below). Predictions P7a-d were committed before building (`89a6b3fe832`), and all four hold (notes §5.9).
+- Library fix (`6cc68261afc`): a default C++ GemmPreference (-1) now restores the mode `setProblem` resolved (descriptor, else handle; per grouped member) and the tuning key's mode, after any explicit override on the same instance.
+- GPU, gfx1201 RX 9070 XT, ROCm 7.2.0, all under gpu-lock, correctness only (no timing):
+  - The two new same-instance tests fail on the unfixed library (50 failures; grouped members stay [X, X]) and pass on the fixed one (12/12 cases discriminate).
+  - Round-1 suites: 155 passed / 0 failed and 66 / 0.
+  - The reviewer's `codex_review_preference.py` exits 0. Library sha256 prefix `6c8c27f4daf964f2`, unchanged after clang-format on the changed lines.
+- Evidence tools: byte replay launch counts (`2cf0c830ec8`), gate reducer declared frame (`d9ad0ab3d21`), scorer completeness (`1127052eb8c`). CPU checks:
+  - gate mutation check 13/13;
+  - scorer self-test 28/28;
+  - the reviewer's `codex_review_repeats.py --repeat-flag=--reps --gate ...` reports 0 failed checks at `6cc68261afc` and after the merge.
+- Merged the current origin/polymorphic-tensile (`0327e72904d`) into the branch as `fb387ceb802`. It was clean, with no force-push. finalize-history (2026-12-16T04:30:51-08:00): `pt/uso-column-mode tip=fb387ceb802 contains_old_base=no host_hits_in_history=0`.
 - Earlier deliverables are unchanged:
-  - uso=2 column-only mode, bitwise-gated on every timed solution (pins 24/24, heuristic 16/16). The device library is byte-identical.
-  - Parity tables (§4) and option B (§5), with every number labelled measured `[M]` or predicted `[P]`/hypothesis `[H]` in notes/uso-column-mode.md.
-- Merged the current origin/polymorphic-tensile (30cb77a58a1) into the branch. It was clean, and no force-push was needed. finalize-history output: see the Summary below.
+  - uso=2 column-only mode, bitwise-gated on every timed solution (pins 24/24, heuristic 16/16);
+  - parity tables (§4) and option B (§5), labelled `[M]`/`[P]`/`[H]` in notes/uso-column-mode.md.
+
+### Corrections addressed (round 2)
+| item | fix | evidence |
+|---|---|---|
+| URGENT: on one C++ `Gemm` (handle 1, descriptor 1), -1 -> 0 or 2 -> -1 kept `0x01200001` (384 unequal row elements) | `setProblem`'s per-problem mode and tuning-key mode are recorded; -1 restores them (each grouped member, never from the handle); applied for every preference value | `6cc68261afc`. Reviewer tool exit 0: words [1, 0x1200001, 1, 1], reset D = fresh D (hash `1fa8b23e042da383`) |
+| Regression test: -1 -> 0 -> -1 and -1 -> 2 -> -1 on one instance, bitwise rows/columns | `smoke_UsoExtDefaultPreferenceRestoresSetProblemMode` (3 handle/descriptor pairs x 2 overrides x tuning file on/off; mode, key, D) and `smoke_UsoExtGroupedDefaultPreferenceRestoresEachMember` | Fail unfixed (50 failures), pass fixed; suites 155/0, 66/0 (notes §5.9) |
+| 24 wrong launch counts in the g=4/8/16 replay (9 -> 6) | Whole-frame parser; split, config, packed word and workspace checked per arm | `2cf0c830ec8`; `--check` 12/12 equal bytes, 6 launches each |
+| Gate reporter accepts a lost whole cell (exit 0, 10/10) | `--expect-cells`/`--expect-arms` required; a frame mismatch exits 2 and writes nothing; an incomplete triple exits 1 | `d9ad0ab3d21`; mutation check 13/13; four published summaries byte-identical |
+| [-> uso-fp8-r2] `uso_predictor.py`: col0 format; gate every repeat (12 corruptions passed) | Both formats parse; each log is validated before scoring (syntax, one SUMMARY matching the file name, extents, declared `--reps` per solution, SUMMARY vs first repeats); every repeat is scored | `1127052eb8c`; self-test 28/28; reviewer checker 0 failed (13 at `e11426ea53a`); legacy numbers unchanged |
 
 ### Corrections addressed (round 1)
 | item | fix | evidence (commit) |
@@ -39,23 +47,21 @@ Phase: BUILD
 | Option B traffic 2x low; universal exclusion | Correction committed before timing; exclusion withdrawn (qwen K/N 148) | `c1574705419` |
 | §5.7: STRICT 2/4 per cell, b4c/b4 numbers, doubling not quadrupling, qwen pitch 37,888 B, "equals reduction" unsupported, g2 one class | All corrected; the residual claim is now a hypothesis | `6589816e8b2` |
 | Harness col0 breaks the uso_predictor parser; gate every repeat | Parser accepts both formats and exits on any unparsed ALGO line; SUMMARY's first-repeat scope is commented; gates read every repeat | `c1574705419`, `d4e9e1c4188` |
-| PROMPT.md committed in bc22ec7b5f4 | Untracked since bc7b4815f29 and still untracked. History cleanup is the orchestrator's (no force-push here) | `bc7b4815f29` |
+| PROMPT.md committed in bc22ec7b5f4 | Untracked since bc7b4815f29; closed by the orchestrator (no history rewrite) | `bc7b4815f29` |
 
 ## Next
-- Round 2: add the same-instance regression tests and a read-only test hook, and run them on the unfixed library (expect a fail). Then apply the fix, rerun, and run the reviewer's `codex_review_preference.py` (expect exit 0).
-- Correct `kernel_launches` in `uso_col_optb_bytes` (9 -> 6) and verify split, arguments and workspace per arm.
-- Make the gate reporter exit nonzero when a declared cell is missing.
-- `uso_predictor.py`: accept `col0` before or after `name`, and gate every repeat. Same for the harness `SUMMARY`.
+- Nothing open for this round.
+- For uso-fp8-r2: use `tools/uso_predictor.py` from `1127052eb8c` or later, and pass `--reps N` for logs run with `--repeat N`. The default of 1 matches the harness default.
 
 ## Blockers
-- None. For the orchestrator: bc22ec7b5f4 history still holds PROMPT.md identifiers; cleanup is yours.
+- None.
 
 ## Last-updated
-2026-12-16T04:05:53-08:00
+2026-12-16T04:31:31-08:00
 
 Summary:
-Phase BUILD (correction round 2): urgent C++ bug. A default preference after an explicit 0 or 2 on the same Gemm keeps the override (rows break).
-Fix design and predictions P7a-d committed first (89a6b3fe832); next: tests on the unfixed library, then the fix, then the reviewer tool.
-Also open: optb_bytes kernel_launches 9 -> 6; whole-cell gate rejection; uso_predictor col0 before/after name and every repeat.
+Phase DONE (correction round 2): C++ preference-reset bug fixed in the library (6cc68261afc); -1 restores setProblem's mode and tuning key, per grouped member.
+New same-instance tests fail unfixed (50 failures) and pass fixed (12/12 discriminate); suites 155/0 and 66/0; reviewer codex_review_preference.py exits 0.
+Tools: replay launch counts 9 -> 6 with per-arm checks; gate rejects a lost cell (exit 2); scorer validates every repeat (reviewer checker 0 failed).
 Round-1 deliverables unchanged: uso=2 column mode gated bitwise, parity tables, option B (notes/uso-column-mode.md).
-finalize-history pending for this round.
+Merged origin/polymorphic-tensile 0327e72904d; finalize-history: tip fb387ceb802 contains_old_base=no host_hits_in_history=0.
