@@ -869,3 +869,102 @@ report coverage, keep noisy and negative cells, and separately flag noisy
 nulls. Count this as additional held-out evidence, **not** additional LOCO
 training or independent trials: do not double-count the earlier P3 transfer,
 E1 diagnostic, or dependent S/Q and T/F ratios in a pooled primary score.
+
+### External score [retrospective, no calibration]
+
+**Forecast lock `91115f46382`.** `tools/codex_graph_external_score.py:score_rows`
+checks the plan byte-for-byte and scores the commit, not regenerated values.
+183 forecasts; four have no timings (gfx942:20), 179 priced comparisons.
+All 92 P3 prices, observations and guards match the earlier replay. Three
+dynamic contrasts on gfx942:3 have 912 workers vs the predicted 304 and
+remain intent-only. `slots` replays the mirror schedule, hashes, packet,
+grid and launch counts of both RDNA acquisitions; `contrast` reduces medians
+of seven events → means of the two mirrors → median of block ratios. Physical
+C/R are F/T on square, C/R on ring. The noise denominators are the source
+P3 guard or N/A sample SD in pp, **not** a common significance test.
+
+`graph/codex/external-scores.csv:2` (full paths and physical citations in
+`graph/codex/external-results.csv:2`, links in `graph/edits/codex-graph-external.json:paths`):
+
+| held-out contrast | n | ρ | med abs log | within floor | within 1 pp | zero med abs log |
+|---|---:|---:|---:|---:|---:|---:|
+| primary, counted once | 105 | .560 | .0523 | 41 | 27 | .0523 |
+| P3 static / incumbent | 23 | .577 | .1026 | 9 | 6 | .0740 |
+| P3 queue / incumbent | 22 | .576 | .0780 | 6 | 4 | .1053 |
+| P3 steal / incumbent | 22 | .620 | .0903 | 8 | 5 | .1291 |
+| ring panel C/A | 10 | .213 | .0259 | 2 | 1 | .0242 |
+| ring panel R/A | 10 | −.031 | .0729 | 1 | 1 | .0179 |
+| square F/A | 9 | .902 | .0106 | 7 | 4 | .0131 |
+| square T/A | 9 | .630 | .0092 | 8 | 6 | .0113 |
+| separate S/Q | 22 | .699 | .0106 | 17 | 11 | .0182 |
+| separate R/C | 10 | −.192 | .0567 | 0 | 0 | .0034 |
+| separate T/F | 9 | .275 | .0013 | 8 | 7 | .0022 |
+
+The primary 67+38 includes 22 RDNA comparisons with null SD >1 pp. The
+zero model ties the median and gets 32/105 within floor. There are 69 strict
+sign matches and 16 zero prices. These are not 105 new independent problems:
+P3 repeats arms and shapes, and nine RDNA cells occur in both experiments.
+The all-grids S/Q sensitivity is .690 / .0092 on 23 (`external-scores.csv:22`);
+the recorded outcome is no guarded stealing win (`notes/feature-enable.md:1295`).
+
+**Which actions?** For column-only USO the square model compares full clamp,
+ordinary column, cap and transpose. It proposes the band cap exactly on the
+four 10555 cells. On gate512 −2.062% vs −1.480% and bigq512 −1.136% vs
+−1.297% are within 1 pp and the source null floor. Biggate512 −1.136% vs
++0.034% is a false forecast of a gain; q512 −2.134% vs −1.092% fails the
+null gate (1.058 pp). On the four F/A cells with adequate nulls only **2/4**
+are priced within the floor, not 7/9. The other five proposals for ordinary
+column are **unobserved in this acquisition**. Do not move C/A measurements
+across experiments to call them hits. The transpose marginal on kv8192 is
+wrong (+0.028% vs −2.895%) despite a good T/A estimate (+3.210% vs +3.453%):
+the cap itself was badly underpriced (+3.181% vs +6.592%). Neither recovers
+parity there (`graph/codex/external-results.csv:104,110,128,143,149`).
+The ring graph proposes R on 10/10, gets 9/10 R/C signs but **0/10** prices.
+Counting removed scalar operations as fully exposed time is untenable here.
+
+For an **unseen shape**, `tools/test_codex_graph_model.py:test_unseen_column_plan`
+uses no panel lookup. Under the same hypothetical full WGM8 eligibility,
+M=24576, N=512, K=8192, f16, 128×256×32, shift 2, native map1 SU32,
+the graph independently proposes map0 + cap2 (−1.136% vs native), not
+unlimited map0 (+3.734%). This is a falsifiable forecast, **not measured**
+and not in the product allowlist. It refuses a both-axis request. A separate
+held-out measured proposal is static SK3 rather than queue, stealing or keep
+at gfx942:11: −89.355% vs −86.02%, within its 6.96 pp guard, not within 1 pp
+(`data/feature_enable_p3_frozen_gfx942.csv:5`, `data/feature_enable_p3_measured_gfx942.csv:11`).
+The 6/12 precision and two large reversals from the earlier transfer stand.
+
+**S0 falsification.** The 15 gfx950 inert host estimates rank well (.847)
+but only 2/15 are within floor (`graph/codex/external-scores.csv:23`).
+`tools/codex_graph_external_score.py:device` independently compares the same
+prices to the mean of four profiler calls per arm (500 hot dispatches each).
+At `graph/codex/external-device.csv:2`, the device increments are +0.161
+to +3.611 µs, strictly ordered static < queue < steal on all five cells.
+The frozen graph undercharges **all 15**, ρ .811, median abs log .0531,
+0/15 within 1 pp. The µs predictions use the observed incumbent only as a
+unit conversion after scoring. Static has zero cost in the old graph;
+unchanged decomposition does not imply zero persistent-loop cost. This is
+device evidence against that missing edge, not a calibrated new constant.
+
+### Did cyclic lag fix the cap model?
+
+**Only partly.** On the seven changed E1 words, cap vs native gets all seven
+within 1 pp (5/7 within process tolerance); cap vs column still gets **3/7
+strict signs**, now 1/7 within tolerance, ρ .056, median abs log .0111
+(`graph/codex/external-scores.csv:19`). The three 10555 recoveries are now
+proposed; the three fp8 increments become exact zeros and 10614 is still
+wrong (−11.765% vs +1.030%, the matched interval spans zero). E1 is an
+already inspected stress test, not a second held-out score.
+
+**Observable structural failure, no refitting.** At 10555 K8192 the 64-worker
+cohort contains 32 rows of two tiles. Both 8192 and 28672 output rows give
+only complete cohorts. `tools/codex_graph_external.py:cohort,rdna_prices`
+gives identical native/column/cap log-lag charges .013072/.049730/.001643;
+neither alternative increases the alias term. The graph must predict the
+**same** −4.695% cap/column increment for both, independent of the pressure
+coefficient. Matched intervals [−6.655,−2.617]% and [−11.214,−8.059]% are
+disjoint (`graph/edits/codex-graph-cap.json:cells`, 10555 70B Q and gate/up).
+No single prediction can satisfy both. The independent-cohort normalization
+discards how long a stream of repeated cohorts lasts. **Hypothesis:** model
+panel lifetime across cohorts, wave overlap and drain explicitly; an
+aggregate load coefficient or a different kernel cannot resolve this
+collision in the present features. No hardware hashing inference follows.

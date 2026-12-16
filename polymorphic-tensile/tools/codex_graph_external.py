@@ -16,11 +16,12 @@ from codex_graph_cap import PLAN, REVISION
 from codex_graph_evidence import OUT, ROOT, Regime, check, read, publish, table
 from codex_graph_model import PRIOR, coincidence, effective, widths
 from codex_graph_p3 import predict
-from codex_graph_schema import edge
+from codex_graph_schema import EDGES, edge, links
 from col_ring.panel import CELLS
 
 
 BASE = '8f4c2e40182'
+FREEZE = '91115f46382f94218034ea7a40fb78e9da3b0fb7'
 FORECAST = OUT / 'external-plan.csv'
 RECORD = ROOT / 'graph/edits/codex-graph-external.json'
 
@@ -34,7 +35,9 @@ def cyclic_lag(starts, length):
 def issue(regime, state):
     height, width, _ = regime.tile
     across, bands = regime.rows // height, regime.cols // width
-    check(regime.layout == 'TN' and regime.batch == regime.gsu == 1 and regime.mapping in (0, 1)
+    check(state in ('native', 'column', 'clamp', 'cap', 'transpose'), 'unknown issue order')
+    check(regime.arch == 'gfx1201' and min(across, bands, regime.depth, regime.cu) > 0
+          and regime.layout == 'TN' and regime.batch == regime.gsu == 1 and regime.mapping in (0, 1)
           and not (regime.rows % height or regime.cols % width or regime.depth % regime.tile[2]), 'unsupported panel')
     band = min(8, bands)
     check(not (bands % band or across % band or band & (band - 1)), 'partial band')
@@ -79,13 +82,15 @@ def cohort(regime, state):
     return math.log1p(lag_bytes / volume), collisions
 
 
-def rdna_prices(regime, instructions):
+def rdna_prices(regime, instructions, requirement='column'):
     """No IDs, timings, verdicts or peer constants. Lower estimates win; exact ties keep the simpler arm."""
+    check(requirement == 'column', 'the driver and band edits only implement column USO')
+    check(instructions is None or instructions > 0, 'expected positive loop length')
     left, right, _ = widths(regime.dtype)
     weights = (regime.rows * left, regime.cols * right)
     base_lag, base_pairs = cohort(regime, 'native')
     prices = {'native': 0.0}
-    available = ('clamp', 'column', 'cap') + (('transpose',) if instructions else ())
+    available = ('clamp', 'column', 'cap') + (('transpose',) if instructions and regime.mapping == 1 else ())
     for state in available:
         lag, pairs = cohort(regime, state)
         lost = sum(weight * max(0, local - first, global_ - second)
@@ -153,39 +158,74 @@ def plans():
 def manifest():
     nodes = [dict(id=key, kind=kind, label=label) for key, kind, label in (
         ('WorkGroupMapping', 'parameter', 'Issue band width'), ('SquareTranspose', 'feature', 'Transpose lanes'),
-        ('KRing', 'feature', 'Ring address update'), ('PanelLag', 'mechanism', 'Phase span per resident panel'))]
+        ('KRing', 'feature', 'Ring address update'), ('PanelLag', 'mechanism', 'Phase span per resident panel'),
+        ('PrefetchGlobalRead', 'parameter', 'Prefetched iterations'),
+        ('LoopOps', 'regime', 'Scalar and vector operations per unroll'))]
     extra = [edge('band.width', 'WorkGroupMapping', 'TileGrid', 'derivation', 'issue', 'full WGM8',
                   'b=min(8,Y); permute within b by b squares'),
              edge('band.rotate', 'SquareTranspose', 'TileGrid', 'codegen', 'issue', 'complete squares',
                   'exchange the low log2(b) bits of the two tile coordinates'),
+             edge('band.mask', 'TileGrid', 'StaggerU', 'substitution', 'issue', 'map1 to column USO, complete squares',
+                  'use the lower of the effective count and b=min(8,Y); change K starts, not the tile', '+/-'),
              edge('band.setup', 'SquareTranspose', 'Latency', 'performance', 'rdna_prices', 'four scalar ops',
                   'log1p(4/(instructions*iterations))', '+'),
+             edge('band.ops', 'LoopOps', 'Latency', 'derivation', 'rdna_prices', 'square or ring only',
+                  'normalize scalar operations by the loop length'),
+             edge('band.cohort', 'CU', 'PanelLag', 'derivation', 'cohort', 'one issued group per CU',
+                  'partition the launch order into consecutive CU-sized chunks'),
+             edge('band.volume', 'OperandBytes', 'PanelLag', 'derivation', 'cohort', 'distinct panels per cohort',
+                  'sum(panel elements * word bytes * K) plus output bytes once'),
+             edge('band.alias', 'CU', 'Coincidence', 'derivation', 'cohort', 'WGM8 or transpose',
+                  'compare both CU-sized chunks and the complete launch'),
+             edge('band.weight', 'OperandBytes', 'Coincidence', 'derivation', 'rdna_prices', 'A and B only',
+                  'per operand bytes / (A bytes + B bytes)'),
+             edge('band.pressure', 'Coincidence', 'Latency', 'performance', 'rdna_prices', 'native is adequate',
+                  '0.5*sum(weight*max(0, local excess, whole launch excess))', '+'),
              edge('band.lag', 'K_START_SPREAD', 'PanelLag', 'performance', 'cohort', 'one group per CU',
                   'minimum cyclic span per panel times bytes per step', '+/-'),
              edge('band.time', 'PanelLag', 'Latency', 'performance', 'cohort', 'aligned full tiles',
                   'log1p(lag bytes/resident panel volume)', '+'),
+             edge('ring.prefetch', 'PrefetchGlobalRead', 'KRing', 'derivation', 'rdna_plans', 'ring only',
+                  'non-prefetched fraction=1-PGR/iterations'),
              edge('ring.time', 'KRing', 'Latency', 'performance', 'rdna_plans', 'ring codegen',
                   'log1p(-7*(1-PGR/iterations)/instructions)', '-')]
     for link in extra:
         link['provenance'] = link['provenance'].replace('codex_graph_model', 'codex_graph_external')
+    edges = {link['id']: link for link in EDGES + extra}
+    check(len(edges) == len(EDGES + extra), 'duplicate edge')
+    column = [key for key in links('column').split()
+              if key not in ('waves', 'shared', 'weight', 'cohort', 'pressure', 'reuse', 'rtime')]
+    column += ['band.width', 'band.cohort', 'band.volume', 'band.alias', 'band.weight', 'band.pressure',
+               'band.lag', 'band.time']
+    paths = {edit: links(edit).split() for edit in ('sk3', 'queue', 'steal', 'steal_increment')}
+    paths.update(column=column, cap=column + ['band.mask'],
+                 transpose=column + ['band.mask', 'band.rotate', 'band.setup', 'band.ops'],
+                 ring=column + ['ring.prefetch', 'ring.time', 'band.ops'])
+
+    def endpoints(keys):
+        return sorted({edges[key][field] for key in keys for field in ('source', 'target')})
+
+    active = sorted(set().union(*paths.values()) | {'clamp', 'cohort', 'pressure', 'reuse'})
     return dict(schema_version='codex.delta/1:extension/1', id='cx.external', session='codex-graph',
                 source_revision=BASE, base='graph/edits/codex-graph-recovery.json', nodes=nodes, edges=extra,
                 scope='retrospective; some outcomes already known; no fitting or measurement',
-                predicted_delta='graph/codex/external-plan.csv:predicted_pct', measured_delta=None,
-                unit='latency percent vs reference', node_ids=['USO', 'StaggerU', 'StaggerUMapping', 'TileGrid',
-                'K_START_SPREAD', 'Coincidence', 'Latency', 'CU', 'StreamK', 'WorkAssignment', 'WorkQueueStealing']
-                + [node['id'] for node in nodes],
-                edge_ids=['driver', 'mask', 'cohort', 'pairs', 'pressure', 'tail', 'claims', 'steal']
-                + [link['id'] for link in extra],
+                forecast_revision=FREEZE, predicted_delta='graph/codex/external-plan.csv:predicted_pct',
+                measured_delta='graph/codex/external-results.csv:observed_pct', evidence='graph/codex/external-results.csv:evidence',
+                scorecard='graph/codex/external-scores.csv', device_sensitivity='graph/codex/external-device.csv',
+                key=['panel', 'arch', 'cell', 'option', 'reference'], unit='latency percent vs reference',
+                node_ids=endpoints(active), edge_ids=active,
+                paths=[dict(id='cx.external.' + edit, option=edit, edge_ids=keys, node_ids=endpoints(keys))
+                       for edit, keys in paths.items()],
                 ops=[dict(op='rewire_edge', edge_id='driver', mapping=0),
-                     dict(op='rewire_edge', edge_id='mask', value='min(SU_eff,min(8,Y))'),
+                     dict(op='rewire_edge', edge_id='mask', via='band.mask', value='min(SU_eff,min(8,Y))'),
                      dict(op='rewire_edge', edge_id='cohort', value='WGM8 or low-bit transpose, group by CU'),
                      dict(op='add_node', node='SquareTranspose', via='band.rotate'),
                      dict(op='rewire_edge', edge_id='reuse', value='minimal cyclic cover of distinct panel phases'),
                      dict(op='rewire_edge', edge_id='pressure', value='max excess local or global alias vs shipped'),
                      dict(op='add_node', node='KRing', value='7 scalar operations per non-prefetched step saved'),
                      dict(op='add_node', node='StreamK', via='tail'),
-                     dict(op='add_node', node='WorkQueueStealing', via='claims,steal')],
+                     dict(op='add_node', node='DynamicWorkQueue', via='claims'),
+                     dict(op='add_node', node='WorkQueueStealing', via='steal')],
                 regime='RDNA WGM8 full squares or P3 frozen grid-based incumbents',
                 graph_path='tools/codex_graph_external.py:rdna_prices; tools/codex_graph_p3.py:predict')
 

@@ -135,3 +135,31 @@ price. `e1_col_envelope_pct` is its image over the allowed scalar domain,
 range with ranks 2 and 8 of the nine matched-process ratios, not the median
 of 81 pairings shown as `e1_vs_col_pct`. `propose` uses only the incremental
 price, never a timing threshold. Reproduce with `python3 tools/codex_graph_cap.py --check`.
+
+`graph/edits/codex-graph-external.json` uses the same extension contract.
+Resolve links against the **union** of `base` and the additive `nodes` and
+`edges` arrays. `ops` describes the family of alternatives, **not** an
+instruction to apply all at once. `edge_ids` includes old edges cut by
+rewrites. For an individual contrast, highlight only the affected component
+set in `paths[]` joined on `option` (IDs `cx.external.<option>`), not every
+edge at once. For incremental references cancel terms common to both paths.
+`band.pressure` replaces `pressure`, `band.lag` and `band.time` replace
+`reuse` and `rtime`; the old terms are **not additive**. `WorkGroupMapping`
+and `PrefetchGlobalRead` denote the base parameters; `LoopOps` is static
+instruction metadata. `PanelLag` refines `SHARED_OPERAND_REUSE`.
+`SquareTranspose` is the `WGMExchange` in `graph/edits/codex-col-parity-square.json`.
+`KRing` is the alternative address update in the ring experiment, not a cap.
+
+The composite `key` identifies a forecast or result. `forecast_line` is a
+physical line of `predicted_delta` at `forecast_revision`; `evidence` gives
+physical lines in `source_revision` unless prefixed with another SHA. Result
+`primary` selects matched native/incumbent comparisons only, including the
+flagged `noisy` rows. Keep `intent`, `diagnostic`, same-word `control` and
+all incremental denominators for audit. `proposal` is the unrestricted
+minimum **within the experiment's modeled capability set**, not necessarily
+an action measured in that acquisition. It repeats across the menu, except
+the separate queue/steal decision. For instance square `column` is not an
+observed arm. `external-device.csv` uses the same forecast lines but reports
+a separate kernel-clock sensitivity; it is not extra primary evidence.
+Run `python3 tools/codex_graph_external.py --check` and then
+`python3 tools/codex_graph_external_score.py --check` from the project root.

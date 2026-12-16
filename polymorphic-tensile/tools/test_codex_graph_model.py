@@ -10,6 +10,7 @@ from dataclasses import replace
 import codex_graph_model as model
 from codex_graph_cap import forecast, path_nodes, ratios, validate_case
 from codex_graph_evidence import Regime, collect
+from codex_graph_external import cyclic_lag, issue, manifest, rdna_prices
 from codex_graph_schema import EDGES, links
 
 
@@ -82,6 +83,33 @@ class GraphTest(unittest.TestCase):
             self.assertFalse(estimates['fires'])
             self.assertEqual(variants[1], variants[2])
             self.assertEqual(estimates['e1_col_envelope_pct'], [0, 0])
+
+    def test_unseen_column_plan(self):
+        native = Regime(24576, 512, 8192, 'f16', '128x256x32', mapping=1, shift=2)
+        self.assertNotIn(native.problem, {row.regime.problem for row in self.rows})
+        prices, proposal = rdna_prices(native, 94)
+        self.assertEqual(proposal, 'cap')
+        self.assertAlmostEqual(100 * math.expm1(prices[proposal]), -1.13636363636)
+        self.assertAlmostEqual(100 * math.expm1(prices['column']), 3.73376623377)
+        self.assertEqual(cyclic_lag([0, 31, 1], 32), 2)
+        self.assertEqual(set(issue(native, 'cap')), set(issue(native, 'transpose')))
+        with self.assertRaises(ValueError):
+            rdna_prices(native, 94, requirement='both')
+        for bad in (replace(native, cols=513), replace(native, gsu=2), replace(native, arch='gfx950')):
+            with self.assertRaises(ValueError):
+                rdna_prices(bad, None)
+
+    def test_external_paths(self):
+        graph = manifest()
+        edges = {edge['id']: edge for edge in EDGES + graph['edges']}
+        self.assertTrue(set(graph['edge_ids']) <= edges.keys())
+        for path in graph['paths']:
+            active = [edges[key] for key in path['edge_ids']]
+            reached = {'Latency'}
+            while more := {edge['source'] for edge in active if edge['target'] in reached} - reached:
+                reached.update(more)
+            self.assertEqual(set(path['node_ids']), reached, path['option'])
+            self.assertTrue({'CU', 'Extent', 'Dtype', 'DepthU', 'K', 'GlobalSplitU'} <= reached)
 
     def test_cap_input_contract(self):
         case = dict(name='pinned', solution_index='9468')
