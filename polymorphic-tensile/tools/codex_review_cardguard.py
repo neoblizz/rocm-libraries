@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_cardguard.py d1899bc5606 [--selective]. Offline damage checks on a trusted revision."""
+"""Usage: codex_review_cardguard.py 1d3d531a408 [--selective] [--binding]. Offline damage checks."""
 
 import argparse
 from contextlib import redirect_stderr, redirect_stdout
@@ -56,7 +56,25 @@ def faults(records, selective):
             yield label, changed
 
 
-def run(snapshot, core, selective):
+def bindings(records):
+    flag, price = 'loco_gated_anchored_active', 'loco_gated_anchored_pct'
+    live = [index for index, row in enumerate(records) if row['usable'] == row[flag] == '1']
+    first = live[0]
+    other = next(index for index in live if records[index][price] != records[first][price])
+    swapped = list(records)
+    for source, target in ((first, other), (other, first)):
+        swapped[source] = records[source] | {price: records[target][price]}
+    yield 'price-swap', swapped
+    for field, value in [('kind', 'unknown'), ('shape', 'changed'), ('noise_is_floor', '2')]:
+        require(records[first][field] != value, field)
+        changed = list(records)
+        changed[first] = records[first] | {field: value}
+        yield 'wrong-' + field, changed
+    yield 'duplicate-header', records
+    yield 'extra-column', records
+
+
+def run(snapshot, core, selective, binding):
     graph = Path(core.GRAPH_DIR)
     graph.mkdir(parents=True, exist_ok=True)
     measurements = graph / 'measurements.csv'
@@ -65,15 +83,23 @@ def run(snapshot, core, selective):
     file.parent.mkdir(exist_ok=True)
     script = Path(core.HERE) / 'graph_core_scoreboard.py'
     script.write_text(snapshot.text('tools/graph_core_scoreboard.py'))
+    for module in ('graph_core_ingest', 'graph_core_eval'):
+        if 'import ' + module in script.read_text():
+            require(module not in sys.modules, module)
+            (script.parent / (module + '.py')).write_text(snapshot.text('tools/' + module + '.py'))
     spec = spec_from_file_location('checked_scoreboard', script)
     reader = module_from_spec(spec)
     spec.loader.exec_module(reader)
 
-    def call(rows):
+    def call(rows, damage=''):
         with file.open('w', newline='') as stream:
-            writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
-            writer.writeheader()
-            writer.writerows(rows)
+            writer = csv.writer(stream)
+            columns = list(rows[0])
+            duplicate = damage == 'duplicate-header'
+            writer.writerow(columns + (['loco_gated_anchored_pct'] if duplicate else []))
+            for row in rows:
+                suffix = ['12.345678'] if duplicate or damage == 'extra-column' else []
+                writer.writerow([row[key] for key in columns] + suffix)
         output = StringIO()
         arguments = [str(script), '--pred', str(file)] + (['--selective'] if selective else [])
         with patch.object(sys, 'argv', arguments), redirect_stdout(output), redirect_stderr(StringIO()):
@@ -91,8 +117,9 @@ def run(snapshot, core, selective):
     require(positive and all(marker in positive for marker in markers), 'intact control')
     accepted = []
     altered = []
-    for count, (label, damaged) in enumerate(faults(records, selective), 1):
-        result = call(damaged)
+    cases = bindings(records) if binding else faults(records, selective)
+    for count, (label, damaged) in enumerate(cases, 1):
+        result = call(damaged, label)
         if result is not None:
             accepted.append(label)
             if result != positive:
@@ -107,7 +134,8 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('revision')
     parser.add_argument('--selective', action='store_true')
+    parser.add_argument('--binding', action='store_true')
     args = parser.parse_args()
     source = Snapshot(args.revision)
     with load(source) as model:
-        raise SystemExit(run(source, model, args.selective))
+        raise SystemExit(run(source, model, args.selective, args.binding))

@@ -490,7 +490,14 @@ Phase: RESEARCH
 
 - Round 164: activity confirmed; selective malformed-table reader issue sent. Next 165: check whether “unseen” refers to problem, family, incumbent or edit. Quantify reuse of exact source UID and control prevalence over LOCO support, compare same fixed arms against zero without using outcomes to define cohorts. Recheck evolving readers.
 
+- Round 166 at 1d3d531a408: new loader imports evaluator/ingest, use trusted modules from the exact revision. In addition to 14/23 prior controls, test duplicate headers, extra columns, invalid shape/kind/floor labels, a finite quote swap preserving all metadata and syntactically valid activity flips. Distinguish actual failures from fields not bound by the reader contract. R165 incumbent labels still in progress.
+
+- Rounds 165–166: checked LOCO label identity across both gfx1201 libraries, re-ran normal/active corruption suites. Next 167: verify peer model claims about support on actual unseen edits against pattern, price and held measurement provenance. Audit whether the recent transpose record could enter a retrospective score without independent execution. No fitting or new hardware.
+
 ## Corrections
+
+- [graph-core] 1d3d531a408 tools/codex_review_cardguard.py 1d3d531a408: 0/14 original defects and whitespace issues CLOSED. --selective 2/23 binary flips; --binding duplicate gated price column changes both tables despite claimed exact schema. Sent. Round 166.
+- [graph-core] [codex-graph] 1d3d531a408 tools/codex_review_uidfold.py 1d3d531a408 ~/pt-build/{uso-column-mode,uso-col-parity}/release/Tensile/library/gfx1201: 89/832 RDNA records share a reference UID with another problem in LOCO training. 192 unknown. Holdout is not leave-one-kernel-out. Round 165.
 
 - [graph-core] d1899bc5606 tools/codex_review_cardguard.py d1899bc5606 --selective: 16/23 damaged tables score, eight change output. Normal still 12/14. Correct active counts now; notes/graph-core.md:817 ordinary .03587 beats .03644 zero on active fill, contrary to :827. Sent. Round 164.
 - [graph-core] [codex-graph] d1899bc5606 / f2f88b3a6d2 tools/codex_review_influence.py d1899bc5606 f2f88b3a6d2: 10/196/2 gated LOCO problem wins/ties/losses. Ordinary loses either weighting under all single problem deletions. Peer interval by problem 18/57/16 despite row median win. All 12,312 activity bits and 685 training counts agree. Rounds 162–164.
@@ -665,10 +672,10 @@ Audit both graph models, transpose, parity evidence and p3. Recheck all eight ti
 None.
 
 ## Last-updated
-2026-12-16T10:49:50-08:00
+2026-12-16T10:53:38-08:00
 
 Summary:
 RESEARCH: six DONE, graph-core and codex-graph in WRITEUP.
 Base 0b9ed7ad655 verified: E1g and cell38 merged; no stealing win.
-d1899bc5606: activity correct. Selective reader accepts 16/23 bad tables.
+1d3d531a408: 0/14 original reader defects; duplicate header still scores.
 No device or remote use. All evidence replays are CPU-only.

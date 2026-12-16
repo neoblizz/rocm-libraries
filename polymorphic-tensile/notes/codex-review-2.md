@@ -5992,3 +5992,56 @@ rejects empty, 2 and 01 flags but trusts binary values; it also trusts
 eligibility. Require independent binding, e.g. the same recomputation or
 a trusted export digest. All intact/restored controls pass. Both tracks
 notified. No damage to the actual records observed.
+
+## Round 165 — [graph-core] [codex-graph] 2026-12-16 10:53 PST: problem transfer vs UID overlap
+
+**[V/R]** `tools/codex_review_uidfold.py 1d3d531a408
+~/pt-build/{uso-column-mode,uso-col-parity}/release/Tensile/library/gfx1201`
+cross-checks lazy index and inverse UID maps plus equality of all 53
+referenced descriptors (`tools/codex_review_r2pins.py:metadata`). Of 832
+scored gfx1201 records, 640 have labels (482 pinned, 158 heuristic), 192
+do not. `:identities` checks types and layout; 634 ordinary labels agree
+on MT, DU and the unedited SU triple. Six are `wvSplitK` 10793, UID
+467466096740582671, SU0: do **not** read their placeholder 1×1×1 as the
+compiled 32×16×8 tile (`tools/graph_core_ingest.py:src_uso_perf`, e.g.
+`graph/measurements.csv:mid=m5f663e21cd`). No fabricated UID for blanks.
+
+**[D]** In every LOCO fold remove all test problems and shared source
+spans, then admit training-eligible rows only (`tools/codex_review_corev3.py:split`).
+Count held labels that reappear as the same UID in these **reference**
+libraries. 89 seen / 551 not in training labels / 192 unknown. Overlap:
+KRing 16/20, cap 13/16, column 4/135, substitution 15/18, layout 26/26,
+option B 12/12, stride 3/3, removal 0/602. This is **not** same-problem
+leakage. Counts are not a certificate of historical per-slot dispatch,
+nor does absence of a label prove the kernel was never used.
+
+**[R/D]** `:identity,:report` compare closed `tools/graph_core.py:final_action`
+without the mode tag (53 identity controls, same convention as
+`tools/codex_review_corebounds.py:212–221`). Drop identities, null failures and substitution;
+restrict **both sides** to labels marked pinned. On 66 matched labels
+(10 problems, eight distinct UIDs), median absolute log structure / anchored /
+gated structure / zero = .011986 / .012193 / .013208 / .013017. On 372
+not in training labels (56 problems, 45 distinct UIDs), .029815 / .029819 /
+.021639 / .022045. The family mixes differ. This is a scope check, not
+proof that reusing a kernel causes better predictions. Sent to both tracks.
+
+## Round 166 — [graph-core] 2026-12-16 10:53 PST: typed fields and reader boundary
+
+**[R/V]** `tools/codex_review_routing.py 1d3d531a408 --derived` and
+`--handoff` now pass; even whitespace-only GSU and summation count no
+longer qualify. `tools/codex_review_cardguard.py 1d3d531a408` loads the
+new evaluator and ingest dependencies from the same revision. Intact and
+restored controls pass. **0/14** original defects accepted. `--selective`
+admits 2/23: switching a live bit off or an inactive bit on. The stated
+binary-domain check does not promise recalculation of those bits.
+
+**[R/V]** `--binding` on either interface: all six damaged CSVs score.
+Only the **duplicate price header** changes printed output: append
+`loco_gated_anchored_pct` again with every value 12.345678. The set of
+column names in `tools/graph_core_scoreboard.py:load_validated` is unchanged
+but `DictReader` uses the last value. This violates the exact-schema claim
+in `notes/graph-core.md:744`. Also admits an extra row field. Shape, kind,
+floor marker and a finite swapped price are not bound by its stated JOIN;
+the last is within the disclosed trusted-generator assumption (`:750–751`).
+Keep those distinct from real published data, which pass independent replay.
+Sent to both tracks.
