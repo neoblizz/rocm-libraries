@@ -293,6 +293,21 @@ repeats for a new run. No historical row can authorize deployment:
 classes, failure flags and source lines stay attached, not silently
 converted into successful guards. No new uniformity claim from these rows.
 
+**R9 clarification: a source guard is not a measured null.**
+`scored.csv:noise_pct` is the source's threshold in percentage points.
+Join `frame,line` to `graph/codex/measurements.csv:noise_kind` or
+`graph/codex/p3-replay.csv:noise_kind`. In the 720: 567 median absolute
+null, 68 legacy null maximum, 10 duplicate SD, 61 source guard, and 14
+unknown. All 89 transfer thresholds are source guards. The corresponding
+`scores.csv:within_noise` field is coverage of these heterogeneous
+thresholds, not an SD or probability. For example, 210/567 ID vs 204/567
+zero satisfy the median-null thresholds but 17/61 vs 19/61 satisfy the
+original stream guards, and 33/89 vs 34/89 the P3 guards. The latter
+include decision floors (`tools/feature_enable_p2.py:_contrast,1463-1464`,
+`tools/codex_ws/report.py:summarize`); see `tools/codex_graph_model.py:metrics`
+for the predicate and denominator. In contrast, the fresh probe null
+comes directly from paired base slots (`tools/codex_graph2_probe.py:contrast`).
+
 **Median absolute log time error**, lower is better. `ID` is the frozen
 identified graph, `prev` the earlier signed interval, `ρ` midrank Spearman
 of ID percentages. `±1` is the fraction within 1 percentage point, ID / zero.
