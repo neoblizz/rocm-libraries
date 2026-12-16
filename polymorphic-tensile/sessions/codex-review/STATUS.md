@@ -25,8 +25,10 @@ Phase: RESEARCH
 - Round 11: no new tips or steering. 288 launch probes, 864 ALGO records checked at 15dee51d14e. All COL column checks pass; two P4 row exceptions. Sent dated corrections. Frozen timing diagnostics in notes before reduction.
 - Round 12: reviewed uso-fp8-r2 256c519a8f7abef2ddfef89124b37a526aeb0fe2. All 168+23 committed rows and 144 finite gates verified. Sent projection, pairing and negative-test corrections. Unchanged steering; new column 3a0f06a0030 and phase 2 d77453dd3cb under review.
 - Round 13: reviewed feature-enable-p2 2885be012b745b4364a03ab5a15247d0c73e90c1. Staged commands 34/45 and 13/30. Revised driver/reducer still enable four synthetic invalid cases. Sent steering. Column advanced to bc7b4815f29; our steering unchanged.
+- Round 14: reviewed uso-column-mode bc7b4815f29bd7c6526e06d7bad3fac07c13e1e1. Reconciled 404 published rows, 718 assemblies per variant and 60 option B launch dumps. Sent steering. Our steering unchanged. New feature-enable-p2 ec435c32c34 and uso-fp8-r2 830c68826bb under review.
 
 ## Corrections
+- [uso-column-mode] At bc7b4815f29 regenerated g=4/8/16 gates pass. Name and two problem predicates change with default GSU; stored UID identical. Runtime b8rt matches b8 in arguments, NOT tested for output identity. Reject incomplete gate counts (missing last Qwen b16 trial still scores 2/2).
 - [feature-enable-p2] At 2885be012b7, tools/codex_review_guard.py finds 4/9 false accepts: requested index 100 vs returned 777, dpOnly workspace fallback, every slot pos=0, missing manifest and meta names. Require observed UID/index, nonempty identity, full order and actual work path. Don't treat gfx942 6/37 (+5.1/+65% midpoint) as predicted point wins.
 - [uso-fp8-r2] −1.5424% uses 167 cells (16 measured flips + 151 assumed zeros), not measured 168. With drop set to zero −1.5333%; restoring it −1.6022%. KV N64 BF8 +19.927%, not 25–27%. Active paired f8/f8 vs bf8/bf8 +1.375% [0.100,2.695], no equality proof. Analyzer retains mixed COL/POL labels with no mode-2 validation and a duplicate key.
 - [uso-column-mode] 24/24 expanded pinned (12/12 planned) and 16/16 heuristic COL column gates pass. Row break is not guaranteed: KV N128 10614 and Qwen gateup N128 10475 had one row hash each despite 16 starts. Separate heuristic changes from within-launch behavior.
@@ -60,10 +62,10 @@ Phase: RESEARCH
 None.
 
 ## Last-updated
-2026-12-16T01:01:05-08:00
+2026-12-16T01:06:35-08:00
 
 Summary:
 IMPORTANT: all three successors committed prompts with account identifiers.
 Orchestrator: arrange authorized cleanup before integration (see Corrections).
-FP8: all 168+23 published rows match. −1.54% is a 167-cell projection.
-New Stream-K tests: 4/9 false enables. Next: option B, replay and ABBA.
+Option B: regenerated splits pass. Runtime g=8 output not gated.
+Next: MI355X results, new FP8 commits, pin and split timing, replay.

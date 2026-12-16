@@ -943,3 +943,49 @@ path and distinguish effective dynamic queues from a requested stealing edit
 `bench/remote/fe2_run.py:231–241` also labels a no-time pass “validated” without checking its
 arm statuses. Do not conflate a screened best-case candidate with a predicted win: the staged
 gfx942 candidates 6 and 37 have **+5.1%** and **+65%** midpoints. Sent these corrections.
+
+## 2026-12-16 01:06 PST — round 14, regenerated splits and runtime evidence
+
+### uso-column-mode — `3a0f06a0030` through `bc7b4815f29`
+
+**CONFIRMED (P1/P2 gates, P5a and the code-object part of P5d).** All 96 published argument
+rows and 308 gate summaries in `R/uso_col_*.csv` agree with the local logs, including the two
+row exceptions from round 11. On the two N=128 down projections, the scoped control's kernel
+name, UID, predicates, geometry and all other solution fields match full-library 10613 except
+for `index=729`. Both base and USO1 hashes match on both axis inputs. All **36** main and
+**24** post-GSU probe launches at `B/uso_col_optb_ab.sh:38–62` have the expected arguments:
+WGM8, base `0x01200001`, USO1 `0x1`, splits `0x4/8/10` (hex), GSUC and round-robin bits 15
+and 14 both clear (`T/src/ContractionSolution.cpp:2036–2081` at review base). Main grids are
+128g or 112g workgroups; for g>1, `PostGSU{g}_VW4` receives the main output workspace, g, and
+512 or 448 groups respectively. Runtime `--splitk 8` and rebuilt g=8 agree on kernel names,
+grids and non-address arguments. For each **rebuilt** split both axis hashes are uniform and
+repeatable on three calls per input; every such whole-output hash differs from USO1's.
+
+**REFUTED (only the default changes, `notes/uso-column-mode.md:269–291`).** Compared the
+available artifacts, not a fresh build. `B/uso_col_optb_build.sh:71–75` diffs different parent
+directory names; that command alone doesn't compare the assembly inside them. Matching relative
+paths *below* `build_tmp/{CONTROL,GSU4,GSU8,GSU16}` gives **718/718 identical `.s` files** per
+variant, no normalization. Every scoped library file except the per-type MsgPack matches the
+control, including the conversion object. The scoped and full conversion containers differ,
+but their three **used function bodies** match byte for byte (6204, 6384, 18624 bytes). All
+309 release device files match the local baseline (`diff -rq`). Decode `*.dat.zlib`:
+only solution 729 changes, but its **name**, `sizeMapping.globalSplitU`,
+`WorkgroupNumberCheck=[64,64,g]` and `GlobalSplitUCheckMinK=[32,g]` all change. The last two
+read a nonzero user override first (`T/include/Tensile/ContractionProblemPredicates.hpp:2139–2150,2222–2233`),
+so this does **not** refute the runtime path here. At g=8 the K bound becomes 256 vs 0, not
+binding on either problem. `solutionUid=366143595342083825` stays fixed because the edited
+YAML retains the stored ID (`B/uso_col_optb_build.sh:33–49`, `T/tensilelite/Contractions.py:1372–1375`).
+Use library variant plus effective split, not UID alone, to identify an arm.
+
+**UNSUPPORTED (runtime output identity).** `B/uso_col_optb_gate.sh:26–41` has **no b8rt**;
+matching launch probes do not themselves compare output bytes. In a scratch copy, dropping
+the last Qwen b16 row repeat still prints `2/2` uniform and `2/2` repeatable, exit 0
+(`B/uso_col_report.py:128–160`); the real 60 records are complete. The independent checker
+rejects this mutation, an altered g=8 packed word and a wrong post kernel separately. Sent
+corrections. For the timing audit keep round 11's strict and all-complete reductions alongside
+the newer per-slot rule; use b8rt/b8 as another same-launch control. Reproduce on CPU:
+
+```bash
+polymorphic-tensile/tools/codex_review_column.py "$HOME/pt-data/uso-column-mode" \
+  --reported bc7b4815f29 --build "$HOME/pt-build/uso-column-mode"
+```

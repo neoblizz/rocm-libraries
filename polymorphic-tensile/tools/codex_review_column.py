@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_column.py ~/pt-data/uso-column-mode
+"""Usage: codex_review_column.py ~/pt-data/uso-column-mode [--reported REV] [--build DIR]
 
 Match the raw launch/gate frames against the full graph-delta design, not
 the set of successfully parsed rows. Column tests do not imply row safety.
@@ -7,10 +7,14 @@ the set of successfully parsed rows. Column tests do not imply row safety.
 
 import argparse
 from collections import Counter
+from copy import deepcopy
 import csv
+import filecmp
 from itertools import product
 from pathlib import Path
 import re
+import subprocess
+import zlib
 
 from codex_review_evidence import GRAPH, RESULTS, groups, table
 from codex_review_fp8 import SHAPES, require
@@ -19,6 +23,9 @@ from codex_review_fp8 import SHAPES, require
 SHAPES_COL = {**SHAPES, 'llama3-70b-gateup': (28672, 8192)}
 MODES = {'base': '0', 'col': '2', 'map0': '0', 'uso1': '1'}
 KEY = 'shape', 'tokens', 'solution_index'
+SPLITS = {'base': 1, 'uso1': 1, 'b4': 4, 'b8': 8, 'b16': 16, 'b8rt': 8}
+OPT_B = {(name, '128', '729') for name in ('llama3-8b-down', 'qwen2.5-7b-down')}
+POST = 'Cijk_SH_BiasS_HAS_ScaleAB_ScaleCD_ScaleAlphaVec_PostGSU{}_VW4'
 
 
 def design(pinned, expanded=False):
@@ -34,7 +41,29 @@ def read(path):
         return list(csv.DictReader(stream))
 
 
-def arguments(root, label, arms):
+def compare_summary(revision, label, entries, gate):
+    kind = f'gate_{label}_summary' if gate else f'args_{label}'
+    if label == 'optb':
+        kind = 'optb_gate_summary'
+    expected = []
+    for row in entries:
+        record = {key: row[key] for key in KEY + ('arm',)}
+        record['kernel_mt'], = re.findall(r'_(MT\d+x\d+x\d+)_', row['kernel'])
+        if gate:
+            record.update({key: row[key] for key in ('clause', 'algo', 'of', 'first_diff', 'hash', 'col0')})
+            record.update(reps='3', uniform_all_reps=str(int(row['distinct'] == '1')),
+                          max_distinct=row['distinct'], run_to_run_identical='1')
+        else:
+            record.update({key: row[key] for key in ('N_out', 'K', 'internalArg0', 'StaggerU',
+                                                      'strideShift', 'StaggerUMapping')})
+        expected.append(record)
+    actual = table(revision, RESULTS + f'uso_col_{kind}_gfx1201.csv')
+    fields = KEY + (('arm', 'clause') if gate else ('arm',))
+    require(groups(actual, *fields) == groups(expected, *fields), kind)
+    print(kind, 'reconciled', len(actual))
+
+
+def arguments(root, label, arms, revision):
     base = root / f'uso_col_args_{label}'
     rows = read(base.with_suffix('.csv'))
     raw = base.with_suffix('.raw.log').read_text().split('=== ')
@@ -64,18 +93,23 @@ def arguments(root, label, arms):
         require(sections[key, 'uso1'] == 1, key)
         require(all(sections[key, arm] == (shipped & 0x1fffffff) for arm in arms & {'col', 'map0'}), key)
     require(set(kernels) == design(label == 'pin'), label)
+    if revision:
+        compare_summary(revision, label, rows, False)
     print(label, 'launches', len(rows) * 3, Counter((row['arm'], row['internalArg0']) for row in rows))
     return kernels
 
 
-def gate_log(root, key, arm, clause, rows):
+def gate_log(root, key, arm, clause, rows, option_b=False):
     shape, tokens, pin = key
     height, depth = map(str, SHAPES_COL[shape])
     path = root / 'gate_logs' / f'{shape}_t{tokens}_s{pin}_{arm}_{clause}.log'
+    if option_b:
+        path = root / 'optb_gate_logs' / f'{shape}_{arm}_{clause}.log'
+    mode = str(int(arm != 'base')) if option_b else MODES[arm]
     lines = path.read_text().splitlines()
     require(len(lines) == 4 and len(rows) == 3, path.name)
     for number, (row, line) in enumerate(zip(rows, lines[:3]), 1):
-        require((row['N_out'], row['K'], row['uso'], row['rep']) == (height, depth, MODES[arm], str(number)), path.name)
+        require((row['N_out'], row['K'], row['uso'], row['rep']) == (height, depth, mode, str(number)), path.name)
         require(pin == '-1' or row['algo'] == pin, path.name)
         require(row['of'] == (tokens if clause == 'col' else height), path.name)
         expected = 'ALGO {algo} {distinct} of {of} first_diff={first_diff} hash={hash} col0={col0} name={kernel}'
@@ -85,16 +119,16 @@ def gate_log(root, key, arm, clause, rows):
                 path.name)
     require(len(set(lines[:3])) == 1, path.name)
     passed = int(rows[0]['distinct'] == '1')
-    expected = (f'SUMMARY mode={clause} dtype=f16/f16/f16 layout=TN uso={MODES[arm]} fill=narrow '
+    expected = (f'SUMMARY mode={clause} dtype=f16/f16/f16 layout=TN uso={mode} fill=narrow '
                 f'M={height} K={depth} N={tokens} ran=1 uniform={passed} nonuniform={1 - passed} refused=0')
     require(lines[-1] == expected, path.name)
     return rows[0]
 
 
-def gates(root, label):
+def gates(root, label, revision=None):
     pinned = label == 'pin'
     arms = set(MODES) if pinned else set(MODES) - {'map0'}
-    kernels = arguments(root, label, arms)
+    kernels = arguments(root, label, arms, revision)
     rows = read(root / f'uso_col_gate_{label}.csv')
     frames = groups(rows, *KEY)
     require(set(frames) == design(pinned, expanded=True), label)
@@ -124,11 +158,136 @@ def gates(root, label):
     print(label, 'frames, raw rows, unique indices', len(frames), len(rows), len({row['algo'] for row in rows}))
     print('uniform', sorted(totals.items()), 'mode 2 row passes', exceptions)
     print('same index, same column 0 at N 128 and 512', dict(token_check))
+    if revision:
+        compare_summary(revision, label, [row for row in rows if row['rep'] == '1'], True)
+
+
+def post_bodies(library):
+    binary, = library.glob('Kernels.*.hsaco')
+    info = subprocess.check_output(['readelf', '-SWs', binary], text=True)
+    section, address, offset = re.search(r'\[\s*(\d+)\] \.text +PROGBITS +([\da-f]+) +([\da-f]+)', info).groups()
+    data = binary.read_bytes()
+    bodies = {}
+    for split in (4, 8, 16):
+        symbol = POST.format(split)
+        matches = re.findall(rf'([\da-f]+) +(\d+) FUNC +GLOBAL +PROTECTED +{section} {symbol}$', info, re.M)
+        (start, length), = set(matches)
+        first = int(start, 16) - int(address, 16) + int(offset, 16)
+        bodies[split] = data[first:first + int(length)]
+        require(0 < len(bodies[split]) == int(length), symbol)
+    return bodies
+
+
+def verify_build(build):
+    import msgpack
+
+    control = build / 'optb/control'
+    library = control / 'library/gfx1201'
+    full = build / 'release/Tensile/library/gfx1201'
+    metadata, = library.glob('*Alik_Bljk*dat.zlib')
+    main = metadata.name.replace('.dat.zlib', '.co')
+
+    def decode(folder):
+        return msgpack.unpackb(zlib.decompress((folder / metadata.name).read_bytes()), strict_map_key=False)
+
+    require(filecmp.cmp(library / main, full / main, shallow=False), main)
+    bodies = post_bodies(library)
+    require(bodies == post_bodies(full), 'post-GSU function bytes')
+    baseline = decode(library)
+    incumbent = baseline['solutions'][729]
+    require(incumbent['index'] == 729 and incumbent['sizeMapping']['globalSplitU'] == 1, 'scoped index')
+    require(dict(incumbent, index=10613) == decode(full)['solutions'][729], 'full index')
+    asm = control / 'build_tmp/CONTROL'
+    sources = {path.relative_to(asm) for path in asm.rglob('*.s')}
+    require(len(sources) == 718, 'control assembly count')
+    for split in (4, 8, 16):
+        scoped = build / f'optb/gsu{split}'
+        edited = scoped / 'library/gfx1201'
+        other = scoped / f'build_tmp/GSU{split}'
+        require({path.relative_to(other) for path in other.rglob('*.s')} == sources, split)
+        require(all(filecmp.cmp(asm / name, other / name, shallow=False) for name in sources), split)
+        require({path.name for path in library.iterdir()} == {path.name for path in edited.iterdir()}, split)
+        differences = [path for path in library.iterdir() if not filecmp.cmp(path, edited / path.name, shallow=False)]
+        require(differences == [metadata], split)
+        expected = deepcopy(baseline)
+        solution = expected['solutions'][729]
+        solution['sizeMapping']['globalSplitU'] = split
+        solution['name'] = solution['name'].replace('_GSU1_', f'_GSU{split}_')
+        for predicate in solution['problemPredicate']['value']:
+            if predicate['type'] in ('GlobalSplitUCheckMinK', 'WorkgroupNumberCheck'):
+                predicate['value'][-1] = split
+        require(decode(edited) == expected, ('unexpected metadata change', split))
+    print('scoped vs control: identical assembly', len(sources), 'per build, UID', incumbent['solutionUid'],
+          'post bodies vs full', {split: len(body) for split, body in bodies.items()})
+    return incumbent['kernelName']
+
+
+def option_b(root, revision, kernel):
+    sections = (root / 'uso_col_optb_ab.args.log').read_text().split('=== ')[1:]
+    wanted = {(key[0], arm) for key in OPT_B for arm in SPLITS}
+    launches = {}
+    for section in sections:
+        header, log = section.split('\n', 1)
+        shape, arm, suffix = header.split()
+        require(suffix == '===' and (shape, arm) in wanted, header)
+        wanted.remove((shape, arm))
+        height, depth = SHAPES_COL[shape]
+        split = SPLITS[arm]
+        variant = f'gsu{split}' if split != 1 and arm != 'b8rt' else 'control'
+        require(re.findall(r'^loaded code object .*/optb/(\w+)/', log, re.M) == [variant] * 2, header)
+        names = [kernel] + ([POST.format(split)] if split > 1 else [])
+        require(re.findall(r'^Kernel (\S+)', log, re.M) == names * 3, header)
+        groups_main = height // 64 * 2 * split
+        grids = [(128, groups_main)] + ([(256, height // 8)] if split > 1 else [])
+        dims = re.findall(r'^ l\((\d+), 1, 1\) x g\((\d+), 1, 1\)', log, re.M)
+        require([(int(local), int(grid)) for local, grid in dims] == grids * 3, header)
+        packed = 0x01200001 if arm == 'base' else split
+        parts = log.split('\nKernel ')[1:]
+        frames = []
+        for position, part in enumerate(parts):
+            post = position % len(names) == 1
+            required = {'size_0': height, 'size_1': 128, 'size_2': 1, 'alpha': 0x3f800000, 'beta': 0}
+            if post:
+                required['gsu'] = split
+            else:
+                required.update(internalArgs=packed, internalArgs1=0x08010008, numWorkGroups=groups_main, size_3=depth)
+            fields = re.findall(r'^\[\d+\.\.\d+\] (\w+): ([0-9a-f ]+) \(', part, re.M)
+            words = {name: int.from_bytes(bytes.fromhex(raw), 'little') for name, raw in fields}
+            require(len(words) == len(fields) and required.items() <= words.items(), header)
+            if post:
+                require(words['WS'] == frames[-1]['ws_c'] == frames[-1]['ws_d'] != 0, header)
+            frames.append(words)
+        launches[shape, arm] = [{name: val for name, val in frame.items()
+                                 if name not in {'a', 'b', 'ws_d', 'ws_c', 'C', 'D', 'WS'}} for frame in frames]
+    require(not wanted, wanted)
+    rows = read(root / 'uso_col_optb_gate.csv')
+    by_key = groups(rows, *KEY, 'arm', 'clause')
+    require(set(by_key) == {key + (arm, axis) for key in OPT_B for arm in SPLITS if arm != 'b8rt'
+                            for axis in ('col', 'row')}, 'option B gate design')
+    full = groups(read(root / 'uso_col_gate_heur.csv'), *KEY, 'arm', 'clause')
+    passed = Counter()
+    for key, frame in by_key.items():
+        shape, tokens, pin, arm, axis = key
+        row = gate_log(root, (shape, tokens, pin), arm, axis, frame, option_b=True)
+        require(row['kernel'] == kernel and launches[shape, 'b8'] == launches[shape, 'b8rt'], key)
+        if arm in ('base', 'uso1'):
+            match = full[shape, tokens, '-1', arm, axis][0]
+            require(match['algo'] == '10613' and match['hash'] == row['hash'] and match['kernel'] == kernel, key)
+        else:
+            require(row['hash'] != by_key[shape, tokens, pin, 'uso1', axis][0]['hash'], key)
+        passed[arm, axis] += int(row['distinct'] == '1')
+    print('option B uniform', sorted(passed.items()))
+    if revision:
+        compare_summary(revision, 'optb', [frame[0] for frame in by_key.values()], True)
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('root', type=Path)
+    parser.add_argument('--reported', help='verify published argument and gate summaries at this revision')
+    parser.add_argument('--build', type=Path, help='also verify option B, given the column-mode build root')
     args = parser.parse_args()
     for cohort in ('pin', 'heur'):
-        gates(args.root, cohort)
+        gates(args.root, cohort, args.reported)
+    if args.build:
+        option_b(args.root, args.reported, verify_build(args.build))
