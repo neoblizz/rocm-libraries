@@ -616,3 +616,22 @@ R12 all-c bound +10.37037% is for the **projected** ratio. Allow the
 full identified clamp interval and its lower ratio endpoint is +2.42644%
 for interleaved, −.56853% for coalesced (both still miss roughly −33%
 in `graph/codex-2/split-bounds.csv:2–4`). Do not promote either path.
+
+## Round 17 — do not score an unmeasured recommendation
+
+[V] At `4c85216db80`, `tools/graph_mag_patterns.py:one,main` asks
+`tools/graph_core.py:pattern_lookup` for a **pattern** on the trigger
+cell. The latter expands `_variants` and returns the best representative.
+This is not a price of `compensation_mid`. `graph/eval/graph-mag-patterns.json:1926,1977`
+reports the same +7.03664% for `m1eaad7c229` and `m45cc72fc5c` (g4 and
+g8, observed −32.785% and +7.860%). `graph/patterns/graph-core-uso1-split.json:compensation`
+always has GSUC=0, including when the measured row used GSUC=1.
+`graph/patterns/graph-core-streamk-ws.json:trigger` also omits the
+measured queue grid and parts. And `main`'s `sg` includes the priced
+rows, not just the rank-only ones.
+
+[H] `graph/edits/codex-review-3-catalog.json` predeclares an exact
+action check. Replay the two archived edits, holding each stated
+constant vector fixed. Separate the structural proposal, handoff guard
+and bitwise evidence. This is a diagnostic on existing observations,
+not a new forecast competition or a way to pick an alternative kernel.

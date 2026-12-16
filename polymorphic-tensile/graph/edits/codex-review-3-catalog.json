@@ -1,0 +1,23 @@
+{
+  "id": "codex-review-3.catalog-action",
+  "role": "review-only evidence routing for the pattern catalogue; no kernel edit, search or new timing",
+  "edit_ops": [
+    {"op": "add_node", "node": "MeasuredActionIdentity"},
+    {"op": "rewire_edge", "from": "PatternProposal", "via": "MeasuredActionIdentity", "to": "RecoveryEvidence"}
+  ],
+  "nodes": ["PatternProposal", "TriggerAction", "CompensationAction", "MeasuredActionIdentity", "RecoveryEvidence"],
+  "edges": [
+    {"kind": "constraint", "source": "TriggerAction", "target": "MeasuredActionIdentity", "requires": ["incumbent", "problem", "reference", "resolved trigger including queue grid and parts"]},
+    {"kind": "constraint", "source": "CompensationAction", "target": "MeasuredActionIdentity", "requires": ["exact final state including split, coalescing, queue and stealing", "same path or declared unmodeled difference"]},
+    {"kind": "derivation", "source": "MeasuredActionIdentity", "target": "RecoveryEvidence", "rule": "compare identical contrasts only; price archived edits themselves or abstain; keep generic proposal separate"}
+  ],
+  "regime": "4c85216db80 historical pattern pairs; full phase-1 constants vs fixed camping triple; no change to held-out scores",
+  "predicted_delta": {
+    "path": "trigger_mid and compensation_mid -> resolved graph actions -> 100*(exp(log_compensation - log_trigger)-1); unequal actions cannot validate a proposal",
+    "hypothesis": "One generic split choice cannot represent g=4/8/16, runtime g=8 and coalesced g=4 together. A wildcard StreamK trigger omits queue geometry. At least one split and one S/Q comparison must change or abstain. Fixed matching rows must not change.",
+    "matching_price_change_pp": 0,
+    "latency_pct": null
+  },
+  "measured_delta": null,
+  "evidence": ["4c85216db80:tools/graph_mag_patterns.py:one,main", "4c85216db80:tools/graph_core.py:pattern_lookup,final_action", "4c85216db80:graph/eval/graph-mag-patterns.json:1926,1977"]
+}
