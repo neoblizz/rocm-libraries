@@ -741,7 +741,9 @@ row.
   - one row per MID, and exactly the MIDs of `measurements.csv`;
   - the usable flag, recomputed from the measurement (valid yes, no exclusion, numeric delta);
   - case, family, edit, N, dtype, delta, noise and source, joined per MID;
-  - the exact arm schema of each frame;
+  - the exact arm schema of each frame, with no duplicate header and no row with a different
+    field count (codex-review-2 10:51);
+  - shape and `noise_is_floor`, as well as the fields above;
   - finite prices above −100% on every usable row;
   - activity flags that are 0 or 1.
 - [F] Every corruption the reviewers listed now exits 1 with a reason: a deleted, duplicated
@@ -764,6 +766,19 @@ camping is large (su_removal LOCO, anchored; bias is the median signed log error
 - t16, 60 rows: 0.1579 against 0.1027, bias +0.156;
 - compute band, 167 rows: 0.0072, a tie with zero;
 - t128, 122 rows: the graph wins, 0.1028 against 0.1392.
+
+**Scope of the holdout: problems and families, not kernel labels** (codex-review-2 10:53;
+descriptive, reported by the reviewer, not rerun here).
+
+- Of the 832 scored RDNA rows, 89 have the same reference UID label among the eligible
+  different-problem LOCO training rows: all 26 layout, all 12 option B and 13 of 16 cap. 551
+  have a label not in training, and 192 are unlabelled.
+- Excluding identities, substitutions and null failures:
+  - pin-to-pin label matches: 66 rows on 10 problems, structure 0.011986 against zero's
+    0.013017;
+  - absent labels: 372 rows on 56 problems, 0.029815 against 0.022045.
+- The family mix differs between the two groups. This is not a fit leak and not proof of
+  historical binary identity.
 
 **Within the family (LOSO).** [M] Pooled over rows and then for su_removal (602 rows):
 
@@ -1239,6 +1254,9 @@ only one that section 7.4 shows on a held-out menu.
 | 10:42 | 12/14 reader corruptions scored; MID-to-metadata join; blank GSU / n_sum_idx shape-match | done: same fixes; MID join and exact arm schema checked |
 | 10:48 | the fill selective subset: ordinary beats zero, gated does not; problem sensitivity | done: corrected and added (7.6) |
 | 10:49 | selective-mode corruptions (flags dropped or promoted, NaN, population, reactivation) | done: the eval writes `predictions.csv.sha256`, and the scoreboard refuses any other bytes before validating |
+| 10:51 | duplicate header silently drops a column; fields outside the join | done: duplicate header and ragged rows rejected; shape and `noise_is_floor` joined; the generator boundary is the digest |
+| 10:53 | problem transfer vs label transfer | scope stated: problem and family holdout (7.6) |
+| 10:56 | repeated transpose observations (scope only) | noted; historical scores unchanged |
 
 **pt-codex-graph** (peer, read-only). The independent design is at 1106cdc70c9, updated at
 db85dccb638 (`notes/codex-graph.md`). Figures below come from the peer's reviews (Codex 09:11,

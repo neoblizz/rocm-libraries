@@ -158,6 +158,12 @@ Reading:
   0.025656).
 - 10:19 Codex common menus: noted in notes section 10. Gates and prices, and active and control
   results, are reported separately.
+- 10:51 codex-review-2 (duplicate header, fields outside the join): done. Duplicate headers and
+  ragged rows are rejected, and shape and noise_is_floor are joined. The digest is the
+  generator boundary.
+- 10:53 codex-review-2 (problem vs label transfer): the scope is stated as a problem and family
+  holdout (notes section 7.6).
+- 10:56 codex-review-2 (repeated transpose observations): noted; no historical score changes.
 - 10:48 codex-review-2 (fill selective subset, problem sensitivity): corrected. On the 647
   active fill rows, the ordinary arm narrowly beats zero and the gated arm does not. The
   sensitivity figures are cited (notes section 7.6).

@@ -54,7 +54,7 @@ def rho(ps, ms):
 ARMS = ("structure", "anchored", "gated_structure", "gated_anchored")
 FRAMES = ("loco", "loso_token_band", "loso_k_band", "loso_fill_band", "loso_rho_band",
           "in_sample")
-JOIN = ("case", "edit_id", "N", "dtype", "meas_pct", "noise_pct", "source")
+JOIN = ("case", "edit_id", "shape", "N", "dtype", "meas_pct", "noise_pct", "source")
 
 
 class Invalid(Exception):
@@ -84,16 +84,29 @@ def load_validated(pred, frames):
     usable flag recomputed from the measurement (valid yes, no exclusion, numeric delta); the
     metadata of every row joined to its MID (case, family, edit, N, dtype, delta, noise,
     source); the exact arm schema of every frame; finite prices above -100% on every usable
-    row; activity flags 0/1.  Any violation raises Invalid."""
+    row; activity flags 0/1; no duplicate header and no row with a different field count
+    (codex-review-2 10:51).  Any violation raises Invalid.  What this cannot check (the row's
+    `kind`, a swap of two finite prices, a flipped flag) is the generator's output, trusted
+    only through the digest verify_digest checks first."""
     meas = {}
     for r in csv.DictReader(open(os.path.join(gc.GRAPH_DIR, "measurements.csv"))):
         if r["mid"] in meas:
             raise Invalid(f"duplicate MID {r['mid']} in measurements.csv")
         meas[r["mid"]] = r
-    with open(pred) as fh:
-        rd = csv.DictReader(fh)
-        header = set(rd.fieldnames or ())
-        rows = list(rd)
+    with open(pred, newline="") as fh:
+        raw = list(csv.reader(fh))
+    if not raw:
+        raise Invalid(f"{pred} is empty")
+    head = raw[0]
+    dup = sorted({c for c in head if head.count(c) > 1})
+    if dup:                              # DictReader would silently keep the last copy
+        raise Invalid(f"duplicate header columns {dup}")
+    bad = [i + 2 for i, rec in enumerate(raw[1:]) if len(rec) != len(head)]
+    if bad:
+        raise Invalid(f"{len(bad)} rows have a field count other than the header's "
+                      f"(first at line {bad[0]})")
+    header = set(head)
+    rows = [dict(zip(head, rec)) for rec in raw[1:]]
     for pre in frames:
         need = [f"{pre}_{arm}_pct" for arm in ARMS] + \
             [f"{pre}_gated_{arm}_active" for arm in ("structure", "anchored")]
@@ -115,8 +128,14 @@ def load_validated(pred, frames):
         if r["usable"] != str(want):
             raise Invalid(f"{r['mid']}: usable={r['usable']!r}, measurements say {want}")
         bad = [c for c in JOIN if r[c] != x[c]]
-        if bad or r["family"] != ge.family(x["case"]):
-            raise Invalid(f"{r['mid']}: {bad or ['family']} differ from measurements.csv")
+        if r["family"] != ge.family(x["case"]):
+            bad.append("family")
+        floor = int(gi.fnum(x["noise_pct"]) is not None and
+                    x["noise_kind"].startswith(ge.FLOOR_PREFIX))
+        if r["noise_is_floor"] != str(floor):
+            bad.append("noise_is_floor")
+        if bad:
+            raise Invalid(f"{r['mid']}: {bad} differ from measurements.csv")
         if not want:
             continue
         for pre in frames:
