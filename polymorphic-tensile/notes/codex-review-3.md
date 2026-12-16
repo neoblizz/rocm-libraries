@@ -29,7 +29,7 @@ general bitwise USO.
 | Does the new split rule generalize or recover the clamp? | R33–42, R46–48, R52 |
 | Are the Stream-K anchors, signs and magnitudes supported? | R43–45, R49–54 |
 | Which milestones are immutable? | R32, R47, R52, R56 |
-| What must a viewer preserve? | R50, R55 |
+| What must a viewer preserve? | R50, R55, R59 |
 | Which corrections are still needed? | Current `sessions/codex-review-3/STATUS.md:Next`; original counterexamples kept below |
 
 [V] All commands run from `polymorphic-tensile/` using Python 3.12,
@@ -1911,3 +1911,31 @@ same-action evidence from R57. Check whether a generic proposal inherits
 measured support for a different solution or action. The graph can return
 contextual evidence legitimately; the error would be to label it a
 validation of that proposal, not to display it as context.
+
+## Round 59 — contextual support is not a validation join
+
+[V] `9963a3679ea:tools/graph_core.py:_measured_support,pattern_lookup`
+explicitly returns same-problem MIDs (arch, M, N, K, batch) separately
+from ranking. [R] `tools/codex_review_vizcases.py 9963a3679ea --support`
+uses the 139 admissible pattern pairs of R57 as query seeds. Collapse
+duplicates of (pattern, trigger MID); for an incumbent-relative edit
+use the compensation MID instead. Pass actual trigger edits, canonical
+graph, phase-1 vector and no anchor. This is a display control, not a
+selection experiment or a claim about an unpublished implementation.
+
+- The 131 queries return 379 contextual links (counting occurrences).
+  Require nonblank matching solution labels, equal graph input cells and
+  equal trigger and compensation `final_action`. By first failure: 102
+  lack a label on at least one side, 112 have another label or input
+  cell, 24 a different final action; 141 pass this structural screen.
+- 22/131 have context but no such match. All four split triggers return
+  six links each to other actions; e.g. `mb9cf8a5a84` g=2 vs g=4/8/16
+  evidence. None of the four is proposable. The other 18 are unlabelled
+  column cases (e.g. `mfe30050953`). They include **17/88** queries
+  marked proposable. Even a structural match is not proof of the actual
+  UID, guard, noise gate or bitwise result. Keep the contextual label.
+
+[H] At `aae2185ad19`, `tools/graph_mag_split.py:split_set_bound`
+adds the primary-cell floor check and equal-problem summaries. Replay
+the 30 new entries from R36 repetitions, account for stored precision,
+check the six new summaries and re-run R58 controls on temporary copies.
