@@ -219,6 +219,47 @@ def kernel_cost(asm):
             "vgpr": meta("vgpr_count"), "lds": meta("group_segment_fixed_size")}
 
 
+
+def _kernel_name_tokens(sol):
+    ck = sol.get("CustomKernel") or {}
+    name = ck.get("name") if isinstance(ck, dict) else None
+    name = name or sol.get("KernelNameMin") or sol.get("SolutionNameMin") or ""
+    return [t for t in str(name).split("_") if t]
+
+
+def _kernel_args(sol):
+    ck = sol.get("CustomKernel") or {}
+    args = ck.get("args") if isinstance(ck, dict) else None
+    out = []
+    for a in (args or []):
+        if isinstance(a, dict):
+            out.append(str(a.get("semantic", a)))
+    return out
+
+
+def _print_kernel_diff(base_sol, sol):
+    """The two parts of the closure that decide whether this is a data change.
+
+    A token added to the kernel NAME means a new code object. A kernel ARGUMENT
+    added means the host dispatch path must supply it.
+    """
+    bt, et = _kernel_name_tokens(base_sol), _kernel_name_tokens(sol)
+    added = [t for t in et if t not in bt]
+    removed = [t for t in bt if t not in et]
+    print(f"Kernel-name tokens added: `{' '.join(added) or '(none)'}`  ")
+    print(f"Kernel-name tokens removed: `{' '.join(removed) or '(none)'}`  ")
+    ba, ea = _kernel_args(base_sol), _kernel_args(sol)
+    print(f"Kernel arguments added: `{' '.join(a for a in ea if a not in ba) or '(none)'}`  ")
+    print(f"Kernel arguments removed: `{' '.join(a for a in ba if a not in ea) or '(none)'}`  ")
+    bg = (base_sol.get("CustomKernel") or {}).get("grid") if isinstance(
+        base_sol.get("CustomKernel"), dict) else None
+    eg = (sol.get("CustomKernel") or {}).get("grid") if isinstance(
+        sol.get("CustomKernel"), dict) else None
+    if bg != eg:
+        print(f"Launch grid: `{bg}` -> `{eg}`  ")
+    print()
+
+
 def cmd_closure(args):
     print("# Forced closure of the Stream-K edit on a data-parallel incumbent\n")
     print("Static table, read from the generator and the host (file:line):\n")
@@ -259,11 +300,14 @@ def cmd_closure(args):
         print("| parameter | incumbent | edited |")
         print("|---|---|---|")
         for k, a, b in diff:
-            if k in ("SolutionNameMin", "KernelNameMin", "BaseName", "Kernel",
-                     "SolutionUID", "SolutionIndex"):
-                a, b = str(a)[:46] + "...", str(b)[:46] + "..."
-            print(f"| `{k}` | `{a}` | `{b}` |")
+            if k in ("CustomKernel", "Kernel"):
+                a = b = "(expanded below)"
+            elif k in ("SolutionNameMin", "KernelNameMin", "BaseName",
+                       "SolutionUID", "SolutionIndex"):
+                a, b = str(a)[:40] + "...", str(b)[:40] + "..."
+            print(f"| `{k}` | `{str(a)[:300]}` | `{str(b)[:300]}` |")
         print()
+        _print_kernel_diff(base_sol, sol)
     return 0
 
 
@@ -387,6 +431,31 @@ def cmd_codegen(args):
                 print(f"| {f.name[:38]} | {i} | {geom} | {row['gsu_in']} | {name} | "
                       f"rejected | | | | | | {reason} |")
                 continue
+            # Two failure modes that `Valid: True` does NOT catch, both observed
+            # on real shipped gfx942 incumbents:
+            #  (a) the generator emits an EMPTY source after a register-overflow
+            #      warning -- no rejection, no exception;
+            #  (b) the requested policy is silently DISCARDED and the resolved
+            #      solution comes back data-parallel.
+            want = VARIANTS[name]
+            got_tps = sol.get("TileProcessingStrategy")
+            got_wa = sol.get("WorkAssignment")
+            if want and (got_tps != want.get("TileProcessingStrategy", got_tps)
+                         or got_wa != want.get("WorkAssignment", got_wa)):
+                note = (f"edit-dropped: resolved TPS={got_tps} WA={got_wa} "
+                        f"GSU={sol.get('GlobalSplitU')}")
+                row.update(accepted="edit-dropped", note=note)
+                rows.append(row)
+                print(f"| {f.name[:38]} | {i} | {geom} | {row['gsu_in']} | {name} | "
+                      f"edit-dropped | | | | | | {note} |")
+                continue
+            if not asm.strip():
+                note = "empty assembly (generator error, e.g. register overflow)"
+                row.update(accepted="empty", note=note)
+                rows.append(row)
+                print(f"| {f.name[:38]} | {i} | {geom} | {row['gsu_in']} | {name} | "
+                      f"empty | | | | | | {note} |")
+                continue
             c = kernel_cost(asm)
             if name == "base":
                 base_instr = c["instructions"]
@@ -501,6 +570,32 @@ def sk_grid(tiles, iters_per_tile, cu, occupancy, tile_size, workspace,
     return g, ""
 
 
+
+def auto_gsu(tiles, M, N, B, K, mt0, mt1, du, cu):
+    """ContractionSolution::calculateAutoGSU, transcribed (ContractionSolution.cpp:1732-1806).
+
+    `GlobalSplitU = -1` in a shipped solution means the HOST picks the split at
+    launch from the shape. 89 % of gfx942 incumbents are -1, so taking -1 to mean
+    "no K-split" would compare Stream-K against a straw-man incumbent.
+
+    Not transcribed: the MBSK synchronizer-capacity clause (:1773-1789, needs
+    globalAccumulation==3 and synchronizerSizePerWG) and the uint32 launch-grid
+    cap (:1794-1800). Both can only LOWER the result, so this returns an upper
+    bound on the incumbent's own K-split -- i.e. it is conservative in the
+    direction of crediting the incumbent.
+    """
+    if tiles <= 0:
+        return 1
+    lim1 = max(1, cu // tiles)                                   # :1756
+    lim2 = max(1, int(K / du / 3.0))                             # :1757
+    g = min(lim2, max(1, lim1))                                  # :1758
+    if g > 1:                                                    # :1762-1765
+        g = min(g, 16777216 // max(1, tiles))
+    if g > 1:                                                    # :1768-1769
+        g = min(g, math.ceil(K / du))
+    return max(1, g)
+
+
 def predict_entry(M, N, B, K, sol, cu, bpe_ab, bpe_c, workspace, noise):
     """Structural prediction for applying Stream-K to one entry's incumbent.
 
@@ -508,7 +603,8 @@ def predict_entry(M, N, B, K, sol, cu, bpe_ab, bpe_c, workspace, noise):
     the entry's shape. No fitted constant appears.
     """
     mt0, mt1, du = sol["mt0"], sol["mt1"], sol["depthu"]
-    gsu = max(1, sol.get("gsu") or 1)
+    gsu_recorded = sol.get("gsu")
+    gsu = 1 if gsu_recorded in (None, 0) else int(gsu_recorded)
     occ = max(1, sol.get("occupancy") or 1)
     if not (mt0 and mt1 and du) or not (M and N and K):
         return None
@@ -518,6 +614,13 @@ def predict_entry(M, N, B, K, sol, cu, bpe_ab, bpe_c, workspace, noise):
         # Degenerate entry (a zero extent, or a profile with no CU count): there
         # is no decomposition to reason about. Counted as skipped, never as inert.
         return None
+
+    if gsu == -1:
+        gsu = auto_gsu(tiles, M, N, B, K, mt0, mt1, du, cu)
+        gsu_auto = True
+    else:
+        gsu = max(1, gsu)
+        gsu_auto = False
 
     # --- incumbent (data-parallel, possibly GSU-split) critical path ---------
     # The incumbent launches tiles*GSU workgroups; the device runs them in waves
@@ -591,7 +694,8 @@ def predict_entry(M, N, B, K, sol, cu, bpe_ab, bpe_c, workspace, noise):
         # The edit forces GSU=0 (Solution.py:3304-3308), so the comparison is
         # against an incumbent that is itself already K-splitting. Its own split
         # is replaced, not added to.
-        stratum = "S4 GSU incumbent: edit removes the incumbent's own K-split"
+        stratum = ("S4 GSU incumbent: edit removes the incumbent's own K-split"
+                   + (" (auto GSU)" if gsu_auto else ""))
     elif g > tiles:
         stratum = "S1 k-split: tiles < CU, Stream-K splits K to fill the device"
     else:
@@ -603,7 +707,8 @@ def predict_entry(M, N, B, K, sol, cu, bpe_ab, bpe_c, workspace, noise):
     return {"tiles": tiles, "iters": iters, "dp_waves": dp_waves,
             "dp_fill": round(dp_fill, 4), "sk_grid": g, "sk_path": sk_path,
             "dp_path": dp_path, "c_fix": round(c_fix, 4),
-            "f_split": round(f_split, 2), "stratum": stratum,
+            "f_split": round(f_split, 2), "gsu_eff": gsu, "gsu_auto": gsu_auto,
+            "stratum": stratum,
             "predicted_delta": round(d_mid, 4), "band": round(band, 4),
             "delta_best": round(d_best, 4), "delta_worst": round(d_worst, 4),
             "delta_scaled": round(d_scaled, 4),
@@ -656,7 +761,7 @@ def _predict_file(job):
     crosses the process boundary, so a 38 M-entry architecture stays in memory.
     """
     (path, arch, logic_root, cu_override, occ_default, workspace, noise,
-     include_experimental, want_rows, cap) = job
+     include_experimental, want_rows, cap, csv_per_regime) = job
     rec = skc.parse_file(path)
     if rec.get("error"):
         return None
@@ -701,7 +806,7 @@ def _predict_file(job):
         a["cand"] += (p["decision"] == "candidate")
         if len(a["sample"]) < cap:
             a["sample"].append({k: p[k] for k in _SAMPLE_KEYS})
-        if want_rows:
+        if want_rows and a["n"] <= csv_per_regime:
             out["rows"].append({"arch": arch, "group": group,
                                 "file": Path(path).name, "cu": cu, "M": M, "N": N,
                                 "B": B, "K": K, "solution": idx, "mt0": sol["mt0"],
@@ -724,7 +829,8 @@ def cmd_predict(args):
 
     jobs = [(str(f), args.arch, args.logic_root, args.cu, args.occupancy,
              args.workspace, args.noise_floor, args.include_experimental,
-             bool(args.csv), args.sample_cap) for f in files]
+             bool(args.csv), args.sample_cap, args.csv_per_regime)
+            for f in files]
     strata = Counter()
     decisions = Counter()
     enable_by_stratum = Counter()
@@ -779,7 +885,8 @@ def cmd_predict(args):
           "measures. Nothing is enabled without one.")
     if args.csv and rows:
         cols = ["arch", "group", "file", "cu", "M", "N", "B", "K", "solution",
-                "mt0", "mt1", "depthu", "gsu", "occupancy", "tiles", "iters",
+                "mt0", "mt1", "depthu", "gsu", "gsu_eff", "gsu_auto",
+                "occupancy", "tiles", "iters",
                 "dp_waves", "dp_fill", "dp_path", "sk_grid", "sk_path", "c_fix",
                 "f_split", "stratum", "delta_scaled", "delta_saturated",
                 "delta_best", "delta_worst",
@@ -863,7 +970,11 @@ def _occupancy_map(path):
 
 def cmd_checks(args):
     with open(args.predictions, newline="") as fh:
-        rows = list(csv.DictReader(fh))
+        rows = [r for r in csv.DictReader(fh)
+                if not args.group or args.group in r.get("group", "")]
+    if not rows:
+        print("no prediction rows matched", file=sys.stderr)
+        return 1
     by_stratum = defaultdict(list)
     for r in rows:
         by_stratum[r["stratum"]].append(r)
@@ -880,8 +991,20 @@ def cmd_checks(args):
     rng = random.Random(args.seed)
     for st, rs in sorted(by_stratum.items()):
         if st.startswith("S0") or st.startswith("S5"):
-            print(f"| {st} | {len(rs)} | 0 | predicted delta is 0 by construction "
-                  f"(the host keeps data-parallel); nothing to measure |")
+            # Inert strata need no measurement to decide anything -- but a few
+            # CONTROL cells are the cheapest test of the whole model: the host
+            # hands the incumbent and the edited kernel the same decomposition,
+            # so any measured difference means the transcription of the host
+            # grid rule in sk_grid is wrong.
+            ctrl = [rs[round(i * (len(rs) - 1) / max(1, args.inert_controls - 1))]
+                    for i in range(min(args.inert_controls, len(rs)))]
+            ctrl = list({id(c): c for c in ctrl}.values())
+            for c in ctrl:
+                c["role"] = "control"
+            picked.extend(ctrl)
+            print(f"| {st} | {len(rs)} | {len(ctrl)} (controls) | a control cell that "
+                  f"moves by more than the noise floor falsifies the inert class, "
+                  f"i.e. the host-grid transcription |")
             continue
         # Spread the sample over the stratum's own predicted-delta range so a
         # wrong slope is visible, not just a wrong mean.
@@ -892,6 +1015,8 @@ def cmd_checks(args):
         # One extra random draw guards against the quantile sample being special.
         if len(rs2) > k:
             sample.append(rng.choice(rs2))
+        for c in sample:
+            c["role"] = "test"
         picked.extend(sample)
         fail = ("measured delta has the opposite sign, or falls outside "
                 "predicted_delta +/- band on more than half the cells")
@@ -899,8 +1024,10 @@ def cmd_checks(args):
 
     if args.out:
         cols = ["arch", "group", "M", "N", "B", "K", "solution", "mt0", "mt1",
-                "depthu", "gsu", "occupancy", "tiles", "iters", "sk_grid",
-                "stratum", "predicted_delta", "band", "decision"]
+                "depthu", "gsu", "gsu_eff", "gsu_auto", "occupancy", "tiles",
+                "iters", "sk_grid",
+                "stratum", "delta_best", "delta_worst", "predicted_delta",
+                "band", "confidence", "decision", "role"]
         with open(args.out, "w", newline="") as fh:
             w = csv.DictWriter(fh, fieldnames=cols, extrasaction="ignore")
             w.writeheader()
@@ -953,6 +1080,8 @@ def main():
     p.add_argument("--include-experimental", action="store_true")
     p.add_argument("--limit-files", type=int, default=0)
     p.add_argument("--jobs", type=int, default=8)
+    p.add_argument("--csv-per-regime", type=int, default=50,
+                   help="cap per-entry CSV rows per (group, stratum, regime) cell")
     p.add_argument("--sample-cap", type=int, default=20000,
                    help="per-regime reservoir size used for the medians")
     p.add_argument("--csv", help="per-entry predictions (large: keep out of git)")
@@ -961,7 +1090,10 @@ def main():
 
     k = sub.add_parser("checks")
     k.add_argument("--predictions", required=True)
+    k.add_argument("--group", help="restrict to one library directory, e.g. gfx942/")
     k.add_argument("--per-stratum", type=int, default=6)
+    k.add_argument("--inert-controls", type=int, default=3,
+                   help="control cells drawn from each inert stratum")
     k.add_argument("--seed", type=int, default=20261215)
     k.add_argument("--hybrid", action="store_true")
     k.add_argument("--out")
