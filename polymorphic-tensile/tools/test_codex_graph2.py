@@ -11,6 +11,7 @@ from statistics import mean
 from codex_graph2 import (IDENTIFY, PRIOR, Services, identify_rdna, predict, queue_path,
                           schedule, split_terms, stream_terms)
 from codex_graph2_archive import bind, joined, verify_ws
+from codex_graph2_dispatch import diagnostic, endpoints, launch_counts, price, report
 from codex_graph2_freeze import OUT, ROOT, check_disjoint, records, snapshot, table
 from codex_graph2_identify import admitted, bound, elasticity, estimate
 from codex_graph2_probe import read_local, read_service
@@ -144,6 +145,30 @@ class Graph(unittest.TestCase):
             if point.action == 'hybrid_static':
                 self.assertEqual(schedule(point.geometry, point.action), schedule(point.geometry, 'sk3'))
                 self.assertEqual(data['tickets'], 0)
+
+    def test_conditional_dispatch(self):
+        cell = next(point.geometry for point, *_ in self.panel if point.key == 'p2-gfx942/43/sk3')
+        fused = '_AGGSUA0_GSUAMBSK_'
+        separate = '_AGGSUA0_GSUAMB_'
+        self.assertEqual(launch_counts(cell, 'sk3', fused, 'tree'), ('MBSK', (1, 1)))
+        self.assertEqual(launch_counts(cell, 'sk3', separate, 'tree'), ('MB', (2, 1)))
+        self.assertEqual(launch_counts(cell, 'sk3', fused, 'parallel'), ('MBSK', (1, 2)))
+        self.assertEqual(launch_counts(cell, 'steal_increment', separate, 'parallel'), ('queue', (1, 1)))
+        self.assertEqual(launch_counts(replace(cell, grid=cell.tiles), 'sk3', fused, 'parallel')[1], (1, 1))
+        for invalid in ('', '_AGGSUA1_GSUAMB_', '_AGGSUA0_GSUASB_', fused + separate):
+            with self.assertRaises(ValueError):
+                launch_counts(cell, 'sk3', invalid, 'tree')
+        with self.assertRaises(ValueError):
+            endpoints(0, 3, (1, 1))
+        rows = list(diagnostic())
+        self.assertEqual(table(rows), (OUT / 'dispatch.csv').read_text())
+        self.assertEqual(table(list(report(rows))), (OUT / 'dispatch-summary.csv').read_text())
+        for row in rows:
+            for model in ('frozen', 'conditional'):
+                counts = row[model + '_ref'], row[model + '_edit']
+                actual = price(row['base_nonlaunch_us'], row['edit_nonlaunch_us'], counts, PRIOR.dispatch_us)
+                self.assertLessEqual(row[model + '_lower_pct'] - 1e-9, actual)
+                self.assertLessEqual(actual, row[model + '_upper_pct'] + 1e-9)
 
     def test_row_binding(self):
         point, item, forecast, _ = next(row for row in self.panel if row[0].action == 'steal_increment')

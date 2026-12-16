@@ -368,3 +368,38 @@ nonlaunch service; take the analytic ratio endpoints at zero and infinite
 common dispatch. Count misses even allowing source noise. Test the
 conditional conversion edge separately as a **post-score** graph
 counterfactual, never changing the reported forecasts or choosing a fit.
+
+### Conditional launch diagnostic [F, H, post-score]
+
+**The fixed cost cannot be the whole error.** At `3c43faad9d2` the
+diagnostic was declared after seeing archive errors. No timing, search,
+constant change or refreeze. `python3 tools/codex_graph2_dispatch.py
+--check` removes the original dispatch terms from both predicted times,
+retaining traffic and fixup. With nonlaunch services B, E and positive
+dispatch counts b, e, `R(D)=(E+eD)/(B+bD)`. Its derivative has the sign
+of `eB−bE`, so the **whole** range for nonnegative D is bounded by
+`E/B` and `e/b`. A miss outside that range by more than the source floor
+cannot be fixed even by choosing a separate dispatch constant for each
+contrast. Being inside the bounds does **not** establish a common D.
+
+* `tools/codex_graph2_dispatch.py:launch_counts,diagnostic` test one
+  edge change: charge an additional dispatch for nonadaptive `_GSUAMB_`
+  with g>1 but not `_GSUAMBSK_`, and for a static parallel reduction with
+  a grid at least twice the tile count. S/Q has no incumbent conversion
+  on **either** side. This is a scenario, not proof of actual launches:
+  `inc_kernel` identifies the named algorithm; `reduction` in this archive
+  is a planned static value (`tools/feature_enable.py:623-635`). SK4 here
+  does not use that static parallel plan (`tools/feature_enable_p3.py:174-186`).
+  Runtime movement to a different reduction, adaptive GSUA or extra
+  helpers requires the actual launch snapshot (`T/src/ContractionSolution.cpp:6793-6859,8142-8169`),
+  not a guess from g or the proposed grid. No external cost model used.
+* `graph/codex-2/dispatch-summary.csv:2-11`: **13/61 and 20/89** outside
+  even with source floor under the frozen path. Conditional counts at the
+  fixed ID proxy improve the MBSK subgroup from .455195 to .016779 and
+  .293603 to .011213 (7 and 9 contrasts), but worsen MB (.399293→.438783,
+  .153043→.327722). The diagnostic pooled errors are .066346 and .025289;
+  the number outside the full bounds actually **rises** to 16 and 21.
+  Example `dispatch.csv:19`: −31.86% becomes +23.10% versus +33.58%
+  measured, simply by removing the extra dispatch from the denominator.
+  See `graph/edits/codex-graph-2-dispatch.json`. Correct the dependency,
+  not just its price. Do **not** use this diagnostic for a headline score.
