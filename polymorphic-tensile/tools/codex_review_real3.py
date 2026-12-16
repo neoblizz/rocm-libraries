@@ -25,6 +25,7 @@ from codex_review_ws_panel import ITERS, panel
 
 BUILD = {950: 'dd2a44d8bd8606d296fdea99a9f2a88f10fd9beb8ab045324824c6ab9d7660cc'}
 RUN950 = 'e6fc99c30f2938bbee0ea17eb147f456cb82d3cee5ed228b0e6206801b4a40aa'
+RUN950V5 = '99311c8c92f142d18c93e6915e47dda1e62fe1d7b28891fefaf86ad8f735f7ce'
 RUN942 = '45e82f00d96098657bc0f83ee4e07ba0f314eab720888f4e512ea9d0cd220ff6'
 PARTS = {'run942a': (3, 6, 8, 11, 12, 14, 15), 'run942b': (19, 20, 22, 26, 38, 41, 42), 'run942c': (6, 20)}
 LISTED = {950: {5: (8, 5), 8: (8, 5), 10: (28, 10), 28: (28, 10)}, 942: {26: (11, 26)}}
@@ -42,23 +43,35 @@ def build(path, arch):
                    for arm in ARMS} for cell in CELLS[arch]}
 
 
+def receipts(text, slots):
+    prefix, marker, body = text.partition('## time ')
+    expected = ''.join('## time {arm} b{block} p{pos} ok index={index} uid={uid} us={us}\n'.format(**row)
+                       for row in slots)
+    require(marker and marker + body == expected, 'timing receipts disagree')
+    return prefix
+
+
 def check_cell(directory, arch, cell, data, pins, meta, slots):
     listed = [pins[index]['inc'] for index in LISTED[arch].get(cell, (cell,))]
     text = (directory / f'logs/cell{cell}.log').read_text()
     try:
+        if meta['guard'] == 'fail-closed-v5':
+            text = receipts(text, slots)
         return replay(meta, slots, text, arch, cell, data, pins[cell], 6, listed=listed)
     except (ValueError, KeyError) as error:
         raise ValueError((arch, cell, error)) from error
 
 
 def check950(directory, data, pins):
-    require(digest(directory) == RUN950, 'changed gfx950 recording')
+    version = {RUN950: 'fail-closed-v4', RUN950V5: 'fail-closed-v5'}.get(digest(directory))
+    require(version is not None, 'changed gfx950 recording')
     meta = read(directory / 'meta.csv')
     slots = read(directory / 'timing.csv', TIME_KEYS)
     cells = CELLS[950]
-    require(tuple(int(row['cell']) for row in meta) == cells and all(row['guard'] == 'fail-closed-v4' for row in meta),
+    require(tuple(int(row['cell']) for row in meta) == cells and all(row['guard'] == version for row in meta),
             'wrong frame or protocol')
     require([int(row['cell']) for row in slots] == [cell for cell in cells for offset in range(48)], 'slot sequence')
+    print('gfx950', version, 'compiled UIDs, timing receipts' if version.endswith('5') else 'compiled UIDs only')
     return {cell: check_cell(directory, 950, cell, data, pins, record, slots[48 * pos:48 * (pos + 1)])
             for pos, (cell, record) in enumerate(zip(cells, meta, strict=True))}
 

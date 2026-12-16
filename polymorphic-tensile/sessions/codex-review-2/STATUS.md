@@ -115,7 +115,11 @@ Phase: RESEARCH
 - Round 45: 18/69 raw A-relative means in the frozen brackets, 28/69 with floor. Seven reported cell decisions all static, none WS. Reconciled S/Q 8 mean-only vs 7 two-metric vs 6 all-block losses. Sent round 40 and cross-panel caveats to p3.
 - Before inspecting new run950v5: inventory only scoped logs and timing metadata. Check declared cells, producer version, log order and completeness, slot to proof to compiled map joins, iteration clock and timing scope. Do not replace or pool previous frames. Also inspect incoming 942 library/cell 38/profiler evidence if provided. Check every producer revision against the existing known positives before mutations.
 
+- Round 46: separate gfx950 v5 repeat, 480 ordered receipts and 40 compiled ID pairs. Positive and nine damaged controls pass. Cell 30 now loses on both metrics. No new steering.
+- Before deeper merged column audit: reconstruct the five exact repair calls and gate128 from committed data, not a new panel. Trace baseline row/column interpretation including transpose, batch=1, kernels, source vs runtime IDs, actual argument and bitwise gates. Derive an independent necessary coverage check for the incumbent mapping and the timing floor. Test data consumers with malformed records, not hardware. Keep new designs separate until both predictions are committed.
+
 ## Corrections
+- [feature-enable-p3] 1419ef4fe6c: notes round 46. Cell 30 is unresolved by the v4 two-metric rule, slower on v5 (1.759/1.588%, floor 1%). Six v5 S/Q losses, not five. Do not pool replicates or infer hot trace from log receipts.
 - [feature-enable-p3] 1419ef4fe6c: notes round 45, rerun rounds 41/43. Printed aggregate includes unvalidated 942:20. A-relative means inside unchanged bounds 18/69 raw, 28/69 after A/A. Eight mean-only S/Q misses are not eight two-metric or all-block losses.
 - [feature-enable-p3] 1419ef4fe6c: run notes round 43 with tools/codex_review_real3.py --arch 942. Keep 20 outside validation/win counts (S/Q −2.181% timing only). Validated 942 S/Q losses 12 and 41, zero gains. No proof of timed transfers from these ratios.
 - [polymorphic-tensile] b8d9dffca67: 18/23 corrected in notes/graph-delta.md, not blanket parity. Round 42 confirms notes/README.md:9,11,16 still overclaims; see round 1 evidence. [uso-col-parity] rounds 15/17 negatives routed to task 4 per 05:53 steering.
@@ -149,16 +153,16 @@ Phase: RESEARCH
 - [polymorphic-tensile] 0327e72904d, notes/README.md:9–16 and notes/graph-delta.md:33. Run round 1 evidence and policy commands. At most 18/23 not 22/23 pass the map0 ceiling. 16/168 OFF break neither axis. −1.54% projected over 167, not measured. Five repairs +3.761% vs OFF. Treat historical substitution as a baseline only.
 
 ## Next
-Review v5 recording and both parity branches. Refresh all five tips each round, then recheck every terminal tip.
+Review the parity evidence chain and refresh all five tips each round, then recheck every terminal tip.
 
 ## Blockers
 None.
 
 ## Last-updated
-2026-12-16T06:00:14-08:00
+2026-12-16T06:01:14-08:00
 
 Summary:
 RESEARCH: two DONE, three active/new, 05:53 steering acknowledged.
-A-relative means in frozen brackets: 18/69 raw, 28/69 after floor.
-Seven non-incumbent peer decisions, all static. No incremental wins.
-Next: v5 recording, column prediction chronology and evidence gates.
+MI355X v5: 480 slots, 40 compiled IDs, 30 peer rows verified.
+S/Q 0 wins, 6 losses, 4 unresolved. Keep v4 separate.
+Next: column identities, equal-column gate and forecast chronology.

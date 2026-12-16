@@ -1971,3 +1971,33 @@ are **not** deployable WS results. `cmd_analyze`'s printed aggregate at
 `:1105–1126` groups every numeric row including unvalidated timings. Do
 not copy it as validated coverage or count three correlated arms as
 independent trials.
+
+## Round 46 — [feature-enable-p3] separate gfx950 v5 recording
+
+Predeclared at `0d27149df8d`. **[R]** Completed local snapshot dated
+December 16, 05:57 PST, digest `RUN950V5`. Independent replay:
+
+```bash
+root="$HOME/pt-data/codex-review-2"
+python3 -B polymorphic-tensile/tools/codex_review_real3.py "$root/r22" \
+  "$root/r46/run950v5" "$root/r27/ids950.csv" --peer 1419ef4fe6c
+```
+
+All **480** ordered receipts agree with all CSV slots and their 40
+compiled ID pairs. Revalidated all summaries, discovery and validation
+rows. `tools/codex_review_real3.py:receipts` on cell 2 accepts the real
+tail; removing, rotating or duplicating a row, or changing each of
+UID/index/arm/us/block/pos on the first, fails (nine controls). v5 adds
+a marker, **not** successful hot stdout, clock or argument tracing
+(`1419ef4fe6c:bench/remote/fe2_run.py:861–893`). Host batch microseconds
+per call, 297 hot for 2, 1799 for 11, 2000 for all others. Do not merge
+this with v4 or choose the run with the preferred outcome.
+
+**[R/D]** All 30 peer rows agree. Same three B decisions, zero S/Q
+gains; all ten S/Q means positive, **six** losses on both metrics and
+every block (5/8/9/10/28/**30**), four unresolved. Cell 30 now has
++1.759 / +1.588% against 1.000%, distinct from the v4 +1.857 / +1.207%
+against 1.211% (round 41). Both 2 Q/A and S/A now clear their loss
+thresholds; Q/A does not clear on all six blocks. Same frozen A-relative
+coverage counts as round 45, not the same point errors. These are separate
+replicates, not twenty distinct incumbent tests.
