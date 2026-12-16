@@ -474,19 +474,24 @@ read as "no conclusion", not as a measured cost. The conclusions that survive th
 alone. It needs no new library mode at all. Measured against the shipped default, with each
 shape's pin being its `M=512` default pick: **[M]**
 
-| M | 1 | 3 | 16 | 17 | 100 | 128 | 512 | 1000 |
-|---|---|---|---|---|---|---|---|---|
-| `pinned/default` | 5.67 | 5.56 | 2.11 | 2.53 | 1.77 | 1.81 | 1.03 | 1.15 |
+6 shapes × 10 `M` × 2 reps, 60 ABBA cells.
 
-**This is much worse than the class-filter policy** (geomean 2.24 against 1.19), and for an obvious
-reason: one macro-tile cannot serve both `M=1` and `M=8192`, so pinning throws away the library's
-per-`M` tile adaptation everywhere except near the `M` the pin was chosen for. A smarter pin (one
-per `(N,K)` *and* `M`-bucket) would recover most of it — but that is a lookup table again, and the
-whole point of §4's finding is that the class filter makes the table unnecessary.
+| M | 1 | 3 | 16 | 17 | 100 | 128 | 512 | 1000 | 2048 | 8192 | all |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `pinned/default` | 2.88 | 2.57 | 1.72 | 1.83 | 1.48 | 1.51 | 1.02 | 1.06 | 1.07 | 0.95 | **1.50** |
+| noise band | ±2.6% | ±25.5% | ±1.6% | ±13.8% | ±45.2% | ±14.2% | ±2.1% | ±1.9% | ±1.8% | ±0.7% | |
 
-*(This arm is the least complete: the run was still filling when the session's GPU budget ran out.
-The counts per cell are in `bench/gfx1201/results/ab_pin_gfx1201.csv`; treat the table above as
-indicative, not as a measured geomean over the full shape set.)*
+**This is clearly worse than the class-filter policy — geomean 1.50 against 1.19 — and it is worse
+in exactly the regime that matters most**: 2.88× at `M=1` versus the filter's 1.61×, and 1.72×
+at `M=16` versus 1.20×. The reason is structural: one macro-tile cannot serve both `M=1` and
+`M=8192`, so pinning throws away the library's per-`M` tile adaptation everywhere except near the
+`M` the pin was chosen for (and indeed the two arms agree only at `M=512`, where the pin came
+from). Its one advantage — it needs no new library mode, and it keeps StaggerU — does not pay for
+that.
+
+A smarter pin (one per `(N,K)` *and* `M`-bucket) would recover most of the loss, but that is a
+lookup table again, and §4's whole point is that the class filter makes the table unnecessary.
+**Recommendation: the class filter, not the pin.**
 
 **Is it practical?** For training, prefill and any batched evaluation (`M ≥ 512`) — yes, the cost
 is inside the noise. For a serving path that must also produce bit-identical decode steps at
