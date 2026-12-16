@@ -10,6 +10,7 @@ Phase: BUILD
 - Reviewer's offline scanner first matched a Codex prose phrase (file:lines), not an external resource. Only that phrase is normalized to “paths and line numbers”; new build passes static audit (flags {}). Input hash remains the original. No steering file present.
 - Eight standard-library tests passed twice. Every raw prediction, 2,092 menus and 3,975 projected pattern rows replayed against Python. CPU browser checks exercise both SVG maps, all 41 pattern views, interactions, refusals, mobile width and zero secondary requests. tools/graph_core.py check passed. No steering file present.
 - History preflight: pt/codex-graph-viz tip=22603511ba5 contains_old_base=no host_hits_in_history=0
+- R62/63 acknowledged and fixed: tools/graph_viz/evidence.sha256 pins all 30 historical and calibration inputs independently to 83c929fb84d. V1 and V2 remain live with the overlay digest check (graph-mag has same-version metadata updates). Full 32-input digest on this build matches a0c34bf1a4879a3a… . In-memory R63 preflight with the reviewer's faults rejected 30/30, both positives passed. No steering file.
 
 ## Next
 - Review corrections and legibility; write notes, rerun tests and finalize against the current merged branch.
@@ -20,10 +21,10 @@ Phase: BUILD
 - Schema request: add an explicit version to graph/edits/graph-core-p3-frozen.json (currently pinned via graph/eval/p3_heldout.json:trusted_snapshot). Expose a structured partial/unpriced flag and mechanism edge IDs from tools/graph_core.py:predict instead of only path text for KRing.
 
 ## Last-updated
-2026-12-16T14:21:09-08:00
+2026-12-16T14:25:51-08:00
 
 Summary:
-Viewer and tests available in tools/graph_viz/. CPU only.
-1,027 raw predictions, 2,092 menus and 3,975 pattern rows match Python.
-All SVG IDs rendered, 41 pattern views, zero outside requests. Preflight clean.
-Next: review, notes, final build and history check.
+R62/63 historical price substitution fixed. Independent evidence manifest.
+0/30 reviewer mutations admitted; original positive controls still pass.
+Live graph inputs remain rebuildable across graph-mag metadata updates.
+Next: pattern view polish, notes, full rebuild and finalization.

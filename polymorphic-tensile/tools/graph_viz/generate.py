@@ -36,6 +36,21 @@ class Inputs:
         self.directory = Path(directory)
         self.hashes = {}
 
+    def verify_evidence(self):
+        """Historical observations and forecasts are immutable; v2 topology is live."""
+        manifest = (HERE / "evidence.sha256").read_text(encoding="utf-8")
+        pins = {
+            name: digest
+            for digest, name in (line.split("  ") for line in manifest.splitlines())
+        }
+        actual = {
+            "graph/" + name: digest
+            for name, digest in self.hashes.items()
+            if name not in ("param-graph.json", "graph-v2.json")
+        }
+        for name in sorted(pins.keys() | actual.keys()):
+            require(pins.get(name) == actual.get(name), f"unverified evidence: {name}")
+
     def text(self, name):
         content = (self.directory / name).read_bytes()
         self.hashes[name] = hashlib.sha256(content).hexdigest()
@@ -76,7 +91,10 @@ def check_graph(data, base_nodes=()):
         require(node["kind"] and node["label"], f"incomplete node {node['id']}")
     for edge in data["edges"]:
         require(
-            edge["source"] in nodes and edge["target"] in nodes and edge["type"],
+            edge["source"] in nodes
+            and edge["target"] in nodes
+            and edge["type"]
+            and not {"src", "dst", "kind"}.intersection(edge),
             f"dangling edge {edge['id']}",
         )
         if edge["type"] in ("perf", "performance", "substitution"):

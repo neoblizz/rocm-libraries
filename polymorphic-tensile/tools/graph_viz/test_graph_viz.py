@@ -4,6 +4,7 @@
 import base64
 import csv
 import hashlib
+import io
 from html import unescape
 from html.parser import HTMLParser
 import json
@@ -246,6 +247,61 @@ class SnapshotTests(unittest.TestCase):
 
 
 class RefusalTests(unittest.TestCase):
+    def test_substituted_evidence_is_refused(self):
+        original = Path.read_bytes
+
+        def changed(path):
+            content = original(path)
+            if path == ROOT / target:
+                if path.suffix == ".csv":
+                    rows = list(csv.DictReader(io.StringIO(content.decode())))
+                    mutate(next(row for row in rows if row["mid"] == "mf202b41990"))
+                    output = io.StringIO()
+                    writer = csv.DictWriter(output, fieldnames=rows[0])
+                    writer.writeheader()
+                    writer.writerows(rows)
+                    return output.getvalue().encode()
+                record = json.loads(content)
+                mutate(record)
+                return json.dumps(record).encode()
+            return content
+
+        for target, mutate in (
+            (
+                "edits/graph-core-retro-su-removal.json",
+                lambda record: record["edits"][0]["predictions"][0].update(
+                    pred_anchored_pct=999.125
+                ),
+            ),
+            (
+                "eval/folds.json",
+                lambda record: record[1]["arms"]["anchored"]["model"].update(
+                    spearman=1
+                ),
+            ),
+            (
+                "eval/p3_heldout.json",
+                lambda record: record["rows"][0].update(valid=False),
+            ),
+            (
+                "patterns/graph-core-uso1-strip.json",
+                lambda record: record["measured_recovery"][0].update(
+                    median_recovery_vs_trigger_pct=99
+                ),
+            ),
+            (
+                "constants-v2.json",
+                lambda record: record["constants"]["rho0"].update(value=3),
+            ),
+            ("measurements.csv", lambda record: record.update(base_us="999999.125")),
+            ("measurements.csv", lambda record: record.update(solution="999999")),
+            ("measurements.csv", lambda record: record.update(noise_pct="98.25")),
+        ):
+            with self.subTest(file=target), patch.object(
+                Path, "read_bytes", changed
+            ), self.assertRaisesRegex(ValueError, "unverified evidence"):
+                generate.build_payload()
+
     def test_unknown_versions_and_missing_references(self):
         original = generate.Inputs.text
 

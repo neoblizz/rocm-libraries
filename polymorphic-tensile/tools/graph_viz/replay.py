@@ -148,6 +148,7 @@ def evidence(inputs, overlay, patterns):
         "held-out records do not cover the eligible ledger",
     )
     p3_scores(inputs, rows, held, folds)
+    inputs.verify_evidence()
     for mid, item in held.items():
         for arm in ("anchored", "structure"):
             if item["matched"] and item[arm] is not None:
