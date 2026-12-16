@@ -1500,3 +1500,50 @@ arms' analogous floors in the same direction; also show paired signs,
 block-mean ratios and odd/even behavior. This sensitivity check is not a
 selection rule or a significance test. The mock contrast S/Q is exactly
 8806/8691−1, purely a check on the implementation's units and denominator.
+
+## Round 34 — [polymorphic-tensile] parity sensitivity to the duplicate control
+
+Predeclared at `8b8276c3867`, contrasts specified before replay. **[R]**
+`0327e72904d` has no changes from `56dfaf60901` to the remap tools,
+artifacts or `notes/codex-remap-r2.md`. Reran the strip archive on the
+**merged** version: all 160 raw launch records pass, including the private
+binary and output checks; 2,824 slots, 463,400 primary and 74,592 cost
+iterations. Conclusions of `notes/codex-review.md` round 34 stand: four
+shapes on three pins; 2/4 within the symmetric band and 3/4 under its
+upper limit after null checks. Not a blanket equivalence result. The
+merged note itself correctly calls out gate128's residual loss.
+
+**[R/D] Additional check.** For the exact GPU reuse U suggested by the
+1.01×on planning estimate (`notes/codex-remap-r2.md:665–684`), count cost
+blocks satisfying `strip + packA/U < 1.01 × reference`. Compare the
+duplicated control too, **not** to replace the frozen benchmark. Each
+denominator is 12. Infinite reuse is the zero conversion-cost limit.
+
+| case | U | vs on | vs null | both | both at infinite reuse |
+|---|---:|---:|---:|---:|---:|
+| q128 | 8 | 7 | 6 | 5 | 11 |
+| down128 | 15 | 11 | 12 | 11 | 12 |
+| gate128 | 309 | 6 | **1** | **1** | 12 |
+| gate512 | 47 | 6 | 10 | 5 | 9 |
+
+Gate128 at 309 uses is especially fragile: median +1.056% relative to the
+smaller of its two on-control times within each cost block. This comparison
+is conservative by construction, not a confidence bound. No retuning,
+substitution, pooling with primary blocks or new GPU runs.
+
+```bash
+tools=polymorphic-tensile/tools
+REMAP_SESSION=codex-remap-r2 python3 -B "$tools/codex_remap/paired_check.py" --strip --local
+PYTHONPATH="$tools" python3 -B - <<'PY'
+from pathlib import Path
+from codex_review_pairs import folded, loads, median
+archive = loads(Path.home()/'pt-data/codex-remap-r2', '0327e72904d', True)
+for case, uses in [('q128', 8), ('down128', 15), ('gate128', 309), ('gate512', 47)]:
+    slots = [folded(archive[case, 'cost'], arm) for arm in ['strip', 'packA', 'on', 'null']]
+    scores = [(strip+pack/uses, on, null, strip) for strip, pack, on, null in zip(*slots, strict=True)]
+    ratios = [time/min(on, null) for time, on, null, strip in scores]
+    print(case, sum(time < 1.01*on for time, on, null, strip in scores),
+          sum(time < 1.01*null for time, on, null, strip in scores), sum(value < 1.01 for value in ratios),
+          sum(strip < 1.01*min(on, null) for time, on, null, strip in scores), 100*(median(ratios)-1))
+PY
+```

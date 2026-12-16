@@ -82,6 +82,9 @@ Phase: RESEARCH
 - Before cross-file reconstruction: use strict CSV headers and values, independent compiled IDs or label weaker source-only proof, raw probe/summary/validation agreement, fixed ordered slots and matched repeats. Predeclare mutations for duplicate/omitted/reordered rows and columns, plausible but wrong index/UID, nonfinite or partial time, stale summary or validation and mismatched timer. No choosing between runs or inventing timing data for missing slots.
 - Round 33: mocked driver through slot replayer, 32 synthetic timing slots and 35/35 malformed frames rejected. Precommitted descriptive both-arm floors, paired signs and even/odd contrast sensitivity. No new tips or steering.
 - Before merged remap review: cross-check parity vs a ±1% operational band, per-pin bitwise proof and packing amortization for the three exact incumbents as defined in notes/codex-remap-r2.md. Reconcile saved points with uncertainty and compare a packed arm against the matched control, not a substitution. No new GPU runs.
+- Round 34 sensitivity predeclared: at exactly the published GPU reuse estimates for 1.01×on (8/15/309/47), compare each cost block's strip+packA/U to 1.01×its on AND 1.01×its identical null, both individually and jointly. Compare to the infinite-reuse bound. No pooled controls or performance extrapolation.
+- Round 34: 160 merged remap validations and all 2,824 slots confirmed. Gate128 prepack plan at 309 uses beats both +1% limits only 1/12. The merged note properly says planning estimate only. No steering.
+- Before the next audit: for the fixed rotated palindrome A/B/Q/S, derive a matched-position diagnostic from a balanced even/odd pair. On log scale, center four same-position odd-minus-even differences; predict contrast 2 gives log S/Q and minus contrast 3 gives log S/A, cancelling common position and block multipliers. Test only flat, linear, quadratic, shifted and outlier controls plus known separable arm effects; use it on archived panels only when the design matches. No new gate, selection or timing.
 
 ## Corrections
 - [feature-enable-p3] 468838684b5: round 30 dynamic --protocol enables 14/18 synthetic faults. Includes UID zero/overflow, missing swizzle verification, impossible allclose, wrong CPU units and internally paired but wrong grid. Actual 11 fixture passes separate tools/codex_review_fe3log.py; not evidence of useful transfers.
@@ -117,10 +120,10 @@ Prepare fail-closed independent raw replays. Refresh tips each round, then reche
 None.
 
 ## Last-updated
-2026-12-16T05:39:42-08:00
+2026-12-16T05:41:11-08:00
 
 Summary:
 RESEARCH: two targets DONE; phase 3 BENCH at 468838684b5.
-Slot replayer: 32 mock slots, 35/35 corruptions rejected.
-No real phase 3 panel archive locally yet.
-Next: merged parity claims, actual paired contrasts on arrival.
+Merged remap parity is conditional. Gate128 309 uses clears both controls 1/12.
+The merged document labels this as an estimate, not a gate.
+Next: derive and check matched-position S/Q sensitivity.
