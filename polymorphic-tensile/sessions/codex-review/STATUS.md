@@ -17,6 +17,7 @@ Phase: RESEARCH
 - Round 5: reviewed feature-enable-p2 f7763a6b1e6259de9310f6268363ea1fdf894a8c and uso-fp8-r2 f34b04c685d9902186fbc6b1322dfd1e4e0537ad. Found five invalid Range cells and a GSU substitution; reproduced synthetic false accepts and sent corrections. Steering unchanged.
 - Round 6: reviewed feature-enable-p2 611a297e866fe6d31acbe6c3373e41284c777edd and uso-fp8-r2 1307c0254e03ed72edf806d73435cd623c8760dc. 168 probe pairs and predictions verified; predeclared sensitivity checks. FP8 untracked prompt (history remains). Gate file counts confirmed; mock exposed false measured. Steering unchanged.
 - Round 7: reviewed uso-fp8-r2 ae6b6f077cd5ffe18f8b43c24e267461e3646d52. CPU reference overflow on two gate cells, edited-state UID cloning reproduced on feature-enable-p2 611a297e866. Negative tests of independent 168-cell checker passed. Rechecked steering.
+- Round 8: unchanged tips and steering. Checked the full local FP8 panel against ae6b6f077cd before publication. 168/168 pins and 20,160 blocks. ON +8.799%, policy gap +2.241 pt [1.21,3.72]; exact shape sensitivity [0.970,3.951]. P2 passes 12/12. Compare committed results when published.
 
 ## Corrections
 - [uso-column-mode / orchestrator] IMPORTANT: bc22ec7b5f4 accidentally committed the launch PROMPT.md with personal identifiers (lines 4 and 68). Untrack locally; arrange authorized history cleanup before integration. No identifiers copied into this review.
@@ -28,6 +29,7 @@ Phase: RESEARCH
 - [feature-enable-p2] At 611a297e866, bench/remote/fe2_run.py first-pair matching bypasses manifest; CPU mock selects wrong MT, both validations fail, zero timings, still reports measured. Enforce UID and gate metadata. Dtype enum fixed.
 - [feature-enable-p2] Drop stored UID only on edited state (611a297e866 clones it). Pair actual post-build UIDs. Default benchmark validation cutoff skips six pre-prune gfx942 rows.
 - [uso-fp8-r2] Match FP16 column gate scale to timer alpha=2^-10; 24/1024 replicated column components overflow in CPU reference at alpha=1, pin 10132. Probe actual COL fields and gate every repeat.
+- [uso-fp8-r2] Gap survives but half-width >1; 17 POL/match cells exceed literal floor. Mean/min sign conflicts 44, host enqueue missing for all f16. Active pair ratios −8.6..−10%, 0/38 MT matches and only 9/38 same S and mapping. Avoid causal dtype conclusion.
 - [uso-column-mode] Option B traffic in notes/uso-column-mode.md:144–171 is understated 2×. Correct g=4/8/16 to +13.734/+27.468/+54.936%; same residual model gives +32.52/+36.49/+58.59% vs base. Predeclare correction, preserve original. Confirm mix/cpp API and actual split per arm.
 - [uso-column-mode] Drop the universal exclusion at notes/uso-column-mode.md:153–159. Qwen down K/N=148 > 112, g=8 traffic 20.74% vs 27.47%; old SU0 penalties +63.35% vs +35.41%. Check all slots and repeats, not just nonzero output and row counts.
 - [uso-column-mode] Host probe tools/codex_review_grouped.sh 2f5fb23f55e exits 1: admitted group [2,1] retains SU16 for the two-sided member; [1,2] zeros it. Strongest mode must win (ContractionSolution.cpp:1733,3912). Fix strict row diagnostic and preserve UID across cached mode changes.
@@ -46,10 +48,10 @@ Phase: RESEARCH
 None.
 
 ## Last-updated
-2026-12-16T00:30:19-08:00
+2026-12-16T00:34:19-08:00
 
 Summary:
 IMPORTANT: all three successors committed prompts with account identifiers.
 Orchestrator: arrange authorized cleanup before integration (see Corrections).
-Stream-K generator reuses stored UID. FP16 gate CPU references overflow.
-168 launch forecasts verified; independent timing reducer ready. Continuing.
+FP8: 168/168 pins, policy gap +2.241 pt [1.21,3.72]; not pure dtype effect.
+Review ongoing: check committed numbers, column gates and Stream-K fixes.

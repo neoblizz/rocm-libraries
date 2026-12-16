@@ -7,10 +7,10 @@ CSV path is relative to polymorphic-tensile/. All deltas are percentages.
 
 import argparse
 from collections import Counter
+from itertools import combinations_with_replacement
 import math
 from pathlib import Path
-import random
-from statistics import mean, median
+from statistics import mean, median, stdev
 
 from codex_review_evidence import geo, groups, table
 from codex_review_fp8 import BANDS, DTYPES, FORECAST, SHAPES, filename, read_probe, require
@@ -67,12 +67,13 @@ def reduce_cell(row, blocks, host):
                     min(min(block[0], block[-1]) for block in blocks))
     average = ratio(mean(on), mean(off))
     floor = median(map(abs, nulls))
+    worst_cv = max(stdev(slot) / mean(slot) for slot in zip(*blocks))
     return dict(row, delta_on=delta, delta_pol=median(map(ratio, policy, off)),
                 null=median(nulls), floor=floor, kept=abs(median(nulls)) <= 1,
                 pol_vs_match=median(map(ratio, policy, on if row['pol'] == '1' else off)),
                 minimum=minimum, average=average, disagree=minimum * average < 0,
                 active=int(row['s_now']) >= 2, violation=abs(delta) > max(1., 3 * floor),
-                host=max(host, default=None), off_us=median(off) / 2)
+                host=max(host, default=None), off_us=median(off) / 2, worst_cv=worst_cv)
 
 
 def compare(reported, rows):
@@ -93,6 +94,29 @@ def gap(rows):
     return geo(row['delta_on'] for row in rows) - geo(row['delta_pol'] for row in rows)
 
 
+def shape_interval(rows, first, second):
+    """Exact percentile interval under resampling the seven intact shapes."""
+    contributions = [(sum(math.log1p(first(row) / 100) for row in cluster),
+                      sum(math.log1p(second(row) / 100) for row in cluster), len(cluster))
+                     for cluster in groups(rows, 'shape').values()]
+    count = len(contributions)
+    require(count == len(SHAPES), 'incomplete shape support')
+    values = []
+    for sample in combinations_with_replacement(range(count), count):
+        weight = math.factorial(count) // math.prod(math.factorial(size) for size in Counter(sample).values())
+        left, right, total = (sum(column) for column in zip(*(contributions[index] for index in sample)))
+        values.append((100 * (math.exp(left / total) - math.exp(right / total)), weight))
+    cumulative, bounds = 0, []
+    for value, weight in sorted(values):
+        cumulative += weight
+        if not bounds and cumulative >= .025 * count**count:
+            bounds.append(value)
+        if cumulative >= .975 * count**count:
+            bounds.append(value)
+            return bounds
+    raise ValueError('incomplete resampling distribution')
+
+
 def panel(label, rows):
     quant = groups(rows, 'tokens')
     require(set(int(key[0]) for key in quant) == set(BANDS), label)
@@ -105,20 +129,29 @@ def panel(label, rows):
           *(f'{value:.3f}' for value in (on, gap(rows), on - matched, equal[0] - equal[1],
                                          min(leave), max(leave), median(row['floor'] for row in rows))),
           sum(row['disagree'] for row in rows))
+    interval = shape_interval(rows, lambda row: row['delta_on'], lambda row: row['delta_pol'])
+    print('D shape interval, mean GM, min-block GM, MAE, slot CV >0.20, clear sign conflicts, host n',
+          *(f'{value:.3f}' for value in (*interval, geo(row['average'] for row in rows),
+                                         geo(row['minimum'] for row in rows),
+                                         mean(abs(row['delta_on'] - float(row['pred_uso_pct'])) for row in rows))),
+          sum(row['worst_cv'] > .2 for row in rows),
+          sum(row['disagree'] and min(abs(row['average']), abs(row['minimum'])) > max(1., 3 * row['floor'])
+              for row in rows), sum(row['host'] is not None for row in rows))
 
 
 def active_contrast(rows, stratum):
     pairs = []
     for (shape, _), group in groups(rows, 'shape', 'tokens').items():
-        active = {row['stratum']: row['delta_on'] for row in group if row['active']}
+        active = {row['stratum']: row for row in group if row['active']}
         if stratum in active and DTYPES[0] in active:
-            pairs.append(dict(shape=shape, value=ratio(100 + active[stratum], 100 + active[DTYPES[0]])))
-    clusters = list(groups(pairs, 'shape').values())
-    rng = random.Random(20261216)
-    contrasts = sorted(geo(item['value'] for cluster in rng.choices(clusters, k=len(clusters))
-                          for item in cluster) for _ in range(4000))
-    print('active', stratum, len(pairs), len(clusters), 'GM % and 95% shape resampling',
-          *(f'{value:.3f}' for value in (geo(item['value'] for item in pairs), contrasts[100], contrasts[3899])))
+            left, right = active[stratum], active[DTYPES[0]]
+            pairs.append(dict(shape=shape, value=ratio(100 + left['delta_on'], 100 + right['delta_on']),
+                              same_mt=left['mt'] == right['mt'],
+                              same_driver=all(left[key] == right[key] for key in ('map_OFF', 's_now'))))
+    interval = shape_interval(pairs, lambda item: item['value'], lambda item: 0.)
+    print('active', stratum, len(pairs), 'GM %, 95% shape interval, same MT, same mapping & S',
+          *(f'{value:.3f}' for value in (geo(item['value'] for item in pairs), *interval)),
+          sum(item['same_mt'] for item in pairs), sum(item['same_driver'] for item in pairs))
 
 
 def main():

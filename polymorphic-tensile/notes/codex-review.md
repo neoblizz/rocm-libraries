@@ -624,3 +624,63 @@ states only, save the final generated UID mapping, prove one-to-one pairing, and
 out-of-band preprocessing. Separately, applying `bench_args` to the 45 gfx942 frozen rows gives
 six over the default validation cutoff: **2, 5, 20, 23, 28, 39**. That is before pruning;
 never describe such a survivor as validated based on `bench/remote/fe2_run.py:181–192` alone.
+
+## 2026-12-16 00:34 PST — round 8, full policy panel from raw logs
+
+`pt/uso-fp8-r2` remained at `ae6b6f077cd`, column mode `15dee51d14e`, feature phase 2
+`611a297e866`. The FP8 panel finished locally **before** a result CSV appeared at this tip.
+The following are independent checks of the frozen claims (`notes/uso-fp8-r2.md:123–195`),
+not an attribution of unpublished conclusions to the authors.
+
+### uso-fp8-r2 — the policy gap survives; the transfer misses by dtype
+
+**CONFIRMED (this panel).** `tools/codex_review_policy.py "$HOME/pt-data/uso-fp8-r2/timing"`
+checked **168/168** local `time_*.txt` against the corresponding probes, all 15×8 slots each
+(20,160 timed blocks), correct labels and order, pin and full kernel name, OFF and ON sampled
+validations, support and positive times. No missing or discarded cell. Median cell floor 0.344%;
+maximum absolute signed-median null 0.865%. Events are measured on the local gfx1201, ROCm 7.2;
+the recorded result for a block is its mean per launch, not individual launch samples
+(`B/uso_timing_harness.cpp:639–655`). The authors' `tools/uso_r2_analyze.py` rerun with the same
+logs and frozen predictions reproduced retention, point estimates and the following two-stage
+intervals (seed 20261216, 2,000 draws). The independent checker uses the same paired-round
+median then geometric mean, and adds a separate shape sensitivity test.
+
+| Input → output | n | ON vs OFF % | ON forecast % | Absolute error, mean pt | ON − POL pt | 95% interval pt | Mean vs min sign conflicts |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| f16/f16→f16 | 42 | +17.447 | +8.530 | 16.122 | +4.447 | [1.13,9.62] | 11 |
+| f8/f8→f32 | 42 | +6.450 | +7.166 | 7.804 | +1.727 | [0.33,3.92] | 9 |
+| bf8/bf8→f32 | 42 | +5.115 | +7.166 | 7.145 | +1.386 | [0.29,2.79] | 13 |
+| f8/bf8→f32 | 42 | +6.623 | +7.166 | 8.153 | +1.590 | [0.36,3.28] | 11 |
+| All | 168 | +8.799 | +7.506 | 9.806 | +2.241 | [1.21,3.72] | 44 |
+
+**P2 CONFIRMED.** All 12 inert cells pass the declared `max(1%,3×floor)` rule (max absolute
+median 1.78%); not an assertion of exact zero. **P5 CONFIRMED for a positive pooled gap**:
+deleting one projection at a time gives +1.506..+2.637 points, equal token-band weighting
+unchanged. Resampling the seven shapes as intact clusters gives [0.970,3.951]. The latter is
+the exact percentile interval over all 7^7 ordered draws conditional on observed round medians,
+not another independent experiment (`tools/codex_review_policy.py:shape_interval`). Replacing
+POL with its nominal arm gives +2.274 points: almost all of the measured difference is explained
+by turning USO off at 16 tokens. It is **not** a 2.241% improvement for an arbitrary workload.
+
+**P5 precision and literal null condition REFUTED.** The pooled interval half-width is 1.255
+points, not under 1. In 17/168 cells absolute median POL/matched exceeds the corresponding
+median absolute null floor (16/140 classified ON, 1/28 OFF). No discrepancy passes the stronger
+`max(1%,3×floor)` screen. A median is not a simultaneous significance cutoff. Enqueue time
+was logged on **126/126 FP8 but 0/42 f16** cells (max host/GPU block ratio 0.452 where logged),
+so one cannot infer the full panel was free of host overhead. The timing format changed at
+`ae6b6f077cd:B/uso_timing_harness.cpp:645–655`.
+
+**P3 UNSUPPORTED as a causal claim.** Among the 38 jointly active matches per FP8 stratum,
+the GM of `(1+delta_fp8)/(1+delta_f16)` minus one is −8.749%, −9.987%, −8.601% in table order.
+Exact 95% shape intervals are [−17.497,−0.052], [−19.443,−0.756], [−17.602,−0.096]%. Those
+point estimates contradict a zero-cost-difference forecast here, but the intervals do **not**
+exclude zero by several points as stipulated. No match shares the full MT triple with f16;
+only nine per stratum share both S and mapping. Output type, footprint, geometry and timer
+instrumentation also differ. Do not conclude an isolated input-byte effect.
+
+**Sensitivity, not another retention rule.** Comparing each cell's pooled ON/OFF mean ratio with
+its ratio of minimum recorded block means, 44 signs conflict, seven even when both magnitudes
+exceed `max(1%,3×floor)`. Fifty cells have at least one slot with sample CV >0.20 across rounds.
+For f16 Qwen gateup at 128, −5.38% by pooled mean becomes +18.36% by minimum and +19.07% by
+paired median. Keep the predeclared robust analysis rather than substituting individual minima.
+Corrections and diagnostics sent to the FP8 session.
