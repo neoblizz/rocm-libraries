@@ -81,7 +81,7 @@ class Trace:
         return values
 
     def idle(self):
-        check(all(integer(value) > 0 for value in self.take(2, 'IDLE', 0, 0)), 'idle check failed')
+        check(all(integer(value) > 0 for value in self.take(2, 'IDLE', '0x74a9', 0, 0)), 'idle check failed')
 
 
 def read_local(raw, gate_trace=None):
@@ -151,7 +151,9 @@ def read_service(raw):
     trace.digest('BINARY')
     trace.digest('ASSEMBLY')
     trace.idle()
-    trace.device('gfx942', 304)
+    check(trace.device('gfx942', 304)[2] == 2100000, 'wrong nominal clock')
+    memory, = trace.take(1, 'CAPACITY', 64)
+    check(191 << 30 <= integer(memory) <= 192 << 30, 'wrong capacity')
     for key, (grid, steps) in PROBES.items():
         trace.take(0, 'GATE', key, grid, steps, signature(grid, steps, 1))
     blocks = []

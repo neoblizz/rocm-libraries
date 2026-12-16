@@ -184,3 +184,22 @@ dependent-chain output, each counter and the sum of returned tickets
 per bank (`tools/codex_graph2_device/service.cpp:main`). Its zero-step
 case includes one result store. Its clock readings bracket the run at
 idle; do not infer locked boost rates.
+
+**[M] Local timing, 16 December.** `python3 tools/codex_graph2_probe.py
+local measure` at `f0f097719a4`, identical host/client hashes and gate
+outputs, same exit-zero signal-pool warning. `graph/codex-2/measure.txt:1-60,61-111`:
+one process, 9 alternating ABBA/BAAB blocks per contrast, 4 warm + 48
+event-timed calls per slot, 942 checked main launches per arm including
+6 validation calls, 942 post calls on split only. Runtime/driver
+70226015/70226015, HIP clock field 2,520,000 kHz. Median paired latency
++12.188% and +81.327%, both below prior and resolved (paired SD 1.285,
+0.774 pp, null 1.562%, 0.886%). These **slowdowns** identify costs, not
+recoveries. The input pattern for timing is general, not a replicated
+operand (`incumbent.cpp:experiment`); correctness precedes timing.
+
+**[F] Remote preflight correction.** The first attempt stopped at device
+admission, no service launch: the inventory's MI300X exposed a generic
+graphics marketing string. Instead require the observed physical regime
+explicitly: card model 0x74a9, gfx942, 304 CUs, wave64, 2.1 GHz nominal,
+191–192 GiB visible (`tools/codex_graph2_device/service.sh:guard`,
+`service.cpp:main`). No change to probes, timing plan, prices or equations.

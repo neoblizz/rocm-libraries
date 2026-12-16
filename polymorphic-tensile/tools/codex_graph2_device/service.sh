@@ -19,12 +19,14 @@ guard() {
     local users
     users=$(ls -A /sys/class/kfd/kfd/proc)
     [[ -z "$users" ]]
-    rocm-smi --showuse --showmemuse --showclocks --json | python3 -c '
+    rocm-smi --showuse --showmemuse --showclocks --showproductname --json | python3 -c '
 import json, re, sys
 stats = json.load(sys.stdin)["card0"]
+if stats["Card Model"] != "0x74a9":
+    raise SystemExit("Unexpected card model")
 if int(stats["GPU use (%)"]) or int(stats["GPU Memory Allocated (VRAM%)"]):
     raise SystemExit("GPU busy")
-print("IDLE 0 0", *(int(re.fullmatch(r"\((\d+)Mhz\)", stats[key+" clock speed:"]).group(1)) for key in ("sclk", "mclk")))'
+print("IDLE 0x74a9 0 0", *(int(re.fullmatch(r"\((\d+)Mhz\)", stats[key+" clock speed:"]).group(1)) for key in ("sclk", "mclk")))'
 }
 exec 9>"$HOME/.pt-gfx942-service.lock"
 flock -n 9

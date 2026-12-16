@@ -73,10 +73,13 @@ int main()
     check(hipGetDeviceProperties(&prop, 0));
     check(hipRuntimeGetVersion(&runtime));
     check(hipDriverGetVersion(&driver));
-    require(prop.multiProcessorCount == workers && std::string(prop.gcnArchName).starts_with("gfx942")
-                && prop.warpSize == 64 && std::string(prop.name).find("MI300X") != std::string::npos,
-            "not a full MI300X");
-    std::printf("DEVICE gfx942 304 %d %d %d\n", runtime, driver, prop.clockRate);
+    const std::string arch = prop.gcnArchName;
+    const auto memory = prop.totalGlobalMem;
+    require(prop.multiProcessorCount == workers && arch.substr(0, arch.find(':')) == "gfx942"
+                && prop.warpSize == 64 && prop.clockRate == 2100000 && memory >= (191ULL << 30)
+                && memory <= (192ULL << 30), "not a 304-CU, 192-GiB gfx942");
+    std::printf("DEVICE gfx942 %d %d %d %d\n", prop.multiProcessorCount, runtime, driver, prop.clockRate);
+    std::printf("CAPACITY %d %zu\n", prop.warpSize, memory);
     uint32_t *next, *counters, *result;
     std::vector<uint32_t> pointers(lines * stride);
     for(unsigned index = 0; index < lines; ++index)
