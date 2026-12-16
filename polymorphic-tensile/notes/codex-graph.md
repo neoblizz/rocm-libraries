@@ -1,5 +1,31 @@
 # Independent graph-edit back-test
 
+## Decision in brief
+
+**Use the graph to propose tests, not to enable kernels.** The independent
+model can identify useful same-incumbent edits, but cannot yet price a
+repair and its cost reliably. No GPU measurement or retuning in this study.
+
+* **Decision test:** 1 of 39 nontrivial opportunities has the unique best
+  action and both prices within 1 pp. That is one binary static Stream-K
+  decision. Even perfect calibration of the shared exposure cannot exceed
+  **2/39** here. See [the interval proof](#why-recalibrating-exposure-cannot-solve-the-decision-problem)
+  and `graph/codex/recovery-bounds.csv:2`.
+* **Main mechanism misses:** all three qualified prepacked strip winners
+  rank first but none is priced to 1 pp. No live-axis or split recovery
+  passes the strict test. Per-call packing can erase the benefit. See
+  `graph/codex/recovery-prices.csv:1561` and [the original menu test](#does-a-held-out-menu-point-to-the-fix).
+* **Additional acquisition, not blind:** 105 matched primary contrasts,
+  ρ .560, median absolute log .0523 ties zero, 41 vs 32 within the recorded
+  floors. Two clean priced band-cap wins; no guarded stealing win. See
+  `graph/codex/external-scores.csv:2` and [the acquisition audit](#external-score-retrospective-no-calibration).
+* **Reproduce:** run `python3 tools/codex_graph_evidence.py --check`,
+  `python3 tools/codex_graph_model.py --check`, `python3 tools/codex_graph_checks.py --check`
+  and `python3 tools/test_codex_graph_model.py` in `polymorphic-tensile/`.
+  The [schema](../graph/codex/schema.md) links problem inputs, mechanism
+  paths, actions, prices and recorded evidence. Peer comparisons are pinned
+  snapshots, not interchangeable model versions.
+
 ## Protocol fixed before the peer comparison
 
 This is a **retrospective** test of an analytical model on evidence already in
@@ -1290,3 +1316,22 @@ is `graph/codex/recovery-bounds.csv:2`, with links to each source and pattern.
 This is an upper bound on the original affine exposure graph and the strict
 decision score, **not** on the attainable performance of those kernels.
 Rewire the service terms rather than adding more exposure calibration data.
+
+## Revised comparison protocol [before publication of the revised peer folds]
+
+For the last comparison, preserve the full **334** original candidate
+contrasts at `graph/codex/paired-priors.csv:2`. `tools/codex_graph_compare.py:matches`
+at `a5287ab0774` and the `mid_a5dd3377f7b` links at
+`33466f469a0:graph/measurements.csv:2` map all 334 without outcome filtering:
+234 removal, 27 column, 12 prepacked and 61 P2/queue contrasts. The latter
+are 53 Stream-K and eight stealing comparisons in the peer taxonomy.
+Include the 24 previously rejected input widths only if corrected, likewise
+the D and grid mismatches. Check source, intervention, units, problem, tile,
+word widths, queue grid and reference; show exclusions. Keep P3 separate.
+
+Compare published **case-held, structure-only** prices on aligned outcomes
+with the independent floor and a zero control. This tests two complete
+protocols, **not identical training sets**. Report overlap or unavailable
+prices explicitly. Check the peer's full calibration and scoring separately
+from this restricted comparison. Earlier common-refit and exposure bounds
+remain tests of their named versions, not of the revised model.
