@@ -314,3 +314,11 @@ concentration price. No physical remap/swizzle variant in this build;
   ±10 percentage points on rates, ±20% on byte/cycle levels as **diagnostic
   tolerances**, not training thresholds. Compare directions of paired
   differences separately; do not take a short profile as a timing win.
+
+**Provenance (R95).** For both local probes the operator attests that
+acquisition followed registration. Git establishes registration before
+**publication**, not before acquisition; no immutable lock receipt or
+UTC event boundaries were captured for those two runs. Do not reconstruct
+them from file mtimes. For the new remote acquisitions `tools/origami_ext/acquire.py:stamp,process,acquire`
+pins 438cafb30d9, checks the plan digest and records UTC before and after
+each call. These are host clocks, not a synchronized cross-host timebase.

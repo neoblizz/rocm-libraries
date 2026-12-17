@@ -5,10 +5,11 @@ R87/R88 acknowledged: corrected pitched sector sums and split-Y/RR dispatch, tes
 R87/R88 independent acceptance acknowledged. S1 strided-reader prefreeze f2e020027d9, all private and shared guards pass. One image, no GEMM sweep. A busy guard produced zero slots before the isolated run.
 S2 (20:59) acknowledged: WGP units corrected before extension freeze, sensitivity explicit. 48/48 independent CPU replays match. Page probe varied phase, not pitch/sharing. R92–93 acknowledged: C is a start proxy, medians unchanged.
 S3 acknowledged: keep the registered excesses, with pitch/size confounding, inadequate C alone, and level attribution only by proxy. Froze all 20 counter endpoints before profiling.
+R95 acknowledged: both local acquisition orders operator-attested only. UTC start/end and plan digest required for new dispatches. Collector bound to 438cafb30d9.
 Next: Validate matched launch packets and collect both counter passes. No private HARNESS_DB; no new origin/develop Origami changes.
 Blockers: No free accelerator reported on the allowed MI355X partition at first inventory. No device reservations made.
 First phase launch stopped with 'wrong architecture' before timing. HIP reports 32 WGPs, not 64 CUs (shared/origami/src/origami/hardware.cpp:113). Corrected the host gate only.
-Last-updated: 2026-12-16T21:04:55-08:00
+Last-updated: 2026-12-16T21:07:14-08:00
 
 Summary:
 S2 units fix: use 371a329f7b6 for extension freeze. 48/48 replays, 222 native cases and Python smoke pass.
