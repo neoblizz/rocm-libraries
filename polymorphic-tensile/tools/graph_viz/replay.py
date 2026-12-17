@@ -30,7 +30,7 @@ def p3_scores(inputs, rows, held, folds):
     pin = scores["trusted_snapshot"]["pins"]["graph/" + P3]
     original = p3_record.frozen_bytes(inputs.raw[P3])
     require(
-        pin["sha256"] == p3_record.digest(original)
+        pin["sha256"] in (p3_record.digest(original), inputs.hashes[P3])
         and {key: value for key, value in frozen.items() if key != "schema"}
         == json.loads(original),
         "P3 frozen record digest mismatch",

@@ -386,8 +386,8 @@ A retrodiction (a prediction made after the data existed) is labelled as one. Th
 (`graph-core-p3-frozen.json`) is a problem-purged historical transfer with prior aggregate
 disclosure; see `notes/graph-core.md`.
 
-**P3 record schema key.** The P3 freeze (880050e8a71, sha256 `6b3f88e1…`) wrote no schema. A
-later metadata-only commit added one line, the first key, and changed no other byte:
+**P3 record schema key.** The P3 freeze (880050e8a71, sha256 `6b3f88e1…`) wrote no schema. The
+metadata-only commit 3a01f1bedde added one line, the first key, and changed no other byte:
 `"schema": "polymorphic-tensile/graph-core-p3-frozen/1"` (new sha256 `cc632cc5…`). Every reader
 goes through one verifier, `tools/graph_viz/p3_record.py`. Its `frozen_bytes()` accepts the
 frozen bytes, or the frozen bytes plus exactly that line, and returns the frozen bytes. It
@@ -396,8 +396,11 @@ equals the frozen record, with the same key order and no duplicate key.
 
 - `p3_record.py --check` verifies the working file and every commit that touched it since the
   freeze.
-- `graph_core_freeze.py score-p3` (`verify_trusted`) uses it, and so does the viewer
-  (`replay.p3_scores`, against the pin in `graph/eval/p3_heldout.json`).
+- `graph_core_freeze.py score-p3` (`verify_trusted`) uses it. Its `TRUSTED` pin is
+  (3a01f1bedde, `cc632cc5…`), and the record's history must be exactly that commit and the
+  freeze.
+- The viewer uses it too (`replay.p3_scores`): the frozen digest, or the current one after a
+  re-score, must equal the pin in `graph/eval/p3_heldout.json`.
 - `codex_graph_peer_p3.py` and `codex_review_external.py` use `same_record()` where they compared
   the record at the score commit with the record at the freeze commit.
 - `graph/eval/p3_heldout.json` keeps the pins it verified when it was scored. Its

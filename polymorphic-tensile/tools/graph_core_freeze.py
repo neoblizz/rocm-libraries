@@ -274,11 +274,14 @@ def _pos(r, key):
 
 FREEZE_COMMIT = "880050e8a711630a38af5279de837ebac33709a7"
 TRUSTED = {  # path -> (commit, sha256), pinned before any re-scoring (codex-review-2 09:03):
-            # the frozen forecast at its freeze commit; the plan and measured P3 tables at the
-            # rev the freeze read.  score-p3 refuses to run unless the working bytes, the bytes
-            # at that commit and (tables) the ingest manifest all equal the pin.
+            # the frozen forecast; the plan and measured P3 tables at the rev the freeze read.
+            # score-p3 refuses to run unless the working bytes, the bytes at that commit and
+            # (tables) the ingest manifest all equal the pin.  The forecast's pin is its one
+            # metadata-only commit (3a01f1bedde, graph-mag-2 D0: the schema key); verify_trusted
+            # also proves through tools/graph_viz/p3_record.py that those bytes minus the key
+            # are the bytes frozen at FREEZE_COMMIT (6b3f88e1...).
     "graph/edits/graph-core-p3-frozen.json":
-        ("880050e8a71", "6b3f88e1293e75a8db6192a0b83ebe207a0f00dbabf9c2afa6739c947bb97f40"),
+        ("3a01f1bedde", "cc632cc5c168cb996ee009825e79325de9a307fda4170ba3da58d71e768d42fb"),
     "data/feature_enable_p3_frozen_gfx942.csv":
         ("8f4c2e40182", "1b196af47b2c7886d39a9fbf9272b2e2a40937d3f4d1064fd166395ddeb40026"),
     "data/feature_enable_p3_frozen_gfx950.csv":
@@ -313,11 +316,24 @@ def verify_trusted(frozen_rel):
     if subprocess.run(["git", "merge-base", "--is-ancestor", FREEZE_COMMIT, "HEAD"],
                       cwd=gc.PT).returncode != 0:
         bad.append(f"freeze commit {FREEZE_COMMIT[:11]} is not an ancestor of HEAD")
+    from graph_viz import p3_record      # the one verifier of the record's schema key
+    allowed = [p3_record.SCHEMA_COMMIT, FREEZE_COMMIT]
     touched = git("log", "--format=%H", "--", frozen_rel).split() \
-        if frozen_rel in TRUSTED else [FREEZE_COMMIT]
-    if touched != [FREEZE_COMMIT]:
+        if frozen_rel in TRUSTED else allowed
+    if touched != allowed:
         bad.append(f"{frozen_rel} changed after the freeze: commits "
-                   f"{[c[:11] for c in touched]}")
+                   f"{[c[:11] for c in touched]} (allowed: the freeze and the metadata-only "
+                   f"{p3_record.SCHEMA_COMMIT[:11]})")
+    if frozen_rel in TRUSTED:
+        frozen = subprocess.run(["git", "show", f"{FREEZE_COMMIT}:./{frozen_rel}"],
+                                capture_output=True, cwd=gc.PT).stdout
+        try:
+            with open(os.path.join(gc.PT, frozen_rel), "rb") as fh:
+                if p3_record.frozen_bytes(fh.read()) != frozen:
+                    bad.append(f"{frozen_rel}: minus its schema key, not the bytes at "
+                               f"{FREEZE_COMMIT[:11]}")
+        except ValueError as error:
+            bad.append(f"{frozen_rel}: {error}")
     return bad, ok
 
 
@@ -424,7 +440,11 @@ def cmd_score_p3(a):
            "trusted_snapshot": {"rule": "working bytes == bytes at the pinned commit == pin "
                                         "(tables also == graph/measurements.sources.json); "
                                         "the frozen record is touched only by the freeze "
-                                        "commit; enforced before scoring",
+                                        "commit and by the metadata-only commit "
+                                        "3a01f1bedde, which added its schema key and nothing "
+                                        "else (tools/graph_viz/p3_record.py --check: those "
+                                        "bytes minus the key == the frozen bytes); enforced "
+                                        "before scoring",
                                 "pins": trusted},
            "decision_rule": "point-prediction enable iff pred < -1 pp (not a guard enable)",
            "absent": absent,

@@ -26,7 +26,7 @@ SCHEMA = "polymorphic-tensile/graph-core-p3-frozen/1"
 FREEZE_COMMIT = "880050e8a711630a38af5279de837ebac33709a7"
 FREEZE_SHA256 = "6b3f88e1293e75a8db6192a0b83ebe207a0f00dbabf9c2afa6739c947bb97f40"
 SCHEMA_SHA256 = "cc632cc5c168cb996ee009825e79325de9a307fda4170ba3da58d71e768d42fb"
-SCHEMA_COMMIT = None  # the metadata-only commit, pinned by the commit that follows it
+SCHEMA_COMMIT = "3a01f1bedde000380de5627a50876b4d1048b3a7"  # the metadata-only commit (graph-mag-2 D0)
 # The freeze wrote json.dump(record, indent=1) plus a newline, so the key is one line
 # inserted after the opening brace.
 SCHEMA_LINE = ('\n "schema": ' + json.dumps(SCHEMA) + ",").encode()
