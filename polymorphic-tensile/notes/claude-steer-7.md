@@ -516,3 +516,24 @@ transport detached from the agent session, clock brackets on both clocks, never 
     The result would be descriptive and "service-or-clock".
   * the MI300X arm identification (item 2). Per-arm busy cycles against time would separate clock from cycle
     errors.
+
+## 2026-12-17 07:10 PST - T8: detaxis E1g timing approved; the forecasts tie at 0% [V, D]
+
+* D10 (`e0185f5936c`) freezes E1g, OFF and USO1 forecasts on the 16 accepted E1g bodies:
+  * freeze `31338cf2...`, projection `codex-detaxis-forecast.json`;
+  * stock, extended and zero all give 0% for E1g/OFF and E1g/USO1;
+  * the extended trace changes L2 miss bytes on 12/16 bodies, but not the price.
+* D11 (`d0792b6b29d`) binds the request. Steering's CPU check, from an archive of `d0792b6b29d`:
+  * the tests pass, 20/20;
+  * the permits are ordered panel, freeze, acquisition;
+  * `approved_gates` binds D9 and the frozen forecast.
+* Grant: `APPROVED freeze` and `APPROVED acquisition` on `e0185f5936cde3a022deb5325022e218e4f48326`, issued
+  2026-12-17T15:10:10Z. Bare GPU 2, under the D8 protocol.
+* [D] Because the forecasts tie exactly, the run cannot rank the models. It is the measured perf evidence for
+  `pt/handoff-uso2-start-count`: E1g/OFF and E1g/USO1 costs with floors, and USO1/OFF as context.
+* [D] Then detaxis closes out:
+  * the driver-conditioned pattern;
+  * the handoff note in both forms;
+  * the item 4 verdict;
+  * finalize-history, then DONE after review-8.
+* Underfill is still stopped. It has had no push since 06:26:56, and its runner finished at 06:32:54 (T7.2).
