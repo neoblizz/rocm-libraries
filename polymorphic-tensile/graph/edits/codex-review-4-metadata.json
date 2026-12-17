@@ -22,6 +22,14 @@
   "measured_delta": {
     "latency_pct": null, "kind": "CPU schema verification only", "unique_base_edge_ids": 4023, "base_metadata_mismatches": 0,
     "protocol": "f09b6e9b385", "snapshot": "3bf087d08f2", "historical_cases": 1026, "price_changes": 0,
+    "repair": {
+      "snapshot": "5318d6bf017", "previous": "e85d26a48c5", "price_and_refusal_matches": 1026,
+      "queue_missing_links": 0, "dangling_cut_ids": 0, "unmarked_inverse_kring": 0,
+      "overlay_nodes": 83, "overlay_edges": 216, "source_export_live_witness_pct": -47.789463,
+      "rebuilt_equals_direct": true, "viewer_tests": 21, "browser_offline": true, "menu_matches": 2092,
+      "forged_histories_refused": 6, "viewer_input_faults_refused": 7,
+      "evidence": "tools/codex_review_structure4.py:historical_prices,cycles,queue_cut; tools/codex_review_d0build4.py:guard,check; notes/codex-review-4.md:R52"
+    },
     "missing_queue_provenance": 27, "queue_toggles": 54, "unmarked_inverse_kring": 2,
     "cycles": {"protocol": "80e28e2f211", "snapshot": "7b4a6a37990", "structural_only": true, "predicted_log_residual": 0, "identities": 54, "max_abs_log_residual": 6.94e-18, "incomplete": 0, "missing_queue_forward_and_inverse": [27,27], "evidence": "tools/codex_review_structure4.py:cycles; notes/codex-review-4.md:R44"},
     "viewer_faults": {"protocol": "ba8828f465b", "snapshot": "7b4a6a37990", "faults": 7, "admitted": ["duplicate-digest"], "evidence": "tools/codex_review_d0build4.py:faults,guard; notes/codex-review-4.md:R42"},

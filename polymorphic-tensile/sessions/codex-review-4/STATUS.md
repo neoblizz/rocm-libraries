@@ -34,6 +34,8 @@ Phase: RESEARCH
 
 - **R51 both** `tools/codex_review_struct4.py 346ddd09c3a --registry --reservations 056a9856db3`: union agrees (196 attempts). MAG `graph-mag2-sets.json:3848,3876` 210 retained but skipped validation on both arms. Keep excluded, label group attempted or add fit flag. Old primary fit already excludes 210; no score change. UID lists incomplete by design; also check pins + tiles.
 
+- **R52 MAG** `5318d6bf017` D0 closed: `tools/codex_review_structure4.py 5318d6bf017 --cycles --cut --compare e85d26a48c5`, `tools/codex_review_d0build4.py 5318d6bf017 --browser` and `--guards` pass. Rebuilt and direct −47.789463% for the witness, 1,026 old prices unchanged, 21 viewer tests; all menus match. Not a magnitude result. `34a55cd11db` R51 fixed (21+9 eligible), 23/23 inputs refused.
+
 ## Next
 - STRUCT publication order, disjoint ID and held-out problem/family CIs; MAG D0 follow-ups and ongoing replay checks.
 
@@ -41,10 +43,10 @@ Phase: RESEARCH
 - None. MAG and STRUCT in scope.
 
 ## Last-updated
-2026-12-16T18:01:10-08:00
+2026-12-16T18:05:16-08:00
 
 Summary:
-R51 MAG: 210 retained times, NOT pass/pass. Keep excluded.
-R50/51 STRUCT: all 13 clear known keys, registry agrees.
+R52 MAG: D0 closed, witness −47.789% all paths; R51 fixed.
+STRUCT: 13 reservations clear known keys. Await price freeze.
 R46 steering acknowledged; MECH merged, MAG + STRUCT.
-MAG D0 R30/32/42/45 remain; R40/43 text fixed.
+Numerical reproducibility is not magnitude validation.

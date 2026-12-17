@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_structure4.py MAG_REV [--diagnose] [--cycles] [--cut] — graph and receipt checks."""
+"""Usage: codex_review_structure4.py MAG_REV [--diagnose] [--cycles] [--cut] [--compare MAG_BASE]."""
 
 import argparse
 from collections import Counter
@@ -189,6 +189,9 @@ def queue_cut(model, prices, graph, rows):
         for label, item in [('queue', queue), ('forward', forward), ('reverse', reverse), ('direct', direct)]:
             require(not item['refusals'] and not item['structured']['partial'], 'unpriced queue transition')
             require('QUEUE_ATOMIC' in item['cut_terms'], 'cut not registered')
+            if 'cut_edge_ids' in item['structured']:
+                near(item['structured']['cut_edge_ids'], [edge_id])
+                near(item['structured']['cut_terms'], item['cut_terms'])
             if edge_id in item['structured']['mechanism_edge_ids']:
                 touched[label] += 1
         near(queue['dlog'], reference['dlog'])
@@ -199,6 +202,16 @@ def queue_cut(model, prices, graph, rows):
     require(len(totals) == 27, 'queue support')
     print('queue cut', len(totals), 'max |incremental pp|', max(totals), 'cut ID still named', dict(touched))
     return bool(touched)
+
+
+def historical_prices(target):
+    with graphs(target) as (model, prices, graph, _, _):
+        values = {}
+        for row in target.csv(LEDGER).values():
+            _, result = row_result(model, graph, prices, row)
+            values[row['mid']] = (result['delta_pct'], result['dlog'], result['refusals'])
+        require(len(values) == 1026, 'incomplete comparison')
+        return values
 
 
 def check(target, diagnose, run_cycles=False, run_cut=False):
@@ -220,5 +233,13 @@ if __name__ == '__main__':
     parser.add_argument('--diagnose', action='store_true')
     parser.add_argument('--cycles', action='store_true', help='also check structural queue inverse and direct path prices')
     parser.add_argument('--cut', action='store_true', help='remove only the atomic edge to TIME')
+    parser.add_argument('--compare', metavar='MAG_BASE', help='also compare all historical prices before the repair')
     options = parser.parse_args()
-    check(published('graph-mag-2', options.graph), options.diagnose, options.cycles, options.cut)
+    current = published('graph-mag-2', options.graph)
+    check(current, options.diagnose, options.cycles, options.cut)
+    if options.compare:
+        previous = published('graph-mag-2', options.compare)
+        require(current.text(LEDGER) == previous.text(LEDGER), 'ledger changed')
+        require(current.text(CALIBRATION) == previous.text(CALIBRATION), 'calibration changed')
+        require(historical_prices(previous) == historical_prices(current), 'numeric price or refusal changed')
+        print('all 1026 historical prices and refusals unchanged since', previous.rev[:11])

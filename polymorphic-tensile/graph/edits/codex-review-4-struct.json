@@ -19,6 +19,7 @@
     "kind": "CPU reservation screen, not a launch certificate",
     "protocol": "b989ecaabc7", "exposure_protocol": "89998c359a0", "MAG_snapshot": "65a93e8692b",
     "reservation": "056a9856db3", "known_external_hits": 0, "internal_aliases": 0,
+    "registry_repair": {"source": "34a55cd11db:graph/eval/graph-mag2-sets.json:4054", "verified_fit_eligible": {"phase2-streamk": 21, "m3": 9}, "mutations_refused": 23, "evidence": "tools/codex_review_struct4.py:guards,registry; notes/codex-review-4.md:R52"},
     "registry": {"source": "346ddd09c3a:graph/eval/graph-mag2-sets.json:groups", "matched_attempts": 196, "union_macro_keys": 36, "union_solution_keys": 44, "union_UIDs": 19, "retained_not_passpass_M3": [210], "evidence": "tools/codex_review_struct4.py:registry; notes/codex-review-4.md:R51"},
     "columns": ["role", "index", "MT0", "MT1", "DepthU", "reference_uid"],
     "bindings": [

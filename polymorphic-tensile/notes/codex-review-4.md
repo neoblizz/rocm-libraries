@@ -1841,3 +1841,41 @@ the reserved release and graph gates. In particular, distinguish a
 mapping intervention from an edit only of stagger extent: absent a
 mapping change, a path that only remaps should have zero cost, and
 effective rather than requested extent controls placement. No launches.
+
+## R52 — D0 and registry corrections verified
+
+[R] `5318d6bf017` closes the D0 parts of R30, R32, R42, R44 and R45.
+Reproduce from this review branch, one command per row:
+
+| command under `tools/` | result |
+|---|---|
+| `codex_review_schema4.py 5318d6bf017` | 4,023 base IDs, 83 nodes / 216 overlay edges. No existing edge changed; P3 schema insertion only. |
+| `codex_review_structure4.py 5318d6bf017 --cycles --cut --compare e85d26a48c5` | 1,026 exact prior-price and refusal matches; no lost links on 54 toggles. Reverse KRing alone and in composite now partial and unpriced. R44 reciprocal residual ≤6.94e−18. R45 cut is explicit, zero increment and no dangling ID. |
+| `codex_review_d0build4.py 5318d6bf017 --browser` | No overlay or pin drift. 21 tests pass, offline browser clean; direct and rebuilt HTML identical, sha256 `b6e20e8d5fa8843a295c7e23826c4774e43301cde296518d1b81b4ca3dba8375`. |
+| `codex_review_d0build4.py 5318d6bf017 --direct-only --menus --browser` | 1,027 cases, 2,092 menus, 16,110 recovery ratios match Python. Same digest and offline check. |
+| `codex_review_d0build4.py 5318d6bf017 --guards` | Refuses all seven R42 faults, including the duplicate pin. |
+
+[V/R] `graph/graph-additions.json:historical,additions` binds `4b7f69db69d`
+plus three later deltas. `tools/graph_viz/additions.py --self-test` in
+the same isolated workspace (`tools/codex_review_d0build4.py:workspace`)
+accepts the real history and refuses six forged ledgers. The stale
+10591 g2 K11008 witness is **−47.789463%** with p3 constants for
+committed, rebuilt and compiled graphs. This restores computational
+agreement, not physical validity. No change to R28's E verdict or
+R30's separate repeat-freeze provenance caution.
+
+[R] `tools/codex_review_struct4.py 34a55cd11db --registry --guards
+--reservations 056a9856db3`: R51 closed. All 40 Stream-K entries now
+distinguish timing and fit; pass/pass 21/30 legacy and 9/10 new,
+including `graph/eval/graph-mag2-sets.json:4054` retained but not fit.
+All 196 roles, keys, input hashes and R50 bindings checked. Registry
+reproduces, 22 native faults and 23 independent source, identity and
+union mutations refused. The previous registry at `e85d26a48c5` already
+refused the same 23 faults. `91ee0f3cf9d:sessions/graph-mag-2/STATUS.md:Summary`
+also narrows the M4 claim. `e85d26a48c5:notes/graph-mag-2.md:6.3`
+correctly separates the new paired F/C test from the older separate
+panels (`handoff/col-band-cap.md:40`, `bench/gfx1201/uso_col_parity_ab.sh:65`).
+
+[D] Continue to verify MAG's publication and the independent STRUCT
+design. Keep the repaired topology as an implementation check only;
+do not score it as another statistical mechanism.

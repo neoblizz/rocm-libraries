@@ -1,20 +1,22 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_struct4.py MAG_REV [--library DIR] [--list] [--archive] [--registry] [--reservations STRUCT_REV]."""
+"""Usage: codex_review_struct4.py MAG_REV [--library DIR] [--list] [--archive] [--registry] [--guards] [--reservations STRUCT_REV]."""
 
 import argparse
 from collections import Counter, defaultdict
 from dataclasses import dataclass
+import json
 from pathlib import Path
 import re
 
 from codex_review_cap4 import SET as CAP
 from codex_review_cross4 import read
 from codex_review_graphrows import exact
-from codex_review_holdout4 import DESIGN, LOCK, SPLIT, holdout
+from codex_review_holdout4 import DESIGN, LOCK, SPLIT, holdout, replaced
 from codex_review_id4 import near
 from codex_review_identity4 import LABELS, LIBRARY, geometry
 from codex_review_library import encoded
 from codex_review_mag import digest
+from codex_review_mag_guard import reader
 from codex_review_phase3 import keyed
 from codex_review_pub4 import ancestor, published
 from codex_review_queue import require
@@ -183,6 +185,7 @@ def registry(mag, rows, mapping):
     legacy = [item for item in rows if item.group in ('camp-plan', 'split', 'stream')]
     evaluation = [item for item in rows if item.group == 'E']
     union, covered, skipped = defaultdict(set), 0, []
+    fit = Counter()
     for group, label in GROUPS.items():
         report = groups[group]
         members = {item.label: item for item in rows if item.group == label}
@@ -202,7 +205,12 @@ def registry(mag, rows, mapping):
             if label in ('M3', 'stream'):
                 probe = probes_sk[item.label,]
                 uids = sorted([item.uid, probe['sk3_uid']])
-                if label == 'M3' and (probe['inc_valid'], probe['sk3_valid']) != ('pass', 'pass') and record['retained']:
+                validation = dict(inc=probe['inc_valid'], sk3=probe['sk3_valid'])
+                passed = set(validation.values()) == {'pass'}
+                if ancestor('34a55cd11db', mag.rev):
+                    near(record, dict(validation=validation, fit_eligible=passed))
+                    fit[label] += passed
+                if label == 'M3' and not passed and record['retained']:
                     skipped.append(item.label)
             if label in ('M2', 'M2-probe-only', 'M4-observed'):
                 uids = [mapping[item.identity.pin]]
@@ -221,9 +229,40 @@ def registry(mag, rows, mapping):
             for key, items in expected.items():
                 union[key].update(items)
     require(covered == 196, 'missing probe records')
+    require(not fit or fit == {'stream': 21, 'M3': 9}, 'wrong pass/pass counts')
     near(document['identification_union'], {field: sorted(items) for field, items in union.items()})
     print('MAG registry', covered, 'attempts', {field: len(items) for field, items in union.items()},
-          'M3 retained with validation skipped', skipped)
+          'M3 retained with validation skipped', skipped, 'verified fit flags', dict(fit))
+
+
+def guards(mag):
+    inputs = read(mag, REGISTRY)['inputs']
+    with reader(mag, ('graph_core', 'graph_mag2_split', 'graph_mag2_sets'), (*inputs, REGISTRY, SPLIT)) as (driver, root):
+        require(driver.PINS == inputs, 'not the native manifest')
+        driver.main(['sets', 'check'])
+        driver.main(['sets', 'selftest'])
+        cases = [(path, (root / path).read_bytes() + b'\n') for path in {*inputs, SPLIT}]
+        for field in ('uids', 'macro_keys', 'solution_keys'):
+            record = read(mag, REGISTRY)
+            record['identification_union'][field].pop()
+            cases.append((REGISTRY, (json.dumps(record, indent=1, sort_keys=True) + '\n').encode()))
+        for field in ('uid', 'MT0', 'pin'):
+            path = 'data/graph_mag2_m2_probe_gfx1201.csv'
+            lines = (root / path).read_text().splitlines(keepends=True)
+            original = mag.csv(path)[2][field]
+            replacement = next(row[field] for row in mag.csv(path).values() if row[field] != original)
+            lines[1] = lines[1].replace(',' + original + ',', ',' + replacement + ',', 1)
+            cases.append((path, ''.join(lines).encode()))
+        for path, variant in cases:
+            with replaced(root / path, variant):
+                try:
+                    driver.main(['sets', 'check'])
+                except SystemExit as error:
+                    require(str(error).startswith('REFUSED:'), 'unexpected exit')
+                else:
+                    raise ValueError(('bad registry admitted', path))
+        driver.main(['sets', 'check'])
+        print('registry mutations refused', len(cases))
 
 
 def reservations(source, rows, directory):
@@ -270,6 +309,7 @@ if __name__ == '__main__':
     parser.add_argument('--list', action='store_true')
     parser.add_argument('--archive', action='store_true', help='R49: account for earlier historical exposure')
     parser.add_argument('--registry', action='store_true', help='compare to the published MAG registry')
+    parser.add_argument('--guards', action='store_true', help='change registry inputs on temporary copies')
     parser.add_argument('--reservations', metavar='STRUCT_REV', help='audit the initial two ID and eleven test pins')
     parser.add_argument('--library', type=Path, help='gfx1201 release library; read metadata only')
     options = parser.parse_args()
@@ -280,6 +320,8 @@ if __name__ == '__main__':
         archived(frame)
     if options.registry:
         registry(target, frame, resolve(frame, options.library or LIBRARY))
+    if options.guards:
+        guards(target)
     if options.reservations:
         reservations(published('codex-struct', options.reservations), frame, options.library or LIBRARY)
     elif options.library:
