@@ -14,7 +14,7 @@ from tempfile import TemporaryDirectory
 import graph_core as core
 from graph_origami import backend, extensions, switched
 from graph_origami.evidence import BASE as STOCK, GRAPH, ROOT, encode, git, parse, publish, require, sha, verified
-from splitx.audit import assemble, published
+from splitx.audit import DEADLINE, TARGET, assemble, folder, pending, published
 from splitx.protocol import DATA, OUT, PANEL, PLAN, allocation, canonical, command, plan, uid_number
 from splitx.register import BASE, EDITS, FIELDS, LEDGER, METHODS, STRATA, WORKERS, blob, graph_record
 from splitx.replay import replay
@@ -31,7 +31,7 @@ EDIT = EDITS / 'codex-splitx-frozen.json'
 NATIVE = ('stock', 'fixup', 'all')
 SOURCE = ('tools/graph_core.py', GRAPH, switched.P3, 'graph/origami/constants.json', *(
     'tools/graph_origami/' + module + '.py' for module in ('backend', 'evidence', 'extensions', 'panel', 'switched')))
-DRIVERS = ('forecast', 'workspace', 'register', 'audit', 'trace', 'replay', 'protocol', 'collect', 'prepare', 'clock')
+DRIVERS = ('forecast', 'workspace', 'register', 'audit', 'trace', 'replay', 'protocol', 'collect', 'prepare', 'clock', 'score')
 
 
 def cross_check(frame):
@@ -89,7 +89,8 @@ def support(frame, gate):
         keep = [row for row in rows if row['id'] in gate['passed']]
         count = len({row['uid'] for row in keep})
         return dict(registered=len(rows), passed=len(keep), uids=count, bodies=len({text(frame, row) for row in keep}),
-                    refused=Counter(gate['refused'][row['id']] for row in rows if row['id'] not in gate['passed']),
+                    refused=Counter(gate['refused'][row['id']] for row in rows if row['id'] in gate['refused']),
+                    pending=sum(row['id'] in gate['pending'] for row in rows),
                     mde_uid=0.296 * math.sqrt(9 / count) * (1 + 0.841621 / 1.959964) if count else None)
 
     result = {}
@@ -106,11 +107,17 @@ def runtime(revision):
                 trees={tree: git('rev-parse', f'{revision}:{tree}') for tree in backend.TREES})
 
 
+def additions(frame, gate):
+    accepted = set(gate['passed'])
+    return accepted if gate['track'] == 'L' else accepted.intersection(pending(frame))
+
+
 def stock(frame, gate):
     graph = parse(verified(GRAPH, BASE))
     result = {}
+    new = additions(frame, gate)
     for row in frame['rows']:
-        if row['id'] in gate['passed']:
+        if row['id'] in new:
             kernel = frame['panels'][row['arch']]['kernels'][row['uid']]['recipe']
             result[row['id']] = backend.predict(row['edit'], kernel, row['cell'], base_edit=row['base'], graph=graph)
     return dict(build=runtime(STOCK), rows=result)
@@ -176,7 +183,14 @@ def price(frame, row, capture, control, graph, constants):
 
 
 def document(frame, gate, gate_pin, model_pin):
-    published(model_pin, gate_pin)
+    track = gate['track']
+    previous = None
+    if track == 'P':
+        published(gate_pin, gate['prior'])
+        previous = canonical(verified(FREEZE, gate['prior']))
+        require(previous['model_pin'] == model_pin and previous['pending'] == sorted(pending(frame)),
+                'wrong frozen method or addition frame')
+    published(model_pin, previous['gate_pin'] if previous else gate_pin)
     drivers = {name: sha(verified(f'tools/splitx/{name}.py', model_pin)) for name in DRIVERS}
     source = {name: sha(verified(name, BASE)) for name in SOURCE}
     history = replay()
@@ -186,12 +200,18 @@ def document(frame, gate, gate_pin, model_pin):
     graph = parse(verified(GRAPH, BASE))
     env = dict(os.environ, PYTHONPATH=f'{ROOT}/tools:{DATA}/stock/py')
     controls = canonical(subprocess.check_output([sys.executable, '-B', '-m', 'splitx.forecast', '--gate', gate_pin,
-                                                  '--stock'], cwd=ROOT, env=env))
-    forecasts = {row['id']: price(frame, row, gate['passed'][row['id']], controls['rows'][row['id']], graph, prior)
-                 for row in frame['rows'] if row['id'] in gate['passed']}
-    require(forecasts.keys() == gate['passed'].keys() == controls['rows'].keys(), 'missing forecast')
-    return dict(schema='polymorphic-tensile/splitx-freeze/1', panel=PANEL, plan_sha256=PLAN, gate_pin=gate_pin,
-                devices_sha256=sha(verified(OUT / 'devices-timed.json', model_pin)),
+                                                  '--track', track, '--stock'], cwd=ROOT, env=env))
+    new = additions(frame, gate)
+    require(controls['rows'].keys() == new, 'wrong stock frame')
+    forecasts = dict(previous['forecasts']) if previous else {}
+    require(forecasts.keys().isdisjoint(new), 'repricing an existing forecast')
+    forecasts.update({row['id']: price(frame, row, gate['passed'][row['id']], controls['rows'][row['id']], graph, prior)
+                      for row in frame['rows'] if row['id'] in new})
+    require(forecasts.keys() == gate['passed'].keys(), 'missing forecast')
+    result = dict(schema='polymorphic-tensile/splitx-freeze/1', panel=PANEL, plan_sha256=PLAN, gate_pin=gate_pin,
+                track=track, timing_arch=TARGET[track], prior=gate.get('prior'), pending=gate['pending'],
+                deadline_utc=DEADLINE, scheduler_rule='25 registered; paired UIDs only; late starts separate, no replacement',
+                devices_sha256=sha(verified(OUT / 'devices-staged.json', model_pin)),
                 gate_sha256=sha(encode(gate)), workspace_sha256=sha(verified(ARTIFACT, model_pin)),
                 model_pin=model_pin, drivers=drivers, source=source, stock=controls['build'],
                 native=runtime(extensions.NATIVE), constants_sha256=extensions.constants()[1],
@@ -205,6 +225,11 @@ def document(frame, gate, gate_pin, model_pin):
                                primary='95% paired percentile upper bound < 0, UID median absolute log-error gap',
                                support='complete common contrasts, no substitutions or fallback; no pooling of arches'),
                 refused=gate['refused'], forecasts=forecasts)
+    if previous:
+        varying = {'gate_pin', 'gate_sha256', 'support', 'track', 'timing_arch', 'prior', 'pending', 'refused', 'forecasts'}
+        for name in previous.keys() - varying:
+            require(encode(result[name]) == encode(previous[name]), 'rule drift: ' + name)
+    return result
 
 
 def graph_edit(frame, freeze):
@@ -215,28 +240,33 @@ def graph_edit(frame, freeze):
         rows.append({key: row[key] for key in ('id', 'arch', 'uid', 'index', 'stratum', 'problem', 'tiles', 'slots',
                                                 'parts', 'edit')} | dict(K=row['cell']['K'],
                     predicted_delta_pct=estimate['delta_pct'] if estimate else None, measured_delta_pct=None,
-                    refusal=freeze['refused'].get(case), allocation_bytes=allocation(row)))
-    return graph_record('frozen', {'graph/splitx/freeze.json': sha(encode(freeze)),
-                                   'graph/splitx/gate.json': freeze['gate_sha256']}, rows)
+                    refusal=freeze['refused'].get(case), pending=case in freeze['pending'], allocation_bytes=allocation(row)))
+    base = folder(freeze['track']).relative_to(ROOT).as_posix()
+    return graph_record('frozen' if freeze['track'] == 'L' else 'primary',
+                        {base + '/freeze.json': sha(encode(freeze)), base + '/gate.json': freeze['gate_sha256']}, rows)
 
 
 def run(args):
     frame = plan()
     with contextlib.redirect_stdout(sys.stderr):
-        gate = assemble('gate', args.gate)
+        gate = assemble('gate', args.gate, track=args.track)
     if args.stock:
         sys.stdout.buffer.write(encode(stock(frame, gate)))
         return
-    model_pin = git('rev-parse', 'HEAD') if args.write else canonical(FREEZE.read_bytes())['model_pin']
+    path = folder(args.track) / 'freeze.json'
+    model_pin = git('rev-parse', 'HEAD') if args.write else canonical(path.read_bytes())['model_pin']
+    if args.track == 'P':
+        model_pin = canonical(verified(FREEZE, gate['prior']))['model_pin']
     result = document(frame, gate, args.gate, model_pin)
-    publish(FREEZE, encode(result), args.write)
-    publish(EDIT, encode(graph_edit(frame, result)), args.write)
+    publish(path, encode(result), args.write)
+    publish(EDIT if args.track == 'L' else EDITS / 'codex-splitx-primary.json', encode(graph_edit(frame, result)), args.write)
     print(result['support'])
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--gate', required=True)
+    parser.add_argument('--track', choices=TARGET, default='L')
     output = parser.add_mutually_exclusive_group()
     output.add_argument('--stock', action='store_true', help=argparse.SUPPRESS)
     output.add_argument('--write', action='store_true')

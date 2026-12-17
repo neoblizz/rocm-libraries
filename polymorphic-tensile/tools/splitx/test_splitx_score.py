@@ -6,8 +6,9 @@ import math
 import pytest
 
 from graph_origami.evidence import encode, sha
-from splitx.forecast import cross_check, text
-from splitx.protocol import allocation, placement, plan
+from splitx.audit import ADJUSTED, DEADLINE, pending, process, timing_cases
+from splitx.forecast import additions, cross_check, text
+from splitx.protocol import OUT, allocation, placement, plan, read, timestamp
 from splitx.register import METHODS
 from splitx.score import join, paired, panel, prices, score
 
@@ -98,14 +99,16 @@ def test_frozen_endpoint_identity_and_denominator():
                                  lane=capture['lane'], text_sha256=text(frame, row), ratio=dict.fromkeys(METHODS, 1.),
                                  before=dict(cycles=dict.fromkeys(METHODS, 5.)), after=dict(cycles=dict.fromkeys(METHODS, 5.)),
                                  delta_cycles=dict.fromkeys(METHODS, 0.), delta_pct=dict.fromkeys(METHODS, 0.))
-    gate = dict(passed={case: capture}, refused={item['id']: 'support' for item in frame['rows'][1:]})
-    freeze = dict(forecasts={case: prediction}, refused=gate['refused'])
-    measured = dict(passed={}, refused={case: 'interrupted'})
+    gate = dict(track='P', pending=[], passed={case: capture}, refused={item['id']: 'support' for item in frame['rows'][1:]})
+    freeze = dict(track='P', pending=[], timing_arch='gfx942', forecasts={case: prediction}, refused=gate['refused'])
+    measured = dict(track='P', passed={}, refused={case: 'interrupted'})
     joined = join(frame, gate, freeze, measured)
-    assert len(joined) == 60 and all(item['observed'] is None for item in joined)
+    assert len(joined) == 25 and all(item['observed'] is None and item['arch'] == 'gfx942' for item in joined)
     assert joined[0]['refusal'] == 'measure:interrupted'
     with pytest.raises(ValueError):
-        join(frame, gate, freeze, dict(passed={}, refused={}))
+        join(frame, gate, freeze, measured | dict(refused={}))
+    with pytest.raises(ValueError):
+        join(frame, gate, freeze, measured | dict(track='L'))
     for field in ('uid', 'index', 'symbol', 'text_sha256', 'capture_sha256', 'lane', 'packets'):
         with pytest.raises(ValueError):
             prices(frame, row, prediction | {field: None}, capture)
@@ -122,3 +125,45 @@ def test_demand_problem_is_a_hard_exclusion():
     frame['rows'][0]['problem'] = 'gfx942|512|2048|1959|1'
     with pytest.raises(ValueError, match='peer problem'):
         cross_check(frame)
+
+
+def test_local_freeze_cannot_authorize_primary_or_hide_missing_cases():
+    frame = plan()
+    gate = read(OUT / 'gate.json')
+    freeze = dict(track='L', pending=gate['pending'], timing_arch='gfx1201', forecasts=gate['passed'], refused=gate['refused'])
+    assert set(gate['pending']) == pending(frame)
+    assert len(additions(frame, gate)) == 50
+    allowed = timing_cases(frame, gate, freeze, 'L')
+    assert len(allowed) == 33 and all(gate['passed'][case]['lane'] == 'local' for case in allowed)
+    with pytest.raises(ValueError):
+        timing_cases(frame, gate, freeze, 'P')
+    for changed in (dict(timing_arch='gfx942'), dict(pending=[]), dict(forecasts={}), dict(refused={})):
+        with pytest.raises(ValueError):
+            timing_cases(frame, gate, freeze | changed, 'L')
+
+
+@pytest.mark.parametrize('passed_count', [0, 2, 4])
+def test_primary_can_add_only_original_pending_cases(passed_count):
+    frame = plan()
+    gate = read(OUT / 'gate.json')
+    deferred = gate['pending']
+    gate.update(track='P', pending=[])
+    for case in deferred[:passed_count]:
+        gate['passed'][case] = dict(lane='scheduled')
+    for case in deferred[passed_count:]:
+        gate['refused'][case] = 'not-acquired-scheduler-resources'
+    freeze = dict(track='P', pending=[], timing_arch='gfx942', forecasts=gate['passed'], refused=gate['refused'])
+    assert additions(frame, gate) == set(deferred[:passed_count])
+    assert len(timing_cases(frame, gate, freeze, 'P')) == 17 + passed_count
+    gate['refused'].pop(next(iter(gate['refused'])))
+    with pytest.raises(ValueError):
+        timing_cases(frame, gate, freeze, 'P')
+
+
+def test_no_scheduler_timeout_before_deadline_or_late_primary_additions():
+    frame = plan()
+    with pytest.raises(ValueError, match='premature'):
+        process(frame, ADJUSTED, timestamp(DEADLINE), [], track='P', unavailable=True)
+    late = [{'begin': dict(started_utc='2026-12-17T09:30:00.000001+00:00')}]
+    with pytest.raises(ValueError, match='late tranche'):
+        process(frame, ADJUSTED, timestamp(DEADLINE) + 1, late, track='P')

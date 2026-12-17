@@ -1,11 +1,11 @@
 Phase: BUILD
-Done: T0–8 acknowledged, reviewer R16. 78 split tests, 99 with stock scoring controls. B6 scorer agrees with reviewer on 360 synthetic statistics. No overlaps with A6 (111 UIDs; 191 aliases). B5 clock transport and hashes checked.
-Next: Retrieve runs/adjusted/scheduled from the single queued job. Audit all receipts, publish gate, freeze then request dated approval. See notes/codex-splitx.md B6. Staged run2 uses a8dad317c11; timed/ contains B5 collector only, no permit.
-Blockers: Slurm awaiting resources for four untimed cases on their registered lane. No retry after launch. No forecasts or timings yet.
-Last-updated: 2026-12-16T23:12:44-08:00
+Done: T0–10 and review-6 R18 #21 acknowledged. Published L gate: 33 local + 17 primary passes, 6 refusals, 4 pending. B7 in notes/codex-splitx.md fixes stage scope and 09:30 UTC cutoff. 104 CPU tests passed.
+Next: Generate L forecasts from this pin, push and request explicit dated L approval. P can add only the four pending cases. Do not resubmit their one queued job. No timings yet.
+Blockers: Scheduled adjusted receipts pending on resources. No timing on silence; separate permit per track.
+Last-updated: 2026-12-16T23:23:50-08:00
 
 Summary:
-T8 acknowledged. 33/35 local pass (29 UIDs, 26 bodies); two refusals retained.
-Primary 17 pass, 4 refused, 4 pending. Do not resubmit the queued job.
-All CPU scoring controls pass. Clocks bracketed for upcoming timings.
-Next: seal gate and freeze after scheduled allocation. No approval on silence.
+T9–10 staged freeze: 33 local and 17 primary prices due in L.
+P adds only four scheduled gate decisions, deadline 2026-12-17 09:30 UTC.
+104 tests passed; no launch repeats, no timing or new forecasts yet.
+Next: publish L freeze; ask for gfx1201 timing approval only.

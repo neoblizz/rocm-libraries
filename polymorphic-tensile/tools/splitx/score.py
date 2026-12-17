@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=tools python3 -B -m splitx.score --measure PIN [--write]. CPU only; no repricing."""
+"""Usage: PYTHONPATH=tools python3 -B -m splitx.score --track L|P --measure PIN [--write]. No repricing."""
 
 import argparse
 from collections import Counter
@@ -8,16 +8,14 @@ from statistics import mean, median, stdev
 
 import numpy as np
 
-from graph_origami.evidence import encode, git, publish, require, sha, verified
+from graph_origami.evidence import ROOT, encode, git, publish, require, sha, verified
 from graph_origami.score import bounds, spearman
-from splitx.audit import assemble, published
-from splitx.forecast import EDIT, FREEZE, NATIVE, cross_check, graph_edit, text
-from splitx.protocol import OUT, PLAN, allocation, canonical, placement, plan
-from splitx.register import BASE, EDITS, METHODS, STRATA, WORKERS, graph_record
+from splitx.audit import TARGET, assemble, folder, published, timing_cases
+from splitx.forecast import EDIT, NATIVE, cross_check, graph_edit, text
+from splitx.protocol import PLAN, allocation, canonical, placement, plan
+from splitx.register import BASE, EDITS, METHODS, STRATA, graph_record
 
 
-SCORES = OUT / 'scores.json'
-OUTCOME = EDITS / 'codex-splitx-measured.json'
 SEED, DRAWS = 5105, 10000
 UNITS = ('uid', 'problem', 'text_sha256')
 
@@ -103,19 +101,17 @@ def panel(rows):
 
 
 def panels(rows):
-    result = {}
-    for arch in WORKERS:
-        subset = [row for row in rows if row['arch'] == arch]
-        result[arch] = dict(overall=panel(subset))
-        for name in STRATA:
-            result[arch][name] = panel([row for row in subset if row['stratum'] == name])
-        if arch == 'gfx942':
-            for lane in ('bare', 'scheduled'):
-                result[arch][lane] = panel([row for row in subset if row['lane'] == lane])
-        restricted = [row for row in subset if row['refusal'] is None and row['floor'] <= 5]
-        result[arch]['floor_le_5pp'] = dict(count=len(restricted), units={
-            unit: score(restricted, unit) for unit in UNITS} if restricted else {})
-    return result
+    result = dict(overall=panel(rows))
+    arch = rows[0]['arch']
+    for name in STRATA:
+        result[name] = panel([row for row in rows if row['stratum'] == name])
+    if arch == 'gfx942':
+        for lane in ('bare', 'scheduled'):
+            result[lane] = panel([row for row in rows if row['lane'] == lane])
+    restricted = [row for row in rows if row['refusal'] is None and row['floor'] <= 5]
+    result['floor_le_5pp'] = dict(count=len(restricted), units={
+        unit: score(restricted, unit) for unit in UNITS} if restricted else {})
+    return {arch: result}
 
 
 def prices(frame, row, prediction, capture):
@@ -138,13 +134,13 @@ def prices(frame, row, prediction, capture):
 
 def join(frame, gate, freeze, measured):
     assignments = placement(frame)
-    require(set(assignments) == gate['passed'].keys() | gate['refused'].keys()
-            and not gate['passed'].keys() & gate['refused'].keys()
-            and gate['passed'].keys() == freeze['forecasts'].keys() == measured['passed'].keys() | measured['refused'].keys()
-            and not measured['passed'].keys() & measured['refused'].keys()
-            and freeze['refused'] == gate['refused'], 'incomplete frame or multiple decisions')
+    eligible = timing_cases(frame, gate, freeze, measured['track'])
+    require(eligible == measured['passed'].keys() | measured['refused'].keys()
+            and not measured['passed'].keys() & measured['refused'].keys(), 'incomplete or duplicate timing')
     rows = []
     for row in frame['rows']:
+        if row['arch'] != freeze['timing_arch']:
+            continue
         case = row['id']
         item = {key: row[key] for key in ('id', 'arch', 'problem', 'stratum', 'parts', 'uid', 'index', 'symbol')}
         item.update(text_sha256=text(frame, row), lane=assignments[case], prices=None, observed=None, floor=None,
@@ -166,28 +162,31 @@ def join(frame, gate, freeze, measured):
     return rows
 
 
-def document(measure_pin, score_pin):
+def document(measure_pin, score_pin, track):
     published(score_pin, measure_pin)
     frame = plan()
-    permit_pin = canonical(verified(OUT / 'measure.json', measure_pin))['permit_pin']
-    measured = assemble('measure', measure_pin, permit_pin)
+    path = folder(track)
+    permit_pin = canonical(verified(path / 'measure.json', measure_pin))['permit_pin']
+    measured = assemble('measure', measure_pin, permit_pin, track=track)
     freeze_pin = measured['permit']['code_pin']
-    freeze = canonical(verified(FREEZE, freeze_pin))
-    gate = canonical(verified(OUT / 'gate.json', freeze['gate_pin']))
-    require(verified(EDIT, freeze_pin) == encode(graph_edit(frame, freeze))
+    freeze = canonical(verified(path / 'freeze.json', freeze_pin))
+    gate = canonical(verified(path / 'gate.json', freeze['gate_pin']))
+    edit = EDIT if track == 'L' else EDITS / 'codex-splitx-primary.json'
+    require(verified(edit, freeze_pin) == encode(graph_edit(frame, freeze))
+            and freeze['drivers']['score'] == sha(verified('tools/splitx/score.py', score_pin))
             and freeze['admission']['demand'] == cross_check(frame), 'changed graph or peer registration')
     rows = join(frame, gate, freeze, measured)
     tables = panels(rows)
-    primary = tables['gfx942']['overall']['units']
-    gap = primary['uid']['models']['all']['vs_zero'] if primary else None
+    units = tables[TARGET[track]]['overall']['units']
+    gap = units['uid']['models']['all']['vs_zero'] if units else None
     evidence = dict(panel_sha256=PLAN, gate_pin=freeze['gate_pin'], freeze_pin=freeze_pin,
                     permit_pin=permit_pin, measure_pin=measure_pin, score_pin=score_pin,
-                    scorer_sha256=sha(verified('tools/splitx/score.py', score_pin)),
+                    scorer_sha256=freeze['drivers']['score'],
                     gate_sha256=sha(encode(gate)), freeze_sha256=sha(encode(freeze)),
                     measure_sha256=sha(encode(measured)), permit_sha256=sha(encode(measured['permit'])))
-    return dict(schema='polymorphic-tensile/splitx-scores/1', evidence=evidence, rows=rows, panels=tables,
-                primary=dict(contrast='gfx942 overall UID all minus zero', gap=gap,
-                             confirmed=gap['ci'][1] < 0 if gap else None),
+    return dict(schema='polymorphic-tensile/splitx-scores/1', track=track, evidence=evidence, rows=rows, panels=tables,
+                primary=dict(contrast=TARGET[track] + ' overall UID all minus zero', gap=gap,
+                             descriptive=track == 'L', confirmed=gap['ci'][1] < 0 if gap and track == 'P' else None),
                 acquisition=dict(baseline_commit=BASE, candidate_commit=BASE, contrast='runtime GSU on identical code',
                                  repeat_count=frame['blocks'], warm=frame['warm'], hot=frame['hot'],
                                  clocks='observed, not pinned; raw SMI in receipts where available',
@@ -202,9 +201,11 @@ def measured_edit(data):
                                                   'tiles', 'slots', 'lane', 'refusal')} |
                     dict(predicted_delta_pct=row['prices'], measured_delta_pct=row['observed'], floor_pp=row['floor'],
                          allocation_bytes=row['workspace'], sd_pp=row.get('sd_pp')))
-    result = graph_record('measured', {'graph/splitx/scores.json': sha(encode(data)),
-                                       'graph/splitx/freeze.json': data['evidence']['freeze_sha256'],
-                                       'graph/splitx/measure.json': data['evidence']['measure_sha256']}, rows)
+    base = folder(data['track']).relative_to(ROOT).as_posix()
+    result = graph_record('local-measured' if data['track'] == 'L' else 'measured',
+                          {base + '/scores.json': sha(encode(data)),
+                           base + '/freeze.json': data['evidence']['freeze_sha256'],
+                           base + '/measure.json': data['evidence']['measure_sha256']}, rows)
     result['nodes'].extend(['StaggerU', 'WORKSPACE'])
     result['edges'].extend(['req:SummationSplit->WORKSPACE', 'sub:SummationSplit~StaggerU'])
     result.update(primary=data['primary'], support='codex-splitx-support',
@@ -214,11 +215,14 @@ def measured_edit(data):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--track', choices=TARGET, required=True)
     parser.add_argument('--measure', required=True)
     parser.add_argument('--write', action='store_true')
     args = parser.parse_args()
-    source = git('rev-parse', 'HEAD') if args.write else canonical(SCORES.read_bytes())['evidence']['score_pin']
-    result = document(args.measure, source)
-    publish(SCORES, encode(result), args.write)
-    publish(OUTCOME, encode(measured_edit(result)), args.write)
+    path = folder(args.track) / 'scores.json'
+    source = git('rev-parse', 'HEAD') if args.write else canonical(path.read_bytes())['evidence']['score_pin']
+    result = document(args.measure, source, args.track)
+    publish(path, encode(result), args.write)
+    outcome = measured_edit(result)
+    publish(EDITS / (outcome['id'] + '.json'), encode(outcome), args.write)
     print(result['primary'])

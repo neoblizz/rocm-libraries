@@ -481,3 +481,57 @@ python3 -B -m splitx.audit measure --permit "$permit_pin" --write
 # Publish, then score the forecast bytes, not new model calls.
 python3 -B -m splitx.score --measure "$measure_pin" --write
 ```
+
+## B7 — staged gate and deadline [pre-price; T9–10, review-6 R18 #21]
+
+`graph/splitx/gate.json` (L) captures **all** 40 adjusted attempts so far,
+including both prelaunch busies and the post-dispatch interruption,
+and binds the original 26 in `initial.json`. Their B5 aggregate SHA-256
+is unchanged. `tools/splitx/audit.py:pending,process,assemble` verifies
+those receipts and preserves all six final refusals. Only the four
+scheduled pre-dispatch workspace stops remain pending. The one queued
+Slurm job was still waiting for resources at 07:21 UTC. No resubmission.
+
+| track / stratum | registered | passed | UIDs | bodies | refused | pending | approx. MDE |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| gfx942, overall | 25 | 17 | 17 | 17 | 4 | 4 | .308 |
+| under | 4 | 3 | 3 | 3 | 0 | 1 | .733 |
+| near | 12 | 10 | 10 | 10 | 0 | 2 | .401 |
+| full | 9 | 4 | 4 | 4 | 4 | 1 | .635 |
+| gfx1201, overall | 35 | 33 | 29 | 26 | 2 | 0 | .236 |
+| under | 7 | 6 | 6 | 5 | 1 | 0 | .518 |
+| near | 14 | 13 | 11 | 10 | 1 | 0 | .383 |
+| full | 14 | 14 | 12 | 12 | 0 | 0 | .366 |
+
+MDE as in B1 on gate UIDs (`tools/splitx/forecast.py:support`), not
+post-outcome power. L fixes **all** constants, forecasts for the 33
+parallel and 17 available primary cases, and scoring for both targets.
+It can authorize **gfx1201 only**, after a dated approval and separate
+published permit. The primary B1 criterion does not move to the parallel
+panel. B1–6 hold except that B6's example commands now take `--track L`
+or `--track P` on audit, forecast, permit and score (`--track` is required
+on score), and the timed source manifest is `devices-staged.json`.
+No change to either probe, binary set, original permits or timing design.
+
+**Deadline fixed now: 2026-12-17 09:30:00 UTC**, inclusive. Start of
+the queued untimed acquisition is the first `begin.started_utc` in the
+scheduled adjusted receipts, not allocation submission or completion.
+If it starts in time, audit the four outcomes for P. Otherwise record
+all four as not acquired (scheduler resources) in the 25-case frame,
+never switch lanes or replace them. A later run gets a separate late
+tranche under the same rules and pricing code, a separate approval
+before timing, and no entry into the primary test. No imputation: use
+acquired complete pairs only for error, ranks, resolved fractions and
+CI; always show the 25/35 registered denominators and reasons for lost
+support. Report scheduled vs bare sensitivity even after attrition.
+
+P uses `splitx.audit gate --track P --prior "$freeze_L" --write` (add
+`--unavailable` only on documented timeout) and the P gate commit with
+`splitx.forecast` in the B6 extension environment. It writes under
+`graph/splitx/primary/`. `tools/splitx/forecast.py:additions,document`
+copy L's forecasts, never recompute them for P, verify identical model
+and driver pins and only price new accepted scheduled cases. A second
+dated approval and published permit are mandatory for **any** gfx942
+timing. `tools/splitx/audit.py:timing_cases`, `prepare.py:permit` and
+`score.py:join` enforce exact frame and track identity. 104 CPU tests
+passed (B6 combined command, including five new staging checks).

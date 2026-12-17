@@ -199,14 +199,16 @@ def run(options):
     lane, stage = options.lane, options.stage
     folder = DATA / 'runs' / ('adjusted' if stage == 'gate' else stage) / lane
     folder.mkdir(parents=True, exist_ok=True)
-    build = read(OUT / ('devices-timed.json' if stage == 'measure' else 'devices-v2.json'))
-    permit = read(DATA / f'{stage}.permit-v2.json')
-    freeze = read(OUT / 'freeze.json') if stage == 'measure' else None
-    capture = read(OUT / 'gate.json') if stage == 'measure' else None
+    build = read(OUT / ('devices-staged.json' if stage == 'measure' else 'devices-v2.json'))
+    scope = OUT if lane == 'local' else OUT / 'primary'
+    permit = read(scope / 'permit.json') if stage == 'measure' else read(DATA / 'gate.permit-v2.json')
+    freeze = read(scope / 'freeze.json') if stage == 'measure' else None
+    capture = read(scope / 'gate.json') if stage == 'measure' else None
     expected = envelope(stage, build, permit['code_pin'], freeze, capture, permit.get('authorization'))
     require(encode(permit) == encode(expected), 'wrong permit')
     if stage == 'measure':
-        require(encode(permit) == encode(read(OUT / 'permit.json')), 'wrong published timing permit')
+        require(freeze['timing_arch'] == ARCH[lane] and freeze['track'] == capture['track'] ==
+                ('L' if lane == 'local' else 'P'), 'approval does not cover this lane')
     assignments = placement(frame)
     allowed = set(freeze['forecasts']) if freeze else remaining(frame)
     count = 0
