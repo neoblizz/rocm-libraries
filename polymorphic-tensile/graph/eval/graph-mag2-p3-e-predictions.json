@@ -1,0 +1,35 @@
+{
+ "schema": "polymorphic-tensile/graph-mag2-p3-e-freeze/1",
+ "predictions": {
+  "path": "graph/eval/graph-mag2-p3-e-predictions.csv",
+  "sha256": "4b03aabe2031fd3f273be582fabb1714d6a22e44b9fe4c682e791d61177204a0"
+ },
+ "inputs": {
+  "constants": {
+   "path": "graph/graph-mag2-p3-constants.json",
+   "sha256": "27db892c6c49577fa8c65b32b247597d0333a1ce08d0ff8d33001a39463ede23"
+  },
+  "sk_freeze": {
+   "path": "graph/eval/graph-mag2-sk-e-predictions-passpass.csv",
+   "sha256": "157638f5ef3cca9dbad82fcff11484d6ac0910ce8e5e66f4b9c962df82f9544f"
+  },
+  "E": {
+   "path": "graph/eval/graph-mag2-split.csv",
+   "sha256": "12fc3ff3159a65500f0572dd3e1a9e68332bfd1546bb399a47a5361739f45110"
+  },
+  "measurements_structure_only": {
+   "path": "graph/measurements.csv",
+   "sha256": "29ce0ee56410c112a1d93adf4d3224b53035b1907f555d8dc23c0f85ef82cb85",
+   "meas_pct": "overwritten with 0 before pricing"
+  },
+  "graph_core": {
+   "sha256": "c9609b93064c51d4ce3e1033c94bcdf560dc7e4d08edbbe022a9d0c11ec614a1"
+  }
+ },
+ "counts": {
+  "graph_core|gated_abstain=1": 168,
+  "graph_core|gated_abstain=0": 85,
+  "m3_sk_freeze_passpass|gated_abstain=0": 17,
+  "m3_sk_freeze_passpass|gated_abstain=1": 35
+ }
+}
