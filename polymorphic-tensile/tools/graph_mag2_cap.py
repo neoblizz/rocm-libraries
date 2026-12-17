@@ -59,7 +59,7 @@ SCORE = os.path.join(gc.GRAPH_DIR, "eval", "graph-mag2-m4-score.json")
 RECORD = os.path.join(gc.GRAPH_DIR, "edits", "graph-mag2-m4-cap.json")
 HARNESS = os.path.join(PT, "bench", "gfx1201", "uso_col_parity_ab.sh")
 
-FROZEN_SHA = None   # set to the committed freeze record's sha256 at the freeze commit
+FROZEN_SHA = "7341bed1ff15da6da2ba68820e9450bf82ef944dbd49ae50efe1ad2dbe678922"   # the M4 freeze commit
 
 SCHEMA = "polymorphic-tensile/graph-mag2-m4-frozen/1"
 SOLUTION = "10555"
