@@ -1,0 +1,24 @@
+{
+  "schema": "codex-review-8/evidence-audit/1",
+  "scope": "Phase 7 CPU audit only. No device dispatch, tuning, substitution, calibration or deployment.",
+  "edit_ops": ["gate evidence on existing edges; do not change structural edges or recompute weights from labels"],
+  "nodes": ["SummationSplit", "USO", "StaggerU", "StaggerUMapping", "K_START_SPREAD", "TIME"],
+  "edges": ["SummationSplit -> underfill -> TIME", "USO -> K_START_SPREAD -> channel load -> TIME", "StaggerUMapping -> K_START_SPREAD -> preserved axis"],
+  "regime": {
+    "primary": "gfx942 incumbent, both ledger tiers and full phase-6 frames excluded for fresh timing",
+    "secondary": "gfx1201 descriptive only",
+    "underfill": "probe-only cap per architecture; stop without a smaller probe discrepancy; absolute arm attribution needs identified clocks or cycles",
+    "channel": "zero fresh-allocation phase errors before advancing; no price from a map alone",
+    "axis": "prospective predictions distinct from retrospective observations; bitwise check per launch"
+  },
+  "predicted_delta": {
+    "graph_path": "Origami(after) - Origami(before) on the frozen incumbent -> check evidence -> keep original estimate or withhold it",
+    "change_to_admitted_price": 0,
+    "refused_observation": null
+  },
+  "measured_delta": null,
+  "evidence": {
+    "base": "6cec8bbf141795f115aba95fe9242cb18c6d28be",
+    "findings": "notes/codex-review-8.md:R1"
+  }
+}
