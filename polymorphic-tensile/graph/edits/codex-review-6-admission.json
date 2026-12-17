@@ -96,6 +96,12 @@
     "path": "USO1 -> single K start -> Q=0; both frozen K-start rates null, ext+kstart equals ext",
     "predicted_increment_over_ext_pct": 0,
     "support": {"uids": 19, "texts": 19, "alias_uids": 23, "macro_families": 11, "M": 14, "N": 5, "bare": 10, "scheduled": 9},
+    "first_untimed_tranche": {
+      "source": "36782c86d42:graph/origami/kstart/gate-bare-raw.json",
+      "attempts_sha256": "e200071e9ceb9a8ab5de0294f5af3552a5e04e67f62e8c408e72596eb61d4344",
+      "tested": 10, "uso1_both_axes_pass": 10, "off_row_failures": 2, "off_column_failures": 1,
+      "replay": "tools/codex_review_kpanel6.py:bare,gates"
+    },
     "replay": "tools/codex_review_kstart6.py:panel_registration"
   },
   "measured_delta": {

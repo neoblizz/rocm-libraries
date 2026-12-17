@@ -1028,3 +1028,22 @@ and zero directory entries before a conditional reallocation. Eight new
 tests, 121 combined pass. `notes/codex-splitx.md:B22` reports the first
 request still pending; this is not a vacancy or a refusal. This review
 has no direct scheduler access.
+
+## R35. First K5 gate tranche: no timing evidence
+
+**V/D.** `36782c86d42:graph/origami/kstart/gate-bare-raw.json` matches
+`tools/codex_review_kpanel6.py:bare,gates` for the ten registered bare
+cases in order (`sha(encode(attempts)) = e200071e9ceb…`). This checks
+the K4 and panel approvals against T27/T28, bindings, source and output
+hashes, the complete two-sided clock evidence, 40 packet images, exact
+products, bitwise gates and no timing slots. Workstation brackets on
+December 17, 2026 from 08:35:04.419375 to 08:36:29.059139 UTC, first
+device opening 08:34:12.427049, both after 08:34:01. USO1 and the
+one-start controls pass both axes for 10/10; original OFF differs on
+two row and one column checks, and all ten general hashes change. This
+is **10 of 19 registered gates**, not a full frame or a performance
+result. The remaining nine have no receipts here. Require the same ten
+records verbatim in any combined frame. No sample substitution.
+
+**V.** `b4672c3e0c4:notes/claude-steer-5.md:T29` distinguishes the
+forced increment from the other endpoint comparisons. Closes 31.
