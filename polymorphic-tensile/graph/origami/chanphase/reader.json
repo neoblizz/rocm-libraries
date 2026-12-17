@@ -1,0 +1,74 @@
+{
+  "allocation": {
+    "count": 1,
+    "lane": "bare",
+    "match": "SMI bus == HIP bus",
+    "ordinal": 0,
+    "physical": "1",
+    "runtime": "36fb0b132fafa496996d2c5a433ed80f8fb3b10e8ea7966e67241d2ef89dc39d"
+  },
+  "binary": "49a83842ecd0d663b35dc0d9cf4e51bb08c380cdadd6365009f0208a9144e380",
+  "calibration": {
+    "byte_bits": "2..20",
+    "commit": "cbd8eb1b83a18c5e8dc2fc988a067f0bed4cd87b",
+    "path": "graph/origami/usotail/reader-result.json",
+    "sha256": "b0949204b0cebf2e11ff4470f96d19d750d60e633e4e417e1e85111ff5f522f8",
+    "xor": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      2,
+      4,
+      12,
+      0,
+      0,
+      0,
+      1,
+      2,
+      4,
+      12,
+      0,
+      0
+    ]
+  },
+  "compiled": "51c7f4eca97ab96c5609752a635fe0b20f2a787940fbb460771689f8edce2517",
+  "definitions": "a4f129653c1f1ea35458a09c81eb8f6e2be3be62661ec5bbd4b5aadceb11a2e5",
+  "geometry": "Two fresh aligned 256 MiB regions: A +0, B +128 MiB; C +0 in the second.",
+  "grid": [
+    304,
+    64
+  ],
+  "incumbent_keys": [],
+  "key": {
+    "arch": "gfx942",
+    "id": "pages",
+    "kernel": "usotail_map",
+    "lane": "bare"
+  },
+  "metrics": [
+    "TCC_READ",
+    "TCC_REQ"
+  ],
+  "page_bytes": 2097152,
+  "pages": {
+    "A": 64,
+    "B": 64,
+    "C": 128
+  },
+  "pass_if": "No errors on distinct nonzero sites or repeated anchors. All 16 labels on every page and XCD.",
+  "path": "kernel-independent/live-ABC/page-anchor/xcd-tcc",
+  "program": "bd162f4bb5c06f2e1c7d492f99ad5803d830e0066ac8686c494bc3d0a69b97c2",
+  "registration_base": "6cec8bbf141795f115aba95fe9242cb18c6d28be",
+  "repeat": 512,
+  "rule": "First dword per page and XCD XOR low-bit masks. No inference from any other observation.",
+  "runtime": "36fb0b132fafa496996d2c5a433ed80f8fb3b10e8ea7966e67241d2ef89dc39d",
+  "schema": "chanphase/reader/1",
+  "sdk": "e9d1a11bd42a9658fd14deadfba5f961b1c4462b6112d1d9967e47c2dc5ab25d",
+  "sites": 5824,
+  "stop": "No pricing, address interaction, or GEMM work unless the entire reader passes.",
+  "validation": "Every group returns 512 * ordinal. XCD-wise READ and REQ peaks agree at >=90% share each."
+}

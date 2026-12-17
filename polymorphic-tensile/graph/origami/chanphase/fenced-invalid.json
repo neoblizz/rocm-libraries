@@ -1,0 +1,125 @@
+{
+  "arch": "gfx942",
+  "decision": "USO1 -> TIME unpriced: per-page phase not identified: two invalid captures",
+  "evaluation": null,
+  "evidence": {
+    "graph/edits/codex-chanphase-fenced.json": {
+      "commit": "4c6e09ffbafef45a0a49cbdf6a9eeb35bca282e3",
+      "sha256": "2a0f5b2bcd5755160f057e64a35cc4b09391576b06f8d307e12620308f32c2e4"
+    },
+    "graph/edits/codex-chanphase-reader-stop.json": {
+      "commit": "94b6d19df871bc7d1533e493d2dc5ba801a76cce",
+      "sha256": "d88e690f549f6a0293ace22d52066402dfae17fd29f82032c51d50758cd67991"
+    },
+    "graph/origami/chanphase/fenced-build.json": {
+      "commit": "4c6e09ffbafef45a0a49cbdf6a9eeb35bca282e3",
+      "sha256": "e611001949f331c2b15ba7c0864669503cb09c409e6475e4164d6873d3584adb"
+    },
+    "graph/origami/chanphase/fenced-permit.json": {
+      "commit": "640f4a1743f74c9b362556fa77609e69bd5dbe8a",
+      "sha256": "b7ff7c83c519bce19e54eca591950cb769a500327fca53488e19f2e3ca18aed4"
+    },
+    "graph/origami/chanphase/fenced-raw.json": {
+      "commit": "c757f3efc2575461950bc0e4d195d846e56a90f2",
+      "sha256": "52c6f0f36302c1dd3a7bc61bd69a16963bc8b3fb95e23dcc15095851fb8c3edd"
+    },
+    "graph/origami/chanphase/fenced.json": {
+      "commit": "4c6e09ffbafef45a0a49cbdf6a9eeb35bca282e3",
+      "sha256": "63085d960aff6d7146a5b9f0ef72985eb56981dda21845913dc0dc2da079856f"
+    },
+    "graph/origami/chanphase/reader-stop.json": {
+      "commit": "94b6d19df871bc7d1533e493d2dc5ba801a76cce",
+      "sha256": "60089c3faea31af6913807bdb386f8f6cf389edce1655139f017d86e31bda33e"
+    },
+    "graph/origami/chanphase/reader.json": {
+      "commit": "6dc7bf9ac42c00d5f6d32d1e7c1673358a4b66c0",
+      "sha256": "d5201b8df0f58d9a0f368596c057647e40fa63832db0b8c66fcb0385c958bfd5"
+    },
+    "tools/chanphase/phase.py": {
+      "commit": "6dc7bf9ac42c00d5f6d32d1e7c1673358a4b66c0",
+      "sha256": "00d835cbaae42176be7ec1b43cdedbc71d454ca4ed94d04a922c61784d236929"
+    },
+    "tools/chanphase/replacement.py": {
+      "commit": "4c6e09ffbafef45a0a49cbdf6a9eeb35bca282e3",
+      "sha256": "ae55dacfd744acfe26acf7b1fcaf4236d6b78857fbe07e4b9d799599f125f259"
+    }
+  },
+  "first_label_errors": null,
+  "incumbent_keys": [],
+  "old_rule_diagnostic": null,
+  "original": {
+    "first_unchecked": {
+      "ordinal": 423,
+      "page": 0,
+      "purpose": "legacy",
+      "reason": "REJECT dispatch sequence",
+      "role": "A",
+      "within": 8448
+    },
+    "outcome": "invalid capture; neither a positive nor a negative test of the law"
+  },
+  "permits_next_design": false,
+  "replacement": {
+    "checked_outputs": 5824,
+    "counts": {
+      "floor_per_metric": 155648,
+      "invalid_dispatches": [
+        {
+          "deficits": {
+            "TCC_REQ": 15490
+          },
+          "ordinal": 5436,
+          "page": 120,
+          "per_xcd": {
+            "TCC_READ": [
+              19916,
+              19916,
+              19916,
+              19916,
+              19916,
+              19916,
+              19916,
+              19916
+            ],
+            "TCC_REQ": [
+              19954,
+              19954,
+              19954,
+              19954,
+              19954,
+              19954,
+              19954,
+              480
+            ]
+          },
+          "purpose": "stripe",
+          "role": "C",
+          "totals": {
+            "TCC_READ": 159328,
+            "TCC_REQ": 140158
+          },
+          "within": 431020
+        }
+      ],
+      "metrics": {
+        "TCC_READ": {
+          "below_floor": 0,
+          "dispatches": 5824,
+          "maximum": 159358,
+          "minimum": 159328
+        },
+        "TCC_REQ": {
+          "below_floor": 1,
+          "dispatches": 5824,
+          "maximum": 159662,
+          "minimum": 140158
+        }
+      }
+    },
+    "exit_status": 0,
+    "raw_sha256": "bf811450e0559cebf42fde0e1509f4141f669f3e8b5142d3fe74bb7068ab8340",
+    "refusal": "fewer events than reader loads"
+  },
+  "rule": "No omitted site, imputation, relaxed floor or further acquisition.",
+  "schema": "chanphase/fenced-invalid/1"
+}

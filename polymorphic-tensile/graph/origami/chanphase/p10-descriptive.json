@@ -1,0 +1,54 @@
+{
+  "eligible_for_pricing": false,
+  "limit": "Post-refusal description only. P13 unchanged. One CPU look. P7 sealed. No time delta.",
+  "name": "P10 descriptive (support-restricted)",
+  "original_first_errors": [],
+  "permits_next_design": false,
+  "restriction": {
+    "commit": "ba04e36be21e5ec0445afebff2dbb5a83c3528e9",
+    "path": "graph/origami/chanphase/p10-descriptive-plan.json",
+    "sha256": "8bd186861e123975af7ef419e7d564d177348923f60747f1785b812a77ce0746"
+  },
+  "scorer": {
+    "by_role": {
+      "A": {
+        "anchor_recheck": 688,
+        "anchor_recheck_wrong": 0,
+        "challenge": 11640,
+        "challenge_wrong": 0,
+        "dominance_failures": 0,
+        "unscorable": 0
+      },
+      "B": {
+        "anchor_recheck": 568,
+        "anchor_recheck_wrong": 0,
+        "challenge": 9376,
+        "challenge_wrong": 0,
+        "dominance_failures": 0,
+        "unscorable": 0
+      },
+      "C": {
+        "anchor_recheck": 1248,
+        "anchor_recheck_wrong": 0,
+        "challenge": 20872,
+        "challenge_wrong": 0,
+        "dominance_failures": 0,
+        "unscorable": 0
+      }
+    },
+    "first_errors": [],
+    "minima": {
+      "TCC_READ": 0.976706827309237,
+      "TCC_REQ": 0.9748471790760598
+    },
+    "minimum_distinct_labels": 16,
+    "totals": {
+      "anchor_recheck": 2504,
+      "anchor_recheck_wrong": 0,
+      "challenge": 41888,
+      "challenge_wrong": 0,
+      "dominance_failures": 0,
+      "unscorable": 0
+    }
+  }
+}
