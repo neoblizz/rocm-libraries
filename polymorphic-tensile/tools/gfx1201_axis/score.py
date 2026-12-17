@@ -1,4 +1,4 @@
-"""Usage: PYTHONPATH=tools python3 -B -m gfx1201_axis.score [--partial] [--logs] [--write]. No GPU."""
+"""Usage: PYTHONPATH=tools python3 -B -m gfx1201_axis.score [--partial] [--logs [--write]]. No GPU."""
 
 import argparse
 from collections import Counter, defaultdict
@@ -9,13 +9,22 @@ import json
 import math
 import re
 
-from gfx1201_axis.frame import DATA, INVENTORY, OUT, SAMPLE, forecast, stratum
+from gfx1201_axis.frame import DATA, INVENTORY, OUT, SAMPLE, forecast, line, stratum
 from gfx1201_axis.worker import AMENDMENT, FREEZE, HEX, LEDGER, WARNING, classify, decode, load, termination
 from graph_origami.evidence import encode, require, sha
 
 
 DRIVER = OUT / 'driver.json'
 DRIVER_SHA256 = 'a7a5f6a01fa1a154cbbe5d8224487da89c214bd7aa505e0796396aa325474fba'
+RECEIPTS = OUT / 'receipts.jsonl'
+
+
+def check_receipt(case, result, payload):
+    require(sha(payload) == result['log_sha256'], 'log digest mismatch')
+    stdout, stderr = payload.split(b'\nSTDERR\n')
+    checked = dict(decode(case, stdout.decode('ascii')), stderr=termination(stderr))
+    require(all(result[key] == value for key, value in checked.items()), 'receipt mismatch')
+    return line(dict(id=case['id'], stdout=stdout.decode('ascii')))
 
 
 def audit(cases, records, logs, partial):
@@ -35,6 +44,8 @@ def audit(cases, records, logs, partial):
     require(3 <= len(records) <= len(cases) and (partial or len(cases) == len(records)), 'incomplete ledger')
     for key in ('id', 'solution_index', 'uid', 'symbol'):
         require(len({case[key] for case in cases}) == len(cases), 'nonunique ' + key)
+    saved = iter(load(RECEIPTS)) if not (partial or logs) else None
+    receipts = []
     last = datetime.fromisoformat(freeze['frozen_at']).timestamp()
     for position, (case, result) in enumerate(zip(cases, records)):
         if position == 3:
@@ -64,15 +75,22 @@ def audit(cases, records, logs, partial):
                             [('solution_index', 'index'), ('symbol', 'symbol'), ('uid', 'uid')]), 'not a mismatch')
             else:
                 require(status == 'invalid' and result['reason'], 'unclassified failure')
-        if logs:
+        if status == 'ok' and (logs or saved is not None):
+            if logs:
+                payload = (DATA / 'logs' / case['id']).read_bytes()
+            else:
+                entry = next(saved, {})
+                require(entry.get('id') == case['id'], 'missing or misordered receipt')
+                stderr = WARNING if result['stderr'] == 'two_signals' else b''
+                payload = entry['stdout'].encode('ascii') + b'\nSTDERR\n' + stderr
+            receipts.append(check_receipt(case, result, payload))
+        elif logs:
             payload = (DATA / 'logs' / case['id']).read_bytes()
             require(sha(payload) == result['log_sha256'], 'log digest mismatch')
-            if status == 'ok':
-                stdout, stderr = payload.split(b'\nSTDERR\n')
-                checked = dict(decode(case, stdout.decode()), stderr=termination(stderr))
-                require(all(result[key] == value for key, value in checked.items()), 'receipt mismatch')
-            elif status == 'different_incumbent':
+            if status == 'different_incumbent':
                 require(b'REJECT OFF pick mismatch\n' in payload and b'GATE ' not in payload, 'unexpected dispatch')
+    require(saved is None or next(saved, None) is None, 'extra receipt')
+    return ''.join(receipts).encode('ascii')
 
 
 def rate(numerator, denominator):
@@ -164,16 +182,17 @@ if __name__ == '__main__':
     parser.add_argument('--write', action='store_true')
     parser.add_argument('--logs', action='store_true')
     args = parser.parse_args()
-    require(not args.partial or not args.write, 'cannot publish a partial score')
+    require(not args.write or args.logs and not args.partial, 'publication requires complete original logs')
     cases, records = load(SAMPLE), load(LEDGER)
-    audit(cases, records, args.logs, args.partial)
+    receipts = audit(cases, records, args.logs, args.partial)
     rows = list(zip(cases, records))
     result = report(rows)
     print(result['overall'])
     print('unique valid UIDs', result['runtime_uids'], 'symbols', result['runtime_symbols'],
           'gross kernels/hour', result['valid_per_wall_hour'], 'failed gates', result['gate_failures'][:10])
     if not args.partial:
-        for name, content in [('summary.json', encode(result)), ('strata.csv', strata_csv(rows))]:
+        result['receipts_sha256'] = sha(receipts)
+        for name, content in [(RECEIPTS.name, receipts), ('summary.json', encode(result)), ('strata.csv', strata_csv(rows))]:
             path = OUT / name
             if args.write:
                 path.write_bytes(content)

@@ -9,17 +9,18 @@ Done:
 - Acknowledged S1 steering (10:17): driver.json records the 95% active f32 prediction before launching the suffix, and score.py splits precision x starts. No vacuous axes sampled.
 - CPU replay reproduced the frame, both freezes and three invalid receipts. Scorer tests 6/6, including driver threshold, mapping direction and refusal denominators. Documented protocol in notes/codex-gfx1201-axis.md.
 - Device released at 10:23. First valid results 10:23:55: g0003–g0026 all 24 identity-checked, 35/35 protected axes, 21/24 exact, 24/24 USO1 both. ptq and raw-log audit agree. Direct CPU suites 22/22 and graph-core checks passed.
+- Through g0399: 397 valid UIDs and symbols, 537/537 protected axes, 346 exact sets, USO1 both 397/397. S1 interim 141/141. Scorer now supports offline probe replay from accepted receipts. Graph references checked, 12 nodes and 13 edges.
 
 Next:
-- Continue at g0027 under gpu-lock through g0399, then finish and replay. No kernel substitutions, retries or timing.
+- Continue from g0400 under gpu-lock, then finish and replay. No kernel substitutions, retries or timing.
 
 Blockers:
 - None. The 10:14:42 shared-device stop occurred before g0003. Kept the idle guard; WSL SMI unavailable, no counters.
 
-Last-updated: 2026-12-17T10:24:26-08:00
+Last-updated: 2026-12-17T10:31:42-08:00
 
 Summary:
-First results by 10:23:55 PST: 27/1,300 attempted, 24 valid UIDs, 3 invalid.
-35/35 protected OFF axes, 21/24 exact sets, 24/24 USO1 both. Preliminary only.
-S1 active f32 forecast committed in 46767528691 before g0003.
+400/1,300 attempted: 397 valid UIDs, 3 invalid. Raw-log replay passed.
+537/537 protected OFF axes, 346/397 exact sets, 397/397 USO1 both.
+S1 interim: active f32 drivers broke 141/141. Not final.
 Continuing under gpu-lock; no timing, substitutions or retries.

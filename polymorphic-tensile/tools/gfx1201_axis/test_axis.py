@@ -4,7 +4,7 @@ import unittest
 
 from detaxis.packet import uid_number
 from gfx1201_axis.frame import SAMPLE, forecast
-from gfx1201_axis.score import driver_test, tally
+from gfx1201_axis.score import check_receipt, driver_test, tally
 from gfx1201_axis.worker import WARNING, classify, decode, load, termination
 from graph_origami.evidence import sha
 
@@ -68,6 +68,13 @@ class TestLocalAxis(unittest.TestCase):
         lines.extend(['IDENTITY ' + sha(identity.encode()), 'END'])
         text = '\n'.join(lines)
         self.assertTrue(decode(case, text)['axis_exact'])
+        raw = text.encode() + b'\nSTDERR\n' + WARNING
+        result = dict(decode(case, text), stderr='two_signals', log_sha256=sha(raw))
+        self.assertIn(case['symbol'], check_receipt(case, result, raw))
+        for altered in [dict(result, axis_ok=False), dict(result, log_sha256='0' * 64),
+                        dict(result, stderr='empty'), dict(result, packet_bytes=176)]:
+            with self.assertRaises(ValueError):
+                check_receipt(case, altered, raw)
         for invalid in (text[:-4], text + '\nEND', text.replace(' 10 204', ' 11 204', 1),
                         text.replace(case['symbol'], '0' * 64), text.replace('GATE rows 1', 'GATE rows 0'),
                         text.replace(' 0 ' + str(case['M'] * case['N']), ' 0 0', 1)):
