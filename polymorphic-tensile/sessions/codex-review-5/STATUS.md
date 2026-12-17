@@ -1,4 +1,4 @@
-Phase: WRITEUP
+Phase: DONE
 
 ## Done
 - Read guidance, specs, baseline and R68/R69. Frozen review contract and graph record: notes/codex-review-5.md, graph/edits/codex-review-5-support.json. CPU review only. Entries chronological; later dispositions supersede initial findings.
@@ -65,18 +65,20 @@ Phase: WRITEUP
 - R125 verified: tools/codex_review_product5.py 14ccb8ecc1a BUILD --frozen. Defaults match stock: 476 finite endpoints and 12 sentinels. Exact replay of 3,234 switch prices, six extra refusals and 1,334 diagnostic vectors. Wrong build refused. S7.2 satisfied and sent to extension.
 - R126 verdict in notes/codex-review-5.md: all corrections resolved or explicitly accepted. Four final tips: handoff 3957e17864a, steering 6996dcc3282, main c2ef95b09fc, extension 14ccb8ecc1a. No refit, selection, retuning or reviewer measurement. Keep the incumbent and stock default.
 - Final replay on the merged base: graph_core.py check passed; tools/test_handoff.py and tools/graph_reuse/test_closure_fields.py passed 22 tests and 26 subtests. R124–126 sent to the extension; steering and main inboxes no longer active. Ruff on changed tools and git diff --check clean.
+- All deliverables pushed at 37b68381851. Current origin/polymorphic-tensile 0d7271087f7 is an ancestor. No rewrite requested. The separate message/path and 128-blob scan found no markers. Required orchestration/finalize-history.sh codex-review-5 output:
+  pt/codex-review-5 tip=37b68381851 contains_old_base=no host_hits_in_history=0
 
 ## Next
-- Push R124–126, verify final histories and record the required check.
+- None in scope. Future mechanisms require new, disjoint prospective evidence. Keep the stock default.
 
 ## Blockers
 - None. The Origami series is local by design; the extension publishes the same product files.
 
 ## Last-updated
-2026-12-16T22:04:03-08:00
+2026-12-16T22:04:33-08:00
 
 Summary:
-20:25 and S1–7 acknowledged. Four targets DONE, all corrections closed.
-E error .02528 vs zero .02260; F ties. Split advantage by problem only.
-R124–125: five exact product trees, 488 stock matches. No enable.
-Next: record the final history check.
+DONE. 20:25 and S1–7 acknowledged; four targets closed, no outstanding corrections.
+R126: E error .02528 vs zero .02260; F ties, 0/2 magnitudes on one UID.
+Split advantage by problem only. No service validation or automatic enablement.
+Five product trees and 488 stock endpoints match. Published; history clean.
