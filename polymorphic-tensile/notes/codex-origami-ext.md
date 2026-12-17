@@ -60,3 +60,39 @@ numerical predictions, inputs and model hash before scoring or profiling.
 Remote validation will reuse scoped, pinned builds where identity can be
 verified. Report unavailable counters as missing, never as zero. A CDNA run
 cannot establish an RDNA address decoder. No device result in this proposal.
+
+## Page-phase probe: no resolved penalty [measured]
+
+Project paths in this and subsequent sections are relative to `polymorphic-tensile/`;
+`O/` = `shared/origami/`, `T/` = `projects/hipblaslt/tensilelite/`.
+`graph/edits/codex-origami-ext-phase.json` at c637941e54d registered a
+contrast **independent of all GEMMs**. `tools/origami_ext/phase.cpp:page_read`
+issues one 128-byte wave read at a time. Each wave sums all 32 lines of
+its own page; only the block's starting offset changes. The severe 32-way
+lockstep hypothesis is not credible here. Neither size resolves even a
+positive penalty:
+
+| input | spread / aligned µs (block medians) | median paired change | ratio SD | null |
+|---|---:|---:|---:|---:|
+| 32 MiB | 40.54 / 37.46 | −10.58% | 20.30 pp | 10.53% |
+| 256 MiB | 470.01 / 488.11 | +1.95% | 3.49 pp | 3.69% |
+
+`graph/origami/phase.txt:1` (device), `:2–39,40–77` (checks and slots),
+`:78–79` (completion); `python3 tools/origami_ext/phase.py` reproduces the
+table. `graph/edits/codex-origami-ext-phase.json:measured_delta` has hashes,
+versions, repeats, clocks and noise. Both service increments stay **zero by
+admission**, not by a physical assertion. Do not replace them with prior GEMM
+fits. The probe does not identify a channel decoder and does not test K-panel
+reuse, synchronization or the timing skew of a real GEMM.
+
+Run `bash polymorphic-tensile/tools/origami_ext/phase.sh build` then `run`
+from the repository root, with fresh output. The first host check refused
+`wrong architecture` before timing. 4f0a24a7ebe corrects the HIP count to
+32 WGPs (`O/src/origami/hardware.cpp:113`); the disassembly digest was
+unchanged. This is a runtime argument of a single image, not a codegen A/B.
+Both arms passed all CPU sums before timing. The local guard received
+`ERROR:root:Driver not initialized (amdgpu not found in modules)` from
+`rocm-smi --showuse`; it used the WSL device opener and workload checks
+under `orchestration/gpu-lock.sh` (`tools/origami_ext/phase.sh:run`). The
+process exited zero with `Warning: Resource leak detected by SharedSignalPool,
+2 Signals leaked.` No clocks locked; no confounder-free estimate claimed.
