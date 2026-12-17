@@ -24,6 +24,10 @@ def main():
     fresh = commands.add_parser('fresh', help='construct the CPU-only disjoint Equality frame F')
     fresh.add_argument('--write', action='store_true', help='publish the preregistration frame')
     fresh.add_argument('--release', type=Path)
+    device = commands.add_parser('device', help='build F or run its frozen probe under the local GPU lock')
+    device.add_argument('stage', choices=['build', 'gate', 'measure'])
+    device.add_argument('--freeze', help='published forecast commit (full SHA)')
+    device.add_argument('--gate', help='published gate commit (full SHA; mandatory for measure)')
     args = parser.parse_args()
     if args.command == 'panel':
         from graph_origami.panel import build, DEFAULT_RELEASE
@@ -46,6 +50,9 @@ def main():
     elif args.command == 'fresh':
         from graph_origami.fresh import fresh
         fresh(args.release, args.write)
+    elif args.command == 'device':
+        from graph_origami.device import run
+        run(args.stage, args.freeze, args.gate)
 
 
 if __name__ == '__main__':

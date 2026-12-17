@@ -425,4 +425,29 @@ device, not 64 × occupancy (`notes/graph-mag.md:280`). This is a metadata
 ceiling, not measured concurrency. Keep physical stock hardware and stock
 occupancy unmodified. The native preview at `55644bc0ac3:O/src/origami/gemm_extensions.cpp:188`
 uses n_cu without this conversion. Do not freeze that preview; require the
-extension-side unit fix. No post-score choice of window size.
+  extension-side unit fix. No post-score choice of window size.
+
+### F probe [V, P]
+
+`tools/origami_eval.py device build` compiles the single local harness;
+`graph/origami/fresh-build.json` binds its source, executable, release host
+libraries, exact tables, code objects and command tuples. Adapted the
+packed-dispatch interposition in `tools/codex_graph2_device/incumbent.cpp:hipExtModuleLaunchKernel`.
+`tools/graph_origami/fresh_probe.cpp:main,Packet::replay,timeBlocks` takes
+the OFF top-1 only, checks both supports, captures the actual launch on the
+same handle, checks the kernel name and UID and compares every packet byte
+outside internalArg0. It checks both internalArg0s independently, including
+their identical split bits. No packet rewriting, no search on the edit.
+All nine parsed release records map to the supported NN or TN ABI. The
+runtime check can still refuse any of them.
+
+`device.py:run,locked,verify` requires published fingerprints before running
+`device gate --freeze <commit>`, and the committed gate as well for
+`device measure --freeze <commit> --gate <commit>`. The same four probes
+run before each timing: all-ones exact, repeated A rows, repeated B columns,
+general (timed), alpha 2^-10, beta 0. Compare every output bit on API vs
+unmodified packet replay from different prefills. Record OFF differences;
+require both ON comparisons to be uniform. `hipEventElapsedTime` measures
+hot kernel replay, **not** descriptor or selection latency. SMI and the
+repository's WSL busy-process fallback are inside the workstation GPU lock.
+The probe does not require a performance result to pass its gates.
