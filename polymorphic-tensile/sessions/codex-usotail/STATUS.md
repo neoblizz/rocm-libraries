@@ -16,17 +16,18 @@ Done:
 - T4 acknowledged: approved U7. U9 local natural raw 6/6 complete before scoring; exposed. R8 #15 confounds explicit.
 - T5 acknowledged. U10 local descriptive tie, five signs. U8 accepted (review R9). Slurm closed; exactly 16 remaining now registered on bare GPU 1.
 - U11: 32/32 held-out natural gates complete on bare; OFF column failures 28/32, row failures 0/32. No remote timings.
+- T6–8 acknowledged. U12 before any counters: fixed address law, margin and independent reader. Review R10 #19 corroborates local; R11–13 #20,21,23 addressed. Four CPU tests pass.
 
 Next:
-- Register the 2x2 address predictor, counter passes, null rule and forecasts. Request probe, then acquisition approval.
+- Request probe + acquisition at U12 for the kernel-independent reader only. Then padded gate registration, probe forecasts and a separate pair of permissions for GEMM.
 
 Blockers:
 - No remote timing/counter approvals. Slurm refused before READY, no case opened; no retries there per T5.
 
-Last-updated: 2026-12-17T04:46:27-08:00
+Last-updated: 2026-12-17T04:58:07-08:00
 
 Summary:
-T5 acknowledged. Natural panel 32/32 clean, OFF columns differ 28/32. Bare only.
-Local +6.62% median, 5/6 signs, 4/6 magnitudes; ext ties zero (descriptive).
-Dual-layout harness built on CPU. Registering 2x2 design next.
-No remote timing, padding or counter launches yet.
+T6–8: request probe AND acquisition lines at U12 for the reader only.
+Bare GPU 1, 960 single-address reader dispatches, no GEMM or timing.
+Map needed before choosing eligible pads; margin log(1.05) on interaction.
+No remote times/counters yet. Local timing done, 32 fresh natural gates clean.

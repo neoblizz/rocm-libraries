@@ -438,3 +438,77 @@ adds one explicit pad argument to the host harness, pitch-aware input
 allocation and identical logical values with NaN padding. No GEMM code
 change or padded launch yet. The private build produced source SHA256
 `c3cc500eb763a822f0fea157e362e604f828bc0a9176419e09bdac2b4b2dda9e`.
+
+## U12. Register the address law and independent channel reader
+
+**T6–T8, review R11–13 #20–21,23, before any counter.** No public
+address function verified. The 128 B line default in
+`O/src/origami/hardware.cpp:get_default_cache_line_bytes` is **not** a
+mapping specification. A kernel-independent measurement must therefore
+precede even the padded gates: which bodies are eligible depends on
+the map. Request **both `probe` and `acquisition` on this commit for
+`G/reader.json` only**. No timed dispatch, GEMM, other device or pad
+under that permission. Register and request those separately.
+
+**Reader prediction and falsifier.** In `T/reader.cpp:usotail_map,main`
+one wave per group, 304 groups, 512 serial vector loads of the *same*
+dword. Predicted: one dominant TCC per XCD for both READ and REQ.
+Compare relative channel numbers, not absolute physical addresses.
+Two simultaneously allocated pools, 256 MiB aligned origins. For
+each: offset zero, strides 2^2 through 2^27 bytes, all 325 two-bit
+offsets and 128 fixed pseudorandom offsets (`T/reader.py:offsets`),
+960 dispatches total. Require each returned sum in every group.
+`T/reader.cpp:selectCounters,receive` uses the ROCprofiler SDK callback
+API directly to retain *every* XCC and TCC instance, not the CLI
+reductions. Two TCC events only (`G/../demand/counters.txt:351,353`).
+`T/reader.py:execute,validate,decode` binds runtime, SDK, definitions,
+binary, sources, clocks, single-device attestation, output, dispatch
+sequence and compressed counter file under the U10 locks. All remote
+transports detached. No approval inferred from T0. Built on CPU using
+the usage line in the source; device-only assembly SHA256
+`643e74638f8dd602433406d537289ca98965ba2f63bcb1ff75f9e1ed5e66f981`
+shows `global_load_dword ... sc0 sc1` then `s_waitcnt vmcnt(0)`.
+
+`T/channel.py:recover`: require ≥90% share on a single instance in
+**each** metric, XCD and dispatch, with identical peak for both metrics.
+Use only region 0, XCD 0's first 27 offsets to extract XOR masks (peak
+at single-bit address XOR peak at zero). Require exact prediction up to
+one XOR origin per region/XCD for **all** samples, all 16 labels and
+no sub-64-byte selection. This tests an effective address map, not a
+general spec or proof about page translation. Failure means unidentified;
+no interpolation or refit on the GEMMs.
+
+**Registered graph path and assumption.** `T/address.py:tile,placement`
+uses the *static* 8-XCC permutation, identity on the final grid%8
+ranks, then positive WGM (`TL/tensilelite/Components/WorkGroupMappingAlgos.py:wgmXCC:298–341,DefaultWGM`),
+not the balanced tail in `O/src/origami/gemm_extensions.cpp:remap_rank`.
+Keep Origami stock and ext controls unchanged. Assume round-robin XCD
+assignment of the raw ranks, one concurrent round (grid ≤304, ≤38 per
+XCD), not observed scheduling. Within XCD count a logical 64 B sector
+per A or B read, **including duplicates across WGs**, one DU chunk
+starting at the packet's resolved N stagger or zero. Clip partial tiles
+at M and N, require full vectors and sectors. A origin 0 and B origin
+128 MiB in one 256 MiB-aligned address interval for every new harness
+launch. These shares do not model all prefetch, coalescing or hits.
+Assume synchronized phases persist throughout the L2-bound portion.
+
+For channel shares p, service multiplier L = max over XCD of 16 max p
+(equal-rate parallel channel makespan); 16 Σp² descriptive only.
+USO1 → clamp → lost K-start spread → alias load → divide **after** L2
+bandwidth by L_on/L_off → same-incumbent Origami difference, no other
+change (`T/price.py:predict`, `T/service.cpp:price`,
+`O/src/origami/gemm.cpp:2100–2143`). Report binding and slack as well
+as TIME. Do not turn counters into coefficients or claim predicted
+skill without the held-out test.
+
+**Pad rule fixed before the reader.** Add 64 elements to K. Add 64 to N,
+except add 128 if N ≡ 64 mod 128 to preserve an odd whole-line stride.
+This is a single vector-aligned intervention, not a search. Per
+`T/address.py:interaction`, qualify only if both log(L_on,natural /
+L_on,padded) and log(L_on/L_off)_natural − log(L_on/L_off)_padded are
+at least **log(1.05)** (a prospective 5% load contrast, not fitted).
+The second is the sign and scale tested with log contention. Fewer than
+two qualifying probe bodies: interaction **not identifiable**, not null.
+No such filter on the 32 natural held-out keys. No calibration or
+architecture attribution from local data (R10 #19). CPU tests:
+`PYTHONPATH=tools:tools/demand python3 -B -m unittest usotail.test_channel`.
