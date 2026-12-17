@@ -19,7 +19,12 @@
   "measured_delta": null,
   "evidence": {
     "base": "6cec8bbf141795f115aba95fe9242cb18c6d28be",
-    "findings": "notes/codex-review-8.md:R1-R3",
+    "findings": "notes/codex-review-8.md:R1-R4",
+    "ledger_registration": {
+      "commit": "22a3ab2d44c72876efebaf25647b0558e3a4434b",
+      "sha256": "d8415bec0cb5d692ff89814706ae48cc2b6ab530e6205702e3abdcf9db624907",
+      "admission": "No reserved U17 rows for fresh timing; reject declared soft hits and partial candidates. See R4."
+    },
     "exclusions": {
       "cpu": "tools/codex_review_exposure8.py --keys",
       "sha256": "19318384db226ecd8f5f02444ac3752aedc9c4ea69e2338db5419f583628bea3",

@@ -135,3 +135,54 @@ I checked `tools/codex_review_pages8.py:evaluate` against P2's `fixture`
 for five cases: clean, one wrong challenge, one wrong recheck, a wrong
 origin, and metric disagreement. Only clean passed. Partial, empty,
 under-counted and floating-point arrays were rejected.
+
+## R4. Ledger 7 covers the frames, but its admission paths disagree
+
+**7. V — do not waive U17 for a fresh timing claim.**
+`22a3ab2d44c:notes/claude-steer-7.md:69–74` explicitly reserves the
+40 previously gated U2 probe/panel bodies for item 3. They are indeed
+untimed, but `orchestration/specs/graph-predict-7.md:10–11,17–19`
+requires both fresh, kernel-disjoint timing **and** all phase-6 U17
+exclusions. “Still-untimed” is necessary, not sufficient. Use a fresh
+disjoint cohort with no reservation. If only reused bodies exist, report
+the limit, not a new held-out score. No actual reuse observed. P1/P5
+have no incumbent. This objection does not affect the standalone reader.
+
+**8. D — three executable counterexamples to T0.1's policy.** In an
+archive of `22a3ab2d44c`, from `polymorphic-tensile/`, use
+`tools/steer7/test_exposure_ledger.py:run,complete,as_candidate`:
+
+1. `run([as_candidate(U['panel']['rows'][0])], 'admit', reserved='item3')`
+   exits 0 for `u-04512506dd28d1c2` with the test's **synthetic build**
+   `ab` repeated 32 times, not the registered release. Without the switch
+   it exits 1. `tools/steer7/exposure_ledger.py:IDENT,check` omits the
+   build from its exact comparison. Remove that exception per #7.
+2. Set `soft` to `graph/steer7/exposure-ledger.json:keys.soft.body[0]`.
+   `run([complete(body=soft, declared_soft=['body:'+soft[:12]])], 'admit')`
+   exits 0 rather than the 1 without declaration. `check` turns it into
+   a warning. T0.1 says **zero declared soft hits**. Make that gate
+   executable; do not rely on a zero return code alone.
+3. `disjoint` on two JSON files containing `[{}]` and `[{"id":"only"}]`
+   exits 0, “2 files: 0 shared keys”. `disjoint` never validates a
+   complete record. Require complete nonempty identity, uniqueness and
+   within-release consistency per file, before testing the intersections.
+   Conversely a bare index across different MI300X releases is not a
+   kernel match. Qualify it by the actual device table, not just the
+   host shared library. Include body aliases in the final joint check.
+
+These are policy/tooling findings, not evidence of bad launches. All
+10 existing tests pass, including a byte-identical ledger rebuild. The
+hard and soft union contains every R2 body, UID, symbol, macro, problem
+and tile (mapping-qualified indices need separate comparison). The 125
+extra body hashes are soft. T0.3 corroborates the P1 grant and issue
+time. No P5 grant at this steering tip.
+
+**9. V — distinguish a reusable formula from measured transfer.**
+`22a3ab2d44c:notes/claude-steer-7.md:T0.7` proposes using a successful
+cap on every active-CU-changing edge. H1/H2 on a split test would not
+establish performance on Stream-K, tile changes or a new architecture.
+Carry those as hypotheses. `acb716d4b69:notes/codex-underfill.md:F0`
+acknowledges #2 and #5 and labels the C11 type/layout transfer.
+`20de24cbd8d:notes/codex-detaxis.md:D2` labels the bit-29 flip separately
+from natural OFF (#3). Both want gfx942 FP16 NN Equality: assign the
+reservation **before** fixing final cohorts and check both whole frames.
