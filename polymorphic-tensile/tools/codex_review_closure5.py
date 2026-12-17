@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_closure5.py STEERING_REV [--witness] — compare masked and unmasked support, CPU only."""
+"""Usage: codex_review_closure5.py STEERING_REV [--witness | --projection-witness] — CPU only."""
 
 import argparse
 from collections import Counter
@@ -52,7 +52,7 @@ def render(path, rows):
         writer.writerows(rows)
 
 
-def challenge(snapshot, base, frame, rows, reference_counts, witness):
+def challenge(snapshot, base, frame, rows, reference_counts, witness, projection_witness):
     files = ['graph_core', 'graph_core_ingest', 'graph_core_eval', 'feature_enable', 'streamk_corpus',
              'logic_param_stats']
     with TemporaryDirectory() as tmp:
@@ -63,7 +63,8 @@ def challenge(snapshot, base, frame, rows, reference_counts, witness):
             path = f'tools/{name}.py'
             require(base.text(path) == snapshot.text(path), 'dependency changed')
             (root / path).write_text(base.text(path))
-        ledger, manifest = root / 'rows.csv', root / 'frame.csv'
+        ledger, manifest = root / LEDGER, root / FRAME
+        manifest.parent.mkdir(parents=True)
 
         def run(cases, measurements):
             render(ledger, measurements)
@@ -75,7 +76,7 @@ def challenge(snapshot, base, frame, rows, reference_counts, witness):
                 parts = line.split('\t')
                 if parts[0].isdigit() and len(parts) == 4:
                     counts[tuple(parts[1:])] += int(parts[0])
-            return process.returncode, counts, process.stderr[-240:]
+            return process.returncode, counts, (process.stdout + process.stderr)[-240:]
 
         code, counts, error = run(frame, rows)
         require(code == 0 and counts == reference_counts, ('positive control', error))
@@ -99,19 +100,33 @@ def challenge(snapshot, base, frame, rows, reference_counts, witness):
         else:
             require(not accepted and empty_code == project_code == 0 and reference_counts == masked == reduced,
                     'incomplete support, outcome dependence or invalid admission')
+            bypass = []
+            for field, value in [('MT0', '128.5'), ('MT0', 'bogus'), ('arch', 'noarch'), ('case', 'noise'),
+                                 ('edit', '')]:
+                altered = [dict(row, **{field: value}) if row == first else row for row in rows]
+                require(altered != rows, 'inactive structural corruption')
+                if run(frame, altered)[0] == 0:
+                    bypass.append((field, value))
+            print('claimed valid with corrupt structure', bypass)
+            if projection_witness:
+                require(snapshot.rev.startswith('f2a1f3d4c7c') and len(bypass) == 5, 'R96 witness')
+            else:
+                require(not bypass, 'malformed structural input accepted')
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('revision')
-    parser.add_argument('--witness', action='store_true')
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument('--witness', action='store_true')
+    group.add_argument('--projection-witness', action='store_true')
     args = parser.parse_args()
     base = Snapshot(BASE)
     target = published('graph-reuse', args.revision)
     for path in (FRAME, LEDGER):
         require(base.text(path) == target.text(path), 'frame drift')
     frame, rows = (list(base.csv(path).values()) for path in (FRAME, LEDGER))
-    challenge(target, base, frame, rows, reference(base, frame, rows), args.witness)
+    challenge(target, base, frame, rows, reference(base, frame, rows), args.witness, args.projection_witness)
 
 
 if __name__ == '__main__':

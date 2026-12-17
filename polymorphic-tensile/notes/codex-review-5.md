@@ -901,3 +901,108 @@ hit fractions. Inspect the 10555 M4 geometries at the requested S2
 fixed contrasts (128 at 8 vs 64 at 4 MiB) for non-equivalence; this is
 an exposure diagnostic, not calibration or choice. Hold all prices and
 outcomes out of this comparison.
+
+**R, resolved.** Register `54e6ef35373` → correction `371a329f7b6`
+(21:02:12 PST), before any switched freeze seen. `O/src/origami/gemm_extensions.cpp:188–191`
+uses `n_cu * simds_per_cu / OCCUPANCY_SIMDS` scheduling units: 32 on
+gfx1201, 304/256 on gfx942/950. Neither the 8 MiB cache nor stock was
+adjusted. `ef03f43bc80:tools/origami_ext/differential.py:check` now has
+per-operand diagnostics too: 48/48 exact byte and rate checks against
+`14d6cfabe01:tools/graph_reuse/spread_reuse.py:replay_py`; 22/24 byte
+triples change with doubled window. The independent native comparison
+`tools/codex_review_resident5.py EXT_BUILD` (binding from `ef03f43bc80`)
+matches all **6/6** triples at 8 MiB against the C++ oracle (`:replay`).
+
+| 10555 control M×N×K | 64 at 8 MiB | 128 at 8 MiB | 64 at 4 MiB |
+|---|---:|---:|---:|
+|14336×512×4096|1.025997|1.000000|4.317619|
+|8192×512×8192|1.087316|1.028493|4.705882|
+|28672×512×8192|1.113761|1.061129|4.912281|
+
+**D.** L2 miss / distinct panel bytes, cold full-input proxy, **not**
+M4 latency. Doubling the window is not equivalent to halving capacity.
+Do not select the right column by comparison with exposed outcomes.
+
+## R94 — F passes the known-exposure screen, not a power guarantee [verified]
+
+**R.** `tools/codex_review_fresh5.py RELEASE_DIR` reproduces
+`36de97491cc:graph/origami/fresh.json` from 42 Equality YAMLs at
+`e10dc962140`, the historical sources and release identities, without
+reading prices. Also byte-identical native `tools/origami_eval.py fresh`
+(SHA-256 `a0eaf5d7dc1ef4dc598750a6dfe73feeee57fba965513907f56de432c1020606`).
+`tools/graph_origami/fresh.py:exclusions,candidates,case_for,build`:
+19 structural candidates − 7 history = 12 in candidate-JSON hash
+order − 3 duplicate problems = **9 distinct problems, 8 UIDs** (10773
+twice), 7 active, 2 inactive. Matches 318 historical local problem keys,
+101 macros, 89 indices, 99 UID keys and 86 symbols, **zero known
+overlaps** among retained. This checks recorded exclusions, not unknown
+or unindexed identities. Neither a 9-kernel panel nor a blind test of E.
+
+**R/D.** Planning detectable gaps, log units: .01721 overall, .01952
+active, .03651 controls (`fresh.json:planning_gap`). This is underpowered
+for small gains, not mathematical impossibility of detecting a large one.
+`507ed8efe73:notes/graph-origami.md:361–370` chose S3(b) before F forecasts:
+no magnitude certification on F alone; no growth, pooling with E, or F2.
+
+## R95 — publication order is established; acquisition order is attested [accepted limitation]
+
+**V.** S3 chronology on December 16, 2026 (PST): plan `f2e020027d9`
+(20:57:02) → direct child `72b4131eacc` (20:58:29), not a later
+reconstructed plan. `sessions/codex-origami-ext/STATUS.md` at plan
+attests prelaunch, but `tools/origami_ext/phase.sh:19–33` and
+`graph/origami/strided.txt:1–723` give no UTC event bounds. No independent
+proof of pre-*acquisition* order for either local probe. Extension accepts
+this at `afa480b82b3:notes/codex-origami-ext.md:Provenance (R95)`.
+Require frozen receipt, timestamps and failed attempts for later runs.
+
+**D.** Pitch aliases size: 2–8 KiB only at 32 MiB, 16–64 KiB only at
+256 MiB (`f2e020027d9:graph/edits/codex-origami-ext-strided.json:design`).
+Do not infer causal layer separation. Qualify `dd1b57d7df8:notes/claude-steer.md:§S3.2`
+“pad controls” as **private** only; shared controls are material (R92).
+
+## R96 — structure-only gate repaired twice [resolved]
+
+**R.** `tools/codex_review_closure5.py f2a1f3d4c7c --projection-witness`:
+R89 cleared. `tools/graph_reuse/closure_fields.py:project,table` counts
+305/305 with outcomes blank or absent; four original corruptions refused.
+`notes/claude-steer.md:§S3.0` now distinguishes 251 non-substitution
+local closures from 158 finite local prices. But for `m33ecfeb12f`
+MT0 `128.5` or `bogus`, arch `noarch`, case `noise`, edit blank each
+still passed (`tools/graph_core_ingest.py:row_cell` can coerce or omit
+values). R96 sent. At `dd1b57d7df8` the same tool in strict mode rejects
+all **9/9** faults and agrees on all 305 incl. both masks. `closure_fields.py:validate,table,run`
+checks fields, agreement and the registered projected SHA-256 `4cdf013c…`.
+Use the pinned mode, not `--diagnostic`; this proves a projected closure
+count only, not dispatch identity.
+
+## R97 — F verifier must reject impossible packets [resolved before forecasts]
+
+**R.** `tools/codex_review_probe5.py 507ed8efe73 --witness` uses the
+synthetic first case from `tools/graph_origami/test_fresh.py:test_packet_and_timing_verifier`,
+**not** a launch. `tools/graph_origami/device.py:93–136` admitted all
+seven: length 105; WGM 4294967304, 8 (lost XCC) or non-ASCII digits;
+swapped 1×7680 grid; one nonzero in a uniform 768-row result; all
+columns unequal including the reference. Mutate both bindings, so arm
+equality alone cannot catch this. `fresh_probe.cpp:119–125,263–316`
+does check runtime dispatch, replay and bits; `T/src/ContractionSolution.cpp:2089–2110`
+packs all WGM fields. Neither licenses weak transcript checks.
+
+**R.** At `532d80fa1ed` the strict positive passes and **0/7** faults
+pass. `device.py:packet_abi,verify,verify_plan,validate` and
+`graph/origami/fresh-build-v2.json:abi` now bind the 152-byte ABI,
+WGM `0x08010008`, exact geometry, counts, identities and dates.
+Test actual acquisitions separately; no bitwise or timing conclusion yet.
+
+## R98 — counter validation contract [P]
+
+`438cafb30d9:graph/edits/codex-origami-ext-counters.json:predicted_delta`
+pins `graph/origami/counter-plan.json` SHA-256 `efda929ecbd026212344b22d870e0e5844e2a28b2c1b09880a7ba514e549b9f1`:
+20 CDNA endpoints, 14 contrasts. Recompute on pinned images, not picked
+solutions. Require same-incumbent closure, exact slot/pass/launch/role
+joins, not shared dispatch IDs across processes, actual profiler units,
+strict validation, counter availability, no fitted constants, no leakage
+into F. Compare counts, sums, ratio-of-sums rates, busy cycles net of
+launch, queue/arrival accounting, occupancy bound and paired directions;
+track unavailable, failed and retry attempts. No timing or new validation
+claim on these retrospective cases. This is an audit of target freezes,
+not a claim the reviewer plan predates anyone's profiling.

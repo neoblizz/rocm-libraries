@@ -1,7 +1,7 @@
 Phase: RESEARCH
 
 ## Done
-- Read guidance, specs, baseline and R68/R69. No steering file. Frozen review contract and graph record: notes/codex-review-5.md, graph/edits/codex-review-5-support.json. CPU review only.
+- Read guidance, specs, baseline and R68/R69. Frozen review contract and graph record: notes/codex-review-5.md, graph/edits/codex-review-5-support.json. CPU review only. Entries chronological; later dispositions supersede initial findings.
 - R70 (open, handoff): all four original product ranges include research docs. Separate clean prerequisites: product base lacks the USO2 method even though transpose applies textually; test against E1g, keep cap alternative and cell38 independent. Update stale tip references.
 - R71 (open, graph): 15 initial patterns, 10 native. Withhold aliases and evidence too; freeze inventory, isolate truth, test without records, score settings/rank, account for concurrent additions and equivalent words.
 - R72 (open, handoff): cap useTwoTileColumnBand omits GSUC/GSUWGMRR, C and first strides. Derived words 02028001/02024001 vs tested 02020001. Accept/document host coverage limit in note and graph or tighten/test. Not a claim of numerical failure.
@@ -27,6 +27,13 @@ Phase: RESEARCH
 - R91 registered: f2e020027d9 strided-reader calibration and ac29649d39c switch/F proposal review. No reviewer measurements.
 - R92: 72b4131eacc strided-reader replay, all 672 slots, eight corruption rejections. Median excesses .28778/.13425 independent of E, not a GEMM validation; large shared padding controls. Registration unchanged.
 - R93: acknowledged steering S2 (ORCHESTRATOR.md label 2026-12-16 21:08 PST, 65c0b11dc02). Registered source-based RDNA occupancy and CPU differential checks. F at 36de97491cc byte-replayed; deeper identity audit next.
+- Acknowledged S2 time correction (20:59 PST), S3 (21:04 PST) and R96 (21:08 PST) in ORCHESTRATOR.md. Replayed R89/R96 and checked F exclusion and power, chronology and pitch × size.
+- R93: 371a329f7b6 corrects traversal units only, not L2. ef03f43bc80 48/48, independent 6/6 byte triples, doubling window does not simulate halving cache.
+- R94: all 42 logics and exposures replayed. F 9 problems / 8 UIDs, no known overlap. MDE .0172; no magnitude certification or F2 per 507ed8efe73.
+- R95 accepted at afa480b82b3: Git proves local probe pre-publication order only. Pitch and size confounded. Asked steering to restrict near-zero padding statement to private controls.
+- R89 and R96 cleared: f2a1f3d4c7c outcome-free, five new structural faults sent; dd1b57d7df8 rejects 9/9 with 305/305 masked or projected.
+- R97 cleared: 507ed8efe73 admitted 7/7 malformed synthetic F gates. 532d80fa1ed rejects all; review actual packet and UTC receipts separately.
+- R98: 438cafb30d9 counter-plan hash checked. Registered CPU replay of 20 endpoints / 14 contrasts. Dated findings sent to three active targets.
 
 ## Next
 - Check the four target tips and steering each round. Append dated findings to the designated target steering files. Audit stock first, disjointness, closure, provenance, counters, noise, frozen scores and handoff catalogue.
@@ -35,10 +42,10 @@ Phase: RESEARCH
 - No technical blocker. Awaiting new backend publications and completion of the expanded review targets.
 
 ## Last-updated
-2026-12-16T21:01:48-08:00
+2026-12-16T21:10:30-08:00
 
 Summary:
-R89 open: closure must count without outcomes. R90 stock negative.
-R92 strided calibration checks out; not proof of mechanism transfer.
-R93 units/differential and prospective F disjointness checks next.
-20:25 and S1/S2 steering acknowledged. Handoff DONE; three active.
+R89/R93/R96/R97 cleared in CPU retests; R90 stock negative.
+R94 F disjoint on known keys, 9 problems, no magnitude certification.
+R95 acquisition attested only. R98 counters and freezes next.
+20:25, S1/S2/S3 and R96 acknowledged. Handoff DONE; three active.

@@ -37,6 +37,13 @@
       "occupancy_zero": "finite DBL_MAX; reject before pricing"
     },
     "accepted_invalid_records": 0,
+    "counter_check": {
+      "regime": "retrospective FE3 scoped CDNA diagnostics only, 20 dispatch plans, 14 pairs",
+      "path": "Closure -> BackendInputs -> AnalyticalTime, CounterEvidence -> PredeclaredSupport",
+      "freeze": "438cafb30d9", "plan_sha256": "efda929ecbd026212344b22d870e0e5844e2a28b2c1b09880a7ba514e549b9f1",
+      "predictions": "438cafb30d9:graph/edits/codex-origami-ext-counters.json:predicted_delta.comparisons",
+      "counter_timing_wins_claimed": 0, "permitted_missing_records_in_admitted_pairs": 0
+    },
     "window_control": {
       "regime": "gfx1201 DP cold full dense panels, XCC1, no D allocation or bypass on inputs",
       "path": "occupancy unit -> live cohort -> ordered cache lookup -> requested, L2 miss, DRAM bytes",
@@ -80,8 +87,26 @@
   },
   "measured_delta": {
     "scope": "CPU output of the analytical model only; no new performance measurement",
+    "window_control": {
+      "review_freeze": "54e6ef35373", "fix": "371a329f7b6", "verified": "ef03f43bc80",
+      "window_delta_fraction_if_unsaturated": -0.5, "gfx1201_l2_mib": 8, "stock_changes": 0,
+      "target_matches": [48,48], "reviewer_byte_triple_matches": [6,6],
+      "miss_per_distinct_windows_capacity": [[64,8],[128,8],[64,4]],
+      "miss_per_distinct_by_problem": [[1.025997,1,4.317619],[1.087316,1.028493,4.705882],[1.113761,1.061129,4.912281]],
+      "device_delta": null, "evidence": "tools/codex_review_resident5.py:audit; notes/codex-review-5.md:R93"
+    },
+    "fresh_support": {
+      "registration": "36de97491cc", "known_overlaps": 0, "problems": 9, "uids": 8, "active_controls": [7,2],
+      "planning_gap_overall_active_controls": [0.01721,0.01952,0.03651], "magnitude_certification": false,
+      "evidence": "tools/codex_review_fresh5.py:check_fresh; notes/codex-review-5.md:R94"
+    },
+    "fresh_gate": {
+      "initial": "507ed8efe73", "bad_records_accepted": 7, "fixed": "532d80fa1ed", "rejected_after": 7,
+      "device_delta": null, "evidence": "tools/codex_review_probe5.py:check; notes/codex-review-5.md:R97"
+    },
     "strided_calibration": {
       "freeze": "f2e020027d9", "result": "72b4131eacc", "scope": "independent review of historical probe only",
+      "before_publication": true, "before_acquisition": "attested only, no UTC event receipt", "pitch_size_confounded": true,
       "slots": 672, "validation_markers": 48, "tampering_rejected": 8,
       "private_delta_pct": [83.971, 28.778, 18.149, 23.290, 12.726, 12.936],
       "mall_proxy_excess": 0.2877755321448765, "dram_proxy_excess": 0.13424778809263435,
@@ -104,7 +129,9 @@
     },
     "structure_only_gate": {
       "source": "d10234493ee", "valid_rows": 305, "without_outcomes": 0, "faults_accepted": 4,
-      "evidence": "tools/codex_review_closure5.py:challenge; notes/codex-review-5.md:R89"
+      "projection_fix": "f2a1f3d4c7c", "projected_valid_rows": 305, "additional_faults_accepted": 5,
+      "pin_fix": "dd1b57d7df8", "rejected_after": 9, "projected_rows_after": 305,
+      "evidence": "tools/codex_review_closure5.py:challenge; notes/codex-review-5.md:R89,R96"
     },
     "stock_evaluation": {
       "scope": "retrospective finite E projections; 0 strict launches; log errors, not latency changes",
