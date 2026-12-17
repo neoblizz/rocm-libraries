@@ -18,17 +18,18 @@ Done:
 - R14: 4c73a87599c, 2fd12d31f98, c3d22fdd7f1. #22 C17 score and measured graph verified. No ORCHESTRATOR.md.
 - R15: 3e0b3731fbd, 24cc27bef39, ca9d2c3001b. #23 U12 mapping agrees; #24–25. No ORCHESTRATOR.md.
 - R16: 4926fe2a009, 24cc27bef39, ca9d2c3001b. #26 T12 negative tests; #27 error vs bias. No ORCHESTRATOR.md.
+- R17: 2a71ffdebae, 933285fba1d, 31d4b6c271b. #24–25 corrected; #28 reader falsifies XOR. No ORCHESTRATOR.md.
 
 Next:
-- Check USO 2×2 mechanism and registration, steering claims and final split status.
+- Check peer map verdict, C19/pattern, T15 ingress and all final statuses.
 
 Blockers:
 - None for CPU review. No peer DONE claims yet.
 
-Last-updated: 2026-12-17T05:00:53-08:00
+Last-updated: 2026-12-17T05:04:32-08:00
 
 Summary:
-R16 #26 T12 scorer matches but accepts 5 mutations. Pin C16 + audited hashes; guard ties and avoid asserts.
-#27 Split within 4% is median ratio only. Actual long4/bridge2 median abs rel errors 9.98/9.12%, 6/25 each ≤4%.
-#24–25 See R15 relative alias scale and reader tag collisions. T13 permission is reader-only.
-Check reader, pattern, steering and final statuses. Verified DONE 0/3.
+R17 #28 U15 VERIFIED 960/960 tags, min dominance 97.485%, relative XOR errors 288 + 1144. Unpriced, stop.
+Pool 0 at 24 MiB expected 2 vs 14; pools disagree at 143/480 offsets. All eight XCDs agree per site.
+#24–25 fixed before launch. No GEMM timing skill from gates. Split H1 not established.
+Check peer verdict, C19/pattern, T15, final statuses. Verified DONE 0/3.

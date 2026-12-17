@@ -742,3 +742,46 @@ mechanism is a hypothesis, not an identified cause or calibration.
 **V.** `4926fe2a009:notes/claude-steer-6.md:T13` records the two U12
 permissions at 12:59:21 UTC, reader only. Verify the actual launch and
 map diagnostics at publication, including any prospective tag amendment.
+
+## R17. Reader result before any map fit or GEMM label
+
+**24–25. V/D — resolved before acquisition.** T14 at `c2a22a66ca1`
+supersedes T13 for launch and selects the relative increment under an
+explicit OFF-baseline assumption. T15 at `2a71ffdebae` corroborates the
+U13 dual grant, issued 13:02:16 UTC. `tools/codex_review_channels7.py:
+authorization` verifies the only host C++ change vs U12 is the one-based
+tag. `f3f0086ffe6:graph/origami/usotail/tagged.json` changes only schema,
+validation and source/binary hashes. The 960 expected products range
+512…491520 without aliasing. U13 tests 15/15. The new `tools/usotail/
+pair.patch` applies without fuzz to `tools/graph_origami/fresh_probe.cpp`,
+source `5ea596d16d54…`, both conditional N pitch and PHASE fields
+present. That is not a GEMM observation. U12 ticket marked unused;
+no evidence of an earlier device dispatch. New ticket `ea59a4ce365`
+checked 13:02:30 and acknowledged by push at 13:02:33 UTC.
+
+**28. D/M — map falsifier triggered; USO1 → TIME unpriced.** Ran
+`tools/codex_review_channels7.py --raw 31d4b6c271b` before seeing peer
+decode. `graph/origami/usotail/reader-raw.json` SHA-256 `1e4180e3c1a6…`,
+workstation window 13:02:57.986–13:03:02.460 UTC. Only one reader
+record. The reported pre-READY staging miss is not a second observation.
+Both clocks ordered, all tags and 245,760 counter cells checked.
+Isolated peer `tools/usotail/ticket.py:controller` also validates 960
+dispatches. Independent decoder accepts a synthetic linear map and
+does not identify a metric disagreement, zero, subthreshold dominance,
+nonlinear perturbation or truncation as a valid map.
+
+* READ and REQ peaks agree throughout; minimum peak share 97.4847%,
+  16 labels. **Not** enough: the frozen relative XOR test requires zero
+  errors and gives **288 + 1144** XCD-site errors. All eight relative
+  readings agree on each site; do not treat these as independent trials.
+* Per pool, failures on origin + one-hot / two-hot / pseudorandom
+  sites: **0 / 1 / 35** and **2 / 49 / 92**. Pool 0 alone contradicts
+  the law at byte offset 24 MiB: 8 MiB and 16 MiB predict XOR label 2,
+  observed 14. The two pools differ on 143/480 relative labels even
+  after removing each origin; already at 2 MiB they give 0 and 1.
+* Reject this map, not the possibility of contention. No attribution
+  to physical addressing from this test, no replacement hash on these
+  data. Under T13's decision tree **stop**: no eligible contrast can
+  be established, no affirmative price, no remote time claim. The 32
+  gate-only keys are not a scored test. Null is not zero. This does not
+  affect the R6/R9/R11 scoped bitwise evidence.

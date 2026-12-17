@@ -51,13 +51,16 @@ def boundary(value):
     return left, device, right
 
 
-def envelope(item, pins, previous, until, diagnostic=None):
+def envelope(item, pins, previous, until, diagnostic=None, *, counters=False):
     head, end, stdout = item['begin'], item['end'], item['stdout']
+    require(item['pmc'] is None if not counters else isinstance(item['pmc'], dict)
+            and item['pmc'] and pins['key']['arch'] == PRIMARY and end['outcome'] == 'complete', 'unexpected counters')
+    profile = sha(encode(item['pmc'])) if counters else None
     require(set(item) == {'begin', 'end', 'stdout', 'pmc', 'closing'} and set(head) == {'opening', 'started', 'pins'}
-            and encode(pins) == encode(head['pins']) and item['pmc'] is None, 'unstaged gate or counters')
+            and encode(pins) == encode(head['pins']), 'unstaged gate or counters')
     require(set(end) == {'after', 'before', 'begin_sha256', 'ended', 'launched', 'outcome', 'pmc_sha256', 'status',
                          'stderr_sha256', 'stdout_sha256'} and sha(encode(head)) == end['begin_sha256']
-            and sha(stdout.encode('ascii')) == end['stdout_sha256'] and end['pmc_sha256'] is None, 'hash or fields')
+            and sha(stdout.encode('ascii')) == end['stdout_sha256'] and end['pmc_sha256'] == profile, 'hash or fields')
     local = pins['key']['arch'] == LOCAL
     allowed = {sha(b''), sha(WARNING.encode())} if local else {sha(b'')}
     require(end['stderr_sha256'] in ({sha(diagnostic.encode())} if diagnostic else allowed), 'unexpected diagnostic')
