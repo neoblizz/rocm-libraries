@@ -1279,3 +1279,38 @@ Comparing instruction words after the address column, excluding only
 kernels are byte-identical to the first attempt (674/464/477/497
 disassembly lines). No price changes, data-dependent exclusions or
 different geometry assignments.
+
+## R28. Dual-clock refusal and explicit diagnostic contract [before run]
+
+**Second attempt rejected in full.** `7ec64290514`,
+`orchestration/ledger/busyrate9-inlinecycle-refusal.jsonl:1-38`.
+Six workers hit the combined `invalid stamps` check, two completed;
+use none of the 1,851 completed CASE records for costs. Their shadow
+counts include 501 winners with an all-zero wall add sum but positive
+cycle intervals (zero on other fields). This demonstrates lost wall
+resolution, not that every earlier failure was a tie. The new failures
+are different: endpoints include 987–13,546 µs stamped launches. This
+guard does not identify the bad field, preemption or a cause.
+
+**Prospective contract.** R26 unchanged. `tools/busyrate9/inline.py:retry`
+binds both rejected attempts, all 883 bodies, the same four variants
+and all prices. The host checks the *entire* stamped dispatch before
+acceptance. If any interval fails the strict cycle or wall checks,
+reject that whole diagnostic launch and record its event duration, bad
+WG count and first invalid record. Allow up to two fresh acquisitions
+of **that diagnostic slot only**. Do not retry on duration, sign, error,
+or any bitwise, poll, identity or election failure. Require all three
+coarse and all three fine launches to pass per variant. No resampling
+the 42 uninstrumented slots. Report rejections, plus a sensitivity
+summary for the subset without clock retries. `tools/busyrate9/inline.cpp:valid_time,measure`
+adds an individual fine-interval containment check; the whole device
+disassembly, stamped and unstamped, still has R27's `23fd2c46…` hash.
+
+**Plausibility, not training.** Compare only actual g=2,4,8 via
+`gsu_strict.edit`. Orient both the measured and predicted time ratio
+as split/unsplit (reciprocate both when S is split). Scale their
+difference by the measured unsplit time. This is an *implied missing
+split bill*, conditional on a perfect unsplit anchor, not measured
+reduction cost. In C compare that F1/F2 residual with the standalone
+F−W residual. Report A/B separately: they have no prospective F1 or F2.
+Do not learn any coefficient from these comparisons.

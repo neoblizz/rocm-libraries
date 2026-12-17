@@ -13,6 +13,8 @@ VARIANTS = {'fixed2': (2, True), 'elect2': (2, False), 'elect4': (4, False), 'el
 TYPES = ('f32', 'f16', 'bf16')
 FIRST = '6c87faa00667f661b38d0f03d7cf4f142cf38c30'
 REFUSAL = ROOT / 'orchestration/ledger/busyrate9-inline-refusal.jsonl'
+DUAL = '7ec64290514afa1b9e59820b03e51685d2c271c2'
+SECOND = ROOT / 'orchestration/ledger/busyrate9-inlinecycle-refusal.jsonl'
 
 
 def price(shape, parts, fixed):
@@ -105,7 +107,7 @@ def registration(files):
     return design, shards
 
 
-def retry(files):
+def retry(files, audited=False):
     raw = verified(OUT / 'inline.json', FIRST)
     original = parse(raw)
     require(set(files) == set(original['files']) and files[HIP] == original['files'][HIP] and
@@ -116,4 +118,11 @@ def retry(files):
                   protocol='identical original design, prices, GPU shards and event ISA; no borrowed measurements',
                   stamps='replace wall with strict-positive cycle intervals; shadow wall zero counts per fine field',
                   change='diagnostic instrumentation only; no formula or geometry changes, no GEMM calibration')
+    if audited:
+        cycle = parse(verified(OUT / 'inlinecycle.json', DUAL))
+        require(cycle['design'] == design and cycle['shards'] == original['shards'] and sha(SECOND.read_bytes()) ==
+                '2ddc495799ec44d20b553a17fbe40a70df1445b7d6d37123e624630fa6c3d6b3', 'changed dual attempt')
+        design.update(dual=DUAL, second_refusal=sha(SECOND.read_bytes()),
+                      acquisition='reject whole invalid clock launch; at most two fresh stamped attempts per slot',
+                      diagnostics='report clock rejections and unaffected subset; never repeat uninstrumented slots')
     return design, original['shards']

@@ -216,6 +216,21 @@ static Tick percentile(std::vector<Tick>& values, unsigned percent) {
     return values[(values.size() - 1) * percent / 100];
 }
 
+struct ClockFailure {
+    unsigned trace, repeat, attempt, count, block;
+    float elapsed;
+    Record first;
+};
+
+static bool valid_time(const Record& row, unsigned trace) {
+    if (!row.write || !row.ticket || !row.tail || !row.elapsed_wall ||
+        std::max({row.write, row.ticket, row.tail, row.elapsed_wall}) >= (1ull << 32)) return false;
+    if (trace == 1 || !row.winner) return true;
+    return !row.invalid && row.read && row.add && row.store && row.empty &&
+           std::max({row.read, row.add, row.store, row.empty}) <= row.tail &&
+           row.tail >= row.read + row.add + row.store + row.empty;
+}
+
 template<unsigned parts, bool fixed>
 static void measure(Shape shape, Buffers data) {
     gate<parts, fixed, 0>(shape, data, writers, 0);
@@ -233,6 +248,7 @@ static void measure(Shape shape, Buffers data) {
         }
     }
     std::vector<Record> records(shape.tiles() * parts);
+    std::vector<ClockFailure> rejected;
     std::array<std::vector<Tick>, 9> stages;
     std::vector<Tick> winner(shape.tiles());
     std::array<unsigned, 4> ties{};
@@ -240,22 +256,38 @@ static void measure(Shape shape, Buffers data) {
     unsigned cross = 0;
     for (unsigned trace = 1; trace <= 2; ++trace) {
         for (unsigned repeat = 0; repeat < 3; ++repeat) {
-            const float elapsed = trace == 1 ? dispatch<parts, fixed, 1>(shape, data, complete, repeat, 1, 1)
-                                             : dispatch<parts, fixed, 2>(shape, data, complete, repeat, 1, 1);
-            std::printf(" %.7g", elapsed);
-            check(hipMemcpy(records.data(), data.records, records.size() * sizeof(Record), hipMemcpyDeviceToHost));
-            std::fill(winner.begin(), winner.end(), 0);
+            for (unsigned attempt = 0;; ++attempt) {
+                const float elapsed = trace == 1 ? dispatch<parts, fixed, 1>(shape, data, complete, repeat, 1, 1)
+                                                 : dispatch<parts, fixed, 2>(shape, data, complete, repeat, 1, 1);
+                check(hipMemcpy(records.data(), data.records, records.size() * sizeof(Record), hipMemcpyDeviceToHost));
+                std::fill(winner.begin(), winner.end(), 0);
+                unsigned bad = 0, first = 0;
+                for (unsigned block = 0; block < records.size(); ++block) {
+                    const auto& row = records[block];
+                    require(row.die < 8 && row.winner <= 1 && row.seen < 16 && row.polls < 32768, "invalid record");
+                    if (row.winner) {
+                        require(!fixed || block >= shape.tiles(), "wrong designated reducer");
+                        winner[block % shape.tiles()]++;
+                    }
+                    if (!valid_time(row, trace)) {
+                        if (!bad) first = block;
+                        ++bad;
+                    }
+                }
+                require(std::all_of(winner.begin(), winner.end(), [](Tick count) { return count == 1; }), "election");
+                if (!bad) {
+                    std::printf(" %.7g", elapsed);
+                    break;
+                }
+                rejected.push_back({trace, repeat, attempt, bad, first, elapsed, records[first]});
+                require(attempt < 2, "stamp retry limit");
+            }
             for (unsigned block = 0; block < records.size(); ++block) {
                 const auto& row = records[block];
                 const unsigned tile = block % shape.tiles();
-                require(row.die < 8 && row.winner <= 1 && row.write && row.ticket && row.tail &&
-                        row.elapsed_wall && std::max({row.write, row.ticket, row.tail, row.elapsed_wall}) < (1ull << 32),
-                        "invalid stamps");
                 if (trace == 1 && (!fixed || block < shape.tiles())) stages[0].push_back(row.write);
                 if (trace == 1 && !row.winner) stages[1].push_back(row.ticket);
                 if (!row.winner) continue;
-                require(!fixed || block >= shape.tiles(), "wrong designated reducer");
-                winner[tile]++;
                 winner_totals[trace - 1][0] += row.write + row.ticket + row.tail;
                 winner_totals[trace - 1][1] += row.elapsed_wall;
                 if (trace == 1) {
@@ -265,8 +297,6 @@ static void measure(Shape shape, Buffers data) {
                     for (unsigned other = tile; other < records.size(); other += shape.tiles())
                         cross += records[other].die != row.die;
                 } else {
-                    require(!row.invalid && row.seen < 16 && row.read && row.add && row.store && row.empty &&
-                            row.tail >= row.read + row.add + row.store + row.empty, "invalid stage interval");
                     for (unsigned field = 0; field < ties.size(); ++field)
                         ties[field] += !(row.seen & (1u << field));
                     stages[5].push_back(row.read);
@@ -275,7 +305,6 @@ static void measure(Shape shape, Buffers data) {
                     stages[8].push_back(row.empty);
                 }
             }
-            require(std::all_of(winner.begin(), winner.end(), [](Tick count) { return count == 1; }), "election");
         }
     }
     for (auto& values : stages) std::printf(" %llu %llu", percentile(values, 50), percentile(values, 90));
@@ -283,6 +312,13 @@ static void measure(Shape shape, Buffers data) {
     for (auto& totals : winner_totals) std::printf(" %llu %llu", totals[0], totals[1]);
     gate<parts, fixed, 0>(shape, data, complete, 1);
     std::printf(" %u PASS\n", cross);
+    for (const auto& failure : rejected) {
+        const auto& row = failure.first;
+        std::printf("CLOCK %u %u %u %u %u %u %u %u %.7g %llu %llu %llu %llu %llu %llu %llu %llu %u %u %u\n",
+                    shape.id, parts, unsigned(fixed), failure.trace, failure.repeat, failure.attempt,
+                    failure.count, failure.block, failure.elapsed, row.write, row.ticket, row.tail, row.elapsed_wall,
+                    row.read, row.add, row.store, row.empty, row.winner, row.die, row.invalid);
+    }
     std::fflush(stdout);
 }
 
