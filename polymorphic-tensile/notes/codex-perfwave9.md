@@ -1,10 +1,11 @@
 # Can the graph price incumbent edits across an MI300X library?
 
-**Verdict: useful for estimating the cost of changing GSU, not for
-deciding which incumbent will benefit.** Two disjoint challenges and a
-separate GA2-only confirmation, no
-substitution, no parameter sweep, no fit to outcomes. Positive cost means
-slower. In parentheses: previously unseen typed macro geometries.
+**Verdict: the graph helps estimate the cost of changing GlobalSplitU
+(GSU), but does not tell us which incumbents will benefit.** We tested
+two disjoint panels and a separate GA2-only confirmation. No kernel
+substitution, parameter sweep or fit to outcomes. Positive cost means
+slower. Parentheses give the cut on previously unseen typed macro
+geometries.
 
 | Test | A+B: 778 (286) | C: 512 (96) |
 |---|---:|---:|
@@ -19,10 +20,9 @@ stealing cost estimates beat zero but sign does not beat a constant
 slowdown vote: **771/778 timed (279/286 new)**. The independent nested
 predictor on C missed its prespecified criterion. On D (186 fresh GA2
 kernels, **0 new typed macros**) it improved magnitude but every GSU
-edit lost. Neither a within-run
-mirror floor nor a same-device pin controls between-run drift. See P4,
-P6, P10, P15, P16 and P18. All evidence is for the measured gfx942 regimes;
-these are not validated gfx1260 prices.
+edit lost. Within-run mirror gaps underestimate between-run drift even
+on the same device. See P4, P6, P10, P15, P16 and P18. All evidence is
+for the measured gfx942 regimes; these are not validated gfx1260 prices.
 
 ## P0. Contract, before device work (December 17, 2026)
 
@@ -589,12 +589,13 @@ with `PYTHONPATH=tools`, commit and push the receipt, then stage.
 **No hardware or untracked timings needed to score.** From
 `polymorphic-tensile/`, with Git history and the repository Python test
 dependencies available, omit `--write` to compare to published bytes.
-`tools/perfwave9/test_perfwave9.py` independently reduces all 10,124
-original physical DP and queue pairs from slots and endpoint cycles.
+`tools/perfwave9/test_perfwave9.py:test_prices_slots_and_floors_independently`
+reduces all 14,782 first-pass pairs from slots and endpoint cycles:
+10,124 original DP and queue pairs, 3,230 C and 1,428 D.
 It also covers malformed peer receipts, changed identities, incorrect
 helper counts, slot corruption, protected axes, the repair threshold,
-same-device assignment and leave-one-UID-out uncertainty. New C pairs
-are not in that 10,124. `noise.py:estimate,diagnose` uses the P11 rule
+same-device assignment and leave-one-UID-out uncertainty. The sensitivity
+analysis (`noise.py:estimate,diagnose`) uses the P11 rule
 separately from the score and never changes a price or a primary floor.
 
 ```sh
@@ -603,11 +604,18 @@ python3 -B -m pytest -q -p no:cacheprovider tools/perfwave9
 for lane in dp sk; do
   for part in A B both; do python3 -B -m perfwave9.score "$lane" "$part"; done
 done
-for lane in dp sk c; do python3 -B -m perfwave9.freeze "$lane"; done
+for group in C D; do
+  python3 -B -m perfwave9.cohort_c commit --cohort "$group"
+  python3 -B -m perfwave9.score "${group,,}" "$group"
+  python3 -B -m perfwave9.noise --cohort "$group"
+done
+for lane in dp sk c d; do
+  python3 -B -m perfwave9.freeze "$lane"
+  python3 -B -m perfwave9.uncertainty "$lane"
+done
 for step in prepare score audit prepare2 audit2; do python3 -B -m perfwave9.repeat "$step"; done
 python3 -B -m perfwave9.gains
 python3 -B -m perfwave9.patterns
-python3 -B -m perfwave9.cohort_c commit
 ```
 
 **Rebuild evidence where the archived inputs exist.** The untracked
@@ -622,18 +630,21 @@ and binary hashes in `prices.json:stock,native`. Commands for byte replay:
 
 ```sh
 archive=$HOME/pt-data/codex-perfwave9
-for run in gates A1 B1 qgate qa qb repeat repeat2 cgates; do
+for run in gates A1 B1 qgate qa qb repeat repeat2 cgates C2 dgates D1; do
   python3 -B -m perfwave9.trace "$archive/$run"
 done
 python3 -B -m perfwave9.panel
 python3 -B -m perfwave9.queue_registry
 python3 -B -m perfwave9.panel_c
+python3 -B -m perfwave9.panel_d
 export PYTHONPATH=tools:$HOME/pt-data/codex-splitx/ext/py
 python3 -B -m perfwave9.forecast
 python3 -B -m perfwave9.schedule
 python3 -B -m perfwave9.queue_price
-python3 -B -m perfwave9.forecast --cohort C
-python3 -B -m perfwave9.schedule --cohort C
+for group in C D; do
+  python3 -B -m perfwave9.forecast --cohort "$group"
+  python3 -B -m perfwave9.schedule --cohort "$group"
+done
 ```
 
 **Why pin the graph engine?** The authorized `3da32409cae` merge added
@@ -642,7 +653,7 @@ and changed graph handling of automatic GSU. Repricing A/B using that
 code changes only warnings and diagnostic digests on four rows, not a
 single cycle or delta. To reproduce *even those bytes*, A/B pricing loads
 the original `graph_core.py` Git blob in an isolated process and checks
-its ID (`tools/perfwave9/forecast.py:graph_blob,replay_ab`). Queue and C
+its ID (`tools/perfwave9/forecast.py:graph_blob,replay_ab`). Queue, C and D
 use the post-merge engine. `stage.py:staged_hashes` reads historical blobs
 only for audit of a past freeze; `worker.py:check` always checks the
 actual committed staged files before a new launch. Never remeasure these
@@ -704,7 +715,12 @@ logical comparisons**; the three nested columns F0/F1/F2 are present and
 finite. `tools/perfwave9/cohort_c.py:observe,validate_nested`;
 `graph/perfwave9/release-c.json`. No C measurement was used to do this.
 Our primary remains P11. The peer's separate primary is strict GSU F2
-relative to F0. Repeats feed neither score.
+relative to F0. F0 is the extension with the previously frozen busy-rate
+correction. F1 revises the split reduction cost (GA2 separate post kernel,
+GA3 inline). F2 adds a pressure-dependent rate for the covered instruction
+class. See `1d39f7aea2a:notes/codex-busyrate9.md:747-787` and
+`1d39f7aea2a:tools/busyrate9/reduction.py:inputs,price`. Repeats feed
+neither score.
 
 **Controller refusal, no labels.** The first controller at `8f992552be3`
 stopped with a Python `TypeError` before creating a run directory, taking
@@ -719,7 +735,8 @@ gate, command, sample, GPU assignment rule or estimand changed.
 
 ## P15. C primary [measured; distinct holdout, not pooled with P4]
 
-**The magnitude result transfers; the sign rule does not.** All 512/512
+**The extension still beats zero on GSU magnitude, not the constant
+slowdown vote on sign.** All 512/512
 incumbents (96/96 new typed macro) passed, 3,474 arm gates at timing,
 3,230 first-pass comparisons. `graph/perfwave9/c-C.json:rows` holds raw
 event/host slots, `:replicates` is separate. `c-C-pairs.jsonl` contains
@@ -1006,3 +1023,23 @@ python3 -B -m perfwave9.score d D
 python3 -B -m perfwave9.noise --cohort D
 python3 -B -m perfwave9.uncertainty d
 ```
+
+P12 replay through D passed including all four freezes, all scores,
+noise, cluster audits and three measured patterns. CPU `ptgate smoke`
+on `171057fd259`: 693 tests in 28 suites, 114 seconds, including 43
+focused tests. Recomputed the eight P16/P18 sensor totals from the
+hash-verified use streams and verified all 22 ledger evidence digests.
+
+## P19. S5: E registration rule [CPU only, phase 10 holdout]
+
+**Embargo: no pricing, packing, launches or timing of E in phase 9.**
+Use C's seed 9420917, the same candidate stream, shape limits and bucket
+deduplication, without reshuffling or backfilling. Replay C, close aliases,
+then exclude all of D and close again (`tools/perfwave9/panel_c.py:universe,choose`,
+`tools/detaxis/registry.py:expand`). Disjoint on UID, symbol, main text
+and problem. For GA3 only, refine the natural split into four cells:
+1 → 2, 2 → 1, 4 → 1, 8 → 1. Ignore other splits; do not round or bin
+them. Up to 128 per cell, scarce remaining candidate bodies first. Carry
+forward C's priority counts **within each exact cell**, preserving C's
+original novelty tiebreaker and seeded IDs. Report novelty relative to
+the entire enlarged history. No replacement or balancing down.

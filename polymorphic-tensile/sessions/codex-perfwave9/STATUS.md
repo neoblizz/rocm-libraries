@@ -27,17 +27,18 @@ Done
 - R18–19 ACK. D complete, released 1f30bd53335 before first batch 13:46:49 PST. P18 strict F2−F0 independently replayed.
 - D 186/186 passed, 1,428 first-pass + 144 separate repeat pairs, 120.79 s and 18.59% idle on eight GPUs. Locks released.
 - D published ad88035f208. 43 focused tests and Ruff pass, including independent slot reduction over 14,782 primary pairs.
+- CPU smoke 693/693 (28 suites, 114 s); P12 replay through D passed. S5 ACK: D accepted, P19 fixes E's CPU-only registration rule.
 
 Next
-- Run full CPU smoke, check published evidence, finalize history.
+- Register embargoed E for phase 10. Record GA3 negative and GA2 conditional magnitude result; final smoke and history.
 
 Blockers
 - None.
 
-Last-updated: 2026-12-17T13:52:31-08:00
+Last-updated: 2026-12-17T13:55:24-08:00
 
 Summary:
 C failed. D strict F2−F0 −.11942 [−.19160,−.02926], 186 fresh GA2, 0 new macros. Magnitude only.
 All 186 GSU edits lose; WGM rescues 0/77. Both F2 gain calls lose. No enablement, no pooled endpoints.
 P18 publishes d-D.json:rows (primary), replicates separate. Raw SHA ba273b05…, 10/144 outside summed mirrors.
-1,476 static incumbents. 43 focused tests green, all 14,782 primaries checked. Smoke and final history next.
+693 tests passed. S5 ACK: E is GA3, g=1,2,4,8, up to 128 each. No prices or device work this phase.
