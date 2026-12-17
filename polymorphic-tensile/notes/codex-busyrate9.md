@@ -1522,3 +1522,82 @@ git -C .. archive 380f41c9e88:polymorphic-tensile/tools \
   | tar -xC "$scratch"
 HIP_VISIBLE_DEVICES=-1 PYTHONPATH="$scratch:tools:$RATE/py" python3 -B -m busyrate9.p20_bills
 ```
+
+## R30d. Do election costs grow where the missing bill grows? [post hoc]
+
+**Yes on direction, no transferable price.** C's primary still failed.
+In the 528 exposed bodies admitting g=4 and g=8, median synthetic
+handoff growth H is **+10.19 µs** and median implied F2 shortfall growth
+is **+6.17 µs**. Spearman **.663**. Both increase on 504/528 cases,
+but only 277/528 are both positive and within a factor of two. This
+is evidence for a g-dependent mechanism after F2, not a label-derived
+edge weight, held-out test or enable rule. R30a independently warns
+against transplanting the raw service time.
+
+**Replay.** `917600935d9:graph/busyrate9/p20-bills.jsonl` joined to
+`d1497e1ee7d:graph/perfwave9/inline-I.json` and `inline-I-pairs.jsonl`.
+`tools/busyrate9/p20_replay.py:audit,decode,measure` checked the
+`380f41c9e88` ptq freeze, before/after metadata and telemetry, all 47
+raw batches, four gate patterns per admitted arm, and reproduced all
+3,411 physical pairs. Eight MI300X, M3000100/750 W, ROCm driver/runtime
+70226015, all idle at both ends; 939 use samples, 18 missed pool
+samples (not filled in). The first batch at 22:23:04.669 UTC pool
+time maps to 14:23:57.984 PST with the I1 bracket (+53.315 s,
+half-width .103 s, not a drift bound), or 14:23:56.169 using S1's
++51.5 s. Both precede R30b. Only the peer's **F0** test protocol, not
+this post-hoc mapping, predates the P20 run.
+
+`graph/busyrate9/p20-{inputs,receipt}.json`, `p20-observed.jsonl:1-883`
+contain hashes and the compact direct view. 2,148 matched g=2,4,8
+observations, including 208 `S1` reversals on those g. Respect 11 min-K
+and 198 model-limit refusals, plus 292 arms on 188 bodies excluded by
+the workspace check. Only the 528 complete curves contribute to 4→8.
+Registering a new shape at each g would have given a different answer:
+R29's all-883 median handoff difference +19.76 µs includes shapes not
+admitted by P20 at g=8.
+
+**R30b contrast.** `graph/edits/codex-busyrate9-inline-p20.json:measured_delta.*.4to8`,
+`tools/busyrate9/p20_replay.py:levels,difference,contrast,diagnostics`.
+Subtract within UID, then take medians. “Resolved” means both absolute
+differences exceed their respective summed floors. No culling for rho.
+
+| Natural g | n | ΔH µs | ΔR_F2 µs | rho | Both positive | Both positive and within 2× | Both positive / resolved |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| All | 528 | 10.19 | 6.17 | .663 | 504 | 277 | 450/465 |
+| 1 | 116 | 32.44 | 17.03 | .521 | 116 | 55 | 116/116 |
+| >1 | 412 | 7.53 | 5.12 | .588 | 388 | 222 | 334/349 |
+
+**Controls.** Same record `:measured_delta.all` (µs; R is implied
+missing split cost, positive means underpriced). A single g uses all
+available anchors. A transition uses only the intersection. “Raw”
+includes the change to K work and any main-loop effects.
+
+| g | n | H | J | Raw | R_F0 | R_F1 | R_F2 | rho(H,R_F2) | rho(J,R_F2) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 2 | 883 | 8.35 | 24.06 | 1.34 | 1.12 | 6.66 | 5.41 | .600 | .756 |
+| 4 | 737 | 11.30 | 26.03 | .58 | −.48 | 12.69 | 11.02 | .624 | .820 |
+| 8 | 528 | 15.33 | 34.25 | −.43 | −12.04 | 16.45 | 15.88 | .630 | .792 |
+| 2→4 | 737 | 4.23 | 3.26 | 6.46 | −2.71 | 6.77 | 5.97 | .593 | .107 |
+| 2→8 | 528 | 11.74 | 17.69 | 6.09 | −14.47 | 12.14 | 11.47 | .665 | .626 |
+| 4→8 | 528 | 10.19 | 14.89 | 7.42 | −14.64 | 6.76 | 6.17 | .663 | .656 |
+
+On 4→8 the original F0 residual growth has **opposite** sign at the
+median and rho **−.828** with H. F1 rho .615. H correlates about as
+well with the raw change (.662) as the F2 residual (.663); a common
+dependence on geometry or memory traffic could explain this association.
+J reaches a factor-two match on 220/528 vs H's 277/528. This cannot
+identify polling, cache visibility or dispatch skew separately. For a
+future graph edit, make `g → producer visibility/election → winner`
+depend on count and method, **not** an additive charge on F0. Require
+independent calibration with the shipped wave/fence pattern and a new
+held-out test, preserving the F0 ⊂ F1 ⊂ F2 ⊂ F2+GA3(g) comparisons.
+No coefficient chosen here, no phase-10 prices, no promotion.
+
+**CPU reproduction.** First command uses only committed cuts and local
+history. Second rechecks peer data including raw output and clocks with
+the R30c decoder and I1 capture directory.
+
+```sh
+PYTHONPATH=tools python3 -B -m busyrate9.p20_replay
+PYTHONPATH="$scratch:tools" python3 -B -m busyrate9.p20_replay --directory "$I1"
+```

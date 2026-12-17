@@ -125,6 +125,11 @@ in 337/668 exposed matches. The fence and polling pattern matters, but
 the scalar synthetic bill does not transfer. No coefficient or kernel
 change is shipped from this probe. `notes/codex-busyrate9.md:R26–30a`,
 `graph/edits/codex-busyrate9-inline-{measured,context}.json:measured_delta`.
+In a **post-hoc** 4→8 comparison on 528 exposed bodies, handoff growth
+correlates with F2 residual growth (rho .663), but also with the raw
+change (.662). F0 residual growth has the opposite sign at the median.
+Do not add this charge to F0. See `notes/codex-busyrate9.md:R30b–30d`
+and `graph/edits/codex-busyrate9-inline-p20.json:measured_delta.all.4to8`.
 
 **Incremental cost and compatibility.** Four host rates and one diagnostic;
 constant-time interpolation per estimate. No new device code, launch,

@@ -4,7 +4,7 @@ from statistics import median
 
 import pytest
 
-from busyrate9 import inline, inline_context, inline_replay
+from busyrate9 import inline, inline_context, inline_replay, p20_bills, p20_replay
 from graph_origami.evidence import parse, sha
 
 
@@ -90,3 +90,45 @@ def test_exposed_comparison_has_no_odd_split_interpolation_or_repricing():
         assert set(panel['paths']) == set(inline_context.VARIANT.values())
         assert set(panel['matched']['methods']) == ({'ext', 'F0', 'F1', 'F2'} if name == 'C' else {'ext'})
         assert sum(cell['n'] for cell in panel['paths'].values()) == panel['matched']['n']
+
+
+def test_anchor_reversal_precedes_median_of_raw_blocks():
+    events = []
+    for block, ratio in enumerate([1., 2., 3., 4., 8., 9., 10., 11.]):
+        for slot in range(4):
+            edited = (slot in (1, 2)) != bool(block % 2)
+            events.append(ratio if edited else 1.)
+    samples = (events, [.5] * 32)
+    direct = p20_replay.measure(samples)
+    reverse = p20_replay.measure(samples, reverse=True)
+    assert direct['observed'] == 500.
+    assert reverse['observed'] == 100. * ((1 / 4 + 1 / 8) / 2 - 1)
+    assert reverse['median_us'] == direct['median_us'][::-1]
+    assert reverse['observed'] != 100. * (1 / 6 - 1)
+    with pytest.raises(ValueError, match='bad slots'):
+        p20_replay.measure((events[:-1], samples[1]))
+
+
+def test_implied_missing_growth_sums_floors_without_rescaling():
+    before = dict(H=5., F2=8., gemm_floor=3., instrument_floor=1.)
+    after = dict(H=9., F2=5., gemm_floor=2., instrument_floor=2.)
+    delta = p20_replay.difference(before, after)
+    assert delta == dict(H=4., F2=-3., gemm_floor=5., instrument_floor=3.)
+    assert p20_replay.contrast([delta], 'H', 'F2')['resolved_both'] == 0
+    bill = dict(cycles={'1': [10, 20, 30], 'S': [14, 30, 60]},
+                comparisons={'4': dict(anchor='1', split='S', handoff=1, full=2, floor=.5)})
+    result = p20_replay.levels(bill, {'4': dict(median_us=[10., 34.], observed=200., floor=5.)})['4']
+    assert result['raw'] == 20. and result['gemm_floor'] == .5
+    assert result['F2'] == 10. and result['F1'] == 15.
+
+
+def test_p20_is_paired_posthoc_evidence_not_an_enable_rule():
+    report = parse(p20_replay.REPORT.read_bytes())
+    estimates = {row['case']: row for row in map(parse, p20_bills.BILLS.read_bytes().splitlines())}
+    observations = {row['case']: row for row in map(parse, p20_replay.OUTCOMES.read_bytes().splitlines())}
+    assert report['calibration_only'] and not report['enable'] and 'post hoc' in report['status']
+    assert p20_replay.diagnostics(estimates, observations) == report['measured_delta']
+    main = report['measured_delta']['all']['4to8']
+    assert main['n'] == 528 and main['positive']['F2'] == 504
+    assert main['comparisons']['H']['F2']['positive_within_factor_two'] == 277
+    assert main['comparisons']['H']['F0']['spearman'] < 0
