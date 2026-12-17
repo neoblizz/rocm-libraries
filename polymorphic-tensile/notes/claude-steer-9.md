@@ -103,7 +103,7 @@ Rule:
 The diagnostic is in-sample and only *selects* a mechanism. It sets no constant, and every choice made with it must
 pass a new held-out test.
 
-## 2026-12-17 12:27 PST - S1.5: discriminating contrasts for the split optimism (amendment before any perfwave9 label) [D, S]
+## 2026-12-17 12:26 PST - S1.5: discriminating contrasts for the split optimism (amendment before any perfwave9 label) [D, S]
 
 perfwave9 froze at `ca39d019f5b` (12:23:42 PST). Nothing had been timed: the pool sampler read 0% on all 8 GPUs at
 12:25:30. Its frozen ext prices are almost all slowdowns (766 of 778 in each GSU comparison). The medians by
