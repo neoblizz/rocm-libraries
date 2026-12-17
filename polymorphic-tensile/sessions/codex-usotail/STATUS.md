@@ -18,17 +18,18 @@ Done:
 - U11: 32/32 held-out natural gates complete on bare; OFF column failures 28/32, row failures 0/32. No remote timings.
 - T6–8 acknowledged. U12 before any counters: fixed address law, margin and independent reader. Review R10 #19 corroborates local; R11–13 #20,21,23 addressed. Four CPU tests pass.
 - T9–11 acknowledged. No launch under superseded T10. U13 replaces aliasing sums with 960 unique tags (R15 #25); same CPU ISA. Relative price only (#24), fixed-phase harness (#23).
+- T12 acknowledged. U14 publishes both permits on f3f0086ffe6, checked 2026-12-17T13:02:30.009206+00:00. 15 CPU tests pass.
 
 Next:
-- Request new probe + acquisition on U13, publish dated permit, then reader raw before decode. Stop pricing if unidentified.
+- Launch only the tagged reader on GPU 1 under the U14 ticket. Publish reader raw before decode. Stop pricing if unidentified.
 
 Blockers:
 - T10 unused and superseded. No GEMM counter or remote timing approvals. Slurm closed per T5.
 
-Last-updated: 2026-12-17T05:01:34-08:00
+Last-updated: 2026-12-17T05:02:30-08:00
 
 Summary:
-T11 acknowledged, T10 unused. Request probe AND acquisition on U13.
-G/tagged.json reader only, 960 unique nonzero ordinal tags, ISA unchanged.
-No counters yet. Relative price only, fixed phases and static tail.
-Publish permit before launch, raw before decode. Stop if unidentified.
+T12 approved f3f0086ffe6, tagged reader only. T10 unused.
+U14 publishes dated ticket before acquisition. All 15 CPU tests pass.
+No GEMM profiling or remote timing permitted. Relative price only.
+Publish raw before decoding. Stop price path if unidentified.

@@ -552,3 +552,13 @@ multiplier with nonbinding L2 after the change, the increment is zero,
 not necessarily the ext edit delta. Check `T/price.py:roof` on each
 side of the change; the reverse transition could release a previously
 binding roof. No fitted variant or model choice.
+
+## U14. Publish the valid ticket before acquisition
+
+T12 authorizes only U13 `f3f0086ffe6d62b6e04576328a3266cfc38f5f80`,
+both lines issued 13:02:16 UTC. `G/tagged-permit.json:approval` carries
+the checked timestamp, exact lines and hashes; `inputs` binds the
+worker, tag and decode rules. CPU replay: 15 tests pass. Use
+`T/ticket.py:controller` with `tagged-map`, one detached bare reader,
+pre/post SMI and KFD, and two clocks. Publish before decoding. No
+natural or padded GEMM, fit, substitution or timing under T12.
