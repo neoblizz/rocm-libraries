@@ -1,0 +1,160 @@
+{
+  "design": {
+    "admission": "Require at least seven complete synchronized samples per fill. Omit a slot on all eight plus matched solo for any single group rate outside (0,2.2) GHz or any nonpositive overlap margin. Keep every other slot, report omissions.",
+    "estimator": "median across GPUs of per-GPU block medians; linear in wide bytes per MFMA FLOP relative to 1/512, anchored at R2 for zero, clamp above 4; no outcome inputs",
+    "groups": [
+      76,
+      152,
+      228,
+      304
+    ],
+    "hot": 1,
+    "neighbor_delta_pct": 0.0,
+    "operation": "GRID_FILL and L2 miss bytes per matrix op -> compute clock -> compute -> overlap",
+    "predicted": [
+      {
+        "fixed_work_pct": [
+          0.0,
+          20.49034485969754,
+          44.073023568073275,
+          68.88430185830717
+        ],
+        "ghz": [
+          2.0655803221609474,
+          1.7143119015603858,
+          1.4337037364840048,
+          1.2230741989826597
+        ],
+        "pressure": 1.0,
+        "steps": 16
+      },
+      {
+        "fixed_work_pct": [
+          0.0,
+          9.856698204941171,
+          19.74926613342143,
+          34.74707974584803
+        ],
+        "ghz": [
+          2.0752420693522784,
+          1.8890446402101475,
+          1.732989383868206,
+          1.540101702587156
+        ],
+        "pressure": 0.5,
+        "steps": 32
+      },
+      {
+        "fixed_work_pct": [
+          0.0,
+          20.49034485969754,
+          44.073023568073275,
+          68.88430185830717
+        ],
+        "ghz": [
+          2.0655803221609474,
+          1.7143119015603858,
+          1.4337037364840048,
+          1.2230741989826597
+        ],
+        "pressure": 4.0,
+        "steps": 4
+      }
+    ],
+    "program": "probe",
+    "refused": "4868d8d6942a29f5eed3d9c9a6664db9c046e15f",
+    "repeats": 15,
+    "resolution": "paired same GPU7 shift >1% with nonoverlapping valid block ranges",
+    "solo": 7,
+    "solo_profile_sha256": "8a96059568b2e2498a275b811543dea0b05dd7e0756caaa1b17421ea88a1c30f",
+    "tail": 32,
+    "timing": "same fill on all GPUs throughout all measured hot windows; 32 warm and 32 tail calls",
+    "warm": 32
+  },
+  "files": {
+    "/opt/rocm/lib/libamdhip64.so": "36fb0b132fafa496996d2c5a433ed80f8fb3b10e8ea7966e67241d2ef89dc39d",
+    "probe": "3851346c1678b9b3f7a03aa1afa25cae9ee8c612e9ee94b75e59378fe98a09bf",
+    "traffic.cpp": "7c627bcb196a74ec860d74bf186cfe1bc0e24116b00e4356b80f857684c3be6b"
+  },
+  "mode": "cohort",
+  "schema": "busyrate9/instrument/1",
+  "shards": {
+    "0": [
+      {
+        "argv": [
+          "array"
+        ],
+        "id": "cohort"
+      }
+    ],
+    "1": [
+      {
+        "argv": [
+          "array"
+        ],
+        "id": "cohort"
+      }
+    ],
+    "2": [
+      {
+        "argv": [
+          "array"
+        ],
+        "id": "cohort"
+      }
+    ],
+    "3": [
+      {
+        "argv": [
+          "array"
+        ],
+        "id": "cohort"
+      }
+    ],
+    "4": [
+      {
+        "argv": [
+          "array"
+        ],
+        "id": "cohort"
+      }
+    ],
+    "5": [
+      {
+        "argv": [
+          "array"
+        ],
+        "id": "cohort"
+      }
+    ],
+    "6": [
+      {
+        "argv": [
+          "array"
+        ],
+        "id": "cohort"
+      }
+    ],
+    "7": [
+      {
+        "argv": [
+          "array"
+        ],
+        "id": "cohort"
+      }
+    ]
+  },
+  "staged": {
+    "orchestration/bin/ptq": "629b5722a99bf16dab2be67c94b6144406a7daee8aab48cae86d633d4f83c662",
+    "orchestration/ptpool.sh": "f5863682cdcec29fbc05f3648eeb182bb08f78de4de2dfc32dae11c5d96f91f5",
+    "tools/busyrate9/acquire.py": "4ab4692cf8a5a42dfb5eef4465392b8c62a8ae7ab07d545dc4383cf856a88f43",
+    "tools/detaxis/packet.py": "cffd9565603c1504a90d307f4dbb344d3c40eb84cc09745ac6e31780f33ea613",
+    "tools/graph_origami/evidence.py": "3be52fbb5f31d8875542cf79ede68beade40c0ddba840e1b4b6cffbd292751a4",
+    "tools/split8/protocol.py": "f96d18391967ddaf7c5880f63af20168ebb0efdf6dd12702742b82c25af21d21",
+    "tools/split8/trace.py": "a10e868a9d0e35343165694cc7db07355321bbc67a4cac2a0227a3840da86e81",
+    "tools/split8/worker.py": "ecfd57333e53ac996d8e2d8928f4f4090f1ba20f32030659d181f0e979647951",
+    "tools/splitcost/trace.py": "dcef92de2a1871853745757d3093fef3e333aa38ff901675af091ae5ce4c3c43",
+    "tools/splitx/protocol.py": "3bcf85082c4b8860195032a291cba7787f43097ae332d9b1b83b3324cf99970e",
+    "tools/splitx/trace.py": "f8771c1efe9cb958bab7e590f8c7e9d9c326eb7bea61a7cf905c7881b1bd6934"
+  }
+}

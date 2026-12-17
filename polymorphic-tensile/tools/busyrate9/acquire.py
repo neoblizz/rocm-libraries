@@ -52,14 +52,16 @@ def freeze(mode, manifest, target):
                                        clock_ghz_null=2.1) for count in groups],
                       reference='76 groups at fixed loop count; smoke sets no prices')
         shards = {str(gpu): [dict(id=mode, argv=[mode])] for gpu in range(1 if smoke else 8)}
-    elif mode in ('traffic', 'array'):
-        from busyrate9.traffic import registration
+    elif mode in ('traffic', 'cohort'):
+        from busyrate9 import neighbors, traffic
         require(set(files) == {HIP, 'traffic.cpp', 'probe'}
                 and files['traffic.cpp'] == digest(ROOT / 'tools/busyrate9/traffic.cpp'), 'mixed probe drift')
-        if mode == 'array':
-            from busyrate9.neighbors import registration
-        design = registration()
-        shards = {str(device): [dict(id=mode, argv=[mode])] for device in (range(8) if mode == 'array' else (7,))}
+        if mode == 'cohort':
+            design = neighbors.registration()
+            shards = {str(device): [dict(id=mode, argv=['array'])] for device in range(8)}
+        else:
+            design = traffic.registration()
+            shards = {'7': [dict(id=mode, argv=[mode])]}
     elif mode == 'service':
         from busyrate9.service import registration
         design, shards = registration(files)
@@ -158,7 +160,7 @@ def locked(root, forecast):
                PT_GPU=gpu, PT_SPLIT8_BUS=buses[0], HIP_VISIBLE_DEVICES=gpu, OMP_NUM_THREADS='1',
                OPENBLAS_NUM_THREADS='1')
     program = root / record['design']['program']
-    if record['mode'] == 'array':
+    if record['mode'] == 'cohort':
         env['PT_MIX_SYNC'] = str(LEDGER.parent)
     links = subprocess.check_output(['ldd', '-r', program], env=env, stderr=subprocess.STDOUT, text=True)
     linked = [Path(item).resolve() for item in re.findall(r' => (\S+) \(0x', links)]
@@ -216,7 +218,7 @@ def run(root, forecast):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('mode', choices=('smoke', 'clock', 'gemm', 'replicate', 'traffic', 'service', 'array'))
+    parser.add_argument('mode', choices=('smoke', 'clock', 'gemm', 'replicate', 'traffic', 'service', 'cohort'))
     parser.add_argument('action', choices=('freeze', 'stage', 'run', 'locked'))
     parser.add_argument('path', type=Path)
     args = parser.parse_args()

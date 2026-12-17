@@ -14,8 +14,9 @@ from graph_origami.evidence import encode, parse, publish, require, sha
 ARRAY = meter.OUT / 'array-rates.json'
 PRIOR = '8a96059568b2e2498a275b811543dea0b05dd7e0756caaa1b17421ea88a1c30f'
 MOVES = (16, 32, 4)
-LOOPS = 7
+LOOPS = 15
 COUNT = LOOPS * len(meter.GROUPS)
+FAILED = '4868d8d6942a29f5eed3d9c9a6664db9c046e15f'
 
 
 def registration():
@@ -33,7 +34,10 @@ def registration():
                 operation='GRID_FILL and L2 miss bytes per matrix op -> compute clock -> compute -> overlap',
                 estimator='median across GPUs of per-GPU block medians; linear in wide bytes per MFMA FLOP '
                           'relative to 1/512, anchored at R2 for zero, clamp above 4; no outcome inputs',
-                resolution='paired same GPU7 shift >1% with nonoverlapping seven-block ranges',
+                resolution='paired same GPU7 shift >1% with nonoverlapping valid block ranges',
+                refused=FAILED, admission='Require at least seven complete synchronized samples per fill. '
+                    'Omit a slot on all eight plus matched solo for any single group rate outside (0,2.2) GHz '
+                    'or any nonpositive overlap margin. Keep every other slot, report omissions.',
                 timing='same fill on all GPUs throughout all measured hot windows; 32 warm and 32 tail calls')
 
 
@@ -57,11 +61,30 @@ def margin(windows):
     return min(before, after)
 
 
+def rejected_run():
+    _, runs, receipt = meter.archive('array', FAILED)
+    invalid = []
+    windows = defaultdict(list)
+    for run in runs:
+        lines = run['stdout']
+        for index, (timing, record) in enumerate(zip(lines[1:-1:2], lines[2:-1:2], strict=True)):
+            phase, steps = map(int, timing.split()[1:3])
+            tokens = record.split()
+            rate = .1 * sum(map(int, tokens[5::3])) / sum(map(int, tokens[6::3]))
+            if not 0 < rate < 2.2:
+                invalid.append(dict(gpu=run['gpu'], steps=steps, block=int(tokens[1]), groups=int(tokens[2])))
+            if phase:
+                windows[steps, index % 28].append(window(timing, record, phase, steps))
+    return dict(receipt=receipt, invalid=invalid, bad_margins=[margin(items) for items in windows.values()
+                                                            if margin(items) <= 0], priced=False)
+
+
 def replay(pin):
-    frozen, runs, receipt = meter.archive('array', pin)
+    frozen, runs, receipt = meter.archive('cohort', pin)
     design = registration()
     require(frozen['design'] == design and len(runs) == 8, 'changed design')
-    readings, windows = defaultdict(dict), defaultdict(list)
+    raw, windows = defaultdict(dict), defaultdict(list)
+    invalid = {steps: [0] * COUNT for steps in MOVES}
     solo = []
     for run in runs:
         gpu, lines = run['gpu'], iter(run['stdout'])
@@ -70,18 +93,26 @@ def replay(pin):
             blocks = []
             for position in range(COUNT):
                 timing, line = next(lines), next(lines)
-                bounds = window(timing, line, phase, steps)
+                metadata, count = timing.rsplit(' ', 1)
+                require(0 <= int(count) <= int(line.split()[2]), 'invalid group counter')
+                invalid[steps][position] += int(count)
+                bounds = window(metadata, line, phase, steps)
                 if phase:
                     windows[steps, position].append(bounds)
                 else:
                     solo.append(bounds)
                 blocks.append(line)
-            readings[steps][gpu if phase else 'solo'] = traffic.mixed(blocks)
+            raw[steps][gpu if phase else 'solo'] = blocks
         require(next(lines) == 'END' and next(lines, None) is None, 'unconsumed samples')
     require(len(solo) == COUNT and max(item['finished'] for item in solo) < min(item['issued']
             for block in windows.values() for item in block), 'overlapping solo and loaded')
     coverage = {str(steps): [margin(windows[steps, index]) for index in range(COUNT)] for steps in MOVES}
-    require(min(map(min, coverage.values())) > 0., 'hot intervals outside shared load')
+    readings, rejected = {}, {}
+    for steps, gpu_blocks in raw.items():
+        excluded = [position for position, value in enumerate(coverage[str(steps)])
+                    if not value > 0. or invalid[steps][position]]
+        rejected[steps] = excluded
+        readings[steps] = {gpu: traffic.mixed(entries, excluded) for gpu, entries in gpu_blocks.items()}
     comparison = []
     for index, groups in enumerate(meter.GROUPS):
         single = readings[16]['solo'][index]['ghz']
@@ -95,7 +126,8 @@ def replay(pin):
         profiles.append(dict(pressure=16 / steps, ghz=[median(readings[steps][str(gpu)][index]['ghz']['median']
                             for gpu in range(8)) for index in range(len(meter.GROUPS))]))
     return dict(schema='busyrate9/array/1', profiles=profiles, neighbors=comparison,
-                margin_us=coverage, readings=readings, receipt=receipt)
+                margin_us=coverage, invalid_groups=invalid, rejected=rejected, readings=readings, receipt=receipt,
+                prior=rejected_run())
 
 
 def rates(profiles, pressure):

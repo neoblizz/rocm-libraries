@@ -35,7 +35,7 @@ def registration():
                             'linear interpolation of elapsed us in payload, no extrapolation or GEMM fit')
 
 
-def mixed(lines):
+def mixed(lines, rejected=()):
     observed = {count: [] for count in GROUPS}
     for position, line in enumerate(lines):
         values = line.split()
@@ -44,12 +44,15 @@ def mixed(lines):
         require(len(values) == 28 and values[:3] == ['MIX', str(block), str(count)], 'mixed order')
         event = float(values[3])
         per_die, cycles, ticks = [list(map(int, values[offset::3])) for offset in (4, 5, 6)]
+        if position in rejected:
+            continue
         require(sum(per_die) == count and min(per_die + cycles + ticks) > 0 and 0 < event < float('inf'),
                 'mixed counters')
         rate = .1 * sum(cycles) / sum(ticks)
         require(0 < rate < 2.2, 'nonphysical rate')
         observed[count].append(dict(ghz=rate, us=event, per_group_us=sum(ticks) / count / 100,
                                     direct_cycles=sum(cycles) / count))
+    require(min(map(len, observed.values())) >= 7, 'insufficient valid complete blocks')
     base = median(item['ghz'] for item in observed[76])
     return [dict(groups=count, fixed_work_pct=100 * (base / median(item['ghz'] for item in readings) - 1),
                  **{key: summary([item[key] for item in readings]) for key in readings[0]})

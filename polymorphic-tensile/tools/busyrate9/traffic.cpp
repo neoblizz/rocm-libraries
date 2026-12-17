@@ -154,7 +154,7 @@ static void ladder(bool array) {
     if(array) barrier(base);
     auto execute = [&](unsigned phase) {
         if(phase) barrier(base + 1);
-        for(unsigned block = 0; block < 7; ++block) {
+        for(unsigned block = 0; block < (array ? 15u : 7u); ++block) {
             for(unsigned step = 0; step < 4; ++step) {
                 const unsigned groups = 76 * (1 + (step + block) % 4);
                 auto launch = [&] { mixed<steps><<<groups, width, lds>>>(wide, hot, output, stamps); };
@@ -179,21 +179,22 @@ static void ladder(bool array) {
                 check(hipEventElapsedTime(&warmMs, first, begin));
                 check(hipEventElapsedTime(&tailMs, end, last));
                 require(ms > 0 && product<steps>(output, groups) == reference, "mixed replay");
-                if(array) {
-                    require(product<steps>(tail, groups) == reference, "tail replay");
-                    std::printf("WINDOW %u %u %lld %lld %.9f %.9f\n", phase, steps, issued, finished,
-                                warmMs * 1000., tailMs * 1000.);
-                }
+                if(array) require(product<steps>(tail, groups) == reference, "tail replay");
                 std::vector<Stamp> samples(groups);
                 check(hipMemcpy(samples.data(), stamps, groups * sizeof(Stamp), hipMemcpyDeviceToHost));
                 std::array<Stamp, 8> total{};
+                unsigned invalid = 0;
                 for(auto item : samples) {
                     require(item.die < 8 && item.cycles && item.ticks, "stamp");
+                    const double rate = .1 * item.cycles / item.ticks;
+                    invalid += !(rate > 0 && rate < 2.2);
                     auto& sum = total[item.die];
                     ++sum.die;
                     sum.cycles += item.cycles;
                     sum.ticks += item.ticks;
                 }
+                if(array) std::printf("WINDOW %u %u %lld %lld %.9f %.9f %u\n", phase, steps, issued, finished,
+                                      warmMs * 1000., tailMs * 1000., invalid);
                 std::printf("MIX %u %u %.9f", block, groups, ms * 1000.);
                 for(auto sum : total) std::printf(" %u %llu %llu", sum.die, sum.cycles, sum.ticks);
                 std::puts("");
