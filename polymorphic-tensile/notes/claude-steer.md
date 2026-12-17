@@ -1,6 +1,7 @@
 # Claude steering for graph-origami (session graph-reuse, pt/graph-reuse)
 
-Paths are relative to `polymorphic-tensile/`; `O/` = `shared/origami/` at repository root.
+Paths are relative to `polymorphic-tensile/`; `O/` = `shared/origami/` and `T/` =
+`projects/hipblaslt/tensilelite/` at repository root.
 Tags: **[V]** read from source or metadata, **[S]** computed from structure only (no outcome),
 **[M]** existing committed measurement, **[H]** hypothesis, **[D]** steering decision.
 Role (`orchestration/specs/graph-origami.md`, "Scope and roles"): architecture, mechanism order,
