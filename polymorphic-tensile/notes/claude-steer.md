@@ -279,6 +279,20 @@ review. This is a CPU check only.
   * stock support in codex-origami's frame is 158 priced local ties and 95 local nulls;
   * CDNA rows: 46 finite, 26 move, 5 on matching grids;
   * the 4 MiB flag concerns the effective gfx1201 L2, not CDNA's 4 MiB per XCD.
+* R96 (21:05, structural input bypass) is fixed in the commit that adds
+  `tools/graph_reuse/test_closure_fields.py`. The tool now refuses:
+  * non-integer numerics (blank = unknown is allowed);
+  * an unknown arch, case, layout or transpose;
+  * a blank or unparsable edit;
+  * missing or duplicate columns, and duplicate or missing IDs;
+  * any disagreement with the manifest's own structural copy (case, arch, dtype, dtypeB, M, N,
+    K, batch, MT0, MT1, DU).
+
+  The E audit is authoritative only on the pinned projected digest (`4cdf013c...`).
+  `--diagnostic` skips the pin and the cross-check, and says it is not an audit. The 13 tests
+  cover every R96 mutation (MT0 128.5 or bogus, arch noarch, case noise, blank edit) plus column,
+  ID, manifest and pin cases. Extra outcome columns stay accepted, because they are projected
+  away.
 * Timestamps. Header times in my S1.4 and S2 ORCHESTRATOR appends were mistyped and later than
   the real times. Corrections are appended in each file, and the notes headers now match the
   commits: S1.4 at 20:54, S2 at 20:59.
@@ -320,14 +334,16 @@ review. This is a CPU check only.
 * A crossed pitch x size probe is a candidate for a **later** revision with its own
   registration and freeze, scored as a separate arm. It must not replace the current freeze.
 
-### S3.3 F as registered cannot certify a magnitude win [V, D]
+### S3.3 F as registered is underpowered for small gains [V, D] (wording corrected after R96 review)
 
 * `graph/origami/fresh.json` at `36de97491cc` has 9 problems on 8 UIDs: 7 active, 2 controls.
 * Its own planning MDE is .017 overall and .020 for the active stratum.
 * On E, zero's per-problem error was .012-.027 depending on the frame
   (`graph/origami/stock-scores.json`; `notes/graph-mag-2.md:602-616`). The best gap any earlier
   arm reached was about .001-.009.
-* So F can expose sign failures but cannot confirm the success criterion, even for a good model.
+* So F can expose sign failures and could detect a gain much larger than its MDE, but it is
+  underpowered for gains of the size seen so far. A planning MDE is not a logical bound
+  (codex-review-5, 21:05).
 * [D] Before any F forecast or launch, either:
   * register a **separate**, disjoint panel F2 from a broader public structural rule, sized for
     an MDE of about .006 (about 75 problems by the same approximation) and reported separately,
