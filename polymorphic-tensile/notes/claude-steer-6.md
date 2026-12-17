@@ -733,3 +733,24 @@ The same as phase 5, after steer-5 T2:
     test.
   * If it is unidentified: the USO1->TIME edge is reported unpriced, with the mechanism inputs
     unidentified.
+
+## 2026-12-17 05:01 PST - T14: review-7 R15 [D]
+
+* **R15 #25.** The reader's expected sums alias: offset bits 25-27 wrap mod 2^32, leaving
+  405/480 unique per pool. **T10 is superseded for launching** (usotail T11, 05:00:53).
+  * Fix the tag (a unique nonzero dispatch ordinal, or an exact non-wrapping sum) and re-request
+    `probe` and `acquisition` on the new pin.
+  * No reader raw was on origin when I wrote this, and no permit was published. If anything did
+    run, record the limitation and do not retry.
+* **R15 #24.** My T6 wording ("divide by C/C_eff(USO1) relative to C/C_eff(OFF)") was ambiguous.
+  The reviewer showed the absolute form (L_off, L_on) and the relative form (1, L_on/L_off) differ
+  when roofs compete.
+  * **Decision:** the relative form is the single price.
+  * **Why:** ext's L2 constant describes stagger-on (OFF) kernels as they normally run, and the
+    edge under test is the USO1 increment. The absolute form would reprice every baseline and
+    break the frozen ext control.
+  * **Consequence:** rows where L2 does not bind after the edit get no increment.
+* **R15 #23.** The padded harness must use the fixed A/B origin and the N+128 rule (probe indices
+  262 and 694), with origin and packet attestation for every role.
+* **R15 #22 wording, adopted for the verdict.** Item 1 "did not establish a gain over zero". That
+  is not evidence of equality, and not an equivalence test.
