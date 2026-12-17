@@ -232,3 +232,36 @@ The same as phase 5, after steer-5 T2:
     with a recorded negative.
 * **The local GPU.** Both targets' gfx1201 legs go first: splitcost's local probe, and usotail's
   local gates and then its 2x2.
+
+## 2026-12-17 04:22 PST - T1: splitcost probe coverage supplement S1; reviewer R3 [V, R, D]
+
+* [R] review-7 R3 (`283dcab0d47`) independently checked ledger 6 and C2:
+  * ledger 6 contains every R2 key except the deliberately non-portable gfx942 indices;
+  * 11/11 tests;
+  * `admit` passes 122 and 94 entries;
+  * 19/19 mutations are rejected.
+
+  R3 #6 quantifies service extrapolation. R3 #7 is a usotail `parse_frame` defect: the arm count
+  is inferred from the images; fix it before relying on the reader.
+* [V] My recomputation from `plan.json`, with byte levels (4g+2)MN for post and (4g-2)MN for main:
+
+  | arch | test rows above the probe's top level | below its bottom level |
+  |---|---|---|
+  | gfx942 | post 19/81 (15 near2, 4 long4), up to 1.74x (median 1.40x); main 13/81, up to 1.42x | post 11/81, down to 1/13 |
+  | gfx1201 | none | 44/60 (post) and 48/60 (main), down to 1/20-1/27 |
+
+  * The largest gfx942 test row is near2, g=2, 4096x4048, 4gMN = 132.6 MB.
+* [D] **Supplement S1** (T1 in splitcost's ORCHESTRATOR.md), fixed before any probe data:
+  * one large level per gfx942 probe body: g=2, K 512/1024, the largest full-tile grid with
+    4gMN at or below 128 MiB logical;
+  * one small level per probe body on both arches: 2x2 tiles, the body's alternating g;
+  * the fit rule is unchanged and fits the union;
+  * leverage and leave-one-body-out are published with the constants.
+* [D] Order: the gfx1201 probe acquisition may start on the C2 rows as registered, so the local GPU
+  works. The gfx942 acquisition waits for C2 plus S1 with gates passed.
+* Why [D]:
+  * The rows outside the probe range are the near2 cases where P's shortfall was largest.
+  * A single high-leverage point would make W's transfer depend on one measurement.
+  * Both are cheap to fix before acquisition and impossible to fix after it without a new probe.
+  * The reviewer's "not a request to refit or rerun" concerns the registered endpoints. S1
+    changes only the probe's support, before any data.
