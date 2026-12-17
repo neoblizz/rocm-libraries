@@ -139,3 +139,62 @@ python3 -B -m usotail.registry gfx1201 --audit
 python3 -B -m usotail.register gfx1201
 python3 -B -m usotail.register gfx942
 ```
+
+## U3. Pre-device predictions and proposed decision rules
+
+**Prospective.** Freeze `G/local-pre.json` and `G/probe-pre.json` and
+their `graph/edits/codex-usotail-*-pre.json` projections before gates.
+`T/model.py:forecast,estimate` closes the USO1 edit and subtracts the
+**same** incumbent's analytical prices. `tools/graph_origami/backend.py:binding,native`
+and `extensions.py:resolved_launch,options` at the pinned trees, no NN or
+selector. Stock predicts zero change throughout. Existing extensions
+predict zero except local index 10635 (+7.844816% time). This is not a
+measured result. Recompute with `python3 -B -m usotail.model local` and
+`probe`, adding the analytical build's `py` directory to `PYTHONPATH`.
+No held-out prices until the coefficient is frozen.
+
+**Hypothesis, not evidence.** Clamping stagger increases collisions among
+workgroups' K starts. For `T/model.py:concentration`, sum squared shares
+of the driver positions (M or N tiles) at each start. The change H is
+1 minus OFF concentration. This is a spatial statistic, not a claim that
+those workgroups are concurrent. Hypothesize positive log change in L2
+read max/mean and, secondarily, tag requests max/mean. For each counter
+dispatch B = 128 × peak / total, for the 16 × 8 TCC organization in
+`notes/codex-demand.md:A2c` (`T/balance.yaml`, `TCC_READ_sum`, `TCC_REQ_sum`;
+`G/../demand/counters.txt:351`). Peak and sum must be positive integers,
+peak ≤ sum ≤ 128 × peak. Check grid × waves and compute totals, not just
+ratios. Whole-dispatch imbalance cannot identify transient contention.
+
+**One candidate price.** On the separate eight-body bare probe only,
+10 ABBA/BAAB blocks, last of 3 dispatches in each slot, compute
+`median_blocks(mean_on(log B) - mean_off(log B)) / H` per UID, then
+median across UIDs, READ only, as signed coefficient r. No intercept,
+clipping, fitted time, evaluation data, post hoc choice of counter, or
+use of profiler durations. Report paired UID percentile 95% CI; only
+claim evidence of increased concentration if its lower bound exceeds
+zero. Require at least two complete UIDs of **each** DU to transfer a
+point estimate; otherwise refuse pricing. No resampling of a rejected
+body. Candidate graph edge: USO1 → loss H → read imbalance → effective
+L2 bandwidth divided by exp(rH) in the after arm only → Origami TIME
+(`O/src/origami/gemm.cpp:2099`, `T/model.py:forecast`). No other roof
+change, no direct exponentiation of end-to-end latency. A computed price
+is not an accepted edge. A zero response, negative coefficient or CI
+crossing zero is informative; do not change the law to force a signal.
+
+**Single comparison.** Held-out endpoint = median absolute natural log
+time-ratio error for balance minus that for zero, paired complete UIDs,
+20,000 bootstrap draws, seed 94206, two-sided percentile 95% interval.
+Require upper bound below zero to claim a beat. Also report stock and
+ext, signed errors, rank, coverage, observed sample SD, signs for
+|observed| > floor, within-floor magnitudes for |observed| > 2 floors,
+and per-DU / lane diagnostics. `tools/graph_origami/extended_score.py:floor_and_delta`
+on ten mirrored blocks uses max of the two median same-arm relative
+gaps. One problem per UID here; report both. Local scores descriptive,
+stock and ext only. No clock, noise or outcome pruning. Require complete
+locked validation, immutable bindings, no partial repeats; prelaunch
+busy only permits deferral. Review-7 R3 #7 fixed before any device work:
+`T/frame.py:bound_launch,parse_frame` and `T/test_frame.py` reject the
+zero-arm reproducer and any non-pair; use the rebuilt launch at ingress.
+
+**Steering request.** Approve design `619fe78f46de7df8c31a0ea47af153370443c562`
+and advise on U3. Separate acquisition pins will follow. No GPU work yet.

@@ -57,8 +57,21 @@ def packet_args(row, kernel):
             calls, kernel['threads'], mapping, *images]
 
 
+def bound_launch(row, kernel):
+    launch = packet_args(row, kernel)
+    check(type(row['launch']) is list and len(row['launch']) == len(launch)
+          and all(type(expected) is type(actual) and expected == actual
+                  for expected, actual in zip(launch, row['launch'])), 'altered launch')
+    return launch
+
+
 def parse_frame(raw, stage, launch, prior='-'):
+    check(type(launch) is list and len(launch) == 14, 'need both packet images')
     rows, cols, depth, arch, index, uid, symbol, groups, _, calls, threads, _, *images = launch
+    check(arch in ('gfx942', 'gfx1201') and type(index) is int and index >= 0 and type(uid) is int and uid > 0
+          and re.fullmatch('[0-9a-f]{64}', symbol) and len(images[0]) in ((384,) if arch == 'gfx942' else (408, 416))
+          and all(re.fullmatch('[0-9a-f]+', image) for image in images) and images[0][12:16] != '0000'
+          and images[1] == images[0][:12] + '0000' + images[0][16:], 'invalid packet pair')
     check(stage in ('gate', 'counter', 'measure') and (stage == 'gate') == (prior == '-')
           and (stage != 'counter' or arch == 'gfx942') and raw.endswith('\n') and '\r' not in raw, 'bad stage or frame')
     lines = iter(raw[:-1].split('\n'))
