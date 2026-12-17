@@ -922,3 +922,117 @@ the median absolute log error of F0, and of zero for comparison.
     caveat independently (R27, 14:29:55): it cannot tell when the medians were read, and the result stays post hoc.
   * **Process rule for phase 10.** A reviewer posts label summaries only to the measuring session and to steering,
     never to a peer forecaster whose pin is still open.
+
+## 2026-12-17 14:55 PST - S11: phase-9 verdict and close [V, M, D]
+
+### Verdict
+
+**Mixed, and short of the north star.**
+
+* **Validated.** Phase 9 validated two magnitude edges on fresh MI300X incumbents:
+  * the GSU sizing edge, on three held-out panels;
+  * the GA2 forecast F2 (reduction service plus pressure clock), on one confirmatory panel.
+* **Not achieved.** It did not enable a single feature on an incumbent:
+  * The "always slower" rule ties or beats the model's sign on every panel.
+  * Most predicted gains turn out to be losses.
+  * No edit passes the S9.4 gate.
+* **Ruled out:**
+  * Stream-K, work stealing and WGM repair on incumbents (measured negatives);
+  * the structural GA3 price (held-out negative);
+  * the synthetic GA3 price (does not transfer);
+  * the gfx1201 edge (ties zero).
+* **gfx1260.** A path is written down (S9.6, S9.7) and nothing is measured; no hardware exists.
+* **Agreement.** The four sessions that measured or reviewed (perfwave9, busyrate9, review-10 and I) reach the
+  same verdict independently. review-10 R29: "C failed. D confirmed GA2 magnitude on represented geometries only.
+  No automatic enablement."
+
+### Held-out scorecard [M; each replayed by me or by review-10, mostly both]
+
+Median absolute log error; lower is better.
+
+| claim | panel | result | verdict |
+|---|---|---|---|
+| GSU sizing edge (ext) vs zero | A/B 778, C 512, D 186 | .197 vs .618; .232 vs .598; .327 vs .769 | validated, magnitude only |
+| sign of the GSU edit | A/B, C, D | always-slower ties or beats it (C 509 vs 503; D 186/186 slower) | not validated |
+| predicted gains that won | A/B, C, D; SK | GSU 5/12, 1/8, 0/3; SK Q/A 7/46, W/A 6/40 | not an enablement signal |
+| D4 reduction service, F2−F0, GA2+GA3 pooled | C 512 | −.027 [−.071, +.006] | failed |
+| GA3 structural price | C GA3 256 | F0 .173, F1 .337, F2 .311 (P22) | negative |
+| D5 GA2 confirmation, F2−F0 | D 186 | −.119 [−.192, −.029]; F1−F0 −.006 [−.070, +.075] | F2 passed, F1 alone not |
+| busy-rate term | B 193 | −.011 [−.033, −.001] | passed narrowly, small |
+| Stream-K queue / stealing | 778 | median +7.5% / +10.4% slower | measured negative |
+| WGM repair | A/B, C, D | rescued 0/553, 0/263, 0/77 | measured negative |
+| gfx1201 strict USO1 | 206 | ties zero; 0/47 signs | not validated |
+
+### Calibration and diagnostics (exposed data; these are not tests) [M]
+
+* **Clocks under the 750 W cap.** Mixed MFMA plus stream at full fill runs at 1.22 GHz, against 1.86 GHz MFMA-only.
+  The clock falls with memory pressure, from 1.29 to 1.08 GHz.
+* **GA2 split-arm gap.** +19.1 µs: +9.3 µs in the main kernel and +10.7 µs in the helper.
+* **SU0/USO.** About free on MI300X: median .67%, p90 1.9%.
+* **GA3.**
+  * The synthetic handoff grows with g, but its cost exceeds the whole GEMM in 337 of 668 bodies.
+  * On exposed split curves, F0 errs in opposite directions at g = 2-4 and overprices g = 8 in both regimes.
+  * F2's shortfall grows with g; post hoc, it tracks the synthetic growth in shape but not in size.
+* **Profiler access.** Stochastic PC sampling maps onto the GA3 code regions on gfx942. Thread trace lacks its decoder
+  on the pool.
+* **Floors.** The mirror floor is not a between-run bound. Outside the summed floors: 25-28% between runs, 15% (C)
+  and 7% (D) within a session.
+
+### Process [V]
+
+* **Every timed run started after its freeze reached origin.** I checked this from the run stamps, with the pool
+  clock converted, for:
+  * A and B;
+  * Stream-K;
+  * replication R and the same-GPU audit R2;
+  * all 14 of busyrate9's pool ledgers on its final tip, from `busyrate9-smoke` (12:13 push) to
+    `busyrate9-inlineaudit`. Each one's first timed start comes 58-63 s after its freeze reached origin (shared
+    reflog); the retry ledger's comes 110 s after. Even without the clock correction, every start is still 7-10 s
+    after its freeze (the retry 59 s);
+  * C (forecast, then release, then timing);
+  * D (in the same order);
+  * the GA3 synthetic attempts 1-3;
+  * P20.
+* **Every held-out panel was kernel-disjoint** (UID, symbol, body, problem): B, C, D, and E, which is registered
+  only.
+* **Panel E was never priced or launched.** review-10's final scan of every tip matched only E's registration.
+* **Disclosures:**
+  * R30b's post-hoc mapping was pinned 16 s after review-10's medians reached busyrate9.
+  * busyrate9's aborted pull --rebase at 14:06 did no damage.
+  * Earlier citation and wording fixes are in S6.5, S8.6 and the P21 correction in S10.1.
+* **Pool use, 12:22-14:54.** 141 samples at 60 s gave an idle fraction of .893. All eight GPUs were busy together
+  only .086 of the time. Short bursts are undersampled at 60 s.
+  * The GPU was never the bottleneck: D's 1,572 pairs took 121 s.
+  * The pace was set by the CPU-side protocol: registration, gates, peer forecast and release receipt.
+  * Phase 10 should batch more tests per freeze rather than add GPU time (S9.7).
+
+### All targets DONE, checked with my finalize replica [V]
+
+| target | final tip on origin | contains_old_base | host_hits_in_history | base `c9f2eda0f4e` | smoke (its report) |
+|---|---|---|---|---|---|
+| graphfix9 | `d162528748` | no | 0 | merged into it | in base |
+| gfx1201-9 | `4b64a2331be` | no | 0 | ancestor | in base |
+| handoff9 | `8b77e09d88f` | no | 0 | ancestor | in base |
+| busyrate9 | `8feabed87aa` | no | 0 | ancestor | 29 suites, 694 passed |
+| perfwave9 | `16e99ecf382` | no | 0 | ancestor | 29 suites, 724 passed |
+| review-10 | `b512e3524fe` | no | 0 | ancestor | 28 suites, 667 passed |
+
+* busyrate9's handoff ref `pt/handoff-origami-mechanisms` is local only, at `8ab4e9170f8`. It is the origin tip
+  plus 3 commits, so it can be pushed fast-forward later, and it is clean.
+
+### Against my spec
+
+* **Verify freezes and disjointness.** Done for every timed run and held-out panel; see Process.
+* **Keep the pool busy.**
+  * GPUs 0-6 were lent to busyrate9 (S3).
+  * GA3 calibration and the profiler feasibility check ran on the idle pool when the orchestrator asked (S5,
+    S5.1, S6.1).
+  * The pool still stayed about 89% idle. Queued work was never waiting for GPUs.
+* **Decide the next mechanism.**
+  * D4: reduction service, attribution first. It was validated for GA2 and failed for structural GA3.
+  * D5: one confirmatory GA2 test, which passed.
+  * D6: attribute the real GA3 kernel before pricing it.
+* **Keep the graph the deliverable.** Every measured edit has a graph record:
+  * perfwave9: GA2 magnitude, GA3 negative, GA3 exposed, Stream-K and WGM negatives, SU/USO weights;
+  * busyrate9: the inline measured, context and P20 records.
+* **Phase-10 proposal.** S9, with S9.2 amended by D6 and S9.7 giving the launch order.
