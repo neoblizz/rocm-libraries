@@ -22,8 +22,9 @@ TIMING_PINS = {'gfx1201': '0da9213644b1d0dc4ad06d936e0edbddf0c687e2',
                'gfx942': 'bb6f1d2afab128dac2ee72571dec445a5f881496'}
 SUPPLEMENT = 'f15c794dc0a9bd2e99f49aeb1aaf4ae40eacfd1e'
 EXTRA = '0e1343c5e7be3e61fd487e9f4416cb24752939a2f3c12a6ed3cdc367b774aff8'
-STAGES = (*ORIGINAL, 's1-gate', 'probe', 'test')
-TERMINAL = {'probe-gate': 'probe', 'test-gate': 'panel', 's1-gate': 'supplement',
+MOVE = '1a8212192b897698ec058ce5e506e5bd913462095ae4d7282c3edf8abdd2fb4e'
+STAGES = (*ORIGINAL, 's1-gate', 'moved-gate', 'probe', 'test')
+TERMINAL = {'probe-gate': 'probe', 'test-gate': 'panel', 'moved-gate': 'panel', 's1-gate': 'supplement',
             'probe': 'acquisition', 'test': 'freeze'}
 SOURCES = ('tools/graph_origami/evidence.py', 'tools/splitx/protocol.py', 'tools/splitx/collect.py',
            'tools/splitx/clock.py', 'tools/splitx/trace.py', 'tools/splitx/probe.cpp', 'tools/splitcost/build.sh',
@@ -45,22 +46,44 @@ def stage_frame(stage):
         require(sha(raw) == EXTRA, 'wrong S1 registration')
         rows = canonical(raw)['rows']
         frame['rows'] = rows if stage == 's1-gate' else frame['rows'] + rows
+    if stage in ('test-gate', 'moved-gate', 'test'):
+        raw = (OUT / 'placement.json').read_bytes()
+        require(sha(raw) == MOVE, 'wrong T6 amendment')
+        decision = canonical(raw)
+        stop = read(OUT / 'scheduled-stop.json')
+        require(sha(encode(stop)) == decision['stop_sha256'] and not stop['attempt_files'] and not stop['device_dispatches'],
+                'not an unstarted scheduled set')
+        untouched, moved, expected, active = [], [], [], []
+        for row in frame['rows']:
+            if row['role'] != 'test':
+                continue
+            final = row | dict(lane=decision['timed_lanes'][row['arch']])
+            active.append(final)
+            if row['lane'] == 'scheduled':
+                expected.append(dict(id=row['id'], original_sha256=sha(encode(row)), lane='bare',
+                                     amended_sha256=sha(encode(final))))
+                moved.append(final)
+            else:
+                require(final == row, 'moved a previously attempted gate')
+                untouched.append(row)
+        require(expected == decision['remainder'] and sorted(row['id'] for row in untouched) == decision['original_gate_ids']
+                and len(moved) == 40 and len(untouched) == 111, 'wrong pre-begin remainder')
+        frame['rows'] = {'test': active, 'test-gate': untouched, 'moved-gate': moved}[stage]
     return frame
 
 
 def gates(role):
     first = read(OUT / (role + '-gate.json'))
-    if role == 'test':
-        return first
-    extra = read(OUT / 's1-gate.json')
+    extra_stage = 's1-gate' if role == 'probe' else 'moved-gate'
+    extra = read(OUT / (extra_stage + '.json'))
     require(first['plan_sha256'] == extra['plan_sha256'] == PLAN and role == first['role'] == extra['role']
-            and first['stage'] == 'probe-gate' and extra['stage'] == 's1-gate', 'wrong probe receipts')
+            and first['stage'] == role + '-gate' and extra['stage'] == extra_stage, 'wrong gate receipts')
     result = dict(role=role, plan_sha256=PLAN, supplement_sha256=EXTRA,
                   archives={item['stage']: sha(encode(item)) for item in (first, extra)})
     for key in ('passed', 'refused'):
         require(first[key].keys().isdisjoint(extra[key]), 'duplicate admission')
         result[key] = first[key] | extra[key]
-    expected = {row['id'] for row in stage_frame('probe')['rows'] if row['role'] == 'probe'}
+    expected = {row['id'] for row in stage_frame(role)['rows'] if row['role'] == role}
     require(result['passed'].keys().isdisjoint(result['refused']) and
             result['passed'].keys() | result['refused'].keys() == expected, 'incomplete union')
     return result
@@ -75,10 +98,14 @@ def inputs(stage, arch):
     files = [OUT / 'runtime.json', OUT / 'screen.json']
     if stage not in ORIGINAL:
         files.append(OUT / 'supplement.json')
+    if stage in ('moved-gate', 'test'):
+        files.extend([OUT / 'placement.json', OUT / 'scheduled-stop.json'])
     if not stage.endswith('-gate'):
         files.extend([OUT / f'{stage}-gate.json', OUT / f'{stage}-freeze.json', OUT / f'{stage}-{arch}-request.json'])
         if stage == 'probe':
             files.append(OUT / 's1-gate.json')
+        else:
+            files.extend([OUT / 'moved-gate.json', OUT / 'constants.json'])
     return {path.name: sha(path.read_bytes()) for path in files}
 
 
@@ -123,8 +150,10 @@ def validate_permit(permit, stage, arch):
                 and sha(key.encode()) == item['approval_sha256'] and approval_time(item['issued_utc']) < created,
                 'invalid approval')
     steps = {item['step']: item['pin'] for item in permit['approvals']}
-    if stage in ORIGINAL:
+    if stage in ORIGINAL or stage == 'moved-gate':
         require(steps.get(TERMINAL[stage]) == DESIGN, 'gate not approved for this design')
+        if stage == 'moved-gate':
+            require(arch == 'gfx942' and permit['inputs']['placement.json'] == MOVE, 'not the approved T6 scope')
     elif stage == 's1-gate':
         require(steps.get('supplement') == SUPPLEMENT, 'S1 gate not approved')
     else:
@@ -146,7 +175,7 @@ def validate_permit(permit, stage, arch):
 
 def selection(frame, stage, lane):
     require(lane in ARCH and stage in STAGES, 'invalid step')
-    role = 'probe' if stage == 's1-gate' else stage.split('-')[0]
+    role = {'s1-gate': 'probe', 'moved-gate': 'test'}.get(stage, stage.split('-')[0])
     gate = freeze = None
     if stage == role:
         gate = gates(role)

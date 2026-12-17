@@ -166,6 +166,18 @@ def test_recorded_approval():
         validate_permit(permit, 'probe-gate', 'gfx942')
 
 
+def test_scheduled_stop(frame):
+    original = [row for row in frame['rows'] if row['role'] == 'test']
+    left = stage_frame('test-gate')['rows']
+    moved = stage_frame('moved-gate')['rows']
+    assert len(left) == 111 and len(moved) == 40
+    assert left == [row for row in original if row['lane'] != 'scheduled']
+    assert moved == [row | dict(lane='bare') for row in original if row['lane'] == 'scheduled']
+    timed = stage_frame('test')['rows']
+    assert sorted(row['id'] for row in timed) == sorted(row['id'] for row in left + moved)
+    assert {row['lane'] for row in timed} == {'bare', 'local'}
+
+
 @pytest.mark.parametrize(('sample', 'field', 'value'), [('before', 'mclk', '0Mhz'), ('after', 'sclk', '0Mhz'),
                                                        ('after', 'model', '0x74a1')])
 def test_model_and_clock(sample, field, value):

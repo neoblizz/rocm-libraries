@@ -1,0 +1,29 @@
+{
+  "estimates": 36,
+  "forecast_records_sha256": "3779f7e4b7f7fa7bd65eed3e4ca483a92f748406016d4dbe9daf8aadba275b01",
+  "freeze_sha256": "3339f3a78c8388534c67345d47d36e81cfbeeea1d49359394e04c44ff4b68929",
+  "graph_sha256": "831e6057c6521e146d5292583c4d510a86fb5e44a411acc61b16f05605e0ba6f",
+  "original_builds": {
+    "native": {
+      "binding_sha256": "6c4045b406b0f93986f9b578907eb1aea8424c95f2a979f8a84aeb618e3810a0",
+      "revision": "371a329f7b60774e6f71a7dd1459b8ef8b9a6f05",
+      "static_sha256": "72744ba3483bc68d023f1c72bee63fff5f0bea303ec1d861dc834c47231717da",
+      "trees": {
+        "bindings/python/rocm-origami": "0346a2c7c23055afe64cecf1e47794d05974547c",
+        "shared/origami": "96c558a9dfe966f03b781a187c9b26f55aaa62b1"
+      }
+    },
+    "stock": {
+      "binding_sha256": "df506ec9101580687f8967f08d4503c44adbd865e4d093b6f012bbbe1fca6a3e",
+      "revision": "e10dc9621408af189cd337e3bd4980067c103ba5",
+      "trees": {
+        "bindings/python/rocm-origami": "00cbd180760f9325f713dcf85821c31da23ae09d",
+        "shared/origami": "91bfe996544b72b842a65f42cbd88fe2457da146"
+      }
+    }
+  },
+  "pin": "0da9213644b1d0dc4ad06d936e0edbddf0c687e2",
+  "refusals": 0,
+  "role": "probe",
+  "schema": "splitcost/numerical-audit/1"
+}

@@ -17,7 +17,11 @@ from splitcost.trace import verify
 def archive(frame, stage, permits):
     root = DATA / 'runs' / stage
     lanes = {lane for lane in ARCH if list(selection(frame, stage, lane))}
-    require({path.name for path in root.iterdir()} == lanes, 'extra/missing lane')
+    folders = {path.name for path in root.iterdir()}
+    if stage == 'test-gate':
+        require(not list((root / 'scheduled').iterdir()), 'unexpected scheduled attempt')
+        folders.remove('scheduled')
+    require(folders == lanes, 'extra/missing lane')
     result = []
     for lane in ARCH:
         if lane not in lanes:
@@ -32,7 +36,7 @@ def archive(frame, stage, permits):
 
 
 def replay(frame, stage, permits, attempts, after, until):
-    role = 'probe' if stage == 's1-gate' else stage.split('-')[0]
+    role = {'s1-gate': 'probe', 'moved-gate': 'test'}.get(stage, stage.split('-')[0])
     prior = gates(role) if stage == role else None
     passed, refused = {}, {}
     position = 0
@@ -98,6 +102,9 @@ def audit(stage, permit_pin, write=False, at=None):
     require(1 <= len(pins) <= 2, 'one common permit commit or one per arch (local first)')
     permits, after = {}, {}
     for arch, pin in zip(('gfx1201', 'gfx942'), (pins[0], pins[-1]), strict=True):
+        if stage == 'moved-gate' and arch == 'gfx1201':
+            require(len(pins) == 1, 'only one fallback permit')
+            continue
         permits[arch], after[arch] = authorization(stage, arch, pin)
     document = OUT / (stage + '.json')
     raw = OUT / (stage + '-raw.json')

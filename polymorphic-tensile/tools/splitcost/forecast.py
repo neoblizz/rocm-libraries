@@ -46,6 +46,7 @@ def verify_gates(role, pin):
         published(pin, SUPPLEMENT)
     else:
         check('test-gate', pin)
+        check('moved-gate', pin)
     return gates(role)
 
 

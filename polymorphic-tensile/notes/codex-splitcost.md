@@ -574,3 +574,36 @@ cases in the primary score and report the subset. R8 #14: H1 is vs
 zero, only sequential H2 can support added value vs ext. Neither is
 a deployment or parity claim. T5: deliver a scoped opt-in implementation
 if H1 holds; no patch claim on failure.
+
+## C12. T6 lane amendment [before the remainder or any test timing]
+
+T6 approved C11's **unchanged** constants at 12:38:31 UTC and directed
+**no scheduler retry**. `graph/splitcost/scheduled-stop.json` records
+the pre-begin guard stop, not a gate refusal or GPU observation. C2
+`test-gate-raw.json` and `test-gate.json` in that directory account for
+the 111 previously started cases: 44/44 bare and 65/67 local passed;
+two local post-dispatch interferences refused (C10), four busy
+preflights deferred. No attempt on any scheduled case. None of the 111
+will be gated again. `tools/splitcost/placement.py:amend` checks the
+empty scheduled directory and exact started IDs at registration.
+`graph/splitcost/placement.json` SHA-256
+`1a8212192b897698ec058ce5e506e5bd913462095ae4d7282c3edf8abdd2fb4e`
+lists the 40 unseen IDs and checksums before/after changing **only**
+the lane. This is C2's remaining 13 of each stratum and one exact
+companion. `protocol.py:stage_frame` reconstructs the two disjoint gate
+sets and the full test. Use T0's panel approval and the T6 placement,
+a new `moved-gate` permit, same device checks, lock per case, short
+detached bare batches. Timing will be local gfx1201 and bare MI300X
+only, same runtime and lane as the respective probe, **not** a Slurm
+replication. Await separate freeze approval. T6 host-pacing sensitivity
+will be reported independently of C11, not used to forecast tests.
+
+**Publication check.** `placement.json:workstation_receipts` via
+`placement.py:publication`: local remote-tracking reflog `update by push`
+for T4 permit `9bde59ab650` at **12:31:55 UTC**, after the 12:31:52
+commit and before first opening exchange at **12:31:57.127141**.
+This is a workstation-side acknowledgment of a successful push (one
+second resolution), not a server timestamp. T3 similarly 12:30:02
+vs 12:30:12.083577. `tools/splitcost/replay.py:numerical` reproduces
+`probe-numerical.json` for C8: 36/36 objects, graph projection and
+refusals exactly; toolchain artifact equality is a separate diagnostic.

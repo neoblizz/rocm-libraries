@@ -1,11 +1,11 @@
 Phase: BENCH
-Done: C11 probe-only fit 10/10 and 8/8 pairs, LOBO and CIs. T3–T5 and R8 #14 acknowledged. H1 alone cannot establish added value. No test timing or active test forecasts.
-Next: Request constants approval, address scheduled pre-begin failure and freeze only after approval.
-Blockers: Zero scheduled attempts. Allocation failed before begin; awaiting steering on unchanged retry or reassignment. Two local gate interferences final.
-Last-updated: 2026-12-17T04:36:22-08:00
+Done: T6 approved b04e7717bee constants. No scheduler retry. C12 binds scheduled-stop.json to exactly 40 untouched gate keys. Original 111 replay: 109 passed, two refusals. R6 #13 numerical replay 36/36.
+Next: Run moved-gate only on 40 untouched keys; freeze on local/bare with C11 rates and T6 sensitivity. Request freeze after independent replay.
+Blockers: No test timing approval yet.
+Last-updated: 2026-12-17T04:40:13-08:00
 
 Summary:
-Request APPROVED constants on C11 + issued UTC. Fit digest 820e374f7307; no test labels.
-MI300X F 8212, R .000535, W .000197; local F 13167, R .002072, W 0. LOBO gains for post.
-Disabled 374/374 identical. R8 fixed H1 then H2; extrapolated 7/81 + 9/60 before attrition.
-Slurm gate allocation FAILED 12:32:45 before begin, 0 receipts; request T4 clarification. All times bare per T4.
+T6 acknowledged: 40 unstarted gate cases move to bare; no Slurm retry or repeated attempt.
+T4 permit acknowledged by push at 12:31:55 UTC (reflog), before first bracket 12:31:57.127141.
+Both test lanes match probe: MI300X bare, gfx1201 local. Constants approved 12:38:31 UTC.
+R8 H1 then H2. No test timing or labels.
