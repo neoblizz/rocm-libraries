@@ -1,0 +1,1903 @@
+{
+  "archive": "d2be7fb8a9c4124a77c62133f4702ed214a30e6cf8a3bd2dca5ed18d28d500b6",
+  "base": "17645748406",
+  "cleared": [
+    "r000",
+    "r001",
+    "r002",
+    "r003",
+    "r004",
+    "r005",
+    "r007",
+    "r008",
+    "r009",
+    "r010",
+    "r011",
+    "r012",
+    "r013",
+    "r014",
+    "r016",
+    "r018",
+    "r019",
+    "r020",
+    "r022",
+    "r023",
+    "r024",
+    "r025",
+    "r026",
+    "r027",
+    "r028",
+    "r029",
+    "r030",
+    "r032",
+    "r033",
+    "r034",
+    "r036",
+    "r037",
+    "r038",
+    "r039",
+    "r041",
+    "r042",
+    "r043",
+    "r044",
+    "r045",
+    "r046",
+    "r047",
+    "r048",
+    "r049",
+    "r050",
+    "r051",
+    "r052",
+    "r053",
+    "r054",
+    "r055",
+    "r056",
+    "r057",
+    "r059",
+    "r060",
+    "r061",
+    "r062",
+    "r063",
+    "r064",
+    "r065",
+    "r066",
+    "r068",
+    "r069",
+    "r070",
+    "r071",
+    "r072",
+    "r073",
+    "r074",
+    "r075",
+    "r077",
+    "r078",
+    "r080",
+    "r082",
+    "r083",
+    "r084",
+    "r085",
+    "r086",
+    "r087",
+    "r088",
+    "r089",
+    "r090",
+    "r091",
+    "r092",
+    "r095",
+    "r096",
+    "r099",
+    "r100",
+    "r101",
+    "r103",
+    "r104",
+    "r105",
+    "r106",
+    "r107",
+    "r108",
+    "r109",
+    "r110",
+    "r113",
+    "r115",
+    "r116",
+    "r117",
+    "r118",
+    "r119",
+    "r120",
+    "r122",
+    "r123",
+    "r124",
+    "r125",
+    "r126",
+    "r127",
+    "r130",
+    "r131",
+    "r132",
+    "r133",
+    "r134",
+    "r135",
+    "r136",
+    "r139",
+    "r140",
+    "r141",
+    "r143",
+    "r144",
+    "r145",
+    "r146",
+    "r147",
+    "r148",
+    "r149",
+    "r150",
+    "r151",
+    "r152",
+    "r153",
+    "r155",
+    "r157",
+    "r158",
+    "r159",
+    "r160",
+    "r161",
+    "r162",
+    "r163",
+    "r165",
+    "r166",
+    "r167",
+    "r168",
+    "r169",
+    "r170",
+    "r171",
+    "r172",
+    "r173",
+    "r174",
+    "r175",
+    "r176",
+    "r177",
+    "r178",
+    "r179",
+    "r180",
+    "r181",
+    "r182",
+    "r183",
+    "r184",
+    "r185",
+    "r186",
+    "r187",
+    "r188",
+    "r189",
+    "r190",
+    "r191",
+    "r192",
+    "r195",
+    "r196",
+    "r197",
+    "r198",
+    "r199",
+    "r200",
+    "r201",
+    "r202",
+    "r203",
+    "r204",
+    "r210",
+    "r211",
+    "r212",
+    "r213",
+    "r214",
+    "r215",
+    "r216",
+    "r217",
+    "r218",
+    "r219",
+    "r220",
+    "r221",
+    "r222",
+    "r223",
+    "r224",
+    "r225",
+    "r226",
+    "r227",
+    "r228",
+    "r229",
+    "r230",
+    "r231",
+    "r232",
+    "r233",
+    "r235",
+    "r236",
+    "r237",
+    "r238",
+    "r239",
+    "r240",
+    "r241",
+    "r242",
+    "r243",
+    "r244",
+    "r245",
+    "r246",
+    "r247",
+    "r248",
+    "r249",
+    "r250",
+    "r251",
+    "r252",
+    "r253",
+    "r256",
+    "r257",
+    "r258",
+    "r259",
+    "r260",
+    "r262",
+    "r263"
+  ],
+  "cohorts": {
+    "band2": 9,
+    "band8": 16,
+    "control": 18,
+    "dense": 160,
+    "packM": 11,
+    "packN": 10
+  },
+  "destinations": {
+    "bf16": 27,
+    "f16": 18,
+    "f32": 179
+  },
+  "excluded_codes": 3692,
+  "excluded_index_sha256": "db64c23d86c1e397425643f4eba544f1dc92c879afee73582c9b489394b94a67",
+  "excluded_indices": 4889,
+  "files": {
+    "archive/baseline-gfx1201": {
+      "codes": 32,
+      "hits": [
+        "r156"
+      ],
+      "release_indices": 48
+    },
+    "archive/batch-invariance": {
+      "codes": 416,
+      "hits": [
+        "r006",
+        "r015",
+        "r017",
+        "r031",
+        "r035",
+        "r040",
+        "r058",
+        "r079",
+        "r093",
+        "r111",
+        "r114",
+        "r128",
+        "r129",
+        "r137",
+        "r142",
+        "r154",
+        "r164",
+        "r193",
+        "r194",
+        "r205",
+        "r206",
+        "r207",
+        "r208",
+        "r209",
+        "r254"
+      ],
+      "release_indices": 782
+    },
+    "archive/uso": {
+      "codes": 2634,
+      "hits": [
+        "r006",
+        "r015",
+        "r017",
+        "r021",
+        "r031",
+        "r035",
+        "r040",
+        "r058",
+        "r067",
+        "r076",
+        "r079",
+        "r081",
+        "r093",
+        "r094",
+        "r097",
+        "r098",
+        "r102",
+        "r111",
+        "r112",
+        "r114",
+        "r121",
+        "r128",
+        "r129",
+        "r137",
+        "r138",
+        "r142",
+        "r154",
+        "r164",
+        "r193",
+        "r194",
+        "r205",
+        "r206",
+        "r207",
+        "r208",
+        "r209",
+        "r234",
+        "r254",
+        "r255",
+        "r261"
+      ],
+      "release_indices": 3328
+    },
+    "archive/uso-col-parity": {
+      "codes": 7,
+      "hits": [],
+      "release_indices": 8
+    },
+    "archive/uso-column-mode": {
+      "codes": 13,
+      "hits": [],
+      "release_indices": 16
+    },
+    "archive/uso-fp8": {
+      "codes": 1145,
+      "hits": [
+        "r006",
+        "r015",
+        "r017",
+        "r031",
+        "r035",
+        "r040",
+        "r058",
+        "r079",
+        "r093",
+        "r111",
+        "r114",
+        "r128",
+        "r129",
+        "r137",
+        "r142",
+        "r154",
+        "r164",
+        "r193",
+        "r194",
+        "r205",
+        "r206",
+        "r207",
+        "r208",
+        "r209",
+        "r254"
+      ],
+      "release_indices": 1614
+    },
+    "archive/uso-fp8-r2": {
+      "codes": 740,
+      "hits": [],
+      "release_indices": 851
+    },
+    "bench/gfx1201/results/ab_noise2_gfx1201.csv": {
+      "codes": 9,
+      "hits": [],
+      "release_indices": 9
+    },
+    "bench/gfx1201/results/ab_noise_gfx1201.csv": {
+      "codes": 14,
+      "hits": [],
+      "release_indices": 14
+    },
+    "bench/gfx1201/results/ab_pin_gfx1201.csv": {
+      "codes": 18,
+      "hits": [],
+      "release_indices": 18
+    },
+    "bench/gfx1201/results/ab_policy_gfx1201.csv": {
+      "codes": 19,
+      "hits": [],
+      "release_indices": 19
+    },
+    "bench/gfx1201/results/ab_uso_gfx1201.csv": {
+      "codes": 4,
+      "hits": [],
+      "release_indices": 4
+    },
+    "bench/gfx1201/results/ab_uso_policy_gfx1201.csv": {
+      "codes": 11,
+      "hits": [],
+      "release_indices": 11
+    },
+    "bench/gfx1201/results/codex_review_abba_gfx1201.csv": {
+      "codes": 2,
+      "hits": [],
+      "release_indices": 2
+    },
+    "bench/gfx1201/results/codex_review_axes_gfx1201.csv": {
+      "codes": 4,
+      "hits": [],
+      "release_indices": 4
+    },
+    "bench/gfx1201/results/codex_review_b8_gfx1201.csv": {
+      "codes": 1,
+      "hits": [],
+      "release_indices": 1
+    },
+    "bench/gfx1201/results/codex_review_colbytes_gfx1201.csv": {
+      "codes": 2,
+      "hits": [],
+      "release_indices": 2
+    },
+    "bench/gfx1201/results/e3_jobs_gfx1201.csv": {
+      "codes": 1,
+      "hits": [],
+      "release_indices": 1
+    },
+    "bench/gfx1201/results/e3_raw_gfx1201.csv": {
+      "codes": 1,
+      "hits": [],
+      "release_indices": 1
+    },
+    "bench/gfx1201/results/e3_summary_gfx1201.csv": {
+      "codes": 1,
+      "hits": [],
+      "release_indices": 1
+    },
+    "bench/gfx1201/results/fairpair_benchset_selection_gfx1201.csv": {
+      "codes": 1,
+      "hits": [],
+      "release_indices": 1
+    },
+    "bench/gfx1201/results/fairpair_llm_envctl_gfx1201.csv": {
+      "codes": 22,
+      "hits": [],
+      "release_indices": 22
+    },
+    "bench/gfx1201/results/fairpair_llm_gfx1201.csv": {
+      "codes": 22,
+      "hits": [],
+      "release_indices": 22
+    },
+    "bench/gfx1201/results/graph_delta_args_gfx1201.csv": {
+      "codes": 7,
+      "hits": [],
+      "release_indices": 10
+    },
+    "bench/gfx1201/results/graph_delta_optionb_gfx1201.csv": {
+      "codes": 6,
+      "hits": [
+        "r208"
+      ],
+      "release_indices": 6
+    },
+    "bench/gfx1201/results/graph_delta_pins_gfx1201.csv": {
+      "codes": 4,
+      "hits": [],
+      "release_indices": 4
+    },
+    "bench/gfx1201/results/graph_edit_v1_gfx1201.csv": {
+      "codes": 2,
+      "hits": [],
+      "release_indices": 2
+    },
+    "bench/gfx1201/results/graph_edit_v1b_gfx1201.csv": {
+      "codes": 2,
+      "hits": [],
+      "release_indices": 2
+    },
+    "bench/gfx1201/results/graph_edit_v2_raw_gfx1201.csv": {
+      "codes": 20,
+      "hits": [],
+      "release_indices": 20
+    },
+    "bench/gfx1201/results/h1h4_k4096_n4096.csv": {
+      "codes": 26,
+      "hits": [],
+      "release_indices": 26
+    },
+    "bench/gfx1201/results/h3_autogsu_k4096_n1024.csv": {
+      "codes": 3,
+      "hits": [],
+      "release_indices": 3
+    },
+    "bench/gfx1201/results/noise_floor_gfx1201.csv": {
+      "codes": 1,
+      "hits": [],
+      "release_indices": 1
+    },
+    "bench/gfx1201/results/policy_table_gfx1201.csv": {
+      "codes": 19,
+      "hits": [],
+      "release_indices": 19
+    },
+    "bench/gfx1201/results/solution_sigs_k4096_n4096.csv": {
+      "codes": 416,
+      "hits": [
+        "r006",
+        "r015",
+        "r017",
+        "r031",
+        "r035",
+        "r040",
+        "r058",
+        "r079",
+        "r093",
+        "r111",
+        "r114",
+        "r128",
+        "r129",
+        "r137",
+        "r142",
+        "r154",
+        "r164",
+        "r193",
+        "r194",
+        "r205",
+        "r206",
+        "r207",
+        "r208",
+        "r209",
+        "r254"
+      ],
+      "release_indices": 782
+    },
+    "bench/gfx1201/results/task0b_env_levers_gfx1201.log": {
+      "codes": 1,
+      "hits": [],
+      "release_indices": 2
+    },
+    "bench/gfx1201/results/task3_candidates_summary_gfx1201.csv": {
+      "codes": 10,
+      "hits": [],
+      "release_indices": 10
+    },
+    "bench/gfx1201/results/task3_ranked_gfx1201.csv": {
+      "codes": 19,
+      "hits": [],
+      "release_indices": 21
+    },
+    "bench/gfx1201/results/task3_validate_gfx1201.csv": {
+      "codes": 11,
+      "hits": [],
+      "release_indices": 12
+    },
+    "bench/gfx1201/results/uso_col_ab_pin_summary_gfx1201.csv": {
+      "codes": 4,
+      "hits": [],
+      "release_indices": 4
+    },
+    "bench/gfx1201/results/uso_col_args_pin_gfx1201.csv": {
+      "codes": 4,
+      "hits": [],
+      "release_indices": 4
+    },
+    "bench/gfx1201/results/uso_col_gate_heur_summary_gfx1201.csv": {
+      "codes": 8,
+      "hits": [],
+      "release_indices": 8
+    },
+    "bench/gfx1201/results/uso_col_gate_pin_summary_gfx1201.csv": {
+      "codes": 4,
+      "hits": [],
+      "release_indices": 4
+    },
+    "bench/gfx1201/results/uso_col_optb4c_ab_summary_gfx1201.csv": {
+      "codes": 1,
+      "hits": [],
+      "release_indices": 1
+    },
+    "bench/gfx1201/results/uso_col_optb4c_gate_summary_gfx1201.csv": {
+      "codes": 1,
+      "hits": [],
+      "release_indices": 1
+    },
+    "bench/gfx1201/results/uso_col_optb_ab_summary_gfx1201.csv": {
+      "codes": 1,
+      "hits": [],
+      "release_indices": 1
+    },
+    "bench/gfx1201/results/uso_col_optb_bytes_gfx1201.csv": {
+      "codes": 1,
+      "hits": [],
+      "release_indices": 1
+    },
+    "bench/gfx1201/results/uso_col_optb_gate_summary_gfx1201.csv": {
+      "codes": 1,
+      "hits": [],
+      "release_indices": 1
+    },
+    "bench/gfx1201/results/uso_col_parity_cells_gfx1201.csv": {
+      "codes": 6,
+      "hits": [],
+      "release_indices": 6
+    },
+    "bench/gfx1201/results/uso_col_parity_d1_cells_gfx1201.csv": {
+      "codes": 1,
+      "hits": [],
+      "release_indices": 1
+    },
+    "bench/gfx1201/results/uso_mapping.csv": {
+      "codes": 1,
+      "hits": [],
+      "release_indices": 1
+    },
+    "bench/gfx1201/results/uso_rowcol_4096x2048x4096_f16_TN.csv": {
+      "codes": 416,
+      "hits": [
+        "r006",
+        "r015",
+        "r017",
+        "r031",
+        "r035",
+        "r040",
+        "r058",
+        "r079",
+        "r093",
+        "r111",
+        "r114",
+        "r128",
+        "r129",
+        "r137",
+        "r142",
+        "r154",
+        "r164",
+        "r193",
+        "r194",
+        "r205",
+        "r206",
+        "r207",
+        "r208",
+        "r209",
+        "r254"
+      ],
+      "release_indices": 780
+    },
+    "bench/gfx1201/solution_summary_gfx1201.csv": {
+      "codes": 32,
+      "hits": [
+        "r156"
+      ],
+      "release_indices": 32
+    },
+    "data/codex_col_band_host_cap.json": {
+      "codes": 1,
+      "hits": [],
+      "release_indices": 1
+    },
+    "data/codex_col_band_host_unchanged.json": {
+      "codes": 3,
+      "hits": [],
+      "release_indices": 4
+    },
+    "data/codex_col_ring_gfx1201.json": {
+      "codes": 6,
+      "hits": [],
+      "release_indices": 7
+    },
+    "data/codex_col_ring_gfx1201_controls.json": {
+      "codes": 6,
+      "hits": [],
+      "release_indices": 7
+    },
+    "data/codex_col_square_gfx1201.json": {
+      "codes": 5,
+      "hits": [],
+      "release_indices": 5
+    },
+    "data/codex_col_square_gfx1201_controls.json": {
+      "codes": 5,
+      "hits": [],
+      "release_indices": 5
+    },
+    "data/codex_col_transpose_gates.csv": {
+      "codes": 4,
+      "hits": [],
+      "release_indices": 4
+    },
+    "data/codex_col_transpose_gfx1201.json": {
+      "codes": 4,
+      "hits": [],
+      "release_indices": 4
+    },
+    "data/codex_handoff_columns_gfx1201.csv": {
+      "codes": 7,
+      "hits": [],
+      "release_indices": 8
+    },
+    "data/codex_remap_r2_gfx1201_gates.json": {
+      "codes": 3,
+      "hits": [],
+      "release_indices": 5
+    },
+    "data/codex_remap_strip_gfx1201_gates.json": {
+      "codes": 3,
+      "hits": [],
+      "release_indices": 5
+    },
+    "data/graph_edit_uso_gfx1201.csv": {
+      "codes": 7,
+      "hits": [],
+      "release_indices": 7
+    },
+    "data/graph_mag2_m1_cells_gfx1201.csv": {
+      "codes": 7,
+      "hits": [],
+      "release_indices": 7
+    },
+    "data/graph_mag2_m1_probe_gfx1201.csv": {
+      "codes": 7,
+      "hits": [],
+      "release_indices": 11
+    },
+    "data/graph_mag2_m2_probe_gfx1201.csv": {
+      "codes": 13,
+      "hits": [],
+      "release_indices": 16
+    },
+    "data/graph_mag2_m4_ab_gfx1201.csv": {
+      "codes": 1,
+      "hits": [],
+      "release_indices": 1
+    },
+    "data/graph_mag2_m4_ab_kernels_gfx1201.csv": {
+      "codes": 1,
+      "hits": [],
+      "release_indices": 1
+    },
+    "data/graph_mag2_m4_args_gfx1201.csv": {
+      "codes": 1,
+      "hits": [],
+      "release_indices": 1
+    },
+    "data/graph_mag2_m4_cells_gfx1201.csv": {
+      "codes": 1,
+      "hits": [],
+      "release_indices": 1
+    },
+    "data/graph_mag2_m4_gate/gate_col_cap14336x512x4096_COL.txt": {
+      "codes": 1,
+      "hits": [],
+      "release_indices": 1
+    },
+    "data/graph_mag2_m4_gate/gate_col_cap14336x512x4096_E1.txt": {
+      "codes": 1,
+      "hits": [],
+      "release_indices": 1
+    },
+    "data/graph_mag2_m4_gate/gate_col_cap14336x512x4096_OFF.txt": {
+      "codes": 1,
+      "hits": [],
+      "release_indices": 1
+    },
+    "data/graph_mag2_m4_gate/gate_col_cap28672x512x8192_COL.txt": {
+      "codes": 1,
+      "hits": [],
+      "release_indices": 1
+    },
+    "data/graph_mag2_m4_gate/gate_col_cap28672x512x8192_E1.txt": {
+      "codes": 1,
+      "hits": [],
+      "release_indices": 1
+    },
+    "data/graph_mag2_m4_gate/gate_col_cap28672x512x8192_OFF.txt": {
+      "codes": 1,
+      "hits": [],
+      "release_indices": 1
+    },
+    "data/graph_mag2_m4_gate/gate_col_cap8192x512x8192_COL.txt": {
+      "codes": 1,
+      "hits": [],
+      "release_indices": 1
+    },
+    "data/graph_mag2_m4_gate/gate_col_cap8192x512x8192_E1.txt": {
+      "codes": 1,
+      "hits": [],
+      "release_indices": 1
+    },
+    "data/graph_mag2_m4_gate/gate_col_cap8192x512x8192_OFF.txt": {
+      "codes": 1,
+      "hits": [],
+      "release_indices": 1
+    },
+    "data/graph_mag2_m4_set_gfx1201.csv": {
+      "codes": 1,
+      "hits": [],
+      "release_indices": 1
+    },
+    "data/graph_mag_id_cells_gfx1201.csv": {
+      "codes": 33,
+      "hits": [],
+      "release_indices": 35
+    },
+    "data/graph_mag_probe_gfx1201.csv": {
+      "codes": 36,
+      "hits": [],
+      "release_indices": 54
+    },
+    "data/graph_mag_split_probe_gfx1201.csv": {
+      "codes": 4,
+      "hits": [],
+      "release_indices": 6
+    },
+    "data/uso_col_parity_diag_kv2048_summary_gfx1201.csv": {
+      "codes": 1,
+      "hits": [],
+      "release_indices": 1
+    },
+    "data/uso_col_parity_inproc_n3_summary_gfx1201.csv": {
+      "codes": 7,
+      "hits": [],
+      "release_indices": 7
+    },
+    "data/uso_col_parity_inproc_summary_gfx1201.csv": {
+      "codes": 7,
+      "hits": [],
+      "release_indices": 7
+    },
+    "data/uso_r2_cells_gfx1201.csv": {
+      "codes": 37,
+      "hits": [],
+      "release_indices": 37
+    },
+    "data/uso_r2_colmode_cells_gfx1201.csv": {
+      "codes": 7,
+      "hits": [],
+      "release_indices": 7
+    },
+    "data/uso_r2_gate_col_uso0_gfx1201.csv": {
+      "codes": 37,
+      "hits": [],
+      "release_indices": 37
+    },
+    "data/uso_r2_gate_row_uso0_gfx1201.csv": {
+      "codes": 37,
+      "hits": [],
+      "release_indices": 37
+    },
+    "data/uso_r2_gate_row_uso1_gfx1201.csv": {
+      "codes": 37,
+      "hits": [],
+      "release_indices": 37
+    },
+    "data/uso_r2_predictions_gfx1201.csv": {
+      "codes": 37,
+      "hits": [],
+      "release_indices": 37
+    },
+    "graph/codex-2/gate.txt": {
+      "codes": 1,
+      "hits": [],
+      "release_indices": 2
+    },
+    "graph/codex-2/measure.txt": {
+      "codes": 1,
+      "hits": [],
+      "release_indices": 2
+    },
+    "graph/codex-mech/direct.json": {
+      "codes": 4,
+      "hits": [],
+      "release_indices": 6
+    },
+    "graph/codex-mech/gate.txt": {
+      "codes": 1,
+      "hits": [],
+      "release_indices": 2
+    },
+    "graph/codex-mech/measure.txt": {
+      "codes": 1,
+      "hits": [],
+      "release_indices": 2
+    },
+    "graph/codex-mech/replay.json": {
+      "codes": 4,
+      "hits": [],
+      "release_indices": 6
+    },
+    "graph/codex-struct/abi.json": {
+      "codes": 13,
+      "hits": [],
+      "release_indices": 13
+    },
+    "graph/codex-struct/panel.json": {
+      "codes": 27,
+      "hits": [],
+      "release_indices": 27
+    },
+    "graph/codex-struct/raw/cap-gate.txt": {
+      "codes": 2,
+      "hits": [],
+      "release_indices": 2
+    },
+    "graph/codex-struct/raw/cap-measure.txt": {
+      "codes": 2,
+      "hits": [],
+      "release_indices": 2
+    },
+    "graph/codex-struct/raw/full-gate.txt": {
+      "codes": 6,
+      "hits": [],
+      "release_indices": 6
+    },
+    "graph/codex-struct/raw/full-measure.txt": {
+      "codes": 6,
+      "hits": [],
+      "release_indices": 6
+    },
+    "graph/codex-struct/raw/id-gate.txt": {
+      "codes": 2,
+      "hits": [],
+      "release_indices": 2
+    },
+    "graph/codex-struct/raw/id-measure.txt": {
+      "codes": 2,
+      "hits": [],
+      "release_indices": 2
+    },
+    "graph/codex-struct/raw/pairs-gate.txt": {
+      "codes": 3,
+      "hits": [],
+      "release_indices": 3
+    },
+    "graph/codex-struct/raw/pairs-measure.txt": {
+      "codes": 3,
+      "hits": [],
+      "release_indices": 3
+    },
+    "graph/codex-struct/raw/under-gate.txt": {
+      "codes": 4,
+      "hits": [],
+      "release_indices": 4
+    },
+    "graph/codex-struct/raw/under-measure.txt": {
+      "codes": 4,
+      "hits": [],
+      "release_indices": 4
+    },
+    "graph/edits/codex-col-parity-band.json": {
+      "codes": 5,
+      "hits": [],
+      "release_indices": 5
+    },
+    "graph/edits/codex-col-parity-ring.json": {
+      "codes": 6,
+      "hits": [],
+      "release_indices": 6
+    },
+    "graph/edits/codex-col-parity-square.json": {
+      "codes": 5,
+      "hits": [],
+      "release_indices": 5
+    },
+    "graph/edits/codex-col-transpose-issue-lag.json": {
+      "codes": 4,
+      "hits": [],
+      "release_indices": 4
+    },
+    "graph/edits/codex-detaxis-local.json": {
+      "codes": 1,
+      "hits": [],
+      "release_indices": 1
+    },
+    "graph/edits/codex-graph-2-identification.json": {
+      "codes": 1,
+      "hits": [],
+      "release_indices": 1
+    },
+    "graph/edits/codex-mech-cross-fill.json": {
+      "codes": 6,
+      "hits": [],
+      "release_indices": 7
+    },
+    "graph/edits/codex-mech-cross-split.json": {
+      "codes": 9,
+      "hits": [],
+      "release_indices": 11
+    },
+    "graph/edits/codex-mech-frozen.json": {
+      "codes": 4,
+      "hits": [],
+      "release_indices": 6
+    },
+    "graph/edits/codex-mech-heldout.json": {
+      "codes": 4,
+      "hits": [],
+      "release_indices": 6
+    },
+    "graph/edits/codex-origami-d3.json": {
+      "codes": 3,
+      "hits": [],
+      "release_indices": 3
+    },
+    "graph/edits/codex-origami-frozen.json": {
+      "codes": 8,
+      "hits": [],
+      "release_indices": 8
+    },
+    "graph/edits/codex-origami-measured.json": {
+      "codes": 8,
+      "hits": [],
+      "release_indices": 8
+    },
+    "graph/edits/codex-review-4-cap.json": {
+      "codes": 1,
+      "hits": [],
+      "release_indices": 1
+    },
+    "graph/edits/codex-review-4-struct.json": {
+      "codes": 13,
+      "hits": [],
+      "release_indices": 13
+    },
+    "graph/edits/codex-review-6-admission.json": {
+      "codes": 1,
+      "hits": [],
+      "release_indices": 3
+    },
+    "graph/edits/codex-splitcost-plan.json": {
+      "codes": 22,
+      "hits": [],
+      "release_indices": 25
+    },
+    "graph/edits/codex-splitcost-probe-freeze.json": {
+      "codes": 2,
+      "hits": [],
+      "release_indices": 2
+    },
+    "graph/edits/codex-splitcost-probe.json": {
+      "codes": 2,
+      "hits": [],
+      "release_indices": 2
+    },
+    "graph/edits/codex-splitcost-s1.json": {
+      "codes": 2,
+      "hits": [],
+      "release_indices": 2
+    },
+    "graph/edits/codex-splitcost-test-freeze.json": {
+      "codes": 20,
+      "hits": [],
+      "release_indices": 23
+    },
+    "graph/edits/codex-splitcost-test.json": {
+      "codes": 20,
+      "hits": [],
+      "release_indices": 23
+    },
+    "graph/edits/codex-splitx-frozen.json": {
+      "codes": 28,
+      "hits": [],
+      "release_indices": 31
+    },
+    "graph/edits/codex-splitx-local-measured.json": {
+      "codes": 28,
+      "hits": [],
+      "release_indices": 31
+    },
+    "graph/edits/codex-splitx-panel.json": {
+      "codes": 28,
+      "hits": [],
+      "release_indices": 31
+    },
+    "graph/edits/codex-splitx-primary.json": {
+      "codes": 28,
+      "hits": [],
+      "release_indices": 31
+    },
+    "graph/edits/codex-splitx-support.json": {
+      "codes": 28,
+      "hits": [],
+      "release_indices": 31
+    },
+    "graph/edits/codex-splitx-workspace.json": {
+      "codes": 1,
+      "hits": [],
+      "release_indices": 1
+    },
+    "graph/edits/codex-struct-frozen.json": {
+      "codes": 11,
+      "hits": [],
+      "release_indices": 11
+    },
+    "graph/edits/codex-struct-heldout.json": {
+      "codes": 11,
+      "hits": [],
+      "release_indices": 11
+    },
+    "graph/edits/codex-struct-identification.json": {
+      "codes": 2,
+      "hits": [],
+      "release_indices": 2
+    },
+    "graph/edits/codex-struct-priors.json": {
+      "codes": 15,
+      "hits": [],
+      "release_indices": 15
+    },
+    "graph/edits/codex-struct-recovery.json": {
+      "codes": 12,
+      "hits": [],
+      "release_indices": 12
+    },
+    "graph/edits/codex-underfill-local-stop.json": {
+      "codes": 6,
+      "hits": [],
+      "release_indices": 6
+    },
+    "graph/edits/codex-underfill-local.json": {
+      "codes": 6,
+      "hits": [],
+      "release_indices": 7
+    },
+    "graph/edits/codex-underfill-probe-freeze.json": {
+      "codes": 6,
+      "hits": [],
+      "release_indices": 7
+    },
+    "graph/edits/codex-usotail-determinism.json": {
+      "codes": 34,
+      "hits": [],
+      "release_indices": 54
+    },
+    "graph/edits/graph-mag2-m4-frozen.json": {
+      "codes": 1,
+      "hits": [],
+      "release_indices": 1
+    },
+    "graph/eval/graph-mag2-m4-score.json": {
+      "codes": 1,
+      "hits": [],
+      "release_indices": 1
+    },
+    "graph/eval/graph-mag2-sets.json": {
+      "codes": 14,
+      "hits": [],
+      "release_indices": 14
+    },
+    "graph/kernels_gfx1201.csv": {
+      "codes": 31,
+      "hits": [],
+      "release_indices": 31
+    },
+    "graph/origami/binding-terms.json": {
+      "codes": 35,
+      "hits": [],
+      "release_indices": 35
+    },
+    "graph/origami/chanphase/fenced-build.json": {
+      "codes": 0,
+      "hits": [],
+      "release_indices": 0
+    },
+    "graph/origami/chanphase/fenced-invalid.json": {
+      "codes": 0,
+      "hits": [],
+      "release_indices": 0
+    },
+    "graph/origami/chanphase/fenced-permit.json": {
+      "codes": 0,
+      "hits": [],
+      "release_indices": 0
+    },
+    "graph/origami/chanphase/fenced-raw.json": {
+      "codes": 0,
+      "hits": [],
+      "release_indices": 0
+    },
+    "graph/origami/chanphase/fenced.json": {
+      "codes": 0,
+      "hits": [],
+      "release_indices": 0
+    },
+    "graph/origami/chanphase/ledger7.json": {
+      "codes": 0,
+      "hits": [],
+      "release_indices": 0
+    },
+    "graph/origami/chanphase/p10-descriptive-plan.json": {
+      "codes": 0,
+      "hits": [],
+      "release_indices": 0
+    },
+    "graph/origami/chanphase/p10-descriptive.json": {
+      "codes": 0,
+      "hits": [],
+      "release_indices": 0
+    },
+    "graph/origami/chanphase/reader-abi-permit.json": {
+      "codes": 0,
+      "hits": [],
+      "release_indices": 0
+    },
+    "graph/origami/chanphase/reader-abi.json": {
+      "codes": 0,
+      "hits": [],
+      "release_indices": 0
+    },
+    "graph/origami/chanphase/reader-headers.json": {
+      "codes": 0,
+      "hits": [],
+      "release_indices": 0
+    },
+    "graph/origami/chanphase/reader-permit.json": {
+      "codes": 0,
+      "hits": [],
+      "release_indices": 0
+    },
+    "graph/origami/chanphase/reader-prelaunch.json": {
+      "codes": 0,
+      "hits": [],
+      "release_indices": 0
+    },
+    "graph/origami/chanphase/reader-rejected.json": {
+      "codes": 0,
+      "hits": [],
+      "release_indices": 0
+    },
+    "graph/origami/chanphase/reader-stop.json": {
+      "codes": 0,
+      "hits": [],
+      "release_indices": 0
+    },
+    "graph/origami/chanphase/reader-support.json": {
+      "codes": 0,
+      "hits": [],
+      "release_indices": 0
+    },
+    "graph/origami/chanphase/reader.json": {
+      "codes": 0,
+      "hits": [],
+      "release_indices": 0
+    },
+    "graph/origami/fresh-build-v2.json": {
+      "codes": 8,
+      "hits": [],
+      "release_indices": 8
+    },
+    "graph/origami/fresh-build.json": {
+      "codes": 8,
+      "hits": [],
+      "release_indices": 8
+    },
+    "graph/origami/fresh-controls.json": {
+      "codes": 8,
+      "hits": [],
+      "release_indices": 8
+    },
+    "graph/origami/fresh-gate.json": {
+      "codes": 8,
+      "hits": [],
+      "release_indices": 8
+    },
+    "graph/origami/fresh-measure.json": {
+      "codes": 8,
+      "hits": [],
+      "release_indices": 8
+    },
+    "graph/origami/fresh-predictions.json": {
+      "codes": 8,
+      "hits": [],
+      "release_indices": 8
+    },
+    "graph/origami/fresh.json": {
+      "codes": 94,
+      "hits": [],
+      "release_indices": 122
+    },
+    "graph/origami/kstart/attribution.json": {
+      "codes": 0,
+      "hits": [],
+      "release_indices": 0
+    },
+    "graph/origami/kstart/constants.json": {
+      "codes": 0,
+      "hits": [],
+      "release_indices": 0
+    },
+    "graph/origami/kstart/forecast.json": {
+      "codes": 0,
+      "hits": [],
+      "release_indices": 0
+    },
+    "graph/origami/kstart/gate-bare-raw.json": {
+      "codes": 0,
+      "hits": [],
+      "release_indices": 0
+    },
+    "graph/origami/kstart/gate-raw.json": {
+      "codes": 0,
+      "hits": [],
+      "release_indices": 0
+    },
+    "graph/origami/kstart/measure-raw.json": {
+      "codes": 0,
+      "hits": [],
+      "release_indices": 0
+    },
+    "graph/origami/kstart/panel-candidates.json": {
+      "codes": 0,
+      "hits": [],
+      "release_indices": 0
+    },
+    "graph/origami/kstart/panel.json": {
+      "codes": 0,
+      "hits": [],
+      "release_indices": 0
+    },
+    "graph/origami/kstart/probe-candidates.json": {
+      "codes": 0,
+      "hits": [],
+      "release_indices": 0
+    },
+    "graph/origami/kstart/probe-raw.json": {
+      "codes": 0,
+      "hits": [],
+      "release_indices": 0
+    },
+    "graph/origami/kstart/probe.json": {
+      "codes": 0,
+      "hits": [],
+      "release_indices": 0
+    },
+    "graph/origami/kstart/scores.json": {
+      "codes": 0,
+      "hits": [],
+      "release_indices": 0
+    },
+    "graph/origami/panel.json": {
+      "codes": 27,
+      "hits": [],
+      "release_indices": 32
+    },
+    "graph/origami/stock-scores.json": {
+      "codes": 27,
+      "hits": [],
+      "release_indices": 27
+    },
+    "graph/origami/stock.json": {
+      "codes": 27,
+      "hits": [],
+      "release_indices": 27
+    },
+    "graph/origami/switched-scores.json": {
+      "codes": 35,
+      "hits": [],
+      "release_indices": 35
+    },
+    "graph/origami/switched.json": {
+      "codes": 27,
+      "hits": [],
+      "release_indices": 27
+    },
+    "graph/origami/usotail/local-busy.json": {
+      "codes": 1,
+      "hits": [],
+      "release_indices": 1
+    },
+    "graph/origami/usotail/local-candidates.json": {
+      "codes": 6,
+      "hits": [],
+      "release_indices": 13
+    },
+    "graph/origami/usotail/local-full-raw.json": {
+      "codes": 6,
+      "hits": [],
+      "release_indices": 13
+    },
+    "graph/origami/usotail/local-hot-raw.json": {
+      "codes": 6,
+      "hits": [],
+      "release_indices": 13
+    },
+    "graph/origami/usotail/local-pre.json": {
+      "codes": 6,
+      "hits": [],
+      "release_indices": 13
+    },
+    "graph/origami/usotail/local-prepick.json": {
+      "codes": 1,
+      "hits": [],
+      "release_indices": 2
+    },
+    "graph/origami/usotail/local-score.json": {
+      "codes": 6,
+      "hits": [],
+      "release_indices": 13
+    },
+    "graph/origami/usotail/local.json": {
+      "codes": 6,
+      "hits": [],
+      "release_indices": 13
+    },
+    "graph/patterns/col-band-cap.json": {
+      "codes": 1,
+      "hits": [],
+      "release_indices": 1
+    },
+    "graph/patterns/col-transpose-issue-lag.json": {
+      "codes": 1,
+      "hits": [],
+      "release_indices": 1
+    },
+    "graph/patterns/graph-core-col-band-cap.json": {
+      "codes": 1,
+      "hits": [],
+      "release_indices": 1
+    },
+    "graph/patterns/graph-core-col-transpose-issue-lag.json": {
+      "codes": 1,
+      "hits": [],
+      "release_indices": 1
+    },
+    "graph/splitcost/CANDIDATES-gfx1201.json": {
+      "codes": 22,
+      "hits": [],
+      "release_indices": 25
+    },
+    "graph/splitcost/CANDIDATES-union-gfx1201.json": {
+      "codes": 22,
+      "hits": [],
+      "release_indices": 25
+    },
+    "graph/splitcost/constants.json": {
+      "codes": 2,
+      "hits": [],
+      "release_indices": 2
+    },
+    "graph/splitcost/inventory.json": {
+      "codes": 173,
+      "hits": [],
+      "release_indices": 318
+    },
+    "graph/splitcost/plan.json": {
+      "codes": 22,
+      "hits": [],
+      "release_indices": 25
+    },
+    "graph/splitcost/probe-freeze.json": {
+      "codes": 2,
+      "hits": [],
+      "release_indices": 2
+    },
+    "graph/splitcost/probe-gate-raw.json": {
+      "codes": 2,
+      "hits": [],
+      "release_indices": 2
+    },
+    "graph/splitcost/probe-gate.json": {
+      "codes": 2,
+      "hits": [],
+      "release_indices": 2
+    },
+    "graph/splitcost/probe-raw.json": {
+      "codes": 2,
+      "hits": [],
+      "release_indices": 2
+    },
+    "graph/splitcost/s1-gate-raw.json": {
+      "codes": 2,
+      "hits": [],
+      "release_indices": 2
+    },
+    "graph/splitcost/s1-gate.json": {
+      "codes": 2,
+      "hits": [],
+      "release_indices": 2
+    },
+    "graph/splitcost/scores.json": {
+      "codes": 20,
+      "hits": [],
+      "release_indices": 23
+    },
+    "graph/splitcost/supplement.json": {
+      "codes": 2,
+      "hits": [],
+      "release_indices": 2
+    },
+    "graph/splitcost/test-freeze.json": {
+      "codes": 20,
+      "hits": [],
+      "release_indices": 23
+    },
+    "graph/splitcost/test-gate-raw.json": {
+      "codes": 20,
+      "hits": [],
+      "release_indices": 20
+    },
+    "graph/splitcost/test-gate.json": {
+      "codes": 20,
+      "hits": [],
+      "release_indices": 23
+    },
+    "graph/splitcost/test-raw.json": {
+      "codes": 20,
+      "hits": [],
+      "release_indices": 20
+    },
+    "graph/splitx/CANDIDATES-gfx1201.json": {
+      "codes": 28,
+      "hits": [],
+      "release_indices": 38
+    },
+    "graph/splitx/aliases.json": {
+      "codes": 28,
+      "hits": [],
+      "release_indices": 41
+    },
+    "graph/splitx/devices-staged.json": {
+      "codes": 39,
+      "hits": [],
+      "release_indices": 63
+    },
+    "graph/splitx/devices-timed.json": {
+      "codes": 39,
+      "hits": [],
+      "release_indices": 63
+    },
+    "graph/splitx/devices-v2.json": {
+      "codes": 39,
+      "hits": [],
+      "release_indices": 63
+    },
+    "graph/splitx/devices.json": {
+      "codes": 39,
+      "hits": [],
+      "release_indices": 63
+    },
+    "graph/splitx/freeze.json": {
+      "codes": 26,
+      "hits": [],
+      "release_indices": 38
+    },
+    "graph/splitx/gate.json": {
+      "codes": 27,
+      "hits": [],
+      "release_indices": 36
+    },
+    "graph/splitx/initial.json": {
+      "codes": 1,
+      "hits": [],
+      "release_indices": 2
+    },
+    "graph/splitx/measure.json": {
+      "codes": 26,
+      "hits": [],
+      "release_indices": 35
+    },
+    "graph/splitx/plan.json": {
+      "codes": 28,
+      "hits": [],
+      "release_indices": 41
+    },
+    "graph/splitx/primary/freeze.json": {
+      "codes": 26,
+      "hits": [],
+      "release_indices": 38
+    },
+    "graph/splitx/primary/gate.json": {
+      "codes": 26,
+      "hits": [],
+      "release_indices": 35
+    },
+    "graph/splitx/scores.json": {
+      "codes": 28,
+      "hits": [],
+      "release_indices": 41
+    },
+    "graph/steer5/exposure-ledger.json": {
+      "codes": 122,
+      "hits": [],
+      "release_indices": 163
+    },
+    "graph/steer6/exposure-ledger.json": {
+      "codes": 122,
+      "hits": [],
+      "release_indices": 163
+    },
+    "graph/steer7/exposure-ledger.json": {
+      "codes": 262,
+      "hits": [],
+      "release_indices": 436
+    },
+    "graph/underfill/CANDIDATES-gfx1201.json": {
+      "codes": 12,
+      "hits": [],
+      "release_indices": 13
+    },
+    "graph/underfill/bounds.json": {
+      "codes": 6,
+      "hits": [],
+      "release_indices": 7
+    },
+    "graph/underfill/constants.json": {
+      "codes": 6,
+      "hits": [],
+      "release_indices": 7
+    },
+    "graph/underfill/panel-gate-gfx1201-raw.json": {
+      "codes": 6,
+      "hits": [],
+      "release_indices": 6
+    },
+    "graph/underfill/panel-gate-gfx1201-summary.json": {
+      "codes": 6,
+      "hits": [],
+      "release_indices": 6
+    },
+    "graph/underfill/plan.json": {
+      "codes": 12,
+      "hits": [],
+      "release_indices": 13
+    },
+    "graph/underfill/probe-gate-gfx1201-raw.json": {
+      "codes": 6,
+      "hits": [],
+      "release_indices": 7
+    },
+    "graph/underfill/probe-gate-gfx1201-summary.json": {
+      "codes": 6,
+      "hits": [],
+      "release_indices": 7
+    },
+    "graph/underfill/probe-gfx1201-raw.json": {
+      "codes": 6,
+      "hits": [],
+      "release_indices": 7
+    },
+    "orchestration/ledger/libsample_gfx1201.jsonl": {
+      "codes": 1242,
+      "hits": [],
+      "release_indices": 1300
+    },
+    "orchestration/libsample/gfx1201/predictions.jsonl": {
+      "codes": 1242,
+      "hits": [],
+      "release_indices": 1540
+    },
+    "orchestration/libsample/gfx1201/receipts.jsonl": {
+      "codes": 1239,
+      "hits": [],
+      "release_indices": 1537
+    },
+    "registration": {
+      "codes": 1431,
+      "hits": [],
+      "release_indices": 2117
+    },
+    "wave1-nominal": {
+      "codes": 0,
+      "hits": [],
+      "release_indices": 0
+    }
+  },
+  "inventory": "2618bbc2db78f15a5250a0ff7614a51a51a091757da603d34fde9b8ab3c80a0c",
+  "layouts": {
+    "NN": 44,
+    "NT": 55,
+    "TN": 51,
+    "TT": 74
+  },
+  "scanned": 915,
+  "strata": 134,
+  "tiles": 19,
+  "wave1_nominal": 1568,
+  "withheld": {
+    "r006": [
+      "archive/batch-invariance",
+      "archive/uso",
+      "archive/uso-fp8",
+      "bench/gfx1201/results/solution_sigs_k4096_n4096.csv",
+      "bench/gfx1201/results/uso_rowcol_4096x2048x4096_f16_TN.csv"
+    ],
+    "r015": [
+      "archive/batch-invariance",
+      "archive/uso",
+      "archive/uso-fp8",
+      "bench/gfx1201/results/solution_sigs_k4096_n4096.csv",
+      "bench/gfx1201/results/uso_rowcol_4096x2048x4096_f16_TN.csv"
+    ],
+    "r017": [
+      "archive/batch-invariance",
+      "archive/uso",
+      "archive/uso-fp8",
+      "bench/gfx1201/results/solution_sigs_k4096_n4096.csv",
+      "bench/gfx1201/results/uso_rowcol_4096x2048x4096_f16_TN.csv"
+    ],
+    "r021": [
+      "archive/uso"
+    ],
+    "r031": [
+      "archive/batch-invariance",
+      "archive/uso",
+      "archive/uso-fp8",
+      "bench/gfx1201/results/solution_sigs_k4096_n4096.csv",
+      "bench/gfx1201/results/uso_rowcol_4096x2048x4096_f16_TN.csv"
+    ],
+    "r035": [
+      "archive/batch-invariance",
+      "archive/uso",
+      "archive/uso-fp8",
+      "bench/gfx1201/results/solution_sigs_k4096_n4096.csv",
+      "bench/gfx1201/results/uso_rowcol_4096x2048x4096_f16_TN.csv"
+    ],
+    "r040": [
+      "archive/batch-invariance",
+      "archive/uso",
+      "archive/uso-fp8",
+      "bench/gfx1201/results/solution_sigs_k4096_n4096.csv",
+      "bench/gfx1201/results/uso_rowcol_4096x2048x4096_f16_TN.csv"
+    ],
+    "r058": [
+      "archive/batch-invariance",
+      "archive/uso",
+      "archive/uso-fp8",
+      "bench/gfx1201/results/solution_sigs_k4096_n4096.csv",
+      "bench/gfx1201/results/uso_rowcol_4096x2048x4096_f16_TN.csv"
+    ],
+    "r067": [
+      "archive/uso"
+    ],
+    "r076": [
+      "archive/uso"
+    ],
+    "r079": [
+      "archive/batch-invariance",
+      "archive/uso",
+      "archive/uso-fp8",
+      "bench/gfx1201/results/solution_sigs_k4096_n4096.csv",
+      "bench/gfx1201/results/uso_rowcol_4096x2048x4096_f16_TN.csv"
+    ],
+    "r081": [
+      "archive/uso"
+    ],
+    "r093": [
+      "archive/batch-invariance",
+      "archive/uso",
+      "archive/uso-fp8",
+      "bench/gfx1201/results/solution_sigs_k4096_n4096.csv",
+      "bench/gfx1201/results/uso_rowcol_4096x2048x4096_f16_TN.csv"
+    ],
+    "r094": [
+      "archive/uso"
+    ],
+    "r097": [
+      "archive/uso"
+    ],
+    "r098": [
+      "archive/uso"
+    ],
+    "r102": [
+      "archive/uso"
+    ],
+    "r111": [
+      "archive/batch-invariance",
+      "archive/uso",
+      "archive/uso-fp8",
+      "bench/gfx1201/results/solution_sigs_k4096_n4096.csv",
+      "bench/gfx1201/results/uso_rowcol_4096x2048x4096_f16_TN.csv"
+    ],
+    "r112": [
+      "archive/uso"
+    ],
+    "r114": [
+      "archive/batch-invariance",
+      "archive/uso",
+      "archive/uso-fp8",
+      "bench/gfx1201/results/solution_sigs_k4096_n4096.csv",
+      "bench/gfx1201/results/uso_rowcol_4096x2048x4096_f16_TN.csv"
+    ],
+    "r121": [
+      "archive/uso"
+    ],
+    "r128": [
+      "archive/batch-invariance",
+      "archive/uso",
+      "archive/uso-fp8",
+      "bench/gfx1201/results/solution_sigs_k4096_n4096.csv",
+      "bench/gfx1201/results/uso_rowcol_4096x2048x4096_f16_TN.csv"
+    ],
+    "r129": [
+      "archive/batch-invariance",
+      "archive/uso",
+      "archive/uso-fp8",
+      "bench/gfx1201/results/solution_sigs_k4096_n4096.csv",
+      "bench/gfx1201/results/uso_rowcol_4096x2048x4096_f16_TN.csv"
+    ],
+    "r137": [
+      "archive/batch-invariance",
+      "archive/uso",
+      "archive/uso-fp8",
+      "bench/gfx1201/results/solution_sigs_k4096_n4096.csv",
+      "bench/gfx1201/results/uso_rowcol_4096x2048x4096_f16_TN.csv"
+    ],
+    "r138": [
+      "archive/uso"
+    ],
+    "r142": [
+      "archive/batch-invariance",
+      "archive/uso",
+      "archive/uso-fp8",
+      "bench/gfx1201/results/solution_sigs_k4096_n4096.csv",
+      "bench/gfx1201/results/uso_rowcol_4096x2048x4096_f16_TN.csv"
+    ],
+    "r154": [
+      "archive/batch-invariance",
+      "archive/uso",
+      "archive/uso-fp8",
+      "bench/gfx1201/results/solution_sigs_k4096_n4096.csv",
+      "bench/gfx1201/results/uso_rowcol_4096x2048x4096_f16_TN.csv"
+    ],
+    "r156": [
+      "archive/baseline-gfx1201",
+      "bench/gfx1201/solution_summary_gfx1201.csv"
+    ],
+    "r164": [
+      "archive/batch-invariance",
+      "archive/uso",
+      "archive/uso-fp8",
+      "bench/gfx1201/results/solution_sigs_k4096_n4096.csv",
+      "bench/gfx1201/results/uso_rowcol_4096x2048x4096_f16_TN.csv"
+    ],
+    "r193": [
+      "archive/batch-invariance",
+      "archive/uso",
+      "archive/uso-fp8",
+      "bench/gfx1201/results/solution_sigs_k4096_n4096.csv",
+      "bench/gfx1201/results/uso_rowcol_4096x2048x4096_f16_TN.csv"
+    ],
+    "r194": [
+      "archive/batch-invariance",
+      "archive/uso",
+      "archive/uso-fp8",
+      "bench/gfx1201/results/solution_sigs_k4096_n4096.csv",
+      "bench/gfx1201/results/uso_rowcol_4096x2048x4096_f16_TN.csv"
+    ],
+    "r205": [
+      "archive/batch-invariance",
+      "archive/uso",
+      "archive/uso-fp8",
+      "bench/gfx1201/results/solution_sigs_k4096_n4096.csv",
+      "bench/gfx1201/results/uso_rowcol_4096x2048x4096_f16_TN.csv"
+    ],
+    "r206": [
+      "archive/batch-invariance",
+      "archive/uso",
+      "archive/uso-fp8",
+      "bench/gfx1201/results/solution_sigs_k4096_n4096.csv",
+      "bench/gfx1201/results/uso_rowcol_4096x2048x4096_f16_TN.csv"
+    ],
+    "r207": [
+      "archive/batch-invariance",
+      "archive/uso",
+      "archive/uso-fp8",
+      "bench/gfx1201/results/solution_sigs_k4096_n4096.csv",
+      "bench/gfx1201/results/uso_rowcol_4096x2048x4096_f16_TN.csv"
+    ],
+    "r208": [
+      "archive/batch-invariance",
+      "archive/uso",
+      "archive/uso-fp8",
+      "bench/gfx1201/results/graph_delta_optionb_gfx1201.csv",
+      "bench/gfx1201/results/solution_sigs_k4096_n4096.csv",
+      "bench/gfx1201/results/uso_rowcol_4096x2048x4096_f16_TN.csv"
+    ],
+    "r209": [
+      "archive/batch-invariance",
+      "archive/uso",
+      "archive/uso-fp8",
+      "bench/gfx1201/results/solution_sigs_k4096_n4096.csv",
+      "bench/gfx1201/results/uso_rowcol_4096x2048x4096_f16_TN.csv"
+    ],
+    "r234": [
+      "archive/uso"
+    ],
+    "r254": [
+      "archive/batch-invariance",
+      "archive/uso",
+      "archive/uso-fp8",
+      "bench/gfx1201/results/solution_sigs_k4096_n4096.csv",
+      "bench/gfx1201/results/uso_rowcol_4096x2048x4096_f16_TN.csv"
+    ],
+    "r255": [
+      "archive/uso"
+    ],
+    "r261": [
+      "archive/uso"
+    ]
+  }
+}

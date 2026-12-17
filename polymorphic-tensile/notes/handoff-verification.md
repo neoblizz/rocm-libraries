@@ -1,5 +1,11 @@
 # Rechecking the product ranges
 
+**December 17 update.** [Use the `-r9` host tips](codex-handoff9.md) for
+the corrected grouped reference. The commands below also apply to those
+exports. The original results below are historical. `tools/handoff_series.py:check_hint_fix`
+verifies that every old → new host diff, including intermediate pairs, is
+the same seven-line change to the grouped client test.
+
 2026-12-16, local gfx1201, ROCm 7.2.0. **Correctness and build checks,
 not new timings.** Commands below are Bash, starting in `polymorphic-tensile/`.
 No private files needed for the first block. Use Python 3.10+.

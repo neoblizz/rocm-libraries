@@ -100,8 +100,8 @@
   }
  },
  "verification": {
-  "source": "graph/edits/codex-handoff-qualification.json:measured_delta; graph/edits/codex-detaxis-column.json:arms,measured_delta.column; graph/detaxis/score.json:rows,summary; graph/edits/codex-detaxis-timing.json",
-  "result": "gfx1201: 30/30 exact columns, finite, expected index/UID, words and E1 hashes. Not a UID check of historical timings. gfx942 FP16 TT/NT: 16/16 mode-2 columns exact, 16/16 rows differed (4 exact caps, 4 rounded, 8 re-aim only). OFF columns differed on 15/16; USO1 held both axes on all 16. Same 16 hot packet replays: median E1g/OFF -0.213% (median floor 2.524 pp, 1 slower), E1g/USO1 -0.193% (2.288 pp, 1 faster). Each: 15 unresolved signs, 0/16 resolved magnitudes. Descriptive only, not parity or cap alone."
+  "source": "graph/edits/codex-handoff-qualification.json:measured_delta; graph/edits/codex-detaxis-column.json:arms,measured_delta.column; graph/detaxis/score.json:rows,summary; graph/edits/codex-detaxis-timing.json; graph/edits/codex-handoff9-refresh.json:measured_delta",
+  "result": "gfx1201: 30/30 exact columns, finite, expected index/UID, words and E1 hashes. Not a UID check of historical timings. gfx942 FP16 TT/NT: 16/16 mode-2 columns exact, 16/16 rows differed (4 exact caps, 4 rounded, 8 re-aim only). OFF columns differed on 15/16; USO1 held both axes on all 16. Same 16 hot packet replays: median E1g/OFF -0.213% (median floor 2.524 pp, 1 slower), E1g/USO1 -0.193% (2.288 pp, 1 faster). Each: 15 unresolved signs, 0/16 resolved magnitudes. Descriptive only, not parity or cap alone. Both 5ecc792883c and 156bbf1b7e8 matched all 30 gfx1201 receipts and 16 gfx942 transcripts. No new timing. Host .text +416 B on gfx1201."
  },
  "limits": [
   "Single problems only. No grouped latency bound or grouped device claim.",
@@ -109,20 +109,20 @@
   "C1-C6: E1_SU=2 gives the same action as the band cap. Do not stack or infer E1/OFF."
  ],
  "handoff": {
-  "status": "Guarded checks only. On shared reset 3d1da8200b1; C++ ABI change.",
+  "status": "Guarded checks only. On shared prefix 61f681ea6d0; C++ ABI change.",
   "commits": [
-   "3deb1b496cd",
-   "5ecc792883c"
+   "79ce955c9b5",
+   "156bbf1b7e8"
   ],
   "patch_series": [
-   "pt/handoff-uso2-start-count"
+   "pt/handoff-uso2-start-count-r9"
   ],
   "note": [
    "handoff/uso2-start-count.md"
   ],
-  "conflicts": "Alternative to 9640a3857e1, not an additional recovery.",
+  "conflicts": "Alternative to d981f1121de, not an additional recovery.",
   "gaps": [
-   "No grouped check or isolated E1/COL price on gfx942."
+   "Grouped fixture has no stagger. No isolated E1/COL price on gfx942."
   ]
  },
  "derived_from": [
