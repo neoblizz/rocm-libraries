@@ -121,3 +121,147 @@ Relative to clamp (+0.014697% vs shipped) that is −47.797135%.
 The two ratios matter for comparing models. This consistency repair
 does not establish that p3's magnitude is right. Use its corrected,
 unanchored, ungated recovery prices only as a frozen external control.
+
+## 3. Freeze: one change in physics per fault [H, P]
+
+Run `python3 tools/codex_struct/model.py` to check
+`graph/edits/codex-struct-priors.json`. Its `overlay` adds six nodes
+and the signed edges; `predictions` is the commitment on **every**
+problem, including prior, individual cuts, occupancy controls and p3.
+`tools/codex_struct/model.py:additions,extend,closure,components,contrast`
+are the executable definitions. Each term is an absolute service;
+each price is `100 × (sum(edit)/sum(reference) − 1)` in percent.
+Contributions are in percentage points at that common denominator,
+not independent price effects. Recompute **both** arms for each cut.
+This replaces the in-scope time terms, it does not add a second charge
+to `graph_core.predict`. New edges are hypotheses, not new defaults.
+
+**F.** Hardware inputs from `34a55cd11db:graph/graph-v2.json:arch.gfx1201`:
+BW = 640,000 B/µs, peak f16 = 194.7 million FLOP/µs, 64 CUs, 32
+WGP slots, cache capacities 8 and 64 MiB. **H.** Fabric scenario
+`R = 64 B/clk × 64 CUs × 2970 clk/µs` (the `cu_fill_bytes_per_clk`
+proxy). These are rates for a structural ratio, **not** clocks or
+bandwidth observed in a run. No feed from Origami or fitted p3 prices.
+
+### 3.1 M4: count coincident B demand, not just channel diversity
+
+**M, F.** On 10555 the historical F/C was −8.68 and −11.31% on
+the two resolved K8192 problems (peer `34a55cd11db:notes/graph-mag-2.md`
+§6.2). The p3 `CHANNEL_CAMPING` gain from spreading phases is **lost**
+by the cap; `SHARED_OPERAND_REUSE` exists but its coefficient is zero
+(`tools/graph_core.py:log_cost,PRIOR_CONSTANTS` at that pin). The
+resulting +.188 and +.161% go the wrong way. `clamp:USO2->StaggerUMapping`
+fires to make **both** arms M-driven: no incremental mapping charge.
+
+**H.** Replace the in-scope camping/reuse bill by a co-issue floor and
+`SU_eff → B_PHASE_LOSS → TIME`. The positively signed input is effective
+extent, not requested SU. For the first `min(tiles,32×occupancy)`
+groups in WGM order, label each B fetch with its N tile and effective
+starting offset, group by N tile, subtract one ideal stream each.
+`tools/graph_core.py:effective_su,resident_tiles,stagger_j` gives the
+clamp and order (see also `T/tensilelite/KernelWriterAssembly.py:8499-8561`).
+In this mode a given A tile always has one phase. Assume synchronous
+issue; consecutive cohorts see the same phase counts on complete
+aligned tiles. One representative cohort step suffices, not a cache
+simulation. Put h,w = tile sizes, d = DU, J = groups in the cohort,
+X,Y = distinct M,N tiles, Z = distinct B (tile, offset) pairs.
+
+    C = max(2d(hX+wY)/BW, 2dhwJ/peak)
+    D = 2dw(Z−Y) min(1,2NK/L2)/BW
+    t = C + λ D
+
+Pressure is the B sweep size relative to L2, not the entire GEMM.
+`λ` prices the fraction of excess demand exposed at full DRAM byte
+price. Prior BW/R (one on-chip service per excess byte). This term
+vanishes when all users agree; it cannot predict a harmful cap,
+independent address dephasing, or a channel benefit from a wider band.
+It assumes K-synchronous users and ignores execution skew. **D.**
+Prior D1–D3 −5.53/−10.46/−10.46%; matching the sign on the latter two
+is design plausibility only. C1–C6 and IC are different pins.
+
+### 3.2 M2: separate the empty slots from the full-grid cost
+
+**M, F.** M2 C3 lost on the single 40-group retained separator
+(`34a55cd11db:notes/graph-mag-2.md` §4), not a general proof of a
+hardware threshold. `log_cost` there saturates compute on one four-wave
+group per WGP; its memory fill is a separate factor. On full grids
+neither can repair the background. The incumbent p3 constants make
+`REDUCTION_TRAFFIC` and `EXTRA_LAUNCH` nearly free and price the split
+itself as `ln(1+.04403(g−1))` independent of output volume or K
+(`graph/graph-mag2-p3-constants.json:p3_constants`). MECH also misses
+on full grids even with its idle term cut (`notes/codex-mech.md`,
+“What breaks”). Neither licences using CU count as measured occupancy.
+
+**H.** Remove the unconditional WGP saturation and per-g bill from
+this projection. Add `occupancy, SummationSplit → PRIVATE_SLOT_DEFICIT`
+and `SummationSplit → PARTIAL_PASS`. With T output tiles, issue even
+edge tiles at full compute cost. Each matrix panel is read once per
+tile for the fabric floor, not once per GEMM. Assume one useful group
+per CU, capped by metadata residency. Forms (µs):
+
+    H = max(2ThwK/peak, 2T(h+w)K/R)
+    S = min(64, 32×CUOccupancy)
+    I_g = H max(0,S/(gT)−1)
+    P_g = [g>1] 8gMN/BW
+    t_g = H + E + η I_g + π P_g
+
+`η` is the exposed fraction of the missing issue slots (prior 1/2).
+`π` is effective extra time per logical partial byte relative to DRAM
+(prior midpoint between BW/R and one). Each split writes 4MN bytes and
+the extra conversion reads them, not two extra final-output passes
+(`T/src/ContractionSolution.cpp:2954-2968,4524-4598,5540-5553`).
+`π` absorbs residual launch and mainloop effects on IF; it is not
+identified device bandwidth. No generic K-start benefit, phase replay
+surcharge or extra per-g dispatch. A full-grid win falsifies this
+nonnegative pass-only price. `wgp_only` forces S=32, `cu_only` forces
+64 without the metadata cap. All four U cases have room at 40 groups
+under the proposed basis, none under the WGP-only control.
+
+### 3.3 K ordering: common traffic changes the denominator
+
+**D, M.** At g2 on 10591, MECH's old time ratio
+`(1+u+post/B)/(1+3u)` has a K-independent fill fraction and a shrinking
+positive post term. Its short minus long contrast has to be positive,
+yet was −18.41 pp (`graph/edits/codex-mech-cross-fill.json:order_witness`).
+Different p3 versions and references are separate tests; the corrected
+control here is **not** assumed to have that mathematical restriction.
+
+**H.** For fixed-buffer repeated calls, add `Ksize, mall_bytes →
+COLD_STREAM_FLOOR → TIME`:
+
+    V = 2(MK + NK + MN)
+    E = [V > MALL] max(0,V/BW − H)
+
+If one scan escapes the last level, the non-overlapped excess of the
+compulsory stream over hot work is shared; splitting does not accelerate
+it. This is an abrupt capacity hypothesis on **input and D only**, not
+a claim of measured residency, the workspace crossing rejected in
+`notes/graph-mag.md` §5, or an assumption that cache pressure causes
+the witness. The shared term has zero direct signed contribution but
+reduces the normalized magnitude. Each pair crosses capacity. K1–3
+short minus long forecast −20.14/−10.63/−22.76 pp; D4−D5 −2.50 pp,
+right sign but much too small on this exposed example. Removing E
+forces positive differences on all four (`tools/codex_struct/test_struct.py:
+Projection.test_cold_order`). A constant scaling of all time terms
+could not change the ordering.
+
+### 3.4 ID and stopping rules [P]
+
+`tools/codex_struct/identify.py:reduce_blocks,solve,estimate`. At median
+block ratio y, subscript 0 reference, 1 edit:
+
+| case | prior Δ % | single unknown | solve |
+|---|---:|---|---|
+| IC | −10.7873 | λ | C(1−y)/(yD₀−D₁) |
+| IF | +20.8479 | π | (H+E)(y−1)/P₁; both I=0 |
+| IU | −37.4983 | η | ((H+E)(1−y)+πP₁)/(yI₀−I₁) |
+
+Require admission §1, sign as predicted and effect larger than both
+median nulls, strictly positive denominator and physical, finite
+estimate (0<λ,η<1; π>0) including after dropping each one block. IU
+also checks each identified IF leave-one-out price at its own median.
+Otherwise **keep the named prior**, no clipping, refitting, alternate
+pin or controls promoted. A missing/invalid receipt stops analysis.
+R53 additions: compare all controls and priors on the very same tests,
+report equal-pin intervals and leave-a-pin-out point gaps, no refits.
+One-pin-out is descriptive; thresholds remain those of §1.
