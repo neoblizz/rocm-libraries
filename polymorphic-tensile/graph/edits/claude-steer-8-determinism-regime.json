@@ -1,0 +1,614 @@
+{
+ "schema": "claude-steer-8/determinism-regime/1",
+ "status": "regime condition held prospectively on every frozen criterion (MI300X wave 2, 1,442 incumbents, kernel-disjoint from wave 1); the visibility constants are miscalibrated at both tails, by output type",
+ "edit_ops": [
+  "set_input(der:GlobalSplitU->SU_eff, GSU := calculateAutoGSU(K, DepthU, tiles0*tiles1*batch, cu_count) when GSU == -1, MultipleBufferSingleKernel capacity 409600*16; per-split loops q and q+1 when K-loops % GSU != 0) -- reference tools/steer8/regime.py:auto_gsu,su_eff; tools/graph_core.py:effective_su and regime() currently treat GSU -1 as 1",
+  "annotate(breaks:row, breaks:col, meaning='at risk' = K_START_SPREAD >= 2 along the StaggerUMapping driver; whether the break is observed is VISIBLE_DIFFERENCE)",
+  "add_node(VISIBLE_DIFFERENCE, kind=mechanism, expr='P(break) = 1 - exp(-(K_START_SPREAD - 1) * L_other * p_vis); p_vis = min(1, c_vis * 2^(p_out - 24) * sqrt((Ksize / k_inst) / 12)); f32 output: p_vis >= 0.5; L_other = N for rows, M for columns')",
+  "add_node(OUTPUT_PRECISION, kind=regime, expr='p_out: 10 (f16), 7 (bf16), 23 (f32)')",
+  "add_edge(der:K_START_SPREAD->VISIBLE_DIFFERENCE)",
+  "add_edge(der:OUTPUT_PRECISION->VISIBLE_DIFFERENCE)",
+  "add_edge(der:Ksize->VISIBLE_DIFFERENCE)",
+  "add_edge(der:MatrixInstruction->VISIBLE_DIFFERENCE, k_inst = MatrixInstruction[2])",
+  "add_edge(observed:VISIBLE_DIFFERENCE->ROW_UNIFORM)",
+  "add_edge(observed:VISIBLE_DIFFERENCE->COL_UNIFORM)"
+ ],
+ "nodes": [
+  "StaggerU",
+  "StaggerUMapping",
+  "strideShift",
+  "DepthU",
+  "PrefetchGlobalRead",
+  "GlobalSplitU",
+  "SU_eff",
+  "tiles0",
+  "tiles1",
+  "K_START_SPREAD",
+  "Ksize",
+  "MatrixInstruction",
+  "OUTPUT_PRECISION",
+  "VISIBLE_DIFFERENCE",
+  "USO",
+  "ROW_UNIFORM",
+  "COL_UNIFORM"
+ ],
+ "edges": [
+  "der:GlobalSplitU->SU_eff",
+  "der:StaggerU->SU_eff",
+  "der:strideShift->SU_eff",
+  "der:DepthU->SU_eff",
+  "der:SU_eff->K_START_SPREAD",
+  "der:StaggerUMapping->K_START_SPREAD",
+  "der:tiles0->K_START_SPREAD",
+  "der:tiles1->K_START_SPREAD",
+  "breaks:row",
+  "breaks:col",
+  "clamp:USO1->StaggerU",
+  "der:K_START_SPREAD->VISIBLE_DIFFERENCE (new)",
+  "der:OUTPUT_PRECISION->VISIBLE_DIFFERENCE (new)",
+  "der:Ksize->VISIBLE_DIFFERENCE (new)",
+  "der:MatrixInstruction->VISIBLE_DIFFERENCE (new)",
+  "observed:VISIBLE_DIFFERENCE->ROW_UNIFORM (new)",
+  "observed:VISIBLE_DIFFERENCE->COL_UNIFORM (new)"
+ ],
+ "regime": {
+  "arch": "gfx942 (8x MI300X pool, SKU M3000100, 750 W cap)",
+  "cu_count": 304,
+  "rocm": "7.2.0",
+  "libraries": "GridBased HHS (wave-1 build) and BBS/HSS/BSS rebuilt with the phase-6 gfx942 generator; NN/NT/TN/TT",
+  "incumbent": "the solution hipBLASLt selects (heuristic top-1) for a GridBased ExactLogic key; frozen expected index+UID = the matching-table entry; a different discovered incumbent is reported, not scored",
+  "batch": 1,
+  "excluded": "76 Stream-K tile-strategy kernels (not modelled); every wave-1 and detaxis UID",
+  "data": {
+   "checks": "row, column",
+   "init": "norm_dist (fresh seed per process, as wave 1)",
+   "uso": "off and on"
+  },
+  "checks": "hipblaslt-bench uniform_check row and column, USO off and USO1"
+ },
+ "predicted_delta": {
+  "frozen_commit": "5ec8ac6967c0da3130f3294314d2ec9c1f20afd3",
+  "frozen_at": "2026-12-17T10:28:36-0800",
+  "freeze": {
+   "path": "orchestration/libsample/wave2/freeze.json",
+   "sha256": "c2861dc15d71bbd2f515848c3d31c9dc25b1c7f503e28513a687a191b3eac5fb"
+  },
+  "per_row": {
+   "path": "orchestration/libsample/wave2/sample.json",
+   "sha256": "97112501ba1f6258202e9b8a50622bca71f2d137e53a7c242e3b998288590be9",
+   "rows": 1445
+  },
+  "rule": {
+   "c_vis": {
+    "bf16": 3.98,
+    "f16": 1.41,
+    "f32": 1.0
+   },
+   "classes": "both (starts==1), break (P>=0.95), hold (P<=0.05, predicts both pass), indeterminate",
+   "code": "tools/steer8/regime.py",
+   "cus": 304,
+   "p_hi": 0.95,
+   "p_lo": 0.05,
+   "structural": "starts = min(SU_eff, tiles along the driver axis) with SU_eff the device clamp of StaggerU against per-split loops (GSU -1 via calculateAutoGSU, 304 CUs); starts==1 -> rows+cols preserved; starts>=2 -> non-driver axis preserved, driver axis at risk; mapping 4 and mapping 2 at batch 1 -> one start",
+   "visibility": "P(break of the at-risk axis) = 1-exp(-c_vis*2^(p_out-24)*sqrt(T/12)*(starts-1)*L_other), T=K/k_inst, p_out 10 (f16), 7 (bf16); f32 out: p_vis>=0.5 per element"
+  },
+  "endpoints": {
+   "E1": "every predicted preserved axis passes (USO off); criterion: 100% in every stratum",
+   "E2": "observed set == structural set; criterion: 100% on starts==1; reported on starts>=2",
+   "E3": "determinate classes: observed == predicted exact set; criterion >= 95% per out-type; indeterminate: log loss < 0.693 (coin) and calibration table",
+   "E4": "USO1 both axes pass; criterion 100%",
+   "f32": "f32-out starts>=2 rows break the driver axis in >= 95%"
+  },
+  "per_class": {
+   "both": 600,
+   "break": 483,
+   "hold": 128,
+   "indeterminate": 234
+  },
+  "amendment_A1": {
+   "commit": "774d43dae49ee7f0dc205352dbe1d371b212daa3",
+   "path": "orchestration/libsample/wave2/amendment-A1-split8-overlap.json",
+   "sha256": "f0457ce4ccccf0a6f0aa38cb6b856f72fd11d08a5665439c1a861e01b91174af",
+   "decision": "primary scoring on all rows; sensitivity without the 25 rows that share a UID with the split8 frame 78df517cb6a"
+  },
+  "cross_arch": {
+   "n_rows": 392,
+   "prediction": "f32-destination rows with starts>=2 break the driver axis in >= 95% of gated rows",
+   "predictions_sha256": "485e178393d10f3b68c83b602c843e677b7a724f24adc1729bfcd3d6a3147698",
+   "target": "codex-gfx1201-axis predictions at 6c9f4bd0b13"
+  }
+ },
+ "measured_delta": {
+  "raw": {
+   "commit": "7f5a3304f926f733716f774b8695081cf0bf5957",
+   "path": "orchestration/ledger/libsample_mi300x_wave2.jsonl",
+   "sha256": "6bdeed3a57d5e9ce764ea0aba929411779ad0dbb597c8d27ab87911995355f14",
+   "rows": 1445
+  },
+  "score": {
+   "path": "orchestration/libsample/wave2/score.json",
+   "sha256": "7460f12c744784562000256dffa28040441a8e4f426b9220116bce7a39cf1f1a",
+   "tools": [
+    "tools/steer8/wave2_score.py (frozen)",
+    "tools/steer8/wave2_validate.py (added after the raw publish)",
+    "tools/steer8/wave2_report.py"
+   ]
+  },
+  "status": {
+   "incumbent_mismatch": 3,
+   "ok": 1442
+  },
+  "validation": {
+   "ok": true,
+   "n_sample": 1445,
+   "n_records": 1445,
+   "vacuous": {
+    "rows_with_unit_axis": 56,
+    "vacuous_skips": 112
+   },
+   "preserved_axes": {
+    "empirical_n": 1983,
+    "empirical_pass": 1983,
+    "vacuous_n": 56,
+    "vacuous_pass": 56
+   }
+  },
+  "all": {
+   "ALL": {
+    "n": 1442,
+    "E1": 1442,
+    "E2": 1202,
+    "E2_single": [
+     597,
+     597
+    ],
+    "E2_multi": [
+     605,
+     845
+    ],
+    "E3_det": [
+     1185,
+     1208
+    ],
+    "E4": 1442
+   },
+   "out:f16": {
+    "n": 372,
+    "E1": 372,
+    "E2": 288,
+    "E2_single": [
+     119,
+     119
+    ],
+    "E2_multi": [
+     169,
+     253
+    ],
+    "E3_det": [
+     262,
+     272
+    ],
+    "E4": 372
+   },
+   "out:bf16": {
+    "n": 399,
+    "E1": 399,
+    "E2": 246,
+    "E2_single": [
+     120,
+     120
+    ],
+    "E2_multi": [
+     126,
+     279
+    ],
+    "E3_det": [
+     273,
+     285
+    ],
+    "E4": 399
+   },
+   "out:f32": {
+    "n": 671,
+    "E1": 671,
+    "E2": 668,
+    "E2_single": [
+     358,
+     358
+    ],
+    "E2_multi": [
+     310,
+     313
+    ],
+    "E3_det": [
+     650,
+     651
+    ],
+    "E4": 671
+   },
+   "class:both": {
+    "n": 597,
+    "E1": 597,
+    "E2": 597,
+    "E2_single": [
+     597,
+     597
+    ],
+    "E2_multi": [
+     0,
+     0
+    ],
+    "E3_det": [
+     597,
+     597
+    ],
+    "E4": 597
+   },
+   "class:break": {
+    "n": 483,
+    "E1": 483,
+    "E2": 469,
+    "E2_single": [
+     0,
+     0
+    ],
+    "E2_multi": [
+     469,
+     483
+    ],
+    "E3_det": [
+     469,
+     483
+    ],
+    "E4": 483
+   },
+   "class:hold": {
+    "n": 128,
+    "E1": 128,
+    "E2": 9,
+    "E2_single": [
+     0,
+     0
+    ],
+    "E2_multi": [
+     9,
+     128
+    ],
+    "E3_det": [
+     119,
+     128
+    ],
+    "E4": 128
+   },
+   "class:indeterminate": {
+    "n": 234,
+    "E1": 234,
+    "E2": 127,
+    "E2_single": [
+     0,
+     0
+    ],
+    "E2_multi": [
+     127,
+     234
+    ],
+    "E3_det": [
+     0,
+     0
+    ],
+    "E4": 234
+   },
+   "indeterminate": {
+    "ALL": {
+     "brier": 0.2039,
+     "logloss": 0.6044,
+     "n": 234
+    },
+    "out:bf16": {
+     "brier": 0.2062,
+     "logloss": 0.6107,
+     "n": 114
+    },
+    "out:f16": {
+     "brier": 0.2136,
+     "logloss": 0.6295,
+     "n": 100
+    },
+    "out:f32": {
+     "brier": 0.1424,
+     "logloss": 0.4434,
+     "n": 20
+    }
+   }
+  },
+  "a1_excluded": {
+   "ALL": {
+    "n": 1417,
+    "E1": 1417,
+    "E2": 1189,
+    "E2_single": [
+     592,
+     592
+    ],
+    "E2_multi": [
+     597,
+     825
+    ],
+    "E3_det": [
+     1173,
+     1196
+    ],
+    "E4": 1417
+   },
+   "out:f16": {
+    "n": 363,
+    "E1": 363,
+    "E2": 280,
+    "E2_single": [
+     118,
+     118
+    ],
+    "E2_multi": [
+     162,
+     245
+    ],
+    "E3_det": [
+     256,
+     266
+    ],
+    "E4": 363
+   },
+   "out:bf16": {
+    "n": 383,
+    "E1": 383,
+    "E2": 241,
+    "E2_single": [
+     116,
+     116
+    ],
+    "E2_multi": [
+     125,
+     267
+    ],
+    "E3_det": [
+     267,
+     279
+    ],
+    "E4": 383
+   },
+   "out:f32": {
+    "n": 671,
+    "E1": 671,
+    "E2": 668,
+    "E2_single": [
+     358,
+     358
+    ],
+    "E2_multi": [
+     310,
+     313
+    ],
+    "E3_det": [
+     650,
+     651
+    ],
+    "E4": 671
+   },
+   "class:both": {
+    "n": 592,
+    "E1": 592,
+    "E2": 592,
+    "E2_single": [
+     592,
+     592
+    ],
+    "E2_multi": [
+     0,
+     0
+    ],
+    "E3_det": [
+     592,
+     592
+    ],
+    "E4": 592
+   },
+   "class:break": {
+    "n": 477,
+    "E1": 477,
+    "E2": 463,
+    "E2_single": [
+     0,
+     0
+    ],
+    "E2_multi": [
+     463,
+     477
+    ],
+    "E3_det": [
+     463,
+     477
+    ],
+    "E4": 477
+   },
+   "class:hold": {
+    "n": 127,
+    "E1": 127,
+    "E2": 9,
+    "E2_single": [
+     0,
+     0
+    ],
+    "E2_multi": [
+     9,
+     127
+    ],
+    "E3_det": [
+     118,
+     127
+    ],
+    "E4": 127
+   },
+   "class:indeterminate": {
+    "n": 221,
+    "E1": 221,
+    "E2": 125,
+    "E2_single": [
+     0,
+     0
+    ],
+    "E2_multi": [
+     125,
+     221
+    ],
+    "E3_det": [
+     0,
+     0
+    ],
+    "E4": 221
+   },
+   "indeterminate": {
+    "ALL": {
+     "brier": 0.2071,
+     "logloss": 0.6138,
+     "n": 221
+    },
+    "out:bf16": {
+     "brier": 0.2153,
+     "logloss": 0.635,
+     "n": 104
+    },
+    "out:f16": {
+     "brier": 0.2117,
+     "logloss": 0.6261,
+     "n": 97
+    },
+    "out:f32": {
+     "brier": 0.1424,
+     "logloss": 0.4434,
+     "n": 20
+    }
+   }
+  },
+  "f32_multi_start_driver_breaks": [
+   310,
+   313
+  ],
+  "verdicts": {
+   "E1": "pass (1442/1442; 1983/1983 empirical axis checks)",
+   "E2_one_start": "pass (597/597)",
+   "E3_f16": "pass (262/272)",
+   "E3_bf16": "pass (273/285)",
+   "E3_f32": "pass (650/651)",
+   "E3_indeterminate_logloss": "pass (0.604 < 0.693)",
+   "E4": "pass (1442/1442)",
+   "f32": "pass (310/313)",
+   "cross_arch": "pending (pt-codex-gfx1201-axis interim 193/193 f32 driver breaks, not final)"
+  },
+  "calibration_tails": {
+   "hold": {
+    "rows": 128,
+    "broke": 9,
+    "expected": 3.0,
+    "p_tail": 0.0032,
+    "f16": [
+     7,
+     1.7
+    ],
+    "bf16": [
+     2,
+     1.3
+    ]
+   },
+   "break": {
+    "rows": 483,
+    "held": 14,
+    "expected": 2.7,
+    "p_tail": 5.2e-07,
+    "bf16_half": [
+     10,
+     1.5
+    ],
+    "f16": [
+     3,
+     1.1
+    ],
+    "f32": [
+     1,
+     0.2
+    ]
+   },
+   "indeterminate": {
+    "rows": 234,
+    "broke": 127,
+    "expected": 121.7,
+    "f16": [
+     74,
+     60.0
+    ],
+    "bf16": [
+     35,
+     46.6
+    ],
+    "f32": [
+     18,
+     15.1
+    ]
+   }
+  },
+  "exposed_refit": {
+   "note": "post hoc maximum likelihood on wave-2 at-risk rows; exposed, not a test",
+   "c_vis_f16": [
+    1.75,
+    1.39,
+    2.19
+   ],
+   "c_vis_bf16": [
+    2.09,
+    1.67,
+    2.6
+   ],
+   "frozen": {
+    "bf16": 3.98,
+    "f16": 1.41,
+    "f32": 1.0
+   },
+   "reading": "intervals overlap: one constant near 1.9 with the 2^(p_out-24) factor fits wave 2; the wave-1 bf16 constant came from 3 Equality kernels"
+  },
+  "point_rules_exact": {
+   "n": 1442,
+   "wave1_rule": 900,
+   "structural": 1202,
+   "argmax": 1346
+  }
+ },
+ "evidence": {
+  "wave1_audit": {
+   "commit": "c791834ee5060047a0f421a9e7b6f29386bb407b",
+   "path": "notes/claude-steer-8.md#S0",
+   "tool": "tools/steer8/wave1.py"
+  },
+  "freeze": {
+   "commit": "5ec8ac6967c0da3130f3294314d2ec9c1f20afd3",
+   "path": "orchestration/libsample/wave2/freeze.json"
+  },
+  "raw": {
+   "commit": "7f5a3304f926f733716f774b8695081cf0bf5957",
+   "path": "orchestration/ledger/libsample_mi300x_wave2.jsonl"
+  },
+  "independent_replay": "codex-review-9 ORCHESTRATOR 2026-12-17T10:33:34 (all and A1-excluded numbers identical)",
+  "code": [
+   "projects/hipblaslt/tensilelite/tensilelite/KernelWriterAssembly.py:8487-8562",
+   "projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:1685-1689,1815-1890",
+   "projects/hipblaslt/tensilelite/include/Tensile/ContractionSolution.hpp:106,113",
+   "projects/hipblaslt/clients/common/include/testing_matmul.hpp:4549-4600"
+  ]
+ },
+ "limitation": [
+  "one architecture (gfx942) on one pool; the gfx1201 cross-arch claim is pending",
+  "GridBased incumbents only, batch 1, Stream-K excluded; mapping 3 not sampled",
+  "the visibility layer is probabilistic: an at-risk axis can hold on given inputs, so exact-set claims at 16-bit output are probabilities, not guarantees",
+  "the hold and break tails are miscalibrated (S2.4); the per-type constants are wrong in direction (f16 low, bf16 high)",
+  "25 rows share a UID with the split8 frame (amendment A1); results without them differ by at most one percentage point per endpoint"
+ ],
+ "consequence": "Protected-axis claims may use breaks:row/col with the auto GSU resolved (no protected break in 1,442 kernel-disjoint incumbents); USO1 protects both axes (1442/1442). Exact-set claims at 16-bit output must carry VISIBLE_DIFFERENCE probabilities; freeze one c_vis on waves 1+2 before any further test."
+}

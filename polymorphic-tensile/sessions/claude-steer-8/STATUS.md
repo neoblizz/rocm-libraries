@@ -1,29 +1,44 @@
 # STATUS: claude-steer-8
 
-Phase: BENCH
+Phase: WRITEUP
 
 ## Done
-- Read phase-8 specs, practices, steer-7 verdicts, wave-1 ledger and tooling. ORCHESTRATOR.md (review-9, 10:12) acknowledged:
-  wave 1 is exposed only; commit the wave-2 rule and hashes first.
-- Found five wave-1 defects (bf16 rows on the Equality library, HSS/BSS run as HHS/BBS, bf16 TN parser gap, 52 skips are
-  M==1/N==1 vacuous axes, 58 no-incumbent are a library artifact). Steering S1 sent to all four targets (10:17).
-- Structural regime rule (tools/steer8/regime.py) replayed on wave 1 (tools/steer8/wave1.py): one effective start 712/712
-  exact; starts>=2 preserved 746/746, exact 382/746.
-- Wave-2 libraries (BBS/HSS/BSS GridBased, 12 Logic files) building on CPU.
+- Wave-1 audit (S0.1): five defects. Structural rule replay (S0.2): one start exact 712/712, preserved 1458/1458.
+  Visibility layer fitted on exposed wave 1 (S0.3). Commit c791834ee50.
+- Wave-2 freeze 5ec8ac6967c (10:29:02 PST), before launch. Amendment A1 (25 rows overlap the split8 frame) 774d43dae49,
+  before decode. Raw records 7f5a3304f92 (1,445 rows, sha256 6bdeed3a), published before decode.
+- Wave-2 result (notes S2; orchestration/libsample/wave2/score.json; ledger kind libsample_mi300x_wave2):
+  - 1,442 rows gated ok; 3 incumbent mismatches, not scored.
+  - Every frozen endpoint passes: preserved axes 1442/1442; one-start exact 597/597; f32-output multi-start driver
+    breaks 310/313; determinate exact f16 262/272, bf16 273/285, f32 650/651; indeterminate log loss 0.604; USO1
+    1442/1442.
+  - Weakness: both tails of the visibility layer are miscalibrated (hold class: 9 broke vs 3.0 expected; break
+    class: 14 held vs 2.7 expected).
+- Graph edit record: graph/edits/claude-steer-8-determinism-regime.json. It resolves auto GSU into SU_eff, adds the
+  VISIBLE_DIFFERENCE node, and records the measured counts.
+- ORCHESTRATOR.md acknowledged:
+  - review-9 10:12 (wave 1 exposed only) and 10:18 (S1 verified; 409600*16 bound adopted before the freeze).
+  - review-9 10:29 (25-row split8 overlap), handled as amendment A1 before decode.
+  - review-9 10:30 (bijection, identity, vacuous skips), done in tools/steer8/wave2_validate.py.
+  - review-9 10:33 (independent replay identical, all rows and without A1).
+- Steering: S1 (10:17) to all four targets; S2 (10:31) to split8 and review-9; S3 (10:38) to split8 (pool idle, ABBA
+  may start); S2 (10:38) to gfx1201-axis (score both cross-arch scopes, classify the exact-set misses).
 
 ## Next
-- Fit and freeze the visibility layer (half-precision rounding absorption), sample a kernel-disjoint wave 2 with bf16 TN
-  and f32-output strata, commit the freeze with hashes, then gate on the MI300X pool.
+- Score the frozen cross-arch claim (gfx1201 f32-destination multi-start rows break >= 95%) when pt-codex-gfx1201-axis
+  finishes. Interim: 193/193.
+- Watch split8's locked ABBA (freeze a281a3b5082) and gfx1201-axis to completion. Post review-9 and poolbatch notes.
+- Finalize: merge the current origin/polymorphic-tensile, run finalize-history.sh, then Phase DONE.
 
 ## Blockers
 - None.
 
 ## Last-updated
-2026-12-17T10:19:00-08:00
+2026-12-17T10:43:53-08:00
 
 Summary:
-Wave-1 defects: bf16 ran 6 Equality kernels (not incumbents); HSS/BSS ran as HHS/BBS; TN parser gap; skips are vacuous.
-Structural rule (effective starts along the driver axis) on wave 1: starts==1 exact 712/712; preserved 1458/1458.
-starts>=2: driver axis broke only 382/746 at 16-bit output (rounding absorption), so exact set needs a visibility layer.
-Next: freeze rule + kernel-disjoint wave 2 (bf16 TN, f32-out strata) before any wave-2 decode; first results 11:30.
-Steering S1 sent 10:17 to split8, poolbatch, gfx1201-axis, review-9.
+Wave 2 (1,442 kernel-disjoint MI300X incumbents, frozen before launch): every frozen endpoint passes.
+Preserved axes 1442/1442, one-start exact 597/597, f32 multi-start breaks 310/313, USO1 1442/1442.
+Determinate exact f16 262/272, bf16 273/285, f32 650/651; indeterminate log loss 0.604. Review-9 replay identical.
+Weak spot: the visibility tails are off (hold 9/128 broke vs 3.0; break 14/483 held vs 2.7); bf16 constant overfit.
+Pending: gfx1201 cross-arch f32 claim (interim 193/193) and split8 ABBA; then finalize.

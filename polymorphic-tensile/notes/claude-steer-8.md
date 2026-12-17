@@ -122,3 +122,133 @@ The frozen wave-1 rule (name tokens only) scored 824 exact. The 270-row gain com
   GSU timing. Neither outcome informs the other's frozen prediction.
 * Decision, made before looking at any wave-2 record: primary scoring stays on all 1,445 rows; a sensitivity table
   without the 25 rows is reported beside it. split8 is told which 25 kernels received untimed bitwise gates.
+
+## 2026-12-17 10:45 PST - S2: wave-2 result (decoded only after the raw publish)
+
+### S2.1 Run and validation [M]
+
+* Pool: 8x MI300X, SKU M3000100, 750 W cap on all eight GPUs before and after the run
+  (`orchestration/libsample/wave2/meta_{before,after}.json`). ROCm 7.2.0, the same host build as wave 1 (digests in
+  `freeze.json:host`). Launch 18:28:40Z on the pool clock. The pool clock runs about 52 s behind the workstation, so
+  launch was about 10:29:32 PST, after the freeze commit at 10:29:02 PST. All eight workers exited 0.
+* Throughput, from the records' own chunk timestamps: 1,445 rows in 113.9 s on 8 GPUs, which is 45,657 rows/hour.
+  Wave 1 took about 4,956 rows/hour on the per-row worker. pt-codex-poolbatch measured 32,294 rows/hour on the same
+  batched path, with two repeats per row, so the two rates are of the same order. GPU idle fraction was not sampled.
+* The raw records were committed at `7f5a3304f92` (sha256 `6bdeed3a...`) before any decode.
+* Validation: `tools/steer8/wave2_validate.py`. Review-9 asked for it, so I added it after the raw publish. It changes
+  no frozen arithmetic.
+  * Result IDs map one-to-one onto the frozen sample: 1,445/1,445 (no duplicate, missing or extra IDs).
+  * Zero drift in any frozen field (UID, index, M, N, K, library, layout, types, prediction).
+  * `identity_ok` was re-derived from the discovered index and UID and agrees in 1,445/1,445 rows: 1,442 ok and 3
+    incumbent mismatches.
+  * Zero skips on an axis longer than one line. There are 112 vacuous skips on 56 unit-dimension rows, and every one
+    is on a predicted-preserved axis, so no at-risk outcome rests on a vacuous skip.
+* Review-9 independently replayed the same records, with and without the A1 rows (ORCHESTRATOR 10:33, [R]), and
+  matched every number below.
+* The 3 incumbent mismatches are not scored. They are w2-01080 (frozen index 1995, discovered 1974), w2-00747
+  (10202 vs 10174) and w2-00730 (9288 vs 9299). All three are class `both` with NN layout, and all four checks pass on
+  the discovered kernel.
+
+### S2.2 Frozen endpoints (`freeze.json:endpoints`) [M]
+
+| endpoint | criterion | all 1,442 rows | without the 25 A1 rows (1,417) | verdict |
+|---|---|---|---|---|
+| E1 predicted preserved axes pass (USO off) | 100% per stratum | 1442/1442 rows; 1,983/1,983 empirical axis checks + 56 vacuous | 1417/1417 | pass |
+| E2 structural exact set, one start | 100% | 597/597 | 592/592 | pass |
+| E2 structural exact set, two or more starts | reported | 605/845 | 597/825 | - |
+| E3 determinate classes exact, f16 output | >= 95% | 262/272 (96.3%) | 256/266 (96.2%) | pass |
+| E3 determinate classes exact, bf16 output | >= 95% | 273/285 (95.8%) | 267/279 (95.7%) | pass |
+| E3 determinate classes exact, f32 output | >= 95% | 650/651 (99.8%) | 650/651 | pass |
+| E3 indeterminate, log loss | < 0.693 | 0.604 (n 234, Brier 0.204) | 0.614 (n 221, Brier 0.207) | pass |
+| E4 USO1 both axes | 100% | 1442/1442 | 1417/1417 | pass |
+| f32 output, two or more starts: driver axis breaks | >= 95% | 310/313 (99.0%) | 310/313 | pass |
+
+By class: both 597/597, break 469/483 (97.1%), hold 119/128 (93.0%). Indeterminate log loss by output type: f16
+0.630, bf16 0.611, f32 0.443.
+
+Per cell (all rows; `orchestration/libsample/wave2/score.json` holds every stratum, the reliability bins and the A1
+set). The last column scores the exact-set accuracy of three point rules (see S2.3).
+
+| cell (input/output/layout) | rows | one start exact | multi-start: driver broke | determinate exact | indeterminate n, log loss | wave-1 rule / structural / argmax |
+|---|---:|---:|---:|---:|---:|---|
+| bf16/f32/NN | 45 | 45/45 | 0/0 | 45/45 | 0 | 45 / 45 / 45 |
+| bf16/f32/NT | 125 | 45/45 | 77/80 | 114/115 | 10, 0.568 | 77 / 122 / 120 |
+| bf16/f32/TN | 45 | 45/45 | 0/0 | 45/45 | 0 | 45 / 45 / 45 |
+| bf16/f32/TT | 115 | 45/45 | 70/70 | 115/115 | 0 | 70 / 115 / 115 |
+| bf16/half/NN | 34 | 30/30 | 1/4 | 32/32 | 2, 0.218 | 30 / 31 / 34 |
+| bf16/half/NT | 150 | 30/30 | 56/120 | 101/105 | 45, 0.677 | 56 / 86 / 132 |
+| bf16/half/TN | 65 | 30/30 | 14/35 | 43/43 | 22, 0.732 | 43 / 44 / 56 |
+| bf16/half/TT | 150 | 30/30 | 55/120 | 97/105 | 45, 0.502 | 55 / 85 / 129 |
+| f16/f32/NN | 56 | 43/43 | 13/13 | 56/56 | 0 | 56 / 56 / 56 |
+| f16/f32/NT | 125 | 45/45 | 80/80 | 115/115 | 10, 0.318 | 80 / 125 / 124 |
+| f16/f32/TN | 45 | 45/45 | 0/0 | 45/45 | 0 | 45 / 45 / 45 |
+| f16/f32/TT | 115 | 45/45 | 70/70 | 115/115 | 0 | 70 / 115 / 115 |
+| f16/half/NN | 42 | 29/29 | 8/13 | 32/32 | 10, 0.348 | 37 / 37 / 40 |
+| f16/half/NT | 150 | 30/30 | 79/120 | 100/105 | 45, 0.600 | 79 / 109 / 132 |
+| f16/half/TN | 30 | 30/30 | 0/0 | 30/30 | 0 | 30 / 30 / 30 |
+| f16/half/TT | 150 | 30/30 | 82/120 | 100/105 | 45, 0.722 | 82 / 112 / 128 |
+
+bf16 TN is covered: 65 rows at 16-bit output and 45 at f32 output, with 35 multi-start rows. Two cells have an
+indeterminate log loss above 0.693: bf16/half/TN (22 rows) and f16/half/TT (45 rows). The criterion was pooled, not per
+cell.
+
+### S2.3 Exact set under three point rules (secondary; not a frozen endpoint) [M]
+
+`tools/steer8/wave2_report.py:point_rules`, on the same 1,442 rows:
+
+* **Wave-1 rule** (solution StaggerU 0 means both axes; otherwise the mapping's non-driver axis only): 900 (62.4%).
+* **Structural** (the E2 rule): 1,202 (83.4%).
+* **Argmax**: the structural rule plus the frozen probability used as a point rule (p_break < 0.5 means both axes):
+  1,346 (93.3%). The 0.5 threshold was not written in `freeze.json`, so this number is secondary.
+
+On f32 output the structural rule alone is 668/671. At 16-bit output it is 534/771 (69.3%), and argmax raises that to
+681/771 (88.3%).
+
+### S2.4 Calibration at the tails, and the frozen constants [M; refits are exposed, H]
+
+The determinate classes passed their per-output-type criteria, but both tails are miscalibrated, in opposite
+directions for the two 16-bit types. Poisson-binomial tails use the frozen per-row p:
+
+| class | rows | observed | expected | P(at least as extreme) | by output |
+|---|---:|---:|---:|---:|---|
+| hold (p <= 0.05) | 128 | 9 broke | 3.0 | 0.003 | f16 7 vs 1.7; bf16 2 vs 1.3 |
+| break (p >= 0.95) | 483 | 14 held | 2.7 | 5e-7 | bf16 10 held of 99 (exp 1.5); f16 3 of 91; f32 1 of 293 |
+| indeterminate | 234 | 127 broke | 121.7 | 0.22 | f16 74 vs 60.0; bf16 35 vs 46.6; f32 18 vs 15.1 |
+
+* **f16 is more visible than frozen, and bf16 less.** I refit on wave 2 by maximum likelihood, at-risk rows only.
+  These refits are exposed and post hoc, not a test:
+  * f16: c_vis = 1.75, 95% profile interval [1.39, 2.19]; frozen value 1.41.
+  * bf16: c_vis = 2.09 [1.67, 2.60]; frozen value 3.98. The bf16 NLL falls from 119.8 to 102.0.
+* The two intervals overlap. One constant near 1.9, with the 2^(p_out - 24) factor (an 8x f16/bf16 visibility
+  ratio), therefore fits wave 2. The theory's single constant survives. The outlier was the wave-1 bf16 constant,
+  which was fit on 3 Equality kernels (S0.1 defect 1), as S0.3 warned.
+* [H] for any next wave: freeze one c_vis on wave 1 + wave 2 and test it on fresh kernels. This is not run here.
+* The 14 break-class rows that held (S2 decode, `score.json`) have E between 3.0 and 6.5, with P from 0.951 to 0.998.
+  Ten are bf16 at 16-bit output. One is f32: w2-00165, bf16 to f32 NT, M=2, N=48, K=4096, 3 starts, GSU 10. It
+  compares only 4 elements. The f32 rule treats each of them as visible (p_vis capped at 1), but two rotated fp32
+  sums of about 410 bf16 products per split can round identically. One held row in 313 cannot identify a better
+  f32 constant.
+* The 9 hold-class rows that broke all have E between 0.017 and 0.048, and all are TT or NT with columns at risk.
+
+### S2.5 What this says about the graph [V, M]
+
+* **The structural layer is the graph's existing predicate.** It is `graph/graph-v2.json` edges `breaks:row` and
+  `breaks:col` (`SU_eff>=2 and mapping in {0,3} and tiles>=2`) and the node `K_START_SPREAD = min(SU_eff,
+  tiles_along(mapping))`. It works only if GSU -1 is first resolved with `calculateAutoGSU`
+  (`ContractionSolution.cpp:1815-1890`, 304 CUs, MultipleBufferSingleKernel limit 409600*16). Two places in the code
+  pass GSU -1 straight through as 1:
+  * `tools/graph_core.py:effective_su` takes `gsu` as given.
+  * `tools/graph_core.py:regime` turns GSU -1 into 1, because `max(1, -1)` is 1.
+* **Effect of that input on wave 1.** 412 wave-1 rows resolve to more than one split. The wave-1 freeze rule used name
+  tokens instead of the graph predicate, and scored 824/1458 exact against 1,094/1458 with the graph predicate (S0.2).
+* **The wave-2 test of the predicate with the resolved GSU:**
+  * no protected axis broke on a kernel-disjoint sample of 1,442 incumbents;
+  * one-start rows were exact 597/597;
+  * USO1 held both axes 1442/1442, which is the `clamp:USO1->StaggerU` edge.
+* **The `breaks:*` edges mean "at risk", not "will break".** Whether a break shows depends on the output rounding. The
+  graph edit is `graph/edits/claude-steer-8-determinism-regime.json`:
+  * add a VISIBLE_DIFFERENCE mechanism node;
+  * make the GSU input to `der:GlobalSplitU->SU_eff` the resolved auto GSU;
+  * record the measured counts.
+* **Verdict.** The regime condition held prospectively on every frozen criterion. Its weak part is the visibility
+  constant: both tails are miscalibrated, by output type, in the direction shown in S2.4.
