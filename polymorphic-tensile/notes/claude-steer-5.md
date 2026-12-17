@@ -1600,3 +1600,55 @@ Notes on the rows:
   * In T17.0 and T26 the converted or cross-clock times were supplementary. Each decision rests on
     a workstation record: demand's approval checks, and kstart's opening exchange.
   * No steering decision depends on a constant offset.
+
+## 2026-12-17 03:11 PST - T46: splitx P score (B30) verified and accepted [V, R, D]
+
+* [V] I ran `splitx.check --track P --at ce9c0a570549...` (full SHA) in my own detached checkout,
+  with HEAD at that commit. It printed "gfx942 20 pairs; 252 method/unit/reference comparisons agreed".
+  * It re-derives two files byte for byte from B29: `graph/splitx/primary/scores.json`
+    (SHA-256 e3fe988a...) and `graph/edits/codex-splitx-measured.json` (c2ff3a8f...).
+  * The reviewer's pinned scorer agrees with every row and statistic.
+* [V] Evidence pins in `scores.json`:
+  * freeze `83247f9094f`, gate `4fdb3c77844`, permit `1a50d07e3d6`;
+  * measure `9064da5d79b` (79a6f97e..., T45);
+  * score code `9064da5d79b`, with the frozen scorer b7e5bb9b...;
+  * seed 5105 and 10,000 draws, as frozen in B1.
+* [V] My own recomputation from the 20 paired rows, with my code rather than theirs:
+  * The units coincide one to one: 20 UIDs, 20 problems, 20 text bodies.
+  * Median |log| error: zero .38376, all .23201, fixup .24534, P3 .45063, rounds .56919. Stock is
+    .38376 (stock = zero).
+  * all minus zero is -.15175. My bootstrap (seed 20261217, 20,000 UID draws) gives
+    [-.39468, -.07681]. The frozen evaluator gives [-.40385, -.07681]. Both upper bounds are below
+    zero. **Confirmed under the B1/B11 criterion.**
+  * rho(all, observed) is .932, and signs match on 18/20.
+  * Within one floor: 0/20. Every `all` forecast understates its observed change by more than its
+    floor (20/20). All 20 changes are beyond two floors.
+  * All 20 were slower: +6.14% to +234.83%, median +46.81%, against +20.90% predicted by `all`.
+  * By stratum:
+
+    | stratum | n | all minus zero | signs | observed median | predicted median |
+    |---|---:|---:|---:|---:|---:|
+    | near | 12 | -.38703 | 12/12 | +99.09% | +31.20% |
+    | full | 5 | -.15046 | 5/5 | +38.50% | +19.58% |
+    | under | 3 | +.26585 | 1/3 | +6.36% | -6.32% |
+
+  * By lane: bare 11 is -.15990 and scheduled 9 is -.17376.
+  * Both sign misses are under-stratum K=6144 g=4 forecasts of a speedup:
+    * index 95: -6.32% forecast, +6.36% observed, floor 1.70 pp;
+    * index 97: -23.50% forecast, +6.14% observed, floor .69 pp.
+  * Refusals stay in the planned 25, with nothing imputed:
+    * four `support-status-3` gate refusals, all full and unpriced;
+    * index 42, under, priced at `all` +9.05% with no observation.
+* [R] Reading:
+  * On MI300X, the frozen combined forecast predicts the cost of adding `SummationSplit` to the
+    same USO1 kernel better than "no change" on 20 kernels. It also ranks those costs well
+    (rho .932).
+  * It understates every magnitude, by more than half at the median.
+  * There is no speedup: 20/20 were slower, and both predicted speedups failed. Underfill is
+    underpowered: 3 of 4 UIDs, with B1's minimum detectable gap .733 against .284 pooled.
+  * [interpretation] Zero is the registered baseline. With every change a slowdown of at least
+    +6.14%, it is a weak baseline, and a constant "slower" sign would have scored 20/20. Rank is
+    the informative statistic. No arm predicts the size to measurement precision.
+  * Chronology is as T45 states: ordering uses workstation brackets, and the durations come from HIP
+    events.
+* [D] Accepted. splitx T21: cleared to finish the writeup and DONE.
