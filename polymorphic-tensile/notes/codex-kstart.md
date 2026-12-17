@@ -422,3 +422,41 @@ admitted gates. No final gates or freeze until the lane resolves. Only
 the equality of ext+kstart and ext is predetermined by K4. Coverage,
 observed distributions, resolution, tail rates, bitwise counts and
 losses versus zero all depend on the acquired support.
+
+### K6c. Scheduled transport ended before the first exchange [raw]
+
+**T11 supersedes K6b**, not a deadline decision. The waiting client did
+not survive session rollover (T11, steering `3d4113527cd:notes/claude-steer-5.md:T32`).
+Under the K5 stop-on-transport-error rule: no resubmission, reallocation,
+lane change or substitute. Nine scheduled **not acquired**, not failed
+gates. The reason is transport loss before the first exchange, **not**
+scheduler availability. T11a/R37 #33: use the following actual captures,
+not the times in steering's prose.
+
+`G/gate-raw.json:transport.proof` (SHA-256 of the proof alone
+`3398f7ca6c253f4943516f13cd3bf1cbfebf3e1f77ce6b386ba7e3e7249f5832`):
+`python3 -B -m kstart.transport HOST before` and `after`, with one
+`scancel JOB` between them. `T/transport.py:snapshot,scheduler` records
+the filtered process and directory listings and selected squeue/sacct
+fields. Local user, stage, submission command and partition are checked;
+the cancellation actor is omitted. December 17, 2026, UTC:
+
+* Workstation 09:09:47.314616–47.358125, no matching client or transport;
+  exactly the ten bare capture directories. Scheduled query bracket
+  09:09:47.358137–48.465773: request submitted 08:34:31 still PENDING,
+  zero nodes, no start and no receipt directory. The future squeue times
+  are projections, not launches.
+* Cancelled just that request 09:10:14.488279–14.863846, rc 0. Post-check
+  09:10:16.936972–18.120177: same local inventory, empty queue for this
+  request, sacct CANCELLED, start `None`, end 09:10:15 (scheduler clock),
+  zero elapsed, zero nodes and no receipt directory. No late or partial files.
+
+`T/gates.py:stopped,combine,replay` binds the proof to nine explicit
+identities and the original ten captures (canonical attempts SHA-256
+`e200071e9ceb9a8ab5de0294f5af3552a5e04e67f62e8c408e72596eb61d4344`,
+unchanged from K6a), rechecking every attempted gate against K5. Replay
+with `python3 -B -m kstart.gates GATE_RAW_SHA`. Combined `G/gate-raw.json`
+SHA-256 `83174f60da05546b9f43b0d8b84a4d65bc130813d5ac30445a0c2f2dda78c383`.
+Three `kstart.test_gates` tests pass, including tampering and partial
+evidence. Only a private CPU draft was prepared from the published K6a
+receipts while the job waited. No final freeze or panel timing yet.
