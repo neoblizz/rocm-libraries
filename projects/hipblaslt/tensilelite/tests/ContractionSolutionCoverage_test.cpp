@@ -1615,6 +1615,89 @@ TEST(SolutionHeuristics, FixedWgmAndStaggerOverrides)
     EXPECT_EQ(sh2, 0u);
 }
 
+TEST(SolutionHeuristics, ColumnBandUsesTwoStartsOnlyOnQualifiedLaunches)
+{
+    auto makeColumnProblem = [](size_t rows, size_t depth, size_t padding = 0) {
+        const auto leading = depth + padding;
+        auto       problem = ContractionProblemGemm::GEMM_Strides(true,
+                                                            false,
+                                                            DT::Half,
+                                                            DT::Half,
+                                                            DT::Half,
+                                                            DT::Half,
+                                                            rows,
+                                                            512,
+                                                            depth,
+                                                            1,
+                                                            leading,
+                                                            leading * rows,
+                                                            depth,
+                                                            depth * 512,
+                                                            rows,
+                                                            rows * 512,
+                                                            rows,
+                                                            rows * 512,
+                                                            0.0);
+        problem.setParams().setUniformSummationOrder(2);
+        return problem;
+    };
+
+    AMDGPU              device(AMDGPU::Processor::gfx1201, 32, "gfx1201");
+    ContractionSolution solution;
+    auto                reference = makeColumnProblem(28672, 8192);
+    configure(solution, reference);
+    solution.solutionUid                    = 366143595390346780ULL;
+    solution.sizeMapping.macroTile          = TensileLite::dim3(128, 256, 1);
+    solution.sizeMapping.workGroupMapping   = 8;
+    solution.sizeMapping.staggerUMapping    = 1;
+    solution.sizeMapping.staggerU           = 32;
+    solution.sizeMapping.staggerStrideShift = 2;
+    solution.internalArgsSupport.staggerU   = true;
+    solution.internalArgsSupport.version    = 3;
+
+    auto resolve = [&](auto const& problem) {
+        return solution.calculateAutoStaggerU(problem, &device, 0, 8);
+    };
+    using Stagger = std::tuple<size_t, size_t, size_t>;
+    Stagger const uncapped{0, 32, 2};
+    for(auto problem : {reference, makeColumnProblem(8192, 8192), makeColumnProblem(14336, 4096)})
+    {
+        auto const [mapping, stagger, shift] = resolve(problem);
+        EXPECT_EQ(std::make_tuple(mapping, stagger, shift), (Stagger{0, 2, 2}));
+        uint32_t word = 0, second = 0;
+        solution.calculateInternalArgs<false>(
+            word, second, &device, problem.getParams(), 8, 1, 0, 0, mapping, stagger, shift, 1, {});
+        EXPECT_EQ(word, 0x02020001u);
+        problem.setParams().setUniformSummationOrder(0);
+        EXPECT_EQ(resolve(problem), (Stagger{1, 32, 2}));
+        problem.setParams().setUniformSummationOrder(1);
+        EXPECT_EQ(resolve(problem), (Stagger{0, 0, 0}));
+    }
+
+    EXPECT_EQ(resolve(makeColumnProblem(4096, 4096)), uncapped);
+    EXPECT_EQ(resolve(makeColumnProblem(28672, 4096)), uncapped);
+    EXPECT_EQ(resolve(makeColumnProblem(28672, 8192, 16)), uncapped);
+    auto other = gpu();
+    EXPECT_EQ(solution.calculateAutoStaggerU(reference, &other, 0, 8), uncapped);
+    EXPECT_EQ(solution.calculateAutoStaggerU(reference, &device, 0, 1), uncapped);
+    auto grouped = reference;
+    grouped.setGroupedGemm(true);
+    EXPECT_EQ(solution.calculateGroupedAutoStaggerU({grouped, grouped}, &device, 8), uncapped);
+    auto split = reference;
+    split.setParams().setGSU(2);
+    EXPECT_EQ(resolve(split), uncapped);
+    auto biased = reference;
+    biased.setUseBias(1);
+    EXPECT_EQ(resolve(biased), uncapped);
+    ++solution.solutionUid;
+    EXPECT_EQ(resolve(reference), uncapped);
+    --solution.solutionUid;
+    device.fixedStaggerU = 16;
+    EXPECT_EQ(resolve(reference), (Stagger{0, 16, 2}));
+    reference.setParams().setUniformSummationOrder(1);
+    EXPECT_EQ(resolve(reference), (Stagger{0, 0, 0}));
+}
+
 // ---------------------------------------------------------------------------
 // Miscellaneous queries
 // ---------------------------------------------------------------------------
