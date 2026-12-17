@@ -75,6 +75,46 @@
       "receipt_sha256": "0b1367bf1b5cd5daa5d99c766543c82adbe2b3158aac71376fe87c90fa6debbb",
       "finite_exact_columns_of_30": 30,
       "full_receipts_matched": 30
+    },
+    "cap_gfx1201": {
+      "tip": "9640a3857e1",
+      "host_sha256": "1bd7fa8e8db322eb13666f0483dfa36e1a6c909e9ae452ed61e467a8add05bde",
+      "frontend_sha256": "cf4f4f441998360febc0328fcb94be327bdfa6e80b5843f63eaed3d3f3e539f5",
+      "column_probe_sha256": "9909d96ccef997a931399841e391f5971a21501a7d5dd7d99799d2f33adbb88c",
+      "build_qualified": "c24274b0944b998c0c17774fc15f7c8982f7527d4911928c41b7dc3c22b2628a",
+      "build_controls": "734759b9912f202bc405bd76a1754a61126ecf7a22fb8f95328b9da454bc315b",
+      "qualified": ["gate512", "bigq512", "biggate512"],
+      "control": ["q512", "kv8192", "gate128"],
+      "matched_normal_host_calls": 18,
+      "exact_duplicate_column_calls": 6,
+      "qualified_word0": "02020001"
+    },
+    "transpose_gfx1201": {
+      "tip": "f64e8be3839",
+      "host_sha256": "9e23faa06e9d693e8a78197cda606b29ebe172144f2ce6a8f50660b2d78038a6",
+      "parent_and_frontend": "e1g_gfx1201",
+      "client_sha256": "8aa384057220b2d74b00a32407357e4f5db90ca0c039e6b112a813e7a336d0e0",
+      "images": "8f16c949a07424abdb8c3d8c2f7c2db861400f5ce0baebed5ea271b8a5cdbeff",
+      "receipt_reference_sha256": "bb49769c5f158a0b7b1e4ecf6f62a0a82f4a00c37ca639f4fe610a66df8d76f4",
+      "matched_arms": 26,
+      "fills_per_arm": 3,
+      "repeats_per_fill": 3,
+      "patched_cells_exact_columns": 5,
+      "target_words": ["01200001", "08010001"],
+      "target_unchanged_controls": 4,
+      "target_bad_elements_A_P": [137472, 0]
+    },
+    "clients_gfx1201": {
+      "order": ["5ecc792883c", "9640a3857e1", "f64e8be3839"],
+      "focused_passed": [25, 23, 25],
+      "skipped_each": ["gfx942-only mixed custom GEMM", "no matching grouped solution"],
+      "discriminating_reset_cases_each": 12,
+      "descriptor_precedence_cases_each": 2,
+      "tuning_store_each": "42 pass, one missing locale; 43/43 with private de_DE.UTF-8",
+      "coverage_cap_transpose": "31/31 each; on respective parents 30 pass, only the added test fails",
+      "text_bytes_above_common": [416, 672, 1968],
+      "common_text_bytes": 4746568,
+      "cost_scope": "Local Release libtensilelite-host .text only. No new tensor packing, workspace or device code. E1g and transpose require a C++ rebuild."
     }
   },
   "evidence": [
@@ -82,6 +122,8 @@
     "data/codex_handoff9_cell38_gfx942.csv:2-17",
     "tools/handoff_cell38.py:solutions,packet,check,receipts",
     "data/codex_handoff_columns_gfx1201.csv:2-31",
+    "tools/handoff_probes.py:cap,transpose",
+    "notes/codex-handoff9.md:Workstation replays",
     "graph/edits/codex-handoff-qualification.json:measured_delta",
     "graph/edits/codex-detaxis-column.json:measured_delta",
     "data/codex_col_band_host_cap.json:2-25",

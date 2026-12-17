@@ -11,7 +11,7 @@ two reviews. No product ref was rewritten or moved.
 |---|---|---|---|---|
 | [pt/handoff-uso2-start-count](../handoff/uso2-start-count.md) | `5ecc792883c` | `5ecc792883c` | Both hosts built; 25 local client passes, 2 skips | gfx942 16/16 columns, 0/16 rows; gfx1201 30/30 exact columns |
 | [pt/handoff-col-band-cap](../handoff/col-band-cap.md) | `9640a3857e1` | `9640a3857e1` | 31/31 CPU; 23 local client passes, 2 skips; 8/8 offline | gfx1201 6/6 exact columns, 18/18 calls matched |
-| [pt/handoff-col-transpose](../handoff/col-transpose.md) | `f64e8be3839` | `f64e8be3839` | 31/31 CPU; 25 local client passes, 2 skips; 7/7 offline | gfx1201 replay running |
+| [pt/handoff-col-transpose](../handoff/col-transpose.md) | `f64e8be3839` | `f64e8be3839` | 31/31 CPU; 25 local client passes, 2 skips; 7/7 offline | gfx1201 5/5 patched cells exact columns; all 26 arms matched their own controls |
 | [pt/handoff-cell38-dtv-swizzle](../handoff/feature-enable-p3-cell38-dtv-swizzle.md) | `ee0657f88a4` | `ee0657f88a4` | Scoped gfx942 built; 53/53, 5 parent failures; four assembled bodies verified | 16/16 HPL, rows 16/16, columns 16/16; 96/96 within-arm relaunches |
 
 **Verified structure.** From `polymorphic-tensile/`, `python3 -B tools/handoff_series.py
@@ -138,3 +138,90 @@ calls, two preflights stopped without launching: 20:32:44–47 (utilization)
 and 20:33:48–50 (source/binary hash list in reverse order). Verified the
 ordered build manifest before proceeding. Successful windows, SKU, clocks,
 cap and hashes: `graph/edits/codex-handoff9-refresh.json:measured_delta`.
+
+## Workstation replays
+
+**Build and costs.** Clean per-tip Release exports, ROCm 7.2, local gfx1201.
+Follow [host checks](handoff-verification.md#host-checks), including the
+common prefix `3d1da8200b1`. Device generation was off for these host-only
+patches. `size -A` on `libtensilelite-host.so.1.0` reproduced 4,746,568 B
+of `.text` on common, 4,746,984 on E1g, 4,747,240 on cap and 4,748,536 on
+transpose. `nm -D --defined-only -C` found only the five-argument
+`calculateAutoStaggerU` on E1g and transpose vs four on common and cap.
+Rebuild affected C++ callers. No new GPU packing, workspace or launch.
+Swapping only the CPU test host back to the parent failed just
+`SolutionHeuristics.ColumnBandUsesTwoStartsOnlyOnQualifiedLaunches` and
+`MainKernelArguments.ShortColumnStaggerIsLocalToOneLaunch`, respectively
+(`projects/hipblaslt/tensilelite/tests/ContractionSolutionCoverage_test.cpp`).
+
+**Client checks.** Built `hipblaslt-test` and `hipblaslt-test-tuning-store`
+on each host. With the original full gfx1201 device library, use the
+[client recipe](handoff-verification.md#e1g-client-and-column-replay) with
+the following filter:
+
+```text
+*ClientUniformSummationOrder*:*UsoColumnOnly*:*UsoGrouped*:GroupedMatmul.smoke_Uso*:RowUniformityStreamKRejection_pre_checkin.UsoTurnsStaggerOffForEveryMapping
+```
+
+All three builds discriminated both descriptor-over-handle cases and all
+12 reset cases. Local skips: gfx942 only (`clients/tests/src/matmul_gtest.cpp:1333`)
+and no grouped solution for the cache-rebuild test
+(`clients/tests/src/grouped_matmul_gtest.cpp:2528`). The grouped restore
+test checks state, not grouped D bytes. Tuning store initially passed 42
+and skipped `NumericLocaleDoesNotChangeReadTiming` on each; rerunning
+with a private comma-decimal locale passed **43/43 each** (`localedef
+--no-archive -i de_DE -f UTF-8 "$dir/de_DE.UTF-8"`, `LOCPATH="$dir"`).
+Known `SharedSignalPool` two-signal teardown warnings remain on the clients
+and E1g column probe. This is neither a full CI run nor a leak clearance.
+
+**Column gates.** On WSL `rocm-smi --showuse` could not report utilization.
+Used `tools/codex_remap/locked.sh` (workload and `/dev/dxg` checks inside
+`orchestration/gpu-lock.sh`, 180 s timeout); deferred on busy checks.
+Builds and CPU comparisons were outside the lock. No timing chunks.
+
+* E1g: the ten original inputs × three launches, `--audit-columns`,
+  `TENSILE_DB=0x8040`. `tools/handoff_columns.py --logs ... --export`
+  reproduced [all 30 receipts](../data/codex_handoff_columns_gfx1201.csv)
+  byte for byte, including the actual 10475 control, finite outputs,
+  grid, words, UID and full-D digest. The equality check itself compares
+  bytes, not digests.
+* Band: on `gate512 bigq512 biggate512` the host emitted `02020001`;
+  `q512 kv8192 gate128` stayed at their original controls. Six column
+  checks passed. All 18 calls (A general, C general and C columns on each)
+  matched `tools/col_ring/hostcheck.py:check` against the original packets
+  and validation hashes. Only the six C-column calls test replicated columns.
+* Short phases: `bb512 fb512 ff512 kv2048 kv8192`, 26 arms × three fills ×
+  three repeats. `tools/col_transpose/checks.py:check_gate` reproduced the
+  original packets and outputs ([reference rows 2–27](../data/codex_col_transpose_gates.csv)).
+  On `kv8192`, A had 137,472 differing elements; P had zero and changed
+  both words to `01200001/08010001`. Four controls kept the E1g packet.
+  P is not bitwise E1g on the target. Historical parity still failed.
+
+**Reproduce cap and transpose.** Use separate private `ROOT`s. Each export
+has `commit` containing its full git ID beside its host `build/`. Link
+`ROOT/build/handoff` to the patch build and `ROOT/build/release` to cap
+for band checks or E1g for transpose. Link `ROOT/build/{base,square}`
+to the checked scoped archives from `tools/col_transpose/build.sh`; also
+link `ROOT/build/ring` from `tools/col_ring/build.sh` for band checks.
+Copy the corresponding `square/manifest.json` under `ROOT` and, for cap,
+the ring `manifest.json` at `ROOT`. Build the existing probes using
+`tools/col_ring/build.sh client` and `hostcheck.py:build_column_probe`
+with `COL_BUILD_ROOT=ROOT/build`, `COL_DATA_ROOT=ROOT`, or the `client`
+commands from `tools/col_transpose/build.sh` with those same private paths.
+For each listed cell use:
+
+```sh
+tools/codex_remap/locked.sh tools/handoff_probes.py "$ROOT" "$panel" "$cell" --acquire
+python3 -B tools/handoff_probes.py "$ROOT" "$panel" "$cell"
+```
+
+`panel` is `cap`, `control` or `transpose`. The adapter checks export pins
+and reuses the original checkers without replacing their archived build
+digests. The old cap environment did **not** reproduce the historical
+whole-build fingerprint; the device manifests matched. These are new
+host and probe fingerprints, not a replay of the old binaries. Both
+patches used the same base bundle set; the transpose image digest matches
+`data/codex_col_transpose_build.json:images`. `tools/col_transpose/run.py:fingerprint`
+labels the historical baseline `2722efdab34`; the actual parent loaded here
+was `5ecc792883c` (same host sources). New binary digests are recorded in
+`graph/edits/codex-handoff9-refresh.json:measured_delta`.
