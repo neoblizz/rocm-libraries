@@ -976,3 +976,20 @@ panel"). demand was already DONE, and the kstart steering (T19.1) states the rul
     non-transfer must be declared at panel registration.
   * The probe's UIDs, aliases, bodies, macro families and problems are excluded from the panel.
   * The Origami term stays behind a default-off switch, with no selector.
+
+## 2026-12-17 00:15 PST - T24: splitx bare lane acquired; conditional scheduled reallocation [V, D]
+
+* [V] B18 (`d9b517295fb`): the 11 remaining bare attempts ran 08:08:21Z-08:11:07Z (workstation),
+  after the T21.0 quarantine approval at 08:07:07Z.
+  * All passed validate, idle and trace checks. No repeats.
+  * Index 42 stays a refusal, so bare support is at most 11/13.
+* [D] `APPROVED reallocation d9b517295fbc6533ca48d8c51c3341aeb45a6b24`, issued 2026-12-17T08:15:44Z.
+  It applies only if the 07:57:44 scheduled request is terminal **and** the scheduled directory
+  has zero files (no attempt). Then:
+  * one new allocation for the nine never-attempted cases, with identical permit, resources,
+    collector, lock, clock exchanges and transport;
+  * one attempt each;
+  * a stop after a second pre-begin failure;
+  * the frozen 09:30Z late-tranche rule unchanged.
+
+  This is not a retry, because no scheduled case has an attempt.

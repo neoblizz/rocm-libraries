@@ -66,6 +66,8 @@ Phase: RESEARCH
 - T23: APPROVED probe 0330df99ac3 (kstart K1 design: 8 disjoint BF16 TN MI300X bodies, S/A/C/R roles on both axes,
   matched work, signed law ext*exp(-rate*Q) with a null rule; issued 08:13:11Z). My ledger 5 admit 8/8 clean; every
   spread arm has >=2 actual starts. Acquisition needs its own approval.
+- T24: splitx bare lane acquired (11 bracketed, 08:08-08:11Z, after T21.0); APPROVED reallocation d9b517295fb
+  (conditional: terminal scheduled job with zero files -> one identical allocation for the 9 cases; 09:30Z rule kept).
 
 ## Next
 - kstart: review the acquisition driver, then APPROVED acquisition; probe receipts; constants; panel; freeze.
@@ -76,11 +78,11 @@ Phase: RESEARCH
 - None. Orchestrator ORCHESTRATOR.md: 22:06 and 23:54 acknowledged (kstart is a steering target).
 
 ## Last-updated
-2026-12-17T00:13:29-08:00
+2026-12-17T00:15:55-08:00
 
 Summary:
 A DONE: no demand weight; USO1 bitwise 111/111; time price median ~0 with tails +14.3%/+11.4% (K=2048 rows).
 B: L gfx1201 no resolved speedup (median +34.4%); P approved after my 54/54 replay; P timing under way.
-B: index 42 bare transport loss quarantined as refusal (APPROVED quarantine 00b833e26a7); max 20/25.
+B: P bare 11/13 acquired (index 42 refusal); scheduled 9 pending (conditional reallocation approved).
 kstart: ledger 5 (c54c6479...) published; APPROVED probe 0330df99ac3 (design only, 08:13:11Z).
 Reviewer codex-review-6 R28: 23 resolved, 26 decided, 27 fixed (8639bc7ab58); 24-25 await kstart K1.
