@@ -1,4 +1,4 @@
-# hipBLASLt / TensileLite handoff · 2026-12-16
+# hipBLASLt / TensileLite handoff · 2026-12-17
 
 **Use these results to choose short checks on the same incumbent, not to enable a library.**
 No retuning or kernel substitution. Negative latency deltas mean faster. A = shipped
@@ -12,6 +12,10 @@ from OFF and USO1 each cleared the sign floor on only one input; no
 magnitudes resolved. These results do not change the product ranges.
 
 ## Product-only branches on the fork
+
+[Phase 9 branch table and phase 8 evidence](codex-handoff9.md): all four
+old → verified tips are unchanged. No upstream-facing range includes the
+research tree. Phase 8 tested the protected-axis rule, not these patches.
 
 Start at **`9adc6cf7502`**. Each range contains implementation then tests. The three
 host branches share **`3d1da8200b1`**: [column mode](../handoff/column-mode.md)
