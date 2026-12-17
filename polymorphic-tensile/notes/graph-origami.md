@@ -300,3 +300,58 @@ checks both endpoint key sets for every attempt, including refusals.
   split is a first-class edit cost even when the edited grid is right.
   Five of the 26 E movers pass the grid check (`stock.json:rows`, also
   independently replayed at `pt/codex-review-5:notes/codex-review-5.md:R86`).
+
+## 6. S1 steering amendment: stock support, not coverage by ties [R, P]
+
+After the stock score was public, S1 (`pt/graph-reuse:notes/claude-steer.md:S1.2`)
+requires that the Stream-K grid match, not just that the input was assigned.
+Keep the §4 historical tables unchanged as **retrospective projection and
+fallback diagnostics only**, not evidence for stock vs zero. Use
+`tools/origami_eval.py support` (`tools/graph_origami/support.py:classify`,
+`graph/origami/stock-support.json:cases,cohorts.E`). Of 305 E:
+
+* **129 unsupported** = 101 missing/refused + 28 SK/queue mismatches or
+  unverified launches (including seven numeric ties). **171 projected
+  ties** = 158 local plus 13 SK. Do not convert either into signed forecasts.
+* **Five** grid-compatible movers, four problems. Stock error .07267 vs
+  zero .42905 and P3 .52201; ρ .975, 4/5 signs, gap CI [−.91850,+.02579].
+  Retrospective conditional slice, tiny, selected on movement, still **no**
+  strict flag-free launch. Neither the apparent win on five nor the §4
+  apparent loss on 204 establishes predictive skill. STRUCT and M4: ties only.
+
+### Switch and panel registration before extension prices [P]
+
+Use a **separate build/process** of the native opt-in branch, pinned by
+commit and both tree IDs. For stock replay the compatibility adapter reads
+historical recipe bytes by revision and checks **every** regenerated forecast
+byte (not just input hashes); `freeze.py:receipt` still requires current
+working bytes at creation. No silent change to stock forecasts or scores.
+Do not price the prototype `a7d64584811`: R87 found a stride/sector issue
+and R88 identified DP GSU split-Y vs K-fast. Start from the corrected
+`55644bc0ac3` or its reviewed successor. Use `backend.py:resolved_stagger`
+including valid observed overrides, after forced closure (S1.4).
+
+* Freeze **stock, reuse, camping, traffic (reuse+camping), fixup, stealing,
+  all** on each supported pair; include the off-switch equality control.
+  No chooser, not even to complete a missing field. The primary traffic
+  contrast is **both** mechanisms vs zero; the singles are ablations, not
+  candidates to select. Use 8 MiB on gfx1201, no outcome-informed L2 size,
+  no nonzero phase price without independent probe admission. Preserve all
+  forecasts even if a later revision is needed. Keep matched-support ties
+  for comparison; show the supported mover slice separately and no claim
+  from abstention. No local E split claim; use STRUCT. Leave KRing scalar
+  work unpriced. Report static and queue separately; no verified exact
+  launch claim from an estimated schedule. Use the repeat-buffer convention
+  on the workstation and no warm replay for the rotating CDNA records
+  (`notes/codex-struct.md:72`, `notes/uso-fp8-r2.md:46`,
+  `notes/feature-enable.md:812`, `notes/codex-ws.md:224`).
+* Fresh **F** on the local workstation: dense batch-one gfx1201 Equality
+  rows, no dispatch search. Use the library's own exact pick identified by
+  UID and require the OFF heuristic to agree. One edit, `add_node(USO,mode=1)`
+  vs the unmodified descriptor. Block by structurally active or inactive
+  K-start change, exclude known problems, macro keys and UIDs. Publish the
+  exact finite frame, minimum detectable gap and gates in advance; no
+  adding cells after timing. Freeze all arms including unanchored P3, zero,
+  model and mapping digests **before any F launch**, not merely before the
+  score. Rank a fixed proposal menu only after the weights are frozen. No
+  discovery, re-tuning or release enablement claim.

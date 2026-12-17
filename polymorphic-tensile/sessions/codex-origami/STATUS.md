@@ -7,12 +7,13 @@ Done: Registered the protocol in notes/graph-origami.md §1. Built stock Origami
   Stock freeze (model 05f09ec9d01) replays byte-for-byte. SHA256 8890da127bf88916b287c74be14e7ff917a0bc881ed1b8a4d44401b3432abf2f. No outcomes joined.
   Pushed freeze 11dcdbbaeb1 before outcome join. Verified negative stock baseline in notes/graph-origami.md §4. CPU replay exact, 29 tests pass.
   Stock field inventory in graph/origami/mapping.json (§5), exhaustive across both graph layers; 31 tests passed. Reviewer R86 independently reproduced the stock freeze.
-Next: Integrate optional native switches, graph costs and separate extension freezes. R74/R81/R83 acknowledged.
+  Acknowledged R86/87/88 and S1/S1.4: amended support (§6); no selector, use post-clamp SU and corrected split-Y/stride native revision. Stock replays identically with separate build support.
+Next: Blind F (local Equality, both activation strata); freeze all arms incl. P3 and zero before any launch. Extension pins, separate STRUCT, then fixed-menu D3 and graph costs.
 Blockers: None.
-Last-updated: 2026-12-16T20:51:51-08:00
+Last-updated: 2026-12-16T20:56:26-08:00
 
 Summary:
-Stock negative: E 204/305 paired; 178 ties, 0 strictly flag-free.
-Error .03486 vs zero .02685, P3 .02338; gap CI [-.00006,+.04391].
-Stock rho .187; 14/88 resolved signs and 1/70 magnitude hits.
-STRUCT 22 + M4 3 all ties. 424/456 parameters without direct reads.
+S1 E stock: 129 unsupported, 171 ties, 5 grid-matched movers.
+Four moving problems, gap CI [-.91850,+.02579]; 0 strictly flag-free.
+R86/87/88, S1 and S1.4 acknowledged. F not yet launched.
+Ext: use corrected 55644bc0ac3 or successor; no prototype scoring.

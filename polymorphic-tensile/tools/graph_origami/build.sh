@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Usage: tools/graph_origami/build.sh [empty-output-directory]  (CPU, no device discovery)
+# Usage: tools/graph_origami/build.sh [empty-output-directory [full-source-commit]]  (CPU only)
 set -euo pipefail
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
-rev=e10dc9621408af189cd337e3bd4980067c103ba5
+rev=${2:-e10dc9621408af189cd337e3bd4980067c103ba5}
+[[ $rev =~ ^[0-9a-f]{40}$ && $(git -C "$root" rev-parse "$rev^{commit}") == "$rev" ]]
 dest=${1:-"$HOME/pt-data/codex-origami/stock"}
 mkdir -p "$dest"
 dest=$(realpath "$dest")

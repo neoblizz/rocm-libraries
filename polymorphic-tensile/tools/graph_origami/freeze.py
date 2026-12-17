@@ -3,9 +3,10 @@
 from collections import Counter
 import json
 from pathlib import Path
+import subprocess
 
 from graph_origami.backend import PANEL_REV, TREES, binding, predict
-from graph_origami.evidence import BASE, GRAPH, OUT, git, parse, publish, require, sha, verified
+from graph_origami.evidence import BASE, GRAPH, OUT, ROOT, git, parse, publish, require, sha, verified
 
 
 CODE = ('tools/graph_origami/backend.py', 'tools/graph_origami/evidence.py',
@@ -21,10 +22,19 @@ def inputs():
     return panel, graph
 
 
-def receipt(revision):
+def receipt(revision, replay=False):
     require(git('rev-parse', f'{revision}^{{commit}}') == revision, 'use a complete model SHA')
+    digests = {}
+    for name in CODE:
+        if replay and name.startswith('tools/graph_origami/'):
+            original = subprocess.check_output(['git', 'show', f'{revision}:polymorphic-tensile/{name}'], cwd=ROOT)
+            if original != (ROOT / name).read_bytes():
+                print('Replaying with updated', name, '(all forecast bytes must still match)')
+            digests[name] = sha(original)
+        else:
+            digests[name] = sha(verified(name, revision))
     return dict(model_commit=revision,
-                model_sha256={name: sha(verified(name, revision)) for name in CODE},
+                model_sha256=digests,
                 stock_trees={name: git('rev-parse', f'{BASE}:{name}') for name in TREES},
                 panel_commit=git('rev-parse', PANEL_REV), calibration=[],
                 mode='estimation', source_revision=BASE, units='cycles',
@@ -56,7 +66,7 @@ def freeze(write):
     panel, graph = inputs()
     previous = None if write else parse(STOCK.read_bytes())['receipt']
     revision = previous['model_commit'] if previous else git('rev-parse', 'HEAD')
-    metadata = receipt(revision)
+    metadata = receipt(revision, replay=not write)
     binding_file = Path(binding()._pyorigami.__file__)
     binary_sha = sha(binding_file.read_bytes())
     metadata['original_binding_sha256'] = previous['original_binding_sha256'] if previous else binary_sha

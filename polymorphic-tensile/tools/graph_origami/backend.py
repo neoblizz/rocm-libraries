@@ -24,8 +24,8 @@ def clean_environment():
             'use a clean process without Origami overrides')
 
 
-@lru_cache(maxsize=1)
-def binding():
+@lru_cache(maxsize=2)
+def binding(revision=BASE):
     clean_environment()
     import origami
     from origami import _pyorigami
@@ -33,7 +33,7 @@ def binding():
     library = Path(_pyorigami.__file__).resolve()
     root = library.parents[2]
     require(library.parent == root / 'py/origami', 'use the isolated build from build.sh')
-    require((root / 'trees').read_text().splitlines() == [git('rev-parse', f'{BASE}:{tree}') for tree in TREES],
+    require((root / 'trees').read_text().splitlines() == [git('rev-parse', f'{revision}:{tree}') for tree in TREES],
             'wrong Origami source tree')
     artifacts = (root / 'artifacts.sha256').read_text().splitlines()
     expected = {path for path in library.parent.glob('*.py')} | {library}
@@ -46,7 +46,7 @@ def binding():
     return origami
 
 
-def bind(kernel, regime):
+def bind(kernel, regime, *, revision=BASE):
     """Bind the requested physical incumbent before applying (and never during) edits."""
     validate_uid(kernel['uid'])
     require(type(kernel['index']) is int and kernel['index'] >= 0, 'missing solution index')
@@ -69,17 +69,18 @@ def bind(kernel, regime):
                 GSUWGMRR=int(size['globalSplitUWorkGroupMappingRoundRobin']))
     cell.setdefault('occupancy', max(1, size['CUOccupancy']))
     cell.setdefault('ws_bpe', size['workspaceSizePerElemC'])
-    cell.setdefault('bpe_d', binding().datatype_to_bits(getattr(binding().data_type_t, kernel['types']['d'])) // 8)
+    api = binding(revision)
+    cell.setdefault('bpe_d', api.datatype_to_bits(getattr(api.data_type_t, kernel['types']['d'])) // 8)
     return cell
 
 
-def close(kernel, regime, base_edit, edit, graph):
+def close(kernel, regime, base_edit, edit, graph, *, revision=BASE):
     """Reuse the canonical requested/effective layers. Never allow a substitution edge to pick a kernel."""
     before_ops = core.parse_edit(base_edit) if isinstance(base_edit, str) else base_edit
     after_ops = core.parse_edit(edit) if isinstance(edit, str) else edit
     for _, args, _ in [*before_ops, *after_ops]:
         require('KernelSubstitution' not in args, 'kernel substitution forbidden')
-    start = bind(kernel, regime)
+    start = bind(kernel, regime, revision=revision)
     before, reference_trace, refused = core.apply_edit(start, before_ops, graph)
     require(not refused, f'reference gate: {refused}')
     after, trace, refused = core.apply_edit(before, after_ops, graph)
@@ -149,8 +150,8 @@ def arguments(kernel, cell):
     return dict(arch=cell['arch'], hardware=HARDWARE[cell['arch']], problem=problem, config=config, tensile=tensile)
 
 
-def native(spec):
-    api = binding()
+def native(spec, *, revision=BASE):
+    api = binding(revision)
     hardware = api.get_hardware_for_arch(getattr(api.architecture_t, spec['arch']), **spec['hardware'])
     problem, config = api.problem_t(), api.config_t()
     for key, value in spec['problem'].items():

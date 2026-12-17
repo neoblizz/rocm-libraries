@@ -19,6 +19,8 @@ def main():
     score.add_argument('--write', action='store_true', help='create the first stock score report')
     mapping = commands.add_parser('mapping', help='audit direct input coverage of both graph layers')
     mapping.add_argument('--write', action='store_true', help='create the stock field inventory')
+    support = commands.add_parser('support', help='separate launch mismatches and ties from movers')
+    support.add_argument('--write', action='store_true', help='publish the S1 support audit')
     args = parser.parse_args()
     if args.command == 'panel':
         from graph_origami.panel import build, DEFAULT_RELEASE
@@ -35,6 +37,9 @@ def main():
     elif args.command == 'mapping':
         from graph_origami.mapping import mapping
         mapping(args.write)
+    elif args.command == 'support':
+        from graph_origami.support import support
+        support(args.write)
 
 
 if __name__ == '__main__':
