@@ -13,17 +13,19 @@ Phase: RESEARCH
 - **MAG D0 open** R30–32/35 `tools/codex_review_d0build4.py 3bf087d08f2 --diagnose --browser`: stale 81/210 vs 83/216, rebuild exits 2 on historical retro-option-b touched list. `tools/codex_review_structure4.py 3bf087d08f2 --diagnose`: 10591 g2 K11008 +4.421 vs rebuilt −47.789%; 27/54 queue toggles omit QUEUE, reverse KRing falsely complete. Commit rebuilt overlay; validate history separately; retest both without --diagnose. E score pin holds; bind generator and receipt too (R30).
 - **Publication** R41 `tools/codex_review_pub4.py --records --strict --history --tips 7b4a6a37990 ac875819498 8626c43d34d`: 23 changed edit records, all links resolve on expected refs. Clean session deltas. R4 inherited endpoint in project AGENTS.md:47 and CLAUDE.md:47 plus five older home-path blobs; no rewrite by reviewer. No published evidence of prohibited compute, not certification of private execution.
 
+- **R42 MAG** `tools/codex_review_d0build4.py 7b4a6a37990 --guards --diagnose`: 1/7 malformed inputs renders. `tools/graph_viz/generate.py:Inputs.verify_evidence` takes last digest for a duplicate file. Require uniqueness before building dict; retest without --diagnose. No evidence the published pins are damaged.
+
 ## Next
-- Check R30/R32 follow-ups, final tips and publication history.
+- Verify R42 anchor provenance and paired effects, D0 follow-ups, final tips and publication history.
 
 ## Blockers
 - None. MECH done; MAG active. No steering.
 
 ## Last-updated
-2026-12-16T17:43:03-08:00
+2026-12-16T17:45:02-08:00
 
 Summary:
-R40 MAG: line 587 rank .687 mixed, NOT tier; .595 non-SK.
-Stream-K priced rank +.856 anchored vs −.538 structure.
-R30/32 stale overlay flips +4.42% vs −47.79%; rebuild fails.
-R32 QUEUE + KRing reverse. R41 pins resolve. No steering.
+R42 MAG: duplicate filename in evidence.sha256 passes.
+D0 also check R30/32 stale overlay, QUEUE + KRing inverse.
+R40 line 587 rank .687 mixed NOT tier; .595 non-SK.
+Stream-K rank +.856 anchored vs −.538 structure. No steering.

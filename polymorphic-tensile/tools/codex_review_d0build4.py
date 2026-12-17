@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_d0build4.py MAG_REV [--browser] [--diagnose] — isolated D0 rebuild and drift checks."""
+"""Usage: codex_review_d0build4.py MAG_REV [--browser] [--guards] [--diagnose] — isolated D0 checks."""
 
 import argparse
 from contextlib import contextmanager
@@ -12,6 +12,7 @@ import sys
 from tempfile import TemporaryDirectory
 
 from codex_review_corefolds import load
+from codex_review_eguard4 import damaged
 from codex_review_fill_guard4 import snapshot
 from codex_review_pub4 import PREFIX, git, published
 from codex_review_queue import require
@@ -22,6 +23,7 @@ BASE = 'graph/param-graph.json'
 V2 = 'graph/graph-v2.json'
 PINS = VIEWER + '/evidence.sha256'
 RECORD = 'graph/edits/graph-core-p3-frozen.json'
+RETRO = 'graph/edits/graph-core-retro-option-b.json'
 OUTPUT = Path.home() / 'pt-data/codex-review-4'
 
 
@@ -68,6 +70,57 @@ def smoke(root, env, document):
         status, log = invoke(root, env, [sys.executable, '-B', checker, str(page)], 'browser')
         require(not status and b'No browser errors or requests outside the local document' in log, 'browser check')
     print('browser offline control passed')
+
+
+def faults(root):
+    original, manifest = (root / RETRO).read_bytes(), (root / PINS).read_bytes()
+    digest = sha256(original).hexdigest().encode()
+    line = digest + b'  ' + RETRO.encode() + b'\n'
+    require(manifest.count(line) == manifest.count(digest) == 1, 'source pin')
+    wrong = b'0' * len(digest)
+    yield 'wrong-digest', {PINS: manifest.replace(digest, wrong)}
+    yield 'duplicate-digest', {PINS: line.replace(digest, wrong) + manifest}
+    overlay = json.loads((root / V2).read_bytes())
+    overlay['overlay_of']['sha256_16'] = '0' * 16
+    yield 'wrong-topology', {V2: json.dumps(overlay).encode()}
+    for label in ('lost', 'unknown', 'added-live', 'extra-base'):
+        record = json.loads(original)
+        action = record['edits'][0]
+        edges = action['edge_ids']
+        require('SummationSplit' in action['edit'] and 'perf:SummationSplit->GRID_FILL' not in edges, 'legacy action')
+        if label == 'lost':
+            edges.pop()
+        elif label == 'unknown':
+            edges.append('perf:SummationSplit->UNKNOWN')
+        elif label == 'added-live':
+            edges.append('perf:SummationSplit->GRID_FILL')
+        else:
+            action['base_edge_ids'].append(edges[0])
+        edges.sort()
+        changed = (json.dumps(record, indent=1) + '\n').encode()
+        yield label, {RETRO: changed, PINS: manifest.replace(digest, sha256(changed).hexdigest().encode())}
+
+
+def guard(target, diagnose):
+    with workspace(target) as (root, env):
+        destination = root / 'audit.html'
+
+        def generated():
+            destination.unlink(missing_ok=True)
+            command = [sys.executable, '-B', VIEWER + '/generate.py', '-o', destination.name]
+            result = subprocess.run(command, cwd=root, env=env, capture_output=True, timeout=150)
+            require(result.returncode in (0, 2) and destination.is_file() == (result.returncode == 0), 'CLI state')
+            return result.returncode == 0
+
+        require(generated(), 'clean control failed')
+        admitted, cases = [], list(faults(root))
+        for label, edits in cases:
+            with damaged(root, edits):
+                if generated():
+                    admitted.append(label)
+        require(generated(), 'control did not recover')
+        print('damaged graph inputs rendered', len(admitted), 'of', len(cases), admitted)
+        require(diagnose or not admitted, 'malformed evidence rendered')
 
 
 def exercise(target, root, env, browser, menus):
@@ -122,8 +175,13 @@ if __name__ == '__main__':
     parser.add_argument('graph')
     parser.add_argument('--browser', action='store_true')
     parser.add_argument('--diagnose', action='store_true')
+    parser.add_argument('--guards', action='store_true', help='only test damaged inputs on disposable copies')
     parser.add_argument('--direct-only', action='store_true', help='replay committed state without rebuilding it')
     parser.add_argument('--menus', action='store_true', help='also compare direct viewer menus with live graph')
     options = parser.parse_args()
-    check(published('graph-mag-2', options.graph), options.browser, options.diagnose,
-          options.direct_only, options.menus)
+    source = published('graph-mag-2', options.graph)
+    if options.guards:
+        require(not (options.browser or options.direct_only or options.menus), 'guards are a separate check')
+        guard(source, options.diagnose)
+    else:
+        check(source, options.browser, options.diagnose, options.direct_only, options.menus)

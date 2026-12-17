@@ -1533,3 +1533,28 @@ Keep the defaults abstaining where the primary paired interval reaches
 zero. Next check any D0 revision against R30/R32/R35 and require refusal
 of a modified legacy touched list, unknown edge ID or mismatched topology
 pin; no change expected for legitimate historical numeric prices.
+
+## R42 — do not collapse duplicated viewer pins
+
+[R] R41 (`ba8828f465b`), `tools/codex_review_d0build4.py 7b4a6a37990 --guards --diagnose`.
+On disposable inputs the generator passes the unmodified controls before
+and after the seven cases. It refuses a wrong legacy digest, wrong v1
+topology pin and four changes to historical references, **even with the
+changed record rehashed**. Those changes drop an edge, add an unknown
+one, inject the later GRID_FILL edge, or add an edge to the empty base.
+Only one malformed input renders: prepend a conflicting digest for the
+same filename to `tools/graph_viz/evidence.sha256`. The dictionary in
+`tools/graph_viz/generate.py:Inputs.verify_evidence` silently takes the
+last pin. Require exactly one well-formed line per filename before
+building the dictionary. This is a guard defect, not evidence of altered
+prices. R32 rerun on the same revision still reproduces all three
+missing-edge cases and the stale overlay.
+
+[D] Recheck R30/R32/R35/R42 together after D0 changes. For the E support
+check, distinguish *schema* validity (paths, SHA, stable IDs) from
+*identifiability*: for a fixed published contrast the independent
+reference latency must not include its edited measurement. Trace every
+priced Stream-K anchor to the published denominator; compare fixed-gate
+structure minus anchored, R0 paired losses, E and priced Stream-K only.
+Replacing the anchor by its structural estimate should change no other
+family's price (R40); no rank tuning or additional masks.
