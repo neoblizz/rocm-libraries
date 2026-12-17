@@ -1,0 +1,57 @@
+{
+  "classification": "loader_refusal_before_main",
+  "environment": "MI300X bare node",
+  "host_glibc": "2.35",
+  "original": {
+    "image": "4c84c5db026b4d5aa7e9a699b700e4ab7fb13089ad125aae3a05762eae85abbe",
+    "isa": "4484d63307a18071441fde7d2740d9b46d50f8b18f2b057106742af93bb9ab5e",
+    "reader": "e2f88d59ada8fce780bbb0600b2fe97e5fe90a910cfa29f5822c224a9f9e495f",
+    "requires_c23": true,
+    "sections": {
+      ".note": "de675e1dfaaca284b0d62e2ddb0f301ec97266ba0a7fe7dac1402c318c03c27b",
+      ".rodata": "e31ecc261ff9d6df4859cefc710430c76d45f92dab7c5acabd9c43c1593ae6cb",
+      ".text": "2b25f8a45bb1ff1239316dcac60904a7eb2c8795c7e4f90d590ef89a01697953"
+    }
+  },
+  "receipt": {
+    "after": {
+      "mclk": "(900Mhz)",
+      "sclk": "(132Mhz)"
+    },
+    "before": {
+      "mclk": "(900Mhz)",
+      "sclk": "(132Mhz)"
+    },
+    "ended": "2026-12-17T06:38:24.739128+00:00",
+    "outcome": "failed",
+    "pins": {
+      "index": 0,
+      "mib": 19,
+      "mode": "time",
+      "path": "private-reader",
+      "pitch": 4096,
+      "plan_sha256": "1d09c78785678bbf3cac7bf6cedbb56755a693980862e66c66ce3703ce72ecd5",
+      "pmc": [],
+      "reader_sha256": "e2f88d59ada8fce780bbb0600b2fe97e5fe90a910cfa29f5822c224a9f9e495f",
+      "registration": "59a2510d33042dc1050509354b05b1d2b773279f",
+      "repeat_count": 9,
+      "source_sha256": "75f1d6b306cd144f40c15eb4c076925da83ff8ec13bb64cd7bed9aba6cc1da9c"
+    },
+    "rc": 1,
+    "started": "2026-12-17T06:38:21.989302+00:00",
+    "stderr_sha256": "35e2395b38283beead496bf5799f00c96650ae50c61d3884a435cfaf3e932bee",
+    "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "replacement": {
+    "image": "1c4d5103f85e83d9457e3a6c6241802fab5944293e323b3a43d995739081060f",
+    "isa": "4484d63307a18071441fde7d2740d9b46d50f8b18f2b057106742af93bb9ab5e",
+    "reader": "9f063f56436e95c73b43db206581ddccf40365266bffe4e2761ab39a7d4fbb9a",
+    "requires_c23": false,
+    "sections": {
+      ".note": "de675e1dfaaca284b0d62e2ddb0f301ec97266ba0a7fe7dac1402c318c03c27b",
+      ".rodata": "e31ecc261ff9d6df4859cefc710430c76d45f92dab7c5acabd9c43c1593ae6cb",
+      ".text": "2b25f8a45bb1ff1239316dcac60904a7eb2c8795c7e4f90d590ef89a01697953"
+    }
+  },
+  "stderr_redacted": "READER: /lib/x86_64-linux-gnu/libc.so.6: version `GLIBC_2.38' not found (required by READER)\n"
+}

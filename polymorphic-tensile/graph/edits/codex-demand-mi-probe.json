@@ -1,0 +1,22 @@
+{
+  "schema": "codex-demand/probe-registration/3",
+  "plan_sha256": "ab0ee44143b5f1fc4db0b46a4bd50286298fa49da1db515da691cd8576ed4368",
+  "pre_dispatch_refusal": "graph/origami/demand/refused.json",
+  "supersedes_before_dispatch": "codex-demand-probe.json",
+  "edit_ops": ["cut StaggerU -> K_START_SPREAD", "add DEMAND", "rewire CHANNEL_CAMPING -> MAIN_OVERLAP -> LATENCY"],
+  "nodes": ["StaggerU", "K_START_SPREAD", "ROW_HEAD_C", "ISSUE_BURST", "XCD", "DEMAND", "CHANNEL_CAMPING", "MAIN_OVERLAP", "LATENCY"],
+  "edges": ["K_START_SPREAD -> ROW_HEAD_C (-)", "XCD x ISSUE_BURST -> DEMAND (+)", "DEMAND x ROW_HEAD_C -> CHANNEL_CAMPING (+ if admitted)", "CHANNEL_CAMPING -> MAIN_OVERLAP -> LATENCY"],
+  "regime": {"arch": "gfx942", "grid": 304, "wg": 256, "vectors_before_wait": [1, 4], "mib": [19, 152, 1216], "pitch": [4096, 8192, 16384], "flop_per_byte": [0, 32, 384], "pad": [0, 128], "blocks": 9, "mirrored_slots": 10},
+  "predicted_delta": {
+    "cut": "aligned - spread; row-head concentration increment 1-1/(31*361) outside L2, 24/31 inside, padded 0",
+    "path": "DEMAND increases 152 to 608 KiB per average XCD; expect a larger pad-adjusted fractional gap at high pressure on >=2/3 pitches outside L2, opposite signs or nulls can reject",
+    "ext_gap_us_without_calibration": 0, "strict_max_if_dominant_gap_us": 0, "pad_gap_us": 0,
+    "exposure_alternative": "0 < absolute gap ratio <= 1 at 384 vs zero math if both sizes admitted; no no-load clock assumption",
+    "physical": "4*bytes*FLOP_per_B/(2*304*256*measured_MHz) us per wave, 1 wave/SIMD on average",
+    "transfer": "C times interpolated excess through origin, (152 KiB,b1) and (608 KiB,b4); saturate. b1 may be zero by exclusion. Require b4>=b1>=0 and demand pressure gate.",
+    "counter_checks": {"waves": 1216, "l2_hit_hot_or_19": 1, "l2_hit_other": 0, "fabric_byte_fraction_hot_or_19": 0, "fabric_byte_fraction_other": 1},
+    "service_directions": {"domain": "152 and 1216 MiB, 0 FLOP/B", "read_level_per_cycle_burst4_minus_1_S_and_A": "+", "stall_cycles_fraction_burst4_A_minus_S": "+", "max_mean_read_requests_burst4_A_minus_S": "+", "pad_difference": 0}
+  },
+  "measured_delta": null,
+  "evidence": ["notes/codex-demand.md:A2", "graph/origami/demand/probe-plan.json", "tools/demand/identify.py:identify"]
+}
