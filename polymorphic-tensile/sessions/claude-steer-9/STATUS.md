@@ -31,6 +31,8 @@ Phase: RESEARCH
 - D5 (13:34): confirmatory GA2-only panel D, the frozen 1d39f7aea2a forecast code unchanged, primary F2-F0; frame by 14:15, untimed past 16:30 -> phase-10 held-out. Steering S4 to perfwave9, busyrate9, review-10.
 - handoff9 DONE (8b77e09d88f, replica clean): three -r9 refs differ from old refs only by one 7-line test file; old refs untouched; 8/8 grouped discrimination withdrawn.
 - S8.6 panel D (186 fresh GA2, chronology verified: forecast 13:45:07 < release 13:46:19 < launch 13:46:49): F2-F0 -.11942 [-.19160, -.02926] PASSED (my bootstrap = review-10); F1-F0 n.s.; magnitude only, GA2 only, known geometries; all 186 slower, no enablement.
+- S9 phase-10 proposal written (GA3 attribution first; F2 decomposition; between-run floors; enablement gate; MI300X/gfx950/gfx1201 coverage; gfx1260 path). Ledger steer9_heldout_verification.
+- S10: merged new base c9f2eda0f4e (merge commit 54e400026d0, ledger union 101 lines); smoke green (28 suites, 667 passed). Panel E (506 GA3, embargoed for phase 10) disjoint by my 1,518-token scan. GA3 calibration started on the idle pool per the orchestrator.
 
 ## Next
 - perfwave9, busyrate9, review-10 DONE with finalize replicas.
@@ -40,7 +42,7 @@ Phase: RESEARCH
 - None.
 
 ## Last-updated
-2026-12-17T13:52:54-08:00
+2026-12-17T14:00:16-08:00
 
 Summary:
 GSU magnitude transfers to fresh panels (C: ext .232 vs zero .598); sign/enablement does not (always-slower wins).

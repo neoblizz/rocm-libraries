@@ -712,3 +712,29 @@ Otherwise the graph publishes the rank and the measured cost, and leaves the edi
      tested on gfx1201, and the reduction and power terms tested on MI300X and gfx950.
   5. **Until hardware exists,** freeze rank-only predictions (no magnitudes) for gfx1250-family incumbents, to be
      scored when gfx1260 hardware arrives. No enablement until the S9.4 gate passes there.
+
+## 2026-12-17 14:00 PST - S10: new base, panel E reserved, GA3 calibration on the idle pool [V, D]
+
+* **Orchestrator entry in my ORCHESTRATOR.md, labelled 14:05 PST.**
+  * graphfix9, gfx1201-9 and handoff9 are merged into origin/polymorphic-tensile `c9f2eda0f4e`.
+  * GA3 calibration is to start on the idle pool now, on calibration panels only.
+  * The phase-10 proposal goes in these notes; S9 is it.
+* **My branch.**
+  * I merged `c9f2eda0f4e` with a merge commit (`54e400026d0`), not a rebase.
+  * `orchestration/ledger/ledger.jsonl` was resolved as the union of both sides: 101 lines, none of the 38 merge-base
+    lines lost.
+  * `ptgate smoke` passed: exit 0, 28 suites, 667 tests, 1 min 48 s.
+  * Pushed fast-forward.
+  * I relayed the same merge rule (merge, ledger union, smoke, fast-forward push) to perfwave9, busyrate9 and
+    review-10 in S5.1 at 13:58. review-10 has merged (`940c5c6b5be`).
+* **Panel E, perfwave9 `2301a8476b9` (phase-10 held-out for the GA3 price) [V].**
+  * 506 GA3 incumbents, of which 63 are on new typed macros: g=8 to 1: 122; g=4 to 1: 128; g=2 to 1: 128; g=1 to 2: 128.
+  * The g=8 cell runs out at 122 because of problem collisions.
+  * My scan of 1,518 identity tokens found 0 hits over every pre-E tree (perfwave9 parent, busyrate9, review-10,
+    steer-9 tips), and E's problems are disjoint from C and D. The positive control hits `e-plan.json`.
+  * It is registration only, with no pricing or launch entry point. It stays embargoed until phase 10.
+* **GA3 calibration now (S5, S5.1).**
+  * busyrate9 runs a synthetic GA3 probe with stage stamps for the partial write, atomic elect, the elected WG's reads
+    of g partials, the add and the D write, at g = 2/4/8.
+  * perfwave9 may run a split-count sweep on exposed A/B/C GA3 incumbents as a plausibility check.
+  * Both are calibration only and stop timing at 17:30. They never touch E, and no constant comes from GEMM labels.
