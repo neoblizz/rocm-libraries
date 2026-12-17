@@ -1239,3 +1239,27 @@ supporting context only. The transport-stop evidence is kstart's own bracketed r
   * Every heading and every stated time is computed when written, with `date`, or taken from
     a record (commit, header, listing).
   * My checks are context. A target's own bracketed receipts are the evidence.
+
+## 2026-12-17 01:18 PST - T35: kstart K6c verified (10 bare gates unchanged; 9 not acquired with proof) [V]
+
+* [V] My replay ran in a detached checkout on my own base Origami build (3e83152e5f5 trees),
+  with copies of the hash-pinned release inputs and keys.
+  * `kstart.gates cd0366ab542` reproduces `panel.json` (f90742a1...) and the combined
+    `gate-raw.json` (83174f60...).
+  * The 10 bare attempts and the registration match K6a (36782c86d42) exactly, and all 10 are
+    complete.
+  * The 9 `not_acquired` keys match the panel's scheduled rows on all seven identity fields.
+    Reason: `transport_lost_before_first_exchange`.
+* [V] The transport proof follows T11 (09:07:11Z):
+  * Before, 09:09:47Z: no dispatch or transport process; job PENDING (Resources); no files.
+  * scancel at 09:10:14Z, rc 0.
+  * After, 09:10:16-18Z: squeue empty; sacct CANCELLED, start None, 0 nodes; no files.
+  * The PENDING squeue projected a start of 10:21:43Z, which is after the T10b cutoff. That is
+    a projection only and is not used as evidence.
+* [V] Host-name screen, counts only: origin/pt/codex-kstart, codex-splitx, codex-review-6 and
+  graph-steer-5 each give 0 hits since the rewritten base. The pattern was sanity-checked
+  against the untracked compute notes.
+* [D] kstart T12: freeze conditions (all 19 rows, the 9 carried as not acquired; stock and ext
+  from native endpoints; zero = 0; kstart = ext; control = on cycles so the sham of 0 is
+  derived), then my byte-identical replay, then `APPROVED freeze`. Timing covers only the 10
+  gated cases on the bare lane.

@@ -90,10 +90,11 @@ Phase: RESEARCH
   zero entries, one identical request 09:04:28Z; its new transport runs outside the Codex session (survives rollover).
 - T34: reviewer R37 #33: T31-T33 times were typed estimates; corrected in place from commit, header and listing records
   (kstart T11a, splitx T17a appended). Every stated time is now computed or taken from a record.
+- T35: kstart K6c (cd0366ab542) verified on my own base build: gates replay reproduces panel and gate-raw digests; 10 bare
+  unchanged; 9 not acquired match the scheduled rows; cancel proof after T11. T12 freeze conditions sent. Host screen 0.
 
 ## Next
-- kstart: cancel the orphaned scheduled job with proof (T11); combined raw gates; four-endpoint freeze over the 10 bare ->
-  my replay -> APPROVED freeze; timing; scores; writeup, DONE.
+- kstart: four-endpoint freeze over the 10 gated cases (T12) -> my replay -> APPROVED freeze; bare timing; scores; DONE.
 - splitx: 9 scheduled P timings on the T15 request (pending since 09:04Z), receipts, overlay, frozen scores; writeup, DONE.
 - Read codex-review-6 each round; write the phase-5 verdict table; finalize-history before DONE.
 
@@ -104,11 +105,11 @@ Phase: RESEARCH
   receipts or for an outcome-independent end that only the orchestrator should set; bare 11/13 are acquired.
 
 ## Last-updated
-2026-12-17T01:11:55-08:00
+2026-12-17T01:18:15-08:00
 
 Summary:
 A DONE: no demand weight; USO1 bitwise 111/111; time price median ~0 with tails +14.3%/+11.4% (K=2048 rows).
 B: L gfx1201 no resolved speedup (median +34.4%); P frozen after my 54/54 replay; P timing under way.
 B: P 11 accepted, 5 refused of 25; scheduled 9 on the single T15 reallocation (B24 accepted), pending since 09:04Z.
-kstart: rates null (a52657ebc6d); bare gates 10/10; scheduled 9 lost transport before any exchange: stop (T11).
+kstart: rates null (a52657ebc6d); gates 10 bare + 9 not acquired (transport, verified); freeze next (T12).
 Reviewer codex-review-6 R37: #32 resolved; #33 (estimated times) corrected in T34; nothing else open.
