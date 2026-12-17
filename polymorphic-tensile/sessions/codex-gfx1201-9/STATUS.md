@@ -1,21 +1,22 @@
 Phase: BUILD
 
 ## Done
-- Checked session instructions, phase-8 axis and steering results, column-mode and cap handoffs. No steering file yet.
+- Checked session instructions, phase-8 axis and steering results, column-mode and cap handoffs.
 - Sparse checkout populated cleanly. No harness database. Read verification harnesses and indexed notes.
-- Registered 264 exact held-out bodies (240 active + 24 controls) and score rules; built the CPU analytical binding. Steering absent.
+- Acknowledged steering S1: audited historical panels and raw registration archives, close aliases, short WSL locks with private holder metadata.
+- Corrected initial ledger claim: withheld 40 of 264 registrations before launch. Built private remaps and native analytical binding; froze all edits together.
 
 ## Next
-- Verify the private remap assembly diffs and same-incumbent packets, then freeze analytical prices before timing.
+- Bind the phase-8 axis and detaxis timing harnesses to frozen packets; bitwise gate before events. First timing targeted before 13:15 PST.
 
 ## Blockers
 - Initial ptgate smoke fails the existing split-pattern publication check (graphfix9 scope). Cap guard UID exposed: test transfer only.
 
 ## Last-updated
-2026-12-17T12:18:48-08:00
+2026-12-17T12:28:56-08:00
 
 Summary:
-264 bodies in 155 strata; no UID/symbol/code overlap with the 1,300 axis attempts.
-24 prepacked transfers, 9 two-tile caps and 16 eight-tile probes registered.
-No timing yet; CPU assembly gate and packet harness next.
-Initial smoke red on inherited split publication; graphfix9 owns repair.
+S1 acknowledged. Full screen excludes 3,692 alias groups; 224 fresh bodies in 134 strata remain.
+21 packed transfers, 9 cap2 and 16 cap8. CPU assembly gate passed on all builds.
+Frozen b678b705: traffic and stock tie zero; sliding moves 14 strict/on. No timing yet.
+Next: gated ABBA via short locks. Inherited smoke publication repair assigned to graphfix9.

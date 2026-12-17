@@ -38,7 +38,7 @@ mapping against the YAML, and does not parse kernel names for settings.
   order by seeded SHA-256; never replace a refused launch. Registration is
   before looking up any candidate's model price.
 
-### Tests and decision rules [predictions to be sealed]
+### Tests and decision rules
 
 `tools/graph_core.py:apply_edit,correctness,effective_su` supplies the fixed
 constraints. The natural `on` launch is A. `remove_node(StaggerU)` clears
@@ -82,3 +82,78 @@ faster separately, and a stricter nonregression check requiring a direct
 resolved improvement vs trigger, ≤ one floor slower than A, floors ≤ 0.03
 and absolute median A/A drift ≤ 0.01. Report zero opportunities as undefined,
 not successes. Within-noise is descriptive, not demonstrated equivalence.
+
+## Preflight and freeze — before GPU timing
+
+**Correction to registration.** The initial ledger entry's “264 previously
+unmeasured” was too strong. The phase ledgers alone miss some early baseline
+and USO sweep index fields. S1 audit `tools/gfx1201_9/screen.py:screen,tracked,archived`
+also searches the 915 files in the pinned data, bench, graph, libsample and
+ledger trees, includes nominal wave-1 UIDs, and checks historical ALGO,
+ALGO_REFUSED, LIST and CSV registrations in seven log archives (only indices
+and hash receipts in `graph/gfx1201-9/archive.json`). Treat index-only hits
+as exposed even when the historical device mapping could differ. Search
+decimal and base62 UIDs, symbols, and linked or unpadded text digests. This
+is a screen against known evidence, not a guarantee about unrecorded work.
+
+* `graph/gfx1201-9/screen.json:files` lists overlapping, **not additive**
+  groups. Examples: axis 1,242, early USO archive 2,634, baseline archive 32,
+  column parity archive 7, column mode archive 13, transpose gates 4,
+  remap-r2 and strip gate files 3 each, handoff columns 7, local usotail 6,
+  underfill 12. Chanphase and kstart primary frames have no matching release
+  identities; also blocked via both ledger tiers. The union excludes 4,889
+  release indices / 3,692 text groups. **Withhold 40, no replacements.**
+  Only the ordered `cleared` array is launchable. No GPU work on excluded IDs.
+* **Final forecast panel:** 224 bodies / 134 strata / 19 tile-depth triples;
+  206 active, 18 controls. NN 44, NT 55, TN 51, TT 74; f32 179, f16 18,
+  bf16 27. 21 packed, 9 cap2, 16 cap8, 160 simple one-axis proposals.
+  Seven removal words equal strict; retain as paired checks, not replications.
+* **Assembly gate.** `tools/gfx1201_9/remap.py:stage,objects,compare,check`
+  regenerates the 24 original packed candidates in isolated libraries, using
+  the release generator, exact states and private `KernelWriterAssembly.py`
+  edits adapted from `tools/codex_remap/{panels,strips}.py:stage`. Released,
+  dense and repeat text match after terminal padding normalization for all
+  24. Panel adds five instructions; strip adds two more. No other assembly
+  change after label normalization. See `graph/gfx1201-9/remap.json` by UID;
+  three of these CPU builds are withheld. The other edits change arguments,
+  not assembly. They must change the frozen word, with controls for no-op
+  behavior; keep the *same* loaded function for every dense replay.
+
+**Predictions.** `graph/edits/codex-gfx1201-9-freeze.json` binds graph,
+evidence and the 224 `graph/gfx1201-9/predictions.jsonl` lines (SHA-256
+`b678b7052bf478b994973ec0ffd488b9fadf2ac0ade367040d64f8a790226b7a`). Each
+line gives the ordered arms, words, predicted protected axes, absolute cycle
+endpoints, deltas and proposal. `tools/gfx1201_9/predict.py:design,predict,endpoint,transition`
+applies `tools/graph_origami/backend.py:close` to the same typed incumbent
+at `17645748406` (last Origami change `1563f188173`), then calls the native
+analytical binding. No NN, selection or learned weights. Positive log delta
+means slower. The pre-existing `tools/graph_origami/extensions.py:resolved_launch,options`
+supplies warm service constants from `graph/origami/constants-ext.json` at
+`371a329f7b6`. For StripA explicitly pass **both** strip and panel gap to
+match the physical layout. Do not use the MI300X-only demand curve
+(`shared/origami/src/origami/gemm_extensions.cpp:validate_demand`).
+
+* **Primary:** native `traffic` (reuse + camping; same primary switch as
+  `notes/graph-origami.md` §8). It predicts **exactly zero on every edit**,
+  as do reuse alone and stock. Stock is a projection: no graph stagger or
+  packed-layout edit reaches `compute_total_latency`; the stock context's
+  mapping defaults differ on all 224. The extension traces explicit WGM 8,
+  XCC 1, group 32. A zero forecast earns no sign hits on resolved changes.
+* **Secondary:** native camping with stock hit rates moves 4 strict/on
+  prices. The existing sliding-window sensitivity moves 14. Neither is a
+  fallback or selector. A separate literal zero forecast is always scored.
+  Strict changes the native traffic concentration on 100 bodies. A possible
+  mechanism for the disconnect is overlap: only MALL/DRAM scale, and the
+  maximum can stay fixed (`shared/origami/src/origami/gemm_extensions.cpp:trace_panels,estimate_with_mechanisms`;
+  `shared/origami/src/origami/gemm.cpp:memory_latency_impl`). This is a
+  model hypothesis, not a physical counter measurement.
+
+**Timing plan.** In each body let W be its arm count plus an A clone.
+Use 2W blocks of W rotating slots and their mirror, alternating rotation
+direction between cycles. Every pair is in ABBA or BAAB order. Four warmups
+then `calls` replays per slot (4–128, fixed by FLOPs); record HIP event time
+and host enqueue time separately. Compare geometric means of mirrored
+positions per block. Compute a 95% percentile interval for the difference
+of median errors using 10,000 paired body resamples, seed 1217. No repeat
+until favorable. Require exact unit input, duplicate rows, duplicate columns
+and mixed inputs before timing, plus timed-output checks outside the events.
