@@ -33,6 +33,7 @@ LOST = 'gfx942-809892f51f2e'
 LOST_SHA = '4c22540fd8aede80527235208a0cdaa1cbd60f264d04b988cbfa08cf609fb174'
 OVERLAY = '00b833e26a79c720229b160390c54b5837e46769'
 RESUME = 'fa491d85d1def9743a6ad2b020233f930cf9074a'
+BARE_SHA = '088696d706101812325deba8e5259982b30cf2ff6ce8020a123f7083ef9e1a4f'
 PRIMARY = PREFIX + 'primary/'
 WARNING = 'Warning: Resource leak detected by SharedSignalPool, 2 Signals leaked.\n'
 
@@ -480,6 +481,8 @@ def timing(pin, receipts, *, prefix=PREFIX, permit_pin=PERMIT_L, freeze_pin=FREE
     if arch == REMOTE:
         lost_attempt(receipts)
         refusal(data, grouped, pin)
+        bare = [sha(encode(entry)) for entry in data['attempts'] if entry['begin']['lane'] == 'bare']
+        require(len(bare) == 12 and sha(encode(sorted(bare))) == BARE_SHA, 'changed B18 bare tranche')
         git('merge-base', '--is-ancestor', RESUME, pin)
         times['bare'] = max(commit_time(RESUME), transport())
     rows = []

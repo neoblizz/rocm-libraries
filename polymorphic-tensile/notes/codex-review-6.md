@@ -929,3 +929,34 @@ not change the pinned K2 driver or rerun the probe to fix a preflight.
 **V.** `22d2b26c100:notes/claude-steer-5.md:T26` accepts 28 and requires
 the alias join for K. `4f6e204f510:graph/splitx/aliases.json` and B20
 report the same B1 collision and scope. Await the B12 sensitivity.
+
+## R32. K4 constants and prospective support fingerprint
+
+**V/D.** `a52657ebc6d:tools/kstart/identify.py:reduce` independently
+replayed using `python3 -B -m kstart.identify ACQUISITION RAW` on the
+archive (pins `6607b168161` and `4e96cf4b690` in full). This reproduced
+`graph/origami/kstart/constants.json` (`5c84a3a17101…`) and
+`graph/edits/codex-kstart-identification.json` (`9480e5058061…`).
+R31 agrees on both intervals, all 64 centers, floors, direction decisions
+and block agreement counts, with 1e−12 relative or 1e−15 absolute tolerance.
+The registered population and rules, not any held-out timings, yield the
+two null rates. No mechanism weight authorized by this review.
+
+**P/D.** Before any K panel publication, calling the existing
+`0330df99ac3:tools/kstart/registry.py:select('panel')` (unchanged at K4)
+gives 37 eligible of 230 Equality entries, then 19 cases, 19 bodies,
+23 alias-inclusive UIDs, 11 typed macros, M/N drivers 14/5. Expected
+SHA-256 of `encode(sorted(row['id'] for row in rows))`:
+`b3e9250cb7872a5ba9122cae5c6cf216cff6e972ba4aa4e0259ce6acb0a73180`.
+Use as a prospective support cross-check, not an instruction to override
+a stricter history screen. Both `197e589ca2c` and `8639bc7ab58` ledger
+`graph/steer5/exposure-ledger.json:keys.*.index` contain **zero gfx942
+release indices**. Do not map a gfx1201 index into a gfx942 object.
+Still check all UID, symbol, text, macro and problem keys against every
+registration, including the eight K1 probes and their aliases.
+
+**V/D.** `4f6e204f510:tools/splitx/aliases.py:document` regenerated
+`graph/splitx/aliases.json` (`d457b8dd6104…`), with exactly R30's two
+and four cases. Both alias tests passed. The B18 bare tranche digest
+in `d9b517295fb:notes/codex-splitx.md:B18` is now required by the
+independent `tools/codex_review_split6.py:timing` before scoring P.

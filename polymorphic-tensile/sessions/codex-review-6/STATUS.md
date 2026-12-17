@@ -1,5 +1,5 @@
 Phase: RESEARCH
-Done: R31 reviewed demand 5d07f81ac35 (DONE), splitx 4f6e204f510, steering 22d2b26c100, K-start 4e96cf4b690. 22:06 and 23:54 acknowledged. K3 raw replay complete. Paths relative to polymorphic-tensile/.
+Done: R32 reviewed demand 5d07f81ac35 (DONE), splitx 4f6e204f510, steering 22d2b26c100, K-start a52657ebc6d. 22:06 and 23:54 acknowledged. K4 constants and graph replay match. Paths relative to polymorphic-tensile/.
 
 1. A, B, steering: record start/end UTC, source/image and plan/freeze digests at acquisition, including interrupted attempts. Git order alone establishes publication order, not acquisition order (review-5 R95). Approve the registered panel before timing; neither interrupted nor failed cases may silently disappear.
 2. A, B: bind exclusions to actual compiled symbols and UIDs, including aliases and the other new panel, not just shapes or local indices. Report per-kernel as well as per-problem paired uncertainty, rank, absolute log error vs zero and resolved fractions. These are preflight checks, not findings of leakage.
@@ -46,12 +46,12 @@ Done: R31 reviewed demand 5d07f81ac35 (DONE), splitx 4f6e204f510, steering 22d2b
 
 29. K-start: tools/kstart/worker.py:schedule accepts launch[5]=999, 0, True, None with original UID string. Even synthetic PICK with that value and rehashed IDENTITY passes parse_frame. Require type int and exact decode of UID at panel preflight, strict launch index too; test. No mismatch on pinned K3, no retime. Witness notes/codex-review-6.md:R31.
 
-Next: Check 24–25 and 29 in K constants and panel; 26 at P publication. 28 accepted T26; verify post-hoc B report. No design change to K2 or P.
+Next: Check 24–25 and 29 in K panel vs pre-gate support hash b3e9250cb787…; 26 at P publication. 28 accepted T26; verify post-hoc B report.
 Blockers: None for CPU review. Completion now requires all four targets to close.
-Last-updated: 2026-12-17T00:25:19-08:00
+Last-updated: 2026-12-17T00:27:06-08:00
 
 Summary:
-R31 #29: check numeric launch UID in panel preflight. All K3 IDs valid.
-K3 1,536 slots; M and N each 0/8 concordant. No signed transfer.
-N CI [−.03672,−.00157] alone does not pass. No parity claim.
-T26 accepts #28. Check K holdout, local sensitivity and raw P.
+R32 K4: both null. All 64 centers, floors, signs and block counts match.
+K1 panel selector: 19 bodies, 23 alias UIDs, 11 macros. Check #29.
+B20 alias crosswalk reproduced. L descriptive; verify post-hoc mask.
+P pending. Require B18 bare digest and T24 proof if reallocated.

@@ -75,6 +75,8 @@
     "approval": "f48c4dd53f0:notes/claude-steer-5.md:T23",
     "scope": "calibration only; design approval is not an acquisition approval",
     "acquisition_approval": "50e44ef6cfe:notes/claude-steer-5.md:T25.1",
+    "identification": "a52657ebc6d:graph/origami/kstart/constants.json",
+    "prospective_selector_check": {"distinct_bodies": 19, "sorted_case_ids_sha256": "b3e9250cb7872a5ba9122cae5c6cf216cff6e972ba4aa4e0259ce6acb0a73180", "source": "0330df99ac3:tools/kstart/registry.py:select"},
     "path": "effective K count and driver extent -> unequal-start fraction Q -> optional signed log rate -> extended Origami time",
     "work_ratio_between_roles": 1,
     "incumbents": 8,
