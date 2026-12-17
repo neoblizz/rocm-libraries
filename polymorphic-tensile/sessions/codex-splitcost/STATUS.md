@@ -1,11 +1,11 @@
 Phase: BENCH
-Done: T2 S1 gates 12/12; C2+S1 36/36 admitted. R5 confirms #9. Published native backend and replay. C2 test gates proceeding; wrapper exit after 20 valid bare receipts preserved, no relaunch.
-Next: Freeze D/M/C for 16 local and 20 remote cases. Request acquisition for gfx1201 first.
-Blockers: No timing authorized; scheduled allocation pending.
-Last-updated: 2026-12-17T04:25:48-08:00
+Done: C8: all 36 C2+S1 D/M/C forecasts frozen and replayed. Local pre-approval scope only. T0–T2 and R5 acknowledged. No timing yet.
+Next: Request local acquisition, then separate MI300X scope on same freeze; issue dated permits only after grants.
+Blockers: Timing prohibited until approved. Waiting on scheduled test gates.
+Last-updated: 2026-12-17T04:26:21-08:00
 
 Summary:
-T0–T2 and R5 acknowledged. All 36 probe gates pass, including 128 MiB.
-S1 permit fc46ed19498. Arch-bound permit follows dated acquisition grant only.
-Native extension replaces existing PostGSU once; no new charge on direct.
-No timing, fit or held-out prices yet.
+Request APPROVED acquisition on this C8 commit + issued UTC: gfx1201 16 only.
+Probe freeze 3339f3a78c83 covers all 36. MI300X 20 will have separate request.
+C2+S1 gate passes 36/36, zero pricing refusals. No timing labels or constants yet.
+Test gates continue; scheduled lane queued. No test forecasts yet.

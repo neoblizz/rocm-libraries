@@ -1,0 +1,1116 @@
+{
+  "base": "add_node(USO,mode=1)",
+  "edges": [
+    "perf:SummationSplit->GRID_FILL",
+    "perf:SummationSplit->REDUCTION_TRAFFIC",
+    "perf:SummationSplit->EXTRA_LAUNCH",
+    "perf:SummationSplit->SPLIT_OVERHEAD",
+    "perf:GRID_FILL->TIME",
+    "perf:REDUCTION_TRAFFIC->TIME",
+    "perf:EXTRA_LAUNCH->TIME",
+    "perf:SPLIT_OVERHEAD->TIME"
+  ],
+  "evidence": {
+    "graph/splitcost/plan.json": "eaabfc7b3b0391545655e51c6650c40085b0b80efafeebaa72ca4f9b9253e37a",
+    "graph/splitcost/probe-freeze.json": "3339f3a78c8388534c67345d47d36e81cfbeeea1d49359394e04c44ff4b68929",
+    "graph/splitcost/supplement.json": "0e1343c5e7be3e61fd487e9f4416cb24752939a2f3c12a6ed3cdc367b774aff8"
+  },
+  "id": "codex-splitcost-probe-freeze",
+  "nodes": [
+    "USO",
+    "SummationSplit",
+    "TIME",
+    "WORKSPACE",
+    "GRID_FILL",
+    "REDUCTION_TRAFFIC",
+    "EXTRA_LAUNCH",
+    "SPLIT_OVERHEAD"
+  ],
+  "ops": "add_node(SummationSplit,g={parts},GSUC=0,GA=2)",
+  "pattern": "graph-core-uso1-split",
+  "regime": "BF16, batch=1, same source incumbent on both arms; exact and transfer separate",
+  "rows": [
+    {
+      "arch": "gfx942",
+      "body": "3d669a609331284324c753a178aaaf8d2e4b9f5ad918610d5826122dbd6eec6f",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "exact": false,
+      "id": "gfx942-17daea938bad41e2",
+      "index": 211,
+      "lane": "bare",
+      "measured_delta_pct": null,
+      "padded": 3276800,
+      "parts": 2,
+      "predicted_components_cycles": {
+        "C": 29049.022394572483,
+        "D": 34738.21829019608,
+        "M": 24164.056350924482
+      },
+      "predicted_delta_pct": {
+        "ext": -16.377339356029136,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|512|800|512|1",
+      "refusal": null,
+      "slots": 304,
+      "source": "gfx942|1024|5905|11715|1",
+      "stratum": "probe",
+      "tiles": 20,
+      "uid": "0uR2vphvYzqz",
+      "workspace": 3276800
+    },
+    {
+      "arch": "gfx942",
+      "body": "3d669a609331284324c753a178aaaf8d2e4b9f5ad918610d5826122dbd6eec6f",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "exact": false,
+      "id": "gfx942-ca89e0ea88d001fa",
+      "index": 211,
+      "lane": "bare",
+      "measured_delta_pct": null,
+      "padded": 3276800,
+      "parts": 2,
+      "predicted_components_cycles": {
+        "C": 40101.05100051075,
+        "D": 58002.21829019608,
+        "M": 35216.084956862745
+      },
+      "predicted_delta_pct": {
+        "ext": -30.86290113961228,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|512|800|1024|1",
+      "refusal": null,
+      "slots": 304,
+      "source": "gfx942|1024|5905|11715|1",
+      "stratum": "probe",
+      "tiles": 20,
+      "uid": "0uR2vphvYzqz",
+      "workspace": 3276800
+    },
+    {
+      "arch": "gfx942",
+      "body": "3d669a609331284324c753a178aaaf8d2e4b9f5ad918610d5826122dbd6eec6f",
+      "edit": "add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+      "exact": false,
+      "id": "gfx942-8564325eb03a90f1",
+      "index": 211,
+      "lane": "bare",
+      "measured_delta_pct": null,
+      "padded": 36044800,
+      "parts": 4,
+      "predicted_components_cycles": {
+        "C": 50709.571216137774,
+        "D": 35048.83162352941,
+        "M": 34760.87682330577
+      },
+      "predicted_delta_pct": {
+        "ext": 44.68262954048033,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|1280|1760|512|1",
+      "refusal": null,
+      "slots": 304,
+      "source": "gfx942|1024|5905|11715|1",
+      "stratum": "probe",
+      "tiles": 110,
+      "uid": "0uR2vphvYzqz",
+      "workspace": 36044800
+    },
+    {
+      "arch": "gfx942",
+      "body": "3d669a609331284324c753a178aaaf8d2e4b9f5ad918610d5826122dbd6eec6f",
+      "edit": "add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+      "exact": false,
+      "id": "gfx942-22cb310fbca7c88f",
+      "index": 211,
+      "lane": "bare",
+      "measured_delta_pct": null,
+      "padded": 36044800,
+      "parts": 4,
+      "predicted_components_cycles": {
+        "C": 61181.6284280143,
+        "D": 58312.83162352941,
+        "M": 45232.9340351823
+      },
+      "predicted_delta_pct": {
+        "ext": 4.919666434663963,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|1280|1760|1024|1",
+      "refusal": null,
+      "slots": 304,
+      "source": "gfx942|1024|5905|11715|1",
+      "stratum": "probe",
+      "tiles": 110,
+      "uid": "0uR2vphvYzqz",
+      "workspace": 36044800
+    },
+    {
+      "arch": "gfx942",
+      "body": "3d669a609331284324c753a178aaaf8d2e4b9f5ad918610d5826122dbd6eec6f",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "exact": false,
+      "id": "gfx942-f2b9c65a048c5a8e",
+      "index": 211,
+      "lane": "bare",
+      "measured_delta_pct": null,
+      "padded": 52920320,
+      "parts": 2,
+      "predicted_components_cycles": {
+        "C": 85983.91434506146,
+        "D": 62978.847247058824,
+        "M": 62899.40105277346
+      },
+      "predicted_delta_pct": {
+        "ext": 36.5282441702313,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|2176|3040|512|1",
+      "refusal": null,
+      "slots": 304,
+      "source": "gfx942|1024|5905|11715|1",
+      "stratum": "probe",
+      "tiles": 323,
+      "uid": "0uR2vphvYzqz",
+      "workspace": 52920320
+    },
+    {
+      "arch": "gfx942",
+      "body": "3d669a609331284324c753a178aaaf8d2e4b9f5ad918610d5826122dbd6eec6f",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "exact": false,
+      "id": "gfx942-242e4e0259bc57b8",
+      "index": 211,
+      "lane": "bare",
+      "measured_delta_pct": null,
+      "padded": 52920320,
+      "parts": 2,
+      "predicted_components_cycles": {
+        "C": 119811.10177129414,
+        "D": 109506.84724705882,
+        "M": 96726.58847900614
+      },
+      "predicted_delta_pct": {
+        "ext": 9.409689698204765,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|2176|3040|1024|1",
+      "refusal": null,
+      "slots": 304,
+      "source": "gfx942|1024|5905|11715|1",
+      "stratum": "probe",
+      "tiles": 323,
+      "uid": "0uR2vphvYzqz",
+      "workspace": 52920320
+    },
+    {
+      "arch": "gfx942",
+      "body": "9f47136546a4c508c770f6b437c9c95328e52dce006923c6eabd2f80fae3cc50",
+      "edit": "add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+      "exact": false,
+      "id": "gfx942-0475394836aa23ae",
+      "index": 35,
+      "lane": "bare",
+      "measured_delta_pct": null,
+      "padded": 5242880,
+      "parts": 4,
+      "predicted_components_cycles": {
+        "C": 24291.308952120016,
+        "D": 36914.5568627451,
+        "M": 18285.570073553616
+      },
+      "predicted_delta_pct": {
+        "ext": -34.19585384042552,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|1024|320|512|1",
+      "refusal": null,
+      "slots": 912,
+      "source": "gfx942|1572864|64|32|1",
+      "stratum": "probe",
+      "tiles": 20,
+      "uid": "0uR2vpfNVIps",
+      "workspace": 5242880
+    },
+    {
+      "arch": "gfx942",
+      "body": "9f47136546a4c508c770f6b437c9c95328e52dce006923c6eabd2f80fae3cc50",
+      "edit": "add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+      "exact": false,
+      "id": "gfx942-8c87e71d929000aa",
+      "index": 35,
+      "lane": "bare",
+      "measured_delta_pct": null,
+      "padded": 5242880,
+      "parts": 4,
+      "predicted_components_cycles": {
+        "C": 30422.83252562523,
+        "D": 62979.90462745098,
+        "M": 24417.093647058828
+      },
+      "predicted_delta_pct": {
+        "ext": -51.69438139738805,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|1024|320|1024|1",
+      "refusal": null,
+      "slots": 912,
+      "source": "gfx942|1572864|64|32|1",
+      "stratum": "probe",
+      "tiles": 20,
+      "uid": "0uR2vpfNVIps",
+      "workspace": 5242880
+    },
+    {
+      "arch": "gfx942",
+      "body": "9f47136546a4c508c770f6b437c9c95328e52dce006923c6eabd2f80fae3cc50",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "exact": false,
+      "id": "gfx942-eea2a72ae377e09d",
+      "index": 35,
+      "lane": "bare",
+      "measured_delta_pct": null,
+      "padded": 14417920,
+      "parts": 2,
+      "predicted_components_cycles": {
+        "C": 35002.58982165082,
+        "D": 37163.047529411764,
+        "M": 26022.725647058818
+      },
+      "predicted_delta_pct": {
+        "ext": -5.813456784057074,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|2560|704|512|1",
+      "refusal": null,
+      "slots": 912,
+      "source": "gfx942|1572864|64|32|1",
+      "stratum": "probe",
+      "tiles": 110,
+      "uid": "0uR2vpfNVIps",
+      "workspace": 14417920
+    },
+    {
+      "arch": "gfx942",
+      "body": "9f47136546a4c508c770f6b437c9c95328e52dce006923c6eabd2f80fae3cc50",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "exact": false,
+      "id": "gfx942-ce7d41cdc3d7d3e0",
+      "index": 35,
+      "lane": "bare",
+      "measured_delta_pct": null,
+      "padded": 14417920,
+      "parts": 2,
+      "predicted_components_cycles": {
+        "C": 48303.030216704006,
+        "D": 63228.39529411765,
+        "M": 39323.166042112
+      },
+      "predicted_delta_pct": {
+        "ext": -23.605478215896138,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|2560|704|1024|1",
+      "refusal": null,
+      "slots": 912,
+      "source": "gfx942|1572864|64|32|1",
+      "stratum": "probe",
+      "tiles": 110,
+      "uid": "0uR2vpfNVIps",
+      "workspace": 14417920
+    },
+    {
+      "arch": "gfx942",
+      "body": "9f47136546a4c508c770f6b437c9c95328e52dce006923c6eabd2f80fae3cc50",
+      "edit": "add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+      "exact": false,
+      "id": "gfx942-1580bfd265a2f846",
+      "index": 35,
+      "lane": "bare",
+      "measured_delta_pct": null,
+      "padded": 84672512,
+      "parts": 4,
+      "predicted_components_cycles": {
+        "C": 79672.8133421733,
+        "D": 52923.784658823526,
+        "M": 47981.10605175408
+      },
+      "predicted_delta_pct": {
+        "ext": 50.54254690171734,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|4352|1216|512|1",
+      "refusal": null,
+      "slots": 912,
+      "source": "gfx942|1572864|64|32|1",
+      "stratum": "probe",
+      "tiles": 323,
+      "uid": "0uR2vpfNVIps",
+      "workspace": 84672512
+    },
+    {
+      "arch": "gfx942",
+      "body": "9f47136546a4c508c770f6b437c9c95328e52dce006923c6eabd2f80fae3cc50",
+      "edit": "add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+      "exact": false,
+      "id": "gfx942-afccd6a974bb42f6",
+      "index": 35,
+      "lane": "bare",
+      "measured_delta_pct": null,
+      "padded": 84672512,
+      "parts": 4,
+      "predicted_components_cycles": {
+        "C": 111069.52394629124,
+        "D": 93534.48018823529,
+        "M": 79377.81665587204
+      },
+      "predicted_delta_pct": {
+        "ext": 18.74714407218302,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|4352|1216|1024|1",
+      "refusal": null,
+      "slots": 912,
+      "source": "gfx942|1572864|64|32|1",
+      "stratum": "probe",
+      "tiles": 323,
+      "uid": "0uR2vpfNVIps",
+      "workspace": 84672512
+    },
+    {
+      "arch": "gfx1201",
+      "body": "a2c0a93387e51813e2e13b6b840d11e6966aa12e4407681608c373fd10a0ccc5",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "exact": false,
+      "id": "gfx1201-05a42b328cac8fb8",
+      "index": 4156,
+      "lane": "local",
+      "measured_delta_pct": null,
+      "padded": 1638400,
+      "parts": 2,
+      "predicted_components_cycles": {
+        "C": 33985.931562770675,
+        "D": 33997.377434098285,
+        "M": 28090.549368909098
+      },
+      "predicted_delta_pct": {
+        "ext": -0.033666924308493745,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx1201|512|400|512|1",
+      "refusal": null,
+      "slots": 64,
+      "source": "gfx1201|576|1472|4096|1",
+      "stratum": "probe",
+      "tiles": 20,
+      "uid": "0uR2wMsmTrVi",
+      "workspace": 1638400
+    },
+    {
+      "arch": "gfx1201",
+      "body": "a2c0a93387e51813e2e13b6b840d11e6966aa12e4407681608c373fd10a0ccc5",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "exact": false,
+      "id": "gfx1201-acd591f6af4a39ae",
+      "index": 4156,
+      "lane": "local",
+      "measured_delta_pct": null,
+      "padded": 1638400,
+      "parts": 2,
+      "predicted_components_cycles": {
+        "C": 43388.483765890895,
+        "D": 53357.377434098285,
+        "M": 37493.101572029314
+      },
+      "predicted_delta_pct": {
+        "ext": -18.683252715184466,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx1201|512|400|1024|1",
+      "refusal": null,
+      "slots": 64,
+      "source": "gfx1201|576|1472|4096|1",
+      "stratum": "probe",
+      "tiles": 20,
+      "uid": "0uR2wMsmTrVi",
+      "workspace": 1638400
+    },
+    {
+      "arch": "gfx1201",
+      "body": "a2c0a93387e51813e2e13b6b840d11e6966aa12e4407681608c373fd10a0ccc5",
+      "edit": "add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+      "exact": false,
+      "id": "gfx1201-ff8254f83f4aa9b5",
+      "index": 4156,
+      "lane": "local",
+      "measured_delta_pct": null,
+      "padded": 18022400,
+      "parts": 4,
+      "predicted_components_cycles": {
+        "C": 111672.40664581207,
+        "D": 51689.623833713806,
+        "M": 86437.96690105787
+      },
+      "predicted_delta_pct": {
+        "ext": 116.04414651006873,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx1201|1280|880|512|1",
+      "refusal": null,
+      "slots": 64,
+      "source": "gfx1201|576|1472|4096|1",
+      "stratum": "probe",
+      "tiles": 110,
+      "uid": "0uR2wMsmTrVi",
+      "workspace": 18022400
+    },
+    {
+      "arch": "gfx1201",
+      "body": "a2c0a93387e51813e2e13b6b840d11e6966aa12e4407681608c373fd10a0ccc5",
+      "edit": "add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+      "exact": false,
+      "id": "gfx1201-97ea7c736b0f3170",
+      "index": 4156,
+      "lane": "local",
+      "measured_delta_pct": null,
+      "padded": 18022400,
+      "parts": 4,
+      "predicted_components_cycles": {
+        "C": 134075.2649042823,
+        "D": 80169.6238337138,
+        "M": 108840.82515952809
+      },
+      "predicted_delta_pct": {
+        "ext": 67.2394836008941,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx1201|1280|880|1024|1",
+      "refusal": null,
+      "slots": 64,
+      "source": "gfx1201|576|1472|4096|1",
+      "stratum": "probe",
+      "tiles": 110,
+      "uid": "0uR2wMsmTrVi",
+      "workspace": 18022400
+    },
+    {
+      "arch": "gfx1201",
+      "body": "a2c0a93387e51813e2e13b6b840d11e6966aa12e4407681608c373fd10a0ccc5",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "exact": false,
+      "id": "gfx1201-522df43a354b2eff",
+      "index": 4156,
+      "lane": "local",
+      "measured_delta_pct": null,
+      "padded": 26460160,
+      "parts": 2,
+      "predicted_components_cycles": {
+        "C": 203171.81119068974,
+        "D": 135268.8715011414,
+        "M": 165378.43953640127
+      },
+      "predicted_delta_pct": {
+        "ext": 50.19849647298593,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx1201|2176|1520|512|1",
+      "refusal": null,
+      "slots": 64,
+      "source": "gfx1201|576|1472|4096|1",
+      "stratum": "probe",
+      "tiles": 323,
+      "uid": "0uR2wMsmTrVi",
+      "workspace": 26460160
+    },
+    {
+      "arch": "gfx1201",
+      "body": "a2c0a93387e51813e2e13b6b840d11e6966aa12e4407681608c373fd10a0ccc5",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "exact": false,
+      "id": "gfx1201-3782506ba5706eb2",
+      "index": 4156,
+      "lane": "local",
+      "measured_delta_pct": null,
+      "padded": 26460160,
+      "parts": 2,
+      "predicted_components_cycles": {
+        "C": 277536.3027397144,
+        "D": 220708.8715011414,
+        "M": 239742.93108542592
+      },
+      "predicted_delta_pct": {
+        "ext": 25.747687826077758,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx1201|2176|1520|1024|1",
+      "refusal": null,
+      "slots": 64,
+      "source": "gfx1201|576|1472|4096|1",
+      "stratum": "probe",
+      "tiles": 323,
+      "uid": "0uR2wMsmTrVi",
+      "workspace": 26460160
+    },
+    {
+      "arch": "gfx1201",
+      "body": "f3e21cbbd87a55f2c1d95f4934aeefeb4ab48f36ae77e041eef3a162847f61ba",
+      "edit": "add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+      "exact": false,
+      "id": "gfx1201-28867bdf28fe8519",
+      "index": 4115,
+      "lane": "local",
+      "measured_delta_pct": null,
+      "padded": 1310720,
+      "parts": 4,
+      "predicted_components_cycles": {
+        "C": 27280.79697455208,
+        "D": 25162.242249188996,
+        "M": 21899.559282144575
+      },
+      "predicted_delta_pct": {
+        "ext": 8.419578447669409,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx1201|128|640|512|1",
+      "refusal": null,
+      "slots": 64,
+      "source": "gfx1201|32|3584|32|1",
+      "stratum": "probe",
+      "tiles": 20,
+      "uid": "0uR2wMsouscn",
+      "workspace": 1310720
+    },
+    {
+      "arch": "gfx1201",
+      "body": "f3e21cbbd87a55f2c1d95f4934aeefeb4ab48f36ae77e041eef3a162847f61ba",
+      "edit": "add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+      "exact": false,
+      "id": "gfx1201-ca01134e0c4de2b7",
+      "index": 4115,
+      "lane": "local",
+      "measured_delta_pct": null,
+      "padded": 1310720,
+      "parts": 4,
+      "predicted_components_cycles": {
+        "C": 33607.128491398245,
+        "D": 39306.24224918899,
+        "M": 28225.890798990742
+      },
+      "predicted_delta_pct": {
+        "ext": -14.499258722470051,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx1201|128|640|1024|1",
+      "refusal": null,
+      "slots": 64,
+      "source": "gfx1201|32|3584|32|1",
+      "stratum": "probe",
+      "tiles": 20,
+      "uid": "0uR2wMsouscn",
+      "workspace": 1310720
+    },
+    {
+      "arch": "gfx1201",
+      "body": "f3e21cbbd87a55f2c1d95f4934aeefeb4ab48f36ae77e041eef3a162847f61ba",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "exact": false,
+      "id": "gfx1201-d62990c8d8fe10a3",
+      "index": 4115,
+      "lane": "local",
+      "measured_delta_pct": null,
+      "padded": 3604480,
+      "parts": 2,
+      "predicted_components_cycles": {
+        "C": 54822.545985704644,
+        "D": 39414.18609635949,
+        "M": 46551.78159798149
+      },
+      "predicted_delta_pct": {
+        "ext": 39.09343669224811,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx1201|320|1408|512|1",
+      "refusal": null,
+      "slots": 64,
+      "source": "gfx1201|32|3584|32|1",
+      "stratum": "probe",
+      "tiles": 110,
+      "uid": "0uR2wMsouscn",
+      "workspace": 3604480
+    },
+    {
+      "arch": "gfx1201",
+      "body": "f3e21cbbd87a55f2c1d95f4934aeefeb4ab48f36ae77e041eef3a162847f61ba",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "exact": false,
+      "id": "gfx1201-7c3d9d54fb9485a8",
+      "index": 4115,
+      "lane": "local",
+      "measured_delta_pct": null,
+      "padded": 3604480,
+      "parts": 2,
+      "predicted_components_cycles": {
+        "C": 81673.66347699385,
+        "D": 66265.30358764868,
+        "M": 73402.8990892707
+      },
+      "predicted_delta_pct": {
+        "ext": 23.252530442216468,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx1201|320|1408|1024|1",
+      "refusal": null,
+      "slots": 64,
+      "source": "gfx1201|32|3584|32|1",
+      "stratum": "probe",
+      "tiles": 110,
+      "uid": "0uR2wMsouscn",
+      "workspace": 3604480
+    },
+    {
+      "arch": "gfx1201",
+      "body": "f3e21cbbd87a55f2c1d95f4934aeefeb4ab48f36ae77e041eef3a162847f61ba",
+      "edit": "add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+      "exact": false,
+      "id": "gfx1201-81cfa36d13f71be7",
+      "index": 4115,
+      "lane": "local",
+      "measured_delta_pct": null,
+      "padded": 21168128,
+      "parts": 4,
+      "predicted_components_cycles": {
+        "C": 164852.28759208723,
+        "D": 98442.55828907847,
+        "M": 135895.37246251805
+      },
+      "predicted_delta_pct": {
+        "ext": 67.46038548489904,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx1201|544|2432|512|1",
+      "refusal": null,
+      "slots": 64,
+      "source": "gfx1201|32|3584|32|1",
+      "stratum": "probe",
+      "tiles": 323,
+      "uid": "0uR2wMsouscn",
+      "workspace": 21168128
+    },
+    {
+      "arch": "gfx1201",
+      "body": "f3e21cbbd87a55f2c1d95f4934aeefeb4ab48f36ae77e041eef3a162847f61ba",
+      "edit": "add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+      "exact": false,
+      "id": "gfx1201-53ee5e075d54343c",
+      "index": 4115,
+      "lane": "local",
+      "measured_delta_pct": null,
+      "padded": 21168128,
+      "parts": 4,
+      "predicted_components_cycles": {
+        "C": 231278.76851897204,
+        "D": 178995.91076294606,
+        "M": 202321.85338940285
+      },
+      "predicted_delta_pct": {
+        "ext": 29.208967698299535,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx1201|544|2432|1024|1",
+      "refusal": null,
+      "slots": 64,
+      "source": "gfx1201|32|3584|32|1",
+      "stratum": "probe",
+      "tiles": 323,
+      "uid": "0uR2wMsouscn",
+      "workspace": 21168128
+    },
+    {
+      "arch": "gfx942",
+      "body": "3d669a609331284324c753a178aaaf8d2e4b9f5ad918610d5826122dbd6eec6f",
+      "edit": "add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+      "exact": false,
+      "id": "gfx942-074f1f9b17151880",
+      "index": 211,
+      "lane": "bare",
+      "measured_delta_pct": null,
+      "padded": 1310720,
+      "parts": 4,
+      "predicted_components_cycles": {
+        "C": 22895.49070613822,
+        "D": 34738.21829019608,
+        "M": 18928.02774498622
+      },
+      "predicted_delta_pct": {
+        "ext": -34.09135000858736,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|256|320|512|1",
+      "refusal": null,
+      "slots": 304,
+      "source": "gfx942|1024|5905|11715|1",
+      "stratum": "probe",
+      "tiles": 4,
+      "uid": "0uR2vphvYzqz",
+      "workspace": 1310720
+    },
+    {
+      "arch": "gfx942",
+      "body": "3d669a609331284324c753a178aaaf8d2e4b9f5ad918610d5826122dbd6eec6f",
+      "edit": "add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+      "exact": false,
+      "id": "gfx942-fe28cba0cd53139c",
+      "index": 211,
+      "lane": "bare",
+      "measured_delta_pct": null,
+      "padded": 1310720,
+      "parts": 4,
+      "predicted_components_cycles": {
+        "C": 28131.51931207648,
+        "D": 58002.21829019608,
+        "M": 24164.056350924482
+      },
+      "predicted_delta_pct": {
+        "ext": -51.49923547522068,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|256|320|1024|1",
+      "refusal": null,
+      "slots": 304,
+      "source": "gfx942|1024|5905|11715|1",
+      "stratum": "probe",
+      "tiles": 4,
+      "uid": "0uR2vphvYzqz",
+      "workspace": 1310720
+    },
+    {
+      "arch": "gfx942",
+      "body": "3d669a609331284324c753a178aaaf8d2e4b9f5ad918610d5826122dbd6eec6f",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "exact": false,
+      "id": "gfx942-58bd6288c5b752db",
+      "index": 211,
+      "lane": "bare",
+      "measured_delta_pct": null,
+      "padded": 134184960,
+      "parts": 2,
+      "predicted_components_cycles": {
+        "C": 168557.5796768749,
+        "D": 89518.27087058824,
+        "M": 115898.8021055469
+      },
+      "predicted_delta_pct": {
+        "ext": 88.29405219471852,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|4992|3360|512|1",
+      "refusal": null,
+      "slots": 304,
+      "source": "gfx942|1024|5905|11715|1",
+      "stratum": "probe",
+      "tiles": 819,
+      "uid": "0uR2vphvYzqz",
+      "workspace": 134184960
+    },
+    {
+      "arch": "gfx942",
+      "body": "3d669a609331284324c753a178aaaf8d2e4b9f5ad918610d5826122dbd6eec6f",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "exact": false,
+      "id": "gfx942-6c7858c8ebfab435",
+      "index": 211,
+      "lane": "bare",
+      "measured_delta_pct": null,
+      "padded": 134184960,
+      "parts": 2,
+      "predicted_components_cycles": {
+        "C": 235944.18205639286,
+        "D": 159647.40559475002,
+        "M": 183285.40448506485
+      },
+      "predicted_delta_pct": {
+        "ext": 47.79080259864358,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|4992|3360|1024|1",
+      "refusal": null,
+      "slots": 304,
+      "source": "gfx942|1024|5905|11715|1",
+      "stratum": "probe",
+      "tiles": 819,
+      "uid": "0uR2vphvYzqz",
+      "workspace": 134184960
+    },
+    {
+      "arch": "gfx942",
+      "body": "9f47136546a4c508c770f6b437c9c95328e52dce006923c6eabd2f80fae3cc50",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "exact": false,
+      "id": "gfx942-c43ec8d586216c19",
+      "index": 35,
+      "lane": "bare",
+      "measured_delta_pct": null,
+      "padded": 524288,
+      "parts": 2,
+      "predicted_components_cycles": {
+        "C": 27980.38207423749,
+        "D": 36914.5568627451,
+        "M": 24264.17631372549
+      },
+      "predicted_delta_pct": {
+        "ext": -24.20230810768355,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|512|128|512|1",
+      "refusal": null,
+      "slots": 912,
+      "source": "gfx942|1572864|64|32|1",
+      "stratum": "probe",
+      "tiles": 4,
+      "uid": "0uR2vpfNVIps",
+      "workspace": 524288
+    },
+    {
+      "arch": "gfx942",
+      "body": "9f47136546a4c508c770f6b437c9c95328e52dce006923c6eabd2f80fae3cc50",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "exact": false,
+      "id": "gfx942-1f8c4a001c35a95e",
+      "index": 35,
+      "lane": "bare",
+      "measured_delta_pct": null,
+      "padded": 524288,
+      "parts": 2,
+      "predicted_components_cycles": {
+        "C": 41013.055956590426,
+        "D": 62979.90462745098,
+        "M": 37296.85019607843
+      },
+      "predicted_delta_pct": {
+        "ext": -34.87913930769258,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|512|128|1024|1",
+      "refusal": null,
+      "slots": 912,
+      "source": "gfx942|1572864|64|32|1",
+      "stratum": "probe",
+      "tiles": 4,
+      "uid": "0uR2vpfNVIps",
+      "workspace": 524288
+    },
+    {
+      "arch": "gfx942",
+      "body": "9f47136546a4c508c770f6b437c9c95328e52dce006923c6eabd2f80fae3cc50",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "exact": false,
+      "id": "gfx942-c1bdb7ec26e7f897",
+      "index": 35,
+      "lane": "bare",
+      "measured_delta_pct": null,
+      "padded": 134217728,
+      "parts": 2,
+      "predicted_components_cycles": {
+        "C": 148174.7083007398,
+        "D": 95947.56931764705,
+        "M": 95515.93072941178
+      },
+      "predicted_delta_pct": {
+        "ext": 54.43299851629166,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|4096|4096|512|1",
+      "refusal": null,
+      "slots": 912,
+      "source": "gfx942|1572864|64|32|1",
+      "stratum": "probe",
+      "tiles": 1024,
+      "uid": "0uR2vpfNVIps",
+      "workspace": 134217728
+    },
+    {
+      "arch": "gfx942",
+      "body": "9f47136546a4c508c770f6b437c9c95328e52dce006923c6eabd2f80fae3cc50",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "exact": false,
+      "id": "gfx942-5141f435d635b4ba",
+      "index": 35,
+      "lane": "bare",
+      "measured_delta_pct": null,
+      "padded": 134217728,
+      "parts": 2,
+      "predicted_components_cycles": {
+        "C": 219243.42547721037,
+        "D": 177168.96037647058,
+        "M": 166584.64790588236
+      },
+      "predicted_delta_pct": {
+        "ext": 23.748214704954385,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|4096|4096|1024|1",
+      "refusal": null,
+      "slots": 912,
+      "source": "gfx942|1572864|64|32|1",
+      "stratum": "probe",
+      "tiles": 1024,
+      "uid": "0uR2vpfNVIps",
+      "workspace": 134217728
+    },
+    {
+      "arch": "gfx1201",
+      "body": "a2c0a93387e51813e2e13b6b840d11e6966aa12e4407681608c373fd10a0ccc5",
+      "edit": "add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+      "exact": false,
+      "id": "gfx1201-d6d3555b03a6a25a",
+      "index": 4156,
+      "lane": "local",
+      "measured_delta_pct": null,
+      "padded": 655360,
+      "parts": 4,
+      "predicted_components_cycles": {
+        "C": 24093.9533285433,
+        "D": 31529.80745438226,
+        "M": 19333.128200271633
+      },
+      "predicted_delta_pct": {
+        "ext": -23.583569727145502,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx1201|256|160|512|1",
+      "refusal": null,
+      "slots": 64,
+      "source": "gfx1201|576|1472|4096|1",
+      "stratum": "probe",
+      "tiles": 4,
+      "uid": "0uR2wMsmTrVi",
+      "workspace": 655360
+    },
+    {
+      "arch": "gfx1201",
+      "body": "a2c0a93387e51813e2e13b6b840d11e6966aa12e4407681608c373fd10a0ccc5",
+      "edit": "add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+      "exact": false,
+      "id": "gfx1201-aac95eef486df9be",
+      "index": 4156,
+      "lane": "local",
+      "measured_delta_pct": null,
+      "padded": 655360,
+      "parts": 4,
+      "predicted_components_cycles": {
+        "C": 28656.50553166352,
+        "D": 50889.80745438226,
+        "M": 23895.680403391852
+      },
+      "predicted_delta_pct": {
+        "ext": -43.689106001528344,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx1201|256|160|1024|1",
+      "refusal": null,
+      "slots": 64,
+      "source": "gfx1201|576|1472|4096|1",
+      "stratum": "probe",
+      "tiles": 4,
+      "uid": "0uR2wMsmTrVi",
+      "workspace": 655360
+    },
+    {
+      "arch": "gfx1201",
+      "body": "f3e21cbbd87a55f2c1d95f4934aeefeb4ab48f36ae77e041eef3a162847f61ba",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "exact": false,
+      "id": "gfx1201-917dd80cdfe2e5d7",
+      "index": 4115,
+      "lane": "local",
+      "measured_delta_pct": null,
+      "padded": 196608,
+      "parts": 2,
+      "predicted_components_cycles": {
+        "C": 22006.576449762833,
+        "D": 24672.84086987865,
+        "M": 18230.071214706237
+      },
+      "predicted_delta_pct": {
+        "ext": -10.806475160997268,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx1201|96|256|512|1",
+      "refusal": null,
+      "slots": 64,
+      "source": "gfx1201|32|3584|32|1",
+      "stratum": "probe",
+      "tiles": 6,
+      "uid": "0uR2wMsouscn",
+      "workspace": 196608
+    },
+    {
+      "arch": "gfx1201",
+      "body": "f3e21cbbd87a55f2c1d95f4934aeefeb4ab48f36ae77e041eef3a162847f61ba",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "exact": false,
+      "id": "gfx1201-c5fc1551f9c8f94c",
+      "index": 4115,
+      "lane": "local",
+      "measured_delta_pct": null,
+      "padded": 196608,
+      "parts": 2,
+      "predicted_components_cycles": {
+        "C": 29078.576449762837,
+        "D": 38816.84086987865,
+        "M": 25302.07121470624
+      },
+      "predicted_delta_pct": {
+        "ext": -25.08773048471489,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx1201|96|256|1024|1",
+      "refusal": null,
+      "slots": 64,
+      "source": "gfx1201|32|3584|32|1",
+      "stratum": "probe",
+      "tiles": 6,
+      "uid": "0uR2wMsouscn",
+      "workspace": 196608
+    }
+  ],
+  "schema": "polymorphic-tensile/splitcost/1",
+  "weight": "Origami(after) - Origami(before); GRID_FILL plus split service; never select"
+}

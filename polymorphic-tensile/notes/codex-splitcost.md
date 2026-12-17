@@ -375,3 +375,40 @@ all 20 with `tools/splitcost/collect.py:receipts` and `trace.py:verify`
 before continuing only unseen cases. No wrapper exit is accepted as a
 substitute for full raw records. Original C2 gates use an isolated
 archive at `16df4231cf0`. The scheduled test batch remains separate.
+
+## C8. Pre-probe freeze [predictions only]
+
+**Steering request: `APPROVED acquisition <C8 full SHA>` then
+`issued <UTC>` for gfx1201 only** (16 C2+S1 cases). `graph/splitcost/`
+`probe-gfx1201-request.json` is the pre-approval scope; the dated
+permit will include the issuing decision and be published separately.
+MI300X's 20 cases are also frozen; request them separately after this
+decision. No time or fit yet. Replay with the stock and native builds
+from C0, from `polymorphic-tensile/`:
+
+```sh
+root=$HOME/pt-data/codex-splitcost
+export PYTHONPATH=tools:$root/ext/py
+python3 -B -m splitcost.forecast probe 23f456c7f13971ff2dc128baed3154ea8cd5b211 --request gfx1201
+```
+
+`tools/splitcost/forecast.py:document,projection` reproduces the 36
+predictions (0 refusals), `graph/splitcost/probe-freeze.json` SHA-256
+`3339f3a78c8388534c67345d47d36e81cfbeeea1d49359394e04c44ff4b68929`
+and `graph/edits/codex-splitcost-probe-freeze.json`. D/M/C in forecast
+µs (`forecasts.*.predicted_us`, reference clocks, not device readings):
+
+| arch | D | M | C |
+|---|---:|---:|---:|
+| gfx1201 | 8.307–74.313 | 6.138–80.722 | 7.410–93.447 |
+| gfx942 | 16.542–84.366 | 8.707–87.279 | 10.903–112.354 |
+
+After explicit approval and permit publication only: stage the permit
+and its exact sources and inputs from Git; `PYTHONPATH=tools python3 -B
+-m splitcost.collect probe LANE --permit-sha DIGEST --limit N` with
+`local` or `bare`. Short batches with lock and idle guards per problem.
+Remote via detached `nohup setsid` transport, separate private stdout,
+stderr and exit file, `splitx.clock` wrapping batch SSH, one process per
+case and per-attempt paired brackets. No counters. No probe re-use in
+test; no fit until all 36 probes accounted for. Scheduled gates queued
+independently for the test.
