@@ -3,6 +3,7 @@
 
 import argparse
 from collections import defaultdict
+from dataclasses import dataclass
 import math
 from pathlib import Path
 from statistics import median
@@ -26,51 +27,80 @@ METHODS = ('stock', 'ext', 'F0', 'F1', 'F2', 'zero')
 CONTRASTS = (('F2', 'F0'), ('F1', 'F0'), ('F2', 'F1'), ('F2', 'ext'), ('F2', 'stock'), ('F2', 'zero'), ('F0', 'ext'))
 
 
-def audit(revision, held, hashes):
-    from busyrate9 import cohort
+@dataclass(frozen=True)
+class Contract:
+    mode: str
+    pin: str
+    digest: str
+    launch: str
+    bodies: int
+    contrasts: int
+    identities: int
+    physical: int
+    repeat_bodies: int
+    repeat_pairs: int
+
+    @property
+    def lane(self):
+        return self.mode.lower()
+
+    @property
+    def guard(self):
+        return {'C': 'c-launch.json', 'D': 'd-freeze.json'}[self.mode]
+
+
+PANEL = Contract('C', PIN, HELD, LAUNCH, bodies=512, contrasts=4766, identities=456, physical=3230,
+                 repeat_bodies=52, repeat_pairs=359)
+
+
+def audit(revision, held, hashes, contract, cohort):
     from busyrate9.evaluate import DEVICE, blob, instant
     from perfwave9 import trace
 
-    record = blob(revision, 'graph/perfwave9/c-C.json')
+    mode, lane = contract.mode, contract.lane
+    record = blob(revision, f'graph/perfwave9/{lane}-{mode}.json')
     evidence = parse(record)
     start, stop, windows = evidence['start'], evidence['end'], evidence['windows']
     receipt = start['commit']
     git('merge-base', '--is-ancestor', receipt, revision)
-    git('merge-base', '--is-ancestor', cohort.SNAPSHOT, receipt)
-    release_bytes = blob(receipt, 'graph/perfwave9/release-c.json')
+    git('merge-base', '--is-ancestor', held['peer'], receipt)
+    release_bytes = blob(receipt, f'graph/perfwave9/release-{lane}.json')
     release = parse(release_bytes)
-    git('merge-base', '--is-ancestor', PIN, release['observed_tip'])
+    git('merge-base', '--is-ancestor', contract.pin, release['observed_tip'])
     registry = 'orchestration/ledger/frozen.json'
-    name = 'polymorphic-tensile/graph/busyrate9/held-c.json'
-    require(held['peer_sha256'] == hashes and held['tranche'] == 'C' and tuple(held['methods']) == METHODS
-            and release['revision'] == PIN and release['decision'] == 'released' and release['path'] == name
-            and parse(blob(PIN, registry))[name]['sha256'] == release['forecast_sha256'] == HELD
+    name = f'polymorphic-tensile/graph/busyrate9/held-{lane}.json'
+    require(held['peer_sha256'] == hashes and held['tranche'] == mode and tuple(held['methods']) == METHODS
+            and release['revision'] == contract.pin and release['decision'] == 'released' and release['path'] == name
+            and parse(blob(contract.pin, registry))[name]['sha256'] == release['forecast_sha256'] == contract.digest
             and release['registration'] == cohort.PLAN and release['plan_sha256'] == cohort.DIGEST
-            and release['peer_committed'] == git('show', '-s', '--format=%cI', PIN)
+            and release['peer_committed'] == git('show', '-s', '--format=%cI', contract.pin)
             and release['nested_contrasts'] == sum(len(values) for row in held['rows'].values()
-                                                   for values in row['comparisons'].values()) == 4766
-            and start['release_sha256'] == sha(release_bytes), 'C release mismatch')
-    frozen_path = 'graph/perfwave9/c-launch.json'
+                                                   for values in row['comparisons'].values()) == contract.contrasts
+            and start['release_sha256'] == sha(release_bytes), 'release mismatch')
+    frozen_path = 'graph/perfwave9/' + contract.guard
     raw = blob(receipt, frozen_path)
     freeze = parse(raw)
-    original = parse(blob(cohort.SNAPSHOT, 'graph/perfwave9/c-freeze.json'))
-    worker = 'tools/perfwave9/worker.py'
-    original['staged'][worker] = freeze['staged'][worker]
-    require(original == freeze and sha(raw) == LAUNCH
-            and LAUNCH == parse(blob(receipt, registry))['polymorphic-tensile/' + frozen_path]['sha256']
+    if mode == 'C':
+        original = parse(blob(cohort.SNAPSHOT, 'graph/perfwave9/c-freeze.json'))
+        worker = 'tools/perfwave9/worker.py'
+        original['staged'][worker] = freeze['staged'][worker]
+        require(original == freeze, 'non-worker change to C')
+    require(sha(raw) == contract.launch
+            and contract.launch == parse(blob(receipt, registry))['polymorphic-tensile/' + frozen_path]['sha256']
             and all(sha(blob(receipt, path)) == digest for path, digest in freeze['staged'].items())
             and start['commitment_sha256'] == freeze['commitment_sha256'] == hashes['commitment']
             and freeze['plan_sha256'] == cohort.DIGEST and not freeze['exclusions']
-            and freeze['physical_pairs'] == {'C': 3230} and freeze['replica_pairs'] == 359,
+            and freeze['physical_pairs'] == {mode: contract.physical} and freeze['replica_pairs'] == contract.repeat_pairs,
             'peer prediction or worker drift')
     devices = start['gpus']
-    require(start['mode'] == 'C' and start['lane'] == 'c' and start['freeze'] == sha(raw)
+    require(start['mode'] == mode and start['lane'] == lane and start['freeze'] == sha(raw)
             and start['committed'] == git('show', '-s', '--format=%cI', receipt) and evidence['device'] == DEVICE
             and start['prices'] == hashes['prices'] == freeze['price_sha256'] and evidence['jobs_sha256'] == hashes['jobs']
-            and set(freeze['admit']['C']) == evidence['rows'].keys() == held['rows'].keys()
-            and start['jobs'] == len(evidence['rows']) == 512 and devices == list(range(8))
-            and set(freeze['replicate']) == evidence['replicates'].keys() and len(freeze['replicate']) == 52
-            and start['initial'] == stop['final'] == stop['codes'] == [0] * 8, 'C worker coverage')
+            and set(freeze['admit'][mode]) == evidence['rows'].keys() == held['rows'].keys()
+            and start['jobs'] == len(evidence['rows']) == contract.bodies and devices == list(range(8))
+            and set(freeze['replicate']) == evidence['replicates'].keys()
+            and len(freeze['replicate']) == contract.repeat_bodies
+            and start['initial'] == stop['final'] == stop['codes'] == [0] * 8, 'worker coverage')
     trace.metadata([start['before'], stop['after']])
     begin, sample, end = windows['clock_bracket_s']
     earliest = instant(windows['dispatch']) - windows['uncertainty_s']
@@ -82,13 +112,13 @@ def audit(revision, held, hashes):
     ledger = evidence['ledger']
     workers = [entry for entry in ledger if entry['kind'] != 'pool-sample']
     require(len(workers) == 16 and ledger[0]['kind'] == ledger[-1]['kind'] == 'pool-sample'
-            and all(entry['tranche'] == 'perfwave9-c-C' for entry in ledger), 'wrong ledger or bracket')
+            and all(entry['tranche'] == f'perfwave9-{lane}-{mode}' for entry in ledger), 'wrong ledger or bracket')
     for gpu in devices:
         opened, closed = [row for row in workers if row['gpu'] == str(gpu)]
         trace.metadata([opened['meta'], closed['meta']])
         require(opened['kind'] == 'timed-start' and closed['kind'] == 'timed-exit' and closed['returncode'] == 0
                 and all(opened[key] == closed[key] == value for key, value in dict(commit=receipt,
-                        prediction='polymorphic-tensile/' + frozen_path, sha256=sha(raw)).items()), 'C guard')
+                        prediction='polymorphic-tensile/' + frozen_path, sha256=sha(raw)).items()), 'wrong ptq guard')
     batches = evidence['batches'].values()
     for batch in batches:
         low, high = instant(batch['started']), instant(batch['finished'])
@@ -96,20 +126,23 @@ def audit(revision, held, hashes):
                 and low + begin - sample > instant(start['committed']), 'batch predates commitment')
     require(max(instant(batch['finished']) for batch in batches if not batch['replicate']) <=
             min(instant(batch['started']) for batch in batches if batch['replicate']), 'overlapping repeats')
-    gate = blob(receipt, 'graph/perfwave9/c-gate.json')
+    if mode == 'D':
+        first = min(instant(batch['started']) for batch in batches)
+        require(first + end - sample < instant('2026-12-17T16:30:00-08:00'), 'D cutoff')
+    gate = blob(receipt, f'graph/perfwave9/{lane}-gate.json')
     require(sha(gate) == freeze['gate_sha256'], 'different untimed gate')
-    return evidence, parse(gate)['rows'], dict(forecast=PIN, receipt=receipt, evidence=revision, raw_sha256=sha(record),
+    return evidence, parse(gate)['rows'], dict(forecast=contract.pin, receipt=receipt, evidence=revision, raw_sha256=sha(record),
                 release=release, windows=windows, ptq_sha256=sha(raw), device=evidence['device'])
 
 
-def batches(directory, evidence, jobs):
+def batches(directory, evidence, jobs, contract):
     from busyrate9.evaluate import DEVICE
     from perfwave9 import trace
 
     require({path.stem for path in directory.glob('gpu*-*.out')} == evidence['batches'].keys(), 'batch list drift')
     require(parse((directory / 'start.json').read_bytes()) == evidence['start']
             and parse((directory / 'end.json').read_bytes()) == evidence['end']
-            and trace.ledger(directory, evidence['start'], Path('c-launch.json')) == evidence['ledger'],
+            and trace.ledger(directory, evidence['start'], Path(contract.guard)) == evidence['ledger'],
             'pool transcript drift')
     counts = {gpu: sum(name.startswith(f'gpu{gpu}-') for name in evidence['batches'])
               for gpu in evidence['start']['gpus']}
@@ -131,28 +164,36 @@ def batches(directory, evidence, jobs):
             require(case not in target, 'duplicate pass')
             target[case] = dict(gpu=batch['gpu'], batch=name, **trace.validate(lines, jobs[case], True))
         require(next(lines, None) is None, 'extra stdout')
-    require(decoded[False] == evidence['rows'] and decoded[True] == evidence['replicates'], 'C slot replay mismatch')
+    require(decoded[False] == evidence['rows'] and decoded[True] == evidence['replicates'], 'slot replay mismatch')
 
 
-def observations(revision, directory):
-    from busyrate9 import cohort, forecast_c
+def observations(revision, directory, contract=PANEL):
     from busyrate9.evaluate import blob, check_gates, measure
     from perfwave9 import trace, worker
 
-    require(Path(trace.__file__).read_bytes() == blob(cohort.SNAPSHOT, 'tools/perfwave9/trace.py'), 'peer decoder')
-    frame, prices, jobs, hashes = cohort.roster()
-    raw = verified(forecast_c.HELD, PIN)
+    if contract.mode == 'C':
+        from busyrate9 import cohort, forecast_c as forecast
+        frame, prices, jobs, hashes = cohort.roster()
+        decoder = cohort.SNAPSHOT
+    else:
+        from busyrate9 import cohort_d as cohort, forecast_d as forecast
+        frame, prices, jobs, hashes = cohort.registered()
+        decoder = cohort.PEER
+    for module in (trace, worker):
+        path = Path(module.__file__)
+        require(path.read_bytes() == blob(decoder, 'tools/perfwave9/' + path.name), 'peer decoder')
+    raw = verified(forecast.HELD, contract.pin)
     held = parse(raw)
-    require(sha(raw) == HELD and held['ext'] == prices['native'] and held['primary'] == forecast_c.PRIMARY
-            and sha(verified(forecast_c.DETAILS, PIN)) == held['components_sha256']
-            and sha(verified(cohort.PROOF, PIN)) == held['disjoint_sha256']
-            and all(sha(blob(PIN, name)) == value for name, value in held['sources'].items()), 'unbound forecast')
-    images = cohort.bind(frame, prices, jobs, verified(cohort.PACKETS, PIN))
-    evidence, gates, receipt = audit(revision, held, hashes)
-    worker.validate_peer('C', receipt['release'], raw, frame)
+    require(sha(raw) == contract.digest and held['peer'] == decoder and held['ext'] == prices['native']
+            and held['primary'] == forecast.PRIMARY and sha(verified(forecast.DETAILS, contract.pin)) == held['components_sha256']
+            and sha(verified(cohort.PROOF, contract.pin)) == held['disjoint_sha256']
+            and all(sha(blob(contract.pin, name)) == value for name, value in held['sources'].items()), 'unbound forecast')
+    images = cohort.bind(frame, prices, jobs, verified(cohort.PACKETS, contract.pin))
+    evidence, gates, receipt = audit(revision, held, hashes, contract, cohort)
+    worker.validate_peer(contract.mode, receipt['release'], raw, frame)
     if directory:
-        batches(directory, evidence, jobs['jobs'])
-    compare = blob(revision, 'graph/perfwave9/c-C-pairs.jsonl')
+        batches(directory, evidence, jobs['jobs'], contract)
+    compare = blob(revision, f'graph/perfwave9/{contract.lane}-{contract.mode}-pairs.jsonl')
     peer = unique(((item['case'], item['pair']), item) for item in map(parse, compare.splitlines()))
     records, repeats, grouped = [], [], defaultdict(list)
     for row in frame['rows']:
@@ -162,7 +203,7 @@ def observations(revision, directory):
         replica = evidence['replicates'].get(case)
         require(all(price[key] == row[key] for key in ('body', 'uid', 'natural', 'parts', 'ga', 'novel_macro', 'tiles'))
                 and price['packets_sha256'] == sha(compact(images[case]))
-                and price['comparisons'] == jobs['jobs'][case]['pairs'], 'C case drift')
+                and price['comparisons'] == jobs['jobs'][case]['pairs'], 'case drift')
         strict = price['comparisons']['gsu_strict']['edit']
         require(strict in ('AG', 'ST') and all(images[case][quoted]['launches'] == images[case][actual]['launches']
                 for quoted, actual in zip('ST', strict, strict=True)), 'not the strict packet pair')
@@ -184,7 +225,7 @@ def observations(revision, directory):
                     result = measure(sample['pairs'][pair])
                     expected = peer.pop((case, pair))
                     require(all(result[key] == expected[key] for key in result) and expected['uid'] == row['uid']
-                            and expected['tranche'] == 'C' and expected['gpu'] == sample['gpu']
+                            and expected['tranche'] == contract.mode and expected['gpu'] == sample['gpu']
                             and expected['prices'] == [quote[index] for index in (0, 1, 5)]
                             and expected['ext_cycles'] == [price['cycles'][arm][1] for arm in pair]
                             and expected['workspace_bytes'] == [images[case][arm]['launches'][0]['space'] for arm in pair],
@@ -203,15 +244,16 @@ def observations(revision, directory):
         if replica:
             repeats.extend(dict(case=case, pair=pair, gpu=replica['gpu'], **measure(replica['pairs'][pair]))
                            for pair in physical)
-    require(not peer and len(records) == 3230 and len(repeats) == 359 and sum(map(len, grouped.values())) == 4310,
+    require(not peer and len(records) == contract.physical and len(repeats) == contract.repeat_pairs
+            and sum(map(len, grouped.values())) == contract.contrasts - contract.identities,
             'unmatched contrasts')
     receipt.update(peer_pairs_sha256=sha(compare), physical=len(records), repeats=len(repeats),
-                   logical=sum(map(len, grouped.values())), packet_identities=456,
+                   logical=sum(map(len, grouped.values())), packet_identities=contract.identities,
                    strict_ag_aliases=sum(item['pair'] == 'AG' for item in grouped['gsu_strict.edit']))
     return held, records, repeats, grouped, receipt, jobs['jobs']
 
 
-def metrics(rows, inference=None):
+def metrics(rows, inference=None, contrasts=CONTRASTS):
     require(rows and len({item['body'] for item in rows}) == len(rows), 'require one observation per kernel')
     require(all(row['prices'].keys() == set(METHODS) for row in rows), 'different predictor set')
     observed = np.array([row['observed'] for row in rows], dtype=float)
@@ -243,7 +285,7 @@ def metrics(rows, inference=None):
         sampled = {key: np.median(loss[draws], axis=1) for key, loss in losses.items()}
         result['paired'] = {first + '-' + second: dict(gap=methods[first]['median_abs_log'] - methods[second]['median_abs_log'],
                 ci95=bounds(sampled[first] - sampled[second]), improves=int((losses[first] < losses[second]).sum()),
-                worsens=int((losses[first] > losses[second]).sum())) for first, second in CONTRASTS}
+                worsens=int((losses[first] > losses[second]).sum())) for first, second in contrasts}
     return result
 
 
@@ -275,6 +317,8 @@ def support(held, components):
     results = {}
     for ga in (2, 3):
         population = {case: row for case, row in held['rows'].items() if row['ga'] == ga}
+        if not population:
+            continue
         pairs = [row['delta_pct']['gsu_strict']['edit'] for row in population.values()]
         effects = {METHODS[index]: sum(abs(pair[index] - pair[index - 1]) > 1.e-9 for pair in pairs)
                    for index in (2, 3, 4)}

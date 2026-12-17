@@ -4,7 +4,7 @@ import math
 
 import pytest
 
-from busyrate9 import acquire, gemm, meter, neighbors, post, reduction, score, score_c, traffic
+from busyrate9 import acquire, gemm, meter, neighbors, post, reduction, score, score_c, score_d, traffic
 from graph_origami.evidence import ROOT, parse, sha, unique
 
 
@@ -265,3 +265,29 @@ def test_c_regime_decisions_keep_the_measured_prices():
                 assert [round(summary['methods'][method][name], 5) for method in decision['price_order']] == cell[field]
             baseline, service, mixed = cell['median_abs_log']
             assert (service > baseline and mixed > baseline) if regime == 'GA3' else (mixed < service < baseline)
+
+
+def test_confirmatory_forecast_reuses_c_model():
+    raw = (meter.OUT / 'held-d.json').read_bytes()
+    assert sha(raw) == score_d.PANEL.digest
+    forecast = parse(raw)
+    release = dict(predictor_commit=score_c.PIN)
+    score_d.same_model(forecast, release)
+    with pytest.raises(ValueError, match='different model'):
+        score_d.same_model(dict(forecast, reference_ghz=2.0), release)
+    assert forecast['primary']['inference'] == dict(draws=10000, seed=9327)
+    bodies = {row['body'] for row in forecast['rows'].values()}
+    prior = parse((meter.OUT / 'held-c.json').read_bytes())
+    assert len(bodies) == 186 and bodies.isdisjoint(row['body'] for row in prior['rows'].values())
+    assert all(row['ga'] == 2 and row['comparisons']['gsu_strict']['edit'] == 'ST'
+               for row in forecast['rows'].values())
+    assert sum(row['natural'] == 1 for row in forecast['rows'].values()) == 105
+    assert sha((meter.OUT / 'd-components.jsonl').read_bytes()) == forecast['components_sha256']
+
+
+def test_d_always_slower_and_unresolved_gains():
+    rows = [dict(case=case, observed=observed, floor=1., prices=dict.fromkeys(score_c.METHODS, predicted))
+            for case, (observed, predicted) in enumerate([(-3., -1.), (4., -2.), (1., -5.), (-5., 0.)])]
+    result = score_d.directions(rows)
+    assert result['resolved'] == 3 and result['observed_gains'] == 2 and result['always_slower_hits'] == 1
+    assert result['F2'] == dict(predicted=3, wins=1, losses=1, unresolved=1, missed_wins=1)
