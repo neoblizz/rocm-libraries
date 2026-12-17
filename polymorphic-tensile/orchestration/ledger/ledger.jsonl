@@ -36,3 +36,4 @@
 {"kind": "cpu-check", "session": "codex-tool-graphfix9", "summary": "8 worker tests passed. Exposed wave-1 CPU replay: 1046/1458 admitted; zero protected failures; no new gates.", "time": "2026-12-17T12:16:29-08:00"}
 {"kind": "cpu-check", "session": "codex-tool-graphfix9", "summary": "10 graph tests and 9 pool tests pass; R2 trigger + original GA regression verified. Mock availability 5/8, 0/8.", "time": "2026-12-17T12:19:12-08:00"}
 {"kind": "cpu-check", "session": "codex-tool-graphfix9", "summary": "18 orchestration tests passed; synthetic tranche wall 10 s, time-weighted GPU idle 15%, not a pool measurement.", "time": "2026-12-17T12:30:14.999009-08:00"}
+{"kind": "suite", "session": "codex-tool-graphfix9", "suite": "ptgate smoke", "elapsed_s": 124, "returncode": 0, "commit": "3da32409cae32ff47cdf070d99f7a481f94bc782", "summary": "Locked smoke 27 suites, 0 failed, 650 passed; 2 lines. No kernel timing.", "time": "2026-12-17T12:32:20.168540-08:00"}
