@@ -895,3 +895,125 @@ For GA3 that count is **235/256**. The tree replacement cuts too much
 from the split bill even before pressure is introduced. This is a
 failure of the proxy as a whole, not proof of a particular missing
 instruction, sync delay, hardware effect, or transferable price.
+
+## R21. What the nested comparison does and does not identify
+
+**Frozen inputs, not measured stage times.** `tools/busyrate9/score_c.py:support`
+replays `graph/busyrate9/c-components.jsonl:1-512` without labels.
+`graph/edits/codex-busyrate9-c-measured.json:frozen_support`:
+
+* GA2 median old post 11.93 µs → 22.35 µs synthetic helper. The write
+  floor adds a median 5.41 µs and binds in 251/256 cases. GA3 median
+  tree 14.46 µs → 2.11 µs. These are medians of *components*, not a
+  decomposition of the median signed error. F1 changed all 512 strict
+  prices. It moved split-oriented signed log error −.33205 → −.16127
+  for GA2 but +.06915 → −.33344 for GA3. Thus F1's pooled loss is not
+  evidence that timing helpers was useless.
+* The measured F2 instruction class covers 256 GA2 and 200 GA3 kernels. The
+  56 f32 fallbacks are all GA3. For eligible **split arms**, the median
+  F1 clock is 1.857 GHz for both; F2 predicts 1.225 GHz and 1.199 GHz
+  respectively. 32/256 and 63/200 hit the high pressure clamp, as do
+  39/256 and 86/200 unsplit arms. Only 204 GA2 and 136 GA3 strict prices
+  move by >1e−9 pp. Changing compute before overlap need not change the
+  total. The F2−F1 comparison is conditional on this reduction model:
+  there was **no** pressure-only arm on native reduction. No claim that
+  the mixed ladder independently improves F0, or measures C's clocks.
+
+**Other edits.** In the measured record `:metrics` the unguarded USO-off
+GSU edit AG gives .23150 native, .22275 F0, .27914 F1 and .19891 F2
+vs .59755 zero. F2 rho .82102; 500/512 resolved signs. For the following
+three controls, ties count as misses; “calls” excludes tied prices among
+the resolved. These rows do not constitute three independent panels.
+
+| Contrast | Direction / measured | Size / measured | F2 hits / calls | F2 rho | F2 error | Zero error |
+|---|---:|---:|---:|---:|---:|---:|
+| SU0 = USO1 | 72/360 | 36/360 | 6/10 | .0197 | .00434 | .00436 |
+| USO2 | 84/360 | 47/360 | 14/19 | .0853 | .00505 | .00512 |
+| Strict split WGM increment | 169/268 | 126/268 | 46/68 | .2652 | .00666 | .00679 |
+
+No robust recovery. Under the peer's predeclared WGM proposal rule,
+264 proposals per split mode, one no-worse outcome but **0/263**
+resolved regressions rescued in either mode (`:recovery`). No proposal
+on the three stagger controls. The maximum 134,217,728 bytes of reported
+workspace in `graph/busyrate9/c-pairs.jsonl:1-3230` belongs to the split
+launch, not these changes to the host-side cost model.
+
+**Replication.** `graph/busyrate9/c-replicas.jsonl:1-359`, graph record
+`:sensitivity`, `tools/busyrate9/score_c.py:sensitivity`. Same machine,
+same GPU per UID, separate processes after **all** primary batches.
+Median absolute log-ratio drift per UID by physical family, converted
+back to a percent after taking the across-UID quantile:
+
+| Family | Repeated UIDs | Physical pairs | Median | p90 |
+|---|---:|---:|---:|---:|
+| GSU | 52 | 91 | .704% | 2.637% |
+| SU / USO | 39 | 78 | .443% | 1.363% |
+| WGM | 32 | 190 | .311% | 2.119% |
+
+Use the larger of mirror and other-UID median drift expressed in the
+pair's pp. Below 3% require a repeat above that floor with the same
+direction. That leaves 508/512 strict (F2 hits 498), 18/360 USO1 (3)
+and 24/360 USO2 (2). Unrepeated small effects are unconfirmed, **not**
+necessarily noise. Drift quantiles, resolution counts, existing native
+hits and WGM rescue counts agree with `747badb1544:graph/perfwave9/c-noise.json:rates,checks`
+and `c-C-score.json:edits`. These diagnostics do not change R20.
+
+**Decision and hypothesis.** Keep the simple clock input optional and
+defaults unchanged. Archive F1 and F2 as negative/conditional evidence,
+not a deployment patch. The strongest remaining evidence against the
+GA3 proxy is the reduction-only comparison in *both* directions, not
+the sign count. For a future graph edit, directly measure the interval
+from first partial ready through final output visibility under controlled
+arrival skew, separately at g=2 and g>2. A one-round handoff predicts no
+extra unhidden wait once all partials are ready. Test the handoff itself
+before pricing a new edge; no coefficient or revised price from C. A,
+B, C, repeat UIDs and their aliases are now exposed.
+
+## R22. Reproduce without GPU access
+
+Run in `polymorphic-tensile/` with the `pt/codex-perfwave9` objects
+available. These commands tested the committed evidence, not a rebuilt
+model. Do not overwrite the B snapshot with the C decoder; C's amended
+worker is verified at the actual **launch** hash separately from the
+original **packet** snapshot. `tools/busyrate9/evaluate.py:audit,measure`
+and `tools/busyrate9/score_c.py:audit,observations,batches,score`.
+
+```sh
+scratch=$(mktemp -d)
+mkdir "$scratch/B" "$scratch/C"
+git -C .. archive 00776d4e9d5:polymorphic-tensile/tools perfwave9 | tar -xC "$scratch/B"
+git -C .. archive 50ee0fae9f2:polymorphic-tensile/tools perfwave9 | tar -xC "$scratch/C"
+PYTHONPATH=tools python3 -B -m busyrate9.score
+PYTHONPATH="$scratch/B:tools" python3 -B -m busyrate9.evaluate
+PYTHONPATH="$scratch/C:tools" python3 -B -m busyrate9.score_c 747badb1544
+PYTHONPATH=tools python3 -B -m pytest -q tools/busyrate9
+```
+
+For the extra raw stdout and gate check, append `--directory` with the
+local capture directory B1 or C2 respectively. Both forms reproduced the
+score hashes. The test `tools/busyrate9/test_rate.py:test_published_c_decision_without_external_peer_modules`
+recomputes every paired interval and the repeat diagnostic counts from
+tracked pairs alone. The score record and repeat file are distinct;
+neither substitutes for an independent future test.
+
+## R23. D5 confirmation protocol [prospective]
+
+**C remains a failed primary.** `graph/edits/codex-busyrate9-c-decision.json:ops`
+records the inline F1 price as a measured negative in both held-out GA3
+cells. The two GA2 cells improved as secondary analyses, **not** a
+validated edge. Per S4 (`46283670601:notes/claude-steer-9.md:S8.5`),
+test the hypothesis generated by those cells on a fresh, GA2-only panel
+D. No change to the prices, constants or device code. No use of D to
+rescue a failed pooled test, price GA3, or infer an enable rule.
+
+**One D primary.** Freeze the complete nested F0/F1/F2 forecast at
+`1d39f7aea2a` applied unchanged to peer D. Exclude C and all prior
+exposures before registration. Strict USO1 GSU, every valid D body once
+in D plan order; no replacement or filtering by noise, effect, direction
+or macro. Use the same absolute log-ratio loss and difference of medians
+as R18. New seed **9327**, NumPy default generator, 10,000 paired samples
+of bodies with replacement. Pass iff the upper endpoint of the 95%
+percentile interval on F2−F0 is strictly negative. Secondary: F1−F0,
+each natural-split cell, native versus zero, sign versus always-slower,
+rank and resolution. No test-set tuning. Freeze on origin before the
+peer releases D; if still untimed at 16:30 PST preserve it blind.

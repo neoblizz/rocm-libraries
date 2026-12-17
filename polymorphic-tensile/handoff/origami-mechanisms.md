@@ -2,7 +2,8 @@
 
 **Recommendation: keep stock defaults.** The extensions are useful for
 inspecting work and traffic. They improve split predictions in the tested
-MI300X regime, not arbitrary edits; the clock term adds a small gain.
+MI300X regime, not arbitrary edits. The clock term helped narrowly on
+one held-out panel; a second panel did not confirm that advantage.
 Do not use them to enable a feature, change a kernel, select a substitute,
 or rank recovery options for deployment. No retuning or shipped kernel-logic edits.
 
@@ -86,6 +87,22 @@ The four probe rates at 750 W are not portable to a different power regime
 and underestimate the observed split clock drop. The prototype used for B
 was `596d61bbfae`; the handoff adds guards for inconsistent Tensile splits
 and invalid ratios. No post-label price update.
+
+**Second held-out panel and limits.** `1d39f7aea2a:graph/busyrate9/held-c.json`
+vs `747badb1544:graph/perfwave9/c-C.json:rows`, details in
+`notes/codex-busyrate9.md:R18–22` and
+`graph/edits/codex-busyrate9-c-measured.json:metrics[gsu_strict.edit]`.
+Across another 512 distinct MI300X kernels, adding this rate (F0) to the
+previous native mechanisms reduced median absolute log error .23573 →
+.21988, but the paired interval for this diagnostic difference includes
+zero [−.02701, +.00251]. Only 9/512 F0 prices are within one mirror
+floor. Keep the profile unset unless independently characterized.
+
+The separate **research-only** reduction-service and mixed-power adapters
+are **not** in the series. Their joint test missed its primary threshold
+against F0 (−.02665 [−.07078, +.00617]). Separate-helper error improved,
+inline-tree error worsened, and all nine predicted strict gains were
+measured regressions. No automatic recovery or dispatch policy follows.
 
 **Incremental cost and compatibility.** Four host rates and one diagnostic;
 constant-time interpolation per estimate. No new device code, launch,

@@ -225,3 +225,25 @@ def test_c_recovery_requires_proposal_loss_and_incremental_gain():
             for pair, cost in [('AG', 5.), ('AH', 1.), ('GH', -1. if case == 'first' else -4.)]]
     assert score_c.recovery(rows, jobs)['gsu'] == dict(proposals=2, hits=2, parity=2, losses=2, rescues=2,
                                                         verified_gain=1)
+
+
+def test_published_c_decision_without_external_peer_modules():
+    report = parse(score_c.EDIT.read_bytes())
+    pairs, replicas = score_c.PAIRS.read_bytes(), score_c.REPEATS.read_bytes()
+    evidence = report['evidence']
+    assert sha(pairs) == evidence['pairs_sha256'] and sha(replicas) == evidence['replica_sha256']
+    assert sha((meter.OUT / 'held-c.json').read_bytes()) == evidence['held'] == score_c.HELD
+    records = list(map(parse, pairs.splitlines()))
+    repeats = list(map(parse, replicas.splitlines()))
+    rows = [row for row in records if 'gsu_strict.edit' in row['labels']]
+    assert len(records) == 3230 and len(repeats) == 359
+    assert len(rows) == len({row['uid'] for row in rows}) == report['submitted'] == 512
+    assert sum(row['pair'] == 'AG' for row in rows) == 152
+    assert len({row['case'] for row in repeats}) == 52
+    assert report['primary']['inference'] == dict(seed=9315, draws=10000)
+    replay = score_c.metrics(rows, report['primary']['inference'])
+    for contrast, result in report['metrics']['gsu_strict.edit']['paired'].items():
+        assert replay['paired'][contrast]['gap'] == pytest.approx(result['gap'])
+        assert replay['paired'][contrast]['ci95'] == pytest.approx(result['ci95'])
+    assert (replay['paired']['F2-F0']['ci95'][1] < 0) == report['passed'] is False
+    assert score_c.sensitivity(records, repeats)['checks'] == report['sensitivity']['checks']
