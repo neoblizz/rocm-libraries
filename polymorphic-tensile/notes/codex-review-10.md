@@ -767,3 +767,30 @@ GA3 graph edge. Leave the 506 E incumbents untouched.
 
 **Process correction (S6):** while a peer forecast is open, label summaries
 go only to the measuring session and steering. This applies to phase 10 too.
+
+## R29 — final review, December 17
+
+**Verdict: C failed. D confirmed GA2 magnitude on represented geometries
+only. No automatic enablement.** GA3 still needs attribution on the real
+kernel before changing a price; synthetic stage latency is not a substitute.
+WGM did not rescue resolved GSU losses. Keep the incumbent and test a
+specific graph edit, not alternative kernels. See R16–R20 for held-out
+results, R25–R28 for calibration and the exposure caveat.
+
+`sessions/<target>/STATUS.md` at final perfwave9 `16e99ecf382` and busyrate9
+`8feabed87aa`: both DONE. `37a35413c1e:notes/codex-busyrate9.md:R30d`
+matches R28. Reconstructed `7ccc92c2d24:notes/codex-perfwave9.md:P23`
+feasibility selection from R25 retained commands: filter natural g to
+1/2/4/8, require all four values, then largest M·N·K, ascending case ID.
+116/198 eligible natural-one/split; both choices reproduce exactly and
+are exposed C, not E. P23 reports untimed stochastic PC mapping, not
+durations. The missing results file and unavailable ATT decoder preclude
+any stronger claim. No reviewer GPU work or access to private profiler data.
+
+Final `tools/review9_embargo.py` scan on both producer tips, steering
+`cfa1fb55fb8` and reviewer `49c9e7af76d`: only E's registration matched.
+`tools/review9_history.sh`: zero flags over seven session and eight handoff
+branches; replicated the finalize host scan on those session tips, no
+old base or hits. Other DONE targets: graphfix `d1625287488`, gfx1201
+`4b64a2331be`, handoff `8b77e09d88f`. `orchestration/bin/ptgate smoke`
+on the merged reviewer tree: 28 suites, 667 passed, exit 0 in 122 seconds.

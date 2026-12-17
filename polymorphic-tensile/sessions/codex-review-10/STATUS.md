@@ -1,8 +1,8 @@
 Phase: WRITEUP
-Done: R1–28. S1–S6 acknowledged. R30b post hoc. S6: send labels only to measuring session and steering; never to an open peer forecast.
-Next: Final perfwave9 and busyrate9 tips, history and E scans, smoke and finalize. Finish by 18:30 PST.
+Done: R1–29. S1–S6 acknowledged. Both final tips DONE, histories clean, E 506 registration only, 667 smoke tests passed in 122s. R30b post hoc; S6 label rule recorded.
+Next: Record final history output and close.
 Blockers: None.
-Last-updated: 2026-12-17T14:33:09-08:00
+Last-updated: 2026-12-17T14:54:05-08:00
 
 Summary:
 C strict F2 minus F0 −.02665 [−.07078,+.00617]. Primary NOT met.
