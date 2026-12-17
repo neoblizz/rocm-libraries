@@ -202,7 +202,9 @@ namespace TensileLite
         bool    swizzleB              = false;
         int32_t streamkTileScheduling = 0;
         int32_t smCountTarget         = 0;
-        bool    uniformSummationOrder = false;
+        // 0 off, 1 two-sided, 2 column-only: distinct keys, since the modes
+        // admit different launches (older files hold 0/1 and read back unchanged).
+        int32_t uniformSummationOrder = 0;
 
         // Device identity. Entries are scoped to the device they were measured
         // on; replaying a gfx942 winner on gfx950 is meaningless.

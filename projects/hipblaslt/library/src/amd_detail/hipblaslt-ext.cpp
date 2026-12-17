@@ -41,16 +41,6 @@
 #include <rocblaslt.h>
 #include <stdexcept>
 
-namespace
-{
-    int32_t uniformSummationOrderEnabled(hipblasLtHandle_t handle, int32_t pref)
-    {
-        if(pref != -1)
-            return pref;
-        return (handle && static_cast<rocblaslt_handle>(handle)->uniform_summation_order);
-    }
-}
-
 namespace hipblaslt_ext
 {
     static_assert(sizeof(hipblasLtMatmulHeuristicResult_t) == sizeof(rocblaslt_matmul_heuristic_result),
@@ -118,9 +108,9 @@ namespace hipblaslt_ext
 
     void GemmPreference::setUniformSummationOrder(int32_t value)
     {
-        if(value < -1 || value > 1)
+        if(value < -1 || value > 2)
         {
-            throw std::invalid_argument("uniform summation order must be -1, 0, or 1");
+            throw std::invalid_argument("uniform summation order must be -1, 0, 1, or 2");
         }
         pimpl->uniform_summation_order = value;
     }
@@ -880,7 +870,11 @@ namespace hipblaslt_ext
                                              m_data,
                                              pref.pimpl->workspace_bytes,
                                              m_streamk_tile_scheduling_mode,
-                                             uniformSummationOrderEnabled(m_handle, m_uniform_summation_order),
+                                             // -1 keeps the mode setProblem resolved from the
+                                             // descriptor (or the handle when it inherits), as
+                                             // isAlgoSupported does; resolving -1 against the
+                                             // handle here overwrote a descriptor's own mode.
+                                             m_uniform_summation_order,
                                              requestedAlgoCount,
                                              *results));
         /* Augment each result's workspaceSize with the FP64 emulation workspace
