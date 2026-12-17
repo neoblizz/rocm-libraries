@@ -885,3 +885,47 @@ already blocks this full planned body and macro.
 scope and approves K2 acquisition `6607b168161` at 08:19:39 UTC. K2's
 `tools/kstart/test_probe.py` passes 9/9 on CPU. Still require actual
 receipts before admitting evidence.
+
+## R31. K3 raw replay before a price decision
+
+**V/D.** `4e96cf4b690:graph/origami/kstart/probe-raw.json` SHA-256
+`0c54696ecb109c8d3e5c675cf23f83dfe0d526b5dc22a5dc8462e183d4be39a5`.
+`tools/codex_review_kprobe6.py:probe,receipt,decode` and the pinned K2
+`tools/kstart/acquire.py:checked` both accept all eight, no duplicates.
+Workstation brackets 08:20:35.968714–08:21:44.546350 UTC on December 17,
+2026, after the 08:19:39 approval. First device opening 08:19:43.463955.
+The permit lines and their dates match T23/T25, not just each receipt's
+own hash. Exact BF16 product, 48 packets and 1,536 slots match. 9 slots
+had enqueue ≥ event, retained. All USO1 arms pass both axes; matching
+one-start controls equal the clamp. Incumbent OFF fails row equivalence
+on three and column equivalence on one; general output changes on 8/8.
+The independent decoder rejects ten malformed first-case transcripts
+(termination, extra record, wrong role/arm, index, UID, packet, three gate
+failures, duplicated final slot).
+
+**D.** `tools/codex_review_kprobe6.py:contrasts,transfer` on the original
+frame, in plan order, paired UID bootstrap (20,000 draws, seed 94217).
+M median residual/Q −.008733 [−.038267,+.012232], N −.012978
+[−.036722,−.001572]. **Neither admissible**: zero of eight resolve on
+u, v, d or r on either axis under the frozen floors and agreement rule.
+N's interval alone cannot supply the required 6/8 concordance. Index 64
+has large adjusted M/N logs (−.3373/−.3091), only 9/12 and 8/12 sign
+agreement respectively. Keep it. This predicts **no incremental charge**
+on the future panel, not a claim of no cost. No transfer to other builds.
+
+**29. K-start, preflight hardening.** At `6607b168161:tools/kstart/worker.py:schedule`
+the UID string matches `recipe.uid`, but the numeric `launch[5]` is not
+compared to either. With `tools/kstart/test_probe.py:PLAN,fixture`, set
+`deepcopy(PLAN)['rows'][0]['launch'][5]` to 999, 0, `True` or `None`.
+`schedule` accepts all four. Substituting the same value in `PICK` and
+recomputing the synthetic `IDENTITY` also passes `frame.py:parse_frame`.
+This is a malformed-plan counterexample, **not** a bypass on the K1 plan:
+`acquire.py:setup` binds those bytes and `tools/graph_origami/fresh_probe.cpp:243–248`
+checks the real winner. R29/R31 matched every numeric UID. Before panel
+admission, require an exact positive integer equal to the decoded UID
+(also reject booleans for the launch index); add regression tests. Do
+not change the pinned K2 driver or rerun the probe to fix a preflight.
+
+**V.** `22d2b26c100:notes/claude-steer-5.md:T26` accepts 28 and requires
+the alias join for K. `4f6e204f510:graph/splitx/aliases.json` and B20
+report the same B1 collision and scope. Await the B12 sensitivity.

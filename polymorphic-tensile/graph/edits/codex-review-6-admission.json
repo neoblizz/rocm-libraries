@@ -89,6 +89,17 @@
   },
   "measured_delta": {
     "source": "independent CPU replay of peer evidence; descriptive, never use for calibration or substitution",
+    "gfx942_kstart_probe": {
+      "source": "4e96cf4b690:graph/origami/kstart/probe-raw.json",
+      "sha256": "0c54696ecb109c8d3e5c675cf23f83dfe0d526b5dc22a5dc8462e183d4be39a5",
+      "replay": "tools/codex_review_kprobe6.py",
+      "support": {"uids": 8, "axes": 2, "slots": 1536, "enqueue_ge_event": 9},
+      "bitwise": {"uso1_both_axes_pass": 8, "incumbent_row_failures": 3, "incumbent_column_failures": 1, "changed_general_output": 8},
+      "quantity": "median_UID(median_block(log(A/S)-log(R/C)-log(ext_A/ext_S))/Q)",
+      "M": {"median": -0.008732599391326633, "ci95": [-0.03826690812863816, 0.012232476820439197], "resolved_concordant": 0, "resolved_sham": 0, "rate": null},
+      "N": {"median": -0.012977908644087141, "ci95": [-0.036722147544750866, -0.0015720607014817203], "resolved_concordant": 0, "resolved_sham": 0, "rate": null},
+      "decision": "Both fail the 6/8 concordance gate. Keep ext unchanged; neither a fitted price nor a physical zero."
+    },
     "gfx942_demand": {
       "measure": "3e821ca664a:graph/origami/demand/measure.json",
       "approval": "36d7ab48e31:notes/claude-steer-5.md:T16",
