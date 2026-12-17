@@ -29,12 +29,12 @@ ldd "$bench" > "$out.ldd"
 ! grep -q 'not found' "$out.ldd" || exit 3
 grep -Fq "$build/library/libhipblaslt" "$out.ldd" || exit 3
 guard() {
-    rocm-smi --showuse --showpids > "$out.$1-usage" 2>&1
+    rocm-smi --showuse --showpids details > "$out.$1-usage" 2>&1
     rocm-smi --showuse --showmemuse --showclocks --showproductname --json > "$out.$1-card"
-    python3 - "$arch" "$gpu" "$out.$1-card" <<'PY'
-import json, sys
+    python3 - "$arch" "$gpu" "$out.$1-card" "$out.$1-usage" <<'PY'
+import json, re, sys
 from pathlib import Path
-arch, gpu, path = sys.argv[1:]
+arch, gpu, path, usage = sys.argv[1:]
 stats = json.loads(Path(path).read_text())
 if arch == 'gfx950' and len(stats) != 1:
     raise SystemExit('expected exactly one Slurm-visible card')
@@ -47,12 +47,11 @@ if arch == 'gfx942' and (any(proc.iterdir()) or card['Card Model'] != '0x74a9'):
 if arch == 'gfx950':
     if card['Card Model'] != '0x75a3':
         raise SystemExit('unexpected MI355X')
-    nodes = Path('/sys/class/kfd/kfd/topology/nodes')
-    identifiers = [entry.read_text().strip() for entry in sorted(nodes.glob('*/gpu_id'), key=lambda path: int(path.parent.name))
-                   if entry.read_text().strip() != '0']
-    device = identifiers[0 if len(identifiers) == 1 else int(gpu)]
-    if any(int(entry.read_text()) for entry in proc.glob('*/vram_' + device)):
-        raise SystemExit('allocated GPU has live VRAM users')
+    report = Path(usage).read_text()
+    if 'KFD process information:' not in report and 'No KFD PIDs currently running' not in report:
+        raise SystemExit('missing per-device process inventory')
+    if re.search(r'^\s*\d+\s+\S+', report, re.M):
+        raise SystemExit('allocated GPU has visible KFD users')
 print('idle', arch, card.get('sclk clock speed:'), card.get('mclk clock speed:'))
 PY
 }
