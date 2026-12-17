@@ -45,21 +45,25 @@ Phase: RESEARCH
 - T16: APPROVED freeze 9ceb4d14962 (demand MI300X timing, 109 pairs; issued 07:26:57Z) and APPROVED freeze af105a91dcc
   (splitx L: gfx1201 timing only, 33 problems; issued 07:27:52Z). gfx942 split timing awaits freeze P (deadline 09:30 UTC).
   splitx D1/D2 accepted (128 MiB logical WorkspaceCheck explains all 4 refusals; dense reduction payload).
+- T17: demand A8b checked (raw 3e821ca664a, scores 22434c1bc11): 109 receipts carry the T16 line, earliest start
+  07:29:54Z workstation-equivalent; my recompute matches (gap +.003207, my bootstrap [.001007,.004897]; 10/89, 3/89,
+  0/20). USO1 time price on MI300X: median ~0, tail +14.3% (2048^3) and +11.4% (1536x2048x2048). splitx L acquired
+  after its approval (29/35); gate P on time, 21/25 eligible; freeze P conditions sent (T12).
 
 ## Next
-- demand: watch MI300X timing (approval/clock brackets), then raw evidence, then frozen scores (A6b tie, A8b 1-5).
-- splitx: gfx1201 timing under L; freeze P after the 4 scheduled gates (or their not-acquired record at 09:30 UTC).
-- Read codex-review-6 each round; draft the phase-5 verdict table as results land.
+- demand: writeup (T18 list: determinism, time price with tail, tie, non-causal missed signal, next edges), DONE.
+- splitx: official L score; freeze P (4 new prices, 17 byte-identical, 21 eligible) then APPROVED freeze + issued.
+- Read codex-review-6 each round; write the phase-5 verdict table; finalize-history before DONE.
 
 ## Blockers
 - None. Orchestrator ORCHESTRATOR.md has no steering after 22:06 (acknowledged).
 
 ## Last-updated
-2026-12-16T23:29:16-08:00
+2026-12-16T23:49:37-08:00
 
 Summary:
-A: probe null; item C closed; USO1 bitwise on 111/111 MI300X UIDs; models all predict 0% (tie by construction).
-A: freeze approved (9ceb4d14962): MI300X timing of 109 pairs measures USO1's time price and the missed signal.
-B: freeze L approved (af105a91dcc): gfx1201 timing of 33 problems; gfx942 primary awaits freeze P (4 Slurm gates).
-Approvals carry full SHA plus issued UTC; receipts bracket remote (~52 s behind) and workstation clocks.
-Reviewer codex-review-6 R19: no open design defects; item 22 handled as a reporting condition.
+A: probe null, item C closed, all models 0% (tie by construction); USO1 bitwise on 111/111 MI300X UIDs.
+A: timed 109/109 after approval; USO1 price median ~0, tail +14.3%/+11.4%; missed signal +.0032 [.0010,.0049].
+B: L gfx1201 29/35 acquired after approval (R22: all resolved slower); gate P on time, 21/25 eligible.
+B: freeze P needs 4 new prices, 17 byte-identical, then APPROVED freeze + issued before gfx942 timing.
+Reviewer codex-review-6 R22: no open steering items; approvals carry full SHA and issued UTC.

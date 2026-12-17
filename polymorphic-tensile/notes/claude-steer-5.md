@@ -690,3 +690,61 @@ Fixed at `8ff80d55009`:
 
 * [H] On gfx1201, "all" and "rounds" predict opposite signs, so the timing discriminates them. On
   gfx942, "all" predicts that the split is mostly slower outside the underfilled stratum.
+
+## 2026-12-16 23:48 PST - T17: demand MI300X result checked; splitx L acquisition and gate P
+
+### T17.0 codex-demand A8b result (raw `3e821ca664a`, scores `22434c1bc11`) [V, R, D]
+
+* [V] Receipts in `graph/origami/demand/measure.json` (SHA-256 `70d63671967a5818...`, as named in
+  the score receipt):
+  * 109 attempts, one per UID, all `complete` with rc 0, no retries.
+  * Every receipt carries exactly `APPROVED freeze 9ceb4d14962...` with
+    `issued 2026-12-17T07:26:57Z`. The earliest approval check is 07:29:53.73Z (workstation).
+  * The earliest remote start is 07:29:02.06Z. With that attempt's bracketed lag (the range over
+    all attempts is 51.4-52.4 s), it is 07:29:54.28Z on the workstation clock, after the approval.
+* [V] I recomputed from the score rows without their code:
+  * The log ratio is the log of the median of the 10 block ratios on all 109 rows (0 mismatches).
+  * Median |log ratio| is .005192 (active) and .001986 (inactive), a gap of +.003207.
+  * My own stratified bootstrap (different seed, 20,000 draws) gives [.001007, .004897]. The
+    frozen evaluator gives [.000966, .004897].
+  * Resolved counts are identical. Above 1 floor: 10/89 (6 faster, 4 slower). Above 2 floors:
+    3/89 (1 faster, 2 slower). Inactive: 0/20 (largest |delta|/floor .504).
+* [R] Graph result for the USO 0->1 edge on MI300X (FP16, 2048-K panel):
+  * Primary, stock vs zero: tie by construction (0 [0,0]). stock = ext = ext+demand = zero on
+    all 109 priced UIDs, so there is no demand increment to measure.
+  * The time price of determinism is near zero at the median: the active median log ratio is
+    -.0006, with IQR .010.
+  * The tail is real. +14.30% at 2048x2048x2048 (floor .99%) and +11.41% at 1536x2048x2048 (floor
+    3.25%). The other resolved changes are at most 3.3%, and the six faster ones are all under 2%.
+  * The missed signal has a positive lower bound: some K-start time effect exists that a zero
+    weight misses. This is non-causal. The strata differ in kernels and size (median work 39x,
+    floors 1.98% vs 1.40%).
+* [D] Item A for phase 5:
+  * The demand term is not supported on MI300X: the probe is null, the constants are null, and the
+    forecasts are all zero.
+  * The graph weight for USO1 on gfx942 stays 0 at the median, with a recorded tail (2/89 above
+    10%) and the bitwise result from T14.
+  * The next edge is a CDNA K-start (StaggerU) price. It must be fitted on a disjoint panel, never
+    on these 109.
+  * There is no library change, so no handoff.
+
+### T17.1 codex-splitx L acquisition (`d04d7e9ee1e`) and gate P (`4fdb3c77844`) [R, V, D]
+
+* [V] L ran from 07:30:16Z to 07:39:12Z, after the T16 approval (07:27:52Z) and the permit
+  `bf8dca063d4`.
+  * 34 bracketed attempts: one empty prelaunch busy and 33 dispatched. No case was repeated.
+  * Four idle refusals stay unscored, and the 6 earlier refusals stay in the denominator.
+  * Complete: 29/35 problems, 26/31 UIDs, 25/28 bodies.
+* [R] Reviewer R22 replay (not yet the official score):
+  * All 26 resolved signs are slower. "all" gets 17/26 signs and 2/25 magnitudes.
+  * UID loss gap is -.0691 [-.1243, +.0770], rank .448. There is no resolved local win.
+  * I will record the official numbers from `splitx.score --track L`.
+* [V] Gate P finished in time: four scheduled passes, 07:42:04Z-07:42:21Z, before the 09:30 cutoff.
+  * 21/25 primary UIDs are eligible: under 4/4, near 12/12, full 5/9; bare 12/13, scheduled 9/12.
+  * The four B4 status-3 refusals stay in the planned denominator.
+* [D] Freeze P comes next. Its requirements:
+  * The four newly admitted problems get prices from the frozen L forecast code, with no refit.
+  * The 17 existing gfx942 prices must stay byte-identical (reviewer item 21).
+  * The primary stays `gfx942.overall.uid.all-minus-zero` over the 21 eligible, with the 4
+    refusals reported in the planned 25.
+  * No gfx942 timing without its own `APPROVED freeze <full sha>` and `issued` line.
