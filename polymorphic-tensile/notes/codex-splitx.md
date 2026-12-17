@@ -39,3 +39,139 @@ axis checks. Freeze both endpoints against that capture before collecting
 any timing. No signal-dependent reruns or replacements. All acquisition
 receipts will bind UTC times and image, code and plan hashes, including
 interruptions (review-6 R1–2). The gate is not a performance result.
+
+## B1 registration — before any new device calls or forecasts
+
+**Request for steering:** approve this commit as `panel`. B has no
+calibration probe. Untimed admission, then published forecasts and
+explicit `freeze` approval are still required. For demand, exclude both
+`graph/splitx/CANDIDATES-{gfx942,gfx1201}.json`, including future
+refusals. `62d7d29d4ae:notes/codex-demand.md` (Coordination) has no GEMM
+panel yet. Recheck before acquisition and scoring; no timing on silence.
+
+### Sampling frame [CPU verified]
+
+The two separate targets are unmodified shipped **BF16 TN** matches, one
+GEMM, batch 1, natural layout, FP32 compute, alpha 1, beta 0, no epilogue.
+Not a library average. `graph/splitx/plan.json:panels` pins the exact YAML
+path / SHA-256, matched compiled table + code objects, host libraries,
+index, numeric UID (canonical base62 in the plan), symbol hash, instruction
+and argument hashes, serialized mapping, per-kernel reduced recipe, and
+inverse mapping file. `tools/splitx/register.py:frame,assembly` checks
+every table key against the source at `f117d96005a`, every selected symbol
+in the ELF, every eligible UID against the release inverse. Same main text
+on both arms: change runtime GSU, output to FP32 workspace and issue one
+extra PostGSU kernel. No assembly or library edits, no alternate solution.
+The separate actual-launch gate must confirm this path, not infer from a
+name (`projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:calculateInternalArgs,outputConversionKernelName`).
+
+* gfx942 primary: CPU cross-build using `bench/remote/fe2_build.sh` on
+  unmodified `f117d96005a`, `HIP_VISIBLE_DEVICES=-1 ROCISA_BACKEND=rocisa`,
+  arguments `ROOT gfx942 aquavanjaram/gfx942/Equality 12`. The source
+  archive under `ROOT/src` included just the two shipped plain TN
+  `aquavanjaram_Cijk_Alik_Bljk_{BBS,HHS}_BH_UserArgs.yaml` in that logic
+  subtree. Use only BF16. This tests a shipped Equality incumbent and
+  top-1 in this scoped build, **not** top-1 across every library build.
+  The installed library lacked the needed USO interface. One binary set
+  for both MI300X environments. Within each stratum allocate UIDs in plan
+  order alternating bare and scheduled GPU, starting bare. Keep both
+  arms and stages together. If one environment cannot execute the build,
+  document that before the gate and use the other for unlaunched cases.
+* gfx1201 parallel: existing loose GridBased release identified by
+  `tools/codex_mech_local.py:LIBRARIES,OBJECTS` and BF16 table + image in
+  the plan. The local pin is a build identity, not a second data revision.
+  Only analytic Origami, no NN. No counters in either track.
+
+Reproduce from `polymorphic-tensile/`: stage scoped library metadata and
+objects under `~/pt-data/codex-splitx/gfx942`; then
+`PYTHONPATH=tools python3 -B -m splitx.register` compares all three
+manifests and the graph record byte for byte. `register.py:exposure` uses
+the **union** of both tiers at `f99657849b0` and `8ff80d55009`, plus the
+reviewer's full `27d8c2fae12:tools/codex_review_history6.py --keys` with
+the local release verified (including all 45 P2 plans, graph-mag2 group
+cells, WS and counter aliases). Also all 12 F attempts and the four
+`graph/codex-mech/sk-gate.jsonl` commands and actual symbols. No measured
+UID reuse even across edits. Compare numeric uint64 UID, compiled symbol,
+local release index, `arch|dtype|MT0|MT1|DU` and `arch|M|N|K|batch`;
+indices are not portable across gfx942 builds. `8ff80d55009` `admit`
+passes both release-specific lists: **zero hard and zero soft hits**.
+Not proof against unpublished exposures. The earlier non-GEMM probes
+are not a source of new split parameters.
+
+### Structural edit and estimand [registered]
+
+`tools/splitx/register.py:candidate,split,sample` is the exact rule. M,N,K
+multiples of 16, K 512–65536, at least 2^27 FLOPs, input + 6MN bytes ≤512
+MiB. Fixed GSU1, MultipleBuffer GA2 (FP32), no GSUC/RR, positive non-auto
+WGM/XCC, known group/occupancy, supported packed arguments, no adaptive
+GEMM. Let T = ceil(M/MT0) ceil(N/MT1), S = (304 CUs or 32 WGPs) ×
+serialized CUOccupancy. Under = 2T < S, near = S/2 ≤ T < S, full = T ≥ S.
+Use the smallest g in 2,4,8,16 filling S, capped by K/DU and 4gMN ≤256
+MiB (largest admissible if still underfilled). **One g**, not a menu.
+Within under, full, near in that order, sort by the first 12 hex digits
+of SHA-256(`splitx-5|UID|problem`), take up to 12 unused UIDs and symbols
+per stratum, add at most one same UID/index/M/N/g companion at ≥2× K
+separation, first in that order. No prices or outcome-dependent choices.
+
+| target | compiled entries | eligible under / near / full | reserved problems by stratum | UIDs | g2 / g4 | UID MDE |
+|---|---:|---:|---:|---:|---:|---:|
+| gfx942 | 230 | 4 / 45 / 9 | 4 / 12 / 9 | 25 | 21 / 4 | .254 |
+| gfx1201 | 9699 | 34 / 133 / 160 | 7 / 14 / 14 | 31 | 28 / 7 | .228 |
+
+Rough 80%-power, two-sided 5% minimum detectable **log-error gap** =
+`.296 sqrt(9/n) (1 + .841621/1.959964)` using STRUCT's nine-UID half-width
+(`notes/graph-origami.md` §11); a scale estimate, not a power guarantee.
+Primary has one problem per UID; local has four pairs. Underfilled primary
+has very little power. Include full strata even if their economics are poor.
+
+`graph/edits/codex-splitx-panel.json` registers USO1 clamp as reference,
+then `add_node(SummationSplit,g=…,GSUC=0,GA=2)` on the **same** kernel.
+Hypothesis: improved GRID_FILL may outweigh EXTRA_LAUNCH, SPLIT_OVERHEAD
+and REDUCTION_TRAFFIC at low T/S; little room to help above saturation.
+These are `graph/graph-v2.json:perf:SummationSplit->*` paths to TIME.
+Not testing USO vs shipped, the best g, or Stream-K. Primary forecast:
+unmodified `371a329f7b6` **all** vs zero, with stock projection, **fixup**
+alone, P3 unanchored structure and a no-fit rounds baseline
+`ceil(gT/S) / (g ceil(T/S))` as labelled comparators. Unsupported prices
+are refusals, not zero. Freeze each paired ratio and absolute cost delta
+from captured identities and push before timing. Never reprice.
+
+### Gates, acquisition and scoring [registered]
+
+* Untimed: require library top-1, UID, index, symbol, serialized mapping
+  vs packet including WGM, XCC/group, GSU and stagger, exact workspace,
+  direct vs main+PostGSU launches, known exact product and bitwise repeated
+  row and column checks for each arm. No claim of identical values between
+  different reduction orders on general inputs. No substitutions or gate
+  replacements. Require the same normalized launch packets throughout.
+* `orchestration/gpu-lock.sh`, idle process and utilization checks, quiet
+  gaps, short batches. All attempts get acquisition-time UTC bounds, source,
+  image, plan, stage and applicable freeze hashes, including interruptions.
+  Pre-launch busy is not a trial; never rerun a timed attempt. Retain
+  refusals separately. Clocks observed, not controlled; pattern database
+  unavailable. `projects/hipblaslt/harness/PROFILING.md` (Order): gate first,
+  validation off during timing. Eight alternating ABBA/BAAB blocks (A clamp,
+  B split), each slot four warm then 48 hot on fixed buffers, HIP event
+  mean across the complete operation including post. Use arithmetic slot
+  means within arm and median block B/A; report sample SD of ratios in pp.
+  Noise floor = larger of the arms' median absolute mirror differences
+  divided by pair means, ×100. Include **all** valid complete paired
+  cases in the primary analysis; also show ≤5 pp floor sensitivity.
+* Separate architectures, per stratum and overall. Unit = problem and,
+  primarily, **UID**. Loss = absolute log(predicted / observed time ratio);
+  aggregate by median within UID then median over units. Signed rank =
+  Spearman of signed percent changes (median within unit, midranks;
+  undefined for constants). Report paired percentile 95% CIs on differences
+  of medians against zero and P3, plus ranks and resolved fractions; sorted
+  units, 10,000 unit resamples with replacement, NumPy default RNG seed 5105
+  (`tools/graph_origami/test_decompose.py:test_posthoc_split_unit_sensitivity`).
+  Use common priced support and report any missingness. Primary confirmation
+  requires the upper all-minus-zero loss gap bound <0 on pooled **gfx942
+  UIDs**; other intervals descriptive. Not a superiority claim against P3.
+* As in `tools/graph_origami/score.py`, absolute observed change > floor
+  resolves direction, >2× floor resolves magnitude. Report both fractions,
+  strict sign accuracy (ties miss) on direction-resolved and within one
+  floor on magnitude-resolved. For UID weighting average the indicators
+  within UID first; conditional accuracy is the ratio of weighted hits to
+  weighted resolved mass. Also report per-problem results. Do not mistake
+  a noisy subset for evidence of equivalence or a production enable rule.

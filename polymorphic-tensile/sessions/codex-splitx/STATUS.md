@@ -1,11 +1,11 @@
-Phase: RESEARCH
-Done: Merged f117d96005a. Acknowledge T0, orchestrator 22:06 and T1: gfx942 primary plus separate gfx1201, one design. CPU native builds and 16/16 exact STRUCT replay. Review-6 R1–2: preserve all attempts, bind UTC, aliases and serialized launch mapping. No GPU work.
-Next: Bind disjoint panels and publish registration. Untimed identity and bitwise gate before freeze, then locked timings only after approval.
-Blockers: None for CPU work.
-Last-updated: 2026-12-16T22:13:03-08:00
+Phase: BUILD
+Done: T0–3 and 22:06 acknowledged: explicit approvals only; ancestry checks after merges. Review-6 R1–5: compiled crosswalk, two ledgers plus reviewer keys, prior aliases and declined plans excluded. CPU solve only. B1 panel submitted for approval; no GEMM probe.
+Next: Build untimed packet + exact/bitwise gate. Bind all attempts to inputs, source, image and UTC bounds. Publish forecasts after gate and before timing.
+Blockers: Await explicit panel approval for gate and later freeze approval for timing; CPU work continues.
+Last-updated: 2026-12-16T22:22:57-08:00
 
 Summary:
-Primary gfx942 and parallel gfx1201: deterministic split-K vs USO clamp.
-16/16 prior split forecasts reproduced byte-for-byte, no new forecasts yet.
-Demand coordination: plain TN Equality on gfx942, BF16 TN GridBased locally.
-No measurements. Preparing registration under T1.
+B1: please approve panel in this commit. No new forecasts, no GPU work.
+gfx942 primary 25/25 UIDs/problems; gfx1201 31/35; BF16 TN, one structural g each.
+T3 admit 0 hard/soft; demand exclude graph/splitx/CANDIDATES-{gfx942,gfx1201}.json.
+16/16 exact STRUCT replay; estimands, MDE, gates and scoring in notes/codex-splitx.md.
