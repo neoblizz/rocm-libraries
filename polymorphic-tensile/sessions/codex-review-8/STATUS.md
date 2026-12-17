@@ -23,19 +23,19 @@ Done:
 - R19: 06f4c4432fe, ba0e51b3f13, fa6fd7232fd, 6a0f98dc10a. #31–32 corrected in T12 notes. #33 sign vs magnitude. No ORCHESTRATOR.md.
 - R20: 7d33fd9b442, fb82822d48b, fa6fd7232fd, 6a0f98dc10a. #22, #29, #33 closed; #34 gate replays. Base 0bb758a0cce merged. No ORCHESTRATOR.md.
 - R21: 1b0168625bf, 92ecae5324d, fa6fd7232fd, 6a0f98dc10a. #35–38 forecasts, grants, probes, panel captures and overlap. Ancestry restored by content-neutral merge 840e5359752. No ORCHESTRATOR.md.
-
 - R22: 776fa17a9ab, 5b939ecba57, fa6fd7232fd, 6a0f98dc10a. #39 F5 and #40 F8 verified, #36 corrected. No ORCHESTRATOR.md.
-
 - R23: 00c14f35f45, 5b939ecba57, fa6fd7232fd, 6a0f98dc10a. #41–43 independent F7 verdict, #44 underfill DONE verified. No ORCHESTRATOR.md.
 
-Next: Verify steering DONE and history. Check final merged evidence, update ancestry and run finalize-history.
+- R24: f3a8be55a00, 5b939ecba57, fa6fd7232fd, 6a0f98dc10a. #45 steering DONE verified; #46 joint ledger, graph, history and viewer checks pass. No ORCHESTRATOR.md.
 
-Blockers: None locally. Steering can finalize; only its DONE remains to verify.
+Next: Check final ancestry, finalize-history and close.
 
-Last-updated: 2026-12-17T08:41:47-08:00
+Blockers: None.
+
+Last-updated: 2026-12-17T08:46:14-08:00
 
 Summary:
-R23 #41–42 F7 independent byte matches. Ext+cost − zero +.14267 [−.02587,.24747], no gain established.
-All event error +.07447 [−.05762,.24774], not +.075. 25/36 busy pairs, no full attribution.
-#43 Near-constant probe P/B is descriptive only. B/E includes C/E, not just duty × frequency. No clock claim.
-#44 Underfill DONE verified 5b939ecba57. 3/4 DONE verified. T18.2 + T19 checked; steering can finalize now.
+R24 #45–46: 4/4 DONE verified. T21 f3a8be55a00; T20 +.04 busy shift refers to 9 CUs, not the max .04728 at 20.
+F7 loss vs zero +.14267 [−.02587,.24747]; 25/36 busy pairs, no full attribution. Local probe pass only.
+No USO1 price. 0/136 protected breaks incl. NN; 0/120 pattern scope. E1g 0/64, no time recovery shown.
+182 joint tests + 12 ledger tests pass. Combined graph checks and viewer pass. Finalizing reviewer history next.

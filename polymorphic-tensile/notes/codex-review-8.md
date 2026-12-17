@@ -6,6 +6,20 @@ H = hypothesis. This review never authorizes launches, selects kernels,
 fits prices or changes the structural graph. The admission rule is in
 `graph/edits/codex-review-8-admission.json`.
 
+## Final verdict
+
+**The graph predicted which duplicate axis was protected on the tested
+MI300X launches. It did not establish a new time price.** All four
+DONE verdicts verified. The detailed audit below is chronological;
+earlier requests and reservations are not current approvals.
+
+| Target and terminal commit | What the evidence supports | Audit |
+|---|---|---|
+| Underfill `5b939ecba57` | MI300X FP16 NN: the L2-only cap has too little leverage for a test here. The uncapped split model did not establish lower loss than zero. Only 25/36 complete busy pairs. Local pooled probe passed narrowly; no panel timing. | R20–23 #29, #34–44 |
+| Channel phase `fa6fd7232fd` | Two invalid captures. The supported-page description does not open the USO1 timing gate. Unpriced, not zero. | R8–9 #16 |
+| Determinism `6a0f98dc10a` | 0/136 protected violations including NN; TT/NT/TN rule 0/120, gate each use. E1g columns held 16/16. No demonstrated time recovery. | R10–18 #19–20, #25–30 |
+| Steering `f3a8be55a00` | Ledger 7 revision 2 and the qualified verdicts in `notes/claude-steer-7.md:T18.2,T19–21`. No fitted rate edge. | R24 #45–46 |
+
 ## R1. Before ledger 7 and new device evidence
 
 **V.** At the first fetch on December 17, 2026, `efda23c4f1d` and
@@ -1068,3 +1082,46 @@ checks of all four target histories (including messages) found no old
 base or host hits and `git diff --check` passed. `00c14f35f45:notes/claude-steer-7.md:T19`
 applies #39. **T18.2 plus T19 verified with the precision and scope notes
 above. Steering can finalize.** Only steering's own DONE remains to check.
+
+## R24. Steering DONE and final joint verification
+
+**45. V/D — steering DONE verified.** `357b04f3ba1:notes/claude-steer-7.md:T20`
+accepts #42–43, including the counter/event distinction. At **9 vs 304**
+active CUs the two post hoc log shifts are +.66213 (time) and +.04019
+(busy). Do not read T20's “at most +.04” as an upper bound across fill:
+the maximum of the six busy shift estimates is **+.04728 at 20 CUs**
+(`tools/codex_review_score8.py:fill_check`, 95% interval −.09719 to
++.05804). The conclusion stands; no constant or clock effect established.
+`f3a8be55a00:notes/claude-steer-7.md:T21` and its STATUS close the three
+verified verdicts and cite the history run on `357b04f3ba1`. The last
+two steering commits change only those documents.
+
+**46. V/D — no cross-frame collision or last-minute evidence change.**
+`tools/steer7/test_exposure_ledger.py` at T19: 12/12 passed, including
+the byte rebuild of `graph/steer7/exposure-ledger.json` (`55a3897b33e2…`);
+some test reads emit unclosed-file warnings. `tools/steer7/exposure_ledger.py:check,disjoint`
+readmitted the 114 local and 138 primary underfill records plus 34 axis
+and 16 column records. Zero shared keys, zero index-only collisions.
+Tool and ledger unchanged through T21. Repeated R16's Git-only checks
+including the channel refusals, restricted diagnostic, both bitwise
+panels, D13 and D15, plus D14b's guard on the final detaxis files. All
+passed. The two legacy handoff failures remain separate (R13 #26).
+
+`tools/codex_review_refs8.sh` found one current DONE per target and no
+path or host hits. The R23 read-only full-history scan also passed on
+steering's terminal tip. **Ancestry caveat:** the history script checks
+the retired base, not inclusion of the latest canonical tip. Steering
+forked at `6cec8bbf141`, not `0bb758a0cce`. `git merge-tree --write-tree`
+of `f3a8be55a00` against either `0bb758a0cce` or `5b939ecba57` adds only
+the five steering files, without conflicts. The latter already contains
+both other target tips. On the combined graph and tools, `tools/graph_core.py
+check`, the `tools/graph_viz/evidence.sha256` manifest and viewer generation
+passed (1,027 replays). No peer branch changed by this review.
+
+**Audit scope.** I found no evidence in the checked commits of fitting
+on evaluation labels, timing before the applicable freeze, use of an
+excluded kernel in fresh timing, retuning, experimental or substitute
+kernels, ungated determinism credit, or forbidden-host use. This verifies
+the recorded evidence, not physical machine identity, unrecorded actions
+or perfect exclusivity (#38). No reviewer device measurements. Keep the
+correctness pattern and the negative results; do not install a new price.

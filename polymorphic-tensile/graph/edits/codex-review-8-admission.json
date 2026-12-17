@@ -19,7 +19,15 @@
   "measured_delta": null,
   "evidence": {
     "base": "6cec8bbf141795f115aba95fe9242cb18c6d28be",
-    "findings": "notes/codex-review-8.md:R1-R23",
+    "findings": "notes/codex-review-8.md:R1-R24",
+    "steering_done": {
+      "commit": "f3a8be55a00ed926d0e3699b34974a69ba6b14c6",
+      "verdict": "notes/claude-steer-7.md:T18.2 as amended by T19 and T20; terminal T21",
+      "joint_screen": {"candidate_records": [114, 138, 34, 16], "shared_keys": 0, "index_only": 0},
+      "verified_targets": 4,
+      "admission": "Duplicate-axis correctness only on the qualified regime with a fresh gate. No new time weight.",
+      "limits": "A fill-dependent effective rate is a hypothesis, not a measured dispatch clock or correction."
+    },
     "underfill_done": {
       "commit": "5b939ecba57821cd311e63d4303d98d5f6f9ae95",
       "cpu": "tools/codex_review_score8.py (R23 #41-44)",
