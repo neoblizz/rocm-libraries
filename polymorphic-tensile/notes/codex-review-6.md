@@ -1281,8 +1281,19 @@ R22 verdict and R30 exposure qualification stand.
 
 **D.** Four `tools/codex_review_score6.py:Checks` tests passed, including
 fractional UID weights and empty conditional denominators. In-memory
-changes to 16 score fields (including missing ratios, a priced refusal
+changes to 16 score fields (including missing ratios, a gate refusal
 given an outcome, a UID CI excluding zero and a false confirmation) and
 three graph fields failed 19/19. These are checks of the independent
 reader, not findings against B12. Use `P SCORE_COMMIT` for the primary;
 there is no P result at `b9174dd1fe8`.
+
+## R44. Recheck on the integrated K-start base
+
+**V/D.** After integrating `bc5d056d9cf` without rewriting the review
+history, `tools/codex_review_demand6.py --measure 3e821ca664a`,
+`tools/codex_review_kprobe6.py` and `tools/codex_review_kpanel6.py --measure`
+match their earlier independent report bytes (`07e4a206c20d…`,
+`2c0bc941ad04…`, `52029987a101…`, respectively). R43 replay still
+passes. `tools/codex_review_history6.py --steering 9360cc33450` reports
+zero missing keys on both architectures **within its scope**; R30's
+additional release alias check and local exposure qualification stand.
