@@ -11,17 +11,18 @@ Done
 - A started after 079c535fa8f on 0–6. S1.3: B forecast c50bc78913c independently verified at 12:31:52 PST (193/193).
 - P4 A and B measured: 5046 distinct pairs, no refusals. Ledger, raw slots, per-pair r and scores available. 0–6 released.
 - Steering 12:34 smoke ACK: merging graphfix9 3da32409cae, including serialized libsample guards. DP used the earlier immutable ptq/ptpool pins.
+- Smoke green dcf84a15b6b (145 s, 650 tests). S2 ACK: queue forecasts 771 (279 new), 7 invalid; C embargo, replication and graph patterns next.
 
 Next
-- SK control/body and live binding, price, separate freeze, gate/timing on all eight when released. Validate tooling and smoke.
+- Queue gates then freeze and time. CPU draw ≥400 C now; no timing absent peer release. 378 A-pair replication rule registered in P5.
 
 Blockers
-- None. Rerunning smoke after publication fix.
+- None. CPU-only generic AMDGPU suppressed all dynamic splits: superseded by GetCurrentDevice metadata in the packer.
 
-Last-updated: 2026-12-17T12:35:58-08:00
+Last-updated: 2026-12-17T12:44:17-08:00
 
 Summary:
-DP BOTH READY: graph/perfwave9/dp-{A,B}-pairs.jsonl (r, ext cycles, workspace, g); dp-both-score.json, dp-both-strata.tsv.
-778 (new 286) GSU 761/774 (280/284), rho .787 (.836), error .197 vs .618 (.204 vs .628). Sign ties auto overall.
-SU0 3/111 (new 0/12), USO2 3/101 (0/11); zero not beaten; WGM rescues 0/553 (0/203).
-S1.3 ACK; first results 12:34. 0–6 released. Now SK CPU identity and pricing before separate gates/freeze.
+S2 ACK: DP first results 00776d4e9d5; smoke green after merge. GSU .197 vs .618, new .204 vs .628.
+SK prices 2b608269… 771/778 (279/286 new), 358 split (86 new), 7 refused; gating now.
+Panel C CPU draw now. EMBARGOED, no trigger by 17:00 PST -> frame only. Replication rule notes P5.
+Peer released 7, taking shared slot only if idle. Negative patterns and declared coverage pending.

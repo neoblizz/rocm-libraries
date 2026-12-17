@@ -80,7 +80,7 @@ def check_release():
     committed_at = output('git', 'log', '-1', '--no-walk', '--format=%cI', revision)
     require(datetime.fromisoformat(committed_at) <= observed, 'forecast not yet published')
     raw = subprocess.check_output(['git', 'show', f"{revision}:{release['path']}"], cwd=ROOT)
-    require(hashlib.sha256(raw).hexdigest() == release['forecast_sha256']
+    require(hashlib.sha256(raw).hexdigest() == release['forecast_sha256'] and set(json.loads(raw)['rows']) == allowed
             and set(re.findall(r'\bpw9-[0-9a-f]{16}\b', raw.decode())) == allowed, 'wrong B forecast')
     return release
 
@@ -235,21 +235,37 @@ def controller(args):
           committed=output('git', 'log', '-1', '--no-walk', '--format=%cI', 'HEAD'), jobs=len(data['jobs']),
           prices=data['price_sha256'], freeze=digest(filenames(args.lane)[2]) if args.timed else None))
     tasks = []
+    if args.timed:
+        label = os.environ['PT_TRANCHE'] = 'perfwave9-' + args.lane + '-' + args.mode
+        output(PTQ, 'pool-sample', label)
     for gpu in args.gpus:
         guard = [PTQ, 'timed', filenames(args.lane)[2], 'pool', str(gpu), '--'] if args.timed else [POOL, 'run', str(gpu)]
         tasks.append(subprocess.Popen([*guard, sys.executable, '-B', __file__, *sys.argv[1:], 'locked']))
     released = False
+    sampler = None
+    next_sample = time.monotonic() + 1
+    missing_samples = 0
     with (args.folder / 'use.jsonl').open('x') as samples:
         while any(job.poll() is None for job in tasks):
             if not released and all((args.folder / f'ready{gpu}.json').exists() for gpu in args.gpus):
                 write(args.folder / 'release.json', dict(started=utc()))
                 released = True
+            if sampler is not None and sampler.poll() is not None:
+                missing_samples += int(sampler.wait() != 0)
+                sampler = None
+            if args.timed and sampler is None and time.monotonic() >= next_sample:
+                sampler = subprocess.Popen([PTQ, 'pool-sample', label])
+                next_sample = time.monotonic() + 1
             print(json.dumps([utc(), *[int(path.read_text()) for path in sensors]]), file=samples, flush=True)
             time.sleep(0.1)
     ended = utc()
     codes = [job.wait() for job in tasks]
+    if sampler is not None:
+        missing_samples += int(sampler.wait(timeout=40) != 0)
     time.sleep(1)
-    write(args.folder / 'end.json', dict(ended=ended, codes=codes, after=meta(),
+    if args.timed:
+        output(PTQ, 'pool-sample', label)
+    write(args.folder / 'end.json', dict(ended=ended, codes=codes, after=meta(), missed_pool_samples=missing_samples,
           final=[int(path.read_text()) for path in sensors]))
     print('finished', args.mode, data['plan_sha256'][:12], len(data['jobs']), codes, flush=True)
     require(not any(codes), 'failed worker')

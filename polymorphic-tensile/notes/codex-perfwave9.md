@@ -252,3 +252,58 @@ for strict GSU. `r = ln(measured ratio) − ln(ext ratio)`, with tiles, GA,
 g, workspace and absolute ext cycles in before/after order. Prices in
 [stock, ext, zero] % latency; positive is slower. Join on case to `plan.json`.
 No failed arms among the 5,668 at timing. All 5,046 physical contrasts kept.
+
+## P5. Stream-K queue registration [before any queue labels]
+
+**S2.** Keep the 778 submitted kernels (286 new) as denominator. The queue
+forecasts are made after DP on the same panel; **no DP timing enters the
+predictor or the sample**. Reuse the same rule and floor. C is a separate
+embargoed frame, no launch before its own release. Replication rule fixed
+now: order the 3,777 physical A contrasts by SHA-256 of ASCII
+`pw9-replicate:<UID>:<two-letter physical pair>` (UID with `0u`), take the
+first 378, use identical inputs, modes and arm order, move each to
+`(original_gpu+1)%7`. Primary drift: absolute ratio change in pp versus
+larger and sum of the two same-run mirror floors, no outcome exclusions.
+
+**Codegen.** `tools/perfwave9/queue.py:prepare,codegen`, using
+`tools/feature_enable_p2.py:edited_state`, applies exactly `sk4` (Q) and
+`sk4_ws` (W) to the incumbent. The new UIDs are scoped identifiers, not
+selection among old solutions. `queue_registry.py:identity,padding` binds
+generated YAML and per-arm assembly witnesses to the lazy mapping, ELF
+and exact key. Compared with A, only execution policy, GSU (wire 0), GA (4)
+and support/derived metadata change, not the tuned shape. Q/W differ by the
+stealing codegen bit and **distinct main instructions**, not an assumed
+symbol token. **771/778** (279/286 new) both assemble, seven rejected at
+solution construction. 768/771 controls byte-identical including alignment;
+the other three differ only by 28/84/184 trailing zero bytes **after**
+`s_endpgm` at the end of `.text`. All mapping and argument digests identical
+on the control. See `graph/perfwave9/sk-registry.json:{rows,refused}`.
+
+**Execution, not the CPU stub.** An `AMDGPU`-only pack predicted all whole
+tiles. Discarded before forecasting or launching: absent a `HipAMDGPU`
+analytical profile, `projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:streamKDynamicDecomposition`
+does not compute the static-grid input. With `GetCurrentDevice()` inside a
+pool lock for metadata (no GEMM), **358** kernels (86 new) split all tiles
+into 2…8 parts; **413** (193 new) keep every tile whole despite wire split 2.
+Use these actual decisions, never Origami to choose a solution.
+`tools/perfwave9/sk-pack.patch`, `queue_price.py:bind,queue_arm` verify
+all 839 A invocations against DP and 2,648 edited invocations including
+the 212-byte packet, six queue words, grid, partial slots, workspace,
+flags and pointer routing. Partials use 4 bytes per macro-tile element per
+slot, maximum 55,050,240 bytes; whole tiles take no partial buffer.
+`projects/hipblaslt/tensilelite/tensilelite/Components/StreamK.py:1357`
+clamps stagger for partial tiles. Use the actual packed controls and the
+corresponding effective stagger in the extension, with arrival-tree proxy.
+
+**Forecast.** `queue_price.py:closure,evaluate,calculate` holds A absolute
+cycles equal to the DP freeze, applies the graph SK closure (effective DP
+GSU=1), and checks grid and parts. Stock receives its standard projection,
+not a fitted launch. `graph/perfwave9/sk-prices.json` SHA `2b608269…`.
+Stock: Q and W 358 faster/413 ties, W/Q ties. Extension predicts Q faster
+46/771 (9/279 new), W faster 40/771 (8/279), stealing slower 771/771
+(279/279). L and V change only Q and W's respective WGM, same rule at
+effective DP g=1; 422/454/206 proposed for A→Q, A→W, Q→W. Incremental
+forecasts: 477 ties, 39 slower, 37 faster per 553 scheduled contrasts.
+Measure all changed packets regardless of price. No solution flags or
+library substitution; unedited control remains the first pick on the
+scoped library and will be live-checked again.

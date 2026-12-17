@@ -90,7 +90,8 @@ def receipt(lane, packed, releases):
     require(len(checks) == 6 and all(re.fullmatch('[0-9a-f]{64}', value) for value in checks), 'toolchain manifest')
     with TemporaryDirectory() as scratch:
         root = Path(scratch) / 'src'
-        subprocess.run([BENCH / 'build.sh', 'prepare', root, lane or 'dp'], check=True, stdout=subprocess.DEVNULL)
+        subprocess.run([BENCH / 'build.sh', 'prepare', root, lane.rstrip('-') or 'dp'], check=True,
+                       stdout=subprocess.DEVNULL)
         require(checks[0] == sha((root / 'pack.cpp').read_bytes()) and checks[3] == sha((root / 'probe.cpp').read_bytes())
                 and checks[2] == LIBRARIES['tensilelite/libtensilelite-host.so'], 'generator drift')
     return dict(host=HOST, libraries=LIBRARIES, hip=checks[5], pack=checks[1], pack_source=checks[0],

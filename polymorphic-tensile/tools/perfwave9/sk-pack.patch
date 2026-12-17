@@ -1,0 +1,36 @@
+--- a/pack.cpp
++++ b/pack.cpp
+@@ -1 +1 @@
+-// Usage: ptpool.sh nogpu ./pack inputs < panel.in
++// Usage: ptpool.sh run GPU ./pack ../inputs < ../sk-panel.in
+@@ -5,0 +6 @@
++#include <Tensile/hip/HipHardware.hpp>
+@@ -22 +23,7 @@
+-    AMDGPU device(AMDGPU::Processor::gfx942, 304, "gfx942");
++    if(!std::getenv("PT_GPU") || !std::getenv("HIP_VISIBLE_DEVICES")
++       || std::string(std::getenv("PT_GPU")) != std::getenv("HIP_VISIBLE_DEVICES"))
++        throw std::runtime_error("locked device metadata required");
++    const auto hardware = TensileLite::hip::GetCurrentDevice();
++    const auto& device = dynamic_cast<const TensileLite::hip::HipAMDGPU&>(*hardware);
++    if(!device.analyticalHardware || device.processor != AMDGPU::Processor::gfx942 || device.computeUnitCount != 304)
++        throw std::runtime_error("wrong analytical hardware");
+@@ -73 +80 @@
+-        inputs.ws = reinterpret_cast<void*>(4);
++        inputs.ws = solution->requiredWorkspaceSize(problem, device) ? reinterpret_cast<void*>(4) : nullptr;
+@@ -83,0 +91,13 @@
++        const bool dynamic = arm != "A";
++        if(dynamic != launch.dynamicSplit.has_value() || parts || mode)
++            throw std::runtime_error("wrong policy");
++        if(dynamic)
++        {
++            const auto& split = *launch.dynamicSplit;
++            if(launch.effectiveWorkAssignment != StreamK::WorkAssignment::DynamicWorkQueue
++               || split.parallel || launch.grid == 0 || launch.grid != split.grid
++               || launch.workspaceBytes != solution->requiredWorkspaceSize(problem, device))
++                throw std::runtime_error("unexpected queue decomposition");
++            std::fprintf(stderr, "%s %s %u %u %u %u %u %zu %zu\n", id.c_str(), arm.c_str(), split.totalItems,
++                         split.tiles, split.split, split.itersPerWI, split.grid, split.partialSlots(), launch.workspaceBytes);
++        }
+@@ -89 +109 @@
+-            if((!post && (invocation.kernelName != name || width != threads || groups != grid * gsu))
++            if((!post && (invocation.kernelName != name || width != threads || groups != (dynamic ? launch.grid : grid * gsu)))

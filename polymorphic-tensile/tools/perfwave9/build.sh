@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: tools/perfwave9/build.sh prepare EMPTY_DIR | build [pack|probe] (inside prepared directory under ptpool.sh nogpu)
+# Usage: tools/perfwave9/build.sh prepare EMPTY_DIR [dp|sk] | build [pack|probe] (under ptpool.sh nogpu)
 set -euo pipefail
 case "$1" in
 prepare)
@@ -8,6 +8,9 @@ prepare)
     cp "$tools/perfwave9/build.sh" "$2/"
     for file in probe pack; do
         patch --batch --fuzz=0 -p1 -d "$2" < "$tools/perfwave9/$file.patch"
+        if [[ ${3:-dp} == sk ]]; then
+            patch --batch --fuzz=0 -p1 -d "$2" < "$tools/perfwave9/sk-$file.patch"
+        fi
     done ;;
 build)
     [[ ${HIP_VISIBLE_DEVICES:-} == -1 ]]
@@ -26,5 +29,9 @@ pack)
     [[ ${HIP_VISIBLE_DEVICES:-} == -1 ]]
     base=$HOME/pt-data/codex-detaxis/host/build-gfx942
     LD_LIBRARY_PATH="$base/tensilelite:/opt/rocm/lib:/opt/rocm/llvm/lib" ./pack inputs ;;
+queue)
+    [[ ${PT_GPU:?} == "$HIP_VISIBLE_DEVICES" ]]
+    base=$HOME/pt-data/codex-detaxis/host/build-gfx942
+    LD_LIBRARY_PATH="$base/tensilelite:/opt/rocm/lib:/opt/rocm/llvm/lib" ./pack ../inputs ;;
 *) exit 2 ;;
 esac

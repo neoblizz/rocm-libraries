@@ -8,8 +8,9 @@ from itertools import islice
 import math
 from pathlib import Path
 from statistics import mean
+import subprocess
 
-from graph_origami.evidence import git, parse, require, sha, verified
+from graph_origami.evidence import ROOT, git, parse, require, sha, verified
 from perfwave9.inventory import OUT
 from perfwave9.panel import compact, save
 from perfwave9.protocol import BLOCKS, HOT, WARM, PANEL_DIGEST
@@ -73,7 +74,7 @@ def validate(lines, job, timed):
     helpers = set()
     for arm, (identity, space, launches, _) in arms.items():
         expect(lines, 'ARM ' + arm)
-        expect(lines, ('EDIT ' if arm in 'QW' else 'PICK ') + identity)
+        expect(lines, ('EDIT ' if arm in 'QWLV' else 'PICK ') + identity)
         expect(lines, 'BIND ' + identity)
         expect(lines, f'SPACE {arm} {space}')
         if len(launches) == 2:
@@ -147,9 +148,13 @@ def windows(directory, start, end, batches):
 
 def ledger(directory, start, freeze):
     entries = list(map(parse, (directory / 'ledger.jsonl').read_bytes().splitlines()))
-    require(len(entries) == 2 * len(start['gpus']), 'unexpected ptq entries')
+    workers = [item for item in entries if item['kind'] != 'pool-sample']
+    require(len(workers) == 2 * len(start['gpus']), 'unexpected ptq entries')
+    if start['lane'] == 'sk':
+        require(entries[0]['kind'] == entries[-1]['kind'] == 'pool-sample' and
+                all(item['tranche'] == 'perfwave9-sk-' + start['mode'] for item in entries), 'missing bracket')
     for gpu in start['gpus']:
-        begin, end = [item for item in entries if item['gpu'] == str(gpu)]
+        begin, end = [item for item in workers if item['gpu'] == str(gpu)]
         metadata([begin['meta'], end['meta']])
         require(begin['kind'] == 'timed-start' and end['kind'] == 'timed-exit' and end['returncode'] == 0 and
                 all(begin[key] == end[key] == value for key, value in dict(commit=start['commit'],
@@ -178,8 +183,9 @@ def collect(directory):
     if timed:
         body = verified(freeze_path, pin)
         freeze = parse(body)
-        require(start['freeze'] == sha(body) and all(sha(verified(path, pin)) == value
-                for path, value in freeze['staged'].items()), 'not frozen')
+        staged = {path: sha(subprocess.check_output(['git', 'show', f'{pin}:polymorphic-tensile/{path}'], cwd=ROOT))
+                  for path in freeze['staged']}
+        require(start['freeze'] == sha(body) and staged == freeze['staged'], 'not frozen')
         jobs = {case: jobs[case] for case in freeze['admit'][mode]}
         require(all(job['tranche'] == mode for job in jobs.values()), 'wrong tranche')
         entries = ledger(directory, start, freeze_path)
