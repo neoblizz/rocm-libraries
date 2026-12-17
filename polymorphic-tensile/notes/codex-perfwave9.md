@@ -880,3 +880,22 @@ before 128 under C's prescribed greedy order and four-axis exclusions.
 All compatible picks are kept; not a maximum matching, no search for a
 larger hand-picked panel. Reproduce with `python3 -B -m perfwave9.panel_d`
 under P12's archive environment. No measurement enters the draw.
+
+### P17.1. Pre-gate D predictions and contrasts
+
+`a7115e3d818` published the frame: 100 BF16, 86 FP16; 162 NT and 24 TT;
+112 distinct typed macro geometries, all previously represented. The
+same CPU packer produced 1,903 packets for 1,272 arms (SHA-256
+`9e2ea5566a8df8825a9cbfb0fd437fc37c8bfe26286a3ca46e3d323caca908c1`).
+`tools/perfwave9/forecast.py:calculate` uses the **same** C path,
+revisions and constants; only the frame and input/output paths differ.
+`graph/perfwave9/d-commitment.json` SHA-256
+`8357388198c8a5b05038b280e92ccb2b3f2941958bbfcae2b7d23b6c0b1015e6`
+binds `d-prices.json`, `d-jobs.json` and the identical P11 estimand.
+**1,428** primary physical comparisons, WGM proposed for 77 shipped
+GSU edits; no change to the 1.83 pp rule. First `ceil(n/10)` in each
+cell by SHA-256 of `pw9-D-replicate:<UID>`: 11+9 UIDs, 144 pairs on
+the same devices after the primary barrier. See `cohort_c.py:replicas,commitment`
+and `graph/edits/codex-perfwave9-d.json`. Blind gates only until peer
+release; first timed launch must precede 16:30 PST. `worker.py:controller`
+reserves two minutes of pool-clock margin at the dispatch barrier.

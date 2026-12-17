@@ -13,8 +13,8 @@ import subprocess
 from graph_origami.evidence import ROOT, git, parse, require, sha, verified
 from perfwave9.inventory import OUT
 from perfwave9.panel import compact, save
-from perfwave9.protocol import BLOCKS, C_DIGEST, HOT, WARM, PANEL_DIGEST
-from perfwave9.worker import MODES, filenames, partition, repeat_shard
+from perfwave9.protocol import BLOCKS, HOT, WARM, PANELS
+from perfwave9.worker import BLIND_LANES, COHORTS, D_DEADLINE, MODES, filenames, partition, repeat_shard
 
 
 def decode(command):
@@ -176,12 +176,12 @@ def collect(directory):
     jobs_path, prices_path, freeze_path = filenames(lane)
     jobs_bytes = verified(jobs_path, pin)
     config = parse(jobs_bytes)
-    panel_sha = C_DIGEST if lane == 'c' else PANEL_DIGEST
-    if lane == 'c':
-        require(sha(verified(OUT / 'c-plan.json', pin)) == C_DIGEST and
-                sha(verified(OUT / 'c-commitment.json', pin)) == start['commitment_sha256'], 'unregistered C')
+    panel_sha = PANELS[lane.upper() if lane in BLIND_LANES else 'AB']
+    if lane in BLIND_LANES:
+        require(sha(verified(OUT / f'{lane}-plan.json', pin)) == panel_sha and
+                sha(verified(OUT / f'{lane}-commitment.json', pin)) == start['commitment_sha256'], 'unregistered frame')
         if timed:
-            require(sha(verified(OUT / 'release-c.json', pin)) == start['release_sha256'], 'unreleased C')
+            require(sha(verified(OUT / f'release-{lane}.json', pin)) == start['release_sha256'], 'unreleased frame')
         else:
             require(start['freeze'] is start['release_sha256'] is None and not (directory / 'use.jsonl').stat().st_size,
                     'unexpected telemetry in blind gate')
@@ -199,9 +199,9 @@ def collect(directory):
         require(start['freeze'] == sha(body) and staged == freeze['staged'], 'not frozen')
         jobs = {case: jobs[case] for case in freeze['admit'][mode]}
         require(all(job['tranche'] == mode for job in jobs.values()), 'wrong tranche')
-        if mode == 'C':
+        if mode in COHORTS:
             selected = set(freeze['replicate'])
-            require(selected == jobs.keys() & set(parse((OUT / 'c-commitment.json').read_bytes())['replicate']),
+            require(selected == jobs.keys() & set(parse((OUT / f'{lane}-commitment.json').read_bytes())['replicate']),
                     'replication subset drift')
         entries = ledger(directory, start, freeze_path)
     require(len(jobs) == start['jobs'], 'schedule size')
@@ -217,7 +217,7 @@ def collect(directory):
         gpu = batch['gpu']
         cases = batch['cases']
         replicate = batch.get('replicate', False)
-        require(isinstance(replicate, bool) and (not replicate or mode == 'C'), 'unplanned replica')
+        require(isinstance(replicate, bool) and (not replicate or mode in COHORTS), 'unplanned replica')
         subset = (repeated if replicate else shards)[gpu][batch['release']]
         require(path.stem == f'gpu{gpu}-{counts[gpu]:04}' and cases == subset[:len(cases)] and
                 cases == batch['completed'] == batch['attempted'] and batch['returncode'] == 0 and cases,
@@ -232,11 +232,11 @@ def collect(directory):
         require(device.startswith('DEVICE gfx942 304 ') and len(device.split()) == 6, 'wrong device')
         devices.add(device)
         detail = manifest[path.stem] = dict(stdout=sha(output), sha256=sha(path.read_bytes()))
-        if lane == 'c' and not timed:
+        if lane in BLIND_LANES and not timed:
             require('started' not in batch and 'finished' not in batch, 'blind batch cannot include timestamps')
         else:
             detail.update(started=batch['started'], finished=batch['finished'])
-        if mode == 'C':
+        if mode in COHORTS:
             detail.update(replicate=replicate)
         target = replicas if replicate else rows
         for case in cases:
@@ -246,7 +246,7 @@ def collect(directory):
     require(rows.keys() == jobs.keys() and len(devices) == 1, 'incomplete sample')
     result = dict(schema='perfwave9/evidence/1', jobs_sha256=sha(jobs_bytes), start=start, end=end, device=devices.pop(),
                   ledger=entries, batches=manifest, rows=rows)
-    if mode == 'C':
+    if mode in COHORTS:
         require(replicas.keys() == selected and all(rows[case]['gpu'] == replica['gpu'] and not replica['failed']
                 and replica['pairs'].keys() == rows[case]['pairs'].keys() for case, replica in replicas.items()),
                 'unmatched replica')
@@ -254,8 +254,12 @@ def collect(directory):
         first = min(stamp(batch['started']) for batch in manifest.values() if batch['replicate'])
         require(last <= first, 'replication overlapped primary')
         result.update(replicates=replicas)
-    if timed or lane != 'c':
+    if timed or lane not in BLIND_LANES:
         result.update(windows=windows(directory, start, end, counts))
+    if mode == 'D':
+        first = min(stamp(batch['started']) for batch in manifest.values())
+        require(first + result['windows']['offset_s'] + result['windows']['uncertainty_s'] < D_DEADLINE.timestamp(),
+                'D began after cutoff')
     return result
 
 

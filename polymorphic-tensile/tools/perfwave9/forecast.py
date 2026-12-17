@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=tools:$HOME/pt-data/codex-splitx/ext/py python3 -B -m perfwave9.forecast [--cohort AB|C] [--write]"""
+"""Usage: PYTHONPATH=tools:$HOME/pt-data/codex-splitx/ext/py python3 -B -m perfwave9.forecast [--cohort AB|C|D] [--write]"""
 
 import argparse
 from collections import Counter
@@ -15,7 +15,7 @@ from graph_origami import backend, extensions
 from graph_origami.evidence import BASE, GRAPH, ROOT, parse, require, sha
 from perfwave9.inventory import DATA, OUT
 from perfwave9.panel import compact, save
-from perfwave9.protocol import C_DIGEST, EDITS, PANEL_DIGEST, bind, plan
+from perfwave9.protocol import EDITS, PANELS, bind, plan, prefix
 from splitx.forecast import runtime
 
 
@@ -116,7 +116,7 @@ def contrast(cycles, base, edit, repair):
 
 def calculate(stock_only=False, cohort='AB'):
     frame = plan(cohort)
-    text = (DATA / ('packed.tsv' if cohort == 'AB' else 'c-packed.tsv')).read_text()
+    text = (DATA / (prefix(cohort) + 'packed.tsv')).read_text()
     endpoints = bind(frame, text)
     graph = parse((ROOT / GRAPH).read_bytes())
     stock = {} if stock_only else independent('perfwave9.forecast', '--cohort', cohort)
@@ -147,7 +147,7 @@ def calculate(stock_only=False, cohort='AB'):
                                diagnostics_sha256=sha(compact(details)))
     if stock_only:
         return dict(build=runtime(BASE), rows=forecasts)
-    return dict(schema='perfwave9/prices/1', plan_sha256=PANEL_DIGEST if cohort == 'AB' else C_DIGEST,
+    return dict(schema='perfwave9/prices/1', plan_sha256=PANELS[cohort],
                 packets_sha256=sha(text.encode()),
                 stock=stock['build'], native=runtime(NATIVE), ordered_methods=METHODS, graph_paths=GRAPH_PATHS,
                 graph_sha256=sha((ROOT / GRAPH).read_bytes()), constants_sha256=extensions.constants()[1],
@@ -158,7 +158,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--stock', action='store_true')
     parser.add_argument('--pinned', action='store_true', help=argparse.SUPPRESS)
-    parser.add_argument('--cohort', choices=('AB', 'C'), default='AB')
+    parser.add_argument('--cohort', choices=PANELS, default='AB')
     parser.add_argument('--write', action='store_true')
     args = parser.parse_args()
     if args.cohort == 'AB' and graph_blob() != AB_CORE:
@@ -171,4 +171,4 @@ if __name__ == '__main__':
     else:
         raw = compact(result)
         print(sha(raw), len(raw), result['flags'])
-        save(PRICES if args.cohort == 'AB' else OUT / 'c-prices.json', raw, args.write)
+        save(PRICES.with_name(prefix(args.cohort) + 'prices.json'), raw, args.write)

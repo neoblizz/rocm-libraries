@@ -3,12 +3,13 @@
 from collections import Counter
 import math
 from statistics import median
+import subprocess
 from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
-from graph_origami.evidence import encode, git, parse, sha
+from graph_origami.evidence import ROOT, encode, git, parse, sha
 from perfwave9 import worker
 from perfwave9.cohort_c import COMMITMENT, commitment
 from perfwave9.freeze import check_c_amendment, contract
@@ -39,7 +40,14 @@ def test_gate_only_and_replay_contracts():
     assert sum(len(row['gates']) for row in evidence['rows'].values()) == 3474
 
 
-def test_c_admission_keeps_registration_after_digest_checks(monkeypatch):
+def test_c_admission_keeps_registration_after_digest_checks(monkeypatch, tmp_path):
+    original = parse(worker.filenames('c')[2].read_bytes())
+    for name in [*original['staged'], 'graph/perfwave9/c-launch.json']:
+        target = tmp_path / name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(subprocess.check_output(['git', 'show', f'58f70794b42:polymorphic-tensile/{name}'], cwd=ROOT))
+    monkeypatch.setattr(worker, 'ROOT', tmp_path)
+    monkeypatch.setattr(worker, 'RECORDS', tmp_path / 'graph/perfwave9')
     monkeypatch.setattr(worker, 'check_release', lambda mode: None)
     monkeypatch.setattr(worker, 'output', lambda *args: '')
     monkeypatch.setattr(worker, 'committed', lambda path: None)
@@ -51,7 +59,7 @@ def test_c_admission_keeps_registration_after_digest_checks(monkeypatch):
         check_c_amendment(changed)
 
 
-@pytest.mark.parametrize('lane,cohort', [('dp', 'AB'), ('c', 'C')])
+@pytest.mark.parametrize('lane,cohort', [('dp', 'AB'), ('c', 'C'), ('d', 'D')])
 def test_every_dp_launch_matches_serialized_identity_and_geometry(lane, cohort):
     frame = plan(cohort)
     jobs = parse(worker.filenames(lane)[0].read_bytes())['jobs']
@@ -117,7 +125,7 @@ def test_c_published_chronology_and_replica_barrier():
 @pytest.mark.parametrize('defect', ('extra', 'missing', 'body', 'uid', 'empty', 'digest', 'duplicate'))
 def test_peer_forecast_rejects_malformed_even_if_rehashed(defect):
     frame = plan('C')
-    rows = {row['id']: {'uid': row['uid'], 'body': row['body']} for row in frame['rows']}
+    rows = {row['id']: {'uid': row['uid'], 'body': row['body'], 'delta_pct': {'gsu': [0.]}} for row in frame['rows']}
     case = next(iter(rows))
     if defect in ('uid', 'body'):
         rows[case][defect] = 'alien'
@@ -127,7 +135,7 @@ def test_peer_forecast_rejects_malformed_even_if_rehashed(defect):
         rows['pw9-0000000000000000'] = rows[case]
     elif defect == 'empty':
         rows[case] = {}
-    raw = compact(dict(rows=rows))
+    raw = compact(dict(rows=rows, plan=worker.C_PIN, tranche='C', methods=['stock','ext','F0','F1','F2','zero']))
     if defect == 'duplicate':
         raw = raw.replace(b'"rows":', b'"rows":{},"rows":')
     release = dict(forecast_sha256=sha(raw) if defect != 'digest' else sha(b''))
@@ -146,6 +154,20 @@ def test_no_c_fallback_or_late_release(tmp_path, monkeypatch, decision, observed
     (tmp_path / 'release-c.json').write_bytes(encode(receipt))
     with pytest.raises(ValueError, match='C embargo'):
         worker.check_release('C')
+
+
+def test_ga2_continuation_disjoint_and_complete():
+    frame = plan('D')
+    assert Counter(row['natural'] > 1 for row in frame['rows']) == {True: 81, False: 105}
+    assert all(row['ga'] == 2 and not row['novel_macro'] for row in frame['rows'])
+    assert all(entry['remaining_bodies'] == 0 for entry in frame['supply'].values())
+    exposure = plan()['rows'] + plan('C')['rows']
+    for field in ('id', 'uid', 'body', 'symbol', 'problem'):
+        keys = {row[field] for row in frame['rows']}
+        assert len(keys) == 186 and keys.isdisjoint(row[field] for row in exposure)
+    record = commitment('D')
+    assert encode(record) == (OUT / 'd-commitment.json').read_bytes()
+    assert (record['primary_pairs'], len(record['replicate']), record['replica_pairs']) == (1428, 20, 144)
 
 
 @pytest.mark.parametrize('column,damage', [(1, '1'), (2, '1'), (3, '1'), (4, '47'), (5, '60'), (6, '61'),

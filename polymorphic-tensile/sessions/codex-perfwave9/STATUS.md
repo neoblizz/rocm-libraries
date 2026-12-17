@@ -21,17 +21,18 @@ Done
 - Review-10 R16 ACK. Reproduced peer F2–F0 strict −.02665 [−.07078,+.00617], missed primary. No promotion.
 - Final smoke 684 tests in 28 suites passed (99 s). P15–16 C intervals, repeat sensitivity, overall suite time and idle.
 - S4/D5 ACK: P17 fresh GA2-only D registered; C failed primary stays separate. Identical seeded stream and four-axis closure.
+- D pre-gate commitment 83573881…, 1,428 physical comparisons, 144 repeated on 20 UIDs. 36 CPU tests pass.
 
 Next
-- Freeze D prices, jobs and same-GPU repeats then blind gates. Verify peer F0/F1/F2 unchanged before D timing.
+- D blind gates only; verify exact independent 186-ID peer forecast and unchanged model before D timing.
 
 Blockers
 - None.
 
-Last-updated: 2026-12-17T13:37:07-08:00
+Last-updated: 2026-12-17T13:41:26-08:00
 
 Summary:
 S4/D5 ACK: graph/perfwave9/d-plan.json 2b0b16f56577…; fresh 186 GA2, g1 105 / g>1 81; 0 new typed macros.
 Same C seed/stream/counts; 192 / 84 bodies before collisions, no compatible keys left. No replacement.
 C primary remains FAILED. D separate confirmation, no timing without peer release; cutoff 16:30 PST.
-Next D prices, jobs and replica freeze before blind gates. No locks held.
+D pre-gate 83573881…: 1,428 primaries + 144 repeats; prices d3502c52… and jobs b9242390… published.

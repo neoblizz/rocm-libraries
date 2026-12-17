@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=tools python3 -B -m perfwave9.protocol [--cohort AB|C] [PACKED_TSV]"""
+"""Usage: PYTHONPATH=tools python3 -B -m perfwave9.protocol [--cohort AB|C|D] [PACKED_TSV]"""
 
 import argparse
 from collections import Counter
@@ -11,10 +11,12 @@ from detaxis.packet import controls, uid_number
 from graph_origami.evidence import parse, require, sha, unique
 from perfwave9.panel import PLAN, compact, regime
 from perfwave9.worker import C_BOUND as C_DIGEST
+from perfwave9.worker import D_BOUND as D_DIGEST
 from steer8.regime import structural
 
 
 PANEL_DIGEST = '40e4e0d3abaad6a0a6e5247bfed13d9a602661bc172eeb8f5939bd4edf51bcd7'
+PANELS = {'AB': PANEL_DIGEST, 'C': C_DIGEST, 'D': D_DIGEST}
 EDITS = {'su0': 'ASR', 'uso1': 'ASR', 'uso2': 'ACD', 'gsu': 'AGH', 'gsu_strict': 'STU'}
 GATES = {'A': (0, False), 'S': (1, False), 'C': (2, False), 'G': (0, True), 'T': (1, True)}
 REPAIRS = {'R': 'S', 'D': 'C', 'H': 'G', 'U': 'T'}
@@ -22,10 +24,14 @@ BLOCKS, WARM, HOT = 8, 4, 48
 GPUS = tuple(range(8))
 
 
+def prefix(cohort):
+    require(cohort in PANELS, 'unknown panel')
+    return '' if cohort == 'AB' else cohort.lower() + '-'
+
+
 def plan(cohort='AB'):
-    require(cohort in ('AB', 'C'), 'unknown panel')
-    raw = (PLAN if cohort == 'AB' else PLAN.with_name('c-plan.json')).read_bytes()
-    require(sha(raw) == (PANEL_DIGEST if cohort == 'AB' else C_DIGEST), 'different registration')
+    raw = PLAN.with_name(prefix(cohort) + 'plan.json').read_bytes()
+    require(sha(raw) == PANELS[cohort], 'different registration')
     return parse(raw)
 
 
@@ -154,7 +160,7 @@ def bind(frame, text):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--cohort', choices=('AB', 'C'), default='AB')
+    parser.add_argument('--cohort', choices=PANELS, default='AB')
     parser.add_argument('packets', type=Path, nargs='?')
     args = parser.parse_args()
     frame = plan(args.cohort)
