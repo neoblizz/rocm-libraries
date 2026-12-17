@@ -2052,11 +2052,86 @@ def _sk_transition(base_cell, edited, k, base_us, off, sk_cut, trace, refusals):
             "closure": trace, "refusals": refusals, "edited": edited, "cut_terms": cut}
 
 
+# graph-v2 edge ids each priced mechanism term travels (graph-mag-2 D0: the viewer's request for
+# machine-readable paths; graph/schema-v2.md "predict output").  A term's ids are the edges from
+# the knobs it reads to TIME; MEMORY_BOUNDNESS-modulated terms add the MALL edges when resident.
+_MB = ["der:rho->MEMORY_BOUNDNESS"]
+_MALL = ["der:mall_bytes->MALL_RESIDENCY", "perf:MALL_RESIDENCY->MEMORY_BOUNDNESS"]
+MECH_EDGES = {
+    "CHANNEL_CAMPING": ["perf:StaggerU->K_START_SPREAD", "der:SU_eff->K_START_SPREAD",
+                        "der:StaggerUMapping->K_START_SPREAD", "der:SummationSplit->K_START_SPREAD",
+                        "der:K_START_SPREAD->CHANNEL_DIVERSITY",
+                        "der:TILE_PHASE_SPREAD->CHANNEL_DIVERSITY",
+                        "der:ROW_PHASE_DIVERSITY->CHANNEL_DIVERSITY",
+                        "der:ROW_CHUNK_SPAN->CHANNEL_DIVERSITY",
+                        "der:CONCURRENCY_WINDOW->CHANNEL_CAMPING",
+                        "perf:CHANNEL_DIVERSITY->CHANNEL_CAMPING",
+                        "perf:MEMORY_BOUNDNESS->CHANNEL_CAMPING", "perf:PHASE_LOCK->CHANNEL_CAMPING",
+                        "der:iters_per_wg->PHASE_LOCK", "perf:CHANNEL_CAMPING->TIME"] + _MB,
+    "WG_SPAN_PENALTY": ["der:ROW_PHASE_DIVERSITY->WG_CHANNEL_SPAN",
+                        "der:ROW_CHUNK_SPAN->WG_CHANNEL_SPAN", "perf:WG_CHANNEL_SPAN->WG_SPAN_PENALTY",
+                        "perf:WG_SPAN_PENALTY->TIME"] + _MB,
+    "SHARED_OPERAND_REUSE": ["der:CONCURRENCY_WINDOW->SHARED_OPERAND_REUSE",
+                             "perf:StaggerUMapping->SHARED_OPERAND_REUSE",
+                             "perf:WorkGroupMapping->SHARED_OPERAND_REUSE",
+                             "perf:SHARED_OPERAND_REUSE->TIME"] + _MB,
+    "REDUCTION_TRAFFIC": ["perf:SummationSplit->REDUCTION_TRAFFIC", "perf:REDUCTION_TRAFFIC->TIME"],
+    "EXTRA_LAUNCH": ["perf:SummationSplit->EXTRA_LAUNCH", "perf:EXTRA_LAUNCH->TIME"],
+    "SPLIT_OVERHEAD": ["perf:SummationSplit->SPLIT_OVERHEAD", "perf:SPLIT_OVERHEAD->TIME"],
+    "POW2_K_ALIAS": ["perf:StaggerU->POW2_K_ALIAS", "perf:POW2_K_ALIAS->TIME"],
+    "PACKING_COST": ["perf:StripA->PACKING_COST", "perf:PanelPitchA->PACKING_COST",
+                     "perf:PACKING_COST->TIME"],
+    "STREAMK": ["clamp:StreamK->GlobalSplitU", "perf:StreamK->TAIL_WAVE_FILL",
+                "perf:TAIL_WAVE_FILL->TIME", "perf:StreamK->PARTIAL_TILE_FIXUP",
+                "perf:PARTIAL_TILE_FIXUP->TIME", "perf:BW_SATURATION->TIME",
+                "perf:KERNEL_FIXED_LATENCY->TIME", "perf:StreamK->SK_SETUP_COST",
+                "perf:SK_SETUP_COST->TIME", "perf:StreamK->PERSISTENT_TILE_OVERHEAD",
+                "perf:PERSISTENT_TILE_OVERHEAD->TIME"],
+    "QUEUE": ["perf:WorkQueueStealing->QUEUE_ATOMIC", "perf:QUEUE_ATOMIC->TIME",
+              "perf:WorkQueueStealing->STEAL_BOUND", "perf:STEAL_BOUND->TIME"],
+}
+UNPRICED_NODES = {   # feature -> (mechanism node, edge ids, reason): present in the graph, no price
+    "KRing": ("SCALAR_LOOP_OVERHEAD", ["perf:KRing->SCALAR_LOOP_OVERHEAD"],
+              "no magnitude on the graph (codex-col-parity: scalar instructions per iteration "
+              "not modeled); the total is a partial sum without it"),
+}
+PREDICT_SCHEMA = "polymorphic-tensile/graph-core-predict/1"
+
+
+def _structured(res, base_cell, edited, terms, closure):
+    """Machine-readable companion of predict()'s path text (schema PREDICT_SCHEMA): every priced
+    term with its dlog and edge ids, every unpriced node the edit reaches, `partial` = the total
+    omits at least one reached mechanism, `unpriced` = no term is priced at all."""
+    resident = bool(regime(base_cell).get("mall_resident") or regime(edited).get("mall_resident"))
+    priced = []
+    for m, d in terms:
+        ids = list(MECH_EDGES.get(m, [f"perf:{m}->TIME"]))
+        if resident and _MB[0] in ids:
+            ids += _MALL
+        priced.append({"mechanism": m, "dlog": d, "edge_ids": ids})
+    unpriced = []
+    for feat, (node, ids, why) in UNPRICED_NODES.items():
+        flag = feat.lower()
+        if edited.get(flag) and not base_cell.get(flag):
+            unpriced.append({"feature": feat, "node": node, "edge_ids": list(ids), "reason": why})
+    clo = [t[0] for t in closure or [] if isinstance(t, tuple) and isinstance(t[0], str)
+           and t[0].split(":")[0] in ("clamp", "gate")]
+    ids = sorted({i for p in priced for i in p["edge_ids"]} | {i for u in unpriced
+                                                              for i in u["edge_ids"]} | set(clo))
+    res["structured"] = {"schema": PREDICT_SCHEMA, "priced_terms": priced,
+                         "unpriced_nodes": unpriced, "closure_edge_ids": clo,
+                         "mechanism_edge_ids": ids,
+                         "partial": bool(unpriced) or res.get("dlog") is None,
+                         "unpriced": res.get("dlog") is None or (not priced and bool(unpriced))}
+    return res
+
+
 def predict(base_cell, ops, k=None, base_us=None, graph=None):
     """Predicted delta of an edit (ops) applied to base_cell.
 
     Returns {'delta_pct', 'dlog', 'paths': [(path, dlog)], 'closure', 'refusals',
-             'edited', 'state_base', 'state_edit', 'correctness', 'cut_terms'}.
+             'edited', 'state_base', 'state_edit', 'correctness', 'cut_terms',
+             'structured'} (structured: see _structured / graph/schema-v2.md).
     """
     k = k or load_constants()
     edited, trace, refusals = apply_edit(base_cell, ops, graph)
@@ -2075,8 +2150,10 @@ def predict(base_cell, ops, k=None, base_us=None, graph=None):
     if edited.get("TPS") == "SK" and not base_sk:
         sk = streamk_delta(edited, k, base_us, off=off)
         if sk is None:
-            return {"delta_pct": None, "dlog": None, "error": "streamk model undefined",
-                    "paths": [], "closure": trace, "refusals": refusals, "edited": edited}
+            return _structured({"delta_pct": None, "dlog": None,
+                                "error": "streamk model undefined", "paths": [],
+                                "closure": trace, "refusals": refusals, "edited": edited},
+                               base_cell, edited, [], trace)
         cut += sk_cut + sk.get("cut_terms", [])
         d = sk["delta"]
         paths.append(("add_node(StreamK) -> [clamp GSU:=1] -> TAIL_WAVE_FILL (path "
@@ -2085,14 +2162,18 @@ def predict(base_cell, ops, k=None, base_us=None, graph=None):
                       f"KERNEL_FIXED_LATENCY -> TIME (stratum={sk['stratum'][:3]})",
                       math.log1p(max(-0.99, d))))
         dlog = math.log1p(max(-0.99, d))
-        return {"delta_pct": 100 * math.expm1(dlog), "dlog": dlog, "paths": paths,
-                "closure": trace, "refusals": refusals, "edited": edited, "streamk": sk,
-                "cut_terms": cut}
+        terms = [("STREAMK", dlog)] + ([("QUEUE", 0.0)] if edited.get("WQS") else [])
+        return _structured({"delta_pct": 100 * math.expm1(dlog), "dlog": dlog, "paths": paths,
+                            "closure": trace, "refusals": refusals, "edited": edited,
+                            "streamk": sk, "cut_terms": cut}, base_cell, edited, terms, trace)
     if base_sk and _sk_key(base_cell) != _sk_key(edited):
-        return _sk_transition(base_cell, edited, k, base_us, off, sk_cut, trace, refusals)
+        r = _sk_transition(base_cell, edited, k, base_us, off, sk_cut, trace, refusals)
+        return _structured(r, base_cell, edited,
+                           [("STREAMK", r["dlog"])] if r.get("dlog") is not None else [], trace)
     cb, sb = log_cost(base_cell, k, base_us)
     ce, se = log_cost(edited, k, base_us)
     dlog = 0.0
+    terms = []
     for m in sorted(set(cb) | set(ce)):
         dm = ce.get(m, 0.0) - cb.get(m, 0.0)
         if on is not None and m not in on:
@@ -2101,12 +2182,15 @@ def predict(base_cell, ops, k=None, base_us=None, graph=None):
             continue                             # term switched off by the supplied graph
         if abs(dm) > 1e-12:
             paths.append((_path_text(m, sb, se, ops), dm))
+            terms.append((m, dm))
             dlog += dm
     if edited.get("kring") and not base_cell.get("kring"):
         paths.append(("add_node(KRing) -> SCALAR_LOOP_OVERHEAD -> TIME (unpriced: 0)", 0.0))
-    return {"delta_pct": 100 * math.expm1(dlog), "dlog": dlog, "paths": paths, "closure": trace,
-            "refusals": refusals, "edited": edited, "state_base": _brief(sb),
-            "state_edit": _brief(se), "correctness": correctness(edited), "cut_terms": cut}
+    return _structured({"delta_pct": 100 * math.expm1(dlog), "dlog": dlog, "paths": paths,
+                        "closure": trace, "refusals": refusals, "edited": edited,
+                        "state_base": _brief(sb), "state_edit": _brief(se),
+                        "correctness": correctness(edited), "cut_terms": cut},
+                       base_cell, edited, terms, trace)
 
 
 def _brief(st):
