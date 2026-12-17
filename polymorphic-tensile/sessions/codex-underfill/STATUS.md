@@ -1,12 +1,12 @@
 Phase: BENCH
 
-Done: T0–9 and relaunch acknowledged; review-8 R20. F4 raw 1831aa94710, summary 2aff9f23e72. F5 local probe passes the pre-registered stop. T9 contact count zero; F3/F3b decode and fit identical. Primary collection finished.
-Next: Request APPROVED constants on this F5 commit, then freeze the local panel on CPU. Publish and decode the primary panel, score item 2 independently.
-Blockers: No local panel timing without separate constants and freeze grants. No MI300X cap estimate.
-Last-updated: 2026-12-17T08:23:37-08:00
+Done: T0–9 and relaunch acknowledged; review-8 R20. T9 MI300X raw: probe 2b9f0f108db, panel 99b490281ae7 (SHA256). 12 + 36 complete. F5 published: local proxy passes the stop.
+Next: Decode both published primary archives and score item 2. Request constants for F5 now; freeze local forecasts only after that grant.
+Blockers: No local panel time until constants and freeze grants. No primary cap fit or H1/H2 on F1.
+Last-updated: 2026-12-17T08:23:53-08:00
 
 Summary:
-REQUEST APPROVED constants on F5 (introduces graph/underfill/constants.json, 9709eb56d193). No local panel timing yet.
-Local service-or-clock 30.96615; 60 points, six bodies. Held-out median |log q| .032175 → .029605; 3/6 bodies improve.
-24 below share, 31 interior, 5 above plateau, 0 contacts. Two refused series, no retries. T9 replay identical.
-MI300X item 2 raw publication and replay next. No clock-only attribution. No MI300X cap test.
+REQUEST APPROVED constants eb0c7ef2f1e46c06e9ffbef41481c4924abb71ef (G/constants.json 9709eb56d193).
+60 local levels, six bodies, median |log q| .032175 → .029605, service-or-clock 30.96615. 0 contacts; F3/F3b identical.
+Two local postflight refusals; no retimes. T9 primary 12 + 36 complete, raw sealed before decode.
+MI300X item 1 not identifiable with F1. Item 2 independent and descriptive. No clock-only attribution.
