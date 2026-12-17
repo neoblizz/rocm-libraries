@@ -88,3 +88,21 @@ def test_queue_fixed_for_both_arms(history):
     assert result['delta_cycles']['stock'] == 0
     with pytest.raises(ValueError, match='stealing requires'):
         extensions.resolved_launch(dict(after, TPS='DP', GSU=1), kernel)
+
+
+def test_frozen_reversed_loco(history, monkeypatch):
+    from graph_origami.extended_score import FROZEN
+
+    panel, graph, references = history
+    api = backend.binding(extensions.NATIVE)
+    for name in dir(api):
+        if name.startswith(('rank_', 'select_', 'predict_')):
+            monkeypatch.setattr(api, name, lambda *_: pytest.fail('selector called'))
+    prices = parse(verified(switched.SWITCHED, FROZEN))['rows']
+    for local in (False, True):
+        study = [(case, reference, price) for case, reference, price in zip(panel['rows'], references, prices, strict=True)
+                 if case['cohort'] == 'E' and (case['cell']['arch'] == 'gfx1201') == local]
+        kernels = {case['uid']: panel['kernels'][case['uid']] for case, *_ in study if not case['refusal']}
+        for case, reference, price in reversed(study):
+            kernel = None if case['refusal'] else kernels[case['uid']]
+            assert switched.switched_row(case, kernel, graph, reference) == price

@@ -19,9 +19,10 @@ Done: Registered the protocol in notes/graph-origami.md §1. Built stock Origami
   Gate after pushed 009712c7438: 9/9 OFF picks and packet, exact, row/column USO and API/replay checks passed under gpu-lock. No timings yet. WSL SMI unavailable, fallback idle checks passed.
   R101 acknowledged before switched scoring: historical gfx950 off-mode only, report no-950 separately. Pre-partial SK clamp. OFF columns differed on all seven active and neither control; ON uniform on both axes.
   Resumed the frozen plan after idle. Accepted measures after gate 5f7f80c5e92: 9/9 complete, 360 slots, rechecked exact transcripts, no prices scored yet. No more GPU work planned.
-Next: CPU-only receipt replay, switched score and interruption sensitivity. Then graph overlay and D3.
+  CPU scorer verifies 330 + 9 forecasts, gate and publication chronology, corrupt-slot refusal, signed paired panels and support. Reversed held-out studies exactly replay without selectors (5 native and 5 new scorer tests).
+Next: Score 009712c7438 against published 3dc76ff81ff. Then graph overlay and D3.
 Blockers: None. Guard interruption before second isolated invocation documented (§9).
-Last-updated: 2026-12-16T21:17:43-08:00
+Last-updated: 2026-12-16T21:19:34-08:00
 
 Summary:
 S1 E stock: 129 unsupported, 171 ties, 5 grid-matched movers.

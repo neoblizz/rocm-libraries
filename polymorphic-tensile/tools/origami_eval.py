@@ -32,6 +32,8 @@ def main():
     controls.add_argument('--write', action='store_true', help='publish F controls with current model SHA')
     switched = commands.add_parser('switched', help='check switched forecasts against stock; no outcomes')
     switched.add_argument('--write', action='store_true', help='freeze native switches on all four frames')
+    extended = commands.add_parser('extended-score', help='check and score published switches and F receipts')
+    extended.add_argument('--write', action='store_true', help='publish paired scores and the F graph result')
     args = parser.parse_args()
     if args.command == 'panel':
         from graph_origami.panel import build, DEFAULT_RELEASE
@@ -63,6 +65,9 @@ def main():
     elif args.command == 'switched':
         from graph_origami.switched import switched
         switched(args.write)
+    elif args.command == 'extended-score':
+        from graph_origami.extended_score import run
+        run(args.write)
 
 
 if __name__ == '__main__':
