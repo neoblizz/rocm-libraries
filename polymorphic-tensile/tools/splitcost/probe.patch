@@ -1,0 +1,180 @@
+--- a/probe.cpp
++++ b/probe.cpp
+@@ -1,2 +1,2 @@
+-// Usage: PYTHONPATH=tools python3 -B -m splitx.collect gate local (only through the locked driver).
++// Usage: PYTHONPATH=tools python3 -B -m splitcost.collect gate local (only through the locked driver).
+ #include <dlfcn.h>
+@@ -98,2 +98,4 @@
+     bool measure;
++    bool probe, normalA;
++    unsigned sourceM, sourceN, sourceK;
+     std::array<std::string, 3> captured;
+@@ -107,2 +109,4 @@
+           index(std::stoi(args[6])), uid(std::stoull(args[7])), measure(std::string(args[1]) == "measure"),
++          probe(std::string(args[19]) == "probe"), normalA(std::string(args[20]) == "NN"),
++          sourceM(std::stoul(args[21])), sourceN(std::stoul(args[22])), sourceK(std::stoul(args[23])),
+           captured{args[15], args[16], args[17]}, left(2ULL * rows * depth), right(2ULL * cols * depth),
+@@ -111,2 +115,4 @@
+         require((measure || std::string(args[1]) == "gate") && (parts == 2 || parts == 4)
++                    && (probe || std::string(args[19]) == "test") && sourceM && sourceN && sourceK
++                    && (normalA || std::string(args[20]) == "TN")
+                     && workspace.bytes >= 4ULL * parts * rows * cols && workspace.bytes <= (256ULL << 20)
+@@ -143,2 +149,10 @@
+             }
++            if(first && normalA)
++            {
++                std::vector<uint16_t> physical(data.size());
++                for(unsigned row = 0; row < rows; ++row)
++                    for(unsigned inner = 0; inner < depth; ++inner)
++                        physical[inner * rows + row] = data[row * depth + inner];
++                data.swap(physical);
++            }
+             check(hipMemcpy(target.ptr, data.data(), target.bytes, hipMemcpyHostToDevice));
+@@ -211,3 +225,4 @@
+                         && raw[3] == groups && raw[4] == problem.rows && raw[5] == problem.cols
+-                        && raw[6] == 1 && raw[7] == problem.depth && raw[12] == problem.depth
++                        && raw[6] == 1 && raw[7] == problem.depth
++                        && raw[12] == (problem.normalA ? problem.rows : problem.depth)
+                         && raw[14] == problem.depth && raw[16] == 0x3f800000 && !raw[17]
+@@ -229,2 +244,4 @@
+     Packet main, post;
++    bool omitPost{};
++    unsigned skipped{};
+ };
+@@ -255,2 +272,8 @@
+     packet.bind(function, extra[1], *static_cast<size_t*>(extra[3]), problem, state.edit, post, groups, width);
++    if(post && state.omitPost)
++    {
++        require(problem.probe && state.edit, "not a calibration split");
++        ++state.skipped;
++        return hipSuccess;
++    }
+     return launch(function, globalX, globalY, globalZ, localX, localY, localZ, shared,
+@@ -273,7 +296,11 @@
+         check(hipblasLtSetUniformSummationOrder(handle, mode));
+-        check(hipblasLtMatrixLayoutCreate(&left, HIP_R_16BF, problem.depth, problem.rows, problem.depth));
+-        check(hipblasLtMatrixLayoutCreate(&right, HIP_R_16BF, problem.depth, problem.cols, problem.depth));
+-        check(hipblasLtMatrixLayoutCreate(&output, HIP_R_16BF, problem.rows, problem.cols, problem.rows));
++        auto layouts = [&](unsigned rows, unsigned cols, unsigned depth) {
++            const auto leading = problem.normalA ? rows : depth;
++            check(hipblasLtMatrixLayoutCreate(&left, HIP_R_16BF, leading, problem.normalA ? depth : rows, leading));
++            check(hipblasLtMatrixLayoutCreate(&right, HIP_R_16BF, depth, cols, depth));
++            check(hipblasLtMatrixLayoutCreate(&output, HIP_R_16BF, rows, cols, rows));
++        };
++        layouts(problem.sourceM, problem.sourceN, problem.sourceK);
+         check(hipblasLtMatmulDescCreate(&desc, HIPBLAS_COMPUTE_32F, HIP_R_32F));
+-        hipblasOperation_t transpose = HIPBLAS_OP_T, normal = HIPBLAS_OP_N;
++        hipblasOperation_t transpose = problem.normalA ? HIPBLAS_OP_N : HIPBLAS_OP_T, normal = HIPBLAS_OP_N;
+         check(hipblasLtMatmulDescSetAttribute(desc, HIPBLASLT_MATMUL_DESC_TRANSA, &transpose, sizeof(transpose)));
+@@ -302,3 +329,9 @@
+         };
++        std::printf("SOURCE %d %s %u %u %u %u %u %u\n", edit, problem.normalA ? "NN" : "TN",
++                    problem.sourceM, problem.sourceN, problem.sourceK, problem.rows, problem.cols, problem.depth);
+         identity("PICK");
++        check(hipblasLtMatrixLayoutDestroy(left));
++        check(hipblasLtMatrixLayoutDestroy(right));
++        check(hipblasLtMatrixLayoutDestroy(output));
++        layouts(problem.rows, problem.cols, problem.depth);
+         instance = std::make_unique<hipblaslt_ext::Gemm>(handle, desc, &alpha, problem.left.ptr, left,
+@@ -316,5 +349,7 @@
+
+-    void run()
++    void run(bool omit = false)
+     {
+         const auto count = binding.main.count;
++        const auto prior = binding.skipped;
++        binding.omitPost = omit;
+         active = &binding;
+@@ -322,3 +357,4 @@
+         active = nullptr;
+-        require(binding.main.count == count + 1 && binding.post.count == (binding.edit ? count + 1 : 0),
++        require(binding.skipped == prior + omit && binding.main.count == count + 1
++                    && binding.post.count == (binding.edit ? count + 1 : 0),
+                 "launch count");
+@@ -326,2 +362,24 @@
+
++    void partials()
++    {
++        const auto& problem = binding.problem;
++        require(problem.probe && problem.depth == problem.exactCount() && binding.edit, "partial gate");
++        std::vector<float> data(size_t(problem.rows) * problem.cols * problem.parts);
++        for(bool omit : {false, true})
++        {
++            check(hipMemsetAsync(problem.workspace.ptr, omit ? 0xff : 0x55, problem.workspace.bytes, problem.stream));
++            run(omit);
++            check(hipStreamSynchronize(problem.stream));
++            check(hipMemcpy(data.data(), problem.workspace.ptr, data.size() * 4, hipMemcpyDeviceToHost));
++            for(size_t offset = 0; offset < data.size(); ++offset)
++            {
++                const auto row = offset % problem.rows;
++                const auto col = offset / problem.rows % problem.cols;
++                const auto exact = (1 + row % 7) * (1 + col % 5) * (problem.depth / problem.parts) / 512.f;
++                require(data[offset] == exact, "wrong partial product");
++            }
++            std::printf("PARTIAL %d %zu %s\n", omit, data.size(), digest(data.data(), data.size() * 4).c_str());
++        }
++    }
++
+     void gate(const std::string& pattern)
+@@ -403,2 +461,38 @@
+
++static void components(const Problem& problem, Arm& base, Arm& change)
++{
++    problem.fill("general");
++    base.run();
++    change.run();
++    check(hipStreamSynchronize(problem.stream));
++    hipEvent_t begin, end;
++    check(hipEventCreate(&begin));
++    check(hipEventCreate(&end));
++    const unsigned order[][3] = {{0, 1, 2}, {1, 2, 0}, {2, 0, 1}, {2, 1, 0}, {1, 0, 2}, {0, 2, 1}};
++    for(unsigned block = 0; block < 6; ++block)
++        for(unsigned slot = 0; slot < 6; ++slot)
++        {
++            const unsigned role = order[block][slot < 3 ? slot : 5 - slot];
++            auto& arm = role ? change : base;
++            for(unsigned warm = 0; warm < 4; ++warm)
++                arm.run(role == 1);
++            check(hipEventRecord(begin, problem.stream));
++            const auto first = std::chrono::steady_clock::now();
++            for(unsigned hot = 0; hot < 48; ++hot)
++                arm.run(role == 1);
++            const auto last = std::chrono::steady_clock::now();
++            check(hipEventRecord(end, problem.stream));
++            check(hipEventSynchronize(end));
++            float elapsed;
++            check(hipEventElapsedTime(&elapsed, begin, end));
++            const double host = std::chrono::duration<double, std::micro>(last - first).count();
++            std::printf("COMP %u %u %u 48 %u %u %u %u %.9f %.9f\n", block, slot, role,
++                        base.binding.main.count, change.binding.main.count,
++                        change.binding.post.count - change.binding.skipped, change.binding.skipped,
++                        elapsed * 1000.0 / 48, host / 48);
++        }
++    check(hipEventDestroy(end));
++    check(hipEventDestroy(begin));
++}
++
+ int main(int argc, char** argv)
+@@ -406,3 +500,3 @@
+     std::setvbuf(stdout, nullptr, _IOLBF, 0);
+-    require(argc == 19 && std::getenv("PT_SPLITX_LOCKED"), "locked driver required");
++    require(argc == 24 && std::getenv("PT_SPLITCOST_LOCKED"), "locked driver required");
+     const std::string arch = argv[2];
+@@ -420,3 +514,5 @@
+     Arm base(problem, false), change(problem, true);
+-    if(problem.measure)
++    if(problem.measure && problem.probe)
++        components(problem, base, change);
++    else if(problem.measure)
+         timed(problem, base, change);
+@@ -428,5 +524,8 @@
+             change.gate(pattern);
++            if(problem.probe && std::string(pattern) == "exact")
++                change.partials();
+         }
+-    std::printf("END %u %u %u %u\n", base.binding.main.count, base.binding.post.count,
+-                change.binding.main.count, change.binding.post.count);
++    std::printf("END %u %u %u %u %u\n", base.binding.main.count, base.binding.post.count,
++                change.binding.main.count, change.binding.post.count - change.binding.skipped,
++                change.binding.skipped);
+ }

@@ -1,11 +1,11 @@
 Phase: BUILD
-Done: C1 CPU inventory, NN/TN cross-build, 16/16 old price replays. R1 #1 excludes K1/K5 and B20 plus release aliases. #2: distinguish source and test keys. No steering file at C1 setup.
-Next: Register separate probe and evaluation bodies, exact-key vs transfer strata, cost functional and clock protocol.
-Blockers: No timing authorized. Require steering for each timed step.
-Last-updated: 2026-12-17T04:05:11-08:00
+Done: C2 registers both probe and test populations. R1 #1–2, R2 #3: screen both keys; TN 211 excludes NN 54. C1 contains 56 keys, 55 shapes. Both drivers compiled on CPU.
+Next: Request design and untimed gate approval; publish driver checks and pre-probe prices before any timed step.
+Blockers: No steering file yet, no device work authorized.
+Last-updated: 2026-12-17T04:08:54-08:00
 
 Summary:
-Verified: no MI300X long-K underfill key in this eligible Equality frame.
-C0 request: authenticate original BF16 keys, fix UID, test controlled transfer.
-C1 inventory (not exposed): 30 gfx942 and 60 gfx1201 distinct texts.
-No probe, timing, fit or panel prices yet.
+Request for steering: C2 design, separate approvals before timing.
+Probe: 12 cases per arch; post replacement and incremental main residual only.
+Transfer: MI300X 27 bodies × 3 including long4; 3 exact companions separate.
+gfx1201: 20 × 3 plus 7 exact. No new prices or labels yet.
