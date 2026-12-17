@@ -17,15 +17,16 @@ Done:
 - R13: bef16c431e5, ba0e51b3f13, fa6fd7232fd, 17c09c41638. #23 corrected T9, #25 D13 verified, #26 stale visualization evidence. No ORCHESTRATOR.md.
 - R14: 7629b237e5d, ba0e51b3f13, fa6fd7232fd, 8722da80f41. #27 D14 counts verified, #28 malformed identity offered. No ORCHESTRATOR.md.
 - R15: 7629b237e5d, ba0e51b3f13, fa6fd7232fd, 6138036103c. #26 fixed, #29 synthetic saturated cap, #30 empty D15 support. No ORCHESTRATOR.md.
+- R16: 7629b237e5d, ba0e51b3f13, fa6fd7232fd, ac0505b7b66. #28 fixed, D14b and full Git-only replay pass. No ORCHESTRATOR.md.
 
-Next: Verify #28 guard fix and D15 stop. Check F3's censoring rule, probes and arm transport after relaunch.
+Next: Verify detaxis final verdict. Check F3's censoring rule, probes and arm transport after relaunch.
 
-Blockers: None for CPU work. Four published and verified final verdicts required to close.
+Blockers: #22 underfill relaunch needed per steering T7.2. Four published and verified final verdicts required to close.
 
-Last-updated: 2026-12-17T07:36:13-08:00
+Last-updated: 2026-12-17T07:41:06-08:00
 
 Summary:
-R15 #29 F3: saturated synthetic local inverses pass strict shrink + global boundary stop, 72/72 clipped. Test censoring before timing.
-#30 D15 eligible local upper bound zero. 170 TT shape hits, 169 macro exclusions, last K64 clamps to one start. No NT FP16 output.
-#26 D14a manifest/generation verified. #28 joint malformed identity still open. D13 and D14 counts verified.
+R16 #28 D14b verified: all six malformed fixtures rejected, 34 offers reproduced, viewer pins correct. No outstanding detaxis correction.
+#30 D15 upper bound zero. D7/D9/D13/D14 verified. Await final verdict.
+#29 F3: require a pre-outcome saturated inverse check. 72/72 clipped synthetic points pass naive stop.
 1/4 DONE verified (chanphase). #22 Underfill runner exhausted per T7.2. Orchestrator relaunch needed.

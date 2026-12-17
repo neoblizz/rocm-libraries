@@ -19,7 +19,7 @@
   "measured_delta": null,
   "evidence": {
     "base": "6cec8bbf141795f115aba95fe9242cb18c6d28be",
-    "findings": "notes/codex-review-8.md:R1-R15",
+    "findings": "notes/codex-review-8.md:R1-R16",
     "censored_inverse": {
       "cpu": "tools/codex_review_bounds8.py --plateau",
       "sha256": "5657d5a34e52d41863799cc53ae66afb6c2c53ece3831ff17de2f57a665094b9",
@@ -36,11 +36,12 @@
     },
     "preserved_axis": {
       "commit": "8722da80f418be907e579234f6f4d93fbd73f9b4",
-      "cpu": "tools/codex_review_recovery8.py 8722da80f41",
+      "guard_fix": "ac0505b7b662e7e56bda6250c606d3a8db875e28",
+      "cpu": "tools/codex_review_recovery8.py ac0505b7b66",
       "path": "strict USO -> test natural OFF on same static incumbent only when K starts protect the requested duplicate axis",
       "predicted_delta": {"protected_breaks": 0, "time": null},
       "measured_delta": {"protected_breaks": 0, "checks": 120, "bodies": 30, "time": null},
-      "limits": "D7 TT/NT/TN subset. Gate mandatory. D14 six malformed synthetic inputs offered; two missing or stale visualization pins."
+      "limits": "D7 TT/NT/TN subset. Fresh release screen and bitwise gate mandatory. D14a both pins verified. D14b rejects all six malformed synthetic inputs."
     },
     "column_freeze": {
       "cpu": "tools/codex_review_timing8.py",

@@ -725,3 +725,21 @@ support even `1 << 2`, so SU 32 clamps to 0 and only one start exists
 `KernelWriterAssembly.py:8508–8521`). This is an **upper bound of zero**
 before any other exclusions or device checks. Stop on CPU, no mixed
 output, TN or artificial flip. No claim about other gfx1201 families.
+
+## R16. Identity guard correction verified
+
+**28. V — resolved.** `ac0505b7b66:tools/detaxis/recovery.py:check_identity,protected`
+checks the index, UID, hex digests, selected alias and blocked keys.
+When given a registered packet it reconstructs the full launch and
+predictions. R14's `tools/codex_review_recovery8.py ac0505b7b66` now
+replays all 34 original offers with **0/6 malformed offers** and zero
+manifest misses. 26 target tests passed. No changes to D7/D9/D13 data
+or forecasts since D14; a screened `registry.py:pool` entry and live
+bitwise gate remain prerequisites. No outstanding detaxis correction.
+
+**V — regression pass.** Repeated the Git-only checks in R2–R15
+(`tools/codex_review_{exposure,axis,plan,detaxis,gates,timing,pages}8.py`),
+including both refused capture checks, P17 restricted support, D13 and
+D15. Digests agree. Replayed the R15 synthetic fixture, no change.
+`ruff check tools/codex_review_*8.py` and branch `git diff --check`
+passed. `ba0e51b3f13:sessions/codex-underfill/STATUS.md` remains F2.
