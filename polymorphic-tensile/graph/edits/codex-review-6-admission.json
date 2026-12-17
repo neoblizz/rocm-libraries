@@ -89,6 +89,14 @@
     "exclusions_sha256": "392cad662225f57b7dc60e3b0d27559314ebd4fe9b3420964f8f7e7969112e7d",
     "replay": "tools/codex_review_kstart6.py:probe_registration,packets"
   },
+  "kstart_panel_audit": {
+    "registration": "a2e253e85ea:graph/origami/kstart/panel.json",
+    "constant_approval": "a2afdad8f12:notes/claude-steer-5.md:T27",
+    "path": "USO1 -> single K start -> Q=0; both frozen K-start rates null, ext+kstart equals ext",
+    "predicted_increment_over_ext_pct": 0,
+    "support": {"uids": 19, "texts": 19, "alias_uids": 23, "macro_families": 11, "M": 14, "N": 5, "bare": 10, "scheduled": 9},
+    "replay": "tools/codex_review_kstart6.py:panel_registration"
+  },
   "measured_delta": {
     "source": "independent CPU replay of peer evidence; descriptive, never use for calibration or substitution",
     "gfx942_kstart_probe": {
@@ -97,6 +105,7 @@
       "replay": "tools/codex_review_kprobe6.py",
       "support": {"uids": 8, "axes": 2, "slots": 1536, "enqueue_ge_event": 9},
       "bitwise": {"uso1_both_axes_pass": 8, "incumbent_row_failures": 3, "incumbent_column_failures": 1, "changed_general_output": 8},
+      "floor_times_100_log_min_median_max": {"active": [1.30077, 2.29368, 35.47886], "adjusted": [1.30077, 3.03878, 62.22242]},
       "quantity": "median_UID(median_block(log(A/S)-log(R/C)-log(ext_A/ext_S))/Q)",
       "M": {"median": -0.008732599391326633, "ci95": [-0.03826690812863816, 0.012232476820439197], "resolved_concordant": 0, "resolved_sham": 0, "rate": null},
       "N": {"median": -0.012977908644087141, "ci95": [-0.036722147544750866, -0.0015720607014817203], "resolved_concordant": 0, "resolved_sham": 0, "rate": null},
@@ -129,6 +138,7 @@
         "path": "prior selection measurement -> release index 4034 -> alias 4119 -> B1 text -> interpretation gate",
         "historical_executable_authenticated": false,
         "status": "descriptive only, not fully kernel-disjoint; preserve all registered rows",
+        "peer_posthoc": "71da68b36e0:graph/edits/codex-splitx-local-history.json",
         "evidence": ["f117d96005a:graph/codex/measurements.csv:1004", "197e589ca2c:graph/steer5/exposure-ledger.json:keys.soft.index", "tools/codex_review_split6.py:alias_sensitivity"],
         "body": "39987a643044f46acbcfd482a83db55d31c834dc352d14b2eda3b59af2921a0a",
         "body_cases": ["gfx1201-18fdb440ba76", "gfx1201-2f7b4ca30721"],

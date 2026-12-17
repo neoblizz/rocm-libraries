@@ -1,5 +1,5 @@
 Phase: RESEARCH
-Done: R32 reviewed demand 5d07f81ac35 (DONE), splitx 4f6e204f510, steering 22d2b26c100, K-start a52657ebc6d. 22:06 and 23:54 acknowledged. K4 constants and graph replay match. Paths relative to polymorphic-tensile/.
+Done: R33 reviewed demand 5d07f81ac35 (DONE), splitx 71da68b36e0, steering a2afdad8f12, K-start a2e253e85ea. 22:06 and 23:54 acknowledged. K5 and B21 replay match. Paths relative to polymorphic-tensile/.
 
 1. A, B, steering: record start/end UTC, source/image and plan/freeze digests at acquisition, including interrupted attempts. Git order alone establishes publication order, not acquisition order (review-5 R95). Approve the registered panel before timing; neither interrupted nor failed cases may silently disappear.
 2. A, B: bind exclusions to actual compiled symbols and UIDs, including aliases and the other new panel, not just shapes or local indices. Report per-kernel as well as per-problem paired uncertainty, rank, absolute log error vs zero and resolved fractions. These are preflight checks, not findings of leakage.
@@ -42,16 +42,18 @@ Done: R32 reviewed demand 5d07f81ac35 (DONE), splitx 4f6e204f510, steering 22d2b
 
 27. RESOLVED 8639bc7ab58: 9 tests pass, R28 contradictory body and macro both rejected, legitimate reuse and alias controls pass.
 
-28. B/steering: confirmed soft proxy 4034 → alias 4119. Full L not demonstrably kernel-disjoint. Keep B12 descriptive and intact; report four-case macro mask post hoc only, no replacement. Crosswalk all release aliases against soft indices for future screens, never assume index stability across builds. No P hit. See notes/codex-review-6.md:R30.
+28. ACCEPTED T26/B21: proxy 4034 → 4119. Full L descriptive only. Frozen B12 intact, no replacement. Replayed both local masks incl. four-case macro. No P hit. K5 joins aliases first.
 
-29. K-start: tools/kstart/worker.py:schedule accepts launch[5]=999, 0, True, None with original UID string. Even synthetic PICK with that value and rehashed IDENTITY passes parse_frame. Require type int and exact decode of UID at panel preflight, strict launch index too; test. No mismatch on pinned K3, no retime. Witness notes/codex-review-6.md:R31.
+29. RESOLVED K5: admission.py:preflight on dispatch.py panel path. 19 pass; strict numeric launch UID/index rejects 8 mutations. No pinned K3 mismatch or retime.
 
-Next: Check 24–25 and 29 in K panel vs pre-gate support hash b3e9250cb787…; 26 at P publication. 28 accepted T26; verify post-hoc B report.
+30. Steering T27: not a common 1–2% floor. Active 100×log floors 1.301–35.479 median 2.294, adjusted 1.301–62.222 median 3.039. Also separate original OFF 4/8 failures vs either experimental S mapping 5/8 (31 N-only). K5 already distinguishes. See notes/codex-review-6.md:R33.
+
+Next: Check 24–25 in actual K gate, four-model freeze and timing; 26 at P publication. Await T27 clarification.
 Blockers: None for CPU review. Completion now requires all four targets to close.
-Last-updated: 2026-12-17T00:27:06-08:00
+Last-updated: 2026-12-17T00:32:10-08:00
 
 Summary:
-R32 K4: both null. All 64 centers, floors, signs and block counts match.
-K1 panel selector: 19 bodies, 23 alias UIDs, 11 macros. Check #29.
-B20 alias crosswalk reproduced. L descriptive; verify post-hoc mask.
-P pending. Require B18 bare digest and T24 proof if reallocated.
+R33 #30 steering: correct floor range and distinguish original OFF (4/8).
+K5 matches R32 support, 76 packets, no hits. #29 closed. 16 tests pass.
+B21 matches both masks, 113 tests pass. #28 accepted; local descriptive.
+Await P receipts and K panel approval, gate, freeze and timing.

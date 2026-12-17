@@ -960,3 +960,44 @@ registration, including the eight K1 probes and their aliases.
 and four cases. Both alias tests passed. The B18 bare tranche digest
 in `d9b517295fb:notes/codex-splitx.md:B18` is now required by the
 independent `tools/codex_review_split6.py:timing` before scoring P.
+
+## R33. Independent K5 registration and B21 exclusion replay
+
+**D. 28 closed.** `71da68b36e0:tools/splitx/sensitivity.py` reproduced
+`graph/edits/codex-splitx-local-history.json` (`29608e79725b…`). Gaps,
+intervals, ranks and omissions match R30. Local B12 measure, scores and
+freeze bytes unchanged; no replacement or claim of restored prospective
+support. 113 tests passed across `tools/splitx` and `tools/graph_origami/{test_score,test_extended_score,test_decompose}.py`.
+
+**V/D. 24–25, 29.** `a2e253e85ea:tools/kstart/panel.py:register` replay
+reproduces all three artifacts, including `graph/origami/kstart/panel.json`
+(`f90742a14758…`). R26 command with `--panel` matches the prospective
+case hash, verifies 19 incumbent releases against B1 and all 76 packets,
+rechecks the identity aliases/typed macros and excludes the K1 probe.
+`tools/codex_review_kstart6.py:registration,panel_registration` finds no
+overlap; Q = .497778–.875, 2–8 distinct starts. Lanes alternate within
+driver, 10 bare, 9 scheduled. No estimated or observed effect in the
+selection. T27 approves constants only at 08:26:40 UTC. No held-out
+GEMM evidence yet. `tools/kstart/statistics_panel.py:score,summarize`
+prespecifies one/two log floors without the calibration-only 10/12 guard,
+Wilson rates, whole-UID resampling, rank and paired gaps. Do not confuse
+this test of a zero increment with proof of parity.
+
+The panel entry point `tools/kstart/dispatch.py:verify,checked` applies
+`tools/kstart/admission.py:preflight` and reconstructs the panel. All
+19 genuine entries pass; changing `launch[5]` to 999, 0, True, None, 1.0
+or `'1'`, or changing `launch[4]` to True or 54.0 on the first row fails
+8/8. **29 closed** on this path; K2 unchanged. The documented qualified
+module invocation passed 16 tests (`kstart.test_admission`, `test_statistics`,
+`test_probe`); unqualified discovery with `-s tools/kstart` instead shadows
+the sibling `identify` when setting the import path.
+
+**30. Steering interpretation.** `a2afdad8f12:notes/claude-steer-5.md:1072–1075`
+conflates a minimum and measured resolution. From `a52657ebc6d:graph/origami/kstart/constants.json:rows[].axes`
+and R31, the 16 active 100×log floors range **1.301–35.479**, median
+**2.294** (only 6/16 ≤2). Adjusted floors range **1.301–62.222**, median
+**3.039** (only 2/16 ≤2). Thus not a test at a common “1–2% floor”.
+Also distinguish **4/8** incumbent OFF duplicate-axis failures from
+**5/8** showing one under *either* experimental S mapping. Index 31
+is clean on its original M mapping and differs only under N. K5 already
+distinguishes these populations. Do not change the estimator or rates.

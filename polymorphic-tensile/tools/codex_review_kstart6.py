@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: tools/codex_review_kstart6.py SPLIT_GFX942 SPLIT_GFX1201 A6_DIR [--keys | --probe]. CPU only."""
+"""Usage: tools/codex_review_kstart6.py SPLIT_GFX942 SPLIT_GFX1201 A6_DIR [--keys | --probe | --panel]. CPU only."""
 
 import argparse
 from collections import Counter, defaultdict
@@ -8,12 +8,14 @@ from pathlib import Path
 from struct import pack
 
 from codex_review_panels6 import (
-    DEMAND, LOCAL, REMOTE, SPLIT, blob, encode, encoded, git, history, key, parse, require, sha, table,
+    DEMAND, LOCAL, REMOTE, SPLIT, blob, encode, encoded, git, history, key, local_kernel, parse, require, sha, table,
 )
 from graph_origami.fresh import numeric
 
 
 PROBE = '0330df99ac398b5870c4d3315de698b911578586'
+CONSTANTS = 'a52657ebc6dbdb7f070ecc067525eeb8d4a65996'
+PANEL = 'a2e253e85ea02c9543be480745e585ba735ebb71'
 LEDGER = '8639bc7ab58554139df504ec4826fa50492d5a41'
 DIRECTORY = 'graph/origami/kstart/'
 
@@ -131,11 +133,21 @@ def packets(row, record, probe):
 
 def registration(remote, frame, blocked, *, probe):
     release = parse(blob(SPLIT, 'graph/splitx/plan.json'))['panels'][REMOTE]
+    require(release['images'].items() <= frame['device']['images'].items()
+            and release['libraries'] == frame['device']['libraries'], 'different release')
     solutions, shapes, _, _, bodies = table(REMOTE, remote, release)
     aliases = defaultdict(list)
     for index, record in sorted(solutions.items()):
         name = record['kernelName']
         aliases[bodies[name]].append(dict(uid=encoded(record['solutionUid']), index=index, symbol=sha(name.encode())))
+    exposed = {body for body, entries in aliases.items() if body in blocked['body'] or any(
+        str(numeric(alias['uid'])) in blocked['uid'] or alias['symbol'] in blocked['symbol']
+        or key(REMOTE, alias['index']) in blocked['index'] for alias in entries)}
+    for record in solutions.values():
+        if bodies[record['kernelName']] in exposed:
+            size = record['sizeMapping']
+            blocked['macro'].add(key(REMOTE, 'bf16', *size['macroTile'][:2], size['depthU']))
+    blocked['body'].update(exposed)
     rows = frame['rows']
     for field in ('uid', 'symbol', 'body', 'id', 'index', 'problem'):
         require(len({row[field] for row in rows}) == len(rows), 'reused ' + field)
@@ -150,6 +162,7 @@ def registration(remote, frame, blocked, *, probe):
         kernel = frame['kernels'][row['uid']]
         require(row['uid'] == encoded(record['solutionUid']) and row['index'] == record['index']
                 and row['symbol'] == sha(name.encode()) and row['body'] == body
+                and encode(kernel['recipe']) == encode(dict(local_kernel(record), arch=REMOTE))
                 and kernel['mapping_sha256'] == sha(encode(size)) and kernel['aliases'] == aliases[body]
                 and row['macro'] == key(REMOTE, 'bf16', *size['macroTile'][:2], size['depthU'])
                 and row['problem'] == key(REMOTE, height, width, depth, 1), 'wrong release identity')
@@ -161,6 +174,9 @@ def registration(remote, frame, blocked, *, probe):
         for axis, (histogram, spread) in trace.items():
             starts.append(len(histogram))
             spreads.append(spread)
+            if not probe:
+                require(row['axis'] == axis and row['starts'] == len(histogram)
+                        and row['packets'][0] == row['packets'][2], 'non-incumbent holdout')
             if probe:
                 price = row['prices'][axis]
                 terms = price['endpoints']
@@ -182,6 +198,33 @@ def probe_registration(remote, keys):
     return registration(remote, frame, exclusions(keys), probe=True)
 
 
+def panel_registration(remote, keys):
+    git('merge-base', '--is-ancestor', CONSTANTS, PANEL)
+    git('merge-base', '--is-ancestor', PANEL, 'origin/pt/codex-kstart')
+    blocked = exclusions(keys)
+    probe = parse(blob(PROBE, DIRECTORY + 'probe.json'))
+    for row in probe['rows']:
+        for field in ('macro', 'problem', 'body'):
+            blocked[field].add(row[field])
+        for alias in probe['kernels'][row['uid']]['aliases']:
+            blocked['uid'].add(str(numeric(alias['uid'])))
+            blocked['symbol'].add(alias['symbol'])
+            blocked['index'].add(key(REMOTE, alias['index']))
+    panel = parse(blob(PANEL, DIRECTORY + 'panel.json'))
+    constants = blob(CONSTANTS, DIRECTORY + 'constants.json')
+    require(panel['constants'] == CONSTANTS and sha(constants) == panel['constants_sha256']
+            and panel['rates'] == parse(constants)['rates'] == dict(M=None, N=None), 'changed K4 decision')
+    support = sha(encode(sorted(row['id'] for row in panel['rows'])))
+    require(support == 'b3e9250cb7872a5ba9122cae5c6cf216cff6e972ba4aa4e0259ce6acb0a73180', 'changed R32 support')
+    lanes = Counter()
+    for row in panel['rows']:
+        axis = row['axis']
+        require(row['lane'] == ('bare', 'scheduled')[lanes[axis] % 2], 'assignment changed')
+        lanes[axis] += 1
+    result = registration(remote, panel, blocked, probe=False)
+    return dict(result, support_sha256=support, drivers=dict(lanes))
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('gfx942', type=Path)
@@ -190,9 +233,12 @@ if __name__ == '__main__':
     output = parser.add_mutually_exclusive_group()
     output.add_argument('--keys', action='store_true', help='emit original history plus expanded registration keys')
     output.add_argument('--probe', action='store_true', help='verify K1 probe against the actual BF16 release')
+    output.add_argument('--panel', action='store_true', help='check K5 support against K1, prior sets and all aliases')
     args = parser.parse_args()
     keys, counts = expanded(args.gfx942, args.gfx1201, args.demand)
     report = keys if args.keys else dict(sha256=sha(encode(keys)), phase5=counts)
     if args.probe:
         report['probe'] = probe_registration(args.gfx942, keys)
+    if args.panel:
+        report['panel'] = panel_registration(args.gfx942, keys)
     print(encode(report).decode(), end='')
