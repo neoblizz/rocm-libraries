@@ -91,3 +91,33 @@ static grid at g1, capable of FP32 MultipleBuffer. Not a selection claim.
   ordering on a majority of complete pairs (at least two pairs). No
   acceptance from a selected control, contaminated examples, a pooled
   rank, or consistency of a graph rebuild. Report unresolved negatives.
+
+## 2. D0: a missing edge is an intervention, not a constant [F, D]
+
+The old `3bf087d08f2:graph/graph-v2.json` lacks `GRID_FILL`,
+`archCaps.FillSlots` and six edges; the generator already knew them.
+`34a55cd11db:tools/graph_core.py:time_terms,predict` treats absent
+terminal performance edges as **cuts**. Thus a stale graph can yield a
+finite, plausible price with the wrong sign. No hardware parameter can
+repair a silently excised term. MAG fixed the artifact in `5318d6bf017`
+(reviewer R52); no second competing edit to the shared graph here.
+
+Reproduce `python3 tools/codex_struct/topology.py`. At fixed p3
+coefficients apply the **same** generator to the old overlay (negative
+control), restored graph, independent rebuild and compiled default.
+Require byte-identical regenerated overlay **before** accepting a live
+forecast, including formulas and architecture constants, and no cuts.
+Use schema **2** for the parameter graph (4,023 unique edge IDs),
+`polymorphic-tensile/graph-v2/3` for its overlay as the viewer requires
+(`34a55cd11db:tools/graph_viz/generate.py:V2,read_base`; R48).
+
+`graph/edits/codex-struct-topology.json:added_edges,predictions`:
+restore the four derivations and `SummationSplit → GRID_FILL → TIME`.
+All 30 new and diagnostic predictions agree between the last three
+routes. Only the 13 underfilled edits change relative to stale. On D4,
+g2 K11008, +4.421074% becomes −47.789463% **vs shipped**, a change
+of −52.210537 pp in the **prediction**, not an observed speedup.
+Relative to clamp (+0.014697% vs shipped) that is −47.797135%.
+The two ratios matter for comparing models. This consistency repair
+does not establish that p3's magnitude is right. Use its corrected,
+unanchored, ungated recovery prices only as a frozen external control.
