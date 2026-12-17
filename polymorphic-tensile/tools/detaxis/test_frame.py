@@ -9,14 +9,14 @@ from guard import sha
 from kstart.worker import authorize
 
 
-def fixture(row, timing=False):
+def fixture(row, timing=False, *, distinct=False):
     rows, cols, depth, _, dtype, index, uid, symbol, grid, threads, calls, _, *images = row['launch']
     lines = ['SINGLE 1 BUS_MATCH 1', 'DEVICE gfx942 304 70200000 70200000 2100000',
              f'PICK {index} {uid} {symbol}']
     signature = ''
     for pattern in frame.PATTERNS:
         for arm, image in enumerate(images):
-            digest = sha(pattern.encode('ascii'))
+            digest = sha((pattern + (str(arm) if distinct else '')).encode('ascii'))
             if pattern == 'exact':
                 signature += image
                 digest = frame.product(rows, cols, depth, dtype)
@@ -46,9 +46,10 @@ class FrameTests(unittest.TestCase):
             self.assertEqual(frame.decode(raw, 'axis', row, prior)['identity'], identity)
 
     def test_falsifiers_counted(self):
+        transcript, _ = fixture(self.row, distinct=True)
         for arm, name in enumerate(('off', 'uso1', 'flip')):
             for axis in ('rows', 'cols'):
-                raw = self.raw.replace(f'GATE {axis} {arm} 0 ', f'GATE {axis} {arm} 1 ')
+                raw = transcript.replace(f'GATE {axis} {arm} 0 ', f'GATE {axis} {arm} 1 ')
                 result = frame.decode(raw, 'axis', self.row)['outputs'][name]
                 prediction = self.row['predictions'][name]
                 verdict = compare(prediction, {key: result[key]['differences'] for key in ('rows', 'cols')})
@@ -56,7 +57,7 @@ class FrameTests(unittest.TestCase):
 
     def test_missing_does_not_erase_violation(self):
         rows = self.plan['rows'][:2]
-        raw = self.raw.replace('GATE cols 0 0 ', 'GATE cols 0 1 ')
+        raw = fixture(self.row, distinct=True)[0].replace('GATE cols 0 0 ', 'GATE cols 0 1 ')
         records = {rows[0]['id']: dict(receipt_sha256=sha(raw.encode()), refusal=None,
                                        validation=frame.decode(raw, 'axis', rows[0])),
                    rows[1]['id']: dict(receipt_sha256=sha(b''), refusal='busy', validation=None)}
@@ -67,6 +68,24 @@ class FrameTests(unittest.TestCase):
         self.assertEqual(len(arms), 3)
         records[rows[0]['id']]['validation'] = frame.decode(self.raw, 'axis', rows[0])
         self.assertEqual(score(dict(rows=rows), records)[0]['verdict'], 'incomplete')
+
+    def test_column_acceptance_and_discrimination(self):
+        row = worker.inputs('column')[0]['rows'][0]
+        plan = dict(cohort='column', rows=[row])
+        raw, _ = fixture(row, distinct=True)
+
+        def assess(transcript):
+            valid = frame.decode(transcript, 'column', row) if transcript else None
+            item = dict(receipt_sha256=sha(transcript.encode()), refusal=None if valid else 'busy', validation=valid)
+            return score(plan, {row['id']: item})[0]['column']
+
+        self.assertTrue(assess(raw)['accepted'])
+        self.assertFalse(assess(raw)['discriminating'])
+        active = assess(raw.replace('GATE rows 2 0 ', 'GATE rows 2 7 ').replace('GATE cols 0 0 ', 'GATE cols 0 4 '))
+        self.assertTrue(active['accepted'] and active['discriminating'])
+        self.assertEqual(active['strata']['TT/exact'], dict(registered=1, tested=1, off_cols=1, e1_rows=1, e1_cols=0))
+        self.assertFalse(assess(raw.replace('GATE cols 2 0 ', 'GATE cols 2 1 '))['accepted'])
+        self.assertFalse(assess('')['accepted'])
 
     def test_omissions_and_tampering(self):
         for token in ('SINGLE 1', 'PICK ', 'BIND 2', 'GATE exact 1', 'GATE cols 0', 'GATE rows 2',
