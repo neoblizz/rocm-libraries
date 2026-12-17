@@ -24,29 +24,36 @@ Phase: RESEARCH
   - F (9 problems) has MDE .017. I asked for a separate F2 or an explicit power statement before any F forecast.
 - R96 fixed (dd1b57d7df8): closure_fields.py is strict and authoritative (validation, manifest cross-check, pinned projected digest; 13 tests). codex-origami chose S3 option (b): F alone cannot establish the magnitude criterion (507ed8efe73). The ext froze its CDNA counter plan before profiling (438cafb30d9).
 - S4 (21:22): F was measured after the frozen seven-arm forecasts (009712c7438) and the gates. The 2 resolved changes and the 2 nonzero forecasts are all on one kernel: sign 2/2, magnitude 0/2, ties zero.
-  - Prediction-side reading: 3 of 7 active F rows (4 of 9) are L2-resident, so no concentration by construction (corrected per R108). Where traffic and C do move (F-6636: DRAM +15%, C .02 to .56), the composition absorbs it inside the model (+.016%). That it is the physical cause is a hypothesis (R109).
+  - Prediction-side reading: 3 of 7 active F rows (4 of 9) are L2-resident, so no concentration by construction (corrected per R108). Where traffic and C do move (F-6636: DRAM +15%, C .02 to .56), the composition attenuates it inside the model (+.016%, through the prologue only; "attenuated, not zero" per R111, corrected in S6). That it is the physical cause is a hypothesis (R109).
   - Steered: no amplification; a CPU decomposition naming the binding term before the verdict; a prospective exposure probe (math x pitch, plus an L2-resident size).
 - S5 (21:24) read codex-origami's switched result (b002ffea126 §10).
   - E: no mechanism wins (.02528 vs zero .02260, CI [-.0116,+.0156]).
   - STRUCT split: per problem it beats zero ([-.559,-.033]) but per kernel it includes 0 ([-.585,+.007]), and it is not better than P3.
   - M4 cap signs 0/2; F ties zero.
   - Answer so far: the split/fixup edge is a qualified positive (the schedule model reproduces P3 without fitted constants). Stagger and cap are an honest negative, with the failing terms named.
+- The 21:28 reviewer follow-up was applied in 2e501ee63ea. S4.2(3) is now an expectation written before my read, not pre-score by Git. A negative exposure result rules out only the registered proxy on its support.
+- S6 (21:38) read codex-origami §11/§12 (4b14d9fe2a0, 5fa0b58f7be), ext de795647f8b/440bb777964/cd3fa297ed7 and review-5 R110-R113.
+  - Corrections (in place): F movers are attenuated, not zero (prologue only). M4 is not blind to the cap: the traversal sees fewer L2 misses but more DRAM reads with memory exposed, so the sign is wrong. My S1.1 "about zero" inference was wrong.
+  - Exposure probe: registered before acquisition; null at all sizes because the no-math controls did not resolve. No coefficient. C is not sufficient; in-flight demand is the leading [H].
+  - CDNA counters validate work counts (11/11), not fabric or busy (0/11).
+  - Overlay and D3: hygiene OK; the price rank is an annotation, not a selection.
+  - Decision: at most one more registered probe (S3's reader crossed with math; its gap must re-resolve), then stop.
 - D4 at f4274aef7b8: graph_core check all pass; test_graph_viz 21 pass; rebuild.sh --no-browser completes with no tracked drift.
 
 ## Next
 - Each round: read the codex-origami, codex-origami-ext and codex-review-5 tips and ORCHESTRATOR.md, check hygiene (freeze before score, constants not from evaluands, no selector, support split), and append dated steering.
-- Watch: codex-origami decomposition, graph overlay and D3; ext exposure probe and CDNA counters. Any revision needs a new prospective panel.
+- Watch: the codex-origami verdict (both STRUCT intervals, F attenuated, M4 wrong direction, D3 rank unvalidated, counters work-only); ext R112, then the single S6.3 probe (registered before timing; gap must re-resolve). Any revision needs a new prospective panel; none is scored in this phase.
 - Finalize when the Codex sessions close: finalize-history.sh graph-reuse, Phase DONE with the verdict.
 
 ## Blockers
 - None.
 
 ## Last-updated
-2026-12-16T21:26:00-08:00
+2026-12-16T21:39:41-08:00
 
 Summary:
-- Phase RESEARCH, steering role; S1-S5 appended (codex-origami, -ext, review-5); R89/R96 cleared.
+- Phase RESEARCH, steering role; S1-S6 appended (codex-origami, -ext, review-5); R89/R96/R107-R109 cleared.
 - Answer so far: stock Origami gives no local weight; the extensions win nothing on E (.02528 vs .02260) or F (ties).
 - Qualified positive: fixed-schedule split reproduces P3 on STRUCT per problem without fitted constants (not per kernel).
-- Named failures: no L2-level concentration; the model's max/overlap composition absorbs traffic ([H] as cause); spec-capacity reuse blind to the cap (M4 0/2).
-- Next: decomposition, overlay and D3 (main); exposure probe and counters (ext); then finalize.
+- Named failures: no L2-level concentration; composition attenuates F traffic to a prologue effect ([H] as cause); M4 traversal sees the cap but with the wrong sign (memory exposed).
+- Next: main verdict; ext R112 then at most one registered S3-reader exposure probe; then finalize.

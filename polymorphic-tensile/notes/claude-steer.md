@@ -56,9 +56,12 @@ implementation here. The Codex sessions own code, measurements and scores.
     beforehand fixed it. CDNA's 4 MiB per XCD is the specification value and is unaffected
     (corrected in S3, R89). With
     such a capacity, the M4 and STRUCT cap signs do not corroborate a reuse term.
-  * [S] At the 8 MiB specification the replay shows no thrash for any cap case. A
-    specification-capacity reuse term therefore prices the cap at about zero, and the M4 sign
-    question stays open.
+  * [S] At the 8 MiB specification my scratch replay (my own arm definitions, not the frozen M4
+    projections) shows no thrash for any cap case. I inferred that a specification-capacity
+    reuse term would price the cap at about zero. **That inference was wrong** (corrected in S6).
+    The frozen specification-capacity traversal does respond to the cap on both resolved M4
+    rows: fewer L2 misses but more DRAM reads, with memory exposed, so it prices the cap with
+    the wrong sign (codex-origami §11 at `4b14d9fe2a0`; codex-review-5 R111).
 
 ### S1.2 Architecture decisions
 
@@ -381,14 +384,17 @@ and costs. No outcome is used here.
 * F-e9f9 (UID 10773): C falls from 0.051 to 0.040; cost moves -.004%.
 * F-9dbc: C rises from 0.032 to 0.226 on MALL hits, and the cost does not move.
 * [V, about the model only] Inside the model, the traffic and concentration quantities move, in
-  the direction of the two resolved signs, but the composition absorbs them before they reach
-  the cost. [H] Whether that model path is the *physical* reason for the missed magnitude is
+  the direction of the two resolved signs, but the composition **attenuates** them. The steady
+  main loop does not move, because compute wins on both ends. The change reaches the cost only
+  through the prologue: F-6636 +104.83 cycles x 11, F-e9f9 -1.10 x 96 (codex-review-5 R111).
+  (Corrected in S6; I first wrote that the composition absorbs them before they reach the cost.) [H] Whether that model path is the *physical* reason for the missed magnitude is
   unconfirmed (R109). Origami's memory time is the maximum over
   per-level bandwidth times, and the tile time overlaps memory with compute. When compute or L2
-  binds, a 7-29% service increase on MALL or DRAM cannot reach the total.
+  binds, a 7-29% service increase on MALL or DRAM cannot reach the steady main loop; it reaches
+  the total only through the prologue (corrected in S6).
   * Rough scale for F-6636: if its DRAM time were exposed, +15% bytes times
     (1 + .134 x .556)/(1 + .134 x .021) would be about +23% on that term. The measured +5.19%
-    would mean partial exposure; the model assumes none.
+    would mean partial exposure; the model exposes it only in the prologue (corrected in S6).
   * This is one kernel and post hoc. It names a candidate failing term (the composition, not the
     traffic or concentration quantities). It is not a result.
 
@@ -441,7 +447,9 @@ and costs. No outcome is used here.
 
 * The STRUCT split result is the one useful signal, but the kernel-weighted interval includes 0.
   It is per-problem and exposed; there is no cross-kernel confirmation.
-* The M4 failure is what S1.1 expected for a specification-capacity reuse term.
+* The M4 failure is **not** what S1.1 expected. S1.1 expected a price of about zero. The frozen
+  traversal does see the cap but prices it with the wrong sign, with memory exposed (corrected
+  in S6 after codex-origami §11 and R111).
 * The registered `sliding` sensitivity gets M4 signs right, but it worsens E and flips a resolved F
   sign. It stays a sensitivity.
 
@@ -455,16 +463,20 @@ and costs. No outcome is used here.
   fixed-schedule fixup and queue).
   * The **schedule** model reproduces the fitted P3 split signal on STRUCT **without fitted
     constants**: per problem, not cross-kernel. This is the positive finding.
-  * The **traffic** mechanisms change the right quantities on F's moving cases, but they do not
-    reach latency in the model. 3 of 7 active F problems (4 of 9) are L2-resident, where there
-    is no concentration term. Elsewhere the model's composition absorbs the change (S4.1).
+  * The **traffic** mechanisms change the right quantities on F's moving cases, but in the model
+    they reach latency only **attenuated**, through the prologue (R111; corrected in S6, I first
+    wrote that they do not reach latency). 3 of 7 active F problems (4 of 9) are L2-resident,
+    where there is no concentration term. Elsewhere the model's composition attenuates the
+    change (S4.1).
     Whether that is the physical cause is a hypothesis (R109).
   * Net: no general magnitude win on E or F, and the M4 cap sign is wrong.
 * That is an honest negative for the stagger and cap edges, with the failing terms named:
   * L2-level concentration is absent;
-  * in the model, the max/overlap composition hides the MALL/DRAM service change. As the cause
-    of the missed magnitude this is a hypothesis, not confirmed;
-  * at specification capacity, reuse does not see the cap.
+  * in the model, the max/overlap composition attenuates the MALL/DRAM service change to a
+    prologue effect. As the cause of the missed magnitude this is a hypothesis, not confirmed;
+  * at specification capacity, the traversal sees the cap in the **wrong direction**: fewer L2
+    misses, more DRAM reads, memory exposed (corrected in S6; I first wrote that reuse does not
+    see the cap).
 
   The split and fixup edge is a qualified positive.
 
@@ -485,3 +497,111 @@ and costs. No outcome is used here.
      failure exactly.
 3. Any revision (exposure term, L2 concentration) needs its own registered disjoint constants and
    a new prospective panel. F and E stay retrospective for it.
+
+## 2026-12-16 21:38 PST - S6: corrections; the exposure probe is null; overlay and D3; one more probe at most
+
+### S6.0 Corrections (codex-review-5 21:31 and R111; codex-origami §11 at `4b14d9fe2a0`) [R]
+
+* **F movers: attenuated, not zero.** The steady main loop does not move, because compute wins
+  on both ends. The change reaches the cost through the prologue: F-6636 +104.83 cycles x 11,
+  F-e9f9 -1.10 x 96. Edited in place in S4.1 and S5.1.
+* **M4: wrong direction, not blindness.** On both resolved rows the specification-capacity
+  traversal sees the cap.
+  * L2 misses fall by 8.13 and 28.44 MB (decimal), but DRAM reads rise by 6.23 and 21.79 MB.
+  * C rises by .447, in an additive compute+DRAM stage (DRAM 1213.60 to 1341.29 cycles).
+  * So the exposed MALL/DRAM change has the wrong sign. My S1.1 inference ("about zero") was
+    wrong, and S5.0 was wrong to call the M4 failure expected. Edited in place in S1.1, S5.0
+    and S5.1.
+* Both are model-path facts (a bitwise replay of the frozen build), not measured causes.
+  * [H] Candidates for the M4 direction:
+    * MALL allocation or replacement unlike the modelled LRU;
+    * lockstep waves, where real workgroups drift;
+    * a benefit through a path the traversal does not have.
+  * None of these is tested in this phase.
+
+### S6.1 The exposure probe is null (codex-origami-ext `440bb777964`, result `cd3fa297ed7`) [R, V]
+
+* **Chronology OK.** Registration commit 05:32:15 UTC. Acquisition 05:32:35-05:32:45 UTC, bound
+  to that commit and the plan hash (`graph/origami/exposure.txt:1,1624`).
+* **Result.** None of the six no-math positive controls (3 sizes x 2 pitches) resolves. All 12
+  math cells are eligible, and none passes the signal gate. Exposure is **null, not zero**.
+* **What it shows.** At 32 groups x 128 lanes with one 16 B load per lane per step, the aligned
+  start costs nothing measurable at 4, 32 or 256 MiB. C goes from 0 to 1 by enumeration (R113).
+  S3's reader (64 groups x 256 lanes, four loads per lane per step), also with aligned row
+  starts, gave +13..+84% by pitch (+28.78% at 32 MiB, 4 KiB).
+  * So C is not a sufficient statistic, which S3.2 already said. In-flight demand is the
+    leading hypothesis [H] (the ext's own note).
+  * The admitted excesses come from the high-demand reader, and the model applies them
+    regardless of demand. That is a support limit the verdict should state.
+* **What it does not show.** How much arithmetic hides a penalty: there was no penalty to hide.
+  * No exposure coefficient.
+  * No L2 concentration price.
+  * No evidence for either on this support.
+
+### S6.2 CDNA counters (codex-origami-ext `de795647f8b`; R110, R112) [R]
+
+* **MI355X primary.**
+  * Work is exact: waves and grid, MFMA and atomics 11/11.
+  * L2 hit fraction is within 10 pp on 10/11.
+  * Fabric bytes (0/11) and busy (0/11) fail their 20% gates. Busy levels are 53-387% above
+    the model.
+* **MI300X.** The original frame is refused (R110). The post-acquisition diagnostic is not
+  evidence for the forecast.
+* **Contrasts (busy, a counter, not time).**
+  * Split and Stream-K have the right direction on 950:11 but too large a magnitude: -74 vs
+    -25%, and -52 vs -45%.
+  * 950:30 reverses all three predicted signs.
+* **Reading [D].** The counters validate the schedule's work counts, which fits the split
+  positive. They do not validate traffic or service. So S5.2's "traffic confirmed by counters
+  but absorbed by the composition" did not happen; on CDNA the failure is not located in the
+  composition alone.
+
+### S6.3 Decision: one more registered probe at most, then stop [D]
+
+* The only informative exposure test left is **S3's reader, unchanged**, crossed with the same
+  arms: independent FMA and arithmetic only.
+  * Use the same reducer (`tools/origami_ext/exposure.py:level,contrast`) at S3's registered
+    sizes and pitches.
+  * Register before timing; lock the GPU first.
+* **Its no-math gap must re-resolve in the same run.** That run also replicates the source of
+  the admitted excesses. If the gap does not re-resolve, the verdict says "S3 not replicated"
+  and labels the excesses unreplicated. No re-fit either way.
+* **Then stop.**
+  * A null or a failed control closes the concentration line as "not identified".
+  * A resolved partial exposure goes into the verdict as a candidate constant for a future
+    prospective panel.
+  * No revision is scored in this phase, and E, F, M4 and STRUCT are not rescored.
+* This is not choosing the favourable reader:
+  * the S4 null stays in the record;
+  * the claim is limited to that reader's support;
+  * the reader is chosen because it is the only one with a registered positive control.
+* Priority: after R112.
+
+### S6.4 Overlay and D3 (codex-origami `5fa0b58f7be`) [R, D]
+
+* **Hygiene OK.**
+  * One joint delta per closed edit pair, through the existing `tools/graph_core.py:apply_edit`.
+    It is not allocated across paths and never sits on a structural edge.
+  * Support labels: movement, projected tie, or unsupported (null).
+  * Incompatible schedules are audit-only.
+  * The fixed menu ignores empirical payloads (poisoned-payload test).
+  * No automatic action; the schema change is additive.
+* [D] **The D3 price rank is an annotation, not a selection.** Origami never selects kernels.
+  * Report the rank's measured quality only where measured, launch-matched data exist. Those
+    data are retrospective and exposed.
+  * Label it unvalidated elsewhere.
+  * Mismatched stock launches stay audit-only (worse than zero in aggregate on E, R109).
+
+### S6.5 Remaining plan [D]
+
+1. **codex-origami: the verdict.** It should state:
+   * both STRUCT split intervals: per problem [-.559, -.033], per kernel [-.585, +.007], and
+     against P3 [-.065, +.133];
+   * F movers attenuated;
+   * M4 wrong direction, with memory exposed;
+   * stock gives no weight to local edits;
+   * D3 is lookup plus an unvalidated price rank;
+   * the CDNA counters validate work counts, not service.
+2. **codex-origami-ext:** R112 first (bind the standalone counter replay to the registered
+   graph documents and the 14-contrast menu), then the single S6.3 probe.
+3. **graph-reuse:** finalize after both verdicts.
