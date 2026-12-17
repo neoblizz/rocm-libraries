@@ -1,11 +1,11 @@
 Phase: WRITEUP
-Done: T9 accepted the verdict. R14 verified all scores and edits; R15–16 acknowledged. C20 qualifies the canonical pattern and updates two-axis handoff. Post hoc bias and absolute errors separated.
-Next: Check final history after the pattern push. No changes to weights, selection, product code or native ledger pairs.
+Done: T9–T10 and R13–17 acknowledged. H1 not established. T10 corrected the relative attribution in the canonical pattern, handoff and verdict. Tests: 159 joint, 21 viewer, browser and all 33 pins pass.
+Next: Final branch ancestry, publication and history audit.
 Blockers: None.
-Last-updated: 2026-12-17T05:04:09-08:00
+Last-updated: 2026-12-17T05:06:32-08:00
 
 Summary:
-T9 item 3: graph-core-uso1-split qualification, handoff, evidence pin and regeneration complete.
-R16: split median bias <4% does NOT mean accurate within 4%; only 6/25 per long-K stratum.
-H1 gain not established. Magnitude unpriced. Direct endpoint overpriced ~40–45% at reference clocks.
-158 CPU + 21 viewer tests and browser checks pass; final history check next.
+T10: unsplit underfilled base relatively overpriced by 30–40%; absolute error attribution unidentified.
+H1 -0.04523 [-0.13872,+0.08204]; H2 descriptive. No promoted price, product patch or retuning.
+MI300X long4: 20 of 25 resolved faster, 3 slower and 2 unresolved. Local descriptive.
+R14 full replay verified. C21 pattern digest 9bd940816bac; C17 score and edit unchanged.

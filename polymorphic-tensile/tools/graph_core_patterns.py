@@ -222,14 +222,20 @@ PATTERNS = [
              "notes/codex-mech.md:799-843", "notes/uso-column-mode.md:513-584",
              "bench/gfx1201/results/uso_col_optb_bytes_gfx1201.csv:2-25",
              "graph/edits/codex-splitcost-test.json:rows", "graph/splitcost/scores.json:arches.gfx942.groups",
+             "graph/splitcost/test-freeze.json:forecasts", "graph/splitcost/scores.json:rows",
              "graph/splitcost/endpoints.json:arches.gfx942.transfer", "notes/codex-splitcost.md:C17-C19"],
             source_commit="933285fba1d9ff8589d8e19d92d61ea83718e35e",
             under_g2_vs_clamp_range_pct=[-52.200, -1.734], full_g2_g8_vs_clamp_range_pct=[-23.595, 204.777],
-            strict_g4_vs_on_pct=[14.81, 10.97], gfx942_bf16_uso1_transfer=split_transfer()),
+            strict_g4_vs_on_pct=[14.81, 10.97], gfx942_bf16_uso1_transfer=split_transfer(),
+            gfx942_median_before_after_quotient={"long4": 1.380, "bridge2": 1.308, "near2": 1.103}),
         "limits": ["g2 at 8/40 groups vs clamp supports guarded checks, not parity. Full g2/g8 mixed. "
                    "USO1 and workspace mandatory in these trials.",
                    "Graph price (ext+cost) not established against zero on the MI300X transfer UIDs "
-                   "(H1 -0.045 [-0.139, +0.082]); the magnitude stays unpriced."],
+                   "(H1 -0.045 [-0.139, +0.082]); the magnitude stays unpriced.",
+                   "Post hoc on MI300X: relative to the split endpoint, the unsplit underfilled base is overpriced "
+                   "by about 30-40%; which arm carries the absolute error is not identified; the per-CU bandwidth "
+                   "idea is a hypothesis. Quotient: median of per-case (predicted/observed before) divided by "
+                   "(predicted/observed after)."],
         "handoff": {"status": "Existing controls, not a product patch. No general parity vs stagger-on.",
                     "commits": [], "patch_series": None, "note": ["handoff/two-axis-recoveries.md"],
                     "gaps": ["No hard occupancy threshold or portable K ordering."]},

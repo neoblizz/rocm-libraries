@@ -71,6 +71,8 @@
    "bench/gfx1201/results/uso_col_optb_bytes_gfx1201.csv:2-25",
    "graph/edits/codex-splitcost-test.json:rows",
    "graph/splitcost/scores.json:arches.gfx942.groups",
+   "graph/splitcost/test-freeze.json:forecasts",
+   "graph/splitcost/scores.json:rows",
    "graph/splitcost/endpoints.json:arches.gfx942.transfer",
    "notes/codex-splitcost.md:C17-C19"
   ],
@@ -155,12 +157,18 @@
      "sign_hits": 24,
      "sign_resolved": 25
     }
+   },
+   "gfx942_median_before_after_quotient": {
+    "long4": 1.38,
+    "bridge2": 1.308,
+    "near2": 1.103
    }
   }
  },
  "limits": [
   "g2 at 8/40 groups vs clamp supports guarded checks, not parity. Full g2/g8 mixed. USO1 and workspace mandatory in these trials.",
-  "Graph price (ext+cost) not established against zero on the MI300X transfer UIDs (H1 -0.045 [-0.139, +0.082]); the magnitude stays unpriced."
+  "Graph price (ext+cost) not established against zero on the MI300X transfer UIDs (H1 -0.045 [-0.139, +0.082]); the magnitude stays unpriced.",
+  "Post hoc on MI300X: relative to the split endpoint, the unsplit underfilled base is overpriced by about 30-40%; which arm carries the absolute error is not identified; the per-CU bandwidth idea is a hypothesis. Quotient: median of per-case (predicted/observed before) divided by (predicted/observed after)."
  ],
  "handoff": {
   "status": "Existing controls, not a product patch. No general parity vs stagger-on.",

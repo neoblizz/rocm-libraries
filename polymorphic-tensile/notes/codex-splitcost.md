@@ -814,7 +814,7 @@ command reproduced the score and measured graph bytes twice:
 PYTHONPATH=tools python3 -B -m splitcost.score b4ea5453b86f4b03cc5839043786142e71a8e685
 ```
 
-### Post hoc diagnostic: which endpoint was mispriced? (T9)
+### Post hoc diagnostic: relative endpoint error (T9, corrected by T10)
 
 **Descriptive only, after the C17 verdict.** Median across the completed
 transfers of `predicted µs / measured µs` for each arm. Divide that
@@ -835,12 +835,16 @@ No new predictions, rates, exclusions or evaluation endpoint. This is
 | gfx1201 | bridge2 | 19 | 1.206 | 1.257 |
 | gfx1201 | near2 | 19 | 1.219 | 1.181 |
 
-**Interpretation.** On MI300X underfilled long K, the median split
-endpoint ratio is within 4% of one, but the **unsplit** median is
-about 40–45% too high. Much of the optimistic change thus comes from
-overpricing the denominator. A shared clock scale multiplies both
-arm ratios, not just one. These are marginal medians, not a decomposition
-of the paired loss or evidence that each split time is accurate.
+**T10 interpretation:** relative to the split endpoint, the unsplit
+underfilled base is overpriced by about 30-40%; which arm carries the
+absolute error is not identified; the per-CU bandwidth idea is a hypothesis.
+The common clock factor cancels in the per-case quotient
+`(predicted D / measured D) / (predicted C / measured C)`. Its median
+on MI300X is **1.380 long4, 1.308 bridge2 and 1.103 near2**. This is
+not the quotient of the table's two marginal medians or a decomposition
+of the paired loss. Source: `graph/splitcost/test-freeze.json:forecasts`
+and `scores.json:rows.*.median_us`, checked by
+`tools/splitcost/test_endpoints.py:test_clock_invariant_quotient`.
 The same asymmetry is not consistent across local strata. T9 also
 confirmed H1/H2 from the **paired summary** and accepted C17.
 
@@ -864,7 +868,7 @@ requires the exact raw digest and original C17 summary digests.
 **Hypothesis, not a result:** Origami's per-CU bandwidth share may
 underestimate the bandwidth available to a lightly populated grid.
 Test that `GRID_FILL → TIME` mechanism prospectively on new data;
-do not inflate the split service to compensate for a biased baseline.
+do not infer a new split charge from the relative baseline bias.
 
 ## C18. What the split edge does and does not predict
 
@@ -1058,3 +1062,16 @@ tools/graph_viz/rebuild.sh -o "$HOME/pt-data/codex-splitcost/graph.html"
 PYTHONPATH=tools python3 -B -m pytest -q tools/splitcost tools/splitx
 PYTHONPATH=tools python3 -B -m splitcost.endpoints
 ```
+
+## C21. Relative, not absolute, attribution
+
+T10 and R16 #27 supersede the earlier absolute attribution. C17 now
+gives the **median of within-case quotients** and the absolute-error
+distributions separately. `tools/splitcost/test_endpoints.py:test_clock_invariant_quotient`
+derives the quotients from C14 and C17 for all 75 accepted MI300X
+transfers. The qualification, limits and `handoff/two-axis-recoveries.md`
+use that same relative interpretation. The per-CU bandwidth explanation
+is a hypothesis only. The C20 pin is historical; the final pattern
+SHA-256 is `9bd940816bacb3264d2c9485c0eb9c16caad723f5b633c6806bd22b74649abf4`.
+The joint suite now passes 159 tests. No addition to the topology,
+selection path or measurement ledger. No further probe or repricing.
