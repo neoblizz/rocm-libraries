@@ -19,6 +19,8 @@ struct mechanisms_t {
   size_t panel_gap_a_bytes = 0;
   bool strip_a             = false;
   bool warm                = false;
+  bool sliding             = false;
+  size_t resident_workers  = 0;
   size_t mall_bytes        = 0;
   double mall_phase_excess = 0;
   double dram_phase_excess = 0;
@@ -35,9 +37,11 @@ struct mechanisms_t {
 };
 
 struct mechanism_estimate_t {
-  double stock_cycles    = 0;
-  double cycles          = 0;
-  size_t grid            = 0;
+  double stock_cycles     = 0;
+  double cycles           = 0;
+  size_t grid             = 0;
+  size_t resident_workers = 0;
+  cache_hit_rates_t hits{};
   double rounds          = 0;
   double l2_read_bytes   = 0;
   double l2_miss_bytes   = 0;
@@ -58,4 +62,4 @@ ORIGAMI_EXPORT mechanism_estimate_t estimate_with_mechanisms(const problem_t& pr
                                                              const hardware_t& hardware,
                                                              const config_t& config,
                                                              const mechanisms_t& options);
-}
+}  // namespace origami::gemm
