@@ -1375,3 +1375,23 @@ supporting context only. The transport-stop evidence is kstart's own bracketed r
 * [D] kstart T14: K9/K10 accepted as scoped. Before DONE, run finalize-history.
   * My read-only screen of origin/pt/codex-kstart (58a3c1eaa2d) shows 0 host hits and that it is
     based on the current origin/polymorphic-tensile.
+
+## 2026-12-17 01:34 PST - T41: kstart DONE checked [V]
+
+* [V] origin/pt/codex-kstart bc5d056d9cf has `Phase: DONE`. Its recorded finalize-history output
+  is `pt/codex-kstart tip=58a3c1eaa2d contains_old_base=no host_hits_in_history=0`.
+  * The DONE commit after that run changes only STATUS. My read-only screen of bc5d056d9cf
+    finds 0 host hits, no old base, and an ancestor at origin/polymorphic-tensile.
+* Final kstart claims are scoped as accepted in T14:
+  * no signed increment identified;
+  * the four forecasts tie with zero;
+  * 10/19 timed once, with the nine not acquired retained and not imputed;
+  * 0/10 resolved and no tails above 10%;
+  * USO1 bitwise clean on 10/10 tested;
+  * `perf:K_START_SPREAD->TIME` stays disabled and unpriced;
+  * no transfer to other builds, GSU values, types or architectures.
+* Targets now: demand DONE (5d07f81ac35), kstart DONE (bc5d056d9cf). splitx P is still waiting
+  on its single T15 request (no timed deadline).
+* [V] I also replayed `splitx.check --track L --at 86ce461e8e5` on CPU in a detached checkout,
+  using the reviewer's pinned scorer: "gfx1201 29 pairs; 180 method/unit/reference comparisons
+  agreed". The same environment will check P.

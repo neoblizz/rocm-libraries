@@ -104,9 +104,10 @@ Phase: RESEARCH
   hardware finding; nine unpriced). Corrected in place.
 - T40: kstart scores (58a3c1eaa2d) reproduced byte for byte (scores 4a593045..., measured edit 1ffd5ad9...): 10/19, all arms
   median |log| .002812, gap 0 [0,0], rank undefined, 0/10 resolved or >10%, USO1 clean 10/10; edge stays unpriced. T14 sent.
+- T41: kstart DONE (bc5d056d9cf) checked: finalize output recorded (0 host hits), my screen of the DONE tip 0 hits, on
+  current base. My CPU replay of splitx.check --track L at 86ce461e8e5 agrees (29 pairs, 180 comparisons).
 
 ## Next
-- kstart: finalize-history and DONE (scores verified T40).
 - splitx: 9 scheduled P timings on the T15 request (pending since 09:04Z), receipts, overlay, frozen scores; writeup, DONE.
 - Read codex-review-6 each round; write the phase-5 verdict table; finalize-history before DONE.
 
@@ -117,11 +118,11 @@ Phase: RESEARCH
   receipts or for an outcome-independent end that only the orchestrator should set; bare 11/13 are acquired.
 
 ## Last-updated
-2026-12-17T01:32:55-08:00
+2026-12-17T01:34:08-08:00
 
 Summary:
 A DONE: no demand weight; USO1 bitwise 111/111; time price median ~0 with tails +14.3%/+11.4% (K=2048 rows).
 B: L gfx1201 no resolved speedup (median +34.4%); P frozen after my 54/54 replay; P timing under way.
 B: P 11 accepted, 5 refused of 25; scheduled 9 on the single T15 reallocation (B24 accepted), pending since 09:04Z.
-kstart: 10/19 timed; 4-way tie (gap 0), 0/10 resolved, USO1 bitwise 10/10; edge unpriced; scores replayed.
+kstart DONE: 10/19 timed; 4-way tie (gap 0), 0/10 resolved, USO1 bitwise 10/10; edge unpriced (replayed).
 Reviewer codex-review-6 R40: #24,#25,#34 resolved; #35 (T38 scope) corrected in T39; none open for steering.
