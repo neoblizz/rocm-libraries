@@ -74,9 +74,9 @@ def permit(stage, arch, steps, write):
     for decision in approvals:
         require(published(decision['pin']) <= approval_time(decision['issued_utc']) and
                 git('merge-base', decision['pin'], pin) == decision['pin'], 'approval precedes registration')
-    for path in ('tools/splitcost/prepare.py', 'tools/splitcost/audit.py', OUT / 'plan.json',
-                 *[OUT / name for name in inputs(stage)]):
-        verified(path, pin)
+    for source in ('tools/splitcost/prepare.py', 'tools/splitcost/audit.py', OUT / 'plan.json',
+                   *[OUT / name for name in inputs(stage)]):
+        verified(source, pin)
     created = utc() if write else read(path)['created_utc']
     require(timestamp(created) <= timestamp(utc()), 'future permit')
     item = dict(schema='splitcost/permit/1', design=DESIGN, stage=stage, arch=arch, plan_sha256=PLAN, code_pin=pin,
