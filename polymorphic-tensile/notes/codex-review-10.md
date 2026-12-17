@@ -392,3 +392,30 @@ rerun: exit 0, 99 s, 27 suites and 650 tests passed.
   All 4,384 serialized launches and arm ratios matched across 512 incumbents,
   3,230 physical pairs and 264 proposals per GSU mode. Independently reproduced
   the 52 hash-selected bodies / 359 pairs. This does not release the embargo.
+
+## R14 — helper calibration, C gates and grouped negative control
+
+* `python3 -B tools/review9_post.py abd3f1bceea`: `2f85540ebba` at 13:11:18
+  before corrected start 13:12:21.353. `graph/busyrate9/post.json` SHA-256
+  `020396b21be4a89b483142161d9cbc5a7f7b85d3dcfd4061228269055b1ccd40`.
+  Reconstructed synthetic packets, actual split counts and helper bindings from
+  serialized A/B arms. All **126** knots match medians across eight card medians
+  of seven rotations. R10 incremental proxy minus measured median error +6.715 µs.
+  `tools/busyrate9/post.cpp:packed,main,verify` uses synthetic partials, not
+  evaluation GEMMs. The helper function is intentionally reused: disjointness is
+  of GEMM main bodies, not of the shared post-processing code.
+* `python3 -B tools/review9_gate.py 50ee0fae9f2`: blind gate seal 13:12:36,
+  `graph/perfwave9/c-freeze.json` SHA-256
+  `c7bc116f659d80ed0b0ca266d18eaf597990d9ac8a12e225a7a59b404b2b6756`.
+  All 44 batches, 3,474 arms, 13,896 gates, zero protected failures; 1,081
+  unprotected mismatches allowed. `abd3f1bceea:graph/busyrate9/c-packets.tsv`
+  byte-matches the perfwave9 copy (`279c70e465392a283eff6ebc75041964e84c3c32603a5281d609fcc7da638f45`).
+* **Withdraw the old grouped 8/8.** `5ecc792883c:projects/hipblaslt/clients/tests/src/grouped_matmul_gtest.cpp:2543`
+  uses an uninitialized fresh reference. In `projects/hipblaslt/library/src/amd_detail/rocblaslt/src/rocblaslt_grouped_matmul.cpp:782,893,927`
+  the heuristic sets hints, missing hints prevent launch and USO is in the reuse
+  comparison. `61f681ea6d0` queries only the fresh descriptor and discards its
+  returned algorithm. Checked original, parent and repaired `grouped.out` SHA-256
+  against `b5284ee67bb:graph/edits/codex-handoff9-refresh.json:grouped_gfx942`:
+  16, 16 and 24 packets respectively, all `00000001/4c080001`. Eight valid fresh
+  comparisons after repair, **0/8** discriminate stale reuse. No positive cache
+  claim on these GPU cases. Handoff already retained and corrected the failure.

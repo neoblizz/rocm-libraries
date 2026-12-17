@@ -49,3 +49,4 @@
 {"kind": "review10_cpu", "summary": "R11 Q/A 39 losses on 46 gain calls. GA2 service seal uses 108 A and 43 B, no C. Proxy arithmetic matches.", "time": "2026-12-17T12:58:55.948016-08:00"}
 {"kind": "review10_cpu", "summary": "R12 verified 302 GA2 budgets, AG 70/151 jointly precise. Original GPUs still 95/378 beyond sum. Array rejection confirmed.", "time": "2026-12-17T13:06:43.642545-08:00"}
 {"kind": "review10_cpu", "summary": "R13 C incumbent prices 3230 contrasts verified, no release. Pressure knots reproduced. Repeat precision descriptive 142/144 joint.", "time": "2026-12-17T13:12:20.686119-08:00"}
+{"kind": "review10_cpu", "summary": "R14 post 126 knots verified, C 13896 checks zero protected failures. Grouped fresh fix 24 packets, 0/8 discriminate.", "time": "2026-12-17T13:17:49.232996-08:00"}

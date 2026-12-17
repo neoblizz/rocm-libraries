@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review9_gate.py 079c535fa8f [DATA] (offline DP gate audit)."""
+"""Usage: python3 -B tools/review9_gate.py {079c535fa8f,50ee0fae9f2} [DATA] (offline gates)."""
 
 from collections import Counter, defaultdict
 import json
 from pathlib import Path
 import sys
 
-from review9_forecast import blob, encoded, load, packets, require, sha
+from review9_forecast import blob, encoded, load, load_c, packets, require, sha
 
 
 def seal(commit, prefix=''):
@@ -61,21 +61,24 @@ def check_case(row, lines, expected, pairs=(), variants=None):
 
 def main(commit, data=Path.home() / 'pt-data/codex-perfwave9'):
     data = Path(data)
-    manifest = seal(commit)
-    gate = blob(commit, 'graph/perfwave9/dp-gate.json')
+    panel_c = commit.startswith('50ee0fae9f2')
+    prefix = 'c-' if panel_c else ''
+    folder = data / ('cgates' if panel_c else 'gates')
+    manifest = seal(commit, prefix)
+    gate = blob(commit, f'graph/perfwave9/{prefix or "dp-"}gate.json')
     require(sha(gate) == manifest['gate_sha256'], 'gate hash')
     report = json.loads(gate)
-    plan, prices, work = load(commit)
+    plan, prices, work = load_c(commit) if panel_c else load(commit)
     by_case = defaultdict(dict)
-    for (key, arm, post), item in packets(data / 'packed.tsv', prices, work).items():
+    for (key, arm, post), item in packets(data / (prefix + 'packed.tsv'), prices, work).items():
         by_case[key][arm, post] = item
     expected = {row['id']: row for row in plan['rows']}
     for group, cases in manifest['admit'].items():
         require(sorted(cases) == sorted(key for key, job in work['jobs'].items() if job['tranche'] == group), group)
     counts = Counter()
     for name, batch in report['batches'].items():
-        raw = (data / 'gates' / (name + '.out')).read_bytes()
-        require(sha(raw) == batch['stdout'] and not (data / 'gates' / (name + '.err')).read_bytes(), name)
+        raw = (folder / (name + '.out')).read_bytes()
+        require(sha(raw) == batch['stdout'] and not (folder / (name + '.err')).read_bytes(), name)
         lines = iter(raw.decode().splitlines())
         require(next(lines).startswith('DEVICE gfx942 304 '), name)
         for header in lines:
