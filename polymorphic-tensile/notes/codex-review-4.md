@@ -484,3 +484,48 @@ by up to 7.58272 pp but the problem-gap verdict is unchanged. S+P stays
 worse at the point estimate after dropping **any** one test kernel.
 Positive rank (.914 split, .972 S+P; P3 .000) is not magnitude accuracy.
 No primary claims beat zero with a resolving interval. No enablement.
+
+## R12 — compiled P3 provenance and the M1 timing boundary
+
+[V/R] `tools/codex_review_provenance4.py 289cdc640bd` connects two
+independent **copies** of the same experiments, not two runs. All 14
+hashes in `4113a15d05a:graph/codex-mech/replay.json:transfer.sha256`
+match the round-2 archive. `tools/codex_review_real3.py:build,check942v5`
+verifies the pinned compiled identity map, frames, raw order, validation
+and echoes. Both ID symbol hashes, every SK probe's arm indices and UIDs,
+and 168 P3 comparison slots match. Five of the seven P3 tests use kernels
+also in the 21-row test, **not** K12. Do not count them as independent
+kernel transfer. Recomputed `guard_floor` exceeds the reported reference
+floor on four tests. Guard floors exceed 5% on 8/11/19/26 (6.12%, 6.96%,
+5.01%, 10.06%; `data/feature_enable_p3_measured_gfx942.csv:8,11,23,30`).
+Do not call this a clean seven-kernel win. As a diagnostic only, also
+test the three remaining contrasts against zero under the R0 interval.
+
+[V] **Exception to blanket precommit claims:** `git log --name-status
+9b1cc2fa33a..805781784a8 -- polymorphic-tensile` shows the separate GPU
+memory-stream surrogate, parser and 92-row result first published **together**
+in `805781784a8`. No earlier committed forecast for this replay found.
+The parent `e5091c57a69` adds a cache-tier hypothesis in
+`tools/graph_core.py:regime,log_cost`, not frozen memory-only timings.
+The replay is on old ID inputs, not new GEMM timing or E, and the commit
+states it was not adopted. Keep it exploratory, report this limitation,
+and do not use it to fit or confirm. It is not a retune by itself.
+`bench/gfx1201/camp_replay.cpp:222` keeps medians and extremes, not
+per-repeat receipts. `tools/graph_mag2_camp.py:parse` assigns by key and
+only requires a DONE somewhere, so duplicate/stale/truncated rows can
+silently survive. Test duplicate, malformed, wrong-order and short runs
+on copies. No need for new GPU measurements.
+
+[V/D] Distinguish `0977b4d0bea` design → `c7fa8405e8d` M1 GEMM freeze.
+`data/graph_mag2_m1_probe_gfx1201.csv:4,5` pair at K=7680 uses 10472
+vs 10434 with different DU and MT1. Keep all nine pairs but also show
+the same-pin subset: a crossing of two different incumbents cannot
+isolate cache residency. For the next independent check: hold all other
+constants fixed, cut only `MALL_RESIDENCY → MEMORY_BOUNDNESS`. Predict
+**0 pp** change for cold calls, warm footprints >64 MiB, or multiplier
+one. Warm ≤64 MiB: increasing the multiplier weakens a positive camping
+cost at fixed dispersion (strict when the two inflations differ). Test
+inclusive threshold, batch byte accounting, invalid cache tags, edit
+closure and recomputed prices. Reconstruct source trials; challenge
+changed PROV, admission, build, repeats, identities, labels and freeze
+records before using a score. See `graph/edits/codex-review-4-tier.json`.

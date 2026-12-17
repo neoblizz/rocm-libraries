@@ -32,6 +32,7 @@
       "scored": "289cdc640bd:graph/edits/codex-mech-heldout.json:edits",
       "path": "FrozenPrice -> IndependentSupport -> ProblemScore",
       "admitted": 43, "unbound_diagnostics": 24, "unchanged_price_delta_pp": 0,
+      "p3_archived_provenance": {"matched_checksums": 14, "matched_slots": 168, "shared_test_kernels": 5, "both_arm_floor_gt_5pct": 4, "evidence": "tools/codex_review_provenance4.py:audit; notes/codex-review-4.md:R12"},
       "paired_interval_matches": 80, "metric": "median of within-problem median absolute log latency-ratio errors, model minus zero",
       "independent_bootstrap": {"seed": 4104, "draws": 10000, "unit": "problem"},
       "split": {"rows": 15, "problems": 5, "row_gap": -0.170551, "gap": 0.078708, "ci95": [-0.269327, 0.164958]},

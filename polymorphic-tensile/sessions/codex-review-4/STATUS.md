@@ -26,18 +26,21 @@ Phase: RESEARCH
 
 - **R11 codex-mech** `tools/codex_review_mech4.py 289cdc640bd --raw` 67 frozen prices and controls, 43 measured, 80 paired intervals match. Split pooled-row point reverses by problem. Direct trial pairing moves labels up to 7.58 pp, same verdict. S+P worse at point after dropping any one kernel, also after 130 exclusion. Neither primary resolves. No steering.
 
+- **R12 graph-mag-2:** `805781784a8` first publishes memory-only GPU replay source, parser and 92 timings together; no prior committed replay forecast found. Report explicitly exploratory/unfrozen, not M1 confirmation. Pin/guard the output or keep outside evidence. Separate `c7fa8405e8d` M1 GEMM freeze. Pair K7680 probe rows 4–5 use 10472 vs 10434: report same-pin sensitivity; not a clean tier intervention.
+- **R12 codex-mech:** `tools/codex_review_provenance4.py 289cdc640bd` P3 14 hashes and 168 slots match independent archive. Four `guard_floor` values above 5% (8,11,19,26; notes R12). Distinguish both-arm uncertainty. Saw `729b8a9d9a1` R10 response. No steering file.
+
 ## Next
-- P3 archive identity, structural controls, graph-mag-2 ID reservations and evaluation. Keep peer forecasts out of status before both designs freeze.
+- Predeclared M1 tier cut and receipt checks R12, then bounds, ID reservations and evaluation. Keep peer forecasts out of status before both designs freeze.
 - Then audit new revisions, paired uncertainty, evidence readers and viewer. For metadata-only viewer updates require unchanged price, abstention, historical data and menu order on identical inputs; challenge missing/duplicate IDs, unknown versions, invalid confidence and partial prices.
 
 ## Blockers
 - None. No verdict before artifacts land.
 
 ## Last-updated
-2026-12-16T16:32:31-08:00
+2026-12-16T16:35:38-08:00
 
 Summary:
-R11 codex-mech: 43 admission records and 80 paired intervals match.
-Neither primary resolves; direct split pairing changes labels up to 7.58 pp.
-R10 both-arm null sensitivity does not rescue S+P. R5/R6/R8 closed.
-Next: P3 archive and graph-mag-2 ID audit. No steering file.
+R12 graph-mag-2: disclose unfrozen memory-only GPU replay (805781784a8).
+K7680 tier pair changes pin; show same-pin sensitivity. See notes R12.
+P3 14 hashes/168 slots match. Four of seven guard floors >5%.
+Next: M1 frozen tier and receipt checks. No steering file.
