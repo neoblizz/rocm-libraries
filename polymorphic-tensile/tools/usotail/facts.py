@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=polymorphic-tensile/tools python3 -B -m usotail.facts [--write] (CPU)."""
+"""Usage: PYTHONPATH=tools:tools/demand python3 -B -m usotail.facts [--write] (CPU)."""
 
 import argparse
 from collections import Counter
@@ -141,20 +141,56 @@ def split_gates(data):
     return results
 
 
+def natural_scopes(pins):
+    from usotail import hot, local, natural
+    observations = {}
+    for label, pin, stem, layout, arch, count in [
+            ('U4', natural.U4, 'probe-gate-raw', 'TT', 'gfx942', 8),
+            ('U6', hot.GATED, 'local-full-raw', 'TN', 'gfx1201', 6)]:
+        path = f'graph/origami/usotail/{stem}.json'
+        raw = verified(path, pin)
+        pins[label] = dict(commit=pin, path=path, sha256=sha(raw))
+        rows = natural.checked('probe', pin)['rows'] if label == 'U4' else local.checked(pin)
+        cases = []
+        for ordinal, (row, receipt) in enumerate(zip(rows, parse(raw)['attempts'], strict=True)):
+            key = row['key']
+            require(row['refusal'] is None and key['arch'] == arch, 'unvalidated natural gate')
+            outputs = row['validation']['outputs']
+            differences = [[outputs[f'{axis}:{arm}'][0] for axis in AXES] for arm in (0, 1)]
+            cases.append(observation(key, [reference(label, ordinal, receipt)], *differences))
+        require(len(cases) == count, 'support changed')
+        observations[label] = dict(arch=arch, dtype='f16', gsu=1, layout=layout, stride='natural',
+                                   driver='N' if label == 'U4' else 'M', planned=count, uso1_pass_both=count,
+                                   off_failed_either=sum(any(row['off_differences'].values()) for row in cases),
+                                   unverified=[], cases=cases)
+    for label, pin, stem in [('prepick', natural.U4, 'local-prepick'), ('busy', hot.GATED, 'local-busy')]:
+        path = f'graph/origami/usotail/{stem}.json'
+        pins[label] = dict(commit=pin, path=path, sha256=sha(verified(path, pin)))
+    observations['U6']['nonobservations'] = [dict(index=10484, source='prepick', reason='no PICK'),
+                                             dict(index=10635, source='busy', reason='no launch')]
+    return observations
+
+
 def document():
     data, pins = sources()
-    results = static(data) | split_gates(data)
-    return dict(schema='codex-usotail/bitwise/1', edit_ops=['add_node(USO,mode=1)'],
+    results = static(data) | split_gates(data) | natural_scopes(pins)
+    for label, group in results.items():
+        group.setdefault('layout', 'TN')
+        group['off_failed_axes'] = None if label.startswith('B-') else {
+            axis: sum(row['off_differences'][axis] > 0 for row in group['cases']) for axis in AXES}
+    return dict(schema='codex-usotail/bitwise/2', edit_ops=['add_node(USO,mode=1)'],
                 nodes=['USO', 'StaggerU', 'StaggerUMapping', 'K_START_SPREAD', 'SummationSplit',
                        'ROW_EQUIVALENCE', 'COLUMN_EQUIVALENCE'],
                 edges=['clamp:USO1->StaggerU', 'clamp:USO1->StaggerUMapping', 'clamp:USO1->strideShift',
                        'perf:StaggerU->K_START_SPREAD', 'observed:USO1->ROW_EQUIVALENCE',
                        'observed:USO1->COLUMN_EQUIVALENCE'],
-                regime='Only the listed TN UIDs, shapes, launch packets and two duplicate-input patterns.',
+                regime='Only listed TN/TT UIDs, shapes, launch packets and two duplicate-input patterns.',
                 predicted_delta=dict(path='USO1 -> clamp stagger -> common K order within each partition',
                                      expected_unequal_elements_per_axis=0, time=None),
                 measured_delta=None, evidence=pins, facts=results,
                 scope=['Retrospective gate replay. No new timings. Refused and missing cases are not passes.',
+                       'Natural TT N-driven U4 failed OFF columns only; TN M-driven U6 failed OFF rows only.',
+                       'Observed direction varies with layout and driver; not a causal contrast between layouts.',
                        'B: USO1 in both arms, two repeats per axis per arm. Array order is g=1, then g=2 or 4.',
                        'Not equality across modes, partitions, shapes or reduction orders. No OFF arm at g>1.'])
 

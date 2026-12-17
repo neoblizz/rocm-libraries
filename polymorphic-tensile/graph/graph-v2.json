@@ -1008,7 +1008,7 @@
     {
      "type": "measurement",
      "at": "graph/edits/codex-usotail-determinism.json#facts",
-     "sha256": "a85dff64fdfaf56b366e5d8038e9f1b836b7edc3261d63d5fb23d08d5e103a5d",
+     "sha256": "98c5ac2973fb01f1e136986fe022fde80a93545fd8bd23a98c3ca9bb93e8e488",
      "observed": {
       "uso": 1,
       "ROW_UNIFORM": true,
@@ -1019,6 +1019,11 @@
        "arch": "gfx942",
        "dtype": "f16",
        "gsu": 1,
+       "layout": "TN",
+       "off_failed_axes": {
+        "cols": 59,
+        "rows": 25
+       },
        "off_failed_either": 84,
        "plan": "A6",
        "planned": 111,
@@ -1029,6 +1034,8 @@
        "checks": 264,
        "distinct_uids": 29,
        "dtype": "bf16",
+       "layout": "TN",
+       "off_failed_axes": null,
        "plan": "B1",
        "planned": 35,
        "split_counts": {
@@ -1042,6 +1049,8 @@
        "checks": 168,
        "distinct_uids": 21,
        "dtype": "bf16",
+       "layout": "TN",
+       "off_failed_axes": null,
        "plan": "B1",
        "planned": 25,
        "split_counts": {
@@ -1054,6 +1063,11 @@
        "arch": "gfx942",
        "dtype": "bf16",
        "gsu": 1,
+       "layout": "TN",
+       "off_failed_axes": {
+        "cols": 1,
+        "rows": 3
+       },
        "off_failed_either": 4,
        "plan": "K1",
        "planned": 8,
@@ -1063,13 +1077,60 @@
        "arch": "gfx942",
        "dtype": "bf16",
        "gsu": 1,
+       "layout": "TN",
+       "off_failed_axes": {
+        "cols": 1,
+        "rows": 2
+       },
        "off_failed_either": 3,
        "plan": "K5",
        "planned": 19,
        "uso1_pass_both": 10
+      },
+      "U4": {
+       "arch": "gfx942",
+       "driver": "N",
+       "dtype": "f16",
+       "gsu": 1,
+       "layout": "TT",
+       "off_failed_axes": {
+        "cols": 8,
+        "rows": 0
+       },
+       "off_failed_either": 8,
+       "planned": 8,
+       "stride": "natural",
+       "uso1_pass_both": 8
+      },
+      "U6": {
+       "arch": "gfx1201",
+       "driver": "M",
+       "dtype": "f16",
+       "gsu": 1,
+       "layout": "TN",
+       "nonobservations": [
+        {
+         "index": 10484,
+         "reason": "no PICK",
+         "source": "prepick"
+        },
+        {
+         "index": 10635,
+         "reason": "no launch",
+         "source": "busy"
+        }
+       ],
+       "off_failed_axes": {
+        "cols": 0,
+        "rows": 4
+       },
+       "off_failed_either": 4,
+       "planned": 6,
+       "stride": "natural",
+       "uso1_pass_both": 6
       }
      },
-     "regime": "Only the listed TN UIDs, shapes, launch packets and two duplicate-input patterns.",
+     "regime": "Only listed TN/TT UIDs, shapes, launch packets and two duplicate-input patterns.",
      "receipts": "facts.<scope>.cases; source pins in evidence",
      "qualification": "observed on these inputs; not a guarantee; OFF -> ON at g>1 untested"
     }
@@ -1094,7 +1155,7 @@
     {
      "type": "measurement",
      "at": "graph/edits/codex-usotail-determinism.json#facts",
-     "sha256": "a85dff64fdfaf56b366e5d8038e9f1b836b7edc3261d63d5fb23d08d5e103a5d",
+     "sha256": "98c5ac2973fb01f1e136986fe022fde80a93545fd8bd23a98c3ca9bb93e8e488",
      "observed": {
       "uso": 1,
       "ROW_UNIFORM": true,
@@ -1105,6 +1166,11 @@
        "arch": "gfx942",
        "dtype": "f16",
        "gsu": 1,
+       "layout": "TN",
+       "off_failed_axes": {
+        "cols": 59,
+        "rows": 25
+       },
        "off_failed_either": 84,
        "plan": "A6",
        "planned": 111,
@@ -1115,6 +1181,8 @@
        "checks": 264,
        "distinct_uids": 29,
        "dtype": "bf16",
+       "layout": "TN",
+       "off_failed_axes": null,
        "plan": "B1",
        "planned": 35,
        "split_counts": {
@@ -1128,6 +1196,8 @@
        "checks": 168,
        "distinct_uids": 21,
        "dtype": "bf16",
+       "layout": "TN",
+       "off_failed_axes": null,
        "plan": "B1",
        "planned": 25,
        "split_counts": {
@@ -1140,6 +1210,11 @@
        "arch": "gfx942",
        "dtype": "bf16",
        "gsu": 1,
+       "layout": "TN",
+       "off_failed_axes": {
+        "cols": 1,
+        "rows": 3
+       },
        "off_failed_either": 4,
        "plan": "K1",
        "planned": 8,
@@ -1149,13 +1224,60 @@
        "arch": "gfx942",
        "dtype": "bf16",
        "gsu": 1,
+       "layout": "TN",
+       "off_failed_axes": {
+        "cols": 1,
+        "rows": 2
+       },
        "off_failed_either": 3,
        "plan": "K5",
        "planned": 19,
        "uso1_pass_both": 10
+      },
+      "U4": {
+       "arch": "gfx942",
+       "driver": "N",
+       "dtype": "f16",
+       "gsu": 1,
+       "layout": "TT",
+       "off_failed_axes": {
+        "cols": 8,
+        "rows": 0
+       },
+       "off_failed_either": 8,
+       "planned": 8,
+       "stride": "natural",
+       "uso1_pass_both": 8
+      },
+      "U6": {
+       "arch": "gfx1201",
+       "driver": "M",
+       "dtype": "f16",
+       "gsu": 1,
+       "layout": "TN",
+       "nonobservations": [
+        {
+         "index": 10484,
+         "reason": "no PICK",
+         "source": "prepick"
+        },
+        {
+         "index": 10635,
+         "reason": "no launch",
+         "source": "busy"
+        }
+       ],
+       "off_failed_axes": {
+        "cols": 0,
+        "rows": 4
+       },
+       "off_failed_either": 4,
+       "planned": 6,
+       "stride": "natural",
+       "uso1_pass_both": 6
       }
      },
-     "regime": "Only the listed TN UIDs, shapes, launch packets and two duplicate-input patterns.",
+     "regime": "Only listed TN/TT UIDs, shapes, launch packets and two duplicate-input patterns.",
      "receipts": "facts.<scope>.cases; source pins in evidence",
      "qualification": "observed on these inputs; not a guarantee; OFF -> ON at g>1 untested"
     }
@@ -1180,7 +1302,7 @@
     {
      "type": "measurement",
      "at": "graph/edits/codex-usotail-determinism.json#facts",
-     "sha256": "a85dff64fdfaf56b366e5d8038e9f1b836b7edc3261d63d5fb23d08d5e103a5d",
+     "sha256": "98c5ac2973fb01f1e136986fe022fde80a93545fd8bd23a98c3ca9bb93e8e488",
      "observed": {
       "uso": 1,
       "ROW_UNIFORM": true,
@@ -1191,6 +1313,11 @@
        "arch": "gfx942",
        "dtype": "f16",
        "gsu": 1,
+       "layout": "TN",
+       "off_failed_axes": {
+        "cols": 59,
+        "rows": 25
+       },
        "off_failed_either": 84,
        "plan": "A6",
        "planned": 111,
@@ -1201,6 +1328,8 @@
        "checks": 264,
        "distinct_uids": 29,
        "dtype": "bf16",
+       "layout": "TN",
+       "off_failed_axes": null,
        "plan": "B1",
        "planned": 35,
        "split_counts": {
@@ -1214,6 +1343,8 @@
        "checks": 168,
        "distinct_uids": 21,
        "dtype": "bf16",
+       "layout": "TN",
+       "off_failed_axes": null,
        "plan": "B1",
        "planned": 25,
        "split_counts": {
@@ -1226,6 +1357,11 @@
        "arch": "gfx942",
        "dtype": "bf16",
        "gsu": 1,
+       "layout": "TN",
+       "off_failed_axes": {
+        "cols": 1,
+        "rows": 3
+       },
        "off_failed_either": 4,
        "plan": "K1",
        "planned": 8,
@@ -1235,13 +1371,60 @@
        "arch": "gfx942",
        "dtype": "bf16",
        "gsu": 1,
+       "layout": "TN",
+       "off_failed_axes": {
+        "cols": 1,
+        "rows": 2
+       },
        "off_failed_either": 3,
        "plan": "K5",
        "planned": 19,
        "uso1_pass_both": 10
+      },
+      "U4": {
+       "arch": "gfx942",
+       "driver": "N",
+       "dtype": "f16",
+       "gsu": 1,
+       "layout": "TT",
+       "off_failed_axes": {
+        "cols": 8,
+        "rows": 0
+       },
+       "off_failed_either": 8,
+       "planned": 8,
+       "stride": "natural",
+       "uso1_pass_both": 8
+      },
+      "U6": {
+       "arch": "gfx1201",
+       "driver": "M",
+       "dtype": "f16",
+       "gsu": 1,
+       "layout": "TN",
+       "nonobservations": [
+        {
+         "index": 10484,
+         "reason": "no PICK",
+         "source": "prepick"
+        },
+        {
+         "index": 10635,
+         "reason": "no launch",
+         "source": "busy"
+        }
+       ],
+       "off_failed_axes": {
+        "cols": 0,
+        "rows": 4
+       },
+       "off_failed_either": 4,
+       "planned": 6,
+       "stride": "natural",
+       "uso1_pass_both": 6
       }
      },
-     "regime": "Only the listed TN UIDs, shapes, launch packets and two duplicate-input patterns.",
+     "regime": "Only listed TN/TT UIDs, shapes, launch packets and two duplicate-input patterns.",
      "receipts": "facts.<scope>.cases; source pins in evidence",
      "qualification": "observed on these inputs; not a guarantee; OFF -> ON at g>1 untested"
     }
@@ -1701,7 +1884,7 @@
     {
      "type": "measurement",
      "at": "graph/edits/codex-usotail-determinism.json#facts",
-     "sha256": "a85dff64fdfaf56b366e5d8038e9f1b836b7edc3261d63d5fb23d08d5e103a5d",
+     "sha256": "98c5ac2973fb01f1e136986fe022fde80a93545fd8bd23a98c3ca9bb93e8e488",
      "observed": {
       "uso": 1,
       "ROW_UNIFORM": true,
@@ -1712,6 +1895,11 @@
        "arch": "gfx942",
        "dtype": "f16",
        "gsu": 1,
+       "layout": "TN",
+       "off_failed_axes": {
+        "cols": 59,
+        "rows": 25
+       },
        "off_failed_either": 84,
        "plan": "A6",
        "planned": 111,
@@ -1722,6 +1910,8 @@
        "checks": 264,
        "distinct_uids": 29,
        "dtype": "bf16",
+       "layout": "TN",
+       "off_failed_axes": null,
        "plan": "B1",
        "planned": 35,
        "split_counts": {
@@ -1735,6 +1925,8 @@
        "checks": 168,
        "distinct_uids": 21,
        "dtype": "bf16",
+       "layout": "TN",
+       "off_failed_axes": null,
        "plan": "B1",
        "planned": 25,
        "split_counts": {
@@ -1747,6 +1939,11 @@
        "arch": "gfx942",
        "dtype": "bf16",
        "gsu": 1,
+       "layout": "TN",
+       "off_failed_axes": {
+        "cols": 1,
+        "rows": 3
+       },
        "off_failed_either": 4,
        "plan": "K1",
        "planned": 8,
@@ -1756,13 +1953,60 @@
        "arch": "gfx942",
        "dtype": "bf16",
        "gsu": 1,
+       "layout": "TN",
+       "off_failed_axes": {
+        "cols": 1,
+        "rows": 2
+       },
        "off_failed_either": 3,
        "plan": "K5",
        "planned": 19,
        "uso1_pass_both": 10
+      },
+      "U4": {
+       "arch": "gfx942",
+       "driver": "N",
+       "dtype": "f16",
+       "gsu": 1,
+       "layout": "TT",
+       "off_failed_axes": {
+        "cols": 8,
+        "rows": 0
+       },
+       "off_failed_either": 8,
+       "planned": 8,
+       "stride": "natural",
+       "uso1_pass_both": 8
+      },
+      "U6": {
+       "arch": "gfx1201",
+       "driver": "M",
+       "dtype": "f16",
+       "gsu": 1,
+       "layout": "TN",
+       "nonobservations": [
+        {
+         "index": 10484,
+         "reason": "no PICK",
+         "source": "prepick"
+        },
+        {
+         "index": 10635,
+         "reason": "no launch",
+         "source": "busy"
+        }
+       ],
+       "off_failed_axes": {
+        "cols": 0,
+        "rows": 4
+       },
+       "off_failed_either": 4,
+       "planned": 6,
+       "stride": "natural",
+       "uso1_pass_both": 6
       }
      },
-     "regime": "Only the listed TN UIDs, shapes, launch packets and two duplicate-input patterns.",
+     "regime": "Only listed TN/TT UIDs, shapes, launch packets and two duplicate-input patterns.",
      "receipts": "facts.<scope>.cases; source pins in evidence",
      "qualification": "observed on these inputs; not a guarantee; OFF -> ON at g>1 untested"
     }
@@ -1782,7 +2026,7 @@
     {
      "type": "measurement",
      "at": "graph/edits/codex-usotail-determinism.json#facts",
-     "sha256": "a85dff64fdfaf56b366e5d8038e9f1b836b7edc3261d63d5fb23d08d5e103a5d",
+     "sha256": "98c5ac2973fb01f1e136986fe022fde80a93545fd8bd23a98c3ca9bb93e8e488",
      "observed": {
       "uso": 1,
       "ROW_UNIFORM": true,
@@ -1793,6 +2037,11 @@
        "arch": "gfx942",
        "dtype": "f16",
        "gsu": 1,
+       "layout": "TN",
+       "off_failed_axes": {
+        "cols": 59,
+        "rows": 25
+       },
        "off_failed_either": 84,
        "plan": "A6",
        "planned": 111,
@@ -1803,6 +2052,8 @@
        "checks": 264,
        "distinct_uids": 29,
        "dtype": "bf16",
+       "layout": "TN",
+       "off_failed_axes": null,
        "plan": "B1",
        "planned": 35,
        "split_counts": {
@@ -1816,6 +2067,8 @@
        "checks": 168,
        "distinct_uids": 21,
        "dtype": "bf16",
+       "layout": "TN",
+       "off_failed_axes": null,
        "plan": "B1",
        "planned": 25,
        "split_counts": {
@@ -1828,6 +2081,11 @@
        "arch": "gfx942",
        "dtype": "bf16",
        "gsu": 1,
+       "layout": "TN",
+       "off_failed_axes": {
+        "cols": 1,
+        "rows": 3
+       },
        "off_failed_either": 4,
        "plan": "K1",
        "planned": 8,
@@ -1837,13 +2095,60 @@
        "arch": "gfx942",
        "dtype": "bf16",
        "gsu": 1,
+       "layout": "TN",
+       "off_failed_axes": {
+        "cols": 1,
+        "rows": 2
+       },
        "off_failed_either": 3,
        "plan": "K5",
        "planned": 19,
        "uso1_pass_both": 10
+      },
+      "U4": {
+       "arch": "gfx942",
+       "driver": "N",
+       "dtype": "f16",
+       "gsu": 1,
+       "layout": "TT",
+       "off_failed_axes": {
+        "cols": 8,
+        "rows": 0
+       },
+       "off_failed_either": 8,
+       "planned": 8,
+       "stride": "natural",
+       "uso1_pass_both": 8
+      },
+      "U6": {
+       "arch": "gfx1201",
+       "driver": "M",
+       "dtype": "f16",
+       "gsu": 1,
+       "layout": "TN",
+       "nonobservations": [
+        {
+         "index": 10484,
+         "reason": "no PICK",
+         "source": "prepick"
+        },
+        {
+         "index": 10635,
+         "reason": "no launch",
+         "source": "busy"
+        }
+       ],
+       "off_failed_axes": {
+        "cols": 0,
+        "rows": 4
+       },
+       "off_failed_either": 4,
+       "planned": 6,
+       "stride": "natural",
+       "uso1_pass_both": 6
       }
      },
-     "regime": "Only the listed TN UIDs, shapes, launch packets and two duplicate-input patterns.",
+     "regime": "Only listed TN/TT UIDs, shapes, launch packets and two duplicate-input patterns.",
      "receipts": "facts.<scope>.cases; source pins in evidence",
      "qualification": "observed on these inputs; not a guarantee; OFF -> ON at g>1 untested"
     }

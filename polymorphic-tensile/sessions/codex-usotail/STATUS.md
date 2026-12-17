@@ -12,17 +12,18 @@ Done:
 - U5: additive evidence on five canonical edges. Graph rebuild and 21 viewer tests pass. 14 U3 price traces unchanged. R5 #11 offline replay fixed.
 - T2 acknowledged: U4 221454f1dc9 full local gates passed 6/6. U6 preserves 10484 pre-PICK refusal plus one no-launch busy deferral.
 - T3 acknowledged: U5/U6 accepted; U7 local timing request registered before dispatch. R6 #11 verified; #12 forecast guard tested.
+- U8: canonical fact extended with U4/U6 axes and non-observations. 21 viewer + six gate/fact tests and 14-price replay passed.
 
 Next:
-- Extend scoped fact with U4/U6 OFF axes. Complete scheduled gates. Register the 2x2 predictor and counter passes.
+- Request scheduled transport amendment. Complete scheduled gates. Register the 2x2 predictor and counter passes.
 
 Blockers:
-- Slurm queued. No approval yet for padded gates, counters or timing.
+- Slurm refused before READY: scheduler remaps ordinal; installed HIP differs. No device case opened. No new approvals.
 
-Last-updated: 2026-12-17T04:32:43-08:00
+Last-updated: 2026-12-17T04:36:51-08:00
 
 Summary:
-U7 request APPROVED acquisition at this commit for 6 local natural timing windows (T3).
-Only U3 stock, ext and zero scored; once measured, these keys are exposed. No rates fit.
-U0 graph extension with U4/U6 axes next. MI300X scheduled job queued.
-R6 #11 confirmed. No timings or counters yet.
+U7 request APPROVED acquisition c9a6d5478c46bdb0ef32864b80fbff6bf3c9b00a (6 local natural).
+U8 U4/U6 axis evidence added to canonical graph, U0 receipts preserved.
+Slurm refused before READY. Investigating remapped ordinal and runtime before any case.
+T3 acknowledged. No timings or counters yet.

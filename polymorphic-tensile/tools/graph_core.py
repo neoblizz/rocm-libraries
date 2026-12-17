@@ -969,7 +969,7 @@ def uso1_observation():
     with open(os.path.join(GRAPH_DIR, path), "rb") as stream:
         raw = stream.read()
     digest = hashlib.sha256(raw).hexdigest()
-    if digest != "a85dff64fdfaf56b366e5d8038e9f1b836b7edc3261d63d5fb23d08d5e103a5d":
+    if digest != "98c5ac2973fb01f1e136986fe022fde80a93545fd8bd23a98c3ca9bb93e8e488":
         raise ValueError("USO1 observation: revalidate the scoped gate receipts before changing this pin")
     record = json.loads(raw)
     return {"type": "measurement", "at": "graph/" + path + "#facts", "sha256": digest,

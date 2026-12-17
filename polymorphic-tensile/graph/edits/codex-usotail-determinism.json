@@ -51,6 +51,21 @@
       "path": "graph/origami/kstart/measure-raw.json",
       "sha256": "559b388837746cf8c67941fe64f771fb615b4e9afca5a4d4e4ad77266b8867b6"
     },
+    "U4": {
+      "commit": "221454f1dc9b9f2f7302ba94b6413e500f9a9c0e",
+      "path": "graph/origami/usotail/probe-gate-raw.json",
+      "sha256": "87c770d1907011a94adf02c49c185b782586ce787599a784ec0df5ad7c88a936"
+    },
+    "U6": {
+      "commit": "1e8bef89d970fdbd76bb6c8ac073abffaff4b149",
+      "path": "graph/origami/usotail/local-full-raw.json",
+      "sha256": "9a5acd20d82ff821a89b8d0a5102dd4b3155a3b980e440c994291225134c2c53"
+    },
+    "busy": {
+      "commit": "1e8bef89d970fdbd76bb6c8ac073abffaff4b149",
+      "path": "graph/origami/usotail/local-busy.json",
+      "sha256": "b326ed7ca54279f3124d73a9cb7e08ac0b7d492cc3b8ad7cd5e31a16fb3d10f4"
+    },
     "combined": {
       "commit": "4fdb3c7784457d51403c7eebdc99eca467a6f3f7",
       "path": "graph/splitx/primary/gate.json",
@@ -60,6 +75,11 @@
       "commit": "1d8c067bffab8e82bdadf1a42483eff0c6009cdd",
       "path": "graph/splitx/initial.json",
       "sha256": "3eeaf2c81b94660127b4e5ae55538d4668a469b26ed1847b3d3f2c030b32b7a7"
+    },
+    "prepick": {
+      "commit": "221454f1dc9b9f2f7302ba94b6413e500f9a9c0e",
+      "path": "graph/origami/usotail/local-prepick.json",
+      "sha256": "755483272efe73ca3a868b6159723029a33b18743645020b6ddc19fc61051b9a"
     },
     "staged": {
       "commit": "382475790f9fa65cbaa7501cb2517e0ba05b0b35",
@@ -2627,6 +2647,11 @@
       ],
       "dtype": "f16",
       "gsu": 1,
+      "layout": "TN",
+      "off_failed_axes": {
+        "cols": 59,
+        "rows": 25
+      },
       "off_failed_either": 84,
       "plan": "A6",
       "planned": 111,
@@ -3531,6 +3556,8 @@
       "checks": 264,
       "distinct_uids": 29,
       "dtype": "bf16",
+      "layout": "TN",
+      "off_failed_axes": null,
       "plan": "B1",
       "planned": 35,
       "split_counts": {
@@ -4143,6 +4170,8 @@
       "checks": 168,
       "distinct_uids": 21,
       "dtype": "bf16",
+      "layout": "TN",
+      "off_failed_axes": null,
       "plan": "B1",
       "planned": 25,
       "split_counts": {
@@ -4399,6 +4428,11 @@
       ],
       "dtype": "bf16",
       "gsu": 1,
+      "layout": "TN",
+      "off_failed_axes": {
+        "cols": 1,
+        "rows": 3
+      },
       "off_failed_either": 4,
       "plan": "K1",
       "planned": 8,
@@ -4691,6 +4725,11 @@
       ],
       "dtype": "bf16",
       "gsu": 1,
+      "layout": "TN",
+      "off_failed_axes": {
+        "cols": 1,
+        "rows": 2
+      },
       "off_failed_either": 3,
       "plan": "K5",
       "planned": 19,
@@ -4778,6 +4817,418 @@
         }
       ],
       "uso1_pass_both": 10
+    },
+    "U4": {
+      "arch": "gfx942",
+      "cases": [
+        {
+          "arch": "gfx942",
+          "body": "89df096f83a566c3c2538b0b14bd6c476a0655c8744904e9b4596dea64b8503e",
+          "id": "u-07a636fd08f97584",
+          "index": 91,
+          "lane": "bare",
+          "macro": "gfx942|f16|48|256|128",
+          "off_differences": {
+            "cols": 2048,
+            "rows": 0
+          },
+          "problem": "gfx942|432|7936|2048|1",
+          "receipts": [
+            {
+              "attempt": 0,
+              "sha256": "3f91b64f4cc1e7aeff3bc18e2de37894c4332abc24b3a00de761d4e68a69aa54",
+              "source": "U4"
+            }
+          ],
+          "symbol": "e8f121c1867ad24f2b3208c34bfb82ccbc80f7bfd666f05e849b48ede35235f9",
+          "uid": "0uR2w4yYz1kX",
+          "uso1_differences": {
+            "cols": 0,
+            "rows": 0
+          }
+        },
+        {
+          "arch": "gfx942",
+          "body": "250a630f8420634711ac8782e9e55bd7b505bbde30291069aaec03d58a984a79",
+          "id": "u-172eeec4e439a4d4",
+          "index": 101,
+          "lane": "bare",
+          "macro": "gfx942|f16|80|128|128",
+          "off_differences": {
+            "cols": 3968,
+            "rows": 0
+          },
+          "problem": "gfx942|1984|1536|2048|1",
+          "receipts": [
+            {
+              "attempt": 1,
+              "sha256": "84684af428fcd62956165d64b63191444ef4b3a7952e9dd494b97c6eafd43733",
+              "source": "U4"
+            }
+          ],
+          "symbol": "1b6ea2746af8e8cad07a43e5f5de75979e0bdd576101857eabc19c0d98762379",
+          "uid": "0uR2w4yXj1ZC",
+          "uso1_differences": {
+            "cols": 0,
+            "rows": 0
+          }
+        },
+        {
+          "arch": "gfx942",
+          "body": "9dc2d6edea106d4d806fabf38bfd8a7dd72242105e4d8dbecb1314aac97fa3ae",
+          "id": "u-ba0217c4d3f3f883",
+          "index": 92,
+          "lane": "bare",
+          "macro": "gfx942|f16|48|128|128",
+          "off_differences": {
+            "cols": 2432,
+            "rows": 0
+          },
+          "problem": "gfx942|864|2048|2048|1",
+          "receipts": [
+            {
+              "attempt": 2,
+              "sha256": "7419115c541e2c6ea2d76b40f96caacdbdce27d18415a764b6678bcf9b6dd689",
+              "source": "U4"
+            }
+          ],
+          "symbol": "ddb0778a8aaf7ed6384d1cf92bcb13c09977572b4f236bbfdd98ccd573a5f8d4",
+          "uid": "0uR2w4yYnEWb",
+          "uso1_differences": {
+            "cols": 0,
+            "rows": 0
+          }
+        },
+        {
+          "arch": "gfx942",
+          "body": "e2f5ee91b800938c08bc21bd084ec6822a9583ec8335f5100347ba08db51ab8c",
+          "id": "u-d722c2bf3c4a698f",
+          "index": 262,
+          "lane": "bare",
+          "macro": "gfx942|f16|112|128|128",
+          "off_differences": {
+            "cols": 5312,
+            "rows": 0
+          },
+          "problem": "gfx942|1984|1984|2048|1",
+          "receipts": [
+            {
+              "attempt": 3,
+              "sha256": "bbe2b67a8adbbd5fe8f6f756445341f8961a2ceca55afec6c96c7ce895a4b052",
+              "source": "U4"
+            }
+          ],
+          "symbol": "820e232892a5e2d8a42db04b089851db62c7f39056d4d64226f2ce142119de82",
+          "uid": "0uR2w4yEYet7",
+          "uso1_differences": {
+            "cols": 0,
+            "rows": 0
+          }
+        },
+        {
+          "arch": "gfx942",
+          "body": "5ca8d4b5ae47404fc4b5d6586baf1cedff2ceab5b09a630c9be4347f67b7eddf",
+          "id": "u-5f1bc708b971a427",
+          "index": 773,
+          "lane": "bare",
+          "macro": "gfx942|f16|64|384|64",
+          "off_differences": {
+            "cols": 6144,
+            "rows": 0
+          },
+          "problem": "gfx942|1856|3456|2048|1",
+          "receipts": [
+            {
+              "attempt": 4,
+              "sha256": "b986ab75094adb16dcd6da4054bc0a603dd73192076f80ba3b91ba90092f473e",
+              "source": "U4"
+            }
+          ],
+          "symbol": "40405deb88173c470eedcae3daa6c07340e7d0fc22df88839c313ef7c8fc5ddd",
+          "uid": "0uR2w4xHckBl",
+          "uso1_differences": {
+            "cols": 0,
+            "rows": 0
+          }
+        },
+        {
+          "arch": "gfx942",
+          "body": "fa1f3e52ac252ecb0e4c584223202e804a04344d64fe05a45772dfc0cf43cc27",
+          "id": "u-cd7d0b85d9a3be39",
+          "index": 823,
+          "lane": "bare",
+          "macro": "gfx942|f16|96|192|64",
+          "off_differences": {
+            "cols": 5952,
+            "rows": 0
+          },
+          "problem": "gfx942|1472|3456|2048|1",
+          "receipts": [
+            {
+              "attempt": 5,
+              "sha256": "5e851e11fef81dcc83310ef2bff0df13234905767e0459cf7ea229a9b8be82eb",
+              "source": "U4"
+            }
+          ],
+          "symbol": "3a46e27d9e9b09dd8fe7a7089a6c264dacc18d69a8d89240659cba31a878b5d8",
+          "uid": "0uR2w4xCjVLd",
+          "uso1_differences": {
+            "cols": 0,
+            "rows": 0
+          }
+        },
+        {
+          "arch": "gfx942",
+          "body": "d6dc083348c8d9149e8bc06f826f07a8a1e594273008c6c0cfb7ec25a9104caf",
+          "id": "u-ea318fc56171dd53",
+          "index": 71,
+          "lane": "bare",
+          "macro": "gfx942|f16|64|512|64",
+          "off_differences": {
+            "cols": 1536,
+            "rows": 0
+          },
+          "problem": "gfx942|2048|2560|2048|1",
+          "receipts": [
+            {
+              "attempt": 6,
+              "sha256": "5049cbd3b4ea851e9a07070fae67eeb16ba5b0dae12a13e545174c4507dd0318",
+              "source": "U4"
+            }
+          ],
+          "symbol": "af4bb84574e3ebf6ccef171b435d1bc71839660c5c593399358210dcebe39f0b",
+          "uid": "0uR2w4ycpcF0",
+          "uso1_differences": {
+            "cols": 0,
+            "rows": 0
+          }
+        },
+        {
+          "arch": "gfx942",
+          "body": "09edebae5320efe0b12c7a8fd84b9e8e350aa0066a45dcf4992e9d73b3989d45",
+          "id": "u-f132cd2fef787d73",
+          "index": 694,
+          "lane": "bare",
+          "macro": "gfx942|f16|256|64|64",
+          "off_differences": {
+            "cols": 5888,
+            "rows": 0
+          },
+          "problem": "gfx942|2816|1728|2048|1",
+          "receipts": [
+            {
+              "attempt": 7,
+              "sha256": "905ca39bd482b8a78902b9e3ef0b1bdea0befa8add7ba4b6d4173bb1378916d3",
+              "source": "U4"
+            }
+          ],
+          "symbol": "49025f0e03a2a6902ab59f02432d1b84bf5ef0b44deab088fceca235c689b8ed",
+          "uid": "0uR2w4xRSmIQ",
+          "uso1_differences": {
+            "cols": 0,
+            "rows": 0
+          }
+        }
+      ],
+      "driver": "N",
+      "dtype": "f16",
+      "gsu": 1,
+      "layout": "TT",
+      "off_failed_axes": {
+        "cols": 8,
+        "rows": 0
+      },
+      "off_failed_either": 8,
+      "planned": 8,
+      "stride": "natural",
+      "unverified": [],
+      "uso1_pass_both": 8
+    },
+    "U6": {
+      "arch": "gfx1201",
+      "cases": [
+        {
+          "arch": "gfx1201",
+          "body": "0cda1961ca0e1fb2b34ba6983b28653b8557ad22a29584452e00fbb2db52e8d2",
+          "id": "u-166cb2a4cf9bbb2c",
+          "index": 10484,
+          "lane": "local",
+          "macro": "gfx1201|f16|32|16|128",
+          "off_differences": {
+            "cols": 0,
+            "rows": 0
+          },
+          "problem": "gfx1201|64|192|2048|1",
+          "receipts": [
+            {
+              "attempt": 0,
+              "sha256": "57c70e5fb12f4631629e4c40594c85f86ea6e50cbbaf991e1db0a4fc505821bd",
+              "source": "U6"
+            }
+          ],
+          "symbol": "e888d62ce51085a8303d1704a1dca3ac9ddbdcc4aa38a3f024e14c38a6389f18",
+          "uid": "0uR2wNK7cJuO",
+          "uso1_differences": {
+            "cols": 0,
+            "rows": 0
+          }
+        },
+        {
+          "arch": "gfx1201",
+          "body": "e934365913efcb7bfd4c630a70d8529250e6a015fb8b4e0c3925af02859de99c",
+          "id": "u-a248c434a7f93d22",
+          "index": 10547,
+          "lane": "local",
+          "macro": "gfx1201|f16|128|16|128",
+          "off_differences": {
+            "cols": 0,
+            "rows": 512
+          },
+          "problem": "gfx1201|256|704|2048|1",
+          "receipts": [
+            {
+              "attempt": 1,
+              "sha256": "12572dea1f46ac6a2936c7e857401968f18db68072929531494aa76e0a4f5c89",
+              "source": "U6"
+            }
+          ],
+          "symbol": "d963ba7395f14180b044402b9d81a65c841e7e0a0ad30b7fa24740e18d7554fe",
+          "uid": "0uR2wNK43UsE",
+          "uso1_differences": {
+            "cols": 0,
+            "rows": 0
+          }
+        },
+        {
+          "arch": "gfx1201",
+          "body": "639be8945a5da07b84079488b3c21c25d5fce696980048dbd7132cdfd9d51856",
+          "id": "u-b25afcf2d698a531",
+          "index": 10641,
+          "lane": "local",
+          "macro": "gfx1201|f16|32|16|128",
+          "off_differences": {
+            "cols": 0,
+            "rows": 128
+          },
+          "problem": "gfx1201|2112|32|2048|1",
+          "receipts": [
+            {
+              "attempt": 2,
+              "sha256": "010929114a6dbdc68f8acc611dd6da00e5e5ca6ed40a5fd5bfac75c53db2febe",
+              "source": "U6"
+            }
+          ],
+          "symbol": "1ba2a972f8d5f4bc9d8ea5a7c1a26a7bf567efcb35c24d60627f6d5eea07ac86",
+          "uid": "0uR2wNJzf7PF",
+          "uso1_differences": {
+            "cols": 0,
+            "rows": 0
+          }
+        },
+        {
+          "arch": "gfx1201",
+          "body": "2a1520bdd096c5a0ddec149dcd724b3b4f3ac19776533ad314e986f49d551197",
+          "id": "u-b56893461b4bbe86",
+          "index": 10635,
+          "lane": "local",
+          "macro": "gfx1201|f16|32|16|128",
+          "off_differences": {
+            "cols": 0,
+            "rows": 0
+          },
+          "problem": "gfx1201|2048|16|2048|1",
+          "receipts": [
+            {
+              "attempt": 3,
+              "sha256": "d41697158d4ffb82b1b55c807b379411eaee66861af5f79fbfd1a98acfc02c0b",
+              "source": "U6"
+            }
+          ],
+          "symbol": "3d9fdf9dd40bea6d16ae727df631e7951a91fd01949aea323c432d26dd52f51b",
+          "uid": "0uR2wNJzqJod",
+          "uso1_differences": {
+            "cols": 0,
+            "rows": 0
+          }
+        },
+        {
+          "arch": "gfx1201",
+          "body": "47b74c323a7193724fe255264f598e3f97ab13c4691dd1179127bd3ec7f03338",
+          "id": "u-bddc9fc056d9e010",
+          "index": 10486,
+          "lane": "local",
+          "macro": "gfx1201|f16|32|16|128",
+          "off_differences": {
+            "cols": 0,
+            "rows": 64
+          },
+          "problem": "gfx1201|768|64|2048|1",
+          "receipts": [
+            {
+              "attempt": 4,
+              "sha256": "d7091d12addf5edf77f131367e1ba7e6f4cbb33790cb97485bba56f1a59a2061",
+              "source": "U6"
+            }
+          ],
+          "symbol": "ce70a298b0b02223248c6c03e86ab6f32b5a0f8c149f666289bc60b0319d421f",
+          "uid": "0uR2wNK7gsD5",
+          "uso1_differences": {
+            "cols": 0,
+            "rows": 0
+          }
+        },
+        {
+          "arch": "gfx1201",
+          "body": "ded32114937471f4e19f94596cbe8f927fd0b46d715d5e8e05ea14958709b6c5",
+          "id": "u-39612ef49a0fb060",
+          "index": 10617,
+          "lane": "local",
+          "macro": "gfx1201|f16|128|48|64",
+          "off_differences": {
+            "cols": 0,
+            "rows": 19456
+          },
+          "problem": "gfx1201|1728|1984|2048|1",
+          "receipts": [
+            {
+              "attempt": 5,
+              "sha256": "0f6cddc6de964a9f616f3545f74e886e7811d774b0a74047debef66b5df31ab5",
+              "source": "U6"
+            }
+          ],
+          "symbol": "c504ace3f669a1e2c07ae533a502ca985f7adb3274d3ee88eae78e9573e1bf44",
+          "uid": "0uR2wNK13d2K",
+          "uso1_differences": {
+            "cols": 0,
+            "rows": 0
+          }
+        }
+      ],
+      "driver": "M",
+      "dtype": "f16",
+      "gsu": 1,
+      "layout": "TN",
+      "nonobservations": [
+        {
+          "index": 10484,
+          "reason": "no PICK",
+          "source": "prepick"
+        },
+        {
+          "index": 10635,
+          "reason": "no launch",
+          "source": "busy"
+        }
+      ],
+      "off_failed_axes": {
+        "cols": 0,
+        "rows": 4
+      },
+      "off_failed_either": 4,
+      "planned": 6,
+      "stride": "natural",
+      "unverified": [],
+      "uso1_pass_both": 6
     }
   },
   "measured_delta": null,
@@ -4795,10 +5246,12 @@
     "path": "USO1 -> clamp stagger -> common K order within each partition",
     "time": null
   },
-  "regime": "Only the listed TN UIDs, shapes, launch packets and two duplicate-input patterns.",
-  "schema": "codex-usotail/bitwise/1",
+  "regime": "Only listed TN/TT UIDs, shapes, launch packets and two duplicate-input patterns.",
+  "schema": "codex-usotail/bitwise/2",
   "scope": [
     "Retrospective gate replay. No new timings. Refused and missing cases are not passes.",
+    "Natural TT N-driven U4 failed OFF columns only; TN M-driven U6 failed OFF rows only.",
+    "Observed direction varies with layout and driver; not a causal contrast between layouts.",
     "B: USO1 in both arms, two repeats per axis per arm. Array order is g=1, then g=2 or 4.",
     "Not equality across modes, partitions, shapes or reduction orders. No OFF arm at g>1."
   ]

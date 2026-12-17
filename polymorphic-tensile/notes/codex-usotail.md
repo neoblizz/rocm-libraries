@@ -338,3 +338,27 @@ Only documented **prelaunch** busy can be deferred until idle, never
 repeat a launch; retain every refusal and the U4 pre-PICK record. No
 case removed on floor, speed, enqueue ratio or noise. Publish raw before
 scoring. `T/test_hot.py` exercises malformed prices, gate and slot failures.
+
+## U8. Which axis did OFF fail? (T3)
+
+**Ingested.** `T/facts.py:natural_scopes,document` and the second
+`tools/graph_core.py:uso1_observation` pin add `facts.U4` and `facts.U6`
+to `graph/edits/codex-usotail-determinism.json` and the same five edges.
+The supported TT/N-driven OFF cases failed **columns 8/8, rows 0/8**;
+the TN/M-driven local ones failed **rows 4/6, columns 0/6**. USO1
+clean on both axes in all 14. Layout, driver, inputs and architecture
+differ together, so these scopes do not isolate the cause. U6 explicitly
+lists the pre-PICK refusal and busy deferral as non-observations. The B
+OFF axis counts are null, not zero. Every original U0 field of `facts`
+and `evidence` is preserved (`T/overlay.py:validate`). The updated replay
+uses `PYTHONPATH=tools:tools/demand python3 -B -m usotail.facts` here.
+Graph rebuild, 21 viewer tests, six fact/gate tests and the 14-price
+replay passed again. No gate, closure, topology or price changes.
+
+**Scheduled transport finding.** The first Slurm worker refused before
+`READY`, so no case or clock handshake began. The required ordinal check
+in `tools/kstart/worker.py:locks` does not cover a remapped allocation.
+In an independent CPU preflight the scheduler assigned physical 1 and
+set visible ordinal 0, SMI reported just card 0, and the installed HIP
+digest differed from the bare lane's. A runtime and device-binding
+amendment is needed; no silent lane changes or selector changes.

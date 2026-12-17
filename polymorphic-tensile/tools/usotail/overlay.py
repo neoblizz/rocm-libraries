@@ -17,7 +17,14 @@ EDGES = {'clamp:USO1->StaggerU', 'clamp:USO1->StaggerUMapping', 'clamp:USO1->str
 
 def validate(graph):
     observation = uso1_observation()
-    require(observation['sha256'] == sha(verified(EDIT, worker.DESIGN)), 'changed fact')
+    require(observation['sha256'] == sha(EDIT.read_bytes()), 'changed fact')
+    old_fact = parse(subprocess.check_output(['git', 'show', worker.DESIGN + ':polymorphic-tensile/graph/edits/'
+                                               + EDIT.name], cwd=ROOT))
+    fact = parse(EDIT.read_bytes())
+    for section in ('facts', 'evidence'):
+        for name, fields in old_fact[section].items():
+            require(all(encode(fact[section][name][key]) == encode(value) for key, value in fields.items()),
+                    'historical receipt changed')
     snapshot = deepcopy(graph)
     touched = set()
     for edge in snapshot['edges']:

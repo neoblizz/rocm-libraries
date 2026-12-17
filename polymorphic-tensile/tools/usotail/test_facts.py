@@ -1,4 +1,4 @@
-"""Usage: PYTHONPATH=polymorphic-tensile/tools python3 -B -m unittest usotail.test_facts."""
+"""Usage: PYTHONPATH=tools:tools/demand python3 -B -m unittest usotail.test_facts."""
 
 import unittest
 
@@ -11,6 +11,9 @@ class FactTests(unittest.TestCase):
         document = facts.document()
         self.assertEqual(encode(document), facts.EDIT.read_bytes())
         records = document['facts']
+        self.assertEqual(records['U4']['off_failed_axes'], {'rows': 0, 'cols': 8})
+        self.assertEqual(records['U6']['off_failed_axes'], {'rows': 4, 'cols': 0})
+        self.assertEqual(records['U6']['nonobservations'][0]['index'], 10484)
         for label, planned, passed, off in [('A6', 111, 111, 84), ('K1', 8, 8, 4), ('K8', 19, 10, 3)]:
             group = records[label]
             self.assertEqual(group['uso1_pass_both'], passed)
