@@ -15,13 +15,15 @@ Done:
 - Acknowledged S2 timestamp correction to 10:38:36 PST. Paused after g0847, verified the 5ec8ac6967c cross-arch registration and chained exposure/tie checks. g0263 straddled 10:28:36; use launch time, not exit, for conservative unexposed counts.
 - Finished all 1,300 at 10:49:11. Published receipts, joint strata, summary and ptq report. CPU replay verified all 1,297 valid UIDs/symbols, 2,594 unit-reference hashes, all 823 strata and 11 prefix hashes. Both f32 scopes: 391/391 driver breaks, including 294/294 unlaunched at steering freeze. All 163 exact misses were driver ties. No protected or USO1 failure.
 
+- Evidence at 16ab2d79d9c. Wrote notes/codex-gfx1201-axis.md and graph/edits/codex-gfx1201-axis-uso1.json. Verified graph totals, evidence hashes, link targets, source frame, offline and original log replay, 24 direct tests, graph-core checks and git diff --check. pre-commit unavailable.
+
 Next:
-- Write the final verdict in the note and graph, check history, push. No further GPU work.
+- Check final branch history and mark done. Notes and graph complete; no more GPU work.
 
 Blockers:
 - None. The 10:14:42 shared-device stop occurred before g0003. Kept the idle guard; WSL SMI unavailable, no counters.
 
-Last-updated: 2026-12-17T10:50:21-08:00
+Last-updated: 2026-12-17T10:53:46-08:00
 
 Summary:
 1,300/1,300 attempted: 1,297 valid UIDs, 3 invalid. 2,168.7 gated/hour gross.
