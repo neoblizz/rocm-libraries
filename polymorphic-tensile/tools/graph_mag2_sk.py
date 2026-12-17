@@ -1426,6 +1426,174 @@ def cmd_compare_replay(a):
 
 
 # ---------------------------------------------------------------------------
+# R14 [D]: the predeclared FORECAST-ONLY geometry check (frozen parameters, no refit, no
+# score).  Declared and committed before it was computed; see R14D_DECL.
+# ---------------------------------------------------------------------------
+R14D = os.path.join(PT, "graph", "eval", "graph-mag2-sk-r14-forecast.json")
+R14_REVIEWER = {   # reviewer R14's counts (codex-review-4 notes), checked against partition()
+    201: {"proxy": 35, "global": 37, "pertile": 20}, 202: {"proxy": 160, "global": 183,
+                                                           "pertile": 144},
+    206: {"proxy": 213, "global": 235, "pertile": 200},
+    204: {"proxy_cuts": 176, "transfers": 192}, 205: {"proxy_cuts": 91, "transfers": 104},
+    "peak_segs": {201: 1, 202: 1, 206: 1, 207: 2, 208: 2, 209: 2, 210: 2}}
+R14D_DECL = {
+    "what": "forecast-only: how far the frozen anchored and structure-arm prices of the ten new "
+            "cells move when the proxy geometry of graph_core.streamk_structure is replaced by "
+            "the launch partition; parameters frozen, no refit, no score, no E price changes",
+    "parameter_sets": "design A and design B (graph/edits/graph-mag2-sk-frozen.json), replay A "
+                      "(graph/graph-mag2-sk-constants.json), pass/pass primary and two-arm "
+                      "sensitivity (graph/graph-mag2-sk-constants-passpass.json)",
+    "partition": "global: origami streamk.hpp static_split first-E mapping (TI//G iterations "
+                 "per workgroup, the first TI%G one longer); per tile: src/StreamK.cpp:443 "
+                 "usePerTileSplit (tree, grid % tiles == 0, f <= I, I % f != 0; conditional on "
+                 "the solution's perTileExtraIters capability, not captured), each tile's I "
+                 "iterations over its f workgroups, the first I%f one longer; parallel(DP): "
+                 "each tile over f workgroups, every workgroup incl. the owner transfers its "
+                 "partial. Scenario 'pertile' uses per tile where the rule applies; 'global' "
+                 "never does; others are the same in both",
+    "changes": "(seg) segs := peak tile segments of any workgroup; (traffic) traffic_sk += "
+               "2*MT0*MT1*ws_bpe (8*MT0*MT1 bytes at ws_bpe 4) x (transfers - proxy interior "
+               "cuts n_inside), transfers = interior cuts for tree, T*f for parallel; (both) "
+               "the two together. Change in pp = 100 x (delta2(changed) - delta2(frozen "
+               "geometry)) at the same t_base: 100 x (sk_tile_us x segment difference + change "
+               "of max(work x ratio, floors)) / t_base",
+    "held": "fix (c_fix), the split-depth proxy, regime, stratum, slots, ratio inputs and every "
+            "coefficient",
+    "asserted": "the partition reproduces the reviewer's counts; added bytes never decrease "
+                "and removed bytes never increase a price; a floor nonbinding before and after "
+                "gives exactly 0",
+    "reported": "per cell, arm (anchored at the measured T_base; structure), scenario and set: "
+                "the three changes in pp; the largest absolute change per set. Not used for "
+                "any price, gate, selection or score"}
+
+
+def partition(T, I, G, scheme):
+    """Workgroup iteration ranges [start, end) over T tiles of I iterations each."""
+    if scheme in ("pertile", "parallel"):
+        f = G // T
+        out = []
+        for t in range(T):
+            b, e = divmod(I, f)
+            s0 = t * I
+            for j in range(f):
+                n = b + (1 if j < e else 0)
+                out.append((s0, s0 + n))
+                s0 += n
+        return out
+    b, e = divmod(T * I, G)
+    out, s0 = [], 0
+    for w in range(G):
+        n = b + (1 if w < e else 0)
+        if n:
+            out.append((s0, s0 + n))
+        s0 += n
+    return out
+
+
+def geometry(T, I, G, scheme):
+    ws = partition(T, I, G, scheme)
+    cuts = sum(1 for s0, _ in ws if s0 % I)
+    peak = max((e - 1) // I - s0 // I + 1 for s0, e in ws)
+    transfers = T * (G // T) if scheme == "parallel" else cuts
+    return {"cuts": cuts, "peak_segs": peak, "transfers": transfers}
+
+
+def scheme_of(x, scenario):
+    T, I, G = x.sk["tiles"], x.sk["iters"], x.sk["grid_used"]
+    if x.sk["reduction"] == "parallel":
+        return "parallel"
+    if scenario == "pertile" and G > T and G % T == 0 and G // T <= I and I % (G // T):
+        return "pertile"
+    return "global"
+
+
+def cmd_r14_forecast(a):
+    if os.path.exists(R14D):
+        raise Refused(f"{R14D} exists: the forecast is computed once")
+    rows, fz = new_rows()
+    pinned(CONST2, CONST2_SHA, os.path.relpath(CONST2, PT))
+    pinned(CONST_PP, CONST_PP_SHA, os.path.relpath(CONST_PP, PT))
+    c2, cpp = json.load(open(CONST2)), json.load(open(CONST_PP))
+    sets = {"design_A": dict(p3_base(), **fz["design_constants"]["A"]),
+            "design_B": dict(p3_base(), **fz["design_constants"]["B"]),
+            "replay_A": dict(p3_base(), **c2["constants"]),
+            "passpass_" + cpp["selected"]: dict(p3_base(), **cpp["constants"]),
+            "sens_" + cpp["sensitivity_twoarm"]["selected"]:
+                dict(p3_base(), **cpp["sensitivity_twoarm"]["constants"])}
+    geo, bad = {}, []
+    for x in rows:
+        T, I, G = x.sk["tiles"], x.sk["iters"], x.sk["grid_used"]
+        g = {sc: dict(geometry(T, I, G, scheme_of(x, sc)), scheme=scheme_of(x, sc))
+             for sc in ("pertile", "global")}
+        g["proxy"] = {"cuts": x.sk["n_inside"], "segs": x.sk["segs"]}
+        rv = R14_REVIEWER.get(x.cid, {})
+        if "pertile" in rv and (rv["proxy"], rv["global"], rv["pertile"]) != (
+                g["proxy"]["cuts"], g["global"]["cuts"], g["pertile"]["cuts"]):
+            bad.append(f"{x.cid}: cuts {g} vs reviewer {rv}")
+        if "transfers" in rv and (rv["proxy_cuts"], rv["transfers"]) != (
+                g["proxy"]["cuts"], g["pertile"]["transfers"]):
+            bad.append(f"{x.cid}: transfers {g} vs reviewer {rv}")
+        pk = R14_REVIEWER["peak_segs"].get(x.cid)
+        if pk is not None and pk != g["pertile"]["peak_segs"]:
+            bad.append(f"{x.cid}: peak {g['pertile']['peak_segs']} vs reviewer {pk}")
+        geo[x.cid] = g
+    if bad:
+        raise Refused("partition disagrees with the reviewer's counts: " + "; ".join(bad))
+    out = {"schema": "polymorphic-tensile/graph-mag2-sk-r14-forecast/1", "label": "[D]",
+           "declaration": R14D_DECL, "geometry": {str(c): g for c, g in geo.items()},
+           "cells": [], "max_abs_pp": {}}
+    for x in rows:
+        mt0, mt1 = int(x.cell["MT0"]), int(x.cell["MT1"])
+        per = 2.0 * mt0 * mt1 * int(x.cell.get("ws_bpe") or 4)
+        one = {"cell": x.cid, "stratum": x.stratum, "passpass": passpass(x),
+               "base_us": x.base_us, "MT": [mt0, mt1], "changes_pp": {}}
+        for sc in ("pertile", "global"):
+            g = geo[x.cid][sc]
+            dseg = g["peak_segs"] - x.sk["segs"]
+            dbytes = per * (g["transfers"] - x.sk["n_inside"])
+            sk_seg = dict(x.sk, segs=g["peak_segs"])
+            sk_tr = dict(x.sk, traffic_sk=x.sk["traffic_sk"] + dbytes)
+            sk_both = dict(sk_tr, segs=g["peak_segs"])
+            for name, k in sets.items():
+                for arm, bu in (("anchored", x.base_us), ("structure", None)):
+                    d0 = delta2(x.cell, x.sk, k, bu)
+                    ch = {lab: 100.0 * (delta2(x.cell, s_, k, bu) - d0)
+                          for lab, s_ in (("seg", sk_seg), ("traffic", sk_tr),
+                                          ("both", sk_both))}
+                    t_base = bu or (x.sk["t_est_us"] + k["t_fixed_us"])
+                    if abs(ch["seg"] - 100.0 * k["sk_tile_us"] * dseg / t_base) > 1e-9:
+                        raise Refused(f"{x.cid}: segment change is not sk_tile x diff / t_base")
+                    if (dbytes > 0 and ch["traffic"] < -1e-12) or \
+                            (dbytes < 0 and ch["traffic"] > 1e-12):
+                        raise Refused(f"{x.cid}: traffic change against the sign of the bytes")
+                    one["changes_pp"].setdefault(sc, {}).setdefault(name, {})[arm] = {
+                        lab: round(v, 6) for lab, v in ch.items()}
+                    m = out["max_abs_pp"].setdefault(name, {"pp": 0.0})
+                    for lab, v in ch.items():
+                        if abs(v) > abs(m["pp"]):
+                            out["max_abs_pp"][name] = {"pp": round(v, 6), "cell": x.cid,
+                                                       "scenario": sc, "arm": arm,
+                                                       "change": lab}
+            one.setdefault("delta_segs", {})[sc] = dseg
+            one.setdefault("delta_bytes", {})[sc] = dbytes
+        out["cells"].append(one)
+    with open(R14D, "w") as fh:
+        json.dump(out, fh, indent=1)
+        fh.write("\n")
+    for c in out["cells"]:
+        for sc in ("pertile", "global"):
+            print(f"  {c['cell']} {c['stratum']} {sc:7s} dsegs {c['delta_segs'][sc]:+d} dbytes "
+                  f"{c['delta_bytes'][sc]:+9.0f}  " + "  ".join(
+                      f"{n}: " + "/".join(f"{c['changes_pp'][sc][n][arm]['both']:+.3f}"
+                                          for arm in ("anchored", "structure"))
+                      for n in sets))
+    for n, m in out["max_abs_pp"].items():
+        print(f"  max |change| {n}: {m}")
+    print(f"wrote {R14D} sha256 {sha256(R14D)}")
+    return 0
+
+
+# ---------------------------------------------------------------------------
 # record: the machine-readable graph edit (after the E freeze)
 # ---------------------------------------------------------------------------
 OPS = {"a": ["add_node(SPLIT_CHAIN)", "add_edge(der:k_split_depth->SPLIT_CHAIN)",
@@ -1563,7 +1731,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     for n in ("selftest", "design-data", "search", "freeze", "test", "fit", "e-freeze", "fit-pp",
-              "e-freeze-pp", "compare-replay"):
+              "e-freeze-pp", "compare-replay", "r14-forecast"):
         sub.add_parser(n)
     p = sub.add_parser("design")
     p.add_argument("--cells-out", default=CELLS_TXT2)
@@ -1583,7 +1751,8 @@ def main():
           "design": cmd_design, "probe": cmd_probe, "freeze": cmd_freeze,
           "manifest": cmd_manifest, "cells": cmd_cells, "test": cmd_test, "fit": cmd_fit,
           "e-freeze": cmd_efreeze, "record": cmd_record, "fit-pp": cmd_fit_pp,
-          "e-freeze-pp": cmd_efreeze_pp, "compare-replay": cmd_compare_replay}[a.cmd]
+          "e-freeze-pp": cmd_efreeze_pp, "compare-replay": cmd_compare_replay,
+          "r14-forecast": cmd_r14_forecast}[a.cmd]
     try:
         r = fn(a)
         return r if isinstance(r, int) else 0
