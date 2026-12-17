@@ -60,3 +60,19 @@ python3 -B tools/review9_panel.py "$OUT/plan.json"
   first 76-group mean count/duration 7.84088 vs observed 2.08206 GHz, last 304-group
   quad-scaled duty 3.62312. These are calibration diagnostics, not held-out GEMM data.
   The revised surplus rule is explicit in `fb40be9df71:notes/codex-busyrate9.md:R1`.
+
+## R3 — gfx1201 frame and smoke follow-up
+
+`python3 -B tools/review9_rdna.py daafdb1f540` independently checked the local release
+against `graph/gfx1201-9/panel.jsonl` (SHA-256
+`40adad44116aa0816480f7b7cade86b1d549122cb20e91df9eccb12441f53f29`).
+264/264 distinct exact-key selections, serialized mapping digests, OFF/USO1 control
+words and start counts matched. Closed index/UID/symbol/text/zero-stripped-text aliases
+over the nonlegacy tables: zero intersections with prior keys, including 1,300 axis
+registrations (1,242 text groups), both exposure tiers, candidates and wave ledgers.
+TN/TT/NT/NN = 84/81/55/44. Dense 191, control 24, band8 16, band2 9, packM/N 12 each.
+This checks registrations, not live rediscovery, timing or recovery.
+
+`3e8caa901f7:orchestration/bin/ptgate` resolves the import collisions. Next baseline
+failure at `tools/graph_origami/test_backend.py:inputs` (graph-v2 differs from
+`e10dc9621408`) reported to tooling. No historical evidence pin relaxed here.

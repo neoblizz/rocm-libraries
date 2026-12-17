@@ -15,7 +15,10 @@ case "$tier" in
     timeout -k 5s 230s bash -ec '
       for suite in orchestration/tests tools/test_*.py tools/*/; do
         if [[ -d $suite ]] && ! compgen -G "${suite%/}/test_*.py" >/dev/null; then continue; fi
-        python3 -m pytest -q -x --no-header --import-mode=append -p no:cacheprovider "$suite"
+        dir=$suite
+        if [[ -f $suite ]]; then dir=$(dirname "$suite"); fi
+        PYTHONPATH="$dir:$PYTHONPATH" \
+          python3 -m pytest -q -x --no-header --import-mode=append -p no:cacheprovider "$suite"
       done
     ' >"$log" 2>&1
     result=$?

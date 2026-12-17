@@ -1,0 +1,85 @@
+#!/usr/bin/env python3
+"""Usage: python3 -B tools/review9_rdna.py daafdb1f540 [LIBRARY] (CPU only)."""
+
+from collections import Counter
+from math import prod
+from pathlib import Path
+import json
+import sys
+from tempfile import TemporaryDirectory
+
+from review9_clock import blob
+from review9_panel import ROOT, digest, encoded, read, require, resolve, unbundle
+
+
+def main(commit, directory=Path.home() / 'pt-build/gfx1201/release/Tensile/library/gfx1201'):
+    directory = Path(directory)
+    registered = blob(commit, 'graph/gfx1201-9/panel.jsonl')
+    rows = list(map(json.loads, registered.splitlines()))
+    for field in ('id', 'uid', 'solution_index', 'body', 'code', 'symbol'):
+        require(len({row[field] for row in rows}) == len(rows), field)
+    axis = (ROOT / 'orchestration/libsample/gfx1201/predictions.jsonl').read_bytes()
+    previous = {row['solution_index']: row['uid'] for row in map(json.loads, axis.splitlines())}
+    blocked = set(previous) | set(previous.values())
+    for phase in (5, 6, 7):
+        for keys in json.loads((ROOT / f'graph/steer{phase}/exposure-ledger.json').read_bytes())['keys'].values():
+            blocked.update(encoded(int(uid)) for uid in keys['uid'] if int(uid))
+            blocked.update(keys['body'] + keys['symbol'])
+            blocked.update(int(key.split('|')[1]) for key in keys['index'] if key.startswith('gfx1201|'))
+    for path in (ROOT / 'graph').glob('*/CANDIDATES-*.json'):
+        for row in json.loads(path.read_bytes()):
+            blocked.update(row.get(key) for key in ('uid', 'symbol', 'body'))
+            if row.get('arch') == 'gfx1201':
+                blocked.add(row['index'])
+    for path in (ROOT / 'orchestration/ledger').glob('libsample_*.jsonl'):
+        for row in map(json.loads, path.read_bytes().splitlines()):
+            for key in ('uid', 'found_uid', 'picked_uid'):
+                value = row.get(key)
+                if value:
+                    blocked.add(encoded(value) if isinstance(value, int) else value)
+    aliases, prior_codes = [], set()
+    pending = {row['solution_index']: row for row in rows}
+    for table in read(directory / 'TensileLiteLibrary_lazy_gfx1201_Mapping.dat.zlib').values():
+        raw = read(directory / (table + '.dat.zlib'))
+        if all(item['internalArgsSupport']['version'] == 0 for item in raw['solutions']):
+            continue
+        with TemporaryDirectory() as work:
+            bodies = unbundle(directory / (table + '.co'), 1201, Path(work))
+        matcher = raw['library']['rows'][0]
+        picks = {}
+        if matcher['predicate']['type'] == 'GridBasedMatching':
+            picks = {tuple(item['key']): item['index'] for item in matcher['library']['table']}
+        for item in raw['solutions']:
+            index, uid, name = item['index'], encoded(item['solutionUid']), item['kernelName']
+            code = bodies[name]
+            signature = (uid, digest(name.encode()), digest(code), digest(code.rstrip(b'\0')))
+            aliases.append({index, *signature})
+            if index in previous:
+                require(previous.pop(index) == uid, index)
+                prior_codes.add(signature[-1])
+            if index not in pending:
+                continue
+            row = pending.pop(index)
+            require(signature == tuple(row[key] for key in ('uid', 'symbol', 'body', 'code')), index)
+            size = item['sizeMapping']
+            require(row['size_sha256'] == digest((json.dumps(size, indent=2, sort_keys=True) + '\n').encode()), uid)
+            require(picks[row['M'], row['N'], 1, row['K']] == index and size['globalSplitU'] == 1, uid)
+            low = 1 + 32768 * size['globalSplitUCoalesced'] + 16384 * size['globalSplitUWorkGroupMappingRoundRobin']
+            upper = size['staggerU'] + 256 * size['staggerStrideShift'] + 8192 * size['staggerUMapping']
+            require(row['words'] == [low + 65536 * upper, low] and row['threads'] == prod(size['workGroup']), uid)
+            require(resolve(row, size)['starts'] == row['starts'], uid)
+    require(not previous and not pending, 'missing registrations')
+    count = 0
+    while count != len(blocked):
+        count = len(blocked)
+        for group in aliases:
+            if not group.isdisjoint(blocked):
+                blocked.update(group)
+    hits = [row['id'] for row in rows if row['uid'] in blocked]
+    print(digest(registered), len(rows), 'prior text groups', len(prior_codes), 'overlap', hits)
+    print(Counter(row['cohort'] for row in rows), Counter(row['layout'] for row in rows))
+    require(not hits, 'exposure')
+
+
+if __name__ == '__main__':
+    main(*sys.argv[1:])
