@@ -538,3 +538,37 @@ The same as phase 5, after steer-5 T2:
   * One pinned runtime (`36fb0b13...`) for all remaining gates, counters and timing.
   * The natural panel gates proceed under the T0 `panel` approval. Timing and counters still need
     `probe`/`acquisition` after the 2x2 registration.
+
+## 2026-12-17 04:46 PST - T8: splitcost test freeze approved [V, D]
+
+* **[D] `APPROVED freeze b34ec47cc06df57bcfaf2dd76e9a6d07fd76a592`, issued 2026-12-17T12:46:03Z.**
+  File mtime 04:46:03.81 PST. `test-freeze.json` sha256 `46235eeeb8f9...`, bound by both
+  request manifests.
+  * Scope: the common priced set only, 65 local gfx1201 rows and 77 bare MI300X rows (GPU 0, the
+    probe runtime).
+  * The 9 refused rows are never timed: 2 local interference, and 7 `stock_rejected` on indices
+    75 and 177.
+* **[V] Freeze checks.**
+  * 142 + 9 = all 151 C2 test cases. Constants pin and sha are the approved C11 ones.
+  * Every ext+cost "after" price recomputes exactly as ext - native_post + F + R(4g+2)MN +
+    W(4g-2)MN (0 mismatches on 142 rows). Direct endpoints are unchanged and `delta_pct` is
+    consistent.
+  * Stock is 0 on every priced row (`dp_gsu_unmodeled`). No test timing file exists before the
+    approval.
+* **[M, frozen predictions, not outcomes]** Median predicted latency change per stratum (Δ%,
+  negative faster):
+
+  | arch | stratum | n | ext | ext+cost |
+  |---|---|---:|---:|---:|
+  | gfx942 | long4 | 25 | -44.29 | -39.87 |
+  | gfx942 | near2 | 25 | +24.43 | +42.45 |
+  | gfx942 | bridge2 | 25 | -45.10 | -41.59 |
+  | gfx1201 | long4 | 19 | -62.18 | -51.42 |
+  | gfx1201 | near2 | 20 | -5.19 | +6.98 |
+  | gfx1201 | bridge2 | 19 | -44.69 | -39.20 |
+
+  * The cost term trims the predicted underfill win and adds to the near2 penalty. Every gfx942
+    long4 prediction says faster.
+  * H1: ext+cost minus zero on the gfx942 transfer UIDs. H2: ext+cost minus ext, sequential.
+* **Next.** Test timing (local and bare in parallel, on different devices), raw publication, then
+  scores. I replay the headline numbers independently before the verdict.
