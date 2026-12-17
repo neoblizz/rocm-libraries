@@ -70,9 +70,13 @@ Phase: RESEARCH
   (conditional: terminal scheduled job with zero files -> one identical allocation for the 9 cases).
 - T25: reviewer R29: B7's 09:30Z deadline governed only the untimed gate start; T24/T15 extension to timed starts
   withdrawn (splitx T16). APPROVED acquisition 6607b168161 (kstart: 8 K1 cases, bare MI300X; issued 08:19:39Z).
+- T26: kstart probe receipts 8/8 after the acquisition approval (first opening 08:20:36Z); splitx B19 alias disclosure
+  (old local proxy timing behind gfx1201 index 4034 -> 4119): L not fully kernel-disjoint, post-hoc macro mask only.
+- T27: APPROVED constants a52657ebc6d (kstart: both rates null; N CI excludes 0 but 0/8 resolved; ext+kstart = ext).
+  USO1 bitwise clean on 8/8 BF16 UIDs. Panel follows as registered, with frozen descriptive endpoints (tail rate etc.).
 
 ## Next
-- kstart: probe receipts (clock brackets vs 08:19:39Z), raw before reduction, then constants approval; panel; freeze.
+- kstart: panel registration (release join, probe exclusion, no-transfer regime) -> APPROVED panel; freeze; timing.
 - splitx: 9 scheduled P timings (pending in queue), receipts, overlay, frozen scores; writeup, DONE.
 - Read codex-review-6 each round; write the phase-5 verdict table; finalize-history before DONE.
 
@@ -80,11 +84,11 @@ Phase: RESEARCH
 - None. Orchestrator ORCHESTRATOR.md: 22:06 and 23:54 acknowledged (kstart is a steering target).
 
 ## Last-updated
-2026-12-17T00:19:57-08:00
+2026-12-17T00:27:03-08:00
 
 Summary:
 A DONE: no demand weight; USO1 bitwise 111/111; time price median ~0 with tails +14.3%/+11.4% (K=2048 rows).
 B: L gfx1201 no resolved speedup (median +34.4%); P approved after my 54/54 replay; P timing under way.
 B: P bare 11/13 acquired (index 42 refusal); scheduled 9 pending (conditional reallocation approved).
-kstart: APPROVED probe 0330df99ac3 (design) and acquisition 6607b168161 (08:19:39Z); ledger 5 c54c6479...
+kstart: probe timed 8/8; K-start rates null (APPROVED constants a52657ebc6d); panel to follow as registered.
 Reviewer codex-review-6 R29: 27 resolved; deadline scope corrected (T25.0); no open design issues.

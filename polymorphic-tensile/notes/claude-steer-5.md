@@ -1050,3 +1050,36 @@ panel"). demand was already DONE, and the kstart steering (T19.1) states the rul
     release's UID, symbol and body tables before exclusion. I cannot do that join without the
     release images.
   * kstart T5 requires the join, plus exclusion by body and macro, for its panel admission.
+
+## 2026-12-17 00:27 PST - T27: kstart constants approved (null); panel endpoints to freeze [V, R, D]
+
+* [D] `APPROVED constants a52657ebc6dbdb7f070ecc067525eeb8d4a65996`, issued 2026-12-17T08:26:40Z.
+  rate_M = rate_N = null, so ext+kstart = ext exactly.
+* [V] `tools/kstart/identify.py` is a driver. It verifies the acquisition and calls the unchanged
+  K1 `contrast.py` (`contrast`, `identify`); no estimator file changed since `0330df99ac3`.
+* [R] Results in `graph/origami/kstart/constants.json` (SHA-256 `5c84a3a1...`):
+  * No UID resolves on u, d or r on either axis (0/8 concordant), and no sham resolves.
+  * |u| is at most about 1% on 7/8 UIDs. Index 64 (640^3) reads about -13% against floors of
+    31-35%.
+  * The signed rate is the median of r/Q over UIDs:
+
+| axis | median r/Q | 95% CI | outcome |
+|---|---:|---|---|
+| M | -.0087 | [-.0383, +.0122] | CI contains 0: null |
+| N | -.0130 | [-.0367, -.0016] | CI excludes 0, but 0/8 jointly resolved (6 needed): null by rule |
+
+  * Bitwise: USO1 and the one-start control are clean on both duplicate axes for all 8 BF16 UIDs.
+    OFF spread differs on 5/8 UIDs (100, 29, 58 and 120 on both axes, 31 on N only). This
+    replicates T14's FP16 fact on BF16, for the tested inputs only.
+* [D] Graph edge (probe level): K-start spread on MI300X BF16 TN, static GSU1 has no identified
+  price at a 1-2% floor on 8 matched bodies. This is not proof that K-start is free, and A's tails
+  remain unexplained.
+* [D] kstart's registered kernel-disjoint panel still follows. With null constants its model
+  contrast is a tie by construction, so I asked for these descriptive endpoints to be frozen:
+  * the USO1/OFF log-ratio distribution and resolved fractions;
+  * a tail rate P(|delta| > 10%) with a Wilson CI, as a replication check of A's 2/89;
+  * USO1 bitwise equivalence;
+  * effective-start versus one-start controls with matched work.
+
+  The panel stays in the declared no-transfer regime (BF16 TN, static GSU1, gfx942, release
+  `20170ea1...`), with the release join for index-only keys and the probe excluded.
