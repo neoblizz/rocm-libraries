@@ -1263,3 +1263,31 @@ supporting context only. The transport-stop evidence is kstart's own bracketed r
   from native endpoints; zero = 0; kstart = ext; control = on cycles so the sham of 0 is
   derived), then my byte-identical replay, then `APPROVED freeze`. Timing covers only the 10
   gated cases on the bare lane.
+
+## 2026-12-17 01:20 PST - T36: kstart freeze approved after a byte-identical replay; the four arms tie at the native endpoints [V, D]
+
+* [V] I replayed kstart K7 (b812956bfa6) on my own base Origami build. `kstart.forecast
+  a2e253e85ea cd0366ab542`, run in verify mode, reproduces both files byte for byte:
+  * `graph/origami/kstart/forecast.json` 1e801126...;
+  * `graph/edits/codex-kstart-freeze.json` 7a04106e....
+* [V] Of the 19 rows:
+  * 10 are priced, all bare. On every one, the stock, ext and ext+kstart cycles are exactly
+    equal across the spread, on and control endpoints. Control equals on, the rate is null, and
+    stock equals ext on 10/10.
+  * 9 are `not_acquired`, all scheduled, with no price or sham.
+  * So all four arms predict 0% for USO1/OFF and 0% for the R/C sham. The full tie is shown
+    from the native endpoints, not forced by constants. Only ext+kstart = ext was forced (T29).
+* [V] kstart reports that S vs A changes the native arguments on 10/10, concentration on 7/10,
+  and L2-miss and MALL-read bytes on 2/10, yet the total cycles tie. Graph reading: the native
+  extension sees the K-start change in its internal observables, but not in its price for these
+  BF16 GSU1 incumbents.
+* [V] No measure data exists: no published measure-raw and no measure directory.
+  * Sources pinned: forecast.py 0299947..., score.py f639d37....
+* [D] `APPROVED freeze b812956bfa6c4f1524f549c2f8323bcd8ca6ff6d`, issued 2026-12-17T09:20:34Z.
+  * Scope: bare-lane `measure` for the 10 gated cases (54 first), one attempt each.
+  * Refusals stay in the planned 19.
+  * No scheduled request, repeats or substitutions.
+  * Raw before scores.
+* splitx B25 (019d5406e64): a CPU-only raw-archive step (both requests, B18 digest, nine
+  ordered IDs, clock exchanges) runs before any refusal overlay or reduction. The T15 request
+  was still pending at 09:12:57Z (scheduler). Nothing for steering to decide.
