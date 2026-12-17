@@ -2178,3 +2178,46 @@ strict per-case improvement over zero iff `(ln p)(2 ln y − ln p)>0`.
 Count these wins separately from a difference of medians. Show signed
 effect resolution using both within-arm floors and compare block-order
 direction. No new endpoints for accepting an edit.
+
+## R59 — test acquisition order, admissibility and frozen archives
+
+[V/R] `tools/codex_review_struct_trials4.py cc8990e3b50 --release --batch all`.
+All test receipts cite `219c57353ff` (18:20:08 PST). Both Git dates of
+the freeze precede every start; every start precedes both dates of the
+single results publication `cc8990e3b50` (18:22:36). From the `RUN`
+headers at `graph/codex-struct/raw/` in that commit, local December 16:
+
+| prefix | gate start / measure start PST | test slots | repeated output checks per process |
+|---|---|---:|---:|
+| `cap-` | 18:20:23 / 18:20:33 | 168 | 48 |
+| `pairs-` | 18:20:54 / 18:21:00 | 168 | 72 |
+| `under-` | 18:21:11 / 18:21:15 | 112 | 48 |
+| `full-` | 18:21:21 / 18:21:29 | 168 | 72 |
+
+[R] All 616 ordered test slots and 480 output records pass the same
+R57 checks, all 22 retained by both nulls. Primary and all-valid
+coincide. Exact reference and replicated columns on 44 arms, replicated
+rows also on 32; **no** cross-arm column hash agreement (not required).
+U3 −1.734% is smaller than its larger 3.541% arm null, not grounds to
+exclude it. K2s has 13.596 pp block SD despite passing both nulls.
+All six cap point effects are **positive** (range +1.915 to +27.133%)
+vs six negative forecasts. Do not extrapolate M4's two resolved gains
+to an unqualified two-tile rule. `cc8990e3b50:notes/codex-struct.md:4`
+narrows the R57 stride statement. These are replays of peer evidence;
+neither timestamps nor exit status prove what was never logged.
+
+[R] `tools/codex_review_struct_guard4.py cc8990e3b50 --all` tests
+positive → 45 altered pairs → positive for each of the five batches
+(ID included). `tools/codex_struct/device.py:archived` refuses all
+225 changed inputs against the immutable files; restored freeze exact.
+`read` alone refuses all 41 structural faults per batch including
+missing or changed UID/index, bad native or forwarded word, ABI, post
+path, output errors, incomplete repeats and non-event time. Four
+coordinated changes per batch pass just the parser: nonexistent commit,
+dates before the freeze, opaque swapped axis digest, and digest of the
+all-FF prefill (also opaque but impossible for finite f16). This is
+**not** admission into the fixed archive or a measured gate failure.
+At new acquisition validate reachability and clock order separately,
+reject both known prefill hashes, and keep pinning the archive. A
+digest alone cannot establish the row/column check; the trusted
+instrument must compare bytes, which it does here (R57).

@@ -211,13 +211,15 @@ def mutations(source):
     yield 'nonfinite', text.replace('"waves": 4,', '"waves": NaN,', 1).encode()
 
 
+RELEASE_MODULES = ('feature_enable_p2', 'feature_enable', 'streamk_corpus', 'logic_param_stats',
+                   'codex_struct/panel', 'codex_struct/topology', 'codex_mech_local', 'codex_mech', 'codex_graph2_probe',
+                   'codex_graph2', 'codex_graph2_freeze', 'codex_graph_model', 'codex_graph_schema', 'codex_graph_evidence',
+                   *('codex_review_' + name for name in 'r2pins library fp8 corefolds window overlay guard phase3 queue '
+                     'coreclosure graphrows sk4 evidence remote column'.split()))
+
+
 def guards(source):
-    modules = ('feature_enable_p2', 'feature_enable', 'streamk_corpus', 'logic_param_stats',
-               'codex_struct/panel', 'codex_struct/topology', 'codex_mech_local', 'codex_mech', 'codex_graph2_probe',
-               'codex_graph2', 'codex_graph2_freeze', 'codex_graph_model', 'codex_graph_schema', 'codex_graph_evidence',
-               *('codex_review_' + name for name in 'r2pins library fp8 corefolds window overlay guard phase3 queue '
-                 'coreclosure graphrows sk4 evidence remote column'.split()))
-    with snapshot(source, (PANEL, TOPOLOGY), modules) as (root, env):
+    with snapshot(source, (PANEL, TOPOLOGY), RELEASE_MODULES) as (root, env):
         env.pop('PYTHONPATH', None)
         commands = {'git-tables': [PLAN], 'release': [PLAN, '--release'], 'forecast': ['tools/codex_struct/topology.py']}
         def run(name, positive=False):

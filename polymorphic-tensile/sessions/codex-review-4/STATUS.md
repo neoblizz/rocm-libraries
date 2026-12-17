@@ -15,6 +15,7 @@ Phase: RESEARCH
 - **STRUCT R56 action** `tools/codex_review_struct_prices4.py 00d4a3b0861 --native` all 30 prices match. `model.py:components,project` uses FillSlots×occupancy for cap but cites CUCount→CONCURRENCY_WINDOW, not FillSlots. Correct provenance at export, 0 pp; preserve freeze. CU-only differs on K3 (one pin!) only; cold also changes F2–4. Guard any under-only rule. D1 design tail 32/64 groups, 32/4 phase pairs, not 64/4. R55 synthetic 6% deleted null, full zero, identified.
 - **STRUCT R57** R54/55 clarified before acquisition. `tools/codex_review_struct_trials4.py 4973b4d0177 --release --batch id`: prior before ID. ABI repair verified (5 packed 204/8 packed 208). 84 slots, IC +10.346%, IF −63.181% both wrong sign; IU −49.875%. No ID is a test. §4: narrow “strides on every launch” to main leading strides; `tools/codex_graph2_device/incumbent.cpp:125` post hook checks pointers/scalars/dimensions/split, not post strides. No rerun requested.
 - **STRUCT R58** `tools/codex_review_struct_id4.py 219c57353ff`: 0/3 physical (also 0/21 deletions). At η=1, IU −48.4364% prior π, −50% free passes; contradicts retained π, not every cheaper pass. All 22 prices and controls unchanged, R56 explicit paths fixed 0 pp. Held-out protocol extended in `notes/codex-review-4.md:R58`.
+- **STRUCT R59** `tools/codex_review_struct_trials4.py cc8990e3b50 --release --batch all`: 219c57353ff before all eight test starts. 616 test slots, 480 gates, 22/22 retained; all six cap signs wrong. R57 wording fixed. `tools/codex_review_struct_guard4.py cc8990e3b50 --all` archive 0/225 faults admitted. Parser alone trusts dates, revision and opaque hashes incl all-FF prefill; separately bind chronology and reject that prefill for new data. Not a score bypass.
 
 ## Next
 - STRUCT prior arithmetic, chronology, ID, validation and held-out per-problem and per-pin CIs. Recheck publications and history.
@@ -23,10 +24,10 @@ Phase: RESEARCH
 - None. STRUCT still active.
 
 ## Last-updated
-2026-12-16T18:22:16-08:00
+2026-12-16T18:24:37-08:00
 
 Summary:
-R58 STRUCT: 0/3 fit; 22 prices unchanged. R56 path fixed.
-R57 still narrow stride claim. No ID counts as a test.
+R59 STRUCT: 22 admitted, all six cap signs wrong.
+Archive rejects 225/225. Check provenance beyond parser.
 R46 steering acknowledged. MAG final negative; MECH merged.
 Guarded same-kernel checks only. No magnitude guarantee.
