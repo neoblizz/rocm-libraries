@@ -24,6 +24,7 @@ from codex_mech_score import joined, loss, measured, paired, panels, summarize
 from codex_mech_bounds import guard, limits, ratio_interval
 from codex_mech_sensitivity import diagnose
 import codex_mech_bridge as bridge
+import codex_mech_peer_sk as peer_sk
 
 
 class Admission(unittest.TestCase):
@@ -263,6 +264,51 @@ class Diagnostics(unittest.TestCase):
         for edge in result['overlay']['edges']:
             self.assertEqual(edge['magnitude']['form'], 'unpriced')
             self.assertEqual(edge['confidence'], 'unrated')
+
+
+class PeerDesign(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        design, cls.peer, cls.params = peer_sk.frozen()
+        cls.cases = index(design['predictions'] + design['excluded'], 'cell')
+
+    def test_schedule_counters(self):
+        report = peer_sk.contrasts()
+        actual = index(report['geometric_comparison'], 'cell')
+        for key, result in [('201', (35, 37, 20)), ('202', (160, 183, 144)), ('206', (213, 235, 200))]:
+            row = actual[key]
+            self.assertEqual((row['peer_inside'], row['if_global'], row['if_per_tile']), result)
+            self.assertNotIn('exact_cuts', row)
+        for key, result in [('204', (176, 192, 786432)), ('205', (91, 104, 851968))]:
+            row = actual[key]
+            self.assertEqual((row['exact_cuts'], row['transfer_pairs'], row['bytes']), result)
+            self.assertEqual((row['serial_peers'], row['extra_dispatch']), (0, 1))
+        for key in ('207', '208', '209'):
+            row = actual[key]
+            self.assertEqual((row['peer_segments'], row['max_segments'], row['serial_peers']), (3, 2, 1))
+        self.assertEqual(actual['210']['abstain'], 'validation not passed')
+        self.assertEqual((len(report['historical']), report['panels']['SP']['problems']), (21, 12))
+
+    def test_cross_binding(self):
+        case = self.cases['203']
+        for field in ('inc_index', 'inc_uid', 'sk3_index', 'sk3_uid', 'sk3_final', 'sk3_reduction'):
+            with self.assertRaises(ValueError):
+                peer_sk.check_cell(dict(case, identity=dict(case['identity'], **{field: 'bad'})), self.peer[203])
+        with self.assertRaises(ValueError):
+            peer_sk.check_cell(case, self.peer[205])
+        for cell in (201, 210):
+            with self.assertRaises(ValueError):
+                peer_sk.comparison(self.cases[str(cell)], self.peer[cell], self.params, 20., 1., 2.)
+        with patch.object(peer_sk, 'source', return_value=b'{}'), self.assertRaisesRegex(ValueError, 'freeze'):
+            peer_sk.frozen()
+
+    def test_anchor_replay(self):
+        row = deepcopy(self.peer[203])
+        tile = Tile(**self.cases['203']['tile'])
+        peer_sk.replay_controls(tile, row, self.params)
+        row['anchored_pct_at']['A']['2x_t_est_plus_t_fixed'] += .1
+        with self.assertRaisesRegex(ValueError, 'anchor rule drift'):
+            peer_sk.replay_controls(tile, row, self.params)
 
 
 class Structure(unittest.TestCase):
