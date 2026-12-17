@@ -2134,3 +2134,47 @@ unchanged where ID falls back, with only the R56 path correction.
 Exercise gate and archived parser controls including swapped ABI,
 failed validation, timestamp/order, event precision and missing slots;
 distinguish syntax checks from immutable input binding.
+
+## R58 — zero coefficients identified; forecasts remained fixed
+
+[R] Protocol `ff5ff594ecd`; `tools/codex_review_struct_id4.py 219c57353ff`
+(`inverse,decision,compare`). Use the full ratio y, unweighted cost u
+of the unknown and cost c of everything else. Solve once, no search:
+`(y c_ref − c_edit)/(u_edit − y u_ref)`. This reproduces all three
+implied coefficients, seven deletions each, admission and decisions in
+`219c57353ff:graph/edits/codex-struct-identification.json:decisions`.
+
+| parameter / ID | implied | min to max after one deletion | median ABBA / BAAB effect % | first / last three median % |
+|---|---:|---:|---:|---:|
+| reuse IC | −.0405024 | −.040564 to −.039767 | +9.706/+10.381 | +10.346/+9.931 |
+| pass IF | −1.5950110 | −1.599171 to −1.593203 | −63.429/−63.181 | −63.511/−60.470 |
+| idle IU | 1.1142419 | 1.107017 to 1.119342 | −50.714/−49.707 | −51.434/−49.875 |
+
+[R/D] Every deleted sample passes both null ceilings; 0/7, 0/7, 7/7
+resolve in the expected direction. No deletion makes its coefficient
+physical. IF's extremes are −90.361 and −58.719%; a small median arm
+null is **not** small dispersion of block ratios. At η=1, IU costs
+−48.436409% with retained π and −50% with free passes. Its observed
+−49.875131% contradicts the former, **not** the entire class of models
+with sufficiently cheap passes. Neither endpoint is an alternate fit.
+
+[V/R] `4973b4d0177` receipts → `219c57353ff` forecast at 18:20:08 PST.
+`graph/edits/codex-struct-frozen.json` SHA `c6bee3b39cfe…`. Every
+normalized forecast and control unchanged vs `00d4a3b0861`. R56
+corrected (`tools/codex_struct/freeze.py:correct_window,correct_links`):
+7/25 receipts replace CU default with `archCaps.FillSlots` and
+`occupancy` derivations of the explicit window. Exactly 0 pp impact.
+No test results in this freeze. Gate and timing chronology still to
+verify at their own publication commits.
+
+[D] For held-out replay extend R0/R46/R53 with the literal scope in
+`219c57353ff:notes/codex-struct.md:4.2`. Price the whole affected
+contrast against zero and P3, keep the respective comparator unchanged
+outside each family and show pooled displacement. Check each control on
+the same admissible problems. Report any difference between nominal and
+independent intervals or equal-pin/leave-one-pin-out direction. Diagnostic
+identity: for prediction p and observation y (positive latency ratios),
+strict per-case improvement over zero iff `(ln p)(2 ln y − ln p)>0`.
+Count these wins separately from a difference of medians. Show signed
+effect resolution using both within-arm floors and compare block-order
+direction. No new endpoints for accepting an edit.
