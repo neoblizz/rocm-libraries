@@ -25,6 +25,16 @@
   "measured_delta": {
     "kind": "CPU exposure counts only; no latency observation",
     "latency_pct": null,
+    "historical_control": {
+      "predeclared": "417ebf5fd88",
+      "source": "9b1cc2fa33a:graph/eval/graph-mag-predictions.csv:id_anchored_pct",
+      "regime": "after external plans and own folded fit, R1 keys",
+      "rows": 285, "problems": 147, "price_change_pp": 0,
+      "median_problem_abs_log": 0.0234111, "zero": 0.0223093,
+      "problem_gap_ci95": [-0.0018890, 0.0045611],
+      "verdict": "not a resolved win; no new measurements",
+      "evidence": "tools/codex_review_score4.py:legacy,bootstrap; notes/codex-review-4.md:R3"
+    },
     "baseline_support": {"source": "9b1cc2fa33a", "eligible": 893, "after_camp": 409, "also_in_own_fold_training": 61, "after_external_plans": 315, "after_external_and_fold": 285, "whole_problem_sensitivity": 137, "evidence": "tools/codex_review_support4.py:audit; notes/codex-review-4.md:R1"}
   },
   "evidence": ["9b1cc2fa33a:notes/codex-review-3.md:Verdict and replay guide", "notes/codex-review-4.md:R0"]

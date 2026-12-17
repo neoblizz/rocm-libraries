@@ -147,3 +147,55 @@ screen does not prove dispatch identity or admit timing; it tests an
 arithmetic condition, not a hardware trace. The reserved W/S shapes
 (`76fd1895a6e:tools/codex_mech.py:WHOLE,SKINNY`) use 272 iterations with
 one or two workers per tile, so do not distinguish the modes either.
+
+## R3 — same prices, different support
+
+[R] `tools/codex_review_score4.py --legacy` reproduces the two published
+points and four interval endpoints in `9b1cc2fa33a:graph/eval/graph-mag-bootstrap.json`
+to absolute error ≤1e−14. The independent `row_medians` uses integer
+multiplicities (not a set of sampled IDs). `controls` compares all 27
+draws on a three-cluster fixture against literal expansion, rejects seven
+invalid inputs and leaves constant rank undefined.
+
+[R] R0's independent sampler applied to **unchanged historical**
+`graph/eval/graph-mag-predictions.csv:id_anchored_pct` on the R1 masks.
+The two loss columns below are differences of medians against zero, with
+paired 95% intervals. Rank is Spearman on rows, average ties. The measured
+subset uses the *source* `noise_is_floor` and excludes `null_failed`
+(`tools/codex_review_score4.py:legacy`), not a fresh hardware validation.
+
+| Screen | Rows/problems | Rank | Row gap [95%] | Problem gap [95%] |
+|---|---:|---:|---:|---:|
+| Prior camping only | 409/183 | .400 | .000389 [−.001733,.006144] | .000421 [−.001873,.004319] |
+| All external plans | 315/147 | .344 | .001577 [−.001069,.004783] | .001397 [−.002023,.004773] |
+| External and own fold | 285/147 | .340 | .001351 [−.001223,.005874] | .001102 [−.001889,.004561] |
+| Above with measured floor | 162/66 | .468 | .003350 [−.002312,.015265] | .003652 [.000000,.024315] |
+| Whole-problem sensitivity | 137/112 | .351 | .000051 [−.004119,.011383] | .000111 [−.002802,.007185] |
+
+[D] No upper bound is below zero. The 285-row problem losses are .0234111
+vs .0223093. Filtering legacy results does not by itself demonstrate
+generalization. These are related diagnostics, **not** five independent
+attempts to pass a gate and not the new models' results.
+
+## R4 — publication and privacy baseline
+
+[V/R] `tools/codex_review_pub4.py --history --base --tips d6b2cfca2d1 9cd45c510fd ecc71ed4b6c`.
+`history` scans newly reachable blobs, commit messages and names; the
+project boundary is `9adc6cf7502`, parent of `8ea18e105e8`. No matches
+for the `orchestration/finalize-history.sh` policy pattern in 2,867
+inherited blobs or 1/11/13 session blobs, or message/path hits. Broader
+checks **do flag inherited content**: three historical blobs with a
+domain-like endpoint and five containing absolute home paths. The current
+base still has a bare endpoint in `AGENTS.md:47` and `CLAUDE.md:47` under
+this project. These flags are not proof of remote compute. Report to the
+orchestrator without reproducing values; changing shared history or
+other branches is not authorized. No session-delta hit. A clean result
+from the standard checker is narrower than an unrestricted privacy claim.
+
+[V] `data_pin` checks the 185 CSV path/blob pairs at `d41ad64c59a` and
+the SHA-256 from `tools/graph_mag_design.py:manifest_sha`. At the setup
+tip the manifest is available, the old design literal still needs the
+planned repin (`--strict` requires both). `9cd45c510fd:notes/codex-mech.md:CPU admission`
+labels R1 exposure. `tools/codex_mech_graph.py:admitted_work` now rejects
+the R2 ambiguous arithmetic branch. Check use of the wrapper at scoring,
+not only its presence. The prior program remains unchanged.
