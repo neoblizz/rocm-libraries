@@ -822,6 +822,14 @@
     ],
     "total": 83
   },
+  "occupancy_units": {
+    "at": "projects/hipblaslt/tensilelite/tensilelite/KernelWriterAssembly.py:getOccupancy",
+    "gfx1201": "32 WGPs (64 physical CUs divided by two); workgroups per WGP",
+    "gfx942": "304 CUs; workgroups per CU",
+    "gfx950": "256 CUs; workgroups per CU",
+    "stock": "Keep N_CU and CUOccupancy inputs unchanged.",
+    "traversal": "min(workers, scheduling_units * max(CUOccupancy, 1)); metadata, not measured residency"
+  },
   "parameters": {
     "no_direct_binding": [
       "A2APeerGroups",

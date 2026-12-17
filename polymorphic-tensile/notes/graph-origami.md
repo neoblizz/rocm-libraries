@@ -415,3 +415,14 @@ eligibility before fixing the rule; no model price or timing was a filter.
   across blocks, report block SD. Same two within-arm median absolute
   mirror nulls as STRUCT, take the larger. No time-based trimming or
   refitting. Flag host-exposure risk; no claim of clock pinning on WSL.
+
+### S2 unit lock before any extension freeze [V, P]
+
+`T/tensilelite/KernelWriterAssembly.py:getOccupancy` counts resident WGs per
+**WGP** on RDNA, per **CU** on CDNA. `graph/origami/mapping.json:occupancy_units`
+fixes the traversal window at min(workers, **32** × occupancy) on the local
+device, not 64 × occupancy (`notes/graph-mag.md:280`). This is a metadata
+ceiling, not measured concurrency. Keep physical stock hardware and stock
+occupancy unmodified. The native preview at `55644bc0ac3:O/src/origami/gemm_extensions.cpp:188`
+uses n_cu without this conversion. Do not freeze that preview; require the
+extension-side unit fix. No post-score choice of window size.

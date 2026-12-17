@@ -9,12 +9,13 @@ Done: Registered the protocol in notes/graph-origami.md §1. Built stock Origami
   Stock field inventory in graph/origami/mapping.json (§5), exhaustive across both graph layers; 31 tests passed. Reviewer R86 independently reproduced the stock freeze.
   Acknowledged R86/87/88 and S1/S1.4: amended support (§6); no selector, use post-clamp SU and corrected split-Y/stride native revision. Stock replays identically with separate build support.
   Acknowledged R90: F protocol in notes/graph-origami.md §7, exclusions, attempts and panel in graph/origami/fresh.json. No F launches, forecasts or times. CPU build 55644bc0ac3 ready.
-Next: Switch adapter, blind probe, freeze all arms incl. P3/zero and mapping before any launch. Separate STRUCT, then fixed-menu D3 and graph costs.
+  Acknowledged S2. mapping.json fixes RDNA traversal at 32 WGP x CUOccupancy (stock still 64 CUs); require native support before freeze.
+Next: Switch adapter and blind probe; freeze all arms incl. P3/zero, mapping and build before any launch. Separate STRUCT, then D3.
 Blockers: None.
-Last-updated: 2026-12-16T20:59:56-08:00
+Last-updated: 2026-12-16T21:00:38-08:00
 
 Summary:
 S1 E stock: 129 unsupported, 171 ties, 5 grid-matched movers.
 Four moving problems, gap CI [-.91850,+.02579]; 0 strictly flag-free.
-S1/S1.4 and R90: F fixed at 9/8 UIDs, 7 active and 2 controls.
-F planning gap .01721. No launch before a full prediction freeze.
+S1/S1.4 and R90: F fixed at 9 problems/8 UIDs; no launch yet.
+Ext S2: please use 32 WGP x CUOccupancy for gfx1201 traversal.

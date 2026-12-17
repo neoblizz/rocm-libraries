@@ -128,6 +128,12 @@ def build():
     records = fields()
     return dict(schema='graph-origami/mapping/1', revision=BASE, stock='compute_total_latency/estimation',
                 architectures=['gfx1201', 'gfx942', 'gfx950'],
+                occupancy_units=dict(
+                    at='projects/hipblaslt/tensilelite/tensilelite/KernelWriterAssembly.py:getOccupancy',
+                    stock='Keep N_CU and CUOccupancy inputs unchanged.',
+                    traversal='min(workers, scheduling_units * max(CUOccupancy, 1)); metadata, not measured residency',
+                    gfx1201='32 WGPs (64 physical CUs divided by two); workgroups per WGP',
+                    gfx942='304 CUs; workgroups per CU', gfx950='256 CUs; workgroups per CU'),
                 inputs={GRAPH: sha(graph), PARAMETERS: sha(parameters)},
                 source=['tools/graph_origami/panel.py:local_kernel,logic_kernel',
                         'tools/graph_origami/backend.py:bind,close,resolved_stagger,arguments,native',
