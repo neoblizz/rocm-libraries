@@ -1493,3 +1493,43 @@ the gate alpha, not equivalence at all alphas or across launches.
 
 [D] Next check graph-record references, cross-branch pins and D0 end
 to end. Keep archival and current-topology validations distinct.
+
+## R41 — which receipts travel with the branch?
+
+[R] `tools/codex_review_pub4.py --records --strict --history --tips 7b4a6a37990 ac875819498 8626c43d34d`
+checks changed `graph/edits/*.json`. `records` checks 11- and 40-digit
+hex commit tokens in **string values**, relative project file references
+(not symbol semantics), and structured path/digest pairs including
+path-keyed mappings. `origin_of` checks ancestry, not just a local
+object hit. `PEER_FILES` resolves MECH's cross-branch references; do not
+substitute the local checkout. More specific timing and identity checks
+are in the earlier mechanism sections.
+
+| tree | JSON | distinct tokens | file references | path/digests | new blobs scanned |
+|---|---:|---:|---:|---:|---:|
+| MAG | 7 | 11 | 35 | 28 | 130 |
+| MECH | 10 | 14 | 31 | 9 | 107 |
+| reviewer | 6 | 53 | 61 | 0 | 172 |
+
+[V] All resolve. That does **not** mean every commit is already merged.
+MAG has eight own pins, two on the shared branch, and one handoff
+(`c2208e89851`, R38). MECH has seven own pins, six MAG, one shared.
+`7b4a6a37990:graph/edits/graph-core-p3-frozen.json:6` preserves the old
+model and plan references. Both predate `d41ad64c59a`, but the two
+`data/feature_enable_p3_frozen_gfx{942,950}.csv` blobs are identical at
+`8f4c2e40182`, `d41ad64c59a` and the reviewed MAG tip. Replicate legacy
+data from the latter shared pin, not by rewriting the receipt. R31's
+schema insertion did not change those inputs.
+
+[R] Three MAG digests require archived code: `tools/graph_core.py` at
+`e5091c57a69` and `ed23745b09a`, `tools/graph_mag2_sk.py` at `3ad736bf4c1`.
+They exist in MAG ancestry; source checkout drift is not a price change.
+R4 inherited privacy exception still applies. No new session-delta hits.
+
+[D] M1/M2 use `graph/edits/graph-mag2-m{1,2}-frozen.json:cells` and
+separate `graph/eval/graph-mag2-m{1,2}-score.json:frozen,cells`. Ingest
+both through their digests: freezing a price is not observing a result.
+Keep the defaults abstaining where the primary paired interval reaches
+zero. Next check any D0 revision against R30/R32/R35 and require refusal
+of a modified legacy touched list, unknown edge ID or mismatched topology
+pin; no change expected for legitimate historical numeric prices.

@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_pub4.py [--base] [--history] [--strict] [--tips MAG MECH REVIEW]."""
+"""Usage: codex_review_pub4.py [--base] [--history] [--records] [--strict] [--tips MAG MECH REVIEW]."""
 
 import argparse
 import ast
 import base64
 from collections import Counter
+from functools import cache
 from hashlib import sha256
+import json
 import re
 import subprocess
 
 from codex_review_graphrows import ROOT, Snapshot
+from codex_review_library import unique
 from codex_review_mag_guard import MANIFEST
 from codex_review_queue import require
 from codex_review_support4 import BASE, archive
@@ -19,6 +22,21 @@ DATA = 'd41ad64c59a8bee7b943154f76d23727a62d035e'
 FORK = '9adc6cf75025dfc31a29d9a20cd549ba87c15ea9'
 TARGETS = ('graph-mag-2', 'codex-mech', 'codex-review-4')
 PREFIX = 'polymorphic-tensile/'
+PIN = r'\b(?:[0-9a-f]{11}|[0-9a-f]{40})\b'
+LINK = re.compile(rf'(?:(?P<pin>{PIN}):\s*)?(?P<path>\b(?:graph|tools|notes|data|bench|handoff)/'
+                  r'[\w./-]+\.(?:py|json|csv|md|txt|sh|cpp)\b)')
+PEER_FILES = {
+    'data/graph_mag2_m2_set_gfx1201.csv': 'ad8d825786c',
+    'data/graph_mag2_m2_probe_gfx1201.csv': 'ad8d825786c',
+    'data/graph_mag2_m2_cells_gfx1201.csv': '767e3ab34dc',
+    'data/graph_mag2_m2_raw_manifest.txt': '767e3ab34dc',
+    'data/graph_mag2_sk_idset_gfx942.csv': '3ad736bf4c1',
+    'data/graph_mag2_sk_cells_gfx942.csv': 'cadbe20211f',
+    'data/graph_mag2_sk_raw_manifest.txt': 'cadbe20211f',
+    'graph/eval/graph-mag2-split.csv': 'f2a9605eb73',
+    'graph/eval/graph-mag2-sk-e-predictions.csv': 'f2a9605eb73',
+    'graph/edits/graph-mag2-sk-split-chain-saturation.json': 'bf363edd51e',
+}
 
 
 def git(*args):
@@ -45,6 +63,10 @@ def data_pin(target, strict):
              if path.endswith('.csv')]
     digest = sha256(''.join(f'{path} {blob}\n' for path, blob in sorted(pairs)).encode()).hexdigest()
     require(len(pairs) == 185 and digest == MANIFEST, 'shared data pin changed')
+    for arch in ('gfx942', 'gfx950'):
+        path = f'data/feature_enable_p3_frozen_{arch}.csv'
+        require(blob_digest('8f4c2e40182', path) == blob_digest(DATA, path) == blob_digest(target.rev, path),
+                'legacy plan not reproducible from shared data')
     module = ast.parse(target.text('tools/graph_mag_design.py'))
     values = {node.targets[0].id: ast.literal_eval(node.value) for node in module.body
               if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name)
@@ -52,6 +74,76 @@ def data_pin(target, strict):
     ok = values == {'BASE_REF': DATA, 'MANIFEST_SHA': digest}
     print('shared data', DATA[:11], len(pairs), 'CSV blobs; design literal and manifest match', ok)
     require(ok or not strict, 'design still uses an unavailable source or incorrect digest')
+
+
+@cache
+def origin_of(pin):
+    commit = Snapshot(pin).rev
+    for branch in ('polymorphic-tensile', *(f'pt/{name}' for name in TARGETS), 'pt/handoff-col-band-cap'):
+        if ancestor(commit, 'origin/' + branch):
+            return branch
+    raise ValueError(('not on an expected origin ref', pin))
+
+
+def links(value):
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, list):
+        for item in value:
+            yield from links(item)
+    elif isinstance(value, dict):
+        if 'sha256' in value and 'path' in value:
+            yield value
+        for key, item in value.items():
+            if LINK.fullmatch(key) and isinstance(item, str) and re.fullmatch('[a-f0-9]{64}', item):
+                yield {'path': key, 'sha256': item}
+            yield from links(item)
+
+
+@cache
+def blob_digest(revision, path):
+    require(re.fullmatch(r'[\w./-]+', path) and '..' not in path, 'unsafe record path')
+    return sha256(git('show', revision + ':' + PREFIX + path)).hexdigest()
+
+
+def records(snapshot, name):
+    paths = git('diff', '--name-only', BASE, snapshot.rev, '--', PREFIX + 'graph/edits').decode().splitlines()
+    paths = [path.removeprefix(PREFIX) for path in paths if path.endswith('.json')]
+    pins, citations, bindings = set(), set(), set()
+    foreign = PEER_FILES if name == 'codex-mech' else {}
+    for path in paths:
+        document = json.loads(snapshot.text(path), object_pairs_hook=unique)
+        if name == 'codex-review-4':
+            fields = ('id', 'edit_ops', 'nodes', 'edges', 'regime', 'predicted_delta', 'measured_delta', 'evidence')
+            require(all(document.get(key) for key in fields), path)
+        for link in links(document):
+            if isinstance(link, str):
+                pins.update(re.findall(PIN, link))
+                for match in LINK.finditer(link):
+                    source = match['pin'] or foreign.get(match['path'], snapshot.rev)
+                    citations.add((source, match['path']))
+            else:
+                source = link.get('commit') or foreign.get(link['path'])
+                bindings.add((source, link['path'], link['sha256']))
+    require(paths and pins, 'no edit references')
+    owners = Counter(origin_of(pin) for pin in sorted(pins))
+    for revision, path in sorted(citations):
+        if revision != snapshot.rev:
+            origin_of(revision)
+        blob_digest(revision, path)
+    historical = []
+    for pin, path, digest in bindings:
+        require(re.fullmatch(r'[0-9a-f]{64}', digest), path)
+        if pin:
+            origin_of(pin)
+        if blob_digest(pin or snapshot.rev, path) != digest:
+            require(not pin, ('wrong explicit pin', pin, path))
+            revisions = git('log', '--format=%H', BASE + '..' + snapshot.rev, '--', PREFIX + path).decode().splitlines()
+            older = next((rev for rev in (*revisions, BASE) if blob_digest(rev, path) == digest), None)
+            require(older, ('no corresponding source version', path))
+            historical.append((path, older[:11]))
+    print('records', len(paths), 'pins by origin', dict(owners), 'citations', len(citations),
+          'path-digests', len(bindings), 'implicit archived inputs', sorted(historical))
 
 
 def patterns():
@@ -116,6 +208,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--base', action='store_true', help='also scan inherited project history')
     parser.add_argument('--history', action='store_true', help='scan session-divergent history')
+    parser.add_argument('--records', action='store_true', help='verify edit pins, explicit links and path-digest pairs')
     parser.add_argument('--strict', action='store_true', help='require merged-data repin')
     parser.add_argument('--tips', nargs=3, metavar=('MAG', 'MECH', 'REVIEW'))
     args = parser.parse_args()
@@ -127,6 +220,8 @@ def main():
         scope(target, name)
         if args.history:
             history(BASE, target.rev)
+        if args.records:
+            records(target, name)
         if name == TARGETS[0]:
             data_pin(target, args.strict)
 
