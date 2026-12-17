@@ -224,17 +224,24 @@ of abs log (`graph/graph-mag2-p3-constants.json`):
   - M1 0.0809 / 0.0907;
   - M2 0.0547 / 0.0163. The M2 uso1 rows are mostly near 0, and the model prices +5..+14%.
 - [D] GRID_FILL candidates were fitted on the 52 split ID rows (13 problems: phase-2 split + M2,
-  every arm), with the tier camping constants:
+  every arm), with the tier camping constants. The LOPO below is **conditional**: only the fill
+  and split constants are refitted per fold. The camping constants are the full-set tier fit,
+  which includes the uso1 rows of all 13 held split problems (codex-review-4 R27). It is not a
+  whole-pipeline LOPO.
 
-  | candidate | LOPO problems |
+  | candidate | conditional LOPO problems |
   |---|---:|
   | nofill | 0.1369 |
   | fill_cu | 0.1623 |
   | **fill_wgp** (chosen) | **0.0963** |
   | zero | 0.1580 |
 
-  fill_wgp has reduce_eff at its lower bound 0. On E it moves only the two kernel_substitution
-  rows, which always abstain when gated.
+  fill_wgp has reduce_eff at its lower bound 0.
+- [M] Correction (codex-review-4 R27): GRID_FILL and the split constants move **no** E price.
+  With fill_bw_frac set to 0, all 253 graph_core-priced E rows keep their prices. The only
+  term above 1e-6 on those rows is CHANNEL_CAMPING (166 rows, both arms). An earlier draft of
+  this line said GRID_FILL moved the two kernel_substitution rows; that was wrong. So p3 on E
+  is the tier camping term, the band gate and the M3 Stream-K freeze, nothing else.
 - [D] Every other p3 constant stays at its prior.
 - [D] Stream-K rows take the M3 primary freeze (section 5).
 
@@ -293,3 +300,119 @@ of abs log (`graph/graph-mag2-p3-constants.json`):
     predicted);
   - underpredicted on 768x128x16384 s2 (+36.8 vs +9.7).
 - [F] Correction: commit `767e3ab34dc` says 7/11 retained. The correct count is 8/11.
+- [M] Per problem (codex-review-4 R25): the reviewer's recomputation of C1 gives .18347 (primary)
+  vs .18631 (zero), with a paired gap CI of [-.952, +.140] that includes 0. C1 holds on rows,
+  as frozen, but it is not a general per-problem win.
+- [F] R25 fix (`b2da5746e1c`): `score` now reads the ledger through `m2_cells()` (pinned,
+  committed, regenerated from the raw manifest). The committed score reproduces byte for byte.
+  The reviewer's damaged-ledger check (`codex_review_fill_guard4.py b2da5746e1c`) now scores
+  0 of 16 damaged ledgers; it scored 15 of 16 before the fix.
+
+## 6. M4: the cap pins, a test only (A2)
+
+### 6.1 Edit, freeze, measurement
+
+- [D] The edit under test is the case-study recovery pattern on kernel 10555 (MT128x256x32, f16
+  TN, N = 512):
+  - **C** = `add_node(USO,mode=2)`: column-only mode. The host re-aims the stagger on M tiles,
+    and two K starts become 32 (word 0x02200001, pre-cap host).
+  - **F** = `add_node(USO,mode=2);set(StaggerU=2)`: the cap of pt/handoff-col-band-cap
+    (`c2208e89851`), two starts inside the WGM band (word 0x02020001, capped host).
+  - **A** = the shipped launch with StaggerU on (0x22200001, capped host).
+  - **N** = A on the pre-cap host, an A/A null across the two host libraries.
+- [D] Frozen predictions. These are the p3 prices already frozen on E (`8bf40fa2e9a`), copied
+  with their mechanism paths into `graph/edits/graph-mag2-m4-frozen.json`. The record was
+  frozen at 17:22:52 and committed in `c74d64f235c`, before any timing. The tool is
+  `tools/graph_mag2_cap.py`.
+
+  | cell | C/A | F/A | F/C (derived) |
+  |---|---:|---:|---:|
+  | 14336x512x4096 | -0.247 | 0 | +0.247 |
+  | 8192x512x8192 | -0.188 | 0 | +0.188 |
+  | 28672x512x8192 | -0.160 | 0 | +0.161 |
+
+  - C moves the mechanism state from S = 2, D_g = 2 to S = 32, D_g = 16. Only
+    CHANNEL_CAMPING moves (16 edges, `perf:StaggerU->K_START_SPREAD` through TIME).
+  - F keeps S = 2 and D_g = 2. Its only mechanism edge is `clamp:USO2->StaggerUMapping`, and no
+    term is priced.
+  - p3_gated abstains on every contrast (transition band).
+- [M] Measurement setup:
+  - Local gfx1201 workstation, ROCm 7.2.0, 17:23-17:26 (2026-12-16), under the GPU lock.
+  - `bench/gfx1201/uso_col_parity_ab.sh ab`, unchanged: 4 repeats x 8 slots
+    (OFF COL E1 E1 COL OFF nA nB), one process per slot.
+  - One hipblaslt-bench binary, one libhipblaslt and one set of code objects for every arm. Only
+    libtensilelite-host differs: capped `6f2eb805...` (.text 4,747,288 bytes) vs pre-cap
+    `5dbd7832...` (.text 4,746,616).
+  - The args probe (`data/graph_mag2_m4_args_gfx1201.csv`) shows the three words and one
+    kernel per cell. Every slot ran on one solution UID.
+  - All 12 rep-cells are complete.
+  - Files: `data/graph_mag2_m4_ab_gfx1201.csv` (timing), `data/graph_mag2_m4_cells_gfx1201.csv`
+    (reduction), `data/graph_mag2_m4_gate_gfx1201.csv` (bitwise gate),
+    `data/graph_mag2_m4_raw_manifest.txt`.
+  - The reduction tool needed one fix after the timing. It required a numeric UID, but the bench
+    prints an encoded one, so the reduction refused before writing anything. Only the format
+    check changed; the frozen rule ("one UID per cell") did not.
+
+### 6.2 Result (`graph/eval/graph-mag2-m4-score.json`, frozen reduction on mean_us)
+
+| cell | C/A | F/A | F/C | floor |
+|---|---:|---:|---:|---:|
+| 14336x512x4096 | -1.55 | +1.64 | +1.97 | 6.76 |
+| 8192x512x8192 | **+6.47** | **-4.94** | **-8.68** | 3.80 |
+| 28672x512x8192 | **+11.43** | +0.20 | **-11.31** | 9.67 |
+
+Bold values are beyond the floor. Positive means slower.
+
+- [M] The floors are large:
+  - The A/A null (nB/nA, identical launches) moves -8..+23% on single repeats.
+  - The OFF drift within a block (slot 5 vs slot 0) reaches 8.5%.
+  - At 4 repeats, process-to-process variation on this card dominates.
+- [M] **C1 (cap direction): FALSE.**
+  - p3 says F/C > 0.
+  - Measured F/C is -8.7% and -11.3%, beyond the floor, on 8192x512x8192 and 28672x512x8192:
+    wrong on both.
+  - Unresolved on 14336x512x4096.
+- [M] **C2 (magnitude): FALSE.**
+  - p3 ties zero (median abs log 0.0335 for both, over the six direct contrasts).
+  - F/A ties by construction.
+  - p3's C/A sign is wrong wherever C/A is resolved.
+- [M] **C3 (the real host reproduces the forced packet): TRUE, but weak.** Each API F/A lies
+  inside the forced-packet interval of `handoff/col-band-cap.md` once that interval is widened
+  by the floor. The widened intervals are 9-20 pp wide.
+- [M] **C4 (parity with StaggerU on, within noise): TRUE.**
+  - F/A <= +floor on all three cells.
+  - On 8192x512x8192, F is faster than A beyond the floor (-4.9%).
+- [M] **C5 (bitwise column clause): TRUE.**
+  - COL and E1 pass on every cell: one distinct column, first_diff -1, one output hash over 3
+    repeats, on the timed kernel.
+  - OFF fails the clause on every cell, as expected with StaggerU on: 2 distinct columns, first
+    difference at column 256 (the N-tile boundary).
+  - The capped and uncapped column outputs have different hashes. Only equal columns are
+    promised, not equal summation order.
+- [M] Post hoc sensitivity: min_us, chosen after the frozen result was seen; it is in the score
+  file under its own key. The picture is the same:
+  - C/A +5.9 / +9.4 and F/C -10.2 / -10.4 are resolved on the two larger cells.
+  - F/A is unresolved on all three cells: -1.49, -2.75, +0.01. The forced-packet medians are
+    -1.48, -1.30, +0.03.
+
+### 6.3 Reading
+
+- [M] The cap/reuse blind spot is confirmed on fresh, paired, real-API data. Spreading two K
+  starts to 32 inside a WGM band costs +6% to +11% on the two larger cap problems, and the cap
+  removes that cost. The graph prices the same spread as a 0.2% camping gain.
+- [H] Workgroups that share an A or B panel no longer read the same K chunk at the same time, so
+  reuse of the panel in L2/MALL falls. No graph term carries panel reuse across concurrently
+  resident workgroups as a function of K-start spread. SHARED_OPERAND_REUSE exists, but its
+  kappa is 0 in p3 (graph-core 8.1: no common nonnegative kappa fits the 10555 pins).
+- [D] Data for a structural reuse term now exist:
+  - C/A and F/C resolved on 8192x512x8192 and 28672x512x8192;
+  - unresolved on 14336x512x4096 (K = 4096, the smallest working set of the three).
+  - A2 still applies: these are E kernels, so a term fitted on them may not price E.
+- [D] Recovery pattern (`graph/edits/graph-mag2-m4-cap.json`):
+  - Remove the N-tile stagger driver for column-only determinism (`add_node(USO,mode=2)`), then
+    modify StaggerU (`set(StaggerU=2)`).
+  - It recovers parity with StaggerU on within noise on all three cap pins and keeps bitwise
+    column equality.
+  - The patch series is pt/handoff-col-band-cap (`handoff/col-band-cap.md`).
+  - Remaining caveat: these are stress pins on one kernel. The handoff's scope limits still
+    apply (no q512, FP8 or 10132 extrapolation).

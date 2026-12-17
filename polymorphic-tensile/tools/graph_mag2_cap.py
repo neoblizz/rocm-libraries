@@ -351,7 +351,7 @@ def fnum(s, what):
     return v
 
 
-def parse_ab(ab_path, ker_path, cells, kern):
+def parse_ab(ab_path, ker_path, cells, kern, col="mean_us"):
     ab = read_csv(ab_path, AB_COLS, "M4 timing csv")
     ker = read_csv(ker_path, KER_COLS, "M4 kernel csv")
     by_cell = {c["name"]: c for c in cells}
@@ -391,14 +391,14 @@ def parse_ab(ab_path, ker_path, cells, kern):
             if not present:
                 dropped[name].append(f"{rep}: absent")
                 continue
-            if len(present) != len(SLOTS) or any(t[x]["mean_us"] in ("", "-") for x in keys):
+            if len(present) != len(SLOTS) or any(t[x][col] in ("", "-") for x in keys):
                 dropped[name].append(f"{rep}: partial ({len(present)} slots)")
                 continue
-            us = [fnum(t[x]["mean_us"], f"{name} rep {rep} slot {x[2]} mean_us") for x in keys]
+            us = [fnum(t[x][col], f"{name} rep {rep} slot {x[2]} {col}") for x in keys]
             for x in keys:
                 if k[x]["kernel"] != kern[name]:
                     raise Refused(f"{name} rep {rep} slot {x[2]}: not the args-probe kernel")
-                if not k[x]["uid"].isdigit():
+                if not re.fullmatch(r"[A-Za-z0-9+/=_-]{6,}", k[x]["uid"]):   # bench prints an encoded UID
                     raise Refused(f"{name} rep {rep} slot {x[2]}: no solution UID")
                 uids.setdefault(name, k[x]["uid"])
                 if k[x]["uid"] != uids[name]:
@@ -573,12 +573,31 @@ def load_reduced():
 # ---------------------------------------------------------------------------
 # score
 # ---------------------------------------------------------------------------
+def min_us_sensitivity(rec):
+    """POST HOC (chosen after the frozen result was seen, not a claim): the same reduction on
+    min_us, which is less exposed to process-to-process clock drift than mean_us."""
+    cells = load_set()
+    reps, dropped, uids = parse_ab(AB, KER, cells, load_args(), col="min_us")
+    out = {}
+    for r in reduce_cells(reps, dropped, uids, cells):
+        if str(r["scored"]) != "1":
+            continue
+        fl = float(r["floor_pct"])
+        m = {"C/A": float(r["CA_pct"]), "F/A": float(r["FA_pct"]), "F/C": float(r["FC_pct"])}
+        p = {x: rec["predictions"][r["cell"]][x]["p3_anchored_pct"] for x in CONTRASTS}
+        out[r["cell"]] = {"floor_pct": fl, "measured_pct": m,
+                          "resolved": {x: abs(m[x]) > fl for x in CONTRASTS},
+                          "p3_sign_right": {x: ((m[x] > 0) == (p[x] > 0)) if abs(m[x]) > fl
+                                            and p[x] != 0 else None for x in CONTRASTS}}
+    return out
+
+
 def score(rec, rows, gate):
     pred = rec["predictions"]
     per, c1, mags = {}, {}, {"p3": [], "zero": []}
     for r in rows:
         name = r["cell"]
-        if r["scored"] != "1":
+        if str(r["scored"]) != "1":
             per[name] = {"scored": False, "why": f"{r['reps_complete']} complete repeats"}
             continue
         fl = float(r["floor_pct"])
@@ -630,7 +649,8 @@ def score(rec, rows, gate):
             "frozen": {"path": os.path.relpath(FROZEN, PT), "sha256": FROZEN_SHA},
             "cells": {"path": os.path.relpath(CELLS, PT), "sha256": sha256(CELLS)},
             "gate": {"path": os.path.relpath(GATE, PT), "sha256": sha256(GATE)},
-            "per_cell": per, "claims": claims}
+            "per_cell": per, "claims": claims,
+            "post_hoc_sensitivity_min_us": min_us_sensitivity(rec)}
 
 
 def edit_record(rec, sc):
@@ -725,6 +745,9 @@ def cmd_selftest(a):
         with open(kp, "w") as fh:
             fh.write(kbase)
         for what, lines in faults.items():
+            if lines == base:
+                bad.append(what + " (fault not injected)")
+                continue
             p = os.path.join(tmp, "ab.csv")
             with open(p, "w") as fh:
                 fh.writelines(lines)
@@ -739,9 +762,13 @@ def cmd_selftest(a):
         kl = kbase.splitlines(keepends=True)
         kfaults = {"other kernel": [kl[0], kl[1].replace("MT128x256x32", "MT128x128x32", 1)]
                    + kl[2:],
-                   "other uid": [kl[0], re.sub(r",(\d+),Cijk", r",1\1,Cijk", kl[1], 1)] + kl[2:],
+                   "other uid": [kl[0], re.sub(r",([A-Za-z0-9+/=_-]+),Cijk", r",X\1,Cijk", kl[1], 1)]
+                   + kl[2:],
                    "missing slot": kl[:-1]}
         for what, lines in kfaults.items():
+            if "".join(lines) == kbase:
+                bad.append(what + " (fault not injected)")
+                continue
             with open(kp, "w") as fh:
                 fh.writelines(lines)
             try:

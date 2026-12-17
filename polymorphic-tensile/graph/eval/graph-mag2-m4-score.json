@@ -1,0 +1,326 @@
+{
+ "schema": "polymorphic-tensile/graph-mag2-m4-score/1",
+ "frozen": {
+  "path": "graph/edits/graph-mag2-m4-frozen.json",
+  "sha256": "7341bed1ff15da6da2ba68820e9450bf82ef944dbd49ae50efe1ad2dbe678922"
+ },
+ "cells": {
+  "path": "data/graph_mag2_m4_cells_gfx1201.csv",
+  "sha256": "a97383aa8d1c4c8824f6bb53225df96464eeb391f93dfd82e5631f110d535a79"
+ },
+ "gate": {
+  "path": "data/graph_mag2_m4_gate_gfx1201.csv",
+  "sha256": "79c9e43d9db6188f24fe06ecc46abd8fad0ad0b0b25994fb605150fe85b4e353"
+ },
+ "per_cell": {
+  "cap14336x512x4096": {
+   "scored": true,
+   "floor_pct": 6.7623,
+   "measured_pct": {
+    "C/A": -1.5479,
+    "F/A": 1.6447,
+    "F/C": 1.9713
+   },
+   "p3_pct": {
+    "C/A": -0.246638,
+    "F/A": 0.0,
+    "F/C": 0.247248
+   },
+   "p3_gated": "abstains (scored as zero)",
+   "contrasts": {
+    "C/A": {
+     "measured": -1.5479,
+     "p3": -0.246638,
+     "resolved": false,
+     "p3_sign_right": null,
+     "abs_log_p3": 0.013131,
+     "abs_log_zero": 0.0156
+    },
+    "F/A": {
+     "measured": 1.6447,
+     "p3": 0.0,
+     "resolved": false,
+     "p3_sign_right": null,
+     "abs_log_p3": 0.016313,
+     "abs_log_zero": 0.016313
+    },
+    "F/C": {
+     "measured": 1.9713,
+     "p3": 0.247248,
+     "resolved": false,
+     "p3_sign_right": null,
+     "abs_log_p3": 0.017052,
+     "abs_log_zero": 0.019521
+    }
+   },
+   "C3_forced_packet": {
+    "forced_median": -1.48,
+    "forced_interval": [
+     -2.045,
+     -1.062
+    ],
+    "widened": [
+     -8.8073,
+     5.7003
+    ],
+    "reproduces": true
+   },
+   "C4_parity": true,
+   "C5_gate": {
+    "OFF": {
+     "passes": false,
+     "hashes": "eac7cf362d7c2383",
+     "distinct_max": 2
+    },
+    "COL": {
+     "passes": true,
+     "hashes": "cf9b66a3f95d5b83",
+     "distinct_max": 1
+    },
+    "E1": {
+     "passes": true,
+     "hashes": "3305a8bc06bfdb83",
+     "distinct_max": 1
+    }
+   }
+  },
+  "cap8192x512x8192": {
+   "scored": true,
+   "floor_pct": 3.8043,
+   "measured_pct": {
+    "C/A": 6.4748,
+    "F/A": -4.942,
+    "F/C": -8.6766
+   },
+   "p3_pct": {
+    "C/A": -0.187925,
+    "F/A": 0.0,
+    "F/C": 0.188279
+   },
+   "p3_gated": "abstains (scored as zero)",
+   "contrasts": {
+    "C/A": {
+     "measured": 6.4748,
+     "p3": -0.187925,
+     "resolved": true,
+     "p3_sign_right": false,
+     "abs_log_p3": 0.064619,
+     "abs_log_zero": 0.062738
+    },
+    "F/A": {
+     "measured": -4.942,
+     "p3": 0.0,
+     "resolved": true,
+     "p3_sign_right": null,
+     "abs_log_p3": 0.050683,
+     "abs_log_zero": 0.050683
+    },
+    "F/C": {
+     "measured": -8.6766,
+     "p3": 0.188279,
+     "resolved": true,
+     "p3_sign_right": false,
+     "abs_log_p3": 0.092644,
+     "abs_log_zero": 0.090763
+    }
+   },
+   "C3_forced_packet": {
+    "forced_median": -1.297,
+    "forced_interval": [
+     -1.676,
+     -1.123
+    ],
+    "widened": [
+     -5.4803,
+     2.6813
+    ],
+    "reproduces": true
+   },
+   "C4_parity": true,
+   "C5_gate": {
+    "OFF": {
+     "passes": false,
+     "hashes": "a08801320abead83",
+     "distinct_max": 2
+    },
+    "COL": {
+     "passes": true,
+     "hashes": "de7696e53a9f6f83",
+     "distinct_max": 1
+    },
+    "E1": {
+     "passes": true,
+     "hashes": "dc3aade209ab6383",
+     "distinct_max": 1
+    }
+   }
+  },
+  "cap28672x512x8192": {
+   "scored": true,
+   "floor_pct": 9.6655,
+   "measured_pct": {
+    "C/A": 11.4307,
+    "F/A": 0.1996,
+    "F/C": -11.3108
+   },
+   "p3_pct": {
+    "C/A": -0.160433,
+    "F/A": 0.0,
+    "F/C": 0.160691
+   },
+   "p3_gated": "abstains (scored as zero)",
+   "contrasts": {
+    "C/A": {
+     "measured": 11.4307,
+     "p3": -0.160433,
+     "resolved": true,
+     "p3_sign_right": false,
+     "abs_log_p3": 0.109838,
+     "abs_log_zero": 0.108233
+    },
+    "F/A": {
+     "measured": 0.1996,
+     "p3": 0.0,
+     "resolved": false,
+     "p3_sign_right": null,
+     "abs_log_p3": 0.001994,
+     "abs_log_zero": 0.001994
+    },
+    "F/C": {
+     "measured": -11.3108,
+     "p3": 0.160691,
+     "resolved": true,
+     "p3_sign_right": false,
+     "abs_log_p3": 0.121638,
+     "abs_log_zero": 0.120032
+    }
+   },
+   "C3_forced_packet": {
+    "forced_median": 0.034,
+    "forced_interval": [
+     -0.695,
+     0.435
+    ],
+    "widened": [
+     -10.3605,
+     10.1005
+    ],
+    "reproduces": true
+   },
+   "C4_parity": true,
+   "C5_gate": {
+    "OFF": {
+     "passes": false,
+     "hashes": "906c730aba7bb983",
+     "distinct_max": 2
+    },
+    "COL": {
+     "passes": true,
+     "hashes": "0c3b2bf813c78b83",
+     "distinct_max": 1
+    },
+    "E1": {
+     "passes": true,
+     "hashes": "55caa56179186383",
+     "distinct_max": 1
+    }
+   }
+  }
+ },
+ "claims": {
+  "C1_cap_direction": {
+   "per_cell": {
+    "cap14336x512x4096": "unresolved",
+    "cap8192x512x8192": "wrong",
+    "cap28672x512x8192": "wrong"
+   },
+   "holds": false
+  },
+  "C2_magnitude": {
+   "median_abs_log_p3": 0.033498,
+   "median_abs_log_zero": 0.033498,
+   "n_contrasts": 6,
+   "holds": false
+  },
+  "C3_path_transfer": {
+   "per_cell": {
+    "cap14336x512x4096": true,
+    "cap8192x512x8192": true,
+    "cap28672x512x8192": true
+   },
+   "holds": true
+  },
+  "C4_parity": {
+   "per_cell": {
+    "cap14336x512x4096": true,
+    "cap8192x512x8192": true,
+    "cap28672x512x8192": true
+   },
+   "holds": true
+  },
+  "C5_bitwise": {
+   "per_cell": {
+    "cap14336x512x4096": true,
+    "cap8192x512x8192": true,
+    "cap28672x512x8192": true
+   },
+   "holds": true
+  }
+ },
+ "post_hoc_sensitivity_min_us": {
+  "cap14336x512x4096": {
+   "floor_pct": 5.7267,
+   "measured_pct": {
+    "C/A": -3.6917,
+    "F/A": -1.4888,
+    "F/C": 1.2288
+   },
+   "resolved": {
+    "C/A": false,
+    "F/A": false,
+    "F/C": false
+   },
+   "p3_sign_right": {
+    "C/A": null,
+    "F/A": null,
+    "F/C": null
+   }
+  },
+  "cap8192x512x8192": {
+   "floor_pct": 5.2111,
+   "measured_pct": {
+    "C/A": 5.8681,
+    "F/A": -2.7474,
+    "F/C": -10.1987
+   },
+   "resolved": {
+    "C/A": true,
+    "F/A": false,
+    "F/C": true
+   },
+   "p3_sign_right": {
+    "C/A": false,
+    "F/A": null,
+    "F/C": false
+   }
+  },
+  "cap28672x512x8192": {
+   "floor_pct": 3.906,
+   "measured_pct": {
+    "C/A": 9.384,
+    "F/A": 0.0121,
+    "F/C": -10.4052
+   },
+   "resolved": {
+    "C/A": true,
+    "F/A": false,
+    "F/C": true
+   },
+   "p3_sign_right": {
+    "C/A": false,
+    "F/A": null,
+    "F/C": false
+   }
+  }
+ }
+}
