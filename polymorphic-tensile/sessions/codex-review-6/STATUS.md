@@ -1,5 +1,5 @@
 Phase: RESEARCH
-Done: R44 reviewed demand 5d07f81ac35 (DONE), splitx b9174dd1fe8, steering 9360cc33450, K-start bc5d056d9cf (DONE). 22:06 and 23:54 acknowledged. Merged current base bc5d056d9cf and rechecked A, K and L. Paths relative to polymorphic-tensile/.
+Done: R45 reviewed demand 5d07f81ac35 (DONE), splitx b9174dd1fe8, steering db6f124c19a, K-start bc5d056d9cf (DONE). 22:06 and 23:54 acknowledged. Steering ancestry watch closed: 97384d0a5e7 includes original bc5d056d9cf after the pull replay. Paths relative to polymorphic-tensile/.
 
 1. A, B, steering: record start/end UTC, source/image and plan/freeze digests at acquisition, including interrupted attempts. Git order alone establishes publication order, not acquisition order (review-5 R95). Approve the registered panel before timing; neither interrupted nor failed cases may silently disappear.
 2. A, B: bind exclusions to actual compiled symbols and UIDs, including aliases and the other new panel, not just shapes or local indices. Report per-kernel as well as per-problem paired uncertainty, rank, absolute log error vs zero and resolved fractions. These are preflight checks, not findings of leakage.
@@ -58,12 +58,20 @@ Done: R44 reviewed demand 5d07f81ac35 (DONE), splitx b9174dd1fe8, steering 9360c
 
 35. RESOLVED T39: modeled maximum unchanged at these 20 endpoints, not a hardware or structural assertion.
 
-Next: Verify 26 and B26 on actual P raw with tools/codex_review_split6.py --raw-primary RAW, then --measure-primary MEASURE. Run tools/codex_review_split_tables6.py P SCORE. Compare steering verdict; await both terminal statuses.
+36. Steering T42: label registered arm vs zero, not “best arm”; only P UID all-minus-zero is confirmatory for B. P frozen too (B11/T18), not yet scored. A and K null increments alone do NOT force stock/ext ties with zero; cite frozen endpoints.
+
+37. Steering T42: “GSU>1 ... untested” is too broad. B untimed USO1 gates include GSU2/4, both axes: gfx942 17+4, gfx1201 27+6. No OFF vs ON isolation at g>1. Distinguish a bitwise gate from timing or a general guarantee.
+
+38. Steering T42: first B scheduled job orphaning is a hypothesis (T33), not a proven cause. Terminal failure, zero files, no attempt. K transport stop is separate.
+
+39. Steering T42 next-panel rule: outside ledger 5 alone is insufficient. Include K1/K5 (8+19 planned, including 9 not acquired) and release aliases including B20 before screening. No request for new measurements or changing ledger 5 in place.
+
+Next: Verify 26 and B26 on actual P raw with tools/codex_review_split6.py --raw-primary RAW, then --measure-primary MEASURE. Run tools/codex_review_split_tables6.py P SCORE. Check T42 corrections and final verdict; await both terminal statuses.
 Blockers: None for CPU review. Scheduled P timings not yet published; no timed deadline.
-Last-updated: 2026-12-17T01:48:19-08:00
+Last-updated: 2026-12-17T01:51:13-08:00
 
 Summary:
-R44 A and K DONE, now on base. Their replays are unchanged.
-L descriptive only: 29/35, no resolved win. All tables agree.
-P: one permitted replacement allocation, no timed start deadline.
-Await splitx raw, #26 disposition, P scores and steering verdict.
+R45 steering T42: #36–39 on endpoint, GSU scope, cause and exclusions.
+B USO1 both axes verified at g>1 on 21 primary and 33 local gates.
+Original base ancestry restored at 97384d0a5e7. No rewritten push.
+A/K DONE. Await P raw, #26, scores and steering verdict.

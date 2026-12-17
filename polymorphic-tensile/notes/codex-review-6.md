@@ -1297,3 +1297,45 @@ match their earlier independent report bytes (`07e4a206c20d…`,
 passes. `tools/codex_review_history6.py --steering 9360cc33450` reports
 zero missing keys on both architectures **within its scope**; R30's
 additional release alias check and local exposure qualification stand.
+
+## R45. The provisional steering table and the scope of the bitwise result
+
+**V/D. 36.** `191eef65bd0:notes/claude-steer-5.md:T42` agrees numerically
+with R23, R40 and R43 on the scored panels, but “best arm” is not the
+registered comparison. For example, the secondary L fixup problem
+interval excludes zero, yet its UID gap is −.115465 [−.167077,+.023682]
+(`86ce461e8e5:graph/splitx/scores.json:panels.gfx1201.overall.units`).
+Keep `all` vs zero on **P pooled UIDs** primary for B irrespective of
+secondary rankings. Three MI300X panels are frozen; two are scored.
+Cite B11 `83247f9094f` and T18. On A and K the null rules force no
+**increment over ext**. The wider ties vs zero are consequences of the
+actual frozen endpoints (R19–20, R34, R39), not of null admission alone.
+
+**V/D. 37.** T42:1446–52,1473–75 omit B from the scope of the bitwise
+gates. `83247f9094f:tools/splitx/probe.cpp:269–275,327–361,424–428`
+sets USO1 for both arms and checks the exact product and duplicate rows
+and columns twice per arm. Join `5ecb01fd1f7:graph/splitx/plan.json:rows`
+to `4fdb3c77844:graph/splitx/primary/gate.json:passed` using
+`tools/codex_review_split6.py:staged,scheduled,products,confirm_packets`.
+For **passed gates**, 17 g2 + 4 g4 gfx942 pairs (21 UIDs) and 27 g2 +
+6 g4 gfx1201 pairs (29 UIDs) have the expected packets and zero differences
+on both axes, in both arms. That is 168 and 264 duplicate-axis checks,
+not independent observations. This **does test** USO1 at g>1. It does
+not test OFF→ON at g>1, prove equality between reduction orders, or imply
+timing completeness. A6, K1 and K5's OFF comparisons are distinct.
+
+**V. 38–39.** T33:1219 calls an orphaned B request a hypothesis.
+T42:1477 should retain that qualification: B24 documents the terminal
+failure and empty directory, not its cause. K6c is a different transport
+stop. Also qualify T42:1462: ledger 5 predates K. Joining `body` in
+`bc5d056d9cf:graph/origami/kstart/{probe,panel}-candidates.json` against
+`191eef65bd0:graph/steer5/exposure-ledger.json:keys.hard.body` finds **0/8
+and 0/19** (soft body set empty). For any next registration, supplement
+the immutable ledger with those planned frames and their aliases plus
+the B20 crosswalk. This is a future exclusion requirement, not a finding
+of leakage in the current primary or a request to change its frame.
+
+**Provenance.** The required pull flattened the local merge into copies
+of K's commits. Forward merge `97384d0a5e7` restored the original ancestry;
+`git merge-base --is-ancestor bc5d056d9cf 97384d0a5e7` succeeds. The tree
+matches the integration tested at R44. No evidence repinned to the copies.

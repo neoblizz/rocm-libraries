@@ -55,6 +55,13 @@
   "split_panel_audit": {
     "regime": "B8 L, same BF16 main UID, USO1 both arms, split after clamp, primary not yet authorized for timing",
     "path": "SummationSplit -> grid fill and partial traffic -> Origami time -> support and receipt gate",
+    "bitwise_gate": {
+      "path": "USO1 held fixed -> GSU1 vs GSU2 or GSU4 -> duplicate-axis bitwise checks in each arm",
+      "gfx942_passed_pairs": {"GSU2": 17, "GSU4": 4, "uids": 21},
+      "gfx1201_passed_pairs": {"GSU2": 27, "GSU4": 6, "uids": 29},
+      "scope": "Both axes clean on the passed gates only. Not OFF vs ON at g>1, cross-arm equality or timing eligibility after acquisition failures.",
+      "evidence": ["5ecb01fd1f7:graph/splitx/plan.json", "4fdb3c77844:graph/splitx/primary/gate.json:passed", "83247f9094f:tools/splitx/probe.cpp:Arm::gate", "tools/codex_review_split6.py:scheduled,products,confirm_packets"]
+    },
     "digest_forecasts": "f9a59fe88c807df80a6e3387123cdc6861486458fb08470e4780ab0370315386",
     "predicted_all_per_problem_median_pct": {"gfx942_available_17": 20.954435134890602, "gfx1201_33": 9.485677768969358},
     "gfx942": {"planned": 25, "admitted": 17, "refused": 4, "pending": 4, "uids": 17, "bodies": 17},
