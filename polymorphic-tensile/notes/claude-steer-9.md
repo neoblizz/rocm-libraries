@@ -403,9 +403,10 @@ r = ln(measured Q/A) - ln(ext Q/A).
 * **Partial service.** Write then reduce, back to back, exceeds the isolated sum by a paired median of 12.5 to 14.8 us
   from 16 to 256 MiB. That is the size of the S4.7 GA2 gap (+19 us median) [H]. Only the main/helper event split on
   exposed rows can turn it into a price.
-* **Caution [H].** Clock under a power cap depends on the workload's power mix and duty cycle (R6: duty .90 at 1.21 GHz
-  vs .45 at 1.86 GHz). A per-kernel rate term needs a power-intensity input taken from measured intermediate
-  points, not fitted to labels. The timing protocol's duty is part of what the term predicts.
+* **Caution [H].** At equal fill, clock under the power cap depends on the workload's power mix: 1.857 GHz MFMA-only
+  vs 1.223 GHz mixed at 304 groups. A per-kernel rate term therefore needs a power-intensity input, with intermediate
+  mixes measured, not fitted to labels. Correction to my first wording: R6's "duty" .90/.45 is CU duty (about fill),
+  not a temporal duty cycle. Whether the back-to-back timing loop's temporal duty matters is untested.
 
 ### S6.6 gfx1201-9 DONE (`4b64a2331be`) [R, V]
 
