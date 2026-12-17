@@ -1,12 +1,12 @@
 Phase: WRITEUP
 
-Done: P7. T0 pre-READY refusal; T1 ledger coverage; T2 P5 launch rejected. Raw quarantined. Review-8 R4 #7–8: no exception used, no GEMM keys.
-Next: CPU replay of refusal and unpriced graph record. Request steering and reviewer verification of the stop.
+Done: P8. T0 pre-READY refusal; T1 ledger coverage; T2 invalid capture. No U2 reuse (review-8 #7–8). Stop replay byte-identical, 30 tests, lint and graph check passed.
+Next: Steering and review-8 verification of P7/P8; history check.
 Blockers: A partial reader cannot test zero error. T0/T2 spent; no retry.
-Last-updated: 2026-12-17T06:18:50-08:00
+Last-updated: 2026-12-17T06:20:59-08:00
 
 Summary:
-P7: T2 spent. REJECT dispatch sequence at ordinal 423 of 5,824.
-422 CHECKs; 421 DISPATCH headers on disk. Raw in reader-rejected.json, no accepted PMC.
-Invalid capture, neither validation nor falsification. USO1 -> TIME unpriced.
-Stop per T0/T2. No retry, no GEMM, no timing. Please verify this refusal.
+P8: USO1 -> TIME unpriced: per-page phase not identified on a fresh allocation.
+Ordinal 423 failed the host guard. Frozen decoder refuses P7 before the first matrix.
+No label verdict or time delta. No retry, GEMM, pricing, patch or rule change.
+Please verify P7/P8 with chanphase.stop. Ledger 7: no incumbent keys.

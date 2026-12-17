@@ -1,0 +1,87 @@
+{
+  "consequence": "Do not install PAGE_PHASE or infer a zero time delta.",
+  "constants": null,
+  "edges": [
+    "clamp:USO1->StaggerU",
+    "perf:StaggerU->K_START_SPREAD",
+    "perf:StaggerU->POW2_K_ALIAS",
+    "PAGE_PHASE + low offset -> POW2_K_ALIAS -> L2_SERVICE -> TIME"
+  ],
+  "edit_ops": [
+    "add_node(PAGE_PHASE, allocation and XCD scoped)",
+    "rewire(virtual high bits -> PAGE_PHASE, POW2_K_ALIAS input only)"
+  ],
+  "eligible_for_pricing": false,
+  "evidence": {
+    "path": "graph/origami/chanphase/reader-stop.json",
+    "sha256": "60089c3faea31af6913807bdb386f8f6cf389edce1655139f017d86e31bda33e",
+    "sources": {
+      "graph/edits/codex-chanphase-reader-abi.json": {
+        "commit": "2ed0010eb4bd8fdcdabece915233b145b0685306",
+        "sha256": "9c880a6d54dce7aebd8352092cb1bf5b3208691bac90610d76991254f1c86fcf"
+      },
+      "graph/origami/chanphase/ledger7.json": {
+        "commit": "59c96fff07b26c5d354f67c1a9ab82b617765bb8",
+        "sha256": "411490f0a9c87fcfebbe3455e96eb04f2e95f4c9fc1a97753ae785aaca1e8d2c"
+      },
+      "graph/origami/chanphase/reader-abi-permit.json": {
+        "commit": "59c96fff07b26c5d354f67c1a9ab82b617765bb8",
+        "sha256": "79f1c6b42e6674a79e88c66ba9e37750ed2929d77023e27cde573a3fc92f1241"
+      },
+      "graph/origami/chanphase/reader-abi.json": {
+        "commit": "2ed0010eb4bd8fdcdabece915233b145b0685306",
+        "sha256": "73f4bba953ae322b70d40b9f43602a3fb7b4060de6f99c867dbebedfcc0c1e45"
+      },
+      "graph/origami/chanphase/reader-prelaunch.json": {
+        "commit": "2ed0010eb4bd8fdcdabece915233b145b0685306",
+        "sha256": "1054176a08937678705148958c9e76f4fff1686aa3a582d00bcef49058b46b9d"
+      },
+      "graph/origami/chanphase/reader-rejected.json": {
+        "commit": "8edbb1d3770fdacc3414ec92951aa2459bfc2251",
+        "sha256": "e9c89b8446ce92efe130308cf1dc23820baf91e5d6e71e7893fcbb9b82fa01c6"
+      },
+      "graph/origami/chanphase/reader.json": {
+        "commit": "6dc7bf9ac42c00d5f6d32d1e7c1673358a4b66c0",
+        "sha256": "d5201b8df0f58d9a0f368596c057647e40fa63832db0b8c66fcb0385c958bfd5"
+      },
+      "tools/chanphase/phase.py": {
+        "commit": "6dc7bf9ac42c00d5f6d32d1e7c1673358a4b66c0",
+        "sha256": "00d835cbaae42176be7ec1b43cdedbc71d454ca4ed94d04a922c61784d236929"
+      },
+      "tools/chanphase/quarantine.py": {
+        "commit": "8edbb1d3770fdacc3414ec92951aa2459bfc2251",
+        "sha256": "02508adf6a93eaea55c24640b944366136264de885a758bccfb80a2a5ef158af"
+      }
+    }
+  },
+  "limitation": "invalid capture; neither a positive nor a negative test of the law",
+  "measured_delta": {
+    "labels": null,
+    "minimum_labels": null,
+    "minimum_share": null,
+    "time": null
+  },
+  "nodes": [
+    "USO",
+    "StaggerU",
+    "K_START_SPREAD",
+    "PAGE_PHASE",
+    "POW2_K_ALIAS",
+    "L2_SERVICE",
+    "TIME"
+  ],
+  "permits_next_design": false,
+  "predicted_delta": {
+    "path": "anchor XOR bits[2:20] -> per-XCD TCC -> natural vs padded max load -> after L2 service only -> Origami(USO1) - Origami(OFF), same incumbent",
+    "time": null,
+    "wrong_anchor_rechecks": 0,
+    "wrong_challenge_labels": 0
+  },
+  "regime": {
+    "address": "live aligned device operands; no phase reuse after free",
+    "arch": "gfx942",
+    "experiment": "kernel-independent reader; no GEMM or time labels"
+  },
+  "schema": "codex-chanphase/reader-result/1",
+  "status": "USO1 -> TIME unpriced: per-page phase not identified on a fresh allocation"
+}
