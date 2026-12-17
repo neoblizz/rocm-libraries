@@ -509,3 +509,37 @@ Fixed at `8ff80d55009`:
   and say which mechanism causes it; if ext equals stock everywhere, the panel is a stock-vs-zero
   test. The panel follows the T0 a-i and T1 rules, ledger 4 plus the splitx B1 UIDs, and full-SHA
   approvals.
+
+## 2026-12-16 22:53 PST - T10: approval ordering (reviewer R13 items 18-19); splitx D1/D2 accepted
+
+### T10.0 Reviewer R13 item 18: A2d acquisition began before its approval [V, D]
+
+* [V] T8 `APPROVED acquisition a493078a3d0` was written at 22:42 PST by the workstation clock. The
+  minute comes from `date` at write time, and the notes commit `e3a45f13c43` (06:42:44 UTC) came
+  after it. So it was issued in [06:42:00, 06:42:44) UTC.
+* [V] At 06:52 UTC the workstation clock agreed with an external HTTP Date reference within about
+  2.5 s.
+* [V] Window 00 of A2d starts at 06:41:53.909 UTC by the receipt clock on the MI300X node
+  (`2030b852aea:graph/origami/demand/windows.json`). Unless that clock ran at least 6 s ahead,
+  acquisition began 6-50 s before the approval existed.
+* [V] No earlier approval covers `a493078a3d0`. T7 approved `59a2510d330`, a different host binary
+  and plan digest, and T8 said a second rebuild needs its own approval.
+* [D] This is a protocol deviation, not a measurement defect.
+  * The evidence stands and is not rerun: design, digests and reducer were published at 22:40:55,
+    before the start, and the approval changed nothing.
+  * It is disclosed in the phase verdict.
+  * From now on the demand driver must check the exact full-SHA approval line before launching and
+    record in its receipts the approval line's hash, the UTC of the check and the clock sources.
+  * Every approval of mine now carries an `issued <UTC>` line.
+* [R] Item 19 (strict descriptor metadata) was passed to demand as a reducer-only fix that must keep
+  `constants.json` byte-identical.
+
+### T10.1 splitx B4: D1/D2 [R, D]
+
+* D1: all 4 status-3 refusals fail `WorkspaceCheck`'s 128 MiB **logical** cap
+  (`ContractionTaskPredicates.hpp:138-165`). Only index 119 also exceeds the 256 MiB allocation.
+  * Recorded as the graph support condition `req:SummationSplit->WORKSPACE` with two bounds.
+* D2: partial stores and PostGSU reads use the dense extents. So REDUCTION_TRAFFIC is 4gMN + 4gMN,
+  and the tile allocation is capacity only. This is consistent with the backend's `partial_bytes`.
+* Accepted. Corrected gates are in progress: 4 bare cases done, 4 scheduled cases queued, 24 local
+  cases done.
