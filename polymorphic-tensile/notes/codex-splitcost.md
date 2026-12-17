@@ -283,3 +283,41 @@ No change in g, data collection, test cases, four registered arms,
 primary or licensing of the graph weight. No tests priced before the
 constants approval, no enabled term on the exposed P/L controls before
 freeze. R3 #6: also give unconstrained design leverage.
+
+## C5. C2 probe gates and T1 supplement S1 [no timing]
+
+**Steering request:** `APPROVED supplement <this full commit>` and
+`issued <UTC>` for the 12 new **untimed** gates. Keep the original
+24; no timing or fit on any case yet. S1 is additive, not a replacement
+or a second look at outcomes. Freeze the union before acquisition,
+request gfx1201 first. Reproduce with `PYTHONPATH=tools python3 -B -m
+splitcost.supplement` (`tools/splitcost/supplement.py:supplement,amendment`).
+SHA-256 `0e1343c5e7be3e61fd487e9f4416cb24752939a2f3c12a6ed3cdc367b774aff8`
+for `graph/splitcost/supplement.json`; `graph/edits/codex-splitcost-s1.json`.
+Same full-tile and K-pair rules. Small = prepend to C2's alternating g
+sequence. Large = integer cap in tiles, factor to minimize |M−N|.
+
+| probe | small grid, g | large grid, g | large MN dimensions | large 4gMN bytes |
+|---|---|---|---|---:|
+| gfx942 211 | 2×2, 4 | 39×21, 2 | 4992×3360 | 134184960 |
+| gfx942 35 | 2×2, 2 | 16×64, 2 | 4096×4096 | 134217728 |
+| gfx1201 4156 | 2×2, 4 | — | — | — |
+| gfx1201 4115 | **3×2**, 2 | — | — | — |
+
+4115's 2×2 K512 shape `gfx1201|64|256|512|1` is a ledger 6 hit;
+2×3 also collides. Use the smallest admissible full grid, not those
+keys. Ledger 6 and U2 alias check clean on 130 + 98 distinct union
+tuples. Apply C2/C4 including the null rule and all sensitivity checks
+to the **complete** C2+S1 probe pairs. Record every refusal.
+
+**Measured correctness only.** Gate permits `16df4231cf0`, driver
+`ca23f0d1bdb`. `graph/splitcost/probe-gate-raw.json` and
+`probe-gate.json:passed` (`tools/splitcost/audit.py:audit`) show 12/12
+bare and 12/12 local passes, both axes, exact products, poison, both
+partial images and identity. HIP runtime/driver 70226015 on both, device
+reports 2100000 and 2520000 kHz respectively (not assumed effective
+clocks). Each local receipt has B's exact two-signal warning. Remote
+pre/post clocks all positive, model stable. C2 test gates in progress.
+R4 #8: exposed P units are ps not ns; neither enters the fit. R4 #9:
+require the stricter approval and clock checks on replay and future
+ingress. Preserve the already-issued C2 driver and all its receipts.
