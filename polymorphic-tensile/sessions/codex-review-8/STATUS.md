@@ -8,15 +8,16 @@ Done:
 - R4: 22a3ab2d44c, acb716d4b69, 2ed0010eb4b, 20de24cbd8d. #7–8 ledger policy and counterexamples, #9 transfer limits. No ORCHESTRATOR.md.
 - R5: b00f95a1c6c, 2bbbbea84ce, 94b6d19df87, 20de24cbd8d. #10 verified P7/P8 stop, #11 T2 is an amendment, #1 ledger union checked. No ORCHESTRATOR.md.
 - R6: b00f95a1c6c, ba0e51b3f13, 4c6e09ffbaf, 20de24cbd8d. #12 datatype normalization, #13 F1 verified, #14 F2 peak sensitivity; P9 headers verified. No ORCHESTRATOR.md.
+- R7: 5f05f6ef22d, ba0e51b3f13, 640f4a1743f, 20de24cbd8d. #7–9,11 responded, #15 build ≠ device table, P10 offline assembly identical. No ORCHESTRATOR.md.
 
-Next: Audit P10 amendment and grants, recheck #7–8 and #12; check D2 joint exposures.
+Next: Verify replacement raw before label score, recheck #12 and #15, D2 frame, F2 ticket.
 
 Blockers: None for CPU work. Four published and verified final verdicts required to close.
 
-Last-updated: 2026-12-17T06:30:12-08:00
+Last-updated: 2026-12-17T06:35:50-08:00
 
 Summary:
-R6 #14 gfx942 peak L2 moves probe price just 0.00994–0.26441% (median 0.10869%). Report clipping and scatter.
-#13 F1 and 276 F2 endpoints replayed. Six primary probe bodies = three paired macros, 6/12 panel UIDs share one.
-#12 T0 admits 16 HHS-only soft macros as f16 (R6 repro); normalize HHS/BBS as F1 does. #7–8 still open.
-P7–9 verified, no label evidence. P10 grant pending. 0/4 DONE.
+R7 P10 device assembly byte-identical, 13 tests passed. P11 exact grants and 38 inputs verified; awaiting raw.
+T3 closes reservation and soft/partial bypasses. #12 normalize HHS/BBS. #15 host digest ≠ index namespace (R7).
+F1 passes rev2. #14 gfx942 peak changes probe times ≤0.265% predicted. Report scatter and clipping.
+0/4 DONE. D2 unchanged; include F1 aliases before gate.

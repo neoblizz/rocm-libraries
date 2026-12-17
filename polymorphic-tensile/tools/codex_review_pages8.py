@@ -16,6 +16,7 @@ from codex_review_exposure8 import BASE, blob, encode, git, parse, pin, require,
 
 REGISTRATION = '6dc7bf9ac42'
 REBUILD = '2ed0010eb4b'
+FENCED = '4c6e09ffbaf'
 TARGET = 'codex-chanphase'
 DIRECTORY = 'graph/origami/chanphase/'
 PAGE = 2**21
@@ -29,6 +30,13 @@ FILES = ('orchestration/gpu-lock.sh', 'tools/demand/guard.py', 'tools/graph_orig
          'tools/usotail/service.py', 'tools/usotail/pack.py', 'tools/usotail/reader.py', 'tools/usotail/reader.cpp',
          'tools/chanphase/operands.hpp', 'tools/chanphase/driver.cpp', 'tools/chanphase/build.py',
          'tools/chanphase/phase.py', 'tools/chanphase/run.py', DIRECTORY + 'reader.json', EDIT)
+ABI_FILES = FILES[:-2] + (AMENDMENT, AMENDED_EDIT, REFUSAL)
+FIX = 'graph/edits/codex-chanphase-fenced.json'
+FENCED_FILES = ABI_FILES + tuple('tools/chanphase/' + name for name in (
+    'fence.hpp', 'fence.py', 'fenced.py', 'test_fence.cpp', 'test_fence.py', 'readout.py', 'replacement.py',
+    'diagnostic.py')) + ('tools/usotail/acquire.py', 'tools/usotail/natural.py', DIRECTORY + 'reader-stop.json',
+    DIRECTORY + 'reader-headers.json', DIRECTORY + 'ledger7.json', DIRECTORY + 'fenced-build.json',
+    DIRECTORY + 'fenced.json', FIX)
 
 
 def program():
@@ -146,10 +154,27 @@ def amendment():
     return second
 
 
+def replacement():
+    original = amendment()
+    after, before = pin(FENCED, TARGET), pin(REBUILD, TARGET)
+    metadata = parse(blob(after, DIRECTORY + 'fenced-build.json'))
+    plan = parse(blob(after, DIRECTORY + 'fenced.json'))
+    graph = parse(blob(before, AMENDED_EDIT))
+    graph['evidence'] = dict(path=DIRECTORY + 'fenced.json', sha256=sha(encode(plan)))
+    require(all(blob(before, path) == blob(after, path) for path in ABI_FILES)
+            and len(set(FENCED_FILES)) == 38 and blob(after, FIX) == encode(graph)
+            and metadata['previous'] == before and metadata['assembly'] ==
+            '83aed9f1430cf1d3cce1b53910b3867d7f7deb159528764737ddcd323c48a9ea'
+            and metadata['compiled'] == '3781dcb6449cd55ccd427f01a719b2e107469b274ee0c6e4cd136f1512aafeb6'
+            and encode(original | {name: metadata[name] for name in ('compiled', 'binary')}) == encode(plan),
+            'changed experiment or source')
+    return plan
+
+
 def receipt(publication, rejected=False):
-    revision = pin(REBUILD, TARGET)
-    plan = amendment()
-    path = DIRECTORY + ('reader-rejected.json' if rejected else 'reader-raw.json')
+    revision = pin(REBUILD if rejected else FENCED, TARGET)
+    plan = amendment() if rejected else replacement()
+    path = DIRECTORY + ('reader-rejected.json' if rejected else 'fenced-raw.json')
     raw = parse(blob(publication, path))
     ticket = pin(raw['ticket'], TARGET)
     require(raw['ticket'] == ticket and raw['registration'] == revision, 'unregistered reader')
@@ -160,8 +185,8 @@ def receipt(publication, rejected=False):
     else:
         require(set(raw) == {'registration', 'ticket', 'attempts'}, 'unexpected observations')
         record, = raw['attempts']
-    files = FILES[:-2] + (AMENDMENT, AMENDED_EDIT, REFUSAL)
-    permit = authorization(revision, ticket, publication, DIRECTORY + 'reader-abi-permit.json', files)
+    permit_name = 'reader-abi-permit.json' if rejected else 'fenced-permit.json'
+    permit = authorization(revision, ticket, publication, DIRECTORY + permit_name, ABI_FILES if rejected else FENCED_FILES)
     sources, permits = permit['inputs'], permit['approval']['permits']
     checked = stamp(permit['approval']['checked'])
     check = record['begin']['pins']['approval']['checked']
@@ -253,23 +278,34 @@ def evaluate(counts):
     labels = peaks[:, 0]
     anchors = {(role, page): idx for idx, (role, page, _) in enumerate(sites[:256])}
     origin = np.array([anchors[role, page] for role, page, _ in sites])
-    wrong = (labels[origin] ^ labels) != np.array([relative(offset) for _, _, offset in sites])[:, None]
+    predicted = labels[origin] ^ np.array([relative(offset) for _, _, offset in sites])[:, None]
+    wrong = labels != predicted
     usable = ~(invalid | invalid[origin])
     checks = np.arange(len(sites)) >= len(anchors)
     challenge = np.array([offset != 0 for _, _, offset in sites])
-    fields = {}
-    for name, mask in [('challenge', challenge), ('anchor_recheck', checks & ~challenge)]:
-        fields[name] = int(mask.sum()) * 8
-        fields[name + '_wrong'] = int((wrong & usable)[mask].sum())
-    fields['dominance_failures'] = int(invalid.sum())
-    fields['unscorable'] = int((~usable[checks]).sum())
+    by_role = {}
+    for region in 'ABC':
+        relevant = np.array([role == region for role, _, _ in sites])
+        fields = dict(dominance_failures=int(invalid[relevant].sum()), unscorable=int((~usable[checks & relevant]).sum()))
+        for name, mask in [('challenge', challenge), ('anchor_recheck', checks & ~challenge)]:
+            selected = mask & relevant
+            fields[name] = int(selected.sum()) * 8
+            fields[name + '_wrong'] = int((wrong & usable)[selected].sum())
+        by_role[region] = fields
+    aggregate = {field: sum(items[field] for items in by_role.values()) for field in by_role['A']}
+    witnesses = []
+    for position, domain in np.argwhere(wrong & usable)[:8].tolist():
+        role, page, offset = sites[position]
+        witnesses.append(dict(ordinal=position + 1, role=role, page=page, within=offset, xcd=domain,
+                              predicted=int(predicted[position, domain]), actual=int(labels[position, domain])))
     reached = np.zeros((len(anchors), 8, 16), dtype=bool)
     addresses, dies = np.nonzero(usable & challenge[:, None])
     reached[origin[addresses], dies, labels[addresses, dies]] = True
     minimum = int(reached.sum(axis=2).min())
     passed = minimum == 16 and not invalid.any() and not wrong.any()
     phases = {role: labels[start:stop].tolist() for role, start, stop in [('A', 0, 64), ('B', 64, 128), ('C', 128, 256)]}
-    return dict(totals=fields, minimum_distinct_labels=minimum, identified=passed, phases=phases if passed else None,
+    return dict(totals=aggregate, by_role=by_role, first_errors=witnesses, minimum_distinct_labels=minimum,
+                identified=passed, phases=phases if passed else None,
                 minima=dict(zip(METRICS, (maxima / totals).min(axis=(0, 2)).tolist(), strict=True)))
 
 
@@ -280,14 +316,23 @@ def replay(raw_revision, score_revision):
     if score_revision:
         score_commit = pin(score_revision, TARGET)
         git('merge-base', '--is-ancestor', publication, score_commit)
-        path = DIRECTORY + 'reader-result.json'
+        path = DIRECTORY + 'fenced-result.json'
         result = parse(blob(score_commit, path))
-        graph = parse(blob(score_commit, 'graph/edits/codex-chanphase-channel-result.json'))
-        require(all(encode(value) == encode(result['evaluation'][name]) for name, value in summary.items())
+        graph = parse(blob(score_commit, 'graph/edits/codex-chanphase-fenced-result.json'))
+        measurements = dict(labels=summary['totals'], time=None, minimum_share=summary['minima'],
+                            minimum_labels=summary['minimum_distinct_labels'])
+        require(encode(summary) == encode(result['evaluation'])
                 and result['fitted_labels'] == 2048 and result['dispatches'] == 5824
-                and graph['evidence']['sha256'] == sha(encode(result)) and graph['measured_delta']['time'] is None
+                and result['evidence'][DIRECTORY + 'fenced-raw.json']['commit'] == publication
+                and graph['evidence'] == dict(path=path, sha256=sha(encode(result)), sources=result['evidence'])
+                and encode(measurements) == encode(graph['measured_delta'])
+                and graph['predicted_delta'] == parse(blob(FENCED, FIX))['predicted_delta']
                 and graph['permits_next_design'] is summary['identified'] and graph['eligible_for_pricing'] is False,
                 'reader score or eligibility mismatch')
+        for source, evidence in result['evidence'].items():
+            git('merge-base', '--is-ancestor', evidence['commit'], score_commit)
+            require(sha(blob(evidence['commit'], source)) == evidence['sha256'] == sha(blob(score_commit, source)),
+                    'source drift: ' + source)
         summary['verified'] = sha(encode(result))
     summary['phase_sha256'] = sha(encode(summary.pop('phases')))
     summary['workstation'] = [record['begin']['opening']['left'], record['closing']['right']]
@@ -308,5 +353,5 @@ if __name__ == '__main__':
     elif args.raw:
         report.update(replay(args.raw, args.score))
     else:
-        report['amended_reader_sha256'] = sha(encode(amendment()))
+        report['amended_reader_sha256'] = sha(encode(replacement()))
     print(encode(report).decode(), end='')

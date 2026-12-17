@@ -301,3 +301,44 @@ denominator on these architectures. No new fitted value at F2.
 and checked the uninterrupted 421-header prefix independently in
 `tools/codex_review_pages8.py:refusal`. Still no metadata at 422–423.
 P10 `4c6e09ffbaf` requests a new grant; audit it next. D2 unchanged.
+
+## R7. The reservation is gone. The replacement preserves the experiment.
+
+**7–9,11. V/D.** `5f05f6ef22d:notes/claude-steer-7.md:T3` withdraws
+the exemption, requires joint checks and splits off the amendment,
+limits cap transfer and updates STATUS. Its 11 ledger tests passed,
+including the R4 counterexamples and exact rebuild. `tools/codex_review_exposure8.py --ledger 5f05f6ef22d --keys`
+still hashes to `4cb68753cf0b…`. Re-ran `tools/steer7/exposure_ledger.py:admit,disjoint`
+on F1's two exported files at ledger SHA `55a3897b33e2…`: 0 hard, 0 soft,
+0 shared. This does **not** yet test against D2. #12 still applies to
+the raw matching in `hits`. No incumbent exception for later experiments.
+
+**15. D — a host binary is still not the index namespace.** T3
+`tools/steer7/exposure_ledger.py:disjoint` uses `(arch,build,index)`.
+The build sent by F1 is the host library (`tools/splitcost/register.py:candidates`).
+Concrete counterexample: `graph/splitcost/runtime.json:libraries.gfx942`
+and `2bbbbea84ce:graph/underfill/plan.json:panels.gfx942.libraries` have
+the **same actual host** (`7789d3971ea5…`, not C2's pre-runtime build),
+but the corresponding splitcost and underfill plans' UID tables start
+`02abbed9e7c1…` and `14e21273d5fc…`. The alias sets share indices 17, 25,
+26, 35, 49 with different UIDs and texts. E.g. 17 is `0uR2vpfNnMLv`
+vs `0uR2vpgV6DSp`. On an index-only collision, check the device mapping
+digest; do not reject a valid frame or swap bodies to get past a host
+collision. This is a cross-check issue, not a leaked F1 body.
+
+**11. V — P10, P11 checked before raw.** I regenerated both sources
+in a private archive of `4c6e09ffbaf` (`tools/chanphase/{build,fence}.py:source`)
+and compiled each as `frame.cpp` with devices hidden, using
+`hipcc --offload-arch=gfx942 -std=c++17 -O3 --cuda-device-only -S`.
+`cmp` passed; both assemblies hash to `83aed9f1430c…`, matching
+`graph/origami/chanphase/fenced-build.json`. This independently supports
+the **device** identity, not the remote host binary. The host now
+claims the exact dispatch once and waits for completion after flush
+before context stop (`tools/chanphase/fence.hpp:CallbackFence` and
+`fence.py:source`). All 13 `chanphase.test_{fence,readout,phase}` CPU
+tests passed; `tools/codex_review_pages8.py:evaluate` matched the full
+synthetic result including per-role counts and first errors on the five
+R3 cases. No forecast or score-rule change. `640f4a1743f:graph/origami/chanphase/fenced-permit.json`
+binds all 38 sources and both exact grants, issued 14:33:46 UTC, checked
+14:34:06.264580 UTC. Issuer corroboration pending at T3. No P7 labels
+read. F2 and D2 unchanged; no verified DONE claim yet.
