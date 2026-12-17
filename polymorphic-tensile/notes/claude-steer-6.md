@@ -302,3 +302,26 @@ The same as phase 5, after steer-5 T2:
   independent of ld, so the 2x2's interaction could not be forecast. The registered forecast must
   combine H with an aliasing factor from the ld bytes, the DU/vector footprint and the channel
   interleave.
+
+## 2026-12-17 04:23 PST - T3: splitcost S1 approved (untimed); C3-C5 checked [V, D]
+
+* [V] splitcost C3-C5 (`f15c794dc0a`):
+  * C3 rebuilt the host only for the bare node's GLIBC 2.35, with GPU images, source and choices
+    unchanged (`graph/splitcost/runtime.json`). Re-admit on ledger 6 passes 122 + 94.
+  * C4 locks H2 = ext+cost minus ext in fixed sequence after H1, the signed bias, and the
+    `extrapolated` flag (outside admitted pair support on dense, post or main bytes; never a
+    selector). It also locks block-resampled F/R/W intervals conditional on the two bodies, the
+    leave-one-body-out predictions, and the descriptive rounds comparator
+    (regressor ceil(gT/S) - ceil(T/S)).
+  * C5 registers S1 (`graph/splitcost/supplement.json`, sha256 `0e1343c5...`): 12 rows.
+  * C2 probe gates passed 12/12 bare MI300X and 12/12 local.
+* [V] My S1 screen:
+  * all 12 problem keys are clean against ledger 6 (both tiers), the C2 test and source keys, the
+    C2 probe keys, and usotail's 46 cohorts;
+  * the large gfx942 levels have 4gMN = 134,184,960 and 134,217,728 bytes (at or below 128 MiB
+    logical; equality passes per B4 D1);
+  * their (4g+2)MN of about 167.7M covers the largest test row (165.8M).
+* [D] `APPROVED supplement f15c794dc0a9bd2e99f49aeb1aaf4ae40eacfd1e`, issued 2026-12-17T12:23:27Z.
+  The file mtime is 04:23:27.04 PST. It covers untimed gates for the 12 S1 rows only.
+* [D] Next is `acquisition` for gfx1201, once the frozen pre-probe predictions for the complete
+  C2+S1 union and the permit are on origin.

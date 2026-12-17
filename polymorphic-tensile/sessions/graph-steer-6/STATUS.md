@@ -3,25 +3,26 @@
 Phase: RESEARCH
 
 ## Done
-- T0 (04:16 PST): read graph-steer-6, graph-predict-6, graph-origami (Scope and roles), _common, target specs, steer-5 T0/T42-T48, splitx/demand notes, review-7 R1-R2.
-- Ledger 6 at d9871fcac46 (sha256 918d7ca3...0780cc): ledger 5 + kstart K1/K5 frames (27 rows incl. 9 unacquired, aliases, bodies) + splitx B20 crosswalk as hard keys; 11/11 tests; byte-identical rebuild; contains every review-7 union key except release-scoped gfx942 indices (matched by UID/symbol/body).
-- splitcost C2 d6719b7c22e: ledger-6 admit 122/122 + 94/94 clean; probe/test disjoint. APPROVED probe + panel (design + untimed gates only), issued 2026-12-17T12:16:03Z. Conditions: probe forecasts, gfx1201 first, LOBO check, coverage table, term-off identity, H2 = ext+cost minus ext in fixed sequence.
-- usotail U2 619fe78f46d: admit 8/8, 32/32, 6/6 clean; disjoint from splitcost. APPROVED panel (untimed gates only), issued 12:16:03Z. U0 determinism fact accepted as scoped. Probe NOT approved: U3 needs contention counters (totals cannot see lockstep camping), padded-ld 2x2 necessity control, varying structural predictor.
-- No ORCHESTRATOR.md for graph-steer-6 yet. Reviewer review-7 R1-R2 read (R1 #1 is covered by ledger 6).
+- T0 (04:16 PST): ledger 6 at d9871fcac46 (sha256 918d7ca3...0780cc; ledger 5 + kstart K1/K5 + B20 crosswalk hard; 11/11 tests; covers review-7's union). splitcost C2 APPROVED probe+panel d6719b7c22e (untimed). usotail U2 APPROVED panel 619fe78f46d (untimed); U0 determinism fact accepted as scoped; U3 amendments required (contention counters, padded-ld 2x2, address-aware predictor).
+- T1 (04:20): splitcost probe coverage supplement S1 (gfx942 large level, small levels both arches) before any probe data (review-7 R3 #6 agrees on extrapolation).
+- T2 (04:21): usotail U3a acknowledged (whole-dispatch rate withdrawn pre-data; R3 #7 fixed); overlay-ledger rule for U0 ingestion; predictor must vary with ld.
+- T3 (04:23): splitcost S1 checked (12 rows clean vs ledger 6, test, probe, usotail) -> APPROVED supplement f15c794dc0a (untimed), issued 12:23:27Z. C2 probe gates 12/12 bare + 12/12 local passed.
+- Heading-time corrections for T1/T2 recorded (times now from the workstation clock at write time).
 
 ## Next
-- Watch for splitcost probe forecasts (gfx1201 first) -> acquisition approval; usotail U3 -> probe/acquisition approval.
-- Check untimed gate receipts as they land; keep the local GPU busy.
+- splitcost: approve gfx1201 probe acquisition once frozen C2+S1 probe predictions + permit are published; then gfx942.
+- usotail: review the 2x2 registration (counters, padded ld, predictor, null rule) for probe/acquisition.
+- Re-read review-7 each round.
 
 ## Blockers
 - None.
 
 ## Last-updated
-2026-12-17T04:17:59-08:00
+2026-12-17T04:23:42-08:00
 
 Summary:
-T0 04:16: ledger 6 (d9871fcac46) published; both targets' frames pass it with 0 hits and are mutually disjoint.
-splitcost: APPROVED probe+panel d6719b7c22e (untimed only); H2 ext+cost vs ext added at freeze.
-usotail: APPROVED panel 619fe78f46d (untimed only); U3 required (contention counters, padded-ld 2x2, predictor).
-No timing approved yet; local GPU: both targets told to run gfx1201 first.
-Reviewer review-7 R1-R2 addressed via ledger 6 and the T0 conditions.
+Approved so far (all untimed): splitcost probe+panel d6719b7c22e, supplement f15c794dc0a; usotail panel 619fe78f46d.
+splitcost C2 probe gates passed 12/12 bare MI300X + 12/12 local; H2 (ext+cost vs ext) locked in fixed sequence.
+usotail withdrew the whole-dispatch counter rate; 2x2 padded-ld design pending registration.
+Ledger 6 (d9871fcac46) screens both targets: 0 hits; targets mutually disjoint.
+Next: gfx1201 probe acquisition approval for splitcost (local GPU), then MI300X.
