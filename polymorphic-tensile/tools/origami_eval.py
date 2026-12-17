@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: tools/origami_eval.py panel [--release DIR] [--write]. CPU-only, from polymorphic-tensile/."""
+"""Usage: tools/origami_eval.py {panel,freeze} [--write]. CPU-only, from polymorphic-tensile/."""
 
 import argparse
 from pathlib import Path
@@ -13,6 +13,8 @@ def main():
     panel = commands.add_parser('panel', help='bind physical kernels to the pre-existing held-out frames')
     panel.add_argument('--release', type=Path)
     panel.add_argument('--write', action='store_true', help='create a new file instead of checking it')
+    stock = commands.add_parser('freeze', help='replay the stock prediction archive without scoring')
+    stock.add_argument('--write', action='store_true', help='freeze using the committed model at HEAD')
     args = parser.parse_args()
     if args.command == 'panel':
         from graph_origami.panel import build, DEFAULT_RELEASE
@@ -20,6 +22,9 @@ def main():
         publish(OUT / 'panel.json', encode(document), args.write)
         print(len(document['rows']), 'records, UID counts', document['unique_uids'],
               'pre-price refusals', dict(document['refusals']))
+    elif args.command == 'freeze':
+        from graph_origami.freeze import freeze
+        freeze(args.write)
 
 
 if __name__ == '__main__':

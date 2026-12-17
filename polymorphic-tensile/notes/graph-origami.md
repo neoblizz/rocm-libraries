@@ -135,3 +135,43 @@ nanobind (`bindings/python/rocm-origami/CMakeLists.txt:find_package`).
 `tools/origami_eval.py panel --release <gfx1201-release-library-directory>`
 checks the panel against a matching release, with PyYAML, msgpack and the
 existing CPU audit tools. No benchmark, device detection or assembly change.
+
+## 3. Stock estimate, before scoring [V, P]
+
+`tools/graph_origami/backend.py:close,arguments,native,endpoint,predict`
+uses only `compute_total_latency` in estimation mode. `config_t.stream_k`
+defaults to 5 (`O/include/origami/types.hpp:config_t`); set it explicitly to
+0 for DP, 3 for static SK, 4 for queue, 5 for hybrid. The native input hash
+covers both the supplied stock fields and fields the stock estimator may
+ignore. `T/include/Tensile/UtilsOrigami.hpp:makeOrigamiConfig` and
+`T/include/Tensile/PredictionLibrary.hpp:323` are the mapping references.
+The two unbound buffer switches have to equal their native true defaults
+(`O/include/origami/types.hpp:tensile_params_t`). Unresolved occupancy is
+floored at one as in `makeOrigamiConfig`; this is not measured occupancy.
+The workspace budget is unbounded with the recipe's partial bytes per element.
+Hardware inputs and provenance: `graph/origami/constants.json:source,profiles`.
+
+* `O/src/origami/gemm.cpp:3401` can return finite `DBL_MAX` as a rejection.
+  Both endpoints checked **before** subtraction (`test_backend.py:test_rejected_side_is_not_a_tie`).
+  Missing predictions stay null. No unconditional substitution of the
+  incumbent time, no model for changing the kernel chosen by the library.
+* Stock can project a real edit onto the same latency. In estimation mode
+  `O/src/origami/gemm.cpp:compute_launch_parameters` starts DP with one
+  worker per tile; GSU is only forwarded in `compute_formocast_latency`.
+  SK derives its own grid/reduction. On the three tested architectures
+  `predict_workgroup_mapping:391` estimates the order internally, **not**
+  the assigned WGM. Stagger is a separate `staggerU_t`, not a field of
+  `config_t` (`O/include/origami/types.hpp:config_t,staggerU_t`). No direct
+  estimate of the column cap, K-ring, strip, pitch or stealing overhead.
+* `backend.py:launch` records the modeled `context_t` and discrepancies.
+  Report all finite projections (own input on each side), the paired
+  grid-compatible subset and the strict flag-free subset. The latter
+  also demands literal WGM/XCC equality and no occupancy floor. This is
+  conservative: even XCC=0 vs 1 is a field discrepancy, **not** proof of
+  different addressing. Neither subset certifies identical device launches.
+  A queue is not treated as a verified static split. An assumed local
+  auto-GSU of 1 cannot enter the grid-compatible subset. No variant is
+  selected based on which has lower error.
+* Noise eligibility in the panel is *source* eligibility. Numeric values
+  and availability are checked only at score time. Break out N/A
+  qualification SD from repeat nulls, as in `tools/codex_review_escore4.py:67`.
