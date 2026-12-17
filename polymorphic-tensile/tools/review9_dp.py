@@ -39,13 +39,15 @@ def blocks_from(lines):
     return result
 
 
-def transcript(folder, manifest, rows, job_map, evidence):
+def transcript(folder, manifest, rows, job_map, evidence, repeat=None):
     first = json.loads((folder / 'start.json').read_bytes())
     last = json.loads((folder / 'end.json').read_bytes())
     group = first['mode']
-    report = json.loads(blob('00776d4e9d5', f'graph/perfwave9/dp-{group}.json'))
+    source, lane, freeze, prefix = (repeat, 'repeat', '39a5f0cd534', 'repeat-') if repeat else (
+        '00776d4e9d5', 'dp', FREEZE, '')
+    report = json.loads(blob(source, f'graph/perfwave9/{lane}-{group}.json'))
     require(report['start'] == first and report['end'] == last, 'run metadata')
-    require(first['freeze'] == sha(blob(FREEZE, 'graph/perfwave9/freeze.json'))
+    require(first['freeze'] == sha(blob(freeze, f'graph/perfwave9/{prefix}freeze.json'))
             and first['prices'] == manifest['price_sha256'] and not any(last['codes']), group)
     for meta in (first['before'], last['after']):
         require(meta['power_cap_w'] == [750] * 8 and meta['skus'] == [meta['sku']] * 8 and meta['clocks'], group)
@@ -64,12 +66,16 @@ def transcript(folder, manifest, rows, job_map, evidence):
             segment = list(iter(lambda: next(lines), 'END ' + key))
             pairs = blocks_from(segment)
             job = job_map[key]
+            require(info['gpu'] == report['rows'][key]['gpu'] == job.get('forced_gpu', info['gpu']), key)
             require(job['tranche'] == group and job['release'] == info['release']
                     and list(pairs) == job['command'].split()[-len(pairs):], key)
             stats.update(check_case(rows[key], segment, evidence[key], pairs))
             result[key] = pairs
         require(next(lines, None) is None, path.name)
     require(sorted(result) == sorted(manifest['admit'][group]), group)
+    print(group, 'corrected first batch UTC', min(starts).isoformat(), 'commit', first['commit'][:11], stats)
+    if repeat:
+        return result
     remaining = {(key, pair): observed for key, pairs in result.items() for pair, observed in pairs.items()}
     for line in blob('00776d4e9d5', f'graph/perfwave9/dp-{group}-pairs.jsonl').splitlines():
         record = json.loads(line)
@@ -80,7 +86,6 @@ def transcript(folder, manifest, rows, job_map, evidence):
         residual = log1p(original[0] / 100) - log1p(record['prices'][1] / 100)
         require(isclose(residual, record['r'], abs_tol=1e-10), key)
     require(not remaining, 'unpublished pairs')
-    print(group, 'corrected first batch UTC', min(starts).isoformat(), 'commit', first['commit'][:11], stats)
     return result
 
 

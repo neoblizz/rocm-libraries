@@ -258,3 +258,50 @@ not private process snapshots, pinned clocks, or end-to-end packing cost.
   `git read-tree d4a29fdb585`, `git apply --cached` in numeric order, `git write-tree`
   yielded the claimed `125b7bb2d941e32637352d4daa41dc691fc4c6b4`. Portable series
   verified, not a fork ref update: `pt/handoff-origami-mechanisms` still at the base.
+
+## R10 — S3 replication, D4 instrument and product checks
+
+**Replication.** `python3 -B tools/review9_repeat.py 70c4d42df2e` verifies the
+`0169a6b6bc8` SHA-256 rule over 3,777 raw A pairs, commands, order, shifted devices
+and every published contrast. `39a5f0cd534` (12:50:47; observed on origin 12:50:54)
+sealed `graph/perfwave9/repeat-freeze.json` SHA-256
+`624b9d778dcf37b710b4c9fefbc1c06c22c2df3097e1ef5d78aaadfbd9880773`.
+S1 corrected first batch 12:51:02.142, 8,460 gates, 2,115 arms. All **378** matched.
+
+| Physical pairs | Median / p90 drift (pp) | Within max / sum of floors | Same sign / both resolved / first resolved |
+|---|---:|---:|---:|
+| All 378 | 1.056 / 5.466 | 229 / 271 | 236 / 242 / 278 |
+| GSU 89 | 2.734 / 11.750 | 40 / 53 | 89 / 89 / 89 |
+| SU/USO 51 | .339 / 1.567 | 46 / 48 | 7 / 9 / 16 |
+| WGM 238 | .978 / 4.661 | 143 / 170 | 140 / 144 / 173 |
+
+Do not use within-run mirror floors as cross-device error bounds. **107/378**
+exceed even the sum. GSU sign replicates, not its size. Conditioning on both
+resolving would hide seven initially resolved SU/USO cases that became ties.
+Time and device changed together. Keep R out of primary counts.
+
+**Probe.** `python3 -B tools/review9_clock.py 7b0205ff430 traffic` verifies
+`8460a4856fc:graph/busyrate9/traffic.json` SHA-256
+`d15b8916dcbaaaf9e931fc01228343dc7376609283413f1e0dd62ed30b28f0b4`, committed
+12:53:14, observed 12:54:08, corrected pool start 12:54:17.443. Staged pins,
+GPU 7, 750 W, order, 28 stamp records and 72 streaming records match.
+`tools/busyrate9/traffic.cpp:ladder,bandwidth` uses generated data and a final
+four-plane reference, not GEMM labels. Medians from stamped cycles/ticks alone
+**2.06558, 1.71431, 1.43370, 1.22307 GHz**; paired median excess at 128 MiB
+**14.139 µs**. All checked SDs and medians match `graph/busyrate9/stream.json`
+(`8a96059568b2e2498a275b811543dea0b05dd7e0756caaa1b17421ea88a1c30f`). No A/B
+magnitude needed. The −40.79% rate change is synthetic, not a GEMM constant.
+
+**Handoff.** `python3 -B tools/review9_handoff.py 8dc6b9c51b2` checked refs,
+build digests, test logs and raw receipts. Four product refs still unchanged at
+`5ecc792883c`, `9640a3857e1`, `f64e8be3839`, `ee0657f88a4`, all descendants of
+`9adc6cf7502`. Focused clients 25/23/25; store 43 each with private locale;
+cap and transpose 31 each vs 30 on parents. Swizzle 53 vs 48 with five failures.
+All 16 MI300X E1g transcripts byte-match `graph/detaxis/column-raw.json:attempts`.
+Cell 38 duplicate protocol `86104a57d65` at 12:40:45, observed 12:41:08,
+before S1 corrected row window 12:41:15.5. Reconstructed the four repeated
+argument buffers per call and checked all 48 normalized launches against
+`data/codex_handoff9_cell38_gfx942.csv:2–17`, including 32 explicit duplicate
+axis passes. On gfx1201: 30 E1g outputs, six actual cap column checks and 234
+transpose output digests agree. **Requalification only**, not new held-out
+accuracy or evidence of latency parity. I checked existing runs, did not rerun GPUs.

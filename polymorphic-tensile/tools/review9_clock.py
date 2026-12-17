@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/review9_clock.py RESULT_COMMIT {smoke,clock} (no GPU)."""
+"""Usage: python3 -B tools/review9_clock.py RESULT_COMMIT {smoke,clock,traffic} (no GPU)."""
 
 from collections import defaultdict
 from datetime import datetime, timedelta
 from hashlib import sha256
 import json
-from statistics import mean, median
+from math import isclose
+from statistics import mean, median, stdev
 import subprocess
 import sys
 
@@ -39,7 +40,7 @@ def audit(commit, mode):
     require(datetime.fromisoformat(registry['time']) <= time < corrected, 'order')
     for source, digest in plan['staged'].items():
         require(sha(blob(freeze, source)) == digest, source)
-    for name in ('clock.cpp', 'counters.hpp'):
+    for name in (('traffic.cpp',) if mode == 'traffic' else ('clock.cpp', 'counters.hpp')):
         require(sha(blob(freeze, 'tools/busyrate9/' + name)) == plan['files'][name], name)
     print(mode, freeze[:11], sha(manifest), time.isoformat(), pool['started'], 'margin', (corrected-time).total_seconds())
     require(end['codes'] == [0] * len(plan['shards']), 'pool failure')
@@ -83,7 +84,47 @@ def samples(design, lines):
     require(not expected, 'missing dispatch')
 
 
+def traffic(commit):
+    (gpu, design, lines), = audit(commit, 'traffic')
+    control = blob('301c0b838cf', 'graph/busyrate9/clocks.json')
+    rates = json.loads(control)['compute_clocks_ghz']
+    require(sha(control) == design['control_sha256'] and rates == [row['ghz'] for row in design['groups']], 'prior')
+    profile = blob(commit, 'graph/busyrate9/stream.json')
+    result = json.loads(profile)
+    require(gpu == '7' and len(lines) == 102 and lines[0].endswith(' 100000 1'), 'traffic scope')
+    observed = defaultdict(list)
+    for index, line in enumerate(lines[1:29]):
+        tag, block, fill, event, *rest = line.split()
+        counts, cycles, ticks = (list(map(int, rest[offset::3])) for offset in range(3))
+        groups = 76 * (1 + (index // 4 + index) % 4)
+        require(tag == 'MIX' and int(block) == index // 4 and int(fill) == groups == sum(counts)
+                and len(rest) == 24 and min(counts + cycles + ticks) > 0 and float(event) > 0, index)
+        observed[groups, 'ghz'].append(sum(cycles) / (10 * sum(ticks)))
+        observed[groups, 'direct_cycles'].append(sum(cycles) / groups)
+    for index, line in enumerate(lines[29:-1]):
+        tag, block, size, *values = line.split()
+        count = 1 << (16, 18, 20, 22, 24, 26, 27, 28)[(index // 8 + index) % 8]
+        require(tag == 'STREAM' and int(block) == index // 8 and int(size) == count, index)
+        control, write, reduce, both = map(float, values)
+        for name, value in zip(('control', 'write', 'reduce', 'consecutive', 'interaction'),
+                               (control, write, reduce, both, both - write - reduce)):
+            observed[count, name].append(value)
+    rows = {row['groups']: row for row in result['mixed']}
+    rows.update({row['bytes']: row for row in result['stream_us']})
+    for (size, name), values in observed.items():
+        record = rows[size][name]
+        require(record['n'] == len(values) and isclose(record['median'], median(values), abs_tol=1e-10)
+                and isclose(record['sd'], stdev(values), abs_tol=1e-10), (size, name))
+    rates = [median(observed[groups, 'ghz']) for groups in (76, 152, 228, 304)]
+    require(all(isclose(rate, observed_rate) for rate, observed_rate in
+                zip(result['compute_clocks_ghz'], rates, strict=True)), 'clock table')
+    print('profile', sha(profile), rates, 'drop', 100 * (1 - rates[-1] / rates[0]))
+    print('paired excess us', [median(values) for (_, name), values in observed.items() if name == 'interaction'])
+
+
 def main(commit, mode):
+    if mode == 'traffic':
+        return traffic(commit)
     prices, cells = defaultdict(list), defaultdict(list)
     events = []
     for gpu, design, lines in audit(commit, mode):
