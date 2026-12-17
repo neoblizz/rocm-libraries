@@ -1,0 +1,70 @@
+{
+  "anchors": 2040,
+  "challenges": 41888,
+  "eligible_for_pricing": false,
+  "evidence": {
+    "graph/edits/codex-chanphase-fenced-stop.json": {
+      "commit": "e288d1b189091c3167bae0768e1ec3d34781c119",
+      "sha256": "aa15f43157e6cfea500066b3a5543cf9a71eb48b6e932cd4f38317b198f9da35"
+    },
+    "graph/edits/codex-chanphase-fenced.json": {
+      "commit": "4c6e09ffbafef45a0a49cbdf6a9eeb35bca282e3",
+      "sha256": "2a0f5b2bcd5755160f057e64a35cc4b09391576b06f8d307e12620308f32c2e4"
+    },
+    "graph/origami/chanphase/fenced-invalid.json": {
+      "commit": "e288d1b189091c3167bae0768e1ec3d34781c119",
+      "sha256": "13b2a1158ff01c5150c617481293a0bc83bfddf8b6b3db207fb5fe423e27649f"
+    },
+    "graph/origami/chanphase/fenced-raw.json": {
+      "commit": "c757f3efc2575461950bc0e4d195d846e56a90f2",
+      "sha256": "52c6f0f36302c1dd3a7bc61bd69a16963bc8b3fb95e23dcc15095851fb8c3edd"
+    },
+    "tools/chanphase/phase.py": {
+      "commit": "6dc7bf9ac42c00d5f6d32d1e7c1673358a4b66c0",
+      "sha256": "00d835cbaae42176be7ec1b43cdedbc71d454ca4ed94d04a922c61784d236929"
+    }
+  },
+  "excluded_ordinals": [
+    249,
+    1140,
+    5433,
+    5434,
+    5435,
+    5436,
+    5437,
+    5438,
+    5439,
+    5440,
+    5441,
+    5442,
+    5443,
+    5444,
+    5445,
+    5446,
+    5447,
+    5448,
+    5449,
+    5817
+  ],
+  "excluded_pages": [
+    [
+      "C",
+      120
+    ]
+  ],
+  "floor_per_metric": 155648,
+  "forecast": {
+    "path": "anchor XOR bits[2:20] -> per-XCD TCC -> natural vs padded max load -> after L2 service only -> Origami(USO1) - Origami(OFF), same incumbent",
+    "time": null,
+    "wrong_anchor_rechecks": 0,
+    "wrong_challenge_labels": 0
+  },
+  "indexing": "Compact retained pages per role and sites in order; also report original error coordinates.",
+  "kept_dispatches": 5804,
+  "kept_pages": 255,
+  "limit": "Post-refusal description only. P13 unchanged. One CPU look. P7 sealed. No time delta.",
+  "name": "P10 descriptive (support-restricted)",
+  "permits_next_design": false,
+  "rechecks": 2504,
+  "rule": "Keep a page iff every dispatch including its anchor meets both metric floors on the full stream."
+}
