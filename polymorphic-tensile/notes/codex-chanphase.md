@@ -283,3 +283,60 @@ the metrics. Missing callbacks remain possible. Preserve the exact ID
 test and never infer ID from arrival time or renumber the stream.
 
 Replay: `PYTHONPATH=tools:tools/demand python3 -BO -m chanphase.metadata`.
+
+## P10. T3 amendment: request new `probe` and `acquisition` on this pin
+
+**Scope.** Review-8 R5 #10–11 (`571a8e6b6d1`) confirmed the P7/P8
+refusal. T3/T4 **amend the one-attempt rule after that refusal**. This
+is not a continuation of the old ticket. Request one fresh process and
+allocation on physical GPU 1 for the reader only, no GEMM or timing.
+No matrix or label from P7 seen. A second invalid capture ends item 3
+unpriced: two invalid captures. An error on a valid capture ends it
+unpriced with the failing labels. No other replacement.
+
+**Host change.** `T/fence.py:source` inserts `T/fence.hpp:CallbackFence`
+into P5. Arm exactly the next ordinal before starting the context. A
+callback must atomically claim that ordinal **once** with dispatch ID
+`3i−2`, then flush before posting completion. After HIP synchronization,
+wait for that exact completion **before** stopping the context (2 s
+deadline). The original post-stop equality check stays. Rejection logs
+issued, claimed and completed counts. Gaps, duplicates and timeout
+still fail. No extra launches, dropped sites or renumbering.
+
+**CPU evidence.** `T/test_fence.cpp:simulate` holds the 423rd increment
+until the waiting host releases it. The old predicate fails at 422
+completions. The fenced trace is identical to synchronous execution on
+all 5,824 dispatches. This simulates a sufficient failure mode, not
+proof that P7 lost no record. `T/test_fence.py` checks every decoded
+synthetic matrix against the reference, source order, negative cases,
+the partial diagnostic boundary and an exact unchanged prediction.
+The three fence tests and the ten P1/P2 tests passed. CPU-only rebuild
+as in P5, with devices hidden, workstation window 14:24:53–56 UTC,
+remote window 14:24:01–04 UTC. Clean `ldd -r`; the entire device
+assembly compares byte-for-byte to P5 (`G/fenced-build.json`,
+`T/fenced.py:register`). `G/fenced.json` differs from P5 only in
+`compiled` and `binary`. `graph/edits/codex-chanphase-fenced.json`
+differs from the P5 forecast only in the plan evidence pointer.
+
+**Protocol.** `T/fenced.py:setup,transport,execute,receipt` pins 38
+inputs and uses a new exclusive archive and staging directory; same
+detached transport, guards, device, two clocks and `T/run.py:validate`.
+Ticket on origin before launch; raw on origin before **any** decoding.
+`T/replacement.py:report` uses P1 `T/phase.py:score,decode` unchanged
+and preserves the descriptive-only comparator. No law or threshold
+change; the P3 rank limitation stands. No exposure of a ledger key.
+
+**P7 remains separate.** Only after the complete replacement score is
+published and reproduced can `T/diagnostic.py:once` open P7 for a single
+descriptive analysis. The 1,264 newline boundaries and missing final
+newline allow 420 complete three-line dispatch groups after two headers.
+Discard the entire incomplete group. In an isolated module instance,
+bind only the schedule to sites 1–420 (all 256 anchors and 164 subsequent
+sites). Keep the decoder and scorer bodies unchanged. A synthetic test
+shows the full decoder still rejects that prefix. Do not interpret the
+subset as a full replay, reuse its labels or let it rescue any result.
+
+```sh
+export PYTHONPATH=tools:tools/demand
+python3 -BO -m unittest chanphase.test_fence chanphase.test_readout chanphase.test_phase
+```

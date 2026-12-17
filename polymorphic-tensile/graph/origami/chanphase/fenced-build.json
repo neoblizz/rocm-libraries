@@ -1,0 +1,12 @@
+{
+  "assembly": "83aed9f1430cf1d3cce1b53910b3867d7f7deb159528764737ddcd323c48a9ea",
+  "binary": "9846b635f1e40e147a00f20420fa39b4d4d6b4b5828590fb69d91f1d31450918",
+  "change": "Arm one ordinal, claim exact dispatch, flush, await completion before stop_context (2 s).",
+  "compiled": "3781dcb6449cd55ccd427f01a719b2e107469b274ee0c6e4cd136f1512aafeb6",
+  "diagnosis": "10a2bc9023339f23f24f6a83f1442db1a4fbceed",
+  "kernel": "c0eee065212d0bfe0691fff12ad65df51ecfe6453b4b2335cd59f121696ff6d2",
+  "previous": "2ed0010eb4bd8fdcdabece915233b145b0685306",
+  "quarantine": "No P7 matrix before independent publication and score. Descriptive subset only afterwards.",
+  "refusal": "94b6d19df871bc7d1533e493d2dc5ba801a76cce",
+  "rule": "T3 amendment, one fresh process and allocation. A second invalid capture stops item 3."
+}

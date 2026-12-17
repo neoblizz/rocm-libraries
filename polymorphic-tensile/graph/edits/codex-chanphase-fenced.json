@@ -1,0 +1,38 @@
+{
+  "edges": [
+    "clamp:USO1->StaggerU",
+    "perf:StaggerU->K_START_SPREAD",
+    "perf:StaggerU->POW2_K_ALIAS",
+    "PAGE_PHASE + low offset -> POW2_K_ALIAS -> L2_SERVICE -> TIME"
+  ],
+  "edit_ops": [
+    "add_node(PAGE_PHASE, allocation and XCD scoped)",
+    "rewire(virtual high bits -> PAGE_PHASE, POW2_K_ALIAS input only)"
+  ],
+  "evidence": {
+    "path": "graph/origami/chanphase/fenced.json",
+    "sha256": "63085d960aff6d7146a5b9f0ef72985eb56981dda21845913dc0dc2da079856f"
+  },
+  "measured_delta": null,
+  "nodes": [
+    "USO",
+    "StaggerU",
+    "K_START_SPREAD",
+    "PAGE_PHASE",
+    "POW2_K_ALIAS",
+    "L2_SERVICE",
+    "TIME"
+  ],
+  "predicted_delta": {
+    "path": "anchor XOR bits[2:20] -> per-XCD TCC -> natural vs padded max load -> after L2 service only -> Origami(USO1) - Origami(OFF), same incumbent",
+    "time": null,
+    "wrong_anchor_rechecks": 0,
+    "wrong_challenge_labels": 0
+  },
+  "regime": {
+    "address": "live aligned device operands; no phase reuse after free",
+    "arch": "gfx942",
+    "experiment": "kernel-independent reader; no GEMM or time labels"
+  },
+  "schema": "codex-chanphase/reader/1"
+}
