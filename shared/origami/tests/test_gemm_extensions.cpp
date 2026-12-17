@@ -51,7 +51,11 @@ TEST_CASE("GEMM: static compute clocks follow physical grid fill", "[gemm][mecha
   REQUIRE(between.compute_clock_ghz == .875);
   REQUIRE(between.stock_cycles == stock.cycles);
   REQUIRE(between.cycles > stock.cycles);
+  REQUIRE(price(152).compute_clock_ghz == .75);
+  REQUIRE(price(190).compute_clock_ghz == .625);
   REQUIRE(price(228).compute_clock_ghz == .5);
+  REQUIRE(price(266).compute_clock_ghz == .375);
+  REQUIRE(price(304).compute_clock_ghz == .25);
   REQUIRE(price(608).compute_clock_ghz == .25);
   options.parts = 2;
   REQUIRE_THROWS_AS(price(114), std::invalid_argument);
@@ -62,7 +66,12 @@ TEST_CASE("GEMM: static compute clocks follow physical grid fill", "[gemm][mecha
   REQUIRE(split.compute_clock_ghz == .5);
   REQUIRE(split.partial_reads == 228);
   options.compute_clocks_ghz.reset();
-  REQUIRE(price(114).partial_bytes == split.partial_bytes);
+  const auto unscaled = price(114);
+  REQUIRE(unscaled.partial_bytes == split.partial_bytes);
+  REQUIRE(unscaled.fixup_cycles == split.fixup_cycles);
+  REQUIRE(unscaled.rounds == split.rounds);
+  options.compute_clocks_ghz = std::array{1., 1., 1., 1.};
+  REQUIRE(price(114).cycles == unscaled.cycles);
 }
 
 TEST_CASE("GEMM: do not extrapolate an invalid clock profile", "[gemm][mechanisms]") {
@@ -74,7 +83,19 @@ TEST_CASE("GEMM: do not extrapolate an invalid clock profile", "[gemm][mechanism
                     std::invalid_argument);
   REQUIRE_THROWS_AS(estimate_with_mechanisms(problem, hardware, dense(3), options),
                     std::invalid_argument);
-  for (double invalid : {0., -1., std::numeric_limits<double>::infinity(),
+  auto config = dense();
+  for (int split : {-1, 0, 2}) {
+    config.tensile().global_split_u = split;
+    REQUIRE_THROWS_AS(estimate_with_mechanisms(problem, hardware, config, options),
+                      std::invalid_argument);
+  }
+  options.compute_clocks_ghz->front() = std::numeric_limits<double>::denorm_min();
+  REQUIRE_THROWS_AS(estimate_with_mechanisms(problem, hardware, dense(), options),
+                    std::invalid_argument);
+  options.compute_clocks_ghz->front() = 1.;
+  for (double invalid : {0.,
+                         -1.,
+                         std::numeric_limits<double>::infinity(),
                          std::numeric_limits<double>::quiet_NaN()}) {
     options.compute_clocks_ghz->back() = invalid;
     REQUIRE_THROWS_AS(estimate_with_mechanisms(problem, hardware, dense(), options),

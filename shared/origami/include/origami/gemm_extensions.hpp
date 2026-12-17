@@ -72,6 +72,7 @@ struct mechanism_estimate_t {
   double demand_bytes    = 0;
   double mall_excess     = 0;
   double dram_excess     = 0;
+
   double compute_clock_ghz = 0;
 };
 

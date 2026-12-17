@@ -37,6 +37,8 @@ def test_opt_in_estimate():
     assert split.partial_writes == split.partial_reads == 8
     assert split.l2_read_bytes >= split.l2_miss_bytes >= split.dram_read_bytes > 0
     assert options.compute_clocks_ghz is None
+    with pytest.raises(TypeError):
+        options.compute_clocks_ghz = [2.0, 1.9, 1.8]
     options.compute_clocks_ghz = [2.0, 1.9, 1.8, 1.7]
     with pytest.raises(ValueError, match="MI300X"):
         origami.estimate_with_mechanisms(*args, options)
