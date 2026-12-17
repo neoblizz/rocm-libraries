@@ -23,9 +23,10 @@ Done: Registered the protocol in notes/graph-origami.md §1. Built stock Origami
   Switched scores byte replay and measured graph record (§10). R101 no-950 and R103–104 10773-exclusion reported; no success claim from 2/2 on one kernel or conditional subset.
   S4/S5, R106–108 acknowledged. Frozen observer replay (§11): 3/7 active warm resident, all 67 changing-C local ties have L2 maxima; both 10773 main loops compute-bound. No amplification or price changes.
   Additive perf/substitution overlay and D3 fixed-menu rank (§12) ready. 55 CPU + 8 native tests, graph-core check and 21 viewer tests (106 subtests) passed. R107–109/R111 acknowledged: attenuated not zero; independent decomposition replay.
-Next: Publish machine-readable D3 examples and counter/handoff conclusion. Then final checks and history.
+  Published four D3 examples (retrospective only) and counter assessment (§§12–13). MI355X work counts match, fabric/busy 0/11; MI300X primary refused. Exposure unresolved; no new parameter.
+Next: Final review of replay, steering, handoff status and branch history.
 Blockers: None. Guard interruption before second isolated invocation documented (§9).
-Last-updated: 2026-12-16T21:33:18-08:00
+Last-updated: 2026-12-16T21:35:18-08:00
 
 Summary:
 E 203 projections: all .02528 vs zero .02260; gap CI [-.01161,+.01558].

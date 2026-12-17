@@ -818,3 +818,62 @@ tools/origami_eval.py propose --case m858bd1c2ad --method all --requirement none
   shape-only guard is not host support. These predictions do not license
   a kernel change. R111 independently reproduced the diagnostic replay:
   F movement is **attenuated, not zero** (§11). That is a model-path fact.
+
+### D3 lookup examples [V, R]
+
+`python3 -m graph_origami.examples` in the extension environment replays
+`graph/edits/codex-origami-d3.json:edits` (bridge `5fa0b58f7be`). Four
+illustrations selected **after exposure**, not new test cases. All options
+are quoted before joining observations; `tools/graph_origami/examples.py:document`
+checks each matched price against both the freeze and its score. The unit
+is % latency vs the trigger, so a negative delta means recovery.
+
+| case | fixed trigger → action | predicted | measured | interpretation |
+|---|---|---:|---:|---|
+| K1s | USO1 → deterministic split 2 | −48.745 | −46.323 | only this split measured here; ranked fourth among signed options |
+| C1 | USO2 → cap at 2 | +.017 | +1.915 | two templates reduce to this one action; no predicted improvement |
+| m5f2598e925 | DP → static Stream-K | −16.696 | −6.910 | fixed planned grid, not stock's −87.56% estimate |
+| mbc1f81d0d0 | executed queue → add stealing | +2.347 | +.197 | observed change below its 1 pp floor |
+
+The K1s g=16 model rank is **not** a measurement, launch proof, optimum or
+recommendation; its observed delta is null, like every unmatched template.
+The prepacked strip and panel estimates tie on this example. An explicit
+workspace or packing contract doesn't guarantee any particular implementation
+exists. No extrapolation from these four joins to menu accuracy.
+
+## 13. Counter cross-check and scope [R, V]
+
+Acquisition and native changes are owned by `pt/codex-origami-ext`.
+This section reports that branch's results, **not** a second acquisition
+or evidence for matching historical E launches. References below use
+`7d52d08c789:notes/codex-origami-ext.md:Counter agreement` and its
+`graph/edits/codex-origami-ext-{counters,layout,exposure}.json:measured_delta`.
+
+* **MI355X primary, explicit off**, 11 endpoints. Waves/grid, MFMA and
+  aggregate atomics match 11/11. TCC hit fraction within 10 pp on 10/11;
+  fabric read proxy and busy cycles within 20% on **0/11 each**. Work
+  counts do not validate service, overlap or the old P2 mode. No arbitrary
+  correction for request sizes or differing requester scopes.
+* **MI300X primary refused**: `internalArgs1 expected 1275133960, got
+  1275592712` (five XCC8 vs XCC1 mismatches; see that note's *Primary
+  MI300X frame refused*). Serialized-mapping **post-acquisition diagnostic**
+  only: nine endpoints, exact waves/grid, MFMA and aggregate atomics;
+  3/9 L2, 8/9 fabric and 3/9 busy within the above thresholds. No merging
+  that diagnostic into a primary score. Example slab: +78.26% predicted vs
+  +79.83% observed fabric, but ~0 vs +3.47% busy. Not an RDNA pitch test.
+* Neither the wave proxy nor the fabric request proxy gives true occupancy,
+  MALL hit rate or post-MALL HBM bytes. Those remain **unknown**. The
+  L2-level omission in §11 suggests a possible independent test, not a
+  license to add a constant. On the separate gfx1201 exposure probe **0/6**
+  no-math contrasts passed the registered signal gate; exposure unresolved,
+  not a measured zero (`cd3fa297ed7:notes/codex-origami-ext.md:S4 result`).
+  That null applies to its proxy support only. No revision evaluated on
+  newly exposed E or F would be an independent result.
+
+**Boundary.** This work adds a graph adapter, validation tools and evidence,
+not a change to hipBLASLt/TensileLite or a production dispatch policy. The
+native opt-in API used here is pinned to `371a329f7b6`, independently of any
+later handoff packaging; fetch `origin pt/codex-origami-ext` to obtain that
+source object. The handoff series and its product note belong to that
+session, not the present graph-only branch. No patch here changes the
+incumbent selected at runtime.
