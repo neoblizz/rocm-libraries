@@ -1,0 +1,69 @@
+{
+  "base": "9b1cc2fa33aaa933d486601d5818a1750bf3ccbc",
+  "forecast_commit": "a1f964b879e941d8c1b4221920122cc7aaf63938",
+  "score_commit": "289cdc640bdc0c22f701f64c81c89bf057c5ca99",
+  "diagnostic_commit": "729b8a9d9a1f6b07bfd55a5b5e96f12fbd832f1c",
+  "canonical_closures": 43,
+  "changed_on_idle_cut": [
+    "split/sp-f16-1792x128x12800/s2/clamp",
+    "split/sp-f16-1792x128x12800/s4/clamp",
+    "split/sp-f16-1792x128x12800/s8/clamp"
+  ],
+  "unpriced_after_partial_guard": [
+    "stream/111/sk3/inc",
+    "stream/112/sk3/inc",
+    "stream/113/sk3/inc",
+    "stream/116/sk3/inc",
+    "stream/117/sk3/inc",
+    "stream/124/sk3/inc",
+    "stream/125/sk3/inc",
+    "stream/126/sk3/inc",
+    "stream/127/sk3/inc",
+    "stream/128/sk3/inc",
+    "stream/129/sk3/inc",
+    "stream/130/sk3/inc",
+    "p3/11/sk3/inc",
+    "p3/14/sk3/inc",
+    "p3/15/sk3/inc",
+    "p3/19/sk3/inc",
+    "p3/26/sk3/inc"
+  ],
+  "p3_mid": {
+    "p3/8/sk3/inc": {
+      "mid": "mdd98895bf8",
+      "source": "graph/measurements.csv:504",
+      "only": "historical test, never fit"
+    },
+    "p3/11/sk3/inc": {
+      "mid": "m2a59c88a70",
+      "source": "graph/measurements.csv:508",
+      "only": "historical test, never fit"
+    },
+    "p3/14/sk3/inc": {
+      "mid": "mcfe49567d9",
+      "source": "graph/measurements.csv:516",
+      "only": "historical test, never fit"
+    },
+    "p3/15/sk3/inc": {
+      "mid": "md45a34bdd1",
+      "source": "graph/measurements.csv:520",
+      "only": "historical test, never fit"
+    },
+    "p3/19/sk3/inc": {
+      "mid": "medf400fb5b",
+      "source": "graph/measurements.csv:524",
+      "only": "historical test, never fit"
+    },
+    "p3/22/sk3/inc": {
+      "mid": "mff39525753",
+      "source": "graph/measurements.csv:528",
+      "only": "historical test, never fit"
+    },
+    "p3/26/sk3/inc": {
+      "mid": "md1b4f68892",
+      "source": "graph/measurements.csv:532",
+      "only": "historical test, never fit"
+    }
+  },
+  "eligibility": "Same problem, acquisition, pin and denominator only. No label-only arm is measurement evidence. No pricing of missing launch data."
+}
