@@ -432,3 +432,39 @@ after the edit one body has a median absolute log error above 1.
 The probe is not the held-out transfer test. Do not assign this price
 to MI300X or install a graph weight. Only the F1 local BF16 TT pairs
 are eligible for a forecast, then a separate freeze grant.
+
+### T10 support and overlap check
+
+T10 arrived at 16:24 UTC, **after** F4 decode and F5 publication.
+Counting only `warning` or `complete` attempt IDs in the sealed F4 raw
+and joining to `G/plan.json` by `series` (no event payloads) gives the
+same **10 series, six bodies, four (MT0, MT1) shapes**. F2 support
+was enforced in `T/cap.py:fit` before inversion. No change to eligibility.
+
+No attempt overlaps steering's reported 16:22:01–11 test window: even
+the last local closing bracket was 16:21:54.081705. The failed postflights
+ended at 16:17:39.941713 and 16:20:39.784322, the one busy preflight at
+16:18:03.284928. **Possible confound on the second refusal:** this
+session's CPU pytest run overlapped it and loads HIP-linked Origami
+(`T/test_cap.py:probes`, `T/model.py:native`). There is no attribution
+of the device opener in the receipts. No times from either refusal enter
+the fit. Serialize HIP-linked CPU replays with the GPU lock as well.
+
+## F6. MI300X item 2 receipts [measured; before scoring]
+
+`T/remote.sh` detached `run` batches (probe 1+6+5, panel 1+8+8+8+8+3),
+then `pull` per stage. One visible, bus-checked MI300X, GPU 0. HIP
+runtime/driver 70226015/70226015, 304 workers. F3 forecast, T9 permit
+`aefc741301b`, same driver and gate inputs. No deferrals, repeats,
+refusals or substitutions. `T/audit.py:seal,decode`, `T/trace.py:verify_time`:
+
+| G/*-gfx942-raw.json pin | Cases | Event slots | Counter dispatches | Workstation UTC | Node UTC |
+|---|---:|---:|---:|---|---|
+| probe `2b9f0f108db` | 12 × 7 levels | 1176 | 588 | 16:17:14.225–16:19:11.499 | 16:16:21.545–16:18:18.492 |
+| panel `c40e184692a` | 36 pairs | 1152 | 864 | 16:19:18.848–16:22:56.418 | 16:18:25.996–16:22:03.624 |
+
+Outer brackets on December 17, rounded to milliseconds. Use **workstation**
+clock for authorization; never compare the other clock to a permit time.
+All idle samples read 132/900 MHz (SCLK/MCLK); neither these nor HIP's
+2100 MHz property are clock measurements during a GEMM. Successful
+packet validation does not imply the F3 rate plausibility tests pass.
