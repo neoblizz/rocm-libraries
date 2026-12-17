@@ -4,7 +4,7 @@ import math
 
 import pytest
 
-from busyrate9 import acquire, gemm, meter, neighbors, post, reduction, score, traffic
+from busyrate9 import acquire, gemm, meter, neighbors, post, reduction, score, score_c, traffic
 from graph_origami.evidence import ROOT, parse, sha, unique
 
 
@@ -177,3 +177,44 @@ def test_scoring_keeps_unresolved_and_ties():
         score.metrics(rows + rows[:1])
     with pytest.raises(ValueError, match='invalid pair'):
         score.metrics([dict(rows[0], observed=-100.)])
+
+
+def test_c_orientation_and_paired_draws():
+    rows = [dict(body=str(index), pair=pair, natural=natural, observed=observed, floor=1., sd_pp=2.,
+                 host_at_least_event=0, prices=dict(stock=0., ext=0., zero=0., F0=0., F1=observed, F2=observed))
+            for index, (pair, natural, observed) in enumerate([('ST', 1, 25.), ('AG', 2, -20.), ('ST', 1, .5)])]
+    result = score_c.metrics(rows, dict(draws=100, seed=9315))
+    assert result['n'] == 3 and result['mirror']['direction'] == 2
+    assert result['methods']['F0']['optimistic'] == 3 and result['methods']['F0']['optimistic_by_floor'] == 2
+    assert result['methods']['F0']['split_signed_log'] == pytest.approx(-math.log(1.25))
+    assert result['mirror']['methods']['F2']['sign_hits'] == 2
+    assert result['paired']['F2-F0']['ci95'][1] < 0
+    assert result['paired']['F2-F1']['ci95'] == [0., 0.]
+    with pytest.raises(ValueError, match='one observation'):
+        score_c.metrics(rows + rows[:1])
+    with pytest.raises(ValueError, match='invalid comparison'):
+        score_c.metrics([dict(rows[0], observed=-100)])
+
+
+def test_c_sensitivity_excludes_self_and_requires_confirmation():
+    rows = [dict(case=str(index), gpu=index, pair='AG', observed=2., floor=.1, labels=['gsu.edit'],
+                 prices=dict.fromkeys(score_c.METHODS, 0.)) for index in range(3)]
+    repeats = [dict(row, observed=value) for row, value in zip(rows, (12., 2.), strict=False)]
+    diagnostic = score_c.sensitivity(rows, repeats)
+    checks = diagnostic['checks']['gsu.edit']
+    assert diagnostic['drift']['gsu']['uids'] == 2
+    assert checks['mirror'] == 3 and checks['retained'] == checks['small_confirmed'] == 1
+    repeats[0]['observed'] = -12.
+    assert score_c.sensitivity(rows, repeats)['checks']['gsu']['retained'] == 0
+    repeats[1]['gpu'] = 0
+    with pytest.raises(ValueError, match='replica GPU'):
+        score_c.sensitivity(rows, repeats)
+
+
+def test_c_recovery_requires_proposal_loss_and_incremental_gain():
+    jobs = {case: dict(action={'gsu': action}, pairs={'gsu': dict(edit='AG', repaired='AH', incremental='GH')})
+            for case, action in (('first', 'propose'), ('second', 'propose'), ('third', 'no_recovery_needed'))}
+    rows = [dict(case=case, pair=pair, observed=cost, floor=1.) for case in jobs
+            for pair, cost in [('AG', 5.), ('AH', 1.), ('GH', -1. if case == 'first' else -4.)]]
+    assert score_c.recovery(rows, jobs)['gsu'] == dict(proposals=2, hits=2, parity=2, losses=2, rescues=2,
+                                                        verified_gain=1)

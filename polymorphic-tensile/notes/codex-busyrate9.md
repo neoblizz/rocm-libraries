@@ -783,3 +783,32 @@ forecast; per-arm term audit in `graph/busyrate9/c-components.jsonl`.
   The 56 unmatched f32 bodies **retain F1**, counted in the primary.
   Inputs in `tools/busyrate9/reduction.py:pressure,profiles,inputs,price`.
   Validated only as prediction, never as an enable rule.
+
+## R19. Release and paired scoring audit
+
+**Verified, no timing read for these checks.** Held C `1d39f7aea2a`,
+`graph/busyrate9/held-c.json` SHA-256
+`6e16c1e39bfeb8742451adec3931af03690110fee1d0e28a0f96ee97d254e88a`,
+committed 13:22:03 PST → observed 13:22:29 → verified 13:23:11
+(`8f992552be3:graph/perfwave9/release-c.json`). The original controller
+shadowed its registration with a staged file hash before checking the
+replica list. The peer separated those variables in
+`58f70794b42:tools/perfwave9/worker.py:admission` and registered
+`graph/perfwave9/c-launch.json` (SHA-256 `f031cc212122` prefix).
+`tools/busyrate9/score_c.py:audit` permits **only** a worker digest change
+from `50ee0fae9f2:graph/perfwave9/c-freeze.json`, not a different plan,
+gate, price, admission or replication sample.
+
+**Denominators from the packets**, not kernel names: 3,474 physical
+endpoints; 4,766 logical contrasts including 456 identical-packet no-ops;
+4,310 non-identity labels mapped to 3,230 physical pairs. In particular
+strict ST is the physical ST pair 360 times and **exactly** the AG pair
+152 times. Recheck both complete serialized launch sequences on the
+latter, not just the main. The strict estimate uses all 512 once each.
+`graph/busyrate9/c-packets.tsv`, `50ee0fae9f2:tools/perfwave9/schedule.py:comparisons`,
+`tools/busyrate9/score_c.py:observations`. Do not treat ST and AG as
+independent panels. For WGM, only score proposals frozen by the peer's
+`schedule.py:repair`; report actual losses rescued, not just cases that
+were already good. The 52 same-device repeats are an uncertainty audit,
+per `7280c1d7e95:graph/perfwave9/c-commitment.json:sensitivity`, never
+included in a primary timing, price or fit.
