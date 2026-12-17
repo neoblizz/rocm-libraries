@@ -34,6 +34,7 @@
     "gate_repeats": 27, "C_pass_cells": 3, "F_pass_cells": 3, "A_pass_cells": 0,
     "scope": "f16 wide replicated columns, alpha 2^-10, per-column byte hashes; not end-to-end or cross-arm equality"
   },
+  "scope_repair": {"source": "65a93e8692b:graph/edits/graph-mag2-m4-cap.json:evidence_scope", "score_changed": false, "evidence": "notes/codex-review-4.md:R49"},
   "admission_checks": {
     "protocol": "1a2e3ffee8e", "reader": "b2da5746e1c:tools/graph_mag2_cap.py:parse_gate,parse_ab",
     "evidence": "tools/codex_review_cap_guard4.py:check; notes/codex-review-4.md:R34",

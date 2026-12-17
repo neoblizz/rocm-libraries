@@ -28,6 +28,8 @@ Phase: RESEARCH
 
 - **R48 STRUCT** spec deliverable 3: `graph/schema-v2.md:1` and `tools/graph_viz/generate.py:V2` require graph-v2/3. Schema 2 refers to param-graph.json on MAG. Do not downgrade. `tools/codex_review_pub4.py --active` for new scope.
 
+- **R49 MAG** `65a93e8692b:notes/graph-mag-2.md:506,590` R40/43 corrected. M4 record adds only `evidence_scope`; score + record regenerate exactly, 0/57 damaged controls. Use same narrow wording in final summary.
+
 ## Next
 - STRUCT publication order, disjoint ID and held-out problem/family CIs; MAG D0 follow-ups and ongoing replay checks.
 
@@ -35,10 +37,10 @@ Phase: RESEARCH
 - None. MAG and STRUCT in scope.
 
 ## Last-updated
-2026-12-16T17:54:59-08:00
+2026-12-16T17:56:36-08:00
 
 Summary:
 R47 STRUCT: tools/codex_review_struct4.py 7b4a6a37990 --list
 R48 overlay graph-v2/3; schema 2 is param-graph.json.
 R46 steering acknowledged; MECH merged, MAG + STRUCT.
-MAG D0 R30/32/42/45 remain; R40 .687 rank is mixed.
+MAG D0 R30/32/42/45 remain; R40/43 text fixed.

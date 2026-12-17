@@ -24,6 +24,7 @@ from codex_review_tierraw import TIMING, sample
 
 RESULT = '78550a77c99'
 GATE_COPIES = '1e7eb3bac05'
+SCOPE = '65a93e8692b'
 GATE_FOLDER = 'data/graph_mag2_m4_gate'
 AB = 'data/graph_mag2_m4_ab_gfx1201.csv'
 KERNELS = 'data/graph_mag2_m4_ab_kernels_gfx1201.csv'
@@ -42,7 +43,16 @@ def provenance(target, roster, raw):
     paths = (AB, KERNELS, MANIFEST, CELLS, GATES, SCORE, RECORD)
     timeline(source, ((RESULT, paths),), start=FREEZE)
     require(ancestor(source.rev, target.rev), 'result ancestry')
-    require(all(target.text(path) == source.text(path) for path in paths if path != SCORE), 'amended reduction')
+    require(all(target.text(path) == source.text(path) for path in paths if path not in (SCORE, RECORD)), 'amended reduction')
+    if ancestor(SCOPE, target.rev):
+        update = published('graph-mag-2', SCOPE)
+        require(target.text(RECORD) == update.text(RECORD), 'later record drift')
+        record = read(update, RECORD)
+        scope = record.pop('evidence_scope')
+        require('one-sided' in scope and '512 equal column hashes' in scope and '2^-10' in scope and
+                record == read(source, RECORD), 'record amendment exceeds scope')
+    else:
+        require(target.text(RECORD) == source.text(RECORD), 'record drift')
     if ancestor(GATE_COPIES, target.rev):
         amended = read(target, SCORE)
         require(amended.pop('full_coverage') == dict(all_repeats_complete=True, uid=366143595390346780) and

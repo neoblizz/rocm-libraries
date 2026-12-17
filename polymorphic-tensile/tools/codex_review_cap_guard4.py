@@ -129,6 +129,7 @@ def publish_check(target, diagnose):
     with snapshot(target, files, (*MODULES, 'graph_mag2_cap')) as (root, env):
         scores = root / SCORE
         original = scores.read_bytes()
+        record = (root / RECORD).read_bytes()
 
         def score():
             scores.unlink(missing_ok=True)
@@ -140,14 +141,15 @@ def publish_check(target, diagnose):
                 return False
             return json.loads(scores.read_bytes())['claims']['C5_bitwise']['holds'] is True
 
-        require(score() and scores.read_bytes() == original, 'unmodified score drift')
+        require(score() and scores.read_bytes() == original and (root / RECORD).read_bytes() == record,
+                'unmodified score or record drift')
         faults = list(score_faults(root))
         accepted = []
         for label, edits in faults:
             with damaged(root, edits):
                 if score():
                     accepted.append(label)
-        require(score() and scores.read_bytes() == original, 'second control drift')
+        require(score() and scores.read_bytes() == original and (root / RECORD).read_bytes() == record, 'second control drift')
         print('damaged ledgers publish true C5', len(accepted), '/', len(faults), accepted)
         require(diagnose or not accepted, 'altered gate entered score')
 

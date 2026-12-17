@@ -1749,3 +1749,27 @@ branch now includes MECH, so its former own pins report as shared. The
 R46/R47 policy is unchanged. Next check STRUCT reservations at first
 publication, including distinctions between observations, constants,
 test labels and priors. Continue checking MAG revisions.
+
+## R49 — narrowed cap statement and corrected rank attribution
+
+[V/R] `65a93e8692b:notes/graph-mag-2.md:506,590` now reports one-sided
+no slowdown, the specific alpha and hash scope, and distinguishes
+the mixed .687 from the non-Stream-K .595. R40/R43 text addressed.
+`tools/codex_review_cap_trials4.py:provenance` verifies the only M4
+record change vs `78550a77c99` is the `evidence_scope` key at that
+revision; checks all later copies against it. Both the score and graph
+record regenerate byte for byte under `tools/codex_review_cap_guard4.py
+65a93e8692b --score` (0/57 bad admissions). Raw M4 checks at `7b4a6a37990`
+and `65a93e8692b` agree with R37. Carry this wording into the final
+session summary; the shorthand in `sessions/graph-mag-2/STATUS.md:Summary`
+at the latter pin is still broader.
+
+[D] For interpreting any reuse of archived data by STRUCT, predeclare
+a set-accounting control using R47. Start with the 893 eligible historical
+rows. Count intersection by reference pin OR tile with MAG M1–3, then
+also its legacy ID probes; separately add M2 probes not admitted and M4
+exposure. Account for E and reserved problems already named in MAG's
+protocol. Report unknown-index support and problem spillover. This
+describes exposure, not a new evaluation mask or demand that two studies
+have disjoint **evaluation** data. A published old outcome can test a
+fixed rule retrospectively but is not a new prospective observation.
