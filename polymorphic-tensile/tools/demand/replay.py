@@ -52,7 +52,8 @@ def replay(native):
                 for name in switched.PRIMARY:
                     require(encode(score['prices'][name]) == encode(result['delta_pct'][name]),
                             f'{key}: published {name} delta changed')
-                require(encode(score['sliding']) == encode(result['delta_pct'].get('sliding')),
+                require(('sliding' in score) == ('sliding' in result['delta_pct']) == (score['arch'] == 'gfx1201')
+                        and encode(score.get('sliding')) == encode(result['delta_pct'].get('sliding')),
                         f'{key}: sliding delta changed')
                 support[case['cohort']] += 1
                 results[key] = sha(encode(result))

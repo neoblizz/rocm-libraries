@@ -8,6 +8,7 @@ import unittest
 
 from descriptors import descriptor_profile
 from guard import encode, read, sha, stamp, write
+from metadata import check_metadata
 from probe import FILE, OUT, decompress
 from probe import CAL, COORDS, SYMBOLS, WINDOWS, compress, pins, registration, revision_time, verified
 from test_probe import transcript
@@ -15,6 +16,25 @@ from windows import ACQUISITION, refused
 
 
 class Attempts(unittest.TestCase):
+    def test_invalid_metadata(self):
+        import csv
+        import io
+
+        record = read(OUT / FILE)[9]
+        data = decompress(record['csv'])
+        fields = record['receipt']['pins']['pmc']
+        rows = list(csv.reader(io.StringIO(data.decode('ascii'))))
+        for name, value in [('Process_Id', 'bad'), ('Start_Timestamp', 'bad'), ('End_Timestamp', 'bad'),
+                            ('Kernel_Id', '0'), ('Start_Timestamp', '1'), ('End_Timestamp', '1')]:
+            invalid = io.StringIO()
+            writer = csv.writer(invalid)
+            writer.writerow(rows[0])
+            index = rows[0].index(name)
+            for row in rows[1:]:
+                writer.writerow(row[:index] + [value] + row[index + 1:])
+            with self.assertRaises(ValueError):
+                check_metadata(invalid.getvalue().encode(), fields)
+
     def test_descriptor_identity(self):
         archived = read(OUT / FILE)
         for ordinal in (9, 18):

@@ -1,11 +1,11 @@
 Phase: BUILD
-Done: T0–T8, R12 acknowledged. Null constants at 15ac5d5179f. Default-off native demand and exposure switch, traffic-only trace and historical replay test implemented. Native 95 assertions and two binding tests pass on CPU.
-Next: Rebuild exact commit, compare every historical extension endpoint, prepare disjoint panel. No prospective pricing until identity gate. Need APPROVED constants 15ac5d5179f.
-Blockers: Explicit constants approval pending. No nonzero calibration.
-Last-updated: 2026-12-16T22:51:19-08:00
+Done: T0–T9 and R13 acknowledged. Constants 15ac5d5179f approved, C closed. Native 1563f188173 with demand unset replays 339/339 exact rows. R13 19: all 18,414 metadata rows validated. R13 18: explicit approval checked before invocation, exact issuance unverified; remote UTC trails local by ~52 s. No timing repeated.
+Next: Register disjoint 111-body panel, mechanism differences, identity-only demand, UTC approval receipts. Need APPROVED panel with full SHA before gate.
+Blockers: None on CPU. No held-out dispatch yet.
+Last-updated: 2026-12-16T22:53:35-08:00
 
 Summary:
-Steering: request APPROVED constants 15ac5d5179f; item C candidate false.
-Native switch and tests complete. Zero incremental effect by exclusion.
-No retrospective optimization or kernel changes.
-Next CPU checks: 339 historical rows plus complete T6 admission and structural D coverage.
+T9 accepted. Native 1563f188173 replays all endpoints and published prices.
+R13 18: exact approval chronology unverified; clock bracket in A5. 19 closed.
+Next: declare active/inactive structural demand and actual packet gate.
+MI300X only; no claim that a forced tie tests demand.

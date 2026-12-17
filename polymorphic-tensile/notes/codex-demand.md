@@ -418,7 +418,7 @@ that adding demand improves prediction. No retiming or pitch selection.
 `O/include/origami/gemm_extensions.hpp:demand_curve_t,mechanisms_t`
 accept an optional two-knot curve. Unset by default, no numeric rates
 embedded. `O/src/origami/gemm_extensions.cpp:validate_demand,interpolate,trace_panels`
- restrict it to 304-CU, eight-XCD gfx942 static GSU1 with reuse and camping,
+restrict it to 304-CU, eight-XCD gfx942 static GSU1 with reuse and camping,
 derive D from actual trace counts and replace the fixed concentration price.
 `trace_demand_bytes` exposes only structural traffic before pricing. No
 candidate ranking. `O/src/origami/gemm.cpp:memory_latency_impl,tile_latency_impl`
@@ -433,3 +433,29 @@ in 11 tests and `bindings/python/rocm-origami/tests/test_gemm_extensions.py`
 2 tests pass. Synthetic nonzero curves exercise interpolation, saturation,
 exposure, additive loops and invalid inputs. Synthetic rates are not used
 in prospective estimates. Historical replay is mandatory before the panel.
+
+**Replay [verified].** Rebuilt `1563f188173db94dabbe7dbd5f89c1744100b216`
+with `tools/graph_origami/build.sh`. `T/replay.py:replay` compares the
+complete encoded outputs, including refusal paths, endpoint costs and
+inputs, with `009712c7438` and their primary deltas with `b002ffea126`.
+`G/replay.json:support` matches 305 E, 22 STRUCT, three M4 and nine F,
+339/339 with demand unset. The first replay script incorrectly required
+a sliding key even on CDNA. Now require exactly the published applicability
+(287 gfx1201 present, 52 CDNA absent) as well as exact values. The pinned
+Python binding passes both tests. T9 approved null constants `15ac5d5179f`
+and closed item C. R13 agrees on the negative; no demand win is testable.
+
+**R13 chronology and metadata audit.** I checked the untracked approval
+for `a493078a3d0` before invoking the remote command. Exact issuance time
+was not recorded, so that ordering is **not independently verifiable**
+from Git timestamps. First remote start `G/windows.json:windows[0]` at
+06:41:53 UTC on Dec 17 predates steering publication `e3a45f13c43` at
+06:42:44 UTC. A later UTC `date -Ins` bracket on Dec 17 was 06:51:33.169630
+to 06:51:33.440614 locally, 06:50:41.026932 remotely (remote clock behind
+by about 52 s). This is consistent with the sequence but not a correction
+to the recorded times. Do not retry; require an explicit UTC approval
+record and a later start even on the remote clock for each GEMM stage.
+`T/metadata.py:verify,check_metadata` now requires numeric metadata, positive
+IDs and ordered dispatch intervals for all 18,414 sealed rows. Ten CPU tests,
+including `T/test_windows.py:Attempts.test_invalid_metadata`, pass. No
+change to the original acquisition, reduction or constants.
