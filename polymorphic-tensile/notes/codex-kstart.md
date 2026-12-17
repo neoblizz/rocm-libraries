@@ -374,3 +374,31 @@ scoring source too. `T/score.py:evaluate` regenerates the freeze before
 accepting timed evidence. No change to registration, acquisition, model
 or statistical rules. A gate with no timing still reports its bitwise
 outcome separately from time coverage.
+
+## K6a. Bare gates [raw] and graph identifiers [pre-freeze]
+
+T8 approved `a2e253e85ea02c9543be480745e585ba735ebb71` only for untimed
+gates at 08:34:01 UTC. K5 dispatch command on the bare MI300X, first
+index 54 then the other nine. All ten complete, no repeats. Published
+before pricing at `36782c86d42:G/gate-bare-raw.json` (SHA-256
+`27c3920e05f1cdf8e0d5eb5dc8ef5fce844ef06e6c2907625ca20a1180ba64de`).
+First remote opening 08:34:12.427049, first workstation bracket
+08:35:04.419375–04.485402, last workstation close 08:36:29.059139 UTC.
+`T/forecast.py:verify_tranche` requires byte-identical canonical bare
+attempts in the final combined evidence. Scheduled lane queued 08:34:31
+UTC, not an attempt. No timing permission requested yet.
+
+**Ingestion contract.** `T/forecast.py:route,routed_edit` references the
+existing v2/3 edges by ID and records the *candidate* performance edge
+`perf:K_START_SPREAD->TIME` separately (`graph/schema-v2.md`, perf edge
+fields). No structural change or double counting. `sign=+/-` and
+`magnitude.form=unpriced` describe the unidentified physical contribution;
+the graph action is an identity correction. `incremental_log=0` refers
+only to that model action. T9/R34 #31: only **ext+kstart = ext** is
+guaranteed, not a four-way tie. The native extension already computes
+starts in its panel model (`shared/origami/src/origami/gemm_extensions.cpp:217`);
+stock and ext must each be evaluated at both endpoints. The graph record
+will bind each prediction to its validated packet and each measurement
+to that same forecast, not to an inferred zero. No change to the K5
+model, estimator, support or acquisition. Two additional CPU checks for
+route and receipt integrity bring the K5a test count to 22.

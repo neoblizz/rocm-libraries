@@ -7,9 +7,9 @@ import sys
 from graph_origami.evidence import encode, git, parse, publish, require, sha, verified
 from kstart.contrast import BLOCKS, contrast
 from kstart.dispatch import checked
-from kstart.forecast import build
+from kstart.forecast import build, routed_edit
 from kstart.identify import describe
-from kstart.register import EDITS, graph
+from kstart.register import EDITS
 from kstart.registry import STORE
 from kstart.statistics_panel import score
 
@@ -81,8 +81,8 @@ def evaluate(freeze_pin, raw_pin):
     measured = dict(pairs=pairs, verdict=decision, bitwise=result['bitwise'],
                     signed_log_rate=freeze['rates'], incremental_price=0.,
                     interpretation='signed cost unidentified; no deployed edge or demonstrated recovery')
-    record = graph('measured', dict(evidence, detail='graph/origami/kstart/scores.json',
-                                     detail_sha256=sha(encode(result))), edit['predicted_delta'], measured)
+    record = routed_edit('measured', dict(evidence, detail='graph/origami/kstart/scores.json',
+                                          detail_sha256=sha(encode(result))), edit['predicted_delta'], measured)
     return result, record
 
 
