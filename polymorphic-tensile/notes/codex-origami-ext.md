@@ -129,3 +129,55 @@ reuse alone, camping alone, fixup alone, stealing alone and all together.
   `ticket_cycles = 0.458401133078125 * 2100 / 38` on both CDNA parts; see
   `constants-ext.json:queue` for the transfer assumption. No guessed GSU or
   queue from a name. Incompatible projections should remain labelled.
+
+### Revision for the first extension freeze: 55644bc0ac3
+
+**Use 55644bc0ac3 rather than the interface preview** (implementation
+75661cfe6f7, same Python names; `reduction_t.Parallel` and `.Tree` in Python).
+Use the four S1 traffic arms (stock, reuse, camping, reuse+camping) on matching
+support. KRing has no independent price. Keep the split and queue tests
+separate. No GEMM outcomes or physical counters entered these corrections.
+
+* **R87 [verified].** `O/src/origami/gemm_extensions.cpp:operand_t::access,trace_panels`
+  validates both pitches and counts every row's sector offset over the
+  gcd period. The pitched FP16 witness now gives 330301440 → 454164480
+  → 578027520 requested bytes for no padding, A padded, both padded.
+  Short pitches reject. These are 64-byte row sector sums, **not** unique
+  DRAM bytes. Hits replace rates, not stock's byte-volume model. Dense
+  rows with a stride divisible by 64 use the original fast path.
+* **R88 [verified].** `T/src/ContractionSolution.cpp:2422`,
+  `T/tensilelite/Components/GSU.py:386` and `T/tensilelite/KernelWriterAssembly.py:5062`:
+  split Y before WGM. `O/src/origami/gemm_extensions.cpp:gsu_rank` now
+  preserves X-fast dispatch for DP, including round-robin. This matters
+  to the 16 STRUCT split traces; it is not a claim of a changed latency.
+  A 4×2×2 synthetic grid alternates a 25% L2 hit fraction with 0% by
+  changing only RR. Static SK and dynamic queues do not use that decoder.
+* **[Verified / model limitations].** `O/src/origami/gemm_extensions.cpp:schedule,trace_panels`
+  resolves uniform static SK parts even on the traffic-only arm, clears
+  partial-tile stagger (`T/tensilelite/Components/StreamK.py:declareStaggerParmsCommon`),
+  rejects mixed dynamic split/whole queues and uses the supplied workspace
+  width for payload. Stock epilogue and PostGSU service formulas assume
+  4-byte accumulators (`O/src/origami/gemm.cpp:compute_epilogue_latency,compute_parallel_reduction_latency`).
+  Nonuniform static cuts are counted separately; their cache trace still
+  approximates the traversal with whole tiles. Swizzle is a contiguous-K
+  MI-bundle approximation, not a lane-address simulator. No credit for an
+  unobserved cap, skew, prefetch overlap or a smaller effective cache.
+* **Tests.** `O/tests/test_gemm_extensions.cpp` (`[mechanisms]`: 8 cases,
+  63 assertions); full CPU suite with OLC disabled: 221 cases, 772495
+  assertions. `bindings/python/rocm-origami/tests/test_gemm_extensions.py:test_opt_in_estimate`
+  passes against the isolated build, with no device lookup. Stock freeze
+  11dcdbbaeb1 remains untouched. No extension result scored on this branch
+  before the corrections. If another session already froze the preview,
+  preserve that receipt and score the revision separately.
+
+**S1 exposure and sensitivity preregistration.** I have read the historical
+project notes, the main session's stock aggregate and failure examples, and
+`origin/pt/graph-reuse:notes/claude-steer.md:S1.1`. Historical evaluation
+is not a new blind trial. In particular a capacity near 4 MiB on gfx1201 is
+outcome-exposed. Use only 8 MiB on gfx1201. Primary lockstep uses the
+entire resident cohort. Sensitivity, not a selection rule: offset each live
+slot's issue time uniformly over one tile duration, retaining the same
+start offset on replacement (sliding window). Compare the two predictions
+on the same local support without choosing between them. A separate
+non-GEMM strided read contrast will test whether to admit a phase price;
+neither that contrast nor a device counter will tune any incumbent.
