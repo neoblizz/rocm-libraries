@@ -1,0 +1,23 @@
+{
+  "base": "d611b122582978d5cc43b7bc5c80854277527d26",
+  "checks": {
+    "B11": {
+      "calls": 324,
+      "rows": 54,
+      "sha256": "9e42e2c0b94e1c2015e8ae6eb27c042ed0e04c143863f0eeeaa8fd1bcf0c7458"
+    },
+    "B8": {
+      "calls": 300,
+      "rows": 50,
+      "sha256": "f9a59fe88c807df80a6e3387123cdc6861486458fb08470e4780ab0370315386"
+    },
+    "STRUCT": {
+      "calls": 256,
+      "rows": 16,
+      "sha256": "97042710d2df8ef1d10830b15780898c993872478e7e4885cdd3f1e49b9003f5"
+    }
+  },
+  "enabled": false,
+  "ext": "371a329f7b60774e6f71a7dd1459b8ef8b9a6f05",
+  "schema": "splitcost/disabled/1"
+}

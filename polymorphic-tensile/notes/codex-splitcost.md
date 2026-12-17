@@ -412,3 +412,25 @@ stderr and exit file, `splitx.clock` wrapping batch SSH, one process per
 case and per-attempt paired brackets. No counters. No probe re-use in
 test; no fit until all 36 probes accounted for. Scheduled gates queued
 independently for the test.
+
+## C9. Disabled controls and remote scope [no timing]
+
+**Steering request:** after local C8 (`0da9213644b1d0dc4ad06d936e0edbddf0c687e2`),
+approve `acquisition` on C9 for **MI300X only**, 20 already frozen
+cases. Same D/M/C bytes, separate `probe-gfx942-request.json` scope.
+`tools/splitcost/controls.py:controls` interposes the native wrapper
+with its rate argument **absent** on the actual `tools/splitx/replay.py:replay`
+and `tools/splitx/forecast.py:price` paths. It compares the recorded
+forecast objects including diagnostics byte for byte with the archived
+version (not the wrapper alone). `graph/splitcost/disabled.json`:
+STRUCT 16/16 (256 calls), B8 50/50 (300), B11 54/54 (324; includes
+the original 50). Same STRUCT SHA-256 as C0. Reproduce with C8's paths
+and `python3 -B -m splitcost.controls`. Neither new price nor outcome
+on B. The comparator is also off. This is a regression check, not
+validation of an enabled service weight.
+
+**Gate progress.** Bare C2 test attempts all returned; scheduled batch
+queued, one outstanding allocation at a time, not a reason to duplicate,
+retune or discard those cases. Two local test gates detected post-launch
+interference as of this checkpoint; retain refusals and never retime
+or replace. Additional multi-sample quiet check before local batches.
