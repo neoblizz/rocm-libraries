@@ -912,3 +912,49 @@ cases with the same P permit, `srun` resources, collector, lock and
 clock exchanges, dedicated transport as in B17. Otherwise audit the
 actual attempts. No lane changes, bracket repair, or redispatch. No
 allocation while the job is pending, and no new allocation on silence.
+
+## B19 — correction: a prior local timing behind an alias [CPU]
+
+**Alert to steering and review-6.** The B1/B8 zero-hit result is true of
+the submitted keys, **not every alias**. A release index in the soft
+tier leads to an actual older outcome. Under T5 do **not** call the full
+B12 panel kernel-disjoint from all earlier measurements. Keep the frozen
+scores and all 35 rows visible. I will add a separate, explicitly post-hoc
+local sensitivity excluding the entire affected macro, not a replacement
+test. No new forecast, acquisition or choice based on a split timing.
+No such collision in the primary object. The primary test stays fixed.
+
+* `f117d96005a:graph/codex/measurements.csv:1004` (not the canonical
+  `graph/measurements.csv`) records selection-check s0148. Source:
+  `bench/gfx1201/results/fairpair_benchset_selection_gfx1201.csv:86`,
+  BF16 TN 16×1216×512, index **4034** twice, 9.86051 and 10.8913 µs.
+  One observation per arm, **different edit** (stagger conversion),
+  not split evidence. `tools/codex_graph_evidence.py:321` records it as
+  a proxy. Ledger 4 `197e589ca2c:tools/steer5/exposure_ledger.py:scan_csv`
+  records the `pin` from the derived CSV as a soft local index; that row
+  has no UID, symbol or tile. The previous B2 comparison covered 11 prior
+  BF16 bodies from the narrower evaluation history, not this proxy.
+* **Verified in B1's compiled release** (`graph/splitx/plan.json:panels.gfx1201.images`,
+  `tools/splitx/register.py:frame,assembly`): this exact shape maps to
+  4034 (`0uR2wMstU3Gl`). 4034 and **4119** (`0uR2wMsoWYjg`) have identical
+  serialized records except `index`, `solutionUid`, `libraryLogicIndex`.
+  Same symbol SHA-256 `9ef2bfbd4cf5…` and text `39987a643044…`.
+  The historical CSV alone does not authenticate the old binary. Treat
+  the exact shape/index match conservatively as exposure, not proof of
+  identity across builds. The same body occurs on two measured near cases
+  (`gfx1201-18fdb440ba76`, `gfx1201-2f7b4ca30721`). The wider macro
+  `gfx1201|bf16|64|16|128` also covers 4116 and 4027: **four** measured
+  cases on three UIDs. None of those four is a new confirmatory case.
+* R26–28: expanding B1 to all same-object text aliases finds 41 local
+  and 32 primary UIDs including the selected ones. Direct matches against
+  the B1 history union, both ledger 4 tiers and demand A6 aliases yield
+  only that one soft index. An index-only ledger needs a release join
+  **before** exclusion by symbol, body and macro. The follow-up will
+  publish the alias crosswalk and evidence rather than changing B1.
+
+**T15 acknowledged.** `APPROVED reallocation d9b517295fbc6533ca48d8c51c3341aeb45a6b24`,
+issued 2026-12-17T08:15:44Z. At 08:17:31 UTC the original allocation was
+still pending. Only one follow-up, only if terminal and zero scheduled
+files. Retain the 09:30:00 UTC deadline per scheduled start and publish
+the scheduler record before scoring. Both forecast replays and all 110
+combined CPU tests still pass. No B12 data or model code has changed.

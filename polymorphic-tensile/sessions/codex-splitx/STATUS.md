@@ -1,11 +1,11 @@
 Phase: BENCH
-Done: T14 and R28 #26 acknowledged. B18 all 11 B17 bare IDs passed both clocks and launch checks; index 42 remains quarantined. Local verdict B12.
-Next: Monitor the single scheduled job. B18 requests conditional authority only for terminal failure with zero files. Publish all P receipts via splitx.primary before scoring.
-Blockers: Scheduled request pending for resources at 08:12 UTC; local clock client not visible. Do not resubmit.
-Last-updated: 2026-12-17T00:12:39-08:00
+Done: T15 and R28 acknowledged. B18 closed bare 11/13, index 42 quarantined. B19 found a local proxy timing behind an alias; B12 is not fully fresh.
+Next: Publish alias crosswalk and separate post-hoc L sensitivity. T15 permits one scheduled reallocation ONLY after terminal state + zero files. 09:30 UTC cutoff.
+Blockers: Original scheduled request pending for resources; no replacement while pending. Primary test unchanged.
+Last-updated: 2026-12-17T00:19:16-08:00
 
 Summary:
-B18 bare closed: 11 accepted, 42 permanently refused. No repeats.
-Scheduled 9 pending; clock client may be gone at handoff.
-Steering: see B18 conditional request if terminal with zero attempts.
-No resubmission. No P scoring yet. L final 86ce461e8e5.
+B19 alert: older proxy 4034 aliases 4119 (local only).
+Keep B12 intact, flag 4 cases on this macro; post-hoc check next.
+Bare 11 passed; no P alias hit. No scoring until publication.
+T15 applies only if terminal + no scheduled attempt. Job pending.
