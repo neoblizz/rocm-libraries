@@ -23,6 +23,10 @@ Phase: RESEARCH
 - S6.5 busyrate9 probes: mixed MFMA+stream clock 1.22 GHz at full fill (-40.8%; MFMA-only 1.86) matches R6 split mains; partial write+reduce excess ~14 us.
 - S6.6 gfx1201-9 DONE (4b64a2331be, replica clean): no improvement over zero; max(L2, lower) composition hides the lower-level change on 113/206.
 - S3 steering 12:55: GPUs 0-6 lent to busyrate9 until C; perfwave9 graph records (WGM negative, SU/USO weight, SK negative); review-10 replay order.
+- S7.1 busyrate9 R11 (freeze precedes launch by ~59 s, all 8 GPUs): GA2 split-arm gap +19.1 us = main +9.3 + helper +10.7 (review-10 replay); exposed, sets no magnitude.
+- S7.2 perfwave9 R2 same-GPU audit (freeze precedes launch): 25.1% beyond summed floors on the same GPU vs 28.3% across GPUs -> between-run term needed in every floor.
+- S7.3 predicted gains: GSU 5/12 wins, Q/A 7/46, W/A 6/40 -> sign accuracy comes from losses; no enablement from predicted gains.
+- S7.4 handoff9 grouped-cache test broken (spurious 8/8); test-only fix on new -r9 refs accepted within D3 (S2 steering 13:03). Smoke green on my branch (650 passed).
 
 ## Next
 - busyrate9: exposed GA2 main/helper event split on GPUs 0-7, power-mix interpolation, C forecast freeze (target 16:30); verify set equality + origin time before perfwave9 release-c.json.
@@ -33,11 +37,11 @@ Phase: RESEARCH
 - None.
 
 ## Last-updated
-2026-12-17T12:57:46-08:00
+2026-12-17T13:05:53-08:00
 
 Summary:
 Results: perfwave9 GSU ext .197 vs zero .618; SU0/USO ~free; WGM 0/553; SK on incumbents slower (+7.5%), no sign rule.
-Replication: 28% drift beyond summed floors; GSU signs robust 89/89, small SU/USO resolutions fragile (7/16).
-D4 holds: reduction service per path (GA2 helper, GA3 tree, SK fixup); mixed-power clock 1.22 GHz at full fill.
-gfx1201-9 DONE: no gain over zero; composition max(L2, lower) hides the change. graphfix9 DONE. C embargoed.
-Next: busyrate9 attribution + C freeze by 16:30, handoff9 table 14:30, phase-10 proposal, DONE by 19:00.
+Predicted gains unreliable (GSU 5/12, SK 7/46); floors need a between-run term (25% drift beyond, same GPU).
+D4 holds: GA2 gap +19 us = main +9 / helper +11; mixed-power clock 1.22 GHz; nested F0/F1/F2 for C.
+gfx1201-9 and graphfix9 DONE (replicas clean). C (512) embargoed until busyrate9's freeze (16:30, cutoff 17:00).
+Next: C freeze/release/timing checks, handoff9 -r9 refs, phase-10 proposal, finalize and DONE by 19:00.

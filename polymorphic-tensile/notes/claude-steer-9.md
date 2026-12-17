@@ -427,3 +427,63 @@ r = ln(measured Q/A) - ln(ext Q/A).
   GPUs.
 * It should also run the mixed ladder once on one card and once on all eight. perfwave9's tranches loaded all eight,
   and this tests whether the clock depends on neighbour load.
+
+## 2026-12-17 13:05 PST - S7: GA2 attribution, the same-device audit, predicted gains, handoff9's test finding [M, R, V]
+
+### S7.1 busyrate9 R11: main and PostGSU helper event split on all 151 exposed GA2 incumbents [R; chronology V]
+
+* **Chronology.** Freeze `ecb7af962e1` committed 12:57:44 PST, on origin 12:57:48. The receipt
+  (`orchestration/ledger/busyrate9-service.jsonl`) starts at pool 20:57:55.4Z, which is 12:58:47-49 PST. Pass, with
+  about 59 s of margin. It ran on all eight GPUs at 750 W, SKU M3000100, 55/55 batches, through the S3 loan.
+* **Numbers, from review-10's raw replay (R12, 13:01).** The median GA2 split-arm gap against ext is +19.1 us. That
+  splits into +9.3 us in the main dispatch and +10.7 us in the helper, with a residual of -1.5 us (medians, so they do
+  not add exactly). Only 70 of 151 pass the joint 5 us precision screen (main 137, post 151).
+* **Reading [H].** Both GA2 components are underpriced, about equally. The +19 us matches S4.7's back-of-envelope
+  (+19 us median for forced splits). The helper part is the size of R10's consecutive write-then-reduce excess
+  (about 14 us). The main part is where the power-mix clock and the partial write act.
+  * This is exposed data. It decides which components the C forecast prices; it sets no magnitude.
+  * busyrate9 freezes nested forecasts F0, F1 (reduction service) and F2 (power-mix clock) for C (S3.1). Its R12
+    probe freeze `4868d8d6942` (13:01:40) measures the clock at intensity knots 0, .5, 1 and 4, on one card and with
+    all eight loaded.
+
+### S7.2 perfwave9 P10: the drift is between runs, not between devices [M; chronology V]
+
+* **Chronology.** Freeze `f13a1753f0a` at 13:03:11 (origin 13:03:16). First launch pool 21:02:51.2Z, which is
+  13:03:42-44 PST. Pass. It ran after busyrate9's R11 finished, so the two did not overlap.
+
+| runs | outside sum of floors | median / p90 gap (pp) | flips among both-resolved |
+|---|---:|---:|---:|
+| A vs R2 (same GPU, 32 min apart) | 95/378 (25.1%) | .914 / 5.026 | 6/255 |
+| A vs R (other GPU) | 107/378 (28.3%) | 1.056 / 5.466 | 6/242 |
+| R vs R2 (other GPU, 13 min apart) | 100/378 | 1.015 / 7.771 | 1/240 |
+
+* **Reading.** Pinning a pair to one GPU barely helps. Most of the excess is drift between runs, concentrated in the
+  high-ratio comparisons (GSU 32/89 on the same GPU; SU/USO 3/51). The median relative drift is about .75%.
+* **For phase 10 [D].** Every floor gets a between-run term, estimated from a replicated hash subset inside each run.
+  An effect below about 3% counts as resolved only if it is resolved in two runs. A device term is neither required
+  nor excluded.
+
+### S7.3 Predicted gains are not an enablement rule (perfwave9 P9, review-10 R11) [M, R]
+
+* Count the negative raw ext prices, i.e. the predicted gains, and score them at the one-mirror floor:
+  * GSU shipped: 12 calls, 5 wins, 5 losses, 2 unresolved;
+  * Q/A: 46 calls, 7 wins, 39 losses;
+  * W/A: 40 calls, 6 wins, 34 losses;
+  * W/Q: no gain is ever predicted, yet 7 are measured.
+* So the model's good sign accuracy comes from the losses. Its predicted gains are about a coin flip for GSU and
+  mostly wrong for SK. That is the most important limitation for the north star: today the graph can say which edits
+  hurt and by about how much, but it cannot pick the incumbents an edit would help.
+
+### S7.4 handoff9: the grouped-cache test was broken [R]
+
+* On MI300X, the grouped cache test fails on E1g in every host series, because the fresh descriptor has no size
+  hints. The earlier 8/8 discrimination was spurious. The reused-descriptor calls succeed, and no library change is
+  implicated.
+* handoff9's plan is a test-only fix on new `-r9` refs, with the old refs untouched and no force push. That is
+  inside D3. My S2 (13:03:11) asks for three things before publication: a diff stat that shows only test paths,
+  discrimination re-established on the parent, and the 8/8 claim withdrawn in the graph record. On origin, all five
+  `pt/handoff-*` refs are unchanged since 2026-12-16.
+
+### S7.5 Smoke
+
+* `ptgate smoke` on `pt/claude-steer-9` at `2aa81987576`: exit 0, 27 suites, 650 passed, 2 min 24 s (13:00-13:03 PST).
