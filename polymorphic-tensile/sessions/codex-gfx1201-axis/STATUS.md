@@ -10,17 +10,18 @@ Done:
 - CPU replay reproduced the frame, both freezes and three invalid receipts. Scorer tests 6/6, including driver threshold, mapping direction and refusal denominators. Documented protocol in notes/codex-gfx1201-axis.md.
 - Device released at 10:23. First valid results 10:23:55: g0003–g0026 all 24 identity-checked, 35/35 protected axes, 21/24 exact, 24/24 USO1 both. ptq and raw-log audit agree. Direct CPU suites 22/22 and graph-core checks passed.
 - Through g0399: 397 valid UIDs and symbols, 537/537 protected axes, 346 exact sets, USO1 both 397/397. S1 interim 141/141. Scorer now supports offline probe replay from accepted receipts. Graph references checked, 12 nodes and 13 edges.
+- Through g0599: 597 bitwise receipts, 816/816 protected, 512/597 exact, 597/597 USO1 both. g0592–g0599 passed the locked preflight and receipts but returned busy on postflight at 10:35:29. Stopped, audited all 600, recorded both outcomes with ptq. Device clear at 10:35:41. No retries.
 
 Next:
-- Continue from g0400 under gpu-lock, then finish and replay. No kernel substitutions, retries or timing.
+- New preflight for g0600; report the frozen bitwise counts and sensitivity excluding busy postflight(s).
 
 Blockers:
 - None. The 10:14:42 shared-device stop occurred before g0003. Kept the idle guard; WSL SMI unavailable, no counters.
 
-Last-updated: 2026-12-17T10:31:42-08:00
+Last-updated: 2026-12-17T10:36:10-08:00
 
 Summary:
-400/1,300 attempted: 397 valid UIDs, 3 invalid. Raw-log replay passed.
-537/537 protected OFF axes, 346/397 exact sets, 397/397 USO1 both.
-S1 interim: active f32 drivers broke 141/141. Not final.
-Continuing under gpu-lock; no timing, substitutions or retries.
+600/1,300 attempted: 597 valid UIDs, 3 invalid. Raw-log replay passed.
+816/816 protected OFF axes, 512/597 exact sets, 597/597 USO1 both.
+S1 interim: active f32 drivers broke 193/193. Not final.
+g0592–g0599 busy after dispatch; logged for sensitivity check. No reruns.
