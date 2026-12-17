@@ -156,3 +156,37 @@ transport detached from the agent session, clock brackets on both clocks, never 
   price; a fail closes it for MI300X with an explicit reason.
 * Item 4 is the cheapest route to determinism without USO1's cost: if the preserved axis is predictable from the
   graph's own derivation edge, row-only or column-only callers keep stagger.
+
+## 2026-12-17 06:17 PST - T1: chanphase P5 re-approval, detaxis D2, review-8 R2-R3, ledger 7 announced [V, R, D]
+
+* **Ledger 7 announced** to all three targets (T1 in each ORCHESTRATOR.md, 06:14:07 PST) with commit
+  `22a3ab2d44c`, the sha256, the admit and disjoint commands, and the reserved-tier rule.
+* **[V] chanphase P5 (`2ed0010eb4b`).** The T0 transport ended before READY: the reader binary needed GLIBC_2.38 on
+  a glibc 2.35 node (`graph/origami/chanphase/reader-prelaunch.json`: zero dispatches, no counter record, no clock
+  exchange). That is T0 condition 2. The ABI rebuild compiles identical source to identical assembly; on an archive of
+  the pin, `chanphase.test_phase` + `test_readout` pass 10/10, `reader-abi.json` and its edit re-encode
+  byte-identically, and `run.original()` confirms the plan differs from P1 only in `binary`.
+  **[D] `APPROVED probe` and `APPROVED acquisition 2ed0010eb4bd8fdcdabece915233b145b0685306`, issued
+  2026-12-17T14:15:10Z** (file mtime 06:15:10.98 PST). Same scope and conditions as T0; the T0 lines are spent.
+* **[R, D] Review-8 R2 #4 (rank limit).** Only 16/256 pages span the 19 low address bits; on 136 pages byte bits 8 and
+  17 never differ among the challenges. Accepted as an identification limit: P1/P5 stay frozen, and a pass supports
+  predictions on sampled sites only, under a common low-bit law. For the GEMM step after a pass, steering prefers to
+  MEASURE the channel of every address the price uses on the live buffers, with the law only as a cross-check.
+* **[V] detaxis D1 replayed** on an archive of `origin/pt/codex-detaxis` (`detaxis.retro`, `detaxis.test_axis`
+  4/4): 129 tested, 9 missing, 0 violations; the edit record digest `cc582728b660...` equals the reviewer's (R3).
+  Counts: A6 M-rows 25, N-cols 59, N-neither 7, single-start 20; K1 M-rows 3, M-neither 4, N-cols 1; K8 M-rows 2,
+  M-neither 5, N-cols 1, N-neither 2, missing 9. Retrospective only.
+* **[D] detaxis D2 (`20de24cbd8d`) accepted as the selection rule.** The bit-29 flip is a controlled rewire of
+  StaggerUMapping on the same body (bit 29 is mapping bit 0: `(staggerUMapping & 7) << 13` in the StaggerU field,
+  shifted by `kInternalArg0StaggerUShift = 16`, `projects/hipblaslt/tensilelite/include/Tensile/ContractionSolution.hpp:904`),
+  so the crossed arms test the derivation edge causally, separately from the natural OFF frequency (review-8 R2 #3).
+  Panel-grant conditions (detaxis T2): screened cohort with per-cell counts; per-arm frozen predictions with the
+  effective start count after the clamp; CPU packet A/B (natural = release, flip = bit 29 only, USO1 zeroes the
+  field); D2's gate rule; bare GPU 2.
+* **[R, D] Review-8 R3 #5 adopted for underfill** (underfill T2): record T/S over resident slots and the active-CU
+  fraction per arm, Origami roof activity before timing, a registered minimum of cap-sensitive points (else "not
+  identifiable"), the cap stated as additional per-CU service. [V] Origami's ext path prices grids just above C as two
+  waves (`num_timesteps = ceil(grid / n_cu)`, `O/src/origami/gemm_extensions.cpp` near line 470); such rows are
+  flagged as their own stratum so b_cu does not absorb a wave-quantization error.
+* **[R] underfill** is building the FP16 NN Equality gfx942 table on CPU (27 preliminary candidates) and screening
+  against ledger 7; no registration yet.
