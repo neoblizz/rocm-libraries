@@ -1,0 +1,31 @@
+{
+ "reason": "wave-2 rows whose UID is in pt/codex-split8 78df517cb6a graph/split8/CANDIDATES-gfx942.json (committed 10:17:48 PST, published to steering 10:19); steering did not exclude them at the 10:28:36 freeze",
+ "split8_candidates_sha256": "56a96f8a1b1fe46b94425cf1982cf58f30361889427dbd3da9a15246ce0781b3",
+ "ids": [
+  "w2-00396",
+  "w2-00424",
+  "w2-00442",
+  "w2-00443",
+  "w2-00455",
+  "w2-00457",
+  "w2-00585",
+  "w2-00594",
+  "w2-00597",
+  "w2-00603",
+  "w2-00645",
+  "w2-00653",
+  "w2-00674",
+  "w2-00680",
+  "w2-00681",
+  "w2-00722",
+  "w2-01239",
+  "w2-01300",
+  "w2-01356",
+  "w2-01397",
+  "w2-01398",
+  "w2-01432",
+  "w2-01437",
+  "w2-01439",
+  "w2-01441"
+ ]
+}

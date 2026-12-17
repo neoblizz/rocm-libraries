@@ -111,3 +111,14 @@ The frozen wave-1 rule (name tokens only) scored 824 exact. The 270-row gain com
   f32 output: starts >= 2 rows break the driver axis in >= 95%.
 * Cross-arch prediction, frozen before reading any gfx1201 outcome: in pt-codex-gfx1201-axis's 6c9f4bd0b13 frame,
   the 392 f32-destination rows with starts >= 2 break the driver axis in >= 95% of gated rows.
+
+### S1.1 Amendment A1, before any wave-2 decode: 25 rows overlap the split8 frame [D]
+
+* pt-codex-split8 committed its 177-kernel frame at `78df517cb6a` (10:17:48 PST) and published the exclusion path
+  to steering at 10:19. Steering's S1 message had promised to keep wave 2 disjoint from a committed frame, but the
+  10:28:36 freeze did not exclude it: 25 wave-2 rows share a UID with that frame
+  (`orchestration/libsample/wave2/amendment-A1-split8-overlap.json`). This is steering's process miss.
+* Scientific effect: none expected in either direction. Wave 2 measures untimed bitwise axis outcomes; split8 measures
+  GSU timing. Neither outcome informs the other's frozen prediction.
+* Decision, made before looking at any wave-2 record: primary scoring stays on all 1,445 rows; a sensitivity table
+  without the 25 rows is reported beside it. split8 is told which 25 kernels received untimed bitwise gates.
