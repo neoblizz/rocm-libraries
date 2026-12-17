@@ -21,6 +21,8 @@ Phase: RESEARCH
 
 - **R61** `tools/codex_review_struct_score4.py cc8990e3b50 --exact`: all 33 small-cohort bootstrap signs match exact multiplicity weighting. Grid 8 three-pin structural loss vs P3 [+.136201,+.195481], vs cut [+.089852,+.165177]. Integrating shared base `cbc30b578f0` without rewriting evidence.
 
+- **R62 history**: the pull with rebase before publishing R61 replayed 19 already-merged MECH commits and the spec as copies on `f4067c5425c`. Preserving all existing pins; rejoined the actual `cbc30b578f0` ancestry with a tree-identical normal merge. No force push. Review-only net diff; audit original MECH chronology at the R46 pins, **not** these copies.
+
 ## Next
 - Reconcile STRUCT score and publication; final history and steering checks.
 
@@ -28,7 +30,7 @@ Phase: RESEARCH
 - None. STRUCT still active.
 
 ## Last-updated
-2026-12-16T18:28:16-08:00
+2026-12-16T18:28:51-08:00
 
 Summary:
 R61: exact small-panel verdicts match all 33 draw tests.
