@@ -2,6 +2,7 @@
 """Usage: python3 tools/codex_struct/test_struct.py — offline regression tests."""
 
 from dataclasses import replace
+import json
 from math import isfinite
 from unittest.mock import patch
 import unittest
@@ -12,6 +13,7 @@ import device
 import diagnostics
 import freeze
 import identify
+import integration
 import model
 import panel
 import recovery
@@ -324,6 +326,54 @@ class Limits(unittest.TestCase):
             else:
                 self.assertIsNone(row['cohort_groups'])
                 self.assertEqual(row['workspace_bytes'], 4 * case.parts * case.rows * case.cols)
+
+
+class GraphReplay(unittest.TestCase):
+    def test_terminal_cuts(self):
+        replay = integration.document()
+        self.assertEqual(panel.encode(replay), integration.REPLAY.read_bytes())
+        self.assertEqual(len(replay['changed']), 10)
+        self.assertLess(replay['panels']['pooled']['problems']['restored_vs_cut_ci'][1], 0)
+        self.assertEqual(replay['panels']['pooled']['equal_pin']['restored_vs_cut_ci'][1], 0)
+        controls = replay['preview']['terminal_cuts']
+        self.assertEqual(controls['perf:PRIVATE_SLOT_DEFICIT->TIME']['changed'], replay['changed'])
+        self.assertEqual(controls['perf:COLD_STREAM_FLOOR->TIME']['changed'],
+                         'K1l K2l K3l F2 F3 F4'.split())
+        self.assertEqual(len(controls['perf:PARTIAL_PASS->TIME']['changed']), 16)
+        self.assertEqual(len(controls['perf:B_PHASE_LOSS->TIME']['changed']), 6)
+
+    def test_sealed_projection(self):
+        frozen = panel.load(device.FROZEN.read_bytes())
+        with topology.snapshot() as (core, folder, _):
+            model.extend(core, folder, frozen['overlay'])
+            raw = (folder / 'extended.json').read_bytes()
+            integration.validate_extension(raw, frozen)
+            self.assertEqual((json.dumps(panel.load(raw), indent=1) + '\n').encode(), raw)
+            for change in ('delete', 'expression', 'sign', 'constant', 'target'):
+                data = panel.load(raw)
+                terminal = next(edge for edge in data['edges'] if edge['id'] == 'perf:B_PHASE_LOSS->TIME')
+                if change == 'delete':
+                    data['edges'].remove(terminal)
+                elif change == 'expression':
+                    terminal['magnitude']['form'] = '0'
+                elif change == 'sign':
+                    terminal['sign'] = '-'
+                elif change == 'constant':
+                    data['constants_prior']['struct_reuse']['value'] = 0
+                else:
+                    terminal['target'] = 'GRID_FILL'
+                with self.subTest(change=change), self.assertRaisesRegex(ValueError, 'changed extended graph'):
+                    integration.validate_extension((json.dumps(data, indent=1) + '\n').encode(), frozen)
+            frozen['predictions']['C1']['edge_ids'].append('perf:unknown->TIME')
+            with self.assertRaisesRegex(ValueError, 'dead forecast link'):
+                integration.validate_extension(raw, frozen)
+
+    def test_wrong_active_launch_pin(self):
+        rows = panel.load(score.HELD.read_bytes())['edits']
+        with topology.snapshot() as (core, folder, _):
+            rows['C1']['uid'] = rows['C2']['uid']
+            with self.assertRaisesRegex(ValueError, 'identity mismatch'):
+                integration.fill_cut(core, folder, rows)
 
 
 if __name__ == '__main__':

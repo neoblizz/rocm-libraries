@@ -566,6 +566,14 @@ overlap from compulsory traffic, and competing phase-spread benefit
 from co-issue reuse, before trying another constant. These data do not
 identify those effects.
 
+**R67 sensitivity.** Independent replay `64215bd84f2:notes/codex-review-4.md:R67`
+also moves *both* arms favorably: for observed ratio r and median
+mirror discrepancies n₀,n₁ as fractions, try the endpoints
+`r(1−n₁)/(1+n₀)` and `r(1+n₁)/(1−n₀)`. The same twelve observations
+remain outside the model; C1 by only .496 pp. Neither perturbation
+estimates a confidence level. This is a limitation of the equations,
+not a violation of a physical law by the device.
+
 **Robustness, not selection.** For forecast and observed ratios p,y,
 `(ln p)(2 ln y − ln p)>0` iff the case beats zero in absolute log
 error. `diagnostics.py:diagnose` → `...limits.json:panels,edits`:
@@ -584,7 +592,9 @@ wins 19/22 and gets 21 signs, but ranks the six grid-8 cases at
 Evidence amendments keyed by native pattern ID, with `source_commit`,
 source SHA, JSON patch of the sign/limits and keys into measured
 recoveries. Graph-core can apply these qualifications to the three
-source patterns when regenerating its catalogue. They do **not**
+source patterns when regenerating its catalogue. Apply only `patch`;
+the sibling `measured_recovery` strings index this record's `edits`,
+**not** replacements for the native measurement pairs (R67). They do **not**
 change its guards, menus, evidence pins or default prices. No accepted
 product fix, new patch series, handoff branch edit or dispatch change.
 
@@ -630,3 +640,61 @@ No change to any price, arm or panel.
 
 Bitwise scope in §4 applies to **each** new measurement; never infer
 cross-arm equality or another mode from a recovery percentage.
+
+## 8. Graph replay and integration [F, D]
+
+**Keep D0 consistency, not a new magnitude rule.** In the reconstructed
+MAG graph, remove exactly `perf:GRID_FILL->TIME` at fixed p3 constants,
+then restore it. `tools/codex_struct/integration.py:cut,fill_cut` runs
+the Python edit algebra for both arms. The cut exactly reproduces all
+22 stale controls registered at `0cb92e8c984`; only the ten underfilled
+tests change. The cut label in a prediction is local to the affected
+terms, not a global list of graph differences. This is retrospective
+attribution (R65, `f1357dbe150:notes/codex-review-4.md:R65`), not a new
+acceptance endpoint. `graph/edits/codex-struct-replay.json:panels`:
+
+* Cut vs zero, pooled −.00404 [−.07205,+.06310]. Restored vs cut,
+  pooled −.11997 [−.48412,−.02252]; equal pins −.15911 [−.60972,0].
+  Equal pins underfilled −.48412 [−.64190,−.04494]. This supports
+  retaining the **term** on this panel, not the WGP basis or a claim
+  that restoring a serialized edge made a kernel faster.
+* Under a separate, sealed projection only, `integration.py:proposal_cuts`
+  first checks the regenerated overlay against the **pre-test** hash.
+  `graph_core.py:time_terms` then reads four deliberate single-edge
+  cuts. Repricing both arms recovers all 88 corresponding frozen control
+  values exactly. `...replay.json:preview.terminal_cuts` lists the rows
+  that move: B-phase loss 6, cold excess 6, private deficit 10, pass 16.
+  This is not an interpreter for arbitrary formulas or upstream cuts.
+
+**Reproduce offline** from the project folder after fetching the
+session and `pt/graph-mag-2` histories. The controlled comparison uses
+the same MAG snapshot `34a55cd11db` throughout, **not** whatever
+graph happens to be in the checkout. Full CPU release and UID checks
+additionally need the original objects (`panel.py --release`, `abi.py`).
+
+```sh
+python3 tools/codex_struct/test_struct.py
+python3 tools/codex_struct/score.py
+python3 tools/codex_struct/integration.py
+python3 tools/codex_struct/viewer.py --browser --keep
+```
+
+29 CPU tests pass, including altered edge, sign, formula, constant,
+UID, packet and evidence refusals. `tools/codex_struct/viewer.py:stage,
+render,preview` uses the pinned `tools/graph_viz/generate.py:build_payload`
+on the pristine snapshot first, with its evidence manifest and additions
+ledger intact. The native schema-2 base plus graph-v2/3 overlay renders
+533 nodes / 4,239 edges, 15 patterns and 1,027 cases including the
+unmeasured example (`tools/graph_viz/replay.py:export_cases`).
+
+For inspection only, the script uses `generate.py:check_graph,check_links,
+render` on the sealed extended map (89 overlay nodes / 266 edges;
+539 nodes / 4,289 edges including base). The separate **Rejected
+hypotheses** page shows the 22 comparisons in the help dialog; all
+historical prices and menus remain the originals. It is **not** a
+new graph-core evidence ledger or a proposed default. Both pages passed
+the pinned `tools/graph_viz/check_browser.py` offline Chromium checks
+with GPU disabled: exact SVG IDs, pattern links and controls, no browser
+errors or external requests. Omit `--browser` to render without
+Playwright. `--keep` saves only the marked preview under session scratch
+as `structural-preview.html`. No generated HTML in git.
