@@ -560,3 +560,34 @@ Fixed at `8ff80d55009`:
 * [H] A remote clock about 50 s behind real time also loosens the "acquisition before publication"
   checks that compare remote receipt times with workstation commit times by the same amount. The
   bracket makes that explicit.
+
+## 2026-12-16 23:07 PST - T12: demand A6 MI300X panel approved (untimed gates)
+
+* [R] A6 (`666e90adc6e`) is one edit: USO 0 -> 1 on fixed incumbents, in a scoped build of the
+  FP16 TN bias-capable Equality family on MI300X.
+  * 111 problems, each on its own UID, symbol and text body: 91 active (more than one actual K
+    start in OFF mode) and 20 inactive (specificity).
+  * Modelled OFF demand per XCD for the active rows: 53 between the knots, 38 at or above 608 KiB,
+    none below.
+  * Planning MDE .00411 log pooled and .00454 active.
+  * Gates: OFF heuristic pick, packet words and exact outputs; USO1 rows and columns bitwise. Four
+    forecasts are frozen after identity, and demand is an identity check only.
+  * Timing (after the freeze): 10 ABBA/BAAB blocks on hot identical addresses.
+  * Scoring: per-UID primary with a paired bootstrap (20,000 draws, seed 94205) for ext-zero,
+    stock-zero and ext-stock.
+* [V] My `admit` (ledger 4, release `2577e057...`) gives 111/111 clear with a one-to-one crosswalk,
+  exit 0. There is no UID, symbol, macro or problem overlap with splitx B1. The panel's exposure
+  record pins ledger 4 and the reviewer keys at `117843d9ae9`.
+* [D] `APPROVED panel 666e90adc6eb3c51b1d9f2e98402123479daa4bd`, issued 2026-12-17T07:07:26Z, for
+  the untimed gates only. Required before the freeze:
+  1. a primary decision rule stated in advance (per-UID pooled paired CI upper bound below 0 for
+     model minus zero; sign agreement with its CI), plus a specificity criterion for the inactive
+     rows;
+  2. the ext-stock difference table;
+  3. the L2-label breakdown, descriptive only (hot timing);
+  4. a separate USO1 row/column bitwise determinism table.
+* [V] splitx B5 (`04b513bc276`): the forecast builder requires a complete published gate. Stock and
+  disabled-mechanism prices must match `371a329f7b6` exactly. Prices are fixed-buffer `warm=True`
+  on both arches, chosen before any price. Timed permits need `APPROVED freeze <sha>` plus `issued`
+  and are bracketed by remote and workstation clocks. 58 CPU tests pass. 4 scheduled MI300X gates
+  are queued in Slurm.
