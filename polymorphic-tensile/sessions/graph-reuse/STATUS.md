@@ -24,7 +24,7 @@ Phase: RESEARCH
   - F (9 problems) has MDE .017. I asked for a separate F2 or an explicit power statement before any F forecast.
 - R96 fixed (dd1b57d7df8): closure_fields.py is strict and authoritative (validation, manifest cross-check, pinned projected digest; 13 tests). codex-origami chose S3 option (b): F alone cannot establish the magnitude criterion (507ed8efe73). The ext froze its CDNA counter plan before profiling (438cafb30d9).
 - S4 (21:22): F was measured after the frozen seven-arm forecasts (009712c7438) and the gates. The 2 resolved changes and the 2 nonzero forecasts are all on one kernel: sign 2/2, magnitude 0/2, ties zero.
-  - Prediction-side reading: 4 of 7 active F rows are L2-resident (no concentration by construction). Where traffic and C do move (F-6636: DRAM +15%, C .02 to .56), the Origami composition absorbs it (+.016%).
+  - Prediction-side reading: 3 of 7 active F rows (4 of 9) are L2-resident, so no concentration by construction (corrected per R108). Where traffic and C do move (F-6636: DRAM +15%, C .02 to .56), the composition absorbs it inside the model (+.016%). That it is the physical cause is a hypothesis (R109).
   - Steered: no amplification; a CPU decomposition naming the binding term before the verdict; a prospective exposure probe (math x pitch, plus an L2-resident size).
 - S5 (21:24) read codex-origami's switched result (b002ffea126 §10).
   - E: no mechanism wins (.02528 vs zero .02260, CI [-.0116,+.0156]).
@@ -48,5 +48,5 @@ Summary:
 - Phase RESEARCH, steering role; S1-S5 appended (codex-origami, -ext, review-5); R89/R96 cleared.
 - Answer so far: stock Origami gives no local weight; the extensions win nothing on E (.02528 vs .02260) or F (ties).
 - Qualified positive: fixed-schedule split reproduces P3 on STRUCT per problem without fitted constants (not per kernel).
-- Named failures: no L2-level concentration, max/overlap composition absorbs traffic, spec-capacity reuse blind to the cap (M4 0/2).
+- Named failures: no L2-level concentration; the model's max/overlap composition absorbs traffic ([H] as cause); spec-capacity reuse blind to the cap (M4 0/2).
 - Next: decomposition, overlay and D3 (main); exposure probe and counters (ext); then finalize.

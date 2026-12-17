@@ -370,8 +370,9 @@ review. This is a CPU check only.
 
 Source: `graph/origami/fresh-predictions.json` at `009712c7438`, the frozen `traffic` observables
 and costs. No outcome is used here.
-* 4 of the 7 active F problems are fully **L2-resident** under the registered warm
-  (repeat-buffer) convention: zero L2-miss bytes on both sides. Concentration is measured on L2
+* **3 of the 7 active** F problems (4 of all 9) are fully **L2-resident** under the registered
+  warm (repeat-buffer) convention: zero L2-miss bytes on both sides. (Corrected after
+  codex-review-5 R108; I first wrote 4 of 7.) Concentration is measured on L2
   misses only, and the strided excesses are MALL and DRAM service, so these are ties by
   construction. The model has **no L2-level concentration term**; the probe never tested an
   L2-resident size.
@@ -379,8 +380,10 @@ and costs. No outcome is used here.
   (+15%), and C rises from 0.021 to 0.556. Total traffic cost still moves only +.016%.
 * F-e9f9 (UID 10773): C falls from 0.051 to 0.040; cost moves -.004%.
 * F-9dbc: C rises from 0.032 to 0.226 on MALL hits, and the cost does not move.
-* [H] The traffic and concentration quantities move, and move in the direction of the two
-  resolved signs, but the composition absorbs them. Origami's memory time is the maximum over
+* [V, about the model only] Inside the model, the traffic and concentration quantities move, in
+  the direction of the two resolved signs, but the composition absorbs them before they reach
+  the cost. [H] Whether that model path is the *physical* reason for the missed magnitude is
+  unconfirmed (R109). Origami's memory time is the maximum over
   per-level bandwidth times, and the tile time overlaps memory with compute. When compute or L2
   binds, a 7-29% service increase on MALL or DRAM cannot reach the total.
   * Rough scale for F-6636: if its DRAM time were exposed, +15% bytes times
@@ -442,18 +445,22 @@ and costs. No outcome is used here.
 ### S5.1 Answer so far to "how close does graph structure + Origami get?" [D]
 
 * **Stock Origami.** No weight for the local edits: no stagger input, so ties by construction.
-  Worse than zero on Stream-K wherever the launch does not match.
+  On the Stream-K rows whose launch does not match, worse than zero **in aggregate only**. Row by
+  row: 14 worse, 7 equal and 7 better by absolute log error; for example `m0e6ae03eb4` is close
+  in price but is not a valid launch match (R109).
 * **Minimal extensions with disjoint constants** (ordered reuse; strided-probe concentration;
   fixed-schedule fixup and queue).
   * The **schedule** model reproduces the fitted P3 split signal on STRUCT **without fitted
     constants**: per problem, not cross-kernel. This is the positive finding.
   * The **traffic** mechanisms change the right quantities on F's moving cases, but they do not
-    reach latency. 4 of 7 active F problems are L2-resident, where there is no concentration
-    term; elsewhere Origami's composition absorbs the change (S4.1, [H]).
+    reach latency in the model. 3 of 7 active F problems (4 of 9) are L2-resident, where there
+    is no concentration term. Elsewhere the model's composition absorbs the change (S4.1).
+    Whether that is the physical cause is a hypothesis (R109).
   * Net: no general magnitude win on E or F, and the M4 cap sign is wrong.
 * That is an honest negative for the stagger and cap edges, with the failing terms named:
   * L2-level concentration is absent;
-  * the max/overlap composition hides the MALL/DRAM service change;
+  * in the model, the max/overlap composition hides the MALL/DRAM service change. As the cause
+    of the missed magnitude this is a hypothesis, not confirmed;
   * at specification capacity, reuse does not see the cap.
 
   The split and fixup edge is a qualified positive.
