@@ -1,5 +1,13 @@
 # Does concurrent demand change the price of losing K-start spread?
 
+**Verdict (MI300X, A9–A10).** The registered probe identified no usable
+demand or exposure coefficient. All 109 priced predictions were exactly
+zero. The measured USO1 effect crossed one noise floor on 10 of 89 active
+UIDs, but none of 20 inactive controls. Two slowdowns exceeded 11%. The
+registered absolute-change contrast is positive; it does not isolate a
+mechanism across these different workloads. Bitwise row and column equality
+passed on all 111 tested USO1 kernels. No validated performance recovery.
+
 **A1 withdrawn before acquisition.** The 22:06 targeting directive in
 `orchestration/specs/graph-predict-5.md` assigns item A to **MI300X**.
 No gfx1201 timing or carry-over of constants. T0 and review-6 R1–2:
@@ -799,3 +807,128 @@ DRAM time change is below 2×10⁻¹³ cycles. The actual maximum is identical
 in every pair. A nonzero reuse change therefore gives no price here, even
 before compute overlap. This is not a measured L2 bottleneck. See
 `graph/edits/codex-demand-roofs.json` for the conditional zero-weight edge.
+
+### A9. Single approved acquisition and score [measured]
+
+**Provenance.** MI300X, same bare node class, gfx942, 304 CUs, HIP
+70226015, A7 host, objects and dispatch. T16 approved A8b at `9ceb4d14962`.
+`T/acquire.py measure FREEZE run HOST BUILD` (first one, then missing
+ordinals) under `T/guard.py:locked,run` used both locks per case. First
+workstation bracket starts at 07:29:53 UTC on December 17, 2026; first
+remote bracket at 07:29:01, remote start 07:29:02, both after the recorded
+07:26:57 approval. The last workstation bracket ends at 07:41:39.
+`G/measure.json:attempts[0..108]` records all attempts, both clocks,
+permission, digests, packet and slot evidence (published `3e821ca664a`,
+SHA256 `70d63671967a5818f33ccf8b8d8e4a63247fd9aac66e8944c0162c9140b9cffd`).
+**109/109 complete** on first launch; no dropped slot, retry or retiming.
+`T/validate.py:pairs` matches every timed device tuple, normalized packet,
+digest, count and identity to A7. Host enqueue ≥ event time on 9/4,360
+slots across five cases (`G/scores.json:rows[].host_at_least_event`);
+no trimming. These are hot GPU event times per replayed packet, not
+end-to-end API latency. The price is cold. L2 labels are size labels only.
+
+**Model score.** `22434c1bc11:G/scores.json:1165,1997` (SHA256
+`581762a2c5626aacb6baa4cf4cfd2524573e62b0881e0c9bfdbb71c65ac224f5`)
+and `graph/edits/codex-demand-measured.json`. Same numbers per problem
+and per UID (one each), 109/111 paired. `0uR2vpka0mDN` and `0uR2vpkbX4pN`
+are model failures in the denominator, not paired or imputed. All four
+predictions were 0% on every priced pair. **Stock−zero is a tie by
+construction**, median absolute log error gap 0 [0,0]. Spearman is
+undefined for constant predictions. No distinct ext stratum; no demand
+skill test. Stock and zero both have 0/10 resolved signs correct (Wilson
+95% 0–27.75%) and 0/3 within one floor on the >2-floor subset (0–56.15%).
+An identically zero forecast cannot hit either registered criterion there.
+
+| Breakdown | Paired/planned | Median absolute log error [95% CI] | Median floor % | >1 / >2 floors (counts) |
+|---|---:|---:|---:|---:|
+| Pooled | 109/111 | .003937 [.002863,.005458] | 1.908 | 10 / 3 |
+| Active | 89/91 | .005192 [.003150,.006115] | 1.981 | 10 / 3 |
+| Active low D | 53/53 | .005294 [.003045,.007658] | 1.892 | 6 / 2 |
+| Active high D | 36/38 | .004809 [.002863,.006754] | 2.018 | 4 / 1 |
+| Inactive | 20/20 | .001986 [.000768,.002972] | 1.399 | 0 / 0 |
+| L2-size | 89/91 | .003269 [.002655,.005666] | 1.841 | 9 / 3 |
+| Larger | 20/20 | .005133 [.002957,.006794] | 2.253 | 1 / 0 |
+
+**Measured change, not another model comparison.** A8b items 1–5,
+`G/scores.json:22` (`descriptive.strata`, `missed_signal`) and `:2829`
+(`rows`, unrounded per UID). Natural log USO1/OFF; positive is slower.
+Signed quartiles and IQR are in log units, not percentages.
+
+| Stratum | UIDs | Q25 / median / Q75 | IQR | Median absolute change [95% CI] | >1 floor faster / slower |
+|---|---:|---|---:|---|---:|
+| Active | 89 | −.005666 / −.000632 / .004372 | .010038 | .005192 [.003150,.006115] | 6 / 4 |
+| Inactive | 20 | −.002586 / −.000078 / .001216 | .003803 | .001986 [.000768,.002972] | 0 / 0 |
+| Active M | 25 | −.003329 / −.000712 / .005843 | .009172 | .005666 [.002355,.009755] | 3 / 1 |
+| Active N | 64 | −.006100 / −.000457 / .003411 | .009511 | .005133 [.003150,.006332] | 3 / 3 |
+| Active L2-size | 73 | −.005294 / −.000282 / .004372 | .009666 | .004742 [.003090,.006283] | 5 / 4 |
+| Active larger | 16 | −.006445 / −.002544 / .003416 | .009860 | .005325 [.002863,.008396] | 1 / 0 |
+| Inactive L2-size | 16 | −.001870 / −.000088 / .001216 | .003086 | .001434 [.000586,.002755] | 0 / 0 |
+| Inactive larger | 4 | −.003751 / −.001417 / .001283 | .005033 | .003766 [.000217,.005849] | 0 / 0 |
+
+**Resolution.** Percentages and Wilson 95% intervals over all timed
+UIDs of each activity class (`G/scores.json:32,727`, `resolution`).
+Planned fractions are also recorded; e.g. 10/91 and 3/91 active, not
+10/109 and 3/109 when normalizing by *planned active*.
+
+| Threshold | Faster | Slower | Either |
+|---|---:|---:|---:|
+| Active >1 floor | 6/89 = 6.74% [3.13,13.94] | 4/89 = 4.49% [1.76,10.99] | 10/89 = 11.24% [6.22,19.46] |
+| Active >2 floors | 1/89 = 1.12% [0.20,6.09] | 2/89 = 2.25% [0.62,7.83] | 3/89 = 3.37% [1.15,9.45] |
+| Inactive, either threshold | 0/20 [0,16.11] | 0/20 [0,16.11] | 0/20 [0,16.11] |
+
+**Missed signal.** Active minus inactive median absolute log change =
+**+.003207**, independent stratified UID bootstrap 95% CI
+**[+.000966,+.004897]**. Positive lower bound: the zero price misses
+K-start-related variation across these different kernels and sizes.
+This is **not** a causal isolation of StaggerU, channel camping, or any
+other mechanism. The median 2MNK differs by **39.13×** (A8b); floor Q25 /
+median / Q75 = 1.362 / 1.981 / 2.448% active versus .748 / 1.399 / 2.225%
+inactive (`G/scores.json:rows[].floor`). Different noise alone could
+contribute to this contrast. Inactive specificity passes: **20/20** within
+one floor [83.89%,100%], above the registered 15/20 (`G/scores.json:2`).
+
+The median active delta is −.0632%, **not** proof of parity. Three UIDs
+clear two floors. All three are N-driven and L2-size, descriptive only:
+
+| UID | M × N × K | USO1 delta | Floor | `G/scores.json` UID line |
+|---|---|---:|---:|---:|
+| `0uR2vpkcvALo` | 64 × 2048 × 1536 | −0.922% | .440% | 5049 |
+| `0uR2vpkkPu6W` | 2048 × 2048 × 2048 | +14.297% | .993% | 6626 |
+| `0uR2vpkb3wuN` | 1536 × 2048 × 2048 | +11.406% | 3.249% | 7868 |
+
+**Replay, no GPU or model rebuild needed for scoring.** Run from the
+repository root with this branch fetched. `T/evaluate.py:evaluate` checks
+the pinned source, identities, frozen price/table and receipt order first.
+Independent CPU replay via `fd1365e76e0:polymorphic-tensile/tools/codex_review_demand6.py:measure,summarize`
+agrees on 20/20 specificity, the contrast and CI (absolute difference <10⁻¹²).
+
+```bash
+P=polymorphic-tensile
+T=$P/tools/demand
+freeze=9ceb4d149623dfa6dbadf05515bdb44d078d9269
+raw=3e821ca664ae835ee48baa3cc5e19ee1a37bcf07
+python3 -B "$T/bitwise.py" 666e90adc6eb3c51b1d9f2e98402123479daa4bd
+python3 -B "$T/validate.py" "$freeze" "$raw"
+PYTHONPATH="$P/tools" python3 -B "$T/evaluate.py" "$freeze" "$raw"
+```
+
+### A10. Graph decision [interpretation, not a fitted weight]
+
+Keep the **directional determinism** edge in A7. Do not convert it into a
+performance rule: cutting the K-start spread edge gave both gains and
+losses on these same-kernel pairs. The demand intervention changed queue
+depth without identifying a transferable time cost (A4). Even real changes
+in *modelled* reuse were hidden by the memory maximum (A8c). This rules
+out claiming that the registered demand extension fixed prediction here;
+it does not rule out a physical role for spread. No measured compensator,
+no substitution, no retuning, no recovery pattern or product handoff.
+The optional code remains an experiment, disabled by default. Item C stays
+closed. `graph/edits/codex-demand-verdict.json` links the evidence.
+
+**Next hypothesis only.** Is there a CDNA K-start cost upstream of the
+current MALL/DRAM price, or a distribution of timing noise sufficient to
+explain the apparent variation? A future disjoint probe would need to
+hold work, request count and cache regime fixed and vary only K-start
+alignment against a matched null. The two large misses are now exposed
+diagnostics, not calibration data or future hold-outs. No magnitude is
+transferred to any new shape or architecture.
