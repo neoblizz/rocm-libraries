@@ -1,12 +1,12 @@
-Phase: BENCH
+Phase: WRITEUP
 
-Done: T0 pre-READY refusal, T1 ledger verified, T2 new reader grants issued 14:15:10 UTC. Review-8 R2 #4 and R3 #6 addressed. P6 binds 22 inputs. 26 CPU tests passed.
-Next: Single detached bare reader. Publish raw before P1 decode; stop on failure. If it passes, register live phases and the cohort before any GEMM work.
-Blockers: No GEMM authorization or timing under this permit.
-Last-updated: 2026-12-17T06:15:58-08:00
+Done: P7. T0 pre-READY refusal; T1 ledger coverage; T2 P5 launch rejected. Raw quarantined. Review-8 R4 #7–8: no exception used, no GEMM keys.
+Next: CPU replay of refusal and unpriced graph record. Request steering and reviewer verification of the stop.
+Blockers: A partial reader cannot test zero error. T0/T2 spent; no retry.
+Last-updated: 2026-12-17T06:18:50-08:00
 
 Summary:
-P6: T2 grants published for P5 2ed0010eb4bd8fdcdabece915233b145b0685306.
-T0 pre-READY failure: unresolved __isoc23_fscanf, zero launches, no counter record.
-Same source and assembly, binary SHA change only. 5,824 dispatches, GPU 1 only.
-Same zero-error falsifier. No GEMM, no timing, no automatic retry.
+P7: T2 spent. REJECT dispatch sequence at ordinal 423 of 5,824.
+422 CHECKs; 421 DISPATCH headers on disk. Raw in reader-rejected.json, no accepted PMC.
+Invalid capture, neither validation nor falsification. USO1 -> TIME unpriced.
+Stop per T0/T2. No retry, no GEMM, no timing. Please verify this refusal.
