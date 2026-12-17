@@ -261,3 +261,25 @@ frame, bindings, libraries and six image hashes; nothing rebuilt or
 reassigned. An actual different OFF winner is a refusal. No change to
 either remote cohort. The old refusal is permanent, not a data point.
 Until approved, no more local launches. This is **not** a timing request.
+
+## U5. Canonical determinism provenance (T1)
+
+**Verified.** `tools/graph_core.py:uso1_observation,build_graph` checks
+the U0 receipt digest and attaches the scoped observation to the three
+USO1 clamps and `breaks:row`, `breaks:col` in `graph/graph-v2.json`.
+The latter record what was observed **after** the clamp, not that every
+unclamped input fails. No new ids, topology, predicates or time prices.
+`T/overlay.py:validate` strips only these five facts and checks equality
+to the original graph. The additions ledger and its pin therefore need
+no edits. `tools/graph_viz/rebuild.sh --no-browser -o <private-output>`
+passed, including `tools/graph_viz/additions.py --check` and 21 viewer
+tests. The build emits existing unclosed-file warnings. No browser test.
+
+At U3 one could replay `usotail.model` on the original graph bytes. On
+the augmented graph use `PYTHONPATH=tools:tools/demand:$BUILD/py python3
+-B -m usotail.overlay` from `polymorphic-tensile/` instead. All 14 price
+traces reproduce exactly with the additional provenance. R5 #11:
+`T/natural.py:refusal(False)` now verifies U4's pinned diagnostic and
+manifest offline, including the six-file subset. `T/test_gate.py:test_offline`
+runs with no local release path. Physical file checks remain mandatory
+in `T/worker.py:runtime` for execution.

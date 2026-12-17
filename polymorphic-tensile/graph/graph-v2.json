@@ -1004,6 +1004,74 @@
     {
      "type": "code",
      "at": "projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:1716-1721"
+    },
+    {
+     "type": "measurement",
+     "at": "graph/edits/codex-usotail-determinism.json#facts",
+     "sha256": "a85dff64fdfaf56b366e5d8038e9f1b836b7edc3261d63d5fb23d08d5e103a5d",
+     "observed": {
+      "uso": 1,
+      "ROW_UNIFORM": true,
+      "COL_UNIFORM": true
+     },
+     "scope": {
+      "A6": {
+       "arch": "gfx942",
+       "dtype": "f16",
+       "gsu": 1,
+       "off_failed_either": 84,
+       "plan": "A6",
+       "planned": 111,
+       "uso1_pass_both": 111
+      },
+      "B-gfx1201": {
+       "arch": "gfx1201",
+       "checks": 264,
+       "distinct_uids": 29,
+       "dtype": "bf16",
+       "plan": "B1",
+       "planned": 35,
+       "split_counts": {
+        "2": 27,
+        "4": 6
+       },
+       "uso1_pass_both": 33
+      },
+      "B-gfx942": {
+       "arch": "gfx942",
+       "checks": 168,
+       "distinct_uids": 21,
+       "dtype": "bf16",
+       "plan": "B1",
+       "planned": 25,
+       "split_counts": {
+        "2": 17,
+        "4": 4
+       },
+       "uso1_pass_both": 21
+      },
+      "K1": {
+       "arch": "gfx942",
+       "dtype": "bf16",
+       "gsu": 1,
+       "off_failed_either": 4,
+       "plan": "K1",
+       "planned": 8,
+       "uso1_pass_both": 8
+      },
+      "K8": {
+       "arch": "gfx942",
+       "dtype": "bf16",
+       "gsu": 1,
+       "off_failed_either": 3,
+       "plan": "K5",
+       "planned": 19,
+       "uso1_pass_both": 10
+      }
+     },
+     "regime": "Only the listed TN UIDs, shapes, launch packets and two duplicate-input patterns.",
+     "receipts": "facts.<scope>.cases; source pins in evidence",
+     "qualification": "observed on these inputs; not a guarantee; OFF -> ON at g>1 untested"
     }
    ]
   },
@@ -1022,6 +1090,74 @@
     {
      "type": "code",
      "at": "projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:1716-1721"
+    },
+    {
+     "type": "measurement",
+     "at": "graph/edits/codex-usotail-determinism.json#facts",
+     "sha256": "a85dff64fdfaf56b366e5d8038e9f1b836b7edc3261d63d5fb23d08d5e103a5d",
+     "observed": {
+      "uso": 1,
+      "ROW_UNIFORM": true,
+      "COL_UNIFORM": true
+     },
+     "scope": {
+      "A6": {
+       "arch": "gfx942",
+       "dtype": "f16",
+       "gsu": 1,
+       "off_failed_either": 84,
+       "plan": "A6",
+       "planned": 111,
+       "uso1_pass_both": 111
+      },
+      "B-gfx1201": {
+       "arch": "gfx1201",
+       "checks": 264,
+       "distinct_uids": 29,
+       "dtype": "bf16",
+       "plan": "B1",
+       "planned": 35,
+       "split_counts": {
+        "2": 27,
+        "4": 6
+       },
+       "uso1_pass_both": 33
+      },
+      "B-gfx942": {
+       "arch": "gfx942",
+       "checks": 168,
+       "distinct_uids": 21,
+       "dtype": "bf16",
+       "plan": "B1",
+       "planned": 25,
+       "split_counts": {
+        "2": 17,
+        "4": 4
+       },
+       "uso1_pass_both": 21
+      },
+      "K1": {
+       "arch": "gfx942",
+       "dtype": "bf16",
+       "gsu": 1,
+       "off_failed_either": 4,
+       "plan": "K1",
+       "planned": 8,
+       "uso1_pass_both": 8
+      },
+      "K8": {
+       "arch": "gfx942",
+       "dtype": "bf16",
+       "gsu": 1,
+       "off_failed_either": 3,
+       "plan": "K5",
+       "planned": 19,
+       "uso1_pass_both": 10
+      }
+     },
+     "regime": "Only the listed TN UIDs, shapes, launch packets and two duplicate-input patterns.",
+     "receipts": "facts.<scope>.cases; source pins in evidence",
+     "qualification": "observed on these inputs; not a guarantee; OFF -> ON at g>1 untested"
     }
    ]
   },
@@ -1040,6 +1176,74 @@
     {
      "type": "code",
      "at": "projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:1716-1721"
+    },
+    {
+     "type": "measurement",
+     "at": "graph/edits/codex-usotail-determinism.json#facts",
+     "sha256": "a85dff64fdfaf56b366e5d8038e9f1b836b7edc3261d63d5fb23d08d5e103a5d",
+     "observed": {
+      "uso": 1,
+      "ROW_UNIFORM": true,
+      "COL_UNIFORM": true
+     },
+     "scope": {
+      "A6": {
+       "arch": "gfx942",
+       "dtype": "f16",
+       "gsu": 1,
+       "off_failed_either": 84,
+       "plan": "A6",
+       "planned": 111,
+       "uso1_pass_both": 111
+      },
+      "B-gfx1201": {
+       "arch": "gfx1201",
+       "checks": 264,
+       "distinct_uids": 29,
+       "dtype": "bf16",
+       "plan": "B1",
+       "planned": 35,
+       "split_counts": {
+        "2": 27,
+        "4": 6
+       },
+       "uso1_pass_both": 33
+      },
+      "B-gfx942": {
+       "arch": "gfx942",
+       "checks": 168,
+       "distinct_uids": 21,
+       "dtype": "bf16",
+       "plan": "B1",
+       "planned": 25,
+       "split_counts": {
+        "2": 17,
+        "4": 4
+       },
+       "uso1_pass_both": 21
+      },
+      "K1": {
+       "arch": "gfx942",
+       "dtype": "bf16",
+       "gsu": 1,
+       "off_failed_either": 4,
+       "plan": "K1",
+       "planned": 8,
+       "uso1_pass_both": 8
+      },
+      "K8": {
+       "arch": "gfx942",
+       "dtype": "bf16",
+       "gsu": 1,
+       "off_failed_either": 3,
+       "plan": "K5",
+       "planned": 19,
+       "uso1_pass_both": 10
+      }
+     },
+     "regime": "Only the listed TN UIDs, shapes, launch packets and two duplicate-input patterns.",
+     "receipts": "facts.<scope>.cases; source pins in evidence",
+     "qualification": "observed on these inputs; not a guarantee; OFF -> ON at g>1 untested"
     }
    ]
   },
@@ -1493,6 +1697,74 @@
     {
      "type": "measurement",
      "at": "notes/uniform-summation-order.md Q3(b) 180/180"
+    },
+    {
+     "type": "measurement",
+     "at": "graph/edits/codex-usotail-determinism.json#facts",
+     "sha256": "a85dff64fdfaf56b366e5d8038e9f1b836b7edc3261d63d5fb23d08d5e103a5d",
+     "observed": {
+      "uso": 1,
+      "ROW_UNIFORM": true,
+      "COL_UNIFORM": true
+     },
+     "scope": {
+      "A6": {
+       "arch": "gfx942",
+       "dtype": "f16",
+       "gsu": 1,
+       "off_failed_either": 84,
+       "plan": "A6",
+       "planned": 111,
+       "uso1_pass_both": 111
+      },
+      "B-gfx1201": {
+       "arch": "gfx1201",
+       "checks": 264,
+       "distinct_uids": 29,
+       "dtype": "bf16",
+       "plan": "B1",
+       "planned": 35,
+       "split_counts": {
+        "2": 27,
+        "4": 6
+       },
+       "uso1_pass_both": 33
+      },
+      "B-gfx942": {
+       "arch": "gfx942",
+       "checks": 168,
+       "distinct_uids": 21,
+       "dtype": "bf16",
+       "plan": "B1",
+       "planned": 25,
+       "split_counts": {
+        "2": 17,
+        "4": 4
+       },
+       "uso1_pass_both": 21
+      },
+      "K1": {
+       "arch": "gfx942",
+       "dtype": "bf16",
+       "gsu": 1,
+       "off_failed_either": 4,
+       "plan": "K1",
+       "planned": 8,
+       "uso1_pass_both": 8
+      },
+      "K8": {
+       "arch": "gfx942",
+       "dtype": "bf16",
+       "gsu": 1,
+       "off_failed_either": 3,
+       "plan": "K5",
+       "planned": 19,
+       "uso1_pass_both": 10
+      }
+     },
+     "regime": "Only the listed TN UIDs, shapes, launch packets and two duplicate-input patterns.",
+     "receipts": "facts.<scope>.cases; source pins in evidence",
+     "qualification": "observed on these inputs; not a guarantee; OFF -> ON at g>1 untested"
     }
    ]
   },
@@ -1506,6 +1778,74 @@
     {
      "type": "measurement",
      "at": "notes/uso-fp8-r2.md 168/168"
+    },
+    {
+     "type": "measurement",
+     "at": "graph/edits/codex-usotail-determinism.json#facts",
+     "sha256": "a85dff64fdfaf56b366e5d8038e9f1b836b7edc3261d63d5fb23d08d5e103a5d",
+     "observed": {
+      "uso": 1,
+      "ROW_UNIFORM": true,
+      "COL_UNIFORM": true
+     },
+     "scope": {
+      "A6": {
+       "arch": "gfx942",
+       "dtype": "f16",
+       "gsu": 1,
+       "off_failed_either": 84,
+       "plan": "A6",
+       "planned": 111,
+       "uso1_pass_both": 111
+      },
+      "B-gfx1201": {
+       "arch": "gfx1201",
+       "checks": 264,
+       "distinct_uids": 29,
+       "dtype": "bf16",
+       "plan": "B1",
+       "planned": 35,
+       "split_counts": {
+        "2": 27,
+        "4": 6
+       },
+       "uso1_pass_both": 33
+      },
+      "B-gfx942": {
+       "arch": "gfx942",
+       "checks": 168,
+       "distinct_uids": 21,
+       "dtype": "bf16",
+       "plan": "B1",
+       "planned": 25,
+       "split_counts": {
+        "2": 17,
+        "4": 4
+       },
+       "uso1_pass_both": 21
+      },
+      "K1": {
+       "arch": "gfx942",
+       "dtype": "bf16",
+       "gsu": 1,
+       "off_failed_either": 4,
+       "plan": "K1",
+       "planned": 8,
+       "uso1_pass_both": 8
+      },
+      "K8": {
+       "arch": "gfx942",
+       "dtype": "bf16",
+       "gsu": 1,
+       "off_failed_either": 3,
+       "plan": "K5",
+       "planned": 19,
+       "uso1_pass_both": 10
+      }
+     },
+     "regime": "Only the listed TN UIDs, shapes, launch packets and two duplicate-input patterns.",
+     "receipts": "facts.<scope>.cases; source pins in evidence",
+     "qualification": "observed on these inputs; not a guarantee; OFF -> ON at g>1 untested"
     }
    ]
   },
