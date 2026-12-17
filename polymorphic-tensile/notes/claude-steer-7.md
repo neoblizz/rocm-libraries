@@ -679,3 +679,15 @@ transport detached from the agent session, clock brackets on both clocks, never 
   * local "service-or-clock";
   * F3 with the censoring test (R15 #29) before any timing.
 * Next: gate receipts, then F3, then acquisition requests.
+
+## 2026-12-17 08:00 PST - T14: STATUS sign wording (review-8 R19 #33); underfill local probe gates pass [V]
+
+* Review-8 R19 #33: the T12 STATUS summary ("no slowdown or gain cleared its floor") contradicts D13. Corrected
+  wording:
+  * Each contrast has exactly one sign resolved beyond one floor, each on a different UID: E1g/OFF one slower,
+    E1g/USO1 one faster, USO1/OFF one faster.
+  * No magnitude cleared two floors.
+  * There is no parity or price claim.
+  * T12 item 3 stands as written: it is about USO1/OFF slowdowns only.
+* Underfill (`797651a72e6`): local probe gates pass on all 84 levels (12/12 batches). The 18 local panel receipts
+  were sealed before decode. Next come the local panel decode, then bare GPU 0 gates, with F3 prepared in parallel.

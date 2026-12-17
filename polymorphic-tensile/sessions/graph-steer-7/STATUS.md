@@ -22,6 +22,7 @@ Phase: RESEARCH
 - T11: phase-7 verdict table written (notes T11.2). Items 3 and 4 are final; items 1+2 are incomplete (underfill stopped). Detaxis D15 replayed (no eligible local column key) and D16 item 4 verdict published (WRITEUP).
 - T12: detaxis DONE (6a0f98dc10a, verified by review-8 R18 #30). T11 wording corrected per review-8 R18 #31-#32: 0/136 including NN, 0/120 TT/NT/TN; 176 keys counted before the clamp; no USO1 slowdown cleared its floor (not "no cost"); gfx1201 L2 > compute on 60/72; item 2 diagnoses busy service against modelled cost, not clock by itself.
 - T13: underfill relaunched (07:53:54). F2a binds the gate transport (85d65394f14); gate permits published (4c259289934).
+- T14: STATUS summary corrected per review-8 R19 #33. In D13, one sign per contrast cleared one floor (E1g/OFF slower, E1g/USO1 faster, USO1/OFF faster; different UIDs) and none cleared two floors. Underfill local probe gates passed 84/84 levels (797651a72e6).
 
 ## Next
 - Underfill: review F3 (leverage floor, both-boundary stop, panel bounds, item 2 per-arm cycles, estimator test), then the acquisition grant.
@@ -32,11 +33,11 @@ Phase: RESEARCH
 - None. The pt-codex-underfill runner was relaunched at 07:53:54 (round 1). This session has no ORCHESTRATOR.md.
 
 ## Last-updated
-2026-12-17T07:57:54-08:00
+2026-12-17T08:00:51-08:00
 
 Summary:
 Items 3+4 final and reviewer-verified: USO1 -> TIME unpriced; preserved axis predicted (0/136 incl. NN; 0/120 TT/NT/TN).
-Column mode (E1g) bitwise-accepted on MI300X (0/64); no slowdown or gain cleared its floor (no parity or price).
+E1g bitwise 0/64 protected breaks. One sign per contrast resolved, no magnitudes; no parity or price.
 Item 1 MI300X: not identifiable with the F1 probe (cap leverage <=0.27%); gfx1201 and item 2 not measured.
-Underfill relaunched 07:53:54: gates running (local, then GPU 0); F3 and acquisition requests next.
+Underfill relaunched 07:53:54: local probe gates 84/84 pass; panel and GPU 0 gates next; then F3.
 2/3 targets DONE (chanphase, detaxis). finalize-history graph-steer-7: clean. Verdict table: notes T11.2 + T12.
