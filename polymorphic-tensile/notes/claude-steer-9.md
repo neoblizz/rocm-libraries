@@ -721,6 +721,34 @@ Otherwise the graph publishes the rank and the measured cost, and leaves the edi
   5. **Until hardware exists,** freeze rank-only predictions (no magnitudes) for gfx1250-family incumbents, to be
      scored when gfx1260 hardware arrives. No enablement until the S9.4 gate passes there.
 
+### S9.7 Launch order for phase 10 (added 14:34 after D6) [D]
+
+Each round is one freeze. The GPU is not the constraint: the pool was idle 87.5% of phase 9.
+
+1. **Round 1, exposed bodies only, no held-out labels. These run in parallel.**
+   * **GA3 attribution (D6).**
+     * Instrument feasibility: PC sampling, thread trace, or an instrumented copy.
+     * Then an event split of the real GA3 kernel at g = 1/2/4/8 on P20's common-support bodies (116
+       natural-one, 412 natural-split).
+     * Split the error two ways: the main kernel's split model (natural-one overpricing) and the reduction
+       (natural-split optimism).
+   * **F2 decomposition for GA2.** Add the pressure clock on native reduction as its own arm.
+   * **Between-run floor term,** from a replicated hash subset in every timed session.
+   * **CPU tracks:** gfx1260 structural closure (S9.6 step 1); the gfx1201 composition edit, frozen on fresh
+     bodies.
+2. **Round 2, a frozen test.**
+   * One nested forecast, F0 ⊂ F1 ⊂ F2 ⊂ F2+GA3, frozen and pushed.
+   * Then E's release receipt, then E's timing, then labels.
+   * The primary is as in S9.2. The S9.4 enablement gate is reported for every cell.
+3. **Round 3, only if round 2 passes.**
+   * A fresh GA2 panel from new strata (batch > 1, dimensions above 65,536).
+   * A gfx950 transfer on an allowed MI355X pool, never the retired cluster.
+4. **Carried over unchanged:**
+   * no retuning, substitution or selection;
+   * structural edges fixed;
+   * Origami deltas on the same incumbent;
+   * reviewers post label summaries only to the measuring session and to steering.
+
 ## 2026-12-17 14:00 PST - S10: new base, panel E reserved, GA3 calibration on the idle pool [V, D]
 
 * **Orchestrator entry in my ORCHESTRATOR.md, labelled 14:05 PST.**
