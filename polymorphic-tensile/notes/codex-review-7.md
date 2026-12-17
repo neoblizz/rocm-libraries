@@ -296,3 +296,68 @@ rehashes the external release. Keep that physical check for acquisition
 manifest and raw records using Git alone. Do not silently skip the old
 refusal or call a changed OFF winner a successful retry. This is a
 portability issue, not a finding of substitution.
+
+## R6. C8 frozen probe prices, local U6 and U5 provenance
+
+**4,11. D/M — closed.** On `a6bdfeecac5`, 8/8 `tools/usotail` tests,
+`tools/graph_viz/additions.py --check` and `tools/usotail/overlay.py`
+pass. I independently compared `graph/graph-v2.json` to `d611b122582`:
+removing the last provenance item (`a85dff64fdfa…`) on the three USO1
+clamps and `breaks:row,col` restores the original JSON object exactly.
+No topology or price change; 14/14 earlier forecasts still match. On
+`1e8bef89d97`, `tools/usotail/local.py:checked` now works in an archive
+without the release. `tools/codex_review_natural7.py` independently
+checks exact approvals, driver sources, both clocks, normalized launches,
+gate counts, digest chain and termination. U4 refusal retained, U6 records
+a full-release `panel` dated 12:26:32 UTC on `221454f1dc9`, first check
+12:26:52. Index 10635's intervening busy record contains no launch.
+All six actual picks match, USO1 fails neither axis, OFF fails rows in
+4/6 and columns in 0/6. MI300X probe 8/8 as in R5. Natural gate results,
+not timings or tests of different kernels. `tools/graph_origami/fresh_probe.cpp:main`
+with `tools/usotail/frame.patch` performs the descriptor calls and
+requires identical replay under different output poisons.
+
+**6,9. D/M.** `tools/codex_review_split7.py --probe-gate f15c794dc0a
+--s1-gate 23f456c7f13` reproduces both S1 and C2: 36/36 validated, including
+the 128 MiB allocation. S1 added four local warnings and eight complete
+bare gates. No reduction omissions outside the two explicit partial
+checks per probe. `bb6f1d2afab:tools/splitcost/controls.py:controls`
+reproduces `graph/splitcost/disabled.json` (`23d253563808…`), 256 calls
+on 16 STRUCT, 300 on 50 B8 and 324 on 54 B11 forecasts. Disabled only.
+
+**12. D — approval hashes are necessary but not semantic validation.**
+In `0da9213644b:tools/splitcost/protocol.py:selection`, mock `read` of
+`probe-freeze.json` only. For the first local forecast change the UID,
+set index to −1, or delete **everything except `capture_sha256`**. Each
+returns the same 16 launch vectors as the control. Wrong capture hash
+fails. `collect.py:run` also checks permit hashes, so editing an already
+pinned freeze is **not** a demonstrated bypass. But a wrongly formed
+freeze can pass this helper. Check identities, packet digests, finite
+component prices, exhaustive disjoint forecasts/refusals and exact
+links at permit/replay time. A later scoring check alone is too late.
+`tools/codex_review_price7.py:check,review` passes all 36 actual C8 rows
+and rejects 216 mutations (index, UID, prices, packets, components,
+capture hash on each). C8 and C9 requests bind the same freeze.
+
+**13. D — what reproduces.** Archived C8, isolated stock `e10dc962140`
+and extensions `371a329f7b6` built with `tools/graph_origami/build.sh`,
+`tools/splitcost/forecast.py:document('probe', C7, C7)` with the stock
+root redirected to the reviewer's build: **all 36 forecast records match
+exactly**, including diagnostics. Raw freeze SHA `3339f3a78c83…`; local
+reconstruction `9a5bd79bddb6…`. Only stock and native build metadata
+differ (same Git trees, different shared-object and static archive
+hashes). `projection` on the pinned freeze matches the graph edit.
+Keep historical hashes, distinguish numerical replay from artifact
+identity; do not require independently built binaries to hash alike
+or replace the original proof. `tools/splitcost/service.hpp:estimate_with_split_cost`
+replaces rather than adds to the post charge in repository-root
+`shared/origami/src/origami/gemm_extensions.cpp:estimate_with_mechanisms`.
+No fitted term in C8. Stock and zero coincide. Ext predicted ranges
+−51.69% to +88.29% on gfx942 and −43.69% to +116.04% on gfx1201.
+
+**V — chronology.** C8 `0da9213644b` published 12:26:21 UTC; the first
+local timing permit (`cc190899476:graph/splitcost/probe-gfx1201-permit.json`)
+records acquisition approval 12:29:11, creation 12:29:45 and commit
+12:29:58. At steering `139fc32bd9d`, the U6 and local C8 decisions have
+target-side receipts but are not yet independently corroborated in the
+steering notes. No timing labels in these diffs.
