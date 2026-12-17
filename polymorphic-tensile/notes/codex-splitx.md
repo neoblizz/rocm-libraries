@@ -308,3 +308,63 @@ ledger 4 (`197e589ca2c`, SHA-256
 `f2459165af1a7c879fa8daf04d8913a2b4274d91a494da4fd74b8514a7137a29`)
 with its `admit` command, 25 + 35 rows, zero hard/soft hits. Exclusion
 screen only; release authentication separately via B1/B2 crosswalk.
+
+## B4 — two different workspace bounds, one reduction payload [CPU]
+
+T6/T7 and review-6 R12 #15–17: the workspace permit binds **design**
+`1d8c067bffa` and **code** `a8dad317c11`. The B3 command with the latter
+full SHA produced permit SHA-256
+`c6d9eff345ac26ac62aa8c4e7bc01c68b98b0eebcae2aa01a917dbbb7ead0fc0`.
+No change to the collector, probe, permits or `initial.json`.
+`tools/splitx/audit.py:process,initial_gate` replays `validate_pair` on
+every receipt, including busy, and limits it to the published source and
+acquisition interval. `trace.py:verify,packet,exact_digest` reconstructs
+every normalized packet word, expected kernel/grid, exact BF16 product
+hash and trial/axis precondition from B1. A transcript checksum alone is
+insufficient. CPU `python3 -B -m pytest -q tools/splitx` with
+`PYTHONPATH=tools`: 35 tests passed. Registration reproduces, as do the
+16 native replays. The private pattern database is unset.
+
+**D1 — support, not timing.** `tools/splitx/workspace.py:compiled,workspace`
+checks the release tables and reproduces `graph/edits/codex-splitx-support.json`
+with `PYTHONPATH=tools python3 -B -m splitx.workspace`. All 60 selected
+rows carry `And(WorkspaceCheck,LaunchLimits)`. At `f117d96005a`, relative
+to `projects/hipblaslt/`, `library/src/amd_detail/rocblaslt/src/tensile_host.cpp:9577–9658`
+sets the tuned GSU, supplies the algo budget and checks software support.
+In `tensilelite/include/Tensile/ContractionTaskPredicates.hpp:138–165`,
+`WorkspaceCheck::operator()` first caps **logical** partial bytes at
+128 MiB, then compares the **allocated** workspace to the caller budget
+(256 MiB here). The `debugEval` diagnostic at `:176–193` omits the bytes
+per element in the first comparison; use the actual operator, not its log.
+
+| gfx942 compiled index | logical bytes | allocated bytes | failed workspace bounds |
+|---|---:|---:|---|
+| 119 | 268435456 | 278921216 | both |
+| 83 | 234881024 | 239075328 | logical |
+| 3 | 234881024 | 236716032 | logical |
+| 35 | 262144000 | 266305536 | logical |
+| 33, 84 | 134217728 | 139460608 | neither |
+
+This independently identifies a sufficient reason for **all four**
+support refusals, not proof that no other predicate fails. No other B1
+entry fails either workspace bound. Keep all four refused. This is a
+condition on `req:SummationSplit->WORKSPACE`, not a new g rule.
+
+**D2 — payload.** Relative to `projects/hipblaslt/tensilelite/`, the
+GSU>1 GA2 stride path in `src/ContractionSolution.cpp:1207–1230` and
+PostGSU at `:4444–4449` use D sizes, i.e. strides M and MN. The packets
+are checked against those values in `tools/splitx/trace.py:packet`.
+`tensilelite/Components/GSU.py:118–142` offsets each partial by its
+logical extent; the edge path masks coordinates against both sizes
+(`tensilelite/AsmAddressCalculation.py:670–686,848–851`, remapped stores
+in `tensilelite/KernelWriterAssembly.py:20675–20685`). Conversion rejects
+excess threads and walks that dense plane once per part
+(`tensilelite/KernelWriterConversion.py:396–403,500–506,551–556,612–618,648–653`;
+M divisible by VW4). Thus the *logical* REDUCTION_TRAFFIC contribution is
+4gMN partial stores + 4gMN PostGSU reads, not twice the tile-rounded
+allocation. This is not a counter claim about transferred cache lines,
+HBM traffic or device writes to unobservable padding. The fixed backend
+already uses MN for parallel `partial_bytes`
+(`371a329f7b6:shared/origami/src/origami/gemm_extensions.cpp:419–430`);
+no new coefficient or bandwidth charge. `missing_fixup` at `:444–449`
+returns zero for parallel reduction, **not** a claim that splitting is free.
