@@ -48,6 +48,26 @@ class ColumnChecks(unittest.TestCase):
             with self.assertRaises(ValueError):
                 columns.check_objects(loads, path, index)
 
+    def test_packet_abi_with_and_without_esm(self):
+        data = columns.PROJECT / 'data'
+        transpose = json.loads((data / 'codex_col_transpose_gfx1201.json').read_text())
+        band = json.loads((data / 'codex_col_band_host_cap.json').read_text())
+        layouts = [('\n'.join(transpose['cells']['ff512']['gate']['probes']['E']['lines']),
+                    '9468', '1024', '4096', 200),
+                   (band['biggate512']['traces'][0], '10555', '28672', '8192', 196)]
+        for text, index, rows, depth, tail in layouts:
+            columns.check_layout(text.splitlines(), index, rows, depth)
+            truncated = text.replace(f'[{tail}..{tail + 7}] batchOffsetB: 00 00 00 00 00 00 00 00',
+                                     f'[{tail}..{tail}] batchOffsetB: 00')
+            shifted = text.replace('[0..3] gemm_count: 01 00 00 00', '[0..2] gemm_count: 01 00 00')
+            shifted = shifted.replace('[4..7] internalArgs:', '[3..7] internalArgs:')
+            shifted = '\n'.join(line.replace(' (', ' 00 (') if line.startswith('[3..7]') else line
+                                for line in shifted.splitlines())
+            for malformed in (truncated, shifted):
+                self.assertNotEqual(text.splitlines(), malformed.splitlines())
+                with self.subTest(pin=index), self.assertRaisesRegex(ValueError, 'wrong ABI extent'):
+                    columns.check_layout(malformed.splitlines(), index, rows, depth)
+
 
 if __name__ == '__main__':
     unittest.main()

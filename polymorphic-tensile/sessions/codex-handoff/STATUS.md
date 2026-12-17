@@ -10,6 +10,7 @@ Phase: BUILD
 - notes/handoff-verification.md: four Release host builds; 31 CPU tests each on band and transpose, both new tests red on their own parents. Focused E1g 6/6; tuning store 42 passed, one locale skip. Protocol fc95dd42e7c frozen before locked gfx1201 recheck: 10 cells × 3 exact column passes, expected UID/index, grids, words, symbol and D hashes. No new timing. tools/test_handoff.py 4 pass.
 - R76: joined AB gates by cell, only 2/7 changed E1/A intervals inside ±floor. R72: documented missing cap exclusions. M4 paired F/C separate from forced F/A (24 blocks in 3 acquisitions) and STRUCT losses. R77: nm confirms changed C++ signature on E1g and transpose only. R78: both words matter for transpose, no-enable. No steering.
 - Updated handoff notes including work stealing (no production win), private layouts and split (no product series). CPU: 14 feature, 8 band and 7 transpose evidence tests passed; exact transpose CSV and strip replay; STRUCT recovery and external fill checks passed.
+- R79: reproduced acceptance of 2/13 synthetic faults at 9f63c601e59. Bound each launch argument to its ABI width and offset, and total 204/208 bytes without/with ESM. Added both corruptions on both layouts: 5 receipt tests pass, all private raw launches still pass. No change to evidence or plan.
 
 ## Next
 - Carry the qualified evidence, ABI and guard limits into schema-v2; retain the historical ledger/frozen evaluations. No new timing or product edits planned.
@@ -19,10 +20,10 @@ Phase: BUILD
 - None. No private harness database configured.
 
 ## Last-updated
-2026-12-16T20:20:21-08:00
+2026-12-16T20:24:25-08:00
 
 Summary:
 - All four clean series pushed and verified against measured product blobs.
 - 30/30 E1g column launches passed. Not a claim of performance equivalence.
 - Graph-reuse: 15 IDs retained; planning unpriced native transpose and swizzle adapters.
-- Notes updated for R72/R76–78. Patterns, viewer and index in progress. No steering.
+- R79 exact ABI checks added. Patterns, viewer and index in progress. No steering.

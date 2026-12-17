@@ -87,21 +87,25 @@ def check_layout(packet, index, rows, depth):
             and any(line.startswith(f' l({local},') for line in packet), f'{index}: launch layout')
     names = ('gemm_count internalArgs internalArgs1 numWorkGroups size_0 size_1 size_2 size_3 '
              'a b strideA1 strideA2 strideB1 strideB2 alpha beta d c strideD1 strideD2 strideC1 strideC2 ').split()
-    if index not in ('10555', '10614'):
+    has_esm = index not in ('10555', '10614')
+    if has_esm:
         names.append('ESMRuntimeSupported')
     names.extend(('scaleA scaleB scaleC scaleD scaleAlphaVec bias bias_type strideBias activation_0 '
                   'activation_1 activationType batchOffsetD batchOffsetC batchOffsetA batchOffsetB').split())
     args = [_ARG.fullmatch(line) for line in packet if line.startswith('[')]
-    require([arg[3] for arg in args] == names, f'{index}: wrong argument list')
+    require(all(args) and [arg[3] for arg in args] == names, f'{index}: wrong argument list')
     offset = 0
     values = {'strideA1': depth, 'strideB1': depth, 'strideD1': rows, 'strideC1': rows,
               'internalArgs1': '134283272'}
     addresses = {}
     for arg in args:
         name = arg[3]
-        require(int(arg[1]) == offset, f'{index}: wrong argument offset')
-        offset = int(arg[2]) + 1
-        raw = int.from_bytes(bytes.fromhex(arg[4]), 'little')
+        width = 8 if name in ('a', 'b', 'c', 'd', 'bias') or name.startswith(('scale', 'batchOffset')) else 4
+        payload = bytes.fromhex(arg[4])
+        require((arg[1], arg[2], len(payload)) == (str(offset), str(offset + width - 1), width),
+                f'{index}: wrong ABI extent for {name}')
+        offset += width
+        raw = int.from_bytes(payload, 'little')
         if name in ('a', 'b', 'c', 'd'):
             require(raw and arg[5] == hex(raw), f'{index}: invalid pointer')
             addresses[name] = raw
@@ -109,6 +113,7 @@ def check_layout(packet, index, rows, depth):
             require(arg[5] == '0.000976562', f'{index}: alpha')
         elif name in values or int(arg[1]) >= 32:
             require(arg[5] == str(raw) == values.get(name, '0'), f'{index}: wrong {name}')
+    require(offset == (208 if has_esm else 204), f'{index}: wrong packet length')
     require(addresses['c'] == addresses['d'] and len(set(addresses.values())) == 3, f'{index}: pointer alias')
 
 
