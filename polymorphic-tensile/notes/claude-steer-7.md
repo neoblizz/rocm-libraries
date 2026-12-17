@@ -799,3 +799,48 @@ transport detached from the agent session, clock brackets on both clocks, never 
   * No graph weight, no MI300X transfer, no causal L2 claim.
 * Underfill F6: the MI300X item 2 receipts are sealed before scoring (probe `2b9f0f108db`, 12 x 7 levels; panel
   `c40e184692a`, 36 pairs; 1,452 counter dispatches validated in `92ecae5324d`). Next is item 2 scoring under F3.
+
+## 2026-12-17 08:33 PST - T18: underfill F7 verified; final phase-7 verdict table; review-8 R21 correction [V, D]
+
+### T18.1 Review-8 R21 and the F7 replay [V]
+
+* R21 #36 corrects T15. `G/screen.json` first appears at F2a `85d65394f14`, not at F2 `ba0e51b3f13`. Plan and
+  candidate bytes are unchanged since `ba0e51b3f13`, so the 138 and 114 admissions and the 4-file disjointness
+  stand. T15's sentence "the plan and the screen are unchanged since `ba0e51b3f13`" is superseded. The underfill
+  ORCHESTRATOR T9 line was corrected in T12.
+* R21 #35 and #37 independently verify the F3 forecasts (168 priors, 120 primary records), the three permits and
+  every timed decode. #38 discloses that the reviewer's own HIP-linked replay possibly overlapped the one local
+  busy *preflight* deferral (16:18:03Z). It did not overlap an accepted timing.
+* F7 (`03adceb4c42`): steering ran `underfill.score gfx942` under gpu-lock at `7663278d045`. It reproduces
+  `G/gfx942-score.json` (7908f5c8) and `graph/edits/codex-underfill-arms.json` (910959f8), and all 22 underfill
+  tests pass. F7 follows the F3 rules (T12 to underfill):
+  * the 11 helper arms outside [0.5, 1.10] x 2.1 GHz are not identified;
+  * no cycle contrast is claimed without full paired support;
+  * a direction is resolved only where the interval excludes zero;
+  * there is no clock attribution.
+
+### T18.2 Final verdict table (supersedes T11.2 and includes the T12 corrections)
+
+| Item | Question | Verdict | Evidence | Reviewer | What would move the answer next |
+|---|---|---|---|---|---|
+| 1, MI300X (underfill cap) | Does graph + Origami + cap beat zero on split magnitude? | **Not identifiable with F1; not tested.** The L2-only cap's peak-service bound moves no underfilled FP16 NN probe price by more than \|log\| 0.00265 (compute exceeds L2 per K iteration on 72/72 levels). It moves no panel pair by more than 0.00613 (0/36 >= 0.02). Scope: the F1 FP16 cohort only. The cap cannot remove the median phase-6 discrepancies, but it has leverage on some individual phase-6 BF16 bodies (R12 #23). Split-magnitude H1 stays at phase 6: not established. | F2 `ba0e51b3f13`; F3 `fb82822d48b` (`G/bounds.json`) | R6 #14, R11 #21, R12 #23, R20 #29, R21 #35 | A fresh MI300X cohort chosen on CPU for leverage (peak bound >= .02, as on the phase-6 bodies R12 #23 found), timed with the F3/F3b censoring-aware estimator. |
+| 1, gfx1201 (descriptive) | The same cap, local | **Probe pass (narrow); transfer not identifiable.** 10/12 series were accepted (2 postflight refusals, no rerun): 60 levels, 6 bodies, 4 shapes. Service-or-clock is 30.966 bytes/cycle/CU, 2.54% above fair share. Held-out median \|log q\| goes from .032175 to .029605; 3/6 bodies improve. At that value the 18 F1 local panel forecasts move at most \|log\| .00507 (0/18 >= .02), so the panel was neither frozen nor timed. The residuals are two-sided: 24/60 levels are slower than the fair-share price and 5/60 faster than the plateau, and one body is off by \|log q\| 1.18 with or without the cap. The cap does not explain them. No graph weight, no MI300X transfer. | F4 `1831aa94710`, F5 `eb0c7ef2f1e` (`G/constants.json` 9709eb56); T17 | R21 #37 | A clock readout during the dispatch, to split service from clock. A different mechanism for the residuals, e.g. latency at low residency, frozen on CPU before timing. Local tiles whose forecasts move >= .02 at the fitted value. |
+| 2, MI300X (arm identification) | Which arm carries the absolute split error, and is it in cycles or time? | **Base error decomposed (descriptive); arm attribution unresolved.** On the probe, ext+cost overprices busy cycles by a near-constant factor at every fill (P/B 1.52-1.61; every interval contains about 1.55). The reference-time error varies with fill instead (T/obs 1.63 at 9/304 CUs, 0.84 at 304/304), tracking the busy rate (B/E 2.06 -> 1.20 cycles/ns). Rate means duty times frequency; no clock attribution. Panel base P/B is 1.752 [1.514, 1.807]. The cycle contrast is not identified: 11/36 split helpers fail the busy-rate gate, and no stratum has full support. Event-time contrast, base minus split: All +.075 [-.058, .248] unresolved; bridge2 base larger, +.139 [.041, .359]. Split price against zero: All +.1427 [-.0259, .2475] (not established); long4 worse, +.3068 [.1746, .4023]; near2 better, -.2684 [-.2858, -.1374]. | F6 `2b9f0f108db`, `c40e184692a`, `92ecae5324d`; F7 `03adceb4c42` (`G/gfx942-score.json` 7908f5c8) | R21 #35-#37 (F7 scores pending) | A per-dispatch clock readout (frequency vs duty) to attribute the fill-dependent rate. Helper busy counts with a counter window that fits a short dispatch, so the 11 split pairs get support. Then a frozen rate edge (fill -> effective cycles/ns) in the graph, tested on held-out kernels. |
+| 3, MI300X (channel phase) | Can USO1 -> TIME be priced? | **No: unpriced (not zero).** The per-page channel phase was not identified after two invalid captures (P5 callback-count guard at 423/5,824; P10 TCC_REQ support below the floor on XCD 7 at 5,436/5,824). After the refusal, descriptively: 0/41,888 challenges and 0/2,504 rechecks wrong on 255 fully supported pages. The capture failed, not the law. | `8edbb1d3770`, `e288d1b1890`, `7b4d050057f`, `fa6fd7232fd` (DONE, merged `4e726bf8eaa`) | R8 #16, R9 #16 | A support-robust reader (bounded same-site re-reads, fence kept) on a fresh allocation, or a direct per-address channel readout. Only a zero-error full capture reopens pricing. |
+| 4, MI300X (determinism axis) | Is the preserved axis predictable from the graph? | **Yes, on the tested inputs.** 0/136 protected axes broke on the whole D3 panel, NN included; 0/120 on the TT/NT/TN pattern scope. The unprotected axis broke under both drivers (M 23/26, N 18/26). NN does not discriminate. The preserved-axis OFF pattern covers TT/NT/TN: correctness only, unpriced, natural driver only. Column mode (E1g, `pt/handoff-uso2-start-count`): 0/64 protected checks broke; columns held 16/16 and rows differed 16/16. Cost: E1g/OFF -0.21%, E1g/USO1 -0.19%, USO1/OFF +0.09%; 0/16 magnitudes resolved. One sign per contrast cleared one floor, each on a different UID; none cleared two. No USO1 slowdown cleared its floor, so neither parity nor a zero price follows. gfx1201 FP16 TT/NT has no eligible column key (176 nonzero-stagger N keys counted before the clamp). | D7 `618a3e10325`, D9 `286ee3b3583`, D13 `17c09c41638`, D14, D15/D16 `a5ff73f24aa`, DONE `6a0f98dc10a` (merged `0bb758a0cce`) | R10 #19, R11 #17/#20, R13 #25, R14 #27, R15 #30, R16 #28, R18 #30, R19 #33 | Fresh natural M drivers in TT/NT, and both drivers in NN, on a new release. E1g against a plain mode-2 re-aim on the same text, with a predeclared equivalence margin. Keys where USO1 measurably costs, to show a time recovery. |
+
+### T18.3 Direction against graph-as-deliverable [D]
+
+* Phase 7 added these graph edits, each frozen before its measurement:
+  * a reviewer-verified correctness rule, `der:StaggerUMapping -> K_START_SPREAD`, for the preserved axis;
+  * a recovery pattern (`graph-core-uso1-preserved-axis.json`) and the column-mode handoff (bitwise acceptance,
+    0/64);
+  * two bounded negatives: USO1 -> TIME stays unpriced, and the L2-only cap cannot be identified on MI300X F1;
+  * a descriptive gfx1201 service-or-clock value that the F1 panel cannot test.
+* No result moves split magnitude: phase 6's H1 stays not established, and F7's split price does not beat zero
+  overall on the FP16 NN cohort.
+* Next mechanism: the busy-rate term. On MI300X the modelled cycles miss busy cycles by a near-constant factor, while
+  the fill-dependent part of the time error rides on the effective rate. A graph edge for that rate (fill or
+  residency -> cycles/ns), frozen on CPU and tested on held-out kernels, is the smallest edit that could move split
+  magnitude. It needs a per-dispatch clock readout first (R18 #32): without it, duty and frequency stay confounded.
+  Origami stays the edge-weight backend. No retuning, no kernel substitution.

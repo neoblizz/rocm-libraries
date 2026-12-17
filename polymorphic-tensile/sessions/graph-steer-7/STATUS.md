@@ -30,20 +30,22 @@ Phase: RESEARCH
 
 - T17 underfill: F5 replayed (decode 37ef2cfd, constants 9709eb56, local edit fc8f44d6). Probe pass (narrow): service-or-clock 2.54% above fair share; held-out .032175 -> .029605; 3/6 bodies improve. No constants grant: local panel forecasts move at most .00507 at the fitted service (0/18 pairs >= .02), so the panel is not frozen or timed. MI300X item 2 receipts sealed (F6).
 
+- T18: underfill F7 (item 2) replayed (gfx942-score 7908f5c8, arms 910959f8; 22/22 tests) and accepted. Final phase-7 verdict table written (notes T18.2, supersedes T11.2). Review-8 R21 #36: the screen first appears at F2a 85d65394f14 (T15 corrected).
+
 ## Next
-- Underfill: item 2 scoring on MI300X under F3 (B/C, C/E per block; paired arm errors; UID-cluster intervals), then writeup and DONE.
-- Final verdict table (items 1 on MI300X and gfx1201, item 2, items 3-4) with "what would move the answer next"; finalize-history; Phase: DONE.
-- Review-8: read each round; check its view of the no-constants decision (T17).
+- Underfill: CPU-only 18-pair movement table, F7 diagnostic label, finalize-history, Phase DONE. No further GPU work.
+- Review-8: read each round (F7 scores and the T17 no-constants decision still to be reviewed).
+- On underfill DONE: finalize-history graph-steer-7, record output here, delete .tmp-steer7, set Phase: DONE.
 
 ## Blockers
-- None. Underfill holds an acquisition grant. This session has no ORCHESTRATOR.md.
+- None. Underfill is in WRITEUP with all GPU work closed. This session has no ORCHESTRATOR.md.
 
 ## Last-updated
-2026-12-17T08:29:12-08:00
+2026-12-17T08:34:13-08:00
 
 Summary:
 Items 3+4 final and reviewer-verified: USO1 -> TIME unpriced; preserved axis predicted (0/136 incl. NN; 0/120 TT/NT/TN).
-E1g bitwise 0/64 protected breaks. One sign per contrast resolved, no magnitudes; no parity or price.
-Item 1: MI300X not identifiable (F1 leverage <=0.27%); gfx1201 probe narrow pass, panel not identifiable (<=0.51%).
-Underfill: no constants grant (T17). Item 2 MI300X receipts sealed (1,452 counter dispatches); scoring next.
-2/3 targets DONE and merged (chanphase, detaxis). finalize-history clean at 8a7cc2be01a. Verdict table: notes T11.2 + T12.
+Item 1: MI300X not identifiable on F1 (leverage <=0.27%); gfx1201 probe narrow pass, panel not identifiable (<=0.51%).
+Item 2 MI300X: busy cycles overpriced ~1.55x at every fill; time error tracks the busy rate; no clock or arm attribution.
+Split price vs zero not established (+.1427 [-.0259,.2475]). Final verdict table: notes T18.2; next mechanism T18.3.
+2/3 targets DONE and merged (chanphase, detaxis); underfill WRITEUP. finalize-history clean at 8a7cc2be01a.
