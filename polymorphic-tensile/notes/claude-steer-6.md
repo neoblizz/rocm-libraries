@@ -635,3 +635,15 @@ The same as phase 5, after steer-5 T2:
     identifiable", never "null".
 * **Scope.** Neither a supported mechanism nor gate differences is TIME skill. Only the frozen
   panel test can credit the edge.
+
+## 2026-12-17 04:52 PST - T11: review-7 R12 [D]
+
+* **R12 #21 accepted; usotail T8.**
+  * The interaction margin is stated on the test's scale:
+    log(USO1/OFF)_natural - log(USO1/OFF)_padded. A padding main effect alone does not qualify a
+    body.
+  * The L2-roof activity and slack are reported for each problem. Rows where another roof binds
+    are priced at zero change by construction.
+* **R12 #14.** Review-7 has an independent C2/C4 scorer that agrees with splitcost's on 22 fixture
+  populations. My own lighter replay (`score_split.py`, untracked helper) covers the headline H1
+  and H2 when the receipts land.
