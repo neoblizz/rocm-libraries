@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: python3 -B tools/perfwave9/worker.py LANE trial|gate|A|B GPU_LIST RUN_DIR [locked]"""
+"""Usage: python3 -B tools/perfwave9/worker.py LANE trial|gate|A|B|R GPU_LIST RUN_DIR [locked]"""
 
 import argparse
 from collections import Counter, defaultdict
@@ -54,6 +54,8 @@ def committed(path):
 
 
 def filenames(lane):
+    if lane == 'repeat':
+        return [RECORDS / name for name in ('repeat-jobs.json', 'prices.json', 'repeat-freeze.json')]
     prefix = '' if lane == 'dp' else 'sk-'
     return [RECORDS / (prefix + stem + '.json') for stem in ('jobs', 'prices', 'freeze')]
 
@@ -105,7 +107,7 @@ def check(args):
         if args.mode == 'B':
             check_release()
     build = data['build']
-    binary = WORK if args.lane == 'dp' else WORK / 'sk-probe'
+    binary = WORK / 'sk-probe' if args.lane == 'sk' else WORK
     env = dict(PATH='/opt/rocm/bin:/opt/rocm/llvm/bin:/usr/bin:/bin', HOME=str(Path.home()), LC_ALL='C',
                LD_LIBRARY_PATH=f'{HOST}/library:{HOST}/tensilelite:/opt/rocm/lib:/opt/rocm/llvm/lib',
                OMP_NUM_THREADS='1', OPENBLAS_NUM_THREADS='1')
@@ -134,7 +136,8 @@ def partition(jobs, gpus, trial=False):
             if stratum in seen:
                 continue
             seen.add(stratum)
-        gpu = min(gpus, key=lambda index: (work[index], index))
+        gpu = spec.get('forced_gpu', min(gpus, key=lambda index: (work[index], index)))
+        require(gpu in gpus, 'fixed worker missing')
         shards[gpu][spec['release']].append(case)
         work[gpu] += 20_000_000_000 + spec['weight']
     return shards
@@ -273,8 +276,8 @@ def controller(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('lane', choices=['dp', 'sk'])
-    parser.add_argument('mode', choices=['trial', 'gate', 'A', 'B'])
+    parser.add_argument('lane', choices=['dp', 'sk', 'repeat'])
+    parser.add_argument('mode', choices=['trial', 'gate', 'A', 'B', 'R'])
     parser.add_argument('gpus')
     parser.add_argument('folder', type=Path)
     parser.add_argument('child', nargs='?', choices=['locked'])
@@ -282,7 +285,8 @@ def main():
     os.environ['PATH'] = '/opt/rocm/bin:' + os.environ['PATH']
     args.gpus = list(map(int, args.gpus.split(',')))
     require(len(set(args.gpus)) == len(args.gpus) and set(args.gpus) <= set(range(8)), 'GPU ids')
-    args.timed = args.mode in ('A', 'B')
+    require((args.lane == 'repeat') == (args.mode == 'R'), 'replication must remain separate')
+    args.timed = args.mode in ('A', 'B', 'R')
     args.folder = args.folder.resolve()
     (locked if args.child else controller)(args)
 

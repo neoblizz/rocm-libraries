@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=tools python3 -B -m perfwave9.stage dp|sk gate|A|B NEW_SNAPSHOT"""
+"""Usage: PYTHONPATH=tools python3 -B -m perfwave9.stage dp|sk|repeat gate|A|B|R NEW_SNAPSHOT"""
 
 import argparse
 from pathlib import Path
@@ -19,7 +19,7 @@ def export(lane, mode, target):
     git('merge-base', '--is-ancestor', pin, 'origin/pt/codex-perfwave9')
     files = paths(lane)
     peer = None
-    if mode in ('A', 'B'):
+    if mode in ('A', 'B', 'R'):
         files.extend([filenames(lane)[2], ROOT / 'orchestration/ledger/frozen.json'])
     if mode == 'B':
         subprocess.run(['git', 'fetch', '-q', 'origin', 'pt/codex-busyrate9'], cwd=ROOT, check=True)
@@ -64,8 +64,8 @@ def export(lane, mode, target):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('lane', choices=['dp', 'sk'])
-    parser.add_argument('mode', choices=['gate', 'A', 'B'])
+    parser.add_argument('lane', choices=['dp', 'sk', 'repeat'])
+    parser.add_argument('mode', choices=['gate', 'A', 'B', 'R'])
     parser.add_argument('target', type=Path)
     args = parser.parse_args()
     export(args.lane, args.mode, args.target.resolve())

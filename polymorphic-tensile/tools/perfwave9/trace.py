@@ -150,9 +150,10 @@ def ledger(directory, start, freeze):
     entries = list(map(parse, (directory / 'ledger.jsonl').read_bytes().splitlines()))
     workers = [item for item in entries if item['kind'] != 'pool-sample']
     require(len(workers) == 2 * len(start['gpus']), 'unexpected ptq entries')
-    if start['lane'] == 'sk':
+    if start['lane'] != 'dp':
         require(entries[0]['kind'] == entries[-1]['kind'] == 'pool-sample' and
-                all(item['tranche'] == 'perfwave9-sk-' + start['mode'] for item in entries), 'missing bracket')
+                all(item['tranche'] == 'perfwave9-' + start['lane'] + '-' + start['mode'] for item in entries),
+                'missing bracket')
     for gpu in start['gpus']:
         begin, end = [item for item in workers if item['gpu'] == str(gpu)]
         metadata([begin['meta'], end['meta']])
@@ -168,7 +169,7 @@ def collect(directory):
     end = parse((directory / 'end.json').read_bytes())
     metadata([start['before'], end['after']])
     pin, lane, mode, gpus = (start[key] for key in ('commit', 'lane', 'mode', 'gpus'))
-    require(mode in ('A', 'B', 'gate') and start['initial'] == end['codes'] == [0] * len(gpus)
+    require(mode in ('A', 'B', 'R', 'gate') and start['initial'] == end['codes'] == [0] * len(gpus)
             and len(gpus) == len(set(gpus)) and start['committed'] == git('log', '-1', '--format=%cI', pin),
             'incomplete workers')
     timed = mode != 'gate'

@@ -1,0 +1,136 @@
+#!/usr/bin/env python3
+"""Usage: PYTHONPATH=tools python3 -B -m perfwave9.repeat prepare|score [--write]"""
+
+import argparse
+from collections import Counter, defaultdict
+from statistics import median
+
+import numpy as np
+
+from graph_origami.evidence import ROOT, encode, parse, require, sha, verified
+from perfwave9.inventory import OUT
+from perfwave9.panel import compact, save
+from perfwave9.protocol import PANEL_DIGEST, plan
+from perfwave9.score import fraction, measure
+from perfwave9.stage import paths
+from perfwave9.trace import decode, trace_path
+from perfwave9.worker import digest, filenames
+
+
+SOURCE = '00776d4e9d5'
+RULE = '0169a6b6bc8'
+COUNT = 378
+JOBS, PRICES, FREEZE = filenames('repeat')
+
+
+def sample():
+    control_path, _, freeze_path = filenames('dp')
+    config = parse(verified(control_path, SOURCE))
+    original = parse(verified(trace_path('dp', 'A'), SOURCE))
+    require(original['jobs_sha256'] == digest(control_path) and original['start']['freeze'] == digest(freeze_path)
+            and config['price_sha256'] == digest(PRICES), 'wrong A run')
+    selected = defaultdict(set)
+    ranks = []
+    for row in plan()['rows']:
+        case = row['id']
+        if case not in original['rows']:
+            continue
+        task = config['jobs'][case]
+        _, _, pairs = decode(task['command'])
+        require(task['tranche'] == 'A' and set(pairs) == original['rows'][case]['pairs'].keys(), 'not A')
+        for pair in pairs:
+            key = 'pw9-replicate:' + row['uid'] + ':' + pair
+            ranks.append((sha(key.encode('ascii')), case, pair))
+    require(len(ranks) == len(set(ranks)) == 3777, 'changed population')
+    for _, case, pair in sorted(ranks)[:COUNT]:
+        selected[case].add(pair)
+    jobs = {}
+    for case, retained in selected.items():
+        source = config['jobs'][case]
+        _, _, pairs = decode(source['command'])
+        words = source['command'].split()
+        gpu = original['rows'][case]['gpu']
+        require(gpu in range(7) and words[-len(pairs):] == pairs and retained <= set(pairs), 'unknown launch')
+        command = ' '.join(words[:-len(pairs)] + [pair for pair in pairs if pair in retained])
+        labels = {edit: {name: pair for name, pair in links.items() if pair in retained}
+                  for edit, links in source['pairs'].items() if retained.intersection(links.values())}
+        jobs[case] = dict(source, command=command, pairs=labels, tranche='R', forced_gpu=(gpu + 1) % 7)
+    require(sum(len(decode(job['command'])[2]) for job in jobs.values()) == COUNT, 'missing replay')
+    return dict(config, jobs=jobs, source_sha256=digest(trace_path('dp', 'A')), rule=RULE)
+
+
+def prepare(write):
+    config = sample()
+    save(JOBS, compact(config), write)
+    freeze = dict(schema='perfwave9/freeze/1', lane='repeat', plan_sha256=PANEL_DIGEST, price_sha256=digest(PRICES),
+                  staged={str(path.relative_to(ROOT)): digest(path) for path in paths('repeat')},
+                  source_sha256=config['source_sha256'], rule_commit=RULE, physical_pairs={'R': COUNT},
+                  admit={'R': sorted(config['jobs'])},
+                  schedule='First 378 by sha256(pw9-replicate:<UID>:<pair>) on A, gpu=(gpu+1)%7; all arm gates',
+                  metrics='abs(delta1-delta2) in pp vs max and sum of mirror floors; secondary relative drift',
+                  use='noise audit only; never pooled into any primary')
+    save(FREEZE, encode(freeze), write)
+    print(digest(FREEZE), len(config['jobs']), Counter(job['forced_gpu'] for job in config['jobs'].values()))
+
+
+def metrics(rows):
+    gaps = [item['gap_pp'] for item in rows]
+    resolved = [item for item in rows if abs(item['dp_pct']) > item['dp_floor']]
+    both = [item for item in resolved if abs(item['repeat_pct']) > item['repeat_floor']]
+    return dict(n=len(rows), kernels=len({item['case'] for item in rows}), gap_pp=median(gaps),
+                p90_gap_pp=float(np.quantile(gaps, 0.9)), floor_dp=median(item['dp_floor'] for item in rows),
+                floor_repeat=median(item['repeat_floor'] for item in rows),
+                max_floor=median(item['max_floor'] for item in rows),
+                within_max=sum(item['gap_pp'] <= item['max_floor'] for item in rows),
+                within_sum=sum(item['gap_pp'] <= item['dp_floor'] + item['repeat_floor'] for item in rows),
+                relative_gap_pct=median(item['relative_gap_pct'] for item in rows),
+                relative_within_max=sum(item['relative_gap_pct'] <= item['max_floor'] for item in rows),
+                dp_resolved=len(resolved), both_resolved=len(both),
+                same_sign_both=sum(item['dp_pct'] * item['repeat_pct'] > 0 for item in both),
+                sign_retention=fraction(sum(item['dp_pct'] * item['repeat_pct'] > 0 for item in both), len(resolved)))
+
+
+def score(write):
+    original = parse(verified(trace_path('dp', 'A'), SOURCE))['rows']
+    trace = trace_path('repeat', 'R')
+    evidence = parse(trace.read_bytes())
+    config = sample()
+    require(compact(config) == JOBS.read_bytes() and evidence['jobs_sha256'] == digest(JOBS)
+            and evidence['start']['freeze'] == digest(FREEZE) and evidence['rows'].keys() == config['jobs'].keys(),
+            'different replication')
+    groups = defaultdict(list)
+    for case, data in evidence['rows'].items():
+        source = original[case]
+        task = config['jobs'][case]
+        require((source['gpu'] + 1) % 7 == data['gpu'] == task['forced_gpu'] and not data['failed']
+                and set(decode(task['command'])[2]) == data['pairs'].keys(), 'missing replication')
+        for pair, samples in data['pairs'].items():
+            first = measure(source['pairs'][pair])
+            second = measure(samples)
+            gap = abs(first['observed'] - second['observed'])
+            row = dict(case=case, pair=pair, gpu=[source['gpu'], data['gpu']], novel_macro=task['novel_macro'],
+                       dp_pct=first['observed'], repeat_pct=second['observed'], dp_floor=first['floor'],
+                       repeat_floor=second['floor'], gap_pp=gap, max_floor=max(first['floor'], second['floor']),
+                       relative_gap_pct=100. * gap / (100. + first['observed']))
+            groups['all'].append(row)
+            groups['new' if task['novel_macro'] else 'seen'].append(row)
+            groups['physical:' + pair].append(row)
+            groups['gpu:' + str(data['gpu'])].append(row)
+            if any(value.get('edit') == pair for value in task['pairs'].values()):
+                groups['primary'].append(row)
+                groups['gsu' if pair in ('AG', 'ST') else 'su_uso'].append(row)
+            else:
+                groups['wgm'].append(row)
+    require(len(groups['all']) == COUNT, 'incomplete remeasurement')
+    result = dict(schema='perfwave9/replication/1', source_sha256=config['source_sha256'], trace_sha256=digest(trace),
+                  metrics={name: metrics(rows) for name, rows in groups.items()}, rows=groups['all'])
+    save(OUT / 'repeat-score.json', encode(result), write)
+    print(result['metrics']['all'])
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('action', choices=['prepare', 'score'])
+    parser.add_argument('--write', action='store_true')
+    args = parser.parse_args()
+    (prepare if args.action == 'prepare' else score)(args.write)
