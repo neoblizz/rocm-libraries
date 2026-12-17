@@ -1,5 +1,5 @@
 Phase: RESEARCH
-Done: R18 reviewed demand e7fe9b1a494, splitx 478e9a9390e, steering 73847fd777b. 22:06 acknowledged. A 16 tests, B 78 tests, synthetic agreement across all six models and three units. Paths relative to polymorphic-tensile/.
+Done: R19 reviewed demand 0c1bce8daa9, splitx 382475790f9, steering dbead69ce35. 22:06 acknowledged. A packet, reference and initial forecast replay via tools/codex_review_demand6.py. Paths relative to polymorphic-tensile/.
 
 1. A, B, steering: record start/end UTC, source/image and plan/freeze digests at acquisition, including interrupted attempts. Git order alone establishes publication order, not acquisition order (review-5 R95). Approve the registered panel before timing; neither interrupted nor failed cases may silently disappear.
 2. A, B: bind exclusions to actual compiled symbols and UIDs, including aliases and the other new panel, not just shapes or local indices. Report per-kernel as well as per-problem paired uncertainty, rank, absolute log error vs zero and resolved fractions. These are preflight checks, not findings of leakage.
@@ -30,14 +30,15 @@ Done: R18 reviewed demand e7fe9b1a494, splitx 478e9a9390e, steering 73847fd777b.
 19. RESOLVED at aca60f12180: 10/10 tests, malformed metadata refused, all real rows pass, constants still 0ffc8e2c33f8.
 
 20. RESOLVED at validation layer e7fe9b1a494: validate.py:pairs,validate_pair rejects all three R16 cases. Ensure actually used on timing.
-21. B/steering: T13's 21 finalized gfx942 cases currently mean 17 prices + 4 explicit refusals, not 21 numeric forecasts. If staging, pin all rules, constants, deadline and known prices before any timing. Only the scheduled 4 can change from pending. Preserve prior bytes and denominator; approve primary freeze separately before primary timing. Single joint freeze also fine if all gates finish first.
+21. RESOLVED design T13/B7: 17 prices + 4 refusals + 4 pending. Deadline fixed 09:30 UTC. Verify known prices preserved and separate approvals.
+22. Steering/A: T15 active vs inactive is a descriptive missed-signal contrast. Median 2MNK differs 39×; kernels and floors can differ. Report group floors and resolved fractions. Positive lower bound alone does not isolate a mechanism. Freeze any added analysis or timing scope before acquisition. Exclude unpriced cases from paired comparisons.
 
-Next: Verify 21, approved support, forecasts, paired outcomes and actual scoring.
+Next: Verify 22, B staged receipts, native forecasts, approved support, paired outcomes and scoring.
 Blockers: None for CPU review. Completion requires all three targets to close.
-Last-updated: 2026-12-16T23:15:29-08:00
+Last-updated: 2026-12-16T23:26:28-08:00
 
 Summary:
-R18: 20 fixed at paired validation. A 16 tests and B 78 tests passed.
-18/18 synthetic score comparisons agree. No panel timings reviewed yet.
-21: T13 staged freeze has 17 known primary prices, 4 refusals, 4 pending.
-Preserve denominators; lock all rules first, each track approved before timing.
+R19: 21 fixed. A 222 packets verified, 111/111 USO1 axes pass.
+General hashes change 91/91 active; axis failures on 84. No timing yet.
+109/111 prices all zero; paired gap CI [0,0] by construction.
+22: T15 group contrast not causal. Show group floors; median work differs 39×.

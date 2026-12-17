@@ -41,6 +41,16 @@
     "interpretation": "No transfer by exclusion. Equality of prices cannot establish performance equivalence.",
     "replay": "tools/codex_review_probe6.py 2030b852aea 15ac5d5179f"
   },
+  "demand_panel_audit": {
+    "regime": "gfx942 FP16 TN, 111 paired single-incumbent packets, USO0 to USO1",
+    "path": "StaggerU and mapping -> distinct K starts -> summation order -> output equivalence; modeled time contrast zero",
+    "verified_bitwise": {"uso1_both_axes_pass": 111, "off_row_failures_of_25_mapping0": 25, "off_column_failures_of_66_mapping1": 59, "off_inactive_failures_of_20": 0, "general_hash_changed_of_91_active": 91},
+    "predicted_pct_each_priced_uid": {"stock": 0, "ext": 0, "ext+demand": 0, "zero": 0},
+    "priced": 109,
+    "stock_rejected_indices": [297, 265],
+    "forecast_sha256": "b140239b3226f2aa6fd9dfa53bedea2e41b3bc108837e08696966bc661bf7373",
+    "evidence": ["666e90adc6e:graph/origami/demand/panel.json", "0d1662e244a:graph/origami/demand/gate.json", "0c1bce8daa9:graph/origami/demand/forecast.json", "tools/codex_review_demand6.py:gates,freeze"]
+  },
   "measured_delta": null,
   "evidence": ["f117d96005a:orchestration/specs/graph-predict-5.md", "tools/codex_review_history6.py:history"]
 }

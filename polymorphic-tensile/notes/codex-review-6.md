@@ -478,3 +478,46 @@ forecasts. The other four await admission. Freeze all rules, constants,
 deadlines and already known prices before either stream is measured; use
 separate explicit approval of the primary freeze before primary timing.
 If all gates finish first, a single joint freeze avoids this distinction.
+
+## R19. A6 packets, bitwise outcomes and the initial freeze
+
+**V/D.** `tools/codex_review_demand6.py:gates,validation,exact_hash` rebuilt
+222 normalized packets from the R16 release mapping, checked the exact
+FP16 product and rehashed the validation transcripts. All 111 starts in
+`0d1662e244a:graph/origami/demand/gate.json:attempts` follow the dated
+panel approval (07:07:26 UTC on December 17); the workstation brackets
+end before publication. No retries. For the tested patterns **USO1 passes
+both axes on all 111**. OFF fails rows on 25/25 active mapping-0 UIDs and
+columns on 59/66 active mapping-1 UIDs; there are no other failed axes.
+General-pattern output hashes differ across the edit on **91/91 active**
+and **0/20 inactive**, including seven active cases where both axes pass.
+Changing a general output across arms is neither a within-arm axis failure
+nor evidence of run-to-run variation.
+
+**P/D.** `tools/codex_review_demand6.py:freeze` connects each captured
+packet to `0c1bce8daa9:graph/origami/demand/forecast.json` and the earlier
+`f7c416488e3:graph/origami/demand/attribution.json`. Two high-stratum
+indices (297, 265) are `stock_rejected` in both arms, not gate failures.
+The 53/36/20 low/high/inactive pairs have identical positive model costs
+before and after; the absolute stock and ext costs differ for eight. The
+concentration, L2 miss and DRAM read observables change on 67, 30 and zero
+respectively. At every priced UID, all four predictions are zero. For
+any nonempty common complete sample the paired loss gap is identically
+zero, CI [0,0], rank undefined. That is not evidence of parity or accuracy.
+`0c1bce8daa9:tools/demand/evaluate.py:evaluate` invokes the R18 pair check.
+
+**21 resolved in design.** `e9d2501b446:notes/claude-steer-5.md:T13` and
+`382475790f9:notes/codex-splitx.md:B7` separate prices from refusals and
+pin 09:30 UTC on December 17 as the scheduled start cutoff. Check actual
+L/P permits, copied bytes and primary denominator after publication.
+
+**22.** `dbead69ce35:notes/claude-steer-5.md:T15` proposes active minus
+inactive median absolute log ratio. Freeze any extra analysis or timing
+scope before acquisition. In `666e90adc6e:graph/origami/demand/panel.json:rows`
+the median `2MNK` is 12,884,901,888 active vs 329,252,864 inactive (39×;
+`tools/codex_review_demand6.py:freeze`). The same-incumbent paired edit
+tests a real prediction, but the **between-group** contrast mixes shapes,
+kernels and potentially different noise floors. Even a positive lower bound
+alone would not isolate the mechanism. Show both floor distributions and
+resolved fractions; keep any unpriced observations out of paired model
+comparisons. No new selection, controls or retuning are needed.
