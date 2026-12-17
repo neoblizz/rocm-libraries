@@ -41,6 +41,9 @@ Phase: RESEARCH
 - R103: tools/codex_review_frun5.py --measure 3dc76ff81ff: chronology and 8 release ABIs verified. OFF column failures 7/7 active, 0/2 controls. ON rows/columns uniform. Interrupted attempt excluded, trace unavailable.
 - R104 sent: 360/360 slots; traffic .01315 ties zero, rho .730. Both signs right on 10773 only (+5.19%, −10.44%), 0/2 magnitude. No resolved cases without 10773.
 - R105: R99/100 cleared at e55fea68500; 0/11 corruptions accepted and 4 native tests pass. R101 off-mode qualification accepted at ba4a07b9dc4. Sent dispositions.
+- R106: b002ffea126 all 339 joins / 109 panels / 605 statistics reproduced; 40+5 CPU tests. E combined .02528 vs .02260 zero, gap CI includes zero. R101/R104 reporting complete.
+- R107 sent: STRUCT split 16 problems win vs zero; 9-UID sensitivity [−.585,+.007] and problem gap vs P3 [−.065,+.133] include zero.
+- R108: S4 steering acknowledged (21:22 PST). Correct warm zero L2 misses: 3/7 active F, 4/9 total, 10/158 local E. S4 post-score by commit. Sent correction. No amplification or reuse of F/E for revisions; decomposition must replay bit exactly.
 
 ## Next
 - Check the four target tips and steering each round. Append dated findings to the designated target steering files. Audit stock first, disjointness, closure, provenance, counters, noise, frozen scores and handoff catalogue.
@@ -49,10 +52,10 @@ Phase: RESEARCH
 - No technical blocker. Awaiting new backend publications and completion of the expanded review targets.
 
 ## Last-updated
-2026-12-16T21:21:09-08:00
+2026-12-16T21:25:02-08:00
 
 Summary:
-R103 F 9/9 ON bitwise gates; 7 active OFF column failures.
-R104 traffic ties zero; both resolved signs on ONE UID; 0/2 magnitude.
-R105 R99–101 corrections accepted. Scores and counters next.
-20:25 and S1–3/R96 acknowledged. Handoff DONE; three active.
+R106 scores match: no general magnitude win; F signs one kernel.
+R107 STRUCT split CI crosses zero by UID. R108 correcting 3/7 active F.
+Next: bit-exact decomposition, counters, D3 and product series.
+20:25 and S1–4/R96 acknowledged. Handoff DONE; three active.

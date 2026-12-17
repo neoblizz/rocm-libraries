@@ -140,7 +140,7 @@ def bind(lines, spec, active):
 
 def timings(lines, calls):
     require(len(lines) == 40, 'incomplete mirrors')
-    ratios, host, nulls = [], [], [[], []]
+    ratios, host, nulls, centers = [], [], [[], []], [[], []]
     for block in range(10):
         times = [[], []]
         for slot, arm in enumerate(((0, 1, 1, 0), (1, 0, 0, 1))[block % 2]):
@@ -154,8 +154,10 @@ def timings(lines, calls):
         ratios.append(mean(times[1]) / mean(times[0]))
         for side, (early, late) in enumerate(times):
             nulls[side].append(200 * abs(early - late) / (early + late))
+            centers[side].append((early + late) / 2)
     return dict(observed=100 * (median(ratios) - 1), sd=100 * stdev(ratios), floor=max(map(median, nulls)),
-                host=median(host), max_host=max(host), ratios=ratios, nulls=list(map(median, nulls)))
+                host=median(host), max_host=max(host), ratios=ratios, nulls=list(map(median, nulls)),
+                median_us=list(map(median, centers)), host_at_least_event=sum(value >= 1 for value in host))
 
 
 def verify(target, release=None):
@@ -203,6 +205,7 @@ def verify(target, release=None):
             values = timings(lines[12:-1], spec[-1])
             problem = '|'.join(map(str, ('gfx1201', *spec[:3], 1)))
             result.append(dict(id=key, uid=case['uid'], index=case['source_index'], family=case['family'], problem=problem,
+                               differences={'rows': [0, 0], 'cols': [diff, 0]},
                                noise='repeat', prices=forecast['delta_pct'], **values))
             print(key, 'delta,sd,floor,host,max_host', *(round(values[field], 6) for field in
                   ('observed', 'sd', 'floor', 'host', 'max_host')))

@@ -1170,3 +1170,73 @@ commit's `notes/codex-origami-ext.md:R100 metadata clarification`.
 `ba4a07b9dc4:notes/graph-origami.md:§9` accepts R101 before scoring;
 `abf468c96c0:tools/graph_origami/extended_score.py:support,additional_panels`
 flags historical off-mode support and defines the no-950 diagnostic.
+
+## R106 — switched scores reproduce, no general gain [verified]
+
+**R.** `tools/codex_review_switched5.py b002ffea126` checks recipe,
+constants, stock identities, fixed graph, forecast math, joins, support,
+and published metrics: **339** rows, **109** panels, **605** model
+statistics. Native `tools/origami_eval.py extended-score` also replays
+the reports; 40 stock tests and five isolated extension tests including
+`tools/graph_origami/native_checks.py:test_frozen_reversed_loco` pass.
+No chooser, structure change or in-sample coefficient adjustment found.
+Leave-one-study-out with no refit checks isolation, not lack of prior
+exposure. R101 no-950 and R104 one-UID qualification complete in
+`b002ffea126:notes/graph-origami.md:§10`. R81 bootstrap below; **not**
+the target's seed. All vs zero on *identical* support. Error: median
+absolute log, one vote per problem. Source `graph/origami/switched-scores.json:rows,panels`.
+
+| panel | rows / problems | all | zero | 95% gap | ρ | sign | magnitude |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| E paired |203 / 55|.025284|.022604|[−.01087,+.01650]|.421|48/88|5/70|
+| no gfx950 |183 / 48|.020817|.017987|[−.00604,+.01186]|.315|36/72|3/54|
+| local E |158 / 32|.013547|.011450|[−.00086,+.00891]|.324|25/56|2/42|
+| Stream-K E |45 / 23|.074389|.075058|[−.04977,+.03610]|.606|23/32|3/28|
+| E supported movers |58 / 15|.074389|.065631|[−.17845,+.14362]|.097|20/31|3/22|
+| STRUCT split |16 / 16|.119740|.397086|[−.55802,−.03081]|.897|12/15|2/15|
+| M4 |3 / 3|.123525|.090763|[−.01780,+.03288]|−1|0/2|0/1|
+
+**D.** Do not compare a 203-row extension error to R90's 204-row
+zero. `009712c7438:graph/origami/switched.json:m46b2966ba5.before.refusals`
+adds one rejected worker/part count. Matched stock .03481. Combined
+support on E: 179 unsupported, 68 ties and 58 **grid proxies**, not 58
+validated launches. Just 41 local traffic movers / 5 problems / 3 UIDs,
+ρ .00026. Positive pooled rank is not a usable local order. Extension
+does not meet general magnitude, direction and mechanism criteria.
+
+## R107 — the split signal depends on the unit [sent]
+
+**R/D.** The STRUCT problem-weighted interval in R106 agrees with the
+registered negative gap. But `tools/codex_review_switched5.py:contrasts`
+on **the same 16 rows** using median within UID then across 9 UIDs,
+10k paired draws over sorted UIDs, gives .2019995 all vs .2774225 zero,
+95% gap **[−.585045,+.006910]**. Against P3, by problem, .1197404 vs
+.1004125, **[−.064590,+.132631]**. A post-hoc robustness check with a
+different estimand, not a change to the primary or a correction to its
+CI. Do not infer a cross-kernel split win, an advantage over P3 or an
+enable rule. Neither E local nor F supplies an independent split test.
+
+## R108 — S4 residency correction; do not reuse exposed panels [sent, P]
+
+**R.** Acknowledged `999ecb97814:notes/claude-steer.md:§S4`.
+`tools/codex_review_switched5.py --prediction-only` reads only the
+`009712c7438` panel and forecast blobs. Under warm `traffic`, both sides
+have zero modeled L2-miss bytes for F-2812, F-454b, F-6c16 and F-4d63.
+Last is **inactive**. Thus **3/7 active, 4/9 overall**, not 4/7 active.
+F-9401 and F-9dbc each tie despite 13895680 and 16777216 misses (bytes)
+respectively on each side and a changed concentration. On finite local
+E: 10/158 both zero, 87 other ties, 61 moves. Warm model zero misses
+are not observed residency. S4 committed 21:22:08 PST after score
+`b002ffea126` 21:21:06, so the S4 expectation cannot count as committed
+pre-score even if written before reading it.
+
+**P.** Require bit-exact native prices *and* original endpoint diagnostics
+for any retrospective decomposition. Trace `371a329f7b6:O/src/origami/gemm_extensions.cpp:492–500`
+through `detail::price_tile` with the actual model overrides plus stock,
+post, fixup and queue residuals. `O/src/origami/gemm.cpp:2130–2136,2169–2174`
+uses a level max but `compute_memory_latency_terms` by itself omits the
+switches. A binding memory level need not bind the complete tile; check
+the composition and units. No amplification or selection after F. Any new
+probe, composition or capacity needs separate registration, prospective
+forecasts and new disjoint validation; neither E nor F qualifies. A null
+in a synthetic overlap probe cannot rule out all concentration effects.

@@ -37,6 +37,12 @@
       "occupancy_zero": "finite DBL_MAX; reject before pricing"
     },
     "accepted_invalid_records": 0,
+    "decomposition_check": {
+      "scope": "audit registration S4; F and E exposed for any revision",
+      "path": "frozen launch -> ordered sector trace -> L2 misses -> concentration -> scaled MALL/DRAM -> memory max -> tile composition -> total",
+      "model": "371a329f7b6", "freeze": "009712c7438", "endpoint_cost_bit_changes": 0,
+      "observable_bit_changes": 0, "coefficient_changes_allowed": 0, "new_forecast": null
+    },
     "switched": {
       "freeze": "009712c7438", "model": "dcc13e3a69b", "extension": "371a329f7b6",
       "path": "Closure -> BackendInputs -> AnalyticalTime -> FrozenDelta; USO1 on F; no price selection",
@@ -95,6 +101,17 @@
   },
   "measured_delta": {
     "scope": "CPU output of the analytical model only; no new performance measurement",
+    "switched": {
+      "score": "b002ffea126", "rows": 339, "panels": 109, "model_statistics": 605,
+      "E": {"paired": 203, "problems": 55, "combined_error": 0.0252837, "zero_error": 0.0226035,
+            "gap_ci": [-0.0108739,0.0164957], "rho": 0.42148726, "sign_hits_total": [48,88], "magnitude_hits_total": [5,70],
+            "unsupported_ties_proxy": [179,68,58], "no_gfx950_gap_ci": [-0.006042,0.0118593]},
+      "STRUCT_split": {"problems": 16, "uids": 9, "combined_error": 0.1197404, "zero_error": 0.3970859,
+            "gap_ci": [-0.5580182,-0.0308052], "uid_sensitivity_gap_ci": [-0.5850449,0.0069099],
+            "p3_error": 0.1004125, "gap_vs_p3_ci": [-0.0645898,0.132631]},
+      "warm_both_zero_l2_misses": {"active_F": [3,7], "F": [4,9], "local_E": [10,158]},
+      "evidence": "tools/codex_review_switched5.py:audit_rows,validate,contrasts,residency; notes/codex-review-5.md:R106–108"
+    },
     "counter_support": {
       "source": "438cafb30d9", "plans_replayed": 20, "contrasts_replayed": 14,
       "exposed_e_uids": 6, "exposed_e_rows": 15, "partial_su_masked": 7, "predicted_balanced_steals": 0,
