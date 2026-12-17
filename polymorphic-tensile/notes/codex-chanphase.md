@@ -11,6 +11,8 @@ zero channel-label errors. This is missing evidence, **not** evidence of
 a wrong address law or a zero performance effect. The graph record is
 `graph/edits/codex-chanphase-fenced-stop.json`. Replay from this directory:
 `PYTHONPATH=tools:tools/demand python3 -BO -m chanphase.invalid`.
+The **separate, post-refusal** P17 description found no mismatch on
+the 255 fully supported pages; it does not turn P13 into a pass.
 
 ## P0. What is frozen before new counters
 
@@ -464,3 +466,61 @@ ordinals and pages. Expected support: 255 pages, 5,804 dispatches,
 2,040 anchor labels, 41,888 challenge labels and 2,504 anchor rechecks.
 All three **synthetic** `T/test_descriptive.py` cases passed (whole-page
 exclusion, adjacent-page error preserved, extra exclusion refused).
+
+## P17. P10 descriptive (support-restricted)
+
+**Descriptive only.** After `ba04e36be21` was on origin, the one
+authorized CPU look used `T/descriptive.py:once` on the P10 stream.
+The P16 rule removed C page 120 in full. `G/p10-descriptive.json:scorer`
+reports the following for the 255 retained pages. No labels from P7.
+
+| Role | challenge | challenge_wrong | anchor_recheck | anchor_recheck_wrong | dominance_failures | unscorable |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| A | 11640 | 0 | 688 | 0 | 0 | 0 |
+| B | 9376 | 0 | 568 | 0 | 0 | 0 |
+| C | 20872 | 0 | 1248 | 0 | 0 | 0 |
+| Total | 41888 | 0 | 2504 | 0 | 0 | 0 |
+
+`first_errors: []`; `original_first_errors: []`. Minimum distinct
+channel labels per retained page and XCD: 16. Minimum peak shares:
+`TCC_READ` 0.976706827309237, `TCC_REQ` 0.9748471790760598. Result
+SHA256 `ec7c12c66f288ad9196f6c4efa2fb049fba2c034958cb284bc1f0dada154f817`.
+
+**Interpretation.** No disagreement observed on this subset. That makes
+reliable counter capture worth addressing before changing the low-bit
+law. It says nothing about the excluded page, other allocations,
+unsampled offsets, physical page placement or performance. P3's rank
+and common-law limitations remain. This subset was defined **after**
+the full capture failed. It is not a held-out pass or a second chance
+to open the graph path.
+
+## Final verdict and what would move the answer next
+
+**USO1 → TIME unpriced on MI300X: per-page channel phase not identified.**
+Two invalid captures: P5 callback-count guard at ordinal 423/5,824;
+P10 `TCC_REQ` support below floor at ordinal 5,436/5,824, localized to
+XCD 7 (P13). Neither is a verdict on the law. Review-8 R8 #16 verified
+P13; steering T6 accepted it. `PAGE_PHASE` is not installed, and no
+change is made to `POW2_K_ALIAS → L2_SERVICE → TIME`, the incumbent
+kernels or the bitwise guarantees. No GEMM, time measurement, cost
+estimate or recovery to hand off. The following are proposals only:
+
+1. **Pre-register bounded support recovery.** Keep the P10 callback
+   fence. Only a below-floor count on either metric may trigger another
+   read of that same site in the same process and live allocation. Fix
+   the limit in advance, retain every attempt and take the **first**
+   fully supported sample, never the best label. Invalidate for short
+   support only if all allowed reads are short. Identity failures,
+   malformed records and actual label errors still stop immediately.
+2. **Prefer measuring the addresses the price consumes.** On the live
+   natural and padded A/B buffers, measure every address of each
+   first-wave workgroup's first DepthU chunk at its actual K start.
+   Use the page law as a cross-check, not as an extrapolator. This
+   removes dependence on the P3 rank gap (16/256 pages individually
+   spanned all 19 bits; 136/256 never separated bits 8 and 17).
+3. **Only a fresh zero-error result can resume T13.** Then, with new
+   approvals: padded bitwise gates, the 2×2 contention probe, a freeze
+   of stock/ext/ext+alias/zero, and one held-out test on fresh bodies.
+   Pin ledger 7 revision 2 or later, require zero hard and soft hits and
+   joint disjointness including aliases. All comparisons keep the same
+   tuned incumbent; no search, substitution or fitted test constants.
