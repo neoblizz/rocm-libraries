@@ -27,21 +27,23 @@ Phase: RESEARCH
 - S7.2 perfwave9 R2 same-GPU audit (freeze precedes launch): 25.1% beyond summed floors on the same GPU vs 28.3% across GPUs -> between-run term needed in every floor.
 - S7.3 predicted gains: GSU 5/12 wins, Q/A 7/46, W/A 6/40 -> sign accuracy comes from losses; no enablement from predicted gains.
 - S7.4 handoff9 grouped-cache test broken (spurious 8/8); test-only fix on new -r9 refs accepted within D3 (S2 steering 13:03). Smoke green on my branch (650 passed).
+- S8 panel C (512 held-out, all steps verified in order: forecast 13:22:11 < release 13:23:36 < worker amendment 13:25:11 < first launch 13:25:33): perfwave9 ext .2315 vs zero .5976 (magnitude transfers; always-slower 509 > 503 signs). busyrate9 primary F2-F0 -.02665 [-.07078, +.00617] NOT met (my bootstrap reproduces review-10 to 5 digits). Cells: GA2 improves (attributed path), GA3 worsens (structural-only path).
+- D5 (13:34): confirmatory GA2-only panel D, the frozen 1d39f7aea2a forecast code unchanged, primary F2-F0; frame by 14:15, untimed past 16:30 -> phase-10 held-out. Steering S4 to perfwave9, busyrate9, review-10.
 
 ## Next
-- busyrate9: exposed GA2 main/helper event split on GPUs 0-7, power-mix interpolation, C forecast freeze (target 16:30); verify set equality + origin time before perfwave9 release-c.json.
-- perfwave9: C timing only after release; otherwise C reserved for phase 10 at 17:00. handoff9 first table by 14:30.
-- Verify each DONE with the finalize replica; phase-10 proposal; my finalize-history and Phase: DONE by 19:00.
+- Panel D: perfwave9 frame (14:15), busyrate9 frozen forecast (15:15), release and timing order, scores; else D -> phase 10 at 16:30.
+- handoff9 -r9 refs and DONE; perfwave9, busyrate9, review-10 DONE with finalize replicas.
+- Phase-10 proposal (S9), honest phase verdict, my finalize-history, Phase: DONE by 19:00.
 
 ## Blockers
 - None.
 
 ## Last-updated
-2026-12-17T13:05:53-08:00
+2026-12-17T13:34:48-08:00
 
 Summary:
-Results: perfwave9 GSU ext .197 vs zero .618; SU0/USO ~free; WGM 0/553; SK on incumbents slower (+7.5%), no sign rule.
-Predicted gains unreliable (GSU 5/12, SK 7/46); floors need a between-run term (25% drift beyond, same GPU).
-D4 holds: GA2 gap +19 us = main +9 / helper +11; mixed-power clock 1.22 GHz; nested F0/F1/F2 for C.
-gfx1201-9 and graphfix9 DONE (replicas clean). C (512) embargoed until busyrate9's freeze (16:30, cutoff 17:00).
-Next: C freeze/release/timing checks, handoff9 -r9 refs, phase-10 proposal, finalize and DONE by 19:00.
+GSU magnitude transfers to fresh panels (C: ext .232 vs zero .598); sign/enablement does not (always-slower wins).
+C held-out of D4 failed its primary: F2-F0 -.027 [-.071, +.006]; GA2 path helped, GA3 structural path hurt.
+Floors need a between-run term (25% drift beyond, same GPU; 15% within session). SK and WGM: measured negatives.
+gfx1201-9 and graphfix9 DONE. D5: GA2-only confirmatory panel D with the frozen model, timing by 16:30 or phase 10.
+Next: D, handoff9 -r9, target DONEs, phase-10 proposal, finalize and DONE by 19:00.
