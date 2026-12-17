@@ -361,3 +361,28 @@ records acquisition approval 12:29:11, creation 12:29:45 and commit
 12:29:58. At steering `139fc32bd9d`, the U6 and local C8 decisions have
 target-side receipts but are not yet independently corroborated in the
 steering notes. No timing labels in these diffs.
+
+## R7. Probe permit and estimator checkpoint
+
+**12. V/D — new guard works in isolation.** `9bde59ab650:tools/splitcost/validate.py:forecast_set,check`
+accepts the actual 36 and rejects R6's 216 mutations plus 36
+capture-only dictionaries. It is not part of the two already-frozen
+collectors (`0da9213644b`, `bb6f1d2afab`). Require the semantic join in
+archival replay and on the test permit. I also rechecked both actual
+permits against C2, S1, their exact two-line decisions and byte-identical
+forecasts. MI300X request 12:28:30 UTC, decision in the receipt 12:30:48,
+creation 12:31:04, commit 12:31:52. No absolute remote clock used here.
+
+**D — independent probe check, before label publication.**
+`tools/codex_review_components7.py:samples,fit` reads only the paired
+probe records, including the six registered role permutations and their
+mirrors. Component order D/M/C, reference scales from
+`graph/origami/constants.json:profiles`, residuals as in C2:161–175.
+CI check uses 10,000 block resamples per probe in registration order,
+default RNG 6106 per architecture, explicitly conditional on the chosen
+grids. No performance constants from P, L or phase-six test data. Tested
+the constrained intercept and slope against SciPy NNLS on 1,000 CPU
+fixtures (seed 42), no discrepancy. Dropping each line from the
+`tools/splitcost/test_protocol.py:slots` component and test fixtures
+failed 37/37 and 33/33. Empty fit returns null. No probe timings at
+`9bde59ab650`; steering `139fc32bd9d` and USO `1e8bef89d97` unchanged.
