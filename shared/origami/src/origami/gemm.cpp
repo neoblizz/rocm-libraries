@@ -2047,7 +2047,8 @@ static double memory_latency_impl(const problem_t& problem,
                                   const config_t& config,
                                   const context_t& context,
                                   memory_latency_terms_t* terms,
-                                  const detail::memory_model_t* model = nullptr) {
+                                  const detail::memory_model_t* model = nullptr,
+                                  detail::overlap_t* overlap          = nullptr) {
   if (hardware.is_cdna5()) {
     // gfx1250 records only the total; the level terms describe the CDNA3/CDNA4 model.
     const double L_mem = compute_memory_latency_cdna5(problem, hardware, config, context);
@@ -2129,6 +2130,11 @@ static double memory_latency_impl(const problem_t& problem,
   double dram_bw    = hardware.mem3_perf_ratio * bw_limited;
   double L_mem_dram = (dram_bw > 0) ? (Ld_dram / dram_bw) : 0.0;
   if (model) {
+    if (overlap && model->exposure > 0) {
+      overlap->raw     = std::max({L_mem_l2, L_mem_mall, L_mem_dram});
+      overlap->exposed = model->exposure * std::max(L_mem_mall * (model->mall_scale - 1),
+                                                    L_mem_dram * (model->dram_scale - 1));
+    }
     L_mem_mall *= model->mall_scale;
     L_mem_dram *= model->dram_scale;
   }
@@ -2804,11 +2810,13 @@ static double tile_latency_impl(const problem_t& problem,
     memory_terms        = &terms->memory;
   }
   double l2_cycles = 0.0, L_mem_floor = 0.0, dram_cycles = 0.0;
+  detail::overlap_t overlap;
   double L_mem =
       hardware.is_cdna5()
           ? compute_memory_latency_cdna5(
                 problem, hardware, config, context, &l2_cycles, &L_mem_floor, &dram_cycles)
-          : memory_latency_impl<kTerms>(problem, hardware, config, context, memory_terms, model);
+          : memory_latency_impl<kTerms>(
+                problem, hardware, config, context, memory_terms, model, &overlap);
   if constexpr (kTerms) {
     if (hardware.is_cdna5()) memory_terms->L_mem = L_mem;
   }
@@ -2942,6 +2950,10 @@ static double tile_latency_impl(const problem_t& problem,
   double L_main = (pgr <= 1)
       ? (L_mem_stream + L_compute_stream_eff)
       : std::max(L_mem_stream, L_compute_stream_eff);
+  if (pgr > 1 && overlap.exposed > 0) {
+    const double raw = std::max(overlap.raw * num_main_iters, L_compute_stream_eff);
+    L_main           = std::max(L_mem_stream, raw + overlap.exposed * num_main_iters);
+  }
   // gfx1250: the math overlaps the L2 and the DRAM read times as soft maxima, as measured on a K-loop of
   // tensor loads, LDS reads and WMMAs, and multicast delivery bounds the loop from below.
   if (hardware.is_cdna5() && pgr > 1) {

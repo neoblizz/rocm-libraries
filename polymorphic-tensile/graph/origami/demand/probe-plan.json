@@ -1,0 +1,204 @@
+{
+  "counters": [
+    "SQ_WAVES_sum",
+    "TCC_HIT_sum",
+    "TCC_MISS_sum",
+    "TCC_EA0_RDREQ_sum",
+    "TCC_EA0_RDREQ_32B_sum"
+  ],
+  "excerpt": [
+    "0000000000001c00 <_ZN12_GLOBAL__N_19calibrateEPjjPNS_5TraceE>:",
+    "\ts_memtime s[6:7]                                           // 000000001C08: C0900180 00000000",
+    "\ts_memrealtime s[4:5]                                       // 000000001C10: C0940100 00000000",
+    "\ts_memtime s[10:11]                                         // 000000001DCC: C0900280 00000000",
+    "\ts_memrealtime s[8:9]                                       // 000000001DD4: C0940200 00000000",
+    "\ts_getreg_b32 s2, hwreg(HW_REG_XCC_ID, 0, 4)                // 000000001E10: B8821814",
+    "0000000000001f00 <_ZN12_GLOBAL__N_16readerEPK15HIP_vector_typeIjLj4EEPjjjjjjjjPNS_5TraceE>:",
+    "\ts_memtime s[20:21]                                         // 000000001F20: C0900500 00000000",
+    "\ts_memrealtime s[18:19]                                     // 000000001F28: C0940480 00000000",
+    "\ts_waitcnt vmcnt(0)                                         // 00000000200C: BF8C0F70",
+    "\tglobal_load_dwordx4 v[2:5], v[2:3], off                    // 000000002058: DC5C8000 027F0002",
+    "\ts_cbranch_vccnz 65512                                      // 000000002068: BF87FFE8 <_ZN12_GLOBAL__N_16readerEPK15HIP_vector_typeIjLj4EEPjjjjjjjjPNS_5TraceE+0x10c>",
+    "\ts_branch 65431                                             // 0000000021AC: BF82FF97 <_ZN12_GLOBAL__N_16readerEPK15HIP_vector_typeIjLj4EEPjjjjjjjjPNS_5TraceE+0x10c>",
+    "\ts_waitcnt vmcnt(3)                                         // 0000000022D8: BF8C0F73",
+    "\ts_waitcnt vmcnt(2)                                         // 0000000022EC: BF8C0F72",
+    "\ts_waitcnt vmcnt(1)                                         // 000000002300: BF8C0F71",
+    "\ts_waitcnt vmcnt(0)                                         // 000000002314: BF8C0F70",
+    "\tglobal_load_dwordx4 v[6:9], v[10:11], off                  // 000000002364: DC5C8000 067F000A",
+    "\tglobal_load_dwordx4 v[2:5], v[12:13], off                  // 00000000236C: DC5C8000 027F000C",
+    "\tglobal_load_dwordx4 v[14:17], v[36:37], off                // 000000002394: DC5C8000 0E7F0024",
+    "\tglobal_load_dwordx4 v[10:13], v[38:39], off                // 00000000239C: DC5C8000 0A7F0026",
+    "\ts_cbranch_vccnz 65482                                      // 0000000023AC: BF87FFCA <_ZN12_GLOBAL__N_16readerEPK15HIP_vector_typeIjLj4EEPjjjjjjjjPNS_5TraceE+0x3d8>",
+    "\ts_branch 65401                                             // 0000000024F0: BF82FF79 <_ZN12_GLOBAL__N_16readerEPK15HIP_vector_typeIjLj4EEPjjjjjjjjPNS_5TraceE+0x3d8>",
+    "\ts_memtime s[6:7]                                           // 000000002534: C0900180 00000000",
+    "\ts_memrealtime s[4:5]                                       // 00000000253C: C0940100 00000000",
+    "\ts_getreg_b32 s2, hwreg(HW_REG_XCC_ID, 0, 4)                // 00000000257C: B8821814"
+  ],
+  "flags": [
+    "--offload-arch=gfx942",
+    "-O3",
+    "-std=c++17"
+  ],
+  "gpu": "gfx942",
+  "image": "1c4d5103f85e83d9457e3a6c6241802fab5944293e323b3a43d995739081060f",
+  "inventory_sha256": "598632e2d5ab116515e5e8e5ef569311d25a4e4a57bee9930841202b183e9c26",
+  "isa": "4484d63307a18071441fde7d2740d9b46d50f8b18f2b057106742af93bb9ab5e",
+  "list_sha256": "561cc6a51f400ef8f8689639664f10f29c93deb66ddc8cfb58205eae4d626d5b",
+  "mall_or_hbm": [],
+  "reader": "9f063f56436e95c73b43db206581ddccf40365266bffe4e2761ab39a7d4fbb9a",
+  "schema": "demand/reader/3",
+  "service": [
+    "SQ_WAVES_sum",
+    "TCC_CYCLE_sum",
+    "TCC_EA0_RDREQ_LEVEL_sum",
+    "TCC_EA0_RDREQ_DRAM_CREDIT_STALL_sum",
+    "TCC_EA0_RDREQ_sum",
+    "DEMAND_MAX_RDREQ"
+  ],
+  "service_inventory_sha256": "e954929bc34dea6db9de413d91643d0ccaf32c23c4b84255511feba27af6ad61",
+  "source": {
+    "gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+    "guard.py": "58ee3a3a7c17802f9d73902fafc0e66791a030e32b501a4de5c37fa3114b87be",
+    "identify.py": "2a07b5ef97aec75c728a20b72ee4ff829a4f5b781ffd94d1e65bdf7b8c4f84b9",
+    "probe.py": "3a8af04b6728059d300dbc71a479b86e781bb61d78a9a5e0d3676557e8b64330",
+    "reader.cpp": "75f1d6b306cd144f40c15eb4c076925da83ff8ec13bb64cd7bed9aba6cc1da9c",
+    "service.yaml": "13e0586040fba6ef1988197410200b576d10db2fe45ac14faa0f3402c59b2de3"
+  },
+  "windows": [
+    [
+      "time",
+      19,
+      4096
+    ],
+    [
+      "time",
+      19,
+      8192
+    ],
+    [
+      "time",
+      19,
+      16384
+    ],
+    [
+      "time",
+      152,
+      4096
+    ],
+    [
+      "time",
+      152,
+      8192
+    ],
+    [
+      "time",
+      152,
+      16384
+    ],
+    [
+      "time",
+      1216,
+      4096
+    ],
+    [
+      "time",
+      1216,
+      8192
+    ],
+    [
+      "time",
+      1216,
+      16384
+    ],
+    [
+      "profile",
+      19,
+      4096
+    ],
+    [
+      "profile",
+      19,
+      8192
+    ],
+    [
+      "profile",
+      19,
+      16384
+    ],
+    [
+      "profile",
+      152,
+      4096
+    ],
+    [
+      "profile",
+      152,
+      8192
+    ],
+    [
+      "profile",
+      152,
+      16384
+    ],
+    [
+      "profile",
+      1216,
+      4096
+    ],
+    [
+      "profile",
+      1216,
+      8192
+    ],
+    [
+      "profile",
+      1216,
+      16384
+    ],
+    [
+      "profile",
+      19,
+      4096
+    ],
+    [
+      "profile",
+      19,
+      8192
+    ],
+    [
+      "profile",
+      19,
+      16384
+    ],
+    [
+      "profile",
+      152,
+      4096
+    ],
+    [
+      "profile",
+      152,
+      8192
+    ],
+    [
+      "profile",
+      152,
+      16384
+    ],
+    [
+      "profile",
+      1216,
+      4096
+    ],
+    [
+      "profile",
+      1216,
+      8192
+    ],
+    [
+      "profile",
+      1216,
+      16384
+    ]
+  ]
+}

@@ -147,6 +147,30 @@ struct panel_t {
   size_t domain, start, count;
 };
 
+void validate_demand(const mechanisms_t& options,
+                     const hardware_t& hardware,
+                     const config_t& config) {
+  const auto& curve = *options.demand;
+  if (!options.camping || !options.reuse || options.parts != 1 || config.stream_k ||
+      (config.has_tensile_params() && config.tensile().global_split_u != 1) || options.sliding ||
+      hardware.arch != hardware_t::architecture_t::gfx942 || hardware.NUM_XCD != 8 ||
+      hardware.N_CU != 304)
+    throw std::invalid_argument("demand requires static single-part MI300X reuse and camping");
+  if (!curve.low_bytes || curve.low_bytes >= curve.high_bytes ||
+      !(0 <= curve.mall_low && curve.mall_low <= curve.mall_high &&
+        std::isfinite(curve.mall_high)) ||
+      !(0 <= curve.dram_low && curve.dram_low <= curve.dram_high &&
+        std::isfinite(curve.dram_high)) ||
+      !(0 <= curve.exposure && curve.exposure <= 1))
+    throw std::invalid_argument("invalid demand curve");
+}
+
+double interpolate(double bytes, const demand_curve_t& curve, double low, double high) {
+  if (bytes <= curve.low_bytes) return low * (bytes / curve.low_bytes);
+  if (bytes >= curve.high_bytes) return high;
+  return low + (high - low) * ((bytes - curve.low_bytes) / (curve.high_bytes - curve.low_bytes));
+}
+
 detail::memory_model_t trace_panels(const problem_t& problem,
                                     const hardware_t& hardware,
                                     const config_t& config,
@@ -293,8 +317,19 @@ detail::memory_model_t trace_panels(const problem_t& problem,
   if (options.reuse) memory.hits = result.hits;
   if (options.camping && result.l2_miss_bytes) {
     result.concentration = collision_bytes / result.l2_miss_bytes;
-    memory.mall_scale += result.concentration * options.mall_phase_excess;
-    memory.dram_scale += result.concentration * options.dram_phase_excess;
+    result.mall_excess   = options.mall_phase_excess;
+    result.dram_excess   = options.dram_phase_excess;
+    if (options.demand) {
+      const auto& curve   = *options.demand;
+      const auto rounds   = safe_ceil_div(result.grid, live);
+      const double pgr    = std::max<int>(1, params.prefetch_global_read);
+      result.demand_bytes = pgr * result.l2_miss_bytes / hardware.NUM_XCD / rounds / iters;
+      result.mall_excess = interpolate(result.demand_bytes, curve, curve.mall_low, curve.mall_high);
+      result.dram_excess = interpolate(result.demand_bytes, curve, curve.dram_low, curve.dram_high);
+      memory.exposure    = curve.exposure;
+    }
+    memory.mall_scale += result.concentration * result.mall_excess;
+    memory.dram_scale += result.concentration * result.dram_excess;
   }
   return memory;
 }
@@ -462,11 +497,31 @@ double missing_fixup(const problem_t& problem,
 }
 }  // namespace
 
+double trace_demand_bytes(const problem_t& problem,
+                          const hardware_t& hardware,
+                          const config_t& config,
+                          const mechanisms_t& options) {
+  if (!options.demand || !config.occupancy || !config.mt.mnk() || !config.mi.mnk() ||
+      !problem.size.mnk() || !problem.batch || options.dynamic || options.sk_tiles ||
+      options.dp_only || options.work_stealing)
+    throw std::invalid_argument("expected a dense demand trace");
+  validate_demand(options, hardware, config);
+  const context_t context(problem, hardware, config);
+  if (!context.num_output_tiles || !context.n_cu || context.a_bytes < 1 || context.b_bytes < 1 ||
+      (options.grid && options.grid != context.num_output_tiles))
+    throw std::invalid_argument("expected a static, byte-addressable GEMM");
+  mechanism_estimate_t result;
+  result.grid = context.num_output_tiles;
+  trace_panels(problem, hardware, config, context, options, 1, result);
+  return result.demand_bytes;
+}
+
 mechanism_estimate_t estimate_with_mechanisms(const problem_t& problem,
                                               const hardware_t& hardware,
                                               const config_t& config,
                                               const mechanisms_t& options) {
   mechanism_estimate_t result;
+  if (options.demand) validate_demand(options, hardware, config);
   result.stock_cycles = compute_total_latency(problem, hardware, config);
   result.cycles       = result.stock_cycles;
   if (!(options.reuse || options.camping || options.fixup || options.stealing) ||

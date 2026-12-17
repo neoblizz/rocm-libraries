@@ -137,6 +137,18 @@ estimate = origami.estimate_with_mechanisms(problem, hardware, config, options)
   mask). `mall_phase_excess` and `dram_phase_excess` are fractional service
   increases at maximum concentration, both zero by default. This is an
   address proxy, not a physical channel decoder.
+* `demand` optionally replaces the fixed camping rates on static, unsplit
+  MI300X launches with both `reuse` and `camping` enabled. Supply a
+  `demand_curve_t` with two positive ordered knots in bytes per XCD and
+  nonnegative, nondecreasing fractional excesses at each memory level.
+  Excess interpolates linearly from zero through the knots and saturates.
+  The demand proxy is the mean L2-miss bytes per XCD per cohort and K step,
+  times the prefetch depth (at least one). `trace_demand_bytes` returns
+  this proxy without computing a price. `exposure` in [0,1] keeps that
+  fraction of the largest service penalty visible even when arithmetic
+  dominates, without adding the same penalty twice. It does not affect
+  additive loops. No calibrated rates ship with this option. Leave it unset
+  when service penalties have not been independently identified.
 * `fixup` models the realized split schedule and partial reductions. `grid`
   counts workers; `parts` is the split count per tile for data parallel or
   dynamic work. For static Stream-K leave `parts` at one and specify the
