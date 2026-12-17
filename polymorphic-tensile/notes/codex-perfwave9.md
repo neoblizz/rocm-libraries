@@ -623,3 +623,46 @@ use the post-merge engine. `stage.py:staged_hashes` reads historical blobs
 only for audit of a past freeze; `worker.py:check` always checks the
 actual committed staged files before a new launch. Never remeasure these
 panels as fresh holdouts.
+
+**Checks on this branch.** Full archived CPU replay passed, including
+both panel draws and all nine collected runs through C's blind gates.
+`orchestration/bin/ptgate smoke` on `811f4940f8a` passed 680 tests in 28
+suites (149 s); the subsequently added weighted-median check brings the
+focused suite to 31. Independently, the peer's `abd3f1bceea:graph/busyrate9/c-packets.tsv`
+is byte-identical to the 4,384 C packets hashed in `c-prices.json` (SHA-256
+`279c70e465392a283eff6ebc75041964e84c3c32603a5281d609fcc7da638f45`). This
+is identity evidence only, **not** a C forecast or a permission to time.
+
+## P13. Is magnitude improvement confined to a few tile geometries? [diagnostic]
+
+The answer is **no for GSU and queue** on these frames, but that does not
+establish a useful sign advantage. Post hoc on A+B, before C labels:
+10,000 paired bootstrap draws (seed 9420918), sampling the observed typed
+macro clusters with replacement and keeping every case in each drawn
+cluster together. One primary per UID per edit. The cluster is gfx942,
+input dtype, MT0, MT1 and DU (`tools/perfwave9/inventory.py:index_table`).
+Resample separately for each edit and for the new typed-macro cut,
+never pool aliases. Percentile intervals describe the *observed mix of
+clusters*. They are neither deployment guarantees nor between-run bounds.
+They do not address training-set overlap outside the exclusion inventory.
+
+Extension minus zero in **median absolute log error** (negative better);
+extension minus always-slower in **resolved sign accuracy**, percentage
+points (positive better). New A+B is 286/778; queue 771/778 admitted,
+279/286 new. `graph/perfwave9/{dp,sk}-uncertainty.json:edits`, including
+the stock comparisons. Reproduce with `python3 -B -m perfwave9.uncertainty dp`
+or `sk` (`tools/perfwave9/uncertainty.py:bootstrap` under P12's environment).
+
+| Edit | Gap [95%] | New gap [95%] | Sign gap [95%] | New sign gap [95%] |
+|---|---:|---:|---:|---:|
+| GSU | −.421 [−.464,−.381] | −.424 [−.481,−.351] | 0 [−1.16,1.04] | +.35 [−1.03,2.11] |
+| Strict GSU | −.428 [−.461,−.387] | −.426 [−.480,−.351] | +.13 [−1.04,1.19] | +.35 [−1.04,2.11] |
+| SU0/USO1 | +.000080 [0,.000312] | 0 [0,0] | −30.63 [−39.62,−21.57] | −16.67 [−42.86,0] |
+| USO2 | +.000025 [0,.000265] | 0 [0,0] | −46.53 [−56.70,−36.11] | −45.45 [−75.04,−15.38] |
+| Q/A | −.0335 [−.0391,−.0252] | −.0250 [−.0364,−.0175] | −4.74 [−7.10,−2.60] | −1.25 [−3.51,.85] |
+| W/A | −.0514 [−.0617,−.0412] | −.0421 [−.0567,−.0276] | −3.90 [−6.04,−1.94] | −.79 [−2.77,1.13] |
+| W/Q | −.00993 [−.0113,−.00828] | −.01005 [−.0126,−.00698] | 0 [0,0] | 0 [0,0] |
+
+The SU/USO sign deficit mostly reflects ties scored as misses. The P9
+gain diagnostic, not this always-slower comparator, shows the cost of
+acting on negative prices. There is no new decision rule or price fit.

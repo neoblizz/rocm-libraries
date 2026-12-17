@@ -19,6 +19,7 @@ from perfwave9.repeat import sample
 from perfwave9.schedule import repair
 from perfwave9.score import recovery
 from perfwave9.trace import decode, slots, validate_gate
+from perfwave9.uncertainty import weighted_median
 
 
 @pytest.mark.parametrize('lane', ['dp', 'sk', 'c'])
@@ -150,3 +151,9 @@ def test_repeat_floor_is_uid_weighted_and_never_self_trained():
     assert not diagnose(row, {**repeat, 'repeat_pct': -2.}, units)['sensitivity']
     with pytest.raises(ValueError):
         diagnose(row, repeat, {'first': 0.})
+
+
+def test_cluster_resampling_equals_case_expansion():
+    values = np.array([.8, 3., .1, .25, .4])
+    weights = np.array([[2, 0, 1, 1, 1], [1, 2, 0, 1, 2], [0, 0, 0, 2, 0]])
+    assert weighted_median(values, weights) == pytest.approx([np.median(np.repeat(values, counts)) for counts in weights])

@@ -14,17 +14,18 @@ Done
 - S3.2 ACK: P11 freezes C 512/96 new, all prices, jobs and 52-UID repeat (13 per cell). Peer release checker ready.
 - C gate after peer array: 512/512 pass, 3,474 arms; no durations per case or batch, zero timed slots. Locks free.
 - P12: 30 focused CPU tests green; independent reduction of all 10,124 DP/queue pairs and C embargo/corruption cases.
+- P12–13: full archived replay PASS, smoke 680/680 in 149 s. Macro-cluster audit and its 31st focused test PASS.
 
 Next
-- Full archived replay and smoke; verify F0/F1/F2 before C timing. P11 sensitivity code ready.
+- Verify F0/F1/F2 on origin before timing. P11 repeat and P13 uncertainty codes ready. No GPU locks held.
 
 Blockers
 - None. Peer C forecast not verified yet; timing still embargoed.
 
-Last-updated: 2026-12-17T13:16:38-08:00
+Last-updated: 2026-12-17T13:19:40-08:00
 
 Summary:
-S3.2 ACK: C pre-gate 7280c1d7e95 prices 0a728f11…; 512/512 passed (96/96 new), 3,474 arms.
-ptq c7bc116f… admits 3,230 primary + 359 repeat pairs; 52 repeat IDs (11 new). No timed slots yet.
-Release checker ready. C timing requires bound peer 512-ID forecast by 17:00 PST. No locks held.
-30 focused tests pass including all 10,124 original physical contrasts and late/invalid peer release checks.
+C 512/512 gates pass (96/96 new), ptq c7bc116f…; 3,230 primary + 359 repeats still embargoed.
+Peer packet SHA matches 4,384/4,384; NOT a forecast. Verify independent 512-ID release by 17:00 PST.
+P13 clustered GSU log gap −.421 [−.464,−.381], new −.424 [−.481,−.351]; no sign advantage.
+All archived replays PASS. Smoke 680/680 in 149 s; focused tests now 31. No locks held.
