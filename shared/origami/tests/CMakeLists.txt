@@ -20,6 +20,7 @@ origami_add_version_resource(origami-tests "AMD Origami Tests")
 target_sources(
     origami-tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/test_attention.cpp"
                           "${CMAKE_CURRENT_SOURCE_DIR}/test_gemm.cpp"
+                          "${CMAKE_CURRENT_SOURCE_DIR}/test_gemm_extensions.cpp"
                           "${CMAKE_CURRENT_SOURCE_DIR}/test_origami.cpp"
                           "${CMAKE_CURRENT_SOURCE_DIR}/test_formocast.cpp"
                           "${CMAKE_CURRENT_SOURCE_DIR}/test_logger.cpp"
