@@ -140,7 +140,10 @@ estimate = origami.estimate_with_mechanisms(problem, hardware, config, options)
 * `fixup` models the realized split schedule and partial reductions. `grid`
   counts workers; `parts` is the split count per tile for data parallel or
   dynamic work. For static Stream-K leave `parts` at one and specify the
-  grid, `sk_tiles`, `dp_only` and `reduction` as applicable. Omitted grid
+  grid, `sk_tiles`, `dp_only` and `reduction` as applicable. `sk_tiles` counts
+  output tiles in the Stream-K region. For parallel reduction leave `dp_only`
+  false and omit `sk_tiles` or pass the total output tile count, **not** the
+  split factor packed in the kernel argument (`grid / tiles`). Omitted grid
   sizes use tiles × parts for data parallel or the stock Stream-K projection.
 * `stealing` models queue rounds and drain probes. For a dynamic queue set
   `dynamic`, the actual `grid`, `queues` and `work_stealing` state. The
