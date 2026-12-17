@@ -30,6 +30,32 @@ identical analytical inputs, Origami(after) − Origami(before) is zero where
 defined. That is not a prediction of parity with OFF. These exposed checks
 test correctness, not time, and contribute no held-out cases or price labels.
 
+## Graph ingestion
+
+**Verified.** Six existing native records in `graph/patterns/`, loaded by
+`tools/graph_core.py:load_patterns`. Each now links to the [refresh record](../graph/edits/codex-handoff9-refresh.json)
+through `verification`. No new pattern IDs, structural edges, prices or
+lookup rules. Comparing the JSON objects with `17645748406` leaves only
+`verification` and the swizzle handoff's updated coverage gap. The paired
+rows below are historical, **not** the number of successful replays.
+
+| Native pattern (`graph-core-` prefix) | Edit on the incumbent | Historical pairs | Review decision |
+|---|---|---:|---|
+| [uso1-col-rewire](../graph/patterns/graph-core-uso1-col-rewire.json) | Relax both axes to columns only → rewire the K-start driver to M | 63 | Requires the weaker contract; no promise for rows. |
+| [uso-preference-reset](../graph/patterns/graph-core-uso-preference-reset.json) | Remove an explicit preference → restore mode and key | 0 | Required correctness, not a recovery price. |
+| [uso2-keep-start-count](../graph/patterns/graph-core-uso2-keep-start-count.json) | Remove excess starts after rewire → lower SU to rounded shipped count | 7 | Single problems only. Do not add a second gain for the same final word. |
+| [col-band-cap](../graph/patterns/graph-core-col-band-cap.json) | Instead limit the M-driven mask to the two-tile band | 0 | Alternative guard is broader than verified inputs; M4 is separate evidence. |
+| [col-transpose-issue-lag](../graph/patterns/graph-core-col-transpose-issue-lag.json) | On the eight-tile exception replace WGM and shift together | 0 | Do not enable: historical +0.562% [0.308, 0.786] vs OFF failed ±0.479 pp (`data/codex_col_transpose_summary.csv:38–41`). |
+| [cell38-dtv-swizzle](../graph/patterns/graph-core-cell38-dtv-swizzle.json) | Stream-K removes GSU → restore the MI multiplier on both offsets | 0 | Correctness only; no guarded performance win. |
+
+Use `python3 -B tools/test_handoff.py` (especially `RefreshChecks`),
+`python3 -B tools/graph_core.py check` and `python3 -B tools/graph_viz/generate.py -o "$dir/viewer.html"`.
+`tools/graph_core_patterns.py:main` validates graph references and regenerates
+the records. Only the six corresponding SHA-256 pins in
+`tools/graph_viz/evidence.sha256` changed. The counts use
+`measured_recovery[*].n` with the original mixture of direct and derived
+ratios (`graph/schema-v2.md:370–394`). No fresh measurement IDs.
+
 ## What phase 8 qualifies
 
 **Structural rule.** On these static launches, first resolve auto GSU and

@@ -40,6 +40,7 @@ REMAP_SOURCES = ["data/codex_remap_strip_gfx1201.csv:2-2825", "data/codex_remap_
 FEATURE_SOURCES = ["data/feature_enable_p3_measured_gfx942.csv:2-41",
                    "data/feature_enable_p3_measured_gfx950.csv:2-31"]
 STRUCT = "graph/edits/codex-struct-recovery.json:edits"
+HANDOFF_REFRESH = "graph/edits/codex-handoff9-refresh.json:measured_delta"
 
 
 def qualification(result, sources, *, source_commit="db6dd744142", **measurements):
@@ -139,6 +140,10 @@ PATTERNS = [
              "bench/gfx1201/results/uso_col_ab_heur_summary_gfx1201.csv:2-65",
              "notes/uso-column-mode.md:353-377"],
             strict_geomean_vs_on_pct=0.75, null_sd_pp=4.60, strict_repeat_cells=39, total_repeat_cells=64),
+        "verification": {"source": HANDOFF_REFRESH,
+                         "result": "The three gfx1201 host tips passed both descriptor precedence checks. "
+                                   "On gfx942 E1g preserved replicated columns on 16/16, rows on 0/16. "
+                                   "Not a comparison between plain re-aim and the single-problem cap."},
         "limits": ["Only for a column-only requirement. Replicate op(B) columns and hold other inputs uniform.",
                    "USO=1 dominates mode 2 in a mixed group. No grouped device qualification."],
         "handoff": {"status": "Shared prerequisite; take the preference reset with it.",
@@ -348,6 +353,10 @@ PATTERNS = [
             forced_F_A_pct=[-1.480, -1.297, 0.034], forced_null_sd_pp=[0.956, 0.703, 0.862],
             host_F_C_pct=[1.9713, -8.6766, -11.3108], host_F_A_pct=[1.6447, -4.9420, 0.1996],
             host_floor_pp=[6.7623, 3.8043, 9.6655], other_pins_forced_vs_COL_range_pct=[1.915, 27.133]),
+        "verification": {"source": HANDOFF_REFRESH,
+                         "result": "9640a3857e1 gfx1201: 31/31 CPU tests; only the new test fails on the parent. "
+                                   "18/18 calls matched, including 6/6 replicated-column checks. Word 02020001 "
+                                   "on the three eligible cases, three unchanged controls. No guard expansion."},
         "limits": ["Original panels separate; later paired M4 on 10555. C1-C6 outside the guard all cost time.",
                    "The host predicate is broader than the evidence. GSUC or GSUWGMRR may leave the cap "
                    "active with 02028001 or 02024001, not tested 02020001. No claim about frontend reachability "
@@ -421,14 +430,17 @@ PATTERNS = [
             unchanged_10132_N8192_vs_on_pct=5.619, other_pins_forced_vs_COL_range_pct=[1.915, 27.133]),
         "verification": {"source": "graph/edits/codex-handoff-qualification.json:measured_delta; "
                                    "graph/edits/codex-detaxis-column.json:arms,measured_delta.column; "
-                                   "graph/detaxis/score.json:rows,summary; graph/edits/codex-detaxis-timing.json",
+                                   "graph/detaxis/score.json:rows,summary; graph/edits/codex-detaxis-timing.json; "
+                                   + HANDOFF_REFRESH,
                          "result": "gfx1201: 30/30 exact columns, finite, expected index/UID, words and E1 hashes. "
                                    "Not a UID check of historical timings. gfx942 FP16 TT/NT: 16/16 mode-2 "
                                    "columns exact, 16/16 rows differed (4 exact caps, 4 rounded, 8 re-aim only). "
                                    "OFF columns differed on 15/16; USO1 held both axes on all 16. "
                                    "Same 16 hot packet replays: median E1g/OFF -0.213% (median floor 2.524 pp, "
                                    "1 slower), E1g/USO1 -0.193% (2.288 pp, 1 faster). Each: 15 unresolved "
-                                   "signs, 0/16 resolved magnitudes. Descriptive only, not parity or cap alone."},
+                                   "signs, 0/16 resolved magnitudes. Descriptive only, not parity or cap alone. "
+                                   "Rebuilt 5ecc792883c matched all 30 gfx1201 receipts and all 16 gfx942 "
+                                   "transcripts. No new timing. Host .text +416 B on gfx1201."},
         "limits": ["Single problems only. No grouped latency bound or grouped device claim.",
                    "E1 recovered pp vs OFF is not a paired incremental price: 70b gate "
                    "+11.77 pp vs the measured E1/COL -9.918% (codex-review-2 08:25)",
@@ -472,6 +484,10 @@ PATTERNS = [
              "data/codex_col_transpose_sensitivity.csv:29", "graph/edits/codex-col-transpose-issue-lag.json"],
             patch_vs_E1g_pct=-5.061257, patch_vs_E1g_interval_pct=[-5.245298, -4.837419],
             patch_vs_on_pct=0.561974, patch_vs_on_interval_pct=[0.307805, 0.786306], null_sd_pp=0.479227),
+        "verification": {"source": HANDOFF_REFRESH,
+                         "result": "f64e8be3839 gfx1201: 31/31 CPU tests, all 26 archived arms reproduced. "
+                                   "5/5 patched cells preserved columns. Both words 01200001/08010001 on "
+                                   "the target, four unchanged controls. Historical parity still failed."},
         "limits": ["Do not enable. Failure of containment does not prove loss above the floor.",
                    "Shift alone has the same first word but WGM8 (08010008). Do not credit a match by "
                    "final_action, output digest or first word alone."],
@@ -593,11 +609,17 @@ PATTERNS = [
             after_norm=[1.55083e-6, 8.42918e-7, 0.00019338],
             K65536_arms=["static", "queue", "stealing"], K65536_vs_grid_pct=[1.686, 0.189, 0.386],
             guard_floor_pp=[2.39, 2.39, 2.82]),
+        "verification": {"source": HANDOFF_REFRESH,
+                         "result": "ee0657f88a4 gfx942: 53 CPU tests, 5 parent failures. On four serialized "
+                                   "solutions x four K, 16/16 strict HPL and separately 16/16 per duplicate "
+                                   "axis; 96/96 within-arm relaunches matched. Equal normalized packets "
+                                   "on the dynamic arms do not identify their different UIDs or code."},
         "limits": ["Strict norms are not bitwise equivalence. No valid pre-fix timing or stagger-on control.",
                    "B and MI32 are CPU-only coverage. Raw historical K-sweep logs are not in git."],
         "handoff": {"status": "Standalone correctness fix, not a Stream-K enable.",
                     "commits": ["f0345c9ecef", "ee0657f88a4"], "patch_series": ["pt/handoff-cell38-dtv-swizzle"],
-                    "note": ["handoff/feature-enable-p3-cell38-dtv-swizzle.md"], "gaps": ["No new device trials."]},
+                    "note": ["handoff/feature-enable-p3-cell38-dtv-swizzle.md"],
+                    "gaps": ["B and MI32 CPU only; no cross-arm equality or uneven-split guarantee."]},
         "derived_from": ["graph/patterns/feature-enable-p3-cell38-dtv-swizzle.json (graph-recovery-pattern/1)",
                          "graph/edits/feature-enable-p3-cell38-dtv-swizzle.json:edges"],
     },
@@ -640,8 +662,10 @@ PATTERNS = [
             "gfx1201: single-object reset restored fresh default bytes and key on 12/12 discriminating "
             "cases. Grouped state returned to [1,2].", ["notes/uso-column-mode.md:800-831"],
             discriminating_cases=12, single_cases=12, grouped_modes=[1, 2]),
-        "verification": {"source": "graph/edits/codex-handoff-qualification.json:measured_delta",
-                         "result": "12/12 single cases discriminated again on the clean E1g build."},
+        "verification": {"source": "graph/edits/codex-handoff-qualification.json:measured_delta; " + HANDOFF_REFRESH,
+                         "result": "12/12 single cases discriminated again on the clean E1g build. "
+                                   "Reproduced on all three gfx1201 tips, 43/43 tuning-store tests each. "
+                                   "Grouped preference reset checks state, not D bytes."},
         "limits": ["Grouped state is not grouped GPU equivalence. No performance claim."],
         "handoff": {"status": "Common correctness prerequisite after mode 2.",
                     "commits": ["054fadc91aa", "3d1da8200b1"], "patch_series": HOST_SERIES,

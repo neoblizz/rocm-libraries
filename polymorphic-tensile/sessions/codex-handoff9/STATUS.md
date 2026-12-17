@@ -10,13 +10,14 @@ Done:
 - Swizzle duplicate checks passed rows 16/16 and columns 16/16 in two GPU 7 windows, 20:40:24–57 and 20:41:01–32 UTC. All four linked bodies match. E1g gfx1201 30/30, cap 18/18. Focused clients 25/23/25 passes plus 2 local skips each, both 31/31 coverage tests discriminated their parent.
 - All five short-phase gates matched 26 archived arms; private decimal locale restored 43/43 store tests on all hosts. No local locks pending. Auxiliary MI300X grouped fixture build in progress, using private GTest 1.14 after the older system header failed.
 - Refreshed all product notes with phase 8 scope and exact-tip costs and limits. Scoped grouped device fixture built. Cross-system GTest binaries could not link; native private rebuild from verified 1.14 source. Registering supplemental grouped-cache prediction before the two skipped tests on MI300X.
+- Native linked client ready. Supplemental GPU 7 grouped check queued per 0a30c99b4ba. Six native patterns updated and reloaded, all historical pairs unchanged. Handoff tests 12/12; viewer, graph_core check and receipt regeneration passed.
 Next:
-- Check grouped fixtures on MI300X; finish native graph verification and final smoke/history checks.
+- Collect the supplemental grouped check and finish smoke/history checks.
 Blockers:
 - None. The two local skips are documented, not counted as passes.
-Last-updated: 2026-12-17T12:56:07-08:00
+Last-updated: 2026-12-17T12:59:36-08:00
 Summary:
 S1/D3 acknowledged. Keep 9adc6cf7502, no product rebase or force push.
 MI300X E1g columns 16/16. Swizzle all axes 16/16 and within-arm relaunches 96/96.
 gfx1201 E1g 30/30; cap 18/18; transpose 26 arms; store 43/43. No timing.
-Graphfix9 merged per 12:34 steering; ptgate smoke 650 passed.
+All six patterns linked to verification. No prices or structural edits changed.

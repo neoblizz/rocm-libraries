@@ -66,6 +66,10 @@
    "total_repeat_cells": 64
   }
  },
+ "verification": {
+  "source": "graph/edits/codex-handoff9-refresh.json:measured_delta",
+  "result": "The three gfx1201 host tips passed both descriptor precedence checks. On gfx942 E1g preserved replicated columns on 16/16, rows on 0/16. Not a comparison between plain re-aim and the single-problem cap."
+ },
  "limits": [
   "Only for a column-only requirement. Replicate op(B) columns and hold other inputs uniform.",
   "USO=1 dominates mode 2 in a mixed group. No grouped device qualification."

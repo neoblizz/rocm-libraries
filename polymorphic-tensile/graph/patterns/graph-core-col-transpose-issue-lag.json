@@ -91,6 +91,10 @@
    "null_sd_pp": 0.479227
   }
  },
+ "verification": {
+  "source": "graph/edits/codex-handoff9-refresh.json:measured_delta",
+  "result": "f64e8be3839 gfx1201: 31/31 CPU tests, all 26 archived arms reproduced. 5/5 patched cells preserved columns. Both words 01200001/08010001 on the target, four unchanged controls. Historical parity still failed."
+ },
  "limits": [
   "Do not enable. Failure of containment does not prove loss above the floor.",
   "Shift alone has the same first word but WGM8 (08010008). Do not credit a match by final_action, output digest or first word alone."

@@ -10,6 +10,7 @@ import sys
 import tempfile
 import unittest
 
+import graph_core
 import handoff_columns as columns
 from handoff_series import git, RANGES
 
@@ -71,6 +72,68 @@ class ColumnChecks(unittest.TestCase):
                 self.assertNotEqual(text.splitlines(), malformed.splitlines())
                 with self.subTest(pin=index), self.assertRaisesRegex(ValueError, 'wrong ABI extent'):
                     columns.check_layout(malformed.splitlines(), index, rows, depth)
+
+
+class RefreshChecks(unittest.TestCase):
+    edit = 'graph/edits/codex-handoff9-refresh.json'
+
+    @classmethod
+    def setUpClass(cls):
+        cls.record = json.loads((columns.PROJECT / cls.edit).read_text())
+        cls.delta = cls.record['measured_delta']
+
+    def test_registered_predictions_and_graph_links(self):
+        frozen = [self.delta['protocol_commit'], self.delta['swizzle_gfx942']['duplicate_axis_protocol_commit'],
+                  '0a30c99b4ba']
+        for revision in frozen:
+            snapshot = json.loads(git('show', f'{revision}:polymorphic-tensile/{self.edit}'))
+            for key in ('edit_ops', 'nodes', 'edges', 'regime'):
+                self.assertEqual(snapshot[key], self.record[key])
+            for key, value in snapshot['predicted_delta'].items():
+                self.assertEqual(value, self.record['predicted_delta'][key])
+        self.assertIsNone(self.delta['latency'])
+        graph = columns.PROJECT / 'graph'
+        base = json.loads((graph / 'param-graph.json').read_text())
+        overlay = json.loads((graph / 'graph-v2.json').read_text())
+        self.assertLessEqual(set(self.record['nodes']), set(base['nodes']) | {node['id'] for node in overlay['nodes']})
+        self.assertLessEqual(set(self.record['edges']), {edge['id'] for edge in overlay['edges']})
+
+    def test_swizzle_receipts(self):
+        receipt = columns.PROJECT / 'data/codex_handoff9_cell38_gfx942.csv'
+        panel = self.delta['swizzle_gfx942']
+        self.assertEqual(hashlib.sha256(receipt.read_bytes()).hexdigest(), panel['receipt_sha256'])
+        with receipt.open(newline='') as stream:
+            rows = list(csv.DictReader(stream, strict=True))
+        arms = ('inc', 'sk3', 'sk4', 'sk4_ws')
+        self.assertEqual([(int(row['K']), row['arm']) for row in rows],
+                         [(depth, arm) for depth in panel['K'] for arm in arms])
+        self.assertEqual(len({(row['K'], row['uid']) for row in rows}), 16)
+        self.assertEqual(len({row['body_sha256'] for row in rows}), 4)
+        for position, row in enumerate(rows):
+            self.assertEqual(int(row['index']), position % 4)
+            self.assertEqual(row['groups'], '232' if row['K'] == '65536' else '116')
+            self.assertEqual(float(row['hpl_norm']), panel['norm_errors_each_arm_in_K_order'][position // 4])
+            self.assertEqual((row['row_bad_cols'], row['column_bad_rows'], row['matched_relaunches']), ('0', '0', '6'))
+            if row['arm'] == 'sk4_ws':
+                queue = rows[position - 1]
+                self.assertEqual(row['normalized_packet_sha256'], queue['normalized_packet_sha256'])
+                self.assertNotEqual(row['body_sha256'], queue['body_sha256'])
+                self.assertNotEqual(row['uid'], queue['uid'])
+        self.assertEqual(sum(int(row['matched_relaunches']) for row in rows),
+                         panel['matching_untimed_relaunches_hpl'] + panel['matching_untimed_relaunches_norm_dist'])
+
+    def test_native_handoff_verification_only(self):
+        patterns = {pattern['id']: pattern for pattern in graph_core.load_patterns()}
+        for name in ('uso1-col-rewire', 'uso-preference-reset', 'uso2-keep-start-count',
+                     'col-band-cap', 'col-transpose-issue-lag', 'cell38-dtv-swizzle'):
+            current = patterns['graph-core-' + name]
+            previous = json.loads(git('show', '17645748406:polymorphic-tensile/' + current['_path']))
+            self.assertIn(self.edit + ':measured_delta', current['verification']['source'])
+            for key, value in previous.get('verification', {}).items():
+                self.assertIn(value, current['verification'][key])
+            for key in ('schema', 'trigger', 'compensation', 'handoff_guard', 'applicability', 'needs',
+                        'unpriced', 'expected_recovery', 'measured_recovery', 'qualification'):
+                self.assertEqual(current.get(key), previous.get(key), (name, key))
 
 
 class PatternChecks(unittest.TestCase):

@@ -71,7 +71,9 @@ def packet(text, depth, index):
     require(len(lines) == 4 * count and lines == lines[:count] * 4, 'missing or different relaunch packet')
     payload, fields = bytearray(), {}
     for line in lines[:count]:
-        start, end, name, raw, display = _ARG.fullmatch(line).groups()
+        field = _ARG.fullmatch(line)
+        require(field, 'malformed launch argument')
+        start, end, name, raw, display = field.groups()
         value = bytes.fromhex(raw)
         require(int(start) == len(payload) and int(end) + 1 == len(payload) + len(value)
                 and name not in fields, 'overlapping or missing field')
@@ -106,13 +108,20 @@ def check(root, axis, depth, entry, image):
     require(not problems and listing['index'] == index and entry['solutionUid'] == uid_number(listing['uid']),
             'wrong solution')
     row, = CLIENT.parse_rows(text)
+    shape = dict(grouped_gemm=0, batch_count=1, m=16, n=7424, k=depth, alpha=1, beta=0,
+                 lda=depth, ldb=depth, ldc=16, ldd=16, rotating_buffer=0, bias_vector=0)
+    require(all(row[key] == str(value) for key, value in shape.items()), 'wrong client problem')
     require((row['transA'], row['transB'], row['swizzle_a'], row['swizzle_b']) == ('T', 'N', '1', '0')
             and all(row[key] == 'bf16_r' for key in ('a_type', 'b_type', 'c_type', 'd_type'))
             and row['compute_type'] == 'f32_r' and 0 <= float(row['norm_error']) < 0.1, 'wrong precision or norm')
-    if axis != 'strict':
+    modes = {key for key in ('row_uniform', 'col_uniform') if key in row}
+    if axis == 'strict':
+        require(not modes, 'expected HPL without a duplicate-axis check')
+    else:
         direction, other = ('row', 'col') if axis == 'row' else ('col', 'row')
         prefix = direction + '_uniform'
-        require((row[prefix], row[f'{prefix}_bad_{other}s'], row[f'{prefix}_first_{direction}']) ==
+        require(modes == {prefix} and
+                (row[prefix], row[f'{prefix}_bad_{other}s'], row[f'{prefix}_first_{direction}']) ==
                 ('pass', '0', '-1'), 'failed or vacuous duplicate-axis check')
     launch = packet(text, depth, index)
     if index:
