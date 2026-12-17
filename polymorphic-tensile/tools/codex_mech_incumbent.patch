@@ -1,0 +1,40 @@
+--- codex_graph2_device/incumbent.cpp
++++ codex_mech_incumbent.cpp
+@@ -1 +1 @@
+-// Usage: python3 tools/codex_graph2_probe.py local gate|measure (takes the GPU lock).
++// Usage: python3 tools/codex_mech_local.py gate|measure (takes the GPU lock).
+@@ -52,5 +52,5 @@
+-static constexpr int pin = 729;
+-static constexpr uint64_t expectedUid = 366143595342083825ULL;
++static constexpr int pin = 10424;
++static constexpr uint64_t expectedUid = 366143595504560442ULL;
+ static constexpr unsigned columns = 128;
+-static constexpr auto mainHash = "72f43b314e54497ca083294d65ae45aaac90b5ad7e3cf2309df2f4007d795e18";
+-static constexpr auto postName = "Cijk_SH_BiasS_HAS_ScaleAB_ScaleCD_ScaleAlphaVec_PostGSU8_VW4";
++static constexpr auto mainHash = "d382d4ae0ed98c354156735b62b3af48ec33cd68c65efc0469a0ae9ac30270d2";
++static constexpr auto postName = "Cijk_SH_BiasS_HAS_ScaleAB_ScaleCD_ScaleAlphaVec_PostGSU2_VW4";
+@@ -81 +81 @@
+-    unsigned groups() const { return (rows / 64) * 2 * split; }
++    unsigned groups() const { return (rows / 96) * split; }
+@@ -212 +212 @@
+-          binding{inputs.rows, inputs.depth, edit ? inputs.split : 1, edit ? inputs.split : 0x01200001,
++          binding{inputs.rows, inputs.depth, edit ? inputs.split : 1, edit ? inputs.split : 1,
+@@ -217 +217 @@
+-        check(hipblasLtSetUniformSummationOrder(handle, int(edit)));
++        check(hipblasLtSetUniformSummationOrder(handle, 1));
+@@ -223 +223 @@
+-        int mode = int(edit);
++        int mode = 1;
+@@ -248 +248 @@
+-        std::printf("BIND %s %d %u %u %u %d %lu %s %u %u %u %zu %s\n", problem.key, mode, inputs.rows,
++        std::printf("BIND %s %d %u %u %u %d %lu %s %u %u %u %zu %s\n", problem.key, int(edit), inputs.rows,
+@@ -293 +293 @@
+-            require(differences == 0 || (!edit && pattern == "rows"), "reference or bitwise failure");
++            require(differences == 0, "reference or bitwise failure");
+@@ -326 +326 @@
+-        for(unsigned block = 0; block < 9; ++block)
++        for(unsigned block = 0; block < 7; ++block)
+@@ -361,2 +361 @@
+-    experiment(Problem("collision", 4352, 16384, 1), measure);
+-    experiment(Problem("replay", 3968, 15872, 8), measure);
++    experiment(Problem("R", 1536, 14592, 2), measure);
