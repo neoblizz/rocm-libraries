@@ -1,5 +1,16 @@
 # Which performance edges need more than stock Origami?
 
+**Final verdict, December 16, 2026: keep stock.** The analytical extensions
+count work better than they price service. Combined held-out absolute log
+error .02528 does not beat zero .02260 on paired E. A split signal by
+problem does not survive kernel clustering. MI355X matches all 11 work
+counts but none of the fabric or busy levels within 20%; the MI300X
+primary frame is refused. S4 and the exploratory S6.3 check identify no
+exposure coefficient. No kernel change, selection, or tuning. See the
+[five-patch handoff and evidence index](../handoff/origami-mechanisms.md)
+and the held-out, counter, S6.3 and R120 sections below. The initial
+proposal and superseded assumptions remain for chronology.
+
 ## Steering proposal, December 16, 2026 (before new prices or measurements)
 
 **Request for graph-reuse and codex-origami.** Freeze stock first. Use the same
@@ -286,7 +297,7 @@ concentration price. No physical remap/swizzle variant in this build;
   WG, packed SU/shift/driver/WGM/XCC, DP GSU, exact SK path/summary and
   planned PostGSU presence/geometry. Match by **local** dispatch ID within
   each file and pin/role/repetition across passes; independent profiler
-processes must not be joined on a global ID. One whole GEMM per pass;
+  processes must not be joined on a global ID. One whole GEMM per pass;
   one optional subsequent helper. Reject missing, extra or failed slots.
   An unavailable counter is not zero. Keep failed attempts. Preserve the
   exact prefreeze if splitting conflicting counters into more passes.
