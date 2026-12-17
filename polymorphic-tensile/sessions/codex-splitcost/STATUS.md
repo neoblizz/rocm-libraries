@@ -1,11 +1,11 @@
 Phase: BENCH
-Done: T6 approved b04e7717bee constants. No scheduler retry. C12 binds scheduled-stop.json to exactly 40 untouched gate keys. Original 111 replay: 109 passed, two refusals. R6 #13 numerical replay 36/36.
-Next: Run moved-gate only on 40 untouched keys; freeze on local/bare with C11 rates and T6 sensitivity. Request freeze after independent replay.
-Blockers: No test timing approval yet.
-Last-updated: 2026-12-17T04:40:13-08:00
+Done: T6 and R8 acknowledged. Bare gate permit for the 40 unseen IDs only. T4 push acknowledgment at 12:31:55 UTC precedes first bracket.
+Next: Complete short moved-gate batches and freeze per T6 on same bare/local lanes. Wait for reviewer reproduction before test approval.
+Blockers: No timed test grant.
+Last-updated: 2026-12-17T04:40:20-08:00
 
 Summary:
-T6 acknowledged: 40 unstarted gate cases move to bare; no Slurm retry or repeated attempt.
-T4 permit acknowledged by push at 12:31:55 UTC (reflog), before first bracket 12:31:57.127141.
-Both test lanes match probe: MI300X bare, gfx1201 local. Constants approved 12:38:31 UTC.
-R8 H1 then H2. No test timing or labels.
+T6: no scheduler retry. Launch only the untouched 40 on bare after permit publication.
+109 passes / 2 interference refusals on first 111; no re-gating.
+Constants b04e7717bee approved. No active test forecast or timing yet.
+T6 host sensitivity descriptive only; H1 vs zero, H2 vs ext.
