@@ -8,17 +8,18 @@ Done:
 - Freeze 6c9f4bd0b13 preceded every launch. First 3 attempts failed the empty-stderr guard. Logged as invalid permanently. The diagnostic exactly matches tools/splitx/protocol.py:WARNING. Registered termination.json for the untouched suffix; targeted tests 5/5. No packet or bitwise changes.
 - Acknowledged S1 steering (10:17): driver.json records the 95% active f32 prediction before launching the suffix, and score.py splits precision x starts. No vacuous axes sampled.
 - CPU replay reproduced the frame, both freezes and three invalid receipts. Scorer tests 6/6, including driver threshold, mapping direction and refusal denominators. Documented protocol in notes/codex-gfx1201-axis.md.
+- Device released at 10:23. First valid results 10:23:55: g0003–g0026 all 24 identity-checked, 35/35 protected axes, 21/24 exact, 24/24 USO1 both. ptq and raw-log audit agree. Direct CPU suites 22/22 and graph-core checks passed.
 
 Next:
-- Continue at g0003 under gpu-lock. No kernel substitutions, retries or timing.
+- Continue at g0027 under gpu-lock through g0399, then finish and replay. No kernel substitutions, retries or timing.
 
 Blockers:
-- The 10:14:42 preflight stopped before g0003: dxg open, no launches. Doing CPU work while the shared resource is in use. WSL SMI unavailable; no counters.
+- None. The 10:14:42 shared-device stop occurred before g0003. Kept the idle guard; WSL SMI unavailable, no counters.
 
-Last-updated: 2026-12-17T10:21:32-08:00
+Last-updated: 2026-12-17T10:24:26-08:00
 
 Summary:
-3/1,300 attempted, 3 invalid due to strict stderr, 0 scored so far.
-S1 forecast recorded for 391 unlaunched active f32 cases before refusals.
-No vacuous axes. Frozen packet and bitwise conditions unchanged; no retries.
-Busy check stopped the next batch pre-launch. CPU scoring checks passed.
+First results by 10:23:55 PST: 27/1,300 attempted, 24 valid UIDs, 3 invalid.
+35/35 protected OFF axes, 21/24 exact sets, 24/24 USO1 both. Preliminary only.
+S1 active f32 forecast committed in 46767528691 before g0003.
+Continuing under gpu-lock; no timing, substitutions or retries.
