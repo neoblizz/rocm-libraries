@@ -316,3 +316,12 @@ across 128 TCCs and the work totals are possible. `T/test_probe.py:Reader.test_q
 exercises both wave passes and each veto. Six tests pass. This changes no
 timing, admission or price and does not authorize a retry. Approval requested
 on this pin, plan `e46c1f7c6017140ddfee1576ff8c50279758de03ba87e5b8d0a85b1e3c1bc050`.
+
+**T5 final acquisition pin.** Design approved at `461c2e21081`.
+`T/identify.py:service` also quarantines a negative read level directly
+(`T/test_probe.py:Reader.test_quarantine`), in addition to rejection of
+negative input in `T/probe.py:profile`. No quarantined value can support
+a claim. Six tests pass. Plan `1d09c78785678bbf3cac7bf6cedbb56755a693980862e66c66ce3703ce72ecd5`.
+Every registered window 00–26 and any interrupted attempt has environment
+class **MI300X bare node** (`T/guard.py:locked,idle`); publish this label
+per window with the receipts. Use T6's expanded ledger for the panel.

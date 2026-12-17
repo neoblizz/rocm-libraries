@@ -132,6 +132,7 @@ def service(counts, second, size, arm):
     waves = counts['SQ_WAVES_sum'] == second['SQ_WAVES_sum'] == 1216
     failures = [name for name, valid in [('waves', waves), ('work', hit + miss > 0 and small <= reads),
                                          ('stall', cycles > 0 and 0 <= stall <= cycles),
+                                         ('level', second['TCC_EA0_RDREQ_LEVEL_sum'] >= 0),
                                          ('peak', 0 <= peak <= requests <= 128 * peak)] if not valid]
     if failures:
         return dict(counts=counts, service_counts=second, waves_match=waves, quarantined=failures)

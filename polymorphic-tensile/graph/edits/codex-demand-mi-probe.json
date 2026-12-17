@@ -1,6 +1,6 @@
 {
   "schema": "codex-demand/probe-registration/3",
-  "plan_sha256": "e46c1f7c6017140ddfee1576ff8c50279758de03ba87e5b8d0a85b1e3c1bc050",
+  "plan_sha256": "1d09c78785678bbf3cac7bf6cedbb56755a693980862e66c66ce3703ce72ecd5",
   "supersedes_before_dispatch": "codex-demand-probe.json",
   "edit_ops": ["cut StaggerU -> K_START_SPREAD", "add DEMAND", "rewire CHANNEL_CAMPING -> MAIN_OVERLAP -> LATENCY"],
   "nodes": ["StaggerU", "K_START_SPREAD", "ROW_HEAD_C", "ISSUE_BURST", "XCD", "DEMAND", "CHANNEL_CAMPING", "MAIN_OVERLAP", "LATENCY"],

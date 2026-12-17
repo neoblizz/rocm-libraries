@@ -38,6 +38,7 @@ class Reader(unittest.TestCase):
         second = dict.fromkeys(probe.SERVICE, 1216)
         self.assertEqual(service(work, second, 19, 0)['stalled'], 1.)
         for target, name, value in [(work, 'SQ_WAVES_sum', 1), (second, 'SQ_WAVES_sum', 1),
+                                    (second, 'TCC_EA0_RDREQ_LEVEL_sum', -1),
                                     (second, 'TCC_CYCLE_sum', 1), (second, 'DEMAND_MAX_RDREQ', 0),
                                     (work, 'TCC_EA0_RDREQ_32B_sum', 1217)]:
             target[name] = value
