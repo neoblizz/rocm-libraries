@@ -1,0 +1,13 @@
+{
+  "id": "codex-review-10-auto",
+  "edit_ops": ["Use the resolved GSU for both endpoints of trigger_effect"],
+  "nodes": ["GlobalSplitU", "SummationSplit"],
+  "edges": ["requested GSU -> resolved GSU -> lost and added duties"],
+  "regime": "StaticGrid gfx942 automatic request resolving to 32; compare the same physical launch represented as explicit 32",
+  "predicted_delta": {
+    "cycles": 0,
+    "path": "Resolve auto before detecting duty changes: 32 to 32 has no added split. Identical Origami endpoint inputs imply zero difference. 32 to 1 removes a duty; no timing forecast for that different launch."
+  },
+  "measured_delta": null,
+  "evidence": ["5b91e372868:tools/test_graph_auto_gsu.py:CELL", "847a8f1dec9:tools/graph_core.py:trigger_effect", "notes/codex-review-10.md:R2 CPU only"]
+}

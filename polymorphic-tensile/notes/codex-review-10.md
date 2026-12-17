@@ -35,3 +35,28 @@ python3 -B tools/review9_panel.py "$OUT/plan.json"
   tooling and handoff. The follow-up at `5b91e372868` already separates the split source
   `933285fba1d` from publication `02696087267` and checks both; adopted both pin changes
   here without changing the graph or relaxing the other products' evidence checks.
+
+## R2 — automatic splits, smoke and counter controls
+
+* `5b91e372868:tools/graph_core.py:resolved_gsu,regime,correctness,mechanism_state`:
+  substituted each plan row's serialized `globalSplitU`, `globalAccumulation`, stagger,
+  shift, mapping and prefetch into its cell. 777 requests were auto. No differences on
+  778 rows vs explicit natural splits for any of those four calls. **But** the recovery
+  path was still wrong: `trigger_effect(CELL, dict(CELL, GSU=1))` on
+  `tools/test_graph_auto_gsu.py:CELL` (auto → 32) lost nothing; a target of 32 falsely
+  added `SummationSplit`. Sent to tooling. Replayed `847a8f1dec9`: correctly loses
+  `GlobalSplitU` and adds nothing respectively. This repairs classification of an edit,
+  not a new timing experiment. See `graph/edits/codex-review-10-auto.json`.
+* `425853cc349:orchestration/libsample/libsample_worker2.py:check,predict,uniform` now
+  requires a clean client result and re-attested identity, reads the serialized size
+  mapping and refuses a multi-split launch; not a license to score split runs or to claim
+  wave-1 source coverage. Reported two distinct smoke import failures: wrong `panel`
+  in `tools/codex_struct/test_struct.py` with global demand precedence, missing `guard`
+  in `tools/chanphase/descriptive.py` without the fallback. Put each suite first.
+* `python3 -B tools/review9_clock.py fb40be9df71 smoke` checks committed forecast,
+  registry, staged sources, locked ledger, capture bytes, waves and device stamps.
+  `d17956319a0` 12:13:04 precedes GPU 0 pool start 12:13:17.692 by recorded clocks;
+  no assertion of clock synchronization. Confirmed the **failed** raw instrument:
+  first 76-group mean count/duration 7.84088 vs observed 2.08206 GHz, last 304-group
+  quad-scaled duty 3.62312. These are calibration diagnostics, not held-out GEMM data.
+  The revised surplus rule is explicit in `fb40be9df71:notes/codex-busyrate9.md:R1`.
