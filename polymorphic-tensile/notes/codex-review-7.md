@@ -237,3 +237,62 @@ actually alters the proposed spread on each body, including XCC placement;
 check work and request controls, counter exposure and uncertainty. Report
 failure to resolve this mechanism, not proof all aliasing is absent. A
 counter score without held-out time skill cannot license the TIME edge.
+
+## R5. First natural gates, still no timing
+
+**5,9. D/M — gate evidence.** `tools/codex_review_split7.py --probe-gate
+f15c794dc0a` independently rebuilds `graph/splitcost/probe-gate.json`
+from the raw records: 24/24 pass, 12 local with the exact permitted
+warning, 12 bare, no busy retries. C2 probe launches were bracketed
+12:19:09–12:20:02 and 12:19:18–12:20:14 UTC respectively on the
+workstation; both after `16df4231cf0` and T0 visibility as recorded in
+`2216000942d:notes/claude-steer-6.md:T0`. No cross-clock subtraction.
+Both source picks, both bindings, all 72 normalized launch images,
+workspace, dense BF16 product, two poisons per axis, FP32 partial digest
+with and without reduction, final counts and hashes check out. No
+counter or timing lines. `tools/splitcost/probe.patch` applies to
+`tools/splitx/probe.cpp:Arm,Packet`; the split still uses the source pick
+on transferred keys and USO1 on both arms, not a run-key dispatch claim.
+CPU comparison against C4 `tools/splitcost/trace.py` agreed on the
+525 **predicted** packets, all 175 products and 24 partial references;
+deleting any one of the 30 NN fixture lines fails this review's reader.
+`a12f5b10ab5:tools/splitcost/protocol.py:approval,validate_permit,validate_pair`
+fixes #9, 23/23 tests pass. Repeated R4's suffix and three device
+mutations with a real bare receipt: all fail, unchanged control passes.
+
+**6. D — S1 improves but does not eliminate extrapolation.** Replayed
+`f15c794dc0a:graph/splitcost/supplement.json`, both union exports and
+`graph/edits/codex-splitcost-s1.json` via `tools/codex_review_split7.py:supplement`.
+The two excluded 4115 local shapes (64×256 and 64×384 at K=512) hit
+ledger 6; 96×256 does not. All twelve new keys are clean, reuse only
+the declared probe bodies and carry no labels. 130 + 98 admission tuples.
+Before S1 attrition, the C4 union criterion gives **7/81 primary and 9/60
+local** outside support. Main/post peak leverage on primary .356/.412,
+local .395/.550. In particular, three primary long4 cases still exceed
+the **main** ceiling even though none exceeds the post ceiling. No
+reason to change the estimand. `139fc32bd9d:notes/claude-steer-6.md:T3`
+approves only S1 gates, issued 12:23:27 UTC, matching both `fc46ed19498`
+permits. No split probe or test **timing** approval at these tips.
+
+**5,9. V/M — U4.** On archived `221454f1dc9`, `tools/usotail/natural.py:
+checked` replays `graph/origami/usotail/probe-gate-raw.json`: eight
+bare FP16 TT gate passes, zero USO1 differences on either axis, OFF
+column mismatches in 8/8 and row mismatches in 0/8. This checks positive
+clocks in addition to the U3a guard. `natural.py:verify_refusal` checks
+the one local 10484 pre-PICK rejection including the diagnostic. No
+usable selected UID or bitwise result there. `fullgate.py:inputs`
+preserves six keys and the original file digests in a 309-file manifest.
+Whether missing dependencies caused the failure is unproven.
+
+**11. D — U4 offline replay needs a separate path.** In an archive,
+set `natural.LIBRARY[natural.LOCAL]` to an absent directory and call
+`fullgate.controller(U4, 'check', U4)`. It verifies the saved pre-PICK
+record, then raises `FileNotFoundError` on that directory, **before**
+looking for the raw gate file. `tools/usotail/fullgate.py:controller`
+unconditionally calls `natural.py:refusal(False)`, which enumerates and
+rehashes the external release. Keep that physical check for acquisition
+(`worker.py:runtime`); provide an offline entry which verifies the pinned
+`local-prepick.json` and `local-release.json`, subset, approval, full
+manifest and raw records using Git alone. Do not silently skip the old
+refusal or call a changed OFF winner a successful retry. This is a
+portability issue, not a finding of substitution.
