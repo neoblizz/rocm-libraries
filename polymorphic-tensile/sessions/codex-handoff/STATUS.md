@@ -1,4 +1,4 @@
-Phase: WRITEUP
+Phase: DONE
 
 ## Done
 - Started at db6dd744142; read the handoff spec, component guidance, decisions, handoffs, R67–68 and graph inventory. Read the round-five reviewer at checkpoints.
@@ -16,19 +16,20 @@ Phase: WRITEUP
 - Acknowledged 20:25 steering. Merged origin/polymorphic-tensile e10dc962140; read orchestration/specs/graph-origami.md. Origami now supplies performance/substitution edge estimates only, never selection. Structural graph unchanged. Continue handoff; future mechanism series only when explicitly requested by steering.
 - Sync rebased the two shared specs before publishing 36a88144ba5. Retained their canonical ancestry via a9b5b44202f (no tree delta). All four fork histories still pass; exact raw gate export identical, both cap host panels replayed. notes/handoff-index.md covers all 11 native fixes (substitution is an inadmissible baseline); links checked.
 - Index pushed at 4d9f5ca64a9. Replayed historical graph_mag_patterns.py with the original ten-pattern manifest in a clean archive of db6dd744142; output byte-identical. Documented this separately from live regeneration.
-- Preliminary finalize-history.sh codex-handoff: pt/codex-handoff tip=4d9f5ca64a9 contains_old_base=no host_hits_in_history=0
+- Acknowledged 20:31 reviewer steering: R70–R80 rechecked, no pending handoff correction. All four fork tips and the index, native and legacy patterns, tests and viewer are published. No product default changed; use short guarded checks, not general enablement. The swizzle change fixes correctness, not speed.
+- Verified origin/polymorphic-tensile e10dc962140 is an ancestor. git diff --check and viewer manifest pass. orchestration/finalize-history.sh codex-handoff output: pt/codex-handoff tip=52229816494 contains_old_base=no host_hits_in_history=0
 
 ## Next
-- Verify latest steering and reviewer, run final history check, publish final status. No new timing or product edits planned.
+- None for this handoff. Origami mechanism extensions are future candidates only upon a separate steering request.
 
 ## Blockers
 - None. No private harness database configured.
 
 ## Last-updated
-2026-12-16T20:31:16-08:00
+2026-12-16T20:31:58-08:00
 
 Summary:
-- All four clean series pushed and verified against measured product blobs.
-- 30/30 E1g column launches passed. Not a claim of performance equivalence.
-- 15 IDs retained + two unpriced adapters. Viewer and evidence checks passed.
-- Index published. Merged 20:25 steering. Final reviewer and history checks remain.
+- Four clean fork series and notes/handoff-index.md published. No automatic enable.
+- E1g 30/30 column checks passed; only 2/7 changed timing intervals inside tolerance. Do not enable transpose.
+- All 15 IDs retained + two unpriced adapters; viewer, receipts and frozen replay verified.
+- 20:25 and 20:31 steering acknowledged. Review clear; current base, zero history hits.
