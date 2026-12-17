@@ -46,7 +46,7 @@ def exclusion(kernels, prior):
     return blocked, proof
 
 
-def choose(cells, prefix=()):
+def choose(cells, prefix=(), *, classify=stratum):
     seen, result, counts = set(), [], Counter()
 
     def keys(row):
@@ -58,7 +58,7 @@ def choose(cells, prefix=()):
     for group in sorted(cells, key=lambda name: (len({row['body'] for row in cells[name]}), name)):
         counts.clear()
         for row in prefix:
-            if stratum(row) == group:
+            if classify(row) == group:
                 counts.update(keys(row))
         pool = [row for row in cells[group] if not any((key, row[key]) in seen for key in IDENTITY)]
         for _ in range(QUOTA):

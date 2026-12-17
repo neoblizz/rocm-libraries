@@ -15,13 +15,17 @@ from perfwave9.cohort_c import COMMITMENT, check_transfer, commitment
 from perfwave9.freeze import check_c_amendment, contract
 from perfwave9.inventory import OUT
 from perfwave9.noise import diagnose, estimate, uid_drifts
-from perfwave9.panel import compact
+from perfwave9.panel import IDENTITY, compact, regime
+from perfwave9.panel_c import choose
+from perfwave9.panel_e import PATH as E_PLAN, exact_cell
 from perfwave9.protocol import plan, uid_number
+from perfwave9.queue_registry import REGISTRY
 from perfwave9.repeat import sample
 from perfwave9.schedule import repair
 from perfwave9.score import assess, contrasts, recovery
 from perfwave9.trace import decode, slots, stamp, validate_gate
 from perfwave9.uncertainty import bootstrap, weighted_median
+from steer8.regime import structural
 
 
 @pytest.mark.parametrize('lane', ['dp', 'sk', 'c', 'd'])
@@ -176,6 +180,42 @@ def test_ga2_continuation_disjoint_and_complete():
     record = commitment('D')
     assert encode(record) == (OUT / 'd-commitment.json').read_bytes()
     assert (record['primary_pairs'], len(record['replicate']), record['replica_pairs']) == (1428, 20, 144)
+
+
+def test_ga3_registration_is_disjoint_and_not_launchable():
+    raw = E_PLAN.read_bytes()
+    assert sha(raw) == 'c70dd922bd589a06d4fa94303a17cffb2283715837ce602fe11ebce1cbe15cdc'
+    frame = parse(raw)
+    rows = frame['rows']
+    assert frame['cohort'] == 'E' and len(frame['kernels']) == len(rows) == 506
+    assert frame['selection_order'] == ['GA3/g8', 'GA3/g4', 'GA3/g2', 'GA3/g1']
+    assert Counter(row['natural'] for row in rows) == {1: 128, 2: 128, 4: 128, 8: 122}
+    assert sum(row['novel_macro'] for row in rows) == 63 and not frame['supply']['GA3/g8']['remaining_bodies']
+    earlier = plan()['rows'] + plan('C')['rows'] + plan('D')['rows']
+    queue = [arm for item in parse(REGISTRY.read_bytes())['rows'].values() for arm in item['arms'].values()]
+    for field in (*IDENTITY, 'id'):
+        values = {row[field] for row in rows}
+        assert len(values) == len(rows) and values.isdisjoint(row.get(field) for row in earlier + queue)
+    for row in rows:
+        kernel = frame['kernels'][row['uid']]
+        cell = row['cell']
+        actual = structural(regime(kernel), cell['M'], cell['N'], cell['K'])
+        assert row['ga'] == kernel['recipe']['size']['globalAccumulation'] == 3
+        assert row['natural'] == actual['gsu'] == cell['GSU'] and row['starts'] == actual['starts']
+        assert row['parts'] == (2 if row['natural'] == 1 else 1)
+    assert 'e' not in worker.MODES and 'E' not in worker.COHORTS
+    with pytest.raises(ValueError, match='unknown panel'):
+        plan('E')
+
+
+def test_exact_split_prefix_counts_do_not_leak_between_cells():
+    def candidate(key, band, split):
+        return dict.fromkeys(IDENTITY, key) | dict(id=key, ga=3, natural=split, band=band, macro='macro',
+                                                size_class='bucket', novel_macro=False)
+
+    cells = {'GA3/g2': [candidate('a', 'first', 2), candidate('b', 'second', 2)]}
+    prefix = [candidate('prior', 'first', 2), candidate('other', 'second', 4)]
+    assert [row['id'] for row in choose(cells, prefix, classify=exact_cell)] == ['b', 'a']
 
 
 def test_empty_new_geometry_is_not_zero_error():

@@ -1043,3 +1043,40 @@ them. Up to 128 per cell, scarce remaining candidate bodies first. Carry
 forward C's priority counts **within each exact cell**, preserving C's
 original novelty tiebreaker and seeded IDs. Report novelty relative to
 the entire enlarged history. No replacement or balancing down.
+
+### P19.1. Phase 10 handoff [unpriced, untimed]
+
+`graph/perfwave9/e-plan.json` SHA-256
+`c70dd922bd589a06d4fa94303a17cffb2283715837ce602fe11ebce1cbe15cdc`:
+**506 GA3 incumbents (63 on 56 new typed macros)**, 263 distinct typed
+macros total. 190 BF16, 147 FP16, 169 FP32 storage, all four layouts
+and nine size classes. This is **not** phase 9 performance evidence.
+Only the registration is published; there is no E pricing or launch
+entry point. Phase 10 still needs independent frozen predictions and
+launch/bitwise checks.
+
+| Selection order | Keys / bodies in C stream | After history | Selected (new) | Compatible bodies left after E |
+|---|---:|---:|---:|---:|
+| 8 → 1 | 262 / 189 | 187 / 135 | 122 (1) | 0 |
+| 4 → 1 | 945 / 616 | 789 / 525 | 128 (10) | 245 |
+| 2 → 1 | 4,179 / 1,395 | 3,791 / 1,251 | 128 (19) | 892 |
+| 1 → 2 | 26,406 / 4,010 | 24,245 / 3,757 | 128 (33) | 3,260 |
+
+`tools/perfwave9/panel_e.py:draw,exact_cell` and
+`panel_d.py:after_c,extend_history,continue_draw,crosswalk`. Supply
+overlaps between cells. At g=8 every remaining key for the 13 unpicked
+bodies shares a **problem** with a g=8 pick. Hence 122, not 128, under
+this greedy rule; no alternate matching or new draw. 3,851 original
+keys with g=3,5,6,7 excluded. After closing D, blocked: 12,055 UIDs,
+7,382 symbols, 6,600 bodies, 6,528 problems. Of 20,505 release records,
+9,701 exposed, 75 non-static, 14 unsupported, 384 non-GA3, 10,331 pass
+the schedule screen before shape restrictions. See `e-plan.json:history,schedules,supply`.
+
+`tools/perfwave9/test_perfwave9.py:test_ga3_registration_is_disjoint_and_not_launchable`
+rechecks all 506 against the 1,476 static records and 2,313 queue/control
+arms. Independent literal search of all 1,518 UID, symbol and body tokens
+in tracked project files at `b509b91d684`, `30524bc7158`, `16b40837d68`
+and `d9c3c552469` found zero matches. P12 archive setup, run
+`python3 -B -m perfwave9.panel_e`. All three draws C, D, E replayed
+byte-for-byte. The A/B/C diagnostic requested after registration uses
+**only exposed** kernels and does not include E.
