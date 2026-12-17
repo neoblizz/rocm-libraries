@@ -4,7 +4,7 @@
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta
 import json
-from math import isclose, log1p
+from math import expm1, isclose, log1p
 from pathlib import Path
 from statistics import median, quantiles
 import sys
@@ -17,6 +17,7 @@ from review9_forecast import load_c
 
 
 FREEZE = '50ee0fae9f2'
+AMENDMENT = '58f70794b42'
 
 
 def stamp(commit):
@@ -77,14 +78,30 @@ def release(commit, rows, prices):
     return sha(raw), forecast
 
 
+def launch():
+    original = seal(FREEZE, 'c-')
+    path = 'graph/perfwave9/c-launch.json'
+    raw = blob(AMENDMENT, path)
+    require(json.loads(blob(AMENDMENT, 'orchestration/ledger/frozen.json'))[
+            'polymorphic-tensile/' + path]['sha256'] == sha(raw), 'revised seal')
+    worker = 'tools/perfwave9/worker.py'
+    original['staged'][worker] = sha(blob(AMENDMENT, worker))
+    require(original == json.loads(raw), 'non-worker drift')
+    for name, digest in original['staged'].items():
+        require(sha(blob(AMENDMENT, name)) == digest, name)
+    print('worker-only amendment', stamp(AMENDMENT), sha(raw))
+    return original
+
+
 def replay(commit, path, release_commit, release_hash, rows, evidence, jobs, manifest):
     report = json.loads(blob(commit, 'graph/perfwave9/c-C.json'))
     start = json.loads((path / 'start.json').read_bytes())
     end = json.loads((path / 'end.json').read_bytes())
     require(start == report['start'] and end == report['end'] and not any(end['codes']) and
-            start['freeze'] == sha(blob(FREEZE, 'graph/perfwave9/c-freeze.json')) and
+            start['freeze'] == sha(blob(AMENDMENT, 'graph/perfwave9/c-launch.json')) and
             start['prices'] == manifest['price_sha256'] and start['release_sha256'] == release_hash, 'envelope')
     git('merge-base', '--is-ancestor', release_commit, start['commit'])
+    git('merge-base', '--is-ancestor', AMENDMENT, start['commit'])
     for meta in (start['before'], end['after']):
         require(meta['power_cap_w'] == [750] * 8 and meta['skus'] == [meta['sku']] * 8 and meta['clocks'], 'metadata')
     data, repeated, devices = {}, {}, {}
@@ -116,7 +133,7 @@ def replay(commit, path, release_commit, release_hash, rows, evidence, jobs, man
             target[key] = pairs
         require(next(lines, None) is None, filename.name)
     first = min(starts) + timedelta(seconds=51.5)
-    require(first > stamp(release_commit) and max(ends) <= min(again), 'timing order')
+    require(first > stamp(AMENDMENT) > stamp(release_commit) and max(ends) <= min(again), 'timing order')
     require(set(data) == set(manifest['admit']['C']) and set(repeated) == set(manifest['replicate']), 'coverage')
     print('corrected start', first, counts)
     outstanding = {(key, pair): values for key, observed in data.items() for pair, values in observed.items()}
@@ -126,17 +143,38 @@ def replay(commit, path, release_commit, release_hash, rows, evidence, jobs, man
         require(row['uid'] == rows[row['case']]['uid'] and all(isclose(number, row[field], abs_tol=1e-10)
                 for number, field in zip(original, ('observed', 'floor', 'sd_pp'))), 'contrast')
     require(not outstanding, 'unpublished pairs')
-    groups = defaultdict(list)
+    groups = defaultdict(dict)
+    outside = 0
     for key, samples in repeated.items():
         require(samples.keys() == data[key].keys(), key)
         local = defaultdict(list)
         for pair, values in samples.items():
             family = 'gsu' if pair in ('AG', 'ST') else 'su' if pair in ('AS', 'AC') else 'wgm'
+            outside += abs(values[0] - data[key][pair][0]) > values[1] + data[key][pair][1]
             local[family].append(abs(log1p(values[0]/100) - log1p(data[key][pair][0]/100)))
         for family, gaps in local.items():
-            groups[family].append(median(gaps))
-    for family, gaps in groups.items():
+            groups[family][key] = median(gaps)
+    print('outside summed floors', outside, 'of', sum(map(len, repeated.values())))
+    for family, case_drifts in groups.items():
+        gaps = list(case_drifts.values())
         print(family, 'replicated bodies, median/p90', len(gaps), median(gaps), quantiles(gaps, n=10, method='inclusive')[8])
+    diagnostics = json.loads(blob(commit, 'graph/perfwave9/c-noise.json'))['checks']
+    for edit in ('gsu', 'gsu_strict', 'su0', 'uso1', 'uso2'):
+        group = groups['gsu' if edit.startswith('gsu') else 'su']
+        count = Counter()
+        for key, job in jobs.items():
+            pair = job['pairs'][edit]['edit']
+            if not pair:
+                continue
+            relative = expm1(median(gap for case, gap in group.items() if case != key))
+            first, floor, _ = data[key][pair]
+            second, mirror, _ = repeated.get(key, {}).get(pair, (0, 0, 0))
+            strong = abs(first) > max(floor, (100 + first) * relative)
+            valid = first * second > 0 and abs(second) > max(mirror, (100 + second) * relative)
+            count.update(pairs=1, mirror=abs(first) > floor, drift=strong,
+                         sensitivity=strong and (abs(first) >= 3 or valid))
+        require(all(diagnostics[edit + '.edit']['all'][field] == value for field, value in count.items()), edit)
+        print(edit, count)
     return data
 
 
@@ -165,8 +203,9 @@ def main(release_commit=None, result=None, directory=None):
         verify_peer('1d39f7aea2a', rows, prices)
         return
     digest, forecast = release(release_commit, rows, prices)
+    manifest = launch()
     if result:
-        measured = replay(result, Path(directory), release_commit, digest, rows, evidence, work['jobs'], seal(FREEZE, 'c-'))
+        measured = replay(result, Path(directory), release_commit, digest, rows, evidence, work['jobs'], manifest)
         panels = logical(measured, forecast['rows'], work['jobs'], forecast['methods'])
         infer(rows, panels)
 

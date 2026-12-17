@@ -443,3 +443,43 @@ No missing, additional or duplicate IDs. Sent confirmation to steering and perfw
   match (eight labels × all/new × three contrasts; 10,000 draws, seed 9420918).
   Shipped GSU sign advantage vs always-slower 0 pp [−1.16,+1.04], Q/A −4.74
   [−7.10,−2.60]. These intervals describe typed-macro resampling, not run drift.
+
+## R16 — C primary misses, despite lower point error
+
+`python3 -B tools/review9_c.py 8f992552be3 747badb1544 ~/pt-data/codex-perfwave9/C2`
+checks the paired raw replay. The initial controller refusal is reported in
+`58f70794b42:notes/codex-perfwave9.md:Controller refusal`; independently checked
+the shadowed replica variable in `8f992552be3:tools/perfwave9/worker.py:check`.
+`58f70794b42:graph/perfwave9/c-launch.json` (13:25:08; SHA-256
+`f031cc212122fc4a803af238bc653879e6156064612ef4fdcaa3bf6f491db75d`)
+changes **only** the staged worker hash vs the R14 seal. Start 13:24:41.864
+pool PST → **13:25:33.364** on S1, 25.364 s after amendment. Same receipt,
+predictions, admissions and sample. All eight exits successful. 36 primary
+batches finished before the 13 same-GPU replica batches. Checked 15,352 gates
+across 3,838 arms. No protected failure. All 3,230 primary pairs match the
+published IDs, signed changes, floors and sample SDs.
+
+**Registered strict GSU inference** (`1d39f7aea2a:graph/busyrate9/held-c.json:primary`):
+512/512, no floor filter, body resampling in plan order, 10,000 draws, seed 9315.
+
+| Difference of median absolute log errors | Estimate | Paired percentile 95% interval |
+|---|---:|---:|
+| F2 − F0, primary | −.02665452 | [−.07078024, +.00616582] |
+| F1 − F0, reduction | +.06314947 | [+.01784724, +.09363080] |
+| F2 − F1, pressure | −.08980399 | [−.11282559, −.06230250] |
+
+Strict errors zero/stock .59917, extension .23573, F0 .21988, F1 .28303,
+F2 .19322. F2 improves on F1, but **the upper bound vs F0 is positive**.
+No demonstrated primary improvement. Shipped AG F0/F2 .22275/.19891.
+In **each** GSU mode F2 hits 500/512 vs always-slower 509/512 and extension
+503/512. **All nine F2 gain calls lose; all three actual wins missed.**
+WGM rescues 0/263 in each. No basis for automatic enablement. Sent to all
+three affected sessions before publication of the peer analysis.
+
+On 360 distinct SU0/USO1 changes, extension 0/72 resolved signs vs F2 6/72;
+median errors .004356/.004339 vs zero .004356. USO2 8/84 vs 14/84,
+.005115/.005053 vs zero .005120. Repeats never pooled: **53/359** beyond
+summed floors within-session. Leave-own-UID-out drift + small-effect repeat
+confirmation reproduces `747badb1544:graph/perfwave9/c-noise.json:checks`:
+508 per GSU mode, 18 SU0/USO1, 24 USO2 survive. This last screen excludes
+unreplicated small effects by construction. Not a new primary or weight fit.
