@@ -1198,3 +1198,25 @@ gfx942 UID `all` minus zero gap is confirmatory. R43's independent
 `0ac440909a5:tools/codex_review_split_tables6.py L 86ce461e8e5` reproduced
 the descriptive local result, including the five populations and 29/35
 complete cases. R40 closed #34 on B26. No primary score yet.
+
+**Limit on attribution, before P scoring.** Review-6 R47
+(`f0ec6c8cd84:notes/codex-review-6.md`) points out that the two switches
+can be indistinguishable even in error. Recomputed from the same B27
+join, excluding only B15 among priced P cases. For each case let `a`
+and `f` be `log1p(delta_pct/100)` for `all` and `fixup`. For any observed
+log ratio `y`, the absolute difference between their losses is at most
+`|a−f|` by the reverse triangle inequality. The maximum bound holds for
+the two medians too: changing every element by at most that amount cannot
+move either middle order statistic farther. This applies to any nonempty
+matched subset, including a paired resample.
+
+| gfx942 | remaining prices | max absolute price gap (pp) | upper bound on absolute median loss gap |
+|---|---:|---:|---:|
+| under | 3 | .00143 | .00001867 |
+| near | 12 | 29.23139 | .190035 |
+| full | 5 | .63306 | .005248 |
+
+Bounds rounded up. In particular the underfilled cases cannot identify
+a meaningful incremental effect of the extra switches over `fixup` on
+this metric. This does **not** constrain `all` versus zero. No timing
+value or revised threshold enters the calculation.
