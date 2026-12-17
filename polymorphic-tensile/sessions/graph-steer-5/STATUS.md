@@ -113,12 +113,14 @@ Phase: RESEARCH
 
 ## Blockers
 - None for steering. Orchestrator ORCHESTRATOR.md: 22:06 and 23:54 acknowledged (kstart is a steering target).
-- Watch item for the orchestrator: splitx P's scheduled lane (9 of 21 eligible) has been pending in Slurm since 07:57Z
-  (still pending 08:47:21Z). The frozen timed frame has no start deadline (reviewer R29), so P scoring waits for those
-  receipts or for an outcome-independent end that only the orchestrator should set; bare 11/13 are acquired.
+- Watch item for the orchestrator: phase-5 completion now waits only on splitx P's scheduled lane (9 of 21 eligible). The
+  original 07:57Z request failed at allocation (08:59:27Z, zero files); the single T15 reallocation has been pending since
+  09:04:28Z (still pending 09:22:13Z, scheduler UTC). The frozen timed frame has no start deadline (reviewer R29), so P
+  scoring waits for those receipts or for an outcome-independent end that only the orchestrator should set; bare 11/13
+  are acquired. A (demand) and kstart are DONE.
 
 ## Last-updated
-2026-12-17T01:34:08-08:00
+2026-12-17T01:34:22-08:00
 
 Summary:
 A DONE: no demand weight; USO1 bitwise 111/111; time price median ~0 with tails +14.3%/+11.4% (K=2048 rows).
