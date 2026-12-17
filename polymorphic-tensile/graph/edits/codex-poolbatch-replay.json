@@ -14,6 +14,14 @@
     "graph_path": "one discovery per row + four checks per resolved row -> 1244 client starts; sharing across 8 GPUs x 2 libraries x 2 phases gives 32 starts before retries. If 55% of baseline wall is startup, time ratio = 0.45 + 0.55 * 32/1244 = 0.464 before overhead.",
     "hypothesis": "at least 2x sampled problems/hour, higher mean GPU use, zero changes in identity, status, predictions or per-check outcomes; no kernel speed prediction"
   },
-  "measured_delta": null,
+  "measured_delta": {
+    "first_pair": {"baseline_rows_h": 4582.07, "batched_rows_h": 32364.10, "baseline_mean_gpu_pct": 5.81, "batched_mean_gpu_pct": 1.71, "baseline_vs_wave1_flips": 23, "batched_vs_wave1_flips": 25}
+  },
+  "followup_freeze": {
+    "reason": "Unmodified worker also flips unprotected axes. norm_dist draws fresh random seeds. Repeat the same throughput panel once and separately validate an exact subset before generalizing.",
+    "replay": "Remove the entire first panel; take all f16 TN (stable layout control) plus K>=8192, max(M,N)>=16384 and min(M,N)>=512 (many opportunities to witness a break). No outcome filter. 171 problems, including original FAIL and skip.",
+    "sha256_json_dumps_sort_keys_true_flattened": "fad9b2caf938faef4d04ba123ec19d054455910a8bae27385858d845ab2dd76b",
+    "prediction": "All 684 checks match on the separate subset. Original throughput panel repeats at >2x with no incumbent, protected-axis or USO change; unprotected exactness is not guaranteed."
+  },
   "evidence": ["orchestration/libsample/freeze.json", "orchestration/libsample/libsample_worker2.py:incumbent,uniform", "orchestration/ledger/ledger.jsonl:libsample_mi300x_wave1"]
 }

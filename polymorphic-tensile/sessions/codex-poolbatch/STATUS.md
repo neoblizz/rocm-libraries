@@ -1,15 +1,15 @@
-Phase: SETUP
+Phase: BENCH
 
-Done: Verified wave-1 worker and pool hashes and located all eight original shards and result sets. Fixed the replay before new launches.
+Done: Frozen replay, batched client, first pair measured and ledgered. Worker is orchestration/libsample/libsample_batch.py. Unchanged worker also flips unprotected checks: norm_dist reseeds.
 
-Next: Measure baseline with the unchanged worker and implement batched gates.
+Next: Independent exact subset, repeat throughput, tests and notes.
 
 Blockers: None. No steering file present.
 
-Last-updated: 2026-12-17T09:58:37-08:00
+Last-updated: 2026-12-17T10:04:41-08:00
 
 Summary:
-256 problems, every sixth of the first 192 on each original GPU.
-Original observations include FAIL, skip and no incumbent.
-Target: exact replay; forecast at least 2x higher pool throughput.
-No GEMM timing, change to dispatch or tuning.
+Matched 256-row panel: 4582 -> 32364 rows/h, 7.06x.
+Mean GPU use fell 5.81% -> 1.71%, not a utilization win.
+Baseline 965/988 vs batch 963/988 wave-1 checks; all status and identities match.
+Independent 171-row exact replay frozen; no GEMM timing or tuning.
