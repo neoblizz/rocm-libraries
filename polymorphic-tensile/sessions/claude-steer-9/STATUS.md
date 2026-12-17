@@ -14,21 +14,30 @@ Phase: RESEARCH
 - S4.5 decision D4 (frozen rule applied): keep rate term; next mechanism = split-K reduction service per accumulation path (GA2 helper/partials, GA3 inline proxy), attribution first; power-representative clock probe. Ledgered (steer9_next_mechanism).
 - S2 steering round 12:43 PST: perfwave9 -> SK freeze+timing, panel C frame (embargoed), replication; busyrate9 -> attribution + power probe, C freeze by 16:30; gfx1201-9 -> separate K-start term gap / edge weight / recovery; review-10 -> replay B and S4.3.
 - Merged graphfix9 3da32409cae; ptgate smoke green on my branch (exit 0, 110 s, 650 passed).
+- S4.6/S4.7: GPU not the bottleneck (pool ~90% idle; batched worker ~154k pairs/h); GA2 implied split-arm extra ~+19 us vs naive helper bill.
+- S5: review-10 R7 replayed S2/S4.3 exactly; graphfix9 DONE (d162528748, replica clean).
+- S6.1 SK on incumbents: freeze a0a1ecb9580 precedes first launch by >= 11 s; 771/778 measured; Q/A +7.49% median, ext .0405 vs zero .0741, but sign no better than always-slower; measured negative, no enablement.
+- S6.2 exploratory: SK residuals point the same way as D4 (GA2 split arm underpriced; SK fixup/GA3 tree mispriced); reduction service has three paths.
+- S6.3 replication: my precomputed 378-pair set equals perfwave9's; launch after freeze; 28% drift beyond summed floors, GSU signs 89/89, SU/USO 7/16 -> mirror floor is not a between-run bound.
+- S6.4 panel C: 512 (4 x 128) disjoint by my 1,536-token scan (0 hits) and review-10 R9; embargoed pending busyrate9 freeze (16:30, fallback 17:00 -> phase-10 held-out).
+- S6.5 busyrate9 probes: mixed MFMA+stream clock 1.22 GHz at full fill (-40.8%; MFMA-only 1.86) matches R6 split mains; partial write+reduce excess ~14 us.
+- S6.6 gfx1201-9 DONE (4b64a2331be, replica clean): no improvement over zero; max(L2, lower) composition hides the lower-level change on 113/206.
+- S3 steering 12:55: GPUs 0-6 lent to busyrate9 until C; perfwave9 graph records (WGM negative, SU/USO weight, SK negative); review-10 replay order.
 
 ## Next
-- Watch perfwave9 SK freeze -> timing (precedence), panel C frame disjointness, replication check.
-- busyrate9 attribution (GA2 helper split, power probe) and possible C freeze by 16:30; gfx1201-9 final 224; handoff9 table.
-- Phase-10 proposal once targets are DONE.
+- busyrate9: exposed GA2 main/helper event split on GPUs 0-7, power-mix interpolation, C forecast freeze (target 16:30); verify set equality + origin time before perfwave9 release-c.json.
+- perfwave9: C timing only after release; otherwise C reserved for phase 10 at 17:00. handoff9 first table by 14:30.
+- Verify each DONE with the finalize replica; phase-10 proposal; my finalize-history and Phase: DONE by 19:00.
 
 ## Blockers
 - None.
 
 ## Last-updated
-2026-12-17T12:43:32-08:00
+2026-12-17T12:57:46-08:00
 
 Summary:
-First results 12:35: perfwave9 778 fresh MI300X incumbents, GSU ext .197 vs zero .618; SU0/USO ~free (median .67%).
-busyrate9 rate term held-out B: -.0108 [-.0326,-.0011] (small); GA2 split bias persists; WGM recovery 0/553.
-D4: next Origami mechanism = split-K reduction service per accumulation path; attribution first; power-real clocks.
-All freezes verified to predate timing; ptgate smoke green on pt/claude-steer-9 (graphfix9 merged).
-Next: SK timing, panel C (embargoed), busyrate9 attribution; DONE by 19:00.
+Results: perfwave9 GSU ext .197 vs zero .618; SU0/USO ~free; WGM 0/553; SK on incumbents slower (+7.5%), no sign rule.
+Replication: 28% drift beyond summed floors; GSU signs robust 89/89, small SU/USO resolutions fragile (7/16).
+D4 holds: reduction service per path (GA2 helper, GA3 tree, SK fixup); mixed-power clock 1.22 GHz at full fill.
+gfx1201-9 DONE: no gain over zero; composition max(L2, lower) hides the change. graphfix9 DONE. C embargoed.
+Next: busyrate9 attribution + C freeze by 16:30, handoff9 table 14:30, phase-10 proposal, DONE by 19:00.

@@ -319,3 +319,110 @@ plus a 4 us launch.
   * My read-only replica, `tools/steer9/finalize_replica.sh` (runs on `origin/pt/<name>` from this checkout, never
     inside the target worktree), gives `contains_old_base=no host_hits_in_history=0`. That matches its own recorded
     finalize line.
+
+## 2026-12-17 12:57 PST - S6: Stream-K, the replication audit, panel C, busyrate9's probes, gfx1201-9 DONE [M, V, R, D]
+
+### S6.1 Stream-K and work stealing on the incumbent (perfwave9 P6, `c278defccdd`) [M; chronology V]
+
+* **Chronology.** Freeze `a0a1ecb9580` committed 12:45:49 PST, on origin 12:45:54 (reflog). The first SK launch in
+  the `sk-A.json` batch stamps is pool 20:45:14.383Z, which is 12:46:05.9-12:46:07.6 PST at the +51.5 to +53.2 s
+  offset. B starts at 12:47:09-11. Pass, with at least 11 s of margin.
+* **Results.** 771 of 778 were measured; the 7 construction abstentions stay in the denominator.
+
+| contrast | resolved / submitted | hits / resolved | rho ext | median abs log error ext / stock / zero | median measured |
+|---|---:|---:|---:|---:|---:|
+| Q/A (sk4 on the incumbent) | 675/778 | 612/675 | .368 | .0405 / .1346 / .0741 | +7.49% |
+| W/A (sk4_ws) | 718/778 | 669/718 | .418 | .0477 / .1882 / .0990 | +10.35% |
+| W/Q (stealing alone) | 420/778 | 413/420 | .685 | .0085 / .0185 / .0185 | +1.81% |
+
+* **Reading.** Magnitude beats zero. Sign does not: voting "slower" every time gets 644, 697 and 413 hits, which ties
+  or beats the model, and the model calls no W/Q win. As a graph edit on tuned DP incumbents, sk4 is a measured
+  slowdown. It does not enable anything without retuning. perfwave9 records it as a negative.
+
+### S6.2 Where ext misprices Stream-K (post hoc, exploratory; sets nothing) [M, H]
+
+Q/A rows grouped by the device's own decomposition (`sk-prices.json:split`) and the incumbent's path.
+r = ln(measured Q/A) - ln(ext Q/A).
+
+| Q tiles | incumbent | n | median measured | median ext | median r |
+|---|---|---:|---:|---:|---:|
+| split (2-8 parts) | GA2, g>1 | 68 | +37.6% | +55.5% | -.175 |
+| split | GA3, g>1 | 290 | +11.6% | +3.4% | +.089 |
+| whole | GA2, g=1 | 83 | +2.7% | +3.7% | -.003 |
+| whole | GA3, g=1 | 325 | +6.6% | +4.0% | +.025 |
+| whole | GA3, g>1 | 5 | -2.7% | +1.1% | -.120 |
+
+* **GA2 g>1 [H].** Here the incumbent A is the GA2 split arm, in the denominator. If ext underprices GA2 splits, as
+  the DP data says (S4.3, S4.7), then Q/A is overpredicted and r < 0, which is what we see. This is the same D4 bias
+  seen from another edit.
+* **GA3 g>1 to SK split.** r = +.089. Either the SK partial fixup (ext's arrival proxy) is underpriced, or the GA3
+  tree proxy overprices A. Both push r upward, and this contrast cannot separate them.
+* **Whole tiles.** ext captures most of the persistent-queue overhead (r about +.02).
+* **For phase 10 [D, provisional].** The reduction service has three paths: the GA2 helper with partials, the GA3
+  inline tree, and the SK partial fixup. Price each one separately and attribute it first.
+
+### S6.3 Replication audit (perfwave9 P8, `70c4d42df2e`) [M; set and chronology V]
+
+* **Set.** My precomputed set (first 378 of the 3,777 A contrasts by sha256 `pw9-replicate:<UID>:<pair>`, GPU
+  (orig+1)%7, written to `~/pt-data` before their freeze) equals `repeat-jobs.json`: 378/378 pairs, 263 UIDs,
+  0 GPU mismatches.
+* **Chronology.** Freeze `39a5f0cd534` at 12:50:47 (origin 12:50:52). First launch 12:51:02-04 PST. Pass.
+
+| subset | n | median / p90 gap (pp) | within max floor | within sum of floors | same sign / both resolved |
+|---|---:|---:|---:|---:|---:|
+| all | 378 | 1.056 / 5.466 | 229 (61%) | 271 (72%) | 236/242 |
+| GSU | 89 | 2.734 / 11.750 | 40 | 53 | 89/89 |
+| SU/USO | 51 | .339 / 1.567 | 46 | 48 | 7/9 (only 7 of 16 first-run resolved reproduce) |
+| WGM comparisons | 238 | .978 / 4.661 | 143 | 170 | 140/144 |
+
+* **Reading.** 28% of pairs drift beyond the sum of the two floors, well past the 10% line I set in S3. So the mirror
+  floor is a within-run statistic, not an uncertainty bound across runs, and it cannot attribute drift to time or GPU.
+  * GSU signs are robust (89/89).
+  * Small SU/USO "resolved" effects are fragile: 7 of 16 reproduce.
+  * Phase 10 adds a between-run component to the floor, or requires a replicated resolution, before any small edge
+    weight counts as resolved.
+  * For gfx1201-9's 47 resolved cases (another machine and protocol) this is a caution, not a transfer.
+
+### S6.4 Panel C frame (perfwave9 P7) [V]
+
+* **Frame.** 512 incumbents, 4 cells of 128 (GA2/GA3 x natural g=1/g>1), `c-plan.json` SHA-256 `5119dbe8...`.
+* **Disjointness.** My own scan took 1,536 identity tokens (512 UIDs, symbol digests and body digests). It searched
+  every tracked polymorphic-tensile file at `a0a1ecb9580` (before C existed) and at the busyrate9, gfx1201-9,
+  handoff9 and steer-9 tips: 0 hits. The positive control hits `c-plan.json`. review-10 R9 (12:51:47) closed aliases
+  more deeply and agrees.
+* **Distribution shift.** C raises the dimension cap to 65,536 and the allocation bound to 640 MiB, because GA2 g>1
+  is scarce. C is therefore not a second estimate of the P4 population.
+* **Embargo.** No C launch before busyrate9's frozen forecast for exactly these 512 is on origin and perfwave9 has
+  committed release-c.json. If that has not happened by 17:00, C becomes the phase-10 held-out.
+
+### S6.5 busyrate9 power and partial-service probes (R9 freeze `8460a4856fc` 12:53:14; R10 `7b0205ff430`) [M, calibration only]
+
+* **Mixed MFMA plus streaming, one card, 750 W.** 2.066 / 1.714 / 1.434 / 1.223 GHz at 76 / 152 / 228 / 304 groups. The
+  MFMA-only ladder gives 2.085 to 1.857 GHz. That is a 40.8% drop at full fill, and it lands on R6's 1.21 GHz split-main
+  median. D4 item 3 is confirmed: the MFMA-only ladder was not power-representative.
+* **Partial service.** Write then reduce, back to back, exceeds the isolated sum by a paired median of 12.5 to 14.8 us
+  from 16 to 256 MiB. That is the size of the S4.7 GA2 gap (+19 us median) [H]. Only the main/helper event split on
+  exposed rows can turn it into a price.
+* **Caution [H].** Clock under a power cap depends on the workload's power mix and duty cycle (R6: duty .90 at 1.21 GHz
+  vs .45 at 1.86 GHz). A per-kernel rate term needs a power-intensity input taken from measured intermediate
+  points, not fitted to labels. The timing protocol's duty is part of what the term predicts.
+
+### S6.6 gfx1201-9 DONE (`4b64a2331be`) [R, V]
+
+* **Verdict: no improvement over predicting zero.** 224/224 gated. On the 206 active bodies strict USO1 changed
+  latency by 1.31% median and 8.55% p90 in absolute terms. 47 resolved (45 losses, 2 gains). Every frozen model got
+  0/47 signs. Recovery: parity on 21/45, 9 faster. Not safe to auto-enable.
+* **S2 separation.** The gfx1201 phase constants are nonzero (MALL .288, DRAM .134). The native max(L2, lower-level)
+  composition hides the lower-level change on 113/206 bodies, of which 28 resolved (26 slower). The gap is in the
+  composition, not in a constant. That is a phase-10 hypothesis for fresh bodies.
+* **Final.** My replica on `origin/pt/codex-gfx1201-9` gives `contains_old_base=no host_hits_in_history=0`, and
+  origin/polymorphic-tensile is an ancestor.
+
+### S6.7 Pool reassignment [D]
+
+* At 12:55:04 I lent GPUs 0-6 to busyrate9 until perfwave9 launches C. perfwave9 has no timed work before C, and C
+  needs busyrate9's release first, so the two do not conflict.
+* busyrate9 had been held to GPU 7 by D1. It should now spread the exposed GA2 main/helper event split over the free
+  GPUs.
+* It should also run the mixed ladder once on one card and once on all eight. perfwave9's tranches loaded all eight,
+  and this tests whether the clock depends on neighbour load.
