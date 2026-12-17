@@ -35,7 +35,8 @@
       "strict": {"window": ["20:37:45", "20:38:20"], "before": [131, 900], "after": [131, 900], "idle_devices_outside_lock": [8, 8]},
       "row": {"window": ["20:40:24", "20:40:57"], "before": [131, 900], "after": [132, 900], "idle_devices_outside_lock": [8, 8]},
       "column": {"window": ["20:41:01", "20:41:32"], "before": [131, 900], "after": [131, 900], "idle_devices_outside_lock": [8, 8]},
-      "grouped_before": {"window": ["20:58:54", "20:59:04"], "before": [131, 900], "after": [134, 900], "idle_devices_outside_lock": [0, 8]}
+      "grouped_before": {"window": ["20:58:54", "20:59:04"], "before": [131, 900], "after": [134, 900], "idle_devices_outside_lock": [0, 8]},
+      "grouped_parent_fix": {"window": ["21:14:14", "21:14:31"], "before": [131, 900], "after": [136, 900], "idle_devices_outside_lock": [8, 8]}
     },
     "grouped_gfx942": {
       "protocol_commit": "0a30c99b4ba",
@@ -51,7 +52,19 @@
       "discriminating_transitions": null,
       "repair_protocol_commit": "3330f70b1b9",
       "successful_grouped_packets": 16,
-      "valid_fresh_comparisons": 0
+      "valid_fresh_comparisons": 0,
+      "reference_repair": {
+        "change": "Remove invalid uninitialized reference -> query grouped size hints only on fresh. Reuse the original result.algo. No library code changed.",
+        "file": "projects/hipblaslt/clients/tests/src/grouped_matmul_gtest.cpp",
+        "diff_tree_sha256": "edac14685d2c2aa9e12ba9d6a0e0b78de0db45a9855331966b6b2576c520e5ea",
+        "cpu_reuse_per_route": {"pre_mode_2_revision": "9adc6cf7502", "changed_before_of_6": 6, "changed_after_of_6": 0, "unchanged_after_of_3": 3, "different_algorithm_after_of_9": 0},
+        "protocol": "Two 512x512x4096 f16 groups. Descriptor and handle each 2->1, 0->2, 1->2, 1->0. Separate mixed OFF test passed. No mode transition changed any launch word.",
+        "normalized_packet_sha256": "e45c4d20cbcd2249346263c913d6919f7efb29622aed4322ad4298c028c08a9a",
+        "serialized_words": ["80000002", "00000001", "4c080001", "00000800"],
+        "parent": {"tip": "3d1da8200b1", "client_sha256": "1537423834f61927de83b93580c1c1e501fd65484a5e4469613b2b9846c798ff", "stdout_sha256": "fb05d173b1dd894a55334c1b3f2833829df007207da70dadf3f107f13f0780e2", "successful_grouped_packets": 16, "valid_fresh_comparisons": 0, "discriminating_transitions": null},
+        "common": {"tip": "61f681ea6d0", "client_sha256": "782197f89b26bd591c90aca2315f216589598b863f996daa1869c9756732f9df", "stdout_sha256": "711f842bc244c9fc9a1680ecb1327308fdeec53e971268c6e0c6803d383b7f17", "successful_grouped_packets": 24, "valid_fresh_comparisons": 8, "discriminating_transitions": 0},
+        "verdict": "Fresh reference now valid; all comparisons pass but none discriminates stale reuse. No grouped cap, speed or mixed-mode device claim."
+      }
     },
     "e1g_gfx942": {
       "tip": "5ecc792883c",
@@ -139,6 +152,9 @@
   "evidence": [
     "notes/codex-handoff9.md:MI300X replays",
     "data/codex_handoff9_grouped_failure.txt",
+    "tools/handoff_grouped.py:check",
+    "tools/handoff_series.py:check_hint_fix",
+    "tools/uso_col_cache_probe.sh",
     "projects/hipblaslt/clients/tests/src/grouped_matmul_gtest.cpp:smoke_UsoModeChangeRebuildsCachedLaunch",
     "projects/hipblaslt/library/src/amd_detail/rocblaslt/src/rocblaslt_grouped_matmul.cpp:782-784,893-898,927-936",
     "data/codex_handoff9_cell38_gfx942.csv:2-17",

@@ -13,13 +13,14 @@ Done:
 - Native linked client ready. Supplemental GPU 7 grouped check queued per 0a30c99b4ba. Six native patterns updated and reloaded, all historical pairs unchanged. Handoff tests 12/12; viewer, graph_core check and receipt regeneration passed.
 - New finding superseding the no-delta verdict for tests: MI300X 20:58:54–59:04 UTC custom OFF passed; the grouped cache test in every host series FAILS on E1g because the fresh descriptor lacks size hints. Its 8/8 discrimination is spurious. The reused calls succeeded. No new library change.
 - Acknowledged S2 13:03:11. Preserve old refs. All three staged -r9 diffs vs old: only clients/tests/src/grouped_matmul_gtest.cpp, +7 lines. CPU cache probe and format passed. Original output retained privately, failure blocks in data/codex_handoff9_grouped_failure.txt. 8/8 withdrawn. Clean builds in progress on both platforms. Smoke 653 passed in 134 s.
+- S2 first result 21:14:14–31 UTC on GPU 7: shared parent 3d1da8200b1 reproduces all eight invalid references exactly; 61f681ea6d0 passes both tests with 24 packets and 8/8 valid byte matches but 0/8 discriminating. Only the CPU reuse probe discriminates (6/6 stale before the original mode change, 0/6 after, per route).
 Next:
-- Test shared parent negative control and hint fix, all three host builds, then publish new refs after S2 checks. No new timing.
+- Finish all three new host builds and replays, then publish new refs after S2 checks. No new timing.
 Blockers:
 - None. Test-only regression isolated. No production edits on the research branch.
-Last-updated: 2026-12-17T13:06:45-08:00
+Last-updated: 2026-12-17T13:16:47-08:00
 Summary:
-MI300X found broken grouped cache reference in shared host tests.
-S2 accepted: test-only repair 61f681ea6d0 staged. Withdrawing 8/8 claim.
+MI300X grouped: parent fails; repaired prefix passes 8/8 valid comparisons.
+S2: 0/8 discriminate. Prior 8/8 withdrawn. Testing -r9 hosts, not published.
 MI300X E1g columns 16/16. Swizzle all axes 16/16 and within-arm relaunches 96/96.
 gfx1201 E1g 30/30; cap 18/18; transpose 26 arms. Six native patterns verified.
