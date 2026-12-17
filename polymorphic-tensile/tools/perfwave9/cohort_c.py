@@ -4,6 +4,7 @@
 import argparse
 from collections import Counter, defaultdict
 from datetime import datetime
+import math
 import re
 import subprocess
 
@@ -69,22 +70,55 @@ def commitment():
                             'both runs for changes below 3%. Never pool repeats, fit prices or change primaries.')
 
 
-def observe(revision, filename):
+def validate_nested(raw):
+    held = parse(raw)
+    jobs_path, prices_path, _ = filenames('c')
+    jobs = parse(verified(jobs_path, '7280c1d7e95'))['jobs']
+    prices = parse(verified(prices_path, '7280c1d7e95'))
+    require(held['plan'] == C_PIN and held['tranche'] == 'C' and held['packets_sha256'] == prices['packets_sha256']
+            and held['methods'] == ['stock', 'ext', 'F0', 'F1', 'F2', 'zero'] and held['rows'].keys() == jobs.keys(),
+            'not the nested C forecast')
+    count = 0
+    for case, item in held['rows'].items():
+        baseline = prices['rows'][case]['delta_pct']
+        require(item['comparisons'] == jobs[case]['pairs'] and item['delta_pct'].keys() == baseline.keys(),
+                'peer comparison mismatch')
+        for edit, terms in baseline.items():
+            predictions = item['delta_pct'][edit]
+            require(predictions.keys() == terms.keys(), 'incomplete forecast')
+            for contrast, values in predictions.items():
+                require(len(values) == 6 and all(math.isfinite(value) and value > -100 for value in values)
+                        and [values[0], values[1], values[5]] == terms[contrast], 'peer baseline mismatch')
+                count += 1
+    return count
+
+
+def observe(revision, filename, first_fetch=None):
     require(re.fullmatch('[0-9a-f]{10,40}', revision) and re.fullmatch(r'[\w-]+\.json', filename), 'forecast input')
     git('fetch', '-q', 'origin', 'pt/codex-busyrate9')
     now = datetime.now().astimezone().replace(microsecond=0)
     require(now <= C_DEADLINE, 'C missed its deadline; leave it untimed')
     tip = git('rev-parse', PEER)
+    observed = now
+    if first_fetch:
+        timestamp, prior = first_fetch
+        observed = datetime.fromisoformat(timestamp)
+        require(observed <= now and re.fullmatch('[0-9a-f]{40}', prior), 'invalid origin observation')
+        git('merge-base', '--is-ancestor', prior, tip)
+        tip = prior
     revision = git('rev-parse', '--verify', revision + '^{commit}')
     git('merge-base', '--is-ancestor', revision, tip)
     committed_at = git('log', '-1', '--no-walk', '--format=%cI', revision)
-    require(datetime.fromisoformat(committed_at) <= now, 'future forecast')
+    require(datetime.fromisoformat(committed_at) <= observed, 'future forecast')
     path = 'polymorphic-tensile/graph/busyrate9/' + filename
     raw = subprocess.check_output(['git', 'show', f'{revision}:{path}'], cwd=ROOT)
-    receipt = dict(decision='released', first_observed=now.isoformat(), branch=PEER, observed_tip=tip,
+    registry = parse(git('show', f'{revision}:polymorphic-tensile/orchestration/ledger/frozen.json'))
+    require(registry[path]['sha256'] == sha(raw), 'peer ptq freeze mismatch')
+    receipt = dict(decision='released', first_observed=observed.isoformat(), branch=PEER, observed_tip=tip,
                    revision=revision, peer_committed=committed_at, path=path, forecast_sha256=sha(raw),
-                   plan_sha256=C_DIGEST, registration=C_PIN,
-                   verified='Fetched origin, checked ancestry, SHA256, exact 512/512 forecast IDs with no extras.')
+                   plan_sha256=C_DIGEST, registration=C_PIN, verified_at=now.isoformat(),
+                   verified='Fetched origin, checked ancestry, ptq, SHA256, exact 512/512 forecast IDs with no extras.',
+                   nested_contrasts=validate_nested(raw))
     validate_peer('C', receipt, raw, parse(verified(OUT / 'c-plan.json', C_PIN)))
     return receipt
 
@@ -93,6 +127,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=('commit', 'release'))
     parser.add_argument('inputs', nargs='*')
+    parser.add_argument('--first-fetch', nargs=2, metavar=('TIME', 'TIP'))
     parser.add_argument('--write', action='store_true')
     args = parser.parse_args()
     if args.action == 'commit':
@@ -101,7 +136,7 @@ if __name__ == '__main__':
         print(digest(COMMITMENT), record['primary_pairs'], record['replica_pairs'])
     elif args.write:
         require(len(args.inputs) == 2 and not RELEASE.exists(), 'supply freeze revision and file basename once')
-        record = observe(*args.inputs)
+        record = observe(*args.inputs, first_fetch=args.first_fetch)
         save(RELEASE, encode(record), True)
         print(record)
     else:

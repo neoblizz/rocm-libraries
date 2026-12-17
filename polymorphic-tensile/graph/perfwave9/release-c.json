@@ -1,0 +1,15 @@
+{
+  "branch": "origin/pt/codex-busyrate9",
+  "decision": "released",
+  "first_observed": "2026-12-17T13:22:29-08:00",
+  "forecast_sha256": "6e16c1e39bfeb8742451adec3931af03690110fee1d0e28a0f96ee97d254e88a",
+  "nested_contrasts": 4766,
+  "observed_tip": "e36cc1210dfebd2aa3125c4742f0361e78dd8d69",
+  "path": "polymorphic-tensile/graph/busyrate9/held-c.json",
+  "peer_committed": "2026-12-17T13:22:03-08:00",
+  "plan_sha256": "5119dbe89424cbffa8deda20cef269835009e123b81b55f58ab5ca63bd70b0f6",
+  "registration": "c278defccdddda082080da289430cd49895e1aaf",
+  "revision": "1d39f7aea2a0d462d34158d8f9cf92fe0600b1e1",
+  "verified": "Fetched origin, checked ancestry, ptq, SHA256, exact 512/512 forecast IDs with no extras.",
+  "verified_at": "2026-12-17T13:23:11-08:00"
+}

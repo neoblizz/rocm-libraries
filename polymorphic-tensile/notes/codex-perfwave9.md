@@ -666,3 +666,18 @@ or `sk` (`tools/perfwave9/uncertainty.py:bootstrap` under P12's environment).
 The SU/USO sign deficit mostly reflects ties scored as misses. The P9
 gain diagnostic, not this always-slower comparator, shows the cost of
 acting on negative prices. There is no new decision rule or price fit.
+
+## P14. C release [before timing]
+
+Observed peer tip `e36cc1210df` at **13:22:29 PST**, containing freeze
+`1d39f7aea2a` (13:22:03 PST). Fetched again and verified at 13:23:11 PST:
+`graph/busyrate9/held-c.json` on that revision has SHA-256
+`6e16c1e39bfeb8742451adec3931af03690110fee1d0e28a0f96ee97d254e88a`,
+equal to its ptq registry. Exact 512/512 IDs, UIDs and bodies, no missing,
+duplicate or extra. Packet SHA and all 512 contrast maps match. The
+stock, extension and zero columns equal our pre-gate forecasts on **4,766
+logical comparisons**; the three nested columns F0/F1/F2 are present and
+finite. `tools/perfwave9/cohort_c.py:observe,validate_nested`;
+`graph/perfwave9/release-c.json`. No C measurement was used to do this.
+Our primary remains P11. The peer's separate primary is strict GSU F2
+relative to F0. Repeats feed neither score.

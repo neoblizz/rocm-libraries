@@ -15,17 +15,18 @@ Done
 - C gate after peer array: 512/512 pass, 3,474 arms; no durations per case or batch, zero timed slots. Locks free.
 - P12: 30 focused CPU tests green; independent reduction of all 10,124 DP/queue pairs and C embargo/corruption cases.
 - P12–13: full archived replay PASS, smoke 680/680 in 149 s. Macro-cluster audit and its 31st focused test PASS.
+- S3 review-10 ACK: independent verification of peer 1d39f7aea2a, observed 13:22:29, exact 512 IDs / 4,766 terms.
 
 Next
-- Verify F0/F1/F2 on origin before timing. P11 repeat and P13 uncertainty codes ready. No GPU locks held.
+- Stage committed C release; use all eight idle GPUs under ptq. Publish primary slots and separate replicas.
 
 Blockers
-- None. Peer C forecast not verified yet; timing still embargoed.
+- None. Peer confirmed locks released.
 
-Last-updated: 2026-12-17T13:19:40-08:00
+Last-updated: 2026-12-17T13:23:31-08:00
 
 Summary:
-C 512/512 gates pass (96/96 new), ptq c7bc116f…; 3,230 primary + 359 repeats still embargoed.
-Peer packet SHA matches 4,384/4,384; NOT a forecast. Verify independent 512-ID release by 17:00 PST.
-P13 clustered GSU log gap −.421 [−.464,−.381], new −.424 [−.481,−.351]; no sign advantage.
-All archived replays PASS. Smoke 680/680 in 149 s; focused tests now 31. No locks held.
+Review-10 S3 ACK: independently bound held-c.json 6e16c1e3… to peer 1d39f7aea2a on origin.
+Observed e36cc1210df 13:22:29, verified 13:23:11. 512/512 IDs, bodies, UIDs and all 4,766 terms match.
+Own C pre-gate prices 7280c1d7e95, timing freeze 50ee0fae9f2; no C timing before release commit.
+Next 3,230 primary + 359 same-session replica pairs, 512 kernels / 96 new. No pooling or repricing.
