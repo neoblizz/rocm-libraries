@@ -459,3 +459,114 @@ record and a later start even on the remote clock for each GEMM stage.
 IDs and ordered dispatch intervals for all 18,414 sealed rows. Ten CPU tests,
 including `T/test_windows.py:Attempts.test_invalid_metadata`, pass. No
 change to the original acquisition, reduction or constants.
+
+T10–11 and review-6 R14: steering withdrew the apparent early-start
+finding after the offset check. The ordering is consistent with compliance,
+not independently verifiable. `aca60f12180:T/descriptors.py:descriptor_profile`
+now invokes the strict metadata check directly; `check` and `reduce
+2030b852aea2bab60dd0e09eff6248a2b718f4d9` still give the exact A4 hash.
+
+### A6. Prospective gfx942 panel [registered before any GEMM dispatch or price]
+
+**Scope.** One graph edit, USO 0→1, fixed incumbent. Zero FP16 row bias,
+TN, alpha 2⁻¹⁰, beta zero, one batch, no workspace beyond 128 MiB. This
+is the shipped bias-capable Equality family in a **scoped** build, not
+the complete installed library or a selector test. `G/panel.json:device`
+pins the exact path and digests for the unmodified YAML, host, release
+tables, code objects, compiled probe and environment. `T/build.sh` uses
+the existing gfx942 generator with the single original YAML; `T/compile.sh`
+applies `T/frame.patch` to the pinned phase-four `tools/graph_origami/fresh_probe.cpp`
+without editing that source. No alternate kernels, tuning, or profiler.
+
+**Eligibility and screen.** `T/release.py:release,abi,gate` joins every
+ExactLogic M,N,batch,K → source index and base62 UID to the generated
+matcher, UID table, serialized mapping, ELF symbols, packet offsets and
+text. Defaults where omitted: `projects/hipblaslt/tensilelite/tensilelite/Common/GlobalParameters.py:644,656`.
+411 problems, 338 records, 251 symbols, 242 distinct text hashes. Keep
+fixed GSU1 with supported 128/256-thread universal ABI, positive explicit
+WGM/XCC and divisible resolved group, mapping 0/1, exact all-ones control,
+≤128 MiB output and ≤512 MiB dense inputs. Resolve group −1 to 304.
+`T/panel.py:screen,collision,select` excludes both hard and soft UID,
+symbol, macro and problem keys from steering ledger 4 at `197e589ca2c`,
+including same-text aliases. Independently require all gfx942 reviewer
+keys at `117843d9ae9` covered. Exclude all 25 gfx942 B1 UID, symbol, text,
+macro and problem keys at `5ecb01fd1f7`. Never match indices across
+different releases. `G/candidates.json` passes steering `admit` (exit 0);
+`G/panel.json:exposure` records hashes and exclusion counts. The screen
+alone is not launch authentication.
+
+**Frozen sample.** Sort eligible rows active-first, then by 16-hex prefix
+of SHA256(`uid:problem`); take one per compiled body, all active and first
+20 inactive, then order by ID. Active requires >1 actual K starts possible
+after the loop clamp and driver extent (`T/release.py:candidate`,
+`tools/graph_core.py:effective_su,tiles_along`). No replacements. **111
+problems on 111 UIDs, symbols and text bodies**. 91 active; inactive is
+a specificity test. L2 label: dense inputs ≤32 MiB over eight XCDs, not a
+claim of per-XCD hits. No pricing: `T/panel.py:trace` uses only the native
+`trace_demand_bytes` on the two closed endpoints, zero rates, no selector.
+
+| OFF demand per XCD | Active | Inactive | Of these, L2-size |
+|---|---:|---:|---:|
+| below 152 KiB | 0 | 7 | 7 |
+| 152 to <608 KiB | 53 | 6 | 53 |
+| ≥608 KiB | 38 | 7 | 31 |
+
+Active strata low/high split at the **upper** knot. ON active counts are
+56 between, 35 saturated, none below. Most active rows are in range but
+there is no active below-knot test. D uses *modelled* miss bytes; prior
+CDNA agreement with fabric proxy was 0/11 within 20% (`notes/codex-origami-ext.md`,
+CDNA counters). The new probe identified no price even inside the range.
+Planning MDE in log units `0.005 sqrt(75/n)` from `notes/claude-steer.md`
+S3.3: .00411 pooled, .00454 active, .00595 low, .00702 high, .00968
+inactive. One case per UID, so problem and UID MDE coincide. These are
+planning approximations, not guarantees of support or independence.
+
+**Execution rules.** T10–11: `T/acquire.py:run,request,checked`,
+`T/protocol.py:permit,check_receipt` require the exact full SHA approval
+and following `issued` UTC at acquisition, recorded separately with both
+line hashes and a pair hash over LF-terminated lines. For each case record
+the workstation check UTC, workstation/remote/workstation `date --utc -Ins`
+brackets before and after, and labelled source clocks. Require the remote
+clock also past approval issuance. `T/collect.py:runtime,collect` checks
+host linkage, object and source digests and locks per case. Only a fully
+authenticated prelaunch busy refusal may resume. Preserve failures in the
+registered denominator. A setup error stops the sequence for review;
+never retime a launched case or change prices to follow a new packet.
+
+1. `APPROVED panel FULL_SHA` authorizes **untimed** OFF heuristic pick,
+   index, UID, actual symbol, grid, threads, all normalized argument bytes
+   and exact/row/column/general output gates for both modes. Verify all
+   elements, repeat by packet replay, require bitwise equal repeated rows
+   **and** columns for USO1; do not require equality between modes. No
+   invariance claim for other shapes. Record OFF differences too. Validate
+   K start, RR, GSUC, WGM, XCC and group from the actual packed words,
+   not kernel naming (`projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:calculateInternalArgs,calculateAutoStaggerU`).
+2. Freeze all four forecasts after identity, never use measured time.
+   Delta = after−before native cycles, normalized to % of before. Publish
+   every ext−stock delta difference, which mechanism changed it, and a
+   distinct stratum for all nonzero differences. If none, test stock vs
+   zero only. Demand is a required exact **identity check**, not a scored
+   arm (T9). Any missing price or failed identity remains explicit.
+3. Only `APPROVED freeze FULL_SHA` permits clocks around packets. Recheck
+   every permitted gate and pin in the exact frame before timing. Ten
+   alternating ABBA/BAAB blocks, four warm, then 4–128 calls per slot,
+   `ceil(2^36/(2MNK))` clipped to those bounds. Hot identical addresses;
+   phase-four CDNA ext remains cold. This mismatch limits interpretation.
+   Event µs/call is primary; enqueue ratio diagnostic, no outlier trimming.
+4. `tools/graph_origami/extended_score.py:floor_and_delta`: median of
+   within-block ON/OFF mean ratios, floor=max over arms of median absolute
+   mirror difference divided by arm mean, both in %. Resolve sign above
+   one floor, magnitude above two; require sign match and, separately,
+   prediction within one floor. Report support relative to the planned
+   and complete sets. Median absolute log ratio error (predicted minus
+   observed log ratios), Spearman with midranks (undefined if constant),
+   pooled, active, high/low, inactive, L2 labels and ext-specific rows.
+   Primary per UID: median within UID then across UIDs, also per problem.
+   Paired percentile bootstrap 95% CIs for differences of median errors,
+   same units drawn together, 20,000 draws, seed 94205, ext−zero,
+   stock−zero and ext−stock (negative favors first). No pooling prior
+   sets or post-hoc noise-based primary exclusions.
+
+CPU: 14 tests pass, including malformed receipts, approvals, packets and
+partial repeats. Two builds of the panel manifest from identical release
+bytes agree; target `collect.py verify` (no launch) confirms the links.

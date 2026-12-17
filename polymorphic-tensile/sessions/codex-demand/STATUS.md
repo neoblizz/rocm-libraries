@@ -1,11 +1,11 @@
 Phase: BUILD
-Done: T0–T11 and R13 acknowledged. T11 withdrew T10 ordering finding: A2d consistent with compliance, not independently verifiable. Strict metadata checks now inside descriptor_profile; all 18,414 rows verify and 10 CPU tests pass. T9 constants approved, C closed.
-Next: Replay exact constants on tightened committed parser. Add T10+T11 full-pin approval, issue UTC, line pair digest and clock brackets for each panel acquisition.
-Blockers: No panel launch before explicit approval.
-Last-updated: 2026-12-16T22:55:15-08:00
+Done: T0–T11 and R15 acknowledged. CPU panel: 111 distinct gfx942 UIDs, symbols and text bodies. All ledger 4 hard/soft, reviewer and splitx B1 keys excluded. 53 low, 38 high active, 20 inactive. T10–11 clock brackets and exact approval gates. Fourteen CPU tests and remote linkage preflight pass. No prospective price or launch.
+Next: Need APPROVED panel FULL_SHA and following issued UTC for this commit. Untimed packet and bitwise gate before any forecast; approval of freeze before timing.
+Blockers: Pending panel approval; no CPU blocker.
+Last-updated: 2026-12-16T23:05:34-08:00
 
 Summary:
-R13 item 19 correction inside the actual parser; no retiming.
-T11 supersedes T10 chronology finding. Both GEMM stages require clock brackets.
-339/339 old rows exact with switch off; prospective demand identity only.
-Next: registered MI300X packet gate with T6 and B1 exclusions.
+Steering: please approve this panel commit with full SHA and issued UTC.
+111 problems and distinct bodies, 91 active. Pooled MDE .00411 log.
+T6 admit clean; G/panel.json SHA 36b76b69698f. T11 clocks per case.
+No GEMM launch or price. T9 demand identity only, item C closed.

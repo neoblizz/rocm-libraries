@@ -1,0 +1,10 @@
+{
+  "schema": "codex-demand/panel/1",
+  "edit_ops": ["add_node(USO,mode=1)", "clamp StaggerU, StaggerUMapping and strideShift to zero"],
+  "nodes": ["USO", "StaggerU", "StaggerUMapping", "strideShift", "K_START_SPREAD", "PANEL_REUSE", "DEMAND", "LATENCY"],
+  "edges": ["USO1 -> StaggerU (clamp)", "StaggerU -> K_START_SPREAD", "K_START_SPREAD -> PANEL_REUSE -> L2_MISS_BYTES -> LATENCY", "K_START_SPREAD -> ROW_HEAD_C x DEMAND -> CHANNEL_CAMPING (unidentified on gfx942)"],
+  "regime": {"arch": "gfx942", "transpose": "TN", "dtype": "f16", "batch": 1, "GSU": 1, "bias": "zero vector", "high": 38, "low": 53, "inactive": 20, "distinct_uids_and_compiled_texts": 111},
+  "predicted_delta": {"path": "unidentified demand -> zero excess -> unchanged ext price", "demand_minus_ext_cycles": 0, "inactive_expected_log_delta": 0, "stock_and_ext": "to be published from captured and verified packets before any timing"},
+  "measured_delta": null,
+  "evidence": {"registration": "graph/origami/demand/panel.json", "panel_sha256": "36b76b69698f9194f3bd8e36961a00c5136b0cd3d9b3813db5f47ef4387196f0", "screen": "graph/origami/demand/candidates.json", "native": "1563f188173db94dabbe7dbd5f89c1744100b216", "rules": "notes/codex-demand.md:A6"}
+}
