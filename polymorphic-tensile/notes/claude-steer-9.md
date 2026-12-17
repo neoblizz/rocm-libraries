@@ -849,11 +849,16 @@ the median absolute log error of F0, and of zero for comparison.
     whole fix.
   * The next step is an event split of the real kernel at g = 1/2/4/8 on exposed bodies: main loop, partial write,
     sync or election, reads and adds of partials, and D store. Then refit nothing until that split is known.
-* **Instrument without editing the shipped code path.** The pool's rocprofv3 (ROCm 7.2.0) lists Advanced Thread
-  Trace options (`--att-*`, `--att-target-cu`, `--att-simd-select`). I found no trace-decoder library under the
-  ROCm lib directory, so decoding is unverified. Phase 10 first checks whether ATT decodes on gfx942. The fallback
-  is a measurement-only copy of the incumbent with timer reads at the same stage boundaries, checked bitwise
-  against the original, never shipped.
+* **Instrument without editing the shipped code path.**
+  * The pool's rocprofv3 (ROCm 7.2.0) lists PC-sampling options (`--pc-sampling-beta-enabled`, methods stochastic
+    and host_trap, units instructions/cycles/time) and Advanced Thread Trace options (`--att-*`).
+  * I found no trace-decoder library at the top level of the ROCm lib directory, so ATT decoding is unverified.
+  * If PC samples map onto the incumbent's code-object regions, they give the stage split without touching the
+    kernel. Thread trace gives it per instruction.
+  * The fallback is a measurement-only copy of the incumbent with timer reads at the same stage boundaries,
+    checked bitwise against the original and never shipped.
+  * At 14:31 I asked perfwave9 for an optional yes/no feasibility check of both tools on two exposed P20 bodies
+    (S6.1, bounded to 16:00).
 * **Two error sources to test separately on exposed data:**
   * the main kernel's split model, for the natural-one overpricing that grows with g;
   * the reduction, for the natural-split optimism.
