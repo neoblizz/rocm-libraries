@@ -22,6 +22,17 @@
     "isolated_change_us": "-8192 / B for effective rate B in bytes/us; zero difference for even division by two",
     "kernel_latency_change_pct": null
   },
-  "measured_delta": null,
+  "measured_delta": {
+    "kind": "CPU structural replay only",
+    "predeclared": "2560ae95c39",
+    "per_tile_minus_global_cuts": -1,
+    "per_tile_minus_global_bytes": -8192,
+    "even_division_change_bytes": 0,
+    "archived_probes": 30,
+    "validation_passes": 21,
+    "archived_count_disagreements": 0,
+    "kernel_latency_change_pct": null,
+    "evidence": ["tools/codex_review_schedule4.py:synthetic,accounting,audit", "notes/codex-review-4.md:R2"]
+  },
   "evidence": ["9b1cc2fa33a:projects/hipblaslt/tensilelite/src/StreamK.cpp:usePerTileSplit", "9b1cc2fa33a:projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:1093", "9b1cc2fa33a:projects/hipblaslt/tensilelite/tensilelite/Components/StreamK.py:skAssignItersPerTile"]
 }

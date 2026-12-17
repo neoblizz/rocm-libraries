@@ -111,3 +111,39 @@ priors, label the remaining support and report the missing-index and
 within-problem sensitivities. Do not silently report a KRing partial sum,
 substitution or missing price as a same-kernel prediction. This is a
 warning about reusing legacy arms, not a result against a future split.
+
+## R2 — the extra-iteration selector is not just the USO descriptor
+
+[V] Use `T = projects/hipblaslt/tensilelite/` at `9b1cc2fa33a`.
+`T/tensilelite/SolutionStructs/Solution.py:_supportStreamKPerTileExtraIters`
+derives a capability. `T/src/ContractionSolution.cpp:1093` passes
+`T/src/StreamK.cpp:usePerTileSplit` into `Static::calculateKernelArgs`.
+Despite the USO-only language in `T/tensilelite/Components/StreamK.py:skAssignIters`,
+the capable static tree path can set the packed bit **also when USO is off**:
+multiple tiles, integral workers per tile >1, uneven iteration division,
+factor at most iterations and the other generator/launch guards in
+`T/src/StreamK.cpp:443`. The device selects `skAssignItersPerTile` vs
+`skAssignItersGlobal`. Parallel reduction has different packing
+(`T/src/StreamK.cpp:computeParallelReductionSplit`).
+
+[R] Frozen in `2560ae95c39`. Run `tools/codex_review_schedule4.py --compare`
+from `polymorphic-tensile/`. `synthetic` reproduces the two-tile I=5, G=4
+counterexample: global first-extra gives three cuts and 24,576 partial bytes;
+per-tile gives two and 16,384. Maximum raw iterations do not change. With
+six iterations per tile both assignments agree. `76fd1895a6e:tools/codex_mech.py:static_work`
+reports the **global** result for the uneven example. Require the actual
+mode or reject ambiguous launches before claiming exact counts; do not
+change the frozen formulas on the current cohort. This is a scope issue,
+not a measured performance regression or an instruction to enable USO.
+
+[R] Independent tile traversal in `accounting` matches on all 30 old
+`data/graph_mag_sk_idset_gfx942.csv` probes: 2,994 cuts, 3,146 transfer pairs
+and 667,828,224 modeled bytes summed across one instance of each shape.
+Only 17 tree and four parallel validations passed; nine tree skips count
+as geometry only. `historical` screens the validated SK3 rows in
+`data/feature_enable_p{2,3}_measured_gfx942.csv` (26/34 and 13/13).
+No automatic uneven tree candidate in those or the 30 probes. This gate
+screen does not prove dispatch identity or admit timing; it tests an
+arithmetic condition, not a hardware trace. The reserved W/S shapes
+(`76fd1895a6e:tools/codex_mech.py:WHOLE,SKINNY`) use 272 iterations with
+one or two workers per tile, so do not distinguish the modes either.
