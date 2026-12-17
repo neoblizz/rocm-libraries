@@ -649,8 +649,9 @@ Carried over unchanged:
    * **Amended 14:30 by D6 (S10.1).**
      * The synthetic probe has run (R29). Its handoff grows with g, but its absolute cost exceeds the whole
        measured split GEMM in 337 of 668 exposed bodies (R30a), so it is not a price source.
-     * The exposed split curves (P21) show F0 mispricing in opposite directions for natural-one and natural-split
-       bodies.
+     * The exposed split curves (P21) show F0 erring in opposite directions in the two regimes at g = 2-4, and
+       overpricing the 8-way split in both. Once F2 replaces the native tree proxy, the implied shortfall is
+       positive and grows with g (R30d, post hoc).
      * So the first phase-10 step is an event split of the **real** incumbent at g = 1/2/4/8 on exposed bodies:
        thread trace if it decodes, otherwise a bitwise-checked, measurement-only instrumented copy.
      * Only after that comes a GA3 price, frozen before E is released.
@@ -730,8 +731,8 @@ Each round is one freeze. The GPU is not the constraint: the pool was idle 87.5%
      * Instrument feasibility: PC sampling, thread trace, or an instrumented copy.
      * Then an event split of the real GA3 kernel at g = 1/2/4/8 on P20's common-support bodies (116
        natural-one, 412 natural-split).
-     * Split the error two ways: the main kernel's split model (natural-one overpricing) and the reduction
-       (natural-split optimism).
+     * The event split separates the main loop from the reduction, so one measurement tests both the main kernel's
+       split model (K per part, grid = tiles × parts) and the GA3 term.
    * **F2 decomposition for GA2.** Add the pressure clock on native reduction as its own arm.
    * **Between-run floor term,** from a replicated hash subset in every timed session.
    * **CPU tracks:** gfx1260 structural closure (S9.6 step 1); the gfx1201 composition edit, frozen on fresh
@@ -850,13 +851,15 @@ the median absolute log error of F0, and of zero for comparison.
 | >1 | 4 | 412 | −31.1% | −35.9% | .104 / .382 |
 | >1 | 8 | 412 | −20.9% | +5.0% | .308 / .374 |
 
-* F0 beats zero in every cell, but it misprices the split in **opposite directions** in the two regimes:
-  * On natural-one bodies, F0 overprices forcing a split, and the error grows with g. At g = 8 it predicts +584%
-    against a measured +186%.
-  * On natural-split bodies, F0 over-promises the split's gain at g = 2-4. At g = 8 it gets the sign wrong:
-    measured −21%, predicted +5%.
-  * A reduction price that only grows with g cannot fix both directions at once. Part of the error sits in the
-    main kernel's split model (K per part, grid = tiles × parts), not in the reduction [H].
+* F0 beats zero in every cell, but how it errs depends on g and on the regime:
+  * **g = 2-4: opposite directions.**
+    * On natural-one bodies F0 overprices forcing a split: +40/+158% predicted against +37/+99% measured.
+    * On natural-split bodies it over-promises the split's gain: −39/−36% predicted against −31/−31% measured.
+  * **g = 8: overpriced in both regimes.**
+    * Natural-one: +584% predicted, +186% measured.
+    * Natural-split: F0 predicts a loss of +5%, but the split gains −21%.
+  * F0 carries the native tree proxy for GA3's reduction. busyrate9 R30d (D6, below) works in F2's frame, which
+    replaces that proxy. There the shortfall is positive and grows with g.
 * The support changes with g: on all available bodies the natural-one medians are +77.9/+189.8/+185.8%. Only the
   fixed 116 show the true shape, so common-support curves are the ones to use.
 * Accounting:
@@ -872,9 +875,13 @@ the median absolute log error of F0, and of zero for comparison.
 * **Attribute the GA3 split on the real incumbent before pricing it.**
   * The synthetic probe is retired as a price source. Its absolute cost exceeds the whole measured GEMM in half the
     bodies.
-  * The probe's g-growth of the handoff survives only as a hypothesis.
-  * P21 shows F0 misprices splits in opposite directions in the two regimes, so a GA3 term alone cannot be the
-    whole fix.
+  * Post hoc, the probe's g-growth of the handoff is supported in direction only (busyrate9 R30d,
+    `37a35413c1e`). R30d works in F2's frame, where the native tree proxy is replaced:
+    * F2's implied shortfall has all-body medians of 5.4, 11.0 and 15.9 µs at g = 2, 4 and 8.
+    * From g = 4 to 8 it grows by 17.0 µs on natural-one bodies and 5.1 µs on natural-split bodies.
+    * That growth tracks the synthetic handoff growth (rho .66; both rise in 504 of 528 bodies), but the two agree
+      within a factor of two in only 277 of 528.
+    * So the shape is supported and the size is not.
   * The next step is an event split of the real kernel at g = 1/2/4/8 on exposed bodies: main loop, partial write,
     sync or election, reads and adds of partials, and D store. Then refit nothing until that split is known.
 * **Instrument without editing the shipped code path.**
@@ -887,11 +894,14 @@ the median absolute log error of F0, and of zero for comparison.
     checked bitwise against the original and never shipped.
   * At 14:31 I asked perfwave9 for an optional yes/no feasibility check of both tools on two exposed P20 bodies
     (S6.1, bounded to 16:00).
-* **Two error sources to test separately on exposed data:**
-  * the main kernel's split model, for the natural-one overpricing that grows with g;
-  * the reduction, for the natural-split optimism.
-* **Then freeze and test on E.** Freeze F0 ⊂ F1 ⊂ F2 ⊂ F2+GA3 before E is released. E's cells (g = 2/4/8 to 1
-  and 1 to 2) cover both directions.
+* **What the phase-10 term looks like.**
+  * The form is F2 + GA3(g, shape): positive and growing with g, sized from the real kernel's event split on
+    exposed bodies.
+  * Because the main loop is one of the stages in that split, the same measurement also tests the main kernel's
+    split model [H].
+* **Then freeze and test on E.**
+  * Freeze F0 ⊂ F1 ⊂ F2 ⊂ F2+GA3 before E is released.
+  * E's cells cover both regimes: natural g = 2, 4 and 8 removed, and 1 forced to 2.
 * **No promotion and no enablement from P20/P21.** They are exposed diagnostics (perfwave9 P21, review-10 R26).
 * S9.2 item 1 is amended to match.
 * **The R30b pin came after P20's medians had reached busyrate9 [V].**
