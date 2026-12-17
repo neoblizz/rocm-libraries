@@ -1,0 +1,34 @@
+{
+  "session": "codex-gfx1201-axis",
+  "edit_ops": ["add_node(USO,mode=1)"],
+  "nodes": ["USO", "StaggerU", "StaggerUMapping", "strideShift", "DepthU", "GlobalSplitU", "SU_eff", "tiles0", "tiles1", "K_START_SPREAD", "ROW_UNIFORM", "COL_UNIFORM"],
+  "edges": ["clamp:USO1->StaggerU", "clamp:USO1->StaggerUMapping", "clamp:USO1->strideShift", "der:StaggerU->SU_eff", "der:strideShift->SU_eff", "der:DepthU->SU_eff", "der:GlobalSplitU->SU_eff", "der:SU_eff->K_START_SPREAD", "der:StaggerUMapping->K_START_SPREAD", "der:tiles0->K_START_SPREAD", "der:tiles1->K_START_SPREAD", "breaks:row", "breaks:col"],
+  "regime": {
+    "arch": "gfx1201",
+    "source": "GridBased ExactLogic, typed top-1 OFF incumbent only",
+    "work_assignment": "StaticGrid",
+    "batch": 1,
+    "GSU": 1,
+    "LSU": 1,
+    "inputs": ["f16", "bf16"],
+    "dest": "f32 all layouts; same as inputs TN and TT",
+    "epilogue": "zero f32 bias, alpha=2^-10, beta=0"
+  },
+  "predicted_delta": {
+    "path": "USO1 clamps SU, mapping and stride shift; SU_eff and driver tile count determine K_START_SPREAD. One start protects both axes. Otherwise mapping 0 protects columns and mapping 1 protects rows. USO1 removes both breaks.",
+    "off_protected": {"rows_only": 323, "cols_only": 439, "both": 538},
+    "uso1_protected": {"both": 1300},
+    "added_protected_axes": 762,
+    "falsifier": "Any mismatch on a predicted preserved axis. An at-risk axis may still round identically.",
+    "stock_origami_time_pct": 0,
+    "time_scope": "Input-equivalence baseline only: stagger is absent from stock config_t. No mechanism price or timing claim."
+  },
+  "measured_delta": null,
+  "evidence": {
+    "freeze": "orchestration/libsample/gfx1201/freeze.json",
+    "freeze_sha256": "f778f753bd042b6fe81b9bce795d52ded1adba86d0682a62d8d19239ea596035",
+    "predictions": "orchestration/libsample/gfx1201/predictions.jsonl",
+    "rule": "tools/gfx1201_axis/frame.py:forecast",
+    "stock_projection": "shared/origami/include/origami/types.hpp:config_t,staggerU_t"
+  }
+}
