@@ -89,3 +89,49 @@ interface is one closed endpoint at a time (flat graph cell, fixed native
 problem/config/hardware arguments, stock cycles and optional intermediates),
 never a choice among kernels. Any extension must be explicitly selected and
 versioned separately. No product patch is implied by a CPU back-test.
+
+## 2. Panel and provenance [V]
+
+`tools/graph_origami/panel.py:build,logic_solution,audit_identity,test_groups`
+produces `graph/origami/panel.json` with **no outcomes or incumbent times**.
+The original ledger mixes outcomes with structure. The reader projects
+`E_FIELDS` only, joining on MID to the structure-only split and checking
+eligibility. The SHA-256s cover whole files, including ignored columns.
+`tools/graph_origami/evidence.py:verified` checks Git blob identity at
+`e10dc962140`, including 29 exact logic files. The local release check is
+optional for replay, mandatory for regenerating the panel. The input
+registration is not evidence that unknown historical devices ran these
+exact code objects.
+
+* E, before stock rejection: **210/305** attempts. 121 local pinned and
+  37 local heuristic references with matching indices, 27 gfx942 and 25
+  gfx950. 87 missing references, six synthetic 1×1×1 wvSplitK records on
+  10793 (`tools/graph_core_ingest.py:src_uso_perf`) and two substitutions
+  remain in the denominator but never enter Origami. Even where the reference
+  matches, the graph's g=1 for all local rows is not an observed launch:
+  49/158 have auto-GSU in the reference. Keep that limitation on their prices.
+* `tools/codex_review_r2pins.py:metadata` resolves the local compressed
+  release tables and reverse index/UID. No release symbol or UID aliases
+  between the mapped test references and 46 ID pins. STRUCT's 11 test pins
+  also match the symbol digests and UIDs in its original registration.
+  The 48 E UIDs counted in the panel include the refused custom kernel.
+* For CDNA the key is the **file, source index, exact shape and solution
+  UID**, not a build-local integer. `data/feature_enable_p2_frozen_gfx*.csv`
+  binds the shipped recipes and planned grid. `data/codex_ws_plan.json:arms.A`
+  verifies all three `ws-cell*` aliases against those same incumbents. No
+  second identity for the nine queue contrasts. Use the *executed* static
+  path for both phase-two arms (`tools/graph_core_ingest.py:src_streamk`),
+  not stealing because the arm name says so. `src_ws` instead records the
+  queue grid and parts for each Q/A, S/A and S/Q.
+* Historical ID exclusions use every attempt in `graph/eval/graph-mag2-sets.json:identification_union`;
+  no calibration inputs here. A UID is not proof of global symbol uniqueness
+  across builds. Unindexed rows cannot establish physical disjointness.
+
+From `polymorphic-tensile/`, `tools/graph_origami/build.sh` builds the two
+stock trees via `git archive` (also works with sparse bindings), linking
+the official Python extension statically against the analytical library.
+Requires CMake 3.26+, a ROCm compiler/SDK, Python 3.11+ with headers and
+nanobind (`bindings/python/rocm-origami/CMakeLists.txt:find_package`).
+`tools/origami_eval.py panel --release <gfx1201-release-library-directory>`
+checks the panel against a matching release, with PyYAML, msgpack and the
+existing CPU audit tools. No benchmark, device detection or assembly change.
