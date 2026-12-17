@@ -545,3 +545,17 @@ its ancestor revision, observation time, file SHA-256 and exact ID set.
 `stage.py:export` and `worker.py:check_release` recheck before timing,
 including each locked worker. The gate command cannot time and records
 no per-kernel or batch durations (`worker.py:batch`, `trace.py:collect`).
+
+### P11.1. Blind gate [pass/fail + identity only]
+
+`7280c1d7e95` published the predictions before these checks. On all eight
+pool GPUs after the array release, **512/512 incumbents, including 96/96
+new typed macros, passed all 3,474 arm checks**. No abstentions. File
+`graph/perfwave9/c-gate.json` SHA-256 `11813c639593d960f3c1b9e7cdd2c86140ef600e108a94a8502ab1be59c01c29`:
+zero `PAIR` or `SLOT` lines in the transcripts, no batch or per-kernel
+durations. `tools/perfwave9/freeze.py:contract` admits 3,230 first-pass
+and 359 replica pairs unchanged in `graph/perfwave9/c-freeze.json`
+SHA-256 `c7bc116f659d80ed0b0ca266d18eaf597990d9ac8a12e225a7a59b404b2b6756`.
+This freeze alone does **not** permit timing. Once the independent prices
+are published, run `python3 -B -m perfwave9.cohort_c release REVISION FILE.json --write`
+with `PYTHONPATH=tools`, commit and push the receipt, then stage.

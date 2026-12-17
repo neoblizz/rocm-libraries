@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=tools python3 -B -m perfwave9.freeze dp|sk [--write]; then ptq freeze FILE"""
+"""Usage: PYTHONPATH=tools python3 -B -m perfwave9.freeze dp|sk|c [--write]; then ptq freeze FILE"""
 
 import argparse
 from collections import Counter
 
 from graph_origami.evidence import encode, parse, require, sha
 from perfwave9.panel import save
-from perfwave9.protocol import PANEL_DIGEST
+from perfwave9.protocol import C_DIGEST, PANEL_DIGEST, plan
 from perfwave9.stage import staged_hashes
 from perfwave9.trace import decode, trace_path
 from perfwave9.worker import BOUND, RECORDS, digest, filenames
@@ -17,12 +17,23 @@ def contract(lane, historical=False):
     jobs = parse(jobs_path.read_bytes())
     gate_path = trace_path(lane, 'gate')
     gate = parse(gate_path.read_bytes())
-    require(digest(RECORDS / 'tranches.json') == BOUND and jobs['plan_sha256'] == PANEL_DIGEST
+    panel_sha = C_DIGEST if lane == 'c' else PANEL_DIGEST
+    require(jobs['plan_sha256'] == panel_sha and gate['start']['lane'] == lane
             and jobs['price_sha256'] == digest(prices_path) == gate['start']['prices']
             and digest(jobs_path) == gate['jobs_sha256'] and gate['start']['mode'] == 'gate'
-            and gate['rows'].keys() == jobs['jobs'].keys(), 'unverified gate')
-    groups = parse((RECORDS / 'tranches.json').read_bytes())
-    eligible = {case for case, audit in gate['rows'].items() if not audit['failed'] and not audit['pairs']}
+            and gate['rows'].keys() == jobs['jobs'].keys() and not any(row['pairs'] for row in gate['rows'].values()),
+            'unverified gate')
+    if lane == 'c':
+        commitment_path = RECORDS / 'c-commitment.json'
+        commitment = parse(commitment_path.read_bytes())
+        groups = {'C': [row['id'] for row in plan('C')['rows']]}
+        require(digest(commitment_path) == gate['start']['commitment_sha256'] and not gate.get('windows')
+                and commitment['jobs_sha256'] == digest(jobs_path) and set(groups['C']) == jobs['jobs'].keys(),
+                'different C registration')
+    else:
+        require(digest(RECORDS / 'tranches.json') == BOUND, 'tranches changed')
+        groups = parse((RECORDS / 'tranches.json').read_bytes())
+    eligible = {case for case, audit in gate['rows'].items() if not audit['failed']}
     admit = {group: [case for case in ids if case in eligible] for group, ids in groups.items()}
     pairs = Counter()
     for group, cases in admit.items():
@@ -33,6 +44,14 @@ def contract(lane, historical=False):
                     and arms.keys() == gate['rows'][case]['gates'].keys(), 'wrong release')
             pairs[group] += len(comparisons)
     require(sum(map(len, admit.values())) == len(eligible), 'unregistered case')
+    if lane == 'c':
+        replicate = sorted(eligible.intersection(commitment['replicate']))
+        replica_pairs = sum(len(decode(jobs['jobs'][case]['command'])[2]) for case in replicate)
+        return dict(schema='perfwave9/freeze/1', lane=lane, plan_sha256=C_DIGEST,
+                    price_sha256=digest(prices_path), gate_sha256=digest(gate_path), staged=staged_hashes(lane, historical),
+                    commitment_sha256=digest(commitment_path), admit=admit, physical_pairs=pairs,
+                    exclusions=sorted(gate['rows'].keys() - eligible), replicate=replicate, replica_pairs=replica_pairs,
+                    **{field: commitment[field] for field in ('primary', 'timing', 'metrics', 'sensitivity', 'sampling')})
     return dict(schema='perfwave9/freeze/1', lane=lane, plan_sha256=PANEL_DIGEST, tranches_sha256=BOUND,
                 price_sha256=digest(prices_path), gate_sha256=digest(gate_path),
                 staged=staged_hashes(lane, historical),
@@ -49,7 +68,7 @@ def contract(lane, historical=False):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('lane', choices=('dp', 'sk'))
+    parser.add_argument('lane', choices=('dp', 'sk', 'c'))
     parser.add_argument('--write', action='store_true')
     args = parser.parse_args()
     content = contract(args.lane, historical=not args.write)
