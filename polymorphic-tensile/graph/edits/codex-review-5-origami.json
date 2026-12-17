@@ -37,6 +37,12 @@
       "occupancy_zero": "finite DBL_MAX; reject before pricing"
     },
     "accepted_invalid_records": 0,
+    "strided_calibration": {
+      "freeze": "f2e020027d9", "path": "pitch, start offset -> per-row phase -> concentration -> service",
+      "regime": "gfx1201 strided reader; 6 geometries x 2 paddings x private or shared",
+      "prior_backend_delta_pct": 0, "slots": 672, "calibration_on_evaluation_rows": 0,
+      "admission": "f2e020027d9:graph/edits/codex-origami-ext-strided.json:identification"
+    },
     "stride_control": {
       "regime": "R83 synthetic TN, no swizzle, 64 B sectors, reuse on; add 8 FP16 elements to LDA",
       "edit": "rewire LDA -> per-row sector offset -> requested L2 bytes, no change to graph structure",
@@ -69,7 +75,30 @@
     "stride_control": {
       "review_freeze": "2244e34b86d", "model": "a7d64584811", "requested_bytes": [330301440, 330301440],
       "delta_pct": 0, "lda_below_k_accepted": true, "off_minus_stock_cycles": 0,
+      "fix": "75661cfe6f7", "verified": "189b95f50bd", "corrected_bytes": [330301440, 454164480],
+      "corrected_delta_pct": 37.5, "corrected_lda_below_k_accepted": false,
       "evidence": "tools/codex_review_stride5.py:probe; notes/codex-review-5.md:R87"
+    },
+    "split_rank_control": {
+      "scope": "separate 4x2x2 cold CDNA fixture, not the R88 single-domain prefix",
+      "path": "RR0 -> RR1 -> split-Y traversal -> L2 miss fraction",
+      "initial": "a7d64584811", "verified": "189b95f50bd",
+      "initial_miss_fraction": [0.75, 0.75], "corrected_miss_fraction": [0.75, 1.0],
+      "evidence": "tools/codex_review_stride5.py:order; notes/codex-review-5.md:R88"
+    },
+    "structure_only_gate": {
+      "source": "d10234493ee", "valid_rows": 305, "without_outcomes": 0, "faults_accepted": 4,
+      "evidence": "tools/codex_review_closure5.py:challenge; notes/codex-review-5.md:R89"
+    },
+    "stock_evaluation": {
+      "scope": "retrospective finite E projections; 0 strict launches; log errors, not latency changes",
+      "score": "e9856fc6182", "rows": 204, "problems": 56, "uids": 43,
+      "stock_error": 0.03486255748057068, "p3_structure_error": 0.023383, "zero_error": 0.026849056408410846,
+      "gap_ci_registered": [-0.0000571044611578711, 0.04391145684639719],
+      "gap_ci_reviewer": [-0.0000571, 0.0430631], "rho": 0.18749478192756067,
+      "resolved_sign_hits_total": [14, 88], "resolved_magnitude_hits_total": [1, 70],
+      "support_amendment": "ac29649d39c", "unsupported_ties_grid_proxy": [129, 171, 5],
+      "beats_zero": false, "evidence": "tools/codex_review_backtest5.py; notes/codex-review-5.md:R90"
     },
     "calibration_check": {
       "source": "76e4cc12c0f:polymorphic-tensile/graph/origami/phase.txt:1-79",

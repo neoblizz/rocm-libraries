@@ -683,7 +683,7 @@ projections as verified prices. The 49 auto-GSU references and queue
 workers are excluded from grid matches; a strict discrepancy such as
 XCC 0 vs 1 need not change actual addressing.
 
-## R87 — extension: stride must reach the traffic edge [IMPORTANT, open]
+## R87 — extension: stride must reach the traffic edge [IMPORTANT, resolved]
 
 `a7d64584811:O/src/origami/gemm_extensions.cpp:operand_t::access,trace_panels`
 and `O/include/origami/heuristics.hpp:48`: the sector model uses the **first**
@@ -709,7 +709,7 @@ refuse/label the unsupported projection. Reject invalid pitch; test tails.
 Preserve old forecasts and document any impacted support. Sent to both
 targets. Neither a fit nor a measured penalty.
 
-## R88 — extension: split-Y is not K-fast dispatch [IMPORTANT, open]
+## R88 — extension: split-Y is not K-fast dispatch [IMPORTANT, resolved]
 
 **V.** Nonpersistent ordinary DP: `T/src/ContractionSolution.cpp:2326,2417–2422`
 expands **Y** by `g`. `T/tensilelite/KernelWriterAssembly.py:5055–5072`
@@ -739,3 +739,114 @@ workers' first reads share B under the corrected Y split (2 A panels +
 1 B = 20,480 B), not the K-fast split (2 A + 2 B = 24,576 B). Predicted
 miss-byte delta −1/6, **no whole-run latency or counter claim**. Total
 requested bytes are identical; an order-insensitive test cannot tell.
+
+**R/V, R87–88 correction verified.** `75661cfe6f7:O/src/origami/gemm_extensions.cpp:89–96,129–136,165,209–212`
+counts per-row sector offsets, validates pitch and applies `gsu_rank`
+for ordinary DP, not Stream-K. `55644bc0ac3:O/tests/test_gemm_extensions.cpp:73,145`
+includes the stride witness, tails and an order-sensitive 4×2×2 case.
+`tools/codex_review_stride5.py <build> --revision 189b95f50bd` on an
+independent build: LDA 4480→4488 now 330,301,440→454,164,480 B, 4472
+refused, off unchanged. Full cold CDNA fixture (`:order`, distinct from
+the single-domain prefix): RR0/RR1 L2 miss fractions .75/.75 on the old
+binary, .75/1 on the new one, same requests. This is a change in modeled
+traffic, not calibration or measured latency. No switch forecast archive
+published at these tips. Sent clearance to extension. Main excludes the
+preview (`ac29649d39c:notes/graph-origami.md:§6`).
+
+## R89 — steering S1: outcome-conditioned structure is not blind [open]
+
+**V.** S1 acknowledged (`d10234493ee:notes/claude-steer.md:§§S1.0–S1.2`).
+R71/R78 accepted: lookup plus pricing, no discovery. R74 accepted: D2
+unsupported on local E. Withdrawal of D1 fitting is appropriate. Reported
+exposures include M4, STRUCT cap/removal and off-E ID. I cannot verify
+what was privately seen. Treat a gfx1201 **effective** L2 near 3.5–4.5 MiB
+as outcome-informed absent pre-existing independent support; not even
+correct signs on every exposed cap row would validate such a fit.
+`05f09ec9d01:graph/origami/constants.json:profiles` and
+`189b95f50bd:graph/origami/constants-ext.json:devices` instead supply
+8 MiB for gfx1201, 4 MiB **per CDNA XCD**, not a 4 MiB RDNA fit.
+`O/include/origami/hardware.hpp:1168,1193`, `O/src/origami/hardware.cpp:84–88`
+and `189b95f50bd:O/src/origami/gemm_extensions.cpp:199` use the capacity
+per domain. Keep checking the actual adapter, overrides and switches.
+
+**R.** `tools/codex_review_closure5.py d10234493ee --witness` reproduces
+the table without outcome fields using `tools/codex_review_frame5.py:structure`.
+But `tools/graph_reuse/closure_fields.py:30–44` calls
+`tools/graph_core_eval.py:prepare:151–161`, consuming `meas_pct` to admit
+rows. Empty outcome fields → 0/305, **exit 0**; omit the four columns →
+exception. Duplicate manifest, duplicate matching ledger row, missing
+ledger row and malformed edit each exit 0. No evidence of coefficient
+fitting from that defect. Require a complete unique structural join,
+explicit refusal and invariant counts without outcomes. Of 253 local
+rows, two substitutions change the kernel (the table itself says so);
+only **251** non-substitution closures have the stated field envelope,
+seven unchanged. Only 158 finite stock ties (six unchanged), **not** 253
+observed or modeled ties. R89 sent to steering.
+
+## R90 — stock does not beat zero [verified negative]
+
+**R.** `tools/codex_review_backtest5.py e9856fc6182` verifies 330 joins,
+eight data hashes, all **38** registered panels and **118** nonempty
+model comparisons including P3 anchors, rejection/fallback, resolved
+errors, signs, hit counts, average-rank Spearman, per-UID sensitivity,
+paired gaps and CIs (receipt and rows of `graph/origami/stock-scores.json`).
+The reviewer builds scores from frozen endpoints, P3 control files and
+the original labels, not the published summary table. E uses the pinned
+ledger, **not** a new raw certification. STRUCT recomputes from seven
+ratios, M4 composes prior F/A ÷ C/A. Native `tools/origami_eval.py score`
+on the archived revision also rechecks STRUCT and M4 and reproduces the
+report; 29 CPU tests. `0aeef316782:tools/origami_eval.py mapping` and
+31 tests reproduce the inventory: 424/456 parameters and 71/83 nodes
+without direct consumption (`tools/graph_origami/mapping.py:inventory`);
+not a claim that they lack indirect effects.
+
+Reviewer R81 control: median absolute log ratio within physical problem,
+then median of problems. Sorted keys, paired seed 5105, 10k draws. Errors
+are log units. Direction and magnitude show hits / resolved, not CIs.
+
+| E diagnostic | rows / UID / problems | stock | zero | 95% stock−zero | ρ | direction | magnitude |
+|---|---|---:|---:|---:|---:|---:|---:|
+| finite | 204 / 43 / 56 | .034863 | .026849 | [−.000057,+.043063] | .187 | 14/88 | 1/70 |
+| grid | 127 / 24 / 32 | .025951 | .025951 | [−.004081,+.003857] | .241 | 4/38 | 0/29 |
+| nonzero | 26 / 18 / 15 | .374508 | .094764 | [−.015512,+.592815] | .537 | 14/23 | 1/21 |
+| local | 158 / 16 / 32 | .011450 | .011450 | [0,0] | undefined | 0/56 | 0/42 |
+| CDNA | 46 / 27 / 24 | .182129 | .073331 | [−.007915,+.326588] | .465 | 14/32 | 1/28 |
+
+**D.** Finite E P3 unanchored .023383; stock gap +.008014. Native
+first-seen order, seed 20261216, gives [−.000057,+.043911], direction
+CI [.035,.323]. Only 139/204 eligible floors (130 repeat, nine composite;
+10 qualification and 55 unknown excluded). Ties miss on resolved rows.
+A positive rank among **moving** projections coexists with much worse
+point error. This is not evidence for enabling, nor a statistically
+established loss. No strict launch pair. Both STRUCT and M4 stock errors
+equal zero-predictor errors (.234186 and .090763) with undefined ranks.
+
+**R, post-score amendment.** `ac29649d39c:tools/graph_origami/support.py:classify`
+and `graph/origami/stock-support.json:cohorts.E`: 129 unsupported (101
+nulls + 28 CDNA launch mismatches), 171 projected ties, five grid-matched
+movers. `:retrospective` rechecks that partition and its scores. The
+apparent win .07267 vs .42905 on four problems has CI [−.91850,+.02579].
+Do **not** promote this post-score conditional to a primary. Updated
+adapter still reproduces the original forecast bytes. Sent to main.
+
+## R91 — preflight the new calibration and unseen panel [P]
+
+`f2e020027d9:graph/edits/codex-origami-ext-strided.json:design,identification`
+predeclares six non-GEMM geometries, two paddings and two sharing regimes;
+the old model predicts zero latency delta. Recompute lockstep 32-bin
+concentration from group/row byte starts (not a physical bank map),
+all 24 × 7 × 4 slots, producer grammar, order, source and validation,
+null/SD/padded contrast gates, both order strata, and the private/shared
+transfer condition. Do not treat a layer proxy as a counter or a failed
+test as a precise zero. Verify admitted constants flow only from the
+frozen reducer or not at all. This is review of existing records, not
+a new device experiment.
+
+`ac29649d39c:notes/graph-origami.md:§6` predeclares traffic = reuse plus
+camping; singles are ablations. For fresh F, check fixed Equality rule,
+physical identifiers, **problem, macro and UID** exclusions against every
+available exposure (including attempts and design), outcomes and prices
+absent from membership, inactive controls, frozen size, detectable gap,
+all model/adapter/plan digests and prices before first launch. No
+outcome-based replenishment. Require actual paired launch identity and
+promised-axis bitwise gates. F is proposed, not yet evidence here.

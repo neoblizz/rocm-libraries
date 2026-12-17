@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_stride5.py EXT_BUILD [--revision REV] [--witness] — R87, no timing."""
+"""Usage: codex_review_stride5.py EXT_BUILD [--revision REV] [--witness] — R87–88, no timing."""
 
 import argparse
 from hashlib import sha256
@@ -54,6 +54,29 @@ def sectors(pitch):
     return sector * 144 * 140 * (a_sectors + 128)
 
 
+def order(api, witness):
+    problem, hardware, config = setup(api)
+    problem.size = api.dim3_t(256, 128, 256)
+    config.mt = api.dim3_t(64, 64, 32)
+    config.occupancy = 1
+    config.tensile().global_split_u = 2
+    mapping = api.workgroup_mapping_t()
+    mapping.wgm, mapping.wgmxcc = 1, 1
+    options = api.mechanisms_t()
+    options.reuse, options.mall_bytes, options.parts, options.mapping = True, 256 << 20, 2, mapping
+    readings = []
+    for rr in (False, True):
+        config.tensile().global_split_u_wgm_round_robin = rr
+        result = api.estimate_with_mechanisms(problem, hardware, config, options)
+        require(result.grid == 16 and result.l2_read_bytes == 8 * 8 * 128 * 32 * 2, 'split demand')
+        readings.append(result.l2_miss_bytes / result.l2_read_bytes)
+    print('4x2x2 L2 miss fractions RR0/RR1', readings)
+    if witness:
+        require(readings[0] == readings[1], 'initial RR projection changed')
+    else:
+        require(readings == [0.75, 1], 'split Y order')
+
+
 def probe(api, witness):
     args = setup(api)
     options = api.mechanisms_t()
@@ -91,7 +114,9 @@ def main():
     args = parser.parse_args()
     snapshot = published('codex-origami-ext', args.revision)
     require(not args.witness or snapshot.rev.startswith(INITIAL), 'witness only for original release')
-    probe(binding(args.build.resolve(strict=True), snapshot.rev), args.witness)
+    api = binding(args.build.resolve(strict=True), snapshot.rev)
+    probe(api, args.witness)
+    order(api, args.witness)
 
 
 if __name__ == '__main__':

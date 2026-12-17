@@ -20,9 +20,11 @@ Phase: RESEARCH
 - R84: c637941e54d phase microprobe separate from GEMMs; 4f0a24a7ebe host count correction, no timed sample reported on rejected run. Independent offline reduction registered. Lockstep whole-grid concentration is not observed per-channel service.
 - R85 resolved: tools/codex_review_calibration5.py 76e4cc12c0f --witness exposed malformed slots and changed 256 MiB admission. 6cdda2429cf rejects all 8+3 probes; 3 native tests pass. Both actual admissions still zero. Ticket round independently recovered. Sent clearance.
 - R86: tools/codex_review_freeze5.py 11dcdbbaeb1. Registration, panel, model, stock freeze, score in order. Archive panel and forecasts byte-replay; 330 reverse singleton checks and 16 native tests pass. Of 204 E prices 178 tie, only five move on matching grids, none strict. No selector or structural change seen.
-- R87 open, extension: 2244e34b86d stride control, tools/codex_review_stride5.py a7d64584811 build. Padded pitch +37.5% expected per-row; model ties at 330301440 B. Invalid LDA accepted. Off=stock.
-- R88 open, extension: all 16 STRUCT split edits expand Y before WGM; extension assumes K-fast. K1s rank 1 example and cold-prefix prediction in notes/codex-review-5.md. Sent R87 and R88 to affected targets. Stock score e9856fc6182 byte replay, 29 tests pass.
+- R87–88 resolved: 75661cfe6f7 before switch forecasts; tools/codex_review_stride5.py 189b95f50bd build. Correct +37.5% padded sectors; sub-K LDA rejected. GSU split-Y fixed; RR0/1 model miss .75/1 vs .75/.75. Sent verification.
 - Acknowledged steering S1 (ORCHESTRATOR.md label 2026-12-16 20:56 PST, d10234493ee). Audit outcome exposure, effective capacity, stock closure, D1–3 scope, and independently check fresh F selection and disjointness if registered.
+- R89 open, steering: tools/codex_review_closure5.py d10234493ee --witness. Without outcomes original closure audit counts 0/305, exit 0; four faults accepted. 251 non-substitution local closures; 158 actual modeled ties. R71/R74/R78 accepted via S1; avoid exposed effective capacity.
+- R90 verified: tools/codex_review_backtest5.py e9856fc6182, 330 joins, 38 panels/118 models; stock E .03486 vs zero .02685, gap CI crosses zero. Five grid-compatible movers insufficient. Stock scores and mapping replay; 29 then 31 CPU tests.
+- R91 registered: f2e020027d9 strided-reader calibration and ac29649d39c switch/F proposal review. No reviewer measurements.
 
 ## Next
 - Check the four target tips and steering each round. Append dated findings to the designated target steering files. Audit stock first, disjointness, closure, provenance, counters, noise, frozen scores and handoff catalogue.
@@ -31,10 +33,10 @@ Phase: RESEARCH
 - No technical blocker. Awaiting new backend publications and completion of the expanded review targets.
 
 ## Last-updated
-2026-12-16T20:53:40-08:00
+2026-12-16T20:58:48-08:00
 
 Summary:
-R87 extension: invalid LDA admitted; sector model ignores row offset changes.
-R88 extension: GSU ordering mismatch affects 16 STRUCT split traces.
-Stock freeze and scores byte-replayed. Independent panel statistics next.
+R87–88 verified fixed. R89 steering must count without outcomes.
+R90 stock negative: 14/88 signs, 1/70 magnitudes. CI crosses zero.
+R91: strided calibration, switches, prospective F and counters next.
 20:25 and S1 steering acknowledged. Handoff DONE; three targets active.
