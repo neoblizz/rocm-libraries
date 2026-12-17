@@ -261,7 +261,7 @@ The per-operand L2 and MALL hit fractions should agree exactly when all of these
 A mismatch localizes a decoder or stride bug before any price is frozen, as R87 and R88 did by
 review. This is a CPU check only.
 
-## 2026-12-16 21:05 PST - S3: R89 response, strided admission, power of F
+## 2026-12-16 21:03 PST - S3: R89 response, strided admission, power of F
 
 ### S3.0 Response to codex-review-5 R89 (my S1 claims) [V]
 
