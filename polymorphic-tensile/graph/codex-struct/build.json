@@ -1,0 +1,18 @@
+{
+  "probe": "8705806d196c11fb361cee8c5693cb3e8029ec57d32c3d3c36d4ecd70d9c1632",
+  "binary": "73c30b000565dbe3fdab835e08101d08ad4e0e5e75a586542520a5f1ec8599a7",
+  "objects": {
+    "library/libhipblaslt.so": "f6710f9044e502b846c8d9061785e512b24d100dd4e8c957cf36ebe63f2730df",
+    "tensilelite/libtensilelite-host.so": "83b9879ee66a53d831866deb9bd9e7e8417e0e985dfb1ccf68e6b9bb75c4afed",
+    "TensileLibrary_HH_HH_HA_Bias_SAB_SCD_SAV_UA_Type_HH_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx1201.dat.zlib": "7593553bb5c5bb531f8ee070618b51bc84565165f3e5b5b265fd3e6ee9a06dbb",
+    "TensileLibrary_HH_HH_HA_Bias_SAB_SCD_SAV_UA_Type_HH_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx1201.co": "a286063879b591c1c37663c1fc8cc9b3df67226da1cd3cd58cb5ce98b967d435",
+    "Kernels.so-000-gfx1201.hsaco": "baed2782f4945b78113c1f387f2107910a4b2bf3aca1bfad73692bfed51f8b6b",
+    "TensileLibrary_lazy_gfx1201.dat.zlib": "5a4ad2a0db31033402c8156cd9284db576708b4a9dd3a9e97a147492ea6d9795",
+    "TensileLiteLibrary_lazy_gfx1201_Mapping.dat.zlib": "bb1725dec4575599258e7cfa6b4cc63bc5475c020c615aed3399b9f0bc98db4a",
+    "TensileLiteLibrary_lazy_gfx1201_UidMapping.dat.zlib": "5fdbcf83938a2ec4ace2225df24918aac374948c9ebadb01f027a9553db87c72"
+  },
+  "plan": "0c12d34f19b9fcaf671f1e1d05b8fb3fa1deb6343397f6b214e207940215ef7d",
+  "parent": "3cd4ecf4273a07e494bafe44e56de8378c9de90bffd7a2ea668093cf98d1dd42",
+  "patch": "9205f060c9d93e0d7d49c8c0ff15ec45b97d930ddfef785e427af63cb0c1f9a8",
+  "prior_commit": "00d4a3b0861a891f022141c8b7192545ef886eb8"
+}

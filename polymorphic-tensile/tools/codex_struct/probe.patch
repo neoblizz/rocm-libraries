@@ -1,0 +1,128 @@
+--- incumbent.cpp
++++ probe.cpp
+@@ -1 +1 @@
+-// Usage: python3 tools/codex_graph2_probe.py local gate|measure (takes the GPU lock).
++// Usage: python3 tools/codex_struct/device.py gate|measure BATCH (takes the GPU lock).
+@@ -52,5 +52,13 @@
+-static constexpr int pin = 729;
+-static constexpr uint64_t expectedUid = 366143595342083825ULL;
+-static constexpr unsigned columns = 128;
+-static constexpr auto mainHash = "72f43b314e54497ca083294d65ae45aaac90b5ad7e3cf2309df2f4007d795e18";
+-static constexpr auto postName = "Cijk_SH_BiasS_HAS_ScaleAB_ScaleCD_ScaleAlphaVec_PostGSU8_VW4";
++struct Spec
++{
++    const char *batch, *key;
++    unsigned rows, columns, depth, parts, tiles, threads;
++    int pin;
++    uint64_t uid;
++    const char *mainHash, *postName;
++    uint32_t words[2];
++};
++static constexpr Spec plan[] = {
++    @PANEL@
++};
++static const Spec* current = nullptr;
+@@ -81 +89,2 @@
+-    unsigned groups() const { return (rows / 64) * 2 * split; }
++    unsigned groups() const { return current->tiles * split; }
++    uint32_t native() const { return current->parts == 1 ? 0x22200001 : split; }
+@@ -98,0 +108 @@
++    const auto& [batch, key, rows, columns, depth, parts, tiles, threads, pin, uid, mainHash, postName, words] = *current;
+@@ -109,2 +119,2 @@
+-                && localZ == 1 && localX == (post ? 256 : 128)
+-                && globalX == localX * (post ? expected.rows / 8 : expected.groups()),
++                && localZ == 1 && localX == (post ? 256 : threads)
++                && globalX == localX * (post ? (rows * columns + 1023) / 1024 : expected.groups()),
+@@ -114 +124,3 @@
+-    const auto* bytes = static_cast<const uint8_t*>(extra[1]);
++    std::array<uint8_t, 208> packet;
++    std::array<void*, 5> forwarded;
++    auto* bytes = static_cast<uint8_t*>(extra[1]);
+@@ -137 +149 @@
+-        if(word(4) != expected.word || word(8) != 0x08010008)
++        if(word(4) != expected.native() || word(8) != 0x08010008)
+@@ -138,0 +151,9 @@
++        require(word(4) == expected.native(), "wrong native packet");
++        if(parts == 1)
++        {
++            std::memcpy(packet.data(), bytes, size);
++            std::memcpy(packet.data() + 4, &expected.word, sizeof(expected.word));
++            std::copy_n(extra, 5, forwarded.data());
++            extra = forwarded.data();
++            extra[1] = bytes = packet.data();
++        }
+@@ -157 +178 @@
+-    unsigned rows, depth, split;
++    unsigned rows, columns, depth, split, reference = 0;
+@@ -161,2 +182,2 @@
+-    Problem(const char* name, unsigned height, unsigned inner, unsigned parts)
+-        : key(name), rows(height), depth(inner), split(parts), left(2 * rows * depth),
++    explicit Problem(const Spec& spec)
++        : key(spec.key), rows(spec.rows), columns(spec.columns), depth(spec.depth), split(spec.parts), left(2 * rows * depth),
+@@ -165,0 +187,2 @@
++        for(unsigned inner = 0; inner < depth; ++inner)
++            reference += (1 + (inner % 101 < 33)) * (1 + (inner % 103 < 29));
+@@ -183 +206,5 @@
+-                    std::fill_n(dest, depth, Half((1 + tile % (first ? 7 : 5)) / 32.0f));
++                    for(unsigned inner = 0; inner < depth; ++inner)
++                    {
++                        const unsigned factor = 1 + (first ? inner % 101 < 33 : inner % 103 < 29);
++                        dest[inner] = Half((1 + tile % (first ? 7 : 5)) * factor / 32.0f);
++                    }
+@@ -212,2 +239,2 @@
+-          scratch(edit && inputs.split > 1 ? 4 * inputs.rows * columns * inputs.split : 0),
+-          binding{inputs.rows, inputs.depth, edit ? inputs.split : 1, edit ? inputs.split : 0x01200001,
++          scratch(edit && inputs.split > 1 ? 4 * inputs.rows * inputs.columns * inputs.split : 0),
++          binding{inputs.rows, inputs.depth, edit ? inputs.split : 1, current->words[edit],
+@@ -215,0 +243,3 @@
++        const auto columns = inputs.columns;
++        const int pin = current->pin;
++        int mode = inputs.split > 1;
+@@ -217 +247 @@
+-        check(hipblasLtSetUniformSummationOrder(handle, int(edit)));
++        check(hipblasLtSetUniformSummationOrder(handle, mode));
+@@ -223 +252,0 @@
+-        int mode = int(edit);
+@@ -244 +273 @@
+-        require(index == pin && uid == expectedUid && hash == mainHash, "wrong solution");
++        require(index == pin && uid == current->uid && hash == current->mainHash, "wrong solution");
+@@ -248,3 +277,3 @@
+-        std::printf("BIND %s %d %u %u %u %d %lu %s %u %u %u %zu %s\n", problem.key, mode, inputs.rows,
+-                    columns, inputs.depth, index, uid, hash.c_str(), binding.split, binding.word,
+-                    binding.groups(), workspace, scratch.ptr ? postName : "direct");
++        std::printf("BIND %s %d %u %u %u %d %lu %s %u %u %u %u %u %zu %s\n", problem.key, int(edit), inputs.rows,
++                    columns, inputs.depth, index, uid, hash.c_str(), binding.split, binding.native(), binding.word,
++                    binding.groups(), current->threads, workspace, scratch.ptr ? current->postName : "direct");
+@@ -263,0 +293 @@
++        const auto columns = problem.columns;
+@@ -268,0 +299,2 @@
++            if(scratch.ptr)
++                check(hipMemsetAsync(scratch.ptr, trial ? 0xff : 0x55, 4 * data.size() * binding.split, binding.stream));
+@@ -282 +314 @@
+-                        const auto expected = Half((1 + row % 7) * (1 + column % 5) * problem.depth / 1024.0f);
++                        const auto expected = Half((1 + row % 7) * (1 + column % 5) * problem.reference / 1024.0f);
+@@ -293 +325 @@
+-            require(differences == 0 || (!edit && pattern == "rows"), "reference or bitwise failure");
++            require(differences == 0, "reference or bitwise failure");
+@@ -314 +346 @@
+-    for(auto pattern : {"exact", "rows", "cols"})
++    for(std::string pattern : {"exact", "rows", "cols"})
+@@ -315,0 +348,2 @@
++        if(pattern == "rows" && problem.split == 1)
++            continue;
+@@ -326 +360 @@
+-        for(unsigned block = 0; block < 9; ++block)
++        for(unsigned block = 0; block < 7; ++block)
+@@ -351 +385 @@
+-    require(argc == 2 && (std::string(argv[1]) == "gate" || std::string(argv[1]) == "measure"), "stage");
++    require(argc == 3 && (std::string(argv[1]) == "gate" || std::string(argv[1]) == "measure"), "stage");
+@@ -361,2 +395,7 @@
+-    experiment(Problem("collision", 4352, 16384, 1), measure);
+-    experiment(Problem("replay", 3968, 15872, 8), measure);
++    for(const auto& spec : plan)
++        if(std::string(argv[2]) == spec.batch)
++        {
++            current = &spec;
++            experiment(Problem(spec), measure);
++        }
++    require(current, "empty batch");

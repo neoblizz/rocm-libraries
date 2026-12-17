@@ -20,7 +20,14 @@ the four faults are local or a graph consistency defect.
 **F.** `tools/codex_struct/panel.py:CASES,release_pins,exclusion` →
 `graph/codex-struct/panel.json:pins,cases,exclusion`. Run
 `python3 tools/codex_struct/panel.py --release` to repeat the CPU check
-against the original objects; omit `--release` for the git-only tables.
+against the original objects. **R54**: bare `panel.py` only checks
+table consistency, **not** the identities it reads from the table;
+never use that alone for admission. `tools/codex_struct/topology.py:binding`
+requires byte equality of the panel **and** its reader to `29b3a5e09e4`
+on every forecast and trial path. This rejects an empty or changed UID
+even when a damaged table is internally consistent. Keep the original
+registration unchanged. Run `python3 tools/codex_struct/topology.py`
+for the git-only identity and control check.
 Hashes: `tools/codex_mech_local.py:OBJECTS`; reverse UID resolution:
 `tools/codex_review_r2pins.py:metadata`. The index, decimal UID (stored
 as text), symbol digest and (MT0, MT1, DU) are each unique among the 15
@@ -257,11 +264,52 @@ block ratio y, subscript 0 reference, 1 edit:
 | IU | −37.4983 | η | ((H+E)(1−y)+πP₁)/(yI₀−I₁) |
 
 Require admission §1, sign as predicted and effect larger than both
-median nulls, strictly positive denominator and physical, finite
-estimate (0<λ,η<1; π>0) including after dropping each one block. IU
+median nulls on the **full seven blocks**. Require a strictly positive
+denominator and physical, finite estimate (0<λ,η<1; π>0) on all seven
+and after dropping each one block. R55 clarification before device use:
+the deletion gate tests physicality, **not** direction or nulls. Report
+those deletion sensitivities separately without changing the rule. IU
 also checks each identified IF leave-one-out price at its own median.
 Otherwise **keep the named prior**, no clipping, refitting, alternate
 pin or controls promoted. A missing/invalid receipt stops analysis.
 R53 additions: compare all controls and priors on the very same tests,
 report equal-pin intervals and leave-a-pin-out point gaps, no refits.
 One-pin-out is descriptive; thresholds remain those of §1.
+
+## 4. Acquisition contract [F, P]
+
+No change to kernel assembly, library, tuning logic or host code. The
+CPU assembly A/B for codegen changes does not apply (`projects/hipblaslt/
+harness/ab.md`); the two arms use the same main symbol and code object,
+with different launch words. No harness database, pattern check skipped.
+The only build is `python3 tools/codex_struct/device.py build`: specialize
+`tools/codex_graph2_device/incumbent.cpp` with `tools/codex_struct/probe.patch`
+and `device.py:plan`, verify the original release and linked host, and
+seal the source, binary, metadata and object digests in
+`graph/codex-struct/build.json`. Both arms use this one pinned build.
+
+* Cap: verify the original 0x22200001; the launch hook copies the
+  packet, replacing just the argument word with 0x02200001 (reference)
+  or 0x02020001 (edit). **Forced device words, not a measurement of
+  host support, host computation or the handoff guard.** Split: no
+  patching, USO1 and explicit g on both, require word 1 and direct
+  output vs word g, FP32 scratch and matching PostGSU g VW4. Check
+  names, grid, pointers, dimensions and strides on every launch
+  (`probe.patch:hipExtModuleLaunchKernel,Arm`; packet layout
+  `T/src/ContractionSolution.cpp:2150-2162,4535-4598,4961-4973`).
+* `device.py gate BATCH` then `measure BATCH` for `id`, later `cap`,
+  `pairs`, `under`, `full`. All go through `orchestration/gpu-lock.sh`,
+  `rocm-smi --showuse`, no dxg users and the shared busy guard before
+  and after. `device.py:read` enforces the schedule and the same gate
+  records in the timing process. No correctness checks in the hot loop,
+  but launch binding remains active in both arms. Compare within batch
+  only. No repeated run to fix noisy samples.
+* Both arms: full output against an exact CPU reference varying in K,
+  factors 1 or 2 in periods 101 and 103 multiplying the row and column
+  weights. Products scaled by 1024 and every positive partial fit in
+  24 bits (`device.py:reference`, `probe.patch:Problem,Arm::gate`).
+  Dense TN f16, FP32 accumulation, alpha=1 beta=0. Independently compare
+  **bytes** within D on replicated columns (also rows for split) of
+  pseudo-random data; require finite, nontrivial outputs, two prefills
+  and stable digests. Neither timing nor a digest alone establishes
+  correctness. Not equality between launch words or a universal USO claim.

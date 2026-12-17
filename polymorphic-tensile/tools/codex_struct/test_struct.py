@@ -2,8 +2,10 @@
 """Usage: python3 tools/codex_struct/test_struct.py — offline regression tests."""
 
 from dataclasses import replace
+from unittest.mock import patch
 import unittest
 
+import device
 import identify
 import model
 import panel
@@ -11,6 +13,20 @@ import topology
 
 
 class Registration(unittest.TestCase):
+    def test_registration_seal(self):
+        original = panel.PANEL.read_bytes()
+        for field in ('uid', 'symbol_sha256', 'index', 'shift', 'occupancy'):
+            changed = panel.load(original)
+            changed['pins'][0][field] = ''
+            with patch.object(panel.Path, 'read_bytes', return_value=panel.encode(changed)):
+                with self.assertRaisesRegex(ValueError, 'changed registration'):
+                    topology.binding()
+
+    def test_probe(self):
+        build = panel.load(device.BUILD_RECORD.read_bytes())
+        self.assertEqual(build['probe'], panel.digest(device.specialize()))
+        self.assertEqual(build['plan'], panel.digest(device.plan()))
+        self.assertEqual(build['objects'], device.LIBRARIES | device.OBJECTS)
     def test_exposure(self):
         record = panel.document(topology.binding())
         self.assertEqual(panel.encode(record), panel.PANEL.read_bytes())
