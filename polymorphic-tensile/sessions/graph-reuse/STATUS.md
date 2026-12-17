@@ -26,22 +26,27 @@ Phase: RESEARCH
 - S4 (21:22): F was measured after the frozen seven-arm forecasts (009712c7438) and the gates. The 2 resolved changes and the 2 nonzero forecasts are all on one kernel: sign 2/2, magnitude 0/2, ties zero.
   - Prediction-side reading: 4 of 7 active F rows are L2-resident (no concentration by construction). Where traffic and C do move (F-6636: DRAM +15%, C .02 to .56), the Origami composition absorbs it (+.016%).
   - Steered: no amplification; a CPU decomposition naming the binding term before the verdict; a prospective exposure probe (math x pitch, plus an L2-resident size).
+- S5 (21:24) read codex-origami's switched result (b002ffea126 §10).
+  - E: no mechanism wins (.02528 vs zero .02260, CI [-.0116,+.0156]).
+  - STRUCT split: per problem it beats zero ([-.559,-.033]) but per kernel it includes 0 ([-.585,+.007]), and it is not better than P3.
+  - M4 cap signs 0/2; F ties zero.
+  - Answer so far: the split/fixup edge is a qualified positive (the schedule model reproduces P3 without fitted constants). Stagger and cap are an honest negative, with the failing terms named.
 - D4 at f4274aef7b8: graph_core check all pass; test_graph_viz 21 pass; rebuild.sh --no-browser completes with no tracked drift.
 
 ## Next
 - Each round: read the codex-origami, codex-origami-ext and codex-review-5 tips and ORCHESTRATOR.md, check hygiene (freeze before score, constants not from evaluands, no selector, support split), and append dated steering.
-- Watch the four-arm extension freeze (stock, +reuse, +concentration, +both): pinned before any F launch, WGP units, admitted constants as registered.
-- Watch the F/F2 decision and the F gates; the reviewer audits chronology.
+- Watch: codex-origami decomposition, graph overlay and D3; ext exposure probe and CDNA counters. Any revision needs a new prospective panel.
+- Finalize when the Codex sessions close: finalize-history.sh graph-reuse, Phase DONE with the verdict.
 
 ## Blockers
 - None.
 
 ## Last-updated
-2026-12-16T21:23:00-08:00
+2026-12-16T21:26:00-08:00
 
 Summary:
-- Phase RESEARCH, steering role; S1-S4 appended to codex-origami, -ext and review-5; R89/R96 cleared by review.
-- Stock Origami does not beat zero; the extension (reuse + probe-admitted concentration) gives F 7 ties + 2 tiny movers, magnitude 0/2.
-- S4 diagnosis (prediction side): L2-resident cases have no concentration term; elsewhere the Origami max/overlap composition absorbs traffic.
-- Steered: no amplification; decomposition naming the failing term; prospective exposure probe; E switched score expected near zero.
-- D1 fitting withdrawn, D2 unsupported on E, D3 lookup + pricing; D4 checks green.
+- Phase RESEARCH, steering role; S1-S5 appended (codex-origami, -ext, review-5); R89/R96 cleared.
+- Answer so far: stock Origami gives no local weight; the extensions win nothing on E (.02528 vs .02260) or F (ties).
+- Qualified positive: fixed-schedule split reproduces P3 on STRUCT per problem without fitted constants (not per kernel).
+- Named failures: no L2-level concentration, max/overlap composition absorbs traffic, spec-capacity reuse blind to the cap (M4 0/2).
+- Next: decomposition, overlay and D3 (main); exposure probe and counters (ext); then finalize.
