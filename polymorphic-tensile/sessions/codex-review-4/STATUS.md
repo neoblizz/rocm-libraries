@@ -29,17 +29,19 @@ Phase: WRITEUP
 
 - **R65 attribution** `tools/codex_review_struct_score4.py e0cc1a380f9 --cut --exact`: cut GRID_FILL→TIME = all 22 stale controls. Moves 10/10 under only (vs 0/1,220 E). Pooled P3 minus cut −.119965 CI [−.484116,−.022525], equal pins [−.609722,0]. Under equal pins [−.641903,−.044937]. Retrospective term evidence only, not WGP, K-order or hardware claim.
 
+- **R67 STRUCT** `tools/codex_review_struct_limits4.py 74c9233a4a4 --native` R63 closed, 26 tests. Same 12/22 outside model boundaries with max null pp or two-arm ratio stress. C1 still +.496 pp, not a CI. 28 unchanged lookup results, six E1/cap aliases; use separate measured records by key, not as native witness strings. Keep both §7 note amendments separate.
+
 ## Next
-- R66 predeclared: verify `74c9233a4a4` limits at both null conventions, patch scope, aliases, launch vs cohort and handoff receipts, no change to decisions. Check final publication, history and steering.
+- Check STRUCT viewer and final records, shared ancestry, history and steering.
 
 ## Blockers
 - None. STRUCT still active.
 
 ## Last-updated
-2026-12-16T18:35:24-08:00
+2026-12-16T18:38:32-08:00
 
 Summary:
-R66 checking STRUCT bounds and recovery amendments.
+R67 STRUCT R63 closed. 12/22 outside model, two stresses.
 R65 P3 win unresolved after fill cut; only 10 under move.
 Grid-8 rank −.943, P3 K order 0/3. No automatic action.
 R46 acknowledged. Guarded same-incumbent checks only.

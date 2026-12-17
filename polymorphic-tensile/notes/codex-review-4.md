@@ -2456,3 +2456,59 @@ references, costs, launch grids vs representative groups, status and
 evidence links; rerun native receipts in isolation. Predicted metadata
 effect 0 pp per case and zero new acceptances (R63). Validate the last
 published tips and history without rewriting or dispatching anything.
+
+## R67 — twelve observations outside the model, no price change from the patches
+
+[R] `b85d489d945` protocol. `tools/codex_review_struct_limits4.py
+74c9233a4a4 --native` (`bound,checks,receipt,menus`; Python `jsonpatch`
+for the in-memory test). Independently reconstruct the arms from the
+registered geometry (`tools/codex_review_struct_prices4.py:arms`), use
+the R59 slot ratios and compare all 22 records and all seven summaries
+to `74c9233a4a4:graph/edits/codex-struct-limits.json:edits,panels`.
+All match, including the maximum common excess. For cap a common floor
+and weakly lower nonnegative reuse charge make 0% the largest possible
+slowdown. For split set the pass price to zero and idle fraction to
+one to attain the smallest possible latency ratio. The gap to this
+boundary tests the **model**, not whether the actual machine violates
+a physical law (`74c9233a4a4:tools/codex_struct/diagnostics.py:envelope`).
+
+[R] Same 12/22 failures under the two R66 perturbations. Signed distance
+outside the nearest allowed boundary after moving *both* arms in the
+model's favor, pp (positive = still outside):
+
+| cases | two-arm stress distance, pp |
+|---|---|
+| C1, C2, C3 | +0.496, +8.933, +12.250 |
+| C4, C5, C6 | +25.617, +9.454, +17.060 |
+| K1l, K2l, K3l | +16.492, +5.582, +16.557 |
+| U2, F4, F5 | +2.235, +2.060, +22.833 |
+
+[D] A perturbation by two observed median mirror discrepancies is not
+an uncertainty bound. C1 is close. Reject the fixed mechanism on this
+panel, **not** every possible service model. No cases removed, no new
+test for acceptance or extrapolation to other UIDs.
+
+[R/V] `74c9233a4a4:graph/edits/codex-struct-recovery.json:pattern_updates,edits`
+closes R63: 44 grid counts and six separate cohorts agree, no price
+change. `34a55cd11db:tools/graph_core.py:pattern_lookup,e1_start_count`
+returns identical before/after lookup records for the **three amended
+patterns only** (28 entries on 22 cases). The JSON patches change sign
+and limits, **not** the native witness list or dispatch. Import the
+separate measured records by key if needed; never replace native pairs
+with strings. E1 and the tested two-start cap specify the same forced
+word on six cases, not twelve measurements. Split scratch is 4gMN bytes
+and logical partial traffic 8gMN, not measured DRAM. R63's four
+rejections stand. Native score, diagnostics and recovery receipts are
+byte-identical; 26 CPU tests pass.
+
+[V/D] Preserve the two different suggested note amendments in
+`74c9233a4a4:notes/codex-struct.md:7`. Append M4's paired F/C **host**
+panel to `6a55be3ebd7:handoff/col-band-cap.md:Evidence`, not as F/A
+or a larger guard. Add STRUCT's forced-word losses vs COL to
+`423a131c1c6:handoff/uso2-start-count.md:Evidence`, not as E1/OFF or
+grouped evidence. No separate split patch or new product edit.
+`tools/codex_review_pub4.py --active --history --strict --records
+--tips 387bb31a581 74c9233a4a4 b85d489d945` now follows the explicit
+MAG `source_commit` for the three pattern sources and M4, the pinned
+handoff refs, and the ID and test archives: 27 STRUCT path/digest
+bindings, zero inferred historical inputs and no new privacy flags.

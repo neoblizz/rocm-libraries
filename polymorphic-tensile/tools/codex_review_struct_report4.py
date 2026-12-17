@@ -172,18 +172,20 @@ def decisions(rows, primary):
           'rank', pooled['p3']['rank']['spearman'])
 
 
-def native(source):
+def native(source, extra=None):
+    receipts = {'score': (HELD, SCORES), **(extra or {}), 'test_struct': ()}
     paths = [RAW + batch + '-' + stage + '.txt' for batch in BATCHES for stage in ('gate', 'measure')]
-    modules = [*MODULES, 'codex_struct/score', 'codex_struct/stats', 'codex_struct/test_struct']
-    with snapshot(source, (*FILES, HELD, SCORES, *paths), modules) as (root, env):
+    paths.extend(path for files in receipts.values() for path in files)
+    modules = [*MODULES, 'codex_struct/stats', *('codex_struct/' + name for name in receipts)]
+    with snapshot(source, (*FILES, *paths), modules) as (root, env):
         env.pop('PYTHONPATH', None)
-        for name in ('score', 'test_struct'):
+        for name, files in receipts.items():
             proc = subprocess.run([sys.executable, '-B', 'tools/codex_struct/' + name + '.py'], cwd=root,
                                   capture_output=True, timeout=120, env=env)
             require(proc.returncode == 0, (name, 'control failure', proc.stderr.splitlines()[-1:]))
-            if name == 'score':
-                require(all(digest(source, path).encode() in proc.stdout for path in (HELD, SCORES)), 'not regenerated')
-                print('native score byte-identical')
+            if files:
+                require(all(digest(source, path).encode() in proc.stdout for path in files), 'not regenerated')
+                print('native', name, 'byte-identical')
             else:
                 total, = re.findall(rb'Ran (\d+) tests', proc.stderr)
                 print('native tests', int(total))
@@ -204,6 +206,7 @@ def audit(source):
         verify_panel(name, samples, primary['panels'][name], counts)
     print('reconciled', dict(counts))
     decisions(samples, primary)
+    return samples
 
 
 if __name__ == '__main__':

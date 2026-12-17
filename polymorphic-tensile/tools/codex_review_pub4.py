@@ -93,7 +93,7 @@ def data_pin(target, strict):
 def origin_of(pin):
     commit = Snapshot(pin).rev
     for branch in ('polymorphic-tensile', *(f'pt/{name}' for name in TARGETS), 'pt/handoff-col-band-cap',
-                   'pt/codex-struct'):
+                   'pt/handoff-uso2-start-count', 'pt/codex-struct'):
         if ancestor(commit, 'origin/' + branch):
             return branch
     raise ValueError(('not on an expected origin ref', pin))
@@ -121,6 +121,52 @@ def blob_digest(revision, path):
     return sha256(git('show', revision + ':' + PREFIX + path)).hexdigest()
 
 
+def structural_sources(document, bindings):
+    peer = {}
+    batch_files = {}
+    edits = 'graph/edits/codex-struct-'
+    schema = document['schema']
+    if schema == 'codex-struct/topology/1':
+        published('graph-mag-2', document['repaired'])
+        published('graph-mag-2', document['stale'])
+        bindings.add((document['stale'], 'graph/graph-v2.json', document['stale_sha256']))
+        bindings.add(('29b3a5e09e4', 'graph/codex-struct/panel.json', document['panel_sha256']))
+    elif schema == 'codex-struct/prior/1':
+        published('graph-mag-2', document['underlying_model'])
+        bindings.add(('00d4a3b0861', 'tools/codex_struct/model.py', document['source_sha256']))
+        bindings.add(('29b3a5e09e4', 'graph/codex-struct/panel.json', document['registration_sha256']))
+    elif schema in ('codex-struct/id/1', 'codex-struct/forecast/1'):
+        bindings.add((document['prior_commit'], edits + 'priors.json', document['prior_sha256']))
+        if schema == 'codex-struct/id/1':
+            batch_files['id'] = (document['id_commit'], document['evidence'])
+        else:
+            bindings.add(('219c57353ff', edits + 'identification.json', document['id_record_sha256']))
+    elif schema == 'codex-struct/heldout/1':
+        bindings.add((document['forecast'], edits + 'frozen.json', document['forecast_sha256']))
+        require(set(document['batches']) == {'cap', 'pairs', 'under', 'full'}, 'test batches')
+        for name, entry in document['batches'].items():
+            require(entry['commit'] == document['forecast'], 'wrong test run revision')
+            batch_files[name] = (document['measurement'], entry)
+    elif schema == 'codex-struct/limits/1':
+        bindings.add((document['scores'], edits + 'heldout.json', document['input_sha256']))
+    elif schema == 'codex-struct/pattern-amendments/1':
+        bindings.add((document['result'], edits + 'heldout.json', document['heldout_sha256']))
+        model = published('graph-mag-2', document['source_commit']).rev
+        require(model == published('graph-mag-2', '34a55cd11db').rev, 'unregistered model')
+        sources = {f'graph/patterns/{key}.json': entry for key, entry in document['pattern_updates'].items()}
+        sources['graph/edits/graph-mag2-m4-cap.json'] = document['historical_context_only']
+        for path, record in sources.items():
+            require(path == record['source'], 'wrong pattern or M4 receipt')
+            bindings.add((model, path, record['sha256']))
+            peer[path] = model
+        peer['handoff/col-band-cap.md'] = '6a55be3ebd7'
+        peer['handoff/uso2-start-count.md'] = '423a131c1c6'
+    for batch, (pin, receipt) in batch_files.items():
+        for stage, field in (('gate', 'gate_sha256'), ('measure', 'timed_sha256')):
+            bindings.add((pin, f'graph/codex-struct/raw/{batch}-{stage}.txt', receipt[field]))
+    return peer
+
+
 def records(snapshot, name):
     start = fork_point(snapshot, name)
     paths = git('diff', '--name-only', start, snapshot.rev, '--', PREFIX + 'graph/edits').decode().splitlines()
@@ -129,15 +175,8 @@ def records(snapshot, name):
     foreign = PEER_FILES if name == 'codex-mech' else {}
     for path in paths:
         document = json.loads(snapshot.text(path), object_pairs_hook=unique)
-        if name == 'codex-struct' and path == 'graph/edits/codex-struct-topology.json':
-            published('graph-mag-2', document['repaired'])
-            published('graph-mag-2', document['stale'])
-            bindings.add((document['stale'], 'graph/graph-v2.json', document['stale_sha256']))
-            bindings.add(('29b3a5e09e4', 'graph/codex-struct/panel.json', document['panel_sha256']))
-        if name == 'codex-struct' and path == 'graph/edits/codex-struct-priors.json':
-            published('graph-mag-2', document['underlying_model'])
-            bindings.add(('00d4a3b0861', 'tools/codex_struct/model.py', document['source_sha256']))
-            bindings.add(('29b3a5e09e4', 'graph/codex-struct/panel.json', document['registration_sha256']))
+        if name == 'codex-struct':
+            foreign = structural_sources(document, bindings)
         if name == 'codex-review-4':
             fields = ('id', 'edit_ops', 'nodes', 'edges', 'regime', 'predicted_delta', 'measured_delta', 'evidence')
             require(all(document.get(key) for key in fields), path)
