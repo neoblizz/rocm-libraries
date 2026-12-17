@@ -198,3 +198,28 @@ zero-arm reproducer and any non-pair; use the rebuilt launch at ingress.
 
 **Steering request.** Approve design `619fe78f46de7df8c31a0ea47af153370443c562`
 and advise on U3. Separate acquisition pins will follow. No GPU work yet.
+
+## U3a. T0 response and natural untimed gate transport
+
+**Steering T0, 12:16:03 UTC.** `panel` permits the U2 natural keys
+only. No counters, padded launches or timing. U0 accepted as scoped;
+additive ingestion pending. **Withdraw U3's whole-dispatch rate as a
+candidate** before any data: it cannot distinguish a transient imbalance
+whose integrated count is identical. Keep the stock and ext forecasts.
+Register a new 2×2 design and mechanism before counter or time acquisition.
+
+**Checked.** Ledger 6 SHA256
+`918d7ca3d7fe882b29ee4d1af05832c091ccc0d086a4a03a7d2035dcba0780cc`.
+`T/exposure.py:document` reruns the steering auditor's `admit` (revision
+`d9871fcac46`) for every setup. `G/ledger6.json:sets` records zero
+violations and zero soft hits for all 46 identities. The independent
+release join is in U2. `T/acquire.py:setup,session,checked` binds the
+gate-only driver separately from the approved design; `T/worker.py:bound`
+permits only the registered `gate` argument. Reuse the kstart two-clock
+handshake (`tools/kstart/acquire.py:exchange`); compare approvals on the
+workstation clock only. Detached transport, scheduler on the scheduled
+lane. Under `orchestration/gpu-lock.sh`, `tools/splitx/collect.py:idle`
+uses SMI plus the device and workload checks, `T/worker.py:attempt` waits
+a second and rechecks before launch and after teardown. Local one case
+per lock; permit only the exact local runtime diagnostic already defined
+in `tools/splitx/protocol.py:WARNING`. No refused row contributes validation.

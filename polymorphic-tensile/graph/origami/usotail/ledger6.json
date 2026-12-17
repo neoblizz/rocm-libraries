@@ -1,0 +1,32 @@
+{
+  "auditor": "647cb0ae78c94e65d00559fc848980c80cb5b3c0dd3ae9ba9cdcbf21a7f33d15",
+  "design": "619fe78f46de7df8c31a0ea47af153370443c562",
+  "ledger": "918d7ca3d7fe882b29ee4d1af05832c091ccc0d086a4a03a7d2035dcba0780cc",
+  "sets": {
+    "local": {
+      "candidates": "069de2901ea6a6005d759dd2a932e98953874f8b8f58100ffa6c361aab362e96",
+      "plan": "b135738a2b7dc239c82389115acca52b9b53f526a71929cfcd90b35ba496c602",
+      "report": [
+        "6 candidates: 0 VIOLATION, 0 UNDECLARED-SOFT, 0 warning, 0 info",
+        "scope: exclusion screen; identities are not authenticated against the release device table"
+      ]
+    },
+    "panel": {
+      "candidates": "efa47633896a57d01ce87fb011948b5e0552efb3f484e1bb645bec9a5bb85f22",
+      "plan": "23d7fcd7819329c35f4811725b1d2006dc9792d5e082c7e6c560faf434190b5b",
+      "report": [
+        "32 candidates: 0 VIOLATION, 0 UNDECLARED-SOFT, 0 warning, 0 info",
+        "scope: exclusion screen; identities are not authenticated against the release device table"
+      ]
+    },
+    "probe": {
+      "candidates": "dfb61b6a64ffbdc609013673c11bce0f25ddc2dcc8300ed4e7eaba832a607834",
+      "plan": "6c61d93cfbe0430cfb3f4306f27d95a1645259c3a55304a3c60b91accb91be6b",
+      "report": [
+        "8 candidates: 0 VIOLATION, 0 UNDECLARED-SOFT, 0 warning, 0 info",
+        "scope: exclusion screen; identities are not authenticated against the release device table"
+      ]
+    }
+  },
+  "steering": "d9871fcac46133b4763f80a50de3818fa7d156c0"
+}
