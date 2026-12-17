@@ -86,7 +86,14 @@ struct operand_t {
         tile * gap;
     if (phase) phase->add(base, count, stride, span);
     constexpr size_t sector = heuristic_defaults_t::DRAM_SECTOR_BYTES;
-    return count * safe_ceil_div(span + base % sector, sector) * sector;
+    if (stride % sector == 0) return count * safe_ceil_div(span + base % sector, sector) * sector;
+    const size_t cycle = sector / std::gcd(stride, sector);
+    size_t sectors     = 0;
+    for (size_t row = 0; row < std::min(count, cycle); ++row) {
+      const size_t offset = (base + row * stride) % sector;
+      sectors += safe_ceil_div(span + offset, sector) * safe_ceil_div(count - row, cycle);
+    }
+    return sectors * sector;
   }
 };
 
@@ -109,12 +116,23 @@ size_t stagger_start(const staggerU_t& stagger,
 size_t remap_rank(size_t rank, size_t total, const workgroup_mapping_t& mapping) {
   const size_t domains = mapping.wgmxcc;
   if (domains <= 1) return rank;
-  const size_t block  = mapping.wgmxccchunk ? mapping.wgmxccchunk * domains : total;
+  const size_t block  = mapping.wgmxccchunk && mapping.wgmxccchunk <= total / domains
+                            ? mapping.wgmxccchunk * domains
+                            : total;
   const size_t start  = rank / block * block;
   const size_t count  = std::min(total - start, block);
   const size_t domain = (rank - start) % domains;
   return start + domain * (count / domains) + std::min(domain, count % domains) +
          (rank - start) / domains;
+}
+
+size_t gsu_rank(size_t rank, const dim4_t& grid, bool round_robin) {
+  const size_t batch    = rank / grid.mnk();
+  const size_t row      = rank % grid.m;
+  const size_t expanded = rank % grid.mnk() / grid.m;
+  const size_t column   = round_robin ? expanded % grid.n : expanded / grid.k;
+  const size_t split    = round_robin ? expanded / grid.n : expanded % grid.k;
+  return batch * grid.mnk() + (column * grid.m + row) * grid.k + split;
 }
 
 struct traffic_t {
@@ -144,6 +162,9 @@ detail::memory_model_t trace_panels(const problem_t& problem,
   if (options.strip_a && !a_inner) throw std::invalid_argument("strip layout needs K-contiguous A");
   const size_t lda = options.lda ? options.lda : (a_inner ? problem.size.k : problem.size.m);
   const size_t ldb = options.ldb ? options.ldb : (b_inner ? problem.size.k : problem.size.n);
+  if (lda < (a_inner ? problem.size.k : problem.size.m) ||
+      ldb < (b_inner ? problem.size.k : problem.size.n))
+    throw std::invalid_argument("leading dimension smaller than the contiguous extent");
   const operand_t operands[] = {
       {problem.size.m,
        config.mt.m,
@@ -166,7 +187,8 @@ detail::memory_model_t trace_panels(const problem_t& problem,
   const size_t full  = problem.size.k / config.mt.k;
   const size_t live =
       std::min(result.grid, context.n_cu * static_cast<size_t>(std::max(config.occupancy, 1)));
-  const auto stagger = params.buffer_load ? options.stagger : staggerU_t{};
+  const auto stagger =
+      params.buffer_load && !(config.stream_k && parts > 1) ? options.stagger : staggerU_t{};
   const auto mapping = options.mapping.value_or(context.wgm);
   if (!mapping.wgm || mapping.wgm == std::numeric_limits<int32_t>::min())
     throw std::invalid_argument("resolved WGM is required");
@@ -184,9 +206,11 @@ detail::memory_model_t trace_panels(const problem_t& problem,
     for (size_t base = 0; base < grid.total(); base += live) {
       wave.clear();
       for (size_t rank = base; rank < std::min(base + live, grid.total()); ++rank) {
-        const size_t mapped = remap_rank(rank, grid.total(), mapping);
-        const auto tile     = wgm_to_grid(grid, slabs, mapped);
-        const size_t count  = full / parts + (tile.k < full % parts);
+        size_t mapped = remap_rank(rank, grid.total(), mapping);
+        if (!config.stream_k && parts > 1)
+          mapped = gsu_rank(mapped, grid, params.global_split_u_wgm_round_robin);
+        const auto tile    = wgm_to_grid(grid, slabs, mapped);
+        const size_t count = full / parts + (tile.k < full % parts);
         wave.push_back({tile,
                         hardware.dispatch_xcd(rank % result.grid),
                         stagger_start(stagger, tile, grid, count, params.prefetch_global_read),
@@ -267,7 +291,8 @@ size_t queue_rounds(size_t items,
                     size_t queues,
                     bool steal,
                     mechanism_estimate_t& result) {
-  if (!queues || grid < std::min(queues, items) || grid > items || (queues == 1 && steal))
+  if (!queues || grid < std::min(queues, items) || grid > items || (queues == 1 && steal) ||
+      (queues & (queues - 1)))
     throw std::invalid_argument("invalid dynamic queue shape");
   std::vector<size_t> remaining(queues), idle(queues);
   size_t peak = 0;
@@ -316,8 +341,12 @@ size_t schedule(const problem_t& problem,
   const auto reduction = options.reduction.value_or(context.reduction_strategy);
   const bool parallel  = reduction == reduction_t::parallel;
   double work          = 1;
+  if ((!options.dynamic && options.work_stealing) || (stream && !options.dynamic && parts != 1) ||
+      (!stream && (options.sk_tiles || options.dp_only)))
+    throw std::invalid_argument("inconsistent launch mode");
   if (options.dynamic) {
-    if (!stream || !options.grid || options.dp_only || (parts > 1 && parallel))
+    if (!stream || !options.grid || options.dp_only || parallel || grid > tiles * parts ||
+        options.sk_tiles.value_or(parts > 1 ? tiles : 0) != (parts > 1 ? tiles : 0))
       throw std::invalid_argument("expected a resolved arrival or whole-tile queue");
     const size_t items = parts * tiles;
     work               = safe_ceil_div(items, grid);
@@ -333,10 +362,11 @@ size_t schedule(const problem_t& problem,
       else
         result.rounds *= static_cast<double>(rounds) / work;
     }
-  } else if (stream && options.fixup) {
+  } else if (stream) {
     const auto split    = streamk::static_split(tiles, iters, grid, 1, options.dp_only, 1);
     const size_t region = options.sk_tiles.value_or(split.sk_tiles);
-    if (region > tiles || (options.dp_only && region) || (region && (tiles - region) % grid))
+    if (region > tiles || (options.dp_only && region) || (region && (tiles - region) % grid) ||
+        (region && grid > region * iters) || (parallel && (grid % tiles || grid <= tiles)))
       throw std::invalid_argument("inconsistent static Stream-K region");
     if (!region) {
       work  = safe_ceil_div(tiles, grid);
@@ -353,7 +383,7 @@ size_t schedule(const problem_t& problem,
         const size_t longest = safe_ceil_div(steps, grid);
         work                 = (tiles - region) / grid + static_cast<double>(longest) / iters;
         size_t previous = tiles, chain = 0;
-        for (size_t rank = 1; rank < grid; ++rank) {
+        for (size_t rank = 1; options.fixup && rank < grid; ++rank) {
           const size_t cut = rank * (steps / grid) + std::min(rank, steps % grid);
           if (cut % iters == 0) continue;
           chain             = cut / iters == previous ? chain + 1 : 1;
@@ -376,9 +406,11 @@ size_t schedule(const problem_t& problem,
   result.partial_reads = result.partial_writes;
   const size_t partial_elements =
       parallel ? problem.size.m * problem.size.n * problem.batch : tiles * config.mt.mn();
-  result.partial_bytes = static_cast<double>(result.partial_writes + result.partial_reads) *
-                         (static_cast<double>(partial_elements) / tiles) *
-                         heuristic_defaults_t::EPILOGUE_WORKSPACE_BYTES_PER_ELEM;
+  const size_t partial_width = config.workspace_size_per_elem_c
+                                   ? config.workspace_size_per_elem_c
+                                   : heuristic_defaults_t::EPILOGUE_WORKSPACE_BYTES_PER_ELEM;
+  result.partial_bytes       = static_cast<double>(result.partial_writes + result.partial_reads) *
+                         (static_cast<double>(partial_elements) / tiles) * partial_width;
   context.num_wgs            = grid;
   context.splitting_factor   = parts;
   context.k_per_split        = safe_ceil_div(problem.size.k, parts);
@@ -411,7 +443,7 @@ double missing_fixup(const problem_t& problem,
       (hardware.has_MALL() ? hardware.mem2_perf_ratio : hardware.mem3_perf_ratio);
   return result.partial_bytes / context.splitting_factor / bandwidth;
 }
-}
+}  // namespace
 
 mechanism_estimate_t estimate_with_mechanisms(const problem_t& problem,
                                               const hardware_t& hardware,
@@ -453,4 +485,4 @@ mechanism_estimate_t estimate_with_mechanisms(const problem_t& problem,
     throw std::invalid_argument("invalid extended GEMM latency");
   return result;
 }
-}
+}  // namespace origami::gemm
