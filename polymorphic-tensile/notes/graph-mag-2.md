@@ -161,8 +161,71 @@ Every arm's E prices are frozen (committed with sha256) before E is scored.
   - One rebuild command: `tools/graph_viz/rebuild.sh`.
   - codex-review-4 R31 reconstructs the param-graph bytes independently and finds the P3
     record byte-equivalent.
-- [F] Rebuild with GRID_FILL (codex-review-4 R30/R32): see 2.1 (D0 worker; pending at the time
-  of writing).
+- [F] Rebuild with GRID_FILL (codex-review-4 R30/R32): see 2.1.
+
+### 2.1 Overlay rebuild, additions ledger and structured flags (`5318d6bf017`, D0 worker)
+
+- [F] `graph/graph-v2.json` is rebuilt from today's `tools/graph_core.py`: 83 nodes (28
+  mechanism, 14 external) and 216 edges, now with GRID_FILL, `archCaps.FillSlots` and the fill
+  edges.
+  - The committed overlay had 81 nodes and 210 edges and lacked `perf:GRID_FILL->TIME` (R30).
+  - A viewer test now requires the committed overlay to equal what graph_core builds.
+- [F] Additions ledger, `graph/graph-additions.json` (R30). The retrodiction records are
+  evidence-pinned and never re-minted. Each one stores what `touched()` returned against the
+  overlay of its day.
+  - The ledger names that historical overlay: `graph/graph-v2.json` at `4b7f69db69d`, 80 nodes
+    and 208 edges, sha256 `fe082c97...`.
+  - It lists what each later commit added:
+    - `e5091c57a69`: MALL_RESIDENCY and 2 edges;
+    - `a203ffda77e`: GRID_FILL and 4 edges, including `perf:SummationSplit->GRID_FILL`;
+    - `368b0573440`: `archCaps.FillSlots` and 2 edges.
+  - The viewer checks each record against today's overlay minus the additions. It refuses:
+    - a malformed ledger;
+    - a duplicate commit or id;
+    - an id the overlay lacks;
+    - a ledger id that a record stores;
+    - an addition missing from the ledger.
+  - `tools/graph_viz/additions.py --check` (rebuild step 2) checks this against git:
+    - the historical blob;
+    - that the overlay minus the additions is exactly the historical topology;
+    - that each entry is exactly what its commit added, by building graph_core at the commit
+      and at its parent.
+  - Its `--self-test` refuses six damaged ledgers that the offline check accepts. Live what-if
+    cuts still render offline.
+- [F] `tools/graph_core.py` changes only the structured output and the path text:
+  - R32/R44: every priced stealing toggle carries a zero-dlog QUEUE term with its edge ids. The
+    STREAMK total is unchanged.
+  - R32: KRing is unpriced in both directions, alone or inside a combined edit. An unknown
+    (`unpriced` true) is now distinguishable from a numerical zero.
+  - R45: `mechanism_edge_ids` lists only edges present in the supplied graph. Cut ones move to
+    the new fields `cut_terms` and `cut_edge_ids`. The fields are additive, so the predict
+    schema stays `/1`.
+- [F] R42: `tools/graph_viz/generate.py` refuses a malformed `evidence.sha256` line, and a second
+  line for the same file even with the same digest.
+- [M] No price moved (checked again by me at `34a55cd11db`):
+  - graph_core, M1, M4, split and sets checks pass;
+  - the p3 E predictions, the M2 score and the E score regenerate byte for byte (the p3 freeze
+    JSON differs only in the graph_core digest it records);
+  - the worker found all 1,026 ledger results identical outside `structured`.
+- [M] Viewer and reviewer checks, all without `--diagnose`:
+  - `test_graph_viz.py`: 21 tests pass.
+  - `rebuild.sh` with the browser check: no tracked drift.
+  - `codex_review_d0build4.py --browser`: the overlay matches the rebuilt bytes, and the HTML
+    matches the direct build.
+  - `codex_review_d0build4.py --guards`: 0 of 7 damaged inputs render.
+  - `codex_review_structure4.py --cycles --cut`:
+    - 1,026 ledger rows match;
+    - none of the 54 toggles lacks queue edges;
+    - 27 queue cycles, maximum residual 7e-18;
+    - 27 cuts with 0 pp incremental and no cut id still named.
+- [F] The D0 "+4.421 vs -47.789%" structure discrepancy (R32) came from the stale overlay. The
+  witness is the M2 cell 2048x128x11008, `USO=1; g=2`, at the p3 constants:
+  - -47.789% through the overlay and the compiled graph alike;
+  - +4.421% only when `perf:GRID_FILL->TIME` is cut, which is what the stale overlay priced.
+- [D] This witness checks structure, not magnitude.
+  - Its -47.79% against the measured s2 of -46.68% is in sample: the p3 fill constants were
+    fitted on the 13 split ID problems, this one included.
+  - The magnitude open question on this pin is the K dependence (section 8).
 
 ## 3. M1: USO-clamp cost on skinny-N pins (MALL_RESIDENCY) and the p3 camping form
 
