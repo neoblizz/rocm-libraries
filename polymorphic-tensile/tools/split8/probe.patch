@@ -1,0 +1,188 @@
+--- a/probe.cpp
++++ b/probe.cpp
+@@ -1 +1,2 @@
+-// Usage: PYTHONPATH=tools python3 -B -m splitx.collect gate local (only through the locked driver).
++// Usage: ptq timed via split8.worker (gfx942, NT/TT, FP16/BF16).
++#include <strings.h>
+@@ -75 +76 @@
+-static uint16_t bf16(float value)
++static uint16_t encode16(float value, bool bf16)
+@@ -76,0 +78,7 @@
++    if(!bf16)
++    {
++        const auto half = static_cast<_Float16>(value);
++        uint16_t bits;
++        std::memcpy(&bits, &half, 2);
++        return bits;
++    }
+@@ -82 +90 @@
+-static uint16_t sample(unsigned value)
++static uint16_t sample(unsigned value, bool bf16)
+@@ -89 +97 @@
+-    return bf16((int(value >> 16) - 32768) * 0x1p-15f * float(1U << (value % 10)) * 0x1p-4f);
++    return encode16((int(value >> 16) - 32768) * 0x1p-15f * float(1U << (value % 10)) * 0x1p-4f, bf16);
+@@ -98 +106 @@
+-    bool measure;
++    bool measure, transA, bf16;
+@@ -100 +108 @@
+-    Buffer left, right, output, workspace;
++    Buffer left, right, output, workspace, bias;
+@@ -107,0 +116 @@
++          transA(std::string(args[19]) == "TT"), bf16(std::string(args[20]) == "bf16"),
+@@ -109 +118 @@
+-          output(2ULL * rows * cols), workspace(std::stoull(args[18]))
++          output(2ULL * rows * cols), workspace(std::stoull(args[18])), bias(packed == 172 ? rows * 2 : 0)
+@@ -113 +122,4 @@
+-                    && rows && cols && depth && tiles, "plan");
++                    && (transA || std::string(args[19]) == "NT") && (bf16 || std::string(args[20]) == "f16")
++                    && (packed == 136 || packed == 172) && rows && cols && depth && tiles, "plan");
++        if(bias.ptr)
++            check(hipMemset(bias.ptr, 0, bias.bytes));
+@@ -126 +138,3 @@
+-            for(unsigned tile = 0; tile < (first ? rows : cols); ++tile)
++            const bool contiguous = first && transA;
++            const unsigned extent = first ? rows : cols;
++            for(unsigned pos = 0; pos < data.size(); ++pos)
+@@ -128,4 +142,3 @@
+-                uint16_t* dest = data.data() + size_t(tile) * depth;
+-                if(repeated && tile)
+-                    std::memcpy(dest, data.data(), 2 * depth);
+-                else if(pattern == "exact")
++                const unsigned tile = contiguous ? pos / depth : pos % extent;
++                const unsigned inner = contiguous ? pos % depth : pos / extent;
++                if(pattern == "exact")
+@@ -133,6 +146,3 @@
+-                    for(unsigned inner = 0; inner < depth; ++inner)
+-                    {
+-                        const bool vary = (inner % 101) < 33;
+-                        const float sign = !first && inner < (depth - exactCount()) / 2 ? -1.f : 1.f;
+-                        dest[inner] = bf16(sign * (1 + tile % (first ? 7 : 5)) * (1 + (vary == first)) / 32.f);
+-                    }
++                    const bool vary = (inner % 101) < 33;
++                    const float sign = !first && inner < (depth - exactCount()) / 2 ? -1.f : 1.f;
++                    data[pos] = encode16(sign * (1 + tile % (first ? 7 : 5)) * (1 + (vary == first)) / 32.f, bf16);
+@@ -141,2 +151 @@
+-                    for(unsigned inner = 0; inner < depth; ++inner)
+-                        dest[inner] = sample((depth * tile + inner) ^ (first ? 13579U : 24680U));
++                    data[pos] = sample((repeated ? inner : depth * tile + inner) ^ (first ? 13579U : 24680U), bf16);
+@@ -171 +180 @@
+-        const bool local = problem.arch == "gfx1201";
++        const bool biased = problem.bias.ptr != nullptr;
+@@ -174 +183 @@
+-        require(bytes == (post ? (local ? 160 : 96) : problem.packed) && bytes % 4 == 0, "packet length");
++        require(bytes == (post ? (biased ? 128 : 96) : problem.packed) && bytes % 4 == 0, "packet length");
+@@ -184,0 +194,2 @@
++        if(biased)
++            address(post ? 24 : 112, problem.bias, 5);
+@@ -190,4 +201,2 @@
+-            const unsigned scalar = local ? 18 : 6;
+-            const unsigned shape = local ? 30 : 14;
+-            require(std::all_of(raw.begin() + 6, raw.begin() + scalar, [](unsigned word) { return !word; }),
+-                    "post epilogue");
++            const unsigned scalar = biased ? 10 : 6;
++            const unsigned shape = biased ? 22 : 14;
+@@ -204,7 +213 @@
+-            if(local)
+-            {
+-                const unsigned start = bytes == 208 ? 27 : 26;
+-                require(std::all_of(raw.begin() + start, raw.begin() + start + 12,
+-                                    [](unsigned word) { return !word; }), "main epilogue");
+-            }
+-            require(raw[0] == 1 && raw[1] == (edit ? problem.parts : 1) && raw[2] == problem.mapping
++            require(raw[0] == 1 && raw[1] == (0xc000U | (edit ? problem.parts : 1)) && raw[2] == problem.mapping
+@@ -212,2 +215,2 @@
+-                        && raw[6] == 1 && raw[7] == problem.depth && raw[12] == problem.depth
+-                        && raw[14] == problem.depth && raw[16] == 0x3f800000 && !raw[17]
++                        && raw[6] == 1 && raw[7] == problem.depth && raw[12] == (problem.transA ? problem.depth : problem.rows)
++                        && raw[14] == problem.cols && raw[16] == 0x3f800000 && !raw[17]
+@@ -221 +224 @@
+-        require(problem.captured[edit + post] == (problem.measure ? hash : "-"), "wrong gate packet");
++        require(problem.captured[edit + post] == hash, "CPU packet mismatch");
+@@ -272,5 +275,12 @@
+-        int mode = 1;
+-        check(hipblasLtSetUniformSummationOrder(handle, mode));
+-        check(hipblasLtMatrixLayoutCreate(&left, HIP_R_16BF, problem.depth, problem.rows, problem.depth));
+-        check(hipblasLtMatrixLayoutCreate(&right, HIP_R_16BF, problem.depth, problem.cols, problem.depth));
+-        check(hipblasLtMatrixLayoutCreate(&output, HIP_R_16BF, problem.rows, problem.cols, problem.rows));
++        const auto type = problem.bf16 ? HIP_R_16BF : HIP_R_16F;
++        const auto lda = problem.transA ? problem.depth : problem.rows;
++        check(hipblasLtMatrixLayoutCreate(&left, type, lda, problem.transA ? problem.rows : problem.depth, lda));
++        check(hipblasLtMatrixLayoutCreate(&right, type, problem.cols, problem.depth, problem.cols));
++        check(hipblasLtMatrixLayoutCreate(&output, type, problem.rows, problem.cols, problem.rows));
++        auto stride = [](hipblasLtMatrixLayout_t matrix, int64_t elements) {
++            check(hipblasLtMatrixLayoutSetAttribute(matrix, HIPBLASLT_MATRIX_LAYOUT_STRIDED_BATCH_OFFSET,
++                                                     &elements, sizeof(elements)));
++        };
++        stride(left, problem.rows * problem.depth);
++        stride(right, problem.cols * problem.depth);
++        stride(output, problem.rows * problem.cols);
+@@ -278,5 +288,11 @@
+-        hipblasOperation_t transpose = HIPBLAS_OP_T, normal = HIPBLAS_OP_N;
+-        check(hipblasLtMatmulDescSetAttribute(desc, HIPBLASLT_MATMUL_DESC_TRANSA, &transpose, sizeof(transpose)));
+-        check(hipblasLtMatmulDescSetAttribute(desc, HIPBLASLT_MATMUL_DESC_TRANSB, &normal, sizeof(normal)));
+-        check(hipblasLtMatmulDescSetAttribute(desc, HIPBLASLT_MATMUL_DESC_UNIFORM_SUMMATION_ORDER_EXT,
+-                                             &mode, sizeof(mode)));
++        hipblasOperation_t opA = problem.transA ? HIPBLAS_OP_T : HIPBLAS_OP_N, opB = HIPBLAS_OP_T;
++        check(hipblasLtMatmulDescSetAttribute(desc, HIPBLASLT_MATMUL_DESC_TRANSA, &opA, sizeof(opA)));
++        check(hipblasLtMatmulDescSetAttribute(desc, HIPBLASLT_MATMUL_DESC_TRANSB, &opB, sizeof(opB)));
++        if(problem.bias.ptr)
++        {
++            const auto epilogue = HIPBLASLT_EPILOGUE_BIAS;
++            check(hipblasLtMatmulDescSetAttribute(desc, HIPBLASLT_MATMUL_DESC_EPILOGUE, &epilogue, sizeof(epilogue)));
++            check(hipblasLtMatmulDescSetAttribute(desc, HIPBLASLT_MATMUL_DESC_BIAS_DATA_TYPE, &type, sizeof(type)));
++            check(hipblasLtMatmulDescSetAttribute(desc, HIPBLASLT_MATMUL_DESC_BIAS_POINTER,
++                                                 &problem.bias.ptr, sizeof(problem.bias.ptr)));
++        }
+@@ -289,5 +304,0 @@
+-        int returned = 0;
+-        check(hipblasLtMatmulAlgoGetHeuristic(handle, desc, left, right, output, output, pref, 1, &result, &returned));
+-        check(hipblasLtMatmulPreferenceDestroy(pref));
+-        require(returned == 1, "no top1");
+-        check(result.state);
+@@ -303 +314,12 @@
+-        identity("PICK");
++        for(int mode : {0, 1})
++        {
++            check(hipblasLtSetUniformSummationOrder(handle, mode));
++            check(hipblasLtMatmulDescSetAttribute(desc, HIPBLASLT_MATMUL_DESC_UNIFORM_SUMMATION_ORDER_EXT,
++                                                 &mode, sizeof(mode)));
++            int returned = 0;
++            check(hipblasLtMatmulAlgoGetHeuristic(handle, desc, left, right, output, output, pref, 1, &result, &returned));
++            require(returned == 1, "no top1");
++            check(result.state);
++            identity(mode ? "PICK" : "OFF");
++        }
++        check(hipblasLtMatmulPreferenceDestroy(pref));
+@@ -345 +367,2 @@
+-                    require((value & 0x7f80) != 0x7f80, "nonfinite");
++                    const auto exponent = problem.bf16 ? 0x7f80 : 0x7c00;
++                    require((value & exponent) != exponent, "nonfinite");
+@@ -348 +371 @@
+-                        ? bf16((1 + row % 7) * (1 + col % 5) * problem.exactCount() / 512.f)
++                        ? encode16((1 + row % 7) * (1 + col % 5) * problem.exactCount() / 512.f, problem.bf16)
+@@ -407 +430 @@
+-    require(argc == 19 && std::getenv("PT_SPLITX_LOCKED"), "locked driver required");
++    require(argc == 21 && std::getenv("PT_GPU") && std::getenv("PT_SPLIT8_BUS"), "locked driver required");
+@@ -415,2 +438,5 @@
+-    require(devices == 1 && arch == std::string(properties.gcnArchName).substr(0, std::strcspn(properties.gcnArchName, ":"))
+-                && properties.multiProcessorCount == (arch == "gfx942" ? 304 : 32), "device");
++    char bus[32];
++    check(hipDeviceGetPCIBusId(bus, sizeof(bus), 0));
++    require(devices == 1 && !strcasecmp(bus, std::getenv("PT_SPLIT8_BUS")) && arch == "gfx942"
++                && arch == std::string(properties.gcnArchName).substr(0, std::strcspn(properties.gcnArchName, ":"))
++                && properties.multiProcessorCount == 304, "device");
+@@ -420,0 +447,6 @@
++    for(const auto* pattern : {"exact", "rows", "cols"})
++    {
++        problem.fill(pattern);
++        base.gate(pattern);
++        change.gate(pattern);
++    }
+@@ -423,7 +454,0 @@
+-    else
+-        for(const auto* pattern : {"exact", "rows", "cols"})
+-        {
+-            problem.fill(pattern);
+-            base.gate(pattern);
+-            change.gate(pattern);
+-        }

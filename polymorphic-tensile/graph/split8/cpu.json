@@ -1,0 +1,28 @@
+{
+  "build": {
+    "hip": "36fb0b132fafa496996d2c5a433ed80f8fb3b10e8ea7966e67241d2ef89dc39d",
+    "pack": "7c8e93a42c3824851bcde7184a50ccc9f203ccc5bb6cf4dbb2deacdcefe8daeb",
+    "pack.cpp": "5c802973cb0d22a32fe11dc02a4492a33388033fe57b12da60fdbf53293182c0",
+    "probe": "51d236c293caaac7a4d9c7c453fc82c462ab7a55be82f09795d2b8163825a558",
+    "probe.cpp": "ba9fcb296deb79991f67be713d246386de22104440312c9ea76b75d530a638b0",
+    "tensilelite/libtensilelite-host.so": "8ce886660e7b4cb59f33392a1fde9107cbcb6fbd785c6ade2157d0afd0925d99"
+  },
+  "device_images": 38,
+  "helpers": {
+    "Equality": {
+      "Cijk_SH_PostGSU2_VW4": 1
+    },
+    "GridBF": {
+      "Cijk_SB_BiasB_HAS_ScaleAlphaVec_PostGSU2_VW4": 83,
+      "Cijk_SB_BiasB_HAS_ScaleAlphaVec_PostGSU4_VW4": 26
+    },
+    "GridBased": {
+      "Cijk_SH_BiasH_HAS_ScaleAlphaVec_PostGSU2_VW4": 45,
+      "Cijk_SH_BiasH_HAS_ScaleAlphaVec_PostGSU4_VW4": 22
+    }
+  },
+  "inputs_sha256": "e045b69c38520dc93503961a6c024abd6374e174ab8a2f3639a1a630e9802695",
+  "packed_sha256": "42a10db60d9487654c9d3adb627c498ea2425e0886d9fbcd41ec11d7313c00f6",
+  "packets": 531,
+  "plan_sha256": "0d57e01b7504d7d50aba864630cda2ecc51ee51d16c5348cb912b43aa8e467a0"
+}
