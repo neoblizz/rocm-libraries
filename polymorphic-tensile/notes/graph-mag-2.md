@@ -515,6 +515,15 @@ Bold values are beyond the floor. Positive means slower.
   - The patch series is pt/handoff-col-band-cap (`handoff/col-band-cap.md`).
   - Remaining caveat: these are stress pins on one kernel. The handoff's scope limits still
     apply (no q512, FP8 or 10132 extrapolation).
+- [F] For the handoff's upkeep: its note warns not to infer a paired F/C comparison from
+  separate panels. M4 measures F/C paired, in the same mirrored blocks as A and C (6.2;
+  `data/graph_mag2_m4_ab_gfx1201.csv`, `data/graph_mag2_m4_cells_gfx1201.csv`).
+  - The note and its series are on another session's branch, so this session does not edit
+    them. The M4 rows are available for the curator to add.
+  - M4 times every arm through the library's own host path. The capped host computes F's word
+    and the pre-cap host computes C's (6.1; `bench/gfx1201/uso_col_parity_ab.sh` changes only
+    the host library and the USO request). The note's timed packet went through a fixed-arg
+    hook instead.
 
 ## 7. E score (`graph/eval/graph-mag2-e-score.json`, `5fa30ac79d8`)
 
