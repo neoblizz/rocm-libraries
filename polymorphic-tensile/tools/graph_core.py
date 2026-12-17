@@ -288,11 +288,32 @@ def stride_shift(su_stride, depthu, bpe):
     return int(math.ceil(math.log2(su_stride / click_floor)))
 
 
-def effective_su(su, shift, K, depthu, gsu=1, pgr=None):
-    """Device-side clamp, KernelWriterAssembly.py:8508-8521 (tools/staggeru_effective.py)."""
+def resolved_gsu(cell):
+    """Resolve a static-grid launch without replacing the incumbent's requested GSU."""
+    requested = cell.get('GSU', 1)
+    if requested not in (-1, '-1'):
+        return int(requested) if str(requested).isdigit() and int(requested) > 0 else 1
+    from steer8.regime import auto_gsu
+
+    if (cell.get('grouped') or cell.get('packBatchDims') or cell.get('transposeC01')
+            or any(int(cell.get(field) or 0) <= 0 for field in ('MT0', 'MT1', 'DU'))):
+        raise ValueError('auto GSU requires unpacked single-GEMM geometry (MT0, MT1, DU)')
+    params = dict(gsu=-1, mt0=int(cell['MT0']), mt1=int(cell['MT1']), du=int(cell['DU']),
+                  ga=3 if cell.get('GA') in (3, '3') else cell.get('GA'),
+                  wg_threads=cell.get('wg_threads', 256), sync_per_wg=cell.get('sync_per_wg', 8))
+    return auto_gsu(params, int(cell['M']), int(cell['N']), int(cell['K']),
+                    int(cell.get('batch') or 1), arch_of(cell)['cu'])
+
+
+def effective_su(su, shift, K, depthu, gsu=1, pgr=None, *, cell=None):
+    """Largest device mask across splits, including the q+1 remainder (KWA:8508-8521)."""
+    if gsu in (-1, '-1'):
+        if cell is None:
+            raise ValueError('auto GSU requires a launch cell')
+        gsu = resolved_gsu(dict(cell, GSU=-1, K=K, DU=depthu))
     if not su or not depthu:
         return 0
-    loop_counter = (K // depthu) // max(1, gsu)
+    loop_counter = ceil_div(K // depthu, max(1, gsu))
     if isinstance(pgr, int) and pgr >= 3 and loop_counter <= pgr - 1:
         return 0
     cur = int(su)
@@ -341,7 +362,7 @@ def regime(cell):
     mt0, mt1, du = int(cell.get("MT0") or 0), int(cell.get("MT1") or 0), int(cell.get("DU") or 0)
     t0 = max(1, ceil_div(M, mt0)) if mt0 else 1
     t1 = max(1, ceil_div(N, mt1)) if mt1 else 1
-    g = max(1, int(cell.get("GSU") or 1)) if str(cell.get("GSU", 1)).lstrip("-").isdigit() else 1
+    g = resolved_gsu(cell)
     wg = t0 * t1 * batch * g
     iters = (ceil_div(K, du) if du else 0)
     cache = cell.get("cache")
@@ -1232,7 +1253,8 @@ SU_SIG = ("SU", "shift", "K", "DU", "GSU", "PGR")    # inputs of effective_su
 def _su_sig(c):
     """The fields the device-side StaggerU clamp reads; a host-observed SU_eff_override is
     valid only while they keep the values it was observed at."""
-    return tuple(c.get(f) for f in SU_SIG)
+    return tuple(resolved_gsu(c) if field == 'GSU' and c.get(field) in (-1, '-1')
+                 else c.get(field) for field in SU_SIG)
 
 
 def _pow2_or_zero(v):
@@ -1469,7 +1491,7 @@ def apply_edit(cell, ops, graph=None):
         for e in _edges_of_kind(graph, "gate"):
             r = e["refuse_if"]
             if "GSU_gt" in r:           # atomic, or unresolved (fail closed, 09:16)
-                g, acc = c.get("GSU", 1), accumulation(c)
+                g, acc = resolved_gsu(c), accumulation(c)
                 hit = acc == "unresolved" or (isinstance(g, int) and g > r["GSU_gt"] and
                                               c.get("GA") in r["GA_in"])
             elif "TPS" in r:
@@ -1521,10 +1543,12 @@ ATOMIC_GA = (0, 1, "0", "1", "atomic")
 def accumulation(cell):
     """How the summation split accumulates: 'single' (one split), 'deterministic' (resolved
     GA 2/3/4 or the Stream-K partials buffer), 'atomic' (GA 0/1 with a split > 1) or
-    'unresolved' (split not a positive integer, e.g. -1 = auto, or GA absent/unknown with a split
+    'unresolved' (invalid split or GA absent/unknown with a split
     > 1).  The host refuses uniform order unless GA resolves to 2/3/4, or 0/1 at an effective
     split <= 1 (ContractionSolution.cpp:7341); unresolved fails closed (codex-review-2 09:16)."""
     g = cell.get("GSU", 1)
+    if g in (-1, '-1'):
+        g = resolved_gsu(cell)
     if not isinstance(g, int) or isinstance(g, bool) or g < 1:
         return "unresolved"
     if g == 1:
@@ -1752,8 +1776,7 @@ def _mechanism_state(cell):
     DU = int(cell.get("DU") or 64)
     MT0 = int(cell.get("MT0") or 64)
     MT1 = int(cell.get("MT1") or 64)
-    g = cell.get("GSU", 1)
-    g = g if isinstance(g, int) and g > 0 else 1
+    g = resolved_gsu(cell)
     su = int(cell.get("SU", 0) or 0)
     shift = int(cell.get("shift", 0) or 0)
     pgr = cell.get("PGR")
@@ -3266,8 +3289,8 @@ def cmd_check(a):
         cr = correctness(ce)
         ref = apply_edit(dict(gw, **kw), parse_edit("add_node(USO,mode=1)"))[2]
         accs.append((cr["ACCUMULATION"], cr["ROW_UNIFORM"] or cr["COL_UNIFORM"], bool(ref)))
-    rep("atomic / missing GA / auto split / unknown GA: no axis credit and the USO gate refuses",
-        accs, [("atomic", False, True), ("unresolved", False, True), ("unresolved", False, True),
+    rep("atomic / missing GA / auto resolved to one / unknown GA / deterministic split",
+        accs, [("atomic", False, True), ("unresolved", False, True), ("single", True, False),
                ("unresolved", False, True), ("deterministic", True, False)])
     # codex-review-2 09:18-09:23: Stream-K transitions from a Stream-K base
     skc = parse_cell("arch=gfx942 dtype=f16 M=2 N=512 K=25600 MT0=16 MT1=16 DU=256")
