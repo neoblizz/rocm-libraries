@@ -1314,3 +1314,97 @@ split bill*, conditional on a perfect unsplit anchor, not measured
 reduction cost. In C compare that F1/F2 residual with the standalone
 F−W residual. Report A/B separately: they have no prospective F1 or F2.
 Do not learn any coefficient from these comparisons.
+
+## R29. GA3 does not cost one handoff plus bandwidth [synthetic measurement]
+
+**Calibration only.** No change to the failed C primary or to the GA2
+scope of D. The frozen F1 service term gets ordering within each fixed g
+much better than it gets cost. Both handoff and winner service in this
+probe exceed the proxy. The numbers are **not** portable GEMM prices.
+
+**Receipt.** Initial forecast `6c87faa0066`; instrument/contract
+`df57bc8fcea`, `graph/busyrate9/inlineaudit.json`. Pool ledger
+`orchestration/ledger/busyrate9-inlineaudit.jsonl:1-58`: 32 captures,
+eight exclusively locked MI300X, 750 W, SKU M3000100, ROCm 7.2.0,
+HIP runtime/driver 70226015. Boundary SCLK 131–132 then 131–163 MHz,
+MCLK 900 MHz, **not** active clocks. 8/8 idle at both boundaries;
+49/224 zero-use device samples across the 23.119 s pool envelope.
+Raw UTC start 22:17:53.931600 on December 17, after the last freeze
+even before correcting pool skew. A preliminary availability query
+refused unknown ownership before any admission. No cross-machine times.
+
+All 3,532 variants passed their pre/post gates. 21,192 accepted diagnostic
+launches; 17 rejected (10 coarse, 7 fine) on 17 variants, each replaced
+once; **zero** uninstrumented slot retries. Across the rejected launches
+1,333 WG records failed. All 17 first invalid records had a set high
+bit on a cycle difference: 1 write, 4 ticket, 12 tail. This is consistent
+with a backwards counter; the reason is unknown. See `CLOCK` in the
+ledger, `tools/busyrate9/inline_replay.py:rejection,diagnostics` and
+`graph/busyrate9/inline-events.jsonl:1-3532` (`retries` contains the
+first invalid record and failed count per rejected launch).
+
+**Events.** `graph/edits/codex-busyrate9-inline-measured.json:measured_delta`,
+`tools/busyrate9/inline_replay.py:mirrored,contrasts,summary,increments`.
+Medians over 883 bodies per row, µs; P/M = predicted/measured. Floor
+is the observed mirror-gap diagnostic, not a confidence interval.
+Last column drops each affected variant for sensitivity, not for scoring.
+
+| Path | W | E−W P/M | F−E P/M | F−W P/M | F−W rho | Floor | F−W without retries |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| fixed2 | 6.14 | 1.02 / 9.37 | .78 / 17.12 | 1.47 / 25.65 | .982 | .19 | 25.64 |
+| elect2 control | 5.99 | 1.02 / 5.52 | 1.24 / 16.60 | 2.29 / 22.33 | .985 | .21 | 22.25 |
+| elect4 | 7.51 | 1.02 / 14.90 | 2.10 / 21.64 | 3.13 / 36.31 | .965 | .28 | 35.42 |
+| elect8 | 10.66 | 1.02 / 35.02 | 3.87 / 28.61 | 4.89 / 64.83 | .943 | .36 | 64.34 |
+
+Measured F−W exceeds its forecast by more than the floor in 883, 877,
+882 and 883 cases respectively. At fixed g=2 the counterfactual election
+**increases** the proxy by .776 µs but **reduces** measured F−W by
+3.358 µs (850 decreases vs 6 increases beyond summed floors). The paired
+E−W difference is −3.473 µs despite the extra partial write. Going from
+elect4 to elect8, F−W grows 26.81 µs, of which the paired E−W difference
+is 19.76 µs (separate medians). A g-independent sync estimate misses
+most of this growth. This is not a proposal to change the incumbent.
+
+**Stages.** Same graph record `:median_wg_p50_p90,shadow_ties,inflation`.
+Medians of per-case WG p50s, in **cycles**. Ticket columns separate
+other WGs from the winner. Read/add/store/empty are **serialized** sums
+over turns. Inflation compares instrumented single-call events with
+the uninstrumented F per-call time (different amortization).
+
+| Path | Write | Other ticket | Winning ticket | Tail | Read | Add | Store | Empty | Coarse/fine inflation |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| fixed2 | 9052 | 12652 | 31156 | 27180 | 15628 | 1920 | 13216 | 2208 | 1.07× / 1.41× |
+| elect2 | 7060 | 14912 | 11264 | 24864 | 17492 | 1828 | 13324 | 2212 | 1.07× / 1.55× |
+| elect4 | 15332 | 20776 | 11908 | 26668 | 20060 | 2020 | 13284 | 2224 | 1.04× / 1.43× |
+| elect8 | 37240 | 23052 | 13632 | 30240 | 25400 | 2508 | 13132 | 2312 | 1.02× / 1.23× |
+
+Per path 459,480 winners per trace. Median p50 polls for fixed2: 5;
+nonwinner/winner XCD differs in 60.49%, 60.49%, 53.79%, 49.08% of
+comparisons. Median within-case winner cycle/wall ratios correspond to
+2.086–2.092 GHz. Shadow wall add sums vanish in 292/679/130/0 winners.
+Add p50 does not beat empty in **any** fixed2, elect2 or elect4 case;
+in elect8 median per-case excess is only 232 cycles. Do not infer a
+negative cost or add these intervals. The observed winner path includes
+reading and storing; this instrument does not separately resolve a
+small-g add latency.
+
+**Limit.** E−W is handoff **plus coherency and lost overlap**, not a
+standalone atomic latency. Example: `tools/busyrate9/inline.cpp:inline_tail`
+fixed2 emits `buffer_wbl2 sc1`, `global_atomic_sub`, `buffer_inv sc1`
+at `0x72e4/0x72f0/0x72fc` in R28's ISA. The probe has one ticket per
+tile. `projects/hipblaslt/tensilelite/tensilelite/Components/GSU.py:1172-1189,_generateAtomicDec,GSUSynccodegenOptPreamble`
+includes wave-indexed synchronization and an architecture-dependent
+decrement implementation. Never assign this synthetic fence bill to
+the shipped instruction sequence without further validation.
+
+**Reproduce.** Compile via `ptpool.sh nogpu bash build.sh inline`
+in a directory containing `tools/busyrate9/{build.sh,inline.cpp}`. The
+recorded launch used `PT_TRANCHE=busyrate9-inlineaudit PYTHONPATH=tools
+python3 -B -m busyrate9.acquire inlineaudit run BUILD_DIR` in the staged
+freeze, which obtains all locks through `ptq timed`. CPU-only verification
+from `polymorphic-tensile/`:
+
+```sh
+PYTHONPATH=tools python3 -B -m busyrate9.inline_replay
+PYTHONPATH=tools python3 -B -m pytest -q tools/busyrate9
+```
