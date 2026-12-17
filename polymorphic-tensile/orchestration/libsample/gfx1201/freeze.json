@@ -1,0 +1,37 @@
+{
+  "assembled_sha256": "1cc99e83503ed8222529d500ca23276ccbba2ea0816b3e6d4506ab30ee6726e2",
+  "axis_rule": "One effective start: both. Otherwise mapping 0: columns, mapping 1: rows. GSU=LSU=1.",
+  "device_files": 309,
+  "device_manifest_sha256": "c30e641b2e9153815f7b4da7d9eed5748afe89da429b2068afc131af72fed34e",
+  "endpoints": "Preserved-set inclusion, exact equality, USO1 both; distinct symbols and UIDs.",
+  "frozen_at": "2026-12-17T10:13:01-08:00",
+  "gates": "detaxis exact ones, duplicate rows and duplicate columns, full bit comparisons and replay. Float zero bias, alpha=2^-10, beta=0. Missing gates are not passes. No timings.",
+  "host": {
+    "library/libhipblaslt.so": "f6710f9044e502b846c8d9061785e512b24d100dd4e8c957cf36ebe63f2730df",
+    "tensilelite/libtensilelite-host.so": "83b9879ee66a53d831866deb9bd9e7e8417e0e985dfb1ccf68e6b9bb75c4afed"
+  },
+  "incumbent": "Typed GridBased ExactLogic match AND same top-1 OFF index, UID and symbol; no retries or swaps.",
+  "inventory_sha256": "40b9475b8dc004c678908a18aa056897c960503e512d92ade421e6c5c8096d4a",
+  "probe_sha256": "32df956f85bbbc3e52422d9de22b8c7da11c9c80bb10e3b5f700036016797ae0",
+  "release_source": "9adc6cf75025dfc31a29d9a20cd549ba87c15ea9",
+  "sample_sha256": "485e178393d10f3b68c83b602c843e677b7a724f24adc1729bfcd3d6a3147698",
+  "sources": {
+    "bench/gfx1201/gpu_busy_check.sh": "dac7103e2a0f56a254e45658aa4ff8fdc4d80bc68145d859da459c1bd9bf1ba7",
+    "orchestration/gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+    "tools/detaxis/assemble.sh": "e7f02a56df20b90a439651a1b6d9424b41c162d438c69958b55a45a7df33bc1b",
+    "tools/detaxis/axis.py": "06b8b3962933187c3c016a91d6b24ab33722272061768a6cccbc0a7480c6c606",
+    "tools/detaxis/frame.cpp": "7fdbc603a7ed5a8da1e336b11fb2451d034694c7f0513d4999e3a48be1b51ae3",
+    "tools/detaxis/packet.py": "cffd9565603c1504a90d307f4dbb344d3c40eb84cc09745ac6e31780f33ea613",
+    "tools/gfx1201_axis/build.sh": "d5a6f39725d6f576b99f31e36263aef52dc2a3734965a12f68dd0eb5b810f9ea",
+    "tools/gfx1201_axis/frame.py": "906de5966cbf5b771118d30b11c4db06a6d8ee7098fb717ff5ddb1bf8e340804",
+    "tools/gfx1201_axis/local.patch": "01d91b043559e039bef2b71a78066db47f5a44b96eafe70ff4ae8b606833d87f",
+    "tools/gfx1201_axis/worker.py": "28474b0f883e5379fb388930f5fa9a393a3af7492af40ece94c96356fd7d875f",
+    "tools/graph_core.py": "cda66cac0760030d3e6bb15204e21ccf4a27695624cd157c74ba58c4883184ff",
+    "tools/graph_origami/evidence.py": "3be52fbb5f31d8875542cf79ede68beade40c0ddba840e1b4b6cffbd292751a4",
+    "tools/graph_origami/fresh.py": "19e5bd02d07c8923663e6a757ae7cb0802a15ab6dcf0ae8a6bcf7a9cc86dbbe7",
+    "tools/graph_origami/fresh_probe.cpp": "3a6ca204076a8e2316705841f53f3a54fbffe57aff92a600be4c3c2e7c4f39bb",
+    "tools/graph_origami/panel.py": "a1f2e9bd61352ba3b36bf3799b4b526511bc4072bdd19033a0508be54f1f1a06"
+  },
+  "uso1_rule": "Same algo, only high 16 stagger bits cleared. Both axes.",
+  "worker_sha256": "28474b0f883e5379fb388930f5fa9a393a3af7492af40ece94c96356fd7d875f"
+}

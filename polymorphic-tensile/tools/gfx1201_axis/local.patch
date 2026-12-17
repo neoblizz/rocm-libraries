@@ -1,0 +1,135 @@
+--- base.cpp
++++ axis.cpp
+@@ -132 +132 @@
+-    require(size == 136 || size == 156 || size == 172 || size == 192, "packet length");
++    require(size >= 120 && size <= 256 && size % 4 == 0, "packet length");
+@@ -175 +175,2 @@
+-int main(int argc, char** argv)
++template<typename Bits>
++static void gate(char** argv)
+@@ -177,3 +178,2 @@
+-    require((argc == 17 || argc == 18) && std::getenv("PT_USOTAIL_LOCKED"), "use locked driver");
+-    const std::string stage = argv[1], layout = argv[5], dtype = argv[6], prior = argv[argc - 1];
+-    const bool axis = stage == "axis", measure = stage == "time", bf16 = dtype == "bf16";
++    const std::string layout = argv[5], dtype = argv[6];
++    const bool bf16 = dtype == "bf16", wide = sizeof(Bits) == 4;
+@@ -184,6 +184,5 @@
+-    const unsigned grid = std::stoul(argv[10]), threads = std::stoul(argv[11]), calls = std::stoul(argv[12]);
+-    const bool withBias = std::stoi(argv[13]) == 1;
+-    const unsigned arms = argc - 15;
+-    require((axis || ((measure || stage == "column") && arms == 3)) && (measure ? prior.size() == 64 : prior == "-")
+-                && (bf16 || dtype == "f16") && layout.size() == 2 && layout.find_first_not_of("NT") == std::string::npos
+-                && rows > 1 && cols > 1 && depth > 0 && calls >= 4 && calls <= 128, "registration");
++    const unsigned grid = std::stoul(argv[10]), threads = std::stoul(argv[11]);
++    const unsigned arms = 2;
++    require((bf16 || dtype == "f16") && (wide || argv[1] == dtype)
++                && layout.size() == 2 && layout.find_first_not_of("NT") == std::string::npos
++                && rows > 1 && cols > 1 && depth > 0, "registration");
+@@ -191 +189,0 @@
+-    char bus[64]{};
+@@ -193,4 +191 @@
+-    check(hipDeviceGetPCIBusId(bus, sizeof(bus), 0));
+-    auto expectedBus = std::getenv("PT_USOTAIL_BUS");
+-    require(visible == 1 && expectedBus && !strcasecmp(bus, expectedBus), "visible GPU mismatch");
+-    std::printf("SINGLE 1 BUS_MATCH 1\n");
++    require(visible == 1, "visible GPU mismatch");
+@@ -202,3 +197,3 @@
+-    require(std::string(properties.gcnArchName).substr(0, std::strcspn(properties.gcnArchName, ":")) == "gfx942"
+-                && properties.multiProcessorCount == 304, "device");
+-    std::printf("DEVICE gfx942 304 %d %d %d\n", runtime, driver, properties.clockRate);
++    require(std::string(properties.gcnArchName).substr(0, std::strcspn(properties.gcnArchName, ":")) == "gfx1201"
++                && properties.multiProcessorCount == 32 && properties.warpSize == 32, "device");
++    std::printf("DEVICE gfx1201 32 %d %d %d\n", runtime, driver, properties.clockRate);
+@@ -214 +209 @@
+-    check(hipblasLtMatrixLayoutCreate(&output, type, rows, cols, rows));
++    check(hipblasLtMatrixLayoutCreate(&output, wide ? HIP_R_32F : type, rows, cols, rows));
+@@ -222,3 +217,2 @@
+-    Buffer bias(withBias ? rows * 2 : 0);
+-    if(withBias)
+-        check(hipMemset(bias.ptr, 0, rows * 2));
++    Buffer bias(rows * sizeof(float));
++    check(hipMemset(bias.ptr, 0, rows * sizeof(float)));
+@@ -227 +221 @@
+-    std::vector<hipblasLtMatmulDesc_t> descriptor(axis ? 2 : 3);
++    std::vector<hipblasLtMatmulDesc_t> descriptor(arms);
+@@ -234 +227,0 @@
+-        if(withBias)
+@@ -235,0 +229 @@
++            const auto biasType = HIP_R_32F;
+@@ -239 +233 @@
+-            check(hipblasLtMatmulDescSetAttribute(desc, HIPBLASLT_MATMUL_DESC_BIAS_DATA_TYPE, &type, sizeof(type)));
++            check(hipblasLtMatmulDescSetAttribute(desc, HIPBLASLT_MATMUL_DESC_BIAS_DATA_TYPE, &biasType, sizeof(biasType)));
+@@ -272 +266 @@
+-    const size_t elements = size_t(rows) * cols, bytes = elements * 2;
++    const size_t elements = size_t(rows) * cols, bytes = elements * sizeof(Bits);
+@@ -274,2 +268,2 @@
+-    std::vector<uint16_t> actual(elements), replay(elements);
+-    std::array<Packet, 3> packets;
++    std::vector<Bits> actual(elements), replay(elements);
++    std::array<Packet, arms> packets;
+@@ -277 +271 @@
+-    for(const std::string pattern : {"exact", "rows", "cols", "general"})
++    for(const std::string pattern : {"exact", "rows", "cols"})
+@@ -285,8 +278,0 @@
+-            if(axis && arm == 2)
+-            {
+-                current = packets[0];
+-                current.bytes[7] ^= 0x20;
+-                require(normalize(current, bias.ptr, result.ptr) == argv[16], "wrong flip");
+-                current.replay();
+-            }
+-            else
+@@ -308,4 +294,13 @@
+-                auto image = normalize(current, bias.ptr, result.ptr);
+-                require(image == argv[14 + arm], "unexpected argument bytes");
+-                std::printf("BIND %u %u %u %s\n", arm, grid, threads, image.c_str());
+-                validation += image;
++                std::printf("BIND %u %u %u %u %u %zu\n", arm, grid, threads, current.word(4),
++                            current.word(8), current.bytes.size());
++                require(current.word(0) == 1 && current.word(4) == std::stoul(argv[12 + arm])
++                            && current.word(12) == grid && current.word(16) == rows && current.word(20) == cols
++                            && current.word(24) == 1 && current.word(28) == depth
++                            && current.word(48) == (transA ? depth : rows) && current.word(56) == (transB ? cols : depth)
++                            && current.word(64) == 0x3a800000 && current.word(68) == 0
++                            && current.word(88) == rows && current.word(96) == rows, "launch arguments");
++                bool hasBias = false;
++                for(size_t offset = 104; offset + sizeof(void*) <= current.bytes.size(); offset += 4)
++                    hasBias |= current.pointer(offset) == bias.ptr;
++                require(hasBias, "missing zero bias");
++                validation += std::to_string(current.word(4));
+@@ -330 +325 @@
+-                auto mask = bf16 ? 0x7f80 : 0x7c00;
++                unsigned mask = wide ? 0x7f800000 : (bf16 ? 0x7f80 : 0x7c00);
+@@ -332 +327 @@
+-                nonzero += (bits & 0x7fff) != 0;
++                nonzero += (bits & (wide ? 0x7fffffff : 0x7fff)) != 0;
+@@ -335 +330 @@
+-                    unsigned wide = unsigned(bits) << 16;
++                    unsigned floatBits = wide ? bits : unsigned(bits) << 16;
+@@ -338 +333 @@
+-                    std::memcpy(&full, &wide, sizeof(full));
++                    std::memcpy(&full, &floatBits, sizeof(full));
+@@ -340 +335 @@
+-                    require((bf16 ? full : float(half)) == depth * alpha, "exact output");
++                    require((wide || bf16 ? full : float(half)) == depth * alpha, "exact output");
+@@ -350,3 +345 @@
+-            require(nonzero && (!measure || !differences || (arm == 0 && pattern == "cols")
+-                                || (arm == 2 && pattern == "rows")),
+-                    "empty result or lost timing gate");
++            require(nonzero, "empty result");
+@@ -357,5 +349,0 @@
+-    if(measure)
+-    {
+-        require(prior == identity, "gate drift");
+-        timeBlocks(packets, calls);
+-    }
+@@ -369,0 +358,9 @@
++}
++
++int main(int argc, char** argv)
++{
++    require(argc == 14 && std::getenv("PT_AXIS_LOCKED"), "use locked driver");
++    if(std::string(argv[1]) == "f32")
++        gate<uint32_t>(argv);
++    else
++        gate<uint16_t>(argv);

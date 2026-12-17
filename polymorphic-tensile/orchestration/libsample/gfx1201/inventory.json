@@ -1,0 +1,103 @@
+{
+  "counts": {
+    "auto_or_split": 24564,
+    "batch_or_degenerate": 3030,
+    "eligible": 67870,
+    "over_budget": 632
+  },
+  "eligible_ids": 5321,
+  "exposure_sha256": "55a3897b33e23a0090f60c2a351c6f4a2b7511f9017acfda289c617033d38e3b",
+  "files": {
+    "gfx1201_Cijk_Ailk_Bjlk_BSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": {
+      "keys": 7768,
+      "release": "TensileLibrary_BB_SB_HA_Bias_SAV_UA_Type_BS_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_gfx1201.dat.zlib",
+      "release_sha256": "74586a88f6fc089f5420625956d27cb84f223e4f0ce57ad8ecf15a839c35fd02",
+      "solutions": 523,
+      "yaml_sha256": "f60eab2866df3bae6f1c7c961ef27cfe8bb9f3220d215dd56ca5a7e358acdbdc"
+    },
+    "gfx1201_Cijk_Ailk_Bjlk_HSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": {
+      "keys": 7768,
+      "release": "TensileLibrary_HH_SH_HA_Bias_SAV_UA_Type_HS_HPA_Contraction_l_Ailk_Bjlk_Cijk_Dijk_gfx1201.dat.zlib",
+      "release_sha256": "7cbe489cdc253ae679c4a2e6e8dc5954aea44c9d48f46c0ed718e005a5a029f1",
+      "solutions": 502,
+      "yaml_sha256": "519f815663c0597d0cad8d52a1116c26107fa0bebf0dce0d8957ed6b0306261c"
+    },
+    "gfx1201_Cijk_Ailk_Bljk_BSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": {
+      "keys": 6696,
+      "release": "TensileLibrary_BB_SB_HA_Bias_SAV_UA_Type_BS_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx1201.dat.zlib",
+      "release_sha256": "39601bc38716f4986f7711a7dfa5e0607435b27615d9883a8b0fbc20c7c7760b",
+      "solutions": 517,
+      "yaml_sha256": "378ec37ed66565e8ebd6cf47b317e5e136264bad202c2669fcee89e31f9176fd"
+    },
+    "gfx1201_Cijk_Ailk_Bljk_HSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": {
+      "keys": 6696,
+      "release": "TensileLibrary_HH_SH_HA_Bias_SAV_UA_Type_HS_HPA_Contraction_l_Ailk_Bljk_Cijk_Dijk_gfx1201.dat.zlib",
+      "release_sha256": "c0f801e610e4ffda7205836b514cb8d7a333f405e2efed120c599911cf98d03f",
+      "solutions": 517,
+      "yaml_sha256": "4dc77421210ef2dbc237ac49ebfed8aa7b2727ace8d2d0adaed6d62384f6e791"
+    },
+    "gfx1201_Cijk_Alik_Bjlk_BBS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": {
+      "keys": 7000,
+      "release": "TensileLibrary_BB_BB_HA_Bias_SAB_SCD_SAV_UA_Type_BB_HPA_Contraction_l_Alik_Bjlk_Cijk_Dijk_gfx1201.dat.zlib",
+      "release_sha256": "85bab6b3f42d646e5fd1a5310b21e7f4644c5d82bb2e341f3125ed1ec0ecd1c3",
+      "solutions": 369,
+      "yaml_sha256": "7d10a4ff3a3f2c8860b663cf38a0ecb5e5b93e68842a6da041e5817fc5682c16"
+    },
+    "gfx1201_Cijk_Alik_Bjlk_BSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": {
+      "keys": 7000,
+      "release": "TensileLibrary_BB_SB_HA_Bias_SAB_SCD_SAV_UA_Type_BS_HPA_Contraction_l_Alik_Bjlk_Cijk_Dijk_gfx1201.dat.zlib",
+      "release_sha256": "0b10a680eace75ed7e6ddb58e897d9dcc0b698d8ad839e527a26c2eaac1fc6e8",
+      "solutions": 371,
+      "yaml_sha256": "c70ebf7604b4716109ba107be57b152f95abce964c9dff194ca1079bbbc473f0"
+    },
+    "gfx1201_Cijk_Alik_Bjlk_HHS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": {
+      "keys": 7000,
+      "release": "TensileLibrary_HH_HH_HA_Bias_SAB_SCD_SAV_UA_Type_HH_HPA_Contraction_l_Alik_Bjlk_Cijk_Dijk_gfx1201.dat.zlib",
+      "release_sha256": "c17a0b754f22c0843e4177d57fddc5357417382513a3d9795572e88bfd2a8d3b",
+      "solutions": 376,
+      "yaml_sha256": "748ed9581d61c917d2559426082eee13a331cd41dbb7828338023e738dc5fe4c"
+    },
+    "gfx1201_Cijk_Alik_Bjlk_HSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": {
+      "keys": 7000,
+      "release": "TensileLibrary_HH_SH_HA_Bias_SAB_SCD_SAV_UA_Type_HS_HPA_Contraction_l_Alik_Bjlk_Cijk_Dijk_gfx1201.dat.zlib",
+      "release_sha256": "83fb0f46df6789973e2d1dce312bcfed98d52096592266cbcfa4a5baa8c1e6e2",
+      "solutions": 374,
+      "yaml_sha256": "326fc60ccfebf40d9c7c39b4dfbd4c40eb0cae37f78e7add085b3b4efa32c314"
+    },
+    "gfx1201_Cijk_Alik_Bljk_BBS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": {
+      "keys": 9699,
+      "release": "TensileLibrary_BB_BB_HA_Bias_SAB_SCD_SAV_UA_Type_BB_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx1201.dat.zlib",
+      "release_sha256": "7288958db45258a04f929ff1cc925cb58e752870ba79a96cd0dee7082220f5ce",
+      "solutions": 778,
+      "yaml_sha256": "57b4cdf971c93cce9c1e4bc0379eb18163b7975214f9fbc097d94fd63cc91ffe"
+    },
+    "gfx1201_Cijk_Alik_Bljk_BSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": {
+      "keys": 9885,
+      "release": "TensileLibrary_BB_SB_HA_Bias_SAV_UA_Type_BS_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx1201.dat.zlib",
+      "release_sha256": "c8529f493463f30bde9ccdac047aa0a08c8763d7eb609210e1b87ef6567b12f8",
+      "solutions": 633,
+      "yaml_sha256": "0a5070be3479be0f217775d6375d170fb44b67a8331f1979982edebf4d4afb8a"
+    },
+    "gfx1201_Cijk_Alik_Bljk_HHS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": {
+      "keys": 9699,
+      "release": "TensileLibrary_HH_HH_HA_Bias_SAB_SCD_SAV_UA_Type_HH_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx1201.dat.zlib",
+      "release_sha256": "7593553bb5c5bb531f8ee070618b51bc84565165f3e5b5b265fd3e6ee9a06dbb",
+      "solutions": 778,
+      "yaml_sha256": "ff728ec946a030bc168d2a067d95a31a7a41883aa03ed9dae9fa34701d08b3ea"
+    },
+    "gfx1201_Cijk_Alik_Bljk_HSS_BH_Bias_SHB_HA_S_SAB_SCD_SAV_UserArgs.yaml": {
+      "keys": 9885,
+      "release": "TensileLibrary_HH_SH_HA_Bias_SAV_UA_Type_HS_HPA_Contraction_l_Alik_Bljk_Cijk_Dijk_gfx1201.dat.zlib",
+      "release_sha256": "0abc598fc9c5813b5f51567c696b4d37c36570859c5ef162ebdba8c0dadf275a",
+      "solutions": 633,
+      "yaml_sha256": "fdec48ae79a5c8c3115d25e8e25c9d416a400c869c4354ad3d58e080ddb15331"
+    }
+  },
+  "max_abc_bytes": 83886080,
+  "per_stratum": 2,
+  "prior_uid_or_symbol": 162,
+  "sampled": 1300,
+  "sampled_strata": 823,
+  "seed": 1217,
+  "strata": 869
+}
