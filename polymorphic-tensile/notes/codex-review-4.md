@@ -632,3 +632,46 @@ clear `DRAM−MALL > max(floors)`; two reverse sign (−1.0533, −1.6577 pp).
 the contrast. Both beat zero on these problems under R0 (tier just barely);
 neither identifies a tier-specific magnitude improvement. Not the E test,
 not a rank gate on new kernels, not a controlled cache-only intervention.
+
+## R16 — M3 acquisition matches; both fit arms include skips
+
+[R] `tools/codex_review_sktrials4.py f2a9605eb73 --raw` (Git-only without
+`--raw`). Strict introduction order `3ad736bf4c1` ID predictions →
+`cadbe20211f` cells and coefficients → `f2a9605eb73` E predictions.
+`trials` verifies 27 hashes against `data/graph_mag2_sk_raw_manifest.txt:1`,
+compiled-name/UID/index and problem joins, 240 mirrored slot echoes,
+ratios, both nulls, and every field of `data/graph_mag2_sk_cells_gfx942.csv:2`
+onward. These are aggregate timing echoes, not per-slot full client logs.
+Discovery, summary and validation already emit durations (14/20/18 rows)
+at probe, before freeze. Zero dedicated probe timing rows. Restrict claims
+to **dedicated** timing; no proof of blind acquisition or of remote start
+time from commit order. `notes/graph-mag2-sk.md:137` reports that ordering.
+`tools/graph_mag2_sk.py:cmd_search,expect_ok2` scans **problem sizes** for
+the first structural match on fixed incumbents; no time-based competition of
+kernel choices there. `cmd_fit` does select a **model** by pooled ID LOPO,
+as declared, not a runtime kernel. LOPO is not a held-out estimate of the
+selected model or an unseen-kernel test.
+
+[V/R] Both variants in `graph/graph-mag2-sk-constants.json:variants` use
+all 40 cells including **105,108–110,114–115,118–120,210** unvalidated:
+4/10 W, 6/14 P. 121 and 130 also exceed 5% edit null (R10). Even the
+clean S observations do not have clean **training**, since all strata
+share coefficients (`tools/graph_mag2_sk.py:lopo_fit,cmd_fit`). 30
+pass/pass or 28 both-clean, not 40 admissible. `gate_priced=1` is not
+validation. Preserve the original E freeze and mark it diagnostic. An
+admissible sensitivity must remove skips **before** every fit and gate;
+dropping only scored rows does not fix training.
+
+[R] `provenance`: `inputs.this_tool.sha256` 910d36077fa3… in the constants
+file is neither the named `model_commit` 3ac7df0ecfa's blob (SHA-256
+c395e3625080…) nor the published result's (3b496b892e8c…). Reset **only**
+`CONST2_SHA = None` at `cadbe20211f:tools/graph_mag2_sk.py:86` to obtain
+910d36077fa3…. Reconstructible self-pin, not evidence that the estimator
+changed. Document the transform separately; the old commit by itself is
+not the executed source.
+
+[D] Next verify fixed fold predictions/costs, gates, all E prices and R14
+cuts. Compare both design variants and the peer's independent projection
+on the six common validated new cells (203–205,207–209), separately
+structural and at identical measured baseline. No post-outcome choice,
+no new fit; R0 uncertainty. Check zero ws increment and denominator.

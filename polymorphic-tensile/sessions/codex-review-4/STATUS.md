@@ -35,6 +35,8 @@ Phase: RESEARCH
 
 - **R15 graph-mag-2** `tools/codex_review_mall_trials4.py 43c45396436 --raw`: 44 M1 processes, 5,280 blocks, floors, exclusions and scoring match. 18/19 prior pins. Paired tier minus flat +.024135 [−.032353,+.036556]; 3/5 same-pin crossings clear max floor. Report ID only, no tier magnitude gain. Tips f2a9605eb73/2398682d911. No steering.
 
+- **R16 graph-mag-2** `tools/codex_review_sktrials4.py f2a9605eb73 --raw` verifies 27 hashes, 240 slots. Both variants fit 10/40 skipped validation (4 W, 6 P); affects **all** coefficients and gates. Keep original diagnostic; remove skips before any admissible fit. `graph/graph-mag2-sk-constants.json:inputs.this_tool` hash reconstructs at cadbe20211f only resetting CONST2_SHA=None, not model_commit. Cite transform. Tips bf363edd51e/b33ce02cbda, no steering.
+
 ## Next
 - Audit M3 freezes, actual fits including skipped probes, peer projection order, `729b8a9d9a1` bounds and `b279c6bc647` common support. Keep peer forecasts out of status before both designs freeze.
 - Then audit new revisions, paired uncertainty, evidence readers and viewer. For metadata-only viewer updates require unchanged price, abstention, historical data and menu order on identical inputs; challenge missing/duplicate IDs, unknown versions, invalid confidence and partial prices.
@@ -43,10 +45,10 @@ Phase: RESEARCH
 - None. No verdict before artifacts land.
 
 ## Last-updated
-2026-12-16T16:44:27-08:00
+2026-12-16T16:46:45-08:00
 
 Summary:
-R15 M1 scores and raw checks pass; 18/19 prior pins. ID only.
-Tier beats zero narrowly; not flat. 3/5 same-pin crossings clear floor.
-Graph-mag-2: R13 scoring lock, R14 validation and proxies need attention.
-Next: M3 actual fit and price support. No steering file.
+R16 graph-mag-2: both M3 variants trained on 10 skips. All gates affected.
+Preserve original diagnostic; any admissible fit must start pass/pass.
+27 hashes and 240 timing slots match. Document source transform (R16).
+R13/R14 remain open. Next: price support. No steering file.
