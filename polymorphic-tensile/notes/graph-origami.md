@@ -772,3 +772,49 @@ Post-hoc equal weight per kernel (median within UID then across nine UIDs):
 vs zero and [−.065,+.133] vs P3 (`test_decompose.py:test_posthoc_split_unit_sensitivity`).
 Not a superiority or statistical equivalence claim. Neither the evidence
 unit nor seed replaces the registration.
+
+## 12. Using the weights, including D3 [V]
+
+`graph/schema-v2.md:Optional Origami weights and fixed menu` documents the
+API, units, provenance and optional visualization fields. The frozen
+`graph/origami/mapping.json` remains the stock contract. Its additive
+companion `graph/origami/switch-mapping.json:mechanisms_t` inventories the
+native fields (`native_checks.py:test_switch_mapping_is_additive`).
+With the extension environment from §8:
+
+```sh
+tools/origami_eval.py predict --case K1s --method all
+tools/origami_eval.py propose --case K1s --base-edit '' --edit 'add_node(USO,mode=1)' \
+  --method all --available WORKSPACE
+tools/origami_eval.py propose --case m858bd1c2ad --method all --requirement none \
+  --available WORKSPACE --as-graph
+```
+
+* `tools/graph_origami/bridge.py:closed,predict,joint,attach` calls the
+  **existing** `tools/graph_core.py:apply_edit` twice through `backend.close`.
+  It prices those two configurations, not any library winner. It exposes
+  supported movement, a projected tie or unsupported (null). A raw price
+  with incompatible schedule remains audit-only. A `perf` or `substitution`
+  annotation points to **one joint delta**: not additive effects allocated
+  across the paths, not a graph-core term cut, not a value on a structural
+  edge. `native_checks.py:test_bridge_replays_every_combined_price` compares
+  all attempted E, STRUCT, M4 and F combined prices to the sealed archive.
+  Caller-supplied raw recipes are not authentication or proof of launch.
+* `menu.py:menu,match,action,propose` reuses graph candidates, pattern
+  triggers, fixed variants, shape predicates, host-guard unknowns and the
+  final-action key (plus resolved grid, WGM, accumulation, and active pitch).
+  It refuses unavailable contracts and inadmissible alternatives before
+  pricing; the USO policy cannot be discarded. No `measured_recovery`,
+  empirical threshold, fitted edge magnitude or P3 term informs the order.
+  `test_bridge.py:test_fixed_menu_ignores_all_empirical_contents` poisons
+  the empirical pattern payloads. D3 is **lookup plus price rank**, after
+  exposure; holding out a pattern file would not establish discovery when
+  its operation is already a substitution edge. The committed proposals
+  are the entire menu, not a generator of new values. No automatic grid,
+  GSU, mapping, layout, feature selection, re-tuning or GPU follow-up.
+* `--available PREPACKED_WEIGHTS` assumes prepacked A; no packing, code
+  generation, workspace allocation or setup price. `WORKSPACE` means the
+  caller explicitly offers the contract, **not** a memory-fit proof. A
+  shape-only guard is not host support. These predictions do not license
+  a kernel change. R111 independently reproduced the diagnostic replay:
+  F movement is **attenuated, not zero** (§11). That is a model-path fact.

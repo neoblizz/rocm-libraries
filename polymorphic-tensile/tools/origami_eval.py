@@ -5,6 +5,7 @@ import argparse
 from pathlib import Path
 
 from graph_origami.evidence import OUT, encode, publish
+from graph_origami.extensions import SWITCHES
 
 
 def main():
@@ -34,6 +35,16 @@ def main():
     switched.add_argument('--write', action='store_true', help='freeze native switches on all four frames')
     extended = commands.add_parser('extended-score', help='check and score published switches and F receipts')
     extended.add_argument('--write', action='store_true', help='publish paired scores and the F graph result')
+    for name in ('predict', 'propose'):
+        command = commands.add_parser(name, help='one incumbent edit or structural recovery menu, no measurements')
+        command.add_argument('--case', required=True, help='ID in panel.json or fresh.json')
+        command.add_argument('--base-edit', help='reference operations, default from case')
+        command.add_argument('--edit', help='edit or trigger, default from case')
+        command.add_argument('--method', choices=SWITCHES, default='stock')
+        command.add_argument('--as-graph', action='store_true', help='write an annotated graph-v2 to stdout')
+        if name == 'propose':
+            command.add_argument('--requirement', choices=('row', 'col', 'both', 'none'), default='both')
+            command.add_argument('--available', action='append', choices=('WORKSPACE', 'PREPACKED_WEIGHTS'), default=[])
     args = parser.parse_args()
     if args.command == 'panel':
         from graph_origami.panel import build, DEFAULT_RELEASE
@@ -68,6 +79,22 @@ def main():
     elif args.command == 'extended-score':
         from graph_origami.extended_score import run
         run(args.write)
+    elif args.command in ('predict', 'propose'):
+        from graph_origami import bridge, menu
+        try:
+            case, kernel = bridge.case_inputs(args.case)
+            edit = args.edit if args.edit is not None else case['edit']
+            base = args.base_edit if args.base_edit is not None else case['base']
+            if args.command == 'predict':
+                data = bridge.predict(edit, kernel, case['cell'], method=args.method, base_edit=base)
+                prices = [data]
+            else:
+                data = menu.propose(edit, kernel, case['cell'], method=args.method, base_edit=base,
+                                    requirement=args.requirement, available=args.available)
+                prices = data['prices']
+            print(encode(bridge.attach(prices) if args.as_graph else data).decode(), end='')
+        except ValueError as error:
+            parser.error(str(error))
 
 
 if __name__ == '__main__':

@@ -106,3 +106,55 @@ def test_frozen_reversed_loco(history, monkeypatch):
         for case, reference, price in reversed(study):
             kernel = None if case['refusal'] else kernels[case['uid']]
             assert switched.switched_row(case, kernel, graph, reference) == price
+
+
+def test_bridge_replays_every_combined_price():
+    from graph_origami import bridge, extended_score
+
+    for fresh in (True, False):
+        panel, forecasts, _, _ = extended_score.archive(fresh)
+        for case, forecast in zip(panel['rows'], forecasts, strict=True):
+            if case['refusal']:
+                continue
+            kernel = panel['kernels'][case['uid']]
+            result = bridge.predict(case['edit'], kernel, case['cell'], method='all', base_edit=case['base'])
+            assert forecast['delta_pct']['all'] == result['weight']['projection']['delta_pct']
+            if case['cell']['arch'] == 'gfx950':
+                assert result['status'] == 'unsupported'
+
+
+def test_fixed_recovery_uses_trigger_endpoint_and_no_invented_queue():
+    from graph_origami import bridge, menu
+
+    case, kernel = bridge.case_inputs('K1s')
+    result = menu.propose(case['base'], kernel, case['cell'], method='all', available=['WORKSPACE'])
+    expected = bridge.predict(case['edit'], kernel, case['cell'], method='all', base_edit=case['base'])
+    item = next(item for item in result['candidates'] if item['compensation'] == case['edit'])
+    assert item['recovery_pct'] == -expected['delta_pct'] and item['recovery_pct'] > 0
+    graph = bridge.attach(result['prices'])
+    split = next(edge for edge in graph['edges'] if edge['id'] == 'sub:SummationSplit~StaggerU')
+    assert set(split['origami_weight_ids']) == set(result['ranked'])
+    table = graph['origami']['weights']
+    order = [table[key]['delta_pct'] for key in result['ranked']]
+    assert sorted(order) == order and len(order) == 4
+    case, kernel = bridge.case_inputs('m858bd1c2ad')
+    queued = menu.propose(case['edit'], kernel, case['cell'], method='all', requirement='none', available=['WORKSPACE'])
+    assert len(queued['candidates']) == 1
+    candidate, = queued['candidates']
+    assert candidate['compensation'] == 'add_node(WorkQueueStealing)' and candidate['recovery_pct'] < 0
+    assert not queued['predicted_improvements']
+    unknown = {key: value for key, value in case['cell'].items() if not key.startswith('queue_')}
+    no_grid = bridge.predict('add_node(StreamK,WA=queue)', kernel, unknown, method='all')
+    assert no_grid['status'] == 'unsupported' and no_grid['delta_pct'] is None
+
+
+def test_switch_mapping_is_additive(history):
+    from graph_origami import bridge
+    from graph_origami.evidence import OUT, encode
+
+    guide = parse((OUT / 'switch-mapping.json').read_bytes())
+    assert guide['native_at'] == extensions.NATIVE and guide['stock_mapping_at'] == bridge.MODEL
+    assert encode(guide['switches']) == encode(extensions.SWITCHES)
+    kernel, before, after, _ = example(history, 'ws_SQ')
+    for cell in (before, after):
+        assert set(extensions.resolved_launch(cell, kernel)[0]) == set(guide['mechanisms_t'])

@@ -1,4 +1,4 @@
-Phase: BUILD
+Phase: WRITEUP
 Done: Registered the protocol in notes/graph-origami.md §1. Built stock Origami and the official Python binding offline at e10dc962140. No device queries or scoring.
   Acknowledged 20:31 R74/R81: separate E, STRUCT and overlapping M4. Audit physical identities, distinguish missing from projected zero and compare on common support. No selector or substitutions.
   Acknowledged 20:33 R83: reject both DBL_MAX endpoints and expose launch mismatches (including GSU and modeled WGM). Stock backend next; no selection.
@@ -22,9 +22,10 @@ Done: Registered the protocol in notes/graph-origami.md §1. Built stock Origami
   CPU scorer verifies 330 + 9 forecasts, gate and publication chronology, corrupt-slot refusal, signed paired panels and support. Reversed held-out studies exactly replay without selectors (5 native and 5 new scorer tests).
   Switched scores byte replay and measured graph record (§10). R101 no-950 and R103–104 10773-exclusion reported; no success claim from 2/2 on one kernel or conditional subset.
   S4/S5, R106–108 acknowledged. Frozen observer replay (§11): 3/7 active warm resident, all 67 changing-C local ties have L2 maxima; both 10773 main loops compute-bound. No amplification or price changes.
-Next: Finish performance/substitution overlay and D3 fixed-menu pricing. Verify counter/handoff status, finalize history.
+  Additive perf/substitution overlay and D3 fixed-menu rank (§12) ready. 55 CPU + 8 native tests, graph-core check and 21 viewer tests (106 subtests) passed. R107–109/R111 acknowledged: attenuated not zero; independent decomposition replay.
+Next: Publish machine-readable D3 examples and counter/handoff conclusion. Then final checks and history.
 Blockers: None. Guard interruption before second isolated invocation documented (§9).
-Last-updated: 2026-12-16T21:26:57-08:00
+Last-updated: 2026-12-16T21:33:18-08:00
 
 Summary:
 E 203 projections: all .02528 vs zero .02260; gap CI [-.01161,+.01558].
