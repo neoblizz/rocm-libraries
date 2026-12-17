@@ -5,6 +5,17 @@ reset](column-mode.md) through `3d1da8200b1`, then `559a01d9c0f` (host)
 and `9640a3857e1` (test). Alternative to [E1g](uso2-start-count.md), not
 an additive optimization. It retains the four-argument C++ stagger helper.
 
+**December 17 refresh, `9640a3857e1` → `9640a3857e1`.** The [rebuilt host](../notes/codex-handoff9.md#workstation-replays)
+matched all 18 calls below, including six bytewise column checks. The
+three eligible cases emitted `02020001`; three controls kept their words.
+Reproduced the +672 B host cost, 31/31 CPU and 8/8 offline tests and the
+parent failure. On gfx1201, 23 focused tests passed, two skipped; 43/43
+store tests passed. See `graph/edits/codex-handoff9-refresh.json:measured_delta.cap_gfx1201,clients_gfx1201`.
+The [phase 8 rule](../notes/codex-handoff9.md#what-phase-8-qualifies)
+had no protected-axis breaks on 2,002 MI300X incumbents; 391/391 active
+f32 drivers **broke** on gfx1201. This is OFF/USO1 evidence, not a test
+of two starts or a reason to widen this guard. No new timing.
+
 `projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:useTwoTileColumnBand,calculateAutoStaggerU`:
 when USO=2 removes the N-tile driver, the existing M-tile rewire can turn two
 K starts into 32. Keep the column-safe driver and limit the mask to the local

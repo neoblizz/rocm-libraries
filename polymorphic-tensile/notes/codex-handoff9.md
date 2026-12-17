@@ -11,7 +11,7 @@ two reviews. No product ref was rewritten or moved.
 |---|---|---|---|---|
 | [pt/handoff-uso2-start-count](../handoff/uso2-start-count.md) | `5ecc792883c` | `5ecc792883c` | Both hosts built; 25 local client passes, 2 skips | gfx942 16/16 columns, 0/16 rows; gfx1201 30/30 exact columns |
 | [pt/handoff-col-band-cap](../handoff/col-band-cap.md) | `9640a3857e1` | `9640a3857e1` | 31/31 CPU; 23 local client passes, 2 skips; 8/8 offline | gfx1201 6/6 exact columns, 18/18 calls matched |
-| [pt/handoff-col-transpose](../handoff/col-transpose.md) | `f64e8be3839` | `f64e8be3839` | 31/31 CPU; 25 local client passes, 2 skips; 7/7 offline | gfx1201 5/5 patched cells exact columns; all 26 arms matched their own controls |
+| [pt/handoff-col-transpose](../handoff/col-transpose.md) | `f64e8be3839` | `f64e8be3839` | 31/31 CPU; 25 local client passes, 2 skips; 7/7 offline | gfx1201 5/5 patched cells exact columns; all 26 arms matched archived results |
 | [pt/handoff-cell38-dtv-swizzle](../handoff/feature-enable-p3-cell38-dtv-swizzle.md) | `ee0657f88a4` | `ee0657f88a4` | Scoped gfx942 built; 53/53, 5 parent failures; four assembled bodies verified | 16/16 HPL, rows 16/16, columns 16/16; 96/96 within-arm relaunches |
 
 **Verified structure.** From `polymorphic-tensile/`, `python3 -B tools/handoff_series.py

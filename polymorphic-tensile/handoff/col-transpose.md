@@ -10,6 +10,17 @@ through `5ecc792883c`, then `4eff4d457b9` (host) and `f64e8be3839`
 of `tensilelite/include/Tensile/ContractionSolution.hpp:calculateAutoStaggerU`:
 E1g adds a fifth parameter, not a binary-compatible overload.
 
+**December 17 refresh, `f64e8be3839` → `f64e8be3839`.** [Exact-tip gates](../notes/codex-handoff9.md#workstation-replays)
+matched the 26 archived arms: bitwise columns on the patched target and
+four controls. Reproduced the +1,552 B host cost over E1g, 31/31 CPU and
+7/7 offline tests and the parent failure. On gfx1201, 25 focused tests
+passed, two skipped; 43/43 store tests passed. See
+`graph/edits/codex-handoff9-refresh.json:measured_delta.transpose_gfx1201,clients_gfx1201`.
+The [phase 8 rule](../notes/codex-handoff9.md#what-phase-8-qualifies)
+had no protected-axis breaks on 2,002 MI300X incumbents; 391/391 active
+f32 drivers **broke** on gfx1201. That tests the driver, not WGM or phase
+spacing. No new timing; the failed parity verdict stands.
+
 `projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:useShortColumnStagger,generateSingleCall`
 changes two resolved universal arguments at launch, not in the generic
 stagger helper, for one single static gfx1201 FP16 TN

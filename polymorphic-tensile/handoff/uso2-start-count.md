@@ -11,6 +11,17 @@ cap. Where both produce `0x02020001`, count one edit and one recovery.
 On MI300X, first [check whether OFF already protects columns](preserved-axis.md)
 when the caller cares only about duplicate columns, not an explicit USO mode.
 
+**December 17 refresh, `5ecc792883c` → `5ecc792883c`.** [Rebuilt hosts](../notes/codex-handoff9.md#mi300x-replays)
+reproduced the 16 MI300X transcripts including D hashes and all 30 local
+receipts below. On gfx1201, 25 focused client tests passed, two skipped;
+43/43 store tests passed. Release host `.text` grew by 416 B over the
+shared reset prefix. No new timing. See
+`graph/edits/codex-handoff9-refresh.json:measured_delta.e1g_gfx942,e1g_gfx1201,clients_gfx1201`.
+The [phase 8 check](../notes/codex-handoff9.md#what-phase-8-qualifies)
+found no protected-axis breaks across 2,002 MI300X incumbents. On gfx1201,
+391/391 active f32 drivers **broke**. This motivates checking the driver,
+not rolling out a cap: phase 8 compared OFF and USO1, not E1g.
+
 **Change.** Driving K rotation by the M tile instead of the N tile can
 turn two distinct starting addresses into 32. For single problems with
 shipped mapping 1, compute both counts as min(device-clamped StaggerU,

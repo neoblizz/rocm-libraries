@@ -8,6 +8,15 @@ and `pt/handoff-col-transpose` is one series, not three independent copies:
 | `9adc6cf7502..0aabd58851b` (`750d09174d6`, `0aabd58851b`) | Column-only mode 2, not a change of default. |
 | `0aabd58851b..3d1da8200b1` (`054fadc91aa`, `3d1da8200b1`) | Undo an explicit C++ preference on a reused object. Take both ranges. |
 
+**December 17 refresh.** All [three unchanged host tips](../notes/codex-handoff9.md#workstation-replays)
+reproduced 12/12 discriminating single resets and both descriptor precedence
+checks on gfx1201. See `graph/edits/codex-handoff9-refresh.json:measured_delta.clients_gfx1201`.
+The [phase 8 OFF/USO1 check](../notes/codex-handoff9.md#what-phase-8-qualifies)
+found no protected-axis breaks across 2,002 MI300X incumbents; on gfx1201,
+391/391 active f32 driver axes **broke**. That distinction explains why
+mode 2 removes the N dependency. It does not test reset or qualify an
+explicit mode-2 request for substitution by OFF.
+
 **Contract.** Mode 1 retains both axes. Mode 2 promises only identical
 output columns for identical columns of op(B), with other inputs uniform
 along that axis. It permits different rows and different output bytes
