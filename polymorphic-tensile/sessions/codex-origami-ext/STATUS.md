@@ -15,17 +15,19 @@ S4 qualification 2e501ee63ea acknowledged. Registered the crossed private load +
 S4 measured after 440bb777964. 1,512 timed slots and 108 CPU checks, no signal even at zero math. R110 confirmation and R112 binding request acknowledged.
 R112: full canonical pre-result graph bindings, exactly 14 comparisons, ten graph mutations refused, 7 tests pass. Neither collector-commit order proven by host clocks.
 Cross-checked 339 forecast joins, 15 paired panels including direct ws_SQ, UID and problem bootstraps. No single arm or composition beats zero on E. STRUCT split signal not conclusive per UID.
-Next: Prepare local product handoff, test the clean series and finalize history.
+R112 clearance and R113/R116 independent replays acknowledged: 88 profiled dispatches and all 14 contrasts matched. Both full private captures and every CPU replay pass here too.
+S6 acknowledged: no-math null does not identify exposure. Recorded allowed-pool provenance privately. API docs and formatting ready; no algorithm or freeze change.
+Next: Package and build the local handoff. Register one high-demand reader replication with arithmetic controls, then stop; no rescoring or refitting.
 Blockers: First MI355X allocation stopped before acquisition: `WARNING: No such device card3`, then `json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)`. Slurm exposed only card0; require one visible device, not its physical ID. MI300X validation in progress.
 First phase launch stopped with 'wrong architecture' before timing. HIP reports 32 WGPs, not 64 CUs (shared/origami/src/origami/hardware.cpp:113). Corrected the host gate only.
 Second Slurm guard refused `PermissionError: [Errno 1] Operation not permitted` on per-process sysfs; no dispatch. Use the scheduler-visible rocm-smi per-device process inventory, never privileged access.
 R93/R95 acceptance acknowledged. First MI355X profile correctly rejected `ValueError: packed mapping=0 expected 1`. Explicit --uniform_summation_order 0 needed on gfx950, not gfx942. Forecast unchanged; original attempt excluded.
 Both collectors stopped on exact scientific zero (ValueError: invalid count). Both usable prefixes preserved. No profile retries for these slots.
 MI300X original frame refused: internalArgs1 expected 1275133960, got 1275592712. Serialized solutions show XCC8 even when names say XCC1.
-Last-updated: 2026-12-16T21:37:30-08:00
+Last-updated: 2026-12-16T21:40:41-08:00
 
 Summary:
 MI355X primary exact MFMA/atomics 11/11, L2 10/11; fabric/busy 0/11. HBM/MALL and true occupancy unknown.
 MI300X refused (5 XCC mismatches). Diagnostic slab: +78.26 / +79.83% fabric but 0 / +3.47% busy.
-All 100 receipts replay. R99/100, S4 and R108/109 acknowledged; no new counter runs.
-S4 0/6 controls. R112 fixed. E all .02528 vs zero .02260; STRUCT split UID CI crosses zero.
+All 100 receipts replay. R112/113/116 accepted. E all .02528 vs zero .02260; split UID CI crosses zero.
+S6: 0/6 S4 controls. One high-demand replication planned, no change to frozen prices or panels.

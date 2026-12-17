@@ -19,8 +19,8 @@
 #include "origami/math.hpp"
 #include "origami/types.hpp"
 
-#include "origami/gemm.hpp"
 #include "gemm_traffic.hpp"
+#include "origami/gemm.hpp"
 #include "origami/origami.hpp"
 #include "origami/simulator/tensilelite/formocast_simulator.hpp"
 #include "origami/streamk.hpp"
@@ -2042,10 +2042,10 @@ static double compute_memory_latency_cdna5(const problem_t& problem,
 
 // Determine the memory latency.  With kTerms, also fills *terms (compute_memory_latency_terms).
 template <bool kTerms>
-static double memory_latency_impl(const problem_t&        problem,
-                                  const hardware_t&       hardware,
-                                  const config_t&         config,
-                                  const context_t&        context,
+static double memory_latency_impl(const problem_t& problem,
+                                  const hardware_t& hardware,
+                                  const config_t& config,
+                                  const context_t& context,
                                   memory_latency_terms_t* terms,
                                   const detail::memory_model_t* model = nullptr) {
   if (hardware.is_cdna5()) {
@@ -2065,7 +2065,8 @@ static double memory_latency_impl(const problem_t&        problem,
 
   // 1) Estimate per-operand MALL/L2 hit-rates using the analytical model
   const auto [H_mem_l2_A, H_mem_l2_B, H_mem_mall_A, H_mem_mall_B] =
-      model && model->hits ? *model->hits : estimate_cache_hit_rates(problem, hardware, config, context);
+      model && model->hits ? *model->hits
+                           : estimate_cache_hit_rates(problem, hardware, config, context);
 
   // 2) Total loads per CU per K-iter (A + B, with MX scale bytes).  Same
   // formulation as estimate_cache_hit_rates (whole-tile bytes / K-iters), keeping
@@ -2768,10 +2769,10 @@ static double compute_resident_wgs(const problem_t& problem,
 //
 // With kTerms, also fills *terms (compute_tile_latency_terms).
 template <bool kTerms>
-static double tile_latency_impl(const problem_t&      problem,
-                                const hardware_t&     hardware,
-                                const config_t&       config,
-                                const context_t&      context,
+static double tile_latency_impl(const problem_t& problem,
+                                const hardware_t& hardware,
+                                const config_t& config,
+                                const context_t& context,
                                 tile_latency_terms_t* terms,
                                 const detail::memory_model_t* model = nullptr) {
   assert(config.mt.m > 0 && config.mt.n > 0 && config.mt.k > 0);
@@ -3300,10 +3301,10 @@ static double tile_latency_impl(const problem_t&      problem,
 }
 
 tile_latency_terms_t detail::price_tile(const problem_t& problem,
-                                         const hardware_t& hardware,
-                                         const config_t& config,
-                                         context_t& context,
-                                         const memory_model_t& memory) {
+                                        const hardware_t& hardware,
+                                        const config_t& config,
+                                        context_t& context,
+                                        const memory_model_t& memory) {
   context.traffic = compute_operand_traffic(problem, config, context);
   tile_latency_terms_t terms;
   tile_latency_impl<true>(problem, hardware, config, context, &terms, &memory);
