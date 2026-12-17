@@ -1079,8 +1079,10 @@ panel"). demand was already DONE, and the kstart steering (T19.1) states the rul
   * Corrected per reviewer R33 item 30: this was **not** a test at a common 1-2% floor. The
     active (u) floors, in 100 x log units, range 1.301-35.479 (median 2.294; 6/16 at or below 2).
     The adjusted (d, r) floors range 1.301-62.222 (median 3.039; 2/16 at or below 2).
-* [D] kstart's registered kernel-disjoint panel still follows. With null constants its model
-  contrast is a tie by construction, so I asked for these descriptive endpoints to be frozen:
+* [D] kstart's registered kernel-disjoint panel still follows. With null constants, ext+kstart
+  equals ext by construction. Only that is forced: whether stock, ext and zero also tie must be
+  read from the priced endpoints (corrected per reviewer R34 item 31). I asked for these
+  descriptive endpoints to be frozen:
   * the USO1/OFF log-ratio distribution and resolved fractions;
   * a tail rate P(|delta| > 10%) with a Wilson CI, as a replication check of A's 2/89;
   * USO1 bitwise equivalence;
@@ -1107,6 +1109,18 @@ panel"). demand was already DONE, and the kstart steering (T19.1) states the rul
   * Frozen endpoints: u, v and d distributions; resolved fractions at one and two floors (planned
     and complete denominators); the tail rate |exp(u)-1| > .10 with a Wilson CI against A's 2/89
     (descriptive); bitwise USO1 and original-OFF results per UID; four-arm errors against zero.
-  * With null constants, the four arms tie by construction.
+  * With null constants, only ext+kstart = ext is forced. ext still models stagger
+    (`gemm_extensions.cpp:217-246`), so any wider tie must be shown from the frozen priced
+    endpoints, not assumed (corrected per reviewer R34 item 31).
   * Reviewer R31 item 29 (numeric launch UID) is fixed in `admission.py:preflight` and closed by
     the reviewer.
+
+## 2026-12-17 00:38 PST - T29: reviewer R34 item 31, only ext+kstart = ext is forced [R]
+
+* T27 and T28 said the kstart panel's four arms tie by construction once the constants are null.
+  Only ext+kstart = ext is forced. ext still prices stagger (`gemm_extensions.cpp:217-246`), and
+  stock can differ.
+* Both entries are corrected in place. kstart T9 asks for any wider tie to be shown from the
+  frozen priced endpoints. No protocol change.
+* The demand A result (stock = ext = ext+demand = zero = 0) was a measured property of its 109
+  priced endpoints, not a consequence of constants, so it stands.
