@@ -62,7 +62,12 @@ or fixed-clock claim. See [D13](../notes/codex-detaxis.md#d13-mi300x-cost-of-col
 `graph/detaxis/score.json:rows[0:16],summary` and
 `f9cf8b7b104:graph/detaxis/time-raw.json:attempts[0:16]`.
 
-**Historical time on gfx1201, not a new benchmark.** A = shipped
+**No new gfx1201 timing.** The [local screen](../notes/codex-detaxis.md#d15-result-no-eligible-local-key)
+found no fresh FP16 TT/NT GridBased key with multiple N-driven starts.
+The following measurements are historical, not a replication of the
+MI300X panel.
+
+**Historical time on gfx1201.** A = shipped
 StaggerU-on, COL = plain column re-aim, E1 = lowered single-problem
 word. Positive latency change is slower. `db6dd744142:data/uso_col_parity_inproc_{summary,intervals}_gfx1201.csv`,
 identical row numbers in both. Nine processes/library, 15 palindrome
