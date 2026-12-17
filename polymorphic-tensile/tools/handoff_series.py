@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Usage: git fetch origin && python3 tools/handoff_series.py [--staged]
+"""Usage: git fetch origin && python3 tools/handoff_series.py [--staged] [--against REV]
 
-Check the original product-only ranges, the rebased trees and the fork tips.
-The publication merge adds ancestry only: review its first parent, or take
-the standalone product range on its second parent. No checkout needed.
+Check the product ranges without checking out a different branch. Each digest
+is over the old product-only diff-tree, including paths, modes and full before
+and after blob IDs. No dependency on now-unadvertised research branch tips.
 """
 
 import argparse
@@ -28,14 +28,6 @@ RANGES = {
     'cell38-dtv-swizzle': (BASE, 'f0345c9ecef', 'ee0657f88a4',
                            '07e4869803f72e7f4d2948c70ba87e0a6503c99332a708bcc3a2bb3c144f0b8b'),
 }
-REFRESH_BASE = '17645748406'
-COMMON = 'e3ab90abffa'
-REFRESH = {
-    'uso2-start-count': ('0d3c8c71efb', REFRESH_BASE),
-    'cell38-dtv-swizzle': ('c4e2103314c', REFRESH_BASE),
-    'col-transpose': ('38c733e0bd5', 'b1e6210b811'),
-    'col-band-cap': ('08f18c7ec5e', '772a25d16a3'),
-}
 
 
 def git(*args):
@@ -46,54 +38,49 @@ def resolve(pin):
     return git('rev-parse', '--verify', pin + '^{commit}').strip()
 
 
-def check_pair(base, code, tests, expected):
+def check(name, staged=False):
+    base, code, tests, expected = RANGES[name]
+    if not staged and name not in ('column-mode', 'preference-reset'):
+        if resolve('refs/remotes/origin/pt/handoff-' + name) != resolve(tests):
+            raise ValueError(f'{name}: unexpected fork tip')
     for parent, child in [(base, code), (code, tests)]:
         if git('show', '-s', '--format=%P', child).strip() != resolve(parent):
-            raise ValueError(f'wrong parent or merge at {child}')
+            raise ValueError(f'{name}: wrong parent or merge at {child}')
         paths = git('diff', '--no-renames', '--name-only', parent, child).splitlines()
         if not paths or not all(path.startswith(b'projects/hipblaslt/') for path in paths):
-            raise ValueError(f'empty or non-product commit {child}')
+            raise ValueError(f'{name}: empty or non-product commit {child}')
         git('diff', '--check', parent, child)
     delta = git('diff-tree', '--raw', '-r', '--no-abbrev', '--no-renames', base, tests)
     if hashlib.sha256(delta).hexdigest() != expected:
-        raise ValueError(f'{tests}: product delta changed')
+        raise ValueError(f'{name}: product delta changed')
+    return tests
 
 
-def check_refresh(name, tip):
-    expected_tip, review = REFRESH[name]
-    original = RANGES[name][2]
-    parents = git('show', '-s', '--format=%P', tip).split()
-    if resolve(tip) != resolve(expected_tip) or parents != [resolve(review), resolve(original)]:
-        raise ValueError(f'{name}: wrong publication tip or parents')
-    git('diff', '--exit-code', '--quiet', review, tip)
-    if name == 'col-band-cap':
-        if git('show', '-s', '--format=%P', COMMON).strip() != resolve(REFRESH_BASE):
-            raise ValueError('unexpected band fork point')
-        reverse = git('diff-tree', '--raw', '-r', '--no-abbrev', '--no-renames', COMMON, REFRESH_BASE)
-        if hashlib.sha256(reverse).hexdigest() != RANGES['uso2-start-count'][3]:
-            raise ValueError('band fork must undo exactly the alternative E1g pair')
-        check_pair(COMMON, review + '^', review, RANGES[name][3])
-    elif name == 'col-transpose':
-        check_pair(REFRESH_BASE, review + '^', review, RANGES[name][3])
+def check_product_paths(revision):
+    """The research tree integrates the E1g host and the independent swizzle generator.
+
+    The band and short-phase pairs remain alternatives with their own checked
+    parents, not missing changes to import into the integrated implementation.
+    """
+    snapshot = resolve(revision)
+    for name in ('uso2-start-count', 'col-band-cap', 'col-transpose', 'cell38-dtv-swizzle'):
+        tip = RANGES[name][2]
+        if git('merge-base', snapshot, tip).strip() != resolve(BASE):
+            raise ValueError(f'{name}: unexpected product base')
+        git('diff', '--exit-code', '--quiet', BASE, tip, '--', ':!projects/hipblaslt')
     generator = 'projects/hipblaslt/tensilelite/tensilelite'
-    git('diff', '--exit-code', '--quiet', RANGES['cell38-dtv-swizzle'][2], tip, '--', generator)
-    host = RANGES['uso2-start-count'][2] if name == 'cell38-dtv-swizzle' else original
-    git('diff', '--exit-code', '--quiet', host, tip, '--', 'projects/hipblaslt', ':!' + generator)
-    git('diff', '--exit-code', '--quiet', REFRESH_BASE, tip, '--', ':!projects/hipblaslt')
-
-
-def check(name, staged=False):
-    check_pair(*RANGES[name])
-    if name not in REFRESH:
-        return RANGES[name][2]
-    tip = REFRESH[name][0]
-    check_refresh(name, tip if staged else 'refs/remotes/origin/pt/handoff-' + name)
-    return tip
+    git('diff', '--exit-code', '--quiet', RANGES['cell38-dtv-swizzle'][2], snapshot, '--', generator)
+    git('diff', '--exit-code', '--quiet', RANGES['uso2-start-count'][2], snapshot,
+        '--', 'projects/hipblaslt', ':!' + generator)
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--staged', action='store_true', help='local objects only, before publication')
+    parser.add_argument('--against', help='audit product-path coverage against this research revision')
     options = parser.parse_args()
     for name in RANGES:
         print(name, check(name, options.staged))
+    if options.against:
+        check_product_paths(options.against)
+        print('No unaccounted hipBLASLt changes at', resolve(options.against).decode())
