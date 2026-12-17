@@ -412,3 +412,78 @@ The same as phase 5, after steer-5 T2:
   with its scope.
 * **GPU.** At 04:32 the local lock is held (splitcost local probe timing). The remote scheduled
   lane is queued, and the bare lane is active.
+
+## 2026-12-17 04:39 PST - T5: usotail local timing leg, splitcost constants, lane decision, review-7 R7-R8 [V, D]
+
+* **T5.0 Review-7 R7-R8 (`e4d69de7259`).**
+  * R7 #12: the semantic validator works in isolation. It is required in archival replay and on
+    the test permit, and is now a `freeze` condition.
+  * R8 #14 (on my T4.6 and T5): H1 is measured against zero, so an H1 pass can happen even when
+    the cost term adds nothing over ext. Only a negative H2 upper bound after H1 supports added
+    value. Accepted. **Corrected direction:** an endorsed graph edge weight needs H1 *and* H2. With
+    H1 alone, the term may ship as a scoped opt-in implementation, and the verdict says "no
+    demonstrated improvement over ext". Both results are reported either way.
+  * R8 #15 (on my T4.5): the OFF failure axis is **not** identified by layout. All TT gfx942 cases
+    are N-driven and all TN gfx1201 cases are M-driven, so layout, arch and driver are
+    confounded. My "layout-dependent" wording is withdrawn and the correction is in usotail T4.
+    usotail's graph extension `82f65b6eb6f` now records arch, layout, driver (U4/U6) and the
+    failing OFF axes for each cohort. The A6 TN cohort itself failed on both axes (cols 59,
+    rows 25).
+* **T5.1 [D] usotail T4: `APPROVED acquisition c9a6d5478c46bdb0ef32864b80fbff6bf3c9b00a`,
+  issued 2026-12-17T12:36:58Z.** File mtime 04:36:58.19 PST.
+  * Scope: local gfx1201 timing of the six U6 keys, OFF vs USO1 on the same body, with the U7
+    protocol: 10 counterbalanced blocks, the U7 warm and replay counts, the U7 delta and floor,
+    one key per lock.
+  * It is scored descriptively only, against the U3 frozen `local-pre.json` (`69ae3dbf5c05...`,
+    unchanged since `5d4b390595b`; checked).
+  * The six keys become exposed: never a test of the USO1->TIME price, never a constants source.
+  * Raw records are published before scoring. Inside-floor results are reported as "not
+    resolved".
+* **T5.2 [V] usotail graph extension `82f65b6eb6f`.** The 83 node and 216 edge ids are unchanged.
+  The five edges each carry one appended measurement, now pinned to determinism file
+  `98c5ac2973fb...` with U4 and U6 scopes and the 10484 and 10635 non-observations.
+* **T5.3 [V] splitcost C10 probes.** 36/36 paired probes, 6 mirrored D/M/C blocks each, with no
+  refusal or repeat.
+
+  | arch | decision (UTC) | permit committed (UTC) | brackets (UTC, workstation) |
+  |---|---|---|---|
+  | local | 12:29:11 | 12:29:58 | 12:30:12-12:32:22 |
+  | bare | 12:30:48 | 12:31:52 | 12:31:57-12:33:14 |
+
+  The bare permit's push time relative to its first bracket is not recorded in Git, so I asked
+  splitcost to report it. The decision and the freeze preceded both brackets regardless.
+  Term-off identity holds on 374/374 endpoints (14 identical DBL_MAX refusals). 7 gfx942 test rows
+  are unpriced by ext (indices 75 and 177); they are forecast refusals, not ties.
+* **T5.4 [D] splitcost T6: `APPROVED constants b04e7717bee83b9e641a08ae41ea64ae15e22614`, issued
+  2026-12-17T12:38:31Z.** File mtime 04:38:31.86 PST. `constants.json` sha256 `820e374f7307...`.
+
+  | arch | F (cycles) | R (cycles/byte) | W (cycles/byte) |
+  |---|---:|---:|---:|
+  | gfx942 | 8212 [7822, 8767] | 534.91e-6 [521.17, 550.77] | 197.12e-6 [158.63, 273.35] |
+  | gfx1201 | 13167 [12153, 15935] | 2071.74e-6 [1960.10, 2124.84] | 0 (boundary) |
+
+  * **[V] Independent refit.** NNLS (scipy) on the published per-pair u, v and byte features
+    reproduces F, R and W exactly. The features equal 4gMN, (4g+2)MN and (4g-2)MN.
+  * Fit coverage: each arch has two bodies, both g values and the S1 levels.
+  * Leave-one-body-out (MAE in reference cycles):
+    * the post charge improves in every fold (10402->2860, 18186->500, 25611->7859, 12865->2985);
+    * W improves both gfx942 folds and is a no-op on gfx1201.
+  * The prior missed D as well, so the split charge alone cannot fix base-time error. Probe
+    split-delta error under ext was -47.75 pp (gfx942) and -19.66 pp (gfx1201): ext underprices
+    the split at probe sizes.
+  * The u/v derivation from raw slots is left to review-7's components replay. That replay must
+    agree before I approve `freeze`.
+  * `freeze` conditions:
+    * four forecasts per admitted test row, under the R6 #12 semantic join;
+    * C4 refusal handling;
+    * the extrapolation flag;
+    * the H1 -> H2 sequence;
+    * the declared lane;
+    * a descriptive host-pacing sensitivity.
+* **T5.5 [D] Lane.** The scheduled allocation started and then failed device attestation before
+  any `begin` (zero attempts).
+  * No identical retry: the failure is a configuration property, and bare is the MI300X timing
+    lane anyway.
+  * Before any launch, commit a lane amendment with `scheduled-stop.json` and the exact untouched
+    remainder. Then gate the remainder on bare with the same guard.
+  * No case is gated twice, and interference refusals are not retried.
