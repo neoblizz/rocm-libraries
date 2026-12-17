@@ -33,8 +33,12 @@ struct Shape {
 };
 
 struct Record {
-    Tick write, ticket, tail, read, add, store, empty;
-    unsigned winner, polls, die;
+    Tick write, ticket, tail, read, add, store, empty, elapsed_wall;
+    unsigned winner, polls, die, seen, invalid;
+};
+
+struct Stamp {
+    Tick cycles, wall;
 };
 
 struct Buffers {
@@ -47,11 +51,11 @@ struct Buffers {
 
 enum Phase : unsigned { writers, elect, complete };
 
-__device__ __forceinline__ Tick stamp() {
-    Tick ticks;
-    asm volatile("s_waitcnt vmcnt(0) lgkmcnt(0)\n\ts_barrier\n\ts_memrealtime %0\n\ts_waitcnt lgkmcnt(0)"
-                 : "=s"(ticks) : : "memory");
-    return ticks;
+__device__ __forceinline__ Stamp stamp() {
+    Stamp time;
+    asm volatile("s_waitcnt vmcnt(0) lgkmcnt(0)\n\ts_barrier\n\ts_memtime %0\n\ts_memrealtime %1\n\ts_waitcnt lgkmcnt(0)"
+                 : "=s"(time.cycles), "=s"(time.wall) : : "memory");
+    return time;
 }
 
 __device__ __forceinline__ unsigned short bits(float value, unsigned type) {
@@ -76,7 +80,7 @@ __global__ void inline_tail(Shape shape, Buffers data, Phase phase, unsigned sal
     const unsigned part = blockIdx.x / shape.tiles();
     const unsigned count = shape.count();
     const bool last = fixed && part == parts - 1;
-    const Tick start = trace ? stamp() : 0;
+    const Stamp start = trace ? stamp() : Stamp{};
     if (!last || phase == writers) {
         for (unsigned turn = 0; turn < shape.turns(); ++turn) {
             const unsigned index = position(shape, tile, turn);
@@ -85,7 +89,7 @@ __global__ void inline_tail(Shape shape, Buffers data, Phase phase, unsigned sal
     }
     if (phase == writers) return;
     __syncthreads();
-    const Tick wrote = trace ? stamp() : 0;
+    const Stamp wrote = trace ? stamp() : Stamp{};
     __shared__ unsigned winner;
     unsigned polls = 0;
     if (threadIdx.x == 0) {
@@ -102,48 +106,57 @@ __global__ void inline_tail(Shape shape, Buffers data, Phase phase, unsigned sal
         }
     }
     __syncthreads();
-    const Tick elected = trace ? stamp() : 0;
+    const Stamp elected = trace ? stamp() : Stamp{};
     Tick read = 0, add = 0, store = 0, empty = 0;
+    unsigned seen = 0, invalid = 0;
     if (phase == complete && winner) {
         for (unsigned turn = 0; turn < shape.turns(); ++turn) {
             const unsigned index = position(shape, tile, turn);
-            const Tick begin = trace == 2 ? stamp() : 0;
+            const Stamp begin = trace == 2 ? stamp() : Stamp{};
             float values[parts];
 #pragma unroll
             for (unsigned source = 0; source < parts; ++source) {
                 values[source] = fixed && source == parts - 1 ? partial(index, part, salt)
                                  : index < count ? data.partial[source * count + index] : 0.f;
             }
-            const Tick loaded = trace == 2 ? stamp() : 0;
+            const Stamp loaded = trace == 2 ? stamp() : Stamp{};
             if constexpr (trace == 2) {
 #pragma unroll
                 for (unsigned source = 0; source < parts; ++source)
-                    asm volatile("" : "+v"(values[source]) : "s"(loaded) : "memory");
+                    asm volatile("" : "+v"(values[source]) : "s"(loaded.cycles) : "memory");
             }
             float result = values[0];
 #pragma unroll
             for (unsigned source = 1; source < parts; ++source) result += values[source];
             if constexpr (trace == 2) asm volatile("" : "+v"(result) : : "memory");
-            const Tick summed = trace == 2 ? stamp() : 0;
+            const Stamp summed = trace == 2 ? stamp() : Stamp{};
             if (index < count) {
                 if (!shape.type) static_cast<float*>(data.output)[index] = result;
                 else static_cast<unsigned short*>(data.output)[index] = bits(result, shape.type);
             }
             if constexpr (trace == 2) {
-                const Tick written = stamp();
-                const Tick control = stamp();
-                read += loaded - begin;
-                add += summed - loaded;
-                store += written - summed;
-                empty += control - written;
+                const Stamp written = stamp();
+                const Stamp control = stamp();
+                read += loaded.cycles - begin.cycles;
+                add += summed.cycles - loaded.cycles;
+                store += written.cycles - summed.cycles;
+                empty += control.cycles - written.cycles;
+                invalid |= !(begin.cycles < loaded.cycles && loaded.cycles < summed.cycles &&
+                             summed.cycles < written.cycles && written.cycles < control.cycles &&
+                             begin.wall <= loaded.wall && loaded.wall <= summed.wall &&
+                             summed.wall <= written.wall && written.wall <= control.wall);
+                seen |= (loaded.wall > begin.wall) | ((summed.wall > loaded.wall) << 1) |
+                        ((written.wall > summed.wall) << 2) | ((control.wall > written.wall) << 3);
             }
         }
     }
     if constexpr (trace != 0) {
-        const Tick finish = stamp();
+        const Stamp finish = stamp();
         if (!threadIdx.x)
-            data.records[blockIdx.x] = {wrote - start, elected - wrote, finish - elected, read, add, store, empty,
-                                        winner, polls, __builtin_amdgcn_s_getreg((3 << 11) | 20)};
+            data.records[blockIdx.x] = {wrote.cycles - start.cycles, elected.cycles - wrote.cycles,
+                                        finish.cycles - elected.cycles, read, add, store, empty,
+                                        finish.wall - start.wall, winner, polls,
+                                        __builtin_amdgcn_s_getreg((3 << 11) | 20), seen, invalid};
     }
 }
 
@@ -222,6 +235,8 @@ static void measure(Shape shape, Buffers data) {
     std::vector<Record> records(shape.tiles() * parts);
     std::array<std::vector<Tick>, 9> stages;
     std::vector<Tick> winner(shape.tiles());
+    std::array<unsigned, 4> ties{};
+    Tick winner_totals[2][2]{};
     unsigned cross = 0;
     for (unsigned trace = 1; trace <= 2; ++trace) {
         for (unsigned repeat = 0; repeat < 3; ++repeat) {
@@ -233,12 +248,16 @@ static void measure(Shape shape, Buffers data) {
             for (unsigned block = 0; block < records.size(); ++block) {
                 const auto& row = records[block];
                 const unsigned tile = block % shape.tiles();
-                require(row.die < 8 && row.winner <= 1 && row.write && row.ticket && row.tail, "invalid stamps");
+                require(row.die < 8 && row.winner <= 1 && row.write && row.ticket && row.tail &&
+                        row.elapsed_wall && std::max({row.write, row.ticket, row.tail, row.elapsed_wall}) < (1ull << 32),
+                        "invalid stamps");
                 if (trace == 1 && (!fixed || block < shape.tiles())) stages[0].push_back(row.write);
                 if (trace == 1 && !row.winner) stages[1].push_back(row.ticket);
                 if (!row.winner) continue;
                 require(!fixed || block >= shape.tiles(), "wrong designated reducer");
                 winner[tile]++;
+                winner_totals[trace - 1][0] += row.write + row.ticket + row.tail;
+                winner_totals[trace - 1][1] += row.elapsed_wall;
                 if (trace == 1) {
                     stages[2].push_back(row.ticket);
                     stages[3].push_back(row.tail);
@@ -246,8 +265,10 @@ static void measure(Shape shape, Buffers data) {
                     for (unsigned other = tile; other < records.size(); other += shape.tiles())
                         cross += records[other].die != row.die;
                 } else {
-                    require(row.read && row.add && row.store && row.empty &&
+                    require(!row.invalid && row.seen < 16 && row.read && row.add && row.store && row.empty &&
                             row.tail >= row.read + row.add + row.store + row.empty, "invalid stage interval");
+                    for (unsigned field = 0; field < ties.size(); ++field)
+                        ties[field] += !(row.seen & (1u << field));
                     stages[5].push_back(row.read);
                     stages[6].push_back(row.add);
                     stages[7].push_back(row.store);
@@ -258,6 +279,8 @@ static void measure(Shape shape, Buffers data) {
         }
     }
     for (auto& values : stages) std::printf(" %llu %llu", percentile(values, 50), percentile(values, 90));
+    for (unsigned count : ties) std::printf(" %u", count);
+    for (auto& totals : winner_totals) std::printf(" %llu %llu", totals[0], totals[1]);
     gate<parts, fixed, 0>(shape, data, complete, 1);
     std::printf(" %u PASS\n", cross);
     std::fflush(stdout);

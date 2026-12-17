@@ -6,11 +6,13 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 from busyrate9.acquire import HIP, OUT
-from graph_origami.evidence import ROOT, parse, require, sha, unique
+from graph_origami.evidence import ROOT, parse, require, sha, unique, verified
 
 
 VARIANTS = {'fixed2': (2, True), 'elect2': (2, False), 'elect4': (4, False), 'elect8': (8, False)}
 TYPES = ('f32', 'f16', 'bf16')
+FIRST = '6c87faa00667f661b38d0f03d7cf4f142cf38c30'
+REFUSAL = ROOT / 'orchestration/ledger/busyrate9-inline-refusal.jsonl'
 
 
 def price(shape, parts, fixed):
@@ -101,3 +103,17 @@ def registration(files):
                   stamps='3 coarse and 3 serialized launches: lower p50,p90 per WG; wall ticks except polls',
                   controls='elect2 counterfactual; fixed2 E-W removes final partial store; no fitted prices')
     return design, shards
+
+
+def retry(files):
+    raw = verified(OUT / 'inline.json', FIRST)
+    original = parse(raw)
+    require(set(files) == set(original['files']) and files[HIP] == original['files'][HIP] and
+            files['inline.cpp'] == sha((ROOT / 'tools/busyrate9/inline.cpp').read_bytes()), 'unbound build')
+    require(sha(REFUSAL.read_bytes()) == '83b1d904e3384b200d1c1fcca5d4e33bbdb916f3e75192a1a147d397841dce7b',
+            'first attempt missing')
+    design = dict(program='probe', original=FIRST, prior_sha256=sha(raw), refusal=sha(REFUSAL.read_bytes()),
+                  protocol='identical original design, prices, GPU shards and event ISA; no borrowed measurements',
+                  stamps='replace wall with strict-positive cycle intervals; shadow wall zero counts per fine field',
+                  change='diagnostic instrumentation only; no formula or geometry changes, no GEMM calibration')
+    return design, original['shards']

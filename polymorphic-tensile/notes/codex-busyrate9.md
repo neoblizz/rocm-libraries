@@ -1225,7 +1225,9 @@ g=2,4,8 cases in C. Across 883 shapes, predicted median F−W is 1.474,
 Column-major scalar copies; contiguous FP32 planes; one counter per
 tile. W writes all g planes, E stops after handoff, F completes the
 reduction. E−W vs sync is confounded by one fewer store at fixed2.
-Compare F−E to `max(read,add)+D` with a real D store in both paths.
+Compare F−E to `max(read,add)+D`: only **F** stores D (in both the
+fixed and elected variants); E verifies untouched D poison. The E
+slot means *elect*, unrelated to the embargoed phase-10 panel E.
 Use seven mirrored blocks alternating WEFFEW and FEWWEF, 4 warm/12 hot
 dispatches per slot. Median of within-block differences of mirrored
 means, not difference of aggregate medians. Floor = maximum over arms
@@ -1247,3 +1249,33 @@ their medians as a latency model. Scalar traffic, exact-integer register
 surrogates, no MFMA, no WGM, no producer arrival distribution from K,
 and agent-scope atomics are not the shipped instruction stream. Compare
 only same-device increments; exposed GEMMs check plausibility, not fit.
+
+## R27. Refusal and clock-only repeat [before repeat]
+
+**Entire first attempt rejected.** Freeze `6c87faa0066`, pool
+`orchestration/ledger/busyrate9-inline-refusal.jsonl:1-26`, all eight
+workers stopped on `invalid stage interval` (stderr digest of that
+string with LF). None of the 193 completed prefixes enter the result.
+In `6c87faa0066:tools/busyrate9/inline.cpp:measure` this combines
+nonzero read, add, store and empty sums with containment in the tail.
+Each aborting geometry had just 1–4 turns; all reported stage durations
+in the prefixes were multiples of four 10 ns ticks. **Hypothesis**, not
+a decoded cause: a short add or empty interval can disappear under wall
+quantization. The aggregate guard alone cannot distinguish causes.
+
+**Clock-only retry.** `tools/busyrate9/inline.py:retry` binds this
+refusal and the entire original forecast by hash, including the ordered
+argv for each GPU. R26's graph prediction and estimand stand unchanged.
+`tools/busyrate9/inline.cpp:stamp,inline_tail,measure` now takes paired
+cycle and wall stamps; require strictly positive *cycle* intervals on
+every fine turn, containment, nondecreasing shadow wall within turns,
+and a positive total wall duration. Count all-zero wall sums per field
+per winner and report elapsed cycle/wall sums. Use cycles for stages,
+µs only for events. No original wall data are salvaged. On the pool,
+`tools/busyrate9/build.sh:inline` produced disassembly SHA-256
+`23fd2c46ac1c1e66a5e682e6b1df1a4796950e76e4897e983bffba94e2115d80`.
+Comparing instruction words after the address column, excluding only
+`s_code_end` padding, all four uninstrumented `inline_tail<...,0>`
+kernels are byte-identical to the first attempt (674/464/477/497
+disassembly lines). No price changes, data-dependent exclusions or
+different geometry assignments.

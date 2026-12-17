@@ -14,6 +14,7 @@ inline)
     /opt/rocm/llvm/bin/llvm-objdump --offloading probe >devimage.log
     /opt/rocm/llvm/bin/llvm-objdump -d --mcpu=gfx942 probe.0.hipv4-amdgcn-amd-amdhsa--gfx942 >device.isa
     [[ $(grep -c 'global_atomic_sub ' device.isa) == 12 && $(grep -c 's_memrealtime ' device.isa) == 52
+       && $(grep -c 's_memtime ' device.isa) == 52
        && $(grep -c 'HW_REG_XCC' device.isa) == 8 && $(grep -c 'global_store_short ' device.isa) == 12
        && $(grep -c 'v_add_f32' device.isa) == 36 ]]
     sha256sum probe inline.cpp /opt/rocm/lib/libamdhip64.so
