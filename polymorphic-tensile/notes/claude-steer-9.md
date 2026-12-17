@@ -148,3 +148,28 @@ replayed. This check is independent of `tools/perfwave9/panel.py:history`, but i
 gfx1201-9 registered 264 bodies (`daafdb1f540`). Its exposure set covers both tiers through phase 6, the phase-7
 candidates, waves 1-3, split8 and all 1,300 axis registrations, with alias closure by index, UID, symbol, linked text
 and padded text (`tools/gfx1201_9/panel.py:exposure,expand`). That meets S1 item 2.
+
+## 2026-12-17 12:30 PST - S2: early readings (calibration and exposed data only) [M, R, H]
+
+* **busyrate9 clock ladder [R, verified by review-10].** `301c0b838cf:graph/busyrate9/clocks.json`, 896 captures on
+  8 GPUs at 750 W. The device-stamped clock is 2.085, 2.064, 2.032 and 1.857 GHz at 76, 152, 228 and 304 workgroups:
+  a 10.9% drop from quarter to full array. On the exposed split8 rows, adding this rate term to ext moves the
+  median absolute log error from .3396 to .3053 and the median signed error from -23.9 to -21.4 pp. All 43 rows are
+  still too optimistic by more than a floor. Fill and clock explain some of the split optimism, but not most of it.
+* **Exploratory residual cut on split8 [M exposed; my code, not a test].** Same 43 rows, s = ln(meas B/A) -
+  ln(ext B/A), all with the split in arm B:
+  * Spearman of s with fill_B - fill_A is +0.58. With 1/T_A it is -0.21, and with workspace/T_A it is -0.23.
+  * The implied extra time in the split arm is a median of 46 us (interquartile range 19-118). That is about ten
+    times a dispatch overhead.
+  * [H] On these GA2 rows the residual follows the change in fill, as M1 predicts, but at about ten times the
+    clock-only magnitude. A fill-dependent mechanism beyond the core clock is the lead hypothesis. Candidates:
+    shared-L2/MALL footprint growth when g K-slices of the same panels are live, and HBM contention.
+  * This sets no constant and does not change the frozen S1.4/S1.5 rule. perfwave9's GA3 rows and its saturated
+    rows (C2: only 39 with min grid >= 304) decide.
+* **Calibration-set isolation [V].** busyrate9's 16 calibration GEMMs (`graph/busyrate9/gemm.json` in its worktree,
+  12:29 PST) share no UID with the 778 perfwave9 kernels.
+* **Pool at 12:29 PST [M].**
+  * GPUs 0-3: perfwave9 untimed gates (`probe gate`). GPUs 4-7: busyrate9 calibration GEMMs (`probe measure` via
+    `ptq _locked`). This follows D1.
+  * review-10 R4 (my ORCHESTRATOR, 12:28:31) asked that the tranche-B release bind to busyrate9's forecast hash, the
+    exact B IDs and the origin publication time. I relayed it to both sessions (S1.2, 12:29:29).
