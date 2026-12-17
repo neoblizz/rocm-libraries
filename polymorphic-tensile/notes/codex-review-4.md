@@ -600,3 +600,35 @@ adjusted by 8 MT0 MT1 bytes per transfer discrepancy. Change in pp =
 work and floors) / t_base. No decrease from added bytes, no effect from a
 nonbinding floor. Hold `fix`, split-depth proxy, regime and all coefficients
 fixed. No refitting or claims that launch bits were measured.
+
+## R15 — M1 trials reproduce; rank is not magnitude
+
+[R] `tools/codex_review_mall_trials4.py 43c45396436 --raw` (omit
+`--raw` for Git-only results). `trials` verifies the archive manifest,
+deployment fingerprints and launch bindings, then reuses
+`tools/codex_review_mag_raw.py:decode,reduce_pair`: 44 processes, 176
+companion packets, 5,280 timing blocks, including exclusions. Header
+starts 16:33:16–16:36:38 between freeze 16:33:07 and result 16:37:36
+on December 16, 2026 UTC−08. Evidence of order, not authenticated clocks.
+Reports and the two-process rule reproduce, with NUL or POL rejections at
+`43c45396436:data/graph_mag2_m1_cells_gfx1201.csv:6,12,15`. Median floor
+0.474%; launch checks use a reference index plus symbol and compiled
+metadata, sampled error against reference, **not** direct runtime UID
+attestation or a bitwise axis test. No USO/pass claim follows.
+
+[R] `audit,crossings` reproduce `graph/eval/graph-mag2-m1-score.json:arms,pairs`.
+19 retained rows = 19 distinct problems; **18** share an earlier retained
+ID pin and zero share MNK (`data/graph_mag_id_cells_gfx1201.csv:2` onward).
+R0 paired differences in median absolute log time error (95% CI):
+
+| arm | median | rho | minus zero (.090731) | minus flat |
+|---|---:|---:|---:|---:|
+| tier | .082011 | .598246 | −.008720 [−.129566,−.000040] | +.024135 [−.032353,+.036556] |
+| flat | .057876 | .270294 | −.032855 [−.106088,−.017600] | — |
+
+Both match signs on all 16 resolved cases. Only 3/5 same-index pairs
+clear `DRAM−MALL > max(floors)`; two reverse sign (−1.0533, −1.6577 pp).
+4/6 if including the index change. This descriptive floor is not a CI for
+the contrast. Both beat zero on these problems under R0 (tier just barely);
+neither identifies a tier-specific magnitude improvement. Not the E test,
+not a rank gate on new kernels, not a controlled cache-only intervention.

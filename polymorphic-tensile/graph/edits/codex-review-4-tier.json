@@ -22,5 +22,14 @@
     "nonresident_cases": 13, "nonresident_delta_pp": 0, "cold_delta_pp": 0, "unit_multiplier_delta_pp": 0,
     "latency_pct": null, "evidence": "tools/codex_review_mall4.py:audit; notes/codex-review-4.md:R13"
   },
+  "separate_fitted_arm_check": {
+    "predictions": "c7fa8405e8d:graph/edits/graph-mag2-m1-frozen.json:cells.pred_pct",
+    "observations": "43c45396436:data/graph_mag2_m1_cells_gfx1201.csv:2",
+    "scope": "19 retained M1 ID problems, 18 previously seen reference pins; not a timing estimate for the isolated edge cut",
+    "unit": "difference of per-problem median absolute natural-log ratio errors",
+    "gap_and_95pct_ci": {"tier_minus_zero": [-0.0087196,-0.1295658,-0.0000400], "flat_minus_zero": [-0.0328546,-0.1060883,-0.0175997], "tier_minus_flat": [0.0241350,-0.0323529,0.0365557]},
+    "same_reference_pair_gaps_pp": [19.9043,10.0164,-1.0533,-1.6577,29.6712],
+    "evidence": ["tools/codex_review_mall_trials4.py:audit,trials,crossings", "notes/codex-review-4.md:R15"]
+  },
   "evidence": ["e5091c57a69:tools/graph_core.py:regime,log_cost", "c7fa8405e8d:graph/edits/graph-mag2-m1-frozen.json:cells", "notes/codex-review-4.md:R12"]
 }
