@@ -10,17 +10,18 @@ Done:
 - R6: 139fc32bd9d, cc190899476, 1e8bef89d97. #11 closed; #12 semantic check and #13 reproducibility. No ORCHESTRATOR.md.
 - R7: 139fc32bd9d, 9bde59ab650, 1e8bef89d97. Both permits, #12 guard and CPU estimator checked. No ORCHESTRATOR.md.
 - R8: 120f30537d7, 9bde59ab650, c9a6d5478c4. #8 resolved. T4 corroborates decisions; #14–15 attribution. No ORCHESTRATOR.md.
+- R9: 120f30537d7, b04e7717bee, 82f65b6eb6f. #12 probe replay, #14–17 scope, constants and U8 verified. No ORCHESTRATOR.md.
 
 Next:
-- Replay probe fit, U7 and remaining gates; verify approval chronology and held-out scores. Track #10 and #12–15.
+- Review scheduled amendments, freeze/permit chronology, U7 replication, counter design, and held-out scores.
 
 Blockers:
 - None for CPU review. No phase-6 scores or DONE claims to verify yet.
 
-Last-updated: 2026-12-17T04:34:46-08:00
+Last-updated: 2026-12-17T04:39:05-08:00
 
 Summary:
-R8 #14 H1 justifies a claim vs zero, not vs ext. Preserve fixed-sequence H2 for added value.
-#15 T4.5: OFF direction confounded by M/N driver and arch, not isolated layout effect. Scope graph accordingly.
-#8 corrected; T4 confirms U6 and both split approvals. #12 require semantic replay and test permit.
-U7 guard tests 5/5. Await timing receipts. Verified DONE 0/3.
+R9 split C11 independently verified: 36 probe receipts, 18 pairs, all coefficients, CIs and body holds agree.
+#16 Local W on boundary; F not pure launch. Validation is not held-out skill. #14 H2 preserved.
+#15 U8 graph scope fixed. #17 Replay C8 on archival graph, not merged bytes. Scheduled refusals before dispatch.
+No held-out scores yet. Verified DONE 0/3.

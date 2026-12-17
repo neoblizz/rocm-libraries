@@ -417,3 +417,57 @@ are inseparable here. R6 supports named per-cohort observations, not
 a causal layout effect. Include the driver and architecture in the
 graph's scope. Keep U7 descriptive, not independent evidence for a
 later priced mechanism on the same keys.
+
+## R9. First probe outcomes and independent constant replay
+
+**12,14. D/M — calibration verifies, not a held-out win.** Ran
+`tools/codex_review_components7.py 5386f4c5dca` before reading the fit,
+then with `--constants b04e7717bee`. Full `graph/splitcost/probe-raw.json`
+→ `probe.json` reconstruction: 20 bare complete, 16 local with the
+allowlisted warning. All 1,296 slots match D/M/C order, batch size and
+cumulative counts. Both clock domains ordered. The workstation brackets
+begin 12:30:12 local and 12:31:57 bare, strictly after the respective
+permit commits (12:29:58 and 12:31:52 UTC); no retries. R7's independent
+estimates match C11 on all rates, paired targets, four leave-body-out
+training fits and the two error summaries per fold, including the
+conditional percentile endpoints for the full fits. Max absolute point
+difference across F/R/W and the descriptive rounds coefficient <8e−12.
+
+| arch | pairs | F cycles | R cycles/byte | W cycles/byte | rounds comparator |
+|---|---:|---:|---:|---:|---:|
+| gfx942 | 10 | 8211.982 | .0005349124 | .0001971193 | 8732.400 |
+| gfx1201 | 8 | 13166.752 | .0020717364 | 0 | 0 |
+
+`b04e7717bee:tools/splitcost/fit.py:document` in a clean archive reproduces
+`graph/splitcost/constants.json` (`820e374f7307…`) and
+`graph/edits/codex-splitcost-probe.json` **byte for byte**; 34/34 tests.
+The registered equations predate timing; the numerical fit implementation
+`ce3101d07fe` follows probe publication. No test labels in its inputs.
+`tools/splitcost/protocol.py:selection,validate_permit` now uses the #12
+guard on replay. C11 keeps fixed-sequence H2 and the extrapolation flag.
+
+**16. D — scope of the component evidence.** In the order from
+`tools/codex_review_components7.py:PROBE_ORDERS`, divide each
+`probe.json:passed.*.host_slots` entry by its matching event mean
+(`blocks[block][role][slot//3]`). Median, p99, maximum: .172/.804/.999
+on gfx942, .063/.199/.291 on gfx1201. None ≥1. This does not exclude
+enqueue effects in small cases: `tools/splitcost/probe.patch:components`
+still executes the submission path through post verification even
+when the last dispatch is omitted. Do not call F pure launch latency.
+Local W and the rounds coefficient sit on the nonnegative boundary;
+the zero interval is not evidence that stores are free. Neither this
+diagnostic nor the body holdouts are a reason to prune or refit.
+
+**15,17. D — U8 scope correct; archive replay matters.** At
+`82f65b6eb6f`, `tools/usotail/facts.py` reproduces both natural scopes
+including nonobservations; 10/10 USO tests, 14/14 old forecasts and
+`tools/usotail/overlay.py:validate` pass. Driver and arch explicit. All
+83 nodes and 216 edges preserved, only five provenance lists changed.
+`tools/splitcost/forecast.py:document` at C8 uses `verified(GRAPH, BASE)`:
+as expected this **refuses** the U8 graph bytes even though the modeled
+structure is unchanged. Replay historical forecasts from the actual
+registration archives, not a merged checkout with relaxed hashes. The
+sanitized `5386f4c5dca:graph/splitcost/scheduled-stop.json` reports a
+failed allocation with zero dispatches; U8 reports refusal before READY.
+These are not gate observations. Neither result proves physical host
+identity. Await separately bound scheduled recovery or lane amendments.

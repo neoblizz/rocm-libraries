@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: tools/codex_review_components7.py PROBE_SHA. CPU-only paired split components and constrained fit."""
+"""Usage: tools/codex_review_components7.py PROBE_SHA [--constants SHA]. CPU-only paired split and fit."""
 
 import argparse
 from collections import Counter, defaultdict
@@ -117,7 +117,35 @@ def coefficients(post, excess, extra_rounds, observed, residual):
     return result
 
 
-def fit(arch, measurements, draws=10000):
+def verify_folds(report, matched, predictors):
+    def close(left, right):
+        require(np.allclose(left, right, rtol=1e-11, atol=1e-9), 'pair or held-body estimate')
+
+    uids = np.array([row['uid'] for row, *_ in matched])
+    post = np.array([values[0] for _, values, _ in matched])
+    main = np.array([values[0] for _, _, values in matched])
+    for pair, (row, first, second) in zip(report['pairs'], matched, strict=True):
+        require(all(pair[key] == row[key] for key in ('index', 'uid', 'level', 'parts', 'arch'))
+                and pair['features'] == features(row), 'wrong paired unit')
+        close([pair['u'], pair['v']], [first[0], second[0]])
+    folds = report['leave_one_body_out']
+    require(len(folds) == 2 and {fold['held_uid'] for fold in folds} == set(uids), 'body holdouts')
+    for fold in folds:
+        test = uids == fold['held_uid']
+        train = ~test
+        require(fold['training_uids'] == sorted(set(uids[train])), 'body leakage')
+        rates = coefficients(*(values[train] for values in predictors), post[train], main[train])
+        for name, rate in rates.items():
+            close(fold['rates'][name], rate)
+        costs = rates['F'] + rates['R'] * predictors[0][test]
+        writes = rates['W'] * predictors[1][test]
+        errors = fold['median_absolute_error']
+        close(errors['post_error'], np.median(abs(costs - post[test])))
+        close(errors['main_error'], np.median(abs(writes - main[test])))
+        close(errors['zero_main_error'], np.median(abs(main[test])))
+
+
+def fit(arch, measurements, draws=10000, report=None):
     plan = frame('probe')
     frozen = document(PROBE, 'probe-freeze')['forecasts']
     require(set(measurements) <= frozen.keys(), 'non-probe observations')
@@ -154,8 +182,17 @@ def fit(arch, measurements, draws=10000):
                   for key in ('post_bytes', 'excess_bytes', 'extra_rounds')]
     rates = coefficients(*predictors, np.stack([item[1] for item in matched], axis=-1),
                          np.stack([item[2] for item in matched], axis=-1))
-    return dict(pairs=len(matched), rates={name: float(value[0]) for name, value in rates.items()},
-                ci={name: np.percentile(value[1:], [2.5, 97.5]).tolist() for name, value in rates.items()})
+    result = dict(pairs=len(matched), rates={name: float(value[0]) for name, value in rates.items()},
+                  ci={name: np.percentile(value[1:], [2.5, 97.5]).tolist() for name, value in rates.items()})
+    if report is not None:
+        require(report['rates']['arch'] == arch and report['refusal'] is None and not report['incomplete_pairs']
+                and report['reference_cycles_per_us'] == CLOCK[arch] and set(report['rates']) == set(rates) | {'arch'}
+                and set(report['ci95']) == set(rates), 'rate scope')
+        for name in rates:
+            require(np.allclose([report['rates'][name], *report['ci95'][name]],
+                                [result['rates'][name], *result['ci'][name]], rtol=1e-11, atol=1e-15), 'rate or interval')
+        verify_folds(report, matched, predictors)
+    return result
 
 
 def probe_authorizations():
@@ -164,13 +201,24 @@ def probe_authorizations():
             PRIMARY: (revision('9bde59ab650'), steps + [('acquisition', revision('bb6f1d2afab'), '2026-12-17T12:30:48Z')])}
 
 
-def probe(at):
-    summary, audit = collect('probe', revision(at), revision(PROBE), probe_authorizations())
-    return dict(**audit, fits={arch: fit(arch, summary['passed']) for arch in (PRIMARY, LOCAL)})
+def probe(at, constants=None):
+    receipt = revision(at)
+    summary, audit = collect('probe', receipt, revision(PROBE), probe_authorizations())
+    reports = {}
+    if constants:
+        git('merge-base', '--is-ancestor', receipt, revision(constants))
+        doc = document(constants, 'constants')
+        require(doc['freeze'] == revision(PROBE) and doc['pre_sha256'] == sha(encode(document(PROBE, 'probe-freeze')))
+                and doc['probe_pin'] == receipt and doc['probe_sha256'] == sha(encode(summary)) and doc['seed'] == 6106
+                and doc['resamples'] == 10000 and not doc['refused'] and set(doc['arches']) == set(CLOCK), 'fit inputs')
+        reports = doc['arches']
+        audit['constants'] = sha(encode(doc))
+    return dict(**audit, fits={arch: fit(arch, summary['passed'], report=reports.get(arch)) for arch in (PRIMARY, LOCAL)})
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('probe')
+    parser.add_argument('--constants')
     args = parser.parse_args()
-    print(encode(probe(args.probe)).decode(), end='')
+    print(encode(probe(args.probe, args.constants)).decode(), end='')
