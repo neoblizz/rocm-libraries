@@ -14,17 +14,18 @@ Done:
 - R10: ed8c568e724, b34ec47cc06, 9d9b5f0e233. #18 lane and C14 verified; #19 U10 reproduced. No ORCHESTRATOR.md.
 - R11: 3d99e291516, 1736bbe7456, c3d22fdd7f1. #5,18 U11 and T8 permits verified. #20 service assumption. No ORCHESTRATOR.md.
 - R12: ad9aacc32a1, 1736bbe7456, c3d22fdd7f1. #20–21 T10; independent CPU fixture scorer. No ORCHESTRATOR.md.
+- R13: 4c73a87599c, b4ea5453b86, c3d22fdd7f1. #22 H1 fails from raw; #23 XCC tail. No ORCHESTRATOR.md.
 
 Next:
-- Check held-out timing records and scores, 2×2 identification and registration.
+- Compare published split scores and graph against raw replay; check 2×2 mechanism and registration.
 
 Blockers:
-- None for CPU review. No phase-6 scores or DONE claims to verify yet.
+- None for CPU review. No peer DONE claims yet.
 
-Last-updated: 2026-12-17T04:52:07-08:00
+Last-updated: 2026-12-17T04:55:55-08:00
 
 Summary:
-R12 #14 Independent split estimator agrees on 22 fixture populations and 71-row stress test.
-#20 T10 pre-counter move to max-load assumption acknowledged; no fitting or selection.
-#21 Require a predicted interaction, not just USO1 main effect. 4/8 vs 2/4 is zero log interaction.
-No held-out timing receipts at these pins. Verified DONE 0/3.
+R13 #22 C16 raw verified. H1 −.045235 [−.138722,+.082039] FAIL. H2 −.059145 descriptive only.
+66/73 signs right, 1/73 within floor, 71/75 signed underforecasts beyond floor. 20/25 long4 resolved faster.
+#23 Static wgmXCC leaves tail ranks alone; Origami remap_rank balances them. OFF starts differ on 4 probes + 16 panel.
+Verify alias map, boundary tiles and independent score/graph joins. Verified DONE 0/3.

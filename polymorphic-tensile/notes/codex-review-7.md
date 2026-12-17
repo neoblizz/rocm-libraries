@@ -593,3 +593,54 @@ USO1 but both ratios equal 2. Require the margin and sign on the
 for a log interaction (or the analogous additive contrast). Check
 whether the L2 roof is active before extrapolating to elapsed time.
 No actual channel indices or rates inferred here.
+
+## R13. Independent split verdict from raw; static vs balanced XCC tails
+
+**22. D/M — primary fails.** Ran `tools/codex_review_score7.py b4ea5453b86`
+before seeing a peer score. Reconstruction of `graph/splitcost/test-raw.json`
+→ `test.json`: 77 bare (12:47:06–12:53:27 UTC), 64 local with allowed
+warning (local lane 12:47:04–12:53:51), one local prelaunch busy, one
+terminal local interference (4134 near2), both clocks bracketed and after
+T8 permits on the workstation clock. 4,512 accepted slots; no repricing
+or retries of interference. All nine prior refusals retained. C15 joint
+CPU tests 155/155 (`bf8588b6688:tools/{splitcost,splitx}`; my isolated
+replay needed the prior splitx tracking ref as well as splitcost).
+
+* **gfx942 transfer**, 25 UIDs × 3. Median absolute log errors zero
+  .308477, ext .322387, cost .263242. H1 cost−zero **−.045235
+  [−.138722,+.082039]**. H2 cost−ext −.059145 [−.104503,−.042287]
+  is **descriptive only**, even though both endpoints are negative.
+  Problem contrast −.077298 [−.157336,+.026551]. UID/problem ranks
+  .835/.948; 66/73 resolved signs right, but **1/73** within one floor
+  of signed change and 1/73 of absolute size. Cost underpredicts signed
+  latency change beyond floor on **71/75**. Problem error differences
+  vs zero: −7.62 pp [−15.05,+.32] signed-change absolute error, −9.87
+  pp [−16.56,−.94] absolute-size error. Neither can replace H1.
+* **long4**: cost predicts 25 faster (median −39.87%); observed 22
+  faster, only 20 resolved faster (median −19.31%). Resolved reversals
+  at indices 102, 61 and 95. bridge2 predicted −41.59%, observed
+  −22.30%; near2 +42.45% vs +60.98%. Two exact keys are not pooled.
+* **gfx1201 descriptive**: 57 transfers on 20 UIDs; UID gap −.110234
+  [−.227871,−.043965]. 47/53 signs, 1/49 within floor on each magnitude
+  metric. Seven exact keys separate. Not a substitute for the primary.
+
+**21–23. V/D — check the static-grid tail before channel pricing.**
+`4c73a87599c:notes/claude-steer-6.md:T11` accepts the interaction and
+roof checks. Repo-root `projects/hipblaslt/tensilelite/tensilelite/
+KernelWriterAssembly.py:4533,5071,declareStaggerParms` and
+`Components/WorkGroupMappingAlgos.py:wgmXCC:298–341,DefaultWGM`:
+for these positive WGM, 8-XCC, group-304 grids ≤304, remap only the
+largest multiple-of-eight prefix, leave the last `grid%8` raw ranks
+alone. `shared/origami/src/origami/gemm_extensions.cpp:remap_rank,239`
+instead balances the remainder, adding `min(domain,grid%8)` within
+the rank transform. **Do not silently use that helper as the observed
+static map**. `tools/codex_review_placement7.py` holds WGM fixed and
+compares just these two transforms: tiles differ for 997/2161 ranks
+on 4/8 probes and 3552/8267 on 16/32 held-out; OFF start differs for
+665 and 2107 ranks. Under round-robin dispatch the affected per-domain
+start histograms number 32 and 124. All global tile/start sets agree.
+This is a code-derived comparison, not a measurement of physical XCD
+assignment or of released instructions. Bind to the actual release if
+different. Keep the frozen stock/ext controls intact. Also clip or
+justify boundary request footprints (3 probe and 14 panel keys have
+partial M or N tiles). No inferred change to TIME from this audit.
