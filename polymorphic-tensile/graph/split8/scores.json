@@ -1,0 +1,4028 @@
+{
+  "archive_pin": "776601a9376d317e0446a786854eac89074bb6a8",
+  "descriptive": {
+    "strata": {
+      "dtype_layout": {
+        "bf16/NT": {
+          "completed": 12,
+          "ext_loss": 0.3306772425535829,
+          "faster": 8,
+          "frozen": 18,
+          "median_ext_pct": -47.40883995996185,
+          "median_observed_pct": -26.85409275260723,
+          "sign_hits": 12,
+          "sign_resolved": 12,
+          "spearman": 0.9860139860139862,
+          "zero_loss": 0.6148441069758477
+        },
+        "bf16/TT": {
+          "completed": 13,
+          "ext_loss": 0.3181539039966566,
+          "faster": 6,
+          "frozen": 17,
+          "median_ext_pct": 49.17264632379744,
+          "median_observed_pct": 95.21763621740646,
+          "sign_hits": 13,
+          "sign_resolved": 13,
+          "spearman": 0.9175824175824175,
+          "zero_loss": 0.7521895487273741
+        },
+        "f16/NT": {
+          "completed": 13,
+          "ext_loss": 0.3395499600845396,
+          "faster": 5,
+          "frozen": 14,
+          "median_ext_pct": 29.530486970726674,
+          "median_observed_pct": 65.6276263413682,
+          "sign_hits": 13,
+          "sign_resolved": 13,
+          "spearman": 0.9725274725274725,
+          "zero_loss": 0.6079832000138881
+        },
+        "f16/TT": {
+          "completed": 5,
+          "ext_loss": 0.43568270413063936,
+          "faster": 3,
+          "frozen": 8,
+          "median_ext_pct": -47.334752943828136,
+          "median_observed_pct": -25.32924572012789,
+          "sign_hits": 5,
+          "sign_resolved": 5,
+          "spearman": 0.7999999999999999,
+          "zero_loss": 0.5710711293822961
+        }
+      },
+      "fill": {
+        "full": {
+          "completed": 5,
+          "ext_loss": 0.22007884704211955,
+          "faster": 0,
+          "frozen": 8,
+          "median_ext_pct": 49.17264632379744,
+          "median_observed_pct": 95.21763621740646,
+          "sign_hits": 5,
+          "sign_resolved": 5,
+          "spearman": 0.9999999999999999,
+          "zero_loss": 0.6689448333840512
+        },
+        "near": {
+          "completed": 12,
+          "ext_loss": 0.32012480840480695,
+          "faster": 3,
+          "frozen": 17,
+          "median_ext_pct": 41.92625034941813,
+          "median_observed_pct": 84.18689511614352,
+          "sign_hits": 12,
+          "sign_resolved": 12,
+          "spearman": 0.9090909090909092,
+          "zero_loss": 0.6106577507842648
+        },
+        "under": {
+          "completed": 26,
+          "ext_loss": 0.3529391105076651,
+          "faster": 19,
+          "frozen": 32,
+          "median_ext_pct": -47.40883995996185,
+          "median_observed_pct": -26.85409275260723,
+          "sign_hits": 26,
+          "sign_resolved": 26,
+          "spearman": 0.9191314888992439,
+          "zero_loss": 0.6148441069758477
+        }
+      },
+      "gpu": {
+        "0": {
+          "completed": 0,
+          "frozen": 6
+        },
+        "1": {
+          "completed": 8,
+          "ext_loss": 0.43215848899768394,
+          "faster": 2,
+          "frozen": 8,
+          "median_ext_pct": 13.029663238651612,
+          "median_observed_pct": 52.44161026689202,
+          "sign_hits": 8,
+          "sign_resolved": 8,
+          "spearman": 0.880952380952381,
+          "zero_loss": 0.69076081608927
+        },
+        "2": {
+          "completed": 7,
+          "ext_loss": 0.38514011604717924,
+          "faster": 5,
+          "frozen": 7,
+          "median_ext_pct": -47.27791316337394,
+          "median_observed_pct": -22.508009017811716,
+          "sign_hits": 7,
+          "sign_resolved": 7,
+          "spearman": 0.8571428571428573,
+          "zero_loss": 0.6126814178315518
+        },
+        "3": {
+          "completed": 7,
+          "ext_loss": 0.31225076782930955,
+          "faster": 3,
+          "frozen": 7,
+          "median_ext_pct": 32.67332874727767,
+          "median_observed_pct": 81.29774865089124,
+          "sign_hits": 7,
+          "sign_resolved": 7,
+          "spearman": 0.9642857142857145,
+          "zero_loss": 0.6170067961201434
+        },
+        "4": {
+          "completed": 7,
+          "ext_loss": 0.3567455038730536,
+          "faster": 5,
+          "frozen": 7,
+          "median_ext_pct": -47.44111153220002,
+          "median_observed_pct": -25.316690851835954,
+          "sign_hits": 7,
+          "sign_resolved": 7,
+          "spearman": 0.9285714285714288,
+          "zero_loss": 0.6079832000138881
+        },
+        "5": {
+          "completed": 7,
+          "ext_loss": 0.3279988489803044,
+          "faster": 3,
+          "frozen": 7,
+          "median_ext_pct": 29.530486970726674,
+          "median_observed_pct": 79.81258662009236,
+          "sign_hits": 7,
+          "sign_resolved": 7,
+          "spearman": 0.9285714285714288,
+          "zero_loss": 0.6263449876837763
+        },
+        "6": {
+          "completed": 0,
+          "frozen": 8
+        },
+        "7": {
+          "completed": 7,
+          "ext_loss": 0.3096701952518708,
+          "faster": 4,
+          "frozen": 7,
+          "median_ext_pct": -47.53353059825117,
+          "median_observed_pct": -24.087933329070545,
+          "sign_hits": 7,
+          "sign_resolved": 7,
+          "spearman": 0.9642857142857145,
+          "zero_loss": 0.5045718677821025
+        }
+      },
+      "macro": {
+        "gfx942|bf16|160|192|32": {
+          "completed": 3,
+          "ext_loss": 0.3464657829226433,
+          "faster": 2,
+          "frozen": 3,
+          "median_ext_pct": -45.16980835239378,
+          "median_observed_pct": -22.466758448894474,
+          "sign_hits": 3,
+          "sign_resolved": 3,
+          "spearman": 1.0,
+          "zero_loss": 0.6126814178315518
+        },
+        "gfx942|bf16|160|320|32": {
+          "completed": 1,
+          "ext_loss": 0.5307295071003181,
+          "faster": 1,
+          "frozen": 3,
+          "median_ext_pct": -72.27731225385709,
+          "median_observed_pct": -52.86665853775179,
+          "sign_hits": 1,
+          "sign_resolved": 1,
+          "spearman": null,
+          "zero_loss": 0.7521895487273741
+        },
+        "gfx942|bf16|176|128|32": {
+          "completed": 0,
+          "frozen": 1
+        },
+        "gfx942|bf16|176|192|32": {
+          "completed": 1,
+          "ext_loss": 0.3181539039966566,
+          "faster": 1,
+          "frozen": 1,
+          "median_ext_pct": -44.60999315390518,
+          "median_observed_pct": -23.861572374862416,
+          "sign_hits": 1,
+          "sign_resolved": 1,
+          "spearman": null,
+          "zero_loss": 0.2726170863484009
+        },
+        "gfx942|bf16|192|288|32": {
+          "completed": 0,
+          "frozen": 1
+        },
+        "gfx942|bf16|208|192|32": {
+          "completed": 1,
+          "ext_loss": 0.2783802274550617,
+          "faster": 1,
+          "frozen": 1,
+          "median_ext_pct": -47.19533832627714,
+          "median_observed_pct": -30.24565563637147,
+          "sign_hits": 1,
+          "sign_resolved": 1,
+          "spearman": null,
+          "zero_loss": 0.36019048244302826
+        },
+        "gfx942|bf16|224|128|32": {
+          "completed": 1,
+          "ext_loss": 0.14820007727218742,
+          "faster": 0,
+          "frozen": 1,
+          "median_ext_pct": 104.60868480722381,
+          "median_observed_pct": 137.29388110505232,
+          "sign_hits": 1,
+          "sign_resolved": 1,
+          "spearman": null,
+          "zero_loss": 0.8641291916388841
+        },
+        "gfx942|bf16|224|256|32": {
+          "completed": 3,
+          "ext_loss": 0.3382608797812096,
+          "faster": 3,
+          "frozen": 3,
+          "median_ext_pct": -47.44111153220002,
+          "median_observed_pct": -27.422359869348668,
+          "sign_hits": 3,
+          "sign_resolved": 3,
+          "spearman": 0.5,
+          "zero_loss": 0.3205132987762443
+        },
+        "gfx942|bf16|272|192|32": {
+          "completed": 1,
+          "ext_loss": 0.2913726101516895,
+          "faster": 1,
+          "frozen": 1,
+          "median_ext_pct": -47.21179843330289,
+          "median_observed_pct": -29.35549553760637,
+          "sign_hits": 1,
+          "sign_resolved": 1,
+          "spearman": null,
+          "zero_loss": 0.34750986527020483
+        },
+        "gfx942|bf16|288|192|32": {
+          "completed": 1,
+          "ext_loss": 0.3230936053259561,
+          "faster": 1,
+          "frozen": 1,
+          "median_ext_pct": -47.53353059825117,
+          "median_observed_pct": -27.523099824658537,
+          "sign_hits": 1,
+          "sign_resolved": 1,
+          "spearman": null,
+          "zero_loss": 0.3219022931682002
+        },
+        "gfx942|bf16|320|128|32": {
+          "completed": 2,
+          "ext_loss": 0.2509828445564427,
+          "faster": 1,
+          "frozen": 3,
+          "median_ext_pct": 9.58559704930731,
+          "median_observed_pct": 32.28401628179205,
+          "sign_hits": 2,
+          "sign_resolved": 2,
+          "spearman": 0.9999999999999999,
+          "zero_loss": 0.44067029240902417
+        },
+        "gfx942|bf16|32|128|32": {
+          "completed": 0,
+          "frozen": 1
+        },
+        "gfx942|bf16|32|384|32": {
+          "completed": 1,
+          "ext_loss": 0.538753391289133,
+          "faster": 0,
+          "frozen": 1,
+          "median_ext_pct": 87.39248059619857,
+          "median_observed_pct": 221.16616443151997,
+          "sign_hits": 1,
+          "sign_resolved": 1,
+          "spearman": null,
+          "zero_loss": 1.166788449413458
+        },
+        "gfx942|bf16|384|96|32": {
+          "completed": 1,
+          "ext_loss": 0.5547246281431588,
+          "faster": 1,
+          "frozen": 1,
+          "median_ext_pct": -72.11916476233986,
+          "median_observed_pct": -51.446602490077595,
+          "sign_hits": 1,
+          "sign_resolved": 1,
+          "spearman": null,
+          "zero_loss": 0.7225060140921633
+        },
+        "gfx942|bf16|48|192|32": {
+          "completed": 1,
+          "ext_loss": 0.09614149174819572,
+          "faster": 0,
+          "frozen": 2,
+          "median_ext_pct": 25.86757321883204,
+          "median_observed_pct": 38.5694771341123,
+          "sign_hits": 1,
+          "sign_resolved": 1,
+          "spearman": null,
+          "zero_loss": 0.32620165381752997
+        },
+        "gfx942|bf16|48|512|32": {
+          "completed": 0,
+          "frozen": 1
+        },
+        "gfx942|bf16|64|256|32": {
+          "completed": 3,
+          "ext_loss": 0.2646803177519531,
+          "faster": 0,
+          "frozen": 3,
+          "median_ext_pct": 122.36602749010683,
+          "median_observed_pct": 193.15626584580937,
+          "sign_hits": 3,
+          "sign_resolved": 3,
+          "spearman": -0.5,
+          "zero_loss": 1.0755356113905674
+        },
+        "gfx942|bf16|64|640|32": {
+          "completed": 2,
+          "ext_loss": 0.23969377915370818,
+          "faster": 0,
+          "frozen": 3,
+          "median_ext_pct": 91.81676247048685,
+          "median_observed_pct": 142.2879546127018,
+          "sign_hits": 2,
+          "sign_resolved": 2,
+          "spearman": 0.9999999999999999,
+          "zero_loss": 0.865720133352849
+        },
+        "gfx942|bf16|96|320|32": {
+          "completed": 1,
+          "ext_loss": 0.3455866158453318,
+          "faster": 0,
+          "frozen": 1,
+          "median_ext_pct": 79.0850648844917,
+          "median_observed_pct": 153.01468527845543,
+          "sign_hits": 1,
+          "sign_resolved": 1,
+          "spearman": null,
+          "zero_loss": 0.9282773456337827
+        },
+        "gfx942|bf16|96|512|32": {
+          "completed": 2,
+          "ext_loss": 0.45669528007459576,
+          "faster": 2,
+          "frozen": 3,
+          "median_ext_pct": -60.23049198630187,
+          "median_observed_pct": -38.87277132761193,
+          "sign_hits": 2,
+          "sign_resolved": 2,
+          "spearman": 0.9999999999999999,
+          "zero_loss": 0.517428648052787
+        },
+        "gfx942|f16|176|256|32": {
+          "completed": 1,
+          "ext_loss": 0.34913271714227656,
+          "faster": 1,
+          "frozen": 2,
+          "median_ext_pct": -47.334752943828136,
+          "median_observed_pct": -25.32924572012789,
+          "sign_hits": 1,
+          "sign_resolved": 1,
+          "spearman": null,
+          "zero_loss": 0.2920816794798884
+        },
+        "gfx942|f16|192|288|32": {
+          "completed": 3,
+          "ext_loss": 0.39081832596422356,
+          "faster": 2,
+          "frozen": 3,
+          "median_ext_pct": -47.32194299853102,
+          "median_observed_pct": -22.131826066647243,
+          "sign_hits": 3,
+          "sign_resolved": 3,
+          "spearman": 1.0,
+          "zero_loss": 0.2501528668686764
+        },
+        "gfx942|f16|256|32|32": {
+          "completed": 1,
+          "ext_loss": 0.3096701952518708,
+          "faster": 1,
+          "frozen": 2,
+          "median_ext_pct": -60.43226300875399,
+          "median_observed_pct": -46.07014293301439,
+          "sign_hits": 1,
+          "sign_resolved": 1,
+          "spearman": null,
+          "zero_loss": 0.617485926985772
+        },
+        "gfx942|f16|272|192|32": {
+          "completed": 0,
+          "frozen": 1
+        },
+        "gfx942|f16|288|192|32": {
+          "completed": 1,
+          "ext_loss": 0.6800244572119687,
+          "faster": 1,
+          "frozen": 1,
+          "median_ext_pct": -72.4180236457602,
+          "median_observed_pct": -45.55521951220541,
+          "sign_hits": 1,
+          "sign_resolved": 1,
+          "spearman": null,
+          "zero_loss": 0.6079832000138881
+        },
+        "gfx942|f16|32|128|32": {
+          "completed": 0,
+          "frozen": 1
+        },
+        "gfx942|f16|384|128|32": {
+          "completed": 3,
+          "ext_loss": 0.3709580569207872,
+          "faster": 2,
+          "frozen": 3,
+          "median_ext_pct": -47.6151411663123,
+          "median_observed_pct": -24.087933329070545,
+          "sign_hits": 3,
+          "sign_resolved": 3,
+          "spearman": 1.0,
+          "zero_loss": 0.5045718677821025
+        },
+        "gfx942|f16|448|128|32": {
+          "completed": 1,
+          "ext_loss": 0.3395499600845396,
+          "faster": 0,
+          "frozen": 1,
+          "median_ext_pct": 51.179171951558594,
+          "median_observed_pct": 112.30324693869433,
+          "sign_hits": 1,
+          "sign_resolved": 1,
+          "spearman": null,
+          "zero_loss": 0.7528454767101208
+        },
+        "gfx942|f16|48|384|32": {
+          "completed": 2,
+          "ext_loss": 0.42871412607406517,
+          "faster": 1,
+          "frozen": 2,
+          "median_ext_pct": -4.787160018756442,
+          "median_observed_pct": 45.47548787666551,
+          "sign_hits": 2,
+          "sign_resolved": 2,
+          "spearman": 0.9999999999999999,
+          "zero_loss": 0.8480464798146119
+        },
+        "gfx942|f16|512|112|32": {
+          "completed": 2,
+          "ext_loss": 0.211807181895445,
+          "faster": 0,
+          "frozen": 2,
+          "median_ext_pct": 20.875182128535517,
+          "median_observed_pct": 51.612098244938245,
+          "sign_hits": 2,
+          "sign_resolved": 2,
+          "spearman": 0.9999999999999999,
+          "zero_loss": 0.39660915212752046
+        },
+        "gfx942|f16|512|144|32": {
+          "completed": 1,
+          "ext_loss": 0.3279988489803044,
+          "faster": 0,
+          "frozen": 1,
+          "median_ext_pct": 29.530486970726674,
+          "median_observed_pct": 79.81258662009236,
+          "sign_hits": 1,
+          "sign_resolved": 1,
+          "spearman": null,
+          "zero_loss": 0.5867449370480909
+        },
+        "gfx942|f16|512|80|32": {
+          "completed": 1,
+          "ext_loss": 0.5851320633852197,
+          "faster": 0,
+          "frozen": 1,
+          "median_ext_pct": 153.49860374183615,
+          "median_observed_pct": 355.08780505664606,
+          "sign_hits": 1,
+          "sign_resolved": 1,
+          "spearman": null,
+          "zero_loss": 1.5153201924914466
+        },
+        "gfx942|f16|96|320|32": {
+          "completed": 2,
+          "ext_loss": 0.4159319466014363,
+          "faster": 0,
+          "frozen": 2,
+          "median_ext_pct": 41.91217677826594,
+          "median_observed_pct": 110.2387303009504,
+          "sign_hits": 2,
+          "sign_resolved": 2,
+          "spearman": 0.9999999999999999,
+          "zero_loss": 0.7304293672313957
+        }
+      },
+      "natural": {
+        "1": {
+          "completed": 21,
+          "ext_loss": 0.3070968752920443,
+          "faster": 0,
+          "frozen": 30,
+          "median_ext_pct": 66.44910726198856,
+          "median_observed_pct": 137.29388110505232,
+          "sign_hits": 21,
+          "sign_resolved": 21,
+          "spearman": 0.9165313896836279,
+          "zero_loss": 0.8641291916388841
+        },
+        "2": {
+          "completed": 12,
+          "ext_loss": 0.3423633313519264,
+          "faster": 12,
+          "frozen": 14,
+          "median_ext_pct": -47.32834797117958,
+          "median_observed_pct": -25.322968285981922,
+          "sign_hits": 12,
+          "sign_resolved": 12,
+          "spearman": 0.15384615384615385,
+          "zero_loss": 0.2919976183701111
+        },
+        "4": {
+          "completed": 10,
+          "ext_loss": 0.5428522458344851,
+          "faster": 10,
+          "frozen": 13,
+          "median_ext_pct": -72.2369071816467,
+          "median_observed_pct": -49.85528304023537,
+          "sign_hits": 10,
+          "sign_resolved": 10,
+          "spearman": 0.19999999999999998,
+          "zero_loss": 0.69076081608927
+        }
+      },
+      "size_class": {
+        "large/longK": {
+          "completed": 13,
+          "ext_loss": 0.3567455038730536,
+          "faster": 12,
+          "frozen": 17,
+          "median_ext_pct": -47.32194299853102,
+          "median_observed_pct": -29.35549553760637,
+          "sign_hits": 13,
+          "sign_resolved": 13,
+          "spearman": 0.7417582417582418,
+          "zero_loss": 0.34750986527020483
+        },
+        "large/midK": {
+          "completed": 9,
+          "ext_loss": 0.2690106840418978,
+          "faster": 1,
+          "frozen": 13,
+          "median_ext_pct": 29.530486970726674,
+          "median_observed_pct": 77.01621089729915,
+          "sign_hits": 9,
+          "sign_resolved": 9,
+          "spearman": 0.8166666666666667,
+          "zero_loss": 0.5867449370480909
+        },
+        "large/shortK": {
+          "completed": 11,
+          "ext_loss": 0.31286022304663885,
+          "faster": 0,
+          "frozen": 15,
+          "median_ext_pct": 104.60868480722381,
+          "median_observed_pct": 189.35827300799718,
+          "sign_hits": 11,
+          "sign_resolved": 11,
+          "spearman": 0.6241474051821412,
+          "zero_loss": 1.0624954333216468
+        },
+        "medium/longK": {
+          "completed": 9,
+          "ext_loss": 0.3709580569207872,
+          "faster": 9,
+          "frozen": 11,
+          "median_ext_pct": -47.6151411663123,
+          "median_observed_pct": -27.523099824658537,
+          "sign_hits": 9,
+          "sign_resolved": 9,
+          "spearman": 0.7999999999999999,
+          "zero_loss": 0.3219022931682002
+        },
+        "medium/midK": {
+          "completed": 1,
+          "ext_loss": 0.31225076782930955,
+          "faster": 0,
+          "frozen": 1,
+          "median_ext_pct": 32.67332874727767,
+          "median_observed_pct": 81.29774865089124,
+          "sign_hits": 1,
+          "sign_resolved": 1,
+          "spearman": null,
+          "zero_loss": 0.5949705138847532
+        }
+      }
+    },
+    "zero_post_load": {
+      "at_least_one_sd": 22,
+      "bodies": 22,
+      "ext_minus_zero": {
+        "ci95": [
+          -0.4439677296711792,
+          -0.07131127632054912
+        ],
+        "ext": 0.3443413386134081,
+        "gap": -0.2983389642716684,
+        "zero": 0.6426803028850765
+      },
+      "max_sd_mirror": {
+        "direction": 22,
+        "direction_fraction": 1.0,
+        "faster": 10,
+        "methods": {
+          "ext": {
+            "sign_accuracy": 1.0,
+            "sign_calls": 22,
+            "sign_hits": 22,
+            "signed_within": 0,
+            "signed_within_all": 1,
+            "size_within": 0,
+            "size_within_all": 1
+          },
+          "fixup": {
+            "sign_accuracy": 1.0,
+            "sign_calls": 22,
+            "sign_hits": 22,
+            "signed_within": 0,
+            "signed_within_all": 1,
+            "size_within": 0,
+            "size_within_all": 1
+          },
+          "stock": {
+            "sign_accuracy": 0.0,
+            "sign_calls": 0,
+            "sign_hits": 0,
+            "signed_within": 0,
+            "signed_within_all": 0,
+            "size_within": 0,
+            "size_within_all": 0
+          },
+          "zero": {
+            "sign_accuracy": 0.0,
+            "sign_calls": 0,
+            "sign_hits": 0,
+            "signed_within": 0,
+            "signed_within_all": 0,
+            "size_within": 0,
+            "size_within_all": 0
+          }
+        },
+        "size": 20,
+        "size_fraction": 0.9090909090909091,
+        "slower": 12
+      },
+      "median_floor_pp": 1.7726914684228434,
+      "median_sd_pp": 6.056142588128012,
+      "methods": {
+        "ext": {
+          "above_by_over_a_floor": 0,
+          "below_by_over_a_floor": 22,
+          "loss": 0.3443413386134081,
+          "predicted_faster": 10,
+          "sign_hits_all": 22,
+          "spearman": 0.9627329192546585,
+          "ties": 0
+        },
+        "fixup": {
+          "above_by_over_a_floor": 0,
+          "below_by_over_a_floor": 22,
+          "loss": 0.3443413386134081,
+          "predicted_faster": 10,
+          "sign_hits_all": 22,
+          "spearman": 0.9627329192546585,
+          "ties": 0
+        },
+        "stock": {
+          "above_by_over_a_floor": 10,
+          "below_by_over_a_floor": 12,
+          "loss": 0.6426803028850765,
+          "predicted_faster": 0,
+          "sign_hits_all": 0,
+          "spearman": null,
+          "ties": 22
+        },
+        "zero": {
+          "above_by_over_a_floor": 10,
+          "below_by_over_a_floor": 12,
+          "loss": 0.6426803028850765,
+          "predicted_faster": 0,
+          "sign_hits_all": 0,
+          "spearman": null,
+          "ties": 22
+        }
+      },
+      "mirror": {
+        "direction": 22,
+        "direction_fraction": 1.0,
+        "faster": 10,
+        "methods": {
+          "ext": {
+            "sign_accuracy": 1.0,
+            "sign_calls": 22,
+            "sign_hits": 22,
+            "signed_within": 0,
+            "signed_within_all": 0,
+            "size_within": 0,
+            "size_within_all": 0
+          },
+          "fixup": {
+            "sign_accuracy": 1.0,
+            "sign_calls": 22,
+            "sign_hits": 22,
+            "signed_within": 0,
+            "signed_within_all": 0,
+            "size_within": 0,
+            "size_within_all": 0
+          },
+          "stock": {
+            "sign_accuracy": 0.0,
+            "sign_calls": 0,
+            "sign_hits": 0,
+            "signed_within": 0,
+            "signed_within_all": 0,
+            "size_within": 0,
+            "size_within_all": 0
+          },
+          "zero": {
+            "sign_accuracy": 0.0,
+            "sign_calls": 0,
+            "sign_hits": 0,
+            "signed_within": 0,
+            "signed_within_all": 0,
+            "size_within": 0,
+            "size_within_all": 0
+          }
+        },
+        "size": 22,
+        "size_fraction": 1.0,
+        "slower": 12
+      },
+      "observed_faster": 10
+    }
+  },
+  "evidence": {
+    "graph/split8/cpu.json": "b3da48619182f2466b8e391ba1a374d907a4048a938e2f39af2f54f7606f6dfc",
+    "graph/split8/freeze.json": "b4b95464b2388591006064433b0421655f2df3489b111c9814b996ad28ead9fb",
+    "graph/split8/peer.json": "8586fedc7891cab6a0c75704f8e064441d73a171c4617131b20d57d64d850ebc",
+    "graph/split8/plan.json": "0d57e01b7504d7d50aba864630cda2ecc51ee51d16c5348cb912b43aa8e467a0",
+    "graph/split8/pool.json": "47f4ed23134b4932013fd52e6b086253df29ad138e3a21610bcfb59c6b71baa8",
+    "graph/split8/wave2.json": "a1cd680ee00c1619c52cd70768cffa7f7ae4d899727ad8558aa6924007c3d8d3",
+    "orchestration/ledger/split8-gfx942.jsonl": "272e2039a8ca3f2b3129c32ce6d74b028b4ce009a7019e5df661212731831df3"
+  },
+  "freeze_pin": "a281a3b50820ed1c45d7a4f10532ac9e4064f4e7",
+  "inference": {
+    "cases": "all valid; one problem per body; cuts descriptive; refuse rather than rerun",
+    "draws": 10000,
+    "estimator": "median of block B/A ratios of means",
+    "floor": "larger median arm mirror pp",
+    "hot": 48,
+    "improvement": "95% paired percentile upper endpoint strictly below 0",
+    "order": "alternating ABBA BAAB",
+    "primary": "ext minus zero difference of medians of absolute log-ratio errors",
+    "rank": "Spearman midranks; constant undefined; ties do not forecast direction",
+    "repeats": 8,
+    "resolution": "abs(observed) > floor for sign; > 2*floor for size; max(floor,SD) sensitivity",
+    "seed": 81057,
+    "warm": 4
+  },
+  "overall": {
+    "at_least_one_sd": 43,
+    "bodies": 43,
+    "ext_minus_zero": {
+      "ci95": [
+        -0.4043521100955067,
+        -0.1581060848594592
+      ],
+      "ext": 0.3395499600845396,
+      "gap": -0.27745683603560384,
+      "zero": 0.6170067961201434
+    },
+    "max_sd_mirror": {
+      "direction": 43,
+      "direction_fraction": 1.0,
+      "faster": 22,
+      "methods": {
+        "ext": {
+          "sign_accuracy": 1.0,
+          "sign_calls": 43,
+          "sign_hits": 43,
+          "signed_within": 0,
+          "signed_within_all": 2,
+          "size_within": 0,
+          "size_within_all": 2
+        },
+        "fixup": {
+          "sign_accuracy": 1.0,
+          "sign_calls": 43,
+          "sign_hits": 43,
+          "signed_within": 0,
+          "signed_within_all": 2,
+          "size_within": 0,
+          "size_within_all": 2
+        },
+        "stock": {
+          "sign_accuracy": 0.0,
+          "sign_calls": 0,
+          "sign_hits": 0,
+          "signed_within": 0,
+          "signed_within_all": 0,
+          "size_within": 0,
+          "size_within_all": 0
+        },
+        "zero": {
+          "sign_accuracy": 0.0,
+          "sign_calls": 0,
+          "sign_hits": 0,
+          "signed_within": 0,
+          "signed_within_all": 0,
+          "size_within": 0,
+          "size_within_all": 0
+        }
+      },
+      "size": 40,
+      "size_fraction": 0.9302325581395349,
+      "slower": 21
+    },
+    "median_floor_pp": 1.8272765002309719,
+    "median_sd_pp": 5.3930267617403524,
+    "methods": {
+      "ext": {
+        "above_by_over_a_floor": 0,
+        "below_by_over_a_floor": 43,
+        "loss": 0.3395499600845396,
+        "predicted_faster": 22,
+        "sign_hits_all": 43,
+        "spearman": 0.9620568587669772,
+        "ties": 0
+      },
+      "fixup": {
+        "above_by_over_a_floor": 0,
+        "below_by_over_a_floor": 43,
+        "loss": 0.3395499600845396,
+        "predicted_faster": 22,
+        "sign_hits_all": 43,
+        "spearman": 0.9620568587669772,
+        "ties": 0
+      },
+      "stock": {
+        "above_by_over_a_floor": 22,
+        "below_by_over_a_floor": 21,
+        "loss": 0.6170067961201434,
+        "predicted_faster": 0,
+        "sign_hits_all": 0,
+        "spearman": null,
+        "ties": 43
+      },
+      "zero": {
+        "above_by_over_a_floor": 22,
+        "below_by_over_a_floor": 21,
+        "loss": 0.6170067961201434,
+        "predicted_faster": 0,
+        "sign_hits_all": 0,
+        "spearman": null,
+        "ties": 43
+      }
+    },
+    "mirror": {
+      "direction": 43,
+      "direction_fraction": 1.0,
+      "faster": 22,
+      "methods": {
+        "ext": {
+          "sign_accuracy": 1.0,
+          "sign_calls": 43,
+          "sign_hits": 43,
+          "signed_within": 0,
+          "signed_within_all": 0,
+          "size_within": 0,
+          "size_within_all": 0
+        },
+        "fixup": {
+          "sign_accuracy": 1.0,
+          "sign_calls": 43,
+          "sign_hits": 43,
+          "signed_within": 0,
+          "signed_within_all": 0,
+          "size_within": 0,
+          "size_within_all": 0
+        },
+        "stock": {
+          "sign_accuracy": 0.0,
+          "sign_calls": 0,
+          "sign_hits": 0,
+          "signed_within": 0,
+          "signed_within_all": 0,
+          "size_within": 0,
+          "size_within_all": 0
+        },
+        "zero": {
+          "sign_accuracy": 0.0,
+          "sign_calls": 0,
+          "sign_hits": 0,
+          "signed_within": 0,
+          "signed_within_all": 0,
+          "size_within": 0,
+          "size_within_all": 0
+        }
+      },
+      "size": 43,
+      "size_fraction": 1.0,
+      "slower": 21
+    },
+    "observed_faster": 22
+  },
+  "primary": {
+    "beats_zero": true,
+    "bodies": 43,
+    "ci95": [
+      -0.4043521100955067,
+      -0.1581060848594592
+    ],
+    "ext": 0.3395499600845396,
+    "gap": -0.27745683603560384,
+    "zero": 0.6170067961201434
+  },
+  "rows": [
+    {
+      "allocation_bytes": 56623104,
+      "body": "bbe66c606eb40b01631434dd2f55dc978025129029975689ff4923fdd655f31e",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "cus": 304,
+        "driver": 70226015,
+        "runtime": 70226015
+      },
+      "dtype": "bf16",
+      "edit": "add_node(SummationSplit,g=2,GSUC=1,GA=2)",
+      "fill": "under",
+      "floor": 1.425806411519998,
+      "gpu": 4,
+      "helper": "Cijk_SB_BiasB_HAS_ScaleAlphaVec_PostGSU2_VW4",
+      "host_at_least_event": 0,
+      "host_over_event_max": 0.01887293211373232,
+      "id": "s8-0006d4e43dca4958",
+      "index": 1300,
+      "layout": "TT",
+      "macro": "gfx942|bf16|96|512|32",
+      "median_us": [
+        525.0232915084999,
+        392.30767885849997
+      ],
+      "mirror_pp": [
+        0.8437869068813476,
+        1.425806411519998
+      ],
+      "natural": 2,
+      "observed": -25.316690851835954,
+      "parts": 2,
+      "post_use_pct": 5,
+      "prices": {
+        "ext": -47.72537222072096,
+        "fixup": -47.72537222072096,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|4608|1344|16384|1",
+      "ratios": [
+        0.7444902436493567,
+        0.7489613848800741,
+        0.7480632774371847,
+        0.7185142407623277,
+        0.7643550307573039,
+        0.7437274687375793,
+        0.7532725356907618,
+        0.7456029055260962
+      ],
+      "raw_line": 17,
+      "refusal": null,
+      "release": "GridBF",
+      "sd_pp": 1.2904949228624216,
+      "size_class": "large/longK",
+      "slots": 304,
+      "tiles": 144,
+      "uid": "0uR2w33d8JrQ"
+    },
+    {
+      "allocation_bytes": 66453504,
+      "body": "0196f540d5348e2a5d1cd709c005c9c9380b479a770ec9f9dca0d50ab5b12d44",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "cus": 304,
+        "driver": 70226015,
+        "runtime": 70226015
+      },
+      "dtype": "bf16",
+      "edit": "add_node(SummationSplit,g=2,GSUC=1,GA=2)",
+      "fill": "near",
+      "floor": 1.9860130370021107,
+      "gpu": 5,
+      "helper": "Cijk_SB_BiasB_HAS_ScaleAlphaVec_PostGSU2_VW4",
+      "host_at_least_event": 0,
+      "host_over_event_max": 0.19489943489921274,
+      "id": "s8-008b01ca91be4951",
+      "index": 1144,
+      "layout": "TT",
+      "macro": "gfx942|bf16|64|256|32",
+      "median_us": [
+        18.601739779249996,
+        57.976640761
+      ],
+      "mirror_pp": [
+        1.9860130370021107,
+        0.7613819388541209
+      ],
+      "natural": 1,
+      "observed": 214.40018789281416,
+      "parts": 2,
+      "post_use_pct": 0,
+      "prices": {
+        "ext": 109.85407897990984,
+        "fixup": 109.85407897990984,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|832|9984|256|1",
+      "ratios": [
+        3.2457198998082566,
+        3.0014689056623416,
+        3.103973252533341,
+        3.1622764363619713,
+        3.0892298189050087,
+        3.2184787477135606,
+        3.1916669530469712,
+        3.125727321494312
+      ],
+      "raw_line": 42,
+      "refusal": null,
+      "release": "GridBF",
+      "sd_pp": 7.903748056955464,
+      "size_class": "large/shortK",
+      "slots": 912,
+      "tiles": 507,
+      "uid": "0uR2w33wrqzN"
+    },
+    {
+      "allocation_bytes": 124518400,
+      "body": "592305e20226290a69b192b041ee5037709f3173207989f3f461e8e64bed2c82",
+      "dtype": "bf16",
+      "edit": "add_node(SummationSplit,g=2,GSUC=1,GA=2)",
+      "fill": "full",
+      "gpu": 0,
+      "helper": "Cijk_SB_BiasB_HAS_ScaleAlphaVec_PostGSU2_VW4",
+      "id": "s8-0669fce3a4da331c",
+      "index": 113,
+      "layout": "NT",
+      "macro": "gfx942|bf16|160|320|32",
+      "natural": 1,
+      "observed": null,
+      "parts": 2,
+      "prices": {
+        "ext": 4.32610684108112,
+        "fixup": 4.32610684108112,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|2560|5888|16384|1",
+      "refusal": "preflight: GPU load or bus mapping",
+      "release": "GridBF",
+      "size_class": "large/longK",
+      "slots": 304,
+      "tiles": 304,
+      "uid": "0uR2vsyh8QBd"
+    },
+    {
+      "allocation_bytes": 139460608,
+      "body": "7cb4c46a36bc336acacbe736ff850f1a34fc8bbf3f8022409954b1ce8199d726",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "cus": 304,
+        "driver": 70226015,
+        "runtime": 70226015
+      },
+      "dtype": "f16",
+      "edit": "add_node(SummationSplit,g=2,GSUC=1,GA=2)",
+      "fill": "full",
+      "floor": 1.8695847706658135,
+      "gpu": 1,
+      "helper": "Cijk_SH_BiasH_HAS_ScaleAlphaVec_PostGSU2_VW4",
+      "host_at_least_event": 0,
+      "host_over_event_max": 0.012341598735071452,
+      "id": "s8-0b814832018fd29f",
+      "index": 411,
+      "layout": "NT",
+      "macro": "gfx942|f16|512|112|32",
+      "median_us": [
+        501.3601481915,
+        608.3559294542499
+      ],
+      "mirror_pp": [
+        1.8695847706658135,
+        1.0927874123843015
+      ],
+      "natural": 1,
+      "observed": 21.926447838985254,
+      "parts": 2,
+      "post_use_pct": 0,
+      "prices": {
+        "ext": 9.077035509793363,
+        "fixup": 9.077035509793363,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|1984|8448|8192|1",
+      "ratios": [
+        1.1950670062475695,
+        1.2222495929162596,
+        0.9067916893318428,
+        1.2162793638634457,
+        1.2417175637580742,
+        1.2250673234870848,
+        1.2564852577972492,
+        1.2132589161784113
+      ],
+      "raw_line": 15,
+      "refusal": null,
+      "release": "GridBased",
+      "sd_pp": 11.376475229917054,
+      "size_class": "large/longK",
+      "slots": 304,
+      "tiles": 304,
+      "uid": "0uR2vuxTf0T4"
+    },
+    {
+      "allocation_bytes": 59768832,
+      "body": "8a44b9b6f7b3be168919fcd00df7f292f3dc249e03cc68d73a25e93450d2e1bb",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "cus": 304,
+        "driver": 70226015,
+        "runtime": 70226015
+      },
+      "dtype": "f16",
+      "edit": "add_node(SummationSplit,g=2,GSUC=1,GA=2)",
+      "fill": "near",
+      "floor": 0.9539058305931334,
+      "gpu": 7,
+      "helper": "Cijk_SH_BiasH_HAS_ScaleAlphaVec_PostGSU2_VW4",
+      "host_at_least_event": 0,
+      "host_over_event_max": 0.015449658198136729,
+      "id": "s8-20050b36d23d4750",
+      "index": 740,
+      "layout": "NT",
+      "macro": "gfx942|f16|384|128|32",
+      "median_us": [
+        611.5093628565,
+        465.222676595
+      ],
+      "mirror_pp": [
+        0.9308756862499814,
+        0.9539058305931334
+      ],
+      "natural": 2,
+      "observed": -24.087933329070545,
+      "parts": 2,
+      "post_use_pct": 1,
+      "prices": {
+        "ext": -47.6151411663123,
+        "fixup": -47.6151411663123,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|3072|2432|16384|1",
+      "ratios": [
+        0.7506678658756492,
+        0.7571756121156018,
+        0.7649502801346229,
+        0.80452615721407,
+        0.74985612257879,
+        0.7610657213029873,
+        0.7638693899595971,
+        0.729254661723626
+      ],
+      "raw_line": 18,
+      "refusal": null,
+      "release": "GridBased",
+      "sd_pp": 2.1267677283989603,
+      "size_class": "medium/longK",
+      "slots": 304,
+      "tiles": 152,
+      "uid": "0uR2vuwpoOUh"
+    },
+    {
+      "allocation_bytes": 48562176,
+      "body": "60a8b162907b0715ff918b46ed7cee8dbadcb41e1178b08d88ba15ad53a97832",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "cus": 304,
+        "driver": 70226015,
+        "runtime": 70226015
+      },
+      "dtype": "bf16",
+      "edit": "add_node(SummationSplit,g=2,GSUC=1,GA=2)",
+      "fill": "near",
+      "floor": 1.0509612072399037,
+      "gpu": 3,
+      "helper": "Cijk_SB_BiasB_HAS_ScaleAlphaVec_PostGSU2_VW4",
+      "host_at_least_event": 0,
+      "host_over_event_max": 0.01661606859812239,
+      "id": "s8-3930aa83d5c9c235",
+      "index": 1520,
+      "layout": "TT",
+      "macro": "gfx942|bf16|208|192|32",
+      "median_us": [
+        638.7248436607499,
+        444.91082429899996
+      ],
+      "mirror_pp": [
+        1.0509612072399037,
+        0.8387039569360031
+      ],
+      "natural": 2,
+      "observed": -30.24565563637147,
+      "parts": 2,
+      "post_use_pct": 3,
+      "prices": {
+        "ext": -47.19533832627714,
+        "fixup": -47.19533832627714,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|416|14592|16384|1",
+      "ratios": [
+        0.7093257861610638,
+        0.700385413263978,
+        0.6980854075242608,
+        0.6917624398286192,
+        0.6929442547955943,
+        0.6970014797483098,
+        0.7064710924443486,
+        0.6950721829044495
+      ],
+      "raw_line": 19,
+      "refusal": null,
+      "release": "GridBF",
+      "sd_pp": 0.6251374871629278,
+      "size_class": "large/longK",
+      "slots": 304,
+      "tiles": 152,
+      "uid": "0uR2w33D2fwm"
+    },
+    {
+      "allocation_bytes": 54788096,
+      "body": "7b82cd4a4dd7d7fa18763d8ff6f50fa628f7a62fdc1f615c7f0ea0075061eb7b",
+      "dtype": "f16",
+      "edit": "add_node(SummationSplit,g=4,GSUC=1,GA=2)",
+      "fill": "under",
+      "gpu": 6,
+      "helper": "Cijk_SH_BiasH_HAS_ScaleAlphaVec_PostGSU4_VW4",
+      "id": "s8-1f96c47000d02191",
+      "index": 2451,
+      "layout": "TT",
+      "macro": "gfx942|f16|176|256|32",
+      "natural": 4,
+      "observed": null,
+      "parts": 4,
+      "prices": {
+        "ext": -72.04863223517522,
+        "fixup": -72.04863223517522,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|3328|992|16384|1",
+      "refusal": "preflight: GPU load or bus mapping",
+      "release": "GridBased",
+      "size_class": "medium/longK",
+      "slots": 304,
+      "tiles": 76,
+      "uid": "0uR2w4xzLOO0"
+    },
+    {
+      "allocation_bytes": 49807360,
+      "body": "c019a1ba9665c8ede7c33bd03875f705b230dab6837a705796bcd7e2e3d5e4d1",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "cus": 304,
+        "driver": 70226015,
+        "runtime": 70226015
+      },
+      "dtype": "bf16",
+      "edit": "add_node(SummationSplit,g=2,GSUC=1,GA=2)",
+      "fill": "near",
+      "floor": 0.9671443128295555,
+      "gpu": 2,
+      "helper": "Cijk_SB_BiasB_HAS_ScaleAlphaVec_PostGSU2_VW4",
+      "host_at_least_event": 0,
+      "host_over_event_max": 0.01554611628339111,
+      "id": "s8-24474155aa1d549b",
+      "index": 322,
+      "layout": "NT",
+      "macro": "gfx942|bf16|320|128|32",
+      "median_us": [
+        556.15161856025,
+        430.11921644200004
+      ],
+      "mirror_pp": [
+        0.7267408756415594,
+        0.9671443128295555
+      ],
+      "natural": 2,
+      "observed": -22.508009017811716,
+      "parts": 2,
+      "post_use_pct": 0,
+      "prices": {
+        "ext": -47.27791316337394,
+        "fixup": -47.27791316337394,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|608|9728|16384|1",
+      "ratios": [
+        0.7668007653828959,
+        0.7673664937976122,
+        0.7877376092998406,
+        0.7772995338304084,
+        0.7758932245056481,
+        0.7739465951381175,
+        0.7761404328604611,
+        0.7732904813859719
+      ],
+      "raw_line": 28,
+      "refusal": null,
+      "release": "GridBF",
+      "sd_pp": 0.6534221052948208,
+      "size_class": "large/longK",
+      "slots": 304,
+      "tiles": 152,
+      "uid": "0uR2vsyG3F4K"
+    },
+    {
+      "allocation_bytes": 99614720,
+      "body": "f4f4e9c1eeebaf877bae2b2136d532b9500b523ef98fd3fff6b46f05c440d93e",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "cus": 304,
+        "driver": 70226015,
+        "runtime": 70226015
+      },
+      "dtype": "bf16",
+      "edit": "add_node(SummationSplit,g=2,GSUC=1,GA=2)",
+      "fill": "full",
+      "floor": 3.228919258521719,
+      "gpu": 3,
+      "helper": "Cijk_SB_BiasB_HAS_ScaleAlphaVec_PostGSU2_VW4",
+      "host_at_least_event": 0,
+      "host_over_event_max": 0.06740144434139463,
+      "id": "s8-62ca786cf4e3b464",
+      "index": 1867,
+      "layout": "TT",
+      "macro": "gfx942|bf16|64|640|32",
+      "median_us": [
+        61.16436918575,
+        120.45402079799999
+      ],
+      "mirror_pp": [
+        3.228919258521719,
+        1.7533942160859726
+      ],
+      "natural": 1,
+      "observed": 95.21763621740646,
+      "parts": 2,
+      "post_use_pct": 3,
+      "prices": {
+        "ext": 49.17264632379744,
+        "fixup": 49.17264632379744,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|1216|10240|1024|1",
+      "ratios": [
+        1.88987453247838,
+        2.3058691608507482,
+        2.0161950623840457,
+        1.9409500337024668,
+        1.9616639524182051,
+        1.9295267400532894,
+        1.9426887719299244,
+        1.9641000118758716
+      ],
+      "raw_line": 34,
+      "refusal": null,
+      "release": "GridBF",
+      "sd_pp": 13.100737096448304,
+      "size_class": "large/midK",
+      "slots": 304,
+      "tiles": 304,
+      "uid": "0uR2w32ZLesJ"
+    },
+    {
+      "allocation_bytes": 99614720,
+      "body": "bd664184ee3303421cc04b6b5a166141924307e87ef0fa1e871ec197d27914d8",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "cus": 304,
+        "driver": 70226015,
+        "runtime": 70226015
+      },
+      "dtype": "f16",
+      "edit": "add_node(SummationSplit,g=2,GSUC=1,GA=2)",
+      "fill": "full",
+      "floor": 1.4889370536445452,
+      "gpu": 4,
+      "helper": "Cijk_SH_BiasH_HAS_ScaleAlphaVec_PostGSU2_VW4",
+      "host_at_least_event": 0,
+      "host_over_event_max": 0.1687344352636812,
+      "id": "s8-e06c8238567aa9f2",
+      "index": 406,
+      "layout": "NT",
+      "macro": "gfx942|f16|512|80|32",
+      "median_us": [
+        21.55536972025,
+        97.94833511125
+      ],
+      "mirror_pp": [
+        1.4889370536445452,
+        0.4771068410335558
+      ],
+      "natural": 1,
+      "observed": 355.08780505664606,
+      "parts": 2,
+      "post_use_pct": 5,
+      "prices": {
+        "ext": 153.49860374183615,
+        "fixup": 153.49860374183615,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|8192|1472|256|1",
+      "ratios": [
+        4.6688144550924235,
+        4.495041442592229,
+        4.503312763024038,
+        4.55705225106571,
+        4.559493896037557,
+        4.54455583869632,
+        4.625782597977335,
+        4.5447038500672114
+      ],
+      "raw_line": 44,
+      "refusal": null,
+      "release": "GridBased",
+      "sd_pp": 5.860089463213876,
+      "size_class": "large/shortK",
+      "slots": 304,
+      "tiles": 304,
+      "uid": "0uR2vuxTIBqr"
+    },
+    {
+      "allocation_bytes": 59768832,
+      "body": "dc8b5d953ffc4d98b5cb5ba46f72f4a1c7f5f3fc200fec42afc1aa8374896c2f",
+      "dtype": "bf16",
+      "edit": "add_node(SummationSplit,g=2,GSUC=1,GA=2)",
+      "fill": "near",
+      "gpu": 6,
+      "helper": "Cijk_SB_BiasB_HAS_ScaleAlphaVec_PostGSU2_VW4",
+      "id": "s8-4ceb2ba323b86191",
+      "index": 46,
+      "layout": "NT",
+      "macro": "gfx942|bf16|96|512|32",
+      "natural": 2,
+      "observed": null,
+      "parts": 2,
+      "prices": {
+        "ext": -47.34934971591814,
+        "fixup": -47.34934971591814,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|3584|1984|16384|1",
+      "refusal": "preflight: GPU load or bus mapping",
+      "release": "GridBF",
+      "size_class": "medium/longK",
+      "slots": 304,
+      "tiles": 152,
+      "uid": "0uR2vsyqXaKZ"
+    },
+    {
+      "allocation_bytes": 120324096,
+      "body": "b0f34187f7d331ec4c5daf88922dbe407eaf8003db4c6ce9ceb5d9f6ffb19710",
+      "dtype": "f16",
+      "edit": "add_node(SummationSplit,g=2,GSUC=1,GA=2)",
+      "fill": "near",
+      "gpu": 6,
+      "helper": "Cijk_SH_BiasH_HAS_ScaleAlphaVec_PostGSU2_VW4",
+      "id": "s8-2827a7110b3b8784",
+      "index": 2561,
+      "layout": "TT",
+      "macro": "gfx942|f16|272|192|32",
+      "natural": 1,
+      "observed": null,
+      "parts": 2,
+      "prices": {
+        "ext": 32.34110221343535,
+        "fixup": 32.34110221343535,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|1088|13824|2048|1",
+      "refusal": "preflight: GPU load or bus mapping",
+      "release": "GridBased",
+      "size_class": "large/midK",
+      "slots": 304,
+      "tiles": 288,
+      "uid": "0uR2w4xmFjx4"
+    },
+    {
+      "allocation_bytes": 34406400,
+      "body": "56afdcc403d293b25ab1ecb841c6ddcd68e9cfc8acd1b606cfda887d1aa1250c",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "cus": 304,
+        "driver": 70226015,
+        "runtime": 70226015
+      },
+      "dtype": "bf16",
+      "edit": "add_node(SummationSplit,g=4,GSUC=1,GA=2)",
+      "fill": "under",
+      "floor": 6.847687672779798,
+      "gpu": 2,
+      "helper": "Cijk_SB_BiasB_HAS_ScaleAlphaVec_PostGSU4_VW4",
+      "host_at_least_event": 0,
+      "host_over_event_max": 0.09726454369852178,
+      "id": "s8-0882153a026e791d",
+      "index": 106,
+      "layout": "NT",
+      "macro": "gfx942|bf16|160|192|32",
+      "median_us": [
+        117.46425429975,
+        63.6876299975
+      ],
+      "mirror_pp": [
+        6.847687672779798,
+        2.735440585118588
+      ],
+      "natural": 4,
+      "observed": -45.81041300325634,
+      "parts": 4,
+      "post_use_pct": 0,
+      "prices": {
+        "ext": -65.45571964894165,
+        "fixup": -65.39313212530519,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|160|13312|4096|1",
+      "ratios": [
+        0.5651412905179202,
+        0.5428891105034381,
+        0.5396774047537167,
+        0.5409026294314351,
+        0.5432008096726226,
+        0.5466328008280937,
+        0.5358689139159507,
+        0.26290005915495956
+      ],
+      "raw_line": 47,
+      "refusal": null,
+      "release": "GridBF",
+      "sd_pp": 10.009198825693295,
+      "size_class": "large/midK",
+      "slots": 608,
+      "tiles": 70,
+      "uid": "0uR2vsyi5xYp"
+    },
+    {
+      "allocation_bytes": 51118080,
+      "body": "a2d256d047b5405a55e71f924f97afb413d6e2aa448337d7d9ef3086a49b1a41",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "cus": 304,
+        "driver": 70226015,
+        "runtime": 70226015
+      },
+      "dtype": "f16",
+      "edit": "add_node(SummationSplit,g=4,GSUC=1,GA=2)",
+      "fill": "under",
+      "floor": 1.058886228120237,
+      "gpu": 7,
+      "helper": "Cijk_SH_BiasH_HAS_ScaleAlphaVec_PostGSU4_VW4",
+      "host_at_least_event": 0,
+      "host_over_event_max": 0.033278542373901064,
+      "id": "s8-36e6d1aa601160c6",
+      "index": 742,
+      "layout": "NT",
+      "macro": "gfx942|f16|384|128|32",
+      "median_us": [
+        492.4967686335,
+        229.253863295
+      ],
+      "mirror_pp": [
+        0.20672690906456984,
+        1.058886228120237
+      ],
+      "natural": 4,
+      "observed": -53.64021363721878,
+      "parts": 4,
+      "post_use_pct": 1,
+      "prices": {
+        "ext": -72.73912438264153,
+        "fixup": -72.73912438264153,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|1920|1664|16384|1",
+      "ratios": [
+        0.4632716486314472,
+        0.4666682362768533,
+        0.4639240786241773,
+        0.4491559993145239,
+        0.4605867791745388,
+        0.4533223584014372,
+        0.4672716328221855,
+        0.4735326137914644
+      ],
+      "raw_line": 23,
+      "refusal": null,
+      "release": "GridBased",
+      "sd_pp": 0.7835763625244074,
+      "size_class": "medium/longK",
+      "slots": 304,
+      "tiles": 65,
+      "uid": "0uR2vuwq70CC"
+    },
+    {
+      "allocation_bytes": 18350080,
+      "body": "e81a78f6e5adf7bab7295b77b392cd972e8036a529c19c02cca291e9d76e8afb",
+      "dtype": "f16",
+      "edit": "add_node(SummationSplit,g=2,GSUC=1,GA=2)",
+      "fill": "near",
+      "gpu": 6,
+      "helper": "Cijk_SH_BiasH_HAS_ScaleAlphaVec_PostGSU2_VW4",
+      "id": "s8-440a34555d94e674",
+      "index": 2076,
+      "layout": "TT",
+      "macro": "gfx942|f16|32|128|32",
+      "natural": 1,
+      "observed": null,
+      "parts": 2,
+      "prices": {
+        "ext": 49.98271633887619,
+        "fixup": 49.98271633887619,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|208|10240|256|1",
+      "refusal": "preflight: GPU load or bus mapping",
+      "release": "GridBased",
+      "size_class": "large/shortK",
+      "slots": 608,
+      "tiles": 560,
+      "uid": "0uR2w4yjulfF"
+    },
+    {
+      "allocation_bytes": 54067200,
+      "body": "b7d0f1cb15f149f5b080993002802db5962610c4e8d0fff1cc648da4d8c97d2b",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "cus": 304,
+        "driver": 70226015,
+        "runtime": 70226015
+      },
+      "dtype": "f16",
+      "edit": "add_node(SummationSplit,g=2,GSUC=1,GA=2)",
+      "fill": "under",
+      "floor": 0.6337475984897095,
+      "gpu": 5,
+      "helper": "Cijk_SH_BiasH_HAS_ScaleAlphaVec_PostGSU2_VW4",
+      "host_at_least_event": 0,
+      "host_over_event_max": 0.0168493252178982,
+      "id": "s8-1aa2c3c80eb78813",
+      "index": 2447,
+      "layout": "TT",
+      "macro": "gfx942|f16|176|256|32",
+      "median_us": [
+        534.686466058,
+        399.03368552525
+      ],
+      "mirror_pp": [
+        0.48017324564434216,
+        0.6337475984897095
+      ],
+      "natural": 2,
+      "observed": -25.32924572012789,
+      "parts": 2,
+      "post_use_pct": 0,
+      "prices": {
+        "ext": -47.334752943828136,
+        "fixup": -47.334752943828136,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|1728|3712|16384|1",
+      "ratios": [
+        0.7700356137300097,
+        0.7157792796125124,
+        0.747090446305909,
+        0.7422409056389602,
+        0.7467988873331369,
+        0.7406916704158448,
+        0.7466161982643051,
+        0.7489273131480843
+      ],
+      "raw_line": 21,
+      "refusal": null,
+      "release": "GridBased",
+      "sd_pp": 1.4793988644767206,
+      "size_class": "medium/longK",
+      "slots": 304,
+      "tiles": 150,
+      "uid": "0uR2w4xz1OO8"
+    },
+    {
+      "allocation_bytes": 119537664,
+      "body": "b58d1c5d2678d88f2896b883c57affbd8ed64b427264270817ed70e9af241c73",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "cus": 304,
+        "driver": 70226015,
+        "runtime": 70226015
+      },
+      "dtype": "f16",
+      "edit": "add_node(SummationSplit,g=2,GSUC=1,GA=2)",
+      "fill": "full",
+      "floor": 1.3015716072088914,
+      "gpu": 7,
+      "helper": "Cijk_SH_BiasH_HAS_ScaleAlphaVec_PostGSU2_VW4",
+      "host_at_least_event": 0,
+      "host_over_event_max": 0.03932426200338848,
+      "id": "s8-82c6cbb599255551",
+      "index": 802,
+      "layout": "NT",
+      "macro": "gfx942|f16|384|128|32",
+      "median_us": [
+        115.14165004099999,
+        190.85661073525
+      ],
+      "mirror_pp": [
+        0.8226039286951866,
+        1.3015716072088914
+      ],
+      "natural": 1,
+      "observed": 65.6276263413682,
+      "parts": 2,
+      "post_use_pct": 1,
+      "prices": {
+        "ext": 32.90880372165993,
+        "fixup": 32.90880372165993,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|6144|2432|2048|1",
+      "ratios": [
+        1.5969699673699833,
+        1.7411606350877813,
+        3.2709780447771517,
+        1.6441753288457903,
+        1.6603332054099202,
+        1.6522193214174439,
+        1.6503318915427978,
+        1.6698260274308412
+      ],
+      "raw_line": 25,
+      "refusal": null,
+      "release": "GridBased",
+      "sd_pp": 57.12028570612087,
+      "size_class": "large/midK",
+      "slots": 304,
+      "tiles": 304,
+      "uid": "0uR2vuwiy6TL"
+    },
+    {
+      "allocation_bytes": 10321920,
+      "body": "e6cdab2373939528ec1a217d0a6c1dab0c0b0ed1024e8963dc84c138642d9ac5",
+      "dtype": "bf16",
+      "edit": "add_node(SummationSplit,g=4,GSUC=1,GA=2)",
+      "fill": "under",
+      "gpu": 6,
+      "helper": "Cijk_SB_BiasB_HAS_ScaleAlphaVec_PostGSU4_VW4",
+      "id": "s8-316d52abe21d0641",
+      "index": 1119,
+      "layout": "TT",
+      "macro": "gfx942|bf16|48|192|32",
+      "natural": 4,
+      "observed": null,
+      "parts": 4,
+      "prices": {
+        "ext": -63.27795446103877,
+        "fixup": -62.71500905793469,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|96|6656|4096|1",
+      "refusal": "preflight: GPU load or bus mapping",
+      "release": "GridBF",
+      "size_class": "large/midK",
+      "slots": 608,
+      "tiles": 70,
+      "uid": "0uR2w340Fsa8"
+    },
+    {
+      "allocation_bytes": 127401984,
+      "body": "b62419816d7f531df9c6774fc646c92c7b85da7da9de5abbea15254627d3648f",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "cus": 304,
+        "driver": 70226015,
+        "runtime": 70226015
+      },
+      "dtype": "f16",
+      "edit": "add_node(SummationSplit,g=2,GSUC=1,GA=2)",
+      "fill": "near",
+      "floor": 1.0300574105281792,
+      "gpu": 1,
+      "helper": "Cijk_SH_BiasH_HAS_ScaleAlphaVec_PostGSU2_VW4",
+      "host_at_least_event": 0,
+      "host_over_event_max": 0.023708957120188116,
+      "id": "s8-64fcbdd1550360b8",
+      "index": 2634,
+      "layout": "TT",
+      "macro": "gfx942|f16|192|288|32",
+      "median_us": [
+        254.97669478275,
+        325.30934611925
+      ],
+      "mirror_pp": [
+        1.0300574105281792,
+        0.7384571907973266
+      ],
+      "natural": 1,
+      "observed": 27.867009636484894,
+      "parts": 2,
+      "post_use_pct": 0,
+      "prices": {
+        "ext": 16.982290967509858,
+        "fixup": 16.982290967509858,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|13824|1152|4096|1",
+      "ratios": [
+        1.2342609802386775,
+        1.9999464908464821,
+        1.2789293832447268,
+        1.2694369835747843,
+        1.2784108094849709,
+        1.2791207231667663,
+        1.2798757411380124,
+        1.277554549675219
+      ],
+      "raw_line": 20,
+      "refusal": null,
+      "release": "GridBased",
+      "sd_pp": 25.815080925202388,
+      "size_class": "large/midK",
+      "slots": 304,
+      "tiles": 288,
+      "uid": "0uR2w4xdbCPh"
+    },
+    {
+      "allocation_bytes": 135790592,
+      "body": "60826d89b8de32a45acf30b12425682dcc479c217f7de85853ba81565069be60",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "cus": 304,
+        "driver": 70226015,
+        "runtime": 70226015
+      },
+      "dtype": "f16",
+      "edit": "add_node(SummationSplit,g=2,GSUC=1,GA=2)",
+      "fill": "near",
+      "floor": 4.948355487182293,
+      "gpu": 3,
+      "helper": "Cijk_SH_PostGSU2_VW4",
+      "host_at_least_event": 0,
+      "host_over_event_max": 0.03221923575431835,
+      "id": "s8-21e5500cb6173531",
+      "index": 435,
+      "layout": "NT",
+      "macro": "gfx942|f16|512|112|32",
+      "median_us": [
+        128.51307789499998,
+        234.23791925125
+      ],
+      "mirror_pp": [
+        3.993084896389474,
+        4.948355487182293
+      ],
+      "natural": 1,
+      "observed": 81.29774865089124,
+      "parts": 2,
+      "post_use_pct": 3,
+      "prices": {
+        "ext": 32.67332874727767,
+        "fixup": 32.67332874727767,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|4096|4096|2048|1",
+      "ratios": [
+        1.7904776411329024,
+        1.8600780971954105,
+        1.91444269624965,
+        1.835477331884922,
+        1.764648783846387,
+        1.7522451597227777,
+        1.861276581905107,
+        1.7023351617059952
+      ],
+      "raw_line": 31,
+      "refusal": null,
+      "release": "Equality",
+      "sd_pp": 6.97542100999929,
+      "size_class": "medium/midK",
+      "slots": 304,
+      "tiles": 296,
+      "uid": "0uR2vpeeDoJa"
+    },
+    {
+      "allocation_bytes": 58392576,
+      "body": "b3fcb438e9a25db1c09e1c94b63e2b2660237a363829cdfa8b4ac5d16b0cd70a",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "cus": 304,
+        "driver": 70226015,
+        "runtime": 70226015
+      },
+      "dtype": "f16",
+      "edit": "add_node(SummationSplit,g=4,GSUC=1,GA=2)",
+      "fill": "under",
+      "floor": 1.250486663260023,
+      "gpu": 4,
+      "helper": "Cijk_SH_BiasH_HAS_ScaleAlphaVec_PostGSU4_VW4",
+      "host_at_least_event": 0,
+      "host_over_event_max": 0.023904777161061274,
+      "id": "s8-254a8920556741e9",
+      "index": 317,
+      "layout": "NT",
+      "macro": "gfx942|f16|288|192|32",
+      "median_us": [
+        580.08748292925,
+        315.82701702925
+      ],
+      "mirror_pp": [
+        1.250486663260023,
+        0.6954409305540217
+      ],
+      "natural": 4,
+      "observed": -45.55521951220541,
+      "parts": 4,
+      "post_use_pct": 5,
+      "prices": {
+        "ext": -72.4180236457602,
+        "fixup": -72.41847239472126,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|272|12544|16384|1",
+      "ratios": [
+        0.5340962396105682,
+        0.5712858864519186,
+        0.5173978190319493,
+        0.5504195545358374,
+        0.5388612270758516,
+        0.5581378603409878,
+        0.5440844389265186,
+        0.5448111708293731
+      ],
+      "raw_line": 26,
+      "refusal": null,
+      "release": "GridBased",
+      "sd_pp": 1.6089708506250584,
+      "size_class": "large/longK",
+      "slots": 304,
+      "tiles": 66,
+      "uid": "0uR2vuxesQ45"
+    },
+    {
+      "allocation_bytes": 99614720,
+      "body": "16e55b6817cda0471b30037344ce3af29c582dc0ecaa9b7ae4754c633fcf60fd",
+      "dtype": "bf16",
+      "edit": "add_node(SummationSplit,g=2,GSUC=1,GA=2)",
+      "fill": "full",
+      "gpu": 0,
+      "helper": "Cijk_SB_BiasB_HAS_ScaleAlphaVec_PostGSU2_VW4",
+      "id": "s8-2ed998e694cae0f7",
+      "index": 22,
+      "layout": "NT",
+      "macro": "gfx942|bf16|64|640|32",
+      "natural": 1,
+      "observed": null,
+      "parts": 2,
+      "prices": {
+        "ext": 141.80649764981627,
+        "fixup": 141.80649764981627,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|1216|10240|256|1",
+      "refusal": "preflight: GPU load or bus mapping",
+      "release": "GridBF",
+      "size_class": "large/shortK",
+      "slots": 304,
+      "tiles": 304,
+      "uid": "0uR2vsytDRPw"
+    },
+    {
+      "allocation_bytes": 37847040,
+      "body": "c6fffd5a75c51e0f945185a4592808d223e6c181b39ebeb635d6dcd2a9eee9ea",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "cus": 304,
+        "driver": 70226015,
+        "runtime": 70226015
+      },
+      "dtype": "bf16",
+      "edit": "add_node(SummationSplit,g=2,GSUC=1,GA=2)",
+      "fill": "under",
+      "floor": 2.4382992209522376,
+      "gpu": 2,
+      "helper": "Cijk_SB_BiasB_HAS_ScaleAlphaVec_PostGSU2_VW4",
+      "host_at_least_event": 0,
+      "host_over_event_max": 0.04462359112106584,
+      "id": "s8-446b20f1c71703a2",
+      "index": 1475,
+      "layout": "TT",
+      "macro": "gfx942|bf16|176|192|32",
+      "median_us": [
+        224.80515142299998,
+        170.65684000649998
+      ],
+      "mirror_pp": [
+        2.4382992209522376,
+        0.8012382406602171
+      ],
+      "natural": 2,
+      "observed": -23.861572374862416,
+      "parts": 2,
+      "post_use_pct": 0,
+      "prices": {
+        "ext": -44.60999315390518,
+        "fixup": -44.60999315390518,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|352|13312|8192|1",
+      "ratios": [
+        0.7321089944295315,
+        0.7659242026745504,
+        0.7603174264484837,
+        0.769926859030451,
+        0.7345294599075805,
+        0.7603541912555062,
+        0.7840900712103505,
+        0.7624143612472456
+      ],
+      "raw_line": 40,
+      "refusal": null,
+      "release": "GridBF",
+      "sd_pp": 1.7457426290355718,
+      "size_class": "large/longK",
+      "slots": 304,
+      "tiles": 140,
+      "uid": "0uR2w33IJc5S"
+    },
+    {
+      "allocation_bytes": 41287680,
+      "body": "d4382f6a143d2109add5b0f1399f5ecf5f938c857cb7510f7a2011bd33c478ee",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "cus": 304,
+        "driver": 70226015,
+        "runtime": 70226015
+      },
+      "dtype": "bf16",
+      "edit": "add_node(SummationSplit,g=4,GSUC=1,GA=2)",
+      "fill": "under",
+      "floor": 1.8272765002309719,
+      "gpu": 1,
+      "helper": "Cijk_SB_BiasB_HAS_ScaleAlphaVec_PostGSU4_VW4",
+      "host_at_least_event": 0,
+      "host_over_event_max": 0.03658130755123894,
+      "id": "s8-2346133bfb0fef8b",
+      "index": 823,
+      "layout": "NT",
+      "macro": "gfx942|bf16|384|96|32",
+      "median_us": [
+        410.46316425,
+        199.237450957
+      ],
+      "mirror_pp": [
+        1.2332307190615586,
+        1.8272765002309719
+      ],
+      "natural": 4,
+      "observed": -51.446602490077595,
+      "parts": 4,
+      "post_use_pct": 0,
+      "prices": {
+        "ext": -72.11916476233986,
+        "fixup": -72.11916476233986,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|3840|672|16384|1",
+      "ratios": [
+        0.4935160447112449,
+        0.47450497061453,
+        0.4855515505704829,
+        0.48144654198353015,
+        0.4897732004796868,
+        0.48524139218449747,
+        0.4986503564515851,
+        0.48551639962796506
+      ],
+      "raw_line": 43,
+      "refusal": null,
+      "release": "GridBF",
+      "sd_pp": 0.7366273753009722,
+      "size_class": "medium/longK",
+      "slots": 304,
+      "tiles": 70,
+      "uid": "0uR2vsxGrWtm"
+    },
+    {
+      "allocation_bytes": 54853632,
+      "body": "a01be16bf2bfd81a3089b10a51b568182a83c928b1bb56370103175a793977e7",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "cus": 304,
+        "driver": 70226015,
+        "runtime": 70226015
+      },
+      "dtype": "bf16",
+      "edit": "add_node(SummationSplit,g=2,GSUC=1,GA=2)",
+      "fill": "near",
+      "floor": 3.5092889583810836,
+      "gpu": 1,
+      "helper": "Cijk_SB_BiasB_HAS_ScaleAlphaVec_PostGSU2_VW4",
+      "host_at_least_event": 0,
+      "host_over_event_max": 0.2216314578588818,
+      "id": "s8-056581e5c1edf4ba",
+      "index": 1107,
+      "layout": "TT",
+      "macro": "gfx942|bf16|32|384|32",
+      "median_us": [
+        16.97697397325,
+        54.498879859750005
+      ],
+      "mirror_pp": [
+        3.5092889583810836,
+        0.9981932610179091
+      ],
+      "natural": 1,
+      "observed": 221.16616443151997,
+      "parts": 2,
+      "post_use_pct": 0,
+      "prices": {
+        "ext": 87.39248059619857,
+        "fixup": 89.82974796418021,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|992|6912|256|1",
+      "ratios": [
+        3.6658115031303318,
+        3.757881739800597,
+        3.0524682290319864,
+        3.171490045853366,
+        3.0843132472654324,
+        3.251833242777034,
+        3.2592914607156684,
+        3.111774415559594
+      ],
+      "raw_line": 64,
+      "refusal": null,
+      "release": "GridBF",
+      "sd_pp": 26.910771566534653,
+      "size_class": "large/shortK",
+      "slots": 608,
+      "tiles": 558,
+      "uid": "0uR2w3424wAk"
+    },
+    {
+      "allocation_bytes": 121110528,
+      "body": "a3638c0a8ea65b098a2187f6d2a33a557f863b0c3746f31b98303f2595b0fd75",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "cus": 304,
+        "driver": 70226015,
+        "runtime": 70226015
+      },
+      "dtype": "f16",
+      "edit": "add_node(SummationSplit,g=2,GSUC=1,GA=2)",
+      "fill": "near",
+      "floor": 1.477580189663279,
+      "gpu": 1,
+      "helper": "Cijk_SH_BiasH_HAS_ScaleAlphaVec_PostGSU2_VW4",
+      "host_at_least_event": 0,
+      "host_over_event_max": 0.05393248311041189,
+      "id": "s8-50febc44dd5031eb",
+      "index": 353,
+      "layout": "NT",
+      "macro": "gfx942|f16|448|128|32",
+      "median_us": [
+        69.5951196055,
+        147.83145984025
+      ],
+      "mirror_pp": [
+        1.0299223275029994,
+        1.477580189663279
+      ],
+      "natural": 1,
+      "observed": 112.30324693869433,
+      "parts": 2,
+      "post_use_pct": 0,
+      "prices": {
+        "ext": 51.179171951558594,
+        "fixup": 51.179171951558594,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|1344|11264|1024|1",
+      "ratios": [
+        2.098267117754038,
+        2.1187716515709605,
+        2.127293287202926,
+        2.114011885131626,
+        2.1349241806081762,
+        2.105577147028439,
+        2.1344822815802633,
+        2.132706602111941
+      ],
+      "raw_line": 55,
+      "refusal": null,
+      "release": "GridBased",
+      "sd_pp": 1.394002082833682,
+      "size_class": "large/midK",
+      "slots": 304,
+      "tiles": 264,
+      "uid": "0uR2vuxat0Y4"
+    },
+    {
+      "allocation_bytes": 19464192,
+      "body": "a47faeca460ece545d602629ed09286e2779dcf8a0fddf0b1436e47ae2960179",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "cus": 304,
+        "driver": 70226015,
+        "runtime": 70226015
+      },
+      "dtype": "f16",
+      "edit": "add_node(SummationSplit,g=4,GSUC=1,GA=2)",
+      "fill": "under",
+      "floor": 6.176887297295443,
+      "gpu": 4,
+      "helper": "Cijk_SH_BiasH_HAS_ScaleAlphaVec_PostGSU4_VW4",
+      "host_at_least_event": 0,
+      "host_over_event_max": 0.08884438829948434,
+      "id": "s8-aa36817c37673eed",
+      "index": 2080,
+      "layout": "TT",
+      "macro": "gfx942|f16|48|384|32",
+      "median_us": [
+        156.26117587075,
+        71.5295424065
+      ],
+      "mirror_pp": [
+        4.5347708356986915,
+        6.176887297295443
+      ],
+      "natural": 4,
+      "observed": -54.90951286489408,
+      "parts": 4,
+      "post_use_pct": 5,
+      "prices": {
+        "ext": -70.83443910336702,
+        "fixup": -70.83443910336702,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|144|8448|8192|1",
+      "ratios": [
+        0.47046352995582696,
+        0.44387611952416767,
+        0.4510018939874021,
+        0.4563711078580918,
+        0.4590115105565571,
+        0.4508078487147162,
+        0.44972702904427636,
+        0.4468498712344983
+      ],
+      "raw_line": 37,
+      "refusal": null,
+      "release": "GridBased",
+      "sd_pp": 0.8374678542652516,
+      "size_class": "large/longK",
+      "slots": 608,
+      "tiles": 66,
+      "uid": "0uR2w4yil1uA"
+    },
+    {
+      "allocation_bytes": 61472768,
+      "body": "a4a139add5650a87efcf4095326f7df002c997d2d09c39ea9838e957d7a7cd55",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "cus": 304,
+        "driver": 70226015,
+        "runtime": 70226015
+      },
+      "dtype": "bf16",
+      "edit": "add_node(SummationSplit,g=4,GSUC=1,GA=2)",
+      "fill": "under",
+      "floor": 3.8494152915619013,
+      "gpu": 3,
+      "helper": "Cijk_SB_BiasB_HAS_ScaleAlphaVec_PostGSU4_VW4",
+      "host_at_least_event": 0,
+      "host_over_event_max": 0.022602543886645725,
+      "id": "s8-03917704d4f312ae",
+      "index": 164,
+      "layout": "NT",
+      "macro": "gfx942|bf16|224|256|32",
+      "median_us": [
+        581.3067158064999,
+        316.2450691065
+      ],
+      "mirror_pp": [
+        1.5434838781056737,
+        3.8494152915619013
+      ],
+      "natural": 4,
+      "observed": -46.044297282684695,
+      "parts": 4,
+      "post_use_pct": 3,
+      "prices": {
+        "ext": -72.55719789066767,
+        "fixup": -72.55836030767883,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|14848|240|16384|1",
+      "ratios": [
+        0.5412694832480668,
+        0.5378445710982392,
+        0.5325434291227733,
+        0.5366829182058025,
+        0.5450372633915962,
+        0.5683737298876886,
+        0.5333715224003673,
+        0.5416728833360805
+      ],
+      "raw_line": 27,
+      "refusal": null,
+      "release": "GridBF",
+      "sd_pp": 1.1431637811668058,
+      "size_class": "large/longK",
+      "slots": 304,
+      "tiles": 67,
+      "uid": "0uR2vsyZspL3"
+    },
+    {
+      "allocation_bytes": 61415424,
+      "body": "706442a809efb33902769906b3e0dcba66c69ae0189662ae9ed4703f416518c9",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "cus": 304,
+        "driver": 70226015,
+        "runtime": 70226015
+      },
+      "dtype": "bf16",
+      "edit": "add_node(SummationSplit,g=2,GSUC=1,GA=2)",
+      "fill": "under",
+      "floor": 1.572255708513492,
+      "gpu": 5,
+      "helper": "Cijk_SB_BiasB_HAS_ScaleAlphaVec_PostGSU2_VW4",
+      "host_at_least_event": 0,
+      "host_over_event_max": 0.01313501306173259,
+      "id": "s8-691e7d14bcaee0a0",
+      "index": 1598,
+      "layout": "TT",
+      "macro": "gfx942|bf16|272|192|32",
+      "median_us": [
+        781.86241785675,
+        555.5914044379999
+      ],
+      "mirror_pp": [
+        1.572255708513492,
+        1.560284903750178
+      ],
+      "natural": 2,
+      "observed": -29.35549553760637,
+      "parts": 2,
+      "post_use_pct": 0,
+      "prices": {
+        "ext": -47.21179843330289,
+        "fixup": -47.21179843330289,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|13312|576|16384|1",
+      "ratios": [
+        0.7163045669443279,
+        0.7553388730550039,
+        0.6977973580993803,
+        0.7029257279351963,
+        0.7028292334300782,
+        0.7099643613126764,
+        0.6975460507901255,
+        0.7150245649170076
+      ],
+      "raw_line": 16,
+      "refusal": null,
+      "release": "GridBF",
+      "sd_pp": 1.8848196801461505,
+      "size_class": "large/longK",
+      "slots": 304,
+      "tiles": 147,
+      "uid": "0uR2w333Ku8p"
+    },
+    {
+      "allocation_bytes": 61931520,
+      "body": "3d2c0cc4c14dab984620ed3915e68c17eb95583d877acd7afa7d716b1e42e64f",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "cus": 304,
+        "driver": 70226015,
+        "runtime": 70226015
+      },
+      "dtype": "f16",
+      "edit": "add_node(SummationSplit,g=2,GSUC=1,GA=2)",
+      "fill": "under",
+      "floor": 1.718106436614715,
+      "gpu": 1,
+      "helper": "Cijk_SH_BiasH_HAS_ScaleAlphaVec_PostGSU2_VW4",
+      "host_at_least_event": 0,
+      "host_over_event_max": 0.09089379944828956,
+      "id": "s8-98590d4e4492004d",
+      "index": 2574,
+      "layout": "TT",
+      "macro": "gfx942|f16|96|320|32",
+      "median_us": [
+        45.549036314,
+        80.658978472
+      ],
+      "mirror_pp": [
+        0.7198231474469639,
+        1.718106436614715
+      ],
+      "natural": 1,
+      "observed": 77.01621089729915,
+      "parts": 2,
+      "post_use_pct": 0,
+      "prices": {
+        "ext": 4.739288672040169,
+        "fixup": 4.739288672040169,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|864|8960|1024|1",
+      "ratios": [
+        1.8108504152874747,
+        1.7582675493455662,
+        1.7702614336036233,
+        1.7792662759739668,
+        1.7875044001896983,
+        1.7381161781551036,
+        1.7432217188693446,
+        1.7700627843423595
+      ],
+      "raw_line": 59,
+      "refusal": null,
+      "release": "GridBased",
+      "sd_pp": 2.369946231889457,
+      "size_class": "large/midK",
+      "slots": 608,
+      "tiles": 252,
+      "uid": "0uR2w4xkELfz"
+    },
+    {
+      "allocation_bytes": 120324096,
+      "body": "15ea42dc8d6cfc7cf7a1c7071878db6b11845d05dbb9ca73f0f3e4ce7a3dce32",
+      "dtype": "bf16",
+      "edit": "add_node(SummationSplit,g=2,GSUC=1,GA=2)",
+      "fill": "near",
+      "gpu": 0,
+      "helper": "Cijk_SB_BiasB_HAS_ScaleAlphaVec_PostGSU2_VW4",
+      "id": "s8-3954823ad4227e8c",
+      "index": 1668,
+      "layout": "TT",
+      "macro": "gfx942|bf16|192|288|32",
+      "natural": 1,
+      "observed": null,
+      "parts": 2,
+      "prices": {
+        "ext": 31.52158587863844,
+        "fixup": 31.52158587863844,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|13056|1152|2048|1",
+      "refusal": "preflight: GPU load or bus mapping",
+      "release": "GridBF",
+      "size_class": "large/midK",
+      "slots": 304,
+      "tiles": 272,
+      "uid": "0uR2w32vlPHX"
+    },
+    {
+      "allocation_bytes": 99614720,
+      "body": "ce40c7cd4f666eeed8088161f9e1b6fe9c503d8ae8c7cda37f4b23ba7c7342af",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "cus": 304,
+        "driver": 70226015,
+        "runtime": 70226015
+      },
+      "dtype": "bf16",
+      "edit": "add_node(SummationSplit,g=2,GSUC=1,GA=2)",
+      "fill": "full",
+      "floor": 8.068740639212274,
+      "gpu": 3,
+      "helper": "Cijk_SB_BiasB_HAS_ScaleAlphaVec_PostGSU2_VW4",
+      "host_at_least_event": 0,
+      "host_over_event_max": 0.13944850360345906,
+      "id": "s8-973d8e3759578b0c",
+      "index": 21,
+      "layout": "NT",
+      "macro": "gfx942|bf16|64|640|32",
+      "median_us": [
+        25.85981227425,
+        75.74647416675
+      ],
+      "mirror_pp": [
+        8.068740639212274,
+        1.933143295307404
+      ],
+      "natural": 1,
+      "observed": 189.35827300799718,
+      "parts": 2,
+      "post_use_pct": 3,
+      "prices": {
+        "ext": 134.46087861717626,
+        "fixup": 134.46087861717626,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|1216|9728|256|1",
+      "ratios": [
+        3.055200235918158,
+        3.026707564249344,
+        2.8566954349259657,
+        2.9781542466042286,
+        2.8806323116145207,
+        2.9024592996542506,
+        2.8510343113451313,
+        2.8847061605056927
+      ],
+      "raw_line": 41,
+      "refusal": null,
+      "release": "GridBF",
+      "sd_pp": 7.946264351823164,
+      "size_class": "large/shortK",
+      "slots": 304,
+      "tiles": 304,
+      "uid": "0uR2vsytAX0c"
+    },
+    {
+      "allocation_bytes": 132120576,
+      "body": "07cd96d84a9bc82fc52932ad32ae4c48f9b644d52332a25e4befdeb998463cdb",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "cus": 304,
+        "driver": 70226015,
+        "runtime": 70226015
+      },
+      "dtype": "f16",
+      "edit": "add_node(SummationSplit,g=2,GSUC=1,GA=2)",
+      "fill": "near",
+      "floor": 1.3717059254868051,
+      "gpu": 5,
+      "helper": "Cijk_SH_BiasH_HAS_ScaleAlphaVec_PostGSU2_VW4",
+      "host_at_least_event": 0,
+      "host_over_event_max": 0.032785842062305275,
+      "id": "s8-c31e31e55b79ea74",
+      "index": 418,
+      "layout": "NT",
+      "macro": "gfx942|f16|512|144|32",
+      "median_us": [
+        133.52768123150003,
+        239.2814060055
+      ],
+      "mirror_pp": [
+        1.3717059254868051,
+        0.33447722692909276
+      ],
+      "natural": 1,
+      "observed": 79.81258662009236,
+      "parts": 2,
+      "post_use_pct": 0,
+      "prices": {
+        "ext": 29.530486970726674,
+        "fixup": 29.530486970726674,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|14336|1152|2048|1",
+      "ratios": [
+        1.736293050530042,
+        1.877632704347402,
+        1.8441779063816919,
+        1.79439347500222,
+        1.8018582573996276,
+        1.7853727406668014,
+        1.8055404560968022,
+        1.7857826649227588
+      ],
+      "raw_line": 29,
+      "refusal": null,
+      "release": "GridBased",
+      "sd_pp": 4.208537119300561,
+      "size_class": "large/midK",
+      "slots": 304,
+      "tiles": 224,
+      "uid": "0uR2vuxTAvLJ"
+    },
+    {
+      "allocation_bytes": 57344000,
+      "body": "896c785075bd3e2e0b544c6448a351ea546f1a8c1aa18454cca68615a0640db4",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "cus": 304,
+        "driver": 70226015,
+        "runtime": 70226015
+      },
+      "dtype": "bf16",
+      "edit": "add_node(SummationSplit,g=4,GSUC=1,GA=2)",
+      "fill": "under",
+      "floor": 0.5948302017131616,
+      "gpu": 2,
+      "helper": "Cijk_SB_BiasB_HAS_ScaleAlphaVec_PostGSU4_VW4",
+      "host_at_least_event": 0,
+      "host_over_event_max": 0.029290274410372987,
+      "id": "s8-c7cf915b9f457ae1",
+      "index": 1461,
+      "layout": "TT",
+      "macro": "gfx942|bf16|160|320|32",
+      "median_us": [
+        497.4971711635,
+        234.44219430275
+      ],
+      "mirror_pp": [
+        0.27578462538067244,
+        0.5948302017131616
+      ],
+      "natural": 4,
+      "observed": -52.86665853775179,
+      "parts": 4,
+      "post_use_pct": 0,
+      "prices": {
+        "ext": -72.27731225385709,
+        "fixup": -72.27731225385709,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|1600|2176|16384|1",
+      "ratios": [
+        0.45229123825511214,
+        0.4792884989282401,
+        0.4641481485975071,
+        0.4739766758476332,
+        0.472767125408491,
+        0.8579399862819082,
+        0.46914226237878887,
+        0.46989970383647334
+      ],
+      "raw_line": 32,
+      "refusal": null,
+      "release": "GridBF",
+      "sd_pp": 13.781853349014906,
+      "size_class": "medium/longK",
+      "slots": 304,
+      "tiles": 70,
+      "uid": "0uR2w33JfaKw"
+    },
+    {
+      "allocation_bytes": 63700992,
+      "body": "0948745b7d348d882c0d3761584d08e93f482bc365cf1a8d9a1b8781045d3c7b",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "cus": 304,
+        "driver": 70226015,
+        "runtime": 70226015
+      },
+      "dtype": "bf16",
+      "edit": "add_node(SummationSplit,g=2,GSUC=1,GA=2)",
+      "fill": "under",
+      "floor": 1.3319626320650477,
+      "gpu": 7,
+      "helper": "Cijk_SB_BiasB_HAS_ScaleAlphaVec_PostGSU2_VW4",
+      "host_at_least_event": 0,
+      "host_over_event_max": 0.013258909451292208,
+      "id": "s8-ee2bc97eaff8a712",
+      "index": 318,
+      "layout": "NT",
+      "macro": "gfx942|bf16|288|192|32",
+      "median_us": [
+        675.0754714012501,
+        490.83484212575
+      ],
+      "mirror_pp": [
+        0.6941743321857032,
+        1.3319626320650477
+      ],
+      "natural": 2,
+      "observed": -27.523099824658537,
+      "parts": 2,
+      "post_use_pct": 1,
+      "prices": {
+        "ext": -47.53353059825117,
+        "fixup": -47.53353059825117,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|3456|2176|16384|1",
+      "ratios": [
+        0.7642210274311594,
+        0.5936994785414073,
+        0.70857000011105,
+        0.7467930941005763,
+        0.7279499388760154,
+        0.7296651661995143,
+        0.7215880646308138,
+        0.7039413874552182
+      ],
+      "raw_line": 14,
+      "refusal": null,
+      "release": "GridBF",
+      "sd_pp": 5.164118142300802,
+      "size_class": "medium/longK",
+      "slots": 304,
+      "tiles": 144,
+      "uid": "0uR2vsyFGlzU"
+    },
+    {
+      "allocation_bytes": 8126464,
+      "body": "f4009d12d4f7792b4411e3dbfef136ca6e1e8ffd39580e40b08f98a3ca8b5446",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "cus": 304,
+        "driver": 70226015,
+        "runtime": 70226015
+      },
+      "dtype": "f16",
+      "edit": "add_node(SummationSplit,g=4,GSUC=1,GA=2)",
+      "fill": "under",
+      "floor": 3.0580665235451003,
+      "gpu": 7,
+      "helper": "Cijk_SH_BiasH_HAS_ScaleAlphaVec_PostGSU4_VW4",
+      "host_at_least_event": 0,
+      "host_over_event_max": 0.11635022359320761,
+      "id": "s8-60728fb9bb9cf94d",
+      "index": 843,
+      "layout": "NT",
+      "macro": "gfx942|f16|256|32|32",
+      "median_us": [
+        109.68729605274999,
+        59.024047106750004
+      ],
+      "mirror_pp": [
+        3.0580665235451003,
+        0.21825179675007358
+      ],
+      "natural": 4,
+      "observed": -46.07014293301439,
+      "parts": 4,
+      "post_use_pct": 1,
+      "prices": {
+        "ext": -60.43226300875399,
+        "fixup": -55.421151134619876,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|15872|32|8192|1",
+      "ratios": [
+        0.5420121065335941,
+        0.5433417219009931,
+        0.5249748635622502,
+        0.5420160275994532,
+        0.527337346801688,
+        0.5365850348061181,
+        0.5279308355805943,
+        0.5431375034931
+      ],
+      "raw_line": 36,
+      "refusal": null,
+      "release": "GridBased",
+      "sd_pp": 0.7920827146004314,
+      "size_class": "large/longK",
+      "slots": 608,
+      "tiles": 62,
+      "uid": "0uR2vuwejFFM"
+    },
+    {
+      "allocation_bytes": 17891328,
+      "body": "f858e3384cfa07a11f8b68d145ca351a6a6684739b6a23f8f4785459a2595538",
+      "dtype": "bf16",
+      "edit": "add_node(SummationSplit,g=2,GSUC=1,GA=2)",
+      "fill": "near",
+      "gpu": 6,
+      "helper": "Cijk_SB_BiasB_HAS_ScaleAlphaVec_PostGSU2_VW4",
+      "id": "s8-4681a0caf86b786c",
+      "index": 1110,
+      "layout": "TT",
+      "macro": "gfx942|bf16|32|128|32",
+      "natural": 1,
+      "observed": null,
+      "parts": 2,
+      "prices": {
+        "ext": 49.98271633887619,
+        "fixup": 49.98271633887619,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|208|9984|256|1",
+      "refusal": "preflight: GPU load or bus mapping",
+      "release": "GridBF",
+      "size_class": "large/shortK",
+      "slots": 608,
+      "tiles": 546,
+      "uid": "0uR2w341GCBz"
+    },
+    {
+      "allocation_bytes": 63700992,
+      "body": "d1eb3b2a94394af96e89bbc8f6fcb4db5b3023f4ba1e1c02b852e2ecba6be4f6",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "cus": 304,
+        "driver": 70226015,
+        "runtime": 70226015
+      },
+      "dtype": "f16",
+      "edit": "add_node(SummationSplit,g=4,GSUC=1,GA=2)",
+      "fill": "under",
+      "floor": 0.8995815012434196,
+      "gpu": 1,
+      "helper": "Cijk_SH_BiasH_HAS_ScaleAlphaVec_PostGSU4_VW4",
+      "host_at_least_event": 0,
+      "host_over_event_max": 0.017667566318939776,
+      "id": "s8-cc37268c10a5d9ec",
+      "index": 2648,
+      "layout": "TT",
+      "macro": "gfx942|f16|192|288|32",
+      "median_us": [
+        735.03104845675,
+        381.51759902625
+      ],
+      "mirror_pp": [
+        0.2703703173575892,
+        0.8995815012434196
+      ],
+      "natural": 4,
+      "observed": -48.263963590393146,
+      "parts": 4,
+      "post_use_pct": 0,
+      "prices": {
+        "ext": -72.19650210943631,
+        "fixup": -72.19793912316521,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|13824|288|16384|1",
+      "ratios": [
+        0.5244422284420682,
+        0.514986243623905,
+        0.5201851762390366,
+        0.5004358357653093,
+        0.5199961151863682,
+        0.5126788982217646,
+        0.5197344845682321,
+        0.503242523700042
+      ],
+      "raw_line": 35,
+      "refusal": null,
+      "release": "GridBased",
+      "sd_pp": 0.8592766406033551,
+      "size_class": "large/longK",
+      "slots": 304,
+      "tiles": 72,
+      "uid": "0uR2w4xcNwgu"
+    },
+    {
+      "allocation_bytes": 36864000,
+      "body": "817f83251c620db31e666fa9339844a4b8ff965c8651e111b261f55c6a585d69",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "cus": 304,
+        "driver": 70226015,
+        "runtime": 70226015
+      },
+      "dtype": "bf16",
+      "edit": "add_node(SummationSplit,g=2,GSUC=1,GA=2)",
+      "fill": "under",
+      "floor": 2.2299978991651273,
+      "gpu": 4,
+      "helper": "Cijk_SB_BiasB_HAS_ScaleAlphaVec_PostGSU2_VW4",
+      "host_at_least_event": 0,
+      "host_over_event_max": 0.04236162736280082,
+      "id": "s8-09ba1cf8d4a84064",
+      "index": 1450,
+      "layout": "TT",
+      "macro": "gfx942|bf16|160|192|32",
+      "median_us": [
+        215.4318094255,
+        167.17093437925
+      ],
+      "mirror_pp": [
+        2.2299978991651273,
+        0.5818918013838101
+      ],
+      "natural": 2,
+      "observed": -22.466758448894474,
+      "parts": 2,
+      "post_use_pct": 5,
+      "prices": {
+        "ext": -45.16980835239378,
+        "fixup": -45.16980835239378,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|7936|576|8192|1",
+      "ratios": [
+        0.7665208773990362,
+        0.7751178364288569,
+        0.778002458743944,
+        0.7755469945932535,
+        0.7822154291636432,
+        0.7683560951947813,
+        0.77382431710925,
+        0.7775357686020617
+      ],
+      "raw_line": 30,
+      "refusal": null,
+      "release": "GridBF",
+      "sd_pp": 0.5129782067806343,
+      "size_class": "large/longK",
+      "slots": 608,
+      "tiles": 150,
+      "uid": "0uR2w33K84Xw"
+    },
+    {
+      "allocation_bytes": 8257536,
+      "body": "415e3192d792fd00a3abe7db1f4437040c0859fbc67098134b3b3ed7c1c75ca1",
+      "dtype": "f16",
+      "edit": "add_node(SummationSplit,g=4,GSUC=1,GA=2)",
+      "fill": "under",
+      "gpu": 6,
+      "helper": "Cijk_SH_BiasH_HAS_ScaleAlphaVec_PostGSU4_VW4",
+      "id": "s8-7e068d483fa87870",
+      "index": 847,
+      "layout": "NT",
+      "macro": "gfx942|f16|256|32|32",
+      "natural": 4,
+      "observed": null,
+      "parts": 4,
+      "prices": {
+        "ext": -61.00031207230753,
+        "fixup": -61.04031804969516,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|16128|32|16384|1",
+      "refusal": "preflight: GPU load or bus mapping",
+      "release": "GridBased",
+      "size_class": "large/longK",
+      "slots": 912,
+      "tiles": 63,
+      "uid": "0uR2vuweRlpz"
+    },
+    {
+      "allocation_bytes": 63700992,
+      "body": "bda3d9e8ecebeb69925cdc6a4681f9f7c62081f0947b66ed37369a1912a8cba0",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "cus": 304,
+        "driver": 70226015,
+        "runtime": 70226015
+      },
+      "dtype": "f16",
+      "edit": "add_node(SummationSplit,g=2,GSUC=1,GA=2)",
+      "fill": "under",
+      "floor": 1.4624030457579718,
+      "gpu": 2,
+      "helper": "Cijk_SH_BiasH_HAS_ScaleAlphaVec_PostGSU2_VW4",
+      "host_at_least_event": 0,
+      "host_over_event_max": 0.012532202471583508,
+      "id": "s8-62b809ff8883855b",
+      "index": 249,
+      "layout": "NT",
+      "macro": "gfx942|f16|192|288|32",
+      "median_us": [
+        725.66129763925,
+        566.918392976
+      ],
+      "mirror_pp": [
+        1.4624030457579718,
+        0.7978469381502932
+      ],
+      "natural": 2,
+      "observed": -22.131826066647243,
+      "parts": 2,
+      "post_use_pct": 0,
+      "prices": {
+        "ext": -47.32194299853102,
+        "fixup": -47.32194299853102,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|13824|576|16384|1",
+      "ratios": [
+        0.7762875950388902,
+        0.7765364098609701,
+        0.8069775469377402,
+        0.7808270688060851,
+        0.7627509016543995,
+        0.760415307970886,
+        0.7810721893431614,
+        0.784282640892981
+      ],
+      "raw_line": 22,
+      "refusal": null,
+      "release": "GridBased",
+      "sd_pp": 1.4343323056178965,
+      "size_class": "large/longK",
+      "slots": 304,
+      "tiles": 144,
+      "uid": "0uR2vuxo2Kvn"
+    },
+    {
+      "allocation_bytes": 111411200,
+      "body": "67b2e16da4b603dda3c8b81e84403d8065bf1b385ec7a885cd62170cda8deff6",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "cus": 304,
+        "driver": 70226015,
+        "runtime": 70226015
+      },
+      "dtype": "bf16",
+      "edit": "add_node(SummationSplit,g=2,GSUC=1,GA=2)",
+      "fill": "near",
+      "floor": 4.409965887389281,
+      "gpu": 2,
+      "helper": "Cijk_SB_BiasB_HAS_ScaleAlphaVec_PostGSU2_VW4",
+      "host_at_least_event": 0,
+      "host_over_event_max": 0.13660516421044291,
+      "id": "s8-03134720b04f1bba",
+      "index": 1124,
+      "layout": "TT",
+      "macro": "gfx942|bf16|64|256|32",
+      "median_us": [
+        28.2193807265,
+        82.553109775
+      ],
+      "mirror_pp": [
+        4.409965887389281,
+        2.9436446862420445
+      ],
+      "natural": 1,
+      "observed": 193.15626584580937,
+      "parts": 2,
+      "post_use_pct": 0,
+      "prices": {
+        "ext": 127.53898041001834,
+        "fixup": 127.53898041001834,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|1600|8704|256|1",
+      "ratios": [
+        3.5510796698912146,
+        2.858960800160287,
+        2.920264986202353,
+        2.957665979535446,
+        2.7026899343837463,
+        3.109872544009341,
+        2.6790896121124677,
+        2.9428603307138346
+      ],
+      "raw_line": 58,
+      "refusal": null,
+      "release": "GridBF",
+      "sd_pp": 27.485514857162975,
+      "size_class": "large/shortK",
+      "slots": 912,
+      "tiles": 850,
+      "uid": "0uR2w33zfnMA"
+    },
+    {
+      "allocation_bytes": 124518400,
+      "body": "b21eb2d9803b86cde2f4c0660d3052134ea6094ddbd6eb3ea7793fe66daac348",
+      "dtype": "bf16",
+      "edit": "add_node(SummationSplit,g=2,GSUC=1,GA=2)",
+      "fill": "full",
+      "gpu": 6,
+      "helper": "Cijk_SB_BiasB_HAS_ScaleAlphaVec_PostGSU2_VW4",
+      "id": "s8-be1681b186bc1c3c",
+      "index": 222,
+      "layout": "NT",
+      "macro": "gfx942|bf16|160|320|32",
+      "natural": 1,
+      "observed": null,
+      "parts": 2,
+      "prices": {
+        "ext": 8.375502545168322,
+        "fixup": 8.375502545168322,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|2944|5120|8192|1",
+      "refusal": "preflight: GPU load or bus mapping",
+      "release": "GridBF",
+      "size_class": "large/longK",
+      "slots": 304,
+      "tiles": 304,
+      "uid": "0uR2vsyRb8qW"
+    },
+    {
+      "allocation_bytes": 35094528,
+      "body": "89c3438c7948326d253fa33a061dbf14f2fa8c76567a02b6a4ebdec153c69683",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "cus": 304,
+        "driver": 70226015,
+        "runtime": 70226015
+      },
+      "dtype": "f16",
+      "edit": "add_node(SummationSplit,g=2,GSUC=1,GA=2)",
+      "fill": "under",
+      "floor": 2.0440387639396698,
+      "gpu": 3,
+      "helper": "Cijk_SH_BiasH_HAS_ScaleAlphaVec_PostGSU2_VW4",
+      "host_at_least_event": 0,
+      "host_over_event_max": 0.23714141227757088,
+      "id": "s8-0b354385539b0811",
+      "index": 868,
+      "layout": "NT",
+      "macro": "gfx942|f16|48|384|32",
+      "median_us": [
+        14.84146869425,
+        35.456978405499996
+      ],
+      "mirror_pp": [
+        2.0440387639396698,
+        0.43602672128148007
+      ],
+      "natural": 1,
+      "observed": 145.8604886182251,
+      "parts": 2,
+      "post_use_pct": 3,
+      "prices": {
+        "ext": 61.260119065854134,
+        "fixup": 61.260119065854134,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|336|13056|256|1",
+      "ratios": [
+        3.025596515039406,
+        2.676153711424051,
+        2.678202671963485,
+        2.3064060669263515,
+        2.343811089103177,
+        2.5187263169227223,
+        2.3984834554417795,
+        2.2730276277499275
+      ],
+      "raw_line": 45,
+      "refusal": null,
+      "release": "GridBased",
+      "sd_pp": 25.55140243706444,
+      "size_class": "large/shortK",
+      "slots": 608,
+      "tiles": 238,
+      "uid": "0uR2vuwbzDpN"
+    },
+    {
+      "allocation_bytes": 61931520,
+      "body": "d305f3af9e315f7ca466843f2aa6a255a333e58c3ad23b1abf9fd5380405cca3",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "cus": 304,
+        "driver": 70226015,
+        "runtime": 70226015
+      },
+      "dtype": "f16",
+      "edit": "add_node(SummationSplit,g=2,GSUC=1,GA=2)",
+      "fill": "under",
+      "floor": 5.0035828503816955,
+      "gpu": 7,
+      "helper": "Cijk_SH_BiasH_HAS_ScaleAlphaVec_PostGSU2_VW4",
+      "host_at_least_event": 0,
+      "host_over_event_max": 0.18224214785214887,
+      "id": "s8-ed216374c9fc5329",
+      "index": 40,
+      "layout": "NT",
+      "macro": "gfx942|f16|96|320|32",
+      "median_us": [
+        20.1283590865,
+        49.165020386500004
+      ],
+      "mirror_pp": [
+        5.0035828503816955,
+        2.9738917657851345
+      ],
+      "natural": 1,
+      "observed": 143.46124970460164,
+      "parts": 2,
+      "post_use_pct": 1,
+      "prices": {
+        "ext": 79.0850648844917,
+        "fixup": 79.0850648844917,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|864|8960|256|1",
+      "ratios": [
+        2.4651579717984275,
+        2.368215710088381,
+        2.3373550385847204,
+        2.4108766150721244,
+        2.4583483790199083,
+        3.1227269198019987,
+        1.7012908208017554,
+        2.487862879908151
+      ],
+      "raw_line": 46,
+      "refusal": null,
+      "release": "GridBased",
+      "sd_pp": 38.32324775342205,
+      "size_class": "large/shortK",
+      "slots": 608,
+      "tiles": 252,
+      "uid": "0uR2vuyECHHK"
+    },
+    {
+      "allocation_bytes": 105644032,
+      "body": "26e77575c514d6cecbd2b98a4f45f9397b4c6d68b398753399e15dc5016a9218",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "cus": 304,
+        "driver": 70226015,
+        "runtime": 70226015
+      },
+      "dtype": "bf16",
+      "edit": "add_node(SummationSplit,g=2,GSUC=1,GA=2)",
+      "fill": "near",
+      "floor": 8.964948413153524,
+      "gpu": 5,
+      "helper": "Cijk_SB_BiasB_HAS_ScaleAlphaVec_PostGSU2_VW4",
+      "host_at_least_event": 0,
+      "host_over_event_max": 0.14547842744364695,
+      "id": "s8-3bc0d623cc7ede73",
+      "index": 1125,
+      "layout": "TT",
+      "macro": "gfx942|bf16|64|256|32",
+      "median_us": [
+        26.73953150725,
+        78.41718321025
+      ],
+      "mirror_pp": [
+        8.964948413153524,
+        3.0153724055156523
+      ],
+      "natural": 1,
+      "observed": 189.74612669111343,
+      "parts": 2,
+      "post_use_pct": 0,
+      "prices": {
+        "ext": 122.36602749010683,
+        "fixup": 122.36602749010683,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|832|15872|256|1",
+      "ratios": [
+        3.3660234583268323,
+        2.7689518175809464,
+        3.0310630529123994,
+        2.935164244869666,
+        2.87762089087917,
+        2.8770931764035246,
+        2.8774703532771952,
+        2.917301642943099
+      ],
+      "raw_line": 38,
+      "refusal": null,
+      "release": "GridBF",
+      "sd_pp": 18.095302695240942,
+      "size_class": "large/shortK",
+      "slots": 912,
+      "tiles": 806,
+      "uid": "0uR2w33zUuTB"
+    },
+    {
+      "allocation_bytes": 90439680,
+      "body": "b2a89f5b6a0a3b6b9385e9edd814fcbb1e4d25240a5cfd277ae6b6971bba969d",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "cus": 304,
+        "driver": 70226015,
+        "runtime": 70226015
+      },
+      "dtype": "bf16",
+      "edit": "add_node(SummationSplit,g=2,GSUC=1,GA=2)",
+      "fill": "near",
+      "floor": 2.2201986658895683,
+      "gpu": 5,
+      "helper": "Cijk_SB_BiasB_HAS_ScaleAlphaVec_PostGSU2_VW4",
+      "host_at_least_event": 0,
+      "host_over_event_max": 0.06521534841913851,
+      "id": "s8-130a812aa134e82d",
+      "index": 394,
+      "layout": "NT",
+      "macro": "gfx942|bf16|320|128|32",
+      "median_us": [
+        63.57278674849999,
+        119.13076291475
+      ],
+      "mirror_pp": [
+        2.2201986658895683,
+        0.5375069118234618
+      ],
+      "natural": 1,
+      "observed": 87.07604158139581,
+      "parts": 2,
+      "post_use_pct": 0,
+      "prices": {
+        "ext": 66.44910726198856,
+        "fixup": 66.44910726198856,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|928|11776|1024|1",
+      "ratios": [
+        1.8556313200378836,
+        1.9247027418944063,
+        1.874477140907151,
+        1.8639882813092563,
+        1.8909148996654501,
+        1.8477918878950763,
+        1.8873378536712917,
+        1.8670436907207653
+      ],
+      "raw_line": 33,
+      "refusal": null,
+      "release": "GridBF",
+      "sd_pp": 2.4373479469735004,
+      "size_class": "large/midK",
+      "slots": 304,
+      "tiles": 276,
+      "uid": "0uR2vsy5lGJC"
+    },
+    {
+      "allocation_bytes": 65601536,
+      "body": "6c0447fbced09c8bd35b294ea30a8d87ba21fef90bf73c54b6b05bdf5088411a",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "cus": 304,
+        "driver": 70226015,
+        "runtime": 70226015
+      },
+      "dtype": "bf16",
+      "edit": "add_node(SummationSplit,g=2,GSUC=1,GA=2)",
+      "fill": "under",
+      "floor": 1.4291901338851678,
+      "gpu": 4,
+      "helper": "Cijk_SB_BiasB_HAS_ScaleAlphaVec_PostGSU2_VW4",
+      "host_at_least_event": 0,
+      "host_over_event_max": 0.014877456144463124,
+      "id": "s8-39f687498107041a",
+      "index": 270,
+      "layout": "NT",
+      "macro": "gfx942|bf16|224|256|32",
+      "median_us": [
+        678.5108645755,
+        497.80974785499996
+      ],
+      "mirror_pp": [
+        1.4291901338851678,
+        0.5773752249863878
+      ],
+      "natural": 2,
+      "observed": -26.28582563586579,
+      "parts": 2,
+      "post_use_pct": 5,
+      "prices": {
+        "ext": -47.44111153220002,
+        "fixup": -47.44111153220002,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|2432|3200|16384|1",
+      "ratios": [
+        0.7186948881455425,
+        0.7387242165207712,
+        0.73447424857966,
+        0.741360284808723,
+        0.5902903677367036,
+        0.7355592707619131,
+        0.7503316043680878,
+        0.7814303307267522
+      ],
+      "raw_line": 12,
+      "refusal": null,
+      "release": "GridBF",
+      "sd_pp": 5.689508382518866,
+      "size_class": "medium/longK",
+      "slots": 304,
+      "tiles": 143,
+      "uid": "0uR2vsyLyE46"
+    },
+    {
+      "allocation_bytes": 56623104,
+      "body": "c239f68f0bd1a37422679e6eef7443af2ef21bbaa28ef23c5186a3525bdf276b",
+      "dtype": "bf16",
+      "edit": "add_node(SummationSplit,g=2,GSUC=1,GA=2)",
+      "fill": "under",
+      "gpu": 0,
+      "helper": "Cijk_SB_BiasB_HAS_ScaleAlphaVec_PostGSU2_VW4",
+      "id": "s8-07570bcde8f561ca",
+      "index": 1111,
+      "layout": "TT",
+      "macro": "gfx942|bf16|48|512|32",
+      "natural": 1,
+      "observed": null,
+      "parts": 2,
+      "prices": {
+        "ext": 99.47831568679622,
+        "fixup": 99.47831568679622,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|432|16384|256|1",
+      "refusal": "preflight: GPU load or bus mapping",
+      "release": "GridBF",
+      "size_class": "large/shortK",
+      "slots": 608,
+      "tiles": 288,
+      "uid": "0uR2w341ITDW"
+    },
+    {
+      "allocation_bytes": 64225280,
+      "body": "5b48462eff7f6a5b1fe20f7294168d8e526f038e17259c903c5ae6a76465becf",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "cus": 304,
+        "driver": 70226015,
+        "runtime": 70226015
+      },
+      "dtype": "bf16",
+      "edit": "add_node(SummationSplit,g=2,GSUC=1,GA=2)",
+      "fill": "under",
+      "floor": 1.394110695789375,
+      "gpu": 3,
+      "helper": "Cijk_SB_BiasB_HAS_ScaleAlphaVec_PostGSU2_VW4",
+      "host_at_least_event": 0,
+      "host_over_event_max": 0.014484489365049681,
+      "id": "s8-4d6dd0fac5a877d6",
+      "index": 268,
+      "layout": "NT",
+      "macro": "gfx942|bf16|224|256|32",
+      "median_us": [
+        687.724192937,
+        494.31361754750003
+      ],
+      "mirror_pp": [
+        0.5974720123481289,
+        1.394110695789375
+      ],
+      "natural": 2,
+      "observed": -27.422359869348668,
+      "parts": 2,
+      "post_use_pct": 3,
+      "prices": {
+        "ext": -47.37656838772369,
+        "fixup": -47.37656838772369,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|2176|3584|16384|1",
+      "ratios": [
+        0.9799813292437546,
+        0.7349485034926102,
+        0.6845287218308519,
+        0.7153789312854286,
+        0.7498301867941518,
+        0.7244025552991777,
+        0.7271502473138488,
+        0.7185915486437335
+      ],
+      "raw_line": 13,
+      "refusal": null,
+      "release": "GridBF",
+      "sd_pp": 9.305562193195321,
+      "size_class": "medium/longK",
+      "slots": 304,
+      "tiles": 140,
+      "uid": "0uR2vsyMYhHQ"
+    },
+    {
+      "allocation_bytes": 61931520,
+      "body": "a4bcba97f1f4856a0736a943a1e0589bb2196e9988da7dfebfef407251681412",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "cus": 304,
+        "driver": 70226015,
+        "runtime": 70226015
+      },
+      "dtype": "bf16",
+      "edit": "add_node(SummationSplit,g=2,GSUC=1,GA=2)",
+      "fill": "under",
+      "floor": 2.7151856066654254,
+      "gpu": 4,
+      "helper": "Cijk_SB_BiasB_HAS_ScaleAlphaVec_PostGSU2_VW4",
+      "host_at_least_event": 0,
+      "host_over_event_max": 0.2057324868769035,
+      "id": "s8-4655dda1cc2fbd60",
+      "index": 1608,
+      "layout": "TT",
+      "macro": "gfx942|bf16|96|320|32",
+      "median_us": [
+        20.4012657825,
+        51.618337631
+      ],
+      "mirror_pp": [
+        2.7151856066654254,
+        2.3909817706962877
+      ],
+      "natural": 1,
+      "observed": 153.01468527845543,
+      "parts": 2,
+      "post_use_pct": 5,
+      "prices": {
+        "ext": 79.0850648844917,
+        "fixup": 79.0850648844917,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|672|11520|256|1",
+      "ratios": [
+        2.709536975931002,
+        2.5034598472623397,
+        2.4204995379564163,
+        2.4422285991729953,
+        2.5568338583067685,
+        2.594527943538746,
+        2.4344132854339966,
+        2.588974607141198
+      ],
+      "raw_line": 50,
+      "refusal": null,
+      "release": "GridBF",
+      "sd_pp": 10.008360531049592,
+      "size_class": "large/shortK",
+      "slots": 608,
+      "tiles": 252,
+      "uid": "0uR2w332Ch5n"
+    },
+    {
+      "allocation_bytes": 63897600,
+      "body": "4fcbeeb0d1b8cb1b53817b44450aa7efbd3a95715c66c393ed6c313643884af9",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "cus": 304,
+        "driver": 70226015,
+        "runtime": 70226015
+      },
+      "dtype": "bf16",
+      "edit": "add_node(SummationSplit,g=2,GSUC=1,GA=2)",
+      "fill": "under",
+      "floor": 4.010946421705181,
+      "gpu": 2,
+      "helper": "Cijk_SB_BiasB_HAS_ScaleAlphaVec_PostGSU2_VW4",
+      "host_at_least_event": 0,
+      "host_over_event_max": 0.1778107570813988,
+      "id": "s8-11ca322a00c5db90",
+      "index": 1613,
+      "layout": "TT",
+      "macro": "gfx942|bf16|160|192|32",
+      "median_us": [
+        20.1580102245,
+        49.81296385325
+      ],
+      "mirror_pp": [
+        4.010946421705181,
+        3.121243076650153
+      ],
+      "natural": 1,
+      "observed": 148.01721789826715,
+      "parts": 2,
+      "post_use_pct": 0,
+      "prices": {
+        "ext": 81.38792098279723,
+        "fixup": 81.38792098279723,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|800|9984|256|1",
+      "ratios": [
+        2.667040233408236,
+        2.3881620069870837,
+        2.4941185129058296,
+        2.466225845059513,
+        2.4613120638854835,
+        2.420625991714191,
+        2.5208788282231187,
+        2.558216025176193
+      ],
+      "raw_line": 60,
+      "refusal": null,
+      "release": "GridBF",
+      "sd_pp": 8.712791696582066,
+      "size_class": "large/shortK",
+      "slots": 608,
+      "tiles": 260,
+      "uid": "0uR2w331PCsB"
+    },
+    {
+      "allocation_bytes": 56623104,
+      "body": "19ab057ef2c1a9a3aa9c724be0923a34ed680fec64c9684b6d8d124bc0dc005c",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "cus": 304,
+        "driver": 70226015,
+        "runtime": 70226015
+      },
+      "dtype": "bf16",
+      "edit": "add_node(SummationSplit,g=4,GSUC=1,GA=2)",
+      "fill": "under",
+      "floor": 1.4046448580394668,
+      "gpu": 5,
+      "helper": "Cijk_SB_BiasB_HAS_ScaleAlphaVec_PostGSU4_VW4",
+      "host_at_least_event": 0,
+      "host_over_event_max": 0.032163433172635966,
+      "id": "s8-9811dcb9e21a7551",
+      "index": 821,
+      "layout": "NT",
+      "macro": "gfx942|bf16|96|512|32",
+      "median_us": [
+        509.66607530925,
+        242.35906203575001
+      ],
+      "mirror_pp": [
+        0.43067963897513717,
+        1.4046448580394668
+      ],
+      "natural": 4,
+      "observed": -52.42885180338791,
+      "parts": 4,
+      "post_use_pct": 0,
+      "prices": {
+        "ext": -72.73561175188279,
+        "fixup": -72.73561175188279,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|832|4096|16384|1",
+      "ratios": [
+        0.474964798446924,
+        0.4764581654853177,
+        0.5186096330105816,
+        0.46998329078466133,
+        0.45850343511938996,
+        0.8382311688691383,
+        0.4668808822925289,
+        0.4832008370752851
+      ],
+      "raw_line": 24,
+      "refusal": null,
+      "release": "GridBF",
+      "sd_pp": 12.848923940430868,
+      "size_class": "medium/longK",
+      "slots": 304,
+      "tiles": 72,
+      "uid": "0uR2vsxGJBhu"
+    },
+    {
+      "allocation_bytes": 49152000,
+      "body": "c7c931cc772c504ebc463c151d63e07c9f980044c518a093a35048846f395174",
+      "dtype": "bf16",
+      "edit": "add_node(SummationSplit,g=2,GSUC=1,GA=2)",
+      "fill": "under",
+      "gpu": 0,
+      "helper": "Cijk_SB_BiasB_HAS_ScaleAlphaVec_PostGSU2_VW4",
+      "id": "s8-6fc0bef53f9e4615",
+      "index": 321,
+      "layout": "NT",
+      "macro": "gfx942|bf16|320|128|32",
+      "natural": 2,
+      "observed": null,
+      "parts": 2,
+      "prices": {
+        "ext": -44.41688792908347,
+        "fixup": -44.41688792908347,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|928|6400|8192|1",
+      "refusal": "preflight: GPU load or bus mapping",
+      "release": "GridBF",
+      "size_class": "large/longK",
+      "slots": 304,
+      "tiles": 150,
+      "uid": "0uR2vsyFpfYl"
+    },
+    {
+      "allocation_bytes": 68812800,
+      "body": "f5696bd97b7c1c5a5d7aa9bb67ededd413888596ecc109d31a9c409e53a898da",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "cus": 304,
+        "driver": 70226015,
+        "runtime": 70226015
+      },
+      "dtype": "bf16",
+      "edit": "add_node(SummationSplit,g=2,GSUC=1,GA=2)",
+      "fill": "under",
+      "floor": 4.539196030814751,
+      "gpu": 1,
+      "helper": "Cijk_SB_BiasB_HAS_ScaleAlphaVec_PostGSU2_VW4",
+      "host_at_least_event": 0,
+      "host_over_event_max": 0.16219093631837514,
+      "id": "s8-d4b528586ba828f1",
+      "index": 158,
+      "layout": "NT",
+      "macro": "gfx942|bf16|224|128|32",
+      "median_us": [
+        22.6328329495,
+        53.677213689
+      ],
+      "mirror_pp": [
+        4.539196030814751,
+        3.502380221815936
+      ],
+      "natural": 1,
+      "observed": 137.29388110505232,
+      "parts": 2,
+      "post_use_pct": 0,
+      "prices": {
+        "ext": 104.60868480722381,
+        "fixup": 104.60868480722381,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|672|12800|256|1",
+      "ratios": [
+        2.6687682390357303,
+        2.525995851404895,
+        2.337337791415102,
+        2.3674387930983447,
+        2.337899109770279,
+        2.3286715364635566,
+        2.378438829002702,
+        2.4354273594086777
+      ],
+      "raw_line": 63,
+      "refusal": null,
+      "release": "GridBF",
+      "sd_pp": 11.935144360685754,
+      "size_class": "large/shortK",
+      "slots": 608,
+      "tiles": 300,
+      "uid": "0uR2vsyaoWG9"
+    },
+    {
+      "allocation_bytes": 45416448,
+      "body": "bffab9e32c53eb8fa7881d71ad9553b20243d14b995c32d3be8c055bf33ab877",
+      "dtype": "bf16",
+      "edit": "add_node(SummationSplit,g=2,GSUC=1,GA=2)",
+      "fill": "under",
+      "gpu": 0,
+      "helper": "Cijk_SB_BiasB_HAS_ScaleAlphaVec_PostGSU2_VW4",
+      "id": "s8-52b4527bda236d31",
+      "index": 890,
+      "layout": "NT",
+      "macro": "gfx942|bf16|176|128|32",
+      "natural": 1,
+      "observed": null,
+      "parts": 2,
+      "prices": {
+        "ext": 23.07165670036174,
+        "fixup": 23.07165670036174,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|352|16128|1024|1",
+      "refusal": "preflight: GPU load or bus mapping",
+      "release": "GridBF",
+      "size_class": "large/midK",
+      "slots": 608,
+      "tiles": 252,
+      "uid": "0uR2vsx84P1S"
+    },
+    {
+      "allocation_bytes": 20643840,
+      "body": "aaf16bfb45d7f20279993f35bb1d8c4f84c50e2b77f98e76fa97ac6fdc256292",
+      "device": {
+        "arch": "gfx942",
+        "clock_khz": 2100000,
+        "cus": 304,
+        "driver": 70226015,
+        "runtime": 70226015
+      },
+      "dtype": "bf16",
+      "edit": "add_node(SummationSplit,g=2,GSUC=1,GA=2)",
+      "fill": "under",
+      "floor": 2.2356650196047227,
+      "gpu": 7,
+      "helper": "Cijk_SB_BiasB_HAS_ScaleAlphaVec_PostGSU2_VW4",
+      "host_at_least_event": 0,
+      "host_over_event_max": 0.17125142935606766,
+      "id": "s8-0323de218cc2d405",
+      "index": 8,
+      "layout": "NT",
+      "macro": "gfx942|bf16|48|192|32",
+      "median_us": [
+        25.144208843500003,
+        34.4381767015
+      ],
+      "mirror_pp": [
+        1.8727874033562322,
+        2.2356650196047227
+      ],
+      "natural": 1,
+      "observed": 38.5694771341123,
+      "parts": 2,
+      "post_use_pct": 1,
+      "prices": {
+        "ext": 25.86757321883204,
+        "fixup": 25.86757321883204,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|336|7680|1024|1",
+      "ratios": [
+        1.4790643455040986,
+        1.3513973481808972,
+        1.3460591048558161,
+        1.318733123831589,
+        1.3701239344211222,
+        1.4012656082611235,
+        1.431462619699459,
+        1.4311898674527526
+      ],
+      "raw_line": 39,
+      "refusal": null,
+      "release": "GridBF",
+      "sd_pp": 5.3930267617403524,
+      "size_class": "large/midK",
+      "slots": 608,
+      "tiles": 280,
+      "uid": "0uR2vsyuEXQ3"
+    }
+  ],
+  "run": {
+    "before_mhz": {
+      "0": [
+        132,
+        900
+      ],
+      "1": [
+        132,
+        900
+      ],
+      "2": [
+        132,
+        900
+      ],
+      "3": [
+        132,
+        900
+      ],
+      "4": [
+        132,
+        900
+      ],
+      "5": [
+        132,
+        900
+      ],
+      "6": [
+        132,
+        900
+      ],
+      "7": [
+        131,
+        900
+      ]
+    },
+    "elapsed_s": 55.25785183906555,
+    "post": {
+      "1": {
+        "clocks_mhz": [
+          132,
+          900
+        ],
+        "use_pct": 0
+      },
+      "2": {
+        "clocks_mhz": [
+          132,
+          900
+        ],
+        "use_pct": 0
+      },
+      "3": {
+        "clocks_mhz": [
+          143,
+          900
+        ],
+        "use_pct": 3
+      },
+      "4": {
+        "clocks_mhz": [
+          132,
+          900
+        ],
+        "use_pct": 5
+      },
+      "5": {
+        "clocks_mhz": [
+          245,
+          1100
+        ],
+        "use_pct": 0
+      },
+      "7": {
+        "clocks_mhz": [
+          145,
+          900
+        ],
+        "use_pct": 1
+      }
+    },
+    "samples": 616,
+    "zero_samples": 351
+  },
+  "schema": "split8/scores/1",
+  "units": "latency percent 100*(B/A-1); negative faster; A forced GSU1, B forced GSU2 or GSU4"
+}

@@ -1,5 +1,11 @@
 # Can the graph price split-K on fresh MI300X ExactLogic incumbents?
 
+**Yes against zero on these 43 bodies, not to within measurement noise.**
+The frozen extension reduced median absolute log error from **0.61701
+to 0.33955** (S6). It predicted the direction correctly on 43/43, but
+so did simply voting for automatic GSU. Every prediction made splitting
+look too good. No incumbent change is justified by this test.
+
 ## S0. Contract before predictions, gates or timing (December 17, 2026)
 
 **Question.** Does the fixed native Origami extension beat *no change* on
@@ -309,3 +315,118 @@ axis or replay among probes, 8 alternating ABBA/BAAB blocks each, 32 slots
 per case; events include PostGSU. No counter replay. The trace verifier
 requires an empty probe stderr, exact warm/hot counts, and a stable
 normalized packet digest; no selection using timing.
+
+## S6. Held-out verdict (December 17, 2026)
+
+**Primary: ext beats zero on the 43 completed bodies.** Median absolute
+log error, ext minus zero: **0.33955 − 0.61701 = −0.27746**, paired 95%
+body-bootstrap interval **[−0.40435, −0.15811]**. The upper endpoint
+clears the frozen threshold of zero. This is the fixed native extension,
+not a newly fitted edge, phase 6's cost term or the hypothetical busy rate.
+The result covers the observed 43/57, **not** the 14 never launched, the
+whole library, or a new architecture. It does not supersede the different
+transfer tests in S0.
+
+**What was scored.** `graph/split8/scores.json:primary,overall,rows`
+and `tools/split8/score.py:document,score,contrast`. One B/A per distinct
+main body in S3 order, A = forced USO1 g=1 and B = forced USO1 g=2 or 4
+including PostGSU. Negative latency change is faster. The estimand is
+the **difference of medians**, not the median of paired differences.
+Resample the same 43 indices for both losses on each of the 10,000 draws
+(S4); no floor, outlier or GPU cuts on this line. The interval describes
+body resampling conditional on this run, not machine or clock variation.
+
+| Frozen price | Median absolute log error | Spearman ρ | Correct direction | Signed / absolute size within one mirror floor |
+|---|---:|---:|---:|---:|
+| Native ext, primary | .33955 | .96206 | 43/43 | 0/43 / 0/43 |
+| Zero | .61701 | undefined | 43 abstentions | 0/43 / 0/43 |
+| Projected stock | .61701 | undefined | 43 abstentions | 0/43 / 0/43 |
+| Fixup only, diagnostic | .33955 | .96206 | 43/43 | 0/43 / 0/43 |
+
+Zero and stock have zero hits if abstentions count as misses. Fixup and
+ext agree exactly on 37/43 prices and have the same median loss and rank;
+this result does not establish the value of adding the other switches.
+**All 43 ext forecasts lie below the measured signed change by more than
+one mirror floor.** They exaggerate 22 benefits and understate 21 costs.
+The median signed shortfall is 23.93 percentage points (pp). A lower
+median loss than zero is not a calibrated price.
+
+**Resolution and sensitivity.** From `tools/splitx/score.py:paired` and
+`tools/split8/score.py:resolution`, the median mirror floor is 1.83 pp
+(range 0.59–8.96); median block-ratio sample SD 5.39 pp (0.51–57.12).
+43/43 (100%) clear one mirror floor for sign **and** two for size.
+Using max(SD, mirror) leaves 43/43 directions, 40/43 (93.0%) sizes,
+and 0/40 ext sizes within that larger floor. The three not clearing two
+SDs are `s8-0b814832018fd29f`, `s8-82c6cbb599255551` and `s8-64fcbdd1550360b8`.
+All 43 exceed one SD (human review per `projects/hipblaslt/harness/PROFILING.md`,
+not a release gate). Max host/event .2372, no slot ≥1; host enqueue is
+not a clock check (`tools/splitx/probe.cpp:timed`).
+
+**Descriptive cuts, not additional tests.** `scores.json:descriptive.strata.natural`
+splits by the automatic g checked in S2. All cases where automatic g=1
+lose with g=2. All where it is 2 or 4 win against *forced* g=1. Thus
+**none is evidence of a gain over automatic GSU**. The perfect sign is
+indistinguishable from that vote; strong pooled rank conceals weak
+within-group rank on the natural split arms.
+
+| Automatic g → comparison A:B | Frozen → timed | Median ext Δ | Median measured Δ | ρ | Ext error | Zero error |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 → 1:2 | 30 → 21 | +66.45% | +137.29% | .917 | .30710 | .86413 |
+| 2 → 1:2 | 14 → 12 | −47.33% | −25.32% | .154 | .34236 | .29200 |
+| 4 → 1:4 | 13 → 10 | −72.24% | −49.86% | .200 | .54285 | .69076 |
+
+From `scores.json:rows` (same S0 losses), ext beats zero individually
+on 31/43: **21/21** natural unsplit, **2/12** natural g=2 and **8/10**
+natural g=4. Pooling just the 22 natural splits gives .37805 vs .35385;
+the overall win depends on including the large costs of splitting already
+unsplit incumbents. These are different bodies and shapes, not a g=2 vs
+g=4 experiment. Do not use the aggregate as a recovery rule.
+
+**Coverage.** `scores.json:descriptive.strata` records each macro, GPU,
+size class, layout/dtype and relative fill, with refusals counted in the
+frozen denominator. Gates passed on all 43 attempted; 27/33 typed macros,
+25 BF16 GridBased, 17 FP16 GridBased and one FP16 Equality. No NN or TN.
+
+| Stratum | Frozen → timed | B faster | Ext error | Zero error |
+|---|---:|---:|---:|---:|
+| BF16 NT | 18 → 12 | 8 | .33068 | .61484 |
+| BF16 TT | 17 → 13 | 6 | .31815 | .75219 |
+| FP16 NT | 14 → 13 | 5 | .33955 | .60798 |
+| FP16 TT | 8 → 5 | 3 | .43568 | .57107 |
+| Under | 32 → 26 | 19 | .35294 | .61484 |
+| Near | 17 → 12 | 3 | .32012 | .61066 |
+| Full | 8 → 5 | 0 | .22008 | .66894 |
+
+**Steer-8 S3 postflight check.** Retain the 43 as promised. Restricting
+descriptively to the 22 on GPUs 1,2,5 with zero shard post-load still
+gives .34434 vs .64268, gap **−.29834 [−.44397, −.07131]**, 22/22
+signs, ρ .96273 (`scores.json:descriptive.zero_post_load`). Not a rerun
+or a test for interference. `graph/split8/pool.json:snapshots` and
+`scores.json:run` show SKU M3000100 at 750 W on all eight; before **and**
+after the pool, sclk/mclk MHz 132/900 on 0–6, 131/900 on 7. Per-shard
+postflight: 132/900 on 1,2,4; 143/900 on 3; 245/1100 on 5; 145/900 on 7;
+no shard postflight for 0,6 (S5). These are snapshots, not in-dispatch
+clocks. The 55.26 s driver window gives ~2,801 completed bodies/hour,
+including admission and gates. 351/616 GPU samples (57.0%) read 0%
+utilization, including the two empty shards; not time-weighted idleness.
+
+**Graph decision.** `graph/edits/codex-split8-measured.json` records
+the concrete edits, graph paths, per-body prices, allocation, observed
+delta, floor, SD and raw line, or null observations and the refusal.
+`tools/split8/score.py:graph_record` uses the coalesced edit (GSUC=1),
+**not** `graph/graph-v2.json:sub:SummationSplit~StaggerU` (GSUC=0).
+The experiment supports a relative price against zero in this regime,
+not a correction factor, a spread mechanism or an enablement threshold.
+Leave the rate edge unpriced pending S0's independent dispatch readout.
+No tuning, substitution, product patch or library change.
+
+**CPU replay** from `polymorphic-tensile/`, no original binaries needed
+to re-score. `tools/split8/replay.py:audit,check_prediction,replay` checks
+the pinned inputs, full ledger, locks, placement and gate receipts. `score`
+compares both outputs byte for byte (SHA-256 prefixes `0d6ea8ed`, `6ec4a145`):
+
+```sh
+export PYTHONPATH=tools OPENBLAS_NUM_THREADS=1 HIP_VISIBLE_DEVICES=-1
+python3 -B -m split8.replay
+python3 -B -m split8.score
+```
