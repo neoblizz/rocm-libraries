@@ -24,20 +24,22 @@ Phase: RESEARCH
 - T13: underfill relaunched (07:53:54). F2a binds the gate transport (85d65394f14); gate permits published (4c259289934).
 - T14: STATUS summary corrected per review-8 R19 #33. In D13, one sign per contrast cleared one floor (E1g/OFF slower, E1g/USO1 faster, USO1/OFF faster; different UIDs) and none cleared two floors. Underfill local probe gates passed 84/84 levels (797651a72e6).
 
+- T15 underfill: F3 (fb82822d48b) replayed on CPU with steering's own Origami builds: freeze, bounds, requests and all four gate decodes reproduce; 276/276 untimed gate arms pass. APPROVED acquisition fb82822d48b6891a309772a83accf9f5cc748b2d, issued 2026-12-17T16:15:28Z (gfx1201 probe events; MI300X item 2 probe 12 + panel 36). Correction to T7: an exact-plateau target is censored on [x*, peak]; fix before the constants grant.
+
 ## Next
-- Underfill: review F3 (leverage floor, both-boundary stop, panel bounds, item 2 per-arm cycles, estimator test), then the acquisition grant.
-- Underfill: gate receipts (local, then GPU 0), F3 review, acquisition grants (gfx1201 probe; MI300X item 2).
-- Underfill: no push since F2 (06:26:56); gates and F3 expected.
+- Underfill: acquisition receipts (local probe under gpu-lock; MI300X item 2 probe and panel), sealed before decode; replay decodes and scores.
+- Underfill: exact-plateau fix and test before the constants grant; then local constants and freeze grants only if the local fit does not stop.
+- Review-8: read each round (no R20 yet). Update the verdict table (items 1 gfx1201 and 2) when underfill scores land.
 
 ## Blockers
-- None. The pt-codex-underfill runner was relaunched at 07:53:54 (round 1). This session has no ORCHESTRATOR.md.
+- None. Underfill holds an acquisition grant. This session has no ORCHESTRATOR.md.
 
 ## Last-updated
-2026-12-17T08:00:51-08:00
+2026-12-17T08:16:36-08:00
 
 Summary:
 Items 3+4 final and reviewer-verified: USO1 -> TIME unpriced; preserved axis predicted (0/136 incl. NN; 0/120 TT/NT/TN).
 E1g bitwise 0/64 protected breaks. One sign per contrast resolved, no magnitudes; no parity or price.
-Item 1 MI300X: not identifiable with the F1 probe (cap leverage <=0.27%); gfx1201 and item 2 not measured.
-Underfill relaunched 07:53:54: local probe gates 84/84 pass; panel and GPU 0 gates next; then F3.
-2/3 targets DONE (chanphase, detaxis). finalize-history graph-steer-7: clean. Verdict table: notes T11.2 + T12.
+Item 1 MI300X: not identifiable with the F1 probe (cap leverage <=0.27%); gfx1201 and item 2 granted, not yet measured.
+Underfill F3 verified on CPU; 276/276 untimed gate arms pass; APPROVED acquisition fb82822d48b (16:15:28Z).
+2/3 targets DONE and merged (chanphase, detaxis). finalize-history clean at 8a7cc2be01a. Verdict table: notes T11.2 + T12.

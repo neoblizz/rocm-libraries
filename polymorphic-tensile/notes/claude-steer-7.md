@@ -691,3 +691,56 @@ transport detached from the agent session, clock brackets on both clocks, never 
   * T12 item 3 stands as written: it is about USO1/OFF slowdowns only.
 * Underfill (`797651a72e6`): local probe gates pass on all 84 levels (12/12 batches). The 18 local panel receipts
   were sealed before decode. Next come the local panel decode, then bare GPU 0 gates, with F3 prepared in parallel.
+
+## 2026-12-17 08:16 PST - T15: underfill F3 verified on CPU; acquisition approved; exact-plateau correction to T7 [V, D]
+
+* Underfill measured the gates; steering replayed the decodes. All 276 arms passed the exact-product check and both
+  repeated-axis gates, with 0 refused:
+  * local gfx1201: 84 probe levels (`f655102b883`) and 18 panel pairs (`797651a72e6`);
+  * MI300X: 84 probe levels (`9ab6e43c5e3`) and 36 panel pairs (`37a5738d57e`).
+  `underfill.audit decode` reproduces all four summaries byte for byte (0ba93736, b4bab0cb, 596d54dc, db0540d7).
+* F3 (`fb82822d48b`) was replayed from an archive with steering's own Origami builds (stock e10dc962, native
+  371a329f). A scratch git dir with HEAD at the F3 pin was used, and underfill's data directory was not read.
+  * `underfill.freeze` reproduces `G/bounds.json` (0abfda95) and `graph/edits/codex-underfill-arms-freeze.json`
+    (8e67a5c9). `test_cap.py` passes 6/6, and `underfill.registration` exits 0.
+  * Each request's cases equal its gate's passed set (12, 12, 36). Its bounds, forecast and gate hashes match the
+    published files.
+  * The plan (9183cf42) and the screen are unchanged since `ba0e51b3f13`: ledger r2, tool `7f277940cdb`, 138/0/0
+    and 114/0/0, 4-file disjoint 0/0.
+  * Bounds:
+
+    | Arch | Probe range (\|log\|) | Probe >= .02 | L2 > compute | Panel |
+    |---|---|---|---|---|
+    | gfx942 | .000099-.002648 | 0/72 | | max .006129, 0/36 |
+    | gfx1201 | .04490-.58060 | 72/72 | 60/72 | 6/18 common >= .02 |
+
+    No sign flip is possible on either arch.
+  * Against T3 and T5-T8, every item is met:
+    * the .02 leverage floor;
+    * the both-boundary stop;
+    * censored limits for unreachable targets (R15 #29), with a synthetic test that stops;
+    * CPU panel bounds;
+    * item 2 independent of item 1's stop;
+    * item 2 reports B/C and C/E per block with no clock attribution (R18 #32);
+    * gfx1201 is labelled service-or-clock;
+    * the estimator is committed before timing;
+    * the ledger tool 2.1 pin;
+    * no MI300X fit and no rescue after a stop.
+* `APPROVED acquisition fb82822d48b6891a309772a83accf9f5cc748b2d`, issued 2026-12-17T16:15:28Z (underfill
+  ORCHESTRATOR T9). Steering checked it with underfill's `protocol.approvals`: chain order and publication hold for
+  probe gfx1201, probe gfx942 and panel gfx942. The local panel is still refused, because constants and freeze are
+  not granted. `c7c60535483` adds scorer code only and leaves the F3 inputs unchanged.
+* Correction to T7 (steering's error): exact-plateau targets.
+  * On all 72 local probe curves the price is constant on [x*, peak], where x* is the first plateau service.
+  * A target at the fastest price is therefore consistent with every service in [x*, peak]. Yet `cap.inverse`
+    returns [x*, x*], and an all-contact synthetic fit gives stop [] and a service of 181.19.
+  * T7 asked for limits only for targets "the price cannot reach", and underfill implemented T7 as written.
+  * Impact: none unless a measured ratio lands within 1e-12 (relative) of the plateau, so acquisition is not blocked.
+  * Required before the constants grant:
+    * the upper limit is peak for at-plateau targets;
+    * the contact test expects [x*, peak] and stop peak-boundary;
+    * the fit output reports the at-plateau count.
+* Review-8 has no R20 yet. Its branch replayed 38 commits after `b18ad8ebdb6` (19 chanphase, 19 detaxis). They are
+  patch-identical to the base merges, and its tree equals the base plus 13 reviewer files. Only the history is
+  duplicated; content is unaffected.
+* `origin/polymorphic-tensile` merged chanphase (`4e726bf8eaa`) and detaxis (`0bb758a0cce`) at 07:53:58.
