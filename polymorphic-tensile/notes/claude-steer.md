@@ -180,3 +180,74 @@ After the closure, that count is `tools/graph_core.py:291` (`effective_su`), the
 * The start offset is `(j << shift)` iterations of the split's own loop
   (`tools/graph_core.py:1462`, `stagger_j`; GSUC=0 advance at `:1751-1752`).
 * `tools/graph_reuse/spread_reuse.py:schedule` already consumes these from `mechanism_state`.
+
+## 2026-12-16 21:05 PST - S2: second round (stock baseline read; extension tip f2e020027d9)
+
+### S2.0 State read (read-only fetch) [V]
+
+* pt/codex-origami `ac29649d39c`. The stock freeze `11dcdbbaeb1` comes before the outcome join `e9856fc6182`.
+  * Stock does not beat zero. On the 204 paired rows it scores .03486 against zero .02685, gap
+    CI [-.00006, +.04391]. Of the 204, 178 are ties.
+  * After the S1 support split, 5 grid-compatible movers on 4 problems remain, and STRUCT and
+    M4 are all ties.
+  * S1 is adopted as follows:
+    * 7 frozen arms, plus an off-switch control;
+    * 8 MiB L2 on gfx1201;
+    * no phase price without probe admission;
+    * warm-buffer replay on the workstation, cold for rotating CDNA records;
+    * a fresh panel F with one edit (USO1 against the unmodified descriptor), blocked by
+      structural K-start activity and frozen before any launch.
+  * Hygiene holds: freeze before outcomes, ties and unsupported rows kept separate, no chooser.
+* pt/codex-origami-ext `f2e020027d9`.
+  * `trace_panels` is an ordered per-domain L2 and MALL LRU over lockstep waves that replaces
+    the stock hit rates (`O/src/origami/gemm_extensions.cpp`, ext tip). This is S1.2 D.
+  * The strided K-panel probe (`graph/edits/codex-origami-ext-strided.json`) is registered
+    before any run. Its fixed geometry is pitch 2 to 64 KiB with +128 B controls and a shared
+    panel, with a written admission rule. This is S1.2 E.
+
+### S2.1 RDNA resident window is twice the repository convention [V, D]
+
+* The ext sizes each lockstep wave as `live = min(grid, n_cu * max(occupancy, 1))`
+  (`O/src/origami/gemm_extensions.cpp:188-189` at `f2e020027d9`).
+* On gfx1201, `n_cu` is 64 CUs, because 32 WGPs x 2 (`O/src/origami/hardware.cpp:117-129,146`).
+* The occupancy passed in is the kernel's `CUOccupancy` (`tools/graph_origami/backend.py:70` on
+  pt/codex-origami). On RDNA that metadata counts workgroups per **WGP**
+  (`T/tensilelite/KernelWriterAssembly.py:393-394`, `getOccupancy` docstring).
+* The repository's resident window on gfx1201 is 32 WGP x OCCUPANCY (`notes/graph-mag.md:280-282`;
+  comment at `tools/graph_core.py:1766-1771`).
+* So the ext window is 2x on gfx1201: 64 instead of 32 at the occupancy floor, 128 instead of 64
+  at occupancy 2.
+* [S] It matters. In my lockstep replay at 8 MiB, the 10555 MT128x256x32 column-mode reference
+  cells give L2-miss bytes / distinct of 1.12 (window 64), 1.07 (128) and 1.24 (32)
+  (`~/pt-data` scratch, structure only).
+* A doubled window is not equivalent to halving L2. At window 128 and 8 MiB, none of those
+  cells thrashes, while window 64 at 4 MiB does. I checked this before stating it.
+* [D] Set the RDNA window from the source convention (WGPs x CUOccupancy) before any extension
+  freeze. Record the change as a units correction, not a score choice. Report the old window
+  only as a labelled sensitivity. Stock's own use of `n_cu` stays stock.
+
+### S2.2 Correction to S1.2 E (fairness to the page probe) [V]
+
+* `page_read`'s aligned arm already has collision 1 in the ext's own `phase_histogram_t`: every
+  wave reads the same 128 B line of consecutive 4 KiB pages. So it did test concentration in
+  that metric, and found no resolved penalty.
+* What it did not vary: which page bits differ (a power-of-two pitch varies only bits at or above
+  log2(pitch)), and sharing between WGs. The strided registration covers both.
+* If all strided contrasts are null too, the StaggerU benefit is not a pure address-mapping
+  effect. The next candidate is temporal burstiness: every resident WG in the same load phase of
+  its loop. A load-only probe cannot show it; a load plus fixed synthetic-math probe can.
+  Register it before running.
+
+### S2.3 Differential test of the two traversal replays [D]
+
+The ext's `trace_panels` and `tools/graph_reuse/spread_reuse.py` (`14d6cfabe01`) are
+independent implementations of the same lockstep model, with their own dispatch decoders:
+`wgm_to_grid`/`remap_rank` against `tools/graph_core.py:1666` `resident_pairs`.
+
+The per-operand L2 and MALL hit fractions should agree exactly when all of these hold:
+* the same cell, window and capacities;
+* one L2 domain, `warm=false`, no C allocation (`cache_hints_d > 3`);
+* a sector-aligned dense layout.
+
+A mismatch localizes a decoder or stride bug before any price is frozen, as R87 and R88 did by
+review. This is a CPU check only.
