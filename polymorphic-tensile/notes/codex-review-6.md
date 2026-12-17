@@ -684,3 +684,28 @@ K-start mechanism (R23). Use the existing null as an explicitly unvalidated
 weight, not a newly fitted one. Any new physical coefficient requires a
 spec or separate preregistered microbenchmark, not fitting a replacement
 GEMM evaluation panel. This correction changes no result or timing permit.
+
+## R25. Additional K-start review scope, before a new registration
+
+**P.** The 23:54 direction adds `3e83152e5f5:orchestration/specs/codex-kstart.md`
+to this review. The same admission gate applies. A new measured edge
+`K_START_SPREAD → MEMORY_SERVICE → TIME` must be justified independently
+of the demand outcomes. Reject the inference “the two largest losses had
+K=2048, therefore use 2048 as a threshold.” Do not use A's scores even
+for setting sign, knot locations, regimes, normalization or selection.
+
+**24.** Register the matched mechanism test and coefficient rule (including
+failure/null rule) before probe timing. Match work, layout and code across
+arms; prove distinct effective starts and an informative no-change control.
+Freeze noise and repeat rules, independent unit, prospective primary and
+secondary tests. A probe without a resolved contrast must not generate a
+nonzero transfer. No timing before the corresponding dated permits.
+
+**25.** Expand exclusions beyond R7's prior history: include all 111 A6
+incumbents, not just 109 priced, and both B1 planned panels, not just
+their complete rows (`666e90adc6e:graph/origami/demand/panel.json`,
+`5ecb01fd1f7:graph/splitx/plan.json`). Include aliases and refused
+dispatches. Bind the probe and new panel separately to compiled identity,
+and prove disjointness between them. Record any unresolved and soft
+keys explicitly. Repeating an old evaluation with a new switch does not
+make it held out. These are prospective requirements, not leakage findings.

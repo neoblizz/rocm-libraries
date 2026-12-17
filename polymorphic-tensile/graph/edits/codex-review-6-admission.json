@@ -2,10 +2,11 @@
   "schema": "codex-review-6/evidence-audit/1",
   "scope": "CPU review only; not a calibration point, dispatch policy or product change",
   "edit_ops": ["require an evidence gate on measured performance edges; keep every frozen price"],
-  "nodes": ["StaggerU", "K_START_SPREAD", "CONCENTRATION_SERVICE", "SummationSplit", "GRID_FILL", "TIME"],
-  "edges": ["K_START_SPREAD -> CONCENTRATION_SERVICE -> TIME", "SummationSplit -> GRID_FILL -> TIME"],
+  "nodes": ["StaggerU", "K_START_SPREAD", "CONCENTRATION_SERVICE", "MEMORY_SERVICE", "SummationSplit", "GRID_FILL", "TIME"],
+  "edges": ["K_START_SPREAD -> CONCENTRATION_SERVICE -> TIME", "K_START_SPREAD -> MEMORY_SERVICE -> TIME", "SummationSplit -> GRID_FILL -> TIME"],
   "regime": {
     "demand": "gfx942 primary, same incumbent, registered probe only for new constants",
+    "kstart": "gfx942 follow-up; independent matched probe and different prospective incumbents; never calibrate from completed panels",
     "split": "gfx942 primary; separate gfx1201 replication; fixed uniform order and one structural split per problem",
     "exclusions": "prior UID, compiled symbol, unresolved identity proxies and cross-panel overlap",
     "required": ["approval and registration", "mapping and packet", "committed forecasts before timing", "validated complete repeats", "paired scores against zero by problem and UID"]
@@ -101,5 +102,5 @@
       }
     }
   },
-  "evidence": ["f117d96005a:orchestration/specs/graph-predict-5.md", "tools/codex_review_history6.py:history"]
+  "evidence": ["f117d96005a:orchestration/specs/graph-predict-5.md", "3e83152e5f5:orchestration/specs/codex-kstart.md", "tools/codex_review_history6.py:history"]
 }

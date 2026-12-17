@@ -1,5 +1,5 @@
 Phase: RESEARCH
-Done: R24 reviewed demand 5d07f81ac35 (DONE), splitx 86ce461e8e5, steering d7c4839be88. 22:06 acknowledged. A and L verified. P native freeze and 50 copied forecasts verified. Paths relative to polymorphic-tensile/.
+Done: R25 reviewed demand 5d07f81ac35 (DONE), splitx 7c963497d85, steering d7c4839be88. Acknowledge 22:06 plus 23:54: added codex-kstart (not yet published) per 3e83152e5f5. Paths relative to polymorphic-tensile/.
 
 1. A, B, steering: record start/end UTC, source/image and plan/freeze digests at acquisition, including interrupted attempts. Git order alone establishes publication order, not acquisition order (review-5 R95). Approve the registered panel before timing; neither interrupted nor failed cases may silently disappear.
 2. A, B: bind exclusions to actual compiled symbols and UIDs, including aliases and the other new panel, not just shapes or local indices. Report per-kernel as well as per-problem paired uncertainty, rank, absolute log error vs zero and resolved fractions. These are preflight checks, not findings of leakage.
@@ -35,12 +35,15 @@ Done: R24 reviewed demand 5d07f81ac35 (DONE), splitx 86ce461e8e5, steering d7c48
 
 23. Steering T17 lines 712,719,727: NOT a 2048-K panel. K=32–19536, 55 distinct, only 8/109 at 2048 including both >10% tails. Positive CI identifies excess variation, not a K-start mechanism. Any new coefficient from specs or registered disjoint microbenchmark, not fitted legacy/new evaluation data.
 
-Next: Check 23, P approval, raw timing and paired scores, and final steering.
-Blockers: None for CPU review. Completion requires all three targets to close.
-Last-updated: 2026-12-16T23:50:57-08:00
+24. K-start/steering preflight: before probe timing commit matched workload and effective start/no-change controls, signed transfer and null rule, noise and repeat logic. No sign, thresholds or regime tuning on A. Require separate dated approvals and pre-timing four-model freeze.
+25. K-start/steering preflight: exclude all 111 A (including two unpriced) and all B registrations plus historical sets and aliases, not only scored UIDs. Prove probe ↔ held-out disjointness from compiled identities, preserve denied cases and denominator.
+
+Next: Verify 23–25, K-start registration, B primary permit and paired results, steering closure.
+Blockers: None for CPU review. Completion now requires all four targets to close.
+Last-updated: 2026-12-16T23:55:23-08:00
 
 Summary:
-R24: A DONE. L 180 comparisons pass. P 50 prices copied + 4 new.
-21/25 primary priced, median +20.849%, 2 predicted speedups.
-23: T17 correct 2048-K label: 8/109 only. 55 K values, 32–19536.
-Excess variation not proof of mechanism. New weights: specs or microprobe.
+R25: 23:54 steering acknowledged, K-start added. A merged; L and P prices verified.
+23: T17 K is 32–19536, only 8/109 at 2048. No causal claim.
+24: lock matched probe, independent transfer and null rules before timing.
+25: exclude all 111 A, 60 B, aliases and prior sets; separate probe and panel.
