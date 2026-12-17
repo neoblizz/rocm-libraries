@@ -178,3 +178,31 @@ wrapper. T0 spent. New `probe` and `acquisition` issued at 14:15:10 UTC
 on `2ed0010eb4bd8fdcdabece915233b145b0685306`. `G/reader-abi-permit.json`
 binds the 22 inputs. One detached reader, GPU 1 only. No GEMM or timing.
 P4's 26 tests passed again. No change to P3's coverage limitation.
+
+## P7. T2 spent: raw rejection, not a channel observation
+
+**Measured execution status, no label analysis.** After ticket
+`59c96fff07b`, one detached locked reader on an MI300X node, GPU 1,
+exited 1 with `REJECT dispatch sequence` after 422 successful `CHECK`
+lines. The 423rd launch reached the check after stop-context, before
+copy-back (`T/operands.hpp:Operands::measure`). No evidence of that
+ordinal's group results. Workstation bracket 14:16:03.971942–14:16:08.126383
+UTC, device bracket 14:15:13.162975–14:15:17.605370 UTC, December 17,
+2026. These clocks are **not** converted. See `G/reader-rejected.json:rejected`
+for both handshakes, launch, request, clocks, outputs and hashes.
+
+`tools/usotail/service.py:attempt` packs counters only on status zero;
+the rejected record has null `pmc` and `pmc_sha256`. A separate detached,
+read-only retrieval found a **nonempty** file: 774,144 bytes, 421
+`DISPATCH` headers. Its retrieval hashes match before transfer, after
+transfer and locally (`G/reader-rejected.json:retrieval_log`). The file
+is **not** bound in the original end receipt. It is retained only in
+`orphaned_bytes`, never substituted for a valid `pmc`. `T/quarantine.py:package,rejection`
+check the two transcripts and require the frozen validator to refuse.
+No accepted sample; no masks, offsets, tests or registration changed.
+
+**Stop under T0/T2.** Counter records exist. No retry, phase score,
+old-law comparison, GEMM, timing, pricing or recovery. A malformed
+capture is neither validation nor falsification of the conditional law.
+Review-8 R4 #7–8: no reserved-key exception used, no incumbent exposed.
+The P6 check is ledger coverage, not a claim about admission behavior.
