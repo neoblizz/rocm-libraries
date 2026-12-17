@@ -87,3 +87,16 @@ python3 -B -m usotail.readout
 python3 -B -m chanphase.build "$HOME/pt-data/codex-chanphase/rebuild"
 python3 -BO -m unittest usotail.test_channel chanphase.test_phase
 ```
+
+## P2. CPU audit before acquisition
+
+The P1 registration is `6dc7bf9ac42c00d5f6d32d1e7c1673358a4b66c0`.
+No reader or decision rule changed. `T/readout.py:old_rule` recovers the
+19 low columns directly from the U13 raw probe. If the new conditional
+rule passes, also report **descriptively** how often the old 26-column
+law with a single phase per pool and XCD misses the same labels, including
+its original 960 sites (`T/readout.py:compare`). No model selection:
+this comparator never rescues or rejects the new rule. `T/test_readout.py`
+checks a known map plus an isolated change to B's origin and round-trips
+a full synthetic 5,824-dispatch counter file. These are tests of the
+analysis, not observations. No device evidence yet.
