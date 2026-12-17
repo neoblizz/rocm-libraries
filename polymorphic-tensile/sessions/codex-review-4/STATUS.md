@@ -43,18 +43,20 @@ Phase: RESEARCH
 
 - **R19 codex-mech** `tools/codex_review_fanin4.py 2f05030be2e --faults`: 14/14 counts, terms and forecasts, 51/51 helper refusals. M3 S win only two kernels; historical S .61122 vs .42971 zero, P3 S .41727 vs .29873. Count rule, not latency. Other tip bf363edd51e. No steering.
 
+- **R20 codex-mech** `tools/codex_review_limits4.py 2f05030be2e`: all 49 diagnostic intervals agree, relaxed model fails 104/116/117. P3 ≤5% both-arm subset (14/15/22) .03534 vs .25712 CI of gap [−.26834,+.33424]. No win. Saw graph-mag-2 pass/pass update 048df86e664. No steering.
+
 ## Next
-- Verify `729b8a9d9a1` bounds and `b279c6bc647` common support, P3 cleaner subset.
+- Check `048df86e664` pass/pass freeze, `b279c6bc647` common support and graph mutation tests.
 - Then audit new revisions, paired uncertainty, evidence readers and viewer. For metadata-only viewer updates require unchanged price, abstention, historical data and menu order on identical inputs; challenge missing/duplicate IDs, unknown versions, invalid confidence and partial prices.
 
 ## Blockers
 - None. No verdict before artifacts land.
 
 ## Last-updated
-2026-12-16T16:52:58-08:00
+2026-12-16T16:54:34-08:00
 
 Summary:
-R19 static S 14/14 count/price matches, 51 refusals. No latency gate.
-M3 positive subset still just two kernels. Older S panels do not win.
-Graph-mag-2: R13/R14/R16 still open. Do not promote skips.
-Next: bounds and common support. No steering file.
+R20 codex-mech: 49 feasibility intervals verified. Conditional only.
+104 has no partials, so a transfer coefficient alone cannot explain it.
+P3 clean three still unresolved. R13 scoring lock not yet verified.
+Next: new pass/pass fit and bridge. No steering file.

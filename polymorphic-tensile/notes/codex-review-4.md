@@ -773,3 +773,33 @@ by endpoint/intersection math, not fitted exposure. For the bridge, cutting
 IDLE_SERVICE must remove exactly its signed term and leave other paths
 intact. Cutting priced partial service with unpriced replacement must yield
 **no price**, never a zero contribution, wherever transfers are positive.
+
+## R20 — feasibility within the service family, not a physical bound
+
+[R] `tools/codex_review_limits4.py 2f05030be2e` checks all 43 records in
+`729b8a9d9a1:graph/codex-mech/bounds.json:cases` plus six M3 intervals
+(`ec2f98f29d4:graph/edits/codex-mech-cross-score.json:edits`). `inverse`
+uses baseline-weighted interpolation of the endpoint percentages;
+`envelope` propagates a set of symbolic (panel iterations, partial ops)
+paths through the serial joins. No parameter fit. Intersect the measured
+value ± the supplied margin, **not** a CI. Some fraction in [0,1] works
+on 3/15 split, 16/21 historical SK and 5/7 P3, not necessarily a common
+fraction. Removing all nonnegative SK charges except the common dispatch
+still cannot explain 104 (no transfers) or 116/117 (unit exchange). At
+least one endpoint must clear the relaxed upper time, which requires
+partial/panel exchange ≤.455524 and ≤.415861 respectively (`caps`).
+These are conditional necessary limits, not fitted coefficients or proof
+that bytes were the cause. The 104 counterexample cannot be repaired by
+a transfer-only coefficient.
+
+[R] R12 sensitivity: P3 14/15/22 only (`audit` checks fractional source
+nulls ×100, not a second percent conversion). Fixed .035339 vs .257120
+zero, paired difference −.221781 [−.268337,+.334240]; no resolved win.
+
+[D] Bridge faults: beyond R19 cuts, substitute an unpriced magnitude,
+wrong sign, wrong endpoint or missing mandatory edge under an existing
+ID and a missing UID on scratch objects. Distinguish replay of pinned
+inputs from safety as a reusable graph interface. For `048df86e664` check
+fit, selection and gates on exactly 30 pass/pass entries; preserve both
+versions, recompute the 52 prices, count gate changes and remaining null
+violations. No target-driven choice between versions.
