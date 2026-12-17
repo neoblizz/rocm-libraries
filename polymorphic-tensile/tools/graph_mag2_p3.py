@@ -67,8 +67,8 @@ SCORE = os.path.join(gc.GRAPH_DIR, "eval", "graph-mag2-e-score.json")
 SK_FREEZE = os.path.join(gc.GRAPH_DIR, "eval", "graph-mag2-sk-e-predictions-passpass.csv")
 SK_FREEZE_SHA = "157638f5ef3cca9dbad82fcff11484d6ac0910ce8e5e66f4b9c962df82f9544f"  # 048df86e664
 P2_SK = os.path.join(gc.GRAPH_DIR, "eval", "graph-mag-sk-predictions.csv")
-P2_SK_SHA = None            # set below from the committed phase-2 file (checked in `score`)
-FROZEN_P3_SHA = None        # set when the freeze is committed; `score` refuses until then
+P2_SK_SHA = "afcad1f71a65b6fd055a8eaa8d8f4073d7f1e834b9944b4337a7cce0aa0d06d4"   # b7634a4361e
+FROZEN_P3_SHA = "4b03aabe2031fd3f273be582fabb1714d6a22e44b9fe4c682e791d61177204a0"   # a freeze commit
 ARMS = ("anchored", "structure")
 CAMP_TERMS = ("CHANNEL_CAMPING", "WG_SPAN_PENALTY", "SHARED_OPERAND_REUSE", "PACKING_COST")
 ALWAYS_ABSTAIN = ("codegen_kring", "kernel_substitution")
@@ -514,9 +514,9 @@ def cmd_score(a):
     for r in e:
         if r["problem"] not in probs:
             probs.append(r["problem"])
-    p2sk = {}
-    if os.path.exists(P2_SK):
-        p2sk = {r["mid"]: r for r in csv.DictReader(open(P2_SK))}
+    if sha256(P2_SK) != P2_SK_SHA:
+        raise Refused("phase-2 Stream-K predictions are not the pinned file")
+    p2sk = {r["mid"]: r for r in csv.DictReader(open(P2_SK))}
     rows = []
     for er, pr in zip(e, p3):
         m = meas[er["mid"]]
