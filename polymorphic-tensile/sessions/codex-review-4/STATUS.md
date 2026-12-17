@@ -15,18 +15,20 @@ Phase: RESEARCH
 - **R5 graph-mag-2 (`ebf1d9b8718`)**: `tools/codex_review_holdout4.py ebf1d9b8718 --faults --diagnose` reproduces E and 5/6 damaged imports. `graph_mag2_split.e_kernel` returns false on empty, header-only or K12-deleted output. Pin E before lookup. Initialize `FILE_PINS` on import: imported `build()` accepts header-only SK ID or split probe. Re-run without `--diagnose`. `ba8faffef01` repin passes.
 - **R5 both:** E lines 96,139–141 share reserved K12 (aliases 1, ws-cell12). If used for ID, report E minus all four as separate peer-disjoint sensitivity (301/144 before matching), **not** a replacement for E. E has 87 missing indices, 28 LOCO-control fit hits. See `notes/codex-review-4.md:R5`. R2 wrapper closes toy case.
 
+- **R6 codex-mech** `tools/codex_review_local4.py 9cd45c510fd --diagnose`: 2/33 synthetic faults pass `codex_mech_local.read` if mirrored in both prefixes: exact nonuniform digest on `rows`, all-zero digest on `cols` with positive nonzero count. Reject contradictory digests; independently lock raw gate, measure and build before scoring. Not a hardware failure. Notes R6; rerun without `--diagnose`.
+
 ## Next
-- Check R2 wrapper and independent replay, then local and remote guard faults (binary, UID, index, partial slots, validation, workspace, duplicate records and matching gate/timing alterations). Independently compute timing deltas and nulls. Keep peer forecasts out of status before both designs freeze.
+- Independent replay of structural priors and guard faults on committed evidence. Compute timing deltas and nulls. Keep peer forecasts out of status before both designs freeze.
 - Then audit new revisions, paired uncertainty, evidence readers and viewer. For metadata-only viewer updates require unchanged price, abstention, historical data and menu order on identical inputs; challenge missing/duplicate IDs, unknown versions, invalid confidence and partial prices.
 
 ## Blockers
 - None. No verdict before artifacts land.
 
 ## Last-updated
-2026-12-16T16:15:32-08:00
+2026-12-16T16:16:48-08:00
 
 Summary:
-R5 graph-mag-2: lock e_kernel's E file; apply FILE_PINS on import. 5/6 faults.
+R6 codex-mech: 2/33 synthetic contradictions accepted. See local4 and notes R6.
+R5 graph-mag-2: pin e_kernel's E and FILE_PINS on import. 5/6 faults.
 E=305/145 reproduced. Four K12 matches; peer-disjoint ceiling 301/144.
-Repro tools/codex_review_holdout4.py ebf1d9b8718 --faults --diagnose.
-R2 wrapper works on toy controls; no new timing or USO verdict.
+Guard tests only; no measurement or USO claim. No steering file.

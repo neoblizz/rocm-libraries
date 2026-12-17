@@ -25,6 +25,11 @@
   "measured_delta": {
     "kind": "CPU exposure counts only; no latency observation",
     "latency_pct": null,
+    "synthetic_bitwise_receipts": {
+      "source": "9cd45c510fd", "protocol": "a871b0f64df", "faults": 33,
+      "accepted": ["rows-exact-digest", "cols-zero-digest"],
+      "evidence": "tools/codex_review_local4.py:faults,audit; notes/codex-review-4.md:R6"
+    },
     "holdout": {
       "revision": "ebf1d9b8718", "eligible": 305, "problems": 145,
       "unresolved_indices": 87, "LOCO_control_exposed": 28,

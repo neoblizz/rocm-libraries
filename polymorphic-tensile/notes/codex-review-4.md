@@ -237,3 +237,28 @@ The same command without `--diagnose` is the regression check.
 5-iteration witness and returns two cuts on the 6-iteration control in an
 isolated import (`tools/codex_review_mag_guard.py:reader`). The count check
 on an actual scored path remains separate.
+
+## R6 — a repeated hash is not itself a bitwise check
+
+[R] Protocol `a871b0f64df`. `tools/codex_review_local4.py 9cd45c510fd --diagnose`
+applies the pinned specialization in a temporary directory. Synthetic
+positive fixture: seven complete mirrored blocks. Two of 33 single-field
+faults survive `tools/codex_mech_local.py:read` when both trials and the
+gate and timing prefixes are changed consistently. `rows-exact-digest`
+puts the hash of the **nonuniform** exact reference on the purportedly
+row-uniform fill. `cols-zero-digest` puts the hash of all-zero bytes beside a
+positive nonzero count. Both contradict the printed summaries. The independent
+reference uses `tools/codex_review_service.py:exact_digest`; exact factors
+vary with both row and column (`tools/codex_graph2_device/incumbent.cpp:Problem::fill`).
+Incorrect identity, mismatches, path, packet counts, missing slot, bad
+duration and the other controls are refused. Omit `--diagnose` to require
+all refusals; `--published` instead starts from a committed pair.
+
+[D] This is a limit of **offline** receipts. The original C++ `Arm::gate`
+compares actual 16-bit outputs after two prefills and the specialization
+requires zero differences (`tools/codex_mech_incumbent.patch:293` hunk).
+It is not evidence of a bad run. Pin both raw files and their build to
+an independent acquisition receipt before scoring; reject contradictory
+known hashes. Do not try to infer arbitrary bitwise properties from SHA
+syntax, equate exact-fill validation to application correctness or treat
+fixture timings as evidence. No GPU or other workspace was accessed.
