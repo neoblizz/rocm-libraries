@@ -26,17 +26,18 @@ Done
 - Peer 597d43f9400 observed 13:45:22 PST. P17.3 verified exact D prices/186 IDs, 1,800 terms and unchanged C engine.
 - R18–19 ACK. D complete, released 1f30bd53335 before first batch 13:46:49 PST. P18 strict F2−F0 independently replayed.
 - D 186/186 passed, 1,428 first-pass + 144 separate repeat pairs, 120.79 s and 18.59% idle on eight GPUs. Locks released.
+- D published ad88035f208. 43 focused tests and Ruff pass, including independent slot reduction over 14,782 primary pairs.
 
 Next
-- Extend independent slot and chronology tests to D. Run smoke and finalize history.
+- Run full CPU smoke, check published evidence, finalize history.
 
 Blockers
 - None.
 
-Last-updated: 2026-12-17T13:51:43-08:00
+Last-updated: 2026-12-17T13:52:31-08:00
 
 Summary:
 C failed. D strict F2−F0 −.11942 [−.19160,−.02926], 186 fresh GA2, 0 new macros. Magnitude only.
 All 186 GSU edits lose; WGM rescues 0/77. Both F2 gain calls lose. No enablement, no pooled endpoints.
 P18 publishes d-D.json:rows (primary), replicates separate. Raw SHA ba273b05…, 10/144 outside summed mirrors.
-1,476 static incumbents; 14,782 primary + 1,259 repeat pairs. 615.19 s / 17.18% idle. Final QA next.
+1,476 static incumbents. 43 focused tests green, all 14,782 primaries checked. Smoke and final history next.

@@ -9,7 +9,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from graph_origami.evidence import ROOT, encode, git, parse, sha
+from graph_origami.evidence import ROOT, encode, git, parse, sha, verified
 from perfwave9 import worker
 from perfwave9.cohort_c import COMMITMENT, check_transfer, commitment
 from perfwave9.freeze import check_c_amendment, contract
@@ -29,15 +29,19 @@ def test_freeze_reproduces(lane):
     assert encode(contract(lane, historical=True)) == worker.filenames(lane)[2].read_bytes()
 
 
-def test_gate_only_and_replay_contracts():
+def test_replay_contracts():
     assert encode(commitment()) == COMMITMENT.read_bytes()
     for lane in ('repeat', 'repeat2'):
         assert compact(sample(same_device=lane == 'repeat2')) == worker.filenames(lane)[0].read_bytes()
-    evidence = parse((OUT / 'c-gate.json').read_bytes())
+
+
+@pytest.mark.parametrize('lane,arms', [('c', 3474), ('d', 1272)])
+def test_blind_gate_has_no_measurements(lane, arms):
+    evidence = parse((OUT / f'{lane}-gate.json').read_bytes())
     assert 'windows' not in evidence and not evidence['ledger']
     assert all(batch.keys() == {'stdout', 'sha256'} for batch in evidence['batches'].values())
     assert all(not row['failed'] and not row['pairs'] for row in evidence['rows'].values())
-    assert sum(len(row['gates']) for row in evidence['rows'].values()) == 3474
+    assert sum(len(row['gates']) for row in evidence['rows'].values()) == arms
 
 
 def test_c_admission_keeps_registration_after_digest_checks(monkeypatch, tmp_path):
@@ -78,7 +82,7 @@ def test_every_dp_launch_matches_serialized_identity_and_geometry(lane, cohort):
 
 
 @pytest.mark.parametrize('lane,tranche,expected', [('dp', 'A', 3777), ('dp', 'B', 1269), ('sk', 'A', 3841),
-                                                    ('sk', 'B', 1237), ('c', 'C', 3230)])
+                                                    ('sk', 'B', 1237), ('c', 'C', 3230), ('d', 'D', 1428)])
 def test_prices_slots_and_floors_independently(lane, tranche, expected):
     path = OUT / (lane + '-' + tranche)
     rows = parse(path.with_suffix('.json').read_bytes())['rows']
@@ -100,22 +104,26 @@ def test_prices_slots_and_floors_independently(lane, tranche, expected):
         assert row['r'] == pytest.approx(math.log(ratio * before[1] / after[1]), abs=1.e-12)
 
 
-def test_c_published_chronology_and_replica_barrier():
-    run = parse((OUT / 'c-C.json').read_bytes())
-    release = parse((OUT / 'release-c.json').read_bytes())
+@pytest.mark.parametrize('group,revision,repeated', [('C', '8f992552be3', 359), ('D', '1f30bd53335', 144)])
+def test_published_chronology_and_replica_barrier(group, revision, repeated):
+    lane = group.lower()
+    run = parse((OUT / f'{lane}-{group}.json').read_bytes())
+    receipt = verified(OUT / f'release-{lane}.json', revision)
+    release = parse(receipt)
     before, pool, after = run['windows']['clock_bracket_s']
     assert before < after
     primary = [batch for batch in run['batches'].values() if not batch['replicate']]
     repeats = [batch for batch in run['batches'].values() if batch['replicate']]
     assert max(stamp(batch['finished']) for batch in primary) <= min(stamp(batch['started']) for batch in repeats)
-    first_possible = min(stamp(batch['started']) for batch in primary) + before - pool
-    release_time = stamp(git('log', '-1', '--format=%cI', '8f992552be3'))
+    first = min(stamp(batch['started']) for batch in primary)
+    release_time = stamp(git('log', '-1', '--format=%cI', revision))
     assert (stamp(release['peer_committed']) <= stamp(release['first_observed']) <= stamp(release['verified_at'])
-            <= release_time <= stamp(run['start']['committed']) < first_possible)
-    assert run['start']['release_sha256'] == worker.digest(OUT / 'release-c.json')
-    assert run['start']['freeze'] == worker.digest(OUT / 'c-launch.json')
-    assert run['replicates'].keys() == set(commitment()['replicate'])
-    assert sum(len(row['pairs']) for row in run['replicates'].values()) == 359
+            <= release_time <= stamp(run['start']['committed']) < first + before - pool)
+    assert first + after - pool < worker.COHORTS[group][2].timestamp()
+    assert run['start']['release_sha256'] == sha(receipt)
+    assert run['start']['freeze'] == sha(verified(worker.filenames(lane)[2], run['start']['commit']))
+    assert run['replicates'].keys() == set(commitment(group)['replicate'])
+    assert sum(len(row['pairs']) for row in run['replicates'].values()) == repeated
     for case, replica in run['replicates'].items():
         original = run['rows'][case]
         assert replica['gpu'] == original['gpu'] and not replica['failed'] and not original['failed']
