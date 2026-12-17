@@ -9,7 +9,6 @@ from statistics import median, stdev
 
 import numpy as np
 
-from gfx1201_axis.frame import line
 from gfx1201_axis.worker import WARNING
 from gfx1201_9.panel import OUT, json_lines, read_lines
 from gfx1201_9.predict import METHODS, PRICES
@@ -23,8 +22,8 @@ PRIMARY = 'strict/on'
 SEALED = 'd07377dd89f'
 
 
-def replay(receipt, case, price, proof):
-    """Rebuild and verify the original stdout and stderr from the compact tracked transcript."""
+def transcript(receipt, case, price):
+    """Rebuild the original stdout and stderr from the compact tracked transcript."""
     require(receipt['rc'] == 0 and receipt['status'] == 'ok', 'not a timed receipt')
     lines = [f"DEVICE gfx1201 32 {receipt['runtime']} {receipt['driver']} {receipt['clock_khz']} {receipt['gpu']}",
              f"PICK {case['solution_index']} {uid_number(case['uid'])} {case['symbol']}"]
@@ -44,6 +43,11 @@ def replay(receipt, case, price, proof):
         lines.append(f"SLOT {block} {slot} {arm} {price['calls']} {event:.9f} {host:.9f}")
     stdout = ('\n'.join(lines) + '\nEND\n').encode()
     stderr = WARNING if receipt['stderr'] == 'two_signals' else b''
+    return stdout, stderr
+
+
+def replay(receipt, case, price, proof):
+    stdout, stderr = transcript(receipt, case, price)
     require(sha(stdout + b'\nSTDERR\n' + stderr) == receipt['transcript'], 'transcript hash')
     decoded = decode(case, price, proof, stdout, stderr, True)
     require(all(receipt[key] == value for key, value in decoded.items()), 'receipt replay')

@@ -184,3 +184,83 @@ active; 5/18 (27.8%) strict changes resolved, all losses. Primary sign 0/5,
 Spearman undefined, median absolute log error .005450 vs .005450 zero.
 3/5 proposed recoveries inside noise, one faster, three pass the stricter
 check. Do not extrapolate or modify the remaining panel from this prefix.
+
+### What was actually launched
+
+**Verified protocol.** `tools/gfx1201_9/events.patch` uses the phase-8 OFF
+query as a veto, not a picker. Require an exact table match **and** identical
+OFF pick. Pin its algo for the native OFF and strict descriptors. From each
+capture require exactly one packed dispatch, original stream, grid, threads,
+pointers, strides, scalars, zero bias and traversal. OFF and strict can differ
+only at bytes 6–7. Use `Packet::replay` for the timed launches; dense edits
+write just the frozen control word. For prepacked edits only, change the
+function to the private module verified against the same UID's assembly
+proof and strict word. `staging.hpp:StagedA` restores equal-sized buffers
+to the same address in **every** packed-case slot including dense and clone,
+before warmups. The timed delta is not end-to-end packing cost. The natural
+and strict arms are public descriptor launches; the other modes here are
+packet-level counterfactuals, not a test of the product API or its guard.
+
+**Validation boundaries.** `tools/gfx1201_9/receipt.py:packet,decode` checks
+the reconstructed pointer-free v3 bytes, not a name-derived configuration.
+`receipts.jsonl:normalized` is the common packet with pointers and stagger
+bytes zero; insert `predictions.jsonl:ends[tag].word` at byte 4, little
+endian. Each gate reports duplicate mismatches, nonzero count and SHA-256
+of the entire D. Require equal bytes across two poisons, finite nonempty
+output, exact all-ones result K·2⁻¹⁰, and equality on every promised axis.
+Removal and both layouts must match dense strict for **every** fill.
+General data is a cross-arm check, not a high-precision GEMM oracle.
+Every measured slot ends with a full comparison with its mixed-data gate,
+outside the event interval. Only the phase-8 exact two-signal teardown
+diagnostic or empty stderr is accepted (`tools/gfx1201_axis/worker.py:termination`).
+
+**Post-freeze model audit, no new prices.** `tools/gfx1201_9/diagnose.py:observe,explain`
+uses `tools/graph_origami/observer/terms.cpp:observe_tile` at the sealed
+revision and `tools/graph_origami/decompose.py:binding`. Recheck every input
+hash, scalar stock/traffic cycle result and traffic observation before
+decomposing the tie. `graph/gfx1201-9/terms.jsonl` maps each contrast to
+unchanged MALL and DRAM service cycles, or a change hidden by the L2 maximum.
+Across 224 strict/on prices, **113** have changed lower-level times hidden
+by L2; **111** have equal service times (including 18 controls). The 100
+changed concentration cases divide 98 and 2 respectively. This explains a
+property of the model; no inference that L2 actually dominates these GPUs.
+These diagnostics do not choose a replacement model, arm, or subgroup.
+
+### Reproduction
+
+From `polymorphic-tensile/`, scores and tests consume committed bytes only.
+`tools/gfx1201_9/score.py:audit,replay` verifies chronological membership,
+the protocol and chunk hashes, reconstructs the byte-exact child output and
+rechecks its digest and gates. Default commands compare rather than overwrite.
+
+```bash
+export PYTHONPATH=tools:tools/demand
+python3 -B -m unittest gfx1201_9.test_protocol
+python3 -B -m gfx1201_9.score --prefix 24
+python3 -B -m gfx1201_9.score
+python3 -B -m gfx1201_9.record
+```
+
+For CPU provenance use the sealed worktree state for the relevant step,
+the phase-8 release at `~/pt-build/gfx1201/release` and a fresh data directory
+for generated objects. `screen` uses the published historical index snapshot
+by default. `--archive` additionally checks the private log sets. The native
+build uses the **full** commit ID, not a floating branch.
+
+```bash
+data=$HOME/pt-data/codex-gfx1201-9
+python3 -B -m gfx1201_9.panel
+python3 -B -m gfx1201_9.screen
+tools/gfx1201_9/remap.sh "$data/pack"
+HIP_VISIBLE_DEVICES=-1 tools/graph_origami/build.sh "$data/native" "$(git rev-parse 17645748406)"
+HIP_VISIBLE_DEVICES=-1 PYTHONPATH="$PYTHONPATH:$data/native/py" python3 -B -m gfx1201_9.predict
+tools/gfx1201_9/diagnose.sh
+```
+
+The launch commands, recorded for provenance **not** to repeat the held-out
+test, were `tools/gfx1201_9/build.sh`, `python3 -B -m gfx1201_9.worker pilot
+r000 r001 r016 r019 r027 r049 r115 r119 r152`, then the tail hardening and
+rebuild, `worker seal`, commit and push, and `worker run --batch 12` with
+stop points at 24 and 120. `worker.py:locked` refuses a changed binary,
+source manifest, prices, order or missing lock. There is no timing cache
+or rerun on a different incumbent.
