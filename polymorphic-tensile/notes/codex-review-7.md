@@ -98,3 +98,71 @@ reproduce placement. Record placement, not just the number of starts.
 
 **V.** `43281a42771:sessions/graph-steer-6/STATUS.md:Next` has no
 approval. Nothing in R2 authorizes any probe, gate or timing.
+
+## R3. Registration audit before either probe
+
+**1–3, V/D.** `tools/codex_review_plan7.py` checks steering `d9871fcac46`
+and splitcost `d6719b7c22e`. Ledger 6 (`graph/steer6/exposure-ledger.json`)
+contains every R2 key except deliberately nonportable gfx942 indices, all
+191 texts hard. The CLI still screens, not authenticates, identities
+(`tools/steer6/exposure_ledger.py:check`). On an archive with its fixtures,
+11/11 steering tests pass; `admit` on both C2 candidate exports yields
+122 and 94 entries without violations or warnings. `support,bound` also
+check C1 anchors, aliases, layouts, both problem keys, release mappings,
+split closure, dense and padded workspace and graph projection. No
+probe/test intersection. Index 54 (NN) is absent; 211 (TN) is probe only.
+The 81+3 primary and 60+7 local tests have 27 and 20 distinct main texts;
+the extra exact cases reuse bodies. On each arch, changing one long4
+row's identity, source, split, workspace, regime or binding (13 variants)
+or inserting each of six exposure-key types rejected 19/19 mutations.
+No selection by price in `tools/splitcost/register.py:probe_rows,test_rows,transfer`.
+
+**6. D — service extrapolation.** `tools/codex_review_plan7.py:service`
+uses only the six **planned** matched grid pairs per arch. Outside their
+PostGSU byte range `(4g+2)MN`: **11 below + 19 above** of 81 MI300X
+transfer cases; **44 below** of 60 local. Outside `(4g−2)MN` for excess
+main service: 10 below + 13 above primary, 48 below local. MI300X index
+35 level 2 alone has design leverage .654 post and .669 main (intercept
+and slope vs through-zero, unconstrained, before any NNLS boundary).
+For post use `1/n + (x−mean x)^2 / sum((x−mean x)^2)`; for main use
+`x^2 / sum(x^2)`. Report admitted support after any gate attrition. Keep
+the registered endpoints and all cases. A beat vs zero need not beat
+ext or validate a physical bandwidth. Not a request to refit or rerun.
+
+**5, V/D.** `619fe78f46d:notes/codex-usotail.md:U2` addresses R2's
+placement and auto-GSU design conditions. I replayed `ExactLogic` from
+the three `graph/origami/usotail/{probe,panel,local}.json:release.logic`
+files via `tools/graph_origami/fresh.py:equality`: 285772 TT / 9699 TN
+keys. All 8+32+6 match the specified logic index, solution UID, StreamK=0,
+tile, DepthU, serialized GSU, SU, driver, WGM and XCC. Primary minimum
+planned group counts 160 and 162, both above 152. Check actual packets
+when available. Not proof that the full product would pick the same body.
+
+**7. D — fix before relying on the USO reader.** In
+`619fe78f46d:tools/usotail/frame.py:parse_frame` the number of checked arms
+is inferred from `*images`. Verified in memory with the first registered
+probe launch: the following returns `outputs={}` without **any** gate.
+The full `launch` correctly rejects the same stdout. Require exactly two
+distinct, expected packet images and recompute the entire launch from the
+registered row at the receipt boundary; add a regression for truncation.
+This is a helper defect, not evidence that the pinned plans were altered.
+
+```python
+from usotail.frame import parse_frame, sha
+index, uid, symbol = launch[4:7]
+raw = (f'DEVICE gfx942 304 70226015 70226015 2100000\nPICK {index} {uid} {symbol}\n'
+       f'IDENTITY {sha(b"")}\nEND\n')
+parse_frame(raw, 'gate', launch[:12])
+```
+
+**V/D — controls.** Built analytical stock `e10dc962140` and extensions
+`371a329f7b6` in sequence with `tools/graph_origami/build.sh`, no NN/OLC.
+`tools/splitx/replay.py:replay` reproduces C0's 16/16 digest. The earlier
+CPU replays `tools/codex_review_split_tables6.py P ce9c0a57054` and
+`L 86ce461e8e5` recover gaps −.151747 [−.403852,−.076808] and −.069056
+[−.124313,+.076997] (descriptive). `tools/codex_review_demand6.py --measure
+3e821ca664a` and `tools/codex_review_kpanel6.py --measure` also pass.
+These are historical checks, not calibration. No timed data or approvals
+in the three reviewed phase-six diffs. `tools/codex_review_refs7.sh`
+checks steering, fetches origin and scans commit messages and patches.
+No host-pattern hits. That cannot establish the physical origin of a run.
