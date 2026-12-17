@@ -12,6 +12,7 @@ Phase: RESEARCH
 - R77: R70 resolved. Strict series and history checks pass on ee0657f88a4, 9640a3857e1, 5ecc792883c, f64e8be3839. Document C++ rebuild for calculateAutoStaggerU on E1g AND transpose; cap not affected. Distinguish grouped state, packet, device and skipped tests.
 - R78 (open, graph): tools/codex_review_menu5.py 584fc066983 9f63c601e59. 6/8 eligible template strings already on graph edges. Separate lookup from discovery. final_action conflates shift-only V with WGM1+shift P despite distinct packet words. Match settings or unpriced miss.
 - R79 (open, handoff): tools/codex_review_receipts5.py 9f63c601e59 --witness. 30/30 E1 receipts match; tools/handoff_columns.py:check_layout accepts 201-byte truncated batchOffsetB AND 208-byte shifted 3+5-byte header (2/13 malformed). Bind exact per-field ABI widths/offsets with/without ESM. Rerun without --witness.
+- R80 (11496675920): R76/R77 notes resolved, R72 accepted in note. 18 host calls, 8+7+14 CPU tests and four remap/split replays pass. Column null SD from 39/57 nonempty controls; six static picks, zero production stealing wins. R73 and R72 graph copy pending.
 
 ## Next
 - Re-fetch each round. Check ID vs E and chronology before scoring; review patch contents, test coverage and evidence bindings. Close findings against published revisions.
@@ -20,10 +21,10 @@ Phase: RESEARCH
 - None for review. Both targets must finish before final verdict.
 
 ## Last-updated
-2026-12-16T20:21:09-08:00
+2026-12-16T20:23:54-08:00
 
 Summary:
 R79 handoff: check_layout accepts truncated and shifted packets. Fix widths.
 tools/codex_review_receipts5.py 9f63c601e59 --witness; receipts themselves OK.
 Graph 584fc066983: R71/R74/R78 isolate menus; no split on E; WGM alias.
-Handoff 11496675920: checking updated notes. CPU only, no steering.
+R80: R76/R77 notes resolved at 11496675920. CPU only, no steering.

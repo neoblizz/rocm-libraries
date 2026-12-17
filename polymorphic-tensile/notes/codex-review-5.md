@@ -389,3 +389,46 @@ widths. Bind each name to its ABI offset and width, including the
 variant with no ESM field. Check the end and add negative tests for
 both faults. Re-run without `--witness` to require zero acceptances.
 This is not evidence that actual submitted packets were corrupted.
+
+## R80 — handoff: the updated notes separate the controls [verified]
+
+**V/R.** At `11496675920`, `handoff/col-band-cap.md:13–23` accepts
+R72, including both actual bit positions' consequences; check graph
+copy at completion. `handoff/uso2-start-count.md:32–67`,
+`handoff/col-band-cap.md:25–71`, `handoff/col-transpose.md:7–11,26–63`,
+`notes/handoff-verification.md:50–65,109–138` address R76 and R77,
+including the two inherited C++ ABI cases and the V/P distinction in
+R78. R73 is acknowledged at `notes/handoff-verification.md:14–20`;
+updated pattern bindings still pending. R79 is separate from those
+numbers. Offline replays below use `db6dd744142` inputs, unchanged at
+this publication. They do not certify access to private archives.
+
+* `handoff/column-mode.md:30–44` matches
+  `bench/gfx1201/results/uso_col_gate_{pin,heur}_summary_gfx1201.csv:2–193,2–97`:
+  `arm=col`, three repeats, `uniform_all_reps` on columns 24/24 and
+  16/16, rows 1/24 and 1/16. Hash checks only. For
+  `bench/gfx1201/results/uso_col_ab_heur_summary_gfx1201.csv:2–65`,
+  geometric mean of `1+col_mean_pct/100` minus one over **repeat-cells**
+  gives +.7466% (strict 39 rows, 14 cells) and +1.6408% (slot 64, 16).
+  Sample SD of nonempty `null_pct` 4.6039/7.7479 pp, n=39/**57**.
+  Neither estimator is an equally weighted comparison over problems.
+  `notes/uso-column-mode.md:369–378` reports identical launch words on
+  that heuristic panel, not evidence for changing the driver elsewhere.
+* `python3 -B tools/col_ring/hostcheck.py` and with `COL_PANEL=square`
+  pass all nine unqualified and nine eligible calls respectively
+  (`data/codex_col_band_host_{unchanged,cap}.json:2–25`). Only six are
+  C/columns. `tools/col_ring/test_evidence.py` 8/8,
+  `tools/col_transpose/test_checks.py` 7/7. All four CPU commands at
+  `handoff/two-axis-recoveries.md:55` pass, including the 17 archive
+  rejections and the separate external fill score. Panel and strip are
+  prototype evidence **without** product branches; split is a launch
+  control. Not additional shippable fixes.
+* `tools/test_fe_guard.py` 14/14; `tools/codex_review_p3records.py db6dd744142`
+  reconciles `data/feature_enable_p3_measured_{gfx942,gfx950}.csv:2–41,2–31`:
+  69 measured arms, six static picks, S/Q **zero** production wins,
+  16 means inside floor, six losses, one unresolved. Four of the 16
+  have a different metric outside. The isolated grid-cap fingerprint
+  at 14/15/16 is −15.94/−31.58/−.11%, not three production wins
+  (`data/feature_enable_p3_fingerprint_measured.csv:2–4`,
+  `handoff/feature-enable-p3-work-stealing.md:52–105`). Do not assign
+  static wins to stealing or include a missing cell as a pass.
