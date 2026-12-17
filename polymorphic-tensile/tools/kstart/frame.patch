@@ -1,0 +1,173 @@
+--- fresh_probe.cpp
++++ frame.cpp
+@@ -1 +1,2 @@
+-// Usage: tools/origami_eval.py device {build,gate,measure}; never run the device stages unlocked.
++// Usage: kstart.worker under gpu-lock.sh only.
++#include <hip/hip_bfloat16.h>
+@@ -19 +20,2 @@
+-using Half = _Float16;
++using Half = hip_bfloat16;
++static_assert(sizeof(Half) == 2);
+@@ -133 +135 @@
+-    require(size == 152, "packet length");
++    require(size == 136, "packet length");
+@@ -162 +164,22 @@
+-static void timeBlocks(Packet (&packets)[2], unsigned calls)
++static std::string validation;
++
++template <class... Arguments>
++static void record(const char* format, Arguments... arguments)
++{
++    char line[1024];
++    const int count = std::snprintf(line, sizeof(line), format, arguments...);
++    require(count > 0 && count < int(sizeof(line)), "logging");
++    validation.append(line, count);
++    std::fputs(line, stdout);
++}
++
++static unsigned treatment(unsigned word, unsigned arm, bool probe)
++{
++    if(arm < 2)
++        return arm ? (word & 65535U) : word;
++    const unsigned axis = probe ? (arm - 2) / 2 : word >> 29;
++    const unsigned spread = (axis << 29) | (word & 0x1fffffffU);
++    return arm % 2 ? ((spread & 0xff00ffffU) | (1U << 16)) : spread;
++}
++
++static void timeBlocks(Packet (&packets)[6], unsigned calls, unsigned axes)
+@@ -167 +190 @@
+-    for(unsigned block = 0; block < 10; ++block)
++    for(unsigned block = 0; block < 12; ++block)
+@@ -169 +192 @@
+-        for(unsigned slot = 0; slot < 4; ++slot)
++        for(unsigned slot = 0; slot < 8 * axes; ++slot)
+@@ -171 +194,4 @@
+-            const unsigned arm = unsigned(slot == 1 || slot == 2) ^ (block % 2);
++            const unsigned turn = (block + slot / 8) % axes;
++            const unsigned position = slot % 8;
++            const unsigned role = (block + (position < 4 ? position : 7 - position)) % 4;
++            const unsigned arm = role % 2 ? 1 : 2 + 2 * turn + role / 2;
+@@ -185 +211 @@
+-            std::printf("SLOT %u %u %u %u %.9f %.9f\n", block, slot, arm, calls,
++            std::printf("SLOT %u %u %u %u %u %u %.9f %.9f\n", block, slot, turn, role, arm, calls,
+@@ -195,2 +221,4 @@
+-    require(argc == 12 && std::getenv("PT_F_LOCKED"), "run via device driver");
+-    const bool measure = std::string(argv[1]) == "measure";
++    std::setvbuf(stdout, nullptr, _IOLBF, 0);
++    require(argc == 15 && std::getenv("PT_KSTART_LOCKED"), "run via device driver");
++    const bool probe = std::string(argv[1]) == "probe";
++    const bool measure = probe || std::string(argv[1]) == "measure";
+@@ -203,0 +232,5 @@
++    const unsigned threads = std::stoul(argv[12]), mapping = std::stoul(argv[13]);
++    const std::string prior = argv[14];
++    require(transposed && (threads == 128 || threads == 256) && (word >> 29) < 2
++                && ((word >> 16) & 255) >= 2 && (word & 4095) == 1
++                && (measure && !probe ? prior.size() == 64 : prior == "-"), "registered launch");
+@@ -210,3 +243,3 @@
+-    require(std::string(properties.gcnArchName).substr(0, std::strcspn(properties.gcnArchName, ":")) == "gfx1201"
+-                && properties.multiProcessorCount == 32, "device");
+-    std::printf("DEVICE gfx1201 32 %d %d %d\n", runtime, driver, properties.clockRate);
++    require(std::string(properties.gcnArchName).substr(0, std::strcspn(properties.gcnArchName, ":")) == "gfx942"
++                && properties.multiProcessorCount == 304 && properties.warpSize == 64, "device");
++    record("DEVICE gfx942 304 %d %d %d\n", runtime, driver, properties.clockRate);
+@@ -218,4 +251,10 @@
+-    check(hipblasLtMatrixLayoutCreate(&left, HIP_R_16F, transposed ? depth : rows,
+-                                       transposed ? rows : depth, transposed ? depth : rows));
+-    check(hipblasLtMatrixLayoutCreate(&right, HIP_R_16F, depth, cols, depth));
+-    check(hipblasLtMatrixLayoutCreate(&output, HIP_R_16F, rows, cols, rows));
++    check(hipblasLtMatrixLayoutCreate(&left, HIP_R_16BF, depth, rows, depth));
++    check(hipblasLtMatrixLayoutCreate(&right, HIP_R_16BF, depth, cols, depth));
++    check(hipblasLtMatrixLayoutCreate(&output, HIP_R_16BF, rows, cols, rows));
++    auto stride = [](hipblasLtMatrixLayout_t layout, int64_t elements) {
++        check(hipblasLtMatrixLayoutSetAttribute(layout, HIPBLASLT_MATRIX_LAYOUT_STRIDED_BATCH_OFFSET,
++                                                 &elements, sizeof(elements)));
++    };
++    stride(left, int64_t(rows) * depth);
++    stride(right, int64_t(cols) * depth);
++    stride(output, int64_t(rows) * cols);
+@@ -247 +286 @@
+-    std::printf("PICK %d %llu %s\n", index, static_cast<unsigned long long>(uid), fingerprint.c_str());
++    record("PICK %d %llu %s\n", index, static_cast<unsigned long long>(uid), fingerprint.c_str());
+@@ -263 +302,3 @@
+-    Packet packets[2];
++    const unsigned axes = probe ? 2 : 1;
++    Packet packets[6];
++    std::array<std::string, 2> controls;
+@@ -268 +309 @@
+-        for(unsigned arm = 0; arm < 2; ++arm)
++        for(unsigned arm = 0; arm < 2 + 2 * axes; ++arm)
+@@ -272,4 +313,14 @@
+-            capture = &current;
+-            check(hipblasLtMatmul(handle, descriptor[arm], &alpha, inputA.ptr, left, inputB.ptr, right,
+-                                  &beta, result.ptr, output, result.ptr, output, &algo, workspace.ptr, scratch, stream));
+-            capture = nullptr;
++            const unsigned control = treatment(word, arm, probe);
++            if(arm < 2)
++            {
++                capture = &current;
++                check(hipblasLtMatmul(handle, descriptor[arm], &alpha, inputA.ptr, left, inputB.ptr, right,
++                                      &beta, result.ptr, output, result.ptr, output, &algo, workspace.ptr, scratch, stream));
++                capture = nullptr;
++            }
++            else
++            {
++                current = packets[0];
++                std::memcpy(current.bytes.data() + 4, &control, sizeof(control));
++                current.replay();
++            }
+@@ -282,4 +333,17 @@
+-                std::printf("BIND %u %zu %u %u %u %u %u %u %u %u %u\n", arm, current.bytes.size(),
+-                            current.word(4), current.word(8), current.word(12), shape[0], shape[1], shape[2],
+-                            shape[3], shape[4], shape[5]);
+-            require(shape == std::array<unsigned, 6>{groups * 128, 1, 1, 128, 1, 1},
++            {
++                auto normalized = current.bytes;
++                for(unsigned offset : {32, 40, 72, 80})
++                    std::fill_n(normalized.begin() + offset, 8, 0);
++                std::string image;
++                for(unsigned byte : normalized)
++                {
++                    char hex[3];
++                    std::snprintf(hex, sizeof(hex), "%02x", byte);
++                    image += hex;
++                }
++                record("BIND %u %zu %u %u %u %u %u %u %zu %u %s\n", arm, normalized.size(),
++                       shape[0], shape[1], shape[2], shape[3], shape[4], shape[5],
++                       current.shared, current.flags, image.c_str());
++            }
++            require(shape == std::array<unsigned, 6>{groups * threads, 1, 1, threads, 1, 1}
++                        && !current.shared && !current.flags,
+@@ -287,2 +351 @@
+-            require(current.word(0) == 1 && current.word(4) == (arm ? 1U : word)
+-                        && current.word(8) == 0x08010008
++            require(current.word(0) == 1 && current.word(4) == control && current.word(8) == mapping
+@@ -295 +358,5 @@
+-                        && current.word(88) == rows && current.word(96) == rows, "launch arguments");
++                        && current.word(88) == rows && current.word(96) == rows
++                        && current.word(52) == rows * depth && current.word(60) == cols * depth
++                        && current.word(92) == elements && current.word(100) == elements
++                        && std::all_of(current.bytes.begin() + 104, current.bytes.end(),
++                                       [](uint8_t value) { return value == 0; }), "launch arguments");
+@@ -314 +381 @@
+-                require((bits & 0x7c00) != 0x7c00, "nonfinite output");
++                require((bits & 0x7f80) != 0x7f80, "nonfinite output");
+@@ -327,3 +394,9 @@
+-            std::printf("GATE %s %u %zu %zu %s\n", pattern.c_str(), arm, differences, nonzero,
+-                        digest(actual.data(), bytes).c_str());
+-            require(nonzero && (!arm || !differences), "USO or nonzero gate");
++            const auto checksum = digest(actual.data(), bytes);
++            record("GATE %s %u %zu %zu %s\n", pattern.c_str(), arm, differences, nonzero, checksum.c_str());
++            if(arm < 2)
++                controls[arm] = checksum;
++            if(arm % 2)
++                require(!differences && controls[1] == checksum, "USO or matched clamp");
++            else if(control == word)
++                require(controls[0] == checksum, "incumbent control");
++            require(nonzero, "zero output");
+@@ -331,0 +405,3 @@
++    const auto identity = digest(validation.data(), validation.size());
++    std::printf("IDENTITY %s\n", identity.c_str());
++    require(!measure || probe || prior == identity, "preflight changed");
+@@ -333 +409 @@
+-        timeBlocks(packets, calls);
++        timeBlocks(packets, calls, axes);
