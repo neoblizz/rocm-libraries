@@ -395,13 +395,104 @@ def cmd_cells(a):
     return 0
 
 
+# Fail-closed pins (reviewer codex-review-4 R13). The M1 freeze exactly as committed in
+# c7fa8405e8d and the M1 ledger exactly as committed in 43c45396436. Before the ledger pin was
+# set, `cells` re-reduced the raw files and reproduced the committed csv byte for byte. Any other
+# file, or a malformed one, is refused before a row reaches a fit (m1_rows) or a score.
+SET_SHA = "0e9f03947601c52d3dfdae94b7a22262059090841dcf2bea3d22a17dfcde5b69"
+PROBE_SHA = "e3cfdfaf7483773c105968f12209c975c4e3fd423f741d3de4deb208cfa6cf0a"
+FROZEN_SHA = "439a55c26ed2c13020baddbffbbe5001d92966235dc389615efbc2d2edbb6e50"
+CELLS_SHA = "75aafe46768eae271cf9cdae23ea67500d10333d2b13ddacd003f7f79c8ae0bd"
+LEDGER_NUM = ("delta_pct", "d0_pct", "d1_pct", "floor_pct", "nul_med_pct", "nul0_pct",
+              "nul1_pct", "pol0_pct", "pol1_pct", "off_us", "host_ratio")
+
+
+def _finite(v, what):
+    try:
+        x = float(v)
+    except (TypeError, ValueError):
+        raise Refused(f"{what}: not a number ({v!r})")
+    if not math.isfinite(x):
+        raise Refused(f"{what}: not finite ({v!r})")
+    return x
+
+
+def guard():
+    """The audited M1 freeze and ledger, or Refused. Returns (freeze, retained ledger rows)."""
+    for path, want in ((SET, SET_SHA), (PROBE_CSV, PROBE_SHA), (FROZEN, FROZEN_SHA),
+                       (CELLS_CSV, CELLS_SHA)):
+        if not os.path.isfile(path):
+            raise Refused(f"{path}: missing")
+        if sha256(path) != want:
+            raise Refused(f"{path}: sha256 differs from the audited pin")
+    cells, probe = m1_set(), load_probe()
+    order = list(cells)
+    admitted = [c for c in order if c in probe]
+    with open(FROZEN) as fh:
+        fz = json.load(fh)
+    if fz.get("schema") != "polymorphic-tensile/graph-mag2-m1-frozen/1":
+        raise Refused("freeze: unknown schema")
+    if fz["inputs"]["set"]["sha256"] != SET_SHA or fz["inputs"]["probe"]["sha256"] != PROBE_SHA:
+        raise Refused("freeze: made on other set or probe files")
+    fids = [c["cell_id"] for c in fz["cells"]]
+    if fids != admitted:
+        raise Refused("freeze: cells are not the admitted probe cells, once each, in order")
+    for c in fz["cells"]:
+        if str(c["pin"]) != probe[c["cell_id"]]["pin"]:
+            raise Refused(f"freeze {c['cell_id']}: pin differs from the probe")
+        if sorted(c["pred_pct"]) != ["flat", "tier"]:
+            raise Refused(f"freeze {c['cell_id']}: predictions are not exactly tier and flat")
+        for arm, v in c["pred_pct"].items():
+            _finite(v, f"freeze {c['cell_id']} {arm}")
+    with open(CELLS_CSV, newline="") as fh:
+        rd = csv.DictReader(fh)
+        if rd.fieldnames != gm.CELL_COLS:
+            raise Refused("ledger: columns differ from graph_mag_id.CELL_COLS")
+        rows = list(rd)
+    if [r["cell_id"] for r in rows] != order:
+        raise Refused("ledger: cells are not the predeclared set, once each, in order")
+    kept = []
+    for r in rows:
+        cid = r["cell_id"]
+        if any(r[f] != cells[cid][f] for f in ("M", "N", "K", "dtype", "rho_band", "token_band",
+                                                "k_band")):
+            raise Refused(f"ledger {cid}: shape or labels differ from the predeclared set")
+        if r["retained"] == "0":
+            if not r["why"]:
+                raise Refused(f"ledger {cid}: dropped without a reason")
+            continue
+        if r["retained"] != "1" or r["why"]:
+            raise Refused(f"ledger {cid}: retained flag {r['retained']!r} with reason {r['why']!r}")
+        if cid not in probe:
+            raise Refused(f"ledger {cid}: retained but not admitted at probe")
+        v = {f: _finite(r[f], f"ledger {cid} {f}") for f in LEDGER_NUM}
+        for f in ("rounds0", "rounds1"):
+            if not r[f].isdigit() or int(r[f]) < 1:
+                raise Refused(f"ledger {cid}: {f} {r[f]!r} is not a complete repeat")
+        if r["pin"] != probe[cid]["pin"] or r["prov"] != probe[cid]["prov"]:
+            raise Refused(f"ledger {cid}: pin or PROV differs from the probe")
+        if abs((v["d0_pct"] + v["d1_pct"]) / 2 - v["delta_pct"]) > 2e-4:   # 4-decimal rounding
+            raise Refused(f"ledger {cid}: delta is not the mean of the two processes")
+        if v["floor_pct"] < 0 or v["nul_med_pct"] < 0 or v["floor_pct"] + 2e-4 < max(
+                v["nul_med_pct"], abs(v["d0_pct"] - v["d1_pct"]) / math.sqrt(2)):
+            raise Refused(f"ledger {cid}: floor below its definition")
+        if max(abs(v[f]) for f in ("nul0_pct", "nul1_pct", "pol0_pct", "pol1_pct")) > gm.NULL_MAX \
+                or not 0 <= v["host_ratio"] < gm.HOST_BOUND:
+            raise Refused(f"ledger {cid}: retained past a drop rule")
+        kept.append(r)
+    missing = [r["cell_id"] for r in kept if r["cell_id"] not in fids]
+    if missing:
+        raise Refused(f"retained cells without a frozen prediction: {missing}")
+    return fz, kept
+
+
 def m1_rows():
-    """Retained M1 cells as graph_mag_id.IdRow objects (same fields as the phase-2 rows)."""
+    """Retained M1 cells as graph_mag_id.IdRow objects (same fields as the phase-2 rows).
+    Only the audited ledger and freeze pass (guard)."""
+    _, kept = guard()
     cells, probe = m1_set(), load_probe()
     out = []
-    for r in csv.DictReader(open(CELLS_CSV)):
-        if r["retained"] != "1":
-            continue
+    for r in kept:
         cid = r["cell_id"]
         x = gm.IdRow()
         x.cid, x.meas = cid, float(r["delta_pct"])
@@ -417,15 +508,9 @@ def m1_rows():
 
 
 def cmd_score(a):
-    fz = json.load(open(FROZEN))
-    if fz["inputs"]["set"]["sha256"] != sha256(SET) or \
-            fz["inputs"]["probe"]["sha256"] != sha256(PROBE_CSV):
-        raise Refused("the freeze was not made on the current set and probe files")
+    fz, _ = guard()
     by_id = {c["cell_id"]: c for c in fz["cells"]}
     rows = m1_rows()
-    miss = [x.cid for x in rows if x.cid not in by_id]
-    if miss:
-        raise Refused(f"retained cells without a frozen prediction: {miss}")
     out = {"frozen": {"path": os.path.relpath(FROZEN, PT), "sha256": sha256(FROZEN)},
            "cells": {"path": os.path.relpath(CELLS_CSV, PT), "sha256": sha256(CELLS_CSV)},
            "arms": {}, "pairs": [], "rows": []}
@@ -468,18 +553,116 @@ def cmd_score(a):
     return 0
 
 
+def cmd_selftest(a):
+    """Damaged copies of the ledger and freeze must be refused (R13). Each fault is applied to a
+    copy; guard() runs with the module pointed at the copy. Pass 1 keeps the audited pins; pass 2
+    re-pins to the damaged copy's digest, so only the structural checks stand between it and a
+    fit (a fault that is structurally valid is reported as needing the digest pin)."""
+    import shutil
+    import tempfile
+    global CELLS_CSV, FROZEN, CELLS_SHA, FROZEN_SHA
+
+    def edit_csv(rows, f):
+        f(rows)
+        return rows
+
+    def setv(i, col, v):
+        return lambda rows: rows[i].__setitem__(col, v)
+    led = list(csv.reader(open(CELLS_CSV)))
+    h = led[0]
+    ix = {c: i for i, c in enumerate(h)}
+    k = next(i for i in range(1, len(led)) if led[i][ix["retained"]] == "1")
+    faults_l = {
+        "row deleted": lambda r: r.pop(k),
+        "row duplicated": lambda r: r.insert(k, list(r[k])),
+        "rows swapped": lambda r: r.__setitem__(slice(k, k + 2), [r[k + 1], r[k]]),
+        "column renamed": lambda r: r[0].__setitem__(ix["floor_pct"], "floor"),
+        "shape changed": lambda r: r[k].__setitem__(ix["K"], "4097"),
+        "pin changed": lambda r: r[k].__setitem__(ix["pin"], "10434"),
+        "delta nan": lambda r: r[k].__setitem__(ix["delta_pct"], "nan"),
+        "delta not mean": lambda r: r[k].__setitem__(ix["delta_pct"], "12.5"),
+        "negative floor": lambda r: r[k].__setitem__(ix["floor_pct"], "-0.1"),
+        "floor below rule": lambda r: r[k].__setitem__(ix["floor_pct"], "0.0001"),
+        "PROV changed": lambda r: r[k].__setitem__(ix["prov"], r[k][ix["prov"]] + "x"),
+        "repeat incomplete": lambda r: r[k].__setitem__(ix["rounds1"], "0"),
+        "null past rule": lambda r: r[k].__setitem__(ix["nul0_pct"], "3.5"),
+        "dropped revived": lambda r: [x.__setitem__(ix["retained"], "1") for x in r[1:]
+                                      if x[ix["retained"]] == "0"][:1],
+        "retained with reason": lambda r: r[k].__setitem__(ix["why"], "x"),
+        "truncated": lambda r: r.__delitem__(slice(len(r) // 2, None)),
+    }
+    fz0 = json.load(open(FROZEN))
+    faults_f = {
+        "price changed": lambda z: z["cells"][0]["pred_pct"].__setitem__("tier", 9.9),
+        "pin changed": lambda z: z["cells"][0].__setitem__("pin", 1),
+        "duplicate prediction": lambda z: z["cells"].insert(0, dict(z["cells"][0])),
+        "false source hash": lambda z: z["inputs"]["probe"].__setitem__("sha256", "0" * 64),
+        "extra arm": lambda z: z["cells"][0]["pred_pct"].__setitem__("x", 1.0),
+    }
+    orig = (CELLS_CSV, FROZEN, CELLS_SHA, FROZEN_SHA)
+    tmp = tempfile.mkdtemp(prefix="m1guard")
+    bad = []
+    try:
+        guard()
+        for pas in (1, 2):
+            for name, f in list(faults_l.items()) + [("freeze " + n, g) for n, g in
+                                                      faults_f.items()]:
+                CELLS_CSV, FROZEN, CELLS_SHA, FROZEN_SHA = orig
+                if name.startswith("freeze "):
+                    z = json.loads(json.dumps(fz0))
+                    f(z)
+                    FROZEN = os.path.join(tmp, "frozen.json")
+                    json.dump(z, open(FROZEN, "w"), indent=1)
+                    if pas == 2:
+                        FROZEN_SHA = sha256(FROZEN)
+                else:
+                    rows = [list(x) for x in led]
+                    f(rows)
+                    CELLS_CSV = os.path.join(tmp, "cells.csv")
+                    with open(CELLS_CSV, "w", newline="") as fh:
+                        csv.writer(fh, lineterminator="\n").writerows(rows)
+                    if pas == 2:
+                        CELLS_SHA = sha256(CELLS_CSV)
+                try:
+                    guard()
+                    verdict = "ADMITTED"
+                except (Refused, gm.Refused, KeyError, ValueError) as ex:
+                    verdict = f"refused ({str(ex)[:60]})"
+                if verdict == "ADMITTED" and (pas == 1 or name not in ("freeze price changed",)):
+                    bad.append((pas, name))
+                print(f"  pass {pas} {name:28s} {verdict}")
+        CELLS_CSV, FROZEN, CELLS_SHA, FROZEN_SHA = orig
+        for path in (CELLS_CSV, FROZEN):
+            saved = os.path.join(tmp, "moved")
+            shutil.move(path, saved)
+            try:
+                guard()
+                bad.append((1, f"missing {os.path.basename(path)}"))
+            except Refused:
+                print(f"  pass 1 missing {os.path.basename(path):20s} refused")
+            finally:
+                shutil.move(saved, path)
+    finally:
+        CELLS_CSV, FROZEN, CELLS_SHA, FROZEN_SHA = orig
+        shutil.rmtree(tmp, ignore_errors=True)
+    guard()
+    if bad:
+        print(f"selftest: FAILED, admitted: {bad}")
+        return 1
+    print("selftest: all damaged copies refused (pass 2: every fault but a finite changed "
+          "price is also refused structurally; that one needs the digest pin)")
+    return 0
+
+
 def cmd_check(a):
     m1_set()
     print(f"{SET}: matches the predeclared design ({len(design_rows())} cells)")
     if os.path.exists(PROBE_CSV):
         load_probe()
         print(f"{PROBE_CSV}: cell list matches")
-    if os.path.exists(FROZEN):
-        fz = json.load(open(FROZEN))
-        ok = fz["inputs"]["set"]["sha256"] == sha256(SET) and \
-            fz["inputs"]["probe"]["sha256"] == sha256(PROBE_CSV)
-        print(f"{FROZEN}: {'inputs match' if ok else 'INPUTS DIFFER'}")
-        return 0 if ok else 1
+    fz, kept = guard()
+    print(f"{FROZEN}: audited pin, {len(fz['cells'])} frozen cells; {CELLS_CSV}: audited pin, "
+          f"{len(kept)} retained")
     return 0
 
 
@@ -487,7 +670,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     for name, out in (("design", SET), ("probe", PROBE_CSV), ("freeze", FROZEN),
-                      ("cells", CELLS_CSV), ("score", SCORE), ("check", None)):
+                      ("cells", CELLS_CSV), ("score", SCORE), ("check", None),
+                      ("selftest", None)):
         p = sub.add_parser(name)
         if out:
             p.add_argument("--out", default=out)
@@ -496,7 +680,8 @@ def main():
     a = ap.parse_args()
     try:
         return {"design": cmd_design, "probe": cmd_probe, "freeze": cmd_freeze,
-                "cells": cmd_cells, "score": cmd_score, "check": cmd_check}[a.cmd](a)
+                "cells": cmd_cells, "score": cmd_score, "check": cmd_check,
+                "selftest": cmd_selftest}[a.cmd](a)
     except (Refused, gm.Refused, sp.Refused) as ex:
         print(f"REFUSED: {ex}", file=sys.stderr)
         return 1
