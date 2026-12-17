@@ -1,0 +1,848 @@
+{
+ "schema": "polymorphic-tensile/graph-mag2-sk-frozen/1",
+ "session": "graph-mag-2",
+ "edit": "add_node(StreamK) priced with SPLIT_CHAIN (a) and DEVICE_SATURATION (b)",
+ "model_commit_parent": "ed23745b09a2258725c54a11adaa5cbdd9609b15",
+ "probe_prov": [
+  "bench=f35e9102abdd5f4c hipblaslt=2577e057961c6c44 tlhost=f12b705082f2704a devlib=3115933601e95115 runner=5a504a459005a4d8"
+ ],
+ "cells_file_sha256": "b34e0bab08d0565a79f5aa3b95287807d0b3bf79c27b4c2486c72d8223b545d3",
+ "probe_meta_sha256": "1d9b5c8aa7f291548a53294790397e07f21906e48eb0d22fb806aff3ec384b67",
+ "design_constants": {
+  "A": {
+   "t_fixed_us": 8.999999999999993,
+   "sk_fixed_us": 0.9804396148025597,
+   "sk_tile_us": -0.4462931551181492,
+   "sat_rho": 0.38310968262409056,
+   "fix_gamma": 0.22972415901418985,
+   "split_us": 7.189595995533163,
+   "eta_dram": 0.0,
+   "ws_probe_us": 0.0
+  },
+  "B": {
+   "t_fixed_us": 2.531991582592682e-11,
+   "sk_fixed_us": 0.7721980097208965,
+   "sk_tile_us": -0.2653819478040542,
+   "sat_rho": 0.45909824367223523,
+   "fix_gamma": 0.28009134571276,
+   "split_us": 9.556325174275068e-11,
+   "eta_dram": 0.6104204969586552,
+   "ws_probe_us": 0.0
+  }
+ },
+ "design_identified_on": "the 30 phase-2 Stream-K cells only (data/graph_mag_sk_cells_gfx942.csv, pinned) [D]",
+ "variants": {
+  "A": [
+   "t_fixed_us",
+   "sk_fixed_us",
+   "sk_tile_us",
+   "sat_rho",
+   "fix_gamma",
+   "split_us"
+  ],
+  "B": [
+   "t_fixed_us",
+   "sk_fixed_us",
+   "sk_tile_us",
+   "sat_rho",
+   "fix_gamma",
+   "split_us",
+   "eta_dram"
+  ]
+ },
+ "selection_rule_for_E": "after timing: both variants refitted on all Stream-K ID rows (phase 2 + new); the lower pooled LOPO median |log| is used for E (tie: A); per-stratum gate from its LOPO",
+ "phase2_constants": {
+  "t_fixed_us": 8.999999999999998,
+  "sk_fixed_us": 1.4252413504189574,
+  "sk_tile_us": -0.9064866270771218
+ },
+ "anchored_rule": "pred_log = log1p(max(-0.99, delta2(...))) with base_us = the cell's measured incumbent time (median of its 12 incumbent calls); structure and constants frozen here; the phase-2 model's anchored price is graph_core.streamk_from_structure at the same base",
+ "inputs": {
+  "set": {
+   "path": "data/graph_mag2_sk_idset_gfx942.csv",
+   "sha256": "0035c9433f4c3f2e0e406644a6651089d1b1e411f0af2486d4bb0814aa9ae2da"
+  },
+  "predictions": {
+   "path": "graph/eval/graph-mag2-sk-id-predictions.csv",
+   "sha256": "6990d946b324be3b4486bbc9bcedd4b7fefa2b3a5d9a8edf36ba08c295ed8aa2"
+  },
+  "graph_core": {
+   "path": "tools/graph_core.py",
+   "sha256": "755eb3814d9e7a2e97df166a858752b1b9eef24b003257ddd9cdf68c9655c6f7"
+  },
+  "feature_enable": {
+   "path": "tools/feature_enable.py",
+   "sha256": "d61c5a463e2f3313a65298f8f841cf072e50199617e94e7362002e5b4ce119f7"
+  },
+  "graph_mag_sk": {
+   "path": "tools/graph_mag_sk.py",
+   "sha256": "58c3d4ed77fd11c0413ceb7add7dea249d3bba67586125d8694ccd5a3a06877c"
+  },
+  "this_tool": {
+   "path": "tools/graph_mag2_sk.py",
+   "sha256": "c395e3625080e9fac7da39d87072dfaad68d9c45eb06e4f326c06a3005845830"
+  }
+ },
+ "cells": [
+  {
+   "cell": 201,
+   "kernel": "K19",
+   "M": "16",
+   "N": "1920",
+   "K": "2176",
+   "stratum": "S",
+   "declared": "f=2 tree",
+   "tiles": 20,
+   "iters": 17,
+   "grid": 40,
+   "reduction": "tree",
+   "depth": 1,
+   "segs": 2,
+   "path_ratio": 0.542017,
+   "t_est_us": 4.5752,
+   "editsA_structure_pct": 38.003368,
+   "editsB_structure_pct": 19.121942,
+   "phase2_structure_pct": -18.291326,
+   "anchored_rule": "log1p(max(-0.99, delta2(cell, structure, constants, base_us))) at the measured incumbent time; phase 2 = graph_core.streamk_from_structure",
+   "priced": true,
+   "anchored_pct_at": {
+    "A": {
+     "0.5x_t_est_plus_t_fixed": 119.285849,
+     "0.75x_t_est_plus_t_fixed": 71.254015,
+     "1x_t_est_plus_t_fixed": 38.003368,
+     "1.5x_t_est_plus_t_fixed": 9.90125,
+     "2x_t_est_plus_t_fixed": -4.14981,
+     "3x_t_est_plus_t_fixed": -18.200869
+    },
+    "B": {
+     "0.5x_t_est_plus_t_fixed": 138.243884,
+     "0.75x_t_est_plus_t_fixed": 58.829256,
+     "1x_t_est_plus_t_fixed": 19.121942,
+     "1.5x_t_est_plus_t_fixed": -20.585372,
+     "2x_t_est_plus_t_fixed": -40.439029,
+     "3x_t_est_plus_t_fixed": -44.530779
+    },
+    "phase2": {
+     "0.5x_t_est_plus_t_fixed": 6.356289,
+     "0.75x_t_est_plus_t_fixed": -4.032358,
+     "1x_t_est_plus_t_fixed": -18.291326,
+     "1.5x_t_est_plus_t_fixed": -27.460324,
+     "2x_t_est_plus_t_fixed": -32.044823,
+     "3x_t_est_plus_t_fixed": -36.629322
+    }
+   },
+   "structure": {
+    "tiles": 20,
+    "iters": 17,
+    "grid_used": 40,
+    "whole": false,
+    "segs": 2,
+    "dp_path": 17,
+    "sk_path": 9,
+    "fix": 0.21428571428571427,
+    "fix_bytes": 430080.0,
+    "n_inside": 35,
+    "traffic_sk": 19927040.0,
+    "bw_tier_Bpus": 17200000.0,
+    "tier": "MALL",
+    "degraded": false,
+    "stratum": "S1 k-split: tiles < CU, Stream-K splits K to fill the device"
+   },
+   "probe": {
+    "inc_uid": "0uR2wAgvAKon",
+    "sk3_uid": "0ubQaPnusDMZ",
+    "probe_final": "40",
+    "probe_tiles": "20",
+    "probe_skTiles": "20",
+    "probe_skSplit": "1",
+    "probe_reduction": "tree",
+    "inc_valid": "pass",
+    "sk3_valid": "pass"
+   }
+  },
+  {
+   "cell": 202,
+   "kernel": "K14",
+   "M": "16",
+   "N": "1536",
+   "K": "4224",
+   "stratum": "S",
+   "declared": "f=4 tree",
+   "tiles": 48,
+   "iters": 33,
+   "grid": 192,
+   "reduction": "tree",
+   "depth": 2,
+   "segs": 2,
+   "path_ratio": 0.277778,
+   "t_est_us": 7.0946,
+   "editsA_structure_pct": 65.759544,
+   "editsB_structure_pct": 17.649835,
+   "phase2_structure_pct": -32.19054,
+   "anchored_rule": "log1p(max(-0.99, delta2(cell, structure, constants, base_us))) at the measured incumbent time; phase 2 = graph_core.streamk_from_structure",
+   "priced": true,
+   "anchored_pct_at": {
+    "A": {
+     "0.5x_t_est_plus_t_fixed": 203.373559,
+     "0.75x_t_est_plus_t_fixed": 113.474962,
+     "1x_t_est_plus_t_fixed": 65.759544,
+     "1.5x_t_est_plus_t_fixed": 25.594211,
+     "2x_t_est_plus_t_fixed": 5.511545,
+     "3x_t_est_plus_t_fixed": -14.571121
+    },
+    "B": {
+     "0.5x_t_est_plus_t_fixed": 135.299669,
+     "0.75x_t_est_plus_t_fixed": 56.866446,
+     "1x_t_est_plus_t_fixed": 17.649835,
+     "1.5x_t_est_plus_t_fixed": -21.566777,
+     "2x_t_est_plus_t_fixed": -41.175083,
+     "3x_t_est_plus_t_fixed": -60.783388
+    },
+    "phase2": {
+     "0.5x_t_est_plus_t_fixed": 18.780036,
+     "0.75x_t_est_plus_t_fixed": -9.587387,
+     "1x_t_est_plus_t_fixed": -32.19054,
+     "1.5x_t_est_plus_t_fixed": -46.904102,
+     "2x_t_est_plus_t_fixed": -53.233632,
+     "3x_t_est_plus_t_fixed": -59.563162
+    }
+   },
+   "structure": {
+    "tiles": 48,
+    "iters": 33,
+    "grid_used": 192,
+    "whole": false,
+    "segs": 2,
+    "dp_path": 33,
+    "sk_path": 9,
+    "fix": 0.16666666666666666,
+    "fix_bytes": 655360.0,
+    "n_inside": 160,
+    "traffic_sk": 39583744.0,
+    "bw_tier_Bpus": 17200000.0,
+    "tier": "MALL",
+    "degraded": false,
+    "stratum": "S1 k-split: tiles < CU, Stream-K splits K to fill the device"
+   },
+   "probe": {
+    "inc_uid": "0uR2w0y5PZLN",
+    "sk3_uid": "0ubQaPmrsho7",
+    "probe_final": "192",
+    "probe_tiles": "48",
+    "probe_skTiles": "48",
+    "probe_skSplit": "1",
+    "probe_reduction": "tree",
+    "inc_valid": "pass",
+    "sk3_valid": "pass"
+   }
+  },
+  {
+   "cell": 203,
+   "kernel": "K11",
+   "M": "2",
+   "N": "1920",
+   "K": "6144",
+   "stratum": "S",
+   "declared": "f=3 tree",
+   "tiles": 30,
+   "iters": 24,
+   "grid": 90,
+   "reduction": "tree",
+   "depth": 2,
+   "segs": 1,
+   "path_ratio": 0.35,
+   "t_est_us": 3.184,
+   "editsA_structure_pct": 105.240536,
+   "editsB_structure_pct": 30.555403,
+   "phase2_structure_pct": -12.728503,
+   "anchored_rule": "log1p(max(-0.99, delta2(cell, structure, constants, base_us))) at the measured incumbent time; phase 2 = graph_core.streamk_from_structure",
+   "priced": true,
+   "anchored_pct_at": {
+    "A": {
+     "0.5x_t_est_plus_t_fixed": 254.343872,
+     "0.75x_t_est_plus_t_fixed": 167.895915,
+     "1x_t_est_plus_t_fixed": 105.240536,
+     "1.5x_t_est_plus_t_fixed": 48.271263,
+     "2x_t_est_plus_t_fixed": 19.786627,
+     "3x_t_est_plus_t_fixed": -8.69801
+    },
+    "B": {
+     "0.5x_t_est_plus_t_fixed": 161.110806,
+     "0.75x_t_est_plus_t_fixed": 74.073871,
+     "1x_t_est_plus_t_fixed": 30.555403,
+     "1.5x_t_est_plus_t_fixed": -12.963065,
+     "2x_t_est_plus_t_fixed": -34.722298,
+     "3x_t_est_plus_t_fixed": -56.481532
+    },
+    "phase2": {
+     "0.5x_t_est_plus_t_fixed": 18.057039,
+     "0.75x_t_est_plus_t_fixed": 10.371359,
+     "1x_t_est_plus_t_fixed": -12.728503,
+     "1.5x_t_est_plus_t_fixed": -30.152335,
+     "2x_t_est_plus_t_fixed": -38.864251,
+     "3x_t_est_plus_t_fixed": -47.576168
+    }
+   },
+   "structure": {
+    "tiles": 30,
+    "iters": 24,
+    "grid_used": 90,
+    "whole": false,
+    "segs": 1,
+    "dp_path": 24,
+    "sk_path": 8,
+    "fix": 0.4,
+    "fix_bytes": 491520.0,
+    "n_inside": 60,
+    "traffic_sk": 15237120.0,
+    "bw_tier_Bpus": 17200000.0,
+    "tier": "MALL",
+    "degraded": false,
+    "stratum": "S1 k-split: tiles < CU, Stream-K splits K to fill the device"
+   },
+   "probe": {
+    "inc_uid": "0uR2vpeV1pAp",
+    "sk3_uid": "0ubQaPrdij83",
+    "probe_final": "90",
+    "probe_tiles": "30",
+    "probe_skTiles": "30",
+    "probe_skSplit": "1",
+    "probe_reduction": "tree",
+    "inc_valid": "pass",
+    "sk3_valid": "pass"
+   }
+  },
+  {
+   "cell": 204,
+   "kernel": "K14",
+   "M": "16",
+   "N": "512",
+   "K": "12288",
+   "stratum": "S",
+   "declared": "f=12 parallel",
+   "tiles": 16,
+   "iters": 96,
+   "grid": 192,
+   "reduction": "parallel",
+   "depth": 4,
+   "segs": 1,
+   "path_ratio": 0.085069,
+   "t_est_us": 7.004,
+   "editsA_structure_pct": 153.24301,
+   "editsB_structure_pct": 21.766483,
+   "phase2_structure_pct": -26.547583,
+   "anchored_rule": "log1p(max(-0.99, delta2(cell, structure, constants, base_us))) at the measured incumbent time; phase 2 = graph_core.streamk_from_structure",
+   "priced": true,
+   "anchored_pct_at": {
+    "A": {
+     "0.5x_t_est_plus_t_fixed": 389.014487,
+     "0.75x_t_est_plus_t_fixed": 237.657347,
+     "1x_t_est_plus_t_fixed": 153.24301,
+     "1.5x_t_est_plus_t_fixed": 68.828673,
+     "2x_t_est_plus_t_fixed": 29.583869,
+     "3x_t_est_plus_t_fixed": -8.996722
+    },
+    "B": {
+     "0.5x_t_est_plus_t_fixed": 143.532965,
+     "0.75x_t_est_plus_t_fixed": 62.35531,
+     "1x_t_est_plus_t_fixed": 21.766483,
+     "1.5x_t_est_plus_t_fixed": -18.822345,
+     "2x_t_est_plus_t_fixed": -39.116759,
+     "3x_t_est_plus_t_fixed": -59.411172
+    },
+    "phase2": {
+     "0.5x_t_est_plus_t_fixed": 29.4333,
+     "0.75x_t_est_plus_t_fixed": -2.063444,
+     "1x_t_est_plus_t_fixed": -26.547583,
+     "1.5x_t_est_plus_t_fixed": -51.031722,
+     "2x_t_est_plus_t_fixed": -63.273792,
+     "3x_t_est_plus_t_fixed": -73.261983
+    }
+   },
+   "structure": {
+    "tiles": 16,
+    "iters": 96,
+    "grid_used": 192,
+    "whole": false,
+    "segs": 1,
+    "dp_path": 96,
+    "sk_path": 8,
+    "fix": 0.16666666666666666,
+    "fix_bytes": 720896.0,
+    "n_inside": 176,
+    "traffic_sk": 38469632.0,
+    "bw_tier_Bpus": 17200000.0,
+    "tier": "MALL",
+    "degraded": false,
+    "stratum": "S1 k-split: tiles < CU, Stream-K splits K to fill the device"
+   },
+   "probe": {
+    "inc_uid": "0uR2w0y5PZLN",
+    "sk3_uid": "0ubQaPmrsho7",
+    "probe_final": "192",
+    "probe_tiles": "16",
+    "probe_skTiles": "12",
+    "probe_skSplit": "12",
+    "probe_reduction": "parallel(DP)",
+    "inc_valid": "pass",
+    "sk3_valid": "pass"
+   }
+  },
+  {
+   "cell": 205,
+   "kernel": "K11",
+   "M": "2",
+   "N": "832",
+   "K": "16384",
+   "stratum": "S",
+   "declared": "f=8 parallel",
+   "tiles": 13,
+   "iters": 64,
+   "grid": 104,
+   "reduction": "parallel",
+   "depth": 3,
+   "segs": 1,
+   "path_ratio": 0.13125,
+   "t_est_us": 3.6835,
+   "editsA_structure_pct": 153.375205,
+   "editsB_structure_pct": 28.420039,
+   "phase2_structure_pct": -16.799572,
+   "anchored_rule": "log1p(max(-0.99, delta2(cell, structure, constants, base_us))) at the measured incumbent time; phase 2 = graph_core.streamk_from_structure",
+   "priced": true,
+   "anchored_pct_at": {
+    "A": {
+     "0.5x_t_est_plus_t_fixed": 359.834153,
+     "0.75x_t_est_plus_t_fixed": 237.833606,
+     "1x_t_est_plus_t_fixed": 153.375205,
+     "1.5x_t_est_plus_t_fixed": 70.266232,
+     "2x_t_est_plus_t_fixed": 30.918366,
+     "3x_t_est_plus_t_fixed": -8.4295
+    },
+    "B": {
+     "0.5x_t_est_plus_t_fixed": 156.840078,
+     "0.75x_t_est_plus_t_fixed": 71.226718,
+     "1x_t_est_plus_t_fixed": 28.420039,
+     "1.5x_t_est_plus_t_fixed": -14.386641,
+     "2x_t_est_plus_t_fixed": -35.789981,
+     "3x_t_est_plus_t_fixed": -57.19332
+    },
+    "phase2": {
+     "0.5x_t_est_plus_t_fixed": 19.4846,
+     "0.75x_t_est_plus_t_fixed": 10.933904,
+     "1x_t_est_plus_t_fixed": -16.799572,
+     "1.5x_t_est_plus_t_fixed": -43.051761,
+     "2x_t_est_plus_t_fixed": -54.007571,
+     "3x_t_est_plus_t_fixed": -64.96338
+    }
+   },
+   "structure": {
+    "tiles": 13,
+    "iters": 64,
+    "grid_used": 104,
+    "whole": false,
+    "segs": 1,
+    "dp_path": 64,
+    "sk_path": 8,
+    "fix": 0.4,
+    "fix_bytes": 745472.0,
+    "n_inside": 91,
+    "traffic_sk": 17784832.0,
+    "bw_tier_Bpus": 17200000.0,
+    "tier": "MALL",
+    "degraded": false,
+    "stratum": "S1 k-split: tiles < CU, Stream-K splits K to fill the device"
+   },
+   "probe": {
+    "inc_uid": "0uR2vpeV1pAp",
+    "sk3_uid": "0ubQaPrdij83",
+    "probe_final": "104",
+    "probe_tiles": "13",
+    "probe_skTiles": "8",
+    "probe_skSplit": "8",
+    "probe_reduction": "parallel(DP)",
+    "inc_valid": "pass",
+    "sk3_valid": "pass"
+   }
+  },
+  {
+   "cell": 206,
+   "kernel": "K19",
+   "M": "16",
+   "N": "3840",
+   "K": "6272",
+   "stratum": "S",
+   "declared": "f=6 tree",
+   "tiles": 40,
+   "iters": 49,
+   "grid": 240,
+   "reduction": "tree",
+   "depth": 3,
+   "segs": 2,
+   "path_ratio": 0.188047,
+   "t_est_us": 26.1415,
+   "editsA_structure_pct": 15.588725,
+   "editsB_structure_pct": 15.308027,
+   "phase2_structure_pct": -56.464654,
+   "anchored_rule": "log1p(max(-0.99, delta2(cell, structure, constants, base_us))) at the measured incumbent time; phase 2 = graph_core.streamk_from_structure",
+   "priced": true,
+   "anchored_pct_at": {
+    "A": {
+     "0.5x_t_est_plus_t_fixed": 112.531201,
+     "0.75x_t_est_plus_t_fixed": 41.687468,
+     "1x_t_est_plus_t_fixed": 15.588725,
+     "1.5x_t_est_plus_t_fixed": -10.236917,
+     "2x_t_est_plus_t_fixed": -23.149738,
+     "3x_t_est_plus_t_fixed": -36.062559
+    },
+    "B": {
+     "0.5x_t_est_plus_t_fixed": 130.616055,
+     "0.75x_t_est_plus_t_fixed": 53.744036,
+     "1x_t_est_plus_t_fixed": 15.308027,
+     "1.5x_t_est_plus_t_fixed": -23.127982,
+     "2x_t_est_plus_t_fixed": -42.345986,
+     "3x_t_est_plus_t_fixed": -61.563991
+    },
+    "phase2": {
+     "0.5x_t_est_plus_t_fixed": -12.929308,
+     "0.75x_t_est_plus_t_fixed": -41.952872,
+     "1x_t_est_plus_t_fixed": -56.464654,
+     "1.5x_t_est_plus_t_fixed": -68.067757,
+     "2x_t_est_plus_t_fixed": -71.349652,
+     "3x_t_est_plus_t_fixed": -74.631546
+    }
+   },
+   "structure": {
+    "tiles": 40,
+    "iters": 49,
+    "grid_used": 240,
+    "whole": false,
+    "segs": 2,
+    "dp_path": 49,
+    "sk_path": 9,
+    "fix": 0.21428571428571427,
+    "fix_bytes": 2617344.0,
+    "n_inside": 213,
+    "traffic_sk": 115011584.0,
+    "bw_tier_Bpus": 17200000.0,
+    "tier": "MALL",
+    "degraded": false,
+    "stratum": "S1 k-split: tiles < CU, Stream-K splits K to fill the device"
+   },
+   "probe": {
+    "inc_uid": "0uR2wAgvAKon",
+    "sk3_uid": "0ubQaPnusDMZ",
+    "probe_final": "240",
+    "probe_tiles": "40",
+    "probe_skTiles": "40",
+    "probe_skSplit": "1",
+    "probe_reduction": "tree",
+    "inc_valid": "pass",
+    "sk3_valid": "pass"
+   }
+  },
+  {
+   "cell": 207,
+   "kernel": "K8",
+   "M": "3360",
+   "N": "3680",
+   "K": "384",
+   "stratum": "P",
+   "declared": "ratio>1",
+   "tiles": 315,
+   "iters": 12,
+   "grid": 210,
+   "reduction": "tree",
+   "depth": 0,
+   "segs": 3,
+   "path_ratio": 1.262821,
+   "t_est_us": 10.3763,
+   "editsA_structure_pct": -6.159645,
+   "editsB_structure_pct": -9.527005,
+   "phase2_structure_pct": 7.395027,
+   "anchored_rule": "log1p(max(-0.99, delta2(cell, structure, constants, base_us))) at the measured incumbent time; phase 2 = graph_core.streamk_from_structure",
+   "priced": true,
+   "anchored_pct_at": {
+    "A": {
+     "0.5x_t_est_plus_t_fixed": 70.239265,
+     "0.75x_t_est_plus_t_fixed": 13.492843,
+     "1x_t_est_plus_t_fixed": -6.159645,
+     "1.5x_t_est_plus_t_fixed": -6.789055,
+     "2x_t_est_plus_t_fixed": -7.10376,
+     "3x_t_est_plus_t_fixed": -7.418466
+    },
+    "B": {
+     "0.5x_t_est_plus_t_fixed": 50.873157,
+     "0.75x_t_est_plus_t_fixed": 0.582105,
+     "1x_t_est_plus_t_fixed": -9.527005,
+     "1.5x_t_est_plus_t_fixed": -9.450074,
+     "2x_t_est_plus_t_fixed": -9.411608,
+     "3x_t_est_plus_t_fixed": -9.373143
+    },
+    "phase2": {
+     "0.5x_t_est_plus_t_fixed": 60.580253,
+     "0.75x_t_est_plus_t_fixed": 7.053502,
+     "1x_t_est_plus_t_fixed": 7.395027,
+     "1.5x_t_est_plus_t_fixed": 13.690702,
+     "2x_t_est_plus_t_fixed": 16.838539,
+     "3x_t_est_plus_t_fixed": 19.986377
+    }
+   },
+   "structure": {
+    "tiles": 315,
+    "iters": 12,
+    "grid_used": 210,
+    "whole": false,
+    "segs": 3,
+    "dp_path": 24,
+    "sk_path": 18,
+    "fix": 12.307692307692308,
+    "fix_bytes": 34406400.0,
+    "n_inside": 105,
+    "traffic_sk": 135045120.0,
+    "bw_tier_Bpus": 17200000.0,
+    "tier": "MALL",
+    "degraded": false,
+    "stratum": "S2 streaming: grid < tiles, Stream-K removes tail-wave loss"
+   },
+   "probe": {
+    "inc_uid": "0uR2vpdyznqr",
+    "sk3_uid": "0ubQaPmlr81u",
+    "probe_final": "210",
+    "probe_tiles": "315",
+    "probe_skTiles": "315",
+    "probe_skSplit": "1",
+    "probe_reduction": "tree",
+    "inc_valid": "pass",
+    "sk3_valid": "pass"
+   }
+  },
+  {
+   "cell": 208,
+   "kernel": "K8",
+   "M": "3360",
+   "N": "3680",
+   "K": "2048",
+   "stratum": "P",
+   "declared": "ratio<1",
+   "tiles": 315,
+   "iters": 64,
+   "grid": 210,
+   "reduction": "tree",
+   "depth": 0,
+   "segs": 3,
+   "path_ratio": 0.846154,
+   "t_est_us": 55.3402,
+   "editsA_structure_pct": -19.384165,
+   "editsB_structure_pct": -25.336315,
+   "phase2_structure_pct": -15.244117,
+   "anchored_rule": "log1p(max(-0.99, delta2(cell, structure, constants, base_us))) at the measured incumbent time; phase 2 = graph_core.streamk_from_structure",
+   "priced": true,
+   "anchored_pct_at": {
+    "A": {
+     "0.5x_t_est_plus_t_fixed": 30.082759,
+     "0.75x_t_est_plus_t_fixed": -13.278161,
+     "1x_t_est_plus_t_fixed": -19.384165,
+     "1.5x_t_est_plus_t_fixed": -20.219083,
+     "2x_t_est_plus_t_fixed": -20.636542,
+     "3x_t_est_plus_t_fixed": -21.054001
+    },
+    "B": {
+     "0.5x_t_est_plus_t_fixed": 19.920941,
+     "0.75x_t_est_plus_t_fixed": -20.052706,
+     "1x_t_est_plus_t_fixed": -25.336315,
+     "1.5x_t_est_plus_t_fixed": -25.32189,
+     "2x_t_est_plus_t_fixed": -25.314678,
+     "3x_t_est_plus_t_fixed": -25.307465
+    },
+    "phase2": {
+     "0.5x_t_est_plus_t_fixed": 27.173911,
+     "0.75x_t_est_plus_t_fixed": -15.197284,
+     "1x_t_est_plus_t_fixed": -15.244117,
+     "1.5x_t_est_plus_t_fixed": -15.29095,
+     "2x_t_est_plus_t_fixed": -15.314366,
+     "3x_t_est_plus_t_fixed": -15.337783
+    }
+   },
+   "structure": {
+    "tiles": 315,
+    "iters": 64,
+    "grid_used": 210,
+    "whole": false,
+    "segs": 3,
+    "dp_path": 128,
+    "sk_path": 96,
+    "fix": 12.307692307692308,
+    "fix_bytes": 34406400.0,
+    "n_inside": 105,
+    "traffic_sk": 571146240.0,
+    "bw_tier_Bpus": 17200000.0,
+    "tier": "MALL",
+    "degraded": false,
+    "stratum": "S2 streaming: grid < tiles, Stream-K removes tail-wave loss"
+   },
+   "probe": {
+    "inc_uid": "0uR2vpdyznqr",
+    "sk3_uid": "0ubQaPmlr81u",
+    "probe_final": "210",
+    "probe_tiles": "315",
+    "probe_skTiles": "315",
+    "probe_skSplit": "1",
+    "probe_reduction": "tree",
+    "inc_valid": "pass",
+    "sk3_valid": "pass"
+   }
+  },
+  {
+   "cell": 209,
+   "kernel": "K26",
+   "M": "4608",
+   "N": "4992",
+   "K": "640",
+   "stratum": "P",
+   "declared": "ratio>1",
+   "tiles": 312,
+   "iters": 10,
+   "grid": 208,
+   "reduction": "tree",
+   "depth": 0,
+   "segs": 3,
+   "path_ratio": 1.55,
+   "t_est_us": 16.0858,
+   "editsA_structure_pct": -0.929781,
+   "editsB_structure_pct": 0.904083,
+   "phase2_structure_pct": 30.108598,
+   "anchored_rule": "log1p(max(-0.99, delta2(cell, structure, constants, base_us))) at the measured incumbent time; phase 2 = graph_core.streamk_from_structure",
+   "priced": true,
+   "anchored_pct_at": {
+    "A": {
+     "0.5x_t_est_plus_t_fixed": 50.641891,
+     "0.75x_t_est_plus_t_fixed": 0.427927,
+     "1x_t_est_plus_t_fixed": -0.929781,
+     "1.5x_t_est_plus_t_fixed": -0.36042,
+     "2x_t_est_plus_t_fixed": -0.07574,
+     "3x_t_est_plus_t_fixed": 0.20894
+    },
+    "B": {
+     "0.5x_t_est_plus_t_fixed": 27.184959,
+     "0.75x_t_est_plus_t_fixed": 0.854458,
+     "1x_t_est_plus_t_fixed": 0.904083,
+     "1.5x_t_est_plus_t_fixed": 0.953708,
+     "2x_t_est_plus_t_fixed": 0.978521,
+     "3x_t_est_plus_t_fixed": 1.003333
+    },
+    "phase2": {
+     "0.5x_t_est_plus_t_fixed": 43.18128,
+     "0.75x_t_est_plus_t_fixed": 21.811465,
+     "1x_t_est_plus_t_fixed": 30.108598,
+     "1.5x_t_est_plus_t_fixed": 38.405732,
+     "2x_t_est_plus_t_fixed": 42.554299,
+     "3x_t_est_plus_t_fixed": 46.702866
+    }
+   },
+   "structure": {
+    "tiles": 312,
+    "iters": 10,
+    "grid_used": 208,
+    "whole": false,
+    "segs": 3,
+    "dp_path": 20,
+    "sk_path": 15,
+    "fix": 16.0,
+    "fix_bytes": 61341696.0,
+    "n_inside": 104,
+    "traffic_sk": 176357376.0,
+    "bw_tier_Bpus": 17200000.0,
+    "tier": "MALL",
+    "degraded": false,
+    "stratum": "S2 streaming: grid < tiles, Stream-K removes tail-wave loss"
+   },
+   "probe": {
+    "inc_uid": "0uR2vuVIMNQJ",
+    "sk3_uid": "0ubQaPqdW321",
+    "probe_final": "208",
+    "probe_tiles": "312",
+    "probe_skTiles": "312",
+    "probe_skSplit": "1",
+    "probe_reduction": "tree",
+    "inc_valid": "pass",
+    "sk3_valid": "pass"
+   }
+  },
+  {
+   "cell": 210,
+   "kernel": "K26",
+   "M": "4608",
+   "N": "4992",
+   "K": "2560",
+   "stratum": "P",
+   "declared": "ratio<1",
+   "tiles": 312,
+   "iters": 40,
+   "grid": 208,
+   "reduction": "tree",
+   "depth": 0,
+   "segs": 3,
+   "path_ratio": 0.95,
+   "t_est_us": 64.3434,
+   "editsA_structure_pct": -17.291266,
+   "editsB_structure_pct": -22.019694,
+   "phase2_structure_pct": -6.151049,
+   "anchored_rule": "log1p(max(-0.99, delta2(cell, structure, constants, base_us))) at the measured incumbent time; phase 2 = graph_core.streamk_from_structure",
+   "priced": true,
+   "anchored_pct_at": {
+    "A": {
+     "0.5x_t_est_plus_t_fixed": 6.228454,
+     "0.75x_t_est_plus_t_fixed": -16.670754,
+     "1x_t_est_plus_t_fixed": -17.291266,
+     "1.5x_t_est_plus_t_fixed": -17.911777,
+     "2x_t_est_plus_t_fixed": -18.222033,
+     "3x_t_est_plus_t_fixed": -18.532288
+    },
+    "B": {
+     "0.5x_t_est_plus_t_fixed": -5.848087,
+     "0.75x_t_est_plus_t_fixed": -22.032101,
+     "1x_t_est_plus_t_fixed": -22.019694,
+     "1.5x_t_est_plus_t_fixed": -22.007288,
+     "2x_t_est_plus_t_fixed": -22.001085,
+     "3x_t_est_plus_t_fixed": -21.994882
+    },
+    "phase2": {
+     "0.5x_t_est_plus_t_fixed": 3.67668,
+     "0.75x_t_est_plus_t_fixed": -6.534732,
+     "1x_t_est_plus_t_fixed": -6.151049,
+     "1.5x_t_est_plus_t_fixed": -5.767366,
+     "2x_t_est_plus_t_fixed": -5.575525,
+     "3x_t_est_plus_t_fixed": -5.383683
+    }
+   },
+   "structure": {
+    "tiles": 312,
+    "iters": 40,
+    "grid_used": 208,
+    "whole": false,
+    "segs": 3,
+    "dp_path": 80,
+    "sk_path": 60,
+    "fix": 16.0,
+    "fix_bytes": 61341696.0,
+    "n_inside": 104,
+    "traffic_sk": 521404416.0,
+    "bw_tier_Bpus": 17200000.0,
+    "tier": "MALL",
+    "degraded": false,
+    "stratum": "S2 streaming: grid < tiles, Stream-K removes tail-wave loss"
+   },
+   "probe": {
+    "inc_uid": "0uR2vuVIMNQJ",
+    "sk3_uid": "0ubQaPqdW321",
+    "probe_final": "208",
+    "probe_tiles": "312",
+    "probe_skTiles": "312",
+    "probe_skSplit": "1",
+    "probe_reduction": "tree",
+    "inc_valid": "skipped(size)",
+    "sk3_valid": "skipped(size)"
+   }
+  }
+ ]
+}
