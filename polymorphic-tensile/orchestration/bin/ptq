@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Usage: ptq ledger-add JSON | scoreboard | freeze FILE | check-frozen FILE
+"""Usage: ptq ledger-add JSON | scoreboard | pool-sample TRANCHE | freeze FILE | check-frozen FILE
        ptq timed FILE local -- CMD...
        ptq timed FILE pool GPUS -- CMD...   (run on the pool, GPUS as for ptpool run)
 Commit FILE and orchestration/ledger/frozen.json before checking or timing.
+Set PT_TRANCHE for pool commands; bracket the run with repeated pool-sample calls.
 """
 import datetime
 import fcntl
@@ -22,7 +23,7 @@ FROZEN = LEDGER.with_name('frozen.json')
 
 
 def now():
-    return datetime.datetime.now().astimezone().isoformat(timespec='seconds')
+    return datetime.datetime.now().astimezone().isoformat(timespec='microseconds')
 
 
 def append(record):
@@ -115,6 +116,8 @@ def locked(args):
     if frozen != json.loads(prior):
         raise ValueError('prediction changed during lock wait')
     record = dict(**frozen, gpu=gpu, meta=meta, started=now())
+    if target == 'pool' and os.environ.get('PT_TRANCHE'):
+        record['tranche'] = os.environ['PT_TRANCHE']
     append(dict(record, kind='timed-start'))
     try:
         result = subprocess.run(command, pass_fds=descriptors)
@@ -123,6 +126,49 @@ def locked(args):
         raise
     append(dict(record, kind='timed-exit', returncode=result.returncode))
     return result.returncode if result.returncode >= 0 else 128 - result.returncode
+
+
+def tranche_summary(events):
+    """Clip each left-held observation to the union envelope, not the sum of worker times."""
+    starts, exits, samples = {}, {}, []
+    for event in events:
+        stamp = datetime.datetime.fromisoformat(event['time']).timestamp()
+        if event['kind'] == 'pool-sample':
+            idle = event['idle_gpus']
+            if any(type(gpu) is not int or gpu not in range(8) for gpu in idle):
+                raise ValueError('invalid pool sample')
+            samples.append((stamp, set(idle)))
+        else:
+            endpoint = starts if event['kind'] == 'timed-start' else exits
+            key = event['gpu'], event['started']
+            if key in endpoint:
+                return 'incomplete (duplicate worker event)'
+            endpoint[key] = stamp
+    if not starts or starts.keys() != exits.keys() or any(starts[key] >= exits[key] for key in starts):
+        return 'incomplete'
+    begin, end = min(starts.values()), max(exits.values())
+    duration = end - begin
+    label = f'suite time {duration:.2f}s; GPU idle '
+    samples.sort(key=lambda item: item[0])
+    if not samples or samples[0][0] > begin or samples[-1][0] < end:
+        return label + 'n/a (samples must bracket the run)'
+    percentages = [0.] * 8
+    for (left, idle), (right, _) in zip(samples, samples[1:]):
+        span = max(0., min(end, right) - max(begin, left))
+        for gpu in idle:
+            percentages[gpu] += 100 * span / duration
+    detail = ' '.join(f'{gpu}:{value:.1f}%' for gpu, value in enumerate(percentages))
+    return label + f'{sum(percentages) / 8:.2f}% ({detail})'
+
+
+def latest(rows, fields, unit, maximum=float('inf')):
+    for row in reversed(rows):
+        for key, scale in fields.items():
+            value = row.get(key)
+            if type(value) in (int, float) and 0 <= value * scale <= maximum:
+                label = row.get('suite') or row.get('kind', 'unknown')
+                return f'{value * scale:.2f}{unit} ({label})'
+    return 'n/a'
 
 
 def main(args):
@@ -134,10 +180,22 @@ def main(args):
         record = json.loads(rest[0])
         append(record)
         print('ledger +=', record.get('kind', 'record'))
+    elif action == 'pool-sample' and len(rest) == 1:
+        idle = subprocess.check_output([HERE / 'ptpool.sh', 'sample'], text=True).split()
+        append(dict(kind='pool-sample', tranche=rest[0], idle_gpus=list(map(int, idle))))
     elif action == 'scoreboard':
         rows = list(map(json.loads, LEDGER.read_text().splitlines())) if LEDGER.exists() else []
         print(f'ledger records: {len(rows)}')
-        for row in rows[-12:]:
+        idle = latest(rows, {'idle_pct': 1, 'gpu_idle_fraction': 100, 'idle_fraction': 100}, '%', 100)
+        duration = latest(rows, {'elapsed_s': 1, 'seconds': 1}, 's')
+        print(f'last recorded GPU idle: {idle}; suite time: {duration}')
+        tranches = {}
+        for row in rows:
+            if row.get('tranche') and row.get('kind') in ('timed-start', 'timed-exit', 'pool-sample'):
+                tranches.setdefault(row['tranche'], []).append(row)
+        for name, events in tranches.items():
+            print(f'{name}: {tranche_summary(events)}')
+        for row in [row for row in rows if row.get('kind') != 'pool-sample'][-12:]:
             print(row.get('time', '')[:16], row.get('kind', ''), str(row.get('summary', ''))[:120])
     elif action == 'freeze' and len(rest) == 1:
         print('frozen; commit prediction and registry:', prediction(rest[0], freeze=True))

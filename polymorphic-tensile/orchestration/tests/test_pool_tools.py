@@ -158,3 +158,54 @@ def test_detached(sandbox):
             break
         time.sleep(.02)
     assert f'3:{value}\nexit 17 ' in log.read_text()
+
+
+def test_idle_snapshot(sandbox, monkeypatch):
+    assert 'idle: 1 2 4 5 6 7' in run('bin/ptpool', 'status').stdout
+    with Path('pt-locks/pool/gpu4.lock').open('w') as held:
+        fcntl.flock(held, fcntl.LOCK_EX)
+        assert 'idle snapshot: 62.5% (5/8 available)' in run('bin/ptpool', 'status').stdout
+    monkeypatch.setenv('LOAD', '70')
+    assert 'idle snapshot: 0.0% (0/8 available)' in run('bin/ptpool', 'status').stdout
+    monkeypatch.setenv('DEVICES', '7')
+    assert run('bin/ptpool', 'status', check=False).returncode != 0
+
+
+def test_scoreboard_measurements(sandbox):
+    def add(**fields):
+        run('bin/ptq', 'ledger-add', json.dumps(fields))
+        return run('bin/ptq', 'scoreboard').stdout
+
+    assert 'GPU idle: n/a' in add(kind='empty', idle_fraction=None)
+    text = add(kind='batch', idle_pct=8.3, seconds=201.13)
+    assert 'GPU idle: 8.30% (batch)' in text and 'suite time: 201.13s (batch)' in text
+    assert 'GPU idle: 25.00% (probe)' in add(kind='probe', gpu_idle_fraction=.25)
+    assert 'GPU idle: 0.00% (zero)' in add(kind='zero', idle_fraction=0)
+    text = add(kind='suite', suite='ptgate smoke', elapsed_s=42, gpu_idle_fraction='not sampled')
+    assert 'GPU idle: 0.00% (zero)' in text and 'suite time: 42.00s (ptgate smoke)' in text
+
+
+def test_weighted_pool_window(sandbox):
+    run('bin/ptq', 'pool-sample', 'sample')
+    ledger = Path('ledger/ledger.jsonl')
+    assert json.loads(ledger.read_text())['idle_gpus'] == [1, 2, 4, 5, 6, 7]
+
+    def event(second, kind, **extra):
+        return json.dumps(dict(kind=kind, time=f'2026-12-17T12:00:{second:02d}+00:00', tranche='wave', **extra))
+
+    records = [event(0, 'pool-sample', idle_gpus=[0, 1]),
+               event(1, 'timed-start', gpu='0', started='a'),
+               event(2, 'timed-start', gpu='1', started='b'),
+               event(3, 'pool-sample', idle_gpus=[1]),
+               event(6, 'timed-exit', gpu='0', started='a'),
+               event(11, 'timed-exit', gpu='1', started='b')]
+    ledger.write_text('\n'.join(records) + '\n')
+    assert 'wave: suite time 10.00s; GPU idle n/a' in run('bin/ptq', 'scoreboard').stdout
+    records.append(event(12, 'pool-sample', idle_gpus=[]))
+    ledger.write_text('\n'.join(records) + '\n')
+    text = run('bin/ptq', 'scoreboard').stdout
+    assert 'wave: suite time 10.00s; GPU idle 15.00%' in text
+    assert '0:20.0% 1:100.0% 2:0.0%' in text
+    records.append(event(13, 'timed-start', gpu='2', started='c'))
+    ledger.write_text('\n'.join(records) + '\n')
+    assert 'wave: incomplete' in run('bin/ptq', 'scoreboard').stdout
