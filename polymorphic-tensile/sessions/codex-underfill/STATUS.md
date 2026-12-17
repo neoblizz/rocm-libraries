@@ -1,12 +1,12 @@
 Phase: BENCH
 
-Done: T0–9, relaunch and review-8 R20 acknowledged. aefc741301b permits. F3b exact and unreachable plateau tests both stop, 6/6 tests pass before timing. No driver or price changes.
-Next: Start T9 local probe events and primary item 2 in parallel. Publish raw before decode; cross-check F3 and F3b fits, report contacts.
-Blockers: No MI300X cap test, local panel requires its own grants. No other blockers.
-Last-updated: 2026-12-17T08:16:51-08:00
+Done: T0–9 and relaunch acknowledged; review-8 R20. Bound the T9 exact-contact replay to fb82822d48b and 08c2b88392c; 21/21 tests, plus interior and exact synthetic replays. T9 launches in progress.
+Next: Publish both probes and the remote panel raw before decode. Complete only as-yet unlaunched local cases once idle. No reruns or replacements.
+Blockers: Shared local GPU was busy; retain both interfered launches as whole-series refusals. No MI300X cap test. Local panel needs a probe pass and two new grants.
+Last-updated: 2026-12-17T08:21:26-08:00
 
 Summary:
-F3b contact correction BEFORE acquisition. Both all-contact and all-unreachable must stop.
-T9 16:15:28Z approval on fb82822d48b: local 12 probes; GPU 0 primary 12 probes + 36 pairs.
-No clock-only attribution. No local counters. Primary cap not identifiable on F1.
-Review-8 R20 verified F3 and 276 gate arms. No timing yet.
+T9 acquisition fb82822d48b; F3b contact correction 08c2b88392c before timing.
+12 MI300X probe receipts returned; item 2 panel in detached transport. No clock-only attribution.
+Local probe: 10 launched, two failed postflight, two not yet launched. No local counters.
+Primary cap not identifiable on F1; no forecasts changed. No timed outcomes decoded.

@@ -2,24 +2,46 @@
 """Usage: PYTHONPATH=tools:$BUILD/py python3 -B -m underfill.fit [--write]. Local probe only."""
 
 import argparse
+from pathlib import Path
+import runpy
+from tempfile import TemporaryDirectory
 
 from graph_origami.evidence import encode, publish, require, sha, verified
 from underfill.cap import LOCAL, curves, fit, probe_points
 from underfill.design import EDITS, OUT, UNCAPPED
 from underfill.observations import F3, evidence, predictions, probe_measurements
+from underfill.prepare import blob, published
 from underfill.protocol import BOUNDS, PRIOR
 
 
+T9 = '08c2b88392cec847ccfa9d8f9acf4f85e367ff56'
+
+
+def replay(points, ratios):
+    published(T9, F3)
+    verified('tools/underfill/cap.py', T9)
+    for name in ('audit.py', 'protocol.py', 'trace.py'):
+        verified('tools/underfill/' + name, F3)
+    result = fit(points, ratios)
+    with TemporaryDirectory() as directory:
+        original = Path(directory) / 'original.py'
+        original.write_bytes(blob(F3, 'tools/underfill/cap.py'))
+        previous = runpy.run_path(str(original))['fit'](points, ratios)
+    count = result.get('inverse_counts', {}).get('at-plateau', 0)
+    require(count or encode(previous) == encode(result), 'T9 changed a no-contact fit')
+    return result, dict(at_plateau=count, original_pin=F3, contact_correction_pin=T9,
+                        original_sha256=sha(encode(previous)), corrected_sha256=sha(encode(result)))
+
+
 def document(write=False):
-    verified('tools/underfill/cap.py', F3)
     frame, summary, metadata = evidence('probe', LOCAL)
     record = predictions(frame, LOCAL)
     observations = probe_measurements(frame, summary, LOCAL)
     points = probe_points(frame, curves(frame, {(LOCAL, 'probe')}), LOCAL)
     ratios = {key: observations[key]['observed_ratio'] for key in points if 'refused' not in observations[key]}
-    result = fit(points, ratios)
+    result, contact = replay(points, ratios)
     report = dict(schema='underfill/fit/1', arch=LOCAL, data='probe only', timing=metadata,
-                  prior_sha256=PRIOR, bounds_sha256=BOUNDS, **result)
+                  prior_sha256=PRIOR, bounds_sha256=BOUNDS, contact_replay=contact, **result)
     record.update(id='codex-underfill-local', regime='gfx1201 BF16 TT; service-or-clock only; descriptive',
                   primary='none; local calibration and body-held-out stop only',
                   stop=result['stop'], cap_service=result['service'], support=result['support'],
@@ -42,6 +64,7 @@ def document(write=False):
     publish(OUT / 'constants.json', encode(report), write)
     publish(EDITS / 'codex-underfill-local.json', encode(record), write)
     print({key: value for key, value in result.items() if key not in ('rows', 'folds')})
+    print(contact)
     return report
 
 
