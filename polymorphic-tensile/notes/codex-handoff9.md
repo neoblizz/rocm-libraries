@@ -9,10 +9,10 @@ two reviews. No product ref was rewritten or moved.
 
 | Branch | Old tip | Verified tip | Build and tests | Bitwise replay |
 |---|---|---|---|---|
-| [pt/handoff-uso2-start-count](../handoff/uso2-start-count.md) | `5ecc792883c` | `5ecc792883c` | Both hosts, local client and MI300X probe built | gfx1201 pending; gfx942 running |
+| [pt/handoff-uso2-start-count](../handoff/uso2-start-count.md) | `5ecc792883c` | `5ecc792883c` | Both hosts, local client and MI300X probe built | gfx942 16/16 columns, 0/16 rows; gfx1201 pending |
 | [pt/handoff-col-band-cap](../handoff/col-band-cap.md) | `9640a3857e1` | `9640a3857e1` | Host built; 31/31 CPU | gfx1201 pending |
 | [pt/handoff-col-transpose](../handoff/col-transpose.md) | `f64e8be3839` | `f64e8be3839` | Range verified; build queued | gfx1201 pending |
-| [pt/handoff-cell38-dtv-swizzle](../handoff/feature-enable-p3-cell38-dtv-swizzle.md) | `ee0657f88a4` | `ee0657f88a4` | Scoped gfx942 built; 53/53, 5 parent failures; assembly passed | gfx942 pending |
+| [pt/handoff-cell38-dtv-swizzle](../handoff/feature-enable-p3-cell38-dtv-swizzle.md) | `ee0657f88a4` | `ee0657f88a4` | Scoped gfx942 built; 53/53, 5 parent failures; assembly passed | 16/16 strict; 32/32 relaunches bitwise, duplicate axes pending |
 
 **Verified structure.** From `polymorphic-tensile/`, `python3 -B tools/handoff_series.py
 --against 17645748406` checks all six implementation/test pairs, paths, parent
@@ -85,3 +85,34 @@ changed: A start 256 → 4,096 elements and step 512 → 8,192 bytes.
 `tools/codex_review_cell38.py:check,check_k_coverage` confirmed 255/256 →
 0/256 wrong A origins on the static split and full K coverage at all four
 depths. This is address coverage, not a numeric GPU result.
+
+## MI300X replays
+
+**E1g.** Built the pinned host and assembled probe with `tools/detaxis/{build,assemble}.sh`.
+Rechecked all 30 files in `graph/detaxis/column.json:release` by SHA-256 and
+reconstructed 48 normalized packets via `tools/detaxis/packet.py:launch`.
+Ran `frame column <launch...> -` in row order. `tools/detaxis/frame.py:decode`
+accepted every record. All 16 complete outputs (including every packet and D
+digest) matched `graph/detaxis/column-raw.json:attempts[*].stdout` byte for
+byte. The **host was rebuilt**, not assumed binary-identical to the archive.
+OFF passed rows on 16 and columns on one; USO1 passed both on 16. E1g
+passed columns on 16 and failed rows on 16.
+
+**Cell 38.** `tools/feature_enable_p3.py:cmd_ids` bound the new four-entry
+library, not the old experimental indices. Used the validation-only client
+protocol (`bench/remote/fe2_run.py:main`, stage 3): one requested index,
+`--swizzleA --verify_strict --print_kernel_info -i 1 -j 0`, 128 MiB workspace,
+no rotation. Added `--post_bench_verify_iters 2` to check two **untimed** D
+relaunches per call. All 16 HPL reference checks passed and none of the 32
+relaunches differed. See `projects/hipblaslt/clients/common/include/testing_matmul.hpp:8117–8245`
+and `clients/bench/README.md:155–163` in that component. These are **within-arm**
+checks. No claim of identical output between the incumbent and a split edit.
+No timing stage or comparison; discard the client's incidental one-iteration
+performance fields.
+
+**Windows.** GPU 7 only via `orchestration/ptpool.sh run 7`, December 17 UTC
+on the pool clock (about 52 s behind the workstation). Before the 16 E1g
+calls, two preflights stopped without launching: 20:32:44–47 (utilization)
+and 20:33:48–50 (source/binary hash list in reverse order). Verified the
+ordered build manifest before proceeding. Successful windows, SKU, clocks,
+cap and hashes: `graph/edits/codex-handoff9-refresh.json:measured_delta`.

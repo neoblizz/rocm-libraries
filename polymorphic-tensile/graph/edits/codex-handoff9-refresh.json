@@ -15,9 +15,51 @@
     "cycles_for_identical_inputs": 0,
     "column_path": "USO2 -> M-tile driver -> equal K starts across N. Mask, spacing and issue order can change the value but not that independence. Expect zero mismatching duplicate columns, not row or cross-mode equality.",
     "gfx1201": "Replay the E1g 10 inputs x3, cap's 3 eligible and 3 control cells, and the short-phase experiment's target and four controls. Check resolved index, UID, grid and both argument words. Expect the prior patched words and column answers, including 02020001 on the cap and 01200001/08010001 on the short-phase target.",
-    "gfx942": "Replay the 16 detaxis E1g cases: columns preserved, USO1 both axes. Separately cell 38: DirectToVgprA with MI16 and DepthU256 -> start 4096 elements and step 8192 bytes -> zero wrong A windows of 256, unchanged incumbent. Predict strict validation for all fixed arms at K=256/512/1024/65536. Norms alone are not bits. No forecast of equality of different floating point reduction orders."
+    "gfx942": "Replay the 16 detaxis E1g cases: columns preserved, USO1 both axes. Separately cell 38: DirectToVgprA with MI16 and DepthU256 -> start 4096 elements and step 8192 bytes -> zero wrong A windows of 256, unchanged incumbent. Predict strict validation for all fixed arms at K=256/512/1024/65536. Norms alone are not bits. No forecast of equality of different floating point reduction orders.",
+    "gfx942_duplicates": "Supplement after strict checks, before either duplicate-axis run. On those same four scoped arms x four K, StaggerU=0 removes the tile-dependent K start. No partial tiles at the three short K; at K=65536 the observed two-way split is regular, with tree reduction on the edits. Hypothesis: replicated rows and columns separately give zero bad lines per launch, including the split, if each tile reduces its two halves in the same order. Not a generalization to uneven splits or a comparison of different arms. No edit to timing inputs."
   },
-  "measured_delta": null,
+  "measured_delta": {
+    "protocol_commit": "93f7392273a",
+    "latency": null,
+    "scope": "Exposed regression checks only. Exact fork tips; D3 retains the product-only base 9adc6cf7502. No new performance measurements.",
+    "pool": {
+      "arch": "gfx942",
+      "sku": "M3000100",
+      "gpu": 7,
+      "power_cap_W_each_of_8": 750,
+      "clock_units": "MHz, SCLK/MCLK snapshots bracketing checks, not under-load averages",
+      "date_utc": "2026-12-17",
+      "e1g": {"window": ["20:34:21", "20:35:26"], "before": [131, 900], "after": [132, 900], "idle_devices_outside_lock": [8, 8]},
+      "strict": {"window": ["20:37:45", "20:38:20"], "before": [131, 900], "after": [131, 900], "idle_devices_outside_lock": [8, 8]}
+    },
+    "e1g_gfx942": {
+      "tip": "5ecc792883c",
+      "host_sha256": "4b4ae8d853409ab04ee400299d239cede3668ae41c9c98c30c1e2d5b168e5f96",
+      "frontend_sha256": "a72977e19366e4cc8a566aea5af3eaa6569802971530799f881842d773301b36",
+      "frame_sha256": "33170de73749334183cad86220669137a7e13ae927492bd191a578727220e82b",
+      "reference": "graph/detaxis/column-raw.json:attempts[*].stdout, concatenated in graph/detaxis/column.json:rows order",
+      "stdout_sha256": "2eecb35fdc812298deb842a98d03d66420e011309c312406304feaa731054c92",
+      "exact_transcript_matches": 16,
+      "columns_equal": {"off": 1, "uso1": 16, "e1": 16},
+      "rows_equal": {"off": 16, "uso1": 16, "e1": 0}
+    },
+    "swizzle_gfx942": {
+      "tip": "ee0657f88a4",
+      "code_object_sha256": "b55165b0d61a044b437b15fe03649d3c103754e5588c4fe871973881894534db",
+      "solution_table_sha256": "e3cf99a0f02b47261d884cc283c6d40d26797eb56f68ee67f331d12d8fed636b",
+      "host_sha256": "5c17549f3d06f56dff4fef22e9e62f298f0b7e6f2b49b7479641ccb5149093a4",
+      "frontend_sha256": "cebad49aa76fbb18e99a33c8c86c82cd649307fcba1b93bf453a236d1d37cf8f",
+      "client_sha256": "9d17355a4b23ef4a48c025d1822825f0ffdfcfdf41a055756f8801ba9065b1d7",
+      "targeted_tests_passed": 53,
+      "parent_failures": 5,
+      "changed_instructions_inc_static_queue_stealing": [0, 2, 2, 2],
+      "wrong_static_A_window_origins_of_256": {"before": 255, "after": 0},
+      "K": [256, 512, 1024, 65536],
+      "strict_hpl_passed": 16,
+      "norm_errors_each_arm_in_K_order": [6.20859e-7, 1.55083e-6, 8.42918e-7, 0.00019338],
+      "matching_untimed_relaunches_hpl": 32
+    }
+  },
   "evidence": [
     "graph/edits/codex-handoff-qualification.json:measured_delta",
     "graph/edits/codex-detaxis-column.json:measured_delta",
