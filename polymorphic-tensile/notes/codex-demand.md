@@ -134,3 +134,129 @@ Item B has first claim on its registered split UIDs. Item A will exclude
 them and the historical union by compiled UID and symbol, not just shape;
 no need to reserve the same panel. Exact panel, inference rules, image
 pins and four-arm freeze will follow, before validation or timing on it.
+
+## A2. MI300X registration — supersedes A1, before any probe dispatch
+
+**T0–T2 and review-6 R1–3.** Request `APPROVED probe` against this commit.
+No timeout. A1 had no acquisition. All new coefficients must come from
+this one device class and this new synthetic reader. **No transfer from
+RDNA**. The phase-four gfx942 `ext` has no camping price: use its `all`
+options including reuse, fixup and queue, with zero concentration excess
+(`tools/graph_origami/extensions.py:resolved_launch`). The alternative is
+the same model with the following opt-in term; a null leaves it off. No
+panel prices until the switch-off replay passes. No GEMM prices in this
+probe. Locations below: `T/` = `tools/demand/`, `G/` = `graph/origami/demand/`.
+
+### Test and physical reference [predictions and design]
+
+1. One binary and one **reader kernel** with a runtime burst switch.
+   `T/reader.cpp:reader,consume,window` and `G/probe-plan.json:excerpt`:
+   304 groups × 256 lanes, 128 rows per private panel, 128 B per row per
+   K step. One or four 16 B loads per lane **before the first wait**.
+   CPU disassembly: 0x2058 returns through 0x200c (`vmcnt(0)`);
+   0x2364, 236c, 2394, 239c before the branch to 0x22d8 (`vmcnt(3)`
+   followed by 2,1,0). Three 64-FMAC loops including the calibration
+   kernel, 192 static FMACs total. Same addresses and work; burst changes
+   issue pressure, consumption order and loop control. Does not measure
+   outstanding transactions. The `Trace` records `HW_REG_XCC_ID[3:0]`
+   for every group in **every measured launch**, not an assumed permutation.
+   Per-XCD demand is `count(XCD) × 256 × 16 × burst`, i.e. 152 or 608 KiB
+   at 38 groups; retain the range, not just the chip average. L2 budget
+   per XCD 4 MiB, MALL 256 MiB (`graph/origami/constants-ext.json:devices`).
+2. Cross logical pitch 4096, 8192, 16384 B with 19, 152, 1216 MiB
+   distinct reads and 0, 32, 384 extra FP32 FLOP/B at both bursts.
+   These are 4, 32 or 256 steps total. Use complete panels of up to
+   pitch/128 steps or just the active prefix. At 19 MiB, 64 KiB per
+   group must fit its actual XCD (fewer than 64 groups). At 152 MiB,
+   512 KiB per group fits the chip's last level but not all L2s. The last
+   frame exceeds 1 GiB. These are capacity proxies, not hit counts.
+   Five arms, exactly A1's S, A, PS, PA, H, with the same addresses for
+   single/quad issue. For the 4-step diagnostic spread starts mod 4,
+   elsewhere mod 32. Across 304 groups, 16 bins have 10 starts and
+   16 have 9, so spread C is `1/(31×361)` for the two non-L2 sizes
+   (`O/src/origami/gemm_extensions.cpp:phase_histogram_t`). Aligned C=1,
+   padded C=0. This row-head proxy may fail under physical address hashing.
+3. `Trace::sample` brackets work with `s_memtime` and `s_memrealtime`.
+   Use summed cycle/tick ratios × HIP wall-clock MHz, not cross-XCD
+   timestamp differences. One wave64 per SIMD on average
+   (`304×4 waves / (304×4 SIMDs)`). `O/include/origami/hardware.hpp:get_valu_cycles_per_instruction`
+   gives four issue clocks. At I FLOP/B, per wave `n = useful_bytes × I /
+   (2 × 304 × 256)` `v_fmac_f32` instructions. Physical time `4 n /
+   MHz_H` µs with the measured H clock. Independent validation: each block
+   has a mirrored calibration at 16,384 and 262,144 FMACs using the same
+   chains (`T/reader.cpp:Math::issue,calibrate`); compare 4 Δn/Δt to
+   MHz_H. Require both this ratio and `(H_I−H_0)/physical_time` within
+   25% of one. Require **both** incremental hot and physical time above
+   both zero-math readers, and incremental hot not above either loaded
+   reader, in ≥8/9 blocks for dominance. No no-load 'floor'. Report
+   ineligibility; no clipping or changing intensity.
+
+### Admission and closure [registered before timing]
+
+* `T/identify.py:observations,contrast,compare` implements A1's nine-block
+  mirror, pad-adjusted `g`, `r`, SD, 1% and mirror floors, 8/9 sign and
+  higher-demand `r4−r1` tests. Extra veto: PA−PS must not itself resolve
+  at max(SD, 1% median PS, median half-mirror range of the pad arms).
+  Demand separation requires smallest high-burst bytes ≥ twice largest
+  low-burst on any XCD within each zero-math contrast. Use separate
+  pitch gates at each size. The L2 candidate for steering is burst 4 at
+  zero FLOPs: at least two positive, no significant opposite, all padded
+  null, all below the per-XCD capacity. **No L2 price here.**
+* **Two demand slopes**, one each at 152 and 1216 MiB. `admission` requires
+  ≥2/3 positive high-burst and ≥2/3 positive paired pressure signals, no
+  resolved opposite, separation and no resolved pad at either burst for
+  any pitch. Use the median of all three median paired differences divided
+  by `1−1/(31×361)`. These are incremental high-minus-low prices, not a fit
+  to GEMM timings. Null means that switch contributes nothing. At most
+  **one exposure fraction**: for both admitted levels and *all six*
+  pitches at burst 4, require 384 dominance, resolved positive gaps at
+  both 0 and 384, and ratios `median(g384)/median(g0)` in (0,1]. Use
+  their median (`exposure`); else strict maximum. 32 FLOP/B is diagnostic.
+  No greater-than-one ratios hidden by clamping. One permits no hiding.
+* New transfer rule: `D = max(1,PGR) × L2_miss_bytes /
+  (8 × ceil(grid/resident_workers) × ceil(K/DU))` per XCD, averaged across
+  the actual model trace on a fixed GSU1 GEMM. PGR scales potentially live
+  panels; this is not a claim of synchronous issue. Multiply each admitted
+  slope by `clamp((D/KiB−152)/456,0,1)`. The two knots come from the
+  probe's 38-group mean. The exposed excess is that product × exposure.
+  Use the raw, scaled, leak and PGR composition from A1 unchanged. No
+  adjustment for a counter or panel discrepancy. No slope means ext and
+  ext+demand should tie, not a successful test of a nonzero mechanism.
+
+### Single acquisition and counter check [registered]
+
+`T/probe.py:WINDOWS,run,verified` and `T/guard.py:run,accepted`. Nine time
+windows in size-major, pitch-minor order, then nine separate profiling
+windows, on one MI300X. Each invokes `gpu-lock.sh`, the shared MI300X
+lock, SMI + KFD-idle checks and one-second gaps. UTC start/end, image,
+source, registration and plan digest per call. Only resume an unstarted
+window on a pre-run busy refusal, preserving receipts. Any launched invalid
+frame remains refused, never trim repeats. No retry for a weak result.
+Validate every lane against CPU sums before any slot in each window. Two
+warm + four event launches per slot; rotate all six burst/intensity pairs
+and the five mirrored arms within nine blocks. Profile after two warms
+per arm; never substitute its durations. Raw private traces reduce to
+losslessly compressed transcripts and counter rows with digests. Before
+scoring, publish the acquisition separately. `T/test_probe.py:Reader`
+checks frame and gate failures. Build on CPU with `python3 -B T/probe.py
+build` using the original private `inventory.txt`. Stage `INPUTS`, binary,
+plan and lock script together. `python3 -B probe.py run SHA INDEX` (0–17);
+back locally `probe.py capture SHA DIR` then `probe.py reduce SHA DATA_SHA`.
+
+**Inventory [observed before probe, no reader dispatch].** Remote
+`rocprofv3 --list-avail` under both locks, `G/counters.txt` (exact unique
+`Counter_Name` lines, eight repetitions each), `G/probe-plan.json` full
+inventory digest. 479 names, no MALL, INFINITY, LLC, HBM, UMC or L3_
+name match. `SQ_WAVES_sum` reduces `SQ_WAVES`. Expect 1216 waves per
+reader, warm hit fraction 1 at 19 MiB and H, 0 otherwise. Compare to
+`TCC_HIT_sum / (TCC_HIT_sum + TCC_MISS_sum)` within 10 pp. Read-request
+proxy `64 TCC_EA0_RDREQ_sum − 32 TCC_EA0_RDREQ_32B_sum` (inventory
+describes 32/64 B) vs 0 or the useful bytes, ±20% of useful bytes;
+does not separately account for 128 B requests or establish HBM bytes.
+All 270 cells reported, not an admission gate. Item C belongs to steering.
+
+**Panel coordination, not registration.** Reserve only bias-capable
+FP16 TN Equality/GridBased for A; yield plain families to splitx. Check
+T2's independent ledger, R3's extra historical keys, including plans,
+compiled symbols and all counter aliases. Identity (serialized mapping,
+actual packet and bitwise checks) must precede prices, never timing.

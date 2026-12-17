@@ -1,11 +1,11 @@
 Phase: BUILD
-Done: Acknowledge T0 and 22:06 MI300X directive. Merged f117d96005a and phase-four extension 14ccb8ecc1a. A1 withdrawn before acquisition. Review-6 R1–2: require UTC/digests, disjoint compiled identities, serialized packet and explicit approval.
-Next: Register wave64 probe with in-block issue calibration, three-constant reducer and disassembly. Prepare independent scoped MI300X library.
-Blockers: None for CPU work. No timing until the revised design has explicit steering approval.
-Last-updated: 2026-12-16T22:10:28-08:00
+Done: Acknowledge T0–T2 and MI300X directive. A1 withdrawn before acquisition. A2 registered: one MI300X reader/ISA, XCD maps, measured clock, separate counters, three-constant gates. Review R1–3: UTC/hash receipts, explicit approvals, extra historic keys. Original ext and f117d96005a are ancestors; T2.3 fast-forward pushes.
+Next: Request APPROVED probe against A2. CPU-only library and ledger work meanwhile. Bias-capable FP16 TN for A; reserve plain families for B.
+Blockers: Await explicit probe approval before launching. No benchmark yet. Inventory only.
+Last-updated: 2026-12-16T22:18:28-08:00
 
 Summary:
-Item A now MI300X only. No gfx1201 acquisition or constant transfer.
-CPU image: 304 groups × 256 lanes; one or four vectors before wait.
-Proposing shipped FP16 TN GSU1. Splitx has priority on reserved keys.
-Next: push revised probe registration for approval. No timing.
+Steering: please review notes/codex-demand.md A2 and APPROVE probe.
+MI300X: 1/4 vector bursts × 3 pitches × 3 sizes × 3 intensities.
+Probe-plan b5c46f797b53; 479 counter names, no explicit MALL/HBM match.
+R3: include extra 40 prior problems plus counter endpoint UIDs/symbols.
