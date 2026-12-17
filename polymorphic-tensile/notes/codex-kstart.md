@@ -546,3 +546,128 @@ on 142 is 605.66 → 604.96 versus L2 1538.17, and on 2 it is 1401.67 →
 two changes cannot move the modeled maximum. This does **not** identify
 an L2 bottleneck on hardware, or a physical cost for the seven changes in
 modeled concentration. No counter or timing input to the decomposition.
+
+## K8. Held-out acquisition [measured; raw published before score]
+
+`a9b501e6d451101c73ee16ff854cca6022d7ee68:G/measure-raw.json:attempts`,
+SHA-256 `559b388837746cf8c67941fe64f771fb615b4e9afca5a4d4e4ad77266b8867b6`.
+December 17, 2026: first workstation opening 09:24:20.727185–20.795263 UTC,
+device opening 09:23:29.228863, device start 09:23:29.294664, last
+workstation close 09:25:58.193593. Both clocks after T13. Bare MI300X,
+gfx942, 304 CU, HIP runtime and driver 70226015. Device reports 2,100,000
+kHz; idle SMI samples before/after: SCLK 132, MCLK 900 MHz. **Not**
+locked or in-kernel clocks. Baseline and candidate both `3e83152e5f5`,
+same BF16 TN GSU1 bodies, argument edits only. K5 `method`, K1 patterns,
+service and GPU locks, process and idle checks as in `T/worker.py:run,attempt`.
+
+Commands (K1 environment; acquisition complete, **do not rerun**):
+`python3 -B -m kstart.dispatch measure FREEZE run bare HOST 1` then the
+same without `1`, then `publish` in place of `run bare HOST`. Index 54
+passed integration. All 10 admitted cases complete, rc 0, no repeats or
+replacements, no timing-dependent stop. `T/score.py:observation` checks
+that each timed frame, apart from timing fields, is identical to its
+gate. All 960 slots present: 12 mirrored blocks × 8 slots × 10 cases,
+4 warm calls then 4–128 hot calls per slot (`G/panel.json:rows[].launch[9]`).
+HIP event time per call, not end-to-end latency. Enqueue duration ≥ event
+time on 4/960 slots (3 on 15 and 1 on 12). Retained.
+
+**CPU score replay**, after K7 setup:
+
+```bash
+freeze=b812956bfa6c4f1524f549c2f8323bcd8ca6ff6d
+raw=a9b501e6d451101c73ee16ff854cca6022d7ee68
+python3 -B -m kstart.score "$freeze" "$raw"
+```
+
+## K9. No identified price advantage [held out]
+
+`G/scores.json` SHA-256
+`4a593045f2bbedc193f85d546a74c565c66bcd621d19e0b9e0ab69f9918ae198`.
+Ten distinct UIDs, bodies and problems timed out of **19 planned**
+(52.63%, Wilson 95% [31.71%,72.67%]). Bare 10/10; scheduled **0/9**,
+not acquired per T11. No missing UID contributes a measurement or a
+price. **Per-problem and per-UID results are identical** by one-to-one
+design (`G/scores.json:1314,3771`; `T/statistics_panel.py:score`).
+Intervals below use K5's paired bootstrap for continuous quantities,
+Wilson for proportions. They do not account for missing-lane bias.
+
+**Against zero.** Stock, ext, ext+kstart and zero on the ten have the
+same median absolute log error **.002812 [.001279,.005268]**. All three
+gaps against zero and the incremental gap against ext are **0 [0,0]**,
+forced by K7's identical predictions. Spearman undefined (constant
+forecasts); no distinct-price cases. Sign and magnitude success rates
+are undefined (0 eligible each), not zero accuracy. No test of a nonzero
+transfer coefficient was possible (`G/scores.json:decision`, `:4091`).
+
+**Measured changes.** Natural logs, positive = slower. `u=log(A/S)`
+is actual USO1 vs incumbent OFF; `v=log(R/C)` is the matched one-start
+control on the same kernel and work; `d=u−v` is formed *within* block.
+This is not a comparison with a different population of inactive kernels.
+Table cells are median **100 × log / own floor in the same units** and
+(positive:negative blocks); not percent. `G/scores.json:5012` gives
+the full rows, unrounded blocks, SDs, floors, per-call medians and
+percent changes. K7 gives duplicate-axis counts for the same indices.
+
+| Index · UID · driver | u | v | d |
+|---|---:|---:|---:|
+| 54 0uR2vphzEL35 M | +.087/4.172 (7:5) | +.264/2.924 (6:6) | −1.297/6.367 (5:7) |
+| 39 0uR2vphz1tUT M | +.396/3.503 (7:5) | −.437/2.266 (4:8) | +.645/5.380 (9:3) |
+| 142 0uR2vphvNV1t N | +.159/1.993 (7:5) | +1.354/3.452 (7:5) | −1.829/4.684 (5:7) |
+| 109 0uR2vphxGDRd M | +.344/3.107 (7:5) | −.089/1.946 (6:6) | +1.157/4.223 (7:5) |
+| 37 0uR2vphzCAnm M | −1.434/2.170 (2:10) | +.178/2.578 (7:5) | −1.044/3.112 (3:9) |
+| 15 0uR2vpi0bEA0 M | −.658/18.704 (4:8) | −.757/18.139 (5:7) | +3.421/30.041 (6:6) |
+| 2 0uR2vphzk6gW N | +.218/1.317 (7:5) | +.124/.995 (7:5) | +.138/1.349 (7:5) |
+| 41 0uR2vphywBWz M | −.128/1.535 (4:8) | +.525/2.237 (10:2) | −.765/2.254 (3:9) |
+| 159 0uR2vphvEf0i N | −.124/70.016 (5:7) | −.211/1.473 (5:7) | +.003/70.011 (6:6) |
+| 12 0uR2vpi0g0rh M | −.437/5.444 (5:7) | +.404/3.534 (6:6) | −1.264/5.989 (4:8) |
+
+Distribution of the UID medians, **unscaled log**. All = bare here.
+`G/scores.json:results.uid.{all,bare,M,N,scheduled,distinct}` also
+reports the conditional results for each model, control and stratum.
+
+| Contrast | Complete/planned | Q25 / median / Q75 | IQR | Median absolute log [95% CI] |
+|---|---:|---:|---:|---:|
+| u all | 10/19 | −.003597 / −.000182 / +.002035 | .005631 | .002812 [.001279,.005268] |
+| v all | 10/19 | −.001805 / +.001511 / +.003691 | .005496 | .003339 [.001676,.005971] |
+| d all | 10/19 | −.012090 / −.003810 / +.005178 | .017268 | .011005 [.004514,.015465] |
+| u M | 7/14 | −.005474 / −.001279 / +.002157 | .007631 | .003957 [.001279,.006579] |
+| u N | 3/5 | +.000176 / +.001589 / +.001886 | .001710 | .001589 [.001237,.002183] |
+
+Median u 95% CI **[−.004369,+.002515]**. Paired median |u| minus
+median |v| **−.000527 [−.003665,+.002135]** (`G/scores.json:3908`). No
+resolved excess variation here. The u floor in 100 × log units ranges
+**1.317–70.016** (median **3.305**), not a common 1% sensitivity. The
+index 159 A slot at block 6, slot 4 took 361.730 μs/call and its u
+block SD is .70016 (`G/measure-raw.json:attempts[8].stdout`,
+`G/scores.json:6295`; `tools/graph_origami/fresh_probe.cpp:183` with
+`T/frame.patch:timeBlocks`). No cause inferred, no trimming or repeat.
+
+**Resolution and tails.** For each of u, v and d, both >1 and >2 floors,
+faster, slower and either direction all have the **same** zero counts:
+0/10 complete [0%,27.75%], 0/19 observed within plan [0%,16.82%]. Sham
+specificity 10/10 [72.25%,100%]. No absolute USO1 change >10% among the
+ten with ≥2 starts: same 0/10 and 0/19 intervals (`G/scores.json:4339`).
+The comparison with A's 2/89 is descriptive; no observed replication,
+but 2/89 is well inside the complete-case interval. The planned rates
+count **observed hits per registration**, not outcomes imputed to the
+nine. Up to nine actual tails among the 19 remain logically possible.
+
+**Bitwise.** K8 reproduced K7: both duplicate axes clean for USO1 and C
+on 10/10 tested (10/19 covered); OFF breaks rows on 54 and 41, columns
+on 2. `G/scores.json:2`. This does not extend beyond the tested inputs.
+
+## K10. Graph decision [interpretation]
+
+`graph/edits/codex-kstart-measured.json` SHA-256
+`1ffd5ad99d05756f170f51f33105e1c45ab61b009480dea3ffd4491fde153ad6`
+joins the K7 path and per-case predictions to observed changes, floors,
+missing identities and the bitwise result. USO1 removes the finite-driver
+start spread. For this scoped gfx942 BF16 TN static GSU1 release **leave
+`perf:K_START_SPREAD->TIME` disabled and unpriced**: physical sign and
+magnitude unknown, incremental model change exactly zero. K4 identified
+neither signed rate; K7a explains why native memory service did not move
+on these ten, not on every kernel in the regime. K9 cannot establish
+parity, a recovery, or an explanation of A's FP16 tails. No fitted price,
+selector, substitution, promotion or product handoff. The opt-in native
+wrapper remains a research hook only. No transfer to other builds, GSU,
+types or architectures, including gfx1260.
