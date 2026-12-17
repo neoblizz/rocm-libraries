@@ -215,6 +215,8 @@
       "median_floor_pp": 1.6777853364873039,
       "resolved_problems": {"sign": 20, "magnitude": 20, "sign_hits": 18, "magnitude_hits": 0, "resolved_faster": 0},
       "predicted_faster_indices_both_resolved_slower": [95, 97],
+      "magnitude_hit_rule": "abs(predicted - observed) <= floor when abs(observed) > 2 * floor; use signed changes",
+      "underpredicted_signed_change_beyond_floor": 20,
       "all_minus_zero_median_absolute_log_error": {
         "uid": {"all": 0.2320109143498703, "zero": 0.3837575483210971, "gap": -0.15174663397122679, "ci95": [-0.40385154406323476, -0.07680809570599084], "rank_all": 0.932330827067669, "rank_zero": null},
         "problem": {"gap": -0.15174663397122679, "ci95": [-0.4072900167583493, -0.07680809570599084]},

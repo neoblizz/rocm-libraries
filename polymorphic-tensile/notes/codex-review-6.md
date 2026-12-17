@@ -1519,3 +1519,24 @@ a physical cause. B30's limited verdict agrees; no product fix identified.
 clock limitation. Workstation openings, not a common UTC correction,
 support the authorization checks for bracketed P pairs. A2d still has
 R14's limitation. **40 closed.**
+
+## R52. Final steering table: signed changes and scope
+
+**V/D. 41.** `bbb809308f0:notes/claude-steer-5.md:T46–47` agrees with
+R50–51 on the registered result. At lines 1648 and 1676, replace “every
+magnitude understated” with **every signed latency change underpredicted
+by more than its floor**. `83247f9094f:tools/splitx/score.py:score` tests
+`abs(predicted − observed) <= floor` on magnitude-resolved cases, **not**
+`abs(abs(predicted) − abs(observed)) <= floor`. The latter distinction
+matters on the two sign misses in `ce9c0a57054:graph/splitx/primary/scores.json:rows`:
+index 97 **overstates** absolute size by 17.362 pp (−23.503 vs +6.141);
+index 95 differs in absolute size by .041 pp, within 1.698 pp, but misses
+the signed change by 12.681 pp. The registered hit count remains **0/20**.
+No new test or reclassification.
+
+**D. 42.** T47:1750, qualify the proposed underfill panel as a test of
+the missed g4 speedup forecasts, not the only possible test of a split
+win. R51's g4/fill coupling, the five full cases all at T=S and five
+missing outcomes limit what P can rule out. A resolved speedup in *any*
+valid stratum would be evidence in that stratum. The observed support has
+none. No measurement request or change to B30.
