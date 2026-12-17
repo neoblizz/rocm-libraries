@@ -1476,3 +1476,46 @@ perfect rank on those three does not imply correct direction or size.
 Index 42 has no outcome. No new price, calibration, kernel selection or
 deployment rule follows. Reconcile the published score and graph before
 closing 26.
+
+## R51. Official P tables, support and graph reconciled
+
+**V/D.** `tools/codex_review_split_tables6.py P ce9c0a57054` reproduces
+R50 and verifies `graph/splitx/primary/scores.json` (`e3fe988afcdb…`)
+and `graph/edits/codex-splitx-measured.json` (`c2ff3a8f80b3…`). Each of
+25 score rows and graph projections matches the plan and receipts. Index
+42 retains all B11 prices (`all` +9.048477%), null outcome and floor;
+indices 3, 35, 83 and 119 retain no price or outcome. No fallback,
+replacement or imputation. **26 closed.** On an isolated CPU archive,
+`python3 -B -m splitx.check --track P --at <full B30 SHA>` agrees on
+252 method/unit/reference comparisons. All 128 tests passed (same suites
+as R20). `reconcile` rejected 18/18 in-memory changes to the scored or
+projected rows: refusal stage, lost price or invented outcome, swapped
+identity/price/receipt, shortened ratios or fabricated floor.
+
+**D.** As in R43, checked full intervals, counts and ranks on each
+nonempty population (7 × 3 units × 6 methods = 126 summaries, not 126
+independent tests). The ≤5 pp filter keeps all 20. Below, *descriptive*
+UID `all` minus zero log-loss gaps and paired 95% intervals. Lanes and
+strata are two views of the same support, not replications.
+
+| group | complete/planned | observed median % | predicted median % | gap [interval] |
+|---|---:|---:|---:|---:|
+| bare | 11/13 | +49.83 | +20.95 | −.15990 [−.42134,−.03567] |
+| scheduled | 9/12 | +42.96 | +20.85 | −.17376 [−.45739,−.05538] |
+| under | 3/4 | +6.36 | −6.32 | +.26585 [−.49199,+.26792] |
+| near | 12/12 | +99.09 | +31.20 | −.38703 [−.43020,−.17102] |
+| full | 5/9 | +38.50 | +19.58 | −.15046 [−.20155,−.07943] |
+
+**Scope.** From B30 `scores.json:rows` (`parts,tiles,slots,prices`), all
+three observed underfilled cases use g4; all 17 others use g2. On the
+five observed full cases T=S exactly. Do not attribute the contrast to
+fill independently of split factor or extend it to strongly oversubscribed
+grids. `rounds` predicts −50% under and zero elsewhere. `fixup` alone
+has pooled UID loss .24534 and rank .937 vs .23201 and .932 for `all`:
+14 exact price ties and all signs identical. Neither comparison isolates
+a physical cause. B30's limited verdict agrees; no product fix identified.
+
+**V.** `b3581ba6eb1:notes/claude-steer-5.md:T45` and B29 carry R49's
+clock limitation. Workstation openings, not a common UTC correction,
+support the authorization checks for bracketed P pairs. A2d still has
+R14's limitation. **40 closed.**
