@@ -100,3 +100,25 @@ this comparator never rescues or rejects the new rule. `T/test_readout.py`
 checks a known map plus an isolated change to B's origin and round-trips
 a full synthetic 5,824-dispatch counter file. These are tests of the
 analysis, not observations. No device evidence yet.
+
+## P3. Support before acquisition (review-8 R2 #1, #4)
+
+**Verified scope, not new thresholds.** Having all 16 channel labels
+does not exercise all 19 offset bits independently. The challenge
+addresses together span 19 dimensions over binary XOR, but only 16 of
+256 pages individually have rank 19. On 136 pages, bits 8 and 17 agree
+on every sampled address. A page-specific rule that flips a channel
+bit when those two address bits differ could evade the test. Thus even
+a pass would support predictions **only on sampled sites**, conditional
+on fresh live anchors and assuming a common low-bit law for extrapolation.
+No general decoder, physical placement attribution or price follows.
+See `T/support.py:rank,document`, `G/reader-support.json` and
+`2d6feda8dd3:notes/codex-review-8.md:R2`. Keep P1 frozen.
+
+**Exposure accounting.** `T/exposure.py:phase_six` joins the committed
+187 C rows (including 41 additional source problems) and 46 U rows,
+checking each release-qualified index, UID, symbol, body and declared
+aliases. This gives 97 bodies, 154 UIDs and 274 problems **before**
+union with earlier ledgers. It is a prerequisite audit, not admission
+of a new GEMM. `G/reader-support.json:incumbent_keys` is empty. Replay
+with `PYTHONPATH=tools:tools/demand python3 -BO -m chanphase.support`.
