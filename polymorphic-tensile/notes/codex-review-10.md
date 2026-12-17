@@ -617,3 +617,25 @@ Initial pass: zero flags for seven session branches and eight product series
 (phase base `17645748406`, product base `9adc6cf7502`). A pattern scan is not
 a proof of absence. Remaining S5 checks: E is a CPU-only holdout for phase 10;
 GA3 probes are calibration only, never prices on E. No reviewer GPU work.
+
+## R22 — phase-10 E registration only; no price or measurement
+
+S5.1: merged `c9f2eda0f4e` via `940c5c6b5be`, ledger union 59 + 99 →
+120 distinct entries. `orchestration/bin/ptgate smoke`: 667 passed, 28 suites,
+104 s. A pull attempted to replay the already-merged history; aborted that
+rebase, verified the tested merge ancestor and pushed fast-forward only.
+
+`2301a8476b9:graph/perfwave9/e-plan.json` SHA-256
+`c70dd922bd589a06d4fa94303a17cffb2283715837ce602fe11ebce1cbe15cdc`.
+Used R1's procedure with `e-plan.json`, now including all A/B, C, D and
+queue aliases. Reverified D as a control. E: all 78 image hashes, 506
+incumbents in 19 bands, 160 multi-start, 63 rows on novel typed macros.
+No UID, symbol, main-body or problem overlap. Exact GA3 cells 1→2, 2→1,
+4→1, 8→1: 128, 128, 128, 122. The short cell is not padded. Seed 9420917.
+`2301a8476b9:tools/perfwave9/panel_e.py:draw` is registration only.
+
+`python3 -B tools/review9_embargo.py b509b91d684 1492b988ab9 30524bc7158 3b0b6a07f38 0ba8cdd0e0a`
+searches tracked project snapshots for 2,024 UID, symbol, body and case
+tokens. Positive control: only E's own registration at `2301a8476b9` and
+its merge; zero files at the other snapshots. No timing or pricing evidence
+for E. The search supplements, not replaces, the resolved alias check.
