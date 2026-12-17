@@ -1,0 +1,71 @@
+--- a/pack.cpp
++++ b/pack.cpp
+@@ -1 +1 @@
+-// Usage: HIP_VISIBLE_DEVICES=-1 ./pack DEVICE_ROOT axis|column < cohort.in
++// Usage: ptpool.sh nogpu ./pack inputs < panel.in
+@@ -17 +17 @@
+-    if(argc != 3)
++    if(argc != 2)
+@@ -24 +24 @@
+-    unsigned rows, cols, depth, grid, threads, calls, bias;
++    unsigned rows, cols, depth, grid, threads, parts, bias;
+@@ -28 +28 @@
+-                   >> uid >> symbol >> grid >> threads >> calls >> bias)
++                   >> uid >> symbol >> grid >> threads >> parts >> bias)
+@@ -30 +30 @@
+-        auto path = std::string(argv[1]) + '/' + release + "/Tensile/library/gfx942/" + table + ".dat.zlib";
++        auto path = std::string(argv[1]) + '/' + release + '/' + table + ".dat.zlib";
+@@ -61 +61 @@
+-        problem.setWorkspaceSize(128ULL << 20);
++        problem.setWorkspaceSize(256ULL << 20);
+@@ -68 +68,6 @@
+-        inputs.alpha = 0x1p-10f;
++        inputs.alpha = 1.0f;
++        inputs.a = reinterpret_cast<void*>(1);
++        inputs.b = reinterpret_cast<void*>(2);
++        inputs.c = inputs.d = reinterpret_cast<void*>(3);
++        inputs.ws = reinterpret_cast<void*>(4);
++        inputs.bias = bias ? reinterpret_cast<void*>(5) : nullptr;
+@@ -71,2 +76,3 @@
+-        int modes = std::string(argv[2]) == "column" ? 3 : 2;
+-        for(int mode = 0; mode < modes; ++mode)
++        problem.setParams().setUniformSummationOrder(1);
++        const auto natural = solution->calculateAutoGSU(problem, &device);
++        for(unsigned gsu : {1U, parts})
+@@ -74 +80 @@
+-            problem.setParams().setUniformSummationOrder(mode);
++            problem.setParams().setGSU(gsu);
+@@ -76,3 +81,0 @@
+-            const auto gsu = solution->calculateAutoGSU(problem, &device);
+-            if(gsu > 1)
+-                throw std::runtime_error("not a single partition");
+@@ -80,10 +83,19 @@
+-            auto invocation = solution->generateSingleCall<false>(problem, inputs, device, launch, settings);
+-            if(invocation.kernelName != name || invocation.numWorkItems.x != grid * threads
+-               || invocation.numWorkItems.y != 1 || invocation.numWorkItems.z != 1)
+-                throw std::runtime_error("wrong packed geometry");
+-            std::printf("PACK %s %d %d %llu %s %u %u ", id.c_str(), mode, index,
+-                        static_cast<unsigned long long>(uid), fingerprint.c_str(), grid, threads);
+-            auto bytes = static_cast<const unsigned char*>(invocation.args.data());
+-            for(size_t offset = 0; offset < invocation.args.size(); ++offset)
+-                std::printf("%02x", unsigned(bytes[offset]));
+-            std::puts("");
++            auto emit = [&](const KernelInvocation& invocation, bool post) {
++                auto width = post ? 256U : threads;
++                auto groups = post ? (rows * cols + 1023) / 1024 : grid * gsu;
++                if((!post && invocation.kernelName != name) || invocation.numWorkItems.x != groups * width
++                   || invocation.workGroupSize.x != width || invocation.numWorkItems.y != 1
++                   || invocation.numWorkItems.z != 1)
++                    throw std::runtime_error("wrong packed geometry");
++                std::printf("%s %u %u %u %zu %s ", id.c_str(), natural, gsu, unsigned(post),
++                            solution->requiredWorkspaceSize(problem, device),
++                            post ? invocation.kernelName.c_str() : fingerprint.c_str());
++                auto bytes = static_cast<const unsigned char*>(invocation.args.data());
++                for(size_t offset = 0; offset < invocation.args.size(); ++offset)
++                    std::printf("%02x", unsigned(bytes[offset]));
++                std::puts("");
++            };
++            emit(solution->generateSingleCall<false>(problem, inputs, device, launch, settings), false);
++            if(gsu > 1)
++                emit(solution->generateOutputConversionCall<false>(problem, inputs, launch, natural,
++                                                                   settings.globalAccumulation), true);

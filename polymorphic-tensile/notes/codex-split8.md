@@ -121,3 +121,54 @@ the latter use the same zero bias in both arms, not a new epilogue choice.
 The graph prices a warm fixed launch, not bias or host overhead separately.
 Same per-case USO1, FP32 compute, alpha 1, beta 0. No assembly edit or
 pattern database; add an existing helper and repack the same main text.
+
+## S2. CPU dispatch proof (not a GPU result)
+
+**Verified.** `graph/split8/cpu.json` (b3da4861) binds 38 release files,
+the HIP runtime, the packer, the splitx probe and their sources. Both
+executables reproduced byte for byte in a second build on the primary
+machine (ROCm 7.2.0). `tools/split8/pack.patch` adapts `tools/detaxis/pack.cpp`
+to force each value on the same solution, without executing it. The
+runtime library is D3 `5ecc792883c`, both arms. All **531/531** packet
+images matched the independent `tools/split8/protocol.py:packet,table`,
+including the automatic GSU before intervention and padded workspace
+(`4 × tiles × MT0 × MT1 × g` bytes, not just `4 × M × N × g`). Table
+SHA-256 42a10db6. Verified five distinct PostGSU symbol/release pairs
+in the device ELF notes (`tools/split8/cpu.py:receipt`). This is not
+evidence of which index the live heuristic will pick.
+
+Addresses are tags A=1, B=2, D=C=3, workspace=4, bias=5. GSU word
+`0xc000 | g` retains both layout bits and zeroes stagger; grid changes
+from `tiles` to `tiles × g`; D and C move to workspace for the split
+main only. The g-way helper reads partials and writes real D, four
+elements per thread (`projects/hipblaslt/tensilelite/src/ContractionSolution.cpp`
+`kernelArgs`, `outputConversionCallArgs`, `generateOutputConversionCall`,
+`outputConversionKernelName`; `tools/detaxis/packet.py:controls`).
+`tools/split8/probe.patch` adapts `tools/splitx/probe.cpp:Arm,Problem,Packet`
+for the two layouts, both dtypes and optional bias. It requires both
+OFF and USO1 top-1 identity in each arm, checks every normalized byte
+against CPU **before** forwarding each first launch and every raw byte
+on reuse, and runs the bitwise gate in the same process before timing.
+Exact pattern: the dot of row i and column j must be
+`(1+i%7)(1+j%5) × 2^floor(log2 K) / 512` in either dtype. An integral
+number of sign flips reduces K to that power of two. No assertion that
+arbitrary split and unsplit products agree bitwise with each other.
+
+Reproduce (same environment as S1; scratch on primary, `inputs/` has
+one subdirectory per release; `D3_HOST` is the D3 host build root):
+
+```sh
+tools/split8/build.sh prepare STAGE
+python3 -B -m split8.protocol > STAGE/panel.in
+# In the staged directory on the pool (no device visible):
+ptpool.sh nogpu ./build.sh build "$D3_HOST" > manifest
+sha256sum packed.tsv >> manifest
+(cd inputs && sha256sum */*) >> manifest
+# Back on the workstation, using the copied transcript and manifest:
+python3 -B -m split8.cpu PACKED_TSV MANIFEST
+```
+
+Review-9 S0, steer-8 S1 acknowledged. The existing `ptq` here writes
+absolute freeze keys. Use review-9's relative-path guard at `84a484854ac`
+(`orchestration/bin/ptq:prediction,locked`, `orchestration/ptpool.sh:run`)
+in a private staging area. No shared pool files or peer branch edits.
