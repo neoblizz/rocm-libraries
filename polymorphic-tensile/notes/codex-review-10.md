@@ -734,3 +734,19 @@ At eight, F0 overstates median cost on both, even reversing the sign of
 the second median. The large synthetic F−W does not justify simply adding
 that cost to F0. Sent to both teams and steering. This is evidence from
 already exposed A/B/C only; no E estimate and no enablement decision.
+
+## R27 — published split-count results and chronology caveat
+
+Reran R26 after `d1497e1ee7d:graph/perfwave9/inline-I-pairs.jsonl` arrived.
+All 3,411 physical pairs match on device, identity, prices, observations,
+floors and sample SD. All reverse S1 observations and SDs match. The
+published `inline-I.json` receipt agrees on start, end and batch hashes.
+The run-specific +53.315 s clock offset (`notes/codex-perfwave9.md:P20`)
+places the first batch at 14:23:57.983, still after the 14:23:39 freeze.
+
+**Not blind.** The R30b diagnostic mapping at `0817fd8a25b:notes/codex-busyrate9.md`
+(14:27:13) predates the 14:27:44 paired result commit, not the raw timing
+or availability of my common-support summaries, sent at 14:26:58. I cannot
+attest when the recipient read them. Flagged to both steering and busyrate9:
+keep R30b post hoc. This affects neither the original prospective split
+prices nor any C/D endpoint. `ptgate smoke` again passed all 667 in 101 s.

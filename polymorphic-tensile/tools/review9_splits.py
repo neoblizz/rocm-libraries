@@ -6,7 +6,7 @@ from datetime import datetime, timedelta
 import json
 from math import ceil, isclose
 from pathlib import Path
-from statistics import median
+from statistics import median, stdev
 from struct import unpack_from
 import sys
 
@@ -138,11 +138,15 @@ def replay(folder, frames, design, evidence, run):
     remaining, counts = set(frames), Counter()
     starts, changes, common = [], defaultdict(list), defaultdict(list)
     prices = json.loads(blob(PRICES, 'graph/perfwave9/inline-prices.json'))['rows']
+    published = {(row['case'], row['pair']): row for row in map(json.loads,
+                 blob('d1497e1ee7d', 'graph/perfwave9/inline-I-pairs.jsonl').splitlines())}
+    report = json.loads(blob('d1497e1ee7d', 'graph/perfwave9/inline-I.json'))
+    require(start == report['start'] and end == report['end'] and len(published) == 3411, 'published sample')
     for path in sorted(folder.glob('gpu*.json')):
         batch = json.loads(path.read_bytes())
         starts.append(datetime.fromisoformat(batch['started']))
         raw = path.with_suffix('.out').read_bytes()
-        require(batch['returncode'] == 0 and sha(raw) == batch['stdout_sha256'] and
+        require(batch['returncode'] == 0 and sha(raw) == batch['stdout_sha256'] == report['batches'][path.stem]['stdout'] and
                 not path.with_suffix('.err').read_bytes(), path.name)
         lines = iter(raw.decode().splitlines())
         require(next(lines).startswith('DEVICE gfx942 304 '), path.name)
@@ -152,6 +156,13 @@ def replay(folder, frames, design, evidence, run):
             segment = list(iter(lambda: next(lines), 'END ' + key))
             values = blocks_from(segment)
             require(list(values) == run['jobs'][key]['command'].split()[-len(values):], key)
+            for pair, observed in values.items():
+                item = published.pop((key, pair))
+                require(item['uid'] == frames[key][0]['uid'] and item['gpu'] == batch['gpu']
+                        and item['prices'] == prices[key]['delta_pct'][pair] and all(isclose(number, item[field],
+                        abs_tol=1e-10) for number, field in zip(observed, ('observed', 'floor', 'sd_pp'), strict=True)), key)
+                if pair == 'S1':
+                    reverse = item['reverse']
             counts.update(check_case(frames[key][0], segment, evidence[key], values))
             counts.update(pairs=len(values))
             timing = [line.split() for line in segment if line.startswith('SLOT ')]
@@ -171,6 +182,8 @@ def replay(folder, frames, design, evidence, run):
                             left, right = (sum(float(slot[7]) for slot in group if slot[3] == side) for side in '01')
                             ratios.append(left/right)
                         change = 100 * (median(ratios) - 1)
+                        require(isclose(change, reverse['observed'], abs_tol=1e-10) and
+                                isclose(100 * stdev(ratios), reverse['sd_pp'], abs_tol=1e-10), key)
                     changes[view, case['natural'] > 1, int(part)].append(change)
                     if view == 'from_one' and shared and part in ('2', '4', '8'):
                         start_arm, end_arm = '1' if case['natural'] > 1 else 'S', part
@@ -178,7 +191,7 @@ def replay(folder, frames, design, evidence, run):
                         prediction = 100 * (cycles[end_arm][2] / cycles[start_arm][2] - 1)
                         common[case['natural'] > 1, int(part)].append((change, prediction))
     first = min(starts) + timedelta(seconds=51.5)
-    require(not remaining and counts['pairs'] == 3411 and not counts['unprotected_mismatches'] and
+    require(not remaining and not published and counts['pairs'] == 3411 and not counts['unprotected_mismatches'] and
             first > datetime.fromisoformat('2026-12-17T14:23:39-08:00'), 'coverage or order')
     print('corrected first', first, counts)
     for view in ('from_natural', 'from_one'):

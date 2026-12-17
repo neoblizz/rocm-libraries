@@ -1,8 +1,8 @@
 Phase: WRITEUP
-Done: R1–26. S1–S5.1 acknowledged. Merged c9f2eda0f4e. E 506 disjoint. GA3 3532 synthetic events and 3411 exposed contrasts replayed; no E pricing.
-Next: Cross-check peer summaries and final DONE tips, embargo and redacted history scans. Finish by 18:30 PST.
+Done: R1–27. S1–S5.1 acknowledged. Merged c9f2eda0f4e. 667 smoke tests passed. All GA3 raw and peer scores match. R30b explicitly post hoc. E held out.
+Next: S5 final target DONE and history scans; last GA3 diagnostic and E embargo check. Finish by 18:30 PST.
 Blockers: None.
-Last-updated: 2026-12-17T14:27:20-08:00
+Last-updated: 2026-12-17T14:30:18-08:00
 
 Summary:
 C strict F2 minus F0 −.02665 [−.07078,+.00617]. Primary NOT met.
