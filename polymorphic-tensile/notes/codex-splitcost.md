@@ -732,3 +732,34 @@ module name `test_protocol` with splitx. Prefixed that and two other
 nonunique test basenames with `splitcost` (no test removals). From
 `polymorphic-tensile/`, `PYTHONPATH=tools python3 -B -m pytest -q
 tools/splitcost tools/splitx` now passes 155/155 with default imports.
+
+## C16. Held-out receipt archive [before scoring]
+
+**Measured.** `graph/splitcost/test-raw.json` SHA-256
+`10a662215f2044d9091816aca154173d1cc18e445552a9615e2e8c6081fcb0e9`;
+`test.json:passed,refused` via `tools/splitcost/audit.py:audit,replay`.
+143 attempts, one local preflight busy (no launch, later admitted),
+**142 launches** in the sense of timed case processes, 141 valid
+observations. The local 4134 near2 case (`gfx1201-e94cc3af9ceef4f5`)
+failed postflight for interference of unknown class. Keep as a refusal,
+never score its output and do not repeat it. No other timing attrition.
+64 local passes with the C5 warning; all 77 bare cases passed. Both
+arms matched the C13 gates including device, runtime, packets, source
+and index. Eight complete alternating mirrored blocks per scored case.
+No trimming. No time for any pre-freeze refusal. No further GPU work.
+
+2026-12-17 UTC outer brackets (separate clocks, never rebase a grant
+on device time; `test-raw.json:*.end.clock_brackets`):
+
+| Lane | First workstation start | Last workstation end | First / last device sample |
+|---|---|---|---|
+| local | 12:47:04.890351 | 12:53:50.740667 | same |
+| bare | 12:47:06.162372 | 12:53:26.825321 | 12:46:14.436156 / 12:52:34.793584 |
+
+Both start after the 12:46:57 permit push acknowledgment. Bare preflight
+samples all read SCLK 132 MHz, MCLK 900 MHz; idle readings, **not**
+in-kernel clocks. Reference clocks are C7's. Replay before scoring:
+
+```sh
+PYTHONPATH=tools python3 -B -m splitcost.audit test 8134bd85bca2a63136179d46ccb8aa09be794ede --at <C16>
+```

@@ -1,11 +1,11 @@
-Phase: BENCH
-Done: T8 permits verified by R11; R12 independently checked scoring fixtures. Both lanes underway. Final local timing interference: 4134 near2, class unknown. 155 CPU tests pass.
-Next: Complete unseen rows only, archive then score, request raw replay and publish verdict.
-Blockers: No blocker. No retry of 4134 or any other dispatched row.
-Last-updated: 2026-12-17T04:52:35-08:00
+Phase: WRITEUP
+Done: T8/R12: all held-out receipts, 77/77 bare and 64/65 local valid, raw published before score. No retry. 4134 near2 interfered. No further launches.
+Next: Score from this archive only. Request review-7 and steering replay, report H1/H2 and individual strata, then history check.
+Blockers: Verdict awaits score and independent replay.
+Last-updated: 2026-12-17T04:54:46-08:00
 
 Summary:
-T8/R11–12 acknowledged. 142 prices; 9 prior refusals.
-Both lanes running. Local 4134 near2 refused for post-dispatch interference, not repeated.
-No panel scoring before full archive; no new constants or control choices.
-Await independent headline verification after archive and score publication.
+C16 raw available: test-raw SHA256 10a662215f20. 141/142 prices measured cleanly.
+MI300X: 75 transfer on 25 UIDs, 2 exact. Local: 57 transfer, 7 exact.
+One prelaunch busy. Interference at local 4134 near2 final. All 9 prior refusals preserved.
+T8/R12: please replay independently. C13 estimator locked. No scores yet.
