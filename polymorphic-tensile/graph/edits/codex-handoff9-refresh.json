@@ -1,0 +1,276 @@
+{
+  "id": "codex-handoff9-refresh",
+  "schema": "codex-handoff/qualification/1",
+  "edit_ops": [
+    "Remove the N-tile dependency for column-only USO; rewire to M and bound the stagger by the rounded shipped start count on eligible singles (E1g). Restore the problem mode and key when the preference is removed.",
+    "Alternative to E1g: replace the full M-driven mask by a two-start band on three qualified launches.",
+    "On E1g's eight-M-tile exception, replace WGM=8 and shift=2 by WGM=1 and shift=1 together (experiment only).",
+    "When Stream-K removes GSU, restore the classic swizzled operand's MI-row multiplier on both the K step and the partial start."
+  ],
+  "nodes": ["USO", "StaggerUMapping", "StaggerU", "strideShift", "WorkGroupMapping", "StreamK", "GlobalSplitU", "DirectToVgprA", "MatrixInstM", "DirectToVgprB", "MatrixInstN"],
+  "edges": ["clamp:USO2->StaggerUMapping", "der:strideShift->SU_eff", "der:StaggerUMapping->K_START_SPREAD", "clamp:StreamK->GlobalSplitU"],
+  "regime": "Repeat known correctness checks only, never held-out observations. Baseline per arm is the corresponding earlier product patch, NOT OFF, the other patch or a different kernel. No change to selection, structural edges or timing weights.",
+  "predicted_delta": {
+    "path": "Identical product edits and serialized launches imply identical analytical inputs: Origami(after refresh) - Origami(before refresh) = 0 cycles where defined. No claim about actual latency, incorrect launches or parity vs OFF. Only correctness will be checked.",
+    "cycles_for_identical_inputs": 0,
+    "column_path": "USO2 -> M-tile driver -> equal K starts across N. Mask, spacing and issue order can change the value but not that independence. Expect zero mismatching duplicate columns, not row or cross-mode equality.",
+    "gfx1201": "Replay the E1g 10 inputs x3, cap's 3 eligible and 3 control cells, and the short-phase experiment's target and four controls. Check resolved index, UID, grid and both argument words. Expect the prior patched words and column answers, including 02020001 on the cap and 01200001/08010001 on the short-phase target.",
+    "gfx942": "Replay the 16 detaxis E1g cases: columns preserved, USO1 both axes. Separately cell 38: DirectToVgprA with MI16 and DepthU256 -> start 4096 elements and step 8192 bytes -> zero wrong A windows of 256, unchanged incumbent. Predict strict validation for all fixed arms at K=256/512/1024/65536. Norms alone are not bits. No forecast of equality of different floating point reduction orders.",
+    "gfx942_duplicates": "Supplement after strict checks, before either duplicate-axis run. On those same four scoped arms x four K, StaggerU=0 removes the tile-dependent K start. No partial tiles at the three short K; at K=65536 the observed two-way split is regular, with tree reduction on the edits. Hypothesis: replicated rows and columns separately give zero bad lines per launch, including the split, if each tile reduces its two halves in the same order. Not a generalization to uneven splits or a comparison of different arms. No edit to timing inputs.",
+    "gfx942_grouped": "Supplement before retrying the two gfx1201 skips on the E1g gfx942 host. Resolved USO -> grouped cache key -> rebuild shared launch word (strict wins; no single-member cap). For 2->1, 0->2, 1->2 and 1->0 via descriptor and handle on the same algorithm, expect post-change D equal to fresh D at the second mode on 8/8 transitions, with both axes for mode 1 and columns for mode 2. No assertion that first and second differ, or about unequal member modes. The separate mixed custom fixture is an OFF-only unit check, not a USO promise. No change to timing inputs.",
+    "gfx942_grouped_repair": "Test-only graph repair after the failed 0a30c99b4ba check. Remove the invalid fresh reference -> add its own grouped size-hint initialization. The grouped heuristic on the reference sets the hints and clears its cache; discard its returned algorithm. Keep the original result.algo on all three launches. No new query on the descriptor under test. Expect 24 successful packets rather than 16 and 8/8 post-change outputs matching valid fresh launches under the second mode. The original 16 packets had no stagger bits; expect zero discriminating transitions if unchanged. No device change or production latency delta: identical Origami inputs. Test-only cost: one extra grouped query per transition."
+  },
+  "measured_delta": {
+    "protocol_commit": "93f7392273a",
+    "latency": null,
+    "scope": "Exposed regression checks only. Exact fork tips; D3 retains the product-only base 9adc6cf7502. No new performance measurements.",
+    "pool": {
+      "arch": "gfx942",
+      "sku": "M3000100",
+      "gpu": 7,
+      "power_cap_W_each_of_8": 750,
+      "clock_units": "MHz, SCLK/MCLK snapshots bracketing checks, not under-load averages",
+      "date_utc": "2026-12-17",
+      "e1g": {"window": ["20:34:21", "20:35:26"], "before": [131, 900], "after": [132, 900], "idle_devices_outside_lock": [8, 8]},
+      "strict": {"window": ["20:37:45", "20:38:20"], "before": [131, 900], "after": [131, 900], "idle_devices_outside_lock": [8, 8]},
+      "row": {"window": ["20:40:24", "20:40:57"], "before": [131, 900], "after": [132, 900], "idle_devices_outside_lock": [8, 8]},
+      "column": {"window": ["20:41:01", "20:41:32"], "before": [131, 900], "after": [131, 900], "idle_devices_outside_lock": [8, 8]},
+      "grouped_before": {"window": ["20:58:54", "20:59:04"], "before": [131, 900], "after": [134, 900], "idle_devices_outside_lock": [0, 8]},
+      "grouped_parent_fix": {"window": ["21:14:14", "21:14:31"], "before": [131, 900], "after": [136, 900], "idle_devices_outside_lock": [8, 8]},
+      "e1g_r9_preflight": {"window": ["21:18:49", "21:18:51"], "before": [131, 900], "status": "Missing frame lock marker, rejected before HIP. No launches."},
+      "e1g_r9": {"window": ["21:20:20", "21:21:24"], "before": [131, 900], "after": [136, 900], "idle_devices_outside_lock": [8, 8]},
+      "grouped_r9": {"window": ["21:28:16", "21:28:41"], "before": [131, 900], "after": [135, 900], "idle_devices_outside_lock": [0, 7]}
+    },
+    "r9": {
+      "common_test_fix": "61f681ea6d0",
+      "scope": "All old-to-new diffs identical to grouped_gfx942.reference_repair.diff_tree_sha256. Both grouped tests passed on each tip; no GPU discrimination. Separate releases, no additional price observations.",
+      "local": {
+        "successful_short_windows": 15,
+        "start": "2026-12-17T13:29:56-08:00",
+        "end": "2026-12-17T13:31:36-08:00",
+        "max_wrapper_seconds": 21,
+        "checks": "Each retains the two original gfx1201 skips, 12/12 single reset and 2/2 precedence. Cap and transpose 31/31 coverage; parent 30/31. No counter or latency collection."
+      },
+      "series": {
+        "uso2-start-count": {
+          "old_tip": "5ecc792883c",
+          "branch": "pt/handoff-uso2-start-count-r9",
+          "tip": "156bbf1b7e8813a03c41499b9bbc8d117d44e72b",
+          "grouped_gfx942": {
+            "client_sha256": "750404d2aac2450aa6c4f56d823e407915fd560095511dd1f49f8307e0010252",
+            "frontend_sha256": "8dc5c0558e17f68b0f63a4ec8efc87ba3c96027cc4a73aa400de4af9040f9236",
+            "host_sha256": "bafc10c0be56a6623e85bded19b7db9520b5c62dde02592cf65ca4b069d485dc",
+            "stdout_sha256": "e497c0c7f873baddf61aec912996c07d4e86beafa626bedbaa9bab7b427fcfc2",
+            "successful_grouped_packets": 24,
+            "valid_fresh_comparisons": 8,
+            "discriminating_transitions": 0
+          },
+          "local_gfx1201": {
+            "client_sha256": "83778b53c65e57d284d339f3ce182bfc46ee84d7b87dd40c9b573eb909460037",
+            "store_sha256": "0f4732117d89c12e4a24ff5c4dffded8d7b12c10f506fd0795122586ec159d51",
+            "frontend_sha256": "7afb7e7aac0aac843e00632d119203500c8c575f4212dc77b0e9b3c73542463c",
+            "host_sha256": "a618fdfca87847265bcfadc3e34d1649123f9de9ef56cd4aa345b0ac281c0bc8",
+            "focused_passed": 25,
+            "skipped": 2,
+            "store_passed": 43
+          },
+          "repeat": {
+            "gfx942_complete_transcripts": 16,
+            "gfx942_stdout_sha256": "2eecb35fdc812298deb842a98d03d66420e011309c312406304feaa731054c92",
+            "gfx1201_exact_receipts": 30,
+            "gfx1201_sha256": "0b1367bf1b5cd5daa5d99c766543c82adbe2b3158aac71376fe87c90fa6debbb"
+          }
+        },
+        "col-band-cap": {
+          "old_tip": "9640a3857e1",
+          "branch": "pt/handoff-col-band-cap-r9",
+          "tip": "d981f1121de9c396d075a0e58eedf6cf865a448e",
+          "grouped_gfx942": {
+            "client_sha256": "e616752c24e07f845025a37f7fd971314d04e9fc43110e6bc06b60f04f9335db",
+            "frontend_sha256": "72d814d3dbe6d3c635f3bdb50bc383dd9dd96e5c98c629d337c6bdf35f0dd0b8",
+            "host_sha256": "45714c80d1a6d0f9374ecaf4f679b108d62231c813211572e2dd119dec97043e",
+            "stdout_sha256": "54c2fbf2603629dc0c0661685be65e41c10ceb06179b492f419cb40b6dacb2ad",
+            "successful_grouped_packets": 24,
+            "valid_fresh_comparisons": 8,
+            "discriminating_transitions": 0
+          },
+          "local_gfx1201": {
+            "client_sha256": "09052fb12e262c8a177f37955f61b5c87b0ca2c0aac3d9a387f8c994cc9255b3",
+            "store_sha256": "f98884d357790a5dde512b2d7991bca40a6dfd1f0ba0c7ac2873962535f3fddb",
+            "frontend_sha256": "b2981e21d05ebd27e043976f8008edcd736e8313e63c9d03cc1769fa7932676e",
+            "host_sha256": "4a142591ea69ac4403c4e567a45250739936577f0a7007b8a750704d875315e2",
+            "focused_passed": 23,
+            "skipped": 2,
+            "store_passed": 43
+          },
+          "repeat": {
+            "build_qualified": "63918c735b4e29eb2370f9d51942e6292be973d578d09de4c648ccc9f33c7ce7",
+            "build_controls": "82c8302fd94fe1aab4647bd9915ff19cf1c7f73fa6b7eae217415147863e03f8",
+            "column_probe_sha256": "020478d3266f8a5cc3d72da2d16b46b4eedb024c263ad60b1afe57d21b9a8ac4",
+            "matched_calls": 18,
+            "duplicate_column_passes": 6
+          }
+        },
+        "col-transpose": {
+          "old_tip": "f64e8be3839",
+          "branch": "pt/handoff-col-transpose-r9",
+          "tip": "7a02125b068d2a4e1077918ea7aa0ca7084a81a2",
+          "grouped_gfx942": {
+            "client_sha256": "0e2ebbd60f077168ca5098051cdbfb734c232783e1a32d7df369b1e83994016c",
+            "frontend_sha256": "29fe1e79ddf354efd8474e775ff503cff79e58820369da808d7d0125ab817722",
+            "host_sha256": "cf19a95ad1cebf7c7f039fc86a15887f1cef7136fb25eda0e910bf644ad9bfdf",
+            "stdout_sha256": "7a7e3cb31b572dcaf0d0c942f465e10aac454fc378a11caf1f5161899f7047a6",
+            "successful_grouped_packets": 24,
+            "valid_fresh_comparisons": 8,
+            "discriminating_transitions": 0
+          },
+          "local_gfx1201": {
+            "client_sha256": "e8128752ecb38d8d4491ea7794a1f0ff1d1c5c342965c9dbd0565587858f947b",
+            "store_sha256": "3ac56a1f9fcfb68c1150211f65766f87058a4d2cd89323f773a6b84fdad0674e",
+            "frontend_sha256": "ab2d72fe5ee1f32a0c1a1c0cd6eb8f1f621f2c9cae04913af54cfafa317a0966",
+            "host_sha256": "691dd812bc61e03c2be4a0f026cb1c8c903011e24a4b1a874aa244072a567784",
+            "focused_passed": 25,
+            "skipped": 2,
+            "store_passed": 43
+          },
+          "repeat": {
+            "client_sha256": "6cd0d3046679b3e336f8f954110dadaccc53a15ef02a924d4c8cc25e04a9973a",
+            "images": "8f16c949a07424abdb8c3d8c2f7c2db861400f5ce0baebed5ea271b8a5cdbeff",
+            "matched_arms": 26,
+            "duplicate_column_cells": 5
+          }
+        }
+      }
+    },
+    "grouped_gfx942": {
+      "protocol_commit": "0a30c99b4ba",
+      "tip": "5ecc792883c",
+      "host_sha256": "93e0c75573bf3ab197903346595dd944d0222ff147f2b2cb285357ef1f3fb7c8",
+      "frontend_sha256": "8609d94fa94d2c1282c28d01f817e4603568d0d02ac131fded76e98a663ad396",
+      "client_sha256": "5ebf0de02d3b2fc6aa50d473516d9f74b135d0b7a547b117f61f050d7f82a387",
+      "device_sha256sum_manifest_sha256": "3bab3c14d10b14f35573db691ffe80249fdcd6cc0de9267db6db9a4cc635a896",
+      "custom_off": "pass",
+      "status": "FAIL: no hints on the fresh descriptor; eight status 3 errors. Withdraw 8/8: it compares against unwritten D. Not a stale-cache finding.",
+      "raw_stdout_sha256": "db3baa6dd2b0cff3a4fa5bc226407d165763d1954f2adb4e908d8adb7f5170cc",
+      "failure_transcript_sha256": "9dada5398ea3d87e60b479e879b07d047dbfd48afc5580998818c62bdfef6bb2",
+      "discriminating_transitions": null,
+      "repair_protocol_commit": "3330f70b1b9",
+      "successful_grouped_packets": 16,
+      "valid_fresh_comparisons": 0,
+      "reference_repair": {
+        "change": "Remove invalid uninitialized reference -> query grouped size hints only on fresh. Reuse the original result.algo. No library code changed.",
+        "file": "projects/hipblaslt/clients/tests/src/grouped_matmul_gtest.cpp",
+        "diff_tree_sha256": "edac14685d2c2aa9e12ba9d6a0e0b78de0db45a9855331966b6b2576c520e5ea",
+        "cpu_reuse_per_route": {"pre_mode_2_revision": "9adc6cf7502", "changed_before_of_6": 6, "changed_after_of_6": 0, "unchanged_after_of_3": 3, "different_algorithm_after_of_9": 0},
+        "protocol": "Two 512x512x4096 f16 groups. Descriptor and handle each 2->1, 0->2, 1->2, 1->0. Separate mixed OFF test passed. No mode transition changed any launch word.",
+        "normalized_packet_sha256": "e45c4d20cbcd2249346263c913d6919f7efb29622aed4322ad4298c028c08a9a",
+        "serialized_words": ["80000002", "00000001", "4c080001", "00000800"],
+        "parent": {"tip": "3d1da8200b1", "client_sha256": "1537423834f61927de83b93580c1c1e501fd65484a5e4469613b2b9846c798ff", "stdout_sha256": "fb05d173b1dd894a55334c1b3f2833829df007207da70dadf3f107f13f0780e2", "successful_grouped_packets": 16, "valid_fresh_comparisons": 0, "discriminating_transitions": null},
+        "common": {"tip": "61f681ea6d0", "client_sha256": "782197f89b26bd591c90aca2315f216589598b863f996daa1869c9756732f9df", "stdout_sha256": "711f842bc244c9fc9a1680ecb1327308fdeec53e971268c6e0c6803d383b7f17", "successful_grouped_packets": 24, "valid_fresh_comparisons": 8, "discriminating_transitions": 0},
+        "verdict": "Fresh reference now valid; all comparisons pass but none discriminates stale reuse. No grouped cap, speed or mixed-mode device claim."
+      }
+    },
+    "e1g_gfx942": {
+      "tip": "5ecc792883c",
+      "host_sha256": "4b4ae8d853409ab04ee400299d239cede3668ae41c9c98c30c1e2d5b168e5f96",
+      "frontend_sha256": "a72977e19366e4cc8a566aea5af3eaa6569802971530799f881842d773301b36",
+      "frame_sha256": "33170de73749334183cad86220669137a7e13ae927492bd191a578727220e82b",
+      "reference": "graph/detaxis/column-raw.json:attempts[*].stdout, concatenated in graph/detaxis/column.json:rows order",
+      "stdout_sha256": "2eecb35fdc812298deb842a98d03d66420e011309c312406304feaa731054c92",
+      "exact_transcript_matches": 16,
+      "columns_equal": {"off": 1, "uso1": 16, "e1": 16},
+      "rows_equal": {"off": 16, "uso1": 16, "e1": 0}
+    },
+    "swizzle_gfx942": {
+      "tip": "ee0657f88a4",
+      "code_object_sha256": "b55165b0d61a044b437b15fe03649d3c103754e5588c4fe871973881894534db",
+      "solution_table_sha256": "e3cf99a0f02b47261d884cc283c6d40d26797eb56f68ee67f331d12d8fed636b",
+      "host_sha256": "5c17549f3d06f56dff4fef22e9e62f298f0b7e6f2b49b7479641ccb5149093a4",
+      "frontend_sha256": "cebad49aa76fbb18e99a33c8c86c82cd649307fcba1b93bf453a236d1d37cf8f",
+      "client_sha256": "9d17355a4b23ef4a48c025d1822825f0ffdfcfdf41a055756f8801ba9065b1d7",
+      "targeted_tests_passed": 53,
+      "parent_failures": 5,
+      "changed_instructions_inc_static_queue_stealing": [0, 2, 2, 2],
+      "wrong_static_A_window_origins_of_256": {"before": 255, "after": 0},
+      "K": [256, 512, 1024, 65536],
+      "strict_hpl_passed": 16,
+      "norm_errors_each_arm_in_K_order": [6.20859e-7, 1.55083e-6, 8.42918e-7, 0.00019338],
+      "matching_untimed_relaunches_hpl": 32,
+      "duplicate_axis_protocol_commit": "86104a57d65",
+      "duplicate_rows_passed": 16,
+      "duplicate_columns_passed": 16,
+      "matching_untimed_relaunches_norm_dist": 64,
+      "receipt_sha256": "ba0bd9af6e8748fba7510c22e31bb650cb083626d5725748e030a61a005ccfa8",
+      "scope": "Four arms, four K, separate HPL / norm_dist rows / norm_dist columns calls. Within-arm relaunch checks only. Distinct queue bodies and UIDs share the same normalized packet; no kernel-name inference."
+    },
+    "e1g_gfx1201": {
+      "tip": "5ecc792883c",
+      "host_sha256": "095902864a900b7a30b6f4f93a4a338245421711514e09dc1db68f684e097631",
+      "frontend_sha256": "d073fe38d34e2c400562ac95cce8ce132a92dc9aafaff96eb3bbf1df5174ecc9",
+      "client_sha256": "c915b29b50273692188d1f2309c8a628ce440d18ddb0ba32ad3e24551777dc26",
+      "receipt_sha256": "0b1367bf1b5cd5daa5d99c766543c82adbe2b3158aac71376fe87c90fa6debbb",
+      "finite_exact_columns_of_30": 30,
+      "full_receipts_matched": 30
+    },
+    "cap_gfx1201": {
+      "tip": "9640a3857e1",
+      "host_sha256": "1bd7fa8e8db322eb13666f0483dfa36e1a6c909e9ae452ed61e467a8add05bde",
+      "frontend_sha256": "cf4f4f441998360febc0328fcb94be327bdfa6e80b5843f63eaed3d3f3e539f5",
+      "column_probe_sha256": "9909d96ccef997a931399841e391f5971a21501a7d5dd7d99799d2f33adbb88c",
+      "build_qualified": "c24274b0944b998c0c17774fc15f7c8982f7527d4911928c41b7dc3c22b2628a",
+      "build_controls": "734759b9912f202bc405bd76a1754a61126ecf7a22fb8f95328b9da454bc315b",
+      "qualified": ["gate512", "bigq512", "biggate512"],
+      "control": ["q512", "kv8192", "gate128"],
+      "matched_normal_host_calls": 18,
+      "exact_duplicate_column_calls": 6,
+      "qualified_word0": "02020001"
+    },
+    "transpose_gfx1201": {
+      "tip": "f64e8be3839",
+      "host_sha256": "9e23faa06e9d693e8a78197cda606b29ebe172144f2ce6a8f50660b2d78038a6",
+      "parent_and_frontend": "e1g_gfx1201",
+      "client_sha256": "8aa384057220b2d74b00a32407357e4f5db90ca0c039e6b112a813e7a336d0e0",
+      "images": "8f16c949a07424abdb8c3d8c2f7c2db861400f5ce0baebed5ea271b8a5cdbeff",
+      "receipt_reference_sha256": "bb49769c5f158a0b7b1e4ecf6f62a0a82f4a00c37ca639f4fe610a66df8d76f4",
+      "matched_arms": 26,
+      "fills_per_arm": 3,
+      "repeats_per_fill": 3,
+      "patched_cells_exact_columns": 5,
+      "target_words": ["01200001", "08010001"],
+      "target_unchanged_controls": 4,
+      "target_bad_elements_A_P": [137472, 0]
+    },
+    "clients_gfx1201": {
+      "order": ["5ecc792883c", "9640a3857e1", "f64e8be3839"],
+      "focused_passed": [25, 23, 25],
+      "skipped_each": ["gfx942-only mixed custom GEMM", "no matching grouped solution"],
+      "discriminating_reset_cases_each": 12,
+      "descriptor_precedence_cases_each": 2,
+      "tuning_store_each": "42 pass, one missing locale; 43/43 with private de_DE.UTF-8",
+      "coverage_cap_transpose": "31/31 each; on respective parents 30 pass, only the added test fails",
+      "text_bytes_above_common": [416, 672, 1968],
+      "common_text_bytes": 4746568,
+      "cost_scope": "Local Release libtensilelite-host .text only. No new tensor packing, workspace or device code. E1g and transpose require a C++ rebuild."
+    }
+  },
+  "evidence": [
+    "notes/codex-handoff9.md:MI300X replays",
+    "data/codex_handoff9_grouped_failure.txt",
+    "tools/handoff_grouped.py:check",
+    "tools/handoff_series.py:check_hint_fix",
+    "tools/uso_col_cache_probe.sh",
+    "projects/hipblaslt/clients/tests/src/grouped_matmul_gtest.cpp:smoke_UsoModeChangeRebuildsCachedLaunch",
+    "projects/hipblaslt/library/src/amd_detail/rocblaslt/src/rocblaslt_grouped_matmul.cpp:782-784,893-898,927-936",
+    "data/codex_handoff9_cell38_gfx942.csv:2-17",
+    "tools/handoff_cell38.py:solutions,packet,check,receipts",
+    "data/codex_handoff_columns_gfx1201.csv:2-31",
+    "tools/handoff_probes.py:cap,transpose",
+    "notes/codex-handoff9.md:Workstation replays",
+    "graph/edits/codex-handoff-qualification.json:measured_delta",
+    "graph/edits/codex-detaxis-column.json:measured_delta",
+    "data/codex_col_band_host_cap.json:2-25",
+    "data/codex_col_band_host_unchanged.json:2-25",
+    "data/codex_col_transpose_gates.csv:2-27",
+    "graph/edits/feature-enable-p3-cell38-dtv-swizzle.json:measurement"
+  ]
+}

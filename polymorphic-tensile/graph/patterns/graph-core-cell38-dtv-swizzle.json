@@ -86,6 +86,10 @@
    ]
   }
  },
+ "verification": {
+  "source": "graph/edits/codex-handoff9-refresh.json:measured_delta",
+  "result": "ee0657f88a4 gfx942: 53 CPU tests, 5 parent failures. On four serialized solutions x four K, 16/16 strict HPL and separately 16/16 per duplicate axis; 96/96 within-arm relaunches matched. Equal normalized packets on the dynamic arms do not identify their different UIDs or code."
+ },
  "limits": [
   "Strict norms are not bitwise equivalence. No valid pre-fix timing or stagger-on control.",
   "B and MI32 are CPU-only coverage. Raw historical K-sweep logs are not in git."
@@ -103,7 +107,7 @@
    "handoff/feature-enable-p3-cell38-dtv-swizzle.md"
   ],
   "gaps": [
-   "No new device trials."
+   "B and MI32 CPU only; no cross-arm equality or uneven-split guarantee."
   ]
  },
  "derived_from": [

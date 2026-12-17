@@ -1,12 +1,37 @@
 # Column-only uniform summation and preference reset
 
-The common prefix of `pt/handoff-uso2-start-count`, `pt/handoff-col-band-cap`
-and `pt/handoff-col-transpose` is one series, not three independent copies:
+The common prefix of `pt/handoff-uso2-start-count-r9`, `pt/handoff-col-band-cap-r9`
+and `pt/handoff-col-transpose-r9` is one series, not three independent copies:
 
 | Range (code, tests) | What to review |
 |---|---|
 | `9adc6cf7502..0aabd58851b` (`750d09174d6`, `0aabd58851b`) | Column-only mode 2, not a change of default. |
 | `0aabd58851b..3d1da8200b1` (`054fadc91aa`, `3d1da8200b1`) | Undo an explicit C++ preference on a reused object. Take both ranges. |
+| `3d1da8200b1..61f681ea6d0` (test only) | Initialize size hints on the fresh grouped reference, never clear the cache under test. |
+
+**December 17 refresh.** All [three host series](../notes/codex-handoff9.md#workstation-replays)
+reproduced 12/12 discriminating single resets and both descriptor precedence
+checks on gfx1201. See `graph/edits/codex-handoff9-refresh.json:measured_delta`
+(`clients_gfx1201` for the original tips, `r9.local` for their replacements).
+The [phase 8 OFF/USO1 check](../notes/codex-handoff9.md#what-phase-8-qualifies)
+found no protected-axis breaks across 2,002 MI300X incumbents; on gfx1201,
+391/391 active f32 driver axes **broke**. That distinction explains why
+mode 2 removes the N dependency. It does not test reset or qualify an
+explicit mode-2 request for substitution by OFF.
+
+**Grouped test correction.** The [first MI300X retry](../notes/codex-handoff9.md#grouped-cache-reference--original-failure)
+found eight rejected fresh calls. **Withdraw 8/8 discrimination** in that
+run: it compared written output with an unwritten reference. This test
+changes an effective mode on a reused C descriptor. It does not test
+the separate C++ preference reset below. `61f681ea6d0` adds one test-only
+query per transition and keeps the same `result.algo` for every launch
+(`projects/hipblaslt/clients/tests/src/grouped_matmul_gtest.cpp:smoke_UsoModeChangeRebuildsCachedLaunch`).
+On the MI300X parent, all eight fresh references failed. On the corrected
+prefix and each `-r9` tip, 8/8 reused outputs matched valid fresh outputs,
+but **0/8** first and second outputs differed. The packed launches had no stagger. Only the
+[separate CPU probe](../notes/codex-handoff9.md#grouped-cache-reference--original-failure)
+distinguished stale cache logic; the GPU fixture cannot establish that.
+See `graph/edits/codex-handoff9-refresh.json:measured_delta.grouped_gfx942.reference_repair,r9.series`.
 
 **Contract.** Mode 1 retains both axes. Mode 2 promises only identical
 output columns for identical columns of op(B), with other inputs uniform
