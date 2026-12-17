@@ -1607,6 +1607,57 @@ namespace TensileLite
         return std::make_tuple(defaultWGM, defaultWGMXCC, defaultWGMXCCCHUNK, defaultWGMXCCSPLITK);
     }
 
+    namespace
+    {
+        bool useTwoTileColumnBand(ContractionSolution const&          solution,
+                                  ContractionSolution::Problem const& problem,
+                                  AMDGPU const&                       device,
+                                  int32_t                             autoWGM)
+        {
+            constexpr uint64_t qualifiedSolution = 366143595390346780ULL;
+            if(solution.solutionUid != qualifiedSolution
+               || device.processor != AMDGPU::Processor::gfx1201)
+                return false;
+
+            auto const& mapping = solution.sizeMapping;
+            auto const& params  = problem.getParams();
+            if(mapping.isPersistent() || mapping.globalSplitU != 1 || mapping.macroTile.x != 128
+               || mapping.macroTile.y != 256 || mapping.depthU != 32 || mapping.staggerUMapping != 1
+               || mapping.staggerU != 32 || mapping.staggerStrideShift != 2 || autoWGM != 8
+               || mapping.workGroupMappingXCC != 1 || !solution.internalArgsSupport.staggerU
+               || solution.problemType.groupedGemm || problem.groupedGemm())
+                return false;
+
+            constexpr auto unset = std::numeric_limits<size_t>::max();
+            if(device.fixedStaggerU != unset || device.fixedStaggerUMapping != unset
+               || device.fixedStaggerUStrideShift != unset || device.fixedWGMXCC != unset
+               || device.fixedWGMXCCCHUNK != unset || device.fixedWGMXCCSPLITK != unset
+               || device.fixedWGM != std::numeric_limits<int>::max() || params.gsu() != 0
+               || params.wgm() != 0 || params.wgmxcc() != 0 || params.wgmxccg() != 0
+               || params.smCountTarget() != 0 || params.deviceScalarAlpha())
+                return false;
+
+            auto const& sizes = problem.problemSizes();
+            if(sizes.size() != 4 || sizes[1] != 2 * mapping.macroTile.y || sizes[2] != 1)
+                return false;
+            const auto rows  = sizes[0];
+            const auto depth = sizes[3];
+            if(!((depth == 4096 && rows == 14336)
+                 || (depth == 8192 && (rows == 8192 || rows == 28672))))
+                return false;
+
+            return problem.transA() && !problem.transB() && problem.stridedBatched()
+                   && problem.a().dataType() == rocisa::DataType::Half
+                   && problem.b().dataType() == rocisa::DataType::Half
+                   && problem.d().dataType() == rocisa::DataType::Half
+                   && problem.a().strides()[1] == depth && problem.b().strides()[1] == depth
+                   && problem.d().strides()[1] == rows && problem.beta() == 0 && !problem.useBias()
+                   && !problem.useE() && problem.useScaleAB().empty() && !problem.useScaleCD()
+                   && !problem.useScaleAlphaVec()
+                   && problem.activationType() == ActivationType::None;
+        }
+    }
+
     std::tuple<size_t, size_t, size_t> ContractionSolution::calculateAutoStaggerU(
         Problem const& problem, Hardware const* hardware, uint32_t skgrid, int32_t autoWGM) const
     {
@@ -1703,7 +1754,7 @@ namespace TensileLite
         // so the cache keeps holding the real origami prediction rather than
         // this mode's zeros for concurrent callers who did not request it.
         //
-        // Column-only mode (2) keeps the stagger and the stride shift and only
+        // Column-only mode (2) keeps a stagger with the same stride shift and
         // pins the driver to mapping 0 (the free0 / M tile index). The K-start
         // offset then depends on the row tile alone, so every column of D is
         // summed in one order while the memory-channel spread the stagger
@@ -1711,6 +1762,8 @@ namespace TensileLite
         // varies along both free axes) and 4 (debug) are never left in place.
         if(problem.getParams().uniformSummationOrderColumnsOnly())
         {
+            if(useTwoTileColumnBand(*this, problem, *pAMDGPU, autoWGM))
+                defaultStaggerU = 2;
             defaultStaggerUMapping = 0;
         }
         else if(problem.getParams().uniformSummationOrder() != 0)
