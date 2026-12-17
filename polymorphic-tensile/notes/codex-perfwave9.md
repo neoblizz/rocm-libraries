@@ -155,3 +155,27 @@ max(SD, floor) sensitivity. Primary sign includes tied predictions as misses;
 also show accuracy conditional on a directional forecast. Ranks use midranks,
 constant rank is undefined. Include all admitted pairs for median absolute
 log error, without filtering large errors. No pooling of correlated aliases.
+
+## P3. Admission and final registration [untimed]
+
+`graph/perfwave9/dp-gate.json:rows` (SHA `6684a0f9…`) records 778/778
+incumbents (286/286 new typed macro), 5,668/5,668 passing arms. No
+replacement. The initial 20-stratum wiring check was also untimed.
+`tools/perfwave9/trace.py:collect,validate` reconstructs expected calls from
+the frozen command, checks complete order, counts, SHA, poisoned replays,
+required axes and device pin records. Two integers per successful pattern
+are status and bit checksum (the second replay must match; status 10 is
+allowed only for an unprotected axis). The four-device gate took 90.62 s
+from release to last worker exit, 23.07% zero-use readings across assigned
+GPUs at approximately 100 ms intervals. See `dp-gate.json:windows`.
+
+**S1.1/S1.2 and R4 [before timing].** Report GA × natural g, tiles ≥304,
+automatic-split sign vote and pairwise log residuals as descriptive cuts.
+The 368 AG=ST comparisons stay separate between columns, never pooled.
+The 11 scheduled below-threshold WGM checks per GSU contrast are diagnostics,
+not proposals. A: 3,777 distinct pairs / 585 kernels (218 new); B: 1,269 /
+193 (68 new). `tools/perfwave9/freeze.py:contract` incorporates prices,
+tranches, staged files and gate. `stage.py:export,worker.py:check_release`
+require evidence of a published peer forecast matching exactly the 193 B
+IDs, including ancestry and forecast bytes, or the recorded 16:00 PST
+fallback. A calibration freeze cannot release B.

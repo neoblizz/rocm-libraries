@@ -21,6 +21,8 @@ LEDGER = ROOT / 'orchestration/ledger/ledger.jsonl'
 RECORDS = ROOT / 'graph/perfwave9'
 WORK = Path.home() / 'pt-data/codex-perfwave9'
 HOST = WORK.parent / 'codex-detaxis/host/build-gfx942'
+PEER = 'origin/pt/codex-busyrate9'
+BOUND = 'c900f9302fccded4a7da3d8940bfa649c04571ce530eed44b79e50a002f05254'
 
 
 def require(ok, message):
@@ -56,6 +58,33 @@ def filenames(lane):
     return [RECORDS / (prefix + stem + '.json') for stem in ('jobs', 'prices', 'freeze')]
 
 
+def check_release():
+    permission = RECORDS / 'release-b.json'
+    committed(permission)
+    release = json.loads(permission.read_bytes())
+    tranches = RECORDS / 'tranches.json'
+    committed(tranches)
+    require(release['tranches_sha256'] == digest(tranches) == BOUND, 'wrong tranche registration')
+    allowed = set(json.loads(tranches.read_bytes())['B'])
+    observed = datetime.fromisoformat(release['first_observed'])
+    snapshot = datetime.fromisoformat(output('git', 'log', '-1', '--no-walk', '--format=%cI', 'HEAD'))
+    require(len(allowed) == 193 and observed <= snapshot, 'wrong B or late release')
+    if release['decision'] == 'fallback':
+        require(observed >= datetime.fromisoformat('2026-12-17T16:00:00-08:00'), 'early cutoff')
+        return None
+    revision = release['revision']
+    require(release['decision'] == 'released' and re.fullmatch('[0-9a-f]{40}', revision)
+            and not revision.startswith('d5ea93582f0'), 'not a held-out freeze')
+    output('git', 'merge-base', '--is-ancestor', revision, PEER)
+    output('git', 'merge-base', '--is-ancestor', revision, release['observed_tip'])
+    committed_at = output('git', 'log', '-1', '--no-walk', '--format=%cI', revision)
+    require(datetime.fromisoformat(committed_at) <= observed, 'forecast not yet published')
+    raw = subprocess.check_output(['git', 'show', f"{revision}:{release['path']}"], cwd=ROOT)
+    require(hashlib.sha256(raw).hexdigest() == release['forecast_sha256']
+            and set(re.findall(r'\bpw9-[0-9a-f]{16}\b', raw.decode())) == allowed, 'wrong B forecast')
+    return release
+
+
 def check(args):
     jobs_path, prices_path, freeze_path = filenames(args.lane)
     for path in (jobs_path, prices_path, POOL, PTQ, Path(__file__).resolve()):
@@ -74,9 +103,7 @@ def check(args):
         require(len(data['jobs']) == len(allowed) and all(spec['tranche'] == args.mode for spec in data['jobs'].values()),
                 'tranche mismatch')
         if args.mode == 'B':
-            permission = RECORDS / 'release-b.json'
-            committed(permission)
-            require(json.loads(permission.read_bytes())['decision'] == 'released', 'B still held')
+            check_release()
     build = data['build']
     binary = WORK if args.lane == 'dp' else WORK / 'sk-probe'
     env = dict(PATH='/opt/rocm/bin:/opt/rocm/llvm/bin:/usr/bin:/bin', HOME=str(Path.home()), LC_ALL='C',

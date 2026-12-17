@@ -1,4 +1,8 @@
 {
+  "polymorphic-tensile/graph/perfwave9/freeze.json": {
+    "sha256": "707c7449a085c7f1a64c1ccb5aa792e39f5f0b0a43a62d0a9120f73328ff5dc4",
+    "time": "2026-12-17T12:30:24-08:00"
+  },
   "polymorphic-tensile/graph/split8/freeze.json": {
     "sha256": "b4b95464b2388591006064433b0421655f2df3489b111c9814b996ad28ead9fb",
     "time": "2026-12-17T10:35:39-08:00"
