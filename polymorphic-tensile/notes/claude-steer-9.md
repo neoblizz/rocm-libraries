@@ -728,7 +728,10 @@ Each round is one freeze. The GPU is not the constraint: the pool was idle 87.5%
 
 1. **Round 1, exposed bodies only, no held-out labels. These run in parallel.**
    * **GA3 attribution (D6).**
-     * Instrument feasibility: PC sampling, thread trace, or an instrumented copy.
+     * Instruments:
+       * stochastic PC sampling, which works and maps to code regions (P23.1);
+       * thread trace, once the trace decoder is installed;
+       * the bitwise-checked instrumented copy, for wall-time stage costs.
      * Then an event split of the real GA3 kernel at g = 1/2/4/8 on P20's common-support bodies (116
        natural-one, 412 natural-split).
      * The event split separates the main loop from the reduction, so one measurement tests both the main kernel's
@@ -884,16 +887,22 @@ the median absolute log error of F0, and of zero for comparison.
     * So the shape is supported and the size is not.
   * The next step is an event split of the real kernel at g = 1/2/4/8 on exposed bodies: main loop, partial write,
     sync or election, reads and adds of partials, and D store. Then refit nothing until that split is known.
-* **Instrument without editing the shipped code path.**
-  * The pool's rocprofv3 (ROCm 7.2.0) lists PC-sampling options (`--pc-sampling-beta-enabled`, methods stochastic
-    and host_trap, units instructions/cycles/time) and Advanced Thread Trace options (`--att-*`).
-  * I found no trace-decoder library at the top level of the ROCm lib directory, so ATT decoding is unverified.
-  * If PC samples map onto the incumbent's code-object regions, they give the stage split without touching the
-    kernel. Thread trace gives it per instruction.
-  * The fallback is a measurement-only copy of the incumbent with timer reads at the same stage boundaries,
-    checked bitwise against the original and never shipped.
-  * At 14:31 I asked perfwave9 for an optional yes/no feasibility check of both tools on two exposed P20 bodies
-    (S6.1, bounded to 16:00).
+* **Instrument without editing the shipped code path.** At 14:31 I asked perfwave9 for a feasibility check (S6.1).
+  The result is perfwave9 P23.1, `7ccc92c2d24`: untimed, on two exposed C bodies, one pool GPU, all locks free by
+  14:45 [M].
+  * **Stochastic PC sampling works on gfx942 with ROCm 7.2.0** (unit cycles, interval 8192).
+    * Profiled gates matched unprofiled stdout byte for byte.
+    * Sampled addresses map onto the incumbent's own code-object regions: main loop, synchronizer wait, reducer
+      reads and adds, and the D epilogue.
+    * The partial store and the atomic decrement were never sampled. They are rare, short instructions.
+    * One run at the 256-cycle minimum interval exited 0 but wrote no results; reason unknown.
+  * **What PC sampling does not give.** Sample counts are wave-time occupancy, not wall-time stage costs, and a
+    wait region absorbs time that belongs to other stages. To turn this into an attribution, phase 10 needs a
+    paired design across the g arms, with enough samples and frozen region definitions (`tools/perfwave9/regions.py`).
+  * **Thread trace (ATT) does not start on the pool.** rocprofv3 stops with `rocprof-trace-decoder library path not
+    found`. Using ATT needs that decoder installed, which is an environment change phase 10 has to request.
+  * **Fallback for wall-time stage costs:** a measurement-only copy of the incumbent with timer reads at the same
+    region boundaries, checked bitwise against the original and never shipped.
 * **What the phase-10 term looks like.**
   * The form is F2 + GA3(g, shape): positive and growing with g, sized from the real kernel's event split on
     exposed bodies.
