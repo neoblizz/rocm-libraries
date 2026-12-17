@@ -1,0 +1,881 @@
+{
+  "base": "add_node(USO,mode=1)",
+  "edges": [
+    "perf:SummationSplit->GRID_FILL",
+    "perf:SummationSplit->REDUCTION_TRAFFIC",
+    "perf:SummationSplit->EXTRA_LAUNCH",
+    "perf:SummationSplit->SPLIT_OVERHEAD",
+    "perf:GRID_FILL->TIME",
+    "perf:REDUCTION_TRAFFIC->TIME",
+    "perf:EXTRA_LAUNCH->TIME",
+    "perf:SPLIT_OVERHEAD->TIME"
+  ],
+  "evidence": {
+    "graph/splitcost/constants.json": "820e374f7307418b2faf398c4ec3ef4c2ee22b25e90acf4fa4df98ecd1b5612f",
+    "graph/splitcost/probe-freeze.json": "3339f3a78c8388534c67345d47d36e81cfbeeea1d49359394e04c44ff4b68929",
+    "graph/splitcost/probe.json": "eaeea7aff503cad648aca9f5f840b516c21aff1d13c306d34a88939c5c55f242"
+  },
+  "id": "codex-splitcost-probe",
+  "nodes": [
+    "USO",
+    "SummationSplit",
+    "TIME",
+    "WORKSPACE",
+    "GRID_FILL",
+    "REDUCTION_TRAFFIC",
+    "EXTRA_LAUNCH",
+    "SPLIT_OVERHEAD"
+  ],
+  "ops": "add_node(SummationSplit,g={parts},GSUC=0,GA=2)",
+  "pattern": "graph-core-uso1-split",
+  "rates": {
+    "gfx1201": {
+      "F": 13166.752080142964,
+      "R": 0.0020717364442236494,
+      "W": 0.0,
+      "arch": "gfx1201",
+      "round": 0.0
+    },
+    "gfx942": {
+      "F": 8211.981589696028,
+      "R": 0.0005349124469406746,
+      "W": 0.00019711933042699061,
+      "arch": "gfx942",
+      "round": 8732.40023575528
+    }
+  },
+  "regime": "BF16, batch=1, same source incumbent on both arms; exact and transfer separate",
+  "rows": [
+    {
+      "arch": "gfx942",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "features": {
+        "dense_bytes": 3276800,
+        "excess_bytes": 2457600,
+        "extra_rounds": 0,
+        "post_bytes": 4096000
+      },
+      "id": "gfx942-17daea938bad41e2",
+      "index": 211,
+      "measured_delta_pct": 22.531432280503406,
+      "parts": 2,
+      "predicted_delta_pct": {
+        "ext": -16.377339356029136,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|512|800|512|1",
+      "refused": null,
+      "source": "gfx942|1024|5905|11715|1",
+      "uid": "0uR2vphvYzqz"
+    },
+    {
+      "arch": "gfx942",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "features": {
+        "dense_bytes": 3276800,
+        "excess_bytes": 2457600,
+        "extra_rounds": 0,
+        "post_bytes": 4096000
+      },
+      "id": "gfx942-ca89e0ea88d001fa",
+      "index": 211,
+      "measured_delta_pct": -3.9116119280693917,
+      "parts": 2,
+      "predicted_delta_pct": {
+        "ext": -30.86290113961228,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|512|800|1024|1",
+      "refused": null,
+      "source": "gfx942|1024|5905|11715|1",
+      "uid": "0uR2vphvYzqz"
+    },
+    {
+      "arch": "gfx942",
+      "edit": "add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+      "features": {
+        "dense_bytes": 36044800,
+        "excess_bytes": 31539200,
+        "extra_rounds": 1,
+        "post_bytes": 40550400
+      },
+      "id": "gfx942-8564325eb03a90f1",
+      "index": 211,
+      "measured_delta_pct": 216.5003993110547,
+      "parts": 4,
+      "predicted_delta_pct": {
+        "ext": 44.68262954048033,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|1280|1760|512|1",
+      "refused": null,
+      "source": "gfx942|1024|5905|11715|1",
+      "uid": "0uR2vphvYzqz"
+    },
+    {
+      "arch": "gfx942",
+      "edit": "add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+      "features": {
+        "dense_bytes": 36044800,
+        "excess_bytes": 31539200,
+        "extra_rounds": 1,
+        "post_bytes": 40550400
+      },
+      "id": "gfx942-22cb310fbca7c88f",
+      "index": 211,
+      "measured_delta_pct": 90.22463779854507,
+      "parts": 4,
+      "predicted_delta_pct": {
+        "ext": 4.919666434663963,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|1280|1760|1024|1",
+      "refused": null,
+      "source": "gfx942|1024|5905|11715|1",
+      "uid": "0uR2vphvYzqz"
+    },
+    {
+      "arch": "gfx942",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "features": {
+        "dense_bytes": 52920320,
+        "excess_bytes": 39690240,
+        "extra_rounds": 1,
+        "post_bytes": 66150400
+      },
+      "id": "gfx942-f2b9c65a048c5a8e",
+      "index": 211,
+      "measured_delta_pct": 91.61100224792746,
+      "parts": 2,
+      "predicted_delta_pct": {
+        "ext": 36.5282441702313,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|2176|3040|512|1",
+      "refused": null,
+      "source": "gfx942|1024|5905|11715|1",
+      "uid": "0uR2vphvYzqz"
+    },
+    {
+      "arch": "gfx942",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "features": {
+        "dense_bytes": 52920320,
+        "excess_bytes": 39690240,
+        "extra_rounds": 1,
+        "post_bytes": 66150400
+      },
+      "id": "gfx942-242e4e0259bc57b8",
+      "index": 211,
+      "measured_delta_pct": 41.47210087200841,
+      "parts": 2,
+      "predicted_delta_pct": {
+        "ext": 9.409689698204765,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|2176|3040|1024|1",
+      "refused": null,
+      "source": "gfx942|1024|5905|11715|1",
+      "uid": "0uR2vphvYzqz"
+    },
+    {
+      "arch": "gfx942",
+      "edit": "add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+      "features": {
+        "dense_bytes": 5242880,
+        "excess_bytes": 4587520,
+        "extra_rounds": 0,
+        "post_bytes": 5898240
+      },
+      "id": "gfx942-0475394836aa23ae",
+      "index": 35,
+      "measured_delta_pct": 30.5681482658509,
+      "parts": 4,
+      "predicted_delta_pct": {
+        "ext": -34.19585384042552,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|1024|320|512|1",
+      "refused": null,
+      "source": "gfx942|1572864|64|32|1",
+      "uid": "0uR2vpfNVIps"
+    },
+    {
+      "arch": "gfx942",
+      "edit": "add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+      "features": {
+        "dense_bytes": 5242880,
+        "excess_bytes": 4587520,
+        "extra_rounds": 0,
+        "post_bytes": 5898240
+      },
+      "id": "gfx942-8c87e71d929000aa",
+      "index": 35,
+      "measured_delta_pct": -11.269182526164512,
+      "parts": 4,
+      "predicted_delta_pct": {
+        "ext": -51.69438139738805,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|1024|320|1024|1",
+      "refused": null,
+      "source": "gfx942|1572864|64|32|1",
+      "uid": "0uR2vpfNVIps"
+    },
+    {
+      "arch": "gfx942",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "features": {
+        "dense_bytes": 14417920,
+        "excess_bytes": 10813440,
+        "extra_rounds": 0,
+        "post_bytes": 18022400
+      },
+      "id": "gfx942-eea2a72ae377e09d",
+      "index": 35,
+      "measured_delta_pct": 107.75592105646483,
+      "parts": 2,
+      "predicted_delta_pct": {
+        "ext": -5.813456784057074,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|2560|704|512|1",
+      "refused": null,
+      "source": "gfx942|1572864|64|32|1",
+      "uid": "0uR2vpfNVIps"
+    },
+    {
+      "arch": "gfx942",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "features": {
+        "dense_bytes": 14417920,
+        "excess_bytes": 10813440,
+        "extra_rounds": 0,
+        "post_bytes": 18022400
+      },
+      "id": "gfx942-ce7d41cdc3d7d3e0",
+      "index": 35,
+      "measured_delta_pct": 9.469558891813357,
+      "parts": 2,
+      "predicted_delta_pct": {
+        "ext": -23.605478215896138,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|2560|704|1024|1",
+      "refused": null,
+      "source": "gfx942|1572864|64|32|1",
+      "uid": "0uR2vpfNVIps"
+    },
+    {
+      "arch": "gfx942",
+      "edit": "add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+      "features": {
+        "dense_bytes": 84672512,
+        "excess_bytes": 74088448,
+        "extra_rounds": 1,
+        "post_bytes": 95256576
+      },
+      "id": "gfx942-1580bfd265a2f846",
+      "index": 35,
+      "measured_delta_pct": 141.09567294038908,
+      "parts": 4,
+      "predicted_delta_pct": {
+        "ext": 50.54254690171734,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|4352|1216|512|1",
+      "refused": null,
+      "source": "gfx942|1572864|64|32|1",
+      "uid": "0uR2vpfNVIps"
+    },
+    {
+      "arch": "gfx942",
+      "edit": "add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+      "features": {
+        "dense_bytes": 84672512,
+        "excess_bytes": 74088448,
+        "extra_rounds": 1,
+        "post_bytes": 95256576
+      },
+      "id": "gfx942-afccd6a974bb42f6",
+      "index": 35,
+      "measured_delta_pct": 88.93833009786425,
+      "parts": 4,
+      "predicted_delta_pct": {
+        "ext": 18.74714407218302,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|4352|1216|1024|1",
+      "refused": null,
+      "source": "gfx942|1572864|64|32|1",
+      "uid": "0uR2vpfNVIps"
+    },
+    {
+      "arch": "gfx1201",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "features": {
+        "dense_bytes": 1638400,
+        "excess_bytes": 1228800,
+        "extra_rounds": 0,
+        "post_bytes": 2048000
+      },
+      "id": "gfx1201-05a42b328cac8fb8",
+      "index": 4156,
+      "measured_delta_pct": 10.686550966514075,
+      "parts": 2,
+      "predicted_delta_pct": {
+        "ext": -0.033666924308493745,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx1201|512|400|512|1",
+      "refused": null,
+      "source": "gfx1201|576|1472|4096|1",
+      "uid": "0uR2wMsmTrVi"
+    },
+    {
+      "arch": "gfx1201",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "features": {
+        "dense_bytes": 1638400,
+        "excess_bytes": 1228800,
+        "extra_rounds": 0,
+        "post_bytes": 2048000
+      },
+      "id": "gfx1201-acd591f6af4a39ae",
+      "index": 4156,
+      "measured_delta_pct": 3.870096662561884,
+      "parts": 2,
+      "predicted_delta_pct": {
+        "ext": -18.683252715184466,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx1201|512|400|1024|1",
+      "refused": null,
+      "source": "gfx1201|576|1472|4096|1",
+      "uid": "0uR2wMsmTrVi"
+    },
+    {
+      "arch": "gfx1201",
+      "edit": "add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+      "features": {
+        "dense_bytes": 18022400,
+        "excess_bytes": 15769600,
+        "extra_rounds": 5,
+        "post_bytes": 20275200
+      },
+      "id": "gfx1201-ff8254f83f4aa9b5",
+      "index": 4156,
+      "measured_delta_pct": 124.64661841358566,
+      "parts": 4,
+      "predicted_delta_pct": {
+        "ext": 116.04414651006873,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx1201|1280|880|512|1",
+      "refused": null,
+      "source": "gfx1201|576|1472|4096|1",
+      "uid": "0uR2wMsmTrVi"
+    },
+    {
+      "arch": "gfx1201",
+      "edit": "add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+      "features": {
+        "dense_bytes": 18022400,
+        "excess_bytes": 15769600,
+        "extra_rounds": 5,
+        "post_bytes": 20275200
+      },
+      "id": "gfx1201-97ea7c736b0f3170",
+      "index": 4156,
+      "measured_delta_pct": 63.80234101305995,
+      "parts": 4,
+      "predicted_delta_pct": {
+        "ext": 67.2394836008941,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx1201|1280|880|1024|1",
+      "refused": null,
+      "source": "gfx1201|576|1472|4096|1",
+      "uid": "0uR2wMsmTrVi"
+    },
+    {
+      "arch": "gfx1201",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "features": {
+        "dense_bytes": 26460160,
+        "excess_bytes": 19845120,
+        "extra_rounds": 5,
+        "post_bytes": 33075200
+      },
+      "id": "gfx1201-522df43a354b2eff",
+      "index": 4156,
+      "measured_delta_pct": 63.515044614324864,
+      "parts": 2,
+      "predicted_delta_pct": {
+        "ext": 50.19849647298593,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx1201|2176|1520|512|1",
+      "refused": null,
+      "source": "gfx1201|576|1472|4096|1",
+      "uid": "0uR2wMsmTrVi"
+    },
+    {
+      "arch": "gfx1201",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "features": {
+        "dense_bytes": 26460160,
+        "excess_bytes": 19845120,
+        "extra_rounds": 5,
+        "post_bytes": 33075200
+      },
+      "id": "gfx1201-3782506ba5706eb2",
+      "index": 4156,
+      "measured_delta_pct": 31.91097800146112,
+      "parts": 2,
+      "predicted_delta_pct": {
+        "ext": 25.747687826077758,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx1201|2176|1520|1024|1",
+      "refused": null,
+      "source": "gfx1201|576|1472|4096|1",
+      "uid": "0uR2wMsmTrVi"
+    },
+    {
+      "arch": "gfx1201",
+      "edit": "add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+      "features": {
+        "dense_bytes": 1310720,
+        "excess_bytes": 1146880,
+        "extra_rounds": 1,
+        "post_bytes": 1474560
+      },
+      "id": "gfx1201-28867bdf28fe8519",
+      "index": 4115,
+      "measured_delta_pct": 28.845863738431543,
+      "parts": 4,
+      "predicted_delta_pct": {
+        "ext": 8.419578447669409,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx1201|128|640|512|1",
+      "refused": null,
+      "source": "gfx1201|32|3584|32|1",
+      "uid": "0uR2wMsouscn"
+    },
+    {
+      "arch": "gfx1201",
+      "edit": "add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+      "features": {
+        "dense_bytes": 1310720,
+        "excess_bytes": 1146880,
+        "extra_rounds": 1,
+        "post_bytes": 1474560
+      },
+      "id": "gfx1201-ca01134e0c4de2b7",
+      "index": 4115,
+      "measured_delta_pct": 5.944260548792313,
+      "parts": 4,
+      "predicted_delta_pct": {
+        "ext": -14.499258722470051,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx1201|128|640|1024|1",
+      "refused": null,
+      "source": "gfx1201|32|3584|32|1",
+      "uid": "0uR2wMsouscn"
+    },
+    {
+      "arch": "gfx1201",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "features": {
+        "dense_bytes": 3604480,
+        "excess_bytes": 2703360,
+        "extra_rounds": 2,
+        "post_bytes": 4505600
+      },
+      "id": "gfx1201-d62990c8d8fe10a3",
+      "index": 4115,
+      "measured_delta_pct": 102.3111925638116,
+      "parts": 2,
+      "predicted_delta_pct": {
+        "ext": 39.09343669224811,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx1201|320|1408|512|1",
+      "refused": null,
+      "source": "gfx1201|32|3584|32|1",
+      "uid": "0uR2wMsouscn"
+    },
+    {
+      "arch": "gfx1201",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "features": {
+        "dense_bytes": 3604480,
+        "excess_bytes": 2703360,
+        "extra_rounds": 2,
+        "post_bytes": 4505600
+      },
+      "id": "gfx1201-7c3d9d54fb9485a8",
+      "index": 4115,
+      "measured_delta_pct": 55.65697853737501,
+      "parts": 2,
+      "predicted_delta_pct": {
+        "ext": 23.252530442216468,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx1201|320|1408|1024|1",
+      "refused": null,
+      "source": "gfx1201|32|3584|32|1",
+      "uid": "0uR2wMsouscn"
+    },
+    {
+      "arch": "gfx1201",
+      "edit": "add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+      "features": {
+        "dense_bytes": 21168128,
+        "excess_bytes": 18522112,
+        "extra_rounds": 15,
+        "post_bytes": 23814144
+      },
+      "id": "gfx1201-81cfa36d13f71be7",
+      "index": 4115,
+      "measured_delta_pct": 100.79027740744505,
+      "parts": 4,
+      "predicted_delta_pct": {
+        "ext": 67.46038548489904,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx1201|544|2432|512|1",
+      "refused": null,
+      "source": "gfx1201|32|3584|32|1",
+      "uid": "0uR2wMsouscn"
+    },
+    {
+      "arch": "gfx1201",
+      "edit": "add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+      "features": {
+        "dense_bytes": 21168128,
+        "excess_bytes": 18522112,
+        "extra_rounds": 15,
+        "post_bytes": 23814144
+      },
+      "id": "gfx1201-53ee5e075d54343c",
+      "index": 4115,
+      "measured_delta_pct": 65.53740066548228,
+      "parts": 4,
+      "predicted_delta_pct": {
+        "ext": 29.208967698299535,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx1201|544|2432|1024|1",
+      "refused": null,
+      "source": "gfx1201|32|3584|32|1",
+      "uid": "0uR2wMsouscn"
+    },
+    {
+      "arch": "gfx942",
+      "edit": "add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+      "features": {
+        "dense_bytes": 1310720,
+        "excess_bytes": 1146880,
+        "extra_rounds": 0,
+        "post_bytes": 1474560
+      },
+      "id": "gfx942-074f1f9b17151880",
+      "index": 211,
+      "measured_delta_pct": -0.7794546689648074,
+      "parts": 4,
+      "predicted_delta_pct": {
+        "ext": -34.09135000858736,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|256|320|512|1",
+      "refused": null,
+      "source": "gfx942|1024|5905|11715|1",
+      "uid": "0uR2vphvYzqz"
+    },
+    {
+      "arch": "gfx942",
+      "edit": "add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+      "features": {
+        "dense_bytes": 1310720,
+        "excess_bytes": 1146880,
+        "extra_rounds": 0,
+        "post_bytes": 1474560
+      },
+      "id": "gfx942-fe28cba0cd53139c",
+      "index": 211,
+      "measured_delta_pct": -27.598921226319295,
+      "parts": 4,
+      "predicted_delta_pct": {
+        "ext": -51.49923547522068,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|256|320|1024|1",
+      "refused": null,
+      "source": "gfx942|1024|5905|11715|1",
+      "uid": "0uR2vphvYzqz"
+    },
+    {
+      "arch": "gfx942",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "features": {
+        "dense_bytes": 134184960,
+        "excess_bytes": 100638720,
+        "extra_rounds": 3,
+        "post_bytes": 167731200
+      },
+      "id": "gfx942-58bd6288c5b752db",
+      "index": 211,
+      "measured_delta_pct": 149.7998992818971,
+      "parts": 2,
+      "predicted_delta_pct": {
+        "ext": 88.29405219471852,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|4992|3360|512|1",
+      "refused": null,
+      "source": "gfx942|1024|5905|11715|1",
+      "uid": "0uR2vphvYzqz"
+    },
+    {
+      "arch": "gfx942",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "features": {
+        "dense_bytes": 134184960,
+        "excess_bytes": 100638720,
+        "extra_rounds": 3,
+        "post_bytes": 167731200
+      },
+      "id": "gfx942-6c7858c8ebfab435",
+      "index": 211,
+      "measured_delta_pct": 78.839583795413,
+      "parts": 2,
+      "predicted_delta_pct": {
+        "ext": 47.79080259864358,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|4992|3360|1024|1",
+      "refused": null,
+      "source": "gfx942|1024|5905|11715|1",
+      "uid": "0uR2vphvYzqz"
+    },
+    {
+      "arch": "gfx942",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "features": {
+        "dense_bytes": 524288,
+        "excess_bytes": 393216,
+        "extra_rounds": 0,
+        "post_bytes": 655360
+      },
+      "id": "gfx942-c43ec8d586216c19",
+      "index": 35,
+      "measured_delta_pct": -4.223047809863312,
+      "parts": 2,
+      "predicted_delta_pct": {
+        "ext": -24.20230810768355,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|512|128|512|1",
+      "refused": null,
+      "source": "gfx942|1572864|64|32|1",
+      "uid": "0uR2vpfNVIps"
+    },
+    {
+      "arch": "gfx942",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "features": {
+        "dense_bytes": 524288,
+        "excess_bytes": 393216,
+        "extra_rounds": 0,
+        "post_bytes": 655360
+      },
+      "id": "gfx942-1f8c4a001c35a95e",
+      "index": 35,
+      "measured_delta_pct": -21.978725392302945,
+      "parts": 2,
+      "predicted_delta_pct": {
+        "ext": -34.87913930769258,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|512|128|1024|1",
+      "refused": null,
+      "source": "gfx942|1572864|64|32|1",
+      "uid": "0uR2vpfNVIps"
+    },
+    {
+      "arch": "gfx942",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "features": {
+        "dense_bytes": 134217728,
+        "excess_bytes": 100663296,
+        "extra_rounds": 1,
+        "post_bytes": 167772160
+      },
+      "id": "gfx942-c1bdb7ec26e7f897",
+      "index": 35,
+      "measured_delta_pct": 139.3757484346573,
+      "parts": 2,
+      "predicted_delta_pct": {
+        "ext": 54.43299851629166,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|4096|4096|512|1",
+      "refused": null,
+      "source": "gfx942|1572864|64|32|1",
+      "uid": "0uR2vpfNVIps"
+    },
+    {
+      "arch": "gfx942",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "features": {
+        "dense_bytes": 134217728,
+        "excess_bytes": 100663296,
+        "extra_rounds": 1,
+        "post_bytes": 167772160
+      },
+      "id": "gfx942-5141f435d635b4ba",
+      "index": 35,
+      "measured_delta_pct": 95.58268314308617,
+      "parts": 2,
+      "predicted_delta_pct": {
+        "ext": 23.748214704954385,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx942|4096|4096|1024|1",
+      "refused": null,
+      "source": "gfx942|1572864|64|32|1",
+      "uid": "0uR2vpfNVIps"
+    },
+    {
+      "arch": "gfx1201",
+      "edit": "add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+      "features": {
+        "dense_bytes": 655360,
+        "excess_bytes": 573440,
+        "extra_rounds": 0,
+        "post_bytes": 737280
+      },
+      "id": "gfx1201-d6d3555b03a6a25a",
+      "index": 4156,
+      "measured_delta_pct": -16.738441073375366,
+      "parts": 4,
+      "predicted_delta_pct": {
+        "ext": -23.583569727145502,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx1201|256|160|512|1",
+      "refused": null,
+      "source": "gfx1201|576|1472|4096|1",
+      "uid": "0uR2wMsmTrVi"
+    },
+    {
+      "arch": "gfx1201",
+      "edit": "add_node(SummationSplit,g=4,GSUC=0,GA=2)",
+      "features": {
+        "dense_bytes": 655360,
+        "excess_bytes": 573440,
+        "extra_rounds": 0,
+        "post_bytes": 737280
+      },
+      "id": "gfx1201-aac95eef486df9be",
+      "index": 4156,
+      "measured_delta_pct": -29.524232124665517,
+      "parts": 4,
+      "predicted_delta_pct": {
+        "ext": -43.689106001528344,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx1201|256|160|1024|1",
+      "refused": null,
+      "source": "gfx1201|576|1472|4096|1",
+      "uid": "0uR2wMsmTrVi"
+    },
+    {
+      "arch": "gfx1201",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "features": {
+        "dense_bytes": 196608,
+        "excess_bytes": 147456,
+        "extra_rounds": 0,
+        "post_bytes": 245760
+      },
+      "id": "gfx1201-917dd80cdfe2e5d7",
+      "index": 4115,
+      "measured_delta_pct": 9.631964909241276,
+      "parts": 2,
+      "predicted_delta_pct": {
+        "ext": -10.806475160997268,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx1201|96|256|512|1",
+      "refused": null,
+      "source": "gfx1201|32|3584|32|1",
+      "uid": "0uR2wMsouscn"
+    },
+    {
+      "arch": "gfx1201",
+      "edit": "add_node(SummationSplit,g=2,GSUC=0,GA=2)",
+      "features": {
+        "dense_bytes": 196608,
+        "excess_bytes": 147456,
+        "extra_rounds": 0,
+        "post_bytes": 245760
+      },
+      "id": "gfx1201-c5fc1551f9c8f94c",
+      "index": 4115,
+      "measured_delta_pct": -6.195487816728007,
+      "parts": 2,
+      "predicted_delta_pct": {
+        "ext": -25.08773048471489,
+        "stock": 0.0,
+        "zero": 0.0
+      },
+      "problem": "gfx1201|96|256|1024|1",
+      "refused": null,
+      "source": "gfx1201|32|3584|32|1",
+      "uid": "0uR2wMsouscn"
+    }
+  ],
+  "schema": "polymorphic-tensile/splitcost/1",
+  "scope": "calibration only; not out-of-sample evaluation",
+  "weight": "Origami(after) - Origami(before); GRID_FILL plus split service; never select"
+}

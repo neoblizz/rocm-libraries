@@ -486,3 +486,91 @@ PST cutoff, then bare for any still unseen gates on failure or timeout.
 No bypass. Local postflight interference was **unknown**: the combined
 guard fired while the driver held the lock (4105 bridge2, 4072 long4),
 not evidence identifying any particular process or lock violation.
+
+## C11. Price the split service [calibration only]
+
+**Request `APPROVED constants <this full SHA>` with `issued <UTC>`.**
+`graph/splitcost/constants.json` SHA-256
+`820e374f7307418b2faf398c4ec3ef4c2ee22b25e90acf4fa4df98ecd1b5612f`;
+`graph/edits/codex-splitcost-probe.json` records the measured and
+predicted edit per probe problem. C10 timing archive only. Reproduce
+with `PYTHONPATH=tools python3 -B -m splitcost.fit 5386f4c5dcadb2666bfdf70ff81ad36bcdd03a67`.
+The C2 code path is `tools/splitcost/fit.py:summarize,targets,line,through_zero,fit`.
+No timing refusals or incomplete pairs: 10/10 MI300X, 8/8 local, two
+different main texts and both g values in each fit. No label from any
+other panel. All numbers below are descriptive, **not** H1/H2 evidence.
+
+### Where did the prior miss? [measurements vs frozen predictions]
+
+Each entry is median signed error / median absolute error. First five
+columns in µs. D, M, C use the median of six block means; post uses the
+median paired C−M. Last two use 100 × (median paired C/D − 1), in pp.
+Stock lacks the separate main-only split experiment; no imputed M.
+See `constants.json:arches.*.prior_prediction_minus_observed,probe_cases`.
+
+| arch | D stock=ext | M ext | C stock | C ext | post ext | Δ stock | Δ ext |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| gfx942 | +6.20 / 7.15 | +0.30 / 3.90 | −7.91 / 16.45 | −7.74 / 7.74 | −7.58 / 7.58 | −60.16 / 60.16 | −47.75 / 47.75 |
+| gfx1201 | −0.87 / 2.97 | +0.24 / 1.56 | −5.76 / 5.76 | −3.75 / 3.88 | −5.50 / 5.50 | −30.38 / 30.72 | −19.66 / 19.66 |
+
+The model is also wrong on **D**. A replacement of the split charge
+alone cannot fix that. Median D/M/C mirror spreads were 1.64/1.58/1.07
+pp and 0.80/1.24/1.34 pp respectively. Host submission was not longer
+than its device window in any slot, but reached 0.999× on MI300X;
+host pacing is not ruled out. No trimming or clock normalization.
+
+### Probe estimate and sensitivity
+
+F in reference cycles, R and W in cycles per byte; brackets are C4's
+conditional 95% percentiles (draws in C2 then S1 registration order,
+independent by K, jointly within mirrored block). Per-pair inputs,
+predictions, residuals and both leverages in `constants.json:arches.*.pairs`.
+
+| target | F | R × 10⁶ | W × 10⁶ | descriptive cycles/extra round |
+|---|---:|---:|---:|---:|
+| gfx942 | 8212 [7822,8767] | 534.91 [521.17,550.77] | 197.12 [158.63,273.35] | 8732 [7003,11140] |
+| gfx1201 | 13167 [12153,15935] | 2071.74 [1960.10,2124.84] | 0 [0,0] | 0 [0,0] |
+
+The zero W and rounds estimates are constrained boundary solutions,
+not evidence the operations are free. Peak post/main leverage .412/.356
+(MI300X, large sizes), .550/.395 (local, 4156 level 2). Per-fold
+median absolute error in reference cycles (`fit.py:held_body`, predict
+u and v on the *other* body using the training body's rates only):
+
+| held index | native post → F+R | zero excess → W |
+|---|---:|---:|
+| 35 | 10402 → 2860 | 6350 → 2424 |
+| 211 | 18186 → 500 | 3530 → 2209 |
+| 4156 | 25611 → 7859 | 16928 → 16928 |
+| 4115 | 12865 → 2985 | 8944 → 8944 |
+
+**Layout scope (T3).** MI300X includes both TN (211) and NN (35).
+Only these two A layouts, B normal, BF16, the registered GA2/USO1
+path. Share a rate across the two because identical g, M and N imply
+the same dense output layout and helper payload regardless of A;
+the backend still prices input traversal separately. That is a transfer
+hypothesis for W (main-store timing can couple to A), not a claim
+that input layout is irrelevant. The leave-body test also changes
+layout, so it cannot isolate layout from kernel. Local TN only. No
+cross-device rate, epilogue, cache-state or architecture extrapolation.
+
+### Byte support before panel attrition [not a selector]
+
+`constants.json:arches.*.coverage` via `fit.py:coverage`. C2 alone
+missed 30/81 and 44/60 on post. C2 + S1, **transfer**, logical bytes:
+
+| arch | predictor | admitted min–max | test min–max | below / above |
+|---|---|---:|---:|---:|
+| gfx942 | 4gMN | 524288–134217728 | 245760–132644864 | 4 / 0 |
+| gfx942 | (4g+2)MN | 655360–167772160 | 307200–165806080 | 4 / 0 |
+| gfx942 | (4g−2)MN | 393216–100663296 | 184320–105512960 | 3 / 3 |
+| gfx1201 | 4gMN | 196608–26460160 | 57344–9437184 | 9 / 0 |
+| gfx1201 | (4g+2)MN | 245760–33075200 | 71680–11796480 | 9 / 0 |
+| gfx1201 | (4g−2)MN | 147456–19845120 | 43008–7077888 | 9 / 0 |
+
+Union flag: 7/81 and 9/60 including three primary long4 above the
+main ceiling. No exact companion outside (0/3, 0/7). Keep flagged
+cases in the primary score and report the subset. R8 #14: H1 is vs
+zero, only sequential H2 can support added value vs ext. Neither is
+a deployment or parity claim. T5: deliver a scoped opt-in implementation
+if H1 holds; no patch claim on failure.
