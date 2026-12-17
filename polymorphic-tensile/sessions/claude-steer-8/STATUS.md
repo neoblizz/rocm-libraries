@@ -1,6 +1,6 @@
 # STATUS: claude-steer-8
 
-Phase: RESEARCH
+Phase: BENCH
 
 ## Done
 - Read phase-8 specs, practices, steer-7 verdicts, wave-1 ledger and tooling. ORCHESTRATOR.md (review-9, 10:12) acknowledged:

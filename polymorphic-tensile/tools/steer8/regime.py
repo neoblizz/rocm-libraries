@@ -59,8 +59,9 @@ def auto_gsu(p, M, N, K, batch=1, cus=CUS_GFX942):
         v = min(v, int(math.ceil(K / du)))
     if v > 1 and p.get('ga') == 3:
         usage = p.get('sync_per_wg', 8) * t0 * t1 * batch
-        # GsuSynchronizerElements * SynchronizerGroupedSlots; unknown here -> keep v (recorded as an assumption)
-        v = v if usage <= p.get('sync_capacity', 1 << 62) else 1
+        # MBSK non-grouped capacity GsuSynchronizerElements * SynchronizerGroupedSlots = 409600 * 16
+        # (projects/hipblaslt/tensilelite/include/Tensile/ContractionSolution.hpp:106,113)
+        v = v if usage <= 409600 * 16 else 1
     wgs = p.get('wg_threads', 256)
     v = min(v, (2**32 - 1) // wgs // max(1, t0 * t1 * batch))
     return max(v, 1)
