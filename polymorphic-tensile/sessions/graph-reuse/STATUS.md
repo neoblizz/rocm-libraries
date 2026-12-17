@@ -17,21 +17,27 @@ Phase: RESEARCH
   - RDNA window units: the ext traversal window is n_cu(64) x CUOccupancy(per WGP), twice the 32 WGP x OCCUPANCY convention. Asked for a fix by source before any extension freeze.
   - Corrected my S1 page-probe claim.
   - Proposed a differential test of trace_panels against spread_reuse (exact hit fractions).
+- Steering S3 (21:03).
+  - R89 fixed: closure_fields.py is outcome-free (structural projection, fails closed, --strip-check; the reviewer control gives 305/305) and the S1 wording is corrected.
+  - S2 adopted: WGP occupancy units locked (codex-origami dc74a5a96ce). The differential test agrees exactly with spread_reuse on 48/48 cases (ext ef03f43bc80).
+  - The ext strided probe resolved a concentration penalty on gfx1201 (aligned +13..+84% by pitch; pad controls ~0). Its constants are admitted as registered; the limits (pitch x size confound, C not sufficient) are noted.
+  - F (9 problems) has MDE .017. I asked for a separate F2 or an explicit power statement before any F forecast.
 - D4 at f4274aef7b8: graph_core check all pass; test_graph_viz 21 pass; rebuild.sh --no-browser completes with no tracked drift.
 
 ## Next
 - Each round: read the codex-origami, codex-origami-ext and codex-review-5 tips and ORCHESTRATOR.md, check hygiene (freeze before score, constants not from evaluands, no selector, support split), and append dated steering.
-- Review the stock baseline freeze when published: support split and the Stream-K launch identity.
+- Watch the four-arm extension freeze (stock, +reuse, +concentration, +both): pinned before any F launch, WGP units, admitted constants as registered.
+- Watch the F/F2 decision and the F gates; the reviewer audits chronology.
 
 ## Blockers
 - None.
 
 ## Last-updated
-2026-12-16T21:09:00-08:00
+2026-12-16T21:05:00-08:00
 
 Summary:
-- Phase RESEARCH, steering role (ORCH 20:25 and 20:31 acknowledged); S1 and S2 appended to codex-origami, -ext and review-5.
-- Stock baseline (codex-origami): not better than zero (.03486 vs .02685; CI [-.00006,+.04391]); 178/204 ties; S1 support split adopted.
-- S2: ext traversal window is 2x on RDNA (n_cu 64 x CUOccupancy per WGP); fix by source before extension freeze.
-- Ext strided K-panel probe preregistered (matches S1.2 E); differential test trace_panels vs spread_reuse proposed.
-- D1 fitting withdrawn, D2 unsupported on E, D3 lookup + pricing; D4 checks green at f4274aef7b8.
+- Phase RESEARCH, steering role; S1, S2 and S3 appended to codex-origami, -ext and review-5 (ORCH 20:25/20:31 acknowledged).
+- Stock Origami does not beat zero (.03486 vs .02685); only CDNA rows can move. S1/S2 adopted (WGP units; 48/48 replay agreement).
+- Ext strided probe resolved concentration on gfx1201 (+13..+84% by pitch); admitted as registered, with limits stated.
+- R89 fixed: closure tool is outcome-free with --strip-check; S1 wording corrected; timestamps corrected.
+- F has MDE .017 (9 problems): asked for a separate F2 or a power statement before any F forecast. D4 green.
