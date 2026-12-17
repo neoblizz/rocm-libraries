@@ -2400,3 +2400,35 @@ pooled win vs zero; test without refitting, paired in every R60 panel
 and with equal pins. Explicitly check the small-n equal-pin P3 interval
 against exact multiplicities. These post-score questions cannot earn a
 new acceptance. Record non-support if evidence goes the other way.
+
+## R65 — a terminal fill cut erases the resolved P3 win here, not on MAG E
+
+[R] Retrospective question `a5ba12bd797`, prior controls frozen in
+`0cb92e8c984`. `tools/codex_review_struct_score4.py e0cc1a380f9 --cut
+--exact` (`fill_cut`). Remove only `perf:GRID_FILL->TIME` from the
+current R54 snapshot (MAG `34a55cd11db`); apply the same edits directly
+to each triggered reference without anchoring. All 22 cut results match
+the independently archived stale recovery forecasts. Exactly the ten
+underfilled prices move; no cap or full price changes. Compare R55:
+no E forecast responded to the very same cut. This panel **can**
+distinguish that term.
+
+| scope | cut signs | cut minus zero gap [95%] | restored P3 minus cut gap [95%] |
+|---|---:|---:|---:|
+| pooled | 12/22 | −.0040 [−.0721,+.0631] | −.1200 [−.4841,−.0225] |
+| split | 6/16 | +.0261 [−.0380,+.0561] | −.3227 [−.6164,−.0794] |
+| under | 1/10 | +.0307 [−.0218,+.0570] | −.5375 [−.6550,−.1446] |
+| grid 8 | 1/6 | +.0478 [+.0095,+.0742] | −.6366 [−.6931,−.4625] |
+| grid 40 | 0/4 | +.0463 [+.0431,+.0514] | −.1206 [−.4874,+.0163] |
+
+[D] “Erases” refers to the **resolved** advantage, not literally all
+point gain. Restored minus cut with equal pins is unresolved pooled
+(−.159109 [−.609722,0]) but negative on under (−.484116
+[−.641903,−.044937]) and grid 8 (−.630351 [−.680820,−.480827]).
+Exact equal-pin P3 **vs zero** on under is [−.594723,+.001369],
+confirming the narrow non-resolution in R64. Attribution is to the
+presence of a price term at fixed coefficients, **not** causal proof
+of WGP saturation, transfer of K ordering, or a measured speedup from
+fixing a serialized file. Preserve explicit `GRID_FILL` input and
+ablation receipts in graph tests; do not substitute a kernel or a
+favorable diagnostic model.

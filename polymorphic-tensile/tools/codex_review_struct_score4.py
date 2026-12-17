@@ -1,22 +1,25 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_struct_score4.py STRUCT_REV [--detail] [--controls] [--exact] [--p3] — held-out CPU reduction."""
+"""Usage: codex_review_struct_score4.py STRUCT_REV [--detail] [--controls] [--exact] [--p3] [--cut] — CPU reduction."""
 
 import argparse
 from collections import Counter
 from contextlib import redirect_stdout
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import cache
 from io import StringIO
 from itertools import combinations_with_replacement, groupby
 import math
 from statistics import median
 
-from codex_review_id4 import timeline
+from codex_review_cross4 import read
+from codex_review_id4 import near, timeline
 from codex_review_pub4 import published
 from codex_review_queue import require
 from codex_review_score4 import Contrast, bootstrap
 from codex_review_struct_id4 import LOCKED, binding, drift
+from codex_review_struct_panel4 import GRID, MAG, MODEL, TOPOLOGY, cell, registration
 from codex_review_struct_trials4 import BATCHES, RAW, metrics, trials
+from codex_review_structure4 import graphs, invoke
 
 
 RESULTS = 'cc8990e3b50'
@@ -109,17 +112,17 @@ def enumerated(count):
     return draws
 
 
-def exact_gap(samples, comparator, unit):
+def exact_gap(samples, comparator, unit, model='struct'):
     groups = {}
     for sample in samples:
-        contrast = sample.contrast(comparator=comparator, unit=unit)
+        contrast = sample.contrast(model=model, comparator=comparator, unit=unit)
         groups.setdefault(contrast.problem, []).append(contrast.losses())
     voting = [tuple(map(median, zip(*values))) for values in groups.values()]
     count = len(voting)
     mass = Counter()
     for positions, weight in enumerated(count):
-        model, reference = zip(*(voting[index] for index in positions))
-        mass[median(model) - median(reference)] += weight
+        trial, reference = zip(*(voting[index] for index in positions))
+        mass[median(trial) - median(reference)] += weight
     def quantile(numerator):
         weighted = 0
         for value, weight in sorted(mass.items()):
@@ -213,6 +216,47 @@ def predecessor(samples):
               *(round(value, 7) for value in (*independent['interval'], min(omitted.values()), max(omitted.values()))))
 
 
+def fill_cut(source, samples):
+    mag = published('graph-mag-2', MAG)
+    pins, cases, _ = registration(source)
+    stored = read(source, TOPOLOGY)['predictions']
+    changed = []
+    paired = []
+    with graphs(mag) as (core, _, current, _, _):
+        prices = {key: value['value'] for key, value in core.PRIOR_CONSTANTS.items()}
+        prices.update(read(mag, MODEL)['p3_constants'])
+        edges = current.v2['edges']
+        cut = current.v2 | {'edges': [edge for edge in edges if edge['id'] != GRID]}
+        require(len(cut['edges']) == len(edges) - 1, 'not one terminal cut')
+        for sample in samples:
+            record = stored[sample.label]
+            base = cell(cases[sample.label], pins[sample.pin])
+            ref = invoke(core, cut, prices, base, record['reference'])
+            direct = invoke(core, cut, prices, ref['edited'], record['edit'])
+            require(not ref['refusals'] and not direct['refusals'], 'unresolved graph')
+            near(ref['delta_pct'], record['stale']['reference_pct'])
+            near(direct['delta_pct'], record['stale']['recovery_pct'])
+            near(sample.prices['p3'], record['published']['recovery_pct'])
+            stale = record['stale']['recovery_pct']
+            if stale != sample.prices['p3']:
+                changed.append(sample.label)
+            paired.append(replace(sample, prices=sample.prices | {'stale': stale}))
+    print('isolated cut changes', changed)
+    require(changed == [sample.label for sample in samples if sample.member('under')], 'wrong exposure')
+    for name in PANELS:
+        rows = [sample for sample in paired if sample.member(name)]
+        pins = sorted(rows, key=lambda sample: sample.pin)
+        cut_null = scores(rows, 'stale')
+        restored = scores(rows, 'p3', 'stale')
+        pin_null = scores(pins, 'stale', unit='pin')
+        by_pin = scores(pins, 'p3', 'stale', unit='pin')
+        signs = sum(row.prices['stale'] * row.observed['delta_pct'] > 0 for row in rows)
+        print('cut', name, 'correct signs', signs, 'vs zero', formatted(cut_null), 'pin', formatted(pin_null))
+        print('restored minus cut', name, formatted(restored), 'pin', formatted(by_pin))
+        if by_pin['groups'] <= 10:
+            print('exact P3 vs zero', name, 'pin', *(round(value, 7) for value in exact_gap(rows, 'zero', 'pin', 'p3')))
+
+
 def audit(samples, detail=False, controls=False):
     retained = [sample for sample in samples if sample.observed['retained']]
     require(retained == samples, 'primary and all-valid diverged; report separately')
@@ -256,10 +300,14 @@ if __name__ == '__main__':
     parser.add_argument('--controls', action='store_true', help='score all cuts, comparator and slot controls')
     parser.add_argument('--exact', action='store_true', help='small-frame exact discrete bootstrap vs draws')
     parser.add_argument('--p3', action='store_true', help='R63: scope of the corrected ungated P3 comparison')
+    parser.add_argument('--cut', action='store_true', help='R64: retrospective terminal GRID_FILL attribution')
     options = parser.parse_args()
-    frame, _ = readout(published('codex-struct', options.revision), options.detail)
+    target = published('codex-struct', options.revision)
+    frame, _ = readout(target, options.detail)
     audit(frame, options.detail, options.controls)
     if options.exact:
         exact_intervals(frame)
     if options.p3:
         predecessor(frame)
+    if options.cut:
+        fill_cut(target, frame)

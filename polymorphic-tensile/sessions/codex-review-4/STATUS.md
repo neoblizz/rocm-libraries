@@ -27,17 +27,19 @@ Phase: RESEARCH
 
 - **R64 control** `tools/codex_review_struct_score4.py e0cc1a380f9 --p3`: ungated repaired P3 vs zero 21/22 signs, 19/22 strict gains, pooled gap −.124003 [−.455275,−.021811], pins [−.565953,−.056330]. Grid 8 6/6 gains but ρ=−.943, P3 K direction 0/3. A narrow positive, not enablement.
 
+- **R65 attribution** `tools/codex_review_struct_score4.py e0cc1a380f9 --cut --exact`: cut GRID_FILL→TIME = all 22 stale controls. Moves 10/10 under only (vs 0/1,220 E). Pooled P3 minus cut −.119965 CI [−.484116,−.022525], equal pins [−.609722,0]. Under equal pins [−.641903,−.044937]. Retrospective term evidence only, not WGP, K-order or hardware claim.
+
 ## Next
-- Check P3 control scope, STRUCT final records and publication; final history and steering checks.
+- Check STRUCT final records, reproduction and publication; final history and steering checks.
 
 ## Blockers
 - None. STRUCT still active.
 
 ## Last-updated
-2026-12-16T18:32:36-08:00
+2026-12-16T18:33:38-08:00
 
 Summary:
-R64 P3 19/22 beat zero; grid-8 rank −.943, K order 0/3.
-R63 STRUCT: distinguish cohort vs grid. Four rejections hold.
+R65 P3 win unresolved after fill cut; only 10 under move.
+Grid-8 rank −.943, P3 K order 0/3. No automatic action.
 R46 steering acknowledged. MAG final negative; MECH merged.
 Guarded same-kernel checks only. No magnitude guarantee.
