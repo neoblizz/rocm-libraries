@@ -5,16 +5,60 @@ from collections import Counter
 from math import isfinite
 import sys
 
-from graph_origami.evidence import ROOT, encode, parse, publish, require, sha, verified
+from graph_origami.evidence import GRAPH, ROOT, encode, parse, publish, require, sha, verified
 from kstart.admission import preflight
 from kstart.dispatch import checked
 from kstart.frame import PATTERNS
 from kstart.identify import bitwise
 from kstart.model import price
 from kstart.register import EDITS, graph
-from kstart.registry import STORE
+from kstart.registry import BASE, STORE
 from kstart.statistics_panel import METHODS
 from kstart.worker import IDENTITY
+
+
+BARE_GATE = '36782c86d42d9538317fb65972c056e75b4d1221'
+
+
+def verify_tranche(combined, original):
+    subset = [record for record in combined['attempts'] if record['begin']['pins']['key']['lane'] == 'bare']
+    require(len(subset) == 10 and encode(original) == encode(dict(registration=combined['registration'],
+                                                                lane='bare', attempts=subset)),
+            'changed bare receipts')
+
+
+def route(panel):
+    raw = verified(GRAPH, BASE)
+    base = parse(raw)
+    existing = {edge['id']: edge for edge in base['edges']}
+    links = ['clamp:USO1->StaggerU', 'clamp:USO1->StaggerUMapping', 'clamp:USO1->strideShift',
+             'der:StaggerU->SU_eff', 'der:DepthU->SU_eff', 'der:strideShift->SU_eff',
+             'der:GlobalSplitU->SU_eff', 'der:SU_eff->K_START_SPREAD', 'der:StaggerUMapping->K_START_SPREAD',
+             'der:tiles0->K_START_SPREAD', 'der:tiles1->K_START_SPREAD', 'perf:StaggerU->K_START_SPREAD',
+             'breaks:row', 'breaks:col']
+    nodes = sorted({existing[link][side] for link in links for side in ('source', 'target')} | {'TIME'})
+    candidate = dict(id='perf:K_START_SPREAD->TIME', source='K_START_SPREAD', target='TIME', type='perf',
+                     sign='+/-', confidence='unrated', magnitude=dict(form='unpriced'), enabled=False,
+                     regime=dict(arch='gfx942', cu=304, dtype='bf16', transpose='TN', batch=1, gsu=1,
+                                 buffer_load=True, mapping=[0, 1], static_grid=True, matcher='Equality',
+                                 release=panel['device']['libraries']['library/libhipblaslt.so']),
+                     hypothesis=dict(form='log(T/ext) = -rate[axis] * Q', rate=panel['rates'],
+                                     Q='(floor(K/DU)*DU/K) * (1 - sum(p_start**2))'),
+                     null_policy='identity, not physical zero', incremental_log=0.,
+                     provenance=[dict(type='code', at='tools/graph_origami/kstart.hpp:estimate_with_kstart'),
+                                 dict(type='measurement', at='graph/origami/kstart/constants.json#axes',
+                                      commit=panel['constants'], sha256=panel['constants_sha256'])])
+    require(candidate['id'] not in existing and sha(raw) == panel['sources'][GRAPH]
+            and panel['rates'] == dict(M=None, N=None), 'changed graph or rates')
+    return dict(graph=GRAPH, schema=base['schema'], sha256=sha(raw), nodes=nodes, edge_ids=links,
+                candidate=candidate, aggregation='joint_once', edit='add_node(USO,mode=1)')
+
+
+def routed_edit(stage, evidence, prediction, measurement=None):
+    path = prediction['route']
+    record = graph(stage, evidence, prediction, measurement)
+    record.update(nodes=path['nodes'], edges=[*path['edge_ids'], path['candidate']['id']], edit_ops=[path['edit']])
+    return record
 
 
 def validation(row, data):
@@ -57,12 +101,14 @@ def forecast(row, kernel, data, rates):
 
 def build(panel_pin, raw_pin):
     gates = checked('gate', panel_pin, raw_pin)
+    gate_raw = verified(STORE / 'gate-raw.json', raw_pin)
+    verify_tranche(parse(gate_raw), parse(verified(STORE / 'gate-bare-raw.json', BARE_GATE)))
     panel_raw = verified(STORE / 'panel.json', panel_pin)
     panel = parse(panel_raw)
     rows = [forecast(row, panel['kernels'][row['uid']], gates[row['id']], panel['rates']) for row in panel['rows']]
     counts = Counter(item['refusal'] or 'priced' for item in rows)
     freeze = dict(schema='codex-kstart/forecast/1', panel=panel_pin, plan_sha256=sha(panel_raw), gate=raw_pin,
-                  gate_sha256=sha(verified(STORE / 'gate-raw.json', raw_pin)), method=panel['method'],
+                  gate_sha256=sha(gate_raw), bare_gate=BARE_GATE, method=panel['method'],
                   constants=panel['constants'], rates=panel['rates'], constants_sha256=panel['constants_sha256'],
                   sources={name: sha((ROOT / name).read_bytes()) for name in
                            ('tools/kstart/forecast.py', 'tools/kstart/score.py')},
@@ -75,10 +121,11 @@ def build(panel_pin, raw_pin):
             key.update(spread=item['endpoints']['spread']['spread'], active_pct=item['delta_pct'],
                        sham_pct=item['sham_pct'], identity=item['identity'])
         pairs.append(key)
-    edit = graph('freeze', dict(panel=panel_pin, gates=raw_pin, forecast='graph/origami/kstart/forecast.json',
-                                sha256=sha(encode(freeze)), constants=panel['constants']),
-                 dict(path='USO1 -> packed StaggerU=0 -> Q=0; Origami(after)-Origami(before), same body',
-                      signed_log_rate=panel['rates'], pairs=pairs, control='one start to USO1; no spread change'))
+    edit = routed_edit('freeze', dict(panel=panel_pin, gates=raw_pin, forecast='graph/origami/kstart/forecast.json',
+                                      sha256=sha(encode(freeze)), constants=panel['constants']),
+                       dict(path='USO1 -> packed StaggerU=0 -> Q=0; Origami(after)-Origami(before), same body',
+                            route=route(panel), signed_log_rate=panel['rates'], pairs=pairs,
+                            control='one start to USO1; no spread change'))
     return freeze, edit, gates
 
 
