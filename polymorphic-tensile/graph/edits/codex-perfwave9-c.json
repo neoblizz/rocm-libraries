@@ -28,5 +28,5 @@
     "gsu_recovery": {"proposed": 264, "hits": 1, "actual_losses": 263, "rescued": 0, "new_macro_rescued": 0, "new_macro_losses": 31},
     "verdict": "Extension improves GSU magnitude vs zero; 503/512 sign, below always slower 509/512. Only 1/8 predicted gains wins. WGM rescues no losses. No enablement."
   },
-  "evidence": ["graph/perfwave9/c-jobs.json", "graph/perfwave9/c-commitment.json", "graph/perfwave9/c-gate.json", "graph/perfwave9/c-freeze.json", "graph/perfwave9/release-c.json", "graph/perfwave9/c-launch.json", "graph/perfwave9/c-C.json", "graph/perfwave9/c-noise.json", "notes/codex-perfwave9.md#P15"]
+  "evidence": ["graph/perfwave9/c-jobs.json", "graph/perfwave9/c-commitment.json", "graph/perfwave9/c-gate.json", "graph/perfwave9/c-freeze.json", "graph/perfwave9/release-c.json", "graph/perfwave9/c-launch.json", "graph/perfwave9/c-C.json", "graph/perfwave9/c-noise.json", "graph/perfwave9/c-uncertainty.json", "notes/codex-perfwave9.md#P15"]
 }

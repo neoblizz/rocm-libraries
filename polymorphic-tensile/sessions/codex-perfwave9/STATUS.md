@@ -18,17 +18,19 @@ Done
 - S3 review-10 ACK: independent verification of peer 1d39f7aea2a, observed 13:22:29, exact 512 IDs / 4,766 terms.
 - First C controller refused before any probe/lock/ptq start. Fixed registration shadowing; 32 focused tests pass.
 - C complete 512/512, 3,230 primary + 359 separate replica pairs. Ledger current. 34 focused tests PASS.
+- Review-10 R16 ACK. Reproduced peer F2–F0 strict −.02665 [−.07078,+.00617], missed primary. No promotion.
+- Final smoke 684 tests in 28 suites passed (99 s). P15–16 C intervals, repeat sensitivity, overall suite time and idle.
 
 Next
-- C drift sensitivity and macro intervals, final smoke and history check. All eight free.
+- Final history and branch verification. Measurements and ledgers complete. No GPU locks held.
 
 Blockers
-- None. Peer confirmed locks released.
+- None.
 
-Last-updated: 2026-12-17T13:30:53-08:00
+Last-updated: 2026-12-17T13:34:30-08:00
 
 Summary:
-C READY: graph/perfwave9/c-C.json:rows and c-C-pairs.jsonl are primary. :replicates separate. All 512 (96 new).
-GSU .23150 vs .59755 (new .24511 vs .52566), rho .800 (.800). 503/512 vs slower 509/512. WGM 0/263 (0/31).
-Release 8f992552be3. 58f70794b42 c-launch.json (worker hash only) before 13:25:33 PST start. All eight free.
-359 replicas, 53 outside summed floors (10/39 new). 255.87 s, 21.31% idle. No pooling. 34 tests pass.
+R16 ACK: peer F2−F0 strict −.02665 [−.07078,+.00617]; missed primary. All 9 F2 gain calls lost (1/1 new).
+GSU magnitude beats zero on A+B 778 (286 new) and C 512 (96 new). No safe enablement or WGM rescue.
+13,354 primary-suite pairs + 1,115 repeats kept separate; 494.40 s / 16.83% assigned zero-use.
+Smoke 684/684 PASS; all locks released. Results in notes/codex-perfwave9.md P4, P6, P15–16.

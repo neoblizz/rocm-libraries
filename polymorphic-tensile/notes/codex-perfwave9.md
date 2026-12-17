@@ -1,5 +1,26 @@
 # Can the graph price incumbent edits across an MI300X library?
 
+**Verdict: useful for estimating the cost of changing GSU, not for
+deciding which incumbent will benefit.** Two disjoint challenges, no
+substitution, no parameter sweep, no fit to outcomes. Positive cost means
+slower. In parentheses: previously unseen typed macro geometries.
+
+| Test | A+B: 778 (286) | C: 512 (96) |
+|---|---:|---:|
+| GSU median absolute log error, extension vs zero | .197 vs .618 (.204 vs .628) | .232 vs .598 (.245 vs .526) |
+| GSU rank correlation | .787 (.836) | .800 (.800) |
+| Predicted GSU gains that won | 5/12 (2/4) | 1/8 (0/2) |
+| WGM rescues among real GSU losses | 0/553 (0/203) | 0/263 (0/31) |
+
+**No automatic enablement.** SU removal and USO have no dependable
+magnitude advantage over zero. On the same A+B incumbents, queue and
+stealing cost estimates beat zero but sign does not beat a constant
+slowdown vote: **771/778 timed (279/286 new)**. The independent nested
+predictor on C missed its prespecified criterion. Neither a within-run
+mirror floor nor a same-device pin controls between-run drift. See P4,
+P6, P10, P15 and P16. All evidence is for the measured gfx942 regimes;
+these are not validated gfx1260 prices.
+
 ## P0. Contract, before device work (December 17, 2026)
 
 Paths are relative to `polymorphic-tensile/` unless starting with `projects/` or `shared/`.
@@ -704,7 +725,7 @@ event/host slots, `:replicates` is separate. `c-C-pairs.jsonl` contains
 observations are reused across columns only; 152 A=S=C no-ops excluded
 from SU/USO timing. The GSU comparisons use all 512.
 
-| Edit | Resolved / timed | Hits / resolved | ρ | Median log error ext vs zero |
+| Edit | Resolved / timed | Hits / resolved | ρ | Median absolute log error ext vs zero |
 |---|---:|---:|---:|---:|
 | GSU | 512/512 | 503/512 | .800 | .23150 vs .59755 |
 | GSU new | 96/96 | 93/96 | .800 | .24511 vs .52566 |
@@ -731,3 +752,95 @@ owner samples. `c-noise.json:rates` shows 53/359 outside summed floors
 (10/39 new) on 52 same-device repeats (11 new), 364 extra gated arms;
 no repeats in the primary. Independent slot checks pass, including the
 publication sequence and all primaries ending before the first replica.
+
+### P15.1. C robustness and the independent rate forecast [diagnostics]
+
+**C reproduces the direction of GSU residual bias in each regime.**
+`graph/perfwave9/c-C-strata.tsv` (`gsu`, `ga_split`): 128 each, median
+log residual +.184 GA2/g1, −.516 GA2/g>1, −.143 GA3/g1, −.080 GA3/g>1.
+The extension therefore still understates the GA2 forced-split penalty
+but overstates the other three. The P13 cluster check, now on 370 typed
+macros (76 in the 96-UID new cut), gives GSU error gap −.366 [−.434,−.320]
+vs zero (new −.281 [−.372,−.199]); GSU sign advantage vs always slower
+**−1.17 pp** [−2.33,−.19] (new −2.08 [−5.38,0]). SU0 gap zero in both
+cuts; USO2 −.000005 [−.000171,0] and new 0 [0,.000381]. Stock ties zero
+throughout. `graph/perfwave9/c-uncertainty.json:edits`.
+
+**Peer primary not met (R16 independently replayed).** The peer's
+`1d39f7aea2a:graph/busyrate9/held-c.json:primary,rows` specifies strict
+GSU, F2 minus F0, plan-order paired UID bootstrap, 10,000 draws, seed
+9315. Use `c-C-pairs.jsonl` where `gsu_strict.edit` is a label, including
+the 152 reuses, once each. Strict median absolute log error: F0 .21988,
+F1 .28303, F2 .19322 (new .23322, .23640, .22961). F2−F0 **−.02665
+[−.07078,+.00617]**: the upper bound is not below zero. The favorable
+F2−F1 gap −.08980 does not substitute for that comparison. In each GSU
+mode F2 gets 500/512 vs 509 for always slower (94/96 vs 95 new), calls
+9 gains and loses all 9 (1/1 new), and misses all 3 actual gains (1 new).
+No promotion. This is a different test from the P13 extension vs zero
+typed-macro bootstrap.
+
+### P15.2. Same-session sensitivity [not the primary]
+
+`graph/perfwave9/c-noise.json:rates,checks` and
+`tools/perfwave9/noise.py:uid_drifts,diagnose,report`. Replicas started
+after a full pass on all eight GPUs (195.50 s from release; 103 ms after
+the last primary batch ended). Across 359 physical pairs (39 new) on 52
+UIDs (11 new), 53 (10 new) exceeded even the **sum** of mirrors, median
+gap .487 pp (.746 new), p90 3.739 pp (7.714 new); 216/225 retained the
+original resolved sign (25/26 new). Four of 204 jointly resolved pairs
+flipped (1/25 new), all WGM diagnostics. By physical family:
+
+| Family | Pairs (new) | UIDs (new) | Beyond sum (new) | UID-balanced relative drift, median / p90 %, all (new) |
+|---|---:|---:|---:|---:|
+| GSU | 91 (15) | 52 (11) | 21 (5) | .704 / 2.637 (1.040 / 3.368) |
+| SU/USO | 78 (8) | 39 (4) | 3 (0) | .443 / 1.363 (.443 / .966) |
+| WGM | 190 (16) | 32 (5) | 29 (5) | .311 / 2.119 (1.506 / 2.698) |
+
+The leave-one-UID-out floor alone changes resolved counts from 512 to
+512 for GSU (96 to 96 new), 72 to 62 for SU0 (7 to 6 new), and 84 to 77
+for USO2 (16 to 14 new). Also requiring two concordant resolutions below
+3% leaves 508/512 (94/96), 18/360 (2/41), 24/360 (5/41), respectively.
+Because only the hash subset is repeated, an unconfirmed small effect is
+**unknown**, not a measured failure to replicate. None of the eight
+correct USO2 sign calls survives this conservative check. Do not change
+the original P15 estimand or thresholds retrospectively.
+
+```sh
+# P12 CPU environment. C2 is the completed run; the refused controller produced no run directory.
+python3 -B -m perfwave9.trace "$HOME/pt-data/codex-perfwave9/C2"
+python3 -B -m perfwave9.score c C
+python3 -B -m perfwave9.noise
+python3 -B -m perfwave9.uncertainty c
+```
+
+## P16. GPU time accounting and handoff
+
+**Measured**, same pool only. Sum the `windows.suite_s` intervals
+from the lock barrier to last worker exit; guards include acquisition.
+Idle is zero-use observations divided by all assigned GPU observations
+inside those intervals, approximately 100 ms apart. It is not 100% minus
+average utilization. Raw use streams match each trace's `use_sha256`
+(`tools/perfwave9/trace.py:windows`). No compilation, forecast, gate,
+peer work, or gaps between separately launched suites in these totals.
+
+| Traces under `graph/perfwave9/` | Timed physical pairs | Suite / with guards, s | Zero-use samples | Idle |
+|---|---:|---:|---:|---:|
+| `dp-{A,B}.json`, GPUs 0–6 | 5,046 | 123.22 / 128.04 | 986/8,442 | 11.68% |
+| `sk-{A,B}.json`, GPUs 0–7 | 5,078 | 61.56 / 67.43 | 89/4,808 | 1.85% |
+| `repeat-R.json`, `repeat2-R2.json`, GPUs 0–6 | 756 | 53.75 / 59.70 | 878/3,682 | 23.85% |
+| `c-C.json`, GPUs 0–7 | 3,230 + 359 | 255.87 / 259.24 | 4,257/19,976 | 21.31% |
+| Total | 13,354 primary-suite + 1,115 repeats | 494.40 / 514.42 | 6,210/36,908 | 16.83% |
+
+Primary-suite counts include scheduled repair and incremental controls,
+not just `.edit` labels. Coverage: 778 (286 new) + disjoint 512 (96 new)
+static incumbents; queue **771/778 timed (279/286 new)** is an edit on
+the first sample, not a third population. `graph/edits/codex-perfwave9-*.json`
+contains the graph handoff. The outcomes support no deployment change;
+there is no product-library patch, tuning or selection in this session.
+
+**Final verification.** On `747badb1544`, `orchestration/bin/ptgate smoke`
+passed 684 tests in 28 suites (99 s), including 34 focused tests. The
+independent slot/cycle reduction in `tools/perfwave9/test_perfwave9.py`
+now includes C and checks all 13,354 first-pass pairs. The replay of the
+completed C transcript matches SHA-256
+`390730ef997e85dce9da5bc5ab9f5e633fe8935ae19ea6d72d610b33204f1728`.
