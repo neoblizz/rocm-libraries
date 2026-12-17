@@ -694,3 +694,30 @@ H2 = cost−ext only if H1 passes. Use the paired difference of median
 absolute log errors, 95% upper endpoint strictly negative. No other
 contrast can rescue either claim. `ext+round` descriptive only. R9/T7
 conditions and the untrimmed host/event distribution are in C13.
+
+## C15. Timing authorizations and scorer [acquisition in progress]
+
+**T8 and R10.** `APPROVED freeze` on
+`b34ec47cc06df57bcfaf2dd76e9a6d07fd76a592` issued 12:46:03 UTC.
+Both `graph/splitcost/test-<arch>-permit.json` files at `8134bd85bca`
+bind this scope (65 local and 77 bare GPU 0) to the driver and both
+design decisions. Committed 12:46:54, workstation push acknowledgment
+12:46:57 UTC (same reflog check as C12). `splitcost.prepare test`
+reran ledger 6, S1, the peer screen and C13 joins for each manifest.
+`tools/splitcost/replay.py:numerical` reproduced 142/142 forecasts, 9
+refusals and the complete graph projection (`test-numerical.json`).
+Review-7 R10 independently reproduced them with different build metadata.
+Stock Δ is exactly zero on all 142; H1 thus also compares against stock
+on these cases. No time for any of the nine.
+
+**Protocol.** C14 acquisition commands, local batches ≤6 with additional
+quiet preflight and bare batches ≤10. `tools/splitcost/score.py:document`
+requires a published archive after the permits and reconstructs all
+timed transcripts via `audit.py:audit` before the C13 paired estimator.
+`score.py:join,architecture,measured_edit` keeps all assignments, binds
+the model and archive, reports both support subsets and separates exact
+from transfer. Lanes are nested within arch (one lane each); not an
+independent lane effect. `test_score.py` exercises synthetic records only
+for the timing join, checks partial blocks and duplicate/reassigned
+decisions, and verifies the C13 probe diagnostic. 47 CPU tests pass.
+No test panel scoring until both lanes finish and raw data are pushed.
