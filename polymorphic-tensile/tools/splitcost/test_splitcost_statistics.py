@@ -1,4 +1,4 @@
-"""Usage: PYTHONPATH=tools python3 -B -m pytest -q tools/splitcost/test_statistics.py."""
+"""Usage: PYTHONPATH=tools python3 -B -m pytest -q tools/splitcost/test_splitcost_statistics.py."""
 
 import numpy as np
 import pytest

@@ -1,4 +1,4 @@
-"""Usage: PYTHONPATH=tools python3 -B -m pytest -q tools/splitcost."""
+"""Usage: PYTHONPATH=tools python3 -B -m pytest -q tools/splitcost/test_splitcost_protocol.py."""
 
 from copy import deepcopy
 import hashlib

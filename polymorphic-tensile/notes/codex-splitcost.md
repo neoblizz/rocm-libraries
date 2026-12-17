@@ -339,7 +339,7 @@ clocks and model continuity. `audit.py:authorization` checks publication
 order; replay old gate launches against their original pinned source
 blobs with the stricter reader. C2's 24/24 probe receipts replay
 unchanged, SHA-256 `14b726a92c49cd657a6a9716f6ef4125cb2446fb3538eac5609264b85bc9e74b`.
-`tools/splitcost/test_protocol.py` now passes 23 checks including the
+`tools/splitcost/test_splitcost_protocol.py` passes 23 checks including the
 R4 #9 attempts. No clock locks implied. Busy preflight attempts carry no
 launch and are separately archived; never repeat a launch.
 
@@ -634,7 +634,7 @@ of the mean joint and eligibility indicators, not the mean of selected
 UID accuracies. Give the number of defined draws for rank and
 conditional metrics; no numeric rank on a constant series. Tests compare
 weighted medians and midranks to literal cluster replication and check
-both floor boundaries and sequential inference (`test_statistics.py`).
+both floor boundaries and sequential inference (`test_splitcost_statistics.py`).
 `tools/splitcost/validate.py:forecast_set,test_support` now rederives
 test support, features, lane, price replacement, comparator and primary
 scope at both permit and ingress.
@@ -717,7 +717,18 @@ timed transcripts via `audit.py:audit` before the C13 paired estimator.
 `score.py:join,architecture,measured_edit` keeps all assignments, binds
 the model and archive, reports both support subsets and separates exact
 from transfer. Lanes are nested within arch (one lane each); not an
-independent lane effect. `test_score.py` exercises synthetic records only
+independent lane effect. `test_splitcost_score.py` exercises synthetic records only
 for the timing join, checks partial blocks and duplicate/reassigned
 decisions, and verifies the C13 probe diagnostic. 47 CPU tests pass.
 No test panel scoring until both lanes finish and raw data are pushed.
+
+**Pre-outcome review.** Review-7 R11 confirmed T8 permits and chronology;
+R12 checked C13 independently on 22 fixture populations and a 71-row
+cluster stress test. R11–12 #20–21 concern the separate USO study;
+no channel multiplier enters this service price. `tools/splitcost/report.py:report`
+will render the published tables, checking the score digest against the
+graph edit. Default joint pytest collection initially collided on the
+module name `test_protocol` with splitx. Prefixed that and two other
+nonunique test basenames with `splitcost` (no test removals). From
+`polymorphic-tensile/`, `PYTHONPATH=tools python3 -B -m pytest -q
+tools/splitcost tools/splitx` now passes 155/155 with default imports.

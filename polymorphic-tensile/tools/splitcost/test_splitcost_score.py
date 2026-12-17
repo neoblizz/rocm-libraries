@@ -1,9 +1,10 @@
-"""Usage: PYTHONPATH=tools python3 -B -m pytest -q tools/splitcost/test_score.py."""
+"""Usage: PYTHONPATH=tools python3 -B -m pytest -q tools/splitcost/test_splitcost_score.py."""
 
 import pytest
 
 from graph_origami.evidence import sha
 from splitcost.protocol import OUT, PLAN, gates, read, stage_frame
+from splitcost.report import cell, cuts
 from splitcost.score import host_pacing, join
 
 
@@ -61,3 +62,11 @@ def test_probe_slot_pairing():
     for arch, count, peak in [('gfx942', 720, .998532), ('gfx1201', 576, .291381)]:
         sample = host_pacing(arch, probe)
         assert sample['slots'] == count and sample['maximum'] == pytest.approx(peak, abs=1.e-6)
+
+
+def test_report_groups():
+    row = dict(exact=False, stratum='long4', layout='NN', extrapolated=True)
+    assert cuts(row) == ('transfer', 'long4', 'NN', 'extrapolated')
+    assert cuts(row | dict(exact=True, stratum='exact')) == ('exact',)
+    assert cell(dict(estimate=None, ci95=None)) == '—'
+    assert cell(dict(estimate=0., ci95=[-.81, .013])) == '0.000 [-0.810, 0.013]'

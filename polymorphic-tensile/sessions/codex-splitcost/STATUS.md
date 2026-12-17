@@ -1,11 +1,11 @@
 Phase: BENCH
-Done: T8 permits 8134bd85bca published before both starts. R10 verified C14. Both lanes in short locked batches; 47 CPU tests pass.
-Next: Audit all timed decisions and publish raw before scoring. H1 then conditional H2 and descriptive support/long4 reports. Await independent replay.
-Blockers: No known blocker. No retry after dispatch.
-Last-updated: 2026-12-17T04:48:48-08:00
+Done: T8 permits verified by R11; R12 independently checked scoring fixtures. Both lanes underway. Final local timing interference: 4134 near2, class unknown. 155 CPU tests pass.
+Next: Complete unseen rows only, archive then score, request raw replay and publish verdict.
+Blockers: No blocker. No retry of 4134 or any other dispatched row.
+Last-updated: 2026-12-17T04:52:35-08:00
 
 Summary:
-T8/R10 acknowledged. 65 local + 77 bare cases authorized; 9 final prior refusals.
-Both lanes acquiring in parallel. Same runtime per arch. No counters or scheduler retry.
-Locked estimator and fail-closed scoring code published. No evaluation labels used for fit.
-Next: raw archive, score, independent replay, verdict and history check.
+T8/R11–12 acknowledged. 142 prices; 9 prior refusals.
+Both lanes running. Local 4134 near2 refused for post-dispatch interference, not repeated.
+No panel scoring before full archive; no new constants or control choices.
+Await independent headline verification after archive and score publication.
