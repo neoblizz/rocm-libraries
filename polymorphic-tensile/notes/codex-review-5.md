@@ -218,3 +218,64 @@ No valid pre-fix performance denominator. The earlier K sweep relies on
 archived evidence (`notes/codex-review-2.md:2276`), not raw logs in git.
 The 53 CPU passes and five unpatched failures are the handoff author's
 report, not a new reviewer run or evidence of shared CI.
+
+## R76 — handoff: seven favorable point checks are not seven equivalences [IMPORTANT, open]
+
+**R.** `tools/codex_review_transfer5.py fc95dd42e7c` runs without local
+builds or private logs. `check` compares historical inputs to their
+integrated copies at `db6dd744142`; data paths below use that pin.
+`e1` checks `908e3dc289a:graph/edits/uso-col-parity-e1-keep-start-count.json:predicted.cells`
+and the six **additional** exact-ratio annotations at `46c50f5723a`.
+It does not backdate the annotations. Join the AB gate by cell, **not**
+row number: the fifth lines already differ. `data/uso_col_parity_ab_summary_gfx1201.csv:2–11`
+reports gate digests, not raw per-launch bytes. Its earlier AB timings
+are not the in-process results. Neither table can independently certify
+the UID of every run; require that in the fresh correctness receipt.
+
+**R/D.** `data/uso_col_parity_inproc_runs_gfx1201.csv:2–181` →
+`tools/codex_review_inproc.py:reduce_runs` matches every reported central
+statistic within .0011 (source runs rounded to three decimals).
+`data/uso_col_parity_inproc_{summary,intervals}_gfx1201.csv:2–11`: ten
+cells, nine processes per library, 15 rounds each. Three unchanged
+words, seven changed. The changed-set geometric mean vs StaggerU-on
+moves from +2.720% to −.521%. E1/COL is a 9×9 cross-library median,
+**not** 81 independent or time-matched comparisons.
+
+| E1/on on the seven changed inputs | at the point | whole process interval |
+|---|---:|---:|
+| no slower than +tolerance | 7 | 5 |
+| inside ±tolerance | 4 | 2 |
+
+**Correction.** Preserve the original four `HELD` labels for E1/off,
+not a new pass definition. Label 7/7 as one-sided **point** only. Ranks
+2–8 of 9 (nominal 96.09% assuming independent processes) have three
+strictly faster, two strictly slower, two crossing zero. In particular,
+the upper ends +.670% (bf8/bf8) and +.743% (f8/bf8) exceed +.665% and
++.595%. These are checks against reported tolerances, not confidence
+intervals for the tolerance or multiplicity-adjusted decisions. The
+unchanged 10132 at N8192 remains +5.62%. Do not pool away this loss.
+
+**R.** `tools/codex_review_transfer5.py:cap,transpose,cell38`:
+
+* `data/codex_col_square_gfx1201_controls.json:cells` has 24 mirrored
+  blocks per input, grouped into **three** acquisitions. Physical C here
+  denotes F. The cap/on medians in order M=14336,8192,28672 are
+  −1.480/−1.297/+.034%; null SD .956/.703/.862 pp. At 28672 the
+  acquisition medians are −1.042/+.098/+.236%, so do not call 24 blocks
+  24 independent device sessions. Nine eligible host probes match the
+  fixed-argument packet and gate digests (`data/codex_col_band_host_cap.json:2–25`);
+  q512 is an unqualified control. Keep R74's direct M4 F/C separate.
+* `data/codex_col_transpose_gfx1201.json:cells` →
+  `data/codex_col_transpose_{gates,summary,sensitivity}.csv`: 26 gate
+  arms, 160 distinct acquisitions; all 46 contrasts and 34 non-alias
+  sensitivity rows reconcile. Independently verified geometry, index,
+  UID, packet and integer checks, three fills × three repeats, comparison
+  to the earlier square controls (`data/codex_col_square_gfx1201.json:cells`),
+  completion and slot order through `tools/codex_review_transpose_log.py:gate`
+  and `tools/codex_review_transpose_time.py:acquire,summarize`. 10132
+  patch/on +.562% [+.308,+.786] vs ±.479 pp, even though patch/E1g
+  −5.061% [−5.245,−4.837]. The interval **fails containment**; it does
+  not establish a loss beyond the floor. No enable.
+* R75 means give +1.686/+.189/+.386% vs guard floors 2.39/2.39/2.82%.
+  Check fractions vs percent in adapters. This replays summary arithmetic,
+  not pre-fix validations or reassembly. No cross-platform generalization.

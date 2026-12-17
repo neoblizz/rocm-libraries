@@ -41,6 +41,25 @@
       "struct_attempts_on_E_key_or_problem": 0,
       "evidence": "tools/codex_review_frame5.py:frame,registered; notes/codex-review-5.md:R74"
     },
+    "historical_performance": {
+      "protocol": "d8a6edcd48a",
+      "source": "db6dd744142:polymorphic-tensile/data/",
+      "path": "ProductBase -> Launch -> AxisBits; compare each edit with its own measured reference",
+      "scope": "R75-R76; E1 process summaries and gate digests, cap forced-word packets, transpose packet replay; no inference for other launches",
+      "e1": {
+        "changed": 7,
+        "latency_geomean_vs_on_pct": -0.5207,
+        "point_within_tolerance": 4,
+        "interval_within_tolerance": 2,
+        "point_one_sided": 7,
+        "interval_one_sided": 5,
+        "source": "data/uso_col_parity_inproc_summary_gfx1201.csv:2-11 and data/uso_col_parity_inproc_intervals_gfx1201.csv:2-11"
+      },
+      "cap": {"M": [14336,8192,28672], "K": [4096,8192,8192], "N": 512, "latency_vs_on_pct": [-1.480,-1.297,0.034], "acquisitions_each": 3, "source": "data/codex_col_square_gfx1201_controls.json:cells"},
+      "transpose": {"index": 10132, "N": 8192, "latency_vs_on_pct": 0.562, "interval": [0.308,0.786], "null_sd_pp": 0.479, "latency_vs_E1g_pct": -5.061, "inside": false, "source": "data/codex_col_transpose_summary.csv:38-43"},
+      "cell38": {"kind": "correctness only", "valid_prefix_speed_comparison": false, "latency_vs_incumbent_pct": [1.686,0.189,0.386], "arms": ["sk3","sk4","sk4_ws"], "source": "data/feature_enable_p3_measured_gfx942.csv:33-35"},
+      "evidence": "tools/codex_review_transfer5.py:check; notes/codex-review-5.md:R75,R76"
+    },
     "product_baseline": {
       "protocol": "d8a6edcd48a",
       "source": "db6dd744142:polymorphic-tensile/handoff/",

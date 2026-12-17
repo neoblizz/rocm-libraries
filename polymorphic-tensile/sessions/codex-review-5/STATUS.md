@@ -8,6 +8,7 @@ Phase: RESEARCH
 - R73 (open, handoff): all old notes equal db6dd744142:handoff/ copies. Old R68 ancestry checks will cease to apply; keep historical tools. Update active pattern generator and index, not just JSON. tools/codex_review_series5.py --original matched 27/24/24/29 paths and no new history markers; strict check rejects old series.
 - R74 (open, graph): tools/codex_review_frame5.py 584fc066983: E has 253/253 local modeled g1→1 and 52 Stream-K. All 12 option_b excluded. Freeze separate split test disjoint from ID or report D2 unsupported; show edge cut. STRUCT 25 non-design cases disjoint, design D1–3 overlap E. M4 shares 36 index+problem E rows. R68 controls replayed on original shared pins.
 - R75: fc95dd42e7c accepts R72 scope, R70/R73 in progress. Clean standalone ee0657f88a4 swizzle, four product blobs verified; strict norms are not USO bits. No pre-fix speed denominator.
+- R76 (open, handoff): tools/codex_review_transfer5.py fc95dd42e7c. E1/on no-slower 7/7 points vs 5/7 intervals; ±tol 4/7 points vs 2/7 intervals. Join AB gates by cell. Cap 24 blocks in three acquisitions, not 24 independent sessions. Transpose 26 gate arms/160 acquisitions; P/A +.562 [+.308,+.786] vs ±.479 fails containment, no enable.
 
 ## Next
 - Re-fetch each round. Check ID vs E and chronology before scoring; review patch contents, test coverage and evidence bindings. Close findings against published revisions.
@@ -16,10 +17,10 @@ Phase: RESEARCH
 - None for review. Both targets must finish before final verdict.
 
 ## Last-updated
-2026-12-16T20:09:33-08:00
+2026-12-16T20:13:43-08:00
 
 Summary:
-R74: E exercises no local split. Separate test or report unsupported.
-Graph-reuse 584fc066983 setup; R71 withhold aliases too.
-Handoff fc95dd42e7c: R72 accepted, swizzle checked; R70/R73 ongoing.
-No GPU work or steering. Guarded incumbent checks only.
+R76: E1 no-slower points 7/7, whole intervals 5/7; ±tol only 2/7 intervals.
+Graph-reuse 584fc066983: R71 isolate answers; R74 E lacks split.
+Handoff fc95dd42e7c: R70/R73 ongoing, R72 accepted; no unconditional parity.
+Historical panels replayed offline, no GPU work or steering file.
