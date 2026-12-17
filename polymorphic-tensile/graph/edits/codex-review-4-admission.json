@@ -33,6 +33,15 @@
       "forecast_comparisons": 1220, "disagreements": 0,
       "rows": 305, "priced": 102, "abstained": 203, "priced_structure_zeros": 44,
       "ID_split_LOPO_upstream_shared_problems": 13,
+      "score_source": "5fa30ac79d8:graph/eval/graph-mag2-e-score.json:E",
+      "score_replay": "tools/codex_review_escore4.py:verify,independent; notes/codex-review-4.md:R28",
+      "matched_panels": 396, "matched_paired_intervals": 180,
+      "units": "absolute natural log error, median within problem then across problems; CI for model minus zero",
+      "anchored": {"problem": 0.022309, "zero": 0.022309, "ci95": [-0.003960,0.002807], "rho": 0.386680},
+      "structure": {"problem": 0.022604, "zero": 0.022309, "ci95": [-0.003890,0.003217], "rho": 0.273621},
+      "priced_anchored": {"problem": 0.030431, "zero": 0.042786, "ci95": [-0.020612,0.008387]},
+      "priced_structure": {"problem": 0.030431, "zero": 0.042786, "ci95": [-0.019353,0.011580]},
+      "rank_target": 0.549, "meets_joint_criterion": false,
       "evidence": "tools/codex_review_efreeze4.py:lineage,audit; notes/codex-review-4.md:R27"
     },
     "m1_synthetic": {

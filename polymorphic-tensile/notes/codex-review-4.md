@@ -1044,3 +1044,58 @@ gating on all E. Also report scores on the 58 admitted nonzero structure
 rows as a **descriptive**, price-conditioned sensitivity only; keep the
 102 as primary. Check whether the ID scores and the E summary can be
 regenerated from the reported pins without shifting semantics.
+
+## R28 — held-out magnitude falls short; E cannot validate GRID_FILL
+
+[R] `tools/codex_review_escore4.py 3bf087d08f2 --sensitivity` verifies
+**396** panels and all **180** intervals in
+`5fa30ac79d8:graph/eval/graph-mag2-e-score.json:E,sensitivities,by_*`.
+Control prices from the archived `graph/eval/{predictions,graph-mag-predictions,graph-mag-sk-predictions}.csv`
+by MID. Spearman with midranks. Multiplicity-weighted row medians
+and duplicated problem votes, same problem order for all subsets as
+the filtered first-seen E roster. Main 2,000-draw results (model / zero,
+intervals on **problem differences**):
+
+| arm | rows / problems | row | problem | 95% | rank |
+|---|---:|---:|---:|---:|---:|
+| anchored | 305/145 | .024231/.024693 | .022309/.022309 | [−.003960,+.002807] | .386680 |
+| structure | 305/145 | .024641/.024693 | .022604/.022309 | [−.003890,+.003217] | .273621 |
+| gated anchored | 305/145 | .023033/.024693 | .021432/.022309 | [−.004523,+.001068] | .415965 |
+| gated structure | 305/145 | .023095/.024693 | .021571/.022309 | [−.004018,+.001363] | .255456 |
+| priced anchored | 102/68 | .042683/.054914 | .030431/.042786 | [−.020612,+.008387] | .686697 |
+| priced structure | 102/68 | .043256/.054914 | .030431/.042786 | [−.019353,+.011580] | .381156 |
+
+[D] **Both criteria fail.** Neither ungated rank meets .549; priced
+intervals include zero. No using the subset's .687 as the overall rank.
+
+[R] R0 seed, anchored: E [−.003485,+.002879]; priced
+[−.020397,+.007007]. Remove cap and peer K12: 253/141 overall,
+rank .405255, .022197 vs .021571 [−.003298,+.002786]; 98/67 priced,
+.029305 vs .042647 [−.019793,+.013263]. Strip all legacy-exposed
+**problems**: 216/139, .022197 vs .021571 [−.003597,+.002971].
+Nonzero priced only: 58/39, .069271 vs .065606 [−.047579,+.040259].
+Summaries use the identical frozen prices, never new coefficients.
+
+[R] Of 305 labels, `graph/measurements.csv:noise_kind` indicates 158
+measured, 10 N/A qualification SD, 80 pooled, 41 fixed threshold and
+10 treatment SD. Numeric indices: 166 gfx1201, 25 gfx950, 18 gfx942;
+87 absent and nine nonnumeric (not interchangeable). The **secondary**
+`R10_indexed_noncustom_floor` priced slice of 40/20 really does beat zero
+with anchor: .043915/.161250 [−.249301,−.006804], but structure
+.099951/.161250 [−.095454,+.024600] does not. Interrogate that result
+without promoting the mask. R0 directly measured floors alone, priced
+56/26: anchored .022178 vs .068764 [−.195128,0].
+
+[R] R27 cut: `tools/codex_review_efreeze4.py 3bf087d08f2 --cut` changes
+**0/1,220** forecast cells, including *ungated* substitution records
+`m8ae8c3390f`, `m8f4044ccfa`. Both have **zero** GRID_FILL delta
+(prices +.249206, +.459868% before and after). Correct
+`3bf087d08f2:notes/graph-mag-2.md:236`; two nonzero forecasts are not
+two GRID_FILL effects. R4 session-delta history clean through
+`3bf087d08f2`, `ac875819498`, `d88fe8bb1ff`.
+
+[D] Next check whether R10's anchored gain survives R0, removing peer K12,
+removing zero forecasts, and separating by arch; report every mask.
+Hold predictions fixed; separate any groups too small to resolve. Compare
+admitted versus abstained supports; never select a new gate. R26 faults
+and D0 audit follow. No new timings.

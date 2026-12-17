@@ -134,7 +134,26 @@ def predict(graph, row, meta, params, bands, stream, active):
     return result | dict(p3_gated_abstain=str(int(all(abstentions))), p3_gate_reason=reason)
 
 
-def audit(target):
+def fill_cut(source, eligible, prices, model, split, stream):
+    affected = Counter()
+    with load(source) as graph:
+        params = {name: item['value'] for name, item in graph.PRIOR_CONSTANTS.items()} | model['p3_constants']
+        require(params['fill_bw_frac'] > 0, 'edge not enabled')
+        for mid, row in eligible.items():
+            edited = predict(graph, row, split[mid], params | dict(fill_bw_frac=0.), model['priced_rho_bands'],
+                             stream, Counter())
+            require(edited['p3_gated_abstain'] == prices[mid]['p3_gated_abstain'], 'gate changed')
+            for field in FIELDS:
+                if float(edited[field]) != float(prices[mid][field]):
+                    affected[field, row['family']] += 1
+            if row['family'] == 'kernel_substitution':
+                _, price, _, _ = replay(graph, row)
+                print(mid, 'fill log delta, original pp, cut pp', price.contributions(params, 'structure')['GRID_FILL'],
+                      prices[mid]['p3_structure_pct'], edited['p3_structure_pct'])
+    print('isolated GRID_FILL cut, forecast changes', dict(affected), 'of', len(prices) * len(FIELDS))
+
+
+def audit(target, cut=False):
     source, report, model = provenance(target)
     lineage(source, model)
     records, eligible, spill = holdout(source)
@@ -155,10 +174,14 @@ def audit(target):
     require(dict(counts) == report['counts'], 'gate totals')
     print('replayed', len(prices) * len(FIELDS), 'prices;', dict(counts))
     print('active non-stream terms', dict(active), 'priced zeros', dict(zero))
+    if cut:
+        fill_cut(source, eligible, prices, model, split, stream)
     return records, eligible, spill, prices
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('graph')
-    audit(published('graph-mag-2', parser.parse_args().graph))
+    parser.add_argument('--cut', action='store_true')
+    options = parser.parse_args()
+    audit(published('graph-mag-2', options.graph), options.cut)

@@ -19,6 +19,13 @@
     "range_pp": [-124.510874174,0], "common_split_vs_clamp": 33, "opposite_signs": 6,
     "kernel_latency_change_pct": null
   },
+  "holdout_cut": {
+    "protocol": "d88fe8bb1ff", "source": "8bf40fa2e9a:graph/eval/graph-mag2-p3-e-predictions.csv:2",
+    "path": "GRID_FILL -> TIME cut with fixed p3 constants", "expected_gated_change_pp": 0,
+    "observed_forecast_changes": 0, "compared": 1220, "hardware_delta_pct": null,
+    "interpretation": "No E evidence for split credit, even ungated; two nonzero substitution prices persist with this edge cut.",
+    "evidence": "tools/codex_review_efreeze4.py:fill_cut; notes/codex-review-4.md:R28"
+  },
   "validation": {
     "kind": "external ID GEMM archive replay, not a measurement of the isolated edge",
     "protocol": ["417ebf5fd88", "5f3e386c3a1", "20384a43ac5"],
