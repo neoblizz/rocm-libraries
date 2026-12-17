@@ -763,3 +763,15 @@ an all-library estimate. Missingness need not be random.
 CPU: 22 tests, including T13 full-frame matching and a stratified contrast
 fixture with both signs, threshold ties and one explicit refusal. A single
 full-SHA approval for the amended freeze, with `issued` UTC, is required.
+
+**Before timing, R19 item 22 / T16.** `G/panel.json:rows[].launch[0:3]`
+gives median 2MNK of 12,884,901,888 active vs 329,252,864 inactive
+(39.13×, with or without the two model refusals). The registered contrast
+is between unlike workloads. Show the A6 floor distributions (median and
+linear quartiles of the per-row floors) and resolved fractions in both
+groups. No change to the A8b estimator, decision rule or membership. The
+general-pattern digests differ across modes on 91/91 active vs 0/20
+inactive (`G/gate.json:attempts[].stdout`, `GATE general` lines). This
+extra check is **not** a requirement for acceptance. T16 approved exactly
+109 paired timings at `9ceb4d149623dfa6dbadf05515bdb44d078d9269`, issued
+2026-12-17 07:26:57 UTC, retaining both N-driven model refusals.
