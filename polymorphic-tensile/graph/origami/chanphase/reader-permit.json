@@ -1,0 +1,41 @@
+{
+  "approval": {
+    "checked": "2026-12-17T14:07:23.842947+00:00",
+    "permits": {
+      "acquisition": {
+        "issued": "issued 2026-12-17T14:06:58Z",
+        "line": "APPROVED acquisition 6dc7bf9ac42c00d5f6d32d1e7c1673358a4b66c0",
+        "sha256": "0fd3113eb1aaff103be1286a3018889b37744c97ad8a7f6dd297c6e4eb0125d3"
+      },
+      "probe": {
+        "issued": "issued 2026-12-17T14:06:58Z",
+        "line": "APPROVED probe 6dc7bf9ac42c00d5f6d32d1e7c1673358a4b66c0",
+        "sha256": "2a119e8a259dc75be330cc91195af5b1c7d66b9df852d8c03369a96742e82e7c"
+      }
+    }
+  },
+  "inputs": {
+    "graph/edits/codex-chanphase-reader.json": "e406258d718fa173986fa36ab3286d664e2bf58b4bbfc597183b3f970f68bda8",
+    "graph/origami/chanphase/reader.json": "d5201b8df0f58d9a0f368596c057647e40fa63832db0b8c66fcb0385c958bfd5",
+    "orchestration/gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+    "tools/chanphase/build.py": "96dd4790e84717cff742fd45e74fcdb5515401bd2500c51ef6356fafd1f20f09",
+    "tools/chanphase/driver.cpp": "a272cfe1449e7d315d6092ed0af1e4d881c2bf818e7fc1a04890ff08f932a036",
+    "tools/chanphase/operands.hpp": "3c25820452ebc8b513670bc290d62053926b0045ce3e0d0b7aa4ee09f6db1f44",
+    "tools/chanphase/phase.py": "00d835cbaae42176be7ec1b43cdedbc71d454ca4ed94d04a922c61784d236929",
+    "tools/chanphase/run.py": "749611d25d9b195471aedd4d99dc2e4f94f726e357a3d9a440bac3abbd447d02",
+    "tools/demand/guard.py": "58ee3a3a7c17802f9d73902fafc0e66791a030e32b501a4de5c37fa3114b87be",
+    "tools/graph_origami/evidence.py": "3be52fbb5f31d8875542cf79ede68beade40c0ddba840e1b4b6cffbd292751a4",
+    "tools/kstart/acquire.py": "9ba9f349bd0c956e8a7c29a573bc0b24584db95b460ff5b035cc5e1e4fc3efed",
+    "tools/kstart/frame.py": "7dabb4dab46ef54eb41daf146c6133db3bfee0e4faaa1639d8634b79eb854a81",
+    "tools/kstart/worker.py": "57fb2a9fc3ba0db7afecb9c6aed1e51f5c5f0a3a7bfb660d7eea287d6c5043fd",
+    "tools/splitx/collect.py": "109b2960a57bbf3281667168e80c490b37b7bd1583ac35c958a7b74adeac8442",
+    "tools/splitx/protocol.py": "3bcf85082c4b8860195032a291cba7787f43097ae332d9b1b83b3324cf99970e",
+    "tools/usotail/frame.py": "206d62d0f46b5af2aee0371fb1e544103ac21928a1007b3cbc541c7a63c36562",
+    "tools/usotail/pack.py": "a8aaad9937e8b2b3a5cc43d3498f8f340937b36f303903c1712af36a4eab857d",
+    "tools/usotail/reader.cpp": "25c73ba4da41560e3841e9e4dec56c925fbbc5ed0a4267b93f8c1c2c6261fbe9",
+    "tools/usotail/reader.py": "d6d2bd555449e6fa07f7ec76555d21d285e4a3042338c1a5238d61656d2d8ec2",
+    "tools/usotail/service.py": "c81f2896b46b36c8bcbd91f292760d7eb4635969e5df66963ac4c1cca8d72824",
+    "tools/usotail/worker.py": "f8c0eb738f80eec9a03f6410fc4a4f046564589f85911b9734d82e2f66887e60"
+  },
+  "registration": "6dc7bf9ac42c00d5f6d32d1e7c1673358a4b66c0"
+}

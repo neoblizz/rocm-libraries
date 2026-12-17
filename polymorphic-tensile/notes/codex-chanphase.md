@@ -122,3 +122,16 @@ aliases. This gives 97 bodies, 154 UIDs and 274 problems **before**
 union with earlier ledgers. It is a prerequisite audit, not admission
 of a new GEMM. `G/reader-support.json:incumbent_keys` is empty. Replay
 with `PYTHONPATH=tools:tools/demand python3 -BO -m chanphase.support`.
+
+## P4. Reader ticket, before launch
+
+Steering T0 (corrected heading 06:06 PST) authorized `probe` and
+`acquisition` on P1, both issued December 17, 2026, 14:06:58 UTC.
+`G/reader-permit.json:approval,inputs` pins the lines checked at
+14:07:23.842947 UTC, including the immutable schedule generator and
+decoder. Only the single detached, locked reader on physical GPU 1;
+no automatic retry or other device work. Publish before decode.
+T0 confirms there is no ledger dependence for this no-GEMM step.
+Additional checks: `python3 -B -m pytest -q -p no:cacheprovider
+tools/chanphase tools/usotail` (26 passed) and
+`python3 -B tools/graph_core.py check` (passed).
