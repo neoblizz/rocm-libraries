@@ -83,6 +83,7 @@ def verify_split(row, size):
             and row['stratum'] == regime and row['workspace'] == parts * 4 * rows * cols
             and row['base'] == 'add_node(USO,mode=1)'
             and row['edit'] == f'add_node(SummationSplit,g={parts},GSUC=0,GA=2)', 'split closure')
+    return tiles * parts * height * width * size['workspaceSizePerElemC']
 
 
 def inspect(arch, folder, panel, rows, prior):
@@ -95,6 +96,7 @@ def inspect(arch, folder, panel, rows, prior):
     require(len(rows) == len(candidates) == len({row['problem'] for row in rows})
             and {row['uid'] for row in rows} == kernels.keys(), 'support')
     bodies, xcc, normalizations = defaultdict(set), {}, set()
+    reservations = {}
     for row, submitted in zip(rows, candidates, strict=True):
         cell = row['cell']
         shape = (cell['M'], cell['N'], cell['batch'], cell['K'])
@@ -103,7 +105,7 @@ def inspect(arch, folder, panel, rows, prior):
         require(inverse[record['solutionUid']] == index and logic == row['logic_index'], 'UID or index')
         spec, state, size = kernels[uid], states[logic], record['sizeMapping']
         verify_mapping(arch, record, state, spec, texts)
-        verify_split(row, size)
+        reservations[row['id']] = verify_split(row, size)
         if state['StaggerUMapping'] != size['staggerUMapping']:
             normalizations.add(index)
         problem = key(arch, cell['M'], cell['N'], cell['K'], cell['batch'])
@@ -124,6 +126,8 @@ def inspect(arch, folder, panel, rows, prior):
     return dict(exact=len(shapes), problems=len(rows), uids=len(kernels), texts=len(bodies),
                 prior_same_object=len(previous), aliases=sorted(sorted(pair) for pair in bodies.values() if len(pair) > 1),
                 xcc=dict(Counter(xcc.values())), normalized_mapping=len(normalizations),
+                padded=sum(reservations[row['id']] > row['workspace'] for row in rows),
+                exceeds_cap={tag: size for tag, size in reservations.items() if size > 256 << 20},
                 splits=dict(Counter(row['parts'] for row in rows)))
 
 

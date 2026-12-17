@@ -217,3 +217,47 @@ launched_utc='2026-12-17T06:30:00.000000+00:00')` in `<id>.0000.end.json`.
 even after changing the end ordinal to 0010. Validate both records before
 retry and when admitting evidence. This shows a tooling gap, **not** an
 observed retry or a reason to rerun an attempt.
+
+## R9. Ledger 4, preflight replay and workspace correction
+
+**V/D.** `197e589ca2c:notes/claude-steer-5.md:T4,T5` records approval of
+B1 (gate only) and the probe design, not of any GEMM timing. T5.1 withdraws
+the different-edit allowance. `tools/codex_review_history6.py --steering
+197e589ca2c --release GFX1201_DIR` finds zero missing keys in either
+architecture. The peer's `tools/steer5/test_exposure_ledger.py` passed 7/7
+with its historical fixtures. Both B1 candidate files still have zero hard
+or soft hits. `tools/steer5/exposure_ledger.py:crosswalk,check` rejects
+inconsistent release-internal pairs and labels the result an exclusion
+screen. Closes 8 and 12. Independent artifact authentication remains necessary.
+
+**D.** `tools/codex_review_probe6.py` uses the pinned receipt parser but
+recomputes `point,evaluate,endpoints,replay` without calling the demand
+reducer. Against `59a2510d330:tools/demand/identify.py:identify` on synthetic
+mirrors, both returned the same decisions for a null, both knots, high knot
+only, pad, opposing pitch, 7/9 consistency and one level only. Adding 60 µs
+per burst of aligned excess to a 400 µs reader at zero math, then 0.5×, 1×,
+1.1× or 0× of that excess at physical dominance, admitted 0.5, 1, null and
+null respectively. These are CPU fixtures, not fitted prices or observations.
+
+**V/D. 16.** B3 `1d8c067bffa:graph/splitx/initial.json` has **26** gate
+receipts. All begin, stdout and stderr digests match. No timed slots.
+Thirteen primary passes and one local stderr refusal have complete gate
+records. Reconstructing the column-major BF16 exact-product digest from
+`2e5294b14f5:tools/splitx/probe.cpp:Problem::fill,Arm::gate` matched all
+four exact products per case. The first local refusal is still a refusal.
+Eight primary transcripts end at a workspace check before a recorded kernel;
+four end in status 3. Do not classify any of the twelve as prelaunch busy.
+
+**Correction to R8:** `verify_split` reproduced the registered dense **payload**
+rule. That did not prove the allocation limit. For batch 1 and the registered
+GA2 kernels, `projects/hipblaslt/tensilelite/src/ContractionProblem.cpp:830`
+multiplies the tile count by g and `ContractionSolution.cpp:6093,6127,6135`
+in the same directory use whole tiles. Thus the `SummationSplit → WORKSPACE`
+edge is `4g ceil(M/MT0) ceil(N/MT1) MT0 MT1` bytes for capacity, not `4gMN`.
+`tools/codex_review_panels6.py:verify_split,inspect` now report both. **12/25**
+primary and **14/35** local cases need padding. Only primary index 119
+(`gfx942-1d2b1f3a55b3`) exceeds 256 MiB, 278,921,216 vs 268,435,456 bytes.
+It is one of the four status refusals; the other three fit. This is not a
+diagnosis of status 3. No change to the incumbent, g, or price on admissible
+rows. A capacity refusal is not an observed slowdown. Preserve both the
+original denominator and any separately approved no-dispatch rechecks.
