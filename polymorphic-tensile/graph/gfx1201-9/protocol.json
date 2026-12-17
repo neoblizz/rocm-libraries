@@ -1,0 +1,44 @@
+{
+  "baseline_commit": "9adc6cf75025dfc31a29d9a20cd549ba87c15ea9",
+  "benchmark_set": "graph/gfx1201-9/predictions.jsonl",
+  "candidate_commit": "244e2b88f0030428e586aee6545f04a8f48035c4",
+  "clocks": "HIP property only, no SMI or pinning",
+  "pattern_check_result": "skipped",
+  "power_cap_w": null,
+  "prices": "b678b7052bf478b994973ec0ffd488b9fadf2ac0ade367040d64f8a790226b7a",
+  "receipt": "packet = normalized pointer-free strict bytes; insert ends[tag].word at byte 4; gates[pattern][arm] = [duplicate mismatches, nonzero count, D SHA-256]; event_us and enqueue_us ordered by gfx1201_9.receipt:schedule, final arm is on clone",
+  "repeat_count": "2 * (1 + len(arms)) mirrored blocks, 4 warmups, calls timed launches per slot",
+  "rule": "5af4a8c8b01d6e0c55e8b7427142eb6997f54bbf813951500223a9d97b3c3977",
+  "sealed": "2026-12-17T12:35:17-08:00",
+  "signatures": {
+    "assembled": "9ad53e4b47a0e56a132e3b787a54acad80c0d999c134a17a9760a83b5de85eef",
+    "binary": "16e901713df75d71de285a0baaf725c87548f2b5b51f172b6bcd70a067cbda94",
+    "device_files": 309,
+    "device_manifest": "c30e641b2e9153815f7b4da7d9eed5748afe89da429b2068afc131af72fed34e",
+    "host": {
+      "library/libhipblaslt.so": "f6710f9044e502b846c8d9061785e512b24d100dd4e8c957cf36ebe63f2730df",
+      "tensilelite/libtensilelite-host.so": "83b9879ee66a53d831866deb9bd9e7e8417e0e985dfb1ccf68e6b9bb75c4afed"
+    },
+    "sources": {
+      "orchestration/gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
+      "tools/detaxis/assemble.sh": "e7f02a56df20b90a439651a1b6d9424b41c162d438c69958b55a45a7df33bc1b",
+      "tools/detaxis/axis.py": "06b8b3962933187c3c016a91d6b24ab33722272061768a6cccbc0a7480c6c606",
+      "tools/detaxis/frame.cpp": "7fdbc603a7ed5a8da1e336b11fb2451d034694c7f0513d4999e3a48be1b51ae3",
+      "tools/detaxis/packet.py": "cffd9565603c1504a90d307f4dbb344d3c40eb84cc09745ac6e31780f33ea613",
+      "tools/gfx1201_9/build.sh": "e851996c115a122e7cf8ea9cc91185c112bf44440fa6e534510d0267cee91bdb",
+      "tools/gfx1201_9/events.patch": "1186f8b0e01f7a12d58e51bb3b0b7f4abc2832ccc6d5bb7f379a4c5a98e7a1ee",
+      "tools/gfx1201_9/receipt.py": "e21bcc273a0713e6d272362740cc75b83bd8d9bd3a0f78bd39637cd3aaf1d1b3",
+      "tools/gfx1201_9/staging.hpp": "f3220e1cc117f9b399f71ebe1f0da87c680718be3be7b075ac575c2f7751e3b7",
+      "tools/gfx1201_9/worker.py": "ba8b415d41ceae711bb4cc7f0453a70f62bf2cc0b2f8956dce08f16eea14884e",
+      "tools/gfx1201_axis/build.sh": "d5a6f39725d6f576b99f31e36263aef52dc2a3734965a12f68dd0eb5b810f9ea",
+      "tools/gfx1201_axis/frame.py": "906de5966cbf5b771118d30b11c4db06a6d8ee7098fb717ff5ddb1bf8e340804",
+      "tools/gfx1201_axis/local.patch": "01d91b043559e039bef2b71a78066db47f5a44b96eafe70ff4ae8b606833d87f",
+      "tools/gfx1201_axis/worker.py": "2ed3a8a3e8c3c836dfb6d2f23e7e8e5117ebc78343e547059fbd7b09bef1b32e",
+      "tools/graph_core.py": "cda66cac0760030d3e6bb15204e21ccf4a27695624cd157c74ba58c4883184ff",
+      "tools/graph_origami/evidence.py": "3be52fbb5f31d8875542cf79ede68beade40c0ddba840e1b4b6cffbd292751a4",
+      "tools/graph_origami/fresh.py": "19e5bd02d07c8923663e6a757ae7cb0802a15ab6dcf0ae8a6bcf7a9cc86dbbe7",
+      "tools/graph_origami/fresh_probe.cpp": "3a6ca204076a8e2316705841f53f3a54fbffe57aff92a600be4c3c2e7c4f39bb",
+      "tools/graph_origami/panel.py": "a1f2e9bd61352ba3b36bf3799b4b526511bc4072bdd19033a0508be54f1f1a06"
+    }
+  }
+}

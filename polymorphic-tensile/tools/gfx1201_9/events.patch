@@ -1,0 +1,182 @@
+--- combined.cpp
++++ events.cpp
+@@ -175,13 +175,18 @@
+-static void timeBlocks(std::array<Packet, 3>& packets, unsigned calls)
++#include "staging.hpp"
++
++template<typename Prepare, typename Verify>
++static void timeBlocks(std::vector<Packet>& packets, unsigned calls, Prepare prepare, Verify verify)
+ {
+     hipEvent_t begin, end;
+     check(hipEventCreate(&begin));
+     check(hipEventCreate(&end));
+-    const unsigned order[6][3] = {{0, 1, 2}, {1, 2, 0}, {2, 0, 1}, {2, 1, 0}, {0, 2, 1}, {1, 0, 2}};
+-    for(unsigned block = 0; block < 12; ++block)
+-        for(unsigned slot = 0; slot < 6; ++slot)
++    const unsigned width = packets.size();
++    for(unsigned block = 0; block < 2 * width; ++block)
++        for(unsigned slot = 0; slot < 2 * width; ++slot)
+         {
+-            unsigned arm = order[block % 6][slot < 3 ? slot : 5 - slot];
++            unsigned position = slot < width ? slot : 2 * width - 1 - slot;
++            unsigned arm = (block + (block < width ? position : width - position)) % width;
+             auto& packet = packets[arm];
++            prepare(arm);
+             for(unsigned repeat = 0; repeat < 4; ++repeat)
+                 packet.replay();
+@@ -196,4 +201,6 @@
+             check(hipEventElapsedTime(&elapsed, begin, end));
+             double host = std::chrono::duration<double, std::micro>(last - first).count();
++            require(std::isfinite(elapsed) && elapsed > 0, "invalid event");
++            verify(arm);
+             std::printf("SLOT %u %u %u %u %.9f %.9f\n", block, slot, arm, calls,
+                         elapsed * 1000.0 / calls, host / calls);
+@@ -212,5 +219,8 @@
+     const std::string symbol = argv[9];
+     const unsigned grid = std::stoul(argv[10]), threads = std::stoul(argv[11]);
+-    const unsigned arms = 2;
++    unsigned arms, traversal, calls, height, step;
++    std::cin >> arms >> traversal >> calls >> height >> step;
++    require(std::cin && arms >= 4 && arms <= 6 && traversal == 134283272 && height && height < rows
++                && step && (!calls || (calls >= 4 && calls <= 128 && std::getenv("PT9_EVENTS"))), "design");
+     require((bf16 || dtype == "f16") && (wide || argv[1] == dtype)
+                 && layout.size() == 2 && layout.find_first_not_of("NT") == std::string::npos
+@@ -226,5 +236,5 @@
+     require(std::string(properties.gcnArchName).substr(0, std::strcspn(properties.gcnArchName, ":")) == "gfx1201"
+                 && properties.multiProcessorCount == 32 && properties.warpSize == 32, "device");
+-    std::printf("DEVICE gfx1201 32 %d %d %d\n", runtime, driver, properties.clockRate);
++    std::printf("DEVICE gfx1201 32 %d %d %d %s\n", runtime, driver, properties.clockRate, properties.name);
+     hipStream_t stream;
+     check(hipStreamCreate(&stream));
+@@ -248,5 +258,5 @@
+     hipblasOperation_t operationA = transA ? HIPBLAS_OP_T : HIPBLAS_OP_N;
+     hipblasOperation_t operationB = transB ? HIPBLAS_OP_T : HIPBLAS_OP_N;
+-    std::vector<hipblasLtMatmulDesc_t> descriptor(arms);
++    std::vector<hipblasLtMatmulDesc_t> descriptor(2);
+     for(int32_t mode = 0; mode < int32_t(descriptor.size()); ++mode)
+     {
+@@ -294,16 +304,32 @@
+     require(scratch <= budget, "workspace");
+     const size_t elements = size_t(rows) * cols, bytes = elements * sizeof(Bits);
+-    Buffer inputA(size_t(rows) * depth * 2), inputB(size_t(cols) * depth * 2), result(bytes), workspace(scratch);
+-    std::vector<Bits> actual(elements), replay(elements);
+-    std::array<Packet, arms> packets;
++    std::vector<Trial> trials(arms);
++    for(auto& trial : trials)
++        trial.read(name);
++    require(trials[0].tag == "on" && trials[1].tag == "strict" && trials[2].tag == "remove"
++                && trials[0].word == std::stoul(argv[12]) && trials[1].word == std::stoul(argv[13])
++                && (trials[1].word >> 16) == 0 && (trials[0].word & 0xff00ffffU) == trials[2].word,
++            "endpoint words");
++    bool packed = arms == 6;
++    require(!packed || (transA && trials[4].tag == "panel" && trials[5].tag == "strip"), "layout");
++    StagedA staging(rows, depth, height, step, packed);
++    Buffer& inputA = staging.input;
++    Buffer inputB(size_t(cols) * depth * 2), result(bytes), workspace(scratch);
++    std::vector<Bits> actual(elements), replay(elements), reference;
++    std::vector<std::vector<Bits>> expected(arms);
++    std::vector<Packet> packets(arms);
+     std::string validation;
+-    for(const std::string pattern : {"exact", "rows", "cols"})
++    for(const std::string pattern : {"exact", "rows", "cols", "mixed"})
+     {
+         fill(inputA, rows, depth, transA, pattern == "exact", pattern == "rows", 0xd035U, bf16);
+         fill(inputB, cols, depth, !transB, pattern == "exact", pattern == "cols", 0xbb13U, bf16);
++        staging.stage();
+         for(unsigned arm = 0; arm < arms; ++arm)
+         {
++            const auto& trial = trials[arm];
++            staging.restore(trial.tag, stream);
+             check(hipMemsetAsync(result.ptr, 0xff, bytes, stream));
+             Packet current;
++            if(arm < 2)
+             {
+                 capture = &current;
+@@ -312,4 +338,16 @@
+                 capture = nullptr;
+             }
++            else
++            {
++                current = packets[1];
++                std::memcpy(current.bytes.data() + 4, &trial.word, sizeof(trial.word));
++                if(trial.module)
++                {
++                    require(trial.word == packets[1].word(4) && trial.function != packets[1].function,
++                            "module isolation");
++                    current.function = trial.function;
++                }
++                current.replay();
++            }
+             check(hipStreamSynchronize(stream));
+             require(current.function && current.stream == stream && current.flags == 0 && current.shared == 0
+@@ -321,16 +359,13 @@
+             if(pattern == "exact")
+             {
+-                std::printf("BIND %u %u %u %u %u %zu\n", arm, grid, threads, current.word(4),
+-                            current.word(8), current.bytes.size());
+-                require(current.word(0) == 1 && current.word(4) == std::stoul(argv[12 + arm])
++                binding(arm, current, bias.ptr, trial);
++                require(current.word(0) == 1 && current.word(4) == trial.word && current.word(8) == traversal
+                             && current.word(12) == grid && current.word(16) == rows && current.word(20) == cols
+                             && current.word(24) == 1 && current.word(28) == depth
+                             && current.word(48) == (transA ? depth : rows) && current.word(56) == (transB ? cols : depth)
+                             && current.word(64) == 0x3a800000 && current.word(68) == 0
+-                            && current.word(88) == rows && current.word(96) == rows, "launch arguments");
+-                bool hasBias = false;
+-                for(size_t offset = 104; offset + sizeof(void*) <= current.bytes.size(); offset += 4)
+-                    hasBias |= current.pointer(offset) == bias.ptr;
+-                require(hasBias, "missing zero bias");
++                            && current.word(88) == rows && current.word(96) == rows
++                            && current.word(52) == rows * depth && current.word(60) == cols * depth
++                            && current.word(92) == elements && current.word(100) == elements, "launch arguments");
+                 validation += std::to_string(current.word(4));
+                 packets[arm] = current;
+@@ -338,8 +373,13 @@
+             require(current.sameLaunch(packets[arm]) && current.bytes == packets[arm].bytes, "unstable packet");
+             if(arm)
+-                require(current.sameLaunch(packets[0])
++            {
++                Packet dense = current;
++                if(trial.module)
++                    dense.function = packets[0].function;
++                require(dense.sameLaunch(packets[0])
+                             && std::equal(current.bytes.begin(), current.bytes.begin() + 6, packets[0].bytes.begin())
+                             && std::equal(current.bytes.begin() + 8, current.bytes.end(), packets[0].bytes.begin() + 8),
+                         "non-stagger difference");
++            }
+             check(hipMemcpy(actual.data(), result.ptr, bytes, hipMemcpyDeviceToHost));
+             check(hipMemsetAsync(result.ptr, 0x55, bytes, stream));
+@@ -373,8 +413,33 @@
+             validation += hash;
+             require(nonzero, "empty result");
++            require(!differences || !((pattern == "rows" && (trial.axes & 1))
++                                       || (pattern == "cols" && (trial.axes & 2))), "protected axis");
++            if(arm == 1)
++                reference = actual;
++            if(arm == 2 || trial.module)
++                require(actual == reference, "strict result mismatch");
++            if(pattern == "mixed")
++                expected[arm] = actual;
+         }
+     }
+     auto identity = digest(validation.data(), validation.size());
+     std::printf("IDENTITY %s\n", identity.c_str());
++    std::fflush(stdout);
++    if(calls)
++    {
++        packets.push_back(packets[0]);
++        auto prepare = [&](unsigned arm) {
++            staging.restore(trials[arm % arms].tag, stream);
++            check(hipMemsetAsync(result.ptr, 0xff, bytes, stream));
++        };
++        auto verify = [&](unsigned arm) {
++            check(hipMemcpy(replay.data(), result.ptr, bytes, hipMemcpyDeviceToHost));
++            require(replay == expected[arm % arms], "timed output mismatch");
++        };
++        timeBlocks(packets, calls, prepare, verify);
++    }
++    for(auto& trial : trials)
++        if(trial.module)
++            check(hipModuleUnload(trial.module));
+     check(hipblasLtMatmulPreferenceDestroy(pref));
+     for(auto desc : descriptor)

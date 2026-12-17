@@ -7,6 +7,10 @@
     "sha256": "b678b7052bf478b994973ec0ffd488b9fadf2ac0ade367040d64f8a790226b7a",
     "time": "2026-12-17T12:28:35-08:00"
   },
+  "polymorphic-tensile/graph/gfx1201-9/protocol.json": {
+    "sha256": "6c525c5900c1804bc27f50cdb582954598869f735696335c21243b47a9bd110c",
+    "time": "2026-12-17T12:35:17-08:00"
+  },
   "polymorphic-tensile/graph/split8/freeze.json": {
     "sha256": "b4b95464b2388591006064433b0421655f2df3489b111c9814b996ad28ead9fb",
     "time": "2026-12-17T10:35:39-08:00"
