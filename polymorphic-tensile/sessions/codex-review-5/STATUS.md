@@ -44,18 +44,21 @@ Phase: RESEARCH
 - R106: b002ffea126 all 339 joins / 109 panels / 605 statistics reproduced; 40+5 CPU tests. E combined .02528 vs .02260 zero, gap CI includes zero. R101/R104 reporting complete.
 - R107 sent: STRUCT split 16 problems win vs zero; 9-UID sensitivity [−.585,+.007] and problem gap vs P3 [−.065,+.133] include zero.
 - R108: S4 steering acknowledged (21:22 PST). Correct warm zero L2 misses: 3/7 active F, 4/9 total, 10/158 local E. S4 post-score by commit. Sent correction. No amplification or reuse of F/E for revisions; decomposition must replay bit exactly.
+- Acknowledged S5 (21:25), R108–109 corrections including pin clarification (21:26–27) and 21:29 follow-up. R107–109 cleared at 73828408b6a / 2e501ee63ea and 4b14d9fe2a0. R109 mismatched CDNA stock grids 14 worse, 7 equal, 7 better than zero.
+- R110: R98 corrected. Five of nine scoped gfx942 packet forecasts used XCC1 but serialized XCC8; full primary frame refused. f99265e0f24 projection byte-replays, diagnostic only.
+- R111: independent rebuild reproduced 4b14d9fe2a0. All 476/475/475 finite endpoint costs exact. 67/97 local traffic ties move C under L2 max. Two F movers via prologue only, not main. Sent qualifications.
 
 ## Next
-- Check the four target tips and steering each round. Append dated findings to the designated target steering files. Audit stock first, disjointness, closure, provenance, counters, noise, frozen scores and handoff catalogue.
+- Refresh four targets and steering; append dated findings. Audit counter receipts and scorer, prospective probe, graph overlay, D3 and product series.
 
 ## Blockers
 - No technical blocker. Awaiting new backend publications and completion of the expanded review targets.
 
 ## Last-updated
-2026-12-16T21:25:02-08:00
+2026-12-16T21:31:42-08:00
 
 Summary:
-R106 scores match: no general magnitude win; F signs one kernel.
-R107 STRUCT split CI crosses zero by UID. R108 correcting 3/7 active F.
-Next: bit-exact decomposition, counters, D3 and product series.
-20:25 and S1–4/R96 acknowledged. Handoff DONE; three active.
+R107–109 cleared. R110 original gfx942 counter frame refused.
+R111 bit-exact replay: F movers prologue only, one kernel.
+Next: counter receipts, exposure, graph overlay, D3 and series.
+20:25, S1–5 and 21:29 acknowledged. Handoff DONE; three active.

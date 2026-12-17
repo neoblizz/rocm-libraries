@@ -3,6 +3,7 @@
 
 import argparse
 from collections import Counter
+from hashlib import sha256
 import math
 import re
 
@@ -10,6 +11,7 @@ from codex_review_collector5 import FREEZE
 from codex_review_freeze5 import BASE, GRAPH, PANEL, STOCK, parse, sha, unchanged
 from codex_review_pub4 import PREFIX, ancestor, git, published
 from codex_review_queue import require
+from codex_review_score4 import Contrast
 
 
 PLAN = 'graph/origami/counter-plan.json'
@@ -20,6 +22,9 @@ MAIN = '11dcdbbaeb1'
 HASH = 'efda929ecbd026212344b22d870e0e5844e2a28b2c1b09880a7ba514e549b9f1'
 FRAMES = {'gfx942:12': 'inc sk3 sk4 sk4_ws', 'gfx942:3': 'sk4 sk4_ws', 'gfx942:22': 'inc clamp slab',
           'gfx950:11': 'inc sk3 sk4 sk4_ws', 'gfx950:30': 'inc sk3', 'gfx950:9': 'inc clamp slab sk4 sk4_ws'}
+IDENTITY = 'graph/origami/counter-identity.json'
+LAYOUT = 'graph/origami/counter-layout.json'
+ALTERNATE = 'f99265e0f24'
 
 
 def frozen(target):
@@ -149,7 +154,72 @@ def audit(target):
     print('gfx950 E with no explicit on mode:', len(keys), 'UIDs', dict(support))
 
 
+def stock_mismatches():
+    rows = parse(published('codex-origami', 'e9856fc6182').text('graph/origami/stock-scores.json'))['rows']
+    comparison = Counter()
+    for row in rows:
+        forecast = row['prices']['stock']
+        if row['cohort'] != 'E' or row['arch'] == 'gfx1201' or forecast is None or row['grid_match']:
+            continue
+        model, zero = Contrast(row['id'], row['problem'], forecast, row['observed']).losses()
+        comparison['better' if model < zero else 'worse' if model > zero else 'tie'] += 1
+    print('stock vs zero on mismatched CDNA grids', dict(comparison))
+
+
+def layouts(target):
+    pins, primary, _, _ = frozen(target)
+    layout = parse(target.text(LAYOUT))
+    identity = parse(target.text(IDENTITY))
+    evidence = parse(target.text('graph/edits/codex-origami-ext-layout.json'))
+    require(layout['identity_sha256'] == sha('e55fea68500', IDENTITY) == sha(target.rev, IDENTITY)
+            and identity['plan_sha256'] == layout['plan_sha256'] == HASH and
+            sha(ALTERNATE, LAYOUT) == sha(target.rev, LAYOUT) == evidence['predicted_delta']['projection_sha256'],
+            'unbound sensitivity')
+    require(layout['metadata'].keys() == primary.keys(), 'missing layout')
+    expected = {key for key in primary if key.startswith(('gfx942:22:', 'gfx942:3:'))}
+    require(len(expected) == 5 and layout['changes'].keys() == expected, 'refused endpoints')
+    for key, entry in primary.items():
+        group = key.rsplit(':', 1)[0]
+        arch = key.split(':')[0]
+        record = pins['records'][group]
+        pin = record['pins'][entry['pin']]
+        device = identity['devices'][arch]
+        data = device['cases'][key]
+        info = layout['metadata'][key]
+        require(pin['uid'] == info['uid'] and pin['index'] == str(info['index']) and
+                data['main']['symbol_sha256'] == sha256(pin['symbol'].encode()).hexdigest() and
+                data['main']['object'] in device['objects'] and info['library'] in device['objects'] and
+                info['library'] == data['main']['object'].removesuffix('.co') + '.dat.zlib', 'scoped identity')
+        packed = entry['packed']
+        params = record['args'].split()
+        args = dict(zip(params[::2], params[1::2], strict=True))
+        first = ((packed['gsu'] or 0) | int(info['globalSplitUCoalesced']) << 15
+                 | int(info['globalSplitUWorkGroupMappingRoundRobin']) << 14 | packed['su'] << 16
+                 | packed['shift'] << 24 | packed['mapping'] << 29)
+        units = 304 if arch == 'gfx942' else 256
+        second = packed['wgm'] | (1 << 16) | units << 22
+        header = [1, first, second, entry['grid'], *(int(args[flag]) for flag in ('-m', '-n', '--batch_count', '-k'))]
+        require(header == data['header'] and info['workGroupMappingXCCGroup'] == -1 and
+                info['workGroupMappingXCC'] == (8 if key in expected else 1), 'packed expectation')
+        if key not in expected:
+            continue
+        change = layout['changes'][key]
+        header[2] += 7 << 16
+        projected = change['projection']
+        require(header == change['header'] and projected['packed'] == dict(packed, xcc=8) and
+                all(projected[field] == entry[field] for field in ('pin', 'edit', 'environment', 'grid', 'wg', 'closure'))
+                and projected['cycles'] - entry['cycles'] == change['delta_cycles'] and
+                projected['predicted']['fabric_read_bytes'] - entry['predicted']['fabric_read_bytes'] ==
+                change['delta_fabric_bytes'], 'post-acquisition projection')
+        print(key, 'name vs serialized word1', second, header[2], 'modeled byte gap', change['delta_fabric_bytes'])
+    return identity['devices'], layout
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('revision', nargs='?', default=FREEZE)
-    audit(published('codex-origami-ext', parser.parse_args().revision))
+    snapshot = published('codex-origami-ext', parser.parse_args().revision)
+    audit(snapshot)
+    stock_mismatches()
+    if ancestor(ALTERNATE, snapshot.rev):
+        layouts(snapshot)

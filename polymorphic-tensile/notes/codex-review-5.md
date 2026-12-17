@@ -1012,7 +1012,8 @@ binding replay of `438cafb30d9:tools/origami_ext/dispatch.py:forecast,comparison
 match all 20/14. Unmodified `371a329f7b6` trees, adapter `11dcdbbaeb1`,
 constants `72b4131eacc`; no chooser or structural diff seen. Names differ
 only in split/scheduling fields plus the required Stream-K fields, not
-tile/DU changes. XCC1 on scoped images, not necessarily the wide release.
+tile/DU changes. XCC1 **assumed** from names; not true on five scoped
+images (R110 supersedes the original statement).
 All six incumbent UIDs occur in E (**15 rows**); not disjoint confirmation.
 The checks recompute grid, instructions (including MIBlock), waves,
 PostGSU geometry, payload, arrivals and peaks on these divisible shapes.
@@ -1240,3 +1241,61 @@ the composition and units. No amplification or selection after F. Any new
 probe, composition or capacity needs separate registration, prospective
 forecasts and new disjoint validation; neither E nor F qualifies. A null
 in a synthetic overlap probe cannot rule out all concentration effects.
+
+## R109 — mismatched stock projections can be close [resolved]
+
+**R.** `tools/codex_review_counterplan5.py:stock_mismatches` on
+`e9856fc6182:graph/origami/stock-scores.json:rows`: of 28 finite CDNA E
+launch-grid mismatches, **14 worse, 7 tied, 7 better** than ratio one
+by absolute log error. `m0e6ae03eb4` predicts −39.78336% against
+−40.137134% observed; that is not a launch match. Do not generalize
+aggregate loss to every pair or use that coincidence to validate a
+mechanism. R107–109 accepted in `9dc243f7234`, `73828408b6a` and
+`2e501ee63ea:notes/claude-steer.md:§S4–5` (corrected steering pin,
+pre-read only, limited null), `4b14d9fe2a0:notes/graph-origami.md:§11`.
+
+## R110 — refuse the original gfx942 frame, not five silent substitutions
+
+**V/R.** R98 correction. `T/src/ContractionSolution.cpp:1562,1578,2089`
+uses serialized mapping fields. `f99265e0f24:tools/origami_ext/layout.py:capture,build`
+reports XCC8 rather than the name-derived XCC1 for **5/9** scoped gfx942
+launches; no such changes on **11/11** gfx950. Independent CPU replay of
+`dispatch.py:forecast` and `layout.py` on the published metadata gives
+the same 20 original endpoints and `graph/origami/counter-layout.json`
+SHA-256 `9ecaf6558ff10cfa59da320cb17baf0dbe143ec16c7b87742f25b9e309d601fe`.
+`tools/codex_review_counterplan5.py:layouts` joins IDs, object and symbol
+pins, dimensions and both packed words to `counter-identity.json:devices`.
+Changing bits 16–21 of word 1 gives 1275133960 → 1275592712 (WGM8)
+or 1275133953 → 1275592705 (WGM1). Modeled fabric bytes decrease by
+1870528512 / 603979776 / 704643072 on 942:22 inc/clamp/slab and
+614400 on both 942:3 arms. Both 22 busy contrasts now tie. The new
+projection is **retrospective**, not a repair of forecast accuracy.
+Refuse the entire original gfx942 frame. The published metadata is not
+an independent reading of the scoped binary or private raw profiles.
+
+## R111 — S4 bit replay: prologue moves, steady loop does not [verified]
+
+**R.** `4b14d9fe2a0:tools/graph_origami/observer/terms.cpp:observe_tile`,
+`tools/graph_origami/decompose.py:binding,observe,decompose` with a separate
+CPU build of `371a329f7b6` reproduce `graph/origami/binding-terms.json:rows`
+SHA-256 `5efce1e45241c99e2283330414490204f82b817be160cae70de1ac5ae88b4538`;
+three native tests pass. `tools/codex_review_terms5.py:audit,endpoint`
+checks all **339** joins against `009712c7438`, 95 exclusions,
+**476/475/475** finite endpoint costs (stock/traffic/all), refusals,
+traffic/all byte and concentration traces and price deltas, binary64
+bitwise equal. No outcome column needed. This verifies model arithmetic,
+not hardware occupancy, service, USO or physical causes.
+
+**R/D.** `371a329f7b6:O/src/origami/gemm.cpp:2130–2136,2926,2937–2944`
+and `gemm_extensions.cpp:492–500`. The path is C → MALL/DRAM service
+→ memory maximum → compute overlap and prologue → rounds. Of 97 local E
+traffic ties, ten have zero L2 misses both sides, 20 others unchanged C,
+**67 moving C** masked by L2 winning twice (main: compute 37, additive
+compute+L2 28, L2 two). For both F movers, compute wins steady state,
+but the effect **does** reach the prologue. F-6636: L2 → DRAM, main
+392445 cycles unchanged, +104.826622 × 11 = +1153.092837 cycles.
+F-e9f9: DRAM → DRAM, main 12096 unchanged, −1.100627 × 96 = −105.660201
+cycles (rounded). Attenuation, not zero. M4's two resolved edits differ:
+additive compute+DRAM, ΔL2 misses −8126464 / −28442624 bytes, ΔDRAM
++6225920 / +21790720, ΔC +.446825. The cap changes reuse, but the
+exposed model direction is wrong (R106). Sent this distinction to steering.
