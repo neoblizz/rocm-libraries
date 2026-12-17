@@ -29,6 +29,7 @@ import codex_mech_cross_score as cross_sk
 import codex_mech_fanin as fanin
 import codex_mech_peer_split as peer_split
 import codex_mech_cross_split as cross_split
+import codex_mech_fill_score as fill_score
 
 
 class Admission(unittest.TestCase):
@@ -430,6 +431,66 @@ class PeerFill(unittest.TestCase):
             peer_split.disjoint([dict(probe, MT0='96', MT1='128', DU='64')])
         with patch.object(cross_split, 'source', return_value=b'x'), self.assertRaisesRegex(ValueError, 'design'):
             cross_split.roster(cross_split.PROBES)
+
+    def test_split_timing_ledger(self):
+        raw = fill_score.read(fill_score.CELLS)
+        lines = raw.splitlines(keepends=True)
+        self.assertEqual(len(lines), 45)
+        columns = lines[0].decode().strip().split(',')
+        candidates, _ = fill_score.ledger(raw)
+        pos = next(position for position, row in enumerate(candidates.values(), 1) if row['retained'] == '1')
+        for broken in [raw[:-1], b''.join(lines[:-1]), b''.join(lines + lines[-1:])]:
+            with self.assertRaisesRegex(ValueError, 'hash'):
+                fill_score.ledger(broken)
+            with patch.dict(fill_score.PINS, {fill_score.CELLS: fill_score.digest(broken)}), self.assertRaises(ValueError):
+                fill_score.ledger(broken)
+        for field, value in [('G', '0'), ('why', 'bad'), ('retained', '0'), ('M', '1'), ('cell_id', ''),
+                             ('prov', ''), ('t_arm_us', '0'), ('t_rep0', '0'), ('d_rep2', 'NaN'),
+                             ('reps_used', '0 1 2'), ('null_med_pct', '5'), ('mad_pct', '-1'), ('max_cv', 'nan')]:
+            fields = lines[pos].rstrip(b'\n').split(b',')
+            fields[columns.index(field)] = value.encode()
+            broken = b''.join(lines[:pos] + [b','.join(fields) + b'\n'] + lines[pos+1:])
+            with patch.dict(fill_score.PINS, {fill_score.CELLS: fill_score.digest(broken)}), self.assertRaises(ValueError):
+                fill_score.ledger(broken)
+        for name in (fill_score.CELLS, fill_score.MANIFEST):
+            with patch.object(fill_score, 'source', return_value=b'bad'), self.assertRaisesRegex(ValueError, 'evidence'):
+                fill_score.read(name)
+
+    def test_split_comparison(self):
+        evidence, report = fill_score.run(False)
+        view = bridge.projection()
+        routes = {edge['id'] for edge in view.v2['edges']}
+        frame = report['panels']['all']
+        self.assertEqual((frame['problems'], frame['kernels']), (8, 6))
+        self.assertEqual(frame['problems'] + len(evidence['rejected']), 11)
+        self.assertEqual(frame['contrasts'], 3 * frame['problems'])
+        self.assertEqual(frame['keys'], report['directly_paired']['all']['keys'])
+        self.assertEqual(report['panels']['under']['against']['off']['ours']['verdict'], 'win')
+        self.assertEqual(frame['against']['fill_wgp']['ours']['verdict'], 'unresolved')
+        for edit in evidence['edits']:
+            self.assertEqual(edit['n'], frame['problems'])
+            self.assertTrue(set(edit['edge_ids'] + edit['base_edge_ids']) <= routes)
+            self.assertIn(bridge.IDLE, edit['edge_ids'])
+            for row in edit['predictions']:
+                bridge.closure(view, dict(row, route='split', arch='gfx1201', reference='clamp'))
+                self.assertEqual((row['edit'], row['base_edit']), (edit['edit'], edit['base_edit']))
+                self.assertAlmostEqual(row['pred_structure_pct'], sum(row['terms_pp'].values()))
+                self.assertEqual(len(row['paired_repeats_pct']), 4)
+                if row['stratum'] == 'full':
+                    for model, cut in [('fill_wgp', 'wgp_cut'), ('ours', 'off')]:
+                        self.assertEqual(row['predictions'][model], row['predictions'][cut])
+
+    def test_common_exposure_cannot_reverse_order(self):
+        evidence, _ = fill_score.run(False)
+        result = evidence['order_witness']
+        low, high = result['predicted_pp_range']
+        self.assertTrue(0 < low < result['fixed_pp'] < high)
+        self.assertLess(max(result['paired_pp'], result['plus_two_floors_pp']), 0)
+        self.assertAlmostEqual(result['fixed_pp'], high / (1 + 3 * evidence['constants']['rdna_private']))
+        damaged = deepcopy(evidence['edits'][0]['predictions'])
+        next(row for row in damaged if row['mid'] in result['mids'])['identity']['uid'] = ''
+        with self.assertRaisesRegex(ValueError, 'same-pin'):
+            fill_score.order_witness(cross_split.project(), damaged)
 
 
 class StaticFanIn(unittest.TestCase):
