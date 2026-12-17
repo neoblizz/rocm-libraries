@@ -29,7 +29,16 @@
     "remote_receipts": {
       "protocol": "730edb8b291", "source": "4aa82dc0135", "faults": 51,
       "acquisition_accepted": 8, "matched_publication_hash": 0,
+      "guarded_revision": "4113a15d05a", "guarded_accepted": 0,
       "evidence": "tools/codex_review_remote4.py:faults,audit; notes/codex-review-4.md:R8"
+    },
+    "identification_replay": {
+      "protocol": "730edb8b291", "prediction_source": "9cd45c510fd:graph/edits/codex-mech-prior.json:predictions",
+      "source": "4aa82dc0135:graph/codex-mech/id.json:contrasts", "role": "ID only, not transfer",
+      "cells": ["R", "W", "S"], "paired_delta_pct": [-39.480495, 0.190656, -46.245510],
+      "paired_null_pct": [0.612440, 0.035712, 0.169233], "delta_change_under_mirror_and_scale_pp": 0,
+      "absolute_null_scale_when_times_doubled": 2,
+      "evidence": "tools/codex_review_id4.py:review; tools/codex_review_model4.py:evaluate; notes/codex-review-4.md:R9"
     },
     "regressions": {
       "e_import": {"source": "836572939d5", "accepted_of_six": 0},

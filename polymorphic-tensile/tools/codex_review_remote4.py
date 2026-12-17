@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: codex_review_remote4.py MECH_REV [--diagnose] — CPU faults on copied gfx942 records only."""
+"""Usage: codex_review_remote4.py MECH_REV [--guard] [--diagnose] — CPU faults on copied records only."""
 
 import argparse
 import ast
@@ -109,7 +109,7 @@ def faults(gate, timing):
     yield 'unterminated', gate, packed(timing)[:-1]
 
 
-def audit(target, diagnose):
+def audit(target, diagnose, guard):
     gate, raw = (target.text(DIRECTORY + name).encode('ascii') for name in (GATE, TIMED))
     lock = pins(target)
     require(sha256(gate).hexdigest() == lock[GATE] and sha256(raw).hexdigest() == lock[TIMED], 'stale data')
@@ -118,8 +118,11 @@ def audit(target, diagnose):
     accepted = []
     total = 0
     require('fe2_run' not in sys.modules, 'use isolated parser')
+    modules = ('codex_mech_remote',)
+    if guard:
+        modules += ('codex_mech', 'codex_mech_graph', 'codex_mech_guard')
     try:
-        with reader(target, ('codex_mech_remote',), FILES) as (remote, root):
+        with reader(target, modules, FILES) as (remote, root):
             good = remote.read(raw, gate)
             require(all(len(good[cell]) == 7 for cell in ('W', 'S')), 'positive control')
             for label, trial_gate, trial in faults(gate, timing):
@@ -144,6 +147,7 @@ def audit(target, diagnose):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('revision', help='trusted remote-reader revision; no probe execution')
+    parser.add_argument('--guard', action='store_true', help='test the supplemental guard before scoring')
     parser.add_argument('--diagnose', action='store_true', help='print historical admissions instead of failing')
     args = parser.parse_args()
-    audit(published('codex-mech', args.revision), args.diagnose)
+    audit(published('codex-mech', args.revision), args.diagnose, args.guard)

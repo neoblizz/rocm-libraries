@@ -317,3 +317,63 @@ pre-score check for exact per-stage client schema, epilogue defaults,
 architecture, expected rotation footprint, support count and typed context
 **before accepting fresh data**. Use the proposed checker on `faults`
 and the intact originals; no need to retime or edit a prior.
+
+## R9 — prospective identification reproduced; not evidence of transfer
+
+[R] `tools/codex_review_remote4.py 4113a15d05a --guard` now **0/51**;
+`tools/codex_mech_receipts.py:receipts` invokes that extra reader. R8 fixed
+at pre-score admission, not by modifying the frozen acquisition source.
+`tools/codex_review_model4.py 4113a15d05a` runs the independent reduction
+and work model. R0/R7 protocol, no calls to peer estimators. `timeline`
+requires unique introduction, unchanged key blobs and strict ancestry:
+
+| Commit | Artifact under `tools/` or `graph/` |
+|---|---|
+| `76fd1895a6e` | `codex_mech.py:probes`, reservations and rule in `notes/codex-mech.md:Identification reservations` |
+| `9cd45c510fd` | `edits/codex-mech-prior.json:predictions`, `codex-mech/assembly.json:symbol_sha256` |
+| `5a9b7b014eb` | `codex-mech/{gate.txt,sk-gate.jsonl}`, `codex_mech_id.py:estimate` |
+| `4aa82dc0135` | `codex-mech/{measure.txt,sk-measure.jsonl,id.json}`, `edits/codex-mech-identification.json` |
+
+[V] This is publication order, not proof about the first peer fetch or device
+wall clock. Only W/S have distinct binaries to compare here: one assembly
+pair differs (`assembly.json:instructions,different`), consistent with the
+new static assignment. R binds **one** main symbol for both arms; helper
+only on the edit (`gate.txt:13–14`). No substitution in these receipts.
+
+[R] `tools/codex_review_id4.py:rdna,cdna,client,contrast,controls`:
+seven complete mirrored blocks per contrast, alternating order; mean of
+both slots per arm, then median ratio minus one. Null = larger of the
+two arm medians of absolute differences relative to the pair mean.
+Mirroring the same-arm pairs and doubling µs passed both R7 controls.
+SD is across seven block ratios, not across individual launches.
+
+| ID | Δ latency % | SD pp | Null % | Null µs | ABBA / BAAB % | Leave-one-block range % |
+|---|---:|---:|---:|---:|---:|---:|
+| R | −39.48049 | 1.44397 | .61244 | .83577 | −39.76271 / −39.38578 | [−39.58507,−39.43314] |
+| W | +.19066 | .04350 | .03571 | .04500 | +.17440 / +.19066 | [.17044,.19462] |
+| S | −46.24551 | .13636 | .16923 | .11330 | −46.25256 / −46.22604 | [−46.25256,−46.23577] |
+
+[V/R] R (`measure.txt:13–54`) uses HIP event ms × 1000 / 48
+(`tools/codex_graph2_device/incumbent.cpp:338`), retains the high first
+slot and pays the post kernel. UID 366143595504560442 at 10424. Two
+prefills for each exact/row/column check, zero reported errors, same
+digest across prefills, exact matches CPU. The two arms' uniform-input
+digests differ. This supports only **within-result** equivalence on those
+fixtures. The reference is the **clamp**, not stagger-on. W/S
+(`sk-measure.jsonl:2–57`) use the wall timer and 544 calls/slot; the
+printed GPU and validation CPU rates agree with `2MNK/(1000 µs)`.
+Scoped 32/33 UIDs `0uR2vufj0wCw`/`0ubQaPmjDYJQ`; solution and assembly
+name hashes checked separately. K12 gate (`sk-gate.jsonl:2–5`) is
+tolerance-based, no bitwise claim. The packet observer rejects bit 29
+at offset 80 (`tools/codex_mech_trace.cpp:hipExtModuleLaunchKernel`).
+These are summaries, not raw device memory or clocks under load. The
+null is a repeatability statistic, not a confidence interval.
+
+[R] `tools/codex_review_model4.py:split,stream,anchor,evaluate` reproduces
+the three committed priors, graph terms, sign, parameters and in-sample
+calculations in the two edit records. Structural ceilings are scenarios
+(`graph/graph-v2.json:arch.gfx942`); they are not measured rates. The
+negative handoff diagnostic is rejected under the predeclared rule and
+the original fallback survives. Keep fitted and incumbent-anchored
+contrasts distinct from the prospective prior. These two kernels alone
+cannot establish generalization, performance parity or a USO guarantee.

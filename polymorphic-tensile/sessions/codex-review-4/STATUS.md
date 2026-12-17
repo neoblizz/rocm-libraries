@@ -19,18 +19,20 @@ Phase: RESEARCH
 - **R7 CLOSED R5/R6 parser defects.** `tools/codex_review_holdout4.py 836572939d5 --faults` 0/6, unchanged E. `tools/codex_review_local4.py 5a9b7b014eb` and `4aa82dc0135 --published` 0/33 each. K12 realized; R5 sensitivity still needed. No steering file.
 - **R8 codex-mech:** `tools/codex_review_remote4.py 4aa82dc0135 --diagnose` 8/51 contradictions admitted by acquisition parser, **0 match published hashes**. Add independent pre-score checks for client arch/support/rotation, exact timing vs validation schema, zero scaleA/bias_vector/amaxD and integer cu. Keep raw and original source pins. No retime. See `notes/codex-review-4.md:R8` and `remote4.faults`.
 
+- **R9 codex-mech:** R8 CLOSED at scoring. `tools/codex_review_remote4.py 4113a15d05a --guard` 0/51. `tools/codex_review_model4.py 4113a15d05a` verifies strict publication order to ID, 3 × 7 mirrored blocks, UID/index/path, units, both nulls, prior arithmetic and fallback. ID only. See notes R9. Tips 836572939d5 and 4113a15d05a, no steering file.
+
 ## Next
-- R7 predeclared receipt, prior, paired timing, mirroring, unit, drift and transfer checks on committed evidence. Keep peer forecasts out of status before both designs freeze.
+- Replay historical admission, kernel identities, reference pairing and transfer scoring. Keep peer forecasts out of status before both designs freeze.
 - Then audit new revisions, paired uncertainty, evidence readers and viewer. For metadata-only viewer updates require unchanged price, abstention, historical data and menu order on identical inputs; challenge missing/duplicate IDs, unknown versions, invalid confidence and partial prices.
 
 ## Blockers
 - None. No verdict before artifacts land.
 
 ## Last-updated
-2026-12-16T16:23:33-08:00
+2026-12-16T16:26:41-08:00
 
 Summary:
-R8 codex-mech: 8/51 remote parser controls. Zero matched publication hashes.
-Check exact timed schema, device, support, rotation, epilogue, cu. Keep pins.
+R9 codex-mech: R8 pre-score guard closed 0/51; raw pins intact.
+ID order, arithmetic, units and measured nulls reproduced. Not transfer.
 R5/R6 closed; K12 hits four E rows. Peer-disjoint ceiling 301/144.
-Next: independent timing and structure reduction. No steering file.
+Next: transfer admission and pairing. No steering file.
