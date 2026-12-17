@@ -623,3 +623,89 @@ S4 uses 32 × 128 with one load. Other loop and allocation changes prevent
 isolating this factor (`tools/origami_ext/strided.cpp:experiment,strided`,
 `tools/origami_ext/exposure.cpp:experiment,exposure`). No choosing the
 reader with the favorable result or copying the earlier +28.78% to S4.
+
+## Held-out effects of each extension [cross-check, not a new fit]
+
+**Verdict: no general improvement over predicting zero.** Keep stock as
+the default. A split-schedule signal on a small intervention panel is
+worth retaining, not a general enablement rule. Do not promote any change
+from these results. All comparisons are same-incumbent; no recovery by
+selecting another solution. An extension arm may be a **projection** of
+the launch, not proof the production path executed that schedule.
+
+**Provenance.** `python3 -B tools/origami_ext/heldout.py` reads Git objects
+on the main session's branch without checking it out. It verifies the
+chronology stock 11dcdbbaeb1 → switched 009712c7438 → F gate 5f7f80c5e92 →
+F measurement 3dc76ff81ff → scores b002ffea126. The two frozen row maps
+are `009712c7438:polymorphic-tensile/graph/origami/{switched,fresh-predictions}.json:rows`;
+model 371a329f7b6, adapter dcc13e3a69b. No new measurement or forecast
+here. The cross-check takes the joined outcomes and noise classes from
+`b002ffea126:polymorphic-tensile/graph/origami/switched-scores.json:rows`,
+not an independent extraction of every historical timer. It checks all
+339 identities and every priced percentage against the frozen endpoint
+costs. It recomputes tied ranks, two clustering units, errors, resolved
+hits and bootstrap differences for 15 panels, including an extra direct
+stealing subset. Primary problem bootstrap seed 20261216, post-hoc sorted
+UID bootstrap seed 5105; 10,000 common draws, percentile 95% intervals.
+`graph/edits/codex-origami-ext-effects.json:measured_delta.panels` gives all
+arm-level estimates, with native inputs and data digests by reference.
+
+**Scope.** Historical E is the original held-out split, not blind to
+mechanism design. 203/305 rows have all projections, covering 55 problems,
+42 UIDs. Only 126 rows survive the combined arm's support filter and 58
+of those move (`b002ffea126:.../switched-scores.json:panels.E.proxy.all,E.moving.all`);
+neither subset is substituted for the paired primary. The 20 gfx950
+historical projections assume off-mode, unverified as noted above. STRUCT
+split is separate. M4 overlaps E. F is the new prospective **diagnostic**,
+not powered for magnitude. Scores using S1 have three limitations:
+calibration pitch was confounded with size, C alone is insufficient, and
+MALL vs DRAM is a size proxy, not counter attribution. The later null
+exposure probe changes none of the frozen scores.
+
+Median |log prediction ratio − log observation ratio| per problem then
+across problems, **same rows in each line**. P3 is unanchored structure.
+Traffic = reuse + camping; single switches are not additive. LOCO uses
+the same outcome-free mapping on each held-out case study. No pooling.
+
+|panel|n|zero|P3|stock|reuse|camping|traffic|fixup|stealing|all|
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+|E|203|.02260|.02260|.03481|.03481|.04317|.03481|.03109|.03156|.02528|
+|E excluding gfx950|183|.01799|.01813|.02194|.02194|.03133|.02685|.01959|.02360|.02082|
+|LOCO local USO|158|.01145|.01172|.01145|.01145|.01523|.01355|.01145|.01145|.01355|
+|LOCO Stream-K|45|.07506|.05754|.14291|.14291|.14291|.14291|.07439|.14291|.07439|
+|Steal vs queue alone|3|.00197|.00197|.00197|.00197|.00197|.00197|.00197|.02508|.02123|
+|STRUCT split|16|.39709|.10041|.39709|.39709|.38382|.39709|.19508|.39709|.11974|
+|M4 overlap|3|.09076|.09264|.09076|.10423|.11795|.12353|.09076|.09076|.12353|
+|F|9|.01315|.01411|.01315|.01315|.01315|.01315|.01315|.01315|.01315|
+
+**Noise and direction.** E has repeat or repeat-composite floors on
+138/203 rows. Sign resolved above one floor: 88/203 (63.8% of known);
+magnitude above two: 70/203 (50.7% of known). A tie on a resolved sign
+does not win; magnitude hit requires error within one floor. In the order
+P3, stock, reuse, camping, traffic, fixup, stealing, all:
+
+* E signed Spearman ρ: .277, .202, .153, .315, .343, .319, .202, **.421**;
+  zero undefined. Correct signs /88: 50, 14, 19, 40, 39, 20, 19, **48**;
+  within floor /70: 4, 1, 1, 3, 3, 3, 1, **5**. Combined sign interval
+  [.376, .707] includes chance. Combined error gap vs zero +.00268,
+  CI [−.01161, +.01558]; per UID .07266 vs .0770, gap CI [−.0966, +.0232].
+* **Stagger and reuse:** local traffic 25/56 signs and 2/42 magnitudes.
+  The M4 cap gets 0/2 signs. On F, traffic gets 2/2 signs, 0/2 magnitudes,
+  seven ties; the two resolved observations share one UID. Excluding the
+  guard-interrupted case leaves only one resolved result. These are not
+  independent kernel wins. See main `4b14d9fe2a0:polymorphic-tensile/notes/graph-origami.md:§11`
+  for the distinction: F's mainloop masks the change; on M4 the model
+  exposes a change in the wrong direction. No basis to switch windows.
+* **Split and fixup:** on STRUCT split, fixup alone has ρ .777, 10/15
+  signs, 1/15 magnitudes and CI [−.553, +.248] vs zero. All has ρ .897,
+  12/15 signs and 2/15 magnitudes. The problem-weighted difference
+  [−.559, −.033] excludes zero but the **nine-UID** difference does not:
+  .20200 vs .27742, CI [−.585, +.007]. This is not evidence of superiority
+  to P3. LOCO Stream-K all has 23/32 signs, 3/28 magnitudes, difference
+  CI [−.051, +.040]. Pressure, work and workspace are not service time.
+* **Stealing:** `ws_SQ` is the actual incremental contrast. Only one
+  resolved of three (all gfx942); matched sign but not magnitude.
+  `mbc1f81d0d0`, `mcf75b74273`, `m01683b15b5` in the pinned score rows:
+  standalone stealing predicts +2.742%, +.547%, +.239%; observed +.197%,
+  +3.847%, −.078% at 1.00, 1.762, 2.121 pp floors. Queue vs DP or
+  stealing vs DP does not isolate the stealing edge.
