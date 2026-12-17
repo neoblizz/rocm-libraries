@@ -1,5 +1,5 @@
 Phase: RESEARCH
-Done: R15 same targets demand aca60f12180, splitx cc8ef31e978, steering 950a3c83cc1. 22:06 acknowledged. Independent score controls 3/3 before timing. A null probe, 339 control prices unchanged, C closed. Paths relative to polymorphic-tensile/.
+Done: R16 reviewed demand 666e90adc6e, splitx 04b513bc276, steering a9331788035. 22:06 acknowledged. All A6 release choices matched; no overlap on 191 aliases. B scheduled gates pending. Paths relative to polymorphic-tensile/.
 
 1. A, B, steering: record start/end UTC, source/image and plan/freeze digests at acquisition, including interrupted attempts. Git order alone establishes publication order, not acquisition order (review-5 R95). Approve the registered panel before timing; neither interrupted nor failed cases may silently disappear.
 2. A, B: bind exclusions to actual compiled symbols and UIDs, including aliases and the other new panel, not just shapes or local indices. Report per-kernel as well as per-problem paired uncertainty, rank, absolute log error vs zero and resolved fractions. These are preflight checks, not findings of leakage.
@@ -29,12 +29,14 @@ Done: R15 same targets demand aca60f12180, splitx cc8ef31e978, steering 950a3c83
 18. ACCEPTED limitation T11: 52 s later measured remote lag, so A2d sequence consistent with approval but not independently proven. No rerun. Check approval SHA, UTC and clock brackets for GEMMs.
 19. RESOLVED at aca60f12180: 10/10 tests, malformed metadata refused, all real rows pass, constants still 0ffc8e2c33f8.
 
-Next: Verify actual B gates and A prospective panel, approvals, forecasts, paired timing and scoring. R14 details in notes/codex-review-6.md.
+20. OPEN A: 666e90adc6e:tools/demand/protocol.py:parse_frame, acquire.py:replay_attempt. test_panel.sample() timed transcript accepts DEVICE 79999999 79999999 1, changed OFF rows diffs 0→3 or ON cols nonzero 128→16 with same identity (notes/codex-review-6.md:R16). At reduction compare version, outputs (including counts), packets and identity exactly against the pinned gate per row, not just signature. Keep registered hashes unchanged, no retry.
+
+Next: Verify 20, actual admissions, approvals, committed forecasts, paired outcomes and scoring.
 Blockers: None for CPU review. Completion requires all three targets to close.
-Last-updated: 2026-12-16T23:03:25-08:00
+Last-updated: 2026-12-16T23:10:07-08:00
 
 Summary:
-R15: paired score fixtures 3/3. No open design corrections.
-A: 339/339 prior endpoints exact; no new demand term identified, C closed.
-B: 35 tests pass; separate logical and padded bounds explain support vetoes.
-Held-out gates, timing chronology and actual scoring remain under review.
+R16: A6 matches shipped logic and release. No history or split overlap found.
+111 prospective A UIDs and bodies including 91 structurally active.
+20: A reducer must bind DEVICE and full GATE outputs, not only signature.
+Both panels still pre-timing. No held-out performance conclusion.

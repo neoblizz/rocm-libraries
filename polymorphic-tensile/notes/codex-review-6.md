@@ -408,3 +408,34 @@ changes conditional direction accuracy from 2/3 to 1/2 and within-floor
 accuracy from 1/2 to 1/3. `Checks.test_refusals` checks incomplete blocks,
 missing data, duplicate problems, nonfinite values and pooled architectures.
 These are synthetic controls, not panel results.
+
+## R16. A6 registration and validation identity
+
+**V/D.** `666e90adc6e:graph/origami/demand/panel.json` and
+`candidates.json` reserve 111 MI300X FP16 TN problems at 111 distinct UIDs,
+symbols and bodies (50 macro keys). `tools/codex_review_panels6.py:table`
+with `matcher=EqualityMatching,available=411` on the six registered images
+matched 338 solution records and all 411 exact choices. Every selected UID,
+index, source and serialized mapping, body and alias list matched; XCC counts
+are 90×1, 2×2, 15×4, 2×8 and 2×16. The 191 alias records across selected
+bodies do not collide with `tools/codex_review_history6.py:history` or B1
+by UID or symbol. No selected problem, macro or text overlaps B1. Selection
+precedes the native demand trace (`tools/demand/panel.py:select,build`);
+the 91 active and 20 control labels are **prospective**, not outcomes.
+`a9331788035:notes/claude-steer-5.md:T12` approves untimed gates.
+
+**D. 20.** Fourteen CPU tests passed from A6 `tools/demand`. However,
+given `gate, measured, signature = test_panel.sample()`, each replacement
+below in `measured` alone passes `protocol.parse_frame(measured, SPEC,
+signature)` with unchanged identity:
+
+* `70226015 70226015 2100000` → `79999999 79999999 1`;
+* `GATE rows 0 0 128` → `GATE rows 0 3 128`;
+* `GATE cols 1 0 128` → `GATE cols 1 0 16`.
+
+`protocol.py:parse_frame` hashes the normalized packets and output digests,
+not `version` or the difference/nonzero counts. `acquire.py:replay_attempt`
+does not compare them to the original gate at this pin. Identical output
+bytes cannot have different counts. Require exact agreement of the entire
+parsed validation summary and device fields per timed case against the
+pinned gate at reduction. No need to change any acquisition or price.
