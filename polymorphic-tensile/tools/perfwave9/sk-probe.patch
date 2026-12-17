@@ -1,0 +1,28 @@
+--- a/probe.cpp
++++ b/probe.cpp
+@@ -245 +245,2 @@
+-        require(post ? bytes == 128 : (bytes == 172 || bytes == 192), "packet length");
++        const bool queue = config.arm != 'A';
++        require(queue ? !post && bytes == 212 : post ? bytes == 128 : (bytes == 172 || bytes == 192), "packet length");
+@@ -256,2 +257,16 @@
+-        address(post ? 24 : 112, problem.bias, 5);
+-        if(post)
++        address(queue ? 152 : post ? 24 : 112, problem.bias, 5);
++        if(queue)
++        {
++            address(32, problem.left, 1);
++            address(40, problem.right, 2);
++            require(raw[16] || raw[17], "missing queue flags");
++            packet[16] = 6;
++            packet[17] = 0;
++            if(config.space)
++                address(104, problem.workspace, 4);
++            else
++                require(!raw[26] && !raw[27], "unplanned workspace");
++            address(112, problem.output, 3);
++            address(120, problem.output, 3);
++        }
++        else if(post)
+@@ -382 +397 @@
+-        if(config.arm == 'Q' || config.arm == 'W')
++        if(config.arm != 'A')

@@ -1,0 +1,90 @@
+--- a/pack.cpp
++++ b/pack.cpp
+@@ -23,2 +23,2 @@
+-    std::string id, release, table, layout, dtype, symbol;
+-    unsigned rows, cols, depth, grid, threads, parts, bias;
++    std::string id, release, table, layout, dtype, dest, symbol, arm;
++    unsigned rows, cols, depth, grid, threads, parts, mode, wgm;
+@@ -27,2 +27,2 @@
+-    while(std::cin >> id >> release >> table >> rows >> cols >> depth >> layout >> dtype >> index
+-                   >> uid >> symbol >> grid >> threads >> parts >> bias)
++    while(std::cin >> id >> release >> table >> rows >> cols >> depth >> layout >> dtype >> dest >> index
++                   >> uid >> symbol >> grid >> threads >> arm >> mode >> parts >> wgm)
+@@ -51 +51,3 @@
+-        auto type = dtype == "f16" ? rocisa::DataType::Half : rocisa::DataType::BFloat16;
++        auto type = dtype == "f16" ? rocisa::DataType::Half
++                  : dtype == "bf16" ? rocisa::DataType::BFloat16 : rocisa::DataType::Float;
++        auto output = dest == "f32" ? rocisa::DataType::Float : type;
+@@ -53 +55 @@
+-        auto problem = Problem::GEMM_Strides(transA, transB, type, type, type, type, rows, cols, depth, 1,
++        auto problem = Problem::GEMM_Strides(transA, transB, type, type, output, output, rows, cols, depth, 1,
+@@ -60 +62,3 @@
+-        problem.setHighPrecisionAccumulate(true);
++        problem.setHighPrecisionAccumulate(dtype != "f32");
++        if(dtype == "f32")
++            problem.setF32XdlMathOp(rocisa::DataType::XFloat32);
+@@ -62,5 +66,2 @@
+-        if(bias)
+-        {
+-            problem.setUseBias(1);
+-            problem.setBias(type, rows, 0);
+-        }
++        problem.setUseBias(1);
++        problem.setBias(output, rows, 0);
+@@ -73 +74,2 @@
+-        inputs.bias = bias ? reinterpret_cast<void*>(5) : nullptr;
++        inputs.bias = reinterpret_cast<void*>(5);
++        inputs.Synchronizer = reinterpret_cast<void*>(6);
+@@ -76 +78 @@
+-        problem.setParams().setUniformSummationOrder(1);
++        problem.setParams().setUniformSummationOrder(mode);
+@@ -78 +80,6 @@
+-        for(unsigned gsu : {1U, parts})
++        const unsigned gsu = parts ? parts : natural;
++        problem.setParams().setGSU(parts);
++        problem.setParams().setWgm(wgm);
++        auto launch = solution->resolvePersistentSettings(problem, device);
++        GSUSettings settings{problem.getAccumulation(device, solution->sizeMapping, gsu)};
++        auto emit = [&](const KernelInvocation& invocation, bool post)
+@@ -80,23 +87,18 @@
+-            problem.setParams().setGSU(gsu);
+-            auto launch = solution->resolvePersistentSettings(problem, device);
+-            GSUSettings settings{problem.getAccumulation(device, solution->sizeMapping, gsu)};
+-            auto emit = [&](const KernelInvocation& invocation, bool post) {
+-                auto width = post ? 256U : threads;
+-                auto groups = post ? (rows * cols + 1023) / 1024 : grid * gsu;
+-                if((!post && invocation.kernelName != name) || invocation.numWorkItems.x != groups * width
+-                   || invocation.workGroupSize.x != width || invocation.numWorkItems.y != 1
+-                   || invocation.numWorkItems.z != 1)
+-                    throw std::runtime_error("wrong packed geometry");
+-                std::printf("%s %u %u %u %zu %s ", id.c_str(), natural, gsu, unsigned(post),
+-                            solution->requiredWorkspaceSize(problem, device),
+-                            post ? invocation.kernelName.c_str() : fingerprint.c_str());
+-                auto bytes = static_cast<const unsigned char*>(invocation.args.data());
+-                for(size_t offset = 0; offset < invocation.args.size(); ++offset)
+-                    std::printf("%02x", unsigned(bytes[offset]));
+-                std::puts("");
+-            };
+-            emit(solution->generateSingleCall<false>(problem, inputs, device, launch, settings), false);
+-            if(gsu > 1)
+-                emit(solution->generateOutputConversionCall<false>(problem, inputs, launch, natural,
+-                                                                   settings.globalAccumulation), true);
+-        }
++            const unsigned width = invocation.workGroupSize.x;
++            const unsigned groups = invocation.numWorkItems.x / width;
++            if((!post && (invocation.kernelName != name || width != threads || groups != grid * gsu))
++                || invocation.numWorkItems.x != groups * width || invocation.numWorkItems.y != 1
++                || invocation.numWorkItems.z != 1)
++                throw std::runtime_error("wrong packed geometry");
++            std::printf("%s %s %u %u %u %zu %u %u %s ", id.c_str(), arm.c_str(), natural, gsu, unsigned(post),
++                        solution->requiredWorkspaceSize(problem, device), groups, width,
++                        post ? invocation.kernelName.c_str() : fingerprint.c_str());
++            auto bytes = static_cast<const unsigned char*>(invocation.args.data());
++            for(size_t offset = 0; offset < invocation.args.size(); ++offset)
++                std::printf("%02x", unsigned(bytes[offset]));
++            std::puts("");
++        };
++        emit(solution->generateSingleCall<false>(problem, inputs, device, launch, settings), false);
++        if(gsu > 1 && settings.globalAccumulation == 2)
++            emit(solution->generateOutputConversionCall<false>(problem, inputs, launch, natural,
++                                                               settings.globalAccumulation), true);

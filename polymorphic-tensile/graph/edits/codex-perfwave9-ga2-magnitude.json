@@ -1,0 +1,309 @@
+{
+  "architecture": "gfx942",
+  "edges": [
+    "req:SummationSplit->WORKSPACE",
+    "perf:SummationSplit->GRID_FILL",
+    "perf:GRID_FILL->TIME",
+    "perf:SummationSplit->REDUCTION_TRAFFIC",
+    "perf:REDUCTION_TRAFFIC->TIME",
+    "perf:SummationSplit->EXTRA_LAUNCH",
+    "perf:EXTRA_LAUNCH->TIME"
+  ],
+  "evidence": [
+    "graph/perfwave9/d-jobs.json",
+    "graph/perfwave9/d-commitment.json",
+    "graph/perfwave9/d-gate.json",
+    "graph/perfwave9/d-freeze.json",
+    "graph/perfwave9/release-d.json",
+    "graph/perfwave9/d-D.json",
+    "graph/perfwave9/d-noise.json",
+    "graph/perfwave9/d-uncertainty.json",
+    "notes/codex-perfwave9.md#P18",
+    "tools/perfwave9/nested.py:pattern",
+    "notes/codex-perfwave9.md#P22"
+  ],
+  "measured_delta": {
+    "by_regime": {
+      "add": {
+        "F2_gains": {
+          "actual_wins": 0,
+          "always_slower_hits": 105,
+          "losses": 2,
+          "missed_wins": 0,
+          "predicted_faster": 2,
+          "resolved": 105,
+          "timed": 105,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "WGM": {
+          "compared": 38,
+          "hit_rate": 0.0,
+          "hits": 0,
+          "losses": 38,
+          "parity": 0,
+          "proposals": 38,
+          "rescue_rate": 0.0,
+          "rescues": 0,
+          "verified_gain": 0
+        },
+        "always_slower_hits": 105,
+        "methods": {
+          "F0": {
+            "error": 0.1584567837307989,
+            "hits": 102,
+            "predicted_pct": 53.65803539013225,
+            "spearman": 0.8778428308209838,
+            "within": 3
+          },
+          "F1": {
+            "error": 0.13027765496146876,
+            "hits": 103,
+            "predicted_pct": 97.73855553798646,
+            "spearman": 0.9214776111310523,
+            "within": 4
+          },
+          "F2": {
+            "error": 0.12415650406581939,
+            "hits": 103,
+            "predicted_pct": 89.08606258256128,
+            "spearman": 0.9206275156248928,
+            "within": 5
+          },
+          "ext": {
+            "error": 0.16875773861349103,
+            "hits": 102,
+            "predicted_pct": 53.06418081027422,
+            "spearman": 0.8940672145665901,
+            "within": 4
+          },
+          "stock": {
+            "error": 0.6529825853339628,
+            "hits": 0,
+            "predicted_pct": 0.0,
+            "spearman": null,
+            "within": 0
+          },
+          "zero": {
+            "error": 0.6529825853339628,
+            "hits": 0,
+            "predicted_pct": 0.0,
+            "spearman": null,
+            "within": 0
+          }
+        },
+        "mirror_pp": 1.4052324443177555,
+        "n": 105,
+        "observed_pct": 92.12626216228126,
+        "resolved": 105
+      },
+      "all": {
+        "F2_gains": {
+          "actual_wins": 0,
+          "always_slower_hits": 186,
+          "losses": 2,
+          "missed_wins": 0,
+          "predicted_faster": 2,
+          "resolved": 186,
+          "timed": 186,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "WGM": {
+          "compared": 77,
+          "hit_rate": 0.0,
+          "hits": 0,
+          "losses": 77,
+          "parity": 0,
+          "proposals": 77,
+          "rescue_rate": 0.0,
+          "rescues": 0,
+          "verified_gain": 0
+        },
+        "always_slower_hits": 186,
+        "methods": {
+          "F0": {
+            "error": 0.29952966680383586,
+            "hits": 183,
+            "predicted_pct": 141.75261541450476,
+            "spearman": 0.7343395086366676,
+            "within": 3
+          },
+          "F1": {
+            "error": 0.2933665465243691,
+            "hits": 184,
+            "predicted_pct": 182.20368562969483,
+            "spearman": 0.8954295049442371,
+            "within": 4
+          },
+          "F2": {
+            "error": 0.1801069799649075,
+            "hits": 184,
+            "predicted_pct": 142.51608424645855,
+            "spearman": 0.9377399016919843,
+            "within": 5
+          },
+          "ext": {
+            "error": 0.3271156702228615,
+            "hits": 183,
+            "predicted_pct": 139.5115615082281,
+            "spearman": 0.7316708378249503,
+            "within": 4
+          },
+          "stock": {
+            "error": 0.7689545948380052,
+            "hits": 0,
+            "predicted_pct": 0.0,
+            "spearman": null,
+            "within": 0
+          },
+          "zero": {
+            "error": 0.7689545948380052,
+            "hits": 0,
+            "predicted_pct": 0.0,
+            "spearman": null,
+            "within": 0
+          }
+        },
+        "mirror_pp": 1.5926410240189712,
+        "n": 186,
+        "observed_pct": 115.75124152528832,
+        "resolved": 186
+      },
+      "new": {
+        "n": 0
+      },
+      "remove": {
+        "F2_gains": {
+          "actual_wins": 0,
+          "always_slower_hits": 81,
+          "losses": 0,
+          "missed_wins": 0,
+          "predicted_faster": 0,
+          "resolved": 81,
+          "timed": 81,
+          "unresolved": 0,
+          "wins": 0
+        },
+        "WGM": {
+          "compared": 39,
+          "hit_rate": 0.0,
+          "hits": 0,
+          "losses": 39,
+          "parity": 0,
+          "proposals": 39,
+          "rescue_rate": 0.0,
+          "rescues": 0,
+          "verified_gain": 0
+        },
+        "always_slower_hits": 81,
+        "methods": {
+          "F0": {
+            "error": 0.5317660784535543,
+            "hits": 81,
+            "predicted_pct": 268.4861641235157,
+            "spearman": 0.9589372117204087,
+            "within": 0
+          },
+          "F1": {
+            "error": 0.4606290463673467,
+            "hits": 81,
+            "predicted_pct": 253.92075455876864,
+            "spearman": 0.9559335813927279,
+            "within": 0
+          },
+          "F2": {
+            "error": 0.19606789304545424,
+            "hits": 81,
+            "predicted_pct": 174.6191569038094,
+            "spearman": 0.9834462511291778,
+            "within": 0
+          },
+          "ext": {
+            "error": 0.5905963977510678,
+            "hits": 81,
+            "predicted_pct": 282.7997186732508,
+            "spearman": 0.9558432466460306,
+            "within": 0
+          },
+          "stock": {
+            "error": 0.8116132695465714,
+            "hits": 0,
+            "predicted_pct": 0.0,
+            "spearman": null,
+            "within": 0
+          },
+          "zero": {
+            "error": 0.8116132695465714,
+            "hits": 0,
+            "predicted_pct": 0.0,
+            "spearman": null,
+            "within": 0
+          }
+        },
+        "mirror_pp": 1.7160073000824345,
+        "n": 81,
+        "observed_pct": 125.15373949946573,
+        "resolved": 81
+      }
+    },
+    "files": [
+      "graph/perfwave9/d-D-pairs.jsonl"
+    ],
+    "full_panel_primary": {
+      "F2_minus_F0": -0.11942268683892848,
+      "draws": 10000,
+      "errors": {
+        "F0": 0.29952966680383586,
+        "F1": 0.2933665465243691,
+        "F2": 0.18010697996490738,
+        "ext": 0.3271156702228615,
+        "stock": 0.7689545948380052,
+        "zero": 0.7689545948380052
+      },
+      "interval95": [
+        -0.19159845626555314,
+        -0.0292580920773422
+      ],
+      "metric": "median absolute log error; paired body draws in plan order, no repeats",
+      "n": 186,
+      "passed": true,
+      "seed": 9327
+    },
+    "key": "gsu_strict.edit once per case; all D",
+    "source_commit": "ad88035f208",
+    "units": "percent latency cost, floor in pp, r = ln(measured ratio)-ln(extension ratio)",
+    "verdict": "F2 beats F0 on GA2 magnitude here, not enablement. All changes lose. Do not transfer to unseen geometries, GA3 or other architectures. C still failed."
+  },
+  "nodes": [
+    "USO",
+    "GlobalSplitU",
+    "SummationSplit",
+    "WORKSPACE",
+    "GRID_FILL",
+    "REDUCTION_TRAFFIC",
+    "TIME",
+    "EXTRA_LAUNCH"
+  ],
+  "ops": {
+    "gsu_strict": "USO1; set(GlobalSplitU=2 if natural==1 else 1)"
+  },
+  "panel": "graph/perfwave9/d-plan.json",
+  "predicted_delta": {
+    "file": "graph/perfwave9/d-strict-projection.json",
+    "key": "rows[case]; ordered_methods",
+    "original_commit": "597d43f940008aee9925946be7083aac4ceeb84c",
+    "original_sha256": "76cafca3c638a0765694da91b0630cd5658994866d70917b01f267882dcb4eda",
+    "path": "graph_paths",
+    "sha256": "b57989be64dcf1b6a6bafc56e0df11f4dfd3b522da0dd43dfb3e32afda7442c1",
+    "units": "% elapsed time: (after-before)/before"
+  },
+  "recovery": {
+    "cost": "no new binary or workspace relative to edit; incremental price in d-prices.json",
+    "decision": "No losses rescued.",
+    "operation": "set(WorkGroupMapping=round(sqrt(resident_tiles_per_domain*MT0/MT1))) clipped to N bands",
+    "when": "extension > +1.83% and a distinct two-dimensional band exists"
+  },
+  "regime": "D GA2 PostGSU, 186 fresh bodies, no new typed macros. Strict GSU confirmatory challenge.",
+  "schema": "perfwave9/edit/1"
+}

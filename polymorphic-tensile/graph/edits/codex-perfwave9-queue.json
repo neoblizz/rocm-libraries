@@ -1,0 +1,30 @@
+{
+  "schema": "perfwave9/edit/1",
+  "architecture": "gfx942",
+  "regime": "Same ExactLogic panel, v3 GridBased; new Q/W images only where both assemble and the exact incumbent control is preserved",
+  "panel": "graph/perfwave9/plan.json",
+  "nodes": ["StreamK", "WorkAssignment", "GlobalSplitU", "WorkQueueStealing", "WorkGroupMapping", "WORKSPACE", "PARTIAL_TILE_FIXUP", "QUEUE_ATOMIC", "STEAL_BOUND", "TIME"],
+  "ops": {
+    "streamk": "A->Q add_node(StreamK,WA=queue,grid=resolved,parts=resolved)",
+    "streamk_ws": "A->W add_node(StreamK,WA=queue,grid=resolved,parts=resolved); add_node(WorkQueueStealing)",
+    "stealing": "Q->W add_node(WorkQueueStealing) on the same dynamic launch"
+  },
+  "edges": ["StaticGrid->DynamicWorkQueue", "StreamK->GlobalSplitU=0 on wire, effective 1", "StreamK->GA4 + partial workspace + flags", "req:WorkQueueStealing->StreamK", "perf:StreamK->PARTIAL_TILE_FIXUP", "perf:WorkQueueStealing->QUEUE_ATOMIC", "perf:WorkQueueStealing->STEAL_BOUND", "perf:WorkGroupMapping->SHARED_OPERAND_REUSE"],
+  "recovery": {
+    "operation": "set(WorkGroupMapping=stationary band at effective DP g=1), L on Q or V on W",
+    "when": "extension > +1.83% and a distinct band exists",
+    "cost": "One edited queue binary for each policy, no extra binary or partials for WGM. Incremental price in sk-prices.json.",
+    "decision": "candidate only, not a deployment decision"
+  },
+  "predicted_delta": {"file":"graph/perfwave9/sk-prices.json", "sha256":"2b608269f7bcb1d65889cb111290b8efc6eea3b1af35a7d0961e9bd2b7922de4", "key":"rows[case].delta_pct[edit]", "path":"graph_paths", "units":"% elapsed time: (after-before)/before"},
+  "measured_delta": {
+    "files": ["graph/perfwave9/sk-A-pairs.jsonl", "graph/perfwave9/sk-B-pairs.jsonl"],
+    "key": "case, pair; labels include streamk.edit, streamk_ws.edit, stealing.edit and their repaired/incremental versions",
+    "units": "observed = % latency change; floor = mirror pp; r = ln(measured ratio)-ln(extension ratio)",
+    "summary": "graph/perfwave9/sk-both-score.json",
+    "strata": "graph/perfwave9/sk-both-strata.tsv",
+    "coverage": {"submitted": 778, "codegen_refused": 7, "timed": 771, "new_typed_macro_submitted": 286, "new_typed_macro_timed": 279},
+    "verdict": "Magnitude beats zero in each contrast, but sign does not beat always-slower; rare measured gains do not justify blanket enablement."
+  },
+  "evidence": ["graph/perfwave9/sk-registry.json", "graph/perfwave9/sk-jobs.json", "graph/perfwave9/sk-freeze.json", "graph/perfwave9/sk-gate.json", "notes/codex-perfwave9.md#P5", "notes/codex-perfwave9.md#P6"]
+}

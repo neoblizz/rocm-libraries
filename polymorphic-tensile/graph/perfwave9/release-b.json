@@ -1,0 +1,13 @@
+{
+  "decision": "released",
+  "first_observed": "2026-12-17T12:31:52-08:00",
+  "branch": "origin/pt/codex-busyrate9",
+  "observed_tip": "692dff0bcbbe04d1d2386cc9259d4893efd83f63",
+  "revision": "c50bc78913cd1950269287c6f5404bfd8077642f",
+  "peer_committed": "2026-12-17T12:30:47-08:00",
+  "path": "polymorphic-tensile/graph/busyrate9/held.json",
+  "forecast_sha256": "e65a8f1db9f254681e654c6b2395a00db9c7aa8539fc9acfdc9e7ff1c60206f7",
+  "tranches_sha256": "c900f9302fccded4a7da3d8940bfa649c04571ce530eed44b79e50a002f05254",
+  "registration": "ca39d019f5b3c53297c1f0fa0cd43145e2bc18fb",
+  "verified": "fetched then git merge-base --is-ancestor revision observed_tip; set(held.rows) == set(tranches.B), 193/193 with zero extra or missing, independently checked"
+}

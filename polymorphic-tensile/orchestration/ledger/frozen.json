@@ -75,6 +75,50 @@
     "sha256": "6c525c5900c1804bc27f50cdb582954598869f735696335c21243b47a9bd110c",
     "time": "2026-12-17T12:35:17-08:00"
   },
+  "polymorphic-tensile/graph/perfwave9/c-commitment.json": {
+    "sha256": "28cd7a4d6279b4d22b0b9f910739606e06fc3a7df6bda206986e1bc6898406f7",
+    "time": "2026-12-17T13:09:57.595533-08:00"
+  },
+  "polymorphic-tensile/graph/perfwave9/c-freeze.json": {
+    "sha256": "c7bc116f659d80ed0b0ca266d18eaf597990d9ac8a12e225a7a59b404b2b6756",
+    "time": "2026-12-17T13:12:12.583295-08:00"
+  },
+  "polymorphic-tensile/graph/perfwave9/c-launch.json": {
+    "sha256": "f031cc212122fc4a803af238bc653879e6156064612ef4fdcaa3bf6f491db75d",
+    "time": "2026-12-17T13:24:47.111116-08:00"
+  },
+  "polymorphic-tensile/graph/perfwave9/d-commitment.json": {
+    "sha256": "8357388198c8a5b05038b280e92ccb2b3f2941958bbfcae2b7d23b6c0b1015e6",
+    "time": "2026-12-17T13:40:11.272693-08:00"
+  },
+  "polymorphic-tensile/graph/perfwave9/d-freeze.json": {
+    "sha256": "9b1c1c0c4155e71020746785839461413dbb3258e2c06a780a2adab6f7babb44",
+    "time": "2026-12-17T13:42:33.871091-08:00"
+  },
+  "polymorphic-tensile/graph/perfwave9/freeze.json": {
+    "sha256": "707c7449a085c7f1a64c1ccb5aa792e39f5f0b0a43a62d0a9120f73328ff5dc4",
+    "time": "2026-12-17T12:30:24-08:00"
+  },
+  "polymorphic-tensile/graph/perfwave9/inline-freeze.json": {
+    "sha256": "668b9dde75aa23cc461b9f5b353f3c80d548419be49aa8401ac0a30d22c07122",
+    "time": "2026-12-17T14:23:10.181125-08:00"
+  },
+  "polymorphic-tensile/graph/perfwave9/inline-prices.json": {
+    "sha256": "3a3c4c23da0bd45332b099ed65fb16ff522cf900b9e63413441ee2e72ae58500",
+    "time": "2026-12-17T14:16:18.639834-08:00"
+  },
+  "polymorphic-tensile/graph/perfwave9/repeat-freeze.json": {
+    "sha256": "624b9d778dcf37b710b4c9fefbc1c06c22c2df3097e1ef5d78aaadfbd9880773",
+    "time": "2026-12-17T12:50:35.404862-08:00"
+  },
+  "polymorphic-tensile/graph/perfwave9/repeat2-freeze.json": {
+    "sha256": "a2fb65495249fa2f84fe5049f94a0f2f37e56ced312834a926fc5b66570115b4",
+    "time": "2026-12-17T13:02:21.540544-08:00"
+  },
+  "polymorphic-tensile/graph/perfwave9/sk-freeze.json": {
+    "sha256": "e3023fdd6a2a7ce45801fe4d1dd43f9d73598f956b573f315f86c26178fc916f",
+    "time": "2026-12-17T12:45:36.345747-08:00"
+  },
   "polymorphic-tensile/graph/split8/freeze.json": {
     "sha256": "b4b95464b2388591006064433b0421655f2df3489b111c9814b996ad28ead9fb",
     "time": "2026-12-17T10:35:39-08:00"

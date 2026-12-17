@@ -1,0 +1,19 @@
+--- a/probe.cpp
++++ b/probe.cpp
+@@ -201 +201 @@
+-        require(rows && cols && depth && !(depth % 2) && bytes <= (256ULL << 20), "plan");
++        require(rows && cols && depth && !(depth % 2) && bytes <= (512ULL << 20), "plan");
+@@ -365 +365 @@
+-        uint64_t budget = 256ULL << 20;
++        uint64_t budget = std::max<uint64_t>(256ULL << 20, config.space);
+@@ -541,2 +541,10 @@
+             require(input && config.main.groups && config.uid && config.index >= 0, "arm header");
++            const bool natural = config.arm == 'S' && config.parts == 0;
++            const bool forced = (config.parts == 1 || config.parts == 2 || config.parts == 4 || config.parts == 8)
++                                && config.arm == '0' + config.parts;
++            require((natural || forced) && config.mode == 1 && config.mask == 3 && !config.mapping
++                        && !config.helper.groups && depth >= 32u * config.parts,
++                    "strict inline split");
++            require(config.space <= (256ULL << 20) || (config.parts == 8 && config.space <= (512ULL << 20)),
++                    "inline workspace");
+             space = std::max(space, config.space);

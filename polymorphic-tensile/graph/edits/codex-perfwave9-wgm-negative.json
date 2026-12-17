@@ -1,0 +1,580 @@
+{
+  "architecture": "gfx942",
+  "edges": [
+    "der:GlobalSplitU->SU_eff",
+    "perf:WorkGroupMapping->SHARED_OPERAND_REUSE",
+    "perf:SHARED_OPERAND_REUSE->TIME"
+  ],
+  "evidence": [
+    "graph/perfwave9/freeze.json",
+    "graph/perfwave9/jobs.json",
+    "graph/perfwave9/dp-both-score.json",
+    "tools/perfwave9/patterns.py:records",
+    "notes/codex-perfwave9.md#P8"
+  ],
+  "measured_delta": {
+    "by_regime": {
+      "gsu": {
+        "GA2/g1": {
+          "actual_losses": 74,
+          "hits": 0,
+          "incremental": {
+            "faster": 8,
+            "median_abs_pct": 0.6265850638361936,
+            "median_floor_pp": 1.098595443398139,
+            "median_pct": 0.2340784424589737,
+            "median_predicted_pct": 0.0,
+            "n": 74,
+            "p90_abs_pct": 2.0617763515977736,
+            "resolved": 18,
+            "slower": 10
+          },
+          "proposed": 74,
+          "repaired": {
+            "faster": 0,
+            "median_abs_pct": 152.94666216281388,
+            "median_floor_pp": 2.001602137324634,
+            "median_pct": 152.94666216281388,
+            "median_predicted_pct": 57.084693057865884,
+            "n": 74,
+            "p90_abs_pct": 224.27001736697963,
+            "resolved": 74,
+            "slower": 74
+          },
+          "rescued": 0,
+          "submitted": 83
+        },
+        "GA2/g>1": {
+          "actual_losses": 44,
+          "hits": 0,
+          "incremental": {
+            "faster": 9,
+            "median_abs_pct": 0.25956569995971845,
+            "median_floor_pp": 0.03792110596186718,
+            "median_pct": 0.08511534233658358,
+            "median_predicted_pct": 0.0,
+            "n": 44,
+            "p90_abs_pct": 1.9237758504272866,
+            "resolved": 38,
+            "slower": 29
+          },
+          "proposed": 44,
+          "repaired": {
+            "faster": 0,
+            "median_abs_pct": 167.74323193759483,
+            "median_floor_pp": 3.656634854073553,
+            "median_pct": 167.74323193759483,
+            "median_predicted_pct": 326.65087979671574,
+            "n": 44,
+            "p90_abs_pct": 247.2913939604183,
+            "resolved": 44,
+            "slower": 44
+          },
+          "rescued": 0,
+          "submitted": 68
+        },
+        "GA3/g1": {
+          "actual_losses": 271,
+          "hits": 1,
+          "incremental": {
+            "faster": 49,
+            "median_abs_pct": 0.9367547903518902,
+            "median_floor_pp": 0.6635554265730446,
+            "median_pct": 0.41175919957034957,
+            "median_predicted_pct": 0.0,
+            "n": 272,
+            "p90_abs_pct": 3.236284847010573,
+            "resolved": 152,
+            "slower": 103
+          },
+          "proposed": 272,
+          "repaired": {
+            "faster": 0,
+            "median_abs_pct": 89.94118611930432,
+            "median_floor_pp": 1.53108314514186,
+            "median_pct": 89.94118611930432,
+            "median_predicted_pct": 113.83766022323773,
+            "n": 272,
+            "p90_abs_pct": 212.83959070181226,
+            "resolved": 271,
+            "slower": 271
+          },
+          "rescued": 0,
+          "submitted": 332
+        },
+        "GA3/g>1": {
+          "actual_losses": 164,
+          "hits": 2,
+          "incremental": {
+            "faster": 41,
+            "median_abs_pct": 0.7939314533945863,
+            "median_floor_pp": 0.1636518060125136,
+            "median_pct": 0.1960548176354493,
+            "median_predicted_pct": 0.0,
+            "n": 168,
+            "p90_abs_pct": 4.636236464080655,
+            "resolved": 112,
+            "slower": 71
+          },
+          "proposed": 168,
+          "repaired": {
+            "faster": 2,
+            "median_abs_pct": 55.13647356966016,
+            "median_floor_pp": 1.649757776104544,
+            "median_pct": 55.13647356966016,
+            "median_predicted_pct": 74.91086813474945,
+            "n": 168,
+            "p90_abs_pct": 194.00771629574686,
+            "resolved": 168,
+            "slower": 166
+          },
+          "rescued": 0,
+          "submitted": 295
+        },
+        "all": {
+          "actual_losses": 553,
+          "hits": 3,
+          "incremental": {
+            "faster": 107,
+            "median_abs_pct": 0.7595613678074375,
+            "median_floor_pp": 0.5245374544821558,
+            "median_pct": 0.25852932700138886,
+            "median_predicted_pct": 0.0,
+            "n": 558,
+            "p90_abs_pct": 3.149408093052134,
+            "resolved": 320,
+            "slower": 213
+          },
+          "proposed": 558,
+          "repaired": {
+            "faster": 2,
+            "median_abs_pct": 91.28584517783165,
+            "median_floor_pp": 1.7806401821495133,
+            "median_pct": 91.28584517783165,
+            "median_predicted_pct": 102.6797456401821,
+            "n": 558,
+            "p90_abs_pct": 219.52023502693365,
+            "resolved": 557,
+            "slower": 555
+          },
+          "rescued": 0,
+          "submitted": 778
+        },
+        "multi_start": {
+          "actual_losses": 304,
+          "hits": 2,
+          "incremental": {
+            "faster": 65,
+            "median_abs_pct": 0.6736347139661092,
+            "median_floor_pp": 0.46892426225046724,
+            "median_pct": 0.2063817377695898,
+            "median_predicted_pct": 0.0,
+            "n": 307,
+            "p90_abs_pct": 3.030476269363548,
+            "resolved": 181,
+            "slower": 116
+          },
+          "proposed": 307,
+          "repaired": {
+            "faster": 1,
+            "median_abs_pct": 100.09013736718435,
+            "median_floor_pp": 1.7672970901567573,
+            "median_pct": 100.09013736718435,
+            "median_predicted_pct": 107.41911613676143,
+            "n": 307,
+            "p90_abs_pct": 223.73009085038373,
+            "resolved": 306,
+            "slower": 305
+          },
+          "rescued": 0,
+          "submitted": 402
+        },
+        "new": {
+          "actual_losses": 203,
+          "hits": 2,
+          "incremental": {
+            "faster": 33,
+            "median_abs_pct": 0.6805043958030499,
+            "median_floor_pp": 0.5705658061256556,
+            "median_pct": 0.3027973905240344,
+            "median_predicted_pct": 0.0,
+            "n": 205,
+            "p90_abs_pct": 2.788787024154766,
+            "resolved": 108,
+            "slower": 75
+          },
+          "proposed": 205,
+          "repaired": {
+            "faster": 1,
+            "median_abs_pct": 90.42591987156428,
+            "median_floor_pp": 1.7374725023271753,
+            "median_pct": 90.42591987156428,
+            "median_predicted_pct": 113.69091369129377,
+            "n": 205,
+            "p90_abs_pct": 206.15132692109987,
+            "resolved": 204,
+            "slower": 203
+          },
+          "rescued": 0,
+          "submitted": 286
+        },
+        "one_start": {
+          "actual_losses": 249,
+          "hits": 1,
+          "incremental": {
+            "faster": 42,
+            "median_abs_pct": 0.8314954161571908,
+            "median_floor_pp": 0.5954470649355675,
+            "median_pct": 0.340987426913153,
+            "median_predicted_pct": 0.0,
+            "n": 251,
+            "p90_abs_pct": 3.237294714451444,
+            "resolved": 139,
+            "slower": 97
+          },
+          "proposed": 251,
+          "repaired": {
+            "faster": 1,
+            "median_abs_pct": 81.19390167395579,
+            "median_floor_pp": 1.8179941480744595,
+            "median_pct": 81.19390167395579,
+            "median_predicted_pct": 97.69225519464932,
+            "n": 251,
+            "p90_abs_pct": 206.22853739202495,
+            "resolved": 251,
+            "slower": 250
+          },
+          "rescued": 0,
+          "submitted": 376
+        },
+        "seen": {
+          "actual_losses": 350,
+          "hits": 1,
+          "incremental": {
+            "faster": 74,
+            "median_abs_pct": 0.7896961554542892,
+            "median_floor_pp": 0.4764056804825095,
+            "median_pct": 0.24506703269024932,
+            "median_predicted_pct": 0.0,
+            "n": 353,
+            "p90_abs_pct": 3.33326176111195,
+            "resolved": 212,
+            "slower": 138
+          },
+          "proposed": 353,
+          "repaired": {
+            "faster": 1,
+            "median_abs_pct": 94.74960646083588,
+            "median_floor_pp": 1.8179941480744595,
+            "median_pct": 94.74960646083588,
+            "median_predicted_pct": 87.27049157428733,
+            "n": 353,
+            "p90_abs_pct": 224.37221807219254,
+            "resolved": 353,
+            "slower": 352
+          },
+          "rescued": 0,
+          "submitted": 492
+        }
+      },
+      "gsu_strict": {
+        "GA2/g1": {
+          "actual_losses": 74,
+          "hits": 0,
+          "incremental": {
+            "faster": 8,
+            "median_abs_pct": 0.6644626969857237,
+            "median_floor_pp": 1.1607879679136524,
+            "median_pct": 0.04209285200472701,
+            "median_predicted_pct": 0.0,
+            "n": 74,
+            "p90_abs_pct": 2.327679857500018,
+            "resolved": 17,
+            "slower": 9
+          },
+          "proposed": 74,
+          "repaired": {
+            "faster": 0,
+            "median_abs_pct": 150.59140563604467,
+            "median_floor_pp": 1.8890003953673804,
+            "median_pct": 150.59140563604467,
+            "median_predicted_pct": 57.084693057865884,
+            "n": 74,
+            "p90_abs_pct": 220.81299543216267,
+            "resolved": 74,
+            "slower": 74
+          },
+          "rescued": 0,
+          "submitted": 83
+        },
+        "GA2/g>1": {
+          "actual_losses": 44,
+          "hits": 0,
+          "incremental": {
+            "faster": 9,
+            "median_abs_pct": 0.19841319881434005,
+            "median_floor_pp": 0.04222590804048977,
+            "median_pct": 0.06850004630815087,
+            "median_predicted_pct": 0.0,
+            "n": 44,
+            "p90_abs_pct": 1.8149990403956286,
+            "resolved": 36,
+            "slower": 27
+          },
+          "proposed": 44,
+          "repaired": {
+            "faster": 0,
+            "median_abs_pct": 166.36956176912076,
+            "median_floor_pp": 3.4442049384691007,
+            "median_pct": 166.36956176912076,
+            "median_predicted_pct": 326.65087979671574,
+            "n": 44,
+            "p90_abs_pct": 248.39953251896102,
+            "resolved": 44,
+            "slower": 44
+          },
+          "rescued": 0,
+          "submitted": 68
+        },
+        "GA3/g1": {
+          "actual_losses": 271,
+          "hits": 1,
+          "incremental": {
+            "faster": 47,
+            "median_abs_pct": 0.8914938971879116,
+            "median_floor_pp": 0.6149685535188785,
+            "median_pct": 0.46729113300313374,
+            "median_predicted_pct": 0.0,
+            "n": 272,
+            "p90_abs_pct": 3.380510185887138,
+            "resolved": 161,
+            "slower": 114
+          },
+          "proposed": 272,
+          "repaired": {
+            "faster": 0,
+            "median_abs_pct": 90.793408722842,
+            "median_floor_pp": 1.5057392280161916,
+            "median_pct": 90.793408722842,
+            "median_predicted_pct": 113.83766022323773,
+            "n": 272,
+            "p90_abs_pct": 216.03318864753945,
+            "resolved": 271,
+            "slower": 271
+          },
+          "rescued": 0,
+          "submitted": 332
+        },
+        "GA3/g>1": {
+          "actual_losses": 164,
+          "hits": 1,
+          "incremental": {
+            "faster": 43,
+            "median_abs_pct": 0.7732336167933673,
+            "median_floor_pp": 0.15697074441477304,
+            "median_pct": 0.17558741919573295,
+            "median_predicted_pct": 0.0,
+            "n": 168,
+            "p90_abs_pct": 4.158633894528717,
+            "resolved": 113,
+            "slower": 70
+          },
+          "proposed": 168,
+          "repaired": {
+            "faster": 1,
+            "median_abs_pct": 55.13647356966016,
+            "median_floor_pp": 1.7293229655498763,
+            "median_pct": 55.13647356966016,
+            "median_predicted_pct": 74.91086813474945,
+            "n": 168,
+            "p90_abs_pct": 193.75471343440088,
+            "resolved": 168,
+            "slower": 167
+          },
+          "rescued": 0,
+          "submitted": 295
+        },
+        "all": {
+          "actual_losses": 553,
+          "hits": 2,
+          "incremental": {
+            "faster": 107,
+            "median_abs_pct": 0.7590148584500023,
+            "median_floor_pp": 0.5404751360851902,
+            "median_pct": 0.2552660182155164,
+            "median_predicted_pct": 0.0,
+            "n": 558,
+            "p90_abs_pct": 3.371199616199485,
+            "resolved": 327,
+            "slower": 220
+          },
+          "proposed": 558,
+          "repaired": {
+            "faster": 1,
+            "median_abs_pct": 92.21744755438644,
+            "median_floor_pp": 1.7374232762920445,
+            "median_pct": 92.21744755438644,
+            "median_predicted_pct": 102.6797456401821,
+            "n": 558,
+            "p90_abs_pct": 219.88581628818002,
+            "resolved": 557,
+            "slower": 556
+          },
+          "rescued": 0,
+          "submitted": 778
+        },
+        "multi_start": {
+          "actual_losses": 304,
+          "hits": 1,
+          "incremental": {
+            "faster": 65,
+            "median_abs_pct": 0.7125306670141107,
+            "median_floor_pp": 0.46464242018556345,
+            "median_pct": 0.18319215399067446,
+            "median_predicted_pct": 0.0,
+            "n": 307,
+            "p90_abs_pct": 3.585402671956355,
+            "resolved": 188,
+            "slower": 123
+          },
+          "proposed": 307,
+          "repaired": {
+            "faster": 0,
+            "median_abs_pct": 99.84643334258685,
+            "median_floor_pp": 1.6803902816803968,
+            "median_pct": 99.84643334258685,
+            "median_predicted_pct": 107.41911613676143,
+            "n": 307,
+            "p90_abs_pct": 222.84579552802003,
+            "resolved": 306,
+            "slower": 306
+          },
+          "rescued": 0,
+          "submitted": 402
+        },
+        "new": {
+          "actual_losses": 203,
+          "hits": 2,
+          "incremental": {
+            "faster": 35,
+            "median_abs_pct": 0.7676046789691693,
+            "median_floor_pp": 0.5803334836863813,
+            "median_pct": 0.3900138732523706,
+            "median_predicted_pct": 0.0,
+            "n": 205,
+            "p90_abs_pct": 3.1951349850933926,
+            "resolved": 114,
+            "slower": 79
+          },
+          "proposed": 205,
+          "repaired": {
+            "faster": 1,
+            "median_abs_pct": 91.10133603136407,
+            "median_floor_pp": 1.7374725023271753,
+            "median_pct": 91.10133603136407,
+            "median_predicted_pct": 113.69091369129377,
+            "n": 205,
+            "p90_abs_pct": 206.15132692109987,
+            "resolved": 204,
+            "slower": 203
+          },
+          "rescued": 0,
+          "submitted": 286
+        },
+        "one_start": {
+          "actual_losses": 249,
+          "hits": 1,
+          "incremental": {
+            "faster": 42,
+            "median_abs_pct": 0.8314954161571908,
+            "median_floor_pp": 0.5954470649355675,
+            "median_pct": 0.340987426913153,
+            "median_predicted_pct": 0.0,
+            "n": 251,
+            "p90_abs_pct": 3.237294714451444,
+            "resolved": 139,
+            "slower": 97
+          },
+          "proposed": 251,
+          "repaired": {
+            "faster": 1,
+            "median_abs_pct": 81.19390167395579,
+            "median_floor_pp": 1.8179941480744595,
+            "median_pct": 81.19390167395579,
+            "median_predicted_pct": 97.69225519464932,
+            "n": 251,
+            "p90_abs_pct": 206.22853739202495,
+            "resolved": 251,
+            "slower": 250
+          },
+          "rescued": 0,
+          "submitted": 376
+        },
+        "seen": {
+          "actual_losses": 350,
+          "hits": 0,
+          "incremental": {
+            "faster": 72,
+            "median_abs_pct": 0.7563510532019979,
+            "median_floor_pp": 0.46722610113026486,
+            "median_pct": 0.20413021675880216,
+            "median_predicted_pct": 0.0,
+            "n": 353,
+            "p90_abs_pct": 3.6841819333973147,
+            "resolved": 213,
+            "slower": 141
+          },
+          "proposed": 353,
+          "repaired": {
+            "faster": 0,
+            "median_abs_pct": 94.74960646083588,
+            "median_floor_pp": 1.7373740502569137,
+            "median_pct": 94.74960646083588,
+            "median_predicted_pct": 87.27049157428733,
+            "n": 353,
+            "p90_abs_pct": 223.1175548606374,
+            "resolved": 353,
+            "slower": 353
+          },
+          "rescued": 0,
+          "submitted": 492
+        }
+      }
+    },
+    "files": [
+      "graph/perfwave9/dp-A-pairs.jsonl",
+      "graph/perfwave9/dp-B-pairs.jsonl"
+    ],
+    "key": "case, pair; select labels with <edit>.edit, .repaired or .incremental; never pool aliases",
+    "source_commit": "00776d4e9d5",
+    "units": "observed = percent latency cost, floor = mirror pp, r = ln(measured ratio)-ln(extension ratio)",
+    "verdict": "No actual loss rescued. Not a test of arbitrary WGM."
+  },
+  "nodes": [
+    "GlobalSplitU",
+    "SU_eff",
+    "WorkGroupMapping",
+    "SHARED_OPERAND_REUSE",
+    "TIME"
+  ],
+  "ops": {
+    "gsu": "set(GlobalSplitU=2 if natural==1 else 1)",
+    "gsu_strict": "USO1; set(GlobalSplitU=2 if natural==1 else 1)"
+  },
+  "panel": "graph/perfwave9/plan.json",
+  "predicted_delta": {
+    "file": "graph/perfwave9/prices.json",
+    "key": "rows[case].delta_pct[edit]",
+    "path": "graph_paths",
+    "sha256": "5f878d7b95b2e9703d3ea9a1f21790ca90af34c4ab154379b0d710acd646efb2",
+    "units": "% elapsed time: (after-before)/before"
+  },
+  "recovery": {
+    "cost": "no new binary or workspace relative to the edit; changed traversal; incremental price in prices.json",
+    "decision": "negative pattern: do not propose as proven recovery",
+    "operation": "set(WorkGroupMapping=round(sqrt(resident_tiles_per_domain*MT0/MT1))) clipped to N bands",
+    "when": "extension > +1.83% and a distinct two-dimensional band exists"
+  },
+  "regime": "GridBased ExactLogic, batch=1, v3, GA2 or GA3, no substitution; automatic g to (2 if g=1 else 1); resident-band candidate",
+  "schema": "perfwave9/edit/1"
+}

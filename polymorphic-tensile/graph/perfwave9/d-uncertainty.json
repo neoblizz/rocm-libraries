@@ -1,0 +1,166 @@
+{
+  "draws": 10000,
+  "edits": {
+    "gsu": {
+      "all": {
+        "kernels": 186,
+        "minus_slower_pp": {
+          "interval95": [
+            -3.5295603089720733,
+            0.0
+          ],
+          "point": -1.6129032258064515,
+          "valid_draws": 10000
+        },
+        "minus_stock_log": {
+          "interval95": [
+            -0.5672472120928437,
+            -0.30925330618364294
+          ],
+          "point": -0.42452222509970106,
+          "valid_draws": 10000
+        },
+        "minus_zero_log": {
+          "interval95": [
+            -0.5672472120928437,
+            -0.30925330618364294
+          ],
+          "point": -0.42452222509970106,
+          "valid_draws": 10000
+        },
+        "typed_macros": 112
+      },
+      "new": null
+    },
+    "gsu_strict": {
+      "all": {
+        "kernels": 186,
+        "minus_slower_pp": {
+          "interval95": [
+            -3.5295603089720733,
+            0.0
+          ],
+          "point": -1.6129032258064515,
+          "valid_draws": 10000
+        },
+        "minus_stock_log": {
+          "interval95": [
+            -0.5735755418439393,
+            -0.3010401477587829
+          ],
+          "point": -0.44183892461514374,
+          "valid_draws": 10000
+        },
+        "minus_zero_log": {
+          "interval95": [
+            -0.5735755418439393,
+            -0.3010401477587829
+          ],
+          "point": -0.44183892461514374,
+          "valid_draws": 10000
+        },
+        "typed_macros": 112
+      },
+      "new": null
+    },
+    "su0": {
+      "all": {
+        "kernels": 186,
+        "minus_slower_pp": {
+          "interval95": [
+            -46.15384615384615,
+            -6.896551724137931
+          ],
+          "point": -25.925925925925927,
+          "valid_draws": 10000
+        },
+        "minus_stock_log": {
+          "interval95": [
+            0.0,
+            0.0
+          ],
+          "point": 0.0,
+          "valid_draws": 10000
+        },
+        "minus_zero_log": {
+          "interval95": [
+            0.0,
+            0.0
+          ],
+          "point": 0.0,
+          "valid_draws": 10000
+        },
+        "typed_macros": 112
+      },
+      "new": null
+    },
+    "uso1": {
+      "all": {
+        "kernels": 186,
+        "minus_slower_pp": {
+          "interval95": [
+            -46.15384615384615,
+            -6.896551724137931
+          ],
+          "point": -25.925925925925927,
+          "valid_draws": 10000
+        },
+        "minus_stock_log": {
+          "interval95": [
+            0.0,
+            0.0
+          ],
+          "point": 0.0,
+          "valid_draws": 10000
+        },
+        "minus_zero_log": {
+          "interval95": [
+            0.0,
+            0.0
+          ],
+          "point": 0.0,
+          "valid_draws": 10000
+        },
+        "typed_macros": 112
+      },
+      "new": null
+    },
+    "uso2": {
+      "all": {
+        "kernels": 186,
+        "minus_slower_pp": {
+          "interval95": [
+            -65.11627906976744,
+            -29.41176470588235
+          ],
+          "point": -47.36842105263158,
+          "valid_draws": 10000
+        },
+        "minus_stock_log": {
+          "interval95": [
+            0.0,
+            0.0
+          ],
+          "point": 0.0,
+          "valid_draws": 10000
+        },
+        "minus_zero_log": {
+          "interval95": [
+            0.0,
+            0.0
+          ],
+          "point": 0.0,
+          "valid_draws": 10000
+        },
+        "typed_macros": 112
+      },
+      "new": null
+    }
+  },
+  "lane": "d",
+  "method": "Draw typed macro clusters uniformly with replacement within each cut and edit. Keep all cases together and methods paired. Percentile intervals for differences in median absolute log error and resolved sign accuracy. No adjustment of the underlying labels.",
+  "pairs_sha256": "8ecde8aa97ab53d9f62b27e242e75aef82ef0a394398137192d455ecf012bf93",
+  "schema": "perfwave9/cluster-audit/1",
+  "score_sha256": "0ebbe5ddb4bbea0e1ea19776ae6396722d3181e61bcbe74e7c3a3e5e6585467f",
+  "seed": 9420918
+}

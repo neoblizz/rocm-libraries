@@ -1,0 +1,376 @@
+{
+  "architecture": "gfx942",
+  "edges": [
+    "perf:StreamK->PARTIAL_TILE_FIXUP",
+    "perf:PARTIAL_TILE_FIXUP->TIME",
+    "req:WorkQueueStealing->StreamK",
+    "perf:WorkQueueStealing->QUEUE_ATOMIC",
+    "perf:WorkQueueStealing->STEAL_BOUND",
+    "perf:QUEUE_ATOMIC->TIME"
+  ],
+  "evidence": [
+    "graph/perfwave9/sk-registry.json",
+    "graph/perfwave9/sk-jobs.json",
+    "graph/perfwave9/sk-freeze.json",
+    "graph/perfwave9/sk-gate.json",
+    "notes/codex-perfwave9.md#P5",
+    "notes/codex-perfwave9.md#P6",
+    "tools/perfwave9/patterns.py:queue_negative",
+    "notes/codex-perfwave9.md#P8"
+  ],
+  "measured_delta": {
+    "by_regime": {
+      "stealing": {
+        "all": {
+          "faster": 7,
+          "median_abs_pct": 1.8554088484518116,
+          "median_floor_pp": 1.379904744311282,
+          "median_pct": 1.8141969310570882,
+          "median_predicted_pct": 1.1577784041366754,
+          "n": 771,
+          "p90_abs_pct": 5.455385505359467,
+          "resolved": 420,
+          "slower": 413
+        },
+        "new": {
+          "faster": 4,
+          "median_abs_pct": 1.869739267782533,
+          "median_floor_pp": 1.4308203542432871,
+          "median_pct": 1.7499294554568223,
+          "median_predicted_pct": 1.275982152063071,
+          "n": 279,
+          "p90_abs_pct": 5.2477436592912365,
+          "resolved": 143,
+          "slower": 139
+        },
+        "seen": {
+          "faster": 3,
+          "median_abs_pct": 1.8515140746433678,
+          "median_floor_pp": 1.3499779904255766,
+          "median_pct": 1.8328142367894817,
+          "median_predicted_pct": 1.147717806529195,
+          "n": 492,
+          "p90_abs_pct": 5.489638514161101,
+          "resolved": 277,
+          "slower": 274
+        },
+        "split": {
+          "faster": 5,
+          "median_abs_pct": 1.539779620250803,
+          "median_floor_pp": 1.2088617621534006,
+          "median_pct": 1.4862882619452789,
+          "median_predicted_pct": 0.9001750348250943,
+          "n": 358,
+          "p90_abs_pct": 3.8738059849800037,
+          "resolved": 196,
+          "slower": 191
+        },
+        "split/new": {
+          "faster": 2,
+          "median_abs_pct": 1.3372302916179635,
+          "median_floor_pp": 1.240965010790453,
+          "median_pct": 1.160584725639846,
+          "median_predicted_pct": 0.677522838738073,
+          "n": 86,
+          "p90_abs_pct": 3.510153758851442,
+          "resolved": 42,
+          "slower": 40
+        },
+        "split/seen": {
+          "faster": 3,
+          "median_abs_pct": 1.6642355416079169,
+          "median_floor_pp": 1.2033595462370914,
+          "median_pct": 1.5625917881315399,
+          "median_predicted_pct": 0.9702247728384851,
+          "n": 272,
+          "p90_abs_pct": 3.899413601721753,
+          "resolved": 154,
+          "slower": 151
+        },
+        "whole": {
+          "faster": 2,
+          "median_abs_pct": 2.234481111336617,
+          "median_floor_pp": 1.522715971007604,
+          "median_pct": 2.1961565496940727,
+          "median_predicted_pct": 1.8993569590377843,
+          "n": 413,
+          "p90_abs_pct": 6.27978172417111,
+          "resolved": 224,
+          "slower": 222
+        },
+        "whole/new": {
+          "faster": 2,
+          "median_abs_pct": 2.174109672847324,
+          "median_floor_pp": 1.5892568597632297,
+          "median_pct": 2.0942695019114055,
+          "median_predicted_pct": 1.721767877817666,
+          "n": 193,
+          "p90_abs_pct": 5.807643359207937,
+          "resolved": 101,
+          "slower": 99
+        },
+        "whole/seen": {
+          "faster": 0,
+          "median_abs_pct": 2.3521599103510815,
+          "median_floor_pp": 1.4981793447385086,
+          "median_pct": 2.3521599103510815,
+          "median_predicted_pct": 2.0196019132173095,
+          "n": 220,
+          "p90_abs_pct": 6.563876056568294,
+          "resolved": 123,
+          "slower": 123
+        }
+      },
+      "streamk": {
+        "all": {
+          "faster": 31,
+          "median_abs_pct": 7.6406298363662195,
+          "median_floor_pp": 1.6825323905421283,
+          "median_pct": 7.4869455113175665,
+          "median_predicted_pct": 3.943193247724554,
+          "n": 771,
+          "p90_abs_pct": 39.27845844469895,
+          "resolved": 675,
+          "slower": 644
+        },
+        "new": {
+          "faster": 15,
+          "median_abs_pct": 6.701349059473838,
+          "median_floor_pp": 1.7270641377942688,
+          "median_pct": 6.454503710894421,
+          "median_predicted_pct": 3.1974869315416408,
+          "n": 279,
+          "p90_abs_pct": 32.689034477435,
+          "resolved": 240,
+          "slower": 225
+        },
+        "seen": {
+          "faster": 16,
+          "median_abs_pct": 8.084743585328201,
+          "median_floor_pp": 1.665120306541561,
+          "median_pct": 7.920325815269913,
+          "median_predicted_pct": 4.503430326857769,
+          "n": 492,
+          "p90_abs_pct": 43.69744167930592,
+          "resolved": 435,
+          "slower": 419
+        },
+        "split": {
+          "faster": 28,
+          "median_abs_pct": 15.930271803987983,
+          "median_floor_pp": 1.7440764923238554,
+          "median_pct": 15.930271803987983,
+          "median_predicted_pct": 3.887441049960125,
+          "n": 358,
+          "p90_abs_pct": 52.34792611902213,
+          "resolved": 325,
+          "slower": 297
+        },
+        "split/new": {
+          "faster": 13,
+          "median_abs_pct": 8.730335014926037,
+          "median_floor_pp": 1.5461385451354754,
+          "median_pct": 8.15693255822103,
+          "median_predicted_pct": 2.2866097243537387,
+          "n": 86,
+          "p90_abs_pct": 48.667972087411016,
+          "resolved": 76,
+          "slower": 63
+        },
+        "split/seen": {
+          "faster": 15,
+          "median_abs_pct": 16.93042662722466,
+          "median_floor_pp": 1.7637206918365695,
+          "median_pct": 16.93042662722466,
+          "median_predicted_pct": 4.93372793901745,
+          "n": 272,
+          "p90_abs_pct": 53.56028824256272,
+          "resolved": 249,
+          "slower": 234
+        },
+        "whole": {
+          "faster": 3,
+          "median_abs_pct": 5.644812891364026,
+          "median_floor_pp": 1.6327323545282486,
+          "median_pct": 5.515303528969917,
+          "median_predicted_pct": 3.9620458055231613,
+          "n": 413,
+          "p90_abs_pct": 13.047948079163973,
+          "resolved": 350,
+          "slower": 347
+        },
+        "whole/new": {
+          "faster": 2,
+          "median_abs_pct": 6.353436167394211,
+          "median_floor_pp": 1.7384900570924104,
+          "median_pct": 6.261758891711611,
+          "median_predicted_pct": 3.5663440895271745,
+          "n": 193,
+          "p90_abs_pct": 15.217376582746216,
+          "resolved": 164,
+          "slower": 162
+        },
+        "whole/seen": {
+          "faster": 1,
+          "median_abs_pct": 4.416781795715508,
+          "median_floor_pp": 1.5357078227067298,
+          "median_pct": 4.363390245092546,
+          "median_predicted_pct": 4.249475857803139,
+          "n": 220,
+          "p90_abs_pct": 11.78052341699495,
+          "resolved": 186,
+          "slower": 185
+        }
+      },
+      "streamk_ws": {
+        "all": {
+          "faster": 21,
+          "median_abs_pct": 10.410578058197206,
+          "median_floor_pp": 1.708748844177222,
+          "median_pct": 10.350900841056587,
+          "median_predicted_pct": 5.634193565033168,
+          "n": 771,
+          "p90_abs_pct": 42.29088865022219,
+          "resolved": 718,
+          "slower": 697
+        },
+        "new": {
+          "faster": 10,
+          "median_abs_pct": 8.567715117868758,
+          "median_floor_pp": 1.7758210000512733,
+          "median_pct": 8.291318924618674,
+          "median_predicted_pct": 4.676717310534246,
+          "n": 279,
+          "p90_abs_pct": 33.44244374955829,
+          "resolved": 253,
+          "slower": 243
+        },
+        "seen": {
+          "faster": 11,
+          "median_abs_pct": 11.790972168261682,
+          "median_floor_pp": 1.654271683084318,
+          "median_pct": 11.666674637562524,
+          "median_predicted_pct": 6.2831703275698585,
+          "n": 492,
+          "p90_abs_pct": 44.528837751476914,
+          "resolved": 465,
+          "slower": 454
+        },
+        "split": {
+          "faster": 18,
+          "median_abs_pct": 17.817787802606013,
+          "median_floor_pp": 1.7847432801571173,
+          "median_pct": 17.817787802606013,
+          "median_predicted_pct": 5.227035580594633,
+          "n": 358,
+          "p90_abs_pct": 53.766032639082326,
+          "resolved": 325,
+          "slower": 307
+        },
+        "split/new": {
+          "faster": 9,
+          "median_abs_pct": 9.312963855802291,
+          "median_floor_pp": 1.6045869700794573,
+          "median_pct": 9.312963855802291,
+          "median_predicted_pct": 2.6581190822718455,
+          "n": 86,
+          "p90_abs_pct": 51.86910487798579,
+          "resolved": 73,
+          "slower": 64
+        },
+        "split/seen": {
+          "faster": 9,
+          "median_abs_pct": 20.608375387817155,
+          "median_floor_pp": 1.840339053283825,
+          "median_pct": 20.608375387817155,
+          "median_predicted_pct": 6.267237000734443,
+          "n": 272,
+          "p90_abs_pct": 55.418414560503216,
+          "resolved": 252,
+          "slower": 243
+        },
+        "whole": {
+          "faster": 3,
+          "median_abs_pct": 7.290157045722534,
+          "median_floor_pp": 1.6282701564994784,
+          "median_pct": 7.127630114518313,
+          "median_predicted_pct": 5.943068708284742,
+          "n": 413,
+          "p90_abs_pct": 19.702277930858287,
+          "resolved": 393,
+          "slower": 390
+        },
+        "whole/new": {
+          "faster": 1,
+          "median_abs_pct": 8.204396863305652,
+          "median_floor_pp": 1.8688769942676458,
+          "median_pct": 8.13038778536097,
+          "median_predicted_pct": 5.349516134290767,
+          "n": 193,
+          "p90_abs_pct": 20.156255862943805,
+          "resolved": 180,
+          "slower": 179
+        },
+        "whole/seen": {
+          "faster": 2,
+          "median_abs_pct": 6.575427594148897,
+          "median_floor_pp": 1.4674655176234068,
+          "median_pct": 6.430235622201885,
+          "median_predicted_pct": 6.3742137867047255,
+          "n": 220,
+          "p90_abs_pct": 18.382987973702424,
+          "resolved": 213,
+          "slower": 211
+        }
+      }
+    },
+    "coverage": {
+      "codegen_refused": 7,
+      "new_typed_macro_submitted": 286,
+      "new_typed_macro_timed": 279,
+      "submitted": 778,
+      "timed": 771
+    },
+    "files": [
+      "graph/perfwave9/sk-A-pairs.jsonl",
+      "graph/perfwave9/sk-B-pairs.jsonl"
+    ],
+    "key": "case, pair; labels include streamk.edit, streamk_ws.edit, stealing.edit and their repaired/incremental versions",
+    "source_commit": "c278defccdd",
+    "strata": "graph/perfwave9/sk-both-strata.tsv",
+    "summary": "graph/perfwave9/sk-both-score.json",
+    "units": "observed = % latency change; floor = mirror pp; r = ln(measured ratio)-ln(extension ratio)",
+    "verdict": "Negative enablement pattern: Q/A and W/Q median slowdowns. Do not enable by default. Whole and split tiles occur in different problem regimes; this is not a causal contrast."
+  },
+  "nodes": [
+    "StreamK",
+    "GlobalSplitU",
+    "WorkQueueStealing",
+    "WORKSPACE",
+    "PARTIAL_TILE_FIXUP",
+    "QUEUE_ATOMIC",
+    "STEAL_BOUND",
+    "TIME"
+  ],
+  "ops": {
+    "stealing": "Q->W add_node(WorkQueueStealing) on the same dynamic launch",
+    "streamk": "A->Q add_node(StreamK,WA=queue,grid=resolved,parts=resolved)",
+    "streamk_ws": "A->W add_node(StreamK,WA=queue,grid=resolved,parts=resolved); add_node(WorkQueueStealing)"
+  },
+  "panel": "graph/perfwave9/plan.json",
+  "predicted_delta": {
+    "file": "graph/perfwave9/sk-prices.json",
+    "key": "rows[case].delta_pct[edit]",
+    "path": "graph_paths",
+    "sha256": "2b608269f7bcb1d65889cb111290b8efc6eea3b1af35a7d0961e9bd2b7922de4",
+    "units": "% elapsed time: (after-before)/before"
+  },
+  "recovery": {
+    "cost": "One edited queue binary for each policy, no extra binary or partials for WGM. Incremental price in sk-prices.json.",
+    "decision": "candidate only, not a deployment decision",
+    "operation": "set(WorkGroupMapping=stationary band at effective DP g=1), L on Q or V on W",
+    "when": "extension > +1.83% and a distinct band exists"
+  },
+  "regime": "gfx942, 771 measured / 778 attempted (279 / 286 new typed macro); same panel as DP. New dynamic arrival-fixup kernels from the corresponding GridBased v3 incumbent.",
+  "schema": "perfwave9/edit/1"
+}

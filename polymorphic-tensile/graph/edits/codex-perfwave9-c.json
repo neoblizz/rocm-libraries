@@ -1,0 +1,32 @@
+{
+  "schema": "perfwave9/edit/1",
+  "architecture": "gfx942",
+  "regime": "C, four cells of 128 unseen static GA2/GA3 x one/many natural parts; scoped batch-one ExactLogic, wider size and allocation caps than A/B",
+  "panel": "graph/perfwave9/c-plan.json",
+  "nodes": ["StaggerU", "StaggerUMapping", "USO", "GlobalSplitU", "WorkGroupMapping", "SU_eff", "K_START_SPREAD", "SHARED_OPERAND_REUSE", "TIME"],
+  "ops": {
+    "su0": "remove_node(StaggerU); set(StaggerUMapping=0,strideShift=0)",
+    "uso1": "add_node(USO,mode=1)",
+    "uso2": "add_node(USO,mode=2) + single-problem start-count cap",
+    "gsu": "set(GlobalSplitU=2 if natural==1 else 1)",
+    "gsu_strict": "USO1; set(GlobalSplitU=2 if natural==1 else 1)"
+  },
+  "edges": ["clamp:USO1->StaggerU", "clamp:USO2->StaggerUMapping", "der:GlobalSplitU->SU_eff", "perf:WorkGroupMapping->SHARED_OPERAND_REUSE"],
+  "recovery": {
+    "operation": "set(WorkGroupMapping=round(sqrt(resident_tiles_per_domain*MT0/MT1))) clipped to N bands",
+    "when": "extension > +1.83% and a distinct two-dimensional band exists",
+    "cost": "no new binary or workspace relative to edit; incremental price in c-prices.json",
+    "decision": "diagnostic structural proposal; no substitution or selection"
+  },
+  "predicted_delta": {"file": "graph/perfwave9/c-prices.json", "sha256": "0a728f118d270fe146f71fe2e4f6a99b301667de8ab00b0471d6e5de23abf028", "key": "rows[case].delta_pct[edit]", "path": "graph_paths", "units": "% elapsed time: (after-before)/before"},
+  "measured_delta": {
+    "files": ["graph/perfwave9/c-C-pairs.jsonl"],
+    "key": "case, pair; labels identify edit, repaired and incremental; primary pass only",
+    "units": "percent latency cost, floor in pp, r = ln(measured ratio)-ln(extension ratio)",
+    "summary": "graph/perfwave9/c-C-score.json",
+    "strata": "graph/perfwave9/c-C-strata.tsv",
+    "gsu_recovery": {"proposed": 264, "hits": 1, "actual_losses": 263, "rescued": 0, "new_macro_rescued": 0, "new_macro_losses": 31},
+    "verdict": "Extension improves GSU magnitude vs zero; 503/512 sign, below always slower 509/512. Only 1/8 predicted gains wins. WGM rescues no losses. No enablement."
+  },
+  "evidence": ["graph/perfwave9/c-jobs.json", "graph/perfwave9/c-commitment.json", "graph/perfwave9/c-gate.json", "graph/perfwave9/c-freeze.json", "graph/perfwave9/release-c.json", "graph/perfwave9/c-launch.json", "graph/perfwave9/c-C.json", "graph/perfwave9/c-noise.json", "graph/perfwave9/c-uncertainty.json", "notes/codex-perfwave9.md#P15"]
+}

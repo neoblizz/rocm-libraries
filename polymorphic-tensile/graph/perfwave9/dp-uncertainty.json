@@ -1,0 +1,301 @@
+{
+  "draws": 10000,
+  "edits": {
+    "gsu": {
+      "all": {
+        "kernels": 778,
+        "minus_slower_pp": {
+          "interval95": [
+            -1.1553644676617243,
+            1.0403120936280885
+          ],
+          "point": 0.0,
+          "valid_draws": 10000
+        },
+        "minus_stock_log": {
+          "interval95": [
+            -0.46387364332284237,
+            -0.38059913860609107
+          ],
+          "point": -0.42087897619171366,
+          "valid_draws": 10000
+        },
+        "minus_zero_log": {
+          "interval95": [
+            -0.46387364332284237,
+            -0.38059913860609107
+          ],
+          "point": -0.42087897619171366,
+          "valid_draws": 10000
+        },
+        "typed_macros": 386
+      },
+      "new": {
+        "kernels": 286,
+        "minus_slower_pp": {
+          "interval95": [
+            -1.0344827586206897,
+            2.1052631578947367
+          ],
+          "point": 0.352112676056338,
+          "valid_draws": 10000
+        },
+        "minus_stock_log": {
+          "interval95": [
+            -0.4809108741149821,
+            -0.3514918425041231
+          ],
+          "point": -0.42390690966461514,
+          "valid_draws": 10000
+        },
+        "minus_zero_log": {
+          "interval95": [
+            -0.4809108741149821,
+            -0.3514918425041231
+          ],
+          "point": -0.42390690966461514,
+          "valid_draws": 10000
+        },
+        "typed_macros": 147
+      }
+    },
+    "gsu_strict": {
+      "all": {
+        "kernels": 778,
+        "minus_slower_pp": {
+          "interval95": [
+            -1.0389610389610389,
+            1.1890960308023324
+          ],
+          "point": 0.12919896640826872,
+          "valid_draws": 10000
+        },
+        "minus_stock_log": {
+          "interval95": [
+            -0.46147264646073727,
+            -0.38706468556147033
+          ],
+          "point": -0.4276078507101729,
+          "valid_draws": 10000
+        },
+        "minus_zero_log": {
+          "interval95": [
+            -0.46147264646073727,
+            -0.38706468556147033
+          ],
+          "point": -0.4276078507101729,
+          "valid_draws": 10000
+        },
+        "typed_macros": 386
+      },
+      "new": {
+        "kernels": 286,
+        "minus_slower_pp": {
+          "interval95": [
+            -1.0380622837370241,
+            2.1052631578947367
+          ],
+          "point": 0.35335689045936397,
+          "valid_draws": 10000
+        },
+        "minus_stock_log": {
+          "interval95": [
+            -0.48035255851803954,
+            -0.35109429171454937
+          ],
+          "point": -0.426475637426343,
+          "valid_draws": 10000
+        },
+        "minus_zero_log": {
+          "interval95": [
+            -0.48035255851803954,
+            -0.35109429171454937
+          ],
+          "point": -0.426475637426343,
+          "valid_draws": 10000
+        },
+        "typed_macros": 147
+      }
+    },
+    "su0": {
+      "all": {
+        "kernels": 410,
+        "minus_slower_pp": {
+          "interval95": [
+            -39.62264150943396,
+            -21.568627450980394
+          ],
+          "point": -30.63063063063063,
+          "valid_draws": 10000
+        },
+        "minus_stock_log": {
+          "interval95": [
+            0.0,
+            0.00031203906530150906
+          ],
+          "point": 7.974162817156027e-05,
+          "valid_draws": 10000
+        },
+        "minus_zero_log": {
+          "interval95": [
+            0.0,
+            0.00031203906530150906
+          ],
+          "point": 7.974162817156027e-05,
+          "valid_draws": 10000
+        },
+        "typed_macros": 254
+      },
+      "new": {
+        "kernels": 62,
+        "minus_slower_pp": {
+          "interval95": [
+            -42.857142857142854,
+            0.0
+          ],
+          "point": -16.666666666666668,
+          "valid_draws": 10000
+        },
+        "minus_stock_log": {
+          "interval95": [
+            0.0,
+            0.0
+          ],
+          "point": 0.0,
+          "valid_draws": 10000
+        },
+        "minus_zero_log": {
+          "interval95": [
+            0.0,
+            0.0
+          ],
+          "point": 0.0,
+          "valid_draws": 10000
+        },
+        "typed_macros": 45
+      }
+    },
+    "uso1": {
+      "all": {
+        "kernels": 410,
+        "minus_slower_pp": {
+          "interval95": [
+            -39.62264150943396,
+            -21.568627450980394
+          ],
+          "point": -30.63063063063063,
+          "valid_draws": 10000
+        },
+        "minus_stock_log": {
+          "interval95": [
+            0.0,
+            0.00031203906530150906
+          ],
+          "point": 7.974162817156027e-05,
+          "valid_draws": 10000
+        },
+        "minus_zero_log": {
+          "interval95": [
+            0.0,
+            0.00031203906530150906
+          ],
+          "point": 7.974162817156027e-05,
+          "valid_draws": 10000
+        },
+        "typed_macros": 254
+      },
+      "new": {
+        "kernels": 62,
+        "minus_slower_pp": {
+          "interval95": [
+            -42.857142857142854,
+            0.0
+          ],
+          "point": -16.666666666666668,
+          "valid_draws": 10000
+        },
+        "minus_stock_log": {
+          "interval95": [
+            0.0,
+            0.0
+          ],
+          "point": 0.0,
+          "valid_draws": 10000
+        },
+        "minus_zero_log": {
+          "interval95": [
+            0.0,
+            0.0
+          ],
+          "point": 0.0,
+          "valid_draws": 10000
+        },
+        "typed_macros": 45
+      }
+    },
+    "uso2": {
+      "all": {
+        "kernels": 410,
+        "minus_slower_pp": {
+          "interval95": [
+            -56.701774385408406,
+            -36.111111111111114
+          ],
+          "point": -46.53465346534654,
+          "valid_draws": 10000
+        },
+        "minus_stock_log": {
+          "interval95": [
+            0.0,
+            0.0002648837760032335
+          ],
+          "point": 2.51781678562938e-05,
+          "valid_draws": 10000
+        },
+        "minus_zero_log": {
+          "interval95": [
+            0.0,
+            0.0002648837760032335
+          ],
+          "point": 2.51781678562938e-05,
+          "valid_draws": 10000
+        },
+        "typed_macros": 254
+      },
+      "new": {
+        "kernels": 62,
+        "minus_slower_pp": {
+          "interval95": [
+            -75.03676470588232,
+            -15.384615384615385
+          ],
+          "point": -45.45454545454545,
+          "valid_draws": 10000
+        },
+        "minus_stock_log": {
+          "interval95": [
+            0.0,
+            0.0
+          ],
+          "point": 0.0,
+          "valid_draws": 10000
+        },
+        "minus_zero_log": {
+          "interval95": [
+            0.0,
+            0.0
+          ],
+          "point": 0.0,
+          "valid_draws": 10000
+        },
+        "typed_macros": 45
+      }
+    }
+  },
+  "lane": "dp",
+  "method": "Draw typed macro clusters uniformly with replacement within each cut and edit. Keep all cases together and methods paired. Percentile intervals for differences in median absolute log error and resolved sign accuracy. No adjustment of the underlying labels.",
+  "pairs_sha256": "fd5a19f5140e4a6a9ba72c9da924d72a483c836acbb8d72992a153caf4d0213f",
+  "schema": "perfwave9/cluster-audit/1",
+  "score_sha256": "16d800e4c540239b3912f8f1ed9fa78a201895c2042036fa5234ad6b9b761556",
+  "seed": 9420918
+}
