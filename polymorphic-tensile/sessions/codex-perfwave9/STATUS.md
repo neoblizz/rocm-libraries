@@ -12,17 +12,18 @@ Done
 - P4 A and B measured: 5046 distinct pairs, no refusals. Ledger, raw slots, per-pair r and scores available. 0–6 released.
 - Steering 12:34 smoke ACK: merging graphfix9 3da32409cae, including serialized libsample guards. DP used the earlier immutable ptq/ptpool pins.
 - Smoke green dcf84a15b6b (145 s, 650 tests). S2 ACK: queue forecasts 771 (279 new), 7 invalid; C embargo, replication and graph patterns next.
+- Q-gate on all eight passed 3419 arms; 771 kernels (279 new), no timing yet. CPU C draw launched separately.
 
 Next
-- Queue gates then freeze and time. CPU draw ≥400 C now; no timing absent peer release. 378 A-pair replication rule registered in P5.
+- Queue timing all available devices, publish C and scores. 378 A-pair replication rule registered in P5.
 
 Blockers
 - None. CPU-only generic AMDGPU suppressed all dynamic splits: superseded by GetCurrentDevice metadata in the packer.
 
-Last-updated: 2026-12-17T12:44:17-08:00
+Last-updated: 2026-12-17T12:45:49-08:00
 
 Summary:
 S2 ACK: DP first results 00776d4e9d5; smoke green after merge. GSU .197 vs .618, new .204 vs .628.
-SK prices 2b608269… 771/778 (279/286 new), 358 split (86 new), 7 refused; gating now.
+SK prices 2b608269… 771/778 (279/286 new), 7 refused. 5078 physical pairs frozen e3023fdd… .
 Panel C CPU draw now. EMBARGOED, no trigger by 17:00 PST -> frame only. Replication rule notes P5.
 Peer released 7, taking shared slot only if idle. Negative patterns and declared coverage pending.
