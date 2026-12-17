@@ -1,3 +1,19 @@
+# NORTH STAR (2026-12-16 21:59-22:06 PST, user)
+The GRAPH of optimizations is the core deliverable. Every optimization is a graph edit, and its delta is predicted BEFORE
+measurement. The aim is to enable features on incumbent tuned kernels without retuning; end goal gfx1260. The graph is
+judged by held-out prediction. Structural edges (constraint, derivation, codegen) are fixed. Origami is only the
+performance backend: delta = Origami(after) - Origami(before) on the same incumbent kernel; never for selection or
+substitution. StaggerU/USO and Stream-K are case studies.
+
+PRIMARY TARGET: MI300X (gfx942) and its large tuned hipBLASLt/TensileLite library. Center the stock-Origami baseline and
+its extensions on gfx942. Measure on the 8x MI300X bare node and the MI300X Slurm partition (see untracked
+~/pt-local/compute.md). The MI355X cluster and the local gfx1201 GPU are secondary.
+TWO TRACKS IN PARALLEL: while MI300X is primary, the local gfx1201 GPU must keep making progress and not sit idle.
+gfx1201 timing runs locally under orchestration/gpu-lock.sh, using Origami's analytical gfx1201 path (supported per
+shared/origami/README.md and hardware.hpp; Origami's trained NN data exists only for gfx1250/gfx950 and is not used).
+All rocprofv3 counter work runs on the allowed remote MI300X/MI355X machines, never on the local machine (counters are
+unavailable under WSL). The retired mi355x cluster stays banned. gpu-lock and fair-share etiquette apply everywhere.
+
 # Decisions log
 
 ## 2026-12-15 18:05 PST: batch-size (across-M) invariance is out of scope
@@ -101,3 +117,13 @@ Overrides 2026-12-15 22:10 "origami is a reference only". Origami not used for s
 
 ## 2026-12-16 20:25 PST - scope and role flip (user)
 Structural edges fixed; Origami only for performance estimates on perf/substitution edges. Codex does the bulk of the engineering (pt-codex-origami, pt-codex-origami-ext); Claude (pt-graph-reuse) becomes the steering session, not the main implementer; pt-codex-handoff and pt-codex-review-5 continue.
+
+## 2026-12-16 21:59-22:06 PST - north star, MI300X primary, parallel gfx1201 track, counters on clusters (user)
+North star recorded at the top of _common.md and this file. MI300X (gfx942) is the primary target; MI355X and local gfx1201
+are secondary, with gfx1201 kept progressing in parallel (local timing via gpu-lock, Origami analytical gfx1201 path,
+counter checks on the clusters). All rocprofv3 counter work on allowed remote machines only. Retired cluster banned.
+Reachability/counter check 22:00-22:06 PST: the 8x MI300X node, the MI300X Slurm partition and the MI355X Slurm partition
+reachable; tiny rocprofv3 jobs returned SQ_WAVES, TCC_HIT_sum, TCC_MISS_sum on all three.
+The phase-4 "MI300X primary refused" was neither a Slurm nor a policy refusal: an evidence-validation refusal. The
+serialized sizeMapping showed XCC8 while the prediction assumed XCC1 from the kernel name (_WGMXCC1); the frame was
+correctly not scored. Fix going forward: derive launch identity from the actual serialized mapping/packet, not names.

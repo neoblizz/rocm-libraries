@@ -1,3 +1,19 @@
+# NORTH STAR (2026-12-16 21:59-22:06 PST, user)
+The GRAPH of optimizations is the core deliverable. Every optimization is a graph edit, and its delta is predicted BEFORE
+measurement. The aim is to enable features on incumbent tuned kernels without retuning; end goal gfx1260. The graph is
+judged by held-out prediction. Structural edges (constraint, derivation, codegen) are fixed. Origami is only the
+performance backend: delta = Origami(after) - Origami(before) on the same incumbent kernel; never for selection or
+substitution. StaggerU/USO and Stream-K are case studies.
+
+PRIMARY TARGET: MI300X (gfx942) and its large tuned hipBLASLt/TensileLite library. Center the stock-Origami baseline and
+its extensions on gfx942. Measure on the 8x MI300X bare node and the MI300X Slurm partition (see untracked
+~/pt-local/compute.md). The MI355X cluster and the local gfx1201 GPU are secondary.
+TWO TRACKS IN PARALLEL: while MI300X is primary, the local gfx1201 GPU must keep making progress and not sit idle.
+gfx1201 timing runs locally under orchestration/gpu-lock.sh, using Origami's analytical gfx1201 path (supported per
+shared/origami/README.md and hardware.hpp; Origami's trained NN data exists only for gfx1250/gfx950 and is not used).
+All rocprofv3 counter work runs on the allowed remote MI300X/MI355X machines, never on the local machine (counters are
+unavailable under WSL). The retired mi355x cluster stays banned. gpu-lock and fair-share etiquette apply everywhere.
+
 # polymorphic-tensile: common instructions for every session (session name: @NAME@)
 
 You are an autonomous engineer/scientist working unattended on the user's workstation (WSL Ubuntu 22.04) inside a
