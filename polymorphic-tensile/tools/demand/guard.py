@@ -92,6 +92,19 @@ def idle():
     return {'sclk': info['sclk clock speed:'], 'mclk': info['mclk clock speed:']}
 
 
+def pmc_file(target):
+    directory = target / 'pmc'
+    check(directory.is_dir() and not directory.is_symlink() and not target.is_symlink(), 'PMC directory')
+    files = []
+    for item in directory.rglob('*'):
+        check(not item.is_symlink() and (item.is_file() or item.is_dir()), 'irregular PMC artifact')
+        if item.is_file() and item.name.endswith('counter_collection.csv'):
+            files.append(item)
+    check(len(files) == 1 and files[0].name == 'frame_counter_collection.csv'
+          and files[0].stat().st_nlink == 1, 'expected one regular counter collection')
+    return files[0]
+
+
 def run(target, pins, command, env):
     """One bounded call, no retry/overwrite. Even a refusal retains its UTC/source pins."""
     target.mkdir()
@@ -104,12 +117,14 @@ def run(target, pins, command, env):
             completed = subprocess.run(command, env=env, stdout=output, stderr=errors)
         receipt.update(rc=completed.returncode, stdout_sha256=digest(target / 'stdout'),
                        stderr_sha256=digest(target / 'stderr'))
+        if pins.get('mode') == 'profile' and completed.returncode == 0:
+            receipt.update(csv_sha256=digest(pmc_file(target)))
         time.sleep(1)
         receipt['after'] = idle()
         completed.check_returncode()
         receipt['outcome'] = 'complete'
     except BlockingIOError:
-        receipt['outcome'] = 'busy'
+        receipt['outcome'] = 'prelaunch_busy' if receipt['before'] is None else 'launched_failure'
         raise
     finally:
         receipt.update(ended=utc())
@@ -117,8 +132,10 @@ def run(target, pins, command, env):
 
 
 def accepted(receipt, pins, after):
-    check(set(receipt) == {'pins', 'started', 'ended', 'rc', 'outcome', 'before', 'after',
-                           'stdout_sha256', 'stderr_sha256'}, 'attempt fields')
+    keys = {'pins', 'started', 'ended', 'rc', 'outcome', 'before', 'after', 'stdout_sha256', 'stderr_sha256'}
+    if pins.get('mode') == 'profile':
+        keys.add('csv_sha256')
+    check(set(receipt) == keys, 'attempt fields')
     check(encode(receipt['pins']) == encode(pins) and type(receipt['rc']) is int
           and receipt['rc'] == 0 and receipt['outcome'] == 'complete', 'failed or different execution')
     check(after < stamp(receipt['started']) < stamp(receipt['ended']), 'acquisition order')
@@ -126,16 +143,19 @@ def accepted(receipt, pins, after):
         clocks = receipt[side]
         check(set(clocks) == {'sclk', 'mclk'} and all(re.fullmatch(r'\([0-9]+Mhz\)', value)
                                                        for value in clocks.values()), 'clock receipt')
-    for key in ('stdout_sha256', 'stderr_sha256'):
+    for key in keys & {'stdout_sha256', 'stderr_sha256', 'csv_sha256'}:
         check(re.fullmatch('[0-9a-f]{64}', receipt[key]), 'invalid output hash')
     return stamp(receipt['ended'])
 
 
 def capture(path):
+    check(not path.is_symlink() and all(not entry.is_symlink() for entry in path.iterdir()), 'linked attempt')
     record = read(path / 'end.json')
     start = dict(pins=record['pins'], started=record['started'], before=None, after=None,
                  rc=None, outcome='failed')
     check(encode(start) == (path / 'start.json').read_bytes(), 'modified start')
     for name in ('stdout', 'stderr'):
         check(digest(path / name) == record[name + '_sha256'], 'changed ' + name)
+    if record['pins'].get('mode') == 'profile':
+        check(digest(pmc_file(path)) == record['csv_sha256'], 'changed counter collection')
     return record

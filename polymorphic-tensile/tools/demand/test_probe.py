@@ -2,8 +2,12 @@
 """Usage: python3 -B -m unittest discover -s polymorphic-tensile/tools/demand -p test_probe.py."""
 
 from copy import deepcopy
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
+import guard
 from identify import admission, exposure, signal
 import probe
 
@@ -29,6 +33,41 @@ def transcript():
 
 
 class Reader(unittest.TestCase):
+    def test_counter_sequence(self):
+        header = b'Dispatch_Id,Agent_Id,Queue_Id,Grid_Size,Workgroup_Size,Kernel_Name,Counter_Name,Counter_Value\n'
+        body = [f'{index},Agent 2,4,77824,256,{probe.SYMBOLS[int(index>2)]},{name},10\n'.encode()
+                for index in range(1, 123) for name in probe.COUNTERS]
+        raw = header + b''.join(body)
+        self.assertEqual(len(probe.profile(raw)), 30)
+        for bad in (raw.replace(probe.SYMBOLS[1].encode(), b'not_our_reader'),
+                    raw.replace(b'Agent 2', b'Agent 3', 1), raw + body[4],
+                    raw.replace(b'\n82,', b'\n123,'), raw[:-len(body[-1])]):
+            with self.assertRaises(ValueError):
+                probe.profile(bad)
+
+    def test_bound_file_and_busy(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            attempt = root / 'frame'
+            with patch('guard.idle', return_value={'sclk': '(100Mhz)', 'mclk': '(500Mhz)'}), \
+                 patch('guard.time.sleep'):
+                guard.run(attempt, {'mode': 'profile'}, ['bash', '-c', 'mkdir "$1/pmc"; '
+                          'echo frame > "$1/pmc/frame_counter_collection.csv"', '_', str(attempt)], {})
+            guard.capture(attempt)
+            path = guard.pmc_file(attempt)
+            path.write_bytes(b'wrong')
+            with self.assertRaises(ValueError):
+                guard.capture(attempt)
+            path.with_name('extra_counter_collection.csv').symlink_to(path)
+            with self.assertRaises(ValueError):
+                guard.pmc_file(attempt)
+            for label, sequence in [('prelaunch_busy', [BlockingIOError()]),
+                                    ('launched_failure', [{}, BlockingIOError()])]:
+                with patch('guard.idle', side_effect=sequence), patch('guard.time.sleep'), \
+                     self.assertRaises(BlockingIOError):
+                    guard.run(root / label, {}, ['true'], {})
+                self.assertEqual(guard.read(root / label / 'end.json')['outcome'], label)
+
     def test_frame(self):
         raw = transcript()
         hardware, blocks = probe.unpack(raw, 'time', 19, 4096)

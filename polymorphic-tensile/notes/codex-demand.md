@@ -260,3 +260,16 @@ FP16 TN Equality/GridBased for A; yield plain families to splitx. Check
 T2's independent ledger, R3's extra historical keys, including plans,
 compiled symbols and all counter aliases. Identity (serialized mapping,
 actual packet and bitwise checks) must precede prices, never timing.
+
+### A2a. Receipt hardening before any launch
+
+Review-6 R5 items 9–11. `T/guard.py:pmc_file,run,capture` now hashes
+the single regular counter collection **inside the lock**. It rejects
+links, substitutions and extra collections. `T/probe.py:profile,reduce`
+requires the two exact mangled symbols from the CPU image, all positive
+consecutive dispatch IDs (including enumerated runtime helpers), a
+single reader agent/queue, exact roles and grids, acquisition end no later
+than publication and registration ancestry. Only `prelaunch_busy` can
+resume. New plan digest `d3fda225a3423cda0698483ec80faafc7bb1a30c7171c56f519c48d4dcc37540`.
+Same reader digest, same grid, same predictions and gates. Four CPU
+tests pass (`T/test_probe.py:Reader`). Request approval at **this** pin.

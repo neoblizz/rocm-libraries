@@ -32,6 +32,8 @@ WINDOWS = list(itertools.product(('time', 'profile'), SIZES, PITCHES))
 COUNTERS = ('SQ_WAVES_sum', 'TCC_HIT_sum', 'TCC_MISS_sum', 'TCC_EA0_RDREQ_sum',
             'TCC_EA0_RDREQ_32B_sum')
 INPUTS = ('reader.cpp', 'guard.py', 'probe.py', 'identify.py')
+SYMBOLS = ('_ZN12_GLOBAL__N_19calibrateEPjjPNS_5TraceE',
+           '_ZN12_GLOBAL__N_16readerEPK15HIP_vector_typeIjLj4EEPjjjjjjjjPNS_5TraceE')
 
 
 def pinned(path, revision):
@@ -59,6 +61,7 @@ def build():
     subprocess.run([objdump, '--offloading', 'reader'], cwd=LOCAL, check=True, stdout=subprocess.DEVNULL)
     image = 'reader.0.hipv4-amdgcn-amd-amdhsa--gfx942'
     isa = subprocess.check_output([objdump, '-d', image], cwd=LOCAL).decode('ascii')
+    check(tuple(re.findall(r'^[0-9a-f]+ <(.+)>:$', isa, re.M)) == SYMBOLS, 'reader symbols')
     check(isa.count('global_load_dwordx4') == 5 and isa.count('v_fmac_f32') == 192
           and isa.count('HW_REG_XCC_ID') == 2 and isa.count('s_memtime ') == 4
           and isa.count('s_memrealtime ') == 4 and 'scratch_' not in isa, 'unexpected reader ISA')
@@ -104,7 +107,7 @@ def run(revision, index):
         target = HERE / f'{index:02}'
         argv = [str(HERE / 'reader'), str(size), str(pitch), mode]
         if mode == 'profile':
-            argv = ['/opt/rocm/bin/rocprofv3', '--pmc', *COUNTERS, '--output-format', 'csv', '-d',
+            argv = ['/opt/rocm/bin/rocprofv3', '--mangled-kernels', '--pmc', *COUNTERS, '--output-format', 'csv', '-d',
                     str(target / 'pmc'), '-o', 'frame', '--', *argv]
         guard.run(target, pins(plan, revision, index), argv, guard.environment())
         print('complete', index, mode)
@@ -174,24 +177,29 @@ def profile(raw):
     for row in rows:
         check(None not in row and None not in row.values() and all(row[key] for key in columns), 'bad PMC fields')
         name = row['Kernel_Name']
-        if re.fullmatch(r'__amd_rocclr_(copyBuffer|fillBufferAligned)|(void )?fill_kernel<.*', name):
-            continue
         check(re.fullmatch(r'Agent [1-9]\d*', row['Agent_Id']) and re.fullmatch('[1-9][0-9]*', row['Queue_Id'])
-              and re.fullmatch('[1-9][0-9]*', row['Dispatch_Id']) and row['Grid_Size'] == '77824'
-              and row['Workgroup_Size'] == '256', 'unexpected PMC launch')
-        identities.add((row['Agent_Id'], row['Queue_Id']))
+              and re.fullmatch('[1-9][0-9]*', row['Dispatch_Id']), 'unexpected PMC IDs')
+        identity = tuple(row[field] for field in columns[1:5])
         group = calls[int(row['Dispatch_Id'])]
-        check(group.setdefault('symbol', name) == name and row['Counter_Name'] in COUNTERS
+        check(group.setdefault('symbol', name) == name and group.setdefault('identity', identity) == identity
+              and row['Counter_Name'] in COUNTERS
               and row['Counter_Name'] not in group, 'duplicate or mismatched counter')
         value = row['Counter_Value']
         check(value == '0.00000000e+00' or re.fullmatch(r'[0-9]+(?:\.0+)?', value), 'invalid PMC integer')
         group[row['Counter_Name']] = int(value.split('.')[0])
-    check(len(calls) == 122 and len(identities) == 1, 'missing/extra dispatch or device')
-    items = [calls[key] for key in sorted(calls)]
-    for index, item in enumerate(items):
-        role = 'calibrate' if index < 2 else 'reader'
-        check(set(item) == {*COUNTERS, 'symbol'} and role in item['symbol'], 'counter role')
-    check(len({item['symbol'] for item in items}) == 2, 'mixed kernel symbols')
+    check(sorted(calls) == list(range(1, len(calls)+1)), 'missing/extra dispatch ID')
+    items = []
+    for key in sorted(calls):
+        item = calls[key]
+        identity = item.pop('identity')
+        check(set(item) == {*COUNTERS, 'symbol'}, 'incomplete counter vector')
+        if item['symbol'] in ('__amd_rocclr_copyBuffer', '__amd_rocclr_fillBufferAligned'):
+            continue
+        identities.add(identity[:2])
+        check(identity[2:] == ('77824', '256') and item['symbol'] == SYMBOLS[int(len(items) >= 2)],
+              'wrong counter symbol or grid')
+        items.append(item)
+    check(len(items) == 122 and len(identities) == 1, 'missing/extra dispatch or device')
     return [items[34 + 3 * index] for index in range(30)]
 
 
@@ -222,7 +230,7 @@ def verified(document, revision, plan):
     check(len(document) == len(WINDOWS), 'partial acquisition')
     hardware, blocks, profiles = [], {}, {}
     for index, (item, (mode, mib, pitch)) in enumerate(zip(document, WINDOWS)):
-        required = {'receipt', 'stdout'} | ({'csv', 'csv_sha256'} if mode == 'profile' else set())
+        required = {'receipt', 'stdout'} | ({'csv'} if mode == 'profile' else set())
         check(set(item) == required, 'unexpected evidence fields')
         after = guard.accepted(item['receipt'], pins(plan, revision, index), after)
         raw = decompress(item['stdout'])
@@ -233,7 +241,7 @@ def verified(document, revision, plan):
             blocks[mib, pitch] = slots
         else:
             data = decompress(item['csv'])
-            check(sha(data) == item['csv_sha256'], 'counter digest')
+            check(sha(data) == item['receipt']['csv_sha256'], 'counter digest')
             profiles[mib, pitch] = profile(data)
     check(all(device == hardware[0] for device in hardware), 'different hardware')
     return hardware[0], blocks, profiles
@@ -247,8 +255,7 @@ def capture(revision, directory):
         folder = directory / f'{index:02}'
         item = dict(receipt=guard.capture(folder), stdout=compress((folder / 'stdout').read_bytes()))
         if mode == 'profile':
-            path, = (folder / 'pmc').rglob('frame_counter_collection.csv')
-            item.update(csv=compress(path.read_bytes()), csv_sha256=digest(path))
+            item.update(csv=compress(guard.pmc_file(folder).read_bytes()))
         document.append(item)
     verified(document, revision, plan)
     write(OUT / FILE, document)
@@ -258,9 +265,12 @@ def reduce(revision, data):
     from identify import identify
     plan = registration(revision)
     check(revision_time(data) > revision_time(revision), 'publication order')
+    subprocess.run(['git', 'merge-base', '--is-ancestor', revision, data], check=True, cwd=ROOT)
     raw = pinned(OUT / FILE, data)
     document = read(OUT / FILE)
     device, blocks, profiles = verified(document, revision, plan)
+    check(guard.stamp(document[-1]['receipt']['ended']) < revision_time(data) + 1,
+          'acquisition after publication')
     result = identify(device, blocks, profiles)
     result.update(registration=revision, acquisition=data, receipt_sha256=sha(raw))
     target = OUT / 'constants.json'

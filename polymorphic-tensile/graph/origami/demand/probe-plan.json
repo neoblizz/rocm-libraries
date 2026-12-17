@@ -49,9 +49,9 @@
   "schema": "demand/reader/2",
   "source": {
     "gpu-lock.sh": "8582b62ea2e4604a9a5c0b91588d3ed773aaf8dffa416c440b9937700c1035f6",
-    "guard.py": "6754764757a594e363c7ca1aa9ee5befa67b20f000d09857f8821c9f4add0d6d",
+    "guard.py": "58ee3a3a7c17802f9d73902fafc0e66791a030e32b501a4de5c37fa3114b87be",
     "identify.py": "82cc08cd7f45879c681c95d9ace9841b9728bafdc076079d243f8b0a34f25670",
-    "probe.py": "20fc224ae2aec81c4d0c2d4fa605414eb10907f8dffa6ba2a84cc643a549f923",
+    "probe.py": "9d6fbcd398699cd58203164d33f2450a65ad2d67ff4481a5a844d42dcf7fb805",
     "reader.cpp": "75f1d6b306cd144f40c15eb4c076925da83ff8ec13bb64cd7bed9aba6cc1da9c"
   },
   "windows": [
