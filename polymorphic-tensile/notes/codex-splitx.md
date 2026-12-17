@@ -783,3 +783,45 @@ items 24–25 concern the new K-start work: **exclude all 60 B cases**
 including all refusals, using both B1 lists, the plan's compiled
 identities and any matching aliases in the new build.
 The exposure set is the registration, not the set that survives timing.
+
+## B15 — first primary transport interruption [unscorable; no retry]
+
+**Request for steering:** approve a fail-closed quarantine for the one
+unbracketed launch below. Keep it in the planned 25 with **null** outcome.
+No recovered timestamps, no use of its slots, no second launch. Continue
+the eleven never-attempted bare cases in order, each with the original
+`gpu-lock.sh` and `splitx.collect measure bare --locked ID` child command
+and original permit. No change to any frozen driver, model or inference.
+The single scheduled timing job already submitted under T13 is pending;
+it has no attempt yet. Do not resubmit it.
+
+* **Acquisition log.** P permit `1a50d07e3d6473c757c329028a5a2541c32cd4fa`
+  published and staged, SHA-256 `ef98d1e47f4aafcfa76213a15f5fb597e7854a1a2d28eb2141152b81c6e657cf`.
+  `PYTHONPATH=tools python3 -B -m splitx.clock ssh -o BatchMode=yes …`
+  to the B11-staged code on both lanes. Scheduled: same `srun` as the
+  corrected gate (one node, task and GPU, two CPUs, four minutes) with
+  `env PYTHONPATH=tools python3 -B -m splitx.collect measure scheduled`.
+  Bare: same collector with `measure bare` after the bare clock itself
+  passed the permit publication. The transport exited 255 with empty
+  stdout and stderr. Root cause unknown.
+* **Evidence** in `graph/splitx/primary/interrupted/` is copied byte for
+  byte from the compute node: `gfx942-809892f51f2e.0000.{begin,end}.json`.
+  Index 42, under, bare, attempt 0. On the **compute** clock 2026-12-17
+  07:57:27.552835 UTC begin, 07:57:29.312078 launch, 07:57:31.497249 end.
+  Remote probe rc 0, `state=complete`, but **no `clock_brackets` field**.
+  `tools/splitx/collect.py:acquire` writes the end in `finally` even if
+  the closing exchange fails; assignment needs both exchanges. The
+  absent field stops `protocol.py:validate_pair` and therefore also the
+  ordinary whole-lane resumption. The three-field canonical attempt
+  (including empty stderr) hashes to
+  `4c22540fd8aede80527235208a0cdaa1cbd60f264d04b988cbfa08cf609fb174`.
+  It is **not** a verified paired observation. No inference based on
+  nominal clock skew. No other bare receipt exists as of this checkpoint.
+* **Proposed audit:** bind that exact digest and ID as an irrevocable
+  transport refusal, independently check the bytes, receipt binding and
+  one launch, and require both real brackets and every B5 check for every
+  other pair. Keep the frozen `score.py:join,panels,measured_edit` for
+  reduction and graph output. The B1 signal criterion and all 21 prices
+  are unchanged. R26's alias counts for future exclusions are 32 UIDs / 26
+  symbols primary, 41 / 34 parallel (`notes/codex-review-6.md` R26 on
+  `origin/pt/codex-review-6`).
