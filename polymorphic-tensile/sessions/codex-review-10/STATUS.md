@@ -1,8 +1,8 @@
 Phase: WRITEUP
-Done: R1–27. S1–S5.1 acknowledged. Merged c9f2eda0f4e. 667 smoke tests passed. All GA3 raw and peer scores match. R30b explicitly post hoc. E held out.
-Next: S5 final target DONE and history scans; last GA3 diagnostic and E embargo check. Finish by 18:30 PST.
+Done: R1–28. S1–S6 acknowledged. R30b post hoc. S6: send labels only to measuring session and steering; never to an open peer forecast.
+Next: Final perfwave9 and busyrate9 tips, history and E scans, smoke and finalize. Finish by 18:30 PST.
 Blockers: None.
-Last-updated: 2026-12-17T14:30:18-08:00
+Last-updated: 2026-12-17T14:33:09-08:00
 
 Summary:
 C strict F2 minus F0 −.02665 [−.07078,+.00617]. Primary NOT met.

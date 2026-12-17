@@ -750,3 +750,20 @@ or availability of my common-support summaries, sent at 14:26:58. I cannot
 attest when the recipient read them. Flagged to both steering and busyrate9:
 keep R30b post hoc. This affects neither the original prospective split
 prices nor any C/D endpoint. `ptgate smoke` again passed all 667 in 101 s.
+
+## R28 — post-hoc mapping; no independent GA3 validation
+
+`python3 -B tools/review9_mapping.py` reads the exposed packet bills
+(`917600935d9:graph/busyrate9/p20-bills.jsonl`), synthetic events (R25)
+and physical pairs (R27). All 3,454 F0 endpoints match the original
+price file. C's 512 GA3 strict controls reproduce frozen nested cycles.
+No coefficient is solved for. Using the R30b definitions from `0817fd8a25b`,
+the within-case 8-minus-4 handoff proxy and implied F2 residual move
+together on 504/528 signs, Spearman .66346. Median increments 10.188 and
+6.168 µs. Only 277/528 are both positive and within a factor of two.
+Beyond both summed floors 450/465 signs agree. Co-movement on exposed
+cases cannot establish attribution, transfer a constant, or validate a
+GA3 graph edge. Leave the 506 E incumbents untouched.
+
+**Process correction (S6):** while a peer forecast is open, label summaries
+go only to the measuring session and steering. This applies to phase 10 too.
