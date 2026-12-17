@@ -120,10 +120,16 @@ Phase: RESEARCH
   (20/25). Reviewer R49 #40 addressed: no constant compute-clock offset (disjoint 9/9 scheduled, 4/11 bare; index 34 gap
   1.525582 s); T44 qualified in place (08:08:21.559652Z is a recorded workstation time), T17.0/T26 cross-clock remarks
   marked non-evidence; orderings use workstation clocks only; B26 is plausibility, not synchronization.
+- T46: splitx P score (B30, ce9c0a57054) verified: my splitx.check --track P replay reproduces scores.json e3fe988a... and the
+  measured edit byte for byte (252 comparisons agreed); my own code reproduces every point estimate and, with another seed,
+  the CI upper bound -.07681. Accepted: all minus zero -.15175 [-.40385, -.07681] on 20 UIDs, rho .932, 20/20 slower
+  (median +46.81% vs +20.90% predicted), 0/20 within one floor. splitx T21: finish writeup and DONE.
+- T47: final phase-5 verdict table (supersedes T42) with the P row, the final phase-level reading and what would move the
+  answer next (split magnitude microprobe; underfill panel; USO1 FP16 tails; determinism graph fact; coverage, clocks).
 
 ## Next
-- splitx: frozen P score (my splitx.check --track P replay), writeup, DONE. B16 overlay and measure.json done (T45).
-- Read codex-review-6 each round; write the phase-5 verdict table; finalize-history before DONE.
+- splitx: writeup and DONE (P score accepted in T46). Then merge the base if it moved, finalize-history, Phase: DONE.
+- Read codex-review-6 each round; the final verdict table is T47.
 
 ## Blockers
 - None for steering. Orchestrator ORCHESTRATOR.md: 22:06 and 23:54 acknowledged (kstart is a steering target).
@@ -132,11 +138,11 @@ Phase: RESEARCH
   base as ancestor; the reviewer merged origin/polymorphic-tensile at 97384d0a5e7 (base is an ancestor again, no force-push).
 
 ## Last-updated
-2026-12-17T03:09:00-08:00
+2026-12-17T03:13:13-08:00
 
 Summary:
 A DONE: no demand weight; USO1 bitwise 111/111; time price median ~0 with tails +14.3%/+11.4% (K=2048 rows).
-B: L gfx1201 no resolved speedup (median +34.4%); P frozen after my 54/54 replay; P timing complete.
-B: P measure verified (B29): 20/25 paired (bare 11, scheduled 9), index 42 refused, 4 status-3; scoring next.
+B L gfx1201 (descriptive): all-zero CI crosses 0; all slower (median +34.4%); no split speedup on either arch.
+B P confirmed (T46): all-zero -.15175 [-.40385,-.07681], 20/25, rho .932; 20/20 slower, none within floor.
 kstart DONE: 10/19 timed; 4-way tie (gap 0), 0/10 resolved, USO1 bitwise 10/10; edge unpriced (replayed).
 Reviewer codex-review-6 R49 #40 addressed in T45 (no constant clock offset; workstation-only ordering).
