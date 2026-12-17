@@ -1,11 +1,11 @@
 Phase: BUILD
-Done: C2 registers both probe and test populations. R1 #1–2, R2 #3: screen both keys; TN 211 excludes NN 54. C1 contains 56 keys, 55 shapes. Both drivers compiled on CPU.
-Next: Request design and untimed gate approval; publish driver checks and pre-probe prices before any timed step.
-Blockers: No steering file yet, no device work authorized.
-Last-updated: 2026-12-17T04:08:54-08:00
+Done: C3 host-only ABI amendment and locked driver. Ledger 6: 122 + 94 clean. Review R3 #6 acknowledged: report support without trimming. CPU tests 18/18.
+Next: Approve C2 and C3 gates, then separate probe freeze, constants and panel freeze.
+Blockers: No steering file yet. No gate or timing launched.
+Last-updated: 2026-12-17T04:16:15-08:00
 
 Summary:
-Request for steering: C2 design, separate approvals before timing.
-Probe: 12 cases per arch; post replacement and incremental main residual only.
-Transfer: MI300X 27 bodies × 3 including long4; 3 exact companions separate.
-gfx1201: 20 × 3 plus 7 exact. No new prices or labels yet.
+Request APPROVED gate on this C3 commit with issued UTC (both untimed stages).
+C2 d6719b7c22e fixed design. Same GPU code, probe source and choices; host rebuild only.
+MI300X 27 transfer UIDs × 3 + 3 exact. Local 20 × 3 + 7 exact. Probe 12 per arch.
+Probe and test timing each require separate future approval.

@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+"""Usage: PYTHONPATH=tools python3 -B -m splitcost.audit STAGE PERMIT_COMMIT [--write | --at RAW_COMMIT]."""
+
+import argparse
+from collections import Counter
+import math
+
+from graph_origami.evidence import encode, publish, require, sha, verified
+from splitcost.collect import receipts
+from splitcost.prepare import published
+from splitcost.protocol import (ARCH, DATA, OUT, PLAN, STAGES, bound, plan, read, selection,
+                                timestamp, validate_pair, validate_permit)
+from splitcost.trace import verify
+
+
+def archive(frame, stage, permit):
+    root = DATA / 'runs' / stage
+    lanes = {lane for lane in ARCH if list(selection(frame, stage, lane))}
+    require({path.name for path in root.iterdir()} == lanes, 'extra/missing lane')
+    result = []
+    for lane in ARCH:
+        if lane not in lanes:
+            continue
+        batch = list(selection(frame, stage, lane))
+        folder = root / lane
+        ids = {row['id'] for row, _ in batch}
+        require({item.name.split('.')[0] for item in folder.iterdir()} == ids, 'wrong or incomplete run directory')
+        for row, args in batch:
+            result.extend(receipts(folder, bound(permit, frame, row, args)))
+    return result
+
+
+def replay(frame, stage, permit, attempts, after, until):
+    role = stage.split('-')[0]
+    prior = read(OUT / (stage + '-gate.json')) if stage == role else None
+    passed, refused = {}, {}
+    position = 0
+    for lane in ARCH:
+        previous = None
+        for row, args in selection(frame, stage, lane):
+            case = row['id']
+            ordinal = 0
+            expected = bound(permit, frame, row, args)
+            while True:
+                require(position < len(attempts), 'missing attempt ' + case)
+                item = attempts[position]
+                previous = validate_pair(item, expected, ordinal, previous, until)
+                end = item['end']
+                require(timestamp(end['clock_brackets'][0]['workstation_start']) > after,
+                        'attempt not after permit commit')
+                position += 1
+                ordinal += 1
+                if end['state'] != 'busy':
+                    break
+            if end['state'] == 'interfered':
+                refused[case] = 'post-dispatch-interference'
+                continue
+            record = verify(frame, row, end, prior['passed'][case] if prior else None)
+            if 'refused' in record:
+                require(prior is None, 'support changed after admission')
+                refused[case] = record
+                continue
+            if prior:
+                elapsed = timestamp(end['ended_utc']) - timestamp(end['launched_utc'])
+                event = math.fsum(value for block in record['blocks'] for pair in block for value in pair)
+                require(elapsed >= max(event, math.fsum(record['host_slots'])) * frame['hot'] * 1.e-6,
+                        'durations exceed recorded attempt')
+            passed[case] = record | dict(attempt_sha256=sha(encode(item)))
+    require(position == len(attempts) and passed, 'extra attempts or no complete cases')
+    return dict(role=role, stage=stage, plan_sha256=PLAN, permit_sha256=sha(encode(permit)),
+                attempts_sha256=sha(encode(attempts)), passed=passed, refused=refused)
+
+
+def audit(stage, permit_pin, write=False, at=None):
+    require(not (write and at), 'choose replay or new archive')
+    frame = plan()
+    permit_file = OUT / (stage + '-permit.json')
+    permit = read(permit_file)
+    validate_permit(permit, stage)
+    after = published(permit_pin, permit['code_pin'])
+    require(timestamp(permit['created_utc']) < after + 1, 'late permit')
+    verified(permit_file, permit_pin)
+    for name, digest in permit['sources'].items():
+        require(sha(verified(name, permit['code_pin'])) == digest, 'source drift')
+    for name, digest in permit['inputs'].items():
+        require(sha(verified(OUT / name, permit['code_pin'])) == digest, 'input drift')
+    document = OUT / (stage + '.json')
+    raw = OUT / (stage + '-raw.json')
+    if at:
+        until = published(at, permit_pin) + 1
+        verified(document, at)
+        verified(raw, at)
+        attempts = read(raw)
+    else:
+        until = float('inf')
+        attempts = archive(frame, stage, permit)
+    summary = replay(frame, stage, permit, attempts, after, until) | dict(permit_pin=permit_pin)
+    publish(raw, encode(attempts), write)
+    publish(document, encode(summary), write)
+    print(stage, len(summary['passed']), 'passed,', len(summary['refused']), 'refused;',
+          Counter(item['end']['state'] for item in attempts))
+    return summary
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('stage', choices=STAGES)
+    parser.add_argument('permit_pin')
+    parser.add_argument('--write', action='store_true')
+    parser.add_argument('--at')
+    args = parser.parse_args()
+    audit(args.stage, args.permit_pin, args.write, args.at)

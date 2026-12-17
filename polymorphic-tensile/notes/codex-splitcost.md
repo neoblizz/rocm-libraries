@@ -206,3 +206,48 @@ Confirm only if the upper CI endpoint for the transfer gfx942 UID
 **ext+cost minus zero** difference of median absolute log errors is <0.
 Report ext+cost minus ext too: beating zero need not mean the term helps.
 Secondary contrasts cannot rescue a negative primary result.
+
+## C3. Acquisition driver and host-only amendment [CPU, before gates]
+
+**Request:** approve `gate` on this driver commit for both untimed
+`probe-gate` and `test-gate` (or approve the two names separately).
+No timing authorization implied. `tools/splitcost/prepare.py:permit`
+reads the exact approval and following `issued <UTC>` line, verifies the
+published code, and binds the files to a per-stage permit. Push that
+permit before using `splitcost.collect`. Require separate approvals on
+the frozen `probe` and `test` (`freeze`) inputs, with constants approved
+before the latter. Check both the workstation and compute clock orders
+independently (`tools/splitcost/protocol.py:clocks`); in particular an
+offset of nearly a minute is not a reason to backdate a remote permit.
+
+**Build check.** C2's cross-built gfx942 host needs GLIBC 2.38; the
+bare MI300X runtime has 2.35. Rebuilt *host only* there from the same
+source using C1's `bench/remote/fe2_build.sh` with 4 jobs,
+`-DHIPBLASLT_ENABLE_DEVICE=OFF`, target `hipblaslt`, and the gfx942
+compile line of `tools/splitcost/build.sh`. No library code, GPU images,
+probe source, eligibility or choices changed. `graph/splitcost/runtime.json`
+pins the replacement libraries, executable, original local build and
+generated C++ digest. `tools/splitcost/prepare.py:runtime` checks the
+candidate export changed only in its build hash. Ledger 5 still clean;
+also re-ran `d9871fcac46:tools/steer6/exposure_ledger.py:admit` on
+`CANDIDATES-runtime-gfx942.json` and `CANDIDATES-gfx1201.json` with
+its pinned ledger hash `918d7ca3d7fe882b29ee4d1af05832c091ccc0d086a4a03a7d2035dcba0780cc`:
+122 and 94, no violations, warnings or undeclared soft keys.
+
+**Evidence rules.** `tools/splitcost/collect.py:acquire,run` uses
+`orchestration/gpu-lock.sh` per case plus B's idle and device checks,
+and saves exclusive paired receipts. Use `tools/splitx/clock.py:exchange`
+over detached batch transport and one GPU per scheduled job. Busy
+before launch can resume; completed or interfered dispatches cannot
+repeat. `tools/splitcost/audit.py:replay` and `trace.py:verify,timed`
+require a complete ordered run, rebuilding both arms including NN lda,
+partial references and end counts. A failed support check or detected
+interference is a refusal, not a label. Unexpected failures stop for
+review; don't silently drop records. `PYTHONPATH=tools python3 -B -m
+pytest -q tools/splitcost` passes 18 CPU tests (including malformed,
+truncated and missing evidence). No device observations yet.
+
+**R3 #6.** Publish both planned and admitted byte support and leverage
+after fit. Do not trim any case or change the primary endpoint based on
+extrapolation. R3 #1–3 verified the registered separation; #7 concerns
+the other study, not the parser here.
