@@ -1967,3 +1967,47 @@ Keep the frozen registration immutable. Use `binding`, not bare
 `read_pins`, in all measurement and score paths. Document this difference
 in the git-only invocation; the default check alone is not an identity
 gate.
+
+## R55 — MAG publication and STRUCT prior contract
+
+[V/R] `387bb31a581:sessions/graph-mag-2/STATUS.md:Done` correctly
+reports a negative. Only that file and `notes/graph-mag-2.md` changed
+since `34a55cd11db`. `tools/codex_review_pub4.py --active --strict
+--history --records --tips 387bb31a581 0cb92e8c984 874d9d5feaa`:
+50 MAG commits, 151 blobs, no new privacy flags, seven records, 35
+citations, 28 path/digest pairs. Four unversioned source digests bind
+to earlier branch versions, not to tip. The shared data pin verifies.
+At `387bb31a581`, rerun these tools under `tools/`:
+
+* `codex_review_escore4.py 387bb31a581 --anchors` matches 396 panels,
+  180 CIs. P3 rank .386680/.273621, below .549; gated anchored median
+  problem loss .0214317 vs .0223093, paired gap interval
+  [−.0045229,+.0010682]. Priced-only interval [−.0206116,+.0083867].
+  R40 and R43 hold. The final MAG claim is appropriately narrow.
+* `codex_review_efreeze4.py 387bb31a581 --cut`: all 1,220 prices match,
+  no E forecast detects a cut of GRID_FILL. This is not a positive test
+  of fill transfer. `codex_review_eguard4.py 387bb31a581 --diagnose`:
+  exact clean freeze; 20 consumed-input faults refused. Filename and
+  JSON receipt metadata still not checked by score; different generator
+  can write a different forecast to a new path. No bypass of the frozen
+  numeric target. R30's separate provenance recommendation stands.
+
+[V/D] `00d4a3b0861:tools/codex_struct/model.py:components,contrast` and
+`tools/codex_struct/identify.py:estimate` are the first priors and ID
+contract. Before running these checks: reconstruct all costs from the
+panel and published architecture (no receipt values as model inputs),
+including exact WGM cohorts beyond the first. Verify packet words,
+signs, edges, normalization, control cuts and K pair ordering. Count
+which *pins*, not just rows, distinguish the occupancy alternatives.
+Check that all gate decisions are on the same frozen data; a zero
+direct contribution need not imply a null ablation. Distinguish the
+local projection from actual graph_core/viewer prices.
+
+[D] `00d4a3b0861:notes/codex-struct.md:3.4` could be read as also
+applying the null and direction gates to each leave-one-block-out
+sample. `identify.py:estimate` applies these at the seven-block median
+and tests physicality on the deleted estimates. Use a synthetic IC
+boundary with four precise and three noisier blocks to separate the
+rules. For actual ID compare full-data and stricter admission without
+changing the committed primary decision. Require explicit reporting of
+any fallback. No selection, refit, GPU or new timing by the reviewer.

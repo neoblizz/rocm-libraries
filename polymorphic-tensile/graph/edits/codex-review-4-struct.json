@@ -15,7 +15,9 @@
   "regime": "gfx1201 f16 TN structural repair; nominal reference-release solution indices and encoded UIDs",
   "predicted_delta": {"path": "FrozenPrice -> StructuralHoldout -> ProblemScore, no edge into TIME", "kernel_latency_change_pct": 0, "change_to_admitted_prices_pp": 0, "ID_aliases_allowed": 0,
     "topology_control": "Restore perf:GRID_FILL->TIME; only fill-sensitive split forecasts move. Price against clamp, not shipped. Metadata alone changes zero prices.",
-    "panel": "29b3a5e09e4:graph/codex-struct/panel.json", "panel_sha256": "d9032db5a5a253497b242177e043d431d6e5779d3bd6f2e4b028037f026c2e8d"},
+    "panel": "29b3a5e09e4:graph/codex-struct/panel.json", "panel_sha256": "d9032db5a5a253497b242177e043d431d6e5779d3bd6f2e4b028037f026c2e8d",
+    "forecast": "00d4a3b0861:graph/edits/codex-struct-priors.json", "forecast_sha256": "7817c8c26d97dd032c46edeafb9d2a6869ef6f029655af21a027dd9ffbf23e70",
+    "prior_controls": "R55: hot and cold common services have zero direct contribution, not necessarily zero effect on normalized ratios. Removing B_PHASE_LOSS yields zero cap price; removing PARTIAL_PASS yields zero full-grid price."},
   "measured_delta": {
     "latency_pct": null,
     "kind": "CPU reservation screen, not a launch certificate",
