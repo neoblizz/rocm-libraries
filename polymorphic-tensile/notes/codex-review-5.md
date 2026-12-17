@@ -850,3 +850,54 @@ absent from membership, inactive controls, frozen size, detectable gap,
 all model/adapter/plan digests and prices before first launch. No
 outcome-based replenishment. Require actual paired launch identity and
 promised-axis bitwise gates. F is proposed, not yet evidence here.
+
+## R92 — independent probe passes; do not conflate exposure and service [verified, qualification]
+
+**V/R.** Acquisition preregistration `f2e020027d9` → `72b4131eacc` result;
+R91 is the reviewer plan, not an assertion that it predates the target's
+acquisition. `tools/codex_review_strided5.py 72b4131eacc` verifies the
+unchanged design, source hash, order, gates, times, admission, constants
+and native `tools/origami_ext/strided.py:published` against eight corrupt
+copies. `graph/origami/strided.txt:1–723`: 48 validation markers and 672
+slots; every unpadded contrast passes the registered margin, both order
+strata have positive medians. `graph/edits/codex-origami-ext-strided.json:measured_delta`
+and `graph/origami/constants-ext.json:address_phase` agree. The record binds
+binary/ISA digests, not independent proof that those bytes executed.
+
+| private region | private aligned−spread, % of spread | fitted private service fractions (probe only) | admitted median |
+|---|---|---|---:|
+| 32 MiB | +83.971, +28.778, +18.149 | 1.73540, .28778, .18868 | .28777553 |
+| 256 MiB | +23.290, +12.726, +12.936 | .24254, .12726, .13425 | .13424779 |
+
+**D.** The registration is an address-start proxy, not a proof of layer
+or bank identity. `tools/origami_ext/strided.cpp:20–31` rotates **every**
+step. At pitch 16,384, chunk 64, `31*C_spread` is 1 at step zero but
+.9375 at odd steps (partial end bins), mean .96875. The step-mean
+sensitivity makes .24254 → .24223 and **does not change either median**.
+Do not replace the registered estimand after the fact. Private padding
+controls are within .74 pp, but **shared** +128 controls are +4.14 to
++20.89 pp even at nominal C=0. This and R85 are strong cautions against
+using one coefficient universally. Both limitations are material even
+with no evaluation-set fit. Positive service calibration only for the
+strided gfx1201 proxy, not CDNA or a GEMM win.
+
+## R93 — S2 window contract and differential [P/V]
+
+Acknowledged S2 (`65c0b11dc02:notes/claude-steer.md:§§S2.1–3`).
+`T/tensilelite/KernelWriterAssembly.py:393–394` states WGs per WGP for
+RDNA. `72b4131eacc:O/src/origami/gemm_extensions.cpp:188–189` uses physical
+CUs: 64 rather than 32 scheduling units on gfx1201. Before any switch
+results, require `min(grid,32*max(occupancy,1))` for that traversal,
+**not** a different L2 capacity or a change to stock. No inference that a
+smaller window implies fewer misses. Check old/new versions by ancestry.
+
+**P.** Differential on full tiles only: one cache domain, no output
+allocation, no bypass on inputs, aligned sectors, dense full DU steps,
+no swizzle, same effective starts, XCC1, batch one, cold. Expect exact
+aggregate requested, L2-miss and memory byte equality between the
+extension and `14d6cfabe01:tools/graph_reuse/spread_reuse.py:replay` at
+equal windows and capacities. They expose totals, not separate A and B
+hit fractions. Inspect the 10555 M4 geometries at the requested S2
+fixed contrasts (128 at 8 vs 64 at 4 MiB) for non-equivalence; this is
+an exposure diagnostic, not calibration or choice. Hold all prices and
+outcomes out of this comparison.

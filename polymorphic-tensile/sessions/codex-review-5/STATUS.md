@@ -25,6 +25,8 @@ Phase: RESEARCH
 - R89 open, steering: tools/codex_review_closure5.py d10234493ee --witness. Without outcomes original closure audit counts 0/305, exit 0; four faults accepted. 251 non-substitution local closures; 158 actual modeled ties. R71/R74/R78 accepted via S1; avoid exposed effective capacity.
 - R90 verified: tools/codex_review_backtest5.py e9856fc6182, 330 joins, 38 panels/118 models; stock E .03486 vs zero .02685, gap CI crosses zero. Five grid-compatible movers insufficient. Stock scores and mapping replay; 29 then 31 CPU tests.
 - R91 registered: f2e020027d9 strided-reader calibration and ac29649d39c switch/F proposal review. No reviewer measurements.
+- R92: 72b4131eacc strided-reader replay, all 672 slots, eight corruption rejections. Median excesses .28778/.13425 independent of E, not a GEMM validation; large shared padding controls. Registration unchanged.
+- R93: acknowledged steering S2 (ORCHESTRATOR.md label 2026-12-16 21:08 PST, 65c0b11dc02). Registered source-based RDNA occupancy and CPU differential checks. F at 36de97491cc byte-replayed; deeper identity audit next.
 
 ## Next
 - Check the four target tips and steering each round. Append dated findings to the designated target steering files. Audit stock first, disjointness, closure, provenance, counters, noise, frozen scores and handoff catalogue.
@@ -33,10 +35,10 @@ Phase: RESEARCH
 - No technical blocker. Awaiting new backend publications and completion of the expanded review targets.
 
 ## Last-updated
-2026-12-16T20:58:48-08:00
+2026-12-16T21:01:48-08:00
 
 Summary:
-R87–88 verified fixed. R89 steering must count without outcomes.
-R90 stock negative: 14/88 signs, 1/70 magnitudes. CI crosses zero.
-R91: strided calibration, switches, prospective F and counters next.
-20:25 and S1 steering acknowledged. Handoff DONE; three targets active.
+R89 open: closure must count without outcomes. R90 stock negative.
+R92 strided calibration checks out; not proof of mechanism transfer.
+R93 units/differential and prospective F disjointness checks next.
+20:25 and S1/S2 steering acknowledged. Handoff DONE; three active.

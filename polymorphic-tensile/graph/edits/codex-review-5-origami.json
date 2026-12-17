@@ -37,6 +37,14 @@
       "occupancy_zero": "finite DBL_MAX; reject before pricing"
     },
     "accepted_invalid_records": 0,
+    "window_control": {
+      "regime": "gfx1201 DP cold full dense panels, XCC1, no D allocation or bypass on inputs",
+      "path": "occupancy unit -> live cohort -> ordered cache lookup -> requested, L2 miss, DRAM bytes",
+      "edit": "correct traversal weight only: min(grid,64*occupancy) to min(grid,32*occupancy)",
+      "window_delta_fraction_if_unsaturated": -0.5, "stock_delta": 0,
+      "same_window_expected_byte_differences": [0, 0, 0], "latency_prediction": null,
+      "evidence": "notes/codex-review-5.md:R93"
+    },
     "strided_calibration": {
       "freeze": "f2e020027d9", "path": "pitch, start offset -> per-row phase -> concentration -> service",
       "regime": "gfx1201 strided reader; 6 geometries x 2 paddings x private or shared",
@@ -72,6 +80,14 @@
   },
   "measured_delta": {
     "scope": "CPU output of the analytical model only; no new performance measurement",
+    "strided_calibration": {
+      "freeze": "f2e020027d9", "result": "72b4131eacc", "scope": "independent review of historical probe only",
+      "slots": 672, "validation_markers": 48, "tampering_rejected": 8,
+      "private_delta_pct": [83.971, 28.778, 18.149, 23.290, 12.726, 12.936],
+      "mall_proxy_excess": 0.2877755321448765, "dram_proxy_excess": 0.13424778809263435,
+      "shared_pad_control_pp_range": [4.138, 20.893], "measured_gemm_delta": null,
+      "evidence": "tools/codex_review_strided5.py:independent,guard; notes/codex-review-5.md:R92"
+    },
     "stride_control": {
       "review_freeze": "2244e34b86d", "model": "a7d64584811", "requested_bytes": [330301440, 330301440],
       "delta_pct": 0, "lda_below_k_accepted": true, "off_minus_stock_cycles": 0,
