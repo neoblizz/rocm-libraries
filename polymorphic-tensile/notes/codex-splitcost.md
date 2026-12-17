@@ -842,7 +842,24 @@ overpricing the denominator. A shared clock scale multiplies both
 arm ratios, not just one. These are marginal medians, not a decomposition
 of the paired loss or evidence that each split time is accurate.
 The same asymmetry is not consistent across local strata. T9 also
-confirmed H1/H2 independently from the raw records and accepted C17.
+confirmed H1/H2 from the **paired summary** and accepted C17.
+
+**R16 #27: median bias is not typical absolute accuracy.** Computing
+`100 × median(|ratio − 1|)` on those same MI300X pairs gives:
+
+| Cut | Direct abs. error | Split abs. error | Split within 4% | Split ratio p10–p90 |
+|---|---:|---:|---:|---:|
+| long4 | 44.68% | 9.98% | 6/25 | .887–1.385 |
+| bridge2 | 39.75% | 9.12% | 6/25 | .915–1.425 |
+| near2 | 9.85% | 6.85% | 8/25 | .814–1.299 |
+
+Source: `graph/splitcost/test-freeze.json:forecasts.*.{before,after}.cycles`
+and `scores.json:rows.*.median_us`, with linear percentiles and an
+inclusive 4% threshold. A common clock factor cancels in a paired ratio,
+not in these absolute errors. R16 #26 concerns an external summary
+replay, not the raw checks here. The C17 scorer and review-7 R13–14
+reconstructed `test.json` from `test-raw.json`; the diagnostic also
+requires the exact raw digest and original C17 summary digests.
 
 **Hypothesis, not a result:** Origami's per-CU bandwidth share may
 underestimate the bandwidth available to a lightly populated grid.
@@ -1009,3 +1026,35 @@ reproduces `graph/splitcost/endpoints.json` SHA-256
 Per-stratum min to max are observed across complete cases, **not CIs**;
 `sign_hits` counts correct predictions among `sign_resolved`. C17's
 score, measured graph and pre-timing predictions stay byte-identical.
+
+## C20. Qualify the graph pattern, not the magnitude
+
+**T9, item 3.** `tools/graph_core_patterns.py:split_transfer,PATTERNS`
+binds the C19 evidence digest and updates `graph/patterns/graph-core-uso1-split.json`
+only in `qualification`, `expected_recovery.sign` and `limits`. The
+qualification source commit `933285fba1d` contains both the previous
+unchanged STRUCT evidence and C17–19. This adds observed BF16 USO1
+transfer signs, signed medians, ranges and denominators. The trigger,
+compensation, structural edges, schema, price form, native ledger pairs
+and cost fields did not change. No fabricated measurement IDs; no
+selection or lookup price from the panel (`graph/schema-v2.md:385–392`).
+`handoff/two-axis-recoveries.md:Remove K rotation → split K with a fixed reduction`
+now makes the same distinction. R16 #26–27: the diagnostic checks the
+raw digest as well as the pinned summaries. C17 reports the **spread**
+as well as the bias. No product patch or model promotion.
+
+**Checks.** Regenerated all graph-core patterns; only this pattern
+changed. Updated its sole `tools/graph_viz/evidence.sha256` entry to
+`7fc3a3428486588c0ebdde6536f61e0fcd1c078bbf6dbf21207a9f2216743c92`.
+All 33 pins verify. Rebuild left `graph/graph-v2.json` identical,
+`additions.py --check` passed, 21 viewer tests and the offline
+browser checks passed. 158 joint splitcost/splitx tests passed. C14
+numerical replay, C17 scores and measured edit replay unchanged.
+
+```sh
+python3 -B tools/graph_core_patterns.py
+sha256sum -c tools/graph_viz/evidence.sha256
+tools/graph_viz/rebuild.sh -o "$HOME/pt-data/codex-splitcost/graph.html"
+PYTHONPATH=tools python3 -B -m pytest -q tools/splitcost tools/splitx
+PYTHONPATH=tools python3 -B -m splitcost.endpoints
+```

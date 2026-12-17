@@ -19,6 +19,7 @@ in their own schemas stay in graph/patterns/ as catalogue entries and are cited 
 import argparse
 import collections
 import csv
+import hashlib
 import json
 import os
 import re
@@ -41,9 +42,17 @@ FEATURE_SOURCES = ["data/feature_enable_p3_measured_gfx942.csv:2-41",
 STRUCT = "graph/edits/codex-struct-recovery.json:edits"
 
 
-def qualification(result, sources, **measurements):
-    return {"source_commit": "db6dd744142", "sources": sources,
+def qualification(result, sources, *, source_commit="db6dd744142", **measurements):
+    return {"source_commit": source_commit, "sources": sources,
             "result": result, "measurements": measurements}
+
+
+def split_transfer():
+    with open(os.path.join(gc.GRAPH_DIR, "splitcost", "endpoints.json"), "rb") as stream:
+        raw = stream.read()
+    if hashlib.sha256(raw).hexdigest() != "1771b9473fac67966f26b42357638f805400242b6662651c80393ec6fc26c7c0":
+        raise ValueError("split transfer qualification differs from its evidence pin")
+    return json.loads(raw)["arches"]["gfx942"]["transfer"]
 
 
 PATTERNS = [
@@ -185,7 +194,10 @@ PATTERNS = [
                                       "perf:SummationSplit->SPLIT_OVERHEAD"]},
         "needs": ["WORKSPACE"],
         "expected_recovery": {
-            "sign": "underfill can help; full grids mixed; no portable K or pass price",
+            "sign": "Underfill can help; full grids mixed; no portable K or pass price. Observed on MI300X "
+                    "BF16 USO1 transfer only, not causal: underfilled long K (2T < S, K >= 6144) mostly faster "
+                    "vs USO1 GSU1 (long4 g=4: 20/25 resolved faster, bridge2 g=2: 22/25). Near-full near2 "
+                    "(S/2 <= T < S, g=2, K < 6144) slower on 25/25.",
             "magnitude": "graph path: split starts -> K_START_SPREAD (S_split) -> "
                          "CHANNEL_CAMPING (gain), plus the positive costs REDUCTION_TRAFFIC"
                          "(2 g M N acc_bpe / BW) + EXTRA_LAUNCH + SPLIT_OVERHEAD (log_cost)",
@@ -202,14 +214,22 @@ PATTERNS = [
         "qualification": qualification(
             "gfx1201: all 32 STRUCT split arms passed both axis byte checks. Underfilled g2 beat the "
             "clamp on 10/10 points (one within its larger null); full grids mixed. Earlier g4 on two "
-            "down pins was slower than shipped stagger-on despite improving on clamp.",
+            "down pins was slower than shipped stagger-on despite improving on clamp. Phase 6 MI300X: "
+            "25 BF16 NN/TN incumbents transferred to three problems each, USO1 on both arms. Measured and "
+            "ext+cost predicted latency changes vs GSU1, negative faster; ranges are min to max. Sign hits "
+            "require a matching direction beyond the observed floor. Arm ratios are descriptive, post hoc.",
             [STRUCT, "notes/codex-struct.md:390-412", "notes/codex-struct.md:451-485",
              "notes/codex-mech.md:799-843", "notes/uso-column-mode.md:513-584",
-             "bench/gfx1201/results/uso_col_optb_bytes_gfx1201.csv:2-25"],
+             "bench/gfx1201/results/uso_col_optb_bytes_gfx1201.csv:2-25",
+             "graph/edits/codex-splitcost-test.json:rows", "graph/splitcost/scores.json:arches.gfx942.groups",
+             "graph/splitcost/endpoints.json:arches.gfx942.transfer", "notes/codex-splitcost.md:C17-C19"],
+            source_commit="933285fba1d9ff8589d8e19d92d61ea83718e35e",
             under_g2_vs_clamp_range_pct=[-52.200, -1.734], full_g2_g8_vs_clamp_range_pct=[-23.595, 204.777],
-            strict_g4_vs_on_pct=[14.81, 10.97]),
+            strict_g4_vs_on_pct=[14.81, 10.97], gfx942_bf16_uso1_transfer=split_transfer()),
         "limits": ["g2 at 8/40 groups vs clamp supports guarded checks, not parity. Full g2/g8 mixed. "
-                   "USO1 and workspace mandatory in these trials."],
+                   "USO1 and workspace mandatory in these trials.",
+                   "Graph price (ext+cost) not established against zero on the MI300X transfer UIDs "
+                   "(H1 -0.045 [-0.139, +0.082]); the magnitude stays unpriced."],
         "handoff": {"status": "Existing controls, not a product patch. No general parity vs stagger-on.",
                     "commits": [], "patch_series": None, "note": ["handoff/two-axis-recoveries.md"],
                     "gaps": ["No hard occupancy threshold or portable K ordering."]},

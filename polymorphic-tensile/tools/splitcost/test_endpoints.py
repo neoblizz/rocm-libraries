@@ -2,6 +2,7 @@
 
 import pytest
 
+from graph_origami.evidence import ROOT, parse, sha
 from splitcost.endpoints import summarize
 from splitcost.protocol import OUT, read
 
@@ -28,3 +29,12 @@ def test_endpoint_mismatch():
             summarize([wrong], prices, records, 2100.)
     with pytest.raises(ValueError, match='repeated'):
         summarize([row, row], prices, records, 2100.)
+
+
+def test_canonical_split_evidence():
+    path = 'graph/patterns/graph-core-uso1-split.json'
+    content = (ROOT / path).read_bytes()
+    profile = parse(content)['qualification']
+    assert profile['source_commit'] == '933285fba1d9ff8589d8e19d92d61ea83718e35e'
+    assert profile['measurements']['gfx942_bf16_uso1_transfer'] == read(OUT / 'endpoints.json')['arches']['gfx942']['transfer']
+    assert f'{sha(content)}  {path}' in (ROOT / 'tools/graph_viz/evidence.sha256').read_text().splitlines()

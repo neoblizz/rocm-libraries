@@ -64,6 +64,8 @@ def document():
     records = checked('test.json', scores['test_pin'], scores['test_sha256'])
     fits = checked('constants.json', FIT, RATES)
     require(scores['freeze'] == FREEZE and scores['freeze_sha256'] == FROZEN_SHA
+            and sha(verified(OUT / 'test-raw.json', scores['test_pin'])) == records['attempts_sha256']
+            == scores['test_raw_sha256']
             and {row['id'] for row in scores['rows'] if 'observed' in row} == records['passed'].keys(),
             'wrong test population')
     arches = {}
