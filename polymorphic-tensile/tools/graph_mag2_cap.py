@@ -89,9 +89,16 @@ HOSTS = {"capped": {"sha256": "6f2eb8050f6532874ffca9318b2ca944c30f674d7e7d7ee64
 LIBHIPBLASLT_SHA = "e43d5817eaba90464346c90409660c6c8f9d671ca4bd36c2b9b406e2c4e237be"
 BENCH_SHA = "054cbf4d48288d1910db6018ed8540e08f2ebf109d0be9166696872a8f2f2b8d"
 GATE_SHA = "3cd504b6f57832e3e6be35630b2e06f5e4c4d3e0314f0a2351587b0b39e76a3d"
-ALGO_RE = re.compile(r"^ALGO (\d+) (\d+) of (\d+) first_diff=(-?\d+) hash=([0-9a-f]{16}) name=(\S+)$")
-SUM_RE = re.compile(r"^SUMMARY mode=col .* uso=(\d) .* ran=(\d+) uniform=(\d+) nonuniform=(\d+) "
-                    r"refused=(\d+) ")
+# handoff/col-band-cap.md:13: exact UID of the capped pin; the bench prints it as "0u" + base62
+# (projects/hipblaslt/clients/common/include/argument_model.hpp:format_solution_uid)
+EXPECTED_UID = 366143595390346780
+B62 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+STATUSES = ("converged", "stable", "noisy")        # adaptive timer outcomes; anything else refused
+GATE_LIB = {"OFF": "e1", "COL": "merged", "E1": "e1"}  # uso_col_parity_ab.sh gate header labels
+GATE_USO = {"OFF": 0, "COL": 2, "E1": 2}
+GATE_REPEATS = 3
+ERR_RE = re.compile(r"Warning: Resource leak detected by SharedSignalPool, \d+ Signals leaked\.")
+GATE_DATA = os.path.join(DATA, "graph_mag2_m4_gate")
 
 
 class Refused(Exception):
@@ -351,10 +358,35 @@ def fnum(s, what):
     return v
 
 
+def uid_value(text):
+    if not re.fullmatch(r"0u[0-9A-Za-z]{1,11}", text):
+        raise Refused(f"solution UID {text!r} is not the bench's 0u+base62 form")
+    v = 0
+    for ch in text[2:]:
+        v = v * 62 + B62.index(ch)
+    return v
+
+
+def check_slot(r, what):
+    """Adaptive-timer fields of one timed slot (R34): positive finite mean and min, min <= mean,
+    finite non-negative CV, a known status."""
+    mean = fnum(r["mean_us"], f"{what} mean_us")
+    mn = fnum(r["min_us"], f"{what} min_us")
+    try:
+        cv = float(r["cv"])
+    except ValueError:
+        raise Refused(f"{what}: cv {r['cv']!r}")
+    if mn > mean or not math.isfinite(cv) or cv < 0 or r["status"] not in STATUSES:
+        raise Refused(f"{what}: inconsistent adaptive fields (min {mn}, mean {mean}, cv {r['cv']},"
+                      f" status {r['status']!r})")
+
+
 def parse_ab(ab_path, ker_path, cells, kern, col="mean_us"):
     ab = read_csv(ab_path, AB_COLS, "M4 timing csv")
     ker = read_csv(ker_path, KER_COLS, "M4 kernel csv")
     by_cell = {c["name"]: c for c in cells}
+    reps_ok = [str(i) for i in range(1, REPEATS + 1)]
+    pos_ok = [str(i) for i in range(len(SLOTS))]
     t, k = {}, {}
     for r in ab:
         c = by_cell.get(r["cell"])
@@ -366,11 +398,15 @@ def parse_ab(ab_path, ker_path, cells, kern, col="mean_us"):
         key = (r["cell"], r["rep"], r["slot_pos"])
         if key in t:
             raise Refused(f"timing csv: duplicate slot {key}")
-        if r["rep"] not in {str(i) for i in range(1, REPEATS + 1)}:
-            raise Refused(f"timing csv: repeat {r['rep']} outside 1..{REPEATS}")
-        pos = int(r["slot_pos"]) if r["slot_pos"].isdigit() else -1
-        if not 0 <= pos < len(SLOTS) or r["slot"] != SLOTS[pos] or r["arm"] != SLOT_ARMS[pos]:
-            raise Refused(f"timing csv: slot {key} is not {SLOTS[pos] if 0 <= pos < 8 else '?'}")
+        if r["rep"] not in reps_ok:
+            raise Refused(f"timing csv: repeat {r['rep']!r} is not one of {reps_ok}")
+        if r["slot_pos"] not in pos_ok:        # canonical positions only ("00" is not "0")
+            raise Refused(f"timing csv: slot position {r['slot_pos']!r}")
+        pos = int(r["slot_pos"])
+        if r["slot"] != SLOTS[pos] or r["arm"] != SLOT_ARMS[pos]:
+            raise Refused(f"timing csv: slot {key} is not {SLOTS[pos]}/{SLOT_ARMS[pos]}")
+        if r["mean_us"] not in ("", "-"):
+            check_slot(r, f"{r['cell']} rep {r['rep']} slot {r['slot_pos']}")
         t[key] = r
     for r in ker:
         key = (r["cell"], r["rep"], r["slot_pos"])
@@ -398,11 +434,10 @@ def parse_ab(ab_path, ker_path, cells, kern, col="mean_us"):
             for x in keys:
                 if k[x]["kernel"] != kern[name]:
                     raise Refused(f"{name} rep {rep} slot {x[2]}: not the args-probe kernel")
-                if not re.fullmatch(r"[A-Za-z0-9+/=_-]{6,}", k[x]["uid"]):   # bench prints an encoded UID
-                    raise Refused(f"{name} rep {rep} slot {x[2]}: no solution UID")
+                if uid_value(k[x]["uid"]) != EXPECTED_UID:
+                    raise Refused(f"{name} rep {rep} slot {x[2]}: UID {k[x]['uid']} is not the "
+                                  f"pin's UID {EXPECTED_UID}")
                 uids.setdefault(name, k[x]["uid"])
-                if k[x]["uid"] != uids[name]:
-                    raise Refused(f"{name}: more than one solution UID across slots")
             reps[name].append((rep, us))
     return reps, dropped, uids
 
@@ -452,56 +487,69 @@ GATE_COLS = ["cell", "arm", "uso", "ran", "uniform", "nonuniform", "refused", "a
 
 
 def parse_gate(gdir, cells, kern):
+    """Exact grammar of one uso_r2_gate_harness column-clause file per cell x arm (R33/R34):
+    the harness header, then GATE_REPEATS ordered NONFINITE/ALGO pairs for the pin, then one
+    SUMMARY with the cell's geometry. The clause is equality of the 512 per-column FNV-1a 64-bit
+    hashes and one whole-output hash over the repeats: a hash comparison, not a byte compare."""
     out = []
     for c in cells:
-        name = c["name"]
+        name, tok = c["name"], c["tokens"]
         for arm in ("OFF", "COL", "E1"):
-            p = os.path.join(gdir, f"gate_col_{name}_{arm}.txt")
-            if not os.path.exists(p):
-                raise Refused(f"gate: {os.path.basename(p)} missing")
-            lines = open(p).read().splitlines()
-            head = f"# cell={name} arm={arm} "
-            if not lines or not lines[0].startswith(head) or f" si={SOLUTION}" not in lines[0]:
-                raise Refused(f"gate: {os.path.basename(p)} header")
-            algo, nonfin, summ = [], [], []
-            for ln in lines[1:]:
-                if ln.startswith("ALGO "):
-                    m = ALGO_RE.match(ln)
-                    if not m or m.group(1) != SOLUTION:
-                        raise Refused(f"gate: {os.path.basename(p)}: malformed ALGO line")
-                    algo.append(m)
-                elif ln.startswith("NONFINITE "):
-                    f = ln.split()
-                    if len(f) != 3 or f[1] != SOLUTION or not f[2].isdigit():
-                        raise Refused(f"gate: {os.path.basename(p)}: malformed NONFINITE line")
-                    nonfin.append(int(f[2]))
-                elif ln.startswith("SUMMARY "):
-                    m = SUM_RE.match(ln)
-                    if not m:
-                        raise Refused(f"gate: {os.path.basename(p)}: malformed SUMMARY")
-                    summ.append(m)
-                elif ln.startswith("ALGO_REFUSED"):
-                    summ.append(None)
-                elif ln.strip():
-                    raise Refused(f"gate: {os.path.basename(p)}: unexpected line {ln[:60]!r}")
-            if len(summ) != 1 or summ[0] is None or not algo:
-                raise Refused(f"gate: {os.path.basename(p)}: needs one SUMMARY and ALGO lines")
-            uso, ran, uni, non, ref = (int(x) for x in summ[0].groups())
-            if uso != (0 if arm == "OFF" else 2):
-                raise Refused(f"gate: {os.path.basename(p)}: uso {uso}")
-            hashes = sorted({m.group(5) for m in algo})
-            kok = all(m.group(6) == kern[name] for m in algo)
-            dmax = max(int(m.group(2)) for m in algo)
-            fds = sorted({int(m.group(4)) for m in algo})
-            nfm = max(nonfin) if nonfin else 0
-            passes = (ran >= 1 and uni == ran and non == 0 and ref == 0 and dmax == 1
-                      and fds == [-1] and nfm == 0 and len(hashes) == 1 and kok)
+            base = f"gate_col_{name}_{arm}.txt"
+            p = os.path.join(gdir, base)
+            if not os.path.exists(p) or not os.path.exists(p + ".err"):
+                raise Refused(f"gate: {base} or its .err missing")
+            for ln in open(p + ".err").read().splitlines():
+                if not ERR_RE.fullmatch(ln):
+                    raise Refused(f"gate: {base}.err: unexpected stderr {ln[:60]!r}")
+            lines = open(p).read().split("\n")
+            if lines[-1] != "":
+                raise Refused(f"gate: {base}: no final newline")
+            lines = lines[:-1]
+            uso = GATE_USO[arm]
+            want_head = f"# cell={name} arm={arm} lib={GATE_LIB[arm]} uso={uso} si={SOLUTION}"
+            if len(lines) != 2 + 2 * GATE_REPEATS or lines[0] != want_head:
+                raise Refused(f"gate: {base}: not one header, {GATE_REPEATS} pairs, one SUMMARY")
+            algo, nonfin = [], []
+            for i in range(GATE_REPEATS):
+                nf = re.fullmatch(rf"NONFINITE {SOLUTION} (\d+)", lines[1 + 2 * i])
+                m = re.fullmatch(rf"ALGO {SOLUTION} (\d+) of {tok} first_diff=(-1|\d+) "
+                                 rf"hash=([0-9a-f]{{16}}) name=(\S+)", lines[2 + 2 * i])
+                if not nf or not m:
+                    raise Refused(f"gate: {base}: repeat {i} is not a NONFINITE/ALGO pair")
+                nonfin.append(int(nf.group(1)))
+                algo.append(m)
+            sm = re.fullmatch(rf"SUMMARY mode=col dtype=f16/f16/f16 layout=TN uso={uso} fill=wide "
+                              rf"M={c['N_out']} K={c['K']} N={tok} ran=(\d+) uniform=(\d+) "
+                              rf"nonuniform=(\d+) refused=(\d+) alpha=0\.0009765625", lines[-1])
+            if not sm:
+                raise Refused(f"gate: {base}: SUMMARY is not this cell's geometry and options")
+            ran, uni, non, ref = (int(x) for x in sm.groups())
+            if ran != 1 or uni + non != 1 or ref != 0:
+                raise Refused(f"gate: {base}: SUMMARY counts (ran {ran}, uniform {uni}, "
+                              f"nonuniform {non}, refused {ref})")
+            d = [int(m.group(1)) for m in algo]
+            if any(x < 1 or x > int(tok) for x in d) or (uni == 1) != (d[0] == 1) \
+                    or any((m.group(2) == "-1") != (int(m.group(1)) == 1) for m in algo):
+                raise Refused(f"gate: {base}: ALGO lines disagree with the SUMMARY")
+            hashes = sorted({m.group(3) for m in algo})
+            kok = all(m.group(4) == kern[name] for m in algo)
+            if not kok:
+                raise Refused(f"gate: {base}: ALGO ran another kernel than the timed one")
+            fds = sorted({int(m.group(2)) for m in algo})
+            passes = (uni == 1 and max(d) == 1 and fds == [-1] and max(nonfin) == 0
+                      and len(hashes) == 1 and kok)
             out.append({"cell": name, "arm": arm, "uso": uso, "ran": ran, "uniform": uni,
                         "nonuniform": non, "refused": ref, "algo_lines": len(algo),
-                        "distinct_max": dmax, "first_diffs": ";".join(map(str, fds)),
-                        "nonfinite_max": nfm, "hashes": ";".join(hashes), "kernel_ok": int(kok),
-                        "passes": int(passes)})
+                        "distinct_max": max(d), "first_diffs": ";".join(map(str, fds)),
+                        "nonfinite_max": max(nonfin), "hashes": ";".join(hashes),
+                        "kernel_ok": int(kok), "passes": int(passes)})
     return out
+
+
+def gate_files(cells):
+    return [f"gate_col_{c['name']}_{arm}.txt{x}" for c in cells for arm in ("OFF", "COL", "E1")
+            for x in ("", ".err")]
 
 
 def write_csv(path, cols, rows):
@@ -522,6 +570,9 @@ def cmd_reduce(a):
     gate = parse_gate(os.path.join(raw, "gate"), cells, kern)
     shutil.copyfile(src_ab, AB)
     shutil.copyfile(src_ker, KER)
+    os.makedirs(GATE_DATA, exist_ok=True)
+    for f in gate_files(cells):
+        shutil.copyfile(os.path.join(raw, "gate", f), os.path.join(GATE_DATA, f))
     write_csv(GATE, GATE_COLS, gate)
     write_csv(CELLS, CELL_COLS, reduce_cells(reps, dropped, uids, cells))
     files = sorted(os.path.relpath(os.path.join(d, f), raw)
@@ -561,13 +612,22 @@ def load_reduced():
     w.writerows(rows)
     if buf.getvalue() != open(CELLS).read():
         raise Refused("the committed M4 cells are not the reduction of the committed timing csv")
+    for f in gate_files(cells):         # the committed gate copies are the manifest's raw files
+        if sha256(os.path.join(GATE_DATA, f)) != manifest_sha("gate/" + f):
+            raise Refused(f"gate copy {f} is not the raw file of the manifest")
+    extra = set(os.listdir(GATE_DATA)) - set(gate_files(cells))
+    if extra:
+        raise Refused(f"unexpected files in the gate copies: {sorted(extra)}")
+    regen = parse_gate(GATE_DATA, cells, kern)
+    buf = io.StringIO()
+    w = csv.DictWriter(buf, fieldnames=GATE_COLS, lineterminator="\n")
+    w.writeheader()
+    w.writerows(regen)
+    if buf.getvalue() != open(GATE).read():
+        raise Refused("the committed gate table is not the reduction of the committed gate files")
     gate = read_csv(GATE, GATE_COLS, "M4 gate table")
-    for c in cells:
-        for arm in ("OFF", "COL", "E1"):
-            g = [r for r in gate if r["cell"] == c["name"] and r["arm"] == arm]
-            if len(g) != 1:
-                raise Refused(f"gate table: {c['name']} {arm} not exactly once")
-    return rows, gate
+    full = all(len(reps[c["name"]]) == REPEATS for c in cells)
+    return rows, gate, full
 
 
 # ---------------------------------------------------------------------------
@@ -592,7 +652,7 @@ def min_us_sensitivity(rec):
     return out
 
 
-def score(rec, rows, gate):
+def score(rec, rows, gate, full):
     pred = rec["predictions"]
     per, c1, mags = {}, {}, {"p3": [], "zero": []}
     for r in rows:
@@ -649,6 +709,16 @@ def score(rec, rows, gate):
             "frozen": {"path": os.path.relpath(FROZEN, PT), "sha256": FROZEN_SHA},
             "cells": {"path": os.path.relpath(CELLS, PT), "sha256": sha256(CELLS)},
             "gate": {"path": os.path.relpath(GATE, PT), "sha256": sha256(GATE)},
+            "full_coverage": {"all_repeats_complete": full, "uid": EXPECTED_UID},
+            "caveats": {
+                "predictions_inside_floor": "every frozen |prediction| (<= 0.25 pp) is inside "
+                                            "the 0.5 pp minimum floor: C1 can only be 'right' if "
+                                            "the response is larger than predicted (R33)",
+                "C4": "one-sided no-slowdown check (F/A <= +floor), not an equivalence interval",
+                "C5": "equality of 512 per-column FNV-1a 64-bit hashes and of the whole-output "
+                      "hash over 3 repeats, not a collision-free byte comparison",
+                "state": "F keeping the graph state S=2, D_g=2 is the model's view; it does not "
+                         "show the absence of a reuse cost"},
             "per_cell": per, "claims": claims,
             "post_hoc_sensitivity_min_us": min_us_sensitivity(rec)}
 
@@ -690,8 +760,8 @@ def dump(obj):
 
 def cmd_score(a):
     rec = load_frozen()
-    rows, gate = load_reduced()
-    sc = score(rec, rows, gate)
+    rows, gate, full = load_reduced()
+    sc = score(rec, rows, gate, full)
     with open(SCORE, "w") as fh:
         fh.write(dump(sc))
     with open(RECORD, "w") as fh:
@@ -705,83 +775,159 @@ def cmd_score(a):
 
 def cmd_check(a):
     rec = load_frozen()
-    rows, gate = load_reduced()
-    sc = score(rec, rows, gate)
+    rows, gate, full = load_reduced()
+    sc = score(rec, rows, gate, full)
     if dump(sc) != open(SCORE).read():
         raise Refused("the committed M4 score does not reproduce")
     if dump(edit_record(rec, sc)) != open(RECORD).read():
         raise Refused("the committed M4 edit record does not reproduce")
-    for p in (CELLS, GATE, AB, KER, MANIFEST, SCORE, RECORD):
+    for p in [CELLS, GATE, AB, KER, MANIFEST, SCORE, RECORD] + \
+            [os.path.join(GATE_DATA, f) for f in gate_files(load_set())]:
         if not gf.committed(p):
             raise Refused(f"{os.path.relpath(p, PT)} is not committed")
     print("M4 check: cells, gate, score and edit record reproduce from the committed inputs")
     return 0
 
 
+def _sub_first(lines, pat, rep):
+    """lines with the first data row matching pat rewritten (header untouched)."""
+    out, done = list(lines), False
+    for i in range(1, len(out)):
+        if not done and re.search(pat, out[i]):
+            out[i] = re.sub(pat, rep, out[i], count=1)
+            done = True
+    return out
+
+
 def cmd_selftest(a):
-    """Damaged copies of the timing csv must be refused by parse_ab (or change the reduction)."""
+    """Damaged copies of every consumed M4 input must be refused (R33/R34): timing rows, kernel
+    rows and gate files. A fault that does not change its input is itself a failure."""
     cells = load_set()
     kern = load_args()
     base = open(AB).read().splitlines(keepends=True)
-    kbase = open(KER).read()
-    reps0 = parse_ab(AB, KER, cells, kern)
+    kbase = open(KER).read().splitlines(keepends=True)
+    cell0 = cells[0]["name"]
     faults = {
         "duplicate slot": base + [base[1]],
-        "slot renamed": [base[0], base[1].replace(",0,OFF,OFF,", ",0,COL,OFF,", 1)] + base[2:],
-        "arm swapped": [base[0], base[1].replace(",0,OFF,OFF,", ",0,OFF,E1,", 1)] + base[2:],
-        "nonfinite time": [base[0], re.sub(r",OFF,OFF,[^,]*,", ",OFF,OFF,nan,", base[1], 1)]
-        + base[2:],
-        "negative time": [base[0], re.sub(r",OFF,OFF,[^,]*,", ",OFF,OFF,-5,", base[1], 1)]
-        + base[2:],
+        "slot renamed": _sub_first(base, r",0,OFF,OFF,", ",0,COL,OFF,"),
+        "arm swapped": _sub_first(base, r",0,OFF,OFF,", ",0,OFF,E1,"),
+        "nonfinite time": _sub_first(base, r",OFF,OFF,[^,]*,", ",OFF,OFF,nan,"),
+        "negative time": _sub_first(base, r",OFF,OFF,[^,]*,", ",OFF,OFF,-5,"),
         "short row": [base[0], base[1].rsplit(",", 3)[0] + "\n"] + base[2:],
-        "unknown cell": [base[0], base[1].replace("cap", "cop", 1)] + base[2:],
-        "repeat 5": [base[0], base[1].replace(",1,0,OFF,", ",5,0,OFF,", 1)] + base[2:],
-        "dimension changed": [base[0], base[1].replace(",512,", ",256,", 1)] + base[2:],
+        "unknown cell": _sub_first(base, r"^cap", "cop"),
+        "repeat 5": _sub_first(base, r",1,0,OFF,", ",5,0,OFF,"),
+        "dimension changed": _sub_first(base, r",512,", ",256,"),
+        "min above mean": _sub_first(base, r",OFF,OFF,([0-9.]+),([0-9.]+),",
+                                     r",OFF,OFF,\1,99999,"),
+        "nan cv": _sub_first(base, r",OFF,OFF,([0-9.]+),([0-9.]+),([^,]*),",
+                             r",OFF,OFF,\1,\2,nan,"),
+        "failed status": _sub_first(base, r",(converged|stable|noisy)$", ",failed"),
+        "position 00": _sub_first(base, r",1,0,OFF,OFF,", ",1,00,OFF,OFF,"),
+    }
+    kfaults = {
+        "other kernel": _sub_first(kbase, r"MT128x256x32", "MT128x128x32"),
+        "one foreign uid": _sub_first(kbase, r",0u[0-9A-Za-z]+,Cijk", ",0u3E,Cijk"),
+        "missing slot": kbase[:-1],
+        "uid not base62": _sub_first(kbase, r",0u([0-9A-Za-z]+),Cijk", r",\1,Cijk"),
+        "consistent foreign uid in a cell": [kbase[0]] + [
+            re.sub(r",0u[0-9A-Za-z]+,Cijk", ",0uR2wNK3i2jV,Cijk", x) if x.startswith(cell0)
+            else x for x in kbase[1:]],
+    }
+    gate0 = {f: open(os.path.join(GATE_DATA, f)).read() for f in gate_files(cells)}
+    e1 = f"gate_col_{cell0}_E1.txt"
+    g = gate0[e1]
+    pair = "\n".join(g.split("\n")[1:3]) + "\n"
+    gfaults = {
+        "one pair": {e1: g.replace(pair, "", 2)},
+        "four pairs": {e1: g.replace(pair, pair + pair, 1)},
+        "missing ALGO": {e1: re.sub(r"ALGO [^\n]*\n", "", g, count=1)},
+        "missing NONFINITE": {e1: re.sub(r"NONFINITE [^\n]*\n", "", g, count=1)},
+        "header index": {e1: g.replace("si=10555", "si=10556", 1)},
+        "header uso": {e1: g.replace(" uso=2 si=", " uso=0 si=", 1)},
+        "header arm": {e1: g.replace("arm=E1", "arm=COL", 1)},
+        "axis count": {e1: g.replace(" of 512 ", " of 256 ")},
+        "summary M": {e1: re.sub(r" M=\d+ ", " M=1024 ", g)},
+        "summary dtype": {e1: g.replace("dtype=f16/f16/f16", "dtype=f16/f16/f32")},
+        "summary layout": {e1: g.replace("layout=TN", "layout=NN")},
+        "summary fill": {e1: g.replace("fill=wide", "fill=ones")},
+        "summary alpha": {e1: g.replace("alpha=0.0009765625", "alpha=1")},
+        "ran=uniform=3": {e1: g.replace("ran=1 uniform=1", "ran=3 uniform=3")},
+        "summary says nonuniform": {e1: g.replace("uniform=1 nonuniform=0",
+                                                  "uniform=0 nonuniform=1")},
+        "kernel name": {e1: g.replace("MT128x256x32", "MT128x128x32", 1)},
+        "trailing line": {e1: g + "ALGO_REFUSED 10555 status=3\n"},
+        "stderr changed": {e1 + ".err": "HIP error: out of memory\n"},
+        "file missing": {e1: None},
     }
     tmp = tempfile.mkdtemp(prefix="m4selftest")
     bad = []
     try:
-        kp = os.path.join(tmp, "k.csv")
-        with open(kp, "w") as fh:
-            fh.write(kbase)
+        ap_, kp = os.path.join(tmp, "ab.csv"), os.path.join(tmp, "k.csv")
         for what, lines in faults.items():
             if lines == base:
                 bad.append(what + " (fault not injected)")
                 continue
-            p = os.path.join(tmp, "ab.csv")
-            with open(p, "w") as fh:
+            with open(ap_, "w") as fh:
                 fh.writelines(lines)
             try:
-                got = parse_ab(p, kp, cells, kern)
-            except (Refused, ValueError, KeyError, IndexError):
-                continue
-            if got == reps0:
+                parse_ab(ap_, KER, cells, kern)
                 bad.append(what)
-            else:
-                bad.append(what + " (accepted, reduction changed)")
-        kl = kbase.splitlines(keepends=True)
-        kfaults = {"other kernel": [kl[0], kl[1].replace("MT128x256x32", "MT128x128x32", 1)]
-                   + kl[2:],
-                   "other uid": [kl[0], re.sub(r",([A-Za-z0-9+/=_-]+),Cijk", r",X\1,Cijk", kl[1], 1)]
-                   + kl[2:],
-                   "missing slot": kl[:-1]}
+            except (Refused, ValueError, KeyError, IndexError):
+                pass
         for what, lines in kfaults.items():
-            if "".join(lines) == kbase:
+            if lines == kbase:
                 bad.append(what + " (fault not injected)")
                 continue
             with open(kp, "w") as fh:
                 fh.writelines(lines)
             try:
                 parse_ab(AB, kp, cells, kern)
+                bad.append(what)
             except Refused:
-                continue
-            bad.append(what)
+                pass
+        gd = os.path.join(tmp, "gate")
+        for what, change in gfaults.items():
+            shutil.rmtree(gd, ignore_errors=True)
+            os.makedirs(gd)
+            for f, text in gate0.items():
+                text = change.get(f, text)
+                if f in change and text == gate0[f]:
+                    bad.append(what + " (fault not injected)")
+                if text is not None:
+                    with open(os.path.join(gd, f), "w") as fh:
+                        fh.write(text)
+            try:
+                parse_gate(gd, cells, kern)
+                bad.append(what)
+            except Refused:
+                pass
+        # legitimate but failing data must flip the clause, not pass and not be refused
+        shutil.rmtree(gd, ignore_errors=True)
+        os.makedirs(gd)
+        for f, text in gate0.items():
+            if f == e1:
+                text = text.replace("NONFINITE 10555 0", "NONFINITE 10555 4", 1)
+            with open(os.path.join(gd, f), "w") as fh:
+                fh.write(text)
+        got = {(r["cell"], r["arm"]): r["passes"] for r in parse_gate(gd, cells, kern)}
+        if got[(cell0, "E1")] != 0:
+            bad.append("nonfinite output did not fail the clause")
+        # positive control: the untouched copies parse to the committed reduction
+        shutil.rmtree(gd, ignore_errors=True)
+        os.makedirs(gd)
+        for f, text in gate0.items():
+            with open(os.path.join(gd, f), "w") as fh:
+                fh.write(text)
+        if parse_gate(gd, cells, kern) != parse_gate(GATE_DATA, cells, kern):
+            bad.append("positive control")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+    n = len(faults) + len(kfaults) + len(gfaults) + 1
     if bad:
-        print("SELFTEST FAILED: admitted " + ", ".join(bad))
+        print(f"SELFTEST FAILED: admitted {len(bad)} of {n}: " + ", ".join(bad))
         return 1
-    print(f"M4 selftest: all {len(faults) + 3} damaged timing/kernel copies refused")
+    print(f"M4 selftest: all {n} damaged timing, kernel and gate copies refused; clean copies "
+          "reproduce the committed reduction")
     return 0
 
 

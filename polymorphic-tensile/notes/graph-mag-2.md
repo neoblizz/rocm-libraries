@@ -334,7 +334,9 @@ of abs log (`graph/graph-mag2-p3-constants.json`):
   - C moves the mechanism state from S = 2, D_g = 2 to S = 32, D_g = 16. Only
     CHANNEL_CAMPING moves (16 edges, `perf:StaggerU->K_START_SPREAD` through TIME).
   - F keeps S = 2 and D_g = 2. Its only mechanism edge is `clamp:USO2->StaggerUMapping`, and no
-    term is priced.
+    term is priced. That is the model's state; it does not show that F has no reuse cost
+    (codex-review-4 R33).
+  - Every frozen prediction (at most 0.25 pp) lies inside the 0.5 pp minimum floor (R33).
   - p3_gated abstains on every contrast (transition band).
 - [M] Measurement setup:
   - Local gfx1201 workstation, ROCm 7.2.0, 17:23-17:26 (2026-12-16), under the GPU lock.
@@ -352,6 +354,15 @@ of abs log (`graph/graph-mag2-p3-constants.json`):
   - The reduction tool needed one fix after the timing. It required a numeric UID, but the bench
     prints an encoded one, so the reduction refused before writing anything. Only the format
     check changed; the frozen rule ("one UID per cell") did not.
+  - Reader hardening after codex-review-4 R33/R34. The reduction is unchanged byte for byte.
+    - Gate files: exact grammar (header, three ordered NONFINITE/ALGO pairs on 10555, 512
+      columns, geometry, dtype, layout, fill, alpha, ran = 1, the timed kernel). The committed gate
+      table is regenerated from the committed raw gate files (`data/graph_mag2_m4_gate/`,
+      digests in the manifest).
+    - Timing rows: canonical slot positions, min <= mean, finite CV and a known adaptive status.
+    - UID: every slot must carry the pin's UID 366143595390346780 (handoff/col-band-cap.md:13).
+      The bench prints it in base62 as `0uR2wNK3i2jU`.
+    - `graph_mag2_cap.py selftest` refuses all 38 damaged timing, kernel and gate copies.
 
 ### 6.2 Result (`graph/eval/graph-mag2-m4-score.json`, frozen reduction on mean_us)
 
@@ -368,7 +379,8 @@ Bold values are beyond the floor. Positive means slower.
   - The OFF drift within a block (slot 5 vs slot 0) reaches 8.5%.
   - At 4 repeats, process-to-process variation on this card dominates.
 - [M] **C1 (cap direction): FALSE.**
-  - p3 says F/C > 0.
+  - p3 says F/C > 0, by at most 0.25 pp. That is inside every floor, so "right" would have
+    needed a larger response than predicted (R33).
   - Measured F/C is -8.7% and -11.3%, beyond the floor, on 8192x512x8192 and 28672x512x8192:
     wrong on both.
   - Unresolved on 14336x512x4096.
@@ -380,11 +392,15 @@ Bold values are beyond the floor. Positive means slower.
   inside the forced-packet interval of `handoff/col-band-cap.md` once that interval is widened
   by the floor. The widened intervals are 9-20 pp wide.
 - [M] **C4 (parity with StaggerU on, within noise): TRUE.**
-  - F/A <= +floor on all three cells.
+  - F/A <= +floor on all three cells. This is a one-sided no-slowdown check, not an equivalence
+    interval (R33).
   - On 8192x512x8192, F is faster than A beyond the floor (-4.9%).
 - [M] **C5 (bitwise column clause): TRUE.**
   - COL and E1 pass on every cell: one distinct column, first_diff -1, one output hash over 3
     repeats, on the timed kernel.
+  - The clause compares hashes: all 512 per-column FNV-1a 64-bit hashes are equal, and so is
+    one whole-output hash over the repeats. It is not a collision-free byte comparison
+    (`bench/gfx1201/uso_r2_gate_harness.cpp:600-660`).
   - OFF fails the clause on every cell, as expected with StaggerU on: 2 distinct columns, first
     difference at column 256 (the N-tile boundary).
   - The capped and uncapped column outputs have different hashes. Only equal columns are

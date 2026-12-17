@@ -12,6 +12,16 @@
   "path": "data/graph_mag2_m4_gate_gfx1201.csv",
   "sha256": "79c9e43d9db6188f24fe06ecc46abd8fad0ad0b0b25994fb605150fe85b4e353"
  },
+ "full_coverage": {
+  "all_repeats_complete": true,
+  "uid": 366143595390346780
+ },
+ "caveats": {
+  "predictions_inside_floor": "every frozen |prediction| (<= 0.25 pp) is inside the 0.5 pp minimum floor: C1 can only be 'right' if the response is larger than predicted (R33)",
+  "C4": "one-sided no-slowdown check (F/A <= +floor), not an equivalence interval",
+  "C5": "equality of 512 per-column FNV-1a 64-bit hashes and of the whole-output hash over 3 repeats, not a collision-free byte comparison",
+  "state": "F keeping the graph state S=2, D_g=2 is the model's view; it does not show the absence of a reuse cost"
+ },
  "per_cell": {
   "cap14336x512x4096": {
    "scored": true,
