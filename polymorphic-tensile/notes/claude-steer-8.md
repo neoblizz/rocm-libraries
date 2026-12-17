@@ -397,3 +397,26 @@ by maximum likelihood.
     commits.
   * Timestamps: two steering headings were dated 4 to 6 minutes ahead of the true time. Both are corrected in the
     targets' files from the file mtimes.
+
+## 2026-12-17 10:59 PST - S6: steering close-out [R, M]
+
+* **pt-codex-poolbatch: DONE** (finalize clean, its STATUS). Wave 2 reused its batched path at about 45,700
+  rows/hour.
+* **pt-codex-review-9: DONE.** It independently replayed wave 1 and wave 2, identical on every number with and
+  without A1. Its pre-score requests are implemented in `tools/steer8/wave2_validate.py`. It finished before wave 3
+  and before split8's scoring, so neither has an independent review-9 replay.
+* **pt-codex-gfx1201-axis: DONE.**
+  * 1,297 valid; protected axes 1,833/1,833; USO1 1,297/1,297.
+  * All 163 exact misses are at-risk axes that held.
+  * My frozen f32 claim passes (S5).
+* **pt-codex-split8: DONE.**
+  * Locked ABBA ran after its freeze `a281a3b5082`, on an idle pool, not overlapping waves 2 or 3: 43/57 bodies
+    timed, 14 not launched, zero replacements.
+  * I recomputed its primary independently on CPU from `graph/split8/scores.json` at `27c09f1fbe6`, with my own code,
+    and it matches:
+    * median absolute log error: ext 0.33955 vs zero 0.61701, gap -0.27746;
+    * 10,000-draw body bootstrap, seed 81057: [-0.40435, -0.15811];
+    * signs 43/43; all 43 ext prices below the measured change by more than one floor;
+    * on the 22 natural splits ext is worse than zero (0.37805 vs 0.35385).
+  * This is the first held-out magnitude win over zero on record. It comes from forcing splits on kernels the
+    library does not split; it is not a gain over automatic GSU, and the prices are biased (one-sided error).
