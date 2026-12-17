@@ -1,15 +1,15 @@
-Phase: SETUP
+Phase: BUILD
 
-Done: Read phase 7 items 1+2 and T16.3–5 at 6cec8bbf141. No ORCHESTRATOR.md yet. No GPU work.
+Done: F0 CPU scope and NN device build. Acknowledge ORCHESTRATOR T0, review-8 R1–3 #1,2,5. No GPU work.
 
-Next: Audit the phase-6 split graph, probe exclusions and same-block absolute-cycle measurement. Register before launch.
+Next: Join ELF and logic, check ledger 7 at 22a3ab2d44c and reviewer keys. Register disjoint cohorts, cap sensitivity and same-block cycle plan before launch.
 
-Blockers: None for CPU work. Ledger 7 and explicit steering approvals required before exposure.
+Blockers: None for CPU work. Explicit steering approvals required before exposure.
 
-Last-updated: 2026-12-17T05:51:30-08:00
+Last-updated: 2026-12-17T06:14:10-08:00
 
 Summary:
-MI300X primary, gfx1201 descriptive; no kernel changes.
-Underfill probe at fixed K and body; identify absolute arm errors on MI300X.
-No timing until forecasts are frozen and steering approves.
-Stop if the probe quotient does not shrink. No held-out data touched.
+F0 request: reserve gfx942 FP16 NN Equality and gfx1201 BF16 TT GridBased.
+F/R/W transfer is an assumption. No retuning or kernel changes.
+Distinguish T/S from active CUs. Stop unless leave-body-out quotient shrinks.
+No device launches. Local first after screening and approvals.
