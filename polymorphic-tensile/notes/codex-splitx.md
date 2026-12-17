@@ -368,3 +368,64 @@ already uses MN for parallel `partial_bytes`
 (`371a329f7b6:shared/origami/src/origami/gemm_extensions.cpp:419–430`);
 no new coefficient or bandwidth charge. `missing_fixup` at `:444–449`
 returns zero for parallel reduction, **not** a claim that splitting is free.
+
+## B5 — forecast code and acquisition chronology, before new prices
+
+T8 and review-6 R14 #18 acknowledged. Preserve the untimed driver from
+`a8dad317c11` (Git archive for the remaining cases). All timed builds use
+the **same probe2**, library and device objects. Compare
+`graph/splitx/devices-{v2,timed}.json` and `tools/splitx/prepare.py:inventory`.
+The driver now adds the clock checks below. No measurement is authorized
+by this commit. No assumed approval from a timeout.
+
+* `tools/splitx/forecast.py:document,admission` requires the accepted
+  panel and a **published complete gate**. Check ledger 4 plus reviewer
+  coverage again at freeze. Run `splitx.replay` before creating any new
+  estimates. Run stock `e10dc962140` in its own process and require exact
+  agreement of endpoint inputs and prices with stock and disabled
+  mechanisms in `371a329f7b6`. No NN, chooser or calibration. Price only
+  the approved gated launches. Keep the stock grid diagnostics even when
+  stock does not model the resolved GSU schedule.
+* Native `fixup` and `all` take `graph_origami/extensions.py:resolved_launch,options`
+  and `splitx/forecast.py:check_launch,endpoint` under `tools/`. Use the
+  measured-protocol **fixed-buffer** assumption `warm=True` on **both**
+  architectures: one preceding reference traversal (`371a329f7b6:shared/origami/src/origami/gemm_extensions.cpp:209`).
+  Phase 4's rotating CDNA inputs are not the protocol here. The local
+  replay is unchanged. No selection between warm and cold prices. Check
+  the partial bytes against B4. P3 is `switched.py:previous_price` in
+  `tools/graph_origami/`, no anchor. Zero and rounds as in B1. Freeze
+  all support, exclusions, denominators and the text sensitivity.
+* Timed permit: require `APPROVED freeze <full SHA>` followed immediately
+  by `issued <UTC>` in steering. `tools/splitx/prepare.py:decision,permit`
+  records the approval key hash and the exact two-line digest, issued
+  and checked/created UTC on the workstation. Push the permit itself
+  **before** acquisition. Every attempt's begin includes this permit,
+  source, binary and plan/gate/freeze digests, lane and clock source.
+  `tools/splitx/collect.py:bracket,acquire` + `clock.py:exchange` enclose
+  each attempt with UTC samples (remote clock sampled between workstation
+  send/receive, both before and after). Require raw start after the permit
+  even on the remote clock. `protocol.py:validate_clock` and
+  `audit.py:process,assemble` check both clocks, publication order and
+  no overlaps within lane, not an assumed clock correction. At the old
+  gates this extra instrumentation did not yet exist: workstation permit
+  file mtimes were 06:31:09 and 06:45:09 UTC Dec 17 respectively, **not**
+  independently bracketed issue times.
+
+CPU checks: `PYTHONPATH=tools python3 -B -m pytest -q tools/splitx`
+(58 passed), including synthetic 8-block launches, changed/missing
+packets and slots, non-matching approvals, loopback clock exchange and
+52-second skew. Both ledger 4 `admit` calls clear and reviewer
+`64b8e935a33` has zero missing keys on either arch. All 120 structural
+endpoints checked for mapping, flags, parts, stagger, grid and reduction
+**without** native pricing. The private database remains unavailable.
+
+Interim gate log: local 33 accepted with the exact teardown warning;
+retain the initial quarantine and refuse `gfx1201-76be578a9cf2` after
+post-dispatch interference (rc 0, no final idle sample; never retry).
+Two prelaunch busies for `gfx1201-1b880add93dc`. Four corrected bare
+cases complete. A 60 s Slurm allocation request expired **without a
+step or receipt**; a normal single-GPU allocation for the four scheduled
+cases is queued. Do not submit a second job. The SHA-256 of the encoded,
+sorted list of 40 adjusted bare/local attempt SHA-256s so far is
+`acd50b1745f39d1b26e82e1145716086a405effe07d86067546b4a92d162567f`.
+Full receipts and final support follow with the complete gate. No timing.

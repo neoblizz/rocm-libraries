@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=tools python3 -B -m splitx.audit gate|measure [--freeze PIN] [--write|--at PIN]."""
+"""Usage: PYTHONPATH=tools python3 -B -m splitx.audit gate|measure [--permit PIN] [--write|--at PIN]."""
 
 import argparse
 from collections import Counter, defaultdict
@@ -10,7 +10,8 @@ import time
 from graph_origami.evidence import encode, git, publish, require, sha, verified
 from splitx.collect import records
 from splitx.protocol import (AMENDMENT, ARCH, DATA, FIRST, INITIAL, OUT, PANEL, PLAN, SOURCE, WARNING,
-                             binding, canonical, command, envelope, placement, plan, remaining, validate_pair)
+                             approval_time, binding, canonical, command, envelope, placement, plan, remaining,
+                             timestamp, validate_clock, validate_pair)
 from splitx.register import blob
 from splitx.trace import verify
 
@@ -26,16 +27,21 @@ def published(pin, predecessor):
     return int(git('show', '-s', '--format=%ct', pin))
 
 
-def inputs(pin, freeze=None, gate=None):
+def inputs(pin, freeze=None, gate=None, stamp=None):
     stage = 'measure' if freeze else 'gate'
-    build_file = 'devices.json' if pin == FIRST else 'devices-v2.json'
-    build = canonical(verified(OUT / build_file, FIRST if pin == FIRST else ADJUSTED))
+    build_file = 'devices-timed.json' if freeze else 'devices.json' if pin == FIRST else 'devices-v2.json'
+    build = canonical(verified(OUT / build_file, pin))
     require(build['sources'] == {name: sha(blob(pin, name)) for name in SOURCE}
             and build['plan_sha256'] == PLAN and build['lanes'] == placement(plan()), 'unbound device source')
     for arch, panel in plan()['panels'].items():
         expected = {'libraries': panel['libraries'], 'images': panel['images']}
         require(sha(encode(expected)) == build['artifacts'][arch], 'compiled image mismatch')
-    return build, envelope(stage, build, pin, freeze, gate)
+    if freeze:
+        previous = canonical(verified(OUT / 'devices-v2.json', ADJUSTED))
+        require(encode(build | dict(sources=previous['sources'])) == encode(previous)
+                and build['sources']['tools/splitx/probe.cpp'] == previous['sources']['tools/splitx/probe.cpp'],
+                'different gate and timed images')
+    return build, envelope(stage, build, pin, freeze, gate, stamp)
 
 
 def idle(lane, sample):
@@ -63,10 +69,11 @@ def attempt_list(frame, bound, folder):
     return sorted(attempts, key=lambda item: (item['begin']['id'], item['begin']['attempt']))
 
 
-def process(frame, stage_pin, until, attempted=None, freeze=None, gate=None):
+def process(frame, stage_pin, until, attempted=None, freeze=None, gate=None, authority=None, authorized_at=0):
     initial = stage_pin == FIRST
-    build, permit = inputs(stage_pin, freeze, gate)
-    stage = permit['stage']
+    build, permit = inputs(stage_pin, freeze, gate, authority['authorization'] if authority else None)
+    if gate:
+        require(encode(permit) == encode(authority), 'unpublished permit')
     if initial:
         allowed = {row['id'] for row in frame['rows'] if row['arch'] == 'gfx942'} | {'gfx1201-144220c58593'}
     elif gate:
@@ -91,7 +98,7 @@ def process(frame, stage_pin, until, attempted=None, freeze=None, gate=None):
     for entry in attempted:
         grouped[entry['begin']['id']].append(entry)
     require(grouped.keys() == allowed, 'missing or unregistered attempt')
-    passed, refused, last = {}, {}, {}
+    passed, refused, last, wall = {}, {}, {}, {}
     for row in frame['rows']:
         case = row['id']
         if case not in bound:
@@ -101,6 +108,9 @@ def process(frame, stage_pin, until, attempted=None, freeze=None, gate=None):
         for number, entry in enumerate(entries):
             previous = last.get(lane, start)
             last[lane] = validate_pair(entry, bound[case], number, previous)
+            if gate:
+                wall[lane] = validate_clock(entry['end']['clock_brackets'], entry['begin'], last[lane],
+                                            wall.get(lane, authorized_at), until)
             require(last[lane] < until, 'attempt beyond publication')
             end = entry['end']
             require((end['state'] == 'busy') == (number + 1 < len(entries)), 'unexpected retry or unfinished case')
@@ -125,24 +135,33 @@ def initial_gate(frame):
     return process(frame, FIRST, published(AMENDMENT, FIRST) + 1, canonical(raw)['attempts'])
 
 
-def assemble(stage, at=None, freeze_pin=None, write=False):
+def assemble(stage, at=None, permit_pin=None, write=False):
     frame = plan()
     pin, freeze, gate = ADJUSTED, None, None
+    authority, authorized_at = None, 0
     if stage == 'measure':
-        require(freeze_pin, 'need freeze pin')
-        pin = freeze_pin
+        require(permit_pin, 'need permit pin')
+        authority = canonical(verified(OUT / 'permit.json', permit_pin))
+        pin = authority['code_pin']
         freeze = canonical(verified(OUT / 'freeze.json', pin))
         gate = assemble('gate', freeze['gate_pin'])
         require(freeze['gate_sha256'] == sha(encode(gate)) and freeze['plan_sha256'] == PLAN,
                 'freeze not bound to capture')
-        published(pin, freeze['gate_pin'])
+        stamp = authority['authorization']
+        authorized_at = published(permit_pin, pin)
+        require(published(pin, freeze['gate_pin']) <= approval_time(stamp['issued_utc'])
+                < timestamp(stamp['created_utc']) < authorized_at + 1, 'approval chronology')
+    else:
+        require(stage == 'gate' and not permit_pin, 'unexpected stage or permit')
     target = OUT / (stage + '.json')
     attempted = None
     if at:
         require(not write, 'immutable evidence')
         attempted = canonical(verified(target, at))['attempts']
-    until = published(at, pin) + 1 if at else time.time()
-    result = process(frame, pin, until, attempted, freeze, gate)
+    until = published(at, permit_pin or pin) + 1 if at else time.time()
+    result = process(frame, pin, until, attempted, freeze, gate, authority, authorized_at)
+    if stage == 'measure':
+        result['permit_pin'] = permit_pin
     if stage == 'gate':
         original = initial_gate(frame)
         result['initial_sha256'] = INITIAL
@@ -167,8 +186,8 @@ def assemble(stage, at=None, freeze_pin=None, write=False):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('stage', choices=('gate', 'measure'))
-    parser.add_argument('--freeze')
+    parser.add_argument('--permit')
     parser.add_argument('--at')
     parser.add_argument('--write', action='store_true')
     options = parser.parse_args()
-    assemble(options.stage, options.at, options.freeze, options.write)
+    assemble(options.stage, options.at, options.permit, options.write)

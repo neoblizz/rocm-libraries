@@ -126,7 +126,20 @@ def command(frame, row, captures=None, *, initial=False):
                           *([] if initial else [allocation(row)])]))
 
 
-def envelope(stage, build, pin, freeze=None, capture=None):
+def approval_time(value):
+    require(isinstance(value, str) and re.fullmatch(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,6})?(?:Z|\+00:00)',
+                                                  value, re.ASCII), 'approval UTC')
+    return datetime.fromisoformat(value.replace('Z', '+00:00')).timestamp()
+
+
+def check_authorization(stamp, pin):
+    require(isinstance(stamp, dict) and set(stamp) == {'issued_utc', 'created_utc', 'clock', 'approval_sha256', 'lines_sha256'}
+            and re.fullmatch('[0-9a-f]{64}', stamp['lines_sha256'])
+            and stamp['clock'] == 'workstation' and stamp['approval_sha256'] == sha(f'APPROVED freeze {pin}'.encode())
+            and approval_time(stamp['issued_utc']) < timestamp(stamp['created_utc']), 'missing or invalid approval')
+
+
+def envelope(stage, build, pin, freeze=None, capture=None, authorization=None):
     require(stage in ('gate', 'measure') and (stage == 'gate') == (freeze is None and capture is None)
             and (stage == 'gate' or (freeze and capture)), 'stage evidence')
     require(re.fullmatch('[a-f0-9]{40}', pin), 'published stage pin')
@@ -135,17 +148,42 @@ def envelope(stage, build, pin, freeze=None, capture=None):
         approvals['workspace'] = AMENDMENT
     if stage == 'measure':
         approvals['freeze'] = pin
+        check_authorization(authorization, pin)
+        require(freeze['gate_sha256'] == sha(encode(capture)) and freeze['plan_sha256'] == PLAN
+                and freeze['forecasts'].keys() == capture['passed'].keys()
+                and freeze['devices_sha256'] == sha(encode(build)), 'unbound timing frame')
+    else:
+        require(authorization is None, 'unexpected timing approval')
     return dict(stage=stage, panel=PANEL, plan_sha256=PLAN, code_pin=pin, build_sha256=sha(encode(build)),
                 approved=approvals,
                 freeze_sha256=sha(encode(freeze)) if freeze else None,
-                gate_sha256=sha(encode(capture)) if capture else None)
+                gate_sha256=sha(encode(capture)) if capture else None,
+                **(dict(authorization=authorization) if authorization else {}))
 
 
 def binding(permit, build, lane, row, args):
     arch = ARCH[lane]
     require(row['arch'] == arch, 'wrong device lane')
     return dict(permit=permit, lane=lane, id=row['id'], args=args, sources=build['sources'],
-                image_sha256=build['executables'][arch], library_manifest_sha256=build['artifacts'][arch])
+                image_sha256=build['executables'][arch], library_manifest_sha256=build['artifacts'][arch],
+                **(dict(clock='workstation' if lane == 'local' else 'compute') if permit['stage'] == 'measure' else {}))
+
+
+def validate_clock(brackets, head, ended, previous=0, until=float('inf')):
+    require(isinstance(brackets, list) and len(brackets) == 2, 'need both clock brackets')
+    lower = max(previous, timestamp(head['permit']['authorization']['created_utc']))
+    samples = []
+    for sample in brackets:
+        require(set(sample) == {'workstation_start', 'device_node', 'workstation_end'}, 'clock fields')
+        left, clock, right = [timestamp(sample[key]) for key in ('workstation_start', 'device_node', 'workstation_end')]
+        require(lower < left <= right < until and right - left < 15, 'unbounded or unordered clock exchange')
+        if head['lane'] == 'local':
+            require(left == clock == right, 'local clock mismatch')
+        lower = right
+        samples.append(clock)
+    require(timestamp(head['permit']['authorization']['created_utc']) < samples[0]
+            <= timestamp(head['started_utc']) < ended <= samples[1], 'unbracketed acquisition')
+    return lower
 
 
 def validate_pair(entry, bound, number, previous=0):
@@ -155,8 +193,12 @@ def validate_pair(entry, bound, number, previous=0):
     ended = timestamp(end['ended_utc'])
     require(previous < started < ended and encode(head) == encode(bound | dict(
         attempt=number, started_utc=head['started_utc'])), 'attempt ordinal, identity or UTC')
-    require(set(end) == {'state', 'launched_utc', 'ended_utc', 'begin_sha256', 'rc', 'before', 'after',
-                         'stdout', 'stdout_sha256', 'stderr_sha256'} and end['begin_sha256'] == sha(encode(head)),
+    fields = {'state', 'launched_utc', 'ended_utc', 'begin_sha256', 'rc', 'before', 'after',
+              'stdout', 'stdout_sha256', 'stderr_sha256'}
+    if head['permit']['stage'] == 'measure':
+        fields.add('clock_brackets')
+        validate_clock(end['clock_brackets'], head, ended)
+    require(set(end) == fields and end['begin_sha256'] == sha(encode(head)),
             'attempt pairing')
     lines = end['stdout']
     require(isinstance(lines, list) and all(isinstance(line, str) and '\r' not in line and '\n' not in line
@@ -170,10 +212,17 @@ def validate_pair(entry, bound, number, previous=0):
     else:
         require(end['state'] in ('complete', 'warning', 'rejected', 'interfered', 'interrupted', 'preflight-failed'),
                 'unknown state')
-        if end['state'] != 'preflight-failed':
+        if end['state'] == 'preflight-failed':
+            require(not output and not error and all(end[key] is None for key in ('launched_utc', 'rc', 'before', 'after')),
+                    'preflight failure must be prelaunch')
+        else:
             require(started < timestamp(end['launched_utc']) < ended, 'launch timestamp')
+            require(end['before'], 'missing idle check')
+        if end['state'] in ('interrupted', 'interfered'):
+            require(end['after'] is None, 'unexpected final idle sample')
         if end['state'] in ('complete', 'warning', 'rejected'):
-            require(type(end['rc']) is int and end['before'] and end['after'], 'incomplete end record')
+            require(isinstance(end['rc'], int) and not isinstance(end['rc'], bool)
+                    and end['before'] and end['after'], 'incomplete end record')
             warning = head['lane'] == 'local' and error == WARNING and head['permit']['code_pin'] != FIRST
             expected = 'rejected' if end['rc'] or (error and not warning) else 'warning' if warning else 'complete'
             require(end['state'] == expected, 'inconsistent exit and error classification')

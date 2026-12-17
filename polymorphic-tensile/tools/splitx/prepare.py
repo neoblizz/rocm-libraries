@@ -11,7 +11,9 @@ from pathlib import Path
 from codex_review_library import LLVM, read as deserialize, unbundle
 from graph_origami.evidence import ROOT, encode, git, parse, publish, require, sha, verified
 from splitx.collect import save, verify_files
-from splitx.protocol import DATA, OUT, PANEL, PLAN, SOURCE, command, envelope, placement, plan, read, source
+from splitx.audit import ADJUSTED, assemble, published
+from splitx.protocol import (AMENDMENT, DATA, OUT, PANEL, PLAN, SOURCE, approval_time, command, envelope,
+                             placement, plan, read, source, utc)
 from splitx.register import BASE, LIB, LOCAL, REVIEW, blob
 
 
@@ -65,21 +67,37 @@ def inventory():
     return result
 
 
+def decision(steering, pin, published_at):
+    line = f'APPROVED freeze {pin}'
+    matches = list(re.finditer(rf'^{line}(?:[ \t][^\n]*)?\nissued (\S+)[^\n]*$', steering, re.M))
+    require(len(matches) == 1 and published_at <= approval_time(matches[0][1]), 'need one dated approval after freeze')
+    return dict(approval_sha256=sha(line.encode()), lines_sha256=sha(matches[0][0].encode()), clock='workstation',
+                issued_utc=matches[0][1], created_utc=utc())
+
+
 def permit(stage, pin):
     require(re.fullmatch('[a-f0-9]{40}', pin) and git('merge-base', pin, PANEL) == PANEL
             and git('merge-base', pin, 'origin/pt/codex-splitx') == pin and git('merge-base', pin, 'HEAD') == pin,
             'need published pin descending from panel')
-    for path in (*SOURCE, OUT / 'plan.json', OUT / 'initial.json', OUT / 'devices-v2.json', 'tools/splitx/prepare.py'):
+    build_path = OUT / ('devices-timed.json' if stage == 'measure' else 'devices-v2.json')
+    for path in (*SOURCE, OUT / 'plan.json', OUT / 'initial.json', build_path, 'tools/splitx/prepare.py'):
         verified(path, pin)
-    build = read(OUT / 'devices-v2.json')
-    freeze, capture = None, None
+    build = read(build_path)
+    freeze, capture, stamp = None, None, None
+    steering = (ROOT / 'sessions/codex-splitx/ORCHESTRATOR.md').read_text()
     if stage == 'measure':
         freeze = parse(verified(OUT / 'freeze.json', pin))
-        capture = parse(verified(OUT / 'gate.json', pin))
-    token = envelope(stage, build, pin, freeze, capture)
-    steering = (ROOT / 'sessions/codex-splitx/ORCHESTRATOR.md').read_text()
+        capture = assemble('gate', freeze['gate_pin'])
+        verified(OUT / 'gate.json', pin)
+        published(ADJUSTED, AMENDMENT)
+        stamp = decision(steering, pin, published(pin, freeze['gate_pin']))
+    else:
+        require(pin == ADJUSTED, 'use approved B3 checkout for gate')
+    token = envelope(stage, build, pin, freeze, capture, stamp)
     for name, revision in token['approved'].items():
         require(re.search(rf'^APPROVED {name} {revision}(?:\s|$)', steering, re.M), f'missing {name} approval')
+    if stage == 'measure':
+        save(OUT / 'permit.json', token)
     save(DATA / f'{stage}.permit-v2.json', token)
     print(stage, pin, sha(encode(token)))
 
@@ -91,6 +109,11 @@ if __name__ == '__main__':
     parser.add_argument('--pin')
     options = parser.parse_args()
     if options.stage == 'build':
-        publish(OUT / 'devices-v2.json', encode(inventory()), options.write)
+        timed = inventory()
+        previous = parse(verified(OUT / 'devices-v2.json', ADJUSTED))
+        require(encode(timed | dict(sources=previous['sources'])) == encode(previous)
+                and timed['sources']['tools/splitx/probe.cpp'] == previous['sources']['tools/splitx/probe.cpp'],
+                'gate artifacts changed')
+        publish(OUT / 'devices-timed.json', encode(timed), options.write)
     else:
         permit(options.stage, options.pin)

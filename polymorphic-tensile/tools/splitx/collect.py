@@ -14,7 +14,7 @@ import time
 
 from graph_origami.evidence import ROOT, encode, parse, require, sha
 from splitx.protocol import (ARCH, DATA, OUT, WARNING, binding, command, envelope, placement, plan,
-                             read, remaining, source, utc, validate_pair)
+                             read, remaining, source, timestamp, utc, validate_pair)
 
 
 def save(path, item):
@@ -126,6 +126,19 @@ def lock_guard(stack, lane, gpu):
             fcntl.flock(second, fcntl.LOCK_EX | fcntl.LOCK_NB)
 
 
+def bracket(lane):
+    if lane == 'local':
+        left = sample = right = utc()
+    else:
+        print('CLOCK', flush=True)
+        left = input()
+        sample = utc()
+        print('SAMPLE ' + sample, flush=True)
+        right = input()
+        require(0 <= timestamp(right) - timestamp(left) < 15, 'clock exchange timed out')
+    return dict(workstation_start=left, device_node=sample, workstation_end=right)
+
+
 def acquire(folder, frame, permit, build, lane, row, args):
     gpu = device(lane)
     binary, env = verify_files(lane, frame['panels'][ARCH[lane]], build)
@@ -134,6 +147,11 @@ def acquire(folder, frame, permit, build, lane, row, args):
     bound = binding(permit, build, lane, row, args)
     previous = records(folder, bound)
     require(all(record['end']['state'] == 'busy' for record in previous), 'no retries after launch')
+    timed = permit['stage'] == 'measure'
+    if timed:
+        opening = bracket(lane)
+        created = timestamp(permit['authorization']['created_utc'])
+        require(min(timestamp(value) for value in opening.values()) > created, 'clock precedes permit')
     head = bound | dict(attempt=len(previous), started_utc=utc())
     require(not previous or head['started_utc'] > previous[-1]['end']['ended_utc'], 'overlapping attempts')
     stem = folder / f"{row['id']}.{len(previous):04}"
@@ -164,10 +182,14 @@ def acquire(folder, frame, permit, build, lane, row, args):
         result = dict(begin_sha256=sha(encode(head)), state=state, launched_utc=launched, ended_utc=utc(),
                       before=before, after=after, rc=status, stdout_sha256=sha(output), stderr_sha256=sha(error),
                       stdout=output.decode('ascii', errors='replace').splitlines())
-        save(Path(str(stem) + '.end.json'), result)
-        if error:
-            with Path(str(stem) + '.stderr').open('xb') as stream:
-                stream.write(error)
+        try:
+            if timed:
+                result['clock_brackets'] = [opening, bracket(lane)]
+        finally:
+            save(Path(str(stem) + '.end.json'), result)
+            if error:
+                with Path(str(stem) + '.stderr').open('xb') as stream:
+                    stream.write(error)
     print(lane, row['id'], state, flush=True)
     return {'complete': 0, 'warning': 0, 'busy': 3, 'rejected': 4}.get(state, 5)
 
@@ -177,11 +199,14 @@ def run(options):
     lane, stage = options.lane, options.stage
     folder = DATA / 'runs' / ('adjusted' if stage == 'gate' else stage) / lane
     folder.mkdir(parents=True, exist_ok=True)
-    build = read(OUT / 'devices-v2.json')
+    build = read(OUT / ('devices-timed.json' if stage == 'measure' else 'devices-v2.json'))
     permit = read(DATA / f'{stage}.permit-v2.json')
     freeze = read(OUT / 'freeze.json') if stage == 'measure' else None
     capture = read(OUT / 'gate.json') if stage == 'measure' else None
-    require(encode(permit) == encode(envelope(stage, build, permit['code_pin'], freeze, capture)), 'wrong permit')
+    expected = envelope(stage, build, permit['code_pin'], freeze, capture, permit.get('authorization'))
+    require(encode(permit) == encode(expected), 'wrong permit')
+    if stage == 'measure':
+        require(encode(permit) == encode(read(OUT / 'permit.json')), 'wrong published timing permit')
     assignments = placement(frame)
     allowed = set(freeze['forecasts']) if freeze else remaining(frame)
     count = 0
