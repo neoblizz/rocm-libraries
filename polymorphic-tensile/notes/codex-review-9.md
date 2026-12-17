@@ -218,3 +218,49 @@ Branch snapshots (reviewed read-only, findings sent as dated session steering):
   panel hash and ID order checked, but local comparison results not independently pinned by
   the code. Preserve the distinction between the exact holdout and broad-panel flips in
   `notes/codex-poolbatch.md:Measurements`; rows/hour is not a GEMM speedup.
+
+## Steering S2 — wave-2 freeze, overlap and independent score
+
+**Verdict:** the arithmetic reproduces. The panel is UID-disjoint from wave 1 and
+detaxis, **not** from split8. At `pt/claude-steer-8` `5ec8ac6967c` I found 25 of
+1,445 UIDs in `78df517cb6a:graph/split8/CANDIDATES-gfx942.json` and sent the IDs to
+both sessions. `774d43dae49:orchestration/libsample/wave2/amendment-A1-split8-overlap.json`
+matches exactly (including candidate digest). It keeps the original primary and defines
+the sensitivity below. This is not evidence of label leakage between the two tasks.
+
+* `tools/review_wave2.py:main,verify` checks the six committed tool hashes, sample,
+  eight shards (ordered by library then ID), two solution-table digests, IDs, UIDs,
+  kernel symbols, structural predictions, probabilities, exposure classes and exact sets.
+  All match. A separate read-only SSH audit on the primary MI300X pool compared 15/15
+  deployed hashes to `orchestration/libsample/wave2/freeze.json`: the eight shards,
+  worker, bench, generator, YAML template, host library and the two device manifests
+  (12 files `49a9e0ec…`, 28 files `1f438168…`; sorted per-file SHA-256 lines hashed
+  as in `tools/steer8/freeze_wave2.py:manifest`). CPU tools checked in Git, not assumed
+  deployed. This establishes matching bytes when read, not clock synchronization. S2
+  reports a ~52 s clock offset; I did not independently establish launch chronology.
+* Independently unioned all wave-1 picked UIDs, then `graph/detaxis/{axis,column}.json`
+  rows and kernel aliases: 842 → 888 → 920. Scanned both serialized library mappings,
+  taking referenced indices with batch-one keys before counting distinct library/UID
+  pairs outside that union. Among 4,944,312 total matching keys, the remaining kernel
+  universe comprises 15,268 StaticGrid/None pairs and 76 StaticGrid/StreamK exclusions.
+  Zero sampled UIDs outside the eligible set. This tests the policy in
+  `tools/steer8/wave2_sample.py:exposed_uids,universe,main`, not body-level disjointness.
+* Replay: `python3 -B tools/review_wave2.py 7f5a3304f92 ~/pt-data/claude-steer-8/w2work --score`.
+  Also ran frozen `tools/steer8/wave2_score.py SAMPLE_JSON RAW_JSONL` on `5ec8ac6967c`'s
+  sample and `7f5a3304f92:orchestration/ledger/libsample_mi300x_wave2.jsonl` (SHA-256
+  `6bdeed3a57d5e9ce764ea0aba929411779ad0dbb597c8d27ab87911995355f14`). Primary results agree.
+  The independent path also checks result-ID bijection, problem and prediction equality,
+  discovered index/UID and valid skips. Three mismatched incumbents refused. In 56 unit
+  problems, 112 skipped checks count as vacuous, not as observed passes. The frozen
+  worker gates even mismatched picks before classifying; the scorer alone does not check
+  result uniqueness (`tools/steer8/wave2_worker.py:run_chunk`, `wave2_score.py:score`).
+
+| Panel | Scored | Protected / USO1 each | Structural exact | Determinate exact | Indeterminate n / log loss / Brier |
+|---|---:|---:|---:|---:|---:|
+| Primary | 1,442 | 1,442 | 1,202 | 1,185/1,208 | 234 / .6044 / .2039 |
+| Without 25 | 1,417 | 1,417 | 1,189 | 1,173/1,196 | 221 / .6138 / .2071 |
+
+Primary structural one-start 597/597, multi-start 605/845. Determinate exact by
+output: f16 262/272, bf16 273/285, f32 650/651. Multi-start f32 driver broke 310/313.
+The frozen pooled thresholds hold; the `hold` class alone is only 119/128. Do not
+interpret a probability of preservation as a deterministic guarantee.
