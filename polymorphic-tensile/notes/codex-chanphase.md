@@ -159,3 +159,22 @@ sources including `T/phase.py`. Staging goes to an independent directory.
 `graph/edits/codex-chanphase-reader-abi.json` repeats the P1 forecast;
 the first thresholds and decoder stand. Request both grants on this
 new pin for one reader transport only. No GEMM, timing or automatic retry.
+
+## P6. Ledger 7 and new permit, before acquisition
+
+**Steering T1.** `T/exposure.py:ledger` checked the official ledger at
+`22a3ab2d44c` against P3 and ledger 6. No missing bodies, typed tiles,
+problems, UIDs or symbols; all P3 keys of those kinds are hard.
+`G/ledger7.json` binds both sources and the ledger digest. This does
+not authenticate a new candidate against a release or authorize a
+GEMM. No incumbent set in P5; `admit` requires a **nonempty** list.
+T1 reserves only the exact 40 U2 TT rows for item 3 (`tools/steer7/exposure_ledger.py:check`
+at that steering pin). The six local rows remain excluded. Replay
+with `PYTHONPATH=tools:tools/demand python3 -BO -m chanphase.exposure`.
+
+**Steering T2, review-8 R3 #6.** P5 changes the binary digest in the
+plan, and the staging paths, inputs and evidence binding in the host
+wrapper. T0 spent. New `probe` and `acquisition` issued at 14:15:10 UTC
+on `2ed0010eb4bd8fdcdabece915233b145b0685306`. `G/reader-abi-permit.json`
+binds the 22 inputs. One detached reader, GPU 1 only. No GEMM or timing.
+P4's 26 tests passed again. No change to P3's coverage limitation.

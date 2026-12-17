@@ -1,0 +1,47 @@
+{
+  "base": "6cec8bbf141795f115aba95fe9242cb18c6d28be",
+  "counts": {
+    "hard": {
+      "body": 288,
+      "index": 176,
+      "macro": 343,
+      "problem": 909,
+      "symbol": 594,
+      "tile": 259,
+      "uid": 683
+    },
+    "soft": {
+      "body": 125,
+      "index": 296,
+      "macro": 77,
+      "problem": 881,
+      "symbol": 605,
+      "tile": 6,
+      "uid": 175
+    }
+  },
+  "inputs": {
+    "graph/origami/usotail/local.json": "b135738a2b7dc239c82389115acca52b9b53f526a71929cfcd90b35ba496c602",
+    "graph/origami/usotail/panel.json": "23d7fcd7819329c35f4811725b1d2006dc9792d5e082c7e6c560faf434190b5b",
+    "graph/origami/usotail/probe.json": "6c61d93cfbe0430cfb3f4306f27d95a1645259c3a55304a3c60b91accb91be6b",
+    "graph/splitcost/plan.json": "eaabfc7b3b0391545655e51c6650c40085b0b80efafeebaa72ca4f9b9253e37a",
+    "graph/splitcost/supplement.json": "0e1343c5e7be3e61fd487e9f4416cb24752939a2f3c12a6ed3cdc367b774aff8"
+  },
+  "ledger": {
+    "commit": "22a3ab2d44c72876efebaf25647b0558e3a4434b",
+    "path": "graph/steer7/exposure-ledger.json",
+    "sha256": "d8415bec0cb5d692ff89814706ae48cc2b6ab530e6205702e3abdcf9db624907"
+  },
+  "phase6_counts": {
+    "body": 97,
+    "index": 154,
+    "macro": 76,
+    "problem": 274,
+    "symbol": 105,
+    "tile": 76,
+    "uid": 154
+  },
+  "phase6_sha256": "7bbc39cfab839ea4494f06abbe66a52ccb76c5189a08b30e231db11d825789dd",
+  "reader_incumbents": [],
+  "scope": "Historical coverage, not admission. No GEMM identity in the private reader."
+}
