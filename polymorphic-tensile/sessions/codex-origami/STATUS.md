@@ -12,12 +12,13 @@ Done: Registered the protocol in notes/graph-origami.md §1. Built stock Origami
   Acknowledged S2. mapping.json fixes RDNA traversal at 32 WGP x CUOccupancy (stock still 64 CUs); require native support before freeze.
   Acknowledged R94: 9 distinct problems are not 9 independent kernel replicates. Built F packet probe and pinned source, host and code objects. 34 CPU tests passed. No F launches.
   S3(b) acknowledged pre-forecast and pre-launch: F alone cannot establish magnitude success. Keep it fixed, no F2 or pooling. S2 native 371a329f7b6 built.
-Next: Native switches, freeze P3/zero/all with mapping and probe receipt, launch only afterward. Separate STRUCT, then D3.
+  R94–95/R97 acknowledged pre-forecast: v2 ABI 152 bytes verified from all 8 compiled symbols; stricter packet words, geometry, masks, chronology and changed-plan checks. No F GPU use.
+Next: Native switch freeze on S2 version, launch only after publication. Separate STRUCT, then D3.
 Blockers: None.
-Last-updated: 2026-12-16T21:04:58-08:00
+Last-updated: 2026-12-16T21:09:06-08:00
 
 Summary:
 S1 E stock: 129 unsupported, 171 ties, 5 grid-matched movers.
 Four moving problems, gap CI [-.91850,+.02579]; 0 strictly flag-free.
 S1/S1.4 and R90: F fixed at 9 problems/8 UIDs; no launch yet.
-S3(b): F is underpowered for magnitude; no F forecast or launch yet.
+S3(b): F underpowered. R94–95/R97: v2 ABI, gate and receipts.

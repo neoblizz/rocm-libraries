@@ -92,6 +92,14 @@ struct Packet
         return value;
     }
 
+    void* pointer(size_t offset) const
+    {
+        void* value;
+        require(offset + sizeof(value) <= bytes.size(), "truncated pointer");
+        std::memcpy(&value, bytes.data() + offset, sizeof(value));
+        return value;
+    }
+
     bool sameLaunch(const Packet& other) const
     {
         return function == other.function && shape == other.shape && stream == other.stream
@@ -122,7 +130,7 @@ extern "C" hipError_t hipExtModuleLaunchKernel(hipFunction_t function, uint32_t 
             "not a single packed dispatch");
     const auto* first = static_cast<const uint8_t*>(extra[1]);
     const auto size = *static_cast<size_t*>(extra[3]);
-    require(size >= 104 && size <= 1024, "packet length");
+    require(size == 152, "packet length");
     *capture = {function, stream, {globalX, globalY, globalZ, localX, localY, localZ}, shared, flags,
                 std::vector<uint8_t>(first, first + size)};
     return nativeLaunch()(function, globalX, globalY, globalZ, localX, localY, localZ, shared, stream,
@@ -274,12 +282,17 @@ int main(int argc, char** argv)
                 std::printf("BIND %u %zu %u %u %u %u %u %u %u %u %u\n", arm, current.bytes.size(),
                             current.word(4), current.word(8), current.word(12), shape[0], shape[1], shape[2],
                             shape[3], shape[4], shape[5]);
-            require(shape[3] == 128 && shape[4] == 1 && shape[5] == 1
-                        && uint64_t(shape[0]) * shape[1] * shape[2] == uint64_t(groups) * 128,
+            require(shape == std::array<unsigned, 6>{groups * 128, 1, 1, 128, 1, 1},
                     "launch geometry");
             require(current.word(0) == 1 && current.word(4) == (arm ? 1U : word)
+                        && current.word(8) == 0x08010008
                         && current.word(12) == groups && current.word(16) == rows && current.word(20) == cols
-                        && current.word(24) == 1 && current.word(28) == depth, "launch arguments");
+                        && current.word(24) == 1 && current.word(28) == depth
+                        && current.pointer(32) == inputA.ptr && current.pointer(40) == inputB.ptr
+                        && current.word(48) == (transposed ? depth : rows) && current.word(56) == depth
+                        && current.word(64) == 0x3a800000 && current.word(68) == 0
+                        && current.pointer(72) == result.ptr && current.pointer(80) == result.ptr
+                        && current.word(88) == rows && current.word(96) == rows, "launch arguments");
             if(pattern == "exact")
                 packets[arm] = current;
             require(current.sameLaunch(packets[arm]) && current.bytes == packets[arm].bytes, "unstable dispatch");

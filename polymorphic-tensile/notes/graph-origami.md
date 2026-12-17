@@ -440,7 +440,7 @@ uses n_cu without this conversion. Do not freeze that preview; require the
 ### F probe [V, P]
 
 `tools/origami_eval.py device build` compiles the single local harness;
-`graph/origami/fresh-build.json` binds its source, executable, release host
+`graph/origami/fresh-build-v2.json` binds its source, executable, release host
 libraries, exact tables, code objects and command tuples. Adapted the
 packed-dispatch interposition in `tools/codex_graph2_device/incumbent.cpp:hipExtModuleLaunchKernel`.
 `tools/graph_origami/fresh_probe.cpp:main,Packet::replay,timeBlocks` takes
@@ -461,3 +461,16 @@ require both ON comparisons to be uniform. `hipEventElapsedTime` measures
 hot kernel replay, **not** descriptor or selection latency. SMI and the
 repository's WSL busy-process fallback are inside the workstation GPU lock.
 The probe does not require a performance result to pass its gates.
+
+R94–95/R97 preflight amendment, before F prices or launches: the original
+v1 build record is **superseded**, no v1 data. `device.py:packet_abi` checks
+both read-only release code objects via the AMDGPU metadata of each UID:
+**152 bytes**, including the pointer, dimension and stride offsets (not
+the earlier test's placeholder 208). The full expected mapping word is
+`(32 << 22) | (1 << 16) | 8` (`T/src/ContractionSolution.cpp:2089-2110`).
+Both C++ and the verifier require `(128 × tiles,1,1)` global, `(128,1,1)`
+local. `test_fresh.py:test_packet_and_timing_verifier` covers the review's
+oversize, malformed Unicode, geometry and impossible uniformity witnesses.
+The registration, device plan, exact release, forecast bytes, phase, case,
+start/end UTC, transcript, gate and publication history are checked on
+replay (`device.py:verify_plan,receipt,validate`).

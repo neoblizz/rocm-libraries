@@ -3,7 +3,7 @@
 import pytest
 
 from graph_origami import device, fresh
-from graph_origami.evidence import parse
+from graph_origami.evidence import encode, parse, sha
 
 
 def test_registered_exclusions_and_plan():
@@ -30,6 +30,20 @@ def test_cannot_launch_before_publication(monkeypatch):
             device.run(stage, None, None)
 
 
+def test_changed_frozen_pin_or_plan_is_not_executable():
+    panel = device.frame()
+    build = device.BUILD.read_bytes()
+    receipt = dict(build_sha256=sha(build), frame_sha256=sha(encode(panel)), plan_sha256=sha(encode(device.plan(panel))))
+    rows = panel['rows']
+    device.verify_plan(dict(receipt=receipt, rows=rows), panel, build)
+    for field in ('uid', 'source_index', 'edit', 'family'):
+        corrupt = [dict(rows[0], **{field: str(rows[0][field]) + '1'}), *rows[1:]]
+        with pytest.raises(ValueError):
+            device.verify_plan(dict(receipt=receipt, rows=corrupt), panel, build)
+    with pytest.raises(ValueError):
+        device.verify_plan(dict(receipt=dict(receipt, plan_sha256='0' * 64), rows=rows), panel, build)
+
+
 def test_packet_and_timing_verifier():
     spec = next(iter(device.plan(device.frame()).values()))
     rows, cols, depth, _, index, uid, symbol, groups, word, calls = spec
@@ -38,7 +52,7 @@ def test_packet_and_timing_verifier():
         checksum = device.exact_digest(rows, cols, depth) if pattern == 'exact' else 'a' * 64
         for arm in (0, 1):
             if pattern == 'exact':
-                lines.append(f'BIND {arm} 208 {1 if arm else word} 65544 {groups} {groups * 128} 1 1 128 1 1')
+                lines.append(f'BIND {arm} 152 {1 if arm else word} {0x08010008} {groups} {groups * 128} 1 1 128 1 1')
             lines.append(f'GATE {pattern} {arm} 0 {rows * cols} {checksum}')
     assert device.verify([*lines, 'END'], spec, False) == ([], [])
     for block in range(10):
@@ -58,3 +72,12 @@ def test_packet_and_timing_verifier():
     for invalid in (lines[:-1], lines + ['END']):
         with pytest.raises(ValueError):
             device.verify(invalid, spec, True)
+    for source, replacement in [(' 152 ', ' 105 '), (str(0x08010008), '4294967304'),
+                                (str(0x08010008), '8'), (str(0x08010008), '０' + str(0x08010008)),
+                                (f' {groups * 128} 1 1 ', f' 1 {groups * 128} 1 '),
+                                (f'rows 1 0 {rows * cols}', 'rows 1 0 1'),
+                                ('cols 0 0 ', f'cols 0 {rows * cols} ')]:
+        broken = [line.replace(source, replacement) for line in lines]
+        assert broken != lines
+        with pytest.raises(ValueError):
+            device.verify(broken, spec, True)
