@@ -41,18 +41,20 @@ Phase: RESEARCH
 
 - **R18 both** `tools/codex_review_cross4.py bf363edd51e ec2f98f29d4` six projections, 54 paired intervals match. S win on only two kernels. Combined fixed minus zero CI [−1.08159,+.11969]. Projection before results publication, not proof of pre-acquisition timing. Saw 2f05030be2e. No steering.
 
+- **R19 codex-mech** `tools/codex_review_fanin4.py 2f05030be2e --faults`: 14/14 counts, terms and forecasts, 51/51 helper refusals. M3 S win only two kernels; historical S .61122 vs .42971 zero, P3 S .41727 vs .29873. Count rule, not latency. Other tip bf363edd51e. No steering.
+
 ## Next
-- Verify `2f05030be2e` counts, `729b8a9d9a1` bounds and `b279c6bc647` common support.
+- Verify `729b8a9d9a1` bounds and `b279c6bc647` common support, P3 cleaner subset.
 - Then audit new revisions, paired uncertainty, evidence readers and viewer. For metadata-only viewer updates require unchanged price, abstention, historical data and menu order on identical inputs; challenge missing/duplicate IDs, unknown versions, invalid confidence and partial prices.
 
 ## Blockers
 - None. No verdict before artifacts land.
 
 ## Last-updated
-2026-12-16T16:50:52-08:00
+2026-12-16T16:52:58-08:00
 
 Summary:
-R18 shared M3 results agree. S win: three problems, two kernels only.
-Both pooled comparisons unresolved. No kernel or policy switch.
+R19 static S 14/14 count/price matches, 51 refusals. No latency gate.
+M3 positive subset still just two kernels. Older S panels do not win.
 Graph-mag-2: R13/R14/R16 still open. Do not promote skips.
-Next: fan-in, bounds and support. No steering file.
+Next: bounds and common support. No steering file.

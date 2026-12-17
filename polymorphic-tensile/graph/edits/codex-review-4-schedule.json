@@ -52,5 +52,12 @@
       "kernel_latency_change_pct": null
     }
   },
+  "static_fanin": {
+    "regime": "2f05030be2e:graph/edits/codex-mech-static-fanin.json:edits; integral static S with even tree or parallel(DP)",
+    "edit_ops": ["replace interval enumeration by SK_FAN_IN counts within scope only"],
+    "predicted_delta": {"protocol": "323fb34e187", "path": "SK_FAN_IN -> PARTIAL_TILE_FIXUP -> EXPOSED_SPAN; SK_FAN_IN -> SERIAL_HANDOFF -> TIME", "change_in_forecast_pp": 0},
+    "measured_delta": {"kind": "CPU equivalence only", "matches": 14, "trials": 14, "kernel_latency_change_pct": null},
+    "evidence": ["tools/codex_review_fanin4.py:fragments,challenges", "notes/codex-review-4.md:R19"]
+  },
   "evidence": ["9b1cc2fa33a:projects/hipblaslt/tensilelite/src/StreamK.cpp:usePerTileSplit", "9b1cc2fa33a:projects/hipblaslt/tensilelite/src/ContractionSolution.cpp:1093", "9b1cc2fa33a:projects/hipblaslt/tensilelite/tensilelite/Components/StreamK.py:skAssignItersPerTile"]
 }

@@ -742,3 +742,34 @@ missing/non-integer bindings, invalid workspace and anchor; distinguish
 what a standalone arithmetic helper needs from evidence admission. Check
 fixed-parameter S grouping by kernel as a sensitivity (same R0 bootstrap,
 blocks renamed to kernel; not a replacement for per-problem scores).
+
+## R19 — static fan-in is a useful count rule, not a timing gate
+
+[R] `tools/codex_review_fanin4.py 2f05030be2e --faults` checks
+`graph/edits/codex-mech-static-fanin.json:edits` and reproduces the
+proposal through the scoped overlay. `fragments` matches counts, three
+time terms and forecasts on 14/14 rows by interval traversal, independent
+of `tools/codex_mech_fanin.py:counts,price`. Two positive controls and 51
+invalid helper arguments (including uneven tree extras) behave as expected.
+The input records are fixed upstream; these helper rejections do not attest
+dispatch or prove a workspace allocation from geometry alone.
+
+[R] Fixed anchored median absolute log errors and paired difference CI:
+
+| support | problems | per problem fixed / zero | kernels | per kernel fixed / zero | kernel CI |
+|---|---:|---:|---:|---:|---:|
+| phase-2 S | 7 | .61122 / .42971 | 2 | .67212 / .43650 | [−.30177,+.77301] |
+| P3 S | 4 | .41727 / .29873 | 4 | .41727 / .29873 | [−1.72437,+.58069] |
+| M3 S | 3 | .16905 / 1.09179 | 2 | .18018 / 1.06050 | [−.92274,−.83789] |
+
+Two kernels produce very few distinct bootstrap outcomes. M3 positives
+do not transfer even at the point on the older panels. `noise_pct` in the
+proposal is not uniform: e.g. 130 and P3 11/19 retain historical floors,
+not the both-arm margin (R10/R12). The counts generalize within scope;
+latency is still hypothetical. No independent measurement in this check.
+
+[D] Next check `729b8a9d9a1:tools/codex_mech_bounds.py:ratio_interval,path_lines`
+by endpoint/intersection math, not fitted exposure. For the bridge, cutting
+IDLE_SERVICE must remove exactly its signed term and leave other paths
+intact. Cutting priced partial service with unpriced replacement must yield
+**no price**, never a zero contribution, wherever transfers are positive.
