@@ -270,3 +270,18 @@ timing freeze. Same incumbent OFF, strict and E1g; forecast both
 E1g/OFF and E1g/USO1 via stock, extended Origami and zero. No fitted
 alias term, no comparison to a timed plain re-aim. The incremental
 effect of the cap alone is **not** identified by these arms.
+
+## D6. D3 archive, before decoding
+
+**Transport only.** `graph/detaxis/axis-raw.json:attempts` holds all 34
+ordered receipts, SHA256 `14a8692e68c38eaf3fb0c9245d8747450cfd2a13fb2d235968160ef4a9a38360`.
+No retries, no timing. T3 approval on D3 at 14:42:05 UTC, corroborated
+by steering `7f277940cdb:notes/claude-steer-7.md:T4.3`. On December 17
+the workstation brackets span 14:42:43.668–14:50:40.532, the bare MI300X
+brackets 14:41:51.153–14:49:49.547 UTC; only the workstation orders the
+approval. `tools/detaxis/detach.sh axis DRIVER run HOST N` under the
+shared locks, N = 4, 6, 6, 6, 6, 6, with driver
+`ea38693af146c578e2bfe9ee79c7c72414db7e10`. `detaxis.acquire axis DRIVER
+publish` verified the envelopes. No pass inferred. Pattern database
+unset. D5 column ticket `graph/detaxis/control-column.json` requests
+`panel d86a15c8791da199b0d04f933e6abf7a7be04ac9`, not a grant.
