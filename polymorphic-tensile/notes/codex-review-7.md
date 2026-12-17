@@ -166,3 +166,74 @@ These are historical checks, not calibration. No timed data or approvals
 in the three reviewed phase-six diffs. `tools/codex_review_refs7.sh`
 checks steering, fetches origin and scans commit messages and patches.
 No host-pattern hits. That cannot establish the physical origin of a run.
+
+## R4. T0, gate permits and negative controls
+
+**5,7. D — U2 checked, parser defect closed.** `tools/codex_review_usotail7.py
+--source` reproduces the 46 Equality picks, 92 normalized argument images,
+register words, realized start sets and launch vectors, including the
+different TT and TN strides. Output SHA-256 `adaa94e4b4c72a034e44a0fb42d832fd111ea2eb47a937c047a889d03fe3cb81`.
+8/32/6 bodies, 17/67/13 aliases, 8/22/3 typed macros in probe/panel/local;
+no collisions between sets, with C2, or with the R2+ledger 6 union.
+These are declared release aliases, not an independent dump of the ELF.
+At `5d4b390595b:tools/usotail/frame.py:bound_launch,parse_frame`, both
+regressions pass. All 184 variants of the R3 attack (drop both images,
+drop the second, duplicate the first, append the first) fail. `eee1d016724:
+tools/usotail/worker.py:inputs,bound` rebuilds the launch; `acquire.py:
+checked,validate` rebinds it at replay. Check captures separately.
+
+**V/D — no U3 activation.** Rebuilt the analytical native path from
+`d611b122582` (not the phase-5 control build). `5d4b390595b:tools/usotail/model.py`
+on local and probe reproduces both `graph/origami/usotail/*-pre.json`
+(`69ae3dbf5c05…`, `ff4d47d9d511…`) and graph exports byte for byte. All
+stock prices zero; only nonzero ext is local 10635, +7.84482%. Predictions,
+not observations. `eee1d016724:notes/codex-usotail.md:U3a` withdraws the
+whole-dispatch rate before acquisition. `ab932f79ee9:notes/claude-steer-6.md:T0.4`
+approves only the natural untimed keys at `619fe78f46d`. No padded gate,
+probe collection or time estimate authorized by that decision.
+
+**8. D — T0.3 time unit off by three orders.** At `d611b122582:
+graph/splitx/primary/scores.json:rows`, take the five complete `full`
+g=2 rows. `(median_us[1]−median_us[0]) × 10^6 / (MN)` is **4.71–6.09 ps**
+per output, not about 6 ns. Example 4096×4096×8192: 573.345810 −
+471.162081 = 102.183729 µs; 6 ns × MN alone would be 100663 µs.
+This compares raw medians, not the paired ratio score or a slope fit.
+No evidence the wrong unit entered a forecast. Correct the rationale;
+do **not** use these exposed data as a calibration. The H1 then H2
+fixed sequence is registered at `ca23f0d1bdb:notes/codex-splitcost.md:C4`.
+
+**9. D — C4 validation holes, not an acquisition allegation.** In
+`ca23f0d1bdb:tools/splitcost/test_protocol.py:gate_lines,probe`, use the NN
+probe fixture as successful stdout, with SHA-paired header and two valid
+clock brackets as in `test_independent_clock_domains`. With a valid
+`before`, changing only `after.model` from `0x74a9` to `0x74a1`, or
+either clock to `0Mhz`, passes `protocol.py:validate_pair` plus
+`trace.py:verify`; changing the model to `0x0000` fails. Restore
+`tools/splitx/audit.py:idle,process`'s positive clocks and equal
+models at ingress. `eee1d016724:tools/usotail/acquire.py:device,envelope`
+already checks model continuity but also accepts zero clocks. Actual
+idle readings are not speed locks. Flag invalid samples rather than
+dropping slow timings. C4's existing tests pass 18/18.
+
+Separately, `protocol.py:approval,validate_permit` accepts
+`APPROVED probe <DESIGN> local only` followed by a dated `issued` line
+for a gfx942 probe gate. In memory, validation and binding to a bare
+case both succeeded. Require exact lines per T0.2 (or parse and enforce
+scope), including replay of `lines_sha256`. C4 now requires design and
+constants decisions for timing; verify order against published decisions.
+All four **actual** `16df4231cf0:graph/splitcost/*-permit.json` hashes
+match the unsuffixed T0 lines, `issued 2026-12-17T12:16:03Z`, C2 design
+and C4 sources and inputs; created 12:18:55–56 UTC before publication
+12:19:04. No timing permit. Reapplying `tools/splitcost/probe.patch`
+with zero fuzz via `prepare.py:compiled` reproduces `runtime.json`'s
+`04490c88d803…` source; all 122 runtime export entries differ only in build.
+
+**10. H — do not invert the necessity control.** T0.4–5's proposed
+interaction is useful, but a null interaction cannot exclude address
+aliasing if both strides map identically or the test lacks power. A
+positive interaction alone also admits changes to locality or transaction
+counts. Register the expected contrast and first check that the padding
+actually alters the proposed spread on each body, including XCC placement;
+check work and request controls, counter exposure and uncertainty. Report
+failure to resolve this mechanism, not proof all aliasing is absent. A
+counter score without held-out time skill cannot license the TIME edge.
