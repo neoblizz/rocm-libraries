@@ -2,6 +2,9 @@
 """Usage: tools/codex_review_probe6.py ACQUISITION CONSTANTS. CPU replay of the registered MI300X probe."""
 
 import argparse
+import csv
+import io
+from itertools import product
 from math import hypot, isclose
 from pathlib import Path
 import sys
@@ -14,6 +17,7 @@ from codex_review_history6 import ROOT, blob, encode, git, parse, require, sha
 
 ORIGINAL = '59a2510d33042dc1050509354b05b1d2b773279f'
 REGISTER = 'a493078a3d0904b51a1d0ef449d35902101f4957'
+DATA = '2030b852aea2bab60dd0e09eff6248a2b718f4d9'
 PLAN = 'ab0ee44143b5f1fc4db0b46a4bd50286298fa49da1db515da691cd8576ed4368'
 FOLDER = 'graph/origami/demand/'
 PITCHES = (4096, 8192, 16384)
@@ -128,16 +132,88 @@ def compatibility():
             'unregistered change beyond loader fix')
 
 
+def descriptors(raw, counters, symbols, decoder):
+    """Check the full acquired descriptor stream before strict name translation."""
+    fill, copy = '__amd_rocclr_fillBufferAligned', '__amd_rocclr_copyBuffer'
+    expected = [item for role in [symbols[0]] * 2 + [symbols[1]] * 30 for item in (fill, role, copy)]
+    expected.extend([symbols[1]] * 90)
+    geometry = {fill: (19456, 256), copy: (512, 512)}
+    rows = csv.DictReader(io.StringIO(raw.decode('ascii')), strict=True)
+    fields = 'Correlation_Id Dispatch_Id Agent_Id Queue_Id Process_Id Thread_Id Grid_Size Kernel_Id Kernel_Name '
+    fields += 'Workgroup_Size LDS_Block_Size Scratch_Size VGPR_Count Accum_VGPR_Count SGPR_Count '
+    fields += 'Counter_Name Counter_Value Start_Timestamp End_Timestamp'
+    require(rows.fieldnames == fields.split(), 'descriptor columns')
+    text = {'Agent_Id', 'Kernel_Name', 'Counter_Name', 'Counter_Value'}
+    output = io.StringIO()
+    writer = csv.DictWriter(output, fieldnames=rows.fieldnames)
+    writer.writeheader()
+    bindings, times, identities = {}, {}, set()
+    for row in rows:
+        require(None not in row and all(row.values()) and all(value.isdecimal() for name, value in row.items()
+                                                              if name not in text), 'non-numeric metadata')
+        number = int(row['Dispatch_Id'])
+        require(1 <= number <= len(expected), 'extra dispatch')
+        name = expected[number - 1]
+        require(row['Kernel_Name'] == name + '.kd' and bindings.setdefault(name, row['Kernel_Id']) == row['Kernel_Id']
+                and (int(row['Grid_Size']), int(row['Workgroup_Size'])) == geometry.get(name, (77824, 256)),
+                'descriptor mismatch')
+        interval = (int(row['Start_Timestamp']), int(row['End_Timestamp']))
+        require(0 < interval[0] < interval[1] and times.setdefault(number, interval) == interval, 'dispatch times')
+        identities.add(tuple(row[key] for key in ('Agent_Id', 'Process_Id', 'Thread_Id', 'Queue_Id')))
+        writer.writerow(row | dict(Kernel_Name=name))
+    require(len(times) == len(expected) and len(identities) == 1 and len(set(bindings.values())) == 4
+            and all(times[index][1] <= times[index+1][0] for index in range(1, len(times))), 'dispatch order')
+    return decoder(output.getvalue().encode('ascii'), counters)
+
+
+def service_check(profiles, reported):
+    results = reported['service_diagnostics']
+    require(len(profiles) == len(results) == 9, 'profile support')
+    quarantined, increases, stalls = [], 0, []
+    for (size, pitch), (first, second) in profiles.items():
+        rows = results[f'{size}:{pitch}']
+        require(len(rows) == 30, 'counter cells')
+        coordinates = product((1, 4), (0, 32, 384), range(5))
+        for (burst, math, arm), work, service in zip(coordinates, first, second, strict=True):
+            key = f'{burst}:{math}:{arm}'
+            row = rows[key]
+            require(encode(row['counts']) == encode(work) and encode(row['service_counts']) == encode(service),
+                    'wrong counter observation')
+            if (work['SQ_WAVES_sum'], service['SQ_WAVES_sum']) != (1216, 1216):
+                require(row['quarantined'] == ['waves'] and set(row) == {'counts', 'service_counts', 'waves_match',
+                                                                         'quarantined'}, 'bad waves not quarantined')
+                quarantined.append(f'{size}:{pitch}:{key}')
+                continue
+            cycles = service['TCC_CYCLE_sum']
+            require(not row['quarantined'] and cycles > 0 and 0 <= row['stalled'] <= 1, 'invalid service')
+            compare(service['TCC_EA0_RDREQ_LEVEL_sum'] / cycles, row['inflight'])
+            compare(service['TCC_EA0_RDREQ_DRAM_CREDIT_STALL_sum'] / cycles, row['stalled'])
+        if size != 19:
+            for arm in (0, 1):
+                increases += rows[f'4:0:{arm}']['inflight'] > rows[f'1:0:{arm}']['inflight']
+                stalls.append(rows[f'4:0:{arm}']['stalled'])
+    return dict(quarantined=sorted(quarantined), inflight_increases=increases, nonzero_stalls=sum(map(bool, stalls)))
+
+
 def verify(data, constants):
     compatibility()
     data, constants = (git('rev-parse', '--verify', revision + '^{commit}') for revision in (data, constants))
     for earlier, later in ((REGISTER, data), (data, constants), (constants, 'origin/pt/codex-demand')):
         git('merge-base', '--is-ancestor', earlier, later)
-    require(REGISTER != data and data != constants, 'expected separate receipt and constant commits')
+    require(data == DATA and data != constants, 'expected separate receipt and constant commits')
     plan = blob(REGISTER, FOLDER + 'probe-plan.json')
     raw = blob(data, FOLDER + 'reader.json')
     document = parse(raw)
     require(sha(plan) == PLAN and raw == blob(constants, FOLDER + 'reader.json'), 'plan or acquisition drift')
+    ledger = parse(blob(data, FOLDER + 'windows.json'))
+    require(ledger['reader_sha256'] == sha(raw) and ledger['registration'] == REGISTER
+            and ledger['refused_sha256'] == sha(blob(REGISTER, FOLDER + 'refused.json')), 'window binding')
+    for number, (window, item) in enumerate(zip(ledger['windows'], document, strict=True)):
+        receipt = item['receipt']
+        require(window['ordinal'] == number and window['source'] == parse(plan)['source']
+                and window['receipt_sha256'] == sha(encode(receipt)) and window['attempts_before'] == []
+                and window['environment'] == 'MI300X bare node' and window['plan_sha256'] == PLAN
+                and all(receipt[key] == window[key] for key in ('started', 'ended')), 'window metadata')
     with TemporaryDirectory() as directory:
         for filename in ('guard.py', 'probe.py'):
             code = blob(REGISTER, 'tools/demand/' + filename)
@@ -147,7 +223,12 @@ def verify(data, constants):
         try:
             import probe
             probe.ROOT = ROOT
-            _, blocks, profiles = probe.verified(document, REGISTER, parse(plan))
+            decoder = probe.profile
+            try:
+                probe.profile = lambda raw, counters: descriptors(raw, counters, probe.SYMBOLS, decoder)
+                _, blocks, profiles = probe.verified(document, REGISTER, parse(plan))
+            finally:
+                probe.profile = decoder
             require(probe.guard.stamp(document[-1]['receipt']['ended']) < probe.revision_time(data) + 1,
                     'acquisition after publication')
         finally:
@@ -165,6 +246,7 @@ def verify(data, constants):
                     tuple(record[name]['direction'] for name in ('1:0', '4:0', 'pressure'))
                     + (record['4:384']['dominant_blocks'],), 'support or sign drift')
     return dict(windows=len(document), dual_pmc_windows=len(profiles), admitted=admitted, l2_candidate=diagnostic,
+                service=service_check(profiles, reported),
                 started=document[0]['receipt']['started'], ended=document[-1]['receipt']['ended'])
 
 

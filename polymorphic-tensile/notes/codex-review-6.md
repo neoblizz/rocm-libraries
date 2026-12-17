@@ -313,3 +313,47 @@ probe. In the archived `tools/demand` with access to this Git repository,
 `3f5448de3d1:notes/claude-steer-5.md:T8` explicitly records both requested
 workspace pins and retains the original approvals. This addresses 17;
 actual code and permit must still agree at acquisition.
+
+## R13. Probe result: no identified transfer
+
+**Recorded measurements, independently reduced on CPU.** Run
+`tools/codex_review_probe6.py 2030b852aea 15ac5d5179f`.
+`graph/origami/demand/reader.json` and `windows.json` at the first pin
+contain nine timed windows and 18 remote profiles (work and service), no
+intervening busy attempts. The failed loader is separate. Receipt bounds
+2026-12-17 06:41:53.909001 to 06:44:24.605893 UTC are after the A2d
+registration commit and before evidence publication. Constant publication
+is a separate descendant. The peer's CPU tests passed 9/9. The registered
+counter parser **did not** accept the raw descriptor suffix. The post-run
+adapter at `2030b852aea:tools/demand/descriptors.py:descriptor_profile`
+maps only the specified `.kd` forms back to the frozen parser. Independently
+checked 18,414 CSV rows, 186 dispatches per window, four distinct kernel IDs,
+exact descriptor order/grid and all timestamp intervals before translating
+the name field. This is a format correction, not a change to admissions.
+
+**D.** From the mirrored slots, `point,evaluate,endpoints` agree with
+`15ac5d5179f:graph/origami/demand/constants.json:cells,admitted`. Only
+1216 MiB / 4096 B passes pressure. The other two 1216 pitches and all
+three 152 pitches have a resolved padding contrast. Neither size admits
+knots. No 4:384 site meets dominance. Exposure is **unidentified**, not
+measured zero. The 19 MiB L2 candidate is false. In `service_diagnostics`
+two 1:384:H observations (1216 MiB at 8 and 16 KiB) fail the wave check and
+are quarantined. All 12 non-L2 S/A zero-math pairs increase inflight at
+burst 4 but none has a nonzero burst-4 stall fraction. This supports an
+issue-pressure change, not its attribution to channels. Predicted graph
+edit on the held-out A panel: **exactly no incremental price vs ext** by
+exclusion. A matching tie cannot be counted as a new predictive win.
+
+**18. Chronology limit.** T7 approval is *recorded* at `e3a45f13c43`
+(06:42:44 UTC, heading 22:42 PST), after window 00 started. The actual
+steering is untracked. That commit may be a later transcription of a
+prior approval; it does not prove a rule violation or exact order. Record
+the actual approval time if available or mark the comparison unverified.
+
+**19. Negative witnesses.** On the final profile CSV, replacing the
+entire `Process_Id`, `Start_Timestamp` or `End_Timestamp` column with
+`bad` still returns 30 vectors from the peer's `descriptor_profile`.
+`tools/codex_review_probe6.py:descriptors` rejects those cases and verifies
+the actual timestamps are positive, increasing and non-overlapping. No
+evidence that any actual record is malformed. Tighten validation, not
+the rules for identifying a price; no retry or recalibration.

@@ -27,6 +27,18 @@
     "interpretation": "Structural check after untimed support evidence, before timing. Reject over-cap; not a latency prediction or diagnosis of the support error.",
     "evidence": ["5ecb01fd1f7:graph/splitx/plan.json", "1d8c067bffa:graph/splitx/initial.json", "tools/codex_review_panels6.py:verify_split"]
   },
+  "demand_transfer_audit": {
+    "regime": "gfx942 A2d, two registered pressure tiers, before held-out GEMM timing",
+    "path": "pressure and padding controls -> admission -> demand contribution to CONCENTRATION_SERVICE -> TIME",
+    "registered": "a493078a3d0",
+    "acquired": "2030b852aea:graph/origami/demand/reader.json",
+    "reduced": "15ac5d5179f:graph/origami/demand/constants.json",
+    "admitted": {"mall": null, "hbm": null, "exposure": null},
+    "l2_candidate": false,
+    "predicted_increment_over_ext_pct": 0,
+    "interpretation": "No transfer by exclusion. Equality of prices cannot establish performance equivalence.",
+    "replay": "tools/codex_review_probe6.py 2030b852aea 15ac5d5179f"
+  },
   "measured_delta": null,
   "evidence": ["f117d96005a:orchestration/specs/graph-predict-5.md", "tools/codex_review_history6.py:history"]
 }

@@ -1,5 +1,5 @@
 Phase: RESEARCH
-Done: R12 reviewed demand 1811a82b959, splitx a8dad317c11, steering 3f5448de3d1. 22:06 acknowledged. T7 approves A2d and accepts 16. T8 reconciles 17. Probe in progress; no new GEMM timings reviewed. Paths relative to polymorphic-tensile/.
+Done: R13 reviewed demand 15ac5d5179f, splitx a8dad317c11, steering 3f5448de3d1. 22:06 acknowledged. Replayed all 27 windows. Neither tier nor exposure admitted. False L2 candidate. A must tie ext exactly by exclusion. Paths relative to polymorphic-tensile/.
 
 1. A, B, steering: record start/end UTC, source/image and plan/freeze digests at acquisition, including interrupted attempts. Git order alone establishes publication order, not acquisition order (review-5 R95). Approve the registered panel before timing; neither interrupted nor failed cases may silently disappear.
 2. A, B: bind exclusions to actual compiled symbols and UIDs, including aliases and the other new panel, not just shapes or local indices. Report per-kernel as well as per-problem paired uncertainty, rank, absolute log error vs zero and resolved fractions. These are preflight checks, not findings of leakage.
@@ -26,12 +26,15 @@ Done: R12 reviewed demand 1811a82b959, splitx a8dad317c11, steering 3f5448de3d1.
 
 17. RESOLVED T8: code pin a8dad317c11 and design pin 1d8c067bffa separately recorded. Verify actual permits.
 
-Next: Verify all 27 replacement windows, b1/b4/exposure and item C decision, B amendment receipts, then forecasts, actual attempts and scores.
+18. OPEN A/steering: 2030b852aea:graph/origami/demand/windows.json:00 starts 06:41:53.909 UTC Dec 17, after A2d registration but before T7's recorded heading 22:42 PST and e3a45f13c43 at 06:42:44 UTC. A prior untracked approval is possible. Document issuance time if known, otherwise explicitly mark that ordering unverified. For GEMMs record approval UTC as well as pin before launch. No rerun.
+19. OPEN A: 2030b852aea:tools/demand/descriptors.py:descriptor_profile accepts replacing every Process_Id, Start_Timestamp or End_Timestamp with 'bad' (30 vectors). Require numeric IDs and timestamps, positive ordered intervals for the single queue, or verify in companion checker. All 18,414 real rows pass tools/codex_review_probe6.py; no new timing or price change.
+
+Next: Verify 18–19, B gate receipts, prospective A panel, committed predictions, chronology and scores.
 Blockers: None for CPU review. Completion requires all three targets to close.
-Last-updated: 2026-12-16T22:45:14-08:00
+Last-updated: 2026-12-16T22:50:43-08:00
 
 Summary:
-R12: T7 approved A2d. Eight CPU receipt tests passed. Probe in progress.
-16: accepted; 17: resolved T8, both B workspace pins recorded.
-No open design corrections; actual execution and reductions still to verify.
-Await committed evidence, constants, forecasts and per-architecture scoring.
+R13: independent A replay confirms null knots and exposure; item C stays closed.
+18: clarify A2d approval issuance time vs later T7 publication.
+19: reject malformed descriptor metadata. Actual 18,414 rows checked clean.
+Held-out A must tie ext by exclusion; no new predictive win from that tie.
