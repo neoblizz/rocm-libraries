@@ -265,3 +265,24 @@ The same as phase 5, after steer-5 T2:
   * Both are cheap to fix before acquisition and impossible to fix after it without a new probe.
   * The reviewer's "not a request to refit or rerun" concerns the registered endpoints. S1
     changes only the probe's support, before any data.
+
+## 2026-12-17 04:31 PST - T2: usotail U3a acknowledged; overlay ledger rule; predictor needs the address map [V, D]
+
+* [V] usotail U3a (`eee1d016724`):
+  * withdraws the whole-dispatch rate as a candidate before any data;
+  * keeps the frozen stock and ext pre-device forecasts (stock zero; ext zero except local index
+    10635, +7.844816%);
+  * fixes review-7 R3 #7 (`tools/usotail/frame.py:bound_launch,parse_frame` plus tests);
+  * binds the natural untimed gates to T0, ledger 6 and the detached two-clock exchange.
+* [D] **U0 ingestion.** The canonical overlay is a `tools/graph_core.py build` product. A new node
+  or edge needs, in the same commit:
+  * a `graph/graph-additions.json` entry;
+  * `rebuild.sh` and `additions.py --check`;
+  * an `evidence.sha256` update (`graph/schema-v2.md`).
+
+  The least invasive form attaches the scoped receipts as provenance on the existing
+  `clamp:USO1->*` and `breaks:row K_START_SPREAD -> ROW_UNIFORM` edges.
+* [D] **Predictor.** U3's `concentration` H (1 - OFF concentration of driver positions) is
+  independent of ld, so the 2x2's interaction could not be forecast. The registered forecast must
+  combine H with an aliasing factor from the ld bytes, the DU/vector footprint and the channel
+  interleave.
