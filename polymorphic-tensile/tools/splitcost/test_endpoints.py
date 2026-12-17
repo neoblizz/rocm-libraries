@@ -1,0 +1,30 @@
+"""Usage: PYTHONPATH=tools python3 -B -m pytest -q tools/splitcost/test_endpoints.py."""
+
+import pytest
+
+from splitcost.endpoints import summarize
+from splitcost.protocol import OUT, read
+
+
+def test_absolute_diagnostic():
+    prices = read(OUT / 'test-freeze.json')['forecasts']
+    records = read(OUT / 'test.json')['passed']
+    scores = read(OUT / 'scores.json')
+    expected = read(OUT / 'endpoints.json')
+    for arch, panel in expected['arches'].items():
+        for name, summary in panel['transfer'].items():
+            rows = [row for row in scores['rows'] if row['arch'] == arch and row['stratum'] == name and 'observed' in row]
+            assert summarize(rows, prices, records, panel['reference_cycles_per_us']) == summary
+            assert summary['sign_resolved'] == summary['resolved_faster'] + summary['resolved_slower']
+            assert summary['n'] == scores['arches'][arch]['groups'][name]['complete']
+
+
+def test_endpoint_mismatch():
+    prices = read(OUT / 'test-freeze.json')['forecasts']
+    records = read(OUT / 'test.json')['passed']
+    row = next(row for row in read(OUT / 'scores.json')['rows'] if row['arch'] == 'gfx942' and 'observed' in row)
+    for wrong in (row | dict(index=-1), row | dict(median_us=row['median_us'][::-1]), row | dict(attempt_sha256='')):
+        with pytest.raises(ValueError, match='unpaired'):
+            summarize([wrong], prices, records, 2100.)
+    with pytest.raises(ValueError, match='repeated'):
+        summarize([row, row], prices, records, 2100.)

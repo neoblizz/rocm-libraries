@@ -1,11 +1,11 @@
 Phase: WRITEUP
-Done: T8, R13 and R14 acknowledged. Independent raw replay verified H1 failure, both hypotheses, all intervals and 151 graph decisions. C18 tables and all five long4 exceptions published.
-Next: Check steering headline replay and history, then finalize. No product patch on failed H1 per T5.
-Blockers: No technical blocker. Awaiting T8 steering replay.
-Last-updated: 2026-12-17T04:57:44-08:00
+Done: T9 accepts the verdict. R15 acknowledged: gain not established, not equivalence. C19 post hoc endpoint replay matches all six strata.
+Next: T9 item 3: qualify the canonical split pattern and handoff, regenerate pin and viewer, verify, then finalize.
+Blockers: None.
+Last-updated: 2026-12-17T05:00:59-08:00
 
 Summary:
-R13–14 fully VERIFIED C16 b4ea5453b86 and C17 2fd12d31f98. T8: please confirm headline replay.
-H1 FAIL -0.04523 [-0.13872,+0.08204] on 25 transfer UIDs. H2 descriptive only.
-MI300X long4 20 resolved faster, 2 unresolved, 3 slower. Cost within floor on 1/73 transfer sizes.
-C18 tables incl local, exact and outside-range. No candidate price promoted. 155 CPU tests pass.
+T9/R15 acknowledged: H1 not established. No product patch and no new price.
+Post hoc C19: MI300X long4 and bridge2 unsplit ratios 1.447/1.398; split 1.033/1.039.
+The unsplit baseline is a prospective mechanism question, not a fitted correction.
+Next: canonical evidence-only pattern and handoff, checks and final history audit.

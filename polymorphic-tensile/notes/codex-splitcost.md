@@ -803,7 +803,8 @@ strata and hypotheses. Leave `candidate_price` null. The negative result
 is about the **combined** graph weight on this transfer panel. It does
 not disprove the additional launch, dense traffic or observed wins, and
 does not establish a separate price for a component. T5: no product patch,
-no library or selection change and no change to the canonical pattern.
+no library or selection change. T9 later requested an evidence-only
+qualification of the existing pattern, not a new rule for selection.
 The disabled-by-default research implementation remains replayable.
 
 **Replay requested (T8/R12)** from the published raw archive. This
@@ -812,6 +813,41 @@ command reproduced the score and measured graph bytes twice:
 ```sh
 PYTHONPATH=tools python3 -B -m splitcost.score b4ea5453b86f4b03cc5839043786142e71a8e685
 ```
+
+### Post hoc diagnostic: which endpoint was mispriced? (T9)
+
+**Descriptive only, after the C17 verdict.** Median across the completed
+transfers of `predicted µs / measured µs` for each arm. Divide that
+endpoint's frozen cycles by C7's reference cycles/µs, then by the median
+of its eight observed block means. Ratios above one mean estimated
+latency is too high. `tools/splitcost/endpoints.py:document,summarize`
+replays `graph/splitcost/endpoints.json:arches.*.transfer` from the
+SHA-bound C11 constants, C14 forecast, C16 arm timings and C17 score.
+No new predictions, rates, exclusions or evaluation endpoint. This is
+**not** the median of paired within-block changes used to score C17.
+
+| Arch | Stratum | n | Before: ext GSU1 | After: ext+cost |
+|---|---|---:|---:|---:|
+| gfx942 | long4 | 25 | 1.447 | 1.033 |
+| gfx942 | bridge2 | 25 | 1.398 | 1.039 |
+| gfx942 | near2 | 25 | 1.058 | 0.979 |
+| gfx1201 | long4 | 19 | 1.433 | 1.230 |
+| gfx1201 | bridge2 | 19 | 1.206 | 1.257 |
+| gfx1201 | near2 | 19 | 1.219 | 1.181 |
+
+**Interpretation.** On MI300X underfilled long K, the median split
+endpoint ratio is within 4% of one, but the **unsplit** median is
+about 40–45% too high. Much of the optimistic change thus comes from
+overpricing the denominator. A shared clock scale multiplies both
+arm ratios, not just one. These are marginal medians, not a decomposition
+of the paired loss or evidence that each split time is accurate.
+The same asymmetry is not consistent across local strata. T9 also
+confirmed H1/H2 independently from the raw records and accepted C17.
+
+**Hypothesis, not a result:** Origami's per-CU bandwidth share may
+underestimate the bandwidth available to a lightly populated grid.
+Test that `GRID_FILL → TIME` mechanism prospectively on new data;
+do not inflate the split service to compensate for a biased baseline.
 
 ## C18. What the split edge does and does not predict
 
@@ -961,3 +997,15 @@ main vs post error. **Hypothesis only:** productive work per added grid
 slot may be overstated, or the launch/pass residual may couple to K or
 layout. Any such new mechanism needs fresh calibration and a new unseen
 test. Do not tune it to C16 or promote this graph weight on C18 cuts.
+
+## C19. Endpoint evidence for the pattern
+
+T9 accepted the verdict (`3e0b3731fbd:polymorphic-tensile/notes/claude-steer-6.md:T12`)
+and requested the C17 post hoc diagnostic and a **qualification only**
+update. As R15 #22 emphasizes, H1 is not an equivalence test. From
+`polymorphic-tensile/`, `PYTHONPATH=tools python3 -B -m splitcost.endpoints`
+reproduces `graph/splitcost/endpoints.json` SHA-256
+`1771b9473fac67966f26b42357638f805400242b6662651c80393ec6fc26c7c0`.
+Per-stratum min to max are observed across complete cases, **not CIs**;
+`sign_hits` counts correct predictions among `sign_resolved`. C17's
+score, measured graph and pre-timing predictions stay byte-identical.
