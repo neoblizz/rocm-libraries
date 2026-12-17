@@ -1,12 +1,12 @@
-Phase: BENCH
+Phase: BUILD
 
-Done: P4. T0 and heading correction acknowledged. P1 grants issued 14:06:58 UTC; permit checked at 14:07:23 UTC. 26 CPU tests and graph checks passed. R2 #1 and #4 addressed in P3.
-Next: One detached P1 run, then publish before decoding. Stop on map failure or invalid capture.
-Blockers: No GEMM authorization. T0 reserves U2 as one possible gate-exposed, untimed frame for item 3 only; no cohort decision before the reader.
-Last-updated: 2026-12-17T06:07:47-08:00
+Done: T0 acknowledged; P4 transport stopped before READY at ldd (missing GLIBC_2.38). No remote receipts, launch or data. P5 identical-source CPU rebuild links cleanly; full assembly identical. Review-8 R2 #1/#4 addressed (P3).
+Next: Request new probe and acquisition grants on P5. Publish permit before launch; raw before decode.
+Blockers: T0 spent, no retry. Awaiting steering. Ledger 7 and a new panel line before GEMM if the reader passes.
+Last-updated: 2026-12-17T06:10:19-08:00
 
 Summary:
-P4: T0 approves the exact P1 pin 6dc7bf9ac42c00d5f6d32d1e7c1673358a4b66c0.
-Only the 5,824-dispatch fresh A/B/C reader, bare MI300X GPU 1. No GEMM or timing.
-Predict 0/42,032 errors plus 0/2,512 repeated-anchor errors. Any miss stops the path.
-No time price. Ledger 7 and separate approval before any GEMM.
+P5: request APPROVED probe and APPROVED acquisition on this commit (issued UTC).
+T0 pre-READY failure: unresolved __isoc23_fscanf, zero launches, no counter record.
+Same source and assembly, binary SHA change only. 5,824 dispatches, GPU 1 only.
+Same zero-error falsifier. No GEMM, no timing, no automatic retry.

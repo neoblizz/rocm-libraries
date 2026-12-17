@@ -21,9 +21,12 @@ BASE = '6cec8bbf141795f115aba95fe9242cb18c6d28be'
 RESULT = 'cbd8eb1b83a18c5e8dc2fc988a067f0bed4cd87b'
 INPUT = 'graph/origami/usotail/reader-result.json'
 FOLDER = 'graph/origami/chanphase/'
-PLAN = FOLDER + 'reader.json'
-EDIT = 'graph/edits/codex-chanphase-reader.json'
-PERMIT = FOLDER + 'reader-permit.json'
+FIRST = '6dc7bf9ac42c00d5f6d32d1e7c1673358a4b66c0'
+FIRST_PLAN = FOLDER + 'reader.json'
+REFUSAL = FOLDER + 'reader-prelaunch.json'
+PLAN = FOLDER + 'reader-abi.json'
+EDIT = 'graph/edits/codex-chanphase-reader-abi.json'
+PERMIT = FOLDER + 'reader-abi-permit.json'
 RAW = FOLDER + 'reader-raw.json'
 DATA = Path.home() / 'pt-data/codex-chanphase'
 STEERING = ROOT / 'sessions/codex-chanphase/ORCHESTRATOR.md'
@@ -31,7 +34,7 @@ FILES = ('orchestration/gpu-lock.sh', 'tools/demand/guard.py', 'tools/graph_orig
          'tools/kstart/worker.py', 'tools/kstart/frame.py', 'tools/kstart/acquire.py',
          'tools/splitx/collect.py', 'tools/splitx/protocol.py', 'tools/usotail/worker.py', 'tools/usotail/frame.py',
          'tools/usotail/service.py', 'tools/usotail/pack.py', 'tools/usotail/reader.py', build.KERNEL, *build.HOST,
-         'tools/chanphase/build.py', 'tools/chanphase/phase.py', 'tools/chanphase/run.py', PLAN, EDIT)
+         'tools/chanphase/build.py', 'tools/chanphase/phase.py', 'tools/chanphase/run.py', PLAN, EDIT, REFUSAL)
 
 
 def plan():
@@ -39,7 +42,7 @@ def plan():
                 path='kernel-independent/live-ABC/page-anchor/xcd-tcc', allocation=service.DEVICE,
                 runtime=service.RUNTIME, sdk=reader.SDK, definitions=reader.DEFS,
                 compiled=sha(build.source((ROOT / build.KERNEL).read_bytes())),
-                binary='49a83842ecd0d663b35dc0d9cf4e51bb08c380cdadd6365009f0208a9144e380',
+                binary='a54f0a04e29012e88bd624915228bda30c7e43e364c1ceae95c6ed5890b8773f',
                 calibration=dict(path=INPUT, commit=RESULT, sha256='b0949204b0cebf2e11ff4470f96d19d750d60e633e4e417e1e85111ff5f522f8',
                                  byte_bits='2..20', xor=list(phase.MASKS)),
                 registration_base=BASE, incumbent_keys=[], pages=phase.PAGES, page_bytes=phase.PAGE,
@@ -67,13 +70,29 @@ def projection(design):
                 measured_delta=None, evidence=dict(path=PLAN, sha256=sha(encode(design))))
 
 
+def original():
+    refusal = read(ROOT / REFUSAL)
+    first = read(ROOT / FIRST_PLAN)
+    check(refusal['registration'] == FIRST and refusal['dispatches'] == refusal['counter_records'] == 0
+          and refusal['ready'] is False and refusal['exchange_started'] is False, 'not a pre-READY failure')
+    check(sha(verified(FOLDER + 'reader-permit.json', refusal['permit'])) == refusal['permit_sha256'], 'first grant')
+    check(encode(plan() | {'binary': first['binary']}) == verified(FIRST_PLAN, FIRST)
+          and first['binary'] == refusal['diagnostics']['frame_sha256']
+          and plan()['binary'] == refusal['rebuild']['binary_sha256'], 'more than an ABI change')
+    for name in (build.KERNEL, *build.HOST, 'tools/chanphase/phase.py', 'tools/chanphase/build.py'):
+        verified(name, FIRST)
+    return first
+
+
 def register():
     git('merge-base', '--is-ancestor', RESULT, BASE)
     git('merge-base', '--is-ancestor', BASE, 'origin/polymorphic-tensile')
     design = plan()
     check(sha(verified(INPUT, RESULT)) == design['calibration']['sha256']
           and read(ROOT / INPUT)['rule']['diagnostics']['xor_hypothesis'][:19] == list(phase.MASKS), 'prior law')
-    check(digest(DATA / 'build1/frame') == design['binary'] and digest(DATA / 'build1/frame.cpp') == design['compiled'],
+    original()
+    check(digest(DATA / 'build2/frame') == design['binary'] and digest(DATA / 'build2/frame.cpp') == design['compiled']
+          and (DATA / 'build1/frame.s').read_bytes() == (DATA / 'build2/frame.s').read_bytes(),
           'different build')
     (ROOT / FOLDER).mkdir(exist_ok=True)
     write(ROOT / PLAN, design)
@@ -116,6 +135,7 @@ def bound(document, publication, approval):
 
 def setup(pin, publication=None):
     start = revision(pin)
+    original()
     sources = {name: sha(verified(name, pin)) for name in FILES}
     check(encode(plan()) == verified(PLAN, pin) and encode(projection(plan())) == verified(EDIT, pin), 'plan mismatch')
     if publication is None:
@@ -164,7 +184,7 @@ def validate(record, expected, previous):
 
 
 def execute():
-    check(ROOT == Path.cwd() == DATA / 'work/pages', 'wrong reader location')
+    check(ROOT == Path.cwd() == DATA / 'work/pages-abi', 'wrong reader location')
     document = read(ROOT / PERMIT)
     design = plan()
     check(encode(design) == (ROOT / PLAN).read_bytes() and encode(projection(design)) == (ROOT / EDIT).read_bytes()
@@ -197,8 +217,8 @@ def transport(pin, publication, host):
     check(re.fullmatch('[a-zA-Z0-9][a-zA-Z0-9_-]*', host), 'invalid endpoint')
     document = setup(pin, publication)
     check(permit(pin)['permits'] == document['approval']['permits'], 'steering changed')
-    archive = DATA / 'pages.tar'
-    binary = (DATA / 'build1/frame').read_bytes()
+    archive = DATA / 'pages-abi.tar'
+    binary = (DATA / 'build2/frame').read_bytes()
     check(sha(binary) == plan()['binary'] and not (DATA / 'pages').exists(), 'wrong executable or repeat')
     with tarfile.open(archive, 'x') as bundle:
         for name, raw in [('frame', binary), ('sites', phase.program()), (PERMIT, encode(document)),
@@ -207,7 +227,7 @@ def transport(pin, publication, host):
             info.mode, info.size = (0o700 if name == 'frame' else 0o600), len(raw)
             bundle.addfile(info, BytesIO(raw))
     ssh = ['ssh', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=15', host]
-    root = '~/pt-data/codex-chanphase/work/pages'
+    root = '~/pt-data/codex-chanphase/work/pages-abi'
     with archive.open('rb') as stream:
         subprocess.run([*ssh, 'umask 077; mkdir -p ~/pt-data/codex-chanphase/work && mkdir ' + root
                         + ' && cd ' + root + ' && tar xf -'], stdin=stream, check=True, start_new_session=True)
