@@ -1,15 +1,15 @@
 Phase: BENCH
 
-Done: T0–T5 acknowledged. D7 (618a3e10325) verified by review-8 R10 #19. D8 raw 6eb689764c5 before D9. Fixed R9 #17, D7 byte-identical, D9 column verdict and handoff + E1g pattern updated. 16 CPU tests pass.
+Done: T0–T5 acknowledged. D7 (618a3e10325) and D9 (286ee3b3583) verified by review-8 R10 #19 and R11 #20. R9 #17 fixed. D10 CPU prices, D8 estimator and gate binding tested. 20 CPU tests pass.
 
-Next: Freeze same-kernel prices, request freeze then acquisition, publish raw before score. Add T5 scoped driver pattern and handoff (TT/NT/TN only, natural arms, no price). Repeat all evidence checks.
+Next: Request freeze then acquisition on this D10 commit. Add T5 scoped driver pattern and handoff. Publish timing raw before score. Repeat all evidence checks.
 
-Blockers: None for replay. Timing needs separate freeze and acquisition grants.
+Blockers: No timing permission yet. CPU work continues.
 
-Last-updated: 2026-12-17T06:59:53-08:00
+Last-updated: 2026-12-17T07:04:44-08:00
 
 Summary:
-D7: 34 bodies, 94 arms, zero violations in 136 protected checks; 17/26 paired flips move the failure.
-Unprotected broke on 23/26 M and 18/26 N. NN thin and non-discriminating; no product flip.
-D9: E1g columns 16/16 exact, rows 16/16 differed. OFF columns broke 15/16. USO1 held both axes.
-Zero protected violations in all 48 D5 arms. R9 #17 closed offline. No timings yet.
+D10 request freeze then acquisition on this commit, all 16 accepted D5 keys, bare GPU 2. No timing yet.
+Both E1g/OFF and E1g/USO1 are 0% throughout: stock = ext = zero, descriptive only.
+D9 verified: E1g columns 16/16 exact, rows 16/16 differed; USO1 both. 0/64 protected breaks.
+D7 verified: 0/136 protected breaks. T5 pattern will exclude NN; never deploy flips.

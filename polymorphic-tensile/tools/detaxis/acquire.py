@@ -10,7 +10,7 @@ import tarfile
 
 from detaxis import worker
 from detaxis.cpu import check_packets, report
-from detaxis.frame import decode
+from detaxis.frame import decode, match_gate
 from detaxis.registry import BASE, DATA, OUT, blob, library
 from graph_origami.evidence import ROOT, git, verified
 from guard import check, digest, encode, read, sha, stamp, utc, write
@@ -38,13 +38,15 @@ def setup(stage, pin, *, replay=False):
         git('merge-base', '--is-ancestor', grant, pin)
     for path in worker.design(stage):
         verified(path, permits['panel'])
+    prior = None
     if stage == 'time':
-        verified(OUT / 'freeze.json', permits['freeze'])
+        from detaxis.forecast import approved_gates
+        prior = approved_gates(plan, permits)
     check_packets(plan)
     check(encode(report(plan, False)) == (OUT / f"cpu-{plan['cohort']}.json").read_bytes(), 'wrong target')
     archived = {'tools/detaxis/acquire.py', 'tools/detaxis/frame.py'} if replay and stage != 'time' else set()
     sources = {name: sha(blob(pin, name) if name in archived else verified(name, pin)) for name in worker.files(stage)}
-    return plan, target, permits, cases, sources
+    return plan, target, permits, cases, sources, prior
 
 
 def permit(permits):
@@ -62,7 +64,7 @@ def ssh(host, command):
 
 
 def stage_files(stage, pin, host):
-    plan, target, permits, cases, sources = setup(stage, pin)
+    plan, target, permits, cases, sources, _ = setup(stage, pin)
     archive = DATA / f'{stage}-{pin}.tar'
     if not archive.exists():
         with tarfile.open(archive, 'x') as output:
@@ -116,7 +118,7 @@ def envelope(record, expected, previous):
 
 
 def run(stage, pin, host, count):
-    plan, target, permits, cases, sources = setup(stage, pin)
+    plan, target, permits, cases, sources, _ = setup(stage, pin)
     check(0 < int(count) <= 6, 'window size')
     directory = DATA / 'capture' / stage
     directory.mkdir(exist_ok=True, parents=True)
@@ -162,7 +164,7 @@ def captured(stage, cases):
 
 
 def checked(stage, pin, publication=None):
-    plan, target, permits, cases, sources = setup(stage, pin, replay=bool(publication))
+    plan, target, permits, cases, sources, prior = setup(stage, pin, replay=bool(publication))
     path = OUT / f'{stage}-raw.json'
     if publication:
         git('merge-base', '--is-ancestor', pin, publication)
@@ -180,6 +182,8 @@ def checked(stage, pin, publication=None):
         previous, refusal = envelope(record, expected, previous)
         if publication:
             parsed = None if refusal else decode(record['stdout'], stage, *case)
+            if parsed and stage == 'time':
+                match_gate(parsed, prior[key]['validation'])
             results[key] = dict(refusal=refusal, validation=parsed, receipt_sha256=sha(encode(record)))
     check(len(approvals) == 1, 'changed approval')
     if publication:

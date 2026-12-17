@@ -417,3 +417,48 @@ edit `graph/edits/codex-detaxis-column.json:arms,measured_delta`:
 ```sh
 PYTHONPATH=tools:tools/demand python3 -BO -m detaxis.gates column "$(git rev-parse a1e5b0495dd)" "$(git rev-parse 6eb689764c5)"
 ```
+
+## D10. Timing freeze — requesting `freeze`, then `acquisition` on this commit
+
+**Prospective, CPU only.** T5 accepted D7 and D8's descriptive design;
+review-8 R11 #20 verified D9. No timing so far. Every one of the 16
+D5 gate signatures must match. `tools/detaxis/forecast.py:admitted,price`
+loads D5, D8 and D9, checks the corrected gate replay against the
+published verdict, then applies the E1g pattern's trigger on the original
+solution and binds `$E1_SU` only when its guard fires. The USO1 endpoint
+also starts from OFF. All 48 closures reproduce the actual argument
+words. No workgroup or kernel selection, inference weights, fitted price,
+channel-map term or retune. Receipt: `graph/detaxis/freeze.json:rows`
+(`31338cf2ed62da03e1178ae89a894cbce907e9805b32eab1e23f9ab528965606`),
+projection `graph/edits/codex-detaxis-forecast.json:predicted_delta`.
+
+**Predictions.** E1g/OFF and E1g/USO1: **0%** in every case for
+stock, extended and zero. USO1/OFF is also flat. This is an exact
+tie, not a sign success, a calibrated zero or equivalence. Using
+`tools/usotail/model.py:estimate` with the phase-7 native trees, all
+48 extended cycle counts equal stock. In each E1g contrast, predicted
+L2 miss bytes change on 12/16 and concentration on 15/16, DRAM bytes
+on none. The trace is sensitive but the price is not. Stock substitutes
+a different internal WGM on 12/16 bodies (36 arms); all flags retained.
+The extension passes the actual mapping and effective stagger; it does
+not set a gfx942 phase penalty. It uses its existing cold model against
+hot packet replay, a limitation. See `tools/graph_origami/backend.py:launch`,
+`extensions.py:resolved_launch,options`, `shared/origami/src/origami/gemm_extensions.cpp:trace_panels,estimate_with_mechanisms`
+and `gemm.cpp:2099–2143,2948–2956`. These are model observables, not
+counter data or a diagnosis of hardware behavior.
+
+**Request.** D8 protocol, all 16 cases in D5 order, only the three gated
+arms, bare GPU 2 under shared locks. Calls per slot: 4, 4, 4, 4, 10, 4,
+4, 4, 25, 4, 38, 4, 4, 4, 7, 4; 72 slots each. Use the D9 host and
+exact frame. `tools/detaxis/acquire.py:setup,checked` checks both grants
+against the same freeze commit, the published gate data and all gate
+metadata on timing replay. `timing.py:observe,summarize` implements D8;
+`test_timing.py` exercises nonzero prices, outliers, order, denominators
+and ties. 20 CPU tests with assertions disabled. Raw before score.
+
+```sh
+BUILD=$HOME/pt-data/codex-detaxis/ext
+bash tools/graph_origami/build.sh "$BUILD" "$(git rev-parse 6cec8bbf141)"  # fresh directory, once
+PYTHONPATH=tools:tools/demand:$BUILD/py python3 -BO -m detaxis.forecast
+PYTHONPATH=tools:tools/demand python3 -BO -m unittest detaxis.test_axis detaxis.test_frame detaxis.test_timing
+```

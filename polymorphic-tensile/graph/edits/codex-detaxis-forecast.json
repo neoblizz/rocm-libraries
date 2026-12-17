@@ -1,0 +1,598 @@
+{
+  "edges": [
+    "clamp:USO1->StaggerU",
+    "clamp:USO2->StaggerUMapping",
+    "der:StaggerUMapping->K_START_SPREAD",
+    "perf:StaggerU->K_START_SPREAD",
+    "perf:SHARED_OPERAND_REUSE->TIME",
+    "perf:CHANNEL_CAMPING->TIME"
+  ],
+  "edit_ops": [
+    "add_node(USO,mode=1)",
+    "add_node(USO,mode=2)",
+    "set(StaggerU=$E1_SU) only when the cap applies"
+  ],
+  "evidence": {
+    "gates": "286ee3b35831520f8c53a3eb02405086af209a63",
+    "panel": "d86a15c8791da199b0d04f933e6abf7a7be04ac9",
+    "path": "graph/detaxis/freeze.json",
+    "sha256": "31338cf2ed62da03e1178ae89a894cbce907e9805b32eab1e23f9ab528965606"
+  },
+  "measured_delta": null,
+  "nodes": [
+    "USO",
+    "StaggerU",
+    "StaggerUMapping",
+    "K_START_SPREAD",
+    "SHARED_OPERAND_REUSE",
+    "CHANNEL_CAMPING",
+    "TIME"
+  ],
+  "predicted_delta": {
+    "comparisons": {
+      "d7-0fcfe3647d8e1af7": {
+        "e1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "e1/uso1": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "uso1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        }
+      },
+      "d7-2c98cdbe59f4db8d": {
+        "e1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "e1/uso1": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "uso1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        }
+      },
+      "d7-32aeec9f23f1d5f0": {
+        "e1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "e1/uso1": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "uso1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        }
+      },
+      "d7-686715ba9acf52a4": {
+        "e1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "e1/uso1": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "uso1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        }
+      },
+      "d7-6b771faf91cccd78": {
+        "e1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "e1/uso1": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "uso1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        }
+      },
+      "d7-7cd5070ba791994e": {
+        "e1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "e1/uso1": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "uso1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        }
+      },
+      "d7-8f1b3b0b7cbab584": {
+        "e1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "e1/uso1": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "uso1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        }
+      },
+      "d7-8fed9918c53b9ae4": {
+        "e1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "e1/uso1": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "uso1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        }
+      },
+      "d7-aa228ef66b9da6b4": {
+        "e1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "e1/uso1": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "uso1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        }
+      },
+      "d7-b1a27c2a3ea2924e": {
+        "e1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "e1/uso1": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "uso1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        }
+      },
+      "d7-bfd9fc2ffce5c142": {
+        "e1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "e1/uso1": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "uso1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        }
+      },
+      "d7-d0c9dec48e6204c0": {
+        "e1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "e1/uso1": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "uso1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        }
+      },
+      "d7-df9dcb379c6be819": {
+        "e1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "e1/uso1": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "uso1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        }
+      },
+      "d7-e18e300ce16da7c3": {
+        "e1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "e1/uso1": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "uso1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        }
+      },
+      "d7-ef96fb04d2004125": {
+        "e1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "e1/uso1": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "uso1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        }
+      },
+      "d7-fe49e073127667a9": {
+        "e1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "e1/uso1": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        },
+        "uso1/off": {
+          "delta_cycles": {
+            "ext": 0.0,
+            "stock": 0.0
+          },
+          "delta_pct": {
+            "ext": 0.0,
+            "stock": 0.0,
+            "zero": 0.0
+          }
+        }
+      }
+    },
+    "path": "Gated word -> effective launch -> Origami(after) - Origami(before)"
+  },
+  "regime": "MI300X FP16 TT/NT GridBased GSU1, D5 only",
+  "schema": "codex-detaxis/timing/1"
+}
