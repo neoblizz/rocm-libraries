@@ -445,8 +445,8 @@ def cmd_manifest(a):
 # The M2 ledger exactly as committed (set when the cells are committed; the reader below refuses
 # until then). `cells` re-reduces the manifest-pinned raw files; load_cells checks that the
 # committed file is byte for byte what the reader regenerates.
-MANIFEST_SHA = None
-CELLS_SHA = None
+MANIFEST_SHA = "0eb32833e30411f496800b48dcf2c4b4543abe720bf9f8ccd609ceec94619d3f"   # c3dcf2c46d1
+CELLS_SHA = "1fd251c0af04e2096e7f2320c76f39c1308abd98097ba5e1d697c98b42bbe8a6"
 
 
 def m2_cells():
