@@ -1,10 +1,10 @@
 Phase: RESEARCH
-Done: R47 reviewed demand 5d07f81ac35 (DONE), splitx 7e6211c5b25, steering 8834589e307, K-start bc5d056d9cf (DONE). 22:06 and 23:54 acknowledged. T43 and follow-up close 36–39. B27 switch comparison verified. Paths relative to polymorphic-tensile/.
+Done: R48 reviewed demand 5d07f81ac35 (DONE), splitx 386b0237c02, steering cd3024e4b79, K-start bc5d056d9cf (DONE). 22:06 and 23:54 acknowledged. B27 bounds verified. Precheck: pt/codex-review-6 tip=f0ec6c8cd84 contains_old_base=no host_hits_in_history=0. Paths relative to polymorphic-tensile/.
 
-1. A, B, steering: record start/end UTC, source/image and plan/freeze digests at acquisition, including interrupted attempts. Git order alone establishes publication order, not acquisition order (review-5 R95). Approve the registered panel before timing; neither interrupted nor failed cases may silently disappear.
-2. A, B: bind exclusions to actual compiled symbols and UIDs, including aliases and the other new panel, not just shapes or local indices. Report per-kernel as well as per-problem paired uncertainty, rank, absolute log error vs zero and resolved fractions. These are preflight checks, not findings of leakage.
+1. VERIFIED A, K, L GEMMs (R19–24, R35–41): authorization, UTC, source/image, plan and freeze digests; A probe limitation #18. Check P acquisition under #26. Git order alone is publication order.
+2. VERIFIED registered UIDs, symbols, cross-panel and release aliases (R8, R16–17, R26, R30–33); L limitation #28. Paired UIDs and problems including rank, median absolute log error vs zero and resolution checked on A/K/L. Check P scores under #26.
 
-3. A/B/steering: supersede the local-only scope per orchestration/specs/graph-predict-5.md:targets and tracks. A needs a gfx942 panel and a physically justified gfx942 probe or explicit non-transfer, not prices imported from gfx1201. B needs primary gfx942 AND parallel gfx1201 with separate results. Counters remote only. Cross-check serialized mapping against packed launch words (XCC, group, WGM, GSU, stagger) before timing, never infer XCC from the symbol (notes/graph-origami.md:§13).
+3. RESOLVED scope: gfx942 primary, separate gfx1201 split replication, remote probe counters only; no transfer of fitted prices. R10/R19–24/R29–40 verified serialized mapping and actual launch words (XCC, group, WGM, GSU, stagger), not name inference. Recheck P timing identity under #26.
 4. RESOLVED steering T2.0: explicit APPROVED pin required, no timing on silence.
 5. RESOLVED steering T2.0: F exclusions 89 indices, plus eight actual F kernels.
 
@@ -22,15 +22,15 @@ Done: R47 reviewed demand 5d07f81ac35 (DONE), splitx 7e6211c5b25, steering 88345
 14. RESOLVED A d859f365852: quarantine bad service counters. Reproduced on R7 fixtures and 6/6 tests.
 15. RESOLVED: paired attempts checked at acquisition and reduction (cc8ef31e978), 35/35 tests passed.
 
-16. ACCEPTED: only 119 exceeds 256 MiB padded, all four status-3 cases violate 128 MiB logical cap. T7 accepts 8 + 34 amendment only, keep refusals in denominator. Verify final receipts.
+16. ACCEPTED: only 119 exceeds 256 MiB padded, all four status-3 cases violate 128 MiB logical cap. R20/R23 verify T7's 8 + 34 amendment, four status refusals retained.
 
-17. RESOLVED T8: code pin a8dad317c11 and design pin 1d8c067bffa separately recorded. Verify actual permits.
+17. RESOLVED T8: code pin a8dad317c11 and design pin 1d8c067bffa separately recorded. R20/R23 verify the amendment receipts.
 
 18. ACCEPTED limitation T11: 52 s later measured remote lag, so A2d sequence consistent with approval but not independently proven. No rerun. Check approval SHA, UTC and clock brackets for GEMMs.
 19. RESOLVED at aca60f12180: 10/10 tests, malformed metadata refused, all real rows pass, constants still 0ffc8e2c33f8.
 
-20. RESOLVED at validation layer e7fe9b1a494: validate.py:pairs,validate_pair rejects all three R16 cases. Ensure actually used on timing.
-21. RESOLVED design T13/B7: 17 prices + 4 refusals + 4 pending. Deadline fixed 09:30 UTC. Verify known prices preserved and separate approvals.
+20. RESOLVED at e7fe9b1a494: validate.py:pairs,validate_pair rejects all three R16 cases. R23 actual replay: 109/109 match.
+21. RESOLVED T13/B7: 17 prices + 4 refusals + 4 pending. Untimed cutoff met. R24/R27: P preserved all 50 L prices and six refusals, only four new prices, separate T16/T18 approvals.
 22. ACCEPTED T16/A8b: non-causal contrast, report group floors and resolved fractions, 109 priced timings only.
 
 23. RESOLVED T19.0: K=32–19536; excess variation noncausal. Constants specs or registered independent microprobe only.
@@ -38,7 +38,7 @@ Done: R47 reviewed demand 5d07f81ac35 (DONE), splitx 7e6211c5b25, steering 88345
 24. RESOLVED K1/K4/K5/K7/K8: matched contrasts and signed transfer frozen before timing. Both rates null by rule. T36 authority and dated attempts verified.
 25. RESOLVED K5/K6c: all A/B/probe registrations and aliases excluded. 19 planned, 10 admitted, 9 not acquired (proof checked). No replacements.
 
-26. B15: exact digest 4c22540fd8ae… as irrevocable refusal only, subject to steering. No retry, bracket reconstruction, slot use or price removal. Pin overlay; reject changed, duplicate or extra missing brackets. Validate every other ID with original gates. Preserve under 3/4 max and overall 20/25 max.
+26. OPEN on P receipts: T21 approved B16 for the exact B15 digest 4c22540fd8ae… as irrevocable refusal only. No retry, bracket reconstruction, slot use or price removal. Verify overlay pin; reject changed, duplicate or extra missing brackets. Validate every other ID with original gates. Preserve under 3/4 max and overall 20/25 max.
 
 27. RESOLVED 8639bc7ab58: 9 tests pass, R28 contradictory body and macro both rejected, legitimate reuse and alias controls pass.
 
@@ -67,11 +67,11 @@ Done: R47 reviewed demand 5d07f81ac35 (DONE), splitx 7e6211c5b25, steering 88345
 39. RESOLVED T43: future screen includes K1/K5 (8+19 planned, including 9 not acquired) and release aliases including B20 beyond ledger 5.
 
 Next: Verify 26 and B26 on actual P raw with tools/codex_review_split6.py --raw-primary RAW, then --measure-primary MEASURE. Run tools/codex_review_split_tables6.py P SCORE. Check final verdict; await both terminal statuses.
-Blockers: None for CPU review. B24 still pending with zero files at 10:15:29 UTC per splitx. No timed deadline.
-Last-updated: 2026-12-17T02:19:52-08:00
+Blockers: None for CPU review. B24 still pending with zero files at 10:41:36 UTC per splitx. No timed deadline or further allocation authorized.
+Last-updated: 2026-12-17T02:43:55-08:00
 
 Summary:
-R47 #36–39 closed. A/K DONE. L descriptive only.
-B27 verified: P all/fixup signs coincide. After #26, underfilled
-median loss difference ≤.00001867 on any common nonempty support.
-Nine P scheduled cases pending. Await raw, #26, scores and verdict.
+R48 A/K DONE; L descriptive only. No steering correction open.
+B27 all three loss bounds verified. No change to P primary.
+P: 11 bare accepted, 5 refused, 9 pending as of 10:41:36 UTC.
+Await P raw and #26 overlay, scores and both final verdicts.

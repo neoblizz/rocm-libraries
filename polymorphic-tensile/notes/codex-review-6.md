@@ -1380,3 +1380,21 @@ ordering there. Do not generalize this bound to the whole primary:
 indices 48 and 24 in `near` have separations .14673 and .19003. This
 is a limit on distinguishing model components, not on improvement
 vs zero or a measured outcome. Keep B11's primary unchanged.
+
+## R48. Freeze and source audit while waiting for P
+
+**V/D.** `386b0237c02:notes/codex-splitx.md:B27` adds bounds, not
+prices. Repeating R47 by stratum after excluding only B15 from the 21
+priced IDs gives maxima .000018667 (under), .190034715 (near) and
+.0052475545 (full), consistent with B27's outward rounding. No sign,
+magnitude threshold, exclusion or scoring change. The scheduled request
+is still pending at 10:41:36 UTC per that commit's session status.
+
+**V.** At `f0ec6c8cd84:graph/edits/codex-review-6-admission.json`, all
+48 distinct short-SHA/path pairs resolve to blobs. Of these, 23 are on
+the integrated base `bc5d056d9cf`, another 16 on the split branch and
+nine on steering. `git merge-base --is-ancestor` checks the original
+commits, not equivalent tree contents. Rehashed A and K forecasts,
+A, K probe, K panel and L acquisition files, the P freeze and B24
+reallocation, plus L's canonical forecast map. All match the record.
+This confirms publication and file identity, not a new timing result.
