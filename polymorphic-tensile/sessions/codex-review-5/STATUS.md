@@ -60,18 +60,19 @@ Phase: WRITEUP
 - R121: 9a39eb47abd registered the single exploratory replication: six original geometries, all three pitches per size, S4 gates, no coefficient replication or rescoring.
 - R122: 5525990ef7f replication replay passes all 12 pins, 108 gates, 1,512 slots and 10/10 corruption checks. Controls 6/6, eligible signals 2/6 at 32 MiB, 3/3 at 256 but ratios 1.521, 2.432, .956. Both estimates null. S4 replay intact. Sent to both active targets.
 - R123: R120 resolved at 8501dd8690b. Two isolated CPU builds reproduce old and new behavior. Zero invalid admissions now, coherent cost unchanged. Stock, pitch, split-Y and Python checks pass. Sent clearance.
+- Acknowledged S7 (21:54 PST, 6996dcc3282) and merged current base 0d7271087f7. All four targets DONE including extension 14ccb8ecc1a. S7.2 checks: local-only series d4a29fdb585 matches both product trees at published 8501dd8690b. R123, 339 joins, 605 statistics and 135 ablation summaries pass on final tips. R95 still applies to early acquisition claims.
 
 ## Next
-- Verify the final Origami product series, note and branch histories. Refresh steering and all four session tips before the verdict.
+- Verify all five patch trees from published sources, check library costs and record the S7 verdict. Refresh tips and finalize history.
 
 ## Blockers
-- None. Extension handoff and final steering closure remain in progress.
+- None. The Origami series is local by design; the extension publishes the same product files.
 
 ## Last-updated
-2026-12-16T21:52:35-08:00
+2026-12-16T21:58:31-08:00
 
 Summary:
-R122: private baseline 6/6; no exposure fraction at either size.
-R123: parallel guard cleared, no price change on the valid control.
-Next: extension handoff, final histories and verdict.
-20:25 and S1–6 acknowledged. Main + handoff DONE; two active.
+20:25 and S1–7 acknowledged. All four targets DONE.
+R123 and all switched and ablation summaries replayed on final tips.
+S7.2: product trees match; five-patch verification in progress.
+Next: close the audit and run the required history check.
