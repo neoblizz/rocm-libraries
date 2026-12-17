@@ -325,3 +325,22 @@ a claim. Six tests pass. Plan `1d09c78785678bbf3cac7bf6cedbb56755a693980862e66c6
 Every registered window 00–26 and any interrupted attempt has environment
 class **MI300X bare node** (`T/guard.py:locked,idle`); publish this label
 per window with the receipts. Use T6's expanded ledger for the panel.
+
+### A2d. Failed executable load, before any GPU dispatch
+
+T7 approved `59a2510d330`. Window 00 **failed**, not busy; do not admit
+it. Nothing ran in the reader. `G/refused.json` contains UTC, original
+receipt, environment, empty output hash and full path-redacted diagnostic.
+The loader could not resolve `__isoc23_strtoul@GLIBC_2.38` on glibc 2.35.
+This is a dependency check before `main`, not a validation failure or a
+timed result. No other attempt or later window under that pin.
+
+**Replacement proposal to steering.** Same digest of the source, built
+on the target with `hipcc --offload-arch=gfx942 -O3 -std=c++17 reader.cpp
+-o reader`. CPU `ldd -r` reports no missing symbol. `T/compat.py:inspect,evidence`
+checks both actual builds: entire device ISA disassembly, `.text`, `.rodata`
+and `.note` are byte identical. The container hashes differ. The plan
+change is strictly two digests (host executable and embedded device ELF).
+No change to reader, data, treatment, guards, reducer, tests or prices.
+Request explicit new acquisition approval for all 27 windows in a separate
+directory. Preserve this failure alongside any accepted receipts.

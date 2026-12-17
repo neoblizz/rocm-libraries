@@ -40,12 +40,12 @@
     "-std=c++17"
   ],
   "gpu": "gfx942",
-  "image": "4c84c5db026b4d5aa7e9a699b700e4ab7fb13089ad125aae3a05762eae85abbe",
+  "image": "1c4d5103f85e83d9457e3a6c6241802fab5944293e323b3a43d995739081060f",
   "inventory_sha256": "598632e2d5ab116515e5e8e5ef569311d25a4e4a57bee9930841202b183e9c26",
   "isa": "4484d63307a18071441fde7d2740d9b46d50f8b18f2b057106742af93bb9ab5e",
   "list_sha256": "561cc6a51f400ef8f8689639664f10f29c93deb66ddc8cfb58205eae4d626d5b",
   "mall_or_hbm": [],
-  "reader": "e2f88d59ada8fce780bbb0600b2fe97e5fe90a910cfa29f5822c224a9f9e495f",
+  "reader": "9f063f56436e95c73b43db206581ddccf40365266bffe4e2761ab39a7d4fbb9a",
   "schema": "demand/reader/3",
   "service": [
     "SQ_WAVES_sum",

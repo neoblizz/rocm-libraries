@@ -1,6 +1,7 @@
 {
   "schema": "codex-demand/probe-registration/3",
-  "plan_sha256": "1d09c78785678bbf3cac7bf6cedbb56755a693980862e66c66ce3703ce72ecd5",
+  "plan_sha256": "ab0ee44143b5f1fc4db0b46a4bd50286298fa49da1db515da691cd8576ed4368",
+  "pre_dispatch_refusal": "graph/origami/demand/refused.json",
   "supersedes_before_dispatch": "codex-demand-probe.json",
   "edit_ops": ["cut StaggerU -> K_START_SPREAD", "add DEMAND", "rewire CHANNEL_CAMPING -> MAIN_OVERLAP -> LATENCY"],
   "nodes": ["StaggerU", "K_START_SPREAD", "ROW_HEAD_C", "ISSUE_BURST", "XCD", "DEMAND", "CHANNEL_CAMPING", "MAIN_OVERLAP", "LATENCY"],

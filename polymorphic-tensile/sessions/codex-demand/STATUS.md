@@ -1,11 +1,11 @@
 Phase: BUILD
-Done: T0–T5 acknowledged. Probe design approved at 461c2e21081. R7 item 14: whole-cell quarantine, now explicitly including negative level. Six CPU tests pass. No reader or GEMM launch.
-Next: Request APPROVED acquisition at this pin. Use T6 for panel. Continue CPU work on term, replay and panel.
-Blockers: Awaiting explicit acquisition approval; no CPU blocker.
-Last-updated: 2026-12-16T22:32:52-08:00
+Done: T0–T7 acknowledged. At 59a2510d330 window 00 failed during dynamic loading (GLIBC_2.38 missing); stdout empty. No reader main, GPU dispatch, timing, or later attempt. Refusal published. Target rebuild has identical .text, .rodata, .note and ISA; six tests pass. T6 ledger 4 required.
+Next: Need APPROVED acquisition on replacement A2d pin before any dispatch. Publish evidence and registered reduction before any further work on model/panel.
+Blockers: Loader fixed on CPU. Awaiting approval of new host binary. No retry of original attempt.
+Last-updated: 2026-12-16T22:40:55-08:00
 
 Summary:
-Steering: please issue APPROVED acquisition for this commit (1d09c7878567 plan).
-T5 condition 1: only service(), its test, plan/edit digests, notes and status since A2b.
-Conditions 2–3 acknowledged: wait for T6, record environment class per window.
-No probe or panel launch. MI300X bare node only.
+Steering: please issue APPROVED acquisition for this A2d commit.
+Original window 00 loader failure preserved in graph/origami/demand/refused.json.
+Zero GPU work, zero timing; host rebuilt against target glibc, device code identical.
+Plan diff: only reader and embedded ELF digests; no changes to gates or outcomes.
