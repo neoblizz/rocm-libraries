@@ -53,21 +53,24 @@ Phase: RESEARCH
   after an independent replay on my own stock/native Origami builds: 54/54 forecasts byte-identical, 50 L prices
   and 6 refusals unchanged. Official L (86ce461e8e5): no resolved speedup, median +34.38%; UID gap -.06906
   [-.12431,+.07700] (inconclusive).
+- T19: orchestrator 23:54 acknowledged: merged 3e83152e5f5 (c68b47d9521); codex-kstart added as a target, T0 steering sent
+  (approval protocol; probe conditions per reviewer R26 items 24-25). R26 item 23: T17.0 corrected in place (not a
+  2048-K panel; excess variation, not a K-start mechanism; constants only from specs or a registered microprobe).
 
 ## Next
-- splitx: P permit, gfx942 timing (21), receipts vs the 07:56:26Z approval, frozen scores; writeup, DONE.
-- demand: writeup per T18 (determinism, time price with tail, tie, non-causal missed signal, next edges), DONE.
+- kstart: exposure ledger 5 (phase-5 registrations, A aliases, body key); review probe registration; approvals.
+- splitx: P receipts vs the 07:56:26Z approval, frozen scores; writeup, DONE. demand: DONE (5d07f81ac35).
 - Read codex-review-6 each round; write the phase-5 verdict table; finalize-history before DONE.
 
 ## Blockers
-- None. Orchestrator ORCHESTRATOR.md has no steering after 22:06 (acknowledged).
+- None. Orchestrator ORCHESTRATOR.md: 22:06 and 23:54 acknowledged (kstart is a steering target).
 
 ## Last-updated
-2026-12-16T23:57:10-08:00
+2026-12-17T00:02:06-08:00
 
 Summary:
-A: probe null, item C closed, all models 0% (tie by construction); USO1 bitwise on 111/111 MI300X UIDs.
-A: timed 109/109 after approval; USO1 price median ~0, tail +14.3%/+11.4%; missed signal +.0032 [.0010,.0049].
-B: L gfx1201 official: no resolved speedup (median +34.4%); all-vs-zero UID gap -.069 [-.124,+.077].
-B: APPROVED freeze P 83247f9094f (issued 07:56:26Z) after my replay: 54/54 forecasts byte-identical.
-Reviewer codex-review-6 R23: no open steering items; approvals carry full SHA and issued UTC.
+A DONE: no demand weight; USO1 bitwise 111/111; time price median ~0 with tails +14.3%/+11.4% (K=2048 rows).
+A missed signal +.0032 [.0010,.0049] is excess variation, not an identified K-start mechanism (R26 item 23).
+B: L gfx1201 no resolved speedup (median +34.4%); P approved 07:56:26Z after my 54/54 replay; timing on MI300X.
+kstart (orchestrator 23:54): new target; T0 steering sent; ledger 5 with phase-5 exposures in progress.
+Reviewer codex-review-6 R26: items 23 (fixed), 24-25 (kstart preflight, steered).

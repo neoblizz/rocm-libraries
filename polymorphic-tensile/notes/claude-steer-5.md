@@ -709,23 +709,26 @@ Fixed at `8ff80d55009`:
     frozen evaluator gives [.000966, .004897].
   * Resolved counts are identical. Above 1 floor: 10/89 (6 faster, 4 slower). Above 2 floors:
     3/89 (1 faster, 2 slower). Inactive: 0/20 (largest |delta|/floor .504).
-* [R] Graph result for the USO 0->1 edge on MI300X (FP16, 2048-K panel):
+* [R] Graph result for the USO 0->1 edge on MI300X. The panel is FP16 with N=2048 on 101/109 and K
+  from 32 to 19536 (55 distinct values; only 8/109 have K=2048). This was corrected in T19.0.
   * Primary, stock vs zero: tie by construction (0 [0,0]). stock = ext = ext+demand = zero on
     all 109 priced UIDs, so there is no demand increment to measure.
   * The time price of determinism is near zero at the median: the active median log ratio is
     -.0006, with IQR .010.
   * The tail is real. +14.30% at 2048x2048x2048 (floor .99%) and +11.41% at 1536x2048x2048 (floor
     3.25%). The other resolved changes are at most 3.3%, and the six faster ones are all under 2%.
-  * The missed signal has a positive lower bound: some K-start time effect exists that a zero
-    weight misses. This is non-causal. The strata differ in kernels and size (median work 39x,
-    floors 1.98% vs 1.40%).
+  * The missed signal has a positive lower bound: the active stratum shows excess variation that a
+    zero weight misses. It does not identify a K-start mechanism (corrected in T19.0). It is
+    non-causal, because the strata differ in kernels and size (median work 39x, floors 1.98% vs
+    1.40%).
 * [D] Item A for phase 5:
   * The demand term is not supported on MI300X: the probe is null, the constants are null, and the
     forecasts are all zero.
   * The graph weight for USO1 on gfx942 stays 0 at the median, with a recorded tail (2/89 above
     10%) and the bitwise result from T14.
-  * The next edge is a CDNA K-start (StaggerU) price. It must be fitted on a disjoint panel, never
-    on these 109.
+  * The next edge is a CDNA K-start (StaggerU) price. Its constants come only from specs or a
+    registered, disjoint microprobe. They are never fitted on evaluation data, legacy or new
+    (corrected in T19.0).
   * There is no library change, so no handoff.
 
 ### T17.1 codex-splitx L acquisition (`d04d7e9ee1e`) and gate P (`4fdb3c77844`) [R, V, D]
@@ -804,3 +807,39 @@ Fixed at `8ff80d55009`:
 * [D] The gfx1201 result is inconclusive for the model: "all" has the lower point error, but every
   CI crosses zero. The split is a slowdown on this BF16 panel. The STRUCT underfilled benefit did not recur. There is no recovery or
   handoff. It matches reviewer R22.
+
+## 2026-12-17 00:02 PST - T19: orchestrator 23:54 (codex-kstart is a target); reviewer R26 items 23-25
+
+### T19.0 Reviewer R26 item 23: T17.0 corrected in place [R, D]
+
+Three statements in T17.0 were wrong or too strong. Each is now marked "corrected in T19.0".
+1. It is **not a 2048-K panel.** N=2048 on 101/109, and K runs from 32 to 19536 (55 distinct
+   values). Only 8/109 have K=2048, including both tails (+14.30% at 2048x2048x2048 and +11.41% at
+   1536x2048x2048, M x N x K). I checked this from the score rows.
+2. The positive missed-signal CI identifies **excess variation** in the active stratum that the
+   zero weight misses. It does not identify a K-start mechanism.
+3. A K-start price may take constants **only from specs or a registered, disjoint microprobe**. It
+   is never fitted on evaluation data, legacy or new.
+
+My T18 steering file for demand had the third error ("fitted on a new kernel-disjoint MI300X
+panel"). demand was already DONE, and the kstart steering (T19.1) states the rule correctly.
+
+### T19.1 Orchestrator 23:54: codex-kstart [D]
+
+* The orchestrator merged demand, origami-ext and review-5 (`3e83152e5f5`), and I merged it
+  (`c68b47d9521`). It also launched pt-codex-kstart (specs/codex-kstart.md): a CDNA K-start price
+  from a matched, disjoint microprobe, then a new prospective panel.
+* I wrote kstart's steering file, T0 at 08:01:45Z. It covers:
+  * the approval protocol (full SHA plus issued UTC, steps probe, acquisition, constants, panel
+    and freeze, nothing on silence);
+  * the probe conditions from reviewer R26 item 24:
+    * matched work and kernels;
+    * effective-start and no-change controls;
+    * the mapping axis as a declared factor;
+    * a signed transfer law and a null rule;
+    * declared floors, noise and repeat logic;
+    * no sign, threshold or regime taken from A;
+    * launch identity from the mapping and the packet;
+  * disjointness from reviewer R26 item 25: all 111 A and all 60 B registrations including
+    refusals, aliases and historical sets. The registration is the exposure set.
+* Completion now needs four targets: demand (DONE), splitx, kstart and the reviewer.
