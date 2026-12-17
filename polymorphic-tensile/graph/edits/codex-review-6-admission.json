@@ -58,7 +58,16 @@
     "predicted_all_per_problem_median_pct": {"gfx942_available_17": 20.954435134890602, "gfx1201_33": 9.485677768969358},
     "gfx942": {"planned": 25, "admitted": 17, "refused": 4, "pending": 4, "uids": 17, "bodies": 17},
     "gfx1201": {"planned": 35, "admitted": 33, "refused": 2, "pending": 0, "uids": 29, "bodies": 26},
-    "evidence": ["382475790f9:graph/splitx/gate.json", "af105a91dcc:graph/splitx/freeze.json", "tools/codex_review_split6.py:staged"]
+    "evidence": ["382475790f9:graph/splitx/gate.json", "af105a91dcc:graph/splitx/freeze.json", "tools/codex_review_split6.py:staged"],
+    "primary_P": {
+      "frame": {"registered": 25, "refused": 4, "uids": 21, "bodies": 21, "bare": 12, "scheduled": 9},
+      "L_preserved": 50,
+      "newly_admitted": 4,
+      "predicted_all_median_pct": 20.849013503596932,
+      "predicted_faster": 2,
+      "freeze_sha256": "a9675e2ba9fa55f09aa2d89177d5407816eb2995cd9f2ba52208e64bf69548b4",
+      "evidence": ["4fdb3c77844:graph/splitx/primary/gate.json", "83247f9094f:graph/splitx/primary/freeze.json", "tools/codex_review_split6.py:primary"]
+    }
   },
   "measured_delta": {
     "source": "independent CPU replay of peer evidence; descriptive, never use for calibration or substitution",
@@ -71,7 +80,7 @@
       "support": {"planned": 111, "priced_and_complete": 109, "active": 89, "inactive": 20},
       "median_pct": {"active": -0.06321, "inactive": -0.00784, "pooled": -0.02815},
       "resolved": {"one_floor": 10, "two_floors": 3, "inactive_one_floor": 0, "sign_hits": 0, "magnitude_hits": 0},
-      "zero_median_absolute_log_error": 0.0039375,
+      "zero_median_absolute_log_error": 0.003937460692956327,
       "stock_minus_zero": {"gap": 0, "ci95": [0, 0], "rank": null, "verdict": "identical forecast, not evidence of parity"},
       "active_minus_inactive_median_absolute_log_ratio": {"gap": 0.0032066461090024356, "ci95": [0.0009657916319086826, 0.004897368832549463], "causal": false},
       "mechanism": "Frozen native maximum is unchanged even on the 30 pairs with changed modeled MALL time. No inferred hardware cause or new fitted weight.",

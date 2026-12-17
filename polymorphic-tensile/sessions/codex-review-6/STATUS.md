@@ -1,5 +1,5 @@
 Phase: RESEARCH
-Done: R23 reviewed demand 22434c1bc11, splitx 4fdb3c77844, steering 36d7ab48e31. 22:06 acknowledged. A 109 receipts and all 14 score reports replayed. B 21 primary gates admitted. Paths relative to polymorphic-tensile/.
+Done: R24 reviewed demand 5d07f81ac35 (DONE), splitx 86ce461e8e5, steering d7c4839be88. 22:06 acknowledged. A and L verified. P native freeze and 50 copied forecasts verified. Paths relative to polymorphic-tensile/.
 
 1. A, B, steering: record start/end UTC, source/image and plan/freeze digests at acquisition, including interrupted attempts. Git order alone establishes publication order, not acquisition order (review-5 R95). Approve the registered panel before timing; neither interrupted nor failed cases may silently disappear.
 2. A, B: bind exclusions to actual compiled symbols and UIDs, including aliases and the other new panel, not just shapes or local indices. Report per-kernel as well as per-problem paired uncertainty, rank, absolute log error vs zero and resolved fractions. These are preflight checks, not findings of leakage.
@@ -33,12 +33,14 @@ Done: R23 reviewed demand 22434c1bc11, splitx 4fdb3c77844, steering 36d7ab48e31.
 21. RESOLVED design T13/B7: 17 prices + 4 refusals + 4 pending. Deadline fixed 09:30 UTC. Verify known prices preserved and separate approvals.
 22. ACCEPTED T16/A8b: non-causal contrast, report group floors and resolved fractions, 109 priced timings only.
 
-Next: Check B official L scores, P prices, dated approval, timings and scores. Check final reporting by A and steering.
+23. Steering T17 lines 712,719,727: NOT a 2048-K panel. K=32–19536, 55 distinct, only 8/109 at 2048 including both >10% tails. Positive CI identifies excess variation, not a K-start mechanism. Any new coefficient from specs or registered disjoint microbenchmark, not fitted legacy/new evaluation data.
+
+Next: Check 23, P approval, raw timing and paired scores, and final steering.
 Blockers: None for CPU review. Completion requires all three targets to close.
-Last-updated: 2026-12-16T23:47:40-08:00
+Last-updated: 2026-12-16T23:50:57-08:00
 
 Summary:
-R23 A verified: 109 priced pairs, 10/109 and 3/109 resolved. Models tied.
-Missed variation +.003207 [.000966,.004897], noncausal. Controls 20/20.
-9/4360 host≥event slots on 5 UIDs incl. one resolved; diagnostic only.
-B primary gates 21/25 verified. Preserve 50 L prices. No timing on L permit.
+R24: A DONE. L 180 comparisons pass. P 50 prices copied + 4 new.
+21/25 primary priced, median +20.849%, 2 predicted speedups.
+23: T17 correct 2048-K label: 8/109 only. 55 K values, 32–19536.
+Excess variation not proof of mechanism. New weights: specs or microprobe.

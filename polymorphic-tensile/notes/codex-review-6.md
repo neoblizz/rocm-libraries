@@ -625,7 +625,7 @@ and `graph/edits/codex-demand-measured.json` (`ca7c2c8022dc…`). Independent
 differences, floors, SDs and max enqueue ratios agree for 109/109, as do
 median losses, CIs and counts across seven reports × two units.
 
-**D.** Pooled median absolute log error .003938 [.002863, .005458]
+**D.** Pooled median absolute log error .00393746 [.002863, .005458]
 is shared by the frozen predictions. Loss gap 0 [0,0], rank undefined,
 zero correct signs out of 10 and zero magnitudes out of three. **Neither
 a demand-model gain nor a hardware parity result.** On complete pairs
@@ -653,3 +653,34 @@ were added, all on the scheduled lane, 07:42:04–07:42:21 UTC by compute
 clock, before the 09:30 cutoff. Exact products and all three packets each
 match. All 50 prior admissions and six refusals are preserved. 12 bare +
 9 scheduled primary gates admitted; P prices and authority still required.
+
+## R24. Official L scores and P forecast replay
+
+**V/D.** `86ce461e8e5:tools/splitx/check.py:table` replays the official
+L score and graph artifacts and agrees with the independent R15 reducer
+on 180 method/unit/reference combinations. All 106 archived CPU tests
+passed. `tools/codex_review_score6.py:score` also reproduced loss,
+direction/magnitude resolution and conditional accuracy intervals, gap
+interval and rank (seven comparisons on `all` in each of three units)
+from the R22 receipts against `86ce461e8e5:graph/splitx/scores.json`.
+The B12 note labels the per-problem secondary fixup finding exploratory
+and does not claim it as the primary result.
+
+**P/D.** `tools/codex_review_split6.py --primary 83247f9094f` checks all
+50 preserved numeric records and the four additions, including the
+initial packet hashes, UID, index and method invariants. The native P
+replay of `83247f9094f:graph/splitx/primary/freeze.json` gives exactly
+`a9675e2ba9fa55f09aa2d89177d5407816eb2995cd9f2ba52208e64bf69548b4`.
+21 distinct primary UIDs and bodies; median `all` +20.849%, two predicted
+speedups. No primary timing reviewed yet.
+
+**23.** `d7c4839be88:notes/claude-steer-5.md:712,719,727` needs a scope
+correction. Join `666e90adc6e:graph/origami/demand/panel.json:rows[].cell.K`
+by ID to non-refused `22434c1bc11:graph/origami/demand/scores.json:rows`:
+55 distinct K, range 32–19,536, **only 8/109 at K=2048**. The two >10%
+slowdowns have K=2048; the panel does not have fixed K. T17's positive
+CI is on a *difference of absolute variations*, not proof of a particular
+K-start mechanism (R23). Use the existing null as an explicitly unvalidated
+weight, not a newly fitted one. Any new physical coefficient requires a
+spec or separate preregistered microbenchmark, not fitting a replacement
+GEMM evaluation panel. This correction changes no result or timing permit.
