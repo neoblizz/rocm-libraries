@@ -487,3 +487,78 @@ r = ln(measured Q/A) - ln(ext Q/A).
 ### S7.5 Smoke
 
 * `ptgate smoke` on `pt/claude-steer-9` at `2aa81987576`: exit 0, 27 suites, 650 passed, 2 min 24 s (13:00-13:03 PST).
+
+## 2026-12-17 13:33 PST - S8: panel C, the held-out test of D4 [V, M, R]
+
+### S8.1 Chronology and sets (all from commits, reflog and run stamps) [V]
+
+| step | commit | on origin (PST) | content |
+|---|---|---|---|
+| C frame | `c278defccdd` | 12:49:27 | 512 = 4 x 128, plan SHA-256 `5119dbe8...` (S6.4: 0 hits in my token scan) |
+| perfwave9 C prices, jobs, replica rule | `7280c1d7e95` | 13:11:00 | jobs = prices = plan IDs (512/512, my check); my replica re-derivation = their 52 |
+| blind gates | `50ee0fae9f2` | 13:12:40 | 512/512 pass, 3,474 arm checks; no PAIR/SLOT lines, no finish times |
+| busyrate9 F0/F1/F2 forecast | `1d39f7aea2a` | 13:22:11 | `held-c.json` SHA-256 `6e16c1e3...`; rows = plan IDs exactly (my check); primary F2-F0 on strict ST |
+| release | `8f992552be3` | 13:23:36 | receipt binds revision, SHA, exact 512, first observation 13:22:29 |
+| worker-only amendment | `58f70794b42` | 13:25:11 | first controller died on a TypeError before locks or GPU use; C prices, jobs, plan, freeze and commitment byte-identical (my diff) |
+| first C launch | (run `c-C.json`) | 13:25:33-35 | pool 21:24:41.864Z + 51.2-53.2 s; after every row above |
+| C labels published | `747badb1544` | 13:30:58 | 3,230 first-pass comparisons, 359 same-session repeats kept separate |
+
+busyrate9's scorer `f0abe3124df` was pushed at 13:28:32, before the labels. It does not touch the forecast (empty diff).
+Pass on every row.
+
+### S8.2 Results [M; my join reproduces both headline sets exactly]
+
+* **perfwave9 ext vs zero (P15).** GSU ext .2315 vs zero .5976 (strict .2357 vs .5992). 512/512 resolved, 503/512 sign
+  hits, but always-slower gets 509. The 8 predicted gains produced 1 win and 7 losses. WGM rescued 0/263 losses. The
+  magnitude result transfers to a fresh, shifted panel; the sign rule does not.
+* **busyrate9 primary (R18, frozen).** F2 - F0 in median absolute log error on strict GSU:
+  **-.02665 [-.07078, +.00617]**, seed 9315, 10,000 paired plan-order draws. **Not met**, because the upper bound is
+  above 0. My bootstrap reproduces review-10's interval to five digits.
+* **Secondaries, as pre-registered.** F1 - F0 +.06315 [.01785, .09363], so F1 is worse. F2 - F1 -.08980
+  [-.11283, -.06230]. F2 gets 500/512 signs vs 509 for always-slower, and all 9 of its predicted gains were losses.
+
+### S8.3 Where the reduction-service edit helped and where it hurt (pre-registered secondary cells; exploratory reading) [M, H]
+
+| cell (n = 128 each) | measured median | median abs log error F0 / F1 / F2 | signed median ln(pred/meas), F0 / F1 / F2 |
+|---|---:|---|---|
+| GA2, forced split (g=1) | +83.2% | .160 / .087 / .077 | -.160 / +.004 / -.013 |
+| GA2, natural split removed (g>1) | +123.7% | .483 / .380 / .156 | +.483 / +.380 / +.156 |
+| GA3, forced split (g=1) | +44.5% | .170 / .240 / .238 | +.144 / -.240 / -.238 |
+| GA3, natural split removed (g>1) | +82.5% | .186 / .404 / .363 | +.080 / +.404 / +.363 |
+
+* **GA2.** The GA2 path was built from attribution: the R11 event split and the R10/R17 probes. It roughly halves
+  the error with F1 on forced splits, and F2 cuts it by two-thirds on natural splits. The signs are what D4
+  predicted: F0 underprices the GA2 split arm, and F1/F2 remove most of that bias.
+* **GA3.** The GA3 path came from codegen structure alone, with no measured event split. It flips F0's mild
+  overcharge into a large undercharge, so the new GA3 price removes too much reduction cost. That cancels the
+  GA2 gain in the pooled primary.
+* **Lesson [D].** "Attribution first" (D4) held where it was followed and failed where it was skipped. These are
+  secondary cells of a failed primary, so nothing here is promoted. Phase 10 has to confirm GA2 on fresh kernels,
+  with GA3 reverted to the native proxy until a GA3 tail is attributed directly.
+
+### S8.4 Noise inside the session [M]
+
+The 52-kernel same-session repeat put 53/359 pairs (14.8%) outside the summed floors. Median relative drift is .52%,
+p90 1.88%. That is half the between-run rate (25%, S7.2) but still above 10%, so the floor change in S7.2 stands.
+
+### S8.5 Decision D5: one confirmatory test of the GA2 reading on fresh kernels, with the model unchanged [D]
+
+The C primary failed. Its GA2 cells, a pre-registered secondary, suggest a hypothesis: the frozen F2 beats F0 on GA2
+incumbents. A subgroup of a failed primary proves nothing, but fresh kernels can test it. GPUs are idle until 19:00,
+and the remaining GA2 kernels would be spent on this same question in phase 10 anyway, so I run it now:
+
+1. **Panel D, frame (perfwave9, CPU only).** GA2 incumbents only, two cells (natural g=1 and g>1), up to 128 each,
+   drawn by C's rule. C's seeded order, eligibility, caps and alias closure stay the same, and A, B, C, the queue
+   build, waves 1-3, split8 and every earlier exposure are excluded on all four axes. No replacement after
+   registration. Freeze prices, jobs and blind gates as for C.
+2. **Forecast (busyrate9).** The F0/F1/F2 code and constants frozen at `1d39f7aea2a`, applied to D's rows
+   **unchanged**: no edit after seeing C, and the GA3 path does not arise because D has no GA3 rows.
+   Freeze before release.
+3. **Primary.** F2 - F0 in median absolute log error on strict GSU, all valid D bodies, 10,000 paired draws with a
+   new seed fixed in the forecast. Pass if the 95% upper bound is below 0. Secondaries: F1 - F0, each cell, ext vs
+   zero, and signs against always-slower.
+4. **Reporting.** D is a confirmatory test of a hypothesis that came from C. The C primary stays failed and is
+   reported first. If D passes, the claim is limited to GA2 magnitude, and enablement still fails S7.3. If D fails,
+   the C cells were noise or overfit.
+5. **Timetable.** D frame by 14:15, forecast by 15:15, timing by 15:45. If any step slips past 16:30, D stays
+   untimed and becomes phase 10's first held-out. DONE by 19:00 in either case.
