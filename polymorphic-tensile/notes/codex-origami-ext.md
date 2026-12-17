@@ -571,3 +571,44 @@ selection by measured effect. A null rules out admission **on this proxy's
 support only**, not every concentration effect. A resolved partial
 exposure can motivate a new switch only with distinct constants and a new
 prospective test; not a retroactive correction to 371a329f7b6.
+
+### S4 result [measured]: no exposure coefficient identified
+
+**None of the six no-math controls resolved.** Do not interpret this
+as complete hiding by compute: the putative penalty is not established
+even before adding math in this one-vector-per-step regime. All 12
+nonzero-intensity cells had the arithmetic control above both no-math
+readers in every block, but none passed the signal gate. In particular
+there is no evidence here to add an L2 concentration price. Report
+`exposure: null` at all three sizes, **not** zero measured exposure.
+No new composition switch, constants, panel, selection or re-fit. The
+registered proxy does not explain the stagger magnitude on this support;
+this does not rule out other patterns of memory concentration.
+
+`graph/origami/exposure.txt:1–2,3–542,543–1082,1083–1622,1623–1624`
+binds registration 440bb777964, UTC start and end (05:32:35–05:32:45 UTC
+December 17, 2026), device, 108 full CPU checks, 1,512 event slots and
+idle completion. Local gfx1201, ROCm 7.2, no clock locks. One acquisition,
+`bash polymorphic-tensile/tools/origami_ext/exposure.sh run`; same WSL
+SMI error and signal warning as the private-page probe. Reproduce the
+table with `python3 -B tools/origami_ext/exposure.py`. Entries are
+aligned vs spread median percent ± sample SD in pp over seven blocks.
+
+| useful MiB / pitch KiB | no math | +16 FLOP/B | +128 FLOP/B |
+|---|---:|---:|---:|
+|4 / 4|+1.31 ± 3.52|+.55 ± 4.65|+.21 ± 1.90|
+|4 / 8|+3.91 ± 13.53|+1.67 ± 3.86|−.31 ± .61|
+|32 / 4|−.07 ± 5.46|+.18 ± 3.77|+.41 ± .31|
+|32 / 8|−.06 ± 3.84|−.03 ± .26|+.12 ± .77|
+|256 / 4|+.11 ± 2.44|+.29 ± .61|−.33 ± .45|
+|256 / 8|+.52 ± 3.02|+.23 ± 1.64|+.02 ± .48|
+
+Even the +.41% point has a larger padded control (+.54%). See
+`graph/edits/codex-origami-ext-exposure.json:measured_delta.levels` for
+all pad controls and absolute gaps. **[Hypothesis]** Outstanding load
+count, not just row-start C, matters: S1's 32 MiB, 4 KiB, 128 B case
+uses 64 groups of 256 threads and four vector loads per lane per step;
+S4 uses 32 × 128 with one load. Other loop and allocation changes prevent
+isolating this factor (`tools/origami_ext/strided.cpp:experiment,strided`,
+`tools/origami_ext/exposure.cpp:experiment,exposure`). No choosing the
+reader with the favorable result or copying the earlier +28.78% to S4.
