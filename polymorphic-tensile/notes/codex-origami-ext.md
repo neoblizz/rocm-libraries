@@ -252,3 +252,65 @@ passes. This does not validate the timing or address-bit assumptions.
 on odd iterations. Then 31C is 0.9375 rather than 1; the step mean 0.96875
 changes only the largest 256 MiB individual excess, not the registered
 median (`tools/origami_ext/strided.cpp:strided`, `strided.py:summarize`).
+
+**S3 limits on any score using these constants:** pitch and footprint are
+confounded (only 2–8 KiB at 32 MiB, 16–64 KiB at 256 MiB); C alone is
+insufficient (the largest penalty has C=15/31 and the unresolved private
+page probe C=1); attribution to MALL or DRAM is a size proxy without a
+counter. Sequential dispatch waves need not issue concurrently. No revised
+gate or capacity based on outcomes.
+
+## Counter registration — before profiling [prediction]
+
+`graph/edits/codex-origami-ext-counters.json:predicted_delta` holds the
+contrasts. `graph/origami/counter-{pins,plan}.json:records,dispatches`
+hold all **20** atomic endpoints. Recreate with `tools/origami_ext/build.sh`,
+then `PYTHONPATH=.../model/py python3 -B tools/origami_ext/dispatch.py`.
+`dispatch.py:forecast` checks both native trees and the isolated artifact
+manifest; reads the frozen panel/argument constructor at 11dcdbbaeb1,
+not outcomes; binds both probe publications. `dispatch.py:capture` extracted
+only metadata from existing, strictly validated FE3 builds (prior exposure:
+`notes/feature-enable.md:§12`, includes prior timings and per-XCC counts).
+This is targeted **mechanism validation** on these images, not an independent
+panel, performance A/B, clock-controlled speedup or proof of USO. Different
+indices/UIDs for SK are pre-generated feature edits of the same incumbent,
+not selector substitutes. Scoped images have XCC1 even where a released
+record says 8; the actual pinned names and packets govern. Occupancy −1
+uses the panel's floor 1, not a claim about actual occupancy. No CDNA
+concentration price. No physical remap/swizzle variant in this build;
+`slab` tests a logical WGM remap on the same clamped image only.
+
+* Two passes per slot, two slots in opposite endpoint order. Each pass
+  is a fresh `-i 1 -j 0` call, after a separate `--verify_strict` check.
+  Require the pinned index, full symbol, UID, request, 1-D grid product,
+  WG, packed SU/shift/driver/WGM/XCC, DP GSU, exact SK path/summary and
+  planned PostGSU presence/geometry. Match by **local** dispatch ID within
+  each file and pin/role/repetition across passes; independent profiler
+  processes must not be joined on a global ID. One whole GEMM per pass;
+  one optional subsequent helper. Reject missing, extra or failed slots.
+  An unavailable counter is not zero. Keep failed attempts. Preserve the
+  exact prefreeze if splitting conflicting counters into more passes.
+* `tools/origami_ext/dispatch.py:predict` and `O/src/origami/gemm_extensions.cpp:trace_panels,schedule`:
+  cold demand A/B sector bytes and conditional hits. Compare TCC hit fraction
+  **sum(hit)/sum(hit+miss)**, all requests, not operand-only. Fabric proxy
+  in bytes `128*bubble + 64*(read−bubble−small) + 32*small`
+  (ROCm 7.2 `share/rocprofiler-sdk/counter_defs.yaml:FETCH_SIZE` × 1024).
+  Not measured post-MALL HBM. No inference of MALL hits by subtraction
+  without those bytes. Compare partial traffic only indirectly: payload,
+  arrival atomics, helper geometry. TCC atomics include all requesters;
+  compare to tickets plus one arrival per dynamic split part
+  (`T/tensilelite/Components/StreamK.py:emitArrival`). Not a stolen-item
+  counter. Record work per XCC to check conservation, not worker identity.
+* Count work by full tiles × MT0 × MT1 × K / product of the four MI fields
+  (including MIBlock); expected waves = grid × WG/64. Compare summed
+  `SQ_INSTS_MFMA`, `SQ_WAVES` and `TCC_ATOMIC` to counts **exactly**.
+  GRBM busy = max `GRBM_GUI_ACTIVE` per dispatch, sum main and helper;
+  compare mean across calls to cycles minus 9900 per main and 3520 per
+  helper (`O/include/origami/heuristics.hpp:KERNEL_LAUNCH_OVERHEAD,POSTGSU_KERNEL_LAUNCH_OVERHEAD`).
+  Mean resident waves per device CU = `4 sum(SQ_WAVE_CYCLES) / (sum(busy)
+  × CU_count)` over matched main launches (`counter_defs.yaml:SQ_WAVE_CYCLES`
+  quad-cycles). Test against the assumed resident-wave ceiling, not an
+  occupancy prediction at every cycle. Report continuous signed errors,
+  ±10 percentage points on rates, ±20% on byte/cycle levels as **diagnostic
+  tolerances**, not training thresholds. Compare directions of paired
+  differences separately; do not take a short profile as a timing win.
