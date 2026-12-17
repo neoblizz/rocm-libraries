@@ -11,20 +11,20 @@ import pytest
 
 from graph_origami.evidence import ROOT, encode, git, parse, sha
 from perfwave9 import worker
-from perfwave9.cohort_c import COMMITMENT, commitment
+from perfwave9.cohort_c import COMMITMENT, check_transfer, commitment
 from perfwave9.freeze import check_c_amendment, contract
 from perfwave9.inventory import OUT
-from perfwave9.noise import diagnose, uid_drifts
+from perfwave9.noise import diagnose, estimate, uid_drifts
 from perfwave9.panel import compact
 from perfwave9.protocol import plan, uid_number
 from perfwave9.repeat import sample
 from perfwave9.schedule import repair
-from perfwave9.score import recovery
+from perfwave9.score import assess, contrasts, recovery
 from perfwave9.trace import decode, slots, stamp, validate_gate
-from perfwave9.uncertainty import weighted_median
+from perfwave9.uncertainty import bootstrap, weighted_median
 
 
-@pytest.mark.parametrize('lane', ['dp', 'sk', 'c'])
+@pytest.mark.parametrize('lane', ['dp', 'sk', 'c', 'd'])
 def test_freeze_reproduces(lane):
     assert encode(contract(lane, historical=True)) == worker.filenames(lane)[2].read_bytes()
 
@@ -135,7 +135,7 @@ def test_peer_forecast_rejects_malformed_even_if_rehashed(defect):
         rows['pw9-0000000000000000'] = rows[case]
     elif defect == 'empty':
         rows[case] = {}
-    raw = compact(dict(rows=rows, plan=worker.C_PIN, tranche='C', methods=['stock','ext','F0','F1','F2','zero']))
+    raw = compact(dict(rows=rows, plan=worker.C_PIN, tranche='C', methods=['stock', 'ext', 'F0', 'F1', 'F2', 'zero']))
     if defect == 'duplicate':
         raw = raw.replace(b'"rows":', b'"rows":{},"rows":')
     release = dict(forecast_sha256=sha(raw) if defect != 'digest' else sha(b''))
@@ -168,6 +168,27 @@ def test_ga2_continuation_disjoint_and_complete():
     record = commitment('D')
     assert encode(record) == (OUT / 'd-commitment.json').read_bytes()
     assert (record['primary_pairs'], len(record['replicate']), record['replica_pairs']) == (1428, 20, 144)
+
+
+def test_empty_new_geometry_is_not_zero_error():
+    metrics = assess([], 'gsu')['primary']
+    assert not metrics['n'] and metrics['ext']['error'] is None and metrics['ext']['sign'] is None
+    assert bootstrap([], {}, metrics) is None and estimate([]) is None
+    with pytest.raises(ValueError, match='mix registration'):
+        contrasts('d', 'C')
+
+
+def test_d_confirmatory_forecast_cannot_change_constants_or_predictor():
+    source = 'tools/busyrate9/forecast_c.py'
+    reference = {field: 'fixed' for field in ('methods', 'arms', 'graph_sha256', 'constants_sha256', 'profiles',
+                                             'reference_ghz', 'graph_paths', 'rate', 'native', 'ext', 'stock')}
+    reference.update(sources={source: 'before'}, primary=dict(edit='gsu_strict', contrast='edit', arms='ST',
+                     metric='log', method='F2', comparator='F0', inference=dict(seed=9315, draws=10000)))
+    candidate = dict(reference, primary=dict(reference['primary'], inference=dict(seed=9327, draws=10000)))
+    assert check_transfer(reference, candidate) == [source]
+    for damage in (dict(profiles='changed'), dict(sources={source: 'new'}), dict(primary=reference['primary'])):
+        with pytest.raises(ValueError):
+            check_transfer(reference, {**candidate, **damage})
 
 
 @pytest.mark.parametrize('column,damage', [(1, '1'), (2, '1'), (3, '1'), (4, '47'), (5, '60'), (6, '61'),

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=tools python3 -B -m perfwave9.uncertainty dp|sk|c [--write]  # diagnostic only"""
+"""Usage: PYTHONPATH=tools python3 -B -m perfwave9.uncertainty dp|sk|c|d [--write]  # diagnostic only"""
 
 import argparse
 import math
@@ -11,6 +11,7 @@ from perfwave9.inventory import OUT
 from perfwave9.panel import compact, save
 from perfwave9.protocol import plan
 from perfwave9.score import contrasts
+from perfwave9.worker import BLIND_LANES
 
 
 SEED = 9420918
@@ -28,6 +29,8 @@ def weighted_median(values, weights):
 
 def bootstrap(rows, macro, reference):
     require(len({item['uid'] for item in rows}) == len(rows) == reference['n'], 'not one primary per UID')
+    if not rows:
+        return None
     clusters = sorted({macro[item['case']] for item in rows})
     count = len(clusters)
     indices = {key: index for index, key in enumerate(clusters)}
@@ -61,12 +64,12 @@ def bootstrap(rows, macro, reference):
 
 
 def assess(lane):
-    mode = 'C' if lane == 'c' else 'both'
+    mode = lane.upper() if lane in BLIND_LANES else 'both'
     _, pairs, traces = contrasts(lane, mode)
     raw = (OUT / f'{lane}-{mode}-score.json').read_bytes()
     report = parse(raw)
     require(report['traces'] == traces and report['measured_pairs'] == len(pairs), 'different timing sample')
-    macro = {row['id']: row['macro'] for row in plan('C' if lane == 'c' else 'AB')['rows']}
+    macro = {row['id']: row['macro'] for row in plan(mode if lane in BLIND_LANES else 'AB')['rows']}
     result = {}
     for edit, reference in report['edits'].items():
         selected = [item for item in pairs if edit + '.edit' in item['labels']]
@@ -81,13 +84,16 @@ def assess(lane):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('lane', choices=('dp', 'sk', 'c'))
+    parser.add_argument('lane', choices=('dp', 'sk', 'c', 'd'))
     parser.add_argument('--write', action='store_true')
     args = parser.parse_args()
     result = assess(args.lane)
     save(OUT / f'{args.lane}-uncertainty.json', encode(result), args.write)
     for edit, groups in result['edits'].items():
         for cut, metrics in groups.items():
+            if metrics is None:
+                print(edit, cut, 'no support')
+                continue
             print(edit, cut, metrics['typed_macros'], *(np.round([metrics[name]['point'],
                   *metrics[name]['interval95']], 6).tolist() for name in ('minus_zero_log', 'minus_stock_log',
                                                                          'minus_slower_pp')))

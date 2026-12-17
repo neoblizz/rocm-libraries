@@ -911,3 +911,24 @@ no replacements. `graph/perfwave9/d-gate.json` SHA-256
 `graph/perfwave9/d-freeze.json` SHA-256
 `9b1c1c0c4155e71020746785839461413dbb3258e2c06a780a2adab6f7babb44`.
 Neither artifact releases the embargo.
+
+### P17.3. Independent D release [before timing]
+
+Peer `597d43f9400` committed 13:45:01 PST, observed on origin at 13:45:22.
+`graph/busyrate9/held-d.json` SHA-256
+`76cafca3c638a0765694da91b0630cd5658994866d70917b01f267882dcb4eda`
+matches its ptq entry, all 186 unique IDs, UIDs and bodies, the full
+packet stream and all 1,800 logical contrasts including stock, extension
+and zero. `graph/perfwave9/release-d.json` binds the observation and
+ancestry. `tools/perfwave9/cohort_c.py:observe,validate_nested,check_transfer`
+compares the engines, switches implicit in the same source, binary and
+profile hashes, graph, methods and paths against `1d39f7aea2a`. The
+15 entries in `held-c.json:sources` also match the corresponding Git
+blobs at the D freeze. New frame adapter, **no changed pricing model**.
+
+**One D5 primary**, per `597d43f9400:graph/busyrate9/held-d.json:primary`:
+F2 minus F0 in median absolute log error on strict GSU for all valid D
+bodies, in plan order, 10,000 paired body draws, seed 9327. Pass only
+when the 95% percentile interval's upper endpoint is negative. A pass
+would support a GA2 magnitude claim only; C stays failed. Zero new typed
+macros means estimates for that cut are undefined, not zeros.

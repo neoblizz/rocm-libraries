@@ -1,4 +1,4 @@
-Phase: BUILD
+Phase: BENCH
 
 Done
 - 778 A/B registrations, graph/stock/zero prices frozen before labels; no prior UID/symbol/text/problem overlap.
@@ -23,17 +23,18 @@ Done
 - S4/D5 ACK: P17 fresh GA2-only D registered; C failed primary stays separate. Identical seeded stream and four-axis closure.
 - D pre-gate commitment 83573881…, 1,428 physical comparisons, 144 repeated on 20 UIDs. 36 CPU tests pass.
 - D 186/186 and 1,272 arms passed blind gates. ptq 9b1c1c0c… recorded; no timing, no GPU locks held.
+- Peer 597d43f9400 observed 13:45:22 PST. P17.3 verified exact D prices/186 IDs, 1,800 terms and unchanged C engine.
 
 Next
-- D scoring and CPU replays. Verify independent 186-ID forecast, unchanged model and committed release before timing.
+- Stage D, verify admission before locks and measure 1,428 first-pass plus 144 separate same-session replicas.
 
 Blockers
 - None.
 
-Last-updated: 2026-12-17T13:42:49-08:00
+Last-updated: 2026-12-17T13:46:15-08:00
 
 Summary:
-S4/D5 ACK: graph/perfwave9/d-plan.json 2b0b16f56577…; fresh 186 GA2, g1 105 / g>1 81; 0 new typed macros.
-Same C seed/stream/counts; 192 / 84 bodies before collisions, no compatible keys left. No replacement.
-C primary remains FAILED. D separate confirmation, no timing without peer release; cutoff 16:30 PST.
-D pre-gate b2bc00a049a; all 186 passed. ptq 9b1c1c0c…: 1,428 primaries + 144 repeats, zero timed yet.
+D5 release: 597d43f9400 observed on origin 13:45:22. SHA 76cafca3…, all 186 IDs, 1,800 contrasts, model unchanged.
+D pre-gate b2bc00a049a; all 186 passed. ptq f3c9ea955e3, 1,428 primaries + 144 repeats, zero timed yet.
+C failed primary stands. D strict F2−F0 primary, seed 9327, GA2 only, 0 new geometries. No pooling.
+39 focused CPU tests green. Next stage and run D under all eight locks.

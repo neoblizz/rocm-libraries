@@ -1,0 +1,29 @@
+{
+  "branch": "origin/pt/codex-busyrate9",
+  "decision": "released",
+  "first_observed": "2026-12-17T13:45:22-08:00",
+  "forecast_sha256": "76cafca3c638a0765694da91b0630cd5658994866d70917b01f267882dcb4eda",
+  "nested_contrasts": 1800,
+  "observed_tip": "597d43f940008aee9925946be7083aac4ceeb84c",
+  "path": "polymorphic-tensile/graph/busyrate9/held-d.json",
+  "peer_committed": "2026-12-17T13:45:01-08:00",
+  "plan_sha256": "2b0b16f56577dfeacc035d75bde8c049da6f62a7d488a4849e7757a2211207c4",
+  "predictor_commit": "1d39f7aea2a0d462d34158d8f9cf92fe0600b1e1",
+  "registration": "a7115e3d81813f36d588fc97e8221e7b51290cf9",
+  "revision": "597d43f940008aee9925946be7083aac4ceeb84c",
+  "unchanged_sources": [
+    "tools/busyrate9/forecast_c.py",
+    "tools/busyrate9/held.py",
+    "tools/busyrate9/neighbors.py",
+    "tools/busyrate9/post.py",
+    "tools/busyrate9/predict.py",
+    "tools/busyrate9/reduction.cpp",
+    "tools/busyrate9/reduction.py",
+    "tools/busyrate9/traffic.py",
+    "tools/graph_core.py",
+    "tools/graph_origami/backend.py",
+    "tools/graph_origami/extensions.py"
+  ],
+  "verified": "Fetched origin, checked ancestry, ptq, SHA256, exact 186/186 forecast IDs with no extras.",
+  "verified_at": "2026-12-17T13:45:46-08:00"
+}

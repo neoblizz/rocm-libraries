@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=tools python3 -B -m perfwave9.score dp|sk|c A|B|both|C [--write]"""
+"""Usage: PYTHONPATH=tools python3 -B -m perfwave9.score dp|sk|c|d A|B|both|C|D [--write]"""
 
 import argparse
 from collections import Counter, defaultdict
@@ -12,9 +12,9 @@ from graph_origami.evidence import encode, parse, require, sha, unique
 from graph_origami.score import spearman
 from perfwave9.inventory import OUT
 from perfwave9.panel import compact, save
-from perfwave9.protocol import BLOCKS, C_DIGEST, PANEL_DIGEST, plan
+from perfwave9.protocol import BLOCKS, PANELS, plan
 from perfwave9.trace import decode, trace_path
-from perfwave9.worker import digest, filenames
+from perfwave9.worker import BLIND_LANES, digest, filenames
 from splitx.score import paired
 
 
@@ -39,16 +39,18 @@ def log_ratio(value):
 
 
 def contrasts(lane, mode):
-    require((lane == 'c') == (mode == 'C'), 'cannot mix registration frames')
+    require(mode == lane.upper() if lane in BLIND_LANES else mode in ('A', 'B', 'both'),
+            'cannot mix registration frames')
     jobs_path, prices_path, freeze_path = filenames(lane)
     jobs = parse(jobs_path.read_bytes())
     prices = parse(prices_path.read_bytes())
     freeze = parse(freeze_path.read_bytes())
-    panel_sha = C_DIGEST if lane == 'c' else PANEL_DIGEST
+    cohort = lane.upper() if lane in BLIND_LANES else 'AB'
+    panel_sha = PANELS[cohort]
     require(tuple(prices['ordered_methods']) == METHODS and prices['plan_sha256'] == panel_sha
             and jobs['plan_sha256'] == freeze['plan_sha256'] == panel_sha and freeze['lane'] == lane
             and digest(prices_path) == jobs['price_sha256'] == freeze['price_sha256'], 'not the frozen predictor')
-    panel = unique((row['id'], row) for row in plan('C' if lane == 'c' else 'AB')['rows'])
+    panel = unique((row['id'], row) for row in plan(cohort)['rows'])
     records, logical, provenance = [], defaultdict(list), {}
     for tranche in ('AB' if mode == 'both' else mode):
         path = trace_path(lane, tranche)
@@ -200,10 +202,10 @@ def score(lane, mode, write):
         destinations[prefix + '-pairs.jsonl'] = b''.join(map(compact, records))
     summary = dict(schema='perfwave9/score/1', lane=lane, mode=mode, traces=provenance,
                    measured_pairs=len(records), methods=METHODS,
-                   plan_sha256=C_DIGEST if lane == 'c' else PANEL_DIGEST, edits={})
-    if lane == 'c':
+                   plan_sha256=PANELS[mode if lane in BLIND_LANES else 'AB'], edits={})
+    if lane in BLIND_LANES:
         refused = parse(filenames(lane)[2].read_bytes())['exclusions']
-        summary.update(submitted=len(plan('C')['rows']), abstentions=refused)
+        summary.update(submitted=len(plan(mode)['rows']), abstentions=refused)
     if lane == 'sk':
         frame = plan()['rows']
         tranches = parse((OUT / 'tranches.json').read_bytes())
@@ -231,7 +233,7 @@ def score(lane, mode, write):
                   *(round(value, 5) if value is not None else '-' for value in
                     (metrics['ext']['spearman'], metrics['ext']['error'], metrics['zero']['error'])),
                   repair['hits'], '/', repair['compared'], 'rescues', repair['rescues'], '/', repair['losses'])
-        if mode in ('both', 'C'):
+        if mode == 'both' or lane in BLIND_LANES:
             for key, selected in sorted(by_group.items()):
                 group = stratum(edit, *key, selected)
                 if lane == 'sk':
@@ -251,8 +253,8 @@ def score(lane, mode, write):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('lane', choices=('dp', 'sk', 'c'))
-    parser.add_argument('mode', choices=('A', 'B', 'both', 'C'))
+    parser.add_argument('lane', choices=('dp', 'sk', 'c', 'd'))
+    parser.add_argument('mode', choices=('A', 'B', 'both', 'C', 'D'))
     parser.add_argument('--write', action='store_true')
     args = parser.parse_args()
     score(args.lane, args.mode, args.write)

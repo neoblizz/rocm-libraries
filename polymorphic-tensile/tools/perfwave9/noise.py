@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Usage: PYTHONPATH=tools python3 -B -m perfwave9.noise [--write]  # C diagnostic, never a price"""
+"""Usage: PYTHONPATH=tools python3 -B -m perfwave9.noise [--cohort C|D] [--write]  # diagnostic only"""
 
 import argparse
 from collections import defaultdict
@@ -9,7 +9,6 @@ from statistics import median
 import numpy as np
 
 from graph_origami.evidence import encode, parse, require, sha, verified
-from perfwave9.cohort_c import COMMITMENT
 from perfwave9.freeze import check_c_amendment
 from perfwave9.inventory import OUT
 from perfwave9.panel import compact, save
@@ -17,7 +16,7 @@ from perfwave9.protocol import plan
 from perfwave9.repeat import comparison, retention
 from perfwave9.score import contrasts, log_ratio
 from perfwave9.trace import trace_path
-from perfwave9.worker import filenames
+from perfwave9.worker import COHORTS, filenames
 
 
 def family(pair):
@@ -25,7 +24,7 @@ def family(pair):
         return 'gsu'
     if pair in ('AS', 'AC'):
         return 'su_uso'
-    require(pair in ('AH', 'GH', 'AR', 'SR', 'AD', 'CD', 'SU', 'TU'), 'unknown C comparison')
+    require(pair in ('AH', 'GH', 'AR', 'SR', 'AD', 'CD', 'SU', 'TU'), 'unknown comparison')
     return 'wgm'
 
 
@@ -37,6 +36,8 @@ def uid_drifts(replicas):
 
 
 def estimate(replicas):
+    if not replicas:
+        return None
     units = list(uid_drifts(replicas).values())
     require(units, 'no replicated UIDs')
     gap = median(units)
@@ -76,15 +77,16 @@ def summary(rows):
                 sensitivity_sign_hits=sum(row['sensitivity'] and row['hit'] for row in rows))
 
 
-def report():
-    commitment = verified(COMMITMENT, '7280c1d7e95')
-    raw = trace_path('c', 'C').read_bytes()
+def report(group='C'):
+    lane = group.lower()
+    commitment = verified(OUT / f'{lane}-commitment.json', {'C': '7280c1d7e95', 'D': 'b2bc00a049a'}[group])
+    raw = trace_path(lane, group).read_bytes()
     evidence = parse(raw)
-    freeze = verified(filenames('c')[2], evidence['start']['commit'])
-    contract = check_c_amendment(parse(freeze))
+    freeze = verified(filenames(lane)[2], evidence['start']['commit'])
+    contract = check_c_amendment(parse(freeze)) if group == 'C' else parse(freeze)
     require(evidence['start']['freeze'] == sha(freeze) and evidence['start']['commitment_sha256'] == sha(commitment)
-            and set(contract['replicate']) == evidence['replicates'].keys(), 'not the C replication')
-    panel = {row['id']: row for row in plan('C')['rows']}
+            and set(contract['replicate']) == evidence['replicates'].keys(), 'wrong replication')
+    panel = {row['id']: row for row in plan(group)['rows']}
     require(len({row['uid'] for row in panel.values()}) == len(panel), 'case must identify one distinct UID')
     replicas = {}
     families = defaultdict(list)
@@ -98,9 +100,9 @@ def report():
             replicas[case, pair] = value
     require(len(replicas) == contract['replica_pairs'], 'missing replicate')
     drift = {name: uid_drifts(rows) for name, rows in families.items()}
-    _, primary, _ = contrasts('c', 'C')
-    require(len(primary) == contract['physical_pairs']['C'] and
-            b''.join(map(compact, primary)) == (OUT / 'c-C-pairs.jsonl').read_bytes(), 'primary score drift')
+    _, primary, _ = contrasts(lane, group)
+    require(len(primary) == contract['physical_pairs'][group] and
+            b''.join(map(compact, primary)) == (OUT / f'{lane}-{group}-pairs.jsonl').read_bytes(), 'primary score drift')
     groups = defaultdict(list)
     diagnostics = []
     for row in primary:
@@ -123,11 +125,15 @@ def report():
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--cohort', choices=COHORTS, default='C')
     parser.add_argument('--write', action='store_true')
     args = parser.parse_args()
-    result = report()
-    save(OUT / 'c-noise.json', encode(result), args.write)
+    result = report(args.cohort)
+    save(OUT / f'{args.cohort.lower()}-noise.json', encode(result), args.write)
     for name, cuts in result['rates'].items():
         for cut, data in cuts.items():
+            if data is None:
+                print(name, cut, 'no support')
+                continue
             print(name, cut, data['paired']['n'], data['paired']['kernels'], data['paired']['outside_sum'],
                   *(round(data[key], 4) for key in ('relative_median_pct', 'relative_p90_pct')))

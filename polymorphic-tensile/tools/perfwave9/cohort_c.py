@@ -101,6 +101,22 @@ def validate_nested(raw, group='C'):
     return count
 
 
+def check_transfer(reference, candidate):
+    shared = ('methods', 'arms', 'graph_sha256', 'constants_sha256', 'profiles', 'reference_ghz',
+              'graph_paths', 'rate', 'native', 'ext', 'stock')
+    for field in shared:
+        require(reference[field] == candidate[field], 'changed D model field: ' + field)
+    primary = candidate['primary']
+    require(all(primary[field] == reference['primary'][field] for field in
+                ('edit', 'contrast', 'arms', 'metric', 'method', 'comparator'))
+            and primary['inference'] == {'draws': 10000, 'seed': 9327}, 'different D primary')
+    core = [name for name in reference['sources'] if name.startswith(('tools/graph_', 'tools/busyrate9/'))
+            and not name.endswith(('/cohort.py', '/score.py'))]
+    require(core and all(reference['sources'][name] == candidate['sources'].get(name) for name in core),
+            'changed D predictor sources')
+    return sorted(core)
+
+
 def observe(revision, filename, first_fetch=None, group='C'):
     pin, bound, deadline, count = COHORTS[group]
     require(re.fullmatch('[0-9a-f]{10,40}', revision) and re.fullmatch(r'[\w-]+\.json', filename), 'forecast input')
@@ -129,6 +145,12 @@ def observe(revision, filename, first_fetch=None, group='C'):
                    verified=f'Fetched origin, checked ancestry, ptq, SHA256, exact {count}/{count} forecast IDs with no extras.',
                    nested_contrasts=validate_nested(raw, group))
     validate_peer(group, receipt, raw, parse(verified(OUT / f'{group.lower()}-plan.json', pin)))
+    if group == 'D':
+        reference = parse(verified(OUT / 'release-c.json', '8f992552be3'))
+        git('merge-base', '--is-ancestor', reference['revision'], revision)
+        previous = subprocess.check_output(['git', 'show', f"{reference['revision']}:{reference['path']}"], cwd=ROOT)
+        require(sha(previous) == reference['forecast_sha256'], 'changed C baseline')
+        receipt.update(predictor_commit=reference['revision'], unchanged_sources=check_transfer(parse(previous), parse(raw)))
     return receipt
 
 
