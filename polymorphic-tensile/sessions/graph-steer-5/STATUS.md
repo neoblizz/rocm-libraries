@@ -122,13 +122,11 @@ Phase: RESEARCH
   09:04:28Z (still pending 09:22:13Z, scheduler UTC). The frozen timed frame has no start deadline (reviewer R29), so P
   scoring waits for those receipts or for an outcome-independent end that only the orchestrator should set; bare 11/13
   are acquired. A (demand) and kstart are DONE.
-- Watch item for the orchestrator (reviewer branch hygiene): at 38faa02905a, origin/pt/codex-review-6 carries 18 replays
-  of the kstart base commits (git cherry: patch-equivalent; identical kstart file contents), and origin/polymorphic-tensile
-  (bc5d056d9cf) is not its ancestor, consistent with a pull --rebase after a local base merge. A plain merge of
-  origin/polymorphic-tensile into that branch (no force-push) would restore the ancestry; not a steering target, not touched.
+- Resolved (reviewer branch hygiene): 38faa02905a carried 18 patch-equivalent replays of the kstart base commits without the
+  base as ancestor; the reviewer merged origin/polymorphic-tensile at 97384d0a5e7 (base is an ancestor again, no force-push).
 
 ## Last-updated
-2026-12-17T01:49:29-08:00
+2026-12-17T01:49:51-08:00
 
 Summary:
 A DONE: no demand weight; USO1 bitwise 111/111; time price median ~0 with tails +14.3%/+11.4% (K=2048 rows).
