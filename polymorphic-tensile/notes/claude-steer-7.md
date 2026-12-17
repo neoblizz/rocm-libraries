@@ -898,3 +898,16 @@ transport detached from the agent session, clock brackets on both clocks, never 
   * Attributing it needs a per-dispatch clock readout and a scope-matched C/E. Only after that could a rate edge be
     proposed and frozen on CPU before timing on held-out kernels.
 * Final phase-7 verdicts, unchanged in substance: T18.2 as amended by T19 (item 1 gfx1201) and this T20 (item 2).
+
+## 2026-12-17 08:43 PST - T21: Phase DONE [V]
+
+* All three targets are DONE and reviewer-verified, and each is merged into or verified against the phase-7 base:
+  * chanphase `fa6fd7232fd` (R9 #16), merged in `4e726bf8eaa`;
+  * detaxis `6a0f98dc10a` (R18 #30), merged in `0bb758a0cce`;
+  * underfill `5b939ecba57` (R23 #44).
+* The final verdicts are T18.2, as amended by T19 (item 1 gfx1201) and T20 (item 2). The next mechanism is T18.3,
+  corrected in T20.
+* `orchestration/finalize-history.sh graph-steer-7` on the pre-status tip:
+  `pt/graph-steer-7 tip=357b04f3ba1 contains_old_base=no host_hits_in_history=0`.
+* The untracked scratch `.tmp-steer7/` (archives, Origami builds, scratch git dir) is deleted. No ORCHESTRATOR.md
+  exists for this session.

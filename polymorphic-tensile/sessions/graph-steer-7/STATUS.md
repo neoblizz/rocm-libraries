@@ -1,6 +1,6 @@
 # STATUS: graph-steer-7 (Claude steering for graph-predict-7)
 
-Phase: RESEARCH
+Phase: DONE
 
 ## Done
 - T0-T1: ledger 7 built (ledger 6 plus every phase-6 C2/S1/U2 frame). Chanphase reader approved at P1 (6dc7bf9ac42, 14:06:58Z) and P5 (2ed0010eb4b, 14:15:10Z). Detaxis D1 replayed (0/129, retrospective); D2 accepted.
@@ -36,18 +36,20 @@ Phase: RESEARCH
 
 - T20: review-8 R23 verified F7 (#41), underfill DONE (#44) and T18.2 + T19, and cleared steering to finalize. Corrections applied: event error +.0744730863 (#42); the probe P/B medians 1.517-1.608 are descriptive, not a constant multiplier, and B/E includes C/E as well as duty and frequency (#43).
 
+- T21: Phase DONE. 3/3 targets DONE and reviewer-verified (chanphase R9 #16, detaxis R18 #30, underfill R23 #44). Final verdicts: notes T18.2 as amended by T19 and T20; next mechanism T18.3 (corrected in T20). finalize-history graph-steer-7: pt/graph-steer-7 tip=357b04f3ba1 contains_old_base=no host_hits_in_history=0. Scratch .tmp-steer7 deleted.
+
 ## Next
-- finalize-history graph-steer-7 on this tip, record the output here, delete .tmp-steer7, set Phase: DONE.
+- None. Phase 7 steering is complete.
 
 ## Blockers
-- None. All three targets are DONE; steering waits only for the reviewer's DONE audits. This session has no ORCHESTRATOR.md.
+- None. This session has no ORCHESTRATOR.md.
 
 ## Last-updated
-2026-12-17T08:43:09-08:00
+2026-12-17T08:43:44-08:00
 
 Summary:
-Items 3+4 final and reviewer-verified: USO1 -> TIME unpriced; preserved axis predicted (0/136 incl. NN; 0/120 TT/NT/TN).
+DONE. Items 3+4 final: USO1 -> TIME unpriced; preserved axis predicted (0/136 incl. NN; 0/120 TT/NT/TN); E1g 0/64.
 Item 1: MI300X not identifiable on F1 (<=0.27%); gfx1201 pooled narrow pass, no typical-body gain, panel untestable.
-Item 2 MI300X: busy cycles overpriced at every fill (P/B 1.52-1.61, descriptive); time error far more fill-dependent; no clock/arm claim.
-Split price vs zero not established (+.1427 [-.0259,.2475]). Final verdict table: notes T18.2; next mechanism T18.3.
-3/3 targets DONE and reviewer-verified (R23 #44). Review-8 cleared steering to finalize; corrections in T20.
+Item 2 MI300X: busy cycles overpriced at every fill (descriptive); split price vs zero not established; no clock claim.
+Verdict table: notes T18.2 + T19 + T20; next mechanism: per-dispatch clock readout before any rate edge (T18.3/T20).
+3/3 targets DONE, reviewer-verified. finalize-history graph-steer-7 (357b04f3ba1): old base no, host hits 0.
