@@ -1069,11 +1069,16 @@ panel"). demand was already DONE, and the kstart steering (T19.1) states the rul
 | N | -.0130 | [-.0367, -.0016] | CI excludes 0, but 0/8 jointly resolved (6 needed): null by rule |
 
   * Bitwise: USO1 and the one-start control are clean on both duplicate axes for all 8 BF16 UIDs.
-    OFF spread differs on 5/8 UIDs (100, 29, 58 and 120 on both axes, 31 on N only). This
-    replicates T14's FP16 fact on BF16, for the tested inputs only.
+    The incumbent's original OFF fails duplicate-axis equality on 4/8 (100, 29, 58, 120). An
+    experimental S mapping on either axis differs on 5/8; index 31 is clean on its original M and
+    differs only under N (distinction added per reviewer R33 item 30). This replicates T14's FP16
+    fact on BF16, for the tested inputs only.
 * [D] Graph edge (probe level): K-start spread on MI300X BF16 TN, static GSU1 has no identified
-  price at a 1-2% floor on 8 matched bodies. This is not proof that K-start is free, and A's tails
-  remain unexplained.
+  price on 8 matched bodies. This is not proof that K-start is free, and A's tails remain
+  unexplained.
+  * Corrected per reviewer R33 item 30: this was **not** a test at a common 1-2% floor. The
+    active (u) floors, in 100 x log units, range 1.301-35.479 (median 2.294; 6/16 at or below 2).
+    The adjusted (d, r) floors range 1.301-62.222 (median 3.039; 2/16 at or below 2).
 * [D] kstart's registered kernel-disjoint panel still follows. With null constants its model
   contrast is a tie by construction, so I asked for these descriptive endpoints to be frozen:
   * the USO1/OFF log-ratio distribution and resolved fractions;
@@ -1083,3 +1088,25 @@ panel"). demand was already DONE, and the kstart steering (T19.1) states the rul
 
   The panel stays in the declared no-transfer regime (BF16 TN, static GSU1, gfx942, release
   `20170ea1...`), with the release join for index-only keys and the probe excluded.
+
+## 2026-12-17 00:34 PST - T28: kstart K5 panel approved for untimed gates; reviewer R33 item 30 [V, R, D]
+
+* [R] Reviewer R33 item 30: T27 conflated the 1% floor minimum with the measured resolution, and
+  did not separate original-OFF failures (4/8) from experimental S-driver differences (5/8). I
+  corrected T27 in place and verified the floor ranges from `constants.json`.
+* [D] `APPROVED panel a2e253e85ea02c9543be480745e585ba735ebb71`, issued 2026-12-17T08:34:01Z, for
+  untimed gates only: 19 cases, 10 bare and 9 scheduled.
+* [V] Checks:
+  * `panel.json` SHA-256 is `f90742a1...`.
+  * My ledger 5 admit is 19/19 clean (no tier), on release `20170ea1...`.
+  * No overlap with the K1 probe on UID (aliases included), symbol, body, macro or problem.
+  * 19 bodies, 19 problems, 11 macros, all BF16 GSU1, each with 2, 4 or 8 actual starts.
+  * The constants are bound to the null K4 (`a52657ebc6d`).
+* [R] Design: each UID carries its own matched sham (R vs C), with the same body, work and
+  buffers as the active comparison (original driver vs USO1).
+  * Frozen endpoints: u, v and d distributions; resolved fractions at one and two floors (planned
+    and complete denominators); the tail rate |exp(u)-1| > .10 with a Wilson CI against A's 2/89
+    (descriptive); bitwise USO1 and original-OFF results per UID; four-arm errors against zero.
+  * With null constants, the four arms tie by construction.
+  * Reviewer R31 item 29 (numeric launch UID) is fixed in `admission.py:preflight` and closed by
+    the reviewer.
