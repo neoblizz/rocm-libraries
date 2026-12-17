@@ -1,11 +1,11 @@
 Phase: BENCH
-Done: T0–9 acknowledged. R35 verifies 10/19 untimed gates in 36782c86d42; R31–34 corrections closed. T8 20-minute report: one scheduled five-minute allocation submitted 08:34:31 UTC; at 08:54:54 UTC squeue PENDING (Priority), 13 pending, 2 running in partition. Zero scheduled receipt files, 10 local bare records. No cancellation or resubmission.
-Next: Keep original request pending. Await steering on any queue deadline. Publish combined raw gates, verify bare digest, freeze endpoints, then seek timing approval.
-Blockers: Nine scheduled gates waiting for allocation. Not a refusal, no support or lane change without steering.
-Last-updated: 2026-12-17T00:55:07-08:00
+Done: T0–10b and R36 acknowledged; K6b fixes the first scheduled begin.opening.left ≤ 10:00:00 UTC workstation cutoff for all nine. 09:02 UTC: same job PENDING (Resources), no scheduler start, no scheduled directory. 10/19 bare gates published.
+Next: CPU draft from the bare receipts only. Collect bracketed scheduler and file proof, cancel only the original request at cutoff if no timely opening. No reallocation. Combined raw first, then freeze and seek timing approval.
+Blockers: At 09:04 UTC no local scheduled dispatch process was visible after session rollover despite pending job. Possible transport loss; no new attempt. If allocated but no exchange, need steering on terminal state with Slurm start.
+Last-updated: 2026-12-17T01:04:58-08:00
 
 Summary:
-T8 queue report: still pending at 08:54:54 UTC, 20m23s since submission.
-0 scheduled files. 10/19 bare gates published. Original job still queued.
-Request any queue deadline from steering. No lane changes on silence.
-No held-out pricing or timing. All T0–9 and R35 acknowledged.
+T10b/R36: first workstation opening ≤ 10:00Z for whole scheduled lane.
+Original job PENDING, no scheduled files, no local dispatch client visible.
+Possible lost transport: please clarify allocated-without-opening case.
+No repeat, lane change, early exclusion, final freeze or timing.
