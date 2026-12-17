@@ -1,0 +1,19 @@
+{
+  "id": "codex-poolbatch-replay",
+  "scope": "validation infrastructure only; do not train or score as a GEMM cost edge",
+  "ops": ["replace per-launch process startup with per-library chunk startup"],
+  "nodes": ["ExactLogicProblem", "Incumbent", "USO", "UniformCheck", "ClientProcess", "PoolWallTime"],
+  "edges": ["ExactLogicProblem -> Incumbent unchanged", "Incumbent + USO -> UniformCheck unchanged", "ClientProcess -> LibraryLoad -> PoolWallTime amortized"],
+  "regime": {
+    "machine": "primary 8x MI300X, 750 W per GPU",
+    "replay": "wave 1 shard[gpu][:192:6], GPU 0..7 in order; 256 cases, both libraries",
+    "sha256_json_dumps_sort_keys_true_flattened": "b547fbaf75c6dbb7b4075a0ca7cb988992fc26c5e5d39c1eb4a5081be1de7730",
+    "wave1_worker_sha256": "b84abffd1654be08a8c2ee6c0d11b81a91acc69e0ea9f2c3b18cfe0d60ce0d3b"
+  },
+  "predicted_delta": {
+    "graph_path": "one discovery per row + four checks per resolved row -> 1244 client starts; sharing across 8 GPUs x 2 libraries x 2 phases gives 32 starts before retries. If 55% of baseline wall is startup, time ratio = 0.45 + 0.55 * 32/1244 = 0.464 before overhead.",
+    "hypothesis": "at least 2x sampled problems/hour, higher mean GPU use, zero changes in identity, status, predictions or per-check outcomes; no kernel speed prediction"
+  },
+  "measured_delta": null,
+  "evidence": ["orchestration/libsample/freeze.json", "orchestration/libsample/libsample_worker2.py:incumbent,uniform", "orchestration/ledger/ledger.jsonl:libsample_mi300x_wave1"]
+}
