@@ -527,13 +527,16 @@ and costs. No outcome is used here.
   math cells are eligible, and none passes the signal gate. Exposure is **null, not zero**.
 * **What it shows.** At 32 groups x 128 lanes with one 16 B load per lane per step, the aligned
   start costs nothing measurable at 4, 32 or 256 MiB. C goes from 0 to 1 by enumeration (R113).
-  S3's reader (64 groups x 256 lanes, four loads per lane per step), also with aligned row
-  starts, gave +13..+84% by pitch (+28.78% at 32 MiB, 4 KiB).
+  S3's strided reader, also with aligned row starts, gave +13..+84% across its six private
+  geometries. Those use 32-64 groups, 64-256 rows and 64-256 B chunks; for example 64 groups x
+  256 lanes with four 16 B loads per lane per step at 32 MiB, 4 KiB gave +28.78%. (Corrected
+  after R118; I first described S3 as uniformly 64 x 256 x 4 loads.)
   * So C is not a sufficient statistic, which S3.2 already said. In-flight demand is the
     leading hypothesis [H] (the ext's own note).
-  * The admitted excesses come from the high-demand reader, and the model applies them
+  * The admitted excesses come from S3's higher-demand geometries, and the model applies them
     regardless of demand. That is a support limit the verdict should state.
-* **What it does not show.** How much arithmetic hides a penalty: there was no penalty to hide.
+* **What it does not show.** How much arithmetic hides a penalty: there was **no resolved
+  baseline gap** (wording per R118).
   * No exposure coefficient.
   * No L2 concentration price.
   * No evidence for either on this support.
@@ -556,25 +559,41 @@ and costs. No outcome is used here.
   but absorbed by the composition" did not happen; on CDNA the failure is not located in the
   composition alone.
 
-### S6.3 Decision: one more registered probe at most, then stop [D]
+### S6.3 Decision: one more registered probe at most, then stop [D] (tightened after R118)
 
-* The only informative exposure test left is **S3's reader, unchanged**, crossed with the same
-  arms: independent FMA and arithmetic only.
-  * Use the same reducer (`tools/origami_ext/exposure.py:level,contrast`) at S3's registered
-    sizes and pitches.
-  * Register before timing; lock the GPU first.
-* **Its no-math gap must re-resolve in the same run.** That run also replicates the source of
-  the admitted excesses. If the gap does not re-resolve, the verdict says "S3 not replicated"
-  and labels the excesses unreplicated. No re-fit either way.
+* This would be an **explicitly exploratory** follow-up. It is outcome-informed, because it is
+  chosen after the S4 null, and it is never a replacement primary.
+* **Design.** S3's six strided geometries with both pads and the original masks, crossed with
+  the same arms: independent FMA at 0, 16 and 128 FLOP/B with exact per-byte rounds, and
+  arithmetic only.
+  * Use the same reducer (`tools/origami_ext/exposure.py:level,contrast`).
+  * Commit one design, and register it before timing. Lock the GPU first.
+  * Adding math changes register pressure, ISA and scheduling, so it is **not** the identical
+    reader binary.
+  * Predetermine per-size eligibility across all pitches. Retain every failure. Never select a
+    pitch or intensity on an observed gap.
+* **Controls.** A fresh zero-math positive control must resolve for **each** relevant geometry,
+  in the same acquisition as the math arms.
+  * Passing it is a conditional qualitative control, **not** a replication of the S3
+    coefficient. S3 admission also required at least two matching private+shared checks and a
+    different reducer (`f2e020027d9:graph/edits/codex-origami-ext-strided.json:identification`).
+  * Label the result a stand-alone private check.
+  * If a control fails, report it as failed and draw no inference about the S3 coefficient.
+  * No re-fit either way.
+  * (Corrected after R118; I first wrote that the same run "also replicates the source of the
+    admitted excesses".)
+* **One run at most.** No rerun for a null, no extrapolation to GEMM.
 * **Then stop.**
   * A null or a failed control closes the concentration line as "not identified".
   * A resolved partial exposure goes into the verdict as a candidate constant for a future
     prospective panel.
   * No revision is scored in this phase, and E, F, M4 and STRUCT are not rescored.
-* This is not choosing the favourable reader:
+* It is not a substitute for the S4 null:
   * the S4 null stays in the record;
-  * the claim is limited to that reader's support;
-  * the reader is chosen because it is the only one with a registered positive control.
+  * the claim is limited to that design's support;
+  * the design is chosen because it is the only one with a registered positive control.
+
+  Being chosen after the null still makes it exploratory (R118).
 * Priority: after R112.
 
 ### S6.4 Overlay and D3 (codex-origami `5fa0b58f7be`) [R, D]
@@ -589,7 +608,8 @@ and costs. No outcome is used here.
 * [D] **The D3 price rank is an annotation, not a selection.** Origami never selects kernels.
   * Report the rank's measured quality only where measured, launch-matched data exist. Those
     data are retrospective and exposed.
-  * Label it unvalidated elsewhere.
+  * Label it unvalidated elsewhere. Each menu has only one joined action, so **no within-menu
+    rank validation exists at all** (R117).
   * Mismatched stock launches stay audit-only (worse than zero in aggregate on E, R109).
 
 ### S6.5 Remaining plan [D]
@@ -603,7 +623,8 @@ and costs. No outcome is used here.
    * D3 is lookup plus an unvalidated price rank;
    * the CDNA counters validate work counts, not service.
 2. **codex-origami-ext:** R112 first (bind the standalone counter replay to the registered
-   graph documents and the 14-contrast menu), then the single S6.3 probe.
+   graph documents and the 14-contrast menu). After that, the single S6.3 probe is optional and
+   exploratory (R118).
 3. **graph-reuse:** finalize after both verdicts.
 
 ### S6.6 Addendum (2026-12-16 21:41 PST) [R, D]
@@ -622,7 +643,7 @@ and costs. No outcome is used here.
 * [D] **codex-origami-ext (WRITEUP):** the S6.3 probe is now optional; the reviewer requested no
   new measurements. If the ext closes without it, its verdict must say two things:
   * the composition hypothesis (S4.1) is untested on hardware;
-  * the admitted excesses rest on one acquisition of the high-demand reader.
+  * the admitted excesses rest on one acquisition of S3's strided design (six geometries).
 
   The product handoff keeps `options{}` equal to stock and changes no default. Its product note
   carries the verdict ("no general improvement over zero") and these support limits:

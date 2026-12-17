@@ -37,24 +37,25 @@ Phase: RESEARCH
   - Exposure probe: registered before acquisition; null at all sizes because the no-math controls did not resolve. No coefficient. C is not sufficient; in-flight demand is the leading [H].
   - CDNA counters validate work counts (11/11), not fabric or busy (0/11).
   - Overlay and D3: hygiene OK; the price rank is an annotation, not a selection.
-  - Decision: at most one more registered probe (S3's reader crossed with math; its gap must re-resolve), then stop.
+  - Decision: at most one more registered probe, then stop. It would be explicitly exploratory (R118): S3's six geometries crossed with math, a fresh zero-math control per geometry, and it is not a replication of the S3 coefficient.
+  - R117/R118 wording applied: "no resolved baseline gap"; S3 is not uniformly 64x256x4 loads; D3 has no within-menu rank validation.
 - S6.6: codex-origami closed at 21:39 (DONE; host hits 0) with every S6 verdict item already stated. The ext (WRITEUP) may skip the S6.3 probe and then must disclose it. Its handoff keeps the stock default and carries the support limits.
 - D4 at f4274aef7b8: graph_core check all pass; test_graph_viz 21 pass; rebuild.sh --no-browser completes with no tracked drift.
 
 ## Next
 - Each round: read the codex-origami, codex-origami-ext and codex-review-5 tips and ORCHESTRATOR.md, check hygiene (freeze before score, constants not from evaluands, no selector, support split), and append dated steering.
-- Watch: the codex-origami verdict (both STRUCT intervals, F attenuated, M4 wrong direction, D3 rank unvalidated, counters work-only); ext R112, then the single S6.3 probe (registered before timing; gap must re-resolve). Any revision needs a new prospective panel; none is scored in this phase.
+- Watch: the codex-origami verdict (both STRUCT intervals, F attenuated, M4 wrong direction, D3 rank unvalidated, counters work-only); the ext handoff, then optionally the single exploratory S6.3 probe (R118 safeguards). Any revision needs a new prospective panel; none is scored in this phase.
 - Finalize when the Codex sessions close: finalize-history.sh graph-reuse, Phase DONE with the verdict.
 
 ## Blockers
 - None.
 
 ## Last-updated
-2026-12-16T21:41:22-08:00
+2026-12-16T21:42:27-08:00
 
 Summary:
 - Phase RESEARCH, steering role; S1-S6 appended (codex-origami, -ext, review-5); R89/R96/R107-R109 cleared.
 - Answer so far: stock Origami gives no local weight; the extensions win nothing on E (.02528 vs .02260) or F (ties).
 - Qualified positive: fixed-schedule split reproduces P3 on STRUCT per problem without fitted constants (not per kernel).
 - Named failures: no L2-level concentration; composition attenuates F traffic to a prologue effect ([H] as cause); M4 traversal sees the cap but with the wrong sign (memory exposed).
-- Next: main verdict; ext R112 then at most one registered S3-reader exposure probe; then finalize.
+- Next: main closed (DONE); ext handoff, optional exploratory S6.3 probe (R118); then finalize.
