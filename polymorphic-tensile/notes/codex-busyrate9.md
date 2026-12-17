@@ -661,3 +661,32 @@ No price, program, launch or gate changes. R13 stays primary. Show ranges
 of run medians separately from the pooled descriptive 24/48-block screen;
 the latter is not a new confidence claim after selection by precision.
 Source `tools/busyrate9/precision.py:registration,replay`.
+
+## R16. Precision follow-up and PostGSU transfer contract
+
+**Measured.** `c7f2eebceed:graph/busyrate9/precision.json`,
+`orchestration/ledger/busyrate9-precision.jsonl:1-120`, all eight
+21:08:23–21:09:55 UTC pool clock, 126/920 zero polls including setup,
+all idle at boundaries. `graph/busyrate9/precision-result.json:results`:
+after the two extra passes the descriptive AG counts are 142 full,
+150 main, 151 post, **142/151 joint**; ST 144, 151, 151, **144/151
+joint**. Among 110 repeated cases the run-median range of split main
+and post is ≤5 µs for all, for AG medians .91 and .83 µs respectively.
+The inferred gap has range >5 µs for 11 AG and 10 ST. Neither extra
+passes nor component precision resolve every full-call discrepancy.
+
+**New probe, before timing.** Directly measure just the required GA2
+helper after synthetic coalesced writes, no GEMM. From the exposed
+packet inventory bind the unique function per release, output type and
+serialized part-count bucket. Confirm actual g (2–8), 256-thread VW4
+geometry and normalized packet digest, not a parsed function name.
+Use six payload scales (1, 4, 16, 32, 64, 128 MiB rounded down to a
+whole group), 1024 rows, independent integer data and exact checks of
+every output before and after. Rotate seven blocks; 8 warm + 32 hot
+per scale, per-launch events on the helper alone. The null predicts
+incremental R10 consecutive-minus-write µs matched by total bytes.
+Median across card medians, interpolate linearly in output elements
+within each (g,D) class, no extrapolation. This **replaces**, not
+supplements, parallel post. Never change the incumbent. Source:
+`graph/busyrate9/post.json:design`, `tools/busyrate9/post.cpp:packed,main`,
+`tools/busyrate9/post.py:registration,knot,estimate`.
