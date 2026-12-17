@@ -1,4 +1,4 @@
-Phase: WRITEUP
+Phase: DONE
 
 ## Done
 - Checked session instructions, phase-8 axis and steering results, column-mode and cap handoffs.
@@ -14,18 +14,20 @@ Phase: WRITEUP
 - Full results pushed in 1e844ee2f53. Graphfix9 integrated by merge 3de5639a88d with both ledger tails verified. Smoke green: 28 suites, 660 passed, 112 s.
 - Post-merge prices, observer, scores and edit replayed. Independent time-domain calculation matches all 1,300 contrasts, 224 private log hashes checked. Ten unit tests and Ruff passed.
 - Final smoke after import cleanup: 28 suites, 660 tests passed, 114 seconds. Sealed source hashes are verified at d07377dd89f.
+- Report and evidence pushed through 94e2527d2e5: notes/codex-gfx1201-9.md and graph/edits/codex-gfx1201-9-{freeze,measured}.json. Current origin/polymorphic-tensile (17645748406) is an ancestor.
+- orchestration/finalize-history.sh codex-gfx1201-9: pt/codex-gfx1201-9 tip=94e2527d2e5 contains_old_base=no host_hits_in_history=0
 
 ## Next
-- Push final interpretation and verification, run final history checks, confirm branch clean.
+- No pending session work. Any newly proposed phase-exposure model needs a new disjoint panel, not a fit to these bodies.
 
 ## Blockers
 - None. Initial smoke drift fixed by the requested merge. Cap guard UID exposed: transfer only, no product qualification.
 
 ## Last-updated
-2026-12-17T12:54:17-08:00
+2026-12-17T12:54:39-08:00
 
 Summary:
 S1/S2: 224/224 fresh gated; strict/on resolved 47/206 active. Median/p90 absolute change 1.31/8.55%.
 Traffic and stock sign 0/47, rho undefined, median |log| .013076 = zero. Not missing constants.
 Parity 21/45 losses, 9 faster, 22 stricter passes. Not safe to auto-enable. No retuning.
-Graph results 1e844ee2f53. Smoke green after graphfix9 merge, replay passed. History check next.
+Report and graphs pushed. 660 smoke tests passed; replay and history clean. DONE.
