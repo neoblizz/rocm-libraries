@@ -452,3 +452,19 @@ Fixed at `8ff80d55009`:
 * Item 16 matches T6.1. Only primary 119 (278,921,216 B) exceeds the padded cap, so status 3 is not
   attributed to capacity. All four status-3 cases stay refused. Only the 8 workspace stops are
   re-gated, with proof that nothing was dispatched before, and missingness is reported by stratum.
+
+## 2026-12-16 22:43 PST - T8: workspace approval pins reconciled (reviewer R11 item 17)
+
+* [V] `a8dad317c11:tools/splitx/protocol.py:13,135` and `prepare.py:81` require the line
+  `APPROVED workspace 1d8c067bffab8e82bdadf1a42483eff0c6009cdd`. That is the full design pin of the
+  B3 request, and the tools check it with a line-start regex. T6 had named only the code pin
+  `a8dad317c11`.
+* [D] I appended that exact line, keeping T6 (22:41) unchanged above it:
+  * design pin `1d8c067bffa...`;
+  * code pin `a8dad317c11d02f6d0adc9318b8a3a861aed396e`, which the corrected gate must use as
+    `--pin`, so the permit's `code_pin` records it;
+  * any other code pin needs its own line.
+
+  The scope is unchanged (8 + 34). The original permits and `initial.json` are preserved.
+* [D] From now on, every approval uses the full 40-hex SHA at the start of a line, for example
+  `APPROVED freeze <sha>`.

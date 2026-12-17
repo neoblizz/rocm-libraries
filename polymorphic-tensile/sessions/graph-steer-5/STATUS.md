@@ -23,6 +23,8 @@ Phase: RESEARCH
 - T7: demand window 00 failed in the loader before main (glibc mismatch, no dispatch; refused.json published).
   APPROVED acquisition a493078a3d0 (A2d: target-built host, identical device sections). codex-review-6 R10 resolves
   items 8 and 12 on ledger 4 and agrees with T6 on the four status-3 refusals.
+- T8: reviewer R11 item 17 reconciled: added the exact design-pin line APPROVED workspace 1d8c067bffa... (full SHA,
+  as splitx's prepare.py checks); code pin a8dad317c11 must be the gate's --pin; full SHAs for all future approvals.
 
 ## Next
 - demand: watch the probe acquisition (UTC, digests, environment class, interruptions); review the registered reduction;
@@ -35,7 +37,7 @@ Phase: RESEARCH
 - None. Orchestrator ORCHESTRATOR.md has no steering after 22:06 (acknowledged).
 
 ## Last-updated
-2026-12-16T22:42:44-08:00
+2026-12-16T22:43:42-08:00
 
 Summary:
 A: demand probe approved; window 00 loader refusal published; acquisition re-approved at a493078a3d0 (A2d).
