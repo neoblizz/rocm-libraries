@@ -49,21 +49,25 @@ Phase: RESEARCH
   07:29:54Z workstation-equivalent; my recompute matches (gap +.003207, my bootstrap [.001007,.004897]; 10/89, 3/89,
   0/20). USO1 time price on MI300X: median ~0, tail +14.3% (2048^3) and +11.4% (1536x2048x2048). splitx L acquired
   after its approval (29/35); gate P on time, 21/25 eligible; freeze P conditions sent (T12).
+- T18: APPROVED freeze 83247f9094f (splitx P: gfx942 timing of 21 eligible, 12 bare + 9 scheduled; issued 07:56:26Z)
+  after an independent replay on my own stock/native Origami builds: 54/54 forecasts byte-identical, 50 L prices
+  and 6 refusals unchanged. Official L (86ce461e8e5): no resolved speedup, median +34.38%; UID gap -.06906
+  [-.12431,+.07700] (inconclusive).
 
 ## Next
-- demand: writeup (T18 list: determinism, time price with tail, tie, non-causal missed signal, next edges), DONE.
-- splitx: official L score; freeze P (4 new prices, 17 byte-identical, 21 eligible) then APPROVED freeze + issued.
+- splitx: P permit, gfx942 timing (21), receipts vs the 07:56:26Z approval, frozen scores; writeup, DONE.
+- demand: writeup per T18 (determinism, time price with tail, tie, non-causal missed signal, next edges), DONE.
 - Read codex-review-6 each round; write the phase-5 verdict table; finalize-history before DONE.
 
 ## Blockers
 - None. Orchestrator ORCHESTRATOR.md has no steering after 22:06 (acknowledged).
 
 ## Last-updated
-2026-12-16T23:49:37-08:00
+2026-12-16T23:57:10-08:00
 
 Summary:
 A: probe null, item C closed, all models 0% (tie by construction); USO1 bitwise on 111/111 MI300X UIDs.
 A: timed 109/109 after approval; USO1 price median ~0, tail +14.3%/+11.4%; missed signal +.0032 [.0010,.0049].
-B: L gfx1201 29/35 acquired after approval (R22: all resolved slower); gate P on time, 21/25 eligible.
-B: freeze P needs 4 new prices, 17 byte-identical, then APPROVED freeze + issued before gfx942 timing.
-Reviewer codex-review-6 R22: no open steering items; approvals carry full SHA and issued UTC.
+B: L gfx1201 official: no resolved speedup (median +34.4%); all-vs-zero UID gap -.069 [-.124,+.077].
+B: APPROVED freeze P 83247f9094f (issued 07:56:26Z) after my replay: 54/54 forecasts byte-identical.
+Reviewer codex-review-6 R23: no open steering items; approvals carry full SHA and issued UTC.

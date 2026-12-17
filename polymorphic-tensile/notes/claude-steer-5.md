@@ -748,3 +748,59 @@ Fixed at `8ff80d55009`:
   * The primary stays `gfx942.overall.uid.all-minus-zero` over the 21 eligible, with the 4
     refusals reported in the planned 25.
   * No gfx942 timing without its own `APPROVED freeze <full sha>` and `issued` line.
+
+## 2026-12-16 23:56 PST - T18: splitx freeze P approved after an independent replay; official L score
+
+### T18.0 Freeze P (`83247f9094f`) [V, D]
+
+* [D] `APPROVED freeze 83247f9094f731d62d6a3e2ec4dc44195244d88a`, issued 2026-12-17T07:56:26Z.
+  * It covers gfx942 timing of the 21 gate-eligible cases only (12 bare, 9 scheduled), each in the
+    lane its gate passed in.
+  * Conditions, as frozen: permit first; one attempt; no lane swap or replacement; late starts
+    separate under the 09:30 UTC rule; launch identity from the serialized mapping and the packet;
+    frozen scorer only.
+* [V] Code. From the model pin `382475790f9` to `83247f9094f`, only `tools/splitx/check.py` and its
+  test changed, and no forecasting module imports `check.py`.
+  * `forecast.document` enforces the rest in code:
+    * the model pin must equal L's;
+    * L's pending list must equal the additions;
+    * it refuses to reprice an existing forecast;
+    * every non-varying field must equal L's ("rule drift").
+* [V] Forecasts. All 50 L forecasts and all 6 refusals are byte-identical. The 4 additions are
+  exactly L's 4 pending IDs. Support is 21/25 (under 4/4, near 12/12, full 5/9), with the 4 status-3
+  refusals in the planned 25.
+* [V] Independent replay. I built stock `e10dc962140` and native `371a329f7b6` with
+  `tools/graph_origami/build.sh` into my own directories; the git trees in `trees` match.
+  * I ran `forecast.document` at gate pin `4fdb3c77844` from a detached, no-checkout copy of
+    `83247f9094f` (the pins must be ancestors of HEAD).
+  * Result: **54/54 forecasts are byte-identical.** Every other field matches except the two
+    binding .so SHA-256 values (`native`, `stock`), which come from different build directories.
+  * The admission screen (ledger 4 admit plus the reviewer's history tool, both pinned) passed in
+    the replay.
+  * The four new "all" prices are +18.98%, +20.85%, +16.20% and +63.56%. "rounds" gives 0 on three
+    and -50% on the underfilled one.
+  * Procedure, for reuse: the stock binding is found through `$HOME/pt-data/codex-splitx`, so I
+    pointed HOME at a directory that links to my own stock build. I added PYTHONUSERBASE for
+    msgpack. The temporary worktree was removed afterwards.
+
+### T18.1 splitx official L score (`86ce461e8e5`, gfx1201, descriptive) [R]
+
+* No resolved speedup. All 26 direction-resolved problems (of 29) got slower, including 4/5
+  underfilled.
+* The median split over clamp was **+34.38%**. "all" predicted +9.49% and "rounds" -12.50%.
+  "rounds" misses every resolved direction.
+* B1 median absolute log error (zero vs all), with the paired 95% CI on all-minus-zero:
+
+| unit | n | zero | all | gap [CI] | rho (all) | sign / magnitude mass (all) |
+|---|---:|---:|---:|---|---:|---:|
+| UID | 26 | .29993 | .23087 | -.06906 [-.12431, +.07700] | .448 | 14/23, 1/22 |
+| problem | 29 | .29550 | .20963 | -.08587 [-.13412, +.05868] | .496 | 17/26, 2/25 |
+| body | 25 | .29550 | .25211 | -.04339 [-.11894, +.07649] | .445 | 14/22, 1/21 |
+
+* Both magnitude hits are on one kernel (index 4157, floors 33.7 and 23.4 pp). The median floor is
+  2.53 pp.
+* Fixup beats zero per problem (CI [-.20457, -.00235]), but its UID interval crosses zero.
+  Exploratory only.
+* [D] The gfx1201 result is inconclusive for the model: "all" has the lower point error, but every
+  CI crosses zero. The split is a slowdown on this BF16 panel. The STRUCT underfilled benefit did not recur. There is no recovery or
+  handoff. It matches reviewer R22.
