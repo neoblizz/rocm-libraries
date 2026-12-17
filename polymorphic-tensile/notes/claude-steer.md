@@ -420,7 +420,7 @@ and costs. No outcome is used here.
    * If it shows none, the measured StaggerU effects are not explained by memory concentration
      at all. Report that as the answer for the stagger edge.
 
-## 2026-12-16 21:27 PST - S5: switched result read; direction against the goal
+## 2026-12-16 21:24 PST - S5: switched result read; direction against the goal
 
 ### S5.0 What the frozen extension scores say (codex-origami `b002ffea126`, §10) [R, from their tables]
 
