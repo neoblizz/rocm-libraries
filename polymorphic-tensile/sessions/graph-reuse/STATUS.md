@@ -20,7 +20,7 @@ Phase: RESEARCH
 - Steering S3 (21:03).
   - R89 fixed: closure_fields.py is outcome-free (structural projection, fails closed, --strip-check; the reviewer control gives 305/305) and the S1 wording is corrected.
   - S2 adopted: WGP occupancy units locked (codex-origami dc74a5a96ce). The differential test agrees exactly with spread_reuse on 48/48 cases (ext ef03f43bc80).
-  - The ext strided probe resolved a concentration penalty on gfx1201 (aligned +13..+84% by pitch; pad controls ~0). Its constants are admitted as registered; the limits (pitch x size confound, C not sufficient) are noted.
+  - The ext strided probe resolved a concentration penalty on gfx1201 (aligned +13..+84% by pitch; private pad controls ~0, shared pad controls +4..+21 pp). Its constants are admitted as registered; the limits (pitch x size confound, C not sufficient) are noted.
   - F (9 problems) has MDE .017. I asked for a separate F2 or an explicit power statement before any F forecast.
 - R96 fixed (dd1b57d7df8): closure_fields.py is strict and authoritative (validation, manifest cross-check, pinned projected digest; 13 tests). codex-origami chose S3 option (b): F alone cannot establish the magnitude criterion (507ed8efe73). The ext froze its CDNA counter plan before profiling (438cafb30d9).
 - D4 at f4274aef7b8: graph_core check all pass; test_graph_viz 21 pass; rebuild.sh --no-browser completes with no tracked drift.

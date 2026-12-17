@@ -315,7 +315,8 @@ review. This is a CPU check only.
   |---|---:|---:|---:|---:|---:|---:|
   | aligned / spread | +84% | +29% | +18% | +23% | +13% | +13% |
 
-  The +128 B pad controls are about 0. Admitted: `mall_phase_excess` .288 and
+  The **private** +128 B pad controls are about 0 (-0.74 to +0.11 pp). The **shared**-panel
+  +128 B controls are not: +4.14 to +20.89 pp (codex-review-5, 21:10). Admitted: `mall_phase_excess` .288 and
   `dram_phase_excess` .134. These are the first disjoint support for the StaggerU benefit side.
 * [D] Use the constants **as registered** in the four-arm freeze. Do not revise the gate after
   seeing the data.
