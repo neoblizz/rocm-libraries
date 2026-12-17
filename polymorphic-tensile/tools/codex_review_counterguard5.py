@@ -52,6 +52,17 @@ def mutate(document, fault):
             raise ValueError(fault)
 
 
+def snapshot_environment(target, directory):
+    meta = str(directory / 'snapshot.git')
+    objects = git('rev-parse', '--path-format=absolute', '--git-path', 'objects').decode().strip()
+    subprocess.run(['git', 'init', '--quiet', '--bare', meta], check=True)
+    env = dict(os.environ, GIT_DIR=meta, GIT_WORK_TREE=str(directory), GIT_OPTIONAL_LOCKS='0',
+               GIT_ALTERNATE_OBJECT_DIRECTORIES=objects, PYTHONPATH='tools', ROCR_VISIBLE_DEVICES='',
+               HIP_VISIBLE_DEVICES='-1')
+    subprocess.run(['git', 'update-ref', '--no-deref', 'HEAD', target.rev], cwd=directory, env=env, check=True)
+    return env
+
+
 def challenge(target, directory, witness):
     project = directory / PREFIX
     names = git('ls-tree', '-r', '--name-only', target.rev, '--', PREFIX + 'tools/origami_ext',
@@ -61,9 +72,7 @@ def challenge(target, directory, witness):
         path = project / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(git('show', f'{target.rev}:{PREFIX}{name}'))
-    env = dict(os.environ, GIT_DIR=git('rev-parse', '--absolute-git-dir').decode().strip(),
-               GIT_WORK_TREE=str(directory), GIT_OPTIONAL_LOCKS='0', PYTHONPATH='tools',
-               ROCR_VISIBLE_DEVICES='', HIP_VISIBLE_DEVICES='-1')
+    env = snapshot_environment(target, directory)
 
     def accepts():
         process = subprocess.run([sys.executable, '-B', SCORE], env=env, cwd=project,

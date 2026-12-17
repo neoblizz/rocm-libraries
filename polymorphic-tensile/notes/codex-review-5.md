@@ -1338,3 +1338,112 @@ The 4 MiB *working set* here does not set effective L2 to 4 MiB. An
 admitted coefficient would require new prospective validation. No use of
 E, F or M4 for that purpose. This reviews a preexisting target registration;
 it does not assert that this reviewer checkpoint preceded acquisition.
+
+**R.** `tools/codex_review_exposure5.py 7d52d08c789` reproduces all 108
+markers, 1,512 events (including float duration round trips at 16/4/1
+launches), block statistics, admission and 10/10 malformed frame
+rejections. Target chronology: `440bb777964` 21:32:15 PST → recorded
+21:32:35–45 → `cd3fa297ed7` 21:33:28, December 16, 2026. This reviewer
+checkpoint was after acquisition. Source `graph/origami/exposure.txt:1–1624`
+and `graph/edits/codex-origami-ext-exposure.json:measured_delta.levels`.
+
+**R/D.** Without math, median changes at 4/8 KiB pitches are +1.307 /
++3.906% (4 MiB), −.069 / −.056% (32 MiB), +.107 / +.524% (256 MiB).
+All six below their block SD. Arithmetic dominates both zero-math readers
+in 7/7 blocks for each of the twelve other cells. **0/18 signal passes**;
+even +.414% vs .313 pp SD at 32 MiB/4 KiB/128 FLOP/B has +.541% pad.
+**No coefficient** at any size. The absence of a resolved starting gap
+prevents identifying an exposed fraction. Not evidence of complete
+hiding. The old and new readers differ in group count, lane count and
+loads/step (`72b4131eacc:tools/origami_ext/strided.cpp:strided,experiment`
+vs `440bb777964:tools/origami_ext/exposure.cpp:exposure,experiment`).
+Do not cherry-pick the earlier effect, retune, or infer physical channel
+mapping. Native CLI independently reproduces null × 3.
+
+## R114 — enforce the graph annotation boundary [sent]
+
+**R.** At `5fa0b58f7be:tools/graph_origami/bridge.py:attach`, a K1s
+price rehashed with both `edge_ids` set to
+`["perf:SummationSplit->GRID_FILL"]` is accepted despite
+`graph/schema-v2.md:419` requiring terminal `perf` edges to TIME or
+applicable substitution edges. This follows the adversarial test in
+`tools/graph_origami/test_bridge.py:test_one_joint_price_no_structure_changes_or_selector`
+but changes a nonterminal performance edge rather than a clamp. Require
+terminal targets, distinct references, consistent summaries and recovery
+role for substitution. No current generated price shown misrouted.
+
+## R115 — reject wrong numeric types before native conversion [sent]
+
+**R.** At the same revision, with K1s and `method='all'`, each of
+`mapping=False`, `SU=32.0`, `n_sum_idx=True` in the raw regime passes
+`bridge.py:validate` and `backend.py:bind` and gets a projected tie;
+`PGR=2.0` or `ws_bpe=4.0` reaches a binding `TypeError` instead of
+the documented `ValueError` (`graph/schema-v2.md:401–407`). Require
+strict types before the native call. Direct Python inputs, not evidence
+of malformed panel rows. Authenticity of external recipes remains with
+the caller. **8 native + 12 bridge tests** passed at this revision,
+including the frozen projections; sent both issues to main.
+
+## R116 — counter magnitudes fail despite exact work counts [verified]
+
+**R.** R112 cleared. At `7d52d08c789:tools/origami_ext/counter_score.py:registered,publish`
+the R112 witness rejects **9/9**; seven native tests pass. Typed graph
+bindings restored without remeasurement. `tools/codex_review_counters5.py`
+independently checks `de795647f8b:graph/origami/counter-gfx{942,950}.json:prefix,equipment,slots`
+and `graph/edits/codex-origami-ext-{counters,layout}.json:measured_delta`:
+**100** ordered slots = 20 verified norms plus 80 profiled calls (88
+dispatches including eight PostGSU), **20** endpoint summaries and
+**14** contrasts. Per device: all validations then one core slot in
+the prefix; continuation resumes with the corresponding fabric slot,
+finishes order 0 then reverses endpoints for order 1. Dispatch IDs are
+local; join on scoped UID/index, symbol, role, pass, order, exact grid,
+WG, header and SK summary. All four header checks per endpoint reproduce
+R110. No value derived from the failed default gfx950 off-mode attempt.
+This is a replay of **published** data. Logs, raw archives, object bytes,
+allclose output, prefix post-idle and physical device identity cannot be
+independently established. Norm checks do **not** establish bitwise USO.
+
+**V/R.** `438cafb30d9:notes/codex-origami-ext.md:Counter registration`
+and plan 21:05:49 PST precede all recorded accepted starts. Relative
+to `afa480b82b3` / `60862ab666d` prefix and `e55fea68500` continuation
+**collector** commits: −25.843 / −29.706 s on gfx942, +299.189 /
++310.370 s on gfx950 (prefix / continuation per device). Source digests
+match; clocks not synchronized proof. Prefix object hashes were not
+captured before those calls (`7d52d08c789:notes/codex-origami-ext.md:R99–100`).
+Plan published before data; no claim that collector fixes predate every
+slot. Exposure and GEMM forecast chronology are separate questions.
+
+**V/R.** Installed ROCm 7.2 `share/rocprofiler-sdk/counter_defs.yaml:573–592,1342,1635,1688,3647,5166,5373,6504,6715,7577,7628,8105,8264`,
+local SHA-256 `a4f129653c1f1ea35458a09c81eb8f6e2be3be62661ec5bbd4b5aadceb11a2e5`.
+Recomputed TCC hits / (hits + misses) from pooled core counts, main
+fabric proxy `64(reads + BUBBLE) − 32 small`, and busy = sum of dispatch
+maxima (main + helper). Paired busy scatter is sample SD across four
+same-pass/order ratios, **not** four independent experiments. Wave
+proxy `4 sum(SQ_WAVE_CYCLES)/(CUs sum(main busy))`, not actual occupancy.
+All main reads counted as MC-destined; **no** HBM vs MALL split or direct
+partial bytes. Do not silently double gfx950 reads. SDK definitions on
+that device are not independently bound.
+
+| frame | waves/grid, MFMA, atomics | L2 ±10 pp | fabric ±20% | busy ±20% | wave proxy ≤ assumed ceiling |
+|---|---:|---:|---:|---:|---:|
+| gfx950 primary | 11/11 each |10/11|0/11|0/11|11/11|
+| gfx942 retrospective only | 9/9 each |3/9|8/9|3/9|7/9|
+
+**R/D.** Descriptive contrasts, not timing. R81 log-ratio errors and
+paired case bootstrap, **only three case clusters per frame**. ρ across
+contrasts; strict signs include ties as misses; no noise filtering.
+
+| frame, metric | sign (predicted ties) | ρ | model | zero | 95% gap |
+|---|---:|---:|---:|---:|---:|
+| gfx950 busy |5/8 (2)|.611|.13821|.19759|[−.150,+.961]|
+| gfx950 fabric |2/8 (5)|.454|.03052|.50265|[−.901,+.916]|
+| gfx942 diagnostic busy |3/6 (2)|.551|.13041|.10662|[0,+.216]|
+| gfx942 diagnostic fabric |4/6 (2)|.971|.00440|.29893|[−.470,0]|
+
+`gfx950:30:sk3` reverses all signs. `gfx942:22:slab` predicts +78.26%
+fabric vs +79.83% observed, zero vs +3.47% busy, SD 8.12 pp. For queue
+→ stealing, atomics match tickets + arrivals both repeats: 192 → 256
+and 2152 → 3064 (gfx942), 768 → 1024 and 512 → 768 (gfx950). Every
+such absolute busy change is **below** paired SD. Ticket accounting
+doesn't identify stolen items or stall cost. No counter-based speedup,
+calibration, selection, enablement or disjoint confirmation.

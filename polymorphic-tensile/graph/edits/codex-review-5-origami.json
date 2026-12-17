@@ -112,8 +112,24 @@
     "counter_publication_gate": {
       "edit": "add frozen graph documents -> contrast identity and typed report -> counter evidence",
       "source": "de795647f8b", "initial_graph_faults_accepted": 6, "receipt_faults_rejected": 3,
-      "published_result_drift_found": false, "device_delta": null,
+      "published_result_drift_found": false, "device_delta": null, "fixed": "7d52d08c789", "faults_rejected": 9,
       "evidence": "tools/codex_review_counterguard5.py:challenge; notes/codex-review-5.md:R112"
+    },
+    "counter_check": {
+      "source": "de795647f8b", "verified": "7d52d08c789", "scope": "existing profiler receipts, not latency validation",
+      "slots": 100, "norm_checks": 20, "profiled_dispatches": 88, "contrasts": 14,
+      "primary": {"arch": "gfx950", "endpoints": 11, "work_atomic_matches": 11, "l2_fabric_busy_hits": [10,0,0],
+                  "busy_sign": [5,8], "busy_log_error_model_zero": [0.13821188,0.19758747], "gap_ci": [-0.14983980,0.96134862]},
+      "diagnostic_only": {"arch": "gfx942", "endpoints": 9, "work_atomic_matches": 9, "l2_fabric_busy_hits": [3,8,3],
+                          "busy_sign": [3,6], "busy_log_error_model_zero": [0.13040898,0.10661782], "gap_ci": [0,0.21599898]},
+      "case_clusters_each": 3, "steal_busy_abs_above_paired_sd": [0,4], "mall_hit_rate": null, "hbm_bytes": null,
+      "observed_steals": null, "timing_win": null, "evidence": "tools/codex_review_counters5.py:audit; notes/codex-review-5.md:R116"
+    },
+    "exposure_check": {
+      "source": "cd3fa297ed7", "slots": 1512, "checks": 108, "faults_rejected": 10,
+      "size_mib": [4,32,256], "pitch_kib": [4,8], "zero_math_delta_pct": [[1.307,3.906],[-0.069,-0.056],[0.107,0.524]],
+      "arithmetic_dominates_all_blocks": [12,12], "signal_hits": [0,18], "admitted_exposure": [null,null,null],
+      "physical_overlap_identified": false, "evidence": "tools/codex_review_exposure5.py:audit; notes/codex-review-5.md:R113"
     },
     "decomposition_check": {
       "review_freeze": "5735604e4aa", "observer": "4b14d9fe2a0", "rows": 339, "excluded": 95,

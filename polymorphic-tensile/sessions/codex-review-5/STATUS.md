@@ -49,18 +49,21 @@ Phase: RESEARCH
 - R111: independent rebuild reproduced 4b14d9fe2a0. All 476/475/475 finite endpoint costs exact. 67/97 local traffic ties move C under L2 max. Two F movers via prologue only, not main. Sent qualifications.
 - R112 open (extension): de795647f8b counter_score accepts 6/6 graph faults, notably deleting gfx950:30:sk3 from both forecast and report. Three receipt faults rejected. Sent offline fix request.
 - R113: 440bb777964 exposure plan and six sources verified. Both pitches C changes 0→1, padded 0→0, all steps. Await independent receipt replay.
+- R113: cd3fa297ed7 108 gates, 1,512 slots, 10/10 corruption rejections. 0/18 signals incl. 0/6 no-math. Unidentified exposure, not zero measured exposure.
+- R114–115 open (main): 5fa0b58f7be bridge.attach accepts nonterminal perf refs, raw regime wrong numeric types admitted or native TypeError. 8 native + 12 bridge tests OK. Sent.
+- R116: R112 cleared 7d52d08c789 9/9; 7 native tests. Recomputed 100 slots, 88 profiled dispatches, 20 endpoints, 14 contrasts. Primary gfx950 L2 10/11 but busy and fabric 0/11. Sent. No time or steal validation.
 
 ## Next
-- Refresh four targets and steering; append dated findings. Audit counter receipts and scorer, prospective probe, graph overlay, D3 and product series.
+- Refresh four targets and steering; append dated findings. Verify R114–115, D3 graph examples, independent ablation and extension handoff.
 
 ## Blockers
 - No technical blocker. Awaiting new backend publications and completion of the expanded review targets.
 
 ## Last-updated
-2026-12-16T21:34:02-08:00
+2026-12-16T21:38:56-08:00
 
 Summary:
-R112 sent: counter replay admits dropped comparison; actual forecasts intact.
-R113 exposure plan verified; no reuse of F/E for revisions.
-Next: independent counter reduction, overlay, D3, probe and series.
+R112 cleared. R113 no identifiable exposure; 0/6 positive controls.
+R114–115 sent to main on price routing and numeric input types.
+R116 counters reproduce. Next: D3, ablations and extension series.
 20:25, S1–5 and 21:29 acknowledged. Handoff DONE; three active.
